@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { XlsformEditorWorkbook } from "../types";
-import { cloneWorkbook } from "./sheetUtils";
+import { cloneWorkbook, deleteColumn } from "./sheetUtils";
 
 function workbookWithEmptyRLogic(): XlsformEditorWorkbook {
   return {
@@ -35,5 +35,20 @@ describe("cloneWorkbook", () => {
     expect(cloned.surveyMonkeyLogic?.visual_rules).toEqual([]);
     expect(cloned.surveyMonkeyLogic?.choice_order_overrides).toEqual({});
     expect(cloned.surveyMonkeyLogic?.choice_code_maps).toEqual([]);
+  });
+});
+
+describe("deleteColumn", () => {
+  test("quita la columna y su valor en cada fila, sin tocar las demás", () => {
+    const hoja = { name: "survey", columns: ["type", "name", "extra", "label"], rows: [["text", "p1", "x", "A"], ["text", "p2", "", "B"]] };
+    expect(deleteColumn(hoja, "extra")).toBe(true);
+    expect(hoja.columns).toEqual(["type", "name", "label"]);
+    expect(hoja.rows).toEqual([["text", "p1", "A"], ["text", "p2", "B"]]);
+  });
+
+  test("una columna que la hoja no tiene no cambia nada", () => {
+    const hoja = { name: "survey", columns: ["type", "name"], rows: [["text", "p1"]] };
+    expect(deleteColumn(hoja, "otra")).toBe(false);
+    expect(hoja.rows).toEqual([["text", "p1"]]);
   });
 });

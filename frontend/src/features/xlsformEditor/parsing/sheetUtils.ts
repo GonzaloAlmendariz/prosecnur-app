@@ -303,6 +303,15 @@ export function deleteRow(sheet: XlsformEditorSheet, rowIndex: number): void {
   sheet.rows.splice(rowIndex, 1);
 }
 
+/** Quita una columna y su valor en cada fila. Devuelve false si la hoja no la tiene. */
+export function deleteColumn(sheet: XlsformEditorSheet, columnName: string): boolean {
+  const idx = sheet.columns.indexOf(columnName);
+  if (idx < 0) return false;
+  sheet.columns.splice(idx, 1);
+  sheet.rows = sheet.rows.map((row) => row.filter((_, i) => i !== idx));
+  return true;
+}
+
 // -----------------------------------------------------------------------------
 // Otros helpers de hoja
 // -----------------------------------------------------------------------------

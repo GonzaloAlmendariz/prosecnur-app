@@ -3,9 +3,9 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Trash2, X } from "lucide-react";
 import type { XlsformEditorSheet } from "../types";
-import { COLUMN_HELP, EXPRESSION_COLUMNS } from "./hojasModel";
+import { COLUMN_HELP, EXPRESSION_COLUMNS, columnaProtegida } from "./hojasModel";
 import type { TabKey } from "./hojasModel";
 import { CeldaHoja } from "./HojaCeldas";
 import { calcularVentana, incluirFilas, offsetsDeFilas } from "./ventanaFilas";
@@ -29,6 +29,7 @@ export type TablaHojaProps = {
   onPegarRango: (fila: number, columna: string, rango: string[][]) => void;
   onMoveRow: (hoja: TabKey, fila: number, direccion: "up" | "down") => void;
   onDeleteRow: (hoja: TabKey, fila: number) => void;
+  onDeleteColumn: (columna: string) => void;
   /** Fila a la que hay que llevar al usuario (scroll + foco); se avisa con `onLlegada`. */
   irAFila: number | null;
   onLlegada: () => void;
@@ -158,7 +159,7 @@ export function TablaHoja(props: TablaHojaProps) {
             const help = COLUMN_HELP[col];
             return (
               <th key={col} title={help ? `${help.label} — ${help.detail}` : col} {...fija(i, fijas)}>
-                <ColumnHeader columnName={col} />
+                <ColumnHeader columnName={col} onQuitar={columnaProtegida(hojaClave, col) ? undefined : () => props.onDeleteColumn(col)} />
               </th>
             );
           })}
@@ -281,13 +282,39 @@ function BotonEliminar({ fila, onEliminar }: { fila: number; onEliminar: () => v
 }
 
 /** Encabezado de columna: nombre técnico en mono suave; la explicación en español vive en el `title` del `<th>`. */
-function ColumnHeader({ columnName }: { columnName: string }) {
+function ColumnHeader({ columnName, onQuitar }: { columnName: string; onQuitar?: () => void }) {
   const help = COLUMN_HELP[columnName];
   return (
     <span className={`pulso-xfs-colhead${help?.badge ? " is-extension" : ""}`}>
       <span className="pulso-xfs-colcode">{columnName}</span>
       {help?.badge && <em className="pulso-xfs-col-badge">{help.badge}</em>}
       {help ? <span className="xfx-colayuda">{help.label}</span> : null}
+      {onQuitar ? <BotonQuitarColumna columna={columnName} onQuitar={onQuitar} /> : null}
     </span>
+  );
+}
+
+/** Quitar columna en dos pasos, como las filas: el primer clic pregunta en el propio botón. */
+function BotonQuitarColumna({ columna, onQuitar }: { columna: string; onQuitar: () => void }) {
+  const [armado, setArmado] = useState(false);
+  const desarmar = useCallback(() => setArmado(false), []);
+  return (
+    <button
+      type="button"
+      className={`pulso-xfs-iconbtn pulso-xfs-iconbtn--danger xfx-quitar-col${armado ? " xfx-eliminar--armado" : ""}`}
+      onClick={() => {
+        if (!armado) { setArmado(true); return; }
+        setArmado(false);
+        onQuitar();
+      }}
+      onBlur={desarmar}
+      onMouseLeave={desarmar}
+      onKeyDown={(e) => { if (e.key === "Escape" && armado) { e.stopPropagation(); desarmar(); } }}
+      title={armado ? "Vuelve a pulsar para quitar la columna con todos sus valores" : "Quitar columna"}
+      aria-label={armado ? `Confirmar: quitar la columna ${columna}` : `Quitar la columna ${columna}`}
+    >
+      <X size={12} />
+      {armado ? <span>¿Quitar?</span> : null}
+    </button>
   );
 }

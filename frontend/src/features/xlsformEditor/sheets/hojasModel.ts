@@ -177,6 +177,12 @@ const COLUMNAS_FIJAS: Record<TabKey, readonly string[]> = {
   paper: ["id", "kind"],
 };
 
+/** Columnas que no se quitan: las identificadoras de cada hoja y el texto visible de preguntas y opciones. */
+export function columnaProtegida(hoja: TabKey, columna: string): boolean {
+  if (COLUMNAS_FIJAS[hoja].includes(columna)) return true;
+  return (hoja === "survey" || hoja === "choices") && columna === "label";
+}
+
 /** Columnas identificadoras que quedan fijas a la izquierda (tras #), en su orden canónico. */
 export function columnasFijas(hoja: TabKey, visibles: readonly string[]): string[] {
   const fijas = COLUMNAS_FIJAS[hoja];

@@ -82,3 +82,13 @@
   .pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-type-chip { padding-block: 0; }
 }
 .pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-row-num { flex: none; white-space: nowrap; min-width: 24px; }
+
+/* Quitar columna: aparece al pasar por el encabezado o con el foco; armado, queda a la vista. */
+.pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-iconbtn.xfx-quitar-col { width: 20px; height: 20px; flex: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-iconbtn.xfx-quitar-col { opacity: 0; }
+  .pulso-xlsform-frame .pulso-xfs-view th:hover .xfx-quitar-col,
+  .pulso-xlsform-frame .pulso-xfs-view th:focus-within .xfx-quitar-col,
+  .pulso-xlsform-frame .pulso-xfs-view .xfx-quitar-col.xfx-eliminar--armado { opacity: 1; }
+}
+.pulso-xlsform-frame .pulso-xfs-view .pulso-xfs-iconbtn.xfx-quitar-col.xfx-eliminar--armado { width: auto; height: 22px; }

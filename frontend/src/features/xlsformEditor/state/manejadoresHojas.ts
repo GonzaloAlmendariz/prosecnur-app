@@ -3,7 +3,9 @@
 
 import type { XlsformEditorWorkbook } from "../types";
 import { PAPER_COLUMNS } from "../types";
+import { columnaProtegida } from "../sheets/hojasModel";
 import {
+  deleteColumn,
   deleteRow,
   ensureColumn,
   getCell,
@@ -75,6 +77,12 @@ export function crearManejadoresHojas(
     sheetsAddColumn(sheetName: EditableSheetKey, columnName: string) {
       updateWorkbook((draft) => {
         ensureColumn(editableSheet(draft, sheetName), columnName);
+      });
+    },
+    sheetsDeleteColumn(sheetName: EditableSheetKey, columnName: string) {
+      if (columnaProtegida(sheetName, columnName)) return;
+      updateWorkbook((draft) => {
+        deleteColumn(editableSheet(draft, sheetName), columnName);
       });
     },
   };

@@ -2013,7 +2013,7 @@ export default function XlsformEditorPage() {
   }
 
   // Editor XLSForm: celdas, filas y columnas en bruto (state/manejadoresHojas.ts).
-  const { sheetsUpdateCell, sheetsUpdateCells, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn } = crearManejadoresHojas(
+  const { sheetsUpdateCell, sheetsUpdateCells, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
     updateWorkbook,
     (cambiadas, anterior, nuevo) =>
       toasts.push({
@@ -2734,6 +2734,7 @@ export default function XlsformEditorPage() {
                 onDeleteRow={sheetsDeleteRow}
                 onMoveRow={sheetsMoveRow}
                 onAddColumn={sheetsAddColumn}
+                onDeleteColumn={sheetsDeleteColumn}
               />
             )}
             {pestana === "constructor" && (

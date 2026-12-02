@@ -445,11 +445,11 @@
     background: var(--pulso-surface-2);
   }
 }
+/* La celda elegida ya lleva su marco de 2 px (`td.is-elegida`); el campo solo se pone blanco, sin segundo anillo. */
 .pulso-xlsform-frame .pulso-xfs-cell:focus {
-  outline: var(--mov-foco);
-  outline-offset: -2px;
+  outline: none;
   background: #ffffff;
-  border-color: var(--pulso-primary);
+  border-color: transparent;
 }
 .pulso-xlsform-frame .pulso-xfs-cell.is-multiline {
   min-height: 40px;
@@ -495,9 +495,8 @@
 }
 .pulso-xlsform-frame .pulso-xfs-type-chip .pulso-xfs-cell:focus {
   background: #ffffff;
-  border-color: color-mix(in srgb, var(--xfs-type-color) 55%, transparent);
-  outline: var(--mov-foco);
-  outline-offset: 2px;
+  border-color: transparent;
+  outline: none;
   color: var(--pulso-text);
 }
 

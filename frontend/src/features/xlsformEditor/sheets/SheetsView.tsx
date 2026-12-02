@@ -83,6 +83,10 @@ export type SheetsViewProps = {
     sheetName: TabKey,
     columnName: string,
   ) => void;
+  onDeleteColumn: (
+    sheetName: TabKey,
+    columnName: string,
+  ) => void;
 };
 
 export function SheetsView({
@@ -96,6 +100,7 @@ export function SheetsView({
   onDeleteRow,
   onMoveRow,
   onAddColumn,
+  onDeleteColumn,
 }: SheetsViewProps) {
   // La hoja activa vive en el `foco` de la dirección: recargar o compartir el enlace abre la misma hoja.
   const location = useLocation();
@@ -173,6 +178,12 @@ export function SheetsView({
     confirmar();
     setIrAFila(sheet.rows.length);
     onAddRow(activeTab);
+  };
+
+  const handleDeleteCol = (columna: string) => {
+    // Una celda de esa columna en edición se descarta: ya no existe dónde guardarla.
+    if (celda?.columna === columna) { setCelda(null); setBorrador(null); }
+    onDeleteColumn(activeTab, columna);
   };
 
   const handleAddCol = () => {
@@ -326,6 +337,7 @@ export function SheetsView({
                 onPegarRango={pegarRango}
                 onMoveRow={mover}
                 onDeleteRow={eliminar}
+                onDeleteColumn={handleDeleteCol}
                 irAFila={irAFila}
                 onLlegada={llegada}
               />
