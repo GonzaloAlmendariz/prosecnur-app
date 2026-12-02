@@ -3,8 +3,11 @@
    Bloques byte-idénticos; prepend para conservar el orden de cascada (theme.css cargaba antes que este archivo).
    ========================================================================= */
 
-.pulso-graph-body.has-edge-panel .pulso-graph-minimap {
-  right: calc(clamp(380px, 32vw, 520px) + 28px);
+/* Con un panel abierto (flecha o nodo) el minimapa quedaba encima de las tarjetas, en el poco lienzo que queda
+   libre: se oculta hasta cerrar el panel (2026-12-02). */
+.pulso-graph-body.has-edge-panel .pulso-graph-minimap,
+.pulso-graph-body:has(.pulso-graph-detail) .pulso-graph-minimap {
+  display: none;
 }
 
 .pulso-graph-detail header {

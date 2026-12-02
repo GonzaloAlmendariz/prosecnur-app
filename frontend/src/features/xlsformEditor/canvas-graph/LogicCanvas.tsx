@@ -424,6 +424,32 @@ export function LogicCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, objetivoEncuadre]);
 
+  // Al elegir una flecha, su panel se abre a la derecha sobre el lienzo y tapaba la columna (Gonzalo, 2026-12-02:
+  // "se ve messy, como si le faltara espacio"). Igual que con un nodo, el lienzo se corre lo justo para dejar el
+  // origen y los primeros destinos a la izquierda del panel (`encuadreNodo.ts`).
+  useEffect(() => {
+    if (selectedEdgeIdx === null || !layout || !svgRef.current) return;
+    const elegida = layout.edges[selectedEdgeIdx];
+    if (!elegida) return;
+    const ids = new Set<string>();
+    for (const e of layout.edges) if (e.unitKey === elegida.unitKey) { ids.add(e.resolvedSourceId); ids.add(e.resolvedTargetId); }
+    const cajas = layout.nodes.filter((n) => n.visible && ids.has(n.node.id) && n.node.kind !== "section");
+    if (!cajas.length) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    const panel = svgRef.current.closest(".pulso-graph-body")?.querySelector(".pulso-graph-edge-panel");
+    const panelIzq = panel ? panel.getBoundingClientRect().left - rect.left : rect.width;
+    const x0 = Math.min(...cajas.map((n) => n.x)) * zoom + pan.x - 40;
+    const x1 = Math.max(...cajas.map((n) => n.x + n.width)) * zoom + pan.x;
+    const y0 = Math.min(...cajas.map((n) => n.y)) * zoom + pan.y;
+    const mover = desplazamientoParaMostrar({ x: x0, y: y0, ancho: x1 - x0, alto: Math.min(n0Alto(cajas) * zoom, rect.height / 2) }, { x: 0, y: 0, ancho: Math.max(0, panelIzq), alto: rect.height }, 32);
+    if (mover) {
+      triggerSmooth();
+      setPan((p) => ({ x: p.x + mover.dx, y: p.y + mover.dy }));
+    }
+    // Solo al elegir otra flecha; pan/zoom se leen del closure a propósito, como en el encuadre del nodo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedEdgeIdx]);
+
   /** Lookup para resolver `${X} = 'code'` → `'label legible'` usando
    *  el catálogo de la pregunta X. Memo para no recalcular en cada
    *  render. */
@@ -1014,7 +1040,9 @@ export function LogicCanvas({
             style={{
               transformOrigin: "0 0",
               transition: smoothCamera
-                ? "transform 320ms cubic-bezier(0.18, 0.89, 0.32, 1.18)"
+                // Sin rebote: la curva anterior (…, 1.18) se pasaba y volvía, y al elegir una flecha el mapa
+                // "saltaba" (Gonzalo, 2026-12-02).
+                ? "transform 280ms cubic-bezier(0.23, 1, 0.32, 1)"
                 : "none",
             }}
           >
@@ -1171,7 +1199,8 @@ export function LogicCanvas({
                 hover) — chip al medio del path para leer la condición sin
                 abrir el panel. */}
             {(() => {
-              const activeIdx = selectedEdgeIdx ?? hoveredEdgeIdx;
+              // Solo al pasar el mouse: con la flecha elegida la condición ya está, en palabras, en su panel.
+              const activeIdx = hoveredEdgeIdx;
               if (activeIdx == null || !layout || !graph) return null;
               const e = layout.edges[activeIdx];
               if (!e) return null;
@@ -2207,3 +2236,9 @@ export function LogicCanvas({
  * primer nivel respetando paréntesis y comillas. Si la expresión es
  * rara, devuelve el texto entero como un solo grupo.
  */
+
+/** Alto de la primera tarjeta de un grupo, para encuadrar el comienzo de un abanico largo. */
+function n0Alto(cajas: readonly { y: number; height: number }[]): number {
+  const primera = [...cajas].sort((a, b) => a.y - b.y)[0];
+  return primera ? Math.min(primera.height, 88) * 3 : 0;
+}

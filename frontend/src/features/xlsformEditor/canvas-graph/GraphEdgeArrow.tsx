@@ -184,8 +184,8 @@ export function GraphEdgeArrow({
           d={edge.path}
           fill="none"
           stroke={color}
-          strokeWidth={strokeWidth + 8}
-          strokeOpacity={0.22}
+          strokeWidth={strokeWidth + 5}
+          strokeOpacity={0.18}
           strokeLinecap="round"
           strokeLinejoin="round"
           // Sin `filter: drop-shadow`: en Chromium pintaba un recuadro con el borde de la región del filtro al
