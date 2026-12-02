@@ -10,7 +10,7 @@
 import type { BuilderDiagnostic, BuilderNode, BuilderStructure, CatalogSummary } from "../types";
 import { typeLabel } from "../parsing/parseType";
 import { stripMarkdown } from "../helpers/markdown";
-import { preguntasDelFormulario } from "../shell/editorMetrics";
+import { filasTecnicasDeRanking, preguntasDelFormulario } from "../shell/editorMetrics";
 
 /** Tipos que se responden eligiendo entre opciones; el resto se escribe o anota. */
 const TIPOS_CERRADOS = new Set(["select_one", "select_multiple", "rank", "acknowledge"]);
@@ -106,8 +106,10 @@ export function resumirFormulario(
   const listasConocidas = new Set(catalogos.map((c) => c.listName));
   const total = preguntas.length;
 
+  // El grupo pX_orden de un ranking escrito fila por fila es parte de la pregunta, no una sección (2026-12-02).
+  const tecnicas = filasTecnicasDeRanking(outline);
   const secciones = [...(structure?.sections.values() ?? [])]
-    .filter((s) => s.kind !== "root")
+    .filter((s) => s.kind !== "root" && !(s.rowIndex != null && tecnicas.has(s.rowIndex)))
     .sort((a, b) => (a.rowIndex ?? 0) - (b.rowIndex ?? 0));
 
   const filaDe = (id: string, name: string, rotulo: string, orden: number): FilaSeccion => {

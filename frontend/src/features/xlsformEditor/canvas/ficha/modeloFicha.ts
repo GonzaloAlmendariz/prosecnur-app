@@ -3,6 +3,7 @@
 // cambiar el tipo deja una lista sin uso y cuántas referencias actualiza renombrar el código.
 // Las lecturas de reglas NO viven aquí: salen siempre del motor (reglas/leerRegla.ts).
 
+import { preguntasDelFormulario } from "../../shell/editorMetrics";
 import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
 import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, rowToRecord } from "../../parsing/sheetUtils";
 import type { BuilderNode, BuilderStructure, XlsformEditorSheet } from "../../types";
@@ -207,12 +208,10 @@ export function borradorCampo(estado: BorradorCampo, evento: EventoCampo): Borra
 
 /** Número visible de la pregunta en el formulario (notas, cálculos y secciones no llevan). */
 export function numeroDePregunta(structure: BuilderStructure | null, rowIndex: number): number | null {
-  let n = 0;
-  for (const e of structure?.outline ?? []) {
-    if (e.kind === "question") n += 1;
-    if (e.rowIndex === rowIndex) return e.kind === "question" ? n : null;
-  }
-  return null;
+  // Mismo criterio que el conteo de la cabecera: sin filas técnicas de un ranking, ocultos ni campos de auditoría. Antes
+  // contaba toda pieza de tipo pregunta y en la Encuesta de medios una pregunta nueva decía "Pregunta 86" con 25.
+  const i = preguntasDelFormulario(structure?.outline ?? []).findIndex((e) => e.rowIndex === rowIndex);
+  return i < 0 ? null : i + 1;
 }
 
 /** Preguntas y notas directas o anidadas de un bloque. */

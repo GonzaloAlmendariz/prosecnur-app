@@ -10,6 +10,9 @@ import { construirArbol } from "../outline/modeloEstructura";
 import { buildXlsformIndex } from "../parsing/buildIndex";
 import { listaLogica } from "../canvas-graph/listaLogicaModel";
 import { buildSuiteMetrics, contarPreguntas } from "../shell/editorMetrics";
+import { numeroDePregunta } from "../canvas/ficha/modeloFicha";
+import { armarDocumento } from "../cuestionario/modeloCuestionario";
+import { resumirFormulario } from "../resumen/modeloResumen";
 import { baseVisible } from "./modeloOrdenTabla";
 import { filasDci, wbDci } from "./rankingExpandido.fixture";
 
@@ -77,5 +80,17 @@ describe("el ranking en las pestañas", () => {
   });
   it("Cabecera: el grupo de la grilla no cuenta como sección", () => {
     expect(buildSuiteMetrics(idx.structure, 0, []).sections).toBe(0);
+  });
+  it("Ficha: el número de una pregunta no cuenta la grilla del ranking", () => {
+    const p3 = idx.structure.outline.find((n) => n.name === "p3")!;
+    // edad, p2 (el ranking) y p3: la tercera, no la decimotercera.
+    expect(numeroDePregunta(idx.structure, p3.rowIndex)).toBe(3);
+  });
+  it("Cuestionario y Resumen: el grupo de la grilla no abre sección y su grilla no son preguntas", () => {
+    const doc = armarDocumento(idx.structure, idx.catalogs, []);
+    expect(doc.some((sec) => sec.name === "p2_orden")).toBe(false);
+    const nombres = doc.flatMap((sec) => sec.bloques.flatMap((b) => (b.tipo === "pregunta" ? [b.pregunta.nodo.name] : [])));
+    expect(nombres).toEqual(["edad", "p2", "p3"]);
+    expect(resumirFormulario(idx.structure, idx.catalogs).secciones).toBe(0);
   });
 });

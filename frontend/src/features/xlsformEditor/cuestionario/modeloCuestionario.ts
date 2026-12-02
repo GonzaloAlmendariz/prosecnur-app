@@ -11,6 +11,7 @@
 // una sola definición para Resumen y Cuestionario.
 // =============================================================================
 
+import { filasTecnicasDeRanking } from "../shell/editorMetrics";
 import type { MatrixCandidate } from "../parsing/detectMatrixCandidates";
 import type { BuilderNode, BuilderStructure, CatalogSummary } from "../types";
 import { segundosDePregunta } from "../resumen/modeloResumen";
@@ -199,8 +200,12 @@ export function armarDocumento(
     numeroPorFila.set(o.rowIndex, ++n);
     if (!numeroDe.has(o.name)) numeroDe.set(o.name, n);
   };
+  // Campos ocultos y filas técnicas de un ranking escrito fila por fila (su grupo pX_orden, la grilla y los puestos)
+  // tampoco se preguntan: mismo criterio que la cabecera (`editorMetrics.esPreguntaDelFormulario`, 2026-12-02).
+  const tecnicas = filasTecnicasDeRanking(outline);
+  const noSePregunta = (nodo: BuilderNode) => esMetadato(nodo.typeInfo.base) || nodo.typeInfo.base === "hidden" || tecnicas.has(nodo.rowIndex);
   outline.forEach((nodo, i) => {
-    if (nodo.kind !== "question" || esMetadato(nodo.typeInfo.base)) return;
+    if (nodo.kind !== "question" || noSePregunta(nodo)) return;
     const matriz = matrizPorInicio.get(nodo.name);
     if (matriz) filasDeMatriz(matriz, i).forEach(numerar);
     else if (!enMatriz.has(nodo.name)) numerar(nodo);
@@ -249,6 +254,8 @@ export function armarDocumento(
   const cerrar = () => { if (actual.bloques.length > 0) secciones.push(actual); };
 
   outline.forEach((nodo, i) => {
+    // El grupo pX_orden de un ranking no abre sección: sus filas son de la pregunta del ranking.
+    if (tecnicas.has(nodo.rowIndex)) return;
     if (nodo.kind === "section" || nodo.kind === "repeat") {
       cerrar();
       // Una batería (table-list) no lleva rótulo propio: toma el de su sección y el código de la nota que la
@@ -276,7 +283,7 @@ export function armarDocumento(
       actual.bloques.push({ tipo: "nota", nodo: legible(nodo), condicion: nodo.relevant.trim() ? leerCondicion(nodo.relevant, refs) : null });
       return;
     }
-    if (nodo.kind !== "question" || esMetadato(nodo.typeInfo.base)) return;
+    if (nodo.kind !== "question" || noSePregunta(nodo)) return;
     actual.preguntas += 1;
     actual.segundos += segundosDePregunta(nodo, tamanoLista);
     if (nodo.relevant.trim()) actual.conCondicion += 1;

@@ -11,6 +11,8 @@ import { insertarMetadatos, metadatosDeClave } from "../state/metadatos";
 import type { XlsformEditorWorkbook } from "../types";
 import { FichaConstructor, type AccionesFicha } from "../canvas/ficha/FichaConstructor";
 import { contarPreguntas } from "../shell/editorMetrics";
+import { numeroDePregunta } from "../canvas/ficha/modeloFicha";
+import { armarDocumento } from "../cuestionario/modeloCuestionario";
 import { agregarDuracion, controlDeTiempo } from "./modeloAuditoria";
 import { claveAltaOculto, rolDeFila, valoresUsados } from "./modeloOcultos";
 
@@ -134,6 +136,13 @@ describe("conteo de preguntas", () => {
     const idx = buildXlsformIndex(wb());
     // p1 y p2; ni publico ni t (ocultos) ni start (auditoría).
     expect(contarPreguntas(idx.structure.outline)).toBe(2);
+    const fila = (n: string) => idx.structure.outline.find((x) => x.name === n)!.rowIndex;
+    expect(numeroDePregunta(idx.structure, fila("p1"))).toBe(1);
+    expect(numeroDePregunta(idx.structure, fila("publico"))).toBeNull();
+    // El Cuestionario tampoco los muestra como preguntas.
+    const doc = armarDocumento(idx.structure, idx.catalogs, []);
+    const enDoc = doc.flatMap((sec) => sec.bloques.flatMap((b) => (b.tipo === "pregunta" ? [b.pregunta.nodo.name] : [])));
+    expect(enDoc).toEqual(["p1", "p2"]);
   });
 });
 
