@@ -9,6 +9,7 @@ import { AlertTriangle, CheckCircle2, RefreshCw } from "../../vendor/lucide-reac
 import { ConfirmarResembrado } from "./ConfirmarResembrado";
 import { OrigenConexion } from "./OrigenConexion";
 import { OrigenDiferencias } from "./OrigenDiferencias";
+import { FlujoDelOrigen } from "./aulas/FlujoDelOrigen";
 import {
   detalleDeLaFuente,
   enlacesDeLaFuente,
@@ -77,6 +78,8 @@ export function OrigenSection({ payload, onState, onCargando }: Props) {
           onFuenteCambio={recargar}
         />
       ) : null}
+      {/* Prototipo v42: el flujo Cálculo de muestra, Material y Monitoreo, arriba de la conexión y las diferencias. */}
+      <FlujoDelOrigen origen={origen} payload={payload} />
       <OrigenVista
         origen={origen}
         filtro={filtro}

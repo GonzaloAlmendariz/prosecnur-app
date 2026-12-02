@@ -1,0 +1,353 @@
+/* Piezas del prototipo v42 en la campaña de aulas: Fichas del lote, Flujo del origen, Enlace de un aula,
+   Vinculación con enlace y QR, Paquete por facultad y Sheets del estudio. Tokens de la casa, tono de Material
+   de campo (`--pulso-module-fieldkit`) y la geometría del Libro de barrido: paneles a todo el ancho, sin franjas. */
+
+.rec-aul-nota {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-aul-etiqueta {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--pulso-radius-chip);
+  background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+/* ---- Segmentado de la casa (como las hojas del Libro de barrido) ------------------------ */
+
+.rec-aul-seg.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  --pulso-gliding-active-color: var(--pulso-module-fieldkit);
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+.rec-aul-seg button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rec-aul-seg button[aria-checked="true"] { color: var(--pulso-module-fieldkit); font-weight: var(--pulso-weight-bold); }
+.rec-aul-seg button:focus-visible { outline: 2px solid var(--pulso-module-fieldkit-border); outline-offset: -2px; }
+.rec-aul-seg-n { color: var(--pulso-text-muted); font-variant-numeric: tabular-nums; font-weight: var(--pulso-weight-medium); }
+
+/* ---- Fichas del lote --------------------------------------------------------------------- */
+
+.rec-aul-fichas { container-type: inline-size; }
+.rec-aul-fichas-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+}
+.rec-aul-paginas { display: inline-flex; align-items: center; gap: var(--pulso-space-1); margin-left: auto; }
+
+.rec-aul-fichas-rejilla {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Las 8 de la página en una fila, como en el prototipo; en angosto, dos filas de 4 o cuatro de 2. */
+@container (max-width: 1100px) {
+  .rec-aul-fichas-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 520px) {
+  .rec-aul-fichas-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.rec-aul-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  width: 100%;
+  padding: var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.rec-aul-ficha:hover { border-color: var(--pulso-border-strong); }
+.rec-aul-ficha[aria-pressed="true"] {
+  border-color: var(--pulso-module-fieldkit-border);
+  box-shadow: 0 0 0 2px var(--pulso-module-fieldkit-soft);
+}
+.rec-aul-ficha:focus-visible { outline: 2px solid var(--pulso-module-fieldkit-border); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rec-aul-ficha { transition: none; } }
+
+/* La hoja conserva la proporción A4 con o sin imagen: el marco no depende del dato (C2). */
+.rec-aul-ficha-hoja {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pulso-text) 4%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-aul-ficha-hoja img { width: 100%; height: 100%; object-fit: contain; background: var(--pulso-surface-raised); }
+
+.rec-aul-ficha-pie { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--pulso-space-2); min-width: 0; }
+.rec-aul-ficha-pie strong { font-variant-numeric: tabular-nums; }
+.rec-aul-ficha-curso {
+  flex-basis: 100%;
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-aul-ficha-rol {
+  padding: 0 6px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.rec-aul-ficha-rol:not([data-rol="Titular"]) {
+  background: color-mix(in srgb, var(--pulso-text) 7%, var(--pulso-surface));
+  color: var(--pulso-text-soft);
+}
+
+/* ---- Flujo del origen --------------------------------------------------------------------- */
+
+.rec-aul-flujo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rec-aul-nodo {
+  --rec-aul-nodo-tono: var(--pulso-module-fieldkit);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+.rec-aul-nodo[data-modulo="calc-muestra"] { --rec-aul-nodo-tono: var(--pulso-module-sample); }
+.rec-aul-nodo[data-modulo="monitoreo"] { --rec-aul-nodo-tono: var(--pulso-module-monitoring); }
+.rec-aul-nodo-modulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rec-aul-nodo-tono);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+.rec-aul-nodo-modulo::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.rec-aul-nodo h3 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); }
+.rec-aul-nodo-pie {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: auto 0 0;
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-aul-nodo-pie[data-tono="aviso"] { color: var(--pulso-warn-fg); }
+.rec-aul-nodo-pie[data-tono="listo"] { color: var(--pulso-success-fg); }
+
+.rec-aul-arco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 72px;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  text-align: center;
+}
+.rec-aul-arco[data-tono="aviso"] { color: var(--pulso-warn-fg); }
+
+@container (max-width: 860px) {
+  .rec-aul-flujo { grid-template-columns: minmax(0, 1fr); }
+  .rec-aul-arco { flex-direction: row; min-width: 0; }
+  .rec-aul-arco svg { transform: rotate(90deg); }
+}
+
+.rec-aul-kv { display: grid; gap: 4px; margin: 0; }
+.rec-aul-kv > div { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: var(--pulso-space-2); }
+.rec-aul-kv dt { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-aul-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
+
+.rec-aul-origen-flujo { container-type: inline-size; }
+
+/* ---- Enlace de un aula y Vinculación ------------------------------------------------------ */
+
+.rec-aul-enlace-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
+.rec-aul-enlace-url {
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius-card);
+  background: color-mix(in srgb, var(--pulso-text) 4%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--pulso-type-caption-size);
+  overflow-wrap: anywhere;
+}
+.rec-aul-enlace-url b { color: var(--pulso-module-fieldkit); }
+.rec-aul-enlace-causa { margin: 0; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
+.rec-aul-enlace-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-4); }
+.rec-aul-enlace-qr {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--pulso-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-aul-enlace-qr img { width: 88px; height: 88px; }
+.rec-aul-enlace .rec-aul-kv { flex: 1 1 220px; }
+
+.rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td { vertical-align: middle; }
+.rec-aul-vinculacion-enlace { max-width: 0; width: 46%; }
+.rec-aul-vinculacion-enlace > span {
+  display: block;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--pulso-type-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-aul-vinculacion-enlace > .rec-aul-sin-enlace { font-family: inherit; color: var(--pulso-text-soft); white-space: normal; }
+
+/* ---- Paquete por facultad ----------------------------------------------------------------- */
+
+.rec-aul-arbol-total { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
+.rec-aul-arbol { display: grid; gap: var(--pulso-space-1); margin: 0; padding: 0; list-style: none; }
+.rec-aul-arbol summary {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  padding: 6px var(--pulso-space-2);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rec-aul-arbol summary:hover { background: color-mix(in srgb, var(--pulso-text) 4%, var(--pulso-surface)); }
+.rec-aul-arbol summary:focus-visible { outline: 2px solid var(--pulso-module-fieldkit-border); outline-offset: -2px; }
+.rec-aul-arbol summary svg, .rec-aul-arbol-carpetas svg { flex: none; color: var(--pulso-module-fieldkit); }
+.rec-aul-arbol-n { margin-left: auto; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec-aul-arbol-carpetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 2px var(--pulso-space-4);
+  margin: 0;
+  padding: 2px 0 var(--pulso-space-2) 30px;
+  list-style: none;
+}
+.rec-aul-arbol-carpetas li {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: 3px 0;
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* ---- Sheets del estudio ------------------------------------------------------------------- */
+
+.rec-aul-sheets-bloques { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pulso-space-3); }
+@container (max-width: 560px) { .rec-aul-sheets-bloques { grid-template-columns: minmax(0, 1fr); } }
+.rec-aul-sheets { container-type: inline-size; }
+.rec-aul-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  padding: var(--pulso-space-3);
+  border-radius: var(--pulso-radius-card);
+  background: color-mix(in srgb, var(--pulso-text) 4%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+.rec-aul-bloque strong { font-size: var(--pulso-type-body-size); }
+.rec-aul-bloque ul { margin: 0; padding-left: 18px; font-size: var(--pulso-type-caption-size); }
+.rec-aul-bloque p { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+
+/* El flujo va encima de la lista y la conexión del Origen: en escritorio la pareja de abajo conserva sus cajas
+   con scroll propio en el alto que queda; en compacto todo fluye y el panel de pestaña es el único dueño (C4). */
+.rec-origen-contenedor:has(> .rec-aul-origen-flujo) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rec-origen-contenedor > .rec-aul-origen-flujo { flex: none; }
+.rec-origen-contenedor:has(> .rec-aul-origen-flujo) > .rec-origen {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+@media (max-width: 900px), (max-height: 680px) {
+  .rec-origen-contenedor:has(> .rec-aul-origen-flujo) { display: block; }
+  .rec-origen-contenedor:has(> .rec-aul-origen-flujo) > .rec-origen { margin-top: 14px; }
+}
+
+/* ---- Ajustes tras la primera tanda de capturas ------------------------------------------- */
+
+.rec-aul-origen-flujo > .pulso-cifras-tarjeta { margin-top: var(--pulso-space-3); }
+
+/* Con el enlace de un aula debajo, la pareja Canal y Comprobación toma su alto propio: estirarla dejaba media
+   página en blanco dentro del panel de comprobación. */
+.rec-access-pagina:has(> .rec-aul-enlace) > .rec-access-layout { flex: none; min-height: 0; }
+
+.rec-aul-ficha { align-items: stretch; }
+.rec-aul-ficha-pie { justify-content: center; text-align: center; }
+
+.rec-vinculacion-tabla th { white-space: nowrap; }
+.rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td:first-child { min-width: 9rem; }
+.rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td:first-child small { overflow-wrap: normal; word-break: normal; }
+.rec-vinculacion-tabla .rec-aul-etiqueta { white-space: normal; overflow-wrap: normal; }
+.rec-vinculacion-tabla tr:has(.rec-aul-etiqueta) > td:nth-child(2) { min-width: 8rem; }
+.rec-vinculacion-tabla .rec-state { white-space: nowrap; }
+
+.rec-aul-arbol,
+.rec-aul-paquete > .rec-aul-arbol-carpetas { max-width: 560px; }
+.rec-aul-arbol summary strong { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.rec-aul-arbol-carpetas { grid-template-columns: minmax(0, 1fr); max-width: 530px; }

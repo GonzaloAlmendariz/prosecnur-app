@@ -16,6 +16,7 @@ import { providerLabel } from "./providerRules";
 import { VacioSinPlanCard } from "./VacioSinPlanCard";
 import { vacioSinPlan } from "./vacioSinPlan";
 import { ConstruirTablasEnSheets } from "./ConstruirTablasEnSheets";
+import { SheetsDelEstudio } from "./aulas/SheetsDelEstudio";
 import "./styles/delivery.css";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { ReciboPendiente } from "./TraspasoTablero";
@@ -159,6 +160,7 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
     <div className="rec-delivery-layout">
       {/* La columna de lo que hace Material con lo entregado: armar las tablas del Sheets (R13). */}
       <div className="rec-delivery-columna" data-qa-geometry-group="material-campo/aulas/entrega/sheets" data-qa-geometry-contract="intrinsic">
+      <SheetsDelEstudio />
       <ConstruirTablasEnSheets entregado={Boolean(receipt)} enElSheetsLeido={tablasLeidas} onComprobar={comprobarTablas} />
       <ConstruirTablasEnSheets entregado={Boolean(receipt)} tabla="distribucion" enElSheetsLeido={tablasLeidas} onComprobar={comprobarTablas} />
       </div>

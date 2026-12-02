@@ -38,6 +38,7 @@ import { Alert } from "../../components/Alert";
 import { CifrasEnTarjeta } from "../../components/CifrasEnTarjeta";
 import { serializarDireccion } from "../../lib/navegacion/direccion";
 import { FormatoDeSalida, FormatosDeSalida } from "./PaquetesAulasTablero";
+import { PaquetePorFacultad } from "./aulas/PaquetePorFacultad";
 import { MODULO_MATERIAL } from "./entregas/modeloEntrega";
 import "./styles/entregas.css";
 
@@ -306,6 +307,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
       {/* Pasada de diseño (2 nov 2026): las cifras del lote arriba, en tarjetas; el motivo del bloqueo una
           sola vez, con su acción, y no repetido en un vacío al pie del panel de render. */}
       <CifrasEnTarjeta
+        grupo="material-campo/aulas/revision/paquetes/cifras"
         cifras={[
           {
             id: "fichas", rotulo: "Fichas creadas", valor: hechas.toLocaleString("es-PE"), de: aulasDelPlan,
@@ -433,6 +435,8 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
           {error ? <p className="rec-inline-error" role="alert">{error}</p> : null}
         </Panel>
       </div>
+      {/* Prototipo v42: las carpetas del ZIP por facultad y rol, desde el plan y con la regla del motor. */}
+      <PaquetePorFacultad unidades={payload?.state.plan?.units ?? []} />
       </div>
     );
   }

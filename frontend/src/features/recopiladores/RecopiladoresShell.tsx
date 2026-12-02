@@ -15,8 +15,7 @@ import { EditorDeMaterial } from "./editor/EditorDeMaterial";
 import { MaterialsSection } from "./MaterialsSection";
 import { OrigenSection } from "./OrigenSection";
 import { PlanSection } from "./PlanSection";
-import { VacioDePestana } from "./VacioDePestana";
-import { Eye } from "../../vendor/lucide-react";
+import { FichasDelLote } from "./aulas/FichasDelLote";
 import {
   PESTANAS_POR_SECCION,
   esDireccionCanonica,
@@ -299,13 +298,12 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           onIr={irA}
         />
       ) : null}
-      {/* ADR 0155 §1: la galería del lote es del prototipo y todavía no tiene vista; el PDF está en Paquetes. */}
+      {/* Prototipo v42: la galería del lote con las miniaturas que dibuja el motor, paginada de 8 en 8. */}
       {!loading && direction.seccion === "revision" && direction.pestana === "fichas" ? (
-        <VacioDePestana
-          icono={<Eye size={18} />}
-          titulo="Fichas del lote"
-          causa="Las fichas del lote todavía no se dibujan en pantalla; salen completas en el PDF de Paquetes."
-          destinos={[{ label: "Abrir Paquetes", href: `${location.pathname}${searchFor(location.search, "revision", "paquetes")}` }]}
+        <FichasDelLote
+          payload={payload}
+          onIr={irA}
+          onIrAPaquetes={() => navigate(`${location.pathname}${searchFor(location.search, "revision", "paquetes")}`)}
         />
       ) : null}
       {!loading && direction.seccion === "revision" && direction.pestana === "paquetes" ? (

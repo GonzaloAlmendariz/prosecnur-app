@@ -28,6 +28,7 @@ export function CifrasDeAccesos({ aulas, conAcceso, canal, estado }: {
   const e = estado ? ESTADO[estado] : null;
   return (
     <CifrasEnTarjeta
+      grupo="material-campo/aulas/accesos/cifras"
       cifras={[
         { id: "aulas", rotulo: "Aulas del plan", valor: miles(aulas), nota: "titulares que necesitan enlace" },
         {

@@ -22,7 +22,6 @@ import {
   CAMPO_ACTIVO_DERIVADO,
   CAMPO_ADAPTER_DERIVADO,
   COLLECTION_ADAPTER_LABELS,
-  accessKindLabel,
   adapterOperation,
   bindingStatusLabel,
   cuerpoDeVistaPrevia,
@@ -33,13 +32,16 @@ import {
   targetParaEnviar,
 } from "./providerRules";
 import type { RecopiladoresPestana } from "./navegacion";
-import { TableScroll } from "./TableScroll";
 import { VacioSinPlanCard } from "./VacioSinPlanCard";
 import { vacioSinPlan } from "./vacioSinPlan";
 import { mapaDeCodigosDelPlan, titularesDelPlan } from "./codigoOperativo";
 import "./styles/access.css";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { AulasSinAcceso, ChequeosDelOrigen, CifrasDeAccesos } from "./AccesosTablero";
+import { EnlaceDeAula } from "./aulas/EnlaceDeAula";
+import { filasDeVinculacion } from "./aulas/accesosDeVinculacion";
+import { BotonExcelDeAccesos, CuerpoDeVinculacion, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
+import { TableScroll } from "./TableScroll";
 
 type Props = {
   payload: CollectionStatePayload | null;
@@ -240,16 +242,15 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
   // El plan es de dónde salen las aulas y su código de campo: la vinculación
   // sólo guarda `unit_id`, que es un hash.
   const codigosDeUnidad = useMemo(() => mapaDeCodigosDelPlan(payload?.state.plan), [payload?.state.plan]);
-  // El curso del aula («dee207_0504»), como en Unidades: con él campo la ubica.
-  const cursoDeUnidad = useMemo(
-    () => new Map((payload?.state.plan?.units ?? []).map((u) => [u.unit_id, u.label] as const)),
-    [payload?.state.plan],
-  );
+
   const aulasDelPlan = titularesDelPlan(payload?.state.plan);
   // Pasada de diseño (2 nov 2026): las aulas titulares, por su código, para las cifras y las fichas.
   const titulares = (plan?.units ?? []).filter((u) => (u.role ?? "").toLowerCase().replace(/[ -]+/g, "_") === "titular");
   const conEnlace = new Set((candidate?.bindings ?? []).map((b) => b.unit_id));
   const conAcceso = titulares.filter((u) => conEnlace.has(u.unit_id)).length;
+  // Vinculación con el enlace que va en cada QR (prototipo v42): curso-horario, código, enlace y QR.
+  const filasVinculacion = useMemo(() => filasDeVinculacion(plan, candidate), [plan, candidate]);
+  const qrDeFila = useQrDeVinculacion();
   const backendBlocking = preflight?.blocking ?? [];
   const blocked = localBlocking.length > 0 || backendBlocking.length > 0;
 
@@ -468,6 +469,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         title={activeTab === "canales" ? "Comprobación del origen" : "Qué aula usa qué acceso"}
         actions={activeTab === "canales" ? undefined : (
           <div className="rec-result-actions">
+            <BotonExcelDeAccesos filas={filasVinculacion} />
             <PulsoButton variant="secondary" size="sm" onClick={() => { void save(); }} disabled={!deploymentFromPreview(preview) || Boolean(busy)}><Save size={14} /> Guardar borrador</PulsoButton>
             <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar</PulsoButton>
           </div>
@@ -502,22 +504,15 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
           </>
         ) : (
           <>
-            {candidate?.bindings.length ? (
-              <TableScroll>
-                <table className="rec-vinculacion-tabla"><thead><tr><th>Curso-horario</th><th>Tipo</th><th>Recopilador</th><th>Estado</th></tr></thead>
-                  <tbody>{candidate.bindings.map((binding) => (
-                    // El `unit_id` es un hash —«unit-aulas-urb209-5524e6773d»—
-                    // y era lo único que esta tabla enseñaba. El código de
-                    // campo manda; el hash deja de verse porque nadie lo dice
-                    // en voz alta.
-                    // Revisión con ojo de usuario (2 nov 2026): debajo iba el `access_id` y en
-                    // Recopilador el `logical_collector_id`, dos hashes. Ahora el curso y, en
-                    // Recopilador, el id que de verdad usa la plataforma (collectorID) si ya
-                    // existe; los internos quedan en el `title`.
-                    <tr key={binding.access_id}><td title={binding.access_id}><strong>{codigosDeUnidad.get(binding.unit_id) || binding.unit_id}</strong><small>{cursoDeUnidad.get(binding.unit_id) ?? ""}</small></td><td>{accessKindLabel(binding.access_kind)}</td><td title={binding.logical_collector_id}>{typeof binding.provider_collector_id === "string" && binding.provider_collector_id ? binding.provider_collector_id : "—"}</td><td><span className={`rec-state is-${binding.status}`}>{bindingStatusLabel(binding.status)}</span></td></tr>
-                  ))}</tbody>
-                </table>
-              </TableScroll>
+            {filasVinculacion.length ? (
+              <>
+                {qrDeFila.contenedor}
+                <TableScroll>
+                  <table className="rec-vinculacion-tabla">
+                    <CuerpoDeVinculacion filas={filasVinculacion} rotuloDeEstado={bindingStatusLabel} onQr={qrDeFila.descargar} />
+                  </table>
+                </TableScroll>
+              </>
             ) : (
               // El vacío decía «la vista previa no produjo enlaces», que es
               // cierto y no ubica: no dice cuántas aulas esperan acceso ni
@@ -540,6 +535,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         {error ? <p className="rec-inline-error" role="alert">{error}</p> : null}
       </Panel>
     </div>
+    {activeTab === "canales" ? <EnlaceDeAula plan={plan} deployment={candidate} /> : null}
     </div>
   );
 }
