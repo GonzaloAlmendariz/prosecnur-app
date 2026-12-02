@@ -250,3 +250,9 @@
   outline-offset: -3px;
   border-radius: 13px;
 }
+
+/* Título de la tarjeta: se cortaba a media palabra (text-overflow: clip) y pisaba los íconos. Termina en "…" y el
+   texto completo sigue en el detalle de la pieza (2026-12-02). */
+.pulso-graph-node-head .pulso-tarjeta-accionable__principal strong {
+  text-overflow: ellipsis;
+}
