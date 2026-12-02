@@ -66,7 +66,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     // El origen con su cifra (ADR 0155 §1): aulas entra de Cálculo de muestra; el correo, de sus contactos.
     expect(html).toContain("<span>Cálculo de muestra</span><b>2,468 unidades</b>");
     expect(html).toContain("<span>Lista de contactos</span><b>cargada</b>");
-    expect(html).toContain('href="/material-campo?modo=aulas&amp;campana=aulas.principal&amp;seccion=unidades&amp;pestana=lista"');
+    expect(html).toContain('href="/material-campo?modo=aulas&amp;campana=aulas.principal&amp;seccion=origen&amp;pestana=fuente"');
     expect(lista(conCorreos(12)).match(/data-qa-geometry-member/g)).toHaveLength(12 * 3); // la tarjeta y sus dos envíos
   });
 
@@ -82,7 +82,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     const html = lista(LLENO);
     const aulas = html.slice(html.indexOf('data-campana="aulas.principal"'), html.indexOf('data-campana="correo.egresados"'));
     expect(aulas).toContain('aria-label="Secciones"');
-    for (const seccion of ["Unidades", "Accesos", "Catálogo", "Paquetes", "Entrega"]) expect(aulas).toContain(seccion);
+    for (const seccion of ["Origen", "Accesos", "Material", "Revisión", "Entrega"]) expect(aulas).toContain(seccion);
     expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(5);
     expect(aulas).not.toContain("is-cerrada");
   });

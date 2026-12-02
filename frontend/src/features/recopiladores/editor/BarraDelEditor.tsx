@@ -29,7 +29,7 @@ type Props = {
 };
 
 /**
- * La barra del editor: dónde estoy («Catálogo / Ficha de campo con croquis»),
+ * La barra del editor: dónde estoy ("Tipos de ficha / Ficha de campo con croquis"),
  * qué cara miro, con qué unidad, y la receta con su revisión y su guardado.
  */
 export function BarraDelEditor({
@@ -57,9 +57,9 @@ export function BarraDelEditor({
     <div className="rec-ed-barra" role="toolbar" aria-label="Receta del material">
       <nav className="rec-ed-miga" aria-label="Ruta del editor">
         {onIrAlCatalogo ? (
-          <button type="button" className="rec-ed-enlace rec-ed-miga-raiz" onClick={onIrAlCatalogo}>Catálogo</button>
+          <button type="button" className="rec-ed-enlace rec-ed-miga-raiz" onClick={onIrAlCatalogo}>Tipos de ficha</button>
         ) : (
-          <span className="rec-ed-miga-raiz">Catálogo</span>
+          <span className="rec-ed-miga-raiz">Tipos de ficha</span>
         )}
         <span className="rec-ed-miga-sep" aria-hidden>/</span>
         <strong className="rec-ed-miga-actual" aria-current="page">{nombre}</strong>

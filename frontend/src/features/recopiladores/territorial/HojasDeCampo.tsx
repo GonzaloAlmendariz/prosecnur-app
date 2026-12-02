@@ -105,8 +105,8 @@ function useEncuestadorDe(campaignId: string, unitId: string | null): string | n
 }
 
 /** Los códigos con su propia lectura: el catálogo por cuotas, que no tiene hoja de ruteo. */
-export function CodigosDeResultadoSolos({ campaignId }: { campaignId: string }) {
-  return <CodigosDeResultado f={useFormatos(campaignId)} enCuotas />;
+export function CodigosDeResultadoSolos({ campaignId, enCuotas = true }: { campaignId: string; enCuotas?: boolean }) {
+  return <CodigosDeResultado f={useFormatos(campaignId)} enCuotas={enCuotas} />;
 }
 
 /** `enCuotas`: sin hoja de ruteo ni de consolidados, el texto no las nombra. */
@@ -153,7 +153,7 @@ export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuo
         Qué significa cada número es igual en todos los estudios (el 8 es la efectiva); los rótulos se ajustan al papel del
         estudio.{delPlanner ? " Vienen de lo que el estudio ya tenía declarado; al guardar quedan en Material, que es su dueño." : ""}
       </p>
-      <div className={`rec-terr-codigos-cuerpo${enCuotas ? " es-una-columna" : ""}`}>
+      <div className={`rec-terr-codigos-cuerpo${enCuotas ? " es-una-columna" : ""}`} data-qa-geometry-group="material-campo/territorial/codigos" data-qa-geometry-contract="intrinsic">
       <div className="rec-terr-codigos-col">
       <ul className="rec-terr-codigos" aria-label="Códigos de resultado del estudio">
         {filas.map((c) => (

@@ -15,6 +15,8 @@ import { EditorDeMaterial } from "./editor/EditorDeMaterial";
 import { MaterialsSection } from "./MaterialsSection";
 import { OrigenSection } from "./OrigenSection";
 import { PlanSection } from "./PlanSection";
+import { VacioDePestana } from "./VacioDePestana";
+import { Eye } from "../../vendor/lucide-react";
 import {
   PESTANAS_POR_SECCION,
   esDireccionCanonica,
@@ -54,20 +56,20 @@ const SECCIONES_AULAS = MODULE.modos?.find((modo) => modo.id === "aulas")?.secti
 export { TIPO_DE_UNIDAD } from "./tipoDeUnidad";
 
 const SECTION_COPY: Record<RecopiladoresSeccion, { title: string; lead: string }> = {
-  unidades: {
-    title: "Unidades",
+  origen: {
+    title: "Origen",
     lead: "Las aulas que entran a campo y con qué versión del cuestionario se aplican.",
   },
   accesos: {
     title: "Accesos",
     lead: "El enlace por el que responde cada aula. Se prepara sobre un formulario que ya existe, sin tocar nada en la plataforma.",
   },
-  catalogo: {
-    title: "Catálogo",
+  material: {
+    title: "Material",
     lead: "La ficha que se imprime y se lleva al aula: código, QR, horario, salón y docente.",
   },
-  paquetes: {
-    title: "Paquetes",
+  revision: {
+    title: "Revisión",
     lead: "Las fichas de todas las unidades, agrupadas para el reparto en campo.",
   },
   entrega: {
@@ -96,7 +98,7 @@ type Props = {
   cabecera?: ReactNode;
 };
 
-/** La campaña de aulas abierta: sus cinco secciones (ADR 0108 §5, ADR 0111 §3). */
+/** La campaña de aulas abierta: sus cinco secciones (ADR 0155 §1, ADR 0111 §3). */
 export function RecopiladoresShell({ cabecera = null }: Props = {}) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -212,14 +214,13 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
    * navegación y no debe convertirse en un panel.
    */
   const pasosHechos: Record<RecopiladoresSeccion, boolean> = {
-    unidades: Boolean(state?.plan?.units?.length),
+    origen: Boolean(state?.plan?.units?.length),
     accesos: Boolean(state?.deployment?.bindings?.length),
     // Un material renderizado deja su recibo: es la prueba de que existe algo
-    // que llevar, no de que se haya elegido una plantilla. Catálogo y Paquetes
-    // eran una sola sección y comparten esa prueba hasta que el catálogo tenga
-    // la suya (ADR 0108, E1).
-    catalogo: Boolean(state?.artifact_receipts?.length),
-    paquetes: Boolean(state?.artifact_receipts?.length),
+    // que llevar, no de que se haya elegido una plantilla. Material y Revisión
+    // comparten esa prueba hasta que el material tenga la suya (ADR 0108, E1).
+    material: Boolean(state?.artifact_receipts?.length),
+    revision: Boolean(state?.artifact_receipts?.length),
     entrega: Boolean(payload?.handoff ?? state?.deployment?.handoff),
   };
   // **El rail de secciones compartido, sin numeral.** Material de campo
@@ -257,7 +258,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       className="rec-tab-panel"
       role={tabs.length > 1 ? "tabpanel" : undefined}
       aria-labelledby={tabs.length > 1 ? `rec-tab-${direction.pestana}` : undefined}
-      data-qa-geometry-group={`material-campo/${direction.seccion}`}
+      data-qa-geometry-group={`material-campo/aulas/${direction.seccion}/${direction.pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
       {loading && !state ? (
@@ -273,16 +274,16 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           No había nada que guardar: lo que enviaste es igual a lo que ya estaba.
         </div>
       ) : null}
-      {!loading && direction.seccion === "unidades" && direction.pestana === "lista" ? (
-        <PlanSection payload={payload} onState={aplicarMutacion} origen={origen} onIr={irA} onCargando={setSeccionCargando} />
-      ) : null}
-      {!loading && direction.seccion === "unidades" && direction.pestana === "origen" ? (
+      {!loading && direction.seccion === "origen" && direction.pestana === "fuente" ? (
         <OrigenSection payload={payload} onState={aplicarMutacion} onCargando={setSeccionCargando} />
+      ) : null}
+      {!loading && direction.seccion === "origen" && direction.pestana === "cursos" ? (
+        <PlanSection payload={payload} onState={aplicarMutacion} origen={origen} onIr={irA} onCargando={setSeccionCargando} />
       ) : null}
       {!loading && direction.seccion === "accesos" ? (
         <AccessSection payload={payload} activeTab={direction.pestana} onState={aplicarMutacion} onIr={irA} onVerVinculacion={() => selectTab("vinculacion")} />
       ) : null}
-      {!loading && direction.seccion === "catalogo" && direction.pestana === "tipos" ? (
+      {!loading && direction.seccion === "material" && direction.pestana === "tipos" ? (
         <CatalogoTipos
           payload={payload}
           onStateRefresh={refreshSilent}
@@ -290,7 +291,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           onIr={irA}
         />
       ) : null}
-      {!loading && direction.seccion === "catalogo" && direction.pestana === "editor" ? (
+      {!loading && direction.seccion === "material" && direction.pestana === "editor" ? (
         <EditorDeMaterial
           payload={payload}
           onStateRefresh={refreshSilent}
@@ -298,7 +299,16 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           onIr={irA}
         />
       ) : null}
-      {!loading && direction.seccion === "paquetes" ? (
+      {/* ADR 0155 §1: la galería del lote es del prototipo y todavía no tiene vista; el PDF está en Paquetes. */}
+      {!loading && direction.seccion === "revision" && direction.pestana === "fichas" ? (
+        <VacioDePestana
+          icono={<Eye size={18} />}
+          titulo="Fichas del lote"
+          causa="Las fichas del lote todavía no se dibujan en pantalla; salen completas en el PDF de Paquetes."
+          destinos={[{ label: "Abrir Paquetes", href: `${location.pathname}${searchFor(location.search, "revision", "paquetes")}` }]}
+        />
+      ) : null}
+      {!loading && direction.seccion === "revision" && direction.pestana === "paquetes" ? (
         <MaterialsSection
           payload={payload}
           activeTab={direction.pestana}
@@ -324,7 +334,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       bodyMode="fill"
       headerMode="sr-only"
       resetScrollKey={`${direction.seccion}/${direction.pestana}`}
-      auditReady={loading || seccionCargando ? false : `material-campo/${direction.seccion}/${direction.pestana}`}
+      auditReady={loading || seccionCargando ? false : `material-campo/aulas/${direction.seccion}/${direction.pestana}`}
       className="rec-page"
       chrome={(
         <BarraDeCampana
@@ -337,7 +347,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
             dato: `${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`,
             aviso: payload?.source_vigente?.desfasado === true,
             detalle: payload?.source_vigente?.desfasado
-              ? "La selección cambió desde que se sembró el plan: revisa Unidades › Origen"
+              ? "La selección cambió desde que se sembró el plan: revisa Origen de la lista"
               : "Cursos-horario titulares del plan, sembrados desde la selección",
           } : null}
           secciones={sectionSelector}

@@ -1,12 +1,14 @@
-// La campaña territorial abierta (ADR 0118 §1 y §4): Unidades, Catálogo,
-// Paquetes y Entrega sobre la foto de la muestra que envió Hojas de ruta.
+// La campaña territorial abierta (ADR 0118 §1 y §4, ADR 0155 §1): Origen, Material,
+// Revisión y Entrega sobre la foto de la muestra que envió Hojas de ruta, con las
+// pestañas del envío por UMP o por cuotas.
 //
-// La dirección ya llega canónica (`redirecciones.ts` la reescribe): aquí sólo
-// se lee y se escribe con `searchDeCampanas`. Las secciones son navegación de
+// La dirección llega canónica para el juego completo (`redirecciones.ts` la
+// reescribe); con el envío leído, `ajustarAlEnvio` la lleva a la pestaña de su
+// variante y la URL se reescribe con `replace`. Las secciones son navegación de
 // ruta (SectionPillbar, `aria-current`); las pestañas de una sección con dos o
 // más van en el rail de la casa, con su relación tab/tabpanel.
 //
-// Contrato de Superficie: el panel activo es `material-campo/territorial/<sección>`
+// Contrato de Superficie: el panel activo es `material-campo/territorial/<sección>/<pestaña>`
 // (intrinsic) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -21,27 +23,38 @@ import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
-import { CatalogoTerritorial, esPestanaDeCatalogo } from "./CatalogoTerritorial";
+import { CatalogoTerritorial, type PestanaDeCatalogo } from "./CatalogoTerritorial";
 import { EntregaTerritorial } from "./EntregaTerritorial";
-import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
+import { CodigosDeResultadoSolos } from "./HojasDeCampo";
+import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
 import { fechaDelEnvio } from "./modeloUnidades";
 import { resumenDelEnvio } from "./modeloCuotas";
 import { PaquetesTerritoriales } from "./PaquetesTerritoriales";
 import { PaquetesDeCuotas } from "./PaquetesDeCuotas";
 import { recorridoTerritorial } from "./recorridoTerritorial";
 import { revisarUnidades } from "./revisionUnidades";
-import { UnidadesTerritoriales } from "./UnidadesTerritoriales";
+import { UnidadesTerritoriales, VacioSinFuente } from "./UnidadesTerritoriales";
 import { ZonasDeCuotas } from "./ZonasDeCuotas";
 import { useCampanaTerritorial } from "./useCampanaTerritorial";
 import "../styles/recopiladores-shell.css";
 import "./territorial.css";
 import { LoadingBlock } from "../../../components/States";
+import { Eye, Table2 } from "../../../vendor/lucide-react";
+import { VacioDePestana } from "../VacioDePestana";
 
 const COPIA: Record<SeccionTerritorial, { title: string; lead: string }> = {
-  unidades: { title: "Unidades", lead: "Las UMP titulares y sus reemplazos, tal como las envió Hojas de ruta." },
-  catalogo: { title: "Catálogo", lead: "Las piezas que se imprimen: la ficha de cada UMP, la hoja de cada zona y el papel que campo llena." },
-  paquetes: { title: "Paquetes", lead: "El ZIP de fichas por distrito, el Excel operativo, las hojas de campo y los reemplazos puntuales." },
-  entrega: { title: "Entrega", lead: "Cómo se reparte el campo: jornadas por encuestador y día, con su hoja del día." },
+  origen: { title: "Origen", lead: "Las UMP titulares y sus reemplazos, tal como las envió Hojas de ruta." },
+  material: { title: "Material", lead: "Las piezas que se imprimen: la ficha de cada UMP, la hoja de cada zona y el papel que campo llena." },
+  revision: { title: "Revisión", lead: "El material que campo lleva, revisado antes de imprimir." },
+  entrega: { title: "Entrega", lead: "El paquete para imprimir, quién lleva cada UMP y lo que recibe Monitoreo." },
+};
+
+/** La pestaña de Material que dibuja `CatalogoTerritorial`, con el nombre que usa por dentro. */
+const PIEZA_DE_CATALOGO: Readonly<Record<string, PestanaDeCatalogo>> = {
+  ficha: "fichas",
+  zona: "zonas",
+  ruteo: "ruteo",
+  consolidados: "consolidados",
 };
 
 type Props = {
@@ -57,9 +70,10 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const direccion = useDireccion();
-  const { seccion, pestana } = resolverSeccionTerritorial(direccion?.seccion, direccion?.pestana);
   const datos = useCampanaTerritorial(campana.id);
   const { unidades, sinFuente, hojas, carga, error, recargar } = datos;
+  const envio = unidades?.kind ?? null;
+  const { seccion, pestana } = ajustarAlEnvio(resolverSeccionTerritorial(direccion?.seccion, direccion?.pestana), envio);
   // M4: «no alcanza» se mide en visitas con la respuesta y la ocupación del estudio, como en Selección.
   const ss = hojas?.integrated_config.sample_size;
   const supuestos = useMemo(() => (ss ? { respuesta: ss.response_rate, ocupacion: ss.ocupacion ?? 1 } : undefined), [ss]);
@@ -119,7 +133,17 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
 
   const irAPestana = useCallback((p: string) => navigate(hrefDe(seccion, p)), [hrefDe, navigate, seccion]);
 
-  const pestanas = SECCIONES_TERRITORIALES.find((s) => s.id === seccion)?.tabs ?? [];
+  // Con el envío leído, una pestaña de la otra variante (un enlace a Ficha por UMP en una muestra por cuotas)
+  // se reescribe a su equivalente; nunca queda escrita en la URL.
+  const panelDeLaUrl = direccion?.panel ?? undefined;
+  const focoDeLaUrl = direccion?.foco ?? undefined;
+  useEffect(() => {
+    if (!envio || (direccion?.seccion === seccion && direccion?.pestana === pestana)) return;
+    navigate(hrefDe(seccion, pestana, { panel: panelDeLaUrl, foco: focoDeLaUrl }), { replace: true });
+  }, [direccion?.pestana, direccion?.seccion, envio, focoDeLaUrl, hrefDe, navigate, panelDeLaUrl, pestana, seccion]);
+
+  const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, envio)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
+  const pestanas = pestanasDeLaSeccion(seccion, envio);
   const conRail = pestanas.length > 1;
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
@@ -133,46 +157,77 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       role={conRail ? "tabpanel" : undefined}
       aria-labelledby={conRail ? `rec-terr-tab-${pestana}` : undefined}
       aria-busy={cargando}
-      data-qa-geometry-group={`material-campo/territorial/${seccion}`}
+      data-qa-geometry-group={`material-campo/territorial/${seccion}/${pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
       {cargando && !hojas ? (
         <LoadingBlock label="Leyendo la muestra enviada…" />
       ) : null}
-      {!cargando && seccion === "unidades" && unidades?.kind === "cuotas" ? (
+      {!cargando && seccion === "origen" && pestana === "zonas" && unidades?.kind === "cuotas" ? (
         <ZonasDeCuotas
           campaignId={campana.id}
           unidades={unidades}
           foco={direccion?.foco ?? null}
-          onFoco={(foco) => navigate(hrefDe("unidades", "lista", { foco }), { replace: true })}
+          onFoco={(foco) => navigate(hrefDe("origen", "zonas", { foco }), { replace: true })}
           asignacion={asignacion}
         />
       ) : null}
-      {!cargando && seccion === "unidades" && unidades?.kind !== "cuotas" ? (
+      {!cargando && seccion === "origen" && pestana === "manzanas" ? (
         <UnidadesTerritoriales
           unidades={unidades}
           sinFuente={sinFuente}
           foco={direccion?.foco ?? null}
-          hrefDeFoco={(foco) => hrefDe("unidades", "lista", { foco })}
-          hrefDeHoja={(foco) => hrefDe("unidades", "lista", { foco, panel: "hoja" })}
-          hrefDeReemplazo={(foco) => hrefDe("paquetes", PESTANAS_TERRITORIALES.paquetes[0], { foco })}
-          hrefSinFoco={hrefDe("unidades", "lista")}
+          hrefDeFoco={(foco) => hrefDe("origen", "manzanas", { foco })}
+          hrefDeHoja={(foco) => hrefDe("origen", "manzanas", { foco, panel: "hoja" })}
+          hrefDeReemplazo={(foco) => hrefDe("entrega", "paquetes", { foco })}
+          hrefSinFoco={hrefDe("origen", "manzanas")}
           supuestos={supuestos}
           encuestadorDe={lecturaAsignacion === "lista" ? encuestadorDe : null}
           estadoDeCampo={estadoDeCampo}
         />
       ) : null}
-      {!cargando && seccion === "catalogo" ? (
-        <CatalogoTerritorial pestana={esPestanaDeCatalogo(pestana) ? pestana : "fichas"} campaignId={campana.id} unidades={unidades} hojas={hojas} />
+      {!cargando && seccion === "material" && PIEZA_DE_CATALOGO[pestana] ? (
+        <CatalogoTerritorial pestana={PIEZA_DE_CATALOGO[pestana]} campaignId={campana.id} unidades={unidades} hojas={hojas} />
       ) : null}
-      {!cargando && seccion === "paquetes" && unidades?.kind === "cuotas" ? (
-        <PaquetesDeCuotas campaignId={campana.id} unidades={unidades} hrefZonas={hrefDe("unidades", "lista")} />
+      {/* ADR 0155 §1: el diseño de la hoja de conteo es del prototipo y todavía no tiene vista; hoy se genera en Origen y en Revisión. */}
+      {!cargando && seccion === "material" && pestana === "conteo" ? (
+        <VacioDePestana
+          icono={<Table2 size={18} />}
+          titulo="Hoja de conteo por zona"
+          causa="La hoja de conteo todavía no tiene vista previa; se genera por zona en Zonas y cuotas y, todas juntas, en Hojas de conteo."
+          destinos={[
+            { label: "Abrir Zonas y cuotas", href: hrefDe("origen", "zonas") },
+            { label: "Abrir Hojas de conteo", href: hrefDe("revision", "hojas") },
+          ]}
+        />
       ) : null}
-      {!cargando && seccion === "paquetes" && unidades?.kind !== "cuotas" ? (
+      {!cargando && seccion === "material" && pestana === "codigos" ? (
+        <div className="rec-terr-seccion">
+          <div className="rec-terr-tarjetas">
+            <CodigosDeResultadoSolos campaignId={campana.id} enCuotas={envio === "cuotas"} />
+          </div>
+        </div>
+      ) : null}
+      {!cargando && seccion === "revision" && !unidades ? (
+        <div className="rec-terr-seccion" data-qa-geometry-capacity="owned"><VacioSinFuente mensaje={null} /></div>
+      ) : null}
+      {!cargando && seccion === "revision" && unidades?.kind === "cuotas" ? (
+        <PaquetesDeCuotas campaignId={campana.id} unidades={unidades} hrefZonas={hrefDe("origen", "zonas")} />
+      ) : null}
+      {/* ADR 0155 §1: el juego completo de una UMP es del prototipo y todavía no tiene vista; cada pieza se ve en Material. */}
+      {!cargando && seccion === "revision" && unidades && unidades.kind !== "cuotas" ? (
+        <VacioDePestana
+          icono={<Eye size={18} />}
+          titulo="Material de una UMP"
+          causa="El juego de una UMP todavía no se ve junto; la ficha y las hojas de ruteo y de consolidados se revisan una por una en Material."
+          destinos={[{ label: "Abrir Ficha por UMP", href: hrefDe("material", "ficha") }]}
+        />
+      ) : null}
+      {!cargando && seccion === "entrega" && pestana === "paquetes" ? (
         <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />
       ) : null}
-      {!cargando && seccion === "entrega" ? (
-        <EntregaTerritorial unidades={unidades} hrefDeUmp={(foco) => hrefDe("unidades", "lista", { foco })} />
+      {!cargando && seccion === "entrega" && (pestana === "plan" || pestana === "traspaso") ? (
+        <EntregaTerritorial unidades={unidades} vista={pestana} hrefDeUmp={(foco) => hrefDe("origen", envio === "cuotas" ? "zonas" : "manzanas", { foco })} />
       ) : null}
     </section>
   );
@@ -216,9 +271,8 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
                 const id = s.id as SeccionTerritorial;
                 // Entrega sólo cuenta lo que falta asignar con la asignación ya leída: antes salía "225" en amarillo
                 // mientras llegaba, con las 225 asignadas (demo nacional, 17/11/2026).
-                const pendientes = id === "unidades" ? recorrido.porRevisar : id === "entrega" && lecturaAsignacion === "lista" ? recorrido.sinAsignar : 0;
-                const label = (unidades && s.labelsPorVariante?.[unidades.kind]) || s.label;
-                return { id, label, href: hrefDe(id, PESTANAS_TERRITORIALES[id][0]), pendientes };
+                const pendientes = id === "origen" ? recorrido.porRevisar : id === "entrega" && lecturaAsignacion === "lista" ? recorrido.sinAsignar : 0;
+                return { id, label: s.label, href: hrefDe(id, primeraDe(id)), pendientes };
               })}
             />
           )}

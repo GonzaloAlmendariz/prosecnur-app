@@ -44,8 +44,8 @@ import { useVistaDelPliego } from "./useVistaDelPliego";
 import "./editor.css";
 import { LoadingBlock } from "../../../components/States";
 
-export const DIRECCION_DE_TIPOS = "/material-campo?modo=aulas&seccion=catalogo&pestana=tipos";
-export const DIRECCION_DE_UNIDADES = "/material-campo?modo=aulas&seccion=unidades&pestana=lista";
+export const DIRECCION_DE_TIPOS = "/material-campo?modo=aulas&seccion=material&pestana=tipos";
+export const DIRECCION_DE_UNIDADES = "/material-campo?modo=aulas&seccion=origen&pestana=cursos";
 
 type Props = {
   payload: CollectionStatePayload | null;

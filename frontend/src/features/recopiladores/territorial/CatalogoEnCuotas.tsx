@@ -41,7 +41,7 @@ export function CatalogoEnCuotas({ pestana, unidades, hrefZonas, hrefPaquetes }:
       icono: <Printer size={16} aria-hidden />,
       titulo: "Hoja de conteo",
       detalle: filas.length ? `Una por unidad con su cuota por celda: ${nombres}` : "Una por sede o zona, con su cuota por celda",
-      donde: "En Zonas, una por una",
+      donde: "En Zonas y cuotas, una por una",
     },
     {
       href: hrefPaquetes,
@@ -50,7 +50,7 @@ export function CatalogoEnCuotas({ pestana, unidades, hrefZonas, hrefPaquetes }:
       detalle: unidades.fichas.length
         ? `${plural(filas.length, "hoja", "hojas")} para ${plural(unidades.fichas.length, "ficha", "fichas")}`
         : `${plural(filas.length, "hoja", "hojas")} en un solo PDF`,
-      donde: "En Paquetes, de una vez",
+      donde: "En Hojas de conteo, de una vez",
     },
   ];
   return (

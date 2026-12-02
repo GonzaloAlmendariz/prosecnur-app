@@ -12,6 +12,7 @@ import {
   Contact,
   Database,
   DatabaseZap,
+  Eye,
   FileSpreadsheet,
   FileText,
   Link2,
@@ -90,16 +91,18 @@ export type ProsecnurNavigationLeafMeta = {
   layoutPolicy: ProsecnurNavigationLayoutPolicy;
   /** `false`: identidad auditable sin prometer una URL de pestaña inexistente. */
   direccionPublicada?: boolean;
+  /**
+   * Pestaña que solo existe en esas variantes del modo, que decide el estudio y no
+   * un click: en Material territorial, el tipo de envío (`ump` o `cuotas`). Sin el
+   * campo, la pestaña existe en todas.
+   */
+  variantes?: readonly string[];
+  /** Rótulo según la variante del modo; la dirección no cambia. */
+  labelsPorVariante?: Readonly<Record<string, string>>;
 };
 
 export type ProsecnurModuleSectionMeta = ProsecnurNavigationLeafMeta & {
   tabs?: readonly ProsecnurNavigationLeafMeta[];
-  /**
-   * Rótulo de la sección según una variante del modo que decide el estudio, no un
-   * click: en Material territorial, el tipo de envío (`cuotas` → «Zonas»). La
-   * dirección (`seccion=`) no cambia; sólo lo que se lee en la píldora.
-   */
-  labelsPorVariante?: Readonly<Record<string, string>>;
   /**
    * Las pestañas de la sección no son un catálogo: las crea el usuario y se
    * resuelven contra el documento en tiempo de ejecución (`pestana=<id estable>`).
@@ -540,21 +543,22 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     ],
     modos: [
       {
-        // Las secciones del ADR 0108 §5, sin Catálogo › Correos: el correo es
-        // una campaña propia. El recorrido vive aquí y solo aquí.
+        // ADR 0155 §1: Origen, Accesos, Material, Revisión y Entrega del prototipo
+        // aprobado. Las direcciones de antes (Unidades, Catálogo, Paquetes) se leen
+        // como alias en `features/recopiladores/navegacion.ts`; el correo es una
+        // campaña propia (ADR 0111).
         id: "aulas",
         label: "Campo en aulas",
         sections: [
           {
-            id: "unidades",
-            label: "Unidades",
-            icon: ClipboardList,
-            to: "/material-campo?modo=aulas&seccion=unidades",
+            id: "origen",
+            label: "Origen",
+            icon: Database,
+            to: "/material-campo?modo=aulas&seccion=origen",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "lista", label: "Lista", icon: ClipboardList, to: "/material-campo?modo=aulas&seccion=unidades&pestana=lista", layoutPolicy: "viewport" },
-              // De qué fuente sale la lista y qué cambió en ella (E1e).
-              { id: "origen", label: "Origen", icon: DatabaseZap, to: "/material-campo?modo=aulas&seccion=unidades&pestana=origen", layoutPolicy: "viewport" },
+              { id: "fuente", label: "Origen de la lista", icon: DatabaseZap, to: "/material-campo?modo=aulas&seccion=origen&pestana=fuente", layoutPolicy: "viewport" },
+              { id: "cursos", label: "Cursos-horario", icon: ClipboardList, to: "/material-campo?modo=aulas&seccion=origen&pestana=cursos", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -569,26 +573,25 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             ],
           },
           {
-            id: "catalogo",
-            label: "Catálogo",
+            id: "material",
+            label: "Material",
             icon: IconTemplate,
-            to: "/material-campo?modo=aulas&seccion=catalogo",
+            to: "/material-campo?modo=aulas&seccion=material",
             layoutPolicy: "viewport",
-            // Tipos es el aterrizaje de Catálogo: la galería de materiales con su
-            // página real (ADR 0109 §3). El editor trabaja sobre el tipo en uso.
             tabs: [
-              { id: "tipos", label: "Tipos", icon: LayoutGrid, to: "/material-campo?modo=aulas&seccion=catalogo&pestana=tipos", layoutPolicy: "viewport" },
-              { id: "editor", label: "Editor", icon: IconTemplate, to: "/material-campo?modo=aulas&seccion=catalogo&pestana=editor", layoutPolicy: "viewport" },
+              { id: "tipos", label: "Tipos de ficha", icon: LayoutGrid, to: "/material-campo?modo=aulas&seccion=material&pestana=tipos", layoutPolicy: "viewport" },
+              { id: "editor", label: "Editor", icon: IconTemplate, to: "/material-campo?modo=aulas&seccion=material&pestana=editor", layoutPolicy: "viewport" },
             ],
           },
           {
-            id: "paquetes",
-            label: "Paquetes",
-            icon: Archive,
-            to: "/material-campo?modo=aulas&seccion=paquetes",
+            id: "revision",
+            label: "Revisión",
+            icon: Eye,
+            to: "/material-campo?modo=aulas&seccion=revision",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "armado", label: "Armado", icon: Archive, to: "/material-campo?modo=aulas&seccion=paquetes&pestana=armado", layoutPolicy: "viewport" },
+              { id: "fichas", label: "Fichas del lote", icon: Eye, to: "/material-campo?modo=aulas&seccion=revision&pestana=fichas", layoutPolicy: "viewport" },
+              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=aulas&seccion=revision&pestana=paquetes", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -598,9 +601,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=aulas&seccion=entrega",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "traspaso", label: "Monitoreo", icon: CalendarDays, to: "/material-campo?modo=aulas&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
-              // Etapa 3: las plantillas del equipo de aulas salen de Material (ADR 0122 §11).
               { id: "plantillas", label: "Plantillas del equipo", icon: FileSpreadsheet, to: "/material-campo?modo=aulas&seccion=entrega&pestana=plantillas", layoutPolicy: "viewport" },
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=aulas&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
         ],
@@ -608,45 +610,48 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       {
         // ADR 0118 §1 y §4: la campaña territorial lee la foto de la muestra que
         // Hojas de ruta envió (`ump_territorial_v1`). Sin Accesos: la UMP se
-        // recorre con la hoja impresa. El traspaso a Monitoreo no aplica todavía
-        // (Monitoreo territorial sigue leyendo la muestra viva, ADR 0118 §3).
+        // recorre con la hoja impresa. ADR 0155 §1: Origen, Material, Revisión y
+        // Entrega del prototipo aprobado, con pestañas propias del envío por UMP
+        // o por cuotas (`variantes`). Las direcciones de antes (Unidades,
+        // Catálogo, Paquetes) se leen como alias en
+        // `features/recopiladores/territorial/navegacionTerritorial.ts`.
         id: "territorial",
         label: "Territorial",
         sections: [
           {
-            id: "unidades",
-            label: "Unidades",
-            // Revamp v5: con envío por cuotas la unidad es la zona (ADR 0125 A1), no la UMP.
-            labelsPorVariante: { cuotas: "Zonas" },
-            icon: ClipboardList,
-            to: "/material-campo?modo=territorial&seccion=unidades",
+            id: "origen",
+            label: "Origen",
+            icon: Database,
+            to: "/material-campo?modo=territorial&seccion=origen",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "lista", label: "Lista", icon: ClipboardList, to: "/material-campo?modo=territorial&seccion=unidades&pestana=lista", layoutPolicy: "viewport" },
+              { id: "manzanas", label: "Origen de la muestra", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=origen&pestana=manzanas", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "zonas", label: "Zonas y cuotas", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=origen&pestana=zonas", layoutPolicy: "viewport", variantes: ["cuotas"] },
             ],
           },
           {
-            id: "catalogo",
-            label: "Catálogo",
+            id: "material",
+            label: "Material",
             icon: IconTemplate,
-            to: "/material-campo?modo=territorial&seccion=catalogo",
+            to: "/material-campo?modo=territorial&seccion=material",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "fichas", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=catalogo&pestana=fichas", layoutPolicy: "viewport" },
-              { id: "zonas", label: "Hoja de zona", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=catalogo&pestana=zonas", layoutPolicy: "viewport" },
-              // D1: el papel que campo llena; los códigos de resultado van en la hoja de ruteo (16/11/2026).
-              { id: "ruteo", label: "Hoja de ruteo", icon: ListOrdered, to: "/material-campo?modo=territorial&seccion=catalogo&pestana=ruteo", layoutPolicy: "viewport" },
-              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=catalogo&pestana=consolidados", layoutPolicy: "viewport" },
+              { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=material&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "zona", label: "Hoja de zona", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=material&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=material&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=material&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "conteo", label: "Hoja de conteo por zona", icon: Table2, to: "/material-campo?modo=territorial&seccion=material&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
+              { id: "codigos", label: "Códigos de resultado", icon: ListChecks, to: "/material-campo?modo=territorial&seccion=material&pestana=codigos", layoutPolicy: "viewport" },
             ],
           },
           {
-            id: "paquetes",
-            label: "Paquetes",
-            icon: Archive,
-            to: "/material-campo?modo=territorial&seccion=paquetes",
+            id: "revision",
+            label: "Revisión",
+            icon: Eye,
+            to: "/material-campo?modo=territorial&seccion=revision",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "armado", label: "Armado", icon: Archive, to: "/material-campo?modo=territorial&seccion=paquetes&pestana=armado", layoutPolicy: "viewport" },
+              { id: "hojas", label: "Material de una UMP", icon: Eye, to: "/material-campo?modo=territorial&seccion=revision&pestana=hojas", layoutPolicy: "viewport", labelsPorVariante: { cuotas: "Hojas de conteo" } },
             ],
           },
           {
@@ -656,7 +661,9 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=territorial&seccion=entrega",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "plan", label: "Plan de campo", icon: CalendarDays, to: "/material-campo?modo=territorial&seccion=entrega&pestana=plan", layoutPolicy: "viewport" },
+              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=territorial&seccion=entrega&pestana=paquetes", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "plan", label: "Plan de campo", icon: CalendarDays, to: "/material-campo?modo=territorial&seccion=entrega&pestana=plan", layoutPolicy: "viewport", labelsPorVariante: { cuotas: "Encuestador por zona" } },
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=territorial&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
         ],

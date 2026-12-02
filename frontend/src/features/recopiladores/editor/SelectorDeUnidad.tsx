@@ -23,7 +23,7 @@ export function SelectorDeUnidad({ units, valor, usada, onCambiar, onIrAUnidades
       <span className="rec-ed-unidad is-ejemplo">
         <span className="rec-ed-unidad-rotulo">Unidad de ejemplo</span>
         {onIrAUnidades ? (
-          <button type="button" className="rec-ed-enlace" onClick={onIrAUnidades}>Ir a Unidades</button>
+          <button type="button" className="rec-ed-enlace" onClick={onIrAUnidades}>Ir a Cursos-horario</button>
         ) : null}
       </span>
     );

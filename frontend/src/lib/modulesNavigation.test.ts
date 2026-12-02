@@ -307,21 +307,22 @@ describe("manifiesto primario de navegación", () => {
       {
         id: "aulas",
         sections: [
-          { id: "unidades", to: "/material-campo?modo=aulas&seccion=unidades", tabs: ["/material-campo?modo=aulas&seccion=unidades&pestana=lista", "/material-campo?modo=aulas&seccion=unidades&pestana=origen"] },
+          { id: "origen", to: "/material-campo?modo=aulas&seccion=origen", tabs: ["/material-campo?modo=aulas&seccion=origen&pestana=fuente", "/material-campo?modo=aulas&seccion=origen&pestana=cursos"] },
           { id: "accesos", to: "/material-campo?modo=aulas&seccion=accesos", tabs: ["/material-campo?modo=aulas&seccion=accesos&pestana=canales", "/material-campo?modo=aulas&seccion=accesos&pestana=vinculacion"] },
-          { id: "catalogo", to: "/material-campo?modo=aulas&seccion=catalogo", tabs: ["/material-campo?modo=aulas&seccion=catalogo&pestana=tipos", "/material-campo?modo=aulas&seccion=catalogo&pestana=editor"] },
-          { id: "paquetes", to: "/material-campo?modo=aulas&seccion=paquetes", tabs: ["/material-campo?modo=aulas&seccion=paquetes&pestana=armado"] },
-          { id: "entrega", to: "/material-campo?modo=aulas&seccion=entrega", tabs: ["/material-campo?modo=aulas&seccion=entrega&pestana=traspaso", "/material-campo?modo=aulas&seccion=entrega&pestana=plantillas"] },
+          { id: "material", to: "/material-campo?modo=aulas&seccion=material", tabs: ["/material-campo?modo=aulas&seccion=material&pestana=tipos", "/material-campo?modo=aulas&seccion=material&pestana=editor"] },
+          { id: "revision", to: "/material-campo?modo=aulas&seccion=revision", tabs: ["/material-campo?modo=aulas&seccion=revision&pestana=fichas", "/material-campo?modo=aulas&seccion=revision&pestana=paquetes"] },
+          { id: "entrega", to: "/material-campo?modo=aulas&seccion=entrega", tabs: ["/material-campo?modo=aulas&seccion=entrega&pestana=plantillas", "/material-campo?modo=aulas&seccion=entrega&pestana=traspaso"] },
         ],
       },
       {
-        // ADR 0118 §4: la campaña territorial, sobre la foto que envía Hojas de ruta.
+        // ADR 0118 §4 y ADR 0155 §1: la campaña territorial, sobre la foto que envía Hojas de ruta,
+        // con las pestañas de los dos envíos (UMP y cuotas); cada envío ve las suyas.
         id: "territorial",
         sections: [
-          { id: "unidades", to: "/material-campo?modo=territorial&seccion=unidades", tabs: ["/material-campo?modo=territorial&seccion=unidades&pestana=lista"] },
-          { id: "catalogo", to: "/material-campo?modo=territorial&seccion=catalogo", tabs: ["/material-campo?modo=territorial&seccion=catalogo&pestana=fichas", "/material-campo?modo=territorial&seccion=catalogo&pestana=zonas", "/material-campo?modo=territorial&seccion=catalogo&pestana=ruteo", "/material-campo?modo=territorial&seccion=catalogo&pestana=consolidados"] },
-          { id: "paquetes", to: "/material-campo?modo=territorial&seccion=paquetes", tabs: ["/material-campo?modo=territorial&seccion=paquetes&pestana=armado"] },
-          { id: "entrega", to: "/material-campo?modo=territorial&seccion=entrega", tabs: ["/material-campo?modo=territorial&seccion=entrega&pestana=plan"] },
+          { id: "origen", to: "/material-campo?modo=territorial&seccion=origen", tabs: ["/material-campo?modo=territorial&seccion=origen&pestana=manzanas", "/material-campo?modo=territorial&seccion=origen&pestana=zonas"] },
+          { id: "material", to: "/material-campo?modo=territorial&seccion=material", tabs: ["/material-campo?modo=territorial&seccion=material&pestana=ficha", "/material-campo?modo=territorial&seccion=material&pestana=zona", "/material-campo?modo=territorial&seccion=material&pestana=ruteo", "/material-campo?modo=territorial&seccion=material&pestana=consolidados", "/material-campo?modo=territorial&seccion=material&pestana=conteo", "/material-campo?modo=territorial&seccion=material&pestana=codigos"] },
+          { id: "revision", to: "/material-campo?modo=territorial&seccion=revision", tabs: ["/material-campo?modo=territorial&seccion=revision&pestana=hojas"] },
+          { id: "entrega", to: "/material-campo?modo=territorial&seccion=entrega", tabs: ["/material-campo?modo=territorial&seccion=entrega&pestana=paquetes", "/material-campo?modo=territorial&seccion=entrega&pestana=plan", "/material-campo?modo=territorial&seccion=entrega&pestana=traspaso"] },
         ],
       },
       {

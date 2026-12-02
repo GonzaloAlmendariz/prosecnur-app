@@ -207,7 +207,7 @@ const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDe
             Fichas
             <span>{plural(encuestas, "encuesta", "encuestas")} en {plural(fichas.length, "ficha", "fichas")}</span>
           </h4>
-          <ol className="rec-cpu-fichas-lista">
+          <ol className="rec-cpu-fichas-lista" data-qa-geometry-group="material-campo/territorial/cuota-por-unidad/fichas" data-qa-geometry-contract="equal">
             {fichas.map((f) => <FilaDeFicha key={f.unit_id} ficha={f} enSede={unidad.tipo_unidad === "sede"} quien={quienDe ? quienDe(f) : null} />)}
           </ol>
         </div>

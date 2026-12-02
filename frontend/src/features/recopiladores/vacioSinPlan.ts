@@ -9,13 +9,12 @@
  * - Unidades: el plan llega de la selección de otro módulo, así que la acción
  *   lleva a ese origen (Cálculo de muestra si el estudio es de aulas, Hojas de
  *   ruta si el proyecto trabaja con ellas).
- * - Accesos, Paquetes y Entrega dependen de las unidades: llevan a Unidades.
+ * - Accesos, Paquetes y Entrega dependen de las unidades: llevan a Origen ›
+ *   Cursos-horario (antes Unidades, ADR 0155 §1).
  *
  * Es un modelo puro para poder probar los textos y los destinos sin montar
  * React.
  */
-
-import type { RecopiladoresSeccion } from "./navegacion";
 
 export type DestinoDelVacio = { label: string; to: string };
 
@@ -35,8 +34,8 @@ export type OrigenDelPlanEntrada = {
 };
 
 const A_UNIDADES: DestinoDelVacio = {
-  label: "Ir a Unidades",
-  to: "/material-campo?modo=aulas&seccion=unidades",
+  label: "Ir a Cursos-horario",
+  to: "/material-campo?modo=aulas&seccion=origen&pestana=cursos",
 };
 
 /** El módulo de donde sale la lista de unidades del plan. */
@@ -65,7 +64,8 @@ export function origenDelPlan({ modoDelCalculo, macroFamilia, modulos = [] }: Or
   return { label: "Ir a Cálculo de muestra", to: "/calc-muestra" };
 }
 
-export type SeccionConVacio = Exclude<RecopiladoresSeccion, "catalogo">;
+/** La vista sin plan: la lista de cursos-horario y las tres que dependen de ella. */
+export type SeccionConVacio = "unidades" | "accesos" | "paquetes" | "entrega";
 
 export function vacioSinPlan(
   seccion: SeccionConVacio,

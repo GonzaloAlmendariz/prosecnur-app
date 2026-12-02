@@ -1,5 +1,6 @@
-// Territorial › Entrega: el tablero de la asignación (quién lleva cada UMP o ficha) y el panel para asignarla
-// desde el Excel que llena la coordinadora de campo.
+// Territorial › Entrega (ADR 0155 §1): en Plan de campo, el tablero de la asignación (quién lleva cada UMP o
+// ficha) y el panel para asignarla desde el Excel que llena la coordinadora de campo; en Traspaso a Monitoreo,
+// qué recibe Monitoreo de esta campaña.
 //
 // Sin Plan de campo (Gonzalo, 16/11/2026: los encuestadores hacen lo que pueden cada día y no hay una cuota diaria;
 // la meta se cumple al cierre del campo, y eso lo sigue Monitoreo). El componente y sus motores quedan
@@ -35,11 +36,13 @@ const A_MONITOREO_EQUIPO = serializarDireccion({ modulo: "monitoreo", modo: "ter
 
 type Props = {
   unidades: UnidadesTerritoriales | null;
-  /** Lleva a una UMP en Unidades, con su inspector abierto. */
+  /** ADR 0155 §1: Entrega › Plan de campo (la asignación) o Entrega › Traspaso a Monitoreo. */
+  vista: "plan" | "traspaso";
+  /** Lleva a una UMP en Origen de la muestra, con su inspector abierto. */
   hrefDeUmp?: (id: string) => string;
 };
 
-export function EntregaTerritorial({ unidades, hrefDeUmp }: Props) {
+export function EntregaTerritorial({ unidades, vista, hrefDeUmp }: Props) {
   // Decisión I3: quién hace cada columna, elegido de la lista de encuestadores de Monitoreo.
   // `cabeza` (el selector por columna del calendario) era del Plan de campo: aquí no se usa.
   const { cabeza: _cabeza, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
@@ -62,12 +65,33 @@ export function EntregaTerritorial({ unidades, hrefDeUmp }: Props) {
   return (
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
-      {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y telefónica, antes del tablero de la asignación. */}
-      <TraspasoAMonitoreo
-        filas={filasDelTraspasoTerritorial(unidades, lectura, cobertura)}
-        propio={PROPIO_TERRITORIAL}
-        accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_TERRITORIAL)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
-      />
+      {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y telefónica, en su propia pestaña. */}
+      {vista === "traspaso" ? (
+        <TraspasoAMonitoreo
+          filas={filasDelTraspasoTerritorial(unidades, lectura, cobertura)}
+          propio={PROPIO_TERRITORIAL}
+          accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_TERRITORIAL)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
+        />
+      ) : null}
+      {vista === "plan" ? <PlanDeLaEntrega unidades={unidades} asignacion={asignacion} tablero={tablero} deCuotas={deCuotas} conFoto={conFoto} enCuotas={enCuotas} hrefDeUmp={hrefDeUmp} /> : null}
+    </div>
+  );
+}
+
+type PartesDelPlan = {
+  unidades: UnidadesTerritoriales;
+  asignacion: Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza">;
+  tablero: ReturnType<typeof armarTablero>;
+  deCuotas: ReturnType<typeof armarTableroCuotas> | null;
+  conFoto: boolean;
+  enCuotas: boolean;
+  hrefDeUmp?: (id: string) => string;
+};
+
+/** El tablero de la asignación y el panel para asignarla: Entrega › Plan de campo (o Encuestador por zona). */
+function PlanDeLaEntrega({ unidades, asignacion, tablero, deCuotas, conFoto, enCuotas, hrefDeUmp }: PartesDelPlan) {
+  return (
+    <>
       {enCuotas && deCuotas ? (
         <TableroDeEntrega
           tablero={deCuotas.tablero}
@@ -94,6 +118,6 @@ export function EntregaTerritorial({ unidades, hrefDeUmp }: Props) {
           <BarraAsignacion {...asignacion} unidad={enCuotas ? (unidades.fichas.length ? "ficha" : "zona") : "ump"} />
         </Panel>
       </div>
-    </div>
+    </>
   );
 }

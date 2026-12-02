@@ -28,7 +28,8 @@ export function direccionDeApertura(campana: Pick<CampanaMaterial, "id" | "tipo"
   if (campana.tipo === "correo") return { modo: "correo", campana: campana.id, seccion: "correo", pestana: "editor" };
   if (campana.tipo === "telefonica") return { modo: "telefonica", campana: campana.id, seccion: "origen", pestana: "casos" };
   if (campana.tipo === "supervision") return { modo: "supervision", campana: campana.id, seccion: "columnas", pestana: "seleccion" };
-  return { modo: campana.tipo, campana: campana.id, seccion: "unidades", pestana: "lista" };
+  if (campana.tipo === "territorial") return { modo: "territorial", campana: campana.id, seccion: "origen", pestana: "manzanas" };
+  return { modo: campana.tipo, campana: campana.id, seccion: "origen", pestana: "fuente" };
 }
 
 export function hrefDeCampana(campana: Pick<CampanaMaterial, "id" | "tipo">): string {

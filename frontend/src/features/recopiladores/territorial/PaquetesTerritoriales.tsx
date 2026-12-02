@@ -186,6 +186,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
             avance: { valor: Number(Boolean(e.zip)) + Number(Boolean(e.excel)), total: 2, etiqueta: "Piezas para campo generadas" },
           },
         ]}
+        grupo="material-campo/territorial/paquetes/cifras"
       />
       <div className="rec-terr-paquetes" data-qa-geometry-group="material-campo/territorial/paquetes" data-qa-geometry-contract="intrinsic">
         <div className="rec-terr-paquetes-principal" data-qa-geometry-member>
@@ -205,7 +206,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
                 <PulsoButton variant="ghost" size="sm" onClick={() => { void onRecargar(); }}>Volver a leer Hojas de ruta</PulsoButton>
               </div>
             ) : null}
-            <ul className="rec-terr-piezas-lista">
+            <ul className="rec-terr-piezas-lista" data-qa-geometry-group="material-campo/territorial/paquetes/piezas" data-qa-geometry-contract="intrinsic">
               <li className="rec-terr-pieza">
                 <span className="rec-terr-pieza-icono" aria-hidden><Archive size={16} /></span>
                 <span className="rec-terr-pieza-texto">

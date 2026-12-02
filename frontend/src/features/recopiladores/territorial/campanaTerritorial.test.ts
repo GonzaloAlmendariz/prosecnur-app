@@ -31,23 +31,24 @@ describe("la campaña territorial (ADR 0118)", () => {
     expect(TERRITORIAL.estado).toEqual({ tipo: "territorial", titulares: 2, reemplazos: 1, stale: false, enviado_at: "2026-10-29T14:00:00Z", fase: "pilot" });
   });
 
-  it("abre en Unidades › Lista y canoniza sección y pestaña", () => {
-    expect(hrefDeCampana(TERRITORIAL)).toBe("/material-campo?modo=territorial&campana=territorial.principal&seccion=unidades&pestana=lista");
-    expect(ir({ modo: "territorial", campana: "territorial.principal", seccion: "unidades", pestana: "lista", foco: "150101", panel: "hoja" })).toEqual({
+  it("abre en Origen › Origen de la muestra y canoniza sección y pestaña", () => {
+    expect(hrefDeCampana(TERRITORIAL)).toBe("/material-campo?modo=territorial&campana=territorial.principal&seccion=origen&pestana=manzanas");
+    expect(ir({ modo: "territorial", campana: "territorial.principal", seccion: "origen", pestana: "manzanas", foco: "150101", panel: "hoja" })).toEqual({
       vista: "campana", modo: "territorial", reescribir: null,
     });
-    expect(ir({ campana: "territorial.principal", seccion: "catalogo" }).reescribir).toEqual({
-      modo: "territorial", campana: "territorial.principal", seccion: "catalogo", pestana: "fichas",
+    expect(ir({ campana: "territorial.principal", seccion: "material" }).reescribir).toEqual({
+      modo: "territorial", campana: "territorial.principal", seccion: "material", pestana: "ficha",
     });
     expect(ir({ modo: "territorial", seccion: "accesos" }).reescribir).toEqual({
-      modo: "territorial", campana: "territorial.principal", seccion: "unidades", pestana: "lista",
+      modo: "territorial", campana: "territorial.principal", seccion: "origen", pestana: "manzanas",
     });
-    expect(resolverSeccionTerritorial("entrega", "traspaso")).toEqual({ seccion: "entrega", pestana: "plan" });
+    expect(resolverSeccionTerritorial("entrega", "traspaso")).toEqual({ seccion: "entrega", pestana: "traspaso" });
   });
 
-  it("la pestaña vieja de códigos abre la hoja de ruteo, donde viven ahora los códigos", () => {
-    expect(resolverSeccionTerritorial("catalogo", "codigos")).toEqual({ seccion: "catalogo", pestana: "ruteo" });
-    expect(resolverSeccionTerritorial("paquetes", "codigos")).toEqual({ seccion: "paquetes", pestana: "armado" });
+  it("un enlace guardado a una UMP de Unidades conserva su foco y su hoja", () => {
+    expect(ir({ modo: "territorial", campana: "territorial.principal", seccion: "unidades", pestana: "lista", foco: "150101", panel: "hoja" }).reescribir).toEqual({
+      modo: "territorial", campana: "territorial.principal", seccion: "origen", pestana: "manzanas", foco: "150101", panel: "hoja",
+    });
   });
 
   it("archivada no se abre", () => {

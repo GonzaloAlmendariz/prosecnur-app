@@ -60,10 +60,10 @@ export function OrigenDiferencias({ origen, filtro, onFiltro }: Props) {
             className="rec-origen-vacio"
             icono={<ClipboardList size={18} />}
             titulo="Todavía no hay plan"
-            descripcion="La lista se arma desde su fuente, en Lista."
+            descripcion="La lista se arma desde su fuente, en Cursos-horario."
             accion={(
               <Link className="pulso-button pulso-button--secondary pulso-button--sm" to={DIRECCION_LISTA}>
-                Ir a la lista <ArrowRight size={14} aria-hidden />
+                Ir a Cursos-horario <ArrowRight size={14} aria-hidden />
               </Link>
             )}
           />

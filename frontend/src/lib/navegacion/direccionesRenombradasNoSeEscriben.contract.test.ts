@@ -122,6 +122,23 @@ const VIEJAS: readonly Vieja[] = [
     patron: /modo=telefonica&(?:.*&)?(?:seccion=(?:casos|barrido)|pestana=(?:configuracion|monitoreo|status))(?:&|$)/,
     lectores: [],
   },
+  // ADR 0155 §1 (2026-12-02): la campaña de aulas pasó de Unidades, Catálogo y
+  // Paquetes a Origen, Accesos, Material, Revisión y Entrega. Las lee como alias
+  // `features/recopiladores/navegacion.ts`.
+  {
+    marcador: "modo=aulas",
+    patron: /modo=aulas&(?:.*&)?(?:seccion=(?:unidades|catalogo|paquetes)|pestana=(?:lista|armado|origen))(?:&|$)/,
+    lectores: [],
+  },
+  // ADR 0155 §1: la campaña territorial pasó de Unidades, Catálogo y Paquetes a
+  // Origen, Material, Revisión y Entrega. Las lee como alias
+  // `features/recopiladores/territorial/navegacionTerritorial.ts`. `zonas` no
+  // entra: hoy es Origen › Zonas y cuotas.
+  {
+    marcador: "modo=territorial",
+    patron: /modo=territorial&(?:.*&)?(?:seccion=(?:unidades|catalogo|paquetes)|pestana=(?:lista|armado|fichas))(?:&|$)/,
+    lectores: [],
+  },
   // ADR 0142 y 0144: Matrices de Codificación se retiró; la lee como alias de
   // Codificar `features/codificacion/CodificacionPage.tsx`.
   {
@@ -328,6 +345,62 @@ describe("secciones de la campaña telefónica renombradas por el ADR 0155", () 
     expect(
       escritoresTelefonicosPorObjeto(),
       "clave de solo lectura; escribe origen/casos|estados|operadores, material/plantilla o entrega/asignacion|traspaso",
+    ).toEqual([]);
+  });
+});
+
+/**
+ * Aulas y territorial también escriben su dirección como objeto (`direccionDeApertura`,
+ * `serializarDireccion`) o por nivel (`conNivel(search, "seccion", …)`). Ninguno puede
+ * nombrar una sección o pestaña de antes del ADR 0155 §1.
+ */
+const MATERIAL_SECCIONES_VIEJAS = new Set(["unidades", "catalogo", "paquetes"]);
+const MATERIAL_PESTANAS_VIEJAS = new Set(["lista", "armado"]);
+
+function escritoresDeMaterialPorObjeto(): string[] {
+  const hallazgos: string[] = [];
+  for (const source of parseSourcesContaining("seccion", [".ts", ".tsx"])) {
+    const relativo = source.relative.split("\\").join("/");
+    const enMaterial = relativo.startsWith("features/recopiladores/");
+    const visit = (node: ts.Node) => {
+      if (ts.isObjectLiteralExpression(node)) {
+        const valor = (clave: string) => {
+          const prop = node.properties.find(
+            (p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === clave,
+          );
+          return textoLiteral(prop?.initializer);
+        };
+        const modo = valor("modo");
+        const deMaterial = modo === "aulas" || modo === "territorial" || valor("modulo") === "material-campo";
+        const seccion = valor("seccion");
+        const pestana = valor("pestana");
+        if (deMaterial && ((seccion && MATERIAL_SECCIONES_VIEJAS.has(seccion)) || (pestana && MATERIAL_PESTANAS_VIEJAS.has(pestana)))) {
+          hallazgos.push(`${lineLabel(source, node)} → { seccion: "${seccion ?? ""}", pestana: "${pestana ?? ""}" }`);
+        }
+      }
+      if (enMaterial && ts.isCallExpression(node)) {
+        const args = node.arguments;
+        args.forEach((arg, i) => {
+          const nivel = textoLiteral(arg);
+          const siguiente = textoLiteral(args[i + 1]);
+          if (!siguiente) return;
+          if ((nivel === "seccion" && MATERIAL_SECCIONES_VIEJAS.has(siguiente)) || (nivel === "pestana" && MATERIAL_PESTANAS_VIEJAS.has(siguiente))) {
+            hallazgos.push(`${lineLabel(source, node)} → (..., "${nivel}", "${siguiente}")`);
+          }
+        });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source.sourceFile);
+  }
+  return hallazgos;
+}
+
+describe("secciones de aulas y territorial renombradas por el ADR 0155", () => {
+  test("ningún objeto de dirección ni escritura de nivel de Material usa una sección o pestaña vieja", () => {
+    expect(
+      escritoresDeMaterialPorObjeto(),
+      "clave de solo lectura; escribe origen, accesos, material, revision o entrega con sus pestañas de hoy",
     ).toEqual([]);
   });
 });

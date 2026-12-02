@@ -216,7 +216,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
       </div>
 
       <div className="rec-terr-unidades" data-con-inspector={enfocada ? "" : undefined}>
-      <div className="rec-terr-unidades-lista" ref={medirLista}>
+      <div className="rec-terr-unidades-lista" ref={medirLista} data-qa-geometry-group="material-campo/territorial/distritos" data-qa-geometry-contract="intrinsic">
       {mostrados.length ? (
         mostrados.map((g) => (
           <section key={g.clave} className="rec-terr-distrito" aria-label={`Distrito ${g.distrito ? nombreDistrito(g.distrito) : g.clave}`}>

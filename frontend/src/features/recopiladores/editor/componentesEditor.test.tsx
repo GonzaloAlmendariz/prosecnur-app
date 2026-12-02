@@ -258,7 +258,7 @@ describe("SelectorDeUnidad", () => {
   it('sin plan dice "Unidad de ejemplo" y lleva a Unidades', () => {
     const html = renderToStaticMarkup(<SelectorDeUnidad units={null} valor={null} usada={null} onCambiar={noop} onIrAUnidades={noop} />);
     expect(html).toContain("Unidad de ejemplo");
-    expect(html).toContain("Ir a Unidades");
+    expect(html).toContain("Ir a Cursos-horario");
   });
 });
 
@@ -289,7 +289,7 @@ describe("BarraDelEditor", () => {
 
   it("Catálogo / tipo, las caras, la revisión y la insignia", () => {
     const html = barra();
-    expect(html).toContain("Catálogo");
+    expect(html).toContain("Tipos de ficha");
     expect(html).toContain("Ficha de campo con croquis");
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>Dorso/);
     expect(html).toContain("revisión 7");

@@ -37,7 +37,7 @@ type Props = {
 };
 
 /** Donde se regenera un material cuyo archivo ya no está en la sesión. */
-const A_PAQUETES = serializarDireccion({ modulo: "material-campo", seccion: "paquetes" });
+const A_PAQUETES = serializarDireccion({ modulo: "material-campo", seccion: "revision", pestana: "paquetes" });
 
 /** Donde sigue el trabajo: Monitoreo trae la entrega desde Insumos › Fuentes y desde ahí hace el seguimiento. */
 const A_MONITOREO_FUENTES = serializarDireccion({ modulo: "monitoreo", seccion: "insumos", pestana: "fuentes" });

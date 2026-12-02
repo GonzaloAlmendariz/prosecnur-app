@@ -64,6 +64,7 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas }: Props) {
           }] : []),
           { id: "entrevistas", rotulo: "Entrevistas", valor: formatoConteo(unidades.n_entrevistas), nota: "del estudio, por cuota" },
         ]}
+        grupo="material-campo/territorial/paquetes-cuotas/cifras"
       />
       <div className="rec-terr-tarjetas" data-qa-geometry-group="material-campo/territorial/paquetes-cuotas" data-qa-geometry-contract="intrinsic">
         <Panel
@@ -111,7 +112,7 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas }: Props) {
             </ul>
           ) : null}
           <p className="rec-terr-nota">
-            La hoja de una sola unidad, con su cuota y sus fichas, sale en <Link to={hrefZonas}>Zonas</Link>.
+            La hoja de una sola unidad, con su cuota y sus fichas, sale en <Link to={hrefZonas}>Zonas y cuotas</Link>.
           </p>
         </Panel>
       </div>

@@ -25,7 +25,7 @@ function CuotaDeLaHoja({ cuota }: { cuota: CuotaDeHoja }) {
   const rangos = cuota.edad.length;
   const columnasDeEdad = { gridTemplateColumns: `minmax(0, 1.2fr) repeat(${rangos}, minmax(0, 1fr))` };
   return (
-    <div className="rec-maqueta-cuotas">
+    <div className="rec-maqueta-cuotas" data-qa-geometry-group="material-campo/territorial/ficha-cuotas" data-qa-geometry-contract="intrinsic">
       <div className="rec-maqueta-cuota-fila" style={{ gridTemplateColumns: "minmax(0, 1.2fr) repeat(3, minmax(0, 1fr))" }}>
         <b>Sexo</b><b>Hombres</b><b>Mujeres</b><b>Total</b>
         <span /><span>{cuota.hombres}</span><span>{cuota.mujeres}</span><span>{cuota.total}</span>
@@ -50,8 +50,8 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
   const manzana = piezas?.manzanas.find((m) => m.id === unidad.unit_id) ?? null;
   const encuestas = unidad.rango_inicio !== null && unidad.rango_fin !== null ? `${unidad.rango_inicio} a ${unidad.rango_fin}` : "—";
   return (
-    <div className="rec-maqueta" aria-label={`Estructura de la ficha de ${unidad.label}`}>
-      <div className="rec-maqueta-cara">
+    <div className="rec-maqueta" aria-label={`Estructura de la ficha de ${unidad.label}`} data-qa-geometry-group="material-campo/territorial/ficha-caras" data-qa-geometry-contract="intrinsic">
+      <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/ficha-cara-1" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">Cara 1</span>
         <header className="rec-maqueta-cab">
           <span>
@@ -99,7 +99,7 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
           <p>Tres pasos: la siguiente vivienda, una segunda vuelta y las manzanas aledañas.</p>
         </section>
       </div>
-      <div className="rec-maqueta-cara">
+      <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/ficha-cara-2" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">Cara 2</span>
         <section className="rec-maqueta-bloque rec-maqueta-mapa">
           <h4>Mapa de la manzana</h4>

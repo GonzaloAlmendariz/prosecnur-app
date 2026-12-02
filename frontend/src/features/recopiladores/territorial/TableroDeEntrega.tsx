@@ -37,11 +37,11 @@ export type VocabularioDelTablero = {
 const conMayuscula = (t: string) => `${t.charAt(0).toLocaleUpperCase("es-PE")}${t.slice(1)}`;
 
 export const VOCABULARIO_UMP: VocabularioDelTablero = {
-  piezas: "UMP", rotuloTotal: "UMP titulares", grupo: ["distrito", "distritos"], prefijo: /^UMP\s+/i, destino: "Una UMP abre su detalle en Unidades.",
+  piezas: "UMP", rotuloTotal: "UMP titulares", grupo: ["distrito", "distritos"], prefijo: /^UMP\s+/i, destino: "Una UMP abre su detalle en Origen de la muestra.",
 };
 
 export const VOCABULARIO_FICHAS: VocabularioDelTablero = {
-  piezas: "fichas", rotuloTotal: "Fichas", grupo: ["sede o zona", "sedes o zonas"], prefijo: /^Ficha\s+/i, destino: "Una ficha abre su sede o zona en Zonas.",
+  piezas: "fichas", rotuloTotal: "Fichas", grupo: ["sede o zona", "sedes o zonas"], prefijo: /^Ficha\s+/i, destino: "Una ficha abre su sede o zona en Zonas y cuotas.",
 };
 
 function Distrito({ d, elegido, hrefDeUmp, voc }: { d: DistritoDelTablero; elegido: string | null; hrefDeUmp?: (id: string) => string; voc: VocabularioDelTablero }) {
@@ -178,6 +178,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
             tono: sinAsignar > 0 ? "aviso" : "listo",
           },
         ]}
+        grupo="material-campo/territorial/entrega/cifras"
       />
       <div className="rec-tab-cuerpo">
         <Panel
@@ -186,7 +187,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           title={<><MapPinned size={16} aria-hidden /> Reparto por {voc.grupo[0]}</>}
           hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador; en gris, las que aún no tienen. ${voc.destino}`}
         >
-          <div className="rec-tab-distritos" ref={reparto} style={{ "--rec-tab-columnas": String(columnasParejas(tablero.distritos.length)) } as CSSProperties}>
+          <div className="rec-tab-distritos" ref={reparto} data-qa-geometry-group="material-campo/territorial/entrega/distritos" data-qa-geometry-contract="intrinsic" style={{ "--rec-tab-columnas": String(columnasParejas(tablero.distritos.length)) } as CSSProperties}>
             {tablero.distritos.map((d) => <Distrito key={d.distrito} d={d} elegido={elegido} hrefDeUmp={hrefDeUmp} voc={voc} />)}
           </div>
           {/* El pie del reparto: lo que falta asignar por distrito, bajo las tarjetas. Cada uno lleva la cámara a su

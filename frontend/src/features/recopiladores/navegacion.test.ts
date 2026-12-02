@@ -14,86 +14,110 @@ import {
 const modoAulas = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos?.find((m) => m.id === "aulas");
 
 describe("direcciones de Material de campo", () => {
-  test("aterriza en Unidades cuando la URL no dice nada", () => {
+  test("aterriza en Origen › Origen de la lista cuando la URL no dice nada", () => {
     expect(resolverDireccion()).toEqual(DIRECCION_INICIAL);
-    expect(resolverDireccion(null, null)).toEqual({ seccion: "unidades", pestana: "lista" });
-    expect(resolverDireccion("", "")).toEqual({ seccion: "unidades", pestana: "lista" });
+    expect(resolverDireccion(null, null)).toEqual({ seccion: "origen", pestana: "fuente" });
+    expect(resolverDireccion("", "")).toEqual({ seccion: "origen", pestana: "fuente" });
   });
 
   test("respeta una dirección canónica completa", () => {
-    expect(resolverDireccion("paquetes", "armado")).toEqual({ seccion: "paquetes", pestana: "armado" });
-    expect(resolverDireccion("catalogo", "editor")).toEqual({ seccion: "catalogo", pestana: "editor" });
-    expect(resolverDireccion("catalogo", "tipos")).toEqual({ seccion: "catalogo", pestana: "tipos" });
-    expect(resolverDireccion("entrega", "traspaso")).toEqual({ seccion: "entrega", pestana: "traspaso" });
-    expect(resolverDireccion("accesos", "vinculacion")).toEqual({ seccion: "accesos", pestana: "vinculacion" });
+    for (const seccion of SECCIONES) {
+      for (const pestana of PESTANAS_POR_SECCION[seccion]) {
+        expect(resolverDireccion(seccion, pestana)).toEqual({ seccion, pestana });
+        expect(esDireccionCanonica(seccion, pestana)).toBe(true);
+      }
+    }
   });
 
-  test("Correos ya no es pestaña de Catálogo: el correo es una campaña (ADR 0111 §3)", () => {
+  test("Correos ya no es pestaña de Material: el correo es una campaña (ADR 0111 §3)", () => {
     // La pestaña vieja ya no es canónica en el modo aulas; quien la lee para
     // mandar a la campaña de correo es `campanas/redirecciones.ts`.
     expect(esDireccionCanonica("catalogo", "correos")).toBe(false);
-    expect(resolverDireccion("catalogo", "correos")).toEqual({ seccion: "catalogo", pestana: "tipos" });
+    expect(resolverDireccion("catalogo", "correos")).toEqual({ seccion: "material", pestana: "tipos" });
     expect(PESTANAS_DEL_CORREO_LEGADAS).toEqual(["correos", "correo", "mailchimp"]);
-    const catalogo = modoAulas?.sections.find((s) => s.id === "catalogo");
-    expect(catalogo?.tabs?.map((t) => t.id)).toEqual(["tipos", "editor"]);
+    const material = modoAulas?.sections.find((s) => s.id === "material");
+    expect(material?.tabs?.map((t) => t.id)).toEqual(["tipos", "editor"]);
   });
 
   test("una sección sin pestaña cae en su primera pestaña", () => {
+    expect(resolverDireccion("origen")).toEqual({ seccion: "origen", pestana: "fuente" });
     expect(resolverDireccion("accesos")).toEqual({ seccion: "accesos", pestana: "canales" });
-    // Tipos es el aterrizaje de Catálogo (ADR 0109 §3).
-    expect(resolverDireccion("catalogo")).toEqual({ seccion: "catalogo", pestana: "tipos" });
-    expect(resolverDireccion("paquetes")).toEqual({ seccion: "paquetes", pestana: "armado" });
-    expect(resolverDireccion("entrega")).toEqual({ seccion: "entrega", pestana: "traspaso" });
+    expect(resolverDireccion("material")).toEqual({ seccion: "material", pestana: "tipos" });
+    expect(resolverDireccion("revision")).toEqual({ seccion: "revision", pestana: "fichas" });
+    expect(resolverDireccion("entrega")).toEqual({ seccion: "entrega", pestana: "plantillas" });
+  });
+
+  // ADR 0155 §1: Unidades, Catálogo y Paquetes pasaron a Origen, Material y Revisión.
+  test("lee las direcciones de antes del ADR 0155 como alias", () => {
+    const casos = [
+      [["unidades", "lista"], { seccion: "origen", pestana: "cursos" }],
+      [["unidades", "origen"], { seccion: "origen", pestana: "fuente" }],
+      [["unidades", null], { seccion: "origen", pestana: "cursos" }],
+      [["catalogo", "tipos"], { seccion: "material", pestana: "tipos" }],
+      [["catalogo", "editor"], { seccion: "material", pestana: "editor" }],
+      [["catalogo", null], { seccion: "material", pestana: "tipos" }],
+      [["paquetes", "armado"], { seccion: "revision", pestana: "paquetes" }],
+      [["paquetes", null], { seccion: "revision", pestana: "paquetes" }],
+      [[null, "lista"], { seccion: "origen", pestana: "cursos" }],
+      [[null, "armado"], { seccion: "revision", pestana: "paquetes" }],
+      [["origen", "lista"], { seccion: "origen", pestana: "cursos" }],
+      [["origen", "origen"], { seccion: "origen", pestana: "fuente" }],
+    ] as const;
+    for (const [[seccion, pestana], destino] of casos) {
+      expect(resolverDireccion(seccion, pestana), `${seccion}/${pestana}`).toEqual(destino);
+      expect(esDireccionCanonica(seccion, pestana)).toBe(false);
+    }
   });
 
   // Tabla de redirecciones del ADR 0108 §5. El `modo` y la campaña los pone la
   // redirección de campañas (ADR 0111); aquí se resuelve sección y pestaña.
   test("lee las direcciones de Recopiladores como alias", () => {
-    expect(resolverDireccion("plan-recoleccion")).toEqual({ seccion: "unidades", pestana: "lista" });
-    expect(resolverDireccion("plan-recoleccion", "unidades")).toEqual({ seccion: "unidades", pestana: "lista" });
+    expect(resolverDireccion("plan-recoleccion")).toEqual({ seccion: "origen", pestana: "cursos" });
+    expect(resolverDireccion("plan-recoleccion", "unidades")).toEqual({ seccion: "origen", pestana: "cursos" });
     expect(resolverDireccion("accesos", "canales")).toEqual({ seccion: "accesos", pestana: "canales" });
-    expect(resolverDireccion("materiales")).toEqual({ seccion: "catalogo", pestana: "editor" });
-    expect(resolverDireccion("materiales", "vista")).toEqual({ seccion: "catalogo", pestana: "editor" });
-    expect(resolverDireccion("materiales", "paquetes")).toEqual({ seccion: "paquetes", pestana: "armado" });
+    expect(resolverDireccion("materiales")).toEqual({ seccion: "material", pestana: "editor" });
+    expect(resolverDireccion("materiales", "vista")).toEqual({ seccion: "material", pestana: "editor" });
+    expect(resolverDireccion("materiales", "paquetes")).toEqual({ seccion: "revision", pestana: "paquetes" });
     expect(resolverDireccion("entrega-campo")).toEqual({ seccion: "entrega", pestana: "traspaso" });
     expect(resolverDireccion("entrega-campo", "traspaso")).toEqual({ seccion: "entrega", pestana: "traspaso" });
   });
 
   test("lee las claves de Fichas QR como alias", () => {
-    expect(resolverDireccion("preparacion", "agenda")).toEqual({ seccion: "unidades", pestana: "lista" });
+    expect(resolverDireccion("preparacion", "agenda")).toEqual({ seccion: "origen", pestana: "cursos" });
     expect(resolverDireccion("preparacion", "enlaces")).toEqual({ seccion: "accesos", pestana: "canales" });
-    expect(resolverDireccion("fichas", "vista")).toEqual({ seccion: "catalogo", pestana: "editor" });
+    expect(resolverDireccion("fichas", "vista")).toEqual({ seccion: "material", pestana: "editor" });
     // Fichas aterrizaba en el editor: el enlace guardado sigue llevando ahí.
-    expect(resolverDireccion("fichas")).toEqual({ seccion: "catalogo", pestana: "editor" });
-    expect(resolverDireccion(null, "vista")).toEqual({ seccion: "catalogo", pestana: "editor" });
-    expect(resolverDireccion("paquete", "salida")).toEqual({ seccion: "paquetes", pestana: "armado" });
-    expect(resolverDireccion("paquete")).toEqual({ seccion: "paquetes", pestana: "armado" });
+    expect(resolverDireccion("fichas")).toEqual({ seccion: "material", pestana: "editor" });
+    expect(resolverDireccion(null, "vista")).toEqual({ seccion: "material", pestana: "editor" });
+    expect(resolverDireccion("paquete", "salida")).toEqual({ seccion: "revision", pestana: "paquetes" });
+    expect(resolverDireccion("paquete")).toEqual({ seccion: "revision", pestana: "paquetes" });
     expect(resolverDireccion("paquete", "retorno")).toEqual({ seccion: "entrega", pestana: "traspaso" });
     // `listado` cambió de dueño: era pestaña de Fichas y hoy es vinculación.
     expect(resolverDireccion("fichas", "listado")).toEqual({ seccion: "accesos", pestana: "vinculacion" });
     // La sección única con la que el módulo se registraba antes.
-    expect(resolverDireccion("recopiladores")).toEqual({ seccion: "unidades", pestana: "lista" });
-    expect(resolverDireccion("plan")).toEqual({ seccion: "unidades", pestana: "lista" });
+    expect(resolverDireccion("recopiladores")).toEqual({ seccion: "origen", pestana: "cursos" });
+    expect(resolverDireccion("plan")).toEqual({ seccion: "origen", pestana: "cursos" });
     expect(resolverDireccion(null, "monitoreo")).toEqual({ seccion: "entrega", pestana: "traspaso" });
     expect(resolverDireccion(null, "validacion")).toEqual({ seccion: "entrega", pestana: "traspaso" });
   });
 
   test("una sección válida no queda arrastrada por una pestaña ajena", () => {
-    expect(resolverDireccion("catalogo", "agenda")).toEqual({ seccion: "catalogo", pestana: "tipos" });
-    expect(resolverDireccion("unidades", "paquetes")).toEqual({ seccion: "unidades", pestana: "lista" });
+    expect(resolverDireccion("material", "agenda")).toEqual({ seccion: "material", pestana: "tipos" });
+    expect(resolverDireccion("origen", "paquetes")).toEqual({ seccion: "origen", pestana: "fuente" });
   });
 
   test("ignora basura sin romperse", () => {
     expect(resolverDireccion("no-existe", "tampoco")).toEqual(DIRECCION_INICIAL);
-    expect(resolverDireccion("  CATALOGO  ", "  EDITOR  ")).toEqual({ seccion: "catalogo", pestana: "editor" });
+    expect(resolverDireccion("constructor", "toString")).toEqual(DIRECCION_INICIAL);
+    expect(resolverDireccion("origen", "toString", "constructor")).toEqual({ seccion: "origen", pestana: "fuente" });
+    expect(resolverDireccion("  MATERIAL  ", "  EDITOR  ")).toEqual({ seccion: "material", pestana: "editor" });
   });
 
   test("esDireccionCanonica distingue la forma nueva de los alias", () => {
-    expect(esDireccionCanonica("catalogo", "editor")).toBe(true);
-    expect(esDireccionCanonica("catalogo", "tipos")).toBe(true);
-    expect(esDireccionCanonica("paquetes", "armado")).toBe(true);
+    expect(esDireccionCanonica("material", "editor")).toBe(true);
+    expect(esDireccionCanonica("revision", "paquetes")).toBe(true);
     expect(esDireccionCanonica("materiales", "vista")).toBe(false);
-    expect(esDireccionCanonica("catalogo", null)).toBe(false);
+    expect(esDireccionCanonica("material", null)).toBe(false);
   });
 });
 
@@ -140,27 +164,32 @@ describe("contrato con el manifiesto de módulos", () => {
   });
 });
 
-describe("Unidades › Origen (E1e)", () => {
-  test("es una pestaña canónica y Lista sigue siendo el aterrizaje", () => {
-    expect(PESTANAS_POR_SECCION.unidades).toEqual(["lista", "origen"]);
-    expect(resolverDireccion("unidades")).toEqual({ seccion: "unidades", pestana: "lista" });
-    expect(resolverDireccion("unidades", "origen")).toEqual({ seccion: "unidades", pestana: "origen" });
-    expect(esDireccionCanonica("unidades", "origen")).toBe(true);
+describe("Origen › Origen de la lista (E1e)", () => {
+  test("es la primera pestaña de Origen y el aterrizaje de la campaña", () => {
+    expect(PESTANAS_POR_SECCION.origen).toEqual(["fuente", "cursos"]);
+    expect(resolverDireccion("origen")).toEqual({ seccion: "origen", pestana: "fuente" });
+    expect(resolverDireccion("origen", "cursos")).toEqual({ seccion: "origen", pestana: "cursos" });
   });
 
-  test("el manifiesto la publica con su dirección", () => {
-    const unidades = modoAulas?.sections.find((s) => s.id === "unidades");
-    const origen = unidades?.tabs?.find((t) => t.id === "origen");
-    expect(origen?.label).toBe("Origen");
-    expect(origen?.to).toBe("/material-campo?modo=aulas&seccion=unidades&pestana=origen");
-    expect(origen?.layoutPolicy).toBe("viewport");
+  test("el manifiesto publica las secciones y pestañas del prototipo, con sus rótulos (ADR 0155 §1)", () => {
+    expect(modoAulas?.sections.map((s) => ({ id: s.id, label: s.label, tabs: (s.tabs ?? []).map((t) => [t.id, t.label]) }))).toEqual([
+      { id: "origen", label: "Origen", tabs: [["fuente", "Origen de la lista"], ["cursos", "Cursos-horario"]] },
+      { id: "accesos", label: "Accesos", tabs: [["canales", "Canales"], ["vinculacion", "Vinculación"]] },
+      { id: "material", label: "Material", tabs: [["tipos", "Tipos de ficha"], ["editor", "Editor"]] },
+      { id: "revision", label: "Revisión", tabs: [["fichas", "Fichas del lote"], ["paquetes", "Paquetes"]] },
+      { id: "entrega", label: "Entrega", tabs: [["plantillas", "Plantillas del equipo"], ["traspaso", "Traspaso a Monitoreo"]] },
+    ]);
+    const fuente = modoAulas?.sections.find((s) => s.id === "origen")?.tabs?.find((t) => t.id === "fuente");
+    expect(fuente?.to).toBe("/material-campo?modo=aulas&seccion=origen&pestana=fuente");
+    expect(fuente?.layoutPolicy).toBe("viewport");
   });
 
-  test("un enlace guardado al diálogo de rehacer aterriza en Origen", () => {
-    expect(resolverDireccion("unidades", null, "rehacer-plan")).toEqual({ seccion: "unidades", pestana: "origen" });
-    expect(resolverDireccion("unidades", "lista", "rehacer-plan")).toEqual({ seccion: "unidades", pestana: "origen" });
-    expect(esDireccionCanonica("unidades", "lista", "rehacer-plan")).toBe(false);
-    expect(esDireccionCanonica("unidades", "origen", "rehacer-plan")).toBe(true);
+  test("un enlace guardado al diálogo de rehacer aterriza en Origen de la lista", () => {
+    expect(resolverDireccion("unidades", null, "rehacer-plan")).toEqual({ seccion: "origen", pestana: "fuente" });
+    expect(resolverDireccion("unidades", "lista", "rehacer-plan")).toEqual({ seccion: "origen", pestana: "fuente" });
+    expect(resolverDireccion("origen", "cursos", "rehacer-plan")).toEqual({ seccion: "origen", pestana: "fuente" });
+    expect(esDireccionCanonica("origen", "cursos", "rehacer-plan")).toBe(false);
+    expect(esDireccionCanonica("origen", "fuente", "rehacer-plan")).toBe(true);
   });
 
   test("el panel no arrastra a Origen desde otra sección", () => {

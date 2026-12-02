@@ -109,7 +109,7 @@ describe("Origen bloqueado o vacío", () => {
       cambios: null,
     }));
     expect(html).toContain("Todavía no hay plan");
-    expect(html).toContain("pestana=lista");
+    expect(html).toContain("pestana=cursos");
     expect(html).not.toContain("Actualizar desde la fuente");
     expect(html).not.toContain('role="radiogroup"');
   });

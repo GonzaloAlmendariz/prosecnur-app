@@ -294,13 +294,13 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
 
   // Sin plan no hay unidades que empaquetar: el armado entero (fichas, PNG,
   // PDF, paquete, ficha de ensayo) quedaba pintado con todo apagado.
-  if (activeTab === "armado" && !payload?.state.plan) {
+  if (activeTab === "paquetes" && !payload?.state.plan) {
     return <VacioSinPlanCard vacio={vacioSinPlan("paquetes")} icono={<Archive size={18} />} onIr={onIr} />;
   }
 
   if (loading) return <LoadingBlock label="Leyendo la plantilla de la ficha…" />;
 
-  if (activeTab === "armado") {
+  if (activeTab === "paquetes") {
     return (
       <div className="rec-paquetes-pagina">
       {/* Pasada de diseño (2 nov 2026): las cifras del lote arriba, en tarjetas; el motivo del bloqueo una
