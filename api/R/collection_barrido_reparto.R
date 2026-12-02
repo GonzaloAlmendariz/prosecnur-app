@@ -2,8 +2,8 @@
 # etapa 5; prototipo aprobado v42, telefonica.entrega, función reparto()).
 #
 # Qué es una cuota: los valores de UNA variable de cuota, que es uno de los estratos de la campaña. Sin variable
-# hay una sola cuota ("Todos los casos"). Los casos son los de MUESTRA de la selección de Cálculo (la base de
-# barrido los arma en collection_barrido_base.R); el respaldo sale sin Responsable, como antes: se asigna cuando
+# hay una sola cuota ("Todos los casos"). Los casos son los de MUESTRA de la base del cliente de la ronda en curso
+# o, sin ella, de la selección de Cálculo (la base de barrido los arma en collection_barrido_base.R); el respaldo sale sin Responsable, como antes: se asigna cuando
 # la muestra de su estrato se agota.
 #
 #   - Cuántos casos recibe cada operador de una cuota: n_cuota * carga / suma de cargas de la cuota, por mayor
@@ -122,8 +122,11 @@
 
 # ---- Configuración --------------------------------------------------------------------------------------
 
-# La semilla por defecto: la de la selección de Cálculo si hay una; si no, la fecha de hoy (AAAAMMDD).
-.mbr_semilla_defecto <- function(s) {
+# La semilla por defecto: con base del cliente en la ronda en curso, la que sale de su huella; si no, la de la
+# selección de Cálculo si hay una; si no, la fecha de hoy (AAAAMMDD).
+.mbr_semilla_defecto <- function(s, campaign_id = NULL) {
+  de_la_base <- .mtbc_semilla_de_la_base(s, campaign_id)
+  if (!is.na(de_la_base)) return(de_la_base)
   sel <- tryCatch(.mbb_corrida(s), api_error = function(e) NULL)
   semilla <- suppressWarnings(as.integer(sel$corrida$corrida$semilla %||% NA))
   if (length(semilla) == 1L && !is.na(semilla)) semilla else as.integer(format(Sys.Date(), "%Y%m%d"))

@@ -2678,6 +2678,9 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   # Contactos de las campañas de correo (ADR 0112): files/contactos/, fuera de state.rds.
   contactos <- .cmail_contactos_pack(s, stage_dir)
   if (length(contactos)) manifest$contactos <- contactos
+  # Base del cliente de las campañas telefónicas (ADR 0156): files/base_cliente/, fuera de state.rds.
+  base_cliente <- .mtbc_pack(s, stage_dir)
+  if (length(base_cliente)) manifest$base_cliente <- base_cliente
   writeLines(
     jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE),
     con = file.path(stage_dir, "manifest.json"), useBytes = TRUE
@@ -2716,6 +2719,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
     size      = as.integer(file.info(dest_path)$size),
     saved_at  = now_iso,
     contactos_campanas = sum(vapply(contactos, function(x) nzchar(as.character(x$campaign_id %||% "")), NA)),
+    base_cliente_rondas = length(base_cliente),
     # `I()` para que jsonlite no des-encaje una sola referencia a escalar: el
     # contrato con la UI es «array siempre».
     refs_perdidas = I(unique(refs_perdidas))
@@ -2792,6 +2796,8 @@ load_pulso <- function(src_path) {
 
   # 5b) Contactos de las campañas de correo (ADR 0112) al tempdir de la sesión.
   .cmail_contactos_unpack(stage_dir, new_sess)
+  # 5c) Base del cliente de las campañas telefónicas (ADR 0156).
+  .mtbc_unpack(stage_dir, new_sess)
 
   # 6) Convertir referencias legacy mientras todavía coinciden con los paths
   # guardados, reescribir el file store y fusionar con la sesión fresca.
@@ -2955,6 +2961,7 @@ project_status <- function(sid) {
     dirty_reasons = if (isTRUE(s$project_dirty)) .project_dirty_reasons_payload(s) else list(),
     last_saved_at = s$project_last_saved_at %||% NA_character_,
     contactos_campanas = .cmail_contactos_count(s),
+    base_cliente_rondas = .mtbc_count(s),
     guardado = .pulso_version_para_status(sid)   # ADR 0122 §7: el candado, antes del 409
   )
 }

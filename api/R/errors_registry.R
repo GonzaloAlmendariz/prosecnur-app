@@ -252,6 +252,12 @@ errores_registrados <- function() {
     "E_COLLECTION_TELEFONICA_CONFIG_STALE",                  "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_CAMPAIGN_TELEFONICA_SIN_RONDA",            "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA",               "collection_campaigns_telefonica.R", "422",
+    # Base del cliente y rondas de la campaña telefónica (ADR 0156).
+    "E_COLLECTION_TELEFONICA_BASE_CLIENTE_ILEGIBLE",         "collection_telefonica_base_cliente.R", "422",
+    "E_COLLECTION_TELEFONICA_RONDA_NO_EXISTE",               "collection_telefonica_base_cliente.R", "404",
+    "E_COLLECTION_TELEFONICA_RONDA_CERRADA",                 "collection_telefonica_base_cliente.R", "409",
+    "E_COLLECTION_BARRIDO_BASE_CLIENTE_AUSENTE",             "collection_telefonica_base_cliente.R", "409",
+    "E_COLLECTION_BARRIDO_BASE_CLIENTE_PROBLEMAS",           "collection_telefonica_base_cliente.R", "409",
     "E_COLLECTION_TERRITORIAL_EXCEL_ILEGIBLE",               "collection_territorial_excel.R", "400,422",
     "E_HOJAS_RUTA_CAMPO_CON_MUESTRA",                        "router_hojas_ruta.R",               "409",
     "E_HOJAS_RUTA_ENVIO_SIN_MUESTRA",                        "hojas_ruta_envio.R",                "409",

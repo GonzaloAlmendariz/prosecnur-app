@@ -1,0 +1,590 @@
+# collection_telefonica_base_cliente.R — la base del cliente de una campaña telefónica y sus rondas (ADR 0156,
+# ADR 0155 §4). Los endpoints viven en router_telefonica_base_cliente.R.
+#
+# Qué se guarda y dónde:
+#   - Las filas leídas del Excel del cliente (llave, Origen, nombre, teléfonos, estratos y las columnas extra) van
+#     en la carpeta de la sesión, `<session$dir>/base_cliente/<campaign_id>/<ronda>.rds`. Al guardar, build_pulso las
+#     copia a `files/base_cliente/<campaign_id>/<ronda>.rds` y las declara en `manifest.json` (`base_cliente`, con
+#     `sensitivity: personal_data`; nunca un nombre ni un teléfono). Al abrir, load_pulso las devuelve a la sesión.
+#   - En `material_telefonica_config` (state.rds) solo va la metadata de cada ronda: número, estado, fecha y, si
+#     tiene base, archivo, huella, fecha de lectura, conteos y nombres de columna. Ningún dato personal.
+#   - La ronda 1 en curso es implícita mientras la campaña no declare rondas. Una ronda nueva cierra la anterior y
+#     sigue con la misma configuración de la campaña (status, operadores, columnas, opciones y asignación son de la
+#     campaña, no de la ronda); la base del cliente es de cada ronda y no se copia.
+#
+# Lectura del Excel: las columnas se emparejan por nombre (nunca por posición). Origen acepta muestra, respaldo y
+# backup sin importar mayúsculas. Un teléfono se revisa sin espacios, guiones ni el prefijo +51; en el libro va tal
+# como vino. Ninguna fila se descarta: una fila con problema se lee, se cuenta y se lista con su número de fila en
+# el Excel (el encabezado es la fila 1). Tope: 10 MB y 50.000 filas.
+#
+# El libro de barrido (collection_barrido_base.R) sale de esta base cuando la ronda en curso la tiene. Al libro
+# van, de los datos personales, solo nombre y teléfonos: las columnas extra del cliente no salen de aquí.
+
+.MTBC_DIR <- "base_cliente"
+.MTBC_SCHEMA <- "telefonica_base_cliente/v1"
+.MTBC_KIND_UPLOAD <- "telefonica_base_cliente"
+.MTBC_KIND_FORMATO <- "telefonica_base_cliente_formato"
+.MTBC_HOJA <- "Base del cliente"
+.MTBC_MAX_BYTES <- 10 * 1024^2
+.MTBC_MAX_FILAS <- 50000L
+.MTBC_VISTA_PREVIA <- 5L
+.MTBC_ORIGEN <- "Origen"
+.MTBC_ORIGEN_FORMATO <- c("Muestra", "Respaldo")
+# Problemas de lectura, en el orden en que se listan (el contrato con la pantalla).
+.MTBC_PROBLEMAS <- c("llave_vacia", "llave_repetida", "origen_desconocido", "sin_telefono", "telefono_no_numerico",
+                     "estrato_faltante")
+# Los que impiden armar el libro: un caso sin llave, con la llave de otro o sin saber si es muestra o respaldo no
+# tiene lugar en el barrido ni en Monitoreo.
+.MTBC_PROBLEMAS_BLOQUEAN <- c("llave_vacia", "llave_repetida", "origen_desconocido")
+
+# ---- Rondas -----------------------------------------------------------------------------------------------
+
+# Las rondas guardadas de una campaña, normalizadas; sin ninguna, la ronda 1 en curso.
+.mtbc_rondas <- function(s, campaign_id) {
+  cruda <- .mtel_config_cruda(s$material_telefonica_config, campaign_id)
+  guardadas <- if (is.list(cruda) && is.list(cruda$rondas)) cruda$rondas else list()
+  rondas <- list()
+  for (r in guardadas) {
+    if (!is.list(r)) next
+    n <- suppressWarnings(as.integer(.mtf_txt(r$numero)))
+    if (is.na(n) || n < 1L || as.character(n) %in% names(rondas)) next
+    rondas[[as.character(n)]] <- list(numero = n, estado = if (identical(.mtf_txt(r$estado), "cerrada")) "cerrada" else "en_curso",
+                                      creada = .mtf_txt(r$creada), base = if (is.list(r$base)) r$base else NULL)
+  }
+  if (!length(rondas)) return(list(list(numero = 1L, estado = "en_curso", creada = "", base = NULL)))
+  unname(rondas[order(vapply(rondas, `[[`, 0L, "numero"))])
+}
+
+# La ronda en curso: la última abierta o, si todas están cerradas, la última.
+.mtbc_ronda_actual <- function(rondas) {
+  abiertas <- Filter(function(r) identical(r$estado, "en_curso"), rondas)
+  (if (length(abiertas)) abiertas[[length(abiertas)]] else rondas[[length(rondas)]])$numero
+}
+
+.mtbc_rondas_publicas <- function(rondas) {
+  lapply(rondas, function(r) list(numero = r$numero, estado = r$estado, creada = r$creada))
+}
+
+# Escribe las rondas en la configuración cruda de la campaña sin tocar lo demás (ni la revisión: el PUT de la
+# configuración conserva las rondas y no compite con ellas). Marca el proyecto sin guardar.
+.mtbc_rondas_guardar <- function(sid, campaign_id, rondas) {
+  s <- session_get(sid)
+  cruda <- .mtel_config_cruda(s$material_telefonica_config, campaign_id)
+  guardado <- if (is.list(cruda)) cruda[setdiff(names(cruda), c("schema", "por_campana"))] else list()
+  guardado$campaign_id <- campaign_id
+  guardado$rondas <- lapply(rondas, function(r) Filter(Negate(is.null), r))
+  session_set(sid, "material_telefonica_config", .mtel_config_con(s$material_telefonica_config, campaign_id, guardado))
+}
+
+# La ronda pedida (o la en curso, sin pedirla). Una que no existe es 404 con las que sí.
+.mtbc_ronda <- function(rondas, ronda) {
+  pedida <- .mtf_txt(ronda)
+  n <- if (nzchar(pedida)) suppressWarnings(as.integer(pedida)) else .mtbc_ronda_actual(rondas)
+  i <- if (is.na(n)) NA_integer_ else match(n, vapply(rondas, `[[`, 0L, "numero"))
+  if (is.na(i)) {
+    stop_api(404, "E_COLLECTION_TELEFONICA_RONDA_NO_EXISTE", sprintf("La campaña no tiene la ronda %s.", pedida),
+             details = list(ronda = pedida, rondas = lapply(rondas, `[[`, "numero")))
+  }
+  list(indice = i, ronda = rondas[[i]])
+}
+
+#' Abre la ronda siguiente de una campaña telefónica: cierra la anterior y sigue con la misma configuración. La
+#' base del cliente no se copia: se sube la de la ronda nueva.
+#' @keywords internal
+collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  rondas <- lapply(.mtbc_rondas(s, hit$entry$id), function(r) { r$estado <- "cerrada"; r })
+  siguiente <- max(vapply(rondas, `[[`, 0L, "numero")) + 1L
+  rondas[[length(rondas) + 1L]] <- list(numero = siguiente, estado = "en_curso", creada = .collection_now_iso(), base = NULL)
+  .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
+  collection_telefonica_config_get(sid, hit$entry$id)
+}
+
+# ---- Store en la sesión ------------------------------------------------------------------------------------
+
+.mtbc_path <- function(s, campaign_id, ronda) {
+  file.path(s$dir, .MTBC_DIR, campaign_id, paste0(as.integer(ronda), ".rds"))
+}
+
+.mtbc_store_ok <- function(store) {
+  is.list(store) && identical(.mtf_txt(store$schema), .MTBC_SCHEMA) && is.data.frame(store$filas) &&
+    is.list(store$resumen)
+}
+
+.mtbc_store_leer <- function(s, campaign_id, ronda) {
+  path <- .mtbc_path(s, campaign_id, ronda)
+  if (is.null(s$dir) || !file.exists(path)) return(NULL)
+  store <- tryCatch(readRDS(path), error = function(e) NULL)
+  if (.mtbc_store_ok(store)) store else NULL
+}
+
+# ---- Lectura del Excel ---------------------------------------------------------------------------------------
+
+.mtbc_ilegible <- function(mensaje, details = NULL) {
+  stop_api(422, "E_COLLECTION_TELEFONICA_BASE_CLIENTE_ILEGIBLE", mensaje, details = details)
+}
+
+# El Excel como texto, con sus encabezados tal cual. La hoja "Base del cliente" (la del formato) o la primera.
+.mtbc_leer_tabla <- function(path, ext, size) {
+  if (!tolower(ext) %in% c("xlsx", "xlsm", "xls")) {
+    .mtbc_ilegible("La base del cliente se sube en Excel (.xlsx), con el formato que se descarga aquí.")
+  }
+  if (is.finite(size) && size > .MTBC_MAX_BYTES) {
+    .mtbc_ilegible(sprintf("El Excel pesa %.1f MB y el tope es 10 MB: deja solo la hoja con la base del cliente.",
+                           size / 1024^2), details = list(bytes = size, tope = .MTBC_MAX_BYTES))
+  }
+  leido <- tryCatch({
+    hojas <- readxl::excel_sheets(path)
+    hoja <- if (.MTBC_HOJA %in% hojas) .MTBC_HOJA else hojas[[1]]
+    list(hoja = hoja, df = readxl::read_excel(path, sheet = hoja, col_types = "text", .name_repair = "minimal",
+                                              n_max = .MTBC_MAX_FILAS + 1L))
+  }, error = function(e) e)
+  if (inherits(leido, "error")) {
+    .mtbc_ilegible("El archivo no se pudo abrir como Excel: vuelve a guardarlo en .xlsx y súbelo de nuevo.")
+  }
+  df <- as.data.frame(leido$df, stringsAsFactors = FALSE, check.names = FALSE)
+  if (nrow(df) > .MTBC_MAX_FILAS) {
+    .mtbc_ilegible(sprintf("El Excel trae más de %s filas, el tope de una ronda.", formatC(.MTBC_MAX_FILAS, format = "d", big.mark = ",")),
+                   details = list(tope = .MTBC_MAX_FILAS))
+  }
+  nombres <- trimws(names(df)); nombres[is.na(nombres)] <- ""
+  vacia <- !nzchar(nombres)
+  con_datos <- vacia & vapply(df, function(v) any(!is.na(v) & nzchar(trimws(v))), NA)
+  if (any(con_datos)) {
+    .mtbc_ilegible(sprintf("La columna %d del Excel tiene datos y no tiene encabezado.", which(con_datos)[[1]]),
+                   details = list(columnas = as.list(which(con_datos))))
+  }
+  # Una columna sin encabezado y sin datos es formato de la hoja, no información.
+  df <- df[, !vacia, drop = FALSE]; nombres <- nombres[!vacia]
+  repetidas <- unique(nombres[duplicated(nombres)])
+  if (length(repetidas)) {
+    .mtbc_ilegible(sprintf("La columna \"%s\" aparece dos veces en el Excel.", repetidas[[1]]),
+                   details = list(repetidas = as.list(repetidas)))
+  }
+  names(df) <- nombres
+  if (!nrow(df)) .mtbc_ilegible("El Excel no trae filas para leer.")
+  df[] <- lapply(df, function(v) { v <- trimws(as.character(v)); v[!is.na(v) & !nzchar(v)] <- NA_character_; v })
+  list(hoja = leido$hoja, df = df)
+}
+
+# Origen normalizado: "muestra", "respaldo" o NA si no es ninguno.
+.mtbc_origen <- function(x) {
+  k <- .mbb_clave_col(ifelse(is.na(x), "", x))
+  ifelse(k == "muestra", "muestra", ifelse(k %in% c("respaldo", "backup"), "respaldo", NA_character_))
+}
+
+# Un teléfono para revisarlo: sin espacios, guiones ni el prefijo +51.
+.mtbc_telefono_limpio <- function(x) sub("^\\+51", "", gsub("[[:space:]-]", "", x))
+
+# Las columnas del Excel que pide la campaña, buscadas por nombre. Llave, Origen y al menos un teléfono son
+# obligatorias (sin ellas no hay casos que llamar): si falta una, 422 con su nombre. Los estratos que faltan son
+# un problema de lectura, no un error: se listan.
+.mtbc_mapeo <- function(nombres, cfg) {
+  llave <- .mbb_columna_marco(nombres, cfg$llave)
+  origen <- .mbb_columna_marco(nombres, .MTBC_ORIGEN)
+  clave <- .mbb_clave_col(nombres)
+  es_tel <- grepl("^telefono[0-9]+$", clave)
+  telefonos <- nombres[es_tel][order(as.integer(sub("^telefono", "", clave[es_tel])))]
+  faltan <- c(if (is.na(llave)) sprintf("\"%s\" (la llave del caso)", cfg$llave),
+              if (is.na(origen)) "\"Origen\" (muestra o respaldo)",
+              if (!length(telefonos)) "\"Teléfono 1\"")
+  if (length(faltan)) {
+    .mtbc_ilegible(sprintf("Al Excel le falta %s %s.", if (length(faltan) == 1L) "la columna" else "las columnas",
+                           paste(faltan, collapse = ", ")),
+                   details = list(faltantes = as.list(faltan), columnas = as.list(nombres)))
+  }
+  estratos <- .mbp_textos(cfg$estratos)
+  estratos_col <- stats::setNames(vapply(estratos, function(e) .mbb_columna_marco(nombres, e), ""), estratos)
+  nombre <- .mbb_columna_marco(nombres, "Nombre")
+  usadas <- c(llave, origen, telefonos, nombre, estratos_col)
+  list(llave = llave, origen = origen, telefonos = telefonos, nombre = nombre, estratos = estratos_col,
+       otras = setdiff(nombres, usadas[!is.na(usadas)]))
+}
+
+.mtbc_problema <- function(tipo, filas, detalle) list(tipo = tipo, filas = as.list(as.integer(filas)), detalle = detalle)
+
+# Los problemas de lectura, uno por tipo con las filas del Excel que lo tienen (encabezado = fila 1).
+.mtbc_problemas <- function(df, m) {
+  fila <- seq_len(nrow(df)) + 1L
+  llave <- df[[m$llave]]
+  vacia <- is.na(llave)
+  repetida <- !vacia & (duplicated(llave) | duplicated(llave, fromLast = TRUE))
+  origen <- .mtbc_origen(df[[m$origen]])
+  tel <- lapply(m$telefonos, function(k) .mtbc_telefono_limpio(df[[k]]))
+  sin_tel <- Reduce(`&`, lapply(tel, function(v) is.na(v) | !nzchar(v)))
+  no_num <- Reduce(`|`, lapply(tel, function(v) !is.na(v) & nzchar(v) & !grepl("^[0-9]+$", v)))
+  out <- list(
+    if (any(vacia)) .mtbc_problema("llave_vacia", fila[vacia], sprintf("Sin valor en \"%s\", la llave del caso.", m$llave)),
+    if (any(repetida)) .mtbc_problema("llave_repetida", fila[repetida],
+                                      sprintf("El mismo valor de \"%s\" está en más de una fila.", m$llave)),
+    if (anyNA(origen)) .mtbc_problema("origen_desconocido", fila[is.na(origen)],
+                                      "\"Origen\" no dice muestra ni respaldo."),
+    if (any(sin_tel)) .mtbc_problema("sin_telefono", fila[sin_tel], "Ninguna columna de teléfono tiene un número."),
+    if (any(no_num)) .mtbc_problema("telefono_no_numerico", fila[no_num],
+                                    "Un teléfono tiene caracteres que no son dígitos (sin contar espacios, guiones ni +51).")
+  )
+  faltan <- names(m$estratos)[is.na(m$estratos)]
+  c(Filter(Negate(is.null), out),
+    lapply(faltan, function(e) .mtbc_problema("estrato_faltante", integer(0),
+                                              sprintf("Falta la columna \"%s\", un estrato de la campaña.", e))))
+}
+
+# Las primeras filas con los nombres de columna del libro de barrido, tal como entran a él.
+.mtbc_vista_previa <- function(df, m, cfg) {
+  n <- min(nrow(df), .MTBC_VISTA_PREVIA)
+  if (!n) return(list())
+  cols <- c(stats::setNames(m$llave, cfg$llave), stats::setNames(m$origen, .MTBC_ORIGEN),
+            if (!is.na(m$nombre)) stats::setNames(m$nombre, "Nombre"),
+            stats::setNames(m$telefonos, paste("Teléfono", sub("^telefono", "", .mbb_clave_col(m$telefonos)))),
+            m$estratos[!is.na(m$estratos)])
+  origen <- .mtbc_origen(df[[m$origen]])
+  lapply(seq_len(n), function(i) {
+    fila <- lapply(names(cols), function(k) {
+      v <- df[[cols[[k]]]][[i]]
+      if (identical(k, .MTBC_ORIGEN) && !is.na(origen[[i]])) v <- .MBP_ORIGEN[[if (origen[[i]] == "muestra") 1L else 2L]]
+      if (is.na(v)) "" else v
+    })
+    stats::setNames(fila, names(cols))
+  })
+}
+
+# Lo que se lee de un Excel: el resumen público (con problemas y vista previa) y la metadata del estado.
+.mtbc_analizar <- function(df, cfg) {
+  m <- .mtbc_mapeo(names(df), cfg)
+  origen <- .mtbc_origen(df[[m$origen]])
+  problemas <- .mtbc_problemas(df, m)
+  list(filas = nrow(df), muestra = sum(origen %in% "muestra"), respaldo = sum(origen %in% "respaldo"),
+       llave = m$llave, telefonos = as.list(m$telefonos), estratos = as.list(unname(m$estratos[!is.na(m$estratos)])),
+       otras_columnas = as.list(m$otras), problemas = problemas, vista_previa = .mtbc_vista_previa(df, m, cfg))
+}
+
+# Quita el Excel subido del file store: sus filas quedan solo en el store de la base del cliente, nunca como un
+# input más del `.pulso`. Se llama también cuando la lectura falla.
+.mtbc_soltar_upload <- function(sid, file_id) {
+  s <- session_get(sid)
+  meta <- s$files[[file_id]]
+  if (is.null(meta) || !identical(meta$kind, .MTBC_KIND_UPLOAD)) return(invisible(FALSE))
+  if (!is.null(meta$path)) unlink(meta$path, force = TRUE)
+  files <- s$files
+  files[[file_id]] <- NULL
+  session_set(sid, "files", files)
+  invisible(TRUE)
+}
+
+#' Lee el Excel subido con la base del cliente de una ronda, lo valida y lo guarda en la sesión.
+#' @keywords internal
+collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ronda = NULL, file_id = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  fid <- .mtf_txt(file_id)
+  if (!nzchar(fid)) .mtbc_ilegible("Falta el Excel subido (file_id).")
+  meta <- get_file(sid, fid)
+  if (!identical(meta$kind, .MTBC_KIND_UPLOAD)) {
+    .mtbc_ilegible("Ese archivo no se subió como base del cliente.", details = list(kind = meta$kind))
+  }
+  on.exit(.mtbc_soltar_upload(sid, fid), add = TRUE)
+  rondas <- .mtbc_rondas(s, hit$entry$id)
+  r <- .mtbc_ronda(rondas, ronda)
+  if (identical(r$ronda$estado, "cerrada")) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_RONDA_CERRADA",
+             sprintf("La ronda %d está cerrada: la base del cliente se sube a la ronda en curso.", r$ronda$numero),
+             details = list(ronda = r$ronda$numero, ronda_actual = .mtbc_ronda_actual(rondas)))
+  }
+  cfg <- .mtel_config(s, hit$entry$id)
+  tabla <- .mtbc_leer_tabla(meta$path, meta$ext %||% tools::file_ext(meta$original_name %||% ""),
+                            as.numeric(file.size(meta$path)))
+  resumen <- .mtbc_analizar(tabla$df, cfg)
+  base <- list(ronda = r$ronda$numero, archivo = .mtf_txt(meta$original_name), hoja = tabla$hoja,
+               huella = paste0("sha256:", tolower(digest::digest(file = meta$path, algo = "sha256"))),
+               leida_en = .collection_now_iso())
+  resumen <- c(base, resumen)
+  store <- list(schema = .MTBC_SCHEMA, campaign_id = hit$entry$id, ronda = r$ronda$numero, filas = tabla$df,
+                resumen = resumen)
+  path <- .mtbc_path(s, hit$entry$id, r$ronda$numero)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  saveRDS(store, path)
+  rondas[[r$indice]]$base <- .mtbc_metadata(resumen)
+  .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
+  c(list(ok = TRUE, disponible = TRUE), resumen)
+}
+
+# Lo que va al estado: conteos, nombres de columna, archivo, huella y fecha. Nada de las filas.
+.mtbc_metadata <- function(resumen) {
+  tipos <- vapply(resumen$problemas, `[[`, "", "tipo")
+  c(resumen[c("archivo", "hoja", "huella", "leida_en", "filas", "muestra", "respaldo", "llave", "telefonos", "estratos",
+              "otras_columnas")],
+    list(problemas = as.list(stats::setNames(vapply(resumen$problemas, function(p) length(p$filas), 0L), tipos))))
+}
+
+.mtbc_sin_base <- function(ronda, motivo) list(ok = TRUE, disponible = FALSE, ronda = ronda, motivo = motivo)
+
+#' El resumen de la base del cliente de una ronda (lectura pura); sin base, la causa.
+#' @keywords internal
+collection_telefonica_base_cliente_get <- function(sid, campaign_id = NULL, ronda = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  r <- .mtbc_ronda(.mtbc_rondas(s, hit$entry$id), ronda)$ronda
+  store <- .mtbc_store_leer(s, hit$entry$id, r$numero)
+  if (!is.null(store)) return(c(list(ok = TRUE, disponible = TRUE), store$resumen))
+  if (!is.null(r$base)) {
+    return(.mtbc_sin_base(r$numero, sprintf("La base del cliente de la ronda %d (%s) no está en este proyecto: vuelve a subirla.",
+                                            r$numero, .mtf_txt(r$base$archivo))))
+  }
+  .mtbc_sin_base(r$numero, "Falta subir el Excel llenado con la base del cliente.")
+}
+
+#' Quita la base del cliente de una ronda (la acción explícita "Quitar la base del cliente").
+#' @keywords internal
+collection_telefonica_base_cliente_quitar <- function(sid, campaign_id = NULL, ronda = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  rondas <- .mtbc_rondas(s, hit$entry$id)
+  r <- .mtbc_ronda(rondas, ronda)
+  unlink(.mtbc_path(s, hit$entry$id, r$ronda$numero), force = TRUE)
+  if (!is.null(r$ronda$base)) {
+    rondas[[r$indice]]$base <- NULL
+    .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
+  }
+  .mtbc_sin_base(r$ronda$numero, "Falta subir el Excel llenado con la base del cliente.")
+}
+
+# ---- Formato --------------------------------------------------------------------------------------------------
+
+# Las columnas del formato: las que pide el barrido con la configuración de la campaña.
+.mtbc_columnas_formato <- function(cfg) {
+  c(cfg$llave, .MTBC_ORIGEN, "Nombre", paste("Teléfono", seq_len(max(1L, cfg$telefonos))), .mbp_textos(cfg$estratos))
+}
+
+#' El formato en Excel de la base del cliente: solo encabezados y la lista de Origen. Sin datos personales.
+#' @keywords internal
+collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  cols <- .mtbc_columnas_formato(.mtel_config(s, hit$entry$id))
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, .MTBC_HOJA)
+  openxlsx::writeData(wb, .MTBC_HOJA, as.data.frame(stats::setNames(rep(list(character(0)), length(cols)), cols),
+                                                     check.names = FALSE),
+                      headerStyle = openxlsx::createStyle(textDecoration = "bold", border = "Bottom"))
+  openxlsx::freezePane(wb, .MTBC_HOJA, firstRow = TRUE)
+  openxlsx::setColWidths(wb, .MTBC_HOJA, cols = seq_along(cols), widths = pmax(14, nchar(cols) + 4))
+  openxlsx::dataValidation(wb, .MTBC_HOJA, cols = match(.MTBC_ORIGEN, cols), rows = 2:(.MTBC_MAX_FILAS + 1L),
+                           type = "list", value = sprintf("\"%s\"", paste(.MTBC_ORIGEN_FORMATO, collapse = ",")))
+  path <- tempfile(fileext = ".xlsx")
+  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  meta <- entregable_registrar(sid, path, .MTBC_KIND_FORMATO)
+  entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
+                            columnas = as.list(cols)), meta)
+}
+
+# ---- Casos para la base de barrido ------------------------------------------------------------------------------
+
+# La base del cliente de la ronda en curso como fuente de casos de la base de barrido, o NULL si la ronda no tiene.
+# Si la ronda declara una base que no está en el proyecto, o la base tiene filas que no pueden ir al libro, se
+# dice con su causa: no se cae a la selección de Cálculo en silencio.
+.mtbc_fuente <- function(s, campaign_id) {
+  rondas <- .mtbc_rondas(s, campaign_id)
+  n <- .mtbc_ronda_actual(rondas)
+  r <- rondas[[match(n, vapply(rondas, `[[`, 0L, "numero"))]]
+  store <- .mtbc_store_leer(s, campaign_id, n)
+  if (is.null(store)) {
+    if (is.null(r$base)) return(NULL)
+    stop_api(409, "E_COLLECTION_BARRIDO_BASE_CLIENTE_AUSENTE",
+             sprintf("La base del cliente de la ronda %d no está en este proyecto: vuelve a subirla o quítala.", n),
+             details = list(ronda = n))
+  }
+  bloquean <- Filter(function(p) p$tipo %in% .MTBC_PROBLEMAS_BLOQUEAN, store$resumen$problemas)
+  if (length(bloquean)) {
+    stop_api(409, "E_COLLECTION_BARRIDO_BASE_CLIENTE_PROBLEMAS",
+             sprintf("La base del cliente de la ronda %d tiene filas que no pueden ir al libro: %s", n,
+                     paste(vapply(bloquean, function(p) sprintf("%s (%s)", p$detalle, .mtbc_texto_filas(p$filas)), ""),
+                           collapse = " ")),
+             details = list(ronda = n, problemas = bloquean))
+  }
+  list(tipo = "base_cliente", ronda = n, filas = store$filas, resumen = store$resumen)
+}
+
+.mtbc_texto_filas <- function(filas) {
+  f <- unlist(filas)
+  if (length(f) == 1L) return(sprintf("fila %d", f))
+  extra <- if (length(f) > 5L) sprintf(" y %d más", length(f) - 5L) else ""
+  sprintf("filas %s%s", paste(utils::head(f, 5L), collapse = ", "), extra)
+}
+
+# Los casos de muestra con su cuota: el valor de la variable de cuota en la base del cliente, por la llave.
+.mtbc_muestra_con_cuota <- function(fuente, cfg) {
+  df <- fuente$filas
+  llave <- .mbb_columna_marco(names(df), cfg$llave)
+  if (is.na(llave)) .mtbc_columna_faltante(cfg$llave, names(df))
+  muestra <- .mtbc_origen(df[[.mbb_columna_marco(names(df), .MTBC_ORIGEN)]]) %in% "muestra"
+  ids <- df[[llave]][muestra]
+  variable <- cfg$asignacion$variable_cuota
+  if (!nzchar(variable)) return(data.frame(id = ids, cuota = rep(.MBR_UNA_CUOTA, length(ids)), stringsAsFactors = FALSE))
+  col <- .mbb_columna_marco(names(df), variable)
+  if (is.na(col)) .mtbc_columna_faltante(variable, names(df), "la variable de cuota")
+  cuota <- df[[col]][muestra]
+  cuota[is.na(cuota) | !nzchar(cuota)] <- .MBR_SIN_DATO
+  data.frame(id = ids, cuota = cuota, stringsAsFactors = FALSE)
+}
+
+.mtbc_columna_faltante <- function(columna, nombres, que = NULL) {
+  stop_api(422, "E_COLLECTION_BARRIDO_COLUMNA_FALTANTE",
+           sprintf("Falta la columna \"%s\"%s en la base del cliente.", columna, if (is.null(que)) "" else paste0(", ", que, ",")),
+           details = list(faltantes = list(columna), columnas_base_cliente = as.list(nombres)))
+}
+
+# Lo que saldría de la base del cliente, sin armar el libro.
+.mtbc_conteo <- function(fuente, cfg) {
+  muestra <- as.integer(fuente$resumen$muestra); respaldo <- as.integer(fuente$resumen$respaldo)
+  incluido <- if (isTRUE(cfg$reemplazo)) respaldo else 0L
+  list(casos = muestra + incluido, muestra = muestra, respaldo = incluido, respaldo_fuera = respaldo - incluido,
+       responsables = length(cfg$responsables))
+}
+
+# Los casos del libro desde la base del cliente: la muestra y después el respaldo, cada uno en el orden del Excel;
+# las columnas del libro buscadas por nombre; Responsable del reparto por cuota.
+.mtbc_casos <- function(fuente, p, cfg) {
+  df <- fuente$filas
+  col <- .mbp_columnas(p)
+  origen_col <- .mbb_columnas_pedidas(p, col, names(df), "la base del cliente")
+  origen <- .mtbc_origen(df[[.mbb_columna_marco(names(df), .MTBC_ORIGEN)]])
+  incluida <- origen %in% "muestra" | (p$reemplazo & origen %in% "respaldo")
+  filas <- which(incluida)
+  filas <- filas[order(origen[filas] != "muestra", filas, method = "radix")]
+  titular <- origen[filas] == "muestra"
+  valores <- stats::setNames(lapply(origen_col, function(k) df[[k]][filas]), names(origen_col))
+  nombre_col <- .mbb_columna_marco(names(df), "Nombre")
+  llaves <- df[[.mbb_columna_marco(names(df), cfg$llave)]][filas]
+  reparto <- .mbb_repartir(.mtbc_muestra_con_cuota(fuente, cfg), cfg)
+  responsable <- rep(NA_character_, length(filas))
+  responsable[titular] <- reparto$responsable[match(llaves[titular], reparto$ids)]
+  armado <- .mbb_filas_libro(p, col, valores, if (is.na(nombre_col)) NULL else df[[nombre_col]][filas], titular,
+                             responsable)
+  list(df = armado$df, columnas = col, nombre_en_marco = !is.na(nombre_col), reparto = reparto)
+}
+
+# ---- `.pulso` ---------------------------------------------------------------------------------------------------
+
+.mtbc_campaign_ids <- function(s) {
+  ids <- vapply(.mcamp_telefonica_entries(.mcamp_registry(s)), function(h) as.character(h$entry$id), "")
+  ids[vapply(ids, .mcamp_id_ok, NA)]
+}
+
+.mtbc_archivos_sesion <- function(s) {
+  if (is.null(s$dir)) return(character(0))
+  unlist(lapply(.mtbc_campaign_ids(s), function(id) {
+    list.files(file.path(s$dir, .MTBC_DIR, id), pattern = "^[0-9]+\\.rds$", full.names = TRUE)
+  }), use.names = FALSE) %||% character(0)
+}
+
+#' Copia las bases del cliente de la sesión al staging del `.pulso`.
+#' @return lista de entradas del manifest (vacía si no hay bases): ruta, campaña, ronda, filas y huella.
+#' @keywords internal
+.mtbc_pack <- function(s, stage_dir) {
+  out <- list()
+  for (f in .mtbc_archivos_sesion(s)) {
+    store <- tryCatch(readRDS(f), error = function(e) NULL)
+    if (!.mtbc_store_ok(store)) {
+      message(sprintf("[base_cliente] %s ilegible en la sesión: no se guarda", basename(dirname(f))))
+      next
+    }
+    id <- basename(dirname(f))
+    rel <- paste0("files/", .MTBC_DIR, "/", id, "/", basename(f))
+    dst <- file.path(stage_dir, rel)
+    dir.create(dirname(dst), recursive = TRUE, showWarnings = FALSE)
+    file.copy(f, dst, overwrite = TRUE)
+    out[[length(out) + 1L]] <- list(path = rel, campaign_id = id, ronda = as.integer(store$ronda),
+                                    sensitivity = "personal_data", rows = as.integer(nrow(store$filas)),
+                                    sha256 = paste0("sha256:", tolower(digest::digest(file = dst, algo = "sha256"))))
+  }
+  out
+}
+
+#' Devuelve las bases del cliente del `.pulso` (staging descomprimido) a la sesión nueva.
+#' @return rutas restauradas (`<campaign_id>/<ronda>.rds`).
+#' @keywords internal
+.mtbc_unpack <- function(stage_dir, session) {
+  dir <- file.path(stage_dir, "files", .MTBC_DIR)
+  if (!dir.exists(dir) || is.null(session$dir)) return(character(0))
+  # El modo público nunca carga datos personales a disco.
+  if (isTRUE(is_public_mode())) return(character(0))
+  restored <- character(0)
+  for (f in list.files(dir, pattern = "^[0-9]+\\.rds$", full.names = TRUE, recursive = TRUE)) {
+    id <- basename(dirname(f))
+    store <- if (.mcamp_id_ok(id)) tryCatch(readRDS(f), error = function(e) NULL) else NULL
+    if (!.mtbc_store_ok(store)) {
+      message(sprintf("[base_cliente] %s ilegible en el .pulso: no se restaura", id))
+      next
+    }
+    dst <- .mtbc_path(session, id, store$ronda)
+    dir.create(dirname(dst), recursive = TRUE, showWarnings = FALSE)
+    file.copy(f, dst, overwrite = TRUE)
+    restored <- c(restored, paste0(id, "/", basename(dst)))
+  }
+  restored
+}
+
+#' Cuántas rondas llevan base del cliente en la sesión (aviso de la barra al guardar).
+#' @keywords internal
+.mtbc_count <- function(s) {
+  if (is.null(s) || is.null(s$dir)) return(0L)
+  as.integer(length(tryCatch(.mtbc_archivos_sesion(s), error = function(e) character(0))))
+}
+
+#' Anonimizador: vacía `files/base_cliente/` del staging y quita su entrada del manifest.
+#' @return número de archivos retirados.
+#' @keywords internal
+.mtbc_anon_vaciar <- function(stage) {
+  dir <- file.path(stage, "files", .MTBC_DIR)
+  n <- if (dir.exists(dir)) length(list.files(dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)) else 0L
+  unlink(dir, recursive = TRUE, force = TRUE)
+  manifest_path <- file.path(stage, "manifest.json")
+  if (file.exists(manifest_path)) {
+    manifest <- jsonlite::fromJSON(manifest_path, simplifyVector = FALSE)
+    if (!is.null(manifest$base_cliente)) {
+      manifest$base_cliente <- NULL
+      writeLines(jsonlite::toJSON(manifest, auto_unbox = TRUE, pretty = TRUE), manifest_path)
+    }
+  }
+  as.integer(n)
+}
+
+#' Anonimizador: quita la metadata de la base del cliente de cada ronda en el estado (`rondas[].base`: archivo,
+#' huella, conteos y columnas). Va con `.mtbc_anon_vaciar`: sin el archivo, la ronda queda sin base y la base de
+#' barrido vuelve a la selección de Cálculo; el nombre del Excel no queda en el proyecto.
+#' @keywords internal
+.mtbc_anon_estado <- function(estado) {
+  cfg <- estado$material_telefonica_config
+  if (!is.list(cfg)) return(estado)
+  sin_base <- function(x) {
+    if (is.list(x) && is.list(x$rondas)) x$rondas <- lapply(x$rondas, function(r) if (is.list(r)) r[setdiff(names(r), "base")] else r)
+    x
+  }
+  cfg <- sin_base(cfg)
+  if (is.list(cfg$por_campana)) cfg$por_campana <- lapply(cfg$por_campana, sin_base)
+  estado["material_telefonica_config"] <- list(cfg)
+  estado
+}
+
+#' Detector de PII: cualquier archivo en `files/base_cliente/` es un hallazgo.
+#' @keywords internal
+.mtbc_hallazgos <- function(stage) {
+  dir <- file.path(stage, "files", .MTBC_DIR)
+  files <- if (dir.exists(dir)) list.files(dir, recursive = TRUE, all.files = TRUE, no.. = TRUE) else character(0)
+  if (!length(files)) return(NULL)
+  data.frame(ruta = paste0("files/", .MTBC_DIR), columna = "(archivo)", tipo = "base_cliente",
+             n = length(files), ejemplo = paste(utils::head(files, 3L), collapse = " | "), stringsAsFactors = FALSE)
+}
+
+# La semilla por defecto del reparto con base del cliente: sale de su huella, así el reparto no cambia de un día
+# a otro mientras la base sea la misma. NA sin base en la ronda en curso.
+.mtbc_semilla_de_la_base <- function(s, campaign_id) {
+  if (is.null(campaign_id)) return(NA_integer_)
+  rondas <- tryCatch(.mtbc_rondas(s, campaign_id), error = function(e) NULL)
+  if (is.null(rondas)) return(NA_integer_)
+  r <- rondas[[match(.mtbc_ronda_actual(rondas), vapply(rondas, `[[`, 0L, "numero"))]]
+  huella <- sub("^sha256:", "", .mtf_txt(r$base$huella))
+  if (!nzchar(huella)) return(NA_integer_)
+  as.integer(strtoi(substr(huella, 1L, 7L), 16L))
+}

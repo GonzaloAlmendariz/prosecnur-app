@@ -18,6 +18,10 @@
 #     después por código); "Cod pulso" queda con su caso, no se renumera al ordenar.
 #   - Las hojas, el orden de columnas y las opciones son los del libro (collection_barrido_libro.R).
 #   - El archivo es un entregable (ADR 0133); el .pulso no guarda nada nuevo.
+#   - Si la ronda en curso tiene base del cliente (collection_telefonica_base_cliente.R, ADR 0156), los casos salen
+#     de ella y no de la selección: muestra y respaldo por su columna Origen, la cuota por la llave del caso. Si la
+#     ronda declara una base que no está en el proyecto o con filas que no pueden ir al libro, se dice con la causa;
+#     no se vuelve a la selección en silencio.
 
 COLLECTION_BARRIDO_BASE_VERSION <- "barrido_telefonico_base/v1"
 
@@ -74,12 +78,19 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mtel_config(s, hit$entry$id)
-  sel <- tryCatch(.mbb_corrida(s), api_error = function(e) e)
+  fuente <- tryCatch(.mtbc_fuente(s, hit$entry$id), api_error = function(e) e)
+  if (!is.null(fuente) && !inherits(fuente, "api_error")) {
+    return(c(list(ok = TRUE, disponible = TRUE, origen_casos = "base_cliente", ronda = fuente$ronda,
+                  componente_id = NA_character_, semilla = NA_integer_, sorteado_at = NA_character_),
+             .mtbc_conteo(fuente, cfg)))
+  }
+  sel <- if (inherits(fuente, "api_error")) fuente else tryCatch(.mbb_corrida(s), api_error = function(e) e)
   if (inherits(sel, "api_error")) {
     return(list(ok = TRUE, disponible = FALSE, codigo = sel$code, motivo = conditionMessage(sel)))
   }
-  c(list(ok = TRUE, disponible = TRUE, componente_id = sel$id, semilla = sel$corrida$corrida$semilla,
-         sorteado_at = sel$corrida$sorteado_at %||% NA_character_), .mbb_conteo(cfg, sel$corrida))
+  c(list(ok = TRUE, disponible = TRUE, origen_casos = "seleccion", componente_id = sel$id,
+         semilla = sel$corrida$corrida$semilla, sorteado_at = sel$corrida$sorteado_at %||% NA_character_),
+    .mbb_conteo(cfg, sel$corrida))
 }
 
 # El marco de la selección, leído y comprobado: el mismo archivo y el mismo hash con que se seleccionó.
@@ -122,20 +133,31 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
   data.frame(id = ids, cuota = cuota, stringsAsFactors = FALSE)
 }
 
-# El reparto de la campaña sobre la selección: lo usan la base (Responsable) y el GET de la config (resumen).
-.mbb_reparto <- function(sel, cfg, marco = NULL) {
+# El reparto de la campaña sobre unos casos de muestra con su cuota (data.frame id, cuota), vengan de la selección
+# o de la base del cliente.
+.mbb_repartir <- function(casos, cfg) {
   a <- cfg$asignacion
-  .mbr_repartir(.mbb_muestra_con_cuota(sel, a$variable_cuota, marco), .mbr_operadores_efectivos(a, cfg$responsables),
-                a$carga, a$semilla)
+  .mbr_repartir(casos, .mbr_operadores_efectivos(a, cfg$responsables), a$carga, a$semilla)
 }
 
-# El resumen del reparto para el GET de la configuración, sobre la misma selección que tomaría la base con el
-# mismo `componente_id`. Sin selección, con más de una sin componente o con el marco cambiado no hay casos que
-# repartir: se dice con la causa que daría la base.
-.mbb_reparto_publico <- function(sid, s, cfg, componente_id = NULL) {
+# El reparto de la campaña sobre la selección: lo usan la base (Responsable) y el GET de la config (resumen).
+.mbb_reparto <- function(sel, cfg, marco = NULL) {
+  .mbb_repartir(.mbb_muestra_con_cuota(sel, cfg$asignacion$variable_cuota, marco), cfg)
+}
+
+# El resumen del reparto para el GET de la configuración, sobre los mismos casos que tomaría la base: la base del
+# cliente de la ronda en curso o la selección con el mismo `componente_id`. Sin casos (sin selección, con más de
+# una sin componente, con el marco cambiado o con la base del cliente con problemas) se dice con la causa que daría
+# la base.
+.mbb_reparto_publico <- function(sid, s, cfg, componente_id = NULL, campaign_id = NULL) {
   r <- tryCatch({
-    sel <- .mbb_corrida(s, componente_id)
-    .mbb_reparto(sel, cfg, if (nzchar(cfg$asignacion$variable_cuota)) .mbb_marco(sid, sel))
+    fuente <- if (is.null(campaign_id)) NULL else .mtbc_fuente(s, campaign_id)
+    if (!is.null(fuente)) {
+      .mbb_repartir(.mtbc_muestra_con_cuota(fuente, cfg), cfg)
+    } else {
+      sel <- .mbb_corrida(s, componente_id)
+      .mbb_reparto(sel, cfg, if (nzchar(cfg$asignacion$variable_cuota)) .mbb_marco(sid, sel))
+    }
   }, api_error = function(e) e)
   if (inherits(r, "api_error")) return(.mbr_no_disponible(conditionMessage(r)))
   .mbr_publico(r, cfg$asignacion, cfg$responsables)
@@ -150,15 +172,8 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
   # Columnas que pide el libro, buscadas en el marco por nombre: las incluidas y el estrato por el que se
   # ordenan las filas aunque el analista lo haya sacado de la hoja.
   col <- .mbp_columnas(p)
-  orden_por <- p$opciones$ordenar_por
-  pedidas <- intersect(c(p$llave, paste("Teléfono", seq_len(p$telefonos)), p$estratos), c(col$todas, orden_por))
-  origen <- vapply(pedidas, function(x) .mbb_columna_marco(names(datos), x), "")
-  faltan <- pedidas[is.na(origen)]
-  if (length(faltan)) {
-    stop_api(422, "E_COLLECTION_BARRIDO_COLUMNA_FALTANTE",
-             sprintf("Falta la columna \"%s\" en la base de contactos de Cálculo de muestra.", faltan[[1]]),
-             details = list(faltantes = as.list(faltan), columnas_marco = as.list(names(datos))))
-  }
+  origen <- .mbb_columnas_pedidas(p, col, names(datos), "la base de contactos de Cálculo de muestra")
+  pedidas <- names(origen)
   nombre_col <- .mbb_columna_marco(names(datos), "Nombre")
 
   u <- sel$corrida$unidades
@@ -176,18 +191,42 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
   responsable <- rep(NA_character_, nrow(u))
   responsable[titular] <- reparto$responsable[match(u$id[titular], reparto$ids)]
 
-  df <- as.data.frame(stats::setNames(rep(list(rep(NA_character_, nrow(u))), length(col$todas)), col$todas),
-                      check.names = FALSE, stringsAsFactors = FALSE)
-  df[[.MBP_COD_PULSO]] <- seq_len(nrow(u))
   valores <- stats::setNames(lapply(origen, texto), pedidas)
-  for (k in intersect(pedidas, col$todas)) df[[k]] <- valores[[k]]
-  if (!is.na(nombre_col)) df[["Nombre"]] <- texto(nombre_col)
+  armado <- .mbb_filas_libro(p, col, valores, if (is.na(nombre_col)) NULL else texto(nombre_col), titular, responsable)
+  list(df = armado$df, unidades = u[armado$orden, , drop = FALSE], columnas = col, nombre_en_marco = !is.na(nombre_col),
+       estrato_col = columnas$estrato, reparto = reparto)
+}
+
+# Las columnas que pide el libro, buscadas por nombre en la fuente de los casos (`donde`): las incluidas y el
+# estrato por el que se ordenan las filas aunque el analista lo haya sacado de la hoja. Devuelve nombre del libro ->
+# columna de la fuente; si falta una, 422 con la columna.
+.mbb_columnas_pedidas <- function(p, col, nombres, donde) {
+  pedidas <- intersect(c(p$llave, paste("Teléfono", seq_len(p$telefonos)), p$estratos), c(col$todas, p$opciones$ordenar_por))
+  origen <- stats::setNames(vapply(pedidas, function(x) .mbb_columna_marco(nombres, x), ""), pedidas)
+  faltan <- pedidas[is.na(origen)]
+  if (length(faltan)) {
+    stop_api(422, "E_COLLECTION_BARRIDO_COLUMNA_FALTANTE",
+             sprintf("Falta la columna \"%s\" en %s.", faltan[[1]], donde),
+             details = list(faltantes = as.list(faltan), columnas_marco = as.list(nombres)))
+  }
+  origen
+}
+
+# Las filas del libro: las columnas de la hoja, "Cod pulso" con su caso, la identidad pedida, Origen y Responsable,
+# en el orden que pide la campaña. Lo comparten la selección de Cálculo y la base del cliente.
+.mbb_filas_libro <- function(p, col, valores, nombre, titular, responsable) {
+  n <- length(titular)
+  df <- as.data.frame(stats::setNames(rep(list(rep(NA_character_, n)), length(col$todas)), col$todas),
+                      check.names = FALSE, stringsAsFactors = FALSE)
+  df[[.MBP_COD_PULSO]] <- seq_len(n)
+  for (k in intersect(names(valores), col$todas)) df[[k]] <- valores[[k]]
+  if (!is.null(nombre)) df[["Nombre"]] <- nombre
   if (p$reemplazo) df[["Origen"]] <- ifelse(titular, .MBP_ORIGEN[[1]], .MBP_ORIGEN[[2]])
   df[["Responsable"]] <- responsable
+  orden_por <- p$opciones$ordenar_por
   clave <- if (identical(orden_por, "responsable")) responsable else if (orden_por %in% p$estratos) valores[[orden_por]] else NULL
   ord <- .mbl_orden_filas(df[[.MBP_COD_PULSO]], clave)
-  list(df = df[ord, , drop = FALSE], unidades = u[ord, , drop = FALSE], columnas = col, nombre_en_marco = !is.na(nombre_col),
-       estrato_col = columnas$estrato, reparto = reparto)
+  list(df = df[ord, , drop = FALSE], orden = ord)
 }
 
 #' La base de barrido llena con la selección de Cálculo de muestra. No toca el estado del
@@ -197,33 +236,48 @@ collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componen
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mtel_config(s, hit$entry$id)
-  sel <- .mbb_corrida(s, componente_id)
-  conteo <- .mbb_conteo(cfg, sel$corrida)
-  p <- .mtel_parametros(cfg, hit$entry$name, max(1L, conteo$casos))
-  casos <- .mbb_casos(sid, sel, p, cfg)
-  path <- .mbb_libro(p, casos, sel, conteo, cfg$asignacion)
+  fuente <- .mtbc_fuente(s, hit$entry$id)
+  if (!is.null(fuente)) {
+    conteo <- .mtbc_conteo(fuente, cfg)
+    p <- .mtel_parametros(cfg, hit$entry$name, max(1L, conteo$casos))
+    casos <- .mtbc_casos(fuente, p, cfg)
+    sello <- list(origen_casos = "base_cliente", ronda = as.character(fuente$ronda), seleccion = "", componente = "",
+                  semilla = "", seleccionado = .mtf_txt(fuente$resumen$leida_en), marco_hash = .mtf_txt(fuente$resumen$huella))
+    extra <- list(origen_casos = "base_cliente", ronda = fuente$ronda, componente_id = NA_character_, semilla = NA_integer_)
+  } else {
+    sel <- .mbb_corrida(s, componente_id)
+    conteo <- .mbb_conteo(cfg, sel$corrida)
+    p <- .mtel_parametros(cfg, hit$entry$name, max(1L, conteo$casos))
+    casos <- .mbb_casos(sid, sel, p, cfg)
+    cr <- sel$corrida$corrida
+    sello <- list(origen_casos = "seleccion", ronda = "", seleccion = .mtf_txt(cr$run_id), componente = sel$id,
+                  semilla = format(cr$semilla, scientific = FALSE), seleccionado = .mtf_txt(sel$corrida$sorteado_at),
+                  marco_hash = .mtf_txt(cr$marco_hash))
+    extra <- list(origen_casos = "seleccion", componente_id = sel$id, semilla = cr$semilla)
+  }
+  path <- .mbb_libro(p, casos, sello, conteo, cfg$asignacion)
   meta <- entregable_registrar(sid, path, "base_barrido")
   entregable_respuesta(c(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                               version = COLLECTION_BARRIDO_BASE_VERSION, columnas = as.list(casos$columnas$todas),
-                              sensibles = as.list(p$sensibles), componente_id = sel$id,
-                              semilla = sel$corrida$corrida$semilla, nombre_en_marco = casos$nombre_en_marco,
+                              sensibles = as.list(p$sensibles), nombre_en_marco = casos$nombre_en_marco,
                               reparto = .mbr_publico(casos$reparto, cfg$asignacion, cfg$responsables)),
-                         conteo), meta)
+                         extra, conteo), meta)
 }
 
-# El libro con los casos: los mismos constructores de la plantilla, con el sello de la selección en Control.
-.mbb_libro <- function(p, casos, sel, conteo, asignacion) {
-  cr <- sel$corrida$corrida
+# El libro con los casos: los mismos constructores de la plantilla, con el sello de su origen en Control (la
+# selección de Cálculo o la base del cliente de la ronda).
+.mbb_libro <- function(p, casos, sello, conteo, asignacion) {
   p$filas <- nrow(casos$df)
   control <- data.frame(
     clave = c("plantilla", "base", "estudio", "llave", "estratos", "sensibles", "filas", "generado",
               "seleccion", "componente", "semilla", "seleccionado", "marco_hash", "muestra", "respaldo", "respaldo_fuera",
-              "ordenar_por", "reparto_variable_cuota", "reparto_semilla"),
+              "ordenar_por", "reparto_variable_cuota", "reparto_semilla", "origen_casos", "ronda"),
     valor = c(COLLECTION_BARRIDO_PLANTILLA_VERSION, COLLECTION_BARRIDO_BASE_VERSION, p$estudio, p$llave,
               paste(p$estratos, collapse = " | "), paste(p$sensibles, collapse = " | "), as.character(p$filas),
-              format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), .mtf_txt(cr$run_id), sel$id,
-              format(cr$semilla, scientific = FALSE), .mtf_txt(sel$corrida$sorteado_at), .mtf_txt(cr$marco_hash),
+              format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), sello$seleccion, sello$componente,
+              sello$semilla, sello$seleccionado, sello$marco_hash,
               as.character(conteo$muestra), as.character(conteo$respaldo), as.character(conteo$respaldo_fuera),
-              p$opciones$ordenar_por, asignacion$variable_cuota, format(asignacion$semilla, scientific = FALSE)))
+              p$opciones$ordenar_por, asignacion$variable_cuota, format(asignacion$semilla, scientific = FALSE),
+              sello$origen_casos, sello$ronda))
   .mbl_libro_xlsx(p, casos$columnas, casos$df, control)
 }

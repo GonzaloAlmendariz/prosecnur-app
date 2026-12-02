@@ -26,6 +26,8 @@ export type ProjectStatus = {
   last_saved_at: string | null;
   /** Campañas de correo cuyos contactos viajan en el `.pulso` (ADR 0112 §5). Ausente en backends viejos. */
   contactos_campanas?: number;
+  /** Rondas telefónicas cuya base del cliente viaja en el `.pulso` (ADR 0156). Ausente en backends viejos. */
+  base_cliente_rondas?: number;
   /** Qué dejó el proyecto «sin guardar» (L22), lo más reciente primero. Ausente en backends viejos. */
   dirty_reasons?: unknown;
   /** Candado de guardado (ADR 0122 §7): el .pulso exige algo que esta app no conoce. Ausente en backends viejos. */
@@ -67,6 +69,8 @@ export async function apiProjectSave(path: string | null = null, projectName?: s
     ok: true; path: string; size: number; saved_at: string;
     /** Campañas de correo cuyos contactos viajan en el `.pulso` (ADR 0112 §5). */
     contactos_campanas?: number;
+    /** Rondas telefónicas cuya base del cliente viaja en el `.pulso` (ADR 0156). */
+    base_cliente_rondas?: number;
     /** Referencias que el proyecto declara y cuyo archivo ya no estaba, así que
      *  no viajan dentro del `.pulso`. Guardar sigue siendo posible —bloquearlo
      *  sería peor— pero el analista se entera antes de entregar el archivo.

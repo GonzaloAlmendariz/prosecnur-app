@@ -1,0 +1,215 @@
+/* Telefónica › Origen › Casos (ADR 0156): rondas, base del cliente, casos y filas leídas. Geometría del
+   prototipo aprobado (`telefonica.origen.casos`) con tokens de la casa; el aire de los paneles es el de
+   las tarjetas vecinas de Origen. */
+
+.rec-terr .rec-terr-tarjetas > .rec-tel-casos { grid-column: 1 / -1; }
+
+.rec-tel-casos,
+.rec-tel-base-cliente {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+/* Los paneles que no cuelgan directo de la grilla del shell llevan el mismo aire que los que sí. */
+.rec-tel-casos .pulso-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  margin-bottom: 0;
+}
+.rec-tel-casos .pulso-panel > .pulso-panel-header { margin-bottom: 0; }
+/* El título de estos paneles es corto: sin la base de 320 px del kit, las acciones caben en su línea
+   y solo bajan cuando de verdad no caben (1024). */
+.rec-tel-casos .pulso-panel-heading { flex-basis: auto; }
+
+/* ---- Rondas -------------------------------------------------------------------------------- */
+
+.rec-tel-rondas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+.rec-tel-rondas-lista { display: contents; }
+
+.rec-tel-ronda {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 160px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+}
+.rec-tel-ronda > b { font-weight: var(--pulso-weight-semibold); }
+.rec-tel-ronda > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-tel-ronda:hover { border-color: var(--pulso-module-fieldkit-border); }
+.rec-tel-ronda.is-on {
+  border-color: var(--pulso-module-fieldkit);
+  box-shadow: 0 0 0 3px var(--pulso-module-fieldkit-soft);
+}
+.rec-tel-ronda:focus-visible {
+  outline: 2px solid var(--pulso-module-fieldkit);
+  outline-offset: 2px;
+}
+.rec-tel-ronda.is-nueva {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--pulso-space-1);
+  border-style: dashed;
+  color: var(--pulso-module-fieldkit);
+  font-weight: var(--pulso-weight-semibold);
+}
+.rec-tel-ronda.is-nueva:disabled { cursor: progress; opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-tel-ronda { transition: none; }
+}
+
+/* ---- Base del cliente: tres pasos ---------------------------------------------------------- */
+
+.rec-tel-pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-tel-paso {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--pulso-space-2);
+  padding: 6px 0;
+}
+
+.rec-tel-paso-marca {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1.5px solid var(--pulso-border);
+  border-radius: 50%;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.rec-tel-paso.is-hecho .rec-tel-paso-marca {
+  border-color: var(--pulso-module-fieldkit);
+  color: var(--pulso-module-fieldkit);
+}
+
+.rec-tel-paso-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+}
+.rec-tel-paso-texto > b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.rec-tel-paso-texto > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); overflow-wrap: anywhere; }
+
+.rec-tel-paso-estado {
+  padding: 1px 8px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+.rec-tel-paso.is-hecho .rec-tel-paso-estado {
+  border-color: var(--pulso-success-border);
+  background: var(--pulso-success-bg);
+  color: var(--pulso-success-fg);
+}
+
+/* Quitar va abajo, lejos de subir: es destructivo y pide confirmación. */
+.rec-tel-base-cliente-pie {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: auto;
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.rec-tel-base-cliente-confirmar {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+}
+
+/* ---- Casos leídos -------------------------------------------------------------------------- */
+
+.rec-tel-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px var(--pulso-space-4);
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+}
+.rec-tel-kv dt { color: var(--pulso-text-soft); }
+.rec-tel-kv dd { margin: 0; color: var(--pulso-text); min-width: 0; overflow-wrap: anywhere; }
+.rec-tel-kv dd.is-cifra { font-variant-numeric: tabular-nums; font-weight: var(--pulso-weight-semibold); }
+.rec-tel-kv-vacio { color: var(--pulso-text-faint); }
+
+/* ---- Problemas de lectura ------------------------------------------------------------------ */
+
+.rec-tel-problemas-cuenta {
+  padding: 1px 8px;
+  border: 1px solid var(--pulso-warn-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.rec-tel-problemas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-tel-problema {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-2) 0;
+  border-top: 1px solid var(--pulso-border);
+}
+.rec-tel-problema:first-child { border-top: 0; padding-top: 0; }
+.rec-tel-problema-icono { margin-top: 2px; color: var(--pulso-warn-fg); }
+
+.rec-tel-problema-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+}
+.rec-tel-problema-texto > b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.rec-tel-problema-texto > span { color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+.rec-tel-problema-texto > .rec-tel-problema-filas { color: var(--pulso-text); font-variant-numeric: tabular-nums; }

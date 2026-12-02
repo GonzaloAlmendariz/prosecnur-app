@@ -7,11 +7,15 @@
 //       columnas de la hoja Barrido en su orden y sus opciones; sin ellas, sus defectos.
 //   GET/POST /api/recopiladores/campaigns/telefonica/base-barrido  cuántos casos saldrían de la
 //       selección de Cálculo de muestra y el libro lleno con ellos.
+//   GET/POST/DELETE /api/recopiladores/campaigns/telefonica/base-cliente  la base del cliente de una
+//       ronda (ADR 0156): se sube por /api/files/upload (kind `telefonica_base_cliente`) y viaja en el
+//       .pulso. POST .../base-cliente/formato da el Excel vacío; POST .../rondas abre la ronda siguiente.
 //
 // Normalización defensiva: R serializa un vector de largo uno como escalar, un NA como
 // `null` y una lista vacía como `{}`.
 
-import { apiFetch, handle, headers } from "./core";
+import { ApiError, apiFetch, handle, headers } from "./core";
+import { apiUpload } from "./estudio";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 
 export type ClaseDeStatus = "efectiva" | "pendiente" | "no_contacto" | "rechazo" | "invalido";
@@ -59,7 +63,28 @@ export type ConfigTelefonica = {
   /** Las columnas de la hoja Barrido de izquierda a derecha; "Cod pulso" va siempre primero. */
   columnas: ColumnaDelBarrido[];
   opciones: OpcionesDelLibro;
+  // ---- Rondas (ADR 0155 §4, ADR 0156): sin rondas declaradas, la campaña tiene la ronda 1 implícita ----
+  rondas: RondaTelefonica[];
+  ronda_actual: number;
 };
+
+export type EstadoDeRonda = "en_curso" | "cerrada";
+export type RondaTelefonica = { numero: number; estado: EstadoDeRonda; creada: string };
+
+/** Las rondas en orden; sin ninguna, la 1 en curso. La ronda actual es una que existe (si no, la última). */
+export function normalizarRondas(valor: unknown, actual: unknown): { rondas: RondaTelefonica[]; ronda_actual: number } {
+  const vistas = new Set<number>();
+  const rondas = lista(valor).flatMap((r): RondaTelefonica[] => {
+    if (!esRegistro(r)) return [];
+    const numero = entero(r.numero);
+    if (numero < 1 || vistas.has(numero)) return [];
+    vistas.add(numero);
+    return [{ numero, estado: texto(r.estado) === "cerrada" ? "cerrada" : "en_curso", creada: texto(r.creada) }];
+  }).sort((a, b) => a.numero - b.numero);
+  if (!rondas.length) return { rondas: [{ numero: 1, estado: "en_curso", creada: "" }], ronda_actual: 1 };
+  const pedida = entero(actual);
+  return { rondas, ronda_actual: vistas.has(pedida) ? pedida : rondas[rondas.length - 1].numero };
+}
 
 /** De dónde sale una columna del libro: la base del cliente, la asignación, el operador o el reemplazo. */
 export type GrupoDeColumna = "base" | "asignacion" | "operador" | "reemplazo";
@@ -301,6 +326,7 @@ export function normalizarConfigTelefonica(valor: unknown): ConfigTelefonica {
     speech_whatsapp: texto(o.speech_whatsapp),
     columnas: normalizarColumnasDelBarrido(o.columnas, columnasPorDefecto(forma)),
     opciones: normalizarOpcionesDelLibro(o.opciones, forma.estratos),
+    ...normalizarRondas(o.rondas, o.ronda_actual),
   };
 }
 
@@ -428,5 +454,168 @@ export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: st
         body: JSON.stringify({ id: campaignId, enlace }),
       }),
     ),
+  );
+}
+
+// ---- La base del cliente y las rondas (ADR 0156) ------------------------------------------------------
+
+/** Un problema de lectura del Excel: no descarta la fila, la cuenta y la lista. */
+export type ProblemaDeLectura = { tipo: string; filas: number[]; detalle: string };
+
+export type VistaPreviaDeLaBase = { columnas: string[]; filas: Array<Record<string, string>> };
+
+export type BaseDelCliente = {
+  ronda: number;
+  archivo: string;
+  huella: string;
+  leida_en: string;
+  filas: number;
+  muestra: number;
+  respaldo: number;
+  llave: string;
+  /** Columnas de teléfono que trae el Excel. */
+  telefonos: number;
+  estratos: string[];
+  otras_columnas: string[];
+  problemas: ProblemaDeLectura[];
+  /** Hasta cinco filas, tal como entran al libro de barrido. */
+  vista_previa: VistaPreviaDeLaBase;
+};
+
+export type EstadoBaseDelCliente =
+  | { disponible: false; ronda: number; causa: string }
+  | { disponible: true; base: BaseDelCliente };
+
+export const FILAS_DE_VISTA_PREVIA = 5;
+
+/** Nombres de columna: R manda una lista de uno como texto suelto. */
+function textos(valor: unknown): string[] {
+  return (typeof valor === "string" ? [valor] : lista(valor)).map(texto).filter(Boolean);
+}
+export const SIN_BASE_DEL_CLIENTE = "Falta subir el Excel llenado con la base del cliente.";
+export const SIN_LECTURA_DE_LA_BASE = "Esta versión de la app aún no lee la base del cliente.";
+
+function vistaPrevia(valor: unknown): VistaPreviaDeLaBase {
+  const columnas: string[] = [];
+  const filas = lista(valor).filter(esRegistro).slice(0, FILAS_DE_VISTA_PREVIA).map((r) => {
+    const fila: Record<string, string> = {};
+    for (const [clave, v] of Object.entries(r)) {
+      if (!clave) continue;
+      if (!columnas.includes(clave)) columnas.push(clave);
+      fila[clave] = texto(v);
+    }
+    return fila;
+  });
+  return { columnas, filas };
+}
+
+/** El resumen que mandan GET y POST. Sin archivo ni filas leídas, la ronda no tiene base. */
+export function normalizarBaseDelCliente(valor: unknown, rondaPedida = 1): EstadoBaseDelCliente {
+  const o = esRegistro(valor) ? valor : {};
+  const ronda = entero(o.ronda) || rondaPedida;
+  const archivo = texto(o.archivo);
+  const filas = entero(o.filas);
+  if (escalar(o.disponible) === false || (!archivo && filas === 0)) {
+    return { disponible: false, ronda, causa: texto(o.motivo) || SIN_BASE_DEL_CLIENTE };
+  }
+  const tel = escalar(o.telefonos);
+  const problemas = lista(o.problemas).flatMap((p): ProblemaDeLectura[] => {
+    if (!esRegistro(p)) return [];
+    const tipo = texto(p.tipo);
+    const detalle = texto(p.detalle);
+    if (!tipo && !detalle) return [];
+    const filasAfectadas = [...new Set(lista(p.filas).map(entero).filter((n) => n > 0))].sort((a, b) => a - b);
+    return [{ tipo, filas: filasAfectadas, detalle }];
+  });
+  return {
+    disponible: true,
+    base: {
+      ronda,
+      archivo,
+      huella: texto(o.huella),
+      leida_en: texto(o.leida_en),
+      filas,
+      muestra: entero(o.muestra),
+      respaldo: entero(o.respaldo),
+      llave: texto(o.llave),
+      // Un conteo o los nombres de las columnas de teléfono (uno solo llega como texto suelto).
+      telefonos: Array.isArray(tel) ? tel.map(texto).filter(Boolean).length
+        : typeof tel === "string" && tel.trim() && !Number.isFinite(Number(tel)) ? 1 : entero(tel),
+      estratos: textos(o.estratos),
+      otras_columnas: textos(o.otras_columnas),
+      problemas,
+      vista_previa: vistaPrevia(o.vista_previa),
+    },
+  };
+}
+
+/** Una ruta que este backend aún no tiene (404 de plumber, sin código de dominio). */
+function rutaAusente(e: unknown): boolean {
+  return e instanceof ApiError && e.code === "HTTP_404";
+}
+
+const RUTA_BASE = "/api/recopiladores/campaigns/telefonica/base-cliente";
+
+/** La base de una ronda. Sin la ruta (versión anterior del backend), la ronda se muestra sin base y con la causa. */
+export async function apiMaterialTelefonicaBaseCliente(campaignId: string, ronda: number): Promise<EstadoBaseDelCliente> {
+  const qs = new URLSearchParams({ id: campaignId, ronda: String(ronda) });
+  try {
+    return normalizarBaseDelCliente(await handle<unknown>(await apiFetch(`${RUTA_BASE}?${qs.toString()}`, { headers: headers() })), ronda);
+  } catch (e: unknown) {
+    if (rutaAusente(e)) return { disponible: false, ronda, causa: SIN_LECTURA_DE_LA_BASE };
+    throw e;
+  }
+}
+
+/** Sube el Excel llenado y lo lee: R valida, guarda la base en el .pulso y devuelve el resumen. */
+export async function apiMaterialTelefonicaSubirBaseCliente(campaignId: string, ronda: number, archivo: File): Promise<EstadoBaseDelCliente> {
+  const subido = await apiUpload(archivo, "telefonica_base_cliente");
+  const r = await handle<unknown>(
+    await apiFetch(RUTA_BASE, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId, ronda, file_id: subido.file_id }),
+    }),
+  );
+  const leida = normalizarBaseDelCliente(r, ronda);
+  if (!leida.disponible) throw new Error(leida.causa === SIN_BASE_DEL_CLIENTE ? "El Excel no trae filas para leer." : leida.causa);
+  return leida;
+}
+
+export async function apiMaterialTelefonicaQuitarBaseCliente(campaignId: string, ronda: number): Promise<void> {
+  await handle<unknown>(
+    await apiFetch(RUTA_BASE, {
+      method: "DELETE",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId, ronda }),
+    }),
+  );
+}
+
+export type FormatoDeLaBase = { file_id: string; filename: string } & CamposDeEntregable;
+
+/** El formato en Excel con las columnas que pide el barrido; sin datos personales. */
+export async function apiMaterialTelefonicaFormatoBaseCliente(campaignId: string): Promise<FormatoDeLaBase> {
+  const r = await handle<unknown>(
+    await apiFetch(`${RUTA_BASE}/formato`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId }),
+    }),
+  );
+  const o = esRegistro(r) ? r : {};
+  const file_id = texto(o.file_id);
+  if (!file_id) throw new Error("No llegó el formato de la base del cliente.");
+  return { ...camposDeEntregable(o), file_id, filename: texto(o.filename) };
+}
+
+/** Abre la ronda siguiente: copia status, operadores, columnas, opciones y asignación; la base se sube de nuevo. */
+export async function apiMaterialTelefonicaNuevaRonda(campaignId: string): Promise<void> {
+  await handle<unknown>(
+    await apiFetch("/api/recopiladores/campaigns/telefonica/rondas", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId }),
+    }),
   );
 }

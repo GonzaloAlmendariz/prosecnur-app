@@ -2,9 +2,12 @@
 # plan conjunto; aprobada por Gonzalo el 31 oct). Un tipo de campaña más, junto a aulas,
 # territorial y correo: el barrido telefónico de un listado de casos.
 #
-# Material NO guarda datos personales del listado: nombres y teléfonos viven sólo en el
-# archivo del operativo (el Sheets o Excel del barrido). Aquí se guarda la configuración
-# con que se arma la plantilla (collection_barrido_plantilla.R):
+# La base del cliente de cada ronda (nombres, teléfonos y demás columnas del listado) viaja en el `.pulso`, solo en
+# `files/base_cliente/<campaign_id>/<ronda>.rds` con `sensitivity: personal_data` (ADR 0156,
+# collection_telefonica_base_cliente.R); al libro de los operadores van, de esos datos, solo nombre y teléfonos. En
+# el estado no hay datos personales: de cada ronda solo su número, estado, fecha y la metadata de su base (conteos,
+# nombres de columna, archivo y huella). Aquí se guarda la configuración con que se arma la plantilla
+# (collection_barrido_plantilla.R):
 #   llave del caso, estratos declarados, teléfonos por caso, reemplazo, casos de muestra y
 #   de backup (números), responsables, el catálogo de Status (código, etiqueta, clase y
 #   definición opcional) y, desde el libro de la etapa 4 (ADR 0155 §4), los textos de la hoja
@@ -43,7 +46,7 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
   base <- c(list(llave = "Código", estratos = list(), telefonos = 2L, reemplazo = FALSE, muestra = 0L, backup = 0L,
                responsables = list(), responsables_propios = FALSE, status = NULL, observacion = .MBP_OBSERVACION,
                sensibles = list(), revision = 0L), .mtel_libro_leer(NULL, list()))
-  if (is.null(x)) return(.mtel_con_asignacion(s, .mtel_responsables_del_padron(s, base), NULL))
+  if (is.null(x)) return(.mtel_con_asignacion(s, .mtel_responsables_del_padron(s, base), NULL, campaign_id))
   entero <- function(v, defecto) { n <- suppressWarnings(as.integer(.mtf_txt(v))); if (is.na(n) || n < 0L) defecto else n }
   cfg <- list(llave = if (nzchar(.mtf_txt(x$llave))) .mtf_txt(x$llave) else "Código",
        estratos = as.list(.mbp_textos(x$estratos)), telefonos = entero(x$telefonos, 2L),
@@ -58,13 +61,13 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
        revision = entero(x$revision, 0L)) |>
     c(.mtel_libro_leer(x, .mbp_textos(x$estratos))) |>
     (\(cfg) .mtel_responsables_del_padron(s, cfg))()
-  .mtel_con_asignacion(s, cfg, x$asignacion)
+  .mtel_con_asignacion(s, cfg, x$asignacion, campaign_id)
 }
 
 # La asignación por cuota de la etapa 5 (collection_barrido_reparto.R), normalizada contra los estratos y los
 # responsables efectivos (también los sembrados del padrón). Sin la clave, los defectos.
-.mtel_con_asignacion <- function(s, cfg, guardada) {
-  cfg$asignacion <- .mbr_asignacion_leer(guardada, cfg$estratos, cfg$responsables, .mbr_semilla_defecto(s))
+.mtel_con_asignacion <- function(s, cfg, guardada, campaign_id = NULL) {
+  cfg$asignacion <- .mbr_asignacion_leer(guardada, cfg$estratos, cfg$responsables, .mbr_semilla_defecto(s, campaign_id))
   cfg
 }
 
@@ -206,7 +209,7 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
        speech_whatsapp = cfg$speech_whatsapp, telefono_encuesta = isTRUE(cfg$telefono_encuesta),
        columnas = .mbl_columnas_efectivas(cfg), opciones = cfg$opciones, asignacion = cfg$asignacion,
        # Lo que Monitoreo telefónico lee del Sheets: no se cambia de nombre. Con reemplazo, la cola y los
-       # no barridos separan muestra de backup por «Origen» (monitoreo_telefonico_cola.R).
+       # no barridos separan muestra de backup por "Origen" (monitoreo_telefonico_cola.R).
        lee_monitoreo = c(list(cfg$llave, "Status", "Responsable", "Intentos", "Fecha"),
                          if (isTRUE(cfg$reemplazo)) list("Origen")))
 }
@@ -222,7 +225,11 @@ collection_telefonica_config_get <- function(sid, campaign_id = NULL, componente
   out <- .mtel_publica(cfg, hit$entry$id)
   out$barrido <- .mtel_barrido_estado(s, hit$entry$id)
   # Calculado al leer, no se guarda: cuántos casos de muestra recibe cada operador por cuota.
-  out$reparto <- .mbb_reparto_publico(sid, s, cfg, componente_id)
+  out$reparto <- .mbb_reparto_publico(sid, s, cfg, componente_id, hit$entry$id)
+  # ADR 0156: las rondas de la campaña; sin rondas declaradas, la ronda 1 en curso.
+  rondas <- .mtbc_rondas(s, hit$entry$id)
+  out$rondas <- .mtbc_rondas_publicas(rondas)
+  out$ronda_actual <- .mtbc_ronda_actual(rondas)
   out
 }
 
@@ -288,6 +295,9 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
                    columnas_excluidas = if (length(p$columnas_excluidas)) as.list(p$columnas_excluidas),
                    opciones = p$opciones, asignacion = asig,
                    revision = cfg$revision + 1L, updated_at = .collection_now_iso())
+  # Las rondas (y la metadata de su base del cliente) no se editan aquí: se conservan tal cual (ADR 0156).
+  rondas <- .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$rondas
+  if (!is.null(rondas)) guardado$rondas <- rondas
   session_set(sid, "material_telefonica_config", .mtel_config_con(s$material_telefonica_config, hit$entry$id, guardado))
   collection_telefonica_config_get(sid, hit$entry$id)
 }

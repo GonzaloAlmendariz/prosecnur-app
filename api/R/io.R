@@ -22,7 +22,12 @@ allowed_upload_kinds <- c("xlsform", "data", "sav", "sav_bundle", "plan_limpieza
                           # correo, codigo) y por eso no se guarda dentro del
                           # `.pulso` — de el solo se deriva la tabla minima, que
                           # se purga al exportar (monitoreo_aulas_padron_purga.R).
-                          "aulas_padron")
+                          "aulas_padron",
+                          # ADR 0156: el Excel llenado con la base del cliente de
+                          # una ronda telefónica. Misma vía de dos pasos; al
+                          # leerlo sale del file store y sus filas quedan solo en
+                          # files/base_cliente/ (collection_telefonica_base_cliente.R).
+                          "telefonica_base_cliente")
 
 ext_for_kind <- function(kind, original_name) {
   name <- trimws(as.character(original_name %||% ""))

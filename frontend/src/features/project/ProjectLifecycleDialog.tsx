@@ -43,6 +43,14 @@ export function avisoDeContactos(campanas: unknown): string | null {
   return `Este proyecto lleva los contactos de ${entero} ${entero === 1 ? "campaña" : "campañas"}`;
 }
 
+/** Aviso de la base del cliente telefónica que viaja en el `.pulso` (ADR 0156), o `null` sin ella. */
+export function avisoDeBaseCliente(rondas: unknown): string | null {
+  const n = typeof rondas === "number" ? rondas : Array.isArray(rondas) ? Number(rondas[0]) : Number.NaN;
+  if (!Number.isFinite(n) || n < 1) return null;
+  const entero = Math.round(n);
+  return `Este proyecto lleva la base del cliente de ${entero} ${entero === 1 ? "ronda telefónica" : "rondas telefónicas"}`;
+}
+
 export default function ProjectLifecycleDialog({
   intent,
   projectName,
@@ -54,6 +62,7 @@ export default function ProjectLifecycleDialog({
   error,
   notice,
   contactosCampanas,
+  baseClienteRondas,
   motivos = [],
   cierraProyecto = false,
   onCancel,
@@ -69,6 +78,7 @@ export default function ProjectLifecycleDialog({
   lastSavedAt: string | null;
   /** Campañas de correo cuyos contactos viajan en el `.pulso`. */
   contactosCampanas?: number;
+  baseClienteRondas?: number;
   /** Qué dejó el proyecto «sin guardar» (L22). */
   motivos?: readonly MotivoSinGuardar[];
   /** Con varios proyectos abiertos (ADR 0154) dejar el proyecto lo cierra y libera su cupo: se dice así. */
@@ -199,6 +209,9 @@ export default function ProjectLifecycleDialog({
             {dirty ? <MotivosSinGuardar motivos={motivos} /> : null}
             {avisoDeContactos(contactosCampanas) ? (
               <p data-testid="proyecto-contactos" role="note">{avisoDeContactos(contactosCampanas)}.</p>
+            ) : null}
+            {avisoDeBaseCliente(baseClienteRondas) ? (
+              <p data-testid="proyecto-base-cliente" role="note">{avisoDeBaseCliente(baseClienteRondas)}.</p>
             ) : null}
           </div>
 

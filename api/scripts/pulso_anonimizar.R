@@ -126,6 +126,9 @@ reporte <- pulso_anonimizar_archivo(origen, destino, sal = sal, slug = slug, agr
 
 cat(sprintf("[anonimizar] tablas tocadas       : %d\n", reporte$n_tablas_tocadas))
 cat(sprintf("[anonimizar] nombres seudonimizados: %d\n", reporte$n_nombres_seudonimizados))
+# ADR 0156 §5: la base del cliente de las campañas telefónicas no se anonimiza, se vacía (files/base_cliente/).
+cat(sprintf("[anonimizar] base del cliente      : %d archivo(s) retirados de files/base_cliente/\n",
+            as.integer(reporte$base_cliente_retirada %||% 0L)))
 cat(sprintf("[anonimizar] logos neutralizados  : %d (retirados sin PNG: %d)\n",
             reporte$n_logos_neutralizados, length(reporte$logos_retirados)))
 cat(sprintf("[anonimizar] encuestadores (lista) : %d (asignaciones recodificadas: %d, Excel reescritos: %d)\n",

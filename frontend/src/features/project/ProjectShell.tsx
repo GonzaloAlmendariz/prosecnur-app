@@ -310,6 +310,7 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
           dirty={project.status.dirty}
           lastSavedAt={project.status.last_saved_at}
           contactosCampanas={project.status.contactos_campanas}
+          baseClienteRondas={project.status.base_cliente_rondas}
           motivos={normalizarMotivosSinGuardar(project.status.dirty_reasons)}
           busy={project.busy || !!dialogAction}
           action={dialogAction}

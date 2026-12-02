@@ -5,7 +5,7 @@
 // Contrato de Superficie: cada pieza es una tarjeta con título (C1) que contiene su
 // vacío y su error (C3); el scroll es del panel de la sección (C4).
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { downloadUrl } from "../../../api/core";
@@ -20,8 +20,10 @@ import { Activity, CheckCircle2, ClipboardList, ShieldAlert, Table2 } from "../.
 import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
 import { PROPIO_TELEFONICO, filasDelTraspasoTelefonico } from "../campanas/filasDelTraspaso";
 import { AsignacionTelefonica } from "./AsignacionTelefonica";
+import { BaseDelCliente } from "./BaseDelCliente";
 import { DocumentoDelBarrido } from "./DocumentoDelBarrido";
 import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
+import { RondasTelefonicas, useRondaVista } from "./RondasTelefonicas";
 import { TableroDeStatus } from "./TableroDeStatus";
 import { partirLista } from "./modeloTelefonico";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
@@ -45,7 +47,28 @@ function Cargando({ datos, titulo }: { datos: Datos; titulo: string }) {
   );
 }
 
+/** Origen › Casos (ADR 0156): rondas y base del cliente arriba; debajo, la llave, los teléfonos y los estratos. */
 export function CasosTelefonicos({ datos }: { datos: Datos }) {
+  const { config } = datos;
+  if (!config) return <Cargando datos={datos} titulo="Casos del barrido" />;
+  return <CasosConBase datos={datos} config={config} />;
+}
+
+function CasosConBase({ datos, config }: { datos: Datos; config: ConfigTelefonica }) {
+  const [vista, elegir] = useRondaVista(config);
+  const idLlave = useId();
+  return (
+    <div className="rec-tel-casos" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-bloques" data-qa-geometry-contract="intrinsic">
+      <RondasTelefonicas config={config} vista={vista} onElegir={elegir} onNueva={() => { void datos.recargar(); }} />
+      <BaseDelCliente config={config} ronda={vista} onEditar={() => document.getElementById(idLlave)?.focus()} />
+      <div className="rec-terr-tarjetas rec-tel-pares" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-config" data-qa-geometry-contract="equal">
+        <ConfiguracionDeCasos datos={datos} idLlave={idLlave} />
+      </div>
+    </div>
+  );
+}
+
+function ConfiguracionDeCasos({ datos, idLlave }: { datos: Datos; idLlave: string }) {
   const { config, guardando, guardar, error } = datos;
   const [llave, setLlave] = useState("");
   const [estratos, setEstratos] = useState("");
@@ -75,8 +98,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
     <>
       <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><ClipboardList size={16} aria-hidden /> Casos del barrido</>}>
         <p className="rec-terr-nota">
-          Cuántos casos entrega el cliente y cómo se identifican. Los nombres y teléfonos no pasan por la app: viven sólo en el archivo
-          del operativo.
+          Cuántos casos entrega el cliente y cómo se identifican.
         </p>
         <div className="rec-tel-campos" data-qa-geometry-group="material-campo/telefonica/casos-campos" data-qa-geometry-contract="equal">
           <div className="rec-terr-campo">
@@ -89,7 +111,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
           </div>
           <div className="rec-terr-campo">
             <span aria-hidden>Llave del caso</span>
-            <PulsoInput size="sm" aria-label="Llave del caso" maxLength={40} placeholder="Código" value={llave} disabled={guardando} onChange={(e) => setLlave(e.target.value)} />
+            <PulsoInput id={idLlave} size="sm" aria-label="Llave del caso" maxLength={40} placeholder="Código" value={llave} disabled={guardando} onChange={(e) => setLlave(e.target.value)} />
           </div>
         </div>
         <div className="rec-terr-campo">

@@ -1,9 +1,18 @@
 // La campaña telefónica (P10): normalizador de la configuración y navegación canónica.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolverSeccionTelefonica } from "../features/recopiladores/telefonica/navegacionTelefonica";
 import { partirLista } from "../features/recopiladores/telefonica/modeloTelefonico";
-import { normalizarConfigTelefonica, normalizarResumenBaseDeBarrido } from "./materialTelefonica";
+import {
+  apiMaterialTelefonicaBaseCliente,
+  apiMaterialTelefonicaSubirBaseCliente,
+  normalizarBaseDelCliente,
+  normalizarConfigTelefonica,
+  normalizarResumenBaseDeBarrido,
+  normalizarRondas,
+  SIN_BASE_DEL_CLIENTE,
+  SIN_LECTURA_DE_LA_BASE,
+} from "./materialTelefonica";
 
 describe("normalizarConfigTelefonica", () => {
   it("lee la configuración con escalares de R y descarta lo que no tiene forma", () => {
@@ -104,5 +113,105 @@ describe("normalizarResumenBaseDeBarrido", () => {
     expect(normalizarResumenBaseDeBarrido({ disponible: false, codigo: ["E_COLLECTION_BARRIDO_SIN_SELECCION"], motivo: ["Falta la selección"] }))
       .toEqual({ disponible: false, motivo: "Falta la selección", codigo: "E_COLLECTION_BARRIDO_SIN_SELECCION" });
     expect(normalizarResumenBaseDeBarrido(null).disponible).toBe(false);
+  });
+});
+
+// ---- Base del cliente y rondas (ADR 0156) ----------------------------------------------------------------
+
+const RESUMEN = {
+  ronda: [2],
+  archivo: ["Base_clientes_llenada.xlsx"],
+  huella: "a8f3",
+  leida_en: "2026-12-01T10:00:00",
+  filas: [1401],
+  muestra: [1001],
+  respaldo: [400],
+  llave: ["Código de usuario"],
+  telefonos: ["Teléfono 1", "Teléfono 2", "Teléfono 3"],
+  estratos: ["Región", "Sexo"],
+  otras_columnas: "Correo",
+  problemas: [
+    { tipo: "llave_repetida", filas: [9, 4, 4], detalle: "El código 1023 aparece dos veces." },
+    { tipo: "estrato_faltante", filas: {}, detalle: "Falta la columna Grupo de edad." },
+    { tipo: "", filas: [3], detalle: "" },
+  ],
+  vista_previa: [
+    { "Código de usuario": "1023", Origen: "Muestra", "Teléfono 1": 987654321 },
+    { "Código de usuario": "1024", Origen: "Respaldo", Región: "Lima" },
+    { "Código de usuario": "1", Origen: "x" }, { "Código de usuario": "2" }, { "Código de usuario": "3" }, { "Código de usuario": "4" },
+  ],
+};
+
+const respuestaJson = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+describe("normalizarRondas", () => {
+  it("sin rondas declaradas, la campaña tiene la ronda 1 en curso", () => {
+    expect(normalizarRondas(undefined, undefined)).toEqual({ rondas: [{ numero: 1, estado: "en_curso", creada: "" }], ronda_actual: 1 });
+    expect(normalizarConfigTelefonica({}).rondas).toHaveLength(1);
+  });
+
+  it("ordena, descarta repetidas y cae en la última si la actual no existe", () => {
+    const r = normalizarRondas([{ numero: [2], estado: "en_curso" }, { numero: 1, estado: ["cerrada"], creada: "2026-11-01" }, { numero: 2 }, { numero: 0 }], [7]);
+    expect(r.rondas.map((x) => [x.numero, x.estado])).toEqual([[1, "cerrada"], [2, "en_curso"]]);
+    expect(r.ronda_actual).toBe(2);
+    expect(normalizarRondas({ numero: 1, estado: "cerrada" }, 1).ronda_actual).toBe(1);
+  });
+});
+
+describe("normalizarBaseDelCliente", () => {
+  it("lee el resumen con escalares de R, problemas con sus filas y hasta cinco filas de vista previa", () => {
+    const e = normalizarBaseDelCliente(RESUMEN, 2);
+    if (!e.disponible) throw new Error("se esperaba una base");
+    expect(e.base).toMatchObject({ ronda: 2, archivo: "Base_clientes_llenada.xlsx", filas: 1401, muestra: 1001, respaldo: 400, telefonos: 3, otras_columnas: ["Correo"] });
+    expect(e.base.problemas).toEqual([
+      { tipo: "llave_repetida", filas: [4, 9], detalle: "El código 1023 aparece dos veces." },
+      { tipo: "estrato_faltante", filas: [], detalle: "Falta la columna Grupo de edad." },
+    ]);
+    expect(e.base.vista_previa.filas).toHaveLength(5);
+    expect(e.base.vista_previa.columnas).toEqual(["Código de usuario", "Origen", "Teléfono 1", "Región"]);
+    expect(e.base.vista_previa.filas[0]["Teléfono 1"]).toBe("987654321");
+  });
+
+  it("sin archivo ni filas, o sin respuesta, la ronda queda sin base y con su causa", () => {
+    expect(normalizarBaseDelCliente(null, 3)).toEqual({ disponible: false, ronda: 3, causa: SIN_BASE_DEL_CLIENTE });
+    expect(normalizarBaseDelCliente({ disponible: false, motivo: "La ronda no tiene base." }, 1)).toEqual({ disponible: false, ronda: 1, causa: "La ronda no tiene base." });
+    expect(normalizarBaseDelCliente({ telefonos: 2 }, 1).disponible).toBe(false);
+  });
+});
+
+const almacen = new Map<string, string>();
+const simularAlmacen = () => vi.stubGlobal("localStorage", {
+  getItem: (k: string) => almacen.get(k) ?? null,
+  setItem: (k: string, v: string) => { almacen.set(k, v); },
+  removeItem: (k: string) => { almacen.delete(k); },
+});
+
+describe("la base del cliente contra el backend", () => {
+  beforeEach(simularAlmacen);
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("un backend sin la ruta (404) muestra la ronda sin base, sin romper", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "404 - Resource Not Found" }), { status: 404 })));
+    await expect(apiMaterialTelefonicaBaseCliente("telefonica.principal", 1)).resolves.toEqual({ disponible: false, ronda: 1, causa: SIN_LECTURA_DE_LA_BASE });
+  });
+
+  it("un error de dominio no se disfraza de base vacía", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => respuestaJson({ error: { code: "E_CAMPAIGN_NOT_FOUND", message: "No existe la campaña." } }, 404)));
+    await expect(apiMaterialTelefonicaBaseCliente("x", 1)).rejects.toThrow("No existe la campaña.");
+  });
+
+  it("subir pasa por /api/files/upload con su kind y manda id, ronda y file_id", async () => {
+    const fetch = vi.fn(async (url: string) => (String(url).includes("/api/files/upload")
+      ? respuestaJson({ file_id: "f-1", kind: "telefonica_base_cliente", original_name: "b.xlsx", size: 10, ext: "xlsx" }, 201)
+      : respuestaJson(RESUMEN)));
+    vi.stubGlobal("fetch", fetch);
+    const e = await apiMaterialTelefonicaSubirBaseCliente("telefonica.principal", 2, new File(["x"], "b.xlsx"));
+    expect(e.disponible).toBe(true);
+    expect(String(fetch.mock.calls[0][0])).toContain("/api/files/upload?kind=telefonica_base_cliente");
+    const [url, init] = fetch.mock.calls[1] as unknown as [string, RequestInit];
+    expect(url).toContain("/api/recopiladores/campaigns/telefonica/base-cliente");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ id: "telefonica.principal", ronda: 2, file_id: "f-1" });
   });
 });

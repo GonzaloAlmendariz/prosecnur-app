@@ -183,6 +183,8 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL, agrupar_
   # Los contactos de las campañas de correo (ADR 0112) no se anonimizan: se
   # vacían. Antes de deduplicar, para que ni siquiera entren al hash.
   contactos_retirados <- .cmail_contactos_anon_vaciar(stage)
+  # Igual la base del cliente de las campañas telefónicas (ADR 0156 §5).
+  base_cliente_retirada <- .mtbc_anon_vaciar(stage)
   dedup <- .pulso_anon_deduplicar_files(estado, file.path(stage, "files"))
   estado <- dedup$estado
 
@@ -309,6 +311,8 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL, agrupar_
   # La nota de los casos marcados para supervisar también es texto libre
   # (monitoreo_supervision_marcados.R): se vacía, el código queda.
   estado <- monitoreo_supervision_marcados_anonimizar(estado)
+  # La metadata de la base del cliente que se vació arriba (ADR 0156 §5): la ronda queda sin base.
+  estado <- .mtbc_anon_estado(estado)
 
   saveRDS(.pulso_anon_lista_como_state(estado, envuelto$era_env), state_path)
 
@@ -357,6 +361,7 @@ pulso_anonimizar_archivo <- function(origen, destino, sal, slug = NULL, agrupar_
     n_xlsx_barridos_encuestadores = roster_xlsx,
     files_deduplicados = dedup$eliminados,
     contactos_retirados = contactos_retirados,
+    base_cliente_retirada = base_cliente_retirada,
     n_logos_neutralizados = logos$neutralizados,
     # Sin valores: columna, cuántos valores distintos y cuántos casos.
     agrupar_menores_de = as.integer(agrupar_menores_de %||% 0L),
@@ -612,6 +617,8 @@ pulso_detectar_pii <- function(path, max_ejemplos = 3L, incluir_columnas_pii = F
   }
   contactos <- .cmail_contactos_hallazgos(stage)
   if (!is.null(contactos)) hallazgos[[length(hallazgos) + 1L]] <- contactos
+  base_cliente <- .mtbc_hallazgos(stage)
+  if (!is.null(base_cliente)) hallazgos[[length(hallazgos) + 1L]] <- base_cliente
   for (p in list.files(file.path(stage, "files"), full.names = TRUE, recursive = TRUE)) {
     if (!.pulso_anon_es_xlsx(p)) next
     hojas <- .pulso_anon_leer_hojas(p)
