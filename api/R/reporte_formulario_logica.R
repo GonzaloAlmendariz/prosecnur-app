@@ -225,13 +225,19 @@
     }
   }
   nombres <- as.character(survey$name)
+  lista <- vapply(survey$type, .form_pdf_type_list, character(1), USE.NAMES = FALSE)
+  # El grupo de un tratamiento y control no tiene lista en su tipo: sus nombres están en `<grupo>s`.
+  for (i in seq_len(n)) {
+    lg <- .form_experimento_grupo_lista(nombres[i], tipo[i], choices_by_list)
+    if (nzchar(lg)) lista[i] <- lg
+  }
   tipos_completo <- stats::setNames(
     vapply(survey_completo$type, .form_pdf_type_base, character(1), USE.NAMES = FALSE),
     as.character(survey_completo$name))
   list(
     survey = survey, n = n, tipo = tipo, nombres = nombres,
     fila = stats::setNames(seq_len(n), nombres),
-    lista = vapply(survey$type, .form_pdf_type_list, character(1), USE.NAMES = FALSE),
+    lista = lista,
     asts = lapply(survey$relevant, .form_logica_parse),
     padre = padre, fin = fin, et = et, numerada = nzchar(et),
     rol = rol, control = control, matrix_keys = matrix_keys,
@@ -450,6 +456,11 @@
   .form_logica_cita(if (nzchar(lbl)) lbl else var)
 }
 
+# La variable es el grupo de un tratamiento y control (reporte_formulario_experimento.R).
+.form_logica_es_grupo <- function(ctx, var) {
+  i <- ctx$fila[var]; !is.na(i) && identical(ctx$tipo[i], "calculate") && nzchar(ctx$lista[i])
+}
+
 .form_logica_es_multiple <- function(ctx, var) {
   i <- ctx$fila[var]; !is.na(i) && identical(ctx$tipo[i], "select_multiple")
 }
@@ -460,6 +471,7 @@
   num_txt <- function(x) .form_pdf_chr(x)
   atomo_igual <- function(var, vals) {
     opciones <- .form_filtro_lista(vapply(vals, function(v) .form_logica_opcion(ctx, var, v), ""), "o")
+    if (.form_logica_es_grupo(ctx, var)) return(sprintf("le tocó el grupo %s", opciones))
     if (.form_logica_es_multiple(ctx, var)) {
       sprintf("marcó %s en %s", opciones, ref(var))
     } else {
@@ -476,7 +488,7 @@
           if (!nzchar(lit)) return(if (identical(x$op, "!=")) sprintf("respondió %s", ref(v))
                                     else sprintf("no respondió %s", ref(v)))
           i <- ctx$fila[v]
-          con_lista <- !is.na(i) && ctx$tipo[i] %in% c("select_one", "select_multiple")
+          con_lista <- !is.na(i) && (ctx$tipo[i] %in% c("select_one", "select_multiple") || .form_logica_es_grupo(ctx, v))
           switch(x$op,
             "=" = if (con_lista) atomo_igual(v, lit) else sprintf("%s = %s", ref(v), lit),
             "!=" = if (con_lista) sprintf("no %s %s en %s",

@@ -97,6 +97,12 @@
       rol[i] <- "control"; control[i] <- "Fecha de entrevista"; next
     }
     if (t %in% .FORM_CAMPOS_GEO) { rol[i] <- "omitida"; omit_geo <- c(omit_geo, nm); next }
+    # Grupo de un tratamiento y control: se anota a mano, "Grupo asignado: ____" (reporte_formulario_experimento.R).
+    if (nzchar(.form_experimento_grupo_lista(nm, t, choices_by_list))) {
+      rol[i] <- "control"
+      control[i] <- if (nzchar(.form_pdf_clean_text(lab %||% ""))) .form_pdf_clean_text(lab) else .FORM_EXPERIMENTO_ROTULO_GRUPO
+      next
+    }
     if (!t %in% .form_pdf_question_bases()) next
     if (grepl("(^|\\s)label(\\s|$)", apar[i])) { rol[i] <- "omitida"; next }
     if (grepl("(_recod|_cod)$", nm, ignore.case = TRUE) ||
