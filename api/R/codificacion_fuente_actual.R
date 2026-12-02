@@ -40,6 +40,31 @@ codificacion_fuente_meta <- function(s, base, slot = c("xlsform", "data"), prefe
   original %||% actual
 }
 
+#' Fija como original de la base el par del que sale la adaptación.
+#'
+#' Al aplicar, la base vigente que no es un artefacto adaptado (la que dejó un
+#' reemplazo de respuestas o un refresco) pasa a ser el original: el siguiente
+#' "Aplicar" se re-adapta desde ella. Sin esto, el original congelado por el
+#' reemplazo volvía a leerse en la segunda aplicación (ACNUR PDM EDP: 617 casos
+#' vigentes, 619 en el archivo reemplazado). Lo que falte se completa como antes.
+#' @keywords internal
+codificacion_fijar_original_vigente <- function(sid, nombre) {
+  s <- session_get(sid)
+  meta <- ((s$estudio %||% list())$bases %||% list())[[nombre]]
+  if (is.null(meta)) return(estudio_preserve_original_base_files(sid, nombre))
+  for (slot in names(.CODIF_FUENTE_SLOTS)) {
+    campos <- .CODIF_FUENTE_SLOTS[[slot]]
+    fid <- as.character(meta[[campos$actual]] %||% "")[1]
+    actual <- if (!is.na(fid) && nzchar(fid)) s$files[[fid]] else NULL
+    if (is.null(actual) || identical(as.character(actual$kind %||% ""), campos$adaptado)) next
+    meta[[campos$original]] <- fid
+    if (identical(slot, "data")) meta$original_data_ext <- meta$data_ext
+  }
+  s$estudio$bases[[nombre]] <- meta
+  .session_env[[sid]] <- s
+  estudio_preserve_original_base_files(sid, nombre)
+}
+
 #' Aviso cuando el n que Codificación leyó no es el de la base.
 #'
 #' Una adaptación sobre otro número de casos que el de la base es casi siempre

@@ -1998,7 +1998,7 @@ isTRUE_vec <- function(x) {
   s_now <- session_get(sid)
   target_base <- as.character(base_name %||% codif_source_active(sid) %||% "")
   if (nzchar(target_base) && !is.null(s_now$estudio) && !is.null(s_now$estudio$bases[[target_base]])) {
-    estudio_preserve_original_base_files(sid, target_base)
+    codificacion_fijar_original_vigente(sid, target_base)  # codificacion_fuente_actual.R
     estudio_replace_base_files(
       sid = sid,
       nombre = target_base,

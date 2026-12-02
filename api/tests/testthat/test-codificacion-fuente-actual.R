@@ -106,3 +106,24 @@ test_that("Codificación avisa si el n leído no es el de la base", {
   # Sin n declarado no hay contra qué comparar.
   expect_null(codificacion_fuente_aviso_n(sid, "nada", 467L))
 })
+
+test_that("aplicar dos veces tras reemplazar las respuestas sigue leyendo la data vigente", {
+  # ACNUR PDM EDP (2026-12-02): la base se reemplazó por la de 617 casos; el
+  # primer "Aplicar" leyó 617, pero el segundo volvió al archivo de 619 que el
+  # reemplazo había congelado como original, y la base codificada salió con 619.
+  skip_if_not_installed("haven")
+  sid <- .bv_estudio()
+  on.exit(session_delete(sid), add = TRUE)
+  estudio_active_base_set(sid, "2026")
+  nueva <- .bv_data_2026()[1:30, ]
+  dmeta <- save_upload(sid, "data", "data_2026_v2.xlsx", .bv_xlsx_bytes(list(data = nueva)))
+  carga_reemplazar_respuestas(sid, "2026", dmeta$file_id)
+  expect_identical(.cfa_n_fuente(sid), 30L)
+
+  .cfa_adaptar(sid, "2026")
+  expect_identical(.codif_source_pair_for_adapt(sid)$data$file_id, dmeta$file_id)
+  expect_identical(.cfa_n_fuente(sid), 30L)
+  .cfa_adaptar(sid, "2026")
+  expect_identical(.cfa_n_fuente(sid), 30L)
+  expect_identical(session_get(sid)$estudio$bases[["2026"]]$n_filas, 30L)
+})
