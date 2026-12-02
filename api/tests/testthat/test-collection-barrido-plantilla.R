@@ -8,13 +8,13 @@
   list(path = path, wb = openxlsx::loadWorkbook(path))
 }
 
-test_that("el libro trae las cinco hojas, la identidad del estudio y la cola idéntica al final", {
+test_that("el libro trae sus cinco hojas, la identidad del estudio y la cola idéntica al final", {
   sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
   r <- collection_barrido_plantilla(sid, estudio = "RMS prueba", llave = "Código proGres", estratos = list("Periodo de Llegada"),
                                     telefonos = 3, responsables = list("Responsable", "Agente Uno", "Agente Dos"), filas = 300)
   expect_true(all(c("modulo", "rotulo", "guardado_en", "aviso_guardado", "size") %in% names(r)))  # ADR 0133, fase 5
   l <- .mbp_libro(sid, r)
-  expect_identical(names(l$wb), c("Léeme", "Barrido", "Asignaciones", "Indicadores", "Incidencias", "Información", "Listas", "Parámetros", "Control"))
+  expect_identical(names(l$wb), c("Barrido", "Información", "Incidencias", "Listas", "Control"))
   cab <- names(openxlsx::read.xlsx(l$path, sheet = "Barrido", check.names = FALSE, sep.names = " "))
   # T1: el correlativo de Pulso va primero; T7: sin backup no hay Origen ni Tanda.
   expect_identical(cab[1:3], c("Cod pulso", "Código proGres", "Nombre"))
@@ -22,7 +22,8 @@ test_that("el libro trae las cinco hojas, la identidad del estudio y la cola id�
   barrido <- openxlsx::read.xlsx(l$path, sheet = "Barrido", check.names = FALSE, sep.names = " ")
   expect_identical(barrido[["Cod pulso"]], as.numeric(1:300))
   expect_true(all(c("Teléfono 1", "Teléfono 3", "Periodo de Llegada") %in% cab))
-  expect_identical(utils::tail(cab, 6), c("Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Observación"))
+  # "Teléfono de la encuesta" va apagada por defecto (ADR 0155 §4).
+  expect_identical(utils::tail(cab, 5), c("Responsable", "Status", "Intentos", "Fecha", "Observación"))
   expect_false("Reemplaza a" %in% cab)
   listas <- openxlsx::read.xlsx(l$path, sheet = "Listas", check.names = FALSE, sep.names = " ")
   expect_identical(nrow(listas[!is.na(listas$Status), ]), 14L)
@@ -35,7 +36,7 @@ test_that("el libro trae las cinco hojas, la identidad del estudio y la cola id�
   expect_identical(stats::na.omit(listas$Responsable)[1:2], c("Agente Uno", "Agente Dos"))
   expect_false("Responsable" %in% listas$Responsable)
   control <- openxlsx::read.xlsx(l$path, sheet = "Control", colNames = FALSE)
-  expect_identical(control[[2]][control[[1]] == "plantilla"], "barrido_telefonico/v1")
+  expect_identical(control[[2]][control[[1]] == "plantilla"], "barrido_telefonico/v2")
   expect_identical(r$filas, 300L)
 })
 
@@ -48,7 +49,7 @@ test_that("la hoja va protegida con el cuerpo editable hasta la última fila y l
   dv <- paste(ws$dataValidations, collapse = "\n")
   # Las listas que apuntan a otra hoja se escriben en el extLst (x14): se leen del XML.
   dir <- tempfile(); utils::unzip(l$path, exdir = dir)
-  xml <- paste(readLines(file.path(dir, "xl/worksheets/sheet2.xml"), warn = FALSE), collapse = "")
+  xml <- paste(readLines(file.path(dir, "xl/worksheets/sheet1.xml"), warn = FALSE), collapse = "")
   expect_true(grepl("'Listas'!\\$B\\$2:\\$B\\$15</xm:f></x14:formula1><xm:sqref>[A-Z]+2:[A-Z]+1201<", xml))
   expect_match(dv, "type=\"whole\"")
   expect_match(dv, "type=\"date\"")
@@ -75,30 +76,24 @@ test_that("HTTP: POST de la plantilla devuelve el archivo registrado", {
   expect_true(nzchar(r$body$file_id))
 })
 
-test_that("T2/T4/T5/T7: identidad bloqueada, Indicadores por fórmula, Incidencias y Origen sólo con backup", {
+test_that("T2/T5/T7: identidad bloqueada, Incidencias, Origen sólo con backup y sin metas ni indicadores", {
   sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
   r <- collection_barrido_plantilla(sid, llave = "Código proGres", estratos = list("Periodo de Llegada"), reemplazo = TRUE,
                                     responsables = list("Agente Uno"), filas = 50)
   path <- session_get(sid)$files[[r$file_id]]$path
   cab <- names(openxlsx::read.xlsx(path, sheet = "Barrido", check.names = FALSE, sep.names = " "))
   expect_identical(cab[1:4], c("Cod pulso", "Código proGres", "Origen", "Tanda"))
-  # Estilos de la fila 2: la identidad hereda «locked» (no trae createStyle(locked = FALSE)); la cola sí.
+  # Estilos de la fila 2: la identidad hereda "locked" (no trae createStyle(locked = FALSE)); lo del operador sí.
   dir <- tempfile(); utils::unzip(path, exdir = dir)
   xml_estilos <- paste(readLines(file.path(dir, "xl/styles.xml"), warn = FALSE), collapse = "")
   expect_match(xml_estilos, "locked=\"0\"", fixed = TRUE)
-  # El XML de cada hoja se numera por orden de creación: se busca en todas.
-  ind <- paste(unlist(lapply(list.files(file.path(dir, "xl/worksheets"), "\\.xml$", full.names = TRUE),
-                             function(f) readLines(f, warn = FALSE))), collapse = "")
-  expect_match(ind, "COUNTIFS(INDEX(", fixed = TRUE)
-  expect_match(ind, "Efectivo", fixed = TRUE)
-  expect_match(ind, "Agente Uno|COUNTIFS\\(", perl = TRUE)
+  # Metas e indicadores de avance son de Monitoreo: el libro no los trae (ADR 0155 §4).
+  expect_false(any(c("Léeme", "Asignaciones", "Indicadores", "Parámetros") %in% names(openxlsx::loadWorkbook(path))))
   inc <- names(openxlsx::read.xlsx(path, sheet = "Incidencias", check.names = FALSE, sep.names = " "))
-  expect_identical(inc, c("Fecha", "Caso", "Responsable", "Incidencia", "Resolución"))
-  leeme <- openxlsx::read.xlsx(path, sheet = "Léeme", colNames = FALSE)[[1]]
-  expect_true(any(grepl("desprotege la hoja", leeme)))
+  expect_identical(inc, c("Código", "Detalle", "Encargado", "Fecha"))
 })
 
-test_that("T11–T15: Asignaciones, reemplazo al final, rótulo de la observación, columnas sensibles y hasta 4 teléfonos", {
+test_that("T12–T15: reemplazo al final, rótulo de la observación, columnas sensibles y hasta 4 teléfonos", {
   sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
   r <- collection_barrido_plantilla(sid, llave = "Código proGres", estratos = list("Estatus Legal", "Periodo de Llegada"),
                                     telefonos = 4, reemplazo = TRUE, responsables = list("Agente Uno", "Agente Dos"),
@@ -107,20 +102,14 @@ test_that("T11–T15: Asignaciones, reemplazo al final, rótulo de la observaci�
   cab <- names(openxlsx::read.xlsx(l$path, sheet = "Barrido", check.names = FALSE, sep.names = " "))
   expect_true("Teléfono 4" %in% cab)
   # T12: la cola contigua, la observación con su rótulo y el reemplazo al final.
-  expect_identical(utils::tail(cab, 9), c("Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Observaciones",
+  expect_identical(utils::tail(cab, 8), c("Responsable", "Status", "Intentos", "Fecha", "Observaciones",
                                           "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?"))
-  # T14: la sensible se declara en la respuesta, en Control y en el Léeme.
+  # T14: la sensible se declara en la respuesta y en Control.
   expect_identical(unlist(r$sensibles), "Estatus Legal")
   control <- openxlsx::read.xlsx(l$path, sheet = "Control", colNames = FALSE)
   expect_identical(control[[2]][control[[1]] == "sensibles"], "Estatus Legal")
-  leeme <- unlist(openxlsx::read.xlsx(l$path, sheet = "Léeme", colNames = FALSE))
-  expect_true(any(grepl("sensibles.*Estatus Legal", leeme)))
-  # T11: Responsable y Casos asignados, por fórmula sobre la hoja Barrido.
-  asig <- openxlsx::read.xlsx(l$path, sheet = "Asignaciones", check.names = FALSE, sep.names = " ")
-  expect_identical(names(asig)[1:2], c("Responsable", "Casos asignados"))
-  expect_identical(asig$Responsable[1:2], c("Agente Uno", "Agente Dos"))
-  f <- l$wb$worksheets[[match("Asignaciones", names(l$wb))]]$sheet_data$f
-  expect_true(any(grepl("COUNTIF('Barrido'", gsub("&apos;", "'", f), fixed = TRUE)))
+  # Asignaciones sale del libro: la reemplaza la asignación por cuota (etapa 5).
+  expect_false("Asignaciones" %in% names(l$wb))
   # Lo que no es un estrato no se marca sensible; 5 teléfonos es demasiado.
   expect_identical(.mbp_code(collection_barrido_plantilla(sid, estratos = list("Sede"), sensibles = list("Nombre"))),
                    "E_COLLECTION_BARRIDO_PLANTILLA_INVALIDA")

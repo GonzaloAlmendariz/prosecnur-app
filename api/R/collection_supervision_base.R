@@ -33,8 +33,8 @@ MATERIAL_SUPERVISION_CONFIG_SCHEMA <- "material_supervision_config/v1"
   tel <- Find(function(h) identical(h$entry$id, viene_de), hits) %||% (if (length(hits)) hits[[1]] else NULL)
   if (is.null(tel)) return(list(llave = "Código", columnas = character(0)))
   cfg <- .mtel_config(s, tel$entry$id)
-  p <- tryCatch(.mbp_parametros("", cfg$llave, cfg$estratos, cfg$telefonos, cfg$reemplazo, cfg$responsables, cfg$status,
-                                2000L, cfg$observacion, cfg$sensibles), error = function(e) NULL)
+  # Con la misma config que arma el libro: columnas excluidas y "Teléfono de la encuesta" incluidos.
+  p <- tryCatch(.mtel_parametros(cfg), error = function(e) NULL)
   if (is.null(p)) return(list(llave = cfg$llave, columnas = character(0)))
   list(llave = p$llave, columnas = setdiff(.mbp_columnas(p)$todas, c(.MBP_COD_PULSO, p$llave, p$sensibles)))
 }

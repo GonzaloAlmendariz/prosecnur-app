@@ -6,8 +6,10 @@
 # archivo del operativo (el Sheets o Excel del barrido). Aquí se guarda la configuración
 # con que se arma la plantilla (collection_barrido_plantilla.R):
 #   llave del caso, estratos declarados, teléfonos por caso, reemplazo, casos de muestra y
-#   de backup (números), responsables y el catálogo de Status (código, etiqueta, clase y
-#   definición opcional).
+#   de backup (números), responsables, el catálogo de Status (código, etiqueta, clase y
+#   definición opcional) y, desde el libro de la etapa 4 (ADR 0155 §4), los textos de la hoja
+#   Información, "Teléfono de la encuesta" (apagada por defecto), el orden de las columnas y las
+#   opciones de la hoja. Una configuración anterior sin esas claves se lee con sus defectos.
 # Monitoreo telefónico sigue leyendo el Sheets como hoy: la plantilla conserva los
 # nombres de columna que lee (llave, estrato, Status, Responsable, Intentos, Fecha).
 
@@ -36,9 +38,9 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
 # La configuración guardada, normalizada al leer; sin clave, los valores por defecto.
 .mtel_config <- function(s, campaign_id) {
   x <- .mtel_config_cruda(s$material_telefonica_config, campaign_id)
-  base <- list(llave = "Código", estratos = list(), telefonos = 2L, reemplazo = FALSE, muestra = 0L, backup = 0L,
+  base <- c(list(llave = "Código", estratos = list(), telefonos = 2L, reemplazo = FALSE, muestra = 0L, backup = 0L,
                responsables = list(), responsables_propios = FALSE, status = NULL, observacion = .MBP_OBSERVACION,
-               sensibles = list(), revision = 0L)
+               sensibles = list(), revision = 0L), .mtel_libro_leer(NULL, list()))
   if (is.null(x)) return(.mtel_responsables_del_padron(s, base))
   entero <- function(v, defecto) { n <- suppressWarnings(as.integer(.mtf_txt(v))); if (is.na(n) || n < 0L) defecto else n }
   list(llave = if (nzchar(.mtf_txt(x$llave))) .mtf_txt(x$llave) else "Código",
@@ -51,7 +53,28 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
        status = if (is.list(x$status) && length(x$status)) x$status else NULL,
        observacion = if (nzchar(.mtf_txt(x$observacion))) .mtf_txt(x$observacion) else .MBP_OBSERVACION,
        sensibles = as.list(intersect(.mbp_textos(x$sensibles), .mbp_textos(x$estratos))),
-       revision = entero(x$revision, 0L)) |> (\(cfg) .mtel_responsables_del_padron(s, cfg))()
+       revision = entero(x$revision, 0L)) |>
+    c(.mtel_libro_leer(x, .mbp_textos(x$estratos))) |>
+    (\(cfg) .mtel_responsables_del_padron(s, cfg))()
+}
+
+# Lo del libro de la etapa 4, normalizado al leer: textos de Información, "Teléfono de la encuesta"
+# (sin la clave, apagada: en PDM quedó casi siempre vacía), el orden guardado y las opciones de la hoja.
+.mtel_libro_leer <- function(x, estratos) {
+  x <- if (is.list(x)) x else list()
+  c(.mbl_informacion_leer(x),
+    list(telefono_encuesta = isTRUE(x$telefono_encuesta),
+         columnas_orden = as.list(.mbp_textos(x$columnas_orden)), columnas_excluidas = as.list(.mbp_textos(x$columnas_excluidas)),
+         opciones = .mbl_opciones_leer(x$opciones, estratos)))
+}
+
+# Los parámetros del libro con la configuración de la campaña: lo usan la plantilla, la base, el Sheets y
+# el PUT (que valida con ellos), así los tres productores arman el mismo libro.
+.mtel_parametros <- function(cfg, estudio = "", filas = 2000L) {
+  .mbp_parametros(estudio, cfg$llave, cfg$estratos, cfg$telefonos, cfg$reemplazo, cfg$responsables, cfg$status, filas,
+                  cfg$observacion, cfg$sensibles, telefono_encuesta = cfg$telefono_encuesta,
+                  columnas_orden = cfg$columnas_orden, columnas_excluidas = cfg$columnas_excluidas,
+                  opciones = cfg$opciones, informacion = cfg[vapply(.MBL_INFO_CAMPOS, `[[`, "", "clave")])
 }
 
 # Sin lista propia, los responsables del padrón de Monitoreo (cola de coordinación, punto 4): se siembran,
@@ -169,6 +192,9 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
        status = catalogo, status_propio = !is.null(cfg$status), definiciones_estandar = .mbp_definiciones_estandar(),
        revision = cfg$revision,
        observacion = cfg$observacion, sensibles = cfg$sensibles, telefonos_max = .MBP_TELEFONOS_MAX,
+       fecha_campo = cfg$fecha_campo, enlace_encuesta = cfg$enlace_encuesta, mas_informacion = cfg$mas_informacion,
+       speech_whatsapp = cfg$speech_whatsapp, telefono_encuesta = isTRUE(cfg$telefono_encuesta),
+       columnas = .mbl_columnas_efectivas(cfg), opciones = cfg$opciones,
        # Lo que Monitoreo telefónico lee del Sheets: no se cambia de nombre. Con reemplazo, la cola y los
        # no barridos separan muestra de backup por «Origen» (monitoreo_telefonico_cola.R).
        lee_monitoreo = c(list(cfg$llave, "Status", "Responsable", "Intentos", "Fecha"),
@@ -190,7 +216,9 @@ collection_telefonica_config_get <- function(sid, campaign_id = NULL) {
 #' @keywords internal
 collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NULL, estratos = NULL, telefonos = NULL,
                                              reemplazo = NULL, muestra = NULL, backup = NULL, responsables = NULL,
-                                             status = NULL, expected_revision = NULL, observacion = NULL, sensibles = NULL) {
+                                             status = NULL, expected_revision = NULL, observacion = NULL, sensibles = NULL,
+                                             fecha_campo = NULL, enlace_encuesta = NULL, mas_informacion = NULL,
+                                             speech_whatsapp = NULL, telefono_encuesta = NULL, columnas = NULL, opciones = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mtel_config(s, hit$entry$id)
@@ -222,9 +250,11 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
   if (!is.null(status)) pedida$status <- if (length(status)) status else NULL
   if (!is.null(observacion)) pedida$observacion <- .mtf_txt(observacion)
   if (!is.null(sensibles)) pedida$sensibles <- as.list(.mbp_textos(sensibles))
+  pedida <- .mtel_libro_pedido(pedida, list(fecha_campo = fecha_campo, enlace_encuesta = enlace_encuesta,
+                                            mas_informacion = mas_informacion, speech_whatsapp = speech_whatsapp),
+                               telefono_encuesta, columnas, opciones, antes = .mbl_columnas_efectivas(cfg))
   # Las reglas de la plantilla deciden: lo que no arma un libro no se guarda.
-  p <- tryCatch(.mbp_parametros("", pedida$llave, pedida$estratos, pedida$telefonos, pedida$reemplazo, pedida$responsables,
-                                pedida$status, max(1L, pedida$muestra + pedida$backup), pedida$observacion, pedida$sensibles),
+  p <- tryCatch(.mtel_parametros(pedida, "", max(1L, pedida$muestra + pedida$backup)),
                 api_error = function(e) stop_api(422, "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA", conditionMessage(e),
                                                  details = e$details))
   guardado <- list(campaign_id = hit$entry$id, llave = p$llave,
@@ -233,6 +263,12 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
                    responsables_propios = isTRUE(pedida$responsables_propios),
                    status = if (is.null(pedida$status)) NULL else p$status,
                    observacion = p$observacion, sensibles = as.list(p$sensibles),
+                   fecha_campo = p$informacion$fecha_campo, enlace_encuesta = p$informacion$enlace_encuesta,
+                   mas_informacion = p$informacion$mas_informacion, speech_whatsapp = p$informacion$speech_whatsapp,
+                   telefono_encuesta = p$telefono_encuesta,
+                   columnas_orden = if (length(p$columnas_orden)) as.list(p$columnas_orden),
+                   columnas_excluidas = if (length(p$columnas_excluidas)) as.list(p$columnas_excluidas),
+                   opciones = p$opciones,
                    revision = cfg$revision + 1L, updated_at = .collection_now_iso())
   session_set(sid, "material_telefonica_config", .mtel_config_con(s$material_telefonica_config, hit$entry$id, guardado))
   collection_telefonica_config_get(sid, hit$entry$id)
@@ -249,7 +285,9 @@ collection_telefonica_plantilla <- function(sid, campaign_id = NULL) {
                                telefonos = cfg$telefonos, reemplazo = cfg$reemplazo, responsables = cfg$responsables,
                                status = cfg$status, filas = if (filas > 0L) filas else 2000L,
                                observacion = cfg$observacion, sensibles = cfg$sensibles,
-                               muestra = cfg$muestra, backup = cfg$backup)
+                               muestra = cfg$muestra, backup = cfg$backup, telefono_encuesta = cfg$telefono_encuesta,
+                               columnas_orden = cfg$columnas_orden, columnas_excluidas = cfg$columnas_excluidas,
+                               opciones = cfg$opciones, informacion = cfg[vapply(.MBL_INFO_CAMPOS, `[[`, "", "clave")])
 }
 
 # Escribe la configuración de una campaña sin pisar las demás: arriba si es la primera (o la de siempre),
@@ -276,4 +314,37 @@ collection_telefonica_plantilla <- function(sid, campaign_id = NULL) {
     propios <- TRUE
   }
   list(lista = as.list(actual), propios = propios)
+}
+
+# Lo del libro que pide el PUT sobre la configuración en curso. Los textos se recortan (su tope lo revisa
+# .mbp_parametros); "Teléfono de la encuesta" y las opciones van encendidas o apagadas. `columnas` trae los
+# mismos nombres que la lista efectiva: la que deja el resto del mismo PUT (estratos, teléfonos, reemplazo,
+# "Teléfono de la encuesta") o la que tenía la pantalla al abrir (`antes`). En el segundo caso lo que el
+# mismo PUT agrega o quita se acomoda al leer, como cualquier cambio posterior: se guarda el orden.
+.mtel_libro_pedido <- function(pedida, textos, telefono_encuesta, columnas, opciones, antes = list()) {
+  invalida <- function(problemas) {
+    stop_api(422, "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA", problemas[[1]], details = list(problemas = as.list(problemas)))
+  }
+  for (k in names(textos)) if (!is.null(textos[[k]])) pedida[[k]] <- .mbl_texto_info(textos[[k]])
+  if (!is.null(telefono_encuesta)) {
+    if (!is.logical(telefono_encuesta) || length(telefono_encuesta) != 1L || is.na(telefono_encuesta)) {
+      invalida(sprintf("\"%s\" va encendida o apagada", .MBL_TELEFONO_ENCUESTA))
+    }
+    pedida$telefono_encuesta <- telefono_encuesta
+  }
+  estratos <- .mbp_textos(pedida$estratos)
+  op <- .mbl_opciones_pedidas(opciones, .mbl_opciones_leer(pedida$opciones, estratos), estratos)
+  if (length(op$problemas)) invalida(op$problemas)
+  pedida$opciones <- op$opciones
+  if (!is.null(columnas)) {
+    col <- .mbl_columnas_pedidas(columnas, .mbl_columnas_efectivas(pedida))
+    if (length(col$problemas) && length(antes)) {
+      previa <- .mbl_columnas_pedidas(columnas, antes)
+      if (!length(previa$problemas)) col <- previa
+    }
+    if (length(col$problemas)) invalida(col$problemas)
+    pedida$columnas_orden <- as.list(col$orden)
+    pedida$columnas_excluidas <- as.list(col$excluidas)
+  }
+  pedida
 }

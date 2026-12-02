@@ -3,6 +3,8 @@
 //   GET/PUT /api/recopiladores/campaigns/telefonica/config   la configuración (sin datos
 //       personales: el listado vive en el archivo del operativo).
 //   POST    /api/recopiladores/campaigns/telefonica/plantilla  el libro del barrido.
+//       La config lleva también la forma del libro (etapa 4): textos de la hoja Información,
+//       columnas de la hoja Barrido en su orden y sus opciones; sin ellas, sus defectos.
 //   GET/POST /api/recopiladores/campaigns/telefonica/base-barrido  cuántos casos saldrían de la
 //       selección de Cálculo de muestra y el libro lleno con ellos.
 //
@@ -47,7 +49,134 @@ export type ConfigTelefonica = {
   lee_monitoreo: string[];
   /** El documento del barrido de esta campaña y si Monitoreo ya lo conectó como fuente (revamp v5). */
   barrido: EstadoDelBarrido;
+  // ---- El libro de barrido (ADR 0155 §4, etapa 4): hoja Información y forma de la hoja Barrido ----
+  fecha_campo: string;
+  enlace_encuesta: string;
+  mas_informacion: string;
+  speech_whatsapp: string;
+  /** "Teléfono de la encuesta" es opcional: apagada, la columna no existe (ni su lista ni su validación). */
+  telefono_encuesta: boolean;
+  /** Las columnas de la hoja Barrido de izquierda a derecha; "Cod pulso" va siempre primero. */
+  columnas: ColumnaDelBarrido[];
+  opciones: OpcionesDelLibro;
 };
+
+/** De dónde sale una columna del libro: la base del cliente, la asignación, el operador o el reemplazo. */
+export type GrupoDeColumna = "base" | "asignacion" | "operador" | "reemplazo";
+
+export type ColumnaDelBarrido = {
+  nombre: string;
+  grupo: GrupoDeColumna;
+  /** Protegida salvo las que llena el operador. */
+  protegida: boolean;
+  incluida: boolean;
+  /** La leen Monitoreo o supervisión: no se excluye. */
+  fija: boolean;
+};
+
+export type OpcionesDelLibro = {
+  /** "codigo", "responsable" o el nombre de un estrato (luego por código). */
+  ordenar_por: string;
+  proteger: boolean;
+  desplegable_status: boolean;
+  desplegable_responsable: boolean;
+  filtro: boolean;
+};
+
+/** Hasta cuántos caracteres admite R cada texto de la hoja Información. */
+export const LIMITES_DEL_LIBRO = {
+  fecha_campo: 60,
+  enlace_encuesta: 500,
+  mas_informacion: 300,
+  speech_whatsapp: 1000,
+} as const;
+
+export type CampoDeTextoDelLibro = keyof typeof LIMITES_DEL_LIBRO;
+
+export const COD_PULSO = "Cod pulso";
+export const TELEFONO_DE_LA_ENCUESTA = "Teléfono de la encuesta";
+const COLUMNAS_DE_REEMPLAZO = ["Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?"];
+const GRUPOS: readonly GrupoDeColumna[] = ["base", "asignacion", "operador", "reemplazo"];
+
+export const OPCIONES_DEL_LIBRO_POR_DEFECTO: OpcionesDelLibro = {
+  ordenar_por: "codigo",
+  proteger: true,
+  desplegable_status: true,
+  desplegable_responsable: true,
+  filtro: true,
+};
+
+type FormaDelLibro = Pick<ConfigTelefonica, "llave" | "reemplazo" | "telefonos" | "estratos" | "sensibles" | "observacion" | "telefono_encuesta">;
+
+/**
+ * Las columnas de la hoja Barrido como las arma R (collection_barrido_libro.R, `.mbl_columnas_defecto` y
+ * `.mbl_columnas_efectivas`) cuando el backend no manda `columnas`: identidad, la cola del operador contigua
+ * y el reemplazo al final. Solo un teléfono o un estrato se puede excluir; lo demás es fijo. Sin proteger va lo
+ * que se llena en campo: la cola del operador y las tres del reemplazo; Origen y Tanda siguen protegidas.
+ */
+export function columnasPorDefecto(f: FormaDelLibro): ColumnaDelBarrido[] {
+  const col = (nombre: string, grupo: GrupoDeColumna, excluible = false): ColumnaDelBarrido => ({
+    nombre,
+    grupo,
+    protegida: !(grupo === "operador" || COLUMNAS_DE_REEMPLAZO.includes(nombre)),
+    incluida: true,
+    fija: !excluible,
+  });
+  return [
+    col(COD_PULSO, "base"),
+    col(f.llave, "base"),
+    ...(f.reemplazo ? [col("Origen", "reemplazo"), col("Tanda", "reemplazo")] : []),
+    col("Nombre", "base"),
+    ...Array.from({ length: f.telefonos }, (_, i) => col(`Teléfono ${i + 1}`, "base", true)),
+    ...f.estratos.map((e) => col(e, "base", true)),
+    col("Responsable", "asignacion"),
+    col("Status", "operador"),
+    ...(f.telefono_encuesta ? [col(TELEFONO_DE_LA_ENCUESTA, "operador")] : []),
+    col("Intentos", "operador"),
+    col("Fecha", "operador"),
+    col(f.observacion, "operador"),
+    ...(f.reemplazo ? COLUMNAS_DE_REEMPLAZO.map((c) => col(c, "reemplazo")) : []),
+  ];
+}
+
+function logico(valor: unknown, porDefecto: boolean): boolean {
+  const v = escalar(valor);
+  return typeof v === "boolean" ? v : porDefecto;
+}
+
+/** La lista efectiva que manda R; sin ella, la de `columnasPorDefecto`. "Cod pulso" queda primero y una fija, incluida. */
+export function normalizarColumnasDelBarrido(valor: unknown, defecto: ColumnaDelBarrido[]): ColumnaDelBarrido[] {
+  const conocida = new Map(defecto.map((c) => [c.nombre, c]));
+  const vistas = new Set<string>();
+  const leidas = lista(valor).flatMap((c): ColumnaDelBarrido[] => {
+    if (!esRegistro(c)) return [];
+    const nombre = texto(c.nombre);
+    if (!nombre || vistas.has(nombre)) return [];
+    vistas.add(nombre);
+    const base = conocida.get(nombre);
+    const g = texto(c.grupo) as GrupoDeColumna;
+    const grupo = GRUPOS.includes(g) ? g : base?.grupo ?? "base";
+    const fija = logico(c.fija, base?.fija ?? false);
+    return [{ nombre, grupo, protegida: logico(c.protegida, base?.protegida ?? !(grupo === "operador" || COLUMNAS_DE_REEMPLAZO.includes(nombre))), incluida: fija || logico(c.incluida, true), fija }];
+  });
+  if (!leidas.length) return defecto;
+  const cod = leidas.findIndex((c) => c.nombre === COD_PULSO);
+  return cod > 0 ? [leidas[cod], ...leidas.filter((_, i) => i !== cod)] : leidas;
+}
+
+/** Un `ordenar_por` que no es código, responsable ni un estrato vigente vuelve a "codigo" (como en R). */
+export function normalizarOpcionesDelLibro(valor: unknown, estratos: readonly string[]): OpcionesDelLibro {
+  const o = esRegistro(valor) ? valor : {};
+  const orden = texto(o.ordenar_por);
+  const d = OPCIONES_DEL_LIBRO_POR_DEFECTO;
+  return {
+    ordenar_por: orden === "codigo" || orden === "responsable" || estratos.includes(orden) ? orden : d.ordenar_por,
+    proteger: logico(o.proteger, d.proteger),
+    desplegable_status: logico(o.desplegable_status, d.desplegable_status),
+    desplegable_responsable: logico(o.desplegable_responsable, d.desplegable_responsable),
+    filtro: logico(o.filtro, d.filtro),
+  };
+}
 
 export type EstadoDelBarrido = {
   construido: boolean;
@@ -84,6 +213,14 @@ export type CambioTelefonico = Partial<{
   responsables: string[];
   /** El catálogo completo, en su orden y con la definición de cada status; R lo valida con las reglas de la plantilla. */
   status: StatusDelBarrido[];
+  fecha_campo: string;
+  enlace_encuesta: string;
+  mas_informacion: string;
+  speech_whatsapp: string;
+  telefono_encuesta: boolean;
+  /** Todas las columnas de la lista efectiva, en el orden nuevo; R rechaza más, menos o una fija excluida. */
+  columnas: Array<{ nombre: string; incluida: boolean }>;
+  opciones: OpcionesDelLibro;
 }>;
 
 export type PlantillaDelBarrido = { file_id: string; filename: string; filas: number; status: number } & CamposDeEntregable;
@@ -135,24 +272,35 @@ export function normalizarConfigTelefonica(valor: unknown): ConfigTelefonica {
     const definicion = texto(d.definicion);
     return codigo && definicion ? [{ codigo, status: texto(d.status), definicion }] : [];
   });
-  return {
-    campaign_id: texto(o.campaign_id),
+  const forma: FormaDelLibro = {
     llave: texto(o.llave) || "Código",
     estratos: lista(o.estratos).map(texto).filter(Boolean),
     telefonos: tel === 1 || tel === 3 || tel === 4 ? tel : 2,
     reemplazo: escalar(o.reemplazo) === true,
+    observacion: texto(o.observacion) || "Observación",
+    sensibles: lista(o.sensibles).map(texto).filter(Boolean),
+    // Una configuración guardada antes de la etapa 4 no trae la clave: se lee apagada.
+    telefono_encuesta: escalar(o.telefono_encuesta) === true,
+  };
+  return {
+    campaign_id: texto(o.campaign_id),
+    ...forma,
     muestra: entero(o.muestra),
     backup: entero(o.backup),
     responsables: lista(o.responsables).map(texto).filter(Boolean),
     responsables_del_padron: escalar(o.responsables_del_padron) === true,
-    observacion: texto(o.observacion) || "Observación",
-    sensibles: lista(o.sensibles).map(texto).filter(Boolean),
     status,
     status_propio: escalar(o.status_propio) === true,
     definiciones_estandar,
     revision: entero(o.revision),
     lee_monitoreo: lista(o.lee_monitoreo).map(texto).filter(Boolean),
     barrido: normalizarEstadoDelBarrido(o.barrido),
+    fecha_campo: texto(o.fecha_campo),
+    enlace_encuesta: texto(o.enlace_encuesta),
+    mas_informacion: texto(o.mas_informacion),
+    speech_whatsapp: texto(o.speech_whatsapp),
+    columnas: normalizarColumnasDelBarrido(o.columnas, columnasPorDefecto(forma)),
+    opciones: normalizarOpcionesDelLibro(o.opciones, forma.estratos),
   };
 }
 
@@ -270,7 +418,7 @@ export function normalizarBarridoEnSheets(r: unknown): BarridoEnSheets {
   };
 }
 
-/** Siembra "Barrido", "Listas" y "Léeme" en el Sheets del enlace; una pestaña que ya existe no se toca. */
+/** Siembra en el Sheets del enlace las hojas del libro (Barrido, Información, Incidencias y las ocultas); una pestaña que ya existe no se toca. */
 export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: string): Promise<BarridoEnSheets> {
   return normalizarBarridoEnSheets(
     await handle<unknown>(

@@ -78,7 +78,8 @@ test_that("una fila por titular y por caso de respaldo, con llaves únicas y la 
   estado <- corrida$unidades$estado[match(b[["Código de usuario"]], corrida$unidades$id)]
   expect_identical(b$Origen, ifelse(estado == "titular", "Muestra", "Backup"))
   expect_true(all(diff(b$Origen == "Backup") >= 0))
-  for (c in c("Status", "Intentos", "Fecha", "Observación", "Teléfono de la encuesta")) expect_true(all(is.na(b[[c]])), info = c)
+  for (c in c("Status", "Intentos", "Fecha", "Observación")) expect_true(all(is.na(b[[c]])), info = c)
+  expect_false("Teléfono de la encuesta" %in% names(b))  # apagada por defecto (ADR 0155 §4)
 })
 
 test_that("cada titular lleva un responsable de la config y el respaldo va sin responsable", {
@@ -109,18 +110,49 @@ test_that("las columnas son las de la plantilla, en el mismo orden", {
   expect_identical(names(.mbb_leer(sid, base)), names(.mbb_leer(sid, plantilla)))
   expect_identical(unlist(base$columnas), unlist(plantilla$columnas))
   wb <- openxlsx::loadWorkbook(session_get(sid)$files[[base$file_id]]$path)
-  expect_identical(names(wb), c("Léeme", "Barrido", "Asignaciones", "Indicadores", "Incidencias", "Información", "Listas", "Parámetros", "Control"))
+  expect_identical(names(wb), c("Barrido", "Información", "Incidencias", "Listas", "Control"))
+  expect_identical(unname(openxlsx::sheetVisibility(wb)), c("visible", "visible", "visible", "hidden", "hidden"))
   # La hoja Información de la base es la misma de la plantilla.
   expect_identical(.mbb_leer(sid, base, "Información"), .mbb_leer(sid, plantilla, "Información"))
   control <- .mbb_leer(sid, base, "Control", colNames = FALSE)
   control <- stats::setNames(control[[2]], control[[1]])
   expect_identical(unname(control[["plantilla"]]), COLLECTION_BARRIDO_PLANTILLA_VERSION)
   expect_identical(unname(control[["semilla"]]), "11")
-  # Parámetros con la meta de efectivas por región del cálculo.
-  par <- .mbb_leer(sid, base, "Parámetros")
-  expect_setequal(par$Valor, c("Lima", "Norte", "Sur"))
-  expect_true(all(par$Estrato == "Región"))
-  expect_true(all(par$Meta > 0))
+  expect_identical(unname(control[["ordenar_por"]]), "codigo")
+})
+
+test_that("las filas salen en el orden de la campaña: por código, por responsable o por un estrato", {
+  sid <- .mbb_sesion(); on.exit(session_delete(sid), add = TRUE)
+  b0 <- .mbb_leer(sid, collection_telefonica_base_barrido(sid))
+  expect_identical(b0[["Cod pulso"]], as.numeric(seq_len(nrow(b0))))
+  collection_telefonica_config_put(sid, opciones = list(ordenar_por = "responsable"))
+  b1 <- .mbb_leer(sid, collection_telefonica_base_barrido(sid))
+  # Cada caso conserva su Cod pulso: ordenar no renumera.
+  expect_identical(b1[["Código de usuario"]][order(b1[["Cod pulso"]])], b0[["Código de usuario"]])
+  resp <- b1$Responsable
+  con <- !is.na(resp)
+  expect_true(all(diff(con) <= 0))  # el respaldo, sin responsable, al final
+  expect_identical(resp[con], sort(resp[con], method = "radix"))
+  for (r in unique(resp[con])) expect_false(is.unsorted(b1[["Cod pulso"]][con & resp == r]), info = r)
+  collection_telefonica_config_put(sid, opciones = list(ordenar_por = "Sexo"))
+  b2 <- .mbb_leer(sid, collection_telefonica_base_barrido(sid))
+  expect_identical(b2$Sexo, sort(b2$Sexo, method = "radix"))
+  for (x in unique(b2$Sexo)) expect_false(is.unsorted(b2[["Cod pulso"]][b2$Sexo == x]), info = x)
+  # El estrato por el que se ordena puede estar fuera de la hoja: el orden se toma igual del marco.
+  g <- collection_telefonica_config_get(sid)
+  collection_telefonica_config_put(sid, columnas = lapply(g$columnas, function(c) list(nombre = c$nombre, incluida = !identical(c$nombre, "Sexo"))))
+  b3 <- .mbb_leer(sid, collection_telefonica_base_barrido(sid))
+  expect_false("Sexo" %in% names(b3))
+  expect_identical(b3[["Cod pulso"]], b2[["Cod pulso"]])
+})
+
+test_that("un teléfono fuera de la hoja no se exige en el marco", {
+  sid <- .mbb_sesion(telefonos = 3L); on.exit(session_delete(sid), add = TRUE)
+  g <- collection_telefonica_config_get(sid)
+  collection_telefonica_config_put(sid, columnas = lapply(g$columnas, function(c) list(nombre = c$nombre, incluida = !identical(c$nombre, "Teléfono 3"))))
+  b <- .mbb_leer(sid, collection_telefonica_base_barrido(sid))
+  expect_false("Teléfono 3" %in% names(b))
+  expect_true("Teléfono 2" %in% names(b))
 })
 
 test_that("se registra como entregable de Material de campo con el nombre del ADR 0133", {

@@ -5,10 +5,14 @@
 # en el Sheets del operativo, que se comparte sólo con el equipo; el analista pega ahí los casos, con
 # nombres y teléfonos, y campo la llena. Monitoreo la conecta como fuente y la lee como hoy.
 #
+# Las pestañas son las del libro (collection_barrido_libro.R), en su orden: "Barrido", "Información"
+# (protegida entera), "Incidencias" y "Listas" (oculta). El orden de columnas, los desplegables, el filtro,
+# la protección de la identidad y el resaltado de "Contactar después" salen de la configuración.
+#
 # Lo que este archivo NO hace, a propósito:
-#   - No escribe datos personales: sólo encabezados, el correlativo «Cod pulso», el Origen cuando el
-#     estudio declara muestra y backup, los vocabularios de "Listas" y la definición de cada Status en
-#     "Información". Material sigue sin guardarlos.
+#   - No escribe datos personales: sólo encabezados, el correlativo "Cod pulso", el Origen cuando el
+#     estudio declara muestra y backup, los vocabularios de "Listas" y lo de "Información" (textos de la
+#     campaña y la definición de cada Status). Material sigue sin guardarlos.
 #   - No copia las columnas sensibles (en rojo en la plantilla): no van al Sheets compartido.
 #   - No toca una pestaña que ya existe. Sembrar es sólo crear lo que falta: si «Barrido» ya está, es
 #     del equipo (alguien puede estar llenándola en vivo) y queda `respetada`, sin un solo request.
@@ -38,21 +42,16 @@
   unique(ids)
 }
 
-.MBS_HOJA_LISTAS <- "Listas"
-.MBS_HOJA_LEEME <- "Léeme"
-
 # Un solo documento de barrido por estudio, con una pestaña por campaña telefónica (decisión de coordinación,
 # 2 nov 2026): así no se multiplican los documentos que hay que compartir con los enumeradores. La principal
-# conserva los nombres de siempre («Barrido», «Listas»), que es lo que Monitoreo ya lee; una de acreditación
-# por ronda lleva su sufijo ("Barrido egresados-r2"). "Léeme" es una sola para el documento. "Información"
-# (cada Status con su definición) va por campaña, porque el catálogo de Status es de cada campaña.
+# conserva los nombres de siempre ("Barrido", "Listas"), que es lo que Monitoreo ya lee; una de acreditación
+# por ronda lleva su sufijo ("Barrido egresados-r2") en cada pestaña, porque Status, textos e incidencias
+# son de cada campaña.
 .mbs_nombres <- function(campaign_id) {
-  if (identical(campaign_id, .MCAMP_TELEFONICA_ID)) {
-    return(c(barrido = .MBP_HOJA, listas = .MBS_HOJA_LISTAS, informacion = .MBP_HOJA_INFORMACION, leeme = .MBS_HOJA_LEEME))
-  }
-  suf <- sub("^telefonica\\.", "", campaign_id)
-  c(barrido = paste(.MBP_HOJA, suf), listas = paste(.MBS_HOJA_LISTAS, suf), informacion = paste(.MBP_HOJA_INFORMACION, suf),
-    leeme = .MBS_HOJA_LEEME)
+  base <- c(barrido = .MBP_HOJA, informacion = .MBL_HOJA_INFORMACION, incidencias = .MBL_HOJA_INCIDENCIAS,
+            listas = .MBL_HOJA_LISTAS)
+  if (identical(campaign_id, .MCAMP_TELEFONICA_ID)) return(base)
+  stats::setNames(paste(base, sub("^telefonica\\.", "", campaign_id)), names(base))
 }
 
 # La pestaña del barrido de una campaña en el documento del estudio (la que lee la supervisión).
@@ -75,47 +74,43 @@
   barrido <- rbind(cabecera, cuerpo)
   dimnames(barrido) <- NULL
 
-  status <- vapply(p$status, `[[`, "", "status")
-  info <- .mbp_informacion(p)
-  listas <- list(Status = status, Clase = vapply(p$status, `[[`, "", "clase"),
-                 Responsable = p$responsables, Origen = if (p$reemplazo) .MBP_ORIGEN else character(0))
-  listas <- Filter(length, listas)
+  listas <- .mbl_listas(p, list(todas = cabecera))
   alto <- max(vapply(listas, length, 1L))
   tabla_listas <- rbind(names(listas), do.call(cbind, lapply(listas, function(v) c(v, rep("", alto - length(v))))))
   dimnames(tabla_listas) <- NULL
-
-  leeme <- c(
-    sprintf("Barrido telefónico%s", if (nzchar(p$estudio)) paste(" ·", p$estudio) else ""),
-    "Una fila por caso. No cambies los encabezados de la fila 1: con ellos lee Monitoreo.",
-    sprintf("«%s» es el correlativo de Pulso y «%s» la llave del caso: escríbela como texto y no la repitas.", .MBP_COD_PULSO, p$llave),
-    "Pega aquí la base del cliente: de los datos personales, sólo nombre y teléfono de cada caso. Este documento se comparte con los enumeradores.",
-    sprintf("Las columnas en ámbar las llena campo: %s.", paste(col$campo, collapse = ", ")),
-    sprintf("Lo demás que la plantilla marca sensible (documento, correo y otros datos personales) no va en este documento%s.",
-            if (length(p$sensibles)) paste0(": no están ", paste(p$sensibles, collapse = ", ")) else ""),
-    sprintf("Status es obligatorio en cuanto hay Intentos o Fecha. Los valores permitidos están en «%s».", nombres[["listas"]]),
-    if (!is.null(info)) sprintf("La definición de cada Status está en \"%s\".", nombres[["informacion"]]),
-    "Para filtrar usa vistas de filtro, no un filtro con orden en el documento compartido."
-  )
-  # Información sólo si algún Status trae definición, como en el libro (.mbp_informacion).
-  tabla_info <- if (!is.null(info)) rbind(names(info), as.matrix(info)) else NULL
-  if (!is.null(tabla_info)) dimnames(tabla_info) <- NULL
-  hojas <- c("barrido", "listas", if (!is.null(info)) "informacion", "leeme")
-  stats::setNames(Filter(Negate(is.null), list(
-    list(valores = barrido, columnas = cabecera, campo = intersect(col$campo, cabecera)),
-    list(valores = tabla_listas, listas = listas),
-    if (!is.null(info)) list(valores = tabla_info),
-    list(valores = matrix(leeme, ncol = 1L))
-  )), unname(nombres[hojas]))
+  info <- .mbl_informacion(p)
+  protegidas <- vapply(Filter(function(c) isTRUE(c$incluida), col$efectivas), function(c) if (c$protegida) c$nombre else NA_character_, "")
+  stats::setNames(list(
+    list(valores = barrido, columnas = cabecera, campo = intersect(col$campo, cabecera),
+         protegidas = intersect(stats::na.omit(protegidas), cabecera)),
+    list(valores = .mbl_informacion_valores(info), info = info),
+    list(valores = matrix(.MBL_INCIDENCIAS, nrow = 1L)),
+    list(valores = tabla_listas, listas = listas, oculta = TRUE)
+  ), unname(nombres[c("barrido", "informacion", "incidencias", "listas")]))
 }
 
-# Encabezado congelado y en navy, la cola de campo en ámbar y los desplegables contra «Listas».
-.mbs_formato <- function(sheet_id, pestana, listas, hoja_listas = .MBS_HOJA_LISTAS) {
+.mbs_color <- function(hex) {
+  v <- strtoi(substring(hex, c(2, 4, 6), c(3, 5, 7)), 16L) / 255
+  list(red = v[1], green = v[2], blue = v[3])
+}
+
+# Rangos protegidos de las columnas protegidas (corridas contiguas, sin la fila 1) y de toda la fila 1.
+.mbs_protecciones <- function(sheet_id, pestana) {
+  k <- which(pestana$columnas %in% pestana$protegidas)
+  corridas <- split(k, cumsum(c(1L, diff(k) != 1L)))
+  rango <- function(...) list(addProtectedRange = list(protectedRange = list(range = c(list(sheetId = sheet_id), list(...)), warningOnly = FALSE)))
+  c(list(rango(startRowIndex = 0L, endRowIndex = 1L, startColumnIndex = 0L, endColumnIndex = length(pestana$columnas))),
+    lapply(Filter(length, corridas), function(r) rango(startRowIndex = 1L, startColumnIndex = min(r) - 1L, endColumnIndex = max(r))))
+}
+
+# Encabezado congelado y en navy, lo del operador en ámbar, los desplegables contra "Listas", el resaltado de
+# "Contactar después", el filtro y la protección, según las opciones de la campaña.
+.mbs_formato <- function(sheet_id, pestana, listas, hoja_listas = .MBL_HOJA_LISTAS, p) {
   n <- length(pestana$columnas); filas <- nrow(pestana$valores)
-  color <- function(hex) { v <- strtoi(substring(hex, c(2, 4, 6), c(3, 5, 7)), 16L) / 255; list(red = v[1], green = v[2], blue = v[3]) }
   celdas <- function(c0, c1, fondo) list(repeatCell = list(
     range = list(sheetId = sheet_id, startRowIndex = 0L, endRowIndex = 1L, startColumnIndex = c0, endColumnIndex = c1),
-    cell = list(userEnteredFormat = list(backgroundColor = color(fondo), wrapStrategy = "WRAP",
-                                         textFormat = list(bold = TRUE, foregroundColor = color("#FFFFFF")))),
+    cell = list(userEnteredFormat = list(backgroundColor = .mbs_color(fondo), wrapStrategy = "WRAP",
+                                         textFormat = list(bold = TRUE, foregroundColor = .mbs_color("#FFFFFF")))),
     fields = "userEnteredFormat(backgroundColor,textFormat,wrapStrategy)"))
   reqs <- list(
     list(updateSheetProperties = list(properties = list(sheetId = sheet_id, gridProperties = list(frozenRowCount = 1L)),
@@ -124,23 +119,76 @@
   )
   for (k in match(pestana$campo, pestana$columnas)) reqs[[length(reqs) + 1L]] <- celdas(k - 1L, k, "#B7791F")
   letra <- function(i) openxlsx::int2col(i)
-  for (nombre in intersect(c("Status", "Responsable", "Origen"), names(listas))) {
-    k <- match(nombre, pestana$columnas)
-    if (is.na(k)) next
-    j <- match(nombre, names(listas))
-    rango <- sprintf("=%s!$%s$2:$%s$%d", .monitoreo_sheets_quote_sheet(hoja_listas), letra(j), letra(j), length(listas[[nombre]]) + 1L)
+  for (v in .mbl_validaciones_lista(p, list(todas = pestana$columnas), listas)) {
+    k <- match(v$columna, pestana$columnas)
+    rango <- sprintf("=%s!$%s$2:$%s$%d", .monitoreo_sheets_quote_sheet(hoja_listas), letra(v$posicion), letra(v$posicion), v$largo + 1L)
     reqs[[length(reqs) + 1L]] <- list(setDataValidation = list(
       range = list(sheetId = sheet_id, startRowIndex = 1L, endRowIndex = filas, startColumnIndex = k - 1L, endColumnIndex = k),
       rule = list(condition = list(type = "ONE_OF_RANGE", values = list(list(userEnteredValue = rango))),
                   showCustomUi = TRUE, strict = FALSE)))
   }
+  regla <- .mbl_formula_contactar(p, pestana$columnas)
+  if (!is.null(regla)) {
+    reqs[[length(reqs) + 1L]] <- list(addConditionalFormatRule = list(index = 0L, rule = list(
+      ranges = list(list(sheetId = sheet_id, startRowIndex = 1L, endRowIndex = filas, startColumnIndex = 0L, endColumnIndex = n)),
+      booleanRule = list(condition = list(type = "CUSTOM_FORMULA", values = list(list(userEnteredValue = paste0("=", regla)))),
+                         format = list(backgroundColor = .mbs_color(.MBL_COLOR_CONTACTAR))))))
+  }
+  if (isTRUE(p$opciones$filtro)) {
+    reqs[[length(reqs) + 1L]] <- list(setBasicFilter = list(filter = list(
+      range = list(sheetId = sheet_id, startRowIndex = 0L, endRowIndex = filas, startColumnIndex = 0L, endColumnIndex = n))))
+  }
+  if (isTRUE(p$opciones$proteger)) reqs <- c(reqs, .mbs_protecciones(sheet_id, pestana))
   reqs
+}
+
+# Información: rótulos en negrita, el enlace de la encuesta como hipervínculo y la hoja entera protegida.
+.mbs_formato_informacion <- function(sheet_id, pestana) {
+  info <- pestana$info
+  n_campos <- nrow(info$campos)
+  negrita <- function(r0, r1) list(repeatCell = list(
+    range = list(sheetId = sheet_id, startRowIndex = r0, endRowIndex = r1, startColumnIndex = 0L, endColumnIndex = 1L),
+    cell = list(userEnteredFormat = list(textFormat = list(bold = TRUE))), fields = "userEnteredFormat.textFormat.bold"))
+  reqs <- list(
+    negrita(0L, n_campos),
+    list(repeatCell = list(
+      range = list(sheetId = sheet_id, startRowIndex = info$fila_tabla - 1L, endRowIndex = info$fila_tabla, startColumnIndex = 0L, endColumnIndex = 2L),
+      cell = list(userEnteredFormat = list(textFormat = list(bold = TRUE))), fields = "userEnteredFormat.textFormat.bold")),
+    list(repeatCell = list(
+      range = list(sheetId = sheet_id, startRowIndex = 0L, startColumnIndex = 1L, endColumnIndex = 2L),
+      cell = list(userEnteredFormat = list(wrapStrategy = "WRAP", verticalAlignment = "TOP")),
+      fields = "userEnteredFormat(wrapStrategy,verticalAlignment)")),
+    list(updateDimensionProperties = list(range = list(sheetId = sheet_id, dimension = "COLUMNS", startIndex = 1L, endIndex = 2L),
+                                          properties = list(pixelSize = 560L), fields = "pixelSize"))
+  )
+  k <- match("enlace_encuesta", info$campos$clave)
+  enlace <- info$campos$valor[[k]]
+  if (.mbl_es_enlace(enlace)) {
+    reqs[[length(reqs) + 1L]] <- list(repeatCell = list(
+      range = list(sheetId = sheet_id, startRowIndex = k - 1L, endRowIndex = k, startColumnIndex = 1L, endColumnIndex = 2L),
+      cell = list(userEnteredFormat = list(textFormat = list(link = list(uri = enlace)))), fields = "userEnteredFormat.textFormat.link"))
+  }
+  c(reqs, list(list(addProtectedRange = list(protectedRange = list(range = list(sheetId = sheet_id), warningOnly = FALSE)))))
+}
+
+# Incidencias: encabezado congelado y la fecha validada.
+.mbs_formato_incidencias <- function(sheet_id) {
+  k <- match("Fecha", .MBL_INCIDENCIAS)
+  list(
+    list(updateSheetProperties = list(properties = list(sheetId = sheet_id, gridProperties = list(frozenRowCount = 1L)),
+                                      fields = "gridProperties.frozenRowCount")),
+    list(repeatCell = list(range = list(sheetId = sheet_id, startRowIndex = 0L, endRowIndex = 1L),
+                           cell = list(userEnteredFormat = list(textFormat = list(bold = TRUE))), fields = "userEnteredFormat.textFormat.bold")),
+    list(setDataValidation = list(
+      range = list(sheetId = sheet_id, startRowIndex = 1L, endRowIndex = .MBL_INCIDENCIAS_FILAS + 1L, startColumnIndex = k - 1L, endColumnIndex = k),
+      rule = list(condition = list(type = "DATE_IS_VALID"), strict = TRUE)))
+  )
 }
 
 #' Siembra la base de barrido en el Sheets del estudio con la configuración de la campaña telefónica.
 #'
-#' Crea sólo las pestañas que faltan ("Barrido", "Listas", "Información", "Léeme"); una que existe queda
-#' `respetada`. Devuelve la URL y qué le pasó a cada pestaña.
+#' Crea sólo las pestañas que faltan ("Barrido", "Información", "Incidencias" y "Listas", oculta); una que
+#' existe queda `respetada`. Devuelve la URL y qué le pasó a cada pestaña.
 #' @keywords internal
 collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace = NULL) {
   s <- session_get(sid)
@@ -164,8 +212,7 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
              details = list(spreadsheet_id = id))
   }
   casos <- cfg$muestra + cfg$backup
-  p <- .mbp_parametros(hit$entry$name, cfg$llave, cfg$estratos, cfg$telefonos, cfg$reemplazo, cfg$responsables,
-                       cfg$status, if (casos > 0L) casos else 2000L, cfg$observacion, cfg$sensibles)
+  p <- .mtel_parametros(cfg, hit$entry$name, if (casos > 0L) casos else 2000L)
   p$muestra <- cfg$muestra; p$backup <- cfg$backup
   nombres <- .mbs_nombres(hit$entry$id)
   pestanas <- .mbs_pestanas(p, nombres)
@@ -178,7 +225,9 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   existentes <- names(google(.monitoreo_sheets_tab_map(.monitoreo_sheets_metadata(id))))
   faltan <- setdiff(names(pestanas), existentes)
   if (length(faltan)) {
-    google(.monitoreo_sheets_batch_update(id, lapply(faltan, function(h) list(addSheet = list(properties = list(title = h))))))
+    google(.monitoreo_sheets_batch_update(id, lapply(faltan, function(h) {
+      list(addSheet = list(properties = c(list(title = h), if (isTRUE(pestanas[[h]]$oculta)) list(hidden = TRUE))))
+    })))
     mapa <- google(.monitoreo_sheets_tab_map(.monitoreo_sheets_metadata(id)))
     google(.monitoreo_google_api(
       paste0(.monitoreo_sheets_api_base(id), "/values:batchUpdate"), method = "POST",
@@ -186,10 +235,15 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
         range = .monitoreo_sheets_quote_sheet(h), majorDimension = "ROWS",
         values = lapply(seq_len(nrow(pestanas[[h]]$valores)), function(i) as.list(pestanas[[h]]$valores[i, ])))))
     ))
-    if (nombres[["barrido"]] %in% faltan) {
-      google(.monitoreo_sheets_batch_update(id, .mbs_formato(mapa[[nombres[["barrido"]]]]$sheet_id, pestanas[[nombres[["barrido"]]]],
-                                                             pestanas[[nombres[["listas"]]]]$listas, nombres[["listas"]])))
-    }
+    formato <- c(
+      if (nombres[["barrido"]] %in% faltan) {
+        .mbs_formato(mapa[[nombres[["barrido"]]]]$sheet_id, pestanas[[nombres[["barrido"]]]], pestanas[[nombres[["listas"]]]]$listas,
+                     nombres[["listas"]], p)
+      },
+      if (nombres[["informacion"]] %in% faltan) .mbs_formato_informacion(mapa[[nombres[["informacion"]]]]$sheet_id, pestanas[[nombres[["informacion"]]]]),
+      if (nombres[["incidencias"]] %in% faltan) .mbs_formato_incidencias(mapa[[nombres[["incidencias"]]]]$sheet_id)
+    )
+    if (length(formato)) google(.monitoreo_sheets_batch_update(id, formato))
   }
   # Se recuerda qué documento es el barrido: la base de supervisión trae de él nombre y teléfono por fórmula
   # (collection_supervision_sheets.R) y nunca se arma en él. Sólo el id: ningún dato del listado.

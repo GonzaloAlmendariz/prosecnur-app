@@ -41,23 +41,26 @@ test_that("la definición se guarda en el PUT, vuelve en el GET y es opcional", 
   expect_identical(collection_telefonica_config_get(sid)$revision, 2L)
 })
 
+# La tabla de Status de la hoja Información empieza debajo de los cuatro campos y una fila en blanco.
+.mbd_info <- function(path) openxlsx::read.xlsx(path, sheet = "Información", startRow = 6, check.names = FALSE, sep.names = " ")
+
 test_that("el libro trae la hoja Información con cada Status y su definición", {
   sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
   r <- collection_barrido_plantilla(sid, filas = 10)
   path <- session_get(sid)$files[[r$file_id]]$path
   expect_true("Información" %in% names(openxlsx::loadWorkbook(path)))
-  info <- openxlsx::read.xlsx(path, sheet = "Información", check.names = FALSE, sep.names = " ")
+  info <- .mbd_info(path)
   expect_identical(names(info), c("Status", "Definición"))
   expect_identical(nrow(info), 14L)
   expect_identical(info$Definición[info$Status == "Número Incorrecto"], "Personas que reportan que el número no les corresponde.")
-  leeme <- openxlsx::read.xlsx(path, sheet = "Léeme", colNames = FALSE)[[1]]
-  expect_true(any(grepl("\"Información\"", leeme, fixed = TRUE)))
-  # Con un catálogo propio sin definiciones no hay hoja Información ni se la nombra.
+  # Con un catálogo propio sin definiciones la hoja sigue (ADR 0155 §4), con la definición vacía.
   propio <- list(list(codigo = "ef", status = "Efectivo", clase = "efectiva"))
   r2 <- collection_barrido_plantilla(sid, status = propio, filas = 10)
   path2 <- session_get(sid)$files[[r2$file_id]]$path
-  expect_false("Información" %in% names(openxlsx::loadWorkbook(path2)))
-  expect_false(any(grepl("Información", openxlsx::read.xlsx(path2, sheet = "Léeme", colNames = FALSE)[[1]], fixed = TRUE)))
+  expect_true("Información" %in% names(openxlsx::loadWorkbook(path2)))
+  info2 <- .mbd_info(path2)
+  expect_identical(info2$Status, "Efectivo")
+  expect_true(is.na(info2$Definición))
 })
 
 test_that("la plantilla de la campaña escribe las definiciones guardadas", {
@@ -67,7 +70,7 @@ test_that("la plantilla de la campaña escribe las definiciones guardadas", {
                  list(codigo = "re", status = "Rechazo", clase = "rechazo"))
   collection_telefonica_config_put(sid, status = propio, muestra = 3)
   r <- collection_telefonica_plantilla(sid)
-  info <- openxlsx::read.xlsx(session_get(sid)$files[[r$file_id]]$path, sheet = "Información", check.names = FALSE, sep.names = " ")
+  info <- .mbd_info(session_get(sid)$files[[r$file_id]]$path)
   expect_identical(info$Status, c("Efectivo", "Rechazo"))
   expect_identical(info$Definición, c("Encuesta completa.", NA))
 })

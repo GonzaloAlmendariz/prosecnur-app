@@ -58,6 +58,30 @@ describe("normalizarConfigTelefonica", () => {
   });
 });
 
+describe("normalizarConfigTelefonica, el libro de barrido (etapa 4)", () => {
+  it("una configuración sin los campos del libro cae en los defectos del contrato", () => {
+    const c = normalizarConfigTelefonica({ llave: "Código", telefonos: 1, estratos: ["Sede"] });
+    expect(c).toMatchObject({ fecha_campo: "", enlace_encuesta: "", mas_informacion: "", speech_whatsapp: "", telefono_encuesta: false });
+    expect(c.opciones).toEqual({ ordenar_por: "codigo", proteger: true, desplegable_status: true, desplegable_responsable: true, filtro: true });
+    expect(c.columnas.map((x) => x.nombre)).toEqual(["Cod pulso", "Código", "Nombre", "Teléfono 1", "Sede", "Responsable", "Status", "Intentos", "Fecha", "Observación"]);
+  });
+
+  it("lee los textos, las opciones y las columnas como los serializa R", () => {
+    const c = normalizarConfigTelefonica({
+      estratos: ["Sede"],
+      fecha_campo: ["23-11 al 05-12"], enlace_encuesta: ["https://x"], mas_informacion: [" Línea 01 "], speech_whatsapp: ["Hola,\nle escribimos."],
+      telefono_encuesta: [true],
+      opciones: { ordenar_por: ["Sede"], proteger: [false], filtro: "sí" },
+      columnas: { nombre: ["Cod pulso"], grupo: ["base"], protegida: [true], incluida: [true], fija: [true] },
+    });
+    expect(c).toMatchObject({ fecha_campo: "23-11 al 05-12", mas_informacion: "Línea 01", speech_whatsapp: "Hola,\nle escribimos.", telefono_encuesta: true });
+    // Un booleano que no es booleano no cambia el defecto.
+    expect(c.opciones).toMatchObject({ ordenar_por: "Sede", proteger: false, filtro: true });
+    // Una lista de uno llega como objeto suelto.
+    expect(c.columnas).toEqual([{ nombre: "Cod pulso", grupo: "base", protegida: true, incluida: true, fija: true }]);
+  });
+});
+
 describe("navegación y listas de la campaña telefónica", () => {
   it("la sección o pestaña desconocida cae en la primera de su nivel", () => {
     expect(resolverSeccionTelefonica("barrido", "status")).toEqual({ seccion: "barrido", pestana: "status" });

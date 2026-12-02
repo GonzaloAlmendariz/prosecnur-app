@@ -1,0 +1,379 @@
+/* Libro de barrido (ADR 0155 §4, etapa 4): geometría del prototipo aprobado
+   (`telefonica.material.plantilla`) con tokens de la casa y el tono del tablero de Status. */
+
+/* Los dos paneles van a todo el ancho de la sección. */
+.rec-terr .rec-terr-tarjetas > .rec-tel-libro,
+.rec-terr .rec-terr-tarjetas > .rec-tel-libro-columnas {
+  grid-column: 1 / -1;
+}
+
+.rec-tel-libro { container-type: inline-size; }
+
+/* Tonos por grupo de columna: los de la hoja (gris la base, azul la asignación, ámbar el operador). */
+.rec-tel-libro,
+.rec-tel-libro-columnas {
+  --rec-tel-libro-base: color-mix(in srgb, var(--pulso-text) 7%, var(--pulso-surface));
+  --rec-tel-libro-asignacion: color-mix(in srgb, var(--pulso-info-fg) 12%, var(--pulso-surface));
+  --rec-tel-libro-operador: var(--pulso-warn-bg);
+  --rec-tel-libro-reemplazo: var(--pulso-module-fieldkit-soft);
+}
+
+:is(.rec-tel-libro, .rec-tel-libro-columnas) [data-grupo="base"] { --rec-tel-libro-tono: var(--rec-tel-libro-base); }
+:is(.rec-tel-libro, .rec-tel-libro-columnas) [data-grupo="asignacion"] { --rec-tel-libro-tono: var(--rec-tel-libro-asignacion); }
+:is(.rec-tel-libro, .rec-tel-libro-columnas) [data-grupo="operador"] { --rec-tel-libro-tono: var(--rec-tel-libro-operador); }
+:is(.rec-tel-libro, .rec-tel-libro-columnas) [data-grupo="reemplazo"] { --rec-tel-libro-tono: var(--rec-tel-libro-reemplazo); }
+:is(.rec-tel-libro, .rec-tel-libro-columnas) [data-grupo="incidencias"] { --rec-tel-libro-tono: var(--rec-tel-libro-base); }
+
+/* ---- Selector de hojas: segmentado de la casa ------------------------------------------ */
+
+.rec-tel-libro-hojas.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  --pulso-gliding-active-color: var(--pulso-module-fieldkit);
+  display: inline-grid;
+  grid-auto-flow: column;
+  justify-self: start;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.rec-tel-libro-hoja {
+  min-height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+}
+.rec-tel-libro-hoja:hover:not([aria-selected="true"]) { color: var(--pulso-text); background: transparent; }
+.rec-tel-libro-hoja[aria-selected="true"] { color: var(--pulso-module-fieldkit); font-weight: var(--pulso-weight-bold); }
+.rec-tel-libro-hoja:focus-visible {
+  outline: 2px solid var(--pulso-module-fieldkit-border);
+  outline-offset: -2px;
+}
+
+.rec-tel-libro-panel,
+.rec-tel-libro-hoja-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+/* ---- Hoja Barrido: opciones ------------------------------------------------------------- */
+
+.rec-tel-libro-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-5);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+
+.rec-tel-libro-orden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+.rec-tel-libro-orden > span:first-child { flex: none; }
+.rec-tel-libro-orden .pulso-select-trigger { width: auto; min-width: 200px; }
+
+/* ---- Vista previa de una hoja: grilla de celdas ------------------------------------------ */
+
+.rec-tel-libro-figura {
+  margin: 0;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
+}
+
+.rec-tel-libro-figura:focus-within { outline: 2px solid var(--pulso-module-fieldkit-border); outline-offset: 1px; }
+.rec-tel-libro-hoja-vista:focus { outline: none; }
+
+.rec-tel-libro-hoja-vista {
+  display: grid;
+  grid-template-columns: repeat(var(--rec-tel-libro-cols, 1), minmax(96px, auto));
+  width: max-content;
+  min-width: 100%;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text);
+}
+
+.rec-tel-libro-cabeza,
+.rec-tel-libro-celda {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 var(--pulso-space-3);
+  border-right: 1px solid var(--pulso-border);
+  border-bottom: 1px solid var(--pulso-border);
+  white-space: nowrap;
+}
+
+.rec-tel-libro-cabeza {
+  min-height: 34px;
+  background: var(--rec-tel-libro-tono, var(--pulso-surface-2));
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-tel-libro-candado { flex: none; color: var(--pulso-text-soft); }
+.rec-tel-libro-flecha { flex: none; margin-left: auto; color: var(--pulso-text-soft); }
+
+.rec-tel-libro-celda { color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+.rec-tel-libro-celda.is-protegida { background: var(--pulso-surface-2); }
+/* El mismo amarillo del archivo (.MBL_COLOR_CONTACTAR en collection_barrido_libro.R). */
+.rec-tel-libro-celda.is-resaltada { background: var(--pulso-warn-border); color: var(--pulso-text); }
+
+/* Lo que viene de la base del cliente: relleno sin valor. */
+.rec-tel-libro-relleno {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--pulso-text) 10%, transparent);
+}
+
+.rec-tel-libro-incidencias .rec-tel-libro-celda { min-height: 28px; }
+
+.rec-tel-libro-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-tel-libro-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+
+.rec-tel-libro-muestra {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 3px;
+  background: var(--rec-tel-libro-tono);
+}
+
+/* ---- Hoja Información ------------------------------------------------------------------- */
+
+.rec-tel-libro-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.rec-tel-libro-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 9px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-tel-libro-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--pulso-space-4);
+}
+@container (max-width: 760px) {
+  .rec-tel-libro-info { grid-template-columns: minmax(0, 1fr); }
+}
+
+.rec-tel-libro-campos.pulso-field-row {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--pulso-space-3);
+}
+.rec-tel-libro-campos.pulso-field-row > .pulso-field { flex: none; }
+.rec-tel-libro-campos .pulso-textarea { resize: none; }
+
+.rec-tel-libro-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+.rec-tel-libro-status h4 {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-tel-libro-tabla {
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-tel-libro-tabla-cabeza,
+.rec-tel-libro-tabla dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.7fr) minmax(0, 1.3fr);
+  margin: 0;
+}
+
+.rec-tel-libro-tabla-cabeza span {
+  padding: 8px var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+  background: color-mix(in srgb, var(--pulso-text) 7%, var(--pulso-surface));
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-tel-libro-tabla dt,
+.rec-tel-libro-tabla dd {
+  margin: 0;
+  padding: 6px var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.rec-tel-libro-tabla-cabeza span:first-child,
+.rec-tel-libro-tabla dt { border-right: 1px solid var(--pulso-border); }
+.rec-tel-libro-tabla dt { color: var(--pulso-text); }
+.rec-tel-libro-tabla dd { color: var(--pulso-text-soft); }
+.rec-tel-libro-tabla dd.is-vacia { color: var(--pulso-text-faint); font-style: italic; }
+.rec-tel-libro-tabla dl > :nth-last-child(-n + 2) { border-bottom: 0; }
+
+.rec-tel-libro-vacio {
+  margin: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-3);
+  color: var(--pulso-text-faint);
+  text-align: center;
+}
+
+/* ---- Columnas del barrido --------------------------------------------------------------- */
+
+.rec-tel-libro-col-nombre { color: var(--pulso-text-soft); }
+.rec-tel-libro-col-nombre strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+
+.rec-tel-libro-pastilla {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 9px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--rec-tel-libro-tono);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-tel-libro-protegida {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pulso-text);
+}
+.rec-tel-libro-protegida.is-no { color: var(--pulso-text-faint); }
+
+.rec-tel-libro-incluida {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+.rec-tel-libro-fija { color: var(--pulso-text-faint); font-size: var(--pulso-type-caption-size); }
+
+.rec-tel-libro-orden-celda {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  margin-inline: calc(-1 * var(--pulso-space-2));
+  padding-inline: var(--pulso-space-1);
+  border-radius: 6px;
+}
+
+/* Donde cae la columna arrastrada: la fila entera lo dice. */
+.rec-tel-libro-tabla-columnas .pulso-table tr:has(.rec-tel-libro-orden-celda.is-destino) td {
+  background: var(--pulso-module-fieldkit-soft);
+}
+.rec-tel-libro-tabla-columnas .pulso-table tr:has(.rec-tel-libro-orden-celda.is-origen) td { opacity: 0.45; }
+
+.rec-tel-libro-asa {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--pulso-text-faint);
+  cursor: grab;
+  touch-action: none;
+}
+.rec-tel-libro-asa:hover:not(.is-anclada) { color: var(--pulso-text); background: var(--pulso-surface-2); }
+.rec-tel-libro-asa.is-anclada { cursor: default; }
+.rec-tel-libro-tabla-columnas.is-arrastrando,
+.rec-tel-libro-tabla-columnas.is-arrastrando * { cursor: grabbing; }
+
+.rec-tel-libro-flecha-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  box-shadow: none;
+  cursor: pointer;
+}
+.rec-tel-libro-flecha-btn:hover:not(:disabled) { color: var(--pulso-text); background: var(--pulso-surface-2); box-shadow: none; }
+.rec-tel-libro-flecha-btn:disabled { color: var(--pulso-text-faint); opacity: 0.45; cursor: default; }
+.rec-tel-libro-flecha-btn:focus-visible {
+  outline: 2px solid var(--pulso-module-fieldkit);
+  outline-offset: -2px;
+}
+
+.rec-tel-libro-fantasma {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid var(--pulso-module-fieldkit);
+  border-radius: 9px;
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-popover);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  cursor: grabbing;
+}
+
+/* ---- Salidas del libro ------------------------------------------------------------------ */
+
+.rec-tel-libro-salidas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}

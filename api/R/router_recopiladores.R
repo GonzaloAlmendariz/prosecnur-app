@@ -183,7 +183,11 @@ mount_recopiladores <- function(pr) {
                                        reemplazo = body[["reemplazo"]], muestra = body[["muestra"]], backup = body[["backup"]],
                                        responsables = body[["responsables"]], status = body[["status"]],
                                        expected_revision = body[["expected_revision"]],
-                                       observacion = body[["observacion"]], sensibles = body[["sensibles"]])
+                                       observacion = body[["observacion"]], sensibles = body[["sensibles"]],
+                                       fecha_campo = body[["fecha_campo"]], enlace_encuesta = body[["enlace_encuesta"]],
+                                       mas_informacion = body[["mas_informacion"]], speech_whatsapp = body[["speech_whatsapp"]],
+                                       telefono_encuesta = body[["telefono_encuesta"]], columnas = body[["columnas"]],
+                                       opciones = body[["opciones"]])
     })) |>
     plumber::pr_post("/api/recopiladores/campaigns/telefonica/plantilla", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

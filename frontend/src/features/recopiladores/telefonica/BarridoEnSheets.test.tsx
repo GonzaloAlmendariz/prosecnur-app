@@ -39,7 +39,7 @@ describe("el estado del barrido que manda la config (revamp v5)", () => {
     expect(e).toEqual({ construido: true, url: "https://x", pestana: "Barrido", actualizado_en: "2026-11-02T15:00:00Z", conectado_en_monitoreo: true });
   });
 
-  it("los pasos dicen qué está hecho y el de pegar casos no finge estado", () => {
+  it("el libro de barrido reemplaza los pasos y las reglas que repetían el Léeme (etapa 4)", () => {
     const config = normalizarConfigTelefonica({
       campaign_id: "telefonica.principal", llave: "Código", muestra: 1240, backup: 300, telefonos: 2,
       barrido: { construido: true, url: "https://x", pestana: "Barrido", conectado_en_monitoreo: false },
@@ -50,8 +50,9 @@ describe("el estado del barrido que manda la config (revamp v5)", () => {
       </MemoryRouter>,
     );
     expect(html).toContain("Abrir el Sheets");
-    expect(html).toContain("1,240 casos y 300 de respaldo declarados");
-    expect(html).toContain("En el Sheets");
-    expect(html).toContain("Ir a Insumos › Fuentes");
+    expect(html).toContain('aria-label="Hojas del libro"');
+    expect(html).toContain("Crear las pestañas que falten");
+    expect(html).not.toContain("Reglas del documento");
+    expect(html).not.toContain("casos y 300 de respaldo declarados");
   });
 });

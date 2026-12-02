@@ -37,14 +37,14 @@
   estado
 }
 
-test_that("un documento vacío recibe las cuatro pestañas, con la base sin datos personales ni sensibles", {
+test_that("un documento vacío recibe las cuatro pestañas del libro, con la base sin datos personales ni sensibles", {
   sid <- .mbs_sesion(); on.exit(session_delete(sid), add = TRUE)
   g <- .mbs_doble()
   r <- collection_telefonica_sheets_sembrar(sid, enlace = "https://docs.google.com/spreadsheets/d/AbC123_x/edit#gid=0")
   expect_identical(r$spreadsheet_id, "AbC123_x")
   expect_identical(vapply(r$hojas, `[[`, "", "accion"), c("sembrada", "sembrada", "sembrada", "sembrada"))
-  expect_identical(vapply(r$hojas, `[[`, "", "hoja"), c("Barrido", "Listas", "Información", "Léeme"))
-  expect_setequal(g$tabs, c("Barrido", "Listas", "Información", "Léeme"))
+  expect_identical(vapply(r$hojas, `[[`, "", "hoja"), c("Barrido", "Información", "Incidencias", "Listas"))
+  expect_setequal(g$tabs, c("Barrido", "Información", "Incidencias", "Listas"))
 
   valores <- Filter(function(w) identical(w$tipo, "values"), g$escrituras)[[1]]$body$data
   barrido <- valores[[1]]$values
@@ -58,20 +58,21 @@ test_that("un documento vacío recibe las cuatro pestañas, con la base sin dato
   expect_identical(vapply(barrido[-1], function(f) f[[1]], ""), as.character(1:5))
   expect_identical(vapply(barrido[-1], function(f) f[[match("Origen", cabecera)]], ""), c("Muestra", "Muestra", "Muestra", "Backup", "Backup"))
   expect_true(all(vapply(barrido[-1], function(f) f[[match("Nombre", cabecera)]], "") == ""))
-  # El Léeme dice que de lo personal sólo van nombre y teléfono, y nombra lo sensible que quedó fuera.
-  leeme <- unlist(Filter(function(d) identical(d$range, "'Léeme'"), valores)[[1]]$values)
-  expect_true(any(grepl("sólo nombre y teléfono", leeme, fixed = TRUE)))
-  expect_true(any(grepl("no están Estatus Legal", leeme, fixed = TRUE)))
-  expect_true(any(grepl("\"Información\"", leeme, fixed = TRUE)))
-  # Información: cada Status con su definición, la misma tabla del libro.
+  # Sin Léeme (ADR 0155 §4): ningún pedido lo nombra.
+  expect_false(any(vapply(valores, function(d) grepl("Léeme", d$range, fixed = TRUE), TRUE)))
+  # Información: los cuatro campos, una fila en blanco y cada Status con su definición, la misma tabla del libro.
   info <- Filter(function(d) identical(d$range, "'Información'"), valores)[[1]]$values
-  expect_identical(unlist(info[[1]]), c("Status", "Definición"))
-  expect_length(info, 15L)
-  expect_identical(unlist(info[[3]]), c("Efectivo", "Encuestas realizadas."))
+  expect_identical(vapply(info[1:4], function(f) f[[1]], ""), c("Fecha de campo", "Encuesta", "Más información", "Speech de WhatsApp"))
+  expect_identical(unlist(info[[6]]), c("Status", "Definición"))
+  expect_length(info, 20L)
+  expect_identical(unlist(info[[8]]), c("Efectivo", "Encuestas realizadas."))
   # Los desplegables apuntan a «Listas».
   formato <- Filter(function(w) identical(w$tipo, "batch") && any(vapply(w$requests, function(q) !is.null(q$setDataValidation), TRUE)), g$escrituras)
   expect_length(formato, 1L)
-  rangos <- unlist(lapply(formato[[1]]$requests, function(q) q$setDataValidation$rule$condition$values[[1]]$userEnteredValue))
+  rangos <- unlist(lapply(formato[[1]]$requests, function(q) {
+    v <- q$setDataValidation$rule$condition
+    if (identical(v$type, "ONE_OF_RANGE")) v$values[[1]]$userEnteredValue
+  }))
   expect_true(all(startsWith(rangos, "='Listas'!")))
   expect_length(rangos, 3L)  # Status, Responsable y Origen
 })
@@ -83,8 +84,15 @@ test_that("una pestaña que ya existe es del equipo: no recibe ningún pedido", 
   expect_identical(vapply(r$hojas, `[[`, "", "accion"), c("respetada", "sembrada", "sembrada", "sembrada"))
   rangos <- unlist(lapply(Filter(function(w) identical(w$tipo, "values"), g$escrituras), function(w) vapply(w$body$data, `[[`, "", "range")))
   expect_false(any(grepl("Barrido", rangos)))
+  # Ningún pedido de formato apunta a la pestaña "Barrido" que ya existía (sheetId 101).
   todos <- unlist(lapply(Filter(function(w) identical(w$tipo, "batch"), g$escrituras), function(w) w$requests), recursive = FALSE)
-  expect_false(any(vapply(todos, function(q) !is.null(q$setDataValidation) || !is.null(q$repeatCell), TRUE)))
+  hojas_tocadas <- unlist(lapply(todos, function(q) {
+    q <- q[[1]]
+    c(q$range$sheetId, q$protectedRange$range$sheetId, q$filter$range$sheetId, q$properties$sheetId,
+      unlist(lapply(q$rule$ranges, `[[`, "sheetId")))
+  }))
+  expect_false(101L %in% hojas_tocadas)
+  expect_true(length(hojas_tocadas) > 0L)
   # Con todo sembrado, una segunda vez no escribe nada.
   g$escrituras <- list()
   g2 <- collection_telefonica_sheets_sembrar(sid, enlace = "AbC123_x")
@@ -150,10 +158,11 @@ test_that("un solo documento de barrido por estudio: cada telefónica es una pes
   r <- collection_telefonica_sheets_sembrar(sid, "telefonica.egresados-r2", enlace = "")
   expect_identical(r$spreadsheet_id, "DOC1")
   expect_identical(r$pestana, "Barrido egresados-r2")
-  expect_identical(vapply(r$hojas, `[[`, "", "hoja"), c("Barrido egresados-r2", "Listas egresados-r2", "Información egresados-r2", "Léeme"))
-  expect_identical(vapply(r$hojas, `[[`, "", "accion"), c("sembrada", "sembrada", "sembrada", "respetada"))
+  expect_identical(vapply(r$hojas, `[[`, "", "hoja"),
+                   c("Barrido egresados-r2", "Información egresados-r2", "Incidencias egresados-r2", "Listas egresados-r2"))
+  expect_identical(vapply(r$hojas, `[[`, "", "accion"), c("sembrada", "sembrada", "sembrada", "sembrada"))
   rangos <- unlist(lapply(Filter(function(w) identical(w$tipo, "values"), g$escrituras), function(w) vapply(w$body$data, `[[`, "", "range")))
-  expect_false(any(rangos %in% c("'Barrido'", "'Listas'", "'Información'")))
+  expect_false(any(rangos %in% c("'Barrido'", "'Listas'", "'Información'", "'Incidencias'")))
   valid <- unlist(lapply(Filter(function(w) identical(w$tipo, "batch"), g$escrituras), function(w)
     lapply(w$requests, function(q) q$setDataValidation$rule$condition$values[[1]]$userEnteredValue)))
   expect_true(all(startsWith(valid, "='Listas egresados-r2'!")))
@@ -163,13 +172,13 @@ test_that("un solo documento de barrido por estudio: cada telefónica es una pes
   expect_identical(e$code, "E_COLLECTION_BARRIDO_SHEETS_OTRO_DOCUMENTO")
 })
 
-test_that("con un catálogo propio sin definiciones no se siembra Información", {
+test_that("con un catálogo propio sin definiciones Información se siembra igual, con la definición vacía", {
   sid <- .mbs_sesion(); on.exit(session_delete(sid), add = TRUE)
   collection_telefonica_config_put(sid, status = list(list(codigo = "ef", status = "Efectivo", clase = "efectiva")))
   g <- .mbs_doble()
   r <- collection_telefonica_sheets_sembrar(sid, enlace = "AbC123_x")
-  expect_identical(vapply(r$hojas, `[[`, "", "hoja"), c("Barrido", "Listas", "Léeme"))
+  expect_identical(vapply(r$hojas, `[[`, "", "hoja"), c("Barrido", "Información", "Incidencias", "Listas"))
   valores <- Filter(function(w) identical(w$tipo, "values"), g$escrituras)[[1]]$body$data
-  leeme <- unlist(Filter(function(d) identical(d$range, "'Léeme'"), valores)[[1]]$values)
-  expect_false(any(grepl("Información", leeme, fixed = TRUE)))
+  info <- Filter(function(d) identical(d$range, "'Información'"), valores)[[1]]$values
+  expect_identical(unlist(info[[7]]), c("Efectivo", ""))
 })
