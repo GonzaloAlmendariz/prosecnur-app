@@ -112,6 +112,105 @@ export function completarConEstandar(catalogo: readonly StatusDelBarrido[], esta
   return catalogo.map((s) => copiaDeStatus(s, s.definicion ? {} : { definicion: indice.get(s.codigo) ?? "" }));
 }
 
+// ---- Guardado en cola --------------------------------------------------------------------------------------
+// El PUT lleva la revisión leída: dos a la vez se pisarían. Lo que se confirma mientras uno viaja espera en la
+// cola y sale en el siguiente, ya con la revisión nueva. La cola guarda operaciones y no catálogos: se aplican
+// sobre el catálogo que devolvió R, así que un PUT rechazado no arrastra su cambio al siguiente, y lo que
+// esperaba detrás de él (que nunca se envió) sigue en la cola.
+
+export type OperacionDeStatus =
+  | { tipo: "clase"; codigo: string; clase: ClaseDeStatus }
+  | { tipo: "definicion"; codigo: string; texto: string }
+  | { tipo: "estandar"; estandar: readonly DefinicionEstandar[] };
+
+function aplicarOperacion(catalogo: StatusDelBarrido[], op: OperacionDeStatus): StatusDelBarrido[] {
+  if (op.tipo === "clase") return moverDeClase(catalogo, op.codigo, op.clase) ?? catalogo;
+  if (op.tipo === "estandar") return completarConEstandar(catalogo, op.estandar) ?? catalogo;
+  const cambio = definirStatus(catalogo, op.codigo, op.texto);
+  return cambio && "catalogo" in cambio ? cambio.catalogo : catalogo;
+}
+
+/** El catálogo con las operaciones aplicadas en orden. Cada una es idempotente: aplicarla dos veces no cambia nada. */
+export function aplicarOperaciones(catalogo: readonly StatusDelBarrido[], ops: readonly OperacionDeStatus[]): StatusDelBarrido[] {
+  return ops.reduce(aplicarOperacion, [...catalogo]);
+}
+
+/** Si dos catálogos dicen lo mismo, campo por campo y en el mismo orden. */
+export function mismoCatalogo(a: readonly StatusDelBarrido[], b: readonly StatusDelBarrido[]): boolean {
+  return a.length === b.length && a.every((s, i) => {
+    const o = b[i];
+    return s.codigo === o.codigo && s.status === o.status && s.clase === o.clase && s.definicion === o.definicion;
+  });
+}
+
+export type EstadoDelTablero = {
+  /** El status con el editor abierto. */
+  abierto: string | null;
+  /** Las operaciones del PUT que viaja; `null` si no hay ninguno. */
+  enVuelo: readonly OperacionDeStatus[] | null;
+  /** Lo confirmado que todavía no salió. */
+  cola: readonly OperacionDeStatus[];
+  /** Por código, cada definición que R rechazó y por qué: la tarjeta la conserva hasta guardarla o descartarla. */
+  rechazos: Readonly<Record<string, DefinicionRechazada>>;
+};
+
+/** El texto escrito y la causa que dio R; la causa se guarda aquí porque el siguiente guardado borra el error. */
+export type DefinicionRechazada = { texto: string; causa: string };
+
+export type AccionDelTablero =
+  | { tipo: "abrir"; codigo: string | null }
+  | { tipo: "encolar"; operacion: OperacionDeStatus }
+  /** Las operaciones exactas que salieron en el PUT: solo esas dejan la cola. */
+  | { tipo: "enviar"; operaciones: readonly OperacionDeStatus[] }
+  | { tipo: "guardado" }
+  | { tipo: "rechazado"; causa: string }
+  /** Se suelta el texto rechazado de un status (Escape, o se confirma lo que ya guardó R). */
+  | { tipo: "descartar"; codigo: string };
+
+export const TABLERO_INICIAL: EstadoDelTablero = { abierto: null, enVuelo: null, cola: [], rechazos: {} };
+
+type Rechazos = EstadoDelTablero["rechazos"];
+
+function sinRechazo(rechazos: Rechazos, codigo: string): Rechazos {
+  if (!(codigo in rechazos)) return rechazos;
+  const resto = { ...rechazos };
+  delete resto[codigo];
+  return resto;
+}
+
+export function tableroDeStatus(estado: EstadoDelTablero, accion: AccionDelTablero): EstadoDelTablero {
+  switch (accion.tipo) {
+    case "abrir":
+      return { ...estado, abierto: accion.codigo };
+    case "encolar": {
+      const op = accion.operacion;
+      return { ...estado, cola: [...estado.cola, op], rechazos: op.tipo === "definicion" ? sinRechazo(estado.rechazos, op.codigo) : estado.rechazos };
+    }
+    case "enviar":
+      if (estado.enVuelo || !accion.operaciones.length) return estado;
+      return { ...estado, enVuelo: accion.operaciones, cola: estado.cola.filter((op) => !accion.operaciones.includes(op)) };
+    case "guardado":
+      return { ...estado, enVuelo: null };
+    case "descartar":
+      return { ...estado, rechazos: sinRechazo(estado.rechazos, accion.codigo) };
+    case "rechazado": {
+      // R no guardó lo que viajaba. Un cambio de clase se ve volver a su columna junto al error; cada
+      // definición queda en su tarjeta como texto sin guardar, salvo que la cola ya traiga otra más nueva
+      // del mismo status. La cola no se toca: nunca salió y sale con la revisión que se releyó.
+      const pendientes = new Set(estado.cola.flatMap((op) => (op.tipo === "definicion" ? [op.codigo] : [])));
+      const rechazos: Record<string, DefinicionRechazada> = { ...estado.rechazos };
+      let ultima: string | null = null;
+      for (const op of estado.enVuelo ?? []) {
+        if (op.tipo !== "definicion" || pendientes.has(op.codigo)) continue;
+        rechazos[op.codigo] = { texto: op.texto, causa: accion.causa };
+        ultima = op.codigo;
+      }
+      // Se abre la última solo si no hay otro editor abierto: abrirla cerraría uno con texto sin confirmar.
+      return { ...estado, abierto: estado.abierto ?? ultima, enVuelo: null, rechazos };
+    }
+  }
+}
+
 // ---- Operadores ---------------------------------------------------------------------------------------------
 
 const clave = (nombre: string) => nombre.trim().toLocaleLowerCase("es");

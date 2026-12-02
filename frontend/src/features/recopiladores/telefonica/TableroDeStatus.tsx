@@ -5,15 +5,17 @@
 // es el orden del status en la lista.
 //
 // Se guarda con el PUT de la configuración (el catálogo completo, en su orden y con las
-// definiciones). Mientras viaja, la tarjeta se ve ya con el cambio; si R lo rechaza, vuelve
-// y el error de la configuración dice por qué. La definición se guarda al salir del campo,
-// con Enter o con Listo; Escape la descarta.
+// definiciones). Mientras viaja, la tarjeta se ve ya con el cambio y lo que se confirma entre
+// tanto espera en la cola y sale en el PUT siguiente (modeloOrigen, `tableroDeStatus`). Si R
+// lo rechaza, un cambio de clase vuelve y el error de la configuración dice por qué; cada
+// definición rechazada queda en su tarjeta como texto sin guardar, que se reabre con un clic.
+// La definición se guarda al salir del campo, con Enter o con Listo; Escape la descarta.
 //
 // Contrato de Superficie: C1 `material-campo/telefonica/status` (equal): las columnas son
 // pares, comparten alto en todas las filas (C2) y el aire bajo la última tarjeta es de su
 // columna, que es la zona donde se suelta (C3). El scroll es del panel de la sección (C4).
 
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useReducer, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   closestCenter,
@@ -43,6 +45,7 @@ import { DEFINICION_DE_STATUS_MAX } from "../../../api/materialTelefonica";
 import { GripVertical, ListChecks, Plus } from "../../../vendor/lucide-react";
 import {
   agruparPorClase,
+  aplicarOperaciones,
   avisoDeDefinicion,
   claseDelDestino,
   CLASES_DE_STATUS,
@@ -50,9 +53,14 @@ import {
   definirStatus,
   DESCRIPCION_DE_CLASE,
   idDeColumna,
+  mismoCatalogo,
   moverDeClase,
   porCompletarConEstandar,
   ROTULO_DE_CLASE,
+  TABLERO_INICIAL,
+  tableroDeStatus,
+  type DefinicionRechazada,
+  type OperacionDeStatus,
   type StatusEnColumna,
 } from "./modeloOrigen";
 import "./origen.css";
@@ -64,8 +72,8 @@ type Props = {
   guardar: (cambio: { status: StatusDelBarrido[] }) => Promise<boolean>;
 };
 
-/** Lo que pasó al confirmar una definición: la tarjeta se cierra salvo con error o con otro guardado en curso. */
-type ResultadoDeDefinicion = "guardada" | "igual" | "ocupado" | { error: string };
+/** Lo que pasó al confirmar una definición: la tarjeta se cierra salvo con error. */
+type ResultadoDeDefinicion = "encolada" | "igual" | { error: string };
 
 const OPCIONES_DE_CLASE = CLASES_DE_STATUS.map((c) => ({ value: c, label: ROTULO_DE_CLASE[c] }));
 
@@ -95,38 +103,61 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: saltoDeColumna }),
   );
-  // Lo que viaja al backend se ve ya en su columna; al volver la respuesta manda la config.
-  const [enVuelo, setEnVuelo] = useState<StatusDelBarrido[] | null>(null);
+  const [estado, despachar] = useReducer(tableroDeStatus, TABLERO_INICIAL);
+  const { abierto, enVuelo, cola, rechazos } = estado;
   const [arrastrado, setArrastrado] = useState<string | null>(null);
-  const [abierto, setAbierto] = useState<string | null>(null);
-  const catalogo = enVuelo ?? config.status;
+  // Lo que viaja y lo que espera se ve ya en su columna; al volver la respuesta manda la config.
+  const catalogo = useMemo(() => aplicarOperaciones(config.status, [...(enVuelo ?? []), ...cola]), [config.status, enVuelo, cola]);
   const grupos = useMemo(() => agruparPorClase(catalogo), [catalogo]);
   const nombreDe = (codigo: string) => catalogo.find((s) => s.codigo === codigo)?.status ?? codigo;
+  const abrir = (codigo: string | null) => despachar({ tipo: "abrir", codigo });
+  const encolar = (operacion: OperacionDeStatus) => despachar({ tipo: "encolar", operacion });
 
-  // Un solo guardado a la vez: el PUT lleva la revisión leída y un segundo pisaría al primero.
-  const enviar = (nuevo: StatusDelBarrido[]): boolean => {
-    if (guardando || enVuelo) return false;
-    setEnVuelo(nuevo);
-    void guardar({ status: nuevo }).finally(() => setEnVuelo(null));
-    return true;
-  };
+  // Un solo PUT a la vez: lleva la revisión leída y un segundo pisaría al primero. La marca se pone antes de
+  // llamar a `guardar`, sin esperar al render: un cambio que llega entre la respuesta y este efecto no abre
+  // un segundo PUT con la misma revisión, espera en la cola. `enviar` lleva las operaciones exactas que
+  // salieron. `guardar` responde cuando la config ya trae la revisión nueva (o la releída tras un rechazo),
+  // así que el envío siguiente corre con el `guardar` y el catálogo de ese render.
+  const enviando = useRef(false);
+  // El error del último render: al volver un rechazo, el hook ya lo puso (antes de releer la configuración).
+  const ultimoError = useRef(error);
+  ultimoError.current = error;
+  useEffect(() => {
+    if (enviando.current || enVuelo || guardando || !cola.length) return;
+    const operaciones = cola;
+    const nuevo = aplicarOperaciones(config.status, operaciones);
+    despachar({ tipo: "enviar", operaciones });
+    if (mismoCatalogo(nuevo, config.status)) {
+      despachar({ tipo: "guardado" });
+      return;
+    }
+    enviando.current = true;
+    const terminar = (ok: boolean) => {
+      enviando.current = false;
+      despachar(ok ? { tipo: "guardado" } : { tipo: "rechazado", causa: ultimoError.current });
+    };
+    guardar({ status: nuevo }).then(terminar, () => terminar(false));
+  }, [enVuelo, guardando, cola, config.status, guardar]);
 
   const mover = (codigo: string, clase: ClaseDeStatus) => {
-    const nuevo = moverDeClase(catalogo, codigo, clase);
-    if (nuevo) enviar(nuevo);
+    if (moverDeClase(catalogo, codigo, clase)) encolar({ tipo: "clase", codigo, clase });
   };
 
   const definir = (codigo: string, texto: string): ResultadoDeDefinicion => {
     const cambio = definirStatus(catalogo, codigo, texto);
-    if (!cambio) return "igual";
+    if (!cambio) {
+      // Confirmar lo que R ya tiene suelta el texto rechazado de ese status.
+      despachar({ tipo: "descartar", codigo });
+      return "igual";
+    }
     if ("error" in cambio) return cambio;
-    return enviar(cambio.catalogo) ? "guardada" : "ocupado";
+    encolar({ tipo: "definicion", codigo, texto });
+    return "encolada";
   };
 
   const porCompletar = porCompletarConEstandar(catalogo, config.definiciones_estandar);
   const completar = () => {
-    const nuevo = completarConEstandar(catalogo, config.definiciones_estandar);
-    if (nuevo) enviar(nuevo);
+    if (completarConEstandar(catalogo, config.definiciones_estandar)) encolar({ tipo: "estandar", estandar: config.definiciones_estandar });
   };
 
   const alSoltar = ({ active, over }: DragEndEvent) => {
@@ -149,7 +180,6 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
         <PulsoButton
           variant="secondary"
           size="sm"
-          disabled={guardando || Boolean(enVuelo)}
           title={`Completa ${formatoConteo(porCompletar)} status sin definición; lo escrito no cambia.`}
           onClick={completar}
         >
@@ -165,7 +195,7 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
       <DndContext
         sensors={sensores}
         collisionDetection={colision}
-        onDragStart={({ active }: DragStartEvent) => { setAbierto(null); setArrastrado(String(active.id)); }}
+        onDragStart={({ active }: DragStartEvent) => { abrir(null); setArrastrado(String(active.id)); }}
         onDragEnd={alSoltar}
         onDragCancel={() => setArrastrado(null)}
         accessibility={{
@@ -184,9 +214,11 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
               key={clase}
               clase={clase}
               status={grupos[clase]}
-              bloqueado={guardando}
               abierto={abierto}
-              onAbrir={setAbierto}
+              rechazos={rechazos}
+              error={error}
+              onAbrir={abrir}
+              onDescartar={(codigo) => despachar({ tipo: "descartar", codigo })}
               onClase={mover}
               onDefinir={definir}
             />
@@ -205,7 +237,8 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
           document.body,
         )}
       </DndContext>
-      {error ? <p className="rec-terr-error" role="alert">{error}</p> : null}
+      {/* Con el editor de una definición rechazada abierto, la causa va en él. */}
+      {error && !(abierto && abierto in rechazos) ? <p className="rec-terr-error" role="alert">{error}</p> : null}
     </Panel>
   );
 }
@@ -213,14 +246,16 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
 type PropsColumna = {
   clase: ClaseDeStatus;
   status: StatusEnColumna[];
-  bloqueado: boolean;
   abierto: string | null;
+  rechazos: Readonly<Record<string, DefinicionRechazada>>;
+  error: string;
+  onDescartar: (codigo: string) => void;
   onAbrir: (codigo: string | null) => void;
   onClase: (codigo: string, clase: ClaseDeStatus) => void;
   onDefinir: (codigo: string, texto: string) => ResultadoDeDefinicion;
 };
 
-function ColumnaDeClase({ clase, status, bloqueado, abierto, onAbrir, onClase, onDefinir }: PropsColumna) {
+function ColumnaDeClase({ clase, status, abierto, rechazos, error, onAbrir, onDescartar, onClase, onDefinir }: PropsColumna) {
   const zona = useDroppable({ id: idDeColumna(clase) });
   const titulo = `rec-tel-st-${clase}`;
   return (
@@ -240,7 +275,17 @@ function ColumnaDeClase({ clase, status, bloqueado, abierto, onAbrir, onClase, o
       {status.length ? (
         <ul className="rec-tel-st-lista" data-qa-geometry-group={`material-campo/telefonica/status-${clase}`} data-qa-geometry-contract="intrinsic">
           {status.map((s) => (
-            <TarjetaDeStatus key={s.codigo} status={s} bloqueado={bloqueado} abierto={abierto === s.codigo} onAbrir={onAbrir} onClase={onClase} onDefinir={onDefinir} />
+            <TarjetaDeStatus
+              key={s.codigo}
+              status={s}
+              abierto={abierto === s.codigo}
+              rechazado={rechazos[s.codigo]?.texto ?? null}
+              causa={rechazos[s.codigo]?.causa || error}
+              onAbrir={onAbrir}
+              onDescartar={onDescartar}
+              onClase={onClase}
+              onDefinir={onDefinir}
+            />
           ))}
         </ul>
       ) : (
@@ -252,16 +297,28 @@ function ColumnaDeClase({ clase, status, bloqueado, abierto, onAbrir, onClase, o
 
 type PropsTarjeta = {
   status: StatusEnColumna;
-  bloqueado: boolean;
   abierto: boolean;
+  /** El texto de una definición que R rechazó; la tarjeta lo muestra sin guardar y el editor se abre con él. */
+  rechazado: string | null;
+  causa: string;
   onAbrir: (codigo: string | null) => void;
+  onDescartar: (codigo: string) => void;
   onClase: (codigo: string, clase: ClaseDeStatus) => void;
   onDefinir: (codigo: string, texto: string) => ResultadoDeDefinicion;
 };
 
-function TarjetaDeStatus({ status, bloqueado, abierto, onAbrir, onClase, onDefinir }: PropsTarjeta) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id: status.codigo, disabled: bloqueado });
+function TarjetaDeStatus({ status, abierto, rechazado, causa, onAbrir, onDescartar, onClase, onDefinir }: PropsTarjeta) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id: status.codigo });
   const idDefinicion = useId();
+  // Al cerrar el editor con Escape, Enter o Listo el campo desaparece y el foco cae al documento: vuelve a
+  // la tarjeta. Si el cierre vino de abrir otra tarjeta o de un arrastre, el foco ya está en otro sitio.
+  const cuerpo = useRef<HTMLButtonElement>(null);
+  const estabaAbierta = useRef(abierto);
+  useEffect(() => {
+    const perdido = document.activeElement === null || document.activeElement === document.body;
+    if (estabaAbierta.current && !abierto && perdido) cuerpo.current?.focus();
+    estabaAbierta.current = abierto;
+  }, [abierto]);
   return (
     <li ref={setNodeRef} data-qa-geometry-member className={`rec-tel-st-tarjeta${isDragging ? " is-arrastrando" : ""}${abierto ? " is-abierta" : ""}`}>
       <button
@@ -276,9 +333,18 @@ function TarjetaDeStatus({ status, bloqueado, abierto, onAbrir, onClase, onDefin
         <GripVertical size={13} aria-hidden />
       </button>
       {abierto ? (
-        <EdicionDeStatus status={status} bloqueado={bloqueado} onCerrar={() => onAbrir(null)} onClase={onClase} onDefinir={onDefinir} />
+        <EdicionDeStatus
+          status={status}
+          rechazado={rechazado}
+          causa={rechazado === null ? "" : causa}
+          onCerrar={() => onAbrir(null)}
+          onDescartar={() => onDescartar(status.codigo)}
+          onClase={onClase}
+          onDefinir={onDefinir}
+        />
       ) : (
         <button
+          ref={cuerpo}
           type="button"
           className="rec-tel-st-cuerpo"
           aria-label={`${status.orden}. ${status.status}, editar clase y definición`}
@@ -286,7 +352,13 @@ function TarjetaDeStatus({ status, bloqueado, abierto, onAbrir, onClase, onDefin
           onClick={() => onAbrir(status.codigo)}
         >
           <span className="rec-tel-st-nombre"><span className="rec-tel-st-num">{status.orden}</span>{status.status}</span>
-          <span id={idDefinicion} className={`rec-tel-st-definicion${status.definicion ? "" : " is-vacia"}`}>{status.definicion || "Sin definición"}</span>
+          {rechazado !== null ? (
+            <span id={idDefinicion} className="rec-tel-st-definicion is-sin-guardar">
+              <span className="rec-tel-st-sin-guardar">Sin guardar</span> {rechazado}
+            </span>
+          ) : (
+            <span id={idDefinicion} className={`rec-tel-st-definicion${status.definicion ? "" : " is-vacia"}`}>{status.definicion || "Sin definición"}</span>
+          )}
         </button>
       )}
     </li>
@@ -295,24 +367,27 @@ function TarjetaDeStatus({ status, bloqueado, abierto, onAbrir, onClase, onDefin
 
 type PropsEdicion = {
   status: StatusEnColumna;
-  bloqueado: boolean;
+  rechazado: string | null;
+  causa: string;
   onCerrar: () => void;
+  onDescartar: () => void;
   onClase: (codigo: string, clase: ClaseDeStatus) => void;
   onDefinir: (codigo: string, texto: string) => ResultadoDeDefinicion;
 };
 
-function EdicionDeStatus({ status, bloqueado, onCerrar, onClase, onDefinir }: PropsEdicion) {
-  const [borrador, setBorrador] = useState(status.definicion);
+function EdicionDeStatus({ status, rechazado, causa, onCerrar, onDescartar, onClase, onDefinir }: PropsEdicion) {
+  const [borrador, setBorrador] = useState(rechazado ?? status.definicion);
   // Escape cierra sin guardar: el blur que llega al desmontar el campo no debe guardar lo descartado.
   const descartado = useRef(false);
   const idAviso = useId();
+  const idCausa = useId();
   const aviso = avisoDeDefinicion(borrador);
   const largo = borrador.trim().length;
 
   const confirmar = (cerrar: boolean) => {
     if (descartado.current || aviso) return;
     const r = onDefinir(status.codigo, borrador);
-    if (cerrar && (r === "guardada" || r === "igual")) onCerrar();
+    if (cerrar && typeof r === "string") onCerrar();
   };
 
   const alTeclear = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -320,6 +395,7 @@ function EdicionDeStatus({ status, bloqueado, onCerrar, onClase, onDefinir }: Pr
       e.preventDefault();
       e.stopPropagation();
       descartado.current = true;
+      onDescartar();
       onCerrar();
     } else if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -336,7 +412,7 @@ function EdicionDeStatus({ status, bloqueado, onCerrar, onClase, onDefinir }: Pr
         lineasMaximas={5}
         className="rec-tel-st-campo"
         aria-label={`Definición de ${status.status}`}
-        aria-describedby={idAviso}
+        aria-describedby={rechazado !== null ? `${idAviso} ${idCausa}` : idAviso}
         placeholder="Sin definición"
         invalid={Boolean(aviso)}
         value={borrador}
@@ -346,14 +422,18 @@ function EdicionDeStatus({ status, bloqueado, onCerrar, onClase, onDefinir }: Pr
         onBlur={() => confirmar(false)}
       />
       <span id={idAviso} className={`rec-tel-st-contador${aviso ? " is-excedido" : ""}`}>
-        {aviso ? <span role="alert">{aviso}</span> : `${formatoConteo(largo)} de ${DEFINICION_DE_STATUS_MAX}`}
+        {aviso ?? `${formatoConteo(largo)} de ${DEFINICION_DE_STATUS_MAX}`}
       </span>
+      {/* El aviso visible cambia con cada tecla; el lector de pantalla oye solo el cruce del límite. */}
+      <span className="pulso-sr-only" aria-live="polite">
+        {aviso ? `La definición pasa de ${DEFINICION_DE_STATUS_MAX} caracteres.` : ""}
+      </span>
+      {rechazado !== null ? <p id={idCausa} className="rec-tel-st-causa" role="alert">{causa ? `No se guardó. ${causa}` : "No se guardó."}</p> : null}
       <PulsoSelect
         size="sm"
         ariaLabel={`Clase de ${status.status}`}
         value={status.clase}
         options={OPCIONES_DE_CLASE}
-        disabled={bloqueado}
         onValueChange={(v) => onClase(status.codigo, v as ClaseDeStatus)}
       />
       <PulsoButton variant="primary" size="sm" disabled={Boolean(aviso)} onClick={() => confirmar(true)}>Listo</PulsoButton>

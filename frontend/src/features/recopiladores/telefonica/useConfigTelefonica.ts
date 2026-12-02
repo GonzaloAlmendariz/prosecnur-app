@@ -1,5 +1,6 @@
 // La configuración de la campaña telefónica (P10): se lee al abrir y se guarda con la
-// revisión leída; tras un 409 se relee para no pisar un cambio ajeno.
+// revisión leída; tras un guardado rechazado se relee para no pisar un cambio ajeno, y
+// `guardando` dura hasta que la relectura llega.
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -43,7 +44,13 @@ export function useConfigTelefonica(campaignId: string) {
       return true;
     } catch (e: unknown) {
       setError(mensaje(e, "No se pudo guardar la configuración."));
-      void apiMaterialTelefonicaConfig(campaignId).then(setConfig).catch(() => undefined);
+      // Se relee antes de soltar `guardando` y de responder: un PUT confirmado mientras tanto saldría con la
+      // revisión vieja y chocaría otra vez. Si la relectura falla, queda a la vista el error del guardado.
+      try {
+        setConfig(await apiMaterialTelefonicaConfig(campaignId));
+      } catch {
+        // El error del guardado ya explica el fallo; la configuración anterior sigue en pantalla.
+      }
       return false;
     } finally {
       setGuardando(false);

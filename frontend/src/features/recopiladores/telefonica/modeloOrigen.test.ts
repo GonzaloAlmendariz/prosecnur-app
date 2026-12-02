@@ -4,6 +4,12 @@ import { normalizarConfigTelefonica, type DefinicionEstandar, type StatusDelBarr
 import {
   agregarOperador,
   agruparPorClase,
+  aplicarOperaciones,
+  mismoCatalogo,
+  TABLERO_INICIAL,
+  tableroDeStatus,
+  type EstadoDelTablero,
+  type OperacionDeStatus,
   avisoDeDefinicion,
   claseDelDestino,
   completarConEstandar,
@@ -128,5 +134,83 @@ describe("lista de operadores", () => {
 
   it("quitar saca sólo a ese operador", () => {
     expect(quitarOperador(LISTA, "Ana Torres")).toEqual(["Luis Rojas"]);
+  });
+});
+
+describe("guardado en cola del tablero de status", () => {
+  const ESTANDAR: DefinicionEstandar[] = [{ codigo: "apagado", status: "Apagado", definicion: "Números con el celular apagado." }];
+  const definir = (codigo: string, texto: string): OperacionDeStatus => ({ tipo: "definicion", codigo, texto });
+
+  it("aplica las operaciones en orden, cada una idempotente, y copia los cuatro campos", () => {
+    const ops: OperacionDeStatus[] = [
+      { tipo: "clase", codigo: "rechazo", clase: "invalido" },
+      definir("efectivo", "  Encuesta completa.  "),
+      { tipo: "estandar", estandar: ESTANDAR },
+    ];
+    const una = aplicarOperaciones(CATALOGO, ops);
+    expect(una.find((s) => s.codigo === "rechazo")?.clase).toBe("invalido");
+    expect(una.find((s) => s.codigo === "efectivo")?.definicion).toBe("Encuesta completa.");
+    expect(una.find((s) => s.codigo === "apagado")?.definicion).toBe("Números con el celular apagado.");
+    expect(mismoCatalogo(aplicarOperaciones(una, ops), una)).toBe(true);
+    expect(mismoCatalogo(aplicarOperaciones(CATALOGO, []), CATALOGO)).toBe(true);
+    expect(mismoCatalogo(una, CATALOGO)).toBe(false);
+  });
+
+  it("una definición demasiado larga en la cola no cambia el catálogo", () => {
+    expect(mismoCatalogo(aplicarOperaciones(CATALOGO, [definir("efectivo", "x".repeat(301))]), CATALOGO)).toBe(true);
+  });
+
+  it("enviar saca de la cola solo las operaciones que salieron; lo que llegó después espera", () => {
+    const uno = definir("apagado", "Uno");
+    let e: EstadoDelTablero = tableroDeStatus(TABLERO_INICIAL, { tipo: "encolar", operacion: uno });
+    const salieron = e.cola;
+    // Un cambio llega entre que el efecto lee la cola y el reducer procesa el envío.
+    const tarde: OperacionDeStatus = { tipo: "clase", codigo: "rechazo", clase: "invalido" };
+    e = tableroDeStatus(e, { tipo: "encolar", operacion: tarde });
+    e = tableroDeStatus(e, { tipo: "enviar", operaciones: salieron });
+    expect(e.enVuelo).toEqual([uno]);
+    expect(e.cola).toEqual([tarde]);
+    // Con uno en vuelo no sale otro.
+    expect(tableroDeStatus(e, { tipo: "enviar", operaciones: e.cola })).toBe(e);
+    e = tableroDeStatus(e, { tipo: "guardado" });
+    e = tableroDeStatus(e, { tipo: "enviar", operaciones: e.cola });
+    expect(e.enVuelo).toEqual([tarde]);
+    expect(e.cola).toEqual([]);
+  });
+
+  it("un PUT rechazado conserva cada definición con su causa, deja la cola y abre la última si no hay editor", () => {
+    let e: EstadoDelTablero = tableroDeStatus(TABLERO_INICIAL, { tipo: "encolar", operacion: definir("apagado", "Uno") });
+    e = tableroDeStatus(e, { tipo: "encolar", operacion: definir("efectivo", "Dos") });
+    e = tableroDeStatus(e, { tipo: "enviar", operaciones: e.cola });
+    const espera = definir("rechazo", "Tres");
+    e = tableroDeStatus(e, { tipo: "encolar", operacion: espera });
+    e = tableroDeStatus(e, { tipo: "rechazado", causa: "Revisión vieja." });
+    expect(e).toEqual({
+      abierto: "efectivo",
+      enVuelo: null,
+      cola: [espera],
+      rechazos: { apagado: { texto: "Uno", causa: "Revisión vieja." }, efectivo: { texto: "Dos", causa: "Revisión vieja." } },
+    });
+    // Volver a confirmar o descartar suelta ese rechazo; abrir otro status no lo toca.
+    expect(tableroDeStatus(e, { tipo: "encolar", operacion: definir("efectivo", "Dos.") }).rechazos).not.toHaveProperty("efectivo");
+    expect(tableroDeStatus(e, { tipo: "descartar", codigo: "apagado" }).rechazos).not.toHaveProperty("apagado");
+    expect(tableroDeStatus(e, { tipo: "abrir", codigo: "rechazo" }).rechazos).toEqual(e.rechazos);
+  });
+
+  it("con otro editor abierto, el rechazo no lo cierra; una definición más nueva en la cola gana a la rechazada", () => {
+    let e: EstadoDelTablero = tableroDeStatus(TABLERO_INICIAL, { tipo: "encolar", operacion: definir("apagado", "Uno") });
+    e = tableroDeStatus(e, { tipo: "enviar", operaciones: e.cola });
+    e = tableroDeStatus(e, { tipo: "encolar", operacion: definir("apagado", "Uno corregido") });
+    e = tableroDeStatus(e, { tipo: "abrir", codigo: "rechazo" });
+    e = tableroDeStatus(e, { tipo: "rechazado", causa: "x" });
+    expect(e.abierto).toBe("rechazo");
+    expect(e.rechazos).toEqual({});
+    expect(e.cola).toEqual([definir("apagado", "Uno corregido")]);
+  });
+
+  it("un cambio de clase rechazado vuelve sin abrir editor", () => {
+    let e = tableroDeStatus(TABLERO_INICIAL, { tipo: "encolar", operacion: { tipo: "clase", codigo: "rechazo", clase: "invalido" } });
+    e = tableroDeStatus(tableroDeStatus(e, { tipo: "enviar", operaciones: e.cola }), { tipo: "rechazado", causa: "x" });
+    expect(e).toEqual(TABLERO_INICIAL);
   });
 });

@@ -232,6 +232,21 @@
   font-style: italic;
 }
 
+/* Una definición que R rechazó: la tarjeta muestra el texto escrito y lo marca hasta guardarlo o descartarlo. */
+.rec-tel-st-definicion.is-sin-guardar { color: var(--pulso-text); }
+
+.rec-tel-st-sin-guardar {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 0 6px;
+  border: 1px solid var(--pulso-danger-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-danger-bg);
+  color: var(--pulso-danger-fg);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .rec-tel-st-campo { width: 100%; }
 
 .rec-tel-st-contador {
@@ -246,6 +261,20 @@
 .rec-tel-st-contador.is-excedido {
   color: var(--pulso-danger-fg);
   text-align: left;
+}
+
+/* La causa de un guardado rechazado, en la caja de error de la casa a escala de la tarjeta. */
+.rec-tel-st-causa {
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--pulso-danger-border);
+  border-radius: 7px;
+  background: var(--pulso-danger-bg);
+  color: var(--pulso-danger-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Operadores: tarjetas pares ---------------------------------------------------------- */
