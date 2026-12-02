@@ -406,3 +406,36 @@ test_that("libro aparte sin documento: generar crea el Sheets de supervisión en
   expect_identical(r2$spreadsheet_id, "SUP1")
   expect_length(llamadas, n)
 })
+
+test_that("libro aparte: si el traslado a la carpeta falla, el documento ya quedó guardado y el reintento no crea otro", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "planner", list(schema = PLANNER_SCHEMA, revision = 1L, declarado_en = list(estudio = "2026-12-01T09:00:00Z"),
+                                   estudio = list(nombre = "DCI de prueba")))
+  .tsup_doble()
+  llamadas <- list(); falla <- TRUE
+  local_mocked_bindings(
+    .cdr_token = function() "token-prueba",
+    .monitoreo_google_api_once = function(url, method = "GET", body = NULL, token = NULL) {
+      llamadas[[length(llamadas) + 1L]] <<- list(url = url, method = method)
+      if (startsWith(url, "https://www.googleapis.com/drive/v3/files?q=")) return(list(status_code = 200L, parsed = list(files = list(list(id = "CARPETA1")))))
+      if (identical(url, "https://sheets.googleapis.com/v4/spreadsheets")) {
+        return(list(status_code = 200L, parsed = list(spreadsheetId = "SUP1", sheets = list(list(properties = list(sheetId = 0L))))))
+      }
+      if (grepl("fields=parents$", url)) return(list(status_code = 200L, parsed = list(parents = list("RAIZ0"))))
+      if (identical(method, "PATCH") && falla) return(list(status_code = 500L, parsed = list(error = list(message = "caído"))))
+      list(status_code = 200L, parsed = list(id = "SUP1"))
+    }
+  )
+  e <- tryCatch(collection_telefonica_supervision_sheets_generar(sid, .tsup_tel, "corte-2026-11-23"), error = function(e) e)
+  expect_s3_class(e, "error")
+  guardado <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(guardado$spreadsheet_id, "SUP1")
+  creaciones <- function() sum(vapply(llamadas, function(l) identical(l$url, "https://sheets.googleapis.com/v4/spreadsheets") && identical(l$method, "POST"), TRUE))
+  expect_identical(creaciones(), 1L)
+  falla <- FALSE
+  r <- collection_telefonica_supervision_sheets_generar(sid, .tsup_tel, "corte-2026-11-23")
+  expect_identical(r$spreadsheet_id, "SUP1")
+  expect_identical(creaciones(), 1L)
+  expect_true(any(vapply(llamadas, function(l) identical(l$method, "PATCH") && grepl("addParents=CARPETA1", l$url, fixed = TRUE), TRUE)))
+  expect_null(.mts_config(session_get(sid), .tsup_tel)$traslado_pendiente)
+})

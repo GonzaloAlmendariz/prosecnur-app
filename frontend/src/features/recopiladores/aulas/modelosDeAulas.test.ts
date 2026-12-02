@@ -79,6 +79,16 @@ describe("enlaceDeAcceso", () => {
     expect(enlaceDeAcceso(binding({ c: "  " }), despliegue("kobo")).causa).toMatch(/Falta el código/);
   });
 
+  it("usa la url del motor, su causa cuando es null, y arma solo si el backend no trae los campos", () => {
+    const b = binding({ c: "1" });
+    const d = despliegue("kobo");
+    expect(enlaceDeAcceso({ ...b, url: "https://ee.kobotoolbox.org/x/Z?d%5Bc%5D=9" }, d).url).toBe("https://ee.kobotoolbox.org/x/Z?d%5Bc%5D=9");
+    const sin = enlaceDeAcceso({ ...b, url: null, url_causa: "Falta el código del aula." }, d);
+    expect(sin.url).toBeNull();
+    expect(sin.causa).toBe("Falta el código del aula.");
+    expect(enlaceDeAcceso(b, d).url).toMatch(/^https:\/\/ee\.kobotoolbox\.org/);
+  });
+
   it("codifica como URLencode(reserved = TRUE)", () => {
     expect(codificarComoR("a!b'(c)*")).toBe("a%21b%27%28c%29%2A");
   });

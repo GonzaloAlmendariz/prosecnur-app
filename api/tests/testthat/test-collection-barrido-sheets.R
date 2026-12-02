@@ -343,3 +343,17 @@ test_that("HTTP: POST /sheets/drive genera y responde el documento y su carpeta"
   expect_identical(out$url, "https://docs.google.com/spreadsheets/d/NUEVO1/edit")
   expect_identical(out$carpeta$url, "https://drive.google.com/drive/folders/CARPETA1")
 })
+
+test_that("Información queda protegida entera en el Sheets, también la de una campaña con sufijo", {
+  sid <- .mbs_sesion(); on.exit(session_delete(sid), add = TRUE)
+  g <- .mbs_doble()
+  collection_telefonica_sheets_sembrar(sid, enlace = "DOC1")
+  pedidos <- unlist(lapply(Filter(function(w) identical(w$tipo, "batch"), g$escrituras), function(w) w$requests), recursive = FALSE)
+  # sheetId del doble: 100 + posición de la pestaña; Información es la segunda.
+  info_id <- 100L + match("Información", g$tabs)
+  hojas <- vapply(Filter(function(q) !is.null(q$addProtectedRange), pedidos), function(q) {
+    r <- q$addProtectedRange$protectedRange$range
+    if (length(r) == 1L) as.character(r$sheetId) else ""
+  }, "")
+  expect_true(as.character(info_id) %in% hojas)
+})

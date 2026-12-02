@@ -64,6 +64,9 @@ export type CollectionAccessBinding = {
   access_kind: "parameterized_link" | "provider_collector" | "recipient_link" | "manual_handoff";
   access_ref?: string | null;
   prefill?: Record<string, string> | null;
+  /** Enlace armado por el motor; `null` con `url_causa` cuando no hay. Ausente en un backend anterior. */
+  url?: string | null;
+  url_causa?: string | null;
   status: string;
 };
 

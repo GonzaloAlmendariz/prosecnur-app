@@ -11,6 +11,7 @@
 //
 // Se lee con normalización defensiva: una fuente sin estos campos (backend anterior) es una fuente como las de antes.
 
+import { enlaceSeguro } from "./materialTelefonica";
 import { lista, registro, texto } from "./normalizarR";
 
 export type OrigenDeFuente = "material" | "manual";
@@ -31,11 +32,6 @@ export type MaterialDeFuente = {
 };
 
 export const LO_TOMA_DE_MATERIAL = "Lo toma de Material";
-
-function enlaceSeguro(valor: unknown): string {
-  const t = texto(valor);
-  return /^https:\/\//i.test(t) ? t : "";
-}
 
 /** Lo que dice una fuente del estado sobre el barrido de Material. Acepta cualquier valor. */
 export function materialDeFuente(fuente: unknown): MaterialDeFuente {

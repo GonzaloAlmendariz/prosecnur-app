@@ -5,6 +5,7 @@
 // política de sensibilidad) pero no la URL armada; aquí se arma igual y, cuando el motor no daría enlace, se dice
 // por qué. `modelosDeAulas.test.ts` lee el motor y falla si su regla cambia sin cambiar esta.
 
+import { enlaceSeguro } from "../../../api/materialTelefonica";
 import type { CollectionAccessBinding, CollectionDeployment } from "../../../api/recopiladores";
 
 export type EnlaceDeAcceso =
@@ -26,6 +27,21 @@ function valores(prefill: CollectionAccessBinding["prefill"]): Array<[string, st
   return Object.entries(prefill ?? {}).map(([k, v]) => [k, v === null || v === undefined ? "" : String(v)]);
 }
 
+/** Lee `url` y `url_causa` de forma defensiva; solo un https cuenta como enlace. */
+function enlaceDelMotor(binding: CollectionAccessBinding): "sin-campos" | { url: string | null; causa: string } {
+  const crudo: unknown = binding;
+  const o = crudo !== null && typeof crudo === "object" ? (crudo as Record<string, unknown>) : {};
+  if (typeof o.url === "string") {
+    const url = enlaceSeguro(o.url);
+    if (url) return { url, causa: "" };
+    return { url: null, causa: typeof o.url_causa === "string" && o.url_causa.trim() ? o.url_causa : "El motor no devolvió un enlace seguro." };
+  }
+  if (o.url === null) {
+    return { url: null, causa: typeof o.url_causa === "string" && o.url_causa.trim() ? o.url_causa : "El acceso no tiene enlace." };
+  }
+  return "sin-campos";
+}
+
 export function enlaceDeAcceso(
   binding: CollectionAccessBinding,
   deployment: Pick<CollectionDeployment, "target" | "sensitivity">,
@@ -35,6 +51,15 @@ export function enlaceDeAcceso(
   const codigo = pares.map(([, v]) => v.trim()).filter(Boolean).join(", ");
   const campo = pares.map(([k]) => k).join(", ");
   const base = { codigo, campo };
+  // El motor ya arma el enlace: si lo trae (o dice por qué no), se usa tal cual.
+  const delMotor = enlaceDelMotor(binding);
+  if (delMotor === "sin-campos") {
+    // Backend anterior: se arma aquí con las piezas del estado.
+  } else if (delMotor.url) {
+    return { ...base, url: delMotor.url, causa: null };
+  } else {
+    return { ...base, url: null, causa: delMotor.causa };
+  }
   const ref = String(binding.access_ref ?? "").trim();
   if (!ref || !/^https?:\/\//i.test(ref)) {
     return { ...base, url: null, causa: "El acceso no trae la dirección del formulario." };

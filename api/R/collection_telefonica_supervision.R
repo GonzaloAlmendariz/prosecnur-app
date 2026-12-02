@@ -67,7 +67,9 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
   list(revision = max(0L, suppressWarnings(as.integer(.mtf_txt(c_$revision))), na.rm = TRUE),
        cortes = cortes, libro = if (libro %in% .MTS_LIBROS) libro else "aparte",
        formulario = .mtf_txt(c_$formulario), encuesta = .mtf_txt(c_$encuesta),
-       spreadsheet_id = .mtf_txt(c_$spreadsheet_id), descartados = length(crudos) - length(cortes))
+       spreadsheet_id = .mtf_txt(c_$spreadsheet_id),
+       traslado_pendiente = if (is.list(c_$traslado_pendiente)) c_$traslado_pendiente else NULL,
+       descartados = length(crudos) - length(cortes))
 }
 
 .mts_nombre <- function(i) paste("Corte", as.character(utils::as.roman(i)))
@@ -194,7 +196,7 @@ collection_telefonica_supervision_get <- function(sid, campaign_id = NULL, hoy =
 
 # La forma guardada de una configuración leída (sin los campos derivados).
 .mts_a_guardar <- function(cfg) {
-  list(revision = cfg$revision,
+  list(revision = cfg$revision, traslado_pendiente = cfg$traslado_pendiente,
        cortes = lapply(cfg$cortes, function(k) list(id = k$id, desde = k$desde, hasta = k$hasta, creado_en = k$creado_en,
                                                     generada = k$generada)),
        libro = cfg$libro, formulario = cfg$formulario, encuesta = cfg$encuesta, spreadsheet_id = cfg$spreadsheet_id,
@@ -386,6 +388,12 @@ collection_telefonica_supervision_sheets <- function(sid, campaign_id = NULL, co
   id
 }
 
+# La carpeta a la que falta mover el documento de supervisión, o NULL si ya está movido.
+.mts_traslado_pendiente <- function(x) {
+  id <- .mtf_txt(x$cfg$traslado_pendiente$carpeta_id)
+  if (nzchar(id)) id else NULL
+}
+
 #' "Generar y subir a Drive" de la base de un corte (ADR 0155 §3, etapa 7). Con el libro aparte y sin documento de
 #' supervisión, lo crea como Sheets nuevo en la carpeta del estudio en Drive y siembra ahí la pestaña del corte; con
 #' documento (creado o pegado) o con el libro dentro, siembra lo que falte como siempre, sin crear otro.
@@ -394,14 +402,26 @@ collection_telefonica_supervision_sheets_generar <- function(sid, campaign_id = 
   x <- .mts_contexto_base(sid, campaign_id, corte)  # sin selección de Monitoreo falla antes de crear nada
   .mts_barrido_id(x$s)
   if (!identical(x$cfg$libro, "aparte") || nzchar(x$cfg$spreadsheet_id)) {
+    traslado <- .mts_traslado_pendiente(x)
+    if (!is.null(traslado)) {
+      # Un intento anterior creó el documento y no llegó a moverlo: se retoma el mismo, sin crear otro.
+      .cdr_mover_a_carpeta(x$cfg$spreadsheet_id, traslado, .cdr_token_operativo("la base de supervisión"))
+      cfg <- x$cfg; cfg$traslado_pendiente <- NULL
+      .mts_guardar(sid, x$id, .mts_a_guardar(cfg))
+    }
     return(c(collection_telefonica_supervision_sheets(sid, x$id, x$k$id), list(creado = FALSE, carpeta = NULL, avisos = list())))
   }
   token <- .cdr_token_operativo("la base de supervisión")
   carpeta <- .cdr_carpeta_del_estudio(x$s, token, recordada = (x$s$material_telefonica_sheets %||% list())$carpeta)
-  doc <- .cdr_sheets_crear_en_carpeta(sprintf("Base de supervisión de %s (%s)", x$name, carpeta$nombre), carpeta$id, token)
-  # Se recuerda antes de sembrar, como el barrido: un segundo intento completa este documento y no crea otro.
+  doc <- .cdr_sheets_crear(sprintf("Base de supervisión de %s (%s)", x$name, carpeta$nombre), token)
+  # Se recuerda apenas existe, antes del traslado y de sembrar, como el barrido: si el traslado falla, un segundo
+  # intento retoma este documento (lo mueve y lo completa) y no crea otro.
   cfg <- x$cfg
   cfg$spreadsheet_id <- doc$spreadsheet_id
+  cfg$traslado_pendiente <- list(carpeta_id = carpeta$id)
+  .mts_guardar(sid, x$id, .mts_a_guardar(cfg))
+  .cdr_mover_a_carpeta(doc$spreadsheet_id, carpeta$id, token)
+  cfg$traslado_pendiente <- NULL
   .mts_guardar(sid, x$id, .mts_a_guardar(cfg))
   r <- collection_telefonica_supervision_sheets(sid, x$id, x$k$id)
   c(r, list(creado = TRUE, carpeta = carpeta, avisos = .cdr_sheets_quitar_hoja_inicial(doc$spreadsheet_id, doc$hoja_inicial)))

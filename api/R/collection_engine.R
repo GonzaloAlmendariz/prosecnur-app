@@ -315,6 +315,13 @@
   material$status <- NULL
   material$handoff <- NULL
   material$stale <- NULL
+  # `url` y `url_causa` son derivados de lectura de cada acceso (collection_deployment_lectura.R).
+  if (is.list(material$bindings)) {
+    material$bindings <- lapply(material$bindings, function(b) {
+      if (is.list(b)) b[c("url", "url_causa")] <- NULL
+      b
+    })
+  }
   collection_fingerprint(material)
 }
 
@@ -810,6 +817,10 @@ collection_deployment_put <- function(sid, deployment, expected_revision) {
   .collection_assert_revision(current, expected_revision)
   if (is.null(current$plan)) {
     stop_api(409, "E_COLLECTION_PLAN_REQUIRED", "Se necesita un plan antes de guardar el deployment.")
+  }
+  # `url` y `url_causa` de cada acceso son de lectura (collection_deployment_lectura.R): nunca se guardan.
+  if (is.list(deployment) && is.list(deployment$bindings)) {
+    deployment$bindings <- lapply(deployment$bindings, function(b) { if (is.list(b)) b[c("url", "url_causa")] <- NULL; b })
   }
   candidate <- .collection_deployment_normalize(deployment, current$plan)
   .collection_assert_valid(

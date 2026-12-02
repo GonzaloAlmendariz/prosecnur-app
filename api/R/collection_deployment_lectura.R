@@ -77,6 +77,36 @@
     !length(preflight$blocking %||% list())
 }
 
+# Por qué un acceso no tiene enlace, con las mismas condiciones y en el mismo orden que
+# `.collection_access_url()` (que es quien arma el enlace). "" cuando sí lo tiene.
+.collection_access_url_causa <- function(binding, sensitivity) {
+  ref <- as.character(binding$access_ref %||% "")
+  if (length(ref) != 1L || is.na(ref) || !nzchar(ref) || !grepl("^https?://", ref, ignore.case = TRUE)) {
+    return("El acceso no trae la dirección del formulario.")
+  }
+  if (!tolower(sensitivity) %in% c("public", "operational")) {
+    return("Los accesos están marcados como reservados y su enlace no se muestra.")
+  }
+  "Falta el código del aula en el enlace."
+}
+
+# Cada acceso sale con `url` (la de `.collection_access_url()`, o NULL) y, sin ella, `url_causa`. Es derivado de
+# lectura: no se guarda y la huella del despliegue lo ignora.
+.collection_deployment_urls_de_acceso <- function(deployment) {
+  bindings <- deployment$bindings
+  if (!is.list(bindings) || !length(bindings)) return(deployment)
+  sensitivity <- deployment$sensitivity$access_urls %||% "restricted"
+  target <- if (is.list(deployment$target)) deployment$target else list()
+  deployment$bindings <- lapply(bindings, function(b) {
+    if (!is.list(b)) return(b)
+    url <- .collection_access_url(b, sensitivity, target$provider %||% "kobo", target$return_url %||% "")
+    b["url"] <- list(if (nzchar(url)) url else NULL)
+    b["url_causa"] <- list(if (nzchar(url)) NULL else .collection_access_url_causa(b, sensitivity))
+    b
+  })
+  deployment
+}
+
 # Devuelve el deployment con sus derivados y la lista de campos derivados.
 .collection_deployment_con_derivados <- function(deployment, plan) {
   if (!is.list(deployment) || !length(deployment)) {
@@ -95,7 +125,7 @@
     deployment$target$deployment_active <- TRUE
     derived <- c(derived, "target.deployment_active")
   }
-  list(deployment = deployment, derived = derived)
+  list(deployment = .collection_deployment_urls_de_acceso(deployment), derived = derived)
 }
 
 # `handoff` sin recibo. En el estado vive como entrada `NULL` (la siembra legacy

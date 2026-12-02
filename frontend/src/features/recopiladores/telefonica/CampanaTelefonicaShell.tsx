@@ -81,9 +81,9 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
               { id: "backup", rotulo: "Respaldo", valor: formatoConteo(config.backup), nota: "para reponer los que no contestan" },
               { id: "telefonos", rotulo: "Teléfonos por caso", valor: formatoConteo(config.telefonos), nota: `llave "${config.llave}"` },
               {
-                id: "documento", rotulo: "Documento",
-                valor: <span className="rec-cifra-estado">{config.barrido.conectado_en_monitoreo ? "Conectado" : config.barrido.construido ? "Construido" : "Sin construir"}</span>,
-                nota: config.barrido.conectado_en_monitoreo ? "Monitoreo ya lo lee" : config.barrido.construido ? "falta conectarlo en Monitoreo" : "se arma en Material",
+                id: "documento", rotulo: "Libro de barrido",
+                valor: <span className="rec-cifra-estado">{config.barrido.conectado_en_monitoreo ? "Conectado" : config.barrido.construido ? "En Drive" : "Sin generar"}</span>,
+                nota: config.barrido.conectado_en_monitoreo ? "Monitoreo ya lo lee" : config.barrido.construido ? "falta conectarlo en Monitoreo" : "se genera y sube a Drive en Material",
                 tono: config.barrido.conectado_en_monitoreo ? "listo" : "aviso",
               },
             ]}
@@ -150,7 +150,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           actualizando={cargando}
           estado={config ? [{
             id: "telefonica-entrega",
-            label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Sin Sheets del barrido",
+            label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Libro de barrido sin generar",
             tone: config.barrido.conectado_en_monitoreo ? "success" : config.barrido.construido ? "warn" : "neutral",
             detail: "Lo que Monitoreo lee de esta campaña: el Sheets del barrido, conectado en Insumos › Fuentes",
           }] : []}
