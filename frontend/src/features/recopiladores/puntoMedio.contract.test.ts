@@ -49,7 +49,6 @@ const SNAPSHOT: Record<string, number> = {
   "correos/nombresDeImagen.ts": 1,
   "editor/EditorDeMaterial.tsx": 1,
   "editor/modeloEditor.ts": 2,
-  "supervision/SeccionesSupervision.tsx": 1,
   "supervision/SupervisionEnSheets.tsx": 1,
 };
 
