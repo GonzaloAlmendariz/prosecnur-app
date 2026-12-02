@@ -1,11 +1,13 @@
 # Checklist: Formularios, errores y mejoras del contraste con el manual (2026-12-01)
 
+Estado: Cerrado (Gonzalo, 2026-12-02)
+
 Origen: contraste del manual de usuario con el código (`docs/capacitacion/manual-pulso/01-formularios-estado.md`,
 sin versionar). Código en `frontend/src/features/xlsformEditor/`.
 
 | # | Indicación | Dónde vive | Estado |
 |---|---|---|---|
-| E1 | Condición del mapa desde `select_multiple` escribe `${x} = 'v'` | `canvas-graph/condicionConexion.ts` | hecho (`cc0b2220d`): escribe `selected()`; test de modelo. El panel no se probó arrastrando en pantalla |
+| E1 | Condición del mapa desde `select_multiple` escribe `${x} = 'v'` | `canvas-graph/condicionConexion.ts` | hecho (`cc0b2220d`, `8365262a2`): arrastre real de p4 a p5 en la Encuesta de medios, a 1440x1000 y 1280x720, escribe `selected(${p4}, '2')` y `selected(${p4}, '3')`. A 1280x720 los botones del panel quedaban fuera de la ventana: corregido en `8365262a2` |
 | E2 | "Editar condición" combina en vez de reemplazar | `canvas-graph/condicionConexion.ts`, `LogicCanvas.tsx` | hecho (`cc0b2220d`): reemplaza la rama del origen; test de modelo |
 | E3 | "Eliminar" una rama borra la condición entera | `canvas-graph/condicionConexion.ts`, `LogicCanvas.tsx` | hecho (`cc0b2220d`): quita solo las ramas que citan al origen; test de modelo |
 | E4 | Se puede arrastrar desde una sección (`${grupo} != ''`) | `canvas-graph/LogicCanvas.tsx` | hecho (`cc0b2220d`): la sección no ofrece el ancla de conexión |
@@ -43,6 +45,6 @@ sin versionar). Código en `frontend/src/features/xlsformEditor/`.
 | H1 | Hub de instrumentos (opción A de Gonzalo) | `shell/FormSwitcher.tsx` | hecho (`036b2b391`, `598b8f665`, `c91e5590d`): visto en pantalla, "2 de 6" y alta desde el desplegable |
 | O1 | Campos ocultos con tipo y campos de auditoría | `ocultos/` | hecho (`11da35244`, `8426476be`); detalle en `checklist-ocultos-y-auditoria-2026-12-02.md` |
 | G1 | Mapa: títulos, zoom, clic en flecha, recuadro, espacio, barra y etiqueta | `canvas-graph/` | hecho (`a346004e9`, `525cfe929`, `451818267`, `63854f75b`, `7217c434c`): visto en pantalla |
-| T1 | Hojas: quitar una columna, salvo identificadoras y `label` | `sheets/`, `state/manejadoresHojas.ts` | hecho (`a991d45ac`): tsc y gate del área; no visto en pantalla (máquina con carga 88) |
-| T2 | Ficha: una pregunta sin opciones muestra de entrada las listas | `canvas/ficha/RespuestaFicha.tsx` | hecho (`5e6603a4c`): tsc y gate del área; no visto en pantalla |
-| T3 | Cuestionario a todo el ancho y margen de la banda | `cuestionario/cuestionario.css`, `styles/xf-editor-chrome.css` | hecho (`85e2d3c39`): no visto en pantalla |
+| T1 | Hojas: quitar una columna, salvo identificadoras y `label` | `sheets/`, `state/manejadoresHojas.ts` | hecho (`a991d45ac`): visto a 1440x1000 y 1280x720. `type`, `name` y `label` sin botón; `trigger` se quitó en dos clics (17 a 16 columnas) y Deshacer la devolvió |
+| T2 | Ficha: una pregunta sin opciones muestra de entrada las listas | `canvas/ficha/RespuestaFicha.tsx` | hecho (`5e6603a4c`, `9928629a8`): visto a 1440x1000 y 1280x720 con una selección única nueva; elegir "acude" la asigna. Su número decía "Pregunta 86" con 25 en la cabecera: corregido en `9928629a8` |
+| T3 | Cuestionario a todo el ancho y margen de la banda | `cuestionario/cuestionario.css`, `styles/xf-editor-chrome.css` | hecho (`85e2d3c39`, `a05421ba1`, `9928629a8`): visto a 1440x1000 y 1280x720, página de 982 px junto al índice de 264. El margen no se aplicaba (clase vieja) y el Cuestionario mostraba los ocultos como preguntas y siete secciones: corregidos, ahora 24 preguntas, 1 sección y el selector a 11 px |
