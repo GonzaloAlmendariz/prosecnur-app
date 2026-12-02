@@ -13,14 +13,21 @@
 // Una llave escrita se vuelve chip sin mover el cursor de donde se escribía
 // (N4, volcadoDelCampo.ts). Un campo que la campaña no declara sale en tono de
 // error con su aviso al lado (N5, camposDeclarados.ts).
+//
+// Escribir "@" abre la lista de campos de cada persona bajo el texto (ítem 14
+// del recorrido del 2026-11-26): flechas y Enter, o clic, ponen el chip donde
+// estaba el cursor; Escape la cierra y el "@" queda como texto.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent } from "react";
 
 import type { MailProblem } from "../../../api/materialMail";
 import { Bold, Italic } from "../../../vendor/lucide-react";
+import { arrobaAntesDelCursor, camposDeCadaPersona, camposQueCasan, moverActivo } from "./arrobaDeCampos";
 import { rotuloDeAtajo } from "./atajosDelEditor";
 import { avisoDeCampoNoDeclarado } from "./camposDeclarados";
+import { ListaDeCamposArroba, idDeOpcion } from "./ListaDeCamposArroba";
 import { PATRON_CAMPO, desplazamientoDelCursor, htmlDelTexto, puntoDelDesplazamiento, textoDelDom, textoDelPegado, type OpcionesDeTexto } from "./serializarTexto";
+import { useCorreosStore } from "./store";
 import { cursorEnElContrato, procesarEntrada } from "./volcadoDelCampo";
 import "./correosCampos.css";
 
@@ -90,6 +97,16 @@ function ponerCursor(raiz: HTMLElement, desplazamiento: number): void {
   sel.addRange(r);
 }
 
+/** El texto que hay antes del cursor dentro de su nodo de texto, si el cursor está en uno del campo. */
+function textoAntesDelCursor(raiz: HTMLElement): { nodo: Node; offset: number; antes: string } | null {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !sel.isCollapsed) return null;
+  const r = sel.getRangeAt(0);
+  const nodo = r.startContainer;
+  if (nodo.nodeType !== 3 || !raiz.contains(nodo)) return null;
+  return { nodo, offset: r.startOffset, antes: (nodo.nodeValue ?? "").slice(0, r.startOffset) };
+}
+
 /** Formatos que el contrato no tiene: no entran ni por el menú del sistema. */
 const ENTRADAS_BLOQUEADAS = new Set([
   "formatUnderline",
@@ -133,6 +150,19 @@ export function CampoConCampos({
   opcionesRef.current = { enlaces, multilinea, sinMarcas: !conFormato, ...opciones };
   const normalizarRef = useRef(normalizar);
   normalizarRef.current = normalizar;
+  // "@": lo escrito después filtra la lista; `null` es la lista cerrada.
+  const [arroba, setArroba] = useState<{ filtro: string; activo: number } | null>(null);
+  /** Escape cerró la lista de este "@": no se reabre hasta que se escriba otro. */
+  const arrobaDescartada = useRef(false);
+  const plantilla = useCorreosStore((st) => st.borrador);
+  const validoParaLista = opciones.campoValido;
+  const camposDeLaLista = useMemo(() => {
+    if (!arroba) return [];
+    const declarados = camposDeCadaPersona(plantilla).filter((c) => !validoParaLista || validoParaLista(c.key));
+    return camposQueCasan(declarados, arroba.filtro);
+  }, [arroba, plantilla, validoParaLista]);
+  const listaAbierta = camposDeLaLista.length > 0;
+  const activo = listaAbierta ? Math.min(arroba?.activo ?? 0, camposDeLaLista.length - 1) : 0;
   const fuera = clavesFuera(valor, opciones.campoValido);
   // El aviso propio dice qué campo falta; el detalle del backend lo repetiría con la llave.
   const propios = fuera.length ? (problemas ?? []).filter((p) => p.code !== "unknown_field") : problemas ?? [];
@@ -175,11 +205,33 @@ export function CampoConCampos({
     setFormato((f) => (f.negrita === negrita && f.cursiva === cursiva ? f : { negrita, cursiva }));
   };
 
-  const informar = () => {
+  /**
+   * Abre, filtra o cierra la lista según lo que hay antes del cursor. Sólo
+   * escribir la abre (`puedeAbrir`): mover el cursor junto a un "@" ya escrito
+   * no la hace aparecer.
+   */
+  const leerArroba = (puedeAbrir: boolean) => {
+    const el = editable.current;
+    const punto = el ? textoAntesDelCursor(el) : null;
+    const abierta = punto ? arrobaAntesDelCursor(punto.antes) : null;
+    if (!abierta) {
+      arrobaDescartada.current = false;
+      setArroba(null);
+      return;
+    }
+    if (arrobaDescartada.current) return;
+    setArroba((previa) => {
+      if (!previa) return puedeAbrir ? { filtro: abierta.filtro, activo: 0 } : null;
+      return previa.filtro === abierta.filtro ? previa : { filtro: abierta.filtro, activo: 0 };
+    });
+  };
+
+  const informar = (puedeAbrir = false) => {
     const el = editable.current;
     if (!el) return;
     onCursor?.(cursorEnElTexto(el, opcionesRef.current));
     if (document.activeElement === el) leerFormato();
+    leerArroba(puedeAbrir);
   };
 
   const volcar = () => {
@@ -203,7 +255,27 @@ export function CampoConCampos({
       ultimo.current = out.texto;
       if (out.repintar.cursor !== null) ponerCursor(el, out.repintar.cursor);
     }
-    informar();
+    informar(true);
+  };
+
+  /** Cambia el "@" y lo escrito tras él por el campo elegido: queda como chip, con el cursor después. */
+  const elegirCampo = (key: string) => {
+    const el = editable.current;
+    const punto = el ? textoAntesDelCursor(el) : null;
+    const abierta = punto ? arrobaAntesDelCursor(punto.antes) : null;
+    setArroba(null);
+    if (!el || !punto || !abierta) return;
+    const texto = punto.nodo.nodeValue ?? "";
+    const llave = `{{${key}}}`;
+    punto.nodo.nodeValue = texto.slice(0, abierta.desde) + llave + texto.slice(punto.offset);
+    const r = document.createRange();
+    r.setStart(punto.nodo, abierta.desde + llave.length);
+    r.collapse(true);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+    // La llave escrita se vuelve chip en el volcado, como si se hubiera tecleado.
+    volcar();
   };
 
   const alternar = (comando: "bold" | "italic") => {
@@ -215,6 +287,27 @@ export function CampoConCampos({
   };
 
   const alTeclear = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (listaAbierta && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const paso = event.key === "ArrowDown" ? 1 : -1;
+        setArroba((a) => (a ? { ...a, activo: moverActivo(activo, camposDeLaLista.length, paso) } : a));
+        return;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        elegirCampo(camposDeLaLista[activo].key);
+        return;
+      }
+      if (event.key === "Escape") {
+        // Sólo cierra la lista: ni el panel ni el diálogo que la contenga.
+        event.preventDefault();
+        event.stopPropagation();
+        arrobaDescartada.current = true;
+        setArroba(null);
+        return;
+      }
+    }
     const mod = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
     if (mod && !event.altKey && (key === "b" || key === "i")) {
@@ -292,25 +385,41 @@ export function CampoConCampos({
           </button>
         </span> : null}
       </span>
-      <div
-        ref={editable}
-        role="textbox"
-        aria-labelledby={`${id}-rotulo`}
-        aria-multiline={multilinea || undefined}
-        aria-describedby={[ayuda ? `${id}-ayuda` : "", conError ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
-        aria-invalid={conError || undefined}
-        contentEditable
-        suppressContentEditableWarning
-        spellCheck
-        className={`rec-mail-input rec-mail-input--campos${multilinea ? " is-multilinea" : ""}${conFormato ? "" : " is-mono"}${conError ? " is-error" : ""}`}
-        style={estilo}
-        onInput={volcar}
-        onKeyDown={alTeclear}
-        onKeyUp={informar}
-        onMouseUp={informar}
-        onFocus={informar}
-        onPaste={alPegar}
-      />
+      <div className="rec-mail-campo-caja">
+        <div
+          ref={editable}
+          role="textbox"
+          aria-labelledby={`${id}-rotulo`}
+          aria-multiline={multilinea || undefined}
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-controls={listaAbierta ? `${id}-campos` : undefined}
+          aria-activedescendant={listaAbierta ? idDeOpcion(`${id}-campos`, camposDeLaLista[activo].key) : undefined}
+          aria-describedby={[ayuda ? `${id}-ayuda` : "", conError ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
+          aria-invalid={conError || undefined}
+          contentEditable
+          suppressContentEditableWarning
+          spellCheck
+          className={`rec-mail-input rec-mail-input--campos${multilinea ? " is-multilinea" : ""}${conFormato ? "" : " is-mono"}${conError ? " is-error" : ""}`}
+          style={estilo}
+          onInput={volcar}
+          onKeyDown={alTeclear}
+          onKeyUp={() => informar()}
+          onMouseUp={() => informar()}
+          onFocus={() => informar()}
+          onBlur={() => { arrobaDescartada.current = false; setArroba(null); }}
+          onPaste={alPegar}
+        />
+        {listaAbierta ? (
+          <ListaDeCamposArroba
+            id={`${id}-campos`}
+            campos={camposDeLaLista}
+            activo={activo}
+            onActivar={(i) => setArroba((a) => (a ? { ...a, activo: i } : a))}
+            onElegir={elegirCampo}
+          />
+        ) : null}
+      </div>
       {ayuda ? <span className="rec-mail-ayuda" id={`${id}-ayuda`}>{ayuda}</span> : null}
       {conError ? (
         <div id={`${id}-error`}>

@@ -337,8 +337,8 @@ export function ColumnaDeBloques({
       <div className="rec-mail-col-grupo rec-mail-col-grupo--campos">
         <span className="xfk-over">Campos de cada persona</span>
         <span className="rec-mail-ayuda rec-mail-campos-ejemplo" title={`Cambian con cada persona: Nombre dice "${ejemploDeNombre || "Ana"}".`}>
-          Cambian con cada persona: Nombre dice "{primerNombre(ejemploDeNombre) || "Ana"}".
-          {hayDestino ? " Pulsa uno para ponerlo en el texto." : " Elige un texto del correo para ponerlo ahí."}
+          Nombre dice "{primerNombre(ejemploDeNombre) || "Ana"}".
+          {hayDestino ? " Pulsa uno, o escribe @ en un texto del panel derecho." : " Elige un texto y pulsa uno, o escribe @ en un texto del panel derecho."}
         </span>
         <span className="rec-mail-campos" role="group" aria-label="Insertar un campo en el texto elegido">
           {campos.map((campo) => (

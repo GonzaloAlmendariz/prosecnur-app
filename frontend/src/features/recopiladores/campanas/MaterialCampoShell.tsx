@@ -22,7 +22,9 @@ import { nombreLibre } from "../correos/modeloCampanas";
 import { PANEL_CORREO_CAMPANA_BORRAR, PANEL_CORREO_HERMANAS, PANEL_CORREO_IDENTIDAD, PANEL_CORREO_IMPORTAR } from "../correos/panelesCorreos";
 import { AplicarAHermanas } from "../correos/AplicarAHermanas";
 import { useHermanas } from "../correos/useHermanas";
-import { hayCambios } from "../correos/store";
+import { DialogoBorradorSinGuardar } from "../correos/DialogoBorradorSinGuardar";
+import { guardarBorradorPendiente } from "../correos/guardarPendiente";
+import { campanaConBorradorPendiente, hayCambios } from "../correos/store";
 import type { ParteHermana } from "../../../api/materialMailHermanas";
 import { useCorreosStore } from "../correos/store";
 import { useCampanas, type AccionesDeCampanas } from "../correos/useCampanas";
@@ -182,6 +184,16 @@ export function MaterialCampoShell() {
 
   const aLaLista = useCallback(() => navigate(RUTA_MATERIAL_CAMPO, { replace: true }), [navigate]);
 
+  // Ítem 12 (recorrido del 2026-11-26): un correo a medio editar sobrevive a Seguimiento, a la lista y a salir del
+  // módulo. Abrir OTRA campaña de correo lo descartaría, así que antes de montarla se pregunta.
+  const pendiente = useCorreosStore(campanaConBorradorPendiente);
+  const correoPedido = vista?.vista === "campana" && vista.modo === "correo" ? refDeCorreo(vista.campana.id) : null;
+  const chocaConPendiente = Boolean(pendiente && correoPedido && pendiente !== correoPedido);
+  const nombreDelPendiente = chocaConPendiente
+    ? correos.find((c) => c.campaign_id === pendiente)?.name ?? "otra campaña"
+    : null;
+  const guardarPendiente = useCallback(() => guardarBorradorPendiente(onEscrito), [onEscrito]);
+
   const onAccion = useCallback((accion: IdDeAccion, campana: CampanaMaterial) => {
     setAviso(null);
     if (accion === "renombrar") return abrirPanelSobre(PANEL_RENOMBRAR_CAMPANA.id, campana);
@@ -248,6 +260,8 @@ export function MaterialCampoShell() {
     const out = await campanasAcc.borrar(campaignId, confirmName);
     if (!out.ok) return out;
     useCorreosStore.getState().setBorrarPedido(null);
+    // El borrador de una campaña borrada no tiene dónde guardarse.
+    if (campanaConBorradorPendiente(useCorreosStore.getState()) === campaignId) useCorreosStore.getState().descartarPendiente();
     setAviso({ tono: "ok", texto: "Campaña borrada con su plantilla y sus destinatarios." });
     // Borrar la abierta vuelve a la lista.
     if (direccion?.campana === idDeCorreo(campaignId)) aLaLista();
@@ -377,7 +391,7 @@ export function MaterialCampoShell() {
     );
   }
 
-  if (vista?.vista === "campana" && vista.modo === "correo") {
+  if (vista?.vista === "campana" && vista.modo === "correo" && !chocaConPendiente) {
     return (
       <>
         <CampanaCorreoShell
@@ -446,6 +460,12 @@ export function MaterialCampoShell() {
             }}
           />
           {dialogosComunes}
+          <DialogoBorradorSinGuardar
+            campana={nombreDelPendiente}
+            onGuardar={guardarPendiente}
+            onDescartar={() => useCorreosStore.getState().descartarPendiente()}
+            onCancelar={aLaLista}
+          />
         </>
       ) : null}
     </>

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { getSession } from "../../../api/core";
 import {
   MAIL_PLATFORM_DEFAULT,
   mailSendInvitation,
@@ -61,6 +62,32 @@ export type DestinoDelCampo = {
 /** El texto que se edita en el sitio, sobre el correo (E1g). */
 export type EdicionEnLinea = { zona: string; prop: string };
 
+/**
+ * Un borrador con cambios que salió del store sin guardarse (se dejó Material
+ * de campo). Vuelve al reabrir su campaña mientras dure la sesión; otro
+ * proyecto trae otra sesión y ya no le corresponde.
+ */
+export type BorradorApartado = {
+  sesion: string;
+  campana: string;
+  borrador: MailTemplate;
+  guardada: MailTemplate | null;
+  envios: MailSend[];
+  enviosGuardados: MailSend[];
+  historial: HistorialCorreo;
+  importPendiente: string | null;
+  seleccion: string;
+};
+
+/** La sesión del backend que está abierta; sin almacenamiento (tests sin DOM), ninguna. */
+function sesionActual(): string | null {
+  try {
+    return typeof localStorage === "undefined" ? null : getSession();
+  } catch {
+    return null;
+  }
+}
+
 const CLAVE_EXPLICACIONES = "pulso.correos.explicaciones";
 
 /** «Explicaciones» se recuerda en este equipo; no es un dato del proyecto ni personal. */
@@ -101,6 +128,10 @@ export type EstadoCorreos = {
   /** La plantilla guardada no cumple el contrato: hay que guardarla corregida. */
   problemasGuardados: MailProblem[];
   borrador: MailTemplate | null;
+  /** La sesión en la que se cargó el borrador: un borrador sólo se aparta o se recupera dentro de ella. */
+  sesion: string | null;
+  /** El borrador con cambios que quedó al salir del módulo (ítem 12): nunca se pisa sin preguntar. */
+  apartado: BorradorApartado | null;
   destinatarios: MailRecipients | null;
   /** Plataforma de la campaña abierta (E1j): decide el dialecto de todo lo que se muestra. */
   plataforma: MailPlatform;
@@ -160,6 +191,8 @@ type Acciones = {
    * conservan la lista de campañas, los presets, la revisión y cómo se mira.
    */
   reiniciarCampana: (campana: string | null) => void;
+  /** Descarta el borrador con cambios, esté en la vista o apartado: lo pide la persona en el diálogo de salida. */
+  descartarPendiente: () => void;
   campanasInicio: () => void;
   campanasFallo: (mensaje: string) => void;
   campanasLista: (campanas: MailCampaignSummary[], stateRevision: number) => void;
@@ -242,6 +275,8 @@ const INICIAL: EstadoCorreos = {
   builtin: true,
   problemasGuardados: [],
   borrador: null,
+  sesion: null,
+  apartado: null,
   destinatarios: null,
   plataforma: MAIL_PLATFORM_DEFAULT,
   enviosGuardados: [mailSendInvitation()],
@@ -292,6 +327,34 @@ function seleccionVigente(seleccion: string, template: MailTemplate | null): str
   return template?.blocks.some((b) => b.block_id === seleccion) ? seleccion : SOBRE;
 }
 
+/** El apartado, si es de la sesión abierta. */
+function apartadoVigente(s: Pick<EstadoCorreos, "apartado">): BorradorApartado | null {
+  return s.apartado && s.apartado.sesion === sesionActual() ? s.apartado : null;
+}
+
+/**
+ * Lo que queda apartado cuando el store se vacía: el borrador con cambios de
+ * la campaña abierta, si su sesión sigue siendo la abierta; si no, el que ya
+ * estaba apartado. Cambiar de proyecto cambia la sesión y no deja nada.
+ */
+function apartar(s: EstadoCorreos): BorradorApartado | null {
+  const sesion = sesionActual();
+  if (sesion && s.sesion === sesion && s.campana && s.borrador && hayCambios(s)) {
+    return {
+      sesion,
+      campana: s.campana,
+      borrador: s.borrador,
+      guardada: s.guardada,
+      envios: s.envios,
+      enviosGuardados: s.enviosGuardados,
+      historial: s.historial,
+      importPendiente: s.importPendiente,
+      seleccion: s.seleccion,
+    };
+  }
+  return apartadoVigente(s);
+}
+
 /** Lo que se restaura al deshacer: la plantilla anterior con la revisión de hoy. */
 function conRevisionVigente(template: MailTemplate, vigente: MailTemplate): MailTemplate {
   return { ...template, revision: vigente.revision, template_sha256: vigente.template_sha256 };
@@ -303,7 +366,8 @@ export const useCorreosStore = create<EstadoCorreos & Acciones>((set) => ({
 
   reiniciar: () => set((s) => {
     for (const url of Object.values(s.imagenesLocales)) revocar(url);
-    return { ...INICIAL, explicaciones: s.explicaciones };
+    // Ítem 12: salir del módulo vacía el store, pero un borrador con cambios se aparta en vez de perderse.
+    return { ...INICIAL, explicaciones: s.explicaciones, apartado: apartar(s) };
   }),
 
   reiniciarCampana: (campana) => set((s) => {
@@ -314,6 +378,25 @@ export const useCorreosStore = create<EstadoCorreos & Acciones>((set) => ({
       campanasError: s.campanasError,
       campanas: s.campanas,
       campana,
+      avisoCampanas: s.avisoCampanas,
+      borrarPedido: s.borrarPedido,
+      presets: s.presets,
+      miniaturas: s.miniaturas,
+      stateRevision: s.stateRevision,
+      vista: s.vista,
+      explicaciones: s.explicaciones,
+      pedirAlt: s.pedirAlt,
+      apartado: apartadoVigente(s),
+    };
+  }),
+  descartarPendiente: () => set((s) => {
+    if (!s.borrador || !hayCambios(s)) return { apartado: null };
+    for (const url of Object.values(s.imagenesLocales)) revocar(url);
+    return {
+      ...INICIAL,
+      campanasCarga: s.campanasCarga,
+      campanasError: s.campanasError,
+      campanas: s.campanas,
       avisoCampanas: s.avisoCampanas,
       borrarPedido: s.borrarPedido,
       presets: s.presets,
@@ -340,29 +423,47 @@ export const useCorreosStore = create<EstadoCorreos & Acciones>((set) => ({
 
   cargaInicio: () => set({ carga: "cargando", errorCarga: "" }),
   cargaError: (mensaje) => set({ carga: "error", errorCarga: mensaje }),
-  cargaLista: ({ presets, plantilla, destinatarios }) => set((s) => ({
-    plataforma: plantilla.platform,
-    enviosGuardados: plantilla.sends,
-    envios: plantilla.sends,
-    envio: envioVigente(plantilla.sends, s.campana ? envioRecordado(s.campana) : null).send_id,
-    importPendiente: null,
-    carga: "lista",
-    errorCarga: "",
-    presets: presets.length ? presets : s.presets,
-    guardada: plantilla.template,
-    stateRevision: revisionEncadenada(s.stateRevision, plantilla.state_revision),
-    builtin: plantilla.builtin,
-    problemasGuardados: plantilla.stored_problems,
-    borrador: plantilla.template,
-    destinatarios,
-    persona: personaInicial(destinatarios),
-    // Los problemas de la guardada se pintan junto a su bloque desde el inicio.
-    problemas: plantilla.stored_problems,
-    exportacion: null,
-    seleccion: seleccionVigente(s.seleccion, plantilla.template),
-    historial: HISTORIAL_VACIO,
-    edicion: null,
-  })),
+  cargaLista: ({ presets, plantilla, destinatarios }) => set((s) => {
+    // Ítem 12: volver a cargar la campaña (al regresar de Seguimiento, al
+    // reentrar al módulo, con "Volver a cargar") refresca lo GUARDADO y su
+    // revisión. Un borrador con cambios de esta misma campaña se queda, con
+    // su deshacer: sólo se descarta cuando la persona lo decide.
+    const apartado = apartadoVigente(s);
+    const previo: Pick<BorradorApartado, "borrador" | "envios" | "enviosGuardados" | "historial" | "importPendiente" | "seleccion"> | null =
+      s.borrador && hayCambios(s)
+        ? { borrador: s.borrador, envios: s.envios, enviosGuardados: s.enviosGuardados, historial: s.historial, importPendiente: s.importPendiente, seleccion: s.seleccion }
+        : !s.borrador && apartado && apartado.campana === s.campana
+          ? apartado
+          : null;
+    const borrador = previo ? conRevisionVigente(previo.borrador, plantilla.template) : plantilla.template;
+    const envios = previo && enviosCambiados(previo.envios, previo.enviosGuardados) ? previo.envios : plantilla.sends;
+    return {
+      plataforma: plantilla.platform,
+      enviosGuardados: plantilla.sends,
+      envios,
+      envio: envioVigente(envios, s.campana ? envioRecordado(s.campana) : null).send_id,
+      importPendiente: previo ? previo.importPendiente : null,
+      carga: "lista",
+      errorCarga: "",
+      presets: presets.length ? presets : s.presets,
+      guardada: plantilla.template,
+      stateRevision: revisionEncadenada(s.stateRevision, plantilla.state_revision),
+      builtin: plantilla.builtin,
+      problemasGuardados: plantilla.stored_problems,
+      borrador,
+      sesion: sesionActual(),
+      // El apartado de esta campaña ya volvió a la vista; el de otra sigue esperando.
+      apartado: apartado && apartado.campana === s.campana ? null : apartado,
+      destinatarios,
+      persona: personaInicial(destinatarios),
+      // Los problemas de la guardada se pintan junto a su bloque desde el inicio.
+      problemas: plantilla.stored_problems,
+      exportacion: null,
+      seleccion: seleccionVigente(previo ? previo.seleccion : s.seleccion, borrador),
+      historial: previo ? previo.historial : HISTORIAL_VACIO,
+      edicion: null,
+    };
+  }),
 
   editar: (update, grupo) => set((s) => {
     if (!s.borrador) return {};
@@ -533,6 +634,18 @@ export function hayCambios(s: Pick<EstadoCorreos, "borrador" | "guardada"> & Est
  */
 export function hayQueGuardar(s: Pick<EstadoCorreos, "borrador" | "guardada" | "problemasGuardados"> & EstadoDeEnvios): boolean {
   return Boolean(s.borrador) && (hayCambios(s) || s.problemasGuardados.length > 0);
+}
+
+/**
+ * La campaña que tiene un borrador con cambios sin guardar, en la vista o
+ * apartado. Abrir otra campaña de correo lo descartaría: quien la abre
+ * pregunta antes (ítem 12).
+ */
+export function campanaConBorradorPendiente(
+  s: Pick<EstadoCorreos, "campana" | "borrador" | "guardada" | "apartado"> & EstadoDeEnvios,
+): string | null {
+  if (s.campana && hayCambios(s)) return s.campana;
+  return apartadoVigente(s)?.campana ?? null;
 }
 
 /** Por qué el proyecto puede decir «sin guardar» aunque el correo esté guardado (F6). */

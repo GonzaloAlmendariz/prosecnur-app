@@ -187,7 +187,8 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }, [s, vigente]);
 
-  // Cada campaña se carga al elegirla; el store ya olvidó la anterior.
+  // Cada campaña se carga al elegirla; el store ya olvidó la anterior. Al volver a montar el editor (se regresa de
+  // Seguimiento) se relee la misma campaña: `cargaLista` refresca lo guardado y deja el borrador con cambios.
   useEffect(() => {
     if (campana) void cargar();
   }, [campana, cargar]);

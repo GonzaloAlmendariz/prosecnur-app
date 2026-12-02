@@ -8,6 +8,8 @@
 //
 // El editor sigue montado —oculto— mientras se miran los contactos: su
 // borrador sin guardar vive en él y volver al editor no lo relee del backend.
+// Seguimiento y la lista de campañas sí lo desmontan: el borrador con cambios
+// queda en el store y la recarga no lo pisa (`cargaLista`, store.ts).
 
 import { useCallback, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
