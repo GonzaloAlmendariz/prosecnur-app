@@ -37,7 +37,7 @@ describe("cambiosDeIdentidad", () => {
   it("de Pulso a ACNUR: cambia el estilo, agrega paletas, cambia ajustes y avisa de los logos", () => {
     const c = cambiosDeIdentidad(pulso(), null, ACNUR, { logosPropios: 2 });
     expect(c.map((x) => x.clave)).toEqual(["estilo", "paletas-nuevas", "ajustes", "logos"]);
-    expect(c[0].texto).toBe("El estilo de PowerPoint pasa de Pulso a ACNUR.");
+    expect(c[0].texto).toBe("El formato pasa de Pulso a ACNUR.");
     expect(c[1].texto).toBe('Se agregan las paletas de "Sí / No" y "Totalmente en desacuerdo" a "Totalmente de acuerdo".');
     expect(c[2].texto).toBe("Cambia el estilo de 2 tipos de gráfico.");
   });
@@ -58,7 +58,7 @@ describe("cambiosDeIdentidad", () => {
     const editada = conAcnur({ paletas: { ...ACNUR.paletas!, yesno: { "Sí": "#123456", No: "#CBCBCB" } } });
     const c = cambiosDeIdentidad(editada, ACNUR, null, { logosPropios: 1 });
     expect(c.map((x) => x.clave)).toEqual(["estilo", "paletas-quitadas", "paletas-conservadas", "ajustes"]);
-    expect(c[0].texto).toBe("El estilo de PowerPoint pasa de ACNUR a Pulso.");
+    expect(c[0].texto).toBe("El formato pasa de ACNUR a Pulso.");
     expect(c[1].texto).toBe('Se quita la paleta de ACNUR: "Totalmente en desacuerdo" a "Totalmente de acuerdo".');
     expect(c[2].texto).toBe('Se conserva "Sí / No", que editaste.');
   });

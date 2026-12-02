@@ -8,6 +8,8 @@
 
 import type { KeyboardEvent } from "react";
 import { GlifoGrafico } from "../../iconos/GlifoGrafico";
+import { LaminaDeFormato, type TextosLamina } from "../../formato/LaminaDeFormato";
+import { difiereDePulso, graficoDeTipo, type AparienciaFormato } from "../../formato/modeloFormato";
 import type { SalidaGrafico } from "../../iconos/catalogoTipos.generated";
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
 import { ETIQUETA_SALIDA } from "./tiposGrafico";
@@ -32,11 +34,30 @@ type Props = {
   onElegirVersion?: (version: string) => void;
   onElegir: () => void;
   onAplicar: () => void;
+  /** Revamp del formato (escena 5): el tipo se dibuja como sale en una lámina del formato vigente. */
+  formato?: AparienciaFormato;
+  pulso?: AparienciaFormato;
+  /** Los datos del estudio para la lámina (useEjemploDelEstudio). */
+  ejemplo?: TextosLamina;
 };
+
+/**
+ * El dibujo del tipo con el formato: la lámina del formato si la maqueta sabe dibujar ese gráfico; si no, su glifo con
+ * los colores del formato. Lo usan la tarjeta y el detalle del selector.
+ */
+export function DibujoDelTipo({ tipo, formato, nombre, titulo, ejemplo }: { tipo: string; formato?: AparienciaFormato; nombre: string; titulo?: string; ejemplo?: TextosLamina }) {
+  const dibujo = formato ? graficoDeTipo(tipo) : null;
+  if (formato && dibujo) return <LaminaDeFormato f={formato} grafico={dibujo.grafico} dona={dibujo.dona} titulo={nombre} textos={ejemplo} />;
+  return <GlifoGrafico tipo={tipo} titulo={titulo} colores={formato ? [formato.graf.principal, ...formato.graf.categorias.slice(1)] : undefined} />;
+}
 
 export function TarjetaTipoGrafico({
   nombreGrupo, tipo, nombre, descripcion, salida, bloqueo, elegida, actual, versiones = [], version, versionActual, onElegirVersion, onElegir, onAplicar,
+  formato, pulso, ejemplo,
 }: Props) {
+  const dibujo = graficoDeTipo(tipo);
+  // La marca dice que el formato vigente dibuja este tipo distinto que Pulso.
+  const marca = formato && pulso && formato.id !== pulso.id && dibujo && difiereDePulso(formato, dibujo.grafico, pulso) ? formato.nombre : null;
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
     e.preventDefault();
@@ -45,7 +66,7 @@ export function TarjetaTipoGrafico({
   const conVersiones = versiones.length > 1 && !!onElegirVersion;
   return (
     <div
-      className={`pulso-f6-tarjeta-tipo${conVersiones ? " is-con-versiones" : ""}`}
+      className={`pulso-f6-tarjeta-tipo${conVersiones ? " is-con-versiones" : ""}${formato ? " is-formato" : ""}`}
       title={bloqueo ?? (descripcion || undefined)}
       data-tipo-grafico={tipo}
       data-entrada-catalogo={version ?? tipo}
@@ -61,13 +82,20 @@ export function TarjetaTipoGrafico({
           onChange={onElegir}
           onKeyDown={onKeyDown}
         />
-        <span className="pulso-f6-tarjeta-lienzo is-grafico">
-          <GlifoGrafico tipo={tipo} />
+        <span className={`pulso-f6-tarjeta-lienzo is-grafico${formato && dibujo ? " is-formato" : ""}`}>
+          <DibujoDelTipo tipo={tipo} formato={formato} nombre={nombre} ejemplo={ejemplo} />
         </span>
         <span className="pulso-f6-tarjeta-nombre">{nombre}</span>
         <span className={`pulso-f6-tarjeta-meta${bloqueo ? " is-bloqueo" : ""}`}>{bloqueo ?? descripcion}</span>
-        {(actual || salida !== "nativa" || bloqueo) && (
+        {/* Con la lámina del formato, los chips van en su propia fila bajo la tarjeta (reservada en todas): sobre la
+            miniatura tapaban el logo de la esquina. */}
+        {(formato || actual || salida !== "nativa" || bloqueo || marca) && (
           <span className="pulso-f6-tarjeta-chips">
+            {marca && formato && (
+              <span className="pulso-f6-chip is-formato" title={`El formato ${marca} lo dibuja distinto que Pulso`}>
+                <i style={{ background: formato.graf.principal }} aria-hidden="true" />{marca}
+              </span>
+            )}
             {actual && <span className="pulso-f6-chip is-actual">Actual</span>}
             {salida !== "nativa" && <span className="pulso-f6-chip is-aviso">{ETIQUETA_SALIDA[salida].corto}</span>}
           </span>

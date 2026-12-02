@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plantillaPorId } from "./catalogoPlantillas";
-import { avisoDeReemplazo, laminasDeEjemplo, rasgosDePlantilla, seleccionSinLeer } from "./modeloAdelanto";
+import { avisoDeReemplazo, estructuraDePlantilla, laminasDeEjemplo, rasgosDePlantilla, seleccionSinLeer } from "./modeloAdelanto";
 
 const tipos = (id: string) => laminasDeEjemplo(plantillaPorId(id)!).map((l) => l.tipo);
 
@@ -29,5 +29,21 @@ describe("adelanto de la plantilla", () => {
     expect(avisoDeReemplazo(1524)).toBe(
       "El proyecto ya tiene un informe de 1,524 láminas. Reemplazarlo las borra; el informe aparte sale como un PowerPoint nuevo y las deja como están.",
     );
+  });
+});
+
+describe("estructura de la plantilla", () => {
+  const nombres = (id: string, leido: { secciones: number; preguntas: number } | null) =>
+    estructuraDePlantilla(plantillaPorId(id)!, leido).map((f) => f.nombre);
+
+  it("sin leer el cuestionario, secciones y preguntas van sin número", () => {
+    expect(nombres("acnur", null)).toEqual(["Portada", "Ficha técnica", "Índice", "Secciones", "Preguntas"]);
+    expect(nombres("acnur-territorial", null)).toContain("Mapas de cobertura");
+    expect(nombres("blanco", null)).toEqual(["Portada", "Índice"]);
+  });
+
+  it("leído, con su número y concordancia", () => {
+    expect(nombres("pulso", { secciones: 6, preguntas: 62 }).slice(-2)).toEqual(["6 secciones", "62 preguntas"]);
+    expect(nombres("pulso", { secciones: 1, preguntas: 1 }).slice(-2)).toEqual(["1 sección", "1 pregunta"]);
   });
 });

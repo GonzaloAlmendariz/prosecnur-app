@@ -12,8 +12,8 @@ export const PREFIJO_PIEZA = "f6-id-pieza";
 
 /** Qué pieza llega a qué salida. ID9 (d589311b3): logos y letra llegan también al PPT (decisión D5). Los íconos sólo al
  *  PPT: ningún reporte_word_*.R los dibuja y la lámina de íconos no entra al Word (reporte_word_documento.R). */
-export const SALIDAS: readonly { clave: ClavePieza; titulo: string; ppt: boolean; word: boolean }[] = [
-  { clave: "linea", titulo: "Estilo", ppt: true, word: true },
+export const SALIDAS: readonly { clave: ClavePieza | "formato"; titulo: string; ppt: boolean; word: boolean }[] = [
+  { clave: "formato", titulo: "Formato", ppt: true, word: true },
   { clave: "colores", titulo: "Colores", ppt: true, word: true },
   // U3: el job de PPT y el de Word aplican los dos `plan.rotulos_cortos` (graficos_jobs.R, `.inclusivo_preparar_job`).
   { clave: "rotulos", titulo: "Rótulos cortos", ppt: true, word: true },
@@ -27,7 +27,7 @@ type Props = { piezas: readonly ParteDeLista<ClavePieza>[]; actual: ClavePieza; 
 export function PiezasIdentidad({ piezas, actual, onElegir, idPanel }: Props) {
   return (
     <aside className="pulso-f6-id-piezas">
-      <ListaPartes etiqueta="Piezas de la identidad" grupos={[{ id: "piezas", partes: piezas }]} actual={actual} onElegir={onElegir}
+      <ListaPartes etiqueta="Ajustes del formato" grupos={[{ id: "piezas", partes: piezas }]} actual={actual} onElegir={onElegir}
         idPanel={idPanel} prefijoId={PREFIJO_PIEZA} detalleLineas={lineasDelDetalle(piezas)} />
       <div className="pulso-f6-id-salidas" role="table" data-qa-geometry-group="graficos/f6-id-salidas" data-qa-geometry-contract="intrinsic" aria-label="Salidas por pieza">
         <span className="pulso-f6-id-salidas-lab" aria-hidden="true">Salidas por pieza</span>

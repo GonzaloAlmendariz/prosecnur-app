@@ -5,11 +5,9 @@
 
 import type { EstadoParte, ParteDeLista } from "../../../components/listaPartesModelo";
 
-export type ClavePieza = "linea" | "colores" | "rotulos" | "logos" | "letra" | "iconos";
+export type ClavePieza = "colores" | "rotulos" | "logos" | "letra" | "iconos";
 
 export type EntradaPiezas = {
-  /** Nombre de la línea visual aplicada, o `null` si no hay una. */
-  lineaNombre: string | null;
   /** Paletas de respuesta a las que les falta algún color (filas de Colores de las respuestas). */
   paletasSinColores: number;
   /** Láminas con algún gráfico que pinta por respuesta y tiene colores pendientes (la cifra del filtro del Informe). */
@@ -40,12 +38,10 @@ function coloresPieza(e: EntradaPiezas): ParteDeLista<ClavePieza> {
 
 export function piezasIdentidad(e: EntradaPiezas): ParteDeLista<ClavePieza>[] {
   return [
-    { clave: "linea", rotulo: "Estilo", detalle: e.lineaNombre ?? "Sin estilo aplicado",
-      estado: e.lineaNombre ? { tono: "listo", texto: "Aplicada" } : POR_DEFECTO },
     coloresPieza(e),
     { clave: "rotulos", rotulo: "Rótulos cortos", detalle: "Preguntas y categorías",
       estado: e.nRotulos ? { tono: "conteo", texto: String(e.nRotulos) } : POR_DEFECTO },
-    { clave: "logos", rotulo: "Logos", detalle: e.conLogos ? "Logos propios" : "Los del estilo",
+    { clave: "logos", rotulo: "Logos", detalle: e.conLogos ? "Logos propios" : "Los del formato",
       estado: e.conLogos ? { tono: "listo", texto: "Propios" } : POR_DEFECTO },
     { clave: "letra", rotulo: "Letra", detalle: e.conLetra ? "Tamaño ajustado" : "Tamaño estándar",
       estado: e.conLetra ? { tono: "listo", texto: "Ajustada" } : POR_DEFECTO },

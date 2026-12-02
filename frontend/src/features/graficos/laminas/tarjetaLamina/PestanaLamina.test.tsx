@@ -130,7 +130,7 @@ describe("AvisoMaqueta", () => {
   test("dice que es la maqueta y su botón pide la vista real", () => {
     const pedir = vi.fn();
     act(() => root.render(<AvisoMaqueta onPrevisualizar={pedir} />));
-    expect(host.textContent).toBe("Esta es la maqueta. Previsualizar muestra sus datos.");
+    expect(host.textContent).toBe("Esta es la maqueta. Previsualizar");
     act(() => host.querySelector("button")!.click());
     expect(pedir).toHaveBeenCalledTimes(1);
   });

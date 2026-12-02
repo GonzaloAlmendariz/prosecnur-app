@@ -171,8 +171,9 @@ export const PROCESAMIENTO_PESTANAS = {
     pestana("graficos", "laminas", "Láminas", "La lámina tal como sale, con su estructura y ajustes", LayoutTemplate),
     pestana("graficos", "word", "Word", "Cómo sale el informe en el documento Word", FileText),
     pestana("graficos", "informe", "Informe", "El informe por capítulos, para ordenarlo de un vistazo", LayoutGrid),
-    // Logos, letra, íconos y colores, guardados como decisiones sobre el recetario (ADR 0094).
-    pestana("graficos", "identidad", "Identidad", "Logos, letra, íconos y colores de las respuestas", Palette),
+    // El formato del informe (revamp, fase 1): portada, láminas, logos, letra, íconos y colores. El rótulo pasó de
+    // "Identidad" a "Formato"; la clave `identidad` sigue igual para que los enlaces guardados sirvan.
+    pestana("graficos", "identidad", "Formato", "Portada, láminas, colores, logos y letra del informe", Palette),
     // Texto de la base, cálculos, casos y nota al pie; también en el informe compartido (cambia su PPT consolidado).
     pestana("graficos", "reglas", "Reglas", "Redondeo, nota al pie, casos y texto de la base del informe", Paintbrush),
     // Pestaña Plantillas (2026-11-11): el menú de plantillas y qué secciones y preguntas entran al informe. Reemplaza al

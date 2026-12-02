@@ -377,23 +377,11 @@
    enlace a Identidad: responde al puntero como los chips que abren algo. Se queda en compacto, donde el nombre cede. */
 .pulso-f6-barra .pulso-f6-barra-estilo {
   flex: 0 1 auto;
+  gap: var(--pulso-space-2);
   min-width: 0;
   max-width: 260px;
   border: 1px solid var(--pulso-border);
   text-decoration: none;
-}
-
-.pulso-f6-barra-estilo-color {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-text) 12%, transparent);
-}
-
-.pulso-f6-barra-estilo-rotulo {
-  flex: none;
-  color: var(--pulso-text-faint);
 }
 
 .pulso-f6-barra-estilo-nombre {
@@ -413,7 +401,9 @@
   }
 }
 
+/* El anillo de foco del kit (--mov-foco, el acento del módulo): el --pulso-primary-ring es un halo al 12 % que no llega a
+   3:1 sobre la barra (QA del formato, H4). */
 .pulso-f6-barra .pulso-f6-barra-estilo:focus-visible {
-  outline: 2px solid var(--pulso-primary-ring);
+  outline: var(--mov-foco);
   outline-offset: 2px;
 }

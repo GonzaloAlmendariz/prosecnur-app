@@ -2720,7 +2720,7 @@ function IconoSelect({
             <span style={iconPickerPreviewStyle} aria-hidden="true"><ImageIcon size={15} /></span>
             <span style={{ minWidth: 0 }}>
               <strong style={iconPickerTitleStyle}>Seleccionar icono</strong>
-              <small style={iconPickerSubtitleStyle}>Íconos subidos en Identidad</small>
+              <small style={iconPickerSubtitleStyle}>Íconos subidos en Formato</small>
             </span>
           </div>
           <div style={iconPickerGridStyle}>

@@ -1,24 +1,30 @@
-// Marca del estilo aplicado en la barra del informe (checklist gráficos ACNUR lámina a lámina, ítem 5): con ACNUR u otro
-// estilo aplicado, el armado lo dice a la vista y enlaza a su pieza de Identidad. Sin estilo aplicado no hay marca.
+// Chip del formato en la barra del informe (revamp "formato del informe", fase 1): la portada y una lámina del formato
+// vigente, una sobre otra, y su nombre. Enlaza a la pestaña Formato, donde se ve entero y se cambia. Antes sólo salía
+// con un estilo aplicado; ahora Pulso también es un formato y se nombra.
 
 import { Link, useLocation } from "react-router-dom";
-import { searchDePiezaIdentidad } from "../estilo/direccionIdentidad";
-import { useEstiloVigente } from "../plantillas/useEstiloVigente";
+import { searchDeFormato } from "../estilo/direccionIdentidad";
+import { useFormatoVigente } from "../formato/useFormatos";
+import "../formato/formato.css";
 
 export function EstiloEnBarra() {
-  const estilo = useEstiloVigente();
+  const f = useFormatoVigente();
   const loc = useLocation();
-  if (!estilo) return null;
   return (
     <Link
       className="pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-estilo"
-      to={{ pathname: loc.pathname, search: searchDePiezaIdentidad(loc.search, "linea") }}
-      title={`Estilo del informe: ${estilo.nombre}. Se cambia en Identidad.`}
-      data-estilo-informe={estilo.id}
+      to={{ pathname: loc.pathname, search: searchDeFormato(loc.search) }}
+      title={`Formato del informe: ${f.nombre}. Se ve y se cambia en la pestaña Formato.`}
+      data-estilo-informe={f.id}
     >
-      <i className="pulso-f6-barra-estilo-color" style={{ background: estilo.apariencia.barras }} aria-hidden="true" />
-      <span className="pulso-f6-barra-estilo-rotulo">Estilo</span>
-      <span className="pulso-f6-barra-estilo-nombre">{estilo.nombre}</span>
+      <span className="pulso-formato-pila" aria-hidden="true">
+        <i style={{ background: f.portada.fondo }} />
+        <i style={{ background: f.lamina.fondo }}>
+          <b style={{ background: f.lamina.titulo.color }} />
+          <u style={{ background: f.graf.principal }} />
+        </i>
+      </span>
+      <span className="pulso-f6-barra-estilo-nombre">Formato {f.nombre}</span>
     </Link>
   );
 }

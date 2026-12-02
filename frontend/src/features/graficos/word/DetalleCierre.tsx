@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConNivel } from "../../../lib/navegacion/useDireccion";
 import { usePlanStore } from "../store";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { CampoTexto } from "./DetalleDocumento";
 import { CONTACTO_RECETARIO, type ClaveContacto } from "./modeloCierreWord";
 
@@ -32,10 +33,12 @@ export function DetalleCierre() {
             onGuardar={(v) => setDw({ ...dw, contacto: { ...contacto, [c.clave]: v } })} />
         ))}
       </div>
-      <p className="pulso-f6-informe-ayuda">
-        El logo se elige en <button type="button" className="pulso-f6-w-vinculo" onClick={() => ir("identidad", "logos")}>Identidad</button>.
-        Las respuestas abiertas de tipo Otros se deciden en <button type="button" className="pulso-f6-w-vinculo" onClick={() => ir("reglas", "otros")}>Reglas</button>.
-      </p>
+      {/* Gonzalo (2026-12-02): ninguna acción con aspecto de enlace; las dos idas son botones del kit. */}
+      <div className="pulso-f6-w-idas">
+        <span className="pulso-f6-informe-ayuda">El logo de la contraportada se elige en Formato y las respuestas Otros, en Reglas.</span>
+        <PulsoButton variant="secondary" size="sm" onClick={() => ir("identidad", "logos")}>Logos en Formato</PulsoButton>
+        <PulsoButton variant="secondary" size="sm" onClick={() => ir("reglas", "otros")}>Otros en Reglas</PulsoButton>
+      </div>
     </section>
   );
 }

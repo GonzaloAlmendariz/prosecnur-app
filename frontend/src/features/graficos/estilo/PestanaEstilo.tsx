@@ -51,14 +51,15 @@ import { useSubpestana, type Subpestana } from "../subpestanas/Subpestanas";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import { PREFIJO_PIEZA, PiezasIdentidad, type ClavePieza } from "./PiezasIdentidad";
 import { piezasIdentidad } from "./modeloPiezasIdentidad";
-import { SeccionLineaVisual } from "../estiloInforme/SeccionLineaVisual";
 import { lineaVisualAplicada } from "../estiloInforme/modeloEstiloInforme";
-import { usePptStyleProfiles } from "../usePptStyleProfiles";
 import { usePaletasRespuestas } from "./usePaletasRespuestas";
 import { MuestraIdentidad, type DatosMuestra, type LogoMuestra } from "./MuestraIdentidad";
+import { TarjetaDeFormato } from "../formato/TarjetaDeFormato";
+import { ListaDeFormatos } from "../formato/ListaDeFormatos";
+import { PiezasDelFormato } from "../formato/PiezasDelFormato";
+import { useFormatoPulso, useFormatoVigente } from "../formato/useFormatos";
 import { IMAGEN_POR_DEFECTO } from "./TarjetaLogo";
 import { urlDelArchivo } from "../../../api/core";
-import { useLineasPropias } from "./lineasPropiasStore";
 import { useVariables } from "../useVariables";
 import { ESTILO_AMBITOS } from "../../../api/graficosEstilo";
 import { ETIQUETA_AMBITO } from "./modeloEstilo";
@@ -70,7 +71,6 @@ import { TabHeading } from "../../../components/TabHeading";
 import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 import { useColoresPendientes } from "./ColoresPendientesAviso";
 import { laminasConColoresPendientes } from "./coloresPendientes";
-import { estiloVigente } from "../plantillas/estiloVigente";
 import "./estilo.css";
 
 function mensajeDe(error: unknown, porDefecto: string): string {
@@ -78,8 +78,8 @@ function mensajeDe(error: unknown, porDefecto: string): string {
 }
 
 // ID2 del rediseño (2026-10-14): las piezas, en el orden del prototipo; la elegida vive en el `foco` de la dirección.
+// Revamp del formato (fase 1): el formato se elige arriba, con su tarjeta y su lista; aquí quedan las piezas editables.
 const SUB_IDENTIDAD: readonly Subpestana<ClavePieza>[] = [
-  { key: "linea", label: "Estilo" },
   { key: "colores", label: "Colores de las respuestas" },
   { key: "rotulos", label: "Rótulos cortos" },
   { key: "logos", label: "Logos" },
@@ -101,8 +101,8 @@ export default function PestanaEstilo() {
   const iconos = usePlanStore((s) => s.iconos);
   const slidesPlan = usePlanStore((s) => s.plan.slides);
   const nRotulos = usePlanStore((s) => cuantosRotulos(s.plan.rotulos_cortos));
-  const { profiles } = usePptStyleProfiles();
-  const propias = useLineasPropias((s) => s.lineas);
+  const formato = useFormatoVigente();
+  const pulso = useFormatoPulso();
   const { filas: filasPaletas } = usePaletasRespuestas();
   // G7 (hallazgo 12): las láminas con colores pendientes salen de la misma fuente que el filtro del Informe.
   const laminasSinColores = laminasConColoresPendientes(useColoresPendientes().pendientes);
@@ -162,15 +162,11 @@ export default function PestanaEstilo() {
   const paso = pasoEfectivo(estilo, ref);
   const listo = !!opciones || !!opcionesError;
   const lineaId = lineaVisualAplicada(scopeRules);
-  // La aplicada puede ser del recetario o propia (ID3): se busca en las dos para mostrar su nombre y no su id.
-  // Una propia que se borró de la biblioteca sigue aplicada en el estudio con sus valores copiados (D7): se dice así.
-  const lineaNombre = lineaId ? [...profiles, ...propias].find((p) => lineaVisualAplicada(p.scope_rules ?? {}) === lineaId)?.titulo_humano
-    ?? (lineaId.startsWith("lv-") ? "Un estilo que ya no está en la biblioteca" : lineaId) : null;
   // Las mismas paletas que cuenta el filtro Sin colores de la lista (ID4): no sólo las que exigen los gráficos para exportar.
   const paletasSinColores = filasPaletas.filter((f) => f.faltan > 0).length;
   const conLogos = logosModificados(decisiones);
   const conLetra = letraModificada(decisiones);
-  const piezas = piezasIdentidad({ lineaNombre, paletasSinColores, laminasSinColores, conLogos, conLetra, nIconos: iconos.length, nRotulos });
+  const piezas = piezasIdentidad({ paletasSinColores, laminasSinColores, conLogos, conLetra, nIconos: iconos.length, nRotulos });
   // ID8: datos de la muestra viva. La escala de muestra es la primera con todos sus colores (o la primera con alguno).
   const escala = filasPaletas.find((f) => f.faltan === 0 && f.opciones.length >= 3) ?? filasPaletas.find((f) => f.faltan < f.opciones.length) ?? null;
   const logoMuestra = (lugar: EstiloLugarLogo): LogoMuestra => {
@@ -187,12 +183,11 @@ export default function PestanaEstilo() {
     colores: escala ? escala.opciones.map((o) => escala.colores[o]).filter((c): c is string => !!c) : [],
     respuestas: escala?.opciones ?? [],
     logos: { izquierda: logoMuestra("portada_izquierda"), derecha: logoMuestra("portada_derecha") },
-    estilo: estiloVigente(scopeRules, [...profiles, ...propias]),
   };
   const nBases = sources.length;
   const subtitulo = ambito === "base"
-    ? `Cada base con su estilo. Ahora: ${state?.active_base ?? "base activa"}`
-    : nBases > 1 ? `Un solo estilo para las ${nBases} bases` : "Un solo estilo para el estudio";
+    ? `Cada base con su formato. Ahora: ${state?.active_base ?? "base activa"}`
+    : nBases > 1 ? `Un solo formato para las ${nBases} bases` : "Un solo formato para el estudio";
 
   return (
     <div className="pulso-f6-estilo" data-audit-ready={listo ? "graficos-estilo" : "false"} data-qa-surface="graficos/f6-estilo">
@@ -207,7 +202,7 @@ export default function PestanaEstilo() {
           icono={PESTANA_IDENTIDAD.icon}
           control={scope !== "consolidated" ? (
             <div className="pulso-f6-estilo-ambito">
-              <RadioSegmentado etiqueta="Dónde se guarda la identidad" valor={ambito}
+              <RadioSegmentado etiqueta="Dónde se guarda el formato" valor={ambito}
                 onCambiar={(nuevo) => { if (nuevo !== ambito) cambiar((e) => conAmbito(e, nuevo)); }}
                 opciones={ESTILO_AMBITOS.map((id) => ({ clave: id, rotulo: id === "proyecto" ? "Todo el estudio" : ETIQUETA_AMBITO[id].titulo }))} />
               <span className="pulso-f6-estilo-sub" title={ETIQUETA_AMBITO[ambito].explicacion}>{subtitulo}</span>
@@ -216,14 +211,20 @@ export default function PestanaEstilo() {
         />
       </div>
       <div className="pulso-f6-estilo-cuerpo" data-qa-scroll-owner="estilo">
+        {/* Revamp del formato (fase 1, escena 2): la tarjeta del formato vigente y la lista de formatos; debajo, sus
+            piezas dibujadas y las piezas editables. */}
+        <div className="pulso-formato-cabeza" data-qa-geometry-group="graficos/formato-cabeza" data-qa-geometry-contract="intrinsic">
+          <TarjetaDeFormato f={formato} className="pulso-formato-tarjeta-vigente" data-qa-geometry-member />
+          <ListaDeFormatos vigenteId={lineaId ?? "pulso"} />
+        </div>
+        <PiezasDelFormato f={formato} pulso={pulso} />
+        <h3 className="pulso-f6-id-ajustes-titulo">Ajustes del formato</h3>
         <div className="pulso-f6-id-grid">
           <PiezasIdentidad piezas={piezas} actual={sub} onElegir={setSub} idPanel={ID_PANEL} />
           <div className="pulso-f6-id-detalle">
           <div className="pulso-f6-estilo-secciones" id={ID_PANEL} role="region" aria-labelledby={`${PREFIJO_PIEZA}-${sub}`}
             data-qa-geometry-group="graficos/f6-estilo-secciones" data-qa-geometry-contract="intrinsic">
             {opcionesError ? <p className="pulso-f6-estilo-error" role="alert">{opcionesError}</p> : null}
-            {/* D3: la línea visual vive en Identidad (antes en Reglas); su biblioteca llega con ID3. */}
-            {sub === "linea" && <SeccionLineaVisual aplicada={lineaId} />}
             {sub === "logos" && (<>
 
             <section className="pulso-f6-estilo-seccion" aria-labelledby="f6-estilo-logos-titulo" data-qa-geometry-member>
@@ -231,7 +232,7 @@ export default function PestanaEstilo() {
                 <h3 id="f6-estilo-logos-titulo">Logos</h3>
                 <MarcaModificado visible={logosModificados(decisiones)} />
                 {logosModificados(decisiones) ? (
-                  <PulsoButton variant="ghost" size="sm" onClick={() => cambiar(sinLogos)} aria-label="Volver a los logos por defecto">
+                  <PulsoButton variant="secondary" size="sm" onClick={() => cambiar(sinLogos)} aria-label="Volver a los logos por defecto">
                     <RotateCcw size={14} aria-hidden="true" />
                     Restablecer
                   </PulsoButton>
@@ -286,7 +287,8 @@ export default function PestanaEstilo() {
             {/* U3 (2026-11-05): `plan.rotulos_cortos`, que el job aplica a datos, instrumento, plan y paletas. */}
             {sub === "rotulos" && <RotulosCortos />}
           </div>
-          {/* ID8: lo que la identidad cambia, a la vista mientras se ajusta (no en el compartido: sin logos ni letra). */}
+          {/* ID8: la muestra del Word sigue junto a sus piezas (logos y letra); la del PPT la reemplazan la tarjeta y las
+              piezas del formato. No en el compartido: sin logos ni letra. */}
           {scope !== "consolidated" && <MuestraIdentidad datos={muestra} />}
           </div>
         </div>

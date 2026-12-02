@@ -2,6 +2,8 @@
 // gráfico vacío o roto (lámina 25 de CCSS). Una línea discreta dentro de la maqueta, con «Previsualizar» al alcance;
 // el valor por defecto del visor sigue siendo la maqueta, porque la vista real cuesta un render.
 
+import { PulsoButton } from "../../../../components/PulsoButton";
+
 type Props = {
   /** Pide la vista real (el mismo `alternarComoQueda` del botón de la barra del visor). */
   onPrevisualizar?: () => void;
@@ -31,11 +33,9 @@ export function AvisoMaqueta({ onPrevisualizar, prepOk = true, falta = null }: P
       {/* Dos líneas fijas: partida por el ancho, la frase dejaba el botón solo en su renglón (rotulo-partido a 1024). */}
       <span className="pulso-f6-maqueta-aviso-linea">Esta es la maqueta.</span>{" "}
       <span className="pulso-f6-maqueta-aviso-linea">
+        {/* Gonzalo (2026-12-02): ninguna acción con aspecto de enlace; "Previsualizar" es un botón del kit. */}
         {prepOk ? (
-          <>
-            <button type="button" className="pulso-f6-maqueta-aviso-boton" onClick={onPrevisualizar}>Previsualizar</button>
-            {" "}muestra sus datos.
-          </>
+          <PulsoButton variant="secondary" size="sm" className="pulso-f6-maqueta-aviso-boton" onClick={onPrevisualizar}>Previsualizar</PulsoButton>
         ) : "Sus datos se ven con la base preparada."}
       </span>
     </p>

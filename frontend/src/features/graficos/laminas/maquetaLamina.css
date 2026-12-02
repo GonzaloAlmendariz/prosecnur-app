@@ -16,6 +16,8 @@
 }
 
 .pulso-f6-maqueta-zona {
+  /* Sin el filo interior blanco del botón global (QA del formato, H1). */
+  box-shadow: none;
   display: block;
   /* El alto mínimo global de los botones (28 px) no es de la lámina: el antetítulo ocupaba el triple de su texto. */
   min-height: 0;
@@ -104,6 +106,8 @@
 }
 
 .pulso-f6-maqueta-ranura {
+  /* Sin el filo interior blanco del botón global (QA del formato, H1). */
+  box-shadow: none;
   position: absolute;
   display: block;
   margin: 0;
@@ -253,23 +257,137 @@
   text-box: trim-end text;
 }
 
+/* "Previsualizar" es un botón del kit (PulsoButton secundario chico): sólo se separa de la línea de arriba. */
 .pulso-f6-maqueta-aviso-boton {
-  display: inline;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--module-accent);
-  font: inherit;
-  font-weight: var(--pulso-weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
+  margin-top: var(--pulso-space-1);
 }
 
-.pulso-f6-maqueta-aviso-boton:focus-visible {
-  outline: var(--pulso-nav-focus-outline-width) solid var(--module-accent);
-  outline-offset: 2px;
-  border-radius: 2px;
+/* ---- Revamp del formato (fase 1, escena 4): el marco de la lámina con el formato vigente ----
+   Fondo, letra, color y peso del título, barra del título, logos, línea del pie, número de lámina y lugar de la base,
+   con las medidas de la lámina del formato (formato/laminaDeFormato.css). Las ranuras de los gráficos no cambian. */
+.pulso-f6-maqueta.is-con-formato {
+  background: var(--maqueta-fondo, var(--pulso-surface));
+  font-family: var(--maqueta-letra, inherit);
+}
+
+.pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-titulo {
+  color: var(--maqueta-titulo-color, var(--pulso-text));
+  font-weight: var(--maqueta-titulo-peso, 700);
+}
+
+.pulso-f6-maqueta-cabecera.is-con-barra {
+  top: 3.2cqw;
+  left: 2.4cqw;
+  padding-block: 0.4cqw;
+  padding-left: 1.2cqw;
+  border-left: 0.6cqw solid var(--maqueta-titulo-barra);
+}
+
+.pulso-f6-maqueta-cabecera.is-con-logo {
+  right: 22%;
+}
+
+.pulso-f6-maqueta-cabecera.is-mayus .pulso-f6-maqueta-titulo {
+  /* Así sale el título en el PPT de ese formato. */
+  text-transform: uppercase;
+}
+
+/* La hoja estira sus imágenes (`.pulso-f6-hoja img`, visorLamina.css): los logos del marco fijan su propio tamaño. */
+.pulso-f6-hoja .pulso-f6-maqueta-logo-arriba,
+.pulso-f6-maqueta-logo-arriba {
+  position: absolute;
+  top: 3.4cqw;
+  right: 3.2cqw;
+  width: auto;
+  height: 5.4cqw;
+  pointer-events: none;
+}
+
+.pulso-f6-maqueta-logo-arriba.is-segundo {
+  right: 16cqw;
+}
+
+.pulso-f6-maqueta-pie-formato {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 6.6cqw;
+  padding: 0 3.5cqw;
+  border-top: 0.12cqw solid transparent;
+  pointer-events: none;
+}
+
+.pulso-f6-maqueta-pie-formato.is-con-linea {
+  border-top-color: var(--plantilla-marca-lamina-pie);
+}
+
+.pulso-f6-hoja .pulso-f6-maqueta-pie-formato img,
+.pulso-f6-maqueta-pie-formato img {
+  width: auto;
+  height: 3cqw;
+}
+
+.pulso-f6-hoja .pulso-f6-maqueta-pie-formato .is-izq,
+.pulso-f6-maqueta-pie-formato .is-izq {
+  /* pulso.png trae aire alrededor del sello (ver laminaDeFormato.css). */
+  height: 3.4cqw;
+  margin-right: auto;
+}
+
+.pulso-f6-maqueta-pie-formato .is-der {
+  margin-left: auto;
+}
+
+.pulso-f6-maqueta-numero {
+  margin-left: auto;
+  color: var(--plantilla-marca-lamina-numero);
+  font-size: 1.1cqw;
+}
+
+.pulso-f6-maqueta-pie-formato .is-der + .pulso-f6-maqueta-numero {
+  margin-left: 2cqw;
+}
+
+.pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie {
+  color: var(--maqueta-base-color, var(--pulso-text-muted));
+  font-size: 1.25cqw;
+}
+
+.pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie.is-abajo-izq {
+  left: 3.2cqw;
+  bottom: 1.4cqw;
+  font-weight: 700;
+}
+
+/* "Sobre el pie, a la derecha" (ACNUR): encima de la línea del pie, alineada a la derecha. */
+.pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie.is-pie-der {
+  right: 4.5cqw;
+  bottom: 7.4cqw;
+  left: auto;
+  text-align: right;
+}
+
+/* El dibujo esquemático de cada gráfico toma el color del formato (Gonzalo: "las maquetas deberían ser iguales entre
+   todas, solo con la diferencia de que hay colores que cambian"). Los colores reales de las respuestas, cuando la ficha
+   los conoce, siguen llegando como --glifo-c1 a c5; lo derivado (apoyo, escala) sale de este principal. */
+.pulso-f6-maqueta.is-con-formato .pulso-glifo,
+.pulso-f6-maqueta.is-con-formato .pulso-glifo-anidado {
+  --glifo-principal: var(--maqueta-principal);
+}
+
+/* La cabecera de la ficha (ícono y nombre del tipo) también va en el color del formato. */
+.pulso-f6-maqueta.is-con-formato .pulso-ficha-tipo {
+  fill: var(--maqueta-principal);
+}
+
+.pulso-f6-maqueta.is-con-formato .pulso-ficha-icono {
+  color: var(--maqueta-principal);
+  --icono-acento: var(--maqueta-principal);
+}
+
+.pulso-f6-maqueta.is-con-formato .pulso-ficha-icono-fondo {
+  fill: color-mix(in srgb, var(--maqueta-principal) 12%, var(--pulso-surface));
 }

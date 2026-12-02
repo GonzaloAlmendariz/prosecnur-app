@@ -10,3 +10,8 @@ import type { ClavePieza } from "./modeloPiezasIdentidad";
 export function searchDePiezaIdentidad(search: string, pieza: ClavePieza): string {
   return conNivel(conNivel(searchConNivel(search, "pestana", "identidad"), "foco", pieza), "panel", null);
 }
+
+/** El `search` que abre la pestaña Formato arriba, con el formato vigente y la lista de formatos (sin pieza elegida). */
+export function searchDeFormato(search: string): string {
+  return conNivel(conNivel(searchConNivel(search, "pestana", "identidad"), "foco", null), "panel", null);
+}

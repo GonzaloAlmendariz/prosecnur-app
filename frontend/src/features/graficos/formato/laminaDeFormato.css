@@ -1,0 +1,283 @@
+/* La lámina del formato (LaminaDeFormato.tsx): un 16:9 que se escala con su contenedor. Las medidas son las de la
+   `lamina()` del prototipo aprobado (tmp/revamp-formato-acnur/proto.css), en cqw de la propia lámina, y salen de los
+   PPT reales renderizados. Los colores del formato llegan en línea desde el modelo; aquí sólo van las tintas fijas del
+   dibujo (marcasPlantilla.css) y el acento del módulo para la pieza resaltada. */
+
+.pulso-lm {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  color: var(--plantilla-marca-lamina-texto);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-text) 8%, transparent);
+  line-height: 1.2;
+  text-align: left;
+  user-select: none;
+}
+
+.pulso-lm img {
+  display: block;
+  max-width: none;
+}
+
+.pulso-lm .is-versal {
+  /* Así sale en el PPT ("RESULTADOS", "CAPÍTULO 1"): es el dibujo de la lámina, no un rótulo de la app. */
+  text-transform: uppercase;
+}
+
+.pulso-lm [data-pieza] {
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out), box-shadow var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.pulso-lm [data-estado="atenua"] {
+  opacity: 0.22;
+}
+
+.pulso-lm [data-estado="resaltada"] {
+  border-radius: 0.5cqw;
+  box-shadow: 0 0 0 0.5cqw var(--module-accent), 0 0 0 1.4cqw color-mix(in srgb, var(--module-accent) 18%, transparent);
+}
+
+/* Lámina de gráfico */
+.pulso-lm-titulo {
+  position: absolute;
+  top: 4.6cqw;
+  left: 4.2cqw;
+  right: 8cqw;
+  font-size: 2.9cqw;
+  line-height: 1.2;
+}
+
+.pulso-lm-titulo.is-con-barra {
+  top: 3.2cqw;
+  left: 2.4cqw;
+  padding-block: 0.6cqw;
+  padding-left: 1.6cqw;
+  border-left: 0.6cqw solid;
+}
+
+.pulso-lm-titulo.is-con-logo {
+  right: 22%;
+}
+
+.pulso-lm-titulo.is-mayus,
+.pulso-lm-pt-titulo.is-mayus {
+  text-transform: uppercase;
+}
+
+.pulso-lm-logo-arriba {
+  position: absolute;
+  top: 3.4cqw;
+  right: 3.2cqw;
+  height: 5.4cqw;
+}
+
+.pulso-lm-logo-arriba.is-segundo {
+  right: 16cqw;
+}
+
+.pulso-lm-graf {
+  position: absolute;
+  top: 14cqw;
+  left: 5cqw;
+  right: 5cqw;
+  height: 33cqw;
+}
+
+.pulso-lm-graf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pulso-lm-base {
+  position: absolute;
+  padding: 0.2cqw 0.4cqw;
+  font-size: 1.25cqw;
+  white-space: nowrap;
+}
+
+.pulso-lm-base.is-corta {
+  font-weight: 700;
+}
+
+.pulso-lm-base.is-abajo-izq {
+  left: 3.2cqw;
+  bottom: 1.8cqw;
+}
+
+.pulso-lm-base.is-pie-der {
+  right: 4.5cqw;
+  bottom: 7.8cqw;
+}
+
+.pulso-lm-pie {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 6.6cqw;
+  padding: 0 3.5cqw;
+  border-top: 0.12cqw solid var(--plantilla-marca-lamina-pie);
+}
+
+.pulso-lm-pie.is-sin-linea,
+.pulso-lm-pie.is-banda {
+  border-top-color: transparent;
+}
+
+.pulso-lm-pie.is-oscuro {
+  border-top-color: color-mix(in srgb, var(--pulso-surface) 45%, transparent);
+}
+
+.pulso-lm-pie-logo {
+  height: 3cqw;
+}
+
+.pulso-lm-pie-logo.is-izq {
+  /* pulso.png trae aire alrededor del sello: a la misma altura que el del cliente se veía la mitad de chico. */
+  height: 3.4cqw;
+  margin-right: auto;
+}
+
+.pulso-lm-pie-logo.is-der {
+  margin-left: auto;
+}
+
+.pulso-lm .is-blanco {
+  filter: brightness(0) invert(1);
+}
+
+.pulso-lm-num {
+  margin-left: auto;
+  color: var(--plantilla-marca-lamina-numero);
+  font-size: 1.1cqw;
+}
+
+.pulso-lm-pie-logo.is-der + .pulso-lm-num {
+  margin-left: 2cqw;
+}
+
+/* Portada */
+.pulso-lm-pt {
+  position: absolute;
+  top: 15cqw;
+  right: 6cqw;
+  left: 6cqw;
+  text-align: center;
+}
+
+.pulso-lm-pt-ante {
+  margin-bottom: 1.4cqw;
+  font-size: 1.3cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.pulso-lm-pt-titulo {
+  font-size: 4.2cqw;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.pulso-lm-pt-linea {
+  height: 0.2cqw;
+  margin: 9cqw 0 0;
+}
+
+.pulso-lm-pt-sub {
+  margin-top: 2.6cqw;
+  font-size: 2.2cqw;
+  font-weight: 700;
+}
+
+.pulso-lm-pt-logo {
+  position: absolute;
+  top: 4cqw;
+  height: 7cqw;
+}
+
+.pulso-lm-pt-logo.is-izq {
+  left: 6cqw;
+}
+
+.pulso-lm-pt-logo.is-der {
+  right: 6cqw;
+}
+
+/* Sección */
+.pulso-lm-sec {
+  position: absolute;
+  top: 23cqw;
+  right: 8cqw;
+  left: 10cqw;
+}
+
+.pulso-lm-sec.is-ilustracion {
+  top: 28cqw;
+  left: 30cqw;
+}
+
+.pulso-lm-sec-ante {
+  margin-bottom: 1cqw;
+  font-size: 1.3cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.pulso-lm-sec-titulo {
+  font-size: 3.4cqw;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.pulso-lm-sec.is-barra .pulso-lm-sec-titulo {
+  padding-left: 1.8cqw;
+  border-left: 0.7cqw solid;
+  font-size: 3cqw;
+}
+
+.pulso-lm-sec-ilus {
+  position: absolute;
+  top: 15cqw;
+  left: 30cqw;
+  display: flex;
+  gap: 2cqw;
+}
+
+.pulso-lm-sec-ilus i {
+  width: 4.4cqw;
+  height: 5.6cqw;
+  border: 0.3cqw solid;
+  border-radius: 2.2cqw 2.2cqw 0.6cqw 0.6cqw;
+  opacity: 0.8;
+}
+
+.pulso-lm-sec-pts {
+  position: absolute;
+  top: 23.5cqw;
+  right: 3cqw;
+  left: 30cqw;
+  border-top: 0.3cqw dotted;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-lm [data-pieza] {
+    transition: none;
+  }
+}
+
+/* Un texto que el estudio todavía no tiene (título, base, portada): una línea tenue del color que tendría, en vez de
+   un texto inventado. */
+.pulso-lm-vacio {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.8em;
+  border-radius: 0.3em;
+  opacity: 0.28;
+  vertical-align: middle;
+}

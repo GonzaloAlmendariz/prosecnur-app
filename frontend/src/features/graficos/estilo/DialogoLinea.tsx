@@ -15,7 +15,7 @@ import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { aplicarPropia } from "./BibliotecaLineas";
 
-const mensaje = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo guardar el estilo.");
+const mensaje = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo guardar el formato.");
 
 export function DialogoLinea() {
   const edicion = useLineasPropias((s) => s.edicion);
@@ -33,7 +33,7 @@ export function DialogoLinea() {
   useEffect(() => {
     if (!edicion || edicion.modo === "eliminar") return;
     const base = edicion.modo === "editar" ? edicion.linea : edicion.modo === "duplicar" ? edicion.base : null;
-    setTitulo(edicion.modo === "nueva" ? "" : edicion.modo === "duplicar" ? `${base?.titulo_humano ?? "Estilo"} (copia)` : base?.titulo_humano ?? "");
+    setTitulo(edicion.modo === "nueva" ? "" : edicion.modo === "duplicar" ? `${base?.titulo_humano ?? "Formato"} (copia)` : base?.titulo_humano ?? "");
     setDescripcion(base?.descripcion ?? "");
     setColores(edicion.modo === "editar" ? edicion.linea.incluye.colores : true);
     setGraficos(edicion.modo === "editar" ? edicion.linea.incluye.portada : true);
@@ -45,7 +45,7 @@ export function DialogoLinea() {
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
     if (!edicion || edicion.modo === "eliminar") return;
-    if (!titulo.trim()) { setError("Falta el nombre del estilo."); return; }
+    if (!titulo.trim()) { setError("Falta el nombre del formato."); return; }
     setOcupado(true);
     try {
       let linea: LineaVisualNueva;
@@ -90,7 +90,7 @@ export function DialogoLinea() {
     }
   };
 
-  const titulos = { nueva: "Guardar como estilo", editar: "Editar el estilo", duplicar: "Duplicar como estilo propio", eliminar: "¿Eliminar el estilo?" };
+  const titulos = { nueva: "Guardar como formato", editar: "Editar el formato", duplicar: "Duplicar como formato guardado", eliminar: "¿Eliminar el formato?" };
   return (
     <Dialog.Root open={!!edicion} onOpenChange={(abierto) => { if (!abierto) cerrar(); }}>
       <Dialog.Portal>
@@ -99,7 +99,7 @@ export function DialogoLinea() {
           aria-describedby={undefined}>
           {/* R12-9: la cabecera y la X del kit (contrato B); Escape y la X cierran, salvo mientras se guarda. */}
           <CabeceraPanel enDialogo titulo={edicion ? titulos[edicion.modo] : ""} onCerrar={cerrar} cerrarDeshabilitado={ocupado}
-            etiquetaCerrar="Cerrar el diálogo del estilo" />
+            etiquetaCerrar="Cerrar el diálogo del formato" />
           <div className="pulso-f6-lv-dialogo-cuerpo">
           {edicion?.modo === "eliminar" ? (
             <>
@@ -128,8 +128,8 @@ export function DialogoLinea() {
                 <fieldset className="pulso-f6-lv-incluye">
                   <legend>Qué incluye</legend>
                   <PulsoSwitch size="sm" label="Colores" description="las paletas de las respuestas" checked={colores} onCheckedChange={setColores} />
-                  <PulsoSwitch size="sm" label="Gráficos y portada" description="estilo de los gráficos, estilos guardados y plantilla" checked={graficos} onCheckedChange={setGraficos} />
-                  <PulsoSwitch size="sm" label="Logos y letra" description="se ajustan en sus piezas de Identidad; el estilo guarda colores y gráficos" checked={false} disabled onCheckedChange={() => undefined} />
+                  <PulsoSwitch size="sm" label="Gráficos y portada" description="estilo de los gráficos, ajustes guardados y plantilla" checked={graficos} onCheckedChange={setGraficos} />
+                  <PulsoSwitch size="sm" label="Logos y letra" description="se ajustan en sus piezas de Formato; el formato guarda colores y gráficos" checked={false} disabled onCheckedChange={() => undefined} />
                 </fieldset>
               )}
               {error ? <p className="pulso-f6-lv-dialogo-error" role="alert">{error}</p> : null}

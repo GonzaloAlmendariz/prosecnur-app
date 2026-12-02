@@ -1207,3 +1207,15 @@
   border-radius: 3px;
   box-shadow: 0 0 0 1px var(--pulso-border);
 }
+
+/* Revamp del formato (fase 1): la muestra queda sólo con el Word; la del PPT la dibujan la tarjeta y las piezas. */
+.pulso-f6-muestra-fila.is-word {
+  grid-template-columns: minmax(0, 420px);
+}
+
+/* Las piezas editables, bajo las piezas dibujadas del formato. */
+.pulso-f6-id-ajustes-titulo {
+  margin: var(--pulso-space-6) 0 var(--pulso-space-3);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}

@@ -369,6 +369,37 @@ export function baseAutomatica(
   variables: readonly VarLike[],
   formato = "Base: %s",
 ): string | null {
+  const porPublico = basesPorPublico(slide, variables);
+  if (!porPublico) return null;
+  // En el orden de las bases del estudio, como lo escribe el motor (lámina 13 de Arte decía "docentes, estudiantes,
+  // administrativos" porque seguía la aparición de las preguntas y el PPT salía "docentes, administrativos y estudiantes").
+  const posicion = (fuente: string) => { const i = variables.findIndex((x) => x.source === fuente); return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+  const partes = [...porPublico].sort(([a], [b]) => posicion(a) - posicion(b))
+    .map(([fuente, n]) => (fuente ? `${n} ${fuente.replace(/[_-]+/g, " ")}` : `${n} respuestas`));
+  if (!partes.length) return null;
+  return formato.includes("%s") ? formato.replace("%s", enumerar(partes)) : `Base: ${enumerar(partes)}`;
+}
+
+/**
+ * La n de la base de una lámina con UN público (revamp del formato): la que el formato escribe con su texto ("Base: 617"
+ * o "617 respuestas de la muestra total (100%)"). Con varios públicos, o sin conteos, `null`: entonces el pie dice cada
+ * público por su nombre (`baseAutomatica`).
+ */
+export function nBaseDeLamina(slide: Pick<Slide, "tipo" | "payload">, variables: readonly VarLike[]): number | null {
+  const porPublico = basesPorPublico(slide, variables);
+  return porPublico && porPublico.size === 1 ? [...porPublico.values()][0] : null;
+}
+
+/** La primera pregunta del único gráfico de la lámina (su referencia), o null. */
+export function preguntaDeLamina(slide: Pick<Slide, "tipo" | "payload">): string | null {
+  const graficos = (SLIDE_GRAF_SLOTS[slide.tipo] ?? []).map((sl) => (slide.payload as Record<string, unknown>)[sl]).filter(Boolean);
+  if (graficos.length !== 1) return null;
+  const args = ((graficos[0] as GraficadorRef).args ?? {}) as Record<string, unknown>;
+  return gruposDe(args).flatMap((g) => g.refs)[0] ?? null;
+}
+
+/** Por público, el mayor n de las preguntas del único gráfico de la lámina; null si no se puede saber desde aquí. */
+function basesPorPublico(slide: Pick<Slide, "tipo" | "payload">, variables: readonly VarLike[]): Map<string, number> | null {
   const graficos = (SLIDE_GRAF_SLOTS[slide.tipo] ?? []).map((sl) => (slide.payload as Record<string, unknown>)[sl]).filter(Boolean);
   if (graficos.length !== 1) return null;   // con varios gráficos, cada uno lleva su base debajo
   const args = ((graficos[0] as GraficadorRef).args ?? {}) as Record<string, unknown>;
@@ -385,11 +416,5 @@ export function baseAutomatica(
     const clave = pr.source ?? "";
     porPublico.set(clave, Math.max(porPublico.get(clave) ?? 0, n));
   }
-  // En el orden de las bases del estudio, como lo escribe el motor (lámina 13 de Arte decía «docentes, estudiantes,
-  // administrativos» porque seguía la aparición de las preguntas y el PPT salía «docentes, administrativos y estudiantes»).
-  const posicion = (fuente: string) => { const i = variables.findIndex((x) => x.source === fuente); return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
-  const partes = [...porPublico].sort(([a], [b]) => posicion(a) - posicion(b))
-    .map(([fuente, n]) => (fuente ? `${n} ${fuente.replace(/[_-]+/g, " ")}` : `${n} respuestas`));
-  if (!partes.length) return null;
-  return formato.includes("%s") ? formato.replace("%s", enumerar(partes)) : `Base: ${enumerar(partes)}`;
+  return porPublico;
 }

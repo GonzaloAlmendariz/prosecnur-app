@@ -331,7 +331,7 @@ function MenuMas({ undo, redo, compartir, vaciar, onIrEstilo, onDiferencias, dis
           </button>
           <button type="button" role="menuitem" onClick={item(onIrEstilo)}>
             <Palette size={14} aria-hidden="true" />
-            <span>Identidad<small>Su pestaña: logos, letra e íconos</small></span>
+            <span>Formato<small>Su pestaña: portada, colores, logos y letra</small></span>
           </button>
           <button type="button" role="menuitem" data-pulso-abre-panel={PANEL_DIFERENCIAS_INFORME.id} onClick={item(onDiferencias)}>
             <Scale size={14} aria-hidden="true" />

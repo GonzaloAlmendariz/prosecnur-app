@@ -35,6 +35,10 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { toast } from "../../../components/toasterStore";
 import { fichaRetirado, reemplazoDirecto } from "../retirados";
 import { RanuraRetirada } from "./retirados/RanuraRetirada";
+import { RasgosDelFormato } from "../formato/RasgosDelFormato";
+import { useFormatoVigente } from "../formato/useFormatos";
+import { nBaseDeLamina } from "./modeloMaqueta";
+import { useVariables } from "../useVariables";
 
 // G14 (Gonzalo, 2026-10-13): dos pestañas, cada una con una función: «Lámina» (qué es, su composición y sus textos en el
 // orden en que salen) y «Gráfico» (un gráfico a la vez). La lámina de estructura no tiene «Gráfico». «Revisión» se quitó
@@ -173,6 +177,9 @@ function SeccionGraficos({ slide, slots, ranura, onRanura, onCambiarGrafico }: {
   onCambiarGrafico: (k: number) => void;
 }) {
   const { registry, graficadoresById, slidesById } = useGraficosRegistry();
+  const formato = useFormatoVigente();
+  const { variables } = useVariables();
+  const nBase = nBaseDeLamina(slide, variables);
   const setSlot = usePlanStore((s) => s.setSlot);
   const undo = usePlanStore((s) => s.undo);
   const { irA } = useSeccion("procesamiento");
@@ -250,6 +257,8 @@ function SeccionGraficos({ slide, slots, ranura, onRanura, onCambiarGrafico }: {
                   </PulsoButton>
                 )}
               </div>
+              {/* Revamp del formato (escena 4): cómo dibuja el formato vigente este gráfico, en cuatro rasgos. */}
+              {abierta && tecnico && !retirado && <RasgosDelFormato f={formato} n={nBase !== null ? formatoConteo(nBase) : null} graficador={tecnico} />}
               {abierta && retirado && (
                 <RanuraRetirada id={`${slide.id}-${slot}-retirado`} ficha={retirado} reemplazo={reemplazoDirecto(retirado, graficadoresById)}
                   onCambiarPor={(graficador) => {

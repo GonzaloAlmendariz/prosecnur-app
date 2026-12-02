@@ -83,6 +83,10 @@
   flex: 1;
   min-height: 0;
   display: grid;
+  /* Revamp del formato (escena 4): la hoja y, debajo, las marcas de sus piezas; las dos se centran juntas. */
+  grid-template-rows: auto auto;
+  align-content: safe center;
+  row-gap: var(--pulso-space-2);
   align-items: safe center;
   justify-items: safe center;
   padding: var(--pulso-space-4);
@@ -99,7 +103,8 @@
 .pulso-f6-hoja {
   position: relative;
   margin: 0;
-  width: calc(min(100cqw, 100cqh * 16 / 9) * var(--pulso-f6-zoom, 1));
+  /* Al alto se le restan las marcas de las piezas (32 px de botón y el espacio entre filas). */
+  width: calc(min(100cqw, (100cqh - var(--pulso-f6-marcas-alto, 40px)) * 16 / 9) * var(--pulso-f6-zoom, 1));
   flex: none;
   aspect-ratio: 16 / 9;
   background: var(--pulso-surface);
@@ -463,6 +468,9 @@
   border: 1.5px solid transparent;
   border-radius: calc(var(--pulso-radius) / 2);
   background: transparent;
+  /* El botón global trae un filo interior blanco (box-shadow inset): sobre la imagen pintaba una raya de 1 px encima del
+     título y de cada texto (QA del formato, H1). La zona en reposo no dibuja nada. */
+  box-shadow: none;
   cursor: pointer;
   /* Activa por clic: el anillo entra con 120 ms (M8). Sin el scale(.97) global: el marco se despegaría del dibujo (M5). */
   transition:

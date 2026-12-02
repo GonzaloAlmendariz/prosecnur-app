@@ -34,6 +34,8 @@ import { esTipoRetirado } from "../../retirados";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { useFormatoPulso, useFormatoVigente } from "../../formato/useFormatos";
+import { useEjemploDelEstudio } from "../../formato/useEjemploDelEstudio";
 
 type Props = {
   slide: Slide | null;
@@ -53,6 +55,9 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const setSlot = usePlanStore((s) => s.setSlot);
   const undo = usePlanStore((s) => s.undo);
   const grupo = useId();
+  const formato = useFormatoVigente();
+  const pulso = useFormatoPulso();
+  const ejemplo = useEjemploDelEstudio();
   const focoInicialRef = useRef<HTMLInputElement>(null);
 
   const slots = slide ? SLIDE_GRAF_SLOTS[slide.tipo] ?? [] : [];
@@ -206,6 +211,9 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
                     onElegirVersion={(v) => ui.elegirGrafico(v)}
                     onElegir={() => ui.elegirGrafico(versionDe(e))}
                     onAplicar={() => { if (e.id !== candidato?.id) ui.elegirGrafico(versionDe(e)); else aplicar(e, versionCandidata); }}
+                    formato={formato}
+                    pulso={pulso}
+                    ejemplo={ejemplo}
                   />
                 </li>
               ))}
@@ -224,6 +232,9 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
           bloqueo={canInsertGraficador(candidato.meta, dimOk) ? null : bloqueoDe(candidato)}
           esActual={versionCandidata === entradaActual}
           onAplicar={() => aplicar(candidato, versionCandidata)}
+          formato={formato}
+          pulso={pulso}
+          ejemplo={ejemplo}
         />
       ) : (
         <EstadoVacio

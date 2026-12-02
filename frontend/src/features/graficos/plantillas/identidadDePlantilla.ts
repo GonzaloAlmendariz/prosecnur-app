@@ -88,7 +88,7 @@ export function cambiosDeIdentidad(
   const out: CambioIdentidad[] = [];
 
   if (cambiaEstilo) {
-    out.push({ clave: "estilo", texto: `El estilo de PowerPoint pasa de ${nombreDeEstilo(idActual)} a ${nombreDeEstilo(idNuevo)}.`, pisa: true });
+    out.push({ clave: "estilo", texto: `El formato pasa de ${nombreDeEstilo(idActual)} a ${nombreDeEstilo(idNuevo)}.`, pisa: true });
   }
 
   const nuevas: string[] = [];

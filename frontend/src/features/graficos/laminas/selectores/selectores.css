@@ -823,3 +823,59 @@
   color: var(--pulso-warn-fg);
   font-weight: var(--pulso-weight-semibold);
 }
+
+/* ---- Revamp del formato (fase 1, escena 5): cada tipo como sale en una lámina del formato vigente ---- */
+.pulso-f6-tarjeta-lienzo.is-grafico.is-formato,
+.pulso-f6-detalle-lienzo.is-grafico.is-formato {
+  display: grid;
+  place-items: center;
+}
+
+.pulso-f6-tarjeta-lienzo.is-formato > .pulso-lm,
+.pulso-f6-detalle-lienzo.is-formato > .pulso-lm {
+  width: 100%;
+}
+
+.pulso-f6-chip.is-formato {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-f6-chip.is-formato > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.pulso-f6-detalle-par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+}
+
+.pulso-f6-detalle-par figure {
+  margin: 0;
+}
+
+.pulso-f6-detalle-par figcaption {
+  margin-top: var(--pulso-space-1);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-f6-detalle-par .is-vigente .pulso-lm {
+  box-shadow: 0 0 0 2px var(--formato-principal, var(--module-accent));
+}
+
+.pulso-f6-detalle-par .is-vigente figcaption {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Con la lámina del formato los chips no van encima de la miniatura (tapaban el logo): fila propia, reservada en todas
+   las tarjetas para que midan lo mismo (C2). */
+.pulso-f6-tarjeta-tipo.is-formato .pulso-f6-tarjeta-chips {
+  position: static;
+  min-height: 20px;
+  margin-top: var(--pulso-space-1);
+}

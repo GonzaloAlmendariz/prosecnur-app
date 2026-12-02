@@ -90,7 +90,7 @@ export function TextosLamina({ slide, lamina, contenido, especial }: Props) {
             {lamina.antetituloHeredado && seccionActiva
               ? `Vacío, hereda “${lamina.antetituloHeredado}” del separador.`
               : lamina.antetituloHeredado
-                ? "Vacío, la lámina sale sin antetítulo: el nombre de la sección está apagado en Estilo."
+                ? "Vacío, la lámina sale sin antetítulo: el nombre de la sección está apagado en Formato."
                 : "Ningún separador lo precede: sin texto, la lámina sale sin antetítulo."}
           </span>
         </div>

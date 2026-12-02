@@ -1,10 +1,13 @@
 // Detalle del gráfico elegido en «¿Qué gráfico?» (F6.2; dirección F6 §4.4, columna derecha): qué muestra, qué pide,
 // en qué versión, cómo sale, si cabe en la ranura de la lámina y el botón para usarlo.
 
+import type { CSSProperties } from "react";
 import { AlertTriangle } from "../../../../vendor/lucide-react";
 import type { GraficadorMetadata, GraficadorDataRequirement } from "../../../../api/graficos";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { GlifoGrafico } from "../../iconos/GlifoGrafico";
+import { LaminaDeFormato, type TextosLamina } from "../../formato/LaminaDeFormato";
+import { graficoDeTipo, type AparienciaFormato } from "../../formato/modeloFormato";
+import { DibujoDelTipo } from "./TarjetaTipoGrafico";
 import { resolveGraficadorContract } from "../../slidePreviewModel";
 import { ETIQUETA_SALIDA, FAMILIAS_GRAFICO, familiaDe, salidaDe, type Encaje } from "./tiposGrafico";
 
@@ -30,22 +33,40 @@ type Props = {
   bloqueo: string | null;
   esActual: boolean;
   onAplicar: () => void;
+  /** Revamp del formato (escena 5): el formato vigente y Pulso, para el par de láminas. */
+  formato?: AparienciaFormato;
+  pulso?: AparienciaFormato;
+  ejemplo?: TextosLamina;
 };
 
-export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura, encaje, bloqueo, esActual, onAplicar }: Props) {
+export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura, encaje, bloqueo, esActual, onAplicar, formato, pulso, ejemplo }: Props) {
+  const dibujo = graficoDeTipo(meta.name);
+  const par = formato && pulso && dibujo && formato.id !== pulso.id;
   const contrato = resolveGraficadorContract(meta);
   const salida = salidaDe(meta.name);
   const familia = FAMILIAS_GRAFICO.find((f) => f.id === familiaDe(meta));
   const motivo = !encaje.cabe ? encaje.nota : bloqueo;
   return (
     <div className="pulso-f6-detalle">
-      <div className="pulso-f6-detalle-lienzo is-grafico">
-        <GlifoGrafico tipo={meta.name} titulo={`Esquema de "${nombre}"`} />
+      <div className={`pulso-f6-detalle-lienzo is-grafico${formato && dibujo ? " is-formato" : ""}`}>
+        <DibujoDelTipo tipo={meta.name} formato={formato} nombre={nombre} titulo={`Esquema de "${nombre}"`} ejemplo={ejemplo} />
       </div>
       <div className="pulso-f6-detalle-texto">
         <h3>{nombre}</h3>
         {(descripcion ?? meta.descripcion) && <p>{descripcion ?? meta.descripcion}</p>}
       </div>
+      {par && formato && pulso && dibujo && (
+        <div className="pulso-f6-detalle-par" data-qa-geometry-group="graficos/f6-detalle-par" data-qa-geometry-contract="equal">
+          <figure data-qa-geometry-member>
+            <LaminaDeFormato f={pulso} grafico={dibujo.grafico} dona={dibujo.dona} titulo={nombre} textos={ejemplo} />
+            <figcaption>Pulso</figcaption>
+          </figure>
+          <figure className="is-vigente" data-qa-geometry-member style={{ "--formato-principal": formato.graf.principal } as CSSProperties}>
+            <LaminaDeFormato f={formato} grafico={dibujo.grafico} dona={dibujo.dona} titulo={nombre} textos={ejemplo} />
+            <figcaption>{formato.nombre}</figcaption>
+          </figure>
+        </div>
+      )}
       <dl className="pulso-f6-ficha">
         {familia && (<><dt>Familia</dt><dd>{familia.label}</dd></>)}
         {version && (<><dt>Versión</dt><dd>{version}</dd></>)}

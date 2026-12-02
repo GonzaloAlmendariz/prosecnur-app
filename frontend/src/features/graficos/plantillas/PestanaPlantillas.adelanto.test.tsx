@@ -5,6 +5,7 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EstructuraDelInforme } from "../../../api/graficosEstructura";
 
@@ -73,11 +74,12 @@ afterEach(() => {
 });
 
 async function montar() {
-  await act(async () => { root.render(<PestanaPlantillas />); });
+  // La tarjeta del formato lee el alcance del informe en la dirección: la pestaña vive dentro del router de la app.
+  await act(async () => { root.render(<MemoryRouter initialEntries={["/graficos?pestana=plantillas"]}><PestanaPlantillas /></MemoryRouter>); });
   await act(async () => { await Promise.resolve(); });
 }
 
-const filaDelMenu = (id: string) => host.querySelector<HTMLButtonElement>(`[data-parte="${id}"]`);
+const filaDelMenu = (id: string) => host.querySelector<HTMLButtonElement>(`[data-plantilla="${id}"] button`);
 const boton = (texto: string) => Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.trim() === texto);
 
 describe("pestaña Plantillas: adelanto antes de generar", () => {
@@ -88,7 +90,8 @@ describe("pestaña Plantillas: adelanto antes de generar", () => {
     expect(usePlanStore.getState().scopeRules.plantilla_elegida).toBe("acnur");
     expect(api.estructura).not.toHaveBeenCalled();
     expect(api.planSugerido).not.toHaveBeenCalled();
-    expect(host.querySelector('[aria-label="Láminas de ejemplo de ACNUR general"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Estructura de ACNUR general"]')).not.toBeNull();
+    expect(host.querySelector('[data-formato-tarjeta="acnur_kobo_cruncher_plus"]')?.textContent).toContain("Formato ACNUR");
     expect(host.textContent).toContain("¿Crear el informe con esta plantilla?");
   });
 
@@ -133,11 +136,12 @@ describe("pestaña Plantillas: adelanto antes de generar", () => {
     expect(host.textContent).toContain("Hogar1 de 1 pregunta");
   });
 
-  it("la portada del adelanto lleva el nombre del estudio y la pregunta, la primera que entra", async () => {
+  it("la tarjeta del formato lleva el nombre del estudio y la pregunta, la primera que entra; la estructura, sus cifras", async () => {
     await montar();
     await act(async () => { boton("Ver secciones y preguntas")?.click(); });
     await act(async () => { await Promise.resolve(); });
-    const adelanto = host.querySelector('[aria-label="Láminas de ejemplo de Informe Pulso"]');
+    const adelanto = host.querySelector('[aria-label="Láminas del formato Pulso"]');
+    expect(host.querySelector('[aria-label="Estructura de Informe Pulso"]')?.textContent).toContain("1 pregunta");
     expect(adelanto?.textContent).toContain("Estudio");
     expect(adelanto?.textContent).toContain("Tamaño del hogar");
     expect(adelanto?.querySelectorAll("img").length).toBeGreaterThan(0);

@@ -229,6 +229,11 @@ export type PlanStore = {
   setEstiloCliente: (estiloCliente: EstiloCliente) => void;
   applyPptStyleProfile: (profile: PptStyleProfileMeta) => void;
   quitarPptStyleProfile: (profile: PptStyleProfileMeta) => void;
+  /**
+   * Revamp del formato: cambia de formato en UN paso del historial. Quita lo que dejó el perfil que sale (si hay) y funde
+   * el que entra (null = Pulso, sin perfil); deshacer una vez vuelve al formato anterior.
+   */
+  cambiarPptStyleProfile: (sale: PptStyleProfileMeta | null, entra: PptStyleProfileMeta | null) => void;
   /** ID3d: vuelve presets, paletas, ajustes guardados y reglas a un estado tomado antes (descartar cambios sobre una línea). */
   restaurarEstilo: (estado: Partial<Pick<PlanStore, "presets" | "paletas" | "overridesReusables" | "scopeRules">>) => void;
   // Merge granular de args en el preset `tipo`. Si `patch[arg] === null`
@@ -767,6 +772,11 @@ export const usePlanStore = create<PlanStore>((set) => ({
 
   applyPptStyleProfile: (profile) => set((state) => dirty(state, estiloDePerfil(state, profile))),
   quitarPptStyleProfile: (profile) => set((state) => dirty(state, sinEstiloDePerfil(state, profile) as Partial<PlanStore>)),
+  cambiarPptStyleProfile: (sale, entra) => set((state) => {
+    const quitado = sale ? (sinEstiloDePerfil(state, sale) as Partial<PlanStore>) : {};
+    const base = { ...state, ...quitado } as PlanStore;
+    return dirty(state, { ...quitado, ...(entra ? estiloDePerfil(base, entra) : {}) });
+  }),
   restaurarEstilo: (estado) => set((state) => dirty(state, estado)),
 
   setPresetArg: (tipo, arg, value) => {

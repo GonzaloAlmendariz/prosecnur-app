@@ -57,9 +57,10 @@ import {
   sinPlantillaGuardada,
   type FiltroPreguntas,
 } from "./modeloPlantillas";
-import { AdelantoPlantilla } from "./AdelantoPlantilla";
-import { avisoDeReemplazo, seleccionSinLeer } from "./modeloAdelanto";
-import { textosDelAdelanto } from "./modeloAdelantoVisual";
+import { EstructuraYFormato } from "./EstructuraYFormato";
+import { avisoDeReemplazo, estructuraDePlantilla, seleccionSinLeer } from "./modeloAdelanto";
+import { formatoDePlantilla, textosDelAdelanto } from "./modeloAdelantoVisual";
+import { useFormatoVigente } from "../formato/useFormatos";
 import { avisoDeReemplazoHecho, reemplazoEsElUltimoPaso } from "./deshacerReemplazo";
 import { MenuPlantillas } from "./MenuPlantillas";
 import { SeccionPlantilla } from "./SeccionPlantilla";
@@ -94,6 +95,7 @@ export default function PestanaPlantillas() {
   const overridesReusables = usePlanStore((s) => s.overridesReusables);
   const logosPropios = usePlanStore((s) => Object.keys(s.estiloCliente.logos ?? {}).length);
   const { profiles: perfiles } = usePptStyleProfiles();
+  const formatoVigente = useFormatoVigente();
   const { registry } = useGraficosRegistry();
   const { variables, multi, relacionBases } = useVariables();
   const { irA } = useSeccion("procesamiento");
@@ -309,6 +311,8 @@ export default function PestanaPlantillas() {
   const puedeCrear = !motivoNoCrear;
   const nombreRepetido = guardadas.some((g) => g.nombre.trim().toLowerCase() === nombreNueva.trim().toLowerCase() && !!nombreNueva.trim());
   const textos = textosDelAdelanto(ficha?.nombre || shell?.project.status.name || "", secciones);
+  const formatoNuevo = formatoDePlantilla(plantilla, perfilNuevo, formatoVigente);
+  const estructura = estructuraDePlantilla(plantilla, carga.fase === "lista" ? { secciones: resumen.secciones, preguntas: resumen.preguntas } : null);
 
   return (
     <div
@@ -325,6 +329,7 @@ export default function PestanaPlantillas() {
             hayTerritorio={hayTerritorio}
             motivoSinTerritorio={motivoSinTerritorio}
             guardadas={guardadas}
+            formatoDe={(p) => formatoDePlantilla(p, p.enBlanco ? null : perfiles.find((x) => x.name === p.config.profile_id) ?? null, formatoVigente)}
             onElegir={elegirPlantilla}
             onReusar={(g) => cambiar((r) => conPlantillaReusada(r, g))}
             onBorrar={(g) => cambiar((r) => sinPlantillaGuardada(r, g.id))}
@@ -347,7 +352,7 @@ export default function PestanaPlantillas() {
                         onChange={(e) => setNombreNueva(e.target.value)}
                       />
                       <PulsoButton type="submit" variant="secondary" size="sm" disabled={!nombreNueva.trim()}>{nombreRepetido ? "Reemplazar" : "Guardar"}</PulsoButton>
-                      <PulsoButton type="button" variant="ghost" size="sm" onClick={() => setGuardando(false)}>Cancelar</PulsoButton>
+                      <PulsoButton type="button" variant="secondary" size="sm" onClick={() => setGuardando(false)}>Cancelar</PulsoButton>
                     </form>
                   ) : (
                     <PulsoButton variant="secondary" size="sm" onClick={() => setGuardando(true)} disabled={plantilla.enBlanco}>
@@ -357,11 +362,12 @@ export default function PestanaPlantillas() {
                 </div>
               )}
             >
-              <AdelantoPlantilla plantilla={plantilla} perfil={perfilNuevo} textos={textos} />
+              <EstructuraYFormato nombre={plantilla.nombre} estructura={estructura} formato={formatoNuevo}
+                textos={{ portada: textos.titulo, ...(textos.secciones[0] ? { seccion: textos.secciones[0] } : {}), ...(textos.pregunta ? { tituloPregunta: textos.pregunta } : {}) }} />
               {cambiosIdentidad.length > 0 && (
-                <div className="pulso-plantillas-identidad" role="note" aria-label="Cambios en la identidad del informe">
+                <div className="pulso-plantillas-identidad" role="note" aria-label="Cambios en el formato del informe">
                   <Alert kind={pisaIdentidad ? "warn" : "info"}>
-                    <p className="pulso-plantillas-identidad-titulo">Identidad del informe</p>
+                    <p className="pulso-plantillas-identidad-titulo">Formato del informe</p>
                     <ul data-qa-geometry-group="graficos/plantillas-identidad" data-qa-geometry-contract="intrinsic">
                       {cambiosIdentidad.map((c) => <li key={c.clave} className={c.pisa ? "is-pisa" : undefined}>{c.texto}</li>)}
                     </ul>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PptStyleProfileMeta } from "../../../api/graficos";
 import { plantillaPorId } from "./catalogoPlantillas";
-import { aparienciaDePlantilla, textosDelAdelanto } from "./modeloAdelantoVisual";
+import { formatoDePlantilla, textosDelAdelanto } from "./modeloAdelantoVisual";
+import { formatoPulso } from "../formato/modeloFormato";
 import { avisoDeReemplazoHecho, reemplazoEsElUltimoPaso } from "./deshacerReemplazo";
 import { detalleDePlantilla } from "./MenuPlantillas";
 
@@ -18,27 +19,26 @@ const perfilAcnur: PptStyleProfileMeta = {
   presets: { base: { color_titulo_portada: "#FFFFFF", color_subtitulo_portada: "#FAEB00", color_titulo_slide: "#1A1A1A", color_titulo_seccion: "#0072BC" } },
 };
 
-describe("apariencia de la plantilla en su adelanto", () => {
-  it("ACNUR toma los colores del perfil cuando llega: portada, títulos, barras y paleta sin valores que no son color", () => {
-    const a = aparienciaDePlantilla(acnur, perfilAcnur);
-    expect(a.portada).toBe("acnur");
-    expect(a.portadaMayusculas).toBe(true);
-    expect(a.tituloPortada).toBe("#FFFFFF");
-    expect(a.acentoPortada).toBe("#FAEB00");
-    expect(a.tituloLamina).toBe("#1A1A1A");
-    expect(a.barras).toBe("#0072BC");
-    expect(a.paleta).toEqual(["#0072BC", "#18375F", "#00B398"]);
+describe("formato de la plantilla en su detalle", () => {
+  const vigente = { ...formatoPulso(), id: "lv-1", nombre: "Cliente", origen: "propio" as const };
+
+  it("ACNUR toma el perfil cuando llega: portada, títulos y barras del perfil, sobre el maestro de ACNUR", () => {
+    const f = formatoDePlantilla(acnur, perfilAcnur, vigente);
+    expect(f).toMatchObject({ nombre: "ACNUR", plantilla: "acnur_16_9" });
+    expect(f.portada).toMatchObject({ fondo: "#0072bc", titulo: "#ffffff", acento: "#faeb00", mayus: true });
+    expect(f.lamina.titulo.color).toBe("#1a1a1a");
+    expect(f.graf.principal).toBe("#0072bc");
   });
 
-  it("sin perfil todavía, ACNUR usa los colores del motor y no los de Pulso", () => {
-    const a = aparienciaDePlantilla(acnur, null);
-    expect(a.portada).toBe("acnur");
-    expect(a.barras).toBe("var(--plantilla-marca-acnur)");
+  it("sin perfil todavía, ACNUR sale del maestro de ACNUR y no del de Pulso", () => {
+    const f = formatoDePlantilla(acnur, null, vigente);
+    expect(f).toMatchObject({ nombre: "ACNUR", plantilla: "acnur_16_9" });
+    expect(f.portada.fondo).toBe("#0072bc");
   });
 
-  it("Pulso lleva portada con logos, título de lámina coral y barras marino; en blanco, portada sin estilo de informe", () => {
-    expect(aparienciaDePlantilla(pulso, null)).toMatchObject({ portada: "pulso", tituloLamina: "var(--plantilla-marca-coral)", barras: "var(--pulso-brand-navy)" });
-    expect(aparienciaDePlantilla(blanco, perfilAcnur).portada).toBe("blanco");
+  it("Pulso sale con el formato de Pulso y En blanco conserva el vigente", () => {
+    expect(formatoDePlantilla(pulso, null, vigente)).toMatchObject({ id: "pulso", nombre: "Pulso", plantilla: "generic_16_9" });
+    expect(formatoDePlantilla(blanco, perfilAcnur, vigente)).toBe(vigente);
   });
 });
 
@@ -81,11 +81,11 @@ describe("deshacer el reemplazo", () => {
 });
 
 describe("detalle del menú", () => {
-  it("dice el estilo, los mapas o el motivo cuando la plantilla no se puede usar", () => {
-    expect(detalleDePlantilla(acnur, true, "")).toBe("Estilo ACNUR");
-    expect(detalleDePlantilla(plantillaPorId("acnur-territorial")!, true, "")).toBe("Estilo ACNUR, con mapas");
+  it("dice el formato, los mapas o el motivo cuando la plantilla no se puede usar", () => {
+    expect(detalleDePlantilla(acnur, true, "")).toBe("Formato ACNUR");
+    expect(detalleDePlantilla(plantillaPorId("acnur-territorial")!, true, "")).toBe("Formato ACNUR, con mapas");
     expect(detalleDePlantilla(plantillaPorId("acnur-territorial")!, false, "Pide Hojas de ruta")).toBe("Pide Hojas de ruta");
-    expect(detalleDePlantilla(pulso, true, "")).toBe("Estilo Pulso");
+    expect(detalleDePlantilla(pulso, true, "")).toBe("Formato Pulso");
     expect(detalleDePlantilla(blanco, true, "")).toBe("Portada e índice");
   });
 });

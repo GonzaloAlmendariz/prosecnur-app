@@ -30,6 +30,10 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { IconoTipo } from "../iconos/IconoTipo";
 import type { PreviewFormas, Slide } from "../../../api/graficos";
 import { MaquetaLamina } from "./MaquetaLamina";
+import { MarcasDelLienzo } from "../formato/MarcasDelLienzo";
+import { CapaPiezaFormato } from "../formato/CapaPiezaFormato";
+import { useFormatoVigente } from "../formato/useFormatos";
+import { ranurasSobreFormas } from "./zonasDesdeFormas";
 import { faltaEnLamina } from "./faltaLamina";
 import { varianteDe } from "./selectores/tiposLamina";
 import { camposTextoDe, ZonasTextoLamina, zonasPortada, type CampoTextoLamina } from "./ZonasTextoLamina";
@@ -127,6 +131,12 @@ export function VisorLamina({
   // Sin vista previa pedida se muestra la imagen que el lote ya dibujó en segundo plano o, sin ella, la maqueta.
   const imagenLote = useMiniaturasLoteStore((s) => s.entradas[lamina.id]?.imagen ?? null);
   const real = actual?.imagen ?? null;
+  const formato = useFormatoVigente();
+  // H2: sobre la imagen, los textos, las ranuras y la pieza resaltada caen donde el PPT dibujó cada forma.
+  const formasDeLaParte = formas?.disponible ? formas.porParte[parteActiva] ?? null : null;
+  const ranurasReales = useMemo(() => ranurasSobreFormas(formasDeLaParte, ranuras), [formasDeLaParte, ranuras]);
+  // Portada, índice y separadores son láminas de estructura: no llevan título, gráfico y base de la lámina de gráfico.
+  const conGraficosNoAplica = composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente === "estructura";
   // En maqueta no se muestra ninguna imagen; en «cómo queda», la del motor o, mientras llega, la del lote. Con un dato
   // obligatorio pendiente (Q4-4) no hay dibujo que mostrar: la maqueta dice qué falta.
   const falta = faltaEnLamina(slide);
@@ -346,13 +356,17 @@ export function VisorLamina({
           {src && (() => {
             const portada = zonasPortada(slide.tipo, varianteDe(slide));
             // El título de la cabecera estándar se edita en su caja (hallazgo 12); la portada abre sus campos en Contenido.
-            return <ZonasTextoLamina onTexto={onTexto} campos={camposTexto} zonas={portada ?? undefined} titulo={portada ? undefined : titulo} />;
+            return <ZonasTextoLamina onTexto={onTexto} campos={camposTexto} zonas={portada ?? undefined} titulo={portada ? undefined : titulo}
+              formas={portada ? null : formasDeLaParte} />;
           })()}
-          {src && <RanurasSobreLamina ranuras={ranuras} activa={ranuraActiva} nombre={nombreRanura} onRanura={onRanura} onCambiar={onCambiarGrafico}
+          {src && <RanurasSobreLamina ranuras={ranurasReales} activa={ranuraActiva} nombre={nombreRanura} onRanura={onRanura} onCambiar={onCambiarGrafico}
             lugar={(slot) => nombreSlot(slot, slidesById[slide.tipo], slide)} />}
           {/* Las guías son del visor: nunca entran al entregable (D17). Sólo sobre el dibujo real del motor. */}
           {real && !cargando && <GuiasSobreLamina modelo={guias} resaltada={resaltada} hojaRef={hojaRef} />}
+          {/* Revamp del formato (escena 4): la pieza que piden las marcas de abajo, donde el formato la pone. */}
+          <CapaPiezaFormato f={formato} formas={src ? formasDeLaParte : null} />
         </figure>
+        {!conGraficosNoAplica && <MarcasDelLienzo />}
         {presentacion.dibujandoPrimera && (
           <p className="pulso-f6-lienzo-aviso is-info" role="status">
             <Loader2 size={14} className="pulso-spin" aria-hidden="true" />
@@ -363,7 +377,7 @@ export function VisorLamina({
           <p className="pulso-f6-lienzo-aviso is-error" role="alert">
             <AlertTriangle size={14} aria-hidden="true" />
             No se pudo dibujar la lámina.
-            <PulsoButton variant="link" size="sm" onClick={vista.reintentar}>Reintentar</PulsoButton>
+            <PulsoButton variant="secondary" size="sm" onClick={vista.reintentar}>Reintentar</PulsoButton>
           </p>
         )}
         {!falta && vista.fase === "lista" && l?.sinImagen && (() => {
@@ -372,7 +386,7 @@ export function VisorLamina({
             <p className="pulso-f6-lienzo-aviso is-error" role="alert">
               <ImageOff size={14} aria-hidden="true" />
               {m.titulo}.
-              {m.reintentable && <PulsoButton variant="link" size="sm" onClick={vista.reintentar}>Reintentar</PulsoButton>}
+              {m.reintentable && <PulsoButton variant="secondary" size="sm" onClick={vista.reintentar}>Reintentar</PulsoButton>}
             </p>
           );
         })()}

@@ -20,7 +20,10 @@ vi.mock("zustand", async (importOriginal) => {
   };
   return { ...real, create };
 });
-vi.mock("../../../lib/SessionContext", () => ({ useSession: () => ({ state: { analitica_prep_ok: true } }) }));
+vi.mock("../../../lib/SessionContext", () => ({
+  useSession: () => ({ state: { analitica_prep_ok: true } }),
+  useOptionalSession: () => ({ state: { analitica_prep_ok: true } }),
+}));
 vi.stubGlobal("localStorage", { getItem: () => "sid-test", setItem: () => undefined, removeItem: () => undefined });
 const { default: PestanaEstilo } = await import("./PestanaEstilo");
 
@@ -70,15 +73,31 @@ describe("PestanaEstilo · markup", () => {
 
   // G7 (hallazgos 13 y 25): cabecera del kit, sin versalitas ni frases de ayuda, y comillas rectas en lo visible.
   it("cabecera del kit compacta y textos sin versalitas, ayudas ni comillas curvas", () => {
-    const html = [pintar(), pintar("?pestana=identidad&foco=linea"), pintar("?pestana=identidad&foco=colores")].join("\n");
+    const html = [pintar(), pintar("?pestana=identidad"), pintar("?pestana=identidad&foco=colores")].join("\n");
     expect(html).toContain('class="pulso-tab-heading');
     expect(html).toContain('data-variante="compacta"');
-    expect(html).toMatch(/<h2[^>]*>Identidad<\/h2>/);
+    expect(html).toMatch(/<h2[^>]*>Formato<\/h2>/);
     expect(html).not.toContain("pulso-f6-estilo-barra");
     expect(html).toContain("Salidas por pieza");
     expect(html).not.toContain("A qué salida llega");
     expect(html).not.toContain("tal cual");
     expect(html).not.toMatch(/[“”«»]/);
+  });
+
+  // Revamp del formato (fase 1): arriba la tarjeta del formato vigente y la lista de formatos; debajo, las diez piezas
+  // del formato dibujadas y el interruptor para comparar con Pulso, que con Pulso vigente se apaga.
+  it("formato vigente, lista de formatos y piezas del formato", () => {
+    const html = pintar("?pestana=identidad");
+    expect(html).toContain('data-formato-tarjeta="pulso"');
+    expect(html).toContain(">Formato Pulso<");
+    expect(html).toContain(">Predefinidos<");
+    expect(html).toContain(">Formatos guardados<");
+    expect(html).toContain("Guardar como formato");
+    expect(html).toContain('data-qa-geometry-group="graficos/formato-piezas" data-qa-geometry-contract="equal"');
+    expect(html.match(/data-pieza-formato="[a-z]+"/g)).toHaveLength(30);   // diez piezas en cada una de las tres subpestañas
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"[^>]*disabled=""/);
+    expect(html).toContain("Comparar con Pulso");
+    expect(html).not.toContain("Muestra en vivo");
   });
 
   it("sin opciones todavía, la readiness queda en false", () => {
@@ -102,8 +121,8 @@ describe("PestanaEstilo · markup", () => {
     expect(html).toContain("Reemplazar PNG");
     expect(html).toContain('accept="image/png,.png"');
     expect(html).toContain('aria-label="Volver al logo por defecto en contraportada"');
-    expect(html).toContain('aria-label="Dónde se guarda la identidad" role="radiogroup"');
-    expect(html).toContain('class="pulso-lista-partes" role="group" aria-label="Piezas de la identidad"');
+    expect(html).toContain('aria-label="Dónde se guarda el formato" role="radiogroup"');
+    expect(html).toContain('class="pulso-lista-partes" role="group" aria-label="Ajustes del formato"');
   });
 
   // Gonzalo (2026-10-29): el PowerPoint del compartido recibe logos y letra (graficos_consolidado_start), así que se

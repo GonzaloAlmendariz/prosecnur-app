@@ -4,6 +4,8 @@
 
 import type { ControlTituloLienzo } from "./modeloTituloLienzo";
 import { TituloEnLienzo } from "./TituloEnLienzo";
+import type { PreviewForma } from "../../../api/graficos";
+import { zonasDeTextoReales } from "./zonasDesdeFormas";
 import "./maquetaLamina.css";
 
 export type CampoTextoLamina = "antetitulo" | "titulo" | "base" | "subtitulo" | "fecha" | "subtexto";
@@ -69,15 +71,18 @@ export function zonasPortada(tipo: string, variante: string | null | undefined):
   return ZONAS_PORTADA[v];
 }
 
-export function ZonasTextoLamina({ onTexto, campos, zonas = ZONAS, titulo }: {
+export function ZonasTextoLamina({ onTexto, campos, zonas = ZONAS, titulo, formas = null }: {
   onTexto: (campo: CampoTextoLamina) => void;
   campos: ReadonlySet<CampoTextoLamina>;
   /** Por defecto, la cabecera y el pie estándar; la portada pasa las suyas (`zonasPortada`). */
   zonas?: readonly Zona[];
   /** El título se edita en su caja, sobre la imagen (hallazgo 12); sin esto, abre su campo en los ajustes. */
   titulo?: ControlTituloLienzo;
+  /** Las formas que la vista previa leyó del PPT: con ellas, cada texto cae donde se dibujó (QA del formato, H2). */
+  formas?: readonly PreviewForma[] | null;
 }) {
-  const visibles = zonas === ZONAS ? zonas.filter((z) => campos.has(z.campo)) : zonas;
+  const propias = zonas === ZONAS ? zonas.filter((z) => campos.has(z.campo)) : zonas;
+  const visibles = formas?.length ? zonasDeTextoReales(formas, propias) : propias;
   if (!visibles.length) return null;
   return (
     <div className="pulso-f6-textos-capa" role="group" aria-label="Textos de la lámina">

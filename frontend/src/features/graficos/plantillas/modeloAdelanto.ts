@@ -38,6 +38,27 @@ export function rasgosDePlantilla(p: PlantillaInforme): RasgoPlantilla[] {
   ];
 }
 
+export type FilaEstructura = { clave: string; nombre: string; detalle?: string; esPregunta?: boolean };
+
+const cuenta = (n: number, uno: string, varios: string) => `${n.toLocaleString("en-US")} ${n === 1 ? uno : varios}`;
+
+/**
+ * La estructura del informe que arma la plantilla (escena 1 del prototipo): portada, ficha técnica, índice, los mapas si
+ * los pide, y una sección por bloque con un gráfico por pregunta. Con el cuestionario ya leído, secciones y preguntas
+ * llevan su número; sin leerlo, sólo su regla.
+ */
+export function estructuraDePlantilla(p: PlantillaInforme, leido: { secciones: number; preguntas: number } | null): FilaEstructura[] {
+  if (p.enBlanco) return [{ clave: "portada", nombre: "Portada" }, { clave: "indice", nombre: "Índice" }];
+  return [
+    { clave: "portada", nombre: "Portada" },
+    { clave: "ficha", nombre: "Ficha técnica" },
+    { clave: "indice", nombre: "Índice" },
+    ...(p.config.include_coverage_maps === true ? [{ clave: "mapa", nombre: "Mapas de cobertura" }] : []),
+    { clave: "secciones", nombre: leido ? cuenta(leido.secciones, "sección", "secciones") : "Secciones", detalle: "una por bloque del cuestionario" },
+    { clave: "preguntas", nombre: leido ? cuenta(leido.preguntas, "pregunta", "preguntas") : "Preguntas", detalle: "un gráfico por pregunta", esPregunta: true },
+  ];
+}
+
 /** Lo que se sabe de la selección sin leer el cuestionario: cuántas preguntas quedaron fuera en `scope_rules`. */
 export function seleccionSinLeer(fuera: number): string {
   if (fuera === 0) return "Entran todas las preguntas del cuestionario.";

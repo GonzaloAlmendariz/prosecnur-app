@@ -4,7 +4,7 @@
 // campo. No necesita LibreOffice, así que abrir una lámina nunca obliga a esperar.
 
 import { dependenciaDe, quienesPorDefecto } from "./DependenciaLamina";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 import type { Slide } from "../../../api/graficos";
 import { ComposicionLamina } from "../iconos/ComposicionLamina";
@@ -17,7 +17,8 @@ import { SLIDE_GRAF_SLOTS, usePlanStore } from "../store";
 import { useGraficosRegistry } from "../useGraficosRegistry";
 import { useVariables } from "../useVariables";
 import type { LaminaEnEstructura } from "./modeloEstructura";
-import { baseAutomatica, ranurasDeMaqueta } from "./modeloMaqueta";
+import { baseAutomatica, nBaseDeLamina, ranurasDeMaqueta } from "./modeloMaqueta";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import { fichaDeRanura } from "./maqueta/fichaModelo";
 import { nombreGraficoEnFicha, nombreTipoEnFicha } from "./maqueta/nombreEnFicha";
 import { FichaRanura } from "./maqueta/FichaRanura";
@@ -36,7 +37,52 @@ import { leerSlideMeta } from "../slideMeta";
 import { useTituloEnLienzo } from "./modeloTituloLienzo";
 import { TituloEnLienzo } from "./TituloEnLienzo";
 import { disposicionDe } from "./disposicion/modeloDisposicion";
+import { useFormatoVigente } from "../formato/useFormatos";
+import { textoBase, type AparienciaFormato, type LogoFormato } from "../formato/modeloFormato";
+import "../plantillas/marcasPlantilla.css";
 import "./maquetaLamina.css";
+
+const LOGO: Readonly<Record<LogoFormato, string>> = {
+  pulso: "/logos-estandar/pulso.png",
+  pucp: "/logos-estandar/pucp.png",
+  unhcr: "/logos-estandar/unhcr.png",
+};
+
+/** El marco de la lámina con el formato vigente (revamp del formato, escena 4): fondo, letra y título. */
+function varsMarco(f: AparienciaFormato): CSSProperties {
+  const t = f.lamina.titulo;
+  return {
+    "--maqueta-fondo": f.lamina.fondo,
+    "--maqueta-letra": `${f.letra}, Helvetica, Arial, sans-serif`,
+    "--maqueta-titulo-color": t.color,
+    "--maqueta-titulo-peso": t.negrita ? 700 : 400,
+    "--maqueta-titulo-barra": t.barra ?? "transparent",
+    "--maqueta-principal": f.graf.principal,
+    "--maqueta-base-color": f.lamina.base.modelo === "corto" ? f.graf.cifras : "var(--plantilla-marca-lamina-texto)",
+  } as CSSProperties;
+}
+
+/** Logos, línea del pie y número de lámina donde los pone el formato; no capturan clics. */
+function MarcoDelFormato({ f, posicion }: { f: AparienciaFormato; posicion: number }) {
+  const L = f.lamina;
+  const cliente = L.logoCliente.logo && L.logoCliente.lugar !== "ninguno" ? L.logoCliente : null;
+  const pie = L.logoCasa === "pie-izq" || cliente?.lugar === "pie-der" || L.pieLinea || L.pagina;
+  return (
+    <>
+      {L.logoCasa === "arriba-der" && <img className="pulso-f6-maqueta-logo-arriba" src={LOGO.pulso} alt="" aria-hidden="true" draggable={false} />}
+      {cliente?.logo && cliente.lugar === "arriba-der" && (
+        <img className={`pulso-f6-maqueta-logo-arriba${L.logoCasa === "arriba-der" ? " is-segundo" : ""}`} src={LOGO[cliente.logo]} alt="" aria-hidden="true" draggable={false} />
+      )}
+      {pie && (
+        <span className={`pulso-f6-maqueta-pie-formato${L.pieLinea ? " is-con-linea" : ""}`} aria-hidden="true">
+          {L.logoCasa === "pie-izq" && <img className="is-izq" src={LOGO.pulso} alt="" draggable={false} />}
+          {cliente?.logo && cliente.lugar === "pie-der" && <img className="is-der" src={LOGO[cliente.logo]} alt="" draggable={false} />}
+          {L.pagina && <span className="pulso-f6-maqueta-numero">{posicion}</span>}
+        </span>
+      )}
+    </>
+  );
+}
 
 type Props = {
   slide: Slide;
@@ -84,6 +130,12 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const tituloVisible = tituloDeLamina(slide.payload) || <span className="is-vacio">Título</span>;
   const titulo = useTituloEnLienzo(slide);
   const conGrafico = ranuras.filter((r) => r.k !== null && r.graficador).length;
+  const formato = useFormatoVigente();
+  // Con un público, la base sale con el texto del formato ("Base: 617" o "617 respuestas de la muestra total (100%)"),
+  // nunca con el nombre interno de la base; con varios, cada público por su nombre (baseAutomatica).
+  const nBase = nBaseDeLamina(slide, variables);
+  const baseDelFormato = nBase !== null ? textoBase(formato, formatoConteo(nBase)) : baseAuto;
+  const logoArriba = formato.lamina.logoCasa === "arriba-der" || formato.lamina.logoCliente.lugar === "arriba-der";
 
   if (estructura) {
     // Portada, índice, separadores: su dibujo de estructura; el título sigue siendo editable con un clic.
@@ -104,8 +156,10 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
 
   return (
     // `data-maqueta-conteos`: la leyenda ya lista lo que el motor dibuja (CCSS-UI-3); el QA puede esperarlo.
-    <div className="pulso-f6-maqueta" data-maqueta-tipo={slide.tipo} data-maqueta-conteos={conteosListos ? "listos" : "pendientes"}>
-      <div className="pulso-f6-maqueta-cabecera">
+    <div className="pulso-f6-maqueta is-con-formato" data-maqueta-tipo={slide.tipo} data-maqueta-conteos={conteosListos ? "listos" : "pendientes"}
+      data-formato={formato.id} style={varsMarco(formato)}>
+      <MarcoDelFormato f={formato} posicion={lamina.posicion} />
+      <div className={`pulso-f6-maqueta-cabecera${formato.lamina.titulo.barra ? " is-con-barra" : ""}${formato.lamina.titulo.mayus ? " is-mayus" : ""}${logoArriba ? " is-con-logo" : ""}`}>
         {campos.has("antetitulo") && (
           <button type="button" className="pulso-f6-maqueta-zona pulso-f6-maqueta-ante" onClick={() => onTexto("antetitulo")} aria-label="Editar antetítulo">
             {antetitulo || <span className="is-vacio">Antetítulo</span>}
@@ -120,9 +174,12 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
 
       {/* Segunda pasada, hallazgo 21: el nombre del tipo ("Tres gráficos: dos apilados + uno alto") no cabe en la esquina
           y salía cortado; la insignia es el ícono y el nombre va en su title y en su nombre accesible. */}
-      <span className="pulso-f6-maqueta-composicion" role="img" aria-label={`Composición: ${lamina.tipoLabel}`} title={lamina.tipoLabel}>
-        <IconoTipo clase="lamina" tipo={slide.tipo} size={16} />
-      </span>
+      {/* Con el logo del formato arriba a la derecha, la insignia cede su lugar: el tipo sigue en la barra del visor. */}
+      {!logoArriba && (
+        <span className="pulso-f6-maqueta-composicion" role="img" aria-label={`Composición: ${lamina.tipoLabel}`} title={lamina.tipoLabel}>
+          <IconoTipo clase="lamina" tipo={slide.tipo} size={16} />
+        </span>
+      )}
 
       {ranuras.map((r, i) => {
         // F1: con un solo gráfico, el nombre que el mazo le dio a la lámina (`meta.nombre`) manda sobre el de su tipo.
@@ -164,9 +221,9 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
       {rectDe && rectA && <LlaveDependencia de={rectDe} a={rectA} />}
 
       {campos.has("base") && (
-        <button type="button" className="pulso-f6-maqueta-zona pulso-f6-maqueta-pie" onClick={() => onTexto("base")} aria-label="Editar base"
-          title={baseEscrita || baseAuto || undefined}>
-          {baseEscrita || baseAuto || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
+        <button type="button" className={`pulso-f6-maqueta-zona pulso-f6-maqueta-pie is-${formato.lamina.base.lugar}`} onClick={() => onTexto("base")} aria-label="Editar base"
+          title={baseEscrita || baseDelFormato || undefined}>
+          {baseEscrita || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
         </button>
       )}
       <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} />

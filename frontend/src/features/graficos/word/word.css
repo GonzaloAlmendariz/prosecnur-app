@@ -36,18 +36,13 @@
 
 .pulso-f6-w-prev-titulo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
 
-.pulso-f6-w-vinculo {
-  display: inline-flex;
-  padding: 0 var(--pulso-space-2);
-  border: 0;
-  border-radius: var(--pulso-radius-chip);
-  background: var(--module-accent-soft);
-  color: var(--module-accent);
-  font: inherit;
-  font-size: var(--pulso-type-body-size);
-  cursor: pointer;
+/* Las idas a Formato y Reglas desde la contraportada: botones del kit en fila, no texto con aspecto de enlace. */
+.pulso-f6-w-idas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
 }
-.pulso-f6-w-vinculo:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
 
 @media (max-width: 1280px) {
   .pulso-f6-w { grid-template-columns: 184px minmax(0, 1fr) 232px; gap: var(--pulso-space-3); }

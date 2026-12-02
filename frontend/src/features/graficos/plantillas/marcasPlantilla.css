@@ -9,3 +9,11 @@
   --plantilla-marca-acnur-texto: #1a1a1a;
   --plantilla-marca-coral: #ca5651;
 }
+
+/* Tintas fijas de la lámina del formato (formato/laminaDeFormato.css): las del dibujo del motor que no dependen del
+   formato (texto de los rótulos, línea del pie, número de lámina). */
+:root {
+  --plantilla-marca-lamina-texto: #333333;
+  --plantilla-marca-lamina-pie: #d8d8d8;
+  --plantilla-marca-lamina-numero: #8a8a8a;
+}

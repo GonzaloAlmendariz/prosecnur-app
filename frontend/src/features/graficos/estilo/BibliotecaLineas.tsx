@@ -68,12 +68,12 @@ function TarjetaLinea({ perfil, aplicada, onAplicar, acciones }: { perfil: PptSt
   );
 }
 
-export function BibliotecaLineas() {
-  const { profiles, loading, error } = usePptStyleProfiles();
+/**
+ * ID3d: con un formato GUARDADO aplicado, la banda dice cuántos valores cambió el plan y ofrece guardarlos en él, como
+ * uno nuevo o descartarlos. La usan la lista de formatos (formato/ListaDeFormatos.tsx) y esta biblioteca.
+ */
+export function BandaCambiosFormato() {
   const propias = useLineasPropias((s) => s.lineas);
-  const cargadas = useLineasPropias((s) => s.cargadas);
-  const errorPropias = useLineasPropias((s) => s.error);
-  const aplicar = usePlanStore((s) => s.applyPptStyleProfile);
   const aplicadaId = usePlanStore((s) => lineaVisualAplicada(s.scopeRules));
   const editar = useLineasPropias((s) => s.setEdicion);
   const guardar = useLineasPropias((s) => s.guardar);
@@ -90,23 +90,17 @@ export function BibliotecaLineas() {
   const cambios = !propiaAplicada ? 0
     : huella?.id === propiaAplicada.id ? diferencias(huellaPlan(plan, propiaAplicada.incluye), huella.valor)
       : cambiosSobreLinea(plan, propiaAplicada);
-
-  useEffect(() => {
-    if (!useLineasPropias.getState().cargadas) void useLineasPropias.getState().cargar();
-  }, []);
-
+  if (!propiaAplicada || cambios === 0) return null;
   return (
-    <div className="pulso-f6-lv" data-qa-geometry-group="graficos/f6-lv-grupos" data-qa-geometry-contract="intrinsic">
-      {propiaAplicada && cambios > 0 && (
         <div className="pulso-f6-lv-banda" role="status" data-entra="sube">
           <span>{cambios === 1 ? "Un valor cambiado" : `${cambios} valores cambiados`} en "{propiaAplicada.titulo_humano}".</span>
           <span className="pulso-f6-lv-banda-acciones">
             <PulsoButton variant="primary" size="sm" onClick={() => void guardar(propiaAplicada.id, lineaDesdePlan(plan, {
               titulo: propiaAplicada.titulo_humano, descripcion: propiaAplicada.descripcion,
               colores: propiaAplicada.incluye.colores, graficos: propiaAplicada.incluye.portada,
-            })).then((l) => useLineasPropias.getState().setHuella({ id: l.id, valor: huellaPlan(planActual(), l.incluye) }))}>Guardar en el estilo</PulsoButton>
-            <PulsoButton variant="secondary" size="sm" onClick={() => editar({ modo: "nueva" })}>Guardar como nueva</PulsoButton>
-            <PulsoButton variant="ghost" size="sm" onClick={() => {
+            })).then((l) => useLineasPropias.getState().setHuella({ id: l.id, valor: huellaPlan(planActual(), l.incluye) }))}>Guardar en el formato</PulsoButton>
+            <PulsoButton variant="secondary" size="sm" onClick={() => editar({ modo: "nueva" })}>Guardar como nuevo</PulsoButton>
+            <PulsoButton variant="secondary" size="sm" onClick={() => {
               // Con huella, el plan vuelve a como quedó al aplicar (también se van los ajustes nuevos); sin ella, se
               // vuelven a poner los valores de la línea.
               if (huella?.id === propiaAplicada.id) usePlanStore.getState().restaurarEstilo(estiloDesdeHuella(huella.valor, propiaAplicada.id) as EstiloRestaurable);
@@ -114,7 +108,25 @@ export function BibliotecaLineas() {
             }}>Descartar cambios</PulsoButton>
           </span>
         </div>
-      )}
+  );
+}
+
+export function BibliotecaLineas() {
+  const { profiles, loading, error } = usePptStyleProfiles();
+  const propias = useLineasPropias((s) => s.lineas);
+  const cargadas = useLineasPropias((s) => s.cargadas);
+  const errorPropias = useLineasPropias((s) => s.error);
+  const aplicar = usePlanStore((s) => s.applyPptStyleProfile);
+  const aplicadaId = usePlanStore((s) => lineaVisualAplicada(s.scopeRules));
+  const editar = useLineasPropias((s) => s.setEdicion);
+
+  useEffect(() => {
+    if (!useLineasPropias.getState().cargadas) void useLineasPropias.getState().cargar();
+  }, []);
+
+  return (
+    <div className="pulso-f6-lv" data-qa-geometry-group="graficos/f6-lv-grupos" data-qa-geometry-contract="intrinsic">
+      <BandaCambiosFormato />
       <div className="pulso-f6-lv-barra">
         <PulsoButton variant="secondary" size="sm" onClick={() => editar({ modo: "nueva" })}>
           <Plus size={14} aria-hidden="true" />

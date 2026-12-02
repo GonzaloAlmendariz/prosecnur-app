@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../api/graficos";
-import { baseAutomatica, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
+import { baseAutomatica, nBaseDeLamina, preguntaDeLamina, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
 
 const slide = (grafico: unknown) => ({ tipo: "p_slide_1_grafico", payload: { titulo: "T", grafico } }) as unknown as Slide;
 
@@ -112,6 +112,21 @@ describe("maqueta: qué muestra cada ranura", () => {
     expect(baseAutomatica(s1, vars)).toBe("Base: 52 docentes, 172 estudiantes y 15 administrativos");
     expect(baseAutomatica(s1, vars, "N = %s")).toBe("N = 52 docentes, 172 estudiantes y 15 administrativos");
     expect(baseAutomatica(slide({ graficador: "p_barras_categoricas", args: { var: "egresados$p1" } }), vars)).toBeNull();   // sin conteo: no se inventa
+  });
+
+  // Revamp del formato: con un público, el pie usa el texto del formato con la n; nunca el nombre interno de la base
+  // ("617 default"). Con varios públicos no hay una sola n y el pie los nombra (baseAutomatica).
+  it("la n de la lámina con un público, y null con varios o sin conteo", () => {
+    const vars = [
+      { name: "transport", source: "default", label: "x", n_non_empty: 617 },
+      { name: "p9", source: "estudiantes", label: "x", n_non_empty: 172 },
+    ] as never[];
+    const una = slide({ graficador: "p_barras_categoricas", args: { var: "default$transport" } });
+    expect(nBaseDeLamina(una, vars)).toBe(617);
+    expect(preguntaDeLamina(una)).toBe("default$transport");
+    const dos = slide({ graficador: "p_barras_multiapiladas", args: { modo: "multilista", bloques: [{ vars: { t: ["default$transport", "estudiantes$p9"] } }] } });
+    expect(nBaseDeLamina(dos, vars)).toBeNull();
+    expect(nBaseDeLamina(slide({ graficador: "p_barras_categoricas", args: { var: "egresados$p1" } }), vars)).toBeNull();
   });
 
   it("con temas de públicos distintos, el pie nombra a todos los públicos de la lámina (Arte, lámina 10)", () => {
