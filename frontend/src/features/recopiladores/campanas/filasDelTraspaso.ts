@@ -6,6 +6,7 @@
 // "Sin dato" con su causa en el detalle del estado; nunca se supone "Al día".
 
 import type { CollectionDeployment, CollectionHandoffReceipt, CollectionPlan } from "../../../api/recopiladores";
+import type { CampanaSeguimiento } from "../../../api/mailSeguimiento";
 import type { AsignacionTerritorial, UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import type { TablasConstruidas } from "../../../api/monitoreoAulasTablas";
 import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
@@ -185,9 +186,72 @@ export function filasDelTraspasoTerritorial(
   return [filaDeAsignacion(lectura, cobertura), filaDeMuestra(unidades)];
 }
 
+// ---- Correo ----------------------------------------------------------------------------------------------------
+
+/** Lo que Material sabe de una campaña de correo para el traspaso: sus envíos y cuántos tienen fecha. */
+export type EnviosDeCampana = { campaign_id: string; envios: number; sinFecha: number };
+
+/** Quién respondió, por campaña: `null` mientras se lee, `"error"` si la lectura falló. */
+export type LecturaDeRespuestas = readonly CampanaSeguimiento[] | null | "error";
+
+export type DatosDelTraspasoCorreo = { campanas: readonly EnviosDeCampana[]; seguimiento: LecturaDeRespuestas };
+
+const DONDE_CORREO = "Avance › Correo";
+
+function filaDeContactos(seguimiento: LecturaDeRespuestas): FilaDelTraspaso {
+  const base = { id: "contactos", que: "Contactos", como: "lee" as const, donde: DONDE_CORREO };
+  if (seguimiento === null) return { ...base, detalle: "Leyendo las listas importadas", estado: "sin-dato", rotuloEstado: "Leyendo" };
+  if (seguimiento === "error") return { ...base, detalle: "Listas por público", estado: "sin-dato", causa: "No se pudo leer el seguimiento de las campañas." };
+  const conLista = seguimiento.filter((c) => c.contactos);
+  if (!conLista.length) {
+    return { ...base, detalle: "Ninguna lista importada", estado: "sin-entregar", rotuloEstado: "Sin lista", causa: "Ninguna campaña tiene su Excel de contactos importado." };
+  }
+  const personas = conLista.reduce((n, c) => n + c.personas, 0);
+  const conEnlace = conLista.reduce((n, c) => n + c.con_enlace, 0);
+  const detalle = `${formatoConteo(conEnlace)} de ${de(personas, "persona")} con enlace, en ${de(conLista.length, "campaña")}`;
+  if (conLista.length < seguimiento.length) {
+    const faltan = seguimiento.length - conLista.length;
+    return { ...base, detalle, estado: "desactualizado", rotuloEstado: `${faltan === 1 ? "Falta" : "Faltan"} ${de(faltan, "lista")}`, causa: "Hay campañas sin su Excel de contactos importado." };
+  }
+  return { ...base, detalle, estado: "al-dia" };
+}
+
+function filaDeEnvios({ campanas }: DatosDelTraspasoCorreo): FilaDelTraspaso {
+  const base = { id: "envios", que: "Envíos", como: "lee" as const, donde: DONDE_CORREO };
+  const total = campanas.reduce((n, c) => n + c.envios, 0);
+  const sinFecha = campanas.reduce((n, c) => n + c.sinFecha, 0);
+  if (!total) return { ...base, detalle: "Ningún envío", estado: "sin-entregar", rotuloEstado: "Sin envíos", causa: "Las campañas no tienen envíos todavía." };
+  const detalle = `${de(total, "envío")} en ${de(campanas.length, "campaña")}`;
+  if (sinFecha) return { ...base, detalle, estado: "sin-dato", causa: `${de(sinFecha, "envío")} sin fecha prevista: Monitoreo no puede ubicarlos en el calendario.` };
+  return { ...base, detalle, estado: "al-dia" };
+}
+
+function filaDeRespuestas(seguimiento: LecturaDeRespuestas): FilaDelTraspaso {
+  const base = { id: "respuestas", que: "Quién respondió", como: "vuelve" as const, donde: DONDE_CORREO };
+  if (seguimiento === null) return { ...base, detalle: "Leyendo las respuestas", estado: "sin-dato", rotuloEstado: "Leyendo" };
+  if (seguimiento === "error") return { ...base, detalle: "Respuestas por público", estado: "sin-dato", causa: "No se pudo leer el seguimiento de las campañas." };
+  const leidas = seguimiento.filter((c) => c.respondieron !== null);
+  if (!leidas.length) {
+    return { ...base, detalle: "Sin lectura", estado: "sin-dato", causa: "Todavía no se leyó quién respondió: falta actualizarlo en la plataforma de la encuesta." };
+  }
+  const respondieron = leidas.reduce((n, c) => n + (c.respondieron ?? 0), 0);
+  const personas = leidas.reduce((n, c) => n + c.personas, 0);
+  const detalle = `${formatoConteo(respondieron)} de ${de(personas, "persona")}, en ${de(leidas.length, "campaña")} con lectura`;
+  if (leidas.length < seguimiento.length) {
+    return { ...base, detalle, estado: "desactualizado", causa: "Hay campañas cuya lectura de respuestas falta: no se sabe quién respondió en ellas." };
+  }
+  return { ...base, detalle, estado: "al-dia" };
+}
+
+export function filasDelTraspasoCorreo(datos: DatosDelTraspasoCorreo): FilaDelTraspaso[] {
+  return [filaDeContactos(datos.seguimiento), filaDeEnvios(datos), filaDeRespuestas(datos.seguimiento)];
+}
+
 // ---- Lo que Monitoreo conecta por su cuenta y a dónde lleva "Abrir Monitoreo" -----------------------------------
 
 export const PROPIO_TELEFONICO = "Las respuestas de la plataforma, en Insumos › Fuentes.";
+export const PROPIO_CORREO = "Los reportes de Mailchimp (rebotes, bajas y quejas), en Avance › Correo.";
 export const PROPIO_TERRITORIAL = "El padrón de encuestadores, en Insumos › Padrón, y las respuestas de la plataforma, en Insumos › Conexiones.";
 
+export const A_MONITOREO_CORREO = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "avance", pestana: "correo" });
 export const A_MONITOREO_TERRITORIAL = serializarDireccion({ modulo: "monitoreo", modo: "territorial", seccion: "insumos", pestana: "conexiones" });

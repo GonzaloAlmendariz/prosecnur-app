@@ -7,8 +7,7 @@
 //
 // Las etapas son las secciones de la campaña según el manifiesto. El registro
 // todavía no dice qué sección está cerrada, así que ninguna lleva check
-// (`cerrada: null`, sin dato). El correo, que en la app tiene una sola sección
-// propia, muestra sus envíos: cada envío exportado sí es un cierre real.
+// (`cerrada: null`, sin dato). El correo muestra sus envíos: cada envío exportado sí es un cierre real.
 //
 // La tarjeta entera abre la campaña (`TarjetaAccionable`); el menú queda por
 // encima. Una archivada no se abre: se reabre desde su menú.
@@ -107,7 +106,7 @@ export function seccionesDelTipo(tipo: TipoDeCampana): { id: string; label: stri
 export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
   const secciones = seccionesDelTipo(campana.tipo);
   const e = campana.estado;
-  if (secciones.length < 2 && e?.tipo === "correo" && e.envios_detalle.length) {
+  if (e?.tipo === "correo" && e.envios_detalle.length) {
     return {
       de: "envios",
       etapas: e.envios_detalle.map((envio) => {

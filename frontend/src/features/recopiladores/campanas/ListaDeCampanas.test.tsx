@@ -54,7 +54,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).toContain('data-qa-geometry-group="material-campo/campanas" data-qa-geometry-contract="equal"');
     // La tarjeta y sus dos etapas (los envíos del correo).
     expect(html.match(/data-qa-geometry-member/g)).toHaveLength(3);
-    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.c0&amp;seccion=correo&amp;pestana=editor"');
+    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.c0&amp;seccion=material&amp;pestana=editor"');
     expect(html).toContain('data-audit-ready="material-campo/campanas"');
   });
 

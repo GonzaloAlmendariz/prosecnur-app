@@ -97,7 +97,7 @@ function pintar(estado: Partial<ReturnType<typeof useContactosStore.getState>>):
     ...estado,
   });
   return renderToStaticMarkup(
-    <MemoryRouter initialEntries={["/material-campo?modo=correo&campana=correo.egresados&seccion=correo&pestana=contactos"]}>
+    <MemoryRouter initialEntries={["/material-campo?modo=correo&campana=correo.egresados&seccion=origen&pestana=contactos"]}>
       <ContactosVista campaignId="egresados" onIrAImportar={() => undefined} />
     </MemoryRouter>,
   );

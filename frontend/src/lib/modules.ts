@@ -15,6 +15,8 @@ import {
   Eye,
   FileSpreadsheet,
   FileText,
+  FlaskConical,
+  GitMerge,
   Link2,
   LayoutGrid,
   Layers,
@@ -761,17 +763,51 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
         id: "correo",
         label: "Correo",
         sections: [
+          // ADR 0155 §1: Origen, Material, Revisión y Entrega, las secciones de una campaña de correo.
           {
-            id: "correo",
-            label: "Correo",
-            icon: Mail,
-            to: "/material-campo?modo=correo&seccion=correo",
+            id: "origen",
+            label: "Origen",
+            icon: Database,
+            to: "/material-campo?modo=correo&seccion=origen",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "editor", label: "Editor", icon: Mail, to: "/material-campo?modo=correo&seccion=correo&pestana=editor", layoutPolicy: "viewport" },
-              // Quién está en la lista, cómo se reparte por perfil y quién
-              // respondió; el enlace personal a la encuesta (ADR 0112 §2 y §4).
-              { id: "contactos", label: "Contactos", icon: Users, to: "/material-campo?modo=correo&seccion=correo&pestana=contactos", layoutPolicy: "viewport" },
+              { id: "contactos", label: "Contactos", icon: Users, to: "/material-campo?modo=correo&seccion=origen&pestana=contactos", layoutPolicy: "viewport" },
+              { id: "reglas", label: "Reglas", icon: ListChecks, to: "/material-campo?modo=correo&seccion=origen&pestana=reglas", layoutPolicy: "viewport" },
+              { id: "cruce", label: "Cruce con otros estudios", icon: GitMerge, to: "/material-campo?modo=correo&seccion=origen&pestana=cruce", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "material",
+            label: "Material",
+            icon: IconTemplate,
+            to: "/material-campo?modo=correo&seccion=material",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "editor", label: "Editor", icon: Mail, to: "/material-campo?modo=correo&seccion=material&pestana=editor", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "revision",
+            label: "Revisión",
+            icon: Eye,
+            to: "/material-campo?modo=correo&seccion=revision",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "prueba", label: "Lista de prueba", icon: FlaskConical, to: "/material-campo?modo=correo&seccion=revision&pestana=prueba", layoutPolicy: "viewport" },
+              { id: "aprobacion", label: "Aprobación del cliente", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=revision&pestana=aprobacion", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            id: "entrega",
+            label: "Entrega",
+            icon: CheckCircle2,
+            to: "/material-campo?modo=correo&seccion=entrega",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "cronograma", label: "Cronograma del estudio", icon: Table2, to: "/material-campo?modo=correo&seccion=entrega&pestana=cronograma", layoutPolicy: "viewport" },
+              { id: "calendario", label: "Calendario de envíos", icon: CalendarDays, to: "/material-campo?modo=correo&seccion=entrega&pestana=calendario", layoutPolicy: "viewport" },
+              { id: "audiencia", label: "Audiencia de Mailchimp", icon: Archive, to: "/material-campo?modo=correo&seccion=entrega&pestana=audiencia", layoutPolicy: "viewport" },
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=correo&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
           {

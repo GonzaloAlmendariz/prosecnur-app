@@ -30,7 +30,7 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
 
   it("una campaña canónica abre sin reescribir nada", () => {
     expect(ir({ modo: "aulas", campana: "aulas.principal", seccion: "unidades", pestana: "lista" }).reescribir).toBeNull();
-    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "editor", foco: "saludo" })).toEqual({
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "material", pestana: "editor", foco: "saludo" })).toEqual({
       vista: "campana", campana: "correo.egresados", reescribir: null,
     });
   });
@@ -50,17 +50,29 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
   });
 
   it("la pestaña Contactos del correo es canónica y conserva panel y foco (ADR 0112 §4)", () => {
-    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "contactos" }).reescribir).toBeNull();
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "origen", pestana: "contactos" }).reescribir).toBeNull();
     expect(ir({
-      modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "contactos", panel: "contactos-variables", foco: "saludo",
+      modo: "correo", campana: "correo.egresados", seccion: "origen", pestana: "contactos", panel: "contactos-variables", foco: "saludo",
     }).reescribir).toBeNull();
     // Sin sección, o con una pestaña que no existe: se completa o cae en el editor.
     expect(ir({ modo: "correo", campana: "correo.egresados", pestana: "contactos" }).reescribir).toEqual({
-      modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "contactos",
+      modo: "correo", campana: "correo.egresados", seccion: "origen", pestana: "contactos",
     });
     expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "otra" }).reescribir).toEqual({
-      modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "editor",
+      modo: "correo", campana: "correo.egresados", seccion: "material", pestana: "editor",
     });
+  });
+
+  it("las direcciones de antes del ADR 0155 (sección correo) se leen y se reescriben a su lugar", () => {
+    const base = { modo: "correo", campana: "correo.egresados" };
+    expect(ir({ ...base, seccion: "correo", pestana: "editor", foco: "saludo", panel: "correo-envios" }).reescribir).toEqual({
+      ...base, seccion: "material", pestana: "editor", foco: "saludo", panel: "correo-envios",
+    });
+    expect(ir({ ...base, seccion: "correo", pestana: "contactos" }).reescribir).toEqual({ ...base, seccion: "origen", pestana: "contactos" });
+    expect(ir({ ...base, seccion: "correo" }).reescribir).toEqual({ ...base, seccion: "material", pestana: "editor" });
+    // Las secciones nuevas son canónicas y una pestaña ajena cae en la primera de su sección.
+    expect(ir({ ...base, seccion: "entrega", pestana: "cronograma" }).reescribir).toBeNull();
+    expect(ir({ ...base, seccion: "entrega", pestana: "otra" }).reescribir).toEqual({ ...base, seccion: "entrega", pestana: "cronograma" });
   });
 
   it("si `campana` y `modo` discrepan, manda la campaña", () => {
@@ -70,7 +82,7 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
       reescribir: { modo: "aulas", campana: "aulas.principal", seccion: "accesos" },
     });
     expect(ir({ modo: "aulas", campana: "correo.egresados", seccion: "unidades" }).reescribir).toEqual({
-      modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "editor",
+      modo: "correo", campana: "correo.egresados", seccion: "material", pestana: "editor",
     });
   });
 
@@ -99,10 +111,10 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     expect(ir({ seccion: "catalogo", pestana: "correos", foco: "egresados~saludo" })).toEqual({
       vista: "campana",
       campana: "correo.egresados",
-      reescribir: { modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "editor", foco: "saludo" },
+      reescribir: { modo: "correo", campana: "correo.egresados", seccion: "material", pestana: "editor", foco: "saludo" },
     });
     expect(ir({ seccion: "catalogo", pestana: "correos", foco: "egresados", panel: "correo-envios" }).reescribir).toEqual({
-      modo: "correo", campana: "correo.egresados", seccion: "correo", pestana: "editor", panel: "correo-envios",
+      modo: "correo", campana: "correo.egresados", seccion: "material", pestana: "editor", panel: "correo-envios",
     });
     // Si la campaña del foco no existe, la lista.
     expect(ir({ seccion: "catalogo", pestana: "correos", foco: "borrada~saludo" })).toEqual({ vista: "lista", campana: null, reescribir: {} });

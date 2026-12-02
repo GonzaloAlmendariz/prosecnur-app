@@ -1,17 +1,17 @@
-// La campaña de correo abierta (ADR 0111 §3): una sección —el correo— con dos
-// pestañas en el rail de la casa: el editor (identidad, destinatarios,
-// plataforma, envíos, revisión e importar son sus paneles) y los contactos
-// (ADR 0112 §4: la lista, el tablero por perfil y el enlace personal). La miga
-// de la campaña vive en la barra de cada pestaña (pedido de Gonzalo,
-// 2026-10-20); la barra del módulo lleva sólo las secciones del modo correo,
-// Correo y Seguimiento (D8, 11 nov 2026).
+// La campaña de correo abierta (ADR 0155 §1): Origen, Material, Revisión y Entrega, con sus pestañas en el rail
+// de la casa. El editor (identidad, destinatarios, plataforma, envíos, revisión e importar son sus paneles) es
+// Material › Editor; los contactos (ADR 0112 §4) son Origen › Contactos. Seguimiento, la última sección de la
+// barra, es del estudio entero y su dirección no lleva `campana`. La miga de la campaña vive en la barra de cada
+// pestaña (pedido de Gonzalo, 2026-10-20).
 //
-// El editor sigue montado —oculto— mientras se miran los contactos: su
-// borrador sin guardar vive en él y volver al editor no lo relee del backend.
-// Seguimiento y la lista de campañas sí lo desmontan: el borrador con cambios
+// Una pestaña del prototipo que la app todavía no tiene se pinta como vacío propio con su causa
+// (`VacioDePestana`), sin inventar contenido (C5).
+//
+// El editor sigue montado —oculto— mientras se miran otras pestañas: su borrador sin guardar vive en él y volver
+// al editor no lo relee del backend. Seguimiento y la lista de campañas sí lo desmontan: el borrador con cambios
 // queda en el store y la recarga no lo pisa (`cargaLista`, store.ts).
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
@@ -21,24 +21,34 @@ import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
+import { CalendarDays, FlaskConical, GitMerge, ListChecks, ShieldCheck, Archive } from "../../../vendor/lucide-react";
 import { ContactosVista } from "../correos/contactos/ContactosVista";
 import { CorreosEditor } from "../correos/CorreosEditor";
-import { PANEL_CORREO_DESTINATARIOS } from "../correos/panelesCorreos";
+import { CronogramaDeEnvios } from "../correos/CronogramaDeEnvios";
+import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
+import { PANEL_CORREO_DESTINATARIOS, PANEL_CORREO_ENVIOS, PANEL_CORREO_REVISION } from "../correos/panelesCorreos";
+import { TraspasoCorreo } from "../correos/TraspasoCorreo";
 import type { AccionesDeCampanas } from "../correos/useCampanas";
 import { searchDeCampanas } from "./direccionDeCampanas";
 import { refDeCorreo } from "./modeloRegistro";
 import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
 import { useDensidadDelChrome } from "../useDensidadDelChrome";
+import { VacioDePestana, type DestinoDelVacioDePestana } from "../VacioDePestana";
 import "../styles/recopiladores-shell.css";
 
-type PestanaDelCorreo = "editor" | "contactos";
+function railDe(seccion: SeccionCorreo): readonly ContextTabRailItem<string>[] {
+  return (SECCIONES_DEL_CORREO.find((s) => s.id === seccion)?.tabs ?? []).map((tab) => ({ key: tab.id, label: tab.label, icon: tab.icon }));
+}
 
-const SECCIONES_DEL_CORREO = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos
-  ?.find((modo) => modo.id === "correo")?.sections ?? [];
-
-const PESTANAS: readonly ContextTabRailItem<PestanaDelCorreo>[] = (
-  SECCIONES_DEL_CORREO.find((s) => s.id === "correo")?.tabs ?? []
-).map((tab) => ({ key: tab.id as PestanaDelCorreo, label: tab.label, icon: tab.icon }));
+/** Pestañas sin vista propia: su título, su ícono y la causa. Un destino lleva a donde hoy se hace lo mismo. */
+const SIN_VISTA: Readonly<Record<string, { icono: ReactNode; titulo: string; causa: string }>> = {
+  "origen/reglas": { icono: <ListChecks size={20} aria-hidden />, titulo: "Reglas de destinatarios", causa: "Sin vista propia todavía. Quién recibe cada envío se define hoy en el panel Destinatarios del editor." },
+  "origen/cruce": { icono: <GitMerge size={20} aria-hidden />, titulo: "Cruce con otros estudios", causa: "Sin vista propia: la app todavía no cruza los contactos con los de otros estudios." },
+  "revision/prueba": { icono: <FlaskConical size={20} aria-hidden />, titulo: "Lista de prueba", causa: "Sin vista propia todavía. La revisión antes de exportar vive hoy en el editor." },
+  "revision/aprobacion": { icono: <ShieldCheck size={20} aria-hidden />, titulo: "Aprobación del cliente", causa: "Sin vista propia: la app todavía no registra la aprobación del cliente." },
+  "entrega/calendario": { icono: <CalendarDays size={20} aria-hidden />, titulo: "Calendario de envíos", causa: "Sin vista propia todavía. La fecha de cada envío se pone hoy en el panel Envíos del editor y el cronograma del estudio las junta." },
+  "entrega/audiencia": { icono: <Archive size={20} aria-hidden />, titulo: "Audiencia de Mailchimp", causa: "Sin vista propia todavía. La lista de Mailchimp se configura hoy en Seguimiento, en Quién respondió." },
+};
 
 type Props = {
   /** Id del registro (`correo.<campaign_id>`). */
@@ -54,55 +64,76 @@ type Props = {
 export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onStateRefresh, exportados }: Props) {
   const [cargandoEditor, setCargandoEditor] = useState(true);
   const [cargandoContactos, setCargandoContactos] = useState(true);
+  const [cronogramaListo, setCronogramaListo] = useState(false);
+  const [traspasoListo, setTraspasoListo] = useState(false);
   const direccion = useDireccion();
   const location = useLocation();
   const navigate = useNavigate();
-  const pestana: PestanaDelCorreo = direccion?.pestana === "contactos" ? "contactos" : "editor";
-  const cargando = pestana === "contactos" ? cargandoContactos : cargandoEditor;
+  const { seccion, pestana } = resolverSeccionCorreo(direccion?.seccion, direccion?.pestana);
+  const clave = `${seccion}/${pestana}`;
+  const esEditor = clave === "material/editor";
+  const listo = clave === "origen/contactos" ? !cargandoContactos
+    : esEditor ? !cargandoEditor
+      : clave === "entrega/cronograma" ? cronogramaListo
+        : clave === "entrega/traspaso" ? traspasoListo
+          : true;
 
-  const irA = useCallback((siguiente: PestanaDelCorreo, panel?: string) => {
-    const search = searchDeCampanas(location.search, {
-      modo: "correo",
-      campana,
-      seccion: "correo",
-      pestana: siguiente,
-      ...(panel ? { panel } : {}),
-      ...(direccion?.foco ? { foco: direccion.foco } : {}),
-    });
-    navigate({ pathname: location.pathname, search });
-  }, [campana, direccion?.foco, location.pathname, location.search, navigate]);
+  const hrefA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => `${location.pathname}${searchDeCampanas(location.search, {
+    modo: "correo",
+    campana,
+    seccion: sec,
+    pestana: pes,
+    ...(panel ? { panel } : {}),
+    ...(direccion?.foco ? { foco: direccion.foco } : {}),
+  })}`, [campana, direccion?.foco, location.pathname, location.search]);
 
-  const irAImportar = useCallback(() => irA("editor", PANEL_CORREO_DESTINATARIOS.id), [irA]);
+  const irA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => navigate(hrefA(sec, pes, panel)), [hrefA, navigate]);
+
+  const irAImportar = useCallback(() => irA("material", "editor", PANEL_CORREO_DESTINATARIOS.id), [irA]);
   const densidadChrome = useDensidadDelChrome();
 
-  // D8: las secciones del modo correo, la misma barra que Seguimiento. "Correo" es esta campaña;
+  const destinoDe = useCallback((k: string): readonly DestinoDelVacioDePestana[] => {
+    if (k === "origen/reglas") return [{ label: "Abrir Destinatarios", href: hrefA("material", "editor", PANEL_CORREO_DESTINATARIOS.id) }];
+    if (k === "revision/prueba") return [{ label: "Abrir la revisión", href: hrefA("material", "editor", PANEL_CORREO_REVISION.id) }];
+    if (k === "entrega/calendario") return [{ label: "Abrir Envíos", href: hrefA("material", "editor", PANEL_CORREO_ENVIOS.id) }];
+    if (k === "entrega/audiencia") {
+      return [{ label: "Abrir Seguimiento", href: `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO, pestana: "respondieron" })}` }];
+    }
+    return [];
+  }, [hrefA, location.pathname, location.search]);
+
+  // Las secciones del modo correo, la misma barra que Seguimiento. Las cuatro primeras son de esta campaña;
   // "Seguimiento" es del estudio entero y su dirección no lleva `campana`.
   const secciones = (
     <SectionPillbar
       modulo="material-campo"
       ariaLabel="Secciones del correo"
-      seccionActiva="correo"
+      seccionActiva={seccion}
       className="rec-section-selector"
       items={SECCIONES_DEL_CORREO.map((s) => ({
         id: s.id,
         label: s.label,
         href: s.id === SECCION_SEGUIMIENTO
           ? `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO })}`
-          : `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", campana, seccion: "correo", pestana })}`,
+          : `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", campana, seccion: s.id, pestana: PESTANAS_DEL_CORREO_POR_SECCION[s.id as SeccionCorreo][0] })}`,
       }))}
     />
   );
 
+  const pestanas = useMemo(() => railDe(seccion), [seccion]);
+  const vacio = SIN_VISTA[clave];
+  const grupo = { "data-qa-geometry-group": `material-campo/correo/${clave}`, "data-qa-geometry-contract": "intrinsic" } as const;
+
   return (
     <PageFrame
-      title={`Correo · ${nombre}`}
+      title={`Correo: ${nombre}`}
       lead="El correo de la campaña, sus contactos, sus envíos y su salida para la plataforma."
       layout="workbench"
       scrollOwner="panels"
       bodyMode="fill"
       headerMode="sr-only"
-      resetScrollKey={`correo/${pestana}`}
-      auditReady={cargando ? false : `material-campo/correo/${pestana}`}
+      resetScrollKey={`correo/${clave}`}
+      auditReady={listo ? `material-campo/correo/${seccion}/${pestana}` : false}
       className="rec-page"
       chrome={(
         <ModuleCommandBar
@@ -122,10 +153,10 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
             <ContextTabRail
               ariaLabel="Pestañas del correo"
               activeKey={pestana}
-              items={PESTANAS}
+              items={pestanas}
               panelId={(key) => `rec-correo-panel-${key}`}
               tabId={(key) => `rec-correo-tab-${key}`}
-              onChange={(key) => irA(key)}
+              onChange={(key) => irA(seccion, key)}
             />
           )}
         >
@@ -135,33 +166,40 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
               className="rec-tab-panel"
               role="tabpanel"
               aria-labelledby="rec-correo-tab-editor"
-              hidden={pestana !== "editor"}
-              data-qa-geometry-group="material-campo/correo"
-              data-qa-geometry-contract="intrinsic"
+              hidden={!esEditor}
+              {...grupo}
             >
               <CorreosEditor
                 onCargando={setCargandoEditor}
                 onStateRefresh={onStateRefresh}
                 campanasAcc={campanasAcc}
-                cabecera={pestana === "editor" ? cabecera : null}
+                cabecera={esEditor ? cabecera : null}
                 exportados={exportados}
               />
             </section>
-            {pestana === "contactos" ? (
+            {!esEditor ? (
               <section
-                id="rec-correo-panel-contactos"
+                id={`rec-correo-panel-${pestana}`}
                 className="rec-tab-panel"
                 role="tabpanel"
-                aria-labelledby="rec-correo-tab-contactos"
-                data-qa-geometry-group="material-campo/correo"
-                data-qa-geometry-contract="intrinsic"
+                aria-labelledby={`rec-correo-tab-${pestana}`}
+                {...grupo}
               >
-                <ContactosVista
-                  campaignId={refDeCorreo(campana)}
-                  cabecera={cabecera}
-                  onCargando={setCargandoContactos}
-                  onIrAImportar={irAImportar}
-                />
+                {clave === "origen/contactos" ? (
+                  <ContactosVista
+                    campaignId={refDeCorreo(campana)}
+                    cabecera={cabecera}
+                    onCargando={setCargandoContactos}
+                    onIrAImportar={irAImportar}
+                  />
+                ) : (
+                  <>
+                    {cabecera}
+                    {clave === "entrega/cronograma" ? <CronogramaDeEnvios onListo={setCronogramaListo} /> : null}
+                    {clave === "entrega/traspaso" ? <TraspasoCorreo onListo={setTraspasoListo} /> : null}
+                    {vacio ? <VacioDePestana icono={vacio.icono} titulo={vacio.titulo} causa={vacio.causa} destinos={destinoDe(clave)} /> : null}
+                  </>
+                )}
               </section>
             ) : null}
           </div>

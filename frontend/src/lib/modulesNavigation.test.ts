@@ -346,7 +346,10 @@ describe("manifiesto primario de navegación", () => {
       {
         id: "correo",
         sections: [
-          { id: "correo", to: "/material-campo?modo=correo&seccion=correo", tabs: ["/material-campo?modo=correo&seccion=correo&pestana=editor", "/material-campo?modo=correo&seccion=correo&pestana=contactos"] },
+          { id: "origen", to: "/material-campo?modo=correo&seccion=origen", tabs: ["/material-campo?modo=correo&seccion=origen&pestana=contactos", "/material-campo?modo=correo&seccion=origen&pestana=reglas", "/material-campo?modo=correo&seccion=origen&pestana=cruce"] },
+          { id: "material", to: "/material-campo?modo=correo&seccion=material", tabs: ["/material-campo?modo=correo&seccion=material&pestana=editor"] },
+          { id: "revision", to: "/material-campo?modo=correo&seccion=revision", tabs: ["/material-campo?modo=correo&seccion=revision&pestana=prueba", "/material-campo?modo=correo&seccion=revision&pestana=aprobacion"] },
+          { id: "entrega", to: "/material-campo?modo=correo&seccion=entrega", tabs: ["/material-campo?modo=correo&seccion=entrega&pestana=cronograma", "/material-campo?modo=correo&seccion=entrega&pestana=calendario", "/material-campo?modo=correo&seccion=entrega&pestana=audiencia", "/material-campo?modo=correo&seccion=entrega&pestana=traspaso"] },
           // Seguimiento de todas las campañas de Mailchimp del estudio (checklist correos A/B, 11 nov 2026).
           {
             id: "seguimiento",

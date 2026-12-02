@@ -122,6 +122,15 @@ const VIEJAS: readonly Vieja[] = [
     patron: /modo=telefonica&(?:.*&)?(?:seccion=(?:casos|barrido)|pestana=(?:configuracion|monitoreo|status))(?:&|$)/,
     lectores: [],
   },
+  // ADR 0155 §1 (2026-12-02): la campaña de correo pasó de la sección Correo
+  // (Editor, Contactos) a Origen, Material, Revisión y Entrega. Las lee como alias
+  // `features/recopiladores/correos/navegacionCorreo.ts`. Acotado a `modo=correo`
+  // porque `seccion=correo` es también la sección de otros módulos.
+  {
+    marcador: "modo=correo",
+    patron: /modo=correo&(?:.*&)?seccion=correo(?:&|$)/,
+    lectores: [],
+  },
   // ADR 0155 §1 (2026-12-02): la campaña de aulas pasó de Unidades, Catálogo y
   // Paquetes a Origen, Accesos, Material, Revisión y Entrega. Las lee como alias
   // `features/recopiladores/navegacion.ts`.

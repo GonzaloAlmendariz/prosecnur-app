@@ -13,11 +13,11 @@ import { idDeCorreo } from "../campanas/modeloRegistro";
 import { PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
 
 export function hrefDeContactos(campaignId: string): string {
-  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "correo", pestana: "contactos" })}`;
+  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "origen", pestana: "contactos" })}`;
 }
 
 export function hrefDeEnvios(campaignId: string): string {
-  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "correo", pestana: "editor", panel: PANEL_CORREO_ENVIOS.id })}`;
+  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "material", pestana: "editor", panel: PANEL_CORREO_ENVIOS.id })}`;
 }
 
 export function IrA({ href, children }: { href: string; children: ReactNode }) {

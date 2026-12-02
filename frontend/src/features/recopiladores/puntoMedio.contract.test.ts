@@ -21,7 +21,6 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 
 const SNAPSHOT: Record<string, number> = {
   "aulas/plantilla.ts": 1,
-  "campanas/CampanaCorreoShell.tsx": 1,
   "correos/BarraDelCorreo.tsx": 1,
   "correos/BibliotecaDeBloques.tsx": 2,
   "correos/CapaDeEdicion.tsx": 1,

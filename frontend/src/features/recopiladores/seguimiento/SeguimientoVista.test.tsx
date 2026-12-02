@@ -180,7 +180,7 @@ describe("Quién respondió", () => {
     const sin = { ...e, campanas: e.campanas.map((c) => ({ ...c, contactos: false })) };
     const html = pintar(<QuienRespondio />, sin);
     expect(texto(html)).toContain("Ninguna campaña tiene contactos");
-    expect(html).toContain("campana=correo.c1&amp;seccion=correo&amp;pestana=contactos");
+    expect(html).toContain("campana=correo.c1&amp;seccion=origen&amp;pestana=contactos");
   });
 
   it.each([1, 5, 20])("con %i campañas declara su superficie y mantiene el marco", (n) => {
@@ -297,7 +297,7 @@ describe("Prueba de horarios", () => {
     useSeguimientoStore.setState({ estado: e, carga: "lista", opciones: OPCIONES });
     const html = renderToStaticMarkup(<MemoryRouter><PruebaDeHorarios /></MemoryRouter>);
     expect(texto(html)).toContain("El plan no tiene recordatorios");
-    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=correo&amp;pestana=editor&amp;panel=correo-envios"/);
+    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=material&amp;pestana=editor&amp;panel=correo-envios"/);
   });
 });
 
