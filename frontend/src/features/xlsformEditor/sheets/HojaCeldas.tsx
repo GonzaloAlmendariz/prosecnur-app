@@ -3,10 +3,11 @@
 // Escribir por tecla clonaba el workbook y repintaba la página entera: 650 ms por tecla en ACNUR.
 
 import { memo } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { ClipboardEvent, CSSProperties, KeyboardEvent } from "react";
 import { paletteForType, paletteSoftForType } from "../helpers/paletteForType";
 import { iconForType } from "../helpers/icons";
 import { aplicarInicioFin } from "./cursorTeclas";
+import { direccionPorTecla, leerRangoPegado, type Direccion } from "./tecladoHoja";
 
 export type CeldaHojaProps = {
   fila: number;
@@ -19,12 +20,38 @@ export type CeldaHojaProps = {
   onEditar: (fila: number, columna: string, valor: string) => void;
   onConfirmar: () => void;
   onDescartar: () => void;
+  /** Un rango copiado de una hoja de cálculo, pegado desde esta celda. */
+  onPegarRango?: (fila: number, columna: string, rango: string[][]) => void;
 };
 
 const TITULO_NAME = "El cambio de nombre se aplica al salir de la celda o con Enter; Esc lo descarta.";
 
+/** La celda vecina en la tabla, o null si no hay (borde de la hoja o fila fuera de la ventana). */
+function celdaVecina(el: HTMLElement, dir: Direccion): HTMLInputElement | HTMLTextAreaElement | null {
+  if (dir === "izquierda" || dir === "derecha") {
+    const fila = Array.from(el.closest("tr")?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-columna]") ?? []);
+    return fila[fila.indexOf(el as HTMLInputElement) + (dir === "derecha" ? 1 : -1)] ?? null;
+  }
+  const fila = Number(el.dataset.fila) + (dir === "abajo" ? 1 : -1);
+  const columna = CSS.escape(el.dataset.columna ?? "");
+  return el.closest("tbody")?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-fila="${fila}"][data-columna="${columna}"]`) ?? null;
+}
+
 function teclas(e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>, pendiente: boolean, props: CeldaHojaProps) {
   if (aplicarInicioFin(e)) return;
+  const el = e.currentTarget;
+  const dir = direccionPorTecla(e, { texto: el.value, desde: el.selectionStart ?? 0, hasta: el.selectionEnd ?? 0, multilinea: el.tagName === "TEXTAREA" });
+  const vecina = dir ? celdaVecina(el, dir) : null;
+  if (dir && vecina) {
+    // Salir de la celda confirma el borrador (onBlur). Al llegar de lado el cursor queda en el borde por el que se
+    // entra, para seguir avanzando con la misma flecha; al llegar por Enter, Tab o en vertical se selecciona todo.
+    e.preventDefault();
+    vecina.focus();
+    if (e.key === "ArrowRight") vecina.setSelectionRange(vecina.value.length, vecina.value.length);
+    else if (e.key === "ArrowLeft") vecina.setSelectionRange(0, 0);
+    else vecina.select();
+    return;
+  }
   if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
     e.preventDefault();
     props.onConfirmar();
@@ -45,6 +72,14 @@ export const CeldaHoja = memo(function CeldaHoja(props: CeldaHojaProps) {
     spellCheck: !esExpresion,
     "aria-label": `${columna}, fila ${fila + 1}`,
     "data-columna": columna,
+    "data-fila": fila,
+    onPaste: (e: ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (!props.onPegarRango) return;
+      const rango = leerRangoPegado(e.clipboardData.getData("text/plain"));
+      if (!rango) return;
+      e.preventDefault();
+      props.onPegarRango(fila, columna, rango);
+    },
     title: columna === "name" ? TITULO_NAME : undefined,
   };
 

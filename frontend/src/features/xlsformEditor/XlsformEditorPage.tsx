@@ -2006,7 +2006,7 @@ export default function XlsformEditorPage() {
   }
 
   // Editor XLSForm: celdas, filas y columnas en bruto (state/manejadoresHojas.ts).
-  const { sheetsUpdateCell, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn } = crearManejadoresHojas(
+  const { sheetsUpdateCell, sheetsUpdateCells, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn } = crearManejadoresHojas(
     updateWorkbook,
     (cambiadas, anterior, nuevo) =>
       toasts.push({
@@ -2719,6 +2719,10 @@ export default function XlsformEditorPage() {
                 structure={structure}
                 diagnostics={diagnostics}
                 onUpdateCell={sheetsUpdateCell}
+                onUpdateCells={(hoja, cambios, omitidas) => {
+                  sheetsUpdateCells(hoja, cambios);
+                  if (omitidas > 0) toasts.push({ kind: "info", title: "Rango pegado en parte", detail: omitidas === 1 ? "1 celda quedó a la derecha de la última columna visible y no se pegó." : `${omitidas} celdas quedaron a la derecha de la última columna visible y no se pegaron.` });
+                }}
                 onAddRow={sheetsAddRow}
                 onDeleteRow={sheetsDeleteRow}
                 onMoveRow={sheetsMoveRow}

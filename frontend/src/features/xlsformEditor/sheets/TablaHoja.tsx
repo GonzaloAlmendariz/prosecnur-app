@@ -26,6 +26,7 @@ export type TablaHojaProps = {
   onEditar: (fila: number, columna: string, valor: string) => void;
   onConfirmar: () => void;
   onDescartar: () => void;
+  onPegarRango: (fila: number, columna: string, rango: string[][]) => void;
   onMoveRow: (hoja: TabKey, fila: number, direccion: "up" | "down") => void;
   onDeleteRow: (hoja: TabKey, fila: number) => void;
   /** Fila a la que hay que llevar al usuario (scroll + foco); se avisa con `onLlegada`. */
@@ -139,6 +140,7 @@ export function TablaHoja(props: TablaHojaProps) {
         onEditar={props.onEditar}
         onConfirmar={props.onConfirmar}
         onDescartar={props.onDescartar}
+        onPegarRango={props.onPegarRango}
         onMoveRow={props.onMoveRow}
         onDeleteRow={props.onDeleteRow}
       />,
@@ -193,6 +195,7 @@ type FilaHojaProps = {
   onEditar: TablaHojaProps["onEditar"];
   onConfirmar: TablaHojaProps["onConfirmar"];
   onDescartar: TablaHojaProps["onDescartar"];
+  onPegarRango: TablaHojaProps["onPegarRango"];
   onMoveRow: TablaHojaProps["onMoveRow"];
   onDeleteRow: TablaHojaProps["onDeleteRow"];
 };
@@ -204,7 +207,7 @@ function mismaFila(a: FilaHojaProps, b: FilaHojaProps): boolean {
   return a.fila === b.fila && a.columnas === b.columnas && a.fijas === b.fijas && a.hojaClave === b.hojaClave
     && a.esUltima === b.esUltima && a.columnaElegida === b.columnaElegida && a.borrador === b.borrador
     && a.onElegir === b.onElegir && a.onEditar === b.onEditar && a.onConfirmar === b.onConfirmar
-    && a.onDescartar === b.onDescartar && a.onMoveRow === b.onMoveRow && a.onDeleteRow === b.onDeleteRow;
+    && a.onDescartar === b.onDescartar && a.onPegarRango === b.onPegarRango && a.onMoveRow === b.onMoveRow && a.onDeleteRow === b.onDeleteRow;
 }
 
 const FilaHoja = memo(function FilaHoja(p: FilaHojaProps) {
@@ -243,6 +246,7 @@ const FilaHoja = memo(function FilaHoja(p: FilaHojaProps) {
               onEditar={p.onEditar}
               onConfirmar={p.onConfirmar}
               onDescartar={p.onDescartar}
+              onPegarRango={p.onPegarRango}
             />
           </td>
         );

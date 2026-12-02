@@ -41,6 +41,7 @@ import { columnaDeIdComillas, rectificarComillas } from "../parsing/comillas";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { cambiosDelRango, type CambioDeCelda } from "./tecladoHoja";
 
 const PanelFila = memo(PanelFilaBase);
 
@@ -66,6 +67,8 @@ export type SheetsViewProps = {
     columnName: string,
     value: string,
   ) => void;
+  /** Un rango pegado: varias celdas en un solo cambio; `omitidas` cuenta las que caían fuera de la hoja. */
+  onUpdateCells: (sheetName: TabKey, cambios: CambioDeCelda[], omitidas: number) => void;
   onAddRow: (sheetName: TabKey) => void;
   onDeleteRow: (
     sheetName: TabKey,
@@ -88,6 +91,7 @@ export function SheetsView({
   structure = null,
   diagnostics = [],
   onUpdateCell,
+  onUpdateCells,
   onAddRow,
   onDeleteRow,
   onMoveRow,
@@ -121,8 +125,8 @@ export function SheetsView({
 
   // Los manejadores llegan nuevos en cada render de la página: se leen por ref para que las filas memoizadas no se
   // repinten por una identidad que cambió sin cambiar nada.
-  const vivo = useRef({ workbook, activeTab, celda, borrador, onUpdateCell, onDeleteRow, onMoveRow });
-  vivo.current = { workbook, activeTab, celda, borrador, onUpdateCell, onDeleteRow, onMoveRow };
+  const vivo = useRef({ workbook, activeTab, celda, borrador, onUpdateCell, onUpdateCells, onDeleteRow, onMoveRow, visibleColumns });
+  vivo.current = { workbook, activeTab, celda, borrador, onUpdateCell, onUpdateCells, onDeleteRow, onMoveRow, visibleColumns };
 
   const confirmar = useCallback(() => {
     const { workbook: wb, celda: c, borrador: b, onUpdateCell: guardar } = vivo.current;
@@ -147,6 +151,12 @@ export function SheetsView({
     vivo.current.borrador = valor;
     setBorrador(valor);
   }, [elegir]);
+  const pegarRango = useCallback((fila: number, columna: string, rango: string[][]) => {
+    descartar();
+    const { activeTab: hoja, visibleColumns: columnas } = vivo.current;
+    const { cambios, omitidas } = cambiosDelRango(rango, fila, columna, columnas);
+    vivo.current.onUpdateCells(hoja, cambios, omitidas);
+  }, [descartar]);
   const mover = useCallback((hoja: TabKey, fila: number, dir: "up" | "down") => { confirmar(); vivo.current.onMoveRow(hoja, fila, dir); }, [confirmar]);
   const eliminar = useCallback((hoja: TabKey, fila: number) => { descartar(); vivo.current.onDeleteRow(hoja, fila); }, [descartar]);
   const llegada = useCallback(() => setIrAFila(null), []);
@@ -313,6 +323,7 @@ export function SheetsView({
                 onEditar={editar}
                 onConfirmar={confirmar}
                 onDescartar={descartar}
+                onPegarRango={pegarRango}
                 onMoveRow={mover}
                 onDeleteRow={eliminar}
                 irAFila={irAFila}

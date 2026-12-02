@@ -26,20 +26,29 @@ export function crearManejadoresHojas(
   updateWorkbook: (mutar: (draft: XlsformEditorWorkbook) => void) => void,
   avisarReferencias: (cambiadas: number, anterior: string, nuevo: string) => void,
 ) {
+  function escribirCelda(draft: XlsformEditorWorkbook, sheetName: EditableSheetKey, rowIndex: number, columnName: string, value: string) {
+    // Si es la columna `name` de survey, también propagamos referencias (mismo refactor que en
+    // updateSurveyField). Sheets no debería ser un escape hatch silencioso para romper referencias.
+    if (sheetName === "survey" && columnName === "name") {
+      const oldName = getCell(draft.survey, rowIndex, "name");
+      const newName = value;
+      if (oldName && newName && oldName !== newName && NAME_RE.test(oldName) && NAME_RE.test(newName)) {
+        const cellsChanged = replaceVarReferences(draft.survey, oldName, newName, [...SURVEY_COLUMNS_WITH_VAR_REFS]);
+        if (cellsChanged > 0) queueMicrotask(() => avisarReferencias(cellsChanged, oldName, newName));
+      }
+    }
+    setCell(editableSheet(draft, sheetName), rowIndex, columnName, value);
+  }
+
   return {
     sheetsUpdateCell(sheetName: EditableSheetKey, rowIndex: number, columnName: string, value: string) {
+      updateWorkbook((draft) => escribirCelda(draft, sheetName, rowIndex, columnName, value));
+    },
+    /** Varias celdas en un solo cambio del workbook (un rango pegado). */
+    sheetsUpdateCells(sheetName: EditableSheetKey, cambios: { fila: number; columna: string; valor: string }[]) {
+      if (!cambios.length) return;
       updateWorkbook((draft) => {
-        // Si es la columna `name` de survey, también propagamos referencias (mismo refactor que en
-        // updateSurveyField). Sheets no debería ser un escape hatch silencioso para romper referencias.
-        if (sheetName === "survey" && columnName === "name") {
-          const oldName = getCell(draft.survey, rowIndex, "name");
-          const newName = value;
-          if (oldName && newName && oldName !== newName && NAME_RE.test(oldName) && NAME_RE.test(newName)) {
-            const cellsChanged = replaceVarReferences(draft.survey, oldName, newName, [...SURVEY_COLUMNS_WITH_VAR_REFS]);
-            if (cellsChanged > 0) queueMicrotask(() => avisarReferencias(cellsChanged, oldName, newName));
-          }
-        }
-        setCell(editableSheet(draft, sheetName), rowIndex, columnName, value);
+        for (const c of cambios) escribirCelda(draft, sheetName, c.fila, c.columna, c.valor);
       });
     },
     sheetsAddRow(sheetName: EditableSheetKey) {
