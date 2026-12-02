@@ -82,7 +82,7 @@ describe("estado de un corte con la fecha de hoy", () => {
 
   it("cerrado con casos queda lista para generar; con la base construida, generada", () => {
     expect(estadoCalculado({ ...k, casos: 31 }, "2026-12-01")).toBe("lista");
-    expect(estadoCalculado({ ...k, casos: 31, generada: { archivo: "f-1", en: "2026-12-01" } }, "2026-12-01")).toBe("generada");
+    expect(estadoCalculado({ ...k, casos: 31, generada: { archivo: "f-1", en: "2026-12-01", tipo: "excel", url: "" } }, "2026-12-01")).toBe("generada");
   });
 
   it("manda el estado del backend y su rótulo; sin ellos, el calculado y el de la casa", () => {

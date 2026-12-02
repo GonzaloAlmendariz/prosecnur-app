@@ -60,12 +60,23 @@ describe("normalización", () => {
         },
         {
           id: "corte-2026-11-30", nombre: "Corte III", desde: "2026-11-30", hasta: "2026-12-02", estado: "esperando", estado_texto: "Esperando la selección de Monitoreo", casos: null,
-          por_motivo: null, generada: { archivo: "f-9", en: "2026-12-03" },
+          por_motivo: null, generada: { archivo: "f-9", en: "2026-12-03", tipo: "", url: "" },
         },
       ],
       libro: "dentro", formulario: "https://f", encuesta: "", revision: 3, hoy: "2026-12-01",
       avisos: ["El Corte III terminó y Monitoreo aún no elige sus casos."], causa: null,
     });
+  });
+
+  it("la base en un Sheets trae su enlace (etapa 7); la de Excel no", () => {
+    const r = normalizarSupervisionTelefonica({ cortes: [
+      { desde: "2026-11-23", hasta: "2026-11-25", generada: { tipo: ["sheets"], spreadsheet_id: ["sup-1"], pestana: "Corte I", en: "2026-11-26" } },
+      { desde: "2026-11-26", hasta: "2026-11-28", generada: { tipo: "excel", file_id: "f-1", en: "2026-11-29" } },
+    ] });
+    expect(r.cortes.map((k) => k.generada)).toEqual([
+      { archivo: "sup-1", en: "2026-11-26", tipo: "sheets", url: "https://docs.google.com/spreadsheets/d/sup-1/edit" },
+      { archivo: "f-1", en: "2026-11-29", tipo: "excel", url: "" },
+    ]);
   });
 
   it("un corte suelto (lista de uno) se lee como lista; sin casos ni motivos quedan nulos", () => {

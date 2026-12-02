@@ -75,6 +75,7 @@ export function CadenaDeFuentes({
                     <span className="mon-tel-cadena-cifra is-vacia" title="Actualizar el corte lo cuenta">Sin conteo en este corte</span>
                   )}
                   <div className="mon-tel-cadena-pie">
+                    {eslabon.procedencia ? <span className="mon-tel-cadena-procedencia">{eslabon.procedencia}</span> : null}
                     {eslabon.origen ? (
                       eslabon.origen.href ? (
                         <a

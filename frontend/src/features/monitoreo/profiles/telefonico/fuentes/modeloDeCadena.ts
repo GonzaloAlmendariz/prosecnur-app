@@ -31,6 +31,8 @@ export type EslabonDeFuente = {
   cifra: string;
   origen: EnlaceDeEslabon | null;
   actualizada: string;
+  /** De dónde viene cuando no se conectó aquí: "Lo toma de Material" (ADR 0155 §3, etapa 7). */
+  procedencia?: string;
   lista: boolean;
   /** El siguiente paso concreto cuando falta. Nunca una explicación. */
   accion: string;

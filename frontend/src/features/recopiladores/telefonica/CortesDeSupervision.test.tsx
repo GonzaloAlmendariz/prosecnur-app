@@ -203,7 +203,62 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(texto).toContain("Corte III, encuestas del 30-11 al 02-12");
     expect(texto).toContain("Encuestas en curso");
     expect(texto).toContain("Monitoreo los elige al cerrar el corte");
-    expect(boton("Generar base").disabled).toBe(true);
+    // Con el libro aparte, la base va a Drive; el Excel queda como descarga.
+    expect(boton("Generar y subir a Drive").disabled).toBe(true);
+    expect(boton("Descargar Excel").disabled).toBe(true);
+  });
+
+  it("Generar y subir a Drive manda el corte, muestra la carpeta y pasa a Abrir en Drive (etapa 7)", async () => {
+    simularBackend((url) => (
+      url.includes("/supervision/sheets/drive")
+        ? json({
+          ok: true, campaign_id: "telefonica.principal", corte: "corte-2026-11-26", libro: "aparte", spreadsheet_id: "sup-1",
+          url: "https://docs.google.com/spreadsheets/d/sup-1/edit", pestana: "Corte II", hojas: [{ hoja: "Corte II", accion: "sembrada", filas: 3 }],
+          creado: true, carpeta: { id: "car-1", nombre: "Estudio Demo", url: "https://drive.google.com/drive/folders/car-1" }, avisos: [],
+        })
+        : lecturaNormal(url)
+    ));
+    await montar();
+    expect(boton("Generar y subir a Drive").disabled).toBe(false);
+    await act(async () => { boton("Generar y subir a Drive").click(); });
+    await esperar();
+    const post = llamadas.find((l) => l.url.includes("/supervision/sheets/drive"));
+    expect(post?.metodo).toBe("POST");
+    expect(post?.cuerpo).toEqual({ id: "telefonica.principal", corte: "corte-2026-11-26" });
+    const enlaces = [...contenedor.querySelectorAll("a")];
+    expect(enlaces.find((x) => x.textContent?.includes("Abrir en Drive"))?.getAttribute("href")).toBe("https://docs.google.com/spreadsheets/d/sup-1/edit");
+    expect(enlaces.find((x) => x.textContent?.includes('Carpeta "Estudio Demo" en Drive'))?.getAttribute("href")).toBe("https://drive.google.com/drive/folders/car-1");
+    expect(contenedor.textContent).toContain("Corte II: creada (3 filas)");
+    expect([...contenedor.querySelectorAll("button")].some((x) => x.textContent?.includes("Generar y subir a Drive"))).toBe(false);
+  });
+
+  it("un token sin permiso de Drive dice la causa y ofrece reconectar Google", async () => {
+    simularBackend((url) => (
+      url.includes("/supervision/sheets/drive")
+        ? json({ error: { code: "E_DRIVE_SCOPE", message: "La conexión con Google no tiene permiso de Drive: reconecta Google para autorizar la subida de archivos." } }, 409)
+        : lecturaNormal(url)
+    ));
+    await montar();
+    await act(async () => { boton("Generar y subir a Drive").click(); });
+    await esperar();
+    expect(contenedor.querySelector('[role="alert"]')?.textContent).toContain("no tiene permiso de Drive");
+    expect(contenedor.querySelector('[role="alert"]')?.textContent).not.toContain("E_DRIVE_SCOPE");
+    expect(boton("Reconectar Google")).toBeTruthy();
+  });
+
+  it("la base que ya está en un Sheets se abre en Drive", async () => {
+    simularBackend((url) => (
+      url.includes("/supervision/casos") ? json(CASOS) : json({
+        ...LECTURA,
+        cortes: [corte("Corte II", "2026-11-26", "2026-11-28", "generada", "Generada", {
+          casos: 3, por_motivo: { sorteo: 1, sospecha: 1, marcado: 1 }, lote_id: "ronda-2",
+          generada: { tipo: "sheets", spreadsheet_id: "sup-9", pestana: "Corte II", en: "2026-11-29" },
+        })],
+      })
+    ));
+    await montar();
+    const enlace = [...contenedor.querySelectorAll("a")].find((x) => x.textContent?.includes("Abrir en Drive"));
+    expect(enlace?.getAttribute("href")).toBe("https://docs.google.com/spreadsheets/d/sup-9/edit");
   });
 
   it("sin la ruta en el backend, la vista queda vacía con su causa y no deja crear cortes", async () => {

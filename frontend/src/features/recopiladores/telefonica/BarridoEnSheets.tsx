@@ -1,4 +1,5 @@
-// Barrido › Plantilla: la base construida en el Sheets del estudio (decisión de Gonzalo 2 nov 2026,
+// Barrido › Plantilla: la base construida en un Sheets propio, pegando su enlace (la vía primaria, desde la
+// etapa 7, es "Generar y subir a Drive" en DocumentoDelBarrido). Antes era la base construida en el Sheets del estudio (decisión de Gonzalo 2 nov 2026,
 // «Sí, en el Sheets»). Material crea las pestañas que faltan con las columnas de la plantilla; el analista
 // pega ahí los casos y campo la llena. Una pestaña que ya existe es del equipo y no se toca: la respuesta lo dice.
 // Un enlace que es el Sheets de control de Monitoreo se rechaza en el backend (409) con su motivo.
@@ -44,7 +45,8 @@ export function BarridoEnSheets({ campaignId, sensibles, construido = false, onH
           disabled={ocupado}
           invalid={Boolean(error)}
         />
-        <PulsoButton variant={construido ? "secondary" : "primary"} size="sm" disabled={ocupado} onClick={construir}>
+        {/* El primario del libro es "Generar y subir a Drive"; pegar un Sheets propio es la otra vía. */}
+        <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={construir}>
           {ocupado ? "Construyendo…" : construido ? "Crear las pestañas que falten" : "Construir en el Sheets"}
         </PulsoButton>
       </div>

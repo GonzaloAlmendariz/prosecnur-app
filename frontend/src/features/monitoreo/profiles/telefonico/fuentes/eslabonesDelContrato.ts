@@ -14,6 +14,7 @@ import { sourceRowCount, sourceSheetField, sourceSyncLabel } from "./camposDeFue
 import type { EslabonDeFuente } from "./modeloDeCadena";
 import type { MonitoreoAcreditacionReports } from "../../../../../api/client";
 import { filasDeBloque } from "../navegacion/bloques";
+import { LO_TOMA_DE_MATERIAL, materialDeFuente } from "../../../../../api/monitoreoFuenteDeMaterial";
 
 type Copia = { titulo: string; aporta: string; accion: string };
 
@@ -39,12 +40,17 @@ function eslabonDelSlot(
   const aporta = slot.key === "plataforma" && !propias && filasDeRespaldo ? "envíos válidos" : copia.aporta;
   const enlace = primaria ? enlaceDeFuente(primaria) : null;
   const sync = primaria ? sourceSyncLabel(primaria) : "Sin sync";
+  // El barrido que toma de Material (etapa 7) no se conecta aquí: se dice de dónde viene y se abre en Drive.
+  const material = primaria ? materialDeFuente(primaria) : null;
+  const deMaterial = Boolean(material?.deMaterial && material.url);
   return {
     clave: slot.key,
     titulo: copia.titulo,
     aporta,
     cifra: filas ? fmt(filas) : "",
-    origen: primaria
+    origen: primaria && deMaterial && material
+      ? { texto: "Abrir en Drive", href: material.url, titulo: nombreDeFuente(primaria) }
+      : primaria
       ? {
         texto: nombreDeFuente(primaria),
         href: enlace?.estado === "enlace" ? enlace.href : undefined,
@@ -61,6 +67,7 @@ function eslabonDelSlot(
     actualizada: sync === "Sin sync"
       ? (slot.ready && syncedAt ? formatDate(syncedAt) : "")
       : sync,
+    ...(deMaterial ? { procedencia: LO_TOMA_DE_MATERIAL } : {}),
     lista: slot.ready,
     accion: copia.accion,
   };

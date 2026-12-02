@@ -115,10 +115,12 @@
   color: var(--pulso-text-soft);
 }
 
+/* La cifra arranca bajo el título: con pies de distinto largo (el barrido que
+ * toma de Material lleva una línea más) las tres cifras quedan a la misma altura. */
 .mon-tel-cadena-cifra {
   min-width: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
 .mon-tel-cadena-cifra.is-vacia {

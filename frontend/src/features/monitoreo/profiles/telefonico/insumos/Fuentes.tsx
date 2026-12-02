@@ -5,6 +5,7 @@ import type { MonitoreoAcreditacionReports, MonitoreoSource, MonitoreoState } fr
 import { filasDeBloque } from "../navegacion/bloques";
 import { variablesConMeta } from "../segmentoDeCuotas";
 import { enlaceDeFuente } from "../../../fuentes/enlacesDeFuente";
+import { LO_TOMA_DE_MATERIAL, materialDeFuente } from "../../../../../api/monitoreoFuenteDeMaterial";
 import type { AcreditacionPhoneSourceContract } from "../TelefonicoSourcesModel";
 import { columnasQueSeLeen, filasDeFuentes } from "./fuentesModel";
 import "../control/controlTelefonico.css";
@@ -21,6 +22,11 @@ function n(valor: number) {
  * cada fuente con su papel, volumen y última lectura, el nombre editable y
  * «Cambiar conexión»; al pie, las columnas que cada pieza espera y la que la
  * fuente declara. Las columnas no se editan desde la app.
+ *
+ * El barrido que Monitoreo toma de Material (ADR 0155 §3, etapa 7, `origen:
+ * "material"`) es de solo lectura: se abre en Drive, pero no se renombra ni se
+ * cambia su conexión desde aquí, porque su dueño es Material. Una conexión
+ * manual a otro documento gana y lleva el aviso del backend.
  */
 export function Fuentes({
   state,
@@ -92,6 +98,9 @@ export function Fuentes({
             {filas.map((fila) => {
               const fuente = fuentes.find((item) => item.id === fila.id);
               const enlace = fuente ? enlaceDeFuente(fuente) : null;
+              const material = materialDeFuente(fuente);
+              const deMaterial = material.deMaterial;
+              const barridoDeMaterial = material.barridosDeMaterial[0];
               return (
                 <li key={fila.id} className={fila.activa ? undefined : "is-apagada"}>
                   <span className="mon-fuentes-icono" aria-hidden="true">
@@ -102,36 +111,47 @@ export function Fuentes({
                       <b>{fila.papel}</b>
                       <em>{fila.servicio}</em>
                       {fila.activa ? null : <em>Apagada</em>}
+                      {deMaterial ? <em className="is-material">{LO_TOMA_DE_MATERIAL}</em> : null}
+                      {material.aviso ? <em className="is-aviso">{material.aviso}</em> : null}
                     </div>
-                    <input
-                      defaultValue={fila.etiqueta}
-                      disabled={Boolean(guardando)}
-                      aria-label={`Nombre de ${fila.nombre}`}
-                      title="Nombre con el que la app muestra esta fuente"
-                      onBlur={(event) => {
-                        const campo = event.currentTarget;
-                        const nombre = campo.value.trim();
-                        if (!nombre || nombre === fila.etiqueta) {
-                          campo.value = fila.etiqueta;
-                          return;
-                        }
-                        void renombrar(fila.id, nombre, fila.etiqueta).catch(() => { campo.value = fila.etiqueta; });
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") event.currentTarget.blur();
-                        if (event.key === "Escape") {
-                          event.currentTarget.value = fila.etiqueta;
-                          event.currentTarget.blur();
-                        }
-                      }}
-                    />
+                    {deMaterial ? (
+                      <span className="mon-fuentes-etiqueta">{fila.etiqueta}</span>
+                    ) : (
+                      <input
+                        defaultValue={fila.etiqueta}
+                        disabled={Boolean(guardando)}
+                        aria-label={`Nombre de ${fila.nombre}`}
+                        title="Nombre con el que la app muestra esta fuente"
+                        onBlur={(event) => {
+                          const campo = event.currentTarget;
+                          const nombre = campo.value.trim();
+                          if (!nombre || nombre === fila.etiqueta) {
+                            campo.value = fila.etiqueta;
+                            return;
+                          }
+                          void renombrar(fila.id, nombre, fila.etiqueta).catch(() => { campo.value = fila.etiqueta; });
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") event.currentTarget.blur();
+                          if (event.key === "Escape") {
+                            event.currentTarget.value = fila.etiqueta;
+                            event.currentTarget.blur();
+                          }
+                        }}
+                      />
+                    )}
                     <small>
                       {[fila.nombre !== fila.etiqueta ? fila.nombre : "", fila.detalle !== fila.etiqueta && fila.detalle !== fila.nombre ? fila.detalle : ""].filter(Boolean).join(", ")}
                       {guardando === fila.id
                         ? <em className="mon-fuentes-guardando">Guardando…</em>
+                        : deMaterial && material.url
+                          ? <a href={material.url} target="_blank" rel="noreferrer">Abrir en Drive</a>
                         : enlace?.estado === "enlace"
                           ? <a href={enlace.href} target="_blank" rel="noreferrer" title={enlace.titulo}>Abrir en {fila.servicio}</a>
                           : null}
+                      {material.aviso && barridoDeMaterial
+                        ? <a href={barridoDeMaterial.url} target="_blank" rel="noreferrer">Abrir el barrido de Material</a>
+                        : null}
                     </small>
                   </div>
                   <div className="mon-fuentes-volumen">
@@ -139,9 +159,13 @@ export function Fuentes({
                     {fila.volumen ? <strong className="is-num">{n(fila.volumen)} {fila.unidad}</strong> : null}
                     <small>{fila.leida === "Sin sync" ? "sin leer" : fila.leida === "Inactiva" ? "no se lee" : `leída el ${fila.leida}`}</small>
                   </div>
-                  <button type="button" className="mon-insumos-boton" onClick={() => onCambiar(fila.id)}>
-                    Cambiar conexión
-                  </button>
+                  {deMaterial ? (
+                    <span aria-hidden="true" />
+                  ) : (
+                    <button type="button" className="mon-insumos-boton" onClick={() => onCambiar(fila.id)}>
+                      Cambiar conexión
+                    </button>
+                  )}
                 </li>
               );
             })}

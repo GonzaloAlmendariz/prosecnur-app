@@ -1,0 +1,30 @@
+/* "Generar y subir a Drive" (etapa 7): lo que quedó en Drive y el fallo con su arreglo, dentro del panel que los monta. */
+
+.rec-tel-drive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.rec-tel-drive-carpeta,
+.rec-tel-drive-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  align-self: flex-start;
+  color: var(--pulso-module-fieldkit);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 700;
+}
+
+.rec-tel-drive-fallo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.rec-tel-drive-fallo > .rec-terr-error {
+  flex: 1 1 320px;
+  min-width: 0;
+}

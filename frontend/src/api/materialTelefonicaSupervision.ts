@@ -8,6 +8,7 @@
 //   GET  casos?id=&corte=        los casos que Monitoreo eligió para el corte, con su motivo
 //   POST excel {id, corte}       la base del supervisor del corte en Excel
 //   POST sheets {id, corte, enlace?}  la pestaña del corte en el Sheets de supervisión
+//   POST sheets/drive {id, corte}     la misma base, creada en la carpeta del estudio en Drive (etapa 7)
 //
 // Normalización defensiva: R manda un vector de uno como escalar, NA como null y una lista vacía
 // como `{}`. Un backend que todavía no tiene estas rutas (404 de plumber) o que no responde no
@@ -16,6 +17,7 @@
 import { ApiError, apiFetch, handle, headers } from "./core";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 import { normalizarSupervisionEnSheets, type SupervisionEnSheets } from "./materialSupervision";
+import { enlaceSeguro, normalizarEnDrive, type EnDrive } from "./materialTelefonica";
 import { enteroONulo, lista, registro, texto } from "./normalizarR";
 
 const RUTA = "/api/recopiladores/campaigns/telefonica/supervision";
@@ -50,8 +52,14 @@ export type CorteDeSupervision = {
   casos: number | null;
   por_motivo: PorMotivo | null;
   /** La base construida: el archivo o el Sheets y cuándo. */
-  generada: { archivo: string; en: string } | null;
+  generada: BaseGenerada | null;
 };
+
+/**
+ * La base construida de un corte. `tipo` "sheets" con `url` es la que Monitoreo lee (en el Drive del estudio, creada
+ * desde aquí o en un Sheets pegado); "excel" es la descarga. `tipo` vacío si el backend no lo mandó.
+ */
+export type BaseGenerada = { archivo: string; en: string; tipo: "excel" | "sheets" | ""; url: string };
 
 export type SupervisionTelefonica = {
   cortes: CorteDeSupervision[];
@@ -123,7 +131,11 @@ function generada(valor: unknown): CorteDeSupervision["generada"] {
   const o = registro(valor);
   if (!Object.keys(o).length) return null;
   const archivo = texto(o.file_id) || texto(o.spreadsheet_id) || texto(o.url) || texto(o.filename);
-  return { archivo, en: texto(o.en) };
+  const t = texto(o.tipo);
+  const tipo = t === "excel" || t === "sheets" ? t : "";
+  const id = texto(o.spreadsheet_id);
+  const url = tipo === "sheets" ? enlaceSeguro(o.url) || (id ? `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit` : "") : "";
+  return { archivo, en: texto(o.en), tipo, url };
 }
 
 /** Los avisos llegan como texto o como objeto con `message`/`mensaje`. */
@@ -280,5 +292,25 @@ export async function apiTelefonicaSupervisionSheets(campaignId: string, corteId
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),
     body: JSON.stringify(cuerpo),
+  })));
+}
+
+/** La base del corte subida a Drive: la siembra de siempre más lo que agrega Drive. */
+export type SupervisionEnDrive = SupervisionEnSheets & EnDrive;
+
+export function normalizarSupervisionEnDrive(r: unknown): SupervisionEnDrive {
+  return { ...normalizarSupervisionEnSheets(r), ...normalizarEnDrive(r) };
+}
+
+/**
+ * "Generar y subir a Drive" de la base de un corte (etapa 7): con el libro aparte y sin documento de supervisión, lo
+ * crea en la carpeta del estudio; con documento o con el libro dentro, siembra lo que falte. Mismos errores que el
+ * libro de barrido.
+ */
+export async function apiTelefonicaSupervisionSheetsDrive(campaignId: string, corteId: string): Promise<SupervisionEnDrive> {
+  return normalizarSupervisionEnDrive(await handle<unknown>(await apiFetch(`${RUTA}/sheets/drive`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ id: campaignId, corte: corteId }),
   })));
 }

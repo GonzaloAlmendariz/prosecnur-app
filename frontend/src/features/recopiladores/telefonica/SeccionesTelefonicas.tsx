@@ -6,7 +6,7 @@
 // vacío y su error (C3); el scroll es del panel de la sección (C4).
 
 import { useEffect, useId, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { downloadUrl } from "../../../api/core";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
@@ -16,22 +16,18 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
-import { Activity, CheckCircle2, ClipboardList, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
-import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
-import { PROPIO_TELEFONICO, filasDelTraspasoTelefonico } from "../campanas/filasDelTraspaso";
+import { CheckCircle2, ClipboardList, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
 import { AsignacionTelefonica } from "./AsignacionTelefonica";
 import { BaseDelCliente } from "./BaseDelCliente";
 import { DocumentoDelBarrido } from "./DocumentoDelBarrido";
 import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
 import { RondasTelefonicas, useRondaVista } from "./RondasTelefonicas";
 import { TableroDeStatus } from "./TableroDeStatus";
+import { A_MONITOREO_FUENTES_TELEFONICO, TraspasoTelefonico } from "./TraspasoTelefonico";
 import { partirLista } from "./modeloTelefonico";
-import { serializarDireccion } from "../../../lib/navegacion/direccion";
 import type { useConfigTelefonica } from "./useConfigTelefonica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 
-/** Donde Monitoreo telefónico conecta el Sheets del barrido. */
-const A_MONITOREO_FUENTES_TELEFONICO = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "insumos", pestana: "fuentes" });
 
 type Datos = ReturnType<typeof useConfigTelefonica>;
 
@@ -230,23 +226,16 @@ export function LibroTelefonico({ datos, campaignId, hrefCasos }: { datos: Datos
 
 export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null }) {
   const lee = config?.lee_monitoreo ?? [];
-  const navigate = useNavigate();
   return (
     <>
-      {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y territorial. */}
-      {config ? (
-        <TraspasoAMonitoreo
-          filas={filasDelTraspasoTelefonico(config)}
-          propio={PROPIO_TELEFONICO}
-          accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_FUENTES_TELEFONICO)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
-        />
-      ) : null}
+      {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y territorial (etapa 7: libro en Drive y supervisión). */}
+      {config ? <TraspasoTelefonico config={config} /> : null}
       <Panel data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
         {/* R14 del mapa de responsabilidades (2 nov 2026): de dónde sale el Sheets y a dónde va. */}
         <p className="rec-terr-nota">
-          La base sale del libro de barrido: Material la construye en el Sheets del estudio, o la entrega en Excel para copiarla ahí, y el
-          equipo la llena. Monitoreo conecta ese Sheets en{" "}
-          <Link to={A_MONITOREO_FUENTES_TELEFONICO}>Insumos › Fuentes</Link> y desde ahí sigue el avance. Estas columnas son la llave
+          La base sale del libro de barrido, que Material sube al Drive del estudio (o construye en un Sheets propio) y el equipo
+          llena. Monitoreo lo toma de Material y lo muestra en{" "}
+          <Link to={A_MONITOREO_FUENTES_TELEFONICO}>Insumos › Fuentes</Link>, desde donde sigue el avance. Estas columnas son la llave
           de esa lectura: no cambian de nombre.
         </p>
         {lee.length ? (

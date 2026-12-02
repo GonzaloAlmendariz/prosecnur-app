@@ -1,17 +1,19 @@
 // El corte elegido en el cronograma: su estado, cuántos casos eligió Monitoreo y por qué entra cada uno, y
-// la base del supervisor (Excel o Sheets, como la supervisión de antes; "Generar y subir a Drive" es de la
-// etapa 7). "Marcar casos en Monitoreo" lleva por dirección a Monitoreo, Control › Supervisión.
+// la base del supervisor (Excel o Sheets, como la supervisión de antes). Con el libro aparte, "Generar y subir a
+// Drive" (etapa 7) crea la base del corte en la carpeta del estudio; ya en un Sheets, "Abrir en Drive". "Marcar
+// casos en Monitoreo" lleva por dirección a Monitoreo, Control › Supervisión.
 //
 // Contrato de Superficie: miembro del grupo de la pestaña; el resumen y los casos son
 // `material-campo/telefonica/supervision/corte` (intrinsic). La tabla es del kit y es dueña de su scroll.
 
-import { useEffect, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { useHref, useNavigate } from "react-router-dom";
 
 import {
   apiTelefonicaSupervisionCasos,
   apiTelefonicaSupervisionExcel,
   apiTelefonicaSupervisionSheets,
+  apiTelefonicaSupervisionSheetsDrive,
   type CasoDeSupervision,
   type CasosDelCorte,
   type DondeVaLaBase,
@@ -27,7 +29,7 @@ import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoTable, PULSO_TABLE_ALTO_FILA, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
-import { Activity, ExternalLink, FileSpreadsheet, ShieldCheck } from "../../../vendor/lucide-react";
+import { Activity, ExternalLink, FileSpreadsheet, ShieldCheck, UploadCloud } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import {
   rotuloDelEstado,
@@ -38,6 +40,7 @@ import {
   tituloDelCorte,
   type CorteConNombre,
 } from "./modeloCortes";
+import { FalloEnDrive, ResultadoEnDrive, useSubirADrive } from "./SubirADrive";
 
 /** Monitoreo, Control › Supervisión del perfil telefónico: donde se ven y se marcan los casos. */
 export const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
@@ -89,6 +92,11 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro }: Props) {
   const enCurso = gen.estado.fase === "en_curso";
   const puedeGenerar = sePuedeGenerar(corte, estado);
   const generar = () => { void gen.ejecutar(() => apiTelefonicaSupervisionExcel(campaignId, corte.id)); };
+  // Drive solo con el libro aparte: con la base dentro, su pestaña va en el libro de barrido (BaseEnSheets).
+  const subir = useCallback(() => apiTelefonicaSupervisionSheetsDrive(campaignId, corte.id), [campaignId, corte.id]);
+  const drive = useSubirADrive(subir);
+  const conDrive = libro === "aparte";
+  const enDrive = drive.hecho?.url || (corte.generada?.tipo === "sheets" ? corte.generada.url : "");
 
   const irAMonitoreo = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -107,14 +115,30 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro }: Props) {
       title={<><ShieldCheck size={16} aria-hidden /> {tituloDelCorte(corte)}</>}
       actions={(
         <>
+          {conDrive && enDrive ? (
+            <PulsoButtonEnlace variant="secondary" size="sm" href={enDrive} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={14} aria-hidden /> Abrir en Drive
+            </PulsoButtonEnlace>
+          ) : conDrive ? (
+            <PulsoButton
+              variant="primary"
+              size="sm"
+              disabled={!puedeGenerar || drive.ocupado}
+              aria-busy={drive.ocupado}
+              title={puedeGenerar ? undefined : "La base se genera cuando Monitoreo eligió los casos del corte"}
+              onClick={drive.ejecutar}
+            >
+              <UploadCloud size={14} aria-hidden /> {drive.ocupado ? "Subiendo a Drive" : "Generar y subir a Drive"}
+            </PulsoButton>
+          ) : null}
           <PulsoButton
-            variant="primary"
+            variant={conDrive ? "secondary" : "primary"}
             size="sm"
             disabled={!puedeGenerar || enCurso}
             title={puedeGenerar ? undefined : "La base se genera cuando Monitoreo eligió los casos del corte"}
             onClick={generar}
           >
-            <FileSpreadsheet size={14} aria-hidden /> Generar base
+            <FileSpreadsheet size={14} aria-hidden /> {conDrive ? "Descargar Excel" : "Generar base"}
           </PulsoButton>
           <PulsoButtonEnlace variant="secondary" size="sm" href={hrefMonitoreo} onClick={irAMonitoreo}>
             <Activity size={14} aria-hidden /> Marcar casos en Monitoreo
@@ -178,6 +202,8 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro }: Props) {
         </div>
       </div>
 
+      {drive.fallo ? <FalloEnDrive fallo={drive.fallo} /> : null}
+      {drive.hecho ? <ResultadoEnDrive resultado={drive.hecho} /> : null}
       <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       {puedeGenerar ? <BaseEnSheets campaignId={campaignId} corte={corte} libro={libro} /> : null}
     </Panel>

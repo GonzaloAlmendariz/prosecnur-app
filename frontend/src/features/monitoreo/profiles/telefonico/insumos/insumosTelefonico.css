@@ -667,6 +667,26 @@
   font-weight: var(--pulso-weight-bold);
 }
 
+/* El barrido que toma de Material (etapa 7): con el tono del módulo dueño y su nombre como texto, no como campo. */
+.mon-fuentes-nombre em.is-material {
+  border-color: var(--pulso-module-fieldkit-border);
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+}
+
+.mon-fuentes-nombre em.is-aviso {
+  border-color: var(--pulso-warn-border);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
+.mon-fuentes-etiqueta {
+  max-width: 520px;
+  padding: 3px 0;
+  color: var(--pulso-text);
+  overflow-wrap: anywhere;
+}
+
 .mon-fuentes-lista .mon-fuentes-nombre input {
   height: auto;
   box-shadow: none;

@@ -203,24 +203,36 @@ export function normalizarOpcionesDelLibro(valor: unknown, estratos: readonly st
   };
 }
 
+/**
+ * Cómo lee Monitoreo el barrido de esta campaña (ADR 0155 §3, etapa 7): lo toma de Material ("material"), gana una
+ * conexión manual a otro documento ("otro_documento") o la pestaña está conectada con otro papel ("otro_papel").
+ * `null` sin barrido o con un backend anterior a la etapa 7.
+ */
+export type MonitoreoLoToma = "material" | "otro_documento" | "otro_papel";
+
 export type EstadoDelBarrido = {
   construido: boolean;
   url: string | null;
   pestana: string | null;
   actualizado_en: string | null;
   conectado_en_monitoreo: boolean;
+  monitoreo_lo_toma: MonitoreoLoToma | null;
 };
+
+const LO_TOMA: readonly MonitoreoLoToma[] = ["material", "otro_documento", "otro_papel"];
 
 export function normalizarEstadoDelBarrido(valor: unknown): EstadoDelBarrido {
   const o = esRegistro(valor) ? valor : {};
   const url = texto(o.url);
   const construido = escalar(o.construido) === true && Boolean(url);
+  const toma = texto(o.monitoreo_lo_toma) as MonitoreoLoToma;
   return {
     construido,
     url: construido ? url : null,
     pestana: construido ? texto(o.pestana) || null : null,
     actualizado_en: construido ? texto(o.actualizado_en) || null : null,
     conectado_en_monitoreo: construido && escalar(o.conectado_en_monitoreo) === true,
+    monitoreo_lo_toma: construido && LO_TOMA.includes(toma) ? toma : null,
   };
 }
 
@@ -452,6 +464,61 @@ export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: st
         method: "POST",
         headers: headers({ "Content-Type": "application/json" }),
         body: JSON.stringify({ id: campaignId, enlace }),
+      }),
+    ),
+  );
+}
+
+// ---- "Generar y subir a Drive": el libro en la carpeta del estudio (ADR 0155 §3, etapa 7) ----------------
+
+/** La carpeta del estudio en Drive; lleva el nombre declarado en la Ficha del estudio. */
+export type CarpetaDeDrive = { id: string; nombre: string; url: string };
+
+/** Lo que agrega Drive a la siembra: si el documento se creó ahora, su carpeta y lo que Google no dejó hacer. */
+export type EnDrive = { creado: boolean; carpeta: CarpetaDeDrive | null; avisos: string[] };
+
+export type BarridoEnDrive = BarridoEnSheets & EnDrive & { spreadsheet_id: string; pestana: string };
+
+/** Solo un enlace https se pinta como enlace. */
+export function enlaceSeguro(valor: unknown): string {
+  const t = texto(valor);
+  return /^https:\/\//i.test(t) ? t : "";
+}
+
+export function normalizarCarpetaDeDrive(valor: unknown): CarpetaDeDrive | null {
+  const o = esRegistro(valor) ? valor : {};
+  const id = texto(o.id);
+  const url = enlaceSeguro(o.url) || (id ? `https://drive.google.com/drive/folders/${encodeURIComponent(id)}` : "");
+  return id || url ? { id, nombre: texto(o.nombre), url } : null;
+}
+
+/** Sin `creado`, `carpeta` ni `avisos` (backend anterior), la respuesta se lee como una siembra sin Drive. */
+export function normalizarEnDrive(r: unknown): EnDrive {
+  const o = esRegistro(r) ? r : {};
+  const avisos = (typeof o.avisos === "string" ? [o.avisos] : lista(o.avisos)).map((a) => {
+    const reg = esRegistro(a) ? a : null;
+    return reg ? texto(reg.message) || texto(reg.mensaje) : texto(a);
+  }).filter(Boolean);
+  return { creado: escalar(o.creado) === true, carpeta: normalizarCarpetaDeDrive(o.carpeta), avisos };
+}
+
+export function normalizarBarridoEnDrive(r: unknown): BarridoEnDrive {
+  const o = esRegistro(r) ? r : {};
+  return { ...normalizarBarridoEnSheets(r), ...normalizarEnDrive(r), spreadsheet_id: texto(o.spreadsheet_id), pestana: texto(o.pestana) };
+}
+
+/**
+ * Crea el libro de barrido como Sheets en la carpeta del estudio y lo siembra; si ya existe, siembra lo que falte
+ * sin borrar nada. Errores: E_DRIVE_SIN_GOOGLE, E_DRIVE_SCOPE (reconectar), E_COLLECTION_TELEFONICA_DRIVE (502) y
+ * E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO (422).
+ */
+export async function apiMaterialTelefonicaSheetsDrive(campaignId: string): Promise<BarridoEnDrive> {
+  return normalizarBarridoEnDrive(
+    await handle<unknown>(
+      await apiFetch("/api/recopiladores/campaigns/telefonica/sheets/drive", {
+        method: "POST",
+        headers: headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ id: campaignId }),
       }),
     ),
   );

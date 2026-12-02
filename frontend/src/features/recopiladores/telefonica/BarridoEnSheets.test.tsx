@@ -31,12 +31,18 @@ describe("el barrido en el Sheets del estudio", () => {
 
 describe("el estado del barrido que manda la config (revamp v5)", () => {
   it("sin url no cuenta como construido aunque diga true", () => {
-    expect(normalizarEstadoDelBarrido({ construido: [true] })).toEqual({ construido: false, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false });
+    expect(normalizarEstadoDelBarrido({ construido: [true] })).toEqual({ construido: false, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null });
   });
 
   it("lee el documento y la conexión como los serializa R", () => {
     const e = normalizarEstadoDelBarrido({ construido: [true], url: ["https://x"], pestana: ["Barrido"], actualizado_en: ["2026-11-02T15:00:00Z"], conectado_en_monitoreo: [true] });
-    expect(e).toEqual({ construido: true, url: "https://x", pestana: "Barrido", actualizado_en: "2026-11-02T15:00:00Z", conectado_en_monitoreo: true });
+    expect(e).toEqual({ construido: true, url: "https://x", pestana: "Barrido", actualizado_en: "2026-11-02T15:00:00Z", conectado_en_monitoreo: true, monitoreo_lo_toma: null });
+  });
+
+  it("lee cómo lo toma Monitoreo (etapa 7); un valor desconocido o sin barrido queda en null", () => {
+    const con = (v: unknown) => normalizarEstadoDelBarrido({ construido: [true], url: "https://x", monitoreo_lo_toma: v }).monitoreo_lo_toma;
+    expect([con(["material"]), con("otro_documento"), con("otro_papel"), con("otro"), con(null)]).toEqual(["material", "otro_documento", "otro_papel", null, null]);
+    expect(normalizarEstadoDelBarrido({ construido: false, monitoreo_lo_toma: "material" }).monitoreo_lo_toma).toBeNull();
   });
 
   it("el libro de barrido reemplaza los pasos y las reglas que repetían el Léeme (etapa 4)", () => {
@@ -49,7 +55,8 @@ describe("el estado del barrido que manda la config (revamp v5)", () => {
         <DocumentoDelBarrido config={config} campaignId="telefonica.principal" hrefCasos="/c" hrefFuentes="/f" onCambio={() => undefined} />
       </MemoryRouter>,
     );
-    expect(html).toContain("Abrir el Sheets");
+    expect(html).toContain("Abrir en Drive");
+    expect(html).toContain("Volver a generar");
     expect(html).toContain('aria-label="Hojas del libro"');
     expect(html).toContain("Crear las pestañas que falten");
     expect(html).not.toContain("Reglas del documento");
