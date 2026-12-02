@@ -924,6 +924,18 @@
   list(data = out, collapsed = collapsed, dropped = unique(dropped))
 }
 
+#' ¿La columna madre de una múltiple ya trae sus respuestas como códigos de la
+#' lista? Al menos una respuesta, y todos sus códigos en la lista.
+#' @noRd
+.dn_sm_madre_legible <- function(x, codigos) {
+  if (is.null(x) || !length(x)) return(FALSE)
+  v <- trimws(as.character(x))
+  v <- v[!is.na(v) & nzchar(v)]
+  if (!length(v)) return(FALSE)
+  tokens <- unlist(strsplit(v, "\\s+", perl = TRUE), use.names = FALSE)
+  length(tokens) > 0L && all(tokens %in% as.character(codigos))
+}
+
 #' Normalizar data cruda al contrato canónico del XLSForm.
 #'
 #' Convierte exports SurveyMonkey/SPSS de `select_multiple` desplegados como
@@ -1023,6 +1035,10 @@ normalize_data_for_xlsform <- function(data,
     opciones_sin_leer <- c(opciones_sin_leer, attr(dummies, "opciones_sin_leer") %||% list())
     dummies <- dummies[!is.na(dummies) & nzchar(dummies) & dummies %in% names(out)]
     if (!length(dummies)) next
+    # Una madre que ya trae los códigos de su lista no se rehace desde columnas de
+    # opción que no las cubren todas: perdería las opciones sin columna. Pasa con
+    # la base codificada, que conserva la madre y solo alguna columna suelta.
+    if (length(dummies) < nrow(ch) && .dn_sm_madre_legible(out[[parent]], ch$name)) next
 
     # Cada columna se lee con su forma: 0/1 o el código de SU opción (el del
     # nombre de la columna, que con un mapa confirmado puede diferir del XLSForm).

@@ -108,3 +108,37 @@ test_that("Revisión de Carga publica las columnas de opción sin leer con su ca
   expect_match(out$columnas[[2]]$causa, "no es una opción de la lista de p10", fixed = TRUE)
   expect_null(.carga_review_opciones_sin_leer(data.frame(id = 1)))
 })
+
+test_that("una madre ya legible no se reconstruye desde una columna de opción suelta", {
+  # ACNUR PDM EDP (2026-12-02): la base codificada trae `obstacle` con sus
+  # códigos ("distance cost", "none") y solo una columna de opción, `obstacle/time`,
+  # de una opción que no está en la lista. Esa columna se asignaba por posición
+  # a la primera opción y la madre se rehacía desde ella: quedaba vacía y la base
+  # relacional salía con `obstacle.other` como única opción.
+  inst <- list(
+    survey = data.frame(
+      type = c("select_multiple obstacle", "text"),
+      name = c("obstacle", "obstacle_other"),
+      list_name = c("obstacle", NA),
+      label = c("Obstáculos", "Otro obstáculo"),
+      stringsAsFactors = FALSE
+    ),
+    choices = data.frame(
+      list_name = "obstacle",
+      name = c("distance", "cost", "security", "other", "none"),
+      label = c("Lejos", "Costo", "Inseguridad", "Otro", "Ninguno"),
+      stringsAsFactors = FALSE
+    )
+  )
+  raw <- data.frame(
+    obstacle = c("distance cost", "none", "other", NA),
+    `obstacle/time` = c(0, 0, 1, NA),
+    obstacle_other = c(NA, NA, "tráfico", NA),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+  out <- normalize_data_for_xlsform(raw, inst)
+  expect_identical(as.character(out$obstacle), c("distance cost", "none", "other", NA))
+  rp <- reporte_data(out, instrumento = inst)
+  dummies <- grep("^obstacle\\.", names(rp), value = TRUE)
+  expect_true(all(c("obstacle.distance", "obstacle.cost", "obstacle.none", "obstacle.other") %in% dummies))
+})
