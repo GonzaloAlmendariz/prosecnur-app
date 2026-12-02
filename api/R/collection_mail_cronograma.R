@@ -1,0 +1,401 @@
+# collection_mail_cronograma.R — Material de campo › Correo › Entrega › Cronograma del estudio (ADR 0155 §5).
+#
+# El cronograma de envíos de TODO el estudio en el formato que se envía al cliente: fila de título, semanas
+# combinadas con su rango de fechas, días ("L" y "26") y una fase por campaña con sus envíos marcados con X.
+# Se calcula; no guarda nada en el estado ni en el `.pulso`.
+#
+# Grano y fuente: una fila por envío de una campaña de correo (`campaign.sends`, collection_mail_sends.R), leída
+# del estado del proyecto (`collection_state$mail_campaigns`). No hay base: las campañas son del proyecto.
+#
+# - Fases = campañas, en el orden guardado. La fase lleva el nombre de la campaña y su público (`actor`).
+# - Un envío sin fecha prevista no se marca: queda en su fase con "Sin fecha prevista" y el modelo lo cuenta y lo
+#   avisa. Una fecha que no se puede leer se trata igual y se avisa aparte.
+# - Alcance de un envío (ADR 0155 §5, "a todos los que no responden o solo a los públicos con menor avance"):
+#   denominador = campañas del cronograma con al menos un envío fechado; numerador = campañas con un envío ese
+#   mismo día. Todas = "todos los públicos"; menos = "algunos públicos". El motivo (menor avance) no está en los
+#   datos de la campaña, así que el rótulo no lo afirma.
+# - Sin tope de recordatorios: se recorren todos los envíos que tenga cada campaña.
+# - Calendario académico: ninguna sección del proyecto lo guarda hoy. El modelo lo declara como faltante y el
+#   Excel no lleva esa fase. El motor acepta eventos de referencia (`calendario`) para cuando exista la fuente.
+# - Las semanas empiezan el lunes del primer día con envío y terminan el domingo del último.
+
+.CMAIL_CRONO_DIAS <- c("L", "M", "M", "J", "V", "S", "D")
+.CMAIL_CRONO_MESES <- c("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+.CMAIL_CRONO_AUDIENCIAS <- c(todos = "Todos", sin_respuesta = "Sin respuesta", parcial = "Respuesta parcial",
+                             ambos = "Sin respuesta y parcial")
+.CMAIL_CRONO_ALCANCES <- c(todos_los_publicos = "Envío a todos los públicos",
+                           algunos_publicos = "Envío solo a algunos públicos",
+                           referencia = "Calendario académico (referencial)")
+.CMAIL_CRONO_ROMANOS <- c("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV",
+                          "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII")
+.CMAIL_CRONO_AVISO_CALENDARIO <- paste(
+  "Falta el calendario académico: ninguna sección del proyecto lo registra.",
+  "El cronograma sale sin esa referencia."
+)
+
+# ---- utilidades privadas ------------------------------------------------------------------------------------------
+
+.cmail_crono_fecha <- function(x) {
+  v <- .cmail_one(x)
+  if (is.null(v) || !grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", v)) return(NA)
+  d <- suppressWarnings(as.Date(v, format = "%Y-%m-%d"))
+  if (is.na(d) || !identical(format(d, "%Y-%m-%d"), v)) NA else d
+}
+
+.cmail_crono_lunes <- function(d) d - (as.integer(format(d, "%u")) - 1L)
+
+.cmail_crono_mes <- function(d) .CMAIL_CRONO_MESES[as.integer(format(d, "%m"))]
+
+.cmail_crono_romano <- function(i) if (i <= length(.CMAIL_CRONO_ROMANOS)) .CMAIL_CRONO_ROMANOS[[i]] else as.character(i)
+
+# Rótulo de una semana: "S1: 26 oct-1 nov" si cruza de mes, "S2: 2-8 nov" si no.
+.cmail_crono_rotulo_semana <- function(k, desde, hasta) {
+  d1 <- as.integer(format(desde, "%d")); d2 <- as.integer(format(hasta, "%d"))
+  rango <- if (identical(format(desde, "%m"), format(hasta, "%m"))) {
+    sprintf("%d-%d %s", d1, d2, .cmail_crono_mes(hasta))
+  } else {
+    sprintf("%d %s-%d %s", d1, .cmail_crono_mes(desde), d2, .cmail_crono_mes(hasta))
+  }
+  sprintf("S%d: %s", k, rango)
+}
+
+.cmail_crono_dias <- function(desde, hasta) {
+  fechas <- seq(desde, hasta, by = "day")
+  lapply(seq_along(fechas), function(i) {
+    d <- fechas[[i]]
+    dow <- as.integer(format(d, "%u"))
+    cambia_mes <- i == 1L || !identical(format(d, "%m"), format(fechas[[i - 1L]], "%m"))
+    list(fecha = format(d, "%Y-%m-%d"), letra = .CMAIL_CRONO_DIAS[[dow]], dia = as.integer(format(d, "%d")),
+         mes = if (cambia_mes) .cmail_crono_mes(d) else "", cambia_mes = cambia_mes, fin_de_semana = dow >= 6L)
+  })
+}
+
+.cmail_crono_semanas <- function(desde, hasta) {
+  inicios <- seq(desde, hasta, by = "week")
+  lapply(seq_along(inicios), function(k) {
+    a <- inicios[[k]]; b <- a + 6L
+    list(numero = k, desde = format(a, "%Y-%m-%d"), hasta = format(b, "%Y-%m-%d"),
+         rotulo = .cmail_crono_rotulo_semana(k, a, b))
+  })
+}
+
+# Envíos de una campaña con su fecha leída. No descarta ninguno: el que no tiene fecha (o la tiene ilegible) queda
+# con `fecha = NA` y su motivo.
+.cmail_crono_envios_de <- function(campana) {
+  lapply(.cmail_sends_of(campana), function(s) {
+    crudo <- .cmail_one(s$date)
+    fecha <- .cmail_crono_fecha(crudo)
+    audiencia <- .cmail_one(s$audience) %||% (if (identical(.cmail_one(s$kind), "invitacion")) "todos" else "sin_respuesta")
+    rotulo_aud <- .CMAIL_CRONO_AUDIENCIAS[audiencia]
+    if (is.na(rotulo_aud)) {
+      stop_api(409, "E_MAIL_CRONOGRAMA_AUDIENCIA", "Un envío guardado tiene una audiencia que el cronograma no conoce.",
+               details = list(campaign_id = .cmail_one(campana$campaign_id), send_id = .cmail_one(s$send_id),
+                              audience = audiencia, conocidas = as.list(names(.CMAIL_CRONO_AUDIENCIAS))))
+    }
+    list(send_id = .cmail_one(s$send_id) %||% "", kind = .cmail_one(s$kind) %||% "recordatorio",
+         label = .cmail_one(s$label) %||% "", fecha = fecha,
+         fecha_ilegible = !is.null(crudo) && is.na(fecha),
+         audiencia = audiencia, audiencia_rotulo = unname(rotulo_aud))
+  })
+}
+
+.cmail_crono_eventos_calendario <- function(calendario) {
+  out <- list()
+  for (e in calendario %||% list()) {
+    desde <- .cmail_crono_fecha(e$desde)
+    hasta <- .cmail_crono_fecha(e$hasta %||% e$desde)
+    if (is.na(desde) || is.na(hasta) || hasta < desde) {
+      stop_api(422, "E_MAIL_CRONOGRAMA_CALENDARIO", "Un evento del calendario académico no tiene fechas válidas.",
+               details = list(evento = .cmail_one(e$label), desde = .cmail_one(e$desde), hasta = .cmail_one(e$hasta)))
+    }
+    out[[length(out) + 1L]] <- list(label = .cmail_one(e$label) %||% "", desde = desde, hasta = hasta)
+  }
+  out
+}
+
+# ---- modelo puro -------------------------------------------------------------------------------------------------
+
+#' Modelo del cronograma de envíos del estudio.
+#'
+#' @param campanas campañas de correo tal como están guardadas (`.cmail_campaigns_of(state)$campaigns`).
+#' @param estudio nombre del estudio (Ficha del estudio) o NULL.
+#' @param calendario NULL si el proyecto no tiene calendario académico; si no, lista de eventos
+#'   `list(label, desde, hasta)` con fechas AAAA-MM-DD.
+#' @return lista serializable: titulo, estudio, rango, semanas, dias, fases, calendario_academico, resumen, avisos.
+#' @keywords internal
+.cmail_crono_modelo <- function(campanas, estudio = NULL, calendario = NULL) {
+  estudio <- .cmail_one(estudio)
+  if (!is.null(estudio) && !nzchar(trimws(estudio))) estudio <- NULL
+  titulo <- if (is.null(estudio)) "Cronograma de envíos" else sprintf("Cronograma de envíos: %s", estudio)
+
+  por_campana <- lapply(campanas, function(cp) {
+    list(campaign_id = .cmail_one(cp$campaign_id) %||% "", name = .cmail_one(cp$name) %||% "",
+         actor = trimws(.cmail_one(cp$actor) %||% ""), envios = .cmail_crono_envios_de(cp))
+  })
+  eventos <- .cmail_crono_eventos_calendario(calendario)
+
+  # Denominador del alcance: campañas con al menos un envío fechado.
+  fechadas <- Filter(function(cp) any(vapply(cp$envios, function(e) !is.na(e$fecha), NA)), por_campana)
+  ids_fechadas <- vapply(fechadas, `[[`, "", "campaign_id")
+  campanas_del_dia <- function(fecha) {
+    ids <- character(0)
+    for (cp in fechadas) {
+      if (any(vapply(cp$envios, function(e) !is.na(e$fecha) && e$fecha == fecha, NA))) ids <- c(ids, cp$campaign_id)
+    }
+    ids
+  }
+
+  todas_fechas <- do.call(c, c(
+    lapply(por_campana, function(cp) do.call(c, lapply(cp$envios, `[[`, "fecha"))),
+    lapply(eventos, function(e) c(e$desde, e$hasta))
+  ))
+  todas_fechas <- todas_fechas[!is.na(todas_fechas)]
+  hay_rango <- length(todas_fechas) > 0L
+  if (hay_rango) {
+    desde <- .cmail_crono_lunes(min(todas_fechas))
+    hasta <- .cmail_crono_lunes(max(todas_fechas)) + 6L
+  }
+
+  nombre_de <- setNames(vapply(por_campana, function(cp) cp$name, ""), vapply(por_campana, `[[`, "", "campaign_id"))
+  n_sin_fecha <- 0L; n_ilegibles <- 0L; n_algunos <- 0L; n_rec <- 0L; n_inv <- 0L
+  fases <- lapply(seq_along(por_campana), function(i) {
+    cp <- por_campana[[i]]
+    actividades <- lapply(seq_along(cp$envios), function(j) {
+      e <- cp$envios[[j]]
+      if (identical(e$kind, "invitacion")) n_inv <<- n_inv + 1L else n_rec <<- n_rec + 1L
+      alcance <- NULL
+      if (is.na(e$fecha)) {
+        n_sin_fecha <<- n_sin_fecha + 1L
+        if (isTRUE(e$fecha_ilegible)) n_ilegibles <<- n_ilegibles + 1L
+      } else {
+        ids <- campanas_del_dia(e$fecha)
+        tipo <- if (setequal(ids, ids_fechadas)) "todos_los_publicos" else "algunos_publicos"
+        if (identical(tipo, "algunos_publicos")) n_algunos <<- n_algunos + 1L
+        alcance <- list(tipo = tipo, rotulo = unname(.CMAIL_CRONO_ALCANCES[[tipo]]),
+                        publicos = as.list(unname(nombre_de[ids])), n_publicos = length(ids),
+                        de_publicos = length(ids_fechadas))
+      }
+      .cmc_drop_nulls_deep(list(
+        codigo = sprintf("%d.%d", i, j), send_id = e$send_id, kind = e$kind, label = e$label,
+        fecha = if (is.na(e$fecha)) NULL else format(e$fecha, "%Y-%m-%d"),
+        sin_fecha = is.na(e$fecha), fecha_ilegible = isTRUE(e$fecha_ilegible),
+        audiencia = e$audiencia, audiencia_rotulo = e$audiencia_rotulo,
+        destinatarios = sprintf("Destinatarios: %s", tolower(e$audiencia_rotulo)),
+        alcance = alcance,
+        dias = if (is.na(e$fecha)) list() else list(format(e$fecha, "%Y-%m-%d"))
+      ))
+    })
+    titulo_fase <- if (nzchar(cp$actor) && !identical(tolower(cp$actor), tolower(cp$name))) {
+      sprintf("%s. %s (%s)", .cmail_crono_romano(i), cp$name, cp$actor)
+    } else {
+      sprintf("%s. %s", .cmail_crono_romano(i), cp$name)
+    }
+    list(numero = i, titulo = titulo_fase, campaign_id = cp$campaign_id, nombre = cp$name, publico = cp$actor,
+         actividades = actividades)
+  })
+
+  calendario_academico <- if (is.null(calendario)) {
+    list(disponible = FALSE, aviso = .CMAIL_CRONO_AVISO_CALENDARIO, eventos = list())
+  } else {
+    list(disponible = TRUE, eventos = lapply(eventos, function(e) {
+      list(label = e$label, desde = format(e$desde, "%Y-%m-%d"), hasta = format(e$hasta, "%Y-%m-%d"),
+           dias = as.list(format(seq(e$desde, e$hasta, by = "day"), "%Y-%m-%d")))
+    }))
+  }
+
+  avisos <- list()
+  if (!length(por_campana)) {
+    avisos[[length(avisos) + 1L]] <- list(code = "sin_campanas", detail = "El estudio no tiene campañas de correo.")
+  } else if (!hay_rango) {
+    avisos[[length(avisos) + 1L]] <- list(code = "sin_fechas",
+      detail = "Ningún envío tiene fecha prevista: el cronograma no tiene días que mostrar.")
+  }
+  if (n_sin_fecha > 0L && hay_rango) {
+    avisos[[length(avisos) + 1L]] <- list(code = "envios_sin_fecha", n = n_sin_fecha,
+      detail = sprintf("%d %s sin fecha prevista: %s en su campaña, sin marca en los días.",
+                       n_sin_fecha, if (n_sin_fecha == 1L) "envío" else "envíos",
+                       if (n_sin_fecha == 1L) "figura" else "figuran"))
+  }
+  if (n_ilegibles > 0L) {
+    avisos[[length(avisos) + 1L]] <- list(code = "fechas_ilegibles", n = n_ilegibles,
+      detail = sprintf("%d %s una fecha que no es AAAA-MM-DD y se trata como sin fecha.",
+                       n_ilegibles, if (n_ilegibles == 1L) "envío tiene" else "envíos tienen"))
+  }
+  if (!isTRUE(calendario_academico$disponible)) {
+    avisos[[length(avisos) + 1L]] <- list(code = "sin_calendario_academico", detail = .CMAIL_CRONO_AVISO_CALENDARIO)
+  }
+
+  list(
+    schema = "collection_mail_cronograma/v1",
+    titulo = titulo, estudio = estudio,
+    rango = if (hay_rango) list(desde = format(desde, "%Y-%m-%d"), hasta = format(hasta, "%Y-%m-%d")) else NULL,
+    semanas = if (hay_rango) .cmail_crono_semanas(desde, hasta) else list(),
+    dias = if (hay_rango) .cmail_crono_dias(desde, hasta) else list(),
+    fases = fases,
+    calendario_academico = calendario_academico,
+    resumen = list(campanas = length(por_campana), invitaciones = n_inv, recordatorios = n_rec,
+                   envios = n_inv + n_rec, sin_fecha = n_sin_fecha, a_algunos_publicos = n_algunos,
+                   publicos_con_envios_fechados = length(ids_fechadas)),
+    avisos = avisos
+  )
+}
+
+# ---- lectura del proyecto -------------------------------------------------------------------------------------------
+
+# El calendario académico del proyecto. Ninguna sección lo guarda todavía (Ficha del estudio, Cálculo de muestra y
+# Monitoreo revisados el 2026-12-02): NULL hasta que exista esa fuente.
+.cmail_crono_calendario <- function(session) NULL
+
+.cmail_crono_de_sesion <- function(sid) {
+  session <- session_get(sid)
+  state <- .collection_current(session)
+  campanas <- .cmail_campaigns_of(state)$campaigns
+  .cmail_crono_modelo(campanas, estudio = .limpieza_estudio_nombre(session),
+                      calendario = .cmail_crono_calendario(session))
+}
+
+#' Cronograma de envíos del estudio (GET).
+#' @keywords internal
+collection_mail_cronograma_get <- function(sid) {
+  c(list(ok = TRUE), .cmail_crono_de_sesion(sid))
+}
+
+# ---- Excel en el formato del cronograma de Pulso -------------------------------------------------------------------
+
+.CMAIL_CRONO_COLOR <- list(titulo = "#D9D9D9", encabezado = "#F2F2F2", fase = "#1F4E78", borde = "#BFBFBF",
+                           fin = "#FCE4D6", mes = "#BDD7EE", todos_los_publicos = "#C6E0B4",
+                           algunos_publicos = "#FFE699", referencia = "#D9D9D9")
+
+#' Escribe el modelo en un XLSX con el formato del cronograma de Pulso. Función pura sobre el modelo.
+#' @keywords internal
+.cmail_crono_escribir_xlsx <- function(modelo, path) {
+  dias <- modelo$dias
+  n <- length(dias)
+  if (!n) {
+    stop_api(409, "E_MAIL_CRONOGRAMA_SIN_ENVIOS", "Ningún envío tiene fecha prevista: el cronograma no tiene días que mostrar.",
+             details = list(campanas = modelo$resumen$campanas))
+  }
+  col_dia <- function(fecha) 2L + match(fecha, vapply(dias, `[[`, "", "fecha"))
+  ultima <- 2L + n
+  wb <- openxlsx::createWorkbook()
+  hoja <- "Cronograma"
+  openxlsx::addWorksheet(wb, hoja, gridLines = FALSE)
+  borde <- function(...) openxlsx::createStyle(border = "TopBottomLeftRight", borderColour = .CMAIL_CRONO_COLOR$borde, ...)
+
+  # Fila 1: título.
+  openxlsx::writeData(wb, hoja, modelo$titulo, startRow = 1L, startCol = 1L)
+  openxlsx::mergeCells(wb, hoja, cols = 1:ultima, rows = 1L)
+  openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR$titulo, textDecoration = "bold", fontSize = 12,
+                                     halign = "center", valign = "center"), rows = 1L, cols = 1:ultima, gridExpand = TRUE)
+
+  # Filas 2 y 3: columnas fijas, semanas y días.
+  openxlsx::writeData(wb, hoja, "Fases y actividades", startRow = 2L, startCol = 1L)
+  openxlsx::writeData(wb, hoja, "Responsable", startRow = 2L, startCol = 2L)
+  openxlsx::mergeCells(wb, hoja, cols = 1L, rows = 2:3)
+  openxlsx::mergeCells(wb, hoja, cols = 2L, rows = 2:3)
+  openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR$encabezado, textDecoration = "bold", halign = "center",
+                                     valign = "center", wrapText = TRUE), rows = 2:3, cols = 1:2, gridExpand = TRUE)
+  for (s in modelo$semanas) {
+    c0 <- 3L + (s$numero - 1L) * 7L
+    openxlsx::writeData(wb, hoja, s$rotulo, startRow = 2L, startCol = c0)
+    openxlsx::mergeCells(wb, hoja, cols = c0:(c0 + 6L), rows = 2L)
+  }
+  openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR$titulo, textDecoration = "bold", halign = "center",
+                                     valign = "center"), rows = 2L, cols = 3:ultima, gridExpand = TRUE)
+  for (i in seq_len(n)) {
+    d <- dias[[i]]
+    texto <- paste0(d$letra, "\n", d$dia, if (nzchar(d$mes)) paste0(" ", d$mes) else "")
+    openxlsx::writeData(wb, hoja, texto, startRow = 3L, startCol = 2L + i)
+    fondo <- if (isTRUE(d$cambia_mes)) .CMAIL_CRONO_COLOR$mes else if (isTRUE(d$fin_de_semana)) .CMAIL_CRONO_COLOR$fin else "#FFFFFF"
+    openxlsx::addStyle(wb, hoja, borde(fgFill = fondo, halign = "center", valign = "center", wrapText = TRUE, fontSize = 9),
+                       rows = 3L, cols = 2L + i)
+  }
+
+  fila <- 4L
+  estilo_fase <- borde(fgFill = .CMAIL_CRONO_COLOR$fase, fontColour = "#FFFFFF", textDecoration = "bold", fontSize = 11,
+                       valign = "center")
+  estilo_act <- borde(valign = "center", wrapText = TRUE)
+  estilo_dia <- function(fin) borde(fgFill = if (fin) .CMAIL_CRONO_COLOR$fin else "#FFFFFF")
+  marcar <- function(fila, fechas, color, marca) {
+    for (f in fechas) {
+      col <- col_dia(f)
+      if (is.na(col)) next
+      if (nzchar(marca)) openxlsx::writeData(wb, hoja, marca, startRow = fila, startCol = col)
+      openxlsx::addStyle(wb, hoja, borde(fgFill = color, halign = "center", valign = "center", textDecoration = "bold"),
+                         rows = fila, cols = col)
+    }
+  }
+  fila_fase <- function(titulo) {
+    openxlsx::writeData(wb, hoja, titulo, startRow = fila, startCol = 1L)
+    openxlsx::mergeCells(wb, hoja, cols = 1:ultima, rows = fila)
+    openxlsx::addStyle(wb, hoja, estilo_fase, rows = fila, cols = 1:ultima, gridExpand = TRUE)
+    openxlsx::setRowHeights(wb, hoja, rows = fila, heights = 22)
+    fila <<- fila + 1L
+  }
+  fila_actividad <- function(texto) {
+    openxlsx::writeData(wb, hoja, texto, startRow = fila, startCol = 1L)
+    openxlsx::addStyle(wb, hoja, estilo_act, rows = fila, cols = 1:2, gridExpand = TRUE)
+    fin <- vapply(dias, function(d) isTRUE(d$fin_de_semana), NA)
+    if (any(fin)) openxlsx::addStyle(wb, hoja, estilo_dia(TRUE), rows = fila, cols = 2L + which(fin), gridExpand = TRUE)
+    if (any(!fin)) openxlsx::addStyle(wb, hoja, estilo_dia(FALSE), rows = fila, cols = 2L + which(!fin), gridExpand = TRUE)
+    openxlsx::setRowHeights(wb, hoja, rows = fila, heights = 30)
+  }
+
+  for (f in modelo$fases) {
+    fila_fase(f$titulo)
+    for (a in f$actividades) {
+      segunda <- if (isTRUE(a$sin_fecha)) paste0(a$destinatarios, ". Sin fecha prevista") else a$destinatarios
+      fila_actividad(sprintf("%s  %s\n%s", a$codigo, a$label, segunda))
+      if (!isTRUE(a$sin_fecha)) marcar(fila, a$dias, .CMAIL_CRONO_COLOR[[a$alcance$tipo]], "X")
+      fila <- fila + 1L
+    }
+  }
+  cal <- modelo$calendario_academico
+  if (isTRUE(cal$disponible) && length(cal$eventos)) {
+    fila_fase(sprintf("%s. Calendario académico (referencial)", .cmail_crono_romano(length(modelo$fases) + 1L)))
+    for (j in seq_along(cal$eventos)) {
+      e <- cal$eventos[[j]]
+      fila_actividad(sprintf("%d.%d  %s", length(modelo$fases) + 1L, j, e$label))
+      marcar(fila, unlist(e$dias), .CMAIL_CRONO_COLOR$referencia, "")
+      fila <- fila + 1L
+    }
+  }
+
+  # Leyenda: solo los colores que aparecen.
+  usados <- unique(unlist(lapply(modelo$fases, function(f) lapply(f$actividades, function(a) a$alcance$tipo))))
+  if (isTRUE(cal$disponible) && length(cal$eventos)) usados <- c(usados, "referencia")
+  fila <- fila + 1L
+  for (t in intersect(names(.CMAIL_CRONO_ALCANCES), usados)) {
+    openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR[[t]]), rows = fila, cols = 3L)
+    openxlsx::writeData(wb, hoja, unname(.CMAIL_CRONO_ALCANCES[[t]]), startRow = fila, startCol = 4L)
+    fila <- fila + 1L
+  }
+
+  openxlsx::setColWidths(wb, hoja, cols = 1L, widths = 42)
+  openxlsx::setColWidths(wb, hoja, cols = 2L, widths = 18)
+  openxlsx::setColWidths(wb, hoja, cols = 3:ultima, widths = 4.2)
+  openxlsx::setRowHeights(wb, hoja, rows = 1L, heights = 32)
+  openxlsx::setRowHeights(wb, hoja, rows = 3L, heights = 38)
+  openxlsx::freezePane(wb, hoja, firstActiveRow = 4L, firstActiveCol = 3L)
+  openxlsx::pageSetup(wb, hoja, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE)
+  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  invisible(path)
+}
+
+#' Genera el Excel del cronograma y lo registra como entregable (POST).
+#' @keywords internal
+collection_mail_cronograma_xlsx <- function(sid) {
+  modelo <- .cmail_crono_de_sesion(sid)
+  if (!length(modelo$dias)) {
+    stop_api(409, "E_MAIL_CRONOGRAMA_SIN_ENVIOS", "Ningún envío tiene fecha prevista: el cronograma no tiene días que mostrar.",
+             details = list(campanas = modelo$resumen$campanas))
+  }
+  session <- session_get(sid)
+  dir.create(file.path(session$dir, "downloads"), recursive = TRUE, showWarnings = FALSE)
+  nombre <- .export_filename(sid, "mail_cronograma", "xlsx")
+  path <- file.path(session$dir, "downloads", paste0(uuid::UUIDgenerate(), "__", nombre))
+  .cmail_crono_escribir_xlsx(modelo, path)
+  file <- .cmail_register_artifact(sid, path, "mail_cronograma", nombre, "cronograma",
+                                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "internal")
+  list(ok = TRUE, file = file, resumen = modelo$resumen, avisos = modelo$avisos)
+}

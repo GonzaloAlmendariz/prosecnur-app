@@ -69,6 +69,7 @@
   "material_leeme|LEEME de impresión|mc|0|1",
   "mail_revision|Correos para revisar|mc|0|1",
   "mail_textos|Textos de los correos|mc|0|1",
+  "mail_cronograma|Cronograma de envíos|mc|0|1",
   "collection_mail_zip|Correo para Mailchimp|mc|0|1",
   "collection_mail_template_zip|Plantilla de correo para Mailchimp|mc|0|1",
   "collection_mail_sm_zip|Correo para SurveyMonkey|mc|0|1",

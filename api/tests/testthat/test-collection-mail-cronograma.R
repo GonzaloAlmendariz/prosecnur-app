@@ -1,0 +1,198 @@
+# Cronograma de envíos del estudio (ADR 0155 §5): modelo puro, lectura de la sesión, Excel en el formato de Pulso y
+# contrato HTTP. Fixtures sintéticos: ningún proyecto de referencia trae campañas de correo con envíos.
+
+.crono_err <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
+
+.crono_envio <- function(kind, date = NULL, audience = NULL, label = NULL, id = NULL) {
+  Filter(Negate(is.null), list(send_id = id %||% kind, kind = kind, label = label, date = date, audience = audience))
+}
+
+# Dos públicos. Invitación el jueves 29 de octubre de 2026 a los dos; un recordatorio común el martes 3 de noviembre;
+# uno solo de pregrado el miércoles 18; uno de pregrado sin fecha.
+.crono_campanas <- function() {
+  list(
+    list(campaign_id = "pregrado", name = "Pregrado", actor = "Estudiantes", sends = list(
+      .crono_envio("invitacion", "2026-10-29", "todos", "Invitación"),
+      .crono_envio("recordatorio", "2026-11-03", "sin_respuesta", "Recordatorio 1", "recordatorio-1"),
+      .crono_envio("recordatorio", "2026-11-18", "ambos", "Recordatorio 2", "recordatorio-2"),
+      .crono_envio("recordatorio", NULL, "parcial", "Recordatorio 3", "recordatorio-3"))),
+    list(campaign_id = "docentes", name = "Docentes", actor = "", sends = list(
+      .crono_envio("invitacion", "2026-10-29", "todos", "Invitación"),
+      .crono_envio("recordatorio", "2026-11-03", "sin_respuesta", "Recordatorio 1", "recordatorio-1")))
+  )
+}
+
+test_that("semanas de lunes a domingo, días con letra y mes al cambiar, envíos en su día", {
+  m <- .cmail_crono_modelo(.crono_campanas(), estudio = "Estudio de prueba 2026")
+  expect_identical(m$titulo, "Cronograma de envíos: Estudio de prueba 2026")
+  expect_identical(m$rango, list(desde = "2026-10-26", hasta = "2026-11-22"))
+  expect_identical(vapply(m$semanas, `[[`, "", "rotulo"),
+                   c("S1: 26 oct-1 nov", "S2: 2-8 nov", "S3: 9-15 nov", "S4: 16-22 nov"))
+  expect_length(m$dias, 28L)
+  expect_identical(m$dias[[1]][c("fecha", "letra", "dia", "mes")], list(fecha = "2026-10-26", letra = "L", dia = 26L, mes = "oct"))
+  expect_identical(m$dias[[2]]$mes, "")
+  expect_identical(m$dias[[7]][c("fecha", "letra", "mes", "cambia_mes", "fin_de_semana")],
+                   list(fecha = "2026-11-01", letra = "D", mes = "nov", cambia_mes = TRUE, fin_de_semana = TRUE))
+  expect_identical(vapply(m$dias, `[[`, "", "letra")[1:7], c("L", "M", "M", "J", "V", "S", "D"))
+
+  pre <- m$fases[[1]]$actividades
+  expect_identical(vapply(pre, function(a) if (length(a$dias)) a$dias[[1]] else "", ""), c("2026-10-29", "2026-11-03", "2026-11-18", ""))
+  expect_identical(vapply(pre, `[[`, "", "codigo"), c("1.1", "1.2", "1.3", "1.4"))
+  expect_identical(pre[[1]]$destinatarios, "Destinatarios: todos")
+  expect_identical(pre[[3]]$destinatarios, "Destinatarios: sin respuesta y parcial")
+})
+
+test_that("una fase por campaña, en su orden, con el público; alcance por día sobre las campañas con envíos fechados", {
+  m <- .cmail_crono_modelo(.crono_campanas())
+  expect_identical(m$titulo, "Cronograma de envíos")
+  expect_identical(vapply(m$fases, `[[`, "", "titulo"), c("I. Pregrado (Estudiantes)", "II. Docentes"))
+  expect_identical(vapply(m$fases, `[[`, "", "campaign_id"), c("pregrado", "docentes"))
+  pre <- m$fases[[1]]$actividades
+  expect_identical(pre[[2]]$alcance$tipo, "todos_los_publicos")
+  expect_identical(pre[[2]]$alcance$n_publicos, 2L)
+  expect_identical(pre[[3]]$alcance$tipo, "algunos_publicos")
+  expect_identical(pre[[3]]$alcance$publicos, list("Pregrado"))
+  expect_identical(c(pre[[3]]$alcance$n_publicos, pre[[3]]$alcance$de_publicos), c(1L, 2L))
+  expect_identical(m$resumen$a_algunos_publicos, 1L)
+  expect_identical(m$resumen$publicos_con_envios_fechados, 2L)
+})
+
+test_that("un envío sin fecha queda en su fase y se avisa; una fecha ilegible también", {
+  camp <- .crono_campanas()
+  camp[[2]]$sends[[2]]$date <- "2026-11-31"
+  m <- .cmail_crono_modelo(camp)
+  sin <- m$fases[[1]]$actividades[[4]]
+  expect_true(sin$sin_fecha)
+  expect_null(sin$alcance)
+  expect_length(sin$dias, 0L)
+  expect_true(m$fases[[2]]$actividades[[2]]$fecha_ilegible)
+  expect_identical(m$resumen$sin_fecha, 2L)
+  codigos <- vapply(m$avisos, `[[`, "", "code")
+  expect_true(all(c("envios_sin_fecha", "fechas_ilegibles") %in% codigos))
+  expect_match(m$avisos[[which(codigos == "envios_sin_fecha")]]$detail, "^2 envíos sin fecha prevista")
+})
+
+test_that("sin tope de recordatorios: catorce recordatorios salen los catorce", {
+  sends <- c(list(.crono_envio("invitacion", "2026-10-29", "todos", "Invitación")),
+             lapply(1:14, function(k) .crono_envio("recordatorio", format(as.Date("2026-11-02") + 2L * (k - 1L)),
+                                                   "sin_respuesta", sprintf("Recordatorio %d", k), sprintf("recordatorio-%d", k))))
+  m <- .cmail_crono_modelo(list(list(campaign_id = "uno", name = "Uno", actor = "", sends = sends)))
+  expect_length(m$fases[[1]]$actividades, 15L)
+  expect_identical(m$resumen$recordatorios, 14L)
+  expect_identical(m$fases[[1]]$actividades[[15]]$dias, list("2026-11-28"))
+})
+
+test_that("sin calendario académico se dice que falta; con eventos se marca como referencia", {
+  m <- .cmail_crono_modelo(.crono_campanas())
+  expect_false(m$calendario_academico$disponible)
+  expect_match(m$calendario_academico$aviso, "^Falta el calendario académico")
+  expect_true("sin_calendario_academico" %in% vapply(m$avisos, `[[`, "", "code"))
+
+  cal <- list(list(label = "Exámenes finales", desde = "2026-11-30", hasta = "2026-12-05"))
+  m2 <- .cmail_crono_modelo(.crono_campanas(), calendario = cal)
+  expect_true(m2$calendario_academico$disponible)
+  expect_length(m2$calendario_academico$eventos[[1]]$dias, 6L)
+  expect_identical(m2$rango$hasta, "2026-12-06")
+  expect_false("sin_calendario_academico" %in% vapply(m2$avisos, `[[`, "", "code"))
+  e <- .crono_err(.cmail_crono_modelo(.crono_campanas(), calendario = list(list(label = "x", desde = "2026-13-01"))))
+  expect_identical(e$code, "E_MAIL_CRONOGRAMA_CALENDARIO")
+})
+
+test_that("una audiencia guardada que el cronograma no conoce falla con su causa", {
+  camp <- .crono_campanas()
+  camp[[1]]$sends[[2]]$audience <- "respondieron"
+  e <- .crono_err(.cmail_crono_modelo(camp))
+  expect_identical(e$code, "E_MAIL_CRONOGRAMA_AUDIENCIA")
+  expect_identical(e$details$audience, "respondieron")
+  expect_identical(e$details$send_id, "recordatorio-1")
+})
+
+test_that("sin campañas: el GET avisa y el Excel responde 409", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  g <- collection_mail_cronograma_get(sid)
+  expect_true(g$ok)
+  expect_length(g$fases, 0L)
+  expect_identical(g$avisos[[1]]$code, "sin_campanas")
+  expect_identical(.crono_err(collection_mail_cronograma_xlsx(sid))$code, "E_MAIL_CRONOGRAMA_SIN_ENVIOS")
+})
+
+# Sesión con dos campañas reales del motor de correo y sus envíos guardados por la API.
+.crono_sesion <- function() {
+  sid <- session_create()
+  rev <- function() collection_mail_campaigns_get(sid)$state_revision
+  collection_mail_campaign_create(sid, rev(), name = "Pregrado", actor = "Estudiantes")
+  collection_mail_campaign_create(sid, rev(), name = "Docentes")
+  collection_mail_template_put(sid, NULL, rev(), campaign_id = "pregrado", sends = list(
+    list(date = "2026-10-29"),
+    list(date = "2026-11-03", audience = "sin_respuesta"),
+    list(date = "2026-11-18", audience = "ambos"),
+    list(audience = "parcial")))
+  collection_mail_template_put(sid, NULL, rev(), campaign_id = "docentes", sends = list(
+    list(date = "2026-10-29"), list(date = "2026-11-03")))
+  sid
+}
+
+test_that("el GET lee las campañas guardadas y no escribe estado", {
+  sid <- .crono_sesion(); on.exit(session_delete(sid), add = TRUE)
+  antes <- collection_mail_campaigns_get(sid)$state_revision
+  g <- collection_mail_cronograma_get(sid)
+  expect_identical(collection_mail_campaigns_get(sid)$state_revision, antes)
+  expect_identical(vapply(g$fases, `[[`, "", "titulo"), c("I. Pregrado (Estudiantes)", "II. Docentes"))
+  expect_identical(g$resumen[c("campanas", "invitaciones", "recordatorios", "sin_fecha")],
+                   list(campanas = 2L, invitaciones = 2L, recordatorios = 4L, sin_fecha = 1L))
+  expect_identical(g$fases[[1]]$actividades[[3]]$alcance$tipo, "algunos_publicos")
+})
+
+test_that("el Excel sale en el formato de Pulso y queda registrado como entregable", {
+  sid <- .crono_sesion(); on.exit(session_delete(sid), add = TRUE)
+  r <- collection_mail_cronograma_xlsx(sid)
+  expect_true(r$ok)
+  expect_match(r$file$filename, "Cronograma_de_envios.*\\.xlsx$")
+  expect_match(r$file$sha256, "^sha256:")
+  meta <- session_get(sid)$files[[r$file$file_id]]
+  expect_identical(meta$kind, "mail_cronograma")
+  expect_true(file.exists(meta$path))
+  expect_false(grepl(tempdir(), r$file$filename, fixed = TRUE))
+
+  x <- openxlsx::read.xlsx(meta$path, sheet = "Cronograma", colNames = FALSE, skipEmptyRows = FALSE,
+                           skipEmptyCols = FALSE)
+  expect_identical(openxlsx::getSheetNames(meta$path), "Cronograma")
+  expect_identical(x[1, 1], "Cronograma de envíos")
+  expect_identical(x[2, 1], "Fases y actividades")
+  expect_identical(x[2, 2], "Responsable")
+  expect_identical(x[2, 3], "S1: 26 oct-1 nov")
+  expect_identical(x[2, 10], "S2: 2-8 nov")
+  expect_identical(x[3, 3], "L\n26 oct")
+  expect_identical(x[3, 9], "D\n1 nov")
+  expect_identical(x[4, 1], "I. Pregrado (Estudiantes)")
+  expect_identical(x[5, 1], "1.1  Invitación\nDestinatarios: todos")
+  # 29 oct = columna 3 + 3; 3 nov = 3 + 8; 18 nov = 3 + 23.
+  expect_identical(x[5, 6], "X")
+  expect_identical(x[6, 11], "X")
+  expect_identical(x[7, 26], "X")
+  expect_identical(sum(x[5, 3:30] %in% "X"), 1L)
+  expect_match(x[8, 1], "Sin fecha prevista$")
+  expect_false(any(x[8, 3:30] %in% "X"))
+  expect_identical(x[9, 1], "II. Docentes")
+  expect_identical(x[11, 11], "X")
+  leyenda <- unlist(x[, 4])
+  expect_true(all(c("Envío a todos los públicos", "Envío solo a algunos públicos") %in% leyenda))
+  expect_false("Calendario académico (referencial)" %in% leyenda)
+})
+
+test_that("contrato HTTP: GET del modelo y POST del Excel", {
+  sid <- .crono_sesion(); on.exit(session_delete(sid), add = TRUE)
+  pr <- mount_mail_cronograma(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))
+  g <- .cmail_fx_call(pr, sid, "GET", "/api/recopiladores/correo/cronograma")
+  expect_identical(g$status, 200L)
+  expect_identical(g$body$schema, "collection_mail_cronograma/v1")
+  expect_length(g$body$semanas, 4L)
+  expect_identical(g$body$fases[[2]]$titulo, "II. Docentes")
+  p <- .cmail_fx_call(pr, sid, "POST", "/api/recopiladores/correo/cronograma/excel", "{}")
+  expect_identical(p$status, 200L)
+  expect_match(p$body$file$filename, "\\.xlsx$")
+  vacio <- session_create(); on.exit(session_delete(vacio), add = TRUE)
+  p0 <- .cmail_fx_call(pr, vacio, "POST", "/api/recopiladores/correo/cronograma/excel", "{}")
+  expect_identical(p0$status, 409L)
+  expect_identical(p0$body$error$code %||% p0$body$code, "E_MAIL_CRONOGRAMA_SIN_ENVIOS")
+})
