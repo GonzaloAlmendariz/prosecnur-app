@@ -338,6 +338,9 @@ codificacion_aplicar_encuesta <- function(sid) {
       args = list(lotes = lapply(lotes, `[[`, "args")),
       on_complete = function(j) {
         resultados <- j$result_data
+        # Todas o ninguna: si las respuestas de alguna fuente cambiaron mientras
+        # corría el job, se descarta antes de reemplazar la primera.
+        for (l in lotes) codificacion_verificar_respuestas_de_partida(j$sid, l$target_base, l$data_fid_partida)
         publico <- NULL
         for (k in seq_along(lotes)) {
           r <- .codif_apply_complete(j$sid, lotes[[k]]$target_base, resultados[[k]],
