@@ -332,6 +332,9 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-hoja { display: grid; gap: 10px; padding: 20px 24px 24px; }
 .xfh-hoja.is-imp { font-family: "Times New Roman", Georgia, serif; }
 .xfh-hoja__pq { display: flex; gap: 10px; margin: 0; font-size: var(--pulso-type-title-size); font-weight: 700; overflow-wrap: anywhere; }
+/* El enunciado va en peso medio, como en la plataforma: así la negrita que trae el texto se distingue. */
+.xfh-hoja__texto { font-weight: var(--pulso-weight-medium); }
+.xfh-hoja__texto :is(strong, b) { font-weight: 700; }
 .xfh-hoja__num { padding-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-primary); }
 .xfh-hoja__oblig { color: var(--pulso-marca-oblig); }
 .xfh-hoja__ayuda { margin: 0 0 0 32px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }

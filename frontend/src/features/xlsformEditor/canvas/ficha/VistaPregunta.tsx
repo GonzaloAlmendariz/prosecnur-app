@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { Segmented } from "../../kit";
-import { TituloLegible } from "../../kit/CuerpoPanelMarca";
+import { TextoPregunta } from "../../helpers/markdownTexto";
 import { lecturaRequired } from "../../parsing/parseType";
 import type { BuilderNode, ChoiceItem } from "../../types";
 import { aparienciaActiva, tieneOpciones } from "./modeloFicha";
@@ -58,11 +58,11 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
         <p className="xfh-hoja__pq">
           {numero != null ? <span className="xfh-hoja__num">{numero}.</span> : null}
           <span>
-            <TituloLegible texto={node.label || node.name} />
+            <TextoPregunta texto={node.label || node.name} className="xfh-hoja__texto" />
             {obligatoria && !imp ? <span className="xfh-hoja__oblig" aria-label="obligatoria"> *</span> : null}
           </span>
         </p>
-        {node.hint ? <p className="xfh-hoja__ayuda"><TituloLegible texto={node.hint} /></p> : null}
+        {node.hint ? <TextoPregunta como="p" className="xfh-hoja__ayuda" texto={node.hint} /> : null}
         {cuerpo}
         {resto > 0 ? <p className="xfh-vista__resto">y {resto} opciones más de la lista</p> : null}
         {node.ordenTabla ? <TablaDeLaPregunta config={node.ordenTabla} choices={choices} impreso={imp} /> : null}
