@@ -33,6 +33,8 @@
 #   <ronda> = list(numero, generada_el, semilla, porcentaje, cantidad, universo,
 #                  corte_anterior, corte, universo_claves, casos, reparto,
 #                  seleccion, publicada)
+#   `corte_id`, `corte_campana`, `corte_desde`, `corte_hasta`: el corte de
+#   Material (ADR 0155 §2) cuyas encuestas se eligieron; vacíos sin corte.
 #   `seleccion`: "dirigida" (sospechosos más sorteo) o "sorteo" (las rondas
 #   guardadas antes; sus casos sin `motivo_seleccion` se leen como
 #   "aleatorio", o "marcado" si el analista los agregó a mano).
@@ -83,6 +85,9 @@
       universo_claves = unique(.monitoreo_chr_vec(r$universo_claves)),
       casos = casos, reparto = reparto,
       seleccion = if (identical(.monitoreo_scalar(r$seleccion, ""), "dirigida")) "dirigida" else "sorteo",
+      # El corte de Material del que salió la ronda (etapa 6); vacío en las rondas sin corte.
+      corte_id = .monitoreo_scalar(r$corte_id, ""), corte_campana = .monitoreo_scalar(r$corte_campana, ""),
+      corte_desde = .monitoreo_scalar(r$corte_desde, ""), corte_hasta = .monitoreo_scalar(r$corte_hasta, ""),
       publicada = if (is.list(r$publicada) && length(r$publicada)) list(
         en = .monitoreo_scalar(r$publicada$en, ""),
         spreadsheet_id = .monitoreo_scalar(r$publicada$spreadsheet_id, ""),
@@ -250,15 +255,101 @@
 
 # Fecha más reciente de un vector (ISO o dd/mm/aaaa), en ISO; "" si ninguna.
 .monitoreo_supervision_fecha_max <- function(x) {
-  x <- .monitoreo_supervision_texto(x)
-  x <- x[nzchar(x)]
-  if (!length(x)) return("")
-  iso <- suppressWarnings(as.Date(substr(x, 1L, 10L), format = "%Y-%m-%d"))
-  dmy <- suppressWarnings(as.Date(substr(x, 1L, 10L), format = "%d/%m/%Y"))
-  fechas <- iso
-  fechas[is.na(fechas)] <- dmy[is.na(fechas)]
+  fechas <- .monitoreo_supervision_fechas(x)
   if (all(is.na(fechas))) return("")
   format(max(fechas, na.rm = TRUE), "%Y-%m-%d")
+}
+
+# La fecha de cada valor (ISO o dd/mm/aaaa, con hora o sin ella); NA si no se lee.
+.monitoreo_supervision_fechas <- function(x) {
+  x <- substr(.monitoreo_supervision_texto(x), 1L, 10L)
+  iso <- suppressWarnings(as.Date(x, format = "%Y-%m-%d"))
+  dmy <- suppressWarnings(as.Date(x, format = "%d/%m/%Y"))
+  iso[is.na(iso)] <- dmy[is.na(iso)]
+  iso
+}
+
+#' Deja la base, los externos y los marcados en las encuestas de un corte
+#' (`corte`: list(id, campana, desde, hasta), fechas ISO inclusivas). Nada se
+#' descarta sin decirlo: una efectiva sin fecha legible queda fuera con aviso;
+#' una efectiva sin envío (la hoja no trae fecha de encuesta) entra en el corte
+#' que se elige, con aviso; un marcado de otras fechas sigue marcado para su
+#' corte, con aviso.
+#' @noRd
+.monitoreo_supervision_filtrar_corte <- function(base, externos, marcados, corte, guardadas = list()) {
+  desde <- as.Date(corte$desde)
+  hasta <- as.Date(corte$hasta)
+  dentro <- function(f) !is.na(f) & f >= desde & f <= hasta
+  avisos <- character(0)
+  conocidos <- .monitoreo_supervision_conocidos(base, externos)
+  pos_mc <- .monitoreo_supervision_ubicar(marcados, conocidos)
+  f_base <- .monitoreo_supervision_fechas(base[["Fecha Kobo"]])
+  sin_fecha <- sum(is.na(f_base))
+  if (sin_fecha) {
+    avisos <- c(avisos, sprintf("%d %s sin fecha legible no %s entrar en un corte.", sin_fecha,
+                                if (sin_fecha == 1L) "efectiva" else "efectivas", if (sin_fecha == 1L) "puede" else "pueden"))
+  }
+  base_c <- base[dentro(f_base), , drop = FALSE]
+  ext_c <- externos
+  if (is.data.frame(externos) && nrow(externos)) {
+    f_ext <- .monitoreo_supervision_fechas(externos[["Fecha Kobo"]])
+    sin <- is.na(f_ext)
+    # Los que ya salieron en una ronda no vuelven a entrar: no se cuentan en el aviso.
+    nuevos_sin <- sin & !.monitoreo_nombre_clave(externos$CodPulso) %in% .monitoreo_supervision_ya_supervisados(guardadas)
+    if (any(nuevos_sin)) {
+      k <- sum(nuevos_sin)
+      avisos <- c(avisos, sprintf("%d %s de la hoja sin fecha de encuesta %s en este corte.", k,
+                                  if (k == 1L) "caso" else "casos", if (k == 1L) "entra" else "entran"))
+    }
+    ext_c <- externos[sin | dentro(f_ext), , drop = FALSE]
+  }
+  claves_c <- .monitoreo_nombre_clave(.monitoreo_supervision_conocidos(base_c, ext_c)$CodPulso)
+  fuera <- !is.na(pos_mc) & !.monitoreo_nombre_clave(conocidos$CodPulso)[ifelse(is.na(pos_mc), 1L, pos_mc)] %in% claves_c
+  if (any(fuera)) {
+    avisos <- c(avisos, sprintf("El caso %s está marcado, pero su encuesta no es de este corte: sigue marcado para el suyo.",
+                                marcados[fuera]))
+  }
+  list(base = base_c, externos = ext_c, marcados = marcados[!fuera], avisos = avisos)
+}
+
+#' El corte que pide el POST de la ronda: `corte_id` (y `campana` si hay dos
+#' telefónicas con el mismo corte) se resuelve en Material; `desde`/`hasta`
+#' sueltos valen sin corte de Material. NULL si no se pidió ninguno.
+#' @noRd
+.monitoreo_supervision_corte_pedido <- function(s, corte_id = NULL, campana = NULL, desde = NULL, hasta = NULL) {
+  id <- .monitoreo_scalar(corte_id, "")
+  camp <- .monitoreo_scalar(campana, "")
+  fecha <- function(x) {
+    t <- .monitoreo_scalar(x, "")
+    d <- if (grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", t)) suppressWarnings(as.Date(t, format = "%Y-%m-%d")) else as.Date(NA)
+    if (!nzchar(t)) NULL else if (is.na(d)) NA else format(d)
+  }
+  d <- fecha(desde)
+  h <- fecha(hasta)
+  if (!nzchar(id) && is.null(d) && is.null(h)) return(NULL)
+  invalido <- function(msg, ...) stop_api(422, "E_MONITOREO_SUPERVISION_CORTE_INVALIDO", msg, list(...))
+  if (identical(d, NA) || identical(h, NA)) invalido("Las fechas del corte van en AAAA-MM-DD.", desde = desde, hasta = hasta)
+  if (!nzchar(id)) {
+    if (is.null(d) || is.null(h)) invalido("Un corte lleva sus dos fechas, desde y hasta.")
+    if (h < d) invalido("La fecha final del corte va después de la inicial.", desde = d, hasta = h)
+    return(list(id = "", campana = "", desde = d, hasta = h))
+  }
+  cortes <- Filter(function(k) identical(k$id, id) && (!nzchar(camp) || identical(k$campana, camp)),
+                   collection_telefonica_supervision_cortes(s))
+  if (!length(cortes)) {
+    stop_api(404, "E_MONITOREO_SUPERVISION_CORTE_NO_EXISTE", "Ese corte no está entre los que definió Material.",
+             list(corte_id = id, campana = camp))
+  }
+  if (length(cortes) > 1L) {
+    invalido("Ese corte existe en más de una campaña telefónica: falta decir de cuál.",
+             campanas = lapply(cortes, `[[`, "campana"))
+  }
+  k <- cortes[[1]]
+  if ((!is.null(d) && !identical(d, k$desde)) || (!is.null(h) && !identical(h, k$hasta))) {
+    invalido(sprintf("Las fechas pedidas no son las del corte en Material (del %s al %s).", k$desde, k$hasta),
+             corte_id = id, desde = k$desde, hasta = k$hasta)
+  }
+  k
 }
 
 #' Efectivas que ninguna ronda guardada tuvo en su universo ni como caso.
@@ -281,7 +372,8 @@
 #' @noRd
 .monitoreo_supervision_ronda_nueva <- function(base, guardadas, cfg = list(), porcentaje = NULL, agregados = character(0),
                                                semilla = NULL, ahora = .monitoreo_now_iso(), externos = NULL,
-                                               marcados = character(0), tal_cual = FALSE, externos_truncados = FALSE) {
+                                               marcados = character(0), tal_cual = FALSE, externos_truncados = FALSE,
+                                               corte = NULL) {
   numero <- length(guardadas) + 1L
   limpiar <- function(x) {
     x <- unique(trimws(.monitoreo_chr_vec(x)))
@@ -289,6 +381,23 @@
   }
   agregados <- limpiar(agregados)
   marcados <- limpiar(marcados)
+  avisos_corte <- character(0)
+  if (!is.null(corte)) {
+    # Un corte de Material se elige una sola vez: sus casos ya quedaron escritos.
+    previa <- Find(function(r) nzchar(.monitoreo_scalar(corte$id, "")) && identical(r$corte_id, corte$id) &&
+                     identical(r$corte_campana, .monitoreo_scalar(corte$campana, "")), guardadas)
+    if (!is.null(previa)) {
+      stop_api(409, "E_MONITOREO_SUPERVISION_CORTE_ELEGIDO",
+               sprintf("Los casos de ese corte ya se eligieron en la ronda %d.", previa$numero),
+               list(corte_id = corte$id, ronda = previa$numero))
+    }
+    f <- .monitoreo_supervision_filtrar_corte(base, externos, marcados, corte, guardadas)
+    base <- f$base
+    externos <- f$externos
+    marcados <- f$marcados
+    avisos_corte <- f$avisos
+    tal_cual <- FALSE
+  }
   if (isTRUE(tal_cual) && !length(guardadas) && !length(agregados)) {
     # Migración: la Ronda 1 sin guardar pasa a guardada, idéntica.
     virtual <- .monitoreo_supervision_ronda_virtual(base, cfg)
@@ -330,8 +439,10 @@
     corte = .monitoreo_supervision_fecha_max(universo[["Fecha Kobo"]]) %||% "",
     universo_claves = .monitoreo_nombre_clave(universo$CodPulso), casos = casos, reparto = seleccion$reparto,
     seleccion = "dirigida", publicada = NULL,
+    corte_id = .monitoreo_scalar(corte$id, ""), corte_campana = .monitoreo_scalar(corte$campana, ""),
+    corte_desde = .monitoreo_scalar(corte$desde, ""), corte_hasta = .monitoreo_scalar(corte$hasta, ""),
     # Solo de ida: el endpoint los devuelve y los quita antes de guardar la ronda.
-    avisos = seleccion$avisos
+    avisos = c(avisos_corte, seleccion$avisos)
   )
 }
 
@@ -518,13 +629,15 @@ mount_monitoreo_supervision_rondas <- function(pr) {
     plumber::pr_post("/api/monitoreo/telefonico/supervision/ronda", wrap_endpoint(function(req, res, ...) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)
+      # Etapa 6 (ADR 0155 §2): la selección de un corte de Material, solo sobre sus encuestas.
+      corte <- .monitoreo_supervision_corte_pedido(session_get(sid), parsed$corte_id, parsed$campana, parsed$desde, parsed$hasta)
       ctx <- .monitoreo_supervision_contexto(sid)
       marcados <- .monitoreo_supervision_marcados_de_sesion(ctx$s)
       ronda <- .monitoreo_supervision_ronda_nueva(
         ctx$base, ctx$rondas, ctx$cfg,
         porcentaje = parsed$porcentaje, agregados = parsed$agregados %||% list(), semilla = parsed$semilla,
         externos = ctx$externos, marcados = .monitoreo_supervision_marcados_codigos(marcados),
-        tal_cual = .monitoreo_bool(parsed$tal_cual, FALSE), externos_truncados = ctx$truncado
+        tal_cual = .monitoreo_bool(parsed$tal_cual, FALSE), externos_truncados = ctx$truncado, corte = corte
       )
       avisos <- c(ctx$avisos, ronda$avisos %||% character(0))
       ronda$avisos <- NULL

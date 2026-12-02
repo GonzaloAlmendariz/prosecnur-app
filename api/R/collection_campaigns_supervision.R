@@ -21,6 +21,21 @@
 MATERIAL_SUPERVISION_COLUMNAS_FIJAS <- c("Observaciones del supervisor", "Estatus de la llamada de supervisión", "Veredicto")
 MATERIAL_SUPERVISION_VEREDICTOS <- c("Confirmada", "No confirmada", "No contactado")
 
+# Las columnas del supervisor en la base de cada corte de la telefónica (ADR 0155 §2, etapa 6), en este orden y al
+# final. "Status de la supervisión" usa la lista de Status del barrido; "Status final", el catálogo del Veredicto
+# (pendiente de confirmar con Gonzalo si lleva otro).
+MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR <- c(
+  "¿Entra en supervisión?", "Responsable de la supervisión", "Status de la supervisión", "Intentos de supervisión",
+  "Fecha de supervisión", "Observaciones de supervisión", "Status final"
+)
+# Las que lee Monitoreo: nombre nuevo → nombre de antes (monitoreo_supervision_desde_material.R lee primero el nuevo
+# y, si la pestaña no lo trae, el de antes). Los valores son MATERIAL_SUPERVISION_COLUMNAS_FIJAS.
+MATERIAL_SUPERVISION_LECTURA <- c(
+  "Observaciones de supervisión" = "Observaciones del supervisor",
+  "Status de la supervisión" = "Estatus de la llamada de supervisión",
+  "Status final" = "Veredicto"
+)
+
 # Lotes vigentes de Monitoreo, en la forma del anexo A3. Nunca falla hacia arriba: sin rondas, vacío.
 .msup_lotes <- function(s) {
   rondas <- tryCatch(.monitoreo_supervision_rondas_normalizar(s[["monitoreo_supervision_rondas"]]), error = function(e) list())

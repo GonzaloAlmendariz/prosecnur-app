@@ -15,9 +15,12 @@ MATERIAL_SUPERVISION_CONFIG_SCHEMA <- "material_supervision_config/v1"
                       "begin_repeat", "end_repeat", "calculate", "start", "end", "today", "deviceid", "username",
                       "audit", "phonenumber", "simserial", "subscriberid")
 
+# Una campaña de supervisión (una por lote, ADR 0125 A3) o una telefónica: desde la etapa 6 (ADR 0155 §2) la base
+# del supervisor de cada corte se arma desde la telefónica, con sus columnas elegidas por campaña.
 .msup_campana <- function(s, campaign_id) {
   id <- .mcamp_id_arg(campaign_id)
-  hit <- Find(function(h) identical(h$entry$id, id), .mcamp_supervision_entries(.mcamp_registry(s)))
+  reg <- .mcamp_registry(s)
+  hit <- Find(function(h) identical(h$entry$id, id), c(.mcamp_supervision_entries(reg), .mcamp_telefonica_entries(reg)))
   if (is.null(hit)) {
     stop_api(404, "E_COLLECTION_CAMPAIGN_NOT_FOUND", "La campaña no existe en este proyecto.", details = list(id = id))
   }
@@ -26,7 +29,24 @@ MATERIAL_SUPERVISION_CONFIG_SCHEMA <- "material_supervision_config/v1"
 
 # Columnas del barrido que puede llevar la base: las de la plantilla de la telefónica, sin la llave (va
 # siempre primera) ni las sensibles.
-.msup_viene_de <- function(entry) .mtf_txt((entry$relacion %||% list())$viene_de) |> (\(v) if (nzchar(v)) v else .MCAMP_SUPERVISION_VIENE_DE)()
+.msup_viene_de <- function(entry) {
+  if (identical(entry$tipo, "telefonica")) return(entry$id)
+  .mtf_txt((entry$relacion %||% list())$viene_de) |> (\(v) if (nzchar(v)) v else .MCAMP_SUPERVISION_VIENE_DE)()
+}
+
+# Las columnas que llena el supervisor: las siete del corte en una telefónica, las tres de antes en una campaña de
+# supervisión.
+.msup_fijas <- function(entry) {
+  if (identical(entry$tipo, "telefonica")) MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR else MATERIAL_SUPERVISION_COLUMNAS_FIJAS
+}
+
+# La lista de Status del barrido de la telefónica de la que viene la supervisión (la propia o la de siempre).
+.msup_status_del_barrido <- function(s, viene_de) {
+  hits <- .mcamp_telefonica_entries(.mcamp_registry(s))
+  if (is.null(Find(function(h) identical(h$entry$id, viene_de), hits))) return(character(0))
+  catalogo <- .mtel_config(s, viene_de)$status %||% .MBP_STATUS
+  unique(Filter(nzchar, vapply(catalogo, function(st) .mtf_txt(st$status), "")))
+}
 
 .msup_barrido_disponibles <- function(s, viene_de = .MCAMP_SUPERVISION_VIENE_DE) {
   hits <- .mcamp_telefonica_entries(.mcamp_registry(s))
@@ -79,8 +99,9 @@ collection_supervision_columnas_get <- function(sid, campaign_id = NULL) {
       barrido = as.list(if (is.null(g)) intersect(.MSUP_POR_DEFECTO_BARRIDO, barrido$columnas) else intersect(g$barrido, barrido$columnas)),
       resultados = as.list(if (is.null(g)) character(0) else intersect(g$resultados, nombres_res))
     ),
-    fijas = as.list(MATERIAL_SUPERVISION_COLUMNAS_FIJAS),
+    fijas = as.list(.msup_fijas(hit$entry)),
     veredictos = as.list(MATERIAL_SUPERVISION_VEREDICTOS),
+    status = as.list(.msup_status_del_barrido(s, .msup_viene_de(hit$entry))),
     revision = if (is.null(g)) 0L else g$revision
   )
 }
@@ -131,28 +152,70 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
              details = list(lote = lote_id))
   }
   col <- collection_supervision_columnas_get(sid, hit$entry$id)
-  barrido <- unlist(col$elegidas$barrido) %||% character(0)
-  resultados <- unlist(col$elegidas$resultados) %||% character(0)
+  cb <- .msup_columnas_de_la_base(col)
+  barrido <- cb$barrido; resultados <- cb$resultados; columnas <- cb$todas
+  n <- length(lote$casos)
+  k_completar <- match(c(barrido, resultados), columnas)
+  leeme <- c(
+    sprintf("Supervisión de %s", hit$entry$name),
+    sprintf("Lote %s de Monitoreo: %s. %d %s.", lote_id, lote$criterio, n, if (n == 1L) "caso" else "casos"),
+    sprintf("%s, Enumerador y Fecha de la llamada salen del lote: no se cambian.", col$llave),
+    if (length(k_completar)) sprintf("Las columnas en gris (%s) se completan desde el barrido y los resultados, buscando por %s.",
+                                     paste(c(barrido, resultados), collapse = ", "), col$llave),
+    sprintf("Las tres en ámbar las llena el supervisor y las lee Monitoreo: %s. El Veredicto es %s.",
+            paste(MATERIAL_SUPERVISION_COLUMNAS_FIJAS, collapse = ", "), paste(MATERIAL_SUPERVISION_VEREDICTOS, collapse = ", "))
+  )
+  wb <- .msup_libro_excel("Supervisión", cb, lote$casos, listas = list(Veredicto = MATERIAL_SUPERVISION_VEREDICTOS), leeme = leeme,
+                          control = c(campaign_id = hit$entry$id, lote_id = lote_id, viene_de = .MCAMP_SUPERVISION_VIENE_DE))
+  path <- tempfile(fileext = ".xlsx")
+  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  lote_txt <- gsub("[-_]+", " ", as.character(lote_id))
+  meta <- .register_output_file(sid, "supervision_base", path,
+                                detalle = paste0(toupper(substr(lote_txt, 1L, 1L)), substr(lote_txt, 2L, nchar(lote_txt))))
+  entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
+                            casos = n, columnas = as.list(columnas)), meta)
+}
+
+# Las columnas de la base, en orden: la identidad del caso (sale del lote), lo elegido del barrido y de los
+# resultados, y las del supervisor al final. Una sola cuenta para el Excel y el Sheets, de lote o de corte.
+.msup_columnas_de_la_base <- function(col) {
   ident <- c(col$llave, "Enumerador", "Fecha de la llamada")
   # Un rótulo del barrido que se llama como uno de la identidad no se repite.
-  barrido <- setdiff(barrido, ident)
-  columnas <- c(ident, barrido, resultados, MATERIAL_SUPERVISION_COLUMNAS_FIJAS)
-  casos <- lote$casos
+  barrido <- setdiff(unlist(col$elegidas$barrido) %||% character(0), ident)
+  resultados <- unlist(col$elegidas$resultados) %||% character(0)
+  fijas <- unlist(col$fijas) %||% character(0)
+  list(llave = col$llave, ident = ident, barrido = barrido, resultados = resultados, fijas = fijas,
+       todas = c(ident, barrido, resultados, fijas))
+}
+
+# Las listas cerradas de una base: en la de un corte, "Status de la supervisión" con el Status del barrido y
+# "Status final" con el catálogo del Veredicto; en la de un lote, el Veredicto.
+.msup_listas <- function(col) {
+  fijas <- unlist(col$fijas) %||% character(0)
+  if ("Veredicto" %in% fijas) return(list(Veredicto = MATERIAL_SUPERVISION_VEREDICTOS))
+  status <- unlist(col$status) %||% character(0)
+  c(if (length(status)) list(`Status de la supervisión` = status), list(`Status final` = MATERIAL_SUPERVISION_VEREDICTOS))
+}
+
+# El libro de la base: la hoja de casos, Léeme, Links (si se pasa) y Control oculto. `fijos`: valor con que salen
+# columnas del supervisor que ya se saben (en un corte, "¿Entra en supervisión?" en Sí: Monitoreo eligió el caso).
+.msup_libro_excel <- function(hoja, cb, casos, listas, leeme, control, links = NULL, fijos = list()) {
+  columnas <- cb$todas
   n <- length(casos)
   tabla <- as.data.frame(matrix(NA_character_, nrow = n, ncol = length(columnas)), stringsAsFactors = FALSE)  # celdas vacías, no texto vacío: ahí se pega
   names(tabla) <- columnas
   if (n) {
-    tabla[[col$llave]] <- vapply(casos, `[[`, "", "llave")
+    tabla[[cb$llave]] <- vapply(casos, `[[`, "", "llave")
     tabla[["Enumerador"]] <- vapply(casos, `[[`, "", "responsable")
     tabla[["Fecha de la llamada"]] <- vapply(casos, `[[`, "", "fecha_llamada")
+    for (k in names(fijos)) tabla[[k]] <- rep(fijos[[k]], n)
   }
-  hoja <- "Supervisión"
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, hoja, gridLines = TRUE)
   openxlsx::writeData(wb, hoja, tabla, headerStyle = openxlsx::createStyle(textDecoration = "bold", fgFill = "#1F3A5F",
                                                                            fontColour = "#FFFFFF", wrapText = TRUE, valign = "center"))
-  k_fijas <- match(MATERIAL_SUPERVISION_COLUMNAS_FIJAS, columnas)
-  k_completar <- match(c(barrido, resultados), columnas)
+  k_fijas <- match(cb$fijas, columnas)
+  k_completar <- match(c(cb$barrido, cb$resultados), columnas)
   openxlsx::addStyle(wb, hoja, openxlsx::createStyle(textDecoration = "bold", fgFill = "#B7791F", fontColour = "#FFFFFF", wrapText = TRUE),
                      rows = 1, cols = k_fijas, gridExpand = TRUE)
   if (length(k_completar)) {
@@ -163,36 +226,31 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
   openxlsx::freezePane(wb, hoja, firstRow = TRUE, firstCol = TRUE)
   openxlsx::pageSetup(wb, hoja, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE, printTitleRows = 1)
   openxlsx::setColWidths(wb, hoja, cols = seq_along(columnas), widths = pmin(40, pmax(14, nchar(columnas) + 4)))
-  # Veredicto con su catálogo cerrado, desde una columna oculta.
-  openxlsx::writeData(wb, hoja, data.frame(v = MATERIAL_SUPERVISION_VEREDICTOS), startCol = 60, startRow = 1, colNames = FALSE)
-  openxlsx::setColWidths(wb, hoja, cols = 60, widths = 0, hidden = TRUE)
-  if (n) {
-    openxlsx::dataValidation(wb, hoja, cols = match("Veredicto", columnas), rows = seq_len(n) + 1L, type = "list",
-                             value = sprintf("$%s$1:$%s$%d", openxlsx::int2col(60), openxlsx::int2col(60), length(MATERIAL_SUPERVISION_VEREDICTOS)))
-  }
-
   openxlsx::addWorksheet(wb, "Léeme", gridLines = FALSE)
-  leeme <- c(
-    sprintf("Supervisión · %s", hit$entry$name),
-    sprintf("Lote %s de Monitoreo: %s. %d %s.", lote_id, lote$criterio, n, if (n == 1L) "caso" else "casos"),
-    sprintf("«%s», «Enumerador» y «Fecha de la llamada» salen del lote: no los cambies.", col$llave),
-    if (length(k_completar)) sprintf("Las columnas en gris (%s) se completan desde el barrido y los resultados, buscando por «%s».",
-                                     paste(c(barrido, resultados), collapse = ", "), col$llave),
-    sprintf("Las tres en ámbar las llena el supervisor y las lee Monitoreo: %s. El Veredicto es %s.",
-            paste(MATERIAL_SUPERVISION_COLUMNAS_FIJAS, collapse = ", "), paste(MATERIAL_SUPERVISION_VEREDICTOS, collapse = ", "))
-  )
   openxlsx::writeData(wb, "Léeme", data.frame(x = leeme), colNames = FALSE)
   openxlsx::addStyle(wb, "Léeme", openxlsx::createStyle(fontSize = 14, textDecoration = "bold", fontColour = "#002457"), rows = 1, cols = 1)
   openxlsx::setColWidths(wb, "Léeme", cols = 1, widths = 110)
+  if (!is.null(links)) {
+    openxlsx::addWorksheet(wb, "Links", gridLines = TRUE)
+    openxlsx::writeData(wb, "Links", data.frame(Enlace = names(links), `Dirección` = unname(links), check.names = FALSE))
+    openxlsx::setColWidths(wb, "Links", cols = 1:2, widths = c(28, 90))
+  }
+  # Cada lista cerrada en una columna de la hoja oculta Listas (fuera de la hoja de casos, que se lee como tabla) y su
+  # validación sobre las filas de casos.
+  openxlsx::addWorksheet(wb, "Listas", visible = FALSE)
+  for (i in seq_along(listas)) {
+    destino <- match(names(listas)[[i]], columnas)
+    if (is.na(destino)) stop(sprintf("La lista de %s no tiene columna en la base.", names(listas)[[i]]), call. = FALSE)
+    valores <- listas[[i]]
+    openxlsx::writeData(wb, "Listas", data.frame(v = valores), startCol = i, startRow = 1, colNames = FALSE)
+    if (n) {
+      openxlsx::dataValidation(wb, hoja, cols = destino, rows = seq_len(n) + 1L, type = "list",
+                               value = sprintf("'Listas'!$%s$1:$%s$%d", openxlsx::int2col(i), openxlsx::int2col(i), length(valores)))
+    }
+  }
   openxlsx::addWorksheet(wb, "Control", visible = FALSE)
-  openxlsx::writeData(wb, "Control", data.frame(clave = c("campaign_id", "lote_id", "viene_de", "generado"),
-                                                valor = c(hit$entry$id, lote_id, .MCAMP_SUPERVISION_VIENE_DE,
-                                                          format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))), colNames = FALSE)
-  path <- tempfile(fileext = ".xlsx")
-  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
-  lote_txt <- gsub("[-_]+", " ", as.character(lote_id))
-  meta <- .register_output_file(sid, "supervision_base", path,
-                                detalle = paste0(toupper(substr(lote_txt, 1L, 1L)), substr(lote_txt, 2L, nchar(lote_txt))))
-  entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
-                            casos = n, columnas = as.list(columnas)), meta)
+  openxlsx::writeData(wb, "Control", data.frame(clave = c(names(control), "generado"),
+                                                valor = c(unname(control), format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))),
+                      colNames = FALSE)
+  wb
 }

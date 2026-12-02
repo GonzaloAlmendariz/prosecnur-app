@@ -1,0 +1,373 @@
+# Telefónica › Supervisión (ADR 0155 §2, etapa 6): Material define cortes fechados, Monitoreo elige los casos de cada
+# corte y aquí se arma la base del supervisor. Fixture sintético (códigos T0xx, operadores Op-0N inventados). Sin red:
+# Google se reemplaza por un doble que registra cada pedido.
+
+.tsup_hoy <- as.Date("2026-11-27")
+.tsup_tel <- "telefonica.principal"
+
+.tsup_code <- function(expr) tryCatch({ force(expr); NA_character_ }, api_error = function(e) e$code)
+.tsup_err <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
+
+.tsup_sesion <- function(rondas = list(), barrido = TRUE) {
+  sid <- session_create()
+  collection_campaign_create(sid, "telefonica", "Barrido RMS")
+  s <- session_get(sid)
+  s$monitoreo_supervision_rondas <- list(rondas = rondas)
+  if (barrido) s$material_telefonica_sheets <- list(campaign_id = .tsup_tel, spreadsheet_id = "BARRIDO1")
+  .session_env[[sid]] <- s
+  sid
+}
+
+.tsup_put <- function(sid, cortes = NULL, rev = collection_telefonica_supervision_get(sid, .tsup_tel)$revision, ...) {
+  collection_telefonica_supervision_put(sid, .tsup_tel, expected_revision = rev, cortes = cortes, hoy = .tsup_hoy, ...)
+}
+
+.tsup_corte <- function(desde, hasta) list(desde = desde, hasta = hasta)
+
+# Cuatro cortes pedidos fuera de orden: el nombre sale del orden de las fechas.
+.tsup_cuatro <- function() list(.tsup_corte("2026-11-26", "2026-11-28"), .tsup_corte("2026-11-23", "2026-11-25"),
+                                .tsup_corte("2026-11-29", "2026-12-01"), .tsup_corte("2026-12-02", "2026-12-04"))
+
+# Una ronda guardada de Monitoreo para un corte: un caso al azar, uno corto y uno marcado.
+.tsup_ronda <- function(numero = 1L, corte_id = "corte-2026-11-23", desde = "2026-11-23", hasta = "2026-11-25") list(
+  numero = numero, generada_el = "2026-11-26T08:00:00-05:00", semilla = 7L, porcentaje = 30, cantidad = 3L, universo = 9L,
+  seleccion = "dirigida", corte_id = corte_id, corte_campana = .tsup_tel, corte_desde = desde, corte_hasta = hasta,
+  casos = data.frame(N = 1:3, CodPulso = c("T001", "T002", "T003"), proGres = "", Enumerador = c("Op-01", "Op-02", "Op-03"),
+                     `Categoría` = "", `Fecha Kobo` = c("2026-11-23", "2026-11-24", "2026-11-25"), `Response ID` = "",
+                     Origen = c("sorteo", "sospecha", "analista"), motivo_seleccion = c("aleatorio", "corta", "marcado"),
+                     motivos = c("aleatorio", "corta", "marcado"), check.names = FALSE, stringsAsFactors = FALSE),
+  reparto = data.frame())
+
+test_that("crear cortes: revisión, id por fecha, nombre romano por orden y fechas visibles", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  g0 <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(g0$revision, 0L)
+  expect_length(g0$cortes, 0L)
+  expect_identical(g0$libro, "aparte")
+  r <- .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  expect_identical(r$revision, 1L)
+  expect_identical(vapply(r$cortes, `[[`, "", "nombre"), c("Corte I", "Corte II", "Corte III", "Corte IV"))
+  expect_identical(vapply(r$cortes, `[[`, "", "id"), c("corte-2026-11-23", "corte-2026-11-26", "corte-2026-11-29", "corte-2026-12-02"))
+  expect_identical(r$cortes[[3]]$fechas, "del 29-11 al 01-12")
+  # Nunca "Ronda N" en lo nuevo.
+  expect_false(any(grepl("Ronda", unlist(r$cortes))))
+  # Un corte nuevo antes de todos renombra por orden; el creado_en de los demás se conserva.
+  creado <- r$cortes[[1]]$creado_en
+  r2 <- .tsup_put(sid, c(.tsup_cuatro(), list(.tsup_corte("2026-11-20", "2026-11-22"))))
+  expect_identical(r2$cortes[[1]]$id, "corte-2026-11-20")
+  expect_identical(r2$cortes[[2]]$nombre, "Corte II")
+  expect_identical(r2$cortes[[2]]$creado_en, creado)
+})
+
+test_that("cortes cruzados o al revés: 422 con los problemas; revisión vieja: 409; nada se guarda", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  cruzado <- .tsup_err(.tsup_put(sid, c(.tsup_cuatro(), list(.tsup_corte("2026-11-27", "2026-11-27")))))
+  expect_identical(cruzado$code, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  expect_equal(cruzado$status, 422)
+  expect_identical(cruzado$details$problemas[[1]]$problema, "cruce")
+  expect_identical(cruzado$details$problemas[[1]]$mensaje, "Esas fechas se cruzan con el Corte II: cada encuesta va en un solo corte")
+  expect_identical(cruzado$details$problemas[[1]]$indice, 5L)
+  reves <- .tsup_err(.tsup_put(sid, list(.tsup_corte("2026-11-28", "2026-11-26"))))
+  expect_identical(reves$code, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  expect_identical(reves$message, "La fecha final va después de la inicial")
+  expect_identical(.tsup_code(.tsup_put(sid, list(.tsup_corte("2026-11-31", "2026-12-01")))), "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  expect_identical(.tsup_code(.tsup_put(sid, libro = "otro")), "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  expect_identical(.tsup_code(.tsup_put(sid, formulario = "no es enlace")), "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  vieja <- .tsup_err(.tsup_put(sid, .tsup_cuatro(), rev = 0L))
+  expect_identical(vieja$code, "E_COLLECTION_TELEFONICA_SUPERVISION_STALE")
+  expect_equal(vieja$status, 409)
+  expect_identical(.tsup_code(.tsup_put(sid, .tsup_cuatro(), rev = NULL)), "E_COLLECTION_TELEFONICA_SUPERVISION_STALE")
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(g$revision, 1L)
+  expect_length(g$cortes, 4L)
+  expect_identical(.tsup_code(collection_telefonica_supervision_get(sid, "telefonica.otra")), "E_COLLECTION_CAMPAIGN_NOT_FOUND")
+})
+
+test_that("el estado se calcula con la fecha de hoy y la selección de Monitoreo", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(vapply(g$cortes, `[[`, "", "estado"), c("esperando_monitoreo", "en_curso", "proximo", "proximo"))
+  expect_identical(g$cortes[[1]]$estado_texto, "Esperando la selección de Monitoreo")
+  expect_true(is.na(g$cortes[[1]]$casos))
+  # Monitoreo eligió los casos del Corte I: lista para generar, con sus casos por motivo.
+  s <- session_get(sid); s$monitoreo_supervision_rondas <- list(rondas = list(.tsup_ronda())); .session_env[[sid]] <- s
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(g$cortes[[1]]$estado, "lista")
+  expect_identical(g$cortes[[1]]$estado_texto, "Lista para generar")
+  expect_identical(g$cortes[[1]]$casos, 3L)
+  expect_identical(g$cortes[[1]]$por_motivo, list(sorteo = 1L, sospecha = 1L, marcado = 1L))
+  # El último día del corte todavía está en curso; el día antes de empezar, próximo.
+  expect_identical(collection_telefonica_supervision_get(sid, .tsup_tel, hoy = as.Date("2026-11-28"))$cortes[[2]]$estado, "en_curso")
+  expect_identical(collection_telefonica_supervision_get(sid, .tsup_tel, hoy = as.Date("2026-11-25"))$cortes[[2]]$estado, "proximo")
+  # Un corte con selección no se borra ni cambia de fechas.
+  expect_identical(.tsup_code(.tsup_put(sid, .tsup_cuatro()[-2])), "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO")
+  expect_identical(.tsup_code(.tsup_put(sid, c(list(.tsup_corte("2026-11-23", "2026-11-24")), .tsup_cuatro()[-2]))),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO")
+})
+
+test_that("los casos del corte llegan con su motivo; un lote viejo sin corte no se cuela en ningún corte", {
+  vieja <- .tsup_ronda(numero = 1L, corte_id = "", desde = "", hasta = "")
+  vieja$corte_campana <- ""
+  sid <- .tsup_sesion(rondas = list(vieja, .tsup_ronda(numero = 2L))); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  c1 <- collection_telefonica_supervision_casos(sid, .tsup_tel, "corte-2026-11-23")
+  expect_identical(c1$lote_id, "ronda-2")
+  expect_identical(vapply(c1$casos, `[[`, "", "llave"), c("T001", "T002", "T003"))
+  expect_identical(vapply(c1$casos, `[[`, "", "motivo"), c("sorteo", "sospecha", "marcado"))
+  expect_true(is.na(c1$casos[[1]]$detalle))
+  expect_identical(c1$casos[[2]]$detalle, "entrevista corta")
+  c2 <- collection_telefonica_supervision_casos(sid, .tsup_tel, "corte-2026-11-26")
+  expect_false(c2$seleccionado)
+  expect_length(c2$casos, 0L)
+  expect_identical(.tsup_code(collection_telefonica_supervision_casos(sid, .tsup_tel, "corte-2030-01-01")),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_NO_EXISTE")
+  # El lote viejo sigue en los lotes de Monitoreo y en su campaña de supervisión de siempre.
+  lotes <- monitoreo_supervision_lotes(.monitoreo_supervision_rondas_normalizar(session_get(sid)$monitoreo_supervision_rondas))
+  expect_identical(vapply(lotes, `[[`, "", "lote_id"), c("ronda-1", "ronda-2"))
+  expect_true(is.na(lotes[[1]]$corte_id))
+  expect_identical(collection_campaign_create(sid, "supervision", "Sup R1", lote = "ronda-1")$campaign$estado$casos, 3L)
+})
+
+# ---- Monitoreo elige sobre las encuestas del corte ------------------------------------------------------
+
+.tsup_base <- function() {
+  ef <- data.frame(CodPulso = sprintf("T%03d", 1:12), Actor = "Norte",
+                   `Responsable plataforma` = rep(c("Op-01", "Op-02", "Op-03"), 4),
+                   `Fecha Kobo` = c(rep("2026-11-23", 3), rep("2026-11-24", 3), rep("2026-11-27", 3), "27/11/2026", "2026-11-25", ""),
+                   `Duración segundos` = c(900, 240, rep(900, 10)), `Estado duración` = c("esperada", "corto", rep("esperada", 10)),
+                   `Response ID` = sprintf("V%03d", 1:12), check.names = FALSE, stringsAsFactors = FALSE)
+  .monitoreo_supervision_base(ef, list(monitoreo_profile = list()))
+}
+
+.tsup_externos <- function(base) .monitoreo_supervision_externos(data.frame(
+  Sentido = c("hoja_sin_kobo", "hoja_sin_kobo"), CodPulso = c("T901", "T902"), proGres = "", Responsable = c("Op-02", "Op-03"),
+  `Fecha Kobo` = c("", "2026-11-27"), `Enumerador Kobo` = "", `Response ID` = "", check.names = FALSE, stringsAsFactors = FALSE), base)
+
+test_that("la selección de Monitoreo se limita a las encuestas del corte y guarda el corte en la ronda", {
+  base <- .tsup_base()
+  corte <- list(id = "corte-2026-11-23", campana = .tsup_tel, desde = "2026-11-23", hasta = "2026-11-25")
+  r <- .monitoreo_supervision_ronda_nueva(base, list(), list(supervision_seed = 1L), porcentaje = 30, semilla = 5L,
+                                          ahora = "2026-11-26T09:00:00Z", externos = .tsup_externos(base),
+                                          marcados = c("T008"), corte = corte)
+  # Siete efectivas en el corte (23, 24 y 25 de noviembre); la del 27 y la sin fecha quedan fuera.
+  expect_identical(r$universo, 7L)
+  fechas <- .monitoreo_supervision_fechas(r$casos$`Fecha Kobo`[nzchar(r$casos$`Fecha Kobo`)])
+  expect_true(all(fechas >= as.Date("2026-11-23") & fechas <= as.Date("2026-11-25")))
+  # La corta del 23 entra siempre; la efectiva sin envío sin fecha entra con aviso; la del 27 no.
+  expect_true("T002" %in% r$casos$CodPulso)
+  expect_true("T901" %in% r$casos$CodPulso)
+  expect_false("T902" %in% r$casos$CodPulso)
+  # El marcado de otra fecha no entra y sigue marcado para su corte.
+  expect_false("T008" %in% r$casos$CodPulso)
+  expect_true(any(grepl("T008 está marcado, pero su encuesta no es de este corte", r$avisos)))
+  expect_true(any(grepl("1 efectiva sin fecha legible", r$avisos)))
+  expect_true(any(grepl("1 caso de la hoja sin fecha de encuesta entra en este corte", r$avisos)))
+  expect_identical(r[c("corte_id", "corte_campana", "corte_desde", "corte_hasta")],
+                   list(corte_id = "corte-2026-11-23", corte_campana = .tsup_tel, corte_desde = "2026-11-23", corte_hasta = "2026-11-25"))
+  # Un corte se elige una vez.
+  r$avisos <- NULL
+  guardadas <- .monitoreo_supervision_rondas_normalizar(list(rondas = list(r)))
+  expect_identical(guardadas[[1]]$corte_id, "corte-2026-11-23")
+  expect_identical(.tsup_code(.monitoreo_supervision_ronda_nueva(base, guardadas, list(), porcentaje = 30, corte = corte)),
+                   "E_MONITOREO_SUPERVISION_CORTE_ELEGIDO")
+  # El corte siguiente parte de sus propias encuestas: el 27, con dd/mm/aaaa incluido.
+  r2 <- .monitoreo_supervision_ronda_nueva(base, guardadas, list(), porcentaje = 100, semilla = 5L, externos = .tsup_externos(base),
+                                           corte = list(id = "corte-2026-11-26", campana = .tsup_tel, desde = "2026-11-26", hasta = "2026-11-28"))
+  # El 100 % de 4 efectivas nuevas: la efectiva sin envío del 27 entra siempre y completa el tamaño con 3 al azar.
+  expect_length(r2$casos$CodPulso, 4L)
+  expect_true("T902" %in% r2$casos$CodPulso)
+  expect_true(all(setdiff(r2$casos$CodPulso, "T902") %in% c("T007", "T008", "T009", "T010")))
+  expect_false(any(grepl("sin fecha de encuesta", r2$avisos)))  # T901 ya salió en el Corte I
+})
+
+test_that("el corte pedido a Monitoreo se resuelve en Material por id, nunca por fechas sueltas", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  s <- session_get(sid)
+  expect_null(.monitoreo_supervision_corte_pedido(s))
+  k <- .monitoreo_supervision_corte_pedido(s, corte_id = "corte-2026-11-26")
+  expect_identical(k, list(campana = .tsup_tel, id = "corte-2026-11-26", desde = "2026-11-26", hasta = "2026-11-28"))
+  expect_identical(.tsup_code(.monitoreo_supervision_corte_pedido(s, corte_id = "corte-2030-01-01")), "E_MONITOREO_SUPERVISION_CORTE_NO_EXISTE")
+  expect_identical(.tsup_code(.monitoreo_supervision_corte_pedido(s, corte_id = "corte-2026-11-26", hasta = "2026-11-29")),
+                   "E_MONITOREO_SUPERVISION_CORTE_INVALIDO")
+  expect_identical(.tsup_code(.monitoreo_supervision_corte_pedido(s, desde = "2026-11-28", hasta = "2026-11-26")),
+                   "E_MONITOREO_SUPERVISION_CORTE_INVALIDO")
+  expect_identical(.monitoreo_supervision_corte_pedido(s, desde = "2026-11-26", hasta = "2026-11-28")$id, "")
+})
+
+# ---- Base del supervisor ----------------------------------------------------------------------------------
+
+.tsup_con_seleccion <- function() {
+  sid <- .tsup_sesion(rondas = list(.tsup_ronda()))
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L, formulario = "https://ee.example.org/x/sup", encuesta = "https://ee.example.org/x/enc")
+  collection_supervision_columnas_put(sid, .tsup_tel, barrido = list("Nombre", "Teléfono 1", "Status"))
+  sid
+}
+
+test_that("el Excel del corte: las siete columnas del supervisor al final, en orden, la hoja Links y la base marcada generada", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  col <- collection_supervision_columnas_get(sid, .tsup_tel)
+  expect_identical(unlist(col$fijas), MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR)
+  expect_true("Efectivo" %in% unlist(col$status))
+  r <- collection_telefonica_supervision_excel(sid, .tsup_tel, "corte-2026-11-23")
+  expect_match(r$filename, "_Base_de_supervision_Corte_I_[0-9]{2}_[0-9]{2}_[0-9]{2}[.]xlsx$")
+  path <- session_get(sid)$files[[r$file_id]]$path
+  expect_identical(openxlsx::getSheetNames(path), c("Supervisión Corte I", "Léeme", "Links", "Listas", "Control"))
+  t <- openxlsx::read.xlsx(path, sheet = "Supervisión Corte I", check.names = FALSE, sep.names = " ")
+  expect_identical(names(t), c("Código", "Enumerador", "Fecha de la llamada", "Nombre", "Teléfono 1", "Status",
+                               "¿Entra en supervisión?", "Responsable de la supervisión", "Status de la supervisión",
+                               "Intentos de supervisión", "Fecha de supervisión", "Observaciones de supervisión", "Status final"))
+  expect_identical(t[["Código"]], c("T001", "T002", "T003"))
+  expect_identical(t[["¿Entra en supervisión?"]], rep("Sí", 3))
+  links <- openxlsx::read.xlsx(path, sheet = "Links")
+  expect_identical(links[[2]], c("https://ee.example.org/x/sup", "https://ee.example.org/x/enc"))
+  control <- openxlsx::read.xlsx(path, sheet = "Control", colNames = FALSE)
+  expect_identical(control[[2]][control[[1]] == "corte_id"], "corte-2026-11-23")
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(g$cortes[[1]]$estado, "generada")
+  expect_identical(g$cortes[[1]]$generada$file_id, r$file_id)
+  # Sin la selección de Monitoreo no se arma.
+  expect_identical(.tsup_code(collection_telefonica_supervision_excel(sid, .tsup_tel, "corte-2026-11-26")),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION")
+  # Las campañas de supervisión de antes siguen con sus tres columnas.
+  expect_identical(MATERIAL_SUPERVISION_COLUMNAS_FIJAS, c("Observaciones del supervisor", "Estatus de la llamada de supervisión", "Veredicto"))
+  expect_true(all(names(MATERIAL_SUPERVISION_LECTURA) %in% MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR))
+  expect_setequal(unname(MATERIAL_SUPERVISION_LECTURA), MATERIAL_SUPERVISION_COLUMNAS_FIJAS)
+})
+
+.tsup_doble <- function(env = parent.frame()) {
+  e <- new.env()
+  e$tabs <- list(BARRIDO1 = c("Barrido", "Información"), SUP1 = character(0))
+  e$escrituras <- list()
+  doc <- function(url) regmatches(url, regexpr("(BARRIDO1|SUP1)", url))
+  local_mocked_bindings(
+    .monitoreo_sheets_metadata = function(id) list(sheets = lapply(seq_along(e$tabs[[id]]), function(i) {
+      list(properties = list(sheetId = 100L + i, title = e$tabs[[id]][[i]]))
+    })),
+    .monitoreo_sheets_batch_update = function(id, requests) {
+      e$escrituras[[length(e$escrituras) + 1L]] <- list(id = id, tipo = "batch", requests = requests)
+      for (r in requests) if (!is.null(r$addSheet)) e$tabs[[id]] <- c(e$tabs[[id]], r$addSheet$properties$title)
+      list()
+    },
+    .monitoreo_google_api = function(url, method = "GET", body = NULL, ...) {
+      if (identical(method, "GET") && grepl("1%3A1|!1:1", url)) {
+        return(list(values = list(list("Cod pulso", "Código", "Nombre", "Teléfono 1", "Teléfono 2", "Responsable", "Status"))))
+      }
+      if (identical(method, "GET")) return(list(values = list(list(2))))
+      e$escrituras[[length(e$escrituras) + 1L]] <- list(id = doc(url), tipo = "values", body = body)
+      list()
+    },
+    .env = env
+  )
+  e
+}
+
+.tsup_valores <- function(e, pestana) {
+  w <- Filter(function(x) identical(x$tipo, "values") && identical(x$body$valueInputOption, "USER_ENTERED") &&
+                identical(x$body$data[[1]]$range, paste0("'", pestana, "'")), e$escrituras)
+  if (length(w)) list(id = w[[1]]$id, valores = w[[1]]$body$data[[1]]$values) else NULL
+}
+
+test_that("libro dentro: la pestaña del corte va en el Sheets del barrido y cita el Barrido directo", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, libro = "dentro")
+  e <- .tsup_doble()
+  r <- collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23")
+  expect_identical(r$spreadsheet_id, "BARRIDO1")
+  expect_identical(r$pestana, "Supervisión Corte I")
+  v <- .tsup_valores(e, "Supervisión Corte I")
+  expect_identical(v$id, "BARRIDO1")
+  expect_identical(tail(unlist(v$valores[[1]]), 7), MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR)
+  fila <- unlist(v$valores[[2]])
+  expect_identical(fila[4], "=IFERROR(XLOOKUP($A2;'Barrido'!B:B;'Barrido'!C:C;\"\");\"\")")
+  expect_identical(fila[7], "Sí")
+  expect_false("Acceso al barrido" %in% e$tabs$BARRIDO1)
+  expect_true(all(c("Supervisión Corte I", "Links") %in% e$tabs$BARRIDO1))
+  expect_length(e$tabs$SUP1, 0L)
+  # Las listas cerradas: Status de la supervisión (columna 9) y Status final (columna 13).
+  val <- unlist(lapply(Filter(function(x) identical(x$tipo, "batch"), e$escrituras), function(x) {
+    lapply(Filter(function(q) !is.null(q$setDataValidation), x$requests), function(q) q$setDataValidation$range$startColumnIndex)
+  }))
+  expect_identical(sort(val), c(8L, 12L))
+  # Un enlace a otro documento con el libro dentro se rechaza en vez de ignorarse.
+  expect_identical(.tsup_code(collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23", enlace = "SUP1")),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+})
+
+test_that("libro aparte: la pestaña va en el documento propio, nunca en el del barrido, y Monitoreo la encuentra por su lote", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  e <- .tsup_doble()
+  expect_identical(.tsup_code(collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23")),
+                   "E_COLLECTION_SUPERVISION_SHEETS_SIN_ENLACE")
+  expect_identical(.tsup_code(collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23", enlace = "BARRIDO1")),
+                   "E_COLLECTION_SUPERVISION_SHEETS_ES_BARRIDO")
+  r <- collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23",
+                                                enlace = "https://docs.google.com/spreadsheets/d/SUP1/edit")
+  expect_identical(r$spreadsheet_id, "SUP1")
+  v <- .tsup_valores(e, "Supervisión Corte I")
+  expect_identical(v$id, "SUP1")
+  expect_match(unlist(v$valores[[2]])[4], "IMPORTRANGE(\"https://docs.google.com/spreadsheets/d/BARRIDO1/edit\";\"'Barrido'!B:B\")", fixed = TRUE)
+  expect_true(all(c("Supervisión Corte I", "Acceso al barrido", "Links") %in% e$tabs$SUP1))
+  expect_false("Supervisión Corte I" %in% e$tabs$BARRIDO1)
+  # El documento queda guardado para el corte siguiente y Monitoreo lo lee por lote_id.
+  expect_identical(collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$spreadsheet_id, "SUP1")
+  d <- Filter(function(x) identical(x$corte_id, "corte-2026-11-23"), collection_supervision_documentos(session_get(sid)))
+  expect_identical(d[[1]][c("lote_id", "spreadsheet_id", "pestana")],
+                   list(lote_id = "ronda-1", spreadsheet_id = "SUP1", pestana = "Supervisión Corte I"))
+  # Segunda vez: la pestaña existe y es del supervisor; no recibe pedidos.
+  n <- length(e$escrituras)
+  r2 <- collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23")
+  expect_identical(r2$hojas[[1]]$accion, "respetada")
+  expect_identical(r2$hojas[[2]]$accion, "respetada")
+  expect_length(e$escrituras, n)
+})
+
+test_that("los cortes viajan en el .pulso y vuelven iguales", {
+  skip_if_not_installed("zip")
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  antes <- .tsup_put(sid, .tsup_cuatro(), rev = 0L, libro = "dentro", formulario = "https://ee.example.org/x/sup")
+  tmp <- tempfile(fileext = ".pulso"); on.exit(unlink(tmp, force = TRUE), add = TRUE)
+  build_pulso(sid, tmp, project_name = "Supervisión por cortes")
+  loaded <- load_pulso(tmp); on.exit(session_delete(loaded$session_id), add = TRUE)
+  despues <- collection_telefonica_supervision_get(loaded$session_id, .tsup_tel, hoy = .tsup_hoy)
+  for (k in c("revision", "cortes", "libro", "formulario", "encuesta")) expect_identical(despues[[k]], antes[[k]], info = k)
+})
+
+# ---- Contrato HTTP ----------------------------------------------------------------------------------------
+
+.tsup_call <- function(pr, sid, method, path, query = "", body = "") {
+  raw_body <- charToRaw(enc2utf8(body))
+  input <- list(read = function(...) raw_body, rewind = function() invisible(0), read_lines = function(...) body)
+  req <- as.environment(list(REQUEST_METHOD = method, PATH_INFO = path, QUERY_STRING = query, CONTENT_TYPE = "application/json",
+                             HTTP_X_PULSO_SESSION = sid, HEADERS = c(`x-pulso-session` = sid), rook.input = input))
+  r <- pr$call(req)
+  list(status = as.integer(r$status), raw = as.character(r$body), body = jsonlite::fromJSON(as.character(r$body), simplifyVector = FALSE))
+}
+
+test_that("HTTP: GET de cortes y de casos, PUT con 422 y 409", {
+  sid <- .tsup_sesion(rondas = list(.tsup_ronda())); on.exit(session_delete(sid), add = TRUE)
+  pr <- mount_telefonica_supervision(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))
+  B <- "/api/recopiladores/campaigns/telefonica/supervision"
+  json <- function(x) as.character(jsonlite::toJSON(x, auto_unbox = TRUE, null = "null"))
+  p <- .tsup_call(pr, sid, "PUT", B, body = json(list(id = .tsup_tel, expected_revision = 0L, cortes = .tsup_cuatro())))
+  expect_identical(p$status, 200L)
+  g <- .tsup_call(pr, sid, "GET", B, query = "id=telefonica.principal")
+  expect_identical(g$status, 200L)
+  expect_identical(g$body$cortes[[1]]$nombre, "Corte I")
+  expect_identical(g$body$cortes[[1]]$casos, 3L)
+  expect_null(g$body$cortes[[4]]$casos)          # null en el JSON, no {} ni "NA"
+  expect_null(g$body$cortes[[4]]$generada)
+  c1 <- .tsup_call(pr, sid, "GET", paste0(B, "/casos"), query = "id=telefonica.principal&corte=corte-2026-11-23")
+  expect_identical(c1$status, 200L)
+  expect_identical(c1$body$casos[[3]]$motivo, "marcado")
+  cruce <- .tsup_call(pr, sid, "PUT", B, body = json(list(id = .tsup_tel, expected_revision = 1L,
+                                                          cortes = c(.tsup_cuatro(), list(.tsup_corte("2026-11-24", "2026-11-24"))))))
+  expect_identical(cruce$status, 422L)
+  expect_identical(cruce$body$error$code, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  expect_identical(cruce$body$error$details$problemas[[1]]$problema, "cruce")
+  vieja <- .tsup_call(pr, sid, "PUT", B, body = json(list(id = .tsup_tel, expected_revision = 0L, libro = "dentro")))
+  expect_equal(vieja$status, 409)
+  expect_identical(vieja$body$error$code, "E_COLLECTION_TELEFONICA_SUPERVISION_STALE")
+})

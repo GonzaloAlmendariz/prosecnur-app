@@ -247,6 +247,12 @@ errores_registrados <- function() {
     "E_COLLECTION_SUPERVISION_SHEETS_SIN_ENLACE",            "collection_supervision_sheets.R",   "422",
     "E_COLLECTION_SUPERVISION_SHEETS_ES_BARRIDO",            "collection_supervision_sheets.R",   "409",
     "E_COLLECTION_SUPERVISION_SHEETS_SIN_LLAVE",             "collection_supervision_sheets.R",   "409",
+    # Cortes de supervisión de la telefónica y base del supervisor por corte (ADR 0155 §2, etapa 6).
+    "E_COLLECTION_TELEFONICA_SUPERVISION_STALE",             "collection_telefonica_supervision.R", "409",
+    "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA",          "collection_telefonica_supervision.R", "422",
+    "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO",      "collection_telefonica_supervision.R", "409",
+    "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_NO_EXISTE",   "collection_telefonica_supervision.R", "404",
+    "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",     "collection_telefonica_supervision.R", "409",
     # Campaña telefónica (P10, etapa 4).
     "E_COLLECTION_CAMPAIGN_TELEFONICA_UNICA",                "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_STALE",                  "collection_campaigns_telefonica.R", "409",
@@ -863,6 +869,9 @@ errores_registrados <- function() {
     "E_MONITOREO_SUPERVISION_PORCENTAJE",                    "monitoreo_supervision_rondas.R",    "400",
     "E_MONITOREO_SUPERVISION_PREGUNTA",                      "monitoreo_supervision_rondas.R",    "400",
     "E_MONITOREO_SUPERVISION_PUBLICADA",                     "monitoreo_supervision_rondas.R",    "409",
+    "E_MONITOREO_SUPERVISION_CORTE_INVALIDO",                "monitoreo_supervision_rondas.R",    "422",
+    "E_MONITOREO_SUPERVISION_CORTE_NO_EXISTE",               "monitoreo_supervision_rondas.R",    "404",
+    "E_MONITOREO_SUPERVISION_CORTE_ELEGIDO",                 "monitoreo_supervision_rondas.R",    "409",
     "E_MONITOREO_SUPERVISION_REPETIDO",                      "monitoreo_supervision_dirigida.R",  "409",
     "E_MONITOREO_SUPERVISION_SIN_BASE",                      "monitoreo_supervision_desde_material.R", "409",
     "E_MONITOREO_SUPERVISION_SIN_NUEVAS",                    "monitoreo_supervision_rondas.R",    "409",

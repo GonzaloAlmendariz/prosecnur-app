@@ -13,10 +13,41 @@
 # Forma congelada (A3):
 #   list(list(lote_id, creado_en, campana_origen = "telefonica.principal",
 #             criterio, casos = list(list(llave, responsable, fecha_llamada))))
+# Desde la etapa 6 (ADR 0155 §2) cada caso publica además `motivo` (sorteo,
+# sospecha o marcado) y `detalle` (por qué es sospechoso; vacío en el sorteo), y
+# el lote de una ronda pedida por corte lleva `corte_id`, `desde`, `hasta` y la
+# campaña telefónica del corte en `campana_origen`. Una ronda sin corte publica
+# esos tres en NA y la campaña de siempre.
 # `llave` es la del barrido: el código Pulso del caso (`CodPulso`), que es la
 # columna «Código» que Material pone como llave de la campaña telefónica.
 
 .MONITOREO_SUPERVISION_CAMPANA_ORIGEN <- "telefonica.principal"
+
+# Motivo que publica el lote por cada motivo de selección de la ronda
+# (.MONITOREO_SUPERVISION_MOTIVOS), y su detalle. Las dos cubren todos los
+# motivos: un motivo nuevo sin entrada aquí hace fallar el lote, no lo esconde.
+.MONITOREO_SUPERVISION_MOTIVO_LOTE <- c(corta = "sospecha", efectiva_sin_envio = "sospecha", marcado = "marcado",
+                                        sospecha = "sospecha", aleatorio = "sorteo")
+.MONITOREO_SUPERVISION_MOTIVO_DETALLE <- c(corta = "entrevista corta", efectiva_sin_envio = "efectiva sin envío en la plataforma",
+                                           marcado = "marcado en Monitoreo", sospecha = "sospecha sin motivo registrado",
+                                           aleatorio = "")
+
+#' Motivo y detalle de cada caso de una ronda. El detalle junta todos los
+#' motivos de sospecha del caso ("entrevista corta, marcado en Monitoreo").
+#' @keywords internal
+.monitoreo_supervision_lote_motivos <- function(casos) {
+  motivo <- .monitoreo_supervision_motivo_de_caso(casos)
+  fuera <- setdiff(unique(motivo), names(.MONITOREO_SUPERVISION_MOTIVO_LOTE))
+  if (length(fuera)) stop(sprintf("Motivo de selección sin motivo de lote: %s.", paste(fuera, collapse = ", ")), call. = FALSE)
+  todos <- .monitoreo_supervision_texto(casos$motivos)
+  detalle <- vapply(seq_along(motivo), function(i) {
+    lista <- strsplit(todos[[i]], "|", fixed = TRUE)[[1]]
+    lista <- lista[lista %in% names(.MONITOREO_SUPERVISION_MOTIVO_DETALLE)]
+    if (!length(lista)) lista <- motivo[[i]]
+    paste(Filter(nzchar, unname(.MONITOREO_SUPERVISION_MOTIVO_DETALLE[unique(lista)])), collapse = ", ")
+  }, character(1))
+  list(motivo = unname(.MONITOREO_SUPERVISION_MOTIVO_LOTE[motivo]), detalle = detalle)
+}
 
 #' Cómo se eligió un lote, en una línea que Material muestra tal cual. Una
 #' ronda dirigida dice cuántos casos entraron por sospecha y cuántos al azar
@@ -51,17 +82,24 @@ monitoreo_supervision_lotes <- function(rondas = list()) {
   lapply(rondas, function(r) {
     casos <- r$casos
     filas <- if (is.data.frame(casos) && nrow(casos)) {
+      m <- .monitoreo_supervision_lote_motivos(casos)
       lapply(seq_len(nrow(casos)), function(i) list(
         llave = .monitoreo_scalar(casos$CodPulso[[i]], ""),
         responsable = .monitoreo_scalar(casos$Enumerador[[i]], ""),
-        fecha_llamada = .monitoreo_scalar(casos$`Fecha Kobo`[[i]], "")
+        fecha_llamada = .monitoreo_scalar(casos$`Fecha Kobo`[[i]], ""),
+        motivo = m$motivo[[i]], detalle = m$detalle[[i]]
       ))
     } else list()
+    corte_id <- .monitoreo_scalar(r$corte_id, "")
+    campana <- .monitoreo_scalar(r$corte_campana, "")
     list(
       lote_id = paste0("ronda-", r$numero),
       creado_en = .monitoreo_scalar(r$generada_el, ""),
-      campana_origen = .MONITOREO_SUPERVISION_CAMPANA_ORIGEN,
+      campana_origen = if (nzchar(campana)) campana else .MONITOREO_SUPERVISION_CAMPANA_ORIGEN,
       criterio = .monitoreo_supervision_lote_criterio(r),
+      corte_id = if (nzchar(corte_id)) corte_id else NA_character_,
+      desde = if (nzchar(.monitoreo_scalar(r$corte_desde, ""))) r$corte_desde else NA_character_,
+      hasta = if (nzchar(.monitoreo_scalar(r$corte_hasta, ""))) r$corte_hasta else NA_character_,
       casos = Filter(function(f) nzchar(f$llave), filas)
     )
   })

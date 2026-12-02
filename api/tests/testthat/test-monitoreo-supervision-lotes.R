@@ -20,11 +20,16 @@ test_that("cada ronda guardada es un lote con la forma del anexo A3", {
   lotes <- monitoreo_supervision_lotes(rondas)
   expect_length(lotes, 2L)
   l1 <- lotes[[1]]
-  expect_setequal(names(l1), c("lote_id", "creado_en", "campana_origen", "criterio", "casos"))
+  # Etapa 6 (ADR 0155 §2): el lote suma su corte; una ronda sin corte lo publica en NA.
+  expect_setequal(names(l1), c("lote_id", "creado_en", "campana_origen", "criterio", "corte_id", "desde", "hasta", "casos"))
+  expect_true(is.na(l1$corte_id) && is.na(l1$desde) && is.na(l1$hasta))
   expect_identical(l1$lote_id, "ronda-1")
   expect_identical(l1$campana_origen, "telefonica.principal")
   expect_length(l1$casos, 3L)
-  expect_setequal(names(l1$casos[[1]]), c("llave", "responsable", "fecha_llamada"))
+  expect_setequal(names(l1$casos[[1]]), c("llave", "responsable", "fecha_llamada", "motivo", "detalle"))
+  # Una ronda vieja sin motivo guardado se lee de su Origen: sorteo y analista.
+  expect_identical(vapply(l1$casos, `[[`, "", "motivo"), c("sorteo", "sorteo", "marcado"))
+  expect_identical(vapply(l1$casos, `[[`, "", "detalle"), c("", "", "marcado en Monitoreo"))
   expect_identical(l1$casos[[1]]$llave, "P011")
   expect_identical(l1$casos[[2]]$responsable, "Beto")
   expect_match(l1$criterio, "10 % de 40 efectivas nuevas")
@@ -37,4 +42,29 @@ test_that("sin rondas guardadas no hay lotes: la ronda virtual no la decidió na
   virtual <- ronda_de(1)
   virtual$guardada <- FALSE
   expect_length(monitoreo_supervision_lotes(list(virtual)), 0L)
+})
+
+test_that("el lote de una ronda por corte publica su corte, su campaña y el motivo de cada caso", {
+  r <- ronda_de(3, 30, origen = c("sospecha", "sospecha", "sorteo"))
+  r$seleccion <- "dirigida"
+  r$casos$motivo_seleccion <- c("corta", "efectiva_sin_envio", "aleatorio")
+  r$casos$motivos <- c("corta|marcado", "efectiva_sin_envio", "aleatorio")
+  r$corte_id <- "corte-2026-11-26"; r$corte_campana <- "telefonica.principal"
+  r$corte_desde <- "2026-11-26"; r$corte_hasta <- "2026-11-28"
+  l <- monitoreo_supervision_lotes(.monitoreo_supervision_rondas_normalizar(list(rondas = list(r))))[[1]]
+  expect_identical(l[c("corte_id", "desde", "hasta", "campana_origen")],
+                   list(corte_id = "corte-2026-11-26", desde = "2026-11-26", hasta = "2026-11-28", campana_origen = "telefonica.principal"))
+  expect_identical(vapply(l$casos, `[[`, "", "motivo"), c("sospecha", "sospecha", "sorteo"))
+  expect_identical(vapply(l$casos, `[[`, "", "detalle"),
+                   c("entrevista corta, marcado en Monitoreo", "efectiva sin envío en la plataforma", ""))
+})
+
+test_that("los motivos del lote cubren todos los motivos de selección y son los que Material sabe leer", {
+  expect_setequal(names(.MONITOREO_SUPERVISION_MOTIVO_LOTE), .MONITOREO_SUPERVISION_MOTIVOS)
+  expect_setequal(names(.MONITOREO_SUPERVISION_MOTIVO_DETALLE), .MONITOREO_SUPERVISION_MOTIVOS)
+  expect_setequal(unique(unname(.MONITOREO_SUPERVISION_MOTIVO_LOTE)), .MTS_MOTIVOS)
+  # Un motivo sin entrada hace fallar el lote en vez de publicarlo sin motivo.
+  casos <- data.frame(Origen = "sorteo", motivo_seleccion = "aleatorio", motivos = "aleatorio", stringsAsFactors = FALSE)
+  local_mocked_bindings(.monitoreo_supervision_motivo_de_caso = function(casos) "nuevo")
+  expect_error(.monitoreo_supervision_lote_motivos(casos), "nuevo")
 })

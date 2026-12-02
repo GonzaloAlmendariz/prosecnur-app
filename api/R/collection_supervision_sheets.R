@@ -21,6 +21,11 @@
 
 .mss_url <- function(id) sprintf("https://docs.google.com/spreadsheets/d/%s/edit", id)
 
+# Un pedido a Google: un error de la API sigue como es; cualquier otro, 502 con su causa.
+.mss_google <- function(expr) tryCatch(expr, api_error = function(e) stop(e), error = function(e) {
+  stop_api(502, "E_COLLECTION_BARRIDO_SHEETS_GOOGLE", sprintf("Google Sheets no respondió como se esperaba: %s", conditionMessage(e)))
+})
+
 # El separador que acepta el documento: se escribe la prueba con «;» y se lee. Con «;» un documento en
 # inglés da error o texto; en uno en español da 2.
 .mss_separador <- function(id, pestana, google) {
@@ -38,9 +43,11 @@
 }
 
 # La fórmula que trae una columna del barrido por llave. `sep` es el separador del documento.
+# Sin `barrido_url` la base vive en el mismo documento del barrido (libro "dentro") y lo cita directo.
 .mss_formula <- function(barrido_url, col_llave, col_valor, fila, sep, hoja = .MBP_HOJA) {
   ref <- .monitoreo_sheets_quote_sheet(hoja)
-  rango <- function(col) sprintf("IMPORTRANGE(\"%s\"%s\"%s!%s:%s\")", barrido_url, sep, ref, col, col)
+  rango <- if (is.null(barrido_url)) function(col) sprintf("%s!%s:%s", ref, col, col)
+           else function(col) sprintf("IMPORTRANGE(\"%s\"%s\"%s!%s:%s\")", barrido_url, sep, ref, col, col)
   sprintf("=IFERROR(XLOOKUP($A%d%s%s%s%s%s\"\")%s\"\")", fila, sep, rango(col_llave), sep, rango(col_valor), sep, sep)
 }
 
@@ -80,61 +87,10 @@ collection_supervision_sheets_sembrar <- function(sid, campaign_id = NULL, enlac
              "Ese es el Sheets del barrido, el que ven los enumeradores. La supervisión va en un documento aparte: crea uno nuevo y pega su enlace.",
              details = list(spreadsheet_id = id))
   }
-  google <- function(expr) tryCatch(expr, api_error = function(e) stop(e), error = function(e) {
-    stop_api(502, "E_COLLECTION_BARRIDO_SHEETS_GOOGLE", sprintf("Google Sheets no respondió como se esperaba: %s", conditionMessage(e)))
-  })
+  google <- .mss_google
   col <- collection_supervision_columnas_get(sid, hit$entry$id)
   pestana <- .mss_pestana(lote_id)
-  existentes <- names(google(.monitoreo_sheets_tab_map(.monitoreo_sheets_metadata(id))))
-  hojas <- list()
-  if (pestana %in% existentes) {
-    hojas[[length(hojas) + 1L]] <- list(hoja = pestana, accion = "respetada", filas = 0L)
-  } else {
-    # La pestaña del barrido de la campaña de la que viene este lote (una por telefónica en el mismo documento).
-    hoja_barrido <- .mbs_pestana_de(s, .msup_viene_de(hit$entry))
-    cab_barrido <- .mss_cabecera_del_barrido(barrido_id, google, hoja_barrido)
-    k_llave <- match(col$llave, cab_barrido)
-    if (is.na(k_llave)) {
-      stop_api(409, "E_COLLECTION_SUPERVISION_SHEETS_SIN_LLAVE",
-               sprintf("La pestaña «%s» no tiene la columna «%s»: sin ella no se encuentra a nadie.", hoja_barrido, col$llave))
-    }
-    barrido_cols <- setdiff(unlist(col$elegidas$barrido) %||% character(0), c(col$llave, "Enumerador", "Fecha de la llamada"))
-    resultados <- unlist(col$elegidas$resultados) %||% character(0)
-    columnas <- c(col$llave, "Enumerador", "Fecha de la llamada", barrido_cols, resultados, MATERIAL_SUPERVISION_COLUMNAS_FIJAS)
-    google(.monitoreo_sheets_batch_update(id, list(list(addSheet = list(properties = list(title = pestana))))))
-    sep <- .mss_separador(id, pestana, google)
-    url_b <- .mss_url(barrido_id)
-    letra <- function(nombre) { k <- match(nombre, cab_barrido); if (is.na(k)) NA_character_ else openxlsx::int2col(k) }
-    filas <- lapply(seq_along(lote$casos), function(i) {
-      caso <- lote$casos[[i]]
-      fila <- i + 1L
-      # El apóstrofo deja la llave y la fecha como texto: USER_ENTERED se comería el cero de «00123».
-      c(paste0("'", caso$llave), paste0("'", caso$responsable), paste0("'", caso$fecha_llamada),
-        vapply(barrido_cols, function(b) {
-          l <- letra(b)
-          if (is.na(l)) "" else .mss_formula(url_b, openxlsx::int2col(k_llave), l, fila, sep, hoja_barrido)
-        }, ""),
-        rep("", length(resultados) + length(MATERIAL_SUPERVISION_COLUMNAS_FIJAS)))
-    })
-    # Sin nombres: una fila con nombres viajaría como objeto JSON y Google la rechaza.
-    valores <- c(list(as.list(unname(columnas))), lapply(filas, function(f) as.list(unname(f))))
-    google(.monitoreo_google_api(
-      paste0(.monitoreo_sheets_api_base(id), "/values:batchUpdate"), method = "POST",
-      body = list(valueInputOption = "USER_ENTERED", data = list(list(
-        range = .monitoreo_sheets_quote_sheet(pestana), majorDimension = "ROWS", values = valores)))))
-    hojas[[length(hojas) + 1L]] <- list(hoja = pestana, accion = "sembrada", filas = length(filas))
-    # Donde se pulsa «Permitir acceso»: el IMPORTRANGE desnudo, sin IFERROR que lo esconda.
-    if (!.MSS_HOJA_ACCESO %in% existentes) {
-      google(.monitoreo_sheets_batch_update(id, list(list(addSheet = list(properties = list(title = .MSS_HOJA_ACCESO))))))
-      google(.monitoreo_google_api(
-        paste0(.monitoreo_sheets_api_base(id), "/values:batchUpdate"), method = "POST",
-        body = list(valueInputOption = "USER_ENTERED", data = list(list(
-          range = .monitoreo_sheets_quote_sheet(.MSS_HOJA_ACCESO), majorDimension = "ROWS",
-          values = list(list("Si la celda de abajo dice #REF!, pásale el cursor y pulsa «Permitir acceso»: así la supervisión trae nombre y teléfono del barrido."),
-                        list(sprintf("=IMPORTRANGE(\"%s\"%s\"%s!%s1\")", url_b, sep, .monitoreo_sheets_quote_sheet(hoja_barrido), openxlsx::int2col(k_llave)))))))))
-      hojas[[length(hojas) + 1L]] <- list(hoja = .MSS_HOJA_ACCESO, accion = "sembrada", filas = 1L)
-    }
-  }
+  hojas <- .mss_sembrar_base(s, .msup_viene_de(hit$entry), lote, id, barrido_id, pestana, .msup_columnas_de_la_base(col), google)
   .mss_documento_guardar(sid, hit$entry$id, id)
   list(ok = TRUE, campaign_id = hit$entry$id, lote_id = lote_id, spreadsheet_id = id, url = .mss_url(id),
        pestana = pestana, hojas = hojas, revision = guardado$revision %||% 0L)
@@ -173,5 +129,95 @@ collection_supervision_documentos <- function(s) {
     list(campaign_id = h$entry$id, lote_id = lote_id, spreadsheet_id = id, pestana = .mss_pestana(lote_id),
          construida_en = .mtf_txt(c_$construida_en))
   })
-  Filter(Negate(is.null), out)
+  # Y las bases de los cortes de la telefónica construidas en Sheets (collection_telefonica_supervision.R).
+  c(Filter(Negate(is.null), out), .mts_documentos(s))
+}
+
+# Siembra la pestaña de una base en el documento `id` y devuelve qué hizo con cada pestaña. Una pestaña que ya
+# existe es del supervisor y no recibe ningún pedido. Con `id` igual al del barrido (libro "dentro") las fórmulas
+# citan la pestaña del barrido directo y no hace falta "Acceso al barrido". `listas`: columna → valores de su lista
+# cerrada; `fijos`: columna → valor con que sale en todas las filas.
+.mss_sembrar_base <- function(s, viene_de, lote, id, barrido_id, pestana, cb, google, listas = list(), fijos = list()) {
+  existentes <- names(google(.monitoreo_sheets_tab_map(.monitoreo_sheets_metadata(id))))
+  if (pestana %in% existentes) return(list(list(hoja = pestana, accion = "respetada", filas = 0L)))
+  hojas <- list()
+  dentro <- identical(id, barrido_id)
+  # La pestaña del barrido de la campaña de la que viene la base (una por telefónica en el mismo documento).
+  hoja_barrido <- .mbs_pestana_de(s, viene_de)
+  cab_barrido <- .mss_cabecera_del_barrido(barrido_id, google, hoja_barrido)
+  k_llave <- match(cb$llave, cab_barrido)
+  if (is.na(k_llave)) {
+    stop_api(409, "E_COLLECTION_SUPERVISION_SHEETS_SIN_LLAVE",
+             sprintf("La pestaña \"%s\" no tiene la columna \"%s\": sin ella no se encuentra a nadie.", hoja_barrido, cb$llave))
+  }
+  columnas <- cb$todas
+  google(.monitoreo_sheets_batch_update(id, list(list(addSheet = list(properties = list(title = pestana))))))
+  sep <- .mss_separador(id, pestana, google)
+  url_b <- if (dentro) NULL else .mss_url(barrido_id)
+  letra <- function(nombre) { k <- match(nombre, cab_barrido); if (is.na(k)) NA_character_ else openxlsx::int2col(k) }
+  filas <- lapply(seq_along(lote$casos), function(i) {
+    caso <- lote$casos[[i]]
+    fila <- i + 1L
+    supervisor <- vapply(cb$fijas, function(f) .mtf_txt(fijos[[f]]), "")
+    # El apóstrofo deja la llave y la fecha como texto: USER_ENTERED se comería el cero de "00123".
+    c(paste0("'", caso$llave), paste0("'", caso$responsable), paste0("'", caso$fecha_llamada),
+      vapply(cb$barrido, function(b) {
+        l <- letra(b)
+        if (is.na(l)) "" else .mss_formula(url_b, openxlsx::int2col(k_llave), l, fila, sep, hoja_barrido)
+      }, ""),
+      rep("", length(cb$resultados)), unname(supervisor))
+  })
+  # Sin nombres: una fila con nombres viajaría como objeto JSON y Google la rechaza.
+  valores <- c(list(as.list(unname(columnas))), lapply(filas, function(f) as.list(unname(f))))
+  google(.monitoreo_google_api(
+    paste0(.monitoreo_sheets_api_base(id), "/values:batchUpdate"), method = "POST",
+    body = list(valueInputOption = "USER_ENTERED", data = list(list(
+      range = .monitoreo_sheets_quote_sheet(pestana), majorDimension = "ROWS", values = valores)))))
+  hojas[[length(hojas) + 1L]] <- list(hoja = pestana, accion = "sembrada", filas = length(filas))
+  if (length(listas) && length(filas)) .mss_validar_listas(id, pestana, columnas, length(filas), listas, google)
+  # Donde se pulsa "Permitir acceso": el IMPORTRANGE desnudo, sin IFERROR que lo esconda.
+  if (!dentro && !.MSS_HOJA_ACCESO %in% existentes) {
+    google(.monitoreo_sheets_batch_update(id, list(list(addSheet = list(properties = list(title = .MSS_HOJA_ACCESO))))))
+    google(.monitoreo_google_api(
+      paste0(.monitoreo_sheets_api_base(id), "/values:batchUpdate"), method = "POST",
+      body = list(valueInputOption = "USER_ENTERED", data = list(list(
+        range = .monitoreo_sheets_quote_sheet(.MSS_HOJA_ACCESO), majorDimension = "ROWS",
+        values = list(list("Si la celda de abajo dice #REF!, pásale el cursor y pulsa \"Permitir acceso\": así la supervisión trae nombre y teléfono del barrido."),
+                      list(sprintf("=IMPORTRANGE(\"%s\"%s\"%s!%s1\")", url_b, sep, .monitoreo_sheets_quote_sheet(hoja_barrido), openxlsx::int2col(k_llave)))))))))
+    hojas[[length(hojas) + 1L]] <- list(hoja = .MSS_HOJA_ACCESO, accion = "sembrada", filas = 1L)
+  }
+  hojas
+}
+
+# Las listas cerradas de la pestaña recién sembrada (validación de datos de Google), sobre las filas de casos.
+.mss_validar_listas <- function(id, pestana, columnas, n, listas, google) {
+  sheet_id <- google(.monitoreo_sheets_tab_map(.monitoreo_sheets_metadata(id)))[[pestana]]$sheet_id
+  if (is.null(sheet_id) || is.na(sheet_id)) {
+    stop_api(502, "E_COLLECTION_BARRIDO_SHEETS_GOOGLE", sprintf("Google no devolvió la pestaña \"%s\" recién creada.", pestana))
+  }
+  pedidos <- lapply(names(listas), function(nombre) {
+    k <- match(nombre, columnas)
+    if (is.na(k)) stop(sprintf("La lista de %s no tiene columna en la base.", nombre), call. = FALSE)
+    list(setDataValidation = list(
+      range = list(sheetId = sheet_id, startRowIndex = 1L, endRowIndex = n + 1L, startColumnIndex = k - 1L, endColumnIndex = k),
+      rule = list(condition = list(type = "ONE_OF_LIST", values = lapply(listas[[nombre]], function(v) list(userEnteredValue = v))),
+                  strict = TRUE, showCustomUi = TRUE)))
+  })
+  google(.monitoreo_sheets_batch_update(id, pedidos))
+  invisible(TRUE)
+}
+
+# La hoja Links del libro de supervisión: el formulario del supervisor y la encuesta. Se crea solo si se declaró
+# alguno de los dos y no existe ya (una hoja Links que el equipo armó no se toca).
+.mss_sembrar_links <- function(id, links, google) {
+  if (!any(nzchar(links))) return(NULL)
+  existentes <- names(google(.monitoreo_sheets_tab_map(.monitoreo_sheets_metadata(id))))
+  if ("Links" %in% existentes) return(list(hoja = "Links", accion = "respetada", filas = 0L))
+  google(.monitoreo_sheets_batch_update(id, list(list(addSheet = list(properties = list(title = "Links"))))))
+  valores <- c(list(list("Enlace", "Dirección")), lapply(names(links), function(k) list(k, unname(links[[k]]))))
+  google(.monitoreo_google_api(
+    paste0(.monitoreo_sheets_api_base(id), "/values:batchUpdate"), method = "POST",
+    body = list(valueInputOption = "RAW", data = list(list(range = .monitoreo_sheets_quote_sheet("Links"), majorDimension = "ROWS",
+                                                          values = valores)))))
+  list(hoja = "Links", accion = "sembrada", filas = length(links))
 }

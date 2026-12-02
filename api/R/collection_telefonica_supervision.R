@@ -1,0 +1,409 @@
+# collection_telefonica_supervision.R — Material de campo › Telefónica › Supervisión (ADR 0155 §2, etapa 6). Los
+# endpoints viven en router_telefonica_supervision.R.
+#
+# Material define los cortes de supervisión de cada campaña telefónica, siempre fechados: un corte cubre las
+# encuestas de unos días (fechas ISO, inclusivas) y cada encuesta va en un solo corte. Al cerrarse un corte,
+# Monitoreo elige sus casos (POST /api/monitoreo/telefonico/supervision/ronda con `corte_id`; el 30 % por operador
+# con mínimo 1, más sospechosos y marcados) y publica el lote con el motivo de cada caso; aquí se arma la base del
+# supervisor de ese corte, en Excel o en Sheets, con las columnas elegidas (collection_supervision_base.R) y las
+# siete del supervisor al final (MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR).
+#
+# Clave de sesión `material_telefonica_supervision` (persistible, sin datos personales):
+#   list(schema = "material_telefonica_supervision/v1", por_campana = list(<id telefónica> = list(
+#     revision, cortes = list(list(id = "corte-<desde>", desde, hasta, creado_en, generada)),
+#     libro = "aparte" | "dentro", formulario, encuesta, spreadsheet_id)))
+# `generada` (o NULL): list(tipo = "excel" | "sheets", file_id | spreadsheet_id, pestana, lote_id, en). El nombre
+# visible ("Corte I", "Corte II", ...) sale del orden de `desde` al leer; nunca se guarda. En las respuestas, lo que
+# no hay viaja como NA, que el serializador de la API escribe null.
+
+MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
+.MTS_CLAVE <- "material_telefonica_supervision"
+.MTS_LIBROS <- c("aparte", "dentro")
+.MTS_ESTADOS <- c(proximo = "Próximo", en_curso = "Encuestas en curso",
+                  esperando_monitoreo = "Esperando la selección de Monitoreo", lista = "Lista para generar",
+                  generada = "Generada")
+# Los motivos que publica el lote de Monitoreo por caso (monitoreo_supervision_lotes.R).
+.MTS_MOTIVOS <- c("sorteo", "sospecha", "marcado")
+.MTS_MAX_CORTES <- 200L
+.MTS_ENLACE_MAX <- 500L
+.MTS_ENTRA <- list(`¿Entra en supervisión?` = "Sí")
+
+# ---- Lectura ----------------------------------------------------------------------------------------------
+
+# Una fecha AAAA-MM-DD válida, o NA.
+.mts_fecha <- function(x) {
+  t <- .mtf_txt(x)
+  if (!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", t)) return(as.Date(NA))
+  d <- suppressWarnings(as.Date(t, format = "%Y-%m-%d"))
+  if (is.na(d) || !identical(format(d, "%Y-%m-%d"), t)) as.Date(NA) else d
+}
+
+.mts_almacen <- function(s) {
+  x <- s[[.MTS_CLAVE]]
+  if (!is.list(x) || !identical(.mtf_txt(x$schema), MATERIAL_TELEFONICA_SUPERVISION_SCHEMA)) {
+    return(list(schema = MATERIAL_TELEFONICA_SUPERVISION_SCHEMA, por_campana = list()))
+  }
+  if (!is.list(x$por_campana)) x$por_campana <- list()
+  x
+}
+
+.mts_corte_leer <- function(k) {
+  if (!is.list(k)) return(NULL)
+  desde <- .mts_fecha(k$desde)
+  hasta <- .mts_fecha(k$hasta)
+  if (is.na(desde) || is.na(hasta)) return(NULL)
+  list(id = paste0("corte-", format(desde)), desde = format(desde), hasta = format(hasta), creado_en = .mtf_txt(k$creado_en),
+       generada = if (is.list(k$generada) && length(k$generada)) k$generada else NULL)
+}
+
+# La configuración de supervisión de una campaña, normalizada; los cortes en orden de `desde`.
+.mts_config <- function(s, campaign_id) {
+  c_ <- .mts_almacen(s)$por_campana[[campaign_id]]
+  if (!is.list(c_)) c_ <- list()
+  crudos <- if (is.list(c_$cortes)) c_$cortes else list()
+  cortes <- Filter(Negate(is.null), lapply(crudos, .mts_corte_leer))
+  if (length(cortes)) cortes <- cortes[order(vapply(cortes, `[[`, "", "desde"))]
+  libro <- .mtf_txt(c_$libro)
+  list(revision = max(0L, suppressWarnings(as.integer(.mtf_txt(c_$revision))), na.rm = TRUE),
+       cortes = cortes, libro = if (libro %in% .MTS_LIBROS) libro else "aparte",
+       formulario = .mtf_txt(c_$formulario), encuesta = .mtf_txt(c_$encuesta),
+       spreadsheet_id = .mtf_txt(c_$spreadsheet_id), descartados = length(crudos) - length(cortes))
+}
+
+.mts_nombre <- function(i) paste("Corte", as.character(utils::as.roman(i)))
+
+.mts_fechas <- function(k) sprintf("del %s al %s", format(as.Date(k$desde), "%d-%m"), format(as.Date(k$hasta), "%d-%m"))
+
+# El lote que Monitoreo publicó para un corte de una campaña: se cruza por campaña y `corte_id`, nunca por fechas.
+.mts_lote_de <- function(s, campaign_id, corte_id) {
+  Find(function(l) identical(.mtf_txt(l$corte_id), corte_id) && identical(.mtf_txt(l$campana_origen), campaign_id), .msup_lotes(s))
+}
+
+# Casos por motivo. Un motivo fuera de la lista es un lote que este Material no sabe leer: falla con su causa.
+.mts_por_motivo <- function(casos) {
+  motivo <- vapply(casos, function(c) .mtf_txt(c$motivo), "")
+  fuera <- setdiff(unique(motivo), .MTS_MOTIVOS)
+  if (length(fuera)) {
+    stop(sprintf("El lote de Monitoreo trae motivos que Material no conoce: %s.", paste(fuera, collapse = ", ")), call. = FALSE)
+  }
+  as.list(stats::setNames(vapply(.MTS_MOTIVOS, function(m) sum(motivo == m), integer(1)), .MTS_MOTIVOS))
+}
+
+.mts_estado <- function(k, lote, hoy) {
+  if (!is.null(k$generada)) return("generada")
+  if (hoy < as.Date(k$desde)) return("proximo")
+  if (hoy <= as.Date(k$hasta)) return("en_curso")
+  if (is.null(lote)) "esperando_monitoreo" else "lista"
+}
+
+.mts_publica <- function(s, campaign_id, cfg, hoy = Sys.Date()) {
+  hoy <- as.Date(hoy)
+  cortes <- lapply(seq_along(cfg$cortes), function(i) {
+    k <- cfg$cortes[[i]]
+    lote <- .mts_lote_de(s, campaign_id, k$id)
+    estado <- .mts_estado(k, lote, hoy)
+    list(id = k$id, nombre = .mts_nombre(i), fechas = .mts_fechas(k), desde = k$desde, hasta = k$hasta,
+         creado_en = k$creado_en, estado = estado, estado_texto = unname(.MTS_ESTADOS[[estado]]),
+         casos = if (is.null(lote)) NA else length(lote$casos),
+         por_motivo = if (is.null(lote)) NA else .mts_por_motivo(lote$casos),
+         lote_id = if (is.null(lote)) NA else lote$lote_id,
+         generada = k$generada %||% NA)
+  })
+  avisos <- if (cfg$descartados > 0L) {
+    list(sprintf("%d %s guardado sin fechas válidas no se muestra.", cfg$descartados,
+                 if (cfg$descartados == 1L) "corte" else "cortes"))
+  } else list()
+  list(ok = TRUE, campaign_id = campaign_id, schema = MATERIAL_TELEFONICA_SUPERVISION_SCHEMA, revision = cfg$revision,
+       hoy = format(hoy), cortes = cortes, libro = cfg$libro, formulario = cfg$formulario, encuesta = cfg$encuesta,
+       spreadsheet_id = if (nzchar(cfg$spreadsheet_id)) cfg$spreadsheet_id else NA,
+       estados = as.list(.MTS_ESTADOS), avisos = avisos)
+}
+
+#' Los cortes de supervisión de una campaña telefónica, con su estado calculado a la fecha `hoy`.
+#' @keywords internal
+collection_telefonica_supervision_get <- function(sid, campaign_id = NULL, hoy = Sys.Date()) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  .mts_publica(s, hit$entry$id, .mts_config(s, hit$entry$id), hoy)
+}
+
+# ---- Escritura --------------------------------------------------------------------------------------------
+
+.mts_problema <- function(campo, problema, mensaje, indice = NULL) {
+  c(list(campo = campo, problema = problema, mensaje = mensaje), if (!is.null(indice)) list(indice = indice))
+}
+
+# Valida los cortes pedidos y devuelve list(cortes, problemas). `nombres`: id → nombre visible de los guardados, para
+# decir con cuál se cruza uno nuevo.
+.mts_validar_cortes <- function(cortes, nombres = character(0)) {
+  if (!is.list(cortes)) {
+    return(list(cortes = list(), problemas = list(.mts_problema("cortes", "forma", "Los cortes llegan como una lista de fechas."))))
+  }
+  if (length(cortes) > .MTS_MAX_CORTES) {
+    return(list(cortes = list(), problemas = list(.mts_problema("cortes", "demasiados",
+                                                                 sprintf("Una campaña lleva hasta %d cortes.", .MTS_MAX_CORTES)))))
+  }
+  problemas <- list()
+  validos <- list()
+  for (i in seq_along(cortes)) {
+    k <- cortes[[i]]
+    desde <- .mts_fecha((k %||% list())$desde)
+    hasta <- .mts_fecha((k %||% list())$hasta)
+    if (is.na(desde) || is.na(hasta)) {
+      problemas[[length(problemas) + 1L]] <- .mts_problema("cortes", "fecha_invalida", "Cada corte lleva sus dos fechas en AAAA-MM-DD.", i)
+      next
+    }
+    if (hasta < desde) {
+      problemas[[length(problemas) + 1L]] <- .mts_problema("cortes", "al_reves", "La fecha final va después de la inicial", i)
+      next
+    }
+    validos[[length(validos) + 1L]] <- list(indice = i, desde = desde, hasta = hasta, id = paste0("corte-", format(desde)))
+  }
+  if (length(validos)) validos <- validos[order(vapply(validos, function(v) as.numeric(v$desde), 0))]
+  # Cada encuesta va en un solo corte: dos cortes no comparten ningún día.
+  for (a in seq_along(validos)) for (b in seq_along(validos)) {
+    if (b <= a) next
+    va <- validos[[a]]; vb <- validos[[b]]
+    if (va$desde <= vb$hasta && vb$desde <= va$hasta) {
+      # El que ya estaba guardado da el nombre; si los dos son nuevos, el orden de la lista pedida.
+      otro <- if (vb$id %in% names(nombres) && !va$id %in% names(nombres)) vb else va
+      nuevo <- if (identical(otro, va)) vb else va
+      nombre <- if (otro$id %in% names(nombres)) nombres[[otro$id]] else .mts_nombre(match(otro$id, vapply(validos, `[[`, "", "id")))
+      problemas[[length(problemas) + 1L]] <- .mts_problema(
+        "cortes", "cruce", sprintf("Esas fechas se cruzan con el %s: cada encuesta va en un solo corte", nombre), nuevo$indice)
+    }
+  }
+  list(cortes = validos, problemas = problemas)
+}
+
+.mts_validar_enlace <- function(x, campo, rotulo) {
+  v <- .mtf_txt(x)
+  if (!nzchar(v)) return(NULL)
+  if (nchar(v) > .MTS_ENLACE_MAX || !grepl("^https?://[^[:space:]]+$", v)) {
+    return(.mts_problema(campo, "enlace", sprintf("%s va como un enlace que empieza con https://.", rotulo)))
+  }
+  NULL
+}
+
+.mts_guardar <- function(sid, campaign_id, valor) {
+  x <- .mts_almacen(session_get(sid))
+  x$por_campana[[campaign_id]] <- valor
+  session_set(sid, "material_telefonica_supervision", x)  # literal: el censo de session_schema.R la busca así
+  invisible(TRUE)
+}
+
+# La forma guardada de una configuración leída (sin los campos derivados).
+.mts_a_guardar <- function(cfg) {
+  list(revision = cfg$revision,
+       cortes = lapply(cfg$cortes, function(k) list(id = k$id, desde = k$desde, hasta = k$hasta, creado_en = k$creado_en,
+                                                    generada = k$generada)),
+       libro = cfg$libro, formulario = cfg$formulario, encuesta = cfg$encuesta, spreadsheet_id = cfg$spreadsheet_id,
+       updated_at = .collection_now_iso())
+}
+
+#' Guarda los cortes (la lista entera), dónde va la base y los dos enlaces de la hoja Links.
+#' @keywords internal
+collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expected_revision = NULL, cortes = NULL, libro = NULL,
+                                                  formulario = NULL, encuesta = NULL, hoy = Sys.Date()) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  id <- hit$entry$id
+  actual <- .mts_config(s, id)
+  esperada <- suppressWarnings(as.integer(.mtf_txt(expected_revision)))
+  if (is.na(esperada) || !identical(esperada, actual$revision)) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_SUPERVISION_STALE", "Los cortes cambiaron desde que se abrió la pantalla.",
+             details = list(expected = if (is.na(esperada)) NULL else esperada, current = actual$revision))
+  }
+  problemas <- list()
+  nuevo <- actual
+  if (!is.null(libro)) {
+    l <- .mtf_txt(libro)
+    if (l %in% .MTS_LIBROS) nuevo$libro <- l
+    else problemas[[length(problemas) + 1L]] <- .mts_problema("libro", "libro", "La base va dentro del libro de la ronda o en un libro aparte.")
+  }
+  for (campo in c("formulario", "encuesta")) {
+    valor <- if (campo == "formulario") formulario else encuesta
+    if (is.null(valor)) next
+    p <- .mts_validar_enlace(valor, campo, if (campo == "formulario") "El formulario del supervisor" else "La encuesta")
+    if (is.null(p)) nuevo[[campo]] <- .mtf_txt(valor) else problemas[[length(problemas) + 1L]] <- p
+  }
+  if (!is.null(cortes)) {
+    nombres <- stats::setNames(vapply(seq_along(actual$cortes), .mts_nombre, ""), vapply(actual$cortes, `[[`, "", "id"))
+    v <- .mts_validar_cortes(cortes, nombres)
+    problemas <- c(problemas, v$problemas)
+    if (!length(v$problemas)) {
+      previos <- stats::setNames(actual$cortes, vapply(actual$cortes, `[[`, "", "id"))
+      ids <- vapply(v$cortes, `[[`, "", "id")
+      # Un corte que Monitoreo ya eligió o cuya base ya se generó no se borra ni cambia de fechas.
+      for (k in actual$cortes) {
+        p <- Find(function(x) identical(x$id, k$id), v$cortes)
+        en_uso <- !is.null(k$generada) || !is.null(.mts_lote_de(s, id, k$id))
+        if (en_uso && (is.null(p) || !identical(format(p$hasta), k$hasta))) {
+          stop_api(409, "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO",
+                   sprintf("El %s ya tiene la selección de Monitoreo o su base: no se borra ni cambia de fechas.", nombres[[k$id]]),
+                   details = list(corte = k$id))
+        }
+      }
+      ahora <- .collection_now_iso()
+      nuevo$cortes <- lapply(v$cortes, function(x) {
+        previo <- previos[[x$id]]
+        list(id = x$id, desde = format(x$desde), hasta = format(x$hasta),
+             creado_en = if (is.null(previo)) ahora else previo$creado_en,
+             generada = if (is.null(previo) || !identical(previo$hasta, format(x$hasta))) NULL else previo$generada)
+      })
+    }
+  }
+  if (length(problemas)) {
+    stop_api(422, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA", problemas[[1]]$mensaje, details = list(problemas = problemas))
+  }
+  nuevo$revision <- actual$revision + 1L
+  .mts_guardar(sid, id, .mts_a_guardar(nuevo))
+  collection_telefonica_supervision_get(sid, id, hoy)
+}
+
+# ---- Casos y base del supervisor --------------------------------------------------------------------------
+
+.mts_corte <- function(cfg, corte) {
+  id <- .mtf_txt(corte)
+  i <- match(id, vapply(cfg$cortes, `[[`, "", "id"))
+  if (is.na(i)) {
+    stop_api(404, "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_NO_EXISTE", "Ese corte no existe en la campaña.",
+             details = list(corte = id))
+  }
+  c(cfg$cortes[[i]], list(nombre = .mts_nombre(i)))
+}
+
+#' Los casos que Monitoreo eligió para un corte, con su motivo. Sin selección todavía, la lista vacía.
+#' @keywords internal
+collection_telefonica_supervision_casos <- function(sid, campaign_id = NULL, corte = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  k <- .mts_corte(.mts_config(s, hit$entry$id), corte)
+  lote <- .mts_lote_de(s, hit$entry$id, k$id)
+  casos <- if (is.null(lote)) list() else lapply(lote$casos, function(c) list(
+    llave = c$llave, responsable = c$responsable, fecha = c$fecha_llamada, motivo = c$motivo,
+    detalle = if (nzchar(.mtf_txt(c$detalle))) c$detalle else NA))
+  list(ok = TRUE, campaign_id = hit$entry$id, corte = k$id, nombre = k$nombre, fechas = .mts_fechas(k),
+       seleccionado = !is.null(lote), lote_id = if (is.null(lote)) NA else lote$lote_id, casos = casos,
+       por_motivo = if (is.null(lote)) NA else .mts_por_motivo(lote$casos))
+}
+
+# Lo que comparten el Excel y el Sheets de un corte: la campaña, el corte, su lote y las columnas.
+.mts_contexto_base <- function(sid, campaign_id, corte) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  cfg <- .mts_config(s, hit$entry$id)
+  k <- .mts_corte(cfg, corte)
+  lote <- .mts_lote_de(s, hit$entry$id, k$id)
+  if (is.null(lote)) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",
+             sprintf("Monitoreo todavía no eligió los casos del %s: la base se arma con su selección.", k$nombre),
+             details = list(corte = k$id))
+  }
+  col <- collection_supervision_columnas_get(sid, hit$entry$id)
+  list(s = s, id = hit$entry$id, name = hit$entry$name, cfg = cfg, k = k, lote = lote, col = col,
+       cb = .msup_columnas_de_la_base(col), pestana = paste("Supervisión", k$nombre))
+}
+
+.mts_links <- function(cfg) c(`Formulario del supervisor` = cfg$formulario, Encuesta = cfg$encuesta)
+
+.mts_marcar_generada <- function(sid, campaign_id, corte_id, generada, spreadsheet_id = NULL) {
+  cfg <- .mts_config(session_get(sid), campaign_id)
+  cfg$cortes <- lapply(cfg$cortes, function(k) { if (identical(k$id, corte_id)) k$generada <- generada; k })
+  if (!is.null(spreadsheet_id)) cfg$spreadsheet_id <- spreadsheet_id
+  .mts_guardar(sid, campaign_id, .mts_a_guardar(cfg))
+}
+
+#' El Excel de la base del supervisor de un corte: una fila por caso elegido por Monitoreo.
+#' @keywords internal
+collection_telefonica_supervision_excel <- function(sid, campaign_id = NULL, corte = NULL) {
+  x <- .mts_contexto_base(sid, campaign_id, corte)
+  n <- length(x$lote$casos)
+  completar <- c(x$cb$barrido, x$cb$resultados)
+  leeme <- c(
+    sprintf("Supervisión de %s, %s, encuestas %s", x$name, x$k$nombre, .mts_fechas(x$k)),
+    sprintf("%d %s elegidos por Monitoreo: %s.", n, if (n == 1L) "caso" else "casos", x$lote$criterio),
+    sprintf("%s, Enumerador y Fecha de la llamada salen de la selección de Monitoreo: no se cambian.", x$cb$llave),
+    if (length(completar)) sprintf("Las columnas en gris (%s) se completan desde el barrido y los resultados, buscando por %s.",
+                                   paste(completar, collapse = ", "), x$cb$llave),
+    sprintf("Las columnas en ámbar las llena el supervisor y Monitoreo lee tres: %s.",
+            paste(names(MATERIAL_SUPERVISION_LECTURA), collapse = ", "))
+  )
+  wb <- .msup_libro_excel(x$pestana, x$cb, x$lote$casos, listas = .msup_listas(x$col), leeme = leeme,
+                          control = c(campaign_id = x$id, corte_id = x$k$id, desde = x$k$desde, hasta = x$k$hasta,
+                                      lote_id = x$lote$lote_id),
+                          links = .mts_links(x$cfg), fijos = .MTS_ENTRA)
+  path <- tempfile(fileext = ".xlsx")
+  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  meta <- .register_output_file(sid, "supervision_base", path, detalle = x$k$nombre)
+  generada <- list(tipo = "excel", file_id = meta$file_id, pestana = x$pestana, lote_id = x$lote$lote_id, en = .collection_now_iso())
+  .mts_marcar_generada(sid, x$id, x$k$id, generada)
+  entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size, corte = x$k$id,
+                            casos = n, columnas = as.list(x$cb$todas), generada = generada), meta)
+}
+
+#' La base del supervisor de un corte en Sheets: con el libro "dentro", una pestaña en el Sheets del barrido; con el
+#' libro "aparte", en el documento de supervisión de la campaña. Una pestaña que ya existe no se toca.
+#' @keywords internal
+collection_telefonica_supervision_sheets <- function(sid, campaign_id = NULL, corte = NULL, enlace = NULL) {
+  x <- .mts_contexto_base(sid, campaign_id, corte)
+  barrido_id <- .mtf_txt((x$s$material_telefonica_sheets %||% list())$spreadsheet_id)
+  if (!nzchar(barrido_id)) {
+    stop_api(409, "E_COLLECTION_SUPERVISION_SHEETS_SIN_BARRIDO",
+             "Primero se construye el barrido en su Sheets (Telefónica, Barrido): la supervisión trae de ahí nombre y teléfono.")
+  }
+  pedido <- .monitoreo_extract_spreadsheet_id(.mtf_txt(enlace))
+  if (identical(x$cfg$libro, "dentro")) {
+    if (nzchar(pedido) && !identical(pedido, barrido_id)) {
+      stop_api(422, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA",
+               "Con la base dentro del libro de la ronda, la pestaña va en el Sheets del barrido y no en otro documento.",
+               details = list(problemas = list(.mts_problema("enlace", "libro_dentro", "La pestaña va en el Sheets del barrido."))))
+    }
+    id <- barrido_id
+  } else {
+    id <- if (nzchar(pedido)) pedido else x$cfg$spreadsheet_id
+    if (!nzchar(id)) {
+      stop_api(422, "E_COLLECTION_SUPERVISION_SHEETS_SIN_ENLACE", "Falta el enlace del Sheets de supervisión: un documento aparte del barrido.")
+    }
+    if (identical(id, barrido_id)) {
+      stop_api(409, "E_COLLECTION_SUPERVISION_SHEETS_ES_BARRIDO",
+               "Ese es el Sheets del barrido. Con la base en un libro aparte, la supervisión va en otro documento.",
+               details = list(spreadsheet_id = id))
+    }
+  }
+  hojas <- .mss_sembrar_base(x$s, x$id, x$lote, id, barrido_id, x$pestana, x$cb, .mss_google,
+                             listas = .msup_listas(x$col), fijos = .MTS_ENTRA)
+  links <- .mss_sembrar_links(id, .mts_links(x$cfg), .mss_google)
+  if (!is.null(links)) hojas[[length(hojas) + 1L]] <- links
+  generada <- list(tipo = "sheets", spreadsheet_id = id, pestana = x$pestana, lote_id = x$lote$lote_id, en = .collection_now_iso())
+  .mts_marcar_generada(sid, x$id, x$k$id, generada, spreadsheet_id = if (identical(x$cfg$libro, "aparte")) id)
+  list(ok = TRUE, campaign_id = x$id, corte = x$k$id, libro = x$cfg$libro, spreadsheet_id = id, url = .mss_url(id),
+       pestana = x$pestana, hojas = hojas, generada = generada)
+}
+
+# ---- Para Monitoreo ---------------------------------------------------------------------------------------
+
+#' Todos los cortes guardados, de todas las campañas telefónicas: Monitoreo resuelve aquí el `corte_id` que recibe.
+#' @keywords internal
+collection_telefonica_supervision_cortes <- function(s) {
+  x <- .mts_almacen(s)
+  unlist(lapply(names(x$por_campana), function(campana) {
+    lapply(.mts_config(s, campana)$cortes, function(k) list(campana = campana, id = k$id, desde = k$desde, hasta = k$hasta))
+  }), recursive = FALSE) %||% list()
+}
+
+# Las bases de corte construidas en Sheets, en la forma de collection_supervision_documentos() (Monitoreo las lee
+# por lote_id y pestaña).
+.mts_documentos <- function(s) {
+  x <- .mts_almacen(s)
+  out <- unlist(lapply(names(x$por_campana), function(campana) {
+    lapply(.mts_config(s, campana)$cortes, function(k) {
+      g <- k$generada
+      if (!is.list(g) || !identical(.mtf_txt(g$tipo), "sheets") || !nzchar(.mtf_txt(g$spreadsheet_id)) ||
+          !nzchar(.mtf_txt(g$lote_id))) return(NULL)
+      list(campaign_id = campana, corte_id = k$id, lote_id = .mtf_txt(g$lote_id), spreadsheet_id = .mtf_txt(g$spreadsheet_id),
+           pestana = .mtf_txt(g$pestana), construida_en = .mtf_txt(g$en))
+    })
+  }), recursive = FALSE)
+  Filter(Negate(is.null), out %||% list())
+}

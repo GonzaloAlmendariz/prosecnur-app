@@ -14,6 +14,35 @@
 
 .MSDM_COLUMNAS <- c("Código", "Observaciones del supervisor", "Estatus de la llamada de supervisión", "Veredicto")
 
+# Desde la etapa 6 (ADR 0155 §2) la base de cada corte trae las columnas del
+# supervisor con su nombre nuevo (MATERIAL_SUPERVISION_LECTURA: "Observaciones de
+# supervisión", "Status de la supervisión", "Status final"). Se lee primero el
+# nuevo y, si la pestaña no lo trae, el de antes; la tabla sale siempre con los
+# nombres de antes, que son los que guarda la ronda. Los encabezados se
+# comparan sin mayúsculas ni tildes.
+.msdm_columnas_leidas <- function(tabla) {
+  clave <- .monitoreo_text_key(names(tabla))
+  for (nuevo in names(MATERIAL_SUPERVISION_LECTURA)) {
+    viejo <- MATERIAL_SUPERVISION_LECTURA[[nuevo]]
+    k_nuevo <- match(.monitoreo_text_key(nuevo), clave)
+    if (is.na(k_nuevo)) next
+    k_viejo <- match(.monitoreo_text_key(viejo), clave)
+    if (!is.na(k_viejo)) {
+      tabla <- tabla[, -k_viejo, drop = FALSE]
+      clave <- clave[-k_viejo]
+      k_nuevo <- match(.monitoreo_text_key(nuevo), clave)
+    }
+    names(tabla)[[k_nuevo]] <- viejo
+  }
+  tabla
+}
+
+# Cómo se nombra una columna que falta: con su nombre nuevo y el de antes.
+.msdm_nombre_faltante <- function(viejo) {
+  nuevo <- names(MATERIAL_SUPERVISION_LECTURA)[MATERIAL_SUPERVISION_LECTURA == viejo]
+  if (length(nuevo)) sprintf("\"%s\" (o \"%s\")", nuevo[[1]], viejo) else sprintf("\"%s\"", viejo)
+}
+
 #' Los documentos de supervisión que Material ya construyó, por lote_id.
 #' @keywords internal
 .msdm_documentos <- function(s) {
@@ -54,10 +83,11 @@ monitoreo_supervision_leer_material <- function(rondas, documentos, valores_de, 
     # La llave va primera y se llama «Código» o como se llame la llave del
     # barrido (contrato con Hojas): sin «Código», la primera columna es la llave.
     if (ncol(tabla) && !"Código" %in% names(tabla)) names(tabla)[[1]] <- "Código"
+    tabla <- .msdm_columnas_leidas(tabla)
     faltan <- setdiff(.MSDM_COLUMNAS, names(tabla))
     if (length(faltan)) {
-      avisos <- c(avisos, sprintf("A «%s» le faltan las columnas %s; se leyó lo que trae.", pestana,
-                                  paste0("«", faltan, "»", collapse = ", ")))
+      avisos <- c(avisos, sprintf("A \"%s\" le faltan las columnas %s; se leyó lo que trae.", pestana,
+                                  paste(vapply(faltan, .msdm_nombre_faltante, ""), collapse = ", ")))
     }
     tabla <- tabla[, intersect(.MSDM_COLUMNAS, names(tabla)), drop = FALSE]
     rondas[[i]]$resultados <- .monitoreo_supervision_resultados_normalizar(list(

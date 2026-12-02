@@ -57,3 +57,23 @@ test_that("si la llave del barrido no se llama «Código», la primera columna e
   expect_identical(f$Código, "00123")
   expect_length(out$avisos, 0L)
 })
+
+test_that("la base de un corte se lee por sus columnas nuevas; si trae las dos, manda la nueva", {
+  docs <- list(`ronda-1` = list(lote_id = "ronda-1", spreadsheet_id = "SUP1", pestana = "Supervisión Corte I"))
+  # Las siete del supervisor (etapa 6), con un encabezado escrito con otra mayúscula.
+  nuevas <- function(id, pestana) list(
+    list("Código", "Enumerador", "Fecha de la llamada", "¿Entra en supervisión?", "Responsable de la supervisión",
+         "Status de la supervisión", "Intentos de supervisión", "Fecha de supervisión", "Observaciones de Supervisión", "Status final"),
+    list("P1", "Ana", "2026-11-24", "Sí", "Sup-01", "Efectivo", "2", "2026-11-27", "Confirmó la tarjeta", "Confirmada"))
+  out <- monitoreo_supervision_leer_material(rondas_fx(), docs, nuevas)
+  f <- out$rondas[[1]]$resultados$filas
+  expect_length(out$avisos, 0L)
+  expect_setequal(names(f), c("Código", "Observaciones del supervisor", "Estatus de la llamada de supervisión", "Veredicto"))
+  expect_identical(unlist(f[1, ]), c(`Código` = "P1", `Observaciones del supervisor` = "Confirmó la tarjeta",
+                                     `Estatus de la llamada de supervisión` = "Efectivo", Veredicto = "Confirmada")[names(f)])
+  ambas <- function(id, pestana) list(list("Código", "Veredicto", "Status final"), list("P1", "No contactado", "Confirmada"))
+  out2 <- monitoreo_supervision_leer_material(rondas_fx(), docs, ambas)
+  expect_identical(out2$rondas[[1]]$resultados$filas$Veredicto, "Confirmada")
+  # Sin la nueva ni la de antes, el aviso nombra las dos.
+  expect_match(out2$avisos, "\"Observaciones de supervisión\" (o \"Observaciones del supervisor\")", fixed = TRUE)
+})
