@@ -279,14 +279,27 @@
     .explorar_repeat_choice_labels(inst_madre, conductor)
   }, error = function(e) character(0))
   out <- rotulos
-  for (codigo in unique(codigos[!is.na(codigos) & nzchar(codigos)])) {
+  unicos <- unique(codigos[!is.na(codigos) & nzchar(codigos)])
+  rotulo_de <- stats::setNames(character(length(unicos)), unicos)
+  for (codigo in unicos) {
     filas <- !is.na(codigos) & codigos == codigo
     canonica <- if (codigo %in% names(canonicas)) as.character(canonicas[[codigo]]) else ""
-    out[filas] <- if (!is.na(canonica) && nzchar(trimws(canonica))) {
+    observados <- unique(rotulos[filas & !is.na(rotulos) & nzchar(rotulos)])
+    rotulo_de[[codigo]] <- if (!is.na(canonica) && nzchar(trimws(canonica))) {
       canonica
+    } else if (length(observados) == 1L) {
+      observados
     } else {
-      .explorar_repeat_observed_label(codigo, codigos, rotulos)
+      # Sin etiqueta en la lista y con textos distintos (una "otra" escrita a
+      # mano): el código, no el texto de una sola fila.
+      codigo
     }
+  }
+  # Dos códigos con el mismo rótulo no se juntan: se distinguen por su código.
+  repetidos <- names(which(table(rotulo_de) > 1L))
+  for (codigo in unicos) {
+    if (rotulo_de[[codigo]] %in% repetidos) rotulo_de[[codigo]] <- sprintf("%s (%s)", rotulo_de[[codigo]], codigo)
+    out[!is.na(codigos) & codigos == codigo] <- rotulo_de[[codigo]]
   }
   out
 }
@@ -333,6 +346,18 @@
   # sí/no con 1/0 no puede llamar "Sí" al servicio 1): se queda el rótulo observado.
   if (max(cubre) < 1) return(var)
   candidatas[[which.max(cubre)]]
+}
+
+#' Texto de base de una apertura por servicio: "ACNUR, 372 registros de 350
+#' encuestados". Con coma y no entre paréntesis, porque el nombre del servicio
+#' puede traer los suyos ("Socios en Salud (SES)").
+#' @keywords internal
+.repeat_base_de_servicio <- function(servicio, n_registros, n_encuestados = NA_integer_) {
+  fmt <- function(x) format(as.integer(x), big.mark = ",", trim = TRUE)
+  conteo <- function(n, uno, varios) paste(fmt(n), if (identical(as.integer(n), 1L)) uno else varios)
+  texto <- paste0(servicio, ", ", conteo(n_registros, "registro", "registros"))
+  if (!is.na(n_encuestados)) texto <- paste0(texto, " de ", conteo(n_encuestados, "encuestado", "encuestados"))
+  texto
 }
 
 #' Reemplaza el marcador `${current_label}` en las etiquetas de la columna
@@ -445,6 +470,16 @@
 
   secciones <- list()
   secciones[["Servicios evaluados"]] <- service_col
+  # ADR 0157: la base de cada apertura son los registros de SU servicio, no los
+  # de toda la tabla. Va por pregunta (`notas$base_por_pregunta`).
+  bases_por_variable <- character(0)
+  # Persona: `_submission__id` primero; `_parent_index` solo es único dentro de una descarga.
+  llave <- intersect(c("_submission__id", "_parent_index"), names(data))[1]
+  personas_en <- function(filas) {
+    if (is.na(llave)) return(NA_integer_)
+    v <- data[[llave]][filas]
+    length(unique(v[!is.na(v) & nzchar(as.character(v))]))
+  }
 
   # Orden de servicios por frecuencia (desc), estable.
   tab <- sort(table(svc[!is.na(svc) & nzchar(svc)]), decreasing = TRUE)
@@ -467,11 +502,14 @@
       # El título de la apertura nombra su servicio en lugar del marcador del formulario.
       inst <- .repeat_rotular_servicio(inst, newn, S, service_col)
       sec_vars <- c(sec_vars, newn)
+      # La base de cada pregunta son los registros del servicio que la respondieron:
+      # con un `relevant` dentro del servicio es menor que el total del servicio.
+      bases_por_variable[[newn]] <- .repeat_base_de_servicio(S, sum(resp & en_S), personas_en(resp & en_S))
     }
     if (length(sec_vars)) secciones[[S]] <- sec_vars
   }
 
-  list(data = data, inst = inst, secciones = secciones)
+  list(data = data, inst = inst, secciones = secciones, bases_por_variable = bases_por_variable)
 }
 
 #' PARTE B — plan de frecuencias de la hija DESGLOSADO POR SERVICIO. Devuelve

@@ -104,7 +104,24 @@
   inst_madre <- if (nzchar(padre)) ((s %||% list())$rp_inst_sources %||% list())[[padre]] else NULL
   notas$base_defecto <- .cruces_grano_base_texto(list(
     n_instancias = grain$n_instancias, n_personas = grain$n_personas,
-    unidad = .analitica_repeat_unidad(inst_madre, grain$repeat_group %||% "")
+    # Sin el marcador de la etiqueta dinámica ("…: ${current_label}"), ADR 0157.
+    unidad = .analitica_td_rotulo(.analitica_repeat_unidad(inst_madre, grain$repeat_group %||% ""), "")
   ))
+  notas
+}
+
+#' Base de cada apertura por servicio (ADR 0157): los registros de su servicio.
+#'
+#' Se escribe en `base_por_pregunta` solo donde el estudio no escribió un texto
+#' propio para esa pregunta: el texto del estudio sigue mandando.
+#' @keywords internal
+.frecuencias_notas_por_servicio <- function(notas, bases_por_variable) {
+  if (!length(bases_por_variable)) return(notas)
+  propias <- as.list(notas$base_por_pregunta %||% list())
+  for (v in names(bases_por_variable)) {
+    actual <- if (v %in% names(propias)) as.character(propias[[v]])[1] else ""
+    if (is.na(actual) || !nzchar(trimws(actual))) propias[[v]] <- unname(bases_por_variable[[v]])
+  }
+  notas$base_por_pregunta <- propias
   notas
 }

@@ -174,3 +174,63 @@ test_that("una columna de opción pertenece a su pregunta", {
   expect_identical(.analitica_td_es_de(c("srv_temas/legal", "srv_temas.legal", "srv_temas", "nombre"), "srv_temas"),
                    c(TRUE, TRUE, TRUE, FALSE))
 })
+
+.ata_fixture_cerradas <- function() {
+  survey <- data.frame(
+    type = c("select_one sx", "begin_repeat", "select_one yesno", "end_repeat"),
+    name = c("sexo", "rep_items", "ok", "rep_items"),
+    label = c("Sexo", "Servicio recibido", "¿Le sirvió?", ""),
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  choices <- data.frame(list_name = c("yesno", "yesno", "sx", "sx"), name = c("1", "0", "1", "2"),
+                        label = c("Sí", "No", "Hombre", "Mujer"), stringsAsFactors = FALSE, check.names = FALSE)
+  parent <- data.frame(`_index` = 1:4, `_id` = letters[1:4], sexo = c("1", "2", "1", "2"),
+                       stringsAsFactors = FALSE, check.names = FALSE)
+  child <- data.frame(ok = c("1", "0", "1", "1", "0", "1"), `_parent_index` = c(1L, 1L, 2L, 3L, 4L, 4L),
+                      `_index` = 1:6, stringsAsFactors = FALSE, check.names = FALSE)
+  inst_path <- tempfile(fileext = ".xlsx"); data_path <- tempfile(fileext = ".xlsx")
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "survey"); openxlsx::writeData(wb, "survey", survey)
+  openxlsx::addWorksheet(wb, "choices"); openxlsx::writeData(wb, "choices", choices)
+  openxlsx::saveWorkbook(wb, inst_path, overwrite = TRUE)
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "datos"); openxlsx::writeData(wb, "datos", parent)
+  openxlsx::addWorksheet(wb, "rep_items"); openxlsx::writeData(wb, "rep_items", child)
+  openxlsx::saveWorkbook(wb, data_path, overwrite = TRUE)
+  sid <- session_create()
+  save_upload(sid, "xlsform", "form.xlsx", readBin(inst_path, "raw", file.info(inst_path)$size))
+  save_upload(sid, "data", "respuestas.xlsx", readBin(data_path, "raw", file.info(data_path)$size))
+  estudio_init_default_base(sid)
+  unlink(c(inst_path, data_path), force = TRUE)
+  sid
+}
+
+test_that("Frecuencias de una pregunta del repeat pedida desde la encuesta se calcula en su tabla", {
+  sid <- .ata_fixture_cerradas()
+  on.exit(session_delete(sid), add = TRUE)
+  expect_identical(estudio_active_base(sid), "default")
+  p <- analitica_frecuencias_preview(sid, variables = c("ok", "sexo"))
+  vars <- vapply(p$tablas, function(x) as.character(x$variable), "")
+  expect_true("sexo" %in% vars)
+  de_tabla <- Filter(function(x) identical(x$tabla$clave, "rep_items"), p$tablas)
+  expect_gt(length(de_tabla), 0L)
+  expect_false("ok" %in% vapply(p$sin_tabla, function(x) as.character(x$variable), ""))
+  expect_identical(estudio_active_base(sid), "default")
+})
+
+test_that("Cruces no junta los servicios de una pregunta del repeat: la deja sin tabla y lo avisa", {
+  sid <- .ata_fixture_cerradas()
+  on.exit(session_delete(sid), add = TRUE)
+  cfg <- .analitica_get_config(sid)
+  cfg$grupos_recod <- NULL
+  cfg$cruces$cruces_vars <- list(list(name = "sexo"))
+  .analitica_config_set(sid, cfg)
+  p <- analitica_cruces_preview(sid, variables = c("ok"))
+  expect_length(Filter(function(x) identical(x$tabla$clave, "rep_items"), p$tablas), 0L)
+  motivos <- vapply(p$sin_tabla, function(x) as.character(x$motivo), "")
+  expect_identical(unname(motivos[vapply(p$sin_tabla, function(x) x$variable, "") == "ok"]), "grupo_que_se_repite")
+  codigos <- vapply(p$avisos, function(a) a$codigo, "")
+  expect_true("repeat_sin_cruce_por_servicio" %in% codigos)
+  expect_false("variables_sin_tabla" %in% codigos)
+  expect_identical(estudio_active_base(sid), "default")
+})

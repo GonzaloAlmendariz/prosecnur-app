@@ -192,14 +192,44 @@ analitica_frecuencias_preview_de_tablas <- function(sid, madre, res, variables, 
     faltan <- vapply(r$sin_tabla, function(x) as.character(x$variable), character(1))
     encontradas <- c(encontradas, setdiff(suyas, faltan))
     meta <- bases[[clave]] %||% list()
+    servicio <- if ("current_label" %in% names(args$data)) as.character(args$data$current_label) else NULL
     for (tb in r$tablas) {
       tb$tabla <- list(clave = clave, grupo = as.character(meta$repeat_group %||% "")[1])
+      # La base de una apertura se lee sobre los registros de su servicio, no los de toda la tabla.
+      nombre_sec <- as.character((tb$seccion %||% list())$nombre %||% "")[1]
+      if (!is.null(servicio) && !is.na(nombre_sec) && nzchar(nombre_sec) && nombre_sec %in% servicio && is.list(tb$base)) {
+        filas <- !is.na(servicio) & servicio == nombre_sec
+        tb$base$de <- .frecuencias_base_con_peso(args$data[filas, , drop = FALSE])
+      }
+      if (is.list(tb$base)) tb$base$unidad <- "registro"
       res$tablas[[length(res$tablas) + 1L]] <- tb
     }
   }
   if (length(encontradas)) {
     res$sin_tabla <- Filter(function(x) !(as.character(x$variable) %in% encontradas), res$sin_tabla)
     res$devueltas <- length(res$tablas)
+  }
+  res
+}
+
+#' Preguntas del repeat pedidas en la vista previa de Cruces de la encuesta.
+#'
+#' Todavía no se cruzan: su tabla tendría que abrirse por servicio (D1), como en
+#' Frecuencias, y un cruce con todos los servicios juntos mide la mezcla de
+#' servicios y no la pregunta (revisor-metodologico, 2026-12-02). Mientras no
+#' exista el cruce por servicio, van a `sin_tabla` con su motivo y la vista
+#' previa lo avisa; nunca salen agregadas.
+#' @noRd
+analitica_cruces_preview_de_tablas <- function(sid, p, madre, res, variables, cruces, limite) {
+  if (is.null(variables) || !length(variables)) return(res)
+  bases <- estudio_list_bases(sid)
+  if (is.null(bases[[madre]]) || estudio_es_tabla_dependiente(bases[[madre]])) return(res)
+  vars <- codif_variables_de_tablas(sid, madre)
+  pedidas <- intersect(as.character(variables), names(vars))
+  if (!length(pedidas)) return(res)
+  res$sin_tabla <- Filter(function(x) !(as.character(x$variable) %in% pedidas), res$sin_tabla)
+  for (v in pedidas) {
+    res$sin_tabla[[length(res$sin_tabla) + 1L]] <- list(variable = v, motivo = "grupo_que_se_repite", seccion = NA_character_)
   }
   res
 }

@@ -72,6 +72,7 @@
       secs <- plan$secciones
       # Sus filas son registros, no encuestados: el texto de base del estudio no la describe (ADR 0128 §4 ter).
       notas_base <- .frecuencias_notas_hija(sid, notas, grain_child)   # analitica_repeats_grano.R
+      notas_base <- .frecuencias_notas_por_servicio(notas_base, plan$bases_por_variable)
     }
     list(
       data = data_out, instrumento = rp_inst,

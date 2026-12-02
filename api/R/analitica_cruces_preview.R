@@ -477,6 +477,11 @@ analitica_cruces_preview <- function(sid, variables = NULL, cruces = NULL,
       .cruces_preview_tablas(p, base, variables = variables, cruces = cruces, limite = limite),
       warning = motor
     )
+    # ADR 0157: las preguntas del repeat pedidas desde la encuesta se calculan en su tabla.
+    res <- withCallingHandlers(
+      analitica_cruces_preview_de_tablas(sid, p, base, res, variables, cruces, limite),
+      warning = motor
+    )
     if (!is.null(cruces) && !length(res$cruzar)) {
       avisos[[length(avisos) + 1L]] <- .cruces_preview_aviso("sin_variables_de_cruce",
         "Ninguna de las variables de cruce pedidas está entre las del archivo.")
@@ -504,7 +509,17 @@ analitica_cruces_preview <- function(sid, variables = NULL, cruces = NULL,
         "El archivo trae %d tabla de una variable numérica que la vista previa todavía no muestra.",
         "El archivo trae %d tablas de variables numéricas que la vista previa todavía no muestra."))
   }
-  otras <- Filter(function(x) !identical(x$motivo, "numerica"), res$sin_tabla)
+  # ADR 0157: una pregunta del repeat todavía no se cruza desde la encuesta (su cruce tiene que abrirse por servicio).
+  del_repeat <- Filter(function(x) identical(x$motivo, "grupo_que_se_repite"), res$sin_tabla)
+  if (length(del_repeat)) {
+    faltan <- vapply(del_repeat, function(x) x$variable, character(1))
+    avisos[[length(avisos) + 1L]] <- .cruces_preview_aviso("repeat_sin_cruce_por_servicio", paste0(
+      .cruces_preview_plural(length(faltan), "%d pregunta de un grupo que se repite todavía no se cruza: ",
+                             "%d preguntas de un grupo que se repite todavía no se cruzan: "),
+      paste(faltan, collapse = ", "),
+      ". Su cruce tiene que abrirse por servicio y juntarlas mezclaría servicios distintos."))
+  }
+  otras <- Filter(function(x) !identical(x$motivo, "numerica") && !identical(x$motivo, "grupo_que_se_repite"), res$sin_tabla)
   if (length(otras)) {
     faltan <- vapply(otras, function(x) x$variable, character(1))
     avisos[[length(avisos) + 1L]] <- .cruces_preview_aviso("variables_sin_tabla", paste0(
