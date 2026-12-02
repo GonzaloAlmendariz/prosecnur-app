@@ -57,4 +57,5 @@ De las 87 dependencias, 13 tienen menos de 5 personas y 28 menos de 10.
 | # | Tema | Estado |
 |---|---|---|
 | 12 | Pulsar Actualizar en los dos proyectos y revisar Avance > Por segmento | Pendiente, lo hace Gonzalo |
+| 14 | Unidad académica de DCI en nombres legibles | Columna F del Sheets de DCI | Hecho el 02/12 con visto bueno de Gonzalo: los 15 valores en mayúsculas y abreviados ("CIENCIAS Y ARTES DE LA COMUN.", "EDUCACION") pasaron a la forma que ya usa el Sheets de Acreditación ("Ciencias y Artes de la Comunicación", "Educación"). Mismos conteos por categoría antes y después; Acreditación no se tocó. Se ve en la app con el próximo Actualizar |
 | 13 | El aviso "La columna X ya no está en el marco" también sale cuando la columna aún no llegó (corte anterior a la columna); la causa es otra | Por decidir: es texto del motor (`monitoreo_segmentos_cortes`) |
