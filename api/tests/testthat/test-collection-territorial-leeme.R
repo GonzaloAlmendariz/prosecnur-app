@@ -81,3 +81,24 @@ test_that("HTTP: POST papel con pieza leeme devuelve el archivo registrado", {
   expect_true(nzchar(r$body$file_id))
   expect_identical(session_get(sid)$files[[r$body$file_id]]$kind, "material_leeme")
 })
+
+test_that("el nombre del estudio sale de la Ficha del estudio: LEEME, título y pie de las hojas", {
+  skip_if_not_installed("pdftools")
+  sid <- .mtl_sesion(); on.exit(session_delete(sid), add = TRUE)
+  # Sin declarar, ni el LEEME ni las hojas inventan un nombre.
+  expect_identical(.mtp_contexto(sid, NULL, NULL, "titulares")$estudio, "")
+  .planner_declarar(sid, "estudio", list(nombre = "Estudio de hogares Lima 2026", codigo = "EHL26"), 0L)
+  expect_identical(.mtp_contexto(sid, NULL, NULL, "titulares")$estudio, "Estudio de hogares Lima 2026")
+  m <- collection_territorial_leeme_modelo(sid)
+  expect_identical(m$estudio, "Estudio de hogares Lima 2026")
+  expect_match(collection_territorial_leeme_markdown(m), "\n\nEstudio de hogares Lima 2026\n\n", fixed = TRUE)
+  # Las fichas por UMP: las páginas que salen de la paridad de la ficha, no un número escrito aparte.
+  expect_identical(m$filas[[1]]$paginas, sprintf("%d por UMP", .HOJAS_RUTA_FICHA_PAGINAS))
+  u <- .mta_unidades(.mcamp_territorial_envio(session_get(sid), "field"))[[1]]$unit_id
+  for (pieza in c("ruteo", "consolidados")) {
+    r <- collection_territorial_papel(sid, pieza = pieza, unidad = u)
+    cara1 <- gsub("\\s+", " ", pdftools::pdf_text(session_get(sid)$files[[r$file_id]]$path)[[1]])
+    expect_match(cara1, "Estudio de hogares Lima 2026", fixed = TRUE)                      # título
+    expect_match(cara1, "Estudio de hogares Lima 2026: Hoja de", fixed = TRUE)             # pie
+  }
+})

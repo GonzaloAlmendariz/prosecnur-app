@@ -223,6 +223,7 @@ errores_registrados <- function() {
     # Códigos de resultado y formato de las hojas (D1).
     "E_COLLECTION_TERRITORIAL_FORMATOS_STALE",               "collection_territorial_formatos.R", "409",
     "E_COLLECTION_TERRITORIAL_FORMATOS_INVALIDOS",           "collection_territorial_formatos.R", "422",
+    # Pieza que no existe; también la lanza collection_territorial_leeme.R cuando el LEEME se pide por UMP (422).
     "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA",                  "collection_territorial_papel.R",    "422",
     "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD",                 "collection_territorial_papel.R",    "404",
     "E_COLLECTION_BARRIDO_PLANTILLA_INVALIDA",               "collection_barrido_plantilla.R",    "422",

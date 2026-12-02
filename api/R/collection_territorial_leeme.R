@@ -33,17 +33,22 @@ collection_territorial_leeme_modelo <- function(sid, campaign_id = NULL, fecha =
   }
   if (all(roles %in% c("zona", "ficha"))) {
     # Por cuotas: la hoja de conteo de cada zona o ficha; la ficha urbana lleva el mapa del distrito en la cara 2.
+    # Las páginas salen de la misma cuenta que arma el PDF (.mtp_conteo_caras): con algún mapa, todas a dos caras.
     unidad <- if (all(roles == "ficha")) c("ficha", "fichas") else c("zona", "zonas")
-    con_mapa <- sum(vapply(ctx$cabeceras, function(c) !is.na(tryCatch(.mtpm_ubigeo(c), error = function(e) NA_character_)), logical(1)))
+    caras_conteo <- .mtp_conteo_caras(ctx$cabeceras)
     n <- length(ctx$cabeceras)
-    fila("Hoja de conteo por cuotas",
-         if (con_mapa == n) sprintf("2 por %s", unidad[[1]]) else if (con_mapa == 0L) sprintf("1 por %s", unidad[[1]])
-         else sprintf("2 por %s; 1 en %s sin mapa", unidad[[1]], .mtl_n(n - con_mapa, unidad[[1]], unidad[[2]])),
-         if (con_mapa == 0L) "A4, una cara" else "A4, doble cara: cara 1 conteo, cara 2 mapa del distrito",
+    sin_mapa <- sum(!caras_conteo$mapa)
+    por_hoja <- if (n) caras_conteo$paginas[[1]] else 1L
+    fila("Hoja de conteo por cuotas", sprintf("%d por %s", por_hoja, unidad[[1]]),
+         if (por_hoja == 1L) "A4, una cara"
+         else if (sin_mapa == 0L) "A4, doble cara: cara 1 conteo, cara 2 mapa del distrito"
+         else sprintf("A4, doble cara: cara 1 conteo, cara 2 mapa del distrito (en blanco en %s)",
+                      if (sin_mapa == 1L) sprintf("la %s sin mapa", unidad[[1]]) else sprintf("las %d %s sin mapa", sin_mapa, unidad[[2]])),
          .mtl_n(n, unidad[[1]], unidad[[2]]))
   } else {
+    # Cada ficha ocupa .HOJAS_RUTA_FICHA_PAGINAS páginas: el mapa o, si no se pudo dibujar, el reverso en blanco.
     n <- length(ctx$cabeceras)
-    fila("Fichas por UMP", "2 por UMP", "A4, doble cara: cara 1 datos y cuota, cara 2 mapa",
+    fila("Fichas por UMP", sprintf("%d por UMP", .HOJAS_RUTA_FICHA_PAGINAS), "A4, doble cara: cara 1 datos y cuota, cara 2 mapa",
          paste0(.mtl_n(n, "ficha titular", "fichas titulares"),
                 if (n_rem == 1L) "; la de reemplazo va aparte" else if (n_rem > 1L) sprintf("; las %d de reemplazo van aparte", n_rem) else ""))
   }

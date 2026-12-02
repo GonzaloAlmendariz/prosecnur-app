@@ -90,8 +90,9 @@
          lugar = .mtp_lugar(u$distrito, unname(depto_de[u$unit_id]) %||% ""),
          subtitulo = .mtp_subtitulo_ump(u$zona, u$manzana, rango, reemplaza_a))
   })
-  # El nombre del estudio va en el título y el pie, como en las hojas reales (sale del Planner).
-  estudio <- tryCatch(.mtp_txt(.planner_leer(s)$estudio$nombre), error = function(e) "")
+  # El nombre del estudio va en el título y el pie, como en las hojas reales: el que declara la Ficha del estudio
+  # (ADR 0124). Sin declarar, nada.
+  estudio <- tryCatch(trimws(.mtp_txt(.planner_identidad(s)$nombre)), error = function(e) "")
   # ADR 0147: con dimensiones declaradas, las columnas del encuestado y el ámbito salen del catálogo.
   canon <- if (identical(envio$kind, "cuotas")) collection_territorial_cuotas_lectura(envio)$canon else NULL
   list(campana = hit$entry, cabeceras = cabeceras, estudio = estudio,

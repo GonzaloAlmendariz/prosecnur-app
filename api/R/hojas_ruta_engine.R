@@ -8168,11 +8168,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
     .hojas_ruta_draw_context_map_pdf(block, config, page2, render_ctx = render_ctx),
     error = function(e) FALSE
   )
-  if (isTRUE(map_ok) && file.exists(page2)) {
-    .hojas_ruta_combinar_pdf(c(page1, page2), out_pdf)
-  } else {
-    file.copy(page1, out_pdf, overwrite = TRUE)
-  }
+  .hojas_ruta_ficha_a_par(page1, if (isTRUE(map_ok)) page2, out_pdf)  # sin mapa, reverso en blanco
   invisible(out_pdf)
 }
 

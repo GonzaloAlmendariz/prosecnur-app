@@ -76,7 +76,7 @@ export function columnasDeRuteo(extras: readonly string[], criterio = ""): strin
   ];
 }
 
-export function MaquetaDeRuteo({ unidad, caras, encuestador, extras = ["supervision"], criterio = "" }: {
+export function MaquetaDeRuteo({ unidad, caras, encuestador, extras = [], criterio = "" }: {
   unidad: UnidadTerritorial; caras: number; encuestador?: string | null; extras?: readonly string[]; criterio?: string;
 }) {
   const columnas = columnasDeRuteo(extras, criterio);

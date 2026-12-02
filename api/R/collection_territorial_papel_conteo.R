@@ -1,6 +1,6 @@
 # collection_territorial_papel_conteo.R — la hoja de conteo por zona de un territorial por cuotas
-# (ADR 0125 §2; contrato contratos-material-por-tipo-2026-11-02.md §1: «la ficha de seguimiento es una hoja
-# de conteo por zona, celdas de cuota para marcar»).
+# (ADR 0125 §2; contrato contratos-material-por-tipo-2026-11-02.md §1: "la ficha de seguimiento es una hoja
+# de conteo por zona, celdas de cuota para marcar").
 #
 # Una hoja por unidad (zona, sede o ficha): columnas por los niveles de la primera dimensión declarada y filas
 # por las combinaciones de las demás (en un estudio sexo × edad, filas por rango de edad y una columna por
@@ -209,6 +209,17 @@
   yb
 }
 
+#' Páginas de cada hoja de conteo en el PDF. La ficha urbana lleva el mapa del distrito en la cara 2 (Z22) y el
+#' juego se imprime a doble cara: si una hoja del PDF lleva mapa, las que no lo llevan salen con el reverso en
+#' blanco, para que la cara 1 de la siguiente no caiga al dorso de la anterior. Sin ningún mapa, una cara cada
+#' una. La usan el PDF y el LEEME, así que el LEEME cuenta lo mismo que sale.
+#' @return lista con `mapa` (lógico, por hoja) y `paginas` (entero, por hoja).
+#' @keywords internal
+.mtp_conteo_caras <- function(cabeceras) {
+  mapa <- vapply(cabeceras, function(c) !is.na(tryCatch(.mtpm_ubigeo(c), error = function(e) NA_character_)), logical(1))
+  list(mapa = mapa, paginas = rep(if (any(mapa)) 2L else 1L, length(cabeceras)))
+}
+
 .mtp_conteo_pdf <- function(ctx, out_pdf) {
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
   margen <- geo$margin; ancho <- 1 - 2 * margen
@@ -216,7 +227,9 @@
   on.exit(grDevices::dev.off(), add = TRUE)
   paginas <- 0L
   mapas <- new.env(parent = emptyenv())  # geometría de cada distrito, una vez por PDF
-  for (cab in ctx$cabeceras) {
+  caras <- .mtp_conteo_caras(ctx$cabeceras)
+  for (k in seq_along(ctx$cabeceras)) {
+    cab <- ctx$cabeceras[[k]]
     ubigeo_mapa <- .mtpm_ubigeo(cab)  # ficha urbana: la cara 2 es el mapa del distrito (Z22)
     grid::grid.newpage(); paginas <- paginas + 1L
     pulso_pdf_header(sprintf("Hoja de conteo de %s", .hojas_ruta_title_case(cab$label)), .mtp_conteo_subtitulo_de(ctx, cab),
@@ -279,6 +292,8 @@
     if (!is.na(ubigeo_mapa)) {
       paginas <- paginas + 1L
       .mtpm_cara2(ctx, cab, ubigeo_mapa, mapas, paginas, tk, ty, geo)
+    } else if (caras$paginas[[k]] == 2L) {
+      grid::grid.newpage(); paginas <- paginas + 1L  # reverso en blanco: la hoja siguiente empieza en página impar
     }
   }
   attr(out_pdf, "paginas") <- paginas
