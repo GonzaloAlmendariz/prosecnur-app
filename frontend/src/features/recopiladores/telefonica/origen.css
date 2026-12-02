@@ -10,6 +10,11 @@
 
 .rec-tel-status-panel { container-type: inline-size; }
 
+/* "Agregar definiciones estándar" desaparece cuando ya no queda nada por completar: el encabezado
+   reserva el alto del botón para que el tablero no salte bajo el cursor. */
+.rec-tel-status-panel > .pulso-panel-header { min-height: var(--pulso-control-height-sm); }
+.rec-tel-status-panel > .pulso-panel-header .pulso-panel-heading { align-self: center; }
+
 .rec-tel-status {
   --rec-tel-st-columnas: 5;
   display: grid;
@@ -148,6 +153,13 @@
   touch-action: none;
 }
 
+/* El asa y el cuerpo son botones planos dentro de la tarjeta: sin la sombra del botón base, que
+   dibujaba un borde fantasma bajo el asa y bajo la definición. */
+.rec-tel-st-asa,
+.rec-tel-st-cuerpo,
+.rec-tel-st-asa:hover,
+.rec-tel-st-cuerpo:hover { box-shadow: none; }
+
 .rec-tel-st-asa:hover { color: var(--pulso-text); background: var(--pulso-surface-2); }
 /* La acción de la tarjeta es su cuerpo (abre la clase): el hover es del botón, no de la caja. */
 .rec-tel-st-cuerpo:hover { background: var(--pulso-surface-2); }
@@ -203,6 +215,38 @@
 }
 
 .rec-tel-st-edicion .pulso-button { align-self: flex-end; }
+
+/* La definición se lee entera debajo del nombre: sin recorte ni elipsis. */
+.rec-tel-st-definicion {
+  display: block;
+  margin-top: 3px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.rec-tel-st-definicion.is-vacia {
+  color: var(--pulso-text-faint);
+  font-style: italic;
+}
+
+.rec-tel-st-campo { width: 100%; }
+
+.rec-tel-st-contador {
+  margin-top: -2px;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rec-tel-st-contador.is-excedido {
+  color: var(--pulso-danger-fg);
+  text-align: left;
+}
 
 /* ---- Operadores: tarjetas pares ---------------------------------------------------------- */
 

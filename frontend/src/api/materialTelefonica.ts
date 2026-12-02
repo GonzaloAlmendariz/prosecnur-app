@@ -14,7 +14,14 @@ import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 
 export type ClaseDeStatus = "efectiva" | "pendiente" | "no_contacto" | "rechazo" | "invalido";
 
-export type StatusDelBarrido = { codigo: string; status: string; clase: ClaseDeStatus };
+/** `definicion` es opcional en el catálogo ("" si falta) y va a la hoja Información del libro. */
+export type StatusDelBarrido = { codigo: string; status: string; clase: ClaseDeStatus; definicion: string };
+
+/** La definición estándar de un status; se empareja por `codigo`, nunca por la etiqueta. */
+export type DefinicionEstandar = { codigo: string; status: string; definicion: string };
+
+/** Hasta cuántos caracteres admite R la definición de un status (`.MBP_DEFINICION_MAX`). */
+export const DEFINICION_DE_STATUS_MAX = 300;
 
 export type ConfigTelefonica = {
   campaign_id: string;
@@ -27,13 +34,14 @@ export type ConfigTelefonica = {
   responsables: string[];
   /** Los responsables vienen del padrón del equipo de Monitoreo, no tecleados (se siembran, no se guardan). */
   responsables_del_padron: boolean;
-  /** Rótulo de la última columna de la cola: «Observación» u «Observaciones» según el estudio (T13). */
+  /** Rótulo de la última columna de la cola: "Observación" u "Observaciones" según el estudio (T13). */
   observacion: string;
-  /** Estratos marcados sensibles (p. ej. «Estatus Legal»): no salen al Sheets ni a ningún artefacto (T14). */
+  /** Estratos marcados sensibles (p. ej. "Estatus Legal"): no salen al Sheets ni a ningún artefacto (T14). */
   sensibles: string[];
   status: StatusDelBarrido[];
   /** El estudio mandó su propio catálogo (si no, es el del RMS). */
   status_propio: boolean;
+  definiciones_estandar: DefinicionEstandar[];
   revision: number;
   /** Columnas que Monitoreo telefónico lee del Sheets: no se renombran. */
   lee_monitoreo: string[];
@@ -74,7 +82,7 @@ export type CambioTelefonico = Partial<{
   muestra: number;
   backup: number;
   responsables: string[];
-  /** El catálogo completo, en su orden; R lo valida con las reglas de la plantilla. */
+  /** El catálogo completo, en su orden y con la definición de cada status; R lo valida con las reglas de la plantilla. */
   status: StatusDelBarrido[];
 }>;
 
@@ -117,7 +125,15 @@ export function normalizarConfigTelefonica(valor: unknown): ConfigTelefonica {
     if (!esRegistro(s)) return [];
     const etiqueta = texto(s.status);
     const clase = texto(s.clase) as ClaseDeStatus;
-    return etiqueta ? [{ codigo: texto(s.codigo), status: etiqueta, clase: CLASES.includes(clase) ? clase : "pendiente" }] : [];
+    return etiqueta
+      ? [{ codigo: texto(s.codigo), status: etiqueta, clase: CLASES.includes(clase) ? clase : "pendiente", definicion: texto(s.definicion) }]
+      : [];
+  });
+  const definiciones_estandar = lista(o.definiciones_estandar).flatMap((d): DefinicionEstandar[] => {
+    if (!esRegistro(d)) return [];
+    const codigo = texto(d.codigo);
+    const definicion = texto(d.definicion);
+    return codigo && definicion ? [{ codigo, status: texto(d.status), definicion }] : [];
   });
   return {
     campaign_id: texto(o.campaign_id),
@@ -133,6 +149,7 @@ export function normalizarConfigTelefonica(valor: unknown): ConfigTelefonica {
     sensibles: lista(o.sensibles).map(texto).filter(Boolean),
     status,
     status_propio: escalar(o.status_propio) === true,
+    definiciones_estandar,
     revision: entero(o.revision),
     lee_monitoreo: lista(o.lee_monitoreo).map(texto).filter(Boolean),
     barrido: normalizarEstadoDelBarrido(o.barrido),
@@ -253,7 +270,7 @@ export function normalizarBarridoEnSheets(r: unknown): BarridoEnSheets {
   };
 }
 
-/** Siembra «Barrido», «Listas» y «Léeme» en el Sheets del enlace; una pestaña que ya existe no se toca. */
+/** Siembra "Barrido", "Listas" y "Léeme" en el Sheets del enlace; una pestaña que ya existe no se toca. */
 export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: string): Promise<BarridoEnSheets> {
   return normalizarBarridoEnSheets(
     await handle<unknown>(

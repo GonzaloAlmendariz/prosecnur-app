@@ -30,12 +30,31 @@ describe("normalizarConfigTelefonica", () => {
     expect(c.reemplazo).toBe(true);
     expect(c.muestra + c.backup).toBe(800);
     expect(c.responsables).toEqual([]);
-    expect(c.status).toEqual([{ codigo: "efectivo", status: "Efectivo", clase: "efectiva" }, { codigo: "y", status: "Raro", clase: "pendiente" }]);
+    expect(c.status).toEqual([{ codigo: "efectivo", status: "Efectivo", clase: "efectiva", definicion: "" }, { codigo: "y", status: "Raro", clase: "pendiente", definicion: "" }]);
     expect(c.revision).toBe(2);
   });
 
   it("un payload vacío cae en valores seguros", () => {
     expect(normalizarConfigTelefonica(null)).toMatchObject({ llave: "Código", telefonos: 2, muestra: 0, revision: 0, status: [] });
+  });
+
+  it("conserva la definición de cada status y las estándar por código", () => {
+    const c = normalizarConfigTelefonica({
+      status: [
+        { codigo: ["apagado"], status: ["Apagado"], clase: ["no_contacto"], definicion: ["  Números con el celular apagado. "] },
+        { codigo: "propio", status: "Propio", clase: "pendiente", definicion: null },
+      ],
+      // Una lista de uno llega como objeto suelto; sin código o sin texto no sirve para emparejar.
+      definiciones_estandar: [
+        { codigo: ["efectivo"], status: ["Efectivo"], definicion: ["Encuestas realizadas."] },
+        { codigo: "", status: "Sin código", definicion: "x" },
+        { codigo: "vacia", status: "Vacía", definicion: "" },
+      ],
+    });
+    expect(c.status.map((s) => s.definicion)).toEqual(["Números con el celular apagado.", ""]);
+    expect(c.definiciones_estandar).toEqual([{ codigo: "efectivo", status: "Efectivo", definicion: "Encuestas realizadas." }]);
+    expect(normalizarConfigTelefonica({ definiciones_estandar: { codigo: "apagado", status: "Apagado", definicion: "Apagado." } }).definiciones_estandar).toHaveLength(1);
+    expect(normalizarConfigTelefonica(null).definiciones_estandar).toEqual([]);
   });
 });
 

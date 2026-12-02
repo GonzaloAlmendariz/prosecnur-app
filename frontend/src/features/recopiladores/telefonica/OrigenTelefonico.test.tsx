@@ -96,7 +96,7 @@ describe("Telefónica › Status del barrido", () => {
   it("con un clic se abre la clase del status; el asa es el control del arrastre", async () => {
     await act(async () => { raiz.render(<TableroDeStatus config={config()} guardando={false} error="" guardar={vi.fn(async () => true)} />); });
     expect(boton("Mover Apagado a otra clase").getAttribute("aria-roledescription")).toBeTruthy();
-    await act(async () => { boton("4. Apagado, cambiar la clase").click(); });
+    await act(async () => { boton("4. Apagado, editar clase y definición").click(); });
     expect(contenedor.querySelector('[aria-label="Clase de Apagado"]')).not.toBeNull();
   });
 });

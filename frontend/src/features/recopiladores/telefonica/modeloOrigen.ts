@@ -1,9 +1,15 @@
 // Origen de la campaña telefónica (ADR 0155 §4): el catálogo de Status agrupado por
 // clase y la lista de operadores. Funciones puras; la vista sólo pinta y guarda con
-// el PUT de la configuración, que conserva el orden del catálogo y la clase de cada
-// status (collection_campaigns_telefonica.R).
+// el PUT de la configuración, que conserva el orden del catálogo, la clase y la definición
+// de cada status (collection_campaigns_telefonica.R). Ese PUT reemplaza el catálogo entero:
+// toda función que lo rearma copia los cuatro campos, o la primera edición borra lo demás.
 
-import type { ClaseDeStatus, StatusDelBarrido } from "../../../api/materialTelefonica";
+import {
+  DEFINICION_DE_STATUS_MAX,
+  type ClaseDeStatus,
+  type DefinicionEstandar,
+  type StatusDelBarrido,
+} from "../../../api/materialTelefonica";
 
 /** Las cinco clases en el orden del prototipo aprobado. */
 export const CLASES_DE_STATUS: readonly ClaseDeStatus[] = ["efectiva", "pendiente", "no_contacto", "rechazo", "invalido"];
@@ -55,7 +61,55 @@ export function agruparPorClase(catalogo: readonly StatusDelBarrido[]): Record<C
 export function moverDeClase(catalogo: readonly StatusDelBarrido[], codigo: string, clase: ClaseDeStatus): StatusDelBarrido[] | null {
   const actual = catalogo.find((s) => s.codigo === codigo);
   if (!actual || actual.clase === clase) return null;
-  return catalogo.map((s) => (s.codigo === codigo ? { codigo: s.codigo, status: s.status, clase } : { codigo: s.codigo, status: s.status, clase: s.clase }));
+  return catalogo.map((s) => copiaDeStatus(s, s.codigo === codigo ? { clase } : {}));
+}
+
+// Solo los cuatro campos del contrato: lo que agrega la vista (`orden`) no viaja al PUT.
+function copiaDeStatus(s: StatusDelBarrido, cambio: Partial<Pick<StatusDelBarrido, "clase" | "definicion">>): StatusDelBarrido {
+  return { codigo: s.codigo, status: s.status, clase: cambio.clase ?? s.clase, definicion: cambio.definicion ?? s.definicion };
+}
+
+// ---- Definición de cada status ------------------------------------------------------------------------------
+
+/** El aviso de una definición demasiado larga, o `null` si cabe. */
+export function avisoDeDefinicion(texto: string): string | null {
+  const sobran = texto.trim().length - DEFINICION_DE_STATUS_MAX;
+  if (sobran <= 0) return null;
+  return `${sobran === 1 ? "Sobra 1 carácter" : `Sobran ${sobran} caracteres`}: la definición admite hasta ${DEFINICION_DE_STATUS_MAX}.`;
+}
+
+export type CambioDeDefinicion = { catalogo: StatusDelBarrido[] } | { error: string } | null;
+
+/**
+ * El catálogo con la definición de un status, recortada. `null` si no hay nada que
+ * guardar (código desconocido o el mismo texto); `error` si pasa del límite de R.
+ */
+export function definirStatus(catalogo: readonly StatusDelBarrido[], codigo: string, texto: string): CambioDeDefinicion {
+  const actual = catalogo.find((s) => s.codigo === codigo);
+  const definicion = texto.trim();
+  if (!actual || actual.definicion === definicion) return null;
+  const error = avisoDeDefinicion(definicion);
+  if (error) return { error };
+  return { catalogo: catalogo.map((s) => copiaDeStatus(s, s.codigo === codigo ? { definicion } : {})) };
+}
+
+const indicePorCodigo = (estandar: readonly DefinicionEstandar[]) => new Map(estandar.map((d) => [d.codigo, d.definicion]));
+
+/** Cuántos status sin definición tienen una estándar para su código. */
+export function porCompletarConEstandar(catalogo: readonly StatusDelBarrido[], estandar: readonly DefinicionEstandar[]): number {
+  const indice = indicePorCodigo(estandar);
+  return catalogo.filter((s) => !s.definicion && Boolean(indice.get(s.codigo))).length;
+}
+
+/**
+ * El catálogo con la definición estándar en cada status vacío cuyo código la tiene. Se
+ * empareja por código, nunca por la etiqueta, y lo escrito no se toca. `null` si no hay
+ * nada que completar.
+ */
+export function completarConEstandar(catalogo: readonly StatusDelBarrido[], estandar: readonly DefinicionEstandar[]): StatusDelBarrido[] | null {
+  if (!porCompletarConEstandar(catalogo, estandar)) return null;
+  const indice = indicePorCodigo(estandar);
+  return catalogo.map((s) => copiaDeStatus(s, s.definicion ? {} : { definicion: indice.get(s.codigo) ?? "" }));
 }
 
 // ---- Operadores ---------------------------------------------------------------------------------------------
