@@ -18,16 +18,20 @@
 #' @param tareas lista de `list(block, qdom, out_pdf)`.
 #' @param sample muestra de la entrega (`frame_meta`, `config`).
 #' @param render_ctx contexto de render compartido.
+#' @param personal lista `id_manzana` -> `list(encuestador, supervisor_mesa, supervisor_campo)`, ya resuelta
+#'   en la sesión (`collection_territorial_personal_de_fichas()`); el job no tiene sesión.
 #' @param al_avanzar `function(hechas, total)`, para el progreso del job.
 #' @return número de fichas dibujadas (invisible).
 #' @keywords internal
-.hojas_ruta_entrega_fichas <- function(tareas, sample, render_ctx, al_avanzar = function(...) NULL) {
+.hojas_ruta_entrega_fichas <- function(tareas, sample, render_ctx, al_avanzar = function(...) NULL,
+                                        personal = getOption("prosecnurapp.personal_fichas", list())) {
   total <- length(tareas)
   hechas <- 0L
   ubigeo <- vapply(tareas, function(t) as.character(t$block$ubigeo %||% ""), character(1))
   for (u in unique(ubigeo)) {
     for (t in tareas[ubigeo == u]) {
-      .hojas_ruta_draw_integrated_pdf(t$block, t$qdom, sample$frame_meta, sample$config, t$out_pdf,
+      bloque <- hojas_ruta_ficha_con_personal(t$block, personal[[as.character(t$block$id_manzana %||% "")]])
+      .hojas_ruta_draw_integrated_pdf(bloque,t$qdom, sample$frame_meta, sample$config, t$out_pdf,
                                       render_ctx = render_ctx)
       hechas <- hechas + 1L
       al_avanzar(hechas, total)

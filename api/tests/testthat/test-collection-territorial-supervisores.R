@@ -221,3 +221,28 @@ test_that("el Excel por cuotas lleva el supervisor de mesa y el de campo de cada
   sup <- stats::setNames(tabla[["Supervisor de campo"]], tabla[["Código de zona"]])
   for (k in names(campo)) expect_identical(unname(sup[k]), campo[[k]])
 })
+
+test_that("la entrega ZIP lleva el personal a cada ficha: se resuelve en la sesión y el job solo lo aplica", {
+  sid <- .mts_t_campana(); on.exit(session_delete(sid), add = TRUE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = .MTS_T1, codigo = "P844")), supervisores = .MTS_SUP)
+  personal <- collection_territorial_personal_de_fichas(sid)
+  expect_true(.MTS_T1 %in% names(personal))
+  expect_identical(personal[[.MTS_T1]]$supervisor_mesa, "Supervisora Mesa Ejemplo")
+  expect_identical(personal[[.MTS_T1]]$encuestador, "Encuestador Ejemplo Uno (P844)")
+  expect_identical(personal[[.MTS_R1]]$encuestador, "Encuestador Ejemplo Uno (P844)")
+
+  dibujados <- list()
+  local_mocked_bindings(
+    .hojas_ruta_draw_integrated_pdf = function(block, ...) { dibujados[[length(dibujados) + 1L]] <<- block; invisible(NULL) }
+  )
+  tareas <- lapply(c(.MTS_T1, "999"), function(id) list(block = list(ubigeo = "150101", id_manzana = id), qdom = NULL, out_pdf = tempfile()))
+  # El worker lo lee de la opción, igual que en el job.
+  withr::local_options(prosecnurapp.personal_fichas = personal)
+  .hojas_ruta_entrega_fichas(tareas, list(), new.env())
+  expect_identical(dibujados[[1]]$supervisor_campo, "Supervisor Campo Lima")
+  expect_identical(dibujados[[1]]$encuestador, "Encuestador Ejemplo Uno (P844)")
+  expect_null(dibujados[[2]]$encuestador)  # fuera de la campaña: queda en blanco
+
+  sid2 <- .hre_session(); on.exit(session_delete(sid2), add = TRUE)
+  expect_identical(collection_territorial_personal_de_fichas(sid2), list())
+})

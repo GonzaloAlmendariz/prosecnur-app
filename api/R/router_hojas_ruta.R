@@ -1081,11 +1081,13 @@ mount_hojas_ruta <- function(pr) {
         job_save_rds(sid, "hojas_ruta_sample_snapshot", sample_override)
       }
       api_path <- .app_api_dir()
+      # El job no tiene sesión: el personal de las fichas se resuelve aquí y viaja ya listo.
+      personal_fichas <- collection_territorial_personal_de_fichas(sid)
 
       job_id <- job_submit(
         sid = sid,
         kind = "hojas_ruta.generate",
-        func = function(cfg_path, api_path, sample_path = NULL, result_path, progress_path = NULL) {
+        func = function(cfg_path, api_path, sample_path = NULL, personal_fichas = list(), result_path, progress_path = NULL) {
           if (requireNamespace("pkgload", quietly = TRUE)) {
             pkgload::load_all(api_path, quiet = TRUE)
           } else if (requireNamespace("devtools", quietly = TRUE)) {
@@ -1093,6 +1095,9 @@ mount_hojas_ruta <- function(pr) {
           }
           cfg <- readRDS(cfg_path)
           sample_override <- if (!is.null(sample_path) && file.exists(sample_path)) readRDS(sample_path) else NULL
+          # El engine (congelado) no recibe el personal por argumento: el worker es un proceso por job y
+          # `.hojas_ruta_entrega_fichas()` lo lee de esta opción.
+          options(prosecnurapp.personal_fichas = personal_fichas)
           hojas_ruta_generar_zip_integrado(
             cfg,
             result_path,
@@ -1100,7 +1105,8 @@ mount_hojas_ruta <- function(pr) {
             sample_override = sample_override
           )
         },
-        args = list(cfg_path = cfg_path, api_path = api_path, sample_path = sample_path),
+        args = list(cfg_path = cfg_path, api_path = api_path, sample_path = sample_path,
+                    personal_fichas = personal_fichas),
         result_filename = .export_filename(sid, "hojas_ruta_zip", "zip"),
         on_complete = function(j) {
           session_set(j$sid, "hojas_ruta_ok", TRUE)

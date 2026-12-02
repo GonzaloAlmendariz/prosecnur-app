@@ -150,22 +150,54 @@
 #' El encuestador sólo se escribe si está en el equipo de Monitoreo, como en las hojas de ruteo.
 #' @keywords internal
 collection_territorial_personal_de_ficha <- function(sid, id_manzana) {
+  .mts_personal_resolver(sid)(id_manzana)
+}
+
+#' El personal de todas las UMP y reemplazos de la campaña territorial, por identificador de manzana.
+#'
+#' Para la entrega ZIP: el job no tiene sesión, así que esto se calcula antes de lanzarlo y viaja en sus
+#' argumentos. Solo lleva las unidades del envío con algún dato; sin campaña vigente devuelve `list()` y las
+#' fichas quedan en blanco, como en la vista previa.
+#' @return lista con nombre `id_manzana` de `list(encuestador, supervisor_mesa, supervisor_campo)`.
+#' @keywords internal
+collection_territorial_personal_de_fichas <- function(sid) {
+  s <- session_get(sid)
+  hit <- .mcamp_list(s)$territorial
+  if (is.null(hit)) return(list())
+  asig <- collection_territorial_asignacion_get(sid, hit$entry$id)
+  if (isTRUE(asig$sin_fuente) || isTRUE(asig$stale) || isTRUE(asig$desactualizada)) return(list())
+  ids <- vapply(.mta_unidades(.mcamp_territorial_envio(s, asig$fase)), function(u) .mtf_txt(u$unit_id), "")
+  resolver <- .mts_personal_resolver(sid)
+  campos <- c("encuestador", "supervisor_mesa", "supervisor_campo")
+  out <- list()
+  for (id in unique(ids[nzchar(ids)])) {
+    p <- resolver(id)[campos]
+    if (any(nzchar(unlist(p)))) out[[id]] <- p
+  }
+  out
+}
+
+# Lee la campaña una sola vez y devuelve `function(id_manzana)` con el personal de esa unidad.
+.mts_personal_resolver <- function(sid) {
   vacio <- function(motivo) list(encuestador = "", supervisor_mesa = "", supervisor_campo = "", motivo = motivo)
   s <- session_get(sid)
   hit <- .mcamp_list(s)$territorial
-  if (is.null(hit)) return(vacio("sin_campana"))
+  if (is.null(hit)) return(function(id_manzana) vacio("sin_campana"))
   asig <- collection_territorial_asignacion_get(sid, hit$entry$id)
-  if (isTRUE(asig$sin_fuente)) return(vacio("sin_envio"))
-  if (isTRUE(asig$stale) || isTRUE(asig$desactualizada)) return(vacio("otra_muestra"))
-  id <- .mtf_txt(id_manzana)
-  u <- Find(function(x) identical(x$unit_id, id), .mta_unidades(.mcamp_territorial_envio(s, asig$fase)))
-  if (is.null(u)) return(vacio("fuera_de_la_muestra"))
-  fila <- Find(function(a) identical(.mtf_txt(a$id_manzana), id), asig$asignacion)
+  if (isTRUE(asig$sin_fuente)) return(function(id_manzana) vacio("sin_envio"))
+  if (isTRUE(asig$stale) || isTRUE(asig$desactualizada)) return(function(id_manzana) vacio("otra_muestra"))
+  unidades <- .mta_unidades(.mcamp_territorial_envio(s, asig$fase))
   nombre_de <- stats::setNames(vapply(asig$equipo, `[[`, "", "nombre"), vapply(asig$equipo, `[[`, "", "codigo"))
-  cod <- .mtf_txt((fila %||% list())$codigo)
-  enc <- if (nzchar(cod) && !is.na(nombre_de[cod])) .mtp_encuestador_rotulo(cod, unname(nombre_de[cod])) else ""
-  list(encuestador = enc, supervisor_mesa = .mtf_txt(asig$supervisores$mesa),
-       supervisor_campo = .mts_de_unidad(asig$supervisores, u)$supervisor_campo, motivo = "")
+  function(id_manzana) {
+    id <- .mtf_txt(id_manzana)
+    u <- Find(function(x) identical(x$unit_id, id), unidades)
+    if (is.null(u)) return(vacio("fuera_de_la_muestra"))
+    fila <- Find(function(a) identical(.mtf_txt(a$id_manzana), id), asig$asignacion)
+    cod <- .mtf_txt((fila %||% list())$codigo)
+    enc <- if (nzchar(cod) && !is.na(nombre_de[cod])) .mtp_encuestador_rotulo(cod, unname(nombre_de[cod])) else ""
+    list(encuestador = enc, supervisor_mesa = .mtf_txt(asig$supervisores$mesa),
+         supervisor_campo = .mts_de_unidad(asig$supervisores, u)$supervisor_campo, motivo = "")
+  }
 }
 
 #' Agrega los supervisores al Excel de asignación: el de mesa en la fila sobre la cabecera y el de campo en una
