@@ -48,6 +48,7 @@ import {
   esClicConModificador,
   nombrarParaTransicion,
 } from "./transicionDeVista";
+import { nBasesPrincipalesDeEstado } from "../lib/tablasDependientes";
 
 // Layout global de la app. El header muestra marca, navegación, proyecto
 // activo y errores de sesión solo cuando existen. El topbar local de etapas
@@ -390,7 +391,7 @@ function SiblingWorkbenchSelector({
   const [switching, setSwitching] = useState(false);
   const [open, setOpen] = useState(false);
   const inRow = placement === "row";
-  const baseCount = state?.n_bases ?? 0;
+  const baseCount = nBasesPrincipalesDeEstado(state);
   const baseScope = processingBaseScopePresentation(state?.estudio_processing_mode, baseCount);
   const independent = visible && baseScope.showBasePicker;
   const consolidated = independent && reportScope === "consolidated";

@@ -118,6 +118,7 @@ export {
   smSavBundleIssueGroups,
   smSavBundleVariableLabel,
 } from "./savBundleImportModel";
+import { nBasesPrincipalesDeEstudio } from "../../lib/tablasDependientes";
 
 // Panel de bases del estudio (multi-base nativo).
 //
@@ -363,7 +364,7 @@ export function BasesPanel({
           </div>
         </div>
         <span className="pulso-multibase-study-count">
-          {estudio.n_bases} {estudio.n_bases === 1 ? "base" : "bases"}
+          {nBasesPrincipalesDeEstudio(estudio)} {nBasesPrincipalesDeEstudio(estudio) === 1 ? "base" : "bases"}
         </span>
 
         {/* Acción de salida contextual:

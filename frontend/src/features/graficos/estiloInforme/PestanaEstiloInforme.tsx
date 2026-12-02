@@ -61,6 +61,7 @@ import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 // Los sellos «Del recetario»/«Propio» y «Modificado» son los de «Estilo del cliente»: se reusa su hoja, no se copian.
 import "../estilo/estilo.css";
 import "./estiloInforme.css";
+import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 
 // R1 del rediseño (2026-10-15): una sola página con las reglas apiladas (antes subpestañas Base y notas · Cálculos ·
 // Casos). El `foco` de un enlace viejo (`calculos`, `casos`, `base`) lleva a su regla. La línea visual vive en Identidad (D3).
@@ -129,7 +130,7 @@ export default function PestanaEstiloInforme() {
   // R7 (D4): «Otros» es regla del informe; el Informe sólo enlaza aquí.
   const autoOtros = usePlanStore((s) => s.autoOtrosSlides);
   const setAutoOtros = usePlanStore((s) => s.setAutoOtrosSlides);
-  const ayudaOtrosRegla = ayudaOtros(modoMultibaseDelPlan(sesion?.state?.estudio_processing_mode, sesion?.state?.n_bases, sesion?.state?.active_base, scope));
+  const ayudaOtrosRegla = ayudaOtros(modoMultibaseDelPlan(sesion?.state?.estudio_processing_mode, nBasesPrincipalesDeEstado(sesion?.state), sesion?.state?.active_base, scope));
   // R8: lo que cada regla produce en una lámina.
   const notaLeida = { ...nota, ...leerNota(presets, nota.activa) };
   const regla = reglaGeneral(filas);

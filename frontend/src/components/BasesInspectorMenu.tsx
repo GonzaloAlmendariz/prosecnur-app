@@ -44,9 +44,15 @@ export type BaseResumen = {
   repeat?: string | null;
 };
 
-/** Construye los resúmenes desde el payload del estudio, cuando se tiene. */
-export function basesDesdeEstudio(estudio: EstudioPayload): BaseResumen[] {
-  const entradas = Object.entries(estudio.bases ?? {});
+/**
+ * Construye los resúmenes desde el payload del estudio, cuando se tiene. Sin `conTablas` deja fuera las tablas
+ * de los grupos que se repiten (ADR 0157): no son bases del estudio.
+ */
+export function basesDesdeEstudio(
+  estudio: EstudioPayload,
+  opciones: { conTablas?: boolean; incluir?: string | null } = {},
+): BaseResumen[] {
+  const entradas = entradasDeBases(estudio, opciones);
   const variasBases = entradas.length > 1;
   return entradas.map(([nombre, base]) => ({
     nombre,
@@ -56,11 +62,12 @@ export function basesDesdeEstudio(estudio: EstudioPayload): BaseResumen[] {
     filas: base.n_filas,
     columnas: base.n_columnas,
     ext: base.data_ext ?? null,
-    repeat: base.repeat_group ?? null,
+    repeat: esTablaDependiente(base) ? (base.repeat_group ?? null) : null,
   }));
 }
 import "./bases-inspector.css";
 import { enumerar } from "../lib/enumerar";
+import { entradasDeBases, esTablaDependiente } from "../lib/tablasDependientes";
 
 function formatearFilas(n: number | null | undefined): string {
   if (n == null) return "—";
@@ -279,7 +286,7 @@ export function BasesInspectorMenu({
                         `${formatearFilas(base.filas)} filas`,
                         `${formatearFilas(base.columnas)} columnas`,
                         base.ext || null,
-                        base.repeat ? `repeat ${base.repeat}` : null,
+                        base.repeat ? "grupo que se repite" : null,
                       ])}
                     </p>
                   </>

@@ -48,6 +48,7 @@ import { PulsoButton } from "../../components/PulsoButton";
 import { Panel } from "../../components/Panel";
 import { Alert } from "../../components/Alert";
 import { RadioSegmentado } from "./subpestanas/RadioSegmentado";
+import { nBasesPrincipalesDeEstado } from "../../lib/tablasDependientes";
 
 type Props = {
   graf: GraficadorRef;
@@ -158,7 +159,7 @@ export default function MultiApiladasBuilder({ graf, onArgs, memoriaKey }: Props
   const { state } = useSession();
   const sharedReportAvailable = processingBaseScopePresentation(
     state?.estudio_processing_mode,
-    state?.n_bases,
+    nBasesPrincipalesDeEstado(state),
   ).showSharedReports;
   const multiSourceHint = sharedReportAvailable
     ? "Disponible en el informe compartido."

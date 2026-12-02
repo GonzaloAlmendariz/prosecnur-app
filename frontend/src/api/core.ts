@@ -265,7 +265,10 @@ export type SessionState = {
   processing_intake_mode?: "multibase" | "independent_siblings" | string | null;
   processing_intake_entries_count?: number;
   active_base?: string | null;
+  /** Entradas guardadas en el estudio, tablas dependientes incluidas (ADR 0157). */
   n_bases: number;
+  /** Encuestas del estudio, sin las tablas de sus grupos que se repiten (ADR 0157). */
+  n_bases_principales?: number;
   bases_nombres: string[];
   /**
    * Enlace de la base activa con la revisión publicada del Editor. Está aquí

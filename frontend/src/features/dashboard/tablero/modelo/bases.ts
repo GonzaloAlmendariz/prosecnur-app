@@ -246,9 +246,12 @@ export function fuenteDeBase(fuente: FuenteDelTablero | null, base: string): Fue
   return base === baseDeLaFuente(fuente) ? fuente : null;
 }
 
-/** ¿El estudio tiene más de una base? Solo entonces la pantalla habla de bases. */
+/**
+ * ¿El estudio tiene más de una base? Solo entonces la pantalla habla de bases. La tabla de un grupo que se repite
+ * (la que declara su `madre`) no es otra base (ADR 0157).
+ */
 export function tieneVariasBases(fuente: Pick<FuenteDelTablero, "bases_estudio"> | null): boolean {
-  return (fuente?.bases_estudio.length ?? 0) > 1;
+  return (fuente?.bases_estudio ?? []).filter((b) => !b.madre).length > 1;
 }
 
 /** Rótulo que el motor da a cada base del estudio (Gráficos, Carga o el nombre). */

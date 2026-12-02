@@ -19,6 +19,7 @@ import { SeccionesJsonContenido } from "./compartir/SeccionesJsonContenido";
 import { useCompartirPlan } from "./compartir/useCompartirPlan";
 import { useVaciarPlan } from "./compartir/useVaciarPlan";
 import { formatoConteo } from "../../lib/formatoNumero";
+import { nBasesPrincipalesDeEstado } from "../../lib/tablasDependientes";
 
 const jsonIoStyles: Record<string, CSSProperties> = {
   wrap: {
@@ -623,7 +624,7 @@ function ModoMultibaseBadge() {
   const { state } = useSession();
   const modo = modoMultibaseDelPlan(
     state?.estudio_processing_mode,
-    state?.n_bases,
+    nBasesPrincipalesDeEstado(state),
     state?.active_base,
   );
   if (!modo.visible) return null;

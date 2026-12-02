@@ -4,6 +4,7 @@
 import type { SessionState } from "../../../api/core";
 import { coberturaGraficos } from "../../graficos/coberturaBases";
 import { seccionesDeProcesamiento } from "./seccionesDeProcesamiento";
+import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 
 export type SeccionId = "carga" | "validacion" | "codificacion" | "analitica" | "graficos";
 
@@ -89,7 +90,7 @@ function causaDeCarga(state: SessionState | null | undefined): string {
 function pasoSiguiente(state: SessionState | null | undefined): { paso: PasoSiguiente; completo: boolean } {
   const seccion = seccionQueSigue(state);
   const base = { seccion, to: RUTA_DE_SECCION[seccion], accion: `Abrir ${NOMBRE_DE_SECCION[seccion]}` };
-  const variasBases = (state?.n_bases ?? 0) > 1;
+  const variasBases = nBasesPrincipalesDeEstado(state) > 1;
 
   if (seccion === "carga") {
     return {

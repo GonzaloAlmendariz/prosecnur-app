@@ -42,7 +42,8 @@ export function useCodifSource(): {
         apiCodifSourceGet(),
         apiEstudioGet().catch(() => null),
       ]);
-      setState(s);
+      // ADR 0157: Codificación elige entre encuestas; las preguntas de sus tablas se codifican desde la encuesta.
+      setState({ ...s, options: s.opciones_principales ?? s.options });
       setLabels(buildCodifSourceLabels(estudio));
       setError("");
       leidoUnaVez.current = true;

@@ -102,3 +102,44 @@ test_that("una base llamada estudio no se confunde con una sesión", {
     expect_identical(p$n_bases_principales, 2L)
   }
 })
+
+test_that("la ficha cuenta encuestas y encuestados, no la tabla del grupo que se repite", {
+  bases <- .etd_bases_fixture()
+  s <- list(
+    estudio = list(bases = bases),
+    rp_data_sources = list(default = data.frame(a = 1:617, b = 1), rep_servicios = data.frame(c = 1:868))
+  )
+  expect_identical(.diseno_bases_count(s), 1L)
+  expect_identical(.diseno_data_rows(s), 617L)
+  expect_identical(.diseno_data_cols(s), 2L)
+  # Sin tablas, como siempre: se suman las bases.
+  s2 <- list(
+    estudio = list(bases = bases["default"]),
+    rp_data_sources = list(a = data.frame(x = 1:3), b = data.frame(y = 1:2))
+  )
+  expect_identical(.diseno_data_rows(s2), 5L)
+})
+
+test_that("el avance de Analítica en el Home se cuenta por encuesta", {
+  s <- list(
+    estudio = list(bases = .etd_bases_fixture()),
+    analitica_status_por_base = list(default = list(analitica_prep_ok = TRUE), rep_servicios = list(analitica_prep_ok = TRUE))
+  )
+  f <- .overview_procesamiento_facts(s, list(processing_mode = "multibase", bases_count = 1L))
+  expect_identical(f$bases_con_analitica, 1L)
+})
+
+test_that("un tablero de una encuesta con su tabla no exige fijar base (D8)", {
+  info <- list(nombres = c("default", "rep_servicios"), madre = c(default = NA_character_, rep_servicios = "default"))
+  expect_false(.tablero_base_sin_fijar(list(bases = list()), info))
+  info2 <- list(nombres = c("est", "doc"), madre = c(est = NA_character_, doc = NA_character_))
+  expect_true(.tablero_base_sin_fijar(list(bases = list()), info2))
+})
+
+test_that("la ficha técnica no toma la tabla como una segunda medición", {
+  sid <- .etd_sesion(.etd_bases_fixture())
+  on.exit(session_delete(sid), add = TRUE)
+  h <- .analitica_ficha_panel_hint(sid, list())
+  expect_false(h$available)
+  expect_false(grepl("mediciones", h$detail))
+})

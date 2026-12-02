@@ -16,6 +16,8 @@ import type { KoboIndependentAssetInput, KoboSourceSpec } from "./xlsformEditor"
 
 export type EstudioBase = {
   nombre: string;
+  /** ADR 0157: `tabla_dependiente` si es la tabla de un grupo que se repite; lo decide el backend. */
+  rol?: "principal" | "tabla_dependiente" | string;
   xlsform_file_id: string;
   xlsform_file_name?: string;
   data_file_id: string;
@@ -213,6 +215,13 @@ export type EstudioMultiIntegrated = {
   imported_at?: string;
 };
 
+export type EstudioTablaDependiente = {
+  clave: string;
+  encuesta: string;
+  repeat_group: string;
+  n_filas: number | null;
+};
+
 export type EstudioPayload = {
   nombre: string | null;
   processing_mode?: "multibase" | "independent_siblings" | string | null;
@@ -231,7 +240,11 @@ export type EstudioPayload = {
     logic_sync?: EstudioLogicSyncResult | null;
     audit?: unknown;
   } | null;
+  /** Entradas guardadas, tablas dependientes incluidas. Para contar encuestas, `n_bases_principales`. */
   n_bases: number;
+  /** ADR 0157: encuestas del estudio, sin las tablas de sus grupos que se repiten. */
+  n_bases_principales?: number;
+  tablas_dependientes?: EstudioTablaDependiente[];
   bases: Record<string, EstudioBase>;
   max_bases: number;
   /** Carpeta de entregables; se lee con `normalizarCarpetaDeEntregables` (estudioFases.ts). */
@@ -603,7 +616,10 @@ export async function apiEstudioDowngradeToSingle() {
 
 export type EstudioActiveBaseState = {
   active: string | null;
+  /** Entradas guardadas, tablas dependientes incluidas. */
   options: string[];
+  /** ADR 0157: las encuestas, sin las tablas de sus grupos que se repiten. */
+  opciones_principales?: string[];
   processing_mode?: "multibase" | "independent_siblings" | string | null;
 };
 

@@ -44,6 +44,7 @@ import { useAnaliticaStore } from "./store";
 import { CabeceraDeAnalitica } from "./cabecera/CabeceraDeAnalitica";
 import { cabeceraPropia } from "./cabecera/cabeceraDeLaPestana";
 import "./analitica-v2.css";
+import { nBasesPrincipalesDeEstado } from "../../lib/tablasDependientes";
 
 // Revisión de data primero; enumeradores vive en Monitoreo.
 type Reporte = AnaliticaTabId;
@@ -85,7 +86,7 @@ export default function AnaliticaPage() {
   const reportes = pestanasAnaliticaDisponibles({
     multibaseDisponible: Boolean(state?.analitica_multibase_available),
     basesHermanasIndependientes: independentSiblings,
-    comparativosDisponibles: comparativosDisponibles(state?.n_bases),
+    comparativosDisponibles: comparativosDisponibles(nBasesPrincipalesDeEstado(state)),
   });
 
   // Preparar auto-on-mount. Antes era un paso manual; ahora se ejecuta
@@ -227,7 +228,7 @@ export default function AnaliticaPage() {
           Procesamiento lo llevan menos Carga, que en su lugar tiene el control de
           multibase porque es donde se dan de alta. */}
       <ChromeSlotPortal zona="contexto">
-        <ChromeBaseSelector />
+        <ChromeBaseSelector conTablas />
       </ChromeSlotPortal>
 
       <AdaptiveSplitView

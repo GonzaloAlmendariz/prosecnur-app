@@ -3509,7 +3509,8 @@
 .analitica_ficha_panel_hint <- function(sid, cfg) {
   s <- session_get(sid, required = FALSE)
   bases <- ((s %||% list())$estudio %||% list())$bases %||% list()
-  n_bases <- length(bases)
+  # ADR 0157: una medición es una encuesta; la tabla de un grupo que se repite no lo es.
+  n_bases <- length(estudio_bases_principales(bases))
   if (n_bases < 2L) {
     return(list(
       available = FALSE,

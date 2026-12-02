@@ -508,7 +508,17 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
 #' Sí cuando el estudio tiene más de una base y el documento no dice cuál es la predeterminada.
 #' @keywords internal
 .tablero_base_sin_fijar <- function(documento, info) {
-  is.null(documento$bases$predeterminada) && length(info$nombres) > 1L
+  is.null(documento$bases$predeterminada) && length(.tablero_bases_principales(info)) > 1L
+}
+
+#' Encuestas del estudio según `info` (ADR 0157): las bases sin madre. La tabla de
+#' un grupo que se repite no pide fijar base.
+#' @keywords internal
+.tablero_bases_principales <- function(info) {
+  nombres <- info$nombres %||% character(0)
+  madre <- info$madre
+  if (is.null(madre) || length(madre) != length(nombres)) return(nombres)
+  nombres[is.na(madre)]
 }
 
 #' Falla con E_TABLERO_BASE_SIN_FIJAR (409) si el tablero tiene que fijar su base (D8)
@@ -517,8 +527,8 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
   if (!.tablero_base_sin_fijar(documento, info)) return(invisible(TRUE))
   stop_api(409, "E_TABLERO_BASE_SIN_FIJAR",
            sprintf("El estudio tiene %d bases y el tablero no dice de cuál es: fija su base predeterminada antes de publicar.",
-                   length(info$nombres)),
-           details = list(bases = as.list(info$nombres), activa = activa %||% info$activa))
+                   length(.tablero_bases_principales(info))),
+           details = list(bases = as.list(.tablero_bases_principales(info)), activa = activa %||% info$activa))
 }
 
 #' Bases que no existen en el estudio y que el documento todavía nombra

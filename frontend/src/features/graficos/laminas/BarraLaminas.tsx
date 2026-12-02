@@ -41,6 +41,7 @@ import { EstiloEnBarra } from "./EstiloEnBarra";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
 import "./barraLaminas.css";
+import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 
 type Props = Omit<ExportarInformeMenuProps, "canExportFinal"> & {
   canExport: boolean;
@@ -84,7 +85,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
     const t = portada?.payload?.titulo;
     return typeof t === "string" && t.trim() ? t.trim() : "Informe";
   }, [slides]);
-  const modo = modoMultibaseDelPlan(state?.estudio_processing_mode, state?.n_bases, state?.active_base, reportScope);
+  const modo = modoMultibaseDelPlan(state?.estudio_processing_mode, nBasesPrincipalesDeEstado(state), state?.active_base, reportScope);
   const avisosPlan = useAvisosPlanSesion();
   const { avisos: avisosEquivalencias } = useDeclaracionAplicada();   // ADR 0096: los avisos de la siembra cuentan en «N avisos»
   const grupos = useMemo(() => agruparAvisos(validator.issues, resumenes, ids, avisosPlan, avisosEquivalencias), [validator.issues, resumenes, ids, avisosPlan, avisosEquivalencias]);

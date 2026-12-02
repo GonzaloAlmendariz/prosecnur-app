@@ -27,7 +27,7 @@ const ESTUDIO: EstudioPayload = {
   max_bases: 10,
   bases: {
     default: base("default", { data_file_name: "Encuesta hogares.xlsx" }),
-    rpt_hhmnames: base("rpt_hhmnames", { repeat_group: "rpt_hhmnames", parent_base: "default" }),
+    rpt_hhmnames: base("rpt_hhmnames", { repeat_group: "rpt_hhmnames", parent_base: "default", rol: "tabla_dependiente" }),
   },
 } as EstudioPayload;
 
@@ -56,7 +56,7 @@ describe("selector de base de la banda con varias bases", () => {
   it("el chip nombra la base principal por su archivo y no como Base única", async () => {
     const { ChromeBaseSelector } = await import("./ChromeBaseSelector");
     await act(async () => {
-      root.render(<ChromeBaseSelector />);
+      root.render(<ChromeBaseSelector conTablas />);
     });
     await act(async () => { await Promise.resolve(); });
     const chip = host.querySelector(".pulso-bases-inspector-trigger-label");
@@ -66,7 +66,7 @@ describe("selector de base de la banda con varias bases", () => {
 
   it("el menú tampoco llama Base única a la principal", async () => {
     const { basesDesdeEstudio } = await import("./BasesInspectorMenu");
-    const etiquetas = basesDesdeEstudio(ESTUDIO).map((b) => b.etiqueta);
+    const etiquetas = basesDesdeEstudio(ESTUDIO, { conTablas: true }).map((b) => b.etiqueta);
     expect(etiquetas).not.toContain("Base única");
     expect(etiquetas[0]).toBe("Encuesta hogares");
   });
@@ -75,5 +75,61 @@ describe("selector de base de la banda con varias bases", () => {
     const { basesDesdeEstudio } = await import("./BasesInspectorMenu");
     const sola = { ...ESTUDIO, n_bases: 1, bases: { default: base("default", { data_file_name: "Encuesta hogares.xlsx" }) } };
     expect(basesDesdeEstudio(sola).map((b) => b.etiqueta)).toEqual(["Base única"]);
+  });
+
+  // ADR 0157: la tabla de un grupo que se repite no es otra base.
+  it("sin conTablas, una encuesta con su tabla no muestra selector", async () => {
+    const { ChromeBaseSelector } = await import("./ChromeBaseSelector");
+    await act(async () => {
+      root.render(<ChromeBaseSelector />);
+    });
+    await act(async () => { await Promise.resolve(); });
+    expect(host.querySelector(".pulso-bases-inspector-trigger-label")).toBeNull();
+  });
+
+  it("sin conTablas, el menú lista solo las encuestas", async () => {
+    const { basesDesdeEstudio } = await import("./BasesInspectorMenu");
+    expect(basesDesdeEstudio(ESTUDIO).map((b) => b.nombre)).toEqual(["default"]);
+    const tabla = basesDesdeEstudio(ESTUDIO, { conTablas: true }).find((b) => b.nombre === "rpt_hhmnames");
+    expect(tabla?.repeat).toBe("rpt_hhmnames");
+  });
+
+  it("si la base activa quedó en la tabla, el selector la muestra y deja volver a la encuesta", async () => {
+    const previa = ESTUDIO.active_base;
+    ESTUDIO.active_base = "rpt_hhmnames";
+    try {
+      const { ChromeBaseSelector } = await import("./ChromeBaseSelector");
+      await act(async () => {
+        root.render(<ChromeBaseSelector />);
+      });
+      await act(async () => { await Promise.resolve(); });
+      const chip = host.querySelector(".pulso-bases-inspector-trigger-label");
+      expect(chip).not.toBeNull();
+      expect(chip?.textContent).not.toBe("Encuesta hogares");
+      const { basesDesdeEstudio } = await import("./BasesInspectorMenu");
+      expect(basesDesdeEstudio(ESTUDIO, { incluir: "rpt_hhmnames" }).map((b) => b.nombre)).toEqual(["default", "rpt_hhmnames"]);
+    } finally {
+      ESTUDIO.active_base = previa;
+    }
+  });
+
+  it("con dos encuestas y la activa en la tabla, el chip nombra la tabla y no la primera encuesta", async () => {
+    const previa = { active_base: ESTUDIO.active_base, bases: ESTUDIO.bases };
+    ESTUDIO.bases = { ...ESTUDIO.bases, docentes: base("docentes", { data_file_name: "Encuesta docentes.xlsx", rol: "principal" }) };
+    ESTUDIO.active_base = "rpt_hhmnames";
+    try {
+      const { ChromeBaseSelector } = await import("./ChromeBaseSelector");
+      const { basesDesdeEstudio } = await import("./BasesInspectorMenu");
+      await act(async () => {
+        root.render(<ChromeBaseSelector />);
+      });
+      await act(async () => { await Promise.resolve(); });
+      const esperada = basesDesdeEstudio(ESTUDIO, { incluir: "rpt_hhmnames" }).find((b) => b.nombre === "rpt_hhmnames")?.etiqueta;
+      expect(esperada).toBeTruthy();
+      expect(host.querySelector(".pulso-bases-inspector-trigger-label")?.textContent).toBe(esperada);
+    } finally {
+      ESTUDIO.active_base = previa.active_base;
+      ESTUDIO.bases = previa.bases;
+    }
   });
 });

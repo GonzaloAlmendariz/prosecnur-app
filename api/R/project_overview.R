@@ -553,6 +553,9 @@
 # inventa un avance por base que el backend no sabe.
 .overview_procesamiento_facts <- function(s, protocol) {
   por_base <- s$analitica_status_por_base %||% list()
+  # ADR 0157: el avance se cuenta por encuesta, como `bases_count`.
+  tablas <- names(estudio_tablas_dependientes((s$estudio %||% list())$bases %||% list()))
+  if (length(tablas) && is.list(por_base)) por_base <- por_base[setdiff(names(por_base), tablas)]
   listas <- 0L
   if (is.list(por_base)) {
     listas <- sum(vapply(por_base, function(estado) {

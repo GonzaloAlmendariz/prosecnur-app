@@ -134,5 +134,11 @@ describe("fuente por base", () => {
     expect(tieneVariasBases({ bases_estudio: [fuente.bases_estudio[0]] })).toBe(false);
     expect(tieneVariasBases({ bases_estudio: [] })).toBe(false);
     expect(tieneVariasBases(null)).toBe(false);
+    // ADR 0157: la tabla de un grupo que se repite declara su madre y no cuenta como otra base.
+    const conTabla = [
+      { ...fuente.bases_estudio[0], base_datos: "default", madre: null },
+      { ...fuente.bases_estudio[0], base_datos: "rep_servicios", madre: "default", grano: "instancia" as const },
+    ];
+    expect(tieneVariasBases({ bases_estudio: conTabla })).toBe(false);
   });
 });

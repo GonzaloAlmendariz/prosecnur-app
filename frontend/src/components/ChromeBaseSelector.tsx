@@ -13,6 +13,10 @@
  * multibase en su lugar. Una sección no elige si mostrarlo — lo muestra si el
  * estudio tiene más de una base, y se calla si no hay nada que elegir.
  *
+ * Las tablas de los grupos que se repiten no son bases (ADR 0157): el selector no
+ * las ofrece. `conTablas` las suma mientras una sección necesite elegirlas para
+ * llegar a sus preguntas (Validación, Analítica y Gráficos, hasta la fase 4).
+ *
  * El componente se cablea solo: lee el estudio, cambia la base por la API canónica
  * y emite `pulso:active-base-changed` para que las páginas recarguen su estado
  * scoped. Así una sección nueva no tiene que aprender el protocolo ni volver a
@@ -26,8 +30,9 @@ import { apiEstudioActiveBaseSet, apiEstudioGet, type EstudioPayload } from "../
 import { etiquetaDeBase } from "../features/carga/pestanas/bases/basesModel";
 import { processingBaseScopePresentation } from "../features/procesamiento/baseScopeModel";
 import { useSession } from "../lib/SessionContext";
+import { entradasDeBases, nBasesPrincipalesDeEstudio } from "../lib/tablasDependientes";
 
-export function ChromeBaseSelector() {
+export function ChromeBaseSelector({ conTablas = false }: { conTablas?: boolean } = {}) {
   const { refresh } = useSession();
   const [estudio, setEstudio] = useState<EstudioPayload | null>(null);
   // Cambiar de base tarda 20–40 s en un estudio grande (F8): se guarda A QUÉ
@@ -55,13 +60,16 @@ export function ChromeBaseSelector() {
     };
   }, [cargar]);
 
-  if (!estudio || estudio.n_bases <= 1) return null;
+  // Si la base activa quedó en una tabla, se ofrece igual: sin ella no habría cómo volver a la encuesta.
+  const incluir = estudio?.active_base ?? null;
+  const opciones = entradasDeBases(estudio, { conTablas, incluir });
+  if (!estudio || opciones.length <= 1) return null;
 
   const alcance = processingBaseScopePresentation(
     estudio.processing_mode ?? null,
-    estudio.n_bases,
+    nBasesPrincipalesDeEstudio(estudio),
   );
-  const bases = Object.values(estudio.bases);
+  const bases = opciones.map(([, b]) => b);
   const activa = estudio.active_base ?? bases[0]?.nombre ?? null;
   const base = bases.find((b) => b.nombre === activa) ?? bases[0];
   // El mismo nombre que en Carga (el título de la encuesta, el archivo o el identificador
@@ -93,7 +101,7 @@ export function ChromeBaseSelector() {
   return (
     <>
       <BasesInspectorMenu
-        bases={basesDesdeEstudio(estudio)}
+        bases={basesDesdeEstudio(estudio, { conTablas, incluir })}
         activa={activa}
         onSeleccionar={(nombre) => void seleccionar(nombre)}
         deshabilitado={cambiando}
@@ -101,7 +109,7 @@ export function ChromeBaseSelector() {
         textoCambio={textoCambio}
         modo={alcance.summaryLabel}
         disparador={
-          <BaseSelectorTrigger etiqueta={etiqueta} total={estudio.n_bases} cambiando={textoCambio} />
+          <BaseSelectorTrigger etiqueta={etiqueta} total={bases.length} cambiando={textoCambio} />
         }
       />
       {/* Anuncio para lector de pantalla: el popover puede estar cerrado. */}

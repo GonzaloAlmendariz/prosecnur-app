@@ -24,6 +24,7 @@ import {
 } from "./multibaseReportMenuModel";
 import { formatoConteo } from "../../lib/formatoNumero";
 import "./multibaseReportMenu.css";
+import { nBasesPrincipalesDeEstado } from "../../lib/tablasDependientes";
 
 type ExportResult = {
   ok: true;
@@ -92,7 +93,7 @@ export function MultibaseReportMenu() {
   const preflightRequestRef = useRef(0);
   const visible = processingBaseScopePresentation(
     state?.estudio_processing_mode,
-    state?.n_bases,
+    nBasesPrincipalesDeEstado(state),
   ).showSharedReports;
   const busy = paquete.estado.fase === "en_curso";
   const presentation = multibaseReportMenuPresentation(preflightStatus, preflight, busy);
@@ -191,7 +192,7 @@ export function MultibaseReportMenu() {
             <span aria-hidden="true"><LayoutGrid size={15} /></span>
             <div>
               <strong>Reportes del conjunto</strong>
-              <small>{state?.n_bases ?? 0} bases independientes</small>
+              <small>{nBasesPrincipalesDeEstado(state)} bases independientes</small>
             </div>
           </div>
 

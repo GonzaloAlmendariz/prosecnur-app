@@ -39,6 +39,7 @@ import { useFichaTecnica } from "./useFichaTecnica";
 import "../libro/libro.css";
 import "../tablas/tablas.css";
 import "./entrega.css";
+import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 
 export const PENDIENTE_DE_ENTREGA =
   "Al día o desactualizado, con su fecha, y el estado de la base final, el script, el formulario y el comparativo: el motor no los publica (pedidos E1 y E2 del ADR 0144)";
@@ -49,7 +50,7 @@ export function PestanaEntrega({ fuente }: { fuente: ReactNode }) {
   const navigate = useNavigate();
   const ficha = useFichaTecnica();
 
-  const entregables = entregablesDelEstudio({ conComparativo: comparativosDisponibles(state?.n_bases) });
+  const entregables = entregablesDelEstudio({ conComparativo: comparativosDisponibles(nBasesPrincipalesDeEstado(state)) });
   const pedido = useDireccion()?.foco ?? null;
   const elegido: EntregableId = esEntregable(pedido) && entregables.some((e) => e.id === pedido && !e.pestana)
     ? pedido

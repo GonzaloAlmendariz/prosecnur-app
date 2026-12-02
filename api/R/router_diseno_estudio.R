@@ -183,6 +183,9 @@
 
 .diseno_data_rows <- function(s) {
   sources <- s$rp_data_sources %||% list()
+  # ADR 0157: los registros de un grupo que se repite no son encuestados; se cuentan solo las encuestas.
+  tablas <- names(estudio_tablas_dependientes((s$estudio %||% list())$bases %||% list()))
+  if (length(tablas) && !is.null(names(sources))) sources <- sources[!names(sources) %in% tablas]
   if (length(sources) > 0L) {
     return(as.integer(sum(vapply(sources, function(x) {
       if (is.data.frame(x)) nrow(x) else 0L
@@ -195,6 +198,9 @@
 
 .diseno_data_cols <- function(s) {
   sources <- s$rp_data_sources %||% list()
+  # ADR 0157: los registros de un grupo que se repite no son encuestados; se cuentan solo las encuestas.
+  tablas <- names(estudio_tablas_dependientes((s$estudio %||% list())$bases %||% list()))
+  if (length(tablas) && !is.null(names(sources))) sources <- sources[!names(sources) %in% tablas]
   if (length(sources) > 0L) {
     return(as.integer(sum(vapply(sources, function(x) {
       if (is.data.frame(x)) ncol(x) else 0L
@@ -207,7 +213,8 @@
 
 .diseno_bases_count <- function(s) {
   bases <- (s$estudio %||% list())$bases %||% list()
-  if (length(bases) > 0L) return(length(bases))
+  # ADR 0157: se cuentan encuestas; la tabla de un grupo que se repite no es una base.
+  if (length(bases) > 0L) return(length(estudio_bases_principales(bases)))
   if (.diseno_has_content(s$rp_data)) return(1L)
   0L
 }
