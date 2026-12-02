@@ -45,6 +45,7 @@ import { respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorr
 import { esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pendiente } from "./simulador/modeloFinalizar";
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
 import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
+import { claveInstancia, contextoDePrueba, instanciaActiva, repeticionDeSeccion, tieneConteoFijo, vistaActiva, vistaDeInstancia } from "./simulador/repeticionesPrueba";
 import { opcionesEnOrden } from "./simulador/ordenAlAzar";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
@@ -136,11 +137,9 @@ export function FormSimulator({
   const [answers, setAnswers] = useState<Record<string, SimValue>>({});
   // El sorteo de `once(random())` vale lo que dura la prueba; «Reiniciar» pide otra semilla.
   const [semilla, setSemilla] = useState(semillaNueva);
-  // Respuestas más el valor de cada `calculate`: lo que leen las condiciones y las referencias `${x}`.
-  const contexto = useMemo<Record<string, SimValue>>(
-    () => ({ ...answers, ...calcularValores(structure?.outline ?? [], answers, semilla) }),
-    [structure, answers, semilla],
-  );
+  // Repeticiones: instancias agregadas a mano (las que no tienen repeat_count) y la instancia que se mira en cada una.
+  const [agregadas, setAgregadas] = useState<Record<string, number>>({});
+  const [activas, setActivas] = useState<Record<string, number>>({});
   const [pageIdx, setPageIdx] = useState(0);
   // E8: intentar finalizar marca las pendientes; con todo en regla la prueba queda finalizada.
   const [intentoFinalizar, setIntentoFinalizar] = useState(false);
@@ -157,6 +156,25 @@ export function FormSimulator({
     });
     return map;
   }, [workbook]);
+
+  // Respuestas más el valor de cada `calculate` (también por instancia de cada repetición): lo que leen las
+  // condiciones y las referencias `${x}`, con cada repetición en su instancia activa.
+  const nodoDe = useMemo(() => new Map((structure?.outline ?? []).map((n) => [n.name, n])), [structure]);
+  const ctx = useMemo(() => contextoDePrueba(structure, answers, semilla, (pregunta, valor) => {
+    const lista = nodoDe.get(pregunta)?.typeInfo.listName;
+    const op = lista ? choicesByList.get(lista)?.find((o) => o.name === valor) : undefined;
+    return op ? stripMarkdown(op.label || op.name) : undefined;
+  }, agregadas, calcularValores), [structure, answers, semilla, nodoDe, choicesByList, agregadas]);
+  const contexto = useMemo(() => vistaActiva(ctx, activas) as Record<string, SimValue>, [ctx, activas]);
+  const repDeSeccion = useCallback((seccion: string) => {
+    const id = structure ? repeticionDeSeccion(structure, seccion) : null;
+    return id ? ctx.repeticiones.get(id) ?? null : null;
+  }, [structure, ctx]);
+  /** Para evaluar una condición de una sección o una pregunta: dentro de una repetición, en su instancia activa. */
+  const prepararEn = useCallback((seccion: string) => {
+    const rep = repDeSeccion(seccion);
+    return ctx.preparar(rep ? instanciaActiva(ctx, rep, activas) : undefined);
+  }, [ctx, repDeSeccion, activas]);
 
   // Baterías table-list: se pintan como grilla y se llevan la nota que las presenta.
   const grillas = useMemo(
@@ -212,10 +230,12 @@ export function FormSimulator({
       const parent = meta.parentId ? resolve(meta.parentId) : ALWAYS_VISIBLE;
       const node = meta.rowIndex != null ? structure.byRow.get(meta.rowIndex) : null;
       const own = node?.relevant
-        ? evaluateRelevance(node.relevant, contexto)
+        ? evaluateRelevance(node.relevant, contexto, prepararEn(meta.parentId ?? meta.id))
         : ALWAYS_VISIBLE;
+      // Una repetición sin instancias (repeat_count en 0) no se recorre.
+      const sinInstancias = meta.kind === "repeat" && ctx.instancias.get(meta.name) === 0;
       const state: VisState = {
-        visible: parent.visible && own.visible,
+        visible: parent.visible && own.visible && !sinInstancias,
         advanced: parent.advanced || own.advanced,
       };
       map.set(id, state);
@@ -223,7 +243,7 @@ export function FormSimulator({
     };
     Array.from(structure.sections.keys()).forEach((id) => resolve(id));
     return map;
-  }, [structure, contexto]);
+  }, [structure, contexto, prepararEn, ctx]);
 
   // Visibilidad efectiva por pregunta (sección ∧ relevant propio).
   const nodeState = useMemo(() => {
@@ -233,7 +253,7 @@ export function FormSimulator({
       if (!isRenderable(node)) return;
       const section = sectionState.get(node.sectionId) ?? ALWAYS_VISIBLE;
       const own = node.relevant
-        ? evaluateRelevance(node.relevant, contexto)
+        ? evaluateRelevance(node.relevant, contexto, prepararEn(node.sectionId))
         : ALWAYS_VISIBLE;
       map.set(node.rowIndex, {
         visible: section.visible && own.visible,
@@ -241,7 +261,7 @@ export function FormSimulator({
       });
     });
     return map;
-  }, [structure, sectionState, contexto]);
+  }, [structure, sectionState, contexto, prepararEn]);
 
   const visiblePages = useMemo(
     () =>
@@ -270,18 +290,23 @@ export function FormSimulator({
     [pages, nodeState],
   );
   const answeredCount = visibleQuestions.filter((node) =>
-    hasAnswer(answers[node.name]),
+    hasAnswer(contexto[node.name]),
   ).length;
 
   const setAnswer = useCallback((name: string, value: SimValue) => {
     if (!name) return;
+    // Dentro de una repetición la respuesta es de la instancia que se está mirando.
+    const rep = nodoDe.get(name) ? repDeSeccion(nodoDe.get(name)!.sectionId) : null;
+    const clave = rep ? claveInstancia(name, instanciaActiva(ctx, rep, activas)) : name;
     // Una opción que su filtro deja de mostrar deja de estar marcada, como en la plataforma.
-    setAnswers((prev) => podarRespuestas(filtros, workbook.choices, { ...prev, [name]: value },
+    setAnswers((prev) => podarRespuestas(filtros, workbook.choices, { ...prev, [clave]: value },
       (respuestas) => calcularValores(structure?.outline ?? [], respuestas, semilla)));
-  }, [filtros, workbook, structure, semilla]);
+  }, [filtros, workbook, structure, semilla, nodoDe, repDeSeccion, ctx, activas]);
 
   const reset = useCallback(() => {
     setAnswers({});
+    setAgregadas({});
+    setActivas({});
     setSemilla(semillaNueva());
     setPageIdx(0);
     setIntentoFinalizar(false);
@@ -294,8 +319,8 @@ export function FormSimulator({
   // M1 (2026-10-17): recorrido y respuestas en las franjas que quedaban vacías a los lados de la hoja.
   const esRespondible = (node: BuilderNode) => node.kind === "question" && node.name !== "" && ANSWERABLE_BASES.has(node.typeInfo.base);
   const secciones = seccionesDelRecorrido(pages, visiblePages, currentPage?.id ?? null, esRespondible,
-    (node) => nodeState.get(node.rowIndex)?.visible ?? false, answers);
-  const respondidas = respuestasDadas(pages, answers, (lista) => choicesByList.get(lista) ?? []);
+    (node) => nodeState.get(node.rowIndex)?.visible ?? false, contexto);
+  const respondidas = respuestasDadas(pages, contexto, (lista) => choicesByList.get(lista) ?? []);
   const irAPreguntaEnPrueba = (name: string) => {
     const i = visiblePages.findIndex((page) => page.nodes.some((node) => node.name === name));
     if (i >= 0) setPageIdx(i);
@@ -317,23 +342,81 @@ export function FormSimulator({
   }, [pregunta, pages, visiblePages]);
 
   // `${x}` se lee con la respuesta ya dada (la etiqueta de la opción) o, si aún no la hay, «[Etiqueta corta]».
-  const nodoDe = useMemo(() => new Map((structure?.outline ?? []).map((n) => [n.name, n])), [structure]);
-  const lector = useMemo<LectorReferencias>(() => ({
+  const lectorCon = useCallback((valores: Record<string, SimValue>): LectorReferencias => ({
     etiquetaDe: (name) => nodoDe.get(name)?.label,
     respuestaDe: (name) => {
-      const v = contexto[name];
+      const v = valores[name];
       if (!hasAnswer(v)) return undefined;
       const lista = nodoDe.get(name)?.typeInfo.listName;
       const ops = lista ? choicesByList.get(lista) ?? [] : [];
       const etiqueta = (c: string) => stripMarkdown(ops.find((o) => o.name === c)?.label || c);
       return Array.isArray(v) ? v.map(etiqueta).join(", ") : ops.length ? etiqueta(v as string) : (v as string);
     },
-  }), [nodoDe, contexto, choicesByList]);
+  }), [nodoDe, choicesByList]);
+  const lector = useMemo(() => lectorCon(contexto), [lectorCon, contexto]);
 
-  const esUltima = clampedIdx >= visiblePages.length - 1;
-  const pendientes = pendientesParaFinalizar(visiblePages, esRespondible, (node) => nodeState.get(node.rowIndex)?.visible ?? false, answers, (node) => esObligatoria(node, contexto));
-  const pendientesSet = new Set(pendientes.map((p) => p.rowIndex));
+  // Repetición de la página actual: "Siguiente" recorre sus instancias antes de pasar a la sección que sigue.
+  const repActual = currentPage ? repDeSeccion(currentPage.id) : null;
+  const nActual = repActual ? ctx.instancias.get(repActual.nombre) ?? 0 : 0;
+  const kActual = repActual ? instanciaActiva(ctx, repActual, activas) : 0;
+  const paginasRep = repActual ? visiblePages.flatMap((p, i) => (repDeSeccion(p.id)?.id === repActual.id ? [i] : [])) : [];
+  const haySiguienteInstancia = !!repActual && kActual < nActual && clampedIdx === paginasRep[paginasRep.length - 1];
+  const hayAnteriorInstancia = !!repActual && kActual > 1 && clampedIdx === paginasRep[0];
+  const irAInstancia = (k: number, pagina: number) => {
+    if (repActual) setActivas((prev) => ({ ...prev, [repActual.id]: k }));
+    setPageIdx(pagina);
+  };
+  const avanzar = () => (haySiguienteInstancia ? irAInstancia(kActual + 1, paginasRep[0]!) : setPageIdx(Math.min(clampedIdx + 1, visiblePages.length - 1)));
+  const retroceder = () => (hayAnteriorInstancia ? irAInstancia(kActual - 1, paginasRep[paginasRep.length - 1]!) : setPageIdx(Math.max(clampedIdx - 1, 0)));
+  const agregarInstancia = () => {
+    if (!repActual) return;
+    setAgregadas((prev) => ({ ...prev, [repActual.id]: nActual + 1 }));
+    irAInstancia(nActual + 1, paginasRep[0] ?? clampedIdx);
+  };
+  const quitarUltimaInstancia = () => {
+    if (!repActual || nActual <= 1) return;
+    // Las respuestas de la instancia quitada se borran: si se vuelve a agregar, empieza vacía.
+    setAnswers((prev) => Object.fromEntries(Object.entries(prev).filter(([clave]) => ![...repActual.hijos].some((h) => clave === claveInstancia(h, nActual)))));
+    setAgregadas((prev) => ({ ...prev, [repActual.id]: nActual - 1 }));
+  };
+  const esUltima = clampedIdx >= visiblePages.length - 1 && !haySiguienteInstancia;
+  // Instancia de cada pendiente dentro de una repetición, para listarlas en orden.
+  const ordenDeInstancia = new Map<Pendiente, number>();
+  const pendientes = pendientesParaFinalizar(visiblePages, esRespondible, (node) => nodeState.get(node.rowIndex)?.visible ?? false, contexto, (node) => esObligatoria(node, contexto))
+    .map((p) => {
+      const rep = repDeSeccion(visiblePages[p.pagina]?.id ?? "");
+      const n = rep ? ctx.instancias.get(rep.nombre) ?? 0 : 0;
+      if (!rep || n <= 1) return p;
+      const k = instanciaActiva(ctx, rep, activas);
+      const conInstancia = { ...p, enunciado: `${textoPreguntaPlano(p.enunciado, lector)} (${k} de ${n})` };
+      ordenDeInstancia.set(conInstancia, k);
+      return conInstancia;
+    });
+  // En cada repetición lo pendiente se revisa instancia por instancia.
+  const instanciaDePendiente = new Map<Pendiente, { rep: string; k: number }>();
+  ctx.repeticiones.forEach((rep) => {
+    const n = ctx.instancias.get(rep.nombre) ?? 0;
+    const paginas = visiblePages.map((p) => (repDeSeccion(p.id)?.id === rep.id ? p : { nodes: [] }));
+    for (let k = 1; k <= n; k += 1) {
+      if (k === instanciaActiva(ctx, rep, activas)) continue;
+      const vista = vistaDeInstancia(contexto, rep, k) as Record<string, SimValue>;
+      const prep = ctx.preparar(k);
+      const visibleEn = (node: BuilderNode) => (sectionState.get(node.sectionId)?.visible ?? true)
+        && (!node.relevant || evaluateRelevance(node.relevant, vista, prep).visible);
+      pendientesParaFinalizar(paginas, esRespondible, visibleEn, vista, (node) => esObligatoria(node, vista)).forEach((p) => {
+        // El enunciado se lee con las respuestas de su instancia (`${current_label}` dice el servicio de esa fila).
+        const conInstancia = { ...p, enunciado: `${textoPreguntaPlano(p.enunciado, lectorCon(vista))} (${k} de ${n})` };
+        instanciaDePendiente.set(conInstancia, { rep: rep.id, k });
+        ordenDeInstancia.set(conInstancia, k);
+        pendientes.push(conInstancia);
+      });
+    }
+  });
+  pendientes.sort((a, b) => a.pagina - b.pagina || (ordenDeInstancia.get(a) ?? 0) - (ordenDeInstancia.get(b) ?? 0) || a.rowIndex - b.rowIndex);
+  const pendientesSet = new Set(pendientes.filter((p) => !instanciaDePendiente.has(p)).map((p) => p.rowIndex));
   const irAPendiente = (p: Pendiente) => {
+    const inst = instanciaDePendiente.get(p);
+    if (inst) setActivas((prev) => ({ ...prev, [inst.rep]: inst.k }));
     setPageIdx(p.pagina);
     // La hoja se monta con la página nueva: el foco va al control de la pregunta en el siguiente cuadro.
     window.requestAnimationFrame(() => {
@@ -387,12 +470,22 @@ export function FormSimulator({
               <PruebaFinalizada respondidas={answeredCount} onVolver={() => setFinalizada(false)} onReiniciar={reset} />
             </div>
           ) : (
-          <div className="pulso-xfsim-sheet" key={currentPage.id} ref={hoja}>
+          <div className="pulso-xfsim-sheet" key={`${currentPage.id}#${kActual}`} ref={hoja}>
             <header className="pulso-xfsim-page-head">
               <div className="pulso-xfsim-page-title">
                 <strong><TextoPregunta texto={currentPage.title} lector={lector} /></strong>
-                {currentPage.kind === "repeat" ? (
-                  <span className="pulso-xfsim-page-badge">se repite en campo</span>
+                {repActual ? (
+                  <span className="pulso-xfsim-instancia">
+                    {kActual} de {nActual}
+                    {tieneConteoFijo(repActual) ? null : (
+                      <>
+                        <button type="button" className="pulso-xfsim-pill" onClick={agregarInstancia}>Agregar otra</button>
+                        {nActual > 1 && kActual === nActual ? (
+                          <button type="button" className="pulso-xfsim-pill" onClick={quitarUltimaInstancia}>Quitar esta</button>
+                        ) : null}
+                      </>
+                    )}
+                  </span>
                 ) : null}
               </div>
               <span className="pulso-xfsim-page-count">
@@ -404,7 +497,7 @@ export function FormSimulator({
               {grillas.get(currentPage.id) ? (
                 <GrillaPrueba
                   grilla={grillas.get(currentPage.id)!}
-                  valores={answers}
+                  valores={contexto}
                   opcionesFiltradas={opcionesFiltradas}
                   onAnswer={setAnswer}
                   lector={lector}
@@ -415,14 +508,14 @@ export function FormSimulator({
                   key={node.rowIndex}
                   node={node}
                   state={nodeState.get(node.rowIndex) ?? ALWAYS_VISIBLE}
-                  value={answers[node.name]}
+                  value={contexto[node.name]}
                   choicesByList={choicesByList}
                   opcionesFiltradas={opcionesFiltradas.get(node.rowIndex)}
                   ordenar={(items) => opcionesEnOrden(items, node.parameters, contexto, semilla, node.rowIndex)}
                   onAnswer={setAnswer}
                   onEdit={handleEdit}
                   lector={lector}
-                  error={restriccionIncumplida(node, answers[node.name], contexto)}
+                  error={restriccionIncumplida(node, contexto[node.name], contexto)}
                   marcarPendiente={intentoFinalizar && pendientesSet.has(node.rowIndex)}
                   obligatoria={esObligatoria(node, contexto)}
                 />
@@ -437,8 +530,8 @@ export function FormSimulator({
               <button
                 type="button"
                 className="pulso-xfsim-pill"
-                disabled={clampedIdx === 0}
-                onClick={() => setPageIdx(Math.max(clampedIdx - 1, 0))}
+                disabled={clampedIdx === 0 && !hayAnteriorInstancia}
+                onClick={retroceder}
               >
                 <ChevronLeft size={14} /> Anterior
               </button>
@@ -453,7 +546,7 @@ export function FormSimulator({
                 <button
                   type="button"
                   className="pulso-xfsim-pill is-primary"
-                  onClick={() => setPageIdx(Math.min(clampedIdx + 1, visiblePages.length - 1))}
+                  onClick={avanzar}
                 >
                   Siguiente <ChevronRight size={14} />
                 </button>

@@ -100,12 +100,14 @@ export function evaluateExpr(expr: Expr, answers: SimAnswers): EvalValue {
 export function evaluateRelevance(
   expression: string | null | undefined,
   answers: SimAnswers,
+  /** Resuelve antes funciones que dependen de algo más que las respuestas (repeticiones, etiquetas de opciones). */
+  preparar?: (expr: Expr, answers: SimAnswers) => Expr,
 ): RelevanceResult {
   const expr = parseExpression(expression);
   if (!expr) return { visible: true, advanced: false };
   if (expr.kind === "raw") return { visible: true, advanced: true };
   try {
-    return { visible: toBoolean(evaluateExpr(expr, answers)), advanced: false };
+    return { visible: toBoolean(evaluateExpr(preparar ? preparar(expr, answers) : expr, answers)), advanced: false };
   } catch {
     return { visible: true, advanced: true };
   }
@@ -126,6 +128,13 @@ function evaluateCall(name: string, args: Expr[], answers: SimAnswers): EvalValu
     const needle = String(evaluateExpr(args[1]!, answers)).trim();
     if (!needle || !haystack) return false;
     return haystack.split(/\s+/).includes(needle);
+  }
+
+  if (fn === "selected-at" && args.length === 2) {
+    // selected-at(${x}, i): la opción marcada en la posición i (desde 0) de un select_multiple.
+    const marcadas = String(evaluateExpr(args[0]!, answers)).trim().split(/\s+/).filter(Boolean);
+    const i = toNumberOrNull(evaluateExpr(args[1]!, answers));
+    return i != null && Number.isInteger(i) ? marcadas[i] ?? "" : "";
   }
 
   if (fn === "count-selected") {

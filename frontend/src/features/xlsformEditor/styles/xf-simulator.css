@@ -94,6 +94,19 @@
   flex-shrink: 0;
 }
 
+/* Instancia de una repetición en la cabecera de la página: "2 de 3" y, sin repeat_count, agregar o quitar. */
+.pulso-xfsim-instancia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-heavy);
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .pulso-xfsim-page-count {
   font-size: 11px;
   color: var(--pulso-text-soft);

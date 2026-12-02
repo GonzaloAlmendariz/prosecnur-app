@@ -59,7 +59,15 @@ function comoTexto(v: string | number | boolean): string {
  * Valor de cada `calculate` evaluable, por nombre. Los que usan algo que el evaluador no cubre quedan fuera (el
  * simulador los sigue mostrando como «[referencia]»). Dos pasadas bastan para un cálculo que cita a otro de más abajo.
  */
-export function calcularValores(nodos: readonly BuilderNode[], respuestas: SimAnswers, semilla: number): Record<string, string> {
+export function calcularValores(
+  nodos: readonly BuilderNode[],
+  respuestas: SimAnswers,
+  semilla: number,
+  /** Resuelve antes de evaluar las funciones de repetición y `jr:choice-name` (repeticionesPrueba). */
+  preparar?: (expr: Expr, contexto: SimAnswers) => Expr,
+  /** Dentro de una repetición, la instancia: cada una sortea su propio `random()`. */
+  instancia?: number,
+): Record<string, string> {
   const calculos = nodos
     .filter((n) => n.kind === "calculate" && n.name && n.calculation.trim())
     .sort((a, b) => a.rowIndex - b.rowIndex)
@@ -70,9 +78,11 @@ export function calcularValores(nodos: readonly BuilderNode[], respuestas: SimAn
     for (const { nombre, ast } of calculos) {
       if (!ast || ast.kind === "raw") continue;
       let posicion = 0;
-      const expr = conAzarFijo(ast, () => azarSembrado(semilla, nombre, posicion++));
+      const variable = instancia ? `${nombre}#${instancia}` : nombre;
+      const conAzar = conAzarFijo(ast, () => azarSembrado(semilla, variable, posicion++));
+      const contexto = { ...respuestas, ...valores };
       try {
-        const v = comoTexto(evaluateExpr(expr, { ...respuestas, ...valores }));
+        const v = comoTexto(evaluateExpr(preparar ? preparar(conAzar, contexto) : conAzar, contexto));
         if (valores[nombre] !== v) {
           valores[nombre] = v;
           cambio = true;
