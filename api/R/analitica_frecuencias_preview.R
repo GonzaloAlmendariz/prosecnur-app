@@ -254,6 +254,10 @@ frecuencias_preview_tablas <- function(args, variables = NULL,
       hit <- which(nombres == r)
       # Misma sustitución que el archivo: la pregunta original sale por su `_recod`.
       if (!length(hit)) hit <- which(nombres == paste0(r, "_recod"))
+      # ADR 0157: una pregunta de un grupo que se repite sale abierta por servicio
+      # (`<var>__svc01`, `<var>__svc02`, ...); pedirla trae todas sus aperturas.
+      if (!length(hit)) hit <- which(startsWith(nombres, paste0(r, "__svc")) &
+                                       grepl("^[0-9]+$", substring(nombres, nchar(r) + 6L)))
       if (length(hit)) {
         elegidas <- c(elegidas, hit)
         next
@@ -364,6 +368,8 @@ analitica_frecuencias_preview <- function(sid, variables = NULL,
     args, variables = variables, limite = limite,
     excluidas = .as_chr_vec(cfg$variables_excluidas)
   )
+  # ADR 0157: las preguntas del repeat pedidas desde la encuesta se calculan en su tabla.
+  res <- analitica_frecuencias_preview_de_tablas(sid, f$base, res, variables, limite)
 
   if (isTRUE(res$sin_tablas_en_el_archivo)) {
     avisos[[length(avisos) + 1L]] <- list(

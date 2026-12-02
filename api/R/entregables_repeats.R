@@ -259,6 +259,102 @@
   svc
 }
 
+#' Servicio de cada fila de la tabla, agrupado por su código (`current_code`) y
+#' rotulado con la etiqueta canónica de la lista de la pregunta que conduce el
+#' roster (ADR 0030: el código es la identidad; el rótulo, presentación). Un
+#' código sin etiqueta en la lista toma el rótulo más frecuente de sus filas;
+#' así "otra organización", escrita a mano de veinte maneras, es un solo
+#' servicio. Sin código cae al rótulo por fila, como antes.
+#' @keywords internal
+.repeat_servicio_por_codigo <- function(sid, base_name, data, inst, grain = NULL) {
+  rotulos <- .repeat_service_labels_from_raw(sid, base_name, data, "current_label")
+  codigos <- .repeat_service_labels_from_raw(sid, base_name, data, "current_code")
+  if (is.null(codigos)) return(rotulos)
+  if (is.null(rotulos)) rotulos <- codigos
+  padre <- as.character((grain %||% list())$parent_base %||% "")[1]
+  if (is.na(padre) || !nzchar(padre)) padre <- as.character(estudio_encuesta_de(sid, base_name) %||% "")[1]
+  inst_madre <- if (nzchar(padre)) tryCatch(estudio_inst_sources(sid)[[padre]], error = function(e) NULL) else NULL
+  canonicas <- tryCatch({
+    conductor <- .repeat_conductor_de_seleccion(inst_madre, .explorar_repeat_conductor(inst, "current_code"), codigos)
+    .explorar_repeat_choice_labels(inst_madre, conductor)
+  }, error = function(e) character(0))
+  out <- rotulos
+  for (codigo in unique(codigos[!is.na(codigos) & nzchar(codigos)])) {
+    filas <- !is.na(codigos) & codigos == codigo
+    canonica <- if (codigo %in% names(canonicas)) as.character(canonicas[[codigo]]) else ""
+    out[filas] <- if (!is.na(canonica) && nzchar(trimws(canonica))) {
+      canonica
+    } else {
+      .explorar_repeat_observed_label(codigo, codigos, rotulos)
+    }
+  }
+  out
+}
+
+#' Pregunta de selección que conduce el roster. El `calculate` de `current_code`
+#' suele leer otros `calculate` de la encuesta (`srv_organizaciones_loop`), que
+#' a su vez combinan condiciones (`srv_recuerda_visita`) y la pregunta con la
+#' lista (`services`). Se recorre esa cadena, hasta tres pasos, y se elige la
+#' pregunta de selección cuya lista contiene más de los códigos observados.
+#' @keywords internal
+.repeat_conductor_de_seleccion <- function(inst_madre, var, codigos = character(0), pasos = 3L) {
+  sv <- (inst_madre %||% list())$survey
+  var <- as.character(var %||% "")[1]
+  if (!is.data.frame(sv) || !all(c("name", "type") %in% names(sv)) || is.na(var) || !nzchar(var)) return(var)
+  refs_de <- function(v) {
+    idx <- which(as.character(sv$name) == v)[1]
+    if (is.na(idx) || !"calculation" %in% names(sv)) return(character(0))
+    calc <- as.character(sv$calculation[idx])
+    if (is.na(calc)) return(character(0))
+    hits <- regmatches(calc, gregexpr("\\$\\{[^}]+\\}", calc, perl = TRUE))[[1]]
+    gsub("^\\$\\{|\\}$", "", hits[nzchar(hits)])
+  }
+  es_seleccion <- function(v) {
+    idx <- which(as.character(sv$name) == v)[1]
+    !is.na(idx) && grepl("^select_(one|multiple)", tolower(trimws(as.character(sv$type[idx]))))
+  }
+  vistos <- character(0)
+  frontera <- var
+  candidatas <- character(0)
+  for (i in seq_len(pasos + 1L)) {
+    nuevos <- setdiff(frontera, vistos)
+    if (!length(nuevos)) break
+    vistos <- c(vistos, nuevos)
+    candidatas <- c(candidatas, nuevos[vapply(nuevos, es_seleccion, logical(1))])
+    frontera <- unique(unlist(lapply(nuevos[!vapply(nuevos, es_seleccion, logical(1))], refs_de)))
+  }
+  if (!length(candidatas)) return(var)
+  codigos <- unique(codigos[!is.na(codigos) & nzchar(codigos)])
+  if (!length(codigos)) return(candidatas[[1]])
+  cubre <- vapply(candidatas, function(cand) {
+    sum(codigos %in% names(.explorar_repeat_choice_labels(inst_madre, cand)))
+  }, numeric(1))
+  # Una lista que no tiene ninguno de los códigos no rotula el roster (una
+  # sí/no con 1/0 no puede llamar "Sí" al servicio 1): se queda el rótulo observado.
+  if (max(cubre) < 1) return(var)
+  candidatas[[which.max(cubre)]]
+}
+
+#' Reemplaza el marcador `${current_label}` en las etiquetas de la columna
+#' sintética `var` por el nombre del servicio.
+#' @keywords internal
+.repeat_rotular_servicio <- function(inst, var, servicio, service_col = "current_label") {
+  marcador <- paste0("${", service_col, "}")
+  rotular <- function(df) {
+    if (!is.data.frame(df) || !("name" %in% names(df))) return(df)
+    idx <- which(as.character(df$name) == var)
+    if (!length(idx)) return(df)
+    for (col in names(df)[grepl("^label", names(df), ignore.case = TRUE)]) {
+      v <- as.character(df[[col]][idx])
+      df[[col]][idx] <- gsub(marcador, servicio, v, fixed = TRUE)
+    }
+    df
+  }
+  inst$survey <- rotular(inst$survey)
+  if (!is.null(inst$survey_raw)) inst$survey_raw <- rotular(inst$survey_raw)
+  inst
+}
+
 #' Nombre seguro y único para la columna sintética de una `srv_*` restringida a un
 #' servicio. Determinístico por (var, índice de servicio) para no colisionar.
 #' @keywords internal
@@ -364,8 +460,12 @@
       newn <- .repeat_service_syn_name(V, i)
       col <- data[[V]]
       col[!en_S] <- NA  # restringe a las filas del servicio (preserva labels/attrs)
+      lab <- attr(col, "label", exact = TRUE)
+      if (!is.null(lab)) attr(col, "label") <- gsub(paste0("${", service_col, "}"), S, as.character(lab), fixed = TRUE)
       data[[newn]] <- col
       inst <- .repeat_clone_survey_row(inst, V, newn)
+      # El título de la apertura nombra su servicio en lugar del marcador del formulario.
+      inst <- .repeat_rotular_servicio(inst, newn, S, service_col)
       sec_vars <- c(sec_vars, newn)
     }
     if (length(sec_vars)) secciones[[S]] <- sec_vars
@@ -395,7 +495,11 @@
                               (grain %||% list())$repeat_group %||% "")
 
   native <- .repeat_native_tabulable_vars(data, inst, exclude = c(service_col, "current_code"))
-  svc <- .repeat_service_labels_from_raw(sid, base_name, data, service_col)
+  svc <- if (identical(service_col, "current_label")) {
+    .repeat_servicio_por_codigo(sid, base_name, data, inst, grain)
+  } else {
+    .repeat_service_labels_from_raw(sid, base_name, data, service_col)
+  }
 
   if (is.null(svc) || !length(native)) {
     # Degradación: univariado nativo plano (sin heredadas). Correcto en grano
@@ -427,7 +531,11 @@
   native <- .repeat_native_tabulable_vars(
     data, inst, exclude = c(service_col, "current_code")
   )
-  svc <- .repeat_service_labels_from_raw(sid, base_name, data, service_col)
+  svc <- if (identical(service_col, "current_label")) {
+    .repeat_servicio_por_codigo(sid, base_name, data, inst, grain)
+  } else {
+    .repeat_service_labels_from_raw(sid, base_name, data, service_col)
+  }
 
   if (is.null(svc) || !length(native)) {
     secs <- if (length(native)) stats::setNames(list(native), "Bloque repetible") else list()

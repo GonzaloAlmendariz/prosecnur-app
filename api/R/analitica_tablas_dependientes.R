@@ -160,3 +160,46 @@ analitica_config_repartir_tablas <- function(sid, cfg, cfg_previa = NULL) {
   if (cambio) session_set(sid, "analitica_config_por_base", configs)
   invisible(cambio)
 }
+
+#' Suma a la vista previa de Frecuencias de la encuesta las tablas de las
+#' preguntas del repeat que se pidieron por nombre.
+#'
+#' Cada pregunta se calcula en su tabla dependiente, con su configuración y las
+#' mismas reglas que el archivo de la tabla: abierta por servicio y con la base
+#' en registros ("868 registros de 617 encuestados"). Cada tabla devuelta lleva
+#' `tabla` (clave y grupo). Las preguntas que se encuentran salen de `sin_tabla`.
+#' Sin variables pedidas (el archivo entero) no suma nada: el archivo de la
+#' encuesta no incluye las tablas, que tienen su propio archivo.
+#' @noRd
+analitica_frecuencias_preview_de_tablas <- function(sid, madre, res, variables, limite) {
+  if (is.null(variables) || !length(variables)) return(res)
+  bases <- estudio_list_bases(sid)
+  if (is.null(bases[[madre]]) || estudio_es_tabla_dependiente(bases[[madre]])) return(res)
+  vars <- codif_variables_de_tablas(sid, madre)
+  pedidas <- intersect(as.character(variables), names(vars))
+  if (!length(pedidas)) return(res)
+  fuentes <- .load_rp_sources(sid)
+  encontradas <- character(0)
+  for (clave in unique(unname(vars[pedidas]))) {
+    data <- fuentes$data_sources[[clave]]
+    inst <- fuentes$inst_sources[[clave]]
+    if (!is.data.frame(data) || is.null(inst)) next
+    cfg <- .analitica_cfg_with_effective_source(sid, .analitica_cfg_para_base(sid, clave) %||% .analitica_get_config(sid))
+    args <- suppressWarnings(.analitica_frecuencias_args_fn(sid, cfg)(data, inst, clave))
+    suyas <- pedidas[vars[pedidas] == clave]
+    r <- frecuencias_preview_tablas(args, variables = suyas, limite = limite,
+                                    excluidas = .as_chr_vec(cfg$variables_excluidas))
+    faltan <- vapply(r$sin_tabla, function(x) as.character(x$variable), character(1))
+    encontradas <- c(encontradas, setdiff(suyas, faltan))
+    meta <- bases[[clave]] %||% list()
+    for (tb in r$tablas) {
+      tb$tabla <- list(clave = clave, grupo = as.character(meta$repeat_group %||% "")[1])
+      res$tablas[[length(res$tablas) + 1L]] <- tb
+    }
+  }
+  if (length(encontradas)) {
+    res$sin_tabla <- Filter(function(x) !(as.character(x$variable) %in% encontradas), res$sin_tabla)
+    res$devueltas <- length(res$tablas)
+  }
+  res
+}
