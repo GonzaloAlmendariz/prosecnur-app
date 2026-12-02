@@ -613,13 +613,13 @@
   transform: rotate(180deg);
   color: var(--module-accent, var(--pulso-primary));
 }
-/* Foco de teclado: el anillo negro del sistema pesaba más que el propio control. Anillo suave del acento, que se sigue
-   viendo al recorrer con Tab. */
-.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger.pulso-chrome-indicator:focus { outline: none; }
+/* Foco de teclado: el anillo oscuro pesaba más que el propio control. Es el anillo único del kit (--mov-foco, sin
+   halo: anilloUnicoDeFoco.contract) en un tono más suave del acento, pegado al borde. */
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger.pulso-chrome-indicator:focus-visible {
-  outline: none;
+  outline: var(--mov-foco);
+  outline-color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 45%, transparent);
+  outline-offset: 1px;
   border-color: var(--module-accent, var(--pulso-primary));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 20%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-flecha { transition: none; }
