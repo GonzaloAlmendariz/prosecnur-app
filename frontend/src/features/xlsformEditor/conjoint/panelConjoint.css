@@ -286,3 +286,14 @@
 .xfe-conjoint__preguntas-orden li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; }
 .xfe-conjoint__detalle { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
 .xfe-conjoint__aviso-opciones { grid-column: 1 / -1; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
+
+/* Tratamiento y control (2026-12-02): cada grupo con nombre y lo que ve en dos columnas; la nota o las preguntas
+   del grupo, debajo a todo el ancho. */
+.xfe-tc-grupo__campos { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.xfe-tc-grupo__fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.xfe-tc-grupo__fila > .pulso-field { flex: none; }
+.xfe-tc-grupo__preguntas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.xfe-tc-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 8px; border: 1px solid var(--pulso-border); border-radius: 7px; background: var(--pulso-surface); }
+.xfe-tc-chip button { all: unset; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; cursor: pointer; color: var(--pulso-text-muted); }
+.xfe-tc-chip button:hover { background: var(--pulso-surface-3); color: var(--pulso-text); }
+.xfe-tc-muestra__preguntas { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); }

@@ -135,6 +135,7 @@ export { default as Gift } from "lucide-react/dist/esm/icons/gift.mjs";
 export { default as GanttChart } from "lucide-react/dist/esm/icons/chart-no-axes-gantt.mjs";
 export { default as Gauge } from "lucide-react/dist/esm/icons/gauge.mjs";
 export { default as GitBranch } from "lucide-react/dist/esm/icons/git-branch.mjs";
+export { default as GitFork } from "lucide-react/dist/esm/icons/git-fork.mjs";
 export { default as GitCompare } from "lucide-react/dist/esm/icons/git-compare.mjs";
 export { default as GitCompareArrows } from "lucide-react/dist/esm/icons/git-compare-arrows.mjs";
 export { default as GitMerge } from "lucide-react/dist/esm/icons/git-merge.mjs";

@@ -4,8 +4,11 @@
 // de conteo de ítems, C14), respaldo (endorsement, C15) y orden al azar de las opciones (C16).
 
 import { useMemo, useState } from "react";
-import { Columns2, ListChecks, ScrollText, Shuffle, Split, Trash2, Users } from "../../../vendor/lucide-react";
+import { stripMarkdown } from "../helpers/markdown";
+import { Columns2, GitFork, ListChecks, ScrollText, Shuffle, Split, Trash2, Users } from "../../../vendor/lucide-react";
 import { quitarBloque, quitarOrden } from "../conjoint/quitarExperimento";
+import { insertarTratamiento, leerTratamientos, quitarTratamiento, reemplazarTratamiento, type DisenoTratamiento } from "../conjoint/modeloTratamiento";
+import { DisenoTratamiento as DisenoTratamientoPanel, type PreguntaAsignable } from "../conjoint/DisenoTratamiento";
 import { leerConjoint } from "../conjoint/leerConjoint";
 import { insertarConjoint, insertarLista, insertarRespaldo, insertarVersiones, insertarVinetas, listasDe, prefijoLibre, reemplazarConjoint, reemplazarLista, reemplazarRespaldo, reemplazarVersiones, reemplazarVinetas } from "../conjoint/insertarConjoint";
 import { leerRespaldo } from "../conjoint/leerRespaldo";
@@ -49,6 +52,9 @@ export const focoRespaldo = (prefijo: string) => `respaldo:${prefijo}`;
 export const FOCO_NUEVO_ORDEN = "nuevo:orden";
 /** Foco de un orden al azar: se distingue por su prefijo (el de su semilla). */
 export const focoOrden = (prefijo: string) => `orden:${prefijo}`;
+export const FOCO_NUEVO_TRATAMIENTO = "nuevo:tratamiento";
+/** Foco de un tratamiento y control: se distingue por su prefijo. */
+export const focoTratamiento = (prefijo: string) => `tratamiento:${prefijo}`;
 
 export function PestanaExperimentos({ workbook, structure, selection, updateWorkbook, seleccionada, onSeleccionar, onEditar }: {
   workbook: XlsformEditorWorkbook;
@@ -66,6 +72,14 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const lecturasLs = useMemo(() => leerLista(workbook), [workbook]);
   const lecturasRs = useMemo(() => leerRespaldo(workbook), [workbook]);
   const lecturasOr = useMemo(() => leerOrden(workbook), [workbook]);
+  const lecturasTc = useMemo(() => leerTratamientos(workbook), [workbook]);
+  // Preguntas, notas y secciones que pueden ser lo que ve un grupo de tratamiento y control.
+  const preguntasAsignables = useMemo<PreguntaAsignable[]>(
+    () => (structure?.outline ?? [])
+      .filter((n) => (n.kind === "question" || n.kind === "note" || n.kind === "section") && n.name && n.typeInfo.base !== "calculate")
+      .map((n) => ({ name: n.name, label: stripMarkdown(n.label ?? "").replace(/\s+/g, " ").trim() })),
+    [structure],
+  );
   // Preguntas de selección con sus opciones, para elegir cuáles barajan (C16).
   const seleccion = useMemo<PreguntaSeleccion[]>(() => {
     const opciones = new Map<string, { codigo: string; etiqueta: string }[]>();
@@ -82,16 +96,17 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   }, [workbook]);
   const listas = useMemo(() => listasDe(workbook), [workbook]);
   const validos = [
-    FOCO_NUEVO_PARES, FOCO_NUEVO_VINETAS, FOCO_NUEVO_VERSIONES, FOCO_NUEVO_LISTA, FOCO_NUEVO_RESPALDO, FOCO_NUEVO_ORDEN,
+    FOCO_NUEVO_PARES, FOCO_NUEVO_VINETAS, FOCO_NUEVO_VERSIONES, FOCO_NUEVO_LISTA, FOCO_NUEVO_RESPALDO, FOCO_NUEVO_ORDEN, FOCO_NUEVO_TRATAMIENTO,
     ...(lectura ? [FOCO_PARES] : []), ...(lecturaV ? [FOCO_VINETAS] : []),
     ...lecturasVs.map((l) => focoVersiones(l.diseno.pregunta)),
     ...lecturasLs.map((l) => focoLista(l.diseno.prefijo)),
     ...lecturasRs.map((l) => focoRespaldo(l.diseno.prefijo)),
     ...lecturasOr.map((l) => focoOrden(l.diseno.prefijo)),
+    ...lecturasTc.map((l) => focoTratamiento(l.diseno.prefijo)),
   ];
   const foco = seleccionada && validos.includes(seleccionada)
     ? seleccionada
-    : lectura ? FOCO_PARES : lecturaV ? FOCO_VINETAS : lecturasVs[0] ? focoVersiones(lecturasVs[0].diseno.pregunta) : lecturasLs[0] ? focoLista(lecturasLs[0].diseno.prefijo) : lecturasRs[0] ? focoRespaldo(lecturasRs[0].diseno.prefijo) : lecturasOr[0] ? focoOrden(lecturasOr[0].diseno.prefijo) : FOCO_NUEVO_PARES;
+    : lectura ? FOCO_PARES : lecturaV ? FOCO_VINETAS : lecturasVs[0] ? focoVersiones(lecturasVs[0].diseno.pregunta) : lecturasLs[0] ? focoLista(lecturasLs[0].diseno.prefijo) : lecturasRs[0] ? focoRespaldo(lecturasRs[0].diseno.prefijo) : lecturasOr[0] ? focoOrden(lecturasOr[0].diseno.prefijo) : lecturasTc[0] ? focoTratamiento(lecturasTc[0].diseno.prefijo) : FOCO_NUEVO_PARES;
   // La confirmación y el motivo de no poder eliminar valen para el experimento elegido: cambiar de fila los descarta.
   const [confirmarEn, setConfirmarEn] = useState<string | null>(null);
   const [motivosEn, setMotivosEn] = useState<{ foco: string; motivos: string[] } | null>(null);
@@ -99,7 +114,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const setConfirmar = (si: boolean) => setConfirmarEn(si ? foco : null);
   const motivosQuitar = motivosEn?.foco === foco ? motivosEn.motivos : [];
   const setMotivosQuitar = (motivos: string[]) => setMotivosEn(motivos.length ? { foco, motivos } : null);
-  const cuantos = (lectura ? 1 : 0) + (lecturaV ? 1 : 0) + lecturasVs.length + lecturasLs.length + lecturasRs.length + lecturasOr.length;
+  const cuantos = (lectura ? 1 : 0) + (lecturaV ? 1 : 0) + lecturasVs.length + lecturasLs.length + lecturasRs.length + lecturasOr.length + lecturasTc.length;
 
   const grupos: ReglaListaGrupo[] = [
     {
@@ -162,6 +177,14 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
           icono: <Shuffle size={13} />,
           resumen: `Opciones de ${l.diseno.preguntas.length} ${l.diseno.preguntas.length === 1 ? "pregunta" : "preguntas"}`,
         })),
+        ...lecturasTc.map((l) => ({
+          key: focoTratamiento(l.diseno.prefijo),
+          baseType: "note",
+          icono: <GitFork size={13} />,
+          numero: "",
+          titulo: "Tratamiento y control",
+          resumen: l.diseno.grupos.map((g) => g.nombre).join(", "),
+        })),
       ],
     },
     {
@@ -208,6 +231,13 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         titulo: "Orden al azar",
           icono: <Shuffle size={13} />,
         resumen: "Las opciones de cada pregunta en otro orden",
+      }, {
+        key: FOCO_NUEVO_TRATAMIENTO,
+        baseType: "note",
+        numero: "",
+        titulo: "Tratamiento y control",
+        icono: <GitFork size={13} />,
+        resumen: "Grupos al azar; cada uno ve su nota o sus preguntas",
       }],
     },
   ];
@@ -270,12 +300,19 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
     }, focoOrden(d.prefijo));
   };
   const esOrden = foco === FOCO_NUEVO_ORDEN || Boolean(lecturaOr);
+  const lecturaTc = lecturasTc.find((l) => focoTratamiento(l.diseno.prefijo) === foco) ?? null;
+  const esTratamiento = foco === FOCO_NUEVO_TRATAMIENTO || Boolean(lecturaTc);
+  const aplicarTratamiento = (d: DisenoTratamiento): string[] => {
+    if (!structure) return ["El formulario todavía no está listo."];
+    return escribir((draft) => (lecturaTc ? reemplazarTratamiento(draft, lecturaTc, d) : insertarTratamiento(draft, structure, destino, d)), focoTratamiento(d.prefijo));
+  };
   const esVinetas = foco === FOCO_VINETAS || foco === FOCO_NUEVO_VINETAS;
   const existente = foco === FOCO_PARES ? lectura : null;
   const existenteV = foco === FOCO_VINETAS ? lecturaV : null;
   // Eliminar el experimento elegido (mejora 2, 2026-12-01): sus filas y su lista propia, con confirmación.
   const quitarElegido = (draft: XlsformEditorWorkbook) =>
-    lecturaOr ? quitarOrden(draft, lecturaOr)
+    lecturaTc ? quitarTratamiento(draft, lecturaTc)
+    : lecturaOr ? quitarOrden(draft, lecturaOr)
     : existente ? quitarBloque(draft, existente.filas, existente.nombres.lista)
     : existenteV ? quitarBloque(draft, existenteV.filas, existenteV.nombres.lista)
     : lecturaVs ? quitarBloque(draft, lecturaVs.filas, "")
@@ -292,7 +329,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
     setMotivosQuitar(motivos);
     if (!motivos.length) onSeleccionar(FOCO_NUEVO_PARES);
   };
-  const primeraFila = existente ? existente.pares[0]!.grupo : existenteV ? existenteV.vinetas[0]!.grupo : lecturaVs ? lecturaVs.pregunta : lecturaLs ? lecturaLs.conteo : lecturaRs ? lecturaRs.sorteo[0]! : lecturaOr ? lecturaOr.semilla : null;
+  const primeraFila = existente ? existente.pares[0]!.grupo : existenteV ? existenteV.vinetas[0]!.grupo : lecturaVs ? lecturaVs.pregunta : lecturaLs ? lecturaLs.conteo : lecturaRs ? lecturaRs.sorteo[0]! : lecturaOr ? lecturaOr.semilla : lecturaTc ? lecturaTc.ancla : null;
   return (
     <PestanaReglas
       titulo="Experimentos"
@@ -309,7 +346,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
     >
       <div className="xfp-encabezado">
         <span className="xfp-encabezado__ruta">{primeraFila != null ? "Experimento" : "Experimento nuevo"}</span>
-        <h2 className="xfp-encabezado__titulo">{esOrden ? "Orden al azar" : esRespaldo ? "Respaldo" : esLista ? "Lista" : esVersiones ? "Versiones al azar" : esVinetas ? "Viñetas" : "Elección por pares"}</h2>
+        <h2 className="xfp-encabezado__titulo">{esTratamiento ? "Tratamiento y control" : esOrden ? "Orden al azar" : esRespaldo ? "Respaldo" : esLista ? "Lista" : esVersiones ? "Versiones al azar" : esVinetas ? "Viñetas" : "Elección por pares"}</h2>
         {primeraFila != null ? (
           <span className="xfp-encabezado__accion">
             <button type="button" className="xfp-boton" onClick={() => onEditar(primeraFila)}>
@@ -329,7 +366,15 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         ) : null}
       </div>
       {motivosQuitar.length ? <p className="xfp-nota is-aviso" role="alert">No se eliminó: {motivosQuitar.join(" ")}</p> : null}
-      {esOrden ? (
+      {esTratamiento ? (
+        <DisenoTratamientoPanel
+          key={lecturaTc ? `tratamiento-${lecturaTc.diseno.prefijo}-${lecturaTc.filas.join(",")}` : "nuevo-tratamiento"}
+          prefijoSugerido={prefijoLibre(workbook, "tc")}
+          preguntas={preguntasAsignables}
+          existente={lecturaTc}
+          onInsertar={aplicarTratamiento}
+        />
+      ) : esOrden ? (
         <DisenoOrdenPanel
           key={lecturaOr ? `orden-${lecturaOr.diseno.prefijo}-${lecturaOr.diseno.preguntas.join("|")}` : "nuevo-orden"}
           prefijoSugerido={prefijoLibre(workbook, "or")}
