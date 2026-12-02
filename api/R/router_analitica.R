@@ -1954,7 +1954,7 @@
   excluidas <- excluidas[!is.na(excluidas) & nzchar(excluidas)]
   if (!length(excluidas)) return(rep(FALSE, length(cols)))
   cols_lower <- tolower(as.character(cols))
-  excluded <- cols %in% excluidas
+  excluded <- .analitica_cols_excluidas_por_nombre(cols, excluidas)
   for (ex in excluidas) {
     ex_keys <- unique(c(ex, .analitica_clean_dummy_name(ex)))
     ex_keys <- ex_keys[nzchar(ex_keys)]
@@ -2546,9 +2546,24 @@
 # Preserva atributos de nivel top del data frame (importante para
 # haven_labelled / reporte_data). Ignora silenciosamente nombres que
 # no existen.
+# Clave para reconocer una variable excluida aunque la carga haya normalizado su
+# nombre: `meta/rootUuid` llega a la data como `meta.rootuuid`.
+.analitica_clave_de_exclusion <- function(x) tolower(gsub("/", ".", as.character(x), fixed = TRUE))
+
+# Columnas excluidas: por nombre exacto y, solo para lo excluido que no existe
+# con ese nombre, por nombre normalizado. Así excluir `P1` no se lleva a `p1`.
+.analitica_cols_excluidas_por_nombre <- function(cols, excluidas) {
+  cols <- as.character(cols)
+  excluidas <- as.character(excluidas)
+  sin_exacto <- setdiff(excluidas, cols)
+  cols %in% excluidas |
+    .analitica_clave_de_exclusion(cols) %in% .analitica_clave_de_exclusion(sin_exacto)
+}
+
 .excluir_cols <- function(data, excluidas) {
   if (length(excluidas) == 0L) return(data)
-  drop <- intersect(as.character(excluidas), names(data))
+  excluidas <- as.character(excluidas)
+  drop <- names(data)[.analitica_cols_excluidas_por_nombre(names(data), excluidas)]
   if (length(drop) == 0L) return(data)
   keep <- setdiff(names(data), drop)
   out <- data[, keep, drop = FALSE]
