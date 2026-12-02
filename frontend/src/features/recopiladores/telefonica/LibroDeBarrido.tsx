@@ -1,4 +1,4 @@
-// Telefónica › Barrido › Plantilla: el libro de barrido (ADR 0155 §4, etapa 4; vista
+// Telefónica › Material › Libro de barrido: el libro de barrido (ADR 0155 §4, etapa 4; vista
 // `telefonica.material.plantilla` del prototipo aprobado). Las tres hojas que ve el operador
 // (Barrido, Información, Incidencias) y, con Barrido, el panel de sus columnas.
 //
@@ -7,7 +7,7 @@
 // anterior. Si R rechaza uno, se descartan los que esperaban, queda el error a la vista y la
 // configuración se relee: lo que se ve es lo confirmado.
 //
-// Contrato de Superficie: los dos paneles son miembros del grupo `material-campo/telefonica/barrido`
+// Contrato de Superficie: los dos paneles son miembros del grupo `material-campo/telefonica/material/plantilla`
 // (intrinsic) que declara el shell; cada hoja declara sus propios grupos. El scroll es del panel de la
 // sección (C4); la vista previa solo desplaza a lo ancho.
 

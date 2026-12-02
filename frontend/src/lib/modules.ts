@@ -665,28 +665,33 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
         // P10 (etapa 4): el barrido telefónico de un listado de casos. Material
         // guarda sólo la configuración; nombres y teléfonos viven en el archivo
         // del operativo, que Monitoreo telefónico sigue leyendo como hoy.
+        // ADR 0155 §1: Origen, Material y Entrega del prototipo aprobado; las
+        // direcciones de antes (Casos, Barrido, Entrega › Monitoreo) se leen como
+        // alias en `features/recopiladores/telefonica/navegacionTelefonica.ts`.
+        // Supervisión llega en la etapa 6.
         id: "telefonica",
         label: "Telefónica",
         sections: [
           {
-            id: "casos",
-            label: "Casos",
-            icon: ClipboardList,
-            to: "/material-campo?modo=telefonica&seccion=casos",
+            id: "origen",
+            label: "Origen",
+            icon: Database,
+            to: "/material-campo?modo=telefonica&seccion=origen",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "configuracion", label: "Configuración", icon: ClipboardList, to: "/material-campo?modo=telefonica&seccion=casos&pestana=configuracion", layoutPolicy: "viewport" },
+              { id: "casos", label: "Casos", icon: PhoneCall, to: "/material-campo?modo=telefonica&seccion=origen&pestana=casos", layoutPolicy: "viewport" },
+              { id: "estados", label: "Status del barrido", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=origen&pestana=estados", layoutPolicy: "viewport" },
+              { id: "operadores", label: "Operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=origen&pestana=operadores", layoutPolicy: "viewport" },
             ],
           },
           {
-            id: "barrido",
-            label: "Barrido",
-            icon: PhoneCall,
-            to: "/material-campo?modo=telefonica&seccion=barrido",
+            id: "material",
+            label: "Material",
+            icon: IconTemplate,
+            to: "/material-campo?modo=telefonica&seccion=material",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "plantilla", label: "Plantilla", icon: Table2, to: "/material-campo?modo=telefonica&seccion=barrido&pestana=plantilla", layoutPolicy: "viewport" },
-              { id: "status", label: "Status", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=barrido&pestana=status", layoutPolicy: "viewport" },
+              { id: "plantilla", label: "Libro de barrido", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=material&pestana=plantilla", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -696,7 +701,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=telefonica&seccion=entrega",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "monitoreo", label: "Monitoreo", icon: CalendarDays, to: "/material-campo?modo=telefonica&seccion=entrega&pestana=monitoreo", layoutPolicy: "viewport" },
+              { id: "asignacion", label: "Asignación a operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", layoutPolicy: "viewport" },
+              { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
             ],
           },
         ],

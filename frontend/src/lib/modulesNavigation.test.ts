@@ -325,12 +325,12 @@ describe("manifiesto primario de navegación", () => {
         ],
       },
       {
-        // P10: la campaña telefónica, sólo con su configuración.
+        // P10 y ADR 0155 §1: la campaña telefónica con Origen, Material y Entrega del prototipo aprobado.
         id: "telefonica",
         sections: [
-          { id: "casos", to: "/material-campo?modo=telefonica&seccion=casos", tabs: ["/material-campo?modo=telefonica&seccion=casos&pestana=configuracion"] },
-          { id: "barrido", to: "/material-campo?modo=telefonica&seccion=barrido", tabs: ["/material-campo?modo=telefonica&seccion=barrido&pestana=plantilla", "/material-campo?modo=telefonica&seccion=barrido&pestana=status"] },
-          { id: "entrega", to: "/material-campo?modo=telefonica&seccion=entrega", tabs: ["/material-campo?modo=telefonica&seccion=entrega&pestana=monitoreo"] },
+          { id: "origen", to: "/material-campo?modo=telefonica&seccion=origen", tabs: ["/material-campo?modo=telefonica&seccion=origen&pestana=casos", "/material-campo?modo=telefonica&seccion=origen&pestana=estados", "/material-campo?modo=telefonica&seccion=origen&pestana=operadores"] },
+          { id: "material", to: "/material-campo?modo=telefonica&seccion=material", tabs: ["/material-campo?modo=telefonica&seccion=material&pestana=plantilla"] },
+          { id: "entrega", to: "/material-campo?modo=telefonica&seccion=entrega", tabs: ["/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso"] },
         ],
       },
       {

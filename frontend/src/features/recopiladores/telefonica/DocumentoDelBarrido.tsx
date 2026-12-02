@@ -1,10 +1,10 @@
-// Telefónica › Barrido › Plantilla (ADR 0155 §4, etapa 4): el libro de barrido del prototipo aprobado
+// Telefónica › Material › Libro de barrido (ADR 0155 §4, etapa 4): el libro de barrido del prototipo aprobado
 // (vista `telefonica.material.plantilla`) en lugar de los pasos y la lista de columnas del revamp v5.
 // Este archivo arma lo que sale del libro y se conserva igual: construirlo en el Sheets del estudio,
 // la base de barrido llena con la selección y la plantilla vacía. Las reglas del documento, que
 // repetían el Léeme, ya no están en la vista.
 //
-// Contrato de Superficie: los paneles del libro son miembros del grupo `material-campo/telefonica/barrido`
+// Contrato de Superficie: los paneles del libro son miembros del grupo `material-campo/telefonica/material/plantilla`
 // (intrinsic) que declara el shell; ver LibroDeBarrido.
 
 import { apiMaterialTelefonicaBaseBarrido, apiMaterialTelefonicaPlantilla, type ConfigTelefonica } from "../../../api/materialTelefonica";

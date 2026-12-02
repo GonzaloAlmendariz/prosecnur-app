@@ -143,7 +143,7 @@ export function filasDelTraspasoTelefonico(config: ConfigTelefonica): FilaDelTra
     ? `Status, intentos y responsable de cada caso, en la pestaña "${barrido.pestana ?? "Barrido"}" del Sheets del estudio`
     : "Status, intentos y responsable de cada caso";
   const libro: FilaDelTraspaso = !barrido.construido
-    ? { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "El libro se construye en Barrido." }
+    ? { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "El libro se construye en Material." }
     : barrido.conectado_en_monitoreo
       ? { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "al-dia" }
       : { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin conectar", causa: "Monitoreo todavía no lo tiene entre sus fuentes." };

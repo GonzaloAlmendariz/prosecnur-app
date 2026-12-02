@@ -1,4 +1,4 @@
-// Campaña telefónica › Casos, Barrido y Entrega (P10). Material guarda sólo la
+// Campaña telefónica › Origen, Material y Entrega (P10, ADR 0155 §1). Material guarda sólo la
 // configuración del barrido; nombres y teléfonos viven en el archivo del operativo,
 // que Monitoreo telefónico lee como hoy.
 //
@@ -19,7 +19,9 @@ import { PulsoTextarea } from "../../../components/PulsoTextarea";
 import { Activity, CheckCircle2, ClipboardList, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
 import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
 import { PROPIO_TELEFONICO, filasDelTraspasoTelefonico } from "../campanas/filasDelTraspaso";
+import { AsignacionTelefonica } from "./AsignacionTelefonica";
 import { DocumentoDelBarrido } from "./DocumentoDelBarrido";
+import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
 import { TableroDeStatus } from "./TableroDeStatus";
 import { partirLista } from "./modeloTelefonico";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
@@ -166,12 +168,31 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
   );
 }
 
-export function BarridoTelefonico({ datos, pestana, campaignId, hrefCasos }: { datos: Datos; pestana: string; campaignId: string; hrefCasos: string }) {
+/** Origen › Status del barrido: el catálogo de Status que usan los operadores. */
+export function StatusTelefonico({ datos }: { datos: Datos }) {
   const { config } = datos;
-  if (!config) return <Cargando datos={datos} titulo="Plantilla del barrido" />;
-  if (pestana === "status") {
-    return <TableroDeStatus config={config} guardando={datos.guardando} error={datos.error} guardar={datos.guardar} />;
-  }
+  if (!config) return <Cargando datos={datos} titulo="Status del barrido" />;
+  return <TableroDeStatus config={config} guardando={datos.guardando} error={datos.error} guardar={datos.guardar} />;
+}
+
+/** Origen › Operadores: quiénes llaman (ADR 0155 §4). */
+export function OperadoresDeLaCampana({ datos }: { datos: Datos }) {
+  const { config } = datos;
+  if (!config) return <Cargando datos={datos} titulo="Operadores" />;
+  return <OperadoresTelefonicos config={config} guardando={datos.guardando} guardar={datos.guardar} />;
+}
+
+/** Entrega › Asignación a operadores: el reparto de los casos de cada cuota. */
+export function AsignacionDeLaCampana({ datos, hrefOperadores }: { datos: Datos; hrefOperadores: string }) {
+  const { config } = datos;
+  if (!config) return <Cargando datos={datos} titulo="Operadores por cuota" />;
+  return <AsignacionTelefonica config={config} hrefOperadores={hrefOperadores} />;
+}
+
+/** Material › Libro de barrido: el Sheets donde trabajan los operadores. */
+export function LibroTelefonico({ datos, campaignId, hrefCasos }: { datos: Datos; campaignId: string; hrefCasos: string }) {
+  const { config } = datos;
+  if (!config) return <Cargando datos={datos} titulo="Libro de barrido" />;
   // Igual que la plantilla (collection_barrido_plantilla.R): «Cod pulso» primero; Origen y Tanda sólo con backup;
   // la cola de campo contigua y el reemplazo al final (T12). Las columnas se arman en DocumentoDelBarrido.
   return (
@@ -201,7 +222,7 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
       <Panel data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
         {/* R14 del mapa de responsabilidades (2 nov 2026): de dónde sale el Sheets y a dónde va. */}
         <p className="rec-terr-nota">
-          La base sale de Barrido: Material la construye en el Sheets del estudio, o la entrega en Excel para copiarla ahí, y el
+          La base sale del libro de barrido: Material la construye en el Sheets del estudio, o la entrega en Excel para copiarla ahí, y el
           equipo la llena. Monitoreo conecta ese Sheets en{" "}
           <Link to={A_MONITOREO_FUENTES_TELEFONICO}>Insumos › Fuentes</Link> y desde ahí sigue el avance. Estas columnas son la llave
           de esa lectura: no cambian de nombre.

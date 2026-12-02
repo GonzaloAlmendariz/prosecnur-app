@@ -114,6 +114,14 @@ const VIEJAS: readonly Vieja[] = [
     patron: /seccion=analitica&(?:.*&)?pestana=dimensiones(?:&|$)/,
     lectores: [],
   },
+  // ADR 0155 §1 (2026-12-01): la campaña telefónica pasó de Casos, Barrido y
+  // Entrega › Monitoreo a Origen, Material y Entrega. Las lee como alias
+  // `features/recopiladores/telefonica/navegacionTelefonica.ts`.
+  {
+    marcador: "modo=telefonica",
+    patron: /modo=telefonica&(?:.*&)?(?:seccion=(?:casos|barrido)|pestana=(?:configuracion|monitoreo|status))(?:&|$)/,
+    lectores: [],
+  },
   // ADR 0142 y 0144: Matrices de Codificación se retiró; la lee como alias de
   // Codificar `features/codificacion/CodificacionPage.tsx`.
   {
@@ -279,6 +287,47 @@ describe("pestañas de Validación renombradas por el ADR 0142 (rebanada V2 de P
     expect(
       escritoresDeValidacionPorNivel(),
       "clave de solo lectura; escribe `reglas`, `hallazgos` o `cierre`",
+    ).toEqual([]);
+  });
+});
+
+/**
+ * La campaña telefónica escribe su dirección como objeto (`searchDeCampanas`,
+ * `direccionDeApertura`): un objeto con `modo: "telefonica"` no puede nombrar una
+ * sección o pestaña de antes del ADR 0155.
+ */
+const TELEFONICA_SECCIONES_VIEJAS = new Set(["casos", "barrido"]);
+const TELEFONICA_PESTANAS_VIEJAS = new Set(["configuracion", "monitoreo", "status"]);
+
+function escritoresTelefonicosPorObjeto(): string[] {
+  const hallazgos: string[] = [];
+  for (const source of parseSourcesContaining("telefonica", [".ts", ".tsx"])) {
+    const visit = (node: ts.Node) => {
+      if (ts.isObjectLiteralExpression(node)) {
+        const valor = (clave: string) => {
+          const prop = node.properties.find(
+            (p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === clave,
+          );
+          return textoLiteral(prop?.initializer);
+        };
+        const seccion = valor("seccion");
+        const pestana = valor("pestana");
+        if (valor("modo") === "telefonica" && ((seccion && TELEFONICA_SECCIONES_VIEJAS.has(seccion)) || (pestana && TELEFONICA_PESTANAS_VIEJAS.has(pestana)))) {
+          hallazgos.push(`${lineLabel(source, node)} → { modo: "telefonica", seccion: "${seccion ?? ""}", pestana: "${pestana ?? ""}" }`);
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source.sourceFile);
+  }
+  return hallazgos;
+}
+
+describe("secciones de la campaña telefónica renombradas por el ADR 0155", () => {
+  test("ningún objeto de dirección telefónica usa una sección o pestaña vieja", () => {
+    expect(
+      escritoresTelefonicosPorObjeto(),
+      "clave de solo lectura; escribe origen/casos|estados|operadores, material/plantilla o entrega/asignacion|traspaso",
     ).toEqual([]);
   });
 });

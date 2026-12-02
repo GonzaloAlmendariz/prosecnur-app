@@ -1,9 +1,9 @@
-// La campaña telefónica abierta (P10): Casos, Barrido y Entrega sobre la configuración
-// del barrido. Mismo cromo que la territorial: secciones en la SectionPillbar y, si una
+// La campaña telefónica abierta (P10, ADR 0155 §1): Origen, Material y Entrega sobre la
+// configuración del barrido. Mismo cromo que la territorial: secciones en la SectionPillbar y, si una
 // sección tiene dos o más pestañas, el rail de la casa.
 //
-// Contrato de Superficie: el panel activo es `material-campo/telefonica/<sección>`
-// (intrinsic) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
+// Contrato de Superficie: el panel activo es `material-campo/telefonica/<sección>/<pestaña>`
+// (equal en Origen › Casos, intrinsic en las demás) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
 
 import { useCallback, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -19,17 +19,16 @@ import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
-import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
-import { BarridoTelefonico, CasosTelefonicos, EntregaTelefonica } from "./SeccionesTelefonicas";
+import { AsignacionDeLaCampana, CasosTelefonicos, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
 import { useConfigTelefonica } from "./useConfigTelefonica";
 import "../styles/recopiladores-shell.css";
 import "../territorial/territorial.css";
 import "./telefonica.css";
 
 const COPIA: Record<SeccionTelefonica, { title: string; lead: string }> = {
-  casos: { title: "Casos", lead: "Cuántos casos entrega el cliente, cómo se identifican y quién llama." },
-  barrido: { title: "Barrido", lead: "La plantilla que llena el equipo telefónico y el catálogo de Status." },
-  entrega: { title: "Entrega", lead: "Qué lee Monitoreo del Sheets del barrido y qué no se debe tocar." },
+  origen: { title: "Origen", lead: "Casos del cliente, catálogo de Status y operadores." },
+  material: { title: "Material", lead: "Libro de barrido de los operadores." },
+  entrega: { title: "Entrega", lead: "Asignación de casos a operadores y traspaso a Monitoreo." },
 };
 
 type Props = {
@@ -55,6 +54,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
   const conRail = pestanas.length > 1;
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
+  const esCasos = seccion === "origen" && pestana === "casos";
   const listo = Boolean(config) || Boolean(datos.error);
 
   const panel = (
@@ -67,7 +67,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
       aria-busy={cargando}
     >
       <div className="rec-terr-seccion">
-        {/* Pasada de diseño (2 nov 2026): las cifras del barrido arriba, comunes a sus tres secciones. */}
+        {/* Pasada de diseño (2 nov 2026): las cifras del barrido arriba, comunes a todas las pestañas. */}
         {config ? (
           <CifrasEnTarjeta
             grupo="material-campo/telefonica/cifras"
@@ -78,7 +78,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
               {
                 id: "documento", rotulo: "Documento",
                 valor: <span className="rec-cifra-estado">{config.barrido.conectado_en_monitoreo ? "Conectado" : config.barrido.construido ? "Construido" : "Sin construir"}</span>,
-                nota: config.barrido.conectado_en_monitoreo ? "Monitoreo ya lo lee" : config.barrido.construido ? "falta conectarlo en Monitoreo" : "se arma en Barrido",
+                nota: config.barrido.conectado_en_monitoreo ? "Monitoreo ya lo lee" : config.barrido.construido ? "falta conectarlo en Monitoreo" : "se arma en Material",
                 tono: config.barrido.conectado_en_monitoreo ? "listo" : "aviso",
               },
             ]}
@@ -86,20 +86,18 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
         ) : null}
         {/* Revamp v5: en Casos los bloques son pares y comparten alto (C2); el resto son secciones independientes. */}
         <div
-          className={`rec-terr-tarjetas${seccion === "casos" ? " rec-tel-pares" : ""}`}
-          data-qa-geometry-group={`material-campo/telefonica/${seccion}`}
-          data-qa-geometry-contract={seccion === "casos" ? "equal" : "intrinsic"}
+          className={`rec-terr-tarjetas${esCasos ? " rec-tel-pares" : ""}`}
+          data-qa-geometry-group={`material-campo/telefonica/${seccion}/${pestana}`}
+          data-qa-geometry-contract={esCasos ? "equal" : "intrinsic"}
         >
-          {seccion === "casos" ? <CasosTelefonicos datos={datos} /> : null}
-          {seccion === "barrido" ? <BarridoTelefonico datos={datos} pestana={pestana} campaignId={campana.id} hrefCasos={hrefDe("casos", PESTANAS_TELEFONICAS.casos[0])} /> : null}
-          {seccion === "entrega" ? <EntregaTelefonica config={config} /> : null}
+          {esCasos ? <CasosTelefonicos datos={datos} /> : null}
+          {seccion === "origen" && pestana === "estados" ? <StatusTelefonico datos={datos} /> : null}
+          {/* ADR 0155 §4: los operadores como tarjetas, en su propia pestaña. */}
+          {seccion === "origen" && pestana === "operadores" ? <OperadoresDeLaCampana datos={datos} /> : null}
+          {seccion === "material" ? <LibroTelefonico datos={datos} campaignId={campana.id} hrefCasos={hrefDe("origen", "casos")} /> : null}
+          {seccion === "entrega" && pestana === "asignacion" ? <AsignacionDeLaCampana datos={datos} hrefOperadores={hrefDe("origen", "operadores")} /> : null}
+          {seccion === "entrega" && pestana === "traspaso" ? <EntregaTelefonica config={config} /> : null}
         </div>
-        {/* ADR 0155 §4: los operadores como tarjetas, fuera del par de Casos (su alto depende de la lista). */}
-        {seccion === "casos" && config ? (
-          <div className="rec-terr-tarjetas" data-qa-geometry-group="material-campo/telefonica/casos-operadores" data-qa-geometry-contract="intrinsic">
-            <OperadoresTelefonicos config={config} guardando={datos.guardando} guardar={datos.guardar} />
-          </div>
-        ) : null}
       </div>
     </section>
   );
@@ -133,8 +131,8 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
               items={SECCIONES_TELEFONICAS.map((s) => {
                 const id = s.id as SeccionTelefonica;
                 const pendientes = !config ? 0
-                  : id === "casos" ? (config.muestra + config.backup > 0 ? 0 : 1)
-                  : id === "barrido" ? Number(!config.barrido.construido) + Number(!config.barrido.conectado_en_monitoreo)
+                  : id === "origen" ? Number(config.muestra + config.backup === 0) + Number(config.responsables.length === 0)
+                  : id === "material" ? Number(!config.barrido.construido)
                   : 0;
                 const lista = Boolean(config) && pendientes === 0 && id !== "entrega";
                 return { id, label: s.label, href: hrefDe(id, PESTANAS_TELEFONICAS[id][0]), pendientes, lista };
