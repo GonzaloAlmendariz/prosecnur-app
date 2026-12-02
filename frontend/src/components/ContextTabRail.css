@@ -21,7 +21,10 @@
   padding: var(--pulso-rail-bubble-offset);
   /* El relleno lateral fijo dejaba 39 px para un botón de 40 (56 de riel, 1 de borde, 8 y 8): el borde derecho de cada
      botón quedaba recortado. Los lados se calculan para que el botón ocupe el ancho del riel, centrado. */
-  padding-inline: max(0px, calc((100% - var(--pulso-nav-item-height)) / 2));
+  /* La lista lleva un margen propio (`--pulso-rail-margen-boton`) que se descuenta aquí: con la lista del mismo ancho
+     que el botón, su `overflow` recortaba el borde, la sombra y el anillo de foco de cada botón (visible a 1024x600). */
+  --pulso-rail-margen-boton: 4px;
+  padding-inline: max(0px, calc((100% - var(--pulso-nav-item-height)) / 2 - var(--pulso-rail-margen-boton)));
   background: var(--pulso-surface-2);
   overflow: hidden;
 }
@@ -34,6 +37,7 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
+  padding: 2px var(--pulso-rail-margen-boton, 4px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
