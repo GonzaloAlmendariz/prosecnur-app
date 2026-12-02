@@ -17,7 +17,11 @@
   gap: 12px;
   min-height: 0;
   padding-block: 6px;
-  /* El selector de formulario quedaba a 4 px del borde de la banda. */
+}
+
+/* El selector de formulario quedaba a 4 px del borde de la banda. La banda es la de ModuleCommandBar (L17) y ya no
+   lleva `.pulso-xlsform-commandbar`: el margen va sobre su clase real. */
+.pulso-xlsform-frame .pulso-xf-cmdbar.pulso-module-command-bar {
   padding-inline: 10px;
 }
 
