@@ -153,6 +153,11 @@ export type BuilderDiagnostic = {
   detail: string;
   rowIndex?: number;
   catalogName?: string;
+  /**
+   * Describe cómo se comporta la fila; no pide revisar nada. Se lista aparte y no suma al número de avisos (decisión
+   * de Gonzalo del 2026-12-02: "fuera del conteo").
+   */
+  nota?: boolean;
 };
 
 // -----------------------------------------------------------------------------

@@ -8,19 +8,22 @@ import { buildXlsformIndex } from "../parsing/buildIndex";
 import { buildDiagnostics, expresionesLeidas, fusionarDiagnosticos } from "../parsing/diagnostics";
 import type { BuilderDiagnostic, XlsformEditorWorkbook } from "../types";
 
+/** Lo que suma al número de avisos: lo que no impide publicar y pide revisar algo. Las notas se listan aparte. */
+export const cuentaComoAviso = (d: Pick<BuilderDiagnostic, "level" | "nota">) => d.level !== "error" && !d.nota;
+
 /**
  * Avisos que no impiden publicar (`warn` e `info`), con la misma fusión que la cabecera del editor: los del editor y
- * los del servidor que el editor no descarta. Sin el workbook en esta máquina no hay cómo calcularlos: se usan los del
- * servidor tal como llegan.
+ * los del servidor que el editor no descarta. Las notas ("Obligatoria solo cuando se muestra") van aparte y no cuentan.
+ * Sin el workbook en esta máquina no hay cómo calcularlos: se usan los del servidor tal como llegan.
  */
 export function avisosDelFormulario(
   workbook: XlsformEditorWorkbook | null | undefined,
   delServidor: readonly XlsformPublicationDiagnostic[],
-): XlsformPublicationDiagnostic[] {
-  if (!workbook) return [...delServidor];
+): { avisos: XlsformPublicationDiagnostic[]; notas: XlsformPublicationDiagnostic[] } {
+  if (!workbook) return { avisos: [...delServidor], notas: [] };
   const index = buildXlsformIndex(workbook);
   const remotos: BuilderDiagnostic[] = delServidor.map((d) => ({ ...d, level: "warn" }));
-  return fusionarDiagnosticos(buildDiagnostics(workbook, index), remotos, expresionesLeidas(index))
-    .filter((d) => d.level !== "error")
-    .map(({ id, title, detail, rowIndex }) => ({ id, title, detail, ...(rowIndex != null ? { rowIndex } : {}) }));
+  const fusion = fusionarDiagnosticos(buildDiagnostics(workbook, index), remotos, expresionesLeidas(index)).filter((d) => d.level !== "error");
+  const plano = ({ id, title, detail, rowIndex }: BuilderDiagnostic) => ({ id, title, detail, ...(rowIndex != null ? { rowIndex } : {}) });
+  return { avisos: fusion.filter(cuentaComoAviso).map(plano), notas: fusion.filter((d) => d.nota).map(plano) };
 }

@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { XlsformEditorWorkbook } from "../types";
 import { buildXlsformIndex } from "../parsing/buildIndex";
 import { buildDiagnostics, expresionesLeidas, fusionarDiagnosticos } from "../parsing/diagnostics";
-import { avisosDelFormulario } from "./avisosDelFormulario";
+import { avisosDelFormulario, cuentaComoAviso } from "./avisosDelFormulario";
+import { deriveEditorHeaderStatus } from "./editorHeaderStatus";
 
 const wb: XlsformEditorWorkbook = {
   survey: {
@@ -23,17 +24,37 @@ describe("avisos de la tarjeta", () => {
   const fila = buildXlsformIndex(wb).structure.outline.find((n) => n.name === "p2_l1")!.rowIndex;
   const delServidor = [{ id: `ast-unparseable-constraint-${fila}`, title: "Validación no se pudo interpretar", detail: "" }];
 
-  it("son los mismos que cuenta la cabecera del editor", () => {
+  it("cuentan lo mismo que la cabecera del editor; la nota se lista aparte y no suma (2026-12-02)", () => {
     const index = buildXlsformIndex(wb);
-    const editor = fusionarDiagnosticos(buildDiagnostics(wb, index), delServidor.map((d) => ({ ...d, level: "warn" as const })), expresionesLeidas(index))
-      .filter((d) => d.level !== "error");
-    const tarjeta = avisosDelFormulario(wb, delServidor);
-    expect(tarjeta.map((d) => d.id)).toEqual(editor.map((d) => d.id));
-    // El "no se pudo interpretar" que el editor lee no entra; la nota "Obligatoria solo cuando se muestra" sí.
-    expect(tarjeta.map((d) => d.title)).toEqual(["Obligatoria solo cuando se muestra"]);
+    const diagnosticos = fusionarDiagnosticos(buildDiagnostics(wb, index), delServidor.map((d) => ({ ...d, level: "warn" as const })), expresionesLeidas(index));
+    const { avisos, notas } = avisosDelFormulario(wb, delServidor);
+    expect(avisos).toHaveLength(diagnosticos.filter(cuentaComoAviso).length);
+    // El "no se pudo interpretar" que el editor lee no entra; "Obligatoria solo cuando se muestra" es nota.
+    expect(avisos).toEqual([]);
+    expect(notas.map((d) => d.title)).toEqual(["Obligatoria solo cuando se muestra"]);
   });
 
   it("sin el workbook en esta máquina, quedan los del servidor", () => {
-    expect(avisosDelFormulario(null, delServidor)).toEqual(delServidor);
+    expect(avisosDelFormulario(null, delServidor)).toEqual({ avisos: delServidor, notas: [] });
+  });
+});
+
+describe("cabecera con solo notas", () => {
+  // Mata: contar las notas como avisos ("67 avisos" en la Encuesta de medios) y su contrario, la buena noticia en verde
+  // cuando lo que hay son notas.
+  const notas = Array.from({ length: 67 }, (_, i) => ({ id: `required-with-relevant-${i}`, level: "info" as const, title: "Obligatoria solo cuando se muestra", detail: "", rowIndex: i, nota: true }));
+  it("con 67 notas dice Sin avisos, sin el verde de todo en orden", () => {
+    const e = deriveEditorHeaderStatus(notas, null);
+    expect(e.avisoCount).toBe(0);
+    expect(e.notaCount).toBe(67);
+    expect(e.label).toBe("Sin avisos");
+    expect(e.tone).not.toBe("ok");
+  });
+  it("una advertencia junto a las notas cuenta 1 aviso", () => {
+    const e = deriveEditorHeaderStatus([...notas, { id: "w", level: "warn", title: "x", detail: "" }], null);
+    expect(e.label).toBe("1 aviso");
+  });
+  it("sin nada, la buena noticia", () => {
+    expect(deriveEditorHeaderStatus([], null).tone).toBe("ok");
   });
 });

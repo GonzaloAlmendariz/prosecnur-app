@@ -26,6 +26,7 @@ import { leerLogicaExterna, type LogicaExterna } from "../../../api/xlsformLogic
 import { CONSECUENCIA_LOGICA_EXTERNA, rotuloLogicaExterna } from "./logicaExternaModel";
 import type { BuilderDiagnostic } from "../types";
 import { getFormPublicationView } from "./formPublicationView";
+import { cuentaComoAviso } from "./avisosDelFormulario";
 
 export type EditorHeaderTone = "ok" | "neutral" | "info" | "warn" | "error";
 
@@ -35,8 +36,10 @@ export type EditorHeaderStatus = {
   title: string;
   /** Diagnósticos `error` del workbook: el número de «N errores». El Resumen repite este mismo. */
   errorCount: number;
-  /** Avisos e informaciones del workbook: el número de «N avisos». */
+  /** Advertencias del workbook (`warn`): las que el Resumen repite. Las notas no cuentan. */
   avisoCount: number;
+  /** Notas que describen cómo se comporta una fila ("Obligatoria solo cuando se muestra"): se listan aparte. */
+  notaCount: number;
   /** El paso de publicación pendiente que se resuelve revisando la lógica. */
   logicStepPending: boolean;
   /** La lógica y la limpieza se declararon hechas fuera de Prosecnur. */
@@ -64,9 +67,11 @@ export function deriveEditorHeaderStatus(
   source?: XlsformFormSource | null,
 ): EditorHeaderStatus {
   const errorCount = diagnostics.filter((d) => d.level === "error").length;
-  const warnCount = diagnostics.filter((d) => d.level === "warn").length;
-  const infoCount = diagnostics.filter((d) => d.level === "info").length;
-  const total = diagnostics.length;
+  const avisos = diagnostics.filter(cuentaComoAviso);
+  const warnCount = avisos.filter((d) => d.level === "warn").length;
+  const infoCount = avisos.filter((d) => d.level === "info").length;
+  const total = avisos.length;
+  const notaCount = diagnostics.filter((d) => d.nota).length;
 
   const view = publication ? getFormPublicationView(publication) : null;
   const blockers = view?.blockers ?? [];
@@ -79,7 +84,7 @@ export function deriveEditorHeaderStatus(
     .filter((b) => b.kind === "error" && !localIds.has(b.id))
     .map((b) => ({ id: b.id, title: b.title, detail: b.detail, rowIndex: b.rowIndex }));
 
-  const base = { logicStepPending, logicaExterna, publicationErrors, errorCount, avisoCount: warnCount };
+  const base = { logicStepPending, logicaExterna, publicationErrors, errorCount, avisoCount: warnCount, notaCount };
 
   if (errorCount > 0) {
     return {
@@ -113,6 +118,16 @@ export function deriveEditorHeaderStatus(
       tone: warnCount > 0 ? "warn" : "info",
       label: `${total} aviso${total === 1 ? "" : "s"}`,
       title: `${total} ${total === 1 ? "sugerencia" : "sugerencias"} (${warnCount} a revisar)`,
+    };
+  }
+  // Sin avisos pero con notas: no es la buena noticia en verde (las notas siguen en el popover), solo que nada pide
+  // revisión.
+  if (notaCount > 0 && !logicaExterna) {
+    return {
+      ...base,
+      tone: "info",
+      label: "Sin avisos",
+      title: `Nada por revisar; ${notaCount} ${notaCount === 1 ? "nota" : "notas"} sobre cómo se comportan las preguntas`,
     };
   }
   if (logicaExterna) {

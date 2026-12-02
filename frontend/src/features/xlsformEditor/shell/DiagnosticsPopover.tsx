@@ -150,7 +150,9 @@ function DiagnosticsContenido({
     detail: b.detail,
     rowIndex: b.rowIndex,
   }));
-  const sorted = [...remote, ...diagnostics].sort((a, b) => rank(a.level) - rank(b.level));
+  // Las notas describen cómo se comporta una fila: se listan al final, aparte, y no cuentan como puntos por revisar.
+  const sorted = [...remote, ...diagnostics.filter((d) => !d.nota)].sort((a, b) => rank(a.level) - rank(b.level));
+  const notas = diagnostics.filter((d) => d.nota);
   const blockingCount = sorted.filter((d) => d.level === "error").length;
 
   return (
@@ -159,7 +161,9 @@ function DiagnosticsContenido({
         <div>
           <strong style={{ fontSize: 13 }}>Sugerencias y advertencias</strong>
           <div style={{ fontSize: 11, color: "var(--pulso-text-soft)", marginTop: 2 }}>
-            {sorted.length === 0
+            {sorted.length === 0 && notas.length > 0 && !status.logicStepPending
+              ? `Nada por revisar. ${notas.length} ${notas.length === 1 ? "nota" : "notas"} sobre cómo se comportan las preguntas.`
+              : sorted.length === 0
               ? status.logicStepPending
                 ? "Falta un paso para publicar."
                 : status.logicaExterna
@@ -223,7 +227,7 @@ function DiagnosticsContenido({
             )}
           </div>
         )}
-        {sorted.length === 0 && !status.logicStepPending && !status.logicaExterna ? (
+        {sorted.length === 0 && notas.length === 0 && !status.logicStepPending && !status.logicaExterna ? (
           <EstadoVacio
             tamano="normal"
             icono={<CheckCircle2 size={20} />}
@@ -241,6 +245,20 @@ function DiagnosticsContenido({
             />
           ))
         )}
+        {notas.length > 0 ? (
+          <>
+            <div style={{ padding: "10px 14px 4px", fontSize: 11, fontWeight: 600, color: "var(--pulso-text-faint)" }}>Notas</div>
+            {notas.map((diag) => (
+              <DiagnosticItem
+                key={diag.id}
+                diag={diag}
+                selection={selection}
+                onSelectRow={onSelectRow}
+                onFocusCatalog={onFocusCatalog}
+              />
+            ))}
+          </>
+        ) : null}
       </div>
     </>
   );

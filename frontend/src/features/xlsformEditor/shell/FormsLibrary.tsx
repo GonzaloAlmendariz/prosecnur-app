@@ -247,7 +247,8 @@ export function FormsLibrary({
             onDelete={onDelete}
             onDuplicate={onDuplicate}
             publication={publications[entry.id] ?? null}
-            avisos={avisosById.get(entry.id)}
+            avisos={avisosById.get(entry.id)?.avisos}
+            notas={avisosById.get(entry.id)?.notas}
             isPublishing={publishingFormId === entry.id}
             isConfirmingLogic={confirmingLogicFormId === entry.id}
             publicationError={publicationErrors[entry.id]}

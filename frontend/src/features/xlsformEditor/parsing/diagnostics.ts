@@ -224,6 +224,7 @@ export function buildDiagnostics(
         rowIndex: node.rowIndex,
         title: "Obligatoria solo cuando se muestra",
         detail: "Si la condición no se cumple, se omite sin contar como faltante.",
+        nota: true,
       });
     }
     if (node.kind === "repeat") {

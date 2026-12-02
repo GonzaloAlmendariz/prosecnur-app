@@ -53,6 +53,8 @@ export type FormCardProps = {
   metrics: FormCardMetrics;
   /** Avisos que no impiden publicar, contados como en la cabecera del editor (`avisosDelFormulario`). */
   avisos?: readonly XlsformPublicationDiagnostic[];
+  /** Notas que describen cómo se comporta una fila: se listan aparte y no suman al número de avisos. */
+  notas?: readonly XlsformPublicationDiagnostic[];
   isActive: boolean;
   onOpen: (id: string) => void;
   onRename: (id: string, name: string) => void;
@@ -92,6 +94,7 @@ export function FormCard({
   entry,
   metrics,
   avisos,
+  notas = [],
   isActive,
   onOpen,
   onRename,
@@ -482,16 +485,19 @@ export function FormCard({
               {actorHelp ? <small>{actorHelp}</small> : null}
             </div>
           ) : null}
-          {warnings.length > 0 ? (
+          {warnings.length > 0 || notas.length > 0 ? (
             <details className="pulso-xf-home-card-avisos">
               <summary>
                 <Info size={12} aria-hidden="true" />
-                {warnings.length === 1 ? "1 aviso" : `${warnings.length} avisos`}
-                <span>(no impide publicar)</span>
+                {warnings.length > 0
+                  ? warnings.length === 1 ? "1 aviso" : `${warnings.length} avisos`
+                  : "Sin avisos"}
+                <span>{warnings.length > 0 ? "(no impide publicar)" : `(${notas.length} ${notas.length === 1 ? "nota" : "notas"})`}</span>
               </summary>
               <ul>
-                {warnings.map((warning) => (
+                {[...warnings, ...notas].map((warning, i) => (
                   <li key={warning.id}>
+                    {i === warnings.length && warnings.length > 0 ? <em>Notas</em> : null}
                     <strong>{warning.title}</strong>
                     {warning.detail ? <span>{warning.detail}</span> : null}
                   </li>
