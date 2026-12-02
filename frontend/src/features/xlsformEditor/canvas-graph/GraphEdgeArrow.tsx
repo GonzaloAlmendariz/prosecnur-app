@@ -188,7 +188,8 @@ export function GraphEdgeArrow({
           strokeOpacity={0.22}
           strokeLinecap="round"
           strokeLinejoin="round"
-          style={{ filter: `drop-shadow(0 0 4px ${color})` }}
+          // Sin `filter: drop-shadow`: en Chromium pintaba un recuadro con el borde de la región del filtro al
+          // seleccionar la rama ("recuadro de resalte buggeado", Gonzalo, 2026-12-02). El trazo ancho basta.
         />
       )}
       <path

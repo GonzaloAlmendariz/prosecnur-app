@@ -266,10 +266,8 @@
   animation: pulso-graph-edge-fresh var(--motion-dur-base) var(--motion-ease-out) both;
 }
 
-/* Edge clickeable: hover con leve subida de luminosidad. */
-.pulso-graph-edge.is-clickable:hover path:not([stroke="transparent"]) {
-  filter: drop-shadow(0 0 6px rgba(36, 87, 214, 0.18));
-}
+/* Edge clickeable: el hover lo marca el trazo más grueso (GraphEdgeArrow). Un `filter: drop-shadow` sobre la línea
+   pintaba en Chromium un recuadro con la región del filtro (2026-12-02). */
 
 /* ─── Indicador de zoom flotante ─────────────────────────────────── */
 /* Posicionado top-LEFT debajo del header, en zona típicamente vacía
@@ -322,10 +320,11 @@
   outline-offset: 2px;
 }
 
-/* La rama es un botón (aísla la relación): foco visible para teclado. */
-.pulso-graph-edge.is-clickable:focus-visible {
-  outline: var(--mov-foco);
-  outline-offset: 2px;
+/* La rama es un botón (aísla la relación): foco visible para teclado. El contorno de un <g> es la caja de todo el
+   recorrido y se veía como un recuadro suelto sobre el mapa (2026-12-02): el foco engrosa la propia línea. */
+.pulso-graph-edge.is-clickable:focus { outline: none; }
+.pulso-graph-edge.is-clickable:focus-visible path:not([stroke="transparent"]):not(.pulso-graph-edge-flowline) {
+  stroke-width: 4.5px;
 }
 
 /* ─── Selección de edge: glow sutil ─────────────────────────────── */
