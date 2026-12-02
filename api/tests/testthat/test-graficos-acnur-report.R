@@ -490,7 +490,11 @@ test_that("perfil ACNUR fija la escala tipografica acordada sin reductores", {
 
   expect_equal(profile$base$size_titulo_slide, 24)
   expect_equal(profile$base$size_ejes, 16)
-  expect_equal(profile$base$size_texto_barras * (72.27 / 25.4), 16, tolerance = 0.05)
+  # El perfil declara lo que el estándar impone: sin eso cada export ACNUR avisaba "se ajustó al estándar".
+  avisos <- character(0)
+  withCallingHandlers(.std_imponer_base(profile, avisar = TRUE),
+                      message = function(m) { avisos <<- c(avisos, conditionMessage(m)); invokeRestart("muffleMessage") })
+  expect_false(any(grepl("se ajustó al estándar", avisos, fixed = TRUE)))
   expect_true(isTRUE(profile$barras_agrupadas$usar_canvas))
   expect_true(isTRUE(profile$barras_agrupadas$preservar_tamanos_texto))
   expect_true(isTRUE(profile$barras_agrupadas$canvas_w_adaptativo))

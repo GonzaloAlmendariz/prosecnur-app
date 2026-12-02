@@ -4960,10 +4960,12 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
         size_subtitulo = 12,
         size_subtitulo_slide = 15,
         size_cuerpo_slide = 13,
-        size_leyenda = 9.5,
+        # Base, leyenda y cifras con los valores del estándar (`.std_claves_base`, estandar_presets.R): el estándar los
+        # imponía igual en cada render y avisaba "se ajustó al estándar" en todo export ACNUR. El PPT no cambia.
+        size_leyenda = 12,
         size_ejes = 16,
-        size_nota_pie = 9,
-        size_texto_barras = 16 / (72.27 / 25.4),
+        size_nota_pie = 10,
+        size_texto_barras = 4.92,
         size_titulo_portada = 50,
         size_subtitulo_portada = 22,
         size_titulo_seccion = 30,
