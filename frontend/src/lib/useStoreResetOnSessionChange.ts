@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useDashboardStore } from "../features/dashboard/store";
 import { useValidacionStore } from "../features/validacion/store";
 import { useAnaliticaStore } from "../features/analitica/store";
-import { useDimensionesWizardStore } from "../features/analitica/dimensiones/store";
 import { usePlanStore } from "../features/graficos/store";
 import { clearHojasRutaWorkspaceSnapshot } from "../features/hojasRuta/configSnapshot";
 import { olvidarCifrasVistas } from "../components/CifraQueCuenta";
@@ -18,8 +17,7 @@ import { olvidarCifrasVistas } from "../components/CifraQueCuenta";
 // Sin este reset central, al cambiar de proyecto el dashboard mostraba el
 // logo / paleta / filtros / vista FODA del proyecto anterior durante el
 // (potencialmente largo) fetch de la nueva config, y los stores que
-// guardan estado de exploración (filtros, tab activa, wizard de
-// dimensiones, etc.) NO se invalidaban.
+// guardan estado de exploración (filtros, tab activa, etc.) NO se invalidaban.
 //
 // Importante: usamos `getState()` para no suscribir el componente a los
 // stores — solo dispatcheamos acciones, no leemos valores.
@@ -28,7 +26,6 @@ export function useStoreResetOnSessionChange() {
     function onSessionChanged() {
       useDashboardStore.getState().resetForSession();
       useValidacionStore.getState().resetForSession();
-      useDimensionesWizardStore.getState().reset();
       // analitica y graficos: marcamos no-hidratado y limpiamos config
       // a defaults. Sus autosaves harán re-hydrate del backend nuevo.
       useAnaliticaStore.setState({ hydrated: false, dirty: false });

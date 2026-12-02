@@ -6,11 +6,9 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import {
   declararColumnasBase,
   getBaseVariables,
-  guardarCalculadaBase,
   marcarBaseCodificada,
   quitarCalculadaBase,
   type BaseVariables,
-  type CalculadaADeclarar,
   type ColumnaADeclarar,
   type ResumenCalculada,
 } from "../../../api/baseVariables";
@@ -173,25 +171,6 @@ export function useVariablesBase(
     }
   }, [base, trasMutar]);
 
-  const guardarCalculada = useCallback(async (calculada: CalculadaADeclarar) => {
-    if (!base) return false;
-    despachar({ tipo: "ocupado", ocupado: "calculada" });
-    try {
-      const out = await guardarCalculadaBase(base, calculada);
-      despachar({ tipo: "resumen", nombre: out.calculada.nombre, resumen: out.resumen });
-      despachar({
-        tipo: "datos",
-        cambio: (d) => ({ ...d, calculadas: out.calculadas.length ? out.calculadas : [...d.calculadas.filter((c) => c.nombre !== out.calculada.nombre), out.calculada] }),
-        mensaje: { tono: "ok", texto: `"${out.calculada.nombre}" guardada.`, seccion: "calculadas" },
-      });
-      trasMutar(base);
-      return true;
-    } catch (e) {
-      despachar({ tipo: "mensaje", mensaje: { tono: "error", texto: mensajeDeError(e), seccion: "calculadas" } });
-      return false;
-    }
-  }, [base, trasMutar]);
-
   const quitarCalculada = useCallback(async (nombre: string) => {
     if (!base) return;
     despachar({ tipo: "ocupado", ocupado: "quitar" });
@@ -220,7 +199,7 @@ export function useVariablesBase(
     }
   }, [base]);
 
-  return { estado, declarar, guardarCalculada, quitarCalculada, marcarCodificada, recargar };
+  return { estado, declarar, quitarCalculada, marcarCodificada, recargar };
 }
 
 export type ControlVariablesBase = ReturnType<typeof useVariablesBase>;

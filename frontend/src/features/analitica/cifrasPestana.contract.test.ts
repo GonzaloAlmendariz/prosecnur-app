@@ -36,7 +36,6 @@ const rotulosEnMayusculas = (fuente: string) =>
     .filter((rotulo) => /\p{L}{5,}/u.test(rotulo) && rotulo === rotulo.toLocaleUpperCase("es"));
 
 const USOS = [
-  "panes/DimensionesPane.tsx",
   "panes/DataReviewPane.tsx",
   "panes/CrucesPane.tsx",
   "panes/ComparativosPane.tsx",

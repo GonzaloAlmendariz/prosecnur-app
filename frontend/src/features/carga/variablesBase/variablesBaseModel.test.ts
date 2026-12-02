@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ColumnaPropia, VariableCalculada } from "../../../api/baseVariables";
+import type { ColumnaPropia } from "../../../api/baseVariables";
 import type { VariableDeBase } from "../../../api/equivalencias";
 import { panelAbiertoEn } from "../../../lib/navegacion/paneles";
 import { baseDeLaDireccion } from "../fuentesEmparejamientoModel";
@@ -10,18 +10,12 @@ import {
   EVENTO_VARIABLES_BASE,
   PANEL_VARIABLES_BASE,
   avisarCambioDeVariables,
-  borradorCalculadaDesde,
-  calculadaParaGuardar,
   columnasADeclarar,
-  filasRecodificacion,
   hrefDeclararRetiradas,
   hrefVariablesBase,
-  nombresOcupados,
   opcionesDeOrigen,
   opcionesSinEtiqueta,
-  preguntasUsables,
   readinessVariablesBase,
-  reducirCalculada,
   reducirColumnas,
   reglaLegible,
   resumenOpciones,
@@ -30,9 +24,6 @@ import {
   textoIncorporadas,
   textoIncorporar,
   textoResumen,
-  validarCalculada,
-  type AccionCalculada,
-  type BorradorCalculada,
   catalogoDesdeEstructura,
 } from "./variablesBaseModel";
 
@@ -45,8 +36,6 @@ const col = (name: string, extra: Partial<ColumnaPropia> = {}): ColumnaPropia =>
   declarada: false,
   ...extra,
 });
-
-const aplicar = (b: BorradorCalculada, ...acciones: AccionCalculada[]) => acciones.reduce(reducirCalculada, b);
 
 describe("panel y direcciones", () => {
   it("se declara en el manifiesto de Carga como sideover", () => {
@@ -156,131 +145,11 @@ describe("columnas que trae la base", () => {
   });
 });
 
-describe("variable calculada: alguna", () => {
-  it('arma el cuerpo con las preguntas y los códigos "sí"', () => {
-    const b = aplicar(
-      borradorCalculadaDesde(null),
-      { tipo: "nombre", valor: " vbg_alguna " },
-      { tipo: "etiqueta", valor: "Sufrió alguna forma de VBG" },
-      { tipo: "alguna", accion: { tipo: "agregar", base: "", variable: "P1" } },
-      { tipo: "alguna", accion: { tipo: "agregar", base: "", variable: "P2" } },
-      { tipo: "alguna", accion: { tipo: "agregar", base: "", variable: "P2" } },
-      { tipo: "alguna", accion: { tipo: "alternar-codigo", base: "", codigo: "2" } },
-    );
-    expect(validarCalculada(b, ["P1", "P2"])).toEqual([]);
-    expect(calculadaParaGuardar(b)).toEqual({
-      nombre: "vbg_alguna",
-      etiqueta: "Sufrió alguna forma de VBG",
-      regla: "alguna",
-      variables: ["P1", "P2"],
-      codigos: ["1", "2"],
-    });
-  });
-
-  it("valida nombre, etiqueta, preguntas, códigos y nombres ocupados", () => {
-    const vacio = borradorCalculadaDesde(null);
-    expect(validarCalculada(vacio, [])).toEqual(["Falta el nombre de la variable.", "Falta la etiqueta.", "Elige al menos una pregunta."]);
-    const conNombre = aplicar(vacio, { tipo: "nombre", valor: "1x" }, { tipo: "etiqueta", valor: "X" });
-    expect(validarCalculada(conNombre, [])[0]).toContain("empieza con una letra");
-    const ocupado = aplicar(vacio, { tipo: "nombre", valor: "Recurrio" }, { tipo: "etiqueta", valor: "X" },
-      { tipo: "alguna", accion: { tipo: "agregar", base: "", variable: "P1" } },
-      { tipo: "alguna", accion: { tipo: "codigos", base: "", valor: " , " } });
-    expect(validarCalculada(ocupado, ["recurrio"])).toEqual(['"Recurrio" ya existe en la base.', 'Indica qué códigos cuentan como "sí".']);
-  });
-
-  it("al editar, el nombre es la clave y no cambia", () => {
-    const guardada: VariableCalculada = {
-      nombre: "vbg", etiqueta: "VBG", regla: "alguna", variables: ["P1"], codigos: ["1", "3"], mapa: {}, escala: [],
-    };
-    const b = borradorCalculadaDesde(guardada);
-    expect(b.alguna.codigosTexto).toBe("1, 3");
-    expect(aplicar(b, { tipo: "nombre", valor: "otro" }).nombre).toBe("vbg");
-    // Editando, su propio nombre no cuenta como ocupado.
-    expect(validarCalculada(b, ["vbg"])).toEqual([]);
-  });
-});
-
-describe("variable calculada: recodificar", () => {
-  const origen = [
-    { codigo: "1", etiqueta: "Nada" },
-    { codigo: "2", etiqueta: "Poco" },
-    { codigo: "3", etiqueta: "Bastante" },
-    { codigo: "4", etiqueta: "Mucho" },
-    { codigo: "99", etiqueta: "No sabe" },
-  ];
-  const base = aplicar(
-    borradorCalculadaDesde(null),
-    { tipo: "nombre", valor: "p8_r" },
-    { tipo: "etiqueta", valor: "Confianza (2 grupos)" },
-    { tipo: "regla", valor: "recodificar" },
-    { tipo: "origen", variable: "P8" },
-    { tipo: "categoria-agregar" },
-    { tipo: "categoria-agregar" },
-    { tipo: "categoria-etiqueta", clave: "c1", valor: "Baja" },
-    { tipo: "categoria-etiqueta", clave: "c2", valor: "Alta" },
-  );
-
-  it("asigna en masa, deja sin mapa lo no asignado y sólo desmarca lo asignado", () => {
-    const b = aplicar(
-      base,
-      { tipo: "marcar", codigo: "1", marcado: true },
-      { tipo: "marcar", codigo: "2", marcado: true },
-      { tipo: "marcar", codigo: "4", marcado: true },
-      { tipo: "destino", codigos: ["1", "2"], destino: "1" },
-      { tipo: "destino", codigos: ["3"], destino: "2" },
-    );
-    expect(b.recodificar.marcados).toEqual(["4"]);
-    const filas = filasRecodificacion(origen, b.recodificar);
-    expect(filas.filter((f) => f.sinMapa).map((f) => f.codigo)).toEqual(["4", "99"]);
-    expect(filas[0]).toMatchObject({ destino: "1", etiquetaDestino: "Baja" });
-    expect(validarCalculada(b, [], origen)).toEqual([]);
-    expect(calculadaParaGuardar(b)).toEqual({
-      nombre: "p8_r",
-      etiqueta: "Confianza (2 grupos)",
-      regla: "recodificar",
-      variables: ["P8"],
-      mapa: { "1": "1", "2": "1", "3": "2" },
-      escala: [{ codigo: "1", etiqueta: "Baja" }, { codigo: "2", etiqueta: "Alta" }],
-    });
-  });
-
-  it("cambiar el código de una categoría arrastra su mapa; quitarla, lo suelta", () => {
-    const b = aplicar(base, { tipo: "destino", codigos: ["1", "2"], destino: "1" }, { tipo: "categoria-codigo", clave: "c1", valor: "10" });
-    expect(b.recodificar.mapa).toEqual({ "1": "10", "2": "10" });
-    const sin = aplicar(b, { tipo: "categoria-quitar", clave: "c1" });
-    expect(sin.recodificar.mapa).toEqual({});
-    expect(sin.recodificar.escala.map((c) => c.etiqueta)).toEqual(["Alta"]);
-  });
-
-  it("partir de las opciones de origen las copia con mapa identidad; cambiar de pregunta limpia el mapa", () => {
-    const b = aplicar(base, { tipo: "copiar-opciones", opciones: origen });
-    expect(b.recodificar.escala).toHaveLength(5);
-    expect(b.recodificar.mapa["99"]).toBe("99");
-    expect(aplicar(b, { tipo: "origen", variable: "P9" }).recodificar.mapa).toEqual({});
-  });
-
-  it("sin ningún código asignado, o con códigos repetidos, no guarda", () => {
-    expect(validarCalculada(base, [], origen)).toEqual(["Asigna al menos un código de origen a una categoría."]);
-    const repetido = aplicar(base, { tipo: "categoria-codigo", clave: "c2", valor: "1" }, { tipo: "destino", codigos: ["1"], destino: "1" });
-    expect(validarCalculada(repetido, [], origen)).toContain("Hay códigos repetidos en la escala nueva.");
-  });
-});
-
 describe("catálogo de la base", () => {
   const catalogo: VariableDeBase[] = [
     { name: "P8", label: "Confianza", seccion: "", opciones: [{ codigo: "1", etiqueta: "Nada" }] },
     { name: "vbg", label: "Calculada", seccion: "" },
   ];
-
-  it("una calculada anterior sirve de fuente; la que se edita, no", () => {
-    expect(preguntasUsables(catalogo, [{ nombre: "vbg" }]).map((v) => v.name)).toEqual(["P8", "vbg"]);
-    expect(preguntasUsables(catalogo, [{ nombre: "vbg" }], "vbg").map((v) => v.name)).toEqual(["P8"]);
-  });
-
-  it("los nombres ocupados juntan catálogo, columnas y calculadas", () => {
-    expect(nombresOcupados({ extras: [col("facultad")], calculadas: [{ nombre: "vbg" } as VariableCalculada] }, catalogo).sort())
-      .toEqual(["P8", "facultad", "vbg"]);
-  });
 
   it("sin la pregunta en el catálogo, los códigos de origen salen del mapa guardado", () => {
     expect(opcionesDeOrigen(catalogo, "P8", {})).toEqual([{ codigo: "1", etiqueta: "Nada" }]);
@@ -325,10 +194,8 @@ describe("Recodificar con los valores observados", () => {
       { codigo: "2", etiqueta: "Ciencias", n: 40 },
       { codigo: "7", etiqueta: "Otra", n: 3 },
     ]);
-    const b = borradorCalculadaDesde(null);
-    expect(filasRecodificacion(origen, b.recodificar).map((f) => f.n)).toEqual([0, 40, 3]);
     // Sin observados, la lista del catálogo, sin conteo.
-    expect(filasRecodificacion(opcionesDeOrigen(catalogo, "P4", {}), b.recodificar).map((f) => f.n)).toEqual([null, null]);
+    expect(opcionesDeOrigen(catalogo, "P4", {}).map((o) => o.n)).toEqual([undefined, undefined]);
   });
 });
 

@@ -78,25 +78,7 @@ export type ResumenCalculada = {
   numerico?: { n_validos: number; minimo: number | null; maximo: number | null } | null;
 };
 
-export type CalculadaGuardada = {
-  base: string;
-  calculada: VariableCalculada;
-  resumen: ResumenCalculada;
-  calculadas: VariableCalculada[];
-};
-
 export type ColumnaADeclarar = { name: string; label: string; tipo: TipoColumna; opciones?: OpcionBase[] };
-
-export type CalculadaADeclarar = {
-  nombre: string;
-  etiqueta: string;
-  regla: ReglaCalculada;
-  variables: string[];
-  codigos?: string[];
-  mapa?: Record<string, string>;
-  escala?: OpcionBase[];
-  expresion?: string;
-};
 
 // ---------------------------------------------------------------------------
 // Normalizador defensivo
@@ -252,21 +234,6 @@ export function normalizarResumenCalculada(raw: unknown): ResumenCalculada {
   };
 }
 
-export function normalizeCalculadaGuardada(raw: unknown, pedida: CalculadaADeclarar): CalculadaGuardada {
-  const root = registro(raw);
-  const calculadas = normalizarCalculadas(root.calculadas);
-  const calculada = normalizarCalculada(root.calculada)
-    ?? calculadas.find((c) => c.nombre === pedida.nombre)
-    ?? normalizarCalculada(pedida);
-  if (!calculada) throw new Error("El servidor no devolvió la variable calculada.");
-  return {
-    base: texto(root.base),
-    calculada,
-    resumen: normalizarResumenCalculada(root.resumen),
-    calculadas,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Llamadas
 // ---------------------------------------------------------------------------
@@ -293,13 +260,6 @@ export async function declararColumnasBase(
   if (quitar.length) body.quitar = [...quitar];
   const raw = await handle<unknown>(await apiFetch("/api/carga/base-variables/declarar", cuerpoJson("POST", body)));
   return normalizeBaseVariables(raw);
-}
-
-export async function guardarCalculadaBase(base: string, calculada: CalculadaADeclarar): Promise<CalculadaGuardada> {
-  const raw = await handle<unknown>(
-    await apiFetch("/api/carga/base-variables/calculada", cuerpoJson("POST", { base, ...calculada })),
-  );
-  return normalizeCalculadaGuardada(raw, calculada);
 }
 
 export async function quitarCalculadaBase(base: string, nombre: string): Promise<VariableCalculada[]> {

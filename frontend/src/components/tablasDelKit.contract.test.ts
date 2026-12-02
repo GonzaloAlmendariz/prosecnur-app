@@ -83,7 +83,6 @@ const SNAPSHOT_TABLAS: Record<string, number> = {
   "features/carga/fuentes/VistaPreviaFormularioPublicado.tsx": 1,
   "features/carga/segmentos/SegmentoEnBase.tsx": 1,
   "features/carga/segmentos/SegmentosPanel.tsx": 1,
-  "features/carga/variablesBase/CalculadaEditor.tsx": 1,
   "features/codificacion/AgruparCategoriasCodificador.tsx": 3,
   "features/dashboard/tabs/BaseDatosTab/index.tsx": 2,
   "features/dashboard/tabs/DimensionesTab/MatrizUnidadesView.tsx": 1,
@@ -119,7 +118,6 @@ const SNAPSHOT_TABLAS_ARIA: Record<string, number> = {
   "features/analitica/comparativos/TablaDelComparativo.tsx": 1,
   "features/analitica/cruces/TablaCruzada.tsx": 1,
   "features/analitica/datos/PanelDeVariables.tsx": 1,
-  "features/analitica/dimensiones/TablaDeBloques.tsx": 1,
   // Sin commit al tomar la foto (otra sesión, indicadores de Analítica): si no se commitean, se quitan de aquí.
   "features/analitica/indicadores/analisis/GraficoDeCuadrantes.tsx": 1,
   // Sin commit al tomar la foto (otra sesión, indicadores de Analítica): si no se commitean, se quitan de aquí.

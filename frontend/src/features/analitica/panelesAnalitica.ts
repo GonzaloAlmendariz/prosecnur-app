@@ -28,17 +28,6 @@ export const PANEL_UNIVERSO: PanelDeclarado = {
 };
 
 /**
- * Analítica › Dimensiones, paso 1: confirmar una plantilla JSON de
- * dimensiones contra el instrumento. `?panel=importar-dimensiones`; existe
- * mientras el asistente está en su primer paso.
- */
-export const PANEL_IMPORTAR_DIMENSIONES: PanelDeclarado = {
-  id: "importar-dimensiones",
-  label: "Confirmar plantilla de dimensiones",
-  clase: "dialogo",
-};
-
-/**
  * Analítica › Comparativos: las variables por las que se abre el comparativo
  * de cruces (`?panel=comparativo-cruces`), las notas al pie de los dos archivos
  * (`?panel=comparativo-notas`) y el resumen del último comparativo generado
@@ -114,7 +103,6 @@ export const PANEL_ANALISIS_INDICADORES: PanelDeclarado = {
 export const PANELES_ANALITICA = [
   PANEL_VARIABLES_EXCLUIDAS,
   PANEL_UNIVERSO,
-  PANEL_IMPORTAR_DIMENSIONES,
   PANEL_FICHA_INDICADOR,
   PANEL_NUEVO_INDICADOR,
   PANEL_CONSTRUCTOR_INDICADOR,

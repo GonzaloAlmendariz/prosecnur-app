@@ -4,7 +4,6 @@ import {
   normalizarOpciones,
   normalizarResumenCalculada,
   normalizeBaseVariables,
-  normalizeCalculadaGuardada,
 } from "./baseVariables";
 
 describe("normalizeBaseVariables: lo que serializa Plumber", () => {
@@ -118,12 +117,5 @@ describe("opciones y calculadas", () => {
   it("el resumen por código no inventa ceros donde no hay fila", () => {
     expect(normalizarResumenCalculada({ por_codigo: { codigo: 1, etiqueta: "Sí", n: [12] }, n_sin_dato: [3], n_total: 15 }))
       .toEqual({ por_codigo: [{ codigo: "1", etiqueta: "Sí", n: 12 }], n_sin_dato: 3, n_total: 15, numerico: null });
-  });
-
-  it("sin `calculada` en la respuesta, se busca en la lista y si no, se usa lo pedido", () => {
-    const pedida = { nombre: "x", etiqueta: "X", regla: "alguna" as const, variables: ["a"], codigos: ["1"] };
-    expect(normalizeCalculadaGuardada({ base: "b", calculadas: [{ nombre: "x", etiqueta: "De la lista", regla: "alguna" }] }, pedida).calculada.etiqueta)
-      .toBe("De la lista");
-    expect(normalizeCalculadaGuardada({ base: "b" }, pedida).calculada.nombre).toBe("x");
   });
 });

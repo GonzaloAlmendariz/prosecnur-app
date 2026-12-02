@@ -73,12 +73,10 @@ const KIT = new Set([
  * hoy: 79 en 53 archivos. Solo baja.
  */
 const SNAPSHOT_CASILLAS: Record<string, number> = {
-  "features/analitica/dimensiones/shared/CombinarVarsPanel.tsx": 1,
   "features/analitica/panes/ComparativosLista.tsx": 2,
   "features/carga/ArmonizacionFilaEditor.tsx": 1,
   // L6: las 3 casillas de BasesPanel se fueron con el asistente independiente y su auditoría.
   "features/carga/segmentos/SegmentoEnBase.tsx": 1,
-  "features/carga/variablesBase/CalculadaEditor.tsx": 1,
   "features/codificacion/PalabrasPanel.tsx": 1,
   "features/codificacion/RespuestasCodificador.tsx": 1,
   "features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 4,

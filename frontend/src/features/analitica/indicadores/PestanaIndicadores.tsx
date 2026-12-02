@@ -1,8 +1,7 @@
 // Analítica › Indicadores (ADR 0153 §8, etapas F2.1 y F2.2): ocupa el lugar
 // de Dimensiones en el riel. La cabecera lleva las vistas Catálogo, Matriz y
 // Análisis; solo el Catálogo está construido y las otras dos dicen que aún no
-// están (C3: su vacío vive en su propio contenedor). El asistente de
-// Dimensiones sigue a mano con "Asistente anterior" hasta su retiro (F2.4).
+// están (C3: su vacío vive en su propio contenedor).
 //
 // Todo lo abierto vive en la dirección: la ficha (`?panel=ficha-indicador`),
 // la galería de tipos (`?panel=nuevo-indicador`) y el constructor
@@ -25,8 +24,7 @@ import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConPanel, searchSinPanel, usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { useSession } from "../../../lib/SessionContext";
-import { ArrowLeft, Gauge } from "../../../vendor/lucide-react";
-import { DimensionesPane } from "../panes/DimensionesPane";
+import { Gauge } from "../../../vendor/lucide-react";
 import {
   PANEL_ANALISIS_INDICADORES,
   PANEL_CONSTRUCTOR_INDICADOR,
@@ -92,7 +90,6 @@ export function PestanaIndicadores() {
   const lectura = useIndicadoresStore((s) => s.lectura);
   const cifras = useIndicadoresStore((s) => s.cifras);
   const usosLeidos = useIndicadoresStore((s) => s.usos);
-  const asistente = useIndicadoresStore((s) => s.asistente);
   const setAsistente = useIndicadoresStore((s) => s.setAsistente);
   const busqueda = useIndicadoresStore((s) => s.busqueda);
   const setBusqueda = useIndicadoresStore((s) => s.setBusqueda);
@@ -338,18 +335,6 @@ export function PestanaIndicadores() {
   const galeria = doc ? (
     <GaleriaDeIndicadores dims={dims} dimension={dimensionNueva} nivel={nivel} onDimension={setDimensionNueva} onCrear={crear} />
   ) : null;
-
-  if (asistente) {
-    return (
-      <DimensionesPane
-        volver={(
-          <PulsoButton variant="secondary" onClick={() => setAsistente(false)}>
-            <ArrowLeft size={14} aria-hidden="true" /> Volver a Indicadores
-          </PulsoButton>
-        )}
-      />
-    );
-  }
 
   if (!base) {
     return (

@@ -35,7 +35,6 @@ function control(d: BaseVariables): ControlVariablesBase {
       mensaje: null,
     },
     declarar: async () => true,
-    guardarCalculada: async () => true,
     quitarCalculada: async () => undefined,
     marcarCodificada: async () => undefined,
     recargar: async () => undefined,

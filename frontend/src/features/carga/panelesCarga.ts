@@ -69,18 +69,6 @@ export const PANEL_ACTUALIZAR_FUENTE: PanelDeclarado = {
   clase: "sideover",
 };
 
-/**
- * Carga › Variables: el editor de una variable calculada (C-02 de la segunda
- * pasada). `?panel=calculada` abre una nueva; "Editar" de una calculada abre el
- * mismo panel con esa variable. El `foco` de Variables ya es la base, así que
- * la calculada que se edita no viaja en la dirección.
- */
-export const PANEL_CALCULADA: PanelDeclarado = {
-  id: "calculada",
-  label: "Nueva variable calculada",
-  clase: "sideover",
-};
-
 /** Carga › Variables: unir a la base columnas de otro archivo por un identificador común. */
 export const PANEL_ANEXAR_COLUMNAS: PanelDeclarado = {
   id: "anexar-columnas",
@@ -114,6 +102,5 @@ export const PANELES_CARGA = [
   PANEL_BITACORA_INTEGRACION,
   PANEL_ACTUALIZAR_FUENTE,
   // C-02: Variables, editores en sideover.
-  PANEL_CALCULADA,
   PANEL_ANEXAR_COLUMNAS,
 ] as const satisfies readonly PanelDeclarado[];
