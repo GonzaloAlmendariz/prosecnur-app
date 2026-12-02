@@ -5,10 +5,12 @@
 
 import { useMemo, useState } from "react";
 import { stripMarkdown } from "../helpers/markdown";
-import { Columns2, GitFork, ListChecks, ScrollText, Shuffle, Split, Trash2, Users } from "../../../vendor/lucide-react";
+import { Columns2, GitFork, ListChecks, Scale, ScrollText, Shuffle, Split, Trash2, Users } from "../../../vendor/lucide-react";
 import { quitarBloque, quitarOrden } from "../conjoint/quitarExperimento";
 import { insertarTratamiento, leerTratamientos, quitarTratamiento, reemplazarTratamiento, type DisenoTratamiento } from "../conjoint/modeloTratamiento";
 import { DisenoTratamiento as DisenoTratamientoPanel, type PreguntaAsignable } from "../conjoint/DisenoTratamiento";
+import { insertarMaxDiff, leerMaxDiff, quitarMaxDiff, reemplazarMaxDiff, type DisenoMaxDiff } from "../conjoint/modeloMaxDiff";
+import { DisenoMaxDiff as DisenoMaxDiffPanel, type ListaDeItems } from "../conjoint/DisenoMaxDiff";
 import { leerConjoint } from "../conjoint/leerConjoint";
 import { insertarConjoint, insertarLista, insertarRespaldo, insertarVersiones, insertarVinetas, listasDe, prefijoLibre, reemplazarConjoint, reemplazarLista, reemplazarRespaldo, reemplazarVersiones, reemplazarVinetas } from "../conjoint/insertarConjoint";
 import { leerRespaldo } from "../conjoint/leerRespaldo";
@@ -53,6 +55,9 @@ export const FOCO_NUEVO_ORDEN = "nuevo:orden";
 /** Foco de un orden al azar: se distingue por su prefijo (el de su semilla). */
 export const focoOrden = (prefijo: string) => `orden:${prefijo}`;
 export const FOCO_NUEVO_TRATAMIENTO = "nuevo:tratamiento";
+export const FOCO_NUEVO_MAXDIFF = "nuevo:maxdiff";
+/** Foco de un MaxDiff: se distingue por su prefijo. */
+export const focoMaxDiff = (prefijo: string) => `maxdiff:${prefijo}`;
 /** Foco de un tratamiento y control: se distingue por su prefijo. */
 export const focoTratamiento = (prefijo: string) => `tratamiento:${prefijo}`;
 
@@ -73,6 +78,17 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const lecturasRs = useMemo(() => leerRespaldo(workbook), [workbook]);
   const lecturasOr = useMemo(() => leerOrden(workbook), [workbook]);
   const lecturasTc = useMemo(() => leerTratamientos(workbook), [workbook]);
+  const lecturasMd = useMemo(() => leerMaxDiff(workbook), [workbook]);
+  // Listas del formulario con sus opciones, para elegir los ítems de un MaxDiff.
+  const listasConItems = useMemo<ListaDeItems[]>(() => {
+    const m = new Map<string, { name: string; label: string }[]>();
+    workbook.choices.rows.forEach((_, i) => {
+      const r = rowToRecord(workbook.choices, i);
+      const l = (r.list_name ?? "").trim();
+      if (l) m.set(l, [...(m.get(l) ?? []), { name: (r.name ?? "").trim(), label: stripMarkdown(r.label ?? "").trim() }]);
+    });
+    return [...m.entries()].filter(([l]) => !/_items$/.test(l) || !lecturasMd.some((x) => `${x.diseno.prefijo}_items` === l)).map(([listName, items]) => ({ listName, items }));
+  }, [workbook, lecturasMd]);
   // Preguntas, notas y secciones que pueden ser lo que ve un grupo de tratamiento y control.
   const preguntasAsignables = useMemo<PreguntaAsignable[]>(
     () => (structure?.outline ?? [])
@@ -96,17 +112,18 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   }, [workbook]);
   const listas = useMemo(() => listasDe(workbook), [workbook]);
   const validos = [
-    FOCO_NUEVO_PARES, FOCO_NUEVO_VINETAS, FOCO_NUEVO_VERSIONES, FOCO_NUEVO_LISTA, FOCO_NUEVO_RESPALDO, FOCO_NUEVO_ORDEN, FOCO_NUEVO_TRATAMIENTO,
+    FOCO_NUEVO_PARES, FOCO_NUEVO_VINETAS, FOCO_NUEVO_VERSIONES, FOCO_NUEVO_LISTA, FOCO_NUEVO_RESPALDO, FOCO_NUEVO_ORDEN, FOCO_NUEVO_TRATAMIENTO, FOCO_NUEVO_MAXDIFF,
     ...(lectura ? [FOCO_PARES] : []), ...(lecturaV ? [FOCO_VINETAS] : []),
     ...lecturasVs.map((l) => focoVersiones(l.diseno.pregunta)),
     ...lecturasLs.map((l) => focoLista(l.diseno.prefijo)),
     ...lecturasRs.map((l) => focoRespaldo(l.diseno.prefijo)),
     ...lecturasOr.map((l) => focoOrden(l.diseno.prefijo)),
     ...lecturasTc.map((l) => focoTratamiento(l.diseno.prefijo)),
+    ...lecturasMd.map((l) => focoMaxDiff(l.diseno.prefijo)),
   ];
   const foco = seleccionada && validos.includes(seleccionada)
     ? seleccionada
-    : lectura ? FOCO_PARES : lecturaV ? FOCO_VINETAS : lecturasVs[0] ? focoVersiones(lecturasVs[0].diseno.pregunta) : lecturasLs[0] ? focoLista(lecturasLs[0].diseno.prefijo) : lecturasRs[0] ? focoRespaldo(lecturasRs[0].diseno.prefijo) : lecturasOr[0] ? focoOrden(lecturasOr[0].diseno.prefijo) : lecturasTc[0] ? focoTratamiento(lecturasTc[0].diseno.prefijo) : FOCO_NUEVO_PARES;
+    : lectura ? FOCO_PARES : lecturaV ? FOCO_VINETAS : lecturasVs[0] ? focoVersiones(lecturasVs[0].diseno.pregunta) : lecturasLs[0] ? focoLista(lecturasLs[0].diseno.prefijo) : lecturasRs[0] ? focoRespaldo(lecturasRs[0].diseno.prefijo) : lecturasOr[0] ? focoOrden(lecturasOr[0].diseno.prefijo) : lecturasTc[0] ? focoTratamiento(lecturasTc[0].diseno.prefijo) : lecturasMd[0] ? focoMaxDiff(lecturasMd[0].diseno.prefijo) : FOCO_NUEVO_PARES;
   // La confirmación y el motivo de no poder eliminar valen para el experimento elegido: cambiar de fila los descarta.
   const [confirmarEn, setConfirmarEn] = useState<string | null>(null);
   const [motivosEn, setMotivosEn] = useState<{ foco: string; motivos: string[] } | null>(null);
@@ -114,7 +131,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const setConfirmar = (si: boolean) => setConfirmarEn(si ? foco : null);
   const motivosQuitar = motivosEn?.foco === foco ? motivosEn.motivos : [];
   const setMotivosQuitar = (motivos: string[]) => setMotivosEn(motivos.length ? { foco, motivos } : null);
-  const cuantos = (lectura ? 1 : 0) + (lecturaV ? 1 : 0) + lecturasVs.length + lecturasLs.length + lecturasRs.length + lecturasOr.length + lecturasTc.length;
+  const cuantos = (lectura ? 1 : 0) + (lecturaV ? 1 : 0) + lecturasVs.length + lecturasLs.length + lecturasRs.length + lecturasOr.length + lecturasTc.length + lecturasMd.length;
 
   const grupos: ReglaListaGrupo[] = [
     {
@@ -185,6 +202,14 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
           titulo: "Tratamiento y control",
           resumen: l.diseno.grupos.map((g) => g.nombre).join(", "),
         })),
+        ...lecturasMd.map((l) => ({
+          key: focoMaxDiff(l.diseno.prefijo),
+          baseType: "note",
+          icono: <Scale size={13} />,
+          numero: "",
+          titulo: "MaxDiff",
+          resumen: `${l.diseno.pantallas} pantallas de ${l.diseno.porPantalla} ítems, ${l.diseno.versiones} ${l.diseno.versiones === 1 ? "versión" : "versiones"}`,
+        })),
       ],
     },
     {
@@ -238,6 +263,13 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         titulo: "Tratamiento y control",
         icono: <GitFork size={13} />,
         resumen: "Grupos al azar; cada uno ve su nota o sus preguntas",
+      }, {
+        key: FOCO_NUEVO_MAXDIFF,
+        baseType: "note",
+        numero: "",
+        titulo: "MaxDiff",
+        icono: <Scale size={13} />,
+        resumen: "En cada pantalla, el más y el menos importante",
       }],
     },
   ];
@@ -302,6 +334,12 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const esOrden = foco === FOCO_NUEVO_ORDEN || Boolean(lecturaOr);
   const lecturaTc = lecturasTc.find((l) => focoTratamiento(l.diseno.prefijo) === foco) ?? null;
   const esTratamiento = foco === FOCO_NUEVO_TRATAMIENTO || Boolean(lecturaTc);
+  const lecturaMd = lecturasMd.find((l) => focoMaxDiff(l.diseno.prefijo) === foco) ?? null;
+  const esMaxDiff = foco === FOCO_NUEVO_MAXDIFF || Boolean(lecturaMd);
+  const aplicarMaxDiff = (d: DisenoMaxDiff): string[] => {
+    if (!structure) return ["El formulario todavía no está listo."];
+    return escribir((draft) => (lecturaMd ? reemplazarMaxDiff(draft, lecturaMd, d) : insertarMaxDiff(draft, structure, destino, d)), focoMaxDiff(d.prefijo));
+  };
   const aplicarTratamiento = (d: DisenoTratamiento): string[] => {
     if (!structure) return ["El formulario todavía no está listo."];
     return escribir((draft) => (lecturaTc ? reemplazarTratamiento(draft, lecturaTc, d) : insertarTratamiento(draft, structure, destino, d)), focoTratamiento(d.prefijo));
@@ -311,7 +349,8 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const existenteV = foco === FOCO_VINETAS ? lecturaV : null;
   // Eliminar el experimento elegido (mejora 2, 2026-12-01): sus filas y su lista propia, con confirmación.
   const quitarElegido = (draft: XlsformEditorWorkbook) =>
-    lecturaTc ? quitarTratamiento(draft, lecturaTc)
+    lecturaMd ? quitarMaxDiff(draft, lecturaMd)
+    : lecturaTc ? quitarTratamiento(draft, lecturaTc)
     : lecturaOr ? quitarOrden(draft, lecturaOr)
     : existente ? quitarBloque(draft, existente.filas, existente.nombres.lista)
     : existenteV ? quitarBloque(draft, existenteV.filas, existenteV.nombres.lista)
@@ -329,7 +368,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
     setMotivosQuitar(motivos);
     if (!motivos.length) onSeleccionar(FOCO_NUEVO_PARES);
   };
-  const primeraFila = existente ? existente.pares[0]!.grupo : existenteV ? existenteV.vinetas[0]!.grupo : lecturaVs ? lecturaVs.pregunta : lecturaLs ? lecturaLs.conteo : lecturaRs ? lecturaRs.sorteo[0]! : lecturaOr ? lecturaOr.semilla : lecturaTc ? lecturaTc.ancla : null;
+  const primeraFila = existente ? existente.pares[0]!.grupo : existenteV ? existenteV.vinetas[0]!.grupo : lecturaVs ? lecturaVs.pregunta : lecturaLs ? lecturaLs.conteo : lecturaRs ? lecturaRs.sorteo[0]! : lecturaOr ? lecturaOr.semilla : lecturaTc ? lecturaTc.ancla : lecturaMd ? lecturaMd.ancla : null;
   return (
     <PestanaReglas
       titulo="Experimentos"
@@ -346,7 +385,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
     >
       <div className="xfp-encabezado">
         <span className="xfp-encabezado__ruta">{primeraFila != null ? "Experimento" : "Experimento nuevo"}</span>
-        <h2 className="xfp-encabezado__titulo">{esTratamiento ? "Tratamiento y control" : esOrden ? "Orden al azar" : esRespaldo ? "Respaldo" : esLista ? "Lista" : esVersiones ? "Versiones al azar" : esVinetas ? "Viñetas" : "Elección por pares"}</h2>
+        <h2 className="xfp-encabezado__titulo">{esMaxDiff ? "MaxDiff" : esTratamiento ? "Tratamiento y control" : esOrden ? "Orden al azar" : esRespaldo ? "Respaldo" : esLista ? "Lista" : esVersiones ? "Versiones al azar" : esVinetas ? "Viñetas" : "Elección por pares"}</h2>
         {primeraFila != null ? (
           <span className="xfp-encabezado__accion">
             <button type="button" className="xfp-boton" onClick={() => onEditar(primeraFila)}>
@@ -366,7 +405,15 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         ) : null}
       </div>
       {motivosQuitar.length ? <p className="xfp-nota is-aviso" role="alert">No se eliminó: {motivosQuitar.join(" ")}</p> : null}
-      {esTratamiento ? (
+      {esMaxDiff ? (
+        <DisenoMaxDiffPanel
+          key={lecturaMd ? `maxdiff-${lecturaMd.diseno.prefijo}-${lecturaMd.filas.length}` : "nuevo-maxdiff"}
+          prefijoSugerido={prefijoLibre(workbook, "md")}
+          listas={listasConItems}
+          existente={lecturaMd}
+          onInsertar={aplicarMaxDiff}
+        />
+      ) : esTratamiento ? (
         <DisenoTratamientoPanel
           key={lecturaTc ? `tratamiento-${lecturaTc.diseno.prefijo}-${lecturaTc.filas.join(",")}` : "nuevo-tratamiento"}
           prefijoSugerido={prefijoLibre(workbook, "tc")}

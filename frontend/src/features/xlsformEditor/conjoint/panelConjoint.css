@@ -297,3 +297,7 @@
 .xfe-tc-chip button { all: unset; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; cursor: pointer; color: var(--pulso-text-muted); }
 .xfe-tc-chip button:hover { background: var(--pulso-surface-3); color: var(--pulso-text); }
 .xfe-tc-muestra__preguntas { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); }
+
+/* MaxDiff (2026-12-02): las primeras pantallas de la versión de muestra. */
+.xfe-md-pantallas { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); }
+.xfe-md-pantallas strong { margin-right: 6px; }
