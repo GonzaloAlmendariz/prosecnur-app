@@ -20216,25 +20216,6 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   outline-offset: 2px;
 }
 
-@keyframes pulso-coachmarks-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes pulso-coachmarks-callout-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 .pulso-catalog-info-row:last-of-type {
   border-bottom: none;
 }
