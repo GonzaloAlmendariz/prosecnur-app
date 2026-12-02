@@ -117,6 +117,8 @@ export type CampanaMaterial = {
   proposito?: "acreditacion" | null;
   /** ADR 0125 §5: de qué público y ronda es, y de qué campaña viene. */
   relacion?: RelacionDeCampana | null;
+  /** Secciones que el analista marcó como cerradas (claves de sección del tipo de campaña). */
+  secciones_cerradas?: string[];
 };
 
 export type DisponibilidadDeTipo = {
@@ -282,6 +284,12 @@ function refDe(valor: unknown, id: string, tipo: TipoDeCampana): string {
   return id.slice(tipo.length + 1);
 }
 
+/** Un vector de claves: R manda un escalar cuando hay una sola y `{}` cuando no hay ninguna. */
+export function seccionesCerradasDe(valor: unknown): string[] {
+  const items = Array.isArray(valor) ? valor : typeof valor === "string" ? [valor] : [];
+  return [...new Set(items.map((x) => texto(x).trim()).filter(Boolean))];
+}
+
 export function normalizarCampana(valor: unknown): CampanaMaterial | null {
   if (!esRegistro(valor)) return null;
   const id = texto(valor.id).trim();
@@ -299,6 +307,8 @@ export function normalizarCampana(valor: unknown): CampanaMaterial | null {
     estado: normalizarEstado(tipo, valor.estado, valor.ref),
     fuera_del_estudio: logico(valor.fuera_del_estudio),
     proposito: texto(valor.proposito).trim() === "acreditacion" ? "acreditacion" : null,
+    // Sin la clave el backend no registra cierres: se queda sin dato y la lista no pinta check.
+    secciones_cerradas: valor.secciones_cerradas === undefined ? undefined : seccionesCerradasDe(valor.secciones_cerradas),
     relacion: esRegistro(valor.relacion)
       ? { publico: textoONulo(valor.relacion.publico), ronda: valor.relacion.ronda == null ? null : entero(valor.relacion.ronda), viene_de: textoONulo(valor.relacion.viene_de) }
       : null,
@@ -467,6 +477,14 @@ export async function apiMaterialCampanaMeta(cambio: CambioDeCampana): Promise<E
   const res = await apiFetch(`${BASE}/meta`, json("PUT", cuerpoSinVacios(cambio)));
   if (await rutaAusente(res)) return null;
   return normalizarEscrituraDeCampana(await handle<unknown>(res));
+}
+
+/** Marca o reabre una sección como cerrada; devuelve las secciones cerradas que quedaron, o `null` sin la ruta. */
+export async function apiMaterialCampanaSeccionCerrada(entrada: { id: string; seccion: string; cerrada: boolean }): Promise<string[] | null> {
+  const res = await apiFetch(`${BASE}/secciones-cerradas`, json("PUT", entrada));
+  if (await rutaAusente(res)) return null;
+  const crudo = await handle<unknown>(res);
+  return seccionesCerradasDe(esRegistro(crudo) ? crudo.secciones_cerradas : undefined);
 }
 
 /** Avisos de las escrituras del registro; nunca repiten el valor escrito. */

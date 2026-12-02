@@ -44,11 +44,11 @@ test_that("validación: invitación primera, tope 6, ids del servidor, fechas, a
   # Invitación que no es la primera, o que falta.
   expect_true("invitation_first" %in% .cms_codes(.cmail_sends_validate(list(list(kind = "recordatorio")), t)))
   expect_true("invitation_first" %in% .cms_codes(.cmail_sends_validate(list(list(), list(send_id = "invitacion")), t)))
-  # Tope de 10 (la invitación y 9 recordatorios; L7).
-  diez <- c(list(list()), rep(list(list()), 9L))
-  expect_false("too_many_sends" %in% .cms_codes(.cmail_sends_validate(diez, t)))
-  once <- c(list(list()), rep(list(list()), 10L))
-  expect_true("too_many_sends" %in% .cms_codes(.cmail_sends_validate(once, t)))
+  # Sin tope de envíos: 25 envíos (la invitación y 24 recordatorios) validan sin aviso de cantidad.
+  veinticinco <- c(list(list()), rep(list(list()), 24L))
+  v25 <- .cmail_sends_validate(veinticinco, t)
+  expect_false("too_many_sends" %in% .cms_codes(v25))
+  expect_length(v25$sends, 25L)
   # Fecha, audiencia, etiqueta, campo desconocido, html y enlace en el asunto.
   bad <- .cmail_sends_validate(list(
     list(audience = "sin_respuesta"),

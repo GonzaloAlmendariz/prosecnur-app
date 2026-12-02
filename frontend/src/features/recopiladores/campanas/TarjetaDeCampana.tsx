@@ -6,7 +6,7 @@
 // tipo); lo que el registro no publica no se pinta.
 //
 // Las etapas son las secciones de la campaña según el manifiesto. El registro
-// todavía no dice qué sección está cerrada, así que ninguna lleva check
+// no dice qué sección está cerrada (sin `secciones_cerradas`), así que ninguna lleva check
 // (`cerrada: null`, sin dato). El correo muestra sus envíos: cada envío exportado sí es un cierre real.
 //
 // La tarjeta entera abre la campaña (`TarjetaAccionable`); el menú queda por
@@ -115,7 +115,7 @@ export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
       }),
     };
   }
-  return { de: "secciones", etapas: secciones.map((s) => ({ id: s.id, rotulo: s.label, cerrada: null, detalle: "" })) };
+  return { de: "secciones", etapas: secciones.map((s) => ({ id: s.id, rotulo: s.label, cerrada: campana.secciones_cerradas ? campana.secciones_cerradas.includes(s.id) : null, detalle: "" })) };
 }
 
 /** Lo que sigue, en líneas cortas: el avance con denominador y los hechos del resumen. */

@@ -24,9 +24,19 @@ describe("normalizarCronogramaDeEnvios", () => {
     expect(c.fases[0].actividades[0].dias).toEqual(["2026-12-07"]);
     expect(c.fases[0].actividades[0].alcance?.tipo).toBe("todos_los_publicos");
     expect(c.fases[0].actividades[1]).toMatchObject({ sin_fecha: true, fecha: null, alcance: null, dias: [] });
-    expect(c.calendario_academico).toEqual({ disponible: false, aviso: "Falta el calendario académico." });
+    expect(c.calendario_academico).toEqual({ disponible: false, aviso: "Falta el calendario académico.", eventos: [], revision: 0 });
     expect(c.avisos).toEqual(["Un recordatorio sin fecha."]);
     expect(c.dias[0].cambia_mes).toBe(true);
+  });
+
+  test("lee los eventos y la revisión del calendario, con un evento suelto como escalar de R", () => {
+    const c = normalizarCronogramaDeEnvios({
+      calendario_academico: { disponible: true, revision: 3, eventos: [{ id: "a", nombre: "Exámenes", desde: "2026-12-14", hasta: "2026-12-18" }] },
+    });
+    expect(c.calendario_academico).toEqual({
+      disponible: true, aviso: null, revision: 3,
+      eventos: [{ id: "a", nombre: "Exámenes", desde: "2026-12-14", hasta: "2026-12-18" }],
+    });
   });
 
   test("una respuesta vacía no rompe", () => {

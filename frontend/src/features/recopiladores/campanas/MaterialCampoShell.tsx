@@ -38,6 +38,7 @@ import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
 import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { accionesDeCampana, type IdDeAccion } from "./accionesDeCampana";
 import { CabeceraDeCampana } from "./CabeceraDeCampana";
+import { seccionesDelTipo } from "./TarjetaDeCampana";
 import { useAsignadasTerritorial } from "./useAsignadasTerritorial";
 import { CampanaCorreoShell } from "./CampanaCorreoShell";
 import { DialogoNuevaCampana, type Resultado } from "./DialogoNuevaCampana";
@@ -315,8 +316,24 @@ export function MaterialCampoShell() {
     () => Object.fromEntries(correos.map((c) => [idDeCorreo(c.campaign_id), c.subject])),
     [correos],
   );
+  const seccionActiva = direccion?.seccion;
+  const rotuloDeSeccion = abierta && seccionActiva ? seccionesDelTipo(abierta.tipo).find((s) => s.id === seccionActiva)?.label : undefined;
+  const cierre = abierta && seccionActiva && rotuloDeSeccion && abierta.tipo !== "correo"
+    ? {
+      seccion: rotuloDeSeccion,
+      cerrada: (abierta.secciones_cerradas ?? []).includes(seccionActiva),
+      ocupado: reg.ocupado,
+      onAlternar: () => {
+        const cerrada = !(abierta.secciones_cerradas ?? []).includes(seccionActiva);
+        void reg.marcarSeccionCerrada(abierta, seccionActiva, cerrada).then((out) => {
+          if (!out.ok) setAviso({ tono: "error", texto: out.mensaje });
+        });
+      },
+    }
+    : null;
   const cabecera = abierta ? (
     <CabeceraDeCampana
+      cierre={cierre}
       campana={abierta}
       acciones={accionesDe(abierta)}
       onAccion={onAccion}

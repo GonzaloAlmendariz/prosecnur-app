@@ -53,6 +53,17 @@ export type ResumenDelCronograma = {
   a_algunos_publicos: number;
 };
 
+/** Un tramo del calendario académico del estudio; fechas AAAA-MM-DD, `hasta` no anterior a `desde`. */
+export type EventoDelCalendario = { id: string; nombre: string; desde: string; hasta: string };
+
+export type CalendarioAcademico = {
+  disponible: boolean;
+  aviso: string | null;
+  eventos: EventoDelCalendario[];
+  /** Revisión del almacén del calendario; la escritura la manda como `expected_revision`. */
+  revision: number;
+};
+
 export type CronogramaDeEnvios = {
   titulo: string;
   estudio: string;
@@ -60,7 +71,7 @@ export type CronogramaDeEnvios = {
   semanas: SemanaDelCronograma[];
   dias: DiaDelCronogramaDeEnvios[];
   fases: FaseDelCronograma[];
-  calendario_academico: { disponible: boolean; aviso: string | null };
+  calendario_academico: CalendarioAcademico;
   resumen: ResumenDelCronograma;
   avisos: string[];
 };
@@ -109,6 +120,11 @@ function faseDe(v: unknown, i: number): FaseDelCronograma {
   };
 }
 
+function eventoDe(v: unknown, i: number): EventoDelCalendario {
+  const o = registro(v);
+  return { id: texto(o.id) || `evento-${i + 1}`, nombre: texto(o.label) || texto(o.nombre), desde: texto(o.desde), hasta: texto(o.hasta) };
+}
+
 /** El modelo tal como lo sirve el backend, con lo que falte en su forma vacía. */
 export function normalizarCronogramaDeEnvios(raw: unknown): CronogramaDeEnvios {
   const o = registro(raw);
@@ -135,7 +151,12 @@ export function normalizarCronogramaDeEnvios(raw: unknown): CronogramaDeEnvios {
       };
     }),
     fases: lista(o.fases).map(faseDe),
-    calendario_academico: { disponible: booleano(calendario.disponible), aviso: texto(calendario.aviso) || null },
+    calendario_academico: {
+      disponible: booleano(calendario.disponible),
+      aviso: texto(calendario.aviso) || null,
+      eventos: lista(calendario.eventos).map(eventoDe).filter((e) => e.nombre || e.desde),
+      revision: numero(calendario.revision ?? o.calendario_revision),
+    },
     resumen: {
       campanas: numero(resumen.campanas),
       invitaciones: numero(resumen.invitaciones),
@@ -170,4 +191,18 @@ export async function apiMaterialCorreoCronogramaExcel(): Promise<ExcelDelCronog
   const file_id = texto(archivo.file_id) || texto(o.file_id);
   if (!file_id) throw new Error("El backend no devolvió el Excel del cronograma.");
   return { ...camposDeEntregable(archivo), file_id, filename: texto(archivo.filename) || texto(o.filename) };
+}
+
+/** Guarda la lista entera de fechas del calendario. 422: `details.problemas`; 409: la revisión quedó vieja. */
+export async function apiMaterialCorreoCalendarioGuardar(entrada: { expected_revision: number; eventos: EventoDelCalendario[] }): Promise<CalendarioAcademico> {
+  const r = await handle<unknown>(await apiFetch("/api/recopiladores/correo/cronograma/calendario", {
+    method: "PUT",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify({
+      expected_revision: entrada.expected_revision,
+      eventos: entrada.eventos.map(({ id, nombre, desde, hasta }) => ({ id, nombre: nombre.trim(), desde, hasta })),
+    }),
+  }));
+  // Responde el modelo del GET: el calendario sale de ahí.
+  return normalizarCronogramaDeEnvios(r).calendario_academico;
 }

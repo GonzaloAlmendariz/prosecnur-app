@@ -122,3 +122,14 @@
   background: var(--rec-env-fondo, var(--pulso-surface-3));
 }
 .rec-env-aviso { margin: var(--pulso-space-2) 0 0; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
+
+/* Calendario académico del cronograma. */
+.rec-cal { display: flex; flex-direction: column; gap: var(--pulso-space-2); margin-top: var(--pulso-space-3); padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-border); }
+.rec-cal-cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); }
+.rec-cal-cabecera h3 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; }
+.rec-cal-acciones { display: flex; gap: var(--pulso-space-2); }
+.rec-cal-lista { display: flex; flex-direction: column; gap: var(--pulso-space-2); margin: 0; padding: 0; list-style: none; }
+.rec-cal-fila { display: grid; grid-template-columns: minmax(160px, 1fr) 150px 150px auto; align-items: center; gap: var(--pulso-space-2); }
+.rec-cal-problema, .rec-cal-falla { grid-column: 1 / -1; margin: 0; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
+.rec-cal-vacio { margin: 0; padding: var(--pulso-space-3); border: 1px dashed var(--pulso-border); border-radius: var(--pulso-radius-card); color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+.rec-env-dias > span.is-evento, .rec-env-dia.is-evento { background: var(--pulso-surface-3); }

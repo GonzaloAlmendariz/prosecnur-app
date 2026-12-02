@@ -18,6 +18,8 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteoDe } from "../../../lib/formatoNumero";
 import { AlertTriangle, CalendarDays, Download, Table2 } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { CalendarioAcademico } from "./CalendarioAcademico";
+import { fechasConEvento, nombresEnFecha } from "./modeloCalendario";
 import { alcancesUsados, columnasDeLaActividad, indiceDeDias, ROTULO_DE_ALCANCE, tramosDeSemanas } from "./modeloCronograma";
 import "./cronograma.css";
 
@@ -69,6 +71,7 @@ export function CronogramaDeEnvios({ onListo }: Props) {
         </div>
       ) : null}
       {cronograma ? <Contenido cronograma={cronograma} /> : null}
+      {cronograma ? <CalendarioAcademico calendario={cronograma.calendario_academico} onGuardado={(c) => { if (c) setLectura({ fase: "lista", cronograma: { ...cronograma, calendario_academico: c } }); else void leer(); }} /> : null}
       <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
     </Panel>
   );
@@ -94,6 +97,8 @@ function Contenido({ cronograma }: { cronograma: Cronograma }) {
   const indice = indiceDeDias(cronograma.dias);
   const semanas = tramosDeSemanas(cronograma);
   const leyenda = alcancesUsados(cronograma);
+  const eventos = cronograma.calendario_academico.eventos;
+  const conEvento = fechasConEvento(cronograma.dias.map((d) => d.fecha), eventos);
   const estilo = { "--rec-env-dias": cronograma.dias.length } as CSSProperties;
   // El backend ya incluye el aviso del calendario entre sus avisos; se muestra una sola vez.
   const aviso = cronograma.calendario_academico.disponible ? null : cronograma.calendario_academico.aviso;
@@ -117,7 +122,7 @@ function Contenido({ cronograma }: { cronograma: Cronograma }) {
         <div className="rec-env-fila rec-env-dias" aria-hidden data-qa-geometry-exento="cabecera de días">
           <span />
           {cronograma.dias.map((d) => (
-            <span key={d.fecha} className={d.fin_de_semana ? "is-fin" : ""} title={d.fecha}>
+            <span key={d.fecha} className={[d.fin_de_semana ? "is-fin" : "", conEvento.has(d.fecha) ? "is-evento" : ""].filter(Boolean).join(" ")} title={conEvento.has(d.fecha) ? `${d.fecha}, ${nombresEnFecha(d.fecha, eventos)}` : d.fecha}>
               <span>{d.cambia_mes ? d.mes : ""}</span>
               <span>{d.letra}</span>
               <span>{d.dia}</span>
@@ -139,7 +144,7 @@ function Contenido({ cronograma }: { cronograma: Cronograma }) {
                     </span>
                     <span className="rec-env-celdas" aria-hidden data-qa-geometry-exento="celdas de día">
                       {cronograma.dias.map((d, i) => (
-                        <span key={d.fecha} className={d.fin_de_semana ? "rec-env-dia is-fin" : "rec-env-dia"} style={{ gridColumn: i + 2 }} />
+                        <span key={d.fecha} className={["rec-env-dia", d.fin_de_semana ? "is-fin" : "", conEvento.has(d.fecha) ? "is-evento" : ""].filter(Boolean).join(" ")} style={{ gridColumn: i + 2 }} />
                       ))}
                     </span>
                     {columnas.map((i) => (

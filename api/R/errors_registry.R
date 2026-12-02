@@ -129,7 +129,8 @@ errores_registrados <- function() {
     "E_COLLECTION_MAIL_TEXTOS",                              "collection_mail_textos_word.R",     "422",
     "E_MAIL_CRONOGRAMA_SIN_ENVIOS",                          "collection_mail_cronograma.R",      "409",
     "E_MAIL_CRONOGRAMA_AUDIENCIA",                           "collection_mail_cronograma.R",      "409",
-    "E_MAIL_CRONOGRAMA_CALENDARIO",                          "collection_mail_cronograma.R",      "422",
+    "E_MAIL_CRONOGRAMA_CALENDARIO",                          "collection_mail_calendario.R",      "422",
+    "E_MAIL_CRONOGRAMA_REVISION",                            "collection_mail_calendario.R",      "409",
     "E_COLLECTION_MAIL_REVIEW_BLOCKING",                     "collection_mail_export.R",          "422",
     "E_COLLECTION_MAIL_EXPORT_TOO_LARGE",                    "collection_mail_export.R",          "413",
     "E_COLLECTION_MAIL_NO_RECIPIENTS",                       "collection_mail_recipients.R",      "409",
@@ -212,6 +213,7 @@ errores_registrados <- function() {
     "E_COLLECTION_CAMPAIGN_TIPO_NO_DISPONIBLE",              "collection_campaigns.R",            "409",
     "E_COLLECTION_CAMPAIGN_AULAS_UNICA",                     "collection_campaigns.R",            "409",
     "E_COLLECTION_CAMPAIGN_STALE",                           "collection_campaigns.R",            "409",
+    "E_COLLECTION_CAMPAIGN_SECCION",                         "collection_campaigns_secciones.R",  "422",
     "E_COLLECTION_CAMPAIGN_INVALID",                         "collection_campaigns.R",            "422",
     # Campaña territorial sobre el envío de Hojas de ruta (ADR 0118, F1).
     "E_COLLECTION_CAMPAIGN_TERRITORIAL_UNICA",               "collection_campaigns_territorial.R", "409",

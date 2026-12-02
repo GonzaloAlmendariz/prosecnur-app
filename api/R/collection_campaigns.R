@@ -255,7 +255,7 @@ collection_campaigns_get <- function(sid) {
   list(ok = TRUE, schema = MATERIAL_CAMPAIGNS_SCHEMA,
        registry_revision = .mcamp_revision_of(l$reg),
        state_revision = as.integer(l$state$state_revision),
-       campaigns = m$campaigns, tipos = m$tipos, tipos_del_estudio = m$tipos_del_estudio)
+       campaigns = .msc_anotar(s, m$campaigns), tipos = m$tipos, tipos_del_estudio = m$tipos_del_estudio)
 }
 
 #' Resumen corto para la tarjeta del inicio del proyecto (ADR 0111 §9).

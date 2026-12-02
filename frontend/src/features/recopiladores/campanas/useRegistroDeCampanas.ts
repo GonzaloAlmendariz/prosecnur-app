@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   apiMaterialCampanaCrear,
   apiMaterialCampanaMeta,
+  apiMaterialCampanaSeccionCerrada,
   apiMaterialCampanas,
   avisoDelRegistro,
   hayQueReleerElRegistro,
@@ -204,7 +205,23 @@ export function useRegistroDeCampanas() {
     }
   }, [delBackend?.registry_revision, fallo, poner]);
 
-  return { registro, carga, error, fuente, ocupado, recargar, crearAulas, crearTerritorial, crearTelefonica, crearSupervision, cambiarAulas, marcarExportacion };
+  /** El analista marca una sección como cerrada o la reabre; la respuesta reemplaza a la campaña en la lista. */
+  const marcarSeccionCerrada = useCallback(async (campana: CampanaMaterial, seccion: string, cerrada: boolean): Promise<ResultadoDelRegistro> => {
+    setOcupado(true);
+    try {
+      const cerradas = await apiMaterialCampanaSeccionCerrada({ id: campana.id, seccion, cerrada });
+      if (!cerradas) return { ok: false, mensaje: "Esta versión del backend no guarda secciones cerradas." };
+      const actualizada = { ...campana, secciones_cerradas: cerradas };
+      poner(actualizada, delBackend?.registry_revision ?? null);
+      return { ok: true, campana: actualizada };
+    } catch (causa) {
+      return fallo(causa, "No se pudo guardar el cierre de la sección.");
+    } finally {
+      if (vivo.current) setOcupado(false);
+    }
+  }, [delBackend?.registry_revision, fallo, poner]);
+
+  return { registro, carga, error, fuente, ocupado, recargar, crearAulas, crearTerritorial, crearTelefonica, crearSupervision, cambiarAulas, marcarSeccionCerrada, marcarExportacion };
 }
 
 export type RegistroVivo = ReturnType<typeof useRegistroDeCampanas>;

@@ -29,7 +29,6 @@
 #   invitación: es una lectura, no se escribe nada.
 
 .CMAIL_OPENING_ID <- "__apertura"
-.CMAIL_SENDS_MAX <- 10L
 .CMAIL_SEND_KEYS <- c("send_id", "kind", "label", "date", "audience", "subject", "preheader", "opening", "collector_label")
 .CMAIL_SEND_AUDIENCES <- c("sin_respuesta", "parcial", "ambos")
 .CMAIL_SEND_INVITATION <- "invitacion"
@@ -184,13 +183,9 @@
   keys <- .cmail_declared_keys(template)
   if (!is.list(sends) || !length(sends) || !is.null(names(sends))) {
     return(list(ok = FALSE, sends = list(), warnings = list(), seq = seq,
-                problems = list(.cmail_problem("sends", "not_list", "sends es una lista de 1 a 6 envíos; el primero es la invitación."))))
+                problems = list(.cmail_problem("sends", "not_list", "sends es una lista de envíos; el primero es la invitación."))))
   }
   problems <- list()
-  if (length(sends) > .CMAIL_SENDS_MAX) {
-    problems <- c(problems, list(.cmail_problem("sends", "too_many_sends",
-      sprintf("Una campaña tiene hasta %d envíos (la invitación y %d recordatorios).", .CMAIL_SENDS_MAX, .CMAIL_SENDS_MAX - 1L))))
-  }
   known <- vapply(previous %||% list(), function(s) .cmail_one(s$send_id) %||% "", "")
   out <- list()
   used <- character(0)

@@ -15,8 +15,8 @@
 #   mismo día. Todas = "todos los públicos"; menos = "algunos públicos". El motivo (menor avance) no está en los
 #   datos de la campaña, así que el rótulo no lo afirma.
 # - Sin tope de recordatorios: se recorren todos los envíos que tenga cada campaña.
-# - Calendario académico: ninguna sección del proyecto lo guarda hoy. El modelo lo declara como faltante y el
-#   Excel no lleva esa fase. El motor acepta eventos de referencia (`calendario`) para cuando exista la fuente.
+# - Calendario académico: lo declara el analista (collection_mail_calendario.R). Sin eventos el modelo lo declara
+#   como faltante y el Excel no lleva esa fase.
 # - Las semanas empiezan el lunes del primer día con envío y terminan el domingo del último.
 
 .CMAIL_CRONO_DIAS <- c("L", "M", "M", "J", "V", "S", "D")
@@ -29,7 +29,7 @@
 .CMAIL_CRONO_ROMANOS <- c("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV",
                           "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII")
 .CMAIL_CRONO_AVISO_CALENDARIO <- paste(
-  "Falta el calendario académico: ninguna sección del proyecto lo registra.",
+  "Falta el calendario académico: no se ha declarado ninguna fecha.",
   "El cronograma sale sin esa referencia."
 )
 
@@ -242,16 +242,23 @@
 
 # ---- lectura del proyecto -------------------------------------------------------------------------------------------
 
-# El calendario académico del proyecto. Ninguna sección lo guarda todavía (Ficha del estudio, Cálculo de muestra y
-# Monitoreo revisados el 2026-12-02): NULL hasta que exista esa fuente.
-.cmail_crono_calendario <- function(session) NULL
+# El calendario académico del proyecto: eventos del almacén `material_correo_calendario`
+# (collection_mail_calendario.R), en la forma que lee el modelo; NULL si no hay eventos.
+.cmail_crono_calendario <- function(session) {
+  eventos <- .cmail_cal_almacen(session)$eventos
+  if (!length(eventos)) return(NULL)
+  lapply(eventos, function(e) list(label = e$nombre, desde = e$desde, hasta = e$hasta))
+}
 
 .cmail_crono_de_sesion <- function(sid) {
   session <- session_get(sid)
   state <- .collection_current(session)
   campanas <- .cmail_campaigns_of(state)$campaigns
-  .cmail_crono_modelo(campanas, estudio = .limpieza_estudio_nombre(session),
-                      calendario = .cmail_crono_calendario(session))
+  modelo <- .cmail_crono_modelo(campanas, estudio = .limpieza_estudio_nombre(session),
+                                calendario = .cmail_crono_calendario(session))
+  # La revisión del almacén viaja con el calendario: el PUT la exige.
+  modelo$calendario_academico$revision <- .cmail_cal_almacen(session)$revision
+  modelo
 }
 
 #' Cronograma de envíos del estudio (GET).
@@ -275,8 +282,8 @@ collection_mail_cronograma_get <- function(sid) {
     stop_api(409, "E_MAIL_CRONOGRAMA_SIN_ENVIOS", "Ningún envío tiene fecha prevista: el cronograma no tiene días que mostrar.",
              details = list(campanas = modelo$resumen$campanas))
   }
-  col_dia <- function(fecha) 2L + match(fecha, vapply(dias, `[[`, "", "fecha"))
-  ultima <- 2L + n
+  col_dia <- function(fecha) 1L + match(fecha, vapply(dias, `[[`, "", "fecha"))
+  ultima <- 1L + n
   wb <- openxlsx::createWorkbook()
   hoja <- "Cronograma"
   openxlsx::addWorksheet(wb, hoja, gridLines = FALSE)
@@ -290,25 +297,23 @@ collection_mail_cronograma_get <- function(sid) {
 
   # Filas 2 y 3: columnas fijas, semanas y días.
   openxlsx::writeData(wb, hoja, "Fases y actividades", startRow = 2L, startCol = 1L)
-  openxlsx::writeData(wb, hoja, "Responsable", startRow = 2L, startCol = 2L)
   openxlsx::mergeCells(wb, hoja, cols = 1L, rows = 2:3)
-  openxlsx::mergeCells(wb, hoja, cols = 2L, rows = 2:3)
   openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR$encabezado, textDecoration = "bold", halign = "center",
-                                     valign = "center", wrapText = TRUE), rows = 2:3, cols = 1:2, gridExpand = TRUE)
+                                     valign = "center", wrapText = TRUE), rows = 2:3, cols = 1L)
   for (s in modelo$semanas) {
-    c0 <- 3L + (s$numero - 1L) * 7L
+    c0 <- 2L + (s$numero - 1L) * 7L
     openxlsx::writeData(wb, hoja, s$rotulo, startRow = 2L, startCol = c0)
     openxlsx::mergeCells(wb, hoja, cols = c0:(c0 + 6L), rows = 2L)
   }
   openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR$titulo, textDecoration = "bold", halign = "center",
-                                     valign = "center"), rows = 2L, cols = 3:ultima, gridExpand = TRUE)
+                                     valign = "center"), rows = 2L, cols = 2:ultima, gridExpand = TRUE)
   for (i in seq_len(n)) {
     d <- dias[[i]]
     texto <- paste0(d$letra, "\n", d$dia, if (nzchar(d$mes)) paste0(" ", d$mes) else "")
-    openxlsx::writeData(wb, hoja, texto, startRow = 3L, startCol = 2L + i)
+    openxlsx::writeData(wb, hoja, texto, startRow = 3L, startCol = 1L + i)
     fondo <- if (isTRUE(d$cambia_mes)) .CMAIL_CRONO_COLOR$mes else if (isTRUE(d$fin_de_semana)) .CMAIL_CRONO_COLOR$fin else "#FFFFFF"
     openxlsx::addStyle(wb, hoja, borde(fgFill = fondo, halign = "center", valign = "center", wrapText = TRUE, fontSize = 9),
-                       rows = 3L, cols = 2L + i)
+                       rows = 3L, cols = 1L + i)
   }
 
   fila <- 4L
@@ -334,10 +339,10 @@ collection_mail_cronograma_get <- function(sid) {
   }
   fila_actividad <- function(texto) {
     openxlsx::writeData(wb, hoja, texto, startRow = fila, startCol = 1L)
-    openxlsx::addStyle(wb, hoja, estilo_act, rows = fila, cols = 1:2, gridExpand = TRUE)
+    openxlsx::addStyle(wb, hoja, estilo_act, rows = fila, cols = 1L)
     fin <- vapply(dias, function(d) isTRUE(d$fin_de_semana), NA)
-    if (any(fin)) openxlsx::addStyle(wb, hoja, estilo_dia(TRUE), rows = fila, cols = 2L + which(fin), gridExpand = TRUE)
-    if (any(!fin)) openxlsx::addStyle(wb, hoja, estilo_dia(FALSE), rows = fila, cols = 2L + which(!fin), gridExpand = TRUE)
+    if (any(fin)) openxlsx::addStyle(wb, hoja, estilo_dia(TRUE), rows = fila, cols = 1L + which(fin), gridExpand = TRUE)
+    if (any(!fin)) openxlsx::addStyle(wb, hoja, estilo_dia(FALSE), rows = fila, cols = 1L + which(!fin), gridExpand = TRUE)
     openxlsx::setRowHeights(wb, hoja, rows = fila, heights = 30)
   }
 
@@ -366,17 +371,16 @@ collection_mail_cronograma_get <- function(sid) {
   if (isTRUE(cal$disponible) && length(cal$eventos)) usados <- c(usados, "referencia")
   fila <- fila + 1L
   for (t in intersect(names(.CMAIL_CRONO_ALCANCES), usados)) {
-    openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR[[t]]), rows = fila, cols = 3L)
-    openxlsx::writeData(wb, hoja, unname(.CMAIL_CRONO_ALCANCES[[t]]), startRow = fila, startCol = 4L)
+    openxlsx::addStyle(wb, hoja, borde(fgFill = .CMAIL_CRONO_COLOR[[t]]), rows = fila, cols = 2L)
+    openxlsx::writeData(wb, hoja, unname(.CMAIL_CRONO_ALCANCES[[t]]), startRow = fila, startCol = 3L)
     fila <- fila + 1L
   }
 
   openxlsx::setColWidths(wb, hoja, cols = 1L, widths = 42)
-  openxlsx::setColWidths(wb, hoja, cols = 2L, widths = 18)
-  openxlsx::setColWidths(wb, hoja, cols = 3:ultima, widths = 4.2)
+  openxlsx::setColWidths(wb, hoja, cols = 2:ultima, widths = 4.2)
   openxlsx::setRowHeights(wb, hoja, rows = 1L, heights = 32)
   openxlsx::setRowHeights(wb, hoja, rows = 3L, heights = 38)
-  openxlsx::freezePane(wb, hoja, firstActiveRow = 4L, firstActiveCol = 3L)
+  openxlsx::freezePane(wb, hoja, firstActiveRow = 4L, firstActiveCol = 2L)
   openxlsx::pageSetup(wb, hoja, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE)
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
   invisible(path)

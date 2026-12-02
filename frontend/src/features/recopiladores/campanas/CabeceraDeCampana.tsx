@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import type { CampanaMaterial } from "../../../api/materialCampanas";
 import { ArrowLeft } from "../../../vendor/lucide-react";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
+import { ControlDeCierre, type ControlDeCierreProps } from "./ControlDeCierre";
 import { MenuDeCampana } from "./MenuDeCampana";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
 import { ICONO_DEL_TIPO } from "./TarjetaDeCampana";
@@ -19,9 +20,11 @@ type Props = {
   onAccion: (accion: IdDeAccion, campana: CampanaMaterial) => void;
   /** Actor o asunto: distingue a la campaña abierta de otra del mismo nombre (F1). */
   subtitulo?: string;
+  /** Cierre de la sección activa: lo marca el analista (cierres del registro de campañas). */
+  cierre?: ControlDeCierreProps | null;
 };
 
-export function CabeceraDeCampana({ campana, acciones, onAccion, subtitulo = "" }: Props) {
+export function CabeceraDeCampana({ campana, acciones, onAccion, subtitulo = "", cierre = null }: Props) {
   const Icono = ICONO_DEL_TIPO[campana.tipo];
   return (
     <nav className="rec-campana-cabecera" aria-label="Campaña abierta">
@@ -35,6 +38,7 @@ export function CabeceraDeCampana({ campana, acciones, onAccion, subtitulo = "" 
       </span>
       {subtitulo ? <span className="rec-campana-cabecera-sub" title={subtitulo}>{subtitulo}</span> : null}
       <MenuDeCampana campana={campana} acciones={acciones} onAccion={onAccion} subtitulo={subtitulo} />
+      {cierre ? <ControlDeCierre {...cierre} /> : null}
     </nav>
   );
 }
