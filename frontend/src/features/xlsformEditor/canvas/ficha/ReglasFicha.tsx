@@ -13,6 +13,7 @@ import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
 import type { BuilderNode, BuilderStructure } from "../../types";
 import { FilaRegla } from "./FilaRegla";
 import { ObligatoriaSegun } from "./ObligatoriaSegun";
+import { LogicBuilder } from "../../inspector/logic/LogicBuilder";
 import { DESTINO_REGLA, focoParaPestana, tieneOpciones, type ClaveReglaFicha } from "./modeloFicha";
 import { BotonIr, CampoTexto, CodigoXlsform, Lectura } from "./piezasFicha";
 
@@ -27,6 +28,8 @@ export type ReglasFichaProps = {
   onObligatoria?: (si: boolean) => void;
   /** Escribe la columna `required` (siempre, nunca o una condición): abre «Obligatoria sólo si…» (E19-1). */
   onRequired?: (raw: string) => void;
+  /** Escribe la condición propia (`relevant`) con el armador de condiciones, sin ir al Mapa de lógica (2026-12-02). */
+  onRelevant?: (raw: string) => void;
   /** Escribe `required_message`: el aviso que ve quien deja la pregunta en blanco (2026-12-02). */
   onMensajeObligatoria?: (mensaje: string) => void;
   onIr: (pestana: EditorFormulariosPestanaId, foco: string | null) => void;
@@ -35,7 +38,7 @@ export type ReglasFichaProps = {
 
 const plano = (l: LecturaRegla) => (l.tecnica ? `${l.raw}` : textoDePiezas(l.piezas));
 
-export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObligatoria, onRequired, onMensajeObligatoria, onIr, onSeleccionarFila }: ReglasFichaProps) {
+export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObligatoria, onRequired, onRelevant, onMensajeObligatoria, onIr, onSeleccionarFila }: ReglasFichaProps) {
   const [abierta, setAbierta] = useState<FilaVisible | null>(null);
   useEffect(() => setAbierta(null), [node.rowIndex]);
   const m: MarcasNodo = marcasNodo(node, structure, requiredRaw);
@@ -134,7 +137,30 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
           abierta={abierta === k}
           onAlternar={() => alternar(k)}
         >
-          {on ? (
+          {onRelevant ? (
+            <>
+              {heredadas.map(({ h, l }, i) => (
+                <div key={i} className="xfh-det__heredada">
+                  <span className="xfh-det__sub">Heredada de la sección "{corto(h.etiqueta, 48)}"</span>
+                  <p className="xfh-lectura"><Lectura lectura={l} /></p>
+                </div>
+              ))}
+              {/* Mismo contenedor que "Obligatoria con condición": la ficha ya da a ese armador su geometría angosta. */}
+              <div className="xfh-oblig">
+              <LogicBuilder
+                expression={m.cond ?? ""}
+                scope={scope}
+                fieldLabel={esSec ? "La sección aparece si" : "Aparece si"}
+                targetNoun={esSec ? "esta sección" : "esta pregunta"}
+                techTerm="relevant"
+                chrome="bare"
+                vacio={esSec ? "Sin condición: la sección aparece siempre." : "Sin condición: aparece siempre."}
+                onChange={onRelevant}
+              />
+              </div>
+              {esSec && propia ? <span className="xfh-det__sub">Vale para todas sus preguntas: si no se cumple, la sección entera se salta.</span> : null}
+            </>
+          ) : on ? (
             <>
               {propia ? (
                 <>

@@ -49,6 +49,7 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
             structure={structure}
             scope={scope}
             filas={["cond"]}
+            onRelevant={(raw) => acciones.campo("relevant", raw)}
             onIr={acciones.irPestana}
             onSeleccionarFila={acciones.seleccionarFila}
           />
