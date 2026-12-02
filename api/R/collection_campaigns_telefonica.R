@@ -9,7 +9,9 @@
 #   de backup (números), responsables, el catálogo de Status (código, etiqueta, clase y
 #   definición opcional) y, desde el libro de la etapa 4 (ADR 0155 §4), los textos de la hoja
 #   Información, "Teléfono de la encuesta" (apagada por defecto), el orden de las columnas y las
-#   opciones de la hoja. Una configuración anterior sin esas claves se lee con sus defectos.
+#   opciones de la hoja; desde la etapa 5, la asignación por cuota (variable de cuota, semilla, operadores por
+#   cuota y carga; collection_barrido_reparto.R). Una configuración anterior sin esas claves se lee con sus
+#   defectos.
 # Monitoreo telefónico sigue leyendo el Sheets como hoy: la plantilla conserva los
 # nombres de columna que lee (llave, estrato, Status, Responsable, Intentos, Fecha).
 
@@ -41,9 +43,9 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
   base <- c(list(llave = "Código", estratos = list(), telefonos = 2L, reemplazo = FALSE, muestra = 0L, backup = 0L,
                responsables = list(), responsables_propios = FALSE, status = NULL, observacion = .MBP_OBSERVACION,
                sensibles = list(), revision = 0L), .mtel_libro_leer(NULL, list()))
-  if (is.null(x)) return(.mtel_responsables_del_padron(s, base))
+  if (is.null(x)) return(.mtel_con_asignacion(s, .mtel_responsables_del_padron(s, base), NULL))
   entero <- function(v, defecto) { n <- suppressWarnings(as.integer(.mtf_txt(v))); if (is.na(n) || n < 0L) defecto else n }
-  list(llave = if (nzchar(.mtf_txt(x$llave))) .mtf_txt(x$llave) else "Código",
+  cfg <- list(llave = if (nzchar(.mtf_txt(x$llave))) .mtf_txt(x$llave) else "Código",
        estratos = as.list(.mbp_textos(x$estratos)), telefonos = entero(x$telefonos, 2L),
        reemplazo = isTRUE(x$reemplazo), muestra = entero(x$muestra, 0L), backup = entero(x$backup, 0L),
        responsables = as.list(.mbp_textos(x$responsables)),
@@ -56,6 +58,14 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
        revision = entero(x$revision, 0L)) |>
     c(.mtel_libro_leer(x, .mbp_textos(x$estratos))) |>
     (\(cfg) .mtel_responsables_del_padron(s, cfg))()
+  .mtel_con_asignacion(s, cfg, x$asignacion)
+}
+
+# La asignación por cuota de la etapa 5 (collection_barrido_reparto.R), normalizada contra los estratos y los
+# responsables efectivos (también los sembrados del padrón). Sin la clave, los defectos.
+.mtel_con_asignacion <- function(s, cfg, guardada) {
+  cfg$asignacion <- .mbr_asignacion_leer(guardada, cfg$estratos, cfg$responsables, .mbr_semilla_defecto(s))
+  cfg
 }
 
 # Lo del libro de la etapa 4, normalizado al leer: textos de Información, "Teléfono de la encuesta"
@@ -194,7 +204,7 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
        observacion = cfg$observacion, sensibles = cfg$sensibles, telefonos_max = .MBP_TELEFONOS_MAX,
        fecha_campo = cfg$fecha_campo, enlace_encuesta = cfg$enlace_encuesta, mas_informacion = cfg$mas_informacion,
        speech_whatsapp = cfg$speech_whatsapp, telefono_encuesta = isTRUE(cfg$telefono_encuesta),
-       columnas = .mbl_columnas_efectivas(cfg), opciones = cfg$opciones,
+       columnas = .mbl_columnas_efectivas(cfg), opciones = cfg$opciones, asignacion = cfg$asignacion,
        # Lo que Monitoreo telefónico lee del Sheets: no se cambia de nombre. Con reemplazo, la cola y los
        # no barridos separan muestra de backup por «Origen» (monitoreo_telefonico_cola.R).
        lee_monitoreo = c(list(cfg$llave, "Status", "Responsable", "Intentos", "Fecha"),
@@ -203,11 +213,16 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
 
 #' Configuración de la campaña telefónica (lectura pura).
 #' @keywords internal
-collection_telefonica_config_get <- function(sid, campaign_id = NULL) {
+#' `componente_id` es el mismo que acepta la base de barrido: con más de una selección telefónica en Cálculo, el
+#' reparto se calcula sobre la de ese componente; sin él, la causa lo dice como lo diría la base.
+collection_telefonica_config_get <- function(sid, campaign_id = NULL, componente_id = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  out <- .mtel_publica(.mtel_config(s, hit$entry$id), hit$entry$id)
+  cfg <- .mtel_config(s, hit$entry$id)
+  out <- .mtel_publica(cfg, hit$entry$id)
   out$barrido <- .mtel_barrido_estado(s, hit$entry$id)
+  # Calculado al leer, no se guarda: cuántos casos de muestra recibe cada operador por cuota.
+  out$reparto <- .mbb_reparto_publico(sid, s, cfg, componente_id)
   out
 }
 
@@ -218,7 +233,8 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
                                              reemplazo = NULL, muestra = NULL, backup = NULL, responsables = NULL,
                                              status = NULL, expected_revision = NULL, observacion = NULL, sensibles = NULL,
                                              fecha_campo = NULL, enlace_encuesta = NULL, mas_informacion = NULL,
-                                             speech_whatsapp = NULL, telefono_encuesta = NULL, columnas = NULL, opciones = NULL) {
+                                             speech_whatsapp = NULL, telefono_encuesta = NULL, columnas = NULL, opciones = NULL,
+                                             asignacion = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mtel_config(s, hit$entry$id)
@@ -257,6 +273,8 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
   p <- tryCatch(.mtel_parametros(pedida, "", max(1L, pedida$muestra + pedida$backup)),
                 api_error = function(e) stop_api(422, "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA", conditionMessage(e),
                                                  details = e$details))
+  asig <- .mtel_asignacion_pedida(cfg, pedida, p, asignacion,
+                                  guardada = .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$asignacion)
   guardado <- list(campaign_id = hit$entry$id, llave = p$llave,
                    estratos = as.list(p$estratos), telefonos = p$telefonos, reemplazo = p$reemplazo,
                    muestra = pedida$muestra, backup = pedida$backup, responsables = as.list(p$responsables),
@@ -268,7 +286,7 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
                    telefono_encuesta = p$telefono_encuesta,
                    columnas_orden = if (length(p$columnas_orden)) as.list(p$columnas_orden),
                    columnas_excluidas = if (length(p$columnas_excluidas)) as.list(p$columnas_excluidas),
-                   opciones = p$opciones,
+                   opciones = p$opciones, asignacion = asig,
                    revision = cfg$revision + 1L, updated_at = .collection_now_iso())
   session_set(sid, "material_telefonica_config", .mtel_config_con(s$material_telefonica_config, hit$entry$id, guardado))
   collection_telefonica_config_get(sid, hit$entry$id)
@@ -314,6 +332,21 @@ collection_telefonica_plantilla <- function(sid, campaign_id = NULL) {
     propios <- TRUE
   }
   list(lista = as.list(actual), propios = propios)
+}
+
+# La asignación por cuota que deja el PUT: sin `asignacion`, la guardada tal cual, o ninguna (así la semilla por
+# defecto sigue a la selección de Cálculo); se normaliza al leer. Con ella, se valida entera contra los estratos y
+# los responsables efectivos que deja el mismo PUT (los del padrón mientras el analista no guarde los suyos) y se
+# reemplaza.
+.mtel_asignacion_pedida <- function(cfg, pedida, p, asignacion, guardada = NULL) {
+  if (is.null(asignacion)) return(guardada)
+  responsables <- if (!isTRUE(pedida$responsables_propios) && isTRUE(cfg$responsables_del_padron)) cfg$responsables
+                  else p$responsables
+  r <- .mbr_asignacion_pedida(asignacion, p$estratos, responsables, cfg$asignacion$semilla)
+  if (length(r$problemas)) {
+    stop_api(422, "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA", r$problemas[[1]], details = list(problemas = as.list(r$problemas)))
+  }
+  r$asignacion
 }
 
 # Lo del libro que pide el PUT sobre la configuración en curso. Los textos se recortan (su tope lo revisa

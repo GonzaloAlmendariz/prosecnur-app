@@ -201,3 +201,25 @@ test_that("HTTP: responsables [] en el PUT llega como lista propia vacía", {
   expect_length(p$body$responsables, 0L)
   expect_true(p$body$responsables_propios)
 })
+
+test_that("HTTP: el PUT lleva la asignación por cuota hasta el motor y el GET trae el reparto", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  collection_campaign_create(sid, "telefonica", "Barrido RMS")
+  collection_telefonica_config_put(sid, estratos = list("Región"), responsables = list("Ana Flores", "Luis Paz"), expected_revision = 0L)
+  pr <- mount_recopiladores(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))
+  asig <- list(variable_cuota = "Región", semilla = 7, operadores_por_cuota = list(Lima = list("Ana Flores")),
+               carga = list(`Luis Paz` = 0.5))
+  p <- .hre_call(pr, sid, "PUT", "/api/recopiladores/campaigns/telefonica/config",
+                 body = .hre_json(list(id = "telefonica.principal", asignacion = asig)))
+  expect_identical(p$status, 200L)
+  expect_identical(unlist(p$body$asignacion$variable_cuota), "Región")
+  expect_identical(as.integer(unlist(p$body$asignacion$semilla)), 7L)
+  expect_identical(unlist(p$body$asignacion$operadores_por_cuota$Lima), "Ana Flores")
+  expect_identical(as.numeric(unlist(p$body$asignacion$carga$`Luis Paz`)), 0.5)
+  expect_false(isTRUE(unlist(p$body$reparto$disponible)))
+  expect_match(unlist(p$body$reparto$causa), "Falta la selección de Cálculo de muestra")
+  mala <- .hre_call(pr, sid, "PUT", "/api/recopiladores/campaigns/telefonica/config",
+                    body = .hre_json(list(id = "telefonica.principal", asignacion = list(carga = list(`Ana Flores` = 1.25)))))
+  expect_identical(mala$status, 422L)
+  expect_identical(collection_telefonica_config_get(sid)$revision, 2L)
+})

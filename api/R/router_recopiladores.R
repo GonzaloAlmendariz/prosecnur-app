@@ -187,7 +187,7 @@ mount_recopiladores <- function(pr) {
                                        fecha_campo = body[["fecha_campo"]], enlace_encuesta = body[["enlace_encuesta"]],
                                        mas_informacion = body[["mas_informacion"]], speech_whatsapp = body[["speech_whatsapp"]],
                                        telefono_encuesta = body[["telefono_encuesta"]], columnas = body[["columnas"]],
-                                       opciones = body[["opciones"]])
+                                       opciones = body[["opciones"]], asignacion = body[["asignacion"]])
     })) |>
     plumber::pr_post("/api/recopiladores/campaigns/telefonica/plantilla", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
