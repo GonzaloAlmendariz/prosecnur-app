@@ -51,3 +51,7 @@
 
 /* Ranking escrito fila por fila (2026-12-02): cuántos lugares y opciones tiene. */
 .xfot-resumen { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
+.xfot-editar { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.xfot-editar .xfot-resumen { font-size: var(--pulso-type-caption-size); }
+.xfot-editar .xfh-boton { flex: none; white-space: nowrap; }
+.xfot-editar .xfh-boton:disabled { opacity: 0.5; cursor: default; border-color: var(--pulso-border-strong); color: var(--pulso-text); }

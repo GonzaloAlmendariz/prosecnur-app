@@ -22,6 +22,8 @@ import { BloqueOrdenTabla } from "../../ordenTabla/BloqueOrdenTabla";
 import { VariablesOrden } from "../../ordenTabla/VariablesOrden";
 import { COLUMNAS_ORDEN } from "../../ordenTabla/modeloOrdenTabla";
 import { VariablesRanking } from "../../ordenTabla/VariablesRanking";
+import { contraerRanking, motivoParaNoEditar } from "../../ordenTabla/contraerRanking";
+import { leerRankingsExpandidos } from "../../ordenTabla/rankingExpandido";
 
 export function FichaPregunta({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, scope, requiredRaw, choices, catalogs, usosPorLista, avisos, acciones } = datos;
@@ -66,7 +68,19 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             <BloqueOrdenTabla config={node.ordenTabla} choices={choices} onCampo={(c, v) => acciones.campo(COLUMNAS_ORDEN[c], v)} />
             <VariablesOrden nombre={node.name} config={node.ordenTabla} choices={choices} />
           </>
-        ) : node.rankingExpandido ? <VariablesRanking ranking={node.rankingExpandido} /> : null}
+        ) : node.rankingExpandido ? (
+          <VariablesRanking
+            ranking={node.rankingExpandido}
+            motivoParaNoEditar={motivoParaNoEditar(catalogs.find((c) => c.listName === node.rankingExpandido!.lista)?.items.map((i) => i.name) ?? [], node.rankingExpandido)}
+            onEditar={() => {
+              const nombre = node.rankingExpandido!.nombre;
+              acciones.editarFormulario((d) => {
+                const r = leerRankingsExpandidos(d).find((x) => x.nombre === nombre);
+                if (r) contraerRanking(d, r);
+              });
+            }}
+          />
+        ) : null}
         <BloqueFicha titulo="Reglas">
           <ReglasFicha
             node={node}
