@@ -345,7 +345,7 @@
   for (v in names(df)) {
     vl <- .panel_codebook_value_labels(df, v, ord = ord, codigos_cond_chr = codigos_cond_chr)
     if ((is.null(vl) || !length(vl$codes)) && v %in% sin_lista) {
-      vl <- list(codes = "", labels = codebook_descripcion_sin_lista(df[[v]]))
+      vl <- list(codes = "", labels = codebook_descripcion_sin_lista(df[[v]], .codebook_tipo_de(df, v)))
     }
     if (is.null(vl) || !length(vl$codes)) next
     blocks[[length(blocks) + 1L]] <- list(

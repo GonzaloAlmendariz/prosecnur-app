@@ -76,3 +76,31 @@ test_that("un calculate con orden vacío entra como sin lista y un año no lleva
   expect_true("indice" %in% m[, 1])
   expect_identical(codebook_descripcion_sin_lista(c("1999", "2017")), "Numérica (de 1999 a 2017)")
 })
+
+test_that("las preguntas de fecha y hora se documentan con su contenido, en el Excel y en el PDF", {
+  # ACNUR PDM EDP (2026-12-02): `date_residing` iba en la base y faltaba en el libro.
+  skip_if_not_installed("openxlsx")
+  df <- .cbs_df()
+  df$llegada <- c("2024-03-01", "2025-11-20", NA, "2023-07-15")
+  attr(df$llegada, "label") <- "¿Desde cuándo vive aquí?"
+  df$hora <- c("08:30", NA, "10:15", "11:00")
+  attr(df$hora, "label") <- "Hora de la visita"
+  inst <- attr(df, "instrumento_reporte")
+  inst$survey <- rbind(inst$survey, data.frame(type = c("date", "time"), name = c("llegada", "hora")))
+  attr(df, "instrumento_reporte") <- inst
+
+  b <- .codebook_pdf_build_blocks(df)
+  por_nombre <- stats::setNames(b, vapply(b, `[[`, "", "name"))
+  expect_identical(por_nombre$llegada$labels, "Fecha")
+  expect_identical(por_nombre$hora$labels, "Hora")
+  # El metadato de captura sigue fuera.
+  expect_false("inicio" %in% names(por_nombre))
+
+  out <- tempfile(fileext = ".xlsx")
+  on.exit(unlink(out), add = TRUE)
+  .write_codebook_from_df(df, outfile = out, ficha_tecnica = FALSE)
+  m <- as.matrix(openxlsx::read.xlsx(out, colNames = FALSE, skipEmptyRows = FALSE))
+  expect_true(all(c("llegada", "hora") %in% m[, 1]))
+  expect_true(all(c("Fecha", "Hora", "¿Desde cuándo vive aquí?") %in% as.character(m)))
+  expect_identical(codebook_descripcion_sin_lista(c(NA, ""), "date"), "Sin respuestas en la base")
+})

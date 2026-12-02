@@ -239,7 +239,7 @@ reporte_codebook <- function(data,
     vl <- get_value_labels(v)
     # Sin lista también si trae un orden vacío (un `calculate` sin opciones).
     es_sin_lista <- (is.null(vl) || !length(vl$codes)) && v %in% sin_lista
-    if (es_sin_lista) vl <- list(codes = "", labels = codebook_descripcion_sin_lista(df[[v]]))
+    if (es_sin_lista) vl <- list(codes = "", labels = codebook_descripcion_sin_lista(df[[v]], .codebook_tipo_de(df, v)))
     if (is.null(vl)) next
 
     codes  <- trimws(as.character(vl$codes))
