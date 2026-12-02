@@ -6,7 +6,6 @@
 // "Sin dato" con su causa en el detalle del estado; nunca se supone "Al día".
 
 import type { CollectionDeployment, CollectionHandoffReceipt, CollectionPlan } from "../../../api/recopiladores";
-import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import type { AsignacionTerritorial, UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import type { TablasConstruidas } from "../../../api/monitoreoAulasTablas";
 import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
@@ -130,28 +129,6 @@ function filaDeTablas({ tablas }: DatosDelTraspasoAulas): FilaDelTraspaso {
 
 export function filasDelTraspasoAulas(datos: DatosDelTraspasoAulas): FilaDelTraspaso[] {
   return [filaDelPlan(datos), filaDeAccesos(datos), filaDeTablas(datos)];
-}
-
-// ---- Telefónica -------------------------------------------------------------------------------------------------
-
-/** La supervisión todavía no es una sección de la campaña telefónica: su estado no llega a esta vista. */
-const SUPERVISION_SIN_DATO = "La supervisión todavía no es parte de esta campaña.";
-
-export function filasDelTraspasoTelefonico(config: ConfigTelefonica): FilaDelTraspaso[] {
-  const { barrido } = config;
-  const detalle = barrido.construido
-    ? `Status, intentos y responsable de cada caso, en la pestaña "${barrido.pestana ?? "Barrido"}" del Sheets del estudio`
-    : "Status, intentos y responsable de cada caso";
-  const libro: FilaDelTraspaso = !barrido.construido
-    ? { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "El libro se construye en Material." }
-    : barrido.conectado_en_monitoreo
-      ? { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "al-dia" }
-      : { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin conectar", causa: "Monitoreo todavía no lo tiene entre sus fuentes." };
-  return [
-    libro,
-    { id: "bases-supervision", que: "Bases de supervisión", detalle: "Una por corte de supervisión, con el Status final del supervisor", como: "toma", donde: "Control › Supervisión", estado: "sin-dato", causa: SUPERVISION_SIN_DATO },
-    { id: "cortes-supervision", que: "Cortes de supervisión", detalle: "Qué casos entran en cada corte lo decide Monitoreo y vuelve a Material", como: "vuelve", donde: "Control › Supervisión", estado: "sin-dato", causa: SUPERVISION_SIN_DATO },
-  ];
 }
 
 // ---- Territorial ------------------------------------------------------------------------------------------------

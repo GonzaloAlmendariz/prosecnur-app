@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { CollectionDeployment, CollectionHandoffReceipt, CollectionPlan, CollectionUnit } from "../../../api/recopiladores";
-import { normalizarConfigTelefonica } from "../../../api/materialTelefonica";
 import type { AsignacionTerritorial, UnidadesTerritoriales, UnidadTerritorial } from "../../../api/materialTerritorial";
 import type { TablasConstruidas } from "../../../api/monitoreoAulasTablas";
 import {
   HOJAS_DEL_LIBRO,
   coberturaDeAsignacion,
   filasDelTraspasoAulas,
-  filasDelTraspasoTelefonico,
   filasDelTraspasoTerritorial,
   rotuloDelEstado,
   type FilaDelTraspaso,
@@ -103,31 +101,6 @@ describe("traspaso de aulas", () => {
     expect(faltan.causa).toBe("En el Sheets faltan: Base de control y Plan del día.");
     expect(rotuloDelEstado(de(tablas({ existe: false, faltan: ["Plan del día"] })))).toBe("Falta 1 hoja");
     expect(de(tablas({ existe: false, faltan: [...HOJAS_DEL_LIBRO] })).estado).toBe("sin-entregar");
-  });
-});
-
-// ---- Telefónica ----
-
-describe("traspaso telefónico", () => {
-  const config = (barrido: Record<string, unknown>) => normalizarConfigTelefonica({ campaign_id: "telefonica.principal", llave: "Código", barrido });
-
-  it("el libro sin construir, construido sin conectar y conectado", () => {
-    expect(rotuloDelEstado(fila(filasDelTraspasoTelefonico(config({})), "libro"))).toBe("Sin construir");
-    const construido = { construido: true, url: "https://docs.google.com/x", pestana: "Barrido R1" };
-    const sinConectar = fila(filasDelTraspasoTelefonico(config(construido)), "libro");
-    expect(sinConectar).toMatchObject({ estado: "sin-entregar", rotuloEstado: "Sin conectar" });
-    expect(sinConectar.detalle).toContain('pestaña "Barrido R1"');
-    expect(fila(filasDelTraspasoTelefonico(config({ ...construido, conectado_en_monitoreo: true })), "libro").estado).toBe("al-dia");
-  });
-
-  it("la supervisión no se da por al día: su estado es sin dato y dice por qué", () => {
-    const filas = filasDelTraspasoTelefonico(config({}));
-    expect(filas.map((f) => [f.id, f.como, f.estado])).toEqual([
-      ["libro", "toma", "sin-entregar"],
-      ["bases-supervision", "toma", "sin-dato"],
-      ["cortes-supervision", "vuelve", "sin-dato"],
-    ]);
-    expect(fila(filas, "cortes-supervision").causa).toBeTruthy();
   });
 });
 
