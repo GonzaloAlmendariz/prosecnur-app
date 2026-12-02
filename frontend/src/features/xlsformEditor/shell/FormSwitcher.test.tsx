@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { FormSwitcher } from "./FormSwitcher";
+import { FormSwitcher, MenuFormularios } from "./FormSwitcher";
 import type { LibraryEntry } from "../state/persistence";
 
 // El nombre de un formulario lo escribe el usuario, así que el conmutador tiene
@@ -47,5 +47,42 @@ describe("FormSwitcher", () => {
     const markup = render([entrada()]);
     expect(markup).not.toContain("…");
     expect(markup).not.toContain("...");
+  });
+});
+
+// Opción A del hub (Gonzalo, 2026-12-02): el desplegable del nombre es el único lugar para agregar un formulario desde
+// el editor. Mata: un menú sin el conteo contra el tope, sin las vías de alta o con ellas activas pasado el tope.
+describe("menú de formularios", () => {
+  const menu = (forms: LibraryEntry[], canCreate: boolean) =>
+    renderToStaticMarkup(
+      <MenuFormularios
+        forms={forms}
+        activeFormId="form-1"
+        activeName="A"
+        canCreate={canCreate}
+        maxForms={6}
+        onSwitch={() => {}}
+        onNew={() => {}}
+        onImportXlsform={() => {}}
+        onImportSurveyMonkey={() => {}}
+        onViewAll={() => {}}
+        onCerrar={() => {}}
+      />,
+    );
+
+  test("dice cuántos hay contra el tope y ofrece crear e importar", () => {
+    const html = menu([entrada(), entrada({ id: "form-2", name: "B" })], true);
+    expect(html).toContain("2 de 6");
+    expect(html).toContain("Nuevo formulario");
+    expect(html).toContain("Importar XLSForm");
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Importar XLSForm/);
+  });
+
+  test("en el tope, crear e importar quedan deshabilitados y dicen por qué", () => {
+    const seis = Array.from({ length: 6 }, (_, i) => entrada({ id: `form-${i}`, name: `F${i}` }));
+    const html = menu(seis, false);
+    expect(html).toContain("6 de 6");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Importar XLSForm/);
+    expect(html).toContain("el tope del proyecto");
   });
 });

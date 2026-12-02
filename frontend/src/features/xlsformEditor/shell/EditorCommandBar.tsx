@@ -6,12 +6,13 @@
 //
 //   [Formulario ▾] 92 preguntas · 17 secciones · 24 listas ● Guardado ↶ ↷
 //                                   ▣ Constructor
-//                                      ⚠ 1 aviso  [+ ▾]  [⤓ Exportar .xlsx | ▾]
+//                                      ⚠ 1 aviso  [⤓ Exportar .xlsx | ▾]
 //
-// - contexto: selector de formulario, conteos y estado de guardado;
+// - contexto: selector de formulario (también el lugar para agregar otro: el
+//   "+ ▾" se retiró el 2026-12-02), conteos y estado de guardado;
 // - centro: el nombre de la pestaña activa del rail, que es icon-only y de
 //   otro modo obliga a pasar el mouse para saber dónde se está;
-// - acciones: el aviso, agregar y exportar. Son menús compuestos, así que van
+// - acciones: el aviso y exportar. Son menús compuestos, así que van
 //   por `herramientas` y no como acciones simples.
 //
 // En anchos compactos los rótulos secundarios (procedencia, «.xlsx»,
@@ -31,7 +32,6 @@ import { deriveEditorHeaderStatus } from "./editorHeaderStatus";
 import { formatSaveStatus, plural } from "./editorMetrics";
 import { ExportMenu, type ExportMenuProps } from "./ExportMenu";
 import { LeyendaIconos } from "./LeyendaIconos";
-import { FormIntakeMenu } from "./FormIntakeMenu";
 import { FormSwitcher, type FormSwitcherProps } from "./FormSwitcher";
 import { PESTANAS_EDITOR, type EditorFormulariosPestanaId } from "./pestanaEditor";
 import "../styles/xf-editor-chrome.css";
@@ -92,7 +92,14 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
       className="pulso-xf-cmdbar"
       contexto={(
         <>
-          <FormSwitcher {...props.switcher} />
+          <FormSwitcher
+            {...props.switcher}
+            canCreate={props.canCreate}
+            maxForms={props.maxForms}
+            onNew={props.onNewBlank}
+            onImportXlsform={props.onImportXlsform}
+            onImportSurveyMonkey={props.onImportSurveyMonkey}
+          />
           {/* A8 (2026-11-07): los conteos son indicadores como el de «Formulario», con la misma escalera de compactación. */}
           <span className="pulso-xf-cmd-metrics" data-qa-geometry-group="xlsform/banda-metricas" data-qa-geometry-contract="intrinsic">
             <ChromeIndicatorGroup
@@ -153,13 +160,6 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             logicaExterna={props.logicaExterna}
           />
           <LeyendaIconos />
-          <FormIntakeMenu
-            canCreate={props.canCreate}
-            maxForms={props.maxForms}
-            onNewBlank={props.onNewBlank}
-            onImportXlsform={props.onImportXlsform}
-            onImportSurveyMonkey={props.onImportSurveyMonkey}
-          />
           <ExportMenu
             includeAppColumns={props.includeAppColumns}
             onIncludeAppColumnsChange={props.onIncludeAppColumnsChange}

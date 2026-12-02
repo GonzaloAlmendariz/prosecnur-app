@@ -1,19 +1,22 @@
 // =============================================================================
-// shell/FormSwitcher.tsx — conmutador rápido de formularios del toolbar
+// shell/FormSwitcher.tsx — conmutador de formularios del toolbar
 // =============================================================================
 // Un proyecto puede alojar varios formularios (biblioteca multi-formulario).
 // Este dropdown vive en el grupo `--document` del command bar y permite:
 //   - ver el formulario activo (trigger con su nombre),
-//   - saltar a cualquier otro formulario de la biblioteca,
-//   - crear un formulario nuevo,
+//   - saltar a cualquier otro formulario de la biblioteca, con cuántos hay y el
+//     tope ("2 de 6"),
+//   - agregar uno: en blanco, importado de un XLSForm o traducido de
+//     SurveyMonkey. Es el único lugar para hacerlo desde el editor (decisión de
+//     Gonzalo del 2026-12-02; el "+ ▾" de la banda se retiró),
 //   - volver al hub ("Ver todos") sin perder la colección.
 //
 // Reusa el patrón de popover y las clases `.pulso-more-views-*` del command
 // bar (mismo comportamiento de click-fuera / Escape que MoreViewsMenu).
 // =============================================================================
 
-import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, FileSpreadsheet, LayoutGrid, Lock, Plus } from "../../../vendor/lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown, Cloud, FileSpreadsheet, LayoutGrid, Lock, Plus, Upload } from "../../../vendor/lucide-react";
 import type { LibraryEntry } from "../state/persistence";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
@@ -23,23 +26,19 @@ export type FormSwitcherProps = {
   /** Nombre reactivo del formulario abierto — derivado del workbook vivo, así
    *  el label se refresca en cuanto cambia el `form_title` o se renombra. */
   activeName: string;
-  /** `false` cuando el proyecto ya llegó al tope de formularios: la acción
-   *  "Nuevo formulario" se deshabilita con una nota sutil. */
+  /** `false` cuando el proyecto ya llegó al tope de formularios: las acciones
+   *  de alta se deshabilitan y dicen por qué. */
   canCreate: boolean;
+  /** Tope de formularios por proyecto, para el "2 de 6" del encabezado. */
+  maxForms?: number;
   onSwitch: (id: string) => void;
   onNew: () => void;
+  onImportXlsform?: () => void;
+  onImportSurveyMonkey?: () => void;
   onViewAll: () => void;
 };
 
-export function FormSwitcher({
-  forms,
-  activeFormId,
-  activeName,
-  canCreate,
-  onSwitch,
-  onNew,
-  onViewAll,
-}: FormSwitcherProps) {
+export function FormSwitcher(props: FormSwitcherProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
@@ -63,7 +62,7 @@ export function FormSwitcher({
   // El label sale de `activeName` (derivado del workbook vivo en el page), no
   // del índice `forms` — que se refresca en diferido y dejaba el nombre stale
   // tras un rename hasta el siguiente render.
-  const label = activeName;
+  const label = props.activeName;
 
   return (
     <div
@@ -77,8 +76,8 @@ export function FormSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        title={`${label} — cambiar de formulario`}
-        aria-label={`Formulario activo: ${label}. Cambiar de formulario`}
+        title={`${label}: cambiar de formulario o agregar otro`}
+        aria-label={`Formulario activo: ${label}. Cambiar de formulario o agregar otro`}
       >
         <small className="pulso-chrome-indicator-label">Formulario</small>
         <strong className="pulso-chrome-indicator-value pulso-xf-form-switcher-valor">
@@ -87,87 +86,130 @@ export function FormSwitcher({
           <ChevronDown size={12} aria-hidden="true" />
         </strong>
       </button>
-      {open && (
-        <div className="pulso-more-views-menu pulso-xf-form-switcher-menu" role="menu">
-          <span className="pulso-more-views-eyebrow">Formularios del proyecto</span>
-          {forms.length === 0 && (
-            <EstadoVacio icono={<FileSpreadsheet size={14} />} titulo="Todavía no hay otros formularios en este proyecto" />
-          )}
-          {forms.map((form) => {
-            const isActive = form.id === activeFormId;
-            return (
-              <button
-                key={form.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={isActive}
-                className={`pulso-more-views-item pulso-xf-form-switcher-item${isActive ? " is-active" : ""}`}
-                // El nombre lo escribe el usuario y el item lo recorta con
-                // elipsis cuando no cabe. Sin esto el resto del nombre no
-                // existiría para nadie: recortar solo es legítimo si el texto
-                // completo sigue alcanzable.
-                title={form.source?.original_name
-                  ? `${form.name} (${form.source.original_name})`
-                  : form.name}
-                onClick={() => {
-                  setOpen(false);
-                  if (!isActive) onSwitch(form.id);
-                }}
-              >
-                <span className="pulso-more-views-item-icon">
-                  {isActive ? <Check size={16} /> : <FileSpreadsheet size={16} />}
-                </span>
-                <span className="pulso-more-views-item-text">
-                  <strong>{form.name}</strong>
-                  {form.source?.original_name && <em>{form.source.original_name}</em>}
-                </span>
-              </button>
-            );
-          })}
-          <div className="pulso-xf-form-switcher-divider" aria-hidden="true" />
-          <button
-            type="button"
-            role="menuitem"
-            className="pulso-more-views-item pulso-xf-form-switcher-item"
-            disabled={!canCreate}
-            aria-disabled={!canCreate}
-            onClick={() => {
-              if (!canCreate) return;
-              setOpen(false);
-              onNew();
-            }}
-          >
-            <span className="pulso-more-views-item-icon">
-              {canCreate ? <Plus size={16} /> : <Lock size={16} />}
-            </span>
-            <span className="pulso-more-views-item-text">
-              <strong>Nuevo formulario</strong>
-              <em>
-                {canCreate
-                  ? "Empieza un formulario en blanco o importa uno."
-                  : "Límite de formularios alcanzado. Elimina uno para crear otro."}
-              </em>
-            </span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="pulso-more-views-item pulso-xf-form-switcher-item"
-            onClick={() => {
-              setOpen(false);
-              onViewAll();
-            }}
-          >
-            <span className="pulso-more-views-item-icon">
-              <LayoutGrid size={16} />
-            </span>
-            <span className="pulso-more-views-item-text">
-              <strong>Ver todos</strong>
-              <em>Vuelve a la biblioteca de formularios del proyecto.</em>
-            </span>
-          </button>
-        </div>
-      )}
+      {open && <MenuFormularios {...props} onCerrar={() => setOpen(false)} />}
     </div>
+  );
+}
+
+/** El menú abierto: los formularios del proyecto, cómo agregar otro y la vuelta a la biblioteca. */
+export function MenuFormularios({
+  forms,
+  activeFormId,
+  canCreate,
+  maxForms,
+  onSwitch,
+  onNew,
+  onImportXlsform,
+  onImportSurveyMonkey,
+  onViewAll,
+  onCerrar,
+}: FormSwitcherProps & { onCerrar: () => void }) {
+  const alta = (accion: () => void) => () => {
+    onCerrar();
+    accion();
+  };
+  const bloqueo = `Hay ${maxForms ?? forms.length} formularios, el tope del proyecto. Elimina uno para agregar otro.`;
+  return (
+    <div className="pulso-more-views-menu pulso-xf-form-switcher-menu" role="menu">
+      <span className="pulso-more-views-eyebrow pulso-xf-form-switcher-eyebrow">
+        <span>Formularios del proyecto</span>
+        {maxForms ? <span className="pulso-xf-form-switcher-cuenta">{forms.length} de {maxForms}</span> : null}
+      </span>
+      {forms.length === 0 && (
+        <EstadoVacio icono={<FileSpreadsheet size={14} />} titulo="Todavía no hay otros formularios en este proyecto" />
+      )}
+      {forms.map((form) => {
+        const isActive = form.id === activeFormId;
+        return (
+          <button
+            key={form.id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={isActive}
+            className={`pulso-more-views-item pulso-xf-form-switcher-item${isActive ? " is-active" : ""}`}
+            // El nombre lo escribe el usuario y el item lo recorta con
+            // elipsis cuando no cabe. Sin esto el resto del nombre no
+            // existiría para nadie: recortar solo es legítimo si el texto
+            // completo sigue alcanzable.
+            title={form.source?.original_name
+              ? `${form.name} (${form.source.original_name})`
+              : form.name}
+            onClick={() => {
+              onCerrar();
+              if (!isActive) onSwitch(form.id);
+            }}
+          >
+            <span className="pulso-more-views-item-icon">
+              {isActive ? <Check size={16} /> : <FileSpreadsheet size={16} />}
+            </span>
+            <span className="pulso-more-views-item-text">
+              <strong>{form.name}</strong>
+              {form.source?.original_name && <em>{form.source.original_name}</em>}
+            </span>
+          </button>
+        );
+      })}
+      <div className="pulso-xf-form-switcher-divider" aria-hidden="true" />
+      <ItemMenu
+        icono={canCreate ? <Plus size={16} /> : <Lock size={16} />}
+        titulo="Nuevo formulario"
+        detalle={canCreate ? "Un formulario vacío para construirlo pregunta por pregunta." : bloqueo}
+        habilitado={canCreate}
+        onClick={alta(onNew)}
+      />
+      {onImportXlsform ? (
+        <ItemMenu
+          icono={<Upload size={16} />}
+          titulo="Importar XLSForm"
+          detalle="Trae un .xlsx como formulario nuevo del proyecto."
+          habilitado={canCreate}
+          onClick={alta(onImportXlsform)}
+        />
+      ) : null}
+      {onImportSurveyMonkey ? (
+        <ItemMenu
+          icono={<Cloud size={16} />}
+          titulo="Traducir de SurveyMonkey"
+          detalle="Convierte una encuesta de SurveyMonkey en formulario."
+          habilitado={canCreate}
+          onClick={alta(onImportSurveyMonkey)}
+        />
+      ) : null}
+      <div className="pulso-xf-form-switcher-divider" aria-hidden="true" />
+      <ItemMenu
+        icono={<LayoutGrid size={16} />}
+        titulo="Ver todos"
+        detalle="Vuelve a la biblioteca de formularios del proyecto."
+        habilitado
+        onClick={alta(onViewAll)}
+      />
+    </div>
+  );
+}
+
+function ItemMenu({ icono, titulo, detalle, habilitado, onClick }: {
+  icono: ReactNode;
+  titulo: string;
+  detalle: string;
+  habilitado: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className="pulso-more-views-item pulso-xf-form-switcher-item"
+      disabled={!habilitado}
+      aria-disabled={!habilitado}
+      onClick={() => {
+        if (habilitado) onClick();
+      }}
+    >
+      <span className="pulso-more-views-item-icon">{icono}</span>
+      <span className="pulso-more-views-item-text">
+        <strong>{titulo}</strong>
+        <em>{detalle}</em>
+      </span>
+    </button>
   );
 }

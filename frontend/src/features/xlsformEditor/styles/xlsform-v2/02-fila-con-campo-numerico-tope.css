@@ -319,6 +319,21 @@
   color: var(--pulso-primary-strong);
 }
 
+/* Encabezado del menú: el nombre a la izquierda y "2 de 6" a la derecha (2026-12-02). */
+.pulso-xlsform-frame .pulso-xf-form-switcher-eyebrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pulso-xlsform-frame .pulso-xf-form-switcher-cuenta {
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--pulso-text-soft);
+}
+
 .pulso-xlsform-frame .pulso-xf-form-switcher-divider {
   height: 1px;
   margin: 6px 8px;
