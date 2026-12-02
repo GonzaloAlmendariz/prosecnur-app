@@ -1,8 +1,9 @@
 import { create } from "zustand";
 
 import type { DocumentoDeIndicadores, ResumenDeIndicador, UsosDeIndicador } from "../../../api/indicadores";
+import type { Analisis } from "./analisis/modeloDeAnalisis";
 import type { Borrador } from "./borrador";
-import type { FiltroDeCatalogo, VistaDeIndicadores } from "./modeloDeIndicadores";
+import type { FiltroDeCatalogo } from "./modeloDeIndicadores";
 
 // Estado UI de Analítica › Indicadores (patrón de `validacion/store.ts`). El
 // documento vive en el backend, por base; aquí solo se guarda la última lectura
@@ -57,7 +58,13 @@ type IndicadoresState = {
   cifras: Record<string, CifraLeida>;
   /** `null` mientras se piden o si fallaron: un uso no leído no cuenta como cero. */
   usos: Record<string, UsosDeIndicador | null>;
-  vista: VistaDeIndicadores;
+  /**
+   * Los análisis de cada base (F2.3). Viven en la sesión del navegador: el
+   * motor todavía no tiene dónde guardarlos con el proyecto.
+   */
+  analisis: Record<string, Analisis[]>;
+  /** Cifras de los análisis por pedido (`claveDePedido`); se descartan con cada lectura del documento. */
+  cifrasDeAnalisis: Record<string, CifraLeida>;
   /** El asistente de Dimensiones, que sigue alcanzable hasta que el creador lo reemplace (F2.2). */
   asistente: boolean;
   busqueda: string;
@@ -82,7 +89,10 @@ type IndicadoresState = {
   fallo: (base: string, mensaje: string) => void;
   cifraLeida: (base: string, id: string, cifra: CifraLeida) => void;
   usosLeidos: (base: string, id: string, usos: UsosDeIndicador | null) => void;
-  setVista: (vista: VistaDeIndicadores) => void;
+  agregarAnalisis: (base: string, a: Analisis) => void;
+  cambiarAnalisis: (base: string, id: string, cambio: (a: Analisis) => Analisis) => void;
+  quitarAnalisis: (base: string, id: string) => void;
+  cifraDeAnalisisLeida: (base: string, clave: string, cifra: CifraLeida) => void;
   setAsistente: (abierto: boolean) => void;
   setBusqueda: (busqueda: string) => void;
   setFiltro: (filtro: FiltroDeCatalogo) => void;
@@ -101,7 +111,8 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
   lectura: { fase: "cargando" },
   cifras: {},
   usos: {},
-  vista: "catalogo",
+  analisis: {},
+  cifrasDeAnalisis: {},
   asistente: false,
   busqueda: "",
   filtro: "todos",
@@ -115,12 +126,18 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
   borrando: null,
 
   // Una lectura nueva descarta las cifras y los usos de la anterior: pueden ser de otra base o de otra revisión.
-  empezarLectura: (base) => set({ base, lectura: { fase: "cargando" }, cifras: {}, usos: {} }),
-  leido: (base, doc) => set((s) => (s.base === base ? { lectura: { fase: "lista", doc } } : s)),
+  empezarLectura: (base) => set({ base, lectura: { fase: "cargando" }, cifras: {}, usos: {}, cifrasDeAnalisis: {} }),
+  // Una escritura cambia definiciones: las cifras de los análisis se vuelven a pedir.
+  leido: (base, doc) => set((s) => (s.base === base ? { lectura: { fase: "lista", doc }, cifrasDeAnalisis: {} } : s)),
   fallo: (base, mensaje) => set((s) => (s.base === base ? { lectura: { fase: "error", mensaje } } : s)),
   cifraLeida: (base, id, cifra) => set((s) => (s.base === base ? { cifras: { ...s.cifras, [id]: cifra } } : s)),
   usosLeidos: (base, id, usos) => set((s) => (s.base === base ? { usos: { ...s.usos, [id]: usos } } : s)),
-  setVista: (vista) => set({ vista }),
+  agregarAnalisis: (base, a) => set((s) => ({ analisis: { ...s.analisis, [base]: [...(s.analisis[base] ?? []), a] } })),
+  cambiarAnalisis: (base, id, cambio) => set((s) => ({
+    analisis: { ...s.analisis, [base]: (s.analisis[base] ?? []).map((a) => (a.id === id ? cambio(a) : a)) },
+  })),
+  quitarAnalisis: (base, id) => set((s) => ({ analisis: { ...s.analisis, [base]: (s.analisis[base] ?? []).filter((a) => a.id !== id) } })),
+  cifraDeAnalisisLeida: (base, clave, cifra) => set((s) => (s.base === base ? { cifrasDeAnalisis: { ...s.cifrasDeAnalisis, [clave]: cifra } } : s)),
   setAsistente: (asistente) => set({ asistente }),
   setBusqueda: (busqueda) => set({ busqueda }),
   setFiltro: (filtro) => set({ filtro }),

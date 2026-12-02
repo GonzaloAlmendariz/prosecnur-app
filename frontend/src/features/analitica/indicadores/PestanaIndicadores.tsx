@@ -25,9 +25,17 @@ import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConPanel, searchSinPanel, usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { useSession } from "../../../lib/SessionContext";
-import { ArrowLeft, Gauge, ScatterChart, Table } from "../../../vendor/lucide-react";
+import { ArrowLeft, Gauge } from "../../../vendor/lucide-react";
 import { DimensionesPane } from "../panes/DimensionesPane";
-import { PANEL_CONSTRUCTOR_INDICADOR, PANEL_FICHA_INDICADOR, PANEL_NUEVO_INDICADOR } from "../panelesAnalitica";
+import {
+  PANEL_ANALISIS_INDICADORES,
+  PANEL_CONSTRUCTOR_INDICADOR,
+  PANEL_FICHA_INDICADOR,
+  PANEL_MATRIZ_INDICADORES,
+  PANEL_NUEVO_INDICADOR,
+} from "../panelesAnalitica";
+import { VistaAnalisis } from "./analisis/VistaAnalisis";
+import { VistaMatriz } from "./VistaMatriz";
 import { useAnaliticaStore } from "../store";
 import {
   borradorDesdeIndicador,
@@ -69,21 +77,6 @@ import { refrescarCifras, useIndicadoresDeLaBase } from "./useIndicadoresDeLaBas
 import "./indicadores.css";
 import "./constructor.css";
 
-const VISTAS_PENDIENTES: Readonly<Record<Exclude<VistaDeIndicadores, "catalogo">, { panel: string; titulo: string; descripcion: string; icono: typeof Table }>> = {
-  matriz: {
-    panel: "Matriz",
-    titulo: "Matriz de indicadores",
-    descripcion: "Disponible en una próxima versión: la tabla de dimensiones, indicadores, definiciones y metas para el informe.",
-    icono: Table,
-  },
-  analisis: {
-    panel: "Análisis",
-    titulo: "Análisis de indicadores",
-    descripcion: "Disponible en una próxima versión: cuadrantes, brechas y relaciones entre indicadores.",
-    icono: ScatterChart,
-  },
-};
-
 function errorDe(leida: CifraLeida | undefined): string | null {
   return leida?.fase === "error" ? leida.mensaje : null;
 }
@@ -99,8 +92,6 @@ export function PestanaIndicadores() {
   const lectura = useIndicadoresStore((s) => s.lectura);
   const cifras = useIndicadoresStore((s) => s.cifras);
   const usosLeidos = useIndicadoresStore((s) => s.usos);
-  const vista = useIndicadoresStore((s) => s.vista);
-  const setVista = useIndicadoresStore((s) => s.setVista);
   const asistente = useIndicadoresStore((s) => s.asistente);
   const setAsistente = useIndicadoresStore((s) => s.setAsistente);
   const busqueda = useIndicadoresStore((s) => s.busqueda);
@@ -127,6 +118,10 @@ export function PestanaIndicadores() {
   const navigate = useNavigate();
   const panel = usePanelDireccionable(PANEL_FICHA_INDICADOR);
   const constructor = usePanelDireccionable(PANEL_CONSTRUCTOR_INDICADOR);
+  // La vista de la pestaña se dirige como el panel que ocupa la mesa: sin panel de vista, Catálogo.
+  const panelMatriz = usePanelDireccionable(PANEL_MATRIZ_INDICADORES);
+  const panelAnalisis = usePanelDireccionable(PANEL_ANALISIS_INDICADORES);
+  const vista: VistaDeIndicadores = panelMatriz.abierto ? "matriz" : panelAnalisis.abierto ? "analisis" : "catalogo";
   const foco = useDireccion()?.foco ?? null;
 
   const doc = lectura.fase === "lista" ? lectura.doc : null;
@@ -174,6 +169,18 @@ export function PestanaIndicadores() {
     navigate({ pathname: location.pathname, search: conNivel(searchSinPanel(location.search, PANEL_FICHA_INDICADOR), "foco", null) }, { replace: true });
   };
 
+  const setVista = (v: VistaDeIndicadores) => {
+    const sinFoco = conNivel(location.search, "foco", null);
+    const search = v === "matriz"
+      ? searchConPanel(sinFoco, PANEL_MATRIZ_INDICADORES)
+      : v === "analisis"
+        ? searchConPanel(sinFoco, PANEL_ANALISIS_INDICADORES)
+        : searchSinPanel(sinFoco, panelMatriz.abierto ? PANEL_MATRIZ_INDICADORES : PANEL_ANALISIS_INDICADORES);
+    navigate({ pathname: location.pathname, search }, { replace: true });
+  };
+  const elegirAnalisis = (id: string | null) => {
+    navigate({ pathname: location.pathname, search: conNivel(searchConPanel(location.search, PANEL_ANALISIS_INDICADORES), "foco", id) }, { replace: true });
+  };
   const irAlConstructor = (id: string) => {
     navigate({ pathname: location.pathname, search: searchConPanel(conNivel(location.search, "foco", id), PANEL_CONSTRUCTOR_INDICADOR) }, { replace: true });
   };
@@ -427,24 +434,38 @@ export function PestanaIndicadores() {
     );
   }
 
-  if (vista !== "catalogo") {
-    const p = VISTAS_PENDIENTES[vista];
-    const Icono = p.icono;
+  if (vista === "matriz") {
     return (
       <div className="ind-superficie" data-audit-ready={cifrasPendientes ? false : "analitica-indicadores"}>
         <div className="pulso-mesa-pestana-superficie">
           <div className="pulso-mesa-pestana-marco">
             {cabecera}
-            {/* C3: el vacío de una vista sin construir es de su contenedor, que ocupa el alto de la mesa. */}
+            {/* C3 y C4: la matriz ocupa el alto de la mesa y su cuerpo es el dueño del desplazamiento. */}
             <div className="ind-vista-unica" data-qa-geometry-group="analitica/indicadores-vista" data-qa-geometry-contract="intrinsic">
-              <PanelDeMesa zona={`indicadores-${vista}`} titulo={p.panel}>
-                <EstadoVacio tamano="normal" icono={<Icono size={18} />} titulo={p.titulo} descripcion={p.descripcion} />
-              </PanelDeMesa>
+              <VistaMatriz dims={dims} inds={inds} cifras={cifras} etiquetas={etiquetas} />
             </div>
           </div>
         </div>
         {galeria}
       </div>
+    );
+  }
+
+  if (vista === "analisis") {
+    return (
+      <>
+        <VistaAnalisis
+          base={base}
+          cabecera={cabecera}
+          inds={inds}
+          etiquetas={etiquetas}
+          cortes={cortes}
+          corteInicial={corteInicial(cortes, crucesDelEstudio.map((c) => c.name), [])}
+          elegido={foco}
+          onElegir={elegirAnalisis}
+        />
+        {galeria}
+      </>
     );
   }
 

@@ -1,0 +1,380 @@
+/* Analítica › Indicadores, vistas Matriz y Análisis (F2.3), con la forma del
+   prototipo versión 7 (capturas 14 a 17). Mesa, paneles, tarjetas y controles
+   son del kit; aquí van las rejillas de la matriz y de los resultados, el
+   gráfico de cuadrantes y las pistas de las brechas. Solo tokens. */
+
+/* ---------- Matriz ---------- */
+
+.ind-matriz {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--pulso-type-body-size);
+}
+
+/* Las columnas se reparten el ancho de la mesa: la definición se lleva lo que sobra y nada sale de su fila. */
+.ind-matriz-fila {
+  display: grid;
+  grid-template-columns:
+    minmax(84px, 0.8fr) minmax(140px, 1.1fr) minmax(170px, 2.6fr) minmax(70px, 0.6fr)
+    minmax(88px, 0.9fr) minmax(60px, 0.5fr) minmax(72px, 0.6fr) 52px;
+  gap: var(--pulso-space-2);
+  align-items: start;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.ind-matriz-cabecera {
+  border-top: 0;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-matriz-grupo + .ind-matriz-grupo > .ind-matriz-fila:first-child {
+  border-top: 1px solid var(--pulso-border-strong);
+}
+
+.ind-matriz-dimension,
+.ind-matriz-nombre {
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-matriz-nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ind-matriz-tipo {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.ind-matriz-fila > * {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.ind-matriz-definicion {
+  color: var(--pulso-text-soft);
+  line-height: 1.45;
+}
+
+.ind-matriz-cifra {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.pulso-panel-de-mesa--indicadores-matriz .pulso-panel-de-mesa-cuerpo {
+  overflow: auto;
+}
+
+/* ---------- Análisis: lista, configuración y vacíos ---------- */
+
+.ind-analisis-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  list-style: none;
+}
+
+.ind-analisis-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-1);
+  padding: var(--pulso-space-3);
+}
+
+.ind-analisis-item > .ind-tipo-nombre,
+.ind-analisis-item > .ind-tipo-nombre:hover {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 0;
+  box-shadow: none;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+}
+
+.ind-config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+}
+
+.ind-corte-fijo.pulso-input,
+.ind-corte-fijo {
+  inline-size: 90px;
+}
+
+.ind-lista-elegible--marco .ind-elegible > .ind-chip-tipo {
+  flex: none;
+}
+
+.ind-analisis-vacio {
+  margin: 0;
+  padding: var(--pulso-space-5);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-muted);
+  text-align: center;
+}
+
+/* ---------- Cuadrantes ---------- */
+
+.ind-cuadrantes-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.ind-cq--0 { fill: color-mix(in srgb, var(--pulso-data-seq-2) 22%, var(--pulso-surface)); }
+.ind-cq--1 { fill: var(--pulso-success-bg); }
+.ind-cq--2 { fill: var(--pulso-danger-bg); }
+.ind-cq--3 { fill: var(--pulso-warn-bg); }
+
+.ind-cq-corte {
+  stroke: var(--pulso-text);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.2;
+}
+
+.ind-cq-nombre,
+.ind-cq-eje,
+.ind-cq-eje-valor,
+.ind-cq-etiqueta {
+  fill: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.ind-cq-nombre,
+.ind-cq-eje-valor {
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-cq-eje {
+  fill: var(--pulso-text-soft);
+}
+
+.ind-cq-punto {
+  fill: var(--pulso-data-seq-4);
+  stroke: var(--pulso-surface);
+  stroke-width: 1.5;
+}
+
+/* ---------- Brechas ---------- */
+
+.ind-brechas,
+.ind-diferencias,
+.ind-tabla-analisis {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--pulso-type-body-size);
+}
+
+.ind-brecha {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.3fr) minmax(80px, 1fr) 96px 96px 104px;
+  gap: var(--pulso-space-3);
+  align-items: center;
+  padding: var(--pulso-space-2) 0;
+  border-top: 1px solid var(--pulso-border);
+}
+
+.ind-brecha--cabecera,
+.ind-diferencia--cabecera,
+.ind-dist-fila--cabecera {
+  border-top: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-brecha > b,
+.ind-brecha > span:last-child,
+.ind-brecha--cabecera > span:nth-child(n + 3) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.ind-brecha-nombre {
+  min-width: 0;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.ind-brecha-pista {
+  position: relative;
+  block-size: 10px;
+}
+
+.ind-brecha-pista::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 4px;
+  block-size: 2px;
+  background: var(--ind-pista, var(--pulso-surface-3));
+}
+
+.ind-brecha-pista > u {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: var(--ind-izquierda);
+  inline-size: var(--ind-ancho);
+  block-size: 4px;
+  background: var(--pulso-data-seq-2);
+}
+
+.ind-brecha-pista > s,
+.ind-leyenda i[data-lado] {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+}
+
+.ind-brecha-pista > s {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--ind-izquierda) - 4.5px);
+}
+
+.ind-brecha-pista > s[data-lado="a"],
+.ind-leyenda i[data-lado="a"] { background: var(--pulso-data-seq-2); }
+.ind-brecha-pista > s[data-lado="b"],
+.ind-leyenda i[data-lado="b"] { background: var(--pulso-data-seq-5); }
+
+.ind-brecha-diferencia {
+  justify-self: end;
+  padding: 1px var(--pulso-space-2);
+  border-radius: 999px;
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-brecha-diferencia[data-alta] {
+  background: var(--pulso-data-seq-5);
+  color: var(--pulso-surface);
+}
+
+/* ---------- Diferencias entre grupos ---------- */
+
+.ind-diferencia {
+  display: grid;
+  grid-template-columns: minmax(124px, 1.6fr) repeat(var(--ind-columnas), minmax(70px, 1fr));
+  gap: 3px;
+  align-items: stretch;
+  padding: 2px 0;
+}
+
+.ind-diferencias {
+  overflow-x: auto;
+}
+
+.ind-diferencia--cabecera > span:not(:first-child) {
+  text-align: center;
+}
+
+.ind-diferencia > .ind-brecha-nombre {
+  align-self: center;
+}
+
+.ind-diferencia-celda {
+  display: grid;
+  place-items: center;
+  min-block-size: 30px;
+  border-radius: 4px;
+  background: var(--pulso-surface-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.ind-diferencia-celda[data-sentido="arriba"] {
+  background: color-mix(in srgb, var(--pulso-data-seq-4) var(--ind-intensidad), var(--pulso-surface));
+}
+
+.ind-diferencia-celda[data-sentido="abajo"] {
+  background: color-mix(in srgb, var(--pulso-warn-fg) var(--ind-intensidad), var(--pulso-surface));
+}
+
+.ind-leyenda i[data-sentido] {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 2px;
+}
+
+.ind-leyenda i[data-sentido="arriba"] { background: color-mix(in srgb, var(--pulso-data-seq-4) 50%, var(--pulso-surface)); }
+.ind-leyenda i[data-sentido="abajo"] { background: color-mix(in srgb, var(--pulso-warn-fg) 50%, var(--pulso-surface)); }
+
+/* ---------- Distribución ---------- */
+
+.ind-dist-fila {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.4fr) repeat(4, minmax(64px, 1fr));
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) 0;
+  border-top: 1px solid var(--pulso-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.ind-dist-fila > span:not(:first-child) {
+  text-align: end;
+}
+
+.ind-dist-fila[data-total] {
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-dist-sin {
+  grid-column: span 3;
+  color: var(--pulso-text-muted);
+}
+
+.ind-brecha > b .ind-valor--insuf,
+.ind-diferencia-celda .ind-valor--insuf {
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.ind-diferencia-celda {
+  padding: 2px 1px;
+}
+
+.ind-brecha-diferencia {
+  white-space: nowrap;
+}
+
+/* El nombre del análisis se edita en la cabecera del resultado, a todo el ancho que deja. */
+.pulso-panel-de-mesa--analisis-resultado > .pulso-panel-header > .pulso-panel-heading,
+.pulso-panel-de-mesa--analisis-resultado .pulso-panel-title,
+.pulso-panel-de-mesa--analisis-resultado .pulso-panel-de-mesa-titulo,
+.pulso-panel-de-mesa--analisis-resultado .ind-ficha-titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  inline-size: 100%;
+}
+
+.pulso-panel-de-mesa--analisis-resultado .ind-ficha-titulo > .ind-nombre-editable {
+  inline-size: 100%;
+  margin-inline-start: -7px;
+  font-size: var(--pulso-type-title-size);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.ind-analisis-item > .ind-tipo-nombre,
+.ind-analisis-item > .ind-tipo-nombre:hover {
+  font-size: var(--pulso-type-body-size);
+}

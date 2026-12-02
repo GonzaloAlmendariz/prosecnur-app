@@ -177,6 +177,7 @@ export function ConstructorDeIndicador({
           corte={corte}
           onCorte={onCorte}
           distribucion={conDistribucion(borrador)}
+          errorEnCampo={borrador.tipo === "formula" && errorDelMotor !== null}
         />
       </MesaDePestana>
     </div>

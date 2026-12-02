@@ -38,6 +38,7 @@ export function ResultadoDelIndicador({
   corte,
   onCorte,
   distribucion,
+  errorEnCampo = false,
 }: {
   base: string;
   vista: VistaPrevia;
@@ -48,6 +49,8 @@ export function ResultadoDelIndicador({
   onCorte: (variable: string) => void;
   /** Si el tipo tiene un valor numérico por caso que dibujar. */
   distribucion: boolean;
+  /** El error del motor ya se muestra junto al campo que lo causa. */
+  errorEnCampo?: boolean;
 }) {
   const lista = vista.fase === "lista" ? vista : null;
   const resumen = lista?.resumen ?? (vista.fase === "calculando" ? vista.anterior : null);
@@ -65,7 +68,13 @@ export function ResultadoDelIndicador({
       </div>
     );
   } else if (vista.fase === "error") {
-    cabeza = <Alert kind="warn">No se pudo calcular: {vista.mensaje}</Alert>;
+    // Un error que ya se ve junto a su campo (la fórmula) no se repite aquí.
+    cabeza = errorEnCampo ? (
+      <div className="ind-ficha-valor">
+        <span className="ind-valor ind-valor--grande ind-valor--sin">-</span>
+        <p className="ind-tenue">Sin cifra hasta corregir la fórmula.</p>
+      </div>
+    ) : <Alert kind="warn">No se pudo calcular: {vista.mensaje}</Alert>;
   } else if (!lista || !ind) {
     cabeza = <div aria-busy="true"><Skeleton forma="kpi" /></div>;
   } else if (ind.tipo === "clasificacion") {

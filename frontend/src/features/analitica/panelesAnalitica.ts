@@ -93,6 +93,24 @@ export const PANEL_CONSTRUCTOR_INDICADOR: PanelDeclarado = {
   clase: "inspector",
 };
 
+/**
+ * Analítica › Indicadores, vistas Matriz y Análisis (F2.3). Una vista de la
+ * pestaña no es una dimensión de la gramática: se dirige como el panel que
+ * ocupa la mesa, sin tocar `direccion.ts`. `?panel=matriz-indicadores` y
+ * `?panel=analisis-indicadores&foco=<id del análisis>`; sin panel, Catálogo.
+ */
+export const PANEL_MATRIZ_INDICADORES: PanelDeclarado = {
+  id: "matriz-indicadores",
+  label: "Matriz de indicadores",
+  clase: "inspector",
+};
+
+export const PANEL_ANALISIS_INDICADORES: PanelDeclarado = {
+  id: "analisis-indicadores",
+  label: "Análisis de indicadores",
+  clase: "inspector",
+};
+
 export const PANELES_ANALITICA = [
   PANEL_VARIABLES_EXCLUIDAS,
   PANEL_UNIVERSO,
@@ -100,6 +118,8 @@ export const PANELES_ANALITICA = [
   PANEL_FICHA_INDICADOR,
   PANEL_NUEVO_INDICADOR,
   PANEL_CONSTRUCTOR_INDICADOR,
+  PANEL_MATRIZ_INDICADORES,
+  PANEL_ANALISIS_INDICADORES,
   PANEL_COMPARATIVO_CRUCES,
   PANEL_COMPARATIVO_NOTAS,
   PANEL_COMPARATIVO_RESUMEN,

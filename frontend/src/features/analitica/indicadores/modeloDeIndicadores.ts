@@ -325,14 +325,23 @@ export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicado
       return `Promedio, por caso, de ${lista(partes)}. ${fraseDeCobertura(ind.cobertura, comps.length, "componentes")}`.trim();
     }
     case "porcentaje": {
+      // La base del porcentaje: todos los casos o los que cumplen su condición de base.
+      const bc = ind.baseCondicion;
+      const columnaDe = new Map([...porId.values()].map((i) => [i.id, i.columna]));
+      const quienes = bc
+        ? bc.condiciones.map((c, k) => condicionEnTexto(ind.baseCondicionCitaIndicador[k] ? { ...c, variable: columnaDe.get(c.variable) ?? c.variable } : c, porId, etiquetas))
+        : [];
+      const deLaBase = bc
+        ? `casos que cumplen ${quienes.length === 1 ? "la condición" : bc.modo === "alguna" ? "al menos una de las condiciones" : bc.modo === "ninguna" ? "ninguna de las condiciones" : "todas las condiciones"} (${quienes.join("; ")})`
+        : "todos los casos";
       const conds = caso?.condiciones ?? [];
       if (conds.length) {
         const cuales = conds.length === 1 ? "la condición" : caso?.modo === "todas" ? "todas las condiciones" : caso?.modo === "ninguna" ? "ninguna de las condiciones" : "al menos una de las condiciones";
         const textos = conds.map((c) => condicionEnTexto(c, porId, etiquetas)).join("; ");
-        return `Porcentaje de casos que cumple ${cuales} (${textos}). Base: todos los casos, ${base}.`;
+        return `Porcentaje de casos que cumple ${cuales} (${textos}). Base: ${deLaBase}, ${base}.`;
       }
       const codigos = ind.codigos.length ? ind.codigos : ["1"];
-      return `Porcentaje de casos con ${codigosConEtiqueta(etiquetas, ind.columna, codigos)} en ${etiquetaDe(etiquetas, ind.columna)}. Base: todos los casos, ${base}.`;
+      return `Porcentaje de casos con ${codigosConEtiqueta(etiquetas, ind.columna, codigos)} en ${etiquetaDe(etiquetas, ind.columna)}. Base: ${deLaBase}, ${base}.`;
     }
     case "neto":
       return `Porcentaje que respondió ${codigosConEtiqueta(etiquetas, ind.columna, ind.positivos)} menos porcentaje que respondió ${codigosConEtiqueta(etiquetas, ind.columna, ind.negativos)} en "${etiquetaDe(etiquetas, ind.columna)}".`;
