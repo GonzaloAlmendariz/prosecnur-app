@@ -30,7 +30,10 @@
 # el 403 del token viejo al CREAR la carpeta —el escenario primario de la
 # degradacion— salia como E_INTERNAL 500 en vez de pedir reconectar
 # (hallazgo del verificador, 2026-09-03).
-.cdr_drive_json <- function(url, method = "GET", body = NULL, token = NULL) {
+# `codigo`, `status` y `servicio` dejan que el Drive del operativo telefónico (abajo) declare su propio fallo sin
+# cambiar el de las fichas.
+.cdr_drive_json <- function(url, method = "GET", body = NULL, token = NULL, codigo = "E_DRIVE_FICHAS", status = 409L,
+                            servicio = "Drive") {
   res <- .monitoreo_google_api_once(url, method = method, body = body, token = token)
   if (identical(as.integer(res$status_code), 401L)) {
     refreshed <- tryCatch(.monitoreo_sheets_refresh_access_token(), error = function(e) NULL)
@@ -46,9 +49,10 @@
   }
   if (res$status_code >= 300L) {
     stop_api(
-      409, "E_DRIVE_FICHAS",
+      status, codigo,
       sprintf(
-        "Drive respondió HTTP %s: %s",
+        "%s respondió HTTP %s: %s",
+        servicio,
         res$status_code,
         res$parsed$error$message %||% res$parsed$error_description %||% "sin detalle"
       )
@@ -133,7 +137,7 @@
 
 # Busca la carpeta por nombre exacto (no en la papelera) o la crea. Devuelve
 # el id; el llamador decide cuando recordarlo.
-.cdr_carpeta_asegurar <- function(nombre, token) {
+.cdr_carpeta_asegurar <- function(nombre, token, codigo = "E_DRIVE_FICHAS", status = 409L) {
   q <- sprintf(
     "name = '%s' and mimeType = 'application/vnd.google-apps.folder' and trashed = false",
     gsub("'", "\\\\'", nombre)
@@ -144,7 +148,7 @@
       utils::URLencode(q, reserved = TRUE),
       "&fields=files(id,name)&pageSize=5"
     ),
-    token = token
+    token = token, codigo = codigo, status = status
   )
   existentes <- listado$files %||% list()
   if (length(existentes)) {
@@ -155,11 +159,11 @@
     "https://www.googleapis.com/drive/v3/files?fields=id",
     method = "POST",
     body = list(name = nombre, mimeType = "application/vnd.google-apps.folder"),
-    token = token
+    token = token, codigo = codigo, status = status
   )
   id <- as.character(creado$id %||% "")
   if (!nzchar(id)) {
-    stop_api(409, "E_DRIVE_FICHAS", "Drive no devolvió el id de la carpeta creada.")
+    stop_api(status, codigo, "Drive no devolvió el id de la carpeta creada.")
   }
   id
 }
@@ -264,4 +268,100 @@ collection_drive_publicar <- function(sid, file_id, expected_revision) {
     receipt_id = receipt_id,
     state = collection_state_get(sid)
   )
+}
+
+# ---- El Sheets del operativo telefónico en la carpeta del estudio (ADR 0155 §3, etapa 7) ----------------------------
+#
+# "Generar y subir a Drive" en Material crea el libro de barrido (y la base de supervisión de un corte con el libro
+# aparte) como Sheets nuevo y lo pasa a la carpeta del estudio, que lleva el nombre declarado en la Ficha del estudio.
+# Mismo token y mismo scope `drive.file` que las fichas: un token viejo da E_DRIVE_SCOPE en la búsqueda de la carpeta,
+# antes de crear ningún documento.
+#
+# Orden: carpeta, spreadsheets.create, files.update (addParents). El libro de barrido se guarda apenas existe, antes
+# del traslado: si el traslado falla, "Volver a generar" retoma ese documento y vuelve a intentar moverlo.
+
+.CDR_TELEFONICA_FALLO <- "E_COLLECTION_TELEFONICA_DRIVE"
+
+# El nombre de la carpeta: el del estudio en la Ficha (o el antiguo `estudio$nombre`). Sin él no se crea nada: una
+# carpeta con un nombre inventado sería una carpeta que nadie encuentra.
+.cdr_estudio_nombre <- function(s) {
+  nombre <- .limpieza_estudio_nombre(s)
+  if (is.null(nombre)) {
+    stop_api(422, "E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO",
+             "Falta el nombre del estudio en la Ficha del estudio: la carpeta de Drive lleva ese nombre.")
+  }
+  nombre
+}
+
+.cdr_token_operativo <- function(que) {
+  tryCatch(.cdr_token(), error = function(e) {
+    stop_api(409, "E_DRIVE_SIN_GOOGLE",
+             sprintf("No hay conexión con Google: conecta la cuenta del operativo para crear %s en el Drive del estudio.", que))
+  })
+}
+
+.cdr_url_carpeta <- function(id) sprintf("https://drive.google.com/drive/folders/%s", id)
+
+#' La carpeta del estudio en Drive: la que ya se recordó o la que se busca (o crea) con el nombre de la Ficha.
+#' @keywords internal
+.cdr_carpeta_del_estudio <- function(s, token, recordada = NULL) {
+  nombre <- .cdr_estudio_nombre(s)
+  id <- as.character((recordada %||% list())$id %||% "")[1]
+  if (is.na(id) || !nzchar(id) || !identical(as.character(recordada$nombre %||% "")[1], nombre)) {
+    id <- .cdr_carpeta_asegurar(nombre, token, codigo = .CDR_TELEFONICA_FALLO, status = 502L)
+  }
+  list(id = id, nombre = nombre, url = .cdr_url_carpeta(id))
+}
+
+.cdr_google_json <- function(url, token, method = "GET", body = NULL, servicio = "Drive") {
+  .cdr_drive_json(url, method = method, body = body, token = token, codigo = .CDR_TELEFONICA_FALLO, status = 502L,
+                  servicio = servicio)
+}
+
+#' Crea un Sheets vacío (spreadsheets.create). Devuelve su id, su URL y el `sheetId` de la pestaña con la que nace.
+#' @keywords internal
+.cdr_sheets_crear <- function(titulo, token) {
+  creado <- .cdr_google_json("https://sheets.googleapis.com/v4/spreadsheets", token, method = "POST",
+                             body = list(properties = list(title = titulo, locale = "es_PE")), servicio = "Google Sheets")
+  id <- as.character(creado$spreadsheetId %||% "")[1]
+  if (is.na(id) || !nzchar(id)) {
+    stop_api(502, .CDR_TELEFONICA_FALLO, "Google creó el documento pero no devolvió su identificador.")
+  }
+  inicial <- ((creado$sheets %||% list())[[1]] %||% list())$properties$sheetId
+  list(spreadsheet_id = id, url = sprintf("https://docs.google.com/spreadsheets/d/%s/edit", id),
+       hoja_inicial = if (is.null(inicial)) NULL else as.integer(inicial))
+}
+
+#' Pasa un archivo a la carpeta (files.update con addParents, quitando las carpetas donde estaba).
+#' @keywords internal
+.cdr_mover_a_carpeta <- function(file_id, carpeta_id, token) {
+  archivo <- paste0("https://www.googleapis.com/drive/v3/files/", utils::URLencode(file_id, reserved = TRUE))
+  previos <- unlist(.cdr_google_json(paste0(archivo, "?fields=parents"), token)$parents %||% list())
+  .cdr_google_json(paste0(archivo, "?addParents=", utils::URLencode(carpeta_id, reserved = TRUE),
+                          if (length(previos)) paste0("&removeParents=", utils::URLencode(paste(previos, collapse = ","), reserved = TRUE)),
+                          "&fields=id,parents"),
+                   token, method = "PATCH", body = stats::setNames(list(), character(0)))
+  invisible(TRUE)
+}
+
+#' Crea el Sheets y lo pasa a la carpeta en un paso (base de supervisión). El libro de barrido usa las dos piezas por
+#' separado para guardar el documento entre una y otra.
+#' @keywords internal
+.cdr_sheets_crear_en_carpeta <- function(titulo, carpeta_id, token) {
+  doc <- .cdr_sheets_crear(titulo, token)
+  .cdr_mover_a_carpeta(doc$spreadsheet_id, carpeta_id, token)
+  doc
+}
+
+# La pestaña vacía con la que nace el documento recién creado ("Hoja 1") se quita después de sembrar, para que quien
+# abra el libro no caiga en una hoja en blanco. Sólo se llama sobre un documento que esta misma operación creó. Si
+# Google no la quita, se avisa: el documento sirve igual.
+.cdr_sheets_quitar_hoja_inicial <- function(spreadsheet_id, sheet_id) {
+  if (is.null(sheet_id)) return(list())
+  ok <- tryCatch({
+    .monitoreo_sheets_batch_update(spreadsheet_id, list(list(deleteSheet = list(sheetId = sheet_id))))
+    TRUE
+  }, error = function(e) conditionMessage(e))
+  if (isTRUE(ok)) return(list())
+  list(sprintf("Quedó la pestaña vacía con la que nace el documento porque Google no permitió quitarla (%s); se puede borrar a mano.", ok))
 }

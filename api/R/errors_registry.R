@@ -712,6 +712,8 @@ errores_registrados <- function() {
     "E_DRIVE_FICHAS",                                         "collection_drive.R",                "409",
     "E_DRIVE_SCOPE",                                          "collection_drive.R",                "409",
     "E_DRIVE_SIN_GOOGLE",                                     "collection_drive.R",                "409",
+    "E_COLLECTION_TELEFONICA_DRIVE",                         "collection_drive.R",                "502",
+    "E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO",             "collection_drive.R",                "422",
     "E_GIT_FAILED",                                          "dashboard_publish.R",               "indirecto",
     "E_GOOGLE_SHEETS",                                       "router_monitoreo.R",                "400",
     # Gráficos › Cobertura por categorías de una variable (ADR 0140).

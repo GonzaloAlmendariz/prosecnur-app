@@ -27,3 +27,16 @@ test_that("otro documento, aunque sea fuente con otro rol, pasa", {
   expect_true(monitoreo_guarda_destino_no_barrido(sesion_con_barrido(), "UNIVERSO9"))
   expect_true(monitoreo_guarda_destino_no_barrido(list(), "BARRIDO123"))
 })
+
+test_that("el barrido que entrega Material también se protege, aunque Monitoreo no lo haya sincronizado ni conectado", {
+  # ADR 0155 §3, etapa 7: Monitoreo lee ese documento como fuente virtual, que no está en `monitoreo_sources`.
+  s <- list(material_telefonica_sheets = list(spreadsheet_id = "LIBRO1", pestanas = list("telefonica.principal" = "Barrido")))
+  err <- tryCatch(monitoreo_guarda_destino_no_barrido(s, "https://docs.google.com/spreadsheets/d/LIBRO1/edit", "el ejecutivo"),
+                  api_error = function(e) e)
+  expect_s3_class(err, "api_error")
+  expect_identical(err$code, "E_MONITOREO_DESTINO_ES_BARRIDO")
+  # Recién creado en Drive y todavía sin sembrar (sin pestañas) ya es el barrido.
+  expect_error(monitoreo_guarda_destino_no_barrido(list(material_telefonica_sheets = list(spreadsheet_id = "LIBRO1")), "LIBRO1"),
+               class = "api_error")
+  expect_true(monitoreo_guarda_destino_no_barrido(s, "CONTROL456"))
+})

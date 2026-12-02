@@ -347,11 +347,7 @@ collection_telefonica_supervision_excel <- function(sid, campaign_id = NULL, cor
 #' @keywords internal
 collection_telefonica_supervision_sheets <- function(sid, campaign_id = NULL, corte = NULL, enlace = NULL) {
   x <- .mts_contexto_base(sid, campaign_id, corte)
-  barrido_id <- .mtf_txt((x$s$material_telefonica_sheets %||% list())$spreadsheet_id)
-  if (!nzchar(barrido_id)) {
-    stop_api(409, "E_COLLECTION_SUPERVISION_SHEETS_SIN_BARRIDO",
-             "Primero se construye el barrido en su Sheets (Telefónica, Barrido): la supervisión trae de ahí nombre y teléfono.")
-  }
+  barrido_id <- .mts_barrido_id(x$s)
   pedido <- .monitoreo_extract_spreadsheet_id(.mtf_txt(enlace))
   if (identical(x$cfg$libro, "dentro")) {
     if (nzchar(pedido) && !identical(pedido, barrido_id)) {
@@ -379,6 +375,36 @@ collection_telefonica_supervision_sheets <- function(sid, campaign_id = NULL, co
   .mts_marcar_generada(sid, x$id, x$k$id, generada, spreadsheet_id = if (identical(x$cfg$libro, "aparte")) id)
   list(ok = TRUE, campaign_id = x$id, corte = x$k$id, libro = x$cfg$libro, spreadsheet_id = id, url = .mss_url(id),
        pestana = x$pestana, hojas = hojas, generada = generada)
+}
+
+.mts_barrido_id <- function(s) {
+  id <- .mtf_txt((s$material_telefonica_sheets %||% list())$spreadsheet_id)
+  if (!nzchar(id)) {
+    stop_api(409, "E_COLLECTION_SUPERVISION_SHEETS_SIN_BARRIDO",
+             "Primero se construye el barrido en su Sheets (Telefónica, Barrido): la supervisión trae de ahí nombre y teléfono.")
+  }
+  id
+}
+
+#' "Generar y subir a Drive" de la base de un corte (ADR 0155 §3, etapa 7). Con el libro aparte y sin documento de
+#' supervisión, lo crea como Sheets nuevo en la carpeta del estudio en Drive y siembra ahí la pestaña del corte; con
+#' documento (creado o pegado) o con el libro dentro, siembra lo que falte como siempre, sin crear otro.
+#' @keywords internal
+collection_telefonica_supervision_sheets_generar <- function(sid, campaign_id = NULL, corte = NULL) {
+  x <- .mts_contexto_base(sid, campaign_id, corte)  # sin selección de Monitoreo falla antes de crear nada
+  .mts_barrido_id(x$s)
+  if (!identical(x$cfg$libro, "aparte") || nzchar(x$cfg$spreadsheet_id)) {
+    return(c(collection_telefonica_supervision_sheets(sid, x$id, x$k$id), list(creado = FALSE, carpeta = NULL, avisos = list())))
+  }
+  token <- .cdr_token_operativo("la base de supervisión")
+  carpeta <- .cdr_carpeta_del_estudio(x$s, token, recordada = (x$s$material_telefonica_sheets %||% list())$carpeta)
+  doc <- .cdr_sheets_crear_en_carpeta(sprintf("Base de supervisión de %s (%s)", x$name, carpeta$nombre), carpeta$id, token)
+  # Se recuerda antes de sembrar, como el barrido: un segundo intento completa este documento y no crea otro.
+  cfg <- x$cfg
+  cfg$spreadsheet_id <- doc$spreadsheet_id
+  .mts_guardar(sid, x$id, .mts_a_guardar(cfg))
+  r <- collection_telefonica_supervision_sheets(sid, x$id, x$k$id)
+  c(r, list(creado = TRUE, carpeta = carpeta, avisos = .cdr_sheets_quitar_hoja_inicial(doc$spreadsheet_id, doc$hoja_inicial)))
 }
 
 # ---- Para Monitoreo ---------------------------------------------------------------------------------------

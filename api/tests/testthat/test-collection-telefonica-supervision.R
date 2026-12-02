@@ -371,3 +371,38 @@ test_that("HTTP: GET de cortes y de casos, PUT con 422 y 409", {
   expect_equal(vieja$status, 409)
   expect_identical(vieja$body$error$code, "E_COLLECTION_TELEFONICA_SUPERVISION_STALE")
 })
+
+test_that("libro aparte sin documento: generar crea el Sheets de supervisión en la carpeta del estudio y lo siembra", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "planner", list(schema = PLANNER_SCHEMA, revision = 1L, declarado_en = list(estudio = "2026-12-01T09:00:00Z"),
+                                   estudio = list(nombre = "DCI de prueba")))
+  e <- .tsup_doble()
+  llamadas <- list()
+  local_mocked_bindings(
+    .cdr_token = function() "token-prueba",
+    .monitoreo_google_api_once = function(url, method = "GET", body = NULL, token = NULL) {
+      llamadas[[length(llamadas) + 1L]] <<- list(url = url, method = method, body = body)
+      if (startsWith(url, "https://www.googleapis.com/drive/v3/files?q=")) return(list(status_code = 200L, parsed = list(files = list(list(id = "CARPETA1")))))
+      if (identical(url, "https://sheets.googleapis.com/v4/spreadsheets")) {
+        return(list(status_code = 200L, parsed = list(spreadsheetId = "SUP1", sheets = list(list(properties = list(sheetId = 0L))))))
+      }
+      if (grepl("fields=parents$", url)) return(list(status_code = 200L, parsed = list(parents = list("RAIZ0"))))
+      list(status_code = 200L, parsed = list(id = "SUP1"))
+    }
+  )
+  r <- collection_telefonica_supervision_sheets_generar(sid, .tsup_tel, "corte-2026-11-23")
+  expect_true(r$creado)
+  expect_identical(r$spreadsheet_id, "SUP1")
+  expect_identical(r$carpeta$id, "CARPETA1")  # la carpeta que ya existía, sin crear otra
+  expect_identical(llamadas[[2]]$body$properties$title, "Base de supervisión de Barrido RMS (DCI de prueba)")
+  expect_match(llamadas[[4]]$url, "addParents=CARPETA1&removeParents=RAIZ0", fixed = TRUE)
+  expect_identical(llamadas[[4]]$method, "PATCH")
+  expect_true(all(c("Supervisión Corte I", "Acceso al barrido", "Links") %in% e$tabs$SUP1))
+  expect_identical(collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)$spreadsheet_id, "SUP1")
+  # Segundo corte o segundo intento: el mismo documento, sin crear otro.
+  n <- length(llamadas)
+  r2 <- collection_telefonica_supervision_sheets_generar(sid, .tsup_tel, "corte-2026-11-23")
+  expect_false(r2$creado)
+  expect_identical(r2$spreadsheet_id, "SUP1")
+  expect_length(llamadas, n)
+})

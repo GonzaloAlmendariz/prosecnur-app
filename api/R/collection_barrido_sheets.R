@@ -250,8 +250,10 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   previo <- s$material_telefonica_sheets %||% list()
   pestanas_de <- previo$pestanas %||% list()
   pestanas_de[[hit$entry$id]] <- nombres[["barrido"]]
-  session_set(sid, "material_telefonica_sheets", list(campaign_id = previo$campaign_id %||% hit$entry$id, spreadsheet_id = id,
-                                                      pestanas = pestanas_de, actualizado_en = .collection_now_iso()))
+  # Lo demás que se recuerde del documento (la carpeta de Drive donde se creó) se conserva.
+  previo[c("campaign_id", "spreadsheet_id", "pestanas", "actualizado_en")] <- list(
+    previo$campaign_id %||% hit$entry$id, id, pestanas_de, .collection_now_iso())
+  session_set(sid, "material_telefonica_sheets", previo)
   list(
     ok = TRUE, campaign_id = hit$entry$id, spreadsheet_id = id,
     url = sprintf("https://docs.google.com/spreadsheets/d/%s/edit", id),
@@ -262,4 +264,51 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
     columnas = as.list(pestanas[[nombres[["barrido"]]]]$columnas),
     sin_sensibles = as.list(p$sensibles)
   )
+}
+
+#' "Generar y subir a Drive" (ADR 0155 §3, etapa 7): crea el libro de barrido como Sheets nuevo en la carpeta del
+#' estudio en Drive y lo siembra con lo de siempre.
+#'
+#' Si el estudio ya tiene su documento (creado aquí o pegado), "Volver a generar" sólo siembra lo que falte en él: no
+#' crea otro y no borra nada. La carpeta lleva el nombre del estudio de la Ficha y se recuerda junto al documento.
+#'
+#' El documento se guarda apenas existe, antes del traslado a la carpeta (`traslado_pendiente`): si el traslado o la
+#' siembra fallan, el siguiente intento retoma ese mismo documento, lo mueve y lo completa. La pestaña vacía con la que
+#' nace (`hoja_inicial`) se quita después de la primera siembra completa.
+#' @keywords internal
+collection_telefonica_sheets_generar <- function(sid, campaign_id = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  previo <- s$material_telefonica_sheets %||% list()
+  id <- .mtf_txt(previo$spreadsheet_id)
+  creado <- FALSE
+  token <- NULL
+  if (!nzchar(id)) {
+    token <- .cdr_token_operativo("el libro de barrido")
+    carpeta <- .cdr_carpeta_del_estudio(s, token, recordada = previo$carpeta)
+    doc <- .cdr_sheets_crear(sprintf("Libro de barrido (%s)", carpeta$nombre), token)
+    previo[c("spreadsheet_id", "carpeta", "creado_en_drive", "traslado_pendiente", "hoja_inicial")] <- list(
+      doc$spreadsheet_id, carpeta, .collection_now_iso(), TRUE, doc$hoja_inicial)
+    session_set(sid, "material_telefonica_sheets", previo)
+    id <- doc$spreadsheet_id
+    creado <- TRUE
+  }
+  if (isTRUE(previo$traslado_pendiente)) {
+    .cdr_mover_a_carpeta(id, previo$carpeta$id, token %||% .cdr_token_operativo("el libro de barrido"))
+    .mbs_drive_olvidar(sid, "traslado_pendiente")
+  }
+  r <- collection_telefonica_sheets_sembrar(sid, hit$entry$id)
+  inicial <- session_get(sid)$material_telefonica_sheets$hoja_inicial
+  avisos <- list()
+  if (!is.null(inicial)) {
+    avisos <- .cdr_sheets_quitar_hoja_inicial(id, inicial)
+    .mbs_drive_olvidar(sid, "hoja_inicial")
+  }
+  c(r, list(creado = creado, carpeta = session_get(sid)$material_telefonica_sheets$carpeta %||% NULL, avisos = avisos))
+}
+
+.mbs_drive_olvidar <- function(sid, clave) {
+  m <- session_get(sid)$material_telefonica_sheets %||% list()
+  m[[clave]] <- NULL
+  session_set(sid, "material_telefonica_sheets", m)
 }

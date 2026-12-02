@@ -75,7 +75,7 @@ test_that("publicar sube el artefacto, crea la carpeta una vez y sella el estado
 
   testthat::local_mocked_bindings(
     .cdr_token = function() "token-prueba",
-    .cdr_drive_json = function(url, method = "GET", body = NULL, token = NULL) {
+    .cdr_drive_json = function(url, method = "GET", body = NULL, token = NULL, ...) {
       llamadas$json <- c(llamadas$json, list(list(url = url, method = method, body = body)))
       if (grepl("files\\?q=", url)) return(list(files = list()))          # buscar carpeta: no hay
       if (identical(method, "POST")) return(list(id = "carpeta-nueva"))    # crearla
@@ -140,7 +140,7 @@ test_that("un 403 de permisos pide reconectar y no deja NADA escrito", {
   fx <- .cdx_seed_con_artefacto()
   testthat::local_mocked_bindings(
     .cdr_token = function() "token-sin-scope",
-    .cdr_drive_json = function(url, method = "GET", body = NULL, token = NULL) list(files = list(list(id = "carpeta-x"))),
+    .cdr_drive_json = function(url, method = "GET", body = NULL, token = NULL, ...) list(files = list(list(id = "carpeta-x"))),
     .cdr_drive_upload = function(metadata, path, media_type, token) {
       stop_api(409, "E_DRIVE_SCOPE", "La conexión con Google no tiene permiso de Drive: reconecta Google para autorizarlo.")
     }

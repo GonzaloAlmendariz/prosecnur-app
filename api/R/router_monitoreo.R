@@ -931,7 +931,7 @@
   territorial_report_cache_meta <- NULL
   report_scope <- if (isTRUE(include_reports)) .monitoreo_report_scope(report_scope) else "light"
   s <- session_get(sid)
-  sources <- monitoreo_normalize_sources(s$monitoreo_sources %||% list())
+  sources <- monitoreo_fuentes_con_material(s)  # + barrido de Material
   snapshot <- s$monitoreo_snapshot %||% NULL
   # Unidad 3.1: token barato ANTES de anotar/normalizar; hit = derivados cacheados (monitoreo_state_cache.R).
   derived <- monitoreo_state_derived(sid, s, sources)
@@ -3025,7 +3025,7 @@ mount_monitoreo <- function(pr) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)
       s <- session_get(sid)
-      sources <- monitoreo_normalize_sources(s$monitoreo_sources %||% list())
+      sources <- monitoreo_fuentes_con_material(s)  # + barrido de Material
       sources <- Filter(function(src) identical(src$kind, "google_sheets") && isTRUE(src$enabled), sources)
       if (length(parsed$source_ids %||% list())) {
         wanted <- .monitoreo_chr_vec(parsed$source_ids)
@@ -5693,7 +5693,7 @@ mount_monitoreo <- function(pr) {
       parsed <- .monitoreo_parse_body(req)
       sync_mode <- .monitoreo_sync_mode(parsed$sync_mode %||% parsed$syncMode %||% parsed$mode %||% "full")
       s <- session_get(sid)
-      sources <- monitoreo_normalize_sources(s$monitoreo_sources %||% list())
+      sources <- monitoreo_fuentes_con_material(s)  # + barrido de Material
       if (length(parsed$source_ids %||% list())) {
         wanted <- .monitoreo_chr_vec(parsed$source_ids)
         sources <- Filter(function(src) src$id %in% wanted, sources)

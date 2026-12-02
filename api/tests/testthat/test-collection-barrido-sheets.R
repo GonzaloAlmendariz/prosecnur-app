@@ -182,3 +182,164 @@ test_that("con un catálogo propio sin definiciones Información se siembra igua
   info <- Filter(function(d) identical(d$range, "'Información'"), valores)[[1]]$values
   expect_identical(unlist(info[[7]]), c("Efectivo", ""))
 })
+
+# ---- "Generar y subir a Drive" (ADR 0155 §3, etapa 7) ------------------------------------------------------------
+# El doble de Google registra cada llamada al transporte (Drive y la creación del Sheets) y, con `.mbs_doble`, cada
+# pedido de la siembra. Nunca se toca un Drive real.
+
+.mbs_con_estudio <- function(sid, nombre = "DCI de prueba") {
+  session_set(sid, "planner", list(schema = PLANNER_SCHEMA, revision = 1L, declarado_en = list(estudio = "2026-12-01T09:00:00Z"),
+                                   estudio = list(nombre = nombre)))
+  sid
+}
+
+.mbs_drive <- function(sin_scope = FALSE, patch_fallidos = 0L, env = parent.frame()) {
+  e <- new.env()
+  e$llamadas <- list()
+  e$patch_fallidos <- patch_fallidos
+  local_mocked_bindings(
+    .cdr_token = function() "token-prueba",
+    .monitoreo_google_api_once = function(url, method = "GET", body = NULL, token = NULL) {
+      e$llamadas[[length(e$llamadas) + 1L]] <- list(url = url, method = method, body = body)
+      if (sin_scope) {
+        return(list(status_code = 403L, parsed = list(error = list(message = "Request had insufficient authentication scopes."))))
+      }
+      if (startsWith(url, "https://www.googleapis.com/drive/v3/files?q=")) return(list(status_code = 200L, parsed = list(files = list())))
+      if (startsWith(url, "https://www.googleapis.com/drive/v3/files?fields=id")) return(list(status_code = 200L, parsed = list(id = "CARPETA1")))
+      if (identical(url, "https://sheets.googleapis.com/v4/spreadsheets")) {
+        return(list(status_code = 200L, parsed = list(spreadsheetId = "NUEVO1", sheets = list(list(properties = list(sheetId = 0L, title = "Hoja 1"))))))
+      }
+      if (grepl("fields=parents$", url)) return(list(status_code = 200L, parsed = list(parents = list("RAIZ0"))))
+      if (identical(method, "PATCH") && e$patch_fallidos > 0L) {
+        e$patch_fallidos <- e$patch_fallidos - 1L
+        return(list(status_code = 503L, parsed = list(error = list(message = "backendError"))))
+      }
+      list(status_code = 200L, parsed = list(id = "NUEVO1"))
+    },
+    .env = env
+  )
+  e
+}
+
+test_that("generar crea el Sheets en la carpeta del estudio, lo siembra y quita la pestaña con la que nace", {
+  sid <- .mbs_con_estudio(.mbs_sesion()); on.exit(session_delete(sid), add = TRUE)
+  g <- .mbs_doble(existentes = "Hoja 1")
+  d <- .mbs_drive()
+  r <- collection_telefonica_sheets_generar(sid)
+  expect_true(r$creado)
+  expect_identical(r$spreadsheet_id, "NUEVO1")
+  expect_identical(r$carpeta, list(id = "CARPETA1", nombre = "DCI de prueba", url = "https://drive.google.com/drive/folders/CARPETA1"))
+  expect_identical(vapply(r$hojas, `[[`, "", "accion"), rep("sembrada", 4L))
+  metodos <- vapply(d$llamadas, function(x) paste(x$method, sub("\\?.*$", "", x$url)), "")
+  expect_identical(metodos, c(
+    "GET https://www.googleapis.com/drive/v3/files",          # busca la carpeta por nombre
+    "POST https://www.googleapis.com/drive/v3/files",         # la crea
+    "POST https://sheets.googleapis.com/v4/spreadsheets",     # spreadsheets.create
+    "GET https://www.googleapis.com/drive/v3/files/NUEVO1",   # sus carpetas actuales
+    "PATCH https://www.googleapis.com/drive/v3/files/NUEVO1"  # files.update a la carpeta del estudio
+  ))
+  expect_match(utils::URLdecode(d$llamadas[[1]]$url), "name = 'DCI de prueba'", fixed = TRUE)
+  expect_identical(d$llamadas[[2]]$body$name, "DCI de prueba")
+  expect_identical(d$llamadas[[3]]$body$properties$title, "Libro de barrido (DCI de prueba)")
+  expect_match(d$llamadas[[5]]$url, "addParents=CARPETA1&removeParents=RAIZ0", fixed = TRUE)
+  guardado <- session_get(sid)$material_telefonica_sheets
+  expect_identical(guardado$spreadsheet_id, "NUEVO1")
+  expect_identical(guardado$carpeta$id, "CARPETA1")
+  expect_identical(guardado$pestanas[["telefonica.principal"]], "Barrido")
+  borrados <- unlist(lapply(Filter(function(w) identical(w$tipo, "batch"), g$escrituras), function(w) {
+    lapply(Filter(function(q) !is.null(q$deleteSheet), w$requests), function(q) q$deleteSheet$sheetId)
+  }))
+  expect_identical(unname(borrados), 0L)
+  expect_length(r$avisos, 0L)
+
+  # Volver a generar: el mismo documento, sin crear otro, sin un solo pedido de escritura y sin borrar nada.
+  n_drive <- length(d$llamadas); n_sheets <- length(g$escrituras)
+  r2 <- collection_telefonica_sheets_generar(sid)
+  expect_false(r2$creado)
+  expect_identical(r2$spreadsheet_id, "NUEVO1")
+  expect_identical(vapply(r2$hojas, `[[`, "", "accion"), rep("respetada", 4L))
+  expect_length(d$llamadas, n_drive)
+  expect_length(g$escrituras, n_sheets)
+  expect_identical(session_get(sid)$material_telefonica_sheets$carpeta$id, "CARPETA1")
+})
+
+test_that("si el traslado falla, el documento queda guardado y volver a generar lo mueve sin crear otro", {
+  sid <- .mbs_con_estudio(.mbs_sesion()); on.exit(session_delete(sid), add = TRUE)
+  g <- .mbs_doble(existentes = "Hoja 1")
+  d <- .mbs_drive(patch_fallidos = 1L)
+  err <- tryCatch(collection_telefonica_sheets_generar(sid), api_error = function(e) e)
+  expect_identical(err$code, "E_COLLECTION_TELEFONICA_DRIVE")
+  expect_match(conditionMessage(err), "backendError", fixed = TRUE)
+  guardado <- session_get(sid)$material_telefonica_sheets
+  expect_identical(guardado$spreadsheet_id, "NUEVO1")
+  expect_true(guardado$traslado_pendiente)
+  expect_length(g$escrituras, 0L)  # nada sembrado todavía
+  crear <- function() sum(vapply(d$llamadas, function(x) identical(x$url, "https://sheets.googleapis.com/v4/spreadsheets"), TRUE))
+  expect_identical(crear(), 1L)
+
+  r <- collection_telefonica_sheets_generar(sid)
+  expect_identical(crear(), 1L)  # no se creó otro
+  expect_identical(r$spreadsheet_id, "NUEVO1")
+  expect_false(r$creado)
+  patches <- Filter(function(x) identical(x$method, "PATCH"), d$llamadas)
+  expect_length(patches, 2L)
+  expect_match(patches[[2]]$url, "files/NUEVO1?addParents=CARPETA1&removeParents=RAIZ0", fixed = TRUE)
+  expect_identical(vapply(r$hojas, `[[`, "", "accion"), rep("sembrada", 4L))
+  guardado <- session_get(sid)$material_telefonica_sheets
+  expect_null(guardado$traslado_pendiente)
+  expect_null(guardado$hoja_inicial)
+  expect_identical(guardado$carpeta$id, "CARPETA1")
+  borrados <- unlist(lapply(Filter(function(w) identical(w$tipo, "batch"), g$escrituras), function(w) {
+    lapply(Filter(function(q) !is.null(q$deleteSheet), w$requests), function(q) q$deleteSheet$sheetId)
+  }))
+  expect_identical(unname(borrados), 0L)
+})
+
+test_that("un token sin permiso de Drive pide reconectar y no crea ningún documento", {
+  sid <- .mbs_con_estudio(.mbs_sesion()); on.exit(session_delete(sid), add = TRUE)
+  .mbs_doble()
+  d <- .mbs_drive(sin_scope = TRUE)
+  err <- tryCatch(collection_telefonica_sheets_generar(sid), api_error = function(e) e)
+  expect_identical(err$code, "E_DRIVE_SCOPE")
+  expect_false(any(vapply(d$llamadas, function(x) grepl("sheets.googleapis.com", x$url, fixed = TRUE), TRUE)))
+  expect_null(session_get(sid)$material_telefonica_sheets)
+})
+
+test_that("sin nombre del estudio en la Ficha no se crea carpeta ni documento", {
+  sid <- .mbs_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .mbs_doble()
+  d <- .mbs_drive()
+  expect_identical(.mbs_code(collection_telefonica_sheets_generar(sid)), "E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO")
+  expect_length(d$llamadas, 0L)
+})
+
+test_that("un documento pegado a mano se completa al volver a generar: no se crea otro ni se mueve", {
+  sid <- .mbs_con_estudio(.mbs_sesion()); on.exit(session_delete(sid), add = TRUE)
+  g <- .mbs_doble(existentes = "Barrido")
+  d <- .mbs_drive()
+  collection_telefonica_sheets_sembrar(sid, enlace = "PEGADO1")
+  r <- collection_telefonica_sheets_generar(sid)
+  expect_false(r$creado)
+  expect_identical(r$spreadsheet_id, "PEGADO1")
+  expect_null(r$carpeta)
+  expect_length(d$llamadas, 0L)
+})
+
+test_that("HTTP: POST /sheets/drive genera y responde el documento y su carpeta", {
+  sid <- .mbs_con_estudio(.mbs_sesion()); on.exit(session_delete(sid), add = TRUE)
+  .mbs_doble(existentes = "Hoja 1")
+  .mbs_drive()
+  pr <- mount_telefonica_drive(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))
+  body <- '{"id": "telefonica.principal"}'
+  raw_body <- charToRaw(body)
+  input <- list(read = function(...) raw_body, rewind = function() invisible(0), read_lines = function(...) body)
+  req <- as.environment(list(REQUEST_METHOD = "POST", PATH_INFO = "/api/recopiladores/campaigns/telefonica/sheets/drive",
+                             QUERY_STRING = "", CONTENT_TYPE = "application/json", HTTP_X_PULSO_SESSION = sid,
+                             HEADERS = c(`x-pulso-session` = sid), rook.input = input))
+  res <- pr$call(req)
+  out <- jsonlite::fromJSON(as.character(res$body), simplifyVector = FALSE)
+  expect_identical(as.integer(res$status), 200L)
+  expect_true(out$creado)
+  expect_identical(out$url, "https://docs.google.com/spreadsheets/d/NUEVO1/edit")
+  expect_identical(out$carpeta$url, "https://drive.google.com/drive/folders/CARPETA1")
+})

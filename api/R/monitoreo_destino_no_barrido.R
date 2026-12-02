@@ -4,7 +4,7 @@
 # de barrido no la de control». Lo que Monitoreo publica —pestañas internas,
 # ejecutivo, reporte a cliente, rondas de supervisión— no puede caer en el
 # Sheets que se comparte con campo. Se compara el documento destino con cada
-# fuente conectada con rol `barrido`.
+# fuente conectada con rol `barrido` y con el barrido que guarda Material.
 
 #' Ids de los documentos conectados como fuente de barrido.
 #' @keywords internal
@@ -18,7 +18,7 @@
 
 #' Se niega a publicar en un documento conectado como fuente de barrido.
 #'
-#' @param s la sesión (lee `monitoreo_sources`).
+#' @param s la sesión (lee `monitoreo_sources` y `material_telefonica_sheets`).
 #' @param spreadsheet_id el destino que se va a escribir.
 #' @param que qué se iba a publicar, para el mensaje.
 #' @return invisible(TRUE) si el destino no es un barrido.
@@ -26,7 +26,10 @@
 monitoreo_guarda_destino_no_barrido <- function(s, spreadsheet_id, que = "la base de control") {
   destino <- .monitoreo_extract_spreadsheet_id(.monitoreo_scalar(spreadsheet_id, ""))
   if (!nzchar(destino)) return(invisible(TRUE))
-  if (destino %in% .monitoreo_documentos_de_barrido((s %||% list())$monitoreo_sources)) {
+  # También el documento que Material guarda como barrido: Monitoreo lo lee como fuente virtual sin que esté en
+  # `monitoreo_sources` (monitoreo_fuente_desde_material.R), y desde que se crea en Drive ya es el de campo.
+  de_material <- .monitoreo_extract_spreadsheet_id(.monitoreo_scalar(((s %||% list())$material_telefonica_sheets %||% list())$spreadsheet_id, ""))
+  if (destino %in% c(.monitoreo_documentos_de_barrido((s %||% list())$monitoreo_sources), de_material[nzchar(de_material)])) {
     stop_api(
       409, "E_MONITOREO_DESTINO_ES_BARRIDO",
       sprintf(paste(

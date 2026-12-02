@@ -149,6 +149,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_recopiladores(pr)
     pr <- mount_telefonica_base_cliente(pr)    # ADR 0156: base del cliente y rondas; fuera del modo público
     pr <- mount_telefonica_supervision(pr)     # ADR 0155 §2: cortes y base del supervisor; fuera del modo público
+    pr <- mount_telefonica_drive(pr)           # ADR 0155 §3: generar y subir a Drive; fuera del modo público
     pr <- mount_recopiladores_seguimiento(pr)   # Correo › Seguimiento: archivar, prueba de horarios, correo personal
     pr <- mount_recopiladores_medicion(pr)      # Correo › Seguimiento: flujo de respuesta y medición de las pruebas
     pr <- mount_monitoreo(pr)
