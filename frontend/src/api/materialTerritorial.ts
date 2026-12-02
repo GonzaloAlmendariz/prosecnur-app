@@ -719,10 +719,14 @@ export async function apiMaterialTerritorialGuardarFormatos(
   );
 }
 
-/** `conteo` es la hoja por zona de un territorial por cuotas (ADR 0125 §2); el backend la niega en UMP. */
-export type PiezaDePapel = "ruteo" | "consolidados" | "conteo";
+/**
+ * `conteo` es la hoja por zona de un territorial por cuotas (ADR 0125 §2); el backend la niega en UMP.
+ * `leeme` es el LEEME de impresión de toda la campaña (Markdown): no se pide por UMP.
+ */
+export type PiezaDePapel = "ruteo" | "consolidados" | "conteo" | "leeme";
 
-export type HojaDePapel = { file_id: string; filename: string; umps: number; paginas: number } & CamposDeEntregable;
+/** `umps` y `paginas` son null cuando la pieza no las trae (el LEEME no es una hoja por unidad). */
+export type HojaDePapel = { file_id: string; filename: string; umps: number | null; paginas: number | null } & CamposDeEntregable;
 
 export async function apiMaterialTerritorialPapel(
   campaignId: string,
@@ -739,6 +743,6 @@ export async function apiMaterialTerritorialPapel(
   const o = esRegistro(r) ? r : {};
   const file_id = texto(o.file_id);
   if (!file_id) throw new Error("El backend no devolvió la hoja.");
-  return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), umps: entero(o.umps), paginas: entero(o.paginas) };
+  return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), umps: enteroONulo(o.umps), paginas: enteroONulo(o.paginas) };
 }
 

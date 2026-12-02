@@ -73,3 +73,19 @@ collection_territorial_leeme_markdown <- function(modelo) {
           "| N.º | Documento | Páginas | Cómo se imprime | Cantidad |", "|---|---|---|---|---|", tabla, ""),
         collapse = "\n")
 }
+
+#' El LEEME como archivo descargable: Markdown en UTF-8, como el `LEEME_impresion.md` que imita, registrado
+#' en el kit de entregables (kind `material_leeme`). Es de toda la campaña; pedirlo por UMP es un error.
+#' @keywords internal
+collection_territorial_leeme_archivo <- function(sid, campaign_id = NULL, unidad = NULL) {
+  if (nzchar(.mtp_txt(unidad))) {
+    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "El LEEME de impresión es de toda la campaña: no se pide por UMP.",
+             details = list(pieza = "leeme", unidad = .mtp_txt(unidad)))
+  }
+  modelo <- collection_territorial_leeme_modelo(sid, campaign_id)
+  path <- tempfile(fileext = ".md")
+  writeBin(charToRaw(enc2utf8(collection_territorial_leeme_markdown(modelo))), path)
+  meta <- .register_output_file(sid, "material_leeme", path)
+  entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
+                            pieza = "leeme"), meta)
+}

@@ -36,7 +36,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
-import { Hash, ListOrdered, Printer, Table2 } from "../../../vendor/lucide-react";
+import { FileText, Hash, ListOrdered, Printer, Table2 } from "../../../vendor/lucide-react";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { MaquetaDeConsolidados, MaquetaDeRuteo } from "./MaquetaDeHoja";
 import { encuestadoresPorUnidad } from "./modeloCuotas";
@@ -218,8 +218,8 @@ export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuo
   );
 }
 
-/** Las hojas por UMP; la de conteo por zona vive en ZonasDeCuotas. */
-type PiezaPorUmp = Exclude<PiezaDePapel, "conteo">;
+/** Las hojas por UMP; la de conteo por zona vive en ZonasDeCuotas y el LEEME es del paquete entero. */
+type PiezaPorUmp = Exclude<PiezaDePapel, "conteo" | "leeme">;
 
 /** Las columnas opcionales de una hoja: se guardan al elegir. */
 function ColumnasDeLaHoja({ pieza, f }: { pieza: PiezaPorUmp; f: Formatos }) {
@@ -288,7 +288,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
         <div key={unidad?.unit_id ?? "vacia"} className="rec-terr-ficha-lamina">
           {unidad ? (
             pieza === "ruteo"
-              ? <MaquetaDeRuteo unidad={unidad} caras={formatos?.caras_ruteo ?? 2} encuestador={quien} extras={formatos?.extras_ruteo} criterio={formatos?.columna_criterio ?? ""} />
+              ? <MaquetaDeRuteo unidad={unidad} caras={formatos?.caras_ruteo ?? 2} encuestador={quien} extras={formatos?.extras_ruteo ?? []} criterio={formatos?.columna_criterio ?? ""} />
               : <MaquetaDeConsolidados unidad={unidad} extras={formatos?.extras_consolidado ?? []} criterio={formatos?.columna_criterio ?? ""} codigos={formatos?.codigos} />
           ) : null}
         </div>
@@ -339,7 +339,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
   );
 }
 
-/** Paquetes: las dos hojas para todas las UMP, en un PDF cada una. */
+/** Paquetes: las dos hojas para todas las UMP, en un PDF cada una, y el LEEME de impresión del paquete. */
 export function HojasDelPaquete({ campaignId, unidades }: ConCampana) {
   const [conReemplazos, setConReemplazos] = useState(false);
   const gen = useGeneracion({ titulo: "Hojas de campo", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
@@ -350,6 +350,10 @@ export function HojasDelPaquete({ campaignId, unidades }: ConCampana) {
   const generar = (pieza: PiezaPorUmp) => {
     const titulo = pieza === "ruteo" ? "Hojas de ruteo" : "Hojas de consolidados";
     void gen.ejecutar(() => apiMaterialTerritorialPapel(campaignId, pieza, { alcance: conReemplazos ? "todas" : "titulares" }), { titulo });
+  };
+  // El LEEME es de toda la campaña: no depende del interruptor de reemplazos (los nombra aparte).
+  const generarLeeme = () => {
+    void gen.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "leeme"), { titulo: "LEEME de impresión", formato: "md", articulo: "el" });
   };
   return (
     <Panel
@@ -365,6 +369,9 @@ export function HojasDelPaquete({ campaignId, unidades }: ConCampana) {
         </PulsoButton>
         <PulsoButton variant="secondary" size="sm" disabled={!total || generando || unidades.stale} onClick={() => generar("consolidados")}>
           <Printer size={14} aria-hidden /> Hojas de consolidados
+        </PulsoButton>
+        <PulsoButton variant="secondary" size="sm" disabled={!titulares || generando || unidades.stale} onClick={generarLeeme}>
+          <FileText size={14} aria-hidden /> LEEME de impresión
         </PulsoButton>
       </div>
       <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />

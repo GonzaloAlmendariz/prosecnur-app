@@ -65,6 +65,7 @@
   "material_ruteo|Hoja de ruteo|mc|0|1",
   "material_consolidados|Hoja de consolidados|mc|0|1",
   "material_conteo|Hoja de conteo|mc|0|1",
+  "material_leeme|LEEME de impresión|mc|0|1",
   "mail_revision|Correos para revisar|mc|0|1",
   "mail_textos|Textos de los correos|mc|0|1",
   "collection_mail_zip|Correo para Mailchimp|mc|0|1",

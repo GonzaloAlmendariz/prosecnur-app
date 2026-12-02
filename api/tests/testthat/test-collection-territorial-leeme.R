@@ -43,3 +43,41 @@ test_that("el LEEME no inventa: sin muestra enviada falla con el error de la cam
   code <- tryCatch({ collection_territorial_leeme_modelo(sid); NA_character_ }, api_error = function(e) e$code)
   expect_identical(code, "E_COLLECTION_TERRITORIAL_SIN_FUENTE")
 })
+
+test_that("pieza leeme: el LEEME sale como archivo Markdown registrado, con el texto del modelo", {
+  sid <- .mtl_sesion(); on.exit(session_delete(sid), add = TRUE)
+  r <- collection_territorial_papel(sid, pieza = "leeme")
+  expect_identical(r$pieza, "leeme")
+  expect_true(nzchar(r$file_id))
+  expect_true(all(c("modulo", "rotulo", "guardado_en", "aviso_guardado", "size") %in% names(r)))  # ADR 0133
+  expect_identical(r$rotulo, "LEEME de impresión")
+  expect_identical(r$modulo, "Material de campo")
+  expect_match(r$filename, "_LEEME_de_impresion_\\d{2}_\\d{2}_\\d{2}\\.md$")
+  meta <- session_get(sid)$files[[r$file_id]]
+  expect_identical(meta$kind, "material_leeme")
+  expect_identical(mime::guess_type(meta$path), "text/markdown")
+  expect_identical(r$size, as.integer(file.info(meta$path)$size))
+  # El archivo es el texto del modelo, en UTF-8 y sin cambiar una coma.
+  txt <- rawToChar(readBin(meta$path, "raw", file.info(meta$path)$size)); Encoding(txt) <- "UTF-8"
+  expect_identical(txt, collection_territorial_leeme_markdown(collection_territorial_leeme_modelo(sid)))
+  expect_match(txt, "| 01 | Fichas por UMP |", fixed = TRUE)
+  expect_match(txt, "| 03 | Hoja de consolidados |", fixed = TRUE)
+})
+
+test_that("pieza leeme: es de toda la campaña; pedirla por UMP es un error y no una hoja de otra cosa", {
+  sid <- .mtl_sesion(); on.exit(session_delete(sid), add = TRUE)
+  u <- .mta_unidades(.mcamp_territorial_envio(session_get(sid), "field"))[[1]]$unit_id
+  e <- tryCatch({ collection_territorial_papel(sid, pieza = "leeme", unidad = u); NULL }, api_error = function(e) e)
+  expect_identical(e$code, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA")
+  expect_match(conditionMessage(e), "toda la campaña", fixed = TRUE)
+})
+
+test_that("HTTP: POST papel con pieza leeme devuelve el archivo registrado", {
+  sid <- .mtl_sesion(); on.exit(session_delete(sid), add = TRUE)
+  pr <- mount_recopiladores(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))
+  r <- .hre_call(pr, sid, "POST", "/api/recopiladores/campaigns/territorial/papel",
+                 body = .hre_json(list(id = "territorial.principal", pieza = "leeme")))
+  expect_identical(r$status, 200L)
+  expect_true(nzchar(r$body$file_id))
+  expect_identical(session_get(sid)$files[[r$body$file_id]]$kind, "material_leeme")
+})

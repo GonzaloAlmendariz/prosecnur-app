@@ -67,6 +67,25 @@ test_that("lo guardado de otra campaña o sin schema se lee con los valores por 
   expect_identical(collection_territorial_formatos_get(sid)$codigos[[2]]$rotulo, "Vivienda desocupada")
 })
 
+# "SUP. (Sí / No)" salió de leer mal el "Cursa estudios sup." de Ser Adolescente: no es una marca de
+# supervisión, así que la hoja de ruteo no la lleva salvo que el estudio la elija.
+test_that("la columna SUP. del ruteo no sale por defecto, tampoco en un guardado sin la clave, y se conserva si se eligió", {
+  sid <- .mtf_sesion(); on.exit(session_delete(sid), add = TRUE)
+  expect_identical(collection_territorial_formatos_get(sid)$extras_ruteo, list())
+  campana <- collection_territorial_formatos_get(sid)$campaign_id
+  s <- session_get(sid)
+  s$material_territorial_formatos <- list(schema = "material_territorial_formatos/v1", campaign_id = campana,
+                                          rotulos = list(`2` = "X"), revision = 3L)
+  .session_env[[sid]] <- s
+  anterior <- collection_territorial_formatos_get(sid)
+  expect_identical(anterior$codigos[[2]]$rotulo, "X")
+  expect_identical(anterior$extras_ruteo, list())
+  elegida <- collection_territorial_formatos_put(sid, extras_ruteo = list("supervision"))
+  expect_identical(unlist(elegida$extras_ruteo), "supervision")
+  expect_identical(unlist(collection_territorial_formatos_get(sid)$extras_ruteo), "supervision")
+  expect_true("supervision" %in% vapply(elegida$extras_ruteo_disponibles, `[[`, "", "id"))
+})
+
 test_that("HTTP: GET y PUT de los formatos", {
   sid <- .mtf_sesion(); on.exit(session_delete(sid), add = TRUE)
   pr <- mount_recopiladores(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))

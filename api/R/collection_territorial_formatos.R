@@ -32,8 +32,10 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
 .MTF_ROTULO_MAX <- 60L
 # Columnas opcionales del registro de la hoja de consolidados (acogida las usa; Ser Adolescente no).
 .MTF_EXTRAS_CONSOLIDADO <- c(manzana = "Mz.", nse = "NSE", hora_final = "Hora final")
-# Columnas opcionales de la hoja de ruteo: la de seguimiento de ACNUR lleva «MZ» y el número de
-# encuesta; la de Ser Adolescente, «SUP. (Sí / No)» (que sale por defecto, como antes).
+# Columnas opcionales de la hoja de ruteo: la de seguimiento de ACNUR lleva "MZ" y el número de
+# encuesta. "SUP. (Sí / No)" no sale por defecto: nació de leer como supervisión el "Cursa estudios
+# sup." de Ser Adolescente, que es el criterio de elegibilidad (`columna_criterio`). Queda elegible
+# para el estudio que sí anote la supervisión en el ruteo.
 .MTF_EXTRAS_RUTEO <- c(manzana = "Mz.", cuestionario = "N.º de encuesta", supervision = "SUP. (Sí / No)")
 .MTF_CRITERIO_MAX <- 40L
 
@@ -46,7 +48,7 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
 .mtf_guardado <- function(s, campaign_id) {
   x <- s$material_territorial_formatos
   base <- list(rotulos = as.list(.MTF_ROTULOS_DEFECTO), con_99 = TRUE, columna_criterio = "", caras_ruteo = 2L,
-               extras_consolidado = list(), extras_ruteo = list("supervision"), revision = 0L)
+               extras_consolidado = list(), extras_ruteo = list(), revision = 0L)
   if (!is.list(x) || !identical(.mtf_txt(x$schema), MATERIAL_TERRITORIAL_FORMATOS_SCHEMA) ||
       !identical(.mtf_txt(x$campaign_id), campaign_id)) return(base)
   rot <- base$rotulos
@@ -60,8 +62,8 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
        columna_criterio = if (nchar(crit) <= .MTF_CRITERIO_MAX) crit else "",
        caras_ruteo = if (!is.na(caras) && caras %in% c(1L, 2L)) caras else 2L,
        extras_consolidado = as.list(intersect(names(.MTF_EXTRAS_CONSOLIDADO), as.character(unlist(x$extras_consolidado)))),
-       # Sin la clave (guardado anterior) vale el defecto, con SUP.
-       extras_ruteo = if (is.null(x$extras_ruteo)) list("supervision") else as.list(intersect(names(.MTF_EXTRAS_RUTEO), as.character(unlist(x$extras_ruteo)))),
+       # Sin la clave (guardado anterior) vale el defecto, sin columnas opcionales; lo elegido se conserva.
+       extras_ruteo = as.list(intersect(names(.MTF_EXTRAS_RUTEO), as.character(unlist(x$extras_ruteo)))),
        revision = max(0L, suppressWarnings(as.integer(.mtf_txt(x$revision))), na.rm = TRUE))
 }
 

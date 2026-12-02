@@ -8,7 +8,8 @@
 # app no los guarda (arquitectura de campo §11). La hoja del encuestador sólo muestra su
 # código y su nombre, nunca un DNI.
 
-.MTP_PIEZAS <- c("ruteo", "consolidados", "conteo")  # conteo: sólo cuotas (collection_territorial_papel_conteo.R)
+# conteo: sólo cuotas (collection_territorial_papel_conteo.R); leeme: el de toda la campaña (collection_territorial_leeme.R)
+.MTP_PIEZAS <- c("ruteo", "consolidados", "conteo", "leeme")
 .MTP_ALCANCES <- c("titulares", "todas")
 
 .mtp_txt <- function(x) if (is.null(x) || !length(x) || is.na(x[[1]])) "" else as.character(x[[1]])
@@ -462,8 +463,8 @@
   crit <- .mtp_columna_criterio(f$columna_criterio)
   # Columnas de la hoja real de Ser Adolescente (03_Hoja_de_ruteo): N°, dirección, N.º de la vivienda,
   # resultado, participante, edad, sexo y el criterio del estudio. Opcionales (formatos, extras_ruteo):
-  # "Mz." y el número de encuesta de la hoja de seguimiento de ACNUR, y SUP. (Sí / No).
-  ex <- unlist(f$extras_ruteo %||% list("supervision"))
+  # "Mz." y el número de encuesta de la hoja de seguimiento de ACNUR, y SUP. (Sí / No) sólo si el estudio la elige.
+  ex <- unlist(f$extras_ruteo %||% list())
   # El 99 se anota por manzana en la hoja de consolidados, no por visita: el recuadro no lo lleva.
   codigos <- Filter(function(k) !identical(k$grupo, "manzana"), f$codigos)
   fila_h <- .mtp_py(12.4, geo)  # unas 47 a 49 filas en la cara 1 y 57 a 58 en la 2, según la cabecera; la hoja real llega a 105
@@ -586,14 +587,18 @@
 
 #' PDF de la hoja de ruteo o de consolidados de la campaña territorial (D1).
 #' Sin `unidad`, una por UMP titular (`alcance = "todas"` suma los reemplazos).
+#' `pieza = "leeme"` entrega el LEEME de impresión de toda la campaña (Markdown, sin `unidad`).
 #' @keywords internal
 collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo", unidad = NULL, alcance = "titulares") {
   pieza <- .mtp_txt(pieza); alcance <- .mtp_txt(alcance)
   if (!nzchar(alcance)) alcance <- "titulares"
   if (!pieza %in% .MTP_PIEZAS || !alcance %in% .MTP_ALCANCES) {
-    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La hoja pedida no existe: es \"ruteo\", \"consolidados\" o \"conteo\".",
+    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA",
+             "La hoja pedida no existe: es \"ruteo\", \"consolidados\", \"conteo\" o \"leeme\".",
              details = list(pieza = pieza, alcance = alcance))
   }
+  # El LEEME describe el paquete entero y lee sus propias cabeceras: no pasa por el contexto de una UMP.
+  if (identical(pieza, "leeme")) return(collection_territorial_leeme_archivo(sid, campaign_id, unidad))
   ctx <- .mtp_contexto(sid, campaign_id, unidad, alcance)
   if (identical(pieza, "conteo") && !all(vapply(ctx$cabeceras, function(c) is.list(c$cuotas), TRUE))) {
     stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La hoja de conteo es de un territorial por cuotas: esta muestra se envió por UMP.",
