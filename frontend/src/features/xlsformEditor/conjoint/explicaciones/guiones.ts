@@ -3,7 +3,7 @@
 // el que acompaña a la animación y el que reusan el manual y el PPT de capacitación. `termino` marca la primera vez
 // que aparece un término del oficio, que se define en esa misma frase.
 
-export type TipoExperimento = "pares" | "vinetas" | "versiones" | "lista" | "respaldo" | "orden" | "tratamiento" | "maxdiff" | "aleatorizada";
+export type TipoExperimento = "pares" | "vinetas" | "versiones" | "lista" | "respaldo" | "orden" | "tratamiento" | "maxdiff";
 
 export type PasoGuion = { titulo: string; texto: string; termino?: string };
 export type Guion = { titulo: string; pasos: PasoGuion[] };
@@ -43,7 +43,7 @@ export const GUIONES: Record<TipoExperimento, Guion> = {
     titulo: "Lista",
     pasos: [
       { titulo: "Asignación al azar", texto: "Cada encuestado cae al azar en uno de dos grupos: control o tratamiento." },
-      { titulo: "Una lista por grupo", texto: "Control ve cuatro afirmaciones. Tratamiento ve las mismas cuatro y una quinta: la afirmación sensible, la conducta que se quiere medir.", termino: "afirmación sensible" },
+      { titulo: "Una lista por grupo", texto: "Control ve cuatro afirmaciones. Tratamiento ve las mismas cuatro y una quinta, \"Ofrecí dinero a un funcionario\": la afirmación sensible, la conducta que se quiere medir.", termino: "afirmación sensible" },
       { titulo: "Respuesta: un número", texto: "Cada persona dice cuántas afirmaciones son ciertas para ella, no cuáles. Así nadie sabe si contó la quinta." },
       { titulo: "Promedio por grupo", texto: "Control promedia 2.1 afirmaciones; tratamiento, 2.4." },
       { titulo: "Estimación", texto: "Las cuatro comunes pesan igual en los dos grupos. La diferencia, 2.4 − 2.1 = 0.3, es la parte que aporta la quinta: se estima que 30 % ofreció dinero." },
@@ -87,16 +87,6 @@ export const GUIONES: Record<TipoExperimento, Guion> = {
       { titulo: "El más y el menos", texto: "En cada pantalla, el encuestado marca el ítem más importante y el menos importante." },
       { titulo: "Conteo", texto: "Por ítem se cuenta cuántas veces fue el más y cuántas el menos." },
       { titulo: "Puntaje", texto: "El puntaje es (veces el más − veces el menos) ÷ veces que salió. Ordena todos los ítems: Precio arriba con +0.6, Marca abajo con −0.5." },
-    ],
-  },
-  aleatorizada: {
-    titulo: "Respuesta aleatorizada",
-    pasos: [
-      { titulo: "La pregunta sensible", texto: "Algunas preguntas no se responden con la verdad si se preguntan directo, por ejemplo si se ofreció dinero a un funcionario." },
-      { titulo: "Sorteo en privado", texto: "Antes de responder, el encuestado lanza una moneda sin mostrarla. Nadie más ve el resultado." },
-      { titulo: "La regla", texto: "Con cara responde la verdad. Con sello responde \"Sí\", sea cual sea su respuesta real." },
-      { titulo: "Lo que queda en la base", texto: "Se registra solo Sí o No. Un Sí no delata a nadie: pudo salir sello." },
-      { titulo: "Estimación", texto: "La mitad responde Sí por el sello. Si 60 % dijo Sí, (60 − 50) ÷ 50 = 20 % tiene la conducta." },
     ],
   },
 };

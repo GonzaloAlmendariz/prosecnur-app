@@ -282,31 +282,4 @@ export const ESCENAS: Record<TipoExperimento, (paso: number) => ReactNode> = {
       </Ancha>
     </>
   ),
-  aleatorizada: (paso) => (
-    <>
-      <div className="xfx-cf-carriles">
-        {[0, 1].map((k) => (
-          <Carril key={k} titulo={paso === 0 ? (k === 0 ? "Encuestado" : "Pregunta") : k === 0 ? "Cara" : "Sello"} tono={k === 0 ? "neutro" : "acento"}>
-            <Puntos n={paso === 0 ? 0 : 8} />
-            <Tarjeta
-              numerada={false}
-              lineas={paso === 0 ? [k === 0 ? "Responde a solas, con una moneda." : "¿Alguna vez ofreció dinero a un funcionario?"] : [k === 0 ? "Responde la verdad: Sí o No." : "Responde \"Sí\"."]}
-              resaltar={paso >= 2 ? [0] : []}
-              visible={paso === 0 || en(paso, 2, 3)}
-            />
-            <Chip texto="En la base:" valor={k === 0 ? "Sí o No" : "Sí"} visible={en(paso, 3, 3)} />
-          </Carril>
-        ))}
-      </div>
-      <Ancha visible={en(paso, 4)}>
-        <div className="xfx-cf-suma">
-          <span className="xfx-cf-suma__barra">
-            <i className="is-acento" style={{ width: "50%" }}>50 % por sello</i>
-            <i className="is-neutro" style={{ width: "10%" }}>10 %</i>
-          </span>
-          <p>60 % dijo Sí. Sin los 50 del sello quedan 10, que vienen de la mitad que respondió la verdad: 10 ÷ 50 = <b>20 %</b>.</p>
-        </div>
-      </Ancha>
-    </>
-  ),
 };

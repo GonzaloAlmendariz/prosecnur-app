@@ -81,7 +81,7 @@
 .xfx-cf-zona:not(.con-diferencia) .xfx-cf-barra__tramo.es-mas { background: var(--module-accent-soft, var(--pulso-primary-soft)); }
 .xfx-cf-zona:not(.con-diferencia) .xfx-cf-barra__tramo.es-menos { opacity: 0; }
 
-/* Resultado en una tarjeta ancha (MaxDiff, respuesta aleatorizada). */
+/* Resultado en una tarjeta ancha (MaxDiff). */
 .xfx-cf-ancha { display: block; padding: 0 0 18px; opacity: 0; transform: translateY(8px); transition: opacity 360ms var(--xfx-cf-ease), transform 360ms var(--xfx-cf-ease); }
 .xfx-cf-ancha.is-on { opacity: 1; transform: none; }
 .xfx-cf-suma { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface); }

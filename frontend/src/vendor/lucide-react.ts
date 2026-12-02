@@ -94,7 +94,6 @@ export { default as Clock3 } from "lucide-react/dist/esm/icons/clock-3.mjs";
 export { default as Cloud } from "lucide-react/dist/esm/icons/cloud.mjs";
 export { default as CloudDownload } from "lucide-react/dist/esm/icons/cloud-download.mjs";
 export { default as Code2 } from "lucide-react/dist/esm/icons/code-xml.mjs";
-export { default as Coins } from "lucide-react/dist/esm/icons/coins.mjs";
 export { default as Columns2 } from "lucide-react/dist/esm/icons/columns-2.mjs";
 export { default as Columns3 } from "lucide-react/dist/esm/icons/columns-3.mjs";
 export { default as Combine } from "lucide-react/dist/esm/icons/combine.mjs";
