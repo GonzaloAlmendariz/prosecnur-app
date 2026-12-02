@@ -2,6 +2,7 @@
 // experimento que abre en «nuevo» en vez de editar el suyo, un diseño que no viene del formulario, y una tabla de par
 // que en la ficha se edita como markdown crudo en vez de verse como la ve el encuestado.
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, test } from "vitest";
 import { ProveedorReglas } from "../kit";
 import { alcanceDeLectura } from "../kit/alcanceLectura";
@@ -44,8 +45,11 @@ function formulario(conExperimento: boolean): XlsformEditorWorkbook {
 
 const pintar = (wb: XlsformEditorWorkbook, foco: string | null = null) => {
   const idx = buildXlsformIndex(wb);
+  // "Cómo funciona" es un panel con dirección (`?panel=`): necesita el router.
   return renderToStaticMarkup(
-    <PestanaExperimentos workbook={wb} structure={idx.structure} selection={null} updateWorkbook={() => {}} seleccionada={foco} onSeleccionar={() => {}} onEditar={() => {}} />,
+    <MemoryRouter>
+      <PestanaExperimentos workbook={wb} structure={idx.structure} selection={null} updateWorkbook={() => {}} seleccionada={foco} onSeleccionar={() => {}} onEditar={() => {}} />
+    </MemoryRouter>,
   );
 };
 

@@ -1,0 +1,111 @@
+/* "Cómo funciona" de un experimento (2026-12-02). Escena de alto fijo: dos carriles arriba y, en los últimos pasos,
+   la zona de resultado sobre el espacio que dejan las tarjetas. Entradas con ease-out; nada se anima por layout. */
+
+.xfx-cf { display: grid; grid-template-rows: auto auto auto; gap: 0; margin: -4px 0 0; }
+
+.xfx-cf-escena {
+  --xfx-cf-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --xfx-cf-neutro: var(--pulso-text-faint);
+  position: relative; height: 330px; overflow: hidden;
+  border: 1px solid var(--pulso-border); border-radius: 12px; background: var(--pulso-surface-2);
+}
+
+.xfx-cf-carriles { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 16px 18px; }
+.xfx-cf-carril { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; }
+.xfx-cf-carril h5 { margin: 0; text-align: center; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-soft); }
+
+.xfx-cf-puntos { display: grid; grid-template-columns: repeat(4, 14px); gap: 7px; justify-content: center; min-height: 35px; align-content: center; }
+.xfx-cf-puntos i { width: 14px; height: 14px; border-radius: 50%; opacity: 0; transform: translateX(var(--xfx-cf-llega, 0)) scale(0.6); transition: opacity 360ms var(--xfx-cf-ease), transform 650ms var(--xfx-cf-ease); }
+.is-neutro .xfx-cf-puntos i { background: var(--xfx-cf-neutro); --xfx-cf-llega: 90px; }
+.is-acento .xfx-cf-puntos i { background: var(--module-accent, var(--pulso-primary)); --xfx-cf-llega: -90px; }
+.xfx-cf-escena.is-lista .xfx-cf-puntos i { opacity: 1; transform: none; }
+
+.xfx-cf-tarjeta {
+  padding: 10px 12px; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface);
+  box-shadow: 0 4px 14px rgba(23, 33, 47, 0.05);
+  opacity: 0; transform: translateY(8px); transition: opacity 360ms var(--xfx-cf-ease), transform 360ms var(--xfx-cf-ease);
+}
+.xfx-cf-tarjeta.is-on { opacity: 1; transform: none; }
+.xfx-cf-tarjeta :is(ol, ul) { display: grid; gap: 3px; margin: 0; padding-left: 16px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); line-height: 1.4; }
+.xfx-cf-tarjeta ul { list-style: none; padding-left: 0; }
+.xfx-cf-tarjeta li { transition: color 300ms var(--xfx-cf-ease); }
+.xfx-cf-tarjeta li.is-resaltada { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.is-acento .xfx-cf-tarjeta li.is-resaltada::marker { color: var(--module-accent, var(--pulso-primary)); }
+
+.xfx-cf-chip {
+  align-self: center; display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px;
+  border: 1px solid var(--pulso-border); border-radius: 999px; background: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft);
+  opacity: 0; transform: scale(0.94); transition: opacity 300ms var(--xfx-cf-ease), transform 300ms var(--xfx-cf-ease);
+}
+.xfx-cf-chip.is-on { opacity: 1; transform: none; }
+.xfx-cf-chip b { color: var(--pulso-text); font-variant-numeric: tabular-nums; }
+
+/* Zona de resultado: ocupa el espacio bajo los puntos cuando las tarjetas ya se retiraron. */
+.xfx-cf-zona {
+  position: absolute; left: 18px; right: 18px; top: 92px; bottom: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px; pointer-events: none;
+}
+.xfx-cf-barra { position: relative; }
+.xfx-cf-barra > :is(.xfx-cf-barra__cuerpo, .xfx-cf-barra__tramo) {
+  position: absolute; left: 22%; right: 22%; bottom: 0; transform-origin: bottom; transform: scaleY(0);
+  transition: transform 650ms var(--xfx-cf-ease);
+}
+.xfx-cf-barra > .xfx-cf-barra__cuerpo { margin-bottom: 26px; border-radius: 6px 6px 0 0; }
+.xfx-cf-barra.is-neutro .xfx-cf-barra__cuerpo { background: var(--xfx-cf-neutro); }
+.xfx-cf-barra.is-acento .xfx-cf-barra__cuerpo { background: var(--module-accent-soft, var(--pulso-primary-soft)); border: 1px solid var(--module-accent, var(--pulso-primary)); border-bottom: 0; }
+.xfx-cf-barra__tramo { margin-bottom: 26px; border-radius: 6px 6px 0 0; transition-delay: 120ms; }
+.xfx-cf-barra__tramo.es-mas { background: var(--module-accent, var(--pulso-primary)); }
+.xfx-cf-barra__tramo.es-menos { border: 1.5px dashed var(--module-accent, var(--pulso-primary)); border-bottom: 0; }
+.xfx-cf-zona.is-on .xfx-cf-barra > :is(.xfx-cf-barra__cuerpo, .xfx-cf-barra__tramo) { transform: none; }
+.xfx-cf-barra__cifra {
+  position: absolute; left: 0; right: 0; margin-bottom: 26px; text-align: center;
+  font-weight: var(--pulso-weight-heavy); font-variant-numeric: tabular-nums; color: var(--pulso-text);
+  opacity: 0; transition: opacity 300ms var(--xfx-cf-ease) 450ms;
+}
+.xfx-cf-barra em {
+  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-style: normal;
+  font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); opacity: 0; transition: opacity 300ms var(--xfx-cf-ease);
+}
+.xfx-cf-zona.is-on :is(.xfx-cf-barra__cifra, .xfx-cf-barra em) { opacity: 1; }
+
+.xfx-cf-linea { position: absolute; left: 6%; right: 6%; margin-bottom: 26px; border-top: 1.5px dashed var(--pulso-text-soft); opacity: 0; transition: opacity 320ms var(--xfx-cf-ease); }
+.xfx-cf-diferencia {
+  position: absolute; right: 0; margin-bottom: 26px; padding: 3px 8px; border: 1px solid var(--module-accent, var(--pulso-primary));
+  border-radius: 8px; background: var(--pulso-surface); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; transform: translateX(6px);
+  transition: opacity 320ms var(--xfx-cf-ease), transform 320ms var(--xfx-cf-ease);
+}
+.xfx-cf-zona.con-diferencia :is(.xfx-cf-linea, .xfx-cf-diferencia) { opacity: 1; transform: none; }
+/* Antes del último paso, el tramo que separa las barras se ve como parte de la barra. */
+.xfx-cf-zona:not(.con-diferencia) .xfx-cf-barra__tramo.es-mas { background: var(--module-accent-soft, var(--pulso-primary-soft)); }
+.xfx-cf-zona:not(.con-diferencia) .xfx-cf-barra__tramo.es-menos { opacity: 0; }
+
+/* Resultado en una tarjeta ancha (MaxDiff, respuesta aleatorizada). */
+.xfx-cf-ancha { display: block; padding: 0 0 18px; opacity: 0; transform: translateY(8px); transition: opacity 360ms var(--xfx-cf-ease), transform 360ms var(--xfx-cf-ease); }
+.xfx-cf-ancha.is-on { opacity: 1; transform: none; }
+.xfx-cf-suma { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface); }
+.xfx-cf-suma p { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); line-height: 1.45; }
+.xfx-cf-suma__barra { display: flex; height: 30px; border-radius: 6px; background: var(--pulso-surface-2); border: 1px solid var(--pulso-border); overflow: hidden; }
+.xfx-cf-suma__barra i { display: grid; place-items: center; font-style: normal; font-size: var(--pulso-type-caption-size); white-space: nowrap; color: var(--pulso-surface); }
+.xfx-cf-suma__barra i.is-acento { background: var(--module-accent, var(--pulso-primary)); }
+.xfx-cf-suma__barra i.is-neutro { background: var(--xfx-cf-neutro); }
+
+.xfx-cf-texto { min-height: 104px; padding: 14px 2px 4px; }
+.xfx-cf-texto h4 { margin: 0 0 6px; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.xfx-cf-texto p { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); line-height: 1.5; }
+.xfx-cf-texto dfn { font-style: normal; font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
+
+.xfx-cf-nav { display: flex; align-items: center; gap: 6px; padding-top: 8px; }
+.xfx-cf-pasos { display: flex; gap: 6px; margin: 0 auto; }
+.xfx-cf-pasos button { all: unset; position: relative; width: 24px; height: 4px; border-radius: 2px; background: var(--pulso-border-strong); overflow: hidden; cursor: pointer; }
+.xfx-cf-pasos button:focus-visible { outline: 2px solid var(--module-accent, var(--pulso-primary)); outline-offset: 3px; }
+.xfx-cf-pasos button.is-hecho { background: var(--module-accent, var(--pulso-primary)); }
+.xfx-cf-pasos button.is-actual::after { content: ""; position: absolute; inset: 0; background: var(--module-accent, var(--pulso-primary)); transform-origin: left; animation: xfx-cf-avance var(--xfx-cf-dur, 5200ms) linear forwards; }
+@keyframes xfx-cf-avance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .xfx-cf-escena *, .xfx-cf-escena *::after { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .xfx-cf-puntos i { transform: none; }
+  .xfx-cf-pasos button.is-actual::after { animation: none; transform: scaleX(1); }
+}

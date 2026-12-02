@@ -301,3 +301,13 @@
 /* MaxDiff (2026-12-02): las primeras pantallas de la versión de muestra. */
 .xfe-md-pantallas { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); }
 .xfe-md-pantallas strong { margin-right: 6px; }
+
+/* Respuesta aleatorizada (2026-12-02): qué manda cada resultado del sorteo, la fórmula y lo que ve el encuestado. */
+.xfe-ra-reglas { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.xfe-ra-reglas li { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; font-size: var(--pulso-type-body-size); }
+.xfe-ra-reglas__p { color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+.xfe-ra-formula { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2); font-size: var(--pulso-type-subtitle-size); font-variant-numeric: tabular-nums; }
+.xfe-ra-telefono { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface-2); font-size: var(--pulso-type-body-size); }
+.xfe-ra-telefono p { margin: 0; color: var(--pulso-text-soft); line-height: 1.45; }
+.xfe-ra-telefono__opciones { display: flex; gap: 8px; }
+.xfe-ra-telefono__opciones span { padding: 3px 14px; border: 1px solid var(--pulso-border-strong); border-radius: 999px; background: var(--pulso-surface); }

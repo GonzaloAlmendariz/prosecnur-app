@@ -49,6 +49,7 @@ import { PANEL_NUEVO_FILTRO } from "../../features/xlsformEditor/choiceFilters/p
 import { PANEL_CAMPANA_COMPLEMENTARIA } from "../../features/xlsformEditor/shell/campanaComplementariaModel";
 import { PANEL_LISTAS_OPCIONES } from "../../features/xlsformEditor/listas/panelListas";
 import { PANEL_LOGICA_EXTERNA } from "../../features/xlsformEditor/shell/logicaExternaModel";
+import { PANEL_COMO_FUNCIONA } from "../../features/xlsformEditor/conjoint/explicaciones/panelComoFunciona";
 import {
   PANEL_CATALOGOS,
   PANEL_IMPORTAR_SURVEYMONKEY,
@@ -236,6 +237,8 @@ export const PANELES_POR_MODULO: Readonly<
     PANEL_LOGICA_SURVEYMONKEY,
     PANEL_NUEVO_FILTRO,
     PANEL_IMPORTAR_SURVEYMONKEY,
+    // `?pestana=experimentos&foco=<experimento>&panel=como-funciona`: la explicación animada del experimento elegido.
+    PANEL_COMO_FUNCIONA,
   ],
   procesamiento: [...PANELES_GRAFICOS, ...PANELES_CARGA, ...PANELES_VALIDACION, ...PANELES_ANALITICA, ...PANELES_CODIFICACION],
   // Lista de campañas (ADR 0111): `?panel=nueva-campana` y
