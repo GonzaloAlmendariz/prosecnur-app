@@ -1,0 +1,230 @@
+/* Telefónica › Entrega › Asignación a operadores (AsignacionTelefonica.tsx): Operadores por cuota a todo el
+   ancho; debajo, Carga y Reparto lado a lado cuando hay espacio para la tabla, y uno bajo el otro si no. */
+
+.rec-terr .rec-terr-tarjetas > .rec-tel-asg-bloque { grid-column: 1 / -1; }
+.rec-terr .rec-terr-tarjetas > .rec-tel-asg-cuotas-panel { grid-column: 1 / -1; }
+
+.rec-tel-asg-par {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.rec-tel-asg-par > .pulso-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  margin-bottom: 0;
+}
+.rec-tel-asg-par > .pulso-panel > .pulso-panel-header { margin-bottom: 0; }
+
+/* Con espacio, la carga a la izquierda (sus filas son cortas) y el reparto, que tiene una columna por
+   cuota, a la derecha con más ancho. */
+@media (min-width: 1180px) {
+  .rec-tel-asg-par { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); }
+}
+
+/* ---- Operadores por cuota -------------------------------------------------------------------------- */
+
+.rec-tel-asg-variable {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+/* El rótulo no cede ancho al desplegable: se lee entero. */
+.rec-tel-asg-variable > span { flex: none; }
+.rec-tel-asg-variable > :last-child { min-width: 9rem; }
+
+.rec-tel-asg-pool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3);
+  border: 1px dashed var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.rec-tel-asg-pool-titulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-tel-asg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-tel-asg-item { display: contents; }
+
+.rec-tel-asg-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--pulso-control-height-sm);
+  padding: 0 var(--pulso-space-3) 0 var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* El chip arrastrable es un botón plano: sin la sombra del botón base. */
+.rec-tel-asg-chip.is-arrastrable,
+.rec-tel-asg-chip.is-arrastrable:hover { box-shadow: none; }
+.rec-tel-asg-chip.is-arrastrable { cursor: grab; touch-action: none; }
+.rec-tel-asg-chip.is-arrastrable:hover { background: var(--pulso-surface-2); }
+.rec-tel-asg-chip.is-arrastrable:focus-visible {
+  outline: 2px solid var(--pulso-module-fieldkit);
+  outline-offset: 1px;
+}
+.rec-tel-asg-chip.is-arrastrando { opacity: 0.4; }
+.rec-tel-asg-chip.is-fantasma {
+  border-color: var(--pulso-module-fieldkit);
+  box-shadow: var(--pulso-shadow-popover);
+  cursor: grabbing;
+}
+
+.rec-tel-asg-asa-icono { color: var(--pulso-text-faint); }
+
+/* Un operador marcado en una cuota: el tono del módulo, con su × inscrita (ChipConControles). */
+.rec-tel-asg-chip.is-marcado {
+  /* La holgura del kit en los cuatro lados: la × inscrita llena el alto del chip. */
+  padding: var(--pulso-chip-holgura) var(--pulso-chip-holgura) var(--pulso-chip-holgura) var(--pulso-space-2);
+  border-color: var(--pulso-module-fieldkit-border);
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+}
+
+.rec-tel-asg-cuotas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  /* C2: las cajas de una misma fila miden lo mismo. */
+  grid-auto-rows: 1fr;
+  gap: var(--pulso-space-3);
+}
+
+.rec-tel-asg-cuota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  min-height: 92px;
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.rec-tel-asg-cuota.is-destino {
+  border-color: var(--pulso-module-fieldkit-border);
+  background: var(--pulso-module-fieldkit-soft);
+}
+
+.rec-tel-asg-cuota-cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.rec-tel-asg-cuota-cabeza strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-tel-asg-cuota-cifra {
+  flex: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-tel-asg-cuota-vacia {
+  margin: 0;
+  padding: var(--pulso-space-2);
+  border: 1px dashed var(--pulso-border);
+  border-radius: 9px;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  text-align: center;
+}
+
+/* ---- Carga ----------------------------------------------------------------------------------------- */
+
+.rec-tel-asg-cargas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-tel-asg-carga {
+  display: grid;
+  grid-template-columns: minmax(96px, 9rem) minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-height: 30px;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-tel-asg-carga-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-tel-asg-carga input[type="range"] { width: 100%; }
+
+.rec-tel-asg-carga-valor {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- Reparto --------------------------------------------------------------------------------------- */
+
+.rec-tel-asg-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pulso-space-2);
+}
+
+.rec-tel-asg-semilla {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rec-tel-asg-tabla { min-width: 0; }
+.rec-tel-asg-tabla[aria-busy="true"] { opacity: 0.7; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+
+.rec-tel-asg-cero { color: var(--pulso-text-faint); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-tel-asg-cuota,
+  .rec-tel-asg-tabla[aria-busy="true"] { transition: none; }
+}

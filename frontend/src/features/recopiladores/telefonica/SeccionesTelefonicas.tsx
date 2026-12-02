@@ -208,7 +208,7 @@ export function OperadoresDeLaCampana({ datos }: { datos: Datos }) {
 export function AsignacionDeLaCampana({ datos, hrefOperadores }: { datos: Datos; hrefOperadores: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Operadores por cuota" />;
-  return <AsignacionTelefonica config={config} hrefOperadores={hrefOperadores} />;
+  return <AsignacionTelefonica config={config} hrefOperadores={hrefOperadores} onCambio={() => { void datos.recargar(); }} />;
 }
 
 /** Material › Libro de barrido: el Sheets donde trabajan los operadores. */
