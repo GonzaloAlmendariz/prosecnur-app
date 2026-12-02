@@ -171,3 +171,56 @@ test_that("aplicar la encuesta adapta también su tabla y conserva las llaves", 
   expect_identical(as.integer(tabla$`_parent_index`), c(1L, 2L, 2L))
   expect_identical(estudio_active_base(sid), "default")
 })
+
+test_that("las columnas de opción de una múltiple del repeat y sus notas no se listan como abiertas", {
+  # ACNUR PDM EDP (2026-12-02): la tabla listaba las columnas `srv_temas/<opción>`
+  # junto a `srv_temas_other`, y la nota del repeat como pregunta de texto.
+  survey <- data.frame(
+    type = c("text", "begin_repeat", "note", "select_multiple temas", "text", "end_repeat"),
+    name = c("nombre", "rep_items", "nota_servicio", "temas", "temas_other", "rep_items"),
+    label = c("Nombre", "Servicio", "Ahora hablemos de este servicio", "Temas", "Otro tema", ""),
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  choices <- data.frame(list_name = "temas", name = c("legal", "salud", "other"),
+                        label = c("Legal", "Salud", "Otro"), stringsAsFactors = FALSE)
+  parent <- data.frame(`_index` = 1:2, `_id` = c("a", "b"), nombre = c("Ana", "Beto"),
+                       stringsAsFactors = FALSE, check.names = FALSE)
+  child <- data.frame(
+    nota_servicio = NA_character_, temas = c("legal other", "salud", "unknown"),
+    # Como en la exportación de la plataforma: cada opción en su columna, con "0"/"1" como texto.
+    `temas/legal` = c("1", "0", "0"), `temas/salud` = c("0", "1", "0"), `temas/other` = c("1", "0", "0"),
+    `temas/unknown` = c("0", "0", "1"), temas_other = c("trámite de visa", NA, NA),
+    `_parent_index` = c(1L, 2L, 2L), `_index` = 1:3,
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  inst_path <- tempfile(fileext = ".xlsx"); data_path <- tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(list(survey = survey, choices = choices), inst_path)
+  openxlsx::write.xlsx(list(datos = parent, rep_items = child), data_path)
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  save_upload(sid, "xlsform", "form.xlsx", readBin(inst_path, "raw", file.info(inst_path)$size))
+  save_upload(sid, "data", "respuestas.xlsx", readBin(data_path, "raw", file.info(data_path)$size))
+  estudio_init_default_base(sid)
+  unlink(c(inst_path, data_path), force = TRUE)
+  expect_true("rep_items" %in% names(session_get(sid)$estudio$bases))
+  # El proyecto de ACNUR guarda un borrador armado con el formulario viejo, que
+  # tenía esas columnas como preguntas de texto.
+  .codif_preguntas_abiertas_de(sid, "rep_items")
+  draft <- codif_get(sid, "familias_draft", source = "rep_items")
+  fila <- Filter(function(r) identical(r$parent, "temas_other"), draft$rows)[[1]]
+  for (col in c("temas/legal", "temas/unknown", "nota_servicio")) {
+    fila$parent <- col
+    draft$rows[[length(draft$rows) + 1L]] <- fila
+  }
+  codif_set(sid, "familias_draft", draft, source = "rep_items")
+
+  pr <- .ctd_app()
+  for (query in c("", "base=rep_items")) {
+    r <- .ctd_call(pr, sid, "GET", "/api/codificacion/preguntas-abiertas", query = query)
+    expect_identical(r$status, 200L)
+    nombres <- vapply(r$body$preguntas, function(p) p$parent, "")
+    expect_true(all(c("temas", "temas_other") %in% nombres), info = query)
+    expect_false(any(startsWith(nombres, "temas/")), info = query)
+    expect_false("nota_servicio" %in% nombres, info = query)
+  }
+})

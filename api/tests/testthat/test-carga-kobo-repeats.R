@@ -435,3 +435,48 @@ test_that(".carga_kobo_register_repeat_bases enlaza la hija a una hermana indepe
   child_name <- created[[1]]$base
   expect_equal(bases[[child_name]]$parent_base, "kobo_hermana_a")
 })
+
+test_that("el formulario del repeat no declara como preguntas las columnas de opción ni las notas", {
+  # ACNUR PDM EDP (2026-12-02): el formulario derivado declaraba las 18 columnas
+  # `srv_temas/<opción>` y la nota `note_current_service` como preguntas `text`,
+  # y Codificación las listaba como abiertas con 868 respuestas cada una.
+  inst <- .kobo_repeat_test_inst()
+  inst$survey <- rbind(
+    inst$survey[1:5, ],
+    data.frame(type = "select_multiple", name = "srv_temas", list_name = "lst_temas",
+               appearance = "", label = "Temas", relevant = "", calculation = "",
+               stringsAsFactors = FALSE),
+    data.frame(type = "note", name = "note_srv", list_name = NA, appearance = "",
+               label = "Nota", relevant = "", calculation = "", stringsAsFactors = FALSE),
+    inst$survey[6:nrow(inst$survey), ]
+  )
+  inst$choices <- rbind(inst$choices, data.frame(
+    list_name = "lst_temas", name = c("legal", "salud"), label = c("Legal", "Salud"),
+    stringsAsFactors = FALSE
+  ))
+  spec <- .kobo_repeat_specs(inst)[[1]]
+  child <- .kobo_build_repeat_instrument(
+    inst, spec,
+    extra_cols = c(spec$leaf_vars, "srv_temas/legal", "srv_temas/salud", "note_srv", "srv_extra_libre")
+  )
+  nombres <- as.character(child$survey$name)
+  expect_true("srv_temas" %in% nombres)
+  expect_false(any(c("srv_temas/legal", "srv_temas/salud") %in% nombres))
+  expect_false("note_srv" %in% nombres[as.character(child$survey$type) == "text"])
+  # Una columna del dato que el formulario no describe sigue entrando como texto.
+  expect_true("srv_extra_libre" %in% nombres)
+  expect_identical(codif_columnas_de_opcion(child), character(0))
+  # Un proyecto ya cargado conserva el formulario viejo: Codificación las reconoce igual.
+  inst_viejo <- list(
+    survey = data.frame(
+      type = c("select_multiple lst_temas", "text", "text", "text", "text", "text"),
+      name = c("srv_temas", "srv_temas_other", "srv_temas/legal", "srv_temas/salud",
+               "srv_temas/unknown", "srv_temas_libre"),
+      stringsAsFactors = FALSE
+    ),
+    choices = data.frame(list_name = "lst_temas", name = c("legal", "salud"), stringsAsFactors = FALSE)
+  )
+  # `srv_temas/unknown` viene en la data aunque la lista no tenga la opción.
+  expect_setequal(codif_columnas_de_opcion(inst_viejo),
+                  c("srv_temas/legal", "srv_temas/salud", "srv_temas/unknown"))
+})

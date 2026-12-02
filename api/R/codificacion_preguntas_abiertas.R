@@ -41,8 +41,18 @@
   rows <- draft$rows %||% list()
   draft <- .codif_normalize_legacy_select_one_modes(sid, draft, data_df, source = source)
   rows <- draft$rows %||% list()
+  # Las columnas de opción de una múltiple y las notas no son preguntas que
+  # codificar, aunque el formulario derivado de un repeat las declare `text`.
+  padres <- vapply(rows, function(r) as.character(r$parent %||% "")[1], character(1))
+  no_preguntas <- unique(c(
+    codif_columnas_de_opcion(inst, unique(c(padres, text_rows$name))),
+    .codif_nombres_de_notas(inst), .codif_nombres_de_notas(inst_secciones),
+    .codif_nombres_de_notas(.codif_inst_de_su_encuesta(sid, source))
+  ))
+  a_listar <- which(!padres %in% no_preguntas)
+  text_rows <- text_rows[!(text_rows$name %in% no_preguntas), , drop = FALSE]
   labels_changed <- FALSE
-  preguntas <- lapply(seq_along(rows), function(.row_idx) {
+  preguntas <- lapply(a_listar, function(.row_idx) {
     r <- rows[[.row_idx]]
     tipo <- as.character(r$tipo %||% "")
     modo_so <- as.character(r$modo_so %||% "")
@@ -162,4 +172,52 @@
     # ADR 0078, punto 4: el estado se comunica como número accionable.
     resumen_decisiones = .codif_resumen_decisiones(preguntas)
   )
+}
+
+#' Columnas `<múltiple>/<código>` (o `<múltiple>.<código>`) de las preguntas de
+#' opción múltiple de un formulario. Son las columnas de cada opción, no preguntas
+#' abiertas, aunque un formulario derivado las haya declarado `text`.
+#'
+#' Sin `columnas`, revisa los nombres del propio survey.
+#' @keywords internal
+codif_columnas_de_opcion <- function(inst, columnas = NULL) {
+  survey <- (inst %||% list())$survey
+  choices <- (inst %||% list())$choices
+  if (!is.data.frame(survey) || !nrow(survey) || !is.data.frame(choices) ||
+      !all(c("list_name", "name") %in% names(choices))) {
+    return(character(0))
+  }
+  candidatas <- as.character(columnas %||% .dn_survey_names(survey))
+  candidatas <- candidatas[!is.na(candidatas) & nzchar(candidatas)]
+  es_multiple <- .dn_survey_type_base(survey) == "select_multiple"
+  listas <- .dn_survey_list_names(survey)[es_multiple]
+  madres <- .dn_survey_names(survey)[es_multiple]
+  out <- character(0)
+  for (k in seq_along(madres)) {
+    if (is.na(listas[k]) || !nzchar(madres[k])) next
+    # Con "/" es siempre una columna de opción (un nombre del XLSForm no lo
+    # admite), aunque la opción no esté en la lista; con "." solo si lo está.
+    codigos <- as.character(choices$name[as.character(choices$list_name) == listas[k]])
+    con_barra <- candidatas[startsWith(candidatas, paste0(madres[k], "/"))]
+    out <- c(out, con_barra, intersect(candidatas, paste0(madres[k], ".", codigos)))
+  }
+  unique(out)
+}
+
+#' Preguntas del formulario que no reciben respuesta (notas).
+#' @keywords internal
+.codif_nombres_de_notas <- function(inst) {
+  survey <- (inst %||% list())$survey
+  if (!is.data.frame(survey) || !nrow(survey)) return(character(0))
+  .dn_survey_names(survey)[.dn_survey_type_base(survey) == "note"]
+}
+
+#' Formulario de la encuesta de una tabla dependiente; NULL si `source` es una
+#' base principal o no se puede leer.
+#' @keywords internal
+.codif_inst_de_su_encuesta <- function(sid, source = NULL) {
+  src <- as.character(source %||% codif_source_active(sid))[1]
+  encuesta <- tryCatch(as.character(estudio_encuesta_de(sid, src) %||% "")[1], error = function(e) "")
+  if (is.na(encuesta) || !nzchar(encuesta) || identical(encuesta, src)) return(NULL)
+  tryCatch(codif_inst_cached(sid, encuesta), error = function(e) NULL)
 }

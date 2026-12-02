@@ -367,9 +367,12 @@
   needs_list <- type_base %in% c("select_one", "select_multiple") & nzchar(list_names)
   types[needs_list] <- paste(type_base[needs_list], list_names[needs_list])
 
-  # Columnas de dato del blob no descritas por el survey -> text.
+  # Columnas de dato del blob no descritas por el survey -> text. Las columnas
+  # de opción de una múltiple (`srv_temas/legal`) y las notas del formulario no
+  # son preguntas: se quedan en el dato sin declararse.
   extra_cols <- setdiff(extra_cols[nzchar(extra_cols)], names_raw)
   extra_cols <- extra_cols[!startsWith(extra_cols, "_")]
+  extra_cols <- setdiff(extra_cols, c(codif_columnas_de_opcion(inst, extra_cols), .codif_nombres_de_notas(inst)))
   if (length(extra_cols)) {
     types <- c(types, rep("text", length(extra_cols)))
     names_raw <- c(names_raw, extra_cols)
