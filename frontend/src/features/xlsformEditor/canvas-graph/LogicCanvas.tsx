@@ -425,24 +425,18 @@ export function LogicCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, objetivoEncuadre]);
 
-  // Al elegir una flecha, su panel se abre a la derecha sobre el lienzo y tapaba la columna (Gonzalo, 2026-12-02:
-  // "se ve messy, como si le faltara espacio"). Igual que con un nodo, el lienzo se corre lo justo para dejar el
-  // origen y los primeros destinos a la izquierda del panel (`encuadreNodo.ts`).
+  // Al elegir una flecha, su panel se abre a la derecha sobre el lienzo. Si el punto de la flecha que se eligió queda
+  // debajo del panel, el lienzo se corre lo justo para dejarlo a la vista; si ya se ve, no se mueve (Gonzalo,
+  // 2026-12-02: "¿por qué cuando le doy clic a una flecha salta para el costado?").
   useEffect(() => {
     if (selectedEdgeIdx === null || !layout || !svgRef.current) return;
     const elegida = layout.edges[selectedEdgeIdx];
     if (!elegida) return;
-    const ids = new Set<string>();
-    for (const e of layout.edges) if (e.unitKey === elegida.unitKey) { ids.add(e.resolvedSourceId); ids.add(e.resolvedTargetId); }
-    const cajas = layout.nodes.filter((n) => n.visible && ids.has(n.node.id) && n.node.kind !== "section");
-    if (!cajas.length) return;
     const rect = svgRef.current.getBoundingClientRect();
     const panel = svgRef.current.closest(".pulso-graph-body")?.querySelector(".pulso-graph-edge-panel");
     const panelIzq = panel ? panel.getBoundingClientRect().left - rect.left : rect.width;
-    const x0 = Math.min(...cajas.map((n) => n.x)) * zoom + pan.x - 40;
-    const x1 = Math.max(...cajas.map((n) => n.x + n.width)) * zoom + pan.x;
-    const y0 = Math.min(...cajas.map((n) => n.y)) * zoom + pan.y;
-    const mover = desplazamientoParaMostrar({ x: x0, y: y0, ancho: x1 - x0, alto: Math.min(n0Alto(cajas) * zoom, rect.height / 2) }, { x: 0, y: 0, ancho: Math.max(0, panelIzq), alto: rect.height }, 32);
+    const punto = { x: elegida.midX * zoom + pan.x, y: elegida.midY * zoom + pan.y, ancho: 1, alto: 1 };
+    const mover = desplazamientoParaMostrar(punto, { x: 0, y: 0, ancho: Math.max(0, panelIzq), alto: rect.height }, 48);
     if (mover) {
       triggerSmooth();
       setPan((p) => ({ x: p.x + mover.dx, y: p.y + mover.dy }));
@@ -2237,9 +2231,3 @@ export function LogicCanvas({
  * primer nivel respetando paréntesis y comillas. Si la expresión es
  * rara, devuelve el texto entero como un solo grupo.
  */
-
-/** Alto de la primera tarjeta de un grupo, para encuadrar el comienzo de un abanico largo. */
-function n0Alto(cajas: readonly { y: number; height: number }[]): number {
-  const primera = [...cajas].sort((a, b) => a.y - b.y)[0];
-  return primera ? Math.min(primera.height, 88) * 3 : 0;
-}

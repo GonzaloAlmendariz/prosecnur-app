@@ -332,6 +332,16 @@
   outline-offset: 2px;
 }
 
+/* El "presionar" global de los botones (movimiento.css: `:active { transform: scale(...) }`) escala un elemento SVG
+   desde el origen del lienzo, no desde su centro: al mantener el clic la flecha se corría hacia un lado, al soltar ya
+   no estaba bajo el puntero, el clic caía en el fondo y el panel de la condición no se abría (Gonzalo, 2026-12-02).
+   Dentro del lienzo nada se escala al presionar. */
+.pulso-graph-svg [role="button"],
+.pulso-graph-svg [role="button"]:active {
+  transform: none;
+  transition-property: opacity;
+}
+
 /* La rama es un botón (aísla la relación): foco visible para teclado. El contorno de un <g> es la caja de todo el
    recorrido y se veía como un recuadro suelto sobre el mapa (2026-12-02): el foco engrosa la propia línea. */
 .pulso-graph-edge.is-clickable:focus { outline: none; }

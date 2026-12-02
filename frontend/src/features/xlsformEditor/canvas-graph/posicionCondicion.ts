@@ -11,9 +11,10 @@ export type Caja = { left: number; top: number };
 /** `vw`/`vh` son el borde derecho e inferior del área. `x0`/`y0`, el izquierdo y el superior (0 = la ventana). */
 type Medidas = { ancho: number; alto: number; vw: number; vh: number; x0?: number; y0?: number };
 
-/** Alto máximo del panel: 560 px o lo que deje la ventana con 16 px de margen arriba y abajo. */
-export function altoMaximoCondicion(vh: number): number {
-  return Math.max(0, Math.min(ALTO_TOPE, Math.floor(vh - MARGEN_CONDICION * 2)));
+/** Alto máximo del panel: 560 px o lo que deje el área (de `y0` a `vh`) con 16 px de margen arriba y abajo. Con solo la
+ *  ventana, a 1280x720 el panel crecía hasta 560 px al pedir una opción y sus botones quedaban fuera (2026-12-02). */
+export function altoMaximoCondicion(vh: number, y0 = 0): number {
+  return Math.max(0, Math.min(ALTO_TOPE, Math.floor(vh - y0 - MARGEN_CONDICION * 2)));
 }
 
 /** Ancho del panel: 360 px salvo que la ventana no los tenga. */

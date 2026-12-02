@@ -219,7 +219,8 @@ export function ConnectionConditionPicker({
   }, [activo]);
 
   const vw = typeof window === "undefined" ? 1440 : window.innerWidth;
-  const vh = typeof window === "undefined" ? 1000 : window.innerHeight;
+  // El tope de alto sale del área del mapa, no de la ventana: el panel se encaja dentro de ella.
+  const limites = typeof window === "undefined" ? { vh: 1000, y0: 0 } : limitesDe(areaRef.current?.() ?? null);
 
   return createPortal(
     <div
@@ -229,7 +230,7 @@ export function ConnectionConditionPicker({
       aria-labelledby={tituloId}
       style={{
         width: anchoCondicion(vw),
-        maxHeight: altoMaximoCondicion(vh),
+        maxHeight: altoMaximoCondicion(limites.vh, limites.y0),
         left: (caja?.left ?? 0) - origen.current.x,
         top: (caja?.top ?? 0) - origen.current.y,
       }}

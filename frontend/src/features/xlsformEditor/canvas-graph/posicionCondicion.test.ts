@@ -25,6 +25,8 @@ describe("posicionCondicion", () => {
   it("acota alto y ancho a la ventana", () => {
     expect(altoMaximoCondicion(1000)).toBe(560);
     expect(altoMaximoCondicion(600)).toBe(560);
+    // Área del mapa a 1280x720 (de 170 a 690 px): el panel no pasa de 488 px y sus botones quedan dentro.
+    expect(altoMaximoCondicion(690, 170)).toBe(488);
     expect(altoMaximoCondicion(400)).toBe(368);
     expect(anchoCondicion(1440)).toBe(360);
     expect(anchoCondicion(300)).toBe(268);
