@@ -29,9 +29,12 @@ export type EditorListaProps = {
   onEnfocado?: () => void;
   /** Frase para la región aria-live tras mover una opción. */
   anuncio?: string;
+  /** Columnas extra de choices con valor en esta lista (provincia, región…) y cómo leerlas y escribirlas. */
+  extras?: { columnas: string[]; valor: (rowIndex: number, columna: string) => string; onCambio: (rowIndex: number, columna: string, valor: string) => void };
 };
 
-export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuitar, onMover, onBorrarLista, origen: origenProp, onMoverTecla, enfocar, onEnfocado, anuncio }: EditorListaProps) {
+export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuitar, onMover, onBorrarLista, origen: origenProp, onMoverTecla, enfocar, onEnfocado, anuncio, extras }: EditorListaProps) {
+  const columnasExtra = extras?.columnas ?? [];
   // Sin la estructura, el código de la lista basta para saber que sale de una respuesta (`${x}`), aunque se cite por código.
   const origen = lista.items.length === 0 ? origenProp ?? origenDeLista(lista.listName, null) : null;
   const [codigo, setCodigo] = useState(lista.listName);
@@ -96,9 +99,15 @@ export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuit
       ) : (
         // La columna # se ensancha con los dígitos del total: con 100 o más opciones el número no se parte (E2).
         <div className="xfo-tabla" role="group" aria-label="Opciones de la lista"
-          style={{ "--xfo-n": `${String(lista.items.length).length + 1}ch` } as CSSProperties}>
-          <div className="xfo-fila is-cab" aria-hidden="true">
-            <span /><span>#</span><span>Texto</span><span>Código</span><span />
+          style={{
+            "--xfo-n": `${String(lista.items.length).length + 1}ch`,
+            // Con columnas extra el código se angosta y el texto conserva un mínimo legible.
+            ...(columnasExtra.length ? { "--xfo-extras": `repeat(${columnasExtra.length}, minmax(64px, 96px))`, "--xfo-codigo": "104px", "--xfo-texto-min": "140px" } : {}),
+          } as CSSProperties}>
+          <div className={columnasExtra.length ? "xfo-fila is-cab con-extras" : "xfo-fila is-cab"} aria-hidden="true">
+            <span /><span>#</span><span>Texto</span><span>Código</span>
+            {columnasExtra.map((c) => <span key={c} className="xfo-fila__extra-cab" title={c}>{c}</span>)}
+            <span />
           </div>
           <DndContext sensors={sensores} collisionDetection={closestCenter} onDragEnd={soltar}>
             <SortableContext items={visibles.map((i) => i.rowIndex)} strategy={verticalListSortingStrategy}>
@@ -107,7 +116,9 @@ export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuit
                   <OpcionFila key={op.rowIndex} opcion={op} recienAgregada={recientes.has(String(op.rowIndex))} posicion={lista.items.indexOf(op) + 1}
                     onCambio={(v) => onCambio(op.rowIndex, v)} onQuitar={() => onQuitar(op.rowIndex)}
                     onMoverTecla={onMoverTecla ? (d) => onMoverTecla(op.rowIndex, d) : undefined}
-                    enfocar={enfocar?.rowIndex === op.rowIndex ? enfocar.campo : null} onEnfocado={onEnfocado} />
+                    enfocar={enfocar?.rowIndex === op.rowIndex ? enfocar.campo : null} onEnfocado={onEnfocado}
+                    extras={extras ? columnasExtra.map((c) => ({ columna: c, valor: extras.valor(op.rowIndex, c) })) : undefined}
+                    onCambioExtra={extras ? (c, v) => extras.onCambio(op.rowIndex, c, v) : undefined} />
                 ))}
               </div>
             </SortableContext>

@@ -12,6 +12,7 @@ import type { BuilderStructure, CatalogSummary } from "../types";
 import { PanelCard, QuestionToken } from "../kit";
 import { TituloLegible } from "../kit/CuerpoPanelMarca";
 import { PestanaReglas } from "../pestanas/PestanaReglas";
+import { columnasExtra, conValorExtra, valorExtra } from "./columnasExtra";
 import { EditorLista } from "./EditorLista";
 import { useListasOpciones } from "../listas/useListasOpciones";
 import { gruposDeListas, nombreDeOrigen, nombreLegible, origenDeLista, usosDeLista, usosPorLista } from "./opcionesModel";
@@ -155,6 +156,11 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
               onEnfocado={enfocado}
               anuncio={anuncio}
               onBorrarLista={p.onDeleteCatalog}
+              extras={{
+                columnas: columnasExtra(p.workbook.choices, actual.listName),
+                valor: (fila, col) => valorExtra(p.workbook.choices, fila, col),
+                onCambio: (fila, col, v) => p.onWorkbookChange(conValorExtra(p.workbook, fila, col, v)),
+              }}
             />
           </PanelCard>
         ) : null}

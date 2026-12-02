@@ -21,9 +21,23 @@ type Props = {
   onEnfocado?: () => void;
   /** La opción acaba de agregarse: entra con el gesto corto del kit y se lleva a la vista. */
   recienAgregada?: boolean;
+  /** Columnas extra de choices (provincia, región…) con su valor en esta opción (2026-12-02). */
+  extras?: { columna: string; valor: string }[];
+  onCambioExtra?: (columna: string, valor: string) => void;
 };
 
-export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla, enfocar, onEnfocado, recienAgregada }: Props) {
+/** Un campo de columna extra: se guarda al salir o con Enter; Escape devuelve el valor guardado. */
+function CampoExtra({ columna, valor, posicion, onCambio }: { columna: string; valor: string; posicion: number; onCambio: (v: string) => void }) {
+  const [v, setV] = useState(valor);
+  useEffect(() => setV(valor), [valor]);
+  return (
+    <input className="xfo-fila__extra" value={v} spellCheck={false} aria-label={`${columna} de la opción ${posicion}`}
+      onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== valor) onCambio(v); }}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setV(valor); }} />
+  );
+}
+
+export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla, enfocar, onEnfocado, recienAgregada, extras, onCambioExtra }: Props) {
   const asa = useRef<HTMLButtonElement | null>(null);
   const campoEtiqueta = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -71,6 +85,9 @@ export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla,
         aria-label={`Texto de la opción ${posicion}`} onChange={(e) => setEtiqueta(e.target.value)} onBlur={guardar} onKeyDown={tecla} />
       <input className="xfo-fila__codigo" value={codigo} title={codigo || undefined} placeholder="código" spellCheck={false}
         aria-label={`Código de la opción ${posicion}`} onChange={(e) => setCodigo(e.target.value)} onBlur={guardar} onKeyDown={tecla} />
+      {(extras ?? []).map((x) => (
+        <CampoExtra key={x.columna} columna={x.columna} valor={x.valor} posicion={posicion} onCambio={(v) => onCambioExtra?.(x.columna, v)} />
+      ))}
       <button type="button" className="xfo-fila__quitar" onClick={onQuitar} aria-label={`Quitar la opción ${posicion}`}>
         <Trash2 size={14} aria-hidden="true" />
       </button>
