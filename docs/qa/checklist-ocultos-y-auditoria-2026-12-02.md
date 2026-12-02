@@ -29,8 +29,7 @@ Comprobación (2026-12-02): pruebas en `ocultos/ocultos.test.tsx` y `canvas/fich
 - "Token del enlace personal" creado desde el menú.
 - Inicio agregado, con el aviso "Falta el fin"; "Agregar el fin" y "Agregar la duración en minutos" crean `end` y `duracion_min`.
 
-Pendiente de criterio:
+Decisiones tomadas en el loop sin consultas (2026-12-02):
 
-- Los ocultos cuentan como preguntas en la cabecera, como antes de este cambio.
-- Un oculto importado con el código `t` o `publico` se marca con su tipo solo si el analista lo pide desde el menú; nunca se deduce solo.
-
+- Un campo oculto no cuenta como pregunta en la cabecera ni en el Resumen, igual que un campo de auditoría: no se le pregunta a nadie. La prueba está en `ocultos/ocultos.test.tsx` ("conteo de preguntas").
+- Un oculto importado con el código `t` o `publico` se marca con su tipo solo si el analista lo elige o lo pide desde el menú; nunca se deduce solo.

@@ -21,9 +21,11 @@
 import type { BuilderDiagnostic, BuilderNode, BuilderStructure } from "../types";
 import { esMetadato } from "../kit/tiposPregunta";
 
-/** Una pregunta que se le hace a quien responde: ni nota, ni cálculo, ni estructura, ni metadato. */
+/** Una pregunta que se le hace a quien responde: ni nota, ni cálculo, ni estructura, ni metadato, ni campo oculto (lo
+ *  llena el enlace o la precarga, no se pregunta; decisión del 2026-12-02, checklist de ocultos y auditoría). */
 export function esPreguntaDelFormulario(node: Pick<BuilderNode, "kind" | "typeInfo">): boolean {
-  return node.kind === "question" && !esMetadato(node.typeInfo?.base ?? "");
+  const base = node.typeInfo?.base ?? "";
+  return node.kind === "question" && !esMetadato(base) && base !== "hidden";
 }
 
 /** Filas técnicas de los rankings escritos fila por fila: la pregunta del ranking cuenta una vez, su grilla no. */

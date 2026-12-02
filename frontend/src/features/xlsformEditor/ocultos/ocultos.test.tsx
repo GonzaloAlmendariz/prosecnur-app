@@ -10,6 +10,7 @@ import { rowToRecord } from "../parsing/sheetUtils";
 import { insertarMetadatos, metadatosDeClave } from "../state/metadatos";
 import type { XlsformEditorWorkbook } from "../types";
 import { FichaConstructor, type AccionesFicha } from "../canvas/ficha/FichaConstructor";
+import { contarPreguntas } from "../shell/editorMetrics";
 import { agregarDuracion, controlDeTiempo } from "./modeloAuditoria";
 import { claveAltaOculto, rolDeFila, valoresUsados } from "./modeloOcultos";
 
@@ -127,3 +128,12 @@ describe("control de tiempo", () => {
     expect(controlDeTiempo(w.survey).duracion).toBe(fila);
   });
 });
+
+describe("conteo de preguntas", () => {
+  it("un campo oculto no cuenta como pregunta: no se le pregunta a nadie", () => {
+    const idx = buildXlsformIndex(wb());
+    // p1 y p2; ni publico ni t (ocultos) ni start (auditoría).
+    expect(contarPreguntas(idx.structure.outline)).toBe(2);
+  });
+});
+
