@@ -9,7 +9,7 @@ import { buildLogicGraph } from "../canvas-graph/buildGraph";
 import { construirArbol } from "../outline/modeloEstructura";
 import { buildXlsformIndex } from "../parsing/buildIndex";
 import { listaLogica } from "../canvas-graph/listaLogicaModel";
-import { contarPreguntas } from "../shell/editorMetrics";
+import { buildSuiteMetrics, contarPreguntas } from "../shell/editorMetrics";
 import { baseVisible } from "./modeloOrdenTabla";
 import { filasDci, wbDci } from "./rankingExpandido.fixture";
 
@@ -74,5 +74,8 @@ describe("el ranking en las pestañas", () => {
     const nombres = l.secciones.flatMap((s) => s.items.map((it) => it.node.name));
     expect(nombres.filter((n) => /^p2_/.test(n))).toEqual([]);
     expect(l.secciones.some((s) => s.nombre === "p2_orden")).toBe(false);
+  });
+  it("Cabecera: el grupo de la grilla no cuenta como sección", () => {
+    expect(buildSuiteMetrics(idx.structure, 0, []).sections).toBe(0);
   });
 });

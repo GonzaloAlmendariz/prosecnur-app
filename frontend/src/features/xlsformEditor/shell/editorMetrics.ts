@@ -92,10 +92,12 @@ export function buildSuiteMetrics(
   diagnostics: BuilderDiagnostic[],
 ): SuiteMetrics {
   const nodes = structure?.outline ?? [];
+  // El grupo `pX_orden` de un ranking escrito fila por fila es parte de la pregunta, no una sección.
+  const tecnicas = filasTecnicasDeRanking(nodes);
   return {
     pieces: nodes.length,
     fields: contarPreguntas(nodes),
-    sections: nodes.filter(isSectionLike).length,
+    sections: nodes.filter((n) => isSectionLike(n) && !tecnicas.has(n.rowIndex)).length,
     questions: nodes.filter(isQuestionLike).length,
     catalogs: catalogsCount,
     required: nodes.filter((node) => node.required).length,
