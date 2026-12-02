@@ -28,7 +28,6 @@ import { LARGO_ACTOR, LARGO_NOMBRE, ORIGEN_EN_BLANCO, problemaDelActor, problema
 import { ContadorDeNombre } from "./ContadorDeNombre";
 import { origenDePreset } from "../correos/modeloCorreo";
 import { AvisoDeNombreRepetido } from "./AvisoDeNombreRepetido";
-import { criterioDeLote, nombreDeLote } from "../supervision/criterioDeLote";
 import { hrefDeCampana } from "./direccionDeCampanas";
 import { useFocoDeRetorno } from "./focoDeRetorno";
 import { NOMBRE_CAMPANA_AULAS, NOMBRE_CAMPANA_TELEFONICA, NOMBRE_CAMPANA_TERRITORIAL, NOMBRE_DE_ACREDITACION, QUE_ES_EL_TIPO, ROTULO_DE_FASE, ROTULO_DEL_TIPO, disponibilidadDe, fechaCorta } from "./modeloRegistro";
@@ -57,8 +56,11 @@ type Props = {
   onCrearTelefonica: (name: string, ronda?: { publico: string; ronda: number }) => Promise<Resultado>;
   /** ADR 0125 A4: el Planner fija `material.proposito`; en acreditación los nombres lo dicen. */
   proposito?: "acreditacion" | null;
-  /** ADR 0125 A3: una supervisión por lote de Monitoreo. */
-  onCrearSupervision: (name: string, lote: string) => Promise<Resultado>;
+  /**
+   * ADR 0155 §1: la supervisión ya no se crea como campaña (es una sección de la telefónica). Se
+   * acepta mientras MaterialCampoShell lo pase; no se usa.
+   */
+  onCrearSupervision?: (name: string, lote: string) => Promise<Resultado>;
   onCrearCorreo: (input: { name: string; actor: string; origen: string; platform: MailPlatform }) => Promise<Resultado>;
   /** «Desde un correo existente…»: cambia este diálogo por el de importar. */
   onImportar: (platform: MailPlatform) => void;
@@ -66,7 +68,9 @@ type Props = {
   tipoInicial?: TipoDeCampana | null;
 };
 
-const TIPOS: readonly TipoDeCampana[] = ["aulas", "territorial", "telefonica", "supervision", "correo"];
+// ADR 0155 §1: la supervisión es una sección de la campaña telefónica; las campañas de supervisión que ya
+// existen se siguen abriendo, pero no se crean nuevas.
+const TIPOS: readonly TipoDeCampana[] = ["aulas", "territorial", "telefonica", "correo"];
 
 function Miniatura({ html, titulo }: { html: string | null | undefined; titulo: string }) {
   return (
@@ -126,7 +130,7 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
   );
 }
 
-export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniaturas, ocupado, onCrearAulas, onCrearTerritorial, onCrearTelefonica, proposito = null, onCrearSupervision, onCrearCorreo, onImportar, tipoInicial = null }: Props) {
+export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniaturas, ocupado, onCrearAulas, onCrearTerritorial, onCrearTelefonica, proposito = null, onCrearCorreo, onImportar, tipoInicial = null }: Props) {
   const ids = useId();
   const { abierto, cerrar } = panel;
   const [tipo, setTipo] = useState<TipoDeCampana | null>(null);
@@ -136,11 +140,9 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   const [plataforma, setPlataforma] = useState<MailPlatform>("mailchimp");
   const [error, setError] = useState("");
   const [fase, setFase] = useState<FaseTerritorial | null>(null);
-  const [lote, setLote] = useState<string | null>(null);
   const [rondaElegida, setRondaElegida] = useState<string | null>(null);
   const rondasLibres = registro?.tipos.find((t) => t.tipo === "telefonica")?.rondas_libres ?? [];
   const ronda = rondasLibres.find((r) => r.id === rondaElegida) ?? null;
-  const lotesLibres = registro?.tipos.find((t) => t.tipo === "supervision")?.lotes_libres ?? [];
   const territorialDisponible = registro ? disponibilidadDe(registro, "territorial").disponible : false;
   const envios = useEnviosTerritoriales(abierto && territorialDisponible);
   const eleccion = eleccionDeFase(envios.envios);
@@ -149,7 +151,6 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     if (abierto) return;
     setTipo(null);
     setFase(null);
-    setLote(null);
     setRondaElegida(null);
     setNombre("");
     setActor("");
@@ -166,37 +167,29 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   }, [presets]);
 
   const elegir = (t: TipoDeCampana) => {
+    if (!TIPOS.includes(t)) return;
     setTipo(t);
     setError("");
     const deAcreditacion = proposito === "acreditacion" ? NOMBRE_DE_ACREDITACION[t] : undefined;
     setNombre(deAcreditacion ?? (t === "aulas" ? NOMBRE_CAMPANA_AULAS : t === "territorial" ? NOMBRE_CAMPANA_TERRITORIAL : t === "telefonica" ? NOMBRE_CAMPANA_TELEFONICA : ""));
     if (t === "telefonica" && rondasLibres.length === 1) setRondaElegida(rondasLibres[0].id);
-    // Con un solo lote libre, ya está elegido.
-    if (t === "supervision" && lotesLibres.length === 1) elegirLote(lotesLibres[0].lote_id);
   };
   // Abierto desde el vacío de la lista con un tipo ya elegido: se elige al abrir, una vez.
   useEffect(() => {
     if (abierto && tipoInicial && !tipo) elegir(tipoInicial);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al abrir
   }, [abierto, tipoInicial]);
-  const elegirLote = (id: string) => {
-    setLote(id);
-    setNombre((n) => (n.trim() && !n.startsWith("Supervisión ") ? n : `Supervisión ${id.replace(/^ronda-/, "ronda ")}`));
-  };
 
   const problema = nombre.trim() ? problemaDelNombre(nombre) ?? (tipo === "correo" ? problemaDelActor(actor) : null) : null;
   // F1: el nombre no se repite; la campaña que ya lo usa se ofrece para abrirla.
   const homonima = tipo && registro ? campanaHomonima(nombre, registro.campaigns) : null;
   // F12: por qué «Crear campaña» todavía no se puede pulsar, dicho junto al botón.
   const faltaFase = tipo === "territorial" && eleccion.tipo === "elegir" && !fase;
-  const faltaLote = tipo === "supervision" && !lote;
   const faltaRonda = tipo === "telefonica" && rondasLibres.length > 0 && !ronda;
   const motivo = !tipo
     ? "Elige un tipo para seguir."
     : faltaFase
       ? "Elige de qué fase se lee la muestra."
-      : faltaLote
-      ? "Elige el lote de Monitoreo que se supervisa."
       : faltaRonda
       ? "Elige el público y la ronda del Modelo."
       : !nombre.trim()
@@ -208,7 +201,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
 
   const crear = async (e: FormEvent) => {
     e.preventDefault();
-    if (!tipo || problema || homonima || !nombre.trim() || faltaFase || faltaLote || faltaRonda) return;
+    if (!tipo || problema || homonima || !nombre.trim() || faltaFase || faltaRonda) return;
     setError("");
     const out = tipo === "aulas"
       ? await onCrearAulas(nombre)
@@ -216,8 +209,6 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
         ? await onCrearTerritorial(nombre, faseParaCrear(eleccion, fase))
         : tipo === "telefonica"
         ? await onCrearTelefonica(nombre, ronda ? { publico: ronda.publico, ronda: ronda.ronda } : undefined)
-        : tipo === "supervision" && lote
-        ? await onCrearSupervision(nombre, lote)
         : await onCrearCorreo({ name: nombre, actor, origen, platform: plataforma });
     if (!out.ok) setError(out.mensaje);
   };
@@ -307,39 +298,6 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                 {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
                 <p className="rec-nueva-pie-nota">
                   En la campaña declaras cuántos casos entrega el cliente y quién llama; de ahí sale la plantilla del barrido que llena el equipo y lee Monitoreo.
-                </p>
-              </div>
-            ) : null}
-
-            {tipo === "supervision" ? (
-              <div className="rec-nueva-paso">
-                <fieldset className="rec-nueva-plataformas">
-                  <legend>Lote de Monitoreo</legend>
-                  <span className="rec-nueva-plataformas-opciones">
-                    {lotesLibres.map((l) => (
-                      <label key={l.lote_id} className={`rec-nueva-plataforma${lote === l.lote_id ? " is-on" : ""}`}>
-                        <input type="radio" name={`${ids}-lote`} value={l.lote_id} checked={lote === l.lote_id} onChange={() => elegirLote(l.lote_id)} />
-                        <span>
-                          <b>{nombreDeLote(l.lote_id)}, {l.casos.toLocaleString("es-PE")} {l.casos === 1 ? "caso" : "casos"}</b>
-                          <small>{criterioDeLote(l.criterio)}</small>
-                        </span>
-                      </label>
-                    ))}
-                  </span>
-                </fieldset>
-                <label className="rec-camp-campo rec-nueva-campo">
-                  <span>Nombre de la campaña</span>
-                  <input
-                    value={nombre}
-                    maxLength={LARGO_NOMBRE}
-                    aria-invalid={problema || homonima ? true : undefined}
-                    aria-describedby={homonima ? `${ids}-repetido` : undefined}
-                    onChange={(e) => setNombre(e.target.value)}
-                  />
-                </label>
-                {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
-                <p className="rec-nueva-pie-nota">
-                  Monitoreo eligió a quién supervisar y cuándo. En la campaña eliges qué columnas del barrido y de los resultados lleva la base; las tres de la supervisión van siempre y las lee Monitoreo.
                 </p>
               </div>
             ) : null}

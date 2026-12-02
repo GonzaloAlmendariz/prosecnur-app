@@ -1,0 +1,288 @@
+/* Telefónica › Supervisión (ADR 0155 §2, etapa 6): geometría del prototipo v42 (`.crono`) con los tokens de
+   la casa y el tono de Material. Los paneles van a todo el ancho de la sección, como el libro de barrido. */
+
+.rec-terr .rec-terr-tarjetas > .rec-sup-panel { grid-column: 1 / -1; }
+
+/* ---- Formulario de un corte nuevo ----------------------------------------------------------- */
+
+.rec-sup-nuevo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  font-size: var(--pulso-type-body-size);
+}
+.rec-sup-nuevo > b { color: var(--pulso-text); }
+.rec-sup-fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+}
+.rec-sup-fecha .pulso-input { width: 150px; }
+.rec-sup-aviso { flex-basis: 100%; margin: 0; }
+
+/* ---- Cronograma: un día por columna, una fila por corte -------------------------------------- */
+
+.rec-sup-crono {
+  --rec-sup-col-nombre: 150px;
+  --rec-sup-col-dia: minmax(46px, 1fr);
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.rec-sup-crono-cabeza,
+.rec-sup-crono-fila {
+  display: grid;
+  grid-template-columns: var(--rec-sup-col-nombre) repeat(var(--rec-sup-dias, 1), var(--rec-sup-col-dia));
+  min-width: calc(var(--rec-sup-col-nombre) + var(--rec-sup-dias, 1) * 46px);
+}
+
+.rec-sup-crono-cabeza > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  padding: var(--pulso-space-2) 2px 6px;
+  line-height: 1.2;
+  border-left: 1px solid var(--pulso-surface-3);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 -1px 0 var(--pulso-border);
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rec-sup-crono-cabeza > span:first-child { border-left: 0; }
+.rec-sup-crono-cabeza > span.is-fin { background: var(--pulso-surface-3); }
+.rec-sup-crono-cabeza > span.is-hoy {
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+  font-weight: var(--pulso-weight-bold);
+}
+.rec-sup-crono-cabeza b {
+  margin-bottom: 2px;
+  padding: 1px 7px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-module-fieldkit);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-micro-size);
+}
+
+.rec-sup-crono-filas { display: flex; flex-direction: column; }
+
+.rec-sup-crono-fila {
+  position: relative;
+  /* La fila es una sola pista de 46 px: así las celdas de día la llenan de alto. */
+  grid-template-rows: minmax(46px, auto);
+  /* Sin el gap que el tema da a los botones: las pistas deben coincidir con las de la cabecera. */
+  gap: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--pulso-surface-3);
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rec-sup-crono-fila:hover { background: var(--pulso-surface-2); }
+.rec-sup-crono-fila[aria-pressed="true"] { background: color-mix(in srgb, var(--pulso-module-fieldkit) 6%, var(--pulso-surface)); }
+.rec-sup-crono-fila:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: -2px; }
+
+.rec-sup-crono-nombre {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 var(--pulso-space-3);
+  font-size: var(--pulso-type-body-size);
+}
+.rec-sup-crono-nombre > span {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-sup-crono-dias { display: contents; }
+
+/* El botón no estira a sus hijos de grilla en todos los motores: la celda toma el alto de la fila. */
+.rec-sup-crono-dia { align-self: stretch; min-height: 46px; border-left: 1px solid var(--pulso-surface-3); }
+.rec-sup-crono-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 70%, transparent); }
+.rec-sup-crono-dia.is-hoy { background: color-mix(in srgb, var(--pulso-module-fieldkit) 7%, transparent); }
+
+.rec-sup-crono-barra {
+  z-index: 1;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  height: 26px;
+  margin: 0 4px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Un tono por estado: la barra del cronograma y la muestra de la leyenda. */
+[data-estado="subida"],
+[data-estado="generada"] {
+  --rec-sup-fondo: var(--pulso-module-fieldkit);
+  --rec-sup-texto: var(--pulso-surface);
+  --rec-sup-borde: var(--pulso-module-fieldkit);
+}
+[data-estado="lista"] {
+  --rec-sup-fondo: var(--pulso-module-fieldkit-soft);
+  --rec-sup-texto: var(--pulso-module-fieldkit);
+  --rec-sup-borde: var(--pulso-module-fieldkit-border);
+}
+[data-estado="esperando"] {
+  --rec-sup-fondo: var(--pulso-warn-bg);
+  --rec-sup-texto: var(--pulso-warn-fg);
+  --rec-sup-borde: var(--pulso-warn-border);
+}
+[data-estado="en_curso"] {
+  --rec-sup-fondo: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pulso-info-fg) 6%, var(--pulso-surface)) 0 6px,
+    color-mix(in srgb, var(--pulso-info-fg) 12%, var(--pulso-surface)) 6px 12px
+  );
+  --rec-sup-texto: var(--pulso-info-fg);
+  --rec-sup-borde: color-mix(in srgb, var(--pulso-info-fg) 25%, transparent);
+}
+[data-estado="proximo"] {
+  --rec-sup-fondo: var(--pulso-surface);
+  --rec-sup-texto: var(--pulso-text-faint);
+  --rec-sup-borde: var(--pulso-border-strong);
+}
+
+.rec-sup-crono-barra[data-estado],
+.rec-sup-muestra[data-estado] {
+  background: var(--rec-sup-fondo);
+  color: var(--rec-sup-texto);
+  border-color: var(--rec-sup-borde);
+}
+.rec-sup-crono-barra[data-estado="proximo"],
+.rec-sup-muestra[data-estado="proximo"] { border-style: dashed; }
+
+.rec-sup-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-sup-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.rec-sup-muestra {
+  width: 14px;
+  height: 10px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.rec-sup-avisos { display: flex; flex-direction: column; gap: var(--pulso-space-1); margin: 0; padding: 0; list-style: none; }
+
+/* El vacío del cronograma vive en una caja con su borde (C3). */
+.rec-sup-vacio {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+
+/* ---- Detalle del corte ------------------------------------------------------------------------ */
+
+.rec-sup-corte {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: var(--pulso-space-4);
+}
+
+.rec-sup-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pulso-space-3) var(--pulso-space-4);
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+.rec-sup-kv dt { color: var(--pulso-text-soft); }
+.rec-sup-kv dd { margin: 0; color: var(--pulso-text); }
+
+.rec-sup-casos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.rec-sup-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+.rec-sup-sheets .pulso-input { min-width: 280px; flex: 1 1 280px; }
+
+/* ---- Base del supervisor --------------------------------------------------------------------- */
+
+.rec-sup-donde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  padding: var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+
+.rec-sup-enlaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--pulso-space-3);
+}
+.rec-sup-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+/* Tonos por grupo de columna: gris la base del cliente, azul el barrido, verde la plataforma, ámbar el supervisor. */
+.rec-sup-base [data-grupo-sup="cliente"] { --rec-tel-libro-tono: color-mix(in srgb, var(--pulso-text) 7%, var(--pulso-surface)); }
+.rec-sup-base [data-grupo-sup="barrido"] { --rec-tel-libro-tono: color-mix(in srgb, var(--pulso-info-fg) 12%, var(--pulso-surface)); }
+.rec-sup-base [data-grupo-sup="plataforma"] { --rec-tel-libro-tono: var(--pulso-module-fieldkit-soft); }
+.rec-sup-base [data-grupo-sup="supervisor"] { --rec-tel-libro-tono: var(--pulso-warn-bg); }
+
+/* Las tarjetas de ColumnasSupervision dentro del panel "Columnas". */
+/* Son secciones independientes (intrinsic): cada tarjeta mide lo suyo, sin estirarse a la más alta (C3). */
+.rec-sup-eleccion {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+}

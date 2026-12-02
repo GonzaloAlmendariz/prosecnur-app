@@ -54,7 +54,7 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
             disabled={guardando}
             onCheckedChange={(on) => onGuardar({ ...elegidas, barrido: alternar(elegidas.barrido, c, on) })}
           />
-        )) : <p className="rec-terr-nota">La campaña telefónica todavía no declara su plantilla: configúrala en Casos.</p>}
+        )) : <p className="rec-terr-nota">Sin plantilla del barrido: la campaña telefónica aún no declara sus casos en Origen › Casos.</p>}
       </article>
 
       <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-member>
@@ -70,7 +70,7 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
               <PulsoSwitch
                 key={v.nombre}
                 size="sm"
-                label={v.etiqueta ? `${v.nombre} · ${v.etiqueta}` : v.nombre}
+                label={v.etiqueta ? `${v.nombre} (${v.etiqueta})` : v.nombre}
                 checked={elegidas.resultados.includes(v.nombre)}
                 disabled={guardando}
                 onCheckedChange={(on) => onGuardar({ ...elegidas, resultados: alternar(elegidas.resultados, v.nombre, on) })}

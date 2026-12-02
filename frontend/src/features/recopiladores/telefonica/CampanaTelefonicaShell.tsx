@@ -1,11 +1,11 @@
-// La campaña telefónica abierta (P10, ADR 0155 §1): Origen, Material y Entrega sobre la
+// La campaña telefónica abierta (P10, ADR 0155 §1 y §2): Origen, Material, Entrega y Supervisión sobre la
 // configuración del barrido. Mismo cromo que la territorial: secciones en la SectionPillbar y, si una
 // sección tiene dos o más pestañas, el rail de la casa.
 //
 // Contrato de Superficie: el panel activo es `material-campo/telefonica/<sección>/<pestaña>`
-// (equal en Origen › Casos, intrinsic en las demás) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
+// (equal en Origen › Casos, intrinsic en las demás; también en Supervisión) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
 
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
@@ -20,6 +20,7 @@ import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
 import { AsignacionDeLaCampana, CasosTelefonicos, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
+import { SupervisionTelefonica } from "./SupervisionTelefonica";
 import { useConfigTelefonica } from "./useConfigTelefonica";
 import "../styles/recopiladores-shell.css";
 import "../territorial/territorial.css";
@@ -29,6 +30,7 @@ const COPIA: Record<SeccionTelefonica, { title: string; lead: string }> = {
   origen: { title: "Origen", lead: "Casos del cliente, catálogo de Status y operadores." },
   material: { title: "Material", lead: "Libro de barrido de los operadores." },
   entrega: { title: "Entrega", lead: "Asignación de casos a operadores y traspaso a Monitoreo." },
+  supervision: { title: "Supervisión", lead: "Cortes de supervisión y base del supervisor." },
 };
 
 type Props = {
@@ -55,7 +57,10 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
   const esCasos = seccion === "origen" && pestana === "casos";
-  const listo = Boolean(config) || Boolean(datos.error);
+  // Supervisión lee lo suyo (cortes y columnas) y avisa cuando llegó.
+  const [supervisionLista, setSupervisionLista] = useState(false);
+  const esSupervision = seccion === "supervision";
+  const listo = (Boolean(config) || Boolean(datos.error)) && (!esSupervision || supervisionLista);
 
   const panel = (
     <section
@@ -97,6 +102,8 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {seccion === "material" ? <LibroTelefonico datos={datos} campaignId={campana.id} hrefCasos={hrefDe("origen", "casos")} /> : null}
           {seccion === "entrega" && pestana === "asignacion" ? <AsignacionDeLaCampana datos={datos} hrefOperadores={hrefDe("origen", "operadores")} /> : null}
           {seccion === "entrega" && pestana === "traspaso" ? <EntregaTelefonica config={config} /> : null}
+          {/* ADR 0155 §2: cortes fechados y base del supervisor. */}
+          {esSupervision ? <SupervisionTelefonica campaignId={campana.id} pestana={pestana} config={config} onListo={setSupervisionLista} /> : null}
         </div>
       </div>
     </section>
@@ -134,7 +141,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
                   : id === "origen" ? Number(config.muestra + config.backup === 0) + Number(config.responsables.length === 0)
                   : id === "material" ? Number(!config.barrido.construido)
                   : 0;
-                const lista = Boolean(config) && pendientes === 0 && id !== "entrega";
+                const lista = Boolean(config) && pendientes === 0 && id !== "entrega" && id !== "supervision";
                 return { id, label: s.label, href: hrefDe(id, PESTANAS_TELEFONICAS[id][0]), pendientes, lista };
               })}
             />

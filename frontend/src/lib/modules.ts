@@ -668,7 +668,6 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
         // ADR 0155 §1: Origen, Material y Entrega del prototipo aprobado; las
         // direcciones de antes (Casos, Barrido, Entrega › Monitoreo) se leen como
         // alias en `features/recopiladores/telefonica/navegacionTelefonica.ts`.
-        // Supervisión llega en la etapa 6.
         id: "telefonica",
         label: "Telefónica",
         sections: [
@@ -703,6 +702,19 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "asignacion", label: "Asignación a operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", layoutPolicy: "viewport" },
               { id: "traspaso", label: "Traspaso a Monitoreo", icon: Activity, to: "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso", layoutPolicy: "viewport" },
+            ],
+          },
+          {
+            // ADR 0155 §2 (etapa 6): Material define los cortes fechados y arma la base del
+            // supervisor; Monitoreo elige los casos de cada corte.
+            id: "supervision",
+            label: "Supervisión",
+            icon: ClipboardCheck,
+            to: "/material-campo?modo=telefonica&seccion=supervision",
+            layoutPolicy: "viewport",
+            tabs: [
+              { id: "cortes", label: "Cortes de supervisión", icon: CalendarDays, to: "/material-campo?modo=telefonica&seccion=supervision&pestana=cortes", layoutPolicy: "viewport" },
+              { id: "columnas", label: "Base del supervisor", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=supervision&pestana=columnas", layoutPolicy: "viewport" },
             ],
           },
         ],

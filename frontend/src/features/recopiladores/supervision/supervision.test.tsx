@@ -50,7 +50,7 @@ describe("campaña de supervisión", () => {
   it("Columnas ofrece barrido y resultados con el selector del kit, y las tres fijas siempre", () => {
     expect(COLUMNAS.elegidas.resultados).toEqual([]);
     const html = renderToStaticMarkup(<ColumnasSupervision columnas={COLUMNAS} guardando={false} onGuardar={() => undefined} />);
-    for (const t of ["Del barrido", "Teléfono 1", "recibio · ¿Recibió la ayuda?", "De la supervisión", "Veredicto: Confirmada, No confirmada, No contactado"]) {
+    for (const t of ["Del barrido", "Teléfono 1", "recibio (¿Recibió la ayuda?)", "De la supervisión", "Veredicto: Confirmada, No confirmada, No contactado"]) {
       expect(html).toContain(t);
     }
     expect(html).not.toContain("<select");

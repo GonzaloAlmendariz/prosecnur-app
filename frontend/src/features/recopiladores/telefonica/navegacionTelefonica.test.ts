@@ -14,12 +14,13 @@ function reescribe(entrada: EntradaDeCampanas) {
   return resolverVistaDeCampanas(entrada, REGISTRO).reescribir;
 }
 
-describe("Telefónica: Origen, Material y Entrega (ADR 0155 §1)", () => {
+describe("Telefónica: Origen, Material, Entrega y Supervisión (ADR 0155 §1 y §2)", () => {
   it("el manifiesto declara las secciones y pestañas del prototipo, con sus rótulos", () => {
     expect(SECCIONES_TELEFONICAS.map((s) => ({ id: s.id, label: s.label, tabs: (s.tabs ?? []).map((t) => [t.id, t.label]) }))).toEqual([
       { id: "origen", label: "Origen", tabs: [["casos", "Casos"], ["estados", "Status del barrido"], ["operadores", "Operadores"]] },
       { id: "material", label: "Material", tabs: [["plantilla", "Libro de barrido"]] },
       { id: "entrega", label: "Entrega", tabs: [["asignacion", "Asignación a operadores"], ["traspaso", "Traspaso a Monitoreo"]] },
+      { id: "supervision", label: "Supervisión", tabs: [["cortes", "Cortes de supervisión"], ["columnas", "Base del supervisor"]] },
     ]);
     // La tabla del resolvedor y el manifiesto no divergen.
     for (const s of SECCIONES_TELEFONICAS) {
@@ -65,6 +66,8 @@ describe("Telefónica: Origen, Material y Entrega (ADR 0155 §1)", () => {
   it("lo desconocido cae en la primera pestaña de su nivel", () => {
     expect(resolverSeccionTelefonica("entrega", "otra")).toEqual({ seccion: "entrega", pestana: "asignacion" });
     expect(resolverSeccionTelefonica("origen", "monitoreo")).toEqual({ seccion: "origen", pestana: "casos" });
-    expect(resolverSeccionTelefonica("supervision", null)).toEqual({ seccion: "origen", pestana: "casos" });
+    expect(resolverSeccionTelefonica("supervision", null)).toEqual({ seccion: "supervision", pestana: "cortes" });
+    expect(resolverSeccionTelefonica("supervision", "otra")).toEqual({ seccion: "supervision", pestana: "cortes" });
+    expect(resolverSeccionTelefonica("otra", null)).toEqual({ seccion: "origen", pestana: "casos" });
   });
 });

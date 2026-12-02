@@ -1,10 +1,10 @@
-// navegacionTelefonica.ts — las secciones y pestañas de la campaña telefónica (P10,
-// ADR 0155 §1), leídas del manifiesto `lib/modules.ts`, y la forma canónica de una
+// navegacionTelefonica.ts: las secciones y pestañas de la campaña telefónica (P10,
+// ADR 0155 §1 y §2), leídas del manifiesto `lib/modules.ts`, y la forma canónica de una
 // dirección que llega incompleta o con los nombres de antes.
 
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 
-export type SeccionTelefonica = "origen" | "material" | "entrega";
+export type SeccionTelefonica = "origen" | "material" | "entrega" | "supervision";
 
 const MODO = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos?.find((m) => m.id === "telefonica");
 
@@ -15,6 +15,7 @@ export const PESTANAS_TELEFONICAS: Readonly<Record<SeccionTelefonica, readonly s
   origen: ["casos", "estados", "operadores"],
   material: ["plantilla"],
   entrega: ["asignacion", "traspaso"],
+  supervision: ["cortes", "columnas"],
 };
 
 type Destino = { seccion: SeccionTelefonica; pestana: string };

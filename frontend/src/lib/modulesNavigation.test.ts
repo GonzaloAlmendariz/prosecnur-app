@@ -325,12 +325,13 @@ describe("manifiesto primario de navegación", () => {
         ],
       },
       {
-        // P10 y ADR 0155 §1: la campaña telefónica con Origen, Material y Entrega del prototipo aprobado.
+        // P10 y ADR 0155 §1 y §2: la campaña telefónica con Origen, Material, Entrega y Supervisión del prototipo aprobado.
         id: "telefonica",
         sections: [
           { id: "origen", to: "/material-campo?modo=telefonica&seccion=origen", tabs: ["/material-campo?modo=telefonica&seccion=origen&pestana=casos", "/material-campo?modo=telefonica&seccion=origen&pestana=estados", "/material-campo?modo=telefonica&seccion=origen&pestana=operadores"] },
           { id: "material", to: "/material-campo?modo=telefonica&seccion=material", tabs: ["/material-campo?modo=telefonica&seccion=material&pestana=plantilla"] },
           { id: "entrega", to: "/material-campo?modo=telefonica&seccion=entrega", tabs: ["/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso"] },
+          { id: "supervision", to: "/material-campo?modo=telefonica&seccion=supervision", tabs: ["/material-campo?modo=telefonica&seccion=supervision&pestana=cortes", "/material-campo?modo=telefonica&seccion=supervision&pestana=columnas"] },
         ],
       },
       {
