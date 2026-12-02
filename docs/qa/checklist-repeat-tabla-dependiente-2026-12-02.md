@@ -49,9 +49,9 @@ tabla quedaría guardada como activa). Analítica usa una función propia, `estu
 
 | Paso | Qué | Dónde | Prueba que lo cierra |
 |---|---|---|---|
-| 4a.1 | La tabla de trabajo cubre `/api/analitica/` (pregunta en `variable`, `name`, `parent` o `var`) | `codificacion_tablas_dependientes.R` (hook), `router_analitica.R` (tres resolvedores) | test por `pr$call`: una pregunta del repeat se lee de la tabla y la activa no cambia |
-| 4a.2 | "Variables de la base" de la encuesta suma las del repeat con su unidad | `GET /api/analitica/data-review` | en ACNUR, `srv_satisfaccion` aparece con datos sobre 868 registros |
-| 4a.3 | Etiquetas e inclusión de una pregunta del repeat se guardan en la configuración de la tabla | `POST /api/analitica/config` | editar la etiqueta de `srv_trato` desde la encuesta la deja en la clave de la tabla |
+| 4a.1 | Descartado: la caché de Analítica (`analitica_rp_data`, `.analitica_source_cache_key`) está atada a la base activa. La lectura usa las fuentes ya preparadas de todo el estudio (`.load_rp_sources`) y la configuración de la tabla (`.analitica_cfg_para_base`) | `analitica_tablas_dependientes.R` | ver 4a.2 y 4a.3 |
+| 4a.2 | "Variables de la base" de la encuesta suma las del repeat con su unidad | `GET /api/analitica/data-review` | Hecho (4a9d33368): en ACNUR `srv_satisfaccion` 868 de 868, `srv_legal_resolucion` 375 de 868, sección "Evaluación de la atención", nota "Grupo que se repite"; captura revisada |
+| 4a.3 | Etiquetas e inclusión de una pregunta del repeat se guardan en la configuración de la tabla | `POST /api/analitica/config` | Hecho (4a9d33368): pasa a la tabla solo lo que cambió en el guardado; lo que la tabla ya tenía se conserva (caso del verificador como test). Falta medir con una select_multiple real del repeat |
 | 4a.4 | Vista previa de frecuencias y cruces de una pregunta del repeat, abierta por servicio (D1) y con "Base: N servicios (M encuestados)" | previews de Analítica | revisor-metodologico sobre denominadores |
 | 4b | Gráficos: variables y láminas de la encuesta incluyen las del repeat (generaliza `graficos_acnur_repeats_en_seccion.R`) | Gráficos | captura de una lámina de `srv_satisfaccion` desde la encuesta |
 | 4c | Tablero: catálogo de variables de la encuesta con las del repeat | `dashboard_tablero_bases*.R` | test del resolvedor |
