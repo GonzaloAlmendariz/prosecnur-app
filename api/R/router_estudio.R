@@ -1032,7 +1032,7 @@
     independent_siblings = if (is.null(s) || is.null(s$estudio)) NA else (s$estudio$independent_siblings %||% NA),
     n_bases  = length(bases),
     # ADR 0157: `n_bases` cuenta entradas guardadas (configuración, nombres de
-    # entregables, límites); lo que se muestra cuenta encuestas.
+    # entregables, límites); selectores, Home y ficha cuentan encuestas.
     n_bases_principales = length(estudio_bases_principales(bases)),
     tablas_dependientes = estudio_tablas_dependientes_payload(bases),
     bases    = lapply(bases, .estudio_base_payload, s = s),

@@ -59,7 +59,7 @@ test_that("dos públicos con un repeat cada uno siguen siendo dos bases", {
   expect_identical(names(estudio_tablas_dependientes(bases, madre = "docentes")), "rep_cursos")
 })
 
-test_that("/api/estudio separa lo guardado de lo que se muestra", {
+test_that("/api/estudio separa el conteo de entradas guardadas del conteo de encuestas", {
   sid <- .etd_sesion(.etd_bases_fixture())
   on.exit(session_delete(sid), add = TRUE)
   p <- .estudio_payload(sid)
