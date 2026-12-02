@@ -190,9 +190,13 @@
   }
 }
 
-/* La seleccionada lleva el anillo del módulo en lugar de su marco; sin franja lateral. */
+/* La seleccionada, como la fila activa de Codificar: el marco de 1 px toma el acento atenuado, el fondo se
+   tiñe apenas y una sombra baja la separa de las demás. Sin anillo grueso ni franja lateral. */
 .pulso-preg-fila[data-seleccionada] {
-  box-shadow: inset 0 0 0 2px var(--preg-acento);
+  background: color-mix(in srgb, var(--preg-acento) 5%, var(--pulso-surface));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--preg-acento) 55%, var(--pulso-border)),
+    var(--pulso-shadow-soft);
 }
 
 .pulso-preg-fila[data-ocupada] {
@@ -328,7 +332,9 @@
 
 /* ---------- El asa ---------- */
 
-/* Vive en el relleno izquierdo de la unidad, a todo su alto. */
+/* El botón ocupa el relleno izquierdo de la unidad a todo su alto (es el área que se agarra); lo que se ve
+   es una píldora corta, centrada en vertical y separada del marco, que solo aparece cuando la unidad se
+   puede tomar: al pasar el puntero, seleccionada o con foco. */
 .pulso-preg-asa {
   position: absolute;
   inset-block: 0;
@@ -340,27 +346,78 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius-chip);
   background: none;
   box-shadow: none;
   color: var(--pulso-text-faint);
-  opacity: 0.5;
+  opacity: 0;
   transform: none;
   cursor: grab;
+  touch-action: none;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-preg-asa > svg {
+  box-sizing: content-box;
+  inline-size: 12px;
+  block-size: 12px;
+  padding-block: var(--pulso-space-1);
+  border-radius: var(--pulso-radius-chip);
+  transition:
+    background-color var(--motion-dur-fast) var(--motion-ease-out),
+    color var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .pulso-preg-asa[data-quieta] {
   display: none;
 }
 
-.pulso-preg-fila:hover .pulso-preg-asa,
 .pulso-preg-fila[data-seleccionada] .pulso-preg-asa,
 .pulso-preg-asa:focus-visible {
   opacity: 1;
 }
 
+@media (hover: hover) {
+  .pulso-preg-fila:hover .pulso-preg-asa {
+    opacity: 1;
+  }
+
+  .pulso-preg-asa:hover {
+    color: var(--pulso-text-soft);
+  }
+
+  .pulso-preg-asa:hover > svg {
+    background: color-mix(in srgb, var(--pulso-text) 9%, transparent);
+  }
+}
+
+/* Al agarrarla toma el acento: se nota que la unidad está en la mano. */
+.pulso-preg-asa:active {
+  color: var(--preg-acento);
+  cursor: grabbing;
+}
+
+.pulso-preg-asa:active > svg {
+  background: var(--preg-acento-suave);
+  transform: scale(var(--mov-press, 0.97));
+}
+
+/* El foco es el anillo del kit, pegado a la píldora y no al alto entero de la unidad. */
 .pulso-preg-asa:focus-visible {
-  outline-offset: -1px;
+  outline: none;
+}
+
+.pulso-preg-asa:focus-visible > svg {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+/* En pantallas táctiles no hay puntero que la descubra: queda visible, tenue. */
+@media (hover: none) {
+  .pulso-preg-asa {
+    opacity: 0.6;
+  }
 }
 
 /* ---------- Estado: su propia columna, la misma en todas las unidades ---------- */
@@ -993,6 +1050,14 @@
   }
 
   .pulso-preg-lazo[data-lazo="suelto"]:active {
+    transform: none;
+  }
+
+  .pulso-preg-asa > svg {
+    transition: none;
+  }
+
+  .pulso-preg-asa:active > svg {
     transform: none;
   }
 }

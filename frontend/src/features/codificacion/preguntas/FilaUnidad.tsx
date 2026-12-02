@@ -130,7 +130,7 @@ const CuerpoDeFila = memo(function CuerpoDeFila({ unidad, seleccionada, tabulabl
           className="pulso-preg-asa"
           aria-label={`Arrastrar ${unidad.id} sobre otra pregunta para emparejarlas`}
         >
-          <GripVertical size={14} aria-hidden="true" />
+          <GripVertical size={12} aria-hidden="true" />
         </button>
       ) : (
         <span className="pulso-preg-asa" data-quieta="" aria-hidden="true" />
