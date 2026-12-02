@@ -79,12 +79,18 @@ export function FormSwitcher(props: FormSwitcherProps) {
         title={`${label}: cambiar de formulario o agregar otro`}
         aria-label={`Formulario activo: ${label}. Cambiar de formulario o agregar otro`}
       >
-        <small className="pulso-chrome-indicator-label">Formulario</small>
-        <strong className="pulso-chrome-indicator-value pulso-xf-form-switcher-valor">
-          <FileSpreadsheet size={12} aria-hidden="true" />
-          <span className="pulso-xf-form-switcher-label">{label}</span>
-          <ChevronDown size={12} aria-hidden="true" />
-        </strong>
+        <span className="pulso-xf-form-switcher-icono" aria-hidden="true">
+          <FileSpreadsheet size={15} />
+        </span>
+        <span className="pulso-xf-form-switcher-texto">
+          <small className="pulso-chrome-indicator-label">Formulario</small>
+          <strong className="pulso-chrome-indicator-value pulso-xf-form-switcher-valor">
+            <span className="pulso-xf-form-switcher-label">{label}</span>
+          </strong>
+        </span>
+        <span className="pulso-xf-form-switcher-flecha" aria-hidden="true">
+          <ChevronDown size={14} />
+        </span>
       </button>
       {open && <MenuFormularios {...props} onCerrar={() => setOpen(false)} />}
     </div>

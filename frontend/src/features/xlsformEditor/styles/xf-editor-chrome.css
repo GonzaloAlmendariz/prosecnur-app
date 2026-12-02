@@ -557,22 +557,73 @@
  * Pedido de Gonzalo: «Este topbar no está a la altura de los otros módulos, se ve aún muy tosco». Medido contra Hojas
  * de ruta: allí el contexto es un indicador de 32 px con rótulo en versalitas, y cada control mide 28 px, radio 8,
  * fondo blanco y borde fino. Aquí convivían 21, 26, 28 y 30 px, píldoras de 999 y botones fantasma. */
+/* Selector de formulario (2026-12-02): es también el lugar para agregar otro, así que se lee como control. Ficha del
+ * documento a la izquierda, rótulo y nombre en dos líneas y la flecha en su propio hueco, que gira al abrir. */
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger.pulso-chrome-indicator {
-  max-width: min(360px, 28vw, 100%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 9px;
+  max-width: min(440px, 34vw, 100%);
   min-width: 0;
-  align-items: flex-start;
+  padding: 3px 4px 3px 4px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+  box-shadow: none;
   overflow: hidden;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger.pulso-chrome-indicator:hover,
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher.is-open .pulso-xf-form-switcher-trigger.pulso-chrome-indicator {
+  border-color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 40%, var(--pulso-border));
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 5%, var(--pulso-surface));
+}
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-icono {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, var(--pulso-surface));
+  color: var(--module-accent, var(--pulso-primary));
+}
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
 }
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-valor {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  display: block;
   max-width: 100%;
   min-width: 0;
 }
-.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-valor svg { flex: none; color: var(--module-accent, var(--pulso-primary)); }
-.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-valor svg:last-child { color: var(--pulso-text-soft); }
-.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-flecha {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--pulso-text-soft);
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms ease;
+}
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger:hover .pulso-xf-form-switcher-flecha { color: var(--pulso-text); }
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher.is-open .pulso-xf-form-switcher-flecha {
+  transform: rotate(180deg);
+  color: var(--module-accent, var(--pulso-primary));
+}
+/* Foco de teclado: el anillo negro del sistema pesaba más que el propio control. Anillo suave del acento, que se sigue
+   viendo al recorrer con Tab. */
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger.pulso-chrome-indicator:focus { outline: none; }
+.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-trigger.pulso-chrome-indicator:focus-visible {
+  outline: none;
+  border-color: var(--module-accent, var(--pulso-primary));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 20%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-form-switcher-flecha { transition: none; }
+}
 
 /* Deshacer y rehacer: un par unido, como los controles de icono de las otras barras. */
 .pulso-xlsform-frame .pulso-xf-cmd-state .pulso-xlsform-history-controls {
