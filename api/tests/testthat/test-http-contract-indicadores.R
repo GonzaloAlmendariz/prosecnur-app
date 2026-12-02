@@ -27,6 +27,7 @@ test_that("contrato HTTP de /api/indicadores: base explícita, escritor único, 
   g <- http_get(srv, paste0("/api/indicadores?base=", utils::URLencode(base, reserved = TRUE)), sid = sid)
   expect_identical(g$status, 200L)
   expect_identical(g$json$revision, 0L)
+  expect_identical(g$json$documento$analisis, list())
   expect_identical(g$json$documento$indicadores, list())
   expect_true("migracion" %in% names(g$json))
   expect_null(g$json$migracion)
@@ -39,6 +40,8 @@ test_that("contrato HTTP de /api/indicadores: base explícita, escritor único, 
   p <- http_put_json(srv, "/api/indicadores", body = list(base = base, documento = doc, expected_revision = 0L), sid = sid)
   expect_identical(p$status, 200L)
   expect_identical(p$json$revision, 1L)
+  expect_true("analisis" %in% names(p$json$documento))
+  expect_identical(p$json$documento$analisis, list())
   ids <- vapply(p$json$documento$indicadores, `[[`, character(1), "id")
   expect_identical(ids, c("edad", "clara"))
   expect_identical(p$json$documento$indicadores[[2]]$columna, "ind_clara")
@@ -61,6 +64,9 @@ test_that("contrato HTTP de /api/indicadores: base explícita, escritor único, 
   expect_identical(rs$json$total$numerador, 5L)
   expect_true("valor" %in% names(rs$json$total))
   expect_null(rs$json$total$valor)
+  # Los cuartiles viajan como claves con null cuando no aplican (F2.5).
+  expect_true(all(c("p25", "p50", "p75", "minimo", "maximo") %in% names(rs$json$total)))
+  for (k in c("p25", "p50", "p75", "minimo", "maximo")) expect_null(rs$json$total[[k]], info = k)
   expect_length(rs$json$grupos, 2L)
   expect_identical(http_post_json(srv, "/api/indicadores/resumen", body = list(base = base, indicador = "nada"),
                                   sid = sid)$status, 404L)

@@ -40,8 +40,8 @@ INDICADORES_TIPOS <- c("porcentaje", "neto", "promedio", "puntaje", "suma",
 INDICADORES_COBERTURA_DEFECTO <- 0.5
 
 .INDICADORES_CLAVES_DOCUMENTO <- c("schema", "revision", "bases")
-.INDICADORES_CLAVES_BASE <- c("dimensiones", "indicadores", "alias")
-.INDICADORES_LISTAS_BASE <- c("dimensiones", "indicadores")
+.INDICADORES_CLAVES_BASE <- c("dimensiones", "indicadores", "alias", "analisis")
+.INDICADORES_LISTAS_BASE <- c("dimensiones", "indicadores", "analisis")
 .INDICADORES_ID_REGEX <- "^[A-Za-z0-9_-]{1,64}$"
 
 .indicadores_invalido <- function(mensaje, ...) {
@@ -207,7 +207,8 @@ indicadores_cobertura_leer <- function(x) {
   .indicadores_ids_unicos(ids_ind, "indicador", base)
   .indicadores_validar_citas_dimensiones(dims, ids_dim, ids_ind, base)
   .indicadores_validar_citas_indicadores(inds, ids_dim, ids_ind, base)
-  list(dimensiones = dims, indicadores = inds, alias = .indicadores_norm_alias(contenido$alias, ids_ind, base))
+  list(dimensiones = dims, indicadores = inds, alias = .indicadores_norm_alias(contenido$alias, ids_ind, base),
+       analisis = .indicadores_norm_analisis(contenido$analisis, base))
 }
 
 # Tabla de alias de la base (ADR 0153 §5): columna anterior (idx_*, sub_*,
@@ -341,7 +342,7 @@ indicadores_cobertura_leer <- function(x) {
 #' @keywords internal
 .indicadores_de_base <- function(s, base) {
   doc <- .indicadores_leer(s)
-  doc$bases[[base]] %||% list(dimensiones = list(), indicadores = list(), alias = .indicadores_objeto_vacio())
+  doc$bases[[base]] %||% list(dimensiones = list(), indicadores = list(), alias = .indicadores_objeto_vacio(), analisis = list())
 }
 
 #' ¿El proyecto trae al menos un indicador en alguna base? Lo usa el candado de

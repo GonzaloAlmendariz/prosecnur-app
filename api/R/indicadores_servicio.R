@@ -26,7 +26,7 @@
 INDICADORES_CASO_REGLAS_ADMITIDAS <- c(INDICADORES_CASO_REGLAS, "formula")
 
 .indicadores_contenido_vacio <- function() {
-  list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0)))
+  list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0)), analisis = list())
 }
 
 .indicadores_calculada_de <- function(calcs, id) {

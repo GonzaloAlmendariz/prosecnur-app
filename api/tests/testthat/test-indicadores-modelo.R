@@ -52,12 +52,12 @@ test_that("sin documento guardado la lectura da el documento vacío en la revisi
                              bases = stats::setNames(list(), character(0))))
   expect_identical(.indicadores_normalizar(NULL), doc)
   expect_identical(.indicadores_de_base(session_get(sid), "base_1"),
-                   list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0))))
+                   list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0)), analisis = list()))
   expect_null(session_get(sid)$indicadores)
   expect_false(isTRUE(session_get(sid)$project_dirty))
   # Una base sin listas declaradas se lee con las dos listas vacías.
   expect_identical(.indicadores_normalizar(.im_doc(list(b = list())))$bases$b,
-                   list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0))))
+                   list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0)), analisis = list()))
 })
 
 test_that("la normalización es idempotente, fija la cobertura por defecto y sobrevive la ida y vuelta por JSON", {
@@ -251,7 +251,7 @@ test_that("escribir los indicadores de una base conserva a sus hermanas y no cae
   s <- session_get(sid)
   expect_identical(.indicadores_de_base(s, "primera"), g1$bases$primera)
   expect_identical(vapply(.indicadores_de_base(s, "segunda")$indicadores, `[[`, character(1), "id"), "s1")
-  expect_identical(.indicadores_de_base(s, "no_existe"), list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0))))
+  expect_identical(.indicadores_de_base(s, "no_existe"), list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0)), analisis = list()))
 })
 
 # --- .pulso y candado de versión ----------------------------------------------------

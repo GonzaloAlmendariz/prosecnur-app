@@ -213,6 +213,7 @@ indicadores_resumen_estado <- function(n) {
   escala_sd <- if (r %in% c("porcentaje", "neto")) 100 else 1
   out$desviacion <- if (r %in% c("porcentaje", "neto", "promedio", "mediana") ||
                         (identical(r, "razon") && identical(ctx$razon_modo, "por_caso"))) escala_sd * sqrt(varianza) else NULL
+  out <- c(out, .indicadores_resumen_cuartiles(ctx, ys, ws))
   out
 }
 
@@ -226,6 +227,8 @@ indicadores_resumen_estado <- function(n) {
        denominador = if (ok) cal$denominador else NULL,
        valor = if (ok) cal$valor else NULL,
        desviacion = if (ok) cal$desviacion else NULL,
+       p25 = if (ok) cal$p25 else NULL, p50 = if (ok) cal$p50 else NULL, p75 = if (ok) cal$p75 else NULL,
+       minimo = if (ok) cal$minimo else NULL, maximo = if (ok) cal$maximo else NULL,
        lectura = if (ok && is.numeric(cal$valor)) indicadores_lectura(cal$valor, ctx$indicador$lectura) else NULL,
        excluidos = cal$excluidos)
 }
