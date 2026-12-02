@@ -934,19 +934,44 @@
 # "Ficha técnica (cont.)") repartiendo las filas de forma balanceada. La capacidad
 # real (altura / alto mínimo de fila) acota el umbral para garantizar que ninguna
 # lámina desborde.
+#' Estilo ACNUR de la tabla de la ficha técnica para unas filas (también el de la ficha insertada a mano)
+#'
+#' Cada fila mide lo que piden sus líneas. Sin alturas propias la tabla se estiraba hasta su alto fijo (5.35 in) y, con
+#' cuatro filas, la última bajaba hasta el pie de la lámina (checklist-informe-acnur-2026-11-11, P4).
+#' @keywords internal
+.graficos_acnur_estilo_ficha <- function(rows, table_style = .graficos_acnur_table_style()) {
+  estilo <- table_style
+  filas <- Filter(is.list, rows %||% list())
+  if (length(filas)) {
+    estilo$row_heights <- vapply(filas, function(r) {
+      0.30 + 0.22 * .tabla_peso_fila(.graficos_scalar_chr(r$criterio, ""), .graficos_scalar_chr(r$detalle, ""))
+    }, numeric(1))
+  }
+  estilo
+}
+
+#' Estilo ACNUR del índice en dos columnas (también el del índice insertado a mano)
+#' @keywords internal
+.graficos_acnur_estilo_indice <- function(n_secciones, number_offset = 0L) {
+  list(
+    acnur_two_column_index = TRUE,
+    column_break = ceiling(n_secciones / 2),
+    number_offset = number_offset,
+    title_color = .std_color("azul"),
+    accent_color = "#0072BC",
+    text_color = .std_color("azul"),
+    title_size = 24,
+    section_size = 18
+  )
+}
+
 .graficos_acnur_technical_slides <- function(rows, table_style, threshold = 11L) {
   rows <- rows %||% list()
   make_slide <- function(title, slide_rows) {
-    # Cada fila mide lo que piden sus líneas. Sin alturas propias la tabla se estiraba hasta su alto fijo (5.35 in) y,
-    # con cuatro filas, la última bajaba hasta el pie de la lámina (checklist-informe-acnur-2026-11-11, P4).
-    estilo <- table_style
-    estilo$row_heights <- vapply(slide_rows, function(r) {
-      0.30 + 0.22 * .tabla_peso_fila(.graficos_scalar_chr(r$criterio, ""), .graficos_scalar_chr(r$detalle, ""))
-    }, numeric(1))
     list(
       id = .graficos_plan_slide_id("acnur"),
       tipo = "p_slide_tabla_tecnica",
-      payload = list(titulo = title, filas = slide_rows, pie = "", estilo = estilo)
+      payload = list(titulo = title, filas = slide_rows, pie = "", estilo = .graficos_acnur_estilo_ficha(slide_rows, table_style))
     )
   }
   n <- length(rows)
@@ -995,16 +1020,7 @@
         secciones = page_sections,
         subtemas = character(0),
         subindices = list(),
-        estilo = list(
-          acnur_two_column_index = TRUE,
-          column_break = ceiling(length(page_sections) / 2),
-          number_offset = idx[[1L]] - 1L,
-          title_color = .std_color("azul"),
-          accent_color = "#0072BC",
-          text_color = .std_color("azul"),
-          title_size = 24,
-          section_size = 18
-        )
+        estilo = .graficos_acnur_estilo_indice(length(page_sections), idx[[1L]] - 1L)
       )
     )
   })

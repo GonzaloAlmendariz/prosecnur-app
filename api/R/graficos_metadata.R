@@ -4556,18 +4556,9 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     promedio_decimales        = 1,
     promedio_maximo           = NULL,
 
-    colores_categorias        = list(
-      Categoria_1 = .PULSO_PPT_COLORS$rojo,
-      Categoria_2 = .PULSO_PPT_COLORS$amarillo,
-      Categoria_3 = .PULSO_PPT_COLORS$verde,
-      Categoria_4 = .PULSO_PPT_COLORS$verde_top2,
-      Categoria_5 = .PULSO_PPT_COLORS$azul_secundario,
-      Categoria_6 = .PULSO_PPT_COLORS$morado,
-      Categoria_7 = .PULSO_PPT_COLORS$naranja,
-      Categoria_8 = .PULSO_PPT_COLORS$gris,
-      Categoria_9 = .PULSO_PPT_COLORS$azul,
-      Categoria_10 = .PULSO_PPT_COLORS$gris_secundario
-    ),
+    # Sin `colores_categorias` de fábrica: las diez claves genéricas (`Categoria_1`…) no nombraban ninguna categoría y,
+    # como suelo del render (`.enriquecer_presets`), `modifyList` descartaba la lista sin nombres de un perfil o del
+    # proyecto: las columnas ACNUR salían con el realce de Pulso (checklist graficos-acnur-lamina-a-lamina, ítem 4).
 
     color_titulo              = .PULSO_PPT_COLORS$rojo,
     color_subtitulo           = .PULSO_PPT_COLORS$azul,

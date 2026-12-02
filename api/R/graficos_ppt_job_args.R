@@ -24,6 +24,8 @@
     profile_id = delivery$profile_id,
     template_id = delivery$template_id
   )
+  # Con el perfil ACNUR, la lámina armada a mano lleva la base del informe de la plantilla (graficos_acnur_lamina_a_mano.R).
+  plan <- .graficos_acnur_base_plan(sid, plan, delivery$profile_id, .graficos_active_base_name(sid))
   # Las listas nombradas (multibase) viajan por RDS: no sobreviven la serialización de args.
   list(
     rp_data_path = job_save_rds(sid, "rp_data_sources", scoped_sources$data_sources),

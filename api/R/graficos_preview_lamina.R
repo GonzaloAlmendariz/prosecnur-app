@@ -58,13 +58,18 @@
 #' ranura de una lámina compuesta (`prosecnur:poblacion_4:up_left`, `prosecnur:slide_1:…`); el encabezado, el pie y las
 #' láminas de estructura (`prosecnur:titulo`, `prosecnur:objetivo`, `prosecnur:seccion`…) no son gráficos. La ruta anterior
 #' no deja esos nombres y pega imágenes (`<p:pic>`): así sale hoy el índice con argumentos de focos (inventario F6, A9).
-#' Verificador de 55ff0d1bf: la regla anterior llamaba «nativa» a la lámina de objetivo, que no tiene gráfico.
-#' «Marco» (verificador de contratos, P2): la lámina del recetario —título y pie del motor— con un dibujo que no es del
-#' motor (el ggplot de la nube o de la serie de tres o más mediciones, pegado como DrawingML por `.lam_laminas_ggplot`).
-#' El rótulo nativo que esa lámina pone sobre el dibujo (`prosecnur:grafico:marco`) no lo vuelve nativa.
-#' @return «nativa» (gráfico con formas nativas), «marco» (lámina del recetario con el dibujo ggplot adentro),
-#'   «estructura» (la dibujó el motor y no lleva gráfico), «ruta_anterior» (sin formas del motor y con imágenes) o
-#'   «sin_grafico» (ni formas del motor ni imágenes: texto o plantilla).
+#' Verificador de 55ff0d1bf: la regla anterior llamaba "nativa" a la lámina de objetivo, que no tiene gráfico.
+#' "Marco" (verificador de contratos, P2): un dibujo que no es del motor, hecho de formas (DrawingML), se edita forma por
+#' forma en PowerPoint: el ggplot de la nube o de la serie de tres o más mediciones dentro de la lámina del recetario
+#' (`.lam_laminas_ggplot`) y el gráfico de la ruta anterior dibujado por rvg dentro de su ranura (`prosecnur:slide_1:plot`,
+#' el caso de toda lámina con el perfil ACNUR). El rótulo nativo que la lámina del recetario pone sobre el dibujo
+#' (`prosecnur:grafico:marco`) no la vuelve nativa.
+#' Imagen es sólo una `<p:pic>` en una ranura del motor o una suelta que no es un logo: el logo del pie, de la portada, del
+#' separador o del cliente (`.pptx_es_logo`) es decoración, no el gráfico (checklist graficos-acnur-lamina-a-lamina
+#' 2026-12-02, ítem 1: la lámina ACNUR salía "Sale como imagen" por su logo de Pulso).
+#' @return "nativa" (gráfico con formas nativas), "marco" (dibujo de formas que no es del motor: se edita en PowerPoint),
+#'   "estructura" (la dibujó el motor y no lleva gráfico), "ruta_anterior" (el gráfico va como imagen) o "sin_grafico"
+#'   (ni formas del motor ni imágenes que no sean logos: texto, tabla o plantilla).
 #' @keywords internal
 .pptx_lamina_estado <- function(xml) {
   grupos <- regmatches(xml, gregexpr('name="prosecnur:[^"]+"', xml))[[1]]
@@ -78,14 +83,55 @@
     raiz <- sub(":.*$", "", grupos)
     # Sólo el motor nativo agrupa sus gráficos como `prosecnur:grafico:*`. Una ranura `prosecnur:<tipo>:<ranura>`
     # (`slide_1:plot`, `poblacion_4:up_left`) la nombra la ruta anterior al pegar su dibujo DML o su imagen: no es nativa
-    # (verificador de 87d9fcbb0: con motor_nativo = FALSE la escala, la multilista y la población de 4 salían «nativa»).
+    # (verificador de 87d9fcbb0: con motor_nativo = FALSE la escala, la multilista y la población de 4 salían "nativa").
     ranura <- raiz != "grafico" & grepl(":", grupos, fixed = TRUE) & !raiz %in% .PREVIEW_GRUPOS_ESTRUCTURA
     if (any(raiz == "grafico" & grupos != "grafico:marco")) return("nativa")
-    if (any(ranura) || length(de_imagen)) return("ruta_anterior")
+    if (length(de_imagen)) return("ruta_anterior")
+    if (any(ranura)) {
+      # La ranura guarda el dibujo de formas: se edita en PowerPoint. Con sólo ranuras de texto (título, base), el gráfico
+      # es la imagen suelta que no sea un logo, si la hay.
+      if (.pptx_hay_dibujo(xml)) return("marco")
+      if (.pptx_imagenes_sueltas(xml) > 0L) return("ruta_anterior")
+    }
     return(if (.pptx_lamina_es_marco(xml, grupos)) "marco" else "estructura")
   }
-  if (grepl("<p:pic>", xml, fixed = TRUE) || grepl("<p:pic ", xml, fixed = TRUE)) return("ruta_anterior")
+  if (.pptx_imagenes_sueltas(xml) > 0L) return("ruta_anterior")
   "sin_grafico"
+}
+
+#' ¿Es un logo? El del pie, la portada y el separador (`PULSO PUCP footer logo`…) y los del cliente (`logo_cliente:*`)
+#' @keywords internal
+.pptx_es_logo <- function(nombres) grepl("logo", as.character(nombres), ignore.case = TRUE)
+
+#' ¿Es el ícono de una lámina de estructura (`objetivo:icono`, `ficha:icono`, `cifra:icono`…)?
+#' @keywords internal
+.pptx_es_icono <- function(nombres) grepl(":icono$", as.character(nombres))
+
+#' Imágenes de la lámina que no están en una ranura del motor ni son logos ni íconos
+#'
+#' Una imagen nombrada `prosecnur:*` la cuenta `.pptx_lamina_estado` aparte (imagen en una ranura). Las que quedan, salvo los
+#' logos, son un gráfico o una ilustración pegados como imagen.
+#' @keywords internal
+.pptx_imagenes_sueltas <- function(xml) {
+  pics <- regmatches(xml, gregexpr("<p:pic[ >].*?</p:pic>|<p:pic[ >][^<]*<p:nvPicPr>\\s*<p:cNvPr[^>]*>", xml, perl = TRUE))[[1]]
+  if (!length(pics)) return(0L)
+  nombres <- ifelse(grepl('<p:cNvPr[^>]*name="', pics, perl = TRUE), sub('^.*?<p:cNvPr[^>]*?name="([^"]*)".*$', "\\1", pics, perl = TRUE), "")
+  sum(!startsWith(nombres, "prosecnur:") & !.pptx_es_logo(nombres) & !.pptx_es_icono(nombres))
+}
+
+#' ¿Lleva la lámina un dibujo de formas (un grupo o un marco gráfico) que no es una pieza nativa del motor?
+#'
+#' Con el perfil ACNUR el dibujo de rvg lleva el nombre de su ranura (`prosecnur:slide_1:plot`); con el motor nativo
+#' apagado va sin nombre, junto a las ranuras de texto (`prosecnur:slide_1:base`).
+#' @keywords internal
+.pptx_hay_dibujo <- function(xml) {
+  m <- regmatches(xml, gregexpr('<p:(grpSp|graphicFrame)(\\s[^>]*)?>\\s*<p:nv(GrpSp|GraphicFrame)Pr>\\s*<p:cNvPr[^>]*name="[^"]*"',
+                                xml, perl = TRUE))[[1]]
+  nombres <- sub('^.*name="([^"]*)"$', "\\1", m)
+  ajeno <- !startsWith(nombres, "prosecnur:")
+  propio <- sub("^prosecnur:", "", nombres[!ajeno])
+  raiz <- sub(":.*$", "", propio)
+  any(ajeno) || any(grepl(":", propio, fixed = TRUE) & raiz != "grafico" & !raiz %in% .PREVIEW_GRUPOS_ESTRUCTURA)
 }
 
 #' ¿Es la lámina del recetario con un dibujo ajeno al motor? Sólo título, pie (y el rótulo del marco) del motor, más un

@@ -190,7 +190,7 @@
     for (h in res$hallazgos) todos[[length(todos) + 1L]] <- c(list(base = b), h)
   }
   attr(src, "graficos_opciones_sin_rotulo") <- todos
-  src
+  .graficos_fuera_de_lista_sources(src)   # opciones que el formulario ya no declara (graficos_opciones_fuera_de_lista.R)
 }
 
 #' Avisos del plan por opciones sin rótulo que sí tienen respuestas.
@@ -218,6 +218,7 @@
 .graficos_opciones_sin_rotulo_avisos_session <- function(sid) {
   tryCatch({
     src <- .graficos_processing_sources(sid)
-    .graficos_opciones_sin_rotulo_avisos(attr(src, "graficos_opciones_sin_rotulo"))
+    c(.graficos_opciones_sin_rotulo_avisos(attr(src, "graficos_opciones_sin_rotulo")),
+      .graficos_fuera_de_lista_avisos(attr(src, "graficos_opciones_fuera_de_lista")))
   }, error = function(e) character(0))
 }

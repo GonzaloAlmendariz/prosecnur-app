@@ -198,6 +198,7 @@ graficos_job_worker_ppt <- function(rp_data_path, rp_inst_path, plan, presets, p
   )
   .graficos_estilo_cliente_cerrar_ppt(ec, slides_r)
   for (m in graficos_avisos_ponderacion_mazo(slides_r, readRDS(rp_data_path))) .pulso_aviso(m)   # D-b/D-c (S1–S4): en el job, no en la vista previa
+  for (m in tryCatch(.graficos_fuera_de_lista_avisos_mazo(readRDS(rp_inst_path), plan), error = function(e) character(0))) .pulso_aviso(m)   # ítem 11: un aviso que no se arma no tumba el mazo ya dibujado
   report("export", percent = 96, message = "Guardando PPTX...")
   # Fases para el log de la app (`.job_log_final`): en Windows el export tardaba ~10 min y nada decía dónde.
   list(path = result_path, n_slides = .graficos_laminas_entregadas(result_path, length(slides_r)),

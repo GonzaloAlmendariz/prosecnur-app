@@ -110,6 +110,8 @@
                                      cfg$plan$rotulos_cortos, activo = !isTRUE(fuentes$consolidado))
   fuentes$data_sources <- inc$data_sources; fuentes$inst_sources <- inc$inst_sources
   list(
+    sid = sid,
+    acnur_cache = new.env(parent = emptyenv()),   # contexto de cada fuente para la base ACNUR, una vez por pedido
     plan_slides = cfg$plan$slides %||% list(),
     rotulos_cortos_mapa = inc$mapa,
     inclusivo = !isTRUE(fuentes$consolidado),
@@ -179,6 +181,8 @@
     ))
   }
   slide <- .graficos_calificar_refs_plan(list(slides = list(slide)), comun$base)$slides[[1]]
+  # Con el perfil ACNUR, la base del informe de la plantilla, como en el export (graficos_acnur_lamina_a_mano.R).
+  if (!is.null(comun$sid)) slide <- .graficos_acnur_base_lamina(comun$sid, slide, comun$profile_id, comun$base, comun$acnur_cache %||% new.env(), comun$plan_slides)
   if (isTRUE(comun$inclusivo)) slide <- .inclusivo_preparar_lamina(slide, comun$rotulos_cortos_mapa %||% character(0))   # H1
   ctx <- .mini_contexto(
     slide = slide, folio = folio, scope = comun$scope, base = comun$base,

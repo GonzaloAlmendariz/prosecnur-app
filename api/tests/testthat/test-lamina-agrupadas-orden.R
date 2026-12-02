@@ -194,7 +194,7 @@ test_that("contrato de la espec vertical: hoy no la consume nadie (la lámina va
   out <- tempfile(fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = f$df, instrumento = f$inst, presets = .ao_pres_casa(), path_ppt = out, mensajes_progreso = FALSE,
     plan = list(a = p_slide_1_grafico(p_barras_agrupadas("q", overrides = list(orientacion = "vertical", usar_canvas = FALSE)), titulo = "Vertical")))))
-  expect_identical(.pptx_lamina_estado(.pptx_leer_parte(out, .pptx_slide_paths(out)[[1]])), "ruta_anterior")
+  expect_identical(.pptx_lamina_estado(.pptx_leer_parte(out, .pptx_slide_paths(out)[[1]])), "marco")
   # Si algún día se consume, debe leerse como el ggplot vertical: de izquierda a derecha.
   g <- .ao_graf_casa(unname(cod), c(30, 25, 45), orientacion = "vertical")
   expect_identical(attr(g, "pulso_espec")$rotulos, .ao_lectura_gg(g, "vertical"))

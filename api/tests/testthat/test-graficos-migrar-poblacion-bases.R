@@ -70,7 +70,7 @@ test_that("cuatro gráficos por la ruta anterior: cada panel conserva su base, d
                     list(vars = c("e1", "e2", "e3", "e4"), gr = "p_barras_apiladas"))) {
     vieja <- .mpb_cuatro(caso$vars, caso$gr, list(motor_nativo = FALSE))
     a <- .mpb_bases(vieja, filas = 2L); d <- .mpb_bases(.mpb_migrar(vieja), filas = 2L)
-    expect_identical(d$estado, "ruta_anterior")
+    expect_identical(d$estado, "marco")   # dibujo de rvg: no nativo, pero no imagen
     expect_identical(d$d, a$d, label = caso$gr)
     # Cuatro bases distintas, una por panel: ninguna se perdió, ninguna sobra.
     expect_setequal(d$d$panel, c("sup_izq", "sup_der", "inf_izq", "inf_der"))
@@ -99,7 +99,7 @@ test_that("dos gráficos por la ruta anterior: cada uno su base, en su lado, y e
                   payload = list(titulo = "Perfil", izquierda = .mpb_g(caso$v[1], caso$gr), derecha = .mpb_g(caso$v[2], caso$gr),
                                  meta = list(motor_nativo = FALSE)))
     a <- .mpb_bases(vieja); d <- .mpb_bases(.mpb_migrar(vieja))
-    expect_identical(d$estado, "ruta_anterior")
+    expect_identical(d$estado, "marco")   # dibujo de rvg: no nativo, pero no imagen
     expect_identical(d$d, a$d, label = caso$gr)
     expect_identical(d$d$panel, c("der", "izq"))
     expect_identical(length(unique(d$d$texto)), 2L)

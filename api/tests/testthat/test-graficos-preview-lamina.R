@@ -223,7 +223,9 @@ test_that("un perfil compartido que cuelga a LibreOffice (timeout) se descarta p
   expect_false(dir.exists(compartido))                # pero el perfil se descarta
 })
 
-test_that("con el motor nativo apagado, una lámina de gráfico sale «ruta_anterior» aunque lleve ranuras prosecnur:*", {
+# Con el motor apagado el gráfico va dibujado por rvg, con formas que se editan en PowerPoint: "marco", no imagen
+# (checklist graficos-acnur-lamina-a-lamina 2026-12-02, ítem 1). Lo que este test cuida es que no salga "nativa".
+test_that("con el motor nativo apagado, una lámina de gráfico no sale nativa aunque lleve ranuras prosecnur:*", {
   set.seed(7); n <- 60
   df <- data.frame(a = sample(c("1", "2"), n, TRUE), b = sample(c("1", "2"), n, TRUE), c = sample(c("1", "2"), n, TRUE), d = sample(c("1", "2"), n, TRUE))
   inst <- list(survey = data.frame(name = c("a", "b", "c", "d"), type = rep("select_one si_no", 4), list_name = rep("si_no", 4),
@@ -238,7 +240,7 @@ test_that("con el motor nativo apagado, una lámina de gráfico sale «ruta_ante
     vapply(.pptx_slide_paths(out), function(x) .pptx_lamina_estado(.pptx_leer_parte(out, x)), "", USE.NAMES = FALSE)
   }
   expect_identical(estados(list()), c("nativa", "nativa"))
-  expect_identical(estados(list(motor_nativo = FALSE)), c("ruta_anterior", "ruta_anterior"))
+  expect_identical(estados(list(motor_nativo = FALSE)), c("marco", "marco"))
 })
 
 test_that("con LibreOffice utilizable la vista previa no usa el renderer de desarrollo, salvo que se pida", {
