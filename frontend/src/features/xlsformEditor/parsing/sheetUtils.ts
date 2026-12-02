@@ -63,6 +63,9 @@ export function cloneWorkbook(book: XlsformEditorWorkbook): XlsformEditorWorkboo
     settings: cloneSheet(book.settings),
     paper: book.paper ? cloneSheet(book.paper) : makeSheet("paper", PAPER_COLUMNS),
     diagnostico: book.diagnostico ? cloneSheet(book.diagnostico) : null,
+    // Se conservan tal cual (2026-12-02): sin esto, cada edición perdía las opciones externas y las entidades.
+    ...(book.external_choices ? { external_choices: cloneSheet(book.external_choices) } : {}),
+    ...(book.entities ? { entities: cloneSheet(book.entities) } : {}),
     surveyMonkeyLogic: logic
       ? {
           rules: (logic.rules ?? logic.advanced_rules ?? []).map((rule) => ({ ...rule })),

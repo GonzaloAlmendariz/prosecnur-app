@@ -352,8 +352,21 @@ export type XlsformEditorWorkbook = {
   settings: XlsformEditorSheet;
   paper?: XlsformEditorSheet | null;
   diagnostico?: XlsformEditorSheet | null;
+  /** Hojas de ODK que el editor no edita pero conserva tal cual al guardar y exportar (2026-12-02). */
+  external_choices?: XlsformEditorSheet | null;
+  entities?: XlsformEditorSheet | null;
   surveyMonkeyLogic?: SurveyMonkeyLogicState | null;
 };
+
+/** `external_choices` y `entities` del payload, si vienen; sin ellas no se inventan. */
+export function hojasConservadas(raw: Record<string, unknown>): Pick<XlsformEditorWorkbook, "external_choices" | "entities"> {
+  const out: Pick<XlsformEditorWorkbook, "external_choices" | "entities"> = {};
+  for (const hoja of ["external_choices", "entities"] as const) {
+    const v = raw[hoja];
+    if (v && typeof v === "object" && Array.isArray((v as { columns?: unknown }).columns)) out[hoja] = normalizeSheet(v, hoja);
+  }
+  return out;
+}
 
 export type XlsformSourceValue =
   | string
@@ -473,6 +486,7 @@ export function normalizePersistedXlsformWorkbook(value: unknown): XlsformEditor
     diagnostico: isPersistedSheetPayload(raw.diagnostico)
       ? normalizeSheet(raw.diagnostico, "diagnostico")
       : null,
+    ...hojasConservadas(raw),
     surveyMonkeyLogic: normalizeSurveyMonkeyLogicState(
       raw.surveyMonkeyLogic ?? raw.survey_monkey_logic,
     ),
@@ -543,6 +557,7 @@ export function normalizeEditorPayload(value: unknown): XlsformEditorPayload {
       settings: normalizeSheet(workbookRaw.settings, "settings"),
       paper: workbookRaw.paper ? normalizeSheet(workbookRaw.paper, "paper") : null,
       diagnostico: workbookRaw.diagnostico ? normalizeSheet(workbookRaw.diagnostico, "diagnostico") : null,
+      ...hojasConservadas(workbookRaw),
       surveyMonkeyLogic: normalizeSurveyMonkeyLogicState(workbookRaw.surveyMonkeyLogic ?? workbookRaw.survey_monkey_logic),
     },
     summary: {
@@ -640,6 +655,7 @@ function normalizeMatrizPulsoImport(value: unknown): MatrizPulsoImportResult {
       settings: normalizeSheet(workbookRaw.settings, "settings"),
       paper: workbookRaw.paper ? normalizeSheet(workbookRaw.paper, "paper") : null,
       diagnostico: workbookRaw.diagnostico ? normalizeSheet(workbookRaw.diagnostico, "diagnostico") : null,
+      ...hojasConservadas(workbookRaw),
       surveyMonkeyLogic: normalizeSurveyMonkeyLogicState(
         workbookRaw.surveyMonkeyLogic ?? workbookRaw.survey_monkey_logic,
       ),

@@ -1031,8 +1031,16 @@ function normalizeWorkbookSnapshot(value: unknown): XlsformEditorWorkbook | null
     settings,
     paper: normalizeSheet(v.paper, "paper", PAPER_COLUMNS),
     diagnostico: normalizeSheet(v.diagnostico, "diagnostico", null),
+    // Hojas de ODK que se conservan tal cual (2026-12-02); si no vienen, no se inventan.
+    ...conservada("external_choices", v.external_choices),
+    ...conservada("entities", v.entities),
     surveyMonkeyLogic: cloneSurveyMonkeyLogic(v.surveyMonkeyLogic),
   };
+}
+
+function conservada(hoja: "external_choices" | "entities", valor: unknown): Partial<XlsformEditorWorkbook> {
+  const s = normalizeSheet(valor, hoja, null);
+  return s ? { [hoja]: s } : {};
 }
 
 function normalizeSheet(

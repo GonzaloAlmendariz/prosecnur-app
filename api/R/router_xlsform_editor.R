@@ -161,6 +161,33 @@
   df
 }
 
+.XLSFORM_EDITOR_HOJAS_CONSERVADAS <- c("external_choices", "entities")
+
+#' Hojas `external_choices` y `entities` del .xlsx, tal cual (las que existan).
+#' @keywords internal
+.xlsform_editor_leer_hojas_conservadas <- function(path) {
+  hojas_xls <- tolower(tryCatch(readxl::excel_sheets(path), error = function(e) character(0)))
+  out <- list()
+  for (hoja in intersect(.XLSFORM_EDITOR_HOJAS_CONSERVADAS, hojas_xls)) {
+    out[[hoja]] <- .xlsform_editor_read_sheet(path, hoja, character(0))
+  }
+  out
+}
+
+#' Escribe en el libro de salida las hojas conservadas que trae el workbook del editor.
+#' @keywords internal
+.xlsform_editor_escribir_hojas_conservadas <- function(wb, workbook) {
+  for (hoja in .XLSFORM_EDITOR_HOJAS_CONSERVADAS) {
+    if (is.null(workbook[[hoja]])) next
+    df <- .xlsform_editor_payload_to_df(workbook[[hoja]], hoja)
+    if (!ncol(df) && !nrow(df)) next
+    openxlsx::addWorksheet(wb, hoja)
+    openxlsx::writeData(wb, hoja, df)
+    openxlsx::freezePane(wb, hoja, firstActiveRow = 2)
+  }
+  invisible(wb)
+}
+
 .xlsform_editor_workbook_payload <- function(sheets, source_kind = NA_character_, source_name = NA_character_,
                                              warnings = list(), source_meta = list()) {
   survey <- sheets$survey %||% .xlsform_editor_empty_df(.xlsform_editor_default_columns("survey"))
@@ -179,6 +206,11 @@
   }
   if (!is.null(diagnostico)) {
     workbook$diagnostico <- .xlsform_editor_sheet_payload(diagnostico, "diagnostico")
+  }
+  # Hojas de ODK que el editor no edita pero conserva tal cual (2026-12-02): sin ellas, guardar o exportar perdía
+  # las opciones externas y las entidades del formulario.
+  for (hoja in .XLSFORM_EDITOR_HOJAS_CONSERVADAS) {
+    if (!is.null(sheets[[hoja]])) workbook[[hoja]] <- .xlsform_editor_sheet_payload(sheets[[hoja]], hoja)
   }
 
   list(
@@ -834,13 +866,14 @@ mount_xlsform_editor <- function(pr) {
       choices <- .xlsform_editor_read_sheet(meta$path, "choices", .xlsform_editor_default_columns("choices"))
       settings <- .xlsform_editor_read_sheet(meta$path, "settings", .xlsform_editor_default_columns("settings"))
       paper <- .xlsform_editor_read_sheet(meta$path, "paper", .xlsform_editor_default_columns("paper"))
+      conservadas <- .xlsform_editor_leer_hojas_conservadas(meta$path)
       # Una tabla de lugares ya expandida vuelve a ser una pregunta (xlsform_orden_tabla.R).
       contraido <- xlsform_orden_tabla_contraer(survey, choices)
       survey <- contraido$survey; choices <- contraido$choices
 
       source <- .xlsform_editor_reimport_source(meta)
       .xlsform_editor_workbook_payload(
-        sheets = list(survey = survey, choices = choices, settings = settings, paper = paper),
+        sheets = c(list(survey = survey, choices = choices, settings = settings, paper = paper), conservadas),
         source_kind = source$kind %||% "xlsform",
         source_name = source$original_name %||% meta$original_name,
         source_meta = source
@@ -1599,6 +1632,8 @@ mount_xlsform_editor <- function(pr) {
         openxlsx::freezePane(wb, "diagnostico", firstActiveRow = 2)
         if (ncol(diagnostico)) openxlsx::setColWidths(wb, "diagnostico", cols = seq_len(ncol(diagnostico)), widths = "auto")
       }
+
+      .xlsform_editor_escribir_hojas_conservadas(wb, workbook)
 
       tmp <- tempfile("xlsform_editor_", fileext = ".xlsx")
       on.exit(unlink(tmp), add = TRUE)
