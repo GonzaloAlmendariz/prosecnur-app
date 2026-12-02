@@ -56,6 +56,7 @@ De las 87 dependencias, 13 tienen menos de 5 personas y 28 menos de 10.
 
 | # | Tema | Estado |
 |---|---|---|
-| 12 | Pulsar Actualizar en los dos proyectos y revisar Avance > Por segmento | Pendiente, lo hace Gonzalo |
+| 12 | Pulsar Actualizar en los dos proyectos y revisar Avance > Por segmento | Pendiente. Comprobado el 02/12 con una copia del `.pulso` de Acreditación guardado a las 11:55: el corte de las 10:30 no trae la columna Dependencia y la pestaña Administrativos se leyó por última vez el 26/11. El botón Actualizar (modo avance) solo relee SurveyMonkey y Kobo en acreditación (`monitoreo_fuentes_avance`, `api/R/monitoreo_sync_fuentes.R`). Hay que elegir en el menú de Actualizar la hoja del universo (o "Las hojas de Sheets" o "Traer todo de nuevo"). Vale igual para DCI: su hoja "Universo DCI (contactos por correo)" |
 | 14 | Unidad académica de DCI en nombres legibles | Columna F del Sheets de DCI | Hecho el 02/12 con visto bueno de Gonzalo: los 15 valores en mayúsculas y abreviados ("CIENCIAS Y ARTES DE LA COMUN.", "EDUCACION") pasaron a la forma que ya usa el Sheets de Acreditación ("Ciencias y Artes de la Comunicación", "Educación"). Mismos conteos por categoría antes y después; Acreditación no se tocó. Se ve en la app con el próximo Actualizar |
+| 15 | Salidas y el PDF omiten un corte con aviso sin decir por qué: Administrativos simplemente no aparece | Por decidir: filtro `is.null(aviso)` en `monitoreo_segmentos_para_informe` |
 | 13 | El aviso "La columna X ya no está en el marco" también sale cuando la columna aún no llegó (corte anterior a la columna); la causa es otra | Por decidir: es texto del motor (`monitoreo_segmentos_cortes`) |
