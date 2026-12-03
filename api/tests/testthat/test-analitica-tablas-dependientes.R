@@ -175,7 +175,7 @@ test_that("una columna de opción pertenece a su pregunta", {
                    c(TRUE, TRUE, TRUE, FALSE))
 })
 
-.ata_fixture_cerradas <- function() {
+.ata_fixture_cerradas <- function(servicios = NULL) {
   survey <- data.frame(
     type = c("select_one sx", "begin_repeat", "select_one yesno", "end_repeat"),
     name = c("sexo", "rep_items", "ok", "rep_items"),
@@ -188,6 +188,8 @@ test_that("una columna de opción pertenece a su pregunta", {
                        stringsAsFactors = FALSE, check.names = FALSE)
   child <- data.frame(ok = c("1", "0", "1", "1", "0", "1"), `_parent_index` = c(1L, 1L, 2L, 3L, 4L, 4L),
                       `_index` = 1:6, stringsAsFactors = FALSE, check.names = FALSE)
+  # Con `servicios`, el roster lleva su servicio por registro, como `current_code` en ACNUR.
+  if (!is.null(servicios)) child$current_code <- servicios
   inst_path <- tempfile(fileext = ".xlsx"); data_path <- tempfile(fileext = ".xlsx")
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "survey"); openxlsx::writeData(wb, "survey", survey)
@@ -218,7 +220,7 @@ test_that("Frecuencias de una pregunta del repeat pedida desde la encuesta se ca
   expect_identical(estudio_active_base(sid), "default")
 })
 
-test_that("Cruces no junta los servicios de una pregunta del repeat: la deja sin tabla y lo avisa", {
+test_that("Cruces cruza una pregunta del repeat en su tabla, en registros y con las variables de la encuesta", {
   sid <- .ata_fixture_cerradas()
   on.exit(session_delete(sid), add = TRUE)
   cfg <- .analitica_get_config(sid)
@@ -226,11 +228,69 @@ test_that("Cruces no junta los servicios de una pregunta del repeat: la deja sin
   cfg$cruces$cruces_vars <- list(list(name = "sexo"))
   .analitica_config_set(sid, cfg)
   p <- analitica_cruces_preview(sid, variables = c("ok"))
-  expect_length(Filter(function(x) identical(x$tabla$clave, "rep_items"), p$tablas), 0L)
-  motivos <- vapply(p$sin_tabla, function(x) as.character(x$motivo), "")
-  expect_identical(unname(motivos[vapply(p$sin_tabla, function(x) x$variable, "") == "ok"]), "grupo_que_se_repite")
+  de_tabla <- Filter(function(x) identical(x$tabla$clave, "rep_items"), p$tablas)
+  # Sin columna de servicio, una sola tabla con todos los registros.
+  expect_length(de_tabla, 1L)
+  expect_identical(de_tabla[[1]]$base$unidad, "registro")
+  expect_identical(de_tabla[[1]]$base$n, 6L)
+  expect_null(de_tabla[[1]]$servicio)
+  # Las columnas son la variable de la encuesta, que la tabla trae de su encuestado.
+  expect_identical(vapply(de_tabla[[1]]$cruces, function(x) x$variable, ""), "sexo")
+  expect_false("ok" %in% vapply(p$sin_tabla, function(x) as.character(x$variable), ""))
   codigos <- vapply(p$avisos, function(a) a$codigo, "")
-  expect_true("repeat_sin_cruce_por_servicio" %in% codigos)
-  expect_false("variables_sin_tabla" %in% codigos)
+  expect_false("repeat_sin_variables_de_cruce" %in% codigos)
   expect_identical(estudio_active_base(sid), "default")
+})
+
+test_that("con un servicio por registro, el cruce se abre por servicio y nunca junta servicios", {
+  sid <- .ata_fixture_cerradas(servicios = c("acnur", "acnur", "otra", "acnur", "otra", "acnur"))
+  on.exit(session_delete(sid), add = TRUE)
+  cfg <- .analitica_get_config(sid)
+  cfg$grupos_recod <- NULL
+  cfg$cruces$cruces_vars <- list(list(name = "sexo"))
+  .analitica_config_set(sid, cfg)
+  p <- analitica_cruces_preview(sid, variables = c("ok"))
+  de_tabla <- Filter(function(x) identical(x$tabla$clave, "rep_items"), p$tablas)
+  expect_identical(vapply(de_tabla, function(x) x$servicio$codigo, ""), c("acnur", "otra"))
+  # La base de cada tabla son los registros de su servicio: 4 de ACNUR y 2 de la otra; la suma es la tabla entera.
+  expect_identical(vapply(de_tabla, function(x) as.integer(x$base$n), 0L), c(4L, 2L))
+  expect_true(all(vapply(de_tabla, function(x) identical(x$base$unidad, "registro"), TRUE)))
+  expect_identical(vapply(de_tabla, function(x) x$seccion$nombre, ""), vapply(de_tabla, function(x) x$servicio$etiqueta, ""))
+  # Encuestados detrás de cada servicio: ACNUR tiene 4 registros de 3 personas (la 1 aporta dos); la otra, 2 de 2.
+  expect_identical(vapply(de_tabla, function(x) as.integer(x$base$encuestados), 0L), c(3L, 2L))
+  # El pie dice los conteos del servicio, no los de la tabla entera (6 registros de 4 encuestados).
+  pies <- vapply(de_tabla, function(x) paste(unlist(x$notas), collapse = " "), "")
+  expect_match(pies[1], "4 registros de 3 encuestados", fixed = TRUE)
+  expect_match(pies[2], "2 registros de 2 encuestados", fixed = TRUE)
+  expect_false(any(grepl("6 registros", pies, fixed = TRUE)))
+})
+
+test_that("los registros sin servicio van en su propia tabla y las bases suman la tabla entera", {
+  sid <- .ata_fixture_cerradas(servicios = c("acnur", "acnur", NA, "acnur", "otra", ""))
+  on.exit(session_delete(sid), add = TRUE)
+  cfg <- .analitica_get_config(sid)
+  cfg$grupos_recod <- NULL
+  cfg$cruces$cruces_vars <- list(list(name = "sexo"))
+  .analitica_config_set(sid, cfg)
+  p <- analitica_cruces_preview(sid, variables = c("ok"))
+  de_tabla <- Filter(function(x) identical(x$tabla$clave, "rep_items"), p$tablas)
+  expect_identical(vapply(de_tabla, function(x) x$servicio$etiqueta, ""), c("acnur", "otra", "Sin servicio registrado"))
+  expect_identical(sum(vapply(de_tabla, function(x) as.integer(x$base$n), 0L)), 6L)
+})
+
+test_that("la pregunta del repeat cuya tabla no trae variables de cruce queda sin tabla con su motivo", {
+  res <- list(tablas = list(), sin_tabla = list(), cruzar = character(0))
+  sid <- .ata_fixture_cerradas()
+  on.exit(session_delete(sid), add = TRUE)
+  p <- list(data_sources = list(), inst_sources = list())
+  r <- analitica_cruces_preview_de_tablas(sid, p, "default", res, "ok", NULL, 10L)
+  expect_identical(vapply(r$sin_tabla, function(x) x$motivo, ""), "grupo_que_se_repite")
+  expect_length(r$tablas, 0L)
+})
+
+test_that("el pie de una tabla con un registro concuerda en singular", {
+  expect_identical(.cruces_grano_base_texto(list(n_instancias = 1L, n_personas = 1L, unidad = "atención")),
+                   "atención (1 registro de 1 encuestado)")
+  expect_identical(.cruces_grano_base_texto(list(n_instancias = 868L, n_personas = 617L, unidad = "atención")),
+                   "atención (868 registros de 617 encuestados)")
 })

@@ -509,15 +509,16 @@ analitica_cruces_preview <- function(sid, variables = NULL, cruces = NULL,
         "El archivo trae %d tabla de una variable numérica que la vista previa todavía no muestra.",
         "El archivo trae %d tablas de variables numéricas que la vista previa todavía no muestra."))
   }
-  # ADR 0157: una pregunta del repeat todavía no se cruza desde la encuesta (su cruce tiene que abrirse por servicio).
+  # ADR 0157: una pregunta del repeat se cruza en su tabla, por servicio; si la tabla no llega a Cruces es porque no
+  # trae ninguna variable de cruce.
   del_repeat <- Filter(function(x) identical(x$motivo, "grupo_que_se_repite"), res$sin_tabla)
   if (length(del_repeat)) {
     faltan <- vapply(del_repeat, function(x) x$variable, character(1))
-    avisos[[length(avisos) + 1L]] <- .cruces_preview_aviso("repeat_sin_cruce_por_servicio", paste0(
-      .cruces_preview_plural(length(faltan), "%d pregunta de un grupo que se repite todavía no se cruza: ",
-                             "%d preguntas de un grupo que se repite todavía no se cruzan: "),
+    avisos[[length(avisos) + 1L]] <- .cruces_preview_aviso("repeat_sin_variables_de_cruce", paste0(
+      .cruces_preview_plural(length(faltan), "%d pregunta de un grupo que se repite no se cruza: ",
+                             "%d preguntas de un grupo que se repite no se cruzan: "),
       paste(faltan, collapse = ", "),
-      ". Su cruce tiene que abrirse por servicio y juntarlas mezclaría servicios distintos."))
+      ". Su tabla no trae ninguna de las variables de cruce."))
   }
   otras <- Filter(function(x) !identical(x$motivo, "numerica") && !identical(x$motivo, "grupo_que_se_repite"), res$sin_tabla)
   if (length(otras)) {

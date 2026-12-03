@@ -212,13 +212,16 @@ analitica_frecuencias_preview_de_tablas <- function(sid, madre, res, variables, 
   res
 }
 
-#' Preguntas del repeat pedidas en la vista previa de Cruces de la encuesta.
+#' Preguntas del repeat pedidas en la vista previa de Cruces de la encuesta, cruzadas por servicio.
 #'
-#' Todavía no se cruzan: su tabla tendría que abrirse por servicio (D1), como en
-#' Frecuencias, y un cruce con todos los servicios juntos mide la mezcla de
-#' servicios y no la pregunta (revisor-metodologico, 2026-12-02). Mientras no
-#' exista el cruce por servicio, van a `sin_tabla` con su motivo y la vista
-#' previa lo avisa; nunca salen agregadas.
+#' Cada pregunta se cruza en su tabla dependiente, que ya trae las variables de
+#' cruce de la encuesta (`.cruces_adjuntar_madre`, ADR 0128) y su diseño de
+#' registros. Con un servicio por registro (`current_code`), la tabla se abre por
+#' servicio (D1): una tabla por servicio, con los registros de ese servicio, su
+#' nombre en la sección y en `servicio`. Juntar los servicios mediría la mezcla y
+#' no la pregunta (revisor-metodologico, 2026-12-02), así que nunca salen
+#' agregadas. Sin columna de servicio, la tabla se cruza entera en registros. Las
+#' preguntas que no se pudieron cruzar quedan en `sin_tabla` con su motivo.
 #' @noRd
 analitica_cruces_preview_de_tablas <- function(sid, p, madre, res, variables, cruces, limite) {
   if (is.null(variables) || !length(variables)) return(res)
@@ -228,8 +231,97 @@ analitica_cruces_preview_de_tablas <- function(sid, p, madre, res, variables, cr
   pedidas <- intersect(as.character(variables), names(vars))
   if (!length(pedidas)) return(res)
   res$sin_tabla <- Filter(function(x) !(as.character(x$variable) %in% pedidas), res$sin_tabla)
-  for (v in pedidas) {
-    res$sin_tabla[[length(res$sin_tabla) + 1L]] <- list(variable = v, motivo = "grupo_que_se_repite", seccion = NA_character_)
+  cruzadas <- character(0)
+  motivos <- list()
+  for (clave in unique(unname(vars[pedidas]))) {
+    suyas <- pedidas[vars[pedidas] == clave]
+    data <- p$data_sources[[clave]]
+    if (!is.data.frame(data)) next
+    meta <- bases[[clave]] %||% list()
+    # Las secciones del archivo son las de la configuración de la encuesta, que no listan las preguntas de la tabla:
+    # las pedidas que falten entran en una sección del grupo (la de cada tabla se reemplaza por su servicio).
+    secs <- p$secs %||% list()
+    faltan <- setdiff(suyas, unlist(secs, use.names = FALSE))
+    if (length(faltan)) secs[[as.character(meta$repeat_group %||% clave)[1]]] <- faltan
+    for (g in .analitica_td_grupos_por_servicio(sid, clave, data, p$inst_sources[[clave]])) {
+      d <- data[g$filas, , drop = FALSE]
+      # El diseño de registros se recalcula con las filas del servicio: el pie de cada tabla ("372 registros de 300
+      # encuestados") y el mínimo de encuestados de las letras son los del servicio, no los de la tabla entera.
+      diseno <- .analitica_td_diseno_de_filas(p$repeat_design_by_base[[clave]], d)
+      attr(d, "repeat_design") <- diseno
+      p2 <- p
+      p2$secs <- secs
+      p2$data_sources[[clave]] <- d
+      p2$repeat_design_by_base[[clave]] <- diseno
+      r <- .cruces_preview_tablas(p2, clave, variables = suyas, cruces = cruces, limite = limite)
+      res$cruzar <- union(as.character(res$cruzar %||% character(0)), as.character(r$cruzar %||% character(0)))
+      if (!is.null(r$regla) && is.null(res$regla)) res$regla <- r$regla
+      for (x in r$sin_tabla) motivos[[as.character(x$variable)]] <- x
+      for (tb in r$tablas) {
+        tb$tabla <- list(clave = clave, grupo = as.character(meta$repeat_group %||% "")[1])
+        if (!is.null(g$servicio)) {
+          tb$servicio <- list(codigo = g$codigo, etiqueta = g$servicio)
+          tb$etiqueta <- gsub("${current_label}", g$servicio, as.character(tb$etiqueta %||% ""), fixed = TRUE)
+          # El rótulo del grupo en el pie ("evaluación de la atención: ${current_label}") también nombra el servicio.
+          if (length(tb$notas)) tb$notas <- lapply(tb$notas, function(x) gsub("${current_label}", g$servicio, as.character(x), fixed = TRUE))
+          tb$seccion <- list(nombre = g$servicio, rotulo = toupper(g$servicio))
+        }
+        if (is.list(tb$base)) {
+          tb$base$unidad <- "registro"
+          if (is.list(diseno)) tb$base$encuestados <- diseno$n_personas
+        }
+        res$tablas[[length(res$tablas) + 1L]] <- tb
+        cruzadas <- union(cruzadas, as.character(tb$variable))
+      }
+    }
   }
+  for (v in setdiff(pedidas, cruzadas)) {
+    res$sin_tabla[[length(res$sin_tabla) + 1L]] <- motivos[[v]] %||%
+      list(variable = v, motivo = "grupo_que_se_repite", seccion = NA_character_)
+  }
+  if (length(res$tablas) > limite) {
+    res$tablas <- res$tablas[seq_len(limite)]
+    res$recortado <- TRUE
+  }
+  res$devueltas <- length(res$tablas)
   res
+}
+
+#' Los servicios de una tabla dependiente, para abrirla por servicio
+#'
+#' Un grupo por código de `current_code` (de más a menos registros), con su
+#' nombre canónico de la lista del formulario. Sin columna de servicio, un solo
+#' grupo con todas las filas y sin nombre.
+#' @noRd
+.analitica_td_grupos_por_servicio <- function(sid, clave, data, inst) {
+  codigos <- tryCatch(.repeat_service_labels_from_raw(sid, clave, data, "current_code"), error = function(e) NULL)
+  if (is.null(codigos) && "current_code" %in% names(data)) codigos <- as.character(data$current_code)
+  if (is.null(codigos) || length(codigos) != nrow(data)) return(list(list(filas = rep(TRUE, nrow(data)), servicio = NULL, codigo = NULL)))
+  rotulos <- tryCatch(.repeat_servicio_por_codigo(sid, clave, data, inst), error = function(e) NULL)
+  if (is.null(rotulos) || length(rotulos) != nrow(data)) rotulos <- codigos
+  codigos <- as.character(codigos)
+  validos <- !is.na(codigos) & nzchar(codigos)
+  conteo <- sort(table(codigos[validos]), decreasing = TRUE)
+  grupos <- lapply(names(conteo), function(cod) {
+    filas <- validos & codigos == cod
+    etq <- unique(as.character(rotulos[filas]))
+    etq <- etq[!is.na(etq) & nzchar(etq)]
+    list(filas = filas, codigo = cod, servicio = if (length(etq)) etq[1] else cod)
+  })
+  # Los registros sin servicio no se pierden en silencio: van en su propia tabla y las bases suman la tabla entera.
+  if (any(!validos)) grupos[[length(grupos) + 1L]] <- list(filas = !validos, codigo = "", servicio = "Sin servicio registrado")
+  grupos
+}
+
+#' El diseño de registros de una tabla dependiente, con los conteos de un subconjunto de sus filas
+#' @noRd
+.analitica_td_diseno_de_filas <- function(diseno, filas) {
+  if (!is.list(diseno) || !is.data.frame(filas)) return(diseno)
+  diseno$n_instancias <- nrow(filas)
+  llave <- as.character(diseno$cluster_col %||% "")[1]
+  diseno$n_personas <- if (!is.na(llave) && nzchar(llave) && llave %in% names(filas)) {
+    id <- as.character(filas[[llave]])
+    length(unique(id[!is.na(id) & nzchar(id)]))
+  } else NA_integer_
+  diseno
 }

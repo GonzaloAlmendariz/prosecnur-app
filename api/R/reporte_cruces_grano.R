@@ -59,9 +59,11 @@
   unidad <- as.character(repeat_design$unidad %||% "")[1]
   if (is.na(unidad) || !nzchar(unidad)) unidad <- "registros del grupo repetido"
   fmt <- function(x) format(x, big.mark = ",", trim = TRUE)
+  reg <- function(n) paste(fmt(n), if (n == 1L) "registro" else "registros")
+  enc <- function(n) paste(fmt(n), if (n == 1L) "encuestado" else "encuestados")
   conteo <- if (!is.na(n_reg) && !is.na(n_enc)) {
-    sprintf(" (%s registros de %s encuestados)", fmt(n_reg), fmt(n_enc))
-  } else if (!is.na(n_reg)) sprintf(" (%s registros)", fmt(n_reg)) else ""
+    sprintf(" (%s de %s)", reg(n_reg), enc(n_enc))
+  } else if (!is.na(n_reg)) sprintf(" (%s)", reg(n_reg)) else ""
   paste0(unidad, conteo)
 }
 
