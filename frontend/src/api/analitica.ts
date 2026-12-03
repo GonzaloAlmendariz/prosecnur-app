@@ -69,6 +69,13 @@ export type VariableInstrumento = {
   label: string;
   tipo: string;
   list_name: string;
+  /**
+   * ADR 0157: la pregunta es de un grupo que se repite de la encuesta (solo con `conTablas`). Sus cifras cuentan
+   * registros, no encuestados.
+   */
+  tabla?: { clave: string; grupo: string; n_registros: number | null; n_encuestados: number | null } | null;
+  /** Con `tabla`: el rótulo del grupo en el formulario. */
+  seccion?: string;
   categorica?: boolean;
   numerica?: boolean;
   declarada_numerica?: boolean;
@@ -113,9 +120,13 @@ export type AnaliticaVariablesResult = {
   grain: RepeatGrain | null;
 };
 
-export async function apiAnaliticaVariables(): Promise<AnaliticaVariablesResult> {
+/**
+ * El catálogo de variables de la base activa. Con `conTablas`, la encuesta suma las preguntas de sus grupos que se
+ * repiten (ADR 0157), marcadas con `tabla`: lo piden Frecuencias y Cruces, no Ponderación.
+ */
+export async function apiAnaliticaVariables(opciones: { conTablas?: boolean } = {}): Promise<AnaliticaVariablesResult> {
   const raw = await handle<{ ok: true; variables?: unknown; grain?: unknown }>(
-    await apiFetch("/api/analitica/variables", { headers: headers() })
+    await apiFetch(`/api/analitica/variables${opciones.conTablas ? "?con_tablas=1" : ""}`, { headers: headers() })
   );
   return {
     ok: true,
@@ -694,6 +705,8 @@ export type CrucesPreviewTabla = {
   cruces: CrucesPreviewCruce[];
   significancia: { nota: string } | null;
   notas: string[];
+  /** ADR 0157: la tabla de una pregunta de un grupo que se repite, abierta por servicio. */
+  servicio?: { codigo: string; etiqueta: string } | null;
 };
 
 export type CrucesPreviewSinTabla = {
@@ -803,6 +816,7 @@ export function normalizarCrucesPreview(raw: unknown): CrucesPreview {
       tipo: exigido(deLista(["unica", "multiple"] as const, texto(t.tipo)), campo("tipo")),
       denominador: deLista(["validos_de_la_columna", "marcaron_alguna_opcion"] as const, texto(t.denominador)),
       seccion: { nombre: texto(seccion.nombre) ?? "", rotulo: texto(seccion.rotulo) },
+      servicio: texto(objeto(t.servicio).etiqueta) ? { codigo: texto(objeto(t.servicio).codigo) ?? "", etiqueta: texto(objeto(t.servicio).etiqueta) ?? "" } : null,
       grano: deLista(unidades, texto(t.grano)),
       base: {
         // Sin datos la tabla no tiene base: el servicio manda 0.

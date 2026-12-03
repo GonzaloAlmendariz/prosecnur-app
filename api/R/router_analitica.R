@@ -3760,7 +3760,7 @@ mount_analitica <- function(pr) {
       secciones <- .detect_secciones_analitica(ctx$rp_inst)
       list(ok = TRUE, secciones = secciones)
     })) |>
-    plumber::pr_get("/api/analitica/variables", wrap_endpoint(function(req, res) {
+    plumber::pr_get("/api/analitica/variables", wrap_endpoint(function(req, res, con_tablas = "") {
       # Lista las variables del instrumento para alimentar dropdowns /
       # multiselects del frontend. Cada entry trae name + label + tipo +
       # list_name, filtrando filas estructurales (begin_group, note,
@@ -3784,6 +3784,10 @@ mount_analitica <- function(pr) {
 	      # n_personas desde la data de la PROPIA hija (distinct `_parent_index`),
 	      # nunca desde la madre. No se lee el attr del inst: `.load_rp_data` entrega
 	      # la base "first"/madre en estudios repeat y su grano quedaría mal.
+	      # ADR 0157: con `con_tablas`, la encuesta suma las preguntas de sus grupos que se repiten (Frecuencias y Cruces).
+	      if (tolower(as.character(con_tablas %||% "")[1]) %in% c("1", "true", "si")) {
+	        variables <- analitica_catalogo_con_tablas(sid, variables, numericas_decl)
+	      }
 	      grain <- .analitica_active_repeat_grain(sid)
 	      # Columnas de la base activa, estén o no en el instrumento: el
 	      # conglomerado del diseño (id de aula) suele venir solo en la data

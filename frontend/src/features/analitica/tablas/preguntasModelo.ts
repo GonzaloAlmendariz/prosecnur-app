@@ -25,6 +25,8 @@ export type GrupoDePreguntas = {
   clave: string;
   /** El nombre de la sección; vacío si la hoja no la nombra. */
   nombre: string;
+  /** ADR 0157: las preguntas son de un grupo que se repite; se dice junto al nombre ("Grupo que se repite, 868 registros"). */
+  nota?: string;
   preguntas: PreguntaDeLaLista[];
 };
 
@@ -32,7 +34,13 @@ export type GrupoDePreguntas = {
 export const GRUPO_DEL_FORMULARIO = "Más preguntas del formulario";
 
 type TablaDeLaHoja = { variable: string; etiqueta: string; seccion: { nombre: string } };
-type VariableDelCatalogo = { name: string; label?: string | null };
+type VariableDelCatalogo = {
+  name: string;
+  label?: string | null;
+  /** ADR 0157: pregunta de un grupo que se repite (catálogo pedido con `conTablas`). */
+  tabla?: { clave?: string; n_registros?: number | null } | null;
+  seccion?: string;
+};
 
 /**
  * Las preguntas de la hoja agrupadas por sección, en el orden en que llegan:
@@ -66,9 +74,24 @@ export function gruposDePreguntas<T extends TablaDeLaHoja>(
   }
   if (recortada) {
     const resto = catalogo
-      .filter((v) => !vistas.has(v.name) && !codigos.has(v.name))
+      .filter((v) => !v.tabla && !vistas.has(v.name) && !codigos.has(v.name))
       .map((v) => ({ variable: v.name, codigo: v.name, etiqueta: v.label?.trim() || v.name }));
     if (resto.length > 0) grupos.push({ clave: `${grupos.length}/catalogo`, nombre: GRUPO_DEL_FORMULARIO, preguntas: resto });
+  }
+  // ADR 0157: las preguntas de los grupos que se repiten de la encuesta; la hoja no las trae (se calculan en su
+  // tabla, por servicio) y se piden al elegirlas. Una sección por grupo, con su nombre del formulario.
+  for (const v of catalogo) {
+    if (!v.tabla || vistas.has(v.name)) continue;
+    vistas.add(v.name);
+    const nombre = v.seccion?.trim() || "Grupo que se repite";
+    const registros = typeof v.tabla.n_registros === "number" ? v.tabla.n_registros : null;
+    const nota = registros === null ? "Grupo que se repite" : `Grupo que se repite, ${formatoConteo(registros)} ${registros === 1 ? "registro" : "registros"}`;
+    const pregunta: PreguntaDeLaLista = { variable: v.name, codigo: v.name, etiqueta: v.label?.trim() || v.name };
+    // Por tabla, no por rótulo: dos grupos con el mismo nombre no se juntan bajo los registros de uno.
+    const claveGrupo = `grupo/${v.tabla.clave ?? nombre}`;
+    const grupo = grupos.find((g) => g.clave === claveGrupo);
+    if (grupo) grupo.preguntas.push(pregunta);
+    else grupos.push({ clave: claveGrupo, nombre, nota, preguntas: [pregunta] });
   }
   return grupos;
 }

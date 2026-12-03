@@ -70,6 +70,18 @@ source("setup-load-all.R")
   list(status = res$status, body = jsonlite::fromJSON(as.character(res$body), simplifyVector = FALSE))
 }
 
+.ata_call_q <- function(pr, sid, path, query) {
+  raw_body <- raw(0)
+  input <- list(read = function(...) raw_body, rewind = function() invisible(0), read_lines = function(...) "")
+  req <- as.environment(list(
+    REQUEST_METHOD = "GET", PATH_INFO = path, QUERY_STRING = query, CONTENT_TYPE = "application/json",
+    HTTP_X_PULSO_SESSION = sid, HEADERS = c(`x-pulso-session` = sid), rook.input = input,
+    bodyRaw = raw_body, postBody = ""
+  ))
+  res <- pr$call(req)
+  list(status = res$status, body = jsonlite::fromJSON(as.character(res$body), simplifyVector = FALSE))
+}
+
 test_that("Variables de la base de la encuesta trae las preguntas del repeat con sus datos y su unidad", {
   sid <- .ctd_fixture()
   on.exit(session_delete(sid), add = TRUE)
@@ -293,4 +305,40 @@ test_that("el pie de una tabla con un registro concuerda en singular", {
                    "atención (1 registro de 1 encuestado)")
   expect_identical(.cruces_grano_base_texto(list(n_instancias = 868L, n_personas = 617L, unidad = "atención")),
                    "atención (868 registros de 617 encuestados)")
+})
+
+test_that("el catálogo de la encuesta con con_tablas suma las preguntas del grupo, marcadas y contadas en registros", {
+  sid <- .ata_fixture_cerradas()
+  on.exit(session_delete(sid), add = TRUE)
+  pr <- .ata_app()
+  sin <- .ata_call(pr, sid, "GET", "/api/analitica/variables")
+  expect_identical(sin$status, 200L)
+  nombres_sin <- vapply(sin$body$variables, function(v) v$name, "")
+  # Sin pedirlo, el catálogo es el de siempre: Ponderación y el resto no reciben preguntas del grupo.
+  expect_false(any(vapply(sin$body$variables, function(v) !is.null(v$tabla), TRUE)))
+  req <- .ata_call_q(pr, sid, "/api/analitica/variables", "con_tablas=1")
+  expect_identical(req$status, 200L)
+  por_nombre <- stats::setNames(req$body$variables, vapply(req$body$variables, function(v) v$name, ""))
+  expect_true("ok" %in% names(por_nombre))
+  expect_identical(sum(names(por_nombre) == "ok"), 1L)
+  ok <- por_nombre[["ok"]]
+  expect_identical(ok$tabla$clave, "rep_items")
+  expect_identical(as.integer(ok$tabla$n_registros), 6L)
+  expect_identical(as.integer(ok$tabla$n_encuestados), 4L)
+  expect_true(isTRUE(ok$categorica))
+  # Las de la encuesta siguen y no llevan tabla.
+  expect_true("sexo" %in% names(por_nombre))
+  expect_null(por_nombre[["sexo"]]$tabla)
+  expect_true(all(setdiff(nombres_sin, "ok") %in% names(por_nombre)))
+})
+
+test_that("una pregunta del grupo sin reemplazo en su tabla no se descarta del catálogo", {
+  sid <- .ata_fixture_cerradas()
+  on.exit(session_delete(sid), add = TRUE)
+  propia <- list(list(name = "ok", label = "¿Le sirvió?", tipo = "select_one"), list(name = "sexo", label = "Sexo"))
+  # Sin fuentes de la tabla (no preparadas), la fila de la encuesta se conserva.
+  local_mocked_bindings(.load_rp_sources = function(sid) list(data_sources = list(), inst_sources = list()))
+  out <- analitica_catalogo_con_tablas(sid, propia)
+  expect_identical(vapply(out, function(v) v$name, ""), c("ok", "sexo"))
+  expect_null(out[[1]]$tabla)
 })

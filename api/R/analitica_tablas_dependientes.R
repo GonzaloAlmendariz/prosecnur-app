@@ -325,3 +325,55 @@ analitica_cruces_preview_de_tablas <- function(sid, p, madre, res, variables, cr
   } else NA_integer_
   diseno
 }
+
+#' El catálogo de variables de la encuesta activa con las preguntas de sus
+#' grupos que se repiten (`GET /api/analitica/variables?con_tablas=1`).
+#'
+#' Cada pregunta del grupo sale del instrumento de su tabla, con la revisión de
+#' datos y la configuración de la tabla, y lleva `tabla` (clave, grupo, registros
+#' y encuestados) y `seccion` (el rótulo del grupo en el formulario). Una
+#' pregunta del grupo que el catálogo de la encuesta ya listaba (sin datos) se
+#' reemplaza por la de la tabla. Con la tabla activa, o sin tablas, el catálogo
+#' no cambia.
+#' @noRd
+analitica_catalogo_con_tablas <- function(sid, variables, numericas_decl = character(0)) {
+  madre <- as.character(estudio_active_base(sid) %||% "")[1]
+  bases <- estudio_list_bases(sid)
+  if (!nzchar(madre) || is.null(bases[[madre]]) || estudio_es_tabla_dependiente(bases[[madre]])) return(variables)
+  vars <- codif_variables_de_tablas(sid, madre)
+  if (!length(vars)) return(variables)
+  fuentes <- tryCatch(.load_rp_sources(sid), error = function(e) NULL)
+  if (is.null(fuentes)) return(variables)
+  grupos <- codif_grupos_repeat_del_instrumento(tryCatch(codif_inst_cached(sid, madre), error = function(e) NULL))
+  nombre_de <- function(v) as.character(v$name %||% "")[1]
+  # Las de la tabla primero; una pregunta del grupo que la encuesta ya listaba sale de su lista solo si la tabla la
+  # reemplaza (sin datos o sin instrumento de la tabla, la fila de la encuesta se conserva: no se descarta en silencio).
+  de_tablas <- list()
+  for (clave in unique(unname(vars))) {
+    data <- fuentes$data_sources[[clave]]
+    inst <- fuentes$inst_sources[[clave]]
+    if (!is.data.frame(data) || is.null(inst)) next
+    cfg <- .analitica_cfg_para_base(sid, clave) %||% list()
+    reviewed <- tryCatch(.analitica_apply_data_review(data, inst, cfg), error = function(e) list(data = data, inst = inst))
+    vt <- .variables_desde_instrumento(reviewed$inst)
+    vt <- .analitica_variables_marcadas(
+      vt, ordinal_auto = .orden_categorias_ordinal_auto(reviewed$inst),
+      listas_dicc = names(reviewed$inst$dicc_code_to_label %||% list()),
+      numericas_decl = numericas_decl
+    )
+    meta <- bases[[clave]] %||% list()
+    grupo <- as.character(meta$repeat_group %||% "")[1]
+    seccion <- .analitica_td_rotulo((grupos[[grupo]] %||% list())$rotulo, grupo)
+    tabla <- c(list(clave = clave, grupo = grupo), .analitica_td_unidad(data, meta))
+    suyas <- names(vars)[vars == clave]
+    for (v in vt) {
+      if (!(nombre_de(v) %in% suyas)) next
+      v$tabla <- tabla
+      v$seccion <- seccion
+      de_tablas[[length(de_tablas) + 1L]] <- v
+    }
+  }
+  reemplazadas <- vapply(de_tablas, nombre_de, "")
+  c(Filter(function(v) !(nombre_de(v) %in% reemplazadas), variables), de_tablas)
+}
+

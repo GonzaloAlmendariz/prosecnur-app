@@ -38,6 +38,17 @@ export function tablaCruzadaQueSeVe(
   return hoja?.find((t) => esLaTablaDe(t, elegida)) ?? aparte?.find((t) => esLaTablaDe(t, elegida)) ?? null;
 }
 
+/** ADR 0157: una pregunta de un grupo que se repite trae una tabla por servicio; se ven todas, en su orden. */
+export function tablasPorServicio(
+  hoja: readonly CrucesPreviewTabla[] | undefined,
+  aparte: readonly CrucesPreviewTabla[] | undefined,
+  tabla: CrucesPreviewTabla | null,
+): CrucesPreviewTabla[] {
+  if (!tabla?.servicio) return tabla ? [tabla] : [];
+  const fuente = (hoja ?? []).includes(tabla) ? hoja ?? [] : aparte ?? [];
+  return fuente.filter((t) => t.variable === tabla.variable && t.servicio);
+}
+
 export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etiquetaDe, etiquetaDeBase, onSoltarFoco, onAgregarCruce, selector }: {
   vista: Vista;
   /** La pregunta que se ve: la de la dirección o, sin ella, la primera de la hoja. */
@@ -127,15 +138,15 @@ export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etique
         ) : null}
         {sinTabla ? <EstadoVacio tamano="normal" icono={<Table2 size={20} />} titulo="Sin tabla cruzada" descripcion={sinTabla} /> : null}
         {tabla && preview ? (
-          // La clave es la pregunta: al cambiarla, la tabla nueva entra con el gesto `aparece` (`tablas.css`).
-          <HojaDeCruces
-            key={tabla.variable}
-            tabla={tabla}
-            ponderado={preview.ponderado}
-            cifras={cifras}
-            releyendo={vista.releyendo}
-            maxLetras={preview.significancia_regla?.max_letras ?? undefined}
-          />
+          // La clave es la pregunta: al cambiarla, la tabla nueva entra con el gesto `aparece` (`tablas.css`). Una
+          // pregunta de un grupo que se repite trae una tabla por servicio, cada una con su nombre (ADR 0157).
+          tablasPorServicio(preview.tablas, aparteDatos?.tablas, tabla).map((t) => (
+            <section key={`${t.variable}/${t.servicio?.codigo ?? ""}`} className="cruces-servicio">
+              {t.servicio ? <h4 className="tablas-preguntas-seccion">{t.servicio.etiqueta}</h4> : null}
+              <HojaDeCruces tabla={t} ponderado={preview.ponderado} cifras={cifras} releyendo={vista.releyendo}
+                maxLetras={preview.significancia_regla?.max_letras ?? undefined} />
+            </section>
+          ))
         ) : null}
       </div>
     </PanelDeZona>

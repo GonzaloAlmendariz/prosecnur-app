@@ -156,3 +156,43 @@ describe("pie de la lista y rótulo de la cifra de preguntas", () => {
     expect(rotuloDePreguntas(null, false)).toBe("preguntas en el archivo");
   });
 });
+
+describe("las preguntas de un grupo que se repite en la lista (ADR 0157)", () => {
+  it("van en su sección del formulario, con la nota del grupo, aunque la hoja no esté recortada", () => {
+    const hoja = [{ variable: "sexo", etiqueta: "Sexo", seccion: { nombre: "Perfil" } }];
+    const catalogo = [
+      { name: "sexo", label: "Sexo" },
+      { name: "srv_trato", label: "¿Qué tan respetuoso fue el trato?", tabla: { n_registros: 868 }, seccion: "Evaluación de la atención" },
+      { name: "srv_satisfaccion", label: "Satisfacción", tabla: { n_registros: 868 }, seccion: "Evaluación de la atención" },
+    ];
+    const grupos = gruposDePreguntas(hoja, (t) => t.variable, catalogo, false);
+    expect(grupos.map((g) => [g.nombre, g.nota ?? null, g.preguntas.map((p) => p.variable)])).toEqual([
+      ["Perfil", null, ["sexo"]],
+      ["Evaluación de la atención", "Grupo que se repite, 868 registros", ["srv_trato", "srv_satisfaccion"]],
+    ]);
+  });
+
+  it("con la hoja recortada no se repiten en el grupo del formulario", () => {
+    const grupos = gruposDePreguntas([], (t: { variable: string }) => t.variable, [
+      { name: "edad", label: "Edad" },
+      { name: "srv_trato", label: "Trato", tabla: { n_registros: 1 }, seccion: "Servicio" },
+    ], true);
+    expect(grupos.map((g) => [g.nombre, g.nota ?? null, g.preguntas.map((p) => p.variable)])).toEqual([
+      ["Más preguntas del formulario", null, ["edad"]],
+      ["Servicio", "Grupo que se repite, 1 registro", ["srv_trato"]],
+    ]);
+  });
+});
+
+describe("dos grupos que se repiten con el mismo rótulo (ADR 0157)", () => {
+  it("no se juntan: cada uno con sus registros", () => {
+    const grupos = gruposDePreguntas([], (t: { variable: string }) => t.variable, [
+      { name: "a1", label: "A", tabla: { clave: "rep_a", n_registros: 0 }, seccion: "Servicio" },
+      { name: "b1", label: "B", tabla: { clave: "rep_b", n_registros: 1 }, seccion: "Servicio" },
+    ], false);
+    expect(grupos.map((g) => [g.nota, g.preguntas.map((p) => p.variable)])).toEqual([
+      ["Grupo que se repite, 0 registros", ["a1"]],
+      ["Grupo que se repite, 1 registro", ["b1"]],
+    ]);
+  });
+});

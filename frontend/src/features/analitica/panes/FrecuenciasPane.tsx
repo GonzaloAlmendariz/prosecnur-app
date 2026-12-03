@@ -38,7 +38,8 @@ import { useReporteRun } from "../useReporteRun";
 // motor la lee al generar: esta pestaña no envía nada más que el pedido.
 
 const SIN_VARIABLES: VariableInstrumento[] = [];
-const leerVariables = async () => (await apiAnaliticaVariables()).variables;
+// ADR 0157: con las preguntas de los grupos que se repiten de la encuesta, para listarlas y pedir su tabla.
+const leerVariables = async () => (await apiAnaliticaVariables({ conTablas: true })).variables;
 
 export function FrecuenciasPane({ encabezado = encabezadoDelCatalogo("frecuencias"), datos }: {
   /** El título, el ícono y el lugar de la pestaña; sin él, los del catálogo. */

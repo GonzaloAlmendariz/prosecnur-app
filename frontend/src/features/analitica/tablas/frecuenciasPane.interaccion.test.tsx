@@ -264,7 +264,7 @@ describe("Frecuencias: la lista y la tabla de la pregunta elegida", () => {
     expect(texto()).toContain("Más preguntas del formulario");
     expect(enLista("q99")?.textContent).toContain("Ingresos del hogar");
     await elegirEnLista("q99");
-    expect(api.preview).toHaveBeenCalledWith({ variables: ["q99"], limite: 1 });
+    expect(api.preview).toHaveBeenCalledWith({ variables: ["q99"], limite: 50 });
     expect(grupo("q99")).not.toBeNull();
     expect(enLista("q99")?.getAttribute("aria-current")).toBe("true");
   });
@@ -318,7 +318,7 @@ describe("Frecuencias: la lista y la tabla de la pregunta elegida", () => {
     api.preview.mockImplementation(async (entrada) => (entrada?.variables ? respuestaDeUna("q99", "Ingresos del hogar") : respuestaRecortada(3, 120)));
     await montar("?pestana=frecuencias&foco=q99");
     await esperar();
-    expect(api.preview).toHaveBeenCalledWith({ variables: ["q99"], limite: 1 });
+    expect(api.preview).toHaveBeenCalledWith({ variables: ["q99"], limite: 50 });
     expect(host.querySelectorAll(".tablas-grupo")).toHaveLength(1);
     expect(grupo("q99")?.textContent).toContain("Ingresos del hogar");
     expect(texto()).not.toContain("Pregunta elegida");

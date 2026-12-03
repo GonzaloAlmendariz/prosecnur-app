@@ -123,7 +123,12 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
           >
             {visibles.map((g) => (
               <section key={g.clave} className="tablas-preguntas-grupo" aria-label={nombreDeSeccion(g.nombre) || "Sin sección"}>
-                {g.nombre ? <h4 className="tablas-preguntas-seccion">{nombreDeSeccion(g.nombre)}</h4> : null}
+                {g.nombre ? (
+                  <h4 className="tablas-preguntas-seccion">
+                    {nombreDeSeccion(g.nombre)}
+                    {g.nota ? <span className="tablas-recodificada">{g.nota}</span> : null}
+                  </h4>
+                ) : null}
                 <ul className="tablas-preguntas-lista">
                   {g.preguntas.map((p) => {
                     const actual = esLaElegida(p, elegida, grupos);

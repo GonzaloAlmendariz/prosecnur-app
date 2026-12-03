@@ -38,7 +38,7 @@ import { ALFA_CRUCES } from "./crucesSignificancia";
 // motor la lee al generar: el pedido del archivo va con el cuerpo vacío.
 
 const SIN_VARIABLES: VariableInstrumento[] = [];
-const leerVariables = async () => (await apiAnaliticaVariables()).variables;
+const leerVariables = async () => (await apiAnaliticaVariables({ conTablas: true })).variables; // ADR 0157: con los grupos que se repiten
 const codigoDeCruce = (t: { variable: string }) => t.variable;
 
 export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos }: {
@@ -74,7 +74,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
   const variables = useLecturaPorBase(leerVariables, claveDeLaBase(sesion?.active_base, sesion?.analitica_fuente, 0));
   const lista = variables.datos ?? SIN_VARIABLES;
   const numericas = frec.numericas_override ?? numericasGlobal;
-  const cruzables = useMemo(() => lista.filter((v) => Boolean(v.categorica)), [lista]);
+  const cruzables = useMemo(() => lista.filter((v) => Boolean(v.categorica) && !v.tabla), [lista]); // ADR 0157: la columna es de la encuesta
   const conTabla = useMemo(
     () => lista.filter((v) => !excluidas.includes(v.name) && (Boolean(v.categorica) || numericas.includes(v.name))),
     [lista, excluidas, numericas],

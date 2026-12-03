@@ -17,7 +17,13 @@ import { siguienteLimite } from "./vistaPreviaModelo";
 /** Lo que una vista previa de tablas tiene en común. */
 export type HojaDelServicio<T> = { tablas: readonly T[]; recortado: boolean; total_variables: number };
 
-/** El pedido de la hoja (`{ limite }`) o de una sola pregunta (`{ variables: [foco], limite: 1 }`). */
+/**
+ * Tope de tablas al pedir una sola pregunta: una de la encuesta trae una; una de un grupo que se repite, una por servicio
+ * (ADR 0157).
+ */
+const TABLAS_DE_UNA_PREGUNTA = 50;
+
+/** El pedido de la hoja (`{ limite }`) o de una sola pregunta (`{ variables: [foco], limite: TABLAS_DE_UNA_PREGUNTA }`). */
 export type PedidoDeTablas = { variables?: string[]; limite: number };
 
 type EnVuelo<P> = Map<string, Promise<P>>;
@@ -94,7 +100,7 @@ export function useVistaPreviaDeTablas<T, P extends HojaDelServicio<T>>({ foco, 
   const faltaLaElegida = Boolean(foco && hojaVigente && !enLaHoja && !perdidaEnLaHoja);
   const claveDeElegida = faltaLaElegida && claveDeHoja ? JSON.stringify([claveDeHoja, foco]) : null;
   const pedirElegida = useCallback(
-    () => compartido(enVuelo.current, `elegida/${claveDeElegida}`, () => pedir({ variables: foco ? [foco] : [], limite: 1 })),
+    () => compartido(enVuelo.current, `elegida/${claveDeElegida}`, () => pedir({ variables: foco ? [foco] : [], limite: TABLAS_DE_UNA_PREGUNTA })),
     [claveDeElegida, foco, pedir],
   );
   const elegida = useLecturaPorBase(pedirElegida, claveDeElegida);
