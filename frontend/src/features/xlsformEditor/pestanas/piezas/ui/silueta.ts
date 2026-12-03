@@ -119,12 +119,15 @@ export function esPunteada(tipo: string): boolean {
   return /^(fantasma|hueco|sombrero-fantasma)/.test(tipo);
 }
 
+/** Coordenada SVG con dos decimales como máximo (no es una cifra para personas). */
+const centesimas = (n: number): string => String(Math.round(n * 100) / 100);
+
 /** Guion y desfase para que el punteado cierre parejo sobre un contorno de largo `L`. */
 export function punteado(tipo: string, L: number): { dasharray: string; dashoffset: string } {
   const paso = tipo === "fantasma" ? 10 : 8;
   const n = Math.max(4, Math.round(L / paso));
   const t = L / n;
-  return { dasharray: `${(t * 0.5).toFixed(2)} ${(t * 0.5).toFixed(2)}`, dashoffset: (t * 0.25).toFixed(2) };
+  return { dasharray: `${centesimas(t * 0.5)} ${centesimas(t * 0.5)}`, dashoffset: centesimas(t * 0.25) };
 }
 
 /**

@@ -2,7 +2,7 @@
 // nombre, el hueco en que encaja, qué hace, un ejemplo que se arma paso a paso (el hueco late antes de recibir su
 // pieza), la lectura en llano y una tabla con datos de ejemplo. Explica, no inserta: no hay botón para usar el
 // ejemplo (brújula). Con movimiento reducido se muestra el estado final.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { ApiModelo, ClavePieza, ContextoArmador, ModoArmador, Nodo, Ruta } from "../tipos";
 import { claveDe } from "./arbol";
@@ -98,7 +98,7 @@ export function Ayuda({ modelo, ctx, k, ancla, paleta, onCerrar }: Props) {
   };
   if (!a || !sp) return null;
   return createPortal(
-    <div className="armador-capa">
+    <div className="armador-capa armador-ambito">
       <div ref={capa} className="menu menu--ayuda" role="dialog" aria-label={`Ayuda: ${nombre}`} tabIndex={-1}
         onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCerrar(true); } }}>
         <div className="ayuda__cab">
@@ -127,6 +127,7 @@ export function Ayuda({ modelo, ctx, k, ancla, paleta, onCerrar }: Props) {
 }
 
 function TablaDatos({ modelo, ctx, fin, datos }: { modelo: ApiModelo; ctx: ContextoArmador; fin: Nodo; datos: Record<string, string | string[]> | undefined }) {
+  const idTitulo = useId();
   if (!datos) return null;
   let r: ReturnType<ApiModelo["probar"]>;
   try { r = modelo.probar(fin, ctx, datos); } catch { r = undefined; }
@@ -138,21 +139,23 @@ function TablaDatos({ modelo, ctx, fin, datos }: { modelo: ApiModelo; ctx: Conte
     return opcionesDeLista(ctx, p).find((o) => o.valor === v)?.rotulo ?? v;
   };
   return (
-    <table className="ayuda__datos">
-      <caption>Ejemplo con datos</caption>
-      <tbody>
+    // Pares pregunta y respuesta: una lista de definiciones, no una tabla con columnas.
+    <div role="group" aria-labelledby={idTitulo}>
+      <p className="ayuda__datos-tit" id={idTitulo}>Ejemplo con datos</p>
+      <dl className="ayuda__datos">
         {Object.entries(datos).map(([k, v]) => {
           const valores = Array.isArray(v) ? v : [v];
           const texto = valores.filter((x) => x !== "").map((x) => rotuloDe(k, x)).join(", ");
           return (
-            <tr key={k}>
-              <th scope="row">{k === "." ? "La respuesta" : preguntaDe(ctx, k)?.enunciado ?? k}</th>
-              <td>{texto === "" ? <span className="ayuda__vacio">vacía</span> : texto}</td>
-            </tr>
+            <Fragment key={k}>
+              <dt>{k === "." ? "La respuesta" : preguntaDe(ctx, k)?.enunciado ?? k}</dt>
+              <dd>{texto === "" ? <span className="ayuda__vacio">vacía</span> : texto}</dd>
+            </Fragment>
           );
         })}
-        <tr className="ayuda__res"><th scope="row">{restriccion ? "Resultado" : "El resultado es"}</th><td>{res}</td></tr>
-      </tbody>
-    </table>
+        <dt className="ayuda__res">{restriccion ? "Resultado" : "El resultado es"}</dt>
+        <dd className="ayuda__res">{res}</dd>
+      </dl>
+    </div>
   );
 }

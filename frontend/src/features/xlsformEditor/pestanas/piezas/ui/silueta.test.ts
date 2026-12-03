@@ -45,8 +45,8 @@ describe("silueta", () => {
 
   test("el punteado se reparte en tramos enteros", () => {
     const p = punteado("fantasma", 400);
-    expect(p.dasharray).toBe("5.00 5.00");
-    expect(p.dashoffset).toBe("2.50");
+    expect(p.dasharray).toBe("5 5");
+    expect(p.dashoffset).toBe("2.5");
   });
 
   test("una pieza pasa a varias líneas si sus hijos no comparten fila o uno es alto", () => {

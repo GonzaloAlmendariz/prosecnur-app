@@ -77,6 +77,20 @@ describe("ArmadorPiezas", () => {
     expect(((ultimo as Restriccion).regla?.items ?? [])[0]?.k).toBe("entre");
   });
 
+  test("el anuncio para lectores de pantalla queda oculto a la vista y se llena al agregar una pieza", async () => {
+    montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
+    const anuncio = q("[data-anuncio]");
+    expect(anuncio.getAttribute("aria-live")).toBe("polite");
+    expect(anuncio.classList.contains("pulso-sr-only")).toBe(true);
+    // La "y" de "está entre" que solo se lee también va oculta.
+    clic(boton("Condición: está entre"));
+    await esperar(40);
+    expect(q("[data-anuncio]").textContent).toBe("Se agregó: está entre.");
+    const y = Array.from(document.querySelectorAll('[data-camino="regla"] > span')).find((e) => e.textContent === "y");
+    expect(y?.classList.contains("pulso-sr-only")).toBe(true);
+    expect(document.querySelectorAll(".armador-piezas .sr")).toHaveLength(0);
+  });
+
   test("un valor fuera de una condición avisa en la paleta y no se coloca", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     clic(boton("Valor: un número"));
@@ -129,9 +143,30 @@ describe("ArmadorPiezas", () => {
     expect((ultimo as Restriccion).regla).toBeNull();
     clic(boton("Condición: es mayor, menor o igual que"));
     expect((ultimo as Restriccion).regla?.k).toBe("cmp");
-    tecla(document.body, "z", { ctrlKey: true });
+    tecla(q(".armador-piezas"), "z", { ctrlKey: true });
     expect((ultimo as Restriccion).regla).toBeNull();
     expect(boton("Deshacer").disabled).toBe(true);
+  });
+
+  test("Ctrl + Z dentro del armador deshace una sola vez; fuera de él queda para el libro", () => {
+    // La página del editor deshace el libro con un listener en window (XlsformEditorPage); hallazgo del verificador,
+    // 2026-12-03: el mismo Ctrl + Z deshacía el armador y además el libro, y la fila quedaba distinta del lienzo.
+    let delLibro = 0;
+    const libro = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") delLibro++; };
+    window.addEventListener("keydown", libro);
+    try {
+      montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
+      clic(boton("Condición: está entre"));
+      tecla(q(".armador-piezas"), "z", { ctrlKey: true });
+      expect((ultimo as Restriccion).regla).toBeNull();
+      expect(delLibro).toBe(0);
+      clic(boton("Condición: está entre"));
+      tecla(document.body, "z", { ctrlKey: true });
+      expect((ultimo as Restriccion).regla?.k).toBe("entre");
+      expect(delLibro).toBe(1);
+    } finally {
+      window.removeEventListener("keydown", libro);
+    }
   });
 
   test("quitar un requisito cierra la fila y la pila de uno se deshace", () => {
@@ -157,6 +192,10 @@ describe("ArmadorPiezas", () => {
     expect(q('[data-hueco="cuando"]').getAttribute("aria-pressed")).toBe("true");
     clic(boton("Condición: está entre"));
     expect((ultimo as Restriccion).cuando?.k).toBe("entre");
+    // La × es hija de la cabecera "Se exige solo cuando", en su misma fila; no flota sobre la pila.
+    const x = boton("Quitar la condición de cuándo se exige");
+    expect(x.parentElement?.classList.contains("sombrero")).toBe(true);
+    expect(x.parentElement?.querySelector(":scope > span")?.textContent).toBe("Se exige solo cuando");
     clic(boton("Quitar la condición de cuándo se exige"));
     expect((ultimo as Restriccion).cuando).toBeNull();
     expect(boton("+ Exigir solo cuando…")).toBeTruthy();
@@ -188,8 +227,8 @@ describe("ArmadorPiezas", () => {
     expect(lee.textContent).toBe("Se lee: la respuesta está entre 18 y 65");
     expect(q(".ayuda__lienzo", dialogo).querySelector('[data-camino="__ay"]')).not.toBeNull();
     expect(q(".ayuda__lienzo", dialogo).hasAttribute("inert")).toBe(true);
-    expect(q("caption", dialogo).textContent).toBe("Ejemplo con datos");
-    expect(q(".ayuda__res td", dialogo).textContent).toBe("Se acepta");
+    expect(q(".ayuda__datos-tit", dialogo).textContent).toBe("Ejemplo con datos");
+    expect(q("dd.ayuda__res", dialogo).textContent).toBe("Se acepta");
     // Fuera del ejemplo inerte, el único botón es "Ver de nuevo": no hay botón para usar el ejemplo.
     expect(Array.from(dialogo.querySelectorAll("button")).filter((b) => !b.closest(".ayuda__lienzo")).map((b) => b.textContent)).toEqual(["Ver de nuevo"]);
     tecla(dialogo, "Escape");

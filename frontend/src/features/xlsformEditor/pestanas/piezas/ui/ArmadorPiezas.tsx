@@ -16,6 +16,7 @@ import { Paleta } from "./Paleta";
 import { LienzoCalculo, LienzoRestriccion } from "./Pila";
 import { useArrastre } from "./useArrastre";
 import { useSiluetas } from "./useSiluetas";
+import { rotuloDeAtajo } from "../../../../../lib/teclado";
 import "./piezas.css";
 
 type Comun = { modelo: ApiModelo; ctx: ContextoArmador; titulo?: string };
@@ -131,16 +132,19 @@ export function ArmadorPiezas(props: PropsArmador) {
     enfocar.current = `[data-hueco="${claveDe(primero)}"]`;
   };
 
-  // Ctrl o ⌘ + Z deshace mientras el foco no está escribiendo en un campo.
+  // El atajo de deshacer (Ctrl o Cmd + Z) actúa solo con el foco dentro del armador y fuera de un campo de texto, y no
+  // sigue hasta la página: el editor deshace el libro con un listener en window, y los dos a la vez dejaban la fila
+  // distinta del lienzo (hallazgo del verificador, 2026-12-03). Con el foco fuera del armador, Ctrl + Z es del libro.
   const deshacerRef = useRef(deshacer);
   deshacerRef.current = deshacer;
   useEffect(() => {
     const tecla = (e: globalThis.KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
       const t = e.target as HTMLElement | null;
-      if (t?.closest?.("input, textarea, [contenteditable=true]")) return;
-      if (t && t !== document.body && !raiz.current?.contains(t)) return;
+      if (!t || !raiz.current?.contains(t)) return;
+      if (t.closest?.("input, textarea, [contenteditable=true]")) return;
       e.preventDefault();
+      e.stopPropagation();
       deshacerRef.current();
     };
     document.addEventListener("keydown", tecla);
@@ -191,12 +195,12 @@ export function ArmadorPiezas(props: PropsArmador) {
 
   return (
     <LienzoContexto.Provider value={lienzo}>
-      <div ref={raiz} className="armador-piezas" data-arrastra={s.arrastre?.forma} onKeyDown={teclado} {...arrastre}
+      <div ref={raiz} className="armador-piezas armador-ambito" data-arrastra={s.arrastre?.forma} onKeyDown={teclado} {...arrastre}
         data-qa-geometry-group="xlsform/armador-piezas" data-qa-geometry-contract="intrinsic">
         <section className="armador__lienzo vidrio" aria-labelledby={idTitulo} data-qa-geometry-member="">
           <div className="panel__cab">
             <h2 id={idTitulo}>{titulo}</h2>
-            <button type="button" className="btn btn--deshacer" title="Deshacer (Ctrl o ⌘ + Z)" disabled={!s.historial.length} onClick={deshacer}>Deshacer</button>
+            <button type="button" className="btn btn--deshacer" title={rotuloDeAtajo("Deshacer", "Z")} disabled={!s.historial.length} onClick={deshacer}>Deshacer</button>
             {faltan > 0 && (
               <button type="button" className="chip chip--aviso chip--btn" onClick={irAlPrimero}>
                 {faltan === 1 ? "Falta 1 hueco" : `Faltan ${faltan} huecos`}, ir al primero
@@ -214,7 +218,7 @@ export function ArmadorPiezas(props: PropsArmador) {
           onBuscar={(texto) => despachar({ t: "buscar", texto })} onVerPreguntas={() => despachar({ t: "verPreguntas" })}
           onPieza={(k: ClavePieza) => colocar(modelo.crear(k, ctx))} onPregunta={(n) => colocar(modelo.crearPregunta(n))}
           onAyuda={(k, boton) => { ayudaAncla.current = boton; despachar({ t: "ayuda", k: s.ayuda === k ? null : k }); }} />
-        <p className="sr" aria-live="polite">{s.anuncio}</p>
+        <p className="pulso-sr-only" aria-live="polite" data-anuncio="">{s.anuncio}</p>
         {s.ayuda && (
           <Ayuda key={s.ayuda} modelo={modelo} ctx={ctx} k={s.ayuda} ancla={ayudaAncla.current} paleta={paleta}
             onCerrar={(volver) => { despachar({ t: "ayuda", k: null }); if (volver) ayudaAncla.current?.focus(); }} />

@@ -21,6 +21,7 @@ import { ArmadorCalculo } from "./armadorCalculo/ArmadorCalculo";
 import { deFormula } from "./armadorCalculo/modeloCalculo";
 import { valoresDeEjemplo } from "../cuestionario/ejemploSorteo";
 import { agruparEnFamilias, tituloFamilia } from "./familiasCalculo";
+import { EditorCalculoPiezas } from "./piezas/EditorPiezas";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 // Pestaña Cálculos (revamp 2026-10-16): cada `calculate` del formulario con su fórmula leída
@@ -38,9 +39,11 @@ export type PestanaCalculosProps = {
   onNuevo?: () => void;
   /** E19-3: escribe lo que arma el armador por intención (fórmula y filas auxiliares); devuelve el motivo si no pudo. */
   onArmar?: (rowIndex: number, formula: string, auxiliares: { name: string; calculation: string }[]) => string | null;
+  /** Raíz de la instancia (settings name), para las rutas con filtro de una repetición del armador por piezas. */
+  raizFormulario?: string | null;
 };
 
-export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onArmar }: PestanaCalculosProps) {
+export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onArmar, raizFormulario }: PestanaCalculosProps) {
   const opcionesDe = useCallback((listName: string) => catalogs.find((c) => c.listName === listName)?.items ?? [], [catalogs]);
   // Con la estructura el motor cita grupos y repeticiones por su etiqueta (indexed-repeat, sum, join).
   const scope = useMemo(() => enriquecerAlcance(scopeBase, structure), [scopeBase, structure]);
@@ -94,7 +97,9 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const [claveEditor, setClaveEditor] = useState(clave);
   // El borrador de la fórmula vive aquí: lo evalúa «Probar con respuestas» y el catálogo inserta en él.
   const [borrador, setBorrador] = useState<{ fila: number; texto: string } | null>(null);
-  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(false); setBorrador(null); }
+  // Armador por piezas (2026-12-03): por defecto se arma con piezas; "Editar como texto" abre los editores de siempre.
+  const [enTexto, setEnTexto] = useState(false);
+  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(false); setBorrador(null); setEnTexto(false); }
   const guardada = actual?.node.calculation ?? "";
   // E17: una fórmula que el armador sabe reescribir idéntica se edita también con él.
   const intencionGuardada = useMemo(() => (guardada.trim() ? deFormula(guardada) : null), [guardada]);
@@ -138,7 +143,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
       onSeleccionar={onSeleccionar}
       vacio={<>Este formulario todavía no tiene cálculos.{onNuevo ? <NuevoCalculo onNuevo={onNuevo} /> : null}</>}
       vacioDetalle={<CalculosVacio />}
-      lateral={<CatalogoFunciones scope={scope} onInsertar={actual ? insertar : undefined} />}
+      lateral={editorAbierto && !enTexto ? undefined : <CatalogoFunciones scope={scope} onInsertar={actual ? insertar : undefined} />}
       pie={onNuevo ? <NuevoCalculo onNuevo={onNuevo} /> : undefined}
     >
       {actual ? (
@@ -177,6 +182,18 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                 </div>
               ) : null}
             </div>
+            {editorAbierto ? (
+              <EditorCalculoPiezas
+                key={`piezas-${actual.node.rowIndex}`}
+                node={actual.node}
+                structure={structure}
+                catalogs={catalogs}
+                raiz={raizFormulario}
+                enTexto={enTexto}
+                onTexto={setEnTexto}
+                onBorrador={alArmar}
+                onCampo={(v) => { setEditando(true); onCampo(actual.node.rowIndex, "calculation", v); }}
+                editorTexto={<>
             {(actual.vacio || (editando && intencionGuardada)) && onArmar ? (
               <ArmadorCalculo
                 // Clave propia: el editor de fórmula, hermano en la misma tarjeta, ya usa el número de fila.
@@ -199,14 +216,15 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                 onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
               />
             ) : null}
-            {editorAbierto ? (
-              <EditorFormula
-                key={actual.node.rowIndex}
-                valor={guardada}
-                texto={texto}
-                campoRef={campoRef}
-                onTexto={(t) => setBorrador({ fila: clave, texto: t })}
-                onGuardar={(v) => { onCampo(actual.node.rowIndex, "calculation", v); setBorrador(null); setEditando(false); }}
+            <EditorFormula
+              key={actual.node.rowIndex}
+              valor={guardada}
+              texto={texto}
+              campoRef={campoRef}
+              onTexto={(t) => setBorrador({ fila: clave, texto: t })}
+              onGuardar={(v) => { onCampo(actual.node.rowIndex, "calculation", v); setBorrador(null); setEditando(false); }}
+            />
+                </>}
               />
             ) : null}
           </PanelCard>

@@ -1,6 +1,7 @@
 // Pila de requisitos (port de `requisitos()`, `pilaRaiz()` y de los lienzos de `renderFicha()` del prototipo).
 // Un requisito es un bloque con muesca arriba y lengüeta abajo: lo único que se apila. "+ Agregar requisito" tiene la
 // misma silueta (muesca, sin lengüeta). Los requisitos se unen con "y", de solo lectura.
+import type { ReactNode } from "react";
 import { X } from "../../../../../vendor/lucide-react";
 import type { Nodo, Ruta } from "../tipos";
 import { claveDe } from "./arbol";
@@ -46,10 +47,10 @@ function Requisitos({ nodo, ruta, raiz }: { nodo: Nodo | null | undefined; ruta:
   );
 }
 
-function PilaRaiz({ clave, rotulo, nodo }: { clave: "regla" | "cuando"; rotulo: string; nodo: Nodo | null | undefined }) {
+function PilaRaiz({ clave, rotulo, nodo, extra }: { clave: "regla" | "cuando"; rotulo: string; nodo: Nodo | null | undefined; extra?: ReactNode }) {
   return (
     <div className="pila-bloques">
-      <div className="sombrero" data-silueta="sombrero"><Forma /><span>{rotulo}</span></div>
+      <div className="sombrero" data-silueta="sombrero"><Forma /><span>{rotulo}</span>{extra}</div>
       <Requisitos nodo={nodo} ruta={[clave]} raiz={clave === "regla"} />
     </div>
   );
@@ -65,10 +66,12 @@ export function LienzoRestriccion({ exigir, onExigir }: { exigir: boolean; onExi
       {!regla && <p className="vacio-guia">Arrastrar una condición de la paleta al hueco, o elegir el hueco y luego la pieza.</p>}
       {regla && (cond ? (
         <div className="pila-cuando">
-          <button type="button" className="pila-cuando__x" aria-label="Quitar la condición de cuándo se exige" onClick={() => onExigir(false)}>
-            <X aria-hidden="true" />
-          </button>
-          <PilaRaiz clave="cuando" rotulo="Se exige solo cuando" nodo={raices.cuando} />
+          {/* La × va dentro de la cabecera, en su misma fila: a 20 px del borde, como el rótulo del otro lado. */}
+          <PilaRaiz clave="cuando" rotulo="Se exige solo cuando" nodo={raices.cuando} extra={
+            <button type="button" className="pila-cuando__x" aria-label="Quitar la condición de cuándo se exige" onClick={() => onExigir(false)}>
+              <X aria-hidden="true" />
+            </button>
+          } />
         </div>
       ) : (
         <button type="button" className="sombrero sombrero--fantasma" data-silueta="sombrero-fantasma" onClick={() => onExigir(true)}>

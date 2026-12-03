@@ -116,7 +116,7 @@ function MenuOpciones({ ancla, etiqueta, opciones, elegidas, varias, onElegir, o
     </div>
   );
   return createPortal(
-    <div className="armador-capa">
+    <div className="armador-capa armador-ambito">
       <div ref={capa} className={`menu${varias ? " menu--multi" : ""}${ancho ? " menu--ancho" : ""}`}>
         {listbox}
         {varias && (

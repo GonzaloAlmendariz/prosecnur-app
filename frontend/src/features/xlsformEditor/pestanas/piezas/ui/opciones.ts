@@ -31,11 +31,12 @@ const GLIFO: Record<string, string> = {
   calculate: "fx", calc: "fx",
 };
 const TONO: Record<string, string> = {
-  datetime: "fecha", integer: "numero", decimal: "numero", text: "texto", select_one: "opciones",
-  select_multiple: "opciones", date: "fecha", calculate: "calculo", calc: "calculo",
+  datetime: "var(--pulso-tipo-fecha)", integer: "var(--pulso-tipo-numero)", decimal: "var(--pulso-tipo-numero)",
+  text: "var(--pulso-tipo-texto)", select_one: "var(--pulso-tipo-opciones)", select_multiple: "var(--pulso-tipo-opciones)",
+  date: "var(--pulso-tipo-fecha)", calculate: "var(--pulso-tipo-calculo)", calc: "var(--pulso-tipo-calculo)",
 };
 export const glifo = (tipo: string): string => GLIFO[tipo] ?? "○";
-export const tonoTipo = (tipo: string): string => `var(--pulso-tipo-${TONO[tipo] ?? "seccion"})`;
+export const tonoTipo = (tipo: string): string => TONO[tipo] ?? "var(--pulso-tipo-seccion)";
 
 export const sinTildes = (t: string): string => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

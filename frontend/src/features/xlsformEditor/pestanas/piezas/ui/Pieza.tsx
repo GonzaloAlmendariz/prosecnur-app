@@ -92,7 +92,7 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
   };
   const marco = (cls: string, hijos: ReactNode, estilo?: CSSProperties) => (
     <span className={`pz ${cls} ${extra}`.trim()} data-silueta={valor ? "valor" : "condicion"} data-camino={clave}
-      role="group" aria-label={sp.nombre} style={estilo} onClick={elegirValor}>
+      role="group" aria-label={sp.nombre} tabIndex={-1} style={estilo} onClick={elegirValor}>
       <Forma /><Asa ruta={ruta} />{hijos}<Quitar ruta={ruta} />
     </span>
   );
@@ -108,7 +108,7 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
       <Slot nodo={n.a} ruta={[...ruta, "a"]} forma="valor" />
       <span>está entre</span>
       <Cifra ruta={[...ruta, "lo", "v"]} valor={n.lo.v} etiqueta="Desde" />
-      <span className="sr">y</span>
+      <span className="pulso-sr-only">y</span>
       <Rango ruta={ruta} lo={lo} hi={hi} />
       <Cifra ruta={[...ruta, "hi", "v"]} valor={n.hi.v} etiqueta="Hasta" />
     </>);

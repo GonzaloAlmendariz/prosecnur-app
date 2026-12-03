@@ -15,6 +15,7 @@ import { PestanaReglas, type ReglaListaGrupo } from "./PestanaReglas";
 import { conPreguntaElegida, restriccionesDelFormulario } from "./reglasModel";
 import { sugeridasSolas } from "./armador/opcionesSolasModelo";
 import { ProbarRestriccion } from "./ProbarRestriccion";
+import { EditorRestriccionPiezas } from "./piezas/EditorPiezas";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 // Pestaña Restricciones (revamp 2026-10-16): todas las reglas de «qué acepta» del formulario
@@ -32,9 +33,11 @@ export type PestanaRestriccionesProps = {
   onCampos: (rowIndex: number, updates: Record<string, string>) => void;
   /** Opciones de cada lista, para probar reglas de preguntas de selección. */
   catalogs: { listName: string; items: { name: string; label: string }[] }[];
+  /** Raíz de la instancia (settings name), para las rutas con filtro de una repetición del armador por piezas. */
+  raizFormulario?: string | null;
 };
 
-export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, onCampos, catalogs }: PestanaRestriccionesProps) {
+export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, onCampos, catalogs, raizFormulario }: PestanaRestriccionesProps) {
   const scope = useMemo(() => enriquecerAlcance(scopeBase, structure), [scopeBase, structure]);
   // Un «mensaje» que repite el nombre de la pregunta (fila rota) no es un mensaje: cuenta como que falta (S5).
   const items = useMemo(
@@ -152,12 +155,23 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
             </div> : null}
             {editando || actual.estado !== "con" ? (
               <div className="xfp-editor-regla">
-                <EditorValidacion
+                {/* Armador por piezas (2026-12-03). Escribir desde el armador deja el editor abierto: la primera regla
+                    completa pasa la pregunta de "sin regla" a "con regla" y, sin esto, cerraría el lienzo a mitad. */}
+                <EditorRestriccionPiezas
                   key={actual.node.rowIndex}
                   node={actual.node}
-                  scope={scope}
-                  onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
-                  onFieldsChange={(updates) => onCampos(actual.node.rowIndex, updates)}
+                  structure={structure}
+                  catalogs={catalogs}
+                  raiz={raizFormulario}
+                  onCampo={(field, value) => { setEditando(true); onCampo(actual.node.rowIndex, field, value); }}
+                  editorTexto={
+                    <EditorValidacion
+                      node={actual.node}
+                      scope={scope}
+                      onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
+                      onFieldsChange={(updates) => onCampos(actual.node.rowIndex, updates)}
+                    />
+                  }
                 />
               </div>
             ) : null}
