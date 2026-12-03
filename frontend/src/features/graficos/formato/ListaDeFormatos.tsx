@@ -10,7 +10,7 @@ import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { AccionPrincipal, TarjetaAccionable } from "../../../components/TarjetaAccionable";
 import { Copy, Pencil, Plus, Trash2 } from "../../../vendor/lucide-react";
-import { BandaCambiosFormato } from "../estilo/BibliotecaLineas";
+import { BandaCambiosFormato } from "../estilo/BandaCambiosFormato";
 import { huellaPlan } from "../estilo/modeloLineaPropia";
 import { agrupadorDelPlan } from "../historialAgrupado";
 import { DialogoLinea } from "../estilo/DialogoLinea";

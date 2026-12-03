@@ -13,7 +13,7 @@ import { useLineasPropias } from "./lineasPropiasStore";
 import { lineaDesdePerfil, lineaDesdePlan } from "./modeloLineaPropia";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { aplicarPropia } from "./BibliotecaLineas";
+import { aplicarPropia } from "./BandaCambiosFormato";
 
 const mensaje = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo guardar el formato.");
 

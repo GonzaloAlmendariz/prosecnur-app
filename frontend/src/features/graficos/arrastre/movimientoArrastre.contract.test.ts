@@ -91,7 +91,7 @@ describe("paneles y avisos de Gráficos que aparecen por una acción", () => {
   it.each([
     ["laminas/selectores/AvisoCambio.tsx", /className="pulso-f6-aviso-cambio" id=\{id\}[^>]*data-entra="sube"/],
     ["laminas/selectores/DetalleTipoGrafico.tsx", /className="pulso-f6-aviso-cambio" role="status" data-entra="sube"/],
-    ["estilo/BibliotecaLineas.tsx", /className="pulso-f6-lv-banda" role="status" data-entra="sube"/],
+    ["estilo/BandaCambiosFormato.tsx", /className="pulso-f6-lv-banda" role="status" data-entra="sube"/],
   ])("%s lleva data-entra en su aviso", (archivo, patron) => {
     expect(leer(archivo)).toMatch(patron);
   });
