@@ -154,6 +154,9 @@ export function AddElementMenu({
         </label>
       </div>
       <div className="pulso-add-element-menu-body xfe-alta__cuerpo">
+        {/* Las columnas van en un bloque sin alto fijo: con el alto del cuerpo, el navegador abría columnas hacia la
+            derecha, fuera de la vista, en vez de bajar con el scroll. */}
+        <div className="xfe-alta__columnas">
         {agruparAlta(visibleItems).map((grupo) => (
           <section key={grupo.id} className="xfe-alta__grupo" aria-labelledby={`xfe-alta-${grupo.id}`}>
             <h4 id={`xfe-alta-${grupo.id}`} className="xfe-alta__rotulo">{grupo.nombre}</h4>
@@ -178,6 +181,7 @@ export function AddElementMenu({
             </div>
           </section>
         ))}
+        </div>
         {!visibleItems.length && (
           <EstadoVacio
             className="pulso-add-element-menu-ancho"
