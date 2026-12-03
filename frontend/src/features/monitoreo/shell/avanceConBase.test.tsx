@@ -73,6 +73,7 @@ describe("el modelo de la insignia", () => {
   it("Telefónico toma efectivas y meta del mismo resumen que Avance › Cuotas", () => {
     const insignias = insigniasDelModo({ ejeDeCuota: null, meta: 400, faltan: 0, efectivas: 423, porRevisar: 4 });
     expect(insignias.avance).toEqual(AVANCE);
-    expect(insignias.control).toBe("4");
+    // La insignia de Control lleva su lectura desde 082d4b697.
+    expect(insignias.control).toEqual({ valor: "4", lectura: "4 casos que no coinciden" });
   });
 });
