@@ -26,6 +26,7 @@ import {
 } from "./rondasModel";
 import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { construirSupervision, porcentajeLegible } from "./supervisionModel";
@@ -200,9 +201,15 @@ export function Supervision({
               })}
             </ul>
           ) : (
-            <p className="mon-sup-pendiente mon-sup-marcados-vacio">
-              {marcados.cargado ? "Sin casos marcados. Se marcan desde la ficha del caso en Respuestas o en Discrepancias." : "Leyendo los marcados"}
-            </p>
+            <div className="mon-sup-marcados-nota">
+              {marcados.cargado ? (
+                <EstadoVacio
+                  icono={<ClipboardCheck size={15} />}
+                  titulo="Sin casos marcados"
+                  descripcion="Se marcan desde la ficha del caso en Respuestas o en Discrepancias."
+                />
+              ) : marcados.error ? null : <CargaDeBloque label="Leyendo los marcados" />}
+            </div>
           )}
           {marcados.error ? <NotaDelModo tono="error" estado>{marcados.error.texto}</NotaDelModo> : null}
         </section>

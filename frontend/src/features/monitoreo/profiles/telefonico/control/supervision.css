@@ -698,9 +698,13 @@
   gap: 4px;
 }
 
-.mon-sup-marcados-vacio {
-  margin: 0;
+/* Vacío y carga de los marcados: los pinta el kit (EstadoVacio, CargaDeBloque); aquí solo el margen de la tarjeta. */
+.mon-sup-marcados-nota {
   padding: 0 var(--pulso-space-4) var(--pulso-space-3);
+}
+
+.mon-sup-marcados-nota:empty {
+  display: none;
 }
 
 /* La acción en la fila de Respuestas: un interruptor compacto. */
