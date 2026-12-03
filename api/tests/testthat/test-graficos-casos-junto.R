@@ -83,3 +83,18 @@ test_that("el preset guardado de un tipo no decide los casos: lo hace el ajuste 
   expect_null(.casos_junto_sin_preset(list(mostrar_n_en_etiquetas = FALSE, x = 1))$mostrar_n_en_etiquetas)
   expect_identical(.casos_junto_sin_preset(list(x = 1)), list(x = 1))
 })
+
+# Ítem 26 del checklist de Gráficos ACNUR (2026-12-03): con la plantilla de cliente las barras categóricas las dibuja el
+# graficador, que no pasaba por el ajuste; CEM con 1 registro salía "100.0%" sin "(1)" mientras la torta lo llevaba.
+test_that("barras categóricas de la plantilla: el rótulo lleva los casos con base chica, como la torta", {
+  rotulos <- function(n, ...) {
+    d <- data.frame(cat = c("Satisfecho", "Muy satisfecho"), n = n, stringsAsFactors = FALSE)
+    g <- graficar_barras_categoricas(d, "cat", var_n = "n", ...)
+    sort(as.character(g$data$label))
+  }
+  expect_identical(rotulos(c(4, 7)), c("36% (4)", "64% (7)"))
+  expect_identical(rotulos(c(40, 70)), c("36%", "64%"))
+  expect_identical(rotulos(c(40, 70), mostrar_frecuencia = TRUE), c("36% (40)", "64% (70)"))
+  withr::local_options(prosecnur.casos_junto = list(cuando = "nunca"))
+  expect_identical(rotulos(c(4, 7)), c("36%", "64%"))
+})

@@ -124,7 +124,7 @@
     formato_valor,
     valor = .barras_categoricas_format_num(val, decimales),
     n = .barras_categoricas_format_num(n, 0),
-    porcentaje = pct_lab,
+    porcentaje = if (isTRUE(mostrar_frecuencia)) ifelse(is.finite(n), paste0(pct_lab, " (", .barras_categoricas_format_num(n, 0), ")"), pct_lab) else pct_lab,
     porcentaje_n = paste0(pct_lab, " (", .barras_categoricas_format_num(n, 0), ")"),
     valor_n = {
       if (isTRUE(mostrar_frecuencia)) {
@@ -385,8 +385,14 @@ graficar_barras_categoricas <- function(
     }
   }
 
+  # "Casos junto al porcentaje" (graficos_casos_junto.R), la misma decisión que la lámina nativa y la torta: con
+  # `mostrar_frecuencia` encendido se escriben siempre; si no, los pide el ajuste del informe cuando la base es chica
+  # (ítem 26 del checklist de Gráficos ACNUR: con la plantilla de cliente, CEM con 1 registro salía "100.0%" sin "(1)").
+  base_casos <- suppressWarnings(as.numeric(n_base_casos %||% NA_real_)[1])
+  if (!is.finite(base_casos)) base_casos <- sum(suppressWarnings(as.numeric(df$n_casos)), na.rm = TRUE)
+  con_casos <- .casos_junto_decidir(if (isTRUE(mostrar_frecuencia)) TRUE else NA, base_casos)
   df$label <- .barras_categoricas_make_labels(df, formato_valor, decimales,
-                                              mostrar_frecuencia, metodo_redondeo)
+                                              con_casos, metodo_redondeo)
   # Los overrides de color del usuario (colores_categorias / paleta_colores)
   # pueden llegar cortos, sin nombres o como el deparse de un vector; se sanean
   # y rellenan con el helper compartido a un palette limpio keyed por categoria,
