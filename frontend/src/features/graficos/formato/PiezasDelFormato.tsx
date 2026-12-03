@@ -41,11 +41,14 @@ export function PiezasDelFormato({ f, pulso }: { f: AparienciaFormato; pulso: Ap
         data-qa-geometry-contract="equal"
       >
         {PIEZAS_DEL_FORMATO.map((p) => (
+          // H12 de la re-QA del formato (2026-12-03): las piezas de gráfico llevan su nombre de título, como el selector de
+          // tipo. Con la pregunta del estudio, Barras, Categorías y Torta repetían el mismo enunciado y Escalas, que no tiene
+          // una pregunta real que leer, salía con el título vacío.
           <li key={p.id} className="pulso-formato-pieza" data-qa-geometry-member data-pieza-formato={p.id}>
             <figure>
               <span className={`pulso-formato-pieza-par${comparar ? " is-dos" : ""}`}>
-                {comparar && <span className="pulso-formato-pieza-ref"><LaminaDeFormato f={pulso} tipo={p.tipo} grafico={p.grafico} textos={ejemplo} pieza={p.pieza} /></span>}
-                <LaminaDeFormato f={f} tipo={p.tipo} grafico={p.grafico} textos={ejemplo} pieza={p.pieza} />
+                {comparar && <span className="pulso-formato-pieza-ref"><LaminaDeFormato f={pulso} tipo={p.tipo} grafico={p.grafico} titulo={p.grafico ? p.nombre : undefined} textos={ejemplo} pieza={p.pieza} /></span>}
+                <LaminaDeFormato f={f} tipo={p.tipo} grafico={p.grafico} titulo={p.grafico ? p.nombre : undefined} textos={ejemplo} pieza={p.pieza} />
               </span>
               <figcaption>{p.nombre}</figcaption>
             </figure>
