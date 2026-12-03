@@ -20,22 +20,63 @@ test_that("estudio_sin_tablas deja solo las encuestas y respeta el orden", {
   expect_identical(estudio_sin_tablas(list(), c("a", "b")), c("a", "b"))
 })
 
-test_that("cada consumidor que compara bases pasa por la guarda", {
+# Escaneo de los consumidores (ADR 0157, paso 4e): un archivo de una familia de comparación (armonizada, panel,
+# emparejado, mancuerna, públicos, comparar, consolidado, periodos) que ENUMERA las bases del estudio tiene que pasar
+# por una guarda que distinga encuestas de tablas. Los que reciben las bases ya elegidas no enumeran y no se exigen.
+.CSE_FAMILIAS <- "armoniz|panel|emparej|dumbbell|publicos|comparar|comparativ|periodo|entre_bases|consolidad"
+.CSE_ENUMERA <- "estudio_list_bases\\(|names\\(.*(\\$bases|data_sources|inst_sources)"
+.CSE_GUARDAS <- paste("estudio_sin_tablas", "estudio_bases_principales", "estudio_es_tabla_dependiente",
+                      "estudio_tablas_dependientes", "dumbbell_exigir_encuestas", "dumbbell_tablas_de_grupo",
+                      "tablas_de_grupo", "independiente", sep = "|")
+
+.cse_escanear <- function(dir) {
+  archivos <- list.files(dir, pattern = "\\.R$", full.names = TRUE)
+  archivos <- archivos[grepl(.CSE_FAMILIAS, basename(archivos), ignore.case = TRUE)]
+  enumeran <- Filter(function(f) any(grepl(.CSE_ENUMERA, readLines(f, warn = FALSE))), archivos)
+  sin_guarda <- Filter(function(f) !any(grepl(.CSE_GUARDAS, readLines(f, warn = FALSE))), enumeran)
+  list(enumeran = basename(unlist(enumeran)), sin_guarda = basename(unlist(sin_guarda)))
+}
+
+.cse_dir_api <- function() {
+  candidatos <- c(testthat::test_path("..", "..", "R"), file.path("api", "R"), file.path("..", "..", "R"))
+  candidatos[dir.exists(candidatos)][1]
+}
+
+test_that("todo archivo de comparación que enumera las bases del estudio pasa por una guarda", {
+  dir <- .cse_dir_api()
+  testthat::skip_if(is.na(dir), "Sin las fuentes de api/R a la vista")
+  r <- .cse_escanear(dir)
+  # El escaneo encuentra consumidores reales (no verde por ausencia): armonizada, panel, emparejado, mancuerna, consolidado.
+  expect_gte(length(r$enumeran), 5L)
+  expect_true(all(c("analitica_armonizada.R", "analitica_panel.R", "graficos_dumbbell_auto.R") %in% r$enumeran))
+  expect_identical(r$sin_guarda, character(0))
+})
+
+test_that("el escaneo marca un consumidor nuevo que enumera bases sin guarda", {
+  dir <- tempfile("cse_")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  writeLines(c(".graficos_comparar_nuevo <- function(sid) {", "  bases <- names(session_get(sid)$estudio$bases)", "}"),
+             file.path(dir, "graficos_comparar_nuevo.R"))
+  writeLines(c(".otro <- function(sid) names(estudio_list_bases(sid))"), file.path(dir, "lamina_titulo.R"))
+  r <- .cse_escanear(dir)
+  expect_identical(r$sin_guarda, "graficos_comparar_nuevo.R")
+  # Con la guarda deja de marcarlo; un archivo fuera de las familias no se mira.
+  writeLines(c(".graficos_comparar_nuevo <- function(sid) {",
+               "  bases <- estudio_sin_tablas(estudio_list_bases(sid), names(session_get(sid)$estudio$bases))", "}"),
+             file.path(dir, "graficos_comparar_nuevo.R"))
+  expect_identical(.cse_escanear(dir)$sin_guarda, character(0))
+})
+
+test_that("los consumidores conocidos usan su guarda (la de cada uno, no solo una palabra en el archivo)", {
   usa <- function(fn, patron) any(grepl(patron, deparse(body(fn)), fixed = TRUE))
-  # Serie armonizada (periodos) y, por ella, el reporte comparativo.
   expect_true(usa(.armz_periodos_estudio, "estudio_sin_tablas"))
-  # Panel longitudinal: las mediciones son encuestas.
   expect_true(usa(.analitica_panel_load_sources, "estudio_sin_tablas"))
-  expect_true(usa(.analitica_panel_load_info_sources, "estudio_sin_tablas"))
-  # Emparejado de preguntas entre dos públicos.
   expect_true(usa(.graficos_emparejado, "estudio_sin_tablas"))
-  # Mancuerna entre públicos: sus temas, armados o explícitos, no toman una tabla de grupo como público.
   expect_true(usa(.regla_preguntas_ind_dumbbell_bases, "dumbbell_exigir_encuestas"))
-  # Gráficos adjunta a sus fuentes las tablas que declara el estudio (la guarda canónica).
   expect_true(usa(.graficos_processing_sources, "estudio_es_tabla_dependiente"))
-  # Tarjetas de diferencias entre públicos: se abstienen ante un diseño que no es independiente (grupo repetido).
+  expect_true(usa(.analitica_panel_load_info_sources, "estudio_sin_tablas"))
   expect_true(usa(.tpub_datos_base, "independiente"))
-  # Aviso de panel de la ficha técnica.
   expect_true(usa(.analitica_ficha_panel_hint, "estudio_bases_principales"))
 })
 
