@@ -680,4 +680,18 @@ describe("el nombre de la biblioteca no sigue al form_title (E11)", () => {
     saveForm("proj-n", "form-n", workbook("B"), { sourceName: "Encuesta base.xlsx", sourceKind: "xlsform" });
     expect(listForms("proj-n")[0].name).toBe("Encuesta final");
   });
+
+  // Capacitación (2026-12-03): un formulario hecho de cero se llamaba "Nuevo formulario" aunque el título ya fuera otro.
+  test("el nombre provisional de un formulario de cero sigue al título hasta que se renombra", () => {
+    vi.stubGlobal("localStorage", makeStorage());
+    vi.stubGlobal("sessionStorage", makeStorage());
+    const conTitulo = (t: string) => ({ ...workbook("A"), settings: { name: "settings", columns: ["form_title"], rows: [[t]] } });
+    saveForm("proj-c", "form-c", conTitulo("Nuevo formulario"), { sourceName: null, sourceKind: "blank" });
+    expect(listForms("proj-c")[0].name).toBe("Nuevo formulario");
+    saveForm("proj-c", "form-c", conTitulo("Encuesta de hogares"), { sourceName: null, sourceKind: "blank" });
+    expect(listForms("proj-c")[0].name).toBe("Encuesta de hogares");
+    // Ya no es provisional: un título nuevo no lo pisa (E11).
+    saveForm("proj-c", "form-c", conTitulo("Otra cosa"), { sourceName: null, sourceKind: "blank" });
+    expect(listForms("proj-c")[0].name).toBe("Encuesta de hogares");
+  });
 });

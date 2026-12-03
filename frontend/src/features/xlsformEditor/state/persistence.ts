@@ -291,6 +291,11 @@ function writeIndex(scope: ProjectScope, index: LibraryIndex): void {
   }
 }
 
+/** Nombre que la app pone sola a un formulario hecho de cero o sin título: "Nuevo formulario", "Formulario 3". */
+export function esNombreProvisional(nombre: string): boolean {
+  return /^(Nuevo formulario|Formulario \d+)$/i.test(nombre.trim());
+}
+
 /** Deriva el nombre visible de un formulario con la cascada:
  *  `settings.form_title` → `source.original_name` sin extensión →
  *  `"Formulario <ordinal>"`. */
@@ -396,11 +401,13 @@ export function saveForm(
     const existingIdx = index.forms.findIndex((f) => f.id === formId);
     const ordinal = existingIdx >= 0 ? existingIdx + 1 : index.forms.length + 1;
     const existing = existingIdx >= 0 ? index.forms[existingIdx] : undefined;
-    // El nombre de la biblioteca sólo se deriva al crear la entrada: editar el
-    // form_title cambia el título del formulario, no su nombre (E11).
+    // El nombre de la biblioteca se deriva al crear la entrada: editar el form_title cambia el título del formulario,
+    // no su nombre (E11). Salvo mientras el nombre sea el provisional de un formulario hecho de cero ("Nuevo
+    // formulario"): ahí sigue al título hasta que el analista lo renombre (capacitación, 2026-12-03).
+    const conservado = existing?.name && !esNombreProvisional(existing.name) ? existing.name : "";
     const entry: LibraryEntry = {
       id: formId,
-      name: existing?.name || deriveFormName(workbook, source, ordinal),
+      name: conservado || deriveFormName(workbook, source, ordinal),
       savedAt,
       source,
       nQuestions: existing?.nQuestions,
