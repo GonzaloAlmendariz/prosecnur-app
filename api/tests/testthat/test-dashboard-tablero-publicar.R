@@ -147,9 +147,9 @@ test_that("el resumen previo tiene el mismo número de estados que después arma
     resumen <- .tablero_publicar_resumen(sid)
     destino <- file.path(withr::local_tempdir(), "paquete")
     indice <- .tablero_paquete_armar(sid, destino)
-    expect_identical(resumen$estados, indice$resumen$estados, info = cruzar)
+    expect_identical(resumen$estados, indice$resumen$estados, info = paste("cruzar_dos =", cruzar))
     datos <- grep("^datos/.*\\.json$", vapply(indice$archivos, `[[`, "", "ruta"), value = TRUE)
-    expect_identical(resumen$archivos_de_datos, length(datos), info = cruzar)
+    expect_identical(resumen$archivos_de_datos, length(datos), info = paste("cruzar_dos =", cruzar))
   }
   # Sin páginas: ceros, sin preparar la base.
   vacia <- session_create()

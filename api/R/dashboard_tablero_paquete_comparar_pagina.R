@@ -21,8 +21,8 @@
 # Solo sin filtro del lector: con filtros, el número de archivos sería estados por preguntas por páginas
 # (con cinco filtros cruzados, 231 estados por pregunta). Sin filtro son páginas por preguntas.
 #
-# Deuda: el resumen previo de Publicación (`.tablero_publicar_resumen`, dashboard_tablero_publicar.R) todavía
-# no cuenta estos archivos ni su peso.
+# El resumen previo de Publicación (`.tablero_publicar_resumen`, dashboard_tablero_publicar.R) cuenta estos
+# archivos con el mismo plan; su peso se estima como el de cualquier otro archivo de datos.
 #
 # Los archivos van con la clase "comparar" en `indice.archivos`; el visor descubre las preguntas que se
 # ofrecen por sus rutas. Un paquete sin estos archivos no ofrece "Comparar por".

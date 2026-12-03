@@ -130,8 +130,11 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   # Más los de `datos/_recorridos/` (dashboard_tablero_paquete_escenas.R).
   # El plan de "comparar por" es el del armado (dashboard_tablero_paquete_comparar.R).
   comparar <- .tablero_paquete_comparar_plan(ctx, documento)
+  # Más los de `datos/_comparar/`, el "Comparar por" del lector en cada página
+  # (dashboard_tablero_paquete_comparar_pagina.R), con el mismo plan que usa el armado.
   archivos <- length(.tablero_paquete_plan_rutas(plan)) +
-    length(.tablero_paquete_escenas_rutas(documento, categorias, activa, comparar))
+    length(.tablero_paquete_escenas_rutas(documento, categorias, activa, comparar)) +
+    length(.tablero_paquete_comparar_pagina_plan(ctx, documento))
   out$archivos_de_datos <- as.integer(archivos)
   # Cada JSON que lee el visor (tablero, datos, geo y ficha del estudio) va también como .js.
   out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo) + as.integer(out$viaja$ficha))
