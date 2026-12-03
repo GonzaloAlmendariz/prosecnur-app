@@ -58,6 +58,14 @@ const HOMONIMOS_EN_EL_MOTOR: Record<string, { archivo: string; patron: RegExp; r
     patron: /hojas_ruta_regla_no_respuesta <- function\([^)]*\ben_distrito\b/,
     razon: "argumento de hojas_ruta_regla_no_respuesta(), no un estado del caso",
   },
+  // 40de6c43d (gráficos, mapa de distribución por zona): `en_zona` es un vector lógico local de .mapa_dist_ventana()
+  // que marca los distritos con zona asignada para encuadrar el mapa. No es un estado del caso: el motor de monitoreo
+  // no lo publica y territorial lo sigue derivando en geoDisposition().
+  en_zona: {
+    archivo: "graficos_mapa_distribucion_dibujo.R",
+    patron: /\.mapa_dist_ventana <- function[\s\S]*?\ben_zona <- if \("zona" %in% names\(a\)\)/,
+    razon: "vector lógico local de .mapa_dist_ventana(), no un estado del caso",
+  },
 };
 
 /** Literales snake_case comparados: la forma de un estado, no de una clase CSS. */
