@@ -149,7 +149,8 @@ describe("catálogos canónicos de pestañas", () => {
       "laminas:Láminas",
       "word:Word",
       "informe:Informe",
-      "identidad:Identidad",
+      // La pestaña Identidad se rotula Formato (1d6bb9ec5); la clave `identidad` se conserva.
+      "identidad:Formato",
       "reglas:Reglas",
       // Plantillas (2026-11-11, c32077943): al final.
       "plantillas:Plantillas",
