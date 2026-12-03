@@ -123,6 +123,13 @@ run_report_per_base <- function(sid, base_filename, ext, kind_single, fn, copiar
   # El nombre sale del kind del ZIP (ADR 0133): el de CSV y el de Excel comparten
   # `zip_basename` («datos») pero no contenido.
   zip_name <- .export_filename(sid, kind_multi, "zip")
+  # ADR 0157: una encuesta con sus tablas de grupos que se repiten es un solo público; su ZIP no es "por base".
+  s <- session_get(sid, required = FALSE)
+  bases <- (((s %||% list())$estudio %||% list())$bases) %||% list()
+  if (length(bases) && length(estudio_bases_principales(bases)) == 1L) {
+    rotulo <- sub(" por base$", "", .entregable_por_label(kind_multi)$rotulo)
+    zip_name <- entregable_nombre(sid, rotulo, "zip")
+  }
   zip_path <- .session_tmp(sid, sprintf("%s_%s", uuid::UUIDgenerate(), zip_name))
   # `zip::zip` requiere rutas relativas; usamos el basename para que el
   # zip no contenga la jerarquía temp completa.

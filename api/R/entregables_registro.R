@@ -58,6 +58,24 @@
   max(length(s$estudio$bases %||% list()), length(s$rp_data_sources %||% list()))
 }
 
+#' Lo que el nombre de un entregable dice de su base (ADR 0157, fase 5)
+#'
+#' La tabla de un grupo que se repite se nombra con el rótulo del grupo en el formulario, no con su clave
+#' (`rep_servicios`). Una encuesta lleva su nombre solo si el estudio tiene más de una encuesta: una encuesta con sus
+#' tablas es un solo público.
+#' @keywords internal
+.entregable_base_en_el_nombre <- function(sid, s, base) {
+  base <- as.character(base %||% "")[1]
+  if (is.na(base) || !nzchar(base)) return("")
+  bases <- (((s %||% list())$estudio %||% list())$bases) %||% list()
+  meta <- bases[[base]]
+  if (!is.null(meta) && estudio_es_tabla_dependiente(meta)) {
+    return(tryCatch(.limpieza_cascada_nombre(sid, meta, base), error = function(e) base))
+  }
+  n <- if (length(bases)) length(estudio_bases_principales(bases)) else .entregable_n_bases(s)
+  if (n > 1L) base else ""
+}
+
 #' Nombre público de un entregable (ADR 0133 §3)
 #'
 #' `<Estudio>_<Entregable>[_<Base>][_<Detalle>]_<dd_mm_yy>.<ext>`, con el nombre sin
@@ -71,7 +89,7 @@ entregable_nombre <- function(sid, rotulo, ext, base = NULL, detalle = NULL, fec
   entregable <- .entregable_slug(rotulo)
   if (!nzchar(entregable)) entregable <- "Archivo"
   entregable <- paste0(toupper(substr(entregable, 1L, 1L)), substr(entregable, 2L, nchar(entregable)))
-  base_txt <- if (.entregable_n_bases(s) > 1L) .entregable_slug(base) else ""
+  base_txt <- .entregable_slug(.entregable_base_en_el_nombre(sid, s, base))
   detalle_txt <- .entregable_slug(detalle)
 
   # Lo que cabe entre «<estudio>_» y «_<fecha>».

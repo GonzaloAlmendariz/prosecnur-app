@@ -114,3 +114,12 @@ test_that("las fuentes reales de Gráficos dicen qué base es la tabla de un gru
   expect_s3_class(err, "api_error")
 })
 
+
+test_that("un plan de gráficos compartido se aplica a las encuestas, no a la tabla de un grupo", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$estudio <- list(bases = .cse_bases(), processing_mode = "multibase", active_base = "2025")
+  .session_env[[sid]] <- s
+  expect_identical(.graficos_target_base_names(sid), c("2025", "2026"))
+})

@@ -513,7 +513,8 @@
 
 .graficos_target_base_names <- function(sid) {
   s <- session_get(sid)
-  bases <- names((s$estudio %||% list())$bases %||% list())
+  # ADR 0157: un plan de gráficos se aplica a una encuesta; sus tablas de grupos que se repiten van con ella.
+  bases <- estudio_sin_tablas((s$estudio %||% list())$bases %||% list(), names((s$estudio %||% list())$bases %||% list()))
   if (length(bases)) return(bases)
   sources <- names(.graficos_all_inst_sources(sid))
   if (length(sources)) return(sources)
