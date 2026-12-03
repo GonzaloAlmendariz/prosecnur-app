@@ -1494,7 +1494,10 @@
   slides
 }
 
-.graficos_pack_simple_graphs <- function(graphs, section_title = "", base_label = "", suprimir_base = TRUE) {
+# H3 de la re-QA del formato (2026-12-03), como el ítem 48 con las baterías: con `suprimir_base = TRUE` la lámina llevaba
+# "Base: 617 encuestas" en el payload pero suprimida, y el PPT salía sin base (la torta del primer contacto de recepción).
+# El gráfico nativo no dibuja la base en su leyenda, así que la lámina la escribe; suprimirla queda como opción explícita.
+.graficos_pack_simple_graphs <- function(graphs, section_title = "", base_label = "", suprimir_base = FALSE) {
   slides <- list()
   i <- 1L
   while (i <= length(graphs)) {

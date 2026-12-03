@@ -115,7 +115,9 @@ test_that("la exportacion rechaza una revision obsoleta antes del preflight", {
   expect_equal(err$code, "E_GRAFICOS_CONSOLIDADO_DRAFT_STALE")
 })
 
-test_that("el plan sugerido narrativo no repite una base global", {
+# H3 de la re-QA del formato (2026-12-03): con la base suprimida, la torta de la lámina 9 de ACNUR PDM salía sin base en
+# el PPT con el formato Pulso. El gráfico nativo no la dibuja: la lámina la escribe, como las baterías (ítem 48).
+test_that("el plan sugerido narrativo deja la base en la lámina", {
   graphs <- list(
     list(title = "Pregunta 1", graf = list(graficador = "p_pie", args = list(var = "p1"))),
     list(title = "Pregunta 2", graf = list(graficador = "p_pie", args = list(var = "p2"))),
@@ -129,8 +131,12 @@ test_that("el plan sugerido narrativo no repite una base global", {
   )
 
   expect_length(slides, 2)
-  expect_true(slides[[1]]$payload$meta$suppress_base_placeholder)
-  expect_true(slides[[2]]$payload$meta$suppress_base_placeholder)
+  for (s in slides) {
+    expect_identical(s$payload$base, "Base: 178 encuestas")
+    expect_false(isTRUE(s$payload$meta$suppress_base_placeholder))
+  }
+  # Suprimirla sigue siendo posible cuando quien llama lo pide.
+  expect_true(.graficos_pack_simple_graphs(graphs[1], suprimir_base = TRUE)[[1]]$payload$meta$suppress_base_placeholder)
 })
 
 test_that("ADR 0096: sembrar no avanza la revisión del borrador ni marca sucio", {
