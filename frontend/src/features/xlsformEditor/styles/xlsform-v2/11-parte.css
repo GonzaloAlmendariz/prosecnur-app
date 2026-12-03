@@ -558,7 +558,10 @@
   list-style: none;
 }
 
+/* El botón global centra su contenido con flex: la sugerencia se lee como una fila de texto, alineada a la izquierda. */
 .pulso-focus-message-sugerencias button {
+  display: block;
+  justify-content: flex-start;
   width: 100%;
   min-width: 0;
   padding: 4px 8px;

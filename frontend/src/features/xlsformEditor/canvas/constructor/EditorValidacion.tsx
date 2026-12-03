@@ -14,6 +14,8 @@ import { CuantasOpcionesEntrada } from "../../pestanas/armador/CuantasOpcionesEn
 import { CondicionadaEntrada } from "../../pestanas/armador/CondicionadaEntrada";
 import { escribirCondicionada, leerCondicionada } from "../../pestanas/armador/condicionadaModelo";
 import { CustomValidationPanel, GuidedValidationNotice, ValidationSummary } from "./ValidacionPaneles";
+import { armadorQueCubre } from "./armadorQueCubre";
+import { PulsoButton } from "../../../../components/PulsoButton";
 
 // Editor de «qué acepta» una pregunta (constraint + constraint_message) en la pestaña Restricciones.
 // La lectura de la regla ya está en la cabecera de la pestaña: el editor no la repite.
@@ -41,6 +43,9 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
   // editable (TextRuleSuite) — eso gana sobre el aviso «Preset claro» legado.
   const constraintTextRule = hasConstraint ? matchTextRule(parseExpression(node.constraint)) : null;
   const isGuidedPreset = validation?.status === "Preset claro" && !constraintTextRule;
+  // Si un armador de arriba ya entiende la regla entera, el armador general se pliega: era la misma regla dos veces.
+  const cubre = armadorQueCubre(node.typeInfo.base, node.constraint);
+  const [conCondiciones, setConCondiciones] = useState(false);
   // Sugerencia de mensaje tras aplicar un formato cuando el vigente es de otra regla. Se descarta al cambiar de fila.
   const [oferta, setOferta] = useState<{ fila: number; mensaje: string } | null>(null);
   const ofrecer = oferta && oferta.fila === node.rowIndex && oferta.mensaje !== constraintMessage.trim() ? oferta.mensaje : null;
@@ -111,6 +116,26 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
       )}
       {isGuidedPreset && validation ? (
         <GuidedValidationNotice onClear={quitarAtajo} />
+      ) : cubre && !conCondiciones ? (
+        <div className="pulso-focus-armar-condiciones">
+          <PulsoButton variant="secondary" size="sm" onClick={() => setConCondiciones(true)}>Armar con condiciones</PulsoButton>
+        </div>
+      ) : cubre ? (
+        <>
+          <ConstraintBuilder
+            key={node.rowIndex}
+            expression={node.constraint}
+            scope={scope}
+            baseType={node.typeInfo.base}
+            listName={node.typeInfo.listName || undefined}
+            fieldLabel="Regla de la respuesta"
+            onChange={(next) => onFieldChange("constraint", next)}
+            onApplyPreset={({ expression, message }) => {
+              onFieldsChange({ constraint: expression, constraint_message: message });
+            }}
+            showShortcuts={false}
+          />
+        </>
       ) : (
         <ConstraintBuilder
           // Re-monta al cambiar de pregunta: descarta borradores internos de la fila previa.

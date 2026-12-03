@@ -25,7 +25,7 @@
 //     textRules — una sola fuente para preset, galería y reconocimiento.
 // =============================================================================
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import { IconHint } from "../../../../lib/icons";
 import TechTerm from "../../helpers/TechTerm";
@@ -38,6 +38,7 @@ import {
 import type { Expr, FlatConstraint, LogicScope } from "../../logic";
 import { defaultPredicate } from "../../logic";
 import { ConstraintRow } from "./ConstraintRow";
+import { faltaValor } from "./borradorRegla";
 import { TextRuleSuite } from "./TextRuleSuite";
 import { buildTextRuleConstraint, matchTextRule, textRuleById } from "./textRules";
 import type { TextRuleParams, TextRuleRecipe } from "./textRules";
@@ -74,7 +75,17 @@ export function ConstraintBuilder({
   onApplyPreset,
   showShortcuts = true,
 }: ConstraintBuilderProps) {
-  const ast = parseExpression(expression);
+  // Una fila sin valor queda como borrador aquí y no se escribe: ver borradorRegla.ts.
+  const [borrador, setBorrador] = useState<string | null>(null);
+  const emitir = (next: string) => {
+    if (next && faltaValor(next)) {
+      setBorrador(next);
+      return;
+    }
+    setBorrador(null);
+    onChange(next);
+  };
+  const ast = parseExpression(borrador ?? expression);
   const shortcutPresets = constraintShortcutPresetsFor(baseType);
 
   const applyShortcut = (preset: ConstraintShortcutPreset) => {
@@ -82,7 +93,7 @@ export function ConstraintBuilder({
       onApplyPreset({ expression: preset.expression, message: preset.message });
       return;
     }
-    onChange(preset.expression);
+    emitir(preset.expression);
   };
 
   // Mismo canal que los presets: expresión + mensaje sugerido cuando el
@@ -93,7 +104,7 @@ export function ConstraintBuilder({
       onApplyPreset({ expression, message });
       return;
     }
-    onChange(expression);
+    emitir(expression);
   };
 
   const buildEmpty = (): FlatConstraint => ({
@@ -108,7 +119,7 @@ export function ConstraintBuilder({
   // armador que ofrecía «es» a un texto libre (0.9.4, R4 y R6).
   if (!ast) {
     const startManual = () => {
-      onChange(serializeExpression(expandConstraint(buildEmpty())));
+      emitir(serializeExpression(expandConstraint(buildEmpty())));
     };
     const isText = baseType === "text" || baseType === "";
     if (isText && showShortcuts) {
@@ -125,7 +136,7 @@ export function ConstraintBuilder({
             <TextRuleSuite
               active={null}
               onApply={applyTextRule}
-              onClear={() => onChange("")}
+              onClear={() => emitir("")}
             />
           </div>
           <div className="pulso-logic-builder-tomano">
@@ -197,7 +208,7 @@ export function ConstraintBuilder({
         <TextRuleSuite
           active={textRule}
           onApply={applyTextRule}
-          onClear={() => onChange("")}
+          onClear={() => emitir("")}
         />
         {hint && <p className="pulso-logic-builder-hint">{hint}</p>}
       </div>
@@ -224,7 +235,7 @@ export function ConstraintBuilder({
             type="button"
             className="pulso-logic-builder-replace"
             onClick={() => {
-              onChange(serializeExpression(expandConstraint(buildEmpty())));
+              emitir(serializeExpression(expandConstraint(buildEmpty())));
             }}
           >
             Crear regla guiada
@@ -232,7 +243,7 @@ export function ConstraintBuilder({
           <button
             type="button"
             className="pulso-logic-builder-clear"
-            onClick={() => onChange("")}
+            onClick={() => emitir("")}
             title="Quitar la validación."
           >
             <X size={12} /> Quitar
@@ -250,7 +261,7 @@ export function ConstraintBuilder({
     // en el siguiente render cae al caso 4 (grupo con toggle y/o). Así se
     // arma "entre X e Y" (. >= X and . <= Y) sin escribir fórmula.
     const addSecondRule = () => {
-      onChange(
+      emitir(
         serializeExpression({
           kind: "logical",
           op: "and",
@@ -265,7 +276,7 @@ export function ConstraintBuilder({
           <button
             type="button"
             className="pulso-logic-builder-clear"
-            onClick={() => onChange("")}
+            onClick={() => emitir("")}
             title="Quitar la validación."
           >
             <X size={12} /> Quitar
@@ -278,7 +289,7 @@ export function ConstraintBuilder({
             listName={listName}
             constraint={flat}
             onChange={(next) => {
-              onChange(serializeExpression(expandConstraint(next)));
+              emitir(serializeExpression(expandConstraint(next)));
             }}
           />
         </div>
@@ -328,15 +339,15 @@ export function ConstraintBuilder({
           op: next,
           operands: ast.operands,
         };
-        onChange(serializeExpression(expr));
+        emitir(serializeExpression(expr));
       };
       const emit = (cs: FlatConstraint[]) => {
         if (cs.length === 0) {
-          onChange("");
+          emitir("");
           return;
         }
         if (cs.length === 1) {
-          onChange(serializeExpression(expandConstraint(cs[0]!)));
+          emitir(serializeExpression(expandConstraint(cs[0]!)));
           return;
         }
         const expr: Expr = {
@@ -344,7 +355,7 @@ export function ConstraintBuilder({
           op: ast.op,
           operands: cs.map(expandConstraint),
         };
-        onChange(serializeExpression(expr));
+        emitir(serializeExpression(expr));
       };
 
       return (
@@ -354,7 +365,7 @@ export function ConstraintBuilder({
             <button
               type="button"
               className="pulso-logic-builder-clear"
-              onClick={() => onChange("")}
+              onClick={() => emitir("")}
               title="Quitar todas las reglas."
             >
               <X size={12} /> Quitar
@@ -461,14 +472,14 @@ export function ConstraintBuilder({
         const exprs = children.map((child) => child.expr);
         const emitExprs = (next: Expr[]) => {
           if (next.length === 0) {
-            onChange("");
+            emitir("");
             return;
           }
           if (next.length === 1) {
-            onChange(serializeExpression(next[0]!));
+            emitir(serializeExpression(next[0]!));
             return;
           }
-          onChange(
+          emitir(
             serializeExpression({ kind: "logical", op: "and", operands: next }),
           );
         };
@@ -491,7 +502,7 @@ export function ConstraintBuilder({
               <button
                 type="button"
                 className="pulso-logic-builder-clear"
-                onClick={() => onChange("")}
+                onClick={() => emitir("")}
                 title="Quitar todas las reglas."
               >
                 <X size={12} /> Quitar

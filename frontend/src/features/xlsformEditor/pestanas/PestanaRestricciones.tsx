@@ -124,8 +124,9 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
               </button>
             ) : undefined}
           >
-            {/* A5 (2026-11-07): sin regla, el armador de abajo ya lo dice; aquí no se repite. */}
-            {actual.estado === "con" ? <div className="xfp-lectura-regla">
+            {/* A5 (2026-11-07): sin regla, el armador de abajo ya lo dice; aquí no se repite. Mientras se edita, la lectura
+                se oculta: con las dos a la vista parecían dos editores a la vez (Gonzalo, 2026-12-03). */}
+            {actual.estado === "con" && !editando ? <div className="xfp-lectura-regla">
               <p className="xfp-lectura" data-qa-geometry-group="xlsform/lectura-regla" data-qa-geometry-contract="intrinsic">
                 {actual.rota
                   ? LECTURA_FILA_ROTA
@@ -152,6 +153,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
             {editando || actual.estado !== "con" ? (
               <div className="xfp-editor-regla">
                 <EditorValidacion
+                  key={actual.node.rowIndex}
                   node={actual.node}
                   scope={scope}
                   onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
