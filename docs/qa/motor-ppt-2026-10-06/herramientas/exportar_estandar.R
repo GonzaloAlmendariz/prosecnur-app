@@ -9,7 +9,7 @@ r3 <- function(x) round(x, 3)
 # ---- lámina (recetario.R:17-35, estilo moderno)
 W <- 13.333; H <- 7.5; MR <- 0.315; ML0 <- 0.315; ML <- ML0 + 0.18
 XC <- ML; AC <- W - MR - ML
-geom <- list(unidad = "in", ancho = W, alto = H, margen_izq_borde = ML0, margen_izq = ML, margen_der = MR, titulo_y = 0.355,
+geom <- list(unidad = "in", ancho = W, alto = H, margen_izq_borde = ML0, margen_izq = ML, margen_der = MR, titulo_y = 0.355, titulo_sube_dos_lineas = 0.139,
              zona_datos_y0 = 1.65, zona_datos_y1 = 6.42, contenido_y1 = 6.72, leyenda_y = 6.42, base_y = 6.88,
              ancho_contenido = r3(AC), separacion_paneles = 0.5, columna_top_two_box = 1.0, aire_cifra_chica = 0.36,
              likert = list(x_premisa = ML, ancho_premisa = 3.0, x_actor = 3.45, ancho_actor = 1.5, x_barra = 5.2, ancho_barra = 6.2, x_top_two_box = 11.5),
