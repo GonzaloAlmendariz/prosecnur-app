@@ -364,10 +364,20 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
                    "Para cambiar la limpieza, corrige la decisión y vuelve a cerrar la base;",
                    "después aplica de nuevo la codificación."))
   }
+  madre_resuelta <- tryCatch(.resolve_base_nombre(session_get(sid), base_nombre), error = function(e) NULL)
+  if (!is.null(madre_resuelta) && isTRUE(.limpieza_cascada_codificada(sid, madre_resuelta))) {
+    stop_api(409, "E_LIMPIEZA_REVERTIR_CODIFICADA",
+             paste("No se revirtió la limpieza porque una tabla de un grupo que se repite ya se codificó sobre su base limpia:",
+                   "volver a la base recibida la dejaría junto al formulario codificado.",
+                   "Para cambiar la limpieza, corrige la decisión y vuelve a cerrar la base;",
+                   "después aplica de nuevo la codificación."))
+  }
   if (!isTRUE(.limpieza_revertir_promocion(sid, base_nombre))) {
     stop_api(409, "E_LIMPIEZA_SIN_PROMOCION",
              "Esta base no tiene una promocion de limpieza vigente que revertir.")
   }
+  # ADR 0157 (D4): las tablas que la cascada promovió vuelven con la encuesta.
+  if (!is.null(madre_resuelta)) .limpieza_cascada_revertir(sid, madre_resuelta)
   .limpieza_invalidate_downstream(sid, base_nombre)
   .limpieza_linaje_vigente(sid, base_nombre)
 }
@@ -1936,6 +1946,10 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
   if (is.null(scope$evaluacion)) {
     stop_api(409, "E_NO_AUDITORIA", "La limpieza solo puede cerrarse después de correr la auditoría.")
   }
+  # ADR 0157 (D4): una tabla que su encuesta podó en cascada no se cierra por su
+  # cuenta: perdería la marca de la cascada y revertir la encuesta ya no la
+  # restituiría (limpieza_tablas_dependientes.R).
+  .limpieza_cascada_exigir_tabla_libre(sid, base_nombre)
   decisions <- scope$limpieza_draft %||% list()
   queue <- .limpieza_build_decision_queue(scope, decisions)
   pending <- Filter(function(x) isTRUE(x$pending), queue)
@@ -1969,9 +1983,14 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
   # ADR 0076: promover es responsabilidad de quien depura. Sin esto la decisión
   # se registra, se justifica y se exporta, y el entregable sigue saliendo con
   # los casos que el analista excluyó.
-  bloqueo <- if (.limpieza_promocion_bloqueada_por_repeats(sid, base_nombre)) {
-    "La base tiene grupos repetibles: excluir casos de la madre exige podar sus filas hijas."
-  } else ""
+  # ADR 0157 (D4): excluir un encuestado excluye sus registros en las tablas de
+  # sus grupos que se repiten. La encuesta y sus tablas se promueven juntas;
+  # solo una tabla sin llave de enlace bloquea (limpieza_tablas_dependientes.R).
+  madre_resuelta <- tryCatch(.resolve_base_nombre(session_get(sid), base_nombre), error = function(e) NULL)
+  plan_cascada <- if (!is.null(madre_resuelta) && nzchar(madre_resuelta)) {
+    .limpieza_cascada_plan(sid, madre_resuelta, data_promovible)
+  } else list(ok = TRUE, motivo = "", tablas = list())
+  bloqueo <- if (!isTRUE(plan_cascada$ok)) plan_cascada$motivo else ""
   linaje_limpieza <- .limpieza_promover_base(
     sid = sid, base_nombre = base_nombre, clean_meta = clean_meta,
     source_fid = if (!is.null(files_origen)) files_origen$data$file_id else NULL,
@@ -1980,6 +1999,7 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
     n_columnas = ncol(data_promovible),
     motivo_bloqueo = bloqueo
   )
+  if (!nzchar(bloqueo) && length(plan_cascada$tablas)) .limpieza_cascada_promover(sid, madre_resuelta, plan_cascada)
 
   limpieza_payload <- build_limpieza(scope, sid = sid, base_nombre = base_nombre, preview_override = preview)
   estudio_nombre <- .limpieza_estudio_nombre(session_get(sid))
