@@ -470,3 +470,26 @@ test_that("perfil estándar: las láminas de un servicio no apagan su base", {
   expect_true(length(con_srv) > 0)
   expect_false(any(vapply(con_srv, function(s) isTRUE((s$payload$meta %||% list())$suppress_base_placeholder), logical(1))))
 })
+
+# Ítem 24 del checklist de Gráficos ACNUR (2026-12-03): una lámina armada a mano con el filtro de un servicio dejaba
+# "Base: 372 encuestas" en la ranura de abajo a la izquierda, debajo del logo de Pulso. Con la plantilla de cliente, la
+# nota va en el gráfico con la n del servicio y su nombre, como en el plan por servicio.
+test_that("una lámina a mano filtrada por servicio lleva la nota con la n y el nombre del servicio", {
+  sid <- .svc_plan_fixture(resolvable = TRUE)
+  on.exit(session_delete(sid), add = TRUE)
+  fb <- .graficos_formato_base(list(base = list(base_texto = "corto", base_lugar = "pie_derecha")), "acnur_kobo_cruncher_plus",
+                               plantilla_cliente = TRUE)
+  lamina <- function(filtros) list(id = "m1", tipo = "p_slide_1_grafico", payload = list(titulo = "Claridad",
+    grafico = list(graficador = "p_barras_apiladas", args = c(list(var = "rep_servicios$srv_claridad"), if (length(filtros)) list(filtros = filtros)))))
+  salud <- .graficos_formato_base_lamina(sid, lamina(list(current_code = "salud")), fb, "principal")
+  ov <- salud$payload$grafico$args$overrides
+  expect_identical(.graficos_scalar_chr(ov$nota_pie, ""), "Base: 3 - Socios en Salud")
+  expect_identical(.graficos_scalar_chr(ov$pos_nota_pie, ""), "derecha")
+  expect_true(isTRUE(salud$payload$meta$suppress_base_placeholder))
+  # Sin filtro, la de toda la tabla y sin servicio.
+  todos <- .graficos_formato_base_lamina(sid, lamina(NULL), fb, "principal")
+  expect_identical(.graficos_scalar_chr(todos$payload$grafico$args$overrides$nota_pie, ""), "Base: 5")
+  # Un filtro sobre una columna que no está en la base no da nota: la lámina queda como estaba.
+  rara <- .graficos_formato_base_lamina(sid, lamina(list(no_existe = "x")), fb, "principal")
+  expect_null(rara$payload$grafico$args$overrides$nota_pie)
+})

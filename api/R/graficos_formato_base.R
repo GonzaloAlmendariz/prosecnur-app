@@ -131,9 +131,9 @@
 
 #' La lámina de un gráfico con la base que pide el formato
 #'
-#' El texto propio sólo va en un gráfico de una pregunta sin cruce ni filtro, en una lámina sin base escrita por el
-#' analista y sin nota al pie propia del gráfico: con cruce o filtro la nota no describe lo dibujado, y lo escrito a mano
-#' manda.
+#' El texto propio sólo va en un gráfico de una pregunta sin cruce, en una lámina sin base escrita por el analista y sin
+#' nota al pie propia del gráfico: con cruce la nota no describe lo dibujado, y lo escrito a mano manda. Con filtro, en la
+#' plantilla de cliente, la nota se calcula sobre lo filtrado (ítem 24, graficos_formato_base_filtrada.R).
 #'
 #' Dos rutas, según quién dibuje la lámina:
 #' - Plantilla de cliente (el graficador dibuja el gráfico): la base va como nota del gráfico, a la derecha o a la
@@ -164,13 +164,17 @@
   g <- payload[[slots]]
   args <- g$args %||% list()
   refs <- unique(c(.graficos_collect_strings(args$var), .graficos_collect_strings(args$vars)))
-  if (length(refs) != 1L || length(args$cruces %||% NULL) || length(args$filtros %||% NULL)) return(slide)
+  if (length(refs) != 1L || length(args$cruces %||% NULL)) return(slide)
   ov <- args$overrides %||% list()
   if (nzchar(.graficos_scalar_chr(ov$nota_pie, ""))) return(slide)
+  # Con filtro, la nota con la n de lo filtrado y, si es un servicio, su nombre (ítem 24, graficos_formato_base_filtrada.R).
+  filtrada <- length(args$filtros %||% NULL) > 0L
+  if (filtrada && !plantilla) return(slide)
   # La lámina se dibuja igual sin el texto: si la base no se puede derivar, queda la del motor.
-  sem <- tryCatch(.graficos_formato_base_semantica(sid, refs[[1]], base_activa, cache), error = function(e) NULL)
+  sem <- tryCatch(if (filtrada) .graficos_formato_base_semantica_filtrada(sid, refs[[1]], args$filtros, base_activa, cache)
+                  else .graficos_formato_base_semantica(sid, refs[[1]], base_activa, cache), error = function(e) NULL)
   if (!plantilla && !identical(fb$texto, "muestra") && !.graficos_formato_base_multiple(sem)) return(slide)
-  texto <- .graficos_formato_base_de_semantica(sem, fb)
+  texto <- if (filtrada) .graficos_formato_base_texto_filtrado(sem, fb) else .graficos_formato_base_de_semantica(sem, fb)
   if (!nzchar(texto)) return(slide)
   if (!plantilla) {
     # La ranura de base de la lámina nativa escribe tal cual una base declarada.
