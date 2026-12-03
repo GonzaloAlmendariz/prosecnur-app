@@ -322,12 +322,13 @@ test_that("GET paquete/resumen cuenta estados y estima sin escribir nada", {
   # M5_district (6) y E2_sex (3), cruzados: 1 + 9 + 18.
   expect_identical(r$json$estados, 28L)
   expect_false(r$json$pasa_tope)
-  expect_identical(r$json$archivos_de_datos, 28L)
+  # 28 estados más los 2 archivos de "Comparar por" de la página, que el resumen cuenta desde e74c01d98.
+  expect_identical(r$json$archivos_de_datos, 30L)
   # Cada archivo de datos viaja también como .js: el peso estimado cuenta los dos.
-  expect_identical(r$json$archivos_js, 29L)
-  expect_identical(r$json$peso_estimado_bytes, as.integer(round(2 * 28 * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO)))
+  expect_identical(r$json$archivos_js, 31L)
+  expect_identical(r$json$peso_estimado_bytes, as.integer(round(2 * 30 * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO)))
   expect_equal(r$json$segundos_estimados,
-               round(TABLERO_PUBLICAR_SEG_BASE + 28 * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1))
+               round(TABLERO_PUBLICAR_SEG_BASE + 30 * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1))
   expect_identical(length(session_get(sid)$files %||% list()), antes)
 })
 

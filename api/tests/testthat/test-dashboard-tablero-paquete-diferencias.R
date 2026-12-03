@@ -265,7 +265,8 @@ test_that("el resumen previo cuenta los archivos de tarjetas igual que el armado
   sid <- .tpd_abrir()
   doc <- .tpd_guardar(sid, .tpd_doc())
   p <- .tpd_armar(sid)
-  datos <- sum(vapply(p$indice$archivos, function(a) identical(a$clase, "datos"), logical(1)))
+  # Desde e74c01d98 el resumen previo cuenta también los datos de "Comparar por" (clase "comparar").
+  datos <- sum(vapply(p$indice$archivos, function(a) a$clase %in% c("datos", "comparar"), logical(1)))
   tarjetas <- grep("diferencias~", vapply(p$indice$archivos, `[[`, "", "ruta"), value = TRUE, fixed = TRUE)
   expect_length(tarjetas, 6L)   # tres tarjetas y sus copias .js
   res <- .tablero_publicar_resumen(sid)
