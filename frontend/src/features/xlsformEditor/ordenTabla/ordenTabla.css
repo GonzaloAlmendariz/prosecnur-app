@@ -24,7 +24,7 @@
 .xfot-arrastre code { color: var(--pulso-text); overflow-wrap: anywhere; }
 .xfot-arrastre__acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
-/* Dibujo de la tabla de lugares (Así se ve y Probar). El marco lleva el scroll horizontal si hay muchos lugares. */
+/* Dibujo de la tabla de lugares (Vista previa y Probar). El marco lleva el scroll horizontal si hay muchos lugares. */
 .xfot-tabla { display: grid; gap: 8px; min-width: 0; margin: 4px 0 0; }
 .xfot-tabla.is-sangria { margin-left: 32px; }
 .xfot-tabla__ins { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); overflow-wrap: anywhere; }

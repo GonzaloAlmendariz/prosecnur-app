@@ -61,7 +61,7 @@ describe("ficha de Ordenar opciones", () => {
     expect(p2).not.toContain("p2_l1");
   });
 
-  test('"Así se ve" dibuja la selección y debajo la tabla de lugares sin la opción que se marca sola', () => {
+  test('"Vista previa" dibuja la selección y debajo la tabla de lugares sin la opción que se marca sola', () => {
     expect(p2).toContain("xfh-vista__marca is-cuad");
     expect(p2).toContain('aria-label="Tabla de lugares: 5 opciones y 3 lugares"');
     const tabla = p2.slice(p2.indexOf("xfot-tabla"));

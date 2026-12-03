@@ -331,7 +331,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
   padding: 10px 14px; border: 1px solid var(--pulso-border); border-radius: 10px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft);
 }
 
-/* — Así se ve — */
+/* — Vista previa — */
 .xfh-vista__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--pulso-border); }
 .xfh-vista__cab h2 { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; }
 .xfh-hoja { display: grid; gap: 10px; padding: 20px 24px 24px; }

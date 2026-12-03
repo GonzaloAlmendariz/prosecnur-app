@@ -1,4 +1,4 @@
-// "Así se ve" de una pregunta de orden con tabla de lugares: debajo de la selección, la tabla con todas las opciones
+// "Vista previa" de una pregunta de orden con tabla de lugares: debajo de la selección, la tabla con todas las opciones
 // que se pueden ordenar y tantos lugares como el máximo (como sale en el impreso).
 
 import type { ChoiceItem } from "../types";

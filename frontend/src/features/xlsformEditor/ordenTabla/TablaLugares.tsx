@@ -1,5 +1,5 @@
 // Dibujo de la tabla de lugares: una fila por opción, una columna por lugar. Es un dibujo de cómo se responde, no una
-// tabla de datos: las filas del XLSForm las genera el motor al exportar. La usan "Así se ve" (todas las ordenables) y
+// tabla de datos: las filas del XLSForm las genera el motor al exportar. La usan "Vista previa" (todas las ordenables) y
 // Probar (las que se marcaron).
 
 import type { CSSProperties } from "react";
@@ -11,7 +11,7 @@ export function TablaLugares({ filas, columnas, instruccion, impreso, sangria }:
   columnas: number;
   instruccion: string;
   impreso?: boolean;
-  /** Alineada con las opciones de "Así se ve", que llevan la sangría del número. */
+  /** Alineada con las opciones de "Vista previa", que llevan la sangría del número. */
   sangria?: boolean;
 }) {
   if (filas.length < 2 || columnas < 2) return null;

@@ -1,4 +1,4 @@
-// «Así se ve» (C8): la pregunta como la verá el encuestado o como sale impresa. No es la réplica exacta de la
+// "Vista previa" (C8): la pregunta como la verá el encuestado o como sale impresa. No es la réplica exacta de la
 // plataforma ni del impreso, pero nunca recorta las opciones por la representación: una lista normal sale entera.
 
 import { useState } from "react";
@@ -51,9 +51,9 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
   }
 
   return (
-    <section className="xfh-caja xfh-vista" aria-label="Así se ve">
+    <section className="xfh-caja xfh-vista" aria-label="Vista previa">
       <div className="xfh-vista__cab">
-        <h2>Así se ve</h2>
+        <h2>Vista previa</h2>
         <Segmented size="sm" aria-label="Vista" value={modo} onChange={setModo} options={[{ value: "enc", label: "Encuestado" }, { value: "imp", label: "Impreso" }]} />
       </div>
       <div className={imp ? "xfh-hoja is-imp" : "xfh-hoja"}>

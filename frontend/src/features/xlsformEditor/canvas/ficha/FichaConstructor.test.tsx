@@ -69,7 +69,7 @@ describe("FichaConstructor", () => {
 
   test('pregunta: bloques de la propuesta, reglas leídas por el motor y sin "Formulario completo"', () => {
     const html = ficha("edad");
-    for (const t of ["Texto", "Respuesta", "Reglas", "Apariencia en la plataforma", "Así se ve"]) expect(html).toContain(t);
+    for (const t of ["Texto", "Respuesta", "Reglas", "Apariencia en la plataforma", "Vista previa"]) expect(html).toContain(t);
     const edad = idx.structure.outline.find((n) => n.name === "edad")!;
     const restriccion = textoDePiezas(leerRegla("constraint", edad.constraint, edad, scope).piezas);
     expect(restriccion.length).toBeGreaterThan(0);
