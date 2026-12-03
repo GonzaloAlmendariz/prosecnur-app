@@ -96,7 +96,7 @@ describe("tema oscuro: contraste de los tonos de partida", () => {
     ...TONOS_SECUENCIA.slice(1).map((v, i) => [`secuencia, escalón ${i + 1}`, deVar(v)] as [string, string]),
     ["barra de un solo tono", "--pulso-tablero-cat-1"],
     ["mapas y mapa de calor", "--pulso-data-seq-4"],
-    ["color por valor, tramo bajo", "--pulso-danger-solid"],
+    ["color por valor, tramo bajo", "--pulso-danger-accent"],
     ["color por valor, tramo medio", "--pulso-warn-accent"],
     ["color por valor, tramo alto", "--pulso-success-fg"],
   ];

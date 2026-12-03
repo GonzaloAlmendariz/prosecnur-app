@@ -756,7 +756,7 @@ polyline.tb-radar-serie { fill: none; }
 /* ------------------------------------------------------------------ marcas y formato (E3) */
 /* Color por valor: tres tramos con tokens de estado; el documento solo guarda los umbrales. */
 :where(.tb-tablero, .tb-pagina, .tb-filtros) {
-  --tb-tono-bajo: var(--pulso-danger-solid);
+  --tb-tono-bajo: var(--pulso-danger-accent);
   --tb-tono-medio: var(--pulso-warn-accent);
   --tb-tono-alto: var(--pulso-success-fg);
 }

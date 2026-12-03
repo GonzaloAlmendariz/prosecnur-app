@@ -58,7 +58,7 @@ body {
   top: 0;
   z-index: 2;
   box-sizing: border-box;
-  border: 1px dashed var(--pulso-danger-solid);
+  border: 1px dashed var(--pulso-danger-accent);
   border-radius: 12px;
   pointer-events: none;
   opacity: 0.55;

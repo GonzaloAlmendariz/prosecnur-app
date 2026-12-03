@@ -502,6 +502,6 @@ span.tablero-insp-enlace-nombre {
   border-radius: 4px;
 }
 
-.tablero-insp-tramos > li[data-tono="bajo"] > i { background: var(--pulso-danger-solid); }
+.tablero-insp-tramos > li[data-tono="bajo"] > i { background: var(--pulso-danger-accent); }
 .tablero-insp-tramos > li[data-tono="medio"] > i { background: var(--pulso-warn-accent); }
 .tablero-insp-tramos > li[data-tono="alto"] > i { background: var(--pulso-success-fg); }
