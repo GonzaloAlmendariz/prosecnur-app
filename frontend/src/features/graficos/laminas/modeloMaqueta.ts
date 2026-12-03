@@ -9,6 +9,7 @@ import { parseVarRef } from "../useVariables";
 import { barraExtraDeBloque, opcionesActivas, resolverBarraExtra, type BarraExtra } from "../barraExtra";
 import { leerTwoBox } from "./tarjetaGrafico/twoBox";
 import { disposicionDe } from "./disposicion/modeloDisposicion";
+import { filtrosDeLaLamina } from "./filtrosDeLaLamina";
 import { firmaOpciones, resolverPaleta, type MapaPaletas, type VinculosPaletas } from "../paletasResolver";
 
 type VarLike = VarInfo & { source?: string };
@@ -368,8 +369,9 @@ export function baseAutomatica(
   slide: Pick<Slide, "tipo" | "payload">,
   variables: readonly VarLike[],
   formato = "Base: %s",
+  nFiltrada: number | null = null,
 ): string | null {
-  const porPublico = basesPorPublico(slide, variables);
+  const porPublico = basesPorPublico(slide, variables, nFiltrada);
   if (!porPublico) return null;
   // En el orden de las bases del estudio, como lo escribe el motor (lámina 13 de Arte decía "docentes, estudiantes,
   // administrativos" porque seguía la aparición de las preguntas y el PPT salía "docentes, administrativos y estudiantes").
@@ -385,8 +387,8 @@ export function baseAutomatica(
  * o "617 respuestas de la muestra total (100%)"). Con varios públicos, o sin conteos, `null`: entonces el pie dice cada
  * público por su nombre (`baseAutomatica`).
  */
-export function nBaseDeLamina(slide: Pick<Slide, "tipo" | "payload">, variables: readonly VarLike[]): number | null {
-  const porPublico = basesPorPublico(slide, variables);
+export function nBaseDeLamina(slide: Pick<Slide, "tipo" | "payload">, variables: readonly VarLike[], nFiltrada: number | null = null): number | null {
+  const porPublico = basesPorPublico(slide, variables, nFiltrada);
   return porPublico && porPublico.size === 1 ? [...porPublico.values()][0] : null;
 }
 
@@ -398,11 +400,40 @@ export function preguntaDeLamina(slide: Pick<Slide, "tipo" | "payload">): string
   return gruposDe(args).flatMap((g) => g.refs)[0] ?? null;
 }
 
-/** Por público, el mayor n de las preguntas del único gráfico de la lámina; null si no se puede saber desde aquí. */
-function basesPorPublico(slide: Pick<Slide, "tipo" | "payload">, variables: readonly VarLike[]): Map<string, number> | null {
+/**
+ * Los filtros del único gráfico de la lámina como texto (`filtrosDeLaLamina`), o "" si no tiene o si la lámina lleva
+ * varios gráficos. Una lámina de un servicio del grupo que se repite lleva `{ current_code: "acnur" }`.
+ */
+export function filtrosDelGraficoUnico(slide: Pick<Slide, "tipo" | "payload">): string {
+  const graficos = (SLIDE_GRAF_SLOTS[slide.tipo] ?? []).map((sl) => (slide.payload as Record<string, unknown>)[sl]).filter(Boolean);
+  if (graficos.length !== 1) return "";
+  const args = ((graficos[0] as GraficadorRef).args ?? {}) as Record<string, unknown>;
+  return filtrosConValor(args.filtros) ? filtrosDeLaLamina(args.filtros) : "";
+}
+
+/** ¿Algún filtro con valor? Un `{ current_code: "" }` o una regla sin valor no acota nada, como en el motor. */
+function filtrosConValor(f: unknown): boolean {
+  const conValor = (v: unknown): boolean => (Array.isArray(v) ? v.some(conValor) : v !== null && v !== undefined && String(v).trim() !== "");
+  if (Array.isArray(f)) return f.some((r) => r && typeof r === "object" && conValor((r as Record<string, unknown>).value));
+  if (f && typeof f === "object") return Object.values(f as Record<string, unknown>).some(conValor);
+  return false;
+}
+
+/**
+ * Por público, el mayor n de las preguntas del único gráfico de la lámina; null si no se puede saber desde aquí.
+ * Con filtros (la lámina de un servicio del grupo que se repite), el `n_non_empty` de la variable cuenta la tabla entera
+ * (868 filas de todos los servicios) y el motor escribe la base del filtro (372 de ACNUR): sin `nFiltrada`, contada con
+ * los filtros de la lámina (`useNBaseFiltrada`), no se sabe y no se inventa (ítem 23 del checklist de ACNUR).
+ */
+function basesPorPublico(slide: Pick<Slide, "tipo" | "payload">, variables: readonly VarLike[], nFiltrada: number | null = null): Map<string, number> | null {
   const graficos = (SLIDE_GRAF_SLOTS[slide.tipo] ?? []).map((sl) => (slide.payload as Record<string, unknown>)[sl]).filter(Boolean);
   if (graficos.length !== 1) return null;   // con varios gráficos, cada uno lleva su base debajo
   const args = ((graficos[0] as GraficadorRef).args ?? {}) as Record<string, unknown>;
+  if (filtrosConValor(args.filtros)) {
+    const refsFiltradas = gruposDe(args).flatMap((g) => g.refs);
+    if (refsFiltradas.length !== 1 || typeof nFiltrada !== "number" || !Number.isFinite(nFiltrada)) return null;
+    return new Map([[parseVarRef(refsFiltradas[0]).source ?? "", nFiltrada]]);
+  }
   // Todos los públicos de la lámina, no sólo los de la primera pregunta: con temas de públicos distintos (Arte, lámina 10:
   // docentes y administrativos en el primero, docentes y estudiantes en el resto) el pie decía otra cosa que los chips y
   // que el motor, que escribe la unión. Por público, el mayor n de sus preguntas.

@@ -18,6 +18,7 @@ import { useGraficosRegistry } from "../useGraficosRegistry";
 import { useVariables } from "../useVariables";
 import type { LaminaEnEstructura } from "./modeloEstructura";
 import { baseAutomatica, nBaseDeLamina, ranurasDeMaqueta } from "./modeloMaqueta";
+import { useNBaseFiltrada } from "./maqueta/useNBaseFiltrada";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { fichaDeRanura } from "./maqueta/fichaModelo";
 import { nombreGraficoEnFicha, nombreTipoEnFicha } from "./maqueta/nombreEnFicha";
@@ -122,7 +123,9 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   // El pie dice lo que saldrá: la base escrita por el usuario o, si no hay, la que arma el motor.
   const baseEscrita = typeof (slide.payload as Record<string, unknown>).base === "string" ? ((slide.payload as Record<string, unknown>).base as string).trim() : "";
   const formatoBase = typeof (presets.base as Record<string, unknown> | undefined)?.formato === "string" ? ((presets.base as Record<string, unknown>).formato as string) : undefined;
-  const baseAuto = useMemo(() => baseAutomatica(slide, variables, formatoBase), [slide, variables, formatoBase]);
+  // Con filtros (la lámina de un servicio), la n contada con ellos: el conteo de la variable cuenta la tabla entera.
+  const nFiltrada = useNBaseFiltrada(slide);
+  const baseAuto = useMemo(() => baseAutomatica(slide, variables, formatoBase, nFiltrada), [slide, variables, formatoBase, nFiltrada]);
   const campos = camposTextoDe(slide.tipo, slidesById[slide.tipo]?.args, !estructura);
   // R9-8 (criterio del analista: ningún título generado se muestra como real): la maqueta sólo pinta el título ESCRITO.
   // Sin él, el marcador «Título», atenuado (hallazgo 12); nunca el enunciado de la pregunta en el color del texto, que
@@ -133,7 +136,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const formato = useFormatoVigente();
   // Con un público, la base sale con el texto del formato ("Base: 617" o "617 respuestas de la muestra total (100%)"),
   // nunca con el nombre interno de la base; con varios, cada público por su nombre (baseAutomatica).
-  const nBase = nBaseDeLamina(slide, variables);
+  const nBase = nBaseDeLamina(slide, variables, nFiltrada);
   const baseDelFormato = nBase !== null ? textoBase(formato, formatoConteo(nBase)) : baseAuto;
   const logoArriba = formato.lamina.logoCasa === "arriba-der" || formato.lamina.logoCliente.lugar === "arriba-der";
 

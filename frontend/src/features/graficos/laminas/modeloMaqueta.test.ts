@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../api/graficos";
-import { baseAutomatica, nBaseDeLamina, preguntaDeLamina, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
+import { baseAutomatica, filtrosDelGraficoUnico, nBaseDeLamina, preguntaDeLamina, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
 
 const slide = (grafico: unknown) => ({ tipo: "p_slide_1_grafico", payload: { titulo: "T", grafico } }) as unknown as Slide;
 
@@ -127,6 +127,23 @@ describe("maqueta: qué muestra cada ranura", () => {
     const dos = slide({ graficador: "p_barras_multiapiladas", args: { modo: "multilista", bloques: [{ vars: { t: ["default$transport", "estudiantes$p9"] } }] } });
     expect(nBaseDeLamina(dos, vars)).toBeNull();
     expect(nBaseDeLamina(slide({ graficador: "p_barras_categoricas", args: { var: "egresados$p1" } }), vars)).toBeNull();
+  });
+
+  // Ítem 23 del checklist de ACNUR: la lámina de satisfacción con ACNUR decía "Base: 868" en el pie (todas las filas de la
+  // tabla de servicios) y el PPT "Base: 372" (las de ACNUR). Con filtros, la n es la contada con ellos o ninguna.
+  it("con los filtros de un servicio, la n es la del filtro y nunca la de la tabla entera", () => {
+    const vars = [{ name: "srv_satisfaccion", source: "rep_servicios", label: "x", n_non_empty: 868 }] as never[];
+    const acnur = slide({ graficador: "p_barras_apiladas", args: { var: "rep_servicios$srv_satisfaccion", filtros: { current_code: "acnur" } } });
+    expect(nBaseDeLamina(acnur, vars)).toBeNull();
+    expect(baseAutomatica(acnur, vars)).toBeNull();
+    expect(nBaseDeLamina(acnur, vars, 372)).toBe(372);
+    expect(filtrosDelGraficoUnico(acnur)).toBe('{"current_code":"acnur"}');
+    const reglas = slide({ graficador: "p_barras_apiladas", args: { var: "rep_servicios$srv_satisfaccion", filtros: [{ variable: "current_code", op: "in", value: ["acnur"] }] } });
+    expect(nBaseDeLamina(reglas, vars)).toBeNull();
+    // Un filtro sin valor no acota nada, como en el motor: manda el conteo de la variable.
+    const vacio = slide({ graficador: "p_barras_apiladas", args: { var: "rep_servicios$srv_satisfaccion", filtros: { current_code: "" } } });
+    expect(nBaseDeLamina(vacio, vars)).toBe(868);
+    expect(filtrosDelGraficoUnico(vacio)).toBe("");
   });
 
   it("con temas de públicos distintos, el pie nombra a todos los públicos de la lámina (Arte, lámina 10)", () => {

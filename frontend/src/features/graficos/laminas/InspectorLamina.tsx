@@ -38,6 +38,7 @@ import { RanuraRetirada } from "./retirados/RanuraRetirada";
 import { RasgosDelFormato } from "../formato/RasgosDelFormato";
 import { useFormatoVigente } from "../formato/useFormatos";
 import { nBaseDeLamina } from "./modeloMaqueta";
+import { useNBaseFiltrada } from "./maqueta/useNBaseFiltrada";
 import { useVariables } from "../useVariables";
 
 // G14 (Gonzalo, 2026-10-13): dos pestañas, cada una con una función: «Lámina» (qué es, su composición y sus textos en el
@@ -179,7 +180,8 @@ function SeccionGraficos({ slide, slots, ranura, onRanura, onCambiarGrafico }: {
   const { registry, graficadoresById, slidesById } = useGraficosRegistry();
   const formato = useFormatoVigente();
   const { variables } = useVariables();
-  const nBase = nBaseDeLamina(slide, variables);
+  const nFiltrada = useNBaseFiltrada(slide);   // la lámina de un servicio: su base es la del filtro, no la tabla entera
+  const nBase = nBaseDeLamina(slide, variables, nFiltrada);
   const setSlot = usePlanStore((s) => s.setSlot);
   const undo = usePlanStore((s) => s.undo);
   const { irA } = useSeccion("procesamiento");
