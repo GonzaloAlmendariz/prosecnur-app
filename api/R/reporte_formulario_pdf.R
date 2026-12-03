@@ -80,7 +80,7 @@
 .form_pdf_question_bases <- function() {
   c(
     "select_one", "select_multiple", "text", "integer", "decimal", "date", "time", "datetime",
-    "geopoint", "geotrace", "geoshape", "barcode", "image", "audio", "video", "file", "acknowledge"
+    "geopoint", "geotrace", "geoshape", "barcode", "image", "audio", "video", "file", "acknowledge", "range"
   )
 }
 
@@ -912,6 +912,11 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     list_name <- .form_pdf_type_list(survey$type[i])
     source_skips <- inferred$skips[[.form_pdf_chr(survey$name[i])]] %||% list()
     opts <- choices_by_list[[list_name]] %||% list()
+    if (identical(base, "range")) {
+      # Escala numérica: casillas de start a end; si son demasiadas, un campo para el número.
+      opts <- .form_rango_opciones((survey[["parameters"]] %||% rep("", nrow(survey)))[i])
+      base <- if (length(opts)) "select_one" else "integer"
+    }
     esp_i <- especifique[[.form_pdf_chr(survey$name[i])]] %||% list()
     if (length(opts)) {
       opts <- lapply(opts, function(opt) {
@@ -1718,14 +1723,17 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     for (idx in seq_along(options)) {
       opt <- options[[idx]]
       lbl <- .form_pdf_clean_text_safe(opt$label %||% "")
-      lw <- .form_pdf_ancho_npc(lbl, 7.9) + 0.008
-      grid::grid.text(lbl, x = grid::unit(xx + 0.004, "npc"),
-                      y = grid::unit(y - h / 2, "npc"), just = c("left", "center"),
-                      gp = grid::gpar(fontsize = 7.9, col = tk$ink))
-      xx <- xx + lw
-      grid::grid.lines(x = grid::unit(c(xx, xx), "npc"),
-                       y = grid::unit(c(y, y - h), "npc"),
-                       gp = grid::gpar(col = tk$tbl_div, lwd = 0.5))
+      # Sin etiqueta (la escala de una pregunta `range`) solo va el código: una celda vacía dejaba doble raya.
+      if (nzchar(lbl)) {
+        lw <- .form_pdf_ancho_npc(lbl, 7.9) + 0.008
+        grid::grid.text(lbl, x = grid::unit(xx + 0.004, "npc"),
+                        y = grid::unit(y - h / 2, "npc"), just = c("left", "center"),
+                        gp = grid::gpar(fontsize = 7.9, col = tk$ink))
+        xx <- xx + lw
+        grid::grid.lines(x = grid::unit(c(xx, xx), "npc"),
+                         y = grid::unit(c(y, y - h), "npc"),
+                         gp = grid::gpar(col = tk$tbl_div, lwd = 0.5))
+      }
       grid::grid.text(.form_pdf_clean_text_safe(opt$code %||% ""),
                       x = grid::unit(xx + code_w / 2, "npc"),
                       y = grid::unit(y - h / 2, "npc"), just = c("center", "center"),
