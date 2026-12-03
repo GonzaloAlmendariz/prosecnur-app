@@ -154,6 +154,8 @@ p_cifra <- function(var, modo = c("porcentaje", "n", "mediana", "media"), catego
   if (!length(data_sources)) stop("cifra: el render no expone las fuentes del estudio.", call. = FALSE)
   f <- .cifra_fuente(el$var, data_sources, inst_sources)
   d <- .apply_named_filters(f$data, filters = el$filtros %||% list(), arg_name = "filtros", mode = "strict")
+  # Un indicador («ind:<id>»): su cifra sale de indicadores_resumen(), no de este cálculo (graficos_cifra_indicador.R).
+  if (.graficos_es_ref_indicador(el$var)) return(graficar_cifra(.cifra_desde_indicador(d, f$inst, el$var, el)))
   rotulo <- el$rotulo %||% .cifra_rotulo_auto(f$var, el$modo, el$categoria, f$inst)
   it <- .cifra_desde_datos(d, f$var, el$modo, categoria = el$categoria, instrumento = f$inst, rotulo = rotulo,
                            detalle = el$detalle, unidad = el$unidad, decimales = el$decimales, icono = el$icono)
