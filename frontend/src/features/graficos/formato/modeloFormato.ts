@@ -20,7 +20,7 @@ export type ModeloBase = "corto" | "encuestas" | "muestra";
 export type LugarBase = "abajo-izq" | "pie-der";
 /** Los logos que la maqueta sabe dibujar (frontend/public/logos-estandar). */
 export type LogoFormato = "pulso" | "pucp" | "unhcr";
-export type GraficoMaqueta = "barras" | "categoricas" | "torta" | "escala" | "sino";
+export type GraficoMaqueta = "barras" | "categoricas" | "torta" | "escala" | "sino" | "ranking";
 
 export type AparienciaFormato = {
   /** `profile_id` del formato, o "pulso" para el de la app sin perfil. */
@@ -326,6 +326,7 @@ const LEE: Readonly<Record<GraficoMaqueta, ReadonlyArray<keyof AparienciaFormato
   categoricas: ["categoricas", "decimales"],
   torta: ["torta", "categorias"],
   escala: ["escala"],
+  ranking: ["principal", "cifras", "guias", "decimales"],
 };
 
 /** El formato dibuja ese gráfico distinto de como lo dibuja Pulso. */
@@ -343,6 +344,8 @@ export function graficoDeTipo(tipo: string): { grafico: GraficoMaqueta; dona?: b
     case "p_pie": return { grafico: "torta" };
     case "p_donut": return { grafico: "torta", dona: true };
     case "p_barras_apiladas": return { grafico: "escala" };
+    // H7 de la re-QA del formato (2026-12-03): el ranking salía como glifo genérico, sin el formato.
+    case "p_lollipop": return { grafico: "ranking" };
     default: return null;
   }
 }

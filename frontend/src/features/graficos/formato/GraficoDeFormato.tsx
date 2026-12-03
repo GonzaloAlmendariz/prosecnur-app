@@ -57,6 +57,29 @@ function Barras({ f, datos }: { f: F; datos?: readonly BarraEjemplo[] }) {
   );
 }
 
+/** Ranking (lollipop): de mayor a menor, una línea y un punto por categoría, con la cifra junto al punto (H7). */
+function Ranking({ f, datos }: { f: F; datos?: readonly BarraEjemplo[] }) {
+  const fs = [...filas(datos, FORMA_BARRAS)].sort((a, b) => b.pct - a.pct);
+  const conRotulos = fs.some((x) => x.etiqueta);
+  const W = 600, H = 260, x0 = conRotulos ? 170 : 20, w = W - x0 - 70, h = H / fs.length, g = f.graf;
+  return (
+    <>
+      {g.guias && [0, 1, 2, 3, 4].map((i) => <line key={`g${i}`} x1={x0 + (w * i) / 4} y1={0} x2={x0 + (w * i) / 4} y2={H} stroke={GUIA} />)}
+      {fs.map((x, i) => {
+        const cy = i * h + h / 2, xf = x0 + (w * x.pct) / 100;
+        return (
+          <g key={i}>
+            {x.etiqueta && <text x={x0 - 10} y={cy + 5} textAnchor="end" fontSize={15} fill={ROTULO}>{corto(x.etiqueta, 20)}</text>}
+            <line x1={x0} y1={cy} x2={xf} y2={cy} stroke={g.principal} strokeWidth={3} />
+            <circle cx={xf} cy={cy} r={8} fill={g.principal} />
+            {x.cifra && <text x={xf + 14} y={cy + 5} fontSize={15} fontWeight={700} fill={g.cifras}>{porcentaje(x.pct, f)}</text>}
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
 function Columnas({ f, datos }: { f: F; datos?: readonly BarraEjemplo[] }) {
   const fs = filas(datos, FORMA_BARRAS);
   const W = 600, H = 260, w = (W - 20) / fs.length, g = f.graf;
@@ -160,6 +183,7 @@ export function GraficoDeFormato({ f, grafico, dona, datos }: {
   else if (grafico === "categoricas") cuerpo = f.graf.categoricas === "columnas" ? <Columnas f={f} datos={datos} /> : <Barras f={f} datos={datos} />;
   else if (grafico === "torta") cuerpo = <Torta f={f} dona={dona ?? f.graf.torta === "dona"} datos={datos} />;
   else if (grafico === "escala") cuerpo = <Escala f={f} />;
+  else if (grafico === "ranking") cuerpo = <Ranking f={f} datos={datos} />;
   else cuerpo = <SiNo f={f} datos={datos} />;
   return (
     <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">

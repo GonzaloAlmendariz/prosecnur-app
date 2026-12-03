@@ -58,7 +58,7 @@ describe("formato Pulso", () => {
   });
 
   it("no difiere de sí mismo en ningún gráfico", () => {
-    for (const g of ["barras", "categoricas", "torta", "escala", "sino"] as const) expect(difiereDePulso(f, g)).toBe(false);
+    for (const g of ["barras", "categoricas", "torta", "escala", "sino", "ranking"] as const) expect(difiereDePulso(f, g)).toBe(false);
   });
 });
 
@@ -91,6 +91,7 @@ describe("formato ACNUR", () => {
   it("dibuja distinto que Pulso los gráficos que lee", () => {
     expect(difiereDePulso(f, "torta")).toBe(true);
     expect(difiereDePulso(f, "categoricas")).toBe(true);
+    expect(difiereDePulso(f, "ranking")).toBe(true);   // H7: el ranking lleva el sello del formato
   });
 
   it("es el vigente cuando el plan lo tiene aplicado, aunque el plan aún no traiga sus presets", () => {
@@ -162,6 +163,7 @@ describe("auxiliares", () => {
   it("tipos que la maqueta sabe dibujar", () => {
     expect(graficoDeTipo("p_donut")).toEqual({ grafico: "torta", dona: true });
     expect(graficoDeTipo("p_barras_apiladas")).toEqual({ grafico: "escala" });
+    expect(graficoDeTipo("p_lollipop")).toEqual({ grafico: "ranking" });   // H7
     expect(graficoDeTipo("p_radar")).toBeNull();
   });
 
