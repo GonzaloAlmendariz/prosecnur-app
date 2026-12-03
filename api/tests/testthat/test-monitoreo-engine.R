@@ -8902,24 +8902,35 @@ test_that("modo avance solo sincroniza fuentes de respuestas", {
   expect_equal(.monitoreo_sync_mode("full"), "full")
   expect_equal(.monitoreo_sync_mode("otro"), "full")
 
-  result <- monitoreo_sync_sources(
+  fuentes <- list(
     list(
-      list(
-        id = "sheet_base",
-        kind = "google_sheets",
-        enabled = TRUE,
-        label = "Base Sheets",
-        role = "universo"
-      ),
-      list(
-        id = "sm_error",
-        kind = "surveymonkey",
-        enabled = TRUE,
-        label = "SurveyMonkey sin credencial",
-        survey_id = "survey_error",
-        dimensions = list(actor = "Docentes", canal = "WhatsApp")
-      )
+      id = "sheet_base",
+      kind = "google_sheets",
+      enabled = TRUE,
+      label = "Base Sheets",
+      role = "universo"
     ),
+    list(
+      id = "sm_error",
+      kind = "surveymonkey",
+      enabled = TRUE,
+      label = "SurveyMonkey sin credencial",
+      survey_id = "survey_error",
+      dimensions = list(actor = "Docentes", canal = "WhatsApp")
+    )
+  )
+  ids <- function(x) vapply(x, `[[`, "", "id")
+  # Desde b7c65e3f3 el endpoint elige: fuera de telefónico y aulas, la hoja del universo
+  # entra al avance solo si cambió desde la última lectura.
+  sin_cambio <- monitoreo_fuentes_avance(fuentes, "acreditacion", candidatas = fuentes, cambio = function(hojas, datos) list())
+  expect_identical(ids(sin_cambio), "sm_error")
+  con_cambio <- monitoreo_fuentes_avance(fuentes, "acreditacion", candidatas = fuentes, cambio = function(hojas, datos) hojas)
+  expect_identical(ids(con_cambio), c("sm_error", "sheet_base"))
+
+  # El job recibe lo que el endpoint ya eligió y no vuelve a descartar la hoja del universo:
+  # la lee junto con la encuesta (aquí ambas fallan por falta de credencial y conexión).
+  result <- monitoreo_sync_sources(
+    fuentes,
     list(monitoreo_profile = list(family = "acreditacion")),
     build_dashboard = FALSE,
     sync_mode = "advance"
@@ -8927,13 +8938,20 @@ test_that("modo avance solo sincroniza fuentes de respuestas", {
 
   expect_false(result$ok)
   expect_equal(result$n_sources, 0L)
-  expect_length(result$errors, 1L)
-  expect_equal(result$errors[[1]]$source_id, "sm_error")
+  expect_setequal(vapply(result$errors, `[[`, "", "source_id"), c("sm_error", "sheet_base"))
 })
 
 test_that("clasificacion operacional de duracion usa umbrales centralizados", {
-  tcfg <- list(min_duration_seconds = 60, max_duration_seconds = 7200)
+  # Desde 3e45ddd94 (checklist-calidad-duracion-2026-11-19) "corta" es menos del umbral del
+  # estudio (`min_duration_seconds`) y "muy corta" menos de 2 min o del umbral si es menor
+  # (`.monitoreo_calidad_duracion_cortes`). Con el umbral por defecto de 5 min:
+  tcfg <- list(min_duration_seconds = 300, max_duration_seconds = 7200)
   durations <- c(119, 120, 299, 300, 8000)
+  # Un umbral declarado de 1 min corre los dos cortes: 119 s ya no es corta.
+  expect_equal(
+    .monitoreo_territorial_duration_status(c(59, 60, 119), list(min_duration_seconds = 60, max_duration_seconds = 7200)),
+    c("muy_corta", "esperada", "esperada")
+  )
   expect_equal(
     .monitoreo_territorial_duration_status(durations, tcfg),
     c("muy_corta", "corta", "corta", "esperada", "larga")
