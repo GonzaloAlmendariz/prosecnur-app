@@ -24,7 +24,7 @@ export function modosPara(base: string): ModoRegla[] {
 
 export function QueAcepta({ base, onElegir }: { base: string; onElegir: (m: ModoRegla) => void }) {
   return (
-    <section className="xfa-paso" aria-label="Qué debe aceptar">
+    <section className="xfa-paso" aria-label="Tipo de regla">
       <h3 className="xfa-paso__titulo">¿Qué debe aceptar esta pregunta?</h3>
       <div className="xfa-galeria">
         {modosPara(base).map((m) => (
