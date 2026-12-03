@@ -1,5 +1,10 @@
 # Checklist: Gráficos con formato ACNUR lámina a lámina (2026-12-02)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-12-02
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Origen: recorrido en la app con una copia de "ACNUR PDM EDP.pulso", PPT exportado y renderizado. Pedido de Gonzalo: "corrige todo". Informe con capturas en la carpeta compartida de la sesión (`graficos-acnur/informe-graficos-acnur-2026-12-02.md`).
 
 | # | Ítem | Dónde vive | Estado |
@@ -20,7 +25,7 @@ Origen: recorrido en la app con una copia de "ACNUR PDM EDP.pulso", PPT exportad
 
 ## Segunda tanda: el formato del informe (2026-12-02, tarde)
 
-Pedido de Gonzalo: que se entienda que una plantilla trae un formato que cambia ciertos gráficos, de forma visual y no con notas; maquetas iguales entre formatos y fieles al PPT real; botones sin aspecto de enlace. Prototipo aprobado en `tmp/revamp-formato-acnur/`.
+Pedido de Gonzalo: que se entienda que una plantilla trae un formato que cambia ciertos gráficos, de forma visual y no con notas; maquetas iguales entre formatos y fieles al PPT real; botones sin aspecto de enlace. Prototipo aprobado en la carpeta de trabajo local de la sesión (no versionada).
 
 | # | Ítem | Dónde vive | Estado |
 |---|---|---|---|

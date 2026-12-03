@@ -1,5 +1,10 @@
 # Checklist: valores por defecto del PPT a partir de la ronda 2 de CCSS 2026
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-30
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión 1, 30 de noviembre de 2026.
 
 Origen: ajustes que una revisora hizo a mano sobre la presentación de CCSS Perfil 2026 (ronda 2), medidos forma a forma contra la versión que recibió. Cambios nuestros posteriores ("CPRIAS", "padre, madre o tutor(a)", "del sexto al noveno") no son de la revisora y no entran aquí.

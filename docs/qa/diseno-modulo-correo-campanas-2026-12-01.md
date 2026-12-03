@@ -1,5 +1,10 @@
 # Rediseño del módulo de correo: decisiones y estructura propuesta
 
+Tipo: Diseño de funcionalidad
+Estado: Vigente
+Fecha: 2026-12-01
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión del 01.12.2026
 
 ## Origen

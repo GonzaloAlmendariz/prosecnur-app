@@ -1,5 +1,10 @@
 # Construcción de Material de campo según el prototipo aprobado
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-12-01
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión del 01.12.2026. Especificación: prototipo versión 42, aprobado por Gonzalo
 (https://claude.ai/artifact/81P24UktKqUYTuqw4ZUEGN). Decisión: ADR 0155. Cada etapa se cierra comparando, vista por
 vista, la app con la captura del prototipo.

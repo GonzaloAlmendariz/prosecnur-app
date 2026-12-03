@@ -1,5 +1,7 @@
 # Reforma de Indicadores: checklist
 
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Tipo: Checklist de trabajo
 Estado: Vigente
 Fecha: 2026-12-01

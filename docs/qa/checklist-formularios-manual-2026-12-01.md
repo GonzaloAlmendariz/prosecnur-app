@@ -1,6 +1,11 @@
 # Checklist: Formularios, errores y mejoras del contraste con el manual (2026-12-01)
 
-Estado: Cerrado (Gonzalo, 2026-12-02)
+Tipo: Checklist de pedido con varias indicaciones
+Cierre: Cerrado (Gonzalo, 2026-12-02)
+Fecha: 2026-12-01
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
+Estado: Vigente
 
 Origen: contraste del manual de usuario con el código (`docs/capacitacion/manual-pulso/01-formularios-estado.md`,
 sin versionar). Código en `frontend/src/features/xlsformEditor/`.

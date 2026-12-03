@@ -7,6 +7,10 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 
 ## Vigentes
 
+- [Checklist: Formularios, errores y mejoras del contraste con el manual (2026-12-01)](checklist-formularios-manual-2026-12-01.md): checklist de pedido con varias indicaciones, cerrado por Gonzalo el 2026-12-02.
+- [Checklist: campos ocultos y campos de auditoría (2026-12-02)](checklist-ocultos-y-auditoria-2026-12-02.md): checklist de pedido con varias indicaciones, 2026-12-02.
+- [Diseño del módulo de correo por campañas](diseno-modulo-correo-campanas-2026-12-01.md): diseño de funcionalidad, 2026-12-01.
+- [Manual de estética del tablero](manual-estetica-tablero-2026-11-26.md): manual de estética, 2026-11-26.
 - [Auditoría del editor del tablero y de su unión con Recorridos](auditoria-editor-y-recorridos-2026-11-25.md): auditoría QA, 2026-11-25.
 - [Checklist: Cálculo de zonas (Hojas de ruta) y Monitoreo territorial](checklist-zonas-monitoreo-territorial-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
 - [En qué se convierte cada gráfico al comparar: especificación del prototipo](diseno-comparar-graficos-2026-11-24.md): diseño de funcionalidad, 2026-11-24.
@@ -154,6 +158,15 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 
 ## En curso
 
+- [Checklist: apertura del proyecto de Acreditación](checklist-apertura-acreditacion-2026-11-26.md): checklist de pedido con varias indicaciones, 2026-11-26.
+- [Checklist: recorrido del editor de correos](checklist-editor-correos-recorrido-2026-11-26.md): checklist de pedido con varias indicaciones, 2026-11-26.
+- [Checklist: entrega de ACNUR PDM EDP en Procesamiento](checklist-entrega-acnur-edp-procesamiento-2026-12-02.md): checklist de pedido con varias indicaciones, 2026-12-02.
+- [Checklist: Gráficos con formato ACNUR lámina a lámina](checklist-graficos-acnur-lamina-a-lamina-2026-12-02.md): checklist de pedido con varias indicaciones, 2026-12-02.
+- [Checklist: reforma de Indicadores](checklist-indicadores-reforma-2026-12-01.md): checklist de trabajo, 2026-12-01.
+- [Checklist: construcción de Material de campo según el prototipo aprobado](checklist-material-de-campo-construccion-2026-12-01.md): checklist de construcción, 2026-12-01.
+- [Checklist: valores por defecto del PPT desde la ronda 2 de CCSS 2026](checklist-ppt-defaults-ronda2-ccss-2026-11-30.md): checklist de pedido con varias indicaciones, 2026-11-30.
+- [Checklist: segmentos de avance en DCI 2026 y Acreditación Institucional](checklist-segmentos-dci-acreditacion-2026-12-02.md): checklist de pedido con varias indicaciones, 2026-12-02.
+- [Checklist: tablero armado a mano sobre un estudio real](checklist-tablero-armado-real-2026-11-26.md): checklist de pedido con varias indicaciones, 2026-11-26.
 - [Checklist: análisis del informe de pruebas de envío (2026-11-20)](checklist-analisis-pruebas-envio-2026-11-20.md): checklist QA fechado, 2026-11-20.
 - [Checklist: avance por segmento en Monitoreo de acreditación (2026-11-24)](checklist-avance-por-segmento-2026-11-24.md): checklist de pedido con varias indicaciones, 2026-11-24.
 - [Checklist: el repeat como tabla dependiente de su encuesta (2026-12-02)](checklist-repeat-tabla-dependiente-2026-12-02.md): checklist de pedido con varias indicaciones, 2026-12-02.

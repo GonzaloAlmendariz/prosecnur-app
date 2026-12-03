@@ -1,7 +1,7 @@
 # Checklist: defectos de Procesamiento en la entrega de ACNUR PDM EDP (2026-12-02)
 
 Tipo: Checklist de pedido con varias indicaciones
-Estado: En revisión
+Estado: En curso
 Fecha: 2026-12-02
 Autoridad: Pedido de la sesión orquestadora; solo Gonzalo da por terminado un ítem
 

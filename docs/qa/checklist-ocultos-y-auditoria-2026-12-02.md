@@ -1,5 +1,10 @@
 # Checklist: campos ocultos y campos de auditoría (2026-12-02)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: Vigente
+Fecha: 2026-12-02
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido de Gonzalo sobre el Editor de formularios: un campo oculto no debe quedar como "Campo oculto" a secas; los ocultos útiles se crean desde cero y se interpretan; inicio, fin y otros controles se agrupan como campos de auditoría.
 
 Decisiones de Gonzalo (2026-12-02):

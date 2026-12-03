@@ -1,8 +1,11 @@
 ---
 titulo: Checklist del tablero armado a mano sobre un estudio real
 fecha: 2026-11-26
-estado: en curso
+estado: En curso
 ---
+
+Tipo: Checklist de pedido con varias indicaciones
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
 
 # Checklist del tablero armado a mano sobre un estudio real
 

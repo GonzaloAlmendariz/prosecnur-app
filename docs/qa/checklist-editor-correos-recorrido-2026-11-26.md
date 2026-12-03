@@ -1,5 +1,10 @@
 # Checklist: recorrido manual del editor de correos (2026-11-26)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-26
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Gonzalo armó solo, por primera vez, una campaña de correo en Material de campo › Correo (estudio de medios de una dirección de comunicación universitaria) y anotó en una bitácora cada tropiezo. Un ítem por anotación, en su orden. Estado: pendiente salvo que se diga otra cosa; solo Gonzalo da un ítem por terminado.
 
 "Causa" dice lo comprobado y cómo. "Sin verificar" es lo que todavía no se revisó en código ni en pantalla.

@@ -1,8 +1,11 @@
 ---
 titulo: Manual de estética del tablero de Pulso
 fecha: 2026-11-26
-estado: vigente
+estado: Vigente
 ---
+
+Tipo: Manual de estética
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
 
 # Manual de estética del tablero de Pulso
 
