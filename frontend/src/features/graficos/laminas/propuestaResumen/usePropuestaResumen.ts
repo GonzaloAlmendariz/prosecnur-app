@@ -48,10 +48,10 @@ export type DesfasePropuesta = "lamina" | "claves" | null;
 export function mensajeError(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.code === "E_PROPUESTA_TIPO") return "El motor sólo propone el resumen ejecutivo y el resumen de diferencias.";
-    if (e.code === "E_PROPUESTA_LAMINA_INVALIDA") return "El motor no pudo leer esta lámina. Revisa la pregunta y los cruces.";
+    if (e.code === "E_PROPUESTA_LAMINA_INVALIDA") return "El motor no pudo leer esta lámina. Falta revisar la pregunta y los cruces.";
     if (e.code === "E_PROPUESTA_SIN_LAMINA") return "Esta lámina ya no está en el informe.";
   }
-  return "El motor no pudo armar la propuesta. Vuelve a intentarlo en un momento.";
+  return "El motor no pudo armar la propuesta. Se puede intentar de nuevo en un momento.";
 }
 
 export function usePropuestaResumen(slide: Slide, scope: "active" | "consolidated", autoCargar: boolean) {

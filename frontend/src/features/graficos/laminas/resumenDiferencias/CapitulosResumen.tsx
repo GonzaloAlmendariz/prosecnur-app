@@ -70,7 +70,7 @@ export function CapitulosResumen({ valor, automatica, calificar, scope, onCambio
         </span>
       </div>
       <span id={idAyuda} className="pulso-f6-ayuda-texto">
-        {automatica ? "Marca las que quedan y edita a partir de ellas." : "Pregunta, respuesta que se cuenta y rótulo de cada fila."}
+        {automatica ? "Las marcadas quedan; se edita a partir de ellas." : "Pregunta, respuesta que se cuenta y rótulo de cada fila."}
       </span>
       {propuesta}
       {!automatica && completos === 0 && (

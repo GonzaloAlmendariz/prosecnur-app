@@ -235,7 +235,7 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
       const niveles = typeof args.cruce === "string" ? args.cruce : "";
       return {
         variable: niveles ? varCalificada(niveles, baseActiva, scope) : "", scope, modo: "elegir", vacioEsTodos: true, sustantivo: NIVEL,
-        nota: "Quita un nivel para sacarlo del gráfico.",
+        nota: "Quitar un nivel lo saca del gráfico.",
       };
     }
     return undefined;
@@ -289,7 +289,7 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
     requestAnimationFrame(() => {
       const campo = argCruce ? tarjetaRef.current?.querySelector<HTMLElement>(`[data-campo="${argCruce}"]`) : null;
       if (!campo?.querySelector("button, input, [tabindex]")) {
-        toast.info('Elige la pregunta que divide en "Dividir por", en Datos.');
+        toast.info('La pregunta que divide se elige en "Dividir por", en Datos.');
         return;
       }
       revelarYEnfocar(campo);

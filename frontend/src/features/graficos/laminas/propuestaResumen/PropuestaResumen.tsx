@@ -156,7 +156,7 @@ export function PropuestaResumen({ slide, scope, automatica, valor, onAplicar }:
           {desfase && (
             <div className="pulso-f6-propuesta-desfase" data-qa-geometry-member>
               <span className="pulso-f6-dato-ayuda">
-                {desfase === "claves" ? "Cambiaste tus preguntas clave." : "Cambiaste los ajustes de la lámina."} La propuesta puede ser otra.
+                {desfase === "claves" ? "Se cambiaron las preguntas clave." : "Se cambiaron los ajustes de la lámina."} La propuesta puede ser otra.
               </span>
               <PulsoButton variant="secondary" size="sm" onClick={cargar}>
                 <RefreshCw size={14} aria-hidden="true" /> Actualizar

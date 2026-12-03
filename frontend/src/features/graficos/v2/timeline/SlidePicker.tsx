@@ -347,7 +347,7 @@ export function SlidePicker({
               <div>
                 <span className="pulso-slide-library-eyebrow">Biblioteca de modelos</span>
                 <Dialog.Title className="pulso-slide-library-title">
-                  Elige la composición del slide
+                  Composición del slide
                 </Dialog.Title>
                 <Dialog.Description className="pulso-slide-library-description">
                   {slideCatalogDescription(inventory?.length ?? 0, loading, error)}
@@ -749,7 +749,7 @@ function slideGalleryStateDetail(
     case "empty":
       return "El catálogo no devolvió modelos de slide.";
     case "no-results":
-      return "Ajusta la búsqueda o elige otra familia.";
+      return "Otra búsqueda u otra familia.";
   }
 }
 
@@ -778,7 +778,7 @@ function slideInspectorStateTitle(state: SlideLibraryStateName): string {
     case "no-results":
       return "No hay una selección visible";
     default:
-      return "Selecciona un modelo";
+      return "Sin modelo seleccionado";
   }
 }
 
@@ -787,13 +787,13 @@ function slideInspectorStateDetail(state: SlideLibraryStateName): string {
     case "loading":
       return "La vista previa aparecerá cuando termine la carga.";
     case "error":
-      return "Revisa la conexión y recarga la aplicación para reintentar.";
+      return "Se reintenta revisando la conexión y recargando la aplicación.";
     case "empty":
       return "El marco se mantiene listo para cuando exista inventario.";
     case "no-results":
-      return "Cambia la búsqueda o la familia para volver a comparar.";
+      return "Con otra búsqueda u otra familia se vuelve a comparar.";
     default:
-      return "Revisa su forma y contenido antes de insertarlo.";
+      return "Su forma y contenido se revisan antes de insertarlo.";
   }
 }
 
@@ -802,13 +802,13 @@ function slideInspectorDisabledReason(state: SlideLibraryStateName): string {
     case "loading":
       return "La inserción se habilitará cuando termine la carga.";
     case "error":
-      return "Revisa la conexión y recarga la aplicación para reintentar.";
+      return "Se reintenta revisando la conexión y recargando la aplicación.";
     case "empty":
       return "No hay modelos disponibles para insertar.";
     case "no-results":
-      return "Cambia la búsqueda o la familia para elegir un modelo.";
+      return "Con otra búsqueda u otra familia se elige un modelo.";
     default:
-      return "Selecciona un modelo para habilitar la inserción.";
+      return "La inserción se habilita al seleccionar un modelo.";
   }
 }
 
@@ -881,8 +881,8 @@ export function buildSlideLibraryModel(
       || "Modelo listo para completar desde el inspector del slide.",
     editableFields: editableFields(metadata),
     nextStep: graphZoneCount > 0
-      ? `Asigna ${graphZoneCount === 1 ? "un gráfico" : `un gráfico a cada una de las ${graphZoneCount} zonas`} y ajusta sus textos desde el inspector.`
-      : "Completa el contenido editorial desde la pestaña Contenido del inspector.",
+      ? `Falta asignar ${graphZoneCount === 1 ? "un gráfico" : `un gráfico a cada una de las ${graphZoneCount} zonas`} y ajustar sus textos desde el inspector.`
+      : "El contenido editorial se completa desde la pestaña Contenido del inspector.",
     insertableType,
     compatibilityReason: insertableType
       ? ""
@@ -894,7 +894,7 @@ function slideCatalogDescription(count: number, loading: boolean, error: string)
   if (loading && count === 0) return "Cargando el inventario del proyecto.";
   if (error && count === 0) return "No se pudo consultar el inventario del proyecto.";
   if (count === 0) return "El catálogo no devolvió modelos de slide.";
-  return `${count} ${count === 1 ? "modelo disponible" : "modelos disponibles"}. Compara la composición antes de insertarla.`;
+  return `${count} ${count === 1 ? "modelo disponible" : "modelos disponibles"}. La composición se compara antes de insertarla.`;
 }
 
 function renderedColumnCount(grid: HTMLUListElement | null): number {

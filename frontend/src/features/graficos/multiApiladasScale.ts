@@ -62,7 +62,7 @@ export function evaluateScaleCompat(
     return {
       tone: "idle",
       label: "Escala por detectar",
-      message: "Cuando elijas preguntas, se revisará si comparten escala.",
+      message: "Al elegir preguntas, se revisa si comparten escala.",
     };
   }
   const found = refs.map(resolve);
@@ -87,7 +87,7 @@ export function evaluateScaleCompat(
     return {
       tone: "error",
       label: "Escalas distintas",
-      message: `Estas preguntas no comparten una escala compatible: ${escalas}. Usa la pestaña Bloques si necesitas mezclar escalas.`,
+      message: `Estas preguntas no comparten una escala compatible: ${escalas}. Para mezclar escalas, se usa la pestaña Bloques.`,
     };
   }
   const first = found.find(Boolean);

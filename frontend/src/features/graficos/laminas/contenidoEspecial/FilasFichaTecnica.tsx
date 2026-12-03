@@ -67,13 +67,13 @@ export function FilasFichaTecnica({ arg, valor, onCambio }: Props) {
       </div>
       <span id={idAyuda} className="pulso-f6-ayuda-texto">
         {arg.descripcion || "Cada fila lleva un criterio y su detalle."}
-        {textoViejo ? " El texto guardado se separó en filas; se reescribe sólo cuando lo edites." : ""}
+        {textoViejo ? " El texto guardado se separó en filas; se reescribe sólo cuando se edite." : ""}
       </span>
       {filas.length === 0 ? (
         <EstadoVacio
           icono={<Table2 size={16} aria-hidden="true" />}
           titulo="La ficha no tiene filas"
-          descripcion="Sin ellas, la tabla sale vacía. Añade la primera."
+          descripcion="Sin ellas, la tabla sale vacía. Falta añadir la primera."
         />
       ) : (
         <ol ref={lista} className="pulso-f6-filas" data-qa-geometry-group="graficos/f6-ficha-tecnica-filas" data-qa-geometry-contract="intrinsic">

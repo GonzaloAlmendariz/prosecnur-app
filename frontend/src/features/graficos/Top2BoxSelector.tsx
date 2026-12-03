@@ -21,7 +21,7 @@ export function Top2BoxSelector({ categorias, seleccion, onChange, nombre = "Top
   if (!categorias.length) {
     return (
       <div style={vacioStyle} data-qa="top2box-vacio">
-        Elige preguntas que compartan una escala con categorías para declarar su {nombre}.
+        Faltan preguntas que compartan una escala con categorías para declarar su {nombre}.
       </div>
     );
   }

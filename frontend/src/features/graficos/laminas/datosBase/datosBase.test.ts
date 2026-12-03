@@ -49,6 +49,6 @@ describe("variable sin base en el informe compartido (H9)", () => {
     expect(faltaBaseEnCompartido("docentes$p7", "consolidated")).toBe(false);
     expect(faltaBaseEnCompartido("p7", "active")).toBe(false);
     expect(faltaBaseEnCompartido("  ", "consolidated")).toBe(false);
-    expect(NOTA_BASE_COMPARTIDO).toBe("En el informe compartido elige la base de esta variable.");
+    expect(NOTA_BASE_COMPARTIDO).toBe("En el informe compartido se elige la base de esta variable.");
   });
 });

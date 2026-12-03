@@ -304,7 +304,7 @@ export function validarPlan(entrada: EntradaValidarPlan): ValidationSummary {
           severity: "warning",
           code: "titulo-con-nota",
           message: `${lamina}: el título lleva "${citaCorta(notas[0])}"${notas.length > 1 ? ` y ${notas.length - 1} nota${notas.length > 2 ? "s" : ""} más` : ""}. `
-            + (escrito ? "Si no debe salir en la lámina, quítala del título." : "Viene del texto de la pregunta; si no debe salir, escribe el título de la lámina."),
+            + (escrito ? "Si no debe salir en la lámina, se quita del título." : "Viene del texto de la pregunta; si no debe salir, se escribe el título de la lámina."),
           slideId: slide.id,
         });
       }

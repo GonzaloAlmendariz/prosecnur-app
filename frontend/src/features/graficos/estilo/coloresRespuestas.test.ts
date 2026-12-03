@@ -154,7 +154,7 @@ describe("paletas con nombre", () => {
   it("no acepta un nombre vacío, el de una lista ni uno repetido", async () => {
     const { errorNombre } = await import("./modeloPaletasConNombre");
     const filas = await filasDe(base);
-    expect(errorNombre(" ", filas, listas, filas[0])).toMatch(/Escribe/);
+    expect(errorNombre(" ", filas, listas, filas[0])).toMatch(/Falta el nombre/);
     expect(errorNombre("lst_p2", filas, listas, filas[0])).toMatch(/lista/);
     expect(errorNombre("Aceptación", filas, listas, filas[0])).toBeNull();
   });

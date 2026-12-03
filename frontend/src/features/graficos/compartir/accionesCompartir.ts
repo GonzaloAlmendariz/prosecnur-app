@@ -168,7 +168,7 @@ export async function aplicarPlanPortatil(
   bases: string[],
   deps: DepsCompartir,
 ): Promise<string> {
-  if (!bases.length) throw new ErrorCompartir("Selecciona al menos una base compatible.");
+  if (!bases.length) throw new ErrorCompartir("Falta al menos una base compatible.");
   const sid = deps.getSession();
   invalidateSlideCompositionPersistenceAck(sid, "active");
   await deps.shareImport(plan.package_file_id, bases);

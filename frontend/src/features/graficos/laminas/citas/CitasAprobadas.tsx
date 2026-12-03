@@ -59,7 +59,7 @@ export function CitasAprobadas({ args, variable, onCambio }: Props) {
         <>
           {estado.datos.avisos.map((a) => <p key={a} className="pulso-f6-citas-aviso" role="note">{a}</p>)}
           {aprobadas.length === 0 ? (
-            <p className="pulso-f6-dato-ayuda" role="note">Sin citas aprobadas, la lámina sale como borrador. Aprueba de tres a cinco.</p>
+            <p className="pulso-f6-dato-ayuda" role="note">Sin citas aprobadas, la lámina sale como borrador. Se aprueban de tres a cinco.</p>
           ) : (
             <ol className="pulso-f6-citas-lista" aria-label="Aprobadas, en el orden en que van"
               data-qa-geometry-group="graficos/f6-citas-aprobadas" data-qa-geometry-contract="intrinsic">
@@ -227,13 +227,13 @@ function Corregir({ original, inicial, conSic, onGuardar, onCancelar }: {
   const v = validarEdicion(original, texto);
   const contradice = conSic && v.ok && v.tipo.includes("correccion");
   const motivo = !v.ok ? `No se puede guardar: ${v.motivo}. Sólo se aceptan tildes, mayúsculas o hasta dos letras en palabras de cuatro o más, sin palabras nuevas.`
-    : contradice ? 'Esta cita está marcada con "[sic]": corregir y marcar el error a la vez se contradicen. Quita "[sic]" o deja el texto como está.'
+    : contradice ? 'Esta cita está marcada con "[sic]": corregir y marcar el error a la vez se contradicen. Se quita "[sic]" o se deja el texto como está.'
     : "";
   return (
     <div className="pulso-f6-cita-editor" role="group" aria-label="Corregir la cita">
       <label className="pulso-f6-dato-rotulo" htmlFor={id}>
         Texto corregido
-        <AyudaGlobo id={`${id}-ayuda`} rotulo="Texto corregido" detalle="Corrige sólo erratas. El sentido de la cita no cambia." />
+        <AyudaGlobo id={`${id}-ayuda`} rotulo="Texto corregido" detalle="Se corrigen sólo erratas. El sentido de la cita no cambia." />
       </label>
       <textarea id={id} className="pulso-f6-input pulso-f6-cita-area" rows={4} value={texto}
         aria-invalid={!!motivo} aria-describedby={[`${id}-ayuda`, motivo ? `${id}-motivo` : ""].filter(Boolean).join(" ")}

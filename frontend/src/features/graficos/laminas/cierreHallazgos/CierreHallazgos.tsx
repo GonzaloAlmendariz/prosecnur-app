@@ -32,7 +32,7 @@ import "../hallazgos/hallazgos.css";
 import "./cierreHallazgos.css";
 import { PulsoButton } from "../../../../components/PulsoButton";
 
-const AYUDA = "De tres a cinco. Cada hallazgo toma una cifra de una lámina de resumen del informe y lleva tu frase. La cifra se vuelve a leer de esa lámina al exportar.";
+const AYUDA = "De tres a cinco. Cada hallazgo toma una cifra de una lámina de resumen del informe y lleva una frase propia. La cifra se vuelve a leer de esa lámina al exportar.";
 
 export function CierreHallazgos({ slide, args }: { slide: Slide; args: readonly ArgMetadata[] }) {
   const idTitulo = useId();

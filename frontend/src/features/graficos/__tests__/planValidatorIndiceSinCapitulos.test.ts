@@ -15,7 +15,7 @@ describe("índice sin capítulos", () => {
   test("bloquea la exportación y lleva a la lámina", () => {
     const r = validarPlan(entrada([lamina("p", "p_slide_portada"), lamina("i", "p_slide_indice", { meta: { composicion: "facetas" } })]));
     const e = r.errors.find((x) => x.code === "indice-sin-capitulos");
-    expect(e?.message).toBe("Lámina 2 (Índice): no tiene capítulos y el informe no tiene separadores de capítulo. Escribe sus capítulos en el índice o agrega separadores al informe.");
+    expect(e?.message).toBe("Lámina 2 (Índice): no tiene capítulos y el informe no tiene separadores de capítulo. Sus capítulos se escriben en el índice o se agregan separadores al informe.");
     expect(e?.slideId).toBe("i");
     expect(r.canExport).toBe(false);
   });

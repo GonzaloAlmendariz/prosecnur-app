@@ -55,7 +55,7 @@ type ComparisonMode = "paired_district" | "district" | "none";
 const COMPARISON_MODE_OPTIONS: Array<{ value: ComparisonMode; label: string; hint: string }> = [
   { value: "paired_district", label: "Por pares", hint: "Compara Lima Norte, Lima Este y Lima Sur con sus dos distritos correspondientes." },
   { value: "district", label: "Seis distritos", hint: "Muestra los seis distritos en una misma lectura territorial." },
-  { value: "none", label: "Sin comparativo", hint: "Genera el plan territorial sin cruces adicionales." },
+  { value: "none", label: "Sin comparativo", hint: "Plan territorial sin cruces adicionales." },
 ];
 
 function reportSourceLabel(source: string): string {
@@ -313,13 +313,13 @@ export function SuggestedPlanButton() {
                 {acnurMode === "general" ? (
                   <div className="pulso-gv2-suggest-option-text">
                     <strong>ACNUR general</strong>
-                    <small>Usa la identidad ACNUR, sin mapas territoriales ni comparativos.</small>
+                    <small>Con la identidad ACNUR, sin mapas territoriales ni comparativos.</small>
                   </div>
                 ) : (
                   <div className="pulso-gv2-suggest-comparison">
                     <span className="pulso-gv2-suggest-option-text">
                       <strong>ACNUR territorial</strong>
-                      <small>Agrega mapas al inicio. Puedes activar o quitar el comparativo.</small>
+                      <small>Mapas al inicio. El comparativo se activa o se quita.</small>
                     </span>
                     <RadioSegmentado
                       etiqueta="Comparativo territorial"
@@ -378,7 +378,7 @@ export function SuggestedPlanButton() {
                   <div className="pulso-f6-armar-datos-cabeza">
                     <div>
                       <strong>Datos que usará el informe</strong>
-                      <span>Revisa estos datos antes de aplicar el plan.</span>
+                      <span>Estos datos se revisan antes de aplicar el plan.</span>
                     </div>
                     <PulsoButton variant="ghost" size="sm" onClick={entregarGuia} disabled={guiaEnCurso}>
                       <Download aria-hidden="true" /> Descargar guía

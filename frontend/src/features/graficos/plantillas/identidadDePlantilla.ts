@@ -99,7 +99,7 @@ export function cambiosDeIdentidad(
     else if (!igual({ ...hoy, ...colores }, hoy)) reemplazadas.push(nombreDePaleta(hoy));
   }
   if (reemplazadas.length) {
-    out.push({ clave: "paletas-reemplazadas", texto: `Se reemplazan tus colores de ${enLista(reemplazadas)}.`, pisa: true });
+    out.push({ clave: "paletas-reemplazadas", texto: `Se reemplazan los colores propios de ${enLista(reemplazadas)}.`, pisa: true });
   }
   if (nuevas.length) {
     out.push({ clave: "paletas-nuevas", texto: `Se ${plural(nuevas.length, "agrega la paleta", "agregan las paletas")} de ${enLista(nuevas)}.`, pisa: false });

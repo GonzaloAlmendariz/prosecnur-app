@@ -52,7 +52,7 @@ type Props = {
 // el analista lo guardó conscientemente así).
 
 export default function VariablePicker({
-  value, onChange, placeholder = "Selecciona variable…", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
+  value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
 }: Props) {
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
   const [open, setOpen] = useState(false);

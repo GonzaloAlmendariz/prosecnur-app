@@ -22,8 +22,8 @@ export function sharedReportPendingRequirements(
     detail: requirement.blockers.length
       ? requirement.blockers.map((blocker) => blocker.message).join(" ")
       : requirement.status === "stale"
-        ? "Los insumos cambiaron desde la última aprobación; vuelve a revisar y aprobar esta base."
-        : "Revisa y aprueba la entrega analítica de esta base.",
+        ? "Los insumos cambiaron desde la última aprobación; debe revisarse y aprobarse de nuevo."
+        : "Revisión y aprobación de la entrega analítica de esta base.",
   }));
 }
 

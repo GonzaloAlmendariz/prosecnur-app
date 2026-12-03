@@ -211,7 +211,7 @@ export default function GraficosPage() {
         if (!readiness?.ready) {
           throw new ErrorDeInforme({
             message: "El informe compartido todavía no está listo para exportarse.",
-            hint: "Puedes seguir configurando sus láminas. Completa y aprueba cada base en Analítica, luego vuelve a comprobar.",
+            hint: "Las láminas se pueden seguir configurando. Cada base se completa y aprueba en Analítica; luego se vuelve a comprobar.",
           });
         }
       }
@@ -292,7 +292,7 @@ export default function GraficosPage() {
             <Alert kind="warn">
               <div className="pulso-graficos-shared-gate">
                 <div>
-                  <strong>Puedes diseñar el informe, pero todavía no exportarlo.</strong>
+                  <strong>Se puede diseñar el informe, pero todavía no exportarlo.</strong>
                   <span>
                     {pendingSharedRequirements.length
                       ? pendingSharedRequirements.map((item) => `${item.actor}: ${item.detail}`).join("; ")
@@ -407,7 +407,7 @@ function GraficosPrepBlocked() {
     {
       Icon: BarChart2,
       label: "Construir gráficos",
-      detail: "Vuelve aquí para elegir modelos, variables y estilos.",
+      detail: "Aquí se eligen modelos, variables y estilos.",
     },
     {
       Icon: FileSpreadsheet,

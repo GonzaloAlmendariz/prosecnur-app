@@ -70,7 +70,7 @@ export function GruposPadron({ args, cruce, opciones, scope, onCambio }: Props) 
         </span>
         <span className={incluidos.length >= MAX_GRUPOS_RESUMEN ? "pulso-f6-grupos-tope is-lleno" : "pulso-f6-grupos-tope"} aria-live="polite">
           {textoTope(incluidos.length)}
-          {incluidos.length >= MAX_GRUPOS_RESUMEN ? ": quita uno para incluir otro" : null}
+          {incluidos.length >= MAX_GRUPOS_RESUMEN ? ": se quita uno para incluir otro" : null}
         </span>
       </div>
       <Panel variant="subtle" noPadding className="pulso-f6-grupos-lista" data-qa-geometry-member>
@@ -82,7 +82,7 @@ export function GruposPadron({ args, cruce, opciones, scope, onCambio }: Props) 
               onKeyDown={alTeclear(f.codigo, f.incluido)}>
               <div className="pulso-f6-grupos-fila-cabeza">
                 <PulsoSwitch size="sm" label={f.etiqueta} checked={f.incluido} disabled={f.bloqueado}
-                  title={f.bloqueado ? "Ya hay cuatro grupos: quita uno para incluir otro." : undefined}
+                  title={f.bloqueado ? "Ya hay cuatro grupos: se quita uno para incluir otro." : undefined}
                   description={f.n === null ? undefined : (
                     <span className={f.chico ? "is-chico" : undefined}>
                       {formatoConteoDe(f.n, "respuesta")}{f.chico ? ", grupo chico" : ""}

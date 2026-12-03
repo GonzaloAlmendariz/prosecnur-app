@@ -693,7 +693,7 @@ function PlanSnapshotBadge({
         <div className="pulso-gv2-plan-snapshot-popover" role="dialog" aria-label="Estado del plan">
           <div>
             <strong>{nSlides === 0 ? "Plan vacío" : `${nSlides} ${nSlides === 1 ? "slide" : "slides"}`}</strong>
-            <span>{nSlides === 0 ? "Agrega slides desde el timeline." : "Estructura editable del reporte actual."}</span>
+            <span>{nSlides === 0 ? "Los slides se agregan desde el timeline." : "Estructura editable del reporte actual."}</span>
           </div>
           <div>
             <strong>{saveLabel}</strong>

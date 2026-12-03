@@ -81,15 +81,15 @@ export function crearCargaPropuestaPorJob(deps: DepsPropuestaPorJob) {
           const error = jobResultDomainError(snap.result_data);
           if (error) { rechazar(new ApiError(error.code, error.message)); return; }
           if (!snap.result_data || typeof snap.result_data !== "object") {
-            rechazar(new Error("La propuesta terminó sin resultado. Reintenta."));
+            rechazar(new Error("La propuesta terminó sin resultado. Se puede reintentar."));
             return;
           }
           resolver(normalizarPropuestaResumen(snap.result_data));
           return;
         }
-        if (snap.status === "cancelled") { rechazar(new Error("La propuesta se canceló. Reintenta.")); return; }
+        if (snap.status === "cancelled") { rechazar(new Error("La propuesta se canceló. Se puede reintentar.")); return; }
         const detalle = typeof snap.error === "string" ? snap.error.trim() : "";
-        rechazar(new Error(detalle ? `El motor no pudo armar la propuesta: ${detalle}` : "El motor no pudo armar la propuesta. Reintenta."));
+        rechazar(new Error(detalle ? `El motor no pudo armar la propuesta: ${detalle}` : "El motor no pudo armar la propuesta. Se puede reintentar."));
       });
       // Si el poll terminó de forma síncrona (cache o tests), `cerrar` ya corrió con `parar` nulo: pararlo ahora.
       if (terminado) detener();

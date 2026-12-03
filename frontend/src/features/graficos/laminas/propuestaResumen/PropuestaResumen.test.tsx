@@ -138,7 +138,7 @@ describe("PropuestaResumen", () => {
     for (const c of casillas()) act(() => { c.click(); });
     act(() => { boton("Editar a partir de esta propuesta").click(); });
     expect(onParche).not.toHaveBeenCalled();
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe("No marcaste ningún hallazgo. Marca al menos uno para editarlo.");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Ningún hallazgo marcado: se marca al menos uno para editarlo.");
   });
 
   it("con «Los escribo yo» la trae a pedido y pregunta antes de tocar lo escrito", async () => {
@@ -184,7 +184,7 @@ describe("PropuestaResumen", () => {
   it("un error del motor se dice en lenguaje de analista y se puede reintentar", async () => {
     pedir.mockRejectedValueOnce(new ApiError("E_PROPUESTA_LAMINA_INVALIDA", "La lámina no se pudo leer: x"));
     await montar({ seleccion: "auto" });
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe("El motor no pudo leer esta lámina. Revisa la pregunta y los cruces.");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("El motor no pudo leer esta lámina. Falta revisar la pregunta y los cruces.");
     pedir.mockResolvedValue(PROPUESTA);
     await act(async () => { boton("Reintentar").click(); });
     await act(async () => { await Promise.resolve(); });
@@ -205,7 +205,7 @@ describe("PropuestaResumen", () => {
     ] }] });
     pedir.mockResolvedValue(conClave);
     await montar({ seleccion: "auto" }, { claves: ["educ_padre", "B3"] });
-    expect(host.textContent).toContain("Por capítulo: la diferencia más fuerte entre grupos y una cifra de tus preguntas clave.");
+    expect(host.textContent).toContain("Por capítulo: la diferencia más fuerte entre grupos y una cifra de las preguntas clave.");
     expect(host.textContent).toContain("2 preguntas clave marcadas");
     const marcas = [...host.querySelectorAll(".pulso-f6-propuesta-clave")];
     expect(marcas).toHaveLength(1);
@@ -222,7 +222,7 @@ describe("PropuestaResumen", () => {
     const aviso = host.querySelector('[data-qa="propuesta-sin-claves"]');
     expect(aviso?.textContent).toContain("Sin preguntas clave, el motor elige por capítulo la diferencia más fuerte y la cifra más lejos del 50 %.");
     const enlace = aviso?.querySelector("a");
-    expect(enlace?.textContent).toBe("Marca tus preguntas clave para que la propuesta se base en ellas");
+    expect(enlace?.textContent).toBe("Marcar las preguntas clave para que la propuesta se base en ellas");
     expect(enlace?.getAttribute("href")).toContain("foco=g1%3Ag1");
     expect(enlace?.getAttribute("href")).toContain("panel=inspector");
     expect(aviso?.textContent).toContain("Se marcan en la tarjeta de cada gráfico, en Datos.");
@@ -233,7 +233,7 @@ describe("PropuestaResumen", () => {
     await montar({ seleccion: "auto" });
     expect(host.textContent).not.toContain("La propuesta puede ser otra.");
     act(() => { usePlanStore.getState().setPreguntasClave(["educ_padre"]); });
-    expect(host.textContent).toContain("Cambiaste tus preguntas clave. La propuesta puede ser otra.");
+    expect(host.textContent).toContain("Se cambiaron las preguntas clave. La propuesta puede ser otra.");
     await act(async () => { boton("Actualizar").click(); });
     await act(async () => { await Promise.resolve(); });
     expect(pedir).toHaveBeenCalledTimes(2);

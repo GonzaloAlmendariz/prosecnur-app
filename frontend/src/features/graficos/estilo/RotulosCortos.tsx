@@ -178,7 +178,7 @@ export function RotulosCortos() {
         ) : (
           <EmptyState icon={<Type size={20} aria-hidden="true" />}
             title={consulta.trim() ? "Ninguna coincide" : tipo === "preguntas" ? "Sin preguntas con rótulo" : "Sin categorías con rótulo"}
-            hint={consulta.trim() ? "Prueba con otra palabra." : "Esta base no trae rótulos de ese tipo en su formulario."} />
+            hint={consulta.trim() ? "Otra palabra podría coincidir." : "Esta base no trae rótulos de ese tipo en su formulario."} />
         )
       ) : null}
 

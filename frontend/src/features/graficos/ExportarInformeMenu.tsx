@@ -85,7 +85,7 @@ export function ExportarInformeMenu({
                 data-exportando={exportBusy ? "true" : undefined}
                 aria-haspopup="dialog"
                 aria-expanded={exportMenuOpen}
-                title={!canExportFinal ? "Revisa el estado del plan antes de exportar"
+                title={!canExportFinal ? "El estado del plan se revisa antes de exportar"
                   : coloresPendientes.length ? "Faltan colores: complétalos para exportar"
                   : isSharedReport ? "Exportar el informe compartido en PowerPoint" : "Exportar el reporte en PowerPoint o Word"}
               >
@@ -102,7 +102,7 @@ export function ExportarInformeMenu({
                     </span>
                     <div>
                       <strong>{isSharedReport ? "Exportar informe compartido" : "Exportar reporte"}</strong>
-                      <span>{isSharedReport ? "Genera el PPTX conjunto de todas las fuentes." : "Archivo final del informe."}</span>
+                      <span>{isSharedReport ? "PPTX conjunto de todas las fuentes." : "Archivo final del informe."}</span>
                     </div>
                   </div>
 

@@ -20,7 +20,7 @@ import { deriveSlideLibraryState } from "./v2/timeline/SlidePicker";
 
 const featureDir = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_ERROR =
-  "No pudimos consultar el catálogo de Gráficos. Revisa la conexión y recarga la aplicación para reintentar.";
+  "No pudimos consultar el catálogo de Gráficos. Se reintenta revisando la conexión y recargando la aplicación.";
 
 function read(relativePath: string): string {
   return fs.readFileSync(path.join(featureDir, relativePath), "utf8");
@@ -217,7 +217,7 @@ describe("bibliotecas de Gráficos degradadas L5", () => {
       "Sólo consulta",
     );
     expect(graficadorInspectorDisabledReason("error", "")).toBe(
-      "Revisa la conexión y recarga la aplicación para reintentar.",
+      "Se reintenta revisando la conexión y recargando la aplicación.",
     );
 
     for (const source of [graficadorPicker, slidePicker, hook]) {

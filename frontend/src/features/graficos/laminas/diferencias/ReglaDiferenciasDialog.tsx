@@ -204,7 +204,7 @@ function FormularioRegla({ respuesta, borrador, previa, onCambiar, onRestablecer
           <legend className="pulso-sig-eyebrow">Prueba</legend>
           <OpcionRadio<PruebaDiferencias> nombre={`${id}-prueba`} valor="rao_scott" actual={borrador.prueba} recomendada={propuesta.prueba === "rao_scott"}
             titulo={`Rao-Scott por ${borrador.conglomerado ?? "conglomerado"}`}
-            detalle="Usa el diseño: la varianza se calcula por conglomerado, dentro de cada estrato si lo hay."
+            detalle="Según el diseño: la varianza se calcula por conglomerado, dentro de cada estrato si lo hay."
             onElegir={(prueba) => onCambiar({ prueba, conglomerado: borrador.conglomerado ?? propuesta.conglomerado ?? columnas.conglomerado[0]?.valor ?? null })}>
             {borrador.prueba === "rao_scott" && (
               <div className="pulso-sig-columnas">

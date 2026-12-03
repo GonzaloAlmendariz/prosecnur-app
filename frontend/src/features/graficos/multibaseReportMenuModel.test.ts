@@ -86,7 +86,7 @@ describe("multibaseReportMenuPresentation", () => {
         base: "estudiantes",
         actor: "Estudiantes",
         status: "stale",
-        detail: "Los insumos cambiaron desde la última aprobación; vuelve a revisar y aprobar esta base.",
+        detail: "Los insumos cambiaron desde la última aprobación; debe revisarse y aprobarse de nuevo.",
       },
     ]);
     expect(model.detail).toBe("2 bases requieren revisión para el PPT conjunto");

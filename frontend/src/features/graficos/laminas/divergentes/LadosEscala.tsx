@@ -31,7 +31,7 @@ type Props = {
   respaldo: ReactNode;
 };
 
-const AYUDA = "Arrastra el asa (o usa las flechas) para decidir cuántos niveles van al lado negativo. Clic en el nivel central lo parte mitad a cada lado.";
+const AYUDA = "Cuántos niveles van al lado negativo se decide arrastrando el asa (o con las flechas). Clic en el nivel central lo parte mitad a cada lado.";
 const NOMBRE_LADO = { neg: "negativo", neu: "neutro, partido", pos: "positivo" } as const;
 
 export function LadosEscala({ id, graficador, scope, args, onCambio, respaldo }: Props) {

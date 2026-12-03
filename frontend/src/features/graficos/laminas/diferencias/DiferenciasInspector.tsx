@@ -70,7 +70,7 @@ export function DiferenciasInspector({ slideId, slot, encendido, cruce, etiqueta
   const estado: EstadoInspector = faltaRanura ? "error" : estadoInspector({ tieneCruce, encendido, carga: cargaRanura });
   const error = carga?.estado === "error"
     ? { code: carga.code, message: carga.message, error_id: carga.error_id }
-    : faltaRanura ? { code: "", message: "El cálculo de la lámina no trae este gráfico. Guarda el plan y vuelve a intentarlo.", error_id: null } : null;
+    : faltaRanura ? { code: "", message: "El cálculo de la lámina no trae este gráfico. Se guarda el plan y se vuelve a intentar.", error_id: null } : null;
   return (
     <DiferenciasInspectorVista
       estado={estado}

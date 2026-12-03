@@ -191,7 +191,7 @@ export function ReglaPreguntas({ rotulo, ayuda, graficador, args, valor, scope, 
           {limite && !cifra && <LimiteLamina limite={limite} />}
           {avisosFueraDelLimite(conteo.avisos, limite).map((a) => <span key={a} className="pulso-f6-dato-ayuda" role="note">{a}</span>)}
           {conteo.candidatas.length === 0 ? (
-            <EstadoVacio icono={<ListChecks size={16} />} titulo="Sin preguntas candidatas" descripcion="Revisa las bases, el indicador y los filtros." />
+            <EstadoVacio icono={<ListChecks size={16} />} titulo="Sin preguntas candidatas" descripcion="Bases, indicador y filtros por revisar." />
           ) : (
             <ListaCandidatas regla={reglaViva} filas={ordenadas} encendida={(t) => vista.temas.has(t)}
               marcas={marcasDeCorte(reglaViva, ordenadas)} reparto={reparto} rotuloMetrica={rotuloDeMetrica}

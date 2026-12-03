@@ -71,7 +71,7 @@ export function CapitulosHallazgos({ valor, modo, automatica, calificar, scope, 
         </span>
       </div>
       <span id={idAyuda} className="pulso-f6-ayuda-texto">
-        {automatica ? "Marca los que quedan y edita a partir de ellos." : "Pregunta, respuesta, texto y comparación de cada hallazgo."}
+        {automatica ? "Los marcados quedan; se edita a partir de ellos." : "Pregunta, respuesta, texto y comparación de cada hallazgo."}
       </span>
       {propuesta}
       {!automatica && completos === 0 && (

@@ -98,7 +98,7 @@ export function VistaComparar({ columnas, inventario, laminasResumen = 0, modo, 
               <span className="pulso-f6-tarjeta-chips is-en-linea">
                 {c.actual && <span className="pulso-f6-chip is-actual">Actual</span>}
                 {c.sobrantes > 0 && (
-                  <span className="pulso-f6-chip is-aviso">{c.sobrantes === 1 ? "Quita 1 gráfico" : `Quita ${c.sobrantes} gráficos`}</span>
+                  <span className="pulso-f6-chip is-aviso">{c.sobrantes === 1 ? "Sobra 1 gráfico" : `Sobran ${c.sobrantes} gráficos`}</span>
                 )}
               </span>
             )}

@@ -25,7 +25,7 @@ export function indicesSinCapitulos(slides: readonly Slide[]): IndiceSinCapitulo
     if (leerIndice(slide.payload).capitulos.some((c) => c.titulo.trim())) return [];
     return [{
       slideId: slide.id,
-      message: `${rotuloLamina(slide, i)} (Índice): no tiene capítulos y el informe no tiene separadores de capítulo. Escribe sus capítulos en el índice o agrega separadores al informe.`,
+      message: `${rotuloLamina(slide, i)} (Índice): no tiene capítulos y el informe no tiene separadores de capítulo. Sus capítulos se escriben en el índice o se agregan separadores al informe.`,
     }];
   });
 }

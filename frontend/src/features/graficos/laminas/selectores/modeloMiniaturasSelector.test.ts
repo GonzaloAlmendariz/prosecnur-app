@@ -145,7 +145,7 @@ describe("R5-1: la miniatura lleva lo que el gráfico necesita para dibujarse", 
     // Sin indicador en el estudio, el contraste no se dibujaría: no pide y lo dice.
     expect(laminasDelSelector(["p_slide_1_grafico:contraste"], DOS, SIN_INDICADOR, "g")).toEqual([]);
     expect(notasDelSelector(["p_slide_1_grafico:contraste"], DOS, SIN_INDICADOR)["p_slide_1_grafico:contraste"])
-      .toBe("Sin vista previa: marca qué respuestas suman el indicador.");
+      .toBe("Sin vista previa: faltan las respuestas que suman el indicador.");
     // El mapa de calor por cruce pide una pregunta y un cruce, no una lista: sin muestra, falta elegir preguntas.
     const conOpcionUnica: EstadoInventario = {
       estado: "listo",

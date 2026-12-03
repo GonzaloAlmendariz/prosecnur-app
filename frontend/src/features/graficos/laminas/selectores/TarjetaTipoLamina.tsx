@@ -82,7 +82,7 @@ export function TarjetaTipoLamina({
             {actual && <span className="pulso-f6-chip is-actual">Actual</span>}
             {sobrantes > 0 && (
               <span className="pulso-f6-chip is-aviso" title={sobrantes === 1 ? "El gráfico de esta lámina no tiene lugar en la nueva" : "Los gráficos de esta lámina no tienen lugar en la nueva"}>
-                {sobrantes === 1 ? "Quita 1 gráfico" : `Quita ${sobrantes} gráficos`}
+                {sobrantes === 1 ? "Sobra 1 gráfico" : `Sobran ${sobrantes} gráficos`}
               </span>
             )}
           </span>

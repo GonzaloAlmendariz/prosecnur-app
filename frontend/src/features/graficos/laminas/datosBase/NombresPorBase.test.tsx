@@ -30,6 +30,6 @@ describe("NombresPorBase", () => {
     expect(html).toMatch(/no tiene bases separadas/);
   });
   it("la nota del informe compartido es una nota con el texto del contrato", () => {
-    expect(renderToStaticMarkup(<NotaBaseCompartido />)).toMatch(/role="note".*En el informe compartido elige la base de esta variable\./);
+    expect(renderToStaticMarkup(<NotaBaseCompartido />)).toMatch(/role="note".*En el informe compartido se elige la base de esta variable\./);
   });
 });

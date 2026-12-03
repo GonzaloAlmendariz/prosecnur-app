@@ -187,7 +187,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
       panel={PANEL_SECCIONES_JSON}
       clave="f6-secciones-json"
       titulo="Exportar o importar secciones"
-      descripcion={`Archivo JSON con las partes del plan que elijas, ${compartir.nSecciones} de ${compartir.totalSecciones} incluidas.`}
+      descripcion={`Archivo JSON con las partes del plan elegidas, ${compartir.nSecciones} de ${compartir.totalSecciones} incluidas.`}
       icono={<FileJson size={18} aria-hidden="true" />}
       size="lg"
       alto="contenido"
@@ -335,7 +335,7 @@ function MenuMas({ undo, redo, compartir, vaciar, onIrEstilo, onDiferencias, dis
           </button>
           <button type="button" role="menuitem" data-pulso-abre-panel={PANEL_DIFERENCIAS_INFORME.id} onClick={item(onDiferencias)}>
             <Scale size={14} aria-hidden="true" />
-            <span>Diferencias del informe<small>Revisa las marcas de las láminas con cruce</small></span>
+            <span>Diferencias del informe<small>Marcas de las láminas con cruce</small></span>
           </button>
           {compartir.map((accion) => (
             <button key={accion.clave} type="button" role="menuitem" data-pulso-abre-panel={accion.panel.id} {...itemCompartir(accion)}>

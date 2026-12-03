@@ -209,7 +209,7 @@ export function mismosCortos(v: ValorTarjetas, filas: readonly FilaCorto[]): boo
 export function avisoCorto(f: FilaCorto, filas: readonly FilaCorto[]): string | null {
   const g = f.grupo.trim();
   const c = f.corto.trim();
-  if (!g && !c) return "Escribe el grupo y su rótulo corto.";
+  if (!g && !c) return "Faltan el grupo y su rótulo corto.";
   if (!g) return "Falta el grupo: no se usa.";
   if (!c) return "Falta el rótulo corto: no se usa.";
   const primera = filas.find((x) => x.grupo.trim() === g);

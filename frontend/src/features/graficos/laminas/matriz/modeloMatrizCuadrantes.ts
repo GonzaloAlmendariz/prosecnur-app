@@ -75,8 +75,8 @@ export function conNombre(args: Args, q: Cuadrante, valor: string): Record<strin
 /** Lo que falta para dibujar, en el orden en que se elige. */
 export function faltaEnMatriz(args: Args): string | null {
   const t = temasDe(args);
-  if (t.length < 2) return "Agrega al menos dos temas.";
+  if (t.length < 2) return "Faltan al menos dos temas.";
   if (t.some((x) => !x.x || !x.y)) return "Cada tema necesita su pregunta del eje horizontal y la del vertical.";
-  if (!corteDe(args, "x").length || !corteDe(args, "y").length) return "Marca qué respuestas suman cada eje.";
+  if (!corteDe(args, "x").length || !corteDe(args, "y").length) return "Faltan las respuestas que suman cada eje.";
   return null;
 }

@@ -75,7 +75,7 @@ describe("vista de la propuesta", () => {
     expect(conteoQuedan(2, 4)).toBe("2 de 4 quedan");
     expect(conteoQuedan(1, 4)).toBe("1 de 4 queda");
     expect(losElementos("p_slide_resumen_diferencias")).toBe("las filas");
-    expect(avisoNadaMarcado("p_slide_resumen_diferencias")).toBe("No marcaste ninguna fila. Marca al menos una para editarla.");
+    expect(avisoNadaMarcado("p_slide_resumen_diferencias")).toBe("Ninguna fila marcada: se marca al menos una para editarla.");
   });
 });
 
@@ -127,7 +127,7 @@ describe("de la propuesta al editor", () => {
 describe("avisos y firma", () => {
   it("los «no tiene texto» se dicen en uno, con cuántos; los demás sin el nombre de la lámina", () => {
     expect(avisosPropuesta(hallazgos)).toEqual([
-      '3 hallazgos no tienen texto propio. La lámina dice "respondió…" hasta que los escribas.',
+      '3 hallazgos no tienen texto propio. La lámina dice "respondió…" hasta que se escriban.',
       "El cruce «sexo» tiene grupos de menos de 30 casos.",
     ]);
     expect(avisosPropuesta(resumen)).toEqual([]);

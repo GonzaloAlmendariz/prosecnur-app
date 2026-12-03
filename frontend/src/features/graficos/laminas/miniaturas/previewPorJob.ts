@@ -117,7 +117,7 @@ export function crearCargaPreviewPorJob(deps: DepsPreviewPorJob) {
           const errorDominio = jobResultDomainError(datos);
           if (errorDominio) { rechazar(new ApiError(errorDominio.code, errorDominio.message)); return; }
           if (!datos || typeof datos !== "object" || !("file_id" in datos)) {
-            rechazar(new Error("La vista previa terminó sin resultado. Reintenta."));
+            rechazar(new Error("La vista previa terminó sin resultado. Se puede reintentar."));
             return;
           }
           // El job es de una lámina: un «100 %» entre el done y la imagen sería el mismo número que miente (ver arriba).
@@ -125,9 +125,9 @@ export function crearCargaPreviewPorJob(deps: DepsPreviewPorJob) {
           resolver(datos as PreviewSlideResponse);
           return;
         }
-        if (snap.status === "cancelled") { rechazar(new Error("La vista previa se canceló. Reintenta.")); return; }
+        if (snap.status === "cancelled") { rechazar(new Error("La vista previa se canceló. Se puede reintentar.")); return; }
         const detalle = typeof snap.error === "string" ? snap.error.trim() : "";
-        rechazar(new Error(detalle ? `No se pudo generar la vista previa: ${detalle}` : "No se pudo generar la vista previa. Reintenta."));
+        rechazar(new Error(detalle ? `No se pudo generar la vista previa: ${detalle}` : "No se pudo generar la vista previa. Se puede reintentar."));
       });
       // Si el poll terminó de forma síncrona (tests), `cerrar` ya corrió con `parar` nulo: pararlo ahora.
       if (terminado) detener();

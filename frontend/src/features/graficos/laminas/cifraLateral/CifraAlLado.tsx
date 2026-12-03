@@ -66,7 +66,7 @@ function CifraAlLadoEditor({ slide }: { slide: Slide }) {
         <span className="pulso-f6-dato-ayuda">
           {activa
             ? "Una respuesta del gráfico de la izquierda en grande. A la derecha, el gráfico con sus grupos bajo cada barra."
-            : "Cambia el gráfico de la izquierda por una cifra grande con su intervalo y su comparación."}
+            : "El gráfico de la izquierda se cambia por una cifra grande con su intervalo y su comparación."}
         </span>
       </div>
       {activa && falta && <span className="pulso-f6-dato-ayuda is-aviso" role="note" data-qa-geometry-member="">{falta} Mientras tanto la lámina sale con los dos gráficos.</span>}

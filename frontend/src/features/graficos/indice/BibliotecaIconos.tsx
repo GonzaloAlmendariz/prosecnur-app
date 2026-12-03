@@ -120,7 +120,7 @@ export function ContenidoBiblioteca({ panelProps, numero, titulo, actual, onCerr
         tituloEnfocable
         antetitulo={t.antetitulo}
         titulo={actual === null ? "Íconos del índice" : t.tituloDialogo}
-        subtitulo={actual === null ? "El índice no tiene capítulos: añade uno para elegir su ícono." : titulo ? `"${titulo}"` : t.sinTitulo}
+        subtitulo={actual === null ? "El índice no tiene capítulos: falta añadir uno para elegir su ícono." : titulo ? `"${titulo}"` : t.sinTitulo}
         onCerrar={onCerrar}
         etiquetaCerrar="Cerrar sin cambiar"
       />
@@ -191,7 +191,7 @@ export function ContenidoBiblioteca({ panelProps, numero, titulo, actual, onCerr
           ) : iconos.nombres === null ? (
             <CargaDeBloque label="Cargando íconos…" />
           ) : filtrados.length === 0 ? (
-            <p className="pulso-f6-iconos-estado" role="status">Ningún ícono se llama así. Prueba con otra palabra.</p>
+            <p className="pulso-f6-iconos-estado" role="status">Ningún ícono se llama así. Otra palabra podría coincidir.</p>
           ) : (
             <div className="pulso-f6-iconos-rejilla" data-qa-geometry-group="graficos/f6-iconos-rejilla" data-qa-geometry-contract="equal">
               {filtrados.map((n) => {

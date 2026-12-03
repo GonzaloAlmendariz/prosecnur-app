@@ -127,7 +127,7 @@ export function DetalleTipoLamina(props: Props) {
               {o.detalle && <small>{o.detalle}</small>}
             </label>
           ))}
-          <span id={idVariantes} className="pulso-sr-only">Cambia la composición de la lámina; el contenido no cambia.</span>
+          <span id={idVariantes} className="pulso-sr-only">La composición de la lámina cambia; el contenido no.</span>
         </fieldset>
       )}
 

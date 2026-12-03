@@ -38,10 +38,10 @@ export function CriterioPropuesta() {
       {destino ? (
         <Link className="pulso-f6-propuesta-enlace" replace
           to={{ pathname: location.pathname, search: conNivel(location.search, "foco", focoDeId(destino.id, destino.ranura)) }}>
-          Marca tus preguntas clave para que la propuesta se base en ellas
+          Marcar las preguntas clave para que la propuesta se base en ellas
         </Link>
       ) : (
-        <span className="pulso-f6-propuesta-criterio">Marca tus preguntas clave para que la propuesta se base en ellas.</span>
+        <span className="pulso-f6-propuesta-criterio">Las preguntas clave marcadas son la base de la propuesta.</span>
       )}
       <span className="pulso-f6-dato-ayuda">Se marcan en la tarjeta de cada gráfico, en Datos.</span>
     </div>

@@ -4,8 +4,9 @@
 // entrada). Así cada cambio es un solo paso deshacible y lo guarda el autosave de siempre, en la base activa o en el
 // borrador del informe compartido según el alcance (ADR 0040 §6.1: nada se copia entre bases).
 //
-// Procedencia derivada, no guardada (ADR 0094 §4): un ajuste es «Propio» cuando el plan guarda una clave cuyo valor
-// difiere del default; si no, «Del recetario». Elegir el valor del default o «Volver al recetario» borra la clave.
+// Procedencia derivada, no guardada (ADR 0094 §4): un ajuste es "Propio" cuando lo que sale difiere del valor del formato
+// aplicado o, si el formato no lo fija, del default. Elegir el valor del default borra la clave; "Volver" con un formato
+// aplicado repone el valor del formato (`volverAlFormato`).
 
 import type { ArgMetadata, PresetMetadata } from "../../../api/graficos";
 import type { WordFijado } from "../../../api/graficosWordFijado";
@@ -72,8 +73,28 @@ export function esDecision(presets: MapaPresets, preset: string, arg: string, po
   return tieneClave(presets, preset, arg) && !mismoValor(presets[preset][arg], porDefecto);
 }
 
-export function procedenciaArg(presets: MapaPresets, preset: string, arg: string, porDefecto: unknown): Procedencia {
-  return esDecision(presets, preset, arg, porDefecto) ? "propio" : "recetario";
+/**
+ * Lo que trae el formato aplicado para un arg, o el default si el formato no lo fija. Aplicar un formato funde sus presets
+ * en el plan (`estiloDePerfil` en store.ts), así que un valor igual al del formato no es una decisión del proyecto.
+ */
+export function referenciaDeArg(formato: MapaPresets | undefined, preset: string, arg: string, porDefecto: unknown): unknown {
+  const bloque = formato?.[preset];
+  return esRegistro(bloque) && Object.prototype.hasOwnProperty.call(bloque, arg) ? bloque[arg] : porDefecto;
+}
+
+/**
+ * "Propio" sólo si lo que sale difiere de la referencia: el valor del formato aplicado o, si el formato no lo fija, el
+ * default. Sin formato es lo mismo que `esDecision`.
+ */
+export function procedenciaArg(
+  presets: MapaPresets,
+  preset: string,
+  arg: string,
+  porDefecto: unknown,
+  formato?: MapaPresets,
+): Procedencia {
+  const sale = valorEfectivo(presets, preset, arg, porDefecto);
+  return mismoValor(sale, referenciaDeArg(formato, preset, arg, porDefecto)) ? "recetario" : "propio";
 }
 
 function conBloque(presets: MapaPresets, preset: string, bloque: Record<string, unknown>): MapaPresets {
@@ -105,6 +126,21 @@ export function sinArgs(presets: MapaPresets, preset: string, args: readonly str
   return conBloque(presets, preset, bloque);
 }
 
+/**
+ * "Volver" con un formato aplicado: cada arg que el formato fija recupera el valor del formato; el resto se borra, como
+ * en `sinArgs`. Sin formato es `sinArgs`.
+ */
+export function volverAlFormato(presets: MapaPresets, preset: string, args: readonly string[], formato?: MapaPresets): MapaPresets {
+  const delFormato = formato?.[preset];
+  if (!esRegistro(delFormato)) return sinArgs(presets, preset, args);
+  const bloque: Record<string, unknown> = { ...(esRegistro(presets[preset]) ? presets[preset] : {}) };
+  for (const arg of args) {
+    if (Object.prototype.hasOwnProperty.call(delFormato, arg)) bloque[arg] = delFormato[arg];
+    else delete bloque[arg];
+  }
+  return conBloque(presets, preset, bloque);
+}
+
 // --- Texto de la base (C48) ----------------------------------------------------------------------------------------
 
 /**
@@ -114,8 +150,8 @@ export function sinArgs(presets: MapaPresets, preset: string, args: readonly str
 export function errorFormato(formato: string): string | null {
   const marcadores = formato.match(/%s/g)?.length ?? 0;
   if (marcadores === 0) return "Falta %s: es donde va el conteo.";
-  if (marcadores > 1) return "Usa %s una sola vez.";
-  if (formato.replace(/%%/g, "").replace("%s", "").includes("%")) return "Un % suelto rompe el texto; escribe %% para un porcentaje.";
+  if (marcadores > 1) return "%s va una sola vez.";
+  if (formato.replace(/%%/g, "").replace("%s", "").includes("%")) return "Un % suelto rompe el texto; un porcentaje se escribe %%.";
   return null;
 }
 
@@ -163,14 +199,19 @@ export type TextoBase = {
   modificado: boolean;
 };
 
-export function textoBase(presets: MapaPresets, defaults: MapaPresets, meta: PresetMetadata | undefined): TextoBase {
+export function textoBase(
+  presets: MapaPresets,
+  defaults: MapaPresets,
+  meta: PresetMetadata | undefined,
+  delFormato?: MapaPresets,
+): TextoBase {
   const campo = (arg: string): CampoBase => {
     const porDefecto = defaultDeArg(defaults, meta, PRESET_BASE, arg);
     return {
       arg,
       valor: texto(valorEfectivo(presets, PRESET_BASE, arg, porDefecto)),
       porDefecto: texto(porDefecto),
-      procedencia: procedenciaArg(presets, PRESET_BASE, arg, porDefecto),
+      procedencia: procedenciaArg(presets, PRESET_BASE, arg, porDefecto, delFormato),
     };
   };
   const formato = campo(ARG_FORMATO);
@@ -209,7 +250,12 @@ export function acotarDecimales(value: unknown): number {
 }
 
 /** Familias que rotulan porcentajes, en el orden del catálogo (la clasificación la sirve el motor en `calculos`). */
-export function filasCalculos(catalogo: readonly PresetMetadata[], presets: MapaPresets, defaults: MapaPresets): FilaCalculo[] {
+export function filasCalculos(
+  catalogo: readonly PresetMetadata[],
+  presets: MapaPresets,
+  defaults: MapaPresets,
+  formato?: MapaPresets,
+): FilaCalculo[] {
   return catalogo
     .filter((p) => p.calculos?.familia_porcentaje)
     .map((p) => {
@@ -217,8 +263,8 @@ export function filasCalculos(catalogo: readonly PresetMetadata[], presets: Mapa
       const campoDecimales = p.calculos?.campo_decimales ?? "";
       const metodoDef = texto(defaultDeArg(defaults, p, p.name, ARG_METODO)) || METODO_ESTANDAR;
       const decDef = acotarDecimales(campoDecimales ? defaultDeArg(defaults, p, p.name, campoDecimales) : 0);
-      const metodoDecidido = admiteMetodo && esDecision(presets, p.name, ARG_METODO, metodoDef);
-      const decDecidido = !!campoDecimales && esDecision(presets, p.name, campoDecimales, decDef);
+      const metodoDecidido = admiteMetodo && procedenciaArg(presets, p.name, ARG_METODO, metodoDef, formato) === "propio";
+      const decDecidido = !!campoDecimales && procedenciaArg(presets, p.name, campoDecimales, decDef, formato) === "propio";
       return {
         preset: p.name,
         titulo: p.titulo_humano,
@@ -254,19 +300,24 @@ export function conDecimalesEnTodas(presets: MapaPresets, filas: readonly FilaCa
   return filas.reduce((acc, fila) => conDecimales(acc, fila, decimales), presets);
 }
 
-export function sinCalculos(presets: MapaPresets, fila: FilaCalculo): MapaPresets {
+export function sinCalculos(presets: MapaPresets, fila: FilaCalculo, formato?: MapaPresets): MapaPresets {
   const args = [ARG_METODO, ...(fila.campoDecimales ? [fila.campoDecimales] : [])];
-  return sinArgs(presets, fila.preset, args);
+  return volverAlFormato(presets, fila.preset, args, formato);
 }
 
 export type NotaRedondeo = { activa: boolean; porDefecto: boolean; procedencia: Procedencia };
 
-export function notaRedondeo(presets: MapaPresets, defaults: MapaPresets, meta: PresetMetadata | undefined): NotaRedondeo {
+export function notaRedondeo(
+  presets: MapaPresets,
+  defaults: MapaPresets,
+  meta: PresetMetadata | undefined,
+  formato?: MapaPresets,
+): NotaRedondeo {
   const porDefecto = defaultDeArg(defaults, meta, PRESET_BASE, ARG_NOTA) === true;
   return {
     activa: valorEfectivo(presets, PRESET_BASE, ARG_NOTA, porDefecto) === true,
     porDefecto,
-    procedencia: procedenciaArg(presets, PRESET_BASE, ARG_NOTA, porDefecto),
+    procedencia: procedenciaArg(presets, PRESET_BASE, ARG_NOTA, porDefecto, formato),
   };
 }
 
@@ -293,6 +344,19 @@ export function lineaVisualAplicada(scopeRules: Record<string, unknown>): string
   if (!esRegistro(global)) return null;
   const id = global.profile_id;
   return typeof id === "string" && id.trim() ? id.trim() : null;
+}
+
+/**
+ * Presets del formato aplicado, buscado por su `profile_id` entre los predefinidos y los guardados. Sin formato aplicado
+ * o sin encontrarlo (todavía cargando, o un guardado que ya no existe) devuelve `undefined` y manda el default.
+ */
+export function presetsDelFormatoAplicado(
+  aplicado: string | null,
+  formatos: readonly { scope_rules?: Record<string, unknown>; presets?: MapaPresets }[],
+): MapaPresets | undefined {
+  if (!aplicado) return undefined;
+  const formato = formatos.find((f) => lineaVisualAplicada(f.scope_rules ?? {}) === aplicado);
+  return formato && esRegistro(formato.presets) ? formato.presets : undefined;
 }
 
 // --- Word: lo que decide el recetario (C49, decisión 29) -----------------------------------------------------------

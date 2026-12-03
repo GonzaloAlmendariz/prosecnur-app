@@ -33,7 +33,7 @@ export function ColoresGrafico({ slideId, slot, valor, argsDelRegistro }: Props)
 }
 
 export const AYUDA_COLORES =
-  "Cambia la línea en la lámina y en el Word. Las series sin color propio toman, en orden, los colores libres de la paleta por defecto.";
+  "Se cambia la línea en la lámina y en el Word. Las series sin color propio toman, en orden, los colores libres de la paleta por defecto.";
 
 type ListaProps = { rotulo: string; filas: readonly ColorDeSerie[]; onElegir: (nombre: string, hex: string | null) => void };
 

@@ -14,7 +14,7 @@ export const AsaMazo = forwardRef<HTMLButtonElement, Props>(function AsaMazo({ e
       type="button"
       className={`pulso-f6-mazo-asa${className ? ` ${className}` : ""}`}
       aria-label={etiqueta}
-      title="Arrastra para cambiar el orden (o espacio y flechas)"
+      title="El orden se cambia arrastrando (o con espacio y flechas)"
     >
       <GripVertical size={14} aria-hidden="true" />
     </button>

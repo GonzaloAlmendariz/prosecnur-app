@@ -143,21 +143,21 @@ export function chartDataPreflightIssue(
   }
   if (contract.dataRequirement === "var_cruces_corte") {
     if (!isRecord(args)) {
-      return "configura la variable del indicador en la pestaña Datos";
+      return "falta configurar la variable del indicador en la pestaña Datos";
     }
     const varRef = args.var;
     const crucesRef = args.cruces;
     if (!isConfiguredRef(varRef)) {
-      return "configura la variable del indicador en la pestaña Datos";
+      return "falta configurar la variable del indicador en la pestaña Datos";
     }
     if (!isConfiguredRef(crucesRef)) {
-      return "configura la variable de agrupación (cruces) en la pestaña Datos";
+      return "falta configurar la variable de agrupación (cruces) en la pestaña Datos";
     }
     if (varRef.trim() === crucesRef.trim()) {
-      return "elige variables distintas para el indicador y la agrupación";
+      return "el indicador y la agrupación deben tener variables distintas";
     }
     if (configuredComparisonCodes(args.corte) === null) {
-      return "selecciona códigos de corte no vacíos, únicos y válidos en la pestaña Datos";
+      return "faltan códigos de corte no vacíos, únicos y válidos en la pestaña Datos";
     }
     return null;
   }

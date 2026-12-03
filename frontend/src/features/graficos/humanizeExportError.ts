@@ -37,7 +37,7 @@ export function humanizeGraficosExportError(raw: string, plan: PlanJson): Humani
   if (raw.includes(CODIGO_BORRADOR_STALE) || raw.includes(MENSAJE_CONFLICTO_BORRADOR)) {
     return {
       message: MENSAJE_CONFLICTO_BORRADOR,
-      hint: `Usa "${ACCION_RECARGAR_BORRADOR}" en el aviso y vuelve a exportar.`,
+      hint: `Se usa "${ACCION_RECARGAR_BORRADOR}" en el aviso y se vuelve a exportar.`,
       ...(detalle ? { detalle } : {}),
     };
   }
@@ -56,7 +56,7 @@ export function humanizeGraficosExportError(raw: string, plan: PlanJson): Humani
         ? `${nombrada.label}: su gráfico no se puede dibujar ${porque ? `porque ${porque}` : "como está configurado"}, y el informe se detuvo ahí.`
         : h.message,
       hint: generico
-        ? `Ábrela y revisa ${porque ? "ese ajuste en " : ""}su gráfico; en la tira de miniaturas aparece como "No se dibuja".`
+        ? `Falta revisar ${porque ? "ese ajuste en " : ""}su gráfico; en la tira de miniaturas aparece como "No se dibuja".`
         : h.hint,
       slideRef: nombrada,
       ...(detalle ? { detalle } : {}),
@@ -66,7 +66,7 @@ export function humanizeGraficosExportError(raw: string, plan: PlanJson): Humani
 }
 
 // Sin lámina nombrada no se pide «revisa la lámina indicada»: no hay ninguna indicada.
-const MENSAJE_SIN_PATRON = "No se pudo generar el informe. Vuelve a intentarlo.";
+const MENSAJE_SIN_PATRON = "No se pudo generar el informe. Se puede intentar de nuevo.";
 
 /** La lámina que el motor nombra en el error («Lámina 33 «…»: …», o «Sección 33» en el Word), si existe en el plan. */
 export function laminaNombrada(msg: string, plan: PlanJson): { id: string; label: string } | null {
@@ -98,7 +98,7 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
     const donde = culprit ? `${culprit.slideLabel}: un gráfico` : "Un gráfico";
     return {
       message: `${donde}${base} compara grupos de preguntas, pero los grupos quedaron sin el nombre de su tema.`,
-      hint: "Abre el gráfico y vuelve a armar los grupos de preguntas, poniéndole un tema a cada uno.",
+      hint: "Los grupos de preguntas se vuelven a armar en el gráfico, con un tema para cada uno.",
       slideRef: culprit ? { id: culprit.slideId, label: culprit.slideLabel } : undefined,
     };
   }
@@ -114,13 +114,13 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
     if (culprit) {
       return {
         message: `${culprit.slideLabel}: un gráfico quedó sin variable.`,
-        hint: "Abre la lámina, selecciona el espacio del gráfico y elige una variable.",
+        hint: "La variable se elige en el espacio del gráfico de la lámina.",
         slideRef: { id: culprit.slideId, label: culprit.slideLabel },
       };
     }
     return {
       message: "Algún gráfico del informe quedó sin variable.",
-      hint: "Revisa los espacios de gráfico de cada lámina: probablemente alguno quedó sin variable asignada.",
+      hint: "Falta revisar los espacios de gráfico de cada lámina: probablemente alguno quedó sin variable asignada.",
     };
   }
 
@@ -132,7 +132,7 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
     const where = culprit ? ` (usada en ${culprit.slideLabel})` : "";
     return {
       message: `La variable "${objName}" no existe en los datos cargados${where}.`,
-      hint: "Puede que la hayas renombrado en la carga o que se llame distinto en el formulario. Cámbiala en el gráfico afectado.",
+      hint: "Puede que se haya renombrado en la carga o que se llame distinto en el formulario. Se cambia en el gráfico afectado.",
       slideRef: culprit ? { id: culprit.slideId, label: culprit.slideLabel } : undefined,
     };
   }
@@ -141,7 +141,7 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (/non-numeric argument to binary operator/.test(msg)) {
     return {
       message: "Un gráfico que necesita números (media, rango, diagrama de caja) usa una variable que no es numérica.",
-      hint: "Revisa los gráficos numéricos del informe: la variable tiene que ser un número entero o decimal.",
+      hint: "Falta revisar los gráficos numéricos del informe: la variable tiene que ser un número entero o decimal.",
     };
   }
 
@@ -150,7 +150,7 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (unknownGrafMatch) {
     return {
       message: "El informe usa un tipo de gráfico que esta versión de Prosecnur no reconoce.",
-      hint: "Probablemente importaste un plan de una versión más nueva. Actualiza la aplicación o quita ese gráfico del informe.",
+      hint: "Probablemente se importó un plan de una versión más nueva. Se actualiza la aplicación o se quita ese gráfico del informe.",
     };
   }
 
@@ -158,7 +158,7 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (/zero-length|needs at least|no cases in data|empty/i.test(msg)) {
     return {
       message: "Un gráfico quedó sin datos después de aplicar los filtros.",
-      hint: "Revisa los filtros o el cruce del gráfico: probablemente dejan un subconjunto vacío.",
+      hint: "Falta revisar los filtros o el cruce del gráfico: probablemente dejan un subconjunto vacío.",
     };
   }
 
@@ -167,7 +167,7 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (iconMissingMatch) {
     return {
       message: "Un ícono del informe ya no está disponible en el catálogo.",
-      hint: "Vuelve a elegir un ícono en Configuración global → Íconos, o deja el campo en (ninguno) para exportar sin ícono.",
+      hint: "El ícono se vuelve a elegir en Configuración global → Íconos, o el campo se deja en (ninguno) para exportar sin ícono.",
     };
   }
 
@@ -177,14 +177,14 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (iconRequiredMatch) {
     return {
       message: `Una lámina "${labelForSlideType(iconRequiredMatch[1])}" necesita un ícono.`,
-      hint: "Selecciona un PNG en Configuración global → Íconos. En las láminas de población puedes dejarlo en (ninguno), pero esta plantilla lo requiere.",
+      hint: "Falta un PNG en Configuración global → Íconos. En las láminas de población puede quedar en (ninguno), pero esta plantilla lo requiere.",
     };
   }
 
   if (/icono['"`]?\s+debe ser.*ppt_element|['"`]icono['"`]\s+debe ser.*ppt_element/i.test(msg)) {
     return {
       message: "Una lámina tiene un ícono vacío o inválido.",
-      hint: "Deja el campo en (ninguno) para exportar sin ícono, o selecciona un PNG subido en Configuración global → Íconos.",
+      hint: "El campo se deja en (ninguno) para exportar sin ícono, o se selecciona un PNG subido en Configuración global → Íconos.",
     };
   }
 

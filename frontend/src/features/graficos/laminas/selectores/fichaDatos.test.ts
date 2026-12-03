@@ -47,7 +47,7 @@ describe("cruzarConEstudio", () => {
     // ADR 0137 fase 2: ningún graficador del catálogo pide «varios» por sí solo; el `usa` va escrito.
     const c = cruzarConEstudio({ pregunta: ["opcion_unica"], publicos: "varios", padron: false, cruce: false }, ARTE);
     expect(c.alcanza).toBe(false);
-    expect(c.faltas).toEqual(["Usa dos públicos o más y solo Docentes tiene preguntas de opción única."]);
+    expect(c.faltas).toEqual(["Requiere dos públicos o más y solo Docentes tiene preguntas de opción única."]);
     expect(c.resumen).toBe("5 preguntas de opción única en Docentes");
   });
 
@@ -59,7 +59,7 @@ describe("cruzarConEstudio", () => {
 
   it("la cobertura pide padrón: sin ninguno declarado, o los públicos que faltan", () => {
     const usa = usaDeGrafico("p_cobertura")!;
-    expect(cruzarConEstudio(usa, ARTE).faltas).toEqual(["Usa padrón y ningún público lo tiene declarado."]);
+    expect(cruzarConEstudio(usa, ARTE).faltas).toEqual(["Requiere padrón y ningún público lo tiene declarado."]);
     const conUno = [publico("Docentes", 115, { escala: 73 }, 400), ...ARTE.slice(1)];
     expect(cruzarConEstudio(usa, conUno).faltas).toEqual(["Falta el padrón de Estudiantes y Administrativos."]);
     expect(cruzarConEstudio(usa, conUno).resumen).toBe("73 preguntas en Docentes, 62 en Estudiantes, 24 en Administrativos");

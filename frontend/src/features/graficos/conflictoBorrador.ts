@@ -19,10 +19,10 @@ import { usePlanStore } from "./store";
 export const CODIGO_BORRADOR_STALE = "E_GRAFICOS_CONSOLIDADO_DRAFT_STALE";
 
 const MENSAJE_QUE_PASO = "Otra pestaña o persona guardó el informe compartido.";
-const MENSAJE_QUE_HACER = "Recarga para ver la versión guardada; tus cambios sin guardar de esta pestaña se perderán.";
+const MENSAJE_QUE_HACER = "Al recargar se ve la versión guardada; los cambios sin guardar de esta pestaña se perderán.";
 export const MENSAJE_CONFLICTO_BORRADOR = `${MENSAJE_QUE_PASO} ${MENSAJE_QUE_HACER}`;
 export const ACCION_RECARGAR_BORRADOR = "Recargar el informe compartido";
-export const MENSAJE_RECARGA_FALLIDA = "No se pudo recargar el informe compartido. Vuelve a intentarlo.";
+export const MENSAJE_RECARGA_FALLIDA = "No se pudo recargar el informe compartido. Se puede intentar de nuevo.";
 
 /** Error con el que fallan todos los guardados del compartido mientras hay conflicto. Su `message` ya es el de la casa. */
 export class ConflictoBorradorError extends Error {

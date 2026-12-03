@@ -122,8 +122,8 @@ export function avisosPropuesta(p: PropuestaResumen): string[] {
   const out: string[] = [];
   if (p.tipo === "p_slide_hallazgos") {
     const sin = p.capitulos.reduce((n, c) => n + c.cifras.filter((h) => !h.texto).length, 0);
-    if (sin === 1) out.push('1 hallazgo no tiene texto propio. La lámina dice "respondió…" hasta que lo escribas.');
-    else if (sin > 1) out.push(`${formatoConteo(sin)} hallazgos no tienen texto propio. La lámina dice "respondió…" hasta que los escribas.`);
+    if (sin === 1) out.push('1 hallazgo no tiene texto propio. La lámina dice "respondió…" hasta que se escriba.');
+    else if (sin > 1) out.push(`${formatoConteo(sin)} hallazgos no tienen texto propio. La lámina dice "respondió…" hasta que se escriban.`);
   }
   for (const a of p.avisos) {
     if (SIN_TEXTO.test(a)) continue;
@@ -153,8 +153,8 @@ export const losElementos = (tipo: PropuestaResumen["tipo"]): string =>
 /** El aviso de quien desmarcó todo y quiere editar. */
 export const avisoNadaMarcado = (tipo: PropuestaResumen["tipo"]): string =>
   tipo === "p_slide_resumen_diferencias"
-    ? "No marcaste ninguna fila. Marca al menos una para editarla."
-    : "No marcaste ningún hallazgo. Marca al menos uno para editarlo.";
+    ? "Ninguna fila marcada: se marca al menos una para editarla."
+    : "Ningún hallazgo marcado: se marca al menos uno para editarlo.";
 
 /** La firma de lo que decide la propuesta (los cruces, los topes, el modo, la base…), con las claves en orden. */
 export function firmaLamina(slide: { id: string; tipo: string; payload: Record<string, unknown> }): string {
@@ -166,5 +166,5 @@ export function firmaLamina(slide: { id: string; tipo: string; payload: Record<s
 export const firmaClaves = (claves: readonly string[]): string => JSON.stringify([...claves].sort());
 
 /** El criterio con que el motor elige los hallazgos, en palabras de analista (H14). */
-export const CRITERIO_CON_CLAVES = "Por capítulo: la diferencia más fuerte entre grupos y una cifra de tus preguntas clave.";
+export const CRITERIO_CON_CLAVES = "Por capítulo: la diferencia más fuerte entre grupos y una cifra de las preguntas clave.";
 export const CRITERIO_SIN_CLAVES = "Sin preguntas clave, el motor elige por capítulo la diferencia más fuerte y la cifra más lejos del 50 %.";

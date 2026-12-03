@@ -99,7 +99,7 @@ describe("W2-8 Contenido del índice", () => {
     expect(borradorVigente(borrador, "otra", firmaIndice(indice.payload))).toBeNull();
     const html = pintarVista(vigente ?? leerIndice(indice.payload), plan);
     expect(html).toContain('value="Perfil: base"');
-    expect(html).toContain("Quita el signo para guardar el índice");
+    expect(html).toContain("Para guardar el índice se quita el signo");
   });
 
   it("un índice sin capítulos contiene su vacío y deshabilita «Tomar» con motivo si el informe no tiene capítulos", () => {

@@ -79,7 +79,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
   const corte = corteGuardado(args.corte);
   const conPreguntas = temas.some((t) => t.vars.length > 0);
   if (conPreguntas && !escala.length) problemas.push("Las preguntas no comparten respuestas: no hay un indicador que sirva para todas.");
-  else if (escala.length && !corte.length) problemas.push("Marca qué respuestas suman el indicador.");
+  else if (escala.length && !corte.length) problemas.push("Faltan las respuestas que suman el indicador.");
   const fueraDeEscala = escala.length ? corte.filter((c) => !escala.some((o) => o.codigo === c)) : [];
   if (fueraDeEscala.length) problemas.push(`El indicador marca códigos que no están en todas las preguntas: ${fueraDeEscala.join(", ")}.`);
 

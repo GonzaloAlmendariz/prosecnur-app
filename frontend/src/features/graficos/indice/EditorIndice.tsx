@@ -137,7 +137,7 @@ export function EditorIndiceVista({ indice, estructura, onAplicar: aplicar, onAb
           <AlertTriangle size={14} aria-hidden="true" />
           <span>
             El índice no coincide con los {capitulosInforme} {capitulosInforme === 1 ? "capítulo" : "capítulos"} del informe. No se
-            cambia solo: tómalos si quieres que lo refleje y edítalo después.
+            cambia solo: para que lo refleje, se toman los capítulos del informe y después se edita.
           </span>
         </p>
       )}
@@ -174,11 +174,11 @@ export function EditorIndiceVista({ indice, estructura, onAplicar: aplicar, onAb
           titulo={capitulosInforme > 0 ? "Sin capítulos propios" : "Ni el índice ni el informe tienen capítulos"}
           descripcion={capitulosInforme > 0
             ? "El índice sale con los capítulos del informe. Tómalos para editarlos."
-            : "Agrega separadores de capítulo al informe o escribe aquí los del índice."}
+            : "Los separadores de capítulo se agregan al informe o se escriben aquí, en el índice."}
         />
       ) : (
         <>
-          <span className="pulso-f6-ayuda-texto" id={idAyuda}>Usa Alt + ↑/↓ sobre un capítulo para moverlo.</span>
+          <span className="pulso-f6-ayuda-texto" id={idAyuda}>Un capítulo se mueve con Alt + ↑/↓.</span>
           <ol className="pulso-f6-indice-lista" aria-describedby={idAyuda} data-qa-geometry-group="graficos/f6-indice-capitulos" data-qa-geometry-contract="intrinsic">
             {indice.capitulos.map((c, i) => {
               const nombre = c.titulo.trim() || "Capítulo sin título";

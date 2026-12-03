@@ -295,7 +295,7 @@ export default function GraficadorPicker({
                   Biblioteca de graficadores
                 </span>
                 <Dialog.Title className="pulso-graficador-library-title">
-                  Elige el tipo de gráfico
+                  Tipo de gráfico
                 </Dialog.Title>
                 <Dialog.Description className="pulso-graficador-library-description">
                   {onPick
@@ -474,10 +474,10 @@ export default function GraficadorPicker({
                             {generated
                               ? GENERATED_INSERTION_UNAVAILABLE
                               : !onPick
-                                ? "Abre un espacio para insertar"
+                                ? "Sin espacio abierto para insertar"
                                 : canInsert
                                   ? "Doble clic para insertar"
-                                  : "Revisa el requisito"}
+                                  : "Requisito pendiente"}
                           </span>
                           {selected && (
                             <span className="pulso-graficador-library-card-selected">
@@ -718,7 +718,7 @@ function GraficadorInspector({
             <p>
               {generated
                 ? `${GENERATED_INSERTION_UNAVAILABLE} El catálogo conserva este modelo para consulta.`
-                : "Después de insertar, elige las variables y ajusta los datos en este espacio."}
+                : "Después de insertar, las variables se eligen y los datos se ajustan en este espacio."}
             </p>
           </div>
         </section>
@@ -829,7 +829,7 @@ export function graficadorAvailabilityLabel(
 function catalogDescription(count: number, loading: boolean, error: string): string {
   if (loading && count === 0) return "Cargando el inventario del proyecto.";
   if (error && count === 0) return "No se pudo consultar el inventario del proyecto.";
-  return `${count} ${count === 1 ? "modelo en el catálogo" : "modelos en el catálogo"}. Compara su forma antes de insertar.`;
+  return `${count} ${count === 1 ? "modelo en el catálogo" : "modelos en el catálogo"}. Su forma se compara antes de insertar.`;
 }
 
 export function deriveGraficadorLibraryState(
@@ -872,7 +872,7 @@ function graficadorGalleryStateDetail(
     case "empty":
       return "El catálogo no devolvió modelos de graficador.";
     case "no-results":
-      return "Prueba otra búsqueda o vuelve a Todos.";
+      return "Otra búsqueda o la familia Todos.";
   }
 }
 
@@ -901,7 +901,7 @@ function inspectorEmptyTitle(state: GraficadorLibraryState): string {
     case "no-results":
       return "No hay una selección visible";
     default:
-      return "Selecciona un modelo";
+      return "Sin modelo seleccionado";
   }
 }
 
@@ -910,13 +910,13 @@ function inspectorEmptyDetail(state: GraficadorLibraryState): string {
     case "loading":
       return "La vista previa aparecerá cuando termine la carga.";
     case "error":
-      return "Revisa la conexión y recarga la aplicación para reintentar.";
+      return "Se reintenta revisando la conexión y recargando la aplicación.";
     case "empty":
       return "El marco se mantiene listo para cuando exista inventario.";
     case "no-results":
-      return "Cambia la búsqueda o la familia para volver a comparar.";
+      return "Con otra búsqueda u otra familia se vuelve a comparar.";
     default:
-      return "Revisa su forma y requisitos antes de insertarlo.";
+      return "Su forma y sus requisitos se revisan antes de insertarlo.";
   }
 }
 
@@ -929,13 +929,13 @@ export function graficadorInspectorDisabledReason(
     case "loading":
       return "La inserción se habilitará cuando termine la carga.";
     case "error":
-      return "Revisa la conexión y recarga la aplicación para reintentar.";
+      return "Se reintenta revisando la conexión y recargando la aplicación.";
     case "empty":
       return "No hay modelos disponibles para insertar.";
     case "no-results":
-      return "Cambia la búsqueda o la familia para elegir un modelo.";
+      return "Con otra búsqueda u otra familia se elige un modelo.";
     default:
-      return "Selecciona un modelo para habilitar la inserción.";
+      return "La inserción se habilita al seleccionar un modelo.";
   }
 }
 

@@ -76,9 +76,9 @@ export function avisoGrupo(filas: readonly GrupoLista[], indice: number, delMapa
   const sinPreguntas = f.preguntas.length === 0;
   if (sinRotulo && sinPreguntas) return "Falta el rótulo y las preguntas: no sale.";
   if (sinRotulo) return "Falta el rótulo: no sale.";
-  if (sinPreguntas) return "Marca al menos una pregunta: no sale.";
+  if (sinPreguntas) return "Sin pregunta marcada: no sale.";
   if (rotuloRepetido(filas, indice)) return "Otra fila ya tiene este rótulo: no sale.";
-  if (preguntasFuera(f, delMapa).length) return "Tiene una pregunta que el mapa ya no lee. Quítala para que la fila salga.";
+  if (preguntasFuera(f, delMapa).length) return "Tiene una pregunta que el mapa ya no lee. Si se quita, la fila sale.";
   const previa = f.preguntas.map((p) => grupoConPregunta(filas.slice(0, indice), -1, p)).find(Boolean);
   if (previa) return `Comparte una pregunta con “${previa.rotulo.trim() || "otra fila"}”: no sale.`;
   return null;

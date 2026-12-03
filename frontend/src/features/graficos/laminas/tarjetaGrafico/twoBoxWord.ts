@@ -21,7 +21,7 @@ const registro = (v: unknown): Registro => (v && typeof v === "object" && !Array
 /** La clave que sólo lee el Word. */
 export const CLAVE_SOLO_WORD = "word_barra_extra";
 
-export const NOTA_WORD_IGUAL = "El Word usa la misma barra extra que el PPT salvo que la cambies aquí.";
+export const NOTA_WORD_IGUAL = "El Word usa la misma barra extra que el PPT salvo que se cambie aquí.";
 export const NOTA_WORD_PROPIA = "Este gráfico lleva en el Word una barra extra distinta de la del PPT; la lámina no cambia.";
 
 export type BarraExtraWord = {

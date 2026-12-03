@@ -224,7 +224,7 @@ export function cambioDeModo(
     const conTotal = total !== null && total > 0;
     const denominador = conTotal ? total : suma;
     if (!(denominador > 0)) {
-      return { filas: filas.map((f) => ({ ...f, valor: null })), total: null, aviso: "Los conteos suman 0: no hay % que calcular. Teclea los porcentajes." };
+      return { filas: filas.map((f) => ({ ...f, valor: null })), total: null, aviso: "Los conteos suman 0: no hay % que calcular. Falta teclear los porcentajes." };
     }
     return {
       filas: filas.map((f) => ({ ...f, valor: f.valor === null ? null : redondear((100 * f.valor) / denominador, 1) })),
@@ -237,6 +237,6 @@ export function cambioDeModo(
   return {
     filas: filas.map((f) => ({ ...f, valor: null })),
     total,
-    aviso: "Sin total, los % no se pueden pasar a casos: las celdas quedan vacías. Escribe el total y los conteos.",
+    aviso: "Sin total, los % no se pueden pasar a casos: las celdas quedan vacías. Falta escribir el total y los conteos.",
   };
 }

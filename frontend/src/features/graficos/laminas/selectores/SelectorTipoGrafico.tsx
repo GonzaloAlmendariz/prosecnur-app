@@ -95,7 +95,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const bloqueoDe = ({ meta: g }: EntradaGrafico): string | null => {
     if (canInsertGraficador(g, dimOk)) {
       const encaje = encajeEnRanura(g.name, slot);
-      return encaje.cabe ? null : encaje.corto ?? encaje.nota ?? "No va en esta ranura";
+      return encaje.cabe ? null : encaje.corto ?? encaje.nota ?? "No va en este espacio";
     }
     return g.disabled_reason?.trim() || graficadorAvailabilityLabel(g, dimOk);
   };
@@ -130,9 +130,9 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
 
   const sinRanura = !slide || !slot;
   const vacio = sinRanura
-    ? "Esta lámina no lleva gráficos: elige otra composición en Tipo de lámina."
+    ? "Esta lámina no lleva gráficos: otra composición se elige en Tipo de lámina."
     : loading && !registry ? "cargando"
-    : error && !registry ? "No se pudo leer el catálogo de gráficos. Cierra y vuelve a intentarlo."
+    : error && !registry ? "No se pudo leer el catálogo de gráficos. Se puede cerrar y volver a intentar."
     : lista.length === 0 ? "Esta familia no tiene gráficos en este estudio."
     : null;
 
@@ -227,7 +227,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
           nombre={nombreDe(candidato)}
           descripcion={varianteGrafico(versionCandidata)?.descripcion ?? candidato.descripcion}
           version={candidato.versiones.find((v) => v.id === versionCandidata)?.nombre ?? null}
-          ranura={rotuloRanura && slots.length > 1 ? `el ${rotuloRanura}` : "esta ranura"}
+          ranura={rotuloRanura && slots.length > 1 ? `el ${rotuloRanura}` : "este espacio"}
           encaje={encajeEnRanura(candidato.meta.name, slot)}
           bloqueo={canInsertGraficador(candidato.meta, dimOk) ? null : bloqueoDe(candidato)}
           esActual={versionCandidata === entradaActual}

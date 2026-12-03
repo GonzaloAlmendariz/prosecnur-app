@@ -21,7 +21,7 @@ export function AvisoCambio({ id, sobrantes, textos, confirmando, nombreGrafico,
     <div className="pulso-f6-aviso-cambio" id={id} role={confirmando ? "alert" : undefined} data-entra="sube">
       <strong>
         <AlertTriangle size={14} aria-hidden="true" />{" "}
-        {confirmando ? "Confirma el cambio: esto no pasa a la lámina nueva" : "Al cambiar, esto no pasa a la lámina nueva"}
+        {confirmando ? "Cambio por confirmar: esto no pasa a la lámina nueva" : "Al cambiar, esto no pasa a la lámina nueva"}
       </strong>
       <ul>
         {sobrantes.map((g) => (
@@ -29,7 +29,7 @@ export function AvisoCambio({ id, sobrantes, textos, confirmando, nombreGrafico,
         ))}
         {textos.map((t) => <li key={t}>Texto “{nombreCampo(t)}”</li>)}
       </ul>
-      <span>Los demás gráficos se conservan. Puedes deshacerlo después.</span>
+      <span>Los demás gráficos se conservan. Se puede deshacer después.</span>
     </div>
   );
 }

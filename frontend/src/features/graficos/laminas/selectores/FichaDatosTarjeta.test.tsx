@@ -64,8 +64,8 @@ describe("FichaDatosTarjeta", () => {
 
   it("dice qué falta en una línea sin bloquear nada", () => {
     act(() => root.render(<FichaDatosTarjeta usa={usaDeGrafico("p_cobertura")!} inventario={LISTO} />));
-    expect([...host.querySelectorAll("[data-falta]")].map((p) => p.textContent)).toEqual(["Usa padrón y ningún público lo tiene declarado."]);
-    expect(fila("publicos")!.querySelector("[data-padron]")?.textContent).toBe("Usa padrón");
+    expect([...host.querySelectorAll("[data-falta]")].map((p) => p.textContent)).toEqual(["Requiere padrón y ningún público lo tiene declarado."]);
+    expect(fila("publicos")!.querySelector("[data-padron]")?.textContent).toBe("Requiere padrón");
   });
 
   it("en carga muestra el bloque del kit y en error el aviso con el detalle", () => {

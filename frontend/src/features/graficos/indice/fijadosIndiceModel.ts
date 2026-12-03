@@ -95,7 +95,7 @@ export function lineasFijadasIndice(slide: Pick<Slide, "payload">, args: readonl
         sinEfecto: false,
         motivo: 'Fijo por diseño: el ícono de cada capítulo se elige arriba, uno por uno ("Sin ícono" quita el de un capítulo).',
         nota: oculta
-          ? 'El proyecto guarda "no mostrar íconos": el motor lo respeta y quita todos los íconos de la lista, aunque elijas uno arriba.'
+          ? 'El proyecto guarda "no mostrar íconos": el motor lo respeta y quita todos los íconos de la lista, aunque se elija uno arriba.'
           : null,
       };
     }

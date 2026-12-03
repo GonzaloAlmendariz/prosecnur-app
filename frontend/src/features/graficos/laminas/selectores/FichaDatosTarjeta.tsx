@@ -64,7 +64,7 @@ export function FichaDatosTarjeta({ usa, inventario, grupo, difiere }: Props) {
           <dt>Públicos</dt>
           <dd>
             <span className="pulso-f6-datos-cuantos" data-publicos={usa.publicos}>{ROTULO_PUBLICOS[usa.publicos]}</span>
-            {usa.padron && <span className="pulso-f6-chip pulso-f6-dato-chip is-secundario" data-padron="">Usa padrón</span>}
+            {usa.padron && <span className="pulso-f6-chip pulso-f6-dato-chip is-secundario" data-padron="">Requiere padrón</span>}
             {cruce && cruce.publicos.length > 0 && (
               // R5-9 (C1): los públicos son un grupo intrínseco; cada chip mide lo que su nombre y su n.
               <ul className="pulso-f6-datos-chips" aria-label="Públicos del estudio"

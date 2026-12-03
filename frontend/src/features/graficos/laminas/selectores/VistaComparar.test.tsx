@@ -50,7 +50,7 @@ describe("VistaComparar", () => {
     expect(grupo.querySelectorAll(":scope > [data-qa-geometry-member]")).toHaveLength(2);
     expect(host.querySelectorAll("[data-hueco-miniatura]")).toHaveLength(2);
     expect(host.querySelectorAll("[data-ficha-datos]")).toHaveLength(1);
-    expect(host.textContent).toContain("Quita 1 gráfico");
+    expect(host.textContent).toContain("Sobra 1 gráfico");
     expect(document.activeElement?.textContent).toBe("Comparar");
     const usar = [...host.querySelectorAll<HTMLButtonElement>("[data-usar-comparada]")];
     // S5: el verbo sigue al modo.

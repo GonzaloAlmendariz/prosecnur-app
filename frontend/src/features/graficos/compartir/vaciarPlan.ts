@@ -17,7 +17,7 @@ export type ItemVaciarMenu = { etiqueta: string; detalle: string; habilitado: bo
 export function itemVaciarMenu(d: Disponibilidad): ItemVaciarMenu {
   return {
     etiqueta: "Vaciar el plan…",
-    detalle: d.habilitado ? "Quita todas las láminas; pide confirmación y se deshace" : d.motivo,
+    detalle: d.habilitado ? "Se quitan todas las láminas, con confirmación; se deshace" : d.motivo,
     habilitado: d.habilitado,
   };
 }

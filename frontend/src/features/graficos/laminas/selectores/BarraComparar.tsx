@@ -21,7 +21,7 @@ export function BarraComparar({ marcadas, onVer }: Props) {
         variant={lista ? "primary" : "secondary"}
         size="sm"
         aria-disabled={!lista || undefined}
-        title={lista ? undefined : "Marca otra lámina para comparar"}
+        title={lista ? undefined : "Sin otra lámina marcada para comparar"}
         onClick={() => { if (lista) onVer(); }}
         data-ver-comparacion=""
       >

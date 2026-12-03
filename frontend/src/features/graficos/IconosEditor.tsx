@@ -109,7 +109,7 @@ export function IconosEditor() {
             <Upload size={20} />
           </span>
           <span className="pulso-gv2-iconos-drop-copy">
-            <strong>{uploading ? "Subiendo…" : "Arrastra tus PNG aquí o elige archivos"}</strong>
+            <strong>{uploading ? "Subiendo…" : "Arrastrar PNG aquí o elegir archivos"}</strong>
             <small>Con fondo transparente, bordes limpios y unos 500 × 500 px.</small>
           </span>
         <input

@@ -77,7 +77,7 @@ describe("Públicos que se comparan", () => {
     expect(rotulo?.querySelector("button[aria-label]")).toBeTruthy();
     expect(selects().map((s) => s.value)).toEqual(["docentes", "estudiantes", ""]);
     // Sin temas y con el par elegido, el motor empareja las comunes: no pide temas.
-    expect(host.textContent).not.toContain("Agrega al menos un tema.");
+    expect(host.textContent).not.toContain("Falta al menos un tema.");
 
     elegir(selects()[1], "administrativos");
     expect(patches.at(-1)).toEqual({ bases: ["docentes", "administrativos"] });

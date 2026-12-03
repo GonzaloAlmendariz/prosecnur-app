@@ -18,7 +18,7 @@ export type CuerpoPreviaWord =
   | { tipo: "paginas" };
 
 const MENSAJE_ERROR = "No se pudo generar el Word.";
-export const MENSAJE_SIN_PAGINAS = "La conversión no devolvió páginas. Abre el Word exportado para revisarlo.";
+export const MENSAJE_SIN_PAGINAS = "La conversión no devolvió páginas. El Word exportado se abre para revisarlo.";
 
 /** La causa que impide generar, en el mismo orden que `motivoSinVistaPrevia`: sin base preparada no hay Word. */
 export function causaSinPrevia(prepOk: boolean, laminas: number): CausaSinPrevia | null {

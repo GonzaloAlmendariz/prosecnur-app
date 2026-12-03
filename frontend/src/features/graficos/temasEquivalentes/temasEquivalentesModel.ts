@@ -138,7 +138,7 @@ export function faltaEnBrechaBases(
   const validas = basesValidas(bases);
   if (!validas) out.push(temasDelPar ? "Faltan de dos a cuatro públicos que se comparan." : "Faltan de dos a cuatro bases que se comparan.");
   // En el contraste entre públicos, sin temas el motor empareja las preguntas comunes de las bases (graficos_dumbbell_auto.R).
-  if (!temas.length && !(temasDelPar && validas)) out.push("Agrega al menos un tema.");
+  if (!temas.length && !(temasDelPar && validas)) out.push("Falta al menos un tema.");
   if (validas) {
     temas.forEach((t, i) => {
       const fuentes = t.vars.map((r) => parseVarRef(r).source ?? "");
@@ -156,7 +156,7 @@ export function faltaEnBrechaBases(
 export function faltaEnSerie(temas: readonly TemaPublicos[], periodos: readonly string[], variables: readonly VarWithSource[]): string[] {
   const out: string[] = [];
   if (periodos.length < 2) out.push("La serie necesita al menos dos mediciones (una base por periodo).");
-  if (!temas.length) out.push("Agrega al menos un tema.");
+  if (!temas.length) out.push("Falta al menos un tema.");
   temas.forEach((t, i) => {
     const fuentes = new Set(t.vars.map((r) => parseVarRef(r).source ?? ""));
     const faltan = periodos.filter((p) => !fuentes.has(p));

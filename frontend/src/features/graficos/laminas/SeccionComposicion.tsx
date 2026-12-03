@@ -87,7 +87,7 @@ export function SeccionComposicion({ slide, lamina, ranura }: Props) {
               <span>{o.label}</span>
               {o.detalle && <small>{o.detalle}</small>}
               {o.valor === variantes.defecto && (
-                <span className="pulso-f6-chip pulso-f6-sello-recetario" title="La que se usa si no eliges otra">Por defecto</span>
+                <span className="pulso-f6-chip pulso-f6-sello-recetario" title="La que se usa si no se elige otra">Por defecto</span>
               )}
             </label>
           ))}

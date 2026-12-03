@@ -25,7 +25,7 @@ export const AYUDA_OPCION: Readonly<Record<OpcionBarraExtra, string>> = {
   bottom2box: "Suma de las dos categorías más bajas de la escala.",
   conteos: "El n de casos de cada barra o fila.",
 };
-export const NOTA_CONTEOS_SOLO = "Conteos va solo: quita el Top o el Bottom Two Box para usarlo, o quita Conteos para usar los boxes.";
+export const NOTA_CONTEOS_SOLO = "Conteos va solo: se quita el Top o el Bottom Two Box para usarlo, o se quita Conteos para usar los boxes.";
 
 type Registro = Readonly<Record<string, unknown>>;
 

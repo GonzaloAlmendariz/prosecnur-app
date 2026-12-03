@@ -84,5 +84,5 @@ export function avisoTipoRetirado(
     return `el espacio "${espacio}" usa "${ficha.titulo_humano}", que ya no existe; sale como "${TITULO_MAPA_CALOR_CRUCE}", con las mismas cifras.`;
   }
   const reemplazo = ficha.reemplazo.texto.trim() || "otro tipo de gráfico";
-  return `el espacio "${espacio}" usa "${ficha.titulo_humano}", que ya no existe; sale en blanco. Cámbialo por ${reemplazo}.`;
+  return `el espacio "${espacio}" usa "${ficha.titulo_humano}", que ya no existe; sale en blanco. Debe cambiarse por ${reemplazo}.`;
 }

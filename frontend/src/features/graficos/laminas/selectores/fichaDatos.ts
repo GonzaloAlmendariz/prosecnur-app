@@ -112,11 +112,11 @@ export function cruzarConEstudio(usa: UsaGrafico, inventario: readonly Inventari
   } else if (!conPreguntas.length) {
     faltas.push(tipos ? `Ningún público tiene preguntas ${tipos}.` : "Ningún público tiene preguntas.");
   } else if (usa.publicos === "varios" && conPreguntas.length < 2) {
-    faltas.push(`Usa dos públicos o más y solo ${conPreguntas[0]?.publico ?? "uno"} tiene preguntas${tipos ? ` ${tipos}` : ""}.`);
+    faltas.push(`Requiere dos públicos o más y solo ${conPreguntas[0]?.publico ?? "uno"} tiene preguntas${tipos ? ` ${tipos}` : ""}.`);
   }
   if (usa.padron && publicos.length) {
     const sinPadron = publicos.filter((p) => !p.padron).map((p) => p.publico);
-    if (sinPadron.length === publicos.length) faltas.push("Usa padrón y ningún público lo tiene declarado.");
+    if (sinPadron.length === publicos.length) faltas.push("Requiere padrón y ningún público lo tiene declarado.");
     else if (sinPadron.length) faltas.push(`Falta el padrón de ${lista(sinPadron)}.`);
   }
   return { publicos, resumen, faltas, alcanza: faltas.length === 0 };

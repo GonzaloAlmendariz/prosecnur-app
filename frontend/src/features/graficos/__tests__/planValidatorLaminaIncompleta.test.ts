@@ -25,7 +25,7 @@ describe("lámina incompleta", () => {
     expect(issue).toHaveLength(1);
     expect(issue[0].slideId).toBe("c");
     expect(issue[0].detalle).toBe(FALTA_INDICADOR);
-    expect(issue[0].message).toMatch(/^Lámina 2.*: marca qué respuestas suman el indicador\.$/);
+    expect(issue[0].message).toMatch(/^Lámina 2.*: faltan las respuestas que suman el indicador\.$/);
     expect(r.canExport).toBe(false);
     expect(totalAvisos(agruparAvisos(r.issues, {}, slides.map((s) => s.id)))).toBe(1);
   });

@@ -91,7 +91,7 @@ export function PlanPortatilContenido({ control }: { control: ControlCompartir }
         <EstadoVacio
           icono={<Package size={18} />}
           titulo="Ningún paquete importado"
-          descripcion="Importa un .pulso-graficos.zip para ver qué bases actualiza antes de aplicarlo."
+          descripcion="Importar un .pulso-graficos.zip muestra qué bases actualiza antes de aplicarlo."
         />
       )}
 

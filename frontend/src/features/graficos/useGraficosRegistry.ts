@@ -23,7 +23,7 @@ import { normalizeGraficosRegistry } from "./metadataSanitizers";
 // volver a bloquear la vista.
 const REVALIDATE_COOLDOWN_MS = 60_000;
 const PUBLIC_REGISTRY_ERROR =
-  "No pudimos consultar el catálogo de Gráficos. Revisa la conexión y recarga la aplicación para reintentar.";
+  "No pudimos consultar el catálogo de Gráficos. Se reintenta revisando la conexión y recargando la aplicación.";
 
 type CacheEntry = { sid: string | null; registry: Registry; at: number };
 

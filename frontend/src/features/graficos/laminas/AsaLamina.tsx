@@ -20,7 +20,7 @@ export const AsaLamina = forwardRef<HTMLButtonElement, Props>(function AsaLamina
       type="button"
       className={`pulso-f6-asa-lamina is-${donde}${className ? ` ${className}` : ""}`}
       aria-label={etiqueta}
-      title="Arrastra para cambiar el orden (o espacio y flechas)"
+      title="El orden se cambia arrastrando (o con espacio y flechas)"
     >
       <GripVertical size={donde === "tira" ? 12 : 14} aria-hidden="true" />
     </button>

@@ -206,7 +206,7 @@ function EstadoDatos({ estado }: { estado: ReturnType<typeof useCategoriasGrafic
   return null;
 }
 
-export const AYUDA_MOVER = "Arrastra o usa Alt + ↑/↓ sobre una categoría para moverla.";
+export const AYUDA_MOVER = "Una categoría se mueve arrastrándola o con Alt + ↑/↓.";
 
 function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, onLista }: {
   datos: GraficosCategorias; lista: string[]; invertido: boolean; vista: boolean; ayudaId: string; cifras?: EstadoDetalle;

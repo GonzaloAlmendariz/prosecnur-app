@@ -131,7 +131,7 @@ const INTENTS: {
     key: "publicos_tema",
     title: "Comparar públicos por tema",
     corto: "Públicos por tema",
-    description: "La misma pregunta en cada público, para ver si opinan distinto. Eliges la pregunta de cada público; si declaraste la matriz de equivalencias, te sugiere la que corresponde.",
+    description: "La misma pregunta en cada público, para ver si opinan distinto. Se elige la pregunta de cada público; si se declaró la matriz de equivalencias, se sugiere la que corresponde.",
     cadaBarra: "cada tema es un bloque y, dentro, cada barra es un público.",
     example: '"Los propósitos están claros": Estudiantes, Docentes y Administrativos.',
     boceto: { bloques: [{ titulo: "Tema 1", filas: ["Público A", "Público B", "Público C"] }] },
@@ -1033,20 +1033,20 @@ export function validateArgs(args: Record<string, unknown>, variables: VarWithSo
   if (scale?.tone === "warning") issues.push({ kind: "warning", message: scale.message });
 
   if (intent === "comparar" && asStringArray(args.vars).length === 0) {
-    issues.push({ kind: "error", message: "Selecciona al menos una pregunta." });
+    issues.push({ kind: "error", message: "Falta al menos una pregunta." });
   }
   if (intent === "pregunta_grupos") {
-    if (!args.var) issues.push({ kind: "error", message: "Selecciona la pregunta principal." });
-    if (!args.cruces) issues.push({ kind: "error", message: "Selecciona la variable de grupo." });
+    if (!args.var) issues.push({ kind: "error", message: "Falta la pregunta principal." });
+    if (!args.cruces) issues.push({ kind: "error", message: "Falta la variable de grupo." });
   }
   if (intent === "preguntas_grupos") {
-    if (asStringArray(args.vars).length === 0) issues.push({ kind: "error", message: "Selecciona las preguntas a abrir." });
-    if (!args.cruces) issues.push({ kind: "error", message: "Selecciona el grupo común." });
+    if (asStringArray(args.vars).length === 0) issues.push({ kind: "error", message: "Faltan las preguntas a abrir." });
+    if (!args.cruces) issues.push({ kind: "error", message: "Falta el grupo común." });
   }
   if (intent === "publicos_tema") {
     if (!multi) issues.push({ kind: "error", message: "Comparar públicos por tema requiere un estudio multibase." });
     const topics = topicsFromArgs(args.vars, args.titulos_grupo);
-    if (!topics.length) issues.push({ kind: "error", message: "Agrega al menos un tema." });
+    if (!topics.length) issues.push({ kind: "error", message: "Falta al menos un tema." });
     topics.forEach((t) => {
       if (!t.vars.length) issues.push({ kind: "error", message: `El tema "${t.title || t.key}" no tiene variables.` });
     });
@@ -1054,7 +1054,7 @@ export function validateArgs(args: Record<string, unknown>, variables: VarWithSo
   }
   if (intent === "combinar") {
     const blocks = asBlocks(args.bloques);
-    if (!blocks.length) issues.push({ kind: "error", message: "Agrega al menos un bloque." });
+    if (!blocks.length) issues.push({ kind: "error", message: "Falta al menos un bloque." });
     blocks.forEach((block, i) => {
       if (block.modo === "multilista") issues.push({ kind: "error", message: `El bloque ${i + 1} no puede ser otro Combinar bloques.` });
       if (!BLOQUE_SIN_GRUPOS.has(detectBlockIntent(block))) {

@@ -21,10 +21,10 @@ describe("textos de la pestaña Láminas", () => {
   });
 
   it("las láminas sin gráficos dicen su papel, no «Estructura del informe» ni «ranuras»", () => {
-    expect(rolDeEstructura("p_slide_cierre")).toBe("Cierra el informe");
+    expect(rolDeEstructura("p_slide_cierre")).toBe("Cierre del informe");
     expect(rolDeEstructura("p_slide_tabla_tecnica")).toBe("Resume el diseño del estudio");
-    expect(rolDeEstructura("p_slide_portada")).toBe("Abre el informe");
-    expect(rolDeEstructura("p_slide_seccion")).toBe("Abre un capítulo");
+    expect(rolDeEstructura("p_slide_portada")).toBe("Apertura del informe");
+    expect(rolDeEstructura("p_slide_seccion")).toBe("Apertura de un capítulo");
     for (const t of ["p_slide_cierre", "p_slide_tabla_tecnica", "p_slide_indice", "p_slide_desconocido"]) {
       expect(rolDeEstructura(t)).not.toMatch(/Estructura del informe|ranura/i);
     }

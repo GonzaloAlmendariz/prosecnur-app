@@ -228,7 +228,7 @@ describe("errores de exportación: casos reescritos", () => {
   test("lo que no se reconoce no se muestra crudo: va en `detalle`", () => {
     const crudo = "! in callr subprocess. Caused by error: ! algo raro en `p_dim_x()`";
     const h = humanizeGraficosExportError(`[E_INTERNAL] ${crudo}`, conGrupos);
-    expect(h.message).toBe("No se pudo generar el informe. Vuelve a intentarlo.");
+    expect(h.message).toBe("No se pudo generar el informe. Se puede intentar de nuevo.");
     expect(h.message).not.toContain("callr");
     expect(h.slideRef).toBeUndefined();
     expect(h.detalle).toBe(crudo);

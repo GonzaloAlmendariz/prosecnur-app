@@ -234,7 +234,7 @@ function FieldHeader({
         {hasAutomaticPlaceholder && (
           <span
             className="pulso-gv2-source-badge is-auto"
-            title="Este campo usa un texto generado desde la variable si lo dejas vacío."
+            title="Este campo usa un texto generado desde la variable si queda vacío."
             aria-label="Texto automático desde la variable"
           >
             <span aria-hidden="true" className="pulso-gv2-source-dot is-auto" />
@@ -1268,7 +1268,7 @@ function NumberControl({
             onChange={(e) => applyCandidate(Number(e.target.value) / displayScale)}
             aria-label={`${label}: ajustar con deslizador`}
             aria-valuetext={`${label}: ${formatRangeTick(currentDisplayValue)}. Mínimo ${formatRangeTick(displayMin)}; máximo ${formatRangeTick(displayMax)}.`}
-            title={`Arrastra para ajustar ${label}; también puedes escribir el valor exacto.`}
+            title={`${label}: se ajusta arrastrando o escribiendo el valor exacto.`}
             style={rangeTrackStyle}
           />
           <div className="pulso-gv2-range-meta" aria-hidden="true">
@@ -1380,7 +1380,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   desplazamiento_max_etiquetas_peq: "Máximo corrimiento permitido para mover etiquetas pequeñas.",
   texto: "Texto libre para contar la idea principal del bloque o gráfico.",
   texto_narrativo: "Texto de apoyo para guiar la lectura del bloque.",
-  donut_hole: "Ajusta el tamaño del centro vacío en donuts.",
+  donut_hole: "Tamaño del centro vacío en donuts.",
   objetivo: "Enunciado corto del objetivo o foco del análisis.",
   bullets: "Texto por renglón para convertirlo en bullets visuales.",
   eje_label_mult: "Escala de etiquetas de eje para mejorar lectura y jerarquía.",
@@ -1430,14 +1430,14 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   top_n: "Cantidad de elementos destacados en la vista.",
   top2box: "Muestra el porcentaje agregado de las dos categorías superiores de una escala ordinal.",
   top2box_labels: "Las dos categorías de la escala que suman el Top Two Box. Sin ellas, el gráfico omite la columna y lo avisa.",
-  tipo_rango: "Define el modo de clasificación por rangos.",
+  tipo_rango: "Modo de clasificación por rangos.",
   debug_lw: "Controla marcadores de diagnóstico de layout.",
   debug_ph_bordes: "Muestra bordes de ayuda para validar espacios del gráfico.",
-  debug_ph_col: "Activa líneas de ayuda por columna para revisar el layout.",
-  debug_ph_lwd: "Ajusta el grosor de líneas de diagnóstico.",
-  mostrar: "Activa o desactiva la visibilidad de este bloque.",
-  mostrar_titulo: "Activa o desactiva el bloque de título.",
-  mostrar_subtitulo: "Activa o desactiva el subtítulo.",
+  debug_ph_col: "Líneas de ayuda por columna para revisar el layout.",
+  debug_ph_lwd: "Grosor de líneas de diagnóstico.",
+  mostrar: "Muestra u oculta este bloque.",
+  mostrar_titulo: "Muestra u oculta el bloque de título.",
+  mostrar_subtitulo: "Muestra u oculta el subtítulo.",
   mostrar_valores: "Muestra u oculta los valores numéricos.",
   mostrar_leyenda: "Muestra u oculta la leyenda.",
   tabla: "Tabla de datos del radar entre públicos: automática (junto al radar), siempre o nunca.",
@@ -1450,7 +1450,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   word_barra_extra: "Barra extra solo del Word. Sin ella, el Word usa la misma barra extra que el PPT.",
   mostrar_eje_y: "Muestra u oculta el eje Y.",
   mostrar_rango: "Muestra u oculta la zona de rango o segmentación.",
-  mostrar_tabla_derecha: "Activa o desactiva la tabla a la derecha del gráfico.",
+  mostrar_tabla_derecha: "Muestra u oculta la tabla a la derecha del gráfico.",
   mostrar_ref_label: "Muestra u oculta la etiqueta de referencia.",
   mostrar_niveles: "Muestra u oculta niveles de estructura secundaria.",
   mostrar_media: "Muestra u oculta la media de referencia.",
@@ -1486,9 +1486,9 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   canvas_pad_top: "Respiro superior dentro del gráfico.",
   canvas_w_extra: "Ancho reservado para una columna derecha de apoyo.",
   bar_ra_extra: "Ajuste para el bloque de barras extra.",
-  bar_rrra_extra: "Ajusta separación extra del bloque de barras.",
+  bar_rrra_extra: "Separación extra del bloque de barras.",
   barra_extra_preset: "Si la columna adicional muestra Base/N, Top 2 Box u otro indicador.",
-  donat_hole: "Ajusta la proporción del vacío en gráficos de dona.",
+  donat_hole: "Proporción del vacío en gráficos de dona.",
   angle_x: "Ángulo de inclinación para barras/elementos del eje X.",
   invertir_barras: "Invierte el orden visual cuando el motor dibuja la primera categoría abajo.",
   orden_barras: "Permite respetar el orden del instrumento o reordenar por frecuencia.",
@@ -1497,7 +1497,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   otros_al_final: "Mantiene Otro/Otros al final aunque tenga muchos casos.",
   etiqueta_otros: "Nombre visible para el grupo agregado de opciones restantes.",
   invertir_leyenda: "Invierte la posición y orden de leyenda.",
-  orden: "Ajusta el orden de presentación de elementos.",
+  orden: "Orden de presentación de elementos.",
   ordenar_categorias: "Ordena categorías según estrategia definida.",
   legend_espaciado: "Espaciado entre ítems de leyenda; valores menores compactan la leyenda.",
   legend_key_cm: "Tamaño visual de símbolos de leyenda.",
@@ -1521,7 +1521,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   etiqueta_n: "Texto fijo para etiqueta de N.",
   etiquetas_negrita: "Destaca con negrita ciertas etiquetas en el bloque.",
   modo: "Modo de interpretación o presentación del bloque.",
-  modo_foda: "Activa el formato de análisis FODA.",
+  modo_foda: "Formato de análisis FODA.",
   modo_semaforo: "Aplica lectura por niveles semáforo.",
   font_family: "Familia tipográfica principal del bloque gráfico.",
   font_family_ppt: "Familia tipográfica para salida PPT.",
@@ -1529,7 +1529,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   cruces: "Número de cruces o categorías separadas.",
   exporatr: "Control de exposición o participación del bloque.",
   exposicion: "Controla qué tanto pesa la evidencia de este bloque.",
-  exportar: "Indica si este bloque participa en la salida.",
+  exportar: "Si este bloque participa en la salida.",
   fecha: "Texto de fecha visible para contextualizar el bloque en el tiempo.",
   var: "Variable principal asociada al control.",
   vars: "Variables usadas en el control o cálculo.",
@@ -1540,23 +1540,23 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   formato: "Formato de presentación de valores o etiquetas.",
   grosor_barras: "Grosor base de las barras del gráfico.",
   grosor_barras_mult: "Grosor relativo de barras cuando hay múltiples bloques.",
-  grosor_modo: "Ajusta el nivel de grosor aplicado por el modo activo.",
+  grosor_modo: "Nivel de grosor aplicado por el modo activo.",
   repeler_etiquetas_peq: "Evita que etiquetas pequeñas se superpongan.",
-  icono: "Selecciona o personaliza el icono asociado al gráfico.",
+  icono: "Icono asociado al gráfico, seleccionado o personalizado.",
   incluir_total: "Incluye o elimina el total agregado en la visualización.",
-  limites: "Ajusta límites mínimos o máximos de interpretación.",
+  limites: "Límites mínimos o máximos de interpretación.",
   metrica: "Métrica o variable que se calcula para este bloque.",
-  mostrar_etiquetas_pct: "Activa o desactiva etiquetas de porcentaje.",
+  mostrar_etiquetas_pct: "Muestra u oculta las etiquetas de porcentaje.",
   umbral_posicion: "Controla cuándo una etiqueta pequeña se mueve fuera de la barra para leerse mejor.",
   umbral_etiqueta: "Nivel mínimo para mostrar una etiqueta especial.",
   umbral_etiqueta_normal: "Referencia de etiqueta para estado normal.",
-  umbral_mostrar_etiqueta: "Activa etiqueta al cruzar este umbral.",
-  umbral_rojo_pct: "Define porcentaje de disparo del color rojo.",
+  umbral_mostrar_etiqueta: "Etiqueta que aparece al cruzar este umbral.",
+  umbral_rojo_pct: "Porcentaje de disparo del color rojo.",
   nivel: "Nivel de severidad o intensidad de la señal.",
   nota_pie: "Nota corta que refuerza la lectura final del bloque.",
-  overrides: "Ajustes heredados de la base predeterminada o de un estilo guardado que puedes refinar en este gráfico.",
-  pos_titulo: "Ajusta la posición/espaciado del título principal.",
-  tabla_auto_fit: "Ajusta tabla al espacio disponible.",
+  overrides: "Ajustes heredados de la base predeterminada o de un estilo guardado que se pueden refinar en este gráfico.",
+  pos_titulo: "Posición/espaciado del título principal.",
+  tabla_auto_fit: "Ajuste de la tabla al espacio disponible.",
   tabla_body_size: "Tamaño de texto del cuerpo de tabla.",
   radar_min_ejes: "Fija el límite mínimo de los ejes para gráficos radar.",
   radar_scale: "Escala global aplicada al radar para ampliar o comprimir.",
@@ -1565,7 +1565,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   tabla_firstcol_bold: "Resalta la primera columna con texto más fuerte.",
   tabla_firstcol_size: "Tamaño de texto para la primera columna.",
   tabla_header_size: "Tamaño de texto del encabezado de tabla.",
-  tabla_grid_col: "Activa líneas de grilla en tabla.",
+  tabla_grid_col: "Líneas de grilla en la tabla.",
   tabla_ph_ancho: "Ancho base de referencia de tabla.",
   tabla_ph_gap: "Espacio entre columnas de tabla.",
   tabla_ph_margin_top: "Margen superior dentro de la tabla.",
@@ -1584,7 +1584,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   subtexto: "Texto secundario para aclarar o ampliar el significado principal.",
   sufijo_auto: "Texto fijo al final de cada valor o etiqueta.",
   titulo_barra_extra: "Texto del título para la barra extra.",
-  titulos_grupo: "Ajusta cómo se muestran los títulos de grupo.",
+  titulos_grupo: "Forma de mostrar los títulos de grupo.",
   usar_pesos: "Controla si se usan pesos en el cálculo.",
   sm_omit_codes: "Excluye códigos específicos del cálculo.",
   sm_omit_na: "Excluye filas sin respuesta o vacías.",
@@ -1615,7 +1615,7 @@ function resolveTextHintByName(key: string): string {
 }
 
 function resolveBooleanHintByName(key: string): string {
-  if (key.startsWith("mostrar_") || key === "mostrar") return "Activa o desactiva este elemento en la salida.";
+  if (key.startsWith("mostrar_") || key === "mostrar") return "Muestra u oculta este elemento en la salida.";
   if (key.includes("usar_")) return "Decide si este comportamiento se aplica aquí.";
   if (key.includes("activar")) return "Controla si el comportamiento entra en efecto.";
   return "";
@@ -1623,10 +1623,10 @@ function resolveBooleanHintByName(key: string): string {
 
 function resolveNumberHintByName(key: string): string {
   if (key.includes("size") || key.includes("tamano") || key.includes("tamaño")) {
-    return "Ajusta el tamaño visual para mejorar legibilidad y jerarquía.";
+    return "Tamaño visual para mejorar legibilidad y jerarquía.";
   }
   if (key.includes("grosor") || key.includes("thick")) {
-    return "Ajusta el grosor del trazo o bloque para marcar mayor o menor énfasis.";
+    return "Grosor del trazo o bloque para marcar mayor o menor énfasis.";
   }
   if (key.includes("canvas_w") || key.includes("canvas_h") || key.includes("canvas")) {
     return "Reparte mejor el espacio interno disponible del área del gráfico.";
@@ -1641,25 +1641,25 @@ function resolveNumberHintByName(key: string): string {
     return "Controla separación y compactación entre elementos relacionados.";
   }
   if (key.includes("wrap")) {
-    return "Define hasta dónde se parte el texto en líneas.";
+    return "Límite hasta donde se parte el texto en líneas.";
   }
   if (key.includes("mostrar_") && !key.includes("color")) {
     return "Permite activar o desactivar la visibilidad de un componente.";
   }
   if (key.includes("top_") || key === "top_n" || key.startsWith("top") || key.includes("n_")) {
-    return "Ajusta cuántos elementos entran en el top o comparación principal.";
+    return "Cantidad de elementos que entran en el top o comparación principal.";
   }
   if (key.includes("decimales") || key.includes("precision")) {
-    return "Ajusta el detalle numérico mostrado en etiquetas.";
+    return "Detalle numérico mostrado en etiquetas.";
   }
   return "";
 }
 
 function resolveGeneralHintByName(key: string): string {
-  if (key.includes("modo")) return "Define el modo de lectura o interpretación del bloque.";
-  if (key.includes("base")) return "Configura el punto de partida del estilo antes de aplicar ajustes.";
-  if (key.includes("prefijo")) return "Añade un texto inicial fijo a cada etiqueta.";
-  if (key.includes("sufijo")) return "Añade un texto final fijo a cada etiqueta.";
+  if (key.includes("modo")) return "Modo de lectura o interpretación del bloque.";
+  if (key.includes("base")) return "Punto de partida del estilo antes de aplicar ajustes.";
+  if (key.includes("prefijo")) return "Texto inicial fijo en cada etiqueta.";
+  if (key.includes("sufijo")) return "Texto final fijo en cada etiqueta.";
   if (key.includes("filtro") || key.includes("filtros")) return "Aplica restricciones para mostrar solo parte de los datos.";
   return "";
 }
@@ -1670,53 +1670,53 @@ function buildTextualLabelHint(meta: ArgMetadata): string {
   if (meta.tipo_input === "number") {
     const displayLabel = label || normalizedLabel || "este parámetro";
     const withUnit = meta.unidad ? ` y la unidad ${meta.unidad}` : "";
-    return `Ajusta el valor numérico para controlar ${displayLabel}${withUnit}.`;
+    return `Valor numérico que controla ${displayLabel}${withUnit}.`;
   }
   const fallback = resolveTextHintByName(normalizedLabel) || resolveGeneralHintByName(normalizedLabel);
   if (fallback) return fallback;
-  return `Ajusta el contenido de texto de ${label || "este campo"} para mejorar la lectura visual.`;
+  return `Contenido de texto de ${label || "este campo"} para mejorar la lectura visual.`;
 }
 
 function buildTypeHint(meta: ArgMetadata, options: { forText?: boolean; forNumber?: boolean } = {}): string {
   const tipo = meta.tipo_input;
 
   if (tipo === "variable" || tipo === "variable_opt") {
-    return "Selecciona la variable del dataset que alimenta este bloque visual.";
+    return "Variable del dataset que alimenta este bloque visual.";
   }
   if (tipo === "variables_list") {
-    return "Selecciona varias variables para construir el cálculo o la comparación.";
+    return "Varias variables para construir el cálculo o la comparación.";
   }
   if (tipo === "string" || tipo === "textarea") {
     return "Texto visible en el resultado; cambia el mensaje que ve el lector.";
   }
   if (tipo === "number") {
     return options.forNumber
-      ? "Ajusta un valor numérico que modifica escala, tamaño o umbrales."
-      : "Ajusta un número asociado a este control.";
+      ? "Valor numérico que modifica escala, tamaño o umbrales."
+      : "Número asociado a este control.";
   }
   if (tipo === "bool") {
-    return "Activa o desactiva este comportamiento en el bloque.";
+    return "Comportamiento activado o desactivado en el bloque.";
   }
   if (tipo === "choice") {
-    return "Escoge una alternativa y cambia cómo se interpreta el gráfico.";
+    return "Alternativa que cambia cómo se interpreta el gráfico.";
   }
   if (tipo === "codigos_list") {
-    return "Introduce códigos para filtrar o seleccionar casos específicos.";
+    return "Códigos para filtrar o seleccionar casos específicos.";
   }
   if (tipo === "multiflag") {
-    return "Marca varias opciones para combinar condiciones en este bloque.";
+    return "Varias opciones marcadas para combinar condiciones en este bloque.";
   }
   if (tipo === "color") {
-    return "Selecciona el color base para esta zona visual.";
+    return "Color base para esta zona visual.";
   }
   if (tipo === "series_colors") {
-    return "Asigna colores por serie para distinguir mejor cada grupo.";
+    return "Colores por serie para distinguir mejor cada grupo.";
   }
   if (tipo === "base_labels") {
     return "Una caja por base del estudio. Lo que dejes vacío conserva el nombre técnico.";
   }
   if (tipo === "icono") {
-    return "Selecciona un icono para reforzar el mensaje visual.";
+    return "Icono para reforzar el mensaje visual.";
   }
   if (tipo === "overrides") {
     return "Configurable desde estilos globales para aplicar una misma apariencia a varios gráficos.";
@@ -1786,7 +1786,7 @@ function buildTextStatusMessage({
 }): string {
   const trimmed = (value ?? "").trim();
   if (trimmed.length === 0 && placeholder) {
-    return "Usa texto automático si queda vacío.";
+    return "Con el campo vacío, se usa texto automático.";
   }
   if (isCriticalTextField(metaName) && trimmed.length === 0) {
     return "Texto recomendado para orientar la lectura.";
@@ -1846,14 +1846,14 @@ function relatedNumericHint(meta: ArgMetadata): string {
 }
 
 function groupHint(grupo: string): string {
-  if (grupo === "lectura") return "Ajusta texto, tipografía y etiquetas para que el mensaje sea más claro.";
-  if (grupo === "valores") return "Ajusta escalas, límites y la interpretación numérica del bloque.";
-  if (grupo === "leyenda") return "Define cómo se ordena, posiciona y presenta la leyenda.";
+  if (grupo === "lectura") return "Texto, tipografía y etiquetas para que el mensaje sea más claro.";
+  if (grupo === "valores") return "Escalas, límites e interpretación numérica del bloque.";
+  if (grupo === "leyenda") return "Orden, posición y presentación de la leyenda.";
   if (grupo === "espacio" || grupo === "canvas") return "Controla separación, márgenes y distribución del espacio visual.";
-  if (grupo === "diagrama") return "Configura la presentación general de este bloque gráfico.";
-  if (grupo === "tabla") return "Configura el estilo y la lectura de la tabla asociada.";
-  if (grupo === "estilo") return "Ajusta estética, consistencia y jerarquía visual.";
-  if (grupo === "datos") return "Define qué datos entran y cómo se estructuran para este bloque.";
+  if (grupo === "diagrama") return "Presentación general de este bloque gráfico.";
+  if (grupo === "tabla") return "Estilo y lectura de la tabla asociada.";
+  if (grupo === "estilo") return "Estética, consistencia y jerarquía visual.";
+  if (grupo === "datos") return "Datos que entran y su estructura en este bloque.";
   if (grupo === "textos") return "Controla títulos, notas y contenido textual visible.";
   if (grupo === "filtro") return "Filtra o ordena los casos antes de mostrarlos.";
   return "";
@@ -2455,7 +2455,7 @@ function CategoriasEscalaField({
       <p style={{ margin: 0, fontSize: "var(--pulso-type-caption-size)", color: "var(--pulso-text-soft)" }}>
         {cubiertas > 0
           ? `${cubiertas} de ${formatoConteo(listas.length)} listas cubiertas, ${formatoConteo(grupos.length)} escalas distintas`
-          : `Marca las categorías. ${formatoConteo(grupos.length)} escalas distintas en ${formatoConteo(listas.length)} listas.`}
+          : `Sin categorías marcadas. ${formatoConteo(grupos.length)} escalas distintas en ${formatoConteo(listas.length)} listas.`}
       </p>
       {/* Acotado y con scroll propio: sin esto ocupaba ~6.570 px y enterraba
           el resto de los ajustes del panel. */}
@@ -3155,7 +3155,7 @@ function ColorField({
 
           {/* Paletas del estudio */}
           {paletasEntries.length > 0 && (
-            <PopoverSection icon={<Palette size={11} />} label="Tus paletas">
+            <PopoverSection icon={<Palette size={11} />} label="Paletas propias">
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {paletasEntries.map((p) => (
                   <div key={p.name} style={{ display: "flex", flexDirection: "column", gap: 3 }}>

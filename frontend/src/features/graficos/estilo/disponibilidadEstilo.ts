@@ -6,7 +6,7 @@
 /** Motivo por el que todavía no se puede regenerar el Word para ver el estilo, o `null` si se puede. */
 export function motivoSinVistaPrevia({ prepOk, laminas, ocupado }: { prepOk: boolean; laminas: number; ocupado: boolean }): string | null {
   if (!prepOk) return "Primero prepara la base en Analítica: el Word sale de la base preparada.";
-  if (laminas === 0) return "El informe todavía no tiene láminas: agrega alguna para generar el Word.";
+  if (laminas === 0) return "El informe todavía no tiene láminas: hace falta alguna para generar el Word.";
   if (ocupado) return "Se está generando el Word.";
   return null;
 }

@@ -2,17 +2,17 @@
 // «Estructura del informe» —el nombre del panel lateral— o «sin ranuras de gráfico» bajo Cierre o Ficha técnica.
 
 const ROLES: Readonly<Record<string, string>> = {
-  p_slide_portada: "Abre el informe",
+  p_slide_portada: "Apertura del informe",
   p_slide_indice: "Lista los capítulos del informe",
   p_slide_objetivo_icono: "Presenta el objetivo del estudio",
   p_slide_tabla_tecnica: "Resume el diseño del estudio",
   p_slide_top_two_box: "Explica cómo leer el informe",
   p_slide_redondeo: "Explica cómo leer el informe",
-  p_slide_seccion: "Abre un capítulo",
-  p_slide_cierre: "Cierra el informe",
-  p_slide_texto: "Deja un mensaje en texto",
+  p_slide_seccion: "Apertura de un capítulo",
+  p_slide_cierre: "Cierre del informe",
+  p_slide_texto: "Mensaje en texto",
   p_slide_hallazgos: "Resume los hallazgos clave",
-  p_slide_cierre_hallazgos: "Cierra el informe con sus hallazgos",
+  p_slide_cierre_hallazgos: "Cierre del informe con sus hallazgos",
   p_slide_resumen_diferencias: "Resume las diferencias entre públicos",
 };
 

@@ -35,7 +35,7 @@ export function PastillaBaseRef({ estado, ocultarNeutra = false }: PastillaProps
       );
     case "falta-base":
       return (
-        <span className="pulso-gv2-variable-trigger-source is-sin-base" data-base-ref="falta" title="Esta variable no dice de qué base es. Vuelve a elegirla.">
+        <span className="pulso-gv2-variable-trigger-source is-sin-base" data-base-ref="falta" title="Esta variable no dice de qué base es. Debe elegirse de nuevo.">
           Falta la base
         </span>
       );

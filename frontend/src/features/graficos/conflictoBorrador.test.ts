@@ -137,7 +137,7 @@ describe("conflicto de revisión del borrador compartido", () => {
     expect(hayConflictoBorrador()).toBe(true);
     expect(useConflictoBorrador.getState().recargando).toBe(false);
     expect(usePlanStore.getState().dirty).toBe(true);
-    expect(toasts().map((t) => t.mensaje)).toContain("No se pudo recargar el informe compartido. Vuelve a intentarlo.");
+    expect(toasts().map((t) => t.mensaje)).toContain("No se pudo recargar el informe compartido. Se puede intentar de nuevo.");
   });
 
   it("guardar el proyecto con conflicto pendiente falla con el mismo mensaje y no escribe nada", async () => {

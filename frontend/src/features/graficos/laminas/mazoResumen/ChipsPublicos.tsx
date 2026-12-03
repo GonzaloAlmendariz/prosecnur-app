@@ -37,7 +37,7 @@ function Chip({ base, entra, unico, ordenable, onPublico }: { base: string; entr
       <PulsoSwitch size="sm" label={nombre} checked={entra} disabled={unico} onCheckedChange={() => onPublico(base)} />
       {ordenable && (
         <ChipControl ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Mover ${nombre}`}
-          className="pulso-f6-mazo-asa-chip" title="Arrastra para cambiar el orden (o espacio y flechas)">
+          className="pulso-f6-mazo-asa-chip" title="El orden se cambia arrastrando (o con espacio y flechas)">
           <GripVertical size={13} aria-hidden="true" />
         </ChipControl>
       )}

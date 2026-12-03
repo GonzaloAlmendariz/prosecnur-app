@@ -81,7 +81,7 @@ const ICONO_PESTANA = PROCESAMIENTO_PESTANAS.graficos.find((p) => p.key === "pla
 const mensajeDeError = (e: unknown) => {
   const raw = (e as Error)?.message || "";
   return /failed to fetch|networkerror|load failed|timeout|aborted/i.test(raw)
-    ? "Se cortó la conexión con el servidor de la app. Vuelve a intentarlo."
+    ? "Se cortó la conexión con el servidor de la app. Se puede intentar de nuevo."
     : raw || "No se pudo leer el cuestionario.";
 };
 
@@ -119,7 +119,7 @@ export default function PestanaPlantillas() {
 
   const territorio = registry?.graficadores.find((g) => g.feature_kind === "territorial_coverage" || g.requisito === "territorial_coverage");
   const hayTerritorio = territorio?.available === true;
-  const motivoSinTerritorio = territorio?.disabled_reason || "Pide Hojas de ruta y Monitoreo territorial en el proyecto.";
+  const motivoSinTerritorio = territorio?.disabled_reason || "Requiere Hojas de ruta y Monitoreo territorial en el proyecto.";
 
   const plantilla = plantillaInicial(reglas.plantilla_elegida, identidadProyecto);
   const guardadas = plantillasGuardadasDe(reglas);
@@ -273,7 +273,7 @@ export default function PestanaPlantillas() {
             estado.undo();
             toast.info("Informe anterior restaurado", { detalle: antes === 1 ? "1 lámina." : `${antes.toLocaleString("en-US")} láminas.` });
           } else {
-            toast.aviso("No se deshizo el reemplazo", { detalle: "El informe cambió después. Usa Deshacer en Láminas, paso a paso." });
+            toast.aviso("No se deshizo el reemplazo", { detalle: "El informe cambió después. Se usa Deshacer en Láminas, paso a paso." });
           }
         },
       },

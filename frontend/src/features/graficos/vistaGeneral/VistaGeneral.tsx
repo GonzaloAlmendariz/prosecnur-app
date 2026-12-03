@@ -420,7 +420,7 @@ export default function VistaGeneral() {
               tamano="normal"
               icono={<LayoutGrid size={18} aria-hidden="true" />}
               titulo="El informe todavía no tiene láminas"
-              descripcion="Aquí verás el informe por capítulos, con cada lámina como tarjeta. Empieza por insertar la primera o arma el informe desde un plan sugerido."
+              descripcion="Aquí se ve el informe por capítulos, con cada lámina como tarjeta. Se empieza insertando la primera o armando el informe desde un plan sugerido."
               accion={
                 <div className="pulso-f6-vacio-acciones">
                   {/* R10-1: un solo primario en el vacío, «Armar desde un plan sugerido»; ir a Láminas es secundario (K4). */}

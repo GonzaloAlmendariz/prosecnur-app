@@ -16,7 +16,7 @@ import type { GraficosReportScope } from "../reportScope";
 export type Disponibilidad = { habilitado: true } | { habilitado: false; motivo: string };
 
 export const MOTIVO_PLAN_PORTATIL_CONSOLIDADO =
-  "El informe compartido no se comparte por base: el plan portátil se exporta y se aplica base por base. Ábrelo desde una base para usarlo.";
+  "El informe compartido no se comparte por base: el plan portátil se exporta y se aplica base por base. Se abre desde una base para usarlo.";
 
 export const MOTIVO_EXPORTAR_JSON_CONSOLIDADO =
   "El informe compartido no se comparte por base: el archivo saldría con el plan de la base activa, no con el de este informe.";

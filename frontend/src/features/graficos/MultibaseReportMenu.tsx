@@ -227,7 +227,7 @@ export function MultibaseReportMenu() {
             <span aria-hidden="true"><LayoutGrid size={15} /></span>
             <span>
               <strong>Configurar informe compartido</strong>
-              <small>Edita láminas con el catálogo de todas las fuentes</small>
+              <small>Edición de láminas con el catálogo de todas las fuentes</small>
             </span>
           </button>
           <button type="button" className="pulso-multibase-report-option" onClick={() => void startAllBases()} disabled={presentation.packageDisabled}>

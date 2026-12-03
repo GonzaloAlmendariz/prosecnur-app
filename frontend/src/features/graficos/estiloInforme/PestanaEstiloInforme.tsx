@@ -29,11 +29,12 @@ import {
   defaultDeArg,
   filasCalculos,
   notaRedondeo,
-  sinArgs,
   sinCalculos,
   textoBase,
+  volverAlFormato,
   type MapaPresets,
 } from "./modeloEstiloInforme";
+import { useFormatoAplicado } from "./useFormatoAplicado";
 import { SeccionCalculos, type AccionesCalculos } from "./SeccionCalculos";
 import { SeccionTextoBase } from "./SeccionTextoBase";
 import { SeccionOtros } from "./SeccionOtros";
@@ -86,9 +87,11 @@ export default function PestanaEstiloInforme() {
   const bases = multi ? fuentes.map((f) => f.name) : [];
 
   const metaBase = presetsByName[PRESET_BASE];
-  const texto = textoBase(presets, defaults, metaBase);
-  const nota = notaRedondeo(presets, defaults, metaBase);
-  const filas = useMemo(() => filasCalculos(catalogo, presets, defaults), [catalogo, presets, defaults]);
+  // El sello "Propio" sale sólo si el proyecto cambió algo después de aplicar el formato: se compara contra sus presets.
+  const formato = useFormatoAplicado();
+  const texto = textoBase(presets, defaults, metaBase, formato);
+  const nota = notaRedondeo(presets, defaults, metaBase, formato);
+  const filas = useMemo(() => filasCalculos(catalogo, presets, defaults, formato), [catalogo, presets, defaults, formato]);
 
   // Se lee el estado vivo al escribir: dos cambios seguidos no se pisan con un cierre viejo.
   const cambiarPresets = useCallback((f: (p: MapaPresets) => MapaPresets) => {
@@ -105,13 +108,14 @@ export default function PestanaEstiloInforme() {
   const acciones: AccionesCalculos = {
     onMetodo: (fila, metodo) => cambiarPresets((p) => conMetodo(p, fila, metodo)),
     onDecimales: (fila, dec) => cambiarPresets((p) => conDecimales(p, fila, dec)),
-    onVolverFila: (fila) => cambiarPresets((p) => sinCalculos(p, fila)),
+    onVolverFila: (fila) => cambiarPresets((p) => sinCalculos(p, fila, formato)),
     onMetodoEnTodas: (metodo) => cambiarPresets((p) => conMetodoEnTodas(p, filas, metodo)),
     onDecimalesEnTodas: (dec) => cambiarPresets((p) => conDecimalesEnTodas(p, filas, dec)),
     onNota: (activa) => cambiarPresets((p) => conArg(p, PRESET_BASE, ARG_NOTA, activa, nota.porDefecto)),
     onModoNota: (modo) => cambiarPresets((p) => conModoNota(p, modo)),
     onTextoNota: (texto) => cambiarPresets((p) => conTextoNota(p, texto)),
-    onVolverTodo: () => cambiarPresets((p) => filas.reduce(sinCalculos, sinArgs(p, PRESET_BASE, [ARG_NOTA, ARG_NOTA_MODO, ARG_NOTA_TEXTO]))),
+    onVolverTodo: () => cambiarPresets((p) => filas.reduce((acc, fila) => sinCalculos(acc, fila, formato),
+      volverAlFormato(p, PRESET_BASE, [ARG_NOTA, ARG_NOTA_MODO, ARG_NOTA_TEXTO], formato))),
   };
 
   const slidesPlan = usePlanStore((s) => s.plan.slides);
@@ -189,8 +193,8 @@ export default function PestanaEstiloInforme() {
           <SeccionTextoBase
             texto={texto}
             onCambiar={(arg, valor) => cambiarPresets((p) => conArg(p, PRESET_BASE, arg, valor, defaultBase(arg)))}
-            onVolver={(arg) => cambiarPresets((p) => sinArgs(p, PRESET_BASE, [arg]))}
-            onVolverTodo={() => cambiarPresets((p) => sinArgs(p, PRESET_BASE, [ARG_FORMATO, ARG_SUFIJO, ARG_SUFIJO_POR_BASE]))}
+            onVolver={(arg) => cambiarPresets((p) => volverAlFormato(p, PRESET_BASE, [arg], formato))}
+            onVolverTodo={() => cambiarPresets((p) => volverAlFormato(p, PRESET_BASE, [ARG_FORMATO, ARG_SUFIJO, ARG_SUFIJO_POR_BASE], formato))}
             bases={bases}
             sufijosPorBase={leerSufijosPorBase(presets)}
             onSufijoDeBase={(base, palabra) => cambiarPresets((p) => conSufijoDeBase(p, base, palabra))}

@@ -111,7 +111,7 @@ describe("resolveArgumentDescription", () => {
       { forNumber: true },
     );
 
-    expect(text).toContain("Ajusta el tamaño del centro vacío en donuts");
+    expect(text).toContain("Tamaño del centro vacío en donuts");
     expect(text).toContain("Rango permitido");
   });
 
@@ -126,7 +126,7 @@ describe("resolveArgumentDescription", () => {
       { forText: true },
     );
 
-    expect(text).toContain("Ajusta la posición/espaciado");
+    expect(text).toContain("Posición/espaciado");
   });
 
   test("explica el control de negritas para textos importantes", () => {
@@ -168,7 +168,7 @@ describe("resolveArgumentDescription", () => {
       { forNumber: true },
     );
 
-    expect(text).toContain("Ajusta el valor numérico");
+    expect(text).toContain("Valor numérico que controla");
     expect(text).toContain("Ajuste manual avanzado");
     expect(text).not.toContain("Ajusta un valor numérico");
   });

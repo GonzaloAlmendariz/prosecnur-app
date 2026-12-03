@@ -10,7 +10,7 @@ import { SLIDE_GRAF_SLOTS } from "../store";
 import { corteDe, esEntreGrupos, faltaEnBrecha } from "./brecha/modeloBrechaGrupos";
 
 /** Lo que dice la maqueta cuando falta el indicador: el mismo texto que la brecha entre grupos. */
-export const FALTA_INDICADOR = "Marca qué respuestas suman el indicador.";
+export const FALTA_INDICADOR = "Faltan las respuestas que suman el indicador.";
 
 /** Los gráficos que no se dibujan sin indicador (`corte` sin valor por defecto en el motor). */
 const SUMAN_INDICADOR: ReadonlySet<string> = new Set(["p_panorama", "p_fortalezas", "p_dumbbell"]);

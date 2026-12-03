@@ -40,7 +40,7 @@ function ChipSugerencia({ s, publico, variables, onAplicar }: { s: SugerenciaPub
   const v = buscar(variables, s.ref);
   const codigo = v?.name ?? s.ref;
   const etiqueta = v?.label || s.etiquetaEstandar;
-  const prefijo = "Equivalente según tu matriz";
+  const prefijo = "Equivalente según la matriz";
   const nombre = `${prefijo} para ${nombrePublico(publico)}: ${codigo}${etiqueta ? ` (${etiqueta})` : ""}${s.otraEscala ? " (otra escala)" : ""}. Usarla`;
   return (
     <button type="button" className={`pulso-mapi-sugerencia${s.otraEscala ? " is-otra-escala" : ""}`}

@@ -106,8 +106,8 @@ function BarraExtraDeEscala({ slideId, slot, valor, composicion }: PropsCuerpo) 
   if (!pregunta) escala = { fase: "sin_escala", mensaje: "Falta la pregunta: de ella sale el Top Two Box." };
   else if (cats.fase === "cargando") escala = { fase: "cargando" };
   else if (cats.fase === "error") escala = { fase: "error", mensaje: cats.mensaje, reintentar: cats.reintentar };
-  else if (noOrdenada) escala = { fase: "sin_escala", mensaje: "Sus respuestas no van de menos a más: no hay Top ni Bottom Two Box que sumar. Usa Conteos o apaga la barra." };
-  else if (cats.fase === "sin_lista" || !categorias.length) escala = { fase: "sin_escala", mensaje: "La pregunta no tiene una escala con categorías: no hay Top ni Bottom Two Box que sumar. Usa Conteos." };
+  else if (noOrdenada) escala = { fase: "sin_escala", mensaje: "Sus respuestas no van de menos a más: no hay Top ni Bottom Two Box que sumar. Se usa Conteos o se apaga la barra." };
+  else if (cats.fase === "sin_lista" || !categorias.length) escala = { fase: "sin_escala", mensaje: "La pregunta no tiene una escala con categorías: no hay Top ni Bottom Two Box que sumar. Se usa Conteos." };
   else escala = { fase: "lista", categorias };
 
   const heredaDe = valorHeredado(valor.graficador, args, presets);

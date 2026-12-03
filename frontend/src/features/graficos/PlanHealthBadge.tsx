@@ -54,7 +54,7 @@ export function PlanHealthBadge() {
       ? "Informe con avisos"
       : "Informe listo";
   const detail = errors.length > 0
-    ? "Corrige las láminas señaladas antes de generar el PowerPoint o el Word."
+    ? "Las láminas señaladas se corrigen antes de generar el PowerPoint o el Word."
     : warnings.length > 0
       ? "Se puede exportar, pero conviene revisar estas señales."
       : "Sin errores ni avisos detectados.";
@@ -128,7 +128,7 @@ export function PlanHealthBadge() {
               {errors.length > 0 && (
                 <IssueGroup
                   title={`Errores (${formatoConteo(errors.length)})`}
-                  hint="Impiden exportar. Abre la lámina indicada y corrige lo que falta."
+                  hint="Impiden exportar. Lo que falta se corrige en la lámina indicada."
                   issues={errors}
                   severity="error"
                   onJump={handleJumpTo}

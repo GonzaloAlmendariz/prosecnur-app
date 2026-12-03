@@ -36,7 +36,7 @@ describe("agrupar en la lista del mapa de distribución", () => {
     expect(avisoGrupo(vacia, 0, MAPA)).toBe("Falta el rótulo y las preguntas: no sale.");
     expect(filasAGrupos(vacia, MAPA)).toBeNull();
     const conRotulo = [{ ...vacia[0], rotulo: "Callao" }];
-    expect(avisoGrupo(conRotulo, 0, MAPA)).toBe("Marca al menos una pregunta: no sale.");
+    expect(avisoGrupo(conRotulo, 0, MAPA)).toBe("Sin pregunta marcada: no sale.");
     const lista = alternarPregunta(conRotulo, 0, "A6_2");
     expect(filasAGrupos(lista, MAPA)).toEqual({ Callao: ["A6_2"] });
   });

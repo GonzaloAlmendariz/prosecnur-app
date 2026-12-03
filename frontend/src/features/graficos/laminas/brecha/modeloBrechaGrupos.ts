@@ -231,8 +231,8 @@ export function faltaEnBrecha(args: Args): string | null {
     return 'Recetario compara dos grupos: quita los demás o elige "Contraste de públicos" en Estilo.';
   }
   if (!a || !b) return tope > MAX_GRUPOS_RECETARIO ? FALTAN_GRUPOS : "Faltan los dos grupos que se comparan.";
-  if (!preguntasDeclaradas(args).length && !usaPublicos(args.vars)) return "Agrega al menos una pregunta.";
-  if (!corteDe(args).length) return "Marca qué respuestas suman el indicador.";
+  if (!preguntasDeclaradas(args).length && !usaPublicos(args.vars)) return "Falta al menos una pregunta.";
+  if (!corteDe(args).length) return "Faltan las respuestas que suman el indicador.";
   return null;
 }
 

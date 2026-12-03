@@ -66,7 +66,7 @@ describe("Inspector › Contenido especial", () => {
     expect(html).toContain('value="Muestra"');
     expect(html).toContain('aria-label="Detalle de la fila 2"');
     expect(html).toContain("Añadir fila");
-    expect(html).toContain("se reescribe sólo cuando lo edites");
+    expect(html).toContain("se reescribe sólo cuando se edite");
     expect(html).not.toContain("todavía no está en Láminas");
   });
 

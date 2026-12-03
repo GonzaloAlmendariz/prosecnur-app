@@ -45,7 +45,7 @@ describe("cambiosDeIdentidad", () => {
   it("una paleta propia con el mismo nombre se reemplaza y se dice", () => {
     const c = cambiosDeIdentidad(pulso({ paletas: { yesno: { "Sí": "#111111", No: "#222222" } } }), null, ACNUR, { logosPropios: 0 });
     const r = c.find((x) => x.clave === "paletas-reemplazadas");
-    expect(r?.texto).toBe('Se reemplazan tus colores de "Sí / No".');
+    expect(r?.texto).toBe('Se reemplazan los colores propios de "Sí / No".');
     expect(r?.pisa).toBe(true);
     expect(c.some((x) => x.clave === "logos")).toBe(false);
   });

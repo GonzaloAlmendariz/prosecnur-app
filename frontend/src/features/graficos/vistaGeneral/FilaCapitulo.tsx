@@ -87,7 +87,7 @@ export function FilaCapitulo({
             className="pulso-f6-vg-asa"
             draggable
             aria-label={`Mover el capítulo ${fila.rotulo}`}
-            title="Arrastra para mover el capítulo (con el teclado, Alt+↑ o Alt+↓)"
+            title="El capítulo se mueve arrastrando (con el teclado, Alt+↑ o Alt+↓)"
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onKeyDown={onTeclaAsa}
             onDragStart={(e) => onArrastrarCapitulo(fila.id, e)}

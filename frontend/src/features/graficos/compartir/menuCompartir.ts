@@ -27,7 +27,7 @@ export function itemsCompartirMenu(d: DisponibilidadCompartir): ItemCompartirMen
       clave: "secciones-json",
       panel: PANEL_SECCIONES_JSON,
       etiqueta: "Exportar o importar secciones…",
-      detalle: d.seccionesJson.habilitado ? "Archivo JSON con las partes del plan que elijas" : d.seccionesJson.motivo,
+      detalle: d.seccionesJson.habilitado ? "Archivo JSON con las partes del plan elegidas" : d.seccionesJson.motivo,
       habilitado: d.seccionesJson.habilitado,
     },
   ];

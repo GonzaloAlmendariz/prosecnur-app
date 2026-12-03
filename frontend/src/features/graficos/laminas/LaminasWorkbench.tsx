@@ -357,7 +357,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
             tamano="normal"
             icono={<Presentation size={18} aria-hidden="true" />}
             titulo="El informe todavía no tiene láminas"
-            descripcion="Inserta la primera lámina o arma el informe desde un plan sugerido; aquí verás cada lámina tal como sale."
+            descripcion="Se inserta la primera lámina o se arma el informe desde un plan sugerido; aquí se ve cada lámina tal como sale."
             accion={
               // R9-14: un solo primario en el vacío, «Armar desde un plan sugerido» (arma el informe entero); insertar a
               // mano y el resumen ejecutivo son secundarios.

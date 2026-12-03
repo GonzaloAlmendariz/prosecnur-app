@@ -85,7 +85,7 @@ export function OpcionesTarjetas({ valor, ranura, scope, baseActiva, onCambio, e
     return (
       <>
         {selector}
-        <p className="pulso-sig-texto" data-qa="tarjetas-modo-aviso">Este gráfico compara públicos: elige "Entre públicos".</p>
+        <p className="pulso-sig-texto" data-qa="tarjetas-modo-aviso">Este gráfico compara públicos: se elige "Entre públicos".</p>
       </>
     );
   }

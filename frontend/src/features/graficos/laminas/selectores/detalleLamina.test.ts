@@ -82,8 +82,8 @@ describe("la variable del gráfico sin la referencia cruda", () => {
 
   it("R13-7: la tarjeta sin gráfico dice la descripción del catálogo; la de un gráfico, su uso", () => {
     const desc = "De tres a cinco hallazgos, cada uno con una cifra tomada de otra lámina del mazo y la frase que escribes.";
-    expect(fraseTarjetaContar({ uso: "Una cifra de otra lámina con tu frase" }, desc)).toBe(desc);
-    expect(fraseTarjetaContar({ uso: "Una cifra de otra lámina con tu frase" }, undefined)).toBe("Una cifra de otra lámina con tu frase.");
+    expect(fraseTarjetaContar({ uso: "Una cifra de otra lámina con frase propia" }, desc)).toBe(desc);
+    expect(fraseTarjetaContar({ uso: "Una cifra de otra lámina con frase propia" }, undefined)).toBe("Una cifra de otra lámina con frase propia.");
     expect(fraseTarjetaContar({ uso: "Quién valora más", grafico: {} }, desc)).toBe("Quién valora más.");
   });
 });
