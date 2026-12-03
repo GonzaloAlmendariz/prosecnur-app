@@ -10,7 +10,9 @@ test_that("una lista de regiones se reconoce por departamento aunque sus nombres
   t <- .tablero_fuente_territorial(opciones_de(c(
     "Amazonas", "Áncash", "Arequipa", "Cusco", "Loreto", "Lima Metropolitana", "Lima provincias", "En el extranjero")))
   expect_equal(t$nivel, "departamento")
-  expect_equal(t$coinciden, 5L)
+  # "Lima Metropolitana" y "Lima provincias" son áreas del mapa por departamento desde 985951402
+  # (`.TABLERO_GEO_SINONIMOS_DEPARTAMENTO`): coinciden todas menos "En el extranjero".
+  expect_equal(t$coinciden, 7L)
   expect_equal(t$opciones, 8L)
 })
 
