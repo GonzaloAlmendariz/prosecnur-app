@@ -618,7 +618,10 @@ export function buildModuleCardView(
           { label: "catálogos", value: formatCount(editor.catalogs_count) },
           { label: "origen", value: origin },
         ],
-        action: moduleAction(module, hasQuestions ? "Editar formulario" : "Crear formulario"),
+        // Sin preguntas, "Crear formulario" abre el espacio con "Cómo empezar" ya desplegado.
+        action: hasQuestions
+          ? moduleAction(module, "Editar formulario")
+          : moduleAction(module, "Crear formulario", `${module.to ?? "/editor-xlsform"}?panel=nuevo-formulario`),
         alert: nodeAlert,
         summary,
       };

@@ -46,6 +46,7 @@ import { PANEL_SALIDAS_SELECCION } from "../../features/hojasRuta/seleccion/pane
 import { PANEL_AJUSTES_DISENO } from "../../features/hojasRuta/mapa/ajustes/panelAjustes";
 import { PANEL_CONTACTOS_VARIABLES } from "../../features/recopiladores/correos/contactos/panelesContactos";
 import { PANEL_NUEVO_FILTRO } from "../../features/xlsformEditor/choiceFilters/panelesFiltros";
+import { PANEL_NUEVO_FORMULARIO } from "../../features/xlsformEditor/shell/AddFormCard";
 import { PANEL_CAMPANA_COMPLEMENTARIA } from "../../features/xlsformEditor/shell/campanaComplementariaModel";
 import { PANEL_LISTAS_OPCIONES } from "../../features/xlsformEditor/listas/panelListas";
 import { PANEL_LOGICA_EXTERNA } from "../../features/xlsformEditor/shell/logicaExternaModel";
@@ -237,6 +238,8 @@ export const PANELES_POR_MODULO: Readonly<
     PANEL_LOGICA_SURVEYMONKEY,
     PANEL_NUEVO_FILTRO,
     PANEL_IMPORTAR_SURVEYMONKEY,
+    // `?panel=nuevo-formulario`: el espacio de formularios con "Cómo empezar" abierto.
+    PANEL_NUEVO_FORMULARIO,
     // `?pestana=experimentos&foco=<experimento>&panel=como-funciona`: la explicación animada del experimento elegido.
     PANEL_COMO_FUNCIONA,
   ],

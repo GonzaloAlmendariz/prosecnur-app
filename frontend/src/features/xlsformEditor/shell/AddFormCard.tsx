@@ -15,9 +15,17 @@
 // El bloqueo al llegar a 6 lo resuelve FormsLibrary quitando esta tarjeta.
 // =============================================================================
 
-import { useState } from "react";
 import { Plus, X } from "../../../vendor/lucide-react";
+import { usePanelDireccionable, type PanelDeclarado } from "../../../lib/navegacion/paneles";
 import { NewFormActions } from "./NewFormActions";
+
+/** `?panel=nuevo-formulario`: la celda abre expandida. "Crear formulario" del inicio del proyecto llega así y no
+ *  obliga a pulsar "Nuevo formulario" otra vez (capacitación, 2026-12-03). */
+export const PANEL_NUEVO_FORMULARIO: PanelDeclarado = {
+  id: "nuevo-formulario",
+  label: "Nuevo formulario",
+  clase: "dialogo",
+};
 
 export type AddFormCardProps = {
   onNewBlank: () => void;
@@ -30,14 +38,14 @@ export function AddFormCard({
   onImportXls,
   onImportSurveyMonkey,
 }: AddFormCardProps) {
-  const [open, setOpen] = useState(false);
+  const panel = usePanelDireccionable(PANEL_NUEVO_FORMULARIO);
 
-  if (!open) {
+  if (!panel.abierto) {
     return (
       <button
         type="button"
         className="pulso-xf-home-add pulso-xf-home-add--tile"
-        onClick={() => setOpen(true)}
+        onClick={panel.abrir}
         aria-expanded={false}
         title="Crear un formulario nuevo"
       >
@@ -53,18 +61,18 @@ export function AddFormCard({
   }
 
   return (
-    <div className="pulso-xf-home-add pulso-xf-home-add--expanded">
+    <div className="pulso-xf-home-add pulso-xf-home-add--expanded" {...panel.props}>
       <div className="pulso-xf-home-add-head">
         <div className="pulso-xf-home-add-head-text">
           <span className="pulso-xf-home-add-eyebrow" aria-hidden="true">
             <Plus size={13} /> Nuevo formulario
           </span>
-          <h3 className="pulso-xf-home-add-title">Nuevo formulario</h3>
+          <h3 className="pulso-xf-home-add-title">Cómo empezar</h3>
         </div>
         <button
           type="button"
           className="pulso-xf-home-add-close"
-          onClick={() => setOpen(false)}
+          onClick={panel.cerrar}
           aria-label="Cerrar las opciones de creación"
           title="Cerrar"
         >
