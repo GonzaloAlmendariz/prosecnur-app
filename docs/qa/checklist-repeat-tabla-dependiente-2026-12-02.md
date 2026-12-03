@@ -56,7 +56,7 @@ tabla quedaría guardada como activa). Analítica usa una función propia, `estu
 | 4b | Gráficos: variables y láminas de la encuesta incluyen las del repeat | Gráficos | Backend hecho (7a467d487): con la encuesta activa el plan ACNUR abre las preguntas del repeat por servicio (filtro `current_code`), con el nombre del servicio desde la lista del formulario y base por servicio. PPT real renderizado y leído (6 láminas: secciones ACNUR y Otra organización; orientación legal ACNUR 250 respuestas (67.2%), satisfacción ACNUR 372, otra organización 15 y 26). Gate de gráficos acotado 1239 pass, 0 fail. Falta: frontend de Gráficos (en espera) y las decisiones de abajo |
 | 4c | Tablero: catálogo de variables de la encuesta con las del repeat | `dashboard_tablero_bases*.R` | test del resolvedor |
 | 4d | Validación desde la encuesta; limpieza en cascada (D4) y base limpia promovible con tablas | `limpieza_tablas_dependientes.R`, `limpieza_decision_engine.R`, `explorador_repeats.R` | Cascada hecha (cc072ec0e): al cerrar la encuesta, sus tablas se promueven podadas de los encuestados excluidos; revertir las devuelve. Explorador con etiquetas de la lista (23d8a62f4). Gate de validación 2454 pass, 0 fail. revisor-metodologico aprobó con supuestos (abajo). Falta: ver la cascada en la app (el sello del cierre no dice cuántos registros salieron de cada tabla ni avisa los registros sin encuesta) y el explorador por pregunta del repeat desde la encuesta |
-| 4e | Comparaciones solo entre encuestas, con un test que recorre a los consumidores | lista del ADR, punto 5 | el test da rojo si una comparación recibe la tabla |
+| 4e | Comparaciones solo entre encuestas, con un test que recorre a los consumidores | `estudio_sin_tablas` en serie armonizada (orden por defecto), panel longitudinal y emparejado; tarjetas entre públicos ya se abstienen | Hecho en parte: `test-comparaciones-solo-encuestas.R`. Falta: la mancuerna de equivalencias (`graficos_dumbbell_equivalencia.R`) toma sus dos bases sin filtro; comparar bases del Tablero (`dashboard_tablero_comparar_bases.R`, paso 4c); convertir el test en un escaneo de los archivos de comparación (más de 80: graficador, láminas y tablero) |
 | 4f | La tabla elegida se lee como su encuesta; se quita `conTablas` | `session_store.R`, selector | Validación, Analítica y Gráficos sin la tabla en el selector |
 
 ## Riesgos anotados al cerrar 4a.4 (verificador, 2026-12-02)
@@ -88,3 +88,9 @@ tabla quedaría guardada como activa). Analítica usa una función propia, `estu
 - Falta una marca de base chica en servicios con pocos registros (n de 1 a 15).
 - Solo el perfil ACNUR abre el repeat por servicio; el perfil estándar todavía lo junta (pendiente de decidir si se generaliza).
 - Tests que faltan: suma de barras igual al n de la nota; servicio con 1 registro.
+
+## Perfil estándar de Gráficos (2026-12-03)
+
+- Todo perfil abre el repeat por servicio con la encuesta activa (antes solo el ACNUR): sección por servicio con su etiqueta de la lista, filtro `current_code`, la nota de siempre del perfil y la base que calcula el render sobre las filas del servicio. PPT real del perfil estándar sobre ACNUR PDM leído: satisfacción ACNUR 65 % y 31 %, otra organización 73 % y 23 %; orientación legal ACNUR sí 36 %, pendiente 61 %, no 3 %. El empaque estándar pone dos gráficos por lámina cuando hay más de una pregunta.
+- Defectos del render estándar anotados, no tocados (motor de láminas): el subtítulo de la lámina narrativa muestra `${current_label}` y la fila de la barra apilada dice "Rep_servicios".
+- Decisión revisable: una tabla declarada a mano como periodo de la serie armonizada sigue rechazándose con su motivo (E_ARMONIZADA_PERIODO_REPEAT); el filtro solo actúa sobre el orden por defecto.
