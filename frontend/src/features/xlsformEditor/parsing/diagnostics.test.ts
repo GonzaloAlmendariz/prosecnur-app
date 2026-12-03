@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { XlsformEditorWorkbook } from "../types";
 import { buildXlsformIndex } from "./buildIndex";
-import { buildDiagnostics, fusionarDiagnosticos } from "./diagnostics";
+import { buildDiagnostics } from "./diagnostics";
 
 function workbookFromSurvey(rows: string[][]): XlsformEditorWorkbook {
   return {
