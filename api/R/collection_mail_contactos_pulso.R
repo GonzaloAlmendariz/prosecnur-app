@@ -60,6 +60,9 @@
   # Medición de los envíos de Seguimiento (destinatarios, clics y completas por token).
   medicion <- .mmed_store_pack(s, stage_dir, .CMAIL_CONTACTOS_ZIP_DIR)
   if (!is.null(medicion)) out[[length(out) + 1L]] <- medicion
+  # Lista de prueba del equipo (Revisión › Lista de prueba, collection_mail_prueba.R).
+  prueba <- .cmail_prueba_pack(s, stage_dir, .CMAIL_CONTACTOS_ZIP_DIR)
+  if (!is.null(prueba)) out[[length(out) + 1L]] <- prueba
   out
 }
 
@@ -85,6 +88,7 @@
   }
   # La subcarpeta de la medición no es una campaña: el bucle de arriba no la lista.
   .mmed_store_unpack(stage_dir, session, .CMAIL_CONTACTOS_ZIP_DIR)
+  .cmail_prueba_unpack(stage_dir, session, .CMAIL_CONTACTOS_ZIP_DIR)
   restored
 }
 

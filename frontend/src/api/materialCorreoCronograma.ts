@@ -27,6 +27,9 @@ export type DiaDelCronogramaDeEnvios = {
 
 export type ActividadDelCronograma = {
   codigo: string;
+  /** Id estable del envío en su campaña (`invitacion`, `recordatorio-<k>`). */
+  send_id: string;
+  kind: "invitacion" | "recordatorio";
   label: string;
   /** Fecha prevista (AAAA-MM-DD); `null` si el envío no la tiene. */
   fecha: string | null;
@@ -38,6 +41,8 @@ export type ActividadDelCronograma = {
 
 export type FaseDelCronograma = {
   numero: number;
+  /** Id de la campaña de correo (sin el prefijo `correo.` del registro). */
+  campaign_id: string;
   titulo: string;
   nombre: string;
   publico: string;
@@ -100,6 +105,8 @@ function actividadDe(v: unknown): ActividadDelCronograma {
   const fecha = texto(o.fecha) || null;
   return {
     codigo: texto(o.codigo),
+    send_id: texto(o.send_id),
+    kind: texto(o.kind) === "invitacion" ? "invitacion" : "recordatorio",
     label: texto(o.label),
     fecha,
     sin_fecha: booleano(o.sin_fecha) || !fecha,
@@ -113,6 +120,7 @@ function faseDe(v: unknown, i: number): FaseDelCronograma {
   const o = registro(v);
   return {
     numero: numero(o.numero) || i + 1,
+    campaign_id: texto(o.campaign_id),
     titulo: texto(o.titulo),
     nombre: texto(o.nombre),
     publico: texto(o.publico),

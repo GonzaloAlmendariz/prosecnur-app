@@ -1,0 +1,199 @@
+// Material de campo > Correo > Entrega > Calendario de envíos (ADR 0155 §5, prototipo v42 `correo.entrega.calendario`).
+//
+// La invitación y los recordatorios de la campaña en semanas de lunes a domingo; con el switch, también los envíos de
+// las otras campañas del estudio. Se elige un día para ver su envío. Las fechas se ponen en el panel Envíos del editor
+// (el editor no se toca, decisión de Gonzalo del 01.12): aquí se leen y se enlaza allá.
+//
+// Contrato de Superficie: C1, cada panel declara su grupo intrínseco; C2, las celdas de día comparten alto mínimo y un
+// día con varios envíos crece sin mover a sus vecinos de columna; C3, sin fechas el vacío vive en su caja con su
+// causa; C4, la grilla ocupa el ancho y el scroll vertical es del panel de la pestaña.
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { apiMaterialCorreoCronograma, type CronogramaDeEnvios as Cronograma } from "../../../api/materialCorreoCronograma";
+import { EstadoChip } from "../../../components/EstadoChip";
+import { EstadoVacio } from "../../../components/EstadoVacio";
+import { Panel } from "../../../components/Panel";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { AlertTriangle, CalendarDays, Send } from "../../../vendor/lucide-react";
+import {
+  calendarioDeLaCampana, DIAS_DE_LA_SEMANA, diaInicial, fechaCorta, fechaLocal, ROTULO_DE_ESTADO,
+  type EnvioDelCalendario, type EstadoDelEnvio,
+} from "./modeloCalendarioDeEnvios";
+import "./calendarioDeEnvios.css";
+
+type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; cronograma: Cronograma };
+
+type Props = {
+  /** `campaign_id` de la campaña (sin el prefijo `correo.`). */
+  campaignId: string;
+  exportados?: Readonly<Record<string, string>>;
+  /** Dirección del panel Envíos del editor, donde se ponen las fechas y se agregan recordatorios. */
+  hrefEnvios: string;
+  onListo?: (listo: boolean) => void;
+};
+
+const TONO: Readonly<Record<EstadoDelEnvio, "success" | "warn" | "neutral">> = {
+  exportado: "success",
+  vencido: "warn",
+  planificado: "neutral",
+};
+
+function horaDeExportacion(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${fechaCorta(fechaLocal(d))}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo }: Props) {
+  const navigate = useNavigate();
+  const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
+  const [verOtras, setVerOtras] = useState(false);
+  const [elegido, setElegido] = useState<string | null>(null);
+  const hoy = fechaLocal(new Date());
+
+  const leer = useCallback(async () => {
+    try {
+      setLectura({ fase: "lista", cronograma: await apiMaterialCorreoCronograma() });
+    } catch (e) {
+      setLectura({ fase: "error", causa: e instanceof Error && e.message ? e.message : "No se pudo leer el calendario." });
+    }
+  }, []);
+  useEffect(() => { void leer(); }, [leer]);
+  useEffect(() => { onListo?.(lectura.fase !== "leyendo"); }, [lectura.fase, onListo]);
+  useEffect(() => () => onListo?.(false), [onListo]);
+
+  const cal = useMemo(
+    () => (lectura.fase === "lista" ? calendarioDeLaCampana(lectura.cronograma, campaignId, { exportados, verOtras, hoy }) : null),
+    [lectura, campaignId, exportados, verOtras, hoy],
+  );
+  const dia = elegido ?? (cal ? diaInicial(cal, hoy) : null);
+  const delDia = cal?.semanas.flat().find((d) => d.fecha === dia) ?? null;
+
+  const irAEnvios = (
+    <PulsoButton variant="secondary" size="sm" onClick={() => navigate(hrefEnvios)}>
+      Abrir Envíos
+    </PulsoButton>
+  );
+
+  return (
+    <div className="rec-calenv" data-qa-geometry-group="material-campo/correo/entrega/calendario/paneles" data-qa-geometry-contract="intrinsic">
+      <Panel
+        className="rec-calenv-panel"
+        title={<><CalendarDays size={16} aria-hidden /> Calendario de envíos</>}
+        actions={irAEnvios}
+        data-qa-geometry-member
+      >
+        {lectura.fase === "leyendo" ? <p className="rec-calenv-nota" role="status">Leyendo el calendario</p> : null}
+        {lectura.fase === "error" ? (
+          <div className="rec-vacio-sin-plan" data-qa-geometry-capacity="owned">
+            <EstadoVacio tamano="normal" icono={<AlertTriangle size={20} aria-hidden />} titulo="No se pudo leer el calendario" descripcion={lectura.causa} />
+          </div>
+        ) : null}
+        {cal ? (
+          <>
+            {cal.otrasCampanas > 0 ? (
+              <div className="rec-calenv-barra">
+                <PulsoSwitch
+                  size="sm"
+                  checked={verOtras}
+                  onCheckedChange={setVerOtras}
+                  label="Ver los envíos de las otras campañas del estudio"
+                />
+              </div>
+            ) : null}
+            {cal.semanas.length ? (
+              <>
+                <div className="rec-calenv-grilla" role="grid" aria-label="Calendario de envíos de la campaña" data-qa-geometry-group="material-campo/correo/entrega/calendario/semanas" data-qa-geometry-contract="intrinsic">
+                  <div className="rec-calenv-cabecera" role="row">
+                    {DIAS_DE_LA_SEMANA.map((d) => <span key={d} role="columnheader">{d}</span>)}
+                  </div>
+                  {cal.semanas.map((semana) => (
+                    <div key={semana[0].fecha} className="rec-calenv-semana" role="row" data-qa-geometry-member>
+                      {semana.map((d) => (
+                        <button
+                          key={d.fecha}
+                          type="button"
+                          role="gridcell"
+                          aria-selected={d.fecha === dia}
+                          aria-label={`${fechaCorta(d.fecha)}${d.envios.length ? `, ${d.envios.map((e) => e.propio ? e.label : `${e.campana}: ${e.label}`).join(", ")}` : ", sin envíos"}`}
+                          className={["rec-calenv-dia", d.esHoy ? "is-hoy" : "", d.pasado ? "is-pasado" : "", d.finDeSemana ? "is-fin" : "", d.fecha === dia ? "is-elegido" : ""].filter(Boolean).join(" ")}
+                          onClick={() => setElegido(d.fecha)}
+                        >
+                          <span className="rec-calenv-numero">{d.dia === 1 || d === semana[0] ? `${d.dia}.${d.mes}` : d.dia}</span>
+                          {d.envios.map((e) => (
+                            <span key={`${e.campana}/${e.sendId}`} className="rec-calenv-envio" data-estado={e.estado ?? "otra"} title={e.propio ? e.label : `${e.campana}: ${e.label}`}>
+                              {e.propio ? e.label : `${e.campana}: ${e.label}`}
+                            </span>
+                          ))}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <ul className="rec-calenv-leyenda" aria-label="Estado de cada envío">
+                  {(["exportado", "vencido", "planificado"] as const).map((k) => (
+                    <li key={k}><span className="rec-calenv-muestra" data-estado={k} aria-hidden />{ROTULO_DE_ESTADO[k]}</li>
+                  ))}
+                  {verOtras ? <li><span className="rec-calenv-muestra" data-estado="otra" aria-hidden />Otra campaña del estudio</li> : null}
+                </ul>
+              </>
+            ) : (
+              <div className="rec-vacio-sin-plan" data-qa-geometry-capacity="owned">
+                <EstadoVacio
+                  tamano="normal"
+                  icono={<CalendarDays size={20} aria-hidden />}
+                  titulo={cal.campanaAusente ? "La campaña no figura en el cronograma" : "Ningún envío tiene fecha"}
+                  descripcion={cal.campanaAusente
+                    ? "El cronograma del estudio no trae esta campaña. Se vuelve a leer al entrar de nuevo."
+                    : "La fecha prevista de la invitación y de cada recordatorio se pone en el panel Envíos del editor."}
+                />
+              </div>
+            )}
+            {cal.sinFecha.length && cal.semanas.length ? (
+              <p className="rec-calenv-nota">
+                Sin fecha prevista: {cal.sinFecha.map((s) => s.label).join(", ")}. Se fecha en el panel Envíos del editor.
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </Panel>
+      {cal && cal.semanas.length && dia ? (
+        <Panel
+          className="rec-calenv-detalle"
+          title={<><Send size={16} aria-hidden /> {fechaCorta(dia)}</>}
+          data-qa-geometry-member
+        >
+          {delDia && delDia.envios.length ? (
+            <ul className="rec-calenv-envios">
+              {delDia.envios.map((e) => <DetalleDelEnvio key={`${e.campana}/${e.sendId}`} envio={e} />)}
+            </ul>
+          ) : (
+            <p className="rec-calenv-nota">Sin envíos de esta campaña ese día.</p>
+          )}
+        </Panel>
+      ) : null}
+    </div>
+  );
+}
+
+function DetalleDelEnvio({ envio }: { envio: EnvioDelCalendario }) {
+  return (
+    <li className="rec-calenv-ficha">
+      <div className="rec-calenv-ficha-cabeza">
+        <b>{envio.propio ? envio.label : `${envio.campana}: ${envio.label}`}</b>
+        {envio.estado ? <EstadoChip label={ROTULO_DE_ESTADO[envio.estado]} tone={TONO[envio.estado]} /> : <EstadoChip label="Otra campaña del estudio" tone="neutral" />}
+      </div>
+      <dl className="rec-calenv-datos">
+        <dt>Fecha prevista</dt><dd>{fechaCorta(envio.fecha)}</dd>
+        {envio.destinatarios ? <><dt>Destinatarios</dt><dd>{envio.destinatarios.replace(/^Destinatarios:\s*/, "")}</dd></> : null}
+        {envio.exportadoEn ? <><dt>Exportado</dt><dd>{horaDeExportacion(envio.exportadoEn)}</dd></> : null}
+      </dl>
+      {envio.estado === "vencido" ? (
+        <p className="rec-calenv-aviso">La fecha prevista ya pasó y el envío no se exportó desde la app. Si salió por otra vía, se actualiza su fecha en Envíos.</p>
+      ) : null}
+    </li>
+  );
+}

@@ -1,0 +1,119 @@
+/* Calendario de envíos de una campaña de correo: semanas de lunes a domingo y el detalle del día elegido.
+   Copia la geometría del Cronograma del estudio (cronograma.css): mismo borde, mismos grises de fin de semana. */
+
+.rec-calenv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: var(--pulso-space-3);
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .rec-calenv { grid-template-columns: minmax(0, 1fr); }
+}
+
+.rec-calenv-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2) var(--pulso-space-4); margin-bottom: var(--pulso-space-2); }
+.rec-calenv-nota { margin: var(--pulso-space-2) 0 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+
+.rec-calenv-grilla {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  overflow: hidden;
+}
+.rec-calenv-cabecera,
+.rec-calenv-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.rec-calenv-cabecera > span {
+  padding: var(--pulso-space-1) var(--pulso-space-2);
+  background: var(--pulso-surface-2);
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  text-align: center;
+}
+
+.rec-calenv-dia {
+  all: unset;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 84px;
+  padding: var(--pulso-space-1) var(--pulso-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 1px solid var(--pulso-surface-3);
+  border-top: 1px solid var(--pulso-surface-3);
+  background: var(--pulso-surface);
+  cursor: pointer;
+}
+.rec-calenv-semana > .rec-calenv-dia:first-child { border-left: 0; }
+.rec-calenv-semana:first-of-type > .rec-calenv-dia { border-top: 0; }
+.rec-calenv-dia:hover { background: var(--pulso-surface-2); }
+.rec-calenv-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 55%, var(--pulso-surface)); }
+.rec-calenv-dia.is-pasado .rec-calenv-numero { color: var(--pulso-text-faint); }
+.rec-calenv-dia.is-elegido { background: var(--pulso-module-fieldkit-soft); }
+.rec-calenv-dia.is-hoy { box-shadow: inset 0 0 0 2px var(--pulso-module-fieldkit); }
+.rec-calenv-dia:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: -2px; }
+
+.rec-calenv-numero {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-calenv-envio,
+.rec-calenv-muestra {
+  border: 1px solid var(--rec-calenv-borde, var(--pulso-border-strong));
+  background: var(--rec-calenv-fondo, var(--pulso-surface));
+  color: var(--rec-calenv-texto, var(--pulso-text-muted));
+}
+.rec-calenv-envio {
+  display: block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-estado="exportado"] { --rec-calenv-fondo: var(--pulso-module-fieldkit); --rec-calenv-borde: var(--pulso-module-fieldkit); --rec-calenv-texto: var(--pulso-surface); }
+[data-estado="vencido"] { --rec-calenv-fondo: var(--pulso-warn-bg); --rec-calenv-borde: var(--pulso-warn-border); --rec-calenv-texto: var(--pulso-warn-fg); }
+[data-estado="planificado"] { --rec-calenv-fondo: var(--pulso-surface); --rec-calenv-borde: var(--pulso-border-strong); --rec-calenv-texto: var(--pulso-text-muted); }
+.rec-calenv-envio[data-estado="planificado"],
+.rec-calenv-muestra[data-estado="planificado"] { border-style: dashed; }
+[data-estado="otra"] { --rec-calenv-fondo: var(--pulso-surface-2); --rec-calenv-borde: var(--pulso-border); --rec-calenv-texto: var(--pulso-text-soft); }
+
+.rec-calenv-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  margin: var(--pulso-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-calenv-leyenda li { display: inline-flex; align-items: center; gap: var(--pulso-space-1); }
+.rec-calenv-muestra { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
+
+.rec-calenv-envios { display: flex; flex-direction: column; gap: var(--pulso-space-3); margin: 0; padding: 0; list-style: none; }
+.rec-calenv-ficha { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+.rec-calenv-ficha + .rec-calenv-ficha { padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-surface-3); }
+.rec-calenv-ficha-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); }
+.rec-calenv-datos {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px var(--pulso-space-3);
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-calenv-datos dt { color: var(--pulso-text-soft); }
+.rec-calenv-datos dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rec-calenv-aviso { margin: 0; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
+
+/* El gap de la grilla separa los paneles: su margen inferior global sobra aquí. */
+.rec-calenv > .pulso-panel { margin-bottom: 0; }
+.rec-calenv-detalle.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-2); }

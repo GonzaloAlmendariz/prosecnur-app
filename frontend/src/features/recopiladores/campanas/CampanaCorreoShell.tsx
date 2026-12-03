@@ -21,12 +21,15 @@ import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { CalendarDays, FlaskConical, GitMerge, ListChecks, ShieldCheck, Archive } from "../../../vendor/lucide-react";
+import { GitMerge, ListChecks, Archive } from "../../../vendor/lucide-react";
+import { AprobacionDelCliente } from "../correos/AprobacionDelCliente";
+import { ListaDePrueba } from "../correos/ListaDePrueba";
+import { CalendarioDeEnvios } from "../correos/CalendarioDeEnvios";
 import { ContactosVista } from "../correos/contactos/ContactosVista";
 import { CorreosEditor } from "../correos/CorreosEditor";
 import { CronogramaDeEnvios } from "../correos/CronogramaDeEnvios";
 import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
-import { PANEL_CORREO_DESTINATARIOS, PANEL_CORREO_ENVIOS, PANEL_CORREO_REVISION } from "../correos/panelesCorreos";
+import { PANEL_CORREO_DESTINATARIOS, PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
 import { TraspasoCorreo } from "../correos/TraspasoCorreo";
 import type { AccionesDeCampanas } from "../correos/useCampanas";
 import { searchDeCampanas } from "./direccionDeCampanas";
@@ -44,9 +47,6 @@ function railDe(seccion: SeccionCorreo): readonly ContextTabRailItem<string>[] {
 const SIN_VISTA: Readonly<Record<string, { icono: ReactNode; titulo: string; causa: string }>> = {
   "origen/reglas": { icono: <ListChecks size={20} aria-hidden />, titulo: "Reglas de destinatarios", causa: "Sin vista propia todavía. Quién recibe cada envío se define hoy en el panel Destinatarios del editor." },
   "origen/cruce": { icono: <GitMerge size={20} aria-hidden />, titulo: "Cruce con otros estudios", causa: "Sin vista propia: la app todavía no cruza los contactos con los de otros estudios." },
-  "revision/prueba": { icono: <FlaskConical size={20} aria-hidden />, titulo: "Lista de prueba", causa: "Sin vista propia todavía. La revisión antes de exportar vive hoy en el editor." },
-  "revision/aprobacion": { icono: <ShieldCheck size={20} aria-hidden />, titulo: "Aprobación del cliente", causa: "Sin vista propia: la app todavía no registra la aprobación del cliente." },
-  "entrega/calendario": { icono: <CalendarDays size={20} aria-hidden />, titulo: "Calendario de envíos", causa: "Sin vista propia todavía. La fecha de cada envío se pone hoy en el panel Envíos del editor y el cronograma del estudio las junta." },
   "entrega/audiencia": { icono: <Archive size={20} aria-hidden />, titulo: "Audiencia de Mailchimp", causa: "Sin vista propia todavía. La lista de Mailchimp se configura hoy en Seguimiento, en Quién respondió." },
 };
 
@@ -66,6 +66,9 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   const [cargandoContactos, setCargandoContactos] = useState(true);
   const [cronogramaListo, setCronogramaListo] = useState(false);
   const [traspasoListo, setTraspasoListo] = useState(false);
+  const [calendarioListo, setCalendarioListo] = useState(false);
+  const [aprobacionLista, setAprobacionLista] = useState(false);
+  const [pruebaLista, setPruebaLista] = useState(false);
   const direccion = useDireccion();
   const location = useLocation();
   const navigate = useNavigate();
@@ -76,6 +79,9 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
     : esEditor ? !cargandoEditor
       : clave === "entrega/cronograma" ? cronogramaListo
         : clave === "entrega/traspaso" ? traspasoListo
+          : clave === "entrega/calendario" ? calendarioListo
+            : clave === "revision/aprobacion" ? aprobacionLista
+              : clave === "revision/prueba" ? pruebaLista
           : true;
 
   const hrefA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => `${location.pathname}${searchDeCampanas(location.search, {
@@ -94,8 +100,6 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
 
   const destinoDe = useCallback((k: string): readonly DestinoDelVacioDePestana[] => {
     if (k === "origen/reglas") return [{ label: "Abrir Destinatarios", href: hrefA("material", "editor", PANEL_CORREO_DESTINATARIOS.id) }];
-    if (k === "revision/prueba") return [{ label: "Abrir la revisión", href: hrefA("material", "editor", PANEL_CORREO_REVISION.id) }];
-    if (k === "entrega/calendario") return [{ label: "Abrir Envíos", href: hrefA("material", "editor", PANEL_CORREO_ENVIOS.id) }];
     if (k === "entrega/audiencia") {
       return [{ label: "Abrir Seguimiento", href: `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO, pestana: "respondieron" })}` }];
     }
@@ -196,6 +200,20 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                   <>
                     {cabecera}
                     {clave === "entrega/cronograma" ? <CronogramaDeEnvios onListo={setCronogramaListo} /> : null}
+                    {clave === "revision/prueba" ? (
+                      <ListaDePrueba campaignId={refDeCorreo(campana) ?? campana} hrefEnvios={hrefA("material", "editor", PANEL_CORREO_ENVIOS.id)} onListo={setPruebaLista} />
+                    ) : null}
+                    {clave === "revision/aprobacion" ? (
+                      <AprobacionDelCliente campaignId={refDeCorreo(campana) ?? campana} nombre={nombre} onListo={setAprobacionLista} />
+                    ) : null}
+                    {clave === "entrega/calendario" ? (
+                      <CalendarioDeEnvios
+                        campaignId={refDeCorreo(campana) ?? campana}
+                        exportados={exportados}
+                        hrefEnvios={hrefA("material", "editor", PANEL_CORREO_ENVIOS.id)}
+                        onListo={setCalendarioListo}
+                      />
+                    ) : null}
                     {clave === "entrega/traspaso" ? <TraspasoCorreo onListo={setTraspasoListo} /> : null}
                     {vacio ? <VacioDePestana icono={vacio.icono} titulo={vacio.titulo} causa={vacio.causa} destinos={destinoDe(clave)} /> : null}
                   </>

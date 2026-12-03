@@ -1,0 +1,150 @@
+// Material de campo > Correo > Entrega > Calendario de envíos (ADR 0155 §5, ítem 12 del checklist de construcción).
+//
+// El calendario de UNA campaña: su invitación y sus recordatorios en semanas de lunes a domingo, y, si se pide, los
+// envíos de las otras campañas del estudio (comparten la audiencia del estudio). Sale del mismo modelo que el
+// Cronograma del estudio (`GET /api/recopiladores/correo/cronograma`): no hay una segunda fuente de fechas.
+//
+// Estado de cada envío propio, con lo que la app sabe de verdad:
+//   - "exportado": el registro de la campaña tiene la hora de su exportación (`exportados[send_id]`);
+//   - "vencido": la fecha prevista ya pasó y el envío no se exportó;
+//   - "planificado": la fecha prevista es hoy o después y todavía no se exportó.
+// La app no sabe si un borrador se envió desde la plataforma: no hay estado "Enviado".
+
+import type { CronogramaDeEnvios } from "../../../api/materialCorreoCronograma";
+
+export type EstadoDelEnvio = "exportado" | "vencido" | "planificado";
+
+export type EnvioDelCalendario = {
+  sendId: string;
+  label: string;
+  fecha: string;
+  destinatarios: string;
+  /** De esta campaña (con estado) o de otra del estudio (solo referencia). */
+  propio: boolean;
+  campana: string;
+  estado: EstadoDelEnvio | null;
+  exportadoEn: string | null;
+};
+
+export type DiaDelCalendario = {
+  fecha: string;
+  dia: number;
+  mes: number;
+  esHoy: boolean;
+  pasado: boolean;
+  finDeSemana: boolean;
+  envios: EnvioDelCalendario[];
+};
+
+export type CalendarioDeLaCampana = {
+  /** Semanas de lunes a domingo; vacío si ningún envío de la vista tiene fecha. */
+  semanas: DiaDelCalendario[][];
+  propios: EnvioDelCalendario[];
+  sinFecha: { sendId: string; label: string; destinatarios: string }[];
+  /** La campaña no figura en el cronograma (recién creada o borrada en otra pestaña). */
+  campanaAusente: boolean;
+  otrasCampanas: number;
+};
+
+export const ROTULO_DE_ESTADO: Readonly<Record<EstadoDelEnvio, string>> = {
+  exportado: "Exportado",
+  vencido: "Fecha pasada, sin exportar",
+  planificado: "Planificado",
+};
+
+export const DIAS_DE_LA_SEMANA = ["lu", "ma", "mi", "ju", "vi", "sá", "do"] as const;
+
+/** AAAA-MM-DD de una fecha local, sin pasar por UTC. */
+export function fechaLocal(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${dd}`;
+}
+
+function aDate(fecha: string): Date {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return new Date(a, m - 1, d);
+}
+
+function sumarDias(fecha: string, n: number): string {
+  const d = aDate(fecha);
+  d.setDate(d.getDate() + n);
+  return fechaLocal(d);
+}
+
+function lunesDe(fecha: string): string {
+  const d = aDate(fecha);
+  return sumarDias(fecha, -((d.getDay() + 6) % 7));
+}
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** "jue 3.12": el día de la semana y la fecha corta del oficio. */
+export function fechaCorta(fecha: string): string {
+  const d = aDate(fecha);
+  return `${DIAS_DE_LA_SEMANA[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}`;
+}
+
+export function calendarioDeLaCampana(
+  cronograma: CronogramaDeEnvios,
+  campaignId: string,
+  opciones: { exportados?: Readonly<Record<string, string>>; verOtras: boolean; hoy: string },
+): CalendarioDeLaCampana {
+  const { exportados = {}, verOtras, hoy } = opciones;
+  const propia = cronograma.fases.find((f) => f.campaign_id === campaignId) ?? null;
+  const otras = cronograma.fases.filter((f) => f.campaign_id !== campaignId);
+
+  const propios: EnvioDelCalendario[] = [];
+  const sinFecha: CalendarioDeLaCampana["sinFecha"] = [];
+  for (const a of propia?.actividades ?? []) {
+    if (!a.fecha || !FECHA.test(a.fecha)) {
+      sinFecha.push({ sendId: a.send_id, label: a.label, destinatarios: a.destinatarios });
+      continue;
+    }
+    const exportadoEn = exportados[a.send_id] ?? null;
+    const estado: EstadoDelEnvio = exportadoEn ? "exportado" : a.fecha < hoy ? "vencido" : "planificado";
+    propios.push({ sendId: a.send_id, label: a.label, fecha: a.fecha, destinatarios: a.destinatarios, propio: true, campana: propia?.nombre ?? "", estado, exportadoEn });
+  }
+  const ajenos: EnvioDelCalendario[] = verOtras
+    ? otras.flatMap((f) => f.actividades
+      .filter((a) => a.fecha && FECHA.test(a.fecha))
+      .map((a) => ({ sendId: a.send_id, label: a.label, fecha: a.fecha as string, destinatarios: a.destinatarios, propio: false, campana: f.nombre, estado: null, exportadoEn: null })))
+    : [];
+
+  const todos = [...propios, ...ajenos];
+  const semanas: DiaDelCalendario[][] = [];
+  if (todos.length) {
+    const fechas = todos.map((e) => e.fecha).sort();
+    // El rango incluye hoy cuando cae a menos de cuatro semanas de los envíos: así se ve cuánto falta.
+    const desdeEnvios = fechas[0];
+    const hastaEnvios = fechas[fechas.length - 1];
+    const cerca = hoy >= sumarDias(desdeEnvios, -28) && hoy <= sumarDias(hastaEnvios, 28);
+    const desde = lunesDe(cerca && hoy < desdeEnvios ? hoy : desdeEnvios);
+    const hasta = sumarDias(lunesDe(cerca && hoy > hastaEnvios ? hoy : hastaEnvios), 6);
+    const porFecha = new Map<string, EnvioDelCalendario[]>();
+    for (const e of todos) porFecha.set(e.fecha, [...(porFecha.get(e.fecha) ?? []), e]);
+    let semana: DiaDelCalendario[] = [];
+    for (let f = desde; f <= hasta; f = sumarDias(f, 1)) {
+      const d = aDate(f);
+      semana.push({
+        fecha: f,
+        dia: d.getDate(),
+        mes: d.getMonth() + 1,
+        esHoy: f === hoy,
+        pasado: f < hoy,
+        finDeSemana: d.getDay() === 0 || d.getDay() === 6,
+        // Los propios primero: son los que se preparan desde aquí.
+        envios: (porFecha.get(f) ?? []).sort((a, b) => Number(b.propio) - Number(a.propio)),
+      });
+      if (semana.length === 7) { semanas.push(semana); semana = []; }
+    }
+  }
+  return { semanas, propios, sinFecha, campanaAusente: !propia, otrasCampanas: otras.length };
+}
+
+/** El día que se abre al entrar: hoy si tiene un envío propio; si no, el próximo envío propio; si no, el último. */
+export function diaInicial(cal: CalendarioDeLaCampana, hoy: string): string | null {
+  if (!cal.propios.length) return null;
+  const fechas = cal.propios.map((e) => e.fecha).sort();
+  return fechas.find((f) => f >= hoy) ?? fechas[fechas.length - 1];
+}

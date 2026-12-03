@@ -1,0 +1,30 @@
+/* Lista de prueba del correo: tabla del equipo, agregar persona y preparar la prueba (prototipo v42). */
+
+.rec-pru-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-pru-falla { margin: 0; color: var(--pulso-danger-fg); font-size: var(--pulso-type-caption-size); }
+.rec-pru-listo { margin: 0; color: var(--pulso-success-fg); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+
+.rec-pru-agregar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.3fr) auto;
+  gap: var(--pulso-space-2);
+  align-items: center;
+}
+.rec-pru-preparar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-surface-3);
+}
+.rec-pru-envio { display: inline-flex; align-items: center; gap: var(--pulso-space-2); min-width: 240px; }
+.rec-pru-rotulo { white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+
+@media (max-width: 1100px) {
+  .rec-pru-agregar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+.rec-pru.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
+.rec-pru > .pulso-panel-header { margin-bottom: 0; }

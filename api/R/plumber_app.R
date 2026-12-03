@@ -157,6 +157,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_recopiladores_medicion(pr)      # Correo › Seguimiento: flujo de respuesta y medición de las pruebas
     pr <- mount_campaigns_secciones(pr)        # secciones cerradas por campaña; fuera del modo público
     pr <- mount_mail_cronograma(pr)             # ADR 0155 §5: cronograma de envíos del estudio; fuera del modo público
+    pr <- mount_mail_revision_cliente(pr)       # ADR 0155 §5: lista de prueba y aprobación del cliente; fuera del modo público
     pr <- mount_monitoreo(pr)
     pr <- mount_monitoreo_telefonico(pr)
     pr <- mount_monitoreo_telefonico_discrepancias(pr)
