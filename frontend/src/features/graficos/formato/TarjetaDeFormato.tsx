@@ -22,6 +22,8 @@ export function TarjetaDeFormato({ f, textos, className, ...rest }: Props) {
   const colores = coloresDeTarjeta(f);
   // Los datos del estudio; lo que el padre ya sabe (Plantillas lee el nombre y las secciones) manda.
   const ejemplo = { ...useEjemploDelEstudio(), ...textos };
+  const textoDeBase = ejemplo.pregunta ? textoBase(f, formatoConteo(ejemplo.pregunta.n))
+    : f.lamina.base.lugar === "pie-der" ? "sobre el pie, a la derecha" : "abajo a la izquierda";
   return (
     <Panel
       className={["pulso-formato-tarjeta", className].filter(Boolean).join(" ")}
@@ -57,10 +59,11 @@ export function TarjetaDeFormato({ f, textos, className, ...rest }: Props) {
           <dt>Letra</dt>
           <dd>{f.letra}</dd>
         </div>
-        {/* El texto de la base con la n real de una pregunta del estudio; sin ella, dónde va la base. */}
+        {/* El texto de la base con la n real de una pregunta del estudio; sin ella, dónde va la base. Si el texto ya
+            empieza por "Base" ("Base: 617"), el rótulo queda solo para el lector de pantalla: se leía "Base Base: 617". */}
         <div className="pulso-formato-dato" data-qa-geometry-member>
-          <dt>Base</dt>
-          <dd>{ejemplo.pregunta ? textoBase(f, formatoConteo(ejemplo.pregunta.n)) : f.lamina.base.lugar === "pie-der" ? "sobre el pie, a la derecha" : "abajo a la izquierda"}</dd>
+          <dt className={/^Base\b/.test(textoDeBase) ? "pulso-sr-only" : undefined}>Base</dt>
+          <dd>{textoDeBase}</dd>
         </div>
       </dl>
     </Panel>

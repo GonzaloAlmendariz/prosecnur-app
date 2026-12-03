@@ -292,7 +292,7 @@ export function ColoresRespuestas() {
           </PulsoButton>
         ) : null}
         <p className="pulso-cr-bajada">
-          Las preguntas que comparten respuestas se pintan juntas. Ponle nombre a una paleta para reunir otros grupos y elegirla desde cualquier gráfico.
+          Las preguntas que comparten respuestas se pintan juntas. Una paleta con nombre reúne otros grupos y se elige desde cualquier gráfico.
         </p>
       </header>
 
