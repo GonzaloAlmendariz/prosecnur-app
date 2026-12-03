@@ -667,10 +667,10 @@ export function reducirArmador(e: EstadoArmador, a: AccionArmador): EstadoArmado
   }
 }
 
-/** El mensaje que corresponde a un formato del armador: «Escribe la respuesta como 08:30.»; null si no lo entiende. */
+/** El mensaje que corresponde a un formato del armador: "Formato esperado: 08:30."; null si no lo entiende. */
 export function mensajeSugeridoDe(constraint: string): string | null {
   const cuerpo = cuerpoDeConstraint(constraint);
   const leido = cuerpo !== null ? bloquesDesdePatron(cuerpo) : null;
   const ej = leido ? ejemploValido(leido.bloques, leido.formato) : null;
-  return ej ? `Escribe la respuesta como ${ej.map((t) => t.texto).join("")}.` : null;
+  return ej ? `Formato esperado: ${ej.map((t) => t.texto).join("")}.` : null;
 }

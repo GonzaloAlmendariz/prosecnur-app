@@ -3,8 +3,8 @@ import { alAplicarFormato, cambiosAlQuitarAtajo } from "./edicionValidacion";
 
 describe("quitar un atajo", () => {
   test("quita la regla en un solo cambio; el mensaje sólo si era el sugerido", () => {
-    expect(cambiosAlQuitarAtajo("Ingresa un valor mayor que cero.", ["Ingresa un valor mayor que cero."])).toEqual({ constraint: "", constraint_message: "" });
-    expect(cambiosAlQuitarAtajo("Revisa con la persona", ["Ingresa un valor mayor que cero."])).toEqual({ constraint: "" });
+    expect(cambiosAlQuitarAtajo("El valor debe ser mayor que cero.", ["El valor debe ser mayor que cero."])).toEqual({ constraint: "", constraint_message: "" });
+    expect(cambiosAlQuitarAtajo("Revisa con la persona", ["El valor debe ser mayor que cero."])).toEqual({ constraint: "" });
   });
 });
 

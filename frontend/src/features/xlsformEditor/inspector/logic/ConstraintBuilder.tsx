@@ -618,7 +618,7 @@ function constraintShortcutPresetsFor(baseType: string): ConstraintShortcutPrese
         label: "Mayor que cero",
         hint: "Para montos, cantidades o mediciones que deben ser positivas.",
         expression: ". > 0",
-        message: "Ingresa un valor mayor que cero.",
+        message: "El valor debe ser mayor que cero.",
         badge: "> 0",
       },
       {
@@ -626,7 +626,7 @@ function constraintShortcutPresetsFor(baseType: string): ConstraintShortcutPrese
         label: "Cero o más",
         hint: "Permite cero, pero no acepta valores negativos.",
         expression: ". >= 0",
-        message: "Ingresa un valor igual o mayor que cero.",
+        message: "El valor debe ser cero o mayor.",
         badge: ">= 0",
       },
       {
@@ -634,7 +634,7 @@ function constraintShortcutPresetsFor(baseType: string): ConstraintShortcutPrese
         label: "Edad 18 a 65",
         hint: "Atajo común para edad adulta o población laboral.",
         expression: ". >= 18 and . <= 65",
-        message: "Ingresa una edad entre 18 y 65.",
+        message: "La edad debe estar entre 18 y 65.",
         badge: "18-65",
       },
     ];

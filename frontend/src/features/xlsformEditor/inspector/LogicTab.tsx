@@ -119,7 +119,7 @@ export function LogicTab({ node, scope, onFieldChange }: LogicTabProps) {
                   onChange={(event) =>
                     onFieldChange("constraint_message", event.target.value)
                   }
-                  placeholder="Ej. Ingresa un valor entre 18 y 65."
+                  placeholder="Ej. La edad debe estar entre 18 y 65."
                 />
               )}
             </InspectorField>

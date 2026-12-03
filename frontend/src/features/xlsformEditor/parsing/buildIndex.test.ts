@@ -12,14 +12,14 @@ describe("parseBuilderStructure", () => {
         "correo",
         "Correo electrónico",
         "regex(., '^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$')",
-        "Ingresa un correo electrónico válido.",
+        "Debe ser un correo electrónico válido.",
       ]],
     };
 
     const structure = parseBuilderStructure(survey);
 
     expect(structure.outline[0]?.constraint).toContain("regex(");
-    expect(structure.outline[0]?.constraint_message).toBe("Ingresa un correo electrónico válido.");
+    expect(structure.outline[0]?.constraint_message).toBe("Debe ser un correo electrónico válido.");
   });
 
   test("preserva multimedia de consigna en el nodo visual", () => {

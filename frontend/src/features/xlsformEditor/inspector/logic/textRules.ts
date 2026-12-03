@@ -138,8 +138,8 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     buildMessage: (p) => {
       const n = readInt(p, "n", 8);
       return n === 1
-        ? "Ingresa exactamente 1 dígito."
-        : `Ingresa exactamente ${n} dígitos, sin letras ni espacios.`;
+        ? "Debe tener exactamente 1 dígito."
+        : `Debe tener exactamente ${n} dígitos, sin letras ni espacios.`;
     },
     recognize: (source) => {
       const m = /^\[0-9\]\{(\d+)\}$/.exec(source);
@@ -166,7 +166,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     buildMessage: (p) => {
       const min = readInt(p, "min", 2);
       const max = Math.max(min, readInt(p, "max", 10));
-      return `Ingresa entre ${min} y ${max} caracteres.`;
+      return `Debe tener entre ${min} y ${max} caracteres.`;
     },
     recognize: (source) => {
       const m = /^\.\{(\d+),(\d+)\}$/.exec(source);
@@ -183,7 +183,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     params: [],
     defaults: {},
     buildRegex: () => "[0-9]+",
-    buildMessage: () => "Ingresa solo números, sin letras ni símbolos.",
+    buildMessage: () => "Solo números, sin letras ni símbolos.",
     recognize: (source) => (source === "[0-9]+" ? {} : null),
     examples: { ok: ["123", "0"], bad: ["12a", "1 2", "-5"] },
   },
@@ -195,7 +195,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     params: [],
     defaults: {},
     buildRegex: () => LETTERS_SOURCE,
-    buildMessage: () => "Ingresa solo letras, sin números ni símbolos.",
+    buildMessage: () => "Solo letras, sin números ni símbolos.",
     recognize: (source) => (source === LETTERS_SOURCE ? {} : null),
     examples: { ok: ["María José", "ñandú"], bad: ["Juan23", "hola_mundo"] },
   },
@@ -270,7 +270,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     params: [],
     defaults: {},
     buildRegex: () => EMAIL_SOURCE,
-    buildMessage: () => "Ingresa un correo electrónico válido.",
+    buildMessage: () => "Debe ser un correo electrónico válido.",
     recognize: (source) => (source === EMAIL_SOURCE ? {} : null),
     examples: { ok: ["ana@pucp.edu.pe", "equipo@ong.org"], bad: ["ana@", "ana correo@x.com", "ana@x"] },
   },
@@ -282,7 +282,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     params: [],
     defaults: {},
     buildRegex: () => "https?://.+",
-    buildMessage: () => "Ingresa un enlace web válido (http:// o https://).",
+    buildMessage: () => "Debe ser un enlace web válido (http:// o https://).",
     recognize: (source) => (source === "https?://.+" ? {} : null),
     examples: { ok: ["https://pucp.edu.pe", "http://ong.org/informe"], bad: ["www.pucp.edu.pe", "ftp://x"] },
   },
@@ -294,7 +294,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     params: [],
     defaults: {},
     buildRegex: () => CODE_SOURCE,
-    buildMessage: () => "Ingresa un código sin espacios.",
+    buildMessage: () => "El código no lleva espacios.",
     recognize: (source) => (source === CODE_SOURCE ? {} : null),
     examples: { ok: ["ABC_123", "zona-4"], bad: ["cod 12", "año1"] },
   },
@@ -310,7 +310,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     defaults: { n: 6 },
     buildRegex: (p) => `[A-Za-z0-9_-]{${readInt(p, "n", 6)}}`,
     buildMessage: (p) =>
-      `Ingresa un código de ${readInt(p, "n", 6)} caracteres (letras, números, guion o guion bajo).`,
+      `El código lleva ${readInt(p, "n", 6)} caracteres (letras, números, guion o guion bajo).`,
     recognize: (source) => {
       const m = /^\[A-Za-z0-9_-\]\{(\d+)\}$/.exec(source);
       return m ? { n: Number(m[1]) } : null;
@@ -326,7 +326,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     params: [],
     defaults: {},
     buildRegex: () => "[0-9]{8}",
-    buildMessage: () => "Ingresa un DNI válido de 8 dígitos.",
+    buildMessage: () => "El DNI lleva 8 dígitos.",
     recognize: (source) => (source === "[0-9]{8}" ? {} : null),
     examples: { ok: ["45678912"], bad: ["4567891", "456789123", "4567891a"] },
   },
@@ -338,7 +338,7 @@ export const TEXT_RULE_RECIPES: TextRuleRecipe[] = [
     params: [],
     defaults: {},
     buildRegex: () => "9[0-9]{8}",
-    buildMessage: () => "Ingresa un celular de 9 dígitos que inicie con 9.",
+    buildMessage: () => "El celular lleva 9 dígitos y empieza con 9.",
     recognize: (source) => (source === "9[0-9]{8}" ? {} : null),
     examples: { ok: ["987654321"], bad: ["87654321", "9876543210", "98765432a"] },
   },

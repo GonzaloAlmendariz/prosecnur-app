@@ -170,7 +170,7 @@ describe("armador · cadenas reales de ACNUR", () => {
 
 describe("armador · mensaje sugerido", () => {
   test("sale del ejemplo válido del formato", () => {
-    expect(mensajeSugeridoDe("regex(., '^[0-9]{2}[/][0-9]{4}$')")).toMatch(/^Escribe la respuesta como \d{2}\/\d{4}\.$/);
+    expect(mensajeSugeridoDe("regex(., '^[0-9]{2}[/][0-9]{4}$')")).toMatch(/^Formato esperado: \d{2}\/\d{4}\.$/);
     expect(mensajeSugeridoDe(". > 0")).toBeNull();
   });
 });
@@ -188,7 +188,7 @@ describe("armador: dígitos del 1 al 9", () => {
     const leido = bloquesDesdePatron(cuerpoDeConstraint("regex(., '^[A-Z]{3}[1-9]{4}$')")!);
     expect(leido?.bloques.map((b) => [b.tipo, b.n, Boolean(b.sinCero)])).toEqual([["letras", 3, false], ["digitos", 4, true]]);
     expect(textoDePiezas(lecturaDe(leido!.bloques)!)).toMatch(/^(3|tres) letras mayúsculas y (4|cuatro) dígitos del 1 al 9$/i);
-    expect(mensajeSugeridoDe("regex(., '^[A-Z]{3}[1-9]{4}$')")).toMatch(/^Escribe la respuesta como [A-Z]{3}[1-9]{4}\.$/);
+    expect(mensajeSugeridoDe("regex(., '^[A-Z]{3}[1-9]{4}$')")).toMatch(/^Formato esperado: [A-Z]{3}[1-9]{4}\.$/);
   });
 
   test("probar acepta ABC1234 y rechaza un cero con su causa", () => {

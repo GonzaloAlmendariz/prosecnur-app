@@ -449,14 +449,14 @@ export function validationPresetsFor(node: BuilderNode): ValidationPreset[] {
           label: "Cero o más",
           hint: "Acepta cero o valores mayores.",
           expression: ". >= 0",
-          message: "Ingresa un valor igual o mayor que cero.",
+          message: "El valor debe ser cero o mayor.",
         },
         {
           id: "positive",
           label: "Mayor que cero",
           hint: "Rechaza cero y valores negativos.",
           expression: ". > 0",
-          message: "Ingresa un valor mayor que cero.",
+          message: "El valor debe ser mayor que cero.",
         },
       ];
     case "date":

@@ -83,21 +83,21 @@ export function constraintMessagePresetsFor(
       id: "email",
       label: "Correo válido",
       hint: "Para validaciones de correo electrónico.",
-      message: "Ingresa un correo electrónico válido.",
+      message: "Debe ser un correo electrónico válido.",
     });
   } else if (summary.includes("url") || summary.includes("enlace")) {
     presets.push({
       id: "url",
       label: "Enlace válido",
       hint: "Para respuestas que deben ser enlaces web.",
-      message: "Ingresa un enlace web válido.",
+      message: "Debe ser un enlace web válido.",
     });
   } else if (summary.includes("dígitos") || summary.includes("digitos")) {
     presets.push({
       id: "digits",
       label: "Solo números",
       hint: "Para códigos o identificadores numéricos.",
-      message: "Ingresa solo números, sin letras ni símbolos.",
+      message: "Solo números, sin letras ni símbolos.",
     });
   } else if (summary.includes("posterior a hoy") || summary.includes("hoy")) {
     presets.push({
@@ -111,14 +111,14 @@ export function constraintMessagePresetsFor(
       id: "positive",
       label: "Valor positivo",
       hint: "Para cantidades que no aceptan cero.",
-      message: "Ingresa un valor mayor que cero.",
+      message: "El valor debe ser mayor que cero.",
     });
   } else if (summary.includes("cero o mayor") || summary.includes("igual o mayor")) {
     presets.push({
       id: "non-negative",
       label: "Cero o más",
       hint: "Para cantidades que no aceptan valores negativos.",
-      message: "Ingresa un valor igual o mayor que cero.",
+      message: "El valor debe ser cero o mayor.",
     });
   }
 
@@ -127,7 +127,7 @@ export function constraintMessagePresetsFor(
       id: "numeric-range",
       label: "Rango numérico",
       hint: "Para reglas de mínimos, máximos o rangos.",
-      message: "Ingresa un número dentro del rango permitido.",
+      message: "El número está fuera del rango permitido.",
     });
   }
   if (base === "date") {
@@ -143,7 +143,7 @@ export function constraintMessagePresetsFor(
       id: "text-format",
       label: "Formato de texto",
       hint: "Para patrones de texto personalizados.",
-      message: "Revisa el formato de esta respuesta.",
+      message: "El formato de esta respuesta no es válido.",
     });
   }
 
@@ -152,13 +152,13 @@ export function constraintMessagePresetsFor(
       id: "field-confirm",
       label: "Confirmar en campo",
       hint: "Para datos que conviene verificar con la persona encuestada.",
-      message: "Confirma este dato antes de continuar.",
+      message: "Este dato necesita confirmación antes de continuar.",
     },
     {
       id: "review-answer",
       label: "Revisar respuesta",
       hint: "Mensaje general para reglas técnicas importadas.",
-      message: "Revisa esta respuesta antes de continuar.",
+      message: "Esta respuesta no es válida.",
     },
   );
 
