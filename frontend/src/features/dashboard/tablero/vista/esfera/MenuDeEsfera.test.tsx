@@ -157,7 +157,9 @@ describe("menú de esfera", () => {
     const resto = items().map((b) => b.dataset.esf);
     expect(resto[0]).toBe(muchas[vistas.length - 1].id);
     expect(resto.filter((x) => x !== "mas")).toEqual(muchas.slice(vistas.length - 1, vistas.length - 1 + resto.filter((x) => x !== "mas").length).map((a) => a.id));
-  });
+    // Busca el lugar de doce herramientas hasta nueve veces, pinta dos menús y abre "Más": en una máquina libre tarda menos de 100 ms,
+    // pero en el runner del CI, con la suite entera en paralelo, pasó de los 5 s por defecto (2026-12-03).
+  }, 30_000);
 
   it("al abrir, el foco va a la primera que se puede: una apagada no dice su causa encima de las demás", () => {
     pintar([
