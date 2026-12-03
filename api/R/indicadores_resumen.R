@@ -277,6 +277,8 @@ indicadores_resumen <- function(indicador, data, grupo = NULL, cruce = NULL, cas
               ponderado = ctx$ponderado && !(identical(ctx$resumen, "total") && !ctx$expansion),
               total = .indicadores_resumen_publicar(cal_total, ctx, "total", "Total"),
               grupos = list(), letras = FALSE, pie = character(0))
+  # Consistencia interna de un puntaje de escala (indicadores_resumen_consistencia.R); NULL si no aplica.
+  out["consistencia"] <- list(.indicadores_consistencia(caso, data, en_grupo))
   if (!is.null(cal_total$desviacion)) {
     out$pie <- c(out$pie, if (ctx$ponderado) INDICADORES_PIE_DESVIACION else INDICADORES_PIE_DESVIACION_SIN_PESO)
   }

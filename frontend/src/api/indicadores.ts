@@ -219,7 +219,16 @@ export type ResumenDeIndicador = {
   grupos: CeldaDeIndicador[];
   cruce: string | null;
   pie: string[];
+  /** Consistencia interna de un puntaje de escala de dos preguntas o más; `null` en los demás tipos. */
+  consistencia: ConsistenciaDeIndicador | null;
 };
+
+/**
+ * Alfa de Cronbach ponderado sobre los casos que respondieron todas las
+ * preguntas. `alfa` es `null` con menos de 30 de esos casos o si las respuestas
+ * no varían, y `motivo` dice cuál.
+ */
+export type ConsistenciaDeIndicador = { alfa: number | null; preguntas: number; casos: number; motivo: string | null };
 
 export type UsosDeIndicador = {
   indicadores: string[];
@@ -541,7 +550,15 @@ export function normalizarResumenDeIndicador(raw: unknown): ResumenDeIndicador {
     grupos: lista(r.grupos).map(normalizarCelda),
     cruce: texto(cruce.variable) || null,
     pie: textos(r.pie),
+    consistencia: normalizarConsistencia(r.consistencia),
   };
+}
+
+function normalizarConsistencia(value: unknown): ConsistenciaDeIndicador | null {
+  const c = registro(escalar(value));
+  const preguntas = numeroONulo(c.preguntas);
+  if (preguntas === null) return null;
+  return { alfa: numeroONulo(c.alfa), preguntas, casos: numeroO(c.casos, 0), motivo: texto(c.motivo) || null };
 }
 
 function citas(value: unknown): number {

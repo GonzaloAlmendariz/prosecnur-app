@@ -92,6 +92,13 @@ export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: Resum
           <span title={resumen.pie.find((p) => p.startsWith("Desviación")) ?? undefined}>{ind.tipo === "porcentaje" || ind.tipo === "neto" ? formatoNumero(t.desviacion, decimalesDe(ind, resumen)) : cifraConUnidad(ind, t.desviacion, resumen)}</span>
         </Dato>
       ) : null}
+      {resumen.consistencia ? (
+        <Dato rotulo="Consistencia interna">
+          {resumen.consistencia.alfa !== null
+            ? `Alfa de Cronbach ${formatoNumero(resumen.consistencia.alfa, 2)} (${conteo(resumen.consistencia.casos, "caso", "casos")} con las ${resumen.consistencia.preguntas} preguntas)`
+            : resumen.consistencia.motivo ?? "Sin cálculo"}
+        </Dato>
+      ) : null}
       {lectura?.tipo === "semaforo" && lectura.modo === "bandas" ? (
         <Dato rotulo="Semáforo">Bajo hasta {formatoNumero(lectura.cortes[0], 0)}, Alto desde {formatoNumero(lectura.cortes[1], 0)}</Dato>
       ) : null}
