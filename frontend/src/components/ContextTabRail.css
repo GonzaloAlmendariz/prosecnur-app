@@ -376,6 +376,11 @@
   /* La pestaña mide su ancho propio aunque la lista (rail de Monitoreo a 1440, 38 px contra 40) sea más angosta:
      el indicador copia ese ancho en vez de recortarse al de la lista. */
   max-width: none;
+  /* Sobre el relleno del módulo, el reflejo blanco al 72 % del kit (pensado para indicadores claros) y el halo de
+     color se veían como un brillo artificial (Gonzalo, 2026-12-03): un reflejo apenas perceptible y una sombra corta. */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 1px 2px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 22%, transparent);
 }
 
 .pulso-gliding-tab-list[data-gliding-orientation="vertical"][data-indicador-listo] .pulso-gliding-tab-indicator.is-motion-ready {
