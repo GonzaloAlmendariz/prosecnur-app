@@ -244,6 +244,13 @@
   .casos_junto_muestra(.espec_casos(espec$filas), espec$casos_junto)
 }
 
+#' "N respuestas" con la concordancia del número ("1 respuesta", "11 respuestas")
+#' @keywords internal
+.lam_n_respuestas <- function(n) {
+  n <- as.integer(n)
+  paste(format(n, big.mark = ","), if (isTRUE(n == 1L)) "respuesta" else "respuestas")
+}
+
 #' «x de y» de una fila, o `NULL` si la fila no tiene base o casos que decir (nunca «NA de NA»)
 #' @keywords internal
 .lam_casos_texto <- function(caja, espec, i) {
@@ -321,7 +328,7 @@
   ex <- .std_enunciado_extra_in(); L$x_actor <- L$x_actor + ex; L$x_barra <- L$x_barra + ex; L$ancho_barra <- L$ancho_barra - ex
   cb <- .lam_escala_columnas_box(espec, ex); wcol <- cb$ancho_col
   ley <- espec$leyenda; labels <- espec$categorias$rotulo[ley]; cols <- espec$categorias$color[ley]
-  respuestas <- function(n) paste(format(as.integer(n), big.mark = ","), "respuestas")
+  respuestas <- function(n) .lam_n_respuestas(n)
   con_n <- isTRUE(espec$mostrar_respuestas)   # M10 / N3b: «Respuestas por público»; apagado por defecto, switcher opcional por gráfico
   # Una leyenda de varias filas sube 0.3 in por fila sobre «Base:» (`.lam_leyenda`): el bloque le deja ese lugar o su
   # última barra queda debajo de la leyenda (CCSS, batería de gobierno: seis categorías en dos filas).
@@ -350,6 +357,11 @@
                nombre = paste0(cc$prefijo, ":rotulo"))
       .lam_txt(lz, cc$caja$cifras[fl$i], cc$x - 0.1, yb + g / 2 - 0.3, wcol + 0.1, 0.6, 28, cc$color, bold = TRUE, align = "center",
                nombre = paste0(cc$prefijo, ":cifra"))
+      # Base chica también en la pregunta sola (la de un servicio con 1 registro, 2026-12-03): «x de y» bajo la cifra,
+      # con la misma regla y el mismo interruptor que las filas y el bloque. La leyenda va bajo la barra, no bajo el box.
+      casos <- if (con_n && .lam_base_chica(espec)) .lam_casos_texto(cc$caja, espec, fl$i) else NULL
+      if (!is.null(casos)) .lam_txt(lz, casos, cc$x - 0.1, yb + g / 2 + 0.3, wcol + 0.1, 0.24, .std_pt("n"), .std_color("texto_tenue"),
+                                    align = "center", nombre = paste0(cc$prefijo, ":casos"))
     }
     .lam_leyenda(lz, yb + g + .std_comp("escala", "aire_leyenda_solo"), labels, cols, centrar_en = xb + wb / 2)
     return(invisible(yb + g))
@@ -532,7 +544,7 @@
     lab <- espec$filas$rotulo[i]; hl <- .lam_alto_txt(lab, wlab, .std_pt("actor"), TRUE)
     if (con_respuestas) {   # el público y sus respuestas, como junto a la barra de la lámina 216
       .lam_txt(lz, lab, x, yb + g / 2 - 0.25, wlab, 0.3, .std_pt("actor"), azul, bold = TRUE, align = "right", nombre = "actor")
-      .lam_txt(lz, paste(format(as.integer(.espec_casos(espec$filas)[i]), big.mark = ","), "respuestas"), x, yb + g / 2, wlab, 0.26, .std_pt("n"),
+      .lam_txt(lz, .lam_n_respuestas(.espec_casos(espec$filas)[i]), x, yb + g / 2, wlab, 0.26, .std_pt("n"),
                .std_color("texto_tenue"), align = "right", nombre = "respuestas")
     } else {
       .lam_txt(lz, lab, x, yb + (g - hl) / 2, wlab, hl, .std_pt("actor"), azul, bold = TRUE, align = "right", nombre = "actor")

@@ -241,3 +241,22 @@ test_that("base chica apagada no reserva el aire del «x de y»: la fila conserv
   expect_true(all(sort(p_off$y) > sort(p_on$y)))
   expect_true(all(sort(p_off$y) - sort(p_on$y) > 0.05))
 })
+
+# 2026-12-03, lámina de un servicio con 1 registro (CEM en ACNUR PDM): una pregunta sola sin Bottom Two Box va al formato
+# grande de una barra, que devolvía antes de mirar la base chica, y la Top Two Box salía sin «x de y».
+test_that("una pregunta sola con base chica dice «x de y» bajo la cifra de la Top Two Box, y sin interruptor no", {
+  e <- .bc_espec(.bc_largas[1], n = 11, bottom = FALSE)
+  x <- .bc_laminas(e)
+  expect_length(x, 1L)
+  expect_identical(.bc_textos(x[[1]], "box:casos"), "8 de 11")
+  cifra <- .bc_formas(x[[1]], "box:cifra"); casos <- .bc_formas(x[[1]], "box:casos")
+  expect_gte(casos$y, cifra$y + cifra$h - 1e-6)                       # debajo de la cifra, sin encimarse
+  expect_identical(nrow(.bc_formas(.bc_laminas(.bc_espec(.bc_largas[1], n = 11, bottom = FALSE, resp = FALSE))[[1]], "box:casos")), 0L)
+  expect_identical(nrow(.bc_formas(.bc_laminas(.bc_espec(.bc_largas[1], n = 30, bottom = FALSE))[[1]], "box:casos")), 0L)
+})
+
+test_that("«N respuestas» concuerda con el número (la lámina de un servicio con 1 registro decía «1 respuestas»)", {
+  expect_identical(.lam_n_respuestas(1), "1 respuesta")
+  expect_identical(.lam_n_respuestas(11), "11 respuestas")
+  expect_identical(.lam_n_respuestas(1500), "1,500 respuestas")
+})
