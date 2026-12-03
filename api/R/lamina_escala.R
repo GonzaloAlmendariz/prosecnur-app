@@ -357,7 +357,7 @@
                nombre = paste0(cc$prefijo, ":rotulo"))
       .lam_txt(lz, cc$caja$cifras[fl$i], cc$x - 0.1, yb + g / 2 - 0.3, wcol + 0.1, 0.6, 28, cc$color, bold = TRUE, align = "center",
                nombre = paste0(cc$prefijo, ":cifra"))
-      # Base chica también en la pregunta sola (la de un servicio con 1 registro, 2026-12-03): «x de y» bajo la cifra,
+      # Base chica también en la pregunta sola (la de un servicio con 1 registro, 2026-12-03): "x de y" bajo la cifra,
       # con la misma regla y el mismo interruptor que las filas y el bloque. La leyenda va bajo la barra, no bajo el box.
       casos <- if (con_n && .lam_base_chica(espec)) .lam_casos_texto(cc$caja, espec, fl$i) else NULL
       if (!is.null(casos)) .lam_txt(lz, casos, cc$x - 0.1, yb + g / 2 + 0.3, wcol + 0.1, 0.24, .std_pt("n"), .std_color("texto_tenue"),
