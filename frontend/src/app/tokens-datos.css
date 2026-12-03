@@ -22,6 +22,13 @@
   --pulso-data-brazo-b-suave: #f6e7e3;
 }
 
+/* Rojo de estado del tablero (tramo bajo del color por valor, avisos del arnés y del zoom). Mismo valor que
+ * rojo del botón danger del kit pero independiente: D13 reserva aquel token al botón, así que retocar el botón
+ * no repinta el tablero. Vive aquí porque tokens.css está congelado a crecimiento. */
+:root {
+  --pulso-danger-accent: #d4321c;
+}
+
 /* Lienzo cartográfico de Hojas de ruta (ADR 0114). El Canvas lee estos tokens
  * con getComputedStyle: el mapa no lleva hex propios.
  * NSE en divergente (revisión del 7 nov 2026): azules hacia Alto, ocres hacia Bajo y un gris
