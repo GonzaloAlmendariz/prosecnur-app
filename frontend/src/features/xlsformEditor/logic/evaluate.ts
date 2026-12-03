@@ -169,7 +169,7 @@ function evaluateCall(name: string, args: Expr[], answers: SimAnswers): EvalValu
     }
   }
   if (fn === "if" && args.length === 3) return toBoolean(arg(0)) ? arg(1) : arg(2);
-  // Aritmética: sólo la produce el modo lectura del parser (`parseExpressionLectura`), que la codifica como llamada.
+  // Aritmética: el parser la codifica como llamada con el operador por nombre (los dos modos, ver parse.ts).
   if (ARITMETICA.has(fn) && args.length === 2) {
     const a = toNumberOrNull(arg(0)) ?? Number.NaN;
     const b = toNumberOrNull(arg(1)) ?? Number.NaN;

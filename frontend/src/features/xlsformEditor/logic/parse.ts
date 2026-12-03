@@ -38,10 +38,14 @@ class ParserError extends Error {
 }
 
 /**
- * Modo lectura (sólo para el motor que traduce reglas a frases, `reglas/motor/`): además del subset estricto acepta
- * aritmética (`+ - * div mod`, que se codifica como `call` con el operador por nombre), `..` (`call "@padre"`) y nombres
- * sueltos de columna como los de un choice_filter (`call "@campo"` con el nombre como literal). Nunca se usa para
- * reescribir la expresión: el modo estricto sigue siendo el de `parseExpression`.
+ * Aritmética (`+ - * div mod`, codificada como `call` con el operador por nombre), `..` (`call "@padre"`) y rutas con
+ * filtro de repetición (`/data/miembros[edad_m < 18]/nombre`, `call "@ruta"`) se leen en los dos modos desde el
+ * armador por piezas (2026-12-03): los cálculos clásicos (índices, IMC, per cápita, menores del hogar) las usan y el
+ * editor tiene que poder reescribirlas; `serialize.ts` las vuelve a imprimir en su forma original.
+ *
+ * Modo lectura (sólo para el motor que traduce reglas a frases, `reglas/motor/`): además acepta nombres sueltos de
+ * columna fuera de un filtro, como los de un choice_filter (`call "@campo"` con el nombre como literal). Dentro del
+ * filtro de una ruta los nombres sueltos se aceptan en los dos modos.
  */
 export type ParserOptions = { lectura?: boolean };
 
@@ -50,6 +54,8 @@ export const OPERADORES_ARITMETICOS = ["+", "-", "*", "div", "mod"] as const;
 
 class Parser {
   private pos = 0;
+  /** Profundidad dentro del filtro `[...]` de una ruta: ahí los nombres sueltos son campos de la repetición. */
+  private enFiltro = 0;
 
   constructor(
     private readonly src: string,
@@ -110,7 +116,7 @@ class Parser {
   }
 
   private parseOperand(): Expr {
-    return this.options.lectura ? this.parseAdditive() : this.parsePrimary();
+    return this.parseAdditive();
   }
 
   private parseAdditive(): Expr {
@@ -169,7 +175,10 @@ class Parser {
     if (this.isDigit(ch) || (ch === "-" && this.isDigit(this.src[this.pos + 1] ?? ""))) {
       return this.parseNumber();
     }
-    if (ch === "." && this.options.lectura && this.src[this.pos + 1] === ".") {
+    if (ch === "/") {
+      return this.parseRuta();
+    }
+    if (ch === "." && this.src[this.pos + 1] === ".") {
       this.pos += 2;
       return { kind: "call", name: "@padre", args: [] };
     }
@@ -301,13 +310,41 @@ class Parser {
     if (name === "true" || name === "false") {
       return { kind: "literal", value: name === "true" };
     }
-    if (this.options.lectura) return { kind: "call", name: "@campo", args: [{ kind: "literal", value: name }] };
+    if (this.options.lectura || this.enFiltro > 0) return { kind: "call", name: "@campo", args: [{ kind: "literal", value: name }] };
     // No es un identificador válido como expresión completa — devolvemos
     // el texto crudo del nombre para que el caller lo trate como `raw`.
     throw new ParserError(
       `Identificador inesperado fuera de llamada: '${name}'`,
       start,
     );
+  }
+
+  /**
+   * Ruta absoluta con filtro opcional: `/data/miembros[cond]/campo`. Se codifica como
+   * `call "@ruta"` con `[literal(prefijo)]` o `[literal(prefijo), cond, literal(sufijo)]`.
+   */
+  private parseRuta(): Expr {
+    const segmentos = (): string => {
+      const inicio = this.pos;
+      while (this.src[this.pos] === "/") {
+        this.pos += 1;
+        if (!this.isIdentStart(this.src[this.pos] ?? "")) {
+          throw new ParserError(`Ruta incompleta en ${this.pos}`, this.pos);
+        }
+        while (this.pos < this.src.length && this.isIdentBody(this.src[this.pos]!) && this.src[this.pos] !== "-") this.pos += 1;
+      }
+      return this.src.slice(inicio, this.pos);
+    };
+    const prefijo = segmentos();
+    if (this.src[this.pos] !== "[") return { kind: "call", name: "@ruta", args: [{ kind: "literal", value: prefijo }] };
+    this.pos += 1;
+    this.enFiltro += 1;
+    const filtro = this.parseOr();
+    this.enFiltro -= 1;
+    this.skipWs();
+    this.expect("]");
+    const sufijo = this.src[this.pos] === "/" ? segmentos() : "";
+    return { kind: "call", name: "@ruta", args: [{ kind: "literal", value: prefijo }, filtro, { kind: "literal", value: sufijo }] };
   }
 
   // -- helpers ------------------------------------------------------------

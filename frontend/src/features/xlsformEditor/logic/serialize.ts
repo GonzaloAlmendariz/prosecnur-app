@@ -12,6 +12,10 @@
 //   - `not(...)` es función, ya tiene paréntesis propios.
 //   - Operandos de comparación nunca son lógicos, así que no hace falta
 //     parentizarlos (un AST bien formado nunca pone `and` dentro de `=`).
+//   - Aritmética (`call` con nombre `+ - * div mod`): infija, con paréntesis
+//     solo donde la precedencia o el orden lo exigen (izquierda a derecha).
+//   - `@padre` es `..`; `@campo` es un nombre suelto; `@ruta` es
+//     `/prefijo[filtro]/sufijo`.
 // =============================================================================
 
 import type { Expr } from "./ast";
@@ -28,6 +32,9 @@ export function serializeExpression(expr: Expr | null): string {
  *   1 = OR (operands son AND o más altos)
  *   2 = AND (operands son comparaciones o más altos)
  *   3 = compare (no tiene operandos lógicos)
+ *   4 = suma y resta
+ *   5 = producto, división y resto
+ *   6 = operando derecho de un producto (fuerza paréntesis en otro producto)
  */
 function emit(expr: Expr, parentPrecedence: number): string {
   switch (expr.kind) {
@@ -56,10 +63,26 @@ function emit(expr: Expr, parentPrecedence: number): string {
     }
     case "not":
       return `not(${emit(expr.operand, 0)})`;
-    case "call":
+    case "call": {
+      const aritmetica = PRECEDENCIA_ARITMETICA[expr.name];
+      if (aritmetica && expr.args.length === 2) {
+        // Izquierda a derecha: el operando derecho con la misma precedencia lleva paréntesis (a - (b - c)).
+        const texto = `${emit(expr.args[0]!, aritmetica)} ${expr.name} ${emit(expr.args[1]!, aritmetica + 1)}`;
+        return parentPrecedence > aritmetica ? `(${texto})` : texto;
+      }
+      if (expr.name === "@padre" && expr.args.length === 0) return "..";
+      if (expr.name === "@campo" && expr.args[0]?.kind === "literal") return String(expr.args[0].value);
+      if (expr.name === "@ruta" && expr.args[0]?.kind === "literal") {
+        const [prefijo, filtro, sufijo] = expr.args;
+        const resto = sufijo?.kind === "literal" ? String(sufijo.value) : "";
+        return `${String(prefijo!.kind === "literal" ? prefijo!.value : "")}${filtro ? `[${emit(filtro, 0)}]` : ""}${resto}`;
+      }
       return `${expr.name}(${expr.args.map((a) => emit(a, 0)).join(", ")})`;
+    }
   }
 }
+
+const PRECEDENCIA_ARITMETICA: Record<string, number> = { "+": 4, "-": 4, "*": 5, div: 5, mod: 5 };
 
 function emitLiteral(value: string | number | boolean): string {
   if (typeof value === "boolean") return value ? "true" : "false";
