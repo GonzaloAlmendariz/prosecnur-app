@@ -224,7 +224,7 @@ export function MapaDelRecorrido({
     const franjas = { arriba: FRANJAS_DEL_RECORRIDO.arriba, abajo: medida?.abajo ?? FRANJAS_DEL_RECORRIDO.abajo };
     // Otra ciudad, o los contornos de su región que llegan después, piden volar de nuevo dentro del mismo campo.
     if (nivel.tipo === "campo") {
-      const delCampo = encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas, detalle: `${ciudad?.codigo ?? ""}:${contornosActivos.length}:${medidaQueVuela}` });
+      const delCampo = encuadreDelNivel({ visita, caja: cajaDelCampo, pad: PAD_DEL_NIVEL.campo, franjas, detalle: [ciudad?.codigo ?? "", contornosActivos.length, medidaQueVuela].join(":") });
       return delCampo && saltaDeCiudad ? { ...delCampo, animar: false } : delCampo;
     }
     if (nivel.tipo === "distrito") {
