@@ -84,3 +84,11 @@ test('marca "Así queda" y sus variantes como rótulo, y deja pasar "Vista previ
   assert.deepEqual(reglas('Previa.tsx', '<PanelCard title="Así lo verá en el teléfono" />'), ['rotulo-asi-queda'])
   assert.deepEqual(reglas('Previa.tsx', '<span className="eyebrow">Vista previa</span>'), [])
 })
+
+// Gonzalo, 2026-12-03: columnas "Así no" y "Así sí" son AI slop; se rotulan "Incorrecto" y "Correcto".
+test('marca "Así no" y "Así sí" como rótulo, y deja pasar "Correcto" y una frase con "así"', () => {
+  assert.deepEqual(reglas('Errores.tsx', '<b className="mal">Así no</b>'), ['rotulo-asi-si-no'])
+  assert.deepEqual(reglas('Errores.tsx', '<b className="ok">Así sí</b>'), ['rotulo-asi-si-no'])
+  assert.deepEqual(reglas('Errores.tsx', '<b className="ok">Correcto</b>'), [])
+  assert.deepEqual(reglas('Errores.tsx', '<p>Así no se escribe una condición</p>'), [])
+})

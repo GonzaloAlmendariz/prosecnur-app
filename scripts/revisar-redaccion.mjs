@@ -41,6 +41,9 @@ export const REGLAS = [
   // Gonzalo, 2026-12-03: "decir 'Así queda' no solo es de mal gusto, es signo de AI slop". La previa de un
   // documento se llama "Vista previa"; tampoco "Así se verá", "Así lo verá" ni "Así se ve".
   { id: 'rotulo-asi-queda', patron: /(?:^|["'`>])\s*As[ií] (?:queda|quedar[aá]|se ve|se ver[aá]|lo ver[aá]|luce)(?!\p{L})/u, soloCadenas: true, mensaje: 'Rótulo "Así queda": nombrar el objeto, por ejemplo "Vista previa".' },
+  // Gonzalo, 2026-12-03, sobre columnas rotuladas "Así no" y "Así sí": "¿no sería correcto e incorrecto? Otra
+  // vez AI slop". Lo que está bien o mal se rotula "Correcto" e "Incorrecto".
+  { id: 'rotulo-asi-si-no', patron: /(?:^|["'`>])\s*As[ií] (?:s[ií]|no)\s*(?:$|["'`<])/u, soloCadenas: true, mensaje: 'Rótulo "Así sí" o "Así no": usar "Correcto" e "Incorrecto".' },
   { id: 'cliche', patron: /\bno es (?:solo |sólo )?(?:un|una|el|la) [^.,;]{3,40}[,;:] (?:es|sino)\b/iu, mensaje: 'Fórmula "no es X, es Y".' },
   { id: 'plataforma-supuesta', patron: /\b(?:reportad[oa]s?|registrad[oa]s?) en Kobo\b/iu, soloCadenas: true, mensaje: 'No suponer la plataforma: "plataforma" o "reportado en campo".' },
   { id: 'concordancia', patron: /["'`>]\s*1 (?:aulas|encuestas|respuestas|casos|filas|bases|preguntas|secciones|unidades)\b/iu, mensaje: 'Concordancia de número con 1.' },
