@@ -39,6 +39,11 @@ type Props = {
   pieza?: PiezaFormato | null;
   pagina?: number;
   className?: string;
+  /**
+   * La línea bajo el título de la portada. Sin la prop, la muestra del formato ("Resultados"); en el lienzo de una lámina
+   * real, la de esa lámina, y nada si no tiene (H5: la maqueta no afirma un texto que el PPT no lleva).
+   */
+  subtitulo?: string | null;
 };
 
 /** El logo sobre un fondo oscuro: su versión blanca si existe; si no, el mismo en blanco por filtro. */
@@ -56,7 +61,7 @@ function Logo({ logo, sobreOscuro, className, pieza }: { logo: LogoFormato; sobr
 }
 
 export function LaminaDeFormato({
-  f, tipo = "grafico", grafico = "categoricas", dona, titulo, textos, pieza = null, pagina = 6, className,
+  f, tipo = "grafico", grafico = "categoricas", dona, titulo, textos, pieza = null, pagina = 6, className, subtitulo,
 }: Props) {
   // Las escalas no tienen una batería real que leer; "Sí y No" lee una pregunta de dos opciones; el resto, la categórica.
   const pregunta = grafico === "escala" ? undefined : grafico === "sino" ? textos?.dicotomica : textos?.pregunta;
@@ -84,6 +89,7 @@ export function LaminaDeFormato({
 
   if (tipo === "portada") {
     const P = f.portada;
+    const sub = subtitulo === undefined ? "Resultados" : (subtitulo ?? "").trim();
     const oscuro = esOscuro(P.fondo);
     return raiz(P.fondo, (
       <>
@@ -94,11 +100,11 @@ export function LaminaDeFormato({
           </>
         )}
         <div className="pulso-lm-pt" {...p("portada")}>
-          {P.logos === "arriba" && <div className="pulso-lm-pt-ante is-versal" style={{ color: P.acento }}>Resultados</div>}
+          {P.logos === "arriba" && sub && <div className="pulso-lm-pt-ante is-versal" style={{ color: P.acento }}>{sub}</div>}
           <div className={`pulso-lm-pt-titulo${P.mayus ? " is-mayus" : ""}`} style={{ color: P.titulo }}>{textos?.portada ?? vacio(P.titulo, "60%")}</div>
           {P.logos === "arriba"
             ? <div className="pulso-lm-pt-linea" style={{ background: P.acento }} />
-            : <div className="pulso-lm-pt-sub" style={{ color: P.acento }}>Resultados</div>}
+            : sub && <div className="pulso-lm-pt-sub" style={{ color: P.acento }}>{sub}</div>}
         </div>
         {P.logos === "pie" && (
           <div className={`pulso-lm-pie${oscuro ? " is-oscuro" : ""}`} {...p("pie")}>

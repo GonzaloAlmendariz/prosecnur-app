@@ -45,7 +45,7 @@ import { estadoDeLamina, ETIQUETA_ESTADO, mensajeSinImagen, motivoDeEstado, type
 import type { VistaPreviaLamina } from "./usePreviewLamina";
 import { useLaminasUi, type ZoomVisor } from "./laminasStore";
 import { useMiniaturasLoteStore } from "./miniaturas/miniaturasStore";
-import { srcDelVisor, useImagenCacheada } from "./miniaturas/imagenCacheada";
+import { srcDelVisor, useDibujoEnCurso, useImagenCacheada } from "./miniaturas/imagenCacheada";
 import { ImagenConFundido } from "./ImagenConFundido";
 import { RanurasSobreLamina } from "./RanurasSobreLamina";
 import { nombreSlot } from "./selectores/etiquetas";
@@ -145,6 +145,7 @@ export function VisorLamina({
   // Segunda pasada, hallazgo 4: sin "Previsualizar", la lámina abre en el dibujo que el lote ya tiene al día; la maqueta
   // queda de respaldo mientras no lo hay (o tras una edición, hasta que el lote lo rehace).
   const cacheada = useImagenCacheada(slide, lamina.antetituloHeredado);
+  const dibujando = useDibujoEnCurso(slide, lamina.antetituloHeredado);
   const src = srcDelVisor({ srcPreview: presentacion.src, verComoQueda, falta, cacheada });
   const { slidesById } = useGraficosRegistry();
   const camposTexto = useMemo(
@@ -351,7 +352,7 @@ export function VisorLamina({
             <MaquetaLamina slide={slide} lamina={lamina} ranuraActiva={ranuraActiva} onRanura={onRanura} onCambiar={onCambiarGrafico} onTexto={onTexto}
               // Segunda pasada, hallazgo 4: la maqueta ya no repite "Previsualizar" (está en la barra); sólo dice la causa
               // cuando la base no está preparada.
-              onPrevisualizar={prepOk ? undefined : onAlternarComoQueda} prepOk={prepOk} falta={falta} />
+              onPrevisualizar={prepOk ? undefined : onAlternarComoQueda} prepOk={prepOk} falta={falta} dibujando={dibujando} />
           )}
           {src && (() => {
             const portada = zonasPortada(slide.tipo, varianteDe(slide));

@@ -14,15 +14,29 @@ type Props = {
    * la maqueta dice qué falta en vez de un error de dibujo.
    */
   falta?: string | null;
+  /**
+   * La miniatura de la lámina se está dibujando con su estado vigente (H5 de la re-QA del formato: al cambiar de formato,
+   * el lienzo quedaba en la maqueta casi medio minuto sin decir que la lámina se redibujaba).
+   */
+  dibujando?: boolean;
 };
 
-export function AvisoMaqueta({ onPrevisualizar, prepOk = true, falta = null }: Props) {
+export function AvisoMaqueta({ onPrevisualizar, prepOk = true, falta = null, dibujando = false }: Props) {
   if (falta) {
     return (
       <p className="pulso-f6-maqueta-aviso" role="status" data-qa="aviso-maqueta" data-qa-falta=""
         data-qa-geometry-group="graficos/f6-maqueta-aviso" data-qa-geometry-contract="intrinsic">
         <span className="pulso-f6-maqueta-aviso-linea">Esta es la maqueta.</span>{" "}
         <span className="pulso-f6-maqueta-aviso-linea">{falta}</span>
+      </p>
+    );
+  }
+  if (!onPrevisualizar && dibujando) {
+    return (
+      <p className="pulso-f6-maqueta-aviso" role="status" data-qa="aviso-maqueta" data-qa-dibujando=""
+        data-qa-geometry-group="graficos/f6-maqueta-aviso" data-qa-geometry-contract="intrinsic">
+        <span className="pulso-f6-maqueta-aviso-linea">Esta es la maqueta.</span>{" "}
+        <span className="pulso-f6-maqueta-aviso-linea">La lámina se está dibujando.</span>
       </p>
     );
   }

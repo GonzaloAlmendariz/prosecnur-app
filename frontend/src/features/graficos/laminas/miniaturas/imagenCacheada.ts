@@ -42,3 +42,16 @@ export function useImagenCacheada(slide: Slide | null, antetituloHeredado: strin
   const clave = useMemo(() => (slide ? `${global}|${claveLocal(slide, antetituloHeredado)}` : null), [slide, antetituloHeredado, global]);
   return imagenVigente(entrada, clave);
 }
+
+/** ¿La miniatura de la lámina se está dibujando con su clave vigente? Lo que la maqueta dice mientras tanto (H5). */
+export function dibujoEnCurso(entrada: EntradaMiniatura | undefined, clave: string | null): boolean {
+  return !!entrada && !!clave && entrada.clave === clave && entrada.estado === "pendiente";
+}
+
+/** La lámina se está dibujando en el lote de miniaturas. */
+export function useDibujoEnCurso(slide: Slide | null, antetituloHeredado: string | null): boolean {
+  const global = useClaveGlobalMiniaturas();
+  const entrada = useMiniaturasLoteStore((s) => (slide ? s.entradas[slide.id] : undefined));
+  const clave = useMemo(() => (slide ? `${global}|${claveLocal(slide, antetituloHeredado)}` : null), [slide, antetituloHeredado, global]);
+  return dibujoEnCurso(entrada, clave);
+}

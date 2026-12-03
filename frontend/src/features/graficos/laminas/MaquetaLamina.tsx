@@ -39,6 +39,8 @@ import { useTituloEnLienzo } from "./modeloTituloLienzo";
 import { TituloEnLienzo } from "./TituloEnLienzo";
 import { disposicionDe } from "./disposicion/modeloDisposicion";
 import { useFormatoVigente } from "../formato/useFormatos";
+import { LaminaDeFormato } from "../formato/LaminaDeFormato";
+import { estructuraDelFormato } from "./maqueta/estructuraDelFormato";
 import { textoBase, type AparienciaFormato, type LogoFormato } from "../formato/modeloFormato";
 import "../plantillas/marcasPlantilla.css";
 import "./maquetaLamina.css";
@@ -97,9 +99,11 @@ type Props = {
   prepOk?: boolean;
   /** El dato obligatorio que falta (faltaLamina.ts): la maqueta lo dice en vez de ofrecer la vista previa. */
   falta?: string | null;
+  /** Su miniatura se está dibujando: la maqueta lo dice mientras tanto (AvisoMaqueta). */
+  dibujando?: boolean;
 };
 
-export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null }: Props) {
+export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null, dibujando = false }: Props) {
   const { variables } = useVariables();
   const { graficadoresById, slidesById, registry } = useGraficosRegistry();
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
@@ -134,6 +138,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const titulo = useTituloEnLienzo(slide);
   const conGrafico = ranuras.filter((r) => r.k !== null && r.graficador).length;
   const formato = useFormatoVigente();
+  const delFormato = estructura ? estructuraDelFormato(slide.tipo, formato) : null;
   // Con un público, la base sale con el texto del formato ("Base: 617" o "617 respuestas de la muestra total (100%)"),
   // nunca con el nombre interno de la base; con varios, cada público por su nombre (baseAutomatica).
   const nBase = nBaseDeLamina(slide, variables, nFiltrada);
@@ -144,7 +149,12 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
     // Portada, índice, separadores: su dibujo de estructura; el título sigue siendo editable con un clic.
     return (
       <div className="pulso-f6-maqueta is-estructura" data-maqueta-tipo={slide.tipo}>
-        <ComposicionLamina tipo={slide.tipo} slots={slots} variante={varianteDe(slide)} datos={datosEstructura(slide, informe)} />
+        {delFormato ? (
+          <LaminaDeFormato f={formato} tipo={delFormato} className="pulso-f6-maqueta-del-formato" subtitulo={datosEstructura(slide, informe).subtitulo}
+            textos={delFormato === "portada" ? { portada: lamina.titulo } : { seccion: lamina.titulo }} />
+        ) : (
+          <ComposicionLamina tipo={slide.tipo} slots={slots} variante={varianteDe(slide)} datos={datosEstructura(slide, informe)} />
+        )}
         {zonasPortada(slide.tipo, varianteDe(slide)) ? (
           <ZonasTextoLamina onTexto={onTexto} campos={campos} zonas={zonasPortada(slide.tipo, varianteDe(slide)) ?? undefined} />
         ) : campos.has("titulo") && (
@@ -152,7 +162,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
             <span className="pulso-f6-maqueta-titulo">{lamina.titulo}</span>
           </button>
         )}
-        <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} />
+        <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
       </div>
     );
   }
@@ -229,7 +239,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
           {baseEscrita || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
         </button>
       )}
-      <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} />
+      <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
     </div>
   );
 }

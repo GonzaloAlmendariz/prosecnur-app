@@ -391,3 +391,13 @@
 .pulso-f6-maqueta.is-con-formato .pulso-ficha-icono-fondo {
   fill: color-mix(in srgb, var(--maqueta-principal) 12%, var(--pulso-surface));
 }
+
+/* La portada o el separador dibujados por su formato (estructuraDelFormato.ts, H5): ocupan la hoja entera, sin el
+   borde ni el radio de la miniatura del formato. */
+.pulso-f6-maqueta.is-estructura > .pulso-f6-maqueta-del-formato {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
