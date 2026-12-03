@@ -5,13 +5,14 @@ import { useState } from "react";
 import { INFO_MARCA } from "../../kit";
 import { TituloLegible } from "../../kit/CuerpoPanelMarca";
 import { ContenidoSeccion } from "../ContenidoSeccion";
+import { CuentaRepeticion } from "./CuentaRepeticion";
 import { AparienciaFicha } from "./AparienciaFicha";
 import { AvisosFicha } from "./AvisosFicha";
 import { CabeceraDesdeDatos } from "./CabeceraFicha";
 import { CampoCodigo } from "./CampoCodigo";
 import { FilaRegla } from "./FilaRegla";
 import { contenidoDeBloque, etiquetaEscrita, plural } from "./modeloFicha";
-import { BloqueFicha, CampoTexto, CodigoXlsform } from "./piezasFicha";
+import { BloqueFicha, CampoTexto } from "./piezasFicha";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
 
@@ -66,12 +67,7 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
               {esRep ? (
                 <>
                   <p className="xfh-det__p">Las preguntas de la sección se piden varias veces, una por cada caso.</p>
-                  {cuenta ? (
-                    <>
-                      <span className="xfh-det__sub">Cuántas veces: <TituloLegible texto={cuenta} /></span>
-                      <CodigoXlsform lineas={[{ columna: "repeat_count", raw: cuenta }]} />
-                    </>
-                  ) : <span className="xfh-det__sub">Cuántas veces lo decide el encuestador al llenar.</span>}
+                  <CuentaRepeticion raw={cuenta} structure={structure} filaRepeticion={node.rowIndex} onCambio={(v) => acciones.campo("repeat_count", v)} />
                   <div className="xfh-det__pie"><button type="button" className="xfh-boton" onClick={acciones.alternarRepeticion}>Volver a sección simple</button></div>
                 </>
               ) : (

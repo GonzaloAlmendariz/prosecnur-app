@@ -426,3 +426,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-versiones__n { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 .xfh-versiones__texto { font-size: var(--pulso-type-body-size); line-height: 1.45; }
 .xfh-versiones__peso { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
+
+/* Cuántas veces se repite (CuentaRepeticion): el control y su campo uno debajo del otro. */
+.xfh-cuenta { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.xfh-cuenta .pulso-field { min-width: min(100%, 280px); }
