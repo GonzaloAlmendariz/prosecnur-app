@@ -53,3 +53,21 @@ test_that("el emparejado rechaza la tabla de un repeat como público", {
   expect_s3_class(err, "error")
   expect_match(conditionMessage(err), "dos encuestas")
 })
+
+test_that("la mancuerna entre públicos no toma la tabla de un grupo como público", {
+  encuesta <- data.frame(p1 = c("1", "2"))
+  tabla <- structure(data.frame(srv = c("1", "2", "1")), repeat_design = list(cluster_col = "_parent_index"))
+  otra <- data.frame(p1 = c("2", "2"))
+  # Una encuesta y su tabla: un solo público, no hay par.
+  err <- tryCatch(.dumbbell_vars_desde_fuentes(list(), list(data_sources = list(`2025` = encuesta, rep_servicios = tabla))),
+                  error = function(e) e)
+  expect_s3_class(err, "api_error")
+  # Dos encuestas y la tabla de una: el par son las dos encuestas.
+  v <- .dumbbell_vars_desde_fuentes(list(), list(data_sources = list(`2025` = encuesta, rep_servicios = tabla, `2026` = otra)))
+  expect_identical(unname(unlist(v)), c("2025$*", "2026$*"))
+  # La tabla declarada a mano como público se rechaza con su motivo.
+  err <- tryCatch(.dumbbell_vars_desde_fuentes(list(bases = c("2025", "rep_servicios")),
+                                               list(data_sources = list(`2025` = encuesta, rep_servicios = tabla))),
+                  error = function(e) e)
+  expect_match(conditionMessage(err), "grupo que se repite", fixed = TRUE)
+})

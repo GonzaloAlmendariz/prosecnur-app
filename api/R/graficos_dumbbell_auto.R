@@ -41,12 +41,26 @@
 #' @keywords internal
 .dumbbell_vars_desde_fuentes <- function(el, sources) {
   b <- .dumbbell_bases_contraste(el$bases)
+  tablas <- .dumbbell_tablas_de_grupo(sources)
   if (is.null(b)) {
-    todas <- names(sources$data_sources %||% list())
+    # ADR 0157: la tabla de un grupo que se repite es parte de su encuesta, no otro público. Con una encuesta y su
+    # tabla, el estudio tiene dos bases pero un solo público: no hay par que contrastar.
+    todas <- setdiff(names(sources$data_sources %||% list()), tablas)
     if (length(todas) != 2L) .regla_preguntas_falla(.DUMBBELL_MSG_PAR, list(bases = as.list(todas)))
     b <- todas
+  } else if (any(b %in% tablas)) {
+    .regla_preguntas_falla(.DUMBBELL_MSG_TABLA, list(bases = as.list(b), tablas = as.list(intersect(b, tablas))))
   }
   .dumbbell_vars_de_bases(b)
+}
+
+.DUMBBELL_MSG_TABLA <- "Un grupo que se repite es parte de su encuesta, no otro público: el contraste compara encuestas."
+
+#' Las fuentes que son la tabla de un grupo que se repite (llegan con su diseño de registros, `repeat_design`)
+#' @keywords internal
+.dumbbell_tablas_de_grupo <- function(sources) {
+  ds <- sources$data_sources %||% list()
+  names(ds)[vapply(ds, function(d) is.list(attr(d, "repeat_design", exact = TRUE)), logical(1))]
 }
 
 #' Los temas de las aperturas internas cuando no se eligen: todas las preguntas de la base del cruce (`base$*`)
