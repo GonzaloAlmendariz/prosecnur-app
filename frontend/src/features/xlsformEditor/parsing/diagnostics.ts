@@ -158,6 +158,17 @@ export function buildDiagnostics(
         detail:
           "Asigna una lista de opciones para que esta pregunta de selección quede completa.",
       });
+    } else if (lista === "sin-catalogo" && node.ordenTabla) {
+      // Un ranking recién agregado aún no tiene opciones y su ficha ya lo dice: un aviso, no un error. Mismo id que el
+      // del servidor, así la fusión lo cuenta una vez (capacitación, 2026-12-03).
+      diagnostics.push({
+        id: `orden-tabla-${node.rowIndex}`,
+        level: "warn",
+        rowIndex: node.rowIndex,
+        catalogName: node.typeInfo.listName,
+        title: "Ranking sin opciones",
+        detail: "Todavía no tiene opciones para ordenar; se agregan en su ficha.",
+      });
     } else if (lista === "sin-catalogo") {
       diagnostics.push({
         id: `catalog-empty-${node.rowIndex}`,

@@ -105,9 +105,10 @@
 # Rótulo de una opción sin el paréntesis final: "Otro (especificar)" pasa a "Otro".
 .ot_sin_parentesis <- function(x) trimws(sub("\\s*\\([^()]*\\)\\s*$", "", x))
 
-.ot_fallar <- function(mensaje, nombre = "", fila = NA_integer_) {
+.ot_fallar <- function(mensaje, nombre = "", fila = NA_integer_, motivo = "") {
   stop_api(400, "E_XLSFORM_SURVEY_INVALIDO", mensaje,
-           details = list(pregunta = nombre, fila = if (is.na(fila)) NULL else as.integer(fila - 1L)))
+           details = list(pregunta = nombre, fila = if (is.na(fila)) NULL else as.integer(fila - 1L),
+                          motivo = if (nzchar(motivo)) motivo else NULL))
 }
 
 .ot_quitar_columnas_orden <- function(df) {
@@ -140,7 +141,8 @@
   lista <- tipo$lista
   opciones <- choices[choices$list_name == lista, , drop = FALSE]
   if (!nrow(opciones)) {
-    .ot_fallar(sprintf("La lista \"%s\" de la pregunta \"%s\" no tiene opciones en la hoja choices.", lista, x), x, i)
+    .ot_fallar(sprintf("La lista \"%s\" de la pregunta \"%s\" no tiene opciones en la hoja choices.", lista, x), x, i,
+               motivo = "sin_opciones")
   }
   codigos <- trimws(opciones$name)
   malos <- codigos[!grepl("^[A-Za-z0-9_.-]+$", codigos)]
@@ -725,10 +727,20 @@ xlsform_orden_tabla_validar <- function(survey, choices, settings, validar = xls
   exp <- tryCatch(xlsform_orden_tabla_expandir(survey, choices), api_error = function(e) e)
   if (inherits(exp, "api_error")) {
     fila <- exp$details$fila %||% NULL
+    resto <- validar(.ot_quitar_columnas_orden(.ot_df(survey)), choices, settings)
+    if (identical(exp$details$motivo, "sin_opciones")) {
+      # Un ranking recién agregado aún no tiene opciones: su ficha ya lo dice. Un solo aviso, no dos errores (el del
+      # ranking y el de "catálogo que no existe"), y sin jerga del motor (capacitación, 2026-12-03).
+      resto <- Filter(function(d) !(identical(d$rowIndex, fila) && startsWith(d$id %||% "", "select-missing-list-")), resto)
+      diag <- .xlsform_editor_diag(
+        id = paste0("orden-tabla-", fila %||% "x"), level = "warn", title = "Ranking sin opciones",
+        detail = "Todavía no tiene opciones para ordenar; se agregan en su ficha.", row_index = fila)
+      return(c(list(diag), resto))
+    }
     diag <- .xlsform_editor_diag(
       id = paste0("orden-tabla-", fila %||% "x"), level = "error",
-      title = "Orden con tabla de lugares", detail = conditionMessage(exp), row_index = fila)
-    return(c(list(diag), validar(.ot_quitar_columnas_orden(.ot_df(survey)), choices, settings)))
+      title = "Ranking", detail = conditionMessage(exp), row_index = fila)
+    return(c(list(diag), resto))
   }
   diagnosticos <- validar(exp$survey, exp$choices, settings)
   if (!length(exp$bloques)) return(diagnosticos)

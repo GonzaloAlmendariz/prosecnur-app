@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { XlsformEditorWorkbook } from "../types";
 import { buildXlsformIndex } from "./buildIndex";
-import { buildDiagnostics } from "./diagnostics";
+import { buildDiagnostics, fusionarDiagnosticos } from "./diagnostics";
 
 function workbookFromSurvey(rows: string[][]): XlsformEditorWorkbook {
   return {
@@ -20,6 +20,19 @@ function workbookFromSurvey(rows: string[][]): XlsformEditorWorkbook {
 }
 
 describe("buildDiagnostics — estructura de secciones", () => {
+  test("un ranking recién agregado sin opciones es un solo aviso, no un error", () => {
+    const workbook = workbookFromSurvey([["select_multiple lista_pregunta_4", "pregunta_4", "Ordene"]]);
+    workbook.survey.columns.push("pulso_orden");
+    workbook.survey.rows[0]!.push("tabla");
+    const locales = buildDiagnostics(workbook, buildXlsformIndex(workbook));
+    const remotos = [
+      { id: "orden-tabla-0", level: "warn" as const, rowIndex: 0, title: "Ranking sin opciones", detail: "" },
+      { id: "select-missing-list-0-lista_pregunta_4", level: "error" as const, rowIndex: 0, title: "Catálogo", detail: "" },
+    ];
+    const deLaFila = fusionarDiagnosticos(locales, remotos).filter((d) => d.rowIndex === 0);
+    expect(deLaFila.map((d) => [d.level, d.title])).toEqual([["warn", "Ranking sin opciones"]]);
+  });
+
   test("una repetición importada no genera aviso: el Constructor y Probar la manejan", () => {
     const workbook = workbookFromSurvey([
       ["begin_repeat", "miembros", "Miembros del hogar"],

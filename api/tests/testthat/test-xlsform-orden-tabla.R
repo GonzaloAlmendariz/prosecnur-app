@@ -437,3 +437,18 @@ test_that("el XLSForm expandido pasa pyxform", {
   expect_match(xml, "p9_4ta", fixed = TRUE)
   expect_match(xml, "appearance=\"list-nolabel\"", fixed = TRUE)
 })
+
+# Capacitación (2026-12-03): un ranking recién agregado, aún sin opciones, mostraba dos errores rojos ("Orden con tabla
+# de lugares" y "Catálogo no existe") con jerga del motor. Ahora es un solo aviso con el nombre de la pieza.
+test_that("un ranking sin opciones es un aviso, no dos errores", {
+  s <- data.frame(type = c("text", "select_multiple lista_pregunta_4"), name = c("p1", "pregunta_4"),
+                  label = c("Uno", "Ordene"), pulso_orden = c("", "tabla"), pulso_orden_max = c("", "3"),
+                  stringsAsFactors = FALSE)
+  ch <- data.frame(list_name = character(0), name = character(0), label = character(0), stringsAsFactors = FALSE)
+  diags <- xlsform_orden_tabla_validar(s, ch, data.frame(form_title = "x", form_id = "x", stringsAsFactors = FALSE))
+  de_la_fila <- Filter(function(d) identical(d$rowIndex, 1L), diags)
+  expect_length(de_la_fila, 1L)
+  expect_identical(de_la_fila[[1]]$level, "warn")
+  expect_identical(de_la_fila[[1]]$title, "Ranking sin opciones")
+  expect_no_match(de_la_fila[[1]]$detail, "choices")
+})
