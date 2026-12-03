@@ -30,3 +30,18 @@ describe("pestañas del editor de formularios", () => {
     expect(ids).toEqual(expect.arrayContaining(["listas-opciones", "catalogos", "logica-surveymonkey"]));
   });
 });
+
+// Las pestañas de reglas usan el glifo de su columna en la Estructura (pedido de Gonzalo, 2026-12-03). Mata además
+// la trampa del objeto literal: con `x["constructor"]` la pestaña Constructor recibía `Object` y el riel se caía.
+describe("íconos del riel", () => {
+  test("las pestañas de reglas usan el glifo de la Estructura y ninguna recibe Object", async () => {
+    const { PESTANAS_EDITOR } = await import("./pestanaEditor");
+    const marcas = await import("../kit/iconoDeMarca");
+    const icono = (k: string) => PESTANAS_EDITOR.find((p) => p.key === k)?.icon;
+    expect(icono("logica")).toBe(marcas.IconoCondicion);
+    expect(icono("restricciones")).toBe(marcas.IconoRestriccion);
+    expect(icono("calculos")).toBe(marcas.IconoCalculo);
+    expect(icono("filtros")).toBe(marcas.IconoFiltro);
+    expect(PESTANAS_EDITOR.every((p) => (p.icon as unknown) !== Object)).toBe(true);
+  });
+});

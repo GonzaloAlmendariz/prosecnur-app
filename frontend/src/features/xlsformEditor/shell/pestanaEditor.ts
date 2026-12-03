@@ -10,9 +10,19 @@ import {
 } from "../../../lib/navegacion/catalogos/editorFormularios";
 import { conNivel, normalizarToken } from "../../../lib/navegacion/direccion";
 import { searchConNivel, useSeccion } from "../../../lib/navegacion/useDireccion";
+import type { LucideIcon } from "../../../vendor/lucide-react";
+import { IconoCalculo, IconoCondicion, IconoFiltro, IconoRestriccion } from "../kit/iconoDeMarca";
 
 export type { EditorFormulariosPestanaId };
-export const PESTANAS_EDITOR = EDITOR_FORMULARIOS_PESTANAS;
+/** Las pestañas de reglas usan el glifo de su columna en la Estructura: el mismo dibujo y el mismo tono. */
+// Un Map, no un objeto literal: una pestaña se llama "constructor" y en un objeto `x["constructor"]` es `Object`.
+const ICONO_DE_MARCA = new Map<EditorFormulariosPestanaId, LucideIcon>([
+  ["logica", IconoCondicion],
+  ["restricciones", IconoRestriccion],
+  ["calculos", IconoCalculo],
+  ["filtros", IconoFiltro],
+]);
+export const PESTANAS_EDITOR = EDITOR_FORMULARIOS_PESTANAS.map((p) => ({ ...p, icon: ICONO_DE_MARCA.get(p.key) ?? p.icon }));
 
 /** Valores del toggle y del menú de antes: un enlace guardado abre la pestaña nueva. Nunca se escriben. */
 const ALIAS_PESTANAS_EDITOR: Readonly<Record<string, EditorFormulariosPestanaId>> = {
