@@ -444,7 +444,7 @@
 #' `select_multiple` y numéricas (integer/decimal), excluyendo texto (`_why`), las
 #' llaves técnicas y las columnas de `exclude`. Se leen del survey ya sin heredadas.
 #' @keywords internal
-.repeat_native_tabulable_vars <- function(data, inst, exclude = character(0)) {
+.repeat_native_tabulable_vars <- function(data, inst, exclude = character(0), con_opciones = FALSE) {
   sv <- inst$survey
   if (!is.data.frame(sv) || !all(c("type", "name") %in% names(sv))) return(character(0))
   base_type <- function(t) tolower(trimws(sub("\\s.*$", "", as.character(t))))
@@ -452,8 +452,19 @@
   ok <- base_type(sv$type) %in% keep_types
   nms <- as.character(sv$name)[ok]
   nms <- setdiff(nms, c(.repeat_technical_cols(), as.character(exclude)))
-  nms <- nms[nms %in% names(data)]
+  # ADR 0157: con `con_opciones`, una selección múltiple que llega solo con sus columnas de opción
+  # (`srv_temas.legal`) también se tabula (Frecuencias por servicio).
+  en_data <- if (isTRUE(con_opciones)) vapply(nms, function(n) length(.repeat_columnas_de(data, n)) > 0L, logical(1)) else nms %in% names(data)
+  nms <- nms[en_data]
   unique(nms[nzchar(nms)])
+}
+
+#' Las columnas de una pregunta en la data: la suya o, en una selección múltiple, las de sus opciones (`var.op`, `var/op`)
+#' @keywords internal
+.repeat_columnas_de <- function(data, var) {
+  if (var %in% names(data)) return(var)
+  esc <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
+  grep(paste0("^", esc, "[/.]"), names(data), value = TRUE)
 }
 
 #' NÚCLEO de la PARTE B (puro, sin sesión): dado un vector de servicio `svc`
@@ -490,14 +501,25 @@
     en_S <- !is.na(svc) & svc == S
     sec_vars <- character(0)
     for (V in native) {
-      resp <- !is.na(data[[V]]) & as.character(data[[V]]) != ""
+      opciones <- if (V %in% names(data)) character(0) else .repeat_columnas_de(data, V)
+      resp <- if (length(opciones)) {
+        # Selección múltiple con sus columnas de opción: responde quien marcó alguna.
+        Reduce(`|`, lapply(opciones, function(o) suppressWarnings(as.numeric(as.character(data[[o]]))) %in% 1))
+      } else !is.na(data[[V]]) & as.character(data[[V]]) != ""
       if (!any(resp & en_S)) next  # esta srv_ no aplica a este servicio
       newn <- .repeat_service_syn_name(V, i)
-      col <- data[[V]]
+      for (o in opciones) {
+        co <- data[[o]]
+        # Fuera del servicio, y en un registro del servicio sin ninguna opción marcada, la apertura queda vacía: así su
+        # base es una sola (registros que marcaron alguna) cualquiera sea el denominador del motor.
+        co[!(en_S & resp)] <- NA
+        data[[paste0(newn, substring(o, nchar(V) + 1L))]] <- co
+      }
+      col <- if (length(opciones)) rep(NA_character_, nrow(data)) else data[[V]]
       col[!en_S] <- NA  # restringe a las filas del servicio (preserva labels/attrs)
       lab <- attr(col, "label", exact = TRUE)
       if (!is.null(lab)) attr(col, "label") <- gsub(paste0("${", service_col, "}"), S, as.character(lab), fixed = TRUE)
-      data[[newn]] <- col
+      if (!length(opciones)) data[[newn]] <- col
       inst <- .repeat_clone_survey_row(inst, V, newn)
       # El título de la apertura nombra su servicio en lugar del marcador del formulario.
       inst <- .repeat_rotular_servicio(inst, newn, S, service_col)
@@ -532,7 +554,7 @@
   base_name <- as.character((grain %||% list())$base_name %||%
                               (grain %||% list())$repeat_group %||% "")
 
-  native <- .repeat_native_tabulable_vars(data, inst, exclude = c(service_col, "current_code"))
+  native <- .repeat_native_tabulable_vars(data, inst, exclude = c(service_col, "current_code"), con_opciones = TRUE)
   svc <- if (identical(service_col, "current_label")) {
     .repeat_servicio_por_codigo(sid, base_name, data, inst, grain)
   } else {
