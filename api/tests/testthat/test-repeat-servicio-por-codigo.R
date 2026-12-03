@@ -101,3 +101,23 @@ test_that("la base de cada pregunta son los registros del servicio que la respon
   expect_identical(unname(b[["q__svc01"]]), "A, 1 registro de 1 encuestado")
   expect_identical(unname(b[["p__svc02"]]), "B, 1 registro de 1 encuestado")
 })
+
+test_that("el explorador de Validación rotula el roster con la lista aunque el calculate lea otro calculate", {
+  im <- .rsc_inst_madre()
+  inst_tabla <- list(survey = data.frame(
+    type = c("calculate", "calculate", "select_one yesno"),
+    name = c("current_code", "current_label", "p"),
+    calculation = c("selected-at(${orgs_loop}, position(..) - 1)", "", ""),
+    relevant = c("", "", ""),
+    stringsAsFactors = FALSE
+  ))
+  data <- data.frame(current_code = c("acnur", "other", "other"), current_label = c("ACNUR", "OIM", "Abogada"),
+                     p = c("Yes", "No", "Yes"), `_parent_index` = c(1L, 2L, 3L),
+                     stringsAsFactors = FALSE, check.names = FALSE)
+  meta <- list(parent_base = "default", repeat_group = "rep", link_key = "_parent_index")
+  b <- .explorar_repeat_build(data, inst_tabla, list(secciones = list()), meta, im)
+  expect_identical(b$repeat_context$conductor_var, "services")
+  etiquetas <- vapply(b$repeat_context$options, function(o) as.character(o$label %||% o$etiqueta), "")
+  expect_true("Otra organización o institución" %in% etiquetas)
+  expect_false("OIM" %in% etiquetas)
+})

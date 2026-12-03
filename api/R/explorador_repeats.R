@@ -304,6 +304,11 @@
                                    label_var = "current_label") {
   if (!.explorar_repeat_is_child(base_meta) || !is.data.frame(data)) return(NULL)
   conductor <- .explorar_repeat_conductor(inst, code_var)
+  # ADR 0157: el calculate de `current_code` suele leer otro calculate de la
+  # encuesta; se sigue la cadena hasta la pregunta cuya lista tiene los códigos
+  # (`.repeat_conductor_de_seleccion`, entregables_repeats.R).
+  codigos <- if (code_var %in% names(data)) as.character(data[[code_var]]) else character(0)
+  conductor <- .repeat_conductor_de_seleccion(parent_inst, conductor, codigos)
   canonical <- .explorar_repeat_choice_labels(parent_inst, conductor)
   options <- .explorar_repeat_options(data, base_meta, canonical, code_var, label_var)
   all_rows <- seq_len(nrow(data))
