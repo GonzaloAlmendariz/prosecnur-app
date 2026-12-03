@@ -215,3 +215,20 @@ test_that("barras horizontales y nube de palabras respetan el lugar de la nota a
   expect_identical(.graficos_hjust_nota("centro"), 0.5)
   expect_identical(.graficos_hjust_nota(c("izquierda", "derecha", "centro")), 0)   # nube: su respaldo sigue a la izquierda
 })
+
+test_that("los graficadores con nota al pie propia la ponen donde pide pos_nota_pie (derecha por defecto)", {
+  skip_if_not_installed("ggplot2")
+  hjust_de <- function(p) ggplot2::calc_element("plot.caption", ggplot2::theme_get() + p$theme)$hjust
+  rank <- data.frame(opcion = c("Transporte", "Salud", "Trabajo"), pct = c(52, 61, 38), stringsAsFactors = FALSE)
+  expect_identical(hjust_de(graficar_lollipop(rank, "opcion", "pct", nota_pie = "Base: 3")), 1)
+  expect_identical(hjust_de(graficar_lollipop(rank, "opcion", "pct", nota_pie = "Base: 3", pos_nota_pie = "izquierda")), 0)
+  likert <- data.frame(item = c("Trato", "Espera"), a = c(3, 11), b = c(6, 18), c = c(12, 21), d = c(44, 33), e = c(35, 17))
+  p <- graficar_barras_divergentes(data = likert, var_categoria = "item", cols_porcentaje = c("a", "b", "c", "d", "e"),
+                                   n_negativas = 2, nota_pie = "Base: 2", pos_nota_pie = "izquierda")
+  expect_identical(hjust_de(p), 0)
+  for (f in c("graficar_dumbbell", "graficar_puntos_comparativos", "graficar_serie_temporal", "graficar_barras_divergentes",
+              "graficar_lollipop")) {
+    expect_identical(formals(get(f))$pos_nota_pie, "derecha", info = f)
+  }
+  expect_identical(formals(.serie_recetario)$pos_nota_pie, "derecha")
+})

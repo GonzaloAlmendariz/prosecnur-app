@@ -435,7 +435,8 @@
   # público: se rotula con su grupo («Tiempo parcial por asignaturas (TPA)»), no con el público («Docentes»).
   con_cruce <- any(nzchar(trimws(as.character(unlist(el_plot$cruces %||% (el_plot$overrides %||% list())$cruces %||% character(0))))))
   un_publico <- NROW(espec$filas) == 1L && all(is.na(espec$filas$grupo_id)) && any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(base_var) && !con_cruce
-  publico <- paste0(toupper(substr(base_var, 1, 1)), substr(base_var, 2, nchar(base_var)))
+  publico <- .lam_publico_de_elemento(el_plot)   # el servicio que declara el plan del repeat (graficos_repeat_servicio_rotulos.R)
+  publico <- paste0(toupper(substr(publico, 1, 1)), substr(publico, 2, nchar(publico)))
   if (un_publico && .lam_escala_modo_filas(espec)) {
     espec$pregunta <- as.character(espec$filas$rotulo[1])
     espec$filas$rotulo <- publico

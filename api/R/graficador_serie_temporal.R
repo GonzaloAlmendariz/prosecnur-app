@@ -118,6 +118,7 @@ graficar_serie_temporal <- function(
     titulo     = NULL,
     subtitulo  = NULL,
     nota_pie   = NULL,
+    pos_nota_pie = "derecha",   # lugar de la base del formato: "derecha", "izquierda" o "centro" (graficos_formato_base.R)
 
     mostrar_puntos   = TRUE,
     mostrar_valores  = TRUE,
@@ -229,7 +230,7 @@ graficar_serie_temporal <- function(
                           textos_negrita = textos_negrita, font_family = font_family,
                           color_titulo = color_titulo, size_titulo = size_titulo,
                           color_subtitulo = color_subtitulo, size_subtitulo = size_subtitulo,
-                          color_nota_pie = color_nota_pie, size_nota_pie = size_nota_pie,
+                          color_nota_pie = color_nota_pie, size_nota_pie = size_nota_pie, pos_nota_pie = pos_nota_pie,
                           leyenda = if (isTRUE(mostrar_leyenda)) leyenda_posicion else "ninguna")
     attr(p, "pulso_serie_periodos") <- niveles_periodo
     attr(p, "pulso_serie_series") <- niveles_serie
@@ -328,7 +329,7 @@ graficar_serie_temporal <- function(
       ),
       plot.caption = ggplot2::element_text(
         colour = color_nota_pie, size = size_nota_pie, family = font_family,
-        face = face_de("nota_pie"), hjust = 1
+        face = face_de("nota_pie"), hjust = .graficos_hjust_nota(pos_nota_pie)
       ),
       axis.text.x = ggplot2::element_text(
         colour = color_ejes, size = size_ejes, family = font_family,

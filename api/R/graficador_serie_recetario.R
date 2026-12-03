@@ -68,7 +68,7 @@
                              color_titulo = .std_color("azul"), size_titulo = 11,
                              color_subtitulo = .std_color("azul"), size_subtitulo = 9,
                              color_nota_pie = .std_color("azul"), size_nota_pie = 8,
-                             leyenda = "abajo", size_leyenda = 13) {
+                             leyenda = "abajo", size_leyenda = 13, pos_nota_pie = "derecha") {
   # Gonzalo (2026-10-14, G3): «se ve aún bastante mal con la leyenda al lado cuando debería estar abajo de forma
   # elegante». Abajo o arriba: una leyenda de línea y punto hueco, sin título, en una fila. «derecha» conserva el
   # nombre de cada serie al final de su línea; «ninguna», sin leyenda.
@@ -145,7 +145,7 @@
       axis.text.x = ggplot2::element_text(size = 13, colour = .std_color("azul"), face = "bold"),
       plot.title = ggplot2::element_text(colour = color_titulo, size = size_titulo, face = cara("titulo"), hjust = 0.5),
       plot.subtitle = ggplot2::element_text(colour = color_subtitulo, size = size_subtitulo, face = cara("subtitulo"), hjust = 0.5),
-      plot.caption = ggplot2::element_text(colour = color_nota_pie, size = size_nota_pie, face = cara("nota_pie"), hjust = 1),
+      plot.caption = ggplot2::element_text(colour = color_nota_pie, size = size_nota_pie, face = cara("nota_pie"), hjust = .graficos_hjust_nota(pos_nota_pie)),
       plot.background = ggplot2::element_blank(), panel.background = ggplot2::element_blank(),
       plot.margin = ggplot2::margin(14, margen_der, 8, 8)
     )

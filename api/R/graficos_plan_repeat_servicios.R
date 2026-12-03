@@ -88,7 +88,7 @@
 .graficos_repeat_service_slides_core <- function(vars, data, svc_code, svc_label,
                                                  ref_prefix = "", profile_id = "",
                                                  categories_per_slide = 8L,
-                                                 semantics_fn = NULL) {
+                                                 semantics_fn = NULL, base_pos = "") {
   if (!is.data.frame(data) || !length(vars)) return(list())
   svc_code <- as.character(svc_code)
   order <- .graficos_repeat_service_order(svc_code, svc_label)
@@ -115,6 +115,9 @@
       # El gráfico lleva el mismo título limpio que la lámina, sin `${current_label}`.
       v_tit <- v
       v_tit$label <- title
+      # El enunciado con el servicio y el servicio como público de la barra (graficos_repeat_servicio_rotulos.R).
+      enunciado <- .graficos_repeat_servicio_enunciado(v$label_original, label)
+      if (!nzchar(enunciado)) enunciado <- title
       choice_pages <- if (identical(profile_id, "acnur_kobo_cruncher_plus")) {
         .graficos_acnur_choice_pages(v, max_per_slide = categories_per_slide,   # sólo opciones con casos en el servicio
                                      con_casos = .graficos_acnur_codigos_con_casos(list(data = data[mask, , drop = FALSE]), v))
@@ -123,18 +126,20 @@
       }
       for (page_spec in choice_pages) {
         page_excl <- .graficos_collect_strings(page_spec$exclude_options %||% NULL)
+        graf <- .graficos_chart_for_var(
+          v_tit,
+          ref,
+          profile_id = profile_id,
+          base_label = .graficos_scalar_chr(sem$note, ""),
+          exclude_options = unique(c(sem$exclude_options, page_excl)),
+          filtros = list(current_code = code),
+          subtitulo = .graficos_acnur_page_subtitle("", page_spec),
+          base_pos = base_pos
+        )
         graphs[[length(graphs) + 1L]] <- list(
           title = title,
           source_note = .graficos_scalar_chr(sem$source_note, ""),
-          graf = .graficos_chart_for_var(
-            v_tit,
-            ref,
-            profile_id = profile_id,
-            base_label = .graficos_scalar_chr(sem$note, ""),
-            exclude_options = unique(c(sem$exclude_options, page_excl)),
-            filtros = list(current_code = code),
-            subtitulo = .graficos_acnur_page_subtitle("", page_spec)
-          )
+          graf = .graficos_repeat_servicio_rotular(graf, ref, enunciado, label)
         )
       }
     }
@@ -155,10 +160,13 @@
 #' rompe. Sólo actúa en perfil ACNUR sobre fuentes hija a grano de instancia.
 #' @keywords internal
 .graficos_repeat_service_plan <- function(sid, source, vars, ctx, profile_id,
-                                          categories_per_slide = 8L, nota_estandar = "") {
+                                          categories_per_slide = 8L, nota_estandar = "",
+                                          formato_base = NULL) {
   # ADR 0157: todo perfil abre el repeat por servicio (D1); el ACNUR con su
   # semántica de base, los demás con la nota de siempre del perfil.
   es_acnur <- identical(.graficos_scalar_chr(profile_id, ""), "acnur_kobo_cruncher_plus")
+  # El texto y el lugar de la base, del formato (graficos_formato_base.R), como en el plan sugerido ACNUR.
+  fb <- if (is.list(formato_base)) formato_base else .graficos_formato_base(list(), profile_id, plantilla_cliente = TRUE)
   # `ctx$is_repeat` es la señal canónica de base hija repeat (base con
   # parent_base/repeat_group, o grano de instancia). El runtime de Gráficos no
   # siempre adjunta `attr(inst,"repeat_grain")`, así que no exigimos `kind`
@@ -208,7 +216,7 @@
     ctx_s <- ctx
     ctx_s$data <- data[mask, , drop = FALSE]
     sem <- .graficos_acnur_question_semantics(sid, source, v, ctx = ctx_s)
-    sem$note <- .graficos_repeat_service_note(sem$note, label)
+    sem$note <- .graficos_repeat_service_note(.graficos_plan_base_label(sem, fb, profile_id), label)
     sem
   }
 
@@ -218,7 +226,8 @@
     ref_prefix = ref_prefix,
     profile_id = profile_id,
     categories_per_slide = categories_per_slide,
-    semantics_fn = semantics_fn
+    semantics_fn = semantics_fn,
+    base_pos = if (es_acnur && identical(fb$lugar, "abajo_izquierda")) "izquierda" else ""
   )
   if (!length(slides)) return(NULL)
   list(slides = slides, handled = TRUE)

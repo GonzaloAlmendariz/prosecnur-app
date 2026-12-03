@@ -392,3 +392,71 @@ test_that("el perfil estándar también abre el repeat por servicio y no junta s
   expect_true(length(srv_refs) > 0)
   expect_true(all(vapply(srv_refs, function(r) nzchar(r$code), logical(1))))
 })
+
+# --- El servicio en los rótulos y la base del formato (graficos_repeat_servicio_rotulos.R) -----------------------------
+
+.svc_plan_graph_overrides <- function(slides, ref) {
+  out <- list()
+  for (s in slides) {
+    payload <- .as_json_list(s$payload) %||% list()
+    for (value in payload) {
+      graf <- .as_json_list(value)
+      if (is.null(graf$graficador)) next
+      args <- .as_json_list(graf$args) %||% list()
+      if (!identical(.graficos_scalar_chr(args$var, ""), ref)) next
+      ov <- .as_json_list(args$overrides) %||% list()
+      ov$.code <- .graficos_scalar_chr((args$filtros %||% list())$current_code, "")
+      out[[length(out) + 1L]] <- ov
+    }
+  }
+  out
+}
+
+test_that("el enunciado del repeat lleva el nombre del servicio, nunca el marcador ${current_label}", {
+  expect_identical(.graficos_repeat_servicio_enunciado("Qué tan clara fue la información sobre ${current_label}", "ACNUR"),
+                   "Qué tan clara fue la información sobre ACNUR")
+  expect_identical(.graficos_repeat_servicio_enunciado("¿Quedó satisfecho con la atención de ${current_label} durante esa visita?", ""),
+                   "¿Quedó satisfecho con la atención durante esa visita?")
+  expect_identical(.graficos_repeat_servicio_enunciado("Atención de ${current_label} en ${lugar}", "SNM"), "Atención de SNM")
+  expect_identical(.graficos_repeat_servicio_enunciado(NULL, "SNM"), "")
+})
+
+test_that("el público de la barra es el servicio declarado; sin él, la base visible", {
+  expect_identical(.lam_publico_de_elemento(list(var = "rep_servicios$srv_trato", overrides = list(rotulo_publico = "ACNUR"))), "ACNUR")
+  expect_identical(.lam_publico_de_elemento(list(var = "docentes$p13")), "docentes")
+  expect_identical(.lam_publico_de_elemento(list(var = "default$p13")), "")
+  expect_identical(.lam_publico_de_elemento(list(var = "p13")), "p13")
+})
+
+test_that("perfil estándar: cada gráfico de un servicio declara su enunciado con el servicio y el servicio como público", {
+  sid <- .svc_plan_fixture(resolvable = TRUE)
+  on.exit(session_delete(sid), add = TRUE)
+  res <- .graficos_suggested_plan(sid, list(perfil_auto = FALSE, include_coverage_maps = FALSE, comparison_mode = "none"))
+  ovs <- .svc_plan_graph_overrides(.svc_plan_slides(res), "rep_servicios$srv_claridad")
+  expect_true(length(ovs) >= 3L)
+  por_codigo <- stats::setNames(ovs, vapply(ovs, function(o) o$.code, character(1)))
+  enunciado <- .graficos_scalar_chr(por_codigo$salud$etiquetas_vars[["rep_servicios$srv_claridad"]], "")
+  expect_identical(enunciado, "Qué tan clara fue la información sobre Socios en Salud")
+  expect_identical(.graficos_scalar_chr(por_codigo$legal$rotulo_publico, ""), "Protección Legal")
+  todos <- unlist(lapply(ovs, function(o) unlist(o$etiquetas_vars)))
+  expect_false(any(grepl("${", todos, fixed = TRUE)))
+})
+
+test_that("perfil ACNUR: la base de cada servicio sigue el formato (texto corto, a la izquierda)", {
+  sid <- .svc_plan_fixture(resolvable = TRUE)
+  on.exit(session_delete(sid), add = TRUE)
+  cfg <- list(profile_id = "acnur_kobo_cruncher_plus", acnur_mode = "general",
+              include_coverage_maps = FALSE, comparison_mode = "none",
+              presets = list(base = list(base_texto = "corto", base_lugar = "abajo_izquierda")))
+  res <- .graficos_suggested_plan(sid, cfg)
+  ovs <- .svc_plan_graph_overrides(.svc_plan_slides(res), "rep_servicios$srv_claridad")
+  por_codigo <- stats::setNames(ovs, vapply(ovs, function(o) o$.code, character(1)))
+  expect_identical(.graficos_scalar_chr(por_codigo$salud$nota_pie, ""), "Base: 3 - Socios en Salud")
+  expect_identical(.graficos_scalar_chr(por_codigo$salud$pos_nota_pie, ""), "izquierda")
+  # Sin claves, la nota del informe ACNUR de siempre, a la derecha.
+  res0 <- .graficos_suggested_plan(sid, cfg[setdiff(names(cfg), "presets")])
+  ov0 <- .svc_plan_graph_overrides(.svc_plan_slides(res0), "rep_servicios$srv_claridad")
+  nota0 <- .graficos_scalar_chr(ov0[[1]]$nota_pie, "")
+  expect_false(startsWith(nota0, "Base:"))
+  expect_null(ov0[[1]]$pos_nota_pie)
+})

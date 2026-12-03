@@ -2078,7 +2078,7 @@
         .graficos_repeat_service_plan(
           sid, source, vars, repeat_ctx, profile_id,
           categories_per_slide = acnur_categories_per_slide,
-          nota_estandar = .graficos_scalar_chr(src$base_label, "")
+          nota_estandar = .graficos_scalar_chr(src$base_label, ""), formato_base = formato_base
         ),
         error = function(e) NULL
       )

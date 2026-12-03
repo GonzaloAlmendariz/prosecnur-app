@@ -299,6 +299,10 @@ graficos_job_worker_word <- function(rp_data_path, rp_inst_path, plan, presets, 
   report <- job_progress_writer(progress_path)
   base_error <- .graficos_job_base_error(active_base)
   report("loading", percent = 2, message = "Cargando datos y plantilla...")
+  # El texto de la base del formato (graficos_formato_base.R): "corto" y "encuestas" fijan el formato de la base de cada
+  # figura. "muestra" y `base_lugar` no aplican: el Word compone la base del gráfico (`.base_auto_from_element`) y la
+  # centra bajo la figura.
+  presets <- .graficos_formato_base_presets(presets, .graficos_formato_base(presets, plantilla_cliente = FALSE))
   fuente_documento <- opciones_documento$fuente
   opciones_documento$fuente <- NULL
   # Estilo del cliente (A6 R3, graficos_estilo_cliente.R): llega ya resuelto a rutas y desplazamientos, y sólo si hay algo.

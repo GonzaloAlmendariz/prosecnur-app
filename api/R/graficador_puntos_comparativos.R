@@ -368,6 +368,7 @@ graficar_puntos_comparativos <- function(
     titulo = NULL,
     subtitulo = NULL,
     nota_pie = NULL,
+    pos_nota_pie = "derecha",   # lugar de la base del formato: "derecha", "izquierda" o "centro" (graficos_formato_base.R)
     valores_decimales = 0L,
     color_punto = "#002457",
     size_punto = 4.2,
@@ -465,7 +466,7 @@ graficar_puntos_comparativos <- function(
       ),
       plot.caption = ggplot2::element_text(
         colour = color_nota_pie, size = size_nota_pie, family = font_family,
-        face = face("nota_pie"), hjust = 1
+        face = face("nota_pie"), hjust = .graficos_hjust_nota(pos_nota_pie)
       ),
       axis.text = ggplot2::element_text(
         colour = color_ejes, size = size_ejes, family = font_family,
