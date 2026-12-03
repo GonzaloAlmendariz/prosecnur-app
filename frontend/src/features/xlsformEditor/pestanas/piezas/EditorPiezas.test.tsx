@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // El lienzo sigue a la fila cuando esta cambia por fuera del armador (deshacer o rehacer del libro, otra edición),
 // hallazgo del verificador, 2026-12-03: el lienzo mostraba B con la fila en A y la siguiente pieza reescribía B.
-import { act } from "react";
+// Se monta en StrictMode como la app en desarrollo: el primer arreglo mutaba una ref en el render y fallaba ahí.
+import { StrictMode, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { BuilderNode } from "../../types";
@@ -22,9 +23,9 @@ const expresion = () => host.querySelector(".editor-piezas__codigo code")?.textC
 describe("el armador sigue a la fila cuando cambia por fuera", () => {
   test("Restricciones: deshacer el libro vuelve a pintar el lienzo con la regla de la fila", () => {
     const escrituras: string[] = [];
-    const pintar = (constraint: string) => act(() => root.render(
-      <EditorRestriccionPiezas key="fila-3" node={pregunta({ constraint })} structure={null} catalogs={[]} editorTexto={<p>texto</p>} onCampo={(_c, v) => escrituras.push(v)} />,
-    ));
+    const pintar = (constraint: string) => act(() => root.render(<StrictMode>
+      <EditorRestriccionPiezas key="fila-3" node={pregunta({ constraint })} structure={null} catalogs={[]} editorTexto={<p>texto</p>} onCampo={(_c, v) => escrituras.push(v)} />
+    </StrictMode>));
     pintar(". > 5");
     expect(expresion()).toBe(". > 5");
     pintar(". > 10");
@@ -33,9 +34,9 @@ describe("el armador sigue a la fila cuando cambia por fuera", () => {
   });
 
   test("Restricciones: una regla externa que no se abre como piezas pasa a texto", () => {
-    const pintar = (constraint: string) => act(() => root.render(
-      <EditorRestriccionPiezas key="fila-3" node={pregunta({ constraint })} structure={null} catalogs={[]} editorTexto={<p>texto</p>} onCampo={() => undefined} />,
-    ));
+    const pintar = (constraint: string) => act(() => root.render(<StrictMode>
+      <EditorRestriccionPiezas key="fila-3" node={pregunta({ constraint })} structure={null} catalogs={[]} editorTexto={<p>texto</p>} onCampo={() => undefined} />
+    </StrictMode>));
     pintar(". > 5");
     pintar("regex(., '^(10|20)[0-9]{9}$')");
     expect(host.querySelector(".editor-piezas--texto")).not.toBeNull();
@@ -43,9 +44,9 @@ describe("el armador sigue a la fila cuando cambia por fuera", () => {
 
   test("Cálculos: deshacer el libro vuelve a pintar el lienzo con la fórmula de la fila", () => {
     const calculo = (calculation: string) => pregunta({ kind: "calculate", name: "total", typeInfo: { raw: "calculate", base: "calculate", listName: "" }, calculation });
-    const pintar = (calculation: string) => act(() => root.render(
-      <EditorCalculoPiezas key="fila-3" node={calculo(calculation)} structure={null} catalogs={[]} editorTexto={<p>texto</p>} enTexto={false} onTexto={() => undefined} onBorrador={() => undefined} onCampo={() => undefined} />,
-    ));
+    const pintar = (calculation: string) => act(() => root.render(<StrictMode>
+      <EditorCalculoPiezas key="fila-3" node={calculo(calculation)} structure={null} catalogs={[]} editorTexto={<p>texto</p>} enTexto={false} onTexto={() => undefined} onBorrador={() => undefined} onCampo={() => undefined} />
+    </StrictMode>));
     pintar("round(5, 1)");
     expect(expresion()).toBe("round(5, 1)");
     pintar("round(7, 1)");

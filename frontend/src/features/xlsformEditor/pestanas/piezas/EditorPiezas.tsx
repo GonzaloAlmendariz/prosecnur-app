@@ -1,7 +1,7 @@
 // Conexión del armador por piezas con las pestañas Restricciones y Cálculos (2026-12-03). El árbol vive aquí; la fila
 // se escribe en cuanto la regla queda completa (sin huecos), y mientras falten huecos conserva la última regla válida.
 // Una regla que el lector no puede abrir como piezas se edita como texto, con el editor de siempre.
-import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import type { BuilderNode, BuilderStructure } from "../../types";
 import { borradorCampo } from "../../canvas/ficha/modeloFicha";
 import { contextoDesdeFormulario, type CatalogoOpciones } from "./contextoFormulario";
@@ -51,13 +51,14 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
   // La fila puede cambiar por fuera del armador (deshacer o rehacer del libro, el editor de texto): si no es lo último
   // que escribió el armador, el lienzo se vuelve a leer de la fila y empieza un historial nuevo (hallazgo del
   // verificador, 2026-12-03: el lienzo mostraba una regla y la fila guardaba otra).
-  const escrito = useRef(guardada);
+  // Estado, no ref: el render puede correr dos veces (StrictMode) y una ref escrita en el render se comía el cambio.
+  const [escrito, setEscrito] = useState(guardada);
   const [vista, setVista] = useState(guardada);
   const [version, setVersion] = useState(0);
   if (vista !== guardada) {
     setVista(guardada);
-    if (guardada !== escrito.current) {
-      escrito.current = guardada;
+    if (guardada !== escrito) {
+      setEscrito(guardada);
       setValor(leida ?? { regla: null, cuando: null });
       if (!texto && leida === null) setTexto(true);
       setVersion((v) => v + 1);
@@ -84,8 +85,8 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
         onCambio={(r) => {
           setValor(r);
           const e = modelo.escribirRestriccion(r, ctx);
-          if (!r.regla) { if (guardada) { escrito.current = ""; onCampo("constraint", ""); } }
-          else if (e.completa && e.texto !== guardada) { escrito.current = e.texto; onCampo("constraint", e.texto); }
+          if (!r.regla) { if (guardada) { setEscrito(""); onCampo("constraint", ""); } }
+          else if (e.completa && e.texto !== guardada) { setEscrito(e.texto); onCampo("constraint", e.texto); }
         }}
       />
       <MensajeRestriccion valor={node.constraint_message ?? ""} onCambio={(v) => onCampo("constraint_message", v)} />
@@ -133,13 +134,13 @@ export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTex
   const [valor, setValor] = useState<Nodo | null>(leida ?? null);
   const legible = leida !== undefined;
   // Igual que en Restricciones: una fórmula que cambia por fuera del armador se vuelve a leer de la fila.
-  const escrito = useRef(guardada);
+  const [escrito, setEscrito] = useState(guardada);
   const [vista, setVista] = useState(guardada);
   const [version, setVersion] = useState(0);
   if (vista !== guardada) {
     setVista(guardada);
-    if (guardada !== escrito.current) {
-      escrito.current = guardada;
+    if (guardada !== escrito) {
+      setEscrito(guardada);
       setValor(leida ?? null);
       setVersion((v) => v + 1);
     }
@@ -166,8 +167,8 @@ export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTex
           setValor(n);
           const e = modelo.aXlsform(n, ctx);
           onBorrador(e.completa && e.texto ? e.texto : null);
-          if (!n) { if (guardada) { escrito.current = ""; onCampo(""); } }
-          else if (e.completa && e.texto !== guardada) { escrito.current = e.texto; onCampo(e.texto); }
+          if (!n) { if (guardada) { setEscrito(""); onCampo(""); } }
+          else if (e.completa && e.texto !== guardada) { setEscrito(e.texto); onCampo(e.texto); }
         }}
       />
       <Expresion texto={escrita.texto} completa={escrita.completa} />
