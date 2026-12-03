@@ -53,9 +53,12 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # escalan al máximo × 1.15 y, con tres categorías, el bloque mide el 75 % del ancho útil y se centra. Arte: 0 distintas.
   # Revisión v7.23, ítem 8: la pista gris va en toda barra de una serie (tiene sus propios tests en
   # test-lamina-revision-v723-ccss.R); aquí se apaga para que la huella siga midiendo sólo la paleta.
+  # 2026-12-03 (corte 0.11.0): 1e2ed05dd subió el rótulo de barra sin declaración de 12 a 14 pt (`rotulo_barra`, ronda 2 de
+  # CCSS 2026); la cifra lo sigue y las filas se reacomodan. Huella rehecha con ese commit (antes f5b2989a…); los rellenos
+  # no cambian. La misma huella sale en macOS con LC_COLLATE C y en_US: el cambio no es de plataforma ni de locale.
   e3b <- e3; e3b$pista <- "nunca"
   expect_identical(.pll_hash(.lam_laminas_categorica(.pll_doc(), e3b, "Nivel", base = "Base: 100", folio = 68, forma = "barras")),
-                   "f5b2989a0cd989d38783b9be4bb9b3caa470a11229fe155d010406c8732af7ad")
+                   "7983b897497f644548fbbfe602da3f020aca370d22aaea81d1f1c2a123c254c0")
   # 2026-10-24 (loop motor PPT ↔ CCSS), cambios deliberados de geometría sin tocar colores: las barras usan el alto del área
   # (98e6690db), la dicotomía partida deja el mismo margen a ambos lados (7e10765b8) y la torta saca sus cifras chicas con
   # guía (9947637ce). Los hashes se rehicieron con esos tres; Arte salió idéntico en las tres oleadas.
