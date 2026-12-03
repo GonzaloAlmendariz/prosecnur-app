@@ -188,6 +188,8 @@ arquitectura canónica.
   sobre qué significa una facultad sin tramo declarado.
 - [Checklist del lobby de proyectos y varios abiertos](qa/checklist-lobby-multiproyecto-2026-12-01.md):
   las doce indicaciones del ADR 0154, cómo se comprobó cada una y lo que falta probar en un build empaquetado.
+- [Checklist del armador por piezas de Restricciones y Cálculos](qa/checklist-armador-piezas-2026-12-03.md):
+  la brújula del armador, los casos clásicos de restricción y cálculo, y cómo se verificó cada pieza.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):
   defecto abierto; el instrumento exportado se contradice con la base de datos.
 - [Prompt del loop de la superficie](qa/prompt-goal-loop-calc-muestra-frontend.md).

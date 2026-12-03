@@ -50,7 +50,8 @@ TRANSVERSALES <- c(
 RECORREN_PERO_SON_DEL_AREA <- c(
   "test-hojas-ruta-bitacora.R",   # cada acción del vocabulario de la bitácora tiene quien la emita
   "test-hojas-ruta-ficha-pdf.R",  # un asset retirado de la ficha que nadie vuelva a referir
-  "test-graficos-contraste-alto.R" # ningún texto que llega a una lámina promete "otra lámina": recorre api/R, pero vigila a Gráficos
+  "test-graficos-contraste-alto.R", # ningún texto que llega a una lámina promete "otra lámina": recorre api/R, pero vigila a Gráficos
+  "test-comparaciones-solo-encuestas.R" # toda comparación entre bases compara encuestas (ADR 0157): recorre api/R, pero vigila a Analítica
 )
 
 dir_tests <- file.path("api", "tests", "testthat")
