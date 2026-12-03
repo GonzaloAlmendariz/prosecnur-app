@@ -2067,12 +2067,18 @@
     # (una sección por servicio, título = nombre del servicio, `srv_*` filtradas
     # por `current_code`) en vez del pooling que mezcla servicios. Degrada al
     # pooled si el servicio no se resuelve (nunca rompe).
-    if (identical(profile_id, "acnur_kobo_cruncher_plus") &&
-        is.list(acnur_source_ctx) && isTRUE(acnur_source_ctx$is_repeat)) {
+    # ADR 0157: en todo perfil (D1). Fuera del ACNUR el contexto se arma solo
+    # para la tabla del repeat.
+    repeat_ctx <- if (is.list(acnur_source_ctx)) acnur_source_ctx else if (
+      estudio_es_tabla_dependiente(estudio_list_bases(sid)[[source]])) {
+      tryCatch(.graficos_acnur_source_context(sid, source), error = function(e) NULL)
+    } else NULL
+    if (is.list(repeat_ctx) && isTRUE(repeat_ctx$is_repeat)) {
       service_pack <- tryCatch(
         .graficos_repeat_service_plan(
-          sid, source, vars, acnur_source_ctx, profile_id,
-          categories_per_slide = acnur_categories_per_slide
+          sid, source, vars, repeat_ctx, profile_id,
+          categories_per_slide = acnur_categories_per_slide,
+          nota_estandar = .graficos_scalar_chr(src$base_label, "")
         ),
         error = function(e) NULL
       )

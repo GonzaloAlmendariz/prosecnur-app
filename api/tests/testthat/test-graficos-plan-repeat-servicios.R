@@ -379,3 +379,16 @@ test_that("el nombre de cada servicio es la etiqueta de su código, no el primer
   expect_true(all(c("Socios en Salud (SES)", "Asesoría legal", "CEPR / Cancillería") %in% titles))
   expect_false("Protección Legal" %in% titles)
 })
+
+test_that("el perfil estándar también abre el repeat por servicio y no junta servicios (ADR 0157, D1)", {
+  sid <- .svc_plan_fixture(resolvable = TRUE)
+  on.exit(session_delete(sid), add = TRUE)
+  res <- .graficos_suggested_plan(sid, list(perfil_auto = FALSE, include_coverage_maps = FALSE, comparison_mode = "none"))
+  expect_false(identical(res$profile_id, "acnur_kobo_cruncher_plus"))
+  slides <- .svc_plan_slides(res)
+  titles <- .svc_plan_section_titles(slides)
+  expect_true(all(c("Socios en Salud", "Protección Legal", "CEPR / Cancillería") %in% titles))
+  srv_refs <- Filter(function(r) grepl("srv_", r$ref), .svc_plan_graph_refs_codes(slides))
+  expect_true(length(srv_refs) > 0)
+  expect_true(all(vapply(srv_refs, function(r) nzchar(r$code), logical(1))))
+})

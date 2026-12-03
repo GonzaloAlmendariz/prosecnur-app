@@ -112,15 +112,22 @@
         list(note = "", exclude_options = NULL, source_note = "")
       }
       title <- .graficos_repeat_service_var_title(v, label)
-      choice_pages <- .graficos_acnur_choice_pages(v, max_per_slide = categories_per_slide,   # sólo opciones con casos en el servicio
-                                                    con_casos = .graficos_acnur_codigos_con_casos(list(data = data[mask, , drop = FALSE]), v))
+      # El gráfico lleva el mismo título limpio que la lámina, sin `${current_label}`.
+      v_tit <- v
+      v_tit$label <- title
+      choice_pages <- if (identical(profile_id, "acnur_kobo_cruncher_plus")) {
+        .graficos_acnur_choice_pages(v, max_per_slide = categories_per_slide,   # sólo opciones con casos en el servicio
+                                     con_casos = .graficos_acnur_codigos_con_casos(list(data = data[mask, , drop = FALSE]), v))
+      } else {
+        list(list(exclude_options = NULL, page = 1L, pages = 1L))
+      }
       for (page_spec in choice_pages) {
         page_excl <- .graficos_collect_strings(page_spec$exclude_options %||% NULL)
         graphs[[length(graphs) + 1L]] <- list(
           title = title,
           source_note = .graficos_scalar_chr(sem$source_note, ""),
           graf = .graficos_chart_for_var(
-            v,
+            v_tit,
             ref,
             profile_id = profile_id,
             base_label = .graficos_scalar_chr(sem$note, ""),
@@ -133,7 +140,11 @@
     }
     if (!length(graphs)) next
     slides <- .graficos_add_section_slide(slides, label)
-    slides <- c(slides, .graficos_pack_acnur_graphs(graphs))
+    slides <- c(slides, if (identical(profile_id, "acnur_kobo_cruncher_plus")) {
+      .graficos_pack_acnur_graphs(graphs)
+    } else {
+      .graficos_pack_simple_graphs(graphs, section_title = label)
+    })
   }
   slides
 }
@@ -144,8 +155,10 @@
 #' rompe. Sólo actúa en perfil ACNUR sobre fuentes hija a grano de instancia.
 #' @keywords internal
 .graficos_repeat_service_plan <- function(sid, source, vars, ctx, profile_id,
-                                          categories_per_slide = 8L) {
-  if (!identical(.graficos_scalar_chr(profile_id, ""), "acnur_kobo_cruncher_plus")) return(NULL)
+                                          categories_per_slide = 8L, nota_estandar = "") {
+  # ADR 0157: todo perfil abre el repeat por servicio (D1); el ACNUR con su
+  # semántica de base, los demás con la nota de siempre del perfil.
+  es_acnur <- identical(.graficos_scalar_chr(profile_id, ""), "acnur_kobo_cruncher_plus")
   # `ctx$is_repeat` es la señal canónica de base hija repeat (base con
   # parent_base/repeat_group, o grano de instancia). El runtime de Gráficos no
   # siempre adjunta `attr(inst,"repeat_grain")`, así que no exigimos `kind`
@@ -187,6 +200,11 @@
 
   # Nota de base POR SERVICIO: semantics ACNUR sobre el subconjunto del servicio.
   semantics_fn <- function(v, code, mask, label) {
+    if (!es_acnur) {
+      # Perfil estándar: la nota de siempre; la base la calcula el render sobre
+      # las filas del servicio (filtro `current_code`).
+      return(list(note = .graficos_scalar_chr(nota_estandar, ""), exclude_options = NULL, source_note = ""))
+    }
     ctx_s <- ctx
     ctx_s$data <- data[mask, , drop = FALSE]
     sem <- .graficos_acnur_question_semantics(sid, source, v, ctx = ctx_s)
