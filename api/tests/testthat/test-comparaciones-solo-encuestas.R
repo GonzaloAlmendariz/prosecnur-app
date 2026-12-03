@@ -29,6 +29,10 @@ test_that("cada consumidor que compara bases pasa por la guarda", {
   expect_true(usa(.analitica_panel_load_info_sources, "estudio_sin_tablas"))
   # Emparejado de preguntas entre dos públicos.
   expect_true(usa(.graficos_emparejado, "estudio_sin_tablas"))
+  # Mancuerna entre públicos: sus temas, armados o explícitos, no toman una tabla de grupo como público.
+  expect_true(usa(.regla_preguntas_ind_dumbbell_bases, "dumbbell_exigir_encuestas"))
+  # Gráficos adjunta a sus fuentes las tablas que declara el estudio (la guarda canónica).
+  expect_true(usa(.graficos_processing_sources, "estudio_es_tabla_dependiente"))
   # Tarjetas de diferencias entre públicos: se abstienen ante un diseño que no es independiente (grupo repetido).
   expect_true(usa(.tpub_datos_base, "independiente"))
   # Aviso de panel de la ficha técnica.
@@ -71,3 +75,42 @@ test_that("la mancuerna entre públicos no toma la tabla de un grupo como públi
                   error = function(e) e)
   expect_match(conditionMessage(err), "grupo que se repite", fixed = TRUE)
 })
+
+test_that("la mancuerna rechaza un tema con refs explícitas de una encuesta y su tabla", {
+  fuentes <- list(data_sources = list(`2025` = data.frame(p = "1"), rep_servicios = data.frame(q = "1")),
+                  tablas_de_grupo = "rep_servicios")
+  err <- tryCatch(.dumbbell_exigir_encuestas(list(T = c("2025$p", "rep_servicios$q")), fuentes), error = function(e) e)
+  expect_s3_class(err, "api_error")
+  expect_match(conditionMessage(err), "grupo que se repite", fixed = TRUE)
+  # La tabla que declara el estudio cuenta aunque sus datos no traigan el diseño de registros.
+  expect_identical(.dumbbell_tablas_de_grupo(fuentes), "rep_servicios")
+  # Dos encuestas, o temas de una sola fuente, pasan.
+  expect_true(.dumbbell_exigir_encuestas(list(T = c("2025$p", "2026$p")), fuentes))
+  expect_true(.dumbbell_exigir_encuestas(list(T = c("rep_servicios$q")), fuentes))
+})
+
+test_that("las fuentes reales de Gráficos dicen qué base es la tabla de un grupo", {
+  testthat::skip_if_not_installed("openxlsx")
+  survey <- data.frame(type = c("select_one sx", "begin_repeat", "select_one yesno", "end_repeat"),
+                       name = c("sexo", "rep_items", "ok", "rep_items"), label = c("Sexo", "Servicio", "¿Le sirvió?", ""),
+                       stringsAsFactors = FALSE)
+  choices <- data.frame(list_name = c("yesno", "yesno", "sx", "sx"), name = c("1", "0", "1", "2"),
+                        label = c("Sí", "No", "Hombre", "Mujer"), stringsAsFactors = FALSE)
+  madre <- data.frame(`_index` = 1:3, `_id` = letters[1:3], sexo = c("1", "2", "1"), check.names = FALSE, stringsAsFactors = FALSE)
+  hija <- data.frame(ok = c("1", "0", "1", "1"), `_parent_index` = c(1L, 1L, 2L, 3L), `_index` = 1:4,
+                     check.names = FALSE, stringsAsFactors = FALSE)
+  inst <- tempfile(fileext = ".xlsx"); datos <- tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(list(survey = survey, choices = choices), inst)
+  openxlsx::write.xlsx(list(datos = madre, rep_items = hija), datos)
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  save_upload(sid, "xlsform", "form.xlsx", readBin(inst, "raw", file.info(inst)$size))
+  save_upload(sid, "data", "respuestas.xlsx", readBin(datos, "raw", file.info(datos)$size))
+  estudio_init_default_base(sid)
+  src <- suppressWarnings(suppressMessages(.graficos_processing_sources(sid)))
+  expect_identical(as.character(src$tablas_de_grupo), "rep_items")
+  # Con una encuesta y su tabla no hay par de públicos que contrastar.
+  err <- tryCatch(.dumbbell_vars_desde_fuentes(list(), src), error = function(e) e)
+  expect_s3_class(err, "api_error")
+})
+

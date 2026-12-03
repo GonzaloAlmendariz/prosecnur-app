@@ -56,11 +56,30 @@
 
 .DUMBBELL_MSG_TABLA <- "Un grupo que se repite es parte de su encuesta, no otro público: el contraste compara encuestas."
 
-#' Las fuentes que son la tabla de un grupo que se repite (llegan con su diseño de registros, `repeat_design`)
+#' Las fuentes que son la tabla de un grupo que se repite
+#'
+#' Las que declara el estudio (`sources$tablas_de_grupo`, de `estudio_es_tabla_dependiente`, que adjunta
+#' `.graficos_processing_sources`) y, de respaldo, las que llegan con su diseño de registros (`repeat_design`).
 #' @keywords internal
 .dumbbell_tablas_de_grupo <- function(sources) {
   ds <- sources$data_sources %||% list()
-  names(ds)[vapply(ds, function(d) is.list(attr(d, "repeat_design", exact = TRUE)), logical(1))]
+  por_diseno <- names(ds)[vapply(ds, function(d) is.list(attr(d, "repeat_design", exact = TRUE)), logical(1))]
+  unique(c(as.character(unlist(sources$tablas_de_grupo %||% character(0))), por_diseno))
+}
+
+#' Un tema del contraste compara públicos: si sus refs vienen de dos o más fuentes, ninguna puede ser una tabla de grupo
+#' @keywords internal
+.dumbbell_exigir_encuestas <- function(vars, sources) {
+  tablas <- .dumbbell_tablas_de_grupo(sources)
+  if (!length(tablas)) return(invisible(TRUE))
+  for (t in names(vars %||% list())) {
+    fuentes <- unique(vapply(as.character(unlist(vars[[t]])), function(r) .graficos_ref_parts(r)$source %||% "", ""))
+    fuentes <- fuentes[nzchar(fuentes)]
+    if (length(fuentes) >= 2L && any(fuentes %in% tablas)) {
+      .regla_preguntas_falla(.DUMBBELL_MSG_TABLA, list(tema = t, tablas = as.list(intersect(fuentes, tablas))))
+    }
+  }
+  invisible(TRUE)
 }
 
 #' Los temas de las aperturas internas cuando no se eligen: todas las preguntas de la base del cruce (`base$*`)

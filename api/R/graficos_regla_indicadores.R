@@ -172,6 +172,7 @@
 .regla_preguntas_ind_dumbbell_bases <- function(el, sources) {
   codigos <- .radar_mb_codigos(el$corte)
   if (.dumbbell_sin_temas(el$vars)) el$vars <- .dumbbell_vars_desde_fuentes(el, sources)   # graficos_dumbbell_auto.R
+  .dumbbell_exigir_encuestas(el$vars, sources)   # ADR 0157: una tabla de grupo no es otro público
   temas <- list(); motivos <- list(); sin_equiv <- FALSE
   for (t in names(el$vars)) {
     refs <- as.character(el$vars[[t]])
