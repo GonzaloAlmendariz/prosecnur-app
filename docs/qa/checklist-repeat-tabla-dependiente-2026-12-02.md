@@ -55,7 +55,7 @@ tabla quedaría guardada como activa). Analítica usa una función propia, `estu
 | 4a.4 | Vista previa de frecuencias y cruces de una pregunta del repeat, abierta por servicio (D1) y con su base | previews de Analítica, `entregables_repeats.R`, `analitica_repeats_grano.R` | Frecuencias hecho: aperturas por código de servicio, título con el servicio, base de cada pregunta = registros del servicio que la respondieron ("ACNUR, 372 registros de 372 encuestados"), en la vista previa `base.de` = registros del servicio con unidad "registro". Cruces: una pregunta del repeat todavía no se cruza desde la encuesta (va a "sin tabla" con su aviso) porque juntar servicios mezcla la composición; el cruce por servicio queda pendiente. revisor-metodologico aprobó con supuestos (abajo) |
 | 4b | Gráficos: variables y láminas de la encuesta incluyen las del repeat (generaliza `graficos_acnur_repeats_en_seccion.R`) | Gráficos | captura de una lámina de `srv_satisfaccion` desde la encuesta |
 | 4c | Tablero: catálogo de variables de la encuesta con las del repeat | `dashboard_tablero_bases*.R` | test del resolvedor |
-| 4d | Validación desde la encuesta; limpieza en cascada (D4) y base limpia promovible con tablas | `limpieza_decision_engine.R:100-109`, `carga_universe_filter.R:409` | excluir un encuestado excluye sus servicios; registros sin encuesta se avisan |
+| 4d | Validación desde la encuesta; limpieza en cascada (D4) y base limpia promovible con tablas | `limpieza_tablas_dependientes.R`, `limpieza_decision_engine.R`, `explorador_repeats.R` | Cascada hecha (cc072ec0e): al cerrar la encuesta, sus tablas se promueven podadas de los encuestados excluidos; revertir las devuelve. Explorador con etiquetas de la lista (23d8a62f4). Gate de validación 2454 pass, 0 fail. revisor-metodologico aprobó con supuestos (abajo). Falta: ver la cascada en la app (el sello del cierre no dice cuántos registros salieron de cada tabla ni avisa los registros sin encuesta) y el explorador por pregunta del repeat desde la encuesta |
 | 4e | Comparaciones solo entre encuestas, con un test que recorre a los consumidores | lista del ADR, punto 5 | el test da rojo si una comparación recibe la tabla |
 | 4f | La tabla elegida se lee como su encuesta; se quita `conTablas` | `session_store.R`, selector | Validación, Analítica y Gráficos sin la tabla en el selector |
 
@@ -72,3 +72,11 @@ tabla quedaría guardada como activa). Analítica usa una función propia, `estu
 - Letras de diferencias en una tabla del repeat: Rao-Scott con el conglomerado heredado cuando la regla del estudio lo declara (vale si las personas están anidadas en él); si no, sandwich por persona con mínimo de 8 personas.
 - Las personas se cuentan por `_submission__id` y, si falta, por `_parent_index` (que solo es único dentro de una descarga).
 - Pendientes menores: marca de base chica en aperturas de 1 a 5 registros; raya en las etiquetas del codebook; un test de `base.de` con dos servicios; rótulo de una "otra" sin etiqueta en la lista (hoy su código).
+
+## Decisiones tomadas en el paso 4d (para revisión de Gonzalo)
+
+- Un registro de la tabla cuya llave no está en la encuesta de origen se conserva y se cuenta (`n_sin_encuesta` en el linaje de la tabla); no se borra porque no es de un encuestado excluido. El filtro de universo sí los saca: si se prefiere ese criterio, es un cambio de una línea.
+- La tabla parte de su base vigente: si ya tenía una limpieza propia, la cascada se encadena encima y revertir la encuesta le devuelve su limpieza propia.
+- Mientras rija la cascada, la tabla no se cierra por su cuenta (E_LIMPIEZA_TABLA_EN_CASCADA): hay que revertir la encuesta, cerrar la tabla y volver a cerrar la encuesta.
+- Si la encuesta de origen no se puede leer o falta la llave de enlace, la promoción queda bloqueada con motivo, como antes; nunca se poda a ciegas.
+- `n_casos_antes` de la tabla es el de su base vigente; si tenía limpieza propia, lo recibido queda en `limpieza_propia$n_casos_antes`.
