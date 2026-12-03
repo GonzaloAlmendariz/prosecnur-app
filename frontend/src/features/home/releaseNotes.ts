@@ -11,6 +11,19 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.1",
+    date: "2026-12-03",
+    highlights: [
+      "Formularios: Restricciones y Cálculos se arman con piezas en un lienzo. Las condiciones son hexágonos, los valores son píldoras y los requisitos se apilan como bloques; cada pieza entra solo en un hueco de su forma, la regla se lee como una frase y se prueba con una respuesta antes de guardarla.",
+      "Formularios: las reglas que ya tenía el formulario se abren como piezas, y \"Editar como texto\" queda para quien prefiera escribirlas. La paleta trae una ayuda con un ejemplo animado por pieza, y los índices de \"al menos una\" o \"al menos N\" se arman con equivalencias.",
+      "Formularios: el banco de listas trae Sí o no, Sí, no o no sabe, escalas de acuerdo y de satisfacción, países y los departamentos, provincias y distritos del Perú con su ubigeo. Desde la ficha arma la cascada departamento, provincia y distrito, y reutiliza una lista igual que ya exista.",
+      "Formularios: cuántas veces se repite una sección y los datos de una vuelta se arman desde la ficha, sin escribir funciones. Listas de opciones filtra una lista según otra respuesta, las condiciones suman \"está entre\" y una conexión del Mapa acepta varias opciones.",
+      "Hojas de ruta: la cartografía trae los contornos de todos los distritos del país, los centros poblados del censo 2017 y las áreas verdes de Lima y Callao. Territorio abre un distrito que no está entre las ciudades del atlas.",
+      "Procesamiento: Validación, Frecuencias y Cruces leen las preguntas del grupo que se repite desde su encuesta, y la base de una lámina filtrada por servicio se cuenta con sus filtros. Indicadores mide la consistencia interna de los puntajes de escala.",
+      "Material de campo: el correo suma calendario de envíos, lista de prueba, aprobación del cliente y reglas de destinatarios. En papel, la pregunta de rango se numera y muestra su escala de inicio a fin.",
+    ],
+  },
+  {
     version: "0.11.0",
     date: "2026-12-03",
     highlights: [
