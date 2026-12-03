@@ -165,6 +165,15 @@
   svc_code <- .repeat_service_labels_from_raw(sid, base_name, data, "current_code")
   svc_label <- .repeat_service_labels_from_raw(sid, base_name, data, "current_label")
   if (is.null(svc_code) || is.null(svc_label)) return(NULL)
+  # ADR 0157: el nombre del servicio es la etiqueta de su código en la lista del
+  # formulario, no el primer texto escrito en campo ("otra organización" no se
+  # llama como la primera fila). Misma regla que Frecuencias y el codebook.
+  canonico <- tryCatch(.repeat_servicio_por_codigo(sid, base_name, data, ctx$inst, grain), error = function(e) {
+    message(sprintf("[prosecnur-app] Gráficos: no se pudo leer la etiqueta de cada servicio de %s; se usa la escrita en campo: %s",
+                    base_name, conditionMessage(e)))
+    NULL
+  })
+  if (length(canonico) == length(svc_label)) svc_label <- canonico
 
   # P3: quitar heredadas de la madre y quedarnos con las nativas tabulables del
   # bloque; intersectar con las `vars` graficables ya filtradas por el caller.

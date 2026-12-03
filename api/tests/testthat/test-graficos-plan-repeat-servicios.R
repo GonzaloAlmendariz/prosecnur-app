@@ -363,3 +363,19 @@ test_that("degrada a pooled a grano instancia cuando el servicio no se resuelve 
   expect_true(length(srv_refs) > 0)
   expect_true(all(vapply(srv_refs, function(r) !nzchar(r$code), logical(1))))
 })
+
+test_that("el nombre de cada servicio es la etiqueta de su código, no el primer texto escrito (ADR 0157)", {
+  sid <- .svc_plan_fixture(resolvable = TRUE)
+  on.exit(session_delete(sid), add = TRUE)
+  # La etiqueta canónica por fila la da `.repeat_servicio_por_codigo` (lista del formulario).
+  local_mocked_bindings(.repeat_servicio_por_codigo = function(sid, base_name, data, inst, grain = NULL) {
+    c(salud = "Socios en Salud (SES)", legal = "Asesoría legal", cepr = "CEPR / Cancillería")[as.character(data$current_code)]
+  })
+  res <- .graficos_suggested_plan(sid, list(
+    profile_id = "acnur_kobo_cruncher_plus", acnur_mode = "general",
+    include_coverage_maps = FALSE, comparison_mode = "none"
+  ))
+  titles <- .svc_plan_section_titles(.svc_plan_slides(res))
+  expect_true(all(c("Socios en Salud (SES)", "Asesoría legal", "CEPR / Cancillería") %in% titles))
+  expect_false("Protección Legal" %in% titles)
+})
