@@ -1,6 +1,6 @@
 // Repeticiones en Probar. Mata: la repetición que no se multiplica por su repeat_count, position(..) sin la instancia,
 // la etiqueta de la opción que no se lee (jr:choice-name), un sum que no suma las instancias y un indexed-repeat que no
-// lee la fila pedida.
+// lee la fila pedida, y un max o min que no mira las instancias.
 import { describe, expect, it } from "vitest";
 import { parseBuilderStructure } from "../../parsing/buildIndex";
 import { calcularValores } from "./calculosPrueba";
@@ -18,6 +18,9 @@ const survey = {
     ["calculate", "total_veces", "", "sum(${veces})", ""],
     ["calculate", "veces_segundo", "", "indexed-repeat(${veces}, ${rep_servicios}, 2)", ""],
     ["calculate", "n_servicios", "", "count(${rep_servicios})", ""],
+    ["calculate", "max_veces", "", "max(${veces})", ""],
+    ["calculate", "min_veces", "", "min(${veces})", ""],
+    ["calculate", "prom_veces", "", "sum(${veces}) div count(${rep_servicios})", ""],
   ],
 };
 const etiquetas: Record<string, string> = { salud: "Atención de salud", legal: "Orientación legal", cash: "Efectivo" };
@@ -40,6 +43,14 @@ describe("repeticiones en Probar", () => {
     expect(ctx.instancias.get("rep_servicios")).toBe(3);
     expect(ctx.valores.total_veces).toBe("7");
     expect(ctx.valores.veces_segundo).toBe("5");
+  });
+
+  it("max, min y el promedio miran las instancias con número", () => {
+    const respuestas = { services: ["salud", "legal"], [claveInstancia("veces", 1)]: "2", [claveInstancia("veces", 2)]: "6" };
+    const ctx = contextoDePrueba(estructura, respuestas, 1, etiquetaDeOpcion, {}, calcularValores);
+    expect(ctx.valores.max_veces).toBe("6");
+    expect(ctx.valores.min_veces).toBe("2");
+    expect(ctx.valores.prom_veces).toBe("4");
   });
 
   it("sin servicios marcados la repetición no tiene instancias", () => {

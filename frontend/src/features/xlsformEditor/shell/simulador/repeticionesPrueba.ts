@@ -1,7 +1,7 @@
 // Repeticiones en "Probar formulario" (manual de procedimientos, 2026-12-02). Una repetición se recorre instancia por
 // instancia, como en el teléfono: cuántas veces lo dice su `repeat_count` (o, sin él, el analista agrega otra). La
 // respuesta a una pregunta de la repetición se guarda por instancia (`nombre#k`), y las funciones que miran a la
-// repetición (`position(..)`, `count`, `sum`, `indexed-repeat`) o a la etiqueta de una opción (`jr:choice-name`) se
+// repetición (`position(..)`, `count`, `sum`, `max`, `min`, `indexed-repeat`) o a la etiqueta de una opción (`jr:choice-name`) se
 // resuelven antes de evaluar, igual que `random()` en calculosPrueba.
 
 import type { Expr } from "../../logic/ast";
@@ -102,6 +102,19 @@ export function resolverFunciones(expr: Expr, entorno: EntornoPrueba, respuestas
             if (Number.isFinite(n)) total += n;
           }
           return literal(total);
+        }
+      }
+      if ((fn === "max" || fn === "min") && args.length === 1 && ref(0)) {
+        // El mayor o el menor de una pregunta en todas las instancias; vacío si ninguna tiene número.
+        const rep = repeticionDeHijo(entorno, ref(0)!);
+        if (rep) {
+          const numeros: number[] = [];
+          for (let k = 1; k <= (entorno.instancias.get(rep.nombre) ?? 0); k += 1) {
+            const v = entorno.valores[claveInstancia(ref(0)!, k)];
+            const n = v === "" || v == null ? NaN : Number(v);
+            if (Number.isFinite(n)) numeros.push(n);
+          }
+          return literal(numeros.length ? (fn === "max" ? Math.max(...numeros) : Math.min(...numeros)) : "");
         }
       }
       if (fn === "indexed-repeat" && args.length === 3 && ref(0)) {

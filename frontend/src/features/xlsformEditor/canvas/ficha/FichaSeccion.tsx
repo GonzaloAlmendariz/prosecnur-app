@@ -12,6 +12,7 @@ import { CabeceraDesdeDatos } from "./CabeceraFicha";
 import { CampoCodigo } from "./CampoCodigo";
 import { FilaRegla } from "./FilaRegla";
 import { contenidoDeBloque, etiquetaEscrita, plural } from "./modeloFicha";
+import { calculosDeVuelta, escribirCalculosDeVuelta } from "./modeloRepeticion";
 import { BloqueFicha, CampoTexto } from "./piezasFicha";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -67,7 +68,16 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
               {esRep ? (
                 <>
                   <p className="xfh-det__p">Las preguntas de la sección se piden varias veces, una por cada caso.</p>
-                  <CuentaRepeticion raw={cuenta} structure={structure} filaRepeticion={node.rowIndex} onCambio={(v) => acciones.campo("repeat_count", v)} />
+                  <CuentaRepeticion
+                    raw={cuenta}
+                    structure={structure}
+                    filaRepeticion={node.rowIndex}
+                    onCambio={(v) => acciones.campo("repeat_count", v)}
+                    onCalculosDeVuelta={(pregunta) => {
+                      const existentes = calculosDeVuelta(structure, node.rowIndex);
+                      acciones.editarFormulario((draft) => { escribirCalculosDeVuelta(draft, node.rowIndex, node.name, pregunta, existentes); });
+                    }}
+                  />
                   <div className="xfh-det__pie"><button type="button" className="xfh-boton" onClick={acciones.alternarRepeticion}>Volver a sección simple</button></div>
                 </>
               ) : (

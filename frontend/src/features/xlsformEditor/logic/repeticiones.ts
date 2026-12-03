@@ -53,6 +53,14 @@ export function repeticionesDe(nodo: Pick<BuilderNode, "rowIndex" | "sectionId">
   return out;
 }
 
+/** La repetición de la que la fila es hija directa (sin un grupo de por medio), o null. Ahí `position(..)` es el número
+ *  de la vuelta en curso. */
+export function repeticionDirecta(nodo: Pick<BuilderNode, "rowIndex" | "sectionId">, structure: BuilderStructure | null): string | null {
+  const id = structure?.rowToSectionId.get(nodo.rowIndex) ?? nodo.sectionId;
+  const meta = id ? structure?.sections.get(id) : undefined;
+  return meta?.kind === "repeat" && meta.rowIndex !== nodo.rowIndex ? meta.name : null;
+}
+
 /** «Se repite por cada fila de ‹Lista de los miembros del hogar›»; null si la fila no está en una repetición. */
 export function textoSeRepite(nodo: Pick<BuilderNode, "rowIndex" | "sectionId">, structure: BuilderStructure | null): string | null {
   const reps = repeticionesDe(nodo, structure);

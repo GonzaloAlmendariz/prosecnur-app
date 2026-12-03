@@ -1,7 +1,9 @@
 // Mata: una fórmula que no evalúa lo que la frase dice, un sorteo con varios once(random()) que sortean distinto,
 // pesos que no suman 100 aceptados y un literal con apóstrofo que rompe la fórmula. El oráculo es el evaluador de Probar.
 import { describe, expect, it } from "vitest";
+import { parseBuilderStructure } from "../../parsing/buildIndex";
 import { calcularValores } from "../../shell/simulador/calculosPrueba";
+import { claveInstancia, contextoDePrueba } from "../../shell/simulador/repeticionesPrueba";
 import { evaluarCalculo } from "../../logic/probarCalculo";
 import type { BuilderNode } from "../../types";
 import { aFormula, deFormula, faltantes, filasAuxiliares, intencionVacia, literalDe, type Intencion } from "./modeloCalculo";
@@ -149,5 +151,71 @@ describe("dato de una tabla adjunta (pulldata, 2026-12-01)", () => {
     const { columnasDeCsv } = await import("./ArmadorCalculo");
     expect(columnasDeCsv('﻿"dni";sede;nombre\n1;Lima;Ana')).toEqual(["dni", "sede", "nombre"]);
     expect(columnasDeCsv("dni,sede\n1,Lima")).toEqual(["dni", "sede"]);
+  });
+});
+
+// Mata: los datos de una repetición (sum, max, min, count, indexed-repeat, position) que solo se podían escribir a mano,
+// y una fórmula de ese tipo que el armador no vuelve a abrir. El oráculo es el contexto de Probar formulario.
+describe("dato de una repetición (2026-12-03)", () => {
+  const rep = (medida: "suma" | "promedio" | "maximo" | "minimo" | "vueltas" | "vuelta" | "posicion", extra: Partial<Extract<Intencion, { tipo: "repeticion" }>> = {}): Intencion => ({
+    tipo: "repeticion",
+    medida,
+    pregunta: "edad",
+    repeticion: "miembros",
+    vuelta: "1",
+    ...extra,
+  });
+
+  it("escribe cada medida y la vuelve a leer", () => {
+    const casos: [Intencion, string][] = [
+      [rep("suma"), "sum(${edad})"],
+      [rep("promedio"), "sum(${edad}) div count(${miembros})"],
+      [rep("maximo"), "max(${edad})"],
+      [rep("minimo"), "min(${edad})"],
+      [rep("vueltas", { pregunta: "" }), "count(${miembros})"],
+      [rep("vuelta"), "indexed-repeat(${edad}, ${miembros}, 1)"],
+      [rep("posicion", { pregunta: "", repeticion: "" }), "position(..)"],
+    ];
+    for (const [i, f] of casos) {
+      expect(aFormula(i)).toBe(f);
+      const leida = deFormula(f);
+      expect(leida && aFormula(leida)).toBe(f);
+    }
+    expect(deFormula("indexed-repeat(${edad}, ${miembros}, 2)")).toEqual(rep("vuelta", { vuelta: "2" }));
+  });
+
+  it("dice lo que falta", () => {
+    expect(faltantes(rep("suma", { pregunta: "" }))).toEqual(["Falta la pregunta de la repetición."]);
+    expect(faltantes(rep("vueltas", { repeticion: "" }))).toEqual(["Falta la repetición."]);
+    expect(faltantes(rep("vuelta", { vuelta: "0" }))).toEqual(["El número de vuelta es un entero desde 1."]);
+    expect(faltantes(rep("promedio", { repeticion: "" }))).toEqual(["La pregunta no está dentro de una repetición."]);
+    expect(faltantes(rep("posicion", { pregunta: "", repeticion: "" }))).toEqual([]);
+  });
+
+  it("en Probar formulario: la edad del primer miembro, la suma, el promedio y el número de vuelta", () => {
+    const survey = {
+      columns: ["type", "name", "label", "calculation"],
+      rows: [
+        ["begin_repeat", "miembros", "Miembro", ""],
+        ["integer", "edad", "Edad", ""],
+        ["calculate", "n_vuelta", "", aFormula(rep("posicion"))!],
+        ["end_repeat", "", "", ""],
+        ["calculate", "edad_primero", "", aFormula(rep("vuelta"))!],
+        ["calculate", "edad_total", "", aFormula(rep("suma"))!],
+        ["calculate", "edad_promedio", "", aFormula(rep("promedio"))!],
+        ["calculate", "edad_max", "", aFormula(rep("maximo"))!],
+        ["calculate", "n_miembros", "", aFormula(rep("vueltas"))!],
+      ],
+    };
+    const estructura = parseBuilderStructure(survey);
+    const id = [...estructura.sections.values()].find((s) => s.kind === "repeat")!.id;
+    const respuestas = { [claveInstancia("edad", 1)]: "40", [claveInstancia("edad", 2)]: "12", [claveInstancia("edad", 3)]: "8" };
+    const ctx = contextoDePrueba(estructura, respuestas, 1, () => undefined, { [id]: 3 }, calcularValores);
+    expect(ctx.valores.edad_primero).toBe("40");
+    expect(ctx.valores.edad_total).toBe("60");
+    expect(ctx.valores.edad_promedio).toBe("20");
+    expect(ctx.valores.edad_max).toBe("40");
+    expect(ctx.valores.n_miembros).toBe("3");
+    expect(ctx.valores[claveInstancia("n_vuelta", 2)]).toBe("2");
   });
 });

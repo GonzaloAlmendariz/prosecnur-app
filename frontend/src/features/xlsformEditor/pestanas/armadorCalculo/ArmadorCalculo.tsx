@@ -4,7 +4,7 @@
 // arma; «Probar con respuestas», debajo, la evalúa en vivo porque el borrador sube a la pestaña. Sin triángulos (E20).
 
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { Calculator, CalendarClock, GitBranch, Link2, ListChecks, Plus, Shuffle, Sigma, Table2, X } from "../../../../vendor/lucide-react";
+import { Calculator, CalendarClock, GitBranch, Link2, ListChecks, Plus, Repeat, Shuffle, Sigma, Table2, X } from "../../../../vendor/lucide-react";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { SelectorPregunta, type OpcionPregunta } from "../../kit/SelectorPregunta";
@@ -23,6 +23,7 @@ import {
   type TipoIntencion,
   sinCsv,
 } from "./modeloCalculo";
+import { FraseRepeticion } from "./FraseRepeticion";
 import "../armador/armador.css";
 import "./armadorCalculo.css";
 
@@ -34,6 +35,7 @@ const ICONO: Record<TipoIntencion, ReactNode> = {
   unir: <Link2 />,
   tiempo: <CalendarClock />,
   tabla: <Table2 />,
+  repeticion: <Repeat />,
 };
 
 const OPERADORES: { value: Operador; label: string }[] = [
@@ -67,13 +69,19 @@ type Props = {
   onBorrador: (formula: string | null) => void;
   /** La intención de una fórmula ya escrita, para editarla con el armador (E17). */
   inicial?: Intencion | null;
+  /** Repetición en la que vive el cálculo, si está directamente en ella: ofrece "Número de vuelta". */
+  vueltaPropia?: string | null;
   /** Escribe la fórmula y sus filas auxiliares; devuelve el motivo si no se pudo. */
   onAplicar: (formula: string, auxiliares: { name: string; calculation: string }[]) => string | null;
 };
 
-export function ArmadorCalculo({ scope, nombre, inicial, onBorrador, onAplicar }: Props) {
+export function ArmadorCalculo({ scope, nombre, inicial, vueltaPropia = null, onBorrador, onAplicar }: Props) {
   const tituloId = useId();
-  const [intencion, setIntencion] = useState<Intencion | null>(inicial ?? null);
+  // Una fórmula leída (sum, max, min) no trae la repetición de su pregunta: se completa desde el alcance.
+  const [intencion, setIntencion] = useState<Intencion | null>(() =>
+    inicial?.tipo === "repeticion" && !inicial.repeticion && inicial.pregunta
+      ? { ...inicial, repeticion: scope.variables.find((v) => v.name === inicial.pregunta)?.repeticion ?? "" }
+      : inicial ?? null);
   const [error, setError] = useState<string | null>(null);
   const formula = intencion ? aFormula(intencion) : null;
   const falta = intencion ? faltantes(intencion) : [];
@@ -129,6 +137,7 @@ export function ArmadorCalculo({ scope, nombre, inicial, onBorrador, onAplicar }
           {intencion.tipo === "sortear" ? <FraseSortear i={intencion} onCambio={cambiar} /> : null}
           {intencion.tipo === "unir" ? <FraseUnir i={intencion} preguntas={preguntas} onCambio={cambiar} /> : null}
           {intencion.tipo === "tabla" ? <FraseTabla i={intencion} preguntas={preguntas} onCambio={cambiar} /> : null}
+          {intencion.tipo === "repeticion" ? <FraseRepeticion i={intencion} preguntas={preguntas} scope={scope} vueltaPropia={vueltaPropia} onCambio={cambiar} /> : null}
           {intencion.tipo === "tiempo" ? (
             <>
               <div className="xfa-cuantas__modos" role="radiogroup" aria-label="Unidad">

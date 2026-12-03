@@ -430,3 +430,11 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 /* Cuántas veces se repite (CuentaRepeticion): el control y su campo uno debajo del otro. */
 .xfh-cuenta { display: grid; gap: 10px; justify-items: start; min-width: 0; }
 .xfh-cuenta .pulso-field { min-width: min(100%, 280px); }
+
+/* Opción de cada vuelta (CuentaRepeticion): el código y el texto de la opción que toca, como dos filas. */
+.xfh-vuelta { display: grid; gap: 8px; justify-items: start; width: 100%; min-width: 0; padding-top: 10px; border-top: 1px solid var(--pulso-border); }
+.xfh-vuelta__titulo { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
+.xfh-vuelta__lista { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; align-items: baseline; margin: 0; }
+.xfh-vuelta__lista dt { font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+.xfh-vuelta__lista dd { margin: 0; min-width: 0; }
+.xfh-vuelta__ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-text); user-select: all; overflow-wrap: anywhere; }

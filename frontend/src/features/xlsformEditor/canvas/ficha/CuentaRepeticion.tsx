@@ -8,7 +8,15 @@ import { SelectorPregunta, type OpcionPregunta } from "../../kit/SelectorPregunt
 import { stripMarkdown } from "../../helpers/markdown";
 import type { BuilderStructure } from "../../types";
 import { numeroDePregunta } from "./modeloFicha";
-import { cuentaPorConteo, escribirCuenta, leerCuenta, preguntasParaCuenta, type CuentaRepeticion as Cuenta } from "./modeloRepeticion";
+import {
+  calculosDeVuelta,
+  calculosPendientes,
+  cuentaPorConteo,
+  escribirCuenta,
+  leerCuenta,
+  preguntasParaCuenta,
+  type CuentaRepeticion as Cuenta,
+} from "./modeloRepeticion";
 import { CodigoXlsform } from "./piezasFicha";
 
 type Modo = "encuestador" | "fijo" | "pregunta";
@@ -18,11 +26,13 @@ const MODOS: readonly SegmentedOption<Modo>[] = [
   { value: "pregunta", label: "Según una respuesta" },
 ];
 
-export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio }: {
+export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio, onCalculosDeVuelta }: {
   raw: string;
   structure: BuilderStructure | null;
   filaRepeticion: number;
   onCambio: (repeatCount: string) => void;
+  /** Crea o pone al día el código y el texto de la opción de cada vuelta, para la pregunta dada. */
+  onCalculosDeVuelta?: (pregunta: string) => void;
 }) {
   const cuenta = leerCuenta(raw);
   const candidatas = preguntasParaCuenta(structure, filaRepeticion);
@@ -74,8 +84,51 @@ export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio }: {
             )
           )}
           {cuenta.modo === "pregunta" && cuenta.conteo && <span className="xfh-det__sub">Una vuelta por cada opción marcada.</span>}
+          {cuenta.modo === "pregunta" && cuenta.conteo && cuenta.pregunta && onCalculosDeVuelta ? (
+            <OpcionDeCadaVuelta structure={structure} filaRepeticion={filaRepeticion} pregunta={cuenta.pregunta} onCrear={onCalculosDeVuelta} />
+          ) : null}
           {cuenta.modo !== "encuestador" && raw.trim() && <CodigoXlsform lineas={[{ columna: "repeat_count", raw: raw.trim() }]} />}
         </>
+      )}
+    </div>
+  );
+}
+
+/** El código y el texto de la opción que toca en cada vuelta: dos cálculos que se citan en las preguntas de adentro. */
+function OpcionDeCadaVuelta({ structure, filaRepeticion, pregunta, onCrear }: {
+  structure: BuilderStructure | null;
+  filaRepeticion: number;
+  pregunta: string;
+  onCrear: (pregunta: string) => void;
+}) {
+  const calculos = calculosDeVuelta(structure, filaRepeticion);
+  const pendientes = calculosPendientes(calculos, pregunta);
+  const hay = calculos.codigo || calculos.texto;
+  return (
+    <div className="xfh-vuelta" data-testid="opcion-de-cada-vuelta">
+      <strong className="xfh-vuelta__titulo">Opción de cada vuelta</strong>
+      {calculos.codigo && calculos.texto && !pendientes ? (
+        <dl className="xfh-vuelta__lista">
+          <dt>Texto de la opción</dt>
+          <dd><code className="xfh-vuelta__ref">{`\${${calculos.texto.name}}`}</code></dd>
+          <dt>Código de la opción</dt>
+          <dd><code className="xfh-vuelta__ref">{`\${${calculos.codigo.name}}`}</code></dd>
+        </dl>
+      ) : (
+        <span className="xfh-det__sub">
+          {hay
+            ? "Los cálculos de la opción citan otra pregunta que la que da las vueltas."
+            : "Para preguntar por la opción de cada vuelta, la repetición necesita dos cálculos: su código y su texto."}
+        </span>
+      )}
+      {pendientes ? (
+        <div className="xfh-det__pie">
+          <button type="button" className="xfh-boton" onClick={() => onCrear(pregunta)}>
+            {hay ? "Actualizar código y texto de la opción" : "Crear código y texto de la opción"}
+          </button>
+        </div>
+      ) : (
+        <span className="xfh-det__sub">Se citan así en el texto de las preguntas de la repetición.</span>
       )}
     </div>
   );

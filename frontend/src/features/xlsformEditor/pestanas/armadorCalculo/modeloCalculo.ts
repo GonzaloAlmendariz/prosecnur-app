@@ -35,10 +35,29 @@ export type Intencion =
   | { tipo: "tiempo"; fecha: string; unidad: "años" | "días" }
   // Dato de una tabla CSV adjunta (2026-12-01): pulldata('archivo', 'columna', 'clave', ${pregunta}). Se calcula en el
   // teléfono; Probar formulario no lo evalúa.
-  | { tipo: "tabla"; archivo: string; columna: string; clave: string; pregunta: string };
+  | { tipo: "tabla"; archivo: string; columna: string; clave: string; pregunta: string }
+  // Dato de una repetición (2026-12-03): suma, promedio, máximo o mínimo de una pregunta en todas las vueltas, cuántas
+  // vueltas hay, el valor de una vuelta concreta o, dentro de la repetición, el número de la vuelta en curso.
+  // `repeticion` es la de la pregunta (o la que se cuenta); `vuelta`, el número de la vuelta que se lee.
+  | { tipo: "repeticion"; medida: Medida; pregunta: string; repeticion: string; vuelta: string };
 
 export type TipoIntencion = Intencion["tipo"];
 export type Operacion = "sumar" | "restar" | "multiplicar" | "dividir" | "promedio";
+export type Medida = "suma" | "promedio" | "maximo" | "minimo" | "vueltas" | "vuelta" | "posicion";
+
+/** Lo que se lee de una repetición, con el nombre que ve quien arma. "posicion" solo dentro de una repetición. */
+export const MEDIDAS: { value: Medida; label: string }[] = [
+  { value: "suma", label: "Suma" },
+  { value: "promedio", label: "Promedio" },
+  { value: "maximo", label: "Máximo" },
+  { value: "minimo", label: "Mínimo" },
+  { value: "vueltas", label: "Cuántas vueltas" },
+  { value: "vuelta", label: "Valor de una vuelta" },
+  { value: "posicion", label: "Número de vuelta" },
+];
+
+/** Medidas que operan sobre los números de todas las vueltas. */
+export const medidaNumerica = (m: Medida) => m === "suma" || m === "promedio" || m === "maximo" || m === "minimo";
 
 /** Las cinco intenciones, con el nombre directo que ve quien arma. */
 export const INTENCIONES: { tipo: TipoIntencion; nombre: string; ejemplo: string }[] = [
@@ -49,6 +68,7 @@ export const INTENCIONES: { tipo: TipoIntencion; nombre: string; ejemplo: string
   { tipo: "tiempo", nombre: "Tiempo desde una fecha", ejemplo: "Años cumplidos desde la fecha de nacimiento" },
   { tipo: "unir", nombre: "Unión de textos", ejemplo: '"Hola " y el nombre del encuestado' },
   { tipo: "tabla", nombre: "Dato de una tabla adjunta", ejemplo: "La sede del padrón, buscada por el DNI" },
+  { tipo: "repeticion", nombre: "Dato de una repetición", ejemplo: "El ingreso total del hogar o la edad del primer miembro" },
 ];
 
 export function intencionVacia(tipo: TipoIntencion): Intencion {
@@ -67,6 +87,8 @@ export function intencionVacia(tipo: TipoIntencion): Intencion {
       return { tipo, fecha: "", unidad: "años" };
     case "tabla":
       return { tipo, archivo: "", columna: "", clave: "", pregunta: "" };
+    case "repeticion":
+      return { tipo, medida: "suma", pregunta: "", repeticion: "", vuelta: "1" };
   }
 }
 
@@ -145,6 +167,16 @@ export function faltantes(i: Intencion): string[] {
       if (!i.clave.trim()) out.push("Falta la columna clave.");
       if (!i.pregunta) out.push("Falta la pregunta cuyo valor se busca.");
       break;
+    case "repeticion":
+      if (i.medida === "posicion") break;
+      if (i.medida === "vueltas") {
+        if (!i.repeticion) out.push("Falta la repetición.");
+        break;
+      }
+      if (!i.pregunta) out.push("Falta la pregunta de la repetición.");
+      else if (!i.repeticion && (i.medida === "promedio" || i.medida === "vuelta")) out.push("La pregunta no está dentro de una repetición.");
+      if (i.medida === "vuelta" && !/^[1-9]\d*$/.test(i.vuelta.trim())) out.push("El número de vuelta es un entero desde 1.");
+      break;
   }
   return out;
 }
@@ -188,6 +220,23 @@ export function aFormula(i: Intencion): string | null {
       return `pulldata(${textoDe(sinCsv(i.archivo))}, ${textoDe(i.columna.trim())}, ${textoDe(i.clave.trim())}, ${ref(i.pregunta)})`;
     case "unir":
       return `concat(${i.partes.filter((p) => p.valor.trim()).map((p) => (p.tipo === "pregunta" ? ref(p.valor) : literalDe(p.valor))).join(", ")})`;
+    case "repeticion":
+      switch (i.medida) {
+        case "suma":
+          return `sum(${ref(i.pregunta)})`;
+        case "promedio":
+          return `sum(${ref(i.pregunta)}) div count(${ref(i.repeticion)})`;
+        case "maximo":
+          return `max(${ref(i.pregunta)})`;
+        case "minimo":
+          return `min(${ref(i.pregunta)})`;
+        case "vueltas":
+          return `count(${ref(i.repeticion)})`;
+        case "vuelta":
+          return `indexed-repeat(${ref(i.pregunta)}, ${ref(i.repeticion)}, ${i.vuelta.trim()})`;
+        case "posicion":
+          return "position(..)";
+      }
   }
 }
 
@@ -317,6 +366,28 @@ function tiempoDe(e: Nodo): Intencion | null {
   return null;
 }
 
+/** sum/max/min de una pregunta, el promedio sum() div count(), count de una repetición, indexed-repeat y position(..). */
+function repeticionDe(e: Nodo): Intencion | null {
+  const base = { tipo: "repeticion" as const, pregunta: "", repeticion: "", vuelta: "1" };
+  const una = (x: Nodo | undefined, nombre: string) => (esLlamada(x, nombre) && x.args.length === 1 && esRef(x.args[0]) ? x.args[0].name : null);
+  for (const [fn, medida] of [["sum", "suma"], ["max", "maximo"], ["min", "minimo"]] as const) {
+    const p = una(e, fn);
+    if (p) return { ...base, medida, pregunta: p };
+  }
+  const vueltas = una(e, "count");
+  if (vueltas) return { ...base, medida: "vueltas", repeticion: vueltas };
+  if (esLlamada(e, "div") && e.args.length === 2) {
+    const p = una(e.args[0], "sum");
+    const r = una(e.args[1], "count");
+    if (p && r) return { ...base, medida: "promedio", pregunta: p, repeticion: r };
+  }
+  if (esLlamada(e, "indexed-repeat") && e.args.length === 3 && esRef(e.args[0]) && esRef(e.args[1]) && esLit(e.args[2])) {
+    return { ...base, medida: "vuelta", pregunta: e.args[0].name, repeticion: e.args[1].name, vuelta: String(e.args[2].value) };
+  }
+  if (esLlamada(e, "position") && e.args.length === 1 && esLlamada(e.args[0], "@padre")) return { ...base, medida: "posicion" };
+  return null;
+}
+
 /** La intención de una fórmula que el armador sabe reescribir idéntica; null si no. */
 export function deFormula(formula: string): Intencion | null {
   const ast = parseExpressionLectura(formula.trim());
@@ -329,7 +400,7 @@ export function deFormula(formula: string): Intencion | null {
     const [a, c, k] = ast.args.slice(0, 3).map((x) => String((x as Extract<Nodo, { kind: "literal" }>).value));
     i = { tipo: "tabla", archivo: a!, columna: c!, clave: k!, pregunta: (ast.args[3] as Extract<Nodo, { kind: "ref" }>).name };
   } else if (esLlamada(ast, "if")) i = segunOSorteoDe(ast);
-  else i = tiempoDe(ast) ?? operarDe(ast);
+  else i = tiempoDe(ast) ?? repeticionDe(ast) ?? operarDe(ast);
   if (!i) return null;
   // Sólo si al volver a escribirla queda la misma estructura: el armador no cambia en silencio lo que no entiende.
   const vuelta = aFormula(i);

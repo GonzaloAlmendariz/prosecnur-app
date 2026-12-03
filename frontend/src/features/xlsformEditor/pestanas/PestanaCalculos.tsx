@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Plus } from "../../../vendor/lucide-react";
 import { enriquecerAlcance, type LogicScope } from "../logic";
+import { repeticionDirecta } from "../logic/repeticiones";
 import { DONDE_SE_USA, indiceDeUsos } from "../logic/usos";
 import { leerRegla } from "../reglas/leerRegla";
 import { EditorFormula } from "./EditorFormula";
@@ -182,6 +183,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                 key={`armador-${actual.node.rowIndex}`}
                 scope={scope}
                 nombre={actual.node.name}
+                vueltaPropia={repeticionDirecta(actual.node, structure)}
                 inicial={actual.vacio ? null : intencionGuardada}
                 onBorrador={alArmar}
                 onAplicar={(f, aux) => {
