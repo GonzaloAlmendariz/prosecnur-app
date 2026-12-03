@@ -64,9 +64,29 @@ const comillas = (v: string) => `'${v.replace(/'/g, "\\'")}'`;
 /** Un número va sin comillas; cualquier otro valor, entre comillas simples. */
 const valorNumerico = (v: string) => (/^-?\d+(\.\d+)?$/.test(v.trim()) ? v.trim() : comillas(v));
 
-/** Expresión `relevant` de una condición. `valor2` solo para "entre". */
-export function expresionDeCondicion(nombre: string, clase: ClaseOrigen, op: OperadorConexion, valor = "", valor2 = ""): string {
+/** Operadores que aceptan varias opciones de la lista a la vez: "marca esta o esta" y "no marca ninguna" en una
+ *  selección múltiple; "es esta o esta" y "no es ninguna" en una selección única. */
+export const aceptaVarias = (op: OperadorConexion, clase: ClaseOrigen = "varias") =>
+  op === "includes" || op === "not_includes" || ((clase === "una" || clase === "varias") && (op === "equals" || op === "not_equals"));
+
+/**
+ * Expresión `relevant` de una condición. `valor2` solo para "entre". `valor` puede traer varias opciones (solo
+ * "incluye…" y "no incluye…"): "marca a o b" es `(selected(x,'a') or selected(x,'b'))` y "no marca ninguna de a, b" es
+ * `not(selected(x,'a')) and not(selected(x,'b'))` (pedido de Gonzalo, 2026-12-03). Con una sola, la de siempre.
+ */
+export function expresionDeCondicion(nombre: string, clase: ClaseOrigen, op: OperadorConexion, valor: string | readonly string[] = "", valor2 = ""): string {
   const x = `\${${nombre}}`;
+  if (typeof valor !== "string") {
+    const vs = valor.filter((v) => v.trim() !== "");
+    if (vs.length > 1 && aceptaVarias(op, clase)) {
+      const multiple = clase === "varias" || op === "includes" || op === "not_includes";
+      const es = (v: string) => (multiple ? `selected(${x}, ${comillas(v)})` : `${x} = ${comillas(v)}`);
+      const noEs = (v: string) => (multiple ? `not(selected(${x}, ${comillas(v)}))` : `${x} != ${comillas(v)}`);
+      const positivo = op === "includes" || op === "equals";
+      return positivo ? `(${vs.map(es).join(" or ")})` : vs.map(noEs).join(" and ");
+    }
+    return expresionDeCondicion(nombre, clase, op, vs[0] ?? "", valor2);
+  }
   const v = clase === "numero" ? valorNumerico(valor) : comillas(valor);
   switch (op) {
     case "exists":

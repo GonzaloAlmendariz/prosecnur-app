@@ -23,7 +23,7 @@ import {
   posicionInicialCondicion,
   type Caja,
 } from "./posicionCondicion";
-import { claseDeOrigen, expresionDeCondicion, operadoresDe, pideSegundoValor, pideValor, type OperadorConexion } from "./condicionConexion";
+import { aceptaVarias, claseDeOrigen, expresionDeCondicion, operadoresDe, pideSegundoValor, pideValor, type OperadorConexion } from "./condicionConexion";
 import "./condicionPanel.css";
 
 type Operator = OperadorConexion;
@@ -80,6 +80,8 @@ export function ConnectionConditionPicker({
   const listaId = useId();
   const [op, setOp] = useState<Operator>("exists");
   const [value, setValue] = useState("");
+  /** Con "incluye…" y "no incluye…" se marcan varias: "marca esta o esta o esta" (Gonzalo, 2026-12-03). */
+  const [values, setValues] = useState<string[]>([]);
   const [value2, setValue2] = useState("");
   const clase = claseDeOrigen(source.baseType);
   const operadores = operadoresDe(clase);
@@ -96,7 +98,8 @@ export function ConnectionConditionPicker({
   cancelar.current = onCancel;
   const hasExisting = !editar && !!existingExpression && existingExpression.trim() !== "";
   const needsValue = pideValor(op);
-  const canConfirm = (!needsValue || value.trim() !== "") && (!pideSegundoValor(op) || value2.trim() !== "");
+  const varias = aceptaVarias(op, clase) && !!sourceCatalog;
+  const canConfirm = (!needsValue || (varias ? values.length > 0 : value.trim() !== "")) && (!pideSegundoValor(op) || value2.trim() !== "");
 
   const filteredItems = useMemo(() => {
     if (!sourceCatalog) return [];
@@ -107,6 +110,8 @@ export function ConnectionConditionPicker({
     );
   }, [sourceCatalog, query]);
   const elegido = sourceCatalog?.items.find((it) => it.name === value) ?? null;
+  const elegidos = varias ? (sourceCatalog?.items ?? []).filter((it) => values.includes(it.name)) : elegido ? [elegido] : [];
+  const marcada = (name: string) => (varias ? values.includes(name) : value === name);
 
   const destino = useMemo<HTMLElement>(
     () => document.querySelector<HTMLElement>(".pulso-xlsform-frame") ?? document.body,
@@ -190,7 +195,7 @@ export function ConnectionConditionPicker({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
-  const buildExpression = (): string => expresionDeCondicion(source.name, clase, op, value, value2);
+  const buildExpression = (): string => expresionDeCondicion(source.name, clase, op, varias ? values : value, value2);
 
   const handleConfirm = () => {
     if (!canConfirm) return;
@@ -202,7 +207,8 @@ export function ConnectionConditionPicker({
   };
 
   const elegir = (name: string) => {
-    setValue(name);
+    if (varias) setValues((vs) => (vs.includes(name) ? vs.filter((v) => v !== name) : [...vs, name]));
+    else setValue(name);
     const i = filteredItems.findIndex((it) => it.name === name);
     if (i >= 0) setActivo(i);
   };
@@ -266,10 +272,12 @@ export function ConnectionConditionPicker({
               </legend>
               {operadores.map(({ op: valor, texto }) => (
                 <label key={valor} className={op === valor ? "xfc-op is-on" : "xfc-op"}>
-                  <input type="radio" name={`${tituloId}-op`} checked={op === valor} onChange={() => setOp(valor)} />
+                  {/* Sin el círculo del radio: la fila elegida se tiñe y lleva su ✓, como las opciones de abajo. */}
+                  <input type="radio" className="xfc-oculto" name={`${tituloId}-op`} checked={op === valor} onChange={() => setOp(valor)} />
                   <span>
                     Cuando "{corto(source)}" {texto}
                   </span>
+                  {op === valor ? <Check size={13} className="xfc-op__ok" aria-hidden="true" /> : null}
                 </label>
               ))}
             </fieldset>
@@ -297,7 +305,7 @@ export function ConnectionConditionPicker({
                       } else if (e.key === "Enter") {
                         e.preventDefault();
                         const it = filteredItems[activo];
-                        if (it && it.name !== value) elegir(it.name);
+                        if (it && (varias || it.name !== value)) elegir(it.name);
                         else if (canConfirm) handleConfirm();
                       }
                     }}
@@ -309,7 +317,7 @@ export function ConnectionConditionPicker({
                     aria-activedescendant={filteredItems[activo] ? `${listaId}-${activo}` : undefined}
                   />
                 </label>
-                <ul id={listaId} className="xfc-opciones" role="listbox" aria-label={`Opciones de ${sourceCatalog.listName}`}>
+                <ul id={listaId} className="xfc-opciones" role="listbox" aria-multiselectable={varias || undefined} aria-label={`Opciones de ${sourceCatalog.listName}`}>
                   {filteredItems.length === 0 ? (
                     <li className="xfc-opciones__vacio">Sin coincidencias</li>
                   ) : (
@@ -319,10 +327,10 @@ export function ConnectionConditionPicker({
                         id={`${listaId}-${i}`}
                         data-i={i}
                         role="option"
-                        aria-selected={value === it.name}
+                        aria-selected={marcada(it.name)}
                         className={[
                           "xfc-opcion",
-                          value === it.name ? "is-on" : "",
+                          marcada(it.name) ? "is-on" : "",
                           i === activo ? "is-activa" : "",
                         ].filter(Boolean).join(" ")}
                         onPointerDown={(e) => e.preventDefault()}
@@ -330,14 +338,24 @@ export function ConnectionConditionPicker({
                       >
                         <span className="xfc-opcion__txt">{it.label || it.name}</span>
                         <code>{it.name}</code>
-                        {value === it.name ? <Check size={13} aria-hidden="true" /> : null}
+                        {marcada(it.name) ? <Check size={13} aria-hidden="true" /> : null}
                       </li>
                     ))
                   )}
                 </ul>
                 <p className="xfc-elegido" aria-live="polite">
-                  {elegido ? (
-                    <>Elegiste <strong>{elegido.label || elegido.name}</strong> <code>{elegido.name}</code></>
+                  {elegidos.length ? (
+                    <>
+                      {elegidos.length > 1 ? (op === "includes" || op === "equals" ? "Con cualquiera de estas: " : "Con ninguna de estas: ") : "Elegiste "}
+                      {elegidos.map((it, k) => (
+                        <span key={it.name}>
+                          {k ? (k === elegidos.length - 1 ? (op === "includes" || op === "equals" ? " o " : " ni ") : ", ") : null}
+                          <strong>{it.label || it.name}</strong>
+                        </span>
+                      ))}
+                    </>
+                  ) : varias ? (
+                    "Se pueden marcar varias opciones"
                   ) : (
                     "Elige una opción de la lista"
                   )}

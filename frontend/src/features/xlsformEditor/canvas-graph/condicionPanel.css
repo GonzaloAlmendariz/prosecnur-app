@@ -40,7 +40,9 @@
 .xfc-op { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfc-op:hover { background: var(--pulso-surface-2); }
 .xfc-op.is-on { background: var(--pulso-primary-soft); }
-.xfc-op input { margin: 0; flex-shrink: 0; accent-color: var(--pulso-primary); }
+.xfc-op > span { flex: 1; min-width: 0; }
+.xfc-op.is-on > span { color: var(--pulso-primary); }
+.xfc-op__ok { flex-shrink: 0; color: var(--pulso-primary); }
 .xfc-op code { color: var(--pulso-primary); }
 .xfc-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

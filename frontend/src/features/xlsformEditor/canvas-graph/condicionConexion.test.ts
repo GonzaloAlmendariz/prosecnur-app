@@ -37,3 +37,20 @@ describe("condición de una conexión", () => {
     expect(quitarRama("${b} = '2'", "b")).toBe("");
   });
 });
+
+// Gonzalo (2026-12-03): "una conexión que diga: o marca esto, o esto, o esto". Antes se elegía una sola opción y había
+// que dibujar la flecha otra vez por cada una.
+describe("varias opciones en una conexión", () => {
+  it("incluye varias es basta con una; no incluye varias es ninguna", () => {
+    expect(expresionDeCondicion("temas", "varias", "includes", ["2", "4", "7"])).toBe("(selected(${temas}, '2') or selected(${temas}, '4') or selected(${temas}, '7'))");
+    expect(expresionDeCondicion("temas", "varias", "not_includes", ["2", "4"])).toBe("not(selected(${temas}, '2')) and not(selected(${temas}, '4'))");
+  });
+  it("en una selección única, es igual a varias es una de ellas", () => {
+    expect(expresionDeCondicion("acepta", "una", "equals", ["1", "3"])).toBe("(${acepta} = '1' or ${acepta} = '3')");
+    expect(expresionDeCondicion("acepta", "una", "not_equals", ["1", "3"])).toBe("${acepta} != '1' and ${acepta} != '3'");
+  });
+  it("con una sola opción escribe lo de siempre", () => {
+    expect(expresionDeCondicion("temas", "varias", "includes", ["2"])).toBe("selected(${temas}, '2')");
+    expect(expresionDeCondicion("temas", "varias", "includes", "2")).toBe("selected(${temas}, '2')");
+  });
+});
