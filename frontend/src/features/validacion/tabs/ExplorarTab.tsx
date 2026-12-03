@@ -125,7 +125,6 @@ export default function ExplorarTab({
   const selectedRepeatOption = repeatCode
     ? repeatContext?.options.find((option) => option.code === repeatCode) ?? null
     : null;
-  const selectedRepeatIsEmpty = !!selectedRepeatOption && selectedRepeatOption.n_instancias === 0;
 
   const scopedSections = useMemo(
     () => scopeRepeatSections(inv?.secciones ?? [], repeatCode),
@@ -139,11 +138,6 @@ export default function ExplorarTab({
       n_variables: scopedSections.reduce((total, section) => total + section.variables.length, 0),
     };
   }, [inv, scopedSections]);
-
-  const effectiveFiltros = useMemo<ExplorarFiltros>(
-    () => withRepeatIdentityFilter(filtros, repeatContext, repeatCode),
-    [filtros, repeatContext, repeatCode],
-  );
 
   // Lista plana del contexto activo — gobierna sidebar, navegación y cruces.
   const flatVars = useMemo<ExploradorVariable[]>(() => {
@@ -159,6 +153,14 @@ export default function ExplorarTab({
     return pedida ?? (scopedInv ? pickInitialVariable(scopedInv) : null);
   }, [flatVars, foco, scopedInv, prefill?.var]);
   const selectedName = selected?.name ?? null;
+  // ADR 0157: con la encuesta elegida, el corte por servicio es de las preguntas de su tabla; las de la encuesta no lo
+  // llevan (no tienen esa columna).
+  const cortePorServicio = !repeatContext?.tabla || !!selected?.tabla;
+  const selectedRepeatIsEmpty = cortePorServicio && !!selectedRepeatOption && selectedRepeatOption.n_instancias === 0;
+  const effectiveFiltros = useMemo<ExplorarFiltros>(
+    () => withRepeatIdentityFilter(filtros, cortePorServicio ? repeatContext : null, repeatCode),
+    [filtros, repeatContext, repeatCode, cortePorServicio],
+  );
   const setSelected = useCallback((v: ExploradorVariable | null) => elegir({ foco: v?.name ?? null }), [elegir]);
 
   const currentIdx = useMemo(() => {

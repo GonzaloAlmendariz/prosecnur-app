@@ -1683,7 +1683,8 @@ mount_validacion <- function(pr) {
         payload$repeat_context <- repeat_info$repeat_context
         payload$secciones <- repeat_info$secciones
       }
-      payload
+      # ADR 0157: con la encuesta, también las preguntas de sus grupos que se repiten (explorador_tablas_dependientes.R).
+      explorar_inventario_con_tablas(sid, resolved$effective_base, payload, resolved$fuente)
     })) |>
 
     # --- Explorar: univariado ------------------------------------------------
@@ -1701,7 +1702,7 @@ mount_validacion <- function(pr) {
       filtros <- parsed$filtros %||% NULL
       fuente <- parsed$fuente %||% "raw"
 
-      resolved <- .resolve_explorar_data(sid, base, fuente)
+      resolved <- .resolve_explorar_data(sid, explorar_base_de_variables(sid, base, var), fuente)  # ADR 0157
       view <- build_view_univariado(
         data = resolved$data,
         var = var,
@@ -1735,7 +1736,8 @@ mount_validacion <- function(pr) {
       if (identical(var_x, var_y)) {
         stop_api(400, "E_EXPLORAR_CRUCE_MISMA_VARIABLE", "Elige otra variable para cruzar: no se cruza una variable consigo misma.")
       }
-      resolved <- .resolve_explorar_data(sid, base, fuente)
+      resolved <- .resolve_explorar_data(sid, explorar_base_de_variables(sid, base, c(var_x, var_y)), fuente)  # ADR 0157
+      explorar_exigir_mismo_nivel(sid, base, c(var_x, var_y), resolved$data)
       view <- build_view_bivariado(
         data = resolved$data,
         var_x = var_x, var_y = var_y,
@@ -1756,7 +1758,7 @@ mount_validacion <- function(pr) {
       if (is.null(var) || !nzchar(var)) {
         stop_api(400, "E_MISSING_VAR", "Falta ?var=<nombre>")
       }
-      resolved <- .resolve_explorar_data(sid, base, fuente)
+      resolved <- .resolve_explorar_data(sid, explorar_base_de_variables(sid, base, var), fuente)  # ADR 0157
       df <- resolved$data
       inst <- resolved$instrumento
       tipo <- .explorar_tipo_var(var, survey = inst$survey %||% NULL, df = df)

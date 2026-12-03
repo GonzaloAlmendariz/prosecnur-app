@@ -592,6 +592,8 @@ export type InstrumentoVariablesExcluidas = {
 export type ExploradorVariable = {
   name: string;
   label: string;
+  /** ADR 0157: pregunta de un grupo que se repite, listada desde su encuesta; se lee en esta tabla. */
+  tabla?: string;
   tipo: "so" | "sm" | "num" | "fecha" | "texto" | "mixto";
   n_validos: number;
   n_nulos: number;

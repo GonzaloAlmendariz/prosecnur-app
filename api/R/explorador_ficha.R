@@ -192,7 +192,7 @@ mount_explorador_ficha <- function(pr) {
       base <- .get_base_nombre(req)
       var <- as.character(var %||% "")[1]
       if (is.na(var) || !nzchar(trimws(var))) stop_api(400, "E_MISSING_VAR", "Falta ?var=<nombre>")
-      resolved <- .resolve_explorar_data(sid, base, fuente)
+      resolved <- .resolve_explorar_data(sid, explorar_base_de_variables(sid, base, trimws(var)), fuente)  # ADR 0157
       ficha <- explorador_ficha(resolved$data, trimws(var), resolved$instrumento)
       ficha$base_nombre <- resolved$effective_base
       ficha$fuente <- resolved$fuente

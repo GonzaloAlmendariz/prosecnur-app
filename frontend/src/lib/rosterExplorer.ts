@@ -49,6 +49,8 @@ export type ExplorerRepeatContext = {
   n_personas: number | null;
   unclassified_instances: number;
   options: ExplorerRepeatOption[];
+  /** ADR 0157: con la encuesta elegida, la tabla del grupo a la que pertenece este corte. */
+  tabla?: string;
 };
 
 export type ExplorerRepeatVariableScope = "identity" | "shared" | "conditional";
