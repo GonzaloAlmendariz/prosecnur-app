@@ -228,7 +228,7 @@ export default function AnaliticaPage() {
           Procesamiento lo llevan menos Carga, que en su lugar tiene el control de
           multibase porque es donde se dan de alta. */}
       <ChromeSlotPortal zona="contexto">
-        <ChromeBaseSelector conTablas />
+        <ChromeBaseSelector />
       </ChromeSlotPortal>
 
       <AdaptiveSplitView

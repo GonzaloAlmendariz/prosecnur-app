@@ -14,8 +14,10 @@
  * estudio tiene más de una base, y se calla si no hay nada que elegir.
  *
  * Las tablas de los grupos que se repiten no son bases (ADR 0157): el selector no
- * las ofrece. `conTablas` las suma mientras una sección necesite elegirlas para
- * llegar a sus preguntas (Validación, Analítica y Gráficos, hasta la fase 4).
+ * las ofrece. Validación, Analítica y Gráficos llegan a sus preguntas desde la
+ * encuesta (paso 4f), así que ninguna sección pide ya `conTablas`; queda para los
+ * tests y para una sección futura que lo necesite. Una tabla que quedó activa en
+ * un proyecto viejo se sigue ofreciendo (`incluir`) para poder volver a la encuesta.
  *
  * El componente se cablea solo: lee el estudio, cambia la base por la API canónica
  * y emite `pulso:active-base-changed` para que las páginas recarguen su estado

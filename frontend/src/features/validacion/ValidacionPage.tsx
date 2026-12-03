@@ -166,7 +166,7 @@ export default function ValidacionPage() {
           lo que el rail de secciones ya marca como completado. Queda el selector de
           base, que sí se opera. */}
       <ChromeSlotPortal zona="contexto">
-        {showBaseSelector && <ChromeBaseSelector conTablas />}
+        {showBaseSelector && <ChromeBaseSelector />}
         {baseSinSelector && (
           <span className="pulso-validacion-base-current" title="Base activa">
             <Database size={12} aria-hidden="true" />
