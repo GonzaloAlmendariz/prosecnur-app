@@ -85,10 +85,11 @@ export function resolverBase(
   };
 }
 
-export function fraseBase(base: BaseLectura): { destacado: string; resto: string } {
+/** `unidad`: "registros" para una pregunta de un grupo que se repite (ADR 0157); por defecto, "casos". */
+export function fraseBase(base: BaseLectura, unidad: "casos" | "registros" = "casos"): { destacado: string; resto: string } {
   const destacado = base.filtrado
-    ? `${fmtN(base.nCasos)} de ${fmtN(base.nTotal)} casos`
-    : `${fmtN(base.nCasos)} casos`;
+    ? `${fmtN(base.nCasos)} de ${fmtN(base.nTotal)} ${unidad}`
+    : `${fmtN(base.nCasos)} ${unidad}`;
   const filtro = base.filtrado ? " con el filtro activo" : "";
   const desglose =
     base.responden === null

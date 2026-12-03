@@ -422,6 +422,7 @@ export default function ExplorarTab({
           preguntas: nVariables,
           casos: uniVigente?.n_total ?? null,
           casosTrasFiltro: uniVigente?.n_tras_filtro ?? null,
+          unidad: selected?.tabla ? "registro" : undefined,
           filtros: uniVigente?.filtros_aplicados ?? 0,
           cruce: !!cruzar,
         }
@@ -500,7 +501,7 @@ export default function ExplorarTab({
 
   const crossVar = cruzar ? flatVars.find((v) => v.name === cruzar) ?? null : null;
   const sufijoRepeat = selectedRepeatOption ? ` (${selectedRepeatOption.label})` : "";
-  const frase = base ? fraseBase(base) : null;
+  const frase = base ? fraseBase(base, selected?.tabla ? "registros" : "casos") : null;
   // `cifrasClave` pone "responden" y "sin respuesta" en la tira cuando hay distribución y se conoce quién
   // responde; en una numérica la tira lleva media y mediana en lugar de "sin respuesta", y la frase lo dice.
   const tiraConRespuestas = !!dist && dist.tipo !== "num" && base?.responden != null;
@@ -544,7 +545,7 @@ export default function ExplorarTab({
   const lista = (
     <PanelDeMesa
       zona="preguntas"
-      titulo={tituloDeLaLista(selectedRepeatOption?.label ?? null)}
+      titulo={tituloDeLaLista(selectedRepeatOption?.label ?? null, !!repeatContext?.tabla)}
       icono={<List size={16} aria-hidden />}
       conteo={flatVars.length}
       acciones={<AccionesDeLaLista base={claveLista} secciones={scopedSections} elegida={selected?.name ?? null} />}

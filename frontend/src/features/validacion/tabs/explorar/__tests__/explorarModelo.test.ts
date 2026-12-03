@@ -347,3 +347,11 @@ describe("tipos de variable (E1)", () => {
     expect(coincide({ name: "p14", label: "Situación laboral" }, "edad")).toBe(false);
   });
 });
+
+describe("el pie de una pregunta de un grupo que se repite (ADR 0157)", () => {
+  it("cuenta registros", () => {
+    const base = { nCasos: 372, nTotal: 868, filtrado: true, responden: 372, sinRespuesta: 0 };
+    expect(fraseBase(base, "registros").destacado).toBe("372 de 868 registros");
+    expect(fraseBase({ ...base, filtrado: false, nCasos: 617, nTotal: 617 }).destacado).toBe("617 casos");
+  });
+});

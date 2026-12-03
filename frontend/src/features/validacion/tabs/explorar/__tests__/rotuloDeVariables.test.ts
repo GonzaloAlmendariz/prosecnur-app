@@ -21,3 +21,11 @@ describe("tituloDeLaLista", () => {
     expect(tituloDeLaLista("Hijo 2")).toBe("Variables de Hijo 2");
   });
 });
+
+describe("el título de la lista desde la encuesta (ADR 0157)", () => {
+  it("con un servicio elegido y las preguntas de la encuesta en la lista, nombra las dos", () => {
+    expect(tituloDeLaLista("ACNUR", true)).toBe("Encuesta y ACNUR");
+    expect(tituloDeLaLista("ACNUR")).toBe("Variables de ACNUR");
+    expect(tituloDeLaLista(null, true)).toBe("Variables");
+  });
+});

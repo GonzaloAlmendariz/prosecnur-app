@@ -170,3 +170,16 @@ describe("fecha corta", () => {
     expect(fechaCorta("no es una fecha")).toBeNull();
   });
 });
+
+describe("la cabecera de Explorar con una pregunta de un grupo que se repite (ADR 0157)", () => {
+  it("cuenta registros, no casos, y con el filtro dice registros tras el filtro", () => {
+    const base = { preguntas: 105, casos: 868, casosTrasFiltro: 372, filtros: 1, cruce: false, unidad: "registro" as const };
+    const casos = cabeceraDeExplorar(base).cifras.find((c) => c.clave === "casos");
+    expect(casos).toMatchObject({ valor: "372", base: "868", rotulo: "registros tras el filtro" });
+    const sinFiltro = cabeceraDeExplorar({ ...base, filtros: 0 }).cifras.find((c) => c.clave === "casos");
+    expect(sinFiltro).toMatchObject({ valor: "868", rotulo: "registros" });
+    // Una pregunta de la encuesta sigue en casos.
+    const encuesta = cabeceraDeExplorar({ ...base, casos: 617, filtros: 0, unidad: undefined }).cifras.find((c) => c.clave === "casos");
+    expect(encuesta).toMatchObject({ valor: "617", rotulo: "casos" });
+  });
+});

@@ -8,7 +8,12 @@ export function rotuloDeVariables(n: number | null): "variable" | "variables" {
   return n === 1 ? "variable" : "variables";
 }
 
-/** El título del panel de la lista; con un grupo repetido elegido, su nombre. */
-export function tituloDeLaLista(grupoRepetido: string | null): string {
-  return grupoRepetido ? `Variables de ${grupoRepetido}` : "Variables";
+/**
+ * El título del panel de la lista; con un grupo repetido elegido, su nombre. Desde la encuesta (ADR 0157) la lista
+ * trae también las preguntas de la encuesta, y el título lo dice.
+ */
+export function tituloDeLaLista(grupoRepetido: string | null, conEncuesta = false): string {
+  if (!grupoRepetido) return "Variables";
+  // Corto: el panel de la lista es angosto y "Variables de la encuesta y de …" se cortaba.
+  return conEncuesta ? `Encuesta y ${grupoRepetido}` : `Variables de ${grupoRepetido}`;
 }

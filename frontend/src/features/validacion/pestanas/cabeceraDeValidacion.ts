@@ -45,6 +45,8 @@ export type DatosDeCabeceraExplorar = {
   casos: number | null;
   /** Casos que quedan con los filtros (`n_tras_filtro`). */
   casosTrasFiltro: number | null;
+  /** ADR 0157: la pregunta es de un grupo que se repite; sus cifras cuentan registros, no casos. */
+  unidad?: "registro";
   /** Filtros que el motor aplicó (`filtros_aplicados`). */
   filtros: number;
   /** Hay una pregunta de cruce elegida. */
@@ -65,10 +67,11 @@ export function cabeceraDeExplorar(datos: DatosDeCabeceraExplorar | null = null)
   }
   if (datos.casos !== null) {
     const filtrado = datos.filtros > 0 && datos.casosTrasFiltro !== null;
+    const [uno, varios] = datos.unidad === "registro" ? ["registro", "registros"] : ["caso", "casos"];
     cifras.push(
       filtrado
-        ? { clave: "casos", valor: formatoConteo(datos.casosTrasFiltro), base: formatoConteo(datos.casos), rotulo: "casos tras el filtro", rango: 1 }
-        : { clave: "casos", valor: formatoConteo(datos.casos), rotulo: datos.casos === 1 ? "caso" : "casos", rango: 1 },
+        ? { clave: "casos", valor: formatoConteo(datos.casosTrasFiltro), base: formatoConteo(datos.casos), rotulo: `${varios} tras el filtro`, rango: 1 }
+        : { clave: "casos", valor: formatoConteo(datos.casos), rotulo: datos.casos === 1 ? uno : varios, rango: 1 },
     );
   }
   if (datos.cruce) cifras.push({ clave: "cruce", valor: "1", rotulo: "cruce activo", rango: 3 });
