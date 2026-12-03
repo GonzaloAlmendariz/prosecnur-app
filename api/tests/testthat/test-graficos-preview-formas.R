@@ -195,3 +195,35 @@ test_that("el umbral de recortado es una línea de exceso", {
   expect_false(.pf_recortado("Titulo lamina", 2L, 1.3))                     # el título admite dos líneas
   expect_true(.pf_recortado("Titulo lamina", 3L, 0.2))
 })
+
+# H2 de la re-QA del formato (2026-12-03): en una plantilla de cliente (ACNUR) las ranuras se llaman
+# `prosecnur:<tipo>:<ranura>` y el título, el pie y el logo salían como "grafico": el lienzo resaltaba el título donde lo
+# pone Pulso y el gráfico abarcaba la lámina entera.
+test_that("las ranuras de una plantilla de cliente dan título, pie y gráfico por su nombre", {
+  forma <- function(tag, nombre, x, y, cx, cy, texto = NULL) {
+    cuerpo <- if (is.null(texto)) "" else sprintf("<p:txBody><a:bodyPr/><a:p><a:r><a:t>%s</a:t></a:r></a:p></p:txBody>", texto)
+    nv <- if (tag == "pic") "nvPicPr" else "nvSpPr"
+    sprintf('<p:%s><p:%s><p:cNvPr id="2" name="%s"/><p:cNv%s/><p:nvPr/></p:%s><p:spPr><a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/></a:xfrm></p:spPr>%s</p:%s>',
+            tag, nv, nombre, if (tag == "pic") "PicPr" else "SpPr", nv, x, y, cx, cy, cuerpo, tag)
+  }
+  xml <- paste0('<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>',
+                forma("sp", "prosecnur:slide_1:title", 317000, 119000, 9730000, 768000, "Satisfacción con ACNUR"),
+                forma("pic", "prosecnur:slide_1:plot", 317000, 1104000, 11440000, 5590000),
+                forma("sp", "prosecnur:slide_1:right", 1966000, 6364000, 3658000, 256000, "Fuente: encuesta"),
+                forma("pic", "PULSO PUCP footer logo", 420000, 6108000, 1398000, 549000),
+                forma("sp", "prosecnur:slide_2_narrativo:footer", 7472000, 6340000, 4286000, 399000, "Nota"),
+                forma("sp", "prosecnur:slide_2_narrativo:text", 500000, 1500000, 3000000, 2000000, "Narrativa"),
+                forma("pic", "prosecnur:slide_2_narrativo:right", 6446000, 1445000, 5440000, 4700000),
+                '</p:spTree></p:cSld></p:sld>')
+  formas <- .preview_formas_de_xml(xml2::read_xml(xml))
+  roles <- setNames(vapply(formas, `[[`, "", "rol"), vapply(formas, `[[`, "", "nombre"))
+  expect_identical(unname(roles["prosecnur:slide_1:title"]), "titulo")
+  expect_identical(unname(roles["prosecnur:slide_1:plot"]), "grafico")
+  expect_identical(unname(roles["prosecnur:slide_1:right"]), "pie")
+  expect_identical(unname(roles["PULSO PUCP footer logo"]), "pie")
+  expect_identical(unname(roles["prosecnur:slide_2_narrativo:footer"]), "pie")
+  expect_identical(unname(roles["prosecnur:slide_2_narrativo:text"]), "texto")
+  # El gráfico de la derecha de la lámina de dos gráficos sigue siendo gráfico: sólo `slide_1:right` como texto es pie.
+  expect_identical(unname(roles["prosecnur:slide_2_narrativo:right"]), "grafico")
+  expect_identical(sum(roles == "grafico"), 2L)
+})

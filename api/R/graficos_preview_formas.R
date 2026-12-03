@@ -264,6 +264,15 @@
   if (grepl("antetitulo", n, fixed = TRUE)) return("antetitulo")
   if (isTRUE(ph %in% c("title", "ctrTitle")) || n %in% c("titulo lamina", "prosecnur:titulo") ||
       (en_cabecera && grepl("(^|:)titulo$", n))) return("titulo")
+  # Las ranuras de una plantilla de cliente (`prosecnur:<tipo de lámina>:<ranura>`, `.ppt_contract_with_semantic_labels`):
+  # en ACNUR el título (`prosecnur:slide_1:title`), el pie y el logo salían como "grafico", y el lienzo resaltaba el
+  # título y el gráfico corridos (H2 de la re-QA del formato, 2026-12-03). El texto del pie de la derecha
+  # (`prosecnur:slide_1:right`) es pie cuando es texto; una imagen con ese nombre es un gráfico pegado (ruta anterior).
+  if (is.null(grupo) && grepl("^prosecnur:[^:]+:(title|titulo)$", n)) return("titulo")
+  if (is.null(grupo) && grepl("^prosecnur:[^:]+:footer$", n)) return("pie")
+  if (is.null(grupo) && identical(n, "prosecnur:slide_1:right") && identical(tipo, "sp")) return("pie")
+  if (is.null(grupo) && .pptx_es_logo(n)) return("pie")
+  if (is.null(grupo) && grepl("^prosecnur:[^:]+:text$", n)) return("texto")
   if (grepl("(^|[: ])base( |:|$)", n) || grepl("^base lamina$", n)) return("base")
   if (grepl("folio|(^|:)pie$|^pie lamina$|(^|:)nota$", n)) return("pie")
   if (grepl("leyenda", n, fixed = TRUE)) return("leyenda")
