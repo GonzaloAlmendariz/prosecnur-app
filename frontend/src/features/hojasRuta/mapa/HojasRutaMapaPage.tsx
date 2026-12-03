@@ -88,6 +88,8 @@ import { useVistaDistrito } from "./territorio/useVistaDistrito";
 import { SelectorCapaDentro } from "./territorio/SelectorCapaDentro";
 import { ViasPrincipales } from "./territorio/ViasPrincipales";
 import { PanelDistritoCapa } from "./territorio/PanelDistritoCapa";
+import { PanelCentrosPoblados } from "./territorio/PanelCentrosPoblados";
+import { dibujarCentrosPoblados, useCentrosPoblados } from "./territorio/centrosPoblados";
 import { useTinteZona } from "./territorio/useTinteZona";
 import { capaDelLienzo } from "./territorio/capaDentro";
 import { leyendaDistrito } from "./territorio/leyendaDistrito";
@@ -573,6 +575,8 @@ export default function HojasRutaMapaPage() {
   const adentro = vista.contorno?.ubigeo ?? null;
   const capaAdentro: CapaLienzo = capaDelLienzo(vista.capa);
   const enZonas = vista.capa === "zonas";
+  // Capa "Centros poblados" (CPV 2017): se piden solo con la capa abierta.
+  const centrosAdentro = useCentrosPoblados(adentro && vista.capa === "centros" ? adentro : null);
   const tinteZona = useTinteZona(vista.tonosZona);
   const callesSeccion = useCallesDeSeccion(distritos);
   const focoZona = resaltadoDistrito ?? encuadreDistrito;
@@ -832,7 +836,9 @@ export default function HojasRutaMapaPage() {
       const sinDistritos = (codigo: string | null) => Boolean(codigo) && !contornos.some((c) => ciudadDeUbigeo(c.ubigeo) === codigo);
       if (enTerritorio && adentro) {
         const vecinos = contornos.filter((c) => c.ubigeo !== adentro && ciudadDeUbigeo(c.ubigeo) === ciudadDeUbigeo(adentro));
-        return dibujarPantallaDistrito(ctx, u, { capa: capaAdentro, vias: geoAdentro.piezas?.vias ?? [], longitudPorClave: vista.longitudPorClave, vecinos, fuenteCalles: geoAdentro.piezas?.fuenteCalles ?? null, fracciones: vista.fracciones, puntosZona: vista.puntosZona, zonaResaltada: zonaSenalada, tonosZona: vista.tonosZona, rotularZonas: enZonas });
+        const hecho = dibujarPantallaDistrito(ctx, u, { capa: capaAdentro, vias: geoAdentro.piezas?.vias ?? [], longitudPorClave: vista.longitudPorClave, vecinos, fuenteCalles: geoAdentro.piezas?.fuenteCalles ?? null, fracciones: vista.fracciones, puntosZona: vista.puntosZona, zonaResaltada: zonaSenalada, tonosZona: vista.tonosZona, rotularZonas: enZonas });
+        if (vista.capa === "centros" && centrosAdentro.centros) dibujarCentrosPoblados(ctx, u, centrosAdentro.centros, focoZona?.tipo === "centro" ? focoZona.id : null, [], franjasDistrito());
+        return hecho;
       }
       if (enAtlas) {
         // Las licencias de los límites (CC BY 3.0 IGO) y del relieve piden citar la fuente donde se ven.
@@ -878,7 +884,7 @@ export default function HojasRutaMapaPage() {
       }
       if (enTerritorio) dibujarNombresFuera(ctx, u, contornosAbiertos.filter((c) => !visibles.includes(c)).map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), fichas);
     },
-    [capaMapa, callesSeccion, nav.seccion, capaAdentro, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, disenoAtlas, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
+    [capaMapa, callesSeccion, nav.seccion, capaAdentro, vista.capa, centrosAdentro.centros, focoZona, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, disenoAtlas, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
   );
 
   // B1: la zona de acciones del documento (fase, avisos por revisar, bitácora, Material).
@@ -943,7 +949,7 @@ export default function HojasRutaMapaPage() {
   // El cuerpo del panel del distrito cambia con la capa (checklist-panel-distrito-por-capa-2026-11-15, ítem 2).
   const territorioAdentro = adentro ? estado?.territories.find((t) => t.ubigeo === adentro) : undefined;
   const capaDelPanel = vista.capa;
-  const viasDelDistrito = !adentro ? null : capaDelPanel === "calles" || !territorioAdentro ? (
+  const viasDelDistrito = !adentro ? null : capaDelPanel === "centros" ? <PanelCentrosPoblados key={adentro} estado={centrosAdentro} /> : capaDelPanel === "calles" || !territorioAdentro ? (
     <ViasPrincipales key={adentro} grupos={vista.grupos} sinCalles={vista.sinCalles} resaltada={viaResaltada} encuadrada={viaEncuadrada} onResaltar={setViaResaltada} onEncuadrar={(c) => setViaEncuadrada(c === viaEncuadrada ? null : c)} fuente={geoAdentro.piezas?.fuenteCalles ?? null} />
   ) : <PanelDistritoCapa key={adentro} capa={capaDelPanel} territorio={territorioAdentro} manzanas={geoAdentro.piezas?.manzanas ?? null} error={geoAdentro.error} />;
   const chrome = (

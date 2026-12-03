@@ -27,6 +27,14 @@ export function leyendaDistrito(o: { capa: CapaDentro; capaLienzo: CapaLienzo; s
       </>
     );
   }
+  if (o.capa === "centros") {
+    return (
+      <>
+        <span key="urbano"><i style={{ background: "var(--pulso-module-routes)", borderRadius: 1 }} />Centro poblado urbano</span>
+        <span key="rural"><i style={{ background: "var(--pulso-module-routes)", borderRadius: "50%", transform: "scale(0.8)" }} />Centro poblado rural</span>
+      </>
+    );
+  }
   if (o.capa === "manzanas") return <>{leyendaManzanasDistrito()}{limiteZona}</>;
   return <>{leyendaLienzo("territorio", { capa: o.capaLienzo })}{limiteZona}</>;
 }

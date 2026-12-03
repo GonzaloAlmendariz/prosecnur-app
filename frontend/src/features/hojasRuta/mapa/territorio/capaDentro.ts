@@ -4,7 +4,7 @@ import { ciudadDeUbigeo } from "./ciudades";
  * Capa de la vista de distrito de Territorio (Z3). Es aparte de la capa de la ciudad (`CapaDistritos`): entrar a un
  * distrito abre "Calles" la primera vez, y después la que se eligió dentro, sin tocar la coropleta de la ciudad.
  */
-export type CapaDentro = "calles" | "zonas" | "manzanas" | "viviendas" | "nse";
+export type CapaDentro = "calles" | "zonas" | "manzanas" | "viviendas" | "nse" | "centros";
 
 export const CAPAS_DENTRO: readonly [CapaDentro, string][] = [
   ["calles", "Calles"],
@@ -12,6 +12,7 @@ export const CAPAS_DENTRO: readonly [CapaDentro, string][] = [
   ["manzanas", "Manzanas"],
   ["viviendas", "Viviendas"],
   ["nse", "NSE"],
+  ["centros", "Centros poblados"],
 ];
 
 /** `null` = todavía no se eligió ninguna dentro de un distrito: va "Calles". */
@@ -35,5 +36,5 @@ export const TEXTO_SIN_CALLES: Record<SinCalles, string> = {
   "sin-vias": "La cartografía de este distrito no trae vías.",
 };
 
-/** La capa con que el lienzo pinta las manzanas: Zonas las pinta como Manzanas, con el tinte de su zona encima. */
-export const capaDelLienzo = (c: CapaDentro): "calles" | "manzanas" | "viviendas" | "nse" => (c === "zonas" ? "manzanas" : c);
+/** Zonas y Centros poblados pintan las manzanas como Manzanas: Zonas con el tinte de su zona, Centros con sus puntos. */
+export const capaDelLienzo = (c: CapaDentro): "calles" | "manzanas" | "viviendas" | "nse" => (c === "zonas" || c === "centros" ? "manzanas" : c);

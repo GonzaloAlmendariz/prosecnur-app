@@ -1,0 +1,57 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { normalizarCentrosPoblados } from "../../../../api/hojasRutaCentrosPoblados";
+import { CAPAS_DENTRO, capaDelLienzo } from "./capaDentro";
+import { cajaDeCentro, ordenarCentros, type CentroEnMapa } from "./centrosPoblados";
+import { cajaDelFoco, claveFoco } from "./focoDistrito";
+import { PanelCentrosPoblados } from "./PanelCentrosPoblados";
+
+const c = (codccpp: string, nombre: string, area: "urbana" | "rural"): CentroEnMapa => ({
+  idccpp: `140308${codccpp}`, codccpp, nombre, area, lon: -79.7, lat: -6, x: 100, y: 200,
+});
+
+describe("centros poblados del distrito", () => {
+  it("el normalizador descarta filas sin código o sin coordenadas", () => {
+    const r = normalizarCentrosPoblados({
+      ok: [true], ubigeo: ["140308"], distrito: ["OLMOS"],
+      centros: [
+        { idccpp: ["1403080001"], codccpp: ["0001"], nombre: ["OLMOS"], area: ["urbana"], lon: [-79.7], lat: [-5.9] },
+        { idccpp: "14030800", nombre: "CORTO", lon: -79, lat: -5 },
+        { idccpp: "1403080004", nombre: "SIN COORDENADAS", area: "rural" },
+      ],
+      alerts: [],
+    });
+    expect(r.ok).toBe(true);
+    expect(r.centros.map((x) => x.nombre)).toEqual(["OLMOS"]);
+    expect(r.aviso).toBeNull();
+    const fuera = normalizarCentrosPoblados({ ok: false, centros: [], alerts: [{ message: "El distrito no figura en la capa." }] });
+    expect(fuera.aviso).toBe("El distrito no figura en la capa.");
+  });
+
+  it("los urbanos van primero y luego por código del censo", () => {
+    const orden = ordenarCentros([c("0120", "SEÑOR CAUTIVO", "rural"), c("0004", "LAS ANIMAS", "rural"), c("0001", "OLMOS", "urbana")]);
+    expect(orden.map((x) => x.codccpp)).toEqual(["0001", "0004", "0120"]);
+  });
+
+  it("la capa existe en el selector, pinta las manzanas limpias y su foco encuadra el punto", () => {
+    expect(CAPAS_DENTRO.map(([k]) => k)).toContain("centros");
+    expect(capaDelLienzo("centros")).toBe("manzanas");
+    const caja = cajaDeCentro({ x: 1000, y: 2000 });
+    expect(caja).toEqual([-500, 500, 2500, 3500]);
+    const foco = { tipo: "centro", id: "1403080001", caja } as const;
+    expect(claveFoco(foco)).toBe("centro:1403080001");
+    expect(cajaDelFoco(foco, [], [])).toEqual(caja);
+  });
+
+  it("el panel lista los centros con su código y área, y el vacío dice la causa", () => {
+    const html = renderToStaticMarkup(<PanelCentrosPoblados estado={{ centros: [c("0004", "LAS ANIMAS", "rural"), c("0001", "OLMOS", "urbana")], cargando: false, aviso: null }} />);
+    expect(html).toContain("Centros poblados");
+    expect(html).toContain("Censo 2017");
+    expect(html.indexOf("OLMOS")).toBeLessThan(html.indexOf("LAS ANIMAS"));
+    expect(html).toContain("Urbana");
+    expect(html).toContain("Rural");
+    const vacio = renderToStaticMarkup(<PanelCentrosPoblados estado={{ centros: [], cargando: false, aviso: "El distrito no figura en la capa de centros poblados del Censo 2017." }} />);
+    expect(vacio).toContain("Sin centros poblados");
+    expect(vacio).toContain("no figura en la capa");
+  });
+});
