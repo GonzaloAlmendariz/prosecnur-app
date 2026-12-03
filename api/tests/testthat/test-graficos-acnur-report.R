@@ -401,7 +401,8 @@ test_that("pregunta repetible distingue servicios y personas unicas", {
 
   expect_false(is.null(graph))
   # El especial cuenta como una categoria mas y entra al denominador: 5 de 5.
-  expect_match(note, "5 respuestas \\(100%\\)", ignore.case = TRUE)
+  # Formato de Analítica para el grupo que se repite (decisión de Gonzalo, 2026-12-03).
+  expect_match(note, "5 registros de 5 \\(100.0 %\\)", ignore.case = TRUE)
   expect_false(grepl("correspondientes a", note, ignore.case = TRUE))
   expect_false(grepl("respuestas de servicio", note, ignore.case = TRUE))
   # Ya no se lista aparte: se grafica como categoria.
@@ -539,7 +540,7 @@ test_that("portada ACNUR compacta el año cuando el periodo pertenece al mismo a
   expect_equal(.graficos_scalar_chr(payload$fecha, ""), "")
   expect_equal(
     .graficos_scalar_chr(payload$subtitulo, ""),
-    "Informe de resultados\nDel 26 de jun. al 6 de jul. 2026"
+    "Resultados\nDel 26 de jun. al 6 de jul. 2026"
   )
 })
 

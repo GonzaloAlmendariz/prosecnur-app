@@ -451,13 +451,16 @@ test_that("perfil ACNUR: la base de cada servicio sigue el formato (texto corto,
   res <- .graficos_suggested_plan(sid, cfg)
   ovs <- .svc_plan_graph_overrides(.svc_plan_slides(res), "rep_servicios$srv_claridad")
   por_codigo <- stats::setNames(ovs, vapply(ovs, function(o) o$.code, character(1)))
-  expect_identical(.graficos_scalar_chr(por_codigo$salud$nota_pie, ""), "Base: 3 - Socios en Salud")
+  expect_identical(.graficos_scalar_chr(por_codigo$salud$nota_pie, ""), "Base: 3, Socios en Salud")
   expect_identical(.graficos_scalar_chr(por_codigo$salud$pos_nota_pie, ""), "izquierda")
   # Sin claves, la nota del informe ACNUR de siempre, a la derecha.
   res0 <- .graficos_suggested_plan(sid, cfg[setdiff(names(cfg), "presets")])
   ov0 <- .svc_plan_graph_overrides(.svc_plan_slides(res0), "rep_servicios$srv_claridad")
   nota0 <- .graficos_scalar_chr(ov0[[1]]$nota_pie, "")
   expect_false(startsWith(nota0, "Base:"))
+  # Formato de Analítica (decisión de Gonzalo, 2026-12-03): registros del servicio, su total y el servicio tras una coma.
+  por_codigo0 <- stats::setNames(ov0, vapply(ov0, function(o) o$.code, character(1)))
+  expect_identical(.graficos_scalar_chr(por_codigo0$salud$nota_pie, ""), "3 registros de 3 (100.0 %), Socios en Salud")
   expect_null(ov0[[1]]$pos_nota_pie)
 })
 
@@ -483,7 +486,7 @@ test_that("una lámina a mano filtrada por servicio lleva la nota con la n y el 
     grafico = list(graficador = "p_barras_apiladas", args = c(list(var = "rep_servicios$srv_claridad"), if (length(filtros)) list(filtros = filtros)))))
   salud <- .graficos_formato_base_lamina(sid, lamina(list(current_code = "salud")), fb, "principal")
   ov <- salud$payload$grafico$args$overrides
-  expect_identical(.graficos_scalar_chr(ov$nota_pie, ""), "Base: 3 - Socios en Salud")
+  expect_identical(.graficos_scalar_chr(ov$nota_pie, ""), "Base: 3, Socios en Salud")
   expect_identical(.graficos_scalar_chr(ov$pos_nota_pie, ""), "derecha")
   expect_true(isTRUE(salud$payload$meta$suppress_base_placeholder))
   # Sin filtro, la de toda la tabla y sin servicio.
@@ -492,4 +495,12 @@ test_that("una lámina a mano filtrada por servicio lleva la nota con la n y el 
   # Un filtro sobre una columna que no está en la base no da nota: la lámina queda como estaba.
   rara <- .graficos_formato_base_lamina(sid, lamina(list(no_existe = "x")), fb, "principal")
   expect_null(rara$payload$grafico$args$overrides$nota_pie)
+})
+
+test_that("la base de registros concuerda con el número y no inventa denominador", {
+  expect_identical(.graficos_base_texto_registros(250, 372), "250 registros de 372 (67.2 %)")
+  expect_identical(.graficos_base_texto_registros(1, 1), "1 registro de 1 (100.0 %)")
+  expect_identical(.graficos_base_texto_registros(1500, 2000), "1,500 registros de 2,000 (75.0 %)")
+  expect_identical(.graficos_base_texto_registros(12, NA), "12 registros")
+  expect_identical(.graficos_repeat_service_note("250 registros de 372 (67.2 %).", "ACNUR"), "250 registros de 372 (67.2 %), ACNUR")
 })

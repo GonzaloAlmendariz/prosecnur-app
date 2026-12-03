@@ -412,7 +412,8 @@
     # ("respuestas de servicio") ni el conteo de personas ("correspondientes a
     # X personas"), por pedido editorial.
     # Mismo formato estándar que la base principal: un solo pie en todo el mazo.
-    base_phrase <- .graficos_base_texto_elegible(n_valid, total, "", total, universo_label = "")
+    # Formato de Analítica (decisión de Gonzalo, 2026-12-03): "250 registros de 372 (67.2 %)" (graficos_base_elegible.R).
+    base_phrase <- .graficos_base_texto_registros(n_valid, total)
     if (multiple) {
       note <- sprintf("%s; %s menciones. Los porcentajes no suman 100%%.",
                       base_phrase, .graficos_acnur_number(sum(lengths(tokens[substantive]))))
@@ -1046,7 +1047,9 @@
   if (territorial && identical(cover_title, "Resultados del estudio")) cover_title <- "ACNUR territorial"
   if (nzchar(cover_title_override)) cover_title <- cover_title_override
   table_style <- .graficos_acnur_table_style()
-  cover_subtitle <- if (territorial) "Resultados y cobertura territorial" else "Informe de resultados"
+  # H6 de la re-QA del formato, decisión de Gonzalo (2026-12-03): "Resultados" con la fecha debajo, como el mazo del
+  # cliente, en vez de "Informe de resultados".
+  cover_subtitle <- if (territorial) "Resultados y cobertura territorial" else "Resultados"
   if (nzchar(date)) cover_subtitle <- paste(cover_subtitle, date, sep = "\n")
   cover_slide <- list(
     id = .graficos_plan_slide_id("acnur"), tipo = "p_slide_portada",

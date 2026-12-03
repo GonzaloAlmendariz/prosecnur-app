@@ -112,7 +112,7 @@ test_that("plan ACNUR relacional es un solo informe y no duplica heredadas", {
     graph_notes,
     c(
       "3 respuestas de la muestra total (100%).",
-      "3 respuestas (100%)."
+      "3 registros de 3 (100.0 %)."   # formato de Analítica (decisión de Gonzalo, 2026-12-03)
     )
   )
   expect_false(any(grepl("territorial|KOICA|actor", visible_text, ignore.case = TRUE)))

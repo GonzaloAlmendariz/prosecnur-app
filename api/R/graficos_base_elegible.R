@@ -183,6 +183,21 @@
   sprintf("%s %s de %s (%s%%)", fmt(n), unidad, etiqueta, pct(n, elegibles))
 }
 
+#' Base de una lámina del grupo que se repite, en el formato de Analítica: "250 registros de 372 (67.2 %)"
+#'
+#' Decisión de Gonzalo (2026-12-03): la nota de las láminas por servicio dice registros, no respuestas, con el total de
+#' registros del servicio y el porcentaje con un decimal; el nombre del servicio lo anexa `.graficos_repeat_service_note`
+#' ("..., ACNUR"). Sin total no se inventa denominador: "250 registros".
+#' @keywords internal
+.graficos_base_texto_registros <- function(n, total) {
+  n <- as.integer(n %||% 0L)
+  fmt <- function(x) format(as.integer(x), big.mark = ",", trim = TRUE)
+  unidad <- if (n == 1L) "registro" else "registros"
+  total <- suppressWarnings(as.integer(total %||% NA_integer_)[1])
+  if (is.na(total) || total <= 0L) return(sprintf("%s %s", fmt(n), unidad))
+  sprintf("%s %s de %s (%s %%)", fmt(n), unidad, fmt(total), sprintf("%.1f", 100 * n / total))
+}
+
 #' Denominador de una variable: universo, público y texto listo.
 #'
 #' **El porcentaje se calcula sobre el universo que se nombra.** El pie decía
