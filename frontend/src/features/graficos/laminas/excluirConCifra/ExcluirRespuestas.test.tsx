@@ -9,7 +9,8 @@ import { detalle } from "../cifrasInspector/fixturaDetalle.test-utils";
 
 const lote = vi.hoisted(() => vi.fn());
 vi.mock("../../../../api/graficosCifras", async (original) => ({ ...(await original<object>()), apiGraficosCifrasDetalleLote: lote }));
-vi.mock("../useCategoriasGrafico", () => ({ useCategoriasGrafico: () => ({ fase: "lista", reintentar: () => undefined, datos: { categorias: [
+const pedidoCats = vi.hoisted(() => vi.fn());
+vi.mock("../useCategoriasGrafico", () => ({ useCategoriasGrafico: (...a: unknown[]) => (pedidoCats(...a), { fase: "lista", reintentar: () => undefined, datos: { categorias: [
   { codigo: "1", etiqueta: "Sí", n: 240, pct: 58, residual: false },
   { codigo: "2", etiqueta: "No", n: 140, pct: 34, residual: false },
   { codigo: "99", etiqueta: "No sabe", n: 32, pct: 8, residual: true },
@@ -60,6 +61,17 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); });
 
 describe("Excluir respuestas con su cifra", () => {
+  it("las fichas de una lámina por servicio se piden con su filtro (ADR 0157)", () => {
+    pedidoCats.mockClear();
+    act(() => root.render(
+      <ExcluirRespuestas id="x" etiqueta={<span>Excluir respuestas</span>} variable="rep$p1" scope="active" graficador="p_barras_categoricas"
+        args={{ var: "rep$p1", filtros: { current_code: "acnur" } }} argName="excluir_opciones" valor={[]} onCambio={() => undefined} textoRespaldo={<input />} />,
+    ));
+    // La lista y las fichas (SelectorCategorias) piden lo mismo: ninguna llamada sin el filtro.
+    expect(pedidoCats).toHaveBeenCalled();
+    for (const llamada of pedidoCats.mock.calls) expect(llamada).toEqual(["rep$p1", "active", "p_barras_categoricas", '{"current_code":"acnur"}']);
+  });
+
   it("la base antes y después junto al resumen, y el % de cada ficha sobre la base nueva", async () => {
     pintar(["99"]);
     // Mientras carga, el control funciona y la cifra es una silueta.

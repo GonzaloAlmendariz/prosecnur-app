@@ -8,7 +8,7 @@
 
 mount_graficos_categorias <- function(pr) {
   pr |>
-    plumber::pr_get("/api/graficos/categorias", wrap_endpoint(function(req, res, var = NULL, scope = "", graficador = NULL) {
+    plumber::pr_get("/api/graficos/categorias", wrap_endpoint(function(req, res, var = NULL, scope = "", graficador = NULL, filtros = NULL) {
       sid <- session_header(req)
       session_get(sid)
       consolidado <- identical(tolower(trimws(as.character(scope %||% "")[1])), "consolidado")
@@ -18,7 +18,9 @@ mount_graficos_categorias <- function(pr) {
       }
       # Una `var` sin base (`p7`) se resuelve contra la base activa; en el consolidado no hay activa: la primera.
       # `graficador` (opcional) sólo decide el aviso de escala de `avisos`.
+      # `filtros` (opcional, JSON): los de la lámina. Con ellos las cifras de cada categoría salen sobre la misma base que
+      # la lámina (ADR 0157: la de un servicio cuenta los registros de ese servicio, no los de todos).
       .graficos_categorias_payload(sources, var, base_activa = if (consolidado) NULL else .graficos_active_base_name(sid),
-                                   graficador = graficador)
+                                   graficador = graficador, filtros = .graficos_categorias_filtros(filtros))
     }))
 }

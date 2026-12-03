@@ -1256,10 +1256,13 @@ export async function apiGraficosCategorias(
   variable: string,
   scope: "active" | "consolidated" = "active",
   graficador?: string,
+  /** Los filtros de la lámina (JSON): las cifras de cada categoría salen sobre la misma base que la lámina. */
+  filtros?: string,
 ): Promise<GraficosCategorias> {
   const params = new URLSearchParams({ var: variable });
   if (scope === "consolidated") params.set("scope", "consolidado");
   if (graficador) params.set("graficador", graficador);
+  if (filtros) params.set("filtros", filtros);
   const raw = await handle<unknown>(await apiFetch(`/api/graficos/categorias?${params.toString()}`, { headers: headers() }));
   return normalizeGraficosCategorias(raw);
 }

@@ -118,6 +118,7 @@ import "./datosGrafico.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { servicioDeLaLamina } from "../encuestaConTablas";
+import { filtrosDeLaLamina } from "./filtrosDeLaLamina";
 
 type Props = { slideId: string; slot: string; valor: GraficadorRef };
 
@@ -228,7 +229,7 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
       // Con temas por público (objeto, no lista) o con `base$*` (panorama, ADR 0134) no hay una sola lista: queda el texto.
       const primera = !variable && Array.isArray(args.vars) && typeof args.vars[0] === "string" && !args.vars[0].endsWith("$*") ? args.vars[0] : "";
       if (!variable && !primera) return nVars > 0 ? undefined : { variable: "", scope, modo: name === "corte" ? "elegir" : "excluir" };
-      return { variable: varCalificada(variable || primera, baseActiva, scope), scope, modo: name === "corte" ? "elegir" : "excluir" };
+      return { variable: varCalificada(variable || primera, baseActiva, scope), scope, modo: name === "corte" ? "elegir" : "excluir", filtros: filtrosDeLaLamina(args.filtros) };
     }
     // R6-15: sin `grupo` (histograma), los grupos son los del cruce (`cruces`) de las barras.
     // R7-16: por rótulo (los códigos de la lista original no son los del recodificado que agrupa el render).
@@ -492,6 +493,8 @@ type CategoriasFila = {
   sustantivo?: Sustantivo;
   /** Guarda rótulos, no códigos (Excluir grupos, R7-16). */
   porEtiqueta?: boolean;
+  /** Los filtros de la lámina como texto: las cifras de las fichas salen sobre su base (ADR 0157). */
+  filtros?: string;
 };
 
 function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, scope, sinCifra = false, basePregunta = null, variables = [], slideId }: {
@@ -690,6 +693,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     return (
       <SelectorCategorias id={id} etiqueta={etiquetaFichas} variable={categorias.variable} scope={categorias.scope} graficador={graficador}
         valor={valor} modo={categorias.modo} vacioEsTodos={categorias.vacioEsTodos} sustantivo={categorias.sustantivo} porEtiqueta={categorias.porEtiqueta} textoRespaldo={comoTexto}
+        filtros={categorias.filtros}
         nota={null}
         onCambio={(cods) => onCambio(arg.name === "corte" && CORTE_EN_CADENA.has(graficador) ? cods.join(",") : cods)} />
     );

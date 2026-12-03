@@ -38,9 +38,10 @@ export async function cargarCategorias(variable: string, scope: "active" | "cons
   }
 }
 
-export function claveCategorias(sesion: string, scope: "active" | "consolidated", variable: string, graficador: string): string {
-  return `${sesion}|${scope}|${graficador}|${variable}`;
+export function claveCategorias(sesion: string, scope: "active" | "consolidated", variable: string, graficador: string, filtros = ""): string {
+  return `${sesion}|${scope}|${graficador}|${variable}${filtros ? `|${filtros}` : ""}`;
 }
+
 
 /**
  * `variable` debe llegar calificada (`base$var`, `varCalificada`); `graficador` es el id del gráfico. Opcional para
@@ -50,8 +51,9 @@ export function useCategoriasGrafico(
   variable: string,
   scope: "active" | "consolidated",
   graficador = "",
+  filtros = "",
 ): EstadoCategorias & { reintentar: () => void } {
-  const clave = claveCategorias(getSession() ?? "", scope, variable, graficador);
+  const clave = claveCategorias(getSession() ?? "", scope, variable, graficador, filtros);
   const [intento, setIntento] = useState(0);
   const [estado, setEstado] = useState<EstadoCategorias>(() => {
     const c = cache.get(clave);
@@ -63,7 +65,7 @@ export function useCategoriasGrafico(
     if (c) { setEstado({ fase: "lista", datos: c }); return; }
     let vivo = true;
     setEstado({ fase: "cargando" });
-    apiGraficosCategorias(variable, scope, graficador || undefined)
+    apiGraficosCategorias(variable, scope, graficador || undefined, filtros || undefined)
       .then((datos) => {
         if (!vivo) return;
         cache.set(clave, datos);
@@ -74,7 +76,7 @@ export function useCategoriasGrafico(
         setEstado(e instanceof ApiError && e.code === "E_CATEGORIAS_SIN_LISTA" ? { fase: "sin_lista" } : { fase: "error", mensaje: mensajeDe(e) });
       });
     return () => { vivo = false; };
-  }, [clave, variable, scope, graficador, intento]);
+  }, [clave, variable, scope, graficador, filtros, intento]);
   const reintentar = useCallback(() => { cache.delete(clave); setIntento((n) => n + 1); }, [clave]);
   return { ...estado, reintentar };
 }

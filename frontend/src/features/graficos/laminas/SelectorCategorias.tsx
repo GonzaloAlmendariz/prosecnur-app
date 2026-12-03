@@ -49,6 +49,8 @@ type Props = {
   estado?: ReactNode;
   /** Estado bajo las fichas (el efecto de la sondeada). */
   efecto?: ReactNode;
+  /** Los filtros de la lámina como texto (`filtrosDeLaLamina`): la cifra de cada ficha sale sobre la base de la lámina. */
+  filtros?: string;
 };
 
 /** R7-12: una categoría sin casos lo dice así, no con un «0» suelto junto a otras cifras. */
@@ -56,9 +58,9 @@ export const SIN_CASOS = "0 casos";
 
 export function SelectorCategorias({
   id, etiqueta, variable, scope, graficador, valor, modo, porEtiqueta = false, vacioEsTodos = false, sustantivo = RESPUESTA, onCambio, nota, textoRespaldo,
-  cifraDe, onSondear, estado: estadoCifra, efecto,
+  cifraDe, onSondear, estado: estadoCifra, efecto, filtros = "",
 }: Props) {
-  const estado = useCategoriasGrafico(variable, scope, graficador);
+  const estado = useCategoriasGrafico(variable, scope, graficador, filtros);
   // U14: con el rótulo corto del estudio la ficha dice lo que dirá la lámina; el completo queda en el title.
   const cortos = useRotulosCortos();
   // Una etiqueta puede llevar comas («Sí, siempre»): por etiqueta no se parte el texto.

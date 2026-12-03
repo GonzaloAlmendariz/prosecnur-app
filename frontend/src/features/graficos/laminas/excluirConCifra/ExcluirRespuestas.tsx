@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { codigosATexto, textoACodigos } from "../argsDatosGrafico";
 import { SelectorCategorias, SIN_CASOS } from "../SelectorCategorias";
 import { useCategoriasGrafico } from "../useCategoriasGrafico";
+import { filtrosDeLaLamina } from "../filtrosDeLaLamina";
 import { rotuloVisible } from "../rotuloCortoDeLista";
 import { useRotulosCortos } from "../useRotulosCortos";
 import { CifraEstado } from "../cifrasInspector/CifraEstado";
@@ -29,7 +30,9 @@ type Props = {
 };
 
 export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, args, argName, valor, onCambio, textoRespaldo }: Props) {
-  const cats = useCategoriasGrafico(variable, scope, graficador);
+  // Las fichas y su lista, sobre la base de la lámina (sus filtros): la misma que cuenta el motor.
+  const filtros = filtrosDeLaLamina(args.filtros);
+  const cats = useCategoriasGrafico(variable, scope, graficador, filtros);
   const cortos = useRotulosCortos();
   const [sondeo, setSondeo] = useState<string | null>(null);
   const elegidos = textoACodigos(codigosATexto(valor));
@@ -62,7 +65,7 @@ export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, a
   const conEfecto = !!actual && !actual.sinDetalle && !!sondeada && !det[SONDEO]?.sinDetalle;
 
   return (
-    <SelectorCategorias id={id} etiqueta={etiqueta} variable={variable} scope={scope} graficador={graficador} valor={valor} modo="excluir"
+    <SelectorCategorias id={id} etiqueta={etiqueta} variable={variable} scope={scope} graficador={graficador} valor={valor} modo="excluir" filtros={filtros}
       textoRespaldo={textoRespaldo} nota={null} onCambio={onCambio} cifraDe={cifraDe} onSondear={setSondeo}
       estado={<CifraEstado texto={base} vigente={!!actual?.vigente && (!elegidos.length || !!sin?.vigente)} esperando={!actual?.sinDetalle && !actual?.vigente} qa="excluir-base" />}
       efecto={conEfecto ? (

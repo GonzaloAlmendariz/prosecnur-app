@@ -382,7 +382,7 @@
 #'   la primera base y en acrconta `p7` devolvía docentes con estudiantes activa). Sin ella, la primera.
 #' @param graficador Graficador del gráfico (opcional): con una escala, `avisos` dice que el orden no aplica.
 #' @keywords internal
-.graficos_categorias_payload <- function(sources, ref, base_activa = NULL, graficador = NULL) {
+.graficos_categorias_payload <- function(sources, ref, base_activa = NULL, graficador = NULL, filtros = NULL) {
   ref <- trimws(as.character(ref %||% "")[1])
   if (is.na(ref) || !nzchar(ref)) stop_api(400, "E_BAD_CATEGORIAS_VAR", "Falta `var`: la variable cuyas categorías se piden.")
   base_def <- .goc_base_por_defecto(sources$inst_sources, base_activa, ref)
@@ -390,6 +390,14 @@
   data <- sources$data_sources[[ctx$base]]
   if (is.null(ctx$inst) || (!ctx$var %in% names(data %||% list()) && is.na(.goc_survey(ctx$inst, ctx$var)$tipo))) {
     stop_api(404, "E_CATEGORIAS_VAR_NO_EXISTE", sprintf("La variable «%s» no está en la base «%s».", ctx$var, ctx$base %||% ""))
+  }
+  # Los filtros de la lámina, con el mismo helper que el render; `lenient`: una regla a medio escribir no rompe el editor.
+  # Un filtro cuya columna no está en la base no acota nada: se avisa, para que las cifras sin acotar no pasen por las
+  # de la lámina (revisor-metodologico, 2026-12-03).
+  sin_columna <- character(0)
+  if (length(filtros) && is.data.frame(data)) {
+    sin_columna <- .goc_filtros_sin_columna(filtros, names(data))
+    data <- .apply_named_filters(data, filters = filtros, arg_name = "filtros", mode = "lenient")
   }
   cats <- .goc_categorias(ctx$inst, ctx$var)
   if (!nrow(cats)) stop_api(409, "E_CATEGORIAS_SIN_LISTA", sprintf("La variable «%s» no tiene lista de opciones.", ctx$var))
@@ -401,7 +409,9 @@
   list(
     var = ctx$var, base = ctx$base, pregunta = .goc_pregunta(ctx$inst, ctx$var), list_name = sv$list_name,
     ordinal = ordinal, tipo = sv$tipo, modo_recetario = modo_rec,
-    avisos = .goc_avisos_pregunta(cats, n, data, ctx$var, sv$tipo, .goc_pregunta(ctx$inst, ctx$var), attr(base_def, "aviso"), graficador),
+    avisos = c(.goc_avisos_pregunta(cats, n, data, ctx$var, sv$tipo, .goc_pregunta(ctx$inst, ctx$var), attr(base_def, "aviso"), graficador),
+               lapply(sin_columna, function(v) list(codigo = "filtro_sin_columna", texto = sprintf(
+                 "El filtro de la lámina sobre \u201c%s\u201d no está en esta base: las cifras de las categorías cuentan todas sus filas.", v)))),
     categorias = lapply(seq_len(nrow(cats)), function(i) list(
       codigo = cats$codigo[i], etiqueta = cats$etiqueta[i], n = as.integer(n[i]),
       pct = if (total > 0) round(n[i] / total, 4) else NA_real_, residual = cats$residual[i])),
@@ -458,4 +468,32 @@
   if (length(cols)) return(sum(rowSums(sapply(data[cols], function(x) suppressWarnings(as.numeric(x)) == 1), na.rm = TRUE) > 0))
   if (!var %in% names(data)) return(0L)
   sum(!is.na(data[[var]]) & nzchar(trimws(as.character(data[[var]]))))
+}
+
+#' Los filtros de una lámina tal como llegan a `GET /api/graficos/categorias` (texto JSON)
+#'
+#' Un objeto `{"current_code": "acnur"}` da la lista nombrada; un arreglo de reglas `[{variable, op, value}]`, su tabla.
+#' Vacío, ilegible o con otra forma, ningún filtro: las cifras quedan sobre toda la base, como antes.
+#' @keywords internal
+.graficos_categorias_filtros <- function(x) {
+  x <- as.character(x %||% "")[1]
+  if (is.na(x) || !nzchar(trimws(x))) return(NULL)
+  f <- tryCatch(jsonlite::fromJSON(x, simplifyVector = TRUE), error = function(e) NULL)
+  # Solo las reglas que entiende `.apply_named_filters` (`variable`, `op`, `value`); otra forma no se adivina.
+  if (is.data.frame(f)) return(if (nrow(f) && all(c("variable", "op", "value") %in% names(f))) f else NULL)
+  if (is.list(f) && length(f) && !is.null(names(f)) && all(nzchar(names(f)))) return(f)
+  NULL
+}
+
+#' Variables de los filtros de una lámina, con algún valor, cuya columna no está en la base
+#' @keywords internal
+.goc_filtros_sin_columna <- function(filtros, columnas) {
+  con_valor <- function(x) any(nzchar(trimws(as.character(unlist(x %||% character(0))))), na.rm = TRUE)
+  vars <- if (is.data.frame(filtros)) {
+    as.character(filtros$variable)[vapply(seq_len(nrow(filtros)), function(i) con_valor(filtros$value[[i]]), logical(1))]
+  } else {
+    names(filtros)[vapply(filtros, con_valor, logical(1))]
+  }
+  vars <- trimws(vars[!is.na(vars)])
+  unique(setdiff(vars[nzchar(vars)], columnas))
 }
