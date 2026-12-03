@@ -227,16 +227,8 @@ export function buildDiagnostics(
         nota: true,
       });
     }
-    if (node.kind === "repeat") {
-      diagnostics.push({
-        id: `repeat-${node.rowIndex}`,
-        level: "info",
-        rowIndex: node.rowIndex,
-        title: "Hay un bloque repeat importado",
-        detail:
-          "Por ahora el constructor expone los repeats de forma parcial; si necesitas revisar la fila cruda, usa la vista Hojas.",
-      });
-    }
+    // Sin aviso por traer una repetición: el Constructor y Probar las manejan (345b78732). El aviso viejo decía que
+    // se exponían "de forma parcial" y mandaba a una "vista Hojas" que ya no existe (capacitación, 2026-12-03).
   });
 
   // Estructura: cierres sueltos / secciones sin cerrar

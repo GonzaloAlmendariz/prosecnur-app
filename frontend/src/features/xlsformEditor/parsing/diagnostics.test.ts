@@ -20,6 +20,16 @@ function workbookFromSurvey(rows: string[][]): XlsformEditorWorkbook {
 }
 
 describe("buildDiagnostics — estructura de secciones", () => {
+  test("una repetición importada no genera aviso: el Constructor y Probar la manejan", () => {
+    const workbook = workbookFromSurvey([
+      ["begin_repeat", "miembros", "Miembros del hogar"],
+      ["text", "nombre", "Nombre"],
+      ["end_repeat", "", ""],
+    ]);
+    const diagnostics = buildDiagnostics(workbook, buildXlsformIndex(workbook));
+    expect(diagnostics.filter((d) => d.id.startsWith("repeat-") || /repeat importado|vista Hojas/.test(`${d.title} ${d.detail ?? ""}`))).toEqual([]);
+  });
+
   test("una sección anidada dentro de otra genera un aviso informativo", () => {
     const workbook = workbookFromSurvey([
       ["begin_group", "externa", "Sección externa"],
