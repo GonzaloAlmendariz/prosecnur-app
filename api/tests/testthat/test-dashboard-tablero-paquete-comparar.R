@@ -179,9 +179,10 @@ test_that("paquete: cada vía escribe sus partes, sus grupos y una cifra igual a
   expect_match(cruce$resultados[[1]]$resultado$base_datos %||% "b1", "^b[0-9]+$")
   # Una cifra, una función: cada parte publicada es la de la consulta suelta.
   expect_gte(.tpc_una_funcion(sid, p, ponderado = FALSE), 19L)
-  # Resumen previo igual al armado, también con las escenas de cada vía.
+  # Resumen previo igual al armado, también con las escenas de cada vía y, desde e74c01d98, con los archivos de
+  # "Comparar por" de cada página (clase "comparar").
   res <- .tablero_publicar_resumen(sid)
-  datos <- sum(vapply(p$indice$archivos, function(a) identical(a$clase, "datos"), logical(1)))
+  datos <- sum(vapply(p$indice$archivos, function(a) a$clase %in% c("datos", "comparar"), logical(1)))
   expect_identical(res$archivos_de_datos, as.integer(datos))
 })
 
