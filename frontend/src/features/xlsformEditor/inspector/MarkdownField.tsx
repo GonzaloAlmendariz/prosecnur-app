@@ -282,10 +282,12 @@ function normalizeMd(s: string): string {
   return s.replace(/ /g, " ").trim();
 }
 
-function htmlToMarkdown(html: string): string {
+export function htmlToMarkdown(html: string): string {
   const tmp = document.createElement("div");
   tmp.innerHTML = html;
-  return serializeNode(tmp).replace(/ /g, " ");
+  // El <div>/<br> final que deja el contenteditable no es un salto que el analista escribió: sin este recorte cada
+  // enunciado salía al XLSForm con "\n" al final (capacitación del 2026-12-04).
+  return serializeNode(tmp).replace(/ /g, " ").replace(/\n+$/, "");
 }
 
 function serializeNode(node: Node): string {
