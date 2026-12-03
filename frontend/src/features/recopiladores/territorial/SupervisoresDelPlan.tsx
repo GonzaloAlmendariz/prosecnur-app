@@ -45,7 +45,8 @@ export function SupervisoresDelPlan({ datos, error, guardando, errorAlGuardar, g
   const ambitos = datos?.ambitos_supervision ?? [];
   const tipos = new Set(ambitos.map((a) => a.tipo));
   const rotuloAmbito = tipos.size === 1 ? ROTULO_DEL_AMBITO[[...tipos][0]] : "Distrito o zona";
-  const unidad = tipos.has("distrito") ? "UMP" : "Unidades";
+  // Cuenta titulares y reemplazos (cada uno lleva ficha): el reparto por distrito cuenta solo titulares.
+  const unidad = tipos.has("distrito") ? "UMP y reemplazos" : "Unidades";
   const bloqueo = bloqueoDeSupervisores(datos);
   const cambiado = hayCambiosDeSupervisores(borrador, datos);
   const problema = problemaDeSupervisores(borrador, ambitos);

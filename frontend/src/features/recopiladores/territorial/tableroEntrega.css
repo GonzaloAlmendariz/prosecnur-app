@@ -23,7 +23,7 @@
 /* El reparto fija el alto de la fila y el equipo se desplaza dentro de ese alto. Antes las filas de tarjetas se
    estiraban hasta el largo del equipo y Ate o Comas quedaban con medio panel en blanco (QA de la demo de Lima,
    17/11/2026); en una fila las tarjetas siguen midiendo lo mismo entre sí. */
-.rec-tab-reparto .rec-tab-distritos { align-content: start; }
+.rec-tab-reparto .rec-tab-distritos { align-content: start; align-items: start; }
 .rec-tab-equipo-panel { display: flex; flex-direction: column; }
 .rec-tab-equipo-scroll { display: flex; flex-direction: column; min-height: 0; }
 @media (min-width: 1101px) {

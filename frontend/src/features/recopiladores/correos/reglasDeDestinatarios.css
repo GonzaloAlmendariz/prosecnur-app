@@ -1,0 +1,15 @@
+/* Reglas de destinatarios: una sección por regla, con su estado a la derecha (prototipo v42). */
+
+.rec-reg.pulso-panel { display: flex; flex-direction: column; gap: 0; }
+.rec-reg > .pulso-panel-header { margin-bottom: var(--pulso-space-2); }
+.rec-reg-regla {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) 0;
+  border-top: 1px solid var(--pulso-surface-3);
+}
+.rec-reg-regla:first-of-type { border-top: 0; padding-top: 0; }
+.rec-reg-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); }
+.rec-reg-cabeza h4 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.rec-reg-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }

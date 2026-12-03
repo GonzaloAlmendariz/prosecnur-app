@@ -33,7 +33,7 @@ describe("Supervisores", () => {
     const guardar = vi.fn(async (_s: SupervisoresTerritoriales) => true);
     act(() => root.render(<SupervisoresDelPlan datos={DATOS} error="" guardando={false} errorAlGuardar="" guardar={guardar} />));
     expect(host.textContent).toContain("Supervisor de mesa");
-    expect([...host.querySelectorAll("th")].map((th) => th.textContent?.trim())).toEqual(expect.arrayContaining(["Distrito", "UMP", "Supervisor de campo"]));
+    expect([...host.querySelectorAll("th")].map((th) => th.textContent?.trim())).toEqual(expect.arrayContaining(["Distrito", "UMP y reemplazos", "Supervisor de campo"]));
     const boton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Guardar supervisores");
     expect(boton?.disabled).toBe(true);
     escribir(host.querySelector<HTMLInputElement>('input[placeholder="Nombre"]'), "Ana Torres");

@@ -21,8 +21,9 @@ import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { GitMerge, ListChecks, Archive } from "../../../vendor/lucide-react";
+import { GitMerge, Archive } from "../../../vendor/lucide-react";
 import { AprobacionDelCliente } from "../correos/AprobacionDelCliente";
+import { ReglasDeDestinatarios } from "../correos/ReglasDeDestinatarios";
 import { ListaDePrueba } from "../correos/ListaDePrueba";
 import { CalendarioDeEnvios } from "../correos/CalendarioDeEnvios";
 import { ContactosVista } from "../correos/contactos/ContactosVista";
@@ -45,7 +46,6 @@ function railDe(seccion: SeccionCorreo): readonly ContextTabRailItem<string>[] {
 
 /** Pestañas sin vista propia: su título, su ícono y la causa. Un destino lleva a donde hoy se hace lo mismo. */
 const SIN_VISTA: Readonly<Record<string, { icono: ReactNode; titulo: string; causa: string }>> = {
-  "origen/reglas": { icono: <ListChecks size={20} aria-hidden />, titulo: "Reglas de destinatarios", causa: "Sin vista propia todavía. Quién recibe cada envío se define hoy en el panel Destinatarios del editor." },
   "origen/cruce": { icono: <GitMerge size={20} aria-hidden />, titulo: "Cruce con otros estudios", causa: "Sin vista propia: la app todavía no cruza los contactos con los de otros estudios." },
   "entrega/audiencia": { icono: <Archive size={20} aria-hidden />, titulo: "Audiencia de Mailchimp", causa: "Sin vista propia todavía. La lista de Mailchimp se configura hoy en Seguimiento, en Quién respondió." },
 };
@@ -69,6 +69,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   const [calendarioListo, setCalendarioListo] = useState(false);
   const [aprobacionLista, setAprobacionLista] = useState(false);
   const [pruebaLista, setPruebaLista] = useState(false);
+  const [reglasListas, setReglasListas] = useState(false);
   const direccion = useDireccion();
   const location = useLocation();
   const navigate = useNavigate();
@@ -82,6 +83,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
           : clave === "entrega/calendario" ? calendarioListo
             : clave === "revision/aprobacion" ? aprobacionLista
               : clave === "revision/prueba" ? pruebaLista
+                : clave === "origen/reglas" ? reglasListas
           : true;
 
   const hrefA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => `${location.pathname}${searchDeCampanas(location.search, {
@@ -99,7 +101,6 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   const densidadChrome = useDensidadDelChrome();
 
   const destinoDe = useCallback((k: string): readonly DestinoDelVacioDePestana[] => {
-    if (k === "origen/reglas") return [{ label: "Abrir Destinatarios", href: hrefA("material", "editor", PANEL_CORREO_DESTINATARIOS.id) }];
     if (k === "entrega/audiencia") {
       return [{ label: "Abrir Seguimiento", href: `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO, pestana: "respondieron" })}` }];
     }
@@ -200,6 +201,14 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                   <>
                     {cabecera}
                     {clave === "entrega/cronograma" ? <CronogramaDeEnvios onListo={setCronogramaListo} /> : null}
+                    {clave === "origen/reglas" ? (
+                      <ReglasDeDestinatarios
+                        campaignId={refDeCorreo(campana) ?? campana}
+                        hrefContactos={hrefA("origen", "contactos")}
+                        hrefHorarios={`${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO, pestana: "horarios" })}`}
+                        onListo={setReglasListas}
+                      />
+                    ) : null}
                     {clave === "revision/prueba" ? (
                       <ListaDePrueba campaignId={refDeCorreo(campana) ?? campana} hrefEnvios={hrefA("material", "editor", PANEL_CORREO_ENVIOS.id)} onListo={setPruebaLista} />
                     ) : null}
