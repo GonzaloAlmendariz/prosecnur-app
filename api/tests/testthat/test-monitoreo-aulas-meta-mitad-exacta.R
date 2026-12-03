@@ -15,7 +15,11 @@ test_that("el control: estas cuentas no dan la mitad exacta en binario", {
   # Si esto dejara de cumplirse, el resto del archivo no estaría probando nada.
   expect_lt(0.7 * 45, 31.5)
   expect_lt(0.7 * 85, 59.5)
-  expect_lt(sum(c(11.1, 12.2, 7.2)), 30.5)
+  # Suma en doble precisión, como la escribe el comentario de arriba. `sum()` no sirve de control: en Linux x86_64 acumula
+  # en long double (80 bits) y da 30.5 exacto, y en macOS arm64 (sin long double) da 30.499999999999996; el motor
+  # redondea bien con cualquiera de las dos (`.pulso_round_half_up()`), así que el control mide la suma que sí es igual
+  # en todas las plataformas.
+  expect_lt(Reduce(`+`, c(11.1, 12.2, 7.2)), 30.5)
 })
 
 test_that("la vara del criterio de aula: 70 % de 45 son 32 encuestas, no 31", {

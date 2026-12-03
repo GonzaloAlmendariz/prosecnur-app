@@ -97,3 +97,10 @@ comando. La medicion valida fue con redireccion y `$?`.
 La verificacion de incompatibilidad no se infirio del changelog sino
 ejecutando la llamada real de `minimatch@3` contra `brace-expansion@5.0.9` en
 un directorio aparte.
+
+## Ampliación del corte 0.11.0 (2026-12-03, aprobada por Gonzalo)
+
+Dos excepciones nuevas, aprobadas por Gonzalo para publicar 0.11.0:
+
+- `desktop/package.json`: 18 GHSA de `tar` (de GHSA-25mm-r35j-6hgm a GHSA-9hmx-4f52-v64x). Cumple las cuatro condiciones de este ADR: `tar` solo se usa al empaquetar (extracción de toolsets de electron-builder y headers de node-gyp), los advisories afectan solo la extracción, el arreglo vive en `tar` 8 (exige Node 22 y cambia la API que usa `app-builder-lib`, que sigue pidiendo `^7.5.7`), y el bloqueo es sostenido. `tar` queda en 7.5.24, la última de la serie 7, y `cross-spawn` pasa a 7.1 sin excepción.
+- `frontend/package.json`: GHSA-x8j4-g9rr-8j87 de `react-router` (ReDoS en `matchPath`). No es dependencia de build: viaja en la app. La excepción se sostiene porque el arreglo de upstream (PR 15417 y 15423) está portado con `pnpm patch` a `@remix-run/router` 1.23.4 (`frontend/patches/`), medido: 40 000 barras pasan de 882 ms a 0 ms. La serie 6 no publica parche. La entrada se elimina al pasar a `react-router` 7.

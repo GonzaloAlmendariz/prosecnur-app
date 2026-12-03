@@ -439,8 +439,9 @@ test_that("paquete: gráficos propios en cada estado, la comparación de cada es
   expect_identical(lapply(lados$resultados, function(x) x[c("bloque", "lado")]),
                    list(list(bloque = "sexo", lado = "a"), list(bloque = "confianza", lado = "b")))
   expect_identical(lados$resultados[[1]]$corte, list(list(variable = "M5_district", codigo = "ate")))
-  # El resumen previo cuenta los archivos de _recorridos.
+  # El resumen previo cuenta los archivos de _recorridos y, desde e74c01d98, los de "Comparar por" de cada página
+  # (`datos/_comparar/`, clase "comparar"): los mismos JSON de datos que arma el paquete.
   res <- .tablero_publicar_resumen(sid)
-  datos <- sum(vapply(ix$archivos, function(a) identical(a$clase, "datos"), logical(1)))
+  datos <- sum(vapply(ix$archivos, function(a) a$clase %in% c("datos", "comparar"), logical(1)))
   expect_identical(res$archivos_de_datos, as.integer(datos))
 })

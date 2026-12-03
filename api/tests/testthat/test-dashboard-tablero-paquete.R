@@ -898,7 +898,9 @@ test_that("unas barras con medida cruce se publican con un filtro, como las pide
   for (f in dos) expect_false("cruce" %in% vapply(.tablero_paquete_leer(file.path(destino, f))$resultados, `[[`, "", "bloque"))
   expect_gt(.tp_cobertura_visor(sid, p), 0L)
   .tp_paridad(sid, p)
-  expect_identical(r$archivos_de_datos, length(.tp_datos(ix)))
+  # Desde e74c01d98 el resumen previo cuenta también los datos de "Comparar por" (clase "comparar").
+  con_comparar <- sum(vapply(ix$archivos, function(a) a$clase %in% c("datos", "comparar"), logical(1)))
+  expect_identical(r$archivos_de_datos, as.integer(con_comparar))
 })
 
 test_that("el resumen todavía avisa el bloque que ni con un filtro cabe en el resolver (dos fijos y segmento)", {

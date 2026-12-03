@@ -19,6 +19,7 @@ RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
 # Cachear deps: solo package.json + lockfile primero.
 COPY frontend/package.json frontend/pnpm-lock.yaml ./frontend/
+COPY frontend/patches ./frontend/patches
 RUN cd frontend && pnpm install --frozen-lockfile
 
 # Build con flag de modo público — ESTO es lo que oculta admin bar y

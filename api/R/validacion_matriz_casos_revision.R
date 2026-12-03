@@ -169,8 +169,11 @@
 # (un año imposible se ve tal cual) o el texto recibido.
 .vmcr_fecha_ilegible <- function(crudo) {
   n <- suppressWarnings(as.numeric(crudo))
-  if (!is.na(n)) return(format(as.Date(n, origin = "1899-12-30"), "%d/%m/%Y"))
-  crudo
+  if (is.na(n)) return(crudo)
+  # Día, mes y año armados a mano: `format(, "%Y")` no rellena un año menor a 1000 en Linux (glibc da "28") y sí en
+  # macOS ("0028"); el año imposible tiene que leerse igual en las dos.
+  f <- as.POSIXlt(as.Date(n, origin = "1899-12-30"))
+  sprintf("%02d/%02d/%04d", f$mday, f$mon + 1L, f$year + 1900L)
 }
 
 #' Matriz de hallazgos por caso para revisar las fichas (núcleo, sin sesión)
