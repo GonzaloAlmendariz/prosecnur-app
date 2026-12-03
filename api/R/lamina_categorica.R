@@ -24,7 +24,7 @@
     .lam_txt(lz, espec$cifras[k], xk - 0.3, ybase - hk - 0.42, wcol + 0.6, 0.36, 16, azul, bold = TRUE, align = "center", nombre = "cifra")
     nk <- .espec_casos(espec)[k]   # casos sin ponderar (contrato base-sin-ponderar F6)
     if (is.finite(nk)) {
-      .lam_txt(lz, sprintf("%s %s", format(as.integer(nk), big.mark = ","), unidad_n), xk - 0.4, ybase - hk - 0.68,
+      .lam_txt(lz, .lam_n_con_unidad(nk, unidad_n), xk - 0.4, ybase - hk - 0.68,
                wcol + 0.8, 0.26, .std_pt("n"), tenue, align = "center", nombre = "n")
     }
     .lam_txt(lz, espec$rotulos[k], xk - 0.4, ybase + 0.1, wcol + 0.8, max(0.3, .lam_alto_txt(espec$rotulos[k], wcol + 0.8, .std_pt("rotulo_categoria"), TRUE)), .std_pt("rotulo_categoria"),
@@ -149,7 +149,7 @@
   if (any(vapply(as.character(espec$rotulos), function(r) .lam_lineas_tinta(r, util + 0.2, pt, TRUE), 0) > 2)) return(FALSE)
   nk <- .espec_casos(espec)
   if (any(is.finite(nk))) {
-    txt <- sprintf("%s %s", format(as.integer(nk[is.finite(nk)]), big.mark = ","), unidad_n)
+    txt <- .lam_n_con_unidad(nk[is.finite(nk)], unidad_n)
     if (any(.lam_ancho_tinta(txt, .std_pt("n"), FALSE) > util + 0.04)) return(FALSE)
   }
   TRUE
@@ -411,3 +411,17 @@
   NULL
 }
 
+#' "N <unidad>" con la concordancia del número: con 1, la unidad en singular ("1 respuesta", "1 persona")
+#'
+#' La lámina de un servicio con 1 registro (CEM en ACNUR PDM, 2026-12-03) escribía el plural con 1. Sólo se singularizan las
+#' unidades conocidas; otra unidad queda como viene.
+#' @keywords internal
+.lam_n_con_unidad <- function(n, unidad) {
+  singular <- c(respuestas = "respuesta", personas = "persona", casos = "caso", registros = "registro",
+                encuestas = "encuesta", estudiantes = "estudiante", docentes = "docente", menciones = "mención")
+  n <- as.integer(n)
+  u <- rep(as.character(unidad %||% "")[1], length(n))
+  uno <- !is.na(n) & n == 1L & u %in% names(singular)
+  u[uno] <- singular[u[uno]]
+  sprintf("%s %s", format(n, big.mark = ",", trim = TRUE), u)
+}

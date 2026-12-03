@@ -260,3 +260,9 @@ test_that("N respuestas concuerda con el número (la lámina de un servicio con 
   expect_identical(.lam_n_respuestas(11), "11 respuestas")
   expect_identical(.lam_n_respuestas(1500), "1,500 respuestas")
 })
+
+test_that("las columnas categóricas también concuerdan con 1 (lamina_categorica.R)", {
+  expect_identical(.lam_n_con_unidad(c(1, 2), "respuestas"), c("1 respuesta", "2 respuestas"))
+  expect_identical(.lam_n_con_unidad(1, "personas"), "1 persona")
+  expect_identical(.lam_n_con_unidad(1, "establecimientos de salud"), "1 establecimientos de salud")
+})
