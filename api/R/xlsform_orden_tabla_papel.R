@@ -33,7 +33,8 @@ xlsform_orden_tabla_papel <- function(survey, choices) {
   grupos <- list()
   for (b in bloques) {
     x <- b$nombre
-    textos <- .OT_TEXTOS[[b$trato]]
+    # Los textos del analista (la fila compacta); un bloque que llegó ya expandido no trae ayuda de papel.
+    del_editor <- exp$bloques[[x]]$textos %||% list()
     en_bloque <- nombres[b$filas]
     s$paper_number[b$filas[en_bloque == paste0(x, "_otro")]] <- "-"
     lugares <- b$filas[en_bloque %in% b$lugares]
@@ -42,12 +43,12 @@ xlsform_orden_tabla_papel <- function(survey, choices) {
     }
     s$paper_number[lugares] <- "-"
     for (col in hint_cols) s[[col]][lugares] <- ""
-    for (col in hint_cols) s[[col]][lugares[[1]]] <- textos$ayuda_papel
+    for (col in hint_cols) s[[col]][lugares[[1]]] <- del_editor$ayuda_papel %||% ""
     for (col in label_cols) s[[col]][lugares] <- .ot_papel_sin_referencia(s[[col]][lugares])
     conservar <- en_bloque == x | en_bloque == paste0(x, "_otro") | en_bloque %in% b$lugares
     quitar <- c(quitar, b$filas[!conservar])
     instruccion <- trimws(b$textos$instruccion)
-    if (!nzchar(instruccion)) instruccion <- textos$instruccion
+    if (!nzchar(instruccion)) instruccion <- trimws(del_editor$instruccion %||% "")
     grupos[[length(grupos) + 1L]] <- list(
       members = as.list(b$lugares),
       tenor = sub(":\\s*$", ".", instruccion),

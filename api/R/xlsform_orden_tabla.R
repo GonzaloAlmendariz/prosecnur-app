@@ -13,13 +13,22 @@
 
 .OT_PUESTOS <- c("1ra", "2da", "3ra", "4ta", "5ta", "6ta", "7ma", "8va", "9na", "10ma")
 .OT_MAXIMO <- 10L
+# Textos que ve el encuestado (y la ayuda del papel), escritos por el analista (decisión de Gonzalo, 2026-12-03):
+# el motor no redacta ninguno. Un formulario sin ninguna de estas columnas es anterior a esa decisión y sus
+# rankings se leen con los textos de su trato (`.OT_TEXTOS`).
+.OT_COLUMNAS_TEXTO <- c(
+  "pulso_orden_msg_max", "pulso_orden_msg_sola", "pulso_orden_msg_repetido", "pulso_orden_pie",
+  "pulso_orden_ayuda_papel"
+)
 .OT_COLUMNAS_ORDEN <- c(
   "pulso_orden", "pulso_orden_max", "pulso_orden_otro", "pulso_orden_otro_texto",
-  "pulso_orden_sola", "pulso_orden_texto", "pulso_orden_trato"
+  "pulso_orden_sola", "pulso_orden_texto", "pulso_orden_trato", .OT_COLUMNAS_TEXTO
 )
 # Columnas que deciden si un bloque regenerado es el mismo que el leído.
 .OT_COLUMNAS_LOGICAS <- c("type", "name", "relevant", "constraint", "choice_filter",
                           "calculation", "appearance", "required")
+# Textos de los rankings anteriores al 2026-12-03, según `pulso_orden_trato`. Solo sirven para leer esos
+# formularios (sin columnas de texto) y para reconocer y separar los mensajes de un bloque importado.
 .OT_TEXTOS <- list(
   tu = list(
     otro_texto = "Escribe cuál:",
@@ -131,7 +140,7 @@
              nombre, fila)
 }
 
-.ot_spec <- function(survey, i, choices, ch_label_cols) {
+.ot_spec <- function(survey, i, choices, ch_label_cols, legado = FALSE) {
   x <- survey$name[i]
   tipo <- .ot_tipo_partes(survey$type[i])
   if (!identical(tipo$base, "select_multiple") || !nzchar(tipo$lista)) {
@@ -186,15 +195,27 @@
     }
   }
   trato <- .ot_trato(survey$pulso_orden_trato[i], x, i)
-  textos <- .OT_TEXTOS[[trato]]
   rotulos <- lapply(stats::setNames(ch_label_cols, ch_label_cols), function(col) {
     stats::setNames(as.character(opciones[[col]]), codigos)
   })
+  celda <- function(col) trimws(.ot_columna(survey, col)[i])
+  textos <- list(
+    instruccion = celda("pulso_orden_texto"), otro_texto = celda("pulso_orden_otro_texto"),
+    msg_max = celda("pulso_orden_msg_max"), msg_sola = celda("pulso_orden_msg_sola"),
+    repetido = celda("pulso_orden_msg_repetido"), pie = celda("pulso_orden_pie"),
+    ayuda_papel = celda("pulso_orden_ayuda_papel")
+  )
+  if (legado) {
+    # Formulario anterior a los textos del analista: los de su trato, como se exportaba antes.
+    viejos <- .OT_TEXTOS[[trato]]
+    for (k in c("instruccion", "otro_texto", "repetido", "pie", "ayuda_papel")) {
+      if (!nzchar(textos[[k]])) textos[[k]] <- viejos[[k]]
+    }
+  }
   list(
     nombre = x, fila = i, lista = lista, codigos = codigos, ordenables = ordenables,
-    otro = otro, sola = sola, n = n_max, trato = trato,
-    instruccion = if (nzchar(trimws(survey$pulso_orden_texto[i]))) survey$pulso_orden_texto[i] else textos$instruccion,
-    otro_texto = if (nzchar(trimws(survey$pulso_orden_otro_texto[i]))) survey$pulso_orden_otro_texto[i] else textos$otro_texto,
+    otro = otro, sola = sola, n = n_max, trato = trato, legado = isTRUE(legado),
+    instruccion = textos$instruccion, otro_texto = textos$otro_texto, textos = textos,
     rotulos = rotulos
   )
 }
@@ -268,6 +289,7 @@
   n <- sprintf("count-selected(${%s})", x)
   ref <- function(nm) sprintf("${%s}", nm)
   textos <- .OT_TEXTOS[[spec$trato]]
+  tx <- spec$textos
   con_otro <- nzchar(spec$otro)
   con_sola <- nzchar(spec$sola)
   principal <- .ot_col_principal(label_cols)
@@ -281,7 +303,13 @@
     partes <- character(0)
     if (spec$n < length(spec$ordenables)) partes <- c(partes, sprintf("count-selected(.) <= %d", spec$n))
     if (con_sola) partes <- c(partes, sprintf("not(selected(., '%s') and count-selected(.) > 1)", spec$sola))
-    if (length(partes)) {
+    if (length(partes) && !isTRUE(spec$legado)) {
+      sel$constraint <- paste(partes, collapse = " and ")
+      # Los mensajes del analista; vacíos, la restricción sale sin mensaje (la validación lo avisa).
+      trozos <- c(if (spec$n < length(spec$ordenables)) tx$msg_max, if (con_sola) tx$msg_sola)
+      trozos <- trozos[nzchar(trozos)]
+      if (length(trozos)) sel <- .ot_poner_textos(sel, msg_cols, paste(trozos, collapse = " "))
+    } else if (length(partes)) {
       sel$constraint <- paste(partes, collapse = " and ")
       sel <- .ot_poner_textos(sel, msg_cols, .ot_por_idioma(msg_cols, function(col) {
         trozos <- character(0)
@@ -300,8 +328,10 @@
 
   # 2. El texto de "Otro".
   if (con_otro) {
+    # Sin texto del analista, la pregunta del texto se rotula con la opción misma ("Otro"): no se inventa uno.
+    rotulo_texto <- if (nzchar(spec$otro_texto)) spec$otro_texto else .ot_por_idioma(label_cols, rotulo_otro)
     filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, "text", paste0(x, "_otro"),
-      label = spec$otro_texto, required = "yes", relevant = sprintf("selected(${%s}, '%s')", x, spec$otro))
+      label = rotulo_texto, required = "yes", relevant = sprintf("selected(${%s}, '%s')", x, spec$otro))
   }
 
   # 3. Lo marcado, una viñeta por lugar.
@@ -317,8 +347,11 @@
   }
 
   # 4 y 5. La instrucción y lo marcado, solo si marcó más de una.
-  filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, "note", paste0(x, "_nota"),
-    label = spec$instruccion, relevant = sprintf("%s > 1", n))
+  # Una nota sin texto no se escribe: pyxform rechaza una nota sin rótulo.
+  if (nzchar(spec$instruccion)) {
+    filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, "note", paste0(x, "_nota"),
+      label = spec$instruccion, relevant = sprintf("%s > 1", n))
+  }
   for (k in seq_len(spec$n)) {
     filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, "note", sprintf("%s_v%d", x, k),
       label = sprintf("${%s_m%d}", x, k), relevant = sprintf("%s > 1 and %s >= %d", n, n, k))
@@ -341,15 +374,17 @@
       .ot_por_idioma(label_cols, function(col) .ot_rotulo(spec, i, col, ch_label_cols))
     }
     filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, tipo_lugar, lugar(i),
-      label = rotulo, mensaje = textos$repetido, required = "yes",
+      label = rotulo, mensaje = if (nzchar(tx$repetido)) tx$repetido else NULL, required = "yes",
       relevant = sprintf("selected(${%s}, '%s')", x, i), choice_filter = filtro,
       appearance = "list-nolabel", constraint = restriccion)
   }
   filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, "end_group", paste0(x, "_orden"))
 
   # 10. El pie.
-  filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, "note", paste0(x, "_pie"),
-    label = textos$pie, relevant = sprintf("%s > 1", n))
+  if (nzchar(tx$pie)) {
+    filas[[length(filas) + 1L]] <- .ot_nueva(cols, label_cols, msg_cols, "note", paste0(x, "_pie"),
+      label = tx$pie, relevant = sprintf("%s > 1", n))
+  }
 
   # 11. Los puestos. El puesto de una opción es 1 más las opciones con un lugar
   # menor: no exige lugares consecutivos. Con una sola marcada, esa es la primera.
@@ -393,6 +428,7 @@ xlsform_orden_tabla_expandir <- function(survey, choices) {
     return(list(survey = .ot_quitar_columnas_orden(survey), choices = choices,
                 origen = seq_len(nrow(survey)), bloques = list()))
   }
+  legado <- !any(.OT_COLUMNAS_TEXTO %in% names(survey))
   survey <- .ot_asegurar(survey, c(.OT_COLUMNAS_LOGICAS, .OT_COLUMNAS_ORDEN))
   label_cols <- .ot_cols_idioma(names(survey), "label")
   if (!length(label_cols)) {
@@ -424,7 +460,7 @@ xlsform_orden_tabla_expandir <- function(survey, choices) {
       origen <- c(origen, i)
       next
     }
-    spec <- .ot_spec(survey, i, choices, ch_label_cols)
+    spec <- .ot_spec(survey, i, choices, ch_label_cols, legado = legado)
     lugares <- .ot_lista_lugares(choices, spec$n, ch_label_cols)
     choices <- lugares$choices
     filas <- .ot_generar(spec, survey[i, , drop = FALSE], cols_salida, label_cols, msg_cols,
@@ -520,6 +556,10 @@ xlsform_orden_tabla_reconocer <- function(survey, choices = NULL) {
   principal <- .ot_col_principal(label_cols)
   texto <- function(r) if (is.na(principal)) "" else survey[[principal]][r]
   msg_cols <- .ot_cols_idioma(names(survey), "constraint_message")
+  msg_principal <- if (length(msg_cols)) {
+    plana <- msg_cols[tolower(msg_cols) == "constraint_message"]
+    if (length(plana)) plana[[1]] else msg_cols[[1]]
+  } else NA_character_
   bloques <- list()
   grupos <- which(base == "begin_group" & grepl("_orden$", nombres) &
                     grepl("field-list", tolower(survey$appearance), fixed = TRUE))
@@ -592,7 +632,9 @@ xlsform_orden_tabla_reconocer <- function(survey, choices = NULL) {
       textos = list(
         instruccion = if (length(fila_nota)) texto(fila_nota[1]) else "",
         otro_texto = if (length(fila_otro)) texto(fila_otro[1]) else "",
-        pie = if (length(fila_pie)) texto(fila_pie[1]) else ""
+        pie = if (length(fila_pie)) texto(fila_pie[1]) else "",
+        msg_sel = if (is.na(msg_principal)) "" else trimws(survey[[msg_principal]][r0]),
+        repetido = if (is.na(msg_principal) || !length(lugares)) "" else trimws(survey[[msg_principal]][lugares[[1]]])
       ),
       analizables = analizables, auxiliares = auxiliares,
       puestos = nm_bloque[grepl(puestos_rx, nm_bloque)],
@@ -631,10 +673,40 @@ xlsform_orden_tabla_reconocer <- function(survey, choices = NULL) {
   fila$pulso_orden <- "tabla"
   fila$pulso_orden_max <- if (b$n < length(b$ordenables)) as.character(b$n) else ""
   fila$pulso_orden_otro <- b$otro
-  fila$pulso_orden_otro_texto <- if (identical(trimws(b$textos$otro_texto), textos$otro_texto)) "" else b$textos$otro_texto
   fila$pulso_orden_sola <- b$sola
-  fila$pulso_orden_texto <- if (identical(trimws(b$textos$instruccion), textos$instruccion)) "" else b$textos$instruccion
-  fila$pulso_orden_trato <- b$trato
+  # Los textos leídos quedan tal cual en sus columnas: reexportar da las mismas filas (2026-12-03).
+  fila$pulso_orden_otro_texto <- b$textos$otro_texto
+  fila$pulso_orden_texto <- b$textos$instruccion
+  fila$pulso_orden_msg_repetido <- b$textos$repetido %||% ""
+  fila$pulso_orden_pie <- b$textos$pie
+  fila$pulso_orden_ayuda_papel <- ""
+  fila$pulso_orden_trato <- ""
+  # El mensaje de la selección junta el del máximo y el de la opción que se marca sola. Si es el de siempre se
+  # separa; si no, va entero al del máximo (o al de la sola, si solo hay esa) y se regenera igual.
+  msg <- b$textos$msg_sel %||% ""
+  con_max <- b$n < length(b$ordenables)
+  con_sola <- nzchar(b$sola)
+  fila$pulso_orden_msg_max <- ""
+  fila$pulso_orden_msg_sola <- ""
+  if (con_max && con_sola) {
+    rot_sola <- {
+      ops <- choices[trimws(choices$list_name) == b$lista & trimws(choices$name) == b$sola, , drop = FALSE]
+      lc <- .ot_col_principal(.ot_cols_idioma(names(choices), "label"))
+      if (nrow(ops) && !is.na(lc)) ops[[lc]][1] else b$sola
+    }
+    hasta <- sprintf(textos$hasta, b$n, if (b$n == 1L) "opción" else "opciones")
+    sola_txt <- sprintf(textos$sola, rot_sola)
+    if (identical(msg, paste(hasta, sola_txt))) {
+      fila$pulso_orden_msg_max <- hasta
+      fila$pulso_orden_msg_sola <- sola_txt
+    } else {
+      fila$pulso_orden_msg_max <- msg
+    }
+  } else if (con_max) {
+    fila$pulso_orden_msg_max <- msg
+  } else if (con_sola) {
+    fila$pulso_orden_msg_sola <- msg
+  }
   # La restricción de la selección queda en la fila compacta solo si no es la
   # que el motor generaría con los mismos datos (con su mismo mensaje).
   sin <- fila
@@ -716,6 +788,33 @@ xlsform_orden_tabla_contraer <- function(survey, choices) {
 
 # ---- Validación del editor ---------------------------------------------------
 
+# Textos que el encuestado vería y el analista dejó vacíos: el motor no los inventa, así que se avisa con la causa
+# (decisión de Gonzalo, 2026-12-03). Es un aviso, no un error: el formulario sigue siendo válido.
+.ot_avisos_textos <- function(bloques) {
+  out <- list()
+  for (b in bloques) {
+    if (isTRUE(b$legado)) next
+    tx <- b$textos
+    faltan <- c(
+      instruccion = "la instrucción para ordenar",
+      repetido = "el mensaje que ve el encuestado si repite un lugar",
+      pie = "la nota al pie de la tabla",
+      msg_max = if (b$n < length(b$ordenables)) "el mensaje que ve el encuestado si marca más de la cuenta",
+      msg_sola = if (nzchar(b$sola)) "el mensaje que ve el encuestado si marca otra junto a la que va sola",
+      otro_texto = if (nzchar(b$otro)) "la pregunta del texto de la opción con texto"
+    )
+    for (k in names(faltan)) {
+      if (nzchar(tx[[k]] %||% "")) next
+      out[[length(out) + 1L]] <- .xlsform_editor_diag(
+        id = sprintf("orden-tabla-texto-%d-%s", b$fila - 1L, k), level = "warn",
+        title = sprintf("El ranking %s no tiene %s", b$nombre, faltan[[k]]),
+        detail = "La app no redacta ese texto: se escribe en la ficha del ranking. Sin él, la fila sale sin ese texto.",
+        row_index = b$fila - 1L)
+    }
+  }
+  out
+}
+
 #' Diagnósticos del editor sobre el survey expandido
 #'
 #' Valida el survey ya expandido, para que `${pX_otro}` y `${pX_1ra}` existan,
@@ -742,7 +841,7 @@ xlsform_orden_tabla_validar <- function(survey, choices, settings, validar = xls
       title = "Ranking", detail = conditionMessage(exp), row_index = fila)
     return(c(list(diag), resto))
   }
-  diagnosticos <- validar(exp$survey, exp$choices, settings)
+  diagnosticos <- c(.ot_avisos_textos(exp$bloques), validar(exp$survey, exp$choices, settings))
   if (!length(exp$bloques)) return(diagnosticos)
   # Las filas que genera el motor no son del usuario: sus avisos (el validador
   # no interpreta `.` ni `name` de un filtro de lista) no se muestran. La fila

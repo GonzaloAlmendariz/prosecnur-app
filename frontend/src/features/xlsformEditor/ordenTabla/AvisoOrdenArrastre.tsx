@@ -9,7 +9,7 @@ import { nombresGenerados, type ConfigOrdenTabla } from "./modeloOrdenTabla";
 import "./ordenTabla.css";
 
 const SIN_REFERENCIAS = { etiquetaDe: () => undefined };
-const BASE: ConfigOrdenTabla = { maximo: null, otro: "", otroTexto: "", sola: "", texto: "", trato: "tu" };
+const BASE: ConfigOrdenTabla = { maximo: null, otro: "", otroTexto: "", sola: "", texto: "", trato: "tu", msgMax: "", msgSola: "", msgRepetido: "", pie: "", ayudaPapel: "" };
 
 /** "a", "a y b", "a, b y c". */
 function enumerar(xs: readonly string[]): string {

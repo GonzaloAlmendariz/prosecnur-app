@@ -113,11 +113,9 @@ describe("alta y cambio de tipo", () => {
     expect(getCell(d.survey, p9, "pulso_orden")).toBe("");
   });
 
-  test('el interruptor "Tratar de usted" escribe el trato', () => {
-    const campo = vi.fn();
-    montar(workbookDelCaso(), "p2", { campo });
-    pulsar(document.querySelector("[role='switch'][aria-labelledby]") ?? [...document.querySelectorAll("[role='switch']")].at(-1));
-    expect(campo).toHaveBeenCalledWith("pulso_orden_trato", "usted");
+  test("la ficha no tiene interruptor de trato (decisión de Gonzalo, 2026-12-03)", () => {
+    montar(workbookDelCaso(), "p2", { campo: vi.fn() });
+    expect(document.body.textContent).not.toContain("Tratar de usted");
   });
 });
 

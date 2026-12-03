@@ -19,7 +19,7 @@ export function TablaLugares({ filas, columnas, instruccion, impreso, sangria }:
   const clase = ["xfot-tabla", impreso ? "is-imp" : "", sangria ? "is-sangria" : ""].filter(Boolean).join(" ");
   return (
     <figure className={clase} aria-label={`Tabla de lugares: ${filas.length} opciones y ${columnas} lugares`}>
-      <figcaption className="xfot-tabla__ins">{instruccion}</figcaption>
+      {instruccion ? <figcaption className="xfot-tabla__ins">{instruccion}</figcaption> : null}
       <div className="xfot-tabla__marco">
         <div className="xfot-tabla__rejilla" style={{ "--xfot-lugares": columnas } as CSSProperties} aria-hidden="true">
           <div className="xfot-tabla__fila is-cab">

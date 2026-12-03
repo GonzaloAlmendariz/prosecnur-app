@@ -6,7 +6,7 @@
 import { parseType } from "../parsing/parseType";
 import { deleteRow, rowToRecord } from "../parsing/sheetUtils";
 import type { XlsformEditorWorkbook } from "../types";
-import { COLUMNAS_ORDEN, MAXIMO_LUGARES, otroTextoPorDefecto, textoPorDefecto, type Trato } from "./modeloOrdenTabla";
+import { COLUMNAS_ORDEN, MAXIMO_LUGARES, TEXTOS_ANTERIORES, type Trato } from "./modeloOrdenTabla";
 import type { RankingExpandido } from "./rankingExpandido";
 
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -64,21 +64,47 @@ export function contraerRanking(wb: XlsformEditorWorkbook, r: RankingExpandido):
   const sinEspacios = (s: string) => s.replace(/\s+/g, " ").trim();
   const quitarRestriccion = sinEspacios(sel.constraint ?? "") === generada;
 
+  // Los textos leídos quedan tal cual en sus columnas, sin trato: reexportar da las mismas filas (2026-12-03).
+  const mensaje = (i: number | undefined) => (i == null ? "" : (rowToRecord(survey, i).constraint_message ?? "").trim());
+  const msgSel = (sel.constraint_message ?? "").trim();
+  const viejos = TEXTOS_ANTERIORES[trato];
+  const rotuloSola = (() => {
+    for (let k = 0; k < wb.choices.rows.length; k++) {
+      const c = rowToRecord(wb.choices, k);
+      if ((c.list_name ?? "").trim() === r.lista && (c.name ?? "").trim() === sola) return (c.label ?? "").trim() || sola;
+    }
+    return sola;
+  })();
+  let msgMax = "";
+  let msgSola = "";
+  if (maximo && sola) {
+    const hasta = viejos.hasta(Number(maximo));
+    const soloEsa = viejos.sola(rotuloSola);
+    if (msgSel === `${hasta} ${soloEsa}`) { msgMax = hasta; msgSola = soloEsa; } else msgMax = msgSel;
+  } else if (maximo) msgMax = msgSel;
+  else if (sola) msgSola = msgSel;
   const valores: Record<string, string> = {
     [COLUMNAS_ORDEN.metodo]: "tabla",
     [COLUMNAS_ORDEN.maximo]: maximo,
     [COLUMNAS_ORDEN.otro]: otro,
-    [COLUMNAS_ORDEN.otroTexto]: otroTexto === otroTextoPorDefecto(trato) ? "" : otroTexto,
+    [COLUMNAS_ORDEN.otroTexto]: otroTexto,
     [COLUMNAS_ORDEN.sola]: sola,
-    [COLUMNAS_ORDEN.texto]: instruccion === textoPorDefecto(trato) ? "" : instruccion,
-    [COLUMNAS_ORDEN.trato]: trato === "usted" ? "usted" : "",
+    [COLUMNAS_ORDEN.texto]: instruccion,
+    [COLUMNAS_ORDEN.trato]: "",
+    [COLUMNAS_ORDEN.msgMax]: msgMax,
+    [COLUMNAS_ORDEN.msgSola]: msgSola,
+    [COLUMNAS_ORDEN.msgRepetido]: mensaje(r.filasLugar[0]),
+    [COLUMNAS_ORDEN.pie]: texto(fila(`${r.nombre}_pie`)),
+    [COLUMNAS_ORDEN.ayudaPapel]: "",
   };
   if (quitarRestriccion) {
     valores.constraint = "";
     for (const c of survey.columns) if (c.startsWith("constraint_message")) valores[c] = "";
   }
+  const nuevas: string[] = [COLUMNAS_ORDEN.msgMax, COLUMNAS_ORDEN.msgSola, COLUMNAS_ORDEN.msgRepetido, COLUMNAS_ORDEN.pie, COLUMNAS_ORDEN.ayudaPapel];
   for (const [col, valor] of Object.entries(valores)) {
-    if (!valor && !survey.columns.includes(col)) continue;
+    // Las columnas de texto se crean aunque queden vacías: marcan que el formulario ya no es anterior.
+    if (!valor && !survey.columns.includes(col) && !nuevas.includes(col)) continue;
     let i = survey.columns.indexOf(col);
     if (i < 0) {
       survey.columns.push(col);

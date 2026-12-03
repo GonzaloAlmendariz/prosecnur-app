@@ -232,9 +232,12 @@ test_that("contraer devuelve la fila compacta del caso y quita las listas de lug
   expect_identical(c2$contraidos, c("p2", "p9"))
   expect_identical(c2$survey$name, c("acepta", "p2", "p9", "p10"))
   original <- .ot_caso_df("survey")
-  for (col in c("type", "name", "label", "constraint", .OT_COLUMNAS_ORDEN)) {
+  for (col in c("type", "name", "label", "constraint", "pulso_orden", "pulso_orden_max", "pulso_orden_otro", "pulso_orden_sola")) {
     expect_identical(c2$survey[[col]], original[[col]], label = col)
   }
+  # Desde 2026-12-03 los textos leídos quedan explícitos en sus columnas, sin trato (decisión de Gonzalo).
+  expect_identical(c2$survey$pulso_orden_msg_repetido[c2$survey$name == "p9"], "Ese lugar ya lo tiene otra opción. Elija uno distinto para cada una.")
+  expect_identical(unique(c2$survey$pulso_orden_trato), "")
   expect_false(any(c2$choices$list_name %in% c("lugares3", "lugares4")))
   # Ida y vuelta: expandir lo contraído da lo mismo.
   again <- xlsform_orden_tabla_expandir(c2$survey, c2$choices)
@@ -451,4 +454,67 @@ test_that("un ranking sin opciones es un aviso, no dos errores", {
   expect_identical(de_la_fila[[1]]$level, "warn")
   expect_identical(de_la_fila[[1]]$title, "Ranking sin opciones")
   expect_no_match(de_la_fila[[1]]$detail, "choices")
+})
+
+# ---- Textos del analista (decisión de Gonzalo, 2026-12-03) --------------------
+# Mata: un motor que redacta la instrucción y los mensajes por su cuenta, un interruptor de trato, y un ranking
+# importado que al reexportarse cambia sus textos.
+
+.ot_nuevo <- function(textos = list()) {
+  s <- data.frame(type = c("text", "select_multiple medios"), name = c("p1", "p2"), label = c("Uno", "¿Qué medios usa?"),
+                  pulso_orden = c("", "tabla"), pulso_orden_max = c("", "2"), pulso_orden_otro = c("", ""),
+                  pulso_orden_sola = c("", "9"), stringsAsFactors = FALSE)
+  for (col in .OT_COLUMNAS_TEXTO) s[[col]] <- c("", textos[[col]] %||% "")
+  s$pulso_orden_texto <- c("", textos$pulso_orden_texto %||% "")
+  ch <- data.frame(list_name = "medios", name = c("1", "2", "3", "9"),
+                   label = c("Radio", "Televisión", "Prensa", "Ninguno"), stringsAsFactors = FALSE)
+  list(survey = s, choices = ch)
+}
+
+test_that("sin textos del analista no se redacta ninguno y la validación avisa cada uno", {
+  caso <- .ot_nuevo()
+  exp <- xlsform_orden_tabla_expandir(caso$survey, caso$choices)
+  s <- exp$survey
+  expect_false(any(c("p2_nota", "p2_pie") %in% s$name))
+  expect_true(nzchar(s$constraint[s$name == "p2"]))
+  expect_identical(s$constraint_message[s$name == "p2"], "")
+  expect_true(all(s$constraint_message[grepl("^p2_l", s$name)] == ""))
+  diags <- xlsform_orden_tabla_validar(caso$survey, caso$choices, data.frame(form_title = "x", form_id = "x"),
+                                       validar = function(...) list())
+  titulos <- vapply(diags, `[[`, "", "title")
+  expect_true("El ranking p2 no tiene el mensaje que ve el encuestado si repite un lugar" %in% titulos)
+  expect_true(all(vapply(diags, `[[`, "", "level") == "warn"))
+  expect_length(diags, 5L)
+})
+
+test_that("con los textos del analista salen tal cual, sin trato", {
+  caso <- .ot_nuevo(list(pulso_orden_texto = "Ordene del que más usa al que menos:", pulso_orden_msg_max = "Hasta 2.",
+                         pulso_orden_msg_sola = "Ninguno va solo.", pulso_orden_msg_repetido = "Lugar repetido.",
+                         pulso_orden_pie = "Un lugar por medio."))
+  s <- xlsform_orden_tabla_expandir(caso$survey, caso$choices)$survey
+  expect_identical(s$label[s$name == "p2_nota"], "Ordene del que más usa al que menos:")
+  expect_identical(s$constraint_message[s$name == "p2"], "Hasta 2. Ninguno va solo.")
+  expect_identical(unique(s$constraint_message[grepl("^p2_l", s$name)]), "Lugar repetido.")
+  expect_identical(s$label[s$name == "p2_pie"], "Un lugar por medio.")
+})
+
+test_that("un ranking importado en tú con textos propios se reexporta idéntico", {
+  caso <- .ot_nuevo(list(pulso_orden_texto = "Ordena tus medios, del que más usas:", pulso_orden_msg_max = "Marca hasta dos, porfa.",
+                         pulso_orden_msg_sola = "Si no usas ninguno, marca solo esa.", pulso_orden_msg_repetido = "Ese puesto ya lo usaste.",
+                         pulso_orden_pie = "Cada puesto una vez."))
+  original <- xlsform_orden_tabla_expandir(caso$survey, caso$choices)
+  c2 <- xlsform_orden_tabla_contraer(original$survey, original$choices)
+  expect_identical(c2$contraidos, "p2")
+  again <- xlsform_orden_tabla_expandir(c2$survey, c2$choices)
+  expect_identical(again$survey, original$survey)
+})
+
+test_that("un formulario anterior, sin columnas de texto, conserva los textos de su trato", {
+  caso <- .ot_nuevo()
+  caso$survey <- caso$survey[, setdiff(names(caso$survey), c(.OT_COLUMNAS_TEXTO, "pulso_orden_texto")), drop = FALSE]
+  caso$survey$pulso_orden_trato <- c("", "usted")
+  s <- xlsform_orden_tabla_expandir(caso$survey, caso$choices)$survey
+  expect_identical(s$label[s$name == "p2_nota"], "Por favor, ordene las opciones que marcó:")
+  expect_identical(s$label[s$name == "p2_pie"], "Use cada lugar una sola vez.")
+  expect_match(s$constraint_message[s$name == "p2"], "^Solo puede marcar hasta 2 opciones\\.")
 })

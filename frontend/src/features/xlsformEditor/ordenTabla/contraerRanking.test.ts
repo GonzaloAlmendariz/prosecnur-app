@@ -17,7 +17,8 @@ describe("editar un ranking escrito fila por fila", () => {
     expect(nombres(wb)).toEqual(["edad", "p2", "p3"]);
     const cfg = leerConfigOrden(rowToRecord(wb.survey, 1));
     // 3 lugares para 3 opciones: sin máximo. "88" pide texto; la instrucción no es la del motor y se conserva.
-    expect(cfg).toEqual({ maximo: null, otro: "88", otroTexto: "¿Qué otro medio?", sola: "", texto: "Ordene los medios que marcó:", trato: "tu" });
+    // Desde 2026-12-03 los textos leídos quedan explícitos y sin trato (decisión de Gonzalo).
+    expect(cfg).toMatchObject({ maximo: null, otro: "88", otroTexto: "¿Qué otro medio?", sola: "", texto: "Ordene los medios que marcó:", trato: "tu" });
     expect(leerRankingsExpandidos(wb)).toEqual([]);
     expect(wb.choices.rows.some((f) => f[0] === "lugares3")).toBe(false);
   });

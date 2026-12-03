@@ -43,14 +43,14 @@ describe("ficha de Ordenar opciones", () => {
     expect(p2).not.toContain("Cómo se ordena");
   });
 
-  test("los campos de la tabla a la vista, con el trato como interruptor", () => {
-    for (const r of ["Tabla de lugares", "Máximo a marcar", "Opción que se marca sola", "Opción con texto", "Pregunta del texto", "Instrucción para ordenar", "Tratar de usted"]) expect(p2).toContain(r);
-    expect(p2).toMatch(/role="switch"[^>]*aria-checked="false"/);
-    expect(p9).toMatch(/role="switch"[^>]*aria-checked="true"/);
+  // Decisión de Gonzalo (2026-12-03): sin interruptor de trato y sin textos por defecto; el ejemplo va en gris.
+  test("los campos de la tabla a la vista, sin interruptor de trato", () => {
+    for (const r of ["Tabla de lugares", "Máximo a marcar", "Opción que se marca sola", "Opción con texto", "Pregunta del texto", "Instrucción para ordenar", "Mensaje si repite un lugar", "Nota al pie de la tabla"]) expect(p2).toContain(r);
+    expect(p2).not.toContain("Tratar de usted");
     expect(p2).not.toMatch(/type="checkbox"/);
-    // Sin opción con texto no se pide su pregunta; el defecto de la instrucción se ve como placeholder con su trato.
+    // Sin opción con texto no se pide su pregunta; la instrucción vacía muestra un ejemplo, no un defecto.
     expect(p9).not.toContain("Pregunta del texto");
-    expect(p9).toContain('placeholder="Por favor, ordene las opciones que marcó:"');
+    expect(p9).toContain('placeholder="Ej. Por favor, ordene las opciones que marcó:"');
     // El editor de la lista de siempre sigue en Respuesta.
     expect(p2).toContain('aria-label="Opciones de canales"');
   });

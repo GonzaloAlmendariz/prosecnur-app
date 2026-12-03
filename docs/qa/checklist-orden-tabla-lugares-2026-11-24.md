@@ -24,6 +24,7 @@ funciona (probado en Enketo, servidor EU, 2026-11-24). Plan aprobado por Gonzalo
 | 11 | Editor: vista previa con la selección y la tabla de lugares | simulador y vista previa | pendiente |
 | 12 | Editor: otras preguntas pueden citar `${pX_otro}` y `${pX_1ra}` sin aviso de variable inexistente | diagnósticos del front y `/validate` | pendiente |
 | 13 | testthat del motor y vitest del editor, con un caso compartido | `api/tests/testthat/fixtures/orden_tabla_caso.json` | pendiente |
+| 14 | Textos del analista, sin trato ni textos por defecto (decisión de Gonzalo, 2026-12-03; ver "Textos del encuestado") | motor, ficha, `migrarTextosOrden` y avisos de `/validate` | hecho |
 
 ## Contrato del bloque
 
@@ -40,8 +41,29 @@ exportado:
 | `pulso_orden_otro` | código de la opción que pide texto | ninguna |
 | `pulso_orden_otro_texto` | rótulo de la pregunta de texto `pX_otro` | "Escribe cuál:" / "Escriba cuál:" |
 | `pulso_orden_sola` | código de la opción que se marca sola (no entra a la tabla) | ninguna |
-| `pulso_orden_texto` | instrucción que encabeza el orden | "Por favor, ordena las opciones que marcaste:" / "Por favor, ordene las opciones que marcó:" |
-| `pulso_orden_trato` | `tu` o `usted` | `tu` |
+| `pulso_orden_texto` | instrucción que encabeza el orden (nota `pX_nota`) | vacío: sin nota |
+| `pulso_orden_msg_max` | mensaje si marca más del máximo | vacío |
+| `pulso_orden_msg_sola` | mensaje si marca otra junto a la que va sola | vacío |
+| `pulso_orden_msg_repetido` | mensaje si repite un lugar (cada `pX_l<i>`) | vacío: sin mensaje |
+| `pulso_orden_pie` | nota al pie de la tabla (`pX_pie`) | vacío: sin nota |
+| `pulso_orden_ayuda_papel` | ayuda de la matriz en el Word y el PDF | vacío |
+| `pulso_orden_trato` | `tu` o `usted`; solo se lee en formularios anteriores al 2026-12-03 | (no se escribe) |
+
+### Textos del encuestado (decisión de Gonzalo, 2026-12-03)
+
+"No me parece limpio tener un switch de trato" y "los ranking deben permitir que el analista los defina, no redactar
+cosas por defecto". Desde esa fecha:
+
+- La ficha no tiene interruptor de trato. Los siete textos son campos vacíos con un ejemplo en gris que no se guarda.
+- El motor no redacta ninguno. Un texto vacío sale vacío: sin `pX_nota` ni `pX_pie`, sin `constraint_message`, y la
+  pregunta `pX_otro` se rotula con la opción misma. `/validate` avisa cada texto faltante con su causa ("El ranking p2
+  no tiene el mensaje que ve el encuestado si repite un lugar"); es un aviso, no un error.
+- Un formulario sin ninguna de las cinco columnas `pulso_orden_msg_*`, `_pie`, `_ayuda_papel` es anterior: el editor le
+  escribe una vez los textos de su trato al abrirlo (`migrarTextosOrden`) y el motor, si llega sin abrir, los usa al
+  exportar. Así se exporta igual que antes.
+- Al contraer un bloque importado, los textos leídos quedan tal cual en sus columnas y la reexportación es idéntica
+  (test "un ranking importado en tú con textos propios se reexporta idéntico"). El mensaje de la selección se separa
+  en máximo y opción que va sola si es el de siempre; si no, va entero al del máximo.
 
 El `rank` nativo no se ofrece en el editor: "Ordenar opciones" siempre es esta forma. Un `rank` que llegue en un formulario importado se lee tal cual y se ofrece convertirlo.
 
@@ -53,23 +75,23 @@ de ordenables. `n` abrevia `count-selected(${pX})`. Si el formulario declara idi
 
 1. `select_multiple <lista>` `pX`. `constraint`: si la fila compacta ya trae una, se respeta; si no, `count-selected(.) <= N`
    (se omite cuando N es igual al número de ordenables), con `and not(selected(., 'S') and count-selected(.) > 1)` si
-   hay opción que se marca sola `S`. Mensaje: "Solo puedes marcar hasta N opciones." y, con `S`, "Si marcas "<rótulo
-   de S>", no marques ninguna otra." (versión de usted: "puede", "marca", "marque").
+   hay opción que se marca sola `S`. Mensaje: `pulso_orden_msg_max` y, con `S`, `pulso_orden_msg_sola`, unidos por un
+   espacio; vacíos, sin mensaje (antes del 2026-12-03: "Solo puedes marcar hasta N opciones." y "Si marcas…").
 2. Si hay "Otro" `O`: `text` `pX_otro`, `required = yes`, `relevant = selected(${pX}, 'O')`.
 3. `calculate` `pX_m1`…`pX_mN`: `if(n >= k, concat('• ', R(k-1)), '')`, con `R(j) = jr:choice-name(selected-at(${pX}, j), '${pX}')`
    y, si hay `O`, `if(selected-at(${pX}, j) = 'O', concat('<rótulo de O>: ', ${pX_otro}), …)`. El rótulo de `O` es su
    etiqueta sin el paréntesis final ("Otro (especificar)" pasa a "Otro").
-4. `note` `pX_nota` con la instrucción, `relevant = n > 1`.
+4. `note` `pX_nota` con la instrucción, `relevant = n > 1`; sin instrucción, la fila no se escribe.
 5. `note` `pX_v1`…`pX_vN` con `label = ${pX_mk}`, `relevant = n > 1 and n >= k`.
 6. `begin_group` `pX_orden`, `appearance = field-list`, `relevant = n > 1`, sin rótulo. No es `table-list`: pyxform
    rechaza `choice_filter` dentro de `table-list`.
 7. `select_one lugaresN` `pX_cab`, rótulo de un espacio duro, `appearance = label`, `choice_filter = name <= n`.
 8. Por cada ordenable de código `i`: `select_one lugaresN` `pX_l<i>`, rótulo = etiqueta de la opción (o
    "<rótulo de O>: ${pX_otro}"), `required = yes`, `relevant = selected(${pX}, 'i')`, `choice_filter = name <= n`,
-   `appearance = list-nolabel`, `constraint = . <= n and . != ${pX_l<j>} …` (todas las demás filas), mensaje "Ese lugar
-   ya lo tiene otra opción. Elige uno distinto para cada una." (usted: "Elija").
+   `appearance = list-nolabel`, `constraint = . <= n and . != ${pX_l<j>} …` (todas las demás filas), mensaje
+   `pulso_orden_msg_repetido` (vacío: sin mensaje).
 9. `end_group` `pX_orden`.
-10. `note` `pX_pie` "Usa cada lugar una sola vez." (usted: "Use"), `relevant = n > 1`.
+10. `note` `pX_pie` con `pulso_orden_pie`, `relevant = n > 1`; sin texto, la fila no se escribe.
 11. `calculate` `pX_1ra`, `pX_2da`, `pX_3ra`, `pX_4ta`, `pX_5ta`, `pX_6ta`, `pX_7ma`, `pX_8va`, `pX_9na`, `pX_10ma` (hasta N):
     el puesto de una opción es `1 + Σ if(${pX_lj} != '' and ${pX_lj} < ${pX_li}, 1, 0)`; `pX_<k>` es
     `concat(if(${pX_li} != '' and puesto(i) = k, 'i', '') …)`; el primero vale `if(n = 1, selected-at(${pX}, 0), …)` y

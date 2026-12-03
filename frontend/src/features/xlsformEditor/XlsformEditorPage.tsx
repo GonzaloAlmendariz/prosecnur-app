@@ -194,7 +194,7 @@ import {
 import { SurveyOutline, type AvisoFila } from "./outline/SurveyOutline";
 import { TIPOS_INSERTABLES } from "./outline/tiposInsertables";
 import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
-import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden } from "./ordenTabla/modeloOrdenTabla";
+import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden, migrarTextosOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
 import { PARAMETROS_ESCALA, codigoNuevo, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
@@ -1270,6 +1270,8 @@ export default function XlsformEditorPage() {
       persistence.flush();
       const formId = opts?.formId ?? newFormId();
       const loadedWorkbook = cloneWorkbook(next);
+      // Rankings de un formulario anterior al 2026-12-03: sus textos de siempre pasan una vez a columnas propias.
+      migrarTextosOrden(loadedWorkbook);
       dispatch({ type: "LOAD_FORM", formId, workbook: loadedWorkbook });
       setSource(nextSource);
       cerrarExportXlsform();

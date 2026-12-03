@@ -9,7 +9,6 @@ import type { BuilderNode, ChoiceItem } from "../../types";
 import { aparienciaActiva, tieneOpciones } from "./modeloFicha";
 import { TablaDeLaPregunta } from "../../ordenTabla/TablaDeLaPregunta";
 import { TablaLugares } from "../../ordenTabla/TablaLugares";
-import { textoPorDefecto } from "../../ordenTabla/modeloOrdenTabla";
 import { rotuloOpcion } from "../../ordenTabla/BloqueOrdenTabla";
 
 /** Sólo una lista muy larga (un país, un distrito) se corta; el resto se ve entero. */
@@ -73,7 +72,7 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
           <TablaLugares
             filas={choices.filter((c) => node.rankingExpandido!.ordenables.includes(c.name.trim())).map((c) => ({ clave: `${c.rowIndex}`, rotulo: rotuloOpcion(c) }))}
             columnas={node.rankingExpandido.lugares}
-            instruccion={textoPorDefecto("usted")}
+            instruccion=""
             impreso={imp}
             sangria
           />

@@ -20,8 +20,20 @@ export const COLUMNAS_ORDEN = {
   otroTexto: "pulso_orden_otro_texto",
   sola: "pulso_orden_sola",
   texto: "pulso_orden_texto",
+  /** Solo se lee: un formulario anterior al 2026-12-03 sin columnas de texto toma los de su trato una vez. */
   trato: "pulso_orden_trato",
+  msgMax: "pulso_orden_msg_max",
+  msgSola: "pulso_orden_msg_sola",
+  msgRepetido: "pulso_orden_msg_repetido",
+  pie: "pulso_orden_pie",
+  ayudaPapel: "pulso_orden_ayuda_papel",
 } as const;
+
+/** Textos que escribe el analista; el motor no redacta ninguno (decisión de Gonzalo, 2026-12-03). */
+export const CAMPOS_TEXTO_ORDEN = ["texto", "otroTexto", "msgMax", "msgSola", "msgRepetido", "pie", "ayudaPapel"] as const;
+export type CampoTextoOrden = (typeof CAMPOS_TEXTO_ORDEN)[number];
+/** Columnas cuya presencia distingue un formulario con textos del analista de uno anterior. */
+const COLUMNAS_TEXTO_NUEVAS = [COLUMNAS_ORDEN.msgMax, COLUMNAS_ORDEN.msgSola, COLUMNAS_ORDEN.msgRepetido, COLUMNAS_ORDEN.pie, COLUMNAS_ORDEN.ayudaPapel];
 
 export type CampoOrden = Exclude<keyof typeof COLUMNAS_ORDEN, "metodo">;
 export type Trato = "tu" | "usted";
@@ -36,19 +48,49 @@ export type ConfigOrdenTabla = {
   sola: string;
   texto: string;
   trato: Trato;
+  msgMax: string;
+  msgSola: string;
+  msgRepetido: string;
+  pie: string;
+  ayudaPapel: string;
 };
 
 export const MAXIMO_LUGARES = 10;
 export const SUFIJOS_PUESTO = ["1ra", "2da", "3ra", "4ta", "5ta", "6ta", "7ma", "8va", "9na", "10ma"] as const;
 
-const TEXTO_DEFECTO: Readonly<Record<Trato, string>> = {
-  tu: "Por favor, ordena las opciones que marcaste:",
-  usted: "Por favor, ordene las opciones que marcó:",
+/** Ejemplos que la ficha muestra en gris; nunca se escriben en el XLSForm. */
+export const EJEMPLOS_ORDEN: Readonly<Record<CampoTextoOrden, string>> = {
+  texto: "Ej. Por favor, ordene las opciones que marcó:",
+  otroTexto: "Ej. Escriba cuál:",
+  msgMax: "Ej. Solo puede marcar hasta 3 opciones.",
+  msgSola: "Ej. Si marca \"Ninguno\", no marque otra.",
+  msgRepetido: "Ej. Ese lugar ya lo tiene otra opción. Elija uno distinto.",
+  pie: "Ej. Use cada lugar una sola vez.",
+  ayudaPapel: "Ej. Solo si marcó más de una opción.",
 };
-const OTRO_TEXTO_DEFECTO: Readonly<Record<Trato, string>> = { tu: "Escribe cuál:", usted: "Escriba cuál:" };
 
-export const textoPorDefecto = (trato: Trato) => TEXTO_DEFECTO[trato];
-export const otroTextoPorDefecto = (trato: Trato) => OTRO_TEXTO_DEFECTO[trato];
+/** Textos de los rankings anteriores al 2026-12-03 según su trato. Solo para migrarlos y separar mensajes leídos;
+ *  los mismos que `.OT_TEXTOS` de api/R/xlsform_orden_tabla.R. */
+export const TEXTOS_ANTERIORES: Readonly<Record<Trato, { texto: string; otroTexto: string; hasta: (n: number) => string; sola: (rotulo: string) => string; msgRepetido: string; pie: string; ayudaPapel: string }>> = {
+  tu: {
+    texto: "Por favor, ordena las opciones que marcaste:",
+    otroTexto: "Escribe cuál:",
+    hasta: (n) => `Solo puedes marcar hasta ${n} ${n === 1 ? "opción" : "opciones"}.`,
+    sola: (r) => `Si marcas "${r}", no marques ninguna otra.`,
+    msgRepetido: "Ese lugar ya lo tiene otra opción. Elige uno distinto para cada una.",
+    pie: "Usa cada lugar una sola vez.",
+    ayudaPapel: "Solo si marcaste más de una opción.",
+  },
+  usted: {
+    texto: "Por favor, ordene las opciones que marcó:",
+    otroTexto: "Escriba cuál:",
+    hasta: (n) => `Solo puede marcar hasta ${n} ${n === 1 ? "opción" : "opciones"}.`,
+    sola: (r) => `Si marca "${r}", no marque ninguna otra.`,
+    msgRepetido: "Ese lugar ya lo tiene otra opción. Elija uno distinto para cada una.",
+    pie: "Use cada lugar una sola vez.",
+    ayudaPapel: "Solo si marcó más de una opción.",
+  },
+};
 
 /** "1.er", "2.º", "3.er", "4.º"… como se rotula un lugar. */
 export function ordinal(k: number): string {
@@ -74,6 +116,11 @@ export function leerConfigOrden(record: Record<string, string>): ConfigOrdenTabl
     sola: t(COLUMNAS_ORDEN.sola),
     texto: t(COLUMNAS_ORDEN.texto),
     trato: t(COLUMNAS_ORDEN.trato).toLowerCase() === "usted" ? "usted" : "tu",
+    msgMax: t(COLUMNAS_ORDEN.msgMax),
+    msgSola: t(COLUMNAS_ORDEN.msgSola),
+    msgRepetido: t(COLUMNAS_ORDEN.msgRepetido),
+    pie: t(COLUMNAS_ORDEN.pie),
+    ayudaPapel: t(COLUMNAS_ORDEN.ayudaPapel),
   };
 }
 
@@ -164,7 +211,7 @@ export function variablesDeOrden(
     if (!n.ordenTabla || !n.name) continue;
     const g = nombresGenerados(n.name, n.ordenTabla, codigosDe(n, catalogos));
     const etiqueta = n.label || n.name;
-    if (n.ordenTabla.otro) out.push({ rowIndex: n.rowIndex, name: `${n.name}_otro`, label: n.ordenTabla.otroTexto || otroTextoPorDefecto(n.ordenTabla.trato), baseType: "text" });
+    if (n.ordenTabla.otro) out.push({ rowIndex: n.rowIndex, name: `${n.name}_otro`, label: n.ordenTabla.otroTexto || `${etiqueta} (texto)`, baseType: "text" });
     g.puestos.forEach((p, i) => out.push({ rowIndex: n.rowIndex, name: p, label: `${etiqueta} (${ordinal(i + 1)} lugar)`, baseType: "select_one", listName: n.typeInfo.listName || undefined }));
   }
   return out;
@@ -207,15 +254,62 @@ export function escribirCampoOrden(survey: XlsformEditorSheet, fila: number, cam
 }
 
 /** Celdas que una fila nueva de "Ordenar opciones" lleva además de las de toda pregunta. */
-export const CELDAS_ALTA_ORDEN: Readonly<Record<string, string>> = { [COLUMNAS_ORDEN.metodo]: "tabla" };
+export const CELDAS_ALTA_ORDEN: Readonly<Record<string, string>> = {
+  [COLUMNAS_ORDEN.metodo]: "tabla",
+  // Las columnas de texto nacen vacías: el analista las escribe y su presencia dice que el formulario no es anterior.
+  ...Object.fromEntries(COLUMNAS_TEXTO_NUEVAS.map((c) => [c, ""])),
+};
 
 /** Deja la fila como tabla de lugares de la lista dada, conservando nombre, rótulo y el resto de sus celdas. */
 export function marcarOrdenTabla(survey: XlsformEditorSheet, fila: number, lista: string, maximo: number | null = null): void {
   setCell(survey, fila, "type", buildType("select_multiple", lista));
   setCell(survey, fila, COLUMNAS_ORDEN.metodo, "tabla");
+  for (const c of COLUMNAS_TEXTO_NUEVAS) if (!survey.columns.includes(c)) setCell(survey, fila, c, "");
   if (maximo != null && !leerMaximo(rowToRecord(survey, fila)[COLUMNAS_ORDEN.maximo] ?? "")) {
     setCell(survey, fila, COLUMNAS_ORDEN.maximo, String(maximo));
   }
+}
+
+/**
+ * Un formulario anterior al 2026-12-03 (rankings compactos y ninguna columna de texto) recibe UNA vez los textos de su
+ * trato en columnas propias: se exporta igual que antes, la ficha los muestra y se editan a mano. Devuelve si cambió.
+ */
+export function migrarTextosOrden(wb: { survey: XlsformEditorSheet; choices: XlsformEditorSheet }): boolean {
+  const survey = wb.survey;
+  if (COLUMNAS_TEXTO_NUEVAS.some((c) => survey.columns.includes(c))) return false;
+  const filas = survey.rows.map((_, i) => i).filter((i) => configDeFila(survey, i));
+  if (!filas.length) return false;
+  const rotulo = (lista: string, codigo: string) => {
+    for (let k = 0; k < wb.choices.rows.length; k++) {
+      const r = rowToRecord(wb.choices, k);
+      if ((r.list_name ?? "").trim() === lista && (r.name ?? "").trim() === codigo) return (r.label ?? "").trim() || codigo;
+    }
+    return codigo;
+  };
+  for (const i of filas) {
+    const record = rowToRecord(survey, i);
+    const config = leerConfigOrden(record)!;
+    const t = TEXTOS_ANTERIORES[config.trato];
+    const lista = parseType(record.type ?? "").listName;
+    const codigos = wb.choices.rows.flatMap((_, k) => {
+      const r = rowToRecord(wb.choices, k);
+      return (r.list_name ?? "").trim() === lista ? [(r.name ?? "").trim()] : [];
+    });
+    const n = lugares(config, ordenables(config, codigos).length);
+    const conMax = n < ordenables(config, codigos).length;
+    const valores: Record<string, string> = {
+      [COLUMNAS_ORDEN.texto]: config.texto || t.texto,
+      [COLUMNAS_ORDEN.otroTexto]: config.otro ? config.otroTexto || t.otroTexto : config.otroTexto,
+      [COLUMNAS_ORDEN.msgMax]: conMax ? t.hasta(n) : "",
+      [COLUMNAS_ORDEN.msgSola]: config.sola ? t.sola(rotulo(lista, config.sola)) : "",
+      [COLUMNAS_ORDEN.msgRepetido]: t.msgRepetido,
+      [COLUMNAS_ORDEN.pie]: t.pie,
+      [COLUMNAS_ORDEN.ayudaPapel]: t.ayudaPapel,
+      [COLUMNAS_ORDEN.trato]: "",
+    };
+    for (const [col, v] of Object.entries(valores)) setCell(survey, i, col, v);
+  }
+  return true;
 }
 
 /** Quita la configuración de orden de la fila; una columna `pulso_orden*` que queda vacía en todo el survey se borra. */

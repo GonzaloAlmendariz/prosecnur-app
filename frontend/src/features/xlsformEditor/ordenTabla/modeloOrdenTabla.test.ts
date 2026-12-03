@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { buildXlsformIndex } from "../parsing/buildIndex";
 import { getCell, rowToRecord } from "../parsing/sheetUtils";
 import { CASO, workbookDelCaso } from "./casoCompartido.fixture";
+import { wbDci } from "./rankingExpandido.fixture";
 import {
   cambiarTipoConOrden,
   configDeFila,
@@ -11,8 +12,7 @@ import {
   lugares,
   nombresGenerados,
   ordenables,
-  quitarOrdenTabla,
-} from "./modeloOrdenTabla";
+  quitarOrdenTabla, migrarTextosOrden, CELDAS_ALTA_ORDEN } from "./modeloOrdenTabla";
 
 const wb = workbookDelCaso();
 const fila = (name: string) => wb.survey.rows.findIndex((r) => r[1] === name);
@@ -37,7 +37,7 @@ describe("lectura de las columnas", () => {
   // Mata: leer como tabla de lugares una selección sin `pulso_orden`, un `rank` o una selección única, y perder el
   // trato o el máximo declarados.
   test("lee la configuración del caso", () => {
-    expect(configDeFila(wb.survey, fila("p2"))).toEqual({ maximo: 3, otro: "5", otroTexto: "¿Qué otro canal?", sola: "6", texto: "Por favor, ordena los canales que marcaste, del que más usas al que menos:", trato: "tu" });
+    expect(configDeFila(wb.survey, fila("p2"))).toEqual({ maximo: 3, otro: "5", otroTexto: "¿Qué otro canal?", sola: "6", texto: "Por favor, ordena los canales que marcaste, del que más usas al que menos:", trato: "tu", msgMax: "", msgSola: "", msgRepetido: "", pie: "", ayudaPapel: "" });
     expect(configDeFila(wb.survey, fila("p9"))).toMatchObject({ maximo: null, otro: "", sola: "", trato: "usted" });
     expect(configDeFila(wb.survey, fila("acepta"))).toBeNull();
     expect(leerConfigOrden({ type: "select_multiple canales" })).toBeNull();
@@ -48,7 +48,7 @@ describe("lectura de las columnas", () => {
     expect(leerConfigOrden({ type: "select_multiple x", pulso_orden: "tabla", pulso_orden_max: "12" })?.maximo).toBeNull();
     expect(lugares({ maximo: 8 }, 4)).toBe(4);
     expect(lugares({ maximo: null }, 12)).toBe(12);
-    expect(nombresGenerados("q", { maximo: null, otro: "", otroTexto: "", sola: "", texto: "", trato: "tu" }, Array.from({ length: 12 }, (_, i) => String(i + 1))).excede).toBe(true);
+    expect(nombresGenerados("q", { maximo: null, otro: "", otroTexto: "", sola: "", texto: "", trato: "tu", msgMax: "", msgSola: "", msgRepetido: "", pie: "", ayudaPapel: "" }, Array.from({ length: 12 }, (_, i) => String(i + 1))).excede).toBe(true);
   });
   test("el índice marca el nodo y no crea filas auxiliares", () => {
     // Mata: una Estructura con las filas que genera el motor; la forma compacta es una fila por pregunta.
@@ -97,5 +97,39 @@ describe("escritura", () => {
     const survey = { name: "survey", columns: ["type", "name"], rows: [["select_one l", "q"]] };
     expect(cambiarTipoConOrden(survey, 0, "text")).toBe(false);
     expect(getCell(survey, 0, "type")).toBe("select_one l");
+  });
+});
+
+// Decisión de Gonzalo (2026-12-03): el ranking no redacta textos por defecto ni tiene interruptor de trato. Un
+// formulario anterior recibe una vez los textos de su trato; uno nuevo nace con las columnas de texto vacías.
+describe("textos del analista", () => {
+  const libro = (columnas: string[], fila: string[]) => ({
+    survey: { name: "survey", columns: ["type", "name", "label", ...columnas], rows: [["select_multiple m", "p2", "Medios", ...fila]] },
+    choices: { name: "choices", columns: ["list_name", "name", "label"], rows: [["m", "1", "Radio"], ["m", "2", "TV"], ["m", "3", "Prensa"], ["m", "9", "Ninguno"]] },
+  });
+
+  test("un formulario anterior recibe una vez los textos de su trato", () => {
+    const wb = libro(["pulso_orden", "pulso_orden_max", "pulso_orden_sola", "pulso_orden_trato"], ["tabla", "2", "9", "usted"]);
+    expect(migrarTextosOrden(wb)).toBe(true);
+    const c = configDeFila(wb.survey, 0)!;
+    expect(c).toMatchObject({ texto: "Por favor, ordene las opciones que marcó:", msgMax: "Solo puede marcar hasta 2 opciones.", msgSola: 'Si marca "Ninguno", no marque ninguna otra.', pie: "Use cada lugar una sola vez.", trato: "tu" });
+    // Una segunda vez no toca nada: ya tiene columnas de texto.
+    expect(migrarTextosOrden(wb)).toBe(false);
+  });
+
+  test("la Encuesta de medios (ranking escrito fila por fila) no cambia ni una celda", () => {
+    const wb = wbDci();
+    const antes = JSON.stringify(wb.survey);
+    expect(migrarTextosOrden(wb)).toBe(false);
+    expect(JSON.stringify(wb.survey)).toBe(antes);
+  });
+
+  test("una pieza nueva nace con las columnas de texto vacías y no se migra", () => {
+    for (const c of ["pulso_orden_msg_max", "pulso_orden_msg_sola", "pulso_orden_msg_repetido", "pulso_orden_pie", "pulso_orden_ayuda_papel"]) {
+      expect(CELDAS_ALTA_ORDEN[c]).toBe("");
+    }
+    const wb = libro(["pulso_orden", "pulso_orden_msg_repetido"], ["tabla", ""]);
+    expect(migrarTextosOrden(wb)).toBe(false);
+    expect(configDeFila(wb.survey, 0)).toMatchObject({ texto: "", msgRepetido: "", pie: "" });
   });
 });
