@@ -11,6 +11,20 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.0",
+    date: "2026-12-03",
+    highlights: [
+      "Dashboard: el módulo se rehízo desde cero. El tablero junta varias bases, dibuja mapas hasta distrito, ofrece \"Comparar por\" junto a los filtros del lector y se arma en recorridos por escenas con el gráfico en foco. Se publica como carpeta, zip o un solo archivo HTML que se abre sin servidor.",
+      "Procesamiento: un grupo que se repite, como los servicios recibidos, es una tabla de su encuesta y no otra base. Sus preguntas se codifican, se tabulan, se cruzan y se grafican desde la encuesta, cada servicio con su propia base, y excluir a un encuestado saca también sus registros.",
+      "Analítica: la pestaña Indicadores reúne índices y dimensiones con su valor por caso, un resumen ponderado con cuartiles y análisis que se guardan en el proyecto. Reemplaza al asistente de Dimensiones y a las variables calculadas de Carga.",
+      "Gráficos: el formato del informe, ACNUR o estándar, se ve en Plantillas, en el lienzo y en el selector, y decide el texto y el lugar de la base en el PPT y en el Word. Los textos de la pantalla quedan en forma impersonal.",
+      "Formularios: los experimentos de tratamiento y control y MaxDiff se arman en el editor y salen también en papel. Un ranking escrito fila por fila se lee y se edita como una sola pregunta, los campos ocultos y de auditoría tienen su ficha, y Hojas se recorre con el teclado y recibe un rango pegado desde Excel.",
+      "Material de campo: la campaña telefónica reparte casos por cuota, organiza rondas y cortes de supervisión, y crea en Drive el libro de barrido que Monitoreo toma. El juego territorial suma supervisores y hoja de conteo, y el correo arma su cronograma de envíos con el calendario académico.",
+      "Monitoreo: Acreditación mide el avance por segmento del marco en la pantalla, el PDF y el Excel, y Actualizar vuelve a leer las hojas del universo que cambiaron. El telefónico admite meta única y marca las entrevistas más cortas que el umbral; el territorial une el recorrido por GPS con la UMP y declara la manzana que reemplaza a su titular.",
+      "Escritorio: la app abre varios proyectos a la vez desde un lobby, cada uno con su propio backend. El instalador de macOS vuelve a abrir: macOS avisa que no pudo verificar la app y se abre desde Ajustes del Sistema, Privacidad y seguridad, \"Abrir de todos modos\".",
+    ],
+  },
+  {
     version: "0.10.0",
     date: "2026-11-13",
     highlights: [
