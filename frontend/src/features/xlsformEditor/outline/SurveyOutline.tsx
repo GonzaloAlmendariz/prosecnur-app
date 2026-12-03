@@ -97,6 +97,9 @@ export type SurveyOutlineProps = {
   formularioId?: string | null;
   /** Acción extra al final de la barra de búsqueda (ver BarraEstructura). */
   accionBarra?: ReactNode;
+  /** Botón del formulario vacío. A 720 px de alto la cabecera con su «+» se esconde y, sin piezas, tampoco hay barra:
+   *  sin esto solo quedaba Cmd/Ctrl+N (capacitación del 2026-12-04). */
+  accionVacio?: JSX.Element;
   /** Par al que pertenece cada cálculo del sorteo de un experimento de elección por pares (C5). */
   tareaDeSorteo?: (fila: number) => number | undefined;
   /** Abre el diseño del experimento; con `fila`, el del experimento al que pertenece ese sorteo. */
@@ -127,6 +130,7 @@ export function SurveyOutline({
   limiteSeccion,
   formularioId = null,
   accionBarra,
+  accionVacio,
   tareaDeSorteo,
   onAbrirPares,
   rotuloSorteo,
@@ -583,6 +587,7 @@ export function SurveyOutline({
         icon={<Layers3 size={18} />}
         title="Todavía no hay piezas en el formulario"
         hint="Añade una sección o una pregunta para empezar a construir."
+        cta={accionVacio}
         variant="inline"
       />
     );

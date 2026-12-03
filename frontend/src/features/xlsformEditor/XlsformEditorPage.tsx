@@ -115,6 +115,7 @@ import {
   parseBuilderStructure,
   previewKindLabel,
   resolveInsertionIndex,
+  indiceParaSeccionNueva,
 } from "./parsing/buildIndex";
 import { buildDiagnostics, expresionesLeidas, fusionarDiagnosticos } from "./parsing/diagnostics";
 import { detectMatrixCandidates } from "./parsing/detectMatrixCandidates";
@@ -2223,7 +2224,7 @@ export default function XlsformEditorPage() {
     if (!workbook) return;
     const overrideSelection: BuilderSelection | null =
       afterRowIndex != null ? { kind: "survey", rowIndex: afterRowIndex } : selection;
-    const insertionIndex = resolveInsertionIndex(structure, overrideSelection, workbook.survey);
+    const insertionIndex = indiceParaSeccionNueva(structure, overrideSelection, workbook.survey);
     const nextName = `${base === "begin_repeat" ? "repeticion" : "seccion"}_${workbook.survey.rows.length + 1}`;
     updateWorkbook((draft) => {
       insertRecord(draft.survey, insertionIndex, {
@@ -2803,6 +2804,18 @@ export default function XlsformEditorPage() {
                           const vin = fila != null && lecturaVinetas && (lecturaVinetas.sorteo.has(fila) || lecturaVinetas.filas.includes(fila));
                           pestanaEditor.irConFoco("experimentos", vs ? focoVersiones(vs.diseno.pregunta) : vin ? FOCO_VINETAS : FOCO_PARES);
                         }}
+                        accionVacio={
+                          <button
+                            type="button"
+                            className="pulso-primary"
+                            onClick={(e) => {
+                              addMenuButtonRef.current = e.currentTarget;
+                              setShowAddMenu((value) => !value);
+                            }}
+                          >
+                            <Plus size={14} aria-hidden="true" /> Añadir pieza
+                          </button>
+                        }
                         accionBarra={
                           // En pantallas bajas la cabecera «Estructura» se esconde para dar alto a la lista (I2) y
                           // «Añadir pieza» pasa a la barra de búsqueda.

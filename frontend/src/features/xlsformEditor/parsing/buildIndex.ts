@@ -449,6 +449,28 @@ export function resolveInsertionIndex(
   return selection.rowIndex + 1;
 }
 
+/**
+ * Dónde va una sección nueva pedida desde "Añadir pieza": después de la sección elegida o de la que contiene a la pieza
+ * elegida, al mismo nivel. Con `resolveInsertionIndex` quedaba dentro: al armar el formulario, la segunda sección se
+ * anidaba en la primera (capacitación del 2026-12-04). Para anidar está el "+" entre filas de la Estructura.
+ */
+export function indiceParaSeccionNueva(
+  structure: BuilderStructure | null,
+  selection: BuilderSelection | null,
+  survey: XlsformEditorSheet,
+): number {
+  if (!structure || !selection || selection.kind === "settings") return survey.rows.length;
+  const node = structure.byRow.get(selection.rowIndex);
+  if (!node) return survey.rows.length;
+  const propia = node.kind === "section" || node.kind === "repeat"
+    ? Array.from(structure.sections.values()).find((entry) => entry.rowIndex === selection.rowIndex)
+    : null;
+  const id = structure.rowToSectionId.get(selection.rowIndex);
+  const seccion = propia ?? (id ? structure.sections.get(id) : null);
+  if (seccion && seccion.kind !== "root" && seccion.endRowIndex != null) return seccion.endRowIndex + 1;
+  return selection.rowIndex + 1;
+}
+
 export function previewKindLabel(node: BuilderNode | null): string {
   if (!node) return "Elemento";
   if (node.kind === "section") return "Sección";
