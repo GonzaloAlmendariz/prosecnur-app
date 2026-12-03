@@ -141,7 +141,8 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-.acr-sg-vacio {
+/* El panel sin tabla (sin corte, leyendo o con aviso) solo da el margen; el vacío lo pinta VacioDeBloque del kit. */
+.acr-sg-panel-aviso {
   padding: var(--pulso-space-4);
 }
 

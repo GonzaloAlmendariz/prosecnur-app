@@ -46,7 +46,7 @@ function contar(perfil: string) {
 
 /** Línea base: sólo baja. */
 const LINEA_BASE: Record<string, { titulos: number; cabeceras: number }> = {
-  acreditacion: { titulos: 80, cabeceras: 0 },
+  acreditacion: { titulos: 79, cabeceras: 0 },
   aulas: { titulos: 80, cabeceras: 12 },
   territorial: { titulos: 58, cabeceras: 0 },
   telefonico: { titulos: 18, cabeceras: 0 },

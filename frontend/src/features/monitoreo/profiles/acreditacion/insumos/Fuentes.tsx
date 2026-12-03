@@ -18,6 +18,7 @@ import "../control/casos/personas.css";
 import "./insumos.css";
 import { RepartoDeLaFuente } from "./RepartoDeLaFuente";
 import { VacioDeBloque } from "../piezas/AvisoDeTarjeta";
+import { GrupoDeLista } from "../piezas/GrupoDeLista";
 
 type PropsDeVista = {
   sources: readonly MonitoreoSource[];
@@ -87,8 +88,7 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
           <header className="acr-av-panel-cabecera"><h3>Fuentes <span className="acr-av-tenue acr-av-num">{fmt(todas.length)}</span></h3></header>
           <div className="acr-pr-filtros-cuerpo" data-qa-geometry-capacity="owned">
             {grupos.map((grupo) => (
-              <section key={grupo.publico} className="acr-pr-grupo">
-                <h3 className="acr-av-antetitulo">{grupo.publico}</h3>
+              <GrupoDeLista key={grupo.publico} rotulo={grupo.publico}>
                 <ul>
                   {grupo.fuentes.map((item) => (
                     <li key={item.id}>
@@ -106,7 +106,7 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
                     </li>
                   ))}
                 </ul>
-              </section>
+              </GrupoDeLista>
             ))}
           </div>
         </nav>

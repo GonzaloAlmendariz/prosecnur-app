@@ -18,6 +18,7 @@ import "../control/casos/personas.css";
 import "../modelo/modelo.css";
 import "../insumos/insumos.css";
 import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
+import { GrupoDeLista } from "../piezas/GrupoDeLista";
 import { AvisosDeTarjeta, PestanaSinContenido, VacioDeBloque } from "../piezas/AvisoDeTarjeta";
 import { MarcaDeLectura } from "../navegacion/MarcaDeLectura";
 
@@ -62,8 +63,7 @@ export function PorCuotaVista({ publicos, cuotas, controles, foco, onElegir, onE
         <div className="acr-pr-filtros-cuerpo" data-qa-geometry-capacity="owned">
           {leyendo && !cuotas.length && !controles.length ? <VacioDeBloque vacio="cargando" icono={<Target size={15} />} titulo="Leyendo las cuotas del estudio." /> : null}
           {cuotas.length ? (
-            <section className="acr-pr-grupo">
-              <h3 className="acr-av-antetitulo">Metas <span className="acr-av-num">{fmt(cuotas.length)}</span></h3>
+            <GrupoDeLista rotulo={<>Metas <span className="acr-av-num">{fmt(cuotas.length)}</span></>}>
               <ul>
                 {cuotas.map((item) => {
                   const resumen = resumenCuota(item);
@@ -86,11 +86,10 @@ export function PorCuotaVista({ publicos, cuotas, controles, foco, onElegir, onE
                   );
                 })}
               </ul>
-            </section>
+            </GrupoDeLista>
           ) : null}
           {controles.length ? (
-            <section className="acr-pr-grupo">
-              <h3 className="acr-av-antetitulo">Referenciales, sin meta <span className="acr-av-num">{fmt(controles.length)}</span></h3>
+            <GrupoDeLista rotulo={<>Referenciales, sin meta <span className="acr-av-num">{fmt(controles.length)}</span></>}>
               <ul>
                 {controles.map((item) => {
                   const activa = elegidoControl?.id === item.id;
@@ -108,7 +107,7 @@ export function PorCuotaVista({ publicos, cuotas, controles, foco, onElegir, onE
                   );
                 })}
               </ul>
-            </section>
+            </GrupoDeLista>
           ) : null}
         </div>
       </nav>

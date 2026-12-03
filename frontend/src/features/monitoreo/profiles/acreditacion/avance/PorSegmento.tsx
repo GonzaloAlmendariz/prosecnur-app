@@ -18,6 +18,7 @@ import { useEntrega } from "../../../entregas/useEntrega";
 import { fmt } from "../formato";
 import { clasePublico, paletaDePublicos } from "../paletaPublicos";
 import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
+import { GrupoDeLista } from "../piezas/GrupoDeLista";
 import { MarcaDeLectura } from "../navegacion/MarcaDeLectura";
 import { AvisosDeTarjeta, PestanaSinContenido, VacioDeBloque } from "../piezas/AvisoDeTarjeta";
 import {
@@ -163,10 +164,11 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
         <div className="acr-pr-filtros-cuerpo" data-qa-geometry-capacity="owned">
           {leyendo ? <VacioDeBloque vacio="cargando" icono={<Rows3 size={15} />} titulo="Leyendo los cortes del estudio." /> : null}
           {grupos.map((grupo) => (
-            <section key={grupo.actor} className="acr-pr-grupo">
-              <h3 className={`acr-av-antetitulo acr-sg-publico ${clasePublico(paleta, grupo.actor)}`}>
-                <i className="mon-publico-punto" aria-hidden="true" />{grupo.actor}
-              </h3>
+            <GrupoDeLista
+              key={grupo.actor}
+              rotuloClassName={`acr-sg-publico ${clasePublico(paleta, grupo.actor)}`}
+              rotulo={<><i className="mon-publico-punto" aria-hidden="true" />{grupo.actor}</>}
+            >
               <ul>
                 {grupo.cortes.map((item) => {
                   const activa = corte?.id === item.id;
@@ -186,11 +188,10 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
                   );
                 })}
               </ul>
-            </section>
+            </GrupoDeLista>
           ))}
           {!leyendo && !preparando && publicos.length ? (
-            <section className="acr-pr-grupo acr-sg-agregar" aria-label="Agregar corte">
-              <h3 className="acr-av-antetitulo">Agregar corte</h3>
+            <GrupoDeLista className="acr-sg-agregar" ariaLabel="Agregar corte" rotulo="Agregar corte">
               <PulsoSelect
                 size="sm"
                 ariaLabel="Público"
@@ -203,7 +204,7 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
                 ariaLabel="Columna del marco"
                 value={columnaParaAgregar || undefined}
                 placeholder="Sin columnas libres"
-                disabled={!libres.length}
+                disabled={libres.length === 0}
                 onValueChange={setColumnaNueva}
                 options={libres.map((columna) => ({
                   value: columna.variable,
@@ -219,7 +220,7 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
               >
                 <Plus size={14} aria-hidden="true" /> Agregar
               </PulsoButton>
-            </section>
+            </GrupoDeLista>
           ) : null}
         </div>
       </nav>
@@ -290,11 +291,11 @@ export function PorSegmentoVista({ estado, foco, error, guardando = false, onEle
             </section>
           </>
         ) : corte?.aviso ? (
-          <div className="acr-av-panel acr-pc-detalle-cuota">
+          <div className="acr-av-panel acr-pc-detalle-cuota acr-sg-panel-aviso">
             <VacioDeBloque vacio="error" icono={<Rows3 size={15} />} titulo={corte.aviso} accion={<PulsoButton variant="ghost" size="sm" onClick={() => onQuitar(corte)}>Quitar corte</PulsoButton>} />
           </div>
         ) : (
-          <div className="acr-av-panel acr-pc-detalle-cuota acr-sg-vacio">
+          <div className="acr-av-panel acr-pc-detalle-cuota acr-sg-panel-aviso">
             {leyendo || preparando ? (
               <VacioDeBloque vacio="cargando" icono={<Rows3 size={15} />} titulo={preparando ? "Monitoreo está armando el cruce del corte." : "Leyendo los cortes del estudio."} />
             ) : (
