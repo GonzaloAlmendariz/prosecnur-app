@@ -1494,7 +1494,7 @@
   slides
 }
 
-.graficos_pack_simple_graphs <- function(graphs, section_title = "", base_label = "") {
+.graficos_pack_simple_graphs <- function(graphs, section_title = "", base_label = "", suprimir_base = TRUE) {
   slides <- list()
   i <- 1L
   while (i <= length(graphs)) {
@@ -1513,7 +1513,7 @@
           base = base_label,
           pie = "",
           etiqueta = "",
-          meta = list(suppress_base_placeholder = TRUE)
+          meta = list(suppress_base_placeholder = isTRUE(suprimir_base))
         )
       )
       i <- i + 2L
@@ -1528,7 +1528,7 @@
           base = base_label,
           pie = "",
           etiqueta = "",
-          meta = list(suppress_base_placeholder = TRUE)
+          meta = list(suppress_base_placeholder = isTRUE(suprimir_base))
         )
       )
       i <- i + 1L

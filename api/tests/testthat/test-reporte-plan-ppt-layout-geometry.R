@@ -343,7 +343,9 @@ test_that("perfil ACNUR da contraste a las categorias y compacta el aviso", {
   expect_equal(profile$base$color_ejes, .ACNUR_PPT_COLORS$text)
   expect_equal(profile$base$size_titulo_slide, 24)
   expect_equal(profile$base$size_ejes, 16)
-  expect_equal(profile$base$size_texto_barras * (72.27 / 25.4), 16, tolerance = 0.05)
+  # Las cifras de las barras son las del estandar (4.92 mm, unos 14 pt): los 16 pt de antes nunca llegaban a la lamina
+  # porque el piso del estandar los imponia con aviso (ed0c96864).
+  expect_equal(profile$base$size_texto_barras, 4.92)
   expect_true(isTRUE(profile$base$partner_logo_cover))
   expect_equal(profile$base$partner_logo_cover_variant, "white")
   expect_equal(profile$base$partner_logo_cover_top, 6.75)

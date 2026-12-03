@@ -251,7 +251,7 @@
   espec <- .lam_con_estilo_dicotomia(attr(p, "pulso_espec"), el_plot)   # el slot pide el estilo de la dicotómica
   espec <- .lam_espec_menor_uno(espec)   # U5: «0%» con casos se escribe «<1%» (lamina_cifra_menor_uno.R)
   espec <- .lam_espec_con_tamanos(espec, el_plot)   # los tamaños que declara el gráfico (lamina_tamanos_declarados.R)
-  base_var <- .base_nombre_visible(sub("\\$.*$", "", as.character(el_plot$var %||% "")[1]))   # «default» no se nombra (graficos_base_por_base.R)
+  base_var <- .lam_base_visible(el_plot)   # "default" y la tabla repetida no se nombran (graficos_base_tabla_repetida.R)
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
   # La base de una categórica viaja en la nota del gráfico (su caption en la ruta anterior).
   if (!isTRUE(sin_base) && is.null(texto(base)) && is.null(texto(pie))) base <- texto(espec$nota)
@@ -434,7 +434,7 @@
   # R8-11 (ola 2): con cruce, la fila única es un GRUPO del cruce (lo que dejó `excluir_grupos`), no la afirmación de un
   # público: se rotula con su grupo («Tiempo parcial por asignaturas (TPA)»), no con el público («Docentes»).
   con_cruce <- any(nzchar(trimws(as.character(unlist(el_plot$cruces %||% (el_plot$overrides %||% list())$cruces %||% character(0))))))
-  un_publico <- NROW(espec$filas) == 1L && all(is.na(espec$filas$grupo_id)) && any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(base_var) && !con_cruce
+  un_publico <- NROW(espec$filas) == 1L && all(is.na(espec$filas$grupo_id)) && any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(.lam_publico_de_elemento(el_plot)) && !con_cruce
   publico <- .lam_publico_de_elemento(el_plot)   # el servicio que declara el plan del repeat (graficos_repeat_servicio_rotulos.R)
   publico <- paste0(toupper(substr(publico, 1, 1)), substr(publico, 2, nchar(publico)))
   if (un_publico && .lam_escala_modo_filas(espec)) {
@@ -442,7 +442,7 @@
     espec$filas$rotulo <- publico
     espec$filas_respuestas <- TRUE
   } else if (un_publico) {
-    espec$filas$grupo_id <- base_var
+    espec$filas$grupo_id <- if (nzchar(base_var)) base_var else publico
     espec$filas$grupo_titulo <- espec$filas$rotulo
     espec$filas$rotulo <- publico
   }

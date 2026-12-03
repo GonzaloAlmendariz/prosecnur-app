@@ -52,11 +52,11 @@
 
 #' Público de la barra de un gráfico: el declarado por el plan o, si no hay, el nombre visible de la base de la variable
 #'
-#' "default" no se nombra (`.base_nombre_visible`). Lo usa el compositor de la lámina nativa para la fila única y para
+#' "default" y la tabla de un grupo repetido no se nombran (`.lam_base_visible`). Lo usa el compositor de la lámina nativa para la fila única y para
 #' el público de la base.
 #' @keywords internal
 .lam_publico_de_elemento <- function(el_plot) {
   propio <- .graficos_scalar_chr(((el_plot %||% list())$overrides %||% list())$rotulo_publico, "")
   if (nzchar(propio)) return(propio)
-  .base_nombre_visible(sub("\\$.*$", "", as.character((el_plot %||% list())$var %||% "")[1]))
+  .lam_base_visible(el_plot)
 }

@@ -177,7 +177,7 @@ reporte_ppt_plan <- function(
   # -----------------------
   # 0.1) Presets (tu contrato)
   # -----------------------
-  presets <- presets %||% list(); .op_casos <- .casos_junto_fijar(presets); .op_casos <- c(.op_casos, .base_sufijos_fijar(presets)); on.exit(options(.op_casos), add = TRUE)   # graficos_casos_junto.R
+  presets <- presets %||% list(); .op_casos <- .casos_junto_fijar(presets); .op_casos <- c(.op_casos, .base_sufijos_fijar(presets), .bases_repetidas_fijar(instrument_sources, data_sources)); on.exit(options(.op_casos), add = TRUE)   # graficos_casos_junto.R, graficos_base_tabla_repetida.R
   if (any(names(presets) %in% .GRAFICOS_PRESETS_RETIRADOS)) presets <- .graficos_retirados_quitar_presets(presets)   # ADR 0137: sin aviso
   # defaults minimos si el usuario no paso nada
   presets$barras_apiladas <- presets$barras_apiladas %||% list(args = list())
@@ -2356,13 +2356,13 @@ reporte_ppt_plan <- function(
   .title_of_var <- function(var, source = NULL) {
     ctx <- .resolve_ref(var, source = source, arg_name = "var")
     if (exists("titulo_var", mode = "function", inherits = TRUE)) {
-      return(titulo_var(
+      return(.titulo_sin_marcadores(titulo_var(   # sin marcadores ${...} (graficos_base_tabla_repetida.R)
         ctx$var,
         dic_vars        = ctx$survey,
         labels_override = .rotulos_preguntas_vigentes(ctx$source),  # K12a + ADR 0141: gráfico > mazo > otro gráfico
         orders_list     = ctx$orders_list,
         df              = ctx$data
-      ))
+      )))
     }
     ctx$var
   }
@@ -3062,7 +3062,7 @@ reporte_ppt_plan <- function(
 
     .fmt_base_part <- function(n_txt, src) {
       src <- trimws(as.character(src %||% "")[1])
-      if (!nzchar(src) || identical(src, "default")) return(.base_pie_parte_default(n_txt, sufijo_auto))   # CCSS-15
+      if (!nzchar(src) || identical(src, "default") || .base_fuente_sin_nombre(src)) return(.base_pie_parte_default(n_txt, sufijo_auto))   # CCSS-15; tabla repetida: graficos_base_tabla_repetida.R
       paste(n_txt, .base_sufijo_de_fuente(src))   # graficos_base_por_base.R
     }
 

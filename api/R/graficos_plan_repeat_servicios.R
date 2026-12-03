@@ -148,7 +148,8 @@
     slides <- c(slides, if (identical(profile_id, "acnur_kobo_cruncher_plus")) {
       .graficos_pack_acnur_graphs(graphs)
     } else {
-      .graficos_pack_simple_graphs(graphs, section_title = label)
+      # Sin la ranura de base apagada: cada lámina lleva la base de su servicio, que el motor calcula con el filtro.
+      .graficos_pack_simple_graphs(graphs, section_title = label, suprimir_base = FALSE)
     })
   }
   slides

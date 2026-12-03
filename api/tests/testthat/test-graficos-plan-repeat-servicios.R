@@ -460,3 +460,13 @@ test_that("perfil ACNUR: la base de cada servicio sigue el formato (texto corto,
   expect_false(startsWith(nota0, "Base:"))
   expect_null(ov0[[1]]$pos_nota_pie)
 })
+
+test_that("perfil estándar: las láminas de un servicio no apagan su base", {
+  sid <- .svc_plan_fixture(resolvable = TRUE)
+  on.exit(session_delete(sid), add = TRUE)
+  res <- .graficos_suggested_plan(sid, list(perfil_auto = FALSE, include_coverage_maps = FALSE, comparison_mode = "none"))
+  slides <- .svc_plan_slides(res)
+  con_srv <- Filter(function(s) grepl("srv_", paste(unlist(s$payload), collapse = " ")), slides)
+  expect_true(length(con_srv) > 0)
+  expect_false(any(vapply(con_srv, function(s) isTRUE((s$payload$meta %||% list())$suppress_base_placeholder), logical(1))))
+})
