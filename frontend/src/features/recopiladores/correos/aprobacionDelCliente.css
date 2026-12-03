@@ -74,3 +74,4 @@
 .rec-apr-version-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
 .rec-apr > .pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
 .rec-apr > .pulso-panel > .pulso-panel-header { margin-bottom: 0; }
+.rec-apr-hito-cabeza > b { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }

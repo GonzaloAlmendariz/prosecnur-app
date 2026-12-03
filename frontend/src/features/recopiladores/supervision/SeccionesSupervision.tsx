@@ -42,7 +42,7 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
   );
   return (
     <>
-      <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-member>
+      <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-group="material-campo/supervision/tarjeta-1" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
         <h3><PhoneCall size={15} aria-hidden /> Del barrido</h3>
         <p className="rec-terr-nota">Lo que el supervisor necesita del barrido para volver a llamar. Se guarda al elegir.</p>
         {columnas.disponibles.barrido.length ? columnas.disponibles.barrido.map((c) => (
@@ -57,7 +57,7 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
         )) : <p className="rec-terr-nota">Sin plantilla del barrido: la campaña telefónica aún no declara sus casos en Origen › Casos.</p>}
       </article>
 
-      <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-member>
+      <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-group="material-campo/supervision/tarjeta-2" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
         <h3><ListChecks size={15} aria-hidden /> De los resultados</h3>
         <p className="rec-terr-nota">Las preguntas que el supervisor vuelve a hacer para comprobar la llamada.</p>
         {columnas.disponibles.resultados.length ? (
@@ -81,10 +81,10 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
         ) : <p className="rec-terr-nota">El proyecto no tiene un formulario cargado: sin él no hay variables que repreguntar.</p>}
       </article>
 
-      <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-member>
+      <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-group="material-campo/supervision/tarjeta-3" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
         <h3><ShieldCheck size={15} aria-hidden /> De la supervisión</h3>
         <p className="rec-terr-nota">Van siempre, con este nombre, porque Monitoreo las lee para dar el veredicto de cada caso.</p>
-        <div className="rec-tel-columnas">{columnas.fijas.map((c) => <span key={c} className="rec-tel-col is-campo">{c}</span>)}</div>
+        <div className="rec-tel-columnas" data-qa-geometry-group="material-campo/supervision/columnas-fijas" data-qa-geometry-contract="intrinsic">{columnas.fijas.map((c) => <span key={c} className="rec-tel-col is-campo">{c}</span>)}</div>
         <p className="rec-terr-nota">Veredicto: {columnas.veredictos.join(", ")}.</p>
       </article>
     </>
@@ -122,7 +122,7 @@ export function EntregaSupervision({ campaignId, columnas, casos, sinLote, loteI
           Una fila por caso del lote ({casos.toLocaleString("es-PE")} {casos === 1 ? "caso" : "casos"}). La llave, quién llamó y cuándo salen del
           lote; las columnas del barrido y de los resultados se completan buscando por "{columnas.llave}".
         </p>
-        <div className="rec-tel-columnas" aria-label="Columnas de la base">
+        <div className="rec-tel-columnas" data-qa-geometry-group="material-campo/supervision/columnas-de-la-base" data-qa-geometry-contract="intrinsic" aria-label="Columnas de la base">
           {orden.map((c) => <span key={c} className="rec-tel-col">{c}</span>)}
           {columnas.fijas.map((c) => <span key={c} className="rec-tel-col is-campo">{c}</span>)}
         </div>

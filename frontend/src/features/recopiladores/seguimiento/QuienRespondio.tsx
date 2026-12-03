@@ -274,7 +274,7 @@ function AntesDeCadaEnvio({ onGuardar, ocupadoGuardando }: Acciones) {
           />
         </PulsoField>
       </div>
-      <dl className="rec-seg-datos">
+      <dl className="rec-seg-datos" data-qa-geometry-group="material-campo/correo/seguimiento/datos" data-qa-geometry-contract="intrinsic">
         <div className="rec-seg-dato">
           <dt>Próxima campaña programada</dt>
           <dd>

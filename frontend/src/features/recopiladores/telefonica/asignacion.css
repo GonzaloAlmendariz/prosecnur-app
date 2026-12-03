@@ -113,7 +113,9 @@
 
 .rec-tel-asg-cuotas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  /* auto-fit: con una sola cuota ("Sin cuota") la caja ocupa el ancho y sus operadores van en filas, no en una
+     columna angosta con el título partido. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   /* C2: las cajas de una misma fila miden lo mismo. */
   grid-auto-rows: 1fr;
   gap: var(--pulso-space-3);
@@ -139,6 +141,7 @@
 
 .rec-tel-asg-cuota-cabeza {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--pulso-space-2);

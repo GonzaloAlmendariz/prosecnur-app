@@ -26,5 +26,5 @@ export function FormatoDeSalida({ icono, titulo, descripcion, principal, childre
 }
 
 export function FormatosDeSalida({ children }: { children: ReactNode }) {
-  return <div className="rec-paq-formatos">{children}</div>;
+  return <div className="rec-paq-formatos" data-qa-geometry-group="material-campo/aulas/entrega/formatos" data-qa-geometry-contract="intrinsic">{children}</div>;
 }

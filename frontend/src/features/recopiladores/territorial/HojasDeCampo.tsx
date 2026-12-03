@@ -123,7 +123,7 @@ export function CriterioDeElegibilidad({ f, hrefCodigos }: { f: Formatos; hrefCo
       {!formatos ? (
         error ? <p className="rec-terr-error" role="alert">{error}</p> : <CargaDeBloque label="Leyendo el criterio" />
       ) : (
-        <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
+        <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas" data-qa-geometry-group="material-campo/territorial/columnas-de-la-hoja" data-qa-geometry-contract="intrinsic">
           <PulsoInput
             size="sm"
             aria-label="Columna del criterio de elegibilidad"
@@ -168,7 +168,7 @@ function ColumnasDeLaHoja({ pieza, f }: { pieza: PiezaPorUmp; f: Formatos }) {
   if (!disponibles.length) return null;
   const cambio = (lista: string[]): CambioDeFormatos => (ruteo ? { extras_ruteo: lista } : { extras_consolidado: lista });
   return (
-    <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
+    <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas" data-qa-geometry-group="material-campo/territorial/columnas-del-criterio" data-qa-geometry-contract="intrinsic">
       <span aria-hidden>{ruteo ? "Columnas de la hoja" : "Columnas del registro"}</span>
       {disponibles.map((x) => (
         <PulsoSwitch

@@ -25,7 +25,7 @@ export function MaquetaDeConteo({ unidad, dimColumnas = null, encuestador }: Pro
   const cabezaFilas = dimensionesDeConteo(unidad).filter((d) => d.clave !== hoja.enColumnas?.clave).map((d) => d.etiqueta).join(" y ") || "Perfil";
   return (
     <div className="rec-maqueta rec-maqueta--una-cara rec-terr-conteo" aria-label={`Estructura de la hoja de conteo de ${nombre}`}>
-      <div className="rec-maqueta-cara">
+      <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/maqueta-conteo" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">Hoja de conteo</span>
         <header className="rec-maqueta-cab">
           <span>

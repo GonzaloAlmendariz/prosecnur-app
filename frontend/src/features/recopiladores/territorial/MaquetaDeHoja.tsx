@@ -49,7 +49,7 @@ function FilasVacias({ columnas, filas, primera = [] }: { columnas: readonly str
   // Grilla y no <table>: es un dibujo de la hoja, no datos (ratchet tablasDelKit).
   const n = Math.max(filas, primera.length);
   return (
-    <div className="rec-maqueta-filas" style={{ gridTemplateColumns: columnas.map((c, i) => (ANCHAS.has(c) && columnas.indexOf(c) === i ? "minmax(min-content, 2.4fr)" : "minmax(min-content, 1fr)")).join(" ") }} aria-hidden>
+    <div className="rec-maqueta-filas" data-qa-geometry-group="material-campo/territorial/maqueta-filas" data-qa-geometry-contract="intrinsic" style={{ gridTemplateColumns: columnas.map((c, i) => (ANCHAS.has(c) && columnas.indexOf(c) === i ? "minmax(min-content, 2.4fr)" : "minmax(min-content, 1fr)")).join(" ") }} aria-hidden>
       {columnas.map((c, i) => <b key={`${i}-${c}`}>{c}</b>)}
       {Array.from({ length: n * columnas.length }, (_, i) => {
         const fila = Math.floor(i / columnas.length);
@@ -81,8 +81,8 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador, extras = [], criter
 }) {
   const columnas = columnasDeRuteo(extras, criterio);
   return (
-    <div className={`rec-maqueta rec-maqueta--hoja${caras === 2 ? " rec-maqueta--doble" : ""}`} aria-label={`Estructura de la hoja de ruteo de ${unidad.label}`}>
-      <div className="rec-maqueta-cara">
+    <div className={`rec-maqueta rec-maqueta--hoja${caras === 2 ? " rec-maqueta--doble" : ""}`} data-qa-geometry-group="material-campo/territorial/maqueta-ruteo" data-qa-geometry-contract="intrinsic" aria-label={`Estructura de la hoja de ruteo de ${unidad.label}`}>
+      <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/maqueta-cara-1" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">{caras === 1 ? "Una cara" : "Cara 1 de 2"}</span>
         <Cabecera unidad={unidad} titulo="Hoja de ruteo" />
         <section className="rec-maqueta-bloque">
@@ -103,7 +103,7 @@ export function MaquetaDeRuteo({ unidad, caras, encuestador, extras = [], criter
       {/* A doble cara, la segunda sólo sigue la tabla, con lo justo arriba para no confundir la hoja (como el PDF,
           collection_territorial_papel.R ~320). Al lado, así la pantalla ancha no deja media vista vacía. */}
       {caras === 2 ? (
-        <div className="rec-maqueta-cara">
+        <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/maqueta-cara-2" data-qa-geometry-contract="intrinsic">
           <span className="rec-maqueta-cara-rotulo">Cara 2 de 2</span>
           <p className="rec-maqueta-sigue"><b>Hoja de ruteo, {unidad.label}</b>, cara 2 de 2</p>
           <section className="rec-maqueta-bloque">
@@ -128,7 +128,7 @@ export function MaquetaDeConsolidados({ unidad, extras = [], criterio = "", codi
   const numerados = inicio !== null && fin !== null && fin >= inicio ? Array.from({ length: Math.min(fin - inicio + 1, 24) }, (_, i) => inicio + i) : [];
   return (
     <div className="rec-maqueta rec-maqueta--hoja rec-maqueta--registro" aria-label={`Estructura de la hoja de consolidados de ${unidad.label}`}>
-      <div className="rec-maqueta-cara">
+      <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/maqueta-cierre" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">Cierre del recorrido</span>
         <Cabecera unidad={unidad} titulo="Hoja de consolidados" />
         <section className="rec-maqueta-bloque">
@@ -156,7 +156,7 @@ export function MaquetaDeZona({ unidades, zona }: { unidades: readonly UnidadTer
   const primera = unidades[0];
   return (
     <div className="rec-maqueta rec-maqueta--zona" aria-label={`Estructura de la hoja de la zona ${zona}`}>
-      <div className="rec-maqueta-cara">
+      <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/maqueta-apaisada" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">Página apaisada</span>
         <header className="rec-maqueta-cab">
           <span>
