@@ -387,9 +387,21 @@ export type LimpiezaPromocion = {
 // `recommended_file_id` se retiró el 2026-08-15 (ADR 0076, Cumplimiento): era
 // una recomendación sin consumidor, y desde que la base se promueve sola
 // describía algo que ya no ocurre. `promocion` dice qué base rige.
+/** ADR 0157 (D4): una tabla de un grupo que se repite podada al cerrar su encuesta. */
+export type CascadaDeTabla = {
+  tabla: string;
+  nombre: string;
+  n_antes: number | null;
+  n_despues: number | null;
+  n_quitados: number | null;
+  /** Registros cuya llave no está en la encuesta: se conservan y no se descuentan. */
+  n_sin_encuesta: number;
+};
+
 export type LimpiezaArtifactsBundle = {
   finalized_at?: string;
   promocion?: LimpiezaPromocion;
+  cascada?: CascadaDeTabla[];
   files: LimpiezaArtifact[];
 };
 

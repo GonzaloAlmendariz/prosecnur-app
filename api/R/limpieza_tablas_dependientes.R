@@ -240,3 +240,43 @@
   }
   invisible(TRUE)
 }
+
+#' Resumen de la cascada para el cierre: por tabla, los registros antes y
+#' después, los que salieron con sus encuestados y los que no tienen encuesta.
+#' @noRd
+.limpieza_cascada_resumen <- function(sid, linajes) {
+  if (!length(linajes)) return(list())
+  bases <- tryCatch(estudio_list_bases(sid), error = function(e) list())
+  unname(lapply(names(linajes), function(tabla) {
+    lin <- linajes[[tabla]]
+    meta <- bases[[tabla]] %||% list()
+    antes <- as.integer(lin$n_casos_antes %||% NA_integer_)
+    despues <- as.integer(lin$n_casos_despues %||% NA_integer_)
+    list(
+      tabla = tabla,
+      nombre = .limpieza_cascada_nombre(sid, meta, tabla),
+      n_antes = antes,
+      n_despues = despues,
+      n_quitados = if (is.na(antes) || is.na(despues)) NA_integer_ else antes - despues,
+      n_sin_encuesta = as.integer(lin$n_sin_encuesta %||% 0L)
+    )
+  }))
+}
+
+#' El nombre de una tabla como lo ve el analista: el rótulo del grupo en el
+#' formulario (sin sus referencias `${...}`), o su nombre si no lo tiene.
+#' @noRd
+.limpieza_cascada_nombre <- function(sid, meta, tabla) {
+  grupo <- .ltd_chr(meta$repeat_group %||% tabla)
+  madre <- .ltd_chr(meta$parent_base)
+  sv <- tryCatch(estudio_inst_sources(sid)[[madre]]$survey, error = function(e) NULL)
+  rotulo <- ""
+  if (is.data.frame(sv) && all(c("type", "name") %in% names(sv))) {
+    col <- intersect(c("label", grep("^label", names(sv), value = TRUE)), names(sv))[1]
+    i <- which(grepl("^begin[ _]repeat", tolower(trimws(as.character(sv$type)))) & as.character(sv$name) == grupo)[1]
+    if (!is.na(i) && !is.na(col)) rotulo <- .ltd_chr(sv[[col]][i])
+  }
+  rotulo <- trimws(gsub("[:,]\\s*$", "", trimws(gsub("\\$\\{[^}]*\\}", "", rotulo))))
+  if (nzchar(rotulo)) rotulo else grupo
+}
+

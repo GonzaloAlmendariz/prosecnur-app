@@ -1999,7 +1999,7 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
     n_columnas = ncol(data_promovible),
     motivo_bloqueo = bloqueo
   )
-  if (!nzchar(bloqueo) && length(plan_cascada$tablas)) .limpieza_cascada_promover(sid, madre_resuelta, plan_cascada)
+  cascada <- if (!nzchar(bloqueo) && length(plan_cascada$tablas)) .limpieza_cascada_promover(sid, madre_resuelta, plan_cascada) else list()
 
   limpieza_payload <- build_limpieza(scope, sid = sid, base_nombre = base_nombre, preview_override = preview)
   estudio_nombre <- .limpieza_estudio_nombre(session_get(sid))
@@ -2030,6 +2030,8 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
     # promueve sola describía algo que ya no ocurre. Quien quiera el archivo lo
     # tiene en `files` con kind "base_limpia"; qué base rige lo dice `promocion`.
     promocion = linaje_limpieza,
+    # ADR 0157 (D4): cuántos registros salieron de cada tabla y cuántos no tienen encuesta.
+    cascada = .limpieza_cascada_resumen(sid, cascada),
     # ADR 0133 (fase 5): cada archivo trae su nombre público y los campos del
     # registro único, para que la UI los ofrezca como entregables.
     files = list(

@@ -241,3 +241,20 @@ test_that("una tabla vacía se promueve vacía", {
   expect_identical(plan$tablas$rep_items$n_antes, 0L)
   expect_identical(plan$tablas$rep_items$n_despues, 0L)
 })
+
+test_that("el cierre resume la cascada: registros que salen de cada tabla y registros sin encuesta", {
+  sid <- .ltd_fixture()
+  on.exit(session_delete(sid), add = TRUE)
+  plan <- .limpieza_cascada_plan(sid, "default", .ltd_madre_limpia(sid, c(1L, 3L)))
+  linajes <- .limpieza_cascada_promover(sid, "default", plan)
+  r <- .limpieza_cascada_resumen(sid, linajes)
+  expect_length(r, 1L)
+  expect_identical(r[[1]]$tabla, "rep_items")
+  expect_identical(r[[1]]$n_antes, 5L)
+  expect_identical(r[[1]]$n_despues, 3L)
+  expect_identical(r[[1]]$n_quitados, 2L)
+  expect_identical(r[[1]]$n_sin_encuesta, 1L)
+  # El nombre es el rótulo del grupo en el formulario, no el identificador de la tabla.
+  expect_identical(r[[1]]$nombre, "Servicio recibido")
+  expect_identical(.limpieza_cascada_resumen(sid, list()), list())
+})

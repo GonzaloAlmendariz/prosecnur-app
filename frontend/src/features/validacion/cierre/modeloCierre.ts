@@ -512,6 +512,47 @@ export function puntosDeLista(opciones: {
   }
   const punto = puntoDeFicha(ficha ?? null);
   if (punto) puntos.push(punto);
+  puntos.push(...puntosDeCascada(data));
+  return puntos;
+}
+
+/**
+ * ADR 0157 (D4): al cerrar la encuesta, sus tablas de grupos que se repiten pierden los registros de los encuestados
+ * excluidos. Mientras la base limpia rige, cada tabla dice cuántos registros salieron y, aparte, cuántos no tienen
+ * encuesta (se conservan y no se descuentan).
+ */
+export function puntosDeCascada(data: LimpiezaSummary): PuntoDeLista[] {
+  const a = artefactos(data);
+  const promo = a.promocion ?? null;
+  if (!a.finalized_at || !promo?.enabled || textoOVacio(promo.bloqueo)) return [];
+  const puntos: PuntoDeLista[] = [];
+  for (const t of Array.isArray(a.cascada) ? a.cascada : []) {
+    const nombre = t.nombre || t.tabla;
+    const quitados = cifraONulo(t.n_quitados);
+    const antes = cifraONulo(t.n_antes);
+    const despues = cifraONulo(t.n_despues);
+    if (quitados !== null && antes !== null && despues !== null) {
+      puntos.push({
+        clave: `cascada-${t.tabla}`,
+        tono: "ok",
+        titulo: `Grupo que se repite "${nombre}"`,
+        detalle: quitados === 0
+          ? `No sale ningún registro: quedan ${formatoConteo(despues)}.`
+          : `${quitados === 1 ? "Sale" : "Salen"} ${conteo(quitados, "registro", "registros")} de los encuestados excluidos; quedan ${formatoConteo(despues)} de ${formatoConteo(antes)}.`,
+        irAHallazgos: false,
+      });
+    }
+    const sinEncuesta = cifraONulo(t.n_sin_encuesta) ?? 0;
+    if (sinEncuesta > 0) {
+      puntos.push({
+        clave: `sin-encuesta-${t.tabla}`,
+        tono: "aviso",
+        titulo: `${conteo(sinEncuesta, "registro", "registros")} de "${nombre}" sin encuesta`,
+        detalle: "Su llave no está en la encuesta: se conservan en la tabla y no se descuentan.",
+        irAHallazgos: false,
+      });
+    }
+  }
   return puntos;
 }
 
