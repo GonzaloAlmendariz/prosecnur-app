@@ -1,5 +1,10 @@
 # Checklist: preparación de la capacitación del Editor de formularios (2026-12-03)
 
+Tipo: Checklist QA fechado
+Estado: Vigente
+Fecha: 2026-12-03
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Encargo del orquestador por pedido de Gonzalo: la sesión 1 es el viernes 4 de diciembre. Se recorre en la app real el flujo que se va a enseñar (guion `docs/capacitacion/manual-pulso/sesion-1-formularios/estructura.md` y manual `01-formularios.md`, sin versionar), a 1440x1000 y 1280x720. Prioridad: bloqueante para mañana, molesto o detalle.
 
 Recorrido hecho: el ejercicio del guion con un formulario nuevo de satisfacción (consentimiento, datos generales con edad, satisfacción con escala de 5, pregunta abierta, cálculo de grupo de edad), de "Empezar de cero" hasta exportar el XLSForm para Kobo. Se leyó el XLSX exportado celda por celda.

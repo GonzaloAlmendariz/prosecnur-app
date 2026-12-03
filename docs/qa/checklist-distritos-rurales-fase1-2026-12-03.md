@@ -1,5 +1,10 @@
 # Checklist: abrir distritos fuera de las ciudades del atlas (Fase 1)
 
+Tipo: Checklist QA fechado
+Estado: Vigente
+Fecha: 2026-12-03
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Pedido del 2026-12-03: en Hojas de ruta, abrir cualquiera de los distritos del país para ubicar y listar sus centros
 poblados, sin muestra. La muestra rural por centros poblados (Fase 2) queda fuera y exige ADR y la población por
 centro poblado de las tablas del CPV 2017.

@@ -1,5 +1,10 @@
 # Checklist: armador por piezas de Restricciones y Cálculos (2026-12-03)
 
+Tipo: Checklist QA fechado
+Estado: Vigente
+Fecha: 2026-12-03
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Prototipo: `tmp/revamp-armador-piezas/index.html` (server "Prototipo armador por piezas (8964)" en `.claude/launch.json`). Implementación en la app: `frontend/src/features/xlsformEditor/` (pestañas Restricciones y Cálculos), pendiente de aprobación del prototipo.
 
 Estados: hecho en prototipo, pendiente, bloqueado. Solo Gonzalo da un ítem por terminado.

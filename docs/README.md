@@ -190,6 +190,12 @@ arquitectura canónica.
   las doce indicaciones del ADR 0154, cómo se comprobó cada una y lo que falta probar en un build empaquetado.
 - [Checklist del armador por piezas de Restricciones y Cálculos](qa/checklist-armador-piezas-2026-12-03.md):
   la brújula del armador, los casos clásicos de restricción y cálculo, y cómo se verificó cada pieza.
+- [Checklist del banco de listas típicas y territoriales](qa/checklist-banco-listas-2026-12-03.md):
+  escalas, países, ubigeos del Perú y la cascada departamento, provincia y distrito, con cómo se comprobó cada uno.
+- [Checklist de la capacitación del editor de formularios](qa/checklist-capacitacion-formularios-2026-12-03.md):
+  lo que se ajustó en la app para la sesión del 4 de diciembre y su estado.
+- [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
+  la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):
   defecto abierto; el instrumento exportado se contradice con la base de datos.
 - [Prompt del loop de la superficie](qa/prompt-goal-loop-calc-muestra-frontend.md).

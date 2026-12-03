@@ -1,5 +1,10 @@
 # Checklist: banco de listas en el editor de formularios (2026-12-03)
 
+Tipo: Checklist QA fechado
+Estado: Vigente
+Fecha: 2026-12-03
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Pedido de Gonzalo: "ya deberíamos tener cierto banco de lista de preguntas que son las típicas, para que por lo menos
 el analista no se detenga en cosas tan banales como crear listas desde cero".
 
