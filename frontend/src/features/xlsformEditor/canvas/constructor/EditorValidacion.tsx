@@ -15,6 +15,7 @@ import { CondicionadaEntrada } from "../../pestanas/armador/CondicionadaEntrada"
 import { escribirCondicionada, leerCondicionada } from "../../pestanas/armador/condicionadaModelo";
 import { CustomValidationPanel, GuidedValidationNotice, ValidationSummary } from "./ValidacionPaneles";
 import { armadorQueCubre } from "./armadorQueCubre";
+import { QueAcepta, nombreModo, type ModoRegla } from "./QueAcepta";
 import { PulsoButton } from "../../../../components/PulsoButton";
 
 // Editor de «qué acepta» una pregunta (constraint + constraint_message) en la pestaña Restricciones.
@@ -59,6 +60,40 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
     // Un solo cambio: dos escrituras seguidas leían la fila vieja y la segunda devolvía la regla.
     onFieldsChange(cambiosAlQuitarAtajo(constraintMessage, sugeridos));
   };
+
+  // Sin regla, una sola pregunta: qué debe aceptar. Cada respuesta abre solo su editor (2026-12-03).
+  const [modo, setModo] = useState<ModoRegla | null>(null);
+  if (!hasConstraint && !modo) return <QueAcepta base={node.typeInfo.base} onElegir={setModo} />;
+  if (!hasConstraint && modo) {
+    const conMensaje = (next: string, mensaje: string) => onFieldsChange(next ? { constraint: next, constraint_message: mensaje } : { constraint: next });
+    return (
+      <section className="xfa-paso" aria-label={nombreModo(modo)}>
+        <div className="pulso-focus-armar-condiciones">
+          <PulsoButton variant="secondary" size="sm" onClick={() => setModo(null)}>Elegir otro tipo de regla</PulsoButton>
+        </div>
+        {modo === "formato" ? (
+          <ArmadorFormatoEntrada key={`formato-${node.rowIndex}`} abiertoInicial constraint={node.constraint}
+            onAplicar={(next) => { const r = alAplicarFormato(next, constraintMessage, mensajeSugeridoDe(next)); onFieldsChange(r.cambios); }} />
+        ) : modo === "rango" ? (
+          <RangoEntrada key={`rango-${node.rowIndex}`} constraint={node.constraint} onAplicar={conMensaje} />
+        ) : modo === "cuantas" ? (
+          <CuantasOpcionesEntrada key={`cuantas-${node.rowIndex}`} constraint={node.constraint}
+            totalOpciones={scope.catalogsByListName.get(node.typeInfo.listName)?.items.length ?? 0} onAplicar={conMensaje} />
+        ) : modo === "solas" ? (
+          <OpcionesSolasEntrada key={`solas-${node.rowIndex}`} constraint={node.constraint}
+            opciones={scope.catalogsByListName.get(node.typeInfo.listName)?.items ?? []} onAplicar={conMensaje} />
+        ) : modo === "condiciones" ? (
+          <ConstraintBuilder key={node.rowIndex} expression={node.constraint} scope={scope} baseType={node.typeInfo.base}
+            listName={node.typeInfo.listName || undefined} fieldLabel="Condición que debe cumplir la respuesta"
+            onChange={(next) => onFieldChange("constraint", next)}
+            onApplyPreset={({ expression, message }) => onFieldsChange({ constraint: expression, constraint_message: message })}
+            showShortcuts={false} />
+        ) : (
+          <CustomValidationPanel node={nodoCompleto} validation={validation} onFieldChange={escribirCampo} onFieldsChange={escribirCampos} />
+        )}
+      </section>
+    );
+  }
 
   return (
     <>

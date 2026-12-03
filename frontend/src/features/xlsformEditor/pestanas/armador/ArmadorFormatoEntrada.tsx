@@ -10,10 +10,12 @@ import { bloquesDesdePatron, cuerpoDeConstraint, lecturaDe } from "./armadorMode
 type Props = {
   constraint: string;
   onAplicar: (constraint: string) => void;
+  /** Abre el armador al montarse (desde "Qué debe aceptar"). */
+  abiertoInicial?: boolean;
 };
 
-export function ArmadorFormatoEntrada({ constraint, onAplicar }: Props) {
-  const [abierto, setAbierto] = useState(false);
+export function ArmadorFormatoEntrada({ constraint, onAplicar, abiertoInicial = false }: Props) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
   const panelId = useId();
   const tituloId = useId();
   const cuerpo = cuerpoDeConstraint(constraint);

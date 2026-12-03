@@ -180,7 +180,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
                   <li className="is-aviso">Reemplaza la regla por una real o quítala.</li>
                 ) : (
                   <>
-                    <li className={actual.estado === "con" ? "is-ok" : "is-aviso"}>{actual.estado === "con" ? "Tiene una regla de qué acepta." : "Un número sin límites acepta errores de digitación."}</li>
+                    <li className={actual.estado === "con" ? "is-ok" : "is-aviso"}>{actual.estado === "con" ? "Tiene una regla de qué acepta." : (actual.node.typeInfo.base === "integer" || actual.node.typeInfo.base === "decimal" ? "Un número sin límites acepta errores de digitación." : "Sin regla, acepta cualquier respuesta.")}</li>
                     <li className={actual.sinMensaje || actual.estado !== "con" ? "is-aviso" : "is-ok"}>{actual.sinMensaje || actual.estado !== "con" ? "Falta un mensaje que diga qué escribir." : "Tiene mensaje para quien se equivoca."}</li>
                   </>
                 )}
