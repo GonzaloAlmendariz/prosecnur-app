@@ -8,7 +8,7 @@
 //
 // Reglas de paréntesis:
 //   - AND dentro de OR siempre lleva paréntesis: (a and b) or c.
-//   - Comparaciones nunca llevan paréntesis externos.
+//   - Comparaciones llevan paréntesis solo dentro de aritmética o de otra comparación.
 //   - `not(...)` es función, ya tiene paréntesis propios.
 //   - Operandos de comparación nunca son lógicos, así que no hace falta
 //     parentizarlos (un AST bien formado nunca pone `and` dentro de `=`).
@@ -49,7 +49,8 @@ function emit(expr: Expr, parentPrecedence: number): string {
     case "compare": {
       const left = emit(expr.left, 3);
       const right = emit(expr.right, 3);
-      return `${left} ${expr.op} ${right}`;
+      // Dentro de aritmética o de otra comparación, (a = 1) + (b = 1) conserva sus paréntesis.
+      return parentPrecedence >= 3 ? `(${left} ${expr.op} ${right})` : `${left} ${expr.op} ${right}`;
     }
     case "logical": {
       const myPrecedence = expr.op === "and" ? 2 : 1;

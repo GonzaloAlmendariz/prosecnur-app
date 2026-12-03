@@ -65,3 +65,22 @@ describe("rutas con filtro de repetición", () => {
     expect(() => parseExpressionStrict("/data/miembros[edad_m < 18")).toThrow();
   });
 });
+
+describe("comparaciones dentro de aritmética o de otra comparación", () => {
+  const casos = [
+    "(${a} = 1) + (${b} = 1) + (${c} = 1)",
+    "(${a} > 1) * 5",
+    ". >= 1 and . <= 10 and (. > 0) * 2 = 2",
+    "(${a} = 1) = (${b} = 1)",
+  ];
+  for (const e of casos) {
+    it(`conserva los paréntesis de ${e}`, () => {
+      expect(vuelta(e)).toBe(e);
+    });
+  }
+
+  it("cuenta las condiciones cumplidas", () => {
+    const e = vuelta("(${a} = 1) + (${b} = 1) + (${c} = 1)");
+    expect(evaluateExpr(parseExpressionStrict(e), { a: 1, b: 2, c: 1 })).toBe(2);
+  });
+});
