@@ -408,7 +408,7 @@ export function FormCard({
             <span className="pulso-xf-home-card-metric">
               <span className="pulso-xf-home-card-metric-value">{metrics.questions}</span>
               <span className="pulso-xf-home-card-metric-label">
-                {metrics.questions === 1 ? "campo" : "campos"}
+                {metrics.questions === 1 ? "pregunta" : "preguntas"}
               </span>
             </span>
             <span className="pulso-xf-home-card-metric">

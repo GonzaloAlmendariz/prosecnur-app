@@ -6,6 +6,9 @@ import {
   originLabel,
 } from "./formCardMetrics";
 import type { XlsformEditorWorkbook } from "../types";
+import { buildXlsformIndex } from "../parsing/buildIndex";
+import { wbDci } from "../ordenTabla/rankingExpandido.fixture";
+import { buildSuiteMetrics } from "./editorMetrics";
 
 function workbook(rows: string[][]): XlsformEditorWorkbook {
   return {
@@ -19,37 +22,32 @@ function workbook(rows: string[][]): XlsformEditorWorkbook {
 }
 
 describe("computeFormMetrics", () => {
-  test("cuenta preguntas excluyendo marcadores de grupo/repeat", () => {
-    const wb = workbook([
-      ["begin_group", "seccion_a", "Sección A"],
-      ["text", "p1", "Pregunta 1"],
-      ["select_one lista", "p2", "Pregunta 2"],
-      ["end_group", "", ""],
-      ["begin_repeat", "rep", "Bloque repetido"],
-      ["integer", "p3", "Pregunta 3"],
-      ["end_repeat", "", ""],
-    ]);
-    const m = computeFormMetrics(wb);
-    expect(m.questions).toBe(3);
-    expect(m.sections).toBe(1);
-  });
-
-  test("filas de type vacío y notas no cuentan como campos", () => {
-    const wb = workbook([
-      ["text", "p1", "Pregunta 1"],
-      ["", "", ""],
-      ["note", "n1", "Nota"],
-    ]);
-    expect(computeFormMetrics(wb).questions).toBe(1);
-  });
-
-  test('el "Otro (especifique)" viaja con su pregunta madre (mismo número que el import)', () => {
-    const wb = workbook([
-      ["select_one l", "p3", "Género"],
-      ["text", "p3_other", "Otro (especifique)"],
-      ["text", "suelto_other", "Sin madre"],
-    ]);
-    expect(computeFormMetrics(wb).questions).toBe(2);
+  // Capacitación (2026-12-03): la tarjeta decía "62 campos, 9 secciones" y la barra "47 preguntas, 11 secciones".
+  // Mata: dos superficies con dos números para lo mismo. La tarjeta usa el conteo de la barra.
+  test("cuenta igual que la barra del editor sobre el mismo workbook", () => {
+    const casos = [
+      wbDci(),
+      workbook([
+        ["start", "start", ""],
+        ["end", "end", ""],
+        ["hidden", "publico", ""],
+        ["begin_group", "seccion_a", "Sección A"],
+        ["text", "p1", "Pregunta 1"],
+        ["select_one l", "p3", "Género"],
+        ["text", "p3_other", "Otro (especifique)"],
+        ["note", "n1", "Nota"],
+        ["calculate", "c1", ""],
+        ["end_group", "", ""],
+        ["begin_repeat", "rep", "Bloque repetido"],
+        ["integer", "p4", "Pregunta 4"],
+        ["end_repeat", "", ""],
+      ]),
+    ];
+    for (const wb of casos) {
+      const barra = buildSuiteMetrics(buildXlsformIndex(wb).structure, 0, []);
+      expect(computeFormMetrics(wb)).toEqual({ questions: barra.fields, sections: barra.sections });
+    }
+    expect(computeFormMetrics(casos[1])).toEqual({ questions: 4, sections: 2 });
   });
 
   test("defensivo ante workbook nulo o sin survey", () => {
@@ -67,18 +65,6 @@ describe("computeFormMetrics", () => {
       surveyMonkeyLogic: null,
     };
     expect(computeFormMetrics(wb)).toEqual({ questions: 0, sections: 0 });
-  });
-
-  test("cuenta múltiples secciones", () => {
-    const wb = workbook([
-      ["begin_group", "a", "A"],
-      ["text", "p1", "1"],
-      ["end_group", "", ""],
-      ["begin_group", "b", "B"],
-      ["text", "p2", "2"],
-      ["end_group", "", ""],
-    ]);
-    expect(computeFormMetrics(wb).sections).toBe(2);
   });
 });
 

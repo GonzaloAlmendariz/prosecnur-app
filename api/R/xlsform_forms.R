@@ -189,40 +189,38 @@
 # -----------------------------------------------------------------------------
 
 # Metadatos de todos los formularios (SIN workbooks → payload liviano).
-# Conteo ligero de preguntas/secciones sobre la hoja `survey` de un workbook
-# (mismo criterio que el frontend `computeFormMetrics`): secciones = filas
-# `begin_group`; preguntas = filas cuyo `type` base no es estructural
-# (begin/end group/repeat) ni vacío. Filas posicionales alineadas a `columns`.
+# Conteo de preguntas y secciones de la tarjeta del Espacio de formularios cuando
+# el workbook aún no está en el navegador. Es el mismo de la barra del editor y
+# del Resumen (`editorMetrics.buildSuiteMetrics`): una pregunta es una fila que
+# se le pregunta a alguien (sin notas, cálculos, estructura, campos automáticos
+# ni ocultos) y un ranking escrito fila por fila cuenta una vez; secciones son
+# grupos y repeticiones, sin el grupo técnico de un ranking. Antes contaba
+# "campos" y la tarjeta decía 62 donde la barra decía 47 (capacitación, 2026-12-03).
+.XLSFORM_FORMS_NO_PREGUNTA <- c(
+  "begin_group", "end_group", "begin_repeat", "end_repeat", "note", "calculate", "hidden",
+  "start", "end", "today", "deviceid", "username", "start-geopoint", "audit",
+  "phonenumber", "simserial", "subscriberid"
+)
 .xlsform_forms_survey_counts <- function(workbook) {
   survey <- workbook$survey %||% list()
   rows <- survey$rows %||% list()
   cols <- as.character(survey$columns %||% character(0))
-  ti <- match("type", cols)
-  if (is.na(ti) || !length(rows)) return(list(n_questions = 0L, n_sections = 0L))
-  # «Campos» = filas con nombre que reciben respuesta: sin estructura, sin
-  # notas y sin el «Otro (especifique)» `<x>_other` cuya madre existe. Es la
-  # misma regla del editor (`editorMetrics.countAnswerFields`) y del importador,
-  # para que la tarjeta no diga 104 donde el editor dice 87.
-  structural <- c("begin_group", "end_group", "begin_repeat", "end_repeat", "note")
-  ni <- match("name", cols)
-  cell <- function(r, i) {
-    if (is.na(i)) return("")
-    v <- tryCatch(as.character(r[[i]]), error = function(e) "")
-    v <- if (length(v)) v[1] else ""
-    if (is.na(v)) "" else trimws(v)
+  if (is.na(match("type", cols)) || !length(rows)) return(list(n_questions = 0L, n_sections = 0L))
+  df <- .ot_hoja_df(survey)
+  base <- tolower(sub("\\s.*$", "", trimws(df$type)))
+  # Filas técnicas de los rankings escritos fila por fila: todo el bloque menos la selección.
+  tecnicas <- integer(0)
+  grupos_tecnicos <- integer(0)
+  bloques <- tryCatch(xlsform_orden_tabla_reconocer(df), error = function(e) list())
+  for (b in bloques) {
+    tecnicas <- c(tecnicas, b$filas[-1])
+    nombres <- trimws(df$name[b$filas])
+    grupos_tecnicos <- c(grupos_tecnicos, b$filas[nombres == paste0(b$nombre, "_orden") & base[b$filas] == "begin_group"])
   }
-  nombres <- vapply(rows, cell, character(1), i = ni)
-  nq <- 0L; ns <- 0L
-  for (k in seq_along(rows)) {
-    base <- tolower(sub("\\s.*$", "", cell(rows[[k]], ti)))
-    if (!nzchar(base)) next
-    if (identical(base, "begin_group")) ns <- ns + 1L
-    if (base %in% structural) next
-    nm <- nombres[[k]]
-    if (grepl("_other$", nm) && sub("_other$", "", nm) %in% nombres) next
-    nq <- nq + 1L
-  }
-  list(n_questions = nq, n_sections = ns)
+  k <- seq_len(nrow(df))
+  pregunta <- nzchar(base) & !(base %in% .XLSFORM_FORMS_NO_PREGUNTA) & !(k %in% tecnicas)
+  seccion <- base %in% c("begin_group", "begin_repeat") & !(k %in% grupos_tecnicos)
+  list(n_questions = sum(pregunta), n_sections = sum(seccion))
 }
 
 .xlsform_forms_list <- function(s) {

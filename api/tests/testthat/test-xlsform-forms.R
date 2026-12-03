@@ -803,20 +803,33 @@ test_that("stale, inválido y fallo de commit no dejan mutación parcial", {
   expect_length(session_get(sid)$instrument_revisions %||% list(), 0L)
 })
 
-test_that("la tarjeta cuenta campos como el editor: sin notas ni el «Otro» con madre", {
-  wb <- list(survey = list(
-    columns = list("type", "name", "label::es"),
-    rows = list(
-      list("begin_group", "Pag1", "Datos"),
-      list("note", "nota_1", "Bienvenida"),
-      list("select_one lst_p1", "p1", "Género"),
-      list("text", "p1_other", "Otro (especifique)"),
-      list("text", "suelta_other", "Campo cuyo nombre termina en _other sin madre"),
-      list("integer", "p2", "Edad"),
-      list("end_group", "", "")
-    )
+# Capacitación (2026-12-03): la tarjeta del Espacio decía "62 campos, 9 secciones" y la barra del editor "47
+# preguntas, 11 secciones". El conteo del servidor (respaldo de la tarjeta) es el mismo de la barra
+# (`editorMetrics.buildSuiteMetrics`); los números esperados son los que da la barra sobre las mismas filas
+# (`formCardMetrics.test.ts`, fixture `rankingExpandido.fixture.ts`).
+test_that("el conteo de la tarjeta es el de la barra del editor", {
+  hoja <- function(cols, filas) list(survey = list(columns = as.list(cols), rows = lapply(filas, as.list)))
+  dci <- hoja(c("type", "name", "label", "relevant", "appearance", "choice_filter", "calculation"), list(
+    c("integer", "edad", "Edad", "", "", "", ""),
+    c("select_multiple medios", "p2", "¿Qué medios busca? Hasta 5.", "", "", "", ""),
+    c("text", "p2_otro", "¿Qué otro medio?", "selected(${p2}, '88')", "", "", ""),
+    c("note", "p2_nota", "Ordene los medios que marcó:", "count-selected(${p2}) > 1", "", "", ""),
+    c("begin_group", "p2_orden", "", "count-selected(${p2}) > 1", "field-list", "", ""),
+    c("select_one lugares3", "p2_cab", "", "", "label", "name <= count-selected(${p2})", ""),
+    c("select_one lugares3", "p2_l1", "PuntoEdu", "selected(${p2}, '1')", "list-nolabel", "name <= count-selected(${p2})", ""),
+    c("select_one lugares3", "p2_l2", "Instagram", "selected(${p2}, '2')", "list-nolabel", "name <= count-selected(${p2})", ""),
+    c("select_one lugares3", "p2_l88", "Otro", "selected(${p2}, '88')", "list-nolabel", "name <= count-selected(${p2})", ""),
+    c("end_group", "p2_orden", "", "", "", "", ""),
+    c("calculate", "p2_1ra", "", "", "", "", "if(${p2_l1} = '1', '1', '')"),
+    c("calculate", "p2_2da", "", "", "", "", "if(${p2_l1} = '2', '1', '')"),
+    c("text", "p3", "Comentario", "", "", "", "")
   ))
-  counts <- .xlsform_forms_survey_counts(wb)
-  expect_identical(counts$n_questions, 3L)
-  expect_identical(counts$n_sections, 1L)
+  expect_identical(.xlsform_forms_survey_counts(dci), list(n_questions = 3L, n_sections = 0L))
+  mixto <- hoja(c("type", "name", "label"), list(
+    c("start", "start", ""), c("end", "end", ""), c("hidden", "publico", ""),
+    c("begin_group", "seccion_a", "Sección A"), c("text", "p1", "Pregunta 1"), c("select_one l", "p3", "Género"),
+    c("text", "p3_other", "Otro (especifique)"), c("note", "n1", "Nota"), c("calculate", "c1", ""), c("end_group", "", ""),
+    c("begin_repeat", "rep", "Bloque repetido"), c("integer", "p4", "Pregunta 4"), c("end_repeat", "", "")
+  ))
+  expect_identical(.xlsform_forms_survey_counts(mixto), list(n_questions = 4L, n_sections = 2L))
 })

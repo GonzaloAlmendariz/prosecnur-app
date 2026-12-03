@@ -21,7 +21,7 @@ Recorrido hecho: el ejercicio del guion con un formulario nuevo de satisfacción
 | M5 | Listas de opciones | Enter en una opción no agrega la siguiente; hay que pulsar "Agregar opción" cada vez | molesto | abierto |
 | M6 | 6, Cálculos | El cálculo nuevo nace como `calculo_14` y "Nuevo cálculo"; en la pestaña Cálculos no se puede cambiar el código ni la etiqueta, hay que ir con "Editar en Constructor" | molesto | abierto |
 | M7 | 6, Cálculos | El selector de pregunta del armador numera inicio y fin (1 start, 7 end), mientras la ficha numera solo preguntas ("Pregunta 5" es la 6 del selector) | molesto | abierto |
-| M8 | Espacio de formularios | La tarjeta de la Encuesta de medios dice "92 campos, 6 secciones, 68 avisos" y el editor "24 preguntas, 1 sección, Sin avisos" | molesto | abierto |
+| M8 | Espacio de formularios | La tarjeta de la Encuesta de medios dice "92 campos, 6 secciones, 68 avisos" y el editor "24 preguntas, 1 sección, Sin avisos" | molesto | arreglado en preguntas y secciones: la tarjeta (y su respaldo del servidor) cuentan como la barra; en la práctica, "47 preguntas, 11 secciones" en las dos (`shell/formCardMetrics.ts`, `api/R/xlsform_forms.R`). Los avisos de la tarjeta siguen sin revisar |
 | M9 | 9, Impreso | A 1280 px "Así queda" y su botón "Previsualizar" bajan debajo del detalle; hay que desplazarse para encontrarlos | molesto | abierto; en clase, avisar que está abajo |
 | D1 | 4, Mapa | La regla de sección dice "La heredan sus 1 preguntas" | detalle | arreglado: "La hereda su pregunta" con una (`canvas-graph/ListaLogica.tsx`) |
 | D2 | 4, Mapa | Tras crear la conexión con el valor elegido, el aviso dice "Refínala en el inspector si quieres precisar el valor", que ya se precisó | detalle | abierto |

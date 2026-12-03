@@ -2,67 +2,35 @@
 // shell/formCardMetrics.ts — métricas ligeras de una tarjeta de formulario
 // =============================================================================
 // El hub pinta una tarjeta por formulario con dos números: cuántas preguntas
-// tiene y cuántas secciones. Ambos se calculan sobre la hoja `survey` del
-// workbook (localStorage), sin ir al backend. La lógica es pura y testeada:
-// el `.tsx` de la tarjeta solo la presenta.
+// tiene y cuántas secciones, los mismos que la barra del editor. Se calculan
+// sobre el workbook (localStorage), sin ir al backend. La lógica es pura y
+// testeada: el `.tsx` de la tarjeta solo la presenta.
 // =============================================================================
 
 import type { XlsformEditorWorkbook } from "../types";
-import { parseType } from "../parsing/parseType";
-import { countAnswerFields } from "./editorMetrics";
-
-/** Bases de `type` que NO cuentan como pregunta (marcadores de estructura). */
-const STRUCTURAL_BASES = new Set([
-  "begin_group",
-  "end_group",
-  "begin_repeat",
-  "end_repeat",
-]);
+import { buildXlsformIndex } from "../parsing/buildIndex";
+import { buildSuiteMetrics } from "./editorMetrics";
 
 export type FormCardMetrics = {
-  /**
-   * Campos: variables que reciben respuesta, con la definición única de
-   * `editorMetrics.countAnswerFields` (sin estructura, sin notas, sin `_other`
-   * con madre). Se rotula «campos» en la tarjeta, igual que en el editor y el
-   * import. (El nombre de la propiedad se conserva por compatibilidad.)
-   */
+  /** Preguntas, con el mismo conteo que la barra del editor y el Resumen (`buildSuiteMetrics`): sin inicio, fin,
+   *  ocultos ni filas técnicas de un ranking. Antes la tarjeta contaba "campos" y no cuadraba con la barra
+   *  (62 campos frente a 47 preguntas en la práctica de la capacitación, 2026-12-03). */
   questions: number;
-  /** Número de secciones = grupos (`begin_group`). */
+  /** Secciones y repeticiones, como la barra: sin los grupos técnicos de un ranking. */
   sections: number;
 };
 
-/** Índice de una columna en una hoja; -1 si no existe. */
-function columnIndex(columns: readonly string[], name: string): number {
-  return columns.indexOf(name);
-}
-
-/**
- * Cuenta preguntas y secciones sobre la hoja `survey`. Defensivo ante hojas
- * ausentes o sin columna `type` (devuelve ceros).
- */
+/** Cuenta preguntas y secciones con la misma función que la barra del editor. Defensivo: sin hoja o sin `type`, ceros. */
 export function computeFormMetrics(
   workbook: XlsformEditorWorkbook | null | undefined,
 ): FormCardMetrics {
   const survey = workbook?.survey;
-  if (!survey || !Array.isArray(survey.rows) || survey.rows.length === 0) {
+  if (!workbook || !survey || !Array.isArray(survey.rows) || survey.rows.length === 0) {
     return { questions: 0, sections: 0 };
   }
-  const typeIdx = columnIndex(survey.columns, "type");
-  if (typeIdx < 0) return { questions: 0, sections: 0 };
-
-  const nameIdx = columnIndex(survey.columns, "name");
-  let sections = 0;
-  const fieldRows: Array<{ base: string; name: string }> = [];
-  for (const row of survey.rows) {
-    const rawType = typeof row[typeIdx] === "string" ? row[typeIdx] : "";
-    const { base } = parseType(rawType);
-    if (!base) continue;
-    if (base === "begin_group") sections += 1;
-    if (STRUCTURAL_BASES.has(base)) continue;
-    const rawName = nameIdx >= 0 && typeof row[nameIdx] === "string" ? row[nameIdx].trim() : "";
-    fieldRows.push({ base, name: rawName });
-  }
-  return { questions: countAnswerFields(fieldRows), sections };
+  if (!survey.columns.includes("type")) return { questions: 0, sections: 0 };
+  const m = buildSuiteMetrics(buildXlsformIndex(workbook).structure, 0, []);
+  return { questions: m.fields, sections: m.sections };
 }
 
 /**
