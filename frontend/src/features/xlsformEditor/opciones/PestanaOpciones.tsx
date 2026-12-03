@@ -20,6 +20,7 @@ import { agregarOpcion, crearLista, moverOpcion, nombreUnificadoCorto, totalList
 import { UnificarListas } from "./UnificarListas";
 import { useAnchoCompacto } from "./useAnchoCompacto";
 import "./opciones.css";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
 export type PestanaOpcionesProps = {
@@ -37,6 +38,8 @@ export type PestanaOpcionesProps = {
   onChoiceMove: (listName: string, fromRowIndex: number, toRowIndex: number) => void;
   onDeleteCatalog: (listName: string) => void;
   onIrAPregunta: (name: string) => void;
+  /** Abre Filtros con "Nuevo filtro" en cascada para esa pregunta: la columna de filtro se crea ahí. */
+  onFiltrar?: (pregunta: string) => void;
 };
 
 export function PestanaOpciones(p: PestanaOpcionesProps) {
@@ -96,7 +99,9 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
                       <button type="button" className="xfo-uso" onClick={() => p.onIrAPregunta(n.name)}>
                         <QuestionToken baseType={n.typeInfo.base} label={n.paperNumber || n.name} hint={stripMarkdown(n.label)} variable={n.name} />
                       </button>
-                      {n.choiceFilter ? <span className="xfo-uso-filtro">Con filtro de opciones</span> : null}
+                      {n.choiceFilter ? <span className="xfo-uso-filtro">Con filtro de opciones</span> : p.onFiltrar ? (
+                        <PulsoButton variant="secondary" size="sm" className="xfo-uso-filtrar" onClick={() => p.onFiltrar?.(n.name)}>Filtrar según otra respuesta</PulsoButton>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

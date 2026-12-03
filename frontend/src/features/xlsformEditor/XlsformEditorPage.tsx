@@ -2956,6 +2956,7 @@ export default function XlsformEditorPage() {
                 onChoiceMove={moveChoice}
                 onDeleteCatalog={deleteCatalogAction}
                 onIrAPregunta={irAPregunta}
+                onFiltrar={pestanaEditor.irANuevoFiltro}
               />
             )}
             {pestana === "filtros" && (

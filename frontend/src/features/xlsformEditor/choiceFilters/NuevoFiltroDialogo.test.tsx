@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
-import { NuevoFiltroDialogo } from "./NuevoFiltroDialogo";
+import { NuevoFiltroDialogo, type PreguntaDestino } from "./NuevoFiltroDialogo";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -40,4 +40,20 @@ test("es un diálogo del kit con sus pasos, y Escape lo cierra", () => {
     (document.activeElement ?? dialogo)!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   });
   expect(onCerrar).toHaveBeenCalled();
+});
+
+// Capacitación (2026-12-03): desde Listas de opciones, "Filtrar según otra respuesta" llega con la pregunta elegida y
+// el diálogo abre en el detalle de una cascada. Quien empezaba por Listas no encontraba cómo crear la columna de filtro.
+test("con una pregunta elegida abre en el detalle de la cascada", () => {
+  const workbook = { choices: { columns: ["list_name", "name", "label"], rows: [] } } as unknown as XlsformEditorWorkbook;
+  const destino = { name: "provincia", label: "Provincia", fila: 3, lista: "provincias", tipoFiltro: null, tieneFiltro: false } as unknown as PreguntaDestino;
+  act(() => root.render(
+    <MemoryRouter initialEntries={["/editor-xlsform"]}>
+      <NuevoFiltroDialogo preguntas={[destino]} preguntaInicial="provincia" candidatasDe={() => []} workbook={workbook} onCrear={() => {}} onAbrir={() => {}} onCerrar={() => {}} />
+    </MemoryRouter>,
+  ));
+  const dialogo = document.querySelector<HTMLElement>("[role='dialog']");
+  expect(dialogo?.textContent).toContain("Filtro para");
+  expect(dialogo?.textContent).toContain("cascada");
+  expect(dialogo?.textContent).toContain("Pregunta de la que depende");
 });

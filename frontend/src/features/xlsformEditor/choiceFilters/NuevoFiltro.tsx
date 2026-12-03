@@ -1,6 +1,7 @@
 // Botón «Nuevo filtro» y su diálogo, conectados a la dirección (`?panel=nuevo-filtro`).
 
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { createPortal } from "react-dom";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { Plus } from "../../../vendor/lucide-react";
@@ -21,6 +22,8 @@ type Props = {
 
 export function NuevoFiltro({ preguntas, candidatasDe, numericasDe, workbook, onCrear, onAbrir }: Props) {
   const panel = usePanelDireccionable(PANEL_NUEVO_FILTRO);
+  // Desde Listas de opciones llega con `foco=<pregunta>`: el diálogo abre con esa pregunta y la cascada elegidas.
+  const preguntaInicial = new URLSearchParams(useLocation().search).get("foco");
   // Elegir o crear fija el `foco` (una navegación); cerrar el panel es otra. Las dos leen la dirección del render en
   // curso, así que el cierre espera al render siguiente para no pisar el foco recién escrito.
   const [cerrarDespues, setCerrarDespues] = useState(false);
@@ -40,6 +43,7 @@ export function NuevoFiltro({ preguntas, candidatasDe, numericasDe, workbook, on
             <div {...panel.props}>
               <NuevoFiltroDialogo
                 preguntas={preguntas}
+                preguntaInicial={preguntaInicial}
                 candidatasDe={candidatasDe}
                 numericasDe={numericasDe}
                 workbook={workbook}

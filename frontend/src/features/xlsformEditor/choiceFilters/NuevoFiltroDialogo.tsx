@@ -22,15 +22,19 @@ type Props = {
   onCrear: (wb: XlsformEditorWorkbook, pregunta: string) => void;
   onAbrir: (pregunta: string) => void;
   onCerrar: () => void;
+  /** Pregunta ya elegida al abrir (`foco` de la dirección). */
+  preguntaInicial?: string | null;
 };
 
 const PASOS = ["Pregunta", "Forma", "Detalle"] as const;
 
-export function NuevoFiltroDialogo({ preguntas, candidatasDe, numericasDe, workbook, onCrear, onAbrir, onCerrar }: Props) {
-  const [paso, setPaso] = useState(1);
-  const [pregunta, setPregunta] = useState<string | null>(null);
-  const [forma, setForma] = useState<FormaIntento | null>(null);
-  const [intento, setIntento] = useState<Intento | null>(null);
+export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidatasDe, numericasDe, workbook, onCrear, onAbrir, onCerrar }: Props) {
+  // Una pregunta que llega elegida (desde Listas) y aún no tiene filtro salta al paso del detalle, en cascada.
+  const inicial = preguntas.find((p) => p.name === preguntaInicial && !p.tieneFiltro) ?? null;
+  const [paso, setPaso] = useState(inicial ? 3 : 1);
+  const [pregunta, setPregunta] = useState<string | null>(inicial?.name ?? null);
+  const [forma, setForma] = useState<FormaIntento | null>(inicial ? "cascada" : null);
+  const [intento, setIntento] = useState<Intento | null>(inicial ? intentoInicial("cascada", null, inicial.name, workbook.choices) : null);
   const caja = useRef<HTMLDivElement>(null);
   const destino = preguntas.find((p) => p.name === pregunta) ?? null;
   const yaTiene = destino?.tieneFiltro ? destino : null;

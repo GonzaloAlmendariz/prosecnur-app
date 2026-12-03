@@ -123,3 +123,6 @@
 /* Columnas extra de choices (provincia, región…) a la derecha del código, 2026-12-02. */
 .xfo-fila .xfo-fila__extra { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); }
 .xfo-fila__extra-cab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* "Filtrar según otra respuesta" bajo una pregunta sin filtro (capacitación, 2026-12-03). */
+.xfo-uso-filtrar { align-self: flex-start; width: auto; margin: 0 8px 6px 30px; }

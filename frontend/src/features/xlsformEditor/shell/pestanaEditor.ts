@@ -14,7 +14,7 @@ import type { LucideIcon } from "../../../vendor/lucide-react";
 import { IconoCalculo, IconoCondicion, IconoFiltro, IconoRestriccion } from "../kit/iconoDeMarca";
 
 export type { EditorFormulariosPestanaId };
-/** Las pestañas de reglas usan el glifo de su columna en la Estructura: el mismo dibujo y el mismo tono. */
+/** Las pestañas de reglas usan el glifo de su columna en la Estructura: el mismo dibujo, monocromo como el riel. */
 // Un Map, no un objeto literal: una pestaña se llama "constructor" y en un objeto `x["constructor"]` es `Object`.
 const ICONO_DE_MARCA = new Map<EditorFormulariosPestanaId, LucideIcon>([
   ["logica", IconoCondicion],
@@ -60,6 +60,8 @@ export type ControlPestanaEditor = {
   irConFoco: (pestana: EditorFormulariosPestanaId, foco: string | null) => void;
   /** Reescribe el `foco` sin cambiar de pestaña (la parte elegida de «Impreso», la ficha abierta del Cuestionario…). */
   fijarFoco: (valor: string | null, opciones?: { replace?: boolean }) => void;
+  /** Lleva a Filtros con "Nuevo filtro" abierto para esa pregunta (desde Listas de opciones). */
+  irANuevoFiltro: (pregunta: string) => void;
 };
 
 export function usePestanaEditor(): ControlPestanaEditor {
@@ -89,5 +91,9 @@ export function usePestanaEditor(): ControlPestanaEditor {
       { replace: opciones?.replace ?? false },
     );
   }, [location.pathname, location.search, navigate]);
-  return { pestana, foco: control.foco, panel: control.panel, ir, irAPregunta, irConFoco, fijarFoco };
+  const irANuevoFiltro = useCallback((pregunta: string) => {
+    const search = conNivel(conNivel(searchConNivel(location.search, "pestana", "filtros"), "foco", pregunta), "panel", "nuevo-filtro");
+    navigate({ pathname: location.pathname, search });
+  }, [location.pathname, location.search, navigate]);
+  return { pestana, foco: control.foco, panel: control.panel, ir, irAPregunta, irConFoco, fijarFoco, irANuevoFiltro };
 }
