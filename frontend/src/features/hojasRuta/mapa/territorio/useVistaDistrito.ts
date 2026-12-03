@@ -11,6 +11,8 @@ import { capaDentroVigente, causaSinCalles, type CapaDentro, type SinCalles } fr
 import { ciudadDeUbigeo } from "./ciudades";
 import { cajaDelFoco, claveFoco } from "./focoDistrito";
 import { useGeometriaDistrito } from "./useGeometriaDistrito";
+import { useContornosDelDepartamento, useIndiceDistritosPeru } from "./distritosSinCiudad";
+import type { DistritoPeru } from "../../../../api/hojasRutaCentrosPoblados";
 import { puntosDeZona, tonosDeZonas } from "./zonasDistrito";
 
 type Entrada = {
@@ -36,9 +38,12 @@ export type LecturaDistrito = "nuevo" | "esperando" | "confirmado";
  *   después, si la ciudad enfocada cambia a otra (o a ninguna, "Todo el Perú"), el distrito se quita. La espera
  *   importa: el efecto puede correr dos veces antes de que la ciudad llegue al store (StrictMode lo hace siempre).
  */
-export function decidirAlcance(e: { distrito: string; ciudadAbierta: string | null; ciudadEnfocada: string | null; lectura: LecturaDistrito }): { accion: "quitar" | "enfocar-ciudad" | "nada"; lectura: LecturaDistrito } {
+export function decidirAlcance(e: { distrito: string; ciudadAbierta: string | null; ciudadEnfocada: string | null; lectura: LecturaDistrito; rural?: boolean | null }): { accion: "quitar" | "enfocar-ciudad" | "nada"; lectura: LecturaDistrito } {
   const suya = ciudadDeUbigeo(e.distrito);
-  if (!suya) return { accion: "quitar", lectura: "nuevo" };
+  // Fuera de las ciudades del atlas: vale si el índice nacional lo trae (`rural`), se espera mientras llega
+  // (`null`) y se abre desde el atlas sin ciudad enfocada; su "ciudad" es ninguna.
+  if (!suya && e.rural === null) return { accion: "nada", lectura: e.lectura };
+  if (!suya && e.rural !== true) return { accion: "quitar", lectura: "nuevo" };
   if (e.ciudadAbierta) return { accion: suya === e.ciudadAbierta ? "nada" : "quitar", lectura: "confirmado" };
   if (e.ciudadEnfocada === suya) return { accion: "nada", lectura: "confirmado" };
   if (e.lectura === "nuevo") return { accion: "enfocar-ciudad", lectura: "esperando" };
@@ -68,6 +73,10 @@ export type VistaDistrito = {
   claveFoco: string | null;
   /** La vista pedida por URL todavía no está lista (el QA no captura a medio camino). */
   esperando: boolean;
+  /** Distrito fuera de las ciudades del atlas: sin manzanas, solo su contorno y sus centros poblados. */
+  sinCiudad: DistritoPeru | null;
+  /** Con `sinCiudad`: los distritos de su departamento, de fondo. */
+  vecinosDepartamento: readonly ContornoDistrito[];
 };
 
 /**
@@ -80,6 +89,11 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
   const { capaDentro, setViaResaltada, viaEncuadrada, setViaEncuadrada, encuadreDistrito, setResaltadoDistrito, setEncuadreDistrito } = useLienzoHojasRuta();
   const leido = useRef<{ distrito: string; lectura: LecturaDistrito } | null>(null);
   const { enAtlas, ciudadAbierta, ciudadEnfocada, setCiudadEnfocada } = e;
+  const fueraDeCiudad = Boolean(distrito && /^\d{6}$/.test(distrito) && !ciudadDeUbigeo(distrito));
+  const indice = useIndiceDistritosPeru(fueraDeCiudad);
+  const rural: boolean | null = fueraDeCiudad ? (indice ? indice.has(distrito as string) : null) : false;
+  const sinCiudad = rural && distrito && indice ? (indice.get(distrito) ?? null) : null;
+  const delDepartamento = useContornosDelDepartamento(sinCiudad && enAtlas && !ciudadAbierta ? sinCiudad.ubigeo : null);
 
   useEffect(() => {
     if (!distrito || (!enAtlas && !ciudadAbierta)) {
@@ -87,11 +101,11 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
       return;
     }
     const previa = leido.current?.distrito === distrito ? leido.current.lectura : "nuevo";
-    const { accion, lectura } = decidirAlcance({ distrito, ciudadAbierta, ciudadEnfocada, lectura: previa });
+    const { accion, lectura } = decidirAlcance({ distrito, ciudadAbierta, ciudadEnfocada, lectura: previa, rural });
     leido.current = { distrito, lectura };
     if (accion === "quitar") setDistrito(null);
     else if (accion === "enfocar-ciudad") setCiudadEnfocada(ciudadDeUbigeo(distrito));
-  }, [distrito, enAtlas, ciudadAbierta, ciudadEnfocada, setCiudadEnfocada, setDistrito]);
+  }, [distrito, enAtlas, ciudadAbierta, ciudadEnfocada, setCiudadEnfocada, setDistrito, rural]);
 
   // Otro distrito (o ninguno): la vía señalada en la lista del anterior se suelta.
   useEffect(() => {
@@ -102,11 +116,13 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
   }, [distrito, setViaResaltada, setViaEncuadrada, setResaltadoDistrito, setEncuadreDistrito]);
 
   const ciudadVista = ciudadAbierta ?? ciudadEnfocada;
-  const contorno = useMemo(
-    () => (distrito && ciudadVista ? e.contornos.find((c) => c.ubigeo === distrito && ciudadDeUbigeo(c.ubigeo) === ciudadVista) ?? null : null),
-    [distrito, ciudadVista, e.contornos],
-  );
-  const geo = useGeometriaDistrito(contorno ? contorno.ubigeo : null);
+  const contorno = useMemo(() => {
+    if (sinCiudad) return ciudadVista ? null : (delDepartamento?.find((c) => c.ubigeo === sinCiudad.ubigeo) ?? null);
+    return distrito && ciudadVista ? (e.contornos.find((c) => c.ubigeo === distrito && ciudadDeUbigeo(c.ubigeo) === ciudadVista) ?? null) : null;
+  }, [distrito, ciudadVista, e.contornos, sinCiudad, delDepartamento]);
+  const geoCiudad = useGeometriaDistrito(contorno && !sinCiudad ? contorno.ubigeo : null);
+  // Sin ciudad no hay manzanas que pedir: los paneles de manzanas dicen la causa (C3).
+  const geo = sinCiudad ? { piezas: null, cargando: false, error: "La app trae manzanas solo de las ciudades del atlas." } : geoCiudad;
   const vias = geo.piezas?.vias ?? null;
   // La lista es del distrito: la geometría trae también ejes de los vecinos (su caja ampliada), que sólo se dibujan.
   const grupos = useMemo(() => (vias && contorno ? agruparVias(recortarAlDistrito(vias, (x, y) => distritoEnPunto([contorno], x, y) !== null)) : null), [vias, contorno]);
@@ -126,7 +142,8 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
   const tonosZona = useMemo(() => tonosDeZonas(geo.piezas?.manzanas ?? []), [geo.piezas]);
   // La zona, manzana o tramo encuadrado desde el panel de la capa.
   const cajaFoco = useMemo(
-    () => (encuadreDistrito && geo.piezas ? cajaDelFoco(encuadreDistrito, geo.piezas.manzanas, geo.piezas.zonas) : null),
+    // Un centro poblado trae su caja: se encuadra también en un distrito sin manzanas.
+    () => (encuadreDistrito?.tipo === "centro" ? encuadreDistrito.caja : encuadreDistrito && geo.piezas ? cajaDelFoco(encuadreDistrito, geo.piezas.manzanas, geo.piezas.zonas) : null),
     [encuadreDistrito, geo.piezas],
   );
 
@@ -149,16 +166,18 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
     setDistrito,
     contorno,
     geo,
-    capa: capaDentroVigente(capaDentro),
+    capa: sinCiudad ? "centros" : capaDentroVigente(capaDentro),
     grupos: contorno ? grupos : null,
     longitudPorClave,
     fracciones,
-    sinCalles: contorno && !geo.cargando ? causaSinCalles(contorno.ubigeo, geo.piezas ? geo.piezas.vias.length : null) : null,
+    sinCalles: sinCiudad ? "fuera-de-cobertura" : contorno && !geo.cargando ? causaSinCalles(contorno.ubigeo, geo.piezas ? geo.piezas.vias.length : null) : null,
     cajaVia,
     cajaFoco,
     puntosZona,
     tonosZona,
     claveFoco: encuadreDistrito ? claveFoco(encuadreDistrito) : null,
-    esperando: Boolean(distrito && (pendienteCiudad || (contorno ? geo.cargando : e.regionesCargando))),
+    esperando: Boolean(distrito && (rural === null || (sinCiudad ? !delDepartamento : pendienteCiudad || (contorno ? geo.cargando : e.regionesCargando)))),
+    sinCiudad,
+    vecinosDepartamento: sinCiudad ? (delDepartamento ?? []) : [],
   };
 }

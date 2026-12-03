@@ -33,6 +33,19 @@ describe("alcance `distrito=` en Territorio (Z1)", () => {
 
   it("un ubigeo que no es de ninguna ciudad con cartografía se quita", () => {
     expect(d("999999", null, null, "nuevo")).toBe("quitar");
+    expect(decidirAlcance({ distrito: "999999", ciudadAbierta: null, ciudadEnfocada: null, lectura: "nuevo", rural: false }).accion).toBe("quitar");
+  });
+
+  it("un distrito fuera de las ciudades se abre desde el atlas sin ciudad, espera el índice y se quita en una ciudad", () => {
+    const OLMOS = "140308";
+    // El índice nacional todavía no llega: no se decide.
+    expect(decidirAlcance({ distrito: OLMOS, ciudadAbierta: null, ciudadEnfocada: null, lectura: "nuevo", rural: null })).toEqual({ accion: "nada", lectura: "nuevo" });
+    // Está en el índice y no hay ciudad enfocada: se queda.
+    expect(decidirAlcance({ distrito: OLMOS, ciudadAbierta: null, ciudadEnfocada: null, lectura: "nuevo", rural: true }).accion).toBe("nada");
+    // Con una ciudad enfocada, primero la suelta (su "ciudad" es ninguna).
+    expect(decidirAlcance({ distrito: OLMOS, ciudadAbierta: null, ciudadEnfocada: "lima", lectura: "nuevo", rural: true }).accion).toBe("enfocar-ciudad");
+    // Con una ciudad abierta no corresponde.
+    expect(decidirAlcance({ distrito: OLMOS, ciudadAbierta: "lima", ciudadEnfocada: null, lectura: "nuevo", rural: true }).accion).toBe("quitar");
   });
 });
 

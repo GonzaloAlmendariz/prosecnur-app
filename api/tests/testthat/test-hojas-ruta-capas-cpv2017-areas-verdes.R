@@ -128,3 +128,11 @@ test_that("los contornos distritales del pais cubren los distritos de los centro
   expect_setequal(setdiff(cp, ub), c("120604", "120606"))
   expect_equal(hojas_ruta_contornos_distritos_json("99"), "")
 })
+
+test_that("el indice nacional de distritos trae nombre, provincia y departamento de cada uno", {
+  idx <- hojas_ruta_indice_distritos_peru()
+  expect_length(idx, 1873L)
+  olmos <- Filter(function(x) identical(x$ubigeo, "140308"), idx)[[1]]
+  expect_equal(olmos$distrito, "OLMOS")
+  expect_equal(olmos$departamento, "LAMBAYEQUE")
+})

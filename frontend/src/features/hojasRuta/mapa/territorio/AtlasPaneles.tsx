@@ -8,6 +8,8 @@ import { ciudadesDeDepartamento } from "./atlasFoco";
 import "./atlas.css";
 import { DistritoAtlasTarjeta, type DistritoAtlas } from "./DistritoAtlasTarjeta";
 import { AtlasResumen } from "./AtlasResumen";
+import { BuscadorDistritosPeru, DistritoSinCiudadTarjeta } from "./BuscadorDistritosPeru";
+import type { DistritoPeru } from "../../../../api/hojasRutaCentrosPoblados";
 import { gruposPorMacrorregion, type CiudadDelDiseno, type CondicionAtlas, type DisenoDelAtlas } from "./disenoDelAtlas";
 import { MACRORREGIONES } from "../muestra/EstratoMuestral";
 
@@ -172,6 +174,7 @@ function AtlasSinDiseno({ ciudades, enEstudio, confirmados, enfocada, departamen
           ))}
         </ul>
         {departamento && !otras.length ? <EstadoVacio icono={<Inbox size={16} />} titulo={`${departamento} no tiene otras ciudades con cartografía de manzanas`} /> : null}
+        <BuscadorDistritosPeru />
       </div>
     </div>
   );
@@ -198,13 +201,16 @@ type InspectorProps = {
 /** El distrito abierto (`distrito=`): su tarjeta reemplaza a la de la ciudad (H21). */
 type DistritoProps = {
   distrito: DistritoAtlas | null;
+  /** Distrito abierto fuera de las ciudades del atlas (sin manzanas). */
+  sinCiudad?: DistritoPeru | null;
   /** El cuerpo del panel según la capa (calles, manzanas, viviendas o NSE). */
   vias?: ReactNode;
   onVolverCiudad: () => void;
 };
 
 export function AtlasInspector(props: InspectorProps & DistritoProps) {
-  const { distrito, vias = null, onVolverCiudad, ...ciudad } = props;
+  const { distrito, sinCiudad = null, vias = null, onVolverCiudad, ...ciudad } = props;
+  if (sinCiudad) return <DistritoSinCiudadTarjeta distrito={sinCiudad} cuerpo={vias} onVolver={onVolverCiudad} />;
   if (distrito && ciudad.ciudad) {
     return <DistritoAtlasTarjeta ciudad={ciudad.ciudad.nombre} distrito={distrito} vias={vias} onVolver={onVolverCiudad} />;
   }
@@ -306,7 +312,7 @@ export function CiudadCabecera({ ciudad, onVolver }: { ciudad: CiudadAtlas; onVo
 }
 
 /** Miga del atlas por niveles: Perú › departamento › ciudad, con cada nivel clicable para subir. */
-export function MigaAtlas({ total, departamento, ciudad, distritos, cargando, fallo = false, onReintentar, distrito = null, adentro = false, cargandoManzanas = false, onCiudad, enEstudio = false, onPeru, onDepartamento }: {
+export function MigaAtlas({ total, departamento, ciudad, distritos, cargando, fallo = false, onReintentar, distrito = null, adentro = false, cargandoManzanas = false, onCiudad, enEstudio = false, onPeru, onDepartamento, sinCiudad = null }: {
   total: number;
   /** Si la ciudad ya está en el estudio: sólo entonces existe "Elegir distritos". */
   enEstudio?: boolean;
@@ -326,7 +332,12 @@ export function MigaAtlas({ total, departamento, ciudad, distritos, cargando, fa
   onCiudad?: () => void;
   onPeru: () => void;
   onDepartamento: (nombre: string) => void;
+  /** Distrito abierto fuera de las ciudades: Perú › departamento › distrito. */
+  sinCiudad?: DistritoPeru | null;
 }) {
+  if (sinCiudad) {
+    return <><button type="button" className="hr-miga-nivel" onClick={onCiudad}>Perú</button> › {sinCiudad.departamento.charAt(0) + sinCiudad.departamento.slice(1).toLowerCase()} › <b>{distrito}</b></>;
+  }
   const dep = ciudad ? (ciudad.codigo === "lima" ? null : ciudad.departamento) : departamento;
   if (!dep && !ciudad) return <><b>Perú</b><span className="hr-lienzo-miga-ayuda">({total} ciudades con cartografía)</span></>;
   return (

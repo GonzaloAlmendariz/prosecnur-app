@@ -5,6 +5,8 @@ import { CAPAS_DENTRO, capaDelLienzo } from "./capaDentro";
 import { cajaDeCentro, ordenarCentros, type CentroEnMapa } from "./centrosPoblados";
 import { cajaDelFoco, claveFoco } from "./focoDistrito";
 import { PanelCentrosPoblados } from "./PanelCentrosPoblados";
+import { buscarDistritosPeru } from "./distritosSinCiudad";
+import { SelectorCapaDentro } from "./SelectorCapaDentro";
 
 const c = (codccpp: string, nombre: string, area: "urbana" | "rural"): CentroEnMapa => ({
   idccpp: `140308${codccpp}`, codccpp, nombre, area, lon: -79.7, lat: -6, x: 100, y: 200,
@@ -53,5 +55,26 @@ describe("centros poblados del distrito", () => {
     const vacio = renderToStaticMarkup(<PanelCentrosPoblados estado={{ centros: [], cargando: false, aviso: "El distrito no figura en la capa de centros poblados del Censo 2017." }} />);
     expect(vacio).toContain("Sin centros poblados");
     expect(vacio).toContain("no figura en la capa");
+  });
+});
+
+describe("distritos fuera de las ciudades del atlas", () => {
+  const indice = new Map([
+    ["140308", { ubigeo: "140308", distrito: "OLMOS", provincia: "LAMBAYEQUE", departamento: "LAMBAYEQUE" }],
+    ["150106", { ubigeo: "150106", distrito: "CARABAYLLO", provincia: "LIMA", departamento: "LIMA" }],
+    ["080901", { ubigeo: "080901", distrito: "SANTO TOMAS", provincia: "CHUMBIVILCAS", departamento: "CUSCO" }],
+  ]);
+  it("el buscador encuentra por nombre sin tildes o por ubigeo, y pide al menos dos letras", () => {
+    expect(buscarDistritosPeru(indice, "olm").map((d) => d.ubigeo)).toEqual(["140308"]);
+    expect(buscarDistritosPeru(indice, "santo tomás").map((d) => d.ubigeo)).toEqual(["080901"]);
+    expect(buscarDistritosPeru(indice, "1501").map((d) => d.ubigeo)).toEqual(["150106"]);
+    expect(buscarDistritosPeru(indice, "o")).toEqual([]);
+  });
+  it("el selector de un distrito sin manzanas solo ofrece Centros poblados", () => {
+    const html = renderToStaticMarkup(<SelectorCapaDentro capa="centros" onCapa={() => undefined} sinManzanas />);
+    expect(html).toContain("Centros poblados");
+    expect(html).not.toContain("Manzanas");
+    // El mismo selector con manzanas sí las ofrece: la prueba no pasa por ausencia.
+    expect(renderToStaticMarkup(<SelectorCapaDentro capa="centros" onCapa={() => undefined} />)).toContain("Manzanas");
   });
 });

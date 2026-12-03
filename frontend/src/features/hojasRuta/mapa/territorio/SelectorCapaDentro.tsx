@@ -4,8 +4,10 @@ import "./vistaDistrito.css";
 import { CAPAS_DENTRO, type CapaDentro, type SinCalles } from "./capaDentro";
 
 /** Selector de la capa dentro de un distrito: el plegable del lienzo, con "Calles" primero. */
-export function SelectorCapaDentro({ capa, onCapa }: { capa: CapaDentro; onCapa: (c: CapaDentro) => void }) {
-  return <SelectorPlegable opciones={CAPAS_DENTRO} activa={capa} onCambio={onCapa} etiqueta="Capa del distrito" data-capa-dentro="" />;
+export function SelectorCapaDentro({ capa, onCapa, sinManzanas = false }: { capa: CapaDentro; onCapa: (c: CapaDentro) => void; sinManzanas?: boolean }) {
+  // Un distrito fuera de las ciudades del atlas no tiene manzanas ni calles: solo su capa de centros poblados.
+  const opciones = sinManzanas ? CAPAS_DENTRO.filter(([c]) => c === "centros") : CAPAS_DENTRO;
+  return <SelectorPlegable opciones={opciones} activa={capa} onCambio={onCapa} etiqueta="Capa del distrito" data-capa-dentro="" />;
 }
 
 /**

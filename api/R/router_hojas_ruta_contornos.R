@@ -35,6 +35,10 @@ mount_hojas_ruta_contornos <- function(pr) {
       res$body <- body
       res
     })) |>
+    # Índice de todos los distritos del país para el buscador del atlas.
+    plumber::pr_get("/api/hojas-ruta/distritos-peru", wrap_endpoint(function(req, res) {
+      list(ok = TRUE, distritos = hojas_ruta_indice_distritos_peru())
+    })) |>
     # Año y fuente de la cartografía de manzanas por provincia (hojas_ruta_cartografia_ciudad.R): el inspector
     # la pide para la ciudad abierta. Tampoco depende de la sesión.
     plumber::pr_get("/api/hojas-ruta/cartografia", wrap_endpoint(function(req, res, ubigeos = NULL) {

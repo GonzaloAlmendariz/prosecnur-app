@@ -53,3 +53,28 @@ export async function apiHojasRutaCentrosPoblados(ubigeo: string): Promise<Centr
   const params = new URLSearchParams({ ubigeo });
   return normalizarCentrosPoblados(await handle<unknown>(await apiFetch(`/api/hojas-ruta/centros-poblados?${params.toString()}`)));
 }
+
+/** Un distrito del índice nacional (IGN vía OCHA): para abrir los que no están en las ciudades del atlas. */
+export type DistritoPeru = { ubigeo: string; distrito: string; provincia: string; departamento: string };
+
+export function normalizarDistritosPeru(r: unknown): DistritoPeru[] {
+  const o = r && typeof r === "object" ? (r as Record<string, unknown>) : {};
+  const filas = Array.isArray(o.distritos) ? o.distritos : [];
+  return filas.flatMap((f): DistritoPeru[] => {
+    if (!f || typeof f !== "object") return [];
+    const x = f as Record<string, unknown>;
+    const ubigeo = texto(x.ubigeo);
+    if (!/^\d{6}$/.test(ubigeo)) return [];
+    return [{ ubigeo, distrito: texto(x.distrito), provincia: texto(x.provincia), departamento: texto(x.departamento) }];
+  });
+}
+
+export async function apiHojasRutaDistritosPeru(): Promise<DistritoPeru[]> {
+  return normalizarDistritosPeru(await handle<unknown>(await apiFetch("/api/hojas-ruta/distritos-peru")));
+}
+
+/** Contornos de los distritos de un departamento, como GeoJSON (se leen con `contornosDeCobertura`). */
+export async function apiHojasRutaContornosDistritos(departamento: string): Promise<{ features?: unknown[] }> {
+  const params = new URLSearchParams({ departamento });
+  return handle<{ features?: unknown[] }>(await apiFetch(`/api/hojas-ruta/contornos-distritos?${params.toString()}`));
+}

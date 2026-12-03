@@ -8,10 +8,10 @@ centro poblado de las tablas del CPV 2017.
 |---|---|---|---|
 | 1 | Capa de centros poblados CPV 2017 consultable por distrito | `api/R/hojas_ruta_centros_poblados.R`, `GET /api/hojas-ruta/centros-poblados` | Hecho (a816a6e99) |
 | 2 | Capa "Centros poblados" en la vista de distrito: lista y puntos | `frontend/src/features/hojasRuta/mapa/territorio/centrosPoblados.ts`, `PanelCentrosPoblados.tsx` | Hecho (6e9ebb858) |
-| 3 | Contornos de los 1,873 distritos del país por departamento | `api/inst/hojas_ruta/build_contornos_distritos_peru.R`, `contornos_distritos/<dep>.json.gz`, `GET /api/hojas-ruta/contornos-distritos` | Hecho |
-| 4 | Abrir un distrito sin ciudad desde el buscador de Territorio | `territorio/useVistaDistrito.ts` (`decidirAlcance`), `TerritorioPaneles.tsx`, `HojasRutaMapaPage.tsx` | Pendiente |
-| 5 | Vista de un distrito sin ciudad: contorno IGN, provincia de fondo, capa por defecto "Centros poblados" | `territorio/capaDentro.ts`, `useVistaDistrito.ts` | Pendiente |
-| 6 | Capas de manzanas, viviendas, NSE y zonas ocultas o con su vacío en esos distritos (C3) | `SelectorCapaDentro.tsx`, `PanelDistritoCapa.tsx` | Pendiente |
+| 3 | Contornos de los 1,873 distritos del país por departamento | `api/inst/hojas_ruta/build_contornos_distritos_peru.R`, `contornos_distritos/<dep>.json.gz`, `GET /api/hojas-ruta/contornos-distritos` | Hecho (c18e40bd5) |
+| 4 | Abrir un distrito sin ciudad desde el atlas | Buscador "Otros distritos del Perú" al pie de la lista del atlas (`BuscadorDistritosPeru.tsx`, índice `GET /api/hojas-ruta/distritos-peru`); `decidirAlcance` lo acepta sin ciudad | Hecho; visto con Olmos (140308) a 1440x1000 |
+| 5 | Vista de un distrito sin ciudad: contorno IGN, distritos del departamento de fondo, capa "Centros poblados" | `useVistaDistrito.ts` (`sinCiudad`), `distritosSinCiudad.ts`, ficha `DistritoSinCiudadTarjeta`, miga Perú › departamento › distrito | Hecho; el clic en un centro poblado encuadra sin manzanas |
+| 6 | Capas de manzanas, viviendas, NSE y zonas ocultas en esos distritos (C3) | `SelectorCapaDentro.tsx` (`sinManzanas`: solo "Centros poblados") | Hecho |
 | 7 | Lista de centros poblados en Material de campo | por definir | Pendiente, sin diseño |
 
 ## Lo aprendido
@@ -26,3 +26,6 @@ centro poblado de las tablas del CPV 2017.
 - Excepción de contornos: el CPV 2017 trae 120604 y 120606 (Junín, Satipo) y la capa del IGN los junta en 120699.
   Sus centros poblados se listan; no tienen contorno propio. Lo fija el test de capas.
 - El encuadre de un centro poblado a 600 m dejaba el mapa en blanco en el campo; se usa unos 3 km.
+- El buscador queda al pie de la lista del atlas, después de las 26 ciudades: se alcanza (C4), pero hay que bajar.
+- 120604 y 120606 (Satipo) están en el índice de centros poblados pero no en el de contornos: no aparecen en el
+  buscador, que lee el índice de contornos.

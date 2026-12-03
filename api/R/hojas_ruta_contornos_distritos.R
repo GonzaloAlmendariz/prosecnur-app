@@ -19,3 +19,23 @@ hojas_ruta_contornos_distritos_json <- function(departamento) {
   on.exit(close(con), add = TRUE)
   paste(readLines(con, warn = FALSE), collapse = "\n")
 }
+
+.hojas_ruta_indice_distritos_cache <- new.env(parent = emptyenv())
+
+#' Indice de todos los distritos del pais: ubigeo, distrito, provincia y
+#' departamento, leido de los contornos por departamento (una vez por sesion de R).
+#' @keywords internal
+hojas_ruta_indice_distritos_peru <- function() {
+  if (!is.null(.hojas_ruta_indice_distritos_cache$filas)) return(.hojas_ruta_indice_distritos_cache$filas)
+  dir <- .hojas_ruta_inst_path("hojas_ruta", "contornos_distritos")
+  deps <- sub("[.]json[.]gz$", "", list.files(dir, pattern = "^[0-9]{2}[.]json[.]gz$"))
+  filas <- unlist(lapply(deps, function(dep) {
+    j <- jsonlite::fromJSON(hojas_ruta_contornos_distritos_json(dep), simplifyVector = FALSE)
+    lapply(j$features, function(f) {
+      p <- f$properties
+      list(ubigeo = p$ubigeo, distrito = p$distrito, provincia = p$provincia, departamento = p$departamento)
+    })
+  }), recursive = FALSE)
+  .hojas_ruta_indice_distritos_cache$filas <- filas
+  filas
+}
