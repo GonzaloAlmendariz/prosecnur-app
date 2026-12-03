@@ -156,7 +156,7 @@
     label = "Textos en negrita",
     tipo_input = "multiflag",
     grupo = "estilo",
-    descripcion = "Selecciona qué partes del gráfico van en negrita.",
+    descripcion = "Partes del gráfico que van en negrita.",
     opciones = unname(.TOKENS_NEGRITA[tokens])
   )
 }
@@ -1171,7 +1171,7 @@
     slot_specs    = list(),
     args = c(.args_slide_titulos_base(c("titulo", "etiqueta", "base")), list(
       list(name = "hallazgos", label = "Hallazgos", tipo_input = "cierre_hallazgos", grupo = "datos",
-           descripcion = "De tres a cinco: la lámina de origen, su cifra y tu frase. La cifra se lee de esa lámina al exportar.")
+           descripcion = "De tres a cinco: la lámina de origen, su cifra y una frase propia. La cifra se lee de esa lámina al exportar.")
     ))
   )
 )
@@ -1229,7 +1229,7 @@
              list(value = "menor_mayor", label = "Menor a mayor"),
              list(value = "manual", label = "Manual (lo ordenas tú)")
            ),
-           descripcion = "Define si las categorías respetan el orden del formulario, se ordenan por frecuencia o las ordenas tú."),
+           descripcion = "Define si las categorías respetan el orden del formulario, se ordenan por frecuencia o a mano."),
       # `via_overrides`: el constructor `p_barras_agrupadas()` sólo acepta ocho
       # args y no tiene `...`, así que un valor guardado al nivel del slot se
       # cae al construir el elemento y NUNCA llega al graficador. Medido con
@@ -1476,7 +1476,7 @@
       # obligan al analista a traducir «Variables × cruce» a «Abrir preguntas
       # por grupos» cada vez que cambia de superficie.
       list(name = "modo", label = "Qué es cada barra", tipo_input = "choice", grupo = "datos",
-           descripcion = "Decide qué ocupa cada fila del gráfico. Los campos de abajo cambian según lo que elijas.",
+           descripcion = "Decide qué ocupa cada fila del gráfico. Los campos de abajo cambian según lo elegido.",
            choices = list(
              list(value = "var",        label = "Comparar preguntas", hint = "Varias preguntas con la misma escala, una fila por pregunta."),
              list(value = "cruce",      label = "Abrir una pregunta por grupos", hint = "Una pregunta dividida por región, sexo, sede u otro grupo."),
@@ -1740,7 +1740,7 @@
            descripcion = "Variable categórica que divide cada intervalo. Ejemplo: sexo."),
       list(name = "modo",  label = "Qué muestra la barra", tipo_input = "choice", grupo = "valores",
            default = "porcentaje_total",
-           descripcion = "Elige si la altura representa la distribución total, la composición dentro de cada intervalo o conteos.",
+           descripcion = "Qué representa la altura: la distribución total, la composición dentro de cada intervalo o conteos.",
            choices = list(
              list(value = "porcentaje_total", label = "% del total", hint = "Cada segmento es parte del total de casos."),
              list(value = "porcentaje_bin",   label = "% dentro del intervalo", hint = "Cada barra suma 100%; útil para comparar hombres y mujeres por edad."),
@@ -2090,7 +2090,7 @@
     icono_ui      = "MoveHorizontal",
     categoria     = "comparison",
     blueprint     = "dumbbell",
-    requisito     = "Entre grupos de una base: una pregunta que define de dos a cuatro grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a cuatro públicos, cada tema con su pregunta en cada base; eliges la pregunta de cada público y tu matriz de equivalencias te sugiere la equivalente.",
+    requisito     = "Entre grupos de una base: una pregunta que define de dos a cuatro grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a cuatro públicos, cada tema con su pregunta en cada base; la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente.",
     args = c(list(
       # G17 (Gonzalo, 2026-10-13): la brecha también entre dos grupos de una base (lámina 250 del diseño).
       list(name = "cruce", label = "Comparar dos grupos de", tipo_input = "variable_opt", grupo = "datos",
@@ -2115,7 +2115,7 @@
            )),
       list(name = "mostrar_brecha", label = "Mostrar la brecha", tipo_input = "bool", grupo = "valores",
            default = TRUE,
-           descripcion = "Escribe al margen el primer grupo menos el segundo (+6 pts si el primero está 6 puntos arriba). En antes y después, pon primero la medición más reciente."),
+           descripcion = "Escribe al margen el primer grupo menos el segundo (+6 pts si el primero está 6 puntos arriba). En antes y después, va primero la medición más reciente."),
       list(name = "umbral_brecha_pct", label = "Umbral de brecha (pp)", tipo_input = "number", grupo = "valores",
            default = 0, min = 0, max = 50, step = 1, unidad = "pp",
            descripcion = "Sólo se rotulan las brechas de al menos este tamaño."),
@@ -2346,7 +2346,7 @@
     icono_ui      = "TrendingUp",
     categoria     = "comparison",
     blueprint     = "line-series",
-    requisito     = "Cada tema necesita su pregunta en todas las mediciones: eliges la pregunta de cada medición y tu matriz de equivalencias te sugiere la equivalente. Un periodo sin datos no se inventa.",
+    requisito     = "Cada tema necesita su pregunta en todas las mediciones: la pregunta de cada medición se elige y la matriz de equivalencias sugiere la equivalente. Un periodo sin datos no se inventa.",
     args = c(list(
       # L10-7 (bandeja CCSS, 2026-10-24): la evolución también por los niveles de una pregunta ordinal de la misma base.
       list(name = "cruce", label = "Evolución por los niveles de", tipo_input = "variable_opt", grupo = "datos",
@@ -2398,11 +2398,11 @@
     blueprint     = "radar",
     args = c(list(
       list(name = "modo",         label = "Qué compara el radar", tipo_input = "choice",         grupo = "datos",
-           descripcion = "Decide qué es un eje y qué es una línea. Los campos de abajo cambian según lo que elijas.",
+           descripcion = "Decide qué es un eje y qué es una línea. Los campos de abajo cambian según lo elegido.",
            choices = list(
              list(value = "sm",  label = "Las opciones de una pregunta", hint = "Un eje por opción de una pregunta de selección múltiple."),
              list(value = "box", label = "Varias preguntas de la misma escala", hint = "Un eje por pregunta, cada una resumida por un corte (ej. Top-Two-Box)."),
-             list(value = "publicos", label = "Los públicos del estudio", hint = "Una línea por base y un eje por tema: eliges la pregunta de cada público y tu matriz de equivalencias te sugiere la equivalente. Necesita bases separadas.")
+             list(value = "publicos", label = "Los públicos del estudio", hint = "Una línea por base y un eje por tema: la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente. Necesita bases separadas.")
            )),
       # `depende` deja que la UI muestre sólo lo que el modo elegido usa. Antes,
       # el modo se repetía en cada etiqueta —«Variable (modo Select múltiple)»—
@@ -2446,13 +2446,13 @@
       list(name = "forma", label = "Forma del gráfico", tipo_input = "choice", grupo = "datos",
            default = "auto",
            depende = list(arg = "modo", valores = list("publicos")),
-           descripcion = "Qué se dibuja. Automática: radar con 5 a 8 criterios y, con menos, lo que elijas abajo. Líneas y puntos o barras comparativas se dibujan siempre, con cualquier número de criterios (hasta 8 se leen bien). Radar fuerza la telaraña aunque haya 3 o 4 criterios (queda como triángulo o rombo); con menos de 3 no se puede dibujar.",
+           descripcion = "Qué se dibuja. Automática: radar con 5 a 8 criterios y, con menos, lo que se elija abajo. Líneas y puntos o barras comparativas se dibujan siempre, con cualquier número de criterios (hasta 8 se leen bien). Radar fuerza la telaraña aunque haya 3 o 4 criterios (queda como triángulo o rombo); con menos de 3 no se puede dibujar.",
            choices = list(list(value = "auto", label = "Automática: radar con 5 a 8 criterios"),
                           list(value = "puntos", label = "Líneas y puntos"), list(value = "radar", label = "Radar"),
                           list(value = "barras", label = "Barras comparativas"))),
       list(name = "fallback_pocos", label = "Con menos de 5 criterios", tipo_input = "choice", grupo = "datos",
            default = "puntos",
-           descripcion = "Un radar con menos de 5 criterios no se lee bien. Por defecto se dibuja como líneas y puntos comparativos; también puedes pedir barras comparativas. Solo rige con la forma Automática y menos de 5 criterios: no cambia los radares de 5 criterios o más ni una forma elegida en «Forma del gráfico».",
+           descripcion = "Un radar con menos de 5 criterios no se lee bien. Por defecto se dibuja como líneas y puntos comparativos; también se pueden pedir barras comparativas. Solo rige con la forma Automática y menos de 5 criterios: no cambia los radares de 5 criterios o más ni una forma elegida en \"Forma del gráfico\".",
            depende = list(arg = "modo", valores = list("publicos")),
            choices = list(list(value = "puntos", label = "Líneas y puntos"), list(value = "barras", label = "Barras comparativas"))),
       list(name = "eje_pocos", label = "Eje del gráfico de líneas y puntos", tipo_input = "choice", grupo = "datos",
@@ -2737,19 +2737,19 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     "var_or_vars"
   }
   requirement_label <- if (identical(name, "p_puntos_comparativos")) {
-    "Elige la pregunta, la que define los grupos y las respuestas que suman, de la base activa."
+    "La pregunta, la que define los grupos y las respuestas que suman, de la base activa."
   } else if (identical(name, "p_dumbbell")) {
-    "Elige la pregunta que define los grupos (de dos a cuatro), los grupos y las preguntas; entre bases eliges la pregunta de cada público y tu matriz de equivalencias te sugiere la equivalente."
+    "La pregunta que define los grupos (de dos a cuatro), los grupos y las preguntas; entre bases, la pregunta de cada público, con la equivalente que sugiere la matriz de equivalencias."
   } else if (identical(name, "p_serie_temporal")) {
-    "Elige la pregunta de cada medición, tema por tema, y las respuestas que suman; tu matriz de equivalencias te sugiere la equivalente."
+    "La pregunta de cada medición, tema por tema, y las respuestas que suman, con la equivalente que sugiere la matriz de equivalencias."
   } else if (identical(name, "p_mapa_resultado_distrital")) {
-    "Elige la pregunta, la del distrito y las respuestas que suman, de la base activa."
+    "La pregunta, la del distrito y las respuestas que suman, de la base activa."
   } else if (identical(name, "p_fortalezas")) {
-    "Elige las preguntas de escala de un público y las respuestas que suman."
+    "Las preguntas de escala de un público y las respuestas que suman."
   } else if (identical(name, "p_cobertura")) {
-    "Elige los públicos y confirma su padrón y su meta."
+    "Los públicos, con su padrón y su meta confirmados."
   } else if (identical(name, "p_filtro_subpregunta")) {
-    "Elige la pregunta filtro, las respuestas que habilitan y la subpregunta, de la misma base."
+    "La pregunta filtro, las respuestas que habilitan y la subpregunta, de la misma base."
   } else {
     switch(
       capability_key,
@@ -2757,7 +2757,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       territorial_coverage = "Necesita la cobertura de Hojas de ruta y de Monitoreo territorial.",
       equivalences_exactly_two = "Sale de la matriz de equivalencias, con cada tema en exactamente dos bases; no se arma desde aquí.",
       equivalences_temporal = "Sale de la matriz de equivalencias, con una base por medición y en orden; no se arma desde aquí.",
-      "Elige una o varias preguntas de la base activa."
+      "Una o varias preguntas de la base activa."
     )
   }
 
@@ -3393,7 +3393,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 	             # Con «Manual» sólo en uno, la opción existía a medias.
 	             list(value = "manual", label = "Manual (lo ordenas tú)")
 	           ),
-	           descripcion = "Define si las categorías respetan el orden del formulario, se ordenan por frecuencia o las ordenas tú."),
+	           descripcion = "Define si las categorías respetan el orden del formulario, se ordenan por frecuencia o a mano."),
 	      list(name = "otros_al_final",       label = "Otros al final",        tipo_input = "bool", grupo = "estilo",
 	           default = TRUE,
 	           descripcion = "Mueve categorías Otro/Otros al final del orden visual aunque su frecuencia sea alta."),
@@ -5323,7 +5323,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     ),
     umbral_rojo_pct = list(
       unidad = "%",
-      descripcion = "Marca celdas por debajo del porcentaje indicado. Usa 0 para desactivar el marcado. Ej. 60 marca valores menores a 60%."
+      descripcion = "Marca celdas por debajo del porcentaje indicado. Con 0 no se marca nada. Ej. 60 marca valores menores a 60%."
     ),
     leyenda_posicion = list(
       label = "Ubicación de la leyenda",
@@ -5460,7 +5460,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     ),
     orden_barras = list(
       label = "Orden de barras",
-      descripcion = "Elige si las opciones mantienen el orden del instrumento o se reordenan por frecuencia.",
+      descripcion = "Si las opciones mantienen el orden del instrumento o se reordenan por frecuencia.",
       efecto = "Controla el orden visual sin cambiar la data."
     ),
     otros_al_final = list(
