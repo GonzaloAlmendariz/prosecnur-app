@@ -610,7 +610,10 @@ armonizada_avisos <- function(ap, rotulos = .armz_rotulos(ap$periodos), notas_pr
   p <- as.character(unlist(equiv$armonizacion_periodos %||% character(0), use.names = FALSE))
   p <- p[nzchar(p)]
   if (length(bases)) p <- p[p %in% bases]
-  if (!length(p)) p <- .armz_orden_por_defecto(bases)
+  # ADR 0157: sin orden declarado, los periodos son las encuestas, no la tabla de
+  # un repeat. Una tabla declarada a mano llega a `.armz_preparar`, que la
+  # rechaza con su motivo (E_ARMONIZADA_PERIODO_REPEAT).
+  if (!length(p)) p <- .armz_orden_por_defecto(estudio_sin_tablas(sid, bases))
   p
 }
 

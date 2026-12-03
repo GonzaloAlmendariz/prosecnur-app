@@ -1031,6 +1031,8 @@
   cfg <- cfg %||% .analitica_get_config(sid)
   fuente <- .analitica_effective_source(s, cfg)
   bases <- (s$estudio %||% list())$bases %||% list()
+  # ADR 0157: una medición es una encuesta; la tabla de un repeat no lo es.
+  bases <- bases[estudio_sin_tablas(bases, names(bases))]
 
   if (length(bases) > 0L) {
     data_sources <- list()
@@ -1084,6 +1086,8 @@
   cfg <- cfg %||% .analitica_get_config(sid)
   fuente <- .analitica_effective_source(s, cfg)
   bases <- (s$estudio %||% list())$bases %||% list()
+  # ADR 0157: una medición es una encuesta; la tabla de un repeat no lo es.
+  bases <- bases[estudio_sin_tablas(bases, names(bases))]
 
   if (length(bases) > 0L) {
     data_sources <- list()

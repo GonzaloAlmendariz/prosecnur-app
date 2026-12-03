@@ -97,7 +97,8 @@ mount_graficos_regla <- function(pr) {
       s <- session_get(sid)
       parsed <- .graficos_preview_leer_body(req)
       fuentes <- .graficos_preview_fuentes(sid, parsed)
-      .graficos_emparejado(s$equivalencias_publicos, fuentes, parsed[["bases"]], parsed[["vars"]])
+      .graficos_emparejado(s$equivalencias_publicos, fuentes, parsed[["bases"]], parsed[["vars"]],
+                           bases_estudio = (s$estudio %||% list())$bases %||% list())
     })) |>
     plumber::pr_get("/api/graficos/resumenes/padron", wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)

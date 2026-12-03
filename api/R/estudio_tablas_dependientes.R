@@ -88,3 +88,14 @@ estudio_tablas_dependientes_payload <- function(x) {
     )
   }))
 }
+
+#' `nombres` sin las tablas dependientes: las comparaciones entre bases (serie
+#' armonizada, panel, emparejado y tarjetas entre públicos, integración) solo
+#' comparan encuestas (ADR 0157, punto 5). Un nombre que no es una base se
+#' conserva: lo decide quien llama.
+estudio_sin_tablas <- function(x, nombres) {
+  nombres <- as.character(nombres %||% character(0))
+  if (!length(nombres)) return(nombres)
+  tablas <- names(estudio_tablas_dependientes(x))
+  nombres[!nombres %in% tablas]
+}

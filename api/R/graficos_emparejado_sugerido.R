@@ -97,11 +97,17 @@
 #' @param sources Fuentes del estudio (`data_sources`, `inst_sources`).
 #' @param bases Las dos bases, en su orden.
 #' @param vars Referencias `base$var` que acotan el universo; `NULL` = todas las de escala.
+#' @param bases_estudio `estudio$bases`, para no emparejar la tabla de un repeat (ADR 0157).
 #' @keywords internal
-.graficos_emparejado <- function(equiv, sources, bases, vars = NULL) {
+.graficos_emparejado <- function(equiv, sources, bases, vars = NULL, bases_estudio = list()) {
   bases <- trimws(as.character(unlist(bases %||% character(0))))
   if (length(bases) != 2L || anyDuplicated(bases) || any(!nzchar(bases))) {
     stop_api(400, "E_EMPAREJADO_INVALIDO", "El emparejado se revisa entre dos bases distintas.")
+  }
+  # ADR 0157: se emparejan encuestas; la tabla de un repeat es parte de la suya.
+  if (length(estudio_sin_tablas(bases_estudio, bases)) != 2L) {
+    stop_api(400, "E_EMPAREJADO_INVALIDO",
+             "El emparejado se revisa entre dos encuestas: la tabla de un grupo que se repite es parte de su encuesta.")
   }
   faltan <- setdiff(bases, names(sources$inst_sources %||% list()))
   if (length(faltan)) stop_api(400, "E_EMPAREJADO_INVALIDO", sprintf("La base «%s» no está en el estudio.", faltan[1]))
