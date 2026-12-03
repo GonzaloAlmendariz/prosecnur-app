@@ -1,6 +1,6 @@
 # La cifra destacada de un indicador (ADR 0153 §4 y §5; F3.1 de la reforma de indicadores).
 #
-# Una lámina cita un indicador como «ind:<id>» (en un informe multibase, «base$ind:<id>»). Su cifra no la calcula el
+# Una lámina cita un indicador como "ind:<id>" (en un informe multibase, "base$ind:<id>"). Su cifra no la calcula el
 # motor de Gráficos: sale de `indicadores_resumen()`, la misma función que da la cifra de la ficha, de un cruce de
 # Analítica y del tablero, con el peso del estudio y sus mínimos de publicación (menos de 5 casos con valor no se
 # publica; de 5 a 29 se dice la base, nunca la cifra).
@@ -10,7 +10,7 @@
 # los indicadores de su base, con la condición de base ya resuelta, y la calculada de su valor por caso. Así viaja
 # también la regla de significancia (`.graficos_sig_adjuntar_config`). En el render, `.cifra_desde_indicador()` la lee.
 
-#' ¿La referencia cita un indicador? («ind:<id>» o «base$ind:<id>»)
+#' ¿La referencia cita un indicador? ("ind:<id>" o "base$ind:<id>")
 #' @keywords internal
 .graficos_es_ref_indicador <- function(ref) {
   is.character(ref) && length(ref) == 1L && !is.na(ref) && grepl("(^|\\$)ind:[A-Za-z0-9_-]+$", ref)
@@ -75,7 +75,7 @@
 #'
 #' @param data base de la lámina, ya con los filtros de la cifra aplicados.
 #' @param inst instrumento de esa base (lleva `indicadores_lamina`).
-#' @param ref la referencia de la lámina («ind:<id>», con o sin base).
+#' @param ref la referencia de la lámina ("ind:<id>", con o sin base).
 #' @param el el elemento `p_cifra` (rótulo, detalle, unidad, decimales, ícono).
 #' @return ítem de `pulso_cifras()`, como `.cifra_desde_datos`.
 #' @keywords internal
@@ -84,9 +84,9 @@
   def <- (inst %||% list())[["indicadores_lamina"]]
   if (is.null(def) && !is.null((inst %||% list())[["indicadores_lamina_error"]])) .plan_spec_abort(inst[["indicadores_lamina_error"]])
   ind <- (def$indicadores %||% list())[[id]]
-  if (is.null(ind)) .plan_spec_abort(sprintf("Indicador retirado: la base ya no tiene el indicador «%s».", id))
+  if (is.null(ind)) .plan_spec_abort(sprintf("Indicador retirado: la base ya no tiene el indicador \"%s\".", id))
   if (identical(.origen_externo_chr(ind$tipo), "clasificacion")) {
-    .plan_spec_abort(sprintf("«%s» es una clasificación: no tiene una cifra única; va en barras.", ind$nombre %||% id))
+    .plan_spec_abort(sprintf("\"%s\" es una clasificación: no tiene una cifra única; va en barras.", ind$nombre %||% id))
   }
   r <- indicadores_resumen(ind, data, caso = (def$calculadas %||% list())[[id]])
   t <- r$total
@@ -110,7 +110,7 @@
 #' Rótulo de base de un elemento que cita un indicador: los casos con valor de su cifra (`indicadores_resumen()`)
 #'
 #' Lo pide `.plan_base_caption_segura` (reporte_plan_condiciones.R): el cálculo general de la base busca una columna
-#' «ind:<id>» que no existe. Devuelve NULL si la fuente del render no está o el indicador ya no existe (la lámina sale
+#' "ind:<id>" que no existe. Devuelve NULL si la fuente del render no está o el indicador ya no existe (la lámina sale
 #' sin rótulo de base, como cualquier otra base que no se puede calcular).
 #' @keywords internal
 .cifra_indicador_base_caption <- function(el, formato = "Base: %s") {
