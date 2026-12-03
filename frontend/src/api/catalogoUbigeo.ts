@@ -252,3 +252,67 @@ export async function apiCatalogoProponerPapeles(
   );
   return normalizarPropuesta(raw);
 }
+
+// --- Banco de listas del editor de formularios --------------------------------------------------------------------
+//
+//   GET /api/catalogos/ubigeo/tabla  todos los distritos con su provincia y departamento (nombres en tipo título)
+//   GET /api/catalogos/paises        países y territorios ISO 3166-1 con su nombre común en español (CLDR)
+
+/** Un distrito del catálogo: el ubigeo de 6 dígitos; los de provincia y departamento son sus primeros 4 y 2. */
+export type FilaTerritorio = { ubigeo: string; departamento: string; provincia: string; distrito: string };
+
+export type PaisDelCatalogo = { alfa3: string; alfa2: string; nombre: string };
+
+/** De dónde salen los datos, como lo declara el metadato del catálogo. */
+export type FuenteDeCatalogo = Record<string, string>;
+
+function fuente(value: unknown): FuenteDeCatalogo {
+  const r = registro(value);
+  const out: FuenteDeCatalogo = {};
+  for (const [k, v] of Object.entries(r)) {
+    const s = textoONulo(v);
+    if (s) out[k] = s;
+  }
+  return out;
+}
+
+export function normalizarTablaTerritorio(value: unknown): { fuente: FuenteDeCatalogo; filas: FilaTerritorio[] } {
+  const r = registro(value);
+  const filas = lista(r.filas)
+    .map((f) => {
+      const ubigeo = textoONulo(f.ubigeo);
+      const departamento = textoONulo(f.departamento);
+      const provincia = textoONulo(f.provincia);
+      const distrito = textoONulo(f.distrito);
+      // Un ubigeo que perdió su cero inicial no es de este catálogo: se descarta la fila, no se adivina el cero.
+      if (!ubigeo || !/^\d{6}$/.test(ubigeo) || !departamento || !provincia || !distrito) return null;
+      return { ubigeo, departamento, provincia, distrito };
+    })
+    .filter((x): x is FilaTerritorio => x !== null);
+  return { fuente: fuente(r.fuente), filas };
+}
+
+export function normalizarPaises(value: unknown): { fuente: FuenteDeCatalogo; filas: PaisDelCatalogo[] } {
+  const r = registro(value);
+  const filas = lista(r.filas)
+    .map((f) => {
+      const alfa3 = textoONulo(f.alfa3);
+      const nombre = textoONulo(f.nombre);
+      if (!alfa3 || !nombre) return null;
+      return { alfa3, alfa2: textoONulo(f.alfa2) ?? "", nombre };
+    })
+    .filter((x): x is PaisDelCatalogo => x !== null);
+  return { fuente: fuente(r.fuente), filas };
+}
+
+export async function apiCatalogoUbigeoTabla(opciones: { signal?: AbortSignal } = {}) {
+  const raw = await handle<unknown>(
+    await apiFetch("/api/catalogos/ubigeo/tabla", { headers: headers(), signal: opciones.signal }),
+  );
+  return normalizarTablaTerritorio(raw);
+}
+
+export async function apiCatalogoPaises(opciones: { signal?: AbortSignal } = {}) {
+  const raw = await handle<unknown>(await apiFetch("/api/catalogos/paises", { headers: headers(), signal: opciones.signal }));
+  return normalizarPaises(raw);
+}

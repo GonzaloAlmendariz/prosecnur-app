@@ -60,6 +60,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             usosDeLaLista={usosPorLista.get(node.typeInfo.listName) ?? 0}
             onAsignarLista={acciones.asignarLista}
             onCrearLista={acciones.crearLista}
+            onUsarDelBanco={acciones.usarDelBanco}
             onIrListas={(lista) => acciones.irPestana("opciones", lista)}
           />
         </BloqueFicha>

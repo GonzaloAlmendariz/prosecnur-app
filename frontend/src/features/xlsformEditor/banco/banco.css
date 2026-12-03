@@ -1,0 +1,38 @@
+/* Banco de listas: dos grupos (Respuestas y escalas, Lugares) en columnas cuando hay ancho, una debajo de otra si no. */
+.xfb {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 18px; align-items: start;
+}
+.xfb-grupo { display: grid; gap: 6px; min-width: 0; }
+.xfb-grupo__titulo {
+  margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold, 600); color: var(--pulso-text);
+}
+.xfb-lista { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.xfb-entrada {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%;
+  padding: 7px 10px; text-align: left; border: 1px solid var(--pulso-border); border-radius: 9px;
+  background: var(--pulso-surface); font: inherit; cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+.xfb-entrada:hover:not(:disabled) { border-color: var(--pulso-primary); }
+.xfb-entrada:focus-visible, .xfb-reintentar:focus-visible { border-color: var(--pulso-primary); outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; }
+.xfb-entrada:disabled { cursor: default; opacity: 0.6; }
+.xfb-entrada__txt { display: grid; gap: 1px; min-width: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
+.xfb-entrada__txt b { font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.xfb-entrada__txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xfb-entrada__n { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); font-variant-numeric: tabular-nums; }
+.xfb-error {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0;
+  font-size: var(--pulso-type-body-size); color: var(--pulso-danger-fg);
+}
+.xfb-reintentar {
+  height: 26px; padding: 0 10px; border: 1px solid var(--pulso-border-strong); border-radius: 8px;
+  background: var(--pulso-surface); color: var(--pulso-text); font: inherit; cursor: pointer;
+}
+.xfb-reintentar:hover { border-color: var(--pulso-primary); color: var(--pulso-primary); }
+.xfb-fuente { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); }
+@media (prefers-reduced-motion: reduce) { .xfb-entrada { transition: none; } }
+/* En la ficha: el banco ocupa el lugar del selector de listas; el aviso dice lo que se agregó fuera de la vista. */
+.xfh-banco { gap: 10px; }
+.xfb-aviso { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+/* La cascada describe lo que agrega fuera de la vista: su frase se lee entera. */
+.xfb-entrada__txt--frase > span { white-space: normal; }

@@ -49,6 +49,7 @@ import { PANEL_NUEVO_FILTRO } from "../../features/xlsformEditor/choiceFilters/p
 import { PANEL_NUEVO_FORMULARIO } from "../../features/xlsformEditor/shell/AddFormCard";
 import { PANEL_CAMPANA_COMPLEMENTARIA } from "../../features/xlsformEditor/shell/campanaComplementariaModel";
 import { PANEL_LISTAS_OPCIONES } from "../../features/xlsformEditor/listas/panelListas";
+import { PANEL_BANCO_LISTAS } from "../../features/xlsformEditor/banco/panelBanco";
 import { PANEL_LOGICA_EXTERNA } from "../../features/xlsformEditor/shell/logicaExternaModel";
 import { PANEL_COMO_FUNCIONA } from "../../features/xlsformEditor/conjoint/explicaciones/panelComoFunciona";
 import {
@@ -242,6 +243,8 @@ export const PANELES_POR_MODULO: Readonly<
     PANEL_NUEVO_FORMULARIO,
     // `?pestana=experimentos&foco=<experimento>&panel=como-funciona`: la explicación animada del experimento elegido.
     PANEL_COMO_FUNCIONA,
+    // `?pestana=opciones&panel=banco-listas`: las listas de siempre, listas para agregar al formulario.
+    PANEL_BANCO_LISTAS,
   ],
   procesamiento: [...PANELES_GRAFICOS, ...PANELES_CARGA, ...PANELES_VALIDACION, ...PANELES_ANALITICA, ...PANELES_CODIFICACION],
   // Lista de campañas (ADR 0111): `?panel=nueva-campana` y

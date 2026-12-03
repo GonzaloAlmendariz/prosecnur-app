@@ -1,0 +1,10 @@
+{
+  "fuente_codigos": "ISO 3166-1, paquete R ISOcodes (Debian iso-codes)",
+  "version_codigos": "2025.5.18",
+  "fuente_nombres": "Unicode CLDR, español de América Latina (es-419), por el ICU de Node",
+  "version_cldr": "48.0",
+  "version_icu": "78.3",
+  "consultado": "2026-12-03",
+  "columnas": ["alfa3", "alfa2", "nombre"],
+  "n_paises": 249
+}

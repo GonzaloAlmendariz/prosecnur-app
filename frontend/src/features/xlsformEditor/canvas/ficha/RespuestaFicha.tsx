@@ -10,6 +10,9 @@ import { plural, tieneOpciones } from "./modeloFicha";
 import { BotonIr, EnlaceIr } from "./piezasFicha";
 import { textoPreguntaPlano } from "../../helpers/markdownPregunta";
 import { baseVisible } from "../../ordenTabla/modeloOrdenTabla";
+import type { DatosBanco, IdBanco } from "../../banco/modeloBanco";
+import { BancoListas } from "../../banco/BancoListas";
+import { useDatosBanco } from "../../banco/useDatosBanco";
 
 const SIN_REFERENCIAS = { etiquetaDe: () => undefined };
 
@@ -23,13 +26,18 @@ export type RespuestaFichaProps = {
   usosDeLaLista: number;
   onAsignarLista: (lista: string) => void;
   onCrearLista: () => void;
+  /** Sin esta acción no se ofrece el banco de listas. */
+  onUsarDelBanco?: (id: IdBanco, datos: DatosBanco) => boolean;
   onIrListas: (lista: string | null) => void;
 };
 
-export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsignarLista, onCrearLista, onIrListas }: RespuestaFichaProps) {
+export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsignarLista, onCrearLista, onUsarDelBanco, onIrListas }: RespuestaFichaProps) {
   const base = baseVisible(node);
   const [eligiendo, setEligiendo] = useState(false);
+  const [enBanco, setEnBanco] = useState(false);
+  const [aviso, setAviso] = useState<{ fila: number; texto: string } | null>(null);
   const [todas, setTodas] = useState(false);
+  const datosBanco = useDatosBanco(enBanco);
   if (!tieneOpciones(base)) return <RespuestaCampo base={base} />;
 
   const lista = node.typeInfo.listName;
@@ -38,7 +46,27 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
   // Sin opciones, las listas del formulario se muestran de entrada: elegir una es el camino más corto y no debe
   // esconderse detrás de un botón. Con opciones, "Cambiar de lista" la abre a pedido.
   const elegirDeEntrada = vacia && conOpciones.length > 0;
-  const elegir = eligiendo || elegirDeEntrada ? (
+  const banco = enBanco && onUsarDelBanco ? (
+    <div className="xfh-elegir xfh-banco" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setEnBanco(false); } }}>
+      <BancoListas
+        estado={datosBanco}
+        contexto="pregunta"
+        onElegir={(id: IdBanco) => {
+          const hecho = onUsarDelBanco(id, datosBanco.datos);
+          const cascada = id === "cascada_territorio";
+          if (hecho) setEnBanco(false);
+          // El aviso dice lo que pasó fuera de la vista, o por qué no pasó: sin código, el filtro no tiene a quién citar.
+          setAviso(
+            hecho && cascada ? { fila: node.rowIndex, texto: "Se agregaron las preguntas Provincia y Distrito debajo de esta, con su filtro." }
+              : !hecho && cascada && !node.name ? { fila: node.rowIndex, texto: `La cascada necesita el "Código en la base" de esta pregunta: sin él, Provincia no tiene a qué respuesta filtrarse.` }
+                : !hecho ? { fila: node.rowIndex, texto: "No se pudo poner la lista en esta pregunta." }
+                  : null,
+          );
+        }}
+      />
+    </div>
+  ) : null;
+  const elegir = enBanco ? banco : eligiendo || elegirDeEntrada ? (
     <ElegirLista
       catalogs={conOpciones}
       actual={lista}
@@ -50,11 +78,16 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
   const acciones = (
     <div className={vacia ? "xfh-acciones" : "xfh-lista__acc xfh-acciones"}>
       {conOpciones.length > 0 && !vacia ? (
-        <button type="button" className="xfh-boton" aria-expanded={eligiendo} onClick={() => setEligiendo((v) => !v)}>
+        <button type="button" className="xfh-boton" aria-expanded={eligiendo && !enBanco} onClick={() => { setEnBanco(false); setEligiendo((v) => !v); }}>
           Cambiar de lista
         </button>
       ) : null}
       <button type="button" className="xfh-boton" onClick={onCrearLista}>Crear lista nueva</button>
+      {onUsarDelBanco ? (
+        <button type="button" className="xfh-boton" aria-expanded={enBanco} onClick={() => { setEligiendo(false); setEnBanco((v) => !v); }}>
+          Banco de listas
+        </button>
+      ) : null}
       {vacia && lista ? <BotonIr onClick={() => onIrListas(lista)}>Agregar opciones</BotonIr> : null}
     </div>
   );
@@ -72,6 +105,7 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
               : 'Elige una de las listas del formulario o crea una nueva. Las opciones se escriben en "Listas de opciones".'}
           </p>
           {elegir}
+          {aviso?.fila === node.rowIndex ? <p className="xfb-aviso" role="status">{aviso.texto}</p> : null}
           <div className="xfh-primera__acc">{acciones}</div>
         </div>
       </div>
@@ -101,6 +135,7 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
           </li>
         ))}
       </ul>
+      {aviso?.fila === node.rowIndex ? <p className="xfb-aviso" role="status">{aviso.texto}</p> : null}
       {ocultas > 0 ? (
         <button type="button" className="xfh-lista__mas" onClick={() => setTodas(true)}>Mostrar las {choices.length} opciones</button>
       ) : null}

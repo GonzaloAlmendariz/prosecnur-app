@@ -1,5 +1,6 @@
 // Contrato entre la página y la ficha del Constructor: lo que la ficha lee y lo que puede pedir.
 
+import type { DatosBanco, IdBanco } from "../../banco/modeloBanco";
 import type { LogicScope } from "../../logic";
 import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
 import type { BuilderDiagnostic, BuilderNode, BuilderStructure, CatalogSummary, ChoiceItem, XlsformEditorSheet, XlsformEditorWorkbook } from "../../types";
@@ -10,6 +11,8 @@ export type AccionesFicha = {
   obligatoria: (si: boolean) => void;
   asignarLista: (lista: string) => void;
   crearLista: () => void;
+  /** Pone en la pregunta una lista del banco (con la cascada, agrega además Provincia y Distrito debajo). Falso si no se pudo. */
+  usarDelBanco?: (id: IdBanco, datos: DatosBanco) => boolean;
   duplicar: () => void;
   moverASeccion: (seccionFila: number | null) => void;
   eliminar: () => void;

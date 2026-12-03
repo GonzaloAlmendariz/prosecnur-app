@@ -8,6 +8,7 @@ import { getCell, insertRecord, setCell } from "../../parsing/sheetUtils";
 import { alternarRepeticion, duplicarFila, planMoverASeccion } from "../../state/accionesConstructor";
 import type { BuilderSelection, BuilderStructure, XlsformEditorWorkbook } from "../../types";
 import { nombreListaNueva } from "./modeloFicha";
+import { usarEnPregunta, type DatosBanco, type IdBanco } from "../../banco/modeloBanco";
 
 /**
  * «Crear lista nueva» desde la ficha (2026-10-20): antes sólo escribía el nombre en el `type` sin crear la lista en
@@ -51,6 +52,16 @@ export function accionesNuevasFicha({ structure, workbook, selection, updateWork
       let nombre: string | null = null;
       updateWorkbook((draft) => { nombre = crearListaEnPregunta(draft, fila); });
       if (nombre) irALista(nombre);
+    },
+    usarDelBanco: (id: IdBanco, datos: DatosBanco): boolean => {
+      if (fila == null || !workbook) return false;
+      const r = usarEnPregunta(workbook, fila, id, datos);
+      if (!r) return false;
+      updateWorkbook((draft) => {
+        draft.survey = r.workbook.survey;
+        draft.choices = r.workbook.choices;
+      });
+      return true;
     },
     duplicar: () => {
       if (!structure || fila == null) return;

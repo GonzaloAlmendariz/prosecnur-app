@@ -126,3 +126,5 @@
 
 /* "Filtrar según otra respuesta" bajo una pregunta sin filtro (capacitación, 2026-12-03). */
 .xfo-uso-filtrar { align-self: flex-start; width: auto; margin: 0 8px 6px 30px; }
+.xfo-nuevas { display: grid; gap: 6px; width: 100%; }
+.xfo-nueva[aria-pressed="true"] { border-color: var(--pulso-primary); color: var(--pulso-primary); background: var(--pulso-primary-focus); }

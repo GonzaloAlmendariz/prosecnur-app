@@ -10,6 +10,11 @@
 #   GET /api/catalogos/ubigeo/cascada?departamento=&provincia=
 #       Sin parámetros, los departamentos; con departamento, sus provincias;
 #       con los dos, sus distritos.
+#   GET /api/catalogos/ubigeo/tabla
+#       Todos los distritos con su provincia y departamento, nombres en tipo
+#       título (banco de listas del editor de formularios).
+#   GET /api/catalogos/paises
+#       Países y territorios ISO 3166-1 con su nombre común en español.
 #   GET /api/validacion/v2/reglas_custom/catalogo/proponer  (X-Base-Nombre)
 #       Qué columna de la base cumple cada papel, por contenido
 #       (reglas_custom_catalogo_proponer.R).
@@ -47,6 +52,16 @@ mount_catalogo_ubigeo <- function(pr) {
           stop_api(400, "E_BAD_REQUEST", "Para listar distritos se pide el departamento y la provincia.")
         }
         c(list(ok = TRUE), catalogo_ubigeo_cascada(dep, prov))
+      })) |>
+    plumber::pr_get("/api/catalogos/ubigeo/tabla",
+      wrap_endpoint(function(req, res) {
+        t <- catalogo_banco_territorio()
+        list(ok = TRUE, fuente = t$fuente, n = nrow(t$filas), filas = t$filas)
+      })) |>
+    plumber::pr_get("/api/catalogos/paises",
+      wrap_endpoint(function(req, res) {
+        p <- catalogo_banco_paises()
+        list(ok = TRUE, fuente = p$fuente, n = nrow(p$filas), filas = p$filas)
       })) |>
     plumber::pr_get("/api/validacion/v2/reglas_custom/catalogo/proponer",
       wrap_endpoint(function(req, res, catalogo = "ubigeo_peru") {

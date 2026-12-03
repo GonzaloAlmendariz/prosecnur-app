@@ -5,8 +5,8 @@
 // La lista elegida vive en `?foco=` (su código): enlazable.
 
 import { stripMarkdown } from "../helpers/markdown";
-import { useCallback, useMemo, useState } from "react";
-import { ListChecks, Plus } from "../../../vendor/lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Library, ListChecks, Plus } from "../../../vendor/lucide-react";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import type { BuilderStructure, CatalogSummary } from "../types";
 import { PanelCard, QuestionToken } from "../kit";
@@ -22,6 +22,11 @@ import { useAnchoCompacto } from "./useAnchoCompacto";
 import "./opciones.css";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
+import { BancoListas } from "../banco/BancoListas";
+import { agregarListas, listasDeEntrada, type IdBanco } from "../banco/modeloBanco";
+import { PANEL_BANCO_LISTAS } from "../banco/panelBanco";
+import { useDatosBanco } from "../banco/useDatosBanco";
 
 export type PestanaOpcionesProps = {
   workbook: XlsformEditorWorkbook;
@@ -59,8 +64,28 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
   const [enfocar, setEnfocar] = useState<{ rowIndex: number; campo: "etiqueta" | "asa" } | null>(null);
   const [anuncio, setAnuncio] = useState("");
   const enfocado = useCallback(() => setEnfocar(null), []);
-  const { workbook, onWorkbookChange, onSeleccionar } = p;
+  const { workbook, onWorkbookChange } = p;
   const compacto = useAnchoCompacto();
+  // El banco ocupa el lugar de la lista abierta. Elegir una lista (del riel o del banco) lo cierra y la abre; las dos
+  // escrituras en la dirección van en renders seguidos, porque cada una parte de la dirección que lee.
+  const banco = usePanelDireccionable(PANEL_BANCO_LISTAS);
+  const datosBanco = useDatosBanco(banco.abierto);
+  const [pendiente, setPendiente] = useState<string | null>(null);
+  const { onSeleccionar: seleccionarEnPagina } = p;
+  useEffect(() => {
+    if (pendiente && !banco.abierto) { seleccionarEnPagina(pendiente); setPendiente(null); }
+  }, [pendiente, banco.abierto, seleccionarEnPagina]);
+  const onSeleccionar = useCallback((listName: string) => {
+    if (banco.abierto) { setPendiente(listName); banco.cerrar(); } else seleccionarEnPagina(listName);
+  }, [banco, seleccionarEnPagina]);
+  const usarDelBanco = (id: IdBanco) => {
+    const listas = listasDeEntrada(id, datosBanco.datos);
+    if (!listas) return;
+    const r = agregarListas(workbook, listas);
+    // Si el formulario ya tenía todas, solo se abre la que estaba: no hay cambio que guardar.
+    if (r.listas.some((l) => !l.reusada)) onWorkbookChange(r.workbook);
+    onSeleccionar(r.listas[0]!.nombre);
+  };
 
   // La opción nueva nace sin texto y con un código libre; el foco va a su texto (E2). Lo mismo con una lista nueva,
   // que además queda elegida: el riel la trae a la vista.
@@ -117,9 +142,22 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
         ) : undefined;
 
   const nueva = (
-    <button type="button" className="xfo-nueva" onClick={crear}>
-      <Plus size={14} aria-hidden="true" /> Nueva lista
-    </button>
+    <div className="xfo-nuevas">
+      <button type="button" className="xfo-nueva" onClick={crear}>
+        <Plus size={14} aria-hidden="true" /> Nueva lista
+      </button>
+      <button type="button" className="xfo-nueva" aria-pressed={banco.abierto} onClick={banco.alternar}>
+        <Library size={14} aria-hidden="true" /> Banco de listas
+      </button>
+    </div>
+  );
+
+  const bancoCard = (
+    <PanelCard fill title="Banco de listas">
+      <div {...banco.props}>
+        <BancoListas estado={datosBanco} contexto="formulario" onElegir={usarDelBanco} />
+      </div>
+    </PanelCard>
   );
 
   return (
@@ -128,14 +166,14 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
         titulo="Listas de opciones"
         total={totalListas(p.catalogs)}
         grupos={grupos}
-        seleccionada={actual?.listName ?? null}
-        onSeleccionar={p.onSeleccionar}
+        seleccionada={banco.abierto ? null : actual?.listName ?? null}
+        onSeleccionar={onSeleccionar}
         pie={nueva}
         vacio={<EstadoVacio tamano="normal" icono={<ListChecks size={18} />} titulo="Este formulario todavía no tiene listas" accion={nueva} />}
-        vacioDetalle={<EstadoVacio icono={<Plus size={14} />} titulo="Crea la primera lista para las preguntas de selección" />}
-        lateral={compacto ? undefined : lateral}
+        vacioDetalle={banco.abierto ? bancoCard : <EstadoVacio icono={<Plus size={14} />} titulo="Crea la primera lista para las preguntas de selección" />}
+        lateral={compacto || banco.abierto ? undefined : lateral}
       >
-        {actual ? (
+        {banco.abierto ? bancoCard : actual ? (
           // Una lista dinámica es una nota y su código: la tarjeta se ajusta a eso y el resto del alto queda en la
           // columna (M1). Una lista de choices llena la columna, que es donde crecen sus opciones.
           // El título es la lista (su código) y el subtítulo, lo que contiene.
@@ -169,7 +207,7 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
             />
           </PanelCard>
         ) : null}
-        {compacto ? lateral : null}
+        {compacto && !banco.abierto ? lateral : null}
       </PestanaReglas>
     </div>
   );

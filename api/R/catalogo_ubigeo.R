@@ -68,7 +68,8 @@ catalogo_ubigeo_normalizar <- function(x) {
       if (i > 1L && w %in% menores) return(w)
       paste0(toupper(substr(w, 1L, 1L)), substr(w, 2L, nchar(w)))
     }, character(1))
-    paste(p, collapse = " ")
+    # "HUAC-HUAS" y "QUISQUI (KICHKI)": cada parte del compuesto y lo que abre el paréntesis también van con mayúscula.
+    gsub("(?<=[-(])(\\p{Ll})", "\\U\\1", paste(p, collapse = " "), perl = TRUE)
   }, character(1), USE.NAMES = FALSE)
 }
 
