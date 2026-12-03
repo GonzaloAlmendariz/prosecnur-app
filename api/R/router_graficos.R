@@ -28,8 +28,9 @@
                             cfg$profile_id %||% cfg$profileId %||% "")[1]
   template <- as.character(template_id %||% global$template_id %||% global$templateId %||%
                              cfg$template_id %||% cfg$templateId %||% "")[1]
-  if (!nzchar(template) && identical(profile, "acnur_kobo_cruncher_plus")) template <- "acnur_16_9"
-  if (!nzchar(template)) template <- "generic_16_9"
+  # El registro único de plantillas (graficos_plantillas_registro.R): la del perfil, o la de Pulso.
+  if (!nzchar(template)) template <- .plantilla_por_perfil(profile)
+  if (!nzchar(template)) template <- .PLANTILLA_DEFECTO
   auto_others <- auto_otros_slides %||% global$auto_otros_slides %||% global$autoOtrosSlides %||%
     cfg$auto_otros_slides %||% cfg$autoOtrosSlides
   # B42/G-18: opt-in universal. El default por-template (TRUE salvo ACNUR)
@@ -49,11 +50,7 @@
   explicit <- as.character(template_pptx %||% "")[1]
   if (nzchar(explicit) && file.exists(explicit)) return(explicit)
   delivery <- .graficos_delivery_options(config, profile_id = profile_id, template_id = template_id)
-  filename <- if (identical(delivery$template_id, "acnur_16_9")) {
-    "plantilla_acnur_16_9.pptx"
-  } else {
-    "plantilla_16_9.pptx"
-  }
+  filename <- .plantilla_archivo(delivery$template_id)   # registro único (graficos_plantillas_registro.R)
   configured <- getOption("prosecnur.template_pptx", NA_character_)
   if (!is.null(configured) && !is.na(configured) && nzchar(configured) && file.exists(configured)) {
     return(configured)

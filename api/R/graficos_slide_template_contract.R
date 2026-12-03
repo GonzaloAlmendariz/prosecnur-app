@@ -465,7 +465,7 @@
     template_fingerprint = NULL
 ) {
   template_id <- trimws(as.character(template_id %||% "")[1])
-  if (!template_id %in% c("acnur_16_9", "generic_16_9")) template_id <- "generic_16_9"
+  template_id <- .plantilla_id_valido(template_id, avisar = nzchar(template_id))   # registro único; un id desconocido avisa
   identity_source <- trimws(as.character(identity_source %||% "")[1])
   if (!identity_source %in% c("template_id", "profile_id", "default")) {
     identity_source <- if (identical(template_id, "generic_16_9")) "default" else "template_id"
@@ -645,9 +645,7 @@
   )
   resolved_profile_id <- scalar_id(delivery$profile_id)
   resolved_template_id <- scalar_id(delivery$template_id)
-  if (!resolved_template_id %in% c("acnur_16_9", "generic_16_9")) {
-    resolved_template_id <- "generic_16_9"
-  }
+  resolved_template_id <- .plantilla_id_valido(resolved_template_id)   # registro único; un id desconocido avisa
   identity_source <- if (nzchar(requested_template_id)) {
     "template_id"
   } else if (nzchar(requested_profile_id)) {

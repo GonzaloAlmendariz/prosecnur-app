@@ -14,7 +14,7 @@
 
 #' Plantillas de cliente registradas (`template_id` del contrato de plantillas y su archivo)
 #' @keywords internal
-.LAM_PLANTILLAS_CLIENTE <- c(acnur_16_9 = "plantilla_acnur_16_9.pptx")
+.LAM_PLANTILLAS_CLIENTE <- .plantillas_de_cliente()   # del registro único (graficos_plantillas_registro.R)
 
 #' ¿El mazo se abre sobre una plantilla de cliente?
 #' @keywords internal

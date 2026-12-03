@@ -317,7 +317,7 @@
 #' @keywords internal
 .lam_plantilla_estandar <- function(ruta) {
   r <- as.character(ruta %||% "")[1]
-  !is.na(r) && nzchar(r) && identical(basename(r), "plantilla_16_9.pptx")
+  !is.na(r) && nzchar(r) && identical(basename(r), .PLANTILLAS_INFORME[[.PLANTILLA_DEFECTO]]$archivo)
 }
 
 #' Portada del recetario: sobre el layout «Title Slide» (logos y filete de la plantilla), el rótulo en coral, el título a
