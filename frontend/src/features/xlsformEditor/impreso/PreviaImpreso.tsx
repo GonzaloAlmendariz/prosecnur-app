@@ -65,9 +65,9 @@ export function PreviaImpreso({ previa, vieja, motivo, onGenerar, onLectura, est
   };
   const ubicadas = previa.word?.mapa.filter((m) => m.pagina !== null) ?? [];
   return (
-    <aside className="pulso-xf-imp-previa" aria-label="Así queda" data-qa-surface="xlsform/impreso-previa">
+    <aside className="pulso-xf-imp-previa" aria-label="Vista previa" data-qa-surface="xlsform/impreso-previa">
       <div className="pulso-xf-imp-previa-cabeza">
-        <span className="pulso-xf-imp-eyebrow">Así queda</span>
+        <span className="pulso-xf-imp-eyebrow">Vista previa</span>
         <GlidingRadioGroup
           value={previa.lectura}
           options={LECTURAS}

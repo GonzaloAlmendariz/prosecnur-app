@@ -77,3 +77,10 @@ test('un rótulo que empieza con "Se" y un verbo es paráfrasis: se nombra con e
   assert.deepEqual(reglas('Vista.tsx', 'const n = "División"'), [])
   assert.deepEqual(reglas('Vista.tsx', '// Se parte la barra en su sitio'), [])
 })
+
+// Gonzalo, 2026-12-03: "Así queda" como rótulo de una previa es AI slop; se llama "Vista previa".
+test('marca "Así queda" y sus variantes como rótulo, y deja pasar "Vista previa"', () => {
+  assert.deepEqual(reglas('Previa.tsx', '<span className="eyebrow">Así queda</span>'), ['rotulo-asi-queda'])
+  assert.deepEqual(reglas('Previa.tsx', '<PanelCard title="Así lo verá en el teléfono" />'), ['rotulo-asi-queda'])
+  assert.deepEqual(reglas('Previa.tsx', '<span className="eyebrow">Vista previa</span>'), [])
+})

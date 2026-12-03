@@ -182,7 +182,7 @@ Es la corrección que más se repite en el repo: el 15 % de los fix son de texto
 **Nombrar**
 
 - Nombre directo del objeto o la operación, en sustantivo: "Condiciones de apertura", "Avisos de consistencia", "Materiales por campaña", "Fichas con QR por unidad". Nunca la paráfrasis de lo que hace: "Qué pregunta abre a cuál", "Avisos que se resuelven", "Cada campaña con su material".
-- Sin fórmulas cliché ni giros publicitarios: "lo que se hace", "lo que hiciste bien", "de lo crudo a…", "X se cruza", "sale lista para…", "no es X, es Y", títulos que anuncian una conclusión. Debe sonar escrito por una persona del equipo, no por una marca.
+- Sin fórmulas cliché ni giros publicitarios: "lo que se hace", "lo que hiciste bien", "de lo crudo a…", "X se cruza", "sale lista para…", "no es X, es Y", "Así queda" o "Así lo verá" como rótulo de una previa (se llama "Vista previa"), títulos que anuncian una conclusión. Debe sonar escrito por una persona del equipo, no por una marca.
 - El término del oficio y el nombre que ve el usuario, nunca el identificador interno ni la jerga del motor: "selección aleatoria" y no "sorteo", "CH 1" y no el nombre de la columna. Un término nuevo se define la primera vez.
 - No suponer la plataforma cuando el dato puede venir de varias: "plataforma" o "reportado en campo", no "Kobo". Los avisos no nombran instituciones concretas.
 - La UI no explica lo que ya muestra. Si hace falta aclarar qué mide una superficie, lo dice el título; una frase de ayuda solo va cuando el control tiene una consecuencia que no se ve. Un aviso dice la causa, no solo el hecho.

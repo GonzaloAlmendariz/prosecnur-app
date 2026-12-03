@@ -38,6 +38,9 @@ export const REGLAS = [
   // "Se abre solo") se nombra con el sustantivo de la operación ("División", "Apertura").
   { id: 'rotulo-se-verbo', patron: /["'`>]\s*Se (?:parte|divide|abre|cruza|convierte|vuelve|transforma|mueve|junta|separa|arma|comprime|expande)(?: [a-záéíóúñ]+){0,3}\s*["'`<]/u, soloCadenas: true, mensaje: 'Rótulo "Se …": es la paráfrasis de lo que hace. Usar el sustantivo de la operación, por ejemplo "División".' },
   { id: 'rotulo-ver-como', patron: /["'`>]\s*Ver como [a-záéíóúñ]+/u, soloCadenas: true, mensaje: 'Rótulo "Ver como …": es la paráfrasis de lo que hace. Usar el nombre del objeto, por ejemplo "Vista previa".' },
+  // Gonzalo, 2026-12-03: "decir 'Así queda' no solo es de mal gusto, es signo de AI slop". La previa de un
+  // documento se llama "Vista previa"; tampoco "Así se verá", "Así lo verá" ni "Así se ve".
+  { id: 'rotulo-asi-queda', patron: /(?:^|["'`>])\s*As[ií] (?:queda|quedar[aá]|se ve|se ver[aá]|lo ver[aá]|luce)(?!\p{L})/u, soloCadenas: true, mensaje: 'Rótulo "Así queda": nombrar el objeto, por ejemplo "Vista previa".' },
   { id: 'cliche', patron: /\bno es (?:solo |sólo )?(?:un|una|el|la) [^.,;]{3,40}[,;:] (?:es|sino)\b/iu, mensaje: 'Fórmula "no es X, es Y".' },
   { id: 'plataforma-supuesta', patron: /\b(?:reportad[oa]s?|registrad[oa]s?) en Kobo\b/iu, soloCadenas: true, mensaje: 'No suponer la plataforma: "plataforma" o "reportado en campo".' },
   { id: 'concordancia', patron: /["'`>]\s*1 (?:aulas|encuestas|respuestas|casos|filas|bases|preguntas|secciones|unidades)\b/iu, mensaje: 'Concordancia de número con 1.' },

@@ -57,7 +57,7 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe }: { node: B
           </div>
         ) : null}
       </PanelCard>
-      <PanelCard title="Así lo verá en el teléfono" flush fill>
+      <PanelCard title="Vista en el teléfono" flush fill>
         <div className="xfp-telefono">
           <span className="xfp-telefono__enunciado">{node.label ? <EtiquetaLegible texto={node.label} etiquetaDe={etiquetaDe} /> : node.name}</span>
           {esSeleccion ? (
