@@ -11,6 +11,7 @@ import { textoPlano } from "./textoPlano";
 import { contextoConBaseDeLamina, estadoBaseDeRef } from "./baseDeReferencia";
 import { FijarEnOtraBase, PastillaBaseRef } from "./PastillaBaseRef";
 import { fuentesPermitidas } from "./fuentesPermitidas";
+import { encuestaDeFuente, fuentesSinTablas, variablesDeEncuesta } from "./encuestaConTablas";
 
 type Props = {
   value: string | null | undefined;
@@ -79,28 +80,32 @@ export default function VariablePicker({
     () => fuentesPermitidas(todas, soloBase, clavesBases ? clavesBases.split("\u001F") : null),
     [soloBase, clavesBases, todas],
   );
+  // ADR 0157: la tabla de un grupo que se repite no es otra pestaña; sus preguntas se listan en su encuesta.
+  const tabs = useMemo(() => fuentesSinTablas(sources, relacionBases), [sources, relacionBases]);
   // Con bases acotadas la ref lleva su base aunque el estudio tenga una sola: sin prefijo se leería de la activa.
   const conPrefijo = multi || !!soloBases?.length;
-  const sourceKey = sources.map((source) => source.name).join("\u001F");
-  const firstSourceName = (fuenteInicial && sources.some((source) => source.name === fuenteInicial) ? fuenteInicial : sources[0]?.name) ?? null;
+  const sourceKey = tabs.map((source) => source.name).join("\u001F");
+  const inicial = encuestaDeFuente(fuenteInicial, relacionBases);
+  const firstSourceName = (inicial && tabs.some((source) => source.name === inicial) ? inicial : tabs[0]?.name) ?? null;
   const valueSource = parsed.source && todas.some((source) => source.name === parsed.source)
     ? parsed.source
     : null;
+  const valueTab = encuestaDeFuente(valueSource, relacionBases);
 
   // Fuente visible en el popover: arranca desde la variable guardada, pero
   // puede cambiarse libremente antes de confirmar otra variable.
-  const pickerSource = draftSource && sources.some((source) => source.name === draftSource)
+  const pickerSource = draftSource && tabs.some((source) => source.name === draftSource)
     ? draftSource
-    : (valueSource && sources.some((source) => source.name === valueSource) ? valueSource : firstSourceName);
+    : (valueTab && tabs.some((source) => source.name === valueTab) ? valueTab : firstSourceName);
 
   useEffect(() => {
     const names = new Set(sourceKey.split("\u001F").filter(Boolean));
-    if (parsed.source && names.has(parsed.source)) {
-      setDraftSource(parsed.source);
+    if (valueTab && names.has(valueTab)) {
+      setDraftSource(valueTab);
       return;
     }
     setDraftSource((current) => current && names.has(current) ? current : firstSourceName);
-  }, [firstSourceName, parsed.source, sourceKey]);
+  }, [firstSourceName, valueTab, sourceKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -156,8 +161,8 @@ export default function VariablePicker({
   }
 
   // Variables de la fuente activa (con filtro de tipo + búsqueda).
-  const source = sources.find((s) => s.name === pickerSource) ?? sources[0];
-  const allVars = source?.variables ?? [];
+  const source = tabs.find((s) => s.name === pickerSource) ?? tabs[0];
+  const allVars = source ? variablesDeEncuesta(sources, relacionBases, source.name) : [];
   let eligible = allVars;
   if (filter) eligible = eligible.filter((v) => filter(v.tipo));
   let filtered = eligible;
@@ -177,23 +182,28 @@ export default function VariablePicker({
   const selectedVar = selectedSource?.variables.find((v) => safeText(v.name) === parsed.name) ?? null;
   const selectedLabel = selectedVar ? textoPlano(safeText(selectedVar.label, selectedVar.name)) : "";
   const selectedCode = selectedVar ? safeText(selectedVar.name) : "";
-  const selectedSourceLabel = selectedVar ? (selectedSource?.name ?? "") : (pickerSource ?? "");
+  // Una pregunta de la tabla de un grupo que se repite se rotula por lo que es, no por el nombre interno de la tabla.
+  const selectedSourceLabel = selectedVar
+    ? (selectedSource?.name && relacionBases?.padreDe?.[selectedSource.name] ? "Grupo que se repite" : (selectedSource?.name ?? ""))
+    : (pickerSource ?? "");
   // Con varias bases, una referencia sin prefijo se lee de la base activa del informe, igual que en el motor. La
   // pastilla dice de cuál, o avisa si la pregunta está en otra base o en ninguna.
   const sinPrefijo = multi && !parsed.source && !!parsed.name;
 
   function handleSourceChange(newSource: string) {
-    if (!sources.some((s) => s.name === newSource)) return;
+    if (!tabs.some((s) => s.name === newSource)) return;
     setDraftSource(newSource);
   }
 
-  function commitVariable(newName: string) {
+  function commitVariable(newName: string, fuente?: string) {
     if (!newName) {
       onChange(allowEmpty ? null : "");
       setOpen(false);
       return;
     }
-    onChange(formatVarRef(pickerSource, newName, conPrefijo));
+    // Una pregunta de la tabla lleva su fuente: es la que el motor lee.
+    const deOtraFuente = !!fuente && fuente !== pickerSource;
+    onChange(formatVarRef(fuente ?? pickerSource, newName, conPrefijo || deOtraFuente));
     setOpen(false);
     setQuery("");
   }
@@ -296,9 +306,9 @@ export default function VariablePicker({
             </div>
           </div>
 
-          {multi && (
+          {tabs.length > 1 && (
             <div className="pulso-gv2-variable-sources" aria-label="Bases disponibles">
-              {sources.map((s) => (
+              {tabs.map((s) => (
                 <button
                   key={s.name}
                   type="button"
@@ -348,13 +358,13 @@ export default function VariablePicker({
             {visibleVars.map((v) => {
               const name = safeText(v.name);
               const label = safeText(v.label, name);
-              const selected = name === parsed.name && (!valueSource || pickerSource === valueSource);
+              const selected = name === parsed.name && (valueSource ? v.fuente === valueSource : v.fuente === pickerSource);
               return (
                 <button
-                  key={name}
+                  key={`${v.fuente}$${name}`}
                   type="button"
                   className={`pulso-gv2-variable-option ${selected ? "is-selected" : ""}`}
-                  onClick={() => commitVariable(name)}
+                  onClick={() => commitVariable(name, v.fuente)}
                   role="option"
                   aria-selected={selected}
                   title={label}
@@ -368,10 +378,12 @@ export default function VariablePicker({
                       <code>{name}</code>
                     </span>
                     <span className="pulso-gv2-variable-option-meta">
-                      {multi && source?.name && <em>{source.name}</em>}
+                      {tabs.length > 1 && source?.name && <em>{source.name}</em>}
+                      {/* ADR 0157: una pregunta del grupo que se repite cuenta registros, no encuestados. */}
+                      {v.deTabla && <em>Grupo que se repite</em>}
                       {v.seccion && <em>{textoPlano(v.seccion)}</em>}
                       {v.tipo && <em>{friendlyVarType(v.tipo)}</em>}
-                      {typeof v.n_non_empty === "number" && <em>{v.n_non_empty} respuestas</em>}
+                      {typeof v.n_non_empty === "number" && <em>{v.n_non_empty} {v.deTabla ? "registros" : "respuestas"}</em>}
                       {v.is_recoded && <em>recodificada</em>}
                       {v.data_available === false && <em className="is-muted">sin datos</em>}
                     </span>

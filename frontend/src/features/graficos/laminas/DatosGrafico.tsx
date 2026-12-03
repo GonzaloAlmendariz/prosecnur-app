@@ -117,6 +117,7 @@ import { conDetalle } from "./cifrasInspector/modeloCifras";
 import "./datosGrafico.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { servicioDeLaLamina } from "../encuestaConTablas";
 
 type Props = { slideId: string; slot: string; valor: GraficadorRef };
 
@@ -172,6 +173,8 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
   // todos son tres (docentes, administrativos y estudiantes), como dice la base (loop UI).
   const nPublicos = varsPorTema ? publicosDistintos(varsPorTema) : 0;
   const filtros = Array.isArray(args.filtros) ? args.filtros.length : 0;
+  // ADR 0157: una lámina de un grupo que se repite está acotada a un servicio; se nombra el servicio, no el filtro técnico.
+  const servicio = servicioDeLaLamina(args, variables ?? []);
   const admiteFiltros = (meta?.args ?? []).some((a) => a.name === "filtros");
 
   // O7b: en Categorías y orden y en Cifras, cada ajuste sabe si es propio de este gráfico o viene de su tipo.
@@ -351,6 +354,12 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
         {esMulti && !variable && <EtiquetasCortasPreguntas slideId={slideId} args={args} onCambio={(ov) => set({ overrides: ov })} />}
         {/* H14: marca la pregunta (o cada pregunta de la batería) como clave del estudio, de donde propone el resumen. */}
         <PreguntaClave slideId={slideId} graficador={valor.graficador} args={args} />
+        {servicio && (
+          <div className="pulso-f6-dato" data-campo="servicio">
+            <span className="pulso-f6-dato-rotulo">Servicio</span>
+            <span className="pulso-f6-dato-control">{servicio.etiqueta}</span>
+          </div>
+        )}
         {admiteFiltros && (
           <div className="pulso-f6-dato">
             <span className="pulso-f6-dato-rotulo">Filtrar respuestas</span>

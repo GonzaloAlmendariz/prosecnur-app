@@ -341,7 +341,7 @@ export default function GraficosPage() {
           la vez, así que elegir una activa no significaría nada. */}
       {!isSharedReport && (
         <ChromeSlotPortal zona="contexto">
-          <ChromeBaseSelector conTablas />
+          <ChromeBaseSelector />
         </ChromeSlotPortal>
       )}
 
