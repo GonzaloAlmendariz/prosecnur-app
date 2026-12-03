@@ -12,6 +12,7 @@ import type { BuilderStructure, XlsformEditorSheet, XlsformEditorWorkbook } from
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN } from "../ordenTabla/modeloOrdenTabla";
 import { insertarMetadatos, metadatosDeClave } from "./metadatos";
 import { contarPreguntas } from "../shell/editorMetrics";
+import { aplicarRegistro, aplicarUbicacionInicio } from "../ajustes/calidadCampoModel";
 
 /**
  * Dónde cae una pieza nueva agregada con el «+» de la Estructura.
@@ -132,6 +133,19 @@ export function insertarEn(
     insertRecord(draft.survey, indice, { type: rep ? "begin_repeat" : "begin_group", name, label: rep ? "Nueva repetición" : "Nueva sección", relevant: "" });
     insertRecord(draft.survey, indice + 1, { type: rep ? "end_repeat" : "end_group" });
     return { rowIndex: indice, name, listName: "" };
+  }
+
+  // Ubicación al abrir y registro de la entrevista: el mismo campo que crean los interruptores de Ajustes (con su
+  // nombre y, el registro, con su nivel), sea cual sea la entrada (capacitación, 2026-12-03).
+  if (baseType === "start-geopoint" || baseType === "audit") {
+    const tipo = (i: number) => (rowToRecord(draft.survey, i).type ?? "").trim();
+    const yaEstaba = draft.survey.rows.findIndex((_, i) => tipo(i) === baseType);
+    if (yaEstaba < 0) {
+      if (baseType === "audit") aplicarRegistro(draft, "cambios");
+      else aplicarUbicacionInicio(draft, true);
+    }
+    const fila = draft.survey.rows.findIndex((_, i) => tipo(i) === baseType);
+    return { rowIndex: fila, name: (rowToRecord(draft.survey, fila).name ?? "").trim(), listName: "" };
   }
 
   // Datos automáticos: van al comienzo del formulario, no en el lugar del «+» (state/metadatos.ts).

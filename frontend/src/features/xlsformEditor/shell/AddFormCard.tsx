@@ -59,7 +59,7 @@ export function AddFormCard({
           <span className="pulso-xf-home-add-eyebrow" aria-hidden="true">
             <Plus size={13} /> Nuevo formulario
           </span>
-          <h3 className="pulso-xf-home-add-title">¿Cómo quieres empezar?</h3>
+          <h3 className="pulso-xf-home-add-title">Nuevo formulario</h3>
         </div>
         <button
           type="button"

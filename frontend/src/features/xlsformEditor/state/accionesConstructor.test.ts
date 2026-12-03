@@ -52,6 +52,18 @@ describe("indiceInsercion", () => {
 });
 
 describe("insertarEn", () => {
+  test("ubicación al abrir y registro de la entrevista salen igual que desde Ajustes", () => {
+    const wb = libro();
+    const r = insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 5, seccionFila: null }, "audit");
+    expect(rowToRecord(wb.survey, r.rowIndex)).toMatchObject({ type: "audit", name: "audit" });
+    expect(rowToRecord(wb.survey, r.rowIndex).parameters).toBeTruthy();
+    const g = insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 5, seccionFila: null }, "start-geopoint");
+    expect(rowToRecord(wb.survey, g.rowIndex).type).toBe("start-geopoint");
+    // Una segunda vez no lo repite.
+    insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 5, seccionFila: null }, "audit");
+    expect(tipos(wb).filter((t) => t === "audit")).toHaveLength(1);
+  });
+
   test("la primera pregunta de un formulario nuevo es pregunta_1: inicio y fin no cuentan", () => {
     const wb: XlsformEditorWorkbook = {
       survey: { name: "survey", columns: ["type", "name", "label"], rows: [["start", "start", ""], ["end", "end", ""]] },

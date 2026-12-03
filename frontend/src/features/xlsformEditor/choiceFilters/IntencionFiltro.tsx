@@ -156,7 +156,7 @@ export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], c
         <label className="xcf-campo">
           <span className="xcf-campo__rot">Columna de la lista que guarda la respuesta</span>
           <input className="xcf-input is-mono" value={intento.columna} spellCheck={false} onChange={(e) => onCambio({ ...intento, columna: e.target.value.trim() })} />
-          <span className="xcf-nota">{choices.columns.includes(intento.columna) ? "Ya existe en choices: se conservan sus valores." : "Se crea vacía. Luego marcas qué opción va con cada respuesta."}</span>
+          <span className="xcf-nota">{choices.columns.includes(intento.columna) ? "Ya existe en choices: se conservan sus valores." : "Se crea vacía; después se marca qué opción va con cada respuesta."}</span>
         </label>
       </div>
     );

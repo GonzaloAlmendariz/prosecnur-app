@@ -41,7 +41,9 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: ALTA_INICIO_FIN, base: ALTA_INICIO_FIN, label: "Inicio y fin de la entrevista", hint: "Hora en que se abre y se cierra el formulario.", group: "logic" },
   { key: "start", base: "start", label: "Inicio", hint: "Hora en que se abre el formulario.", group: "logic" },
   { key: "end", base: "end", label: "Fin", hint: "Hora en que se cierra el formulario.", group: "logic" },
-  { key: "start-geopoint", base: "start-geopoint", label: "Georreferencia al abrir", hint: "Punto GPS donde se abre el formulario.", group: "logic" },
+  // Mismos nombres que los interruptores de Ajustes > Calidad de campo (capacitación, 2026-12-03).
+  { key: "start-geopoint", base: "start-geopoint", label: "Ubicación al abrir", hint: "Una toma de GPS al empezar la entrevista.", group: "logic" },
+  { key: "audit", base: "audit", label: "Registro de la entrevista", hint: "Sirve para detectar entrevistas apuradas o rehechas.", group: "logic" },
   { key: "today", base: "today", label: "Fecha del día", hint: "Día en que se hace la entrevista.", group: "logic" },
   { key: "deviceid", base: "deviceid", label: "Dispositivo", hint: "Identificador del teléfono.", group: "logic" },
   { key: "username", base: "username", label: "Usuario", hint: "Usuario con que se ingresó a la plataforma.", group: "logic" },

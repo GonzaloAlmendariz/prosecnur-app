@@ -55,7 +55,7 @@ export function NewFormActions({
     },
     {
       key: "xlsform",
-      title: "Importar como nuevo",
+      title: "Importar XLSForm",
       description: "Crea un borrador nuevo desde un .xlsx; publicación y público se revisan en este proyecto.",
       icon: <Upload size={18} />,
       onClick: onImportXls,
@@ -64,7 +64,7 @@ export function NewFormActions({
     },
     {
       key: "surveymonkey",
-      title: "Traducir SurveyMonkey",
+      title: "Traducir de SurveyMonkey",
       description:
         "Conecta una encuesta de SurveyMonkey por API y la convierte a XLSForm.",
       icon: (
