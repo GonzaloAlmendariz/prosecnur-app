@@ -30,6 +30,8 @@ export type ValueInputProps = {
   value: FlatCondition["value"];
   onChange: (next: FlatCondition["value"]) => void;
   disabled?: boolean;
+  /** Solo un valor escrito, sin el cambio a "Pregunta" (los extremos de "está entre"). */
+  soloValor?: boolean;
 };
 
 export function ValueInput({
@@ -39,6 +41,7 @@ export function ValueInput({
   value,
   onChange,
   disabled,
+  soloValor,
 }: ValueInputProps) {
   const isRef = value.kind === "ref";
 
@@ -56,7 +59,7 @@ export function ValueInput({
       {/* Toggle con TEXTO en vez del críptico icono "<>". Deja claro si el
           lado derecho es un valor escrito o una comparación con otra
           pregunta del formulario. */}
-      <div className="pulso-logic-valuemode" role="group" aria-label="Comparar contra">
+      {!soloValor && <div className="pulso-logic-valuemode" role="group" aria-label="Comparar contra">
         <button
           type="button"
           className={`pulso-logic-valuemode-opt${!isRef ? " is-on" : ""}`}
@@ -77,7 +80,7 @@ export function ValueInput({
         >
           Pregunta
         </button>
-      </div>
+      </div>}
       <div className="pulso-logic-valueinput-control">
         {isRef ? (
           <VariablePicker

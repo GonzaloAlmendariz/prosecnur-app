@@ -9,6 +9,7 @@
 //   - "selected" — `selected(<lhs>, '<value>')` para select_multiple.
 //   - "not_selected" — `not(selected(<lhs>, '<value>'))`.
 //   - "count" — `count-selected(<lhs>) <op> N`: cuántas opciones marcó (E19 paso 2).
+//   - "between" — `<lhs> >= a and <lhs> <= b`: está entre dos números, ambos incluidos.
 // =============================================================================
 
 import type { CompareOp } from "./ast";
@@ -18,7 +19,9 @@ export type PredicateKind =
   | { kind: "presence"; mode: "answered" | "empty"; label: string }
   | { kind: "selected"; label: string }
   | { kind: "not_selected"; label: string }
-  | { kind: "count"; op: CompareOp; label: string };
+  | { kind: "count"; op: CompareOp; label: string }
+  // `${x} >= a and ${x} <= b`: un rango con sus dos extremos incluidos (como en el Mapa, 2026-12-03).
+  | { kind: "between"; label: string };
 
 /**
  * Devuelve la lista de predicados disponibles para un tipo base. El orden
@@ -60,6 +63,7 @@ export function predicatesForType(
         { kind: "compare", op: ">=", label: "mayor o igual" },
         { kind: "compare", op: "<", label: "menor que" },
         { kind: "compare", op: "<=", label: "menor o igual" },
+        { kind: "between", label: "está entre" },
         ...presence,
       ];
     case "date":
@@ -101,5 +105,6 @@ export function predicateKey(p: PredicateKind): string {
   if (p.kind === "compare") return `cmp:${p.op}`;
   if (p.kind === "presence") return `presence:${p.mode}`;
   if (p.kind === "count") return `count:${p.op}`;
+  if (p.kind === "between") return "between";
   return p.kind;
 }

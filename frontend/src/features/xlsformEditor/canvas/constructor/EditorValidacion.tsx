@@ -6,7 +6,7 @@ import { matchTextRule } from "../../inspector/logic/textRules";
 import { describeValidation, validationPresetsFor } from "../reglasHumanas";
 import { ConstraintMessageField, constraintMessagePresetsFor } from "./MensajeValidacion";
 import { mensajeSugeridoDe } from "../../pestanas/armador/armadorModelo";
-import { alAplicarFormato, cambiosAlQuitarAtajo } from "./edicionValidacion";
+import { alAplicarFormato, cambiosAlQuitarAtajo, reglaDirectaDe } from "./edicionValidacion";
 import { ArmadorFormatoEntrada } from "../../pestanas/armador/ArmadorFormatoEntrada";
 import { RangoEntrada } from "../../pestanas/armador/RangoEntrada";
 import { OpcionesSolasEntrada } from "../../pestanas/armador/OpcionesSolasEntrada";
@@ -63,7 +63,14 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
 
   // Sin regla, una sola pregunta: qué debe aceptar. Cada respuesta abre solo su editor (2026-12-03).
   const [modo, setModo] = useState<ModoRegla | null>(null);
-  if (!hasConstraint && !modo) return <QueAcepta base={node.typeInfo.base} onElegir={setModo} />;
+  if (!hasConstraint && !modo) {
+    const elegir = (m: ModoRegla) => {
+      const directa = reglaDirectaDe(m, node);
+      if (directa) onFieldsChange(directa);
+      else setModo(m);
+    };
+    return <QueAcepta base={node.typeInfo.base} onElegir={elegir} />;
+  }
   if (!hasConstraint && modo) {
     const conMensaje = (next: string, mensaje: string) => onFieldsChange(next ? { constraint: next, constraint_message: mensaje } : { constraint: next });
     return (

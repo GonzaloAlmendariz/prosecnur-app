@@ -4,11 +4,13 @@
 
 import "../../pestanas/armador/armador.css";
 
-export type ModoRegla = "formato" | "rango" | "cuantas" | "solas" | "condiciones" | "expresion";
+export type ModoRegla = "formato" | "rango" | "hoy" | "cuantas" | "solas" | "condiciones" | "expresion";
 
 const OPCIONES: Record<ModoRegla, { nombre: string; ej: string }> = {
   formato: { nombre: "Un formato", ej: "DNI, celular, código, correo" },
   rango: { nombre: "Un número entre dos valores", ej: "de 18 a 65" },
+  // Se aplica al elegirla: es el atajo "Fecha hasta hoy" de validationPresetsFor, que antes solo salía con una regla.
+  hoy: { nombre: "Una fecha hasta hoy", ej: "hoy o antes, nunca futura" },
   cuantas: { nombre: "Cuántas puede marcar", ej: "hasta 3, al menos 1" },
   solas: { nombre: "Opciones que van solas", ej: "Ninguno, No sabe" },
   condiciones: { nombre: "Una condición", ej: "comparada con otra respuesta" },
@@ -19,6 +21,7 @@ export function modosPara(base: string): ModoRegla[] {
   if (base === "text") return ["formato", "condiciones", "expresion"];
   if (base === "integer" || base === "decimal") return ["rango", "condiciones", "expresion"];
   if (base === "select_multiple") return ["cuantas", "solas", "condiciones", "expresion"];
+  if (base === "date") return ["hoy", "condiciones", "expresion"];
   return ["condiciones", "expresion"];
 }
 

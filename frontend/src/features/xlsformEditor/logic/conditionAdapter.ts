@@ -12,6 +12,7 @@
 //   4. `selected(${var}, 'value')`      → kind=selected
 //   5. `not(selected(${var}, 'value'))` → kind=not_selected
 //   6. `count-selected(${var}) <op> N`  → kind=count (cuántas opciones marcó)
+//   7. `${var} >= a and ${var} <= b`    → kind=between (está entre a y b; `value2` es b)
 //
 // Cualquier otra forma se considera "compleja" y se trata con el árbol
 // AND/OR/NOT directamente — no se aplana.
@@ -31,6 +32,8 @@ export type FlatCondition = {
   value:
     | { kind: "literal"; raw: string }
     | { kind: "ref"; variableName: string };
+  /** Solo en "está entre": el extremo superior. */
+  value2?: { kind: "literal"; raw: string };
 };
 
 /**
@@ -39,6 +42,21 @@ export type FlatCondition = {
  * "compleja" usando el AST tal cual.
  */
 export function tryFlattenCondition(expr: Expr): FlatCondition | null {
+  // Patrón 7: ${var} >= a and ${var} <= b
+  if (expr.kind === "logical" && expr.op === "and" && expr.operands.length === 2) {
+    const [bajo, alto] = expr.operands;
+    if (bajo?.kind === "compare" && alto?.kind === "compare" && bajo.op === ">=" && alto.op === "<=" &&
+        bajo.left.kind === "ref" && alto.left.kind === "ref" && bajo.left.name === alto.left.name &&
+        bajo.right.kind === "literal" && alto.right.kind === "literal" &&
+        numeroOVacio(bajo.right.value) && numeroOVacio(alto.right.value)) {
+      return {
+        variableName: bajo.left.name,
+        predicate: { kind: "between", label: "está entre" },
+        value: { kind: "literal", raw: String(bajo.right.value) },
+        value2: { kind: "literal", raw: String(alto.right.value) },
+      };
+    }
+  }
   // Patrón 4: selected(${var}, 'value')
   if (expr.kind === "call" && expr.name === "selected" && expr.args.length === 2) {
     const v = expr.args[0]!;
@@ -115,6 +133,9 @@ export function tryFlattenCondition(expr: Expr): FlatCondition | null {
   return null;
 }
 
+/** Un extremo de "está entre": un número, o vacío mientras se escribe (sin él la fila se partiría en dos). */
+const numeroOVacio = (v: string | number | boolean) => typeof v === "number" || v === "";
+
 /** Valor literal que representa «hoy» (`today()`) en una condición sobre una fecha. */
 export const HOY = "today()";
 
@@ -148,6 +169,16 @@ export function expandCondition(cond: FlatCondition): Expr {
       op: cond.predicate.op,
       left: { kind: "call", name: "count-selected", args: [lhs] },
       right: { kind: "literal", value: n },
+    };
+  }
+  if (cond.predicate.kind === "between") {
+    return {
+      kind: "logical",
+      op: "and",
+      operands: [
+        { kind: "compare", op: ">=", left: lhs, right: valueExpr(cond.value) },
+        { kind: "compare", op: "<=", left: lhs, right: valueExpr(cond.value2 ?? { kind: "literal", raw: "" }) },
+      ],
     };
   }
   if (cond.predicate.kind === "not_selected") {

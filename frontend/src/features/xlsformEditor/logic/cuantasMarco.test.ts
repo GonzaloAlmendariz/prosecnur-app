@@ -39,3 +39,33 @@ describe("cuántas marcó como condición", () => {
     }
   });
 });
+
+// Mata: "está entre" que el Mapa ofrece y la ficha no (2026-12-03).
+describe("está entre como condición", () => {
+  test("se aplana en una fila y vuelve igual", () => {
+    const raw = "${edad} >= 5 and ${edad} <= 17";
+    const flat = tryFlattenCondition(parseExpression(raw)!);
+    expect(flat?.predicate.kind).toBe("between");
+    expect(flat?.value).toEqual({ kind: "literal", raw: "5" });
+    expect(flat?.value2).toEqual({ kind: "literal", raw: "17" });
+    expect(serializeExpression(expandCondition(flat!))).toBe(raw);
+  });
+  test("solo para números, y no aplana dos preguntas distintas", () => {
+    expect(predicatesForType("integer").some((p) => p.kind === "between")).toBe(true);
+    expect(predicatesForType("text").some((p) => p.kind === "between")).toBe(false);
+    expect(tryFlattenCondition(parseExpression("${a} >= 5 and ${b} <= 17")!)).toBeNull();
+  });
+  test("pasar a está entre desde otra pregunta deja un número escrito", () => {
+    const entre = { kind: "between", label: "está entre" } as const;
+    expect(valueForPredicateTransition(entre, { kind: "ref", variableName: "x" }, "integer")).toEqual({ kind: "literal", raw: "0" });
+    // El texto por defecto de otra pregunta ("valor") no se arrastra: "está entre" solo reconoce números.
+    expect(valueForPredicateTransition(entre, { kind: "literal", raw: "valor" }, "integer")).toEqual({ kind: "literal", raw: "0" });
+  });
+  test("un extremo vacío mientras se escribe sigue siendo una sola fila", () => {
+    const raw = "${edad} >= '' and ${edad} <= 17";
+    const flat = tryFlattenCondition(parseExpression(raw)!);
+    expect(flat?.predicate.kind).toBe("between");
+    expect(serializeExpression(expandCondition(flat!))).toBe(raw);
+    expect(tryFlattenCondition(parseExpression("${edad} >= 'a' and ${edad} <= 17")!)).toBeNull();
+  });
+});

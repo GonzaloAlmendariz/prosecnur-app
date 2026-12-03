@@ -134,13 +134,14 @@ export function ConditionRow({
         <PredicatePicker
           options={predicates}
           value={predicate}
-          onChange={(next) =>
-            onChange({
-              ...condition,
-              predicate: next,
-              value: valueForPredicateTransition(next, condition.value, baseType, catalog),
-            })
-          }
+          onChange={(next) => {
+            const value = valueForPredicateTransition(next, condition.value, baseType, catalog);
+            // "Está entre" lleva un segundo número; los demás criterios no.
+            const { value2: _previo, ...resto } = condition;
+            onChange(next.kind === "between"
+              ? { ...resto, predicate: next, value, value2: condition.value2 ?? { kind: "literal", raw: value.kind === "literal" ? value.raw : "0" } }
+              : { ...resto, predicate: next, value });
+          }}
           disabled={disabled || !condition.variableName}
         />
       </div>
@@ -157,7 +158,21 @@ export function ConditionRow({
             value={condition.value}
             onChange={(next) => onChange({ ...condition, value: next })}
             disabled={disabled || !condition.variableName}
+            soloValor={predicate.kind === "between"}
           />
+          {predicate.kind === "between" && (
+            <>
+              <span className="pulso-logic-condition-label">y</span>
+              <ValueInput
+                baseType={baseType}
+                variables={[]}
+                soloValor
+                value={condition.value2 ?? { kind: "literal", raw: "" }}
+                onChange={(next) => onChange({ ...condition, value2: next.kind === "literal" ? next : { kind: "literal", raw: "" } })}
+                disabled={disabled || !condition.variableName}
+              />
+            </>
+          )}
           {needsValueHint && (
             <span className="pulso-logic-condition-hint">{valueHint}</span>
           )}

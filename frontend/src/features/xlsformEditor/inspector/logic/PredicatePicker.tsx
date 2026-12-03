@@ -171,6 +171,9 @@ function predicateMeta(predicate: PredicateKind): { mark: string; hint: string }
   if (predicate.kind === "count") {
     return { mark: "n.º", hint: "Cuántas opciones marcó: escribe el número." };
   }
+  if (predicate.kind === "between") {
+    return { mark: "[a,b]", hint: "Desde un número hasta otro, ambos incluidos." };
+  }
   if (predicate.kind === "presence") {
     return predicate.mode === "answered"
       ? { mark: "ok", hint: "Hay cualquier respuesta." }

@@ -28,10 +28,16 @@ export function valueForPredicateTransition(
   catalog?: LogicCatalog,
 ): FlatCondition["value"] {
   if (next.kind === "presence") return { kind: "literal", raw: "" };
-  if (currentValue.kind === "ref") return next.kind === "count" ? { kind: "literal", raw: "1" } : currentValue;
+  if (currentValue.kind === "ref") {
+    if (next.kind === "count") return { kind: "literal", raw: "1" };
+    // "Está entre" compara con dos números escritos, no con otra respuesta.
+    if (next.kind === "between") return { kind: "literal", raw: "0" };
+    return currentValue;
+  }
   // Pasar de «incluye ‹opción›» a «tiene al menos N» (o al revés) cambia lo que significa el valor: un código no es
   // un número ni un número es, por fuerza, un código de la lista.
   if (next.kind === "count" && !/^\d+$/.test(currentValue.raw.trim())) return { kind: "literal", raw: "1" };
+  if (next.kind === "between" && !/^-?\d+(\.\d+)?$/.test(currentValue.raw.trim())) return { kind: "literal", raw: "0" };
   if ((next.kind === "selected" || next.kind === "not_selected") && catalog && !catalog.items.some((i) => i.name === currentValue.raw)) {
     return { kind: "literal", raw: defaultLiteralForPredicate(baseType, next, catalog) };
   }
