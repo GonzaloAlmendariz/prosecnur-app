@@ -196,7 +196,7 @@ import { TIPOS_INSERTABLES } from "./outline/tiposInsertables";
 import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
-import { PARAMETROS_ESCALA, insertarEn, prefijoCodigo, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
+import { PARAMETROS_ESCALA, codigoNuevo, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
 import { applyRowMove } from "./outline/outlineUtils";
 import { FichaConstructor } from "./canvas/ficha/FichaConstructor";
@@ -2135,7 +2135,7 @@ export default function XlsformEditorPage() {
       afterRowIndex != null ? { kind: "survey", rowIndex: afterRowIndex } : selection;
     const insertionIndex = resolveInsertionIndex(structure, overrideSelection, workbook.survey);
     // Un cálculo se nombra como cálculo (M5): `pregunta_N` no dice nada en la base ni en la pestaña Cálculos.
-    const nextName = `${prefijoCodigo(nextBaseType)}_${workbook.survey.rows.length + 1}`;
+    const nextName = codigoNuevo(workbook, structure, nextBaseType);
     const isSelect = nextBaseType === "select_one" || nextBaseType === "select_multiple";
     // Para selects: si el usuario eligió "reusar lista existente" desde
     // el AddBetween, vinculamos la pregunta a ese listName. Si no,

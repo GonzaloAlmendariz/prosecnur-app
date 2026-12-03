@@ -22,7 +22,7 @@ function libro(): XlsformEditorWorkbook {
         ["text", "q3", "Después"], // 5
       ],
     },
-    choices: { name: "choices", columns: ["list_name", "name", "label"], rows: [["lista_pregunta_7", "1", "Sí"]] },
+    choices: { name: "choices", columns: ["list_name", "name", "label"], rows: [["lista_pregunta_5", "1", "Sí"]] },
     settings: { name: "settings", columns: [], rows: [] },
   };
 }
@@ -52,13 +52,23 @@ describe("indiceInsercion", () => {
 });
 
 describe("insertarEn", () => {
+  test("la primera pregunta de un formulario nuevo es pregunta_1: inicio y fin no cuentan", () => {
+    const wb: XlsformEditorWorkbook = {
+      survey: { name: "survey", columns: ["type", "name", "label"], rows: [["start", "start", ""], ["end", "end", ""]] },
+      choices: { name: "choices", columns: ["list_name", "name", "label"], rows: [] },
+      settings: { name: "settings", columns: [], rows: [] },
+    };
+    expect(insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 0, seccionFila: null }, "text").name).toBe("pregunta_1");
+    expect(insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 1, seccionFila: null }, "begin_group").name).toBe("seccion_1");
+  });
+
   test("una pregunta de texto cae en el hueco elegido con un nombre libre", () => {
     const wb = libro();
     const r = insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 2, seccionFila: 1 }, "text");
     expect(r.rowIndex).toBe(3);
-    // rows.length + 1 = 7 está libre.
-    expect(r.name).toBe("pregunta_7");
-    expect(nombres(wb).slice(2, 5)).toEqual(["q1", "pregunta_7", "pregunta_8"]);
+    // Cuatro preguntas antes: es la quinta. Antes contaba filas (7) y una pregunta nueva salía pregunta_3.
+    expect(r.name).toBe("pregunta_5");
+    expect(nombres(wb).slice(2, 5)).toEqual(["q1", "pregunta_5", "pregunta_8"]);
     expect(rowToRecord(wb.survey, 3).label).toBe("Nueva pregunta");
     // Sigue dentro de la sección.
     expect(parseBuilderStructure(wb.survey).rowToSectionId.get(3)).toBe("section-1");
@@ -66,24 +76,24 @@ describe("insertarEn", () => {
 
   test("el nombre salta los que ya existen", () => {
     const wb = libro();
-    wb.survey.rows.push(["text", "pregunta_8", "Extra"]); // ahora rows.length + 1 = 8, que choca
+    wb.survey.rows.push(["text", "pregunta_6", "Extra"]); // cinco preguntas: tocaría pregunta_6, que ya existe
     const r = insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 0, seccionFila: null }, "integer");
-    expect(r.name).toBe("pregunta_9");
+    expect(r.name).toBe("pregunta_7");
   });
 
   test("una selección nace con su lista propia, sin chocar con una lista existente", () => {
     const wb = libro();
     const r = insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: 5, seccionFila: null }, "select_one");
-    expect(r.name).toBe("pregunta_7");
-    expect(r.listName).toBe("lista_pregunta_7_2");
-    expect(rowToRecord(wb.survey, 6).type).toBe("select_one lista_pregunta_7_2");
+    expect(r.name).toBe("pregunta_5");
+    expect(r.listName).toBe("lista_pregunta_5_2");
+    expect(rowToRecord(wb.survey, 6).type).toBe("select_one lista_pregunta_5_2");
     expect(rowToRecord(wb.survey, 6).label).toBe("Nueva pregunta de selección");
   });
 
   test("un cálculo se nombra como cálculo", () => {
     const wb = libro();
     const r = insertarEn(wb, parseBuilderStructure(wb.survey), { despuesDeFila: null, seccionFila: 1 }, "calculate");
-    expect(r).toMatchObject({ rowIndex: 2, name: "calculo_7" });
+    expect(r).toMatchObject({ rowIndex: 2, name: "calculo_1" });
   });
 
   test("una sección entra con su cierre, después del bloque elegido", () => {

@@ -11,6 +11,7 @@ import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, insertRecord, rowToRec
 import type { BuilderStructure, XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN } from "../ordenTabla/modeloOrdenTabla";
 import { insertarMetadatos, metadatosDeClave } from "./metadatos";
+import { contarPreguntas } from "../shell/editorMetrics";
 
 /**
  * Dónde cae una pieza nueva agregada con el «+» de la Estructura.
@@ -67,6 +68,28 @@ function listasUsadas(draft: XlsformEditorWorkbook): Set<string> {
   return out;
 }
 
+/** Número del código de una pieza nueva: cuántas hay de su clase, más uno. La primera pregunta es `pregunta_1`: inicio,
+ *  fin, ocultos y cierres de sección no cuentan. Antes era el número de filas más uno y salía `pregunta_3`
+ *  (capacitación, 2026-12-03). */
+export function numeroSiguiente(structure: BuilderStructure | null, prefijo: string): number {
+  const nodos = structure?.outline ?? [];
+  const deClase = (k: string) => nodos.filter((n) => n.kind === k).length;
+  const n =
+    prefijo === "pregunta" ? contarPreguntas(nodos)
+    : prefijo === "calculo" ? deClase("calculate")
+    : prefijo === "nota" ? deClase("note")
+    : prefijo === "seccion" ? deClase("section")
+    : prefijo === "repeticion" ? deClase("repeat")
+    : 0;
+  return n + 1;
+}
+
+/** El código libre para una pieza nueva de ese tipo. */
+export function codigoNuevo(draft: XlsformEditorWorkbook, structure: BuilderStructure | null, baseType: string): string {
+  const prefijo = prefijoCodigo(baseType);
+  return libre(prefijo, nombresUsados(draft), numeroSiguiente(structure, prefijo));
+}
+
 function libre(base: string, usados: Set<string>, desde: number): string {
   let i = desde;
   let candidato = `${base}_${i}`;
@@ -102,11 +125,10 @@ export function insertarEn(
 ): ResultadoInsercion {
   const indice = indiceInsercion(structure, destino, draft.survey.rows.length);
   const usados = nombresUsados(draft);
-  const siguiente = draft.survey.rows.length + 1;
-
   if (ES_SECCION.has(baseType)) {
     const rep = ES_REPETICION.has(baseType);
-    const name = libre(rep ? "repeticion" : "seccion", usados, siguiente);
+    const prefijo = rep ? "repeticion" : "seccion";
+    const name = libre(prefijo, usados, numeroSiguiente(structure, prefijo));
     insertRecord(draft.survey, indice, { type: rep ? "begin_repeat" : "begin_group", name, label: rep ? "Nueva repetición" : "Nueva sección", relevant: "" });
     insertRecord(draft.survey, indice + 1, { type: rep ? "end_repeat" : "end_group" });
     return { rowIndex: indice, name, listName: "" };
@@ -119,7 +141,7 @@ export function insertarEn(
     return { rowIndex: r.rowIndex, name: metadatos[0]!, listName: "" };
   }
 
-  const name = libre(prefijoCodigo(baseType), usados, siguiente);
+  const name = libre(prefijoCodigo(baseType), usados, numeroSiguiente(structure, prefijoCodigo(baseType)));
   // "Ordenar opciones" nace como tabla de lugares: selección múltiple con `pulso_orden = tabla` (ordenTabla/).
   const orden = baseType === BASE_ORDENAR;
   const tipoFila = orden ? "select_multiple" : baseType;
