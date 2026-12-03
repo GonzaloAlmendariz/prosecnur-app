@@ -337,3 +337,22 @@ test_that("el mismo warm start pedido dos veces corre una sola vez (checklist F2
   expect_false(identical(as.character(c3$job_id), as.character(a$job_id)))
   expect_identical(lanzados, 2L)
 })
+
+test_that("una capa de cartografía que vence su tope dentro de código nativo queda en error, no corta el warmup", {
+  # sf/GEOS (Rcpp) convierte el tope vencido en una interrupción: así se cortó el CI de 0.11.0 en un runner lento. Aquí la
+  # capa desarma el tope para dormir más que él y luego recibe una interrupción real, como la que levanta Rcpp.
+  skip_on_os("windows")
+  capa <- tryCatch(
+    .project_warmup_layer_call("manzanas", {
+      setTimeLimit(elapsed = Inf)
+      Sys.sleep(1.2)
+      tools::pskill(Sys.getpid(), tools::SIGINT)
+      Sys.sleep(2)
+      "sin interrumpir"
+    }, timeout_ms = 1000),
+    interrupt = function(i) "la interrupción escapó de la capa"
+  )
+  expect_type(capa, "list")
+  expect_identical(capa$status, "error")
+  expect_match(capa$error, "time limit")
+})

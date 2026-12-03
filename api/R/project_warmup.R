@@ -211,13 +211,19 @@
 
 .project_warmup_layer_call <- function(layer, expr, timeout_ms = 4500L) {
   started_at <- Sys.time()
+  timeout_ms <- suppressWarnings(as.numeric(timeout_ms %||% 4500L))
+  limit_s <- if (is.finite(timeout_ms) && timeout_ms > 0) max(1, timeout_ms / 1000) else Inf
   tryCatch({
-    timeout_ms <- suppressWarnings(as.numeric(timeout_ms %||% 4500L))
-    if (is.finite(timeout_ms) && timeout_ms > 0) {
-      setTimeLimit(elapsed = max(1, timeout_ms / 1000), transient = TRUE)
+    if (is.finite(limit_s)) {
+      setTimeLimit(elapsed = limit_s, transient = TRUE)
       on.exit(setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE), add = TRUE)
     }
-    value <- force(expr)
+    # Código nativo con Rcpp (sf/GEOS) convierte el tope vencido en una interrupción, no en un error: el tryCatch de
+    # abajo no la veía y cortaba el warmup entero (CI Linux, 0.11.0). Si el tope ya venció, se trata como su error; una
+    # interrupción antes del tope (Ctrl-C) sigue su curso.
+    value <- withCallingHandlers(force(expr), interrupt = function(i) {
+      if (difftime(Sys.time(), started_at, units = "secs") >= limit_s) stop("reached elapsed time limit", call. = FALSE)
+    })
     size <- tryCatch({
       if (is.raw(value)) {
         length(value)
@@ -232,6 +238,8 @@
       bytes = as.integer(size %||% NA_integer_)
     )
   }, error = function(e) {
+    # El on.exit de arriba es de esta función y aún no corre: sin desarmar el tope, el propio manejador vuelve a vencerlo.
+    setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
     list(
       layer = layer,
       status = "error",
