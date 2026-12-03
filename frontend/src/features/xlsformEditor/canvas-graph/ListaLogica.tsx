@@ -111,7 +111,7 @@ export function ListaLogica({ structure, scope: scopeBase, seleccionada, onSelec
                   <button type="button" className={seleccionada === focoSeccion ? "xfl-toda is-on" : "xfl-toda"} onClick={() => onSeleccionar(focoSeccion)}>
                     <span className="xfl-toda__marca">Toda la sección</span>
                     <span className="xfl-toda__lee">{lecturaPlana(describeExpression(s.regla, scope).summary, lector)}</span>
-                    <span className="xfl-toda__nota">La heredan sus {s.preguntas} preguntas</span>
+                    <span className="xfl-toda__nota">{s.preguntas === 1 ? "La hereda su pregunta" : `La heredan sus ${s.preguntas} preguntas`}</span>
                   </button>
                 ) : null}
                 {items.length ? (

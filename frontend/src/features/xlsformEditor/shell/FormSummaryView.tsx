@@ -152,9 +152,11 @@ export function FormSummaryView({
     {
       clave: "condiciones",
       rotulo: "Con condición",
-      valor: String(resumen.conCondiciones),
-      detalle: resumen.conCondiciones
-        ? `${porcentaje(resumen.conCondiciones, resumen.preguntas)} son condicionales`
+      // Cuenta también la condición heredada de su sección: con "acepta = Sí" en la sección, sus preguntas no
+      // aparecen siempre aunque no tengan condición propia (capacitación del 2026-12-04).
+      valor: String(resumen.condicionales),
+      detalle: resumen.condicionales
+        ? `${porcentaje(resumen.condicionales, resumen.preguntas)} son condicionales`
         : contexto.logica.pendiente ? "la lógica está por revisar" : "todas aparecen siempre",
     },
     {
