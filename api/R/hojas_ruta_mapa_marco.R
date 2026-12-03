@@ -115,16 +115,14 @@
       }
     }
   }
-  linea <- function(y, col, lwd) grid::grid.lines(x = c(ix, ix + 0.016), y = c(y, y),
-                                                 gp = grid::gpar(col = col, lwd = lwd, lineend = "round"))
   items <- list(
     list("Manzana asignada", function(y) caja(y, "#cfe8ff", "#003f88", 1.2)),
-    list("Límite de zona", function(y) linea(y, "#083f88", 1.9))
+    list("Límite de zona", function(y) .hojas_ruta_mapa_muestra_limite("zona", ix, ix + 0.016, y))
   )
-  if (capa("limite_distrital")) items <- c(items, list(list("Límite distrital", function(y) linea(y, "#111111", 0.95))))
-  if (capa("otras_zonas")) items <- c(items, list(list("Otras zonas INEI", function(y) linea(y, "#d7191c", 0.75))))
+  if (capa("limite_distrital")) items <- c(items, list(list("Límite distrital", function(y) .hojas_ruta_mapa_muestra_limite("distrito_activo", ix, ix + 0.016, y))))
+  if (capa("otras_zonas")) items <- c(items, list(list("Otras zonas INEI", function(y) .hojas_ruta_mapa_muestra_limite("otra_zona", ix, ix + 0.016, y))))
   if (capa("sin_poblacion")) items <- c(items, list(list("Sin población", function(y) caja(y, "#f1f1f1", "#9a9a9a", 0.4, "#9a9a9a"))))
-  if (capa("parque")) items <- c(items, list(list("Parque, plaza o agua", function(y) caja(y, "#edf7e9", "#7fae73", 0.4, "#62a65a"))))
+  if (capa("parque")) items <- c(items, list(list("Parque, plaza o agua", function(y) .hojas_ruta_mapa_muestra_parque(ix, y, 0.016, 0.016 * .hojas_ruta_mapa_aspecto))))
   for (tipo in intersect(names(.hojas_ruta_mapa_referencia_tipos), referencias)) {
     items <- c(items, list(list(.hojas_ruta_mapa_referencia_rotulos[[tipo]],
                                 local({ tt <- tipo; function(y) .hojas_ruta_mapa_icono(tt, ix + 0.008, y, r_pt = 4.6) }))))

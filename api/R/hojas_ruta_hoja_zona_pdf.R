@@ -141,6 +141,7 @@ hojas_ruta_hoja_zona_pdf <- function(zone_row, zone_blocks, config, out_pdf, ren
 
   grid::pushViewport(grid::viewport(x = map_x + map_w / 2, y = map_y + map_h / 2, width = map_w, height = map_h, clip = "on"))
   for (feature in urbano$polygons %||% list()) {
+    if (identical(feature$class, "green")) next # van encima de las manzanas (hojas_ruta_areas_verdes.R)
     fill <- switch(feature$class, water = "#e8f4fb", square = "#f2f2f2", "#f5fff1")
     border <- switch(feature$class, water = "#6d9fbd", square = "#777777", "#78ad68")
     for (ring in feature$rings) {
@@ -163,6 +164,7 @@ hojas_ruta_hoja_zona_pdf <- function(zone_row, zone_blocks, config, out_pdf, ren
                              lwd = ifelse(sp, 0.24, ifelse(iz, 0.30, 0.18)))
   for (p in an$p[sp]) .hojas_ruta_draw_no_population_texture(p, density = 0.010)
   hay_sin_poblacion <- hay_sin_poblacion || any(sp)
+  hay_parque <- .hojas_ruta_mapa_areas_verdes_encima(urbano$polygons, project)
 
   ub6 <- .pulso_ceros_izq(6L, ubigeo)
   for (d in distritos[order(vapply(distritos, function(f) identical(as.character(f$ubigeo %||% ""), ub6), logical(1)))]) {
@@ -170,7 +172,7 @@ hojas_ruta_hoja_zona_pdf <- function(zone_row, zone_blocks, config, out_pdf, ren
     for (ring in d$rings) {
       p <- project(.hojas_ruta_chaikin_smooth(ring, iters = 1L, closed = TRUE))
       grid::grid.polygon(x = p$x, y = p$y, default.units = "npc",
-                         gp = grid::gpar(fill = NA, col = if (activo) "#111111" else "#555555", lwd = if (activo) 0.95 else 0.65, linejoin = "round"))
+                         gp = .hojas_ruta_mapa_limite_gp(if (activo) "distrito_activo" else "distrito_vecino"))
     }
   }
   for (z in zone_outlines) {
@@ -178,7 +180,7 @@ hojas_ruta_hoja_zona_pdf <- function(zone_row, zone_blocks, config, out_pdf, ren
     for (ring in z$rings) {
       p <- project(.hojas_ruta_chaikin_smooth(ring, iters = 2L, closed = TRUE))
       grid::grid.polygon(x = p$x, y = p$y, default.units = "npc",
-                         gp = grid::gpar(fill = NA, col = if (actual) "#083f88" else "#d7191c", lwd = if (actual) 1.85 else 0.75, linejoin = "round"))
+                         gp = .hojas_ruta_mapa_limite_gp(if (actual) "zona" else "otra_zona"))
     }
   }
 
@@ -277,13 +279,14 @@ hojas_ruta_hoja_zona_pdf <- function(zone_row, zone_blocks, config, out_pdf, ren
   items <- c(
     if (n_tit) list(list("Ruta titular", function(x0, yy) .hojas_ruta_hz_insignia(x0 + 0.012, yy, "1", FALSE, tk))),
     if (n_rem) list(list("Reemplazo", function(x0, yy) .hojas_ruta_hz_insignia(x0 + 0.012, yy, "R1", TRUE, tk))),
-    list(list("Límite de zona", function(x0, yy) grid::grid.lines(x = c(x0 + 0.004, x0 + 0.02), y = c(yy, yy), gp = grid::gpar(col = "#083f88", lwd = 1.9))))
+    list(list("Límite de zona", function(x0, yy) .hojas_ruta_mapa_muestra_limite("zona", x0 + 0.004, x0 + 0.02, yy)))
   )
-  if (length(distritos)) items <- c(items, list(list("Límite distrital", function(x0, yy) grid::grid.lines(x = c(x0 + 0.004, x0 + 0.02), y = c(yy, yy), gp = grid::gpar(col = "#111111", lwd = 0.95)))))
+  if (length(distritos)) items <- c(items, list(list("Límite distrital", function(x0, yy) .hojas_ruta_mapa_muestra_limite("distrito_activo", x0 + 0.004, x0 + 0.02, yy))))
   if (any(vapply(zone_outlines, function(z) !identical(as.character(z$zona %||% ""), zona), logical(1)))) {
-    items <- c(items, list(list("Otras zonas INEI", function(x0, yy) grid::grid.lines(x = c(x0 + 0.004, x0 + 0.02), y = c(yy, yy), gp = grid::gpar(col = "#d7191c", lwd = 0.75)))))
+    items <- c(items, list(list("Otras zonas INEI", function(x0, yy) .hojas_ruta_mapa_muestra_limite("otra_zona", x0 + 0.004, x0 + 0.02, yy))))
   }
   if (hay_sin_poblacion) items <- c(items, list(list("Sin población", function(x0, yy) grid::grid.rect(x = x0 + 0.004, y = yy, width = 0.016, height = 0.02, just = c("left", "center"), gp = grid::gpar(fill = "#f1f1f1", col = "#9a9a9a", lwd = 0.4)))))
+  if (isTRUE(hay_parque)) items <- c(items, list(list("Parque, plaza o agua", function(x0, yy) .hojas_ruta_mapa_muestra_parque(x0 + 0.004, yy, 0.016, 0.02))))
   for (tipo in intersect(names(.hojas_ruta_mapa_referencia_tipos), referencias)) {
     items <- c(items, list(list(.hojas_ruta_mapa_referencia_rotulos[[tipo]],
                                 local({ tt <- tipo; function(x0, yy) .hojas_ruta_mapa_icono(tt, x0 + 0.012, yy, r_pt = 4.6) }))))

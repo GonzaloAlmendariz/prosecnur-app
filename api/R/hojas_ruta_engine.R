@@ -2666,7 +2666,7 @@ hojas_ruta_street_map_preview_json <- function(ubigeo) {
     if (!is.null(info)) as.numeric(info$mtime %||% 0) else 0,
     normalizePath(hojas_ruta_contexto_curado_path(), mustWork = FALSE),
     .hojas_ruta_checksum(hojas_ruta_contexto_curado_path()) %||% "",
-    "context-json-v4-neighbor-curated-filtered",
+    "context-json-v5-areas-verdes-inei2017",
     sep = "|"
   )
 }
@@ -2815,7 +2815,7 @@ hojas_ruta_context_map_preview <- function(ubigeo) {
   neighbor_pack <- .hojas_ruta_context_neighbor_features(ubigeo, context_bbox)
   merged <- c(active_features, neighbor_pack$features %||% list())
   curated <- .hojas_ruta_context_curated_features(ubigeo, context_bbox, merged)
-  merged <- c(merged, curated)
+  merged <- c(merged, curated, .hojas_ruta_areas_verdes_features(ubigeo, context_bbox)) # hojas_ruta_areas_verdes.R
   merged <- .hojas_ruta_filter_context_features(merged)
   if (length(merged)) {
     keys <- vapply(merged, .hojas_ruta_context_feature_key, character(1))
@@ -7675,6 +7675,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
   ))
 
   for (feature in urban_context$polygons) {
+    if (identical(feature$class, "green")) next # van encima de las manzanas (hojas_ruta_areas_verdes.R)
     fill <- switch(feature$class,
                    water = "#e8f4fb",
                    square = "#f2f2f2",
@@ -7708,6 +7709,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
                              lwd = ifelse(sp, 0.24, ifelse(iz, 0.30, 0.18)))
   for (p in an$p[sp]) .hojas_ruta_draw_no_population_texture(p, density = 0.010)
   hay_sin_poblacion <- hay_sin_poblacion || any(sp)
+  .hojas_ruta_mapa_areas_verdes_encima(urban_context$polygons, project)
 
   # Solo nombres viales: las geometrías de calles/avenidas se usan para ubicar
   # etiquetas, pero no se dibujan líneas viales visibles.
@@ -7723,13 +7725,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
           p <- project(smoothed)
           grid::grid.polygon(
             x = p$x, y = p$y, default.units = "npc",
-            gp = grid::gpar(
-              fill = NA,
-              col = if (active_district) "#111111" else "#555555",
-              lwd = if (active_district) 0.95 else 0.65,
-              linejoin = "round",
-              lineend = "round"
-            )
+            gp = .hojas_ruta_mapa_limite_gp(if (active_district) "distrito_activo" else "distrito_vecino")
           )
         }
       }
@@ -7742,13 +7738,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
         p <- project(smoothed)
         grid::grid.polygon(
           x = p$x, y = p$y, default.units = "npc",
-          gp = grid::gpar(
-            fill = NA,
-            col = if (current) "#083f88" else "#d7191c",
-            lwd = if (current) 1.85 else 0.75,
-            linejoin = "round",
-            lineend = "round"
-          )
+          gp = .hojas_ruta_mapa_limite_gp(if (current) "zona" else "otra_zona") # hojas_ruta_mapa_bn.R
         )
       }
     }
