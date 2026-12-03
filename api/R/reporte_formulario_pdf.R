@@ -344,6 +344,20 @@
   structure(keys, warnings = unique(warnings))
 }
 
+# Quita de cada grupo de matriz las filas que el papel no imprime. Los nombres
+# que no existen en el formulario se conservan, para que el aviso los nombre.
+.form_pdf_grupos_sin_filas <- function(groups, quitadas) {
+  if (!length(quitadas) || !length(groups)) return(groups)
+  lapply(groups, function(g) {
+    if (is.list(g) && !is.null(g[["members"]])) {
+      g[["members"]] <- as.list(setdiff(as.character(unlist(g[["members"]])), quitadas))
+      g
+    } else {
+      setdiff(as.character(unlist(g)), quitadas)
+    }
+  })
+}
+
 # Construye `matrix_keys` a partir de una agrupacion EXPLICITA enviada por el
 # frontend (`options$matrix_groups`): lista de grupos. Cada grupo puede ser un
 # vector de `name`s (forma vieja, sin tenor) o un objeto `{members:[names],
@@ -630,7 +644,12 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   group_headers <- list()
   group_vacias <- list()
   if (!is.null(options$matrix_groups)) {
-    mg <- .form_pdf_matrix_keys_from_groups(survey, options$matrix_groups)
+    # Una fila que el papel no imprime (la cabecera `label` de una tabla, una
+    # omitida, un "Especifique" en linea) sale del grupo sin tumbarlo: el editor
+    # sugiere la matriz con su cabecera y el grupo entero se perdia como
+    # "preguntas inexistentes" (Impreso de la capacitacion, 2026-12-03).
+    quitadas <- setdiff(as.character(survey_completo$name), as.character(survey$name))
+    mg <- .form_pdf_matrix_keys_from_groups(survey, .form_pdf_grupos_sin_filas(options$matrix_groups, quitadas))
     matrix_keys <- mg$keys
     group_tenors <- mg$tenors
     group_specials <- mg$specials
@@ -912,7 +931,8 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     list_name <- .form_pdf_type_list(survey$type[i])
     source_skips <- inferred$skips[[.form_pdf_chr(survey$name[i])]] %||% list()
     opts <- choices_by_list[[list_name]] %||% list()
-    if (identical(base, "range")) {
+    es_rango <- identical(base, "range")
+    if (es_rango) {
       # Escala numérica: casillas de start a end; si son demasiadas, un campo para el número.
       opts <- .form_rango_opciones((survey[["parameters"]] %||% rep("", nrow(survey)))[i])
       base <- if (length(opts)) "select_one" else "integer"
@@ -948,7 +968,9 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     force_all_choices <- layout %in% c("choices", "all_choices", "full_choices")
     coded_list <- base %in% c("select_one", "select_multiple") &&
       length(opts) > max_options_per_question &&
-      !force_all_choices
+      !force_all_choices &&
+      # La escala de un range tiene su propio tope (.FORM_RANGO_MAX_CASILLAS): de 0 a 20 son 21 casillas.
+      !es_rango
     # Lista dinamica (`select_one ${var}`: opciones que salen de otra respuesta o
     # de un repeat): no hay categorias fijas que imprimir, va como campo
     # codificado en vez de una pregunta sin donde responder.
@@ -1658,6 +1680,14 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   # Con saltos por opcion se queda vertical: cada salto necesita su propio sitio.
   if (any(vapply(options, function(o) nzchar(.form_pdf_clean_text(o$paper_skip %||% "")),
                  logical(1)))) return(FALSE)
+  # Sin etiquetas (la escala de un range) cada casilla reparte el ancho de la fila
+  # (.form_pdf_celda_codigo): basta con que quepa el codigo mas ancho en cada una.
+  # Medido con la columna del codigo, la escala de 0 a 20 caia en vertical.
+  if (!any(vapply(options, function(o) nzchar(.form_pdf_clean_text_safe(o$label %||% "")), logical(1)))) {
+    mas_ancho <- max(vapply(options, function(o) .form_pdf_ancho_npc(.form_pdf_clean_text_safe(o$code %||% ""), 8.5),
+                            numeric(1)))
+    return(length(options) * (mas_ancho + 0.012) <= w)
+  }
   total <- sum(vapply(options, function(o) {
     .form_pdf_ancho_npc(.form_pdf_clean_text_safe(o$label %||% o$code %||% ""), 7.9) +
       code_w + 0.010
@@ -1707,6 +1737,16 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
                   gp = grid::gpar(fontsize = 6.9, fontface = "italic", col = tk$navy))
 }
 
+# Ancho de la casilla del codigo en la fila horizontal. Sin etiquetas (la escala
+# de una pregunta `range`) las casillas se reparten el ancho de la fila, como las
+# tablas vecinas: con el ancho del codigo, la escala de 0 a 10 llenaba menos de
+# la mitad de su caja (Impreso de la capacitacion, 2026-12-03).
+.form_pdf_celda_codigo <- function(options, w, code_w) {
+  if (!length(options)) return(code_w)
+  con_etiqueta <- any(vapply(options, function(o) nzchar(.form_pdf_clean_text_safe(o$label %||% "")), logical(1)))
+  if (con_etiqueta) code_w else w / length(options)
+}
+
 .form_pdf_draw_options <- function(options, x, y, w, multiple = FALSE) {
   if (!length(options)) return(y)
   tk <- .form_pdf_tokens()
@@ -1720,6 +1760,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     h <- .FORM_PDF_OPCIONES_FILA_H
     .form_pdf_rect(x, y, w, h, fill = NA, col = tk$tbl_frame, lwd = 0.5)
     xx <- x
+    celda <- .form_pdf_celda_codigo(options, w, code_w)
     for (idx in seq_along(options)) {
       opt <- options[[idx]]
       lbl <- .form_pdf_clean_text_safe(opt$label %||% "")
@@ -1735,10 +1776,10 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
                          gp = grid::gpar(col = tk$tbl_div, lwd = 0.5))
       }
       grid::grid.text(.form_pdf_clean_text_safe(opt$code %||% ""),
-                      x = grid::unit(xx + code_w / 2, "npc"),
+                      x = grid::unit(xx + celda / 2, "npc"),
                       y = grid::unit(y - h / 2, "npc"), just = c("center", "center"),
                       gp = grid::gpar(fontsize = cm$code_fs, fontface = "bold", col = tk$ink))
-      xx <- xx + code_w
+      xx <- xx + celda
       if (idx < length(options)) {
         grid::grid.lines(x = grid::unit(c(xx, xx), "npc"),
                          y = grid::unit(c(y, y - h), "npc"),

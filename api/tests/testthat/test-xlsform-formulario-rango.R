@@ -30,3 +30,21 @@ test_that("sin parameters usa el 1 a 10 de ODK y un rango largo va como campo nu
   expect_length(largo$options, 0)
   expect_identical(vapply(.rango_modelo("start=0 end=1 step=0.5")$nota_municipio$options, `[[`, "", "code"), c("0", "0.5", "1"))
 })
+
+# Mata: la escala de un range que en papel llena menos de la mitad de su caja porque cada casilla mide lo que su
+# código (Impreso de la capacitación, 2026-12-03). Las casillas se reparten el ancho; con etiquetas no cambia nada.
+test_that("las casillas de la escala se reparten el ancho de la fila", {
+  for (parametros in c("start=0 end=10 step=1", "start=0 end=20 step=1", "start=1 end=5 step=0.5")) {
+    opciones <- .rango_modelo(parametros)$nota_municipio$options
+    for (w in c(0.4, 0.86)) {
+      expect_equal(.form_pdf_celda_codigo(opciones, w, 0.03) * length(opciones), w)
+    }
+  }
+  # De 0 a 20 son 21 casillas: el tope general de opciones por pregunta (18) no la vuelve un campo codificado.
+  veintiuno <- .rango_modelo("start=0 end=20 step=1")$nota_municipio$options
+  expect_length(veintiuno, 21L)
+  # Y va en una fila: cada casilla solo necesita el ancho de su código, no el de la columna de códigos.
+  expect_true(.form_pdf_options_horizontal(veintiuno, 0.86, 0.05))
+  con_etiqueta <- list(list(code = "1", label = "Sí"), list(code = "2", label = "No"))
+  expect_identical(.form_pdf_celda_codigo(con_etiqueta, 0.86, 0.03), 0.03)
+})
