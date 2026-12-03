@@ -12,7 +12,7 @@ centro poblado de las tablas del CPV 2017.
 | 4 | Abrir un distrito sin ciudad desde el atlas | Buscador "Otros distritos del Perú" al pie de la lista del atlas (`BuscadorDistritosPeru.tsx`, índice `GET /api/hojas-ruta/distritos-peru`); `decidirAlcance` lo acepta sin ciudad | Hecho; visto con Olmos (140308) a 1440x1000 |
 | 5 | Vista de un distrito sin ciudad: contorno IGN, distritos del departamento de fondo, capa "Centros poblados" | `useVistaDistrito.ts` (`sinCiudad`), `distritosSinCiudad.ts`, ficha `DistritoSinCiudadTarjeta`, miga Perú › departamento › distrito | Hecho; el clic en un centro poblado encuadra sin manzanas |
 | 6 | Capas de manzanas, viviendas, NSE y zonas ocultas en esos distritos (C3) | `SelectorCapaDentro.tsx` (`sinManzanas`: solo "Centros poblados") | Hecho |
-| 7 | Lista de centros poblados en Material de campo | por definir | Pendiente, sin diseño |
+| 7 | Lista de centros poblados en Material de campo | por definir | Pendiente, sin diseño; Gonzalo lo dejó para después (2026-12-03) |
 
 ## Lo aprendido
 
