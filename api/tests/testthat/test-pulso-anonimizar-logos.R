@@ -32,7 +32,12 @@ source("setup-load-all.R")
     estudiantes = c(list(plan = list(slides = list())),
                     estilo(portada_derecha = list(file_id = unsa$file_id, nombre = "Universidad Nacional de San Agustin UNSA"))))
   s$graficos_consolidado_draft <- list(config = estilo(contraportada = list(file_id = socio$file_id, nombre = "Consorcio Quimera")))
-  for (k in c("graficos_config", "graficos_config_por_base", "graficos_consolidado_draft")) session_set(sid, k, s[[k]])
+  # La receta del consolidado es un portador propio. Hasta 4a91d8ee5 el guardado la "derivaba" del borrador
+  # porque `s$graficos_consolidado` caía por coincidencia parcial en `graficos_consolidado_draft`; ahora se declara.
+  s$graficos_consolidado <- list(config = estilo(contraportada = list(file_id = socio$file_id, nombre = "Consorcio Quimera")))
+  for (k in c("graficos_config", "graficos_config_por_base", "graficos_consolidado_draft", "graficos_consolidado")) {
+    session_set(sid, k, s[[k]])
+  }
   rutas <- vapply(c(unsa$file_id, socio$file_id), function(f) session_get(sid)$files[[f]]$path, character(1))
   list(sid = sid, unsa = unsa, socio = socio, dir = s$dir, rutas = unname(rutas))
 }
@@ -68,7 +73,7 @@ test_that("los logos del cliente se sustituyen por un PNG neutro en todos los po
   s <- e$state
 
   refs <- .pulso_anon_logos_refs(s)
-  # proyecto x2, base estudiantes, borrador y la receta que el guardado deriva del borrador
+  # proyecto x2, base estudiantes, borrador y receta del consolidado
   expect_equal(nrow(refs), 5L)
   expect_identical(s$graficos_consolidado$config$estilo_cliente$logos$contraportada$nombre, "Logo del cliente")
   expect_true(all(refs$nombre == "Logo del cliente"))
