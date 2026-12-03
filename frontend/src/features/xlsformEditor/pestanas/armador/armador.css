@@ -55,14 +55,18 @@
 .xfa-aviso { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 
 .xfa-paso { display: grid; gap: var(--pulso-space-2); min-width: 0; }
-.xfa-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--pulso-space-2); }
+.xfa-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--pulso-space-2); }
+/* Tarjeta de dos líneas (nombre y ejemplo): radio de tarjeta, no de píldora. El botón centraba su grilla interna,
+   y cada texto arrancaba a otra altura según su ancho; justify-content la pega a la izquierda (2026-12-03). */
 .xfa-formato {
   display: grid;
   gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  padding: var(--pulso-space-2);
+  align-content: start;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -70,7 +74,7 @@
   cursor: pointer;
   min-width: 0;
 }
-.xfa-formato b { font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); }
+.xfa-formato b { max-width: 100%; white-space: normal; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); overflow-wrap: anywhere; }
 .xfa-formato span {
   max-width: 100%;
   overflow: hidden;
