@@ -1,0 +1,218 @@
+// =============================================================================
+// piezas/modelo/catalogo.ts — catálogo de piezas, listas fijas y grupos de la paleta
+// =============================================================================
+// Port del `P`, `CORTO`, `SIN`, `CAT`, `OPS`, `AOPS`, `FFECHA`, `CLASES` y `renderPaleta` del prototipo aprobado
+// (`tmp/revamp-armador-piezas/index.html`). El campo `$n` de "una de las opciones marcadas" y "un dato de la vuelta
+// número" se llama `$lugar` (en el contrato `n` es siempre número).
+// =============================================================================
+
+import type { CompareOp } from "../../../logic/ast";
+import type { Categoria, ClaseParte, ClavePieza, ContextoArmador, ModoArmador, OpAritmetica, SpecPieza } from "../tipos";
+
+const R: ModoArmador[] = ["restriccion"];
+const C: ModoArmador[] = ["calculo"];
+const RC: ModoArmador[] = ["restriccion", "calculo"];
+const NINGUNO: ModoArmador[] = [];
+
+type Fila = [forma: "c" | "v", categoria: Categoria, plantilla: string[], modos: ModoArmador[], extra?: Partial<SpecPieza>];
+
+// Una fila por pieza: forma, grupo, frase y en qué modo aparece en la paleta (según `renderPaleta`).
+const FILAS: Record<ClavePieza, Fila> = {
+  resp: ["v", "valor", ["la respuesta"], R],
+  preg: ["v", "pregunta", ["@id"], RC],
+  num: ["v", "valor", ["#v"], RC],
+  txt: ["v", "valor", ["&v"], RC],
+  hoy: ["v", "fecha", ["hoy"], RC],
+  anio: ["v", "fecha", ["el año actual"], R],
+  entre: ["c", "comparar", ["$a", "está entre", "$lo", "y", "$hi"], R],
+  cmp: ["c", "comparar", ["$a", "@op", "$b"], RC],
+  llena: ["c", "comparar", ["$a", "tiene respuesta"], R],
+  formato: ["c", "formato", ["$a", "tiene la forma", "@fmt"], R],
+  y: ["c", "unir", [], RC, { pila: true }],
+  o: ["c", "unir", [], RC, { pila: true }],
+  no: ["c", "unir", ["no se cumple que", "?x"], RC],
+  sola: ["c", "opciones", ["@ops", "%sola"], R],
+  exacto: ["c", "opciones", ["marca exactamente", "#n", "opciones"], R],
+  distinta: ["c", "comparar", ["la respuesta es distinta de", "@ps"], R],
+  sumaIgual: ["c", "comparar", ["la respuesta es igual a la suma de", "@ps"], R],
+  max: ["c", "opciones", ["marca como máximo", "#n", "opciones"], R],
+  min: ["c", "opciones", ["marca al menos", "#n", "opciones"], R],
+  marcada: ["c", "opciones", ["en", "@pm", "se marcó", "@opm"], NINGUNO],
+  si: ["v", "decidir", [], C, { casos: true }],
+  arit: ["v", "operar", ["$a", "@aop", "$b"], C],
+  redondear: ["v", "operar", ["redondear", "$a", "a", "#n", "decimales"], C],
+  primero: ["v", "operar", ["$a", "o, si está vacía,", "$b"], C],
+  contar: ["v", "opciones", ["cuántas opciones se marcaron en", "@pm"], C],
+  opcionN: ["v", "opciones", ["de las opciones marcadas en", "@pm", "la que va en el lugar", "$lugar"], C],
+  textoOp: ["v", "opciones", ["el texto que corresponde a", "@pc", "en las opciones de", "@pm"], C],
+  vuelta: ["v", "repeticion", ["el número de esta vuelta"], C],
+  sumaV: ["v", "repeticion", ["la suma de", "@pr", "en todas las vueltas"], C],
+  cuantasV: ["v", "repeticion", ["cuántas vueltas tiene", "@rep"], C],
+  donde: ["v", "repeticion", ["@pr", "en la vuelta de", "%rep", "en la que", "?c"], C],
+  edad: ["v", "fecha", ["los años cumplidos desde", "@pf", "hasta hoy"], C],
+  esOpcion: ["c", "opciones", ["@p1", "%es", "@ops"], RC],
+  contarEn: ["v", "opciones", ["cuántas de", "@ps", "tienen", "@ops"], NINGUNO],
+  promedio: ["v", "operar", [], C, { eqv: true }],
+  sumaDe: ["v", "operar", [], C, { lista: true }],
+  promedioDe: ["v", "operar", [], C, { lista: true }],
+  cuentaDonde: ["v", "repeticion", ["en cuántas vueltas de", "@rep", "se cumple que", "?c"], C],
+  minutos: ["v", "fecha", ["los minutos entre", "$a", "y", "$b"], C],
+  sumaP: ["v", "operar", [], C, { eqv: true }],
+  equivale: ["v", "opciones", [], C, { eqv: true }],
+  entero: ["v", "operar", ["la parte entera de", "$a"], C],
+  comoNumero: ["v", "operar", ["$a", "como número"], C],
+  azar: ["v", "operar", ["un número al azar entre 0 y 1"], C],
+  unaVez: ["v", "operar", ["$a", "calculado una sola vez"], C],
+  mayorV: ["v", "repeticion", ["el mayor valor de", "@pr", "en todas las vueltas"], C],
+  menorV: ["v", "repeticion", ["el menor valor de", "@pr", "en todas las vueltas"], C],
+  juntarV: ["v", "repeticion", ["las respuestas de", "@pr", "en todas las vueltas, separadas por", "&sep"], C],
+  enVuelta: ["v", "repeticion", ["@pr", "en la vuelta número", "$lugar"], C],
+  ahora: ["v", "fecha", ["la fecha y hora de ahora"], C],
+  dias: ["v", "fecha", ["los días entre", "$a", "y", "$b"], RC],
+  fechaComo: ["v", "fecha", ["$a", "escrita como", "@ff"], C],
+  uuid: ["v", "texto", ["un identificador único"], C],
+  tabla: ["v", "texto", ["el dato de la columna", "&col", "de la tabla", "&tabla", "en la fila donde", "&clave", "es igual a", "$a"], C],
+  esEntero: ["c", "comparar", ["$a", "es un número entero"], R],
+  decimales: ["c", "comparar", ["$a", "tiene como máximo", "#n", "decimales"], R],
+  incluye: ["c", "opciones", ["la respuesta incluye", "@opcion"], R],
+  unir: ["v", "texto", ["unir", "$a", "con", "$b"], C],
+  largo: ["v", "texto", ["cuántos caracteres tiene", "$a"], RC],
+};
+
+/** Nombre corto en la paleta (`CORTO` del prototipo). */
+const NOMBRE: Record<ClavePieza, string> = {
+  entre: "está entre", cmp: "es mayor, menor o igual que", llena: "tiene respuesta", formato: "tiene la forma",
+  sola: "no se marcan junto con otras", max: "marca como máximo", min: "marca al menos", marcada: "se marcó la opción",
+  y: "se cumplen todas", o: "se cumple alguna", no: "no se cumple que", resp: "la respuesta", num: "un número",
+  txt: "un texto", hoy: "hoy", anio: "el año actual", largo: "cuántos caracteres tiene", si: "según el caso",
+  arit: "operar dos valores", redondear: "redondear", primero: "si está vacía, usar otro valor",
+  contar: "cuántas opciones se marcaron", opcionN: "una de las opciones marcadas", textoOp: "el texto de una opción",
+  vuelta: "el número de esta vuelta", sumaV: "la suma en todas las vueltas", cuantasV: "cuántas vueltas hay",
+  donde: "un dato de la vuelta que cumple", edad: "años cumplidos desde una fecha", unir: "unir textos",
+  entero: "la parte entera", comoNumero: "como número", azar: "un número al azar", unaVez: "calculado una sola vez",
+  mayorV: "el mayor valor entre vueltas", menorV: "el menor valor entre vueltas",
+  juntarV: "juntar las respuestas de las vueltas", enVuelta: "un dato de la vuelta número",
+  ahora: "la fecha y hora de ahora", dias: "los días entre dos fechas", fechaComo: "una fecha escrita como",
+  uuid: "un identificador único", tabla: "un dato de una tabla externa", esEntero: "es un número entero",
+  decimales: "tiene como máximo N decimales", incluye: "la respuesta incluye", sumaDe: "la suma de varios valores",
+  promedioDe: "el promedio de varios valores", cuentaDonde: "en cuántas vueltas se cumple",
+  minutos: "los minutos entre dos momentos", exacto: "marca exactamente", distinta: "la respuesta es distinta de",
+  sumaIgual: "es igual a la suma de", equivale: "lo que equivale una respuesta",
+  esOpcion: "una pregunta es o incluye tal opción", contarEn: "cuántas preguntas tienen tal opción",
+  promedio: "el promedio con equivalencias", sumaP: "la suma con equivalencias", preg: "otra pregunta",
+};
+
+/** Palabras del oficio para el buscador (`SIN` del prototipo). */
+const SINONIMOS: Partial<Record<ClavePieza, string>> = {
+  entre: "rango entre mínimo máximo desde hasta límites", cmp: "mayor menor igual distinto comparar límite",
+  llena: "vacía obligatoria tiene respuesta", formato: "dni celular correo ruc hora año patrón regex",
+  sola: "ninguno ninguna exclusiva excluyente sola no sabe no opina no responde", max: "máximo como mucho hasta",
+  min: "mínimo al menos", marcada: "seleccionó marcó opción", y: "todas y and", o: "alguna o or alternativa",
+  no: "negación no se cumple", resp: "respuesta", num: "número cifra", txt: "texto palabra", preg: "pregunta respuesta",
+  anio: "año actual", hoy: "fecha hoy", largo: "caracteres longitud largo", si: "si entonces caso condicional según",
+  arit: "suma resta multiplicar dividir más menos", redondear: "redondear decimales", primero: "vacía reemplazo coalesce",
+  contar: "contar marcadas cuántas", opcionN: "opción vuelta número", textoOp: "texto etiqueta opción nombre",
+  vuelta: "posición vuelta número fila", sumaV: "suma total repetición vueltas", cuantasV: "cuántas vueltas filas",
+  donde: "filtrar vuelta donde fila", edad: "edad años cumplidos fecha", unir: "concatenar unir juntar texto",
+  entero: "entero truncar int", comoNumero: "número convertir number", azar: "azar aleatorio random sorteo",
+  unaVez: "una vez fijar once", mayorV: "mayor máximo max vueltas", menorV: "menor mínimo min vueltas",
+  juntarV: "juntar lista join vueltas", enVuelta: "vuelta número indexed fila", ahora: "ahora hora now",
+  dias: "días diferencia entre fechas", fechaComo: "formato fecha año mes día", uuid: "identificador único uuid código",
+  tabla: "tabla externa pulldata csv", esEntero: "entero sin decimales", decimales: "decimales máximo",
+  incluye: "incluye marcó opción selected", sumaDe: "suma total puntaje conocimientos correctas invertidos",
+  promedioDe: "promedio índice invertidos escala", cuentaDonde: "contar cuántos menores miembros cumplen",
+  minutos: "duración minutos entrevista inicio fin", exacto: "exactamente justo cantidad ranking principales",
+  distinta: "distinta diferente repetir ranking prioridad no repetir",
+  sumaIgual: "suma total igual partes hombres mujeres cuadre", equivale: "equivale recodificar puntaje categoría valor",
+  esOpcion: "opción categoría respondió es igual acuerdo", contarEn: "contar cuántas veces acuerdo escala categoría",
+  promedio: "promedio media puntaje índice escala", sumaP: "suma puntaje total escala índice",
+};
+
+export const PIEZAS: Record<ClavePieza, SpecPieza> = Object.fromEntries(
+  (Object.keys(FILAS) as ClavePieza[]).map((k) => {
+    const [f, categoria, plantilla, modos, extra] = FILAS[k];
+    const spec: SpecPieza = {
+      forma: f === "c" ? "condicion" : "valor",
+      categoria,
+      plantilla,
+      nombre: NOMBRE[k],
+      sinonimos: SINONIMOS[k] ?? "",
+      modos,
+      ...extra,
+    };
+    return [k, spec];
+  }),
+) as Record<ClavePieza, SpecPieza>;
+
+export const CLAVES = Object.keys(FILAS) as ClavePieza[];
+
+/** Título de cada grupo de la paleta (`CAT` del prototipo). */
+export const TITULO_CATEGORIA: Record<Categoria, string> = {
+  comparar: "Comparar", formato: "Formato", unir: "Unir condiciones", opciones: "Opciones marcadas", valor: "Valores",
+  pregunta: "Respuestas", decidir: "Decidir", operar: "Operar", repeticion: "Repeticiones", fecha: "Fechas", texto: "Texto",
+};
+
+export const OPS: [CompareOp, string][] = [
+  ["=", "es igual a"], ["!=", "es distinta de"], [">", "es mayor que"], [">=", "es mayor o igual que"],
+  ["<", "es menor que"], ["<=", "es menor o igual que"],
+];
+export const AOPS: [OpAritmetica, string][] = [
+  ["+", "más"], ["-", "menos"], ["*", "por"], ["div", "dividido entre"], ["mod", "el resto de dividir entre"],
+];
+export const FFECHA: [string, string][] = [
+  ["%d/%m/%Y", "día/mes/año"], ["%Y", "año"], ["%m", "mes"], ["%d", "día"], ["%H:%M", "hora"],
+];
+
+/** Clase de una parte de "tiene la forma": rótulo y fragmento de la expresión regular. */
+export const CLASES: Record<ClaseParte, { rotulo: string; re: string | null }> = {
+  dig: { rotulo: "dígitos", re: "[0-9]" },
+  dig19: { rotulo: "dígitos del 1 al 9", re: "[1-9]" },
+  mayus: { rotulo: "letras mayúsculas", re: "[A-Z]" },
+  minus: { rotulo: "letras minúsculas", re: "[a-z]" },
+  letra: { rotulo: "letras", re: "[A-Za-zÁÉÍÓÚáéíóúÑñ]" },
+  espacio: { rotulo: "letras o espacios", re: "[A-Za-zÁÉÍÓÚáéíóúÑñ ]" },
+  fijo: { rotulo: "el texto", re: null },
+  correo: { rotulo: "un correo completo", re: null },
+};
+export const FRAG_CORREO = "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}";
+
+/** Piezas que no llevan nada adentro: en la lectura no se ponen entre paréntesis. */
+export const HOJAS = new Set<ClavePieza>(["resp", "preg", "num", "txt", "hoy", "anio", "ahora", "azar", "uuid"]);
+
+/** Grupos de la paleta por modo y, en Restricciones, por tipo de la pregunta (`renderPaleta` del prototipo). */
+export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; titulo: string; piezas: ClavePieza[] }[] {
+  const tipo = ctx.actual.tipo;
+  let grupos: [Categoria, ClavePieza[]][];
+  if (ctx.modo === "restriccion") {
+    const numerica = tipo === "integer" || tipo === "decimal";
+    let comparar: ClavePieza[] = ["entre", "cmp", "llena", "distinta", "sumaIgual", "esOpcion", "esEntero", "decimales"];
+    // esEntero y decimales solo para decimal: en un entero sobran.
+    if (tipo !== "decimal") comparar = comparar.filter((k) => k !== "esEntero" && k !== "decimales");
+    // En opción múltiple no se compara la respuesta con números: se cuentan o se miran las opciones marcadas.
+    if (tipo === "select_multiple") comparar = ["llena", "esOpcion"];
+    if (!numerica) comparar = comparar.filter((k) => k !== "sumaIgual");
+    if (tipo === "select_one") comparar = comparar.filter((k) => k !== "entre" && k !== "cmp");
+    grupos = [
+      ["comparar", comparar],
+      ["formato", ["formato"]],
+      ["opciones", ["incluye", "sola", "max", "min", "exacto"]],
+      ["unir", ["o", "y", "no"]],
+      ["valor", ["resp", "num", "txt"]],
+      ["fecha", ["hoy", "anio", "dias"]],
+      ["texto", ["largo"]],
+    ];
+    if (tipo !== "select_multiple") grupos = grupos.filter(([g]) => g !== "opciones");
+    if (tipo !== "text") grupos = grupos.filter(([g]) => g !== "formato");
+  } else {
+    grupos = [
+      ["decidir", ["si", "cmp", "o", "y", "no"]],
+      ["operar", ["sumaDe", "promedioDe", "promedio", "sumaP", "arit", "redondear", "entero", "primero", "comoNumero", "unaVez", "azar"]],
+      ["valor", ["num", "txt"]],
+      ["opciones", ["esOpcion", "equivale", "contar", "opcionN", "textoOp"]],
+      ["repeticion", ["vuelta", "sumaV", "cuantasV", "cuentaDonde", "mayorV", "menorV", "enVuelta", "donde", "juntarV"]],
+      ["fecha", ["hoy", "ahora", "edad", "dias", "minutos", "fechaComo"]],
+      ["texto", ["unir", "largo", "uuid", "tabla"]],
+    ];
+  }
+  return grupos.map(([categoria, piezas]) => ({ categoria, titulo: TITULO_CATEGORIA[categoria], piezas }));
+}

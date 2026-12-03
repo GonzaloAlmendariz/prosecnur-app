@@ -1,0 +1,112 @@
+// Paleta sobria (port de `renderPaleta`, `ficha`, `fichaSola` y `filtrarPaleta`): una ficha de una línea por pieza
+// con su forma y su nombre corto, el "?" de ayuda en una columna a la derecha y las preguntas del formulario como
+// piezas. Nada preparado: sin sugeridas ni atajos (brújula).
+import { forwardRef, useId, type CSSProperties } from "react";
+import { Search } from "../../../../../vendor/lucide-react";
+import type { ApiModelo, ClavePieza, ContextoArmador, PreguntaArmador } from "../tipos";
+import { TipoIcono } from "./Desplegable";
+import { sinTildes, tonoTipo } from "./opciones";
+import { Forma } from "./Pieza";
+
+const VISIBLES = 6;
+
+type Props = {
+  modelo: ApiModelo;
+  ctx: ContextoArmador;
+  buscar: string;
+  verPreguntas: boolean;
+  destino: string;
+  aviso: boolean;
+  papelera: boolean;
+  ayuda: ClavePieza | null;
+  onBuscar: (t: string) => void;
+  onVerPreguntas: () => void;
+  onPieza: (k: ClavePieza) => void;
+  onPregunta: (nombre: string) => void;
+  onAyuda: (k: ClavePieza, boton: HTMLButtonElement) => void;
+};
+
+const coincide = (q: string, texto: string) => !q || q.split(/\s+/).every((p) => texto.includes(p));
+
+export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
+  const { modelo, ctx } = p;
+  const base = useId();
+  const q = sinTildes(p.buscar).trim();
+  const resp = ctx.modo === "restriccion";
+  const nombreDe = (k: ClavePieza) => (k === "resp" && resp ? "la respuesta" : modelo.PIEZAS[k]?.nombre ?? k);
+  const grupos = modelo.gruposDePaleta(ctx)
+    .map((g) => ({ ...g, piezas: g.piezas.filter((k) => modelo.PIEZAS[k] && coincide(q, sinTildes(`${nombreDe(k)} ${modelo.PIEZAS[k].sinonimos}`))) }))
+    .filter((g) => g.piezas.length > 0);
+  const preguntas = ctx.preguntas.filter((pr) => pr.nombre !== ctx.actual.nombre);
+  const pregFiltradas = preguntas.filter((pr) => coincide(q, sinTildes(`${pr.enunciado} ${pr.nombre}`)));
+  const verTodas = !!q || p.verPreguntas;
+  const pregVisibles = verTodas ? pregFiltradas : pregFiltradas.slice(0, VISIBLES);
+  const total = grupos.reduce((a, g) => a + g.piezas.length, 0) + pregFiltradas.length;
+
+  const ficha = (k: ClavePieza) => {
+    const sp = modelo.PIEZAS[k];
+    const nombre = nombreDe(k);
+    const tieneAyuda = !!modelo.AYUDA[k];
+    const sola = k === "resp" && resp ? (
+      <button type="button" draggable className="preg-fila ficha-preg" style={{ "--t": tonoTipo(ctx.actual.tipo) } as CSSProperties}
+        data-pieza="resp" aria-label="Pregunta: la respuesta de esta pregunta"
+        onClick={() => p.onPieza(k)}>
+        <TipoIcono tipo={ctx.actual.tipo} /><span>la respuesta</span>
+      </button>
+    ) : (
+      <button type="button" draggable className={`muestra ficha c-${sp.categoria}`} data-silueta={sp.forma} data-pieza={k}
+        aria-label={`${sp.forma === "condicion" ? "Condición" : "Valor"}: ${nombre}`}
+        onClick={() => p.onPieza(k)}>
+        <Forma /><span>{nombre}</span>
+      </button>
+    );
+    return (
+      <div className="ficha-fila" key={k}>
+        {sola}
+        {tieneAyuda && (
+          <button type="button" className="ayuda-btn" data-ayuda={k} aria-haspopup="dialog" aria-expanded={p.ayuda === k}
+            aria-label={`Ayuda: ${nombre}`} title="Ayuda" onClick={(e) => p.onAyuda(k, e.currentTarget)}>?</button>
+        )}
+      </div>
+    );
+  };
+
+  const filaPregunta = (pr: PreguntaArmador) => (
+    <button key={pr.nombre} type="button" draggable className="preg-fila ficha-preg muestra-envio" style={{ "--t": tonoTipo(pr.tipo) } as CSSProperties}
+      data-pieza={`preg:${pr.nombre}`} title={`${pr.enunciado} (${pr.nombre})`} aria-label={`Pregunta: ${pr.enunciado || pr.nombre}`}
+      onClick={() => p.onPregunta(pr.nombre)}>
+      <TipoIcono tipo={pr.tipo} /><span>{pr.enunciado || pr.nombre}</span>
+    </button>
+  );
+
+  return (
+    <aside ref={ref} className={`paleta vidrio${p.papelera ? " papelera" : ""}`} aria-label="Piezas" data-paleta=""
+      data-qa-geometry-group="xlsform/armador-paleta" data-qa-geometry-contract="intrinsic" data-qa-geometry-member="">
+      <div className="panel__cab"><h2>Piezas</h2></div>
+      <div className="paleta__busca">
+        <Search aria-hidden="true" />
+        <input type="search" placeholder="Buscar" value={p.buscar} aria-label="Buscar piezas" autoComplete="off"
+          onChange={(e) => p.onBuscar(e.target.value)} />
+      </div>
+      <p className={`destino${p.aviso ? " destino--aviso" : ""}`} aria-live="polite">{p.destino}</p>
+      <div className="paleta__cuerpo">
+        {grupos.map((g) => (
+          <section key={g.categoria} className={`c-${g.categoria}`} data-seccion={g.categoria} aria-labelledby={`${base}-g-${g.categoria}`} data-qa-geometry-member="">
+            <h3 id={`${base}-g-${g.categoria}`}>{g.titulo}</h3>
+            <div className="piezas">{g.piezas.map(ficha)}</div>
+          </section>
+        ))}
+        {pregFiltradas.length > 0 && (
+          <section className="c-pregunta" data-seccion="preguntas" aria-labelledby={`${base}-g-preguntas`} data-qa-geometry-member="">
+            <h3 id={`${base}-g-preguntas`}>Preguntas del formulario</h3>
+            <div className="piezas piezas--preg">{pregVisibles.map(filaPregunta)}</div>
+            {!q && preguntas.length > VISIBLES && (
+              <button type="button" className="ver-mas" onClick={p.onVerPreguntas}>{p.verPreguntas ? "Ver menos" : `Ver las ${preguntas.length}`}</button>
+            )}
+          </section>
+        )}
+        {q && total === 0 && <p className="sin-resultados">Ninguna pieza coincide con la búsqueda.</p>}
+      </div>
+    </aside>
+  );
+});

@@ -1,0 +1,472 @@
+// =============================================================================
+// piezas/modelo/lector.ts — de una expresión XLSForm existente al árbol de piezas
+// =============================================================================
+// Nuevo respecto del prototipo (que solo creaba). Parsea con el lector de la app (`parseExpressionStrict`) y reconoce
+// las formas que escribe `aXlsform`. Si algo no es de piezas devuelve null, nunca un árbol a medias: la pestaña
+// ofrece entonces el editor de texto.
+//
+// El AST de la app no conserva los paréntesis, así que hay formas que dos árboles escriben igual. Se resuelven así
+// (las dos lecturas calculan lo mismo):
+// - `A >= 1 and A <= 10` (dos cifras) es "está entre"; con otro valor en un extremo (`. <= format-date(…)`), dos
+//   requisitos (batería 12).
+// - `. != ${p}` es "la respuesta es distinta de" si ${p} es del mismo tipo que la pregunta; si no, una comparación.
+// - `. = ${a} + ${b}` es "la respuesta es igual a la suma de" (con una sola pregunta, una comparación).
+// - `string-length(A) > 0` es "tiene respuesta"; `int(A) = A`, "es un número entero".
+// - `format-date(today(), '%Y')` es "el año actual".
+// - `(selected(${p}, 'a') or …)` es "una pregunta es tal opción", aunque se haya armado con "se cumple alguna".
+// - `if(…)` con solo categorías de una pregunta, cifras y 0 o '' al final es "lo que equivale"; un "según el caso"
+//   anidado en "en otro caso" se lee como un caso más.
+// - Una suma de equivalencias iguales es "la suma con equivalencias" (que escribe igual con "no cuentan" y con
+//   "valen 0": se lee "valen 0"); una suma de tres o más valores, o de dos "lo que equivale", es "la suma de"; una
+//   suma de dos valores cualesquiera es "operar dos valores". `((A + B) div 2)` es "el promedio de".
+// =============================================================================
+
+import { equalsExpr, type CompareOp, type Expr } from "../../../logic/ast";
+import { parseExpressionStrict } from "../../../logic/parse";
+import type { ContextoArmador, Equivalencia, Nodo, OpAritmetica, ParteFormato, Restriccion } from "../tipos";
+import { CLASES, FFECHA, FRAG_CORREO } from "./catalogo";
+import { preguntaDe, repeticionDe } from "./contexto";
+
+class NoEsPieza extends Error {}
+const no = (): never => {
+  throw new NoEsPieza("no es de piezas");
+};
+
+type Llamada = Extract<Expr, { kind: "call" }>;
+const esLlamada = (e: Expr | undefined, nombre?: string, n?: number): e is Llamada =>
+  !!e && e.kind === "call" && (nombre === undefined || e.name === nombre) && (n === undefined || e.args.length === n);
+const texto = (e: Expr | undefined): string | null => (e?.kind === "literal" && typeof e.value === "string" ? e.value : null);
+const cifra = (e: Expr | undefined): number | null => (e?.kind === "literal" && typeof e.value === "number" ? e.value : null);
+const nombreRef = (e: Expr | undefined): string | null => (e?.kind === "ref" ? e.name : null);
+const igualesEq = (a: Equivalencia[], b: Equivalencia[]) =>
+  a.length === b.length && a.every((e, i) => e.v === b[i]!.v && e.ops.join("\u0000") === b[i]!.ops.join("\u0000"));
+
+/** Sumandos de una cadena `a + b + c` (asociativa a la izquierda); con `k`, como mucho k sumandos. */
+function sumandos(e: Expr, k = Number.POSITIVE_INFINITY): Expr[] {
+  const t: Expr[] = [];
+  let cur = e;
+  while (t.length < k - 1 && esLlamada(cur, "+", 2)) {
+    t.unshift(cur.args[1]!);
+    cur = cur.args[0]!;
+  }
+  t.unshift(cur);
+  return t;
+}
+
+/** `selected(S, 'a') or selected(S, 'b')` con el mismo sujeto. */
+function selecciones(e: Expr): { sujeto: Expr; ops: string[] } | null {
+  const partes = e.kind === "logical" && e.op === "or" ? e.operands : [e];
+  let sujeto: Expr | null = null;
+  const ops: string[] = [];
+  for (const p of partes) {
+    if (!esLlamada(p, "selected", 2)) return null;
+    const o = texto(p.args[1]);
+    if (o === null) return null;
+    if (sujeto && !equalsExpr(sujeto, p.args[0]!)) return null;
+    sujeto = p.args[0]!;
+    ops.push(o);
+  }
+  return sujeto ? { sujeto, ops } : null;
+}
+
+/** `if(selected(${p}, …), v1, if(…, v2, 0))`: las equivalencias de una pregunta y cómo termina. */
+function equivalencias(e: Expr): { p: string; eq: Equivalencia[]; final: "cero" | "vacio" } | null {
+  const eq: Equivalencia[] = [];
+  let p: string | null = null;
+  let cur = e;
+  while (esLlamada(cur, "if", 3)) {
+    const s = selecciones(cur.args[0]!);
+    const nom = s ? nombreRef(s.sujeto) : null;
+    const v = cifra(cur.args[1]);
+    if (!s || !nom || (p && p !== nom) || v === null) return null;
+    p = nom;
+    eq.push({ ops: s.ops, v });
+    cur = cur.args[2]!;
+  }
+  if (!p) return null;
+  if (cifra(cur) === 0) return { p, eq, final: "cero" };
+  if (texto(cur) === "") return { p, eq, final: "vacio" };
+  return null;
+}
+
+/** Sumandos que son todos equivalencias iguales que terminan en 0: preguntas y filas comunes. */
+function equivalenciasComunes(terminos: Expr[]): { ps: string[]; eq: Equivalencia[] } | null {
+  const leidas = terminos.map(equivalencias);
+  const primera = leidas[0];
+  if (!primera || leidas.some((x) => !x || x.final !== "cero" || !igualesEq(x.eq, primera.eq))) return null;
+  return { ps: leidas.map((x) => x!.p), eq: primera.eq };
+}
+
+const SIN_LLAVES = (e: Expr): Expr => {
+  // Dentro del filtro de una ruta las preguntas van sin ${}: el lector las devuelve como `@campo`.
+  switch (e.kind) {
+    case "call":
+      if (e.name === "@campo" && texto(e.args[0]) !== null) return { kind: "ref", name: texto(e.args[0])! };
+      return { ...e, args: e.args.map(SIN_LLAVES) };
+    case "compare": return { ...e, left: SIN_LLAVES(e.left), right: SIN_LLAVES(e.right) };
+    case "logical": return { ...e, operands: e.operands.map(SIN_LLAVES) };
+    case "not": return { ...e, operand: SIN_LLAVES(e.operand) };
+    default: return e;
+  }
+};
+
+// La raíz de la instancia puede ser cualquier nombre (settings name); por defecto, data.
+const REPETICION_EN_RUTA = /^\/[A-Za-z_][A-Za-z0-9_.-]*\/([A-Za-z_][A-Za-z0-9_]*)$/;
+const RE_DECIMALES = /^\^-\?\[0-9\]\+\(\\\.\[0-9\]\{1,(\d+)\}\)\?\$$/;
+const ESPECIALES = ".*+?^${}()|[]\\";
+
+/** Partes de "tiene la forma" a partir de la expresión regular que escribe `reFormato`. */
+export function leerFormato(pat: string): ParteFormato[] | null {
+  if (!pat.startsWith("^") || !pat.endsWith("$") || pat.length < 3) return null;
+  const s = pat.slice(1, -1);
+  const clases = (Object.entries(CLASES) as [ParteFormato["cl"], { re: string | null }][])
+    .filter((x): x is [ParteFormato["cl"], { re: string }] => x[1].re !== null)
+    .sort((a, b) => b[1].re.length - a[1].re.length);
+  const partes: ParteFormato[] = [];
+  let i = 0;
+  while (i < s.length) {
+    if (s.startsWith(FRAG_CORREO, i)) {
+      partes.push({ n: 1, cl: "correo" });
+      i += FRAG_CORREO.length;
+      continue;
+    }
+    const clase = clases.find(([, c]) => s.startsWith(c.re, i));
+    if (clase) {
+      i += clase[1].re.length;
+      if (s[i] === "+") {
+        partes.push({ cl: clase[0], n: 1, q: "min" });
+        i += 1;
+        continue;
+      }
+      const m = /^\{(\d+)(,(\d*))?\}/.exec(s.slice(i));
+      if (!m) return null;
+      i += m[0].length;
+      const n = Number(m[1]);
+      if (m[2] === undefined) partes.push({ cl: clase[0], n });
+      else if (m[3] === "") partes.push({ cl: clase[0], n, q: "min" });
+      else partes.push({ cl: clase[0], n, m: Number(m[3]), q: "entre" });
+      continue;
+    }
+    let t = "";
+    while (i < s.length) {
+      if (s[i] === "\\" && i + 1 < s.length) {
+        t += s[i + 1];
+        i += 2;
+      } else if (ESPECIALES.includes(s[i]!)) break;
+      else t += s[i++];
+    }
+    if (!t) return null;
+    partes.push({ n: 1, cl: "fijo", t });
+  }
+  return partes.length ? partes : null;
+}
+
+class Lector {
+  constructor(private readonly ctx: ContextoArmador) {}
+
+  private tipoDe(nombre: string): string | null {
+    return preguntaDe(this.ctx, nombre)?.tipo ?? null;
+  }
+
+  valor(e: Expr): Nodo {
+    switch (e.kind) {
+      case "current": return { k: "resp" };
+      case "ref": return { k: "preg", id: e.name };
+      case "literal":
+        if (typeof e.value === "number") return { k: "num", v: e.value };
+        if (typeof e.value === "string") return { k: "txt", v: e.value };
+        return no();
+      case "call": return this.llamada(e);
+      default: return no();
+    }
+  }
+
+  private llamada(e: Llamada): Nodo {
+    const a = e.args;
+    const v = (x: Expr | undefined) => (x ? this.valor(x) : no());
+    const n = a.length;
+    switch (e.name) {
+      case "today": return n === 0 ? { k: "hoy" } : no();
+      case "now": return n === 0 ? { k: "ahora" } : no();
+      case "random": return n === 0 ? { k: "azar" } : no();
+      case "uuid": return n === 0 ? { k: "uuid" } : no();
+      case "position": return n === 1 && esLlamada(a[0], "@padre", 0) ? { k: "vuelta" } : no();
+      case "format-date": {
+        const ff = texto(a[1]);
+        if (n !== 2 || ff === null) return no();
+        if (esLlamada(a[0], "today", 0) && ff === "%Y") return { k: "anio" };
+        return FFECHA.some((f) => f[0] === ff) ? { k: "fechaComo", a: v(a[0]), ff } : no();
+      }
+      case "if": {
+        if (n !== 3) return no();
+        const eq = equivalencias(e);
+        if (eq) return { k: "equivale", p1: eq.p, eq: eq.eq, resto: eq.final === "cero" ? "cero" : "no" };
+        const casos: { c: Nodo | null; v: Nodo | null }[] = [];
+        let cur: Expr = e;
+        while (esLlamada(cur, "if", 3)) {
+          casos.push({ c: this.condicion(cur.args[0]!), v: v(cur.args[1]) });
+          cur = cur.args[2]!;
+        }
+        return { k: "si", casos, sino: v(cur) };
+      }
+      case "+": {
+        if (n !== 2) return no();
+        const terminos = sumandos(e);
+        const comunes = terminos.length >= 2 ? equivalenciasComunes(terminos) : null;
+        if (comunes) return { k: "sumaP", ps: comunes.ps, eq: comunes.eq, resto: "cero" };
+        const items = terminos.map((t) => this.valor(t));
+        if (items.length >= 3 || items.every((i) => i.k === "equivale")) return { k: "sumaDe", items };
+        return this.arit(e);
+      }
+      case "div": {
+        if (n !== 2) return no();
+        const prom = this.promedio(a[0]!, a[1]!);
+        if (prom) return prom;
+        const k = cifra(a[1]);
+        if (k !== null && Number.isInteger(k) && k >= 2) {
+          const terminos = sumandos(a[0]!, k);
+          if (terminos.length === k) return { k: "promedioDe", items: terminos.map((t) => this.valor(t)) };
+        }
+        return this.arit(e);
+      }
+      case "-": case "*": case "mod": return n === 2 ? this.arit(e) : no();
+      case "round": {
+        const d = cifra(a[1]);
+        if (n !== 2 || d === null || !Number.isInteger(d) || d < 0) return no();
+        const x = a[0]!;
+        if (d === 0 && esLlamada(x, "*", 2) && cifra(x.args[1]) === 1440) {
+          const dif = this.diferenciaDeFechas(x.args[0]!);
+          if (dif) return { k: "minutos", a: dif.a, b: dif.b };
+        }
+        return { k: "redondear", a: v(x), n: d };
+      }
+      case "int": {
+        if (n !== 1) return no();
+        const x = a[0]!;
+        const dif = this.diferenciaDeFechas(x);
+        if (dif) return { k: "dias", a: dif.a, b: dif.b };
+        if (esLlamada(x, "div", 2) && cifra(x.args[1]) === 365.25) {
+          const r = x.args[0]!;
+          if (esLlamada(r, "-", 2) && esLlamada(r.args[0], "today", 0) && esLlamada(r.args[1], "date", 1)) {
+            const pf = nombreRef(r.args[1].args[0]);
+            if (pf) return { k: "edad", pf };
+          }
+        }
+        return { k: "entero", a: v(x) };
+      }
+      case "number": return n === 1 ? { k: "comoNumero", a: v(a[0]) } : no();
+      case "once": return n === 1 ? { k: "unaVez", a: v(a[0]) } : no();
+      case "coalesce": return n === 2 ? { k: "primero", a: v(a[0]), b: v(a[1]) } : no();
+      case "concat": return n === 2 ? { k: "unir", a: v(a[0]), b: v(a[1]) } : no();
+      case "string-length": return n === 1 ? { k: "largo", a: v(a[0]) } : no();
+      case "max": return n === 1 && nombreRef(a[0]) ? { k: "mayorV", pr: nombreRef(a[0]) } : no();
+      case "min": return n === 1 && nombreRef(a[0]) ? { k: "menorV", pr: nombreRef(a[0]) } : no();
+      case "sum": return n === 1 && nombreRef(a[0]) ? { k: "sumaV", pr: nombreRef(a[0]) } : no();
+      case "count": {
+        if (n !== 1) return no();
+        if (nombreRef(a[0])) return { k: "cuantasV", rep: nombreRef(a[0]) };
+        const r = a[0]!;
+        if (esLlamada(r, "@ruta", 3) && texto(r.args[2]) === "") {
+          const rep = REPETICION_EN_RUTA.exec(texto(r.args[0]) ?? "")?.[1];
+          if (rep) return { k: "cuentaDonde", rep, c: this.condicion(SIN_LLAVES(r.args[1]!)) };
+        }
+        return no();
+      }
+      case "@ruta": {
+        const rep = REPETICION_EN_RUTA.exec(texto(a[0]) ?? "")?.[1];
+        const pr = /^\/([A-Za-z_][A-Za-z0-9_]*)$/.exec(texto(a[2]) ?? "")?.[1];
+        if (n !== 3 || !rep || !pr || repeticionDe(this.ctx, pr) !== rep) return no();
+        return { k: "donde", pr, c: this.condicion(SIN_LLAVES(a[1]!)) };
+      }
+      case "join": {
+        const sep = texto(a[0]);
+        return n === 2 && sep !== null && nombreRef(a[1]) ? { k: "juntarV", pr: nombreRef(a[1]), sep } : no();
+      }
+      case "indexed-repeat": {
+        const pr = nombreRef(a[0]);
+        if (n !== 3 || !pr || !nombreRef(a[1]) || repeticionDe(this.ctx, pr) !== nombreRef(a[1])) return no();
+        return { k: "enVuelta", pr, lugar: v(a[2]) };
+      }
+      case "pulldata": {
+        const [tabla, col, clave] = [texto(a[0]), texto(a[1]), texto(a[2])];
+        if (n !== 4 || !tabla || !col || !clave) return no();
+        return { k: "tabla", tabla, col, clave, a: v(a[3]) };
+      }
+      case "count-selected": return n === 1 && nombreRef(a[0]) ? { k: "contar", pm: nombreRef(a[0]) } : no();
+      case "selected-at": {
+        const pm = nombreRef(a[0]);
+        const l = a[1];
+        if (n !== 2 || !pm || !esLlamada(l, "-", 2) || cifra(l.args[1]) !== 1) return no();
+        return { k: "opcionN", pm, lugar: v(l.args[0]) };
+      }
+      case "jr:choice-name": {
+        const pc = nombreRef(a[0]);
+        const pm = /^\$\{([^}]+)\}$/.exec(texto(a[1]) ?? "")?.[1];
+        return n === 2 && pc && pm ? { k: "textoOp", pc, pm } : no();
+      }
+      default: return no();
+    }
+  }
+
+  private arit(e: Llamada): Nodo {
+    return { k: "arit", a: this.valor(e.args[0]!), aop: e.name as OpAritmetica, b: this.valor(e.args[1]!) };
+  }
+
+  /** `decimal-date-time(B) - decimal-date-time(A)`. */
+  private diferenciaDeFechas(x: Expr): { a: Nodo; b: Nodo } | null {
+    if (!esLlamada(x, "-", 2)) return null;
+    const [b, a] = x.args;
+    if (!esLlamada(b, "decimal-date-time", 1) || !esLlamada(a, "decimal-date-time", 1)) return null;
+    return { a: this.valor(a.args[0]!), b: this.valor(b.args[0]!) };
+  }
+
+  /** `((suma de equivalencias) div (cuántas cuentan))`. */
+  private promedio(num: Expr, den: Expr): Nodo | null {
+    const arriba = sumandos(num);
+    const abajo = sumandos(den);
+    if (arriba.length !== abajo.length) return null;
+    const comunes = equivalenciasComunes(arriba);
+    if (!comunes) return null;
+    const todas = comunes.eq.flatMap((e) => e.ops);
+    const cuentaCero = abajo.every((t, i) => {
+      if (!esLlamada(t, "if", 3) || cifra(t.args[1]) !== 1 || cifra(t.args[2]) !== 0) return false;
+      const c = t.args[0]!;
+      return c.kind === "compare" && c.op === "!=" && nombreRef(c.left) === comunes.ps[i] && texto(c.right) === "";
+    });
+    const cuentaNo = abajo.every((t, i) => {
+      if (!esLlamada(t, "if", 3) || cifra(t.args[1]) !== 1 || cifra(t.args[2]) !== 0) return false;
+      const s = selecciones(t.args[0]!);
+      return !!s && nombreRef(s.sujeto) === comunes.ps[i] && s.ops.join("\u0000") === todas.join("\u0000");
+    });
+    if (!cuentaCero && !cuentaNo) return null;
+    return { k: "promedio", ps: comunes.ps, eq: comunes.eq, resto: cuentaCero ? "cero" : "no" };
+  }
+
+  condicion(e: Expr): Nodo {
+    const restriccion = this.ctx.modo === "restriccion";
+    const tipoActual = this.ctx.actual.tipo;
+    switch (e.kind) {
+      case "logical": {
+        const ops = e.operands;
+        if (e.op === "and") {
+          const [x, y] = ops;
+          if (ops.length === 2 && x!.kind === "compare" && y!.kind === "compare" && x!.op === ">=" && y!.op === "<="
+            && equalsExpr(x!.left, y!.left) && cifra(x!.right) !== null && cifra(y!.right) !== null) {
+            // `count-selected(.) >= 1 and count-selected(.) <= 3` no es "está entre": son "marca al menos" y "como máximo".
+            const entre = intentar((): Nodo => ({ k: "entre", a: this.valor(x!.left), lo: this.valor(x!.right), hi: this.valor(y!.right) }));
+            if (entre) return entre;
+          }
+          const distintas = ops.map((o) => this.distintaDe(o));
+          if (restriccion && distintas.every((d) => d !== null)) return { k: "distinta", ps: distintas as string[] };
+          return { k: "y", items: ops.map((o) => this.condicion(o)) };
+        }
+        const s = selecciones(e);
+        const p1 = s ? nombreRef(s.sujeto) : null;
+        if (s && p1) return { k: "esOpcion", p1, ops: s.ops };
+        return { k: "o", items: ops.map((o) => this.condicion(o)) };
+      }
+      case "not": {
+        const x = e.operand;
+        if (x.kind === "logical" && x.op === "and" && x.operands.length === 2) {
+          const [sel, cuenta] = x.operands;
+          const s = selecciones(sel!);
+          if (s && s.sujeto.kind === "current" && cuenta!.kind === "compare" && cuenta!.op === ">"
+            && esLlamada(cuenta!.left, "count-selected", 1) && cuenta!.left.args[0]!.kind === "current" && cifra(cuenta!.right) === 1) {
+            return { k: "sola", ops: s.ops };
+          }
+        }
+        return { k: "no", x: this.condicion(x) };
+      }
+      case "compare": return this.comparacion(e.op, e.left, e.right, restriccion, tipoActual);
+      case "call": {
+        if (e.name === "selected" && e.args.length === 2) {
+          const s = selecciones(e);
+          if (s?.sujeto.kind === "current") return { k: "incluye", opcion: s.ops[0]! };
+          const p1 = s ? nombreRef(s.sujeto) : null;
+          if (s && p1) return { k: "esOpcion", p1, ops: s.ops };
+          return no();
+        }
+        if (e.name === "regex" && e.args.length === 2) {
+          const pat = texto(e.args[1]);
+          if (pat === null) return no();
+          const dec = RE_DECIMALES.exec(pat);
+          if (dec) return { k: "decimales", a: this.valor(e.args[0]!), n: Number(dec[1]) };
+          const partes = leerFormato(pat);
+          return partes ? { k: "formato", a: this.valor(e.args[0]!), fmt: "propio", partes } : no();
+        }
+        return no();
+      }
+      default: return no();
+    }
+  }
+
+  /** `. != ${p}` con ${p} del tipo de la pregunta: el nombre de p. */
+  private distintaDe(e: Expr): string | null {
+    if (e.kind !== "compare" || e.op !== "!=" || e.left.kind !== "current") return null;
+    const p = nombreRef(e.right);
+    return p && this.tipoDe(p) === this.ctx.actual.tipo ? p : null;
+  }
+
+  private comparacion(op: CompareOp, l: Expr, r: Expr, restriccion: boolean, tipoActual: string): Nodo {
+    const k = cifra(r);
+    if (esLlamada(l, "count-selected", 1) && l.args[0]!.kind === "current") {
+      if (k === null || !Number.isInteger(k)) return no();
+      if (op === "=") return { k: "exacto", n: k };
+      if (op === "<=") return { k: "max", n: k };
+      if (op === ">=") return { k: "min", n: k };
+      return no();
+    }
+    if (op === ">" && esLlamada(l, "string-length", 1) && k === 0) return { k: "llena", a: this.valor(l.args[0]!) };
+    if (op === "=" && esLlamada(l, "int", 1) && equalsExpr(l.args[0]!, r)) return { k: "esEntero", a: this.valor(r) };
+    if (restriccion) {
+      const p = this.distintaDe({ kind: "compare", op, left: l, right: r });
+      if (p) return { k: "distinta", ps: [p] };
+      if (op === "=" && l.kind === "current" && (tipoActual === "integer" || tipoActual === "decimal")) {
+        const t = sumandos(r);
+        const ps = t.map(nombreRef);
+        if (t.length >= 2 && ps.every((x) => x !== null)) return { k: "sumaIgual", ps: ps as string[] };
+      }
+    }
+    return { k: "cmp", a: this.valor(l), op, b: this.valor(r) };
+  }
+}
+
+function parsear(texto: string): Expr | null {
+  try {
+    return parseExpressionStrict(texto);
+  } catch {
+    return null;
+  }
+}
+
+function intentar<T>(f: () => T): T | null {
+  try {
+    return f();
+  } catch (e) {
+    if (e instanceof NoEsPieza) return null;
+    throw e;
+  }
+}
+
+/** Lee una expresión como piezas. null si está vacía o si algo no es de piezas. */
+export function deXlsform(textoXls: string, ctx: ContextoArmador): Nodo | null {
+  if (!textoXls.trim()) return null;
+  const e = parsear(textoXls);
+  if (!e) return null;
+  const l = new Lector(ctx);
+  if (ctx.modo === "restriccion") return intentar(() => l.condicion(e));
+  return intentar(() => l.valor(e)) ?? intentar(() => l.condicion(e));
+}
+
+/** Separa `if(cuando, regla, true())` (o `true` sin paréntesis, como lo reescribe la app) en regla y condición. */
+export function leerRestriccion(textoXls: string, ctx: ContextoArmador): Restriccion | null {
+  if (!textoXls.trim()) return { regla: null, cuando: null };
+  const e = parsear(textoXls);
+  if (!e) return null;
+  const l = new Lector(ctx);
+  if (esLlamada(e, "if", 3) && e.args[2]!.kind === "literal" && e.args[2]!.value === true) {
+    const [c, r] = e.args;
+    return intentar(() => ({ regla: l.condicion(r!), cuando: l.condicion(c!) }));
+  }
+  return intentar(() => ({ regla: l.condicion(e), cuando: null }));
+}

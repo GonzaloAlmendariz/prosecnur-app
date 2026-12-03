@@ -1,0 +1,225 @@
+// =============================================================================
+// ArmadorPiezas: armador por piezas de Restricciones y Cálculos (port del prototipo aprobado
+// tmp/revamp-armador-piezas/index.html). El modelo llega inyectado; el árbol es controlado (`valor` y `onCambio`) y la
+// pestaña decide cuándo escribir. Aquí viven el lienzo, la pila, "+ Agregar requisito", "+ Exigir solo cuando…",
+// Deshacer y la paleta con su ayuda. La prueba, el mensaje y la expresión XLSForm los pone la pestaña al pie.
+// =============================================================================
+import { useEffect, useId, useMemo, useReducer, useRef, type KeyboardEvent } from "react";
+import type { ApiModelo, ClavePieza, ContextoArmador, Nodo, Restriccion, Ruta } from "../tipos";
+import { camino, claveDe, dentroDe, listaEn, nodoEn, ponerRaices, type Raices } from "./arbol";
+import { Ayuda } from "./Ayuda";
+import { LienzoContexto, nombreCorto, quieto, type AccionesLienzo, type Lienzo } from "./contexto";
+import { estadoInicial, reducir } from "./estado";
+import * as op from "./operaciones";
+import { nombrePieza, opcionesDeLista, preguntaDe } from "./opciones";
+import { Paleta } from "./Paleta";
+import { LienzoCalculo, LienzoRestriccion } from "./Pila";
+import { useArrastre } from "./useArrastre";
+import { useSiluetas } from "./useSiluetas";
+import "./piezas.css";
+
+type Comun = { modelo: ApiModelo; ctx: ContextoArmador; titulo?: string };
+export type PropsArmador = Comun & (
+  | { modo: "restriccion"; valor: Restriccion; onCambio: (siguiente: Restriccion) => void }
+  | { modo: "calculo"; valor: Nodo | null; onCambio: (siguiente: Nodo | null) => void }
+);
+
+const raicesDe = (p: PropsArmador): Raices =>
+  p.modo === "restriccion" ? { regla: p.valor.regla, cuando: p.valor.cuando } : { expr: p.valor };
+
+export function ArmadorPiezas(props: PropsArmador) {
+  const { modelo, ctx, modo } = props;
+  const raices = raicesDe(props);
+  const [s, despachar] = useReducer(reducir, props.modo === "restriccion" && !!props.valor.cuando, estadoInicial);
+  const raiz = useRef<HTMLDivElement>(null);
+  const paleta = useRef<HTMLElement>(null);
+  const ayudaAncla = useRef<HTMLButtonElement | null>(null);
+  const enfocar = useRef<string | null>(null);
+  const idTitulo = useId();
+  // Último árbol emitido: dos cambios seguidos antes de que la pestaña vuelva a pintar no se pisan.
+  const ultimo = useRef<Raices>(raices);
+  const visto = useRef(props.valor);
+  if (visto.current !== props.valor) { visto.current = props.valor; ultimo.current = raices; }
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  useSiluetas(raiz);
+
+  const nombre = useMemo(() => nombreCorto(modelo), [modelo]);
+  const nombreDe = (n: Nodo | null | undefined) => nombrePieza(n, ctx, nombre);
+  const exigir = s.exigir || !!raices.cuando;
+
+  const anunciar = (t: string) => {
+    despachar({ t: "anuncio", texto: "" });
+    requestAnimationFrame(() => despachar({ t: "anuncio", texto: t }));
+  };
+  const entregar = (r: Raices) => {
+    ultimo.current = r;
+    const p = propsRef.current;
+    if (p.modo === "restriccion") p.onCambio({ regla: r.regla ?? null, cuando: r.cuando ?? null });
+    else p.onCambio(r.expr ?? null);
+  };
+  const emitir = (r: Raices, grupo?: string) => {
+    despachar({ t: "registrar", previo: ultimo.current, grupo });
+    entregar(r);
+  };
+  const deshacer = () => {
+    const previo = s.historial[s.historial.length - 1];
+    if (!previo) return anunciar("No hay nada que deshacer.");
+    despachar({ t: "deshecho" });
+    entregar(previo);
+    anunciar("Se deshizo el último cambio.");
+  };
+  const colocar = (pieza: Nodo, sel: Ruta | null = s.sel) => {
+    const r = op.colocarPieza(modelo, { raices: ultimo.current, sel, pieza, modo, exigir });
+    if (!r.ok) return despachar({ t: "aviso", texto: r.aviso });
+    emitir(r.raices);
+    anunciar(`Se agregó: ${nombreDe(pieza)}.`);
+    despachar({ t: "colocado", destino: claveDe(r.destino), siguiente: r.siguiente });
+  };
+
+  const acciones: AccionesLienzo = {
+    elegir: (ruta) => despachar({ t: "elegir", ruta: s.sel && claveDe(s.sel) === claveDe(ruta) ? null : ruta }),
+    poner: (ruta, valor, grupo) => emitir(ponerRaices(ultimo.current, ruta, valor), grupo),
+    elegirOpcion: (ruta, campo, valor) => {
+      const n = nodoEn(ultimo.current, ruta);
+      if (!n || (campo !== "p1" && campo !== "pm")) return emitir(ponerRaices(ultimo.current, [...ruta, campo], valor));
+      // Cambiar de pregunta vacía las opciones elegidas de la anterior.
+      const siguiente: Nodo = { ...n, [campo]: valor };
+      if (campo === "p1" && Array.isArray(n.ops)) siguiente.ops = [];
+      if (campo === "pm" && "opm" in n) siguiente.opm = opcionesDeLista(ctx, preguntaDe(ctx, valor))[0]?.valor ?? null;
+      emitir(ponerRaices(ultimo.current, ruta, siguiente));
+    },
+    quitar: (ruta) => {
+      anunciar(`Se quitó: ${nombreDe(nodoEn(ultimo.current, ruta))}.`);
+      const hecho = () => {
+        emitir(op.retirarPieza(modelo, ultimo.current, ruta));
+        despachar({ t: "saliendo", clave: null });
+        if (s.sel && dentroDe(ruta, s.sel)) despachar({ t: "elegir", ruta: null });
+      };
+      if (quieto()) return hecho();
+      despachar({ t: "saliendo", clave: claveDe(ruta) });
+      window.setTimeout(hecho, 150);
+    },
+    agregarFila: (nodo, campo, fila, elegirNueva) => {
+      const r = op.agregarFila(ultimo.current, nodo, campo, fila);
+      emitir(r.raices);
+      if (elegirNueva) despachar({ t: "elegir", ruta: r.ruta });
+    },
+    insertarFila: (nodo, campo, i) => {
+      emitir(op.insertarFila(ultimo.current, nodo, campo, i, null));
+      despachar({ t: "elegir", ruta: [...nodo, campo, i] });
+    },
+    quitarFila: (nodo, campo, i) => emitir(op.quitarFila(ultimo.current, nodo, campo, i)),
+    agregarRequisito: () => { const r = op.agregarRequisito(ultimo.current); emitir(r.raices); despachar({ t: "elegir", ruta: r.sel }); },
+    requisitoAntes: () => { const r = op.requisitoAntes(ultimo.current); emitir(r.raices); despachar({ t: "elegir", ruta: r.sel }); },
+    abrirMenu: (clave) => despachar({ t: "menu", clave }),
+  };
+
+  const onExigir = (si: boolean) => {
+    despachar({ t: "exigir", si });
+    if (si) anunciar("Se agregó \"Se exige solo cuando\". Elegir una condición para su hueco.");
+    else if (ultimo.current.cuando) emitir({ ...ultimo.current, cuando: null });
+  };
+
+  const arrastre = useArrastre({ modelo, ctx, ultimo, emitir: (r) => emitir(r), despachar, colocar, anunciar, nombre: nombreDe });
+
+  const huecos = op.huecosDe(modelo, raices, modo, exigir);
+  const faltan = op.faltantes(modelo, raices, modo, exigir);
+  const irAlPrimero = () => {
+    const primero = huecos[0]?.ruta ?? [op.raizPrincipal(modo)];
+    despachar({ t: "elegir", ruta: primero });
+    enfocar.current = `[data-hueco="${claveDe(primero)}"]`;
+  };
+
+  // Ctrl o ⌘ + Z deshace mientras el foco no está escribiendo en un campo.
+  const deshacerRef = useRef(deshacer);
+  deshacerRef.current = deshacer;
+  useEffect(() => {
+    const tecla = (e: globalThis.KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.("input, textarea, [contenteditable=true]")) return;
+      if (t && t !== document.body && !raiz.current?.contains(t)) return;
+      e.preventDefault();
+      deshacerRef.current();
+    };
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, []);
+  useEffect(() => {
+    if (!s.nuevo) return;
+    const t = window.setTimeout(() => despachar({ t: "nuevoVisto" }), 260);
+    return () => window.clearTimeout(t);
+  }, [s.nuevo]);
+  useEffect(() => {
+    if (!enfocar.current) return;
+    raiz.current?.querySelector<HTMLElement>(enfocar.current)?.focus();
+    enfocar.current = null;
+  });
+
+  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement;
+    // Alt + flecha arriba o abajo sube o baja el requisito que tiene el foco.
+    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      const el = t.closest<HTMLElement>("[data-camino-req],[data-camino]");
+      const clave = el?.dataset.caminoReq ?? el?.dataset.camino;
+      if (!clave) return;
+      const r = op.moverFila(ultimo.current, camino(clave), e.key === "ArrowUp" ? -1 : 1);
+      if (!r) return;
+      e.preventDefault();
+      emitir(r.raices);
+      const j = Number(r.ruta[r.ruta.length - 1]);
+      const n = listaEn(r.raices, r.ruta.slice(0, -1)).length;
+      despachar({ t: "colocado", destino: claveDe(r.ruta), siguiente: s.sel });
+      anunciar(`Requisito movido al lugar ${j + 1} de ${n}.`);
+      enfocar.current = `[data-camino-req="${claveDe(r.ruta)}"], [data-camino="${claveDe(r.ruta)}"]`;
+      return;
+    }
+    if (e.key === "Escape" && s.sel && !s.menu && !s.ayuda) { despachar({ t: "elegir", ruta: null }); }
+  };
+
+  const destino = s.arrastre?.mover
+    ? "Soltar aquí para quitar la pieza."
+    : s.aviso ?? (s.sel
+      ? nodoEn(raices, s.sel) ? "La pieza que se elija reemplaza a la marcada." : "Se coloca en el hueco elegido."
+      : s.arrastre ? "Un clic la agrega; también se arrastra a un hueco." : "");
+
+  const lienzo: Lienzo = {
+    modelo, ctx, modo, raices, sel: s.sel, nuevo: s.nuevo, menu: s.menu, saliendo: s.saliendo, soloLectura: false, acciones,
+  };
+  const titulo = props.titulo ?? (modo === "restriccion" ? "Armar la regla" : "Armar el cálculo");
+
+  return (
+    <LienzoContexto.Provider value={lienzo}>
+      <div ref={raiz} className="armador-piezas" data-arrastra={s.arrastre?.forma} onKeyDown={teclado} {...arrastre}
+        data-qa-geometry-group="xlsform/armador-piezas" data-qa-geometry-contract="intrinsic">
+        <section className="armador__lienzo vidrio" aria-labelledby={idTitulo} data-qa-geometry-member="">
+          <div className="panel__cab">
+            <h2 id={idTitulo}>{titulo}</h2>
+            <button type="button" className="btn btn--deshacer" title="Deshacer (Ctrl o ⌘ + Z)" disabled={!s.historial.length} onClick={deshacer}>Deshacer</button>
+            {faltan > 0 && (
+              <button type="button" className="chip chip--aviso chip--btn" onClick={irAlPrimero}>
+                {faltan === 1 ? "Falta 1 hueco" : `Faltan ${faltan} huecos`}, ir al primero
+              </button>
+            )}
+          </div>
+          <div className="cuerpo-regla">
+            <div className="lienzo">
+              {modo === "restriccion" ? <LienzoRestriccion exigir={exigir} onExigir={onExigir} /> : <LienzoCalculo nombre={ctx.actual.nombre} />}
+            </div>
+          </div>
+        </section>
+        <Paleta ref={paleta} modelo={modelo} ctx={ctx} buscar={s.buscar} verPreguntas={s.verPreguntas} destino={destino}
+          aviso={!!s.aviso && !s.arrastre} papelera={!!s.arrastre?.mover} ayuda={s.ayuda}
+          onBuscar={(texto) => despachar({ t: "buscar", texto })} onVerPreguntas={() => despachar({ t: "verPreguntas" })}
+          onPieza={(k: ClavePieza) => colocar(modelo.crear(k, ctx))} onPregunta={(n) => colocar(modelo.crearPregunta(n))}
+          onAyuda={(k, boton) => { ayudaAncla.current = boton; despachar({ t: "ayuda", k: s.ayuda === k ? null : k }); }} />
+        <p className="sr" aria-live="polite">{s.anuncio}</p>
+        {s.ayuda && (
+          <Ayuda key={s.ayuda} modelo={modelo} ctx={ctx} k={s.ayuda} ancla={ayudaAncla.current} paleta={paleta}
+            onCerrar={(volver) => { despachar({ t: "ayuda", k: null }); if (volver) ayudaAncla.current?.focus(); }} />
+        )}
+      </div>
+    </LienzoContexto.Provider>
+  );
+}

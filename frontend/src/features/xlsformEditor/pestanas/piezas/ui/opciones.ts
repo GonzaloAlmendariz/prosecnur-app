@@ -1,0 +1,110 @@
+// Rótulos y opciones de los controles de cada pieza (port de OPS, AOPS, FFECHA, CLASES, GLIFO, TONO y de los filtros
+// de preguntas de `pieza()` en el prototipo). Las preguntas se muestran por su enunciado; el nombre queda de apoyo.
+import type { ClaseParte, ContextoArmador, Nodo, PreguntaArmador } from "../tipos";
+
+export type Opcion = { valor: string; rotulo: string; pregunta?: { tipo: string; nombre: string } };
+
+export const OPS: Opcion[] = [
+  { valor: "=", rotulo: "es igual a" }, { valor: "!=", rotulo: "es distinta de" },
+  { valor: ">", rotulo: "es mayor que" }, { valor: ">=", rotulo: "es mayor o igual que" },
+  { valor: "<", rotulo: "es menor que" }, { valor: "<=", rotulo: "es menor o igual que" },
+];
+export const AOPS: Opcion[] = [
+  { valor: "+", rotulo: "más" }, { valor: "-", rotulo: "menos" }, { valor: "*", rotulo: "por" },
+  { valor: "div", rotulo: "dividido entre" }, { valor: "mod", rotulo: "el resto de dividir entre" },
+];
+export const FFECHA: Opcion[] = [
+  { valor: "%d/%m/%Y", rotulo: "día/mes/año" }, { valor: "%Y", rotulo: "año" }, { valor: "%m", rotulo: "mes" },
+  { valor: "%d", rotulo: "día" }, { valor: "%H:%M", rotulo: "hora" },
+];
+export const CLASES: Record<ClaseParte, string> = {
+  dig: "dígitos", dig19: "dígitos del 1 al 9", mayus: "letras mayúsculas", minus: "letras minúsculas",
+  letra: "letras", espacio: "letras o espacios", fijo: "el texto", correo: "un correo completo",
+};
+export const OPCIONES_CLASE: Opcion[] = (Object.keys(CLASES) as ClaseParte[]).map((k) => ({ valor: k, rotulo: CLASES[k] }));
+export const CANTIDAD: Opcion[] = [
+  { valor: "exacto", rotulo: "exactamente" }, { valor: "min", rotulo: "al menos" }, { valor: "entre", rotulo: "de" },
+];
+
+const GLIFO: Record<string, string> = {
+  datetime: "◷", integer: "#", decimal: "1.5", text: "Aa", select_multiple: "✓", select_one: "◉", date: "▦",
+  calculate: "fx", calc: "fx",
+};
+const TONO: Record<string, string> = {
+  datetime: "fecha", integer: "numero", decimal: "numero", text: "texto", select_one: "opciones",
+  select_multiple: "opciones", date: "fecha", calculate: "calculo", calc: "calculo",
+};
+export const glifo = (tipo: string): string => GLIFO[tipo] ?? "○";
+export const tonoTipo = (tipo: string): string => `var(--pulso-tipo-${TONO[tipo] ?? "seccion"})`;
+
+export const sinTildes = (t: string): string => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+export function preguntaDe(ctx: ContextoArmador, nombre: string | null | undefined): PreguntaArmador | undefined {
+  if (!nombre) return undefined;
+  return nombre === ctx.actual.nombre ? ctx.actual : ctx.preguntas.find((p) => p.nombre === nombre);
+}
+
+const comoOpcion = (p: PreguntaArmador): Opcion => ({ valor: p.nombre, rotulo: p.enunciado || p.nombre, pregunta: { tipo: p.tipo, nombre: p.nombre } });
+export const opcionesPregunta = (ctx: ContextoArmador, filtro: (p: PreguntaArmador) => boolean): Opcion[] =>
+  ctx.preguntas.filter(filtro).map(comoOpcion);
+
+export function opcionesDeLista(ctx: ContextoArmador, p: PreguntaArmador | undefined): Opcion[] {
+  if (!p?.lista) return [];
+  return ctx.opcionesDe(p.lista).map((o) => ({ valor: o.nombre, rotulo: o.rotulo || o.nombre }));
+}
+
+/** Opciones de las categorías de una pieza: las de su primera pregunta o, en Restricciones, las de la actual. */
+export function opcionesDeNodo(n: Nodo, ctx: ContextoArmador): Opcion[] {
+  const p = n.p1 ?? n.ps?.[0];
+  if (p) return opcionesDeLista(ctx, preguntaDe(ctx, p));
+  return ctx.modo === "restriccion" ? opcionesDeLista(ctx, ctx.actual) : [];
+}
+
+const esFecha = (p: PreguntaArmador) => p.tipo === "date" || p.tipo === "datetime";
+const esSeleccion = (p: PreguntaArmador) => p.tipo === "select_one" || p.tipo === "select_multiple";
+const esNumero = (p: PreguntaArmador) => p.tipo === "integer" || p.tipo === "decimal";
+
+/** Opciones de un selector simple `@campo`. */
+export function opcionesCampo(campo: string, n: Nodo, ctx: ContextoArmador): Opcion[] {
+  switch (campo) {
+    case "op": return OPS;
+    case "aop": return AOPS;
+    case "ff": return FFECHA;
+    case "id": return opcionesPregunta(ctx, () => true);
+    case "pm": return opcionesPregunta(ctx, (p) => p.tipo === "select_multiple");
+    case "pc": return opcionesPregunta(ctx, (p) => p.tipo === "calculate" || p.tipo === "calc" || p.tipo === "select_one");
+    case "pr": return opcionesPregunta(ctx, (p) => !!p.repeticion);
+    case "pf": return opcionesPregunta(ctx, esFecha);
+    case "p1": return opcionesPregunta(ctx, esSeleccion);
+    case "rep": return Object.entries(ctx.repeticiones).map(([valor, rotulo]) => ({ valor, rotulo }));
+    case "opcion": return opcionesDeLista(ctx, ctx.actual);
+    case "opm": return opcionesDeLista(ctx, preguntaDe(ctx, n.pm));
+    default: return [];
+  }
+}
+
+/** Opciones de un selector de varias `@ps` según la pieza. */
+export function opcionesPreguntas(n: Nodo, ctx: ContextoArmador): Opcion[] {
+  const actual = ctx.modo === "restriccion" ? ctx.actual : null;
+  if (n.k === "sumaIgual") return opcionesPregunta(ctx, (p) => p.nombre !== actual?.nombre && esNumero(p));
+  if (n.k === "distinta") {
+    return opcionesPregunta(ctx, (p) => p.nombre !== actual?.nombre && p.tipo === actual?.tipo && (actual.tipo !== "select_one" || p.lista === actual.lista));
+  }
+  const primera = preguntaDe(ctx, n.ps?.[0]);
+  return opcionesPregunta(ctx, (p) => p.tipo === "select_one" && (!primera || (n.ps ?? []).includes(p.nombre) || p.lista === primera.lista));
+}
+
+/** Texto del disparador de un selector de varias. */
+export function resumenVarias(opciones: Opcion[], valores: string[], union: string): string {
+  const elegidas = opciones.filter((o) => valores.includes(o.valor));
+  if (!elegidas.length) return "Elegir";
+  if (opciones[0]?.pregunta && elegidas.length > 1) return `${elegidas[0].rotulo} y ${elegidas.length - 1} más`;
+  return elegidas.map((o) => o.rotulo).join(union);
+}
+
+/** Nombre con que se anuncia una pieza: la pregunta por su enunciado, el resto por su nombre corto. */
+export function nombrePieza(n: Nodo | null | undefined, ctx: ContextoArmador, nombreCorto: (n: Nodo) => string): string {
+  if (!n) return "";
+  if (n.k === "preg") return preguntaDe(ctx, n.id)?.enunciado ?? n.id ?? "";
+  return nombreCorto(n);
+}
