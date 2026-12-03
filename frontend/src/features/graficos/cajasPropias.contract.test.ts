@@ -37,7 +37,7 @@ const SNAPSHOT: Record<string, number> = {
   "compartir/compartir.css": 2,
   "estilo/coloresPendientes.css": 1,
   "estilo/coloresRespuestas.css": 3,
-  "estilo/estilo.css": 19,
+  "estilo/estilo.css": 17,
   "estiloInforme/casos.css": 1,
   "estiloInforme/estiloInforme.css": 6,
   "graficadorPicker.css": 5,
