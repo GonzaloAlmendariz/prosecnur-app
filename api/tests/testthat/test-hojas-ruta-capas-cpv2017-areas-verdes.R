@@ -110,3 +110,21 @@ test_that("la hoja de zona dibuja las areas verdes y las nombra en la leyenda", 
   expect_gt(dibujadas, 0L)
   expect_match(paste(pdftools::pdf_text(out), collapse = "\n"), "Parque, plaza o agua", fixed = TRUE)
 })
+
+test_that("los contornos distritales del pais cubren los distritos de los centros poblados", {
+  m <- jsonlite::read_json(file.path(dirname(hojas_ruta_centros_poblados_manifest_path()), "cartografia_contornos_distritos_peru.json"))
+  expect_equal(m$license, "CC BY 3.0 IGO")
+  expect_equal(m$packaged_departments, 25L)
+  dir <- .hojas_ruta_inst_path("hojas_ruta", "contornos_distritos")
+  ub <- unlist(lapply(list.files(dir, full.names = TRUE), function(f) {
+    j <- jsonlite::fromJSON(hojas_ruta_contornos_distritos_json(sub("[.]json[.]gz$", "", basename(f))), simplifyVector = FALSE)
+    vapply(j$features, function(x) x$properties$ubigeo, "")
+  }))
+  expect_equal(length(ub), m$packaged_districts)
+  cp <- names(jsonlite::read_json(hojas_ruta_centros_poblados_manifest_path())$counts_by_district)
+  # Excepcion conocida (2026-12-03): Junin, Satipo. El CPV 2017 separa 120604 y 120606;
+  # la capa del IGN los trae como un area unica 120699. Sus centros poblados se listan
+  # igual; solo no tienen contorno propio.
+  expect_setequal(setdiff(cp, ub), c("120604", "120606"))
+  expect_equal(hojas_ruta_contornos_distritos_json("99"), "")
+})
