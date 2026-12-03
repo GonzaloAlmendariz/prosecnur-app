@@ -37,7 +37,8 @@ describe("estructura de la plantilla", () => {
     estructuraDePlantilla(plantillaPorId(id)!, leido).map((f) => f.nombre);
 
   it("sin leer el cuestionario, secciones y preguntas van sin número", () => {
-    expect(nombres("acnur", null)).toEqual(["Portada", "Ficha técnica", "Índice", "Secciones", "Preguntas"]);
+    // H8 de la re-QA del formato: el motor ACNUR titula el índice "Contenido".
+    expect(nombres("acnur", null)).toEqual(["Portada", "Ficha técnica", "Contenido", "Secciones", "Preguntas"]);
     expect(nombres("acnur-territorial", null)).toContain("Mapas de cobertura");
     expect(nombres("blanco", null)).toEqual(["Portada", "Índice"]);
   });

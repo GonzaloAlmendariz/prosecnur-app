@@ -11,11 +11,19 @@ export type LaminaEjemplo = { tipo: TipoLaminaEjemplo; rotulo: string };
 
 export type RasgoPlantilla = { clave: string; rotulo: string; valor: string };
 
+/**
+ * Cómo se llama el índice en el informe de la plantilla: el motor ACNUR lo titula "Contenido" (graficos_acnur_report.R);
+ * los demás, "Índice". H8 de la re-QA del formato (2026-12-03): la estructura decía "Índice" con la plantilla ACNUR.
+ */
+export function nombreDelIndice(p: PlantillaInforme): string {
+  return p.config.profile_id === "acnur_kobo_cruncher_plus" ? "Contenido" : "Índice";
+}
+
 /** Las láminas tipo que arma la plantilla, en el orden en que aparecen en el informe. */
 export function laminasDeEjemplo(p: PlantillaInforme): LaminaEjemplo[] {
   const fijas: LaminaEjemplo[] = [
     { tipo: "portada", rotulo: "Portada" },
-    { tipo: "indice", rotulo: "Índice" },
+    { tipo: "indice", rotulo: nombreDelIndice(p) },
   ];
   if (p.enBlanco) return fijas;
   const mapas: LaminaEjemplo[] = p.config.include_coverage_maps === true ? [{ tipo: "mapa", rotulo: "Mapa de cobertura" }] : [];
@@ -48,11 +56,11 @@ const cuenta = (n: number, uno: string, varios: string) => `${n.toLocaleString("
  * llevan su número; sin leerlo, sólo su regla.
  */
 export function estructuraDePlantilla(p: PlantillaInforme, leido: { secciones: number; preguntas: number } | null): FilaEstructura[] {
-  if (p.enBlanco) return [{ clave: "portada", nombre: "Portada" }, { clave: "indice", nombre: "Índice" }];
+  if (p.enBlanco) return [{ clave: "portada", nombre: "Portada" }, { clave: "indice", nombre: nombreDelIndice(p) }];
   return [
     { clave: "portada", nombre: "Portada" },
     { clave: "ficha", nombre: "Ficha técnica" },
-    { clave: "indice", nombre: "Índice" },
+    { clave: "indice", nombre: nombreDelIndice(p) },
     ...(p.config.include_coverage_maps === true ? [{ clave: "mapa", nombre: "Mapas de cobertura" }] : []),
     { clave: "secciones", nombre: leido ? cuenta(leido.secciones, "sección", "secciones") : "Secciones", detalle: "una por bloque del cuestionario" },
     { clave: "preguntas", nombre: leido ? cuenta(leido.preguntas, "pregunta", "preguntas") : "Preguntas", detalle: "un gráfico por pregunta", esPregunta: true },
