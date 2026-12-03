@@ -1,4 +1,4 @@
-// «Así se lee la lógica» (L36 · D-L36-20): contrato del cliente, agrupación por pregunta y los tres estados.
+// «Instrucciones impresas» (L36 · D-L36-20): contrato del cliente, agrupación por pregunta y los tres estados.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { normalizeLogicaImpresa, type InstruccionImpresa } from "../../../api/xlsformImpreso";

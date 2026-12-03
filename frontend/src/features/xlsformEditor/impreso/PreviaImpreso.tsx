@@ -74,7 +74,7 @@ export function PreviaImpreso({ previa, vieja, motivo, onGenerar, onLectura, est
           getOptionValue={(o) => o.id}
           onValueChange={onLectura}
           className="pulso-segmented pulso-xf-imp-lectura"
-          aria-label="Cómo leer la previa"
+          aria-label="Formato de la previa"
           getOptionProps={() => ({ disabled: ocupada })}
         >
           {(o) => o.rotulo}

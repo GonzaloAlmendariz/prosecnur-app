@@ -703,7 +703,7 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-/* L36 · D-L36-20 — «Así se lee la lógica»: la lógica tal como irá al papel. */
+/* L36 · D-L36-20 — «Instrucciones impresas»: cada salto y condición con el texto que irá al papel. */
 .pulso-xf-imp-logica-lista {
   display: flex;
   flex-direction: column;

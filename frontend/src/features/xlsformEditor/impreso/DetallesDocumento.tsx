@@ -73,8 +73,8 @@ const ANCHO_MATRICES: readonly OpcionTarjeta<"full" | "column">[] = [
 ];
 
 const LOGICA: readonly OpcionTarjeta<"saltos" | "condiciones">[] = [
-  { valor: "saltos", icono: Route, titulo: "Saltos", detalle: 'Instrucciones en las opciones — "Salto a la 15".' },
-  { valor: "condiciones", icono: GitBranch, titulo: "Condiciones", detalle: 'Apertura antes de la pregunta — "En caso…".' },
+  { valor: "saltos", icono: Route, titulo: "Saltos", detalle: 'En la opción: "pase a la pregunta 26".' },
+  { valor: "condiciones", icono: GitBranch, titulo: "Condiciones", detalle: 'Antes de la pregunta: "Filtro: aplique solo si…".' },
 ];
 
 export function DetalleFormato({ estado, actualizar, tituloDelFormulario }: {
@@ -85,7 +85,7 @@ export function DetalleFormato({ estado, actualizar, tituloDelFormulario }: {
 }) {
   return (
     <>
-      <TarjetaImpreso id="imp-titulo" titulo="Portada" ayuda="Lo que abre la primera página: título, institución y periodo.">
+      <TarjetaImpreso id="imp-titulo" titulo="Portada" ayuda="Título, institución y periodo de la primera página.">
         <PulsoField label="Título impreso" hint={tituloDelFormulario ? `Si lo dejas vacío se imprime "${tituloDelFormulario}".` : "Si lo dejas vacío se imprime el título del formulario."}>
           <PulsoInput
             value={estado.documentTitle}
@@ -110,10 +110,10 @@ export function DetalleFormato({ estado, actualizar, tituloDelFormulario }: {
           onCambiar={(v) => actualizar({ controlBlock: v })}
         />
       </TarjetaImpreso>
-      <TarjetaImpreso id="imp-columnas" titulo="Columnas" ayuda="Cómo se reparte el cuestionario en la página.">
+      <TarjetaImpreso id="imp-columnas" titulo="Columnas">
         <Opciones etiqueta="Columnas" valor={estado.columns} opciones={COLUMNAS} onElegir={(columns) => actualizar({ columns })} />
       </TarjetaImpreso>
-      <TarjetaImpreso id="imp-cabecera" titulo="Cabecera" ayuda="Lo que se repite arriba de cada página.">
+      <TarjetaImpreso id="imp-cabecera" titulo="Cabecera" ayuda="Se repite arriba de cada página.">
         <InterruptorImpreso
           activo={estado.showQuestionnaireNumber}
           titulo="Número de cuestionario"
@@ -143,7 +143,7 @@ export function DetalleLogica({ estado, actualizar, consentimiento, plano }: {
   const valorConsent = consentimiento.some((q) => q.name === estado.consentVar) ? estado.consentVar : "";
   return (
     <>
-      <TarjetaImpreso id="imp-logica" titulo="Cómo se escribe la lógica" ayuda="Los saltos y condiciones del formulario, en papel.">
+      <TarjetaImpreso id="imp-logica" titulo="Formato de la lógica">
         <Opciones etiqueta="Lógica" valor={estado.logicLanguage} opciones={LOGICA} onElegir={(logicLanguage) => actualizar({ logicLanguage })} />
       </TarjetaImpreso>
       <TarjetaImpreso

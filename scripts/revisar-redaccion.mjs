@@ -40,10 +40,14 @@ export const REGLAS = [
   { id: 'rotulo-ver-como', patron: /["'`>]\s*Ver como [a-záéíóúñ]+/u, soloCadenas: true, mensaje: 'Rótulo "Ver como …": es la paráfrasis de lo que hace. Usar el nombre del objeto, por ejemplo "Vista previa".' },
   // Gonzalo, 2026-12-03: "decir 'Así queda' no solo es de mal gusto, es signo de AI slop". La previa de un
   // documento se llama "Vista previa"; tampoco "Así se verá", "Así lo verá" ni "Así se ve".
-  { id: 'rotulo-asi-queda', patron: /(?:^|["'`>])\s*As[ií] (?:queda|quedar[aá]|se ve|se ver[aá]|lo ver[aá]|luce)(?!\p{L})/u, soloCadenas: true, mensaje: 'Rótulo "Así queda": nombrar el objeto, por ejemplo "Vista previa".' },
+  { id: 'rotulo-asi-queda', patron: /(?:^|["'`>])\s*As[ií] (?:queda|quedar[aá]|se ve|se ver[aá]|lo ver[aá]|luce|se lee)(?!\p{L})/u, soloCadenas: true, mensaje: 'Rótulo "Así queda": nombrar el objeto, por ejemplo "Vista previa".' },
   // Gonzalo, 2026-12-03, sobre columnas rotuladas "Así no" y "Así sí": "¿no sería correcto e incorrecto? Otra
   // vez AI slop". Lo que está bien o mal se rotula "Correcto" e "Incorrecto".
   { id: 'rotulo-asi-si-no', patron: /(?:^|["'`>])\s*As[ií] (?:s[ií]|no)\s*(?:$|["'`<])/u, soloCadenas: true, mensaje: 'Rótulo "Así sí" o "Así no": usar "Correcto" e "Incorrecto".' },
+  // Gonzalo, 2026-12-03, sobre "Así se lee la lógica" y "13 instrucciones, tal como irán al papel": "redacción AI
+  // slop en presentación y en módulo". Un rótulo "Cómo se …" es la paráfrasis de lo que hace; "tal como irá…" es relleno.
+  { id: 'rotulo-como-se', patron: /["'`>]\s*C[oó]mo se [a-záéíóúñ]+(?: [a-záéíóúñ]+){0,6}\s*["'`<.]/u, soloCadenas: true, mensaje: 'Rótulo "Cómo se …": nombrar el objeto con un sustantivo, por ejemplo "Formato de la lógica".' },
+  { id: 'tal-como-ira', patron: /\btal como (?:ir[aá]n?|quedar[aá]n?|se ver[aá]n?|saldr[aá]n?)\b/iu, soloCadenas: true, mensaje: 'Relleno "tal como irá …": decir el dato y nada más.' },
   { id: 'cliche', patron: /\bno es (?:solo |sólo )?(?:un|una|el|la) [^.,;]{3,40}[,;:] (?:es|sino)\b/iu, mensaje: 'Fórmula "no es X, es Y".' },
   { id: 'plataforma-supuesta', patron: /\b(?:reportad[oa]s?|registrad[oa]s?) en Kobo\b/iu, soloCadenas: true, mensaje: 'No suponer la plataforma: "plataforma" o "reportado en campo".' },
   { id: 'concordancia', patron: /["'`>]\s*1 (?:aulas|encuestas|respuestas|casos|filas|bases|preguntas|secciones|unidades)\b/iu, mensaje: 'Concordancia de número con 1.' },

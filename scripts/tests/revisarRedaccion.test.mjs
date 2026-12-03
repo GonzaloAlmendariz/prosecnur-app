@@ -92,3 +92,12 @@ test('marca "Así no" y "Así sí" como rótulo, y deja pasar "Correcto" y una f
   assert.deepEqual(reglas('Errores.tsx', '<b className="ok">Correcto</b>'), [])
   assert.deepEqual(reglas('Errores.tsx', '<p>Así no se escribe una condición</p>'), [])
 })
+
+// Gonzalo, 2026-12-03: "Así se lee la lógica", "Cómo se escribe la lógica" y "tal como irán al papel" son AI slop.
+test('marca "Así se lee", los rótulos "Cómo se …" y el relleno "tal como irá", y deja pasar los nombres', () => {
+  assert.deepEqual(reglas('Logica.tsx', '<Tarjeta titulo="Así se lee la lógica" />'), ['rotulo-asi-queda'])
+  assert.deepEqual(reglas('Logica.tsx', '<Tarjeta titulo="Cómo se escribe la lógica" />'), ['rotulo-como-se'])
+  assert.deepEqual(reglas('Logica.tsx', '<p>13 instrucciones, tal como irán al papel.</p>'), ['tal-como-ira'])
+  assert.deepEqual(reglas('Logica.tsx', '<Tarjeta titulo="Instrucciones impresas" ayuda="13 instrucciones" />'), [])
+  assert.deepEqual(reglas('Logica.tsx', '<Tarjeta titulo="Formato de la lógica" />'), [])
+})

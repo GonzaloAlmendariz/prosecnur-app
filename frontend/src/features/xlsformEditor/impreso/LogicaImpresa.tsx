@@ -1,4 +1,4 @@
-// «Así se lee la lógica» en Impreso › Lógica (L36 · D-L36-20): cada condición, salto y salida tal como irá al
+// «Instrucciones impresas» en Impreso › Lógica (L36 · D-L36-20): cada condición, salto y salida tal como irá al
 // papel, pregunta por pregunta, más los avisos de lógica del motor. Sale del mismo modelo que dibujan el Word y el
 // PDF, así que se lee antes de imprimir lo que se imprimirá. Se vuelve a pedir tras una espera cuando cambian el
 // formulario o las opciones.
@@ -90,8 +90,8 @@ export function LogicaImpresa({ workbook, opciones }: {
   return (
     <TarjetaImpreso
       id="imp-logica-impresa"
-      titulo="Así se lee la lógica"
-      ayuda={n === null ? "Cada condición y salto, tal como irá al papel." : `${n} ${n === 1 ? "instrucción" : "instrucciones"}, tal como irán al papel.`}
+      titulo="Instrucciones impresas"
+      ayuda={n === null ? undefined : `${n} ${n === 1 ? "instrucción" : "instrucciones"}`}
     >
       <ListaLogicaImpresa estado={estado} />
     </TarjetaImpreso>
