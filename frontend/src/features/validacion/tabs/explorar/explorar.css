@@ -1431,8 +1431,9 @@
     display: none;
   }
 }
-/* Con el ícono, el título "Preguntas" se parte dentro de la palabra: hasta 1500 px de mesa va sin ícono,
-   y el título no se parte nunca (si no cabe, termina en puntos suspensivos). */
+/* Con el ícono, el título "Preguntas" se parte dentro de la palabra: hasta 1500 px de mesa va sin ícono. El título
+   baja de renglón solo entre palabras y usa las líneas que necesite ("Encuesta y Centro de Emergencia Mujer y Familia
+   (CEM)", ADR 0157): no se corta. */
 @container mesa-pestana (max-width: 1499px) {
   .pulso-panel-de-mesa--preguntas .pulso-panel-de-mesa-tesela {
     display: none;
@@ -1440,11 +1441,11 @@
 }
 .pulso-panel-de-mesa--preguntas .pulso-panel-de-mesa-titulo {
   display: block;
-  overflow: hidden;
+  overflow: visible;
+  -webkit-line-clamp: unset;
   overflow-wrap: normal;
   word-break: normal;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 .vx-lupa.is-activa {
   background: var(--module-accent-soft, var(--pulso-primary-soft));

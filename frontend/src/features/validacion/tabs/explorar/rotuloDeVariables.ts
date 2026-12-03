@@ -14,6 +14,7 @@ export function rotuloDeVariables(n: number | null): "variable" | "variables" {
  */
 export function tituloDeLaLista(grupoRepetido: string | null, conEncuesta = false): string {
   if (!grupoRepetido) return "Variables";
-  // Corto: el panel de la lista es angosto y "Variables de la encuesta y de …" se cortaba.
-  return conEncuesta ? `Encuesta y ${grupoRepetido}` : `Variables de ${grupoRepetido}`;
+  // Corto: el panel de la lista es angosto y un nombre de servicio largo ("Centro de Emergencia Mujer y Familia
+  // (CEM)") la llenaba; el servicio se lee entero en la barra "Servicio analizado", junto a la lista.
+  return conEncuesta ? "Encuesta y servicio" : `Variables de ${grupoRepetido}`;
 }
