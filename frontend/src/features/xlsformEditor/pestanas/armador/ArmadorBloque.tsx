@@ -69,6 +69,17 @@ export function ArmadorBloque({ bloque: b, indice, total, onCambiar, onMover, on
           {b.modo === "entre" && <>de {num("min", "Mínimo de dígitos")} a {num("max", "Máximo de dígitos")} dígitos</>}
           {b.modo === "mas" && <>dígitos</>}
           {b.modo === "rango" && <>un número de {num("desde", "Desde")} a {num("hasta", "Hasta")}</>}
+          {b.modo !== "rango" && (
+            <select
+              className="xfa-bloque__sel"
+              value={b.sinCero ? "1-9" : "0-9"}
+              aria-label="Dígitos que acepta"
+              onChange={(e) => onCambiar({ sinCero: e.target.value === "1-9" })}
+            >
+              <option value="0-9">del 0 al 9</option>
+              <option value="1-9">del 1 al 9</option>
+            </select>
+          )}
           {modo([["exacto", "cantidad fija"], ["entre", "cantidad variable"], ["mas", "uno o más"], ["rango", "número en rango"]], "Forma de los dígitos")}
         </>
       );

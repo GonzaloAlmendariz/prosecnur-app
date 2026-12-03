@@ -254,12 +254,18 @@ function prefijoYClase(sec: Nodo[]): Frase | null {
   return [v(`"${prefijo}"`), t("y luego"), ...veces(ult, singular, plural, femenino)];
 }
 
+/** [1-9]: los dígitos sin el cero. No son los diez dígitos, así que la clase no tiene nombre; se lee "dígitos del 1 al 9". */
+function esUnoANueve(a: Atomo): a is Extract<Atomo, { tipo: "clase" }> {
+  return a.tipo === "clase" && !a.negada && a.chars.length === 9 && [..."123456789"].every((d) => a.chars.includes(d));
+}
+const UNO_A_NUEVE: [string, string] = ["dígito del 1 al 9", "dígitos del 1 al 9"];
+
 /** «2 letras mayúsculas y 4 dígitos»: partes de largo fijo, todas clases con nombre. */
 function porPartes(sec: Nodo[]): Frase | null {
   const partes: { a: Extract<Atomo, { tipo: "clase" }>; n: number }[] = [];
   for (const n of sec) {
     const a = n.atomo;
-    if (a.tipo !== "clase" || !a.nombre || a.negada || n.min !== n.max || !Number.isFinite(n.max)) return null;
+    if (a.tipo !== "clase" || !(a.nombre || esUnoANueve(a)) || a.negada || n.min !== n.max || !Number.isFinite(n.max)) return null;
     const previa = partes[partes.length - 1];
     if (previa && previa.a.chars.join("") === a.chars.join("")) previa.n += n.min;
     else partes.push({ a, n: n.min });
@@ -267,7 +273,7 @@ function porPartes(sec: Nodo[]): Frase | null {
   if (partes.length < 2) return null;
   return enumerarFrases(
     partes.map(({ a, n }) => {
-      const [singular, plural] = nombres(a);
+      const [singular, plural] = esUnoANueve(a) ? UNO_A_NUEVE : nombres(a);
       return [cantidad(String(n), singular, plural)];
     }),
   );
@@ -323,6 +329,8 @@ export function leerPatron(patron: string): Frase | null {
   }
   // Una sola clase repetida: «8 dígitos», «de 2 a 4 letras», «solo números», «sin números» ([^0-9]*).
   const unica = alts.length === 1 && alts[0]!.length === 1 ? alts[0]![0]! : null;
+  // "4 dígitos del 1 al 9". Un [1-9] suelto sigue leyéndose como "un número de 1 a 9".
+  if (unica && esUnoANueve(unica.atomo) && unica.min > 1) return veces(unica, ...UNO_A_NUEVE);
   if (unica && unica.atomo.tipo === "clase" && unica.atomo.nombre) {
     const nombre = unica.atomo.nombre;
     if (unica.atomo.negada) return unica.min === 0 && !Number.isFinite(unica.max) ? [t("sin"), t(PLURAL_LIBRE[nombre])] : null;

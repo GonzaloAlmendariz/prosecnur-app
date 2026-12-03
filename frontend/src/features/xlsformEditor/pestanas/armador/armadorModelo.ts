@@ -23,6 +23,8 @@ export type Bloque = {
   texto: string;
   /** Opciones de «Uno de estos», separadas por comas. */
   opciones: string;
+  /** Solo en "digitos": del 1 al 9, sin el cero ([1-9]). Un número de afiliación como ABC1234 no lleva ceros. */
+  sinCero?: boolean;
   /** Nombre de lo que mide un rango («una hora»): da el motivo «24 no es una hora». */
   rotulo?: string;
   /** Solo en «avanzado»: el fragmento tal cual, su nombre y un ejemplo válido. */
@@ -173,8 +175,11 @@ export function bloqueRegex(b: Bloque): string {
   switch (b.tipo) {
     case "digitos":
       if (b.modo === "rango") return rangoRegex(b.desde, b.hasta);
-      if (b.modo === "mas") return "[0-9]+";
-      return "[0-9]" + (b.modo === "entre" ? repeticion(b.min, Math.max(b.min, b.max)) : repeticion(b.n, b.n));
+    {
+      const d = b.sinCero ? "[1-9]" : "[0-9]";
+      if (b.modo === "mas") return `${d}+`;
+      return d + (b.modo === "entre" ? repeticion(b.min, Math.max(b.min, b.max)) : repeticion(b.n, b.n));
+    }
     case "letras":
       return LETRA_CLASE[b.clase] + (b.modo === "mas" ? "+" : b.modo === "entre" ? repeticion(b.min, Math.max(b.min, b.max)) : repeticion(b.n, b.n));
     case "fijo":
@@ -343,10 +348,10 @@ export function bloquesDesdePatron(cuerpo: string): { formato: string | null; bl
       }
       if (hallado) continue;
     }
-    if (tk.atomo === "[0-9]") {
+    if (tk.atomo === "[0-9]" || (tk.atomo === "[1-9]" && tk.cuant !== "")) {
       const c = cantidadDe(tk.cuant);
       if (!c) return null;
-      empujar(nuevoBloque("digitos", c), unido(1));
+      empujar(nuevoBloque("digitos", { ...c, ...(tk.atomo === "[1-9]" ? { sinCero: true } : {}) }), unido(1));
       j++;
       continue;
     }
@@ -418,8 +423,11 @@ export function nombreBloque(b: Bloque): string {
   switch (b.tipo) {
     case "digitos":
       if (b.modo === "rango") return `un número de ${pad(Math.min(b.desde, b.hasta), anchoRango(b))} a ${pad(Math.max(b.desde, b.hasta), anchoRango(b))}`;
-      if (b.modo === "mas") return "dígitos";
-      return b.modo === "entre" ? `de ${b.min} a ${Math.max(b.min, b.max)} dígitos` : plural(b.n, "dígito", "dígitos");
+    {
+      const sin = b.sinCero ? " del 1 al 9" : "";
+      if (b.modo === "mas") return `dígitos${sin}`;
+      return (b.modo === "entre" ? `de ${b.min} a ${Math.max(b.min, b.max)} dígitos` : plural(b.n, "dígito", "dígitos")) + sin;
+    }
     case "letras": {
       const [s, p] = CLASE_NOMBRE[b.clase];
       return b.modo === "mas" ? p : b.modo === "entre" ? `de ${b.min} a ${Math.max(b.min, b.max)} ${p}` : plural(b.n, s, p);
@@ -471,7 +479,7 @@ function ejemploBloque(b: Bloque): string {
         return pad(lo + Math.round((hi - lo) * 0.35), anchoRango(b));
       }
       const n = b.modo === "entre" ? b.min : b.modo === "mas" ? 4 : b.n;
-      return "8765432109".repeat(4).slice(0, n);
+      return (b.sinCero ? "876543219" : "8765432109").repeat(4).slice(0, n);
     }
     case "letras": {
       if (b.modo === "mas") return { espacios: "María José", tildes: "Jesús", mayus: "ANA", minus: "ana", ambas: "Ana" }[b.clase];
@@ -535,6 +543,11 @@ function diagnostico(b: Bloque, i: number, resto: string): Diagnostico {
     const corrida = (resto.match(/^\d*/) ?? [""])[0]!.length;
     // Un espacio entre las cifras no es «faltan dígitos»: «4587 1236» trae los ocho, con un espacio en medio.
     if (/\s/.test(resto[corrida] ?? "")) return { parcial: corrida, largo: 1, motivo: "tiene un espacio" };
+    if (b.sinCero) {
+      const tope = b.modo === "exacto" ? b.n : b.modo === "entre" ? Math.max(b.min, b.max) : Infinity;
+      const cero = resto.slice(0, Math.min(corrida, tope)).indexOf("0");
+      if (cero >= 0) return { parcial: cero, largo: 1, motivo: "el 0 no va: los dígitos son del 1 al 9" };
+    }
     const min = b.modo === "entre" ? b.min : b.modo === "mas" ? 1 : b.n;
     if (corrida > 0 && corrida < min) {
       const final = corrida === resto.length;

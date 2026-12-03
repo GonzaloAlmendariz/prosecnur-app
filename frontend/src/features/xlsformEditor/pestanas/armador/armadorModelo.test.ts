@@ -174,3 +174,31 @@ describe("armador · mensaje sugerido", () => {
     expect(mensajeSugeridoDe(". > 0")).toBeNull();
   });
 });
+
+// Actividad de la capacitación (2026-12-04): número de afiliación de tres letras mayúsculas y cuatro dígitos del 1 al 9,
+// como ABC1234. Mata: una pieza "Dígitos" que solo sabe del 0 al 9 y obliga a pasar por "Avanzado".
+describe("armador: dígitos del 1 al 9", () => {
+  const afiliacion = () => [nuevoBloque("letras", { n: 3, clase: "mayus" }), nuevoBloque("digitos", { n: 4, sinCero: true })];
+
+  test("se arma solo con piezas y escribe [1-9]", () => {
+    expect(constraintDe(cuerpoRegex(afiliacion()))).toBe("regex(., '^[A-Z]{3}[1-9]{4}$')");
+  });
+
+  test("al abrir la expresión vuelve como piezas, con su frase y su mensaje", () => {
+    const leido = bloquesDesdePatron(cuerpoDeConstraint("regex(., '^[A-Z]{3}[1-9]{4}$')")!);
+    expect(leido?.bloques.map((b) => [b.tipo, b.n, Boolean(b.sinCero)])).toEqual([["letras", 3, false], ["digitos", 4, true]]);
+    expect(textoDePiezas(lecturaDe(leido!.bloques)!)).toMatch(/^(3|tres) letras mayúsculas y (4|cuatro) dígitos del 1 al 9$/i);
+    expect(mensajeSugeridoDe("regex(., '^[A-Z]{3}[1-9]{4}$')")).toMatch(/^Escribe la respuesta como [A-Z]{3}[1-9]{4}\.$/);
+  });
+
+  test("probar acepta ABC1234 y rechaza un cero con su causa", () => {
+    expect(probar(afiliacion(), "ABC1234").ok).toBe(true);
+    const cero = probar(afiliacion(), "ABC1204");
+    expect(cero.ok).toBe(false);
+    if (!cero.ok) expect(cero.motivo).toBe("el 0 no va: los dígitos son del 1 al 9");
+  });
+
+  test("un [1-9] suelto sigue siendo un número de 1 a 9", () => {
+    expect(bloquesDesdePatron("[1-9]")?.bloques.map((b) => b.modo)).toEqual(["rango"]);
+  });
+});
