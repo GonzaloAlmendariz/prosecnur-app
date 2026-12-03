@@ -217,17 +217,17 @@ collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expec
              details = list(expected = if (is.na(esperada)) NULL else esperada, current = actual$revision))
   }
   problemas <- list()
-  nuevo <- actual
+  config_nueva <- actual
   if (!is.null(libro)) {
     l <- .mtf_txt(libro)
-    if (l %in% .MTS_LIBROS) nuevo$libro <- l
+    if (l %in% .MTS_LIBROS) config_nueva$libro <- l
     else problemas[[length(problemas) + 1L]] <- .mts_problema("libro", "libro", "La base va dentro del libro de la ronda o en un libro aparte.")
   }
   for (campo in c("formulario", "encuesta")) {
     valor <- if (campo == "formulario") formulario else encuesta
     if (is.null(valor)) next
     p <- .mts_validar_enlace(valor, campo, if (campo == "formulario") "El formulario del supervisor" else "La encuesta")
-    if (is.null(p)) nuevo[[campo]] <- .mtf_txt(valor) else problemas[[length(problemas) + 1L]] <- p
+    if (is.null(p)) config_nueva[[campo]] <- .mtf_txt(valor) else problemas[[length(problemas) + 1L]] <- p
   }
   if (!is.null(cortes)) {
     nombres <- stats::setNames(vapply(seq_along(actual$cortes), .mts_nombre, ""), vapply(actual$cortes, `[[`, "", "id"))
@@ -247,7 +247,7 @@ collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expec
         }
       }
       ahora <- .collection_now_iso()
-      nuevo$cortes <- lapply(v$cortes, function(x) {
+      config_nueva$cortes <- lapply(v$cortes, function(x) {
         previo <- previos[[x$id]]
         list(id = x$id, desde = format(x$desde), hasta = format(x$hasta),
              creado_en = if (is.null(previo)) ahora else previo$creado_en,
@@ -258,8 +258,8 @@ collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expec
   if (length(problemas)) {
     stop_api(422, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA", problemas[[1]]$mensaje, details = list(problemas = problemas))
   }
-  nuevo$revision <- actual$revision + 1L
-  .mts_guardar(sid, id, .mts_a_guardar(nuevo))
+  config_nueva$revision <- actual$revision + 1L
+  .mts_guardar(sid, id, .mts_a_guardar(config_nueva))
   collection_telefonica_supervision_get(sid, id, hoy)
 }
 
