@@ -3,8 +3,10 @@
 // =============================================================================
 // Port de `AYUDA` y `ayPasos`/`ayVaciar` del prototipo. Los ejemplos del prototipo usaban las preguntas de su proyecto
 // de práctica; aquí cada ejemplo toma preguntas del formulario abierto por su tipo (la primera que sirve). Si el
-// formulario no tiene preguntas del tipo, el ejemplo se arma con lo que no depende de él (el puntaje de una categoría,
-// cuántas opciones se marcaron, los días desde una fecha, cifras, un número al azar fijo).
+// formulario no tiene preguntas del tipo, el ejemplo se arma con lo que no depende de él (el puntaje de una categoría
+// de una escala o de una dicotomía, cuántas opciones se marcaron, los días desde una fecha, cifras, un número al azar
+// fijo). El puntaje nunca sale de una lista sin orden (prioridades, parentesco, respuestas de conocimiento): no hay
+// categoría que valga más que otra.
 // Quedan sin ejemplo (null), en vez de mostrar uno falso:
 // - las piezas que existen para nombrar algo que el formulario no tiene: una pregunta de opciones (lo que equivale,
 //   el promedio y la suma con equivalencias, cuántas opciones se marcaron, una de las opciones marcadas, el texto de
@@ -41,10 +43,10 @@ const conOpciones = (ctx: ContextoArmador, tipos = SELECCION) => deTipo(ctx, tip
 const codigos = (ctx: ContextoArmador, p: PreguntaArmador) => opcionesDePregunta(ctx, p).map((o) => o.nombre);
 const enRep = (ctx: ContextoArmador, tipos: string[] | null) =>
   otras(ctx).filter((p) => p.repeticion && (!tipos || tipos.includes(p.tipo)));
-/** Preguntas de opción única que comparten lista, para sumar o promediar. */
-function bloque(ctx: ContextoArmador, max: number): PreguntaArmador[] {
+/** Preguntas de opción única que comparten lista (y la lista sirve, si se pide), para sumar o promediar. */
+function bloque(ctx: ContextoArmador, max: number, sirve: (p: PreguntaArmador) => boolean = () => true): PreguntaArmador[] {
   const porLista = new Map<string, PreguntaArmador[]>();
-  for (const p of conOpciones(ctx, ["select_one"])) porLista.set(p.lista!, [...(porLista.get(p.lista!) ?? []), p]);
+  for (const p of conOpciones(ctx, ["select_one"]).filter(sirve)) porLista.set(p.lista!, [...(porLista.get(p.lista!) ?? []), p]);
   return ([...porLista.values()].find((ps) => ps.length >= 2) ?? []).slice(0, max);
 }
 const opcionesActuales = (ctx: ContextoArmador) => codigos(ctx, ctx.actual);
@@ -58,6 +60,35 @@ function sustantivos(ctx: ContextoArmador, p: PreguntaArmador): string[] {
   const fondo = ops.filter((o) => !ESPECIAL_CODIGO.test(o.nombre) && !ESPECIAL_ROTULO.test(o.rotulo ?? ""));
   return (fondo.length ? fondo : ops).map((o) => o.nombre);
 }
+// Grado de una escala: acuerdo, frecuencia, satisfacción, calificación o intensidad.
+const GRADO = /(?<!\p{L})(muy|poco|nada|algo|bastante|mucho|totalmente|parcialmente|acuerdo|desacuerdo|siempre|nunca|casi|veces|rara|frecuente(?:mente)?|satisfech[oa]s?|insatisfech[oa]s?|buen[oa]?|mal[oa]?|regular|excelente|p[eé]sim[oa]|mejor|peor|alt[oa]|baj[oa]|medi[oa]|importantes?|probable|improbable|f[aá]cil|dif[ií]cil)(?!\p{L})/iu;
+const CIFRA = /^\s*-?\d+(?:[.,]\d+)?\s*$/;
+/**
+ * Lista con orden: tres o más categorías de fondo y todas son grados de una escala ("Muy en desacuerdo" a "Muy de
+ * acuerdo", "Nunca" a "Siempre") o cifras. En una lista sin orden (prioridades, parentesco, respuestas de
+ * conocimiento) dar más puntaje a la última categoría que a la primera no significa nada.
+ */
+function ordenada(ctx: ContextoArmador, p: PreguntaArmador): boolean {
+  const fondo = new Set(sustantivos(ctx, p));
+  const ops = opcionesDePregunta(ctx, p).filter((o) => fondo.has(o.nombre));
+  return ops.length >= 3 && ops.every((o) => GRADO.test(o.rotulo ?? "") || CIFRA.test(o.rotulo ?? ""));
+}
+/**
+ * Código de la categoría afirmativa de una dicotomía ("Sí", "Yes" o el código 1), o null si la lista no es una
+ * dicotomía o no se reconoce cuál es. En una dicotomía no hay orden que suponer: la afirmativa vale 1 y la otra 0.
+ */
+function afirmativa(ctx: ContextoArmador, p: PreguntaArmador): string | null {
+  const cods = sustantivos(ctx, p);
+  if (cods.length !== 2) return null;
+  const ops = opcionesDePregunta(ctx, p).filter((o) => cods.includes(o.nombre));
+  return (ops.find((o) => /^\s*(s[ií]|yes)(?!\p{L})/iu.test(o.rotulo ?? "")) ?? ops.find((o) => o.nombre === "1"))?.nombre ?? null;
+}
+
+/** Categoría que vale 1 en un puntaje: la más alta de una escala o la afirmativa de una dicotomía; en otra lista, null. */
+function categoriaQuePuntua(ctx: ContextoArmador, p: PreguntaArmador): string | null {
+  return ordenada(ctx, p) ? sustantivos(ctx, p).at(-1) ?? null : afirmativa(ctx, p);
+}
+
 /** Códigos de las categorías especiales de la lista. */
 const especiales = (ctx: ContextoArmador, p: PreguntaArmador) => {
   const fondo = new Set(sustantivos(ctx, p));
@@ -111,13 +142,17 @@ function cmpN(a: Nodo, op: CompareOpPieza, b: number): Nodo {
 
 /**
  * Valores numéricos que da el formulario, por clase: preguntas numéricas, el puntaje de una categoría de opción única
- * (vale 1 y las demás 0), cuántas opciones se marcaron y días desde una fecha. Solo preguntas fuera de repeticiones.
+ * (vale 1 y las demás 0; la más alta de una escala o la afirmativa de una dicotomía, nunca una de una lista sin orden),
+ * cuántas opciones se marcaron y días desde una fecha. Solo preguntas fuera de repeticiones.
  */
 function valoresNumericos(ctx: ContextoArmador): Nodo[][] {
   const fuera = (ps: PreguntaArmador[]) => ps.filter((p) => !p.repeticion);
   return [
     fuera(deTipo(ctx, NUM)).map((p) => crearPregunta(p.nombre)),
-    fuera(conOpciones(ctx, ["select_one"])).map((p): Nodo => ({ k: "equivale", p1: p.nombre, eq: [{ ops: sustantivos(ctx, p).slice(0, 1), v: 1 }], resto: "cero" })),
+    fuera(conOpciones(ctx, ["select_one"])).flatMap((p): Nodo[] => {
+      const c = categoriaQuePuntua(ctx, p);
+      return c ? [{ k: "equivale", p1: p.nombre, eq: [{ ops: [c], v: 1 }], resto: "cero" }] : [];
+    }),
     fuera(conOpciones(ctx, ["select_multiple"])).map((p): Nodo => ({ k: "contar", pm: p.nombre })),
     fuera(deTipo(ctx, ["date"])).map((p): Nodo => ({ k: "dias", a: crearPregunta(p.nombre), b: hoy })),
   ];
@@ -159,20 +194,20 @@ function condicionEnVuelta(ctx: ContextoArmador, rep: string | null, salvo: stri
 }
 
 /**
- * Promedio de dos preguntas con la misma lista. Con una escala de tres o más categorías de fondo, la última vale 2 y
- * la anterior 1. En una dicotomía no hay orden que suponer: la afirmativa ("Sí", "Yes" o el código 1) vale 1 y las
- * demás 0, y si no se reconoce cuál es, no hay ejemplo.
+ * Promedio de dos preguntas con la misma lista. Con una lista con orden, la última categoría vale 2 y la anterior 1.
+ * En una dicotomía, la afirmativa vale 1 y las demás 0. Una lista sin orden o una dicotomía sin afirmativa
+ * reconocible no da ejemplo.
  */
 function indicePromedio(ctx: ContextoArmador): Nodo | null {
-  const ps = bloque(ctx, 2);
+  const ps = bloque(ctx, 2, (p) => ordenada(ctx, p) || afirmativa(ctx, p) !== null);
   if (ps.length < 2) return null;
   const nombres = ps.map((p) => p.nombre);
-  const cods = sustantivos(ctx, ps[0]!);
-  if (cods.length >= 3) return { k: "promedio", ps: nombres, eq: [{ ops: [cods.at(-1)!], v: 2 }, { ops: [cods.at(-2)!], v: 1 }], resto: "cero" };
-  if (cods.length !== 2) return null;
-  const ops = opcionesDePregunta(ctx, ps[0]!).filter((o) => cods.includes(o.nombre));
-  const si = ops.find((o) => /^\s*(s[ií]|yes)(?!\p{L})/iu.test(o.rotulo ?? "")) ?? ops.find((o) => o.nombre === "1");
-  return si ? { k: "promedio", ps: nombres, eq: [{ ops: [si.nombre], v: 1 }], resto: "cero" } : null;
+  if (ordenada(ctx, ps[0]!)) {
+    const cods = sustantivos(ctx, ps[0]!);
+    return { k: "promedio", ps: nombres, eq: [{ ops: [cods.at(-1)!], v: 2 }, { ops: [cods.at(-2)!], v: 1 }], resto: "cero" };
+  }
+  const si = afirmativa(ctx, ps[0]!);
+  return si ? { k: "promedio", ps: nombres, eq: [{ ops: [si], v: 1 }], resto: "cero" } : null;
 }
 
 const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
@@ -466,13 +501,21 @@ const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
     descripcion: "Convierte la categoría de una pregunta en un número, fila por fila.",
     ejemplo: {
       calculo: (ctx) => {
-        const p = conOpciones(ctx)[0];
-        const cods = p ? sustantivos(ctx, p) : [];
-        if (!p || cods.length < 2) return null;
-        // Cada fila con sus propias categorías: las dos últimas y las dos primeras si hay cuatro o más; si no, la última y la primera.
-        const alto = cods.length >= 4 ? cods.slice(-2).reverse() : [cods.at(-1)!];
-        const bajo = cods.length >= 4 ? cods.slice(0, 2) : [cods[0]!];
-        return { k: "equivale", p1: p.nombre, eq: [{ ops: alto, v: 1 }, { ops: bajo, v: -1 }], resto: "no" };
+        // Una escala con orden: cada fila con sus propias categorías, las dos últimas valen 1 y las dos primeras -1 si
+        // hay cuatro o más; si no, la última y la primera.
+        const p = conOpciones(ctx).find((q) => ordenada(ctx, q));
+        if (p) {
+          const cods = sustantivos(ctx, p);
+          const alto = cods.length >= 4 ? cods.slice(-2).reverse() : [cods.at(-1)!];
+          const bajo = cods.length >= 4 ? cods.slice(0, 2) : [cods[0]!];
+          return { k: "equivale", p1: p.nombre, eq: [{ ops: alto, v: 1 }, { ops: bajo, v: -1 }], resto: "no" };
+        }
+        // Sin escala, una dicotomía: la afirmativa vale 1 y la otra 0. Una lista sin orden no da ejemplo.
+        for (const q of conOpciones(ctx)) {
+          const si = afirmativa(ctx, q);
+          if (si) return { k: "equivale", p1: q.nombre, eq: [{ ops: [si], v: 1 }], resto: "cero" };
+        }
+        return null;
       },
     },
   },

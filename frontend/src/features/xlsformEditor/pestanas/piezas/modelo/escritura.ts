@@ -6,6 +6,10 @@
 // traían una pregunta de su proyecto de práctica.
 // Las sumas y promedios se escriben entre paréntesis propios para que dentro de otra operación no cambien de
 // significado (batería 46).
+// Un control de la pieza se da por elegido solo con `elegido`/`elegidos`: "", un texto en blanco, null, [] o una lista
+// con una opción en blanco son un hueco. Un `??` o un `||` sueltos dejaban pasar "" y escribían
+// `count(/data/[1 > 0])` como regla completa. Los opcionales (un texto fijo vacío, el separador de "juntar las
+// respuestas") no pasan por ellos.
 // =============================================================================
 
 import type { ContextoArmador, Escritura, Nodo, ParteFormato, Restriccion } from "../tipos";
@@ -35,6 +39,16 @@ export function reFormato(partes: ParteFormato[]): string {
     .join("");
 }
 
+/** Un control de la pieza con algo elegido: texto que no está en blanco. */
+export function elegido(v: unknown): v is string {
+  return typeof v === "string" && v.trim() !== "";
+}
+
+/** Un control de varias opciones con al menos una elegida y ninguna en blanco. */
+export function elegidos(vs: unknown): vs is string[] {
+  return Array.isArray(vs) && vs.length > 0 && vs.every(elegido);
+}
+
 export const reDecimales = (n: number) => `^-?[0-9]+(\\.[0-9]{1,${n}})?$`;
 
 class Escritor {
@@ -55,7 +69,36 @@ class Escritor {
   }
 
   private ref(nombre: string | null | undefined): string {
-    return nombre ? `\${${nombre}}` : this.falta();
+    return elegido(nombre) ? `\${${nombre}}` : this.falta();
+  }
+
+  /** Lo elegido en un control (operador, formato, repetición) tal cual, o un hueco. */
+  private eleccion(v: string | null | undefined): string {
+    return elegido(v) ? v : this.falta();
+  }
+
+  /** Lo elegido como texto literal de XLSForm (una opción, un archivo, una columna), o un hueco. */
+  private literal(v: string | null | undefined): string {
+    return elegido(v) ? literalXls(v) : this.falta();
+  }
+
+  /** Las opciones o preguntas elegidas; sin ninguna, o con una en blanco, la escritura queda incompleta. */
+  private varios(vs: string[] | null | undefined): string[] | null {
+    if (elegidos(vs)) return vs;
+    this.falta();
+    return null;
+  }
+
+  /** Una cifra de la pieza (cantidad de opciones, decimales), o un hueco. */
+  private cifra(v: unknown): string {
+    return typeof v === "number" && Number.isFinite(v) ? String(v) : this.falta();
+  }
+
+  /** Requisitos de una pila o valores de una lista: sin ninguno no hay qué escribir. */
+  private filas(items: (Nodo | null)[] | undefined): (Nodo | null)[] | null {
+    if (Array.isArray(items) && items.length > 0) return items;
+    this.falta();
+    return null;
   }
 
   private sel(p: string | null | undefined, ops: string[]): string {
@@ -79,37 +122,42 @@ class Escritor {
       case "hoy": return "today()";
       case "anio": return "format-date(today(), '%Y')";
       case "entre": return `${x(n.a)} >= ${x(n.lo)} and ${x(n.a)} <= ${x(n.hi)}`;
-      case "cmp": return `${x(n.a)} ${n.op ?? this.falta()} ${x(n.b)}`;
+      case "cmp": return `${x(n.a)} ${this.eleccion(n.op)} ${x(n.b)}`;
       case "llena": return `string-length(${x(n.a)}) > 0`;
       case "formato": {
         if (!n.partes?.length) return this.falta();
         return `regex(${x(n.a)}, ${literalXls(`^${reFormato(n.partes)}$`)})`;
       }
-      case "y": return (n.items ?? []).map((i) => this.paren(i)).join(" and ");
-      case "o": return (n.items ?? []).map((i) => this.paren(i)).join(" or ");
+      case "y": return this.filas(n.items)?.map((i) => this.paren(i)).join(" and ") ?? HUECO;
+      case "o": return this.filas(n.items)?.map((i) => this.paren(i)).join(" or ") ?? HUECO;
       case "no": return `not(${x(n.x)})`;
       case "sola": {
-        if (!n.ops?.length) return this.falta();
-        const sel = n.ops.map((o) => `selected(., ${literalXls(o)})`);
+        const ops = this.varios(n.ops);
+        if (!ops) return HUECO;
+        const sel = ops.map((o) => `selected(., ${literalXls(o)})`);
         const marcadas = sel.length > 1 ? `(${sel.join(" or ")})` : sel[0];
         return n.cuentaAntes ? `not(count-selected(.) > 1 and ${marcadas})` : `not(${marcadas} and count-selected(.) > 1)`;
       }
-      case "exacto": return `count-selected(.) = ${n.n}`;
-      case "max": return `count-selected(.) <= ${n.n}`;
-      case "min": return `count-selected(.) >= ${n.n}`;
+      case "exacto": return `count-selected(.) = ${this.cifra(n.n)}`;
+      case "max": return `count-selected(.) <= ${this.cifra(n.n)}`;
+      case "min": return `count-selected(.) >= ${this.cifra(n.n)}`;
       case "distinta": {
         const yo = n.propia ? this.ref(n.propia) : ".";
-        return n.ps?.length ? n.ps.map((p) => `${yo} != ${this.ref(p)}`).join(" and ") : this.falta();
+        return this.varios(n.ps)?.map((p) => `${yo} != ${this.ref(p)}`).join(" and ") ?? HUECO;
       }
-      case "sumaIgual": return n.ps?.length ? `. = ${n.ps.map((p) => this.ref(p)).join(" + ")}` : this.falta();
-      case "marcada": return `selected(${this.ref(n.pm)}, ${n.opm ? literalXls(n.opm) : this.falta()})`;
+      case "sumaIgual": {
+        const ps = this.varios(n.ps);
+        return ps ? `. = ${ps.map((p) => this.ref(p)).join(" + ")}` : HUECO;
+      }
+      case "marcada": return `selected(${this.ref(n.pm)}, ${this.literal(n.opm)})`;
       case "si": {
         const casos = n.casos ?? [];
         if (!casos.length) return this.falta();
         return casos.reduceRight((acc, c) => `if(${x(c.c)}, ${x(c.v)}, ${acc})`, x(n.sino));
       }
-      case "arit": return `(${x(n.a)} ${n.aop ?? this.falta()} ${x(n.b)})`;
-      case "redondear": return `round(${x(n.a)}, ${n.n ?? 0})`;
+      case "arit": return `(${x(n.a)} ${this.eleccion(n.aop)} ${x(n.b)})`;
+      // Sin cifra es a 0 decimales, como lo muestra la pieza.
+      case "redondear": return `round(${x(n.a)}, ${this.cifra(n.n === undefined ? 0 : n.n)})`;
       case "primero": return `coalesce(${x(n.a)}, ${x(n.b)})`;
       case "entero": return `int(${x(n.a)})`;
       case "comoNumero": return `number(${x(n.a)})`;
@@ -121,38 +169,51 @@ class Escritor {
       case "enVuelta": return `indexed-repeat(${this.ref(n.pr)}, ${this.ref(repeticionDe(this.ctx, n.pr))}, ${x(n.lugar)})`;
       case "ahora": return "now()";
       case "dias": return `int(decimal-date-time(${x(n.b)}) - decimal-date-time(${x(n.a)}))`;
-      case "fechaComo": return `format-date(${x(n.a)}, ${n.ff ? literalXls(n.ff) : this.falta()})`;
+      case "fechaComo": return `format-date(${x(n.a)}, ${this.literal(n.ff)})`;
       case "uuid": return "uuid()";
       case "tabla": {
-        const t = (s: string | undefined) => (s ? literalXls(s) : this.falta());
-        return `pulldata(${t(n.tabla)}, ${t(n.col)}, ${t(n.clave)}, ${x(n.a)})`;
+        return `pulldata(${this.literal(n.tabla)}, ${this.literal(n.col)}, ${this.literal(n.clave)}, ${x(n.a)})`;
       }
       case "esOpcion": {
-        if (!n.p1 || !n.ops?.length) return this.falta();
-        return `(${this.sel(n.p1, n.ops)})`;
+        const ops = this.varios(n.ops);
+        if (!elegido(n.p1)) return this.falta();
+        return ops ? `(${this.sel(n.p1, ops)})` : HUECO;
       }
       case "contarEn": {
-        if (!n.ps?.length || !n.ops?.length) return this.falta();
-        return n.ps.map((p) => `if(${this.sel(p, n.ops ?? [])}, 1, 0)`).join(" + ");
+        const ps = this.varios(n.ps);
+        const ops = this.varios(n.ops);
+        return ps && ops ? ps.map((p) => `if(${this.sel(p, ops)}, 1, 0)`).join(" + ") : HUECO;
       }
       case "promedio": case "sumaP": case "equivale": return this.equivalencias(n);
       case "esEntero": return `int(${x(n.a)}) = ${x(n.a)}`;
-      case "decimales": return `regex(${x(n.a)}, ${literalXls(reDecimales(n.n ?? 0))})`;
-      case "incluye": return `selected(., ${n.opcion ? literalXls(n.opcion) : this.falta()})`;
+      case "decimales": {
+        const d = this.cifra(n.n === undefined ? 0 : n.n);
+        return `regex(${x(n.a)}, ${d === HUECO ? HUECO : literalXls(reDecimales(Number(d)))})`;
+      }
+      case "incluye": return `selected(., ${this.literal(n.opcion)})`;
       case "contar": return `count-selected(${this.ref(n.pm)})`;
       case "opcionN": return `selected-at(${this.ref(n.pm)}, ${x(n.lugar)} - 1)`;
-      case "textoOp": return `jr:choice-name(${this.ref(n.pc)}, ${n.pm ? literalXls(`\${${n.pm}}`) : this.falta()})`;
+      case "textoOp": return `jr:choice-name(${this.ref(n.pc)}, ${elegido(n.pm) ? literalXls(`\${${n.pm}}`) : this.falta()})`;
       case "vuelta": return "position(..)";
       case "sumaV": return `sum(${this.ref(n.pr)})`;
       case "cuantasV": return `count(${this.ref(n.rep)})`;
       case "donde": {
         // Dentro del filtro de la ruta, las preguntas de la repetición se nombran sin ${}.
         const rep = repeticionDe(this.ctx, n.pr);
-        return `/${this.raiz()}/${rep ?? this.falta()}[${this.sinLlaves(x(n.c), rep)}]/${n.pr ?? this.falta()}`;
+        return `/${this.raiz()}/${this.eleccion(rep)}[${this.sinLlaves(x(n.c), rep)}]/${this.eleccion(n.pr)}`;
       }
-      case "cuentaDonde": return `count(/${this.raiz()}/${n.rep ?? this.falta()}[${this.sinLlaves(x(n.c), n.rep ?? null)}])`;
-      case "sumaDe": return `(${(n.items ?? []).map(x).join(" + ")})`;
-      case "promedioDe": return `((${(n.items ?? []).map(x).join(" + ")}) div ${(n.items ?? []).length})`;
+      case "cuentaDonde": {
+        const rep = elegido(n.rep) ? n.rep : null;
+        return `count(/${this.raiz()}/${this.eleccion(rep)}[${this.sinLlaves(x(n.c), rep)}])`;
+      }
+      case "sumaDe": {
+        const items = this.filas(n.items);
+        return items ? `(${items.map(x).join(" + ")})` : HUECO;
+      }
+      case "promedioDe": {
+        const items = this.filas(n.items);
+        return items ? `((${items.map(x).join(" + ")}) div ${items.length})` : HUECO;
+      }
       case "minutos": return `round((decimal-date-time(${x(n.b)}) - decimal-date-time(${x(n.a)})) * 1440, 0)`;
       case "edad": return `int((today() - date(${this.ref(n.pf)})) div 365.25)`;
       case "unir": return `concat(${x(n.a)}, ${x(n.b)})`;
@@ -162,17 +223,18 @@ class Escritor {
 
   /** Lo que equivale una respuesta, y la suma o el promedio con equivalencias. */
   private equivalencias(n: Nodo): string {
-    const eq = n.eq ?? [];
-    // Una fila sin categorías es una pieza a medio armar: no se escribe y deja la escritura incompleta.
-    if (eq.some((e) => !e.ops.length)) this.completa = false;
-    const filas = eq.filter((e) => e.ops.length);
+    const eq = Array.isArray(n.eq) ? n.eq : [];
+    // Una fila sin categorías, o con una en blanco, es una pieza a medio armar: no se escribe y deja la escritura
+    // incompleta.
+    if (eq.some((e) => !elegidos(e.ops))) this.completa = false;
+    const filas = eq.filter((e) => elegidos(e.ops));
     const valor = (p: string) =>
       filas.reduceRight((acc, e) => `if(${this.sel(p, e.ops)}, ${e.v}, ${acc})`, n.k === "equivale" && n.resto === "no" ? "''" : "0");
     const cuenta = (p: string) =>
       n.resto === "cero" ? `if(${this.ref(p)} != '', 1, 0)` : `if(${filas.map((e) => this.sel(p, e.ops)).join(" or ") || "false()"}, 1, 0)`;
-    if (n.k === "equivale") return filas.length && n.p1 ? valor(n.p1) : this.falta();
-    const ps = n.ps ?? [];
-    if (!ps.length || !filas.length) return this.falta();
+    if (n.k === "equivale") return filas.length && elegido(n.p1) ? valor(n.p1) : this.falta();
+    const ps = this.varios(n.ps);
+    if (!ps || !filas.length) return this.falta();
     const suma = ps.map(valor).join(" + ");
     if (n.k === "sumaP") return ps.length > 1 ? `(${suma})` : suma;
     return `((${suma}) div (${ps.map(cuenta).join(" + ")}))`;

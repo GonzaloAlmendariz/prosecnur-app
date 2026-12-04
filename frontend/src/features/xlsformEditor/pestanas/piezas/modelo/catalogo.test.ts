@@ -141,6 +141,24 @@ describe("paleta por modo y tipo de pregunta", () => {
     for (const k of ["hoy", "dias", "anio", "txt"] as const) expect(claves(hora), k).not.toContain(k);
   });
 
+  it("en una restricción, hoy y los días entre solo en fechas con día y el año actual solo en números, en todo tipo", () => {
+    // Una lista de exclusión dejaba "hoy" en los tipos que no nombraba (nota, código de barras, punto GPS, rank).
+    const TIPOS = ["integer", "decimal", "range", "text", "select_one", "select_multiple", "select_one_from_file",
+      "select_multiple_from_file", "rank", "date", "datetime", "time", "note", "calculate", "barcode", "geopoint",
+      "geotrace", "geoshape", "image", "audio", "video", "file", "acknowledge", "hidden", "trigger", "start", "end", "today"];
+    const fuera: string[] = [];
+    for (const tipo of TIPOS) {
+      const base = ctxR("nota");
+      const c = claves({ ...base, actual: { ...base.actual, tipo } });
+      for (const k of ["hoy", "dias"] as const) if (c.includes(k) && tipo !== "date" && tipo !== "datetime") fuera.push(`${k} en ${tipo}`);
+      if (c.includes("anio") && !["integer", "decimal", "range"].includes(tipo)) fuera.push(`anio en ${tipo}`);
+    }
+    expect(fuera).toEqual([]);
+    for (const n of ["fecha_nac", "inicio"]) expect(claves(ctxR(n)), n).toEqual(expect.arrayContaining(["hoy", "dias"]));
+    // En un cálculo, "hoy" sigue en la paleta: un cálculo no tiene el tipo de una respuesta.
+    expect(claves(ctxC())).toContain("hoy");
+  });
+
   it("cálculos: decidir, operar, valores, opciones, repeticiones, fechas y texto", () => {
     expect(gruposDePaleta(ctxC()).map((g) => g.titulo)).toEqual(["Decidir", "Operar", "Valores", "Opciones marcadas", "Repeticiones", "Fechas", "Texto"]);
     expect(claves(ctxC())).not.toContain("resp");

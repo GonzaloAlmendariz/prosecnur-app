@@ -209,9 +209,11 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
     // fecha, una hora ni un texto; en una fecha o una hora no hay texto fijo que comparar (en XPath 1.0 la
     // comparación de orden convierte el texto en número y da NaN). En el corpus de referencia (`e13`), "hoy" solo
     // aparece en restricciones de fecha (y de una nota), y "el año actual" y "los días entre" en ninguna otra.
+    // Se ofrecen por los tipos donde caben, no se quitan de los que sobran: con una lista de exclusión, un tipo que
+    // no estaba en ella (una nota, un código de barras, un punto GPS, una opción de archivo) recibía "hoy".
     const fuera = new Set<ClavePieza>([
-      ...(SIN_FECHA.has(tipo) ? (["hoy", "dias"] as const) : []),
-      ...(TIPOS_FECHA.has(tipo) || tipo === "text" ? (["anio"] as const) : []),
+      ...(!TIPOS_CON_DIA.has(tipo) ? (["hoy", "dias"] as const) : []),
+      ...(!TIPOS_NUMERO.has(tipo) ? (["anio"] as const) : []),
       ...(TIPOS_FECHA.has(tipo) ? (["txt"] as const) : []),
     ]);
     grupos = grupos.map(([g, ks]): [Categoria, ClavePieza[]] => [g, ks.filter((k) => !fuera.has(k))]);
@@ -241,8 +243,10 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
 
 /** Tipos de pregunta cuya respuesta es una fecha o una hora. */
 export const TIPOS_FECHA = new Set(["date", "datetime", "time"]);
-/** Tipos cuya respuesta no es una fecha: número, texto u hora. */
-const SIN_FECHA = new Set(["integer", "decimal", "range", "text", "time"]);
+/** Tipos cuya respuesta es una fecha con día: los únicos donde se ofrecen "hoy" y "los días entre". */
+export const TIPOS_CON_DIA = new Set(["date", "datetime"]);
+/** Tipos cuya respuesta es un número: los únicos donde se ofrece "el año actual". */
+export const TIPOS_NUMERO = new Set(["integer", "decimal", "range"]);
 
 /**
  * Valores que recibe la comparación con la respuesta que el lector abre en reglas reales de un tipo cuya paleta no

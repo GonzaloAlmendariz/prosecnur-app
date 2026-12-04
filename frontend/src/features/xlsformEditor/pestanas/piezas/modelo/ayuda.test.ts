@@ -394,3 +394,50 @@ describe("pasosEjemplo", () => {
     expect(fin).toEqual(copia);
   });
 });
+
+describe("el puntaje de una categoría solo sale de una lista con orden o de una dicotomía", () => {
+  // Formulario de práctica reducido a ciertas preguntas, con su lista de opciones.
+  const solo = (nombres: string[]): ContextoArmador => {
+    const c = ctxC();
+    return { ...c, preguntas: nombres.map((n) => c.preguntas.find((p) => p.nombre === n)!) };
+  };
+  // Listas sin orden: respuestas de conocimiento, prioridades y parentesco.
+  const NOMINALES = ["conoc_1", "conoc_2", "prio_1", "prio_2", "prio_3", "parentesco"];
+  /** Preguntas que reciben un puntaje (una fila de equivalencia) en un ejemplo. */
+  const puntuadas = (n: unknown, acc: string[] = []): string[] => {
+    if (!n || typeof n !== "object") return acc;
+    if (Array.isArray(n)) { n.forEach((x) => puntuadas(x, acc)); return acc; }
+    const x = n as Nodo;
+    if (x.eq?.length) acc.push(...(x.p1 ? [x.p1] : x.ps ?? []));
+    Object.values(x).forEach((v) => puntuadas(v, acc));
+    return acc;
+  };
+
+  it("lo que equivale una respuesta toma la escala de acuerdo, no la primera pregunta de opciones", () => {
+    const ej = ejemploDe("equivale", ctxC());
+    expect(ej?.p1).toBe("conf_1");
+    expect(ej?.eq).toEqual([{ ops: ["5", "4"], v: 1 }, { ops: ["1", "2"], v: -1 }]);
+  });
+
+  it("sin escala, una dicotomía: la afirmativa vale 1 y la otra 0", () => {
+    expect(ejemploDe("equivale", solo([...NOMINALES, "prob_1"]))).toEqual({ k: "equivale", p1: "prob_1", eq: [{ ops: ["1"], v: 1 }], resto: "cero" });
+  });
+
+  it("con solo listas sin orden no hay ejemplo de puntaje, ni dentro de una suma, un promedio o una operación", () => {
+    const ctx = solo(NOMINALES);
+    expect(ejemploDe("equivale", ctx)).toBeNull();
+    expect(ejemploDe("promedio", ctx)).toBeNull();
+    for (const k of ["sumaDe", "promedioDe", "arit", "redondear"] as const) expect(puntuadas(ejemploDe(k, ctx)), k).toEqual([]);
+  });
+
+  it("ningún ejemplo de la paleta de cálculos da más puntaje a una categoría de una lista sin orden", () => {
+    // "La suma con equivalencias" puede contar una categoría de una lista sin orden (cuántas veces se eligió
+    // Seguridad entre las prioridades): ahí la categoría vale 1 y las demás 0, sin orden supuesto.
+    for (const ctx of [ctxC(), solo([...NOMINALES, "conf_1", "conf_2", "prob_1", "prob_2"])]) {
+      for (const k of gruposDePaleta(ctx).flatMap((g) => g.piezas).filter((k) => k !== "sumaP")) {
+        const malas = puntuadas(ejemploDe(k, ctx)).filter((p) => NOMINALES.includes(p));
+        expect(malas, k).toEqual([]);
+      }
+    }
+  });
+});
