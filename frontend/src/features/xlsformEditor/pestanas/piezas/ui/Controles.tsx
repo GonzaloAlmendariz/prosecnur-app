@@ -170,11 +170,18 @@ export function Decimales({ ruta, n }: { ruta: Ruta; n: number }) {
   );
 }
 
+// Marcador de un texto libre vacío, por el campo que llena: dice qué va, sin sugerir un valor (brújula del armador).
+const MARCADOR: Record<string, string> = { v: "texto", t: "texto", sep: "separador", col: "columna", tabla: "tabla", clave: "clave" };
+const NOMBRE_CAMPO: Record<string, string> = { sep: "Separador", col: "Columna", tabla: "Tabla", clave: "Clave" };
+
 /** Texto libre de una pieza ("un texto", el separador de "juntar", la tabla externa). */
 export function TextoLibre({ ruta, valor, etiqueta, clase = "txt" }: { ruta: Ruta; valor: string; etiqueta: string; clase?: string }) {
   const L = useLienzo();
+  const campo = String(ruta[ruta.length - 1] ?? "");
+  // La frase de la pieza pasa "Texto" para todos sus campos; el de la tabla externa se nombra por el suyo.
+  const nombre = etiqueta === "Texto" ? NOMBRE_CAMPO[campo] ?? etiqueta : etiqueta;
   return (
-    <input className={clase} value={valor} aria-label={etiqueta} readOnly={L.soloLectura}
-      onChange={(e) => L.acciones.poner(ruta, e.target.value, `texto:${claveDe(ruta)}`)} />
+    <input className={clase} value={valor} aria-label={nombre} placeholder={MARCADOR[campo]} readOnly={L.soloLectura}
+      data-texto={claveDe(ruta)} onChange={(e) => L.acciones.poner(ruta, e.target.value, `texto:${claveDe(ruta)}`)} />
   );
 }

@@ -2,14 +2,21 @@
 .editor-piezas { display: grid; gap: var(--pulso-space-3, 12px); min-width: 0; }
 .editor-piezas__mensaje { display: grid; gap: 6px; max-width: 640px; }
 .editor-piezas__mensaje > span { font-size: var(--pulso-type-caption-size, 12px); font-weight: 600; color: var(--pulso-text-soft); }
-.editor-piezas__mensaje input { box-sizing: border-box; width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--pulso-border-strong); border-radius: 8px; background: var(--pulso-surface); font: inherit; color: var(--pulso-text); }
-.editor-piezas__mensaje input:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
+/* El mensaje crece con su texto: arranca con el alto de una línea (32 px) y baja en renglones, sin barra propia. */
+.editor-piezas__mensaje textarea { box-sizing: border-box; display: block; width: 100%; min-height: 32px; padding: 6px 10px; border: 1px solid var(--pulso-border-strong); border-radius: 8px; background: var(--pulso-surface); font: inherit; line-height: 1.4; color: var(--pulso-text); resize: none; overflow: hidden; field-sizing: content; }
+.editor-piezas__mensaje textarea:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
 .editor-piezas__codigo { min-width: 0; }
 .editor-piezas__codigo code { overflow-wrap: anywhere; }
 .editor-piezas__falta { display: block; margin-top: 4px; font-size: var(--pulso-type-caption-size, 12px); color: var(--pulso-text-faint); }
 .editor-piezas__pie { display: flex; justify-content: flex-end; }
 /* El armador usa todo el ancho de la tarjeta: el tope de 880 px es del editor de texto. */
 .xfp-editor-regla:has(> .editor-piezas:not(.editor-piezas--texto)) { max-width: none; }
-/* La paleta se desplaza dentro de su columna: así el mensaje, la expresión y "Editar como texto" quedan a la vista
-   debajo del lienzo, sin que el alto de la paleta los empuje fuera de la pantalla. */
-.editor-piezas .armador-piezas { --armador-paleta-alto: min(520px, calc(100vh - 260px)); }
+/* Alto de la paleta (revisado el 2026-12-03 con capturas a 1024x600 y 1440x1000). Su lista mide de 900 a 2300 px:
+   sin `contain: size` ese alto entraba en la fila y estiraba el lienzo, y el mensaje, la expresión y "Editar como
+   texto" bajaban fuera de la pantalla; por eso tenía un tope de min(520px, 100vh - 260px). Con un lienzo largo el
+   tope dejaba un blanco bajo la paleta (541 px a 1024x600 con cuatro requisitos), y quedarse fija no lo compensa:
+   .xfk-card corta su desborde y el sticky de la paleta no tiene recorrido dentro de la pestaña.
+   Ahora la paleta no aporta alto a la fila: toma el del lienzo y desplaza su lista adentro. El mínimo es el tope de
+   antes, para que con un lienzo corto la paleta siga usable; el mensaje y la expresión quedan donde estaban. */
+.editor-piezas .armador-piezas { --armador-paleta-alto: none; }
+.editor-piezas .armador-piezas > .paleta { contain: size; min-height: min(520px, calc(100vh - 260px)); }

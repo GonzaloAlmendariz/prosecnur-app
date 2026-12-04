@@ -95,10 +95,10 @@ export function opcionesPreguntas(n: Nodo, ctx: ContextoArmador): Opcion[] {
   return opcionesPregunta(ctx, (p) => p.tipo === "select_one" && (!primera || (n.ps ?? []).includes(p.nombre) || p.lista === primera.lista));
 }
 
-/** Texto del disparador de un selector de varias. */
-export function resumenVarias(opciones: Opcion[], valores: string[], union: string): string {
+/** Texto del disparador de un selector de varias. Sin ninguna elegida dice qué recibe: "Elegir preguntas", "Elegir opciones". */
+export function resumenVarias(opciones: Opcion[], valores: string[], union: string, vacio = "Elegir"): string {
   const elegidas = opciones.filter((o) => valores.includes(o.valor));
-  if (!elegidas.length) return "Elegir";
+  if (!elegidas.length) return vacio;
   if (opciones[0]?.pregunta && elegidas.length > 1) return `${elegidas[0].rotulo} y ${elegidas.length - 1} más`;
   return elegidas.map((o) => o.rotulo).join(union);
 }

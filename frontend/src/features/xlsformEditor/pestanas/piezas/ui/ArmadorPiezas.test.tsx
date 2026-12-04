@@ -204,12 +204,46 @@ describe("ArmadorPiezas", () => {
   test("Cálculos: cabecera con el nombre del cálculo y según el caso con sus huecos", () => {
     montar(<ArnesCalculo inicial={null} />);
     expect(q(".sombrero--pestana").textContent).toBe("Resultado de indice");
-    expect(boton("Falta 1 hueco, ir al primero")).toBeTruthy();
     clic(boton("Valor: según el caso"));
     expect(ultimo).toEqual({ k: "si", casos: [{ c: null, v: null }], sino: null });
     expect(q('[data-hueco="expr.casos.0.c"]').getAttribute("aria-pressed")).toBe("true");
-    expect(boton("Faltan 3 huecos, ir al primero")).toBeTruthy();
+    expect(boton("Faltan 3 por completar, ir al primero")).toBeTruthy();
     expect(q('[role="group"][aria-label="Según el caso"]').textContent).toContain("en otro caso, el resultado es");
+  });
+
+  test("Cálculos vacío: guía para empezar y ningún aviso de faltantes antes de colocar nada", () => {
+    montar(<ArnesCalculo inicial={null} />);
+    expect(document.querySelector(".chip--aviso")).toBeNull();
+    expect(q(".lienzo .vacio-guia").textContent).toBe("Arrastrar un valor de la paleta al hueco, o elegir el hueco y luego la pieza.");
+    clic(boton("Valor: según el caso"));
+    expect(document.querySelector(".vacio-guia")).toBeNull();
+  });
+
+  test("un selector de varias sin ninguna elegida cuenta como faltante y dice qué recibe", () => {
+    montar(<ArnesRestriccion inicial={{ regla: { k: "sola", ops: [] }, cuando: null }} ctx={ctxVarias} />);
+    const multi = q('[data-multi="regla.ops"]');
+    expect(multi.textContent).toBe("Elegir opciones");
+    expect(multi.querySelector(".multi__n")).toBeNull();
+    clic(boton("Falta 1 por completar, ir al primero"));
+    expect(document.activeElement).toBe(q('[data-multi="regla.ops"]'));
+  });
+
+  test("ir al primero sigue el orden de lectura, sea hueco o selector sin elegir", () => {
+    const sola: Nodo = { k: "sola", ops: [] };
+    montar(<ArnesRestriccion inicial={{ regla: { k: "y", items: [null, sola] }, cuando: null }} ctx={ctxVarias} />);
+    clic(boton("Faltan 2 por completar, ir al primero"));
+    expect(document.activeElement).toBe(q('[data-hueco="regla.items.0"]'));
+    expect(q('[data-hueco="regla.items.0"]').getAttribute("aria-pressed")).toBe("true");
+    act(() => root.unmount());
+    root = createRoot(host);
+    montar(<ArnesRestriccion inicial={{ regla: { k: "y", items: [sola, null] }, cuando: null }} ctx={ctxVarias} />);
+    clic(boton("Faltan 2 por completar, ir al primero"));
+    expect(document.activeElement).toBe(q('[data-multi="regla.items.0.ops"]'));
+  });
+
+  test("el lienzo declara que es dueño de su vacío (C1)", () => {
+    montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
+    expect(q(".armador-piezas .lienzo").getAttribute("data-qa-geometry-capacity")).toBe("owned");
   });
 
   test("la ayuda se abre con ?, muestra el estado final con movimiento reducido y se cierra con Escape", async () => {

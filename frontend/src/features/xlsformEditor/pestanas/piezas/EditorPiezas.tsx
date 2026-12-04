@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import type { BuilderNode, BuilderStructure } from "../../types";
 import { borradorCampo } from "../../canvas/ficha/modeloFicha";
+import { tieneComillasTipograficas } from "../../parsing/comillas";
 import { contextoDesdeFormulario, type CatalogoOpciones } from "./contextoFormulario";
 import { modelo } from "./modelo";
 import type { Nodo, Restriccion } from "./tipos";
@@ -24,8 +25,17 @@ function Expresion({ texto, completa }: { texto: string; completa: boolean }) {
     <div className="xfp-codigo-xls editor-piezas__codigo">
       <span className="xfp-codigo-xls__rot">Expresión en XLSForm</span>
       {texto ? <code>{texto}</code> : null}
-      {!completa ? <span className="editor-piezas__falta">Mientras falten huecos se conserva la regla anterior.</span> : null}
+      {!completa ? <span className="editor-piezas__falta">Mientras falte algo por completar, se conserva la regla anterior.</span> : null}
     </div>
+  );
+}
+
+/** La regla guardada trae comillas tipográficas: el armador la abre con rectas y así la escribe al primer cambio. */
+function AvisoComillas({ que }: { que: "regla" | "fórmula" }) {
+  return (
+    <p className="xfp-aviso" role="status">
+      {que === "regla" ? "La regla guardada" : "La fórmula guardada"} tiene comillas tipográficas: al guardarla de nuevo queda con comillas rectas.
+    </p>
   );
 }
 
@@ -75,6 +85,7 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
   }
   return (
     <div className="editor-piezas">
+      {leida?.comillasRectificadas ? <AvisoComillas que="regla" /> : null}
       <ArmadorPiezas
         key={version}
         modelo={modelo}
@@ -98,15 +109,18 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
   );
 }
 
-/** Mensaje para quien no cumple la regla. Sin sugerencias: lo escribe el analista (brújula del armador). */
+/**
+ * Mensaje para quien no cumple la regla. Sin sugerencias: lo escribe el analista (brújula del armador). Es un área de
+ * texto que crece con el mensaje (field-sizing): en un campo de una línea un mensaje real quedaba cortado.
+ */
 function MensajeRestriccion({ valor, onCambio }: { valor: string; onCambio: (v: string) => void }) {
   const [borrador, enviar] = useReducer(borradorCampo, { texto: valor, enFoco: false });
   useEffect(() => enviar({ tipo: "valor", valor }), [valor]);
   return (
     <label className="editor-piezas__mensaje">
       <span>Mensaje si no se cumple</span>
-      <input
-        type="text"
+      <textarea
+        rows={1}
         value={borrador.texto}
         onFocus={() => enviar({ tipo: "foco" })}
         onChange={(e) => { enviar({ tipo: "tecleo", texto: e.target.value }); onCambio(e.target.value); }}
@@ -156,6 +170,7 @@ export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTex
   }
   return (
     <div className="editor-piezas">
+      {tieneComillasTipograficas(guardada) ? <AvisoComillas que="fórmula" /> : null}
       <ArmadorPiezas
         key={version}
         modelo={modelo}

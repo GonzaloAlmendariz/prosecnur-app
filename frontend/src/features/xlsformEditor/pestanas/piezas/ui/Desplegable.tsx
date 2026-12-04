@@ -177,8 +177,8 @@ export function Multiple({ ruta, campo, opciones, valores, etiqueta, union }: Pr
   const sesion = useRef(0);
   const clave = claveDe([...ruta, campo]);
   const abierto = L.menu === clave;
-  const preg = !!opciones[0]?.pregunta;
-  const texto = resumenVarias(opciones, valores, union);
+  const preg = campo === "ps" || !!opciones[0]?.pregunta;
+  const texto = resumenVarias(opciones, valores, union, preg ? "Elegir preguntas" : "Elegir opciones");
   const alternar = () => {
     if (L.soloLectura) return;
     if (!abierto) sesion.current += 1;
@@ -194,7 +194,7 @@ export function Multiple({ ruta, campo, opciones, valores, etiqueta, union }: Pr
       <button ref={btn} type="button" className={`dd dd--multi${preg ? " dd--preg-multi" : ""}`} data-multi={clave}
         aria-haspopup="listbox" aria-expanded={abierto} aria-label={`${etiqueta}: ${texto}`} onClick={alternar}
         onKeyDown={(e) => { if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !abierto) { e.preventDefault(); alternar(); } }}>
-        {preg && <span className="multi__n">{valores.length}</span>}
+        {preg && valores.length > 0 && <span className="multi__n">{valores.length}</span>}
         <span className="dd__txt">{texto}</span>
         <ChevronDown aria-hidden="true" />
       </button>

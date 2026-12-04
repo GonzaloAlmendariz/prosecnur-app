@@ -1,6 +1,6 @@
 // Operaciones del lienzo sobre las raíces (port de `ubicar`, `colocar`, `retirar`, `insertarJunto` y de las acciones de
 // fila del prototipo). Puras: reciben el modelo inyectado y devuelven raíces nuevas.
-import type { ApiModelo, Forma, ModoArmador, Nodo, Ruta } from "../tipos";
+import type { ApiModelo, ClavePieza, Forma, ModoArmador, Nodo, Ruta } from "../tipos";
 import { caminoDe, claveDe, listaEn, MARCA, nodoEn, ponerRaices, quitarMarca, type ClaveRaiz, type Raices } from "./arbol";
 
 export type Hueco = { ruta: Ruta; forma: Forma };
@@ -21,10 +21,67 @@ export function huecosDe(m: ApiModelo, raices: Raices, modo: ModoArmador, exigir
   return lista;
 }
 
-/** Huecos que faltan llenar: sin regla no hay nada que contar. */
+// Textos libres que la expresión no puede dejar vacíos (la escritura los marca como hueco). El texto de "un texto" y el
+// separador de "juntar" sí pueden quedar vacíos: se escriben ''.
+const TEXTO_REQUERIDO: Partial<Record<ClavePieza, string[]>> = { tabla: ["col", "tabla", "clave"] };
+
+const sinElegir = (v: unknown): boolean => v == null || v === "" || (Array.isArray(v) && v.length === 0);
+const esPieza = (m: ApiModelo, v: unknown): v is Nodo =>
+  !!v && typeof v === "object" && !Array.isArray(v) && typeof (v as { k?: unknown }).k === "string" && (v as Nodo).k in m.PIEZAS;
+
+/** Campos de elección de una pieza: los desplegables de su frase y, en las equivalencias, la pregunta de la cabecera. */
+function camposDeEleccion(m: ApiModelo, n: Nodo): string[] {
+  const sp = m.PIEZAS[n.k];
+  if (sp.eqv) return [n.k === "equivale" ? "p1" : "ps"];
+  const campos = sp.plantilla.filter((t) => t[0] === "@" && t !== "@fmt").map((t) => t.slice(1));
+  return [...campos, ...(TEXTO_REQUERIDO[n.k] ?? [])];
+}
+
+/**
+ * Elecciones sin hacer dentro de un árbol: un desplegable en "Elegir" (pregunta, opción, repetición), un selector de
+ * varias sin ninguna, una fila de equivalencias sin categorías o un texto de tabla externa vacío. Con cualquiera de
+ * ellas la expresión queda incompleta igual que con un hueco. La ruta es la del control (`[...pieza, campo]`).
+ */
+export function eleccionesDe(m: ApiModelo, raiz: Nodo | null | undefined, base: Ruta): Ruta[] {
+  if (!esPieza(m, raiz)) return [];
+  const acc: Ruta[] = [];
+  const campo = (k: string): unknown => (raiz as unknown as Record<string, unknown>)[k];
+  for (const k of camposDeEleccion(m, raiz)) if (sinElegir(campo(k))) acc.push([...base, k]);
+  if (m.PIEZAS[raiz.k].eqv) (raiz.eq ?? []).forEach((e, i) => { if (!e.ops.length) acc.push([...base, "eq", i, "ops"]); });
+  // Piezas hijas: en un campo, en una lista (items) o dentro de una fila (casos: c y v).
+  for (const [k, v] of Object.entries(raiz)) {
+    if (esPieza(m, v)) acc.push(...eleccionesDe(m, v, [...base, k]));
+    else if (Array.isArray(v)) {
+      v.forEach((x: unknown, i) => {
+        if (esPieza(m, x)) acc.push(...eleccionesDe(m, x, [...base, k, i]));
+        else if (x && typeof x === "object") {
+          for (const [kk, vv] of Object.entries(x)) if (esPieza(m, vv)) acc.push(...eleccionesDe(m, vv, [...base, k, i, kk]));
+        }
+      });
+    }
+  }
+  return acc;
+}
+
+/** Elecciones sin hacer en las raíces que se escriben (en Restricciones, también la de "Se exige solo cuando"). */
+export function eleccionesPendientes(m: ApiModelo, raices: Raices, modo: ModoArmador): Ruta[] {
+  if (modo === "calculo") return eleccionesDe(m, raices.expr, ["expr"]);
+  return [...eleccionesDe(m, raices.regla, ["regla"]), ...eleccionesDe(m, raices.cuando, ["cuando"])];
+}
+
+/**
+ * Lo que falta para que la expresión se escriba: huecos vacíos y elecciones sin hacer. Sin pieza puesta no hay nada que
+ * contar: el lienzo vacío muestra su guía, no un aviso.
+ */
 export function faltantes(m: ApiModelo, raices: Raices, modo: ModoArmador, exigir: boolean): number {
-  if (!raices[raizPrincipal(modo)]) return modo === "calculo" ? 1 : 0;
-  return huecosDe(m, raices, modo, exigir).length;
+  if (!raices[raizPrincipal(modo)]) return 0;
+  return huecosDe(m, raices, modo, exigir).length + eleccionesPendientes(m, raices, modo).length;
+}
+
+/** Selector CSS del control de una elección: desplegable simple, de varias o texto libre. */
+export function selectorDeEleccion(ruta: Ruta): string {
+  const c = claveDe(ruta);
+  return `[data-dd="${c}"], [data-multi="${c}"], [data-texto="${c}"]`;
 }
 
 export type Colocacion =

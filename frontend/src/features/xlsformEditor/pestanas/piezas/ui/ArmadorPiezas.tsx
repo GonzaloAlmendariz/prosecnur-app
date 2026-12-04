@@ -123,11 +123,26 @@ export function ArmadorPiezas(props: PropsArmador) {
   const arrastre = useArrastre({ modelo, ctx, ultimo, emitir: (r) => emitir(r), despachar, colocar, anunciar, nombre: nombreDe });
 
   const huecos = op.huecosDe(modelo, raices, modo, exigir);
-  const faltan = op.faltantes(modelo, raices, modo, exigir);
+  const elecciones = op.eleccionesPendientes(modelo, raices, modo);
+  // La escritura del modelo es la fuente de verdad: si dice que la expresión no está completa, al menos falta una cosa
+  // aunque el recorrido de huecos y elecciones no la encuentre.
+  const hayPieza = !!raices[op.raizPrincipal(modo)];
+  const completa = props.modo === "restriccion"
+    ? modelo.escribirRestriccion({ regla: raices.regla ?? null, cuando: raices.cuando ?? null }, ctx).completa
+    : modelo.aXlsform(raices.expr ?? null, ctx).completa;
+  const contadas = op.faltantes(modelo, raices, modo, exigir);
+  const faltan = hayPieza && !completa ? Math.max(1, contadas) : contadas;
+  // "Ir al primero" lleva al primero en orden de lectura, sea un hueco o un control sin elegir.
   const irAlPrimero = () => {
-    const primero = huecos[0]?.ruta ?? [op.raizPrincipal(modo)];
-    despachar({ t: "elegir", ruta: primero });
-    enfocar.current = `[data-hueco="${claveDe(primero)}"]`;
+    const sel = [
+      ...huecos.map((h) => `[data-hueco="${claveDe(h.ruta)}"]`),
+      ...elecciones.map(op.selectorDeEleccion),
+    ].join(", ");
+    const primero = sel ? raiz.current?.querySelector<HTMLElement>(sel) : null;
+    if (!primero) return;
+    const hueco = primero.dataset.hueco;
+    if (hueco !== undefined) despachar({ t: "elegir", ruta: camino(hueco) });
+    primero.focus();
   };
 
   // El atajo de deshacer (Ctrl o Cmd + Z) actúa solo con el foco dentro del armador y fuera de un campo de texto, y no
@@ -201,13 +216,16 @@ export function ArmadorPiezas(props: PropsArmador) {
             <button type="button" className="btn btn--deshacer" title={rotuloDeAtajo("Deshacer", "Z")} disabled={!s.historial.length} onClick={deshacer}>Deshacer</button>
             {faltan > 0 && (
               <button type="button" className="chip chip--aviso chip--btn" onClick={irAlPrimero}>
-                {faltan === 1 ? "Falta 1 hueco" : `Faltan ${faltan} huecos`}, ir al primero
+                {faltan === 1 ? "Falta 1 por completar" : `Faltan ${faltan} por completar`}, ir al primero
               </button>
             )}
           </div>
           <div className="cuerpo-regla">
-            <div className="lienzo">
+            <div className="lienzo" data-qa-geometry-capacity="owned">
               {modo === "restriccion" ? <LienzoRestriccion exigir={exigir} onExigir={onExigir} /> : <LienzoCalculo nombre={ctx.actual.nombre} />}
+              {modo === "calculo" && !raices.expr && (
+                <p className="vacio-guia">Arrastrar un valor de la paleta al hueco, o elegir el hueco y luego la pieza.</p>
+              )}
             </div>
           </div>
         </section>
