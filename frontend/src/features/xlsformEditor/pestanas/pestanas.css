@@ -305,3 +305,20 @@
 
 /* A4 (2026-11-07): los rótulos pequeños del editor van en castellano normal, sin versalitas, también los del kit global. */
 .pulso-xlsform-frame .pulso-section-eyebrow { text-transform: none; letter-spacing: normal; }
+
+/* Restricción condicionada (prototipo del armador, 2026-12-03): marca al final de la fila del riel y etiqueta en la
+   cabecera del detalle. La fila suma una columna para la marca. */
+.xfp-item.con-marca { grid-template-columns: 14px auto minmax(0, 1fr) auto; }
+.xfp-item.sin-num.con-marca { grid-template-columns: 14px minmax(0, 1fr) auto; }
+.xfp-item__marca { display: inline-flex; align-self: center; }
+.xfp-cond, .xfp-etiqueta-cond { display: inline-flex; align-items: center; gap: 4px; }
+.xfp-ico-cond { flex: none; display: block; }
+.xfp-etiqueta-cond {
+  padding: 1px 8px 1px 4px;
+  border-radius: 999px;
+  background: var(--pulso-module-editor-soft);
+  color: var(--pulso-primary);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}

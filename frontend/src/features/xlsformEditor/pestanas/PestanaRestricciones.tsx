@@ -17,6 +17,8 @@ import { sugeridasSolas } from "./armador/opcionesSolasModelo";
 import { ProbarRestriccion } from "./ProbarRestriccion";
 import { EditorRestriccionPiezas } from "./piezas/EditorPiezas";
 import { hayBorrador } from "./piezas/borradores";
+import { IconoCondicionada } from "./piezas/ui/IconoCondicionada";
+import { esRestriccionCondicionada } from "./restriccionCondicionada";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 // Pestaña Restricciones (revamp 2026-10-16): todas las reglas de «qué acepta» del formulario
@@ -69,6 +71,11 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
           key: i.node.name, baseType: i.node.typeInfo.base, numero: i.node.paperNumber ?? "", titulo: tituloDe(i.node),
           resumen: i.rota ? LECTURA_FILA_ROTA : i.sinMensaje ? "Sin mensaje para quien se equivoca" : resumenDe(i),
           aviso: i.sinMensaje || i.rota,
+          marca: !i.rota && esRestriccionCondicionada(i.node.constraint) ? (
+            <span className="xfp-cond" title="Se exige solo cuando se cumple una condición">
+              <IconoCondicionada /><span className="pulso-sr-only">Condicionada</span>
+            </span>
+          ) : undefined,
         })),
       },
       {
@@ -83,6 +90,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
     ];
   }, [con, sugeridas, scope, etq, catalogs]);
   const lectura = useMemo(() => (actual ? leerRegla("constraint", actual.node.constraint, actual.node, scope) : null), [actual, scope]);
+  const condicionada = !!actual && actual.estado === "con" && !actual.rota && esRestriccionCondicionada(actual.node.constraint);
   const mensajeActual = (actual?.node.constraint_message ?? "").trim();
   const porNombre = (name: string) => structure?.outline.find((n) => n.name === name) ?? null;
   // Una sola insignia por regla, del mismo vocabulario en todas: antes convivían «Regla avanzada» y «Regla técnica» (S12).
@@ -119,7 +127,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
       {actual ? (
         <>
           <div className="xfp-encabezado">
-            <span className="xfp-encabezado__ruta"><TypeIcon baseType={actual.node.typeInfo.base} boxed /> Restricción{actual.node.label ? <code className="xfp-codigo">{actual.node.name}</code> : null}</span>
+            <span className="xfp-encabezado__ruta"><TypeIcon baseType={actual.node.typeInfo.base} boxed /> Restricción{actual.node.label ? <code className="xfp-codigo">{actual.node.name}</code> : null}{condicionada ? <span className="xfp-etiqueta-cond"><IconoCondicionada size={16} /> Condicionada</span> : null}</span>
             <h2 className="xfp-encabezado__titulo">{actual.node.label ? <EtiquetaLegible texto={actual.node.label} etiquetaDe={etq} /> : <code className="xfp-var is-codigo">{actual.node.name}</code>}</h2>
             <span className="xfp-encabezado__accion"><EditarEnConstructor onEditar={() => onEditar(actual.node.rowIndex)} que={`la pregunta ${numero(actual.node)}`} /></span>
           </div>

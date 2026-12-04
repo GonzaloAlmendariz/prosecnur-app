@@ -20,6 +20,8 @@ export type ReglaListaItem = {
   titulo: string;
   resumen: string;
   aviso?: boolean;
+  /** Marca al final de la fila (p. ej. restricción condicionada); lleva su propio nombre accesible. */
+  marca?: ReactNode;
   /** Familia: la fila se pliega y despliega sus miembros (cálculos que sólo cambian de tarea o perfil). */
   miembros?: ReglaListaItem[];
 };
@@ -78,7 +80,7 @@ export function PestanaReglas({ titulo, marca, total, grupos, seleccionada, onSe
       // Clave por posición: los formularios reales repiten nombres de variable (t4_P10 dos veces en el tipo 2).
       key={`${it.key}-${i}`}
       type="button"
-      className={`xfp-item${it.numero ? "" : " sin-num"}${miembro ? " is-miembro" : ""}${it.key === seleccionada ? " is-on" : ""}`}
+      className={`xfp-item${it.numero ? "" : " sin-num"}${it.marca ? " con-marca" : ""}${miembro ? " is-miembro" : ""}${it.key === seleccionada ? " is-on" : ""}`}
       aria-current={it.key === seleccionada ? "true" : undefined}
       // La fila se corta con elipsis: el title devuelve el texto entero al pasar el puntero.
       title={tituloDeFilaRegla(it)}
@@ -90,6 +92,7 @@ export function PestanaReglas({ titulo, marca, total, grupos, seleccionada, onSe
         <span className="xfp-item__titulo"><TituloLegible texto={it.titulo} /></span>
         <span className={it.aviso ? "xfp-item__resumen is-aviso" : "xfp-item__resumen"}>{it.resumen}</span>
       </span>
+      {it.marca ? <span className="xfp-item__marca">{it.marca}</span> : null}
     </button>
   );
   // La elegida por la dirección (un enlace desde otra pestaña) se trae a la vista dentro de la lista, sin mover la página.
