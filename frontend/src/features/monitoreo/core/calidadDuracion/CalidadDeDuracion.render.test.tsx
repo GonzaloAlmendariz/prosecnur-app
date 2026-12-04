@@ -17,14 +17,14 @@ function modelo(cambios: Partial<ModeloCalidadDuracion> = {}): ModeloCalidadDura
     apartadas: 1, umbralSegundos: 300, muyCortaSegundos: 120, apartarSegundos: 7200, medianaMinutos: 12.4, p25Minutos: 9, p75Minutos: 14,
     distribucion: [{ desde: 0, hasta: 1, casos: 1, clase: "muy_corta" }, { desde: 12, hasta: 13, casos: 4, clase: "normal" }],
     responsables: [
-      { responsable: "t08", conDuracion: 5, menosDelUmbral: 2, muyCortas: 1, porcentaje: 40, medianaMinutos: 4.3, apartadas: 0, conAuditoria: 0, recuperadas: 0, enColaBaja: 1, minutos: [1.3, 2.6, 6, 12.4, 13], clasesDePunto: ["alerta", "alerta", "resto", "resto", "resto"] },
-      { responsable: "t11", conDuracion: 4, menosDelUmbral: 0, muyCortas: 0, porcentaje: 0, medianaMinutos: 12.8, apartadas: 1, conAuditoria: 0, recuperadas: 0, enColaBaja: 0, minutos: [11, 12.5, 13, 14], clasesDePunto: ["resto", "resto", "resto", "resto"] },
+      { responsable: "t08", conDuracion: 5, menosDelUmbral: 2, muyCortas: 1, porcentaje: 40, medianaMinutos: 4.3, apartadas: 0, conAuditoria: 0, recuperadas: 0, enColaBaja: 1, desplazamiento: { conUbicacion: 4, medianaM: 35, masDe150: 1 }, minutos: [1.3, 2.6, 6, 12.4, 13], clasesDePunto: ["alerta", "alerta", "resto", "resto", "resto"] },
+      { responsable: "t11", conDuracion: 4, menosDelUmbral: 0, muyCortas: 0, porcentaje: 0, medianaMinutos: 12.8, apartadas: 1, conAuditoria: 0, recuperadas: 0, enColaBaja: 0, desplazamiento: { conUbicacion: 0, medianaM: null, masDe150: 0 }, minutos: [11, 12.5, 13, 14], clasesDePunto: ["resto", "resto", "resto", "resto"] },
     ],
     casosCortos: [
       { caso: "TEL0825", responsable: "t08", fecha: "2026-11-09", segundos: 78, clase: "muy_corta", responseId: "r1" },
       { caso: "TEL0862", responsable: "t08", fecha: "2026-11-10", segundos: 156, clase: "corta", responseId: "r2" },
     ],
-    p10Minutos: 2, enColaBaja: 1,
+    p10Minutos: 2, enColaBaja: 1, desplazamiento: { conUbicacion: 8, medianaM: 30, masDe150: 1 },
     casosParteBaja: [
       { caso: "TEL0825", responsable: "t08", fecha: "2026-11-09", segundos: 78, clase: "muy_corta", responseId: "r1" },
       { caso: "TEL0862", responsable: "t08", fecha: "2026-11-10", segundos: 156, clase: "corta", responseId: "r2" },
@@ -67,7 +67,10 @@ describe("CalidadDeDuracion", () => {
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("Desempeño de t08");
     expect(html).toContain("En el 10 % más corto del equipo");
-    expect(html).toContain("De 5 con duración. Equipo: 22.2 %");
+    expect(html).toContain("De 5 con duración. Equipo: 22.2\u00a0%");
+    // Con ubicación en la auditoría, el desplazamiento frente al equipo; sin ella no aparece.
+    expect(html).toContain("Más de 150 m durante la entrevista");
+    expect(html).toContain("De 4 con ubicación; mediana 35 m. Equipo: 12.5\u00a0%");
     expect(html).toContain("Equipo: 12.4 min");
     expect(html).not.toContain("Caso por caso");
   });
@@ -104,6 +107,7 @@ describe("CalidadDeDuracion", () => {
         caso: "TEL0825", responsable: "t08", fecha: "2026-11-09", segundos: 234, clase: "corta", responseId: "r1",
         origen: "auditoria", inicioFinSegundos: 11034, pausasSegundos: 10800, pausas: 1,
         secciones: [{ seccion: "Datos generales", segundos: 45 }, { seccion: "Opinión", segundos: 120 }],
+        desplazamientoM: 210,
       }],
       seccionesPorResponsable: { t08: [
         { seccion: "Datos generales", encuestas: 2, medianaMinutos: 0.8 },
@@ -123,6 +127,8 @@ describe("CalidadDeDuracion", () => {
     expect(html).toContain("Duración activa");
     expect(html).toContain("3 h 3 min");
     expect(html).toContain("1 (3 h)");
+    expect(html).toContain("Desplazamiento en la entrevista");
+    expect(html).toContain("210 m");
     expect(html).toContain("Mediana del equipo");
     // 45 s frente a 1.2 min (72 s): bajo el 70 %, se marca.
     expect(html).toContain('class="mon-cdur-ficha-tiempo is-corto">45 s');

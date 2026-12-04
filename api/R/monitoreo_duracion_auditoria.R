@@ -14,7 +14,9 @@
   activa = "_pulso_duracion_activa_s",
   pausas = "_pulso_duracion_pausas_s",
   pausas_n = "_pulso_duracion_pausas_n",
-  secciones = "_pulso_duracion_secciones"
+  secciones = "_pulso_duracion_secciones",
+  puntos_gps = "_pulso_auditoria_puntos_gps",
+  desplazamiento = "_pulso_auditoria_desplazamiento_m"
 )
 .MONITOREO_AUDITORIA_LOTE <- 150L
 
@@ -67,6 +69,8 @@
     activa = calc$activa_s,
     pausas = calc$pausas_s,
     pausas_n = as.integer(calc$pausas_n %||% 0L),
+    puntos_gps = as.integer(calc$ubicacion$puntos %||% 0L),
+    desplazamiento = as.numeric(calc$ubicacion$desplazamiento_m %||% NA_real_),
     secciones = if (is.data.frame(sec) && nrow(sec)) {
       as.character(jsonlite::toJSON(lapply(seq_len(nrow(sec)), function(i) list(s = sec$seccion[i], t = round(sec$segundos[i], 1))), auto_unbox = TRUE))
     } else ""
@@ -106,7 +110,7 @@
 }
 
 .monitoreo_auditoria_resumen_ilegible <- function() {
-  list(estado = "ilegible", activa = NA_real_, pausas = NA_real_, pausas_n = 0L, secciones = "")
+  list(estado = "ilegible", activa = NA_real_, pausas = NA_real_, pausas_n = 0L, puntos_gps = 0L, desplazamiento = NA_real_, secciones = "")
 }
 
 #' Añadir a la base la duración activa de cada respuesta Kobo con auditoría
@@ -138,9 +142,12 @@ monitoreo_auditoria_enriquecer <- function(data, token = "", base_url = kobo_api
   col <- .MONITOREO_AUDITORIA_COLUMNAS
   estado <- rep("sin_auditoria", n)
   activa <- rep(NA_real_, n); pausas <- rep(NA_real_, n); pausas_n <- rep(NA_integer_, n); secciones <- rep("", n)
+  puntos_gps <- rep(NA_integer_, n); desplazamiento <- rep(NA_real_, n)
   poner <- function(i, r) {
     estado[i] <<- r$estado; activa[i] <<- r$activa; pausas[i] <<- r$pausas
     pausas_n[i] <<- r$pausas_n; secciones[i] <<- r$secciones
+    # Un resumen cacheado antes de la ubicación no la trae: queda sin dato.
+    puntos_gps[i] <<- as.integer(r$puntos_gps %||% NA_integer_); desplazamiento[i] <<- as.numeric(r$desplazamiento %||% NA_real_)
   }
 
   # Primero el caché; lo que falta se baja en lotes.
@@ -148,7 +155,8 @@ monitoreo_auditoria_enriquecer <- function(data, token = "", base_url = kobo_api
   for (i in con) {
     ruta <- .monitoreo_auditoria_cache_ruta(adjuntos[[i]]$uid)
     r <- if (nzchar(ruta) && file.exists(ruta)) tryCatch(readRDS(ruta), error = function(e) NULL) else NULL
-    if (is.list(r) && !is.null(r$estado)) poner(i, r) else pendientes <- c(pendientes, i)
+    # Un resumen guardado antes de medir la ubicación no trae `puntos_gps`: se vuelve a bajar.
+    if (is.list(r) && !is.null(r$estado) && !is.null(r$puntos_gps)) poner(i, r) else pendientes <- c(pendientes, i)
   }
   estado[pendientes] <- "no_descargada"
   if (length(pendientes)) {
@@ -185,6 +193,8 @@ monitoreo_auditoria_enriquecer <- function(data, token = "", base_url = kobo_api
   data[[col[["pausas"]]]] <- round(pausas, 1)
   data[[col[["pausas_n"]]]] <- pausas_n
   data[[col[["secciones"]]]] <- secciones
+  data[[col[["puntos_gps"]]]] <- puntos_gps
+  data[[col[["desplazamiento"]]]] <- round(desplazamiento, 0)
   data
 }
 
@@ -192,13 +202,13 @@ monitoreo_auditoria_enriquecer <- function(data, token = "", base_url = kobo_api
 #'
 #' Cada respuesta entra con todas sus llaves (`_uuid`, `_id`, `meta/instanceID` sin prefijo), para cruzarla
 #' con el ID que use cada perfil.
-#' @return data.frame `clave`, `estado`, `activa_s`, `pausas_s`, `pausas_n`, `secciones`; vacío si la base no
-#'   trae las columnas de auditoría.
+#' @return data.frame `clave`, `estado`, `activa_s`, `pausas_s`, `pausas_n`, `secciones`, `desplazamiento_m`; vacío
+#'   si la base no trae las columnas de auditoría.
 #' @noRd
 .monitoreo_duracion_auditoria_tabla <- function(data) {
   col <- .MONITOREO_AUDITORIA_COLUMNAS
   vacia <- data.frame(clave = character(0), estado = character(0), activa_s = numeric(0), pausas_s = numeric(0),
-                      pausas_n = integer(0), secciones = character(0), stringsAsFactors = FALSE)
+                      pausas_n = integer(0), secciones = character(0), desplazamiento_m = numeric(0), stringsAsFactors = FALSE)
   if (!is.data.frame(data) || !nrow(data) || !col[["estado"]] %in% names(data)) return(vacia)
   base <- data.frame(
     estado = as.character(data[[col[["estado"]]]]),
@@ -206,6 +216,7 @@ monitoreo_auditoria_enriquecer <- function(data, token = "", base_url = kobo_api
     pausas_s = suppressWarnings(as.numeric(data[[col[["pausas"]]]])),
     pausas_n = suppressWarnings(as.integer(data[[col[["pausas_n"]]]])),
     secciones = as.character(data[[col[["secciones"]]]] %||% rep("", nrow(data))),
+    desplazamiento_m = suppressWarnings(as.numeric(data[[col[["desplazamiento"]]]] %||% rep(NA_real_, nrow(data)))),
     stringsAsFactors = FALSE
   )
   base$estado[is.na(base$estado)] <- "sin_auditoria"

@@ -21,16 +21,23 @@
 #     la sección "" (sin sección).
 #   - Tiempo por pregunta: la suma de sus pantallas `question`, con el número de visitas.
 #
+#   - Desplazamiento (solo con los parámetros location-* en la fila audit, que agregan latitude, longitude y
+#     accuracy a cada evento): la mayor distancia, en metros, entre la primera posición y cualquier otra de la
+#     entrevista. Se descartan las posiciones con precisión peor que 100 m. Una entrevista en un hogar casi no se
+#     mueve; un desplazamiento grande dice que se llenó en movimiento o en otro lugar.
+#
 # Límite conocido: un formulario que quedó abierto en una misma pantalla, sin salir, no registra pausa;
 # ese tiempo cuenta como activo.
 
 .AUDITORIA_EVENTOS_PANTALLA <- c("question", "group questions", "end screen", "add repeat", "delete repeat")
 .AUDITORIA_EVENTO_VUELTA <- "form resume"
+.AUDITORIA_PRECISION_MAXIMA_M <- 100
 
 #' Leer un audit.csv
 #'
 #' @param texto Contenido del archivo como texto (o vector de líneas).
-#' @return data.frame con `event`, `node`, `start`, `end` (milisegundos, numéricos), en el orden del archivo.
+#' @return data.frame con `event`, `node`, `start`, `end` (milisegundos, numéricos) y `latitude`, `longitude`,
+#'   `accuracy` (NA si el archivo no las trae), en el orden del archivo.
 #' @noRd
 auditoria_duracion_leer <- function(texto) {
   texto <- paste(as.character(texto %||% character(0)), collapse = "\n")
@@ -58,8 +65,34 @@ auditoria_duracion_leer <- function(texto) {
     node = if ("node" %in% names(crudo)) trimws(crudo$node) else rep("", nrow(crudo)),
     start = num(crudo$start),
     end = if ("end" %in% names(crudo)) num(crudo$end) else rep(NA_real_, nrow(crudo)),
+    latitude = if ("latitude" %in% names(crudo)) num(crudo$latitude) else rep(NA_real_, nrow(crudo)),
+    longitude = if ("longitude" %in% names(crudo)) num(crudo$longitude) else rep(NA_real_, nrow(crudo)),
+    accuracy = if ("accuracy" %in% names(crudo)) num(crudo$accuracy) else rep(NA_real_, nrow(crudo)),
     stringsAsFactors = FALSE
   )
+}
+
+# Distancia en metros entre un punto y varios (haversine, radio medio de la Tierra).
+.auditoria_distancia_m <- function(lat1, lon1, lat2, lon2) {
+  rad <- pi / 180
+  a <- sin((lat2 - lat1) * rad / 2)^2 + cos(lat1 * rad) * cos(lat2 * rad) * sin((lon2 - lon1) * rad / 2)^2
+  6371000 * 2 * atan2(sqrt(a), sqrt(pmax(0, 1 - a)))
+}
+
+#' Posiciones de la entrevista y su desplazamiento
+#' @return `list(puntos, desplazamiento_m)`; sin posiciones válidas, `puntos = 0` y `desplazamiento_m = NA`.
+#' @noRd
+auditoria_duracion_ubicacion <- function(eventos) {
+  if (!is.data.frame(eventos) || !all(c("latitude", "longitude") %in% names(eventos))) return(list(puntos = 0L, desplazamiento_m = NA_real_))
+  ev <- eventos[order(eventos$start, seq_len(nrow(eventos))), , drop = FALSE]
+  ok <- is.finite(ev$latitude) & is.finite(ev$longitude) & abs(ev$latitude) <= 90 & abs(ev$longitude) <= 180 &
+    !(ev$latitude == 0 & ev$longitude == 0) &
+    (!is.finite(ev$accuracy) | ev$accuracy <= .AUDITORIA_PRECISION_MAXIMA_M)
+  if (!any(ok)) return(list(puntos = 0L, desplazamiento_m = NA_real_))
+  lat <- ev$latitude[ok]; lon <- ev$longitude[ok]
+  # Con una sola posición no hay desplazamiento que medir: sin dato, no 0 m.
+  if (length(lat) < 2L) return(list(puntos = length(lat), desplazamiento_m = NA_real_))
+  list(puntos = length(lat), desplazamiento_m = max(.auditoria_distancia_m(lat[1], lon[1], lat, lon)))
 }
 
 # "/data/datos_generales/p1[2]" -> c("datos_generales", "p1"): sin la raíz (el id del formulario) ni índices.
@@ -168,6 +201,7 @@ auditoria_duracion_calcular <- function(eventos) {
     pausas_s = pausas / 1000,
     pausas_n = pausas_n,
     secciones = secciones,
-    preguntas = preguntas
+    preguntas = preguntas,
+    ubicacion = auditoria_duracion_ubicacion(eventos)
   )
 }

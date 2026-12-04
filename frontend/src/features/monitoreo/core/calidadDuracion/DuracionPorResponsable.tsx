@@ -23,7 +23,8 @@ export type ColumnaDelCaso = { titulo: string; valor: (caso: CasoDeDuracion) => 
 /** Filas a la vista antes de "Ver todos". */
 const FILAS_A_LA_VISTA = 15;
 
-const pct = (parte: number, base: number) => (base > 0 ? `${formatoDecimal((100 * parte) / base, 1)} %` : "0 %");
+/** "10.1 %" con un espacio que no se parte: la cifra y su signo quedan en la misma línea. */
+const pct = (parte: number, base: number) => (base > 0 ? `${formatoDecimal((100 * parte) / base, 1)}\u00a0%` : "0\u00a0%");
 /** "Operador" da "operadores", "Responsable" da "responsables". */
 const plural = (rotulo: string) => { const r = rotulo.toLowerCase(); return /[aeiou]$/.test(r) ? `${r}s` : `${r}es`; };
 
@@ -231,6 +232,15 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
           <b>{minutos(fila.medianaMinutos)}</b>
           <small>{`Equipo: ${minutos(modelo.medianaMinutos)}`}</small>
         </li>
+        {fila.desplazamiento.conUbicacion ? (
+          <li>
+            <span>Más de 150 m durante la entrevista</span>
+            <b>{`${fmt(fila.desplazamiento.masDe150)} (${pct(fila.desplazamiento.masDe150, fila.desplazamiento.conUbicacion)})`}</b>
+            <small>
+              {`De ${fmt(fila.desplazamiento.conUbicacion)} con ubicación; mediana ${fmt(fila.desplazamiento.medianaM ?? 0)} m. Equipo: ${pct(modelo.desplazamiento.masDe150, modelo.desplazamiento.conUbicacion)}`}
+            </small>
+          </li>
+        ) : null}
         {cifraExtra}
       </ul>
 

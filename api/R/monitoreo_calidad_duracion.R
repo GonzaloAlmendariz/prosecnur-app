@@ -12,6 +12,9 @@
 .MONITOREO_DURACION_UMBRAL_DEFECTO <- 300
 .MONITOREO_DURACION_MUY_CORTA_SEGUNDOS <- 120
 .MONITOREO_DURACION_APARTAR_DEFECTO <- 7200
+# Una entrevista que se alejó más que esto de su primera posición (audit.csv con ubicación) se cuenta aparte; es el
+# mismo corte que el GPS de la manzana usa para "hasta 150 m".
+.MONITOREO_DURACION_DESPLAZAMIENTO_M <- 150
 
 #' Cortes de duración del estudio
 #'
@@ -114,6 +117,9 @@
     `Con auditoría en escala` = sum(aud$con & clase != "apartada"),
     `Recuperadas por auditoría` = sum(aud$con & clase_inicio_fin == "apartada" & clase != "apartada"),
     `Auditoría ilegible` = sum(aud$ilegible),
+    `Con ubicación` = sum(is.finite(aud$desplazamiento)),
+    `Desplazamiento mediano m` = if (any(is.finite(aud$desplazamiento))) round(stats::median(aud$desplazamiento, na.rm = TRUE)) else NA_real_,
+    `Se movieron más de 150 m` = sum(aud$desplazamiento > .MONITOREO_DURACION_DESPLAZAMIENTO_M, na.rm = TRUE),
     `Umbral segundos` = cortes$umbral,
     `Muy corta segundos` = cortes$muy_corta,
     `Apartar desde segundos` = cortes$apartar,
@@ -162,6 +168,9 @@
         Apartadas = sum(clase[i] == "apartada"),
         `Con auditoría` = sum(aud$con[i]),
         `En el 10 % más corto` = sum(cola_baja[i]),
+        `Con ubicación` = sum(is.finite(aud$desplazamiento[i])),
+        `Desplazamiento mediano m` = if (any(is.finite(aud$desplazamiento[i]))) round(stats::median(aud$desplazamiento[i], na.rm = TRUE)) else NA_real_,
+        `Se movieron más de 150 m` = sum(aud$desplazamiento[i] > .MONITOREO_DURACION_DESPLAZAMIENTO_M, na.rm = TRUE),
         Recuperadas = sum(aud$con[i] & clase_inicio_fin[i] == "apartada" & clase[i] != "apartada"),
         # Cada efectiva en escala como punto, "minutos:clase" (a: bajo el umbral, c: 10 % más corto, r: resto). La clase
         # sale del valor exacto: el minuto redondeado no decide el color en el borde.
@@ -179,7 +188,8 @@
   } else {
     data.frame(Responsable = character(0), `Con duración` = integer(0), `Menos del umbral` = integer(0), `Muy cortas` = integer(0),
       `% menos del umbral` = numeric(0), `Mediana minutos` = numeric(0), Apartadas = integer(0), `Con auditoría` = integer(0),
-      `En el 10 % más corto` = integer(0), Recuperadas = integer(0), Minutos = character(0), check.names = FALSE)
+      `En el 10 % más corto` = integer(0), `Con ubicación` = integer(0), `Desplazamiento mediano m` = numeric(0),
+      `Se movieron más de 150 m` = integer(0), Recuperadas = integer(0), Minutos = character(0), check.names = FALSE)
   }
 
   casos_de <- function(mask, decreciente) {
@@ -196,6 +206,7 @@
       `Pausas segundos` = round(aud$pausas[i], 1),
       Pausas = aud$pausas_n[i],
       Secciones = aud$secciones[i],
+      `Desplazamiento m` = aud$desplazamiento[i],
       `Response ID` = response_id[i],
       check.names = FALSE,
       stringsAsFactors = FALSE
@@ -236,7 +247,7 @@
 .monitoreo_calidad_duracion_de_auditoria <- function(response_id, auditoria) {
   n <- length(response_id)
   out <- list(con = rep(FALSE, n), ilegible = rep(FALSE, n), activa = rep(NA_real_, n), pausas = rep(NA_real_, n),
-              pausas_n = rep(NA_integer_, n), secciones = rep("", n))
+              pausas_n = rep(NA_integer_, n), secciones = rep("", n), desplazamiento = rep(NA_real_, n))
   if (!is.data.frame(auditoria) || !nrow(auditoria) || !n) return(out)
   m <- match(sub("^uuid:", "", response_id), auditoria$clave)
   m[!nzchar(response_id)] <- NA_integer_
@@ -248,6 +259,7 @@
   out$pausas[out$con] <- auditoria$pausas_s[m][out$con]
   out$pausas_n[out$con] <- auditoria$pausas_n[m][out$con]
   out$secciones[out$con] <- auditoria$secciones[m][out$con]
+  if ("desplazamiento_m" %in% names(auditoria)) out$desplazamiento[out$con] <- auditoria$desplazamiento_m[m][out$con]
   out
 }
 

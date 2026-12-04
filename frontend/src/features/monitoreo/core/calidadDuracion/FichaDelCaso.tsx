@@ -50,6 +50,7 @@ export function FichaDelCaso({ caso, modelo, umbral, accion }: {
         {conAuditoria && caso.inicioFinSegundos != null ? <div><dt>Inicio y fin</dt><dd>{duracionDeCaso(caso.inicioFinSegundos)}</dd></div> : null}
         {conAuditoria ? <div><dt>Pausas</dt><dd>{pausasEnTexto(caso)}</dd></div> : null}
         {faltan > 0 ? <div><dt>{`Le faltan para ${umbral}`}</dt><dd>{duracionDeCaso(faltan)}</dd></div> : null}
+        {caso.desplazamientoM != null ? <div><dt>Desplazamiento en la entrevista</dt><dd>{`${fmt(caso.desplazamientoM)} m`}</dd></div> : null}
       </dl>
 
       {caso.secciones?.length ? <SeccionesDelCaso secciones={caso.secciones} modelo={modelo} /> : null}

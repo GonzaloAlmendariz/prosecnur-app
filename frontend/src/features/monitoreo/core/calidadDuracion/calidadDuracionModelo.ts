@@ -33,6 +33,17 @@ export type CasoDeDuracion = {
   pausas?: number | null;
   /** Tiempo del caso en cada sección del formulario, en el orden en que las recorrió. */
   secciones?: TiempoDeSeccion[];
+  /** Con ubicación en la auditoría: la mayor distancia, en metros, desde su primera posición. */
+  desplazamientoM?: number | null;
+};
+
+/** El desplazamiento durante la entrevista (audit.csv con ubicación) de un responsable o del equipo. */
+export type DesplazamientoDeDuracion = {
+  /** Efectivas con ubicación en la auditoría. */
+  conUbicacion: number;
+  medianaM: number | null;
+  /** Se alejaron más de 150 m de su primera posición. */
+  masDe150: number;
 };
 
 export type SeccionDeDuracion = {
@@ -57,6 +68,7 @@ export type ResponsableDeDuracion = {
   recuperadas: number;
   /** Efectivas en el 10 % más corto del equipo. */
   enColaBaja: number;
+  desplazamiento: DesplazamientoDeDuracion;
   /** Los minutos de cada efectiva en escala, de menor a mayor: los puntos de su fila. */
   minutos: number[];
   /** La clase de cada punto, decidida por el motor con el valor exacto: alerta, cola baja o resto. */
@@ -89,6 +101,7 @@ export type ModeloCalidadDuracion = {
   p10Minutos: number | null;
   /** Efectivas del equipo en ese 10 % más corto. */
   enColaBaja: number;
+  desplazamiento: DesplazamientoDeDuracion;
   /** Las del 10 % más corto o bajo el umbral, de la más corta a la más larga: los casos de cada responsable. */
   casosParteBaja: CasoDeDuracion[];
   notaParteBaja: string;
@@ -156,6 +169,14 @@ export function seccionesDelCaso(valor: unknown): TiempoDeSeccion[] {
   }
 }
 
+function desplazamientoDe(fila: Fila): DesplazamientoDeDuracion {
+  return {
+    conUbicacion: entero(fila["Con ubicación"]),
+    medianaM: numero(fila["Desplazamiento mediano m"]),
+    masDe150: entero(fila["Se movieron más de 150 m"]),
+  };
+}
+
 const CLASE_DE_PUNTO = { a: "alerta", c: "cola", r: "resto" } as const;
 
 /** "3.0:a;7.0:r": minutos y clase de cada punto. Sin clase (un corte anterior), el punto va como resto. */
@@ -185,6 +206,7 @@ function caso(fila: Fila): CasoDeDuracion {
     pausasSegundos: numero(fila["Pausas segundos"]),
     pausas: numero(fila.Pausas),
     secciones: seccionesDelCaso(fila.Secciones),
+    desplazamientoM: numero(fila["Desplazamiento m"]),
   };
 }
 
@@ -212,6 +234,7 @@ export function construirCalidadDuracion(bloques: readonly MonitoreoReportBlock[
     p75Minutos: numero(resumen["P75 minutos"]),
     p10Minutos: numero(resumen["P10 minutos"]),
     enColaBaja: entero(resumen["En el 10 % más corto"]),
+    desplazamiento: desplazamientoDe(resumen),
     casosParteBaja: filas("calidad_duracion_parte_baja").map(caso),
     notaParteBaja: texto(porId.get("calidad_duracion_parte_baja")?.note),
     distribucion: filas("calidad_duracion_distribucion").map((fila) => ({
@@ -231,6 +254,7 @@ export function construirCalidadDuracion(bloques: readonly MonitoreoReportBlock[
       conAuditoria: entero(fila["Con auditoría"]),
       recuperadas: entero(fila.Recuperadas),
       enColaBaja: entero(fila["En el 10 % más corto"]),
+      desplazamiento: desplazamientoDe(fila),
       ...puntosDe(fila.Minutos),
     })),
     casosCortos: filas("calidad_duracion_cortas").map(caso),

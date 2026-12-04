@@ -177,6 +177,11 @@ Cómo se calcula (`api/R/auditoria_duracion_engine.R`):
 - Tiempo por sección: el de las pantallas de cada grupo de primer nivel, contado una
   vez aunque la pantalla muestre varias preguntas. Tiempo por pregunta: la suma de
   sus pantallas, con el número de visitas.
+- Desplazamiento (solo con el nivel "Ubicación"): la mayor distancia, en metros, entre
+  la primera posición de la entrevista y cualquier otra, sin las posiciones con
+  precisión peor que 100 m. En Calidad, por encuestador, se cuentan las que se
+  alejaron más de 150 m (el mismo corte del GPS de la manzana) frente al equipo, y la
+  ficha de cada caso dice su desplazamiento.
 
 Cómo llega a Monitoreo (`api/R/monitoreo_duracion_auditoria.R`): al sincronizar una
 fuente Kobo, el worker busca en `_attachments` de cada respuesta el adjunto cuyo

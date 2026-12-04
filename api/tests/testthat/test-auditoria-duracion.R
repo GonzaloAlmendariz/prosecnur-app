@@ -37,6 +37,30 @@ test_that("sin pausas la duración activa es la bruta; repeticiones y revisitas 
   expect_equal(p$seccion[p$pregunta == "edad_m"], "hogar")
 })
 
+test_that("con ubicación en la auditoría, el desplazamiento es la mayor distancia desde la primera posición", {
+  ev <- auditoria_duracion_leer(fixture_auditoria("con_pausa_larga.csv"))
+  u <- auditoria_duracion_ubicacion(ev)
+  expect_equal(u$puntos, 6L)
+  # De (-12.0687, -77.0802) a (-12.0701, -77.0815): unos 210 m.
+  esperado <- .auditoria_distancia_m(-12.0687, -77.0802, -12.0701, -77.0815)
+  expect_equal(u$desplazamiento_m, esperado)
+  expect_true(esperado > 200 && esperado < 220)
+  expect_equal(auditoria_duracion_calcular(ev)$ubicacion$desplazamiento_m, esperado)
+  # Una posición con precisión peor que 100 m no cuenta.
+  ev$accuracy[ev$node == "/aXk9QmPz7Lw2/cierre/comentario"] <- 350
+  expect_lt(auditoria_duracion_ubicacion(ev)$desplazamiento_m, 20)
+  # Una sola posición válida: sin desplazamiento que medir. Sin precisión (NA), la posición cuenta.
+  una <- ev; una$latitude[una$node != "/aXk9QmPz7Lw2/datos_generales/edad"] <- NA
+  expect_equal(auditoria_duracion_ubicacion(una)$puntos, 1L)
+  expect_true(is.na(auditoria_duracion_ubicacion(una)$desplazamiento_m))
+  sin_precision <- auditoria_duracion_leer(fixture_auditoria("con_pausa_larga.csv")); sin_precision$accuracy <- NA_real_
+  expect_equal(auditoria_duracion_ubicacion(sin_precision)$puntos, 6L)
+  # Sin columnas de ubicación, sin dato.
+  sin <- auditoria_duracion_ubicacion(auditoria_duracion_leer(fixture_auditoria("sin_pausa_con_cambios.csv")))
+  expect_equal(sin$puntos, 0L)
+  expect_true(is.na(sin$desplazamiento_m))
+})
+
 test_that("un archivo que no es audit.csv falla con E_AUDITORIA_ILEGIBLE", {
   err <- tryCatch(auditoria_duracion_leer(fixture_auditoria("ilegible.html.csv")), error = function(e) e)
   expect_s3_class(err, "api_error")
@@ -88,6 +112,8 @@ test_that("la sincronización añade la duración activa de cada respuesta con a
   expect_equal(out[["_pulso_duracion_activa_s"]][1], 234)
   expect_equal(out[["_pulso_duracion_pausas_s"]][1], 10800)
   expect_equal(out[["_pulso_duracion_pausas_n"]][1], 1L)
+  expect_equal(out[["_pulso_auditoria_puntos_gps"]][1], 6L)
+  expect_equal(out[["_pulso_auditoria_desplazamiento_m"]][1], 210)
   expect_match(out[["_pulso_duracion_secciones"]][1], "\"s\":\"opinion\",\"t\":120,\"l\":\"Opinión sobre el servicio\"", fixed = TRUE)
   # Un grupo sin rótulo en el asset queda con su nombre.
   expect_match(out[["_pulso_duracion_secciones"]][1], "\"s\":\"datos_generales\",\"t\":45}", fixed = TRUE)
@@ -103,6 +129,14 @@ test_that("la sincronización añade la duración activa de cada respuesta con a
   expect_equal(pedidas, c("https://kf.kobotoolbox.org/api/v2/assets/aXk9QmPz7Lw2/data/102/attachments/attAudit102/",
                           "https://kf.kobotoolbox.org/api/v2/assets/aXk9QmPz7Lw2/data/104/attachments/attAudit104/"))
   expect_equal(out2[["_pulso_duracion_activa_s"]][1], 234)
+
+  # Un resumen cacheado antes de la ubicación (sin puntos_gps) se vuelve a pedir.
+  ruta <- .monitoreo_auditoria_cache_ruta("attAudit101")
+  viejo <- readRDS(ruta); viejo$puntos_gps <- NULL; viejo$desplazamiento <- NULL; saveRDS(viejo, ruta)
+  pedidas <- character(0)
+  out3 <- monitoreo_auditoria_enriquecer(base_kobo_con_auditoria(), descargar = descargar)
+  expect_true(any(grepl("attAudit101", pedidas)))
+  expect_equal(out3[["_pulso_auditoria_desplazamiento_m"]][1], 210)
 })
 
 test_that("sin ningún audit.csv la base queda igual y un adjunto borrado no cuenta", {
@@ -136,6 +170,7 @@ test_that("Calidad usa la duración activa, recupera las apartadas y dice de dó
     `_pulso_duracion_pausas_s` = c(10800, 0, NA, NA),
     `_pulso_duracion_pausas_n` = c(1L, 0L, NA, NA),
     `_pulso_duracion_secciones` = c('[{"s":"datos","t":60},{"s":"opinion","t":150}]', '[{"s":"datos","t":30},{"s":"opinion","t":120}]', "", ""),
+    `_pulso_auditoria_desplazamiento_m` = c(210, 12, NA, NA),
     check.names = FALSE, stringsAsFactors = FALSE)
   tabla <- .monitoreo_duracion_auditoria_tabla(data)
   cortes <- .monitoreo_calidad_duracion_cortes(list())
@@ -179,6 +214,10 @@ test_that("Calidad usa la duración activa, recupera las apartadas y dice de dó
   expect_equal(resp$Minutos, "3.0:a;7.0:r;9.0:r")
   expect_equal(resp$`Con auditoría`, 2)
   expect_equal(resp$Recuperadas, 1)
+  expect_equal(resp$`Con ubicación`, 2)
+  expect_equal(resp$`Desplazamiento mediano m`, 111)
+  expect_equal(resp$`Se movieron más de 150 m`, 1)
+  expect_equal(recuperadas$`Desplazamiento m`, 210)
   por <- filas("calidad_duracion_secciones_responsable")
   expect_equal(por$Responsable, c("enc07", "enc07"))
   expect_equal(por$`Mediana minutos`, c(0.75, 2.25))
