@@ -35,7 +35,7 @@ test_that("las apartadas no deforman la mediana ni la escala, y las cortas salen
   )
   expect_identical(vapply(bloques, `[[`, "", "id"), c(
     "calidad_duracion_resumen", "calidad_duracion_distribucion", "calidad_duracion_responsable",
-    "calidad_duracion_cortas", "calidad_duracion_apartadas"
+    "calidad_duracion_cortas", "calidad_duracion_parte_baja", "calidad_duracion_apartadas"
   ))
   resumen <- bloque(bloques, "calidad_duracion_resumen")$rows[[1]]
   expect_equal(resumen$Efectivas, 8)
@@ -80,7 +80,8 @@ test_that("una barra más ancha que el umbral no toma su color", {
 test_that("sin efectivas los bloques existen y vienen vacíos", {
   bloques <- .monitoreo_calidad_duracion_blocks(numeric(0), character(0), character(0), character(0), character(0),
     .monitoreo_calidad_duracion_cortes(list()))
-  expect_length(bloques, 5L)
+  expect_length(bloques, 6L)
+  expect_length(bloque(bloques, "calidad_duracion_parte_baja")$rows, 0L)
   expect_equal(bloque(bloques, "calidad_duracion_resumen")$rows[[1]]$Efectivas, 0)
   expect_length(bloque(bloques, "calidad_duracion_cortas")$rows, 0L)
   expect_length(bloque(bloques, "calidad_duracion_distribucion")$rows, 0L)

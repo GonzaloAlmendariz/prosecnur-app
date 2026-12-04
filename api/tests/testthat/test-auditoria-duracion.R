@@ -173,11 +173,56 @@ test_that("Calidad usa la duración activa, recupera las apartadas y dice de dó
   expect_equal(secciones$Encuestas, c(2L, 2L))
   expect_equal(secciones$`Mediana minutos`, c(0.75, 2.25))
   expect_equal(sum(secciones$`% del tiempo`), 100)
+
+  # Por responsable: los minutos de cada efectiva en escala, la auditoría y las recuperadas; y sus secciones.
+  resp <- filas("calidad_duracion_responsable")
+  expect_equal(resp$Minutos, "3.0:a;7.0:r;9.0:r")
+  expect_equal(resp$`Con auditoría`, 2)
+  expect_equal(resp$Recuperadas, 1)
+  por <- filas("calidad_duracion_secciones_responsable")
+  expect_equal(por$Responsable, c("enc07", "enc07"))
+  expect_equal(por$`Mediana minutos`, c(0.75, 2.25))
 })
 
-test_that("sin auditoría Calidad publica los mismos cinco bloques de siempre", {
+test_that("sin auditoría Calidad no publica los bloques de auditoría", {
   bloques <- .monitoreo_calidad_duracion_blocks(c(100, 400, 9000), c("a", "b", "c"), c("1", "2", "3"), rep("", 3), c("x", "y", "z"),
     .monitoreo_calidad_duracion_cortes(list()))
   expect_equal(vapply(bloques, function(b) b$id, character(1)),
-    c("calidad_duracion_resumen", "calidad_duracion_distribucion", "calidad_duracion_responsable", "calidad_duracion_cortas", "calidad_duracion_apartadas"))
+    c("calidad_duracion_resumen", "calidad_duracion_distribucion", "calidad_duracion_responsable", "calidad_duracion_cortas",
+      "calidad_duracion_parte_baja", "calidad_duracion_apartadas"))
+})
+
+test_that("la cola baja es el 10 % más corto de las efectivas en escala, por responsable y caso por caso", {
+  minutos <- c(2, 3, 10, 12, 14, 15, 16, 18, 20, 22, 24, 25, 26, 28, 30, 32, 35, 40, 45, 50, 200)
+  responsable <- c("a", "a", "b", rep(c("a", "b"), 9))
+  bloques <- .monitoreo_calidad_duracion_blocks(minutos * 60, responsable, paste0("C", seq_along(minutos)), rep("", 21),
+    paste0("r", seq_along(minutos)), .monitoreo_calidad_duracion_cortes(list()))
+  por_id <- setNames(bloques, vapply(bloques, function(b) b$id, character(1)))
+  filas <- function(id) { r <- por_id[[id]]$rows; if (is.data.frame(r)) r else do.call(rbind, lapply(r, as.data.frame, check.names = FALSE)) }
+  resumen <- filas("calidad_duracion_resumen")
+  # 20 en escala (la de 200 min queda apartada): P10 = 9.3 min; debajo, las de 2, 3 (bajo el umbral de 5 min) y ninguna más.
+  expect_equal(resumen$`P10 minutos`, 9.3)
+  expect_equal(resumen$`En el 10 % más corto`, 2)
+  resp <- filas("calidad_duracion_responsable")
+  expect_equal(resp$`En el 10 % más corto`[resp$Responsable == "a"], 2)
+  expect_equal(resp$`En el 10 % más corto`[resp$Responsable == "b"], 0)
+  expect_equal(filas("calidad_duracion_parte_baja")$Caso, c("C1", "C2"))
+})
+
+test_that("la parte baja une las dos condiciones: la cola baja sobre el umbral y el umbral fuera de la cola", {
+  # Umbral de 12 min. 20 efectivas en escala de 10 a 48 min: P10 = 13.8; la de 10 está en la cola y bajo el umbral,
+  # la de 13 en la cola sobre el umbral... y con umbral de 15 min, la de 14 baja del umbral fuera de la cola.
+  minutos <- c(10, 13, 14, seq(16, 50, by = 2))[1:20]
+  bloques <- .monitoreo_calidad_duracion_blocks(minutos * 60, rep("a", 20), paste0("C", 1:20), rep("", 20), paste0("r", 1:20),
+    .monitoreo_calidad_duracion_cortes(list(min_duration_seconds = 12 * 60)))
+  b <- setNames(bloques, vapply(bloques, function(x) x$id, character(1)))
+  casos <- function(bl) { r <- bl$calidad_duracion_parte_baja$rows; vapply(r, function(x) x$Caso, character(1)) }
+  r <- b$calidad_duracion_resumen$rows[[1]]
+  expect_true(r$`P10 minutos` > 13 && r$`P10 minutos` < 14)
+  expect_equal(casos(b), c("C1", "C2")) # C2 (13 min) solo por la cola baja
+  bloques15 <- .monitoreo_calidad_duracion_blocks(minutos * 60, rep("a", 20), paste0("C", 1:20), rep("", 20), paste0("r", 1:20),
+    .monitoreo_calidad_duracion_cortes(list(min_duration_seconds = 15 * 60)))
+  b15 <- setNames(bloques15, vapply(bloques15, function(x) x$id, character(1)))
+  expect_equal(casos(b15), c("C1", "C2", "C3")) # C3 (14 min) solo por el umbral
+  expect_match(b15$calidad_duracion_responsable$rows[[1]]$Minutos, "^10.0:a;13.0:a;14.0:a;16.0:r")
 })

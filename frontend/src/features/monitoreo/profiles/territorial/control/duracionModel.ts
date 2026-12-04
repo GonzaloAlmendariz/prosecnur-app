@@ -116,7 +116,7 @@ function reglaDe(cortes: CortesDeDuracion): Record<EstadoDeDuracion, string> {
   };
 }
 
-const ROTULO_DE_GPS: Record<string, string> = {
+export const ROTULO_DE_GPS: Record<string, string> = {
   geo_ok: "En su manzana",
   geo_cerca: "Hasta 150 m",
   geo_revision: "150 a 300 m",

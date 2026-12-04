@@ -1,28 +1,21 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Clock } from "../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
-import { EstadoChip } from "../../../../components/EstadoChip";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { BloqueDeMonitoreo } from "../BloqueDeMonitoreo";
-import { useFocoMonitoreo } from "../../useMonitoreoDireccion";
-import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
 import {
   corteEnTexto,
   duracionDeCaso,
-  ROTULO_DE_CLASE,
   type CasoDeDuracion,
   type ModeloCalidadDuracion,
-  type TiempoDeSeccion,
 } from "./calidadDuracionModelo";
+import { DuracionPorResponsable } from "./DuracionPorResponsable";
+import { useFilasALaVista } from "./filasALaVista";
+import { claveDe, fmt, minutos, pausasEnTexto, ROTULO_DE_ORIGEN } from "./FichaDelCaso";
 import "./calidad-duracion.css";
 
-const fmt = (n: number) => formatoDecimal(n, 0);
 const pct = (parte: number, base: number) => (base > 0 ? `${formatoDecimal((100 * parte) / base, 1)} %` : "0 %");
-const minutos = (n: number | null) => (n == null ? "sin dato" : `${formatoDecimal(n, 1)} min`);
-const claveDe = (caso: CasoDeDuracion) => caso.responseId || caso.caso;
-/** "Operador" da "operadores", "Responsable" da "responsables". */
-const plural = (rotulo: string) => { const r = rotulo.toLowerCase(); return /[aeiou]$/.test(r) ? `${r}s` : `${r}es`; };
 
 /**
  * Control › Calidad, la duración (checklist-calidad-duracion-2026-11-19): las efectivas de menos del umbral del
@@ -88,13 +81,11 @@ export function CalidadDeDuracion({
           <Cifra clave="normal" rotulo={`De ${umbral} a ${apartar}`} valor={modelo.normales} base={modelo.conDuracion} />
           <Cifra clave="apartada" rotulo={`Más de ${apartar}, apartadas`} valor={modelo.apartadas} base={modelo.conDuracion} />
         </ul>
-        {modelo.menosDelUmbral ? (
-          <PorResponsable modelo={modelo} rotulo={rotuloResponsable} umbral={umbral} />
-        ) : (
+        {modelo.menosDelUmbral ? null : (
           <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva dura menos de ${umbral}.`}</p>
         )}
       </BloqueDeMonitoreo>
-      {modelo.menosDelUmbral ? <CasosCortos modelo={modelo} rotulo={rotuloResponsable} umbral={umbral} onAbrirCaso={onAbrirCaso} accionDelCaso={accionDelCaso} /> : null}
+      <DuracionPorResponsable modelo={modelo} rotulo={rotuloResponsable} onAbrirCaso={onAbrirCaso} accionDelCaso={accionDelCaso} />
       {conDistribucion ? <Distribucion modelo={modelo} umbral={umbral} muyCorta={muyCorta} apartar={apartar} /> : null}
       <TiempoPorSeccion modelo={modelo} />
       <Apartadas modelo={modelo} rotulo={rotuloResponsable} apartar={apartar} />
@@ -114,159 +105,12 @@ function bajadaDeBase(modelo: ModeloCalidadDuracion): string {
   return `Sobre ${fmt(modelo.conDuracion)} efectivas con duración: ${origen}${sin}`;
 }
 
-const ROTULO_DE_ORIGEN = { auditoria: "Auditoría", inicio_fin: "Inicio y fin", "": "Sin dato" } as const;
-
-/** "1 (3 h)", "2 (2 h 54 min)": cuántas veces se cerró el formulario y cuánto tiempo sumaron. */
-function pausasEnTexto(caso: CasoDeDuracion): string {
-  const n = caso.pausas ?? 0;
-  if (!n) return "Ninguna";
-  return `${fmt(n)} (${duracionDeCaso(caso.pausasSegundos ?? 0)})`;
-}
-
 function Cifra({ clave, rotulo, valor, base }: { clave: string; rotulo: string; valor: number; base: number }) {
   return (
     <li className={`is-${clave}`} data-qa-geometry-member={clave}>
       <span className="mon-cdur-cifra-rotulo"><i aria-hidden="true" />{rotulo}</span>
       <p className="mon-cdur-cifra-valor"><b>{fmt(valor)}</b><span>({pct(valor, base)})</span></p>
     </li>
-  );
-}
-
-function PorResponsable({ modelo, rotulo, umbral }: { modelo: ModeloCalidadDuracion; rotulo: string; umbral: string }) {
-  const filas = modelo.responsables.filter((fila) => fila.menosDelUmbral > 0);
-  return (
-    <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
-      <table className="mon-cdur-tabla" aria-label={`Efectivas de menos de ${umbral} por ${rotulo.toLowerCase()}`}>
-        <thead>
-          <tr>
-            <th scope="col">{rotulo}</th>
-            <th scope="col" className="is-num">Con duración</th>
-            <th scope="col" className="is-num">{`Menos de ${umbral}`}</th>
-            <th scope="col" className="is-num">Muy cortas</th>
-            <th scope="col" className="is-num">Mediana</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((fila) => (
-            <tr key={fila.responsable}>
-              <th scope="row">{fila.responsable}</th>
-              <td className="is-num">{fmt(fila.conDuracion)}</td>
-              <td className="is-num is-corta">{`${fmt(fila.menosDelUmbral)} (${formatoDecimal(fila.porcentaje, 1)} %)`}</td>
-              <td className={`is-num${fila.muyCortas ? " is-muy-corta" : ""}`}>{fmt(fila.muyCortas)}</td>
-              <td className="is-num">{minutos(fila.medianaMinutos)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {filas.length < modelo.responsables.length ? (
-        <p className="mon-cdur-pie">{`${fmt(modelo.responsables.length - filas.length)} ${modelo.responsables.length - filas.length === 1 ? `${rotulo.toLowerCase()} no tiene` : `${plural(rotulo)} no tienen`} efectivas de menos de ${umbral}.`}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function CasosCortos({ modelo, rotulo, umbral, onAbrirCaso, accionDelCaso }: {
-  modelo: ModeloCalidadDuracion; rotulo: string; umbral: string; onAbrirCaso?: (caso: CasoDeDuracion) => void;
-  accionDelCaso?: (caso: CasoDeDuracion) => ReactNode;
-}) {
-  const [foco, escribirFoco] = useFocoMonitoreo();
-  const casos = modelo.casosCortos;
-  const elegido = useMemo(
-    () => (onAbrirCaso ? null : casos.find((caso) => claveDe(caso) === foco) ?? casos[0] ?? null),
-    [casos, foco, onAbrirCaso],
-  );
-  const abrir = (caso: CasoDeDuracion) => (onAbrirCaso ? onAbrirCaso(caso) : escribirFoco(claveDe(caso)));
-  return (
-    <BloqueDeMonitoreo
-      marco="kit"
-      className="mon-cdur-panel"
-      aria-labelledby="mon-cdur-casos"
-      data-qa-geometry-member="casos"
-      titulo="Caso por caso"
-      tituloId="mon-cdur-casos"
-      bajada={`${fmt(modelo.menosDelUmbral)} ${modelo.menosDelUmbral === 1 ? "efectiva" : "efectivas"} de menos de ${umbral}, de la más corta a la más larga${modelo.notaCortos ? `. ${modelo.notaCortos}` : ""}`}
-    >
-      <div className={`mon-cdur-casos${elegido ? " con-ficha" : ""}`}>
-        <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
-          <table className="mon-cdur-tabla" aria-labelledby="mon-cdur-casos">
-            <thead>
-              <tr>
-                <th scope="col">Caso</th>
-                <th scope="col">{rotulo}</th>
-                <th scope="col">Envío</th>
-                <th scope="col" className="is-num">Duración</th>
-                {modelo.conAuditoria ? <th scope="col">Origen</th> : null}
-                <th scope="col">Estado</th>
-              </tr>
-            </thead>
-            <tbody data-filas-reenvian="" data-clic-delegado="la fila entera elige o abre su caso" onClick={alClicDeFilaQueReenvia}>
-              {casos.map((caso) => {
-                const activo = elegido != null && claveDe(caso) === claveDe(elegido);
-                return (
-                  <tr key={claveDe(caso)} className={activo ? "is-activa" : undefined}>
-                    <th scope="row">
-                      <button
-                        type="button"
-                        className="mon-cdur-caso"
-                        aria-pressed={onAbrirCaso ? undefined : activo}
-                        aria-label={onAbrirCaso ? `Abrir la ficha del caso ${caso.caso || caso.responseId}` : `Ver la ficha del caso ${caso.caso || caso.responseId}`}
-                        onClick={() => abrir(caso)}
-                      >
-                        {caso.caso || caso.responseId || "Sin código"}
-                      </button>
-                    </th>
-                    <td>{caso.responsable}</td>
-                    <td className="is-fecha">{caso.fecha || "Sin fecha"}</td>
-                    <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
-                    {modelo.conAuditoria ? <td>{ROTULO_DE_ORIGEN[caso.origen ?? ""]}</td> : null}
-                    <td><EstadoChip label={ROTULO_DE_CLASE[caso.clase]} tone={caso.clase === "muy_corta" ? "danger" : "warn"} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        {elegido ? <FichaDelCaso caso={elegido} modelo={modelo} rotulo={rotulo} umbral={umbral} accion={accionDelCaso?.(elegido)} /> : null}
-      </div>
-    </BloqueDeMonitoreo>
-  );
-}
-
-function FichaDelCaso({ caso, modelo, rotulo, umbral, accion }: {
-  caso: CasoDeDuracion; modelo: ModeloCalidadDuracion; rotulo: string; umbral: string; accion?: ReactNode;
-}) {
-  const delMismo = modelo.responsables.find((fila) => fila.responsable === caso.responsable);
-  const faltan = Math.max(0, modelo.umbralSegundos - caso.segundos);
-  return (
-    <aside className="mon-cdur-ficha" aria-label={`Ficha del caso ${caso.caso || caso.responseId}`}>
-      <header>
-        <h4>{caso.caso || caso.responseId || "Sin código"}</h4>
-        <EstadoChip label={ROTULO_DE_CLASE[caso.clase]} tone={caso.clase === "muy_corta" ? "danger" : "warn"} />
-      </header>
-      <dl>
-        {caso.origen === "auditoria" ? (
-          <>
-            <div><dt>Duración activa</dt><dd>{duracionDeCaso(caso.segundos)}</dd></div>
-            {caso.inicioFinSegundos != null ? <div><dt>Inicio y fin</dt><dd>{duracionDeCaso(caso.inicioFinSegundos)}</dd></div> : null}
-            <div><dt>Pausas</dt><dd>{pausasEnTexto(caso)}</dd></div>
-          </>
-        ) : (
-          <div><dt>{modelo.conAuditoria ? "Duración (inicio y fin)" : "Duración"}</dt><dd>{duracionDeCaso(caso.segundos)}</dd></div>
-        )}
-        <div><dt>{`Le faltan para ${umbral}`}</dt><dd>{duracionDeCaso(faltan)}</dd></div>
-        <div><dt>{rotulo}</dt><dd>{caso.responsable}</dd></div>
-        <div><dt>Envío</dt><dd>{caso.fecha || "Sin fecha"}</dd></div>
-        {delMismo ? (
-          <div>
-            <dt>{`Del mismo ${rotulo.toLowerCase()}`}</dt>
-            <dd className="is-largo">{`${fmt(delMismo.menosDelUmbral)} de ${fmt(delMismo.conDuracion)} bajo ${umbral}, mediana ${minutos(delMismo.medianaMinutos)}`}</dd>
-          </div>
-        ) : null}
-        {caso.responseId ? <div><dt>ID de la respuesta</dt><dd className="is-id is-largo">{caso.responseId}</dd></div> : null}
-      </dl>
-      {caso.secciones?.length ? <SeccionesDelCaso secciones={caso.secciones} /> : null}
-      {accion ? <div className="mon-cdur-ficha-accion">{accion}</div> : null}
-    </aside>
   );
 }
 
@@ -343,7 +187,7 @@ export function ApartadasDeDuracion({ modelo, rotuloResponsable }: { modelo: Mod
 }
 
 function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion; rotulo: string; apartar: string }) {
-  const casos = modelo.casosApartados;
+  const { visibles: casos, boton } = useFilasALaVista(modelo.casosApartados);
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -378,25 +222,12 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
               ))}
             </tbody>
           </table>
+          {boton}
         </div>
       ) : (
         <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva pasa de ${apartar}.`}</p>
       )}
     </BloqueDeMonitoreo>
-  );
-}
-
-/** El tiempo de un caso en cada sección, en el orden en que las recorrió. */
-function SeccionesDelCaso({ secciones }: { secciones: TiempoDeSeccion[] }) {
-  return (
-    <div className="mon-cdur-ficha-secciones">
-      <h5>Por sección</h5>
-      <dl>
-        {secciones.map((seccion, i) => (
-          <div key={`${seccion.seccion}-${i}`}><dt>{seccion.seccion}</dt><dd>{duracionDeCaso(seccion.segundos)}</dd></div>
-        ))}
-      </dl>
-    </div>
   );
 }
 
@@ -409,7 +240,7 @@ export function TiempoPorSeccion({ modelo }: { modelo: ModeloCalidadDuracion }) 
   const maximo = Math.max(0, ...modelo.secciones.map((fila) => fila.medianaMinutos ?? 0));
   const base = modelo.conAuditoriaEnEscala;
   const ilegibles = modelo.auditoriaIlegible
-    ? `. ${fmt(modelo.auditoriaIlegible)} ${modelo.auditoriaIlegible === 1 ? "registro de auditoría no se pudo leer y su efectiva va" : "registros de auditoría no se pudieron leer y sus efectivas van"} por inicio y fin`
+    ? `. ${fmt(modelo.auditoriaIlegible)} ${modelo.auditoriaIlegible === 1 ? "registro de auditoría ilegible: esa efectiva se mide" : "registros de auditoría ilegibles: esas efectivas se miden"} por inicio y fin`
     : "";
   return (
     <BloqueDeMonitoreo
@@ -457,8 +288,8 @@ export function TiempoPorSeccion({ modelo }: { modelo: ModeloCalidadDuracion }) 
 
 /** Las efectivas que fin menos inicio dejaba apartadas y que la duración activa devuelve a la escala. */
 export function RecuperadasPorAuditoria({ modelo, rotuloResponsable }: { modelo: ModeloCalidadDuracion; rotuloResponsable: string }) {
+  const { visibles: casos, boton } = useFilasALaVista(modelo.casosRecuperados);
   if (!modelo.conAuditoria) return null;
-  const casos = modelo.casosRecuperados;
   const apartar = corteEnTexto(modelo.apartarSegundos);
   return (
     <BloqueDeMonitoreo
@@ -496,6 +327,7 @@ export function RecuperadasPorAuditoria({ modelo, rotuloResponsable }: { modelo:
               ))}
             </tbody>
           </table>
+          {boton}
         </div>
       ) : (
         <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva con auditoría pasaba de ${apartar} por inicio y fin.`}</p>

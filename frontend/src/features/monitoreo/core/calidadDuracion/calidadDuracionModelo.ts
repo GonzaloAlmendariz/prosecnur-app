@@ -53,7 +53,17 @@ export type ResponsableDeDuracion = {
   porcentaje: number;
   medianaMinutos: number | null;
   apartadas: number;
+  conAuditoria: number;
+  recuperadas: number;
+  /** Efectivas en el 10 % más corto del equipo. */
+  enColaBaja: number;
+  /** Los minutos de cada efectiva en escala, de menor a mayor: los puntos de su fila. */
+  minutos: number[];
+  /** La clase de cada punto, decidida por el motor con el valor exacto: alerta, cola baja o resto. */
+  clasesDePunto: Array<"alerta" | "cola" | "resto">;
 };
+
+export type SeccionDelResponsable = { seccion: string; encuestas: number; medianaMinutos: number | null };
 
 export type BarraDeDuracion = { desde: number; hasta: number; casos: number; clase: ClaseDeDuracion };
 
@@ -75,6 +85,13 @@ export type ModeloCalidadDuracion = {
   medianaMinutos: number | null;
   p25Minutos: number | null;
   p75Minutos: number | null;
+  /** Percentil 10 del equipo: debajo queda el 10 % más corto de las efectivas en escala. */
+  p10Minutos: number | null;
+  /** Efectivas del equipo en ese 10 % más corto. */
+  enColaBaja: number;
+  /** Las del 10 % más corto o bajo el umbral, de la más corta a la más larga: los casos de cada responsable. */
+  casosParteBaja: CasoDeDuracion[];
+  notaParteBaja: string;
   distribucion: BarraDeDuracion[];
   responsables: ResponsableDeDuracion[];
   casosCortos: CasoDeDuracion[];
@@ -90,6 +107,8 @@ export type ModeloCalidadDuracion = {
   /** Respuestas con un audit.csv que no se pudo leer: siguen con fin menos inicio. */
   auditoriaIlegible: number;
   secciones: SeccionDeDuracion[];
+  /** Tiempo por sección de cada responsable, para compararlo con el del equipo. */
+  seccionesPorResponsable: Record<string, SeccionDelResponsable[]>;
   casosRecuperados: CasoDeDuracion[];
   notaSecciones: string;
   notaRecuperados: string;
@@ -137,6 +156,22 @@ export function seccionesDelCaso(valor: unknown): TiempoDeSeccion[] {
   }
 }
 
+const CLASE_DE_PUNTO = { a: "alerta", c: "cola", r: "resto" } as const;
+
+/** "3.0:a;7.0:r": minutos y clase de cada punto. Sin clase (un corte anterior), el punto va como resto. */
+function puntosDe(valor: unknown): { minutos: number[]; clasesDePunto: Array<"alerta" | "cola" | "resto"> } {
+  const minutos: number[] = [];
+  const clasesDePunto: Array<"alerta" | "cola" | "resto"> = [];
+  for (const parte of texto(valor).split(";")) {
+    const [crudo, clave] = parte.split(":");
+    const n = numero(crudo);
+    if (n == null) continue;
+    minutos.push(n);
+    clasesDePunto.push(CLASE_DE_PUNTO[(clave ?? "r") as keyof typeof CLASE_DE_PUNTO] ?? "resto");
+  }
+  return { minutos, clasesDePunto };
+}
+
 function caso(fila: Fila): CasoDeDuracion {
   return {
     caso: texto(fila.Caso),
@@ -175,6 +210,10 @@ export function construirCalidadDuracion(bloques: readonly MonitoreoReportBlock[
     medianaMinutos: numero(resumen["Mediana minutos"]),
     p25Minutos: numero(resumen["P25 minutos"]),
     p75Minutos: numero(resumen["P75 minutos"]),
+    p10Minutos: numero(resumen["P10 minutos"]),
+    enColaBaja: entero(resumen["En el 10 % más corto"]),
+    casosParteBaja: filas("calidad_duracion_parte_baja").map(caso),
+    notaParteBaja: texto(porId.get("calidad_duracion_parte_baja")?.note),
     distribucion: filas("calidad_duracion_distribucion").map((fila) => ({
       desde: entero(fila["Desde minutos"]),
       hasta: entero(fila["Hasta minutos"]),
@@ -189,6 +228,10 @@ export function construirCalidadDuracion(bloques: readonly MonitoreoReportBlock[
       porcentaje: entero(fila["% menos del umbral"]),
       medianaMinutos: numero(fila["Mediana minutos"]),
       apartadas: entero(fila.Apartadas),
+      conAuditoria: entero(fila["Con auditoría"]),
+      recuperadas: entero(fila.Recuperadas),
+      enColaBaja: entero(fila["En el 10 % más corto"]),
+      ...puntosDe(fila.Minutos),
     })),
     casosCortos: filas("calidad_duracion_cortas").map(caso),
     casosApartados: filas("calidad_duracion_apartadas").map(caso),
@@ -206,6 +249,15 @@ export function construirCalidadDuracion(bloques: readonly MonitoreoReportBlock[
       p75Minutos: numero(fila["P75 minutos"]),
       porcentaje: numero(fila["% del tiempo"]),
     })),
+    seccionesPorResponsable: filas("calidad_duracion_secciones_responsable").reduce<Record<string, SeccionDelResponsable[]>>((acc, fila) => {
+      const responsable = texto(fila.Responsable);
+      (acc[responsable] ??= []).push({
+        seccion: texto(fila["Sección"]) || "Fuera de toda sección",
+        encuestas: entero(fila.Encuestas),
+        medianaMinutos: numero(fila["Mediana minutos"]),
+      });
+      return acc;
+    }, {}),
     casosRecuperados: filas("calidad_duracion_recuperadas").map(caso),
     notaSecciones: texto(porId.get("calidad_duracion_secciones")?.note),
     notaRecuperados: texto(porId.get("calidad_duracion_recuperadas")?.note),

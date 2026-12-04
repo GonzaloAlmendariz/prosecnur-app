@@ -12,6 +12,9 @@ import { fmt } from "../rotulos";
 import { construirDuracion, type CasoCorto, type ModeloDuracion } from "./duracionModel";
 import { CORTES_POR_DEFECTO, type CortesDeDuracion } from "./senalesModel";
 import { ApartadasDeDuracion, RecuperadasPorAuditoria, TiempoPorSeccion } from "../../../core/calidadDuracion/CalidadDeDuracion";
+import { DuracionPorResponsable } from "../../../core/calidadDuracion/DuracionPorResponsable";
+import type { CasoDeDuracion } from "../../../core/calidadDuracion/calidadDuracionModelo";
+import { columnasTerritoriales, gpsPorEncuestador } from "./duracionPorEncuestador";
 import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
 import { rotuloDeAplicador } from "../rotulos";
 import "./duracion.css";
@@ -24,11 +27,14 @@ import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia
  */
 function DuracionTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | null }) {
   // Los cortes del estudio y las apartadas salen del motor (`calidad_duracion_*`, checklist-calidad-duracion-2026-11-19).
+  const calidadCruda = useMemo(() => construirCalidadDuracion(reports?.calidad_duracion), [reports]);
+  const columnas = useMemo(() => columnasTerritoriales(reports), [reports]);
+  const gps = useMemo(() => gpsPorEncuestador(reports), [reports]);
   const calidad = useMemo(() => {
-    const crudo = construirCalidadDuracion(reports?.calidad_duracion);
+    const crudo = calidadCruda;
     const conRotulo = (caso: (typeof crudo.casosApartados)[number]) => ({ ...caso, responsable: rotuloDeAplicador(caso.responsable) });
     return { ...crudo, casosApartados: crudo.casosApartados.map(conRotulo), casosRecuperados: crudo.casosRecuperados.map(conRotulo) };
-  }, [reports]);
+  }, [calidadCruda]);
   const cortes = useMemo<CortesDeDuracion>(() => (calidad.publicado
     ? { umbral: calidad.umbralSegundos, muyCorta: calidad.muyCortaSegundos, apartar: calidad.apartarSegundos }
     : CORTES_POR_DEFECTO), [calidad]);
@@ -52,6 +58,9 @@ function DuracionTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard |
 
   // La ficha del caso vive en la Bandeja (`panel=caso&foco=<código>`): el código la abre en una sola navegación.
   const abrirCaso = (caso: CasoCorto) => escribirFoco(caso.etiqueta, { seccion: "control", pestana: "bandeja", panel: "caso" });
+  // La Bandeja nombra el caso por los primeros 8 caracteres de su ID, como `CasoCorto.etiqueta`.
+  const abrirCasoDeCalidad = (caso: CasoDeDuracion) =>
+    escribirFoco(caso.responseId ? caso.responseId.slice(0, 8) : caso.caso, { seccion: "control", pestana: "bandeja", panel: "caso" });
 
   return (
     <section
@@ -65,8 +74,22 @@ function DuracionTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard |
       {modelo.conDuracion ? (
         <>
           <PorDia modelo={modelo} />
-          <CasosCortos casos={modelo.casos} onAbrir={abrirCaso} umbral={corteEnTexto(cortes.umbral)} />
-          <PorEncuestador modelo={modelo} />
+          {/* Con los bloques del motor, una fila por encuestador con su tablero; sin ellos (un corte viejo), las tablas. */}
+          {calidad.publicado && calidad.responsables.length ? (
+            <DuracionPorResponsable
+              modelo={calidadCruda}
+              rotulo="Encuestador"
+              nombreDe={rotuloDeAplicador}
+              onAbrirCaso={abrirCasoDeCalidad}
+              columnasDelCaso={columnas}
+              cifraDelResponsable={gps}
+            />
+          ) : (
+            <>
+              <CasosCortos casos={modelo.casos} onAbrir={abrirCaso} umbral={corteEnTexto(cortes.umbral)} />
+              <PorEncuestador modelo={modelo} />
+            </>
+          )}
           {calidad.publicado ? <TiempoPorSeccion modelo={calidad} /> : null}
           {calidad.publicado ? <ApartadasDeDuracion modelo={calidad} rotuloResponsable="Encuestador" /> : null}
           {calidad.publicado ? <RecuperadasPorAuditoria modelo={calidad} rotuloResponsable="Encuestador" /> : null}

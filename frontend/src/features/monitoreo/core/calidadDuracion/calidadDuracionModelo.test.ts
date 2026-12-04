@@ -70,6 +70,13 @@ const CON_AUDITORIA = [
     { "Sección": "datos", Encuestas: 2, "Mediana minutos": 0.75, "P25 minutos": 0.62, "P75 minutos": 0.88, "% del tiempo": 25 },
     { "Sección": "Opinión", Encuestas: 2, "Mediana minutos": 2.25, "P25 minutos": 2.12, "P75 minutos": 2.38, "% del tiempo": 75 },
   ], "Solo efectivas con auditoría y en escala."),
+  bloque("calidad_duracion_responsable", [
+    { Responsable: "enc07", "Con duración": 3, "Menos del umbral": 1, "Muy cortas": 0, "% menos del umbral": 33.3, "Mediana minutos": 7, Apartadas: 1, "Con auditoría": 2, Recuperadas: 1, Minutos: "3.0:a;7.0:r;9.0" },
+  ]),
+  bloque("calidad_duracion_secciones_responsable", [
+    { Responsable: "enc07", "Sección": "datos", Encuestas: 2, "Mediana minutos": 0.75 },
+    { Responsable: "enc07", "Sección": "Opinión", Encuestas: 2, "Mediana minutos": 2.25 },
+  ]),
   bloque("calidad_duracion_recuperadas", [{
     Caso: "C1", Responsable: "enc07", Fecha: "2026-12-04", "Duración segundos": 420, Clase: "normal", Origen: "Auditoría",
     "Inicio y fin segundos": 11034, "Pausas segundos": 10800, Pausas: 1, Secciones: "", "Response ID": "u-1",
@@ -85,6 +92,10 @@ describe("construirCalidadDuracion con auditoría", () => {
       { seccion: "datos", segundos: 30 }, { seccion: "Opinión", segundos: 120 }, { seccion: "Fuera de toda sección", segundos: 5 },
     ]);
     expect(modelo.secciones.map((fila) => fila.seccion)).toEqual(["datos", "Opinión"]);
+    expect(modelo.seccionesPorResponsable.enc07.map((fila) => fila.medianaMinutos)).toEqual([0.75, 2.25]);
+    expect(modelo.responsables[0].minutos).toEqual([3, 7, 9]);
+    // Sin clase (un corte anterior) el punto va como resto.
+    expect(modelo.responsables[0].clasesDePunto).toEqual(["alerta", "resto", "resto"]);
     expect(modelo.casosRecuperados[0]).toMatchObject({ caso: "C1", segundos: 420, inicioFinSegundos: 11034, pausasSegundos: 10800 });
   });
 

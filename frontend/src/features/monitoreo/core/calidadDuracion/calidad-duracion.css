@@ -508,3 +508,417 @@
 .mon-cdur-ficha dd:not(.is-largo) {
   white-space: nowrap;
 }
+
+/* Duración por responsable: una fila por persona con sus efectivas como puntos sobre los minutos. Las columnas de la
+ * cabecera y de cada fila comparten la misma plantilla para que la escala quede alineada. */
+.mon-cdur-resp {
+  --mon-cdur-resp-columnas: minmax(180px, 1.1fr) minmax(200px, 2.4fr) 72px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.mon-cdur-resp-cabecera,
+.mon-cdur-resp-fila {
+  display: grid;
+  grid-template-columns: var(--mon-cdur-resp-columnas);
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.mon-cdur-resp-cabecera {
+  padding: 0 var(--pulso-space-2) var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-cdur-resp-cabecera .is-num {
+  text-align: right;
+}
+
+.mon-cdur-resp-escala {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+}
+
+.mon-cdur-resp-escala .is-p10 {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.mon-cdur-resp-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-cdur-resp-lista > li {
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.mon-cdur-resp-fila {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--pulso-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mon-cdur-resp-fila:hover,
+.mon-cdur-resp-lista > li.is-abierta > .mon-cdur-resp-fila {
+  background: var(--pulso-surface-2);
+}
+
+.mon-cdur-resp-fila:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: -2px;
+}
+
+.mon-cdur-resp-nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mon-cdur-resp-nombre b {
+  overflow: hidden;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-cdur-resp-nombre span {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-resp-nombre em {
+  color: var(--pulso-danger-fg);
+  font-style: normal;
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-cdur-resp-mediana {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mon-cdur-resp-chevron {
+  color: var(--pulso-text-soft);
+  transition: transform 160ms ease;
+}
+
+li.is-abierta .mon-cdur-resp-chevron {
+  transform: rotate(180deg);
+}
+
+.mon-cdur-puntos {
+  position: relative;
+  display: block;
+  height: 24px;
+}
+
+.mon-cdur-puntos > i {
+  position: absolute;
+  top: calc(50% + var(--y, 0px));
+  left: var(--x);
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--pulso-text-soft);
+  opacity: 0.3;
+}
+
+.mon-cdur-puntos > i.is-cola {
+  background: var(--pulso-warn-accent);
+  opacity: 0.85;
+}
+
+.mon-cdur-puntos > i.is-alerta {
+  background: var(--pulso-danger-fg);
+  opacity: 0.95;
+}
+
+/* El percentil 10 del equipo, como una línea punteada a lo alto de la fila. */
+.mon-cdur-puntos > i.mon-cdur-puntos-p10 {
+  top: 0;
+  width: 0;
+  height: 100%;
+  margin: 0;
+  border-left: 1px dashed var(--pulso-text-soft);
+  border-radius: 0;
+  background: none;
+  opacity: 0.8;
+}
+
+/* Leyenda de los puntos: los mismos tres colores. */
+.mon-cdur-leyenda--puntos .is-alerta::before {
+  background: var(--pulso-danger-fg);
+}
+
+.mon-cdur-leyenda--puntos .is-cola::before {
+  background: var(--pulso-warn-accent);
+}
+
+.mon-cdur-leyenda--puntos .is-resto::before {
+  background: var(--pulso-text-soft);
+  opacity: 0.4;
+}
+
+.mon-cdur-ver-todos {
+  align-self: flex-start;
+  margin-top: var(--pulso-space-3);
+  padding: 6px var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  text-align: center;
+  cursor: pointer;
+}
+
+.mon-cdur-ver-todos:hover {
+  background: var(--pulso-surface-2);
+}
+
+/* El tablero de la persona abierta: sus cifras frente al equipo, su tiempo por sección y sus casos cortos. */
+.mon-cdur-tablero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-3) var(--pulso-space-2) var(--pulso-space-4);
+}
+
+.mon-cdur-tablero-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-cdur-tablero-cifras > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-panel);
+  min-width: 0;
+}
+
+.mon-cdur-tablero-cifras span,
+.mon-cdur-tablero-cifras small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-tablero-cifras b {
+  color: var(--pulso-text);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-cdur-tablero-cifras > li.is-alerta b {
+  color: var(--pulso-danger-fg);
+}
+
+.mon-cdur-tablero-secciones h5 {
+  margin: 0 0 var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+/* Sección frente al equipo: tabla con la diferencia y una barra centrada en cero. */
+.mon-cdur-frente th.is-barra,
+.mon-cdur-frente td.is-barra {
+  width: 30%;
+  min-width: 140px;
+}
+
+.mon-cdur-frente-eje {
+  display: flex;
+  justify-content: space-between;
+  font-weight: var(--pulso-weight-regular, 400);
+}
+
+.mon-cdur-frente-barra {
+  position: relative;
+  display: block;
+  height: 10px;
+}
+
+/* La línea del cero, en el medio. */
+.mon-cdur-frente-barra::before {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: 1px;
+  background: var(--pulso-border);
+  content: "";
+}
+
+.mon-cdur-frente-barra > i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pulso-brand-navy);
+  opacity: 0.45;
+}
+
+.mon-cdur-frente-barra > i.is-rapido {
+  background: var(--pulso-warn-accent);
+  opacity: 0.9;
+}
+
+.mon-cdur-frente td.is-rapido {
+  color: var(--pulso-warn-accent);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-cdur-tablero .mon-cdur-tabla-marco {
+  margin: 0;
+}
+
+@media (max-width: 1180px) {
+  .mon-cdur-resp {
+    --mon-cdur-resp-columnas: minmax(140px, 1fr) minmax(160px, 2fr) 64px 16px;
+  }
+}
+
+/* Dentro del tablero la tabla ya no lleva la columna del responsable: la ficha puede ser más ancha en pantallas
+ * angostas, y así no parte los nombres de sección ni recorta la nota. */
+@media (max-width: 1365px) {
+  .mon-cdur-tablero .mon-cdur-casos.con-ficha {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 290px);
+  }
+}
+
+@media (max-width: 900px) {
+  .mon-cdur-tablero .mon-cdur-casos.con-ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Ficha del caso: el código y su envío arriba, la duración en grande, los datos de apoyo debajo y, al pie, el ID. */
+.mon-cdur-ficha header {
+  align-items: flex-start;
+}
+
+.mon-cdur-ficha-sub {
+  margin: 2px 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-ficha-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.mon-cdur-ficha-cifra span {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-ficha-cifra b {
+  color: var(--pulso-text);
+  font-size: 1.35rem;
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-cdur-ficha dl:empty {
+  display: none;
+}
+
+.mon-cdur-ficha-secciones ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-cdur-ficha-secciones li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 72px;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-border) 60%, transparent);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cdur-ficha-secciones li:last-child {
+  border-bottom: 0;
+}
+
+/* Hasta dos líneas: el nombre se lee casi siempre entero; completo en el title. */
+.mon-cdur-ficha-seccion {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--pulso-text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.mon-cdur-ficha-tiempo {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mon-cdur-ficha-equipo {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mon-cdur-ficha-tiempo.is-corto {
+  color: var(--pulso-warn-accent);
+  font-weight: var(--pulso-weight-bold);
+}
+
+/* Cabecera de las dos columnas de tiempo. */
+.mon-cdur-ficha-secciones li.is-cabecera {
+  padding-top: 0;
+  color: var(--pulso-text-soft);
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.mon-cdur-ficha-secciones li.is-cabecera span {
+  text-align: right;
+}
+
+.mon-cdur-ficha-id {
+  margin: 0;
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -97,6 +97,10 @@
   minutos <- seconds / 60
   q <- if (any(en_escala)) stats::quantile(minutos[en_escala], c(0.25, 0.5, 0.75), names = FALSE, type = 7) else rep(NA_real_, 3)
   max_escala <- if (any(en_escala)) max(minutos[en_escala]) else NA_real_
+  # La cola baja del equipo: el 10 % más corto de las efectivas en escala. Una entrevista corta no es mala por sí misma;
+  # lo que se mira es quién concentra esa cola y quién baja del umbral del estudio.
+  p10 <- if (any(en_escala)) stats::quantile(minutos[en_escala], 0.10, names = FALSE, type = 7) else NA_real_
+  cola_baja <- en_escala & is.finite(p10) & minutos < p10
 
   resumen <- data.frame(
     `Efectivas` = n,
@@ -116,6 +120,8 @@
     `Mediana minutos` = round(q[2], 2),
     `P25 minutos` = round(q[1], 2),
     `P75 minutos` = round(q[3], 2),
+    `P10 minutos` = round(p10, 2),
+    `En el 10 % más corto` = sum(cola_baja),
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
@@ -154,6 +160,16 @@
         `% menos del umbral` = round(100 * cortas / length(i), 1),
         `Mediana minutos` = if (length(escala)) round(stats::median(minutos[escala]), 2) else NA_real_,
         Apartadas = sum(clase[i] == "apartada"),
+        `Con auditoría` = sum(aud$con[i]),
+        `En el 10 % más corto` = sum(cola_baja[i]),
+        Recuperadas = sum(aud$con[i] & clase_inicio_fin[i] == "apartada" & clase[i] != "apartada"),
+        # Cada efectiva en escala como punto, "minutos:clase" (a: bajo el umbral, c: 10 % más corto, r: resto). La clase
+        # sale del valor exacto: el minuto redondeado no decide el color en el borde.
+        Minutos = local({
+          o <- escala[order(minutos[escala])]
+          k <- ifelse(clase[o] %in% c("corta", "muy_corta"), "a", ifelse(cola_baja[o], "c", "r"))
+          paste0(format(round(minutos[o], 1), nsmall = 1, trim = TRUE), ":", k, collapse = ";")
+        }),
         check.names = FALSE,
         stringsAsFactors = FALSE
       )
@@ -162,7 +178,8 @@
     out[order(-out$`Menos del umbral`, -out$`% menos del umbral`, out$Responsable), , drop = FALSE]
   } else {
     data.frame(Responsable = character(0), `Con duración` = integer(0), `Menos del umbral` = integer(0), `Muy cortas` = integer(0),
-      `% menos del umbral` = numeric(0), `Mediana minutos` = numeric(0), Apartadas = integer(0), check.names = FALSE)
+      `% menos del umbral` = numeric(0), `Mediana minutos` = numeric(0), Apartadas = integer(0), `Con auditoría` = integer(0),
+      `En el 10 % más corto` = integer(0), Recuperadas = integer(0), Minutos = character(0), check.names = FALSE)
   }
 
   casos_de <- function(mask, decreciente) {
@@ -186,12 +203,16 @@
   }
   cortas <- casos_de(clase %in% c("corta", "muy_corta"), FALSE)
   apartadas <- casos_de(clase == "apartada", TRUE)
+  parte_baja <- casos_de(cola_baja | clase %in% c("corta", "muy_corta"), FALSE)
   umbral_txt <- .monitoreo_calidad_duracion_texto(cortes$umbral)
   bloques_auditoria <- if (any(aud$con)) {
     recuperadas <- casos_de(aud$con & clase_inicio_fin == "apartada" & clase != "apartada", TRUE)
     recuperadas <- recuperadas[order(-recuperadas$`Pausas segundos`), , drop = FALSE] # primero las de más pausa
     list(
       .monitoreo_report_block("calidad_duracion_secciones", "Tiempo por sección", .monitoreo_calidad_duracion_secciones(aud$secciones[aud$con & clase != "apartada"]),
+        "Solo efectivas con auditoría y en escala."),
+      .monitoreo_report_block("calidad_duracion_secciones_responsable", "Tiempo por sección y responsable",
+        .monitoreo_calidad_duracion_secciones_por(aud$secciones[aud$con & clase != "apartada"], responsable[aud$con & clase != "apartada"]),
         "Solo efectivas con auditoría y en escala."),
       .monitoreo_report_block("calidad_duracion_recuperadas", "Efectivas recuperadas por auditoría", utils::head(recuperadas, 1000L), # de la más pausada a la menos
         if (nrow(recuperadas) > 1000L) sprintf("Se listan las 1000 con más pausa de %d.", nrow(recuperadas)) else "")
@@ -204,6 +225,8 @@
     .monitoreo_report_block("calidad_duracion_responsable", "Duración por responsable", por_responsable),
     .monitoreo_report_block("calidad_duracion_cortas", "Efectivas de menos del umbral", utils::head(cortas, 2000L),
       if (nrow(cortas) > 2000L) sprintf("Se listan las 2000 más cortas de %d.", nrow(cortas)) else ""),
+    .monitoreo_report_block("calidad_duracion_parte_baja", "Efectivas en el 10 % más corto o bajo el umbral", utils::head(parte_baja, 2000L),
+      if (nrow(parte_baja) > 2000L) sprintf("Se listan las 2000 más cortas de %d.", nrow(parte_baja)) else ""),
     .monitoreo_report_block("calidad_duracion_apartadas", "Efectivas apartadas por duración", utils::head(apartadas, 1000L),
       if (nrow(apartadas) > 1000L) sprintf("Se listan las 1000 más largas de %d.", nrow(apartadas)) else "")
   ), bloques_auditoria)
@@ -253,4 +276,22 @@
       check.names = FALSE, stringsAsFactors = FALSE)
   }))
   out
+}
+
+# El tiempo por sección de cada responsable (mediana sobre sus efectivas con auditoría y en escala), para compararlo
+# con el del equipo.
+.monitoreo_calidad_duracion_secciones_por <- function(secciones_json, responsable) {
+  vacia <- data.frame(Responsable = character(0), `Sección` = character(0), Encuestas = integer(0), `Mediana minutos` = numeric(0),
+    check.names = FALSE)
+  if (!length(secciones_json)) return(vacia)
+  grupos <- split(seq_along(secciones_json), responsable)
+  filas <- lapply(names(grupos), function(r) {
+    t <- .monitoreo_calidad_duracion_secciones(secciones_json[grupos[[r]]])
+    if (!nrow(t)) return(NULL)
+    data.frame(Responsable = r, `Sección` = t$`Sección`, Encuestas = t$Encuestas, `Mediana minutos` = t$`Mediana minutos`,
+      check.names = FALSE, stringsAsFactors = FALSE)
+  })
+  filas <- Filter(Negate(is.null), filas)
+  if (!length(filas)) return(vacia)
+  do.call(rbind, filas)
 }
