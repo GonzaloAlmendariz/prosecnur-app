@@ -155,9 +155,9 @@ collection_mail_aprobacion_agregar <- function(sid, campaign_id, tipo, fecha, de
   usados <- vapply(eventos, function(e) .cmail_one(e$id) %||% "", "")
   k <- length(eventos) + 1L
   while (sprintf("hito-%d", k) %in% usados) k <- k + 1L
-  nuevo <- list(id = sprintf("hito-%d", k), tipo = tipo, fecha = fecha, detalle = detalle)
-  if (identical(tipo, "aprobado")) nuevo$version <- .cmail_apr_version(campaign)
-  alm$campanas[[id]] <- list(eventos = c(unname(eventos), list(nuevo)))
+  hito <- list(id = sprintf("hito-%d", k), tipo = tipo, fecha = fecha, detalle = detalle)
+  if (identical(tipo, "aprobado")) hito$version <- .cmail_apr_version(campaign)
+  alm$campanas[[id]] <- list(eventos = c(unname(eventos), list(hito)))
   session_set(sid, "material_correo_aprobacion", alm)
   .cmail_apr_modelo(campaign, .cmail_apr_eventos(alm, id))
 }
