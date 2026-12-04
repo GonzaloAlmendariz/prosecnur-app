@@ -32,21 +32,21 @@ function calculo(texto: string): string {
 
 describe("1. una pregunta de opciones comparada con un código se lee por el rótulo de la opción", () => {
   it("la respuesta actual de opción única", () => {
-    expect(restriccion(". != '99'", ctxR("conf_1"))).toBe("la respuesta no es No sabe");
-    expect(restriccion(". = '5'", ctxR("conf_1"))).toBe("la respuesta es Muy de acuerdo");
+    expect(restriccion(". != '99'", ctxR("conf_1"))).toBe('la respuesta no es "No sabe"');
+    expect(restriccion(". = '5'", ctxR("conf_1"))).toBe('la respuesta es "Muy de acuerdo"');
   });
 
   it("otra pregunta en un cálculo, con el código como texto o como cifra", () => {
     const q = '"Grado de acuerdo: la municipalidad escucha a los vecinos"';
-    expect(calculo("if(${conf_1} != '99', 1, 0)")).toBe(`Si ${q} no es No sabe, 1; en otro caso, 0`);
+    expect(calculo("if(${conf_1} != '99', 1, 0)")).toBe(`Si ${q} no es "No sabe", 1; en otro caso, 0`);
     expect(leer({ k: "cmp", a: { k: "preg", id: "parentesco" }, op: "=", b: { k: "num", v: 1 } }, C)).toBe(
-      '"Parentesco con el jefe de hogar" es Jefe o jefa',
+      '"Parentesco con el jefe de hogar" es "Jefe o jefa"',
     );
   });
 
   it("el código a la izquierda se lee igual, con la pregunta primero", () => {
     expect(leer({ k: "cmp", a: { k: "txt", v: "99" }, op: "!=", b: { k: "preg", id: "conf_1" } }, C)).toBe(
-      '"Grado de acuerdo: la municipalidad escucha a los vecinos" no es No sabe',
+      '"Grado de acuerdo: la municipalidad escucha a los vecinos" no es "No sabe"',
     );
   });
 
@@ -80,7 +80,7 @@ describe("2. comparar con vacío se lee como tener respuesta", () => {
   it("la fila medida de ACNUR: código y vacío en la misma condición", () => {
     const q = '"Grado de acuerdo: la municipalidad escucha a los vecinos"';
     expect(calculo("if(${conf_1} != '99' and ${conf_1} != '', number(${conf_1}), 0)")).toBe(
-      `Si ${q} no es No sabe y ${q} tiene respuesta, ${q} como número; en otro caso, 0`,
+      `Si ${q} no es "No sabe" y tiene respuesta, ${q} como número; en otro caso, 0`,
     );
   });
 });
@@ -142,12 +142,12 @@ describe("6. solo esa opción con la cuenta primero", () => {
     const S = ctxR("servicios");
     const t = "not(count-selected(.) > 1 and selected(., 'ninguno'))";
     expect(leerRestriccion(t, S)?.regla?.k).toBe("sola");
-    expect(restriccion(t, S)).toBe("Ninguno de los anteriores no se marca junto con otras");
+    expect(restriccion(t, S)).toBe('"Ninguno de los anteriores" no se marca junto con otras');
   });
 
   it("dos opciones entre paréntesis", () => {
     expect(restriccion("not(count-selected(.) > 1 and (selected(., 'nosabe') or selected(., 'noopina')))", ctxR("servicios"))).toBe(
-      "No sabe o No opina no se marcan junto con otras",
+      '"No sabe" o "No opina" no se marcan junto con otras',
     );
   });
 });
@@ -170,7 +170,7 @@ describe("8. otras formas de escribir un correo", () => {
   const A = ctxR("afiliacion");
   for (const re of ["^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", "^\\S+@\\S+\\.\\S+$", "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,4}$"]) {
     it(re, () => {
-      expect(restriccion(`regex(., '${re}')`, A)).toBe("la respuesta tiene la forma un correo completo");
+      expect(restriccion(`regex(., '${re}')`, A)).toBe("la respuesta tiene la forma de un correo completo");
     });
   }
 
@@ -184,7 +184,7 @@ describe("8. otras formas de escribir un correo", () => {
 describe("9. un carácter entre corchetes es texto fijo", () => {
   const A = ctxR("afiliacion");
   it("se lee y se vuelve a escribir igual", () => {
-    expect(restriccion("regex(., '^[0-9]{2}[/][0-9]{4}$')", A)).toBe('la respuesta tiene la forma 2 dígitos, luego "/", luego 4 dígitos');
+    expect(restriccion("regex(., '^[0-9]{2}[/][0-9]{4}$')", A)).toBe('la respuesta tiene la forma: 2 dígitos, luego "/", luego 4 dígitos');
   });
 
   it("si el analista cambia el texto, se escribe el nuevo", () => {
