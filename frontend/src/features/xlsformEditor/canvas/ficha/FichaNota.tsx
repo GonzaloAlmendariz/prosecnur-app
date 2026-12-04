@@ -11,6 +11,7 @@ import { CabeceraDesdeDatos, dondeEsta } from "./CabeceraFicha";
 import { CampoCodigo } from "./CampoCodigo";
 import { BloqueFicha } from "./piezasFicha";
 import { CampoTextoFormato } from "./CampoTextoFormato";
+import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
 import { VistaPregunta } from "./VistaPregunta";
@@ -19,6 +20,7 @@ import { etiquetaEscrita } from "./modeloFicha";
 export function FichaNota({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, scope, requiredRaw, avisos, acciones } = datos;
   const donde = dondeEsta(node, structure);
+  const citas = useMemo(() => contextoDeCitas(structure, node), [structure, node]);
   const lectura = useMemo(() => (survey ? leerConjoint({ survey }) : null), [survey]);
   const lecturaV = useMemo(() => (survey ? leerVinetas({ survey }) : null), [survey]);
   const par = lectura?.pares.find((p) => p.tabla === node.rowIndex) ?? null;
@@ -36,10 +38,10 @@ export function FichaNota({ datos }: { datos: DatosFicha }) {
         ) : null}
         <BloqueFicha titulo={delExperimento ? "Ayuda y código" : "Texto"}>
           {delExperimento ? null : (
-            <CampoTextoFormato etiqueta="Texto de la nota" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} placeholder="Lo que se lee en pantalla" />
+            <CampoTextoFormato etiqueta="Texto de la nota" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} placeholder="Lo que se lee en pantalla" citas={citas} />
           )}
           <div className="xfh-dos-campos">
-            <CampoTextoFormato etiqueta="Texto secundario" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto />
+            <CampoTextoFormato etiqueta="Texto secundario" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto citas={citas} />
             <CampoCodigo valor={node.name} survey={survey} onCambio={(v) => acciones.campo("name", v)} />
           </div>
         </BloqueFicha>

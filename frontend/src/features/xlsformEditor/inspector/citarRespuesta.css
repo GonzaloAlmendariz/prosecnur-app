@@ -1,0 +1,90 @@
+/* Citar una respuesta: la lista del botón de la barra de formato y la píldora con que se ve la cita en el texto. */
+
+.pulso-popover.pulso-md-citar {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  max-height: 340px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pulso-popover.pulso-md-citar .pulso-md-citar__op {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--pulso-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pulso-popover.pulso-md-citar .pulso-md-citar__op.is-activo,
+.pulso-popover.pulso-md-citar .pulso-md-citar__op:focus-visible {
+  background: var(--pulso-surface-2);
+  outline: none;
+}
+
+.pulso-md-citar__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.pulso-md-citar__titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.35;
+}
+.pulso-md-citar__detalle {
+  overflow: hidden;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size, 11px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pulso-md-citar__detalle code {
+  font-family: var(--pulso-font-mono, ui-monospace, monospace);
+}
+
+/* La píldora: se lee como parte de la frase, en el tono de la app; se borra entera. */
+.pulso-md-cita {
+  display: inline-block;
+  max-width: 22em;
+  overflow: hidden;
+  margin: 0 1px;
+  padding: 0 7px;
+  border: 1px solid var(--pulso-primary-border);
+  border-radius: 999px;
+  background: var(--pulso-primary-soft);
+  color: var(--pulso-primary);
+  font-size: 0.94em;
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  cursor: default;
+  user-select: all;
+}
+.pulso-md-cita[data-estado="no-existe"],
+.pulso-md-cita[data-estado="fuera"] {
+  border-color: var(--pulso-warn-border);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  text-decoration: underline wavy var(--pulso-warn-fg);
+  text-underline-offset: 3px;
+}
+.pulso-md-cita[data-estado="no-existe"] {
+  font-family: var(--pulso-font-mono, ui-monospace, monospace);
+}

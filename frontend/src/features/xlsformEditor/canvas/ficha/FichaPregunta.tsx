@@ -10,6 +10,7 @@ import { avisosDeFicha, etiquetaEscrita, numeroDePregunta } from "./modeloFicha"
 import { BloqueFicha } from "./piezasFicha";
 import { CampoTextoFormato } from "./CampoTextoFormato";
 import { EscalaFicha } from "./EscalaFicha";
+import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -30,6 +31,8 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, scope, requiredRaw, choices, catalogs, usosPorLista, avisos, acciones } = datos;
   // C13: si el enunciado es la versión sorteada de un experimento, se ven las versiones y se editan en Experimentos.
   const versiones = useMemo(() => (survey ? leerVersiones({ survey }).find((l) => l.pregunta === node.rowIndex) ?? null : null), [survey, node.rowIndex]);
+  // Lo que se puede citar en el texto y la ayuda: lo anterior del formulario y, en una repetición, la opción de la vuelta.
+  const citas = useMemo(() => contextoDeCitas(structure, node), [structure, node]);
   const numero = numeroDePregunta(structure, node.rowIndex);
   const donde = dondeEsta(node, structure);
   const posicion = numero != null ? `Pregunta ${numero}, ${donde}` : donde;
@@ -46,10 +49,10 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
         ) : null}
         <BloqueFicha titulo={versiones ? "Ayuda y código" : "Texto"}>
           {versiones ? null : (
-            <CampoTextoFormato etiqueta="Pregunta" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} placeholder="¿Qué se le pregunta al encuestado?" />
+            <CampoTextoFormato etiqueta="Pregunta" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} placeholder="¿Qué se le pregunta al encuestado?" citas={citas} />
           )}
           <div className="xfh-dos-campos">
-            <CampoTextoFormato etiqueta="Ayuda para quien responde" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto />
+            <CampoTextoFormato etiqueta="Ayuda para quien responde" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto citas={citas} />
             <CampoCodigo valor={node.name} survey={survey} onCambio={(v) => acciones.campo("name", v)} />
           </div>
         </BloqueFicha>

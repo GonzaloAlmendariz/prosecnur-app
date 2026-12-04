@@ -14,10 +14,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bold, Italic, Strikethrough, Link as LinkIcon, Type, Palette } from "lucide-react";
-import { renderMarkdownInline, sanitizeColor } from "../helpers/markdown";
+import { sanitizeColor } from "../helpers/markdown";
+import { firmaDeCitas, htmlConCitas, htmlDePildora, PATRON_CITA, type CitaDisponible, type ContextoCitas } from "../helpers/citasTexto";
+import { CitarRespuesta } from "./CitarRespuesta";
 
 /** Paleta de colores que Enketo/KoBo renderiza en labels. El último
  *  ("inherit") quita el color. */
+/** Espacio de ancho cero que va detrás de una cita insertada (ver insertarCita). */
+const ANCHO_CERO = "​";
+
 const MD_COLOR_SWATCHES: Array<{ value: string; label: string }> = [
   { value: "#e11d48", label: "Rojo" },
   { value: "#ea580c", label: "Naranja" },
@@ -40,6 +45,8 @@ export type MarkdownFieldProps = {
   /** Rótulo visible que nombra al editable; sin él, el nombre es el placeholder. */
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
+  /** Con él, la barra lleva "Citar una respuesta" y cada `${nombre}` se ve como píldora (helpers/citasTexto.ts). */
+  citas?: ContextoCitas;
 };
 
 export function MarkdownField({
@@ -50,17 +57,24 @@ export function MarkdownField({
   id,
   ariaLabelledBy,
   ariaDescribedBy,
+  citas,
 }: MarkdownFieldProps) {
   const editorRef = useRef<HTMLDivElement | null>(null);
   // Último valor pintado en el DOM — usado para evitar repintar mientras
   // el usuario tipea (lo que destruye el cursor).
   const lastPaintedRef = useRef<string>(value);
   const [colorOpen, setColorOpen] = useState(false);
+  const resolver = citas?.resolver;
+  // Cada píldora lleva detrás el espacio de ancho cero, para que se pueda escribir después de una cita al final.
+  const pintar = (md: string) =>
+    resolver ? htmlConCitas(md, resolver).replace(/(<span class="pulso-md-cita"[^>]*>[^<]*<\/span>)/g, `$1${ANCHO_CERO}`) : htmlConCitas(md);
+  // Dónde estaba el cursor al pulsar "Citar una respuesta": el buscador de la lista se lleva el foco.
+  const cursorGuardado = useRef<Range | null>(null);
 
   // Pintar el contenido inicial al montar.
   useEffect(() => {
     if (!editorRef.current) return;
-    editorRef.current.innerHTML = renderMarkdownInline(value);
+    editorRef.current.innerHTML = pintar(value);
     lastPaintedRef.current = value;
     // Solo en mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,9 +88,51 @@ export function MarkdownField({
     if (lastPaintedRef.current === value) return;
     const currentMarkdown = htmlToMarkdown(editorRef.current.innerHTML);
     if (normalizeMd(currentMarkdown) === normalizeMd(value)) return;
-    editorRef.current.innerHTML = renderMarkdownInline(value);
+    editorRef.current.innerHTML = pintar(value);
     lastPaintedRef.current = value;
   }, [value]);
+
+  // Una pregunta citada cambió de texto o dejó de existir, o se escribió `${x}` a mano: se repinta aunque el texto
+  // guardado sea el mismo. Solo si las píldoras a la vista no son las que tocan, y nunca con el cursor en el campo ni
+  // con la lista de citas abierta: el repintado reemplaza los nodos y el cursor guardado caería al inicio.
+  const firma = firmaDeCitas(value, resolver);
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el || !resolver || document.activeElement === el || cursorGuardado.current) return;
+    if (firmaDelDom(el) === firma) return;
+    el.innerHTML = pintar(value);
+    lastPaintedRef.current = value;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firma]);
+
+  const guardarCursor = () => {
+    const el = editorRef.current;
+    const sel = window.getSelection();
+    const rango = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+    cursorGuardado.current = el && rango && el.contains(rango.commonAncestorContainer) ? rango.cloneRange() : null;
+  };
+
+  /** Pone la cita donde estaba el cursor (al final, si no estaba en el campo) y la guarda como `${nombre}`. */
+  const insertarCita = (c: CitaDisponible) => {
+    const el = editorRef.current;
+    if (!el || !resolver) return;
+    el.focus();
+    const sel = window.getSelection();
+    let rango = cursorGuardado.current;
+    if (!rango || !el.contains(rango.commonAncestorContainer)) {
+      rango = document.createRange();
+      rango.selectNodeContents(el);
+      rango.collapse(false);
+    }
+    sel?.removeAllRanges();
+    sel?.addRange(rango);
+    cursorGuardado.current = null;
+    // insertHTML entra en el historial del editor: Cmd+Z la deshace como cualquier otra escritura. El espacio de ancho
+    // cero de después le da al cursor un sitio donde escribir: pegado a una pieza no editable, Chrome no acepta texto.
+    // No se guarda: htmlToMarkdown lo quita.
+    document.execCommand("insertHTML", false, `${htmlDePildora(resolver(c.name))}${ANCHO_CERO}`);
+    requestAnimationFrame(flush);
+  };
 
   const flush = () => {
     if (!editorRef.current) return;
@@ -241,6 +297,16 @@ export function MarkdownField({
               </div>
             )}
           </div>
+          {citas ? (
+            <CitarRespuesta
+              citas={citas.disponibles}
+              onAbrir={guardarCursor}
+              onElegir={insertarCita}
+              onCerrar={() => {
+                cursorGuardado.current = null;
+              }}
+            />
+          ) : null}
           <ToolbarButton
             onPress={insertLink}
             title="Insertar enlace"
@@ -278,6 +344,35 @@ export function MarkdownField({
 // los dos componentes innecesariamente.
 // -----------------------------------------------------------------------------
 
+/** Lo mismo que `firmaDeCitas`, leído de lo que el editor muestra: una píldora por cita y, si alguien escribió
+ *  `${x}` a mano, una marca que no calza con ninguna píldora y obliga a repintar. */
+export function firmaDelDom(el: HTMLElement): string {
+  const vistos = new Set<string>();
+  const partes: string[] = [];
+  const anotar = (name: string, parte: string) => {
+    if (vistos.has(name)) return;
+    vistos.add(name);
+    partes.push(`${name}=${parte}`);
+  };
+  const recorrer = (n: Node) => {
+    if (n.nodeType === Node.TEXT_NODE) {
+      for (const m of (n.textContent ?? "").matchAll(PATRON_CITA)) anotar(m[1]!, "escrita-a-mano");
+      return;
+    }
+    if (n.nodeType !== Node.ELEMENT_NODE) return;
+    const e = n as HTMLElement;
+    const name = e.getAttribute("data-cita");
+    if (name) {
+      const estado = e.getAttribute("data-estado") ?? "";
+      anotar(name, `${estado}:${estado === "no-existe" ? name : e.textContent ?? ""}`);
+      return;
+    }
+    n.childNodes.forEach(recorrer);
+  };
+  recorrer(el);
+  return partes.join("|");
+}
+
 function normalizeMd(s: string): string {
   return s.replace(/ /g, " ").trim();
 }
@@ -287,7 +382,7 @@ export function htmlToMarkdown(html: string): string {
   tmp.innerHTML = html;
   // El <div>/<br> final que deja el contenteditable no es un salto que el analista escribió: sin este recorte cada
   // enunciado salía al XLSForm con "\n" al final (capacitación del 2026-12-04).
-  return serializeNode(tmp).replace(/ /g, " ").replace(/\n+$/, "");
+  return serializeNode(tmp).replace(/ /g, " ").replace(new RegExp(ANCHO_CERO, "g"), "").replace(/\n+$/, "");
 }
 
 function serializeNode(node: Node): string {
@@ -296,6 +391,9 @@ function serializeNode(node: Node): string {
   }
   if (node.nodeType !== Node.ELEMENT_NODE) return "";
   const el = node as HTMLElement;
+  // Una píldora de cita vuelve a ser `${nombre}`, diga lo que diga su texto.
+  const cita = el.getAttribute("data-cita");
+  if (cita) return `\${${cita}}`;
   const tag = el.tagName.toLowerCase();
   const inner = Array.from(el.childNodes).map(serializeNode).join("");
 
