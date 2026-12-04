@@ -50,7 +50,10 @@ export function Ayuda({ modelo, ctx, k }: Props) {
   const [paso, setPaso] = useState(() => (quieto() ? pasos.length - 1 : -1));
   const [listo, setListo] = useState(() => quieto());
   const lienzo = useRef<HTMLDivElement>(null);
+  const molde = useRef<HTMLDivElement>(null);
   useSiluetas(lienzo);
+  // El molde pasa por las mismas siluetas: son las que deciden si una píldora va en varias líneas (y cuánto mide).
+  useSiluetas(molde);
 
   // El ejemplo se arma paso a paso; cada paso marca la pieza que entra y, antes del siguiente, el hueco que la recibe late.
   useEffect(() => {
@@ -104,9 +107,19 @@ export function Ayuda({ modelo, ctx, k }: Props) {
             </LienzoContexto.Provider>
           )}
         </div>
+        {/* Molde invisible con el ejemplo terminado en la misma celda: la escena mide desde el inicio lo que medirá al
+            final y la ventana no crece paso a paso. */}
+        {fin && !listo && (
+          <div className="ayuda__lienzo ayuda__molde" ref={molde} aria-hidden="true">
+            <LienzoContexto.Provider value={lectura}>
+              <Pieza nodo={fin} ruta={["__molde"]} />
+            </LienzoContexto.Provider>
+          </div>
+        )}
       </div>
-      <p className="ayuda__lee" hidden={!listo}>Se lee: {fin ? modelo.leer(fin, ctx) : ""}</p>
-      <div className="ayuda__fin" hidden={!listo}>{fin && <TablaDatos modelo={modelo} ctx={ctx} fin={fin} datos={a.datos?.[modoEj]} />}</div>
+      {/* La lectura y los datos ocupan su lugar desde el inicio; se muestran al terminar el ejemplo. */}
+      <p className={`ayuda__lee${listo ? "" : " ayuda--reservada"}`} aria-hidden={!listo || undefined}>Se lee: {fin ? modelo.leer(fin, ctx) : ""}</p>
+      <div className={`ayuda__fin${listo ? "" : " ayuda--reservada"}`} aria-hidden={!listo || undefined}>{fin && <TablaDatos modelo={modelo} ctx={ctx} fin={fin} datos={a.datos?.[modoEj]} />}</div>
       <div className="ayuda__pie">
         <button type="button" className="btn btn--deshacer" onClick={() => setTurno((t) => t + 1)}>Ver de nuevo</button>
       </div>

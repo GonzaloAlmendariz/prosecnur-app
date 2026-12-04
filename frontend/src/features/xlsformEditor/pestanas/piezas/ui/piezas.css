@@ -676,3 +676,11 @@
   .armador-ambito .pz--lista .requisito--caso>.hueco[data-silueta], .armador-ambito .pz--lista .requisito--caso>.hueco[data-silueta][aria-pressed=true] { min-width:min(160px, calc(100% - 44px)); }
 }
 .armador-ambito .grupo__fila>.hueco.grupo__mas { min-width:min(160px, 100%)!important; }
+
+/* Ayuda: la ventana reserva desde el inicio el alto del ejemplo terminado (molde invisible en la misma celda que el
+   ejemplo que se arma) y el de la lectura y los datos, que esperan ocultos. Antes crecía paso a paso y saltaba al final
+   (de 263 a 306 px con "los minutos entre dos momentos"). */
+.armador-ambito .ayuda__escena { display:grid; align-items:center; }
+.armador-ambito .ayuda__escena > .ayuda__lienzo { grid-area:1 / 1; }
+.armador-ambito .ayuda__molde { visibility:hidden; pointer-events:none; }
+.armador-ambito .ayuda--reservada { visibility:hidden; animation:none; }

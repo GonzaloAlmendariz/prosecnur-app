@@ -417,13 +417,26 @@ describe("ArmadorPiezas", () => {
       montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
       clic(boton("Ayuda: está entre"));
       const dialogo = q('[role="dialog"]');
-      expect(q<HTMLParagraphElement>(".ayuda__lee", dialogo).hidden).toBe(true);
+      // La lectura espera oculta pero ocupa su lugar, y un molde con el ejemplo terminado reserva el alto de la escena:
+      // la ventana no crece mientras se arma el ejemplo.
+      const lee = q<HTMLParagraphElement>(".ayuda__lee", dialogo);
+      expect(lee.hidden).toBe(false);
+      expect(lee.classList.contains("ayuda--reservada")).toBe(true);
+      expect(lee.getAttribute("aria-hidden")).toBe("true");
+      expect(lee.textContent).toBe("Se lee: la respuesta está entre 18 y 65");
+      expect(q(".ayuda__fin", dialogo).classList.contains("ayuda--reservada")).toBe(true);
+      const molde = q(".ayuda__escena > .ayuda__molde", dialogo);
+      expect(molde.getAttribute("aria-hidden")).toBe("true");
+      expect(molde.querySelector('[data-camino="__molde"]')).not.toBeNull();
+      expect(molde.querySelector("[data-hueco]")).toBeNull();
       await act(async () => { vi.advanceTimersByTime(200); });
       expect(dialogo.querySelector('[data-hueco="__ay.a"]')).not.toBeNull();
       await act(async () => { vi.advanceTimersByTime(1000); });
       expect(dialogo.querySelector('[data-hueco="__ay.a"]')).toBeNull();
       await act(async () => { vi.advanceTimersByTime(500); });
-      expect(q<HTMLParagraphElement>(".ayuda__lee", dialogo).hidden).toBe(false);
+      expect(lee.classList.contains("ayuda--reservada")).toBe(false);
+      expect(lee.hasAttribute("aria-hidden")).toBe(false);
+      expect(dialogo.querySelector(".ayuda__molde")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
