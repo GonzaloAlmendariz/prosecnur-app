@@ -90,3 +90,14 @@ monitoreo_heredar_actor_del_padron <- function(data, profile = list()) {
   data$dim_actor <- actores
   data
 }
+
+# Público con el que "Por resolver" busca a quién asignar una respuesta sin
+# cruce. Si la fuente toma el público del padrón (un formulario compartido por
+# docentes, administrativos y egresados) y la respuesta no cruzó, su público es
+# solo el que la fuente pone por defecto: la lista sale de todos los públicos.
+# Sin esto, una respuesta de un administrativo con un enlace ajeno quedaba
+# como "Docentes" y no se podía asignar a su persona (DCI 2026, 04/12/2026).
+.monitoreo_actor_para_asignar <- function(response_rows, i, base, actor) {
+  if (!is.null(base) || !".actor_por_padron" %in% names(response_rows)) return(actor)
+  if (isTRUE(as.logical(response_rows$.actor_por_padron[[i]]))) "" else actor
+}

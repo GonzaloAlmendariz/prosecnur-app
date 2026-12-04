@@ -15961,7 +15961,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
 
 .monitoreo_report_response_ids <- function(df) {
   if (is.null(df) || !is.data.frame(df) || !nrow(df)) return(character(0))
-  out <- .monitoreo_report_first_values(df, c("response_id", "id_respuesta", "id respuesta", "id"))
+  out <- .monitoreo_report_first_values(df, c("response_id", "id_respuesta", "id respuesta", "id", "_id")) # "_id": id de Kobo, sin él "Por resolver" no asigna
   out[is.na(out)] <- ""
   trimws(out)
 }
@@ -18333,7 +18333,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     }
     assisted_review <- .monitoreo_internal_assisted_review(
       evidence = evidence,
-      response_actor = response_actors[[i]],
+      response_actor = .monitoreo_actor_para_asignar(response_rows, i, base, response_actors[[i]]), # monitoreo_actor_por_padron.R
       response_id = response_id,
       response_state = response_states[[i]],
       result = result,
@@ -18351,7 +18351,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
       assigned_base <- .monitoreo_internal_find_base_by_candidate(
         base_records,
         .monitoreo_scalar(manual_decision$assigned_case_key, ""),
-        response_actors[[i]]
+        .monitoreo_actor_para_asignar(response_rows, i, base, response_actors[[i]]) # monitoreo_actor_por_padron.R
       )
       if (!is.null(assigned_base)) {
         manual_include_with_base <- TRUE
