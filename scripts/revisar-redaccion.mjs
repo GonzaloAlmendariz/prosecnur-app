@@ -27,7 +27,7 @@ export const REGLAS = [
   { id: 'punto-medio', patron: / · /u, soloCadenas: true, mensaje: 'Punto medio como separador: usar coma, dos puntos, paréntesis o una frase.' },
   { id: 'raya', patron: /—/u, soloCadenas: true, mensaje: 'Raya en un texto visible: reescribir con coma, dos puntos o paréntesis.' },
   { id: 'puntos-suspensivos-en-rotulo', patron: /(?:label|title|titulo|rotulo|placeholder)\s*[=:]\s*["'`][^"'`]*…/iu, mensaje: 'Puntos suspensivos en un rótulo.' },
-  { id: 'cliche', patron: /\blo que (?:se hace|se muestra|se dice|hiciste bien|importa|necesitas saber)\b/iu, mensaje: 'Fórmula cliché: nombrar el objeto con un sustantivo.' },
+  { id: 'cliche', patron: /\blo que (?:se hace|se muestra|se dice|hiciste bien|importa|necesitas saber|vamos a (?:armar|hacer|ver|construir)|se va a (?:armar|hacer|ver))\b/iu, mensaje: 'Fórmula cliché: nombrar el objeto con un sustantivo.' },
   { id: 'cliche', patron: /\bde lo crudo a\b|\bsale list[ao]s? para\b|\ba un clic\b|\bsin fricci[oó]n\b/iu, mensaje: 'Giro publicitario.' },
   // Gonzalo, 2026-11-12: "esas expresiones de qué algo son parte del AI slop que ya hemos corregido una multitud
   // de veces". Un título o rótulo que empieza con "Qué …" ("Qué quieres revisar", "Qué hacer", "Qué pasó") es la
