@@ -18716,7 +18716,7 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     `Rechazos plataforma` = as.integer(.monitoreo_publication_platform_refusal_values(resumen)),
     `Sin respuesta plataforma` = as.integer(safe_num(resumen$`Sin respuesta plataforma` %||% resumen$`Sin respuesta`)),
     `Sin respuesta` = as.integer(sin_respuesta_values),
-    Meta = as.integer(safe_num(resumen$Mínimo, NA_real_)),
+    Meta = monitoreo_acreditacion_meta_por_publico(resumen$Unidad, resumen$Mínimo, cfg$goals),
     `Origen avance` = as.character(resumen$`Origen avance` %||% ""),
     check.names = FALSE,
     stringsAsFactors = FALSE
