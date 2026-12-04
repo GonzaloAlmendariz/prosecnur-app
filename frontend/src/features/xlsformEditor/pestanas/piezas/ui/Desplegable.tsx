@@ -7,7 +7,7 @@ import { Check, ChevronDown } from "../../../../../vendor/lucide-react";
 import type { Ruta } from "../tipos";
 import { claveDe } from "./arbol";
 import { useLienzo } from "./contexto";
-import { glifo, resumenVarias, tonoTipo, type Opcion } from "./opciones";
+import { elegidasCompletas, glifo, resumenVarias, tonoTipo, type Opcion } from "./opciones";
 
 export function TipoIcono({ tipo }: { tipo: string }) {
   return <span className="tipo" style={{ "--t": tonoTipo(tipo) } as CSSProperties} aria-hidden="true">{glifo(tipo)}</span>;
@@ -179,6 +179,7 @@ export function Multiple({ ruta, campo, opciones, valores, etiqueta, union }: Pr
   const abierto = L.menu === clave;
   const preg = campo === "ps" || !!opciones[0]?.pregunta;
   const texto = resumenVarias(opciones, valores, union, preg ? "Elegir preguntas" : "Elegir opciones");
+  const completo = elegidasCompletas(opciones, valores, union) || texto;
   const alternar = () => {
     if (L.soloLectura) return;
     if (!abierto) sesion.current += 1;
@@ -192,7 +193,7 @@ export function Multiple({ ruta, campo, opciones, valores, etiqueta, union }: Pr
   return (
     <>
       <button ref={btn} type="button" className={`dd dd--multi${preg ? " dd--preg-multi" : ""}`} data-multi={clave}
-        aria-haspopup="listbox" aria-expanded={abierto} aria-label={`${etiqueta}: ${texto}`} onClick={alternar}
+        aria-haspopup="listbox" aria-expanded={abierto} aria-label={`${etiqueta}: ${completo}`} title={completo !== texto ? completo : undefined} onClick={alternar}
         onKeyDown={(e) => { if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !abierto) { e.preventDefault(); alternar(); } }}>
         {preg && valores.length > 0 && <span className="multi__n">{valores.length}</span>}
         <span className="dd__txt">{texto}</span>

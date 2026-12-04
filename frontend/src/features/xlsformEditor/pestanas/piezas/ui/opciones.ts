@@ -95,12 +95,23 @@ export function opcionesPreguntas(n: Nodo, ctx: ContextoArmador): Opcion[] {
   return opcionesPregunta(ctx, (p) => p.tipo === "select_one" && (!primera || (n.ps ?? []).includes(p.nombre) || p.lista === primera.lista));
 }
 
+/** Desde cuántas elegidas el disparador nombra la primera y cuenta el resto: preguntas desde la segunda, opciones desde
+ *  la tercera. Con rótulos largos (bilingües) tres opciones unidas por "o" apilaban siete líneas dentro de la pieza. */
+const RESUMEN_DESDE = { preguntas: 2, opciones: 3 } as const;
+
 /** Texto del disparador de un selector de varias. Sin ninguna elegida dice qué recibe: "Elegir preguntas", "Elegir opciones". */
 export function resumenVarias(opciones: Opcion[], valores: string[], union: string, vacio = "Elegir"): string {
   const elegidas = opciones.filter((o) => valores.includes(o.valor));
   if (!elegidas.length) return vacio;
-  if (opciones[0]?.pregunta && elegidas.length > 1) return `${elegidas[0].rotulo} y ${elegidas.length - 1} más`;
+  const desde = opciones[0]?.pregunta ? RESUMEN_DESDE.preguntas : RESUMEN_DESDE.opciones;
+  // "2 más" no se parte entre líneas: el número y "más" van unidos por un espacio que no corta.
+  if (elegidas.length >= desde) return `${elegidas[0].rotulo} y ${elegidas.length - 1}\u00a0más`;
   return elegidas.map((o) => o.rotulo).join(union);
+}
+
+/** Todas las elegidas, para el nombre accesible del disparador: el texto visible puede resumirlas. */
+export function elegidasCompletas(opciones: Opcion[], valores: string[], union: string): string {
+  return opciones.filter((o) => valores.includes(o.valor)).map((o) => o.rotulo).join(union);
 }
 
 /** Nombre con que se anuncia una pieza: la pregunta por su enunciado, el resto por su nombre corto. */
