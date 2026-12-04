@@ -651,3 +651,70 @@ kobo_api_flatten_results <- function(results) {
   }
   df
 }
+
+# --- Adjuntos de una respuesta (audit.csv) ------------------------------------
+#
+# Verificado contra el código de kpi (2026-12-04, `kpi/deployment_backends/base_backend.py`,
+# `_rewrite_json_attachment_urls`): cada respuesta de `/api/v2/assets/{uid}/data/` trae `_attachments`, una
+# lista de objetos con `download_url` (que apunta a
+# `/api/v2/assets/{uid}/data/{_id}/attachments/{uid_adjunto}/`), `mimetype`, `filename`,
+# `media_file_basename`, `uid`, `question_xpath` e `is_deleted`. El registro de auditoría siempre se llama
+# `audit.csv` (`kobo/apps/openrosa/libs/utils/logger_tools.py`), y no responde a ninguna pregunta.
+
+#' Mismo servidor que el de la conexión (esquema, host y puerto): el token solo viaja ahí.
+#' @noRd
+.kobo_api_mismo_host <- function(url, base_url) {
+  origen <- function(x) {
+    x <- as.character(x %||% "")[1]
+    if (is.na(x) || !grepl("^https?://", x, ignore.case = TRUE)) return("")
+    tolower(sub("^(https?://[^/?#]+).*$", "\\1", x, ignore.case = TRUE))
+  }
+  o <- origen(url)
+  nzchar(o) && identical(o, origen(.kobo_api_trim_base_url(base_url)))
+}
+
+# Seam de transporte de varias descargas a la vez (mockeable en tests, sin red). Devuelve, por URL y en su
+# orden, `list(status, texto)` o `NULL` si la red falló.
+.kobo_api_http_fetch_varios <- function(urls, token, concurrencia = 6L) {
+  out <- vector("list", length(urls))
+  if (!length(urls)) return(out)
+  pool <- curl::new_pool(total_con = concurrencia, host_con = concurrencia)
+  for (i in seq_along(urls)) {
+    local({
+      j <- i
+      h <- .kobo_api_new_handle()
+      curl::handle_setheaders(h, "Authorization" = paste("Token", token))
+      curl::curl_fetch_multi(urls[[j]], handle = h, pool = pool,
+        done = function(res) {
+          txt <- rawToChar(res$content); Encoding(txt) <- "UTF-8"
+          out[j] <<- list(list(status = as.integer(res$status_code), texto = txt))
+        },
+        fail = function(msg) out[j] <<- list(NULL))
+    })
+  }
+  curl::multi_run(pool = pool)
+  out
+}
+
+#' Descargar el texto de varios adjuntos de Kobo
+#'
+#' @param urls `download_url` de cada adjunto (absolutas o relativas al servidor).
+#' @param token Token de la conexión Kobo.
+#' @param base_url Servidor de la conexión; las URL de otro host no se piden.
+#' @return Lista, en el orden de `urls`, de `list(ok, status, texto, causa)`.
+#' @noRd
+kobo_api_fetch_adjuntos_texto <- function(urls, token, base_url = kobo_api_default_base_url()) {
+  if (!nzchar(as.character(token %||% "")[1])) stop_api(400, "E_KOBO_TOKEN", "Falta el token de KoboToolbox.")
+  urls <- vapply(as.character(urls %||% character(0)), .kobo_api_absolute_url, character(1), base_url = base_url, USE.NAMES = FALSE)
+  propio <- vapply(urls, .kobo_api_mismo_host, logical(1), base_url = base_url, USE.NAMES = FALSE)
+  out <- lapply(seq_along(urls), function(i) list(ok = FALSE, status = NA_integer_, texto = "", causa = "otro_servidor"))
+  if (!any(propio)) return(out)
+  res <- .kobo_api_http_fetch_varios(urls[propio], token)
+  out[propio] <- lapply(res, function(r) {
+    if (is.null(r)) return(list(ok = FALSE, status = NA_integer_, texto = "", causa = "red"))
+    if (r$status %in% c(401L, 403L)) return(list(ok = FALSE, status = r$status, texto = "", causa = "sin_permiso"))
+    if (r$status >= 400L) return(list(ok = FALSE, status = r$status, texto = "", causa = "http"))
+    list(ok = TRUE, status = r$status, texto = r$texto, causa = "")
+  })
+  out
+}

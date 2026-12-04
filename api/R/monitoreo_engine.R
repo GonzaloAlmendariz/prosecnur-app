@@ -5898,7 +5898,7 @@ monitoreo_sync_source <- function(source, since = NULL, progress = NULL, sid = N
     }
     data <- kobo_api_flatten_results(payload$results)
     if (!is.null(progress)) progress(8L, 8L, "Kobo: fechas y campos listos")
-    data <- monitoreo_enrich_kobo_datetime_columns(data)
+    data <- monitoreo_auditoria_enriquecer(monitoreo_enrich_kobo_datetime_columns(data), token = token, base_url = base_url, progress = progress, asset_uid = source$asset_uid) # duración activa por audit.csv: monitoreo_duracion_auditoria.R
     max_id <- .monitoreo_kobo_max_submission_id(data, fallback = cursor_id)
     attr(data, "sync_mode") <- sync_mode
     attr(data, "sync_cursor") <- .monitoreo_normalize_sync_cursor(list(
@@ -14145,7 +14145,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   duration_cfg$duration_var <- tcfg$duration_var
   duration_cfg$start_var <- tcfg$start_var
   duration_cfg$end_var <- tcfg$end_var
-  duration <- .monitoreo_duration_seconds(data, duration_cfg)
+  duration <- .monitoreo_duracion_activa_si_hay(data, .monitoreo_duration_seconds(data, duration_cfg)) # activa por audit.csv donde la hay: monitoreo_duracion_auditoria.R
   duration_source <- .monitoreo_territorial_duration_source(data, tcfg)
   duration_status <- .monitoreo_territorial_duration_status(duration, tcfg)
   duration_has_time <- .monitoreo_territorial_duration_has_time(duration_status, duration)
@@ -14327,7 +14327,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     submission_date = submission_date,
     submission_hour = submission_hour,
     submission_datetime = submission_datetime,
-    duration_seconds = round(duration, 1),
+    duration_seconds = round(as.numeric(duration), 1), duration_inicio_fin_seconds = round(attr(duration, "inicio_fin"), 1), duration_por_auditoria = attr(duration, "auditoria"),
     duration_status = duration_status,
     duration_operational_status = duration_operational_status,
     duration_operational_label = duration_operational_label,
@@ -14737,8 +14737,8 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   # Control › Calidad: la base de Señales (efectiva y válida), con los cortes del estudio. monitoreo_calidad_duracion.R
   calidad_base <- (audit$advance_valid %||% rep(TRUE, nrow(audit))) %in% TRUE & !((audit$source_effective %||% rep(TRUE, nrow(audit))) %in% FALSE)
   calidad_duracion <- .monitoreo_calidad_duracion_blocks(
-    audit$duration_seconds[calidad_base], audit$responsible_display[calidad_base], audit$pulso_code[calidad_base],
-    audit$submission_date[calidad_base], audit$response_id[calidad_base], .monitoreo_calidad_duracion_cortes(tcfg)
+    audit$duration_inicio_fin_seconds[calidad_base], audit$responsible_display[calidad_base], audit$pulso_code[calidad_base],
+    audit$submission_date[calidad_base], audit$response_id[calidad_base], .monitoreo_calidad_duracion_cortes(tcfg), auditoria = .monitoreo_duracion_auditoria_tabla(data)
   )
   out <- list(
     schema = "monitoreo_territorial_dashboard_v1",

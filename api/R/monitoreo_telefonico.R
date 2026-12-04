@@ -1337,7 +1337,8 @@
   blocks <- c(blocks, .monitoreo_calidad_duracion_blocks(
     response_duration_seconds[duration_idx], response_submitted_by[duration_idx],
     vapply(response_primary_keys[duration_idx], phone_key_display, character(1)),
-    response_dates[duration_idx], response_ids[duration_idx], .monitoreo_calidad_duracion_cortes(cfg)
+    response_dates[duration_idx], response_ids[duration_idx], .monitoreo_calidad_duracion_cortes(cfg),
+    auditoria = .monitoreo_duracion_auditoria_tabla(responses)
   )) # monitoreo_calidad_duracion.R
   # El conflicto de llave se descontaba en silencio; ahora se reporta para poder
   # separarlo de los pendientes por falta de registro (plan §7).

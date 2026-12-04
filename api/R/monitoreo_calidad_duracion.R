@@ -65,11 +65,16 @@
 #' @param fecha Fecha de envío, como texto.
 #' @param response_id ID de la respuesta en la plataforma, para abrir su ficha.
 #' @param cortes Salida de `.monitoreo_calidad_duracion_cortes()`.
-#' @return Lista de cinco bloques de reporte.
+#' @param auditoria Salida de `.monitoreo_duracion_auditoria_tabla()` (monitoreo_duracion_auditoria.R). Cuando
+#'   una efectiva tiene auditoría calculada, su duración activa reemplaza a la de fin menos inicio; se cruza
+#'   por `response_id`.
+#' @return Lista de bloques de reporte: los cinco de siempre y, si alguna efectiva tiene auditoría, los de
+#'   tiempo por sección y de efectivas recuperadas.
 #' @noRd
-.monitoreo_calidad_duracion_blocks <- function(seconds, responsable, caso, fecha, response_id, cortes) {
+.monitoreo_calidad_duracion_blocks <- function(seconds, responsable, caso, fecha, response_id, cortes, auditoria = NULL) {
   n <- length(seconds)
   seconds <- suppressWarnings(as.numeric(seconds))
+  if (length(seconds) != n) seconds <- rep_len(seconds, n)
   norm <- function(x) {
     x <- as.character(x %||% character(0))
     if (length(x) != n) x <- rep_len(if (length(x)) x else "", n)
@@ -81,6 +86,11 @@
   caso <- norm(caso)
   fecha <- norm(fecha)
   response_id <- norm(response_id)
+  aud <- .monitoreo_calidad_duracion_de_auditoria(response_id, auditoria)
+  inicio_fin <- seconds
+  clase_inicio_fin <- .monitoreo_calidad_duracion_clase(inicio_fin, cortes)
+  seconds[aud$con] <- aud$activa[aud$con]
+  origen <- ifelse(aud$con, "Auditoría", ifelse(is.finite(seconds), "Inicio y fin", ""))
   clase <- .monitoreo_calidad_duracion_clase(seconds, cortes)
   con <- clase != "sin_dato"
   en_escala <- clase %in% c("muy_corta", "corta", "normal")
@@ -96,6 +106,10 @@
     `Cortas` = sum(clase == "corta"),
     `Muy cortas` = sum(clase == "muy_corta"),
     `Apartadas` = sum(clase == "apartada"),
+    `Con auditoría` = sum(aud$con),
+    `Con auditoría en escala` = sum(aud$con & clase != "apartada"),
+    `Recuperadas por auditoría` = sum(aud$con & clase_inicio_fin == "apartada" & clase != "apartada"),
+    `Auditoría ilegible` = sum(aud$ilegible),
     `Umbral segundos` = cortes$umbral,
     `Muy corta segundos` = cortes$muy_corta,
     `Apartar desde segundos` = cortes$apartar,
@@ -160,6 +174,11 @@
       Fecha = fecha[i],
       `Duración segundos` = round(seconds[i], 1),
       Clase = clase[i],
+      Origen = origen[i],
+      `Inicio y fin segundos` = round(inicio_fin[i], 1),
+      `Pausas segundos` = round(aud$pausas[i], 1),
+      Pausas = aud$pausas_n[i],
+      Secciones = aud$secciones[i],
       `Response ID` = response_id[i],
       check.names = FALSE,
       stringsAsFactors = FALSE
@@ -168,7 +187,17 @@
   cortas <- casos_de(clase %in% c("corta", "muy_corta"), FALSE)
   apartadas <- casos_de(clase == "apartada", TRUE)
   umbral_txt <- .monitoreo_calidad_duracion_texto(cortes$umbral)
-  list(
+  bloques_auditoria <- if (any(aud$con)) {
+    recuperadas <- casos_de(aud$con & clase_inicio_fin == "apartada" & clase != "apartada", TRUE)
+    recuperadas <- recuperadas[order(-recuperadas$`Pausas segundos`), , drop = FALSE] # primero las de más pausa
+    list(
+      .monitoreo_report_block("calidad_duracion_secciones", "Tiempo por sección", .monitoreo_calidad_duracion_secciones(aud$secciones[aud$con & clase != "apartada"]),
+        "Solo efectivas con auditoría y en escala."),
+      .monitoreo_report_block("calidad_duracion_recuperadas", "Efectivas recuperadas por auditoría", utils::head(recuperadas, 1000L), # de la más pausada a la menos
+        if (nrow(recuperadas) > 1000L) sprintf("Se listan las 1000 con más pausa de %d.", nrow(recuperadas)) else "")
+    )
+  } else list()
+  c(list(
     .monitoreo_report_block("calidad_duracion_resumen", "Duración de las efectivas", resumen,
       sprintf("Corta: menos de %s. Apartada: más de %s, fuera de la escala y de la mediana.", umbral_txt, .monitoreo_calidad_duracion_texto(cortes$apartar))),
     .monitoreo_report_block("calidad_duracion_distribucion", "Distribución de la duración", distribucion, "Solo efectivas en escala; las apartadas se cuentan aparte."),
@@ -177,5 +206,51 @@
       if (nrow(cortas) > 2000L) sprintf("Se listan las 2000 más cortas de %d.", nrow(cortas)) else ""),
     .monitoreo_report_block("calidad_duracion_apartadas", "Efectivas apartadas por duración", utils::head(apartadas, 1000L),
       if (nrow(apartadas) > 1000L) sprintf("Se listan las 1000 más largas de %d.", nrow(apartadas)) else "")
-  )
+  ), bloques_auditoria)
+}
+
+# La auditoría de cada efectiva, cruzada por ID de respuesta (no por posición).
+.monitoreo_calidad_duracion_de_auditoria <- function(response_id, auditoria) {
+  n <- length(response_id)
+  out <- list(con = rep(FALSE, n), ilegible = rep(FALSE, n), activa = rep(NA_real_, n), pausas = rep(NA_real_, n),
+              pausas_n = rep(NA_integer_, n), secciones = rep("", n))
+  if (!is.data.frame(auditoria) || !nrow(auditoria) || !n) return(out)
+  m <- match(sub("^uuid:", "", response_id), auditoria$clave)
+  m[!nzchar(response_id)] <- NA_integer_
+  estado <- auditoria$estado[m]
+  activa <- auditoria$activa_s[m]
+  out$con <- !is.na(m) & estado %in% "calculada" & is.finite(activa) & activa >= 0
+  out$ilegible <- !is.na(m) & estado %in% "ilegible"
+  out$activa[out$con] <- activa[out$con]
+  out$pausas[out$con] <- auditoria$pausas_s[m][out$con]
+  out$pausas_n[out$con] <- auditoria$pausas_n[m][out$con]
+  out$secciones[out$con] <- auditoria$secciones[m][out$con]
+  out
+}
+
+# Tiempo por sección sobre las efectivas con auditoría: mediana y cuartiles por sección, y su parte del
+# tiempo activo sumado. Las secciones salen en el orden en que aparecen en las encuestas.
+.monitoreo_calidad_duracion_secciones <- function(secciones_json) {
+  vacia <- data.frame(`Sección` = character(0), Encuestas = integer(0), `Mediana minutos` = numeric(0),
+    `P25 minutos` = numeric(0), `P75 minutos` = numeric(0), `% del tiempo` = numeric(0), check.names = FALSE)
+  filas <- lapply(secciones_json[nzchar(secciones_json)], function(j) {
+    x <- tryCatch(jsonlite::fromJSON(j, simplifyVector = TRUE), error = function(e) NULL)
+    if (is.data.frame(x) && all(c("s", "t") %in% names(x))) x else NULL
+  })
+  filas <- Filter(Negate(is.null), filas)
+  if (!length(filas)) return(vacia)
+  filas <- lapply(filas, function(x) { if (!"l" %in% names(x)) x$l <- NA_character_; x[, c("s", "l", "t")] })
+  todo <- do.call(rbind, filas)
+  todo$l[is.na(todo$l) | !nzchar(todo$l)] <- todo$s[is.na(todo$l) | !nzchar(todo$l)]
+  todo$l[!nzchar(todo$l)] <- "Fuera de toda sección"
+  orden <- unique(todo$s)
+  total <- sum(todo$t, na.rm = TRUE)
+  out <- do.call(rbind, lapply(orden, function(s) {
+    t <- todo$t[todo$s == s] / 60
+    q <- stats::quantile(t, c(0.25, 0.5, 0.75), names = FALSE, type = 7)
+    data.frame(`Sección` = todo$l[match(s, todo$s)], Encuestas = length(t), `Mediana minutos` = round(q[2], 2), `P25 minutos` = round(q[1], 2),
+      `P75 minutos` = round(q[3], 2), `% del tiempo` = if (total > 0) round(100 * sum(t * 60) / total, 1) else NA_real_,
+      check.names = FALSE, stringsAsFactors = FALSE)
+  }))
+  out
 }

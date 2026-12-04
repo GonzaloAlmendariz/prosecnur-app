@@ -1,0 +1,15 @@
+event,node,start,end,latitude,longitude,accuracy
+form start,,1764835200000,,,,
+location tracking enabled,,1764835200010,,,,
+question,/aXk9QmPz7Lw2/datos_generales/edad,1764835201000,1764835231000,-12.0687,-77.0802,8.0
+question,/aXk9QmPz7Lw2/datos_generales/sexo,1764835231000,1764835246000,-12.0687,-77.0802,8.0
+group questions,/aXk9QmPz7Lw2/opinion,1764835246000,1764835366000,-12.0688,-77.0801,6.5
+question,/aXk9QmPz7Lw2/opinion/p1,1764835246000,1764835366000,-12.0688,-77.0801,6.5
+question,/aXk9QmPz7Lw2/opinion/p2,1764835246000,1764835366000,-12.0688,-77.0801,6.5
+form save,,1764835366500,,,,
+form exit,,1764835367000,,,,
+form resume,,1764846167000,,,,
+question,/aXk9QmPz7Lw2/cierre/comentario,1764846168000,1764846228000,-12.0701,-77.0815,12.0
+end screen,,1764846228000,1764846233000,,,
+form save,,1764846233500,,,,
+form finalize,,1764846234000,,,,

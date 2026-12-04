@@ -80,6 +80,7 @@
 errores_registrados <- function() {
   tabla <- c(
     "E_ARCHIVO_NO_EXISTE",                                   "graficos_verificar_mazo.R",         "400",
+    "E_AUDITORIA_ILEGIBLE",                                  "auditoria_duracion_engine.R",       "422",
     "E_AULAS_AGENDADAS_NO_EXISTE",                           "carga_aulas_agendadas.R",           "400",
     "E_AULAS_AGENDADAS_SIN_HOJA",                            "carga_aulas_agendadas.R",           "422",
     "E_AULAS_APLICADAS_NO_EXISTE",                           "carga_aulas_aplicadas.R",           "400",

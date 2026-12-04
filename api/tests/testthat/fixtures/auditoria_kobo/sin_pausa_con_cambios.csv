@@ -1,0 +1,15 @@
+event,node,start,end,old-value,new-value,user
+form start,,1764900000000,,,,enc07
+question,/aXk9QmPz7Lw2/consentimiento,1764900002000,1764900012000,,1,enc07
+question,/aXk9QmPz7Lw2/hogar/n_miembros,1764900012000,1764900030000,,3,enc07
+constraint error,/aXk9QmPz7Lw2/hogar/n_miembros,1764900025000,,,,enc07
+add repeat,/aXk9QmPz7Lw2/hogar/miembro[1],1764900030000,1764900032000,,,enc07
+question,/aXk9QmPz7Lw2/hogar/miembro[1]/edad_m,1764900032000,1764900042000,,34,enc07
+add repeat,/aXk9QmPz7Lw2/hogar/miembro[2],1764900042000,1764900044000,,,enc07
+question,/aXk9QmPz7Lw2/hogar/miembro[2]/edad_m,1764900044000,1764900052000,,7,enc07
+jump,,1764900052000,1764900055000,,,enc07
+question,/aXk9QmPz7Lw2/hogar/n_miembros,1764900055000,1764900065000,3,4,enc07
+end screen,,1764900065000,1764900070000,,,enc07
+form save,,1764900070500,,,,enc07
+form exit,,1764900071000,,,,enc07
+form finalize,,1764900071000,,,,enc07
