@@ -136,6 +136,22 @@ describe("ArmadorPiezas", () => {
     expect(q('[data-camino="regla"]').textContent).toContain("no se marcan junto con otras");
   });
 
+  test("con tres elegidas el selector resume y su nombre accesible y su título traen la lista completa", () => {
+    montar(<ArnesRestriccion inicial={{ regla: { k: "sola", ops: [] }, cuando: null }} ctx={ctxVarias} />);
+    const disparador = () => q('[data-multi="regla.ops"]');
+    clic(disparador());
+    const opcion = (t: string) => Array.from(document.querySelectorAll('[role="option"]')).find((o) => o.textContent?.startsWith(t)) as HTMLElement;
+    clic(opcion("Agua"));
+    clic(opcion("Luz"));
+    expect(disparador().getAttribute("title")).toBeNull();
+    expect(disparador().getAttribute("aria-label")).toMatch(/: Agua o Luz$/);
+    clic(opcion("Ninguno de los anteriores"));
+    clic(boton("Listo"));
+    expect(disparador().textContent).toBe("Agua y 2\u00a0más");
+    expect(disparador().getAttribute("aria-label")).toMatch(/: Agua o Luz o Ninguno de los anteriores$/);
+    expect(disparador().getAttribute("title")).toBe("Agua o Luz o Ninguno de los anteriores");
+  });
+
   test("Deshacer vuelve atrás con el botón y con Ctrl + Z", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     const deshacer = boton("Deshacer");
