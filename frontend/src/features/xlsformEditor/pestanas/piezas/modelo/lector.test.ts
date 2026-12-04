@@ -23,7 +23,7 @@ describe("deXlsform devuelve null ante lo que no es de piezas", () => {
     ["indexed-repeat con otra repetición", "indexed-repeat(${edad_m}, ${programas_rep}, 1)", "c"],
     ["count-selected de la respuesta con una comparación que no es pieza", "count-selected(.) > 2", "r"],
     ["sintaxis rota", "if(${a} > 1, 2", "c"],
-    ["comillas tipográficas", "selected(., ‘agua’)", "r"],
+    // Las comillas tipográficas ya no cierran el paso: se rectifican al leer (cobertura.test.ts, punto 7).
   ];
   for (const [nombre, texto, modo] of casos) {
     it(nombre, () => {

@@ -5,6 +5,13 @@
 // compuesta dentro de otra va entre paréntesis para que se lea qué va dentro de qué; "1 decimal", "1 opción".
 // Agregados sobre el prototipo: "la suma de" y "el promedio de" con un valor por fila (allí quedaban en blanco) y las
 // opciones de "la respuesta incluye" por su rótulo.
+// Lecturas del concepto (E13, 2026-12-03), sin cambiar la escritura:
+// - una pregunta de opciones igual o distinta de un código de su lista se lee por el rótulo: "la respuesta no es No
+//   sabe" (el rótulo sin comillas, como en "es De acuerdo o Muy de acuerdo" de la pieza de opciones);
+// - igual o distinta de vacío: "la respuesta está vacía" o "no está vacía"; otra pregunta "tiene respuesta" o "no tiene
+//   respuesta" (como la pieza "tiene respuesta"); un valor compuesto "está en blanco", que no depende del género;
+// - "cuántos caracteres tiene X está entre 8 y 8" se lee "X tiene exactamente 8 caracteres", y entre dos cifras
+//   distintas, "X tiene de 2 a 40 caracteres".
 // =============================================================================
 
 import type { ContextoArmador, Nodo, OpcionPregunta } from "../tipos";
@@ -34,6 +41,16 @@ export function leer(n: Nodo | null | undefined, ctx: ContextoArmador): string {
     const resto = n.resto === "cero" ? "; las demás respuestas valen 0" : n.k === "equivale" ? "" : "; las demás respuestas no cuentan";
     const enlace = n.k === "equivale" ? ":" : n.k === "promedio" ? ", en el que" : ", en la que";
     return `${quien}${enlace} ${(n.eq ?? []).map((e) => `${rotulos(ops, e.ops)} equivale a ${e.v}`).join("; ")}${resto}`;
+  }
+  if (n.k === "cmp") {
+    const igualdad = leerIgualdad(n, ctx, sub);
+    if (igualdad) return igualdad;
+  }
+  if (n.k === "entre" && n.a?.k === "largo" && typeof n.lo?.v === "number" && typeof n.hi?.v === "number"
+    && n.lo.k === "num" && n.hi.k === "num") {
+    const de = sub(n.a.a);
+    const [lo, hi] = [n.lo.v, n.hi.v];
+    return lo === hi ? `${de} tiene exactamente ${lo} ${lo === 1 ? "carácter" : "caracteres"}` : `${de} tiene de ${lo} a ${hi} caracteres`;
   }
   if (sp.pila) {
     // Un grupo dentro de otro va entre paréntesis: "(A o B) y C".
@@ -88,6 +105,24 @@ export function leer(n: Nodo | null | undefined, ctx: ContextoArmador): string {
     })
     .join(" ")
     .replace(/ ,/g, ",");
+}
+
+/** `X = ''`, `X != ''` y una pregunta de opciones igual o distinta de un código de su lista. null si no es el caso. */
+function leerIgualdad(n: Nodo, ctx: ContextoArmador, sub: (h: Nodo | null | undefined) => string): string | null {
+  if (n.op !== "=" && n.op !== "!=") return null;
+  const literal = (h: Nodo | null | undefined) => h?.k === "txt" || h?.k === "num";
+  const [sujeto, valor] = literal(n.b) && !literal(n.a) ? [n.a, n.b] : literal(n.a) && !literal(n.b) ? [n.b, n.a] : [null, null];
+  if (!sujeto || !valor) return null;
+  const igual = n.op === "=";
+  if (valor.k === "txt" && String(valor.v ?? "") === "") {
+    if (sujeto.k === "resp") return `la respuesta ${igual ? "está vacía" : "no está vacía"}`;
+    if (sujeto.k === "preg") return `${citar(ctx, sujeto.id)} ${igual ? "no tiene respuesta" : "tiene respuesta"}`;
+    return `${sub(sujeto)} ${igual ? "está en blanco" : "no está en blanco"}`;
+  }
+  const pregunta = sujeto.k === "resp" ? (ctx.modo === "restriccion" ? ctx.actual : null) : sujeto.k === "preg" ? preguntaDe(ctx, sujeto.id) : null;
+  const opcion = opcionesDePregunta(ctx, pregunta).find((o) => o.nombre === String(valor.v ?? ""));
+  if (!opcion) return null;
+  return `${leer(sujeto, ctx)} ${igual ? "es" : "no es"} ${opcion.rotulo}`;
 }
 
 // Acceso por nombre de campo de la plantilla, sin perder el tipo.

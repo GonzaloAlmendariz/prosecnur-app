@@ -53,6 +53,11 @@ export type ParteFormato = {
   q?: "exacto" | "min" | "entre";
   /** Texto de una parte fija. */
   t?: string;
+  /**
+   * Fragmento de la expresión regular tal como venía en la regla abierta (un correo escrito de otra forma, `[/]` en
+   * lugar de `/`). Se vuelve a escribir igual mientras la parte siga diciendo lo mismo. Agregado el 2026-12-03 (E13).
+   */
+  re?: string;
 };
 
 /** Una fila de equivalencia: estas categorías equivalen a este valor. */
@@ -109,6 +114,13 @@ export interface Nodo {
   partes?: ParteFormato[];
   eq?: Equivalencia[];
   resto?: "no" | "cero";
+  /**
+   * La regla abierta citaba a la pregunta actual por su nombre (`${p}`) en lugar de `.`: "la respuesta" y "es distinta
+   * de" lo conservan al volver a escribir. Agregado el 2026-12-03 (E13).
+   */
+  propia?: string;
+  /** "No se marcan junto con otras" escrita con la cuenta primero, como venía en la regla abierta (E13). */
+  cuentaAntes?: boolean;
 }
 
 /** Camino a un hueco o a una pieza dentro del árbol, como en el prototipo (`["a"]`, `["casos", 0, "v"]`). */
@@ -183,6 +195,11 @@ export type Escritura = {
 export type Restriccion = {
   regla: Nodo | null;
   cuando: Nodo | null;
+  /**
+   * La regla traía comillas tipográficas (‘ ’ “ ”) y se abrió con comillas rectas. La fila no cambia al abrir: solo
+   * si el analista edita se escribe la versión rectificada. Agregado el 2026-12-03 (E13).
+   */
+  comillasRectificadas?: boolean;
 };
 
 /** Texto de la ayuda de una pieza y su ejemplo (el `AYUDA` del prototipo). */

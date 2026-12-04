@@ -7,8 +7,17 @@
 //
 // El AST de la app no conserva los paréntesis, así que hay formas que dos árboles escriben igual. Se resuelven así
 // (las dos lecturas calculan lo mismo):
-// - `A >= 1 and A <= 10` (dos cifras) es "está entre"; con otro valor en un extremo (`. <= format-date(…)`), dos
-//   requisitos (batería 12).
+// - `A >= x and A <= y` es "está entre" si cada extremo da un número o una fecha: cifra, pregunta, hoy u operaciones
+//   con ellos (`. >= 0 and . <= ${p}`, `. >= today() - 396 and . <= today()`). Un extremo de texto, como el año actual
+//   (`format-date(…)` da texto), deja dos requisitos (batería 12).
+// - En una restricción, la pregunta actual citada por su nombre (`${p}` en la regla de p) es "la respuesta"; el nodo
+//   guarda el nombre en `propia` para escribirla igual.
+// - "No se marcan junto con otras" se lee también con la cuenta primero (`not(count-selected(.) > 1 and selected(…))`);
+//   el orden queda en `cuentaAntes`.
+// - Las comillas tipográficas (‘ ’ “ ”) se rectifican antes de leer (`parsing/comillas.ts`); la restricción lo avisa
+//   con `comillasRectificadas`.
+// - En "tiene la forma", un correo escrito de otra forma (`[^@\s]+@…`) es la parte correo y `[/]` es texto fijo; el
+//   fragmento original queda en `ParteFormato.re` (ver `fragmentos.ts`).
 // - `. != ${p}` es "la respuesta es distinta de" si ${p} es del mismo tipo que la pregunta; si no, una comparación.
 // - `. = ${a} + ${b}` es "la respuesta es igual a la suma de" (con una sola pregunta, una comparación).
 // - `string-length(A) > 0` es "tiene respuesta"; `int(A) = A`, "es un número entero".
@@ -23,9 +32,11 @@
 
 import { equalsExpr, type CompareOp, type Expr } from "../../../logic/ast";
 import { parseExpressionStrict } from "../../../logic/parse";
+import { rectificarComillas, tieneComillasTipograficas } from "../../../parsing/comillas";
 import type { ContextoArmador, Equivalencia, Nodo, OpAritmetica, ParteFormato, Restriccion } from "../tipos";
 import { CLASES, FFECHA, FRAG_CORREO } from "./catalogo";
 import { preguntaDe, repeticionDe } from "./contexto";
+import { claseDeUnCaracter, correoAlInicio } from "./fragmentos";
 
 class NoEsPieza extends Error {}
 const no = (): never => {
@@ -125,9 +136,10 @@ export function leerFormato(pat: string): ParteFormato[] | null {
   const partes: ParteFormato[] = [];
   let i = 0;
   while (i < s.length) {
-    if (s.startsWith(FRAG_CORREO, i)) {
-      partes.push({ n: 1, cl: "correo" });
-      i += FRAG_CORREO.length;
+    const correo = correoAlInicio(s.slice(i));
+    if (correo) {
+      partes.push(correo === FRAG_CORREO ? { n: 1, cl: "correo" } : { n: 1, cl: "correo", re: correo });
+      i += correo.length;
       continue;
     }
     const clase = clases.find(([, c]) => s.startsWith(c.re, i));
@@ -148,15 +160,25 @@ export function leerFormato(pat: string): ParteFormato[] | null {
       continue;
     }
     let t = "";
+    const inicio = i;
+    let propio = false;
     while (i < s.length) {
-      if (s[i] === "\\" && i + 1 < s.length) {
+      const uno = s[i] === "[" ? claseDeUnCaracter(s.slice(i)) : null;
+      if (uno !== null) {
+        // `[/]`: un solo carácter entre corchetes es ese carácter.
+        t += uno;
+        i += 3;
+        propio = true;
+      } else if (s[i] === "\\" && i + 1 < s.length) {
         t += s[i + 1];
         i += 2;
       } else if (ESPECIALES.includes(s[i]!)) break;
       else t += s[i++];
     }
     if (!t) return null;
-    partes.push({ n: 1, cl: "fijo", t });
+    // Con una cantidad detrás (`[0]{3}`) ya no es texto fijo: no se adivina.
+    if (propio && (s[i] === "{" || s[i] === "+" || s[i] === "*" || s[i] === "?")) return null;
+    partes.push(propio ? { n: 1, cl: "fijo", t, re: s.slice(inicio, i) } : { n: 1, cl: "fijo", t });
   }
   return partes.length ? partes : null;
 }
@@ -171,7 +193,10 @@ class Lector {
   valor(e: Expr): Nodo {
     switch (e.kind) {
       case "current": return { k: "resp" };
-      case "ref": return { k: "preg", id: e.name };
+      case "ref":
+        // En una restricción, la pregunta actual citada por su nombre es la respuesta (E13).
+        if (this.ctx.modo === "restriccion" && e.name === this.ctx.actual.nombre) return { k: "resp", propia: e.name };
+        return { k: "preg", id: e.name };
       case "literal":
         if (typeof e.value === "number") return { k: "num", v: e.value };
         if (typeof e.value === "string") return { k: "txt", v: e.value };
@@ -351,13 +376,17 @@ class Lector {
         if (e.op === "and") {
           const [x, y] = ops;
           if (ops.length === 2 && x!.kind === "compare" && y!.kind === "compare" && x!.op === ">=" && y!.op === "<="
-            && equalsExpr(x!.left, y!.left) && cifra(x!.right) !== null && cifra(y!.right) !== null) {
+            && equalsExpr(x!.left, y!.left)) {
             // `count-selected(.) >= 1 and count-selected(.) <= 3` no es "está entre": son "marca al menos" y "como máximo".
             const entre = intentar((): Nodo => ({ k: "entre", a: this.valor(x!.left), lo: this.valor(x!.right), hi: this.valor(y!.right) }));
-            if (entre) return entre;
+            if (entre && extremo(entre.lo) && extremo(entre.hi)) return entre;
           }
           const distintas = ops.map((o) => this.distintaDe(o));
-          if (restriccion && distintas.every((d) => d !== null)) return { k: "distinta", ps: distintas as string[] };
+          const propia = distintas[0]?.propia;
+          if (restriccion && distintas.every((d) => d !== null && d.propia === propia)) {
+            const ps = distintas.map((d) => d!.p);
+            return propia ? { k: "distinta", ps, propia } : { k: "distinta", ps };
+          }
           return { k: "y", items: ops.map((o) => this.condicion(o)) };
         }
         const s = selecciones(e);
@@ -368,12 +397,13 @@ class Lector {
       case "not": {
         const x = e.operand;
         if (x.kind === "logical" && x.op === "and" && x.operands.length === 2) {
-          const [sel, cuenta] = x.operands;
-          const s = selecciones(sel!);
-          if (s && s.sujeto.kind === "current" && cuenta!.kind === "compare" && cuenta!.op === ">"
-            && esLlamada(cuenta!.left, "count-selected", 1) && cuenta!.left.args[0]!.kind === "current" && cifra(cuenta!.right) === 1) {
-            return { k: "sola", ops: s.ops };
-          }
+          // Las opciones primero (como escribe la pieza) o la cuenta primero (como la escriben muchos formularios).
+          const esCuenta = (c: Expr) => c.kind === "compare" && c.op === ">" && esLlamada(c.left, "count-selected", 1)
+            && c.left.args[0]!.kind === "current" && cifra(c.right) === 1;
+          const cuentaAntes = esCuenta(x.operands[0]!);
+          const [sel, cuenta] = cuentaAntes ? [x.operands[1]!, x.operands[0]!] : [x.operands[0]!, x.operands[1]!];
+          const s = selecciones(sel);
+          if (s && s.sujeto.kind === "current" && esCuenta(cuenta)) return cuentaAntes ? { k: "sola", ops: s.ops, cuentaAntes } : { k: "sola", ops: s.ops };
         }
         return { k: "no", x: this.condicion(x) };
       }
@@ -400,11 +430,14 @@ class Lector {
     }
   }
 
-  /** `. != ${p}` con ${p} del tipo de la pregunta: el nombre de p. */
-  private distintaDe(e: Expr): string | null {
-    if (e.kind !== "compare" || e.op !== "!=" || e.left.kind !== "current") return null;
+  /** `. != ${p}` con ${p} del tipo de la pregunta: el nombre de p (y el de la actual si se citó por nombre). */
+  private distintaDe(e: Expr): { p: string; propia?: string } | null {
+    if (e.kind !== "compare" || e.op !== "!=") return null;
+    const yo = nombreRef(e.left);
+    if (e.left.kind !== "current" && yo !== this.ctx.actual.nombre) return null;
     const p = nombreRef(e.right);
-    return p && this.tipoDe(p) === this.ctx.actual.tipo ? p : null;
+    if (!p || p === this.ctx.actual.nombre || this.tipoDe(p) !== this.ctx.actual.tipo) return null;
+    return yo ? { p, propia: yo } : { p };
   }
 
   private comparacion(op: CompareOp, l: Expr, r: Expr, restriccion: boolean, tipoActual: string): Nodo {
@@ -419,8 +452,8 @@ class Lector {
     if (op === ">" && esLlamada(l, "string-length", 1) && k === 0) return { k: "llena", a: this.valor(l.args[0]!) };
     if (op === "=" && esLlamada(l, "int", 1) && equalsExpr(l.args[0]!, r)) return { k: "esEntero", a: this.valor(r) };
     if (restriccion) {
-      const p = this.distintaDe({ kind: "compare", op, left: l, right: r });
-      if (p) return { k: "distinta", ps: [p] };
+      const d = this.distintaDe({ kind: "compare", op, left: l, right: r });
+      if (d) return d.propia ? { k: "distinta", ps: [d.p], propia: d.propia } : { k: "distinta", ps: [d.p] };
       if (op === "=" && l.kind === "current" && (tipoActual === "integer" || tipoActual === "decimal")) {
         const t = sumandos(r);
         const ps = t.map(nombreRef);
@@ -429,6 +462,23 @@ class Lector {
     }
     return { k: "cmp", a: this.valor(l), op, b: this.valor(r) };
   }
+}
+
+// Extremos de "está entre": valores que dan un número o una fecha. El texto (el año actual, una fecha escrita como,
+// un texto) no entra: se lee como dos requisitos, igual que la batería 12.
+const EXTREMOS = new Set<Nodo["k"]>([
+  "num", "preg", "resp", "hoy", "ahora", "vuelta", "largo", "contar", "cuantasV", "sumaV", "mayorV", "menorV",
+  "dias", "minutos", "edad", "entero", "redondear", "comoNumero",
+]);
+function extremo(n: Nodo | null | undefined): boolean {
+  if (!n) return false;
+  if (n.k === "arit") return extremo(n.a) && extremo(n.b);
+  return EXTREMOS.has(n.k);
+}
+
+/** Texto listo para leer: las comillas tipográficas pasan a rectas (ODK no las reconoce). */
+function rectificar(texto: string): { texto: string; rectificada: boolean } {
+  return tieneComillasTipograficas(texto) ? { texto: rectificarComillas(texto), rectificada: true } : { texto, rectificada: false };
 }
 
 function parsear(texto: string): Expr | null {
@@ -451,7 +501,7 @@ function intentar<T>(f: () => T): T | null {
 /** Lee una expresión como piezas. null si está vacía o si algo no es de piezas. */
 export function deXlsform(textoXls: string, ctx: ContextoArmador): Nodo | null {
   if (!textoXls.trim()) return null;
-  const e = parsear(textoXls);
+  const e = parsear(rectificar(textoXls).texto);
   if (!e) return null;
   const l = new Lector(ctx);
   if (ctx.modo === "restriccion") return intentar(() => l.condicion(e));
@@ -461,12 +511,14 @@ export function deXlsform(textoXls: string, ctx: ContextoArmador): Nodo | null {
 /** Separa `if(cuando, regla, true())` (o `true` sin paréntesis, como lo reescribe la app) en regla y condición. */
 export function leerRestriccion(textoXls: string, ctx: ContextoArmador): Restriccion | null {
   if (!textoXls.trim()) return { regla: null, cuando: null };
-  const e = parsear(textoXls);
+  const { texto: limpio, rectificada } = rectificar(textoXls);
+  const e = parsear(limpio);
   if (!e) return null;
   const l = new Lector(ctx);
+  const aviso = rectificada ? { comillasRectificadas: true } : {};
   if (esLlamada(e, "if", 3) && e.args[2]!.kind === "literal" && e.args[2]!.value === true) {
     const [c, r] = e.args;
-    return intentar(() => ({ regla: l.condicion(r!), cuando: l.condicion(c!) }));
+    return intentar((): Restriccion => ({ regla: l.condicion(r!), cuando: l.condicion(c!), ...aviso }));
   }
-  return intentar(() => ({ regla: l.condicion(e), cuando: null }));
+  return intentar((): Restriccion => ({ regla: l.condicion(e), cuando: null, ...aviso }));
 }

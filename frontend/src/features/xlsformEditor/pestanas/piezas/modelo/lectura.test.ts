@@ -70,7 +70,7 @@ describe("leer", () => {
       'el texto que corresponde a "Programa de esta vuelta (código)" en las opciones de "¿Qué programas sociales recibe el hogar?"',
     );
     expect(leer({ k: "donde", pr: "edad_m", c: { k: "cmp", a: P("parentesco"), op: "=", b: num(1) } }, C)).toBe(
-      '"¿Cuántos años cumplidos tiene?" en la vuelta de Miembros del hogar en la que "Parentesco con el jefe de hogar" es igual a 1',
+      '"¿Cuántos años cumplidos tiene?" en la vuelta de Miembros del hogar en la que "Parentesco con el jefe de hogar" es Jefe o jefa',
     );
     expect(leer({ k: "cuentaDonde", rep: "miembros", c: { k: "cmp", a: P("edad_m"), op: "<", b: num(18) } }, C)).toBe(
       'en cuántas vueltas de Miembros del hogar se cumple que "¿Cuántos años cumplidos tiene?" es menor que 18',

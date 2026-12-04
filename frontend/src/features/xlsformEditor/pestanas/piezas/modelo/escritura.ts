@@ -11,6 +11,7 @@
 import type { ContextoArmador, Escritura, Nodo, ParteFormato, Restriccion } from "../tipos";
 import { CLASES, FRAG_CORREO } from "./catalogo";
 import { repeticionDe } from "./contexto";
+import { esCorreo, textoDeFijo } from "./fragmentos";
 
 export const HUECO = "…";
 
@@ -25,8 +26,9 @@ const escaparRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function reFormato(partes: ParteFormato[]): string {
   return partes
     .map((p) => {
-      if (p.cl === "fijo") return escaparRe(String(p.t ?? ""));
-      if (p.cl === "correo") return FRAG_CORREO;
+      // Un fragmento que venía en la regla abierta se devuelve tal cual mientras diga lo mismo (E13).
+      if (p.cl === "fijo") return p.re && textoDeFijo(p.re) === String(p.t ?? "") ? p.re : escaparRe(String(p.t ?? ""));
+      if (p.cl === "correo") return p.re && esCorreo(p.re) ? p.re : FRAG_CORREO;
       const cant = p.q === "min" ? (p.n <= 1 ? "+" : `{${p.n},}`) : p.q === "entre" ? `{${p.n},${Math.max(p.n, p.m ?? p.n)}}` : `{${p.n}}`;
       return `${CLASES[p.cl].re}${cant}`;
     })
@@ -69,7 +71,8 @@ class Escritor {
     if (!n) return this.falta();
     const x = (h: Nodo | null | undefined) => this.x(h);
     switch (n.k) {
-      case "resp": return ".";
+      // La pregunta actual citada por su nombre en la regla abierta se sigue citando así.
+      case "resp": return n.propia ? this.ref(n.propia) : ".";
       case "preg": return this.ref(n.id);
       case "num": return typeof n.v === "number" && Number.isFinite(n.v) ? String(n.v) : this.falta();
       case "txt": return literalXls(String(n.v ?? ""));
@@ -88,12 +91,16 @@ class Escritor {
       case "sola": {
         if (!n.ops?.length) return this.falta();
         const sel = n.ops.map((o) => `selected(., ${literalXls(o)})`);
-        return `not(${sel.length > 1 ? `(${sel.join(" or ")})` : sel[0]} and count-selected(.) > 1)`;
+        const marcadas = sel.length > 1 ? `(${sel.join(" or ")})` : sel[0];
+        return n.cuentaAntes ? `not(count-selected(.) > 1 and ${marcadas})` : `not(${marcadas} and count-selected(.) > 1)`;
       }
       case "exacto": return `count-selected(.) = ${n.n}`;
       case "max": return `count-selected(.) <= ${n.n}`;
       case "min": return `count-selected(.) >= ${n.n}`;
-      case "distinta": return n.ps?.length ? n.ps.map((p) => `. != ${this.ref(p)}`).join(" and ") : this.falta();
+      case "distinta": {
+        const yo = n.propia ? this.ref(n.propia) : ".";
+        return n.ps?.length ? n.ps.map((p) => `${yo} != ${this.ref(p)}`).join(" and ") : this.falta();
+      }
       case "sumaIgual": return n.ps?.length ? `. = ${n.ps.map((p) => this.ref(p)).join(" + ")}` : this.falta();
       case "marcada": return `selected(${this.ref(n.pm)}, ${n.opm ? literalXls(n.opm) : this.falta()})`;
       case "si": {
