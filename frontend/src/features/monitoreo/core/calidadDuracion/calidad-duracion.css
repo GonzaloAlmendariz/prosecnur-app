@@ -467,3 +467,44 @@
     position: static;
   }
 }
+
+/* Tiempo por sección (auditoría): una barra por la mediana de cada sección, en la escala de la sección más larga. */
+.mon-cdur-secciones th.is-barra,
+.mon-cdur-secciones td.is-barra {
+  width: 38%;
+}
+
+.mon-cdur-seccion-barra {
+  display: block;
+  width: var(--ancho);
+  min-width: 2px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--pulso-brand-navy);
+}
+
+/* El tiempo del caso por sección, debajo de sus datos en la ficha. */
+.mon-cdur-ficha-secciones {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: var(--pulso-space-2);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.mon-cdur-ficha-secciones h5 {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+/* En la ficha el valor va en una línea y el rótulo se ajusta: un nombre de sección largo ("Recepción y/o registro
+ * inicial en ...") no puede dejar al tiempo una columna de una letra. */
+.mon-cdur-ficha dl {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.mon-cdur-ficha dd:not(.is-largo) {
+  white-space: nowrap;
+}

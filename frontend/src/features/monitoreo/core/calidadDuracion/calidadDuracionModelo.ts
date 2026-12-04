@@ -5,10 +5,19 @@
  * (`api/R/monitoreo_calidad_duracion.R`) sobre todas las efectivas con los cortes del estudio:
  * corta bajo el umbral (5 min por defecto), muy corta bajo 2 min y apartada sobre el máximo.
  * Las cifras salen del motor; aquí solo se normalizan.
+ *
+ * Cuando la encuesta se levantó con la fila `audit` del XLSForm, el motor reemplaza fin menos inicio por la duración
+ * activa del registro de auditoría (sin las pausas en que el formulario estuvo cerrado) y publica dos bloques más:
+ * el tiempo por sección y las efectivas que salen de apartadas (`api/R/monitoreo_duracion_auditoria.R`).
  */
 import type { MonitoreoReportBlock } from "../../../../api/monitoreo";
 
 export type ClaseDeDuracion = "muy_corta" | "corta" | "normal" | "apartada";
+
+/** De dónde sale la duración de un caso: la auditoría (duración activa) o fin menos inicio. */
+export type OrigenDeDuracion = "auditoria" | "inicio_fin" | "";
+
+export type TiempoDeSeccion = { seccion: string; segundos: number };
 
 export type CasoDeDuracion = {
   caso: string;
@@ -17,6 +26,23 @@ export type CasoDeDuracion = {
   segundos: number;
   clase: ClaseDeDuracion;
   responseId: string;
+  origen?: OrigenDeDuracion;
+  /** Fin menos inicio, para comparar con la activa. */
+  inicioFinSegundos?: number | null;
+  pausasSegundos?: number | null;
+  pausas?: number | null;
+  /** Tiempo del caso en cada sección del formulario, en el orden en que las recorrió. */
+  secciones?: TiempoDeSeccion[];
+};
+
+export type SeccionDeDuracion = {
+  seccion: string;
+  encuestas: number;
+  medianaMinutos: number | null;
+  p25Minutos: number | null;
+  p75Minutos: number | null;
+  /** Parte del tiempo activo sumado de todas las encuestas con auditoría. */
+  porcentaje: number | null;
 };
 
 export type ResponsableDeDuracion = {
@@ -55,6 +81,18 @@ export type ModeloCalidadDuracion = {
   casosApartados: CasoDeDuracion[];
   notaCortos: string;
   notaApartados: string;
+  /** Efectivas cuya duración sale de la auditoría. Cero: el estudio no tiene la fila `audit`. */
+  conAuditoria: number;
+  /** Con auditoría y no apartadas: la base del tiempo por sección. */
+  conAuditoriaEnEscala: number;
+  /** Apartadas por fin menos inicio que la duración activa deja en escala. */
+  recuperadas: number;
+  /** Respuestas con un audit.csv que no se pudo leer: siguen con fin menos inicio. */
+  auditoriaIlegible: number;
+  secciones: SeccionDeDuracion[];
+  casosRecuperados: CasoDeDuracion[];
+  notaSecciones: string;
+  notaRecuperados: string;
 };
 
 type Fila = Record<string, unknown>;
@@ -73,6 +111,32 @@ function clase(valor: unknown): ClaseDeDuracion {
   return c === "muy_corta" || c === "corta" || c === "apartada" ? c : "normal";
 }
 
+function origen(valor: unknown): OrigenDeDuracion {
+  const o = texto(valor);
+  if (o === "Auditoría") return "auditoria";
+  if (o === "Inicio y fin") return "inicio_fin";
+  return "";
+}
+
+/** `[{"s":"opinion","l":"Opinión","t":120}]`: el rótulo si lo hay; sin él, el nombre del grupo. */
+export function seccionesDelCaso(valor: unknown): TiempoDeSeccion[] {
+  const crudo = texto(valor);
+  if (!crudo) return [];
+  try {
+    const lista: unknown = JSON.parse(crudo);
+    if (!Array.isArray(lista)) return [];
+    return lista.flatMap((item) => {
+      if (!item || typeof item !== "object") return [];
+      const fila = item as Record<string, unknown>;
+      const segundos = numero(fila.t);
+      if (segundos == null) return [];
+      return [{ seccion: texto(fila.l) || texto(fila.s) || "Fuera de toda sección", segundos }];
+    });
+  } catch {
+    return [];
+  }
+}
+
 function caso(fila: Fila): CasoDeDuracion {
   return {
     caso: texto(fila.Caso),
@@ -81,6 +145,11 @@ function caso(fila: Fila): CasoDeDuracion {
     segundos: entero(fila["Duración segundos"]),
     clase: clase(fila.Clase),
     responseId: texto(fila["Response ID"]),
+    origen: origen(fila.Origen),
+    inicioFinSegundos: numero(fila["Inicio y fin segundos"]),
+    pausasSegundos: numero(fila["Pausas segundos"]),
+    pausas: numero(fila.Pausas),
+    secciones: seccionesDelCaso(fila.Secciones),
   };
 }
 
@@ -125,6 +194,21 @@ export function construirCalidadDuracion(bloques: readonly MonitoreoReportBlock[
     casosApartados: filas("calidad_duracion_apartadas").map(caso),
     notaCortos: texto(porId.get("calidad_duracion_cortas")?.note),
     notaApartados: texto(porId.get("calidad_duracion_apartadas")?.note),
+    conAuditoria: entero(resumen["Con auditoría"]),
+    conAuditoriaEnEscala: entero(resumen["Con auditoría en escala"]),
+    recuperadas: entero(resumen["Recuperadas por auditoría"]),
+    auditoriaIlegible: entero(resumen["Auditoría ilegible"]),
+    secciones: filas("calidad_duracion_secciones").map((fila) => ({
+      seccion: texto(fila["Sección"]) || "Fuera de toda sección",
+      encuestas: entero(fila.Encuestas),
+      medianaMinutos: numero(fila["Mediana minutos"]),
+      p25Minutos: numero(fila["P25 minutos"]),
+      p75Minutos: numero(fila["P75 minutos"]),
+      porcentaje: numero(fila["% del tiempo"]),
+    })),
+    casosRecuperados: filas("calidad_duracion_recuperadas").map(caso),
+    notaSecciones: texto(porId.get("calidad_duracion_secciones")?.note),
+    notaRecuperados: texto(porId.get("calidad_duracion_recuperadas")?.note),
   };
 }
 

@@ -140,6 +140,61 @@ Reglas:
   `connection_profile_id`; si no existe, usa el perfil predeterminado.
 - `connection_profile_id` y `base_url` pueden viajar en `.pulso`; el token no.
 
+### Duración activa con el registro de auditoría
+
+Fin menos inicio cuenta también el tiempo en que el formulario estuvo cerrado: una
+encuesta que se abrió, se dejó y se terminó horas después sale de horas. Con la
+fila `audit` en el XLSForm, KoboCollect y ODK Collect adjuntan a cada envío un
+`audit.csv` con cada pantalla y cada salida (`form exit`) y vuelta (`form resume`)
+del formulario. Prosecnur lo usa para medir la duración activa.
+
+En el formulario (Formularios, Ajustes, "Calidad de campo", interruptor "Registro de
+la entrevista") la fila se escribe con `type = audit` y `name = audit`, y alguno de
+estos tres niveles:
+
+| Nivel | `parameters` | Qué agrega |
+|---|---|---|
+| Tiempos | (vacío) | Tiempo de cada pantalla, salidas y vueltas. Basta para la duración activa. |
+| Cambios | `track-changes=true` | Además, el valor anterior y el nuevo cuando se corrige una respuesta. |
+| Ubicación | `track-changes=true location-priority=balanced location-min-interval=60 location-max-age=120` | Además, la posición en cada evento. Los tres `location-*` van juntos; los intervalos son en segundos. |
+
+Fuente de la sintaxis: <https://docs.getodk.org/form-audit-log/> y
+<https://xlsform.org/en/#audit>. Un formulario lleva una sola fila `audit`.
+
+Límites:
+
+- Solo las encuestas levantadas en KoboCollect u ODK Collect traen el archivo. Según
+  la documentación de XLSForm, los formularios web (Enketo) no lo generan; esas
+  respuestas siguen con fin menos inicio. SurveyMonkey tampoco tiene registro
+  equivalente.
+- Un formulario que quedó abierto en una misma pantalla, sin salir, no registra
+  pausa: ese tiempo cuenta como activo.
+
+Cómo se calcula (`api/R/auditoria_duracion_engine.R`):
+
+- Duración activa: del primer evento al último, sin los tramos que terminan en un
+  `form resume` (de la última acción antes de cerrar hasta la vuelta).
+- Tiempo por sección: el de las pantallas de cada grupo de primer nivel, contado una
+  vez aunque la pantalla muestre varias preguntas. Tiempo por pregunta: la suma de
+  sus pantallas, con el número de visitas.
+
+Cómo llega a Monitoreo (`api/R/monitoreo_duracion_auditoria.R`): al sincronizar una
+fuente Kobo, el worker busca en `_attachments` de cada respuesta el adjunto cuyo
+`media_file_basename` es `audit.csv`, lo baja de su `download_url`
+(`/api/v2/assets/{uid}/data/{_id}/attachments/{uid_adjunto}/`, con el mismo token y
+solo si es el servidor de la conexión) y guarda en la base cinco columnas de
+resumen: `_pulso_auditoria_estado`, `_pulso_duracion_activa_s`,
+`_pulso_duracion_pausas_s`, `_pulso_duracion_pausas_n` y `_pulso_duracion_secciones`
+(JSON con sección, rótulo y segundos). El archivo no se guarda en la base ni en el
+`.pulso` (ADR 0005); el resumen se cachea por adjunto fuera del proyecto, en la
+carpeta de caché de usuario de R (`auditoria_kobo/`), para no volver a bajarlo.
+
+En Control › Calidad (telefónico y acreditación) y en Calidad › Duración
+(territorial), la duración activa reemplaza a fin menos inicio en cada efectiva que
+la tiene; las demás siguen como antes. La vista dice el origen de cada duración,
+lista las efectivas que fin menos inicio dejaba apartadas y muestra el tiempo por
+sección, también en la ficha de cada caso.
+
 ## Google Sheets
 
 Google Sheets se trata como integracion saliente fuerte. El usuario autoriza

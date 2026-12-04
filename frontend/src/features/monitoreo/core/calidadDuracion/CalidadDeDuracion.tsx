@@ -13,6 +13,7 @@ import {
   ROTULO_DE_CLASE,
   type CasoDeDuracion,
   type ModeloCalidadDuracion,
+  type TiempoDeSeccion,
 } from "./calidadDuracionModelo";
 import "./calidad-duracion.css";
 
@@ -79,7 +80,7 @@ export function CalidadDeDuracion({
         antetitulo={antetitulo}
         titulo={`Entrevistas de menos de ${umbral}`}
         tituloId="mon-cdur-cortas"
-        bajada={`Sobre ${fmt(modelo.conDuracion)} efectivas con duración${modelo.sinDuracion ? `, ${fmt(modelo.sinDuracion)} sin duración` : ""}`}
+        bajada={bajadaDeBase(modelo)}
       >
         <ul className={`mon-cdur-cifras${conMuyCorta ? "" : " is-tres"}`} data-qa-geometry-group="calidad-duracion-cifras" data-qa-geometry-contract="equal">
           <Cifra clave="corta" rotulo={`Menos de ${umbral}`} valor={modelo.menosDelUmbral} base={modelo.conDuracion} />
@@ -95,9 +96,31 @@ export function CalidadDeDuracion({
       </BloqueDeMonitoreo>
       {modelo.menosDelUmbral ? <CasosCortos modelo={modelo} rotulo={rotuloResponsable} umbral={umbral} onAbrirCaso={onAbrirCaso} accionDelCaso={accionDelCaso} /> : null}
       {conDistribucion ? <Distribucion modelo={modelo} umbral={umbral} muyCorta={muyCorta} apartar={apartar} /> : null}
+      <TiempoPorSeccion modelo={modelo} />
       <Apartadas modelo={modelo} rotulo={rotuloResponsable} apartar={apartar} />
+      <RecuperadasPorAuditoria modelo={modelo} rotuloResponsable={rotuloResponsable} />
     </>
   );
+}
+
+/** "Sobre 812 efectivas con duración: 640 por auditoría y 172 por inicio y fin, 3 sin duración". */
+function bajadaDeBase(modelo: ModeloCalidadDuracion): string {
+  const sin = modelo.sinDuracion ? `, ${fmt(modelo.sinDuracion)} sin duración` : "";
+  if (!modelo.conAuditoria) return `Sobre ${fmt(modelo.conDuracion)} efectivas con duración${sin}`;
+  const porInicioFin = Math.max(0, modelo.conDuracion - modelo.conAuditoria);
+  const origen = porInicioFin
+    ? `${fmt(modelo.conAuditoria)} por auditoría y ${fmt(porInicioFin)} por inicio y fin`
+    : `todas por auditoría`;
+  return `Sobre ${fmt(modelo.conDuracion)} efectivas con duración: ${origen}${sin}`;
+}
+
+const ROTULO_DE_ORIGEN = { auditoria: "Auditoría", inicio_fin: "Inicio y fin", "": "Sin dato" } as const;
+
+/** "1 (3 h)", "2 (2 h 54 min)": cuántas veces se cerró el formulario y cuánto tiempo sumaron. */
+function pausasEnTexto(caso: CasoDeDuracion): string {
+  const n = caso.pausas ?? 0;
+  if (!n) return "Ninguna";
+  return `${fmt(n)} (${duracionDeCaso(caso.pausasSegundos ?? 0)})`;
 }
 
 function Cifra({ clave, rotulo, valor, base }: { clave: string; rotulo: string; valor: number; base: number }) {
@@ -172,6 +195,7 @@ function CasosCortos({ modelo, rotulo, umbral, onAbrirCaso, accionDelCaso }: {
                 <th scope="col">{rotulo}</th>
                 <th scope="col">Envío</th>
                 <th scope="col" className="is-num">Duración</th>
+                {modelo.conAuditoria ? <th scope="col">Origen</th> : null}
                 <th scope="col">Estado</th>
               </tr>
             </thead>
@@ -194,6 +218,7 @@ function CasosCortos({ modelo, rotulo, umbral, onAbrirCaso, accionDelCaso }: {
                     <td>{caso.responsable}</td>
                     <td className="is-fecha">{caso.fecha || "Sin fecha"}</td>
                     <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
+                    {modelo.conAuditoria ? <td>{ROTULO_DE_ORIGEN[caso.origen ?? ""]}</td> : null}
                     <td><EstadoChip label={ROTULO_DE_CLASE[caso.clase]} tone={caso.clase === "muy_corta" ? "danger" : "warn"} /></td>
                   </tr>
                 );
@@ -219,7 +244,15 @@ function FichaDelCaso({ caso, modelo, rotulo, umbral, accion }: {
         <EstadoChip label={ROTULO_DE_CLASE[caso.clase]} tone={caso.clase === "muy_corta" ? "danger" : "warn"} />
       </header>
       <dl>
-        <div><dt>Duración</dt><dd>{duracionDeCaso(caso.segundos)}</dd></div>
+        {caso.origen === "auditoria" ? (
+          <>
+            <div><dt>Duración activa</dt><dd>{duracionDeCaso(caso.segundos)}</dd></div>
+            {caso.inicioFinSegundos != null ? <div><dt>Inicio y fin</dt><dd>{duracionDeCaso(caso.inicioFinSegundos)}</dd></div> : null}
+            <div><dt>Pausas</dt><dd>{pausasEnTexto(caso)}</dd></div>
+          </>
+        ) : (
+          <div><dt>{modelo.conAuditoria ? "Duración (inicio y fin)" : "Duración"}</dt><dd>{duracionDeCaso(caso.segundos)}</dd></div>
+        )}
         <div><dt>{`Le faltan para ${umbral}`}</dt><dd>{duracionDeCaso(faltan)}</dd></div>
         <div><dt>{rotulo}</dt><dd>{caso.responsable}</dd></div>
         <div><dt>Envío</dt><dd>{caso.fecha || "Sin fecha"}</dd></div>
@@ -231,6 +264,7 @@ function FichaDelCaso({ caso, modelo, rotulo, umbral, accion }: {
         ) : null}
         {caso.responseId ? <div><dt>ID de la respuesta</dt><dd className="is-id is-largo">{caso.responseId}</dd></div> : null}
       </dl>
+      {caso.secciones?.length ? <SeccionesDelCaso secciones={caso.secciones} /> : null}
       {accion ? <div className="mon-cdur-ficha-accion">{accion}</div> : null}
     </aside>
   );
@@ -318,7 +352,7 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
       data-qa-geometry-member="apartadas"
       titulo={`Apartadas: más de ${apartar}`}
       tituloId="mon-cdur-apartadas"
-      bajada={`${fmt(modelo.apartadas)} ${modelo.apartadas === 1 ? "efectiva" : "efectivas"} con el formulario abierto; no se revisan y no entran en la distribución ni en la mediana${modelo.notaApartados ? `. ${modelo.notaApartados}` : ""}`}
+      bajada={`${fmt(modelo.apartadas)} ${modelo.apartadas === 1 ? "efectiva" : "efectivas"} ${modelo.conAuditoria ? `de más de ${apartar}` : "con el formulario abierto"}; no se revisan y no entran en la distribución ni en la mediana${modelo.notaApartados ? `. ${modelo.notaApartados}` : ""}`}
     >
       {casos.length ? (
         <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
@@ -329,6 +363,7 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
                 <th scope="col">{rotulo}</th>
                 <th scope="col">Envío</th>
                 <th scope="col" className="is-num">Duración</th>
+                {modelo.conAuditoria ? <th scope="col">Origen</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -338,6 +373,7 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
                   <td>{caso.responsable}</td>
                   <td className="is-fecha">{caso.fecha || "Sin fecha"}</td>
                   <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
+                  {modelo.conAuditoria ? <td>{ROTULO_DE_ORIGEN[caso.origen ?? ""]}</td> : null}
                 </tr>
               ))}
             </tbody>
@@ -345,6 +381,124 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
         </div>
       ) : (
         <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva pasa de ${apartar}.`}</p>
+      )}
+    </BloqueDeMonitoreo>
+  );
+}
+
+/** El tiempo de un caso en cada sección, en el orden en que las recorrió. */
+function SeccionesDelCaso({ secciones }: { secciones: TiempoDeSeccion[] }) {
+  return (
+    <div className="mon-cdur-ficha-secciones">
+      <h5>Por sección</h5>
+      <dl>
+        {secciones.map((seccion, i) => (
+          <div key={`${seccion.seccion}-${i}`}><dt>{seccion.seccion}</dt><dd>{duracionDeCaso(seccion.segundos)}</dd></div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/**
+ * Tiempo por sección del formulario sobre las efectivas con auditoría: la mediana de cada sección con su barra, la
+ * mitad central (P25 a P75) y su parte del tiempo activo. Sin auditoría no se pinta.
+ */
+export function TiempoPorSeccion({ modelo }: { modelo: ModeloCalidadDuracion }) {
+  if (!modelo.conAuditoria) return null;
+  const maximo = Math.max(0, ...modelo.secciones.map((fila) => fila.medianaMinutos ?? 0));
+  const base = modelo.conAuditoriaEnEscala;
+  const ilegibles = modelo.auditoriaIlegible
+    ? `. ${fmt(modelo.auditoriaIlegible)} ${modelo.auditoriaIlegible === 1 ? "registro de auditoría no se pudo leer y su efectiva va" : "registros de auditoría no se pudieron leer y sus efectivas van"} por inicio y fin`
+    : "";
+  return (
+    <BloqueDeMonitoreo
+      marco="kit"
+      className="mon-cdur-panel"
+      aria-labelledby="mon-cdur-secciones"
+      data-qa-geometry-member="secciones"
+      titulo="Tiempo por sección"
+      tituloId="mon-cdur-secciones"
+      bajada={`Mediana de cada sección sobre ${fmt(base)} ${base === 1 ? "efectiva" : "efectivas"} con auditoría y de hasta ${corteEnTexto(modelo.apartarSegundos)}, sin las pausas${ilegibles}`}
+    >
+      {modelo.secciones.length ? (
+        <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
+          <table className="mon-cdur-tabla mon-cdur-secciones" aria-labelledby="mon-cdur-secciones">
+            <thead>
+              <tr>
+                <th scope="col">Sección</th>
+                <th scope="col" className="is-barra"><span className="pulso-sr-only">Mediana en la escala</span></th>
+                <th scope="col" className="is-num">Mediana</th>
+                <th scope="col" className="is-num">Mitad central</th>
+                <th scope="col" className="is-num">% del tiempo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {modelo.secciones.map((fila) => (
+                <tr key={fila.seccion}>
+                  <th scope="row">{fila.seccion}</th>
+                  <td className="is-barra" aria-hidden="true">
+                    <span className="mon-cdur-seccion-barra" style={{ "--ancho": `${maximo > 0 ? ((fila.medianaMinutos ?? 0) / maximo) * 100 : 0}%` } as CSSProperties} />
+                  </td>
+                  <td className="is-num">{minutos(fila.medianaMinutos)}</td>
+                  <td className="is-num">{fila.p25Minutos != null && fila.p75Minutos != null ? `${formatoDecimal(fila.p25Minutos, 1)} a ${formatoDecimal(fila.p75Minutos, 1)} min` : "sin dato"}</td>
+                  <td className="is-num">{fila.porcentaje == null ? "sin dato" : `${formatoDecimal(fila.porcentaje, 1)} %`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">Los registros de auditoría no traen secciones: el formulario no tiene grupos.</p>
+      )}
+    </BloqueDeMonitoreo>
+  );
+}
+
+/** Las efectivas que fin menos inicio dejaba apartadas y que la duración activa devuelve a la escala. */
+export function RecuperadasPorAuditoria({ modelo, rotuloResponsable }: { modelo: ModeloCalidadDuracion; rotuloResponsable: string }) {
+  if (!modelo.conAuditoria) return null;
+  const casos = modelo.casosRecuperados;
+  const apartar = corteEnTexto(modelo.apartarSegundos);
+  return (
+    <BloqueDeMonitoreo
+      marco="kit"
+      className="mon-cdur-panel"
+      aria-labelledby="mon-cdur-recuperadas"
+      data-qa-geometry-member="recuperadas"
+      titulo="Recuperadas por auditoría"
+      tituloId="mon-cdur-recuperadas"
+      bajada={`${fmt(modelo.recuperadas)} ${modelo.recuperadas === 1 ? "efectiva pasaba" : "efectivas pasaban"} de ${apartar} por inicio y fin; sin las pausas ${modelo.recuperadas === 1 ? "entra" : "entran"} en la escala${modelo.notaRecuperados ? `. ${modelo.notaRecuperados}` : ""}`}
+    >
+      {casos.length ? (
+        <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
+          <table className="mon-cdur-tabla" aria-labelledby="mon-cdur-recuperadas">
+            <thead>
+              <tr>
+                <th scope="col">Caso</th>
+                <th scope="col">{rotuloResponsable}</th>
+                <th scope="col">Envío</th>
+                <th scope="col" className="is-num">Inicio y fin</th>
+                <th scope="col" className="is-num">Duración activa</th>
+                <th scope="col" className="is-num">Pausas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {casos.map((caso) => (
+                <tr key={claveDe(caso)}>
+                  <th scope="row">{caso.caso || caso.responseId || "Sin código"}</th>
+                  <td>{caso.responsable}</td>
+                  <td className="is-fecha">{caso.fecha || "Sin fecha"}</td>
+                  <td className="is-num">{caso.inicioFinSegundos == null ? "sin dato" : duracionDeCaso(caso.inicioFinSegundos)}</td>
+                  <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
+                  <td className="is-num">{pausasEnTexto(caso)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva con auditoría pasaba de ${apartar} por inicio y fin.`}</p>
       )}
     </BloqueDeMonitoreo>
   );

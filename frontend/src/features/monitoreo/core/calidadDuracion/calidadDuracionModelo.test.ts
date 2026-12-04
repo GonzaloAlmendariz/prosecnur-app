@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MonitoreoReportBlock } from "../../../../api/monitoreo";
-import { construirCalidadDuracion, corteEnTexto, duracionDeCaso } from "./calidadDuracionModelo";
+import { construirCalidadDuracion, corteEnTexto, duracionDeCaso, seccionesDelCaso } from "./calidadDuracionModelo";
 
 const bloque = (id: string, rows: Array<Record<string, unknown>>, note = ""): MonitoreoReportBlock => ({
   id, title: id, columns: Object.keys(rows[0] ?? {}), rows: rows as MonitoreoReportBlock["rows"], note,
@@ -51,6 +51,53 @@ describe("construirCalidadDuracion", () => {
     expect(modelo.efectivas).toBe(0);
     expect(modelo.casosCortos).toEqual([]);
     expect(modelo.umbralSegundos).toBe(300);
+  });
+});
+
+// Con auditoría: la forma que publica el motor cuando alguna efectiva trae audit.csv (test-auditoria-duracion.R).
+const CON_AUDITORIA = [
+  bloque("calidad_duracion_resumen", [{
+    Efectivas: 4, "Con duración": 4, "Sin duración": 0, Normales: 2, Cortas: 1, "Muy cortas": 0, Apartadas: 1,
+    "Con auditoría": 2, "Con auditoría en escala": 2, "Recuperadas por auditoría": 1, "Auditoría ilegible": 1,
+    "Umbral segundos": 300, "Muy corta segundos": 120, "Apartar desde segundos": 7200,
+  }]),
+  bloque("calidad_duracion_cortas", [{
+    Caso: "C2", Responsable: "enc07", Fecha: "2026-12-04", "Duración segundos": 180, Clase: "corta", Origen: "Auditoría",
+    "Inicio y fin segundos": 200, "Pausas segundos": 0, Pausas: 0,
+    Secciones: '[{"s":"datos","t":30},{"s":"opinion","l":"Opinión","t":120},{"s":"","t":5}]', "Response ID": "u-2",
+  }]),
+  bloque("calidad_duracion_secciones", [
+    { "Sección": "datos", Encuestas: 2, "Mediana minutos": 0.75, "P25 minutos": 0.62, "P75 minutos": 0.88, "% del tiempo": 25 },
+    { "Sección": "Opinión", Encuestas: 2, "Mediana minutos": 2.25, "P25 minutos": 2.12, "P75 minutos": 2.38, "% del tiempo": 75 },
+  ], "Solo efectivas con auditoría y en escala."),
+  bloque("calidad_duracion_recuperadas", [{
+    Caso: "C1", Responsable: "enc07", Fecha: "2026-12-04", "Duración segundos": 420, Clase: "normal", Origen: "Auditoría",
+    "Inicio y fin segundos": 11034, "Pausas segundos": 10800, Pausas: 1, Secciones: "", "Response ID": "u-1",
+  }]),
+];
+
+describe("construirCalidadDuracion con auditoría", () => {
+  it("lee el origen, las pausas y las secciones de cada caso", () => {
+    const modelo = construirCalidadDuracion(CON_AUDITORIA);
+    expect(modelo).toMatchObject({ conAuditoria: 2, conAuditoriaEnEscala: 2, recuperadas: 1, auditoriaIlegible: 1 });
+    expect(modelo.casosCortos[0]).toMatchObject({ origen: "auditoria", inicioFinSegundos: 200, pausas: 0 });
+    expect(modelo.casosCortos[0].secciones).toEqual([
+      { seccion: "datos", segundos: 30 }, { seccion: "Opinión", segundos: 120 }, { seccion: "Fuera de toda sección", segundos: 5 },
+    ]);
+    expect(modelo.secciones.map((fila) => fila.seccion)).toEqual(["datos", "Opinión"]);
+    expect(modelo.casosRecuperados[0]).toMatchObject({ caso: "C1", segundos: 420, inicioFinSegundos: 11034, pausasSegundos: 10800 });
+  });
+
+  it("sin auditoría los campos nuevos quedan en cero y vacíos", () => {
+    const modelo = construirCalidadDuracion(BLOQUES);
+    expect(modelo).toMatchObject({ conAuditoria: 0, recuperadas: 0, secciones: [], casosRecuperados: [] });
+    expect(modelo.casosCortos[0].origen).toBe("");
+  });
+
+  it("un JSON de secciones roto no rompe el caso", () => {
+    expect(seccionesDelCaso("[{")).toEqual([]);
+    expect(seccionesDelCaso("")).toEqual([]);
+    expect(seccionesDelCaso('{"s":"x"}')).toEqual([]);
   });
 });
 

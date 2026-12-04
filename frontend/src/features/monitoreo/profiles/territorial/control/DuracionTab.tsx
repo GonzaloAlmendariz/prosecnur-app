@@ -11,7 +11,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { fmt } from "../rotulos";
 import { construirDuracion, type CasoCorto, type ModeloDuracion } from "./duracionModel";
 import { CORTES_POR_DEFECTO, type CortesDeDuracion } from "./senalesModel";
-import { ApartadasDeDuracion } from "../../../core/calidadDuracion/CalidadDeDuracion";
+import { ApartadasDeDuracion, RecuperadasPorAuditoria, TiempoPorSeccion } from "../../../core/calidadDuracion/CalidadDeDuracion";
 import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
 import { rotuloDeAplicador } from "../rotulos";
 import "./duracion.css";
@@ -26,7 +26,8 @@ function DuracionTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard |
   // Los cortes del estudio y las apartadas salen del motor (`calidad_duracion_*`, checklist-calidad-duracion-2026-11-19).
   const calidad = useMemo(() => {
     const crudo = construirCalidadDuracion(reports?.calidad_duracion);
-    return { ...crudo, casosApartados: crudo.casosApartados.map((caso) => ({ ...caso, responsable: rotuloDeAplicador(caso.responsable) })) };
+    const conRotulo = (caso: (typeof crudo.casosApartados)[number]) => ({ ...caso, responsable: rotuloDeAplicador(caso.responsable) });
+    return { ...crudo, casosApartados: crudo.casosApartados.map(conRotulo), casosRecuperados: crudo.casosRecuperados.map(conRotulo) };
   }, [reports]);
   const cortes = useMemo<CortesDeDuracion>(() => (calidad.publicado
     ? { umbral: calidad.umbralSegundos, muyCorta: calidad.muyCortaSegundos, apartar: calidad.apartarSegundos }
@@ -66,7 +67,9 @@ function DuracionTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard |
           <PorDia modelo={modelo} />
           <CasosCortos casos={modelo.casos} onAbrir={abrirCaso} umbral={corteEnTexto(cortes.umbral)} />
           <PorEncuestador modelo={modelo} />
+          {calidad.publicado ? <TiempoPorSeccion modelo={calidad} /> : null}
           {calidad.publicado ? <ApartadasDeDuracion modelo={calidad} rotuloResponsable="Encuestador" /> : null}
+          {calidad.publicado ? <RecuperadasPorAuditoria modelo={calidad} rotuloResponsable="Encuestador" /> : null}
         </>
       ) : null}
     </section>
