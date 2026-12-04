@@ -38,6 +38,8 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
   const [aviso, setAviso] = useState<{ fila: number; texto: string } | null>(null);
   const [todas, setTodas] = useState(false);
   const datosBanco = useDatosBanco(enBanco);
+  // La escala numérica muestra sus valores y se edita en EscalaFicha, justo debajo.
+  if (base === "range") return null;
   if (!tieneOpciones(base)) return <RespuestaCampo base={base} />;
 
   const lista = node.typeInfo.listName;

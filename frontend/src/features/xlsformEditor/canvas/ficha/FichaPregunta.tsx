@@ -9,6 +9,7 @@ import { CampoCodigo } from "./CampoCodigo";
 import { avisosDeFicha, etiquetaEscrita, numeroDePregunta } from "./modeloFicha";
 import { BloqueFicha } from "./piezasFicha";
 import { CampoTextoFormato } from "./CampoTextoFormato";
+import { EscalaFicha } from "./EscalaFicha";
 import { ReglasFicha } from "./ReglasFicha";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -63,6 +64,9 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onUsarDelBanco={acciones.usarDelBanco}
             onIrListas={(lista) => acciones.irPestana("opciones", lista)}
           />
+          {node.typeInfo.base === "range" ? (
+            <EscalaFicha key={node.rowIndex} parameters={node.parameters} onCambio={(v) => acciones.campo("parameters", v)} />
+          ) : null}
         </BloqueFicha>
         {node.ordenTabla ? (
           <>

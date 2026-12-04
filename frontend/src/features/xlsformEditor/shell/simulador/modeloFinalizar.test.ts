@@ -1,7 +1,7 @@
 // Mata: finalizar con obligatorias vacías, no avisar una edad fuera de rango o inventar un rechazo que no se evalúa.
 import { describe, expect, it } from "vitest";
 import type { BuilderNode } from "../../types";
-import { esObligatoria, MENSAJE_REGLA_POR_DEFECTO, pendientesParaFinalizar, restriccionIncumplida } from "./modeloFinalizar";
+import { esObligatoria, MENSAJE_ENTERO, MENSAJE_REGLA_POR_DEFECTO, pendientesParaFinalizar, restriccionIncumplida } from "./modeloFinalizar";
 
 const n = (name: string, extra: Partial<BuilderNode> = {}) =>
   ({ name, rowIndex: 1, label: `¿${name}?`, required: false, constraint: "", relevant: "", calculation: "", choiceFilter: "", paperNumber: "", typeInfo: { raw: "integer", base: "integer", listName: "" }, ...extra }) as BuilderNode;
@@ -43,5 +43,21 @@ describe("obligatoria sólo si … (E19-1b)", () => {
     const con = (medios: string[]) => pendientesParaFinalizar(p, () => true, () => true, {}, (x) => esObligatoria(x, { medios }));
     expect(con(["tv"]).map((x) => x.motivo)).toEqual(["falta"]);
     expect(con(["radio"])).toEqual([]);
+  });
+});
+
+describe("número entero en Probar (capacitación 2026-12-04)", () => {
+  it("un entero rechaza 2.5 aunque la pregunta no tenga regla", () => {
+    expect(restriccionIncumplida(n("personas"), "2.5", {})).toBe(MENSAJE_ENTERO);
+    expect(restriccionIncumplida(n("personas", { constraint: ". >= 1" }), "2.5", {})).toBe(MENSAJE_ENTERO);
+  });
+  it("acepta enteros y negativos, y deja pasar un decimal en una pregunta decimal", () => {
+    expect(restriccionIncumplida(n("personas"), "4", {})).toBeNull();
+    expect(restriccionIncumplida(n("saldo"), "-3", {})).toBeNull();
+    expect(restriccionIncumplida(n("pago", { typeInfo: { raw: "decimal", base: "decimal", listName: "" } } as Partial<BuilderNode>), "2.5", {})).toBeNull();
+  });
+  it("no se puede finalizar con un entero que lleva decimales", () => {
+    const r = pendientesParaFinalizar([{ nodes: [n("personas")] }], () => true, () => true, { personas: "2.5" });
+    expect(r.map((x) => [x.name, x.motivo])).toEqual([["personas", "regla"]]);
   });
 });

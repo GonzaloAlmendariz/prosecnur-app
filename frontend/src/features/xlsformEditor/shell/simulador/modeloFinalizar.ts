@@ -10,6 +10,8 @@ import { esFilaRota } from "../../reglas/motor/filaRota";
 import type { SimValue } from "./modeloRecorrido";
 
 export const MENSAJE_REGLA_POR_DEFECTO = "Esta respuesta no cumple la regla de la pregunta.";
+/** Un número entero no acepta decimales, aunque la pregunta no tenga regla: la plataforma de campo lo rechaza. */
+export const MENSAJE_ENTERO = "Escriba un número entero, sin decimales.";
 
 const tieneRespuesta = (v: SimValue | undefined) => (Array.isArray(v) ? v.length > 0 : !!v && v.trim() !== "");
 
@@ -18,10 +20,15 @@ const tieneRespuesta = (v: SimValue | undefined) => (Array.isArray(v) ? v.length
  * «obligatoria») o si el editor no sabe evaluarla (eso se comprueba en el teléfono, no se inventa un rechazo).
  */
 export function restriccionIncumplida(
-  node: Pick<BuilderNode, "name" | "constraint" | "constraint_message" | "relevant" | "calculation" | "choiceFilter">,
+  node: Pick<BuilderNode, "name" | "constraint" | "constraint_message" | "relevant" | "calculation" | "choiceFilter"> & {
+    typeInfo?: Pick<BuilderNode["typeInfo"], "base">;
+  },
   valor: SimValue | undefined,
   respuestas: Readonly<Record<string, SimValue>>,
 ): string | null {
+  if (node.typeInfo?.base === "integer" && typeof valor === "string" && valor.trim() !== "" && !/^-?\d+$/.test(valor.trim())) {
+    return MENSAJE_ENTERO;
+  }
   if (!node.constraint.trim() || !tieneRespuesta(valor) || esFilaRota(node)) return null;
   const texto = Array.isArray(valor) ? valor.join(" ") : (valor ?? "");
   let r: ReturnType<typeof evaluarRestriccion>;

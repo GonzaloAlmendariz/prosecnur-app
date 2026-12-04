@@ -381,6 +381,12 @@
   max-width: 420px;
 }
 
+.pulso-xfsim-input.is-lineas {
+  min-height: 72px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
 .pulso-xfsim-input:focus-visible {
   outline: none;
   border-color: var(--pulso-primary);

@@ -147,6 +147,11 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-dos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); gap: 12px; align-items: start; }
 .xfh-dos-campos.is-solo-codigo { grid-template-columns: minmax(180px, 280px); }
 @container ficha (max-width: 620px) { .xfh-dos-campos { grid-template-columns: minmax(0, 1fr); } }
+.xfh-tres-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.xfh-escala { display: flex; flex-direction: column; gap: 10px; }
+.xfh-escala__muestra { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.xfh-escala__muestra li { min-width: 28px; padding: 5px 6px; border: 1px solid var(--pulso-border); border-radius: 7px; background: var(--pulso-surface); text-align: center; font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.xfh-escala__muestra li.is-salto { border-color: transparent; background: none; color: var(--pulso-text-faint); }
 
 /* — Botones — */
 .xfh-boton {

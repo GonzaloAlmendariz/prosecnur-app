@@ -2103,6 +2103,8 @@ export default function XlsformEditorPage() {
       });
     });
     setCatalogFocus(nextListName);
+    // La lista abierta se lee del `foco` de la dirección: si no sigue al nombre nuevo, la pestaña cae en la primera lista.
+    if (pestanaEditor.foco === oldListName) fijarFocoEnSitio(nextListName);
   }
 
   function updateSectionKind(rowIndex: number, nextKind: "begin_group") {

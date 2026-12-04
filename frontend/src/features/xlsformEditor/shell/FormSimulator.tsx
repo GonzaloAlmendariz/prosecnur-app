@@ -928,18 +928,11 @@ function QuestionControl({
   }
 
   if (base === "text") {
-    return (
-      <input
-        className="pulso-xfsim-input is-wide"
-        type="text"
-        placeholder="Escribe una respuesta"
-        disabled={disabled}
-        aria-label={nombre}
-        aria-invalid={ariaInvalid}
-        value={typeof value === "string" ? value : ""}
-        onChange={(event) => onAnswer(node.name, event.target.value)}
-      />
-    );
+    const comun = { placeholder: "Escribe una respuesta", disabled, "aria-label": nombre, "aria-invalid": ariaInvalid, value: typeof value === "string" ? value : "" };
+    // "Varias líneas" (multiline) se responde en un área que crece, como en la plataforma de campo.
+    return /(^|\s)multiline(\s|$)/.test(node.appearance ?? "")
+      ? <textarea {...comun} className="pulso-xfsim-input is-wide is-lineas" rows={3} onChange={(event) => onAnswer(node.name, event.target.value)} />
+      : <input {...comun} className="pulso-xfsim-input is-wide" type="text" onChange={(event) => onAnswer(node.name, event.target.value)} />;
   }
 
   if (base === "date" || base === "time" || base === "datetime") {
