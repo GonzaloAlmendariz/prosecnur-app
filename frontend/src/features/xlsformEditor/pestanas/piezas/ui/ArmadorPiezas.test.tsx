@@ -246,6 +246,19 @@ describe("ArmadorPiezas", () => {
     expect(q(".armador-piezas .lienzo").getAttribute("data-qa-geometry-capacity")).toBe("owned");
   });
 
+  test("cada lista de la paleta declara su grupo intrínseco y la barra de rango va exenta como control (C1)", () => {
+    montar(<ArnesRestriccion inicial={{ regla: { k: "entre", a: { k: "resp" }, lo: { k: "num", v: 18 }, hi: { k: "num", v: 65 } }, cuando: null }} ctx={ctxNumero} />);
+    const listas = Array.from(document.querySelectorAll<HTMLElement>(".paleta .piezas"));
+    expect(listas.length).toBeGreaterThan(0);
+    for (const lista of listas) {
+      expect(lista.getAttribute("data-qa-geometry-group")).toMatch(/^xlsform\/armador-paleta\/[a-z-]+$/);
+      expect(lista.getAttribute("data-qa-geometry-contract")).toBe("intrinsic");
+    }
+    expect(new Set(listas.map((l) => l.getAttribute("data-qa-geometry-group"))).size).toBe(listas.length);
+    expect(q(".rango").getAttribute("data-qa-geometry-exento")).toBe("manijas de la barra de rango");
+    expect(document.querySelectorAll(".rango .rango__mango")).toHaveLength(2);
+  });
+
   test("la ayuda se abre con ?, muestra el estado final con movimiento reducido y se cierra con Escape", async () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     const pregunta = boton("Ayuda: está entre");

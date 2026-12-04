@@ -108,7 +108,8 @@
 @media (prefers-reduced-motion:reduce) {
   .armador-ambito *, .armador-ambito *::before, .armador-ambito *::after { animation:none!important;transition:none!important; }
 }
-.armador-ambito .cifra { display:inline-grid;place-items:center;min-width:40px;height:var(--ctl);padding:0 var(--e3);border:1px solid color-mix(in srgb,var(--c) 18%,var(--pulso-border));border-radius:999px;background:color-mix(in srgb, var(--pulso-surface) 96%, transparent);color:var(--pulso-text);font-weight:600;font-variant-numeric:tabular-nums;cursor:ew-resize;user-select:none;outline-offset:2px;transition:border-color var(--dur-r) var(--ease),box-shadow var(--dur-r) var(--ease),transform 120ms var(--ease); }
+/* La cifra es un átomo de la frase, como sus palabras: va en línea (inline-flex), no es una superficie con marco propio. */
+.armador-ambito .cifra { display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:var(--ctl);padding:0 var(--e3);border:1px solid color-mix(in srgb,var(--c) 18%,var(--pulso-border));border-radius:999px;background:color-mix(in srgb, var(--pulso-surface) 96%, transparent);color:var(--pulso-text);font-weight:600;font-variant-numeric:tabular-nums;cursor:ew-resize;user-select:none;outline-offset:2px;transition:border-color var(--dur-r) var(--ease),box-shadow var(--dur-r) var(--ease),transform 120ms var(--ease); }
 .armador-ambito .cifra[role=spinbutton]:hover { border-color:color-mix(in srgb,var(--c) 45%,var(--pulso-border-strong));box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 8%,transparent); }
 .armador-ambito .cifra.arrastrando { transform:scale(1.06);border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 12%,transparent); }
 .armador-ambito .cifra.editando { cursor:text;user-select:text;border-color:var(--pulso-module-editor);min-width:56px; }

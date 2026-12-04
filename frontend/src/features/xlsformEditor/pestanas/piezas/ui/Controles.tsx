@@ -128,8 +128,9 @@ export function Rango({ ruta, lo, hi }: { ruta: Ruta; lo: number; hi: number }) 
       }} />
   );
   const estilo = { "--a": `${posicionEnRango(lo, escala)}%`, "--b": `${posicionEnRango(hi, escala)}%` } as CSSProperties;
+  // La barra es un solo control: pista, tramo y manijas son su dibujo, no superficies (contrato de superficie, C1).
   return (
-    <span className={`rango${activa ? " activa" : ""}`} data-rango={claveDe(ruta)} style={estilo}>
+    <span className={`rango${activa ? " activa" : ""}`} data-rango={claveDe(ruta)} style={estilo} data-qa-geometry-exento="manijas de la barra de rango">
       <span className="rango__pista" />
       <span className="rango__tramo" />
       {manija("lo", lo)}

@@ -106,13 +106,13 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
         {grupos.map((g) => (
           <section key={g.categoria} className={`c-${g.categoria}`} data-seccion={g.categoria} aria-labelledby={`${base}-g-${g.categoria}`} data-qa-geometry-member="">
             <h3 id={`${base}-g-${g.categoria}`}>{g.titulo}</h3>
-            <div className="piezas">{g.piezas.map(ficha)}</div>
+            <div className="piezas" data-qa-geometry-group={`xlsform/armador-paleta/${g.categoria}`} data-qa-geometry-contract="intrinsic">{g.piezas.map(ficha)}</div>
           </section>
         ))}
         {pregFiltradas.length > 0 && (
           <section className="c-pregunta" data-seccion="preguntas" aria-labelledby={`${base}-g-preguntas`} data-qa-geometry-member="">
             <h3 id={`${base}-g-preguntas`}>Preguntas del formulario</h3>
-            <div className="piezas piezas--preg">{pregVisibles.map(filaPregunta)}</div>
+            <div className="piezas piezas--preg" data-qa-geometry-group="xlsform/armador-paleta/preguntas" data-qa-geometry-contract="intrinsic">{pregVisibles.map(filaPregunta)}</div>
             {!q && preguntas.length > VISIBLES && (
               <button type="button" className="ver-mas" onClick={p.onVerPreguntas}>{p.verPreguntas ? "Ver menos" : `Ver las ${preguntas.length}`}</button>
             )}
