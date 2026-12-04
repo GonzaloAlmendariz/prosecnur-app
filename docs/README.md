@@ -194,6 +194,8 @@ arquitectura canónica.
   escalas, países, ubigeos del Perú y la cascada departamento, provincia y distrito, con cómo se comprobó cada uno.
 - [Checklist de la capacitación del editor de formularios](qa/checklist-capacitacion-formularios-2026-12-03.md):
   lo que se ajustó en la app para la sesión del 4 de diciembre y su estado.
+- [Checklist de la reestructura de la capacitación](qa/checklist-capacitacion-reestructura-2026-12-04.md):
+  la presentación por pestañas, con la encuesta que crece durante la sesión y el cierre en Probar formulario.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):
