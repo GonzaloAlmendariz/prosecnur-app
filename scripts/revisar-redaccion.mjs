@@ -37,6 +37,8 @@ export const REGLAS = [
   // Gonzalo, 2026-11-24: "Se parte" como nombre de una animación. Un rótulo que cuenta lo que pasa ("Se parte",
   // "Se abre solo") se nombra con el sustantivo de la operación ("División", "Apertura").
   { id: 'rotulo-se-verbo', patron: /["'`>]\s*Se (?:parte|divide|abre|cruza|convierte|vuelve|transforma|mueve|junta|separa|arma|comprime|expande)(?: [a-záéíóúñ]+){0,3}\s*["'`<]/u, soloCadenas: true, mensaje: 'Rótulo "Se …": es la paráfrasis de lo que hace. Usar el sustantivo de la operación, por ejemplo "División".' },
+  // 2026-12-04, Gonzalo: "nada de 'su duración', es simplemente Duración". Un rótulo no lleva posesivo.
+  { id: 'rotulo-posesivo', patron: /["'`>]\s*Sus? [a-záéíóúñ]+(?: [a-záéíóúñ]+){0,4}\s*["'`<]/u, soloCadenas: true, mensaje: 'Rótulo con posesivo ("Su duración"): nombrar el objeto, por ejemplo "Duración".' },
   { id: 'rotulo-ver-como', patron: /["'`>]\s*Ver como [a-záéíóúñ]+/u, soloCadenas: true, mensaje: 'Rótulo "Ver como …": es la paráfrasis de lo que hace. Usar el nombre del objeto, por ejemplo "Vista previa".' },
   // Gonzalo, 2026-12-03: "decir 'Así queda' no solo es de mal gusto, es signo de AI slop". La previa de un
   // documento se llama "Vista previa"; tampoco "Así se verá", "Así lo verá" ni "Así se ve".
