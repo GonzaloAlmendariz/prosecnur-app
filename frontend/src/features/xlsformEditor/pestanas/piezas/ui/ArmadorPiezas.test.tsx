@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ContextoArmador, Nodo, Restriccion } from "../tipos";
 import { ArmadorPiezas } from "./ArmadorPiezas";
 import { ctxCalculo, ctxNumero, ctxVarias, modeloFalso } from "./__fixtures__/modeloFalso";
+import { AVISO_ORDEN_TEXTO_LARGO } from "./operaciones";
+import { modelo as modeloReal } from "../modelo";
+import { ctxC } from "../modelo/pruebas/contexto";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -239,6 +242,125 @@ describe("ArmadorPiezas", () => {
     montar(<ArnesRestriccion inicial={{ regla: { k: "y", items: [sola, null] }, cuando: null }} ctx={ctxVarias} />);
     clic(boton("Faltan 2 por completar, ir al primero"));
     expect(document.activeElement).toBe(q('[data-multi="regla.items.0.ops"]'));
+  });
+
+  test("ir al primero, con el ratón, enciende el anillo de foco del destino (H7)", () => {
+    const foco = vi.spyOn(HTMLElement.prototype, "focus");
+    montar(<ArnesRestriccion inicial={{ regla: { k: "y", items: [null, { k: "sola", ops: [] }] }, cuando: null }} ctx={ctxVarias} />);
+    foco.mockClear();
+    clic(boton("Faltan 2 por completar, ir al primero"));
+    expect(foco).toHaveBeenCalledWith({ focusVisible: true });
+    expect(foco.mock.contexts.at(-1)).toBe(q('[data-hueco="regla.items.0"]'));
+    foco.mockRestore();
+  });
+
+  test("cambiar el operador a mayor con un texto a un lado no se aplica y avisa (8)", () => {
+    const ctxTexto: ContextoArmador = { ...ctxNumero, actual: { nombre: "nombre", enunciado: "Nombre", tipo: "text", repeticion: null } };
+    montar(<ArnesRestriccion inicial={{ regla: cmp("=", 3), cuando: null }} ctx={ctxTexto} />);
+    const disparador = q<HTMLButtonElement>('[data-dd="regla.op"]');
+    tecla(disparador, "ArrowDown");
+    const lista = q('[role="listbox"]');
+    tecla(lista, "ArrowDown");
+    tecla(lista, "ArrowDown");
+    tecla(lista, "Enter");
+    expect(ultimo).toBeNull();
+    expect(q('[data-dd="regla.op"]').getAttribute("aria-label")).toBe("Comparación: es igual a");
+    expect(q(".destino").textContent).toBe(AVISO_ORDEN_TEXTO_LARGO);
+    // En un número el mismo cambio sí se aplica.
+    act(() => root.unmount());
+    root = createRoot(host);
+    montar(<ArnesRestriccion inicial={{ regla: cmp("=", 3), cuando: null }} ctx={ctxNumero} />);
+    tecla(q('[data-dd="regla.op"]'), "ArrowDown");
+    tecla(q('[role="listbox"]'), "ArrowDown");
+    tecla(q('[role="listbox"]'), "ArrowDown");
+    tecla(q('[role="listbox"]'), "Enter");
+    expect((ultimo as Restriccion).regla?.op).toBe(">");
+  });
+
+  test("mover la respuesta de un texto por arrastre a una comparación de orden no se aplica y avisa (8)", () => {
+    const ctxTexto: ContextoArmador = { ...ctxNumero, actual: { nombre: "nombre", enunciado: "Nombre", tipo: "text", repeticion: null } };
+    const regla: Nodo = { k: "y", items: [cmp("=", 1), { k: "cmp", a: null, op: ">", b: { k: "num", v: 3 } }] };
+    montar(<ArnesRestriccion inicial={{ regla, cuando: null }} ctx={ctxTexto} />);
+    const datos = { effectAllowed: "", dropEffect: "", setData: () => undefined, getData: () => "", setDragImage: () => undefined };
+    const arrastrar = (tipo: string, el: Element) => act(() => {
+      const ev = new Event(tipo, { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "dataTransfer", { value: datos });
+      el.dispatchEvent(ev);
+    });
+    const mover = () => {
+      arrastrar("dragstart", q('[data-mover="regla.items.0.a"]'));
+      arrastrar("dragover", q('[data-hueco="regla.items.1.a"]'));
+      arrastrar("drop", q('[data-hueco="regla.items.1.a"]'));
+    };
+    mover();
+    expect(ultimo).toBeNull();
+    expect(q(".destino").textContent).toBe(AVISO_ORDEN_TEXTO_LARGO);
+    // En un número el mismo arrastre sí mueve la pieza: el arnés del arrastre funciona.
+    act(() => root.unmount());
+    root = createRoot(host);
+    montar(<ArnesRestriccion inicial={{ regla, cuando: null }} ctx={ctxNumero} />);
+    mover();
+    expect((ultimo as Restriccion).regla?.items?.[1]?.a).toEqual({ k: "resp" });
+  });
+
+  test("arrastre: insertar junto, la franja, el + de la pila y el de un grupo avisan y no aplican una comparación de orden contra texto (8)", () => {
+    // El modelo falso crea "es mayor, menor o igual que" con la respuesta contra 0: en un texto, orden contra texto.
+    const ctxTexto: ContextoArmador = { ...ctxNumero, actual: { nombre: "nombre", enunciado: "Nombre", tipo: "text", repeticion: null } };
+    const datos = { effectAllowed: "", dropEffect: "", setData: () => undefined, getData: () => "", setDragImage: () => undefined };
+    const arrastrar = (tipo: string, el: Element, extra: Record<string, number> = {}) => act(() => {
+      const ev = new Event(tipo, { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "dataTransfer", { value: datos });
+      for (const [k, v] of Object.entries(extra)) Object.defineProperty(ev, k, { value: v });
+      el.dispatchEvent(ev);
+    });
+    const soltar = (hasta: Element, extra: Record<string, number> = {}) => {
+      const ficha = q('[data-paleta] [data-pieza="cmp"]');
+      arrastrar("dragstart", ficha); arrastrar("dragover", hasta, extra); arrastrar("drop", hasta, extra);
+    };
+    const pila: Nodo = { k: "y", items: [cmp("=", 1), cmp("!=", 9)] };
+    const casos: [string, Restriccion, () => Element, Record<string, number>][] = [
+      ["insertar junto", { regla: pila, cuando: null }, () => q('.lienzo [data-camino="regla.items.0"]'), { clientY: -1000 }],
+      ["franja", { regla: cmp("=", 1), cuando: null }, () => q(".fantasma[data-franja]"), {}],
+      ["+ de la pila", { regla: pila, cuando: null }, () => q(".fantasma[data-mas]"), {}],
+      ["+ de un grupo", { regla: { k: "o", items: [cmp("=", 1), cmp("!=", 9)] }, cuando: null }, () => q(".grupo__mas"), {}],
+    ];
+    for (const [nombre, inicial, destino, extra] of casos) {
+      for (const [ctx, valido] of [[ctxTexto, false], [ctxNumero, true]] as const) {
+        act(() => root.unmount());
+        root = createRoot(host);
+        ultimo = null;
+        montar(<ArnesRestriccion inicial={inicial} ctx={ctx} />);
+        soltar(destino(), extra);
+        if (valido) {
+          // Control: en un número la misma soltada se aplica, así que el camino del arrastre sí se recorrió.
+          expect(ultimo, `${nombre} en número`).not.toBeNull();
+        } else {
+          expect(ultimo, nombre).toBeNull();
+          expect(q(".destino").textContent, nombre).toBe(AVISO_ORDEN_TEXTO_LARGO);
+        }
+      }
+    }
+  });
+
+  test("en un cálculo con el modelo real se arma la hora de fin mayor que la de inicio en el orden normal (hallazgo 1)", () => {
+    const T = (nombre: string, enunciado: string) => ({ nombre, enunciado, tipo: "time", repeticion: null });
+    const c = ctxC();
+    const calc: ContextoArmador = { ...c, preguntas: [...c.preguntas, T("hora_ini", "Hora de inicio"), T("hora_fin", "Hora de fin")] };
+    function Arnes() {
+      const [v, setV] = useState<Nodo | null>(null);
+      return <ArmadorPiezas modelo={modeloReal} ctx={calc} modo="calculo" valor={v} onCambio={(x) => { ultimo = x as Nodo; setV(x as Nodo); }} />;
+    }
+    montar(<Arnes />);
+    clic(q('[data-hueco="expr"]'));
+    clic(q('[data-paleta] [data-pieza="cmp"]'));
+    expect(q('[data-hueco="expr.a"]').getAttribute("aria-pressed")).toBe("true");
+    if (!document.querySelector('[data-pieza="preg:hora_fin"]')) clic(q("[data-paleta] .ver-mas"));
+    clic(q('[data-pieza="preg:hora_fin"]'));
+    // La cifra de arranque no bloquea: queda como hueco elegido para la otra hora.
+    expect(ultimo).toEqual({ k: "cmp", a: { k: "preg", id: "hora_fin" }, op: ">", b: null });
+    expect(q('[data-hueco="expr.b"]').getAttribute("aria-pressed")).toBe("true");
+    clic(q('[data-pieza="preg:hora_ini"]'));
+    expect(modeloReal.aXlsform(ultimo as Nodo, calc)).toMatchObject({ texto: "${hora_fin} > ${hora_ini}", completa: true });
   });
 
   test("el lienzo declara que es dueño de su vacío (C1)", () => {

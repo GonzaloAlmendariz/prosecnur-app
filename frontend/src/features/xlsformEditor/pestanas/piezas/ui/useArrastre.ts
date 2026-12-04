@@ -5,7 +5,7 @@ import { useRef, type DragEvent } from "react";
 import type { ApiModelo, ClavePieza, ContextoArmador, Nodo, Ruta } from "../tipos";
 import { camino, claveDe, dentroDe, MARCA, nodoEn, ponerRaices, quitarMarca, type Raices } from "./arbol";
 import type { Accion } from "./estado";
-import { agregarFila, insertarJunto, moverA, retirarPieza } from "./operaciones";
+import { agregarFila, avisoDeUnidades, insertarJunto, moverA, retirarPieza } from "./operaciones";
 
 type Arr = { tipo: "nueva"; pieza: string; forma: "bool" | "val" } | { tipo: "mover"; ruta: Ruta; forma: "bool" | "val" };
 
@@ -117,9 +117,19 @@ export function useArrastre(o: Opciones) {
     const desde = a.tipo === "mover" ? a.ruta : null;
     const terminar = () => fin(raiz);
     if (!nodo) return terminar();
+    // Mover o reemplazar no arma una comparación que mezcle unidades: queda el aviso, que se da después de cerrar el
+    // arrastre porque cerrarlo borra el aviso.
+    const avisar = (r: Raices): boolean => {
+      const av = avisoDeUnidades(o.ultimo.current, r, o.ctx);
+      if (!av) return false;
+      terminar();
+      o.despachar({ t: "aviso", texto: av });
+      return true;
+    };
     const sp = a.forma === "bool" && !h ? sobrePieza(e, a) : null;
     if (sp) {
       const r = insertarJunto(o.ultimo.current, sp.ruta, nodo, sp.lado, desde);
+      if (avisar(r.raices)) return;
       o.emitir(r.raices);
       if (r.destino) o.despachar({ t: "colocado", destino: claveDe(r.destino), siguiente: null });
       return terminar();
@@ -129,6 +139,7 @@ export function useArrastre(o: Opciones) {
       let r = desde ? ponerRaices(o.ultimo.current, desde, MARCA) : o.ultimo.current;
       r = agregarFila(r, camino(fan.dataset.mas), "items", nodo).raices;
       if (desde) r = quitarMarca(r) as Raices;
+      if (avisar(r)) return;
       o.emitir(r);
       return terminar();
     }
@@ -136,6 +147,7 @@ export function useArrastre(o: Opciones) {
       let r = desde ? ponerRaices(o.ultimo.current, desde, null) : o.ultimo.current;
       const regla = r.regla ?? null;
       r = { ...r, regla: regla?.k === "y" ? { ...regla, items: [...(regla.items ?? []), nodo] } : { k: "y", items: [regla, nodo] } };
+      if (avisar(r)) return;
       o.emitir(r);
       return terminar();
     }
@@ -143,20 +155,26 @@ export function useArrastre(o: Opciones) {
     const sobreVal = !h && a.forma === "val" ? t.closest<HTMLElement>(".lienzo .pz[data-silueta=valor][data-camino]") : null;
     if (sobreVal?.dataset.camino && !(desde && dentroDe(desde, camino(sobreVal.dataset.camino)))) {
       const destino = camino(sobreVal.dataset.camino);
-      const r = desde ? ponerRaices(o.ultimo.current, desde, null) : o.ultimo.current;
+      const r = ponerRaices(desde ? ponerRaices(o.ultimo.current, desde, null) : o.ultimo.current, destino, nodo);
+      if (avisar(r)) return;
       o.anunciar(`Se reemplazó por: ${o.nombre(nodo)}.`);
-      o.emitir(ponerRaices(r, destino, nodo));
+      o.emitir(r);
       o.despachar({ t: "colocado", destino: claveDe(destino), siguiente: null });
       return terminar();
     }
     if (a.tipo === "nueva") {
-      o.colocar(nodo, h && h.dataset.forma === a.forma ? camino(h.dataset.hueco ?? "") : null);
+      // Se cierra el arrastre antes de colocar: cerrarlo borra el aviso que pueda dar la colocación.
+      const destino = h && h.dataset.forma === a.forma ? camino(h.dataset.hueco ?? "") : null;
+      terminar();
+      return o.colocar(nodo, destino);
     } else if (enLaPaleta(t)) {
       o.anunciar(`Se quitó: ${o.nombre(nodo)}.`);
       o.emitir(retirarPieza(o.modelo, o.ultimo.current, a.ruta));
     } else if (h && h.dataset.forma === a.forma) {
       const destino = camino(h.dataset.hueco ?? "");
-      o.emitir(moverA(o.ultimo.current, a.ruta, destino));
+      const r = moverA(o.ultimo.current, a.ruta, destino);
+      if (avisar(r)) return;
+      o.emitir(r);
       o.despachar({ t: "colocado", destino: claveDe(destino), siguiente: null });
     }
     terminar();

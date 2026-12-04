@@ -224,7 +224,12 @@ const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
   cmp: {
     descripcion: "Compara dos valores: igual, distinto, mayor, menor, mayor o igual, o menor o igual.",
     ejemplo: {
-      restriccion: segun({ numero: () => cmpR("<=", num(20)), texto: () => largoR("<=", 20) }),
+      restriccion: segun({
+        numero: () => cmpR("<=", num(20)),
+        texto: () => largoR("<=", 20),
+        // Una hora se compara con otra hora: la de fin es posterior a la de inicio.
+        hora: (ctx) => { const p = una(ctx, ["time"]); return p ? cmpR(">", { k: "preg", id: p }) : null; },
+      }),
       calculo: (ctx) => { const p = una(ctx, NUM); return p ? cmpP(p, ">", num(4)) : unaComparacion(ctx); },
     },
     datos: { restriccion: { ".": "25" } },

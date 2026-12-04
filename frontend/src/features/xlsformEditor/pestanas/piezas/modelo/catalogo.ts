@@ -191,9 +191,12 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
     // En opción múltiple no se compara la respuesta con números: se cuentan o se miran las opciones marcadas.
     if (tipo === "select_multiple") comparar = ["llena", "esOpcion"];
     if (!numerica) comparar = comparar.filter((k) => k !== "sumaIgual");
-    // En opción única y en una hora no hay orden que comparar: en opción única se compara el código y una hora no
-    // tiene pieza con que escribirla (los únicos valores son la respuesta y un número).
-    if (tipo === "select_one" || tipo === "time") comparar = comparar.filter((k) => k !== "entre" && k !== "cmp");
+    // En opción única no hay orden que comparar: se compara el código. Una hora sí se compara ("la hora de fin es
+    // posterior a la de inicio", `. > ${hora_ini}`), pero solo con otra hora: no hay pieza para escribir una hora fija
+    // y una cifra o un texto no son una hora (`unidades.ts` lo impide al armar). El otro lado es entonces otra pregunta
+    // de hora; sin ninguna en el formulario, la comparación no tendría con qué llenarse y no se ofrece.
+    const otraHora = ctx.preguntas.some((p) => p.tipo === "time" && p.nombre !== ctx.actual.nombre);
+    if (tipo === "select_one" || (tipo === "time" && !otraHora)) comparar = comparar.filter((k) => k !== "entre" && k !== "cmp");
     grupos = [
       ["comparar", comparar],
       ["formato", ["formato"]],
@@ -217,6 +220,7 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
       ...(!TIPOS_CON_DIA.has(tipo) ? (["hoy", "dias"] as const) : []),
       ...(!TIPOS_NUMERO.has(tipo) ? (["anio"] as const) : []),
       ...(TIPOS_FECHA.has(tipo) || TIPOS_NUMERO.has(tipo) ? (["txt"] as const) : []),
+      ...(tipo === "time" ? (["num"] as const) : []),
     ]);
     grupos = grupos.map(([g, ks]): [Categoria, ClavePieza[]] => [g, ks.filter((k) => !fuera.has(k))]);
   } else {
@@ -252,11 +256,15 @@ export const TIPOS_NUMERO = new Set(["integer", "decimal", "range"]);
 
 /**
  * Valores que recibe la comparación con la respuesta que el lector abre en reglas reales de un tipo cuya paleta no
- * ofrece "es mayor, menor o igual que". En opción única, `. != '0'` (HSVG2026, P5 a P8, P21, P50) se abre como "la
+ * ofrece "es mayor, menor o igual que" (o no siempre, como una hora). En opción única, `. != '0'` (HSVG2026, P5 a P8, P21, P50) se abre como "la
  * respuesta es distinta de 0": sin estas piezas, el hueco vaciado no se puede volver a llenar.
  */
 const COMPARACION_LEIDA: Partial<Record<string, ClavePieza[]>> = {
   select_one: ["resp", "num", "txt"],
+  // En una hora, el único valor suelto es la respuesta: con otra pregunta de hora en el formulario, la comparación
+  // de la paleta lo recibe; sin ninguna, una regla escrita antes y abierta por el lector (`${hora_fin} > .`, o una
+  // hora comparada con otra que ya no existe) puede volver a llenar el hueco vaciado con la respuesta.
+  time: ["resp"],
 };
 
 /** Condición con dos o más huecos de valor: compara valores entre sí. */

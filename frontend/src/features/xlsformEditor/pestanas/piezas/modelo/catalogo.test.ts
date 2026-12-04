@@ -161,8 +161,8 @@ describe("paleta por modo y tipo de pregunta", () => {
     expect(claves(ctxC())).toContain("hoy");
   });
 
-  it("en una hora no se ofrecen está entre ni la comparación, y sí tiene respuesta (H2)", () => {
-    // Una hora no tiene pieza con que escribirla: los únicos valores serían la respuesta y un número.
+  it("en una hora sin otra pregunta de hora no se ofrecen está entre ni la comparación (H2)", () => {
+    // El otro lado de la comparación de una hora solo puede ser otra hora: sin ninguna, no tendría con qué llenarse.
     const base = ctxR("hora_sale");
     const hora = { ...base, actual: { ...base.actual, tipo: "time" } };
     const g = gruposDePaleta(hora);
@@ -170,11 +170,29 @@ describe("paleta por modo y tipo de pregunta", () => {
     expect(c).not.toContain("entre");
     expect(c).not.toContain("cmp");
     expect(c).toContain("llena");
-    // Sin una condición que reciba valores, no hay valores sueltos.
-    expect(c.filter((k) => PIEZAS[k].forma === "valor")).toEqual([]);
+    // La respuesta queda para volver a llenar el hueco de una regla leída (`. > ${hora_ini}`); ni cifra ni texto.
+    expect(c.filter((k) => PIEZAS[k].forma === "valor")).toEqual(["resp"]);
     for (const x of g) expect(x.piezas.length, x.titulo).toBeGreaterThan(0);
-    // En una fecha siguen.
     expect(claves(ctxR("fecha_nac"))).toEqual(expect.arrayContaining(["entre", "cmp"]));
+  });
+
+  it("en una hora con otra pregunta de hora vuelven está entre y la comparación, sin cifra ni texto (6 y 7)", () => {
+    const base = ctxR("hora_sale");
+    const hora: ContextoArmador = {
+      ...base,
+      actual: { ...base.actual, tipo: "time" },
+      preguntas: [...base.preguntas, { nombre: "hora_ini", tipo: "time", enunciado: "Hora de inicio", repeticion: null }],
+    };
+    const c = claves(hora);
+    expect(c).toEqual(expect.arrayContaining(["entre", "cmp", "llena", "resp"]));
+    expect(c).not.toContain("num");
+    expect(c).not.toContain("txt");
+    // Con la pregunta actual como única hora, no cuenta como otra.
+    const sola: ContextoArmador = { ...hora, preguntas: base.preguntas };
+    expect(claves(sola)).not.toContain("cmp");
+    // El sujeto de la comparación es la respuesta y el otro lado arranca como hueco.
+    expect(crear("cmp", hora)).toEqual({ k: "cmp", a: { k: "resp" }, op: ">", b: null });
+    expect(crear("entre", hora)).toEqual({ k: "entre", a: { k: "resp" }, lo: null, hi: null });
   });
 
   it("en un número no se ofrece un texto (H4)", () => {

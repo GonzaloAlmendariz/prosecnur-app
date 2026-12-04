@@ -68,6 +68,13 @@ export function ArmadorPiezas(props: PropsArmador) {
     entregar(previo);
     anunciar("Se deshizo el último cambio.");
   };
+  // Un cambio en el lienzo (operador, pregunta, cifra) que arma una comparación que mezcla unidades no se
+  // aplica: queda el aviso, igual que al colocar una pieza.
+  const emitirRevisado = (r: Raices, grupo?: string) => {
+    const av = op.avisoDeUnidades(ultimo.current, r, ctx);
+    if (av) return despachar({ t: "aviso", texto: av });
+    emitir(r, grupo);
+  };
   const colocar = (pieza: Nodo, sel: Ruta | null = s.sel) => {
     const r = op.colocarPieza(modelo, { raices: ultimo.current, sel, pieza, modo, exigir, ctx });
     if (!r.ok) return despachar({ t: "aviso", texto: r.aviso });
@@ -78,10 +85,10 @@ export function ArmadorPiezas(props: PropsArmador) {
 
   const acciones: AccionesLienzo = {
     elegir: (ruta) => despachar({ t: "elegir", ruta: s.sel && claveDe(s.sel) === claveDe(ruta) ? null : ruta }),
-    poner: (ruta, valor, grupo) => emitir(ponerRaices(ultimo.current, ruta, valor), grupo),
+    poner: (ruta, valor, grupo) => emitirRevisado(ponerRaices(ultimo.current, ruta, valor), grupo),
     elegirOpcion: (ruta, campo, valor) => {
       const n = nodoEn(ultimo.current, ruta);
-      if (!n || (campo !== "p1" && campo !== "pm")) return emitir(ponerRaices(ultimo.current, [...ruta, campo], valor));
+      if (!n || (campo !== "p1" && campo !== "pm")) return emitirRevisado(ponerRaices(ultimo.current, [...ruta, campo], valor));
       // Cambiar de pregunta vacía las opciones elegidas de la anterior.
       const siguiente: Nodo = { ...n, [campo]: valor };
       if (campo === "p1" && Array.isArray(n.ops)) siguiente.ops = [];
@@ -142,7 +149,10 @@ export function ArmadorPiezas(props: PropsArmador) {
     if (!primero) return;
     const hueco = primero.dataset.hueco;
     if (hueco !== undefined) despachar({ t: "elegir", ruta: camino(hueco) });
-    primero.focus();
+    // Con el ratón, :focus-visible no se enciende y no se vería dónde quedó: se pide el anillo de foco. Chromium y
+    // Electron lo admiten; el lib de TypeScript todavía no declara `focusVisible`.
+    const conAnillo: FocusOptions & { focusVisible: boolean } = { focusVisible: true };
+    primero.focus(conAnillo);
   };
 
   // El atajo de deshacer (Ctrl o Cmd + Z) actúa solo con el foco dentro del armador y fuera de un campo de texto, y no

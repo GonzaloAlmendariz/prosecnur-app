@@ -1,6 +1,6 @@
 // Operaciones del lienzo sobre las raíces (port de `ubicar`, `colocar`, `retirar`, `insertarJunto` y de las acciones de
 // fila del prototipo). Puras: reciben el modelo inyectado y devuelven raíces nuevas.
-import { ordenContraTexto } from "../modelo/unidades";
+import { esHora, fallasDeUnidad, type FallaUnidad } from "../modelo/unidades";
 import type { ApiModelo, ClavePieza, ContextoArmador, Forma, ModoArmador, Nodo, Ruta } from "../tipos";
 import { caminoDe, claveDe, listaEn, MARCA, nodoEn, ponerRaices, quitarMarca, type ClaveRaiz, type Raices } from "./arbol";
 
@@ -95,23 +95,65 @@ const primerHueco = (m: ApiModelo, pieza: Nodo, base: Ruta): Ruta | null => {
   return h ? [...base, ...h.ruta] : null;
 };
 
-/** Aviso al poner un texto en una comparación de mayor o menor (ver `modelo/unidades.ts`). */
-export const AVISO_ORDEN_TEXTO = "Mayor y menor no se aplican a un texto: para comparar su largo, usar \"cuántos caracteres tiene\".";
+/** Avisos al armar una comparación que mezcla unidades (ver `modelo/unidades.ts`). */
+export const AVISO_ORDEN_TEXTO = "Un texto no se compara por mayor o menor.";
+export const AVISO_ORDEN_TEXTO_LARGO = "Un texto no se compara por mayor o menor: para comparar su largo, usar \"cuántos caracteres tiene\".";
+export const AVISO_HORA = "Una hora se ordena solo contra otra hora: mayor, menor y entre no se aplican a un número ni a un texto.";
 
 type ArgsColocar = { raices: Raices; sel: Ruta | null; pieza: Nodo; modo: ModoArmador; exigir: boolean; ctx?: ContextoArmador };
 
-const ordenConTexto = (raices: Raices, ctx: ContextoArmador): number =>
-  ordenContraTexto(raices.regla, ctx) + ordenContraTexto(raices.cuando, ctx) + ordenContraTexto(raices.expr, ctx);
+const fallas = (raices: Raices, ctx: ContextoArmador): Record<FallaUnidad, number> => {
+  const t: Record<FallaUnidad, number> = { texto: 0, hora: 0 };
+  for (const r of [raices.regla, raices.cuando, raices.expr]) {
+    const f = fallasDeUnidad(r, ctx);
+    t.texto += f.texto;
+    t.hora += f.hora;
+  }
+  return t;
+};
+
+/**
+ * Aviso si el cambio de `antes` a `despues` arma una comparación nueva que mezcla unidades; null si no. Las que ya
+ * traía una regla abierta se conservan y se puede seguir editando. "Cuántos caracteres tiene" solo se sugiere en una
+ * restricción de una pregunta de texto, donde es la respuesta lo que se mide.
+ */
+export function avisoDeUnidades(antes: Raices, despues: Raices, ctx: ContextoArmador): string | null {
+  const a = fallas(antes, ctx);
+  const d = fallas(despues, ctx);
+  if (d.texto > a.texto) return ctx.modo === "restriccion" && ctx.actual.tipo === "text" ? AVISO_ORDEN_TEXTO_LARGO : AVISO_ORDEN_TEXTO;
+  if (d.hora > a.hora) return AVISO_HORA;
+  return null;
+}
 
 /**
  * Coloca una pieza en el hueco elegido, reemplaza la pieza elegida o, sin elección, busca el primer hueco libre de su
  * forma. En Restricciones, una condición sin hueco libre se suma a la pila de requisitos. Con el contexto, no deja
- * armar una comparación de orden nueva contra un texto; las que ya traía una regla abierta se conservan.
+ * armar una comparación nueva que mezcle unidades (`avisoDeUnidades`).
  */
 export function colocarPieza(m: ApiModelo, a: ArgsColocar): Colocacion {
   const r = colocarSinRevisar(m, a);
-  if (r.ok && a.ctx && ordenConTexto(r.raices, a.ctx) > ordenConTexto(a.raices, a.ctx)) return aviso(AVISO_ORDEN_TEXTO);
-  return r;
+  if (!r.ok || !a.ctx) return r;
+  const av = avisoDeUnidades(a.raices, r.raices, a.ctx);
+  if (av !== AVISO_HORA) return av ? aviso(av) : r;
+  // Una hora puesta a un lado de una comparación de orden que tiene una cifra al otro: la cifra no puede valer contra
+  // una hora (y suele ser la de arranque de la pieza, que el analista no eligió), así que queda como hueco para la
+  // otra hora en vez de rechazar la que se acaba de elegir.
+  const v = a.pieza && esHora(a.pieza, a.ctx) ? vaciarCifrasFrente(r.raices, r.destino) : null;
+  if (v && !avisoDeUnidades(a.raices, v.raices, a.ctx)) return { ok: true, raices: v.raices, destino: r.destino, siguiente: v.siguiente };
+  return aviso(av);
+}
+
+/** Vacía las cifras del otro lado de la comparación de orden donde cayó una pieza (`destino`); null si no hay ninguna. */
+function vaciarCifrasFrente(raices: Raices, destino: Ruta): { raices: Raices; siguiente: Ruta } | null {
+  const campo = destino[destino.length - 1];
+  const padre = destino.slice(0, -1);
+  const n = padre.length ? nodoEn(raices, padre) : null;
+  if (!n || typeof campo !== "string") return null;
+  const otros = n.k === "entre" ? (campo === "a" ? ["lo", "hi"] : ["a"]) : n.k === "cmp" && (campo === "a" || campo === "b") ? [campo === "a" ? "b" : "a"] : [];
+  const cifras = otros.filter((k) => nodoEn(raices, [...padre, k])?.k === "num");
+  if (!cifras.length) return null;
+  const vaciadas = cifras.reduce((r, k) => ponerRaices(r, [...padre, k], null), raices);
+  return { raices: vaciadas, siguiente: [...padre, cifras[0]!] };
 }
 
 function colocarSinRevisar(m: ApiModelo, a: ArgsColocar): Colocacion {

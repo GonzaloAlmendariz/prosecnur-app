@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import type { Nodo } from "../tipos";
 import { ctxC, ctxR } from "./pruebas/contexto";
-import { ordenContraTexto } from "./unidades";
+import { fallasDeUnidad, ordenContraTexto } from "./unidades";
+import type { ContextoArmador } from "../tipos";
 
 const resp: Nodo = { k: "resp" };
 const num = (v: number): Nodo => ({ k: "num", v });
@@ -36,5 +37,40 @@ describe("ordenContraTexto", () => {
     expect(ordenContraTexto({ k: "entre", a: resp, lo: null, hi: null }, texto)).toBe(0);
     expect(ordenContraTexto({ k: "entre", a: resp, lo: num(0), hi: num(10) }, numero)).toBe(0);
     expect(ordenContraTexto(null, texto)).toBe(0);
+  });
+});
+
+describe("fallasDeUnidad: una hora solo con otra hora", () => {
+  const base = ctxR("nota");
+  const hora: ContextoArmador = {
+    ...base,
+    actual: { nombre: "hora_fin", enunciado: "Hora de fin", tipo: "time", repeticion: null },
+    preguntas: [...base.preguntas, { nombre: "hora_ini", enunciado: "Hora de inicio", tipo: "time", repeticion: null }],
+  };
+  const ini: Nodo = { k: "preg", id: "hora_ini" };
+
+  it("la respuesta contra otra pregunta de hora no falla, en orden o igualdad", () => {
+    expect(fallasDeUnidad({ k: "cmp", a: resp, op: ">", b: ini }, hora)).toEqual({ texto: 0, hora: 0 });
+    expect(fallasDeUnidad({ k: "entre", a: resp, lo: ini, hi: ini }, hora)).toEqual({ texto: 0, hora: 0 });
+    expect(fallasDeUnidad({ k: "cmp", a: resp, op: "=", b: ini }, hora)).toEqual({ texto: 0, hora: 0 });
+  });
+
+  it("la igualdad no se revisa: vacía o contra una cifra, en una restricción, un cálculo o el cuando (hallazgo 2)", () => {
+    const vacia = (op: Nodo["op"], a: Nodo = ini): Nodo => ({ k: "cmp", a, op, b: txt("") });
+    for (const ctx of [hora, { ...hora, modo: "calculo" as const }]) {
+      expect(fallasDeUnidad(vacia("="), ctx)).toEqual({ texto: 0, hora: 0 });
+      expect(fallasDeUnidad(vacia("!="), ctx)).toEqual({ texto: 0, hora: 0 });
+      expect(fallasDeUnidad({ k: "si", casos: [{ c: vacia("="), v: num(0) }], sino: num(1) }, ctx)).toEqual({ texto: 0, hora: 0 });
+    }
+    expect(fallasDeUnidad(vacia("=", resp), hora)).toEqual({ texto: 0, hora: 0 });
+    expect(fallasDeUnidad({ k: "cmp", a: resp, op: "=", b: num(8) }, hora)).toEqual({ texto: 0, hora: 0 });
+  });
+
+  it("una cifra o una pregunta que no es hora, sí", () => {
+    expect(fallasDeUnidad({ k: "cmp", a: resp, op: ">", b: num(8) }, hora)).toEqual({ texto: 0, hora: 1 });
+    expect(fallasDeUnidad({ k: "entre", a: resp, lo: num(8), hi: ini }, hora)).toEqual({ texto: 0, hora: 1 });
+    expect(fallasDeUnidad({ k: "cmp", a: resp, op: "<=", b: { k: "preg", id: "peso" } }, hora)).toEqual({ texto: 0, hora: 1 });
+    // Fuera de una hora, una pregunta de hora contra una cifra también.
+    expect(fallasDeUnidad({ k: "cmp", a: ini, op: "<", b: num(8) }, { ...hora, modo: "calculo" })).toEqual({ texto: 0, hora: 1 });
   });
 });
