@@ -20,7 +20,8 @@
 //   fragmento original queda en `ParteFormato.re` (ver `fragmentos.ts`).
 // - `. != ${p}` es "la respuesta es distinta de" si ${p} es del mismo tipo que la pregunta; si no, una comparación.
 // - `. = ${a} + ${b}` es "la respuesta es igual a la suma de" (con una sola pregunta, una comparación).
-// - `string-length(A) > 0` es "tiene respuesta"; `int(A) = A`, "es un número entero".
+// - `string-length(A) > 0` es "tiene respuesta", igual que `string-length(A) >= 1`, `string-length(A) != 0` y, sobre
+//   la respuesta, `. != ''`; las cuatro se escriben `string-length(A) > 0`. `int(A) = A` es "es un número entero".
 // - `format-date(today(), '%Y')` es "el año actual".
 // - `(selected(${p}, 'a') or …)` es "una pregunta es tal opción", aunque se haya armado con "se cumple alguna".
 // - `if(…)` con solo categorías de una pregunta, cifras y 0 o '' al final es "lo que equivale"; un "según el caso"
@@ -449,7 +450,15 @@ class Lector {
       if (op === ">=") return { k: "min", n: k };
       return no();
     }
-    if (op === ">" && esLlamada(l, "string-length", 1) && k === 0) return { k: "llena", a: this.valor(l.args[0]!) };
+    if (esLlamada(l, "string-length", 1) && ((op === ">" && k === 0) || (op === ">=" && k === 1) || (op === "!=" && k === 0))) {
+      return { k: "llena", a: this.valor(l.args[0]!) };
+    }
+    // `. != ''` (o al revés) es "tiene respuesta" sobre la respuesta: se escribe `string-length(.) > 0`, que vale lo
+    // mismo. Con otro sujeto (`${p} != ''`, una búsqueda en una tabla) queda la comparación, que se escribe igual.
+    if (op === "!=" && (texto(r) === "" || texto(l) === "")) {
+      const sujeto = this.valor(texto(r) === "" ? l : r);
+      if (sujeto.k === "resp") return { k: "llena", a: sujeto };
+    }
     if (op === "=" && esLlamada(l, "int", 1) && equalsExpr(l.args[0]!, r)) return { k: "esEntero", a: this.valor(r) };
     if (restriccion) {
       const d = this.distintaDe({ kind: "compare", op, left: l, right: r });

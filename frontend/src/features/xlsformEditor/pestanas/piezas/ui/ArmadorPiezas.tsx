@@ -69,7 +69,7 @@ export function ArmadorPiezas(props: PropsArmador) {
     anunciar("Se deshizo el último cambio.");
   };
   const colocar = (pieza: Nodo, sel: Ruta | null = s.sel) => {
-    const r = op.colocarPieza(modelo, { raices: ultimo.current, sel, pieza, modo, exigir });
+    const r = op.colocarPieza(modelo, { raices: ultimo.current, sel, pieza, modo, exigir, ctx });
     if (!r.ok) return despachar({ t: "aviso", texto: r.aviso });
     emitir(r.raices);
     anunciar(`Se agregó: ${nombreDe(pieza)}.`);

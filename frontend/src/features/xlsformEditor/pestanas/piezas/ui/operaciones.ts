@@ -1,6 +1,7 @@
 // Operaciones del lienzo sobre las raíces (port de `ubicar`, `colocar`, `retirar`, `insertarJunto` y de las acciones de
 // fila del prototipo). Puras: reciben el modelo inyectado y devuelven raíces nuevas.
-import type { ApiModelo, ClavePieza, Forma, ModoArmador, Nodo, Ruta } from "../tipos";
+import { ordenContraTexto } from "../modelo/unidades";
+import type { ApiModelo, ClavePieza, ContextoArmador, Forma, ModoArmador, Nodo, Ruta } from "../tipos";
 import { caminoDe, claveDe, listaEn, MARCA, nodoEn, ponerRaices, quitarMarca, type ClaveRaiz, type Raices } from "./arbol";
 
 export type Hueco = { ruta: Ruta; forma: Forma };
@@ -94,14 +95,26 @@ const primerHueco = (m: ApiModelo, pieza: Nodo, base: Ruta): Ruta | null => {
   return h ? [...base, ...h.ruta] : null;
 };
 
+/** Aviso al poner un texto en una comparación de mayor o menor (ver `modelo/unidades.ts`). */
+export const AVISO_ORDEN_TEXTO = "Mayor y menor no se aplican a un texto: para comparar su largo, usar \"cuántos caracteres tiene\".";
+
+type ArgsColocar = { raices: Raices; sel: Ruta | null; pieza: Nodo; modo: ModoArmador; exigir: boolean; ctx?: ContextoArmador };
+
+const ordenConTexto = (raices: Raices, ctx: ContextoArmador): number =>
+  ordenContraTexto(raices.regla, ctx) + ordenContraTexto(raices.cuando, ctx) + ordenContraTexto(raices.expr, ctx);
+
 /**
  * Coloca una pieza en el hueco elegido, reemplaza la pieza elegida o, sin elección, busca el primer hueco libre de su
- * forma. En Restricciones, una condición sin hueco libre se suma a la pila de requisitos.
+ * forma. En Restricciones, una condición sin hueco libre se suma a la pila de requisitos. Con el contexto, no deja
+ * armar una comparación de orden nueva contra un texto; las que ya traía una regla abierta se conservan.
  */
-export function colocarPieza(
-  m: ApiModelo,
-  a: { raices: Raices; sel: Ruta | null; pieza: Nodo; modo: ModoArmador; exigir: boolean },
-): Colocacion {
+export function colocarPieza(m: ApiModelo, a: ArgsColocar): Colocacion {
+  const r = colocarSinRevisar(m, a);
+  if (r.ok && a.ctx && ordenConTexto(r.raices, a.ctx) > ordenConTexto(a.raices, a.ctx)) return aviso(AVISO_ORDEN_TEXTO);
+  return r;
+}
+
+function colocarSinRevisar(m: ApiModelo, a: ArgsColocar): Colocacion {
   const { raices, pieza, modo, exigir } = a;
   const forma = m.PIEZAS[pieza.k].forma;
   const principal = raizPrincipal(modo);

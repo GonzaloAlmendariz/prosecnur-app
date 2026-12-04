@@ -191,7 +191,9 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
     // En opción múltiple no se compara la respuesta con números: se cuentan o se miran las opciones marcadas.
     if (tipo === "select_multiple") comparar = ["llena", "esOpcion"];
     if (!numerica) comparar = comparar.filter((k) => k !== "sumaIgual");
-    if (tipo === "select_one") comparar = comparar.filter((k) => k !== "entre" && k !== "cmp");
+    // En opción única y en una hora no hay orden que comparar: en opción única se compara el código y una hora no
+    // tiene pieza con que escribirla (los únicos valores son la respuesta y un número).
+    if (tipo === "select_one" || tipo === "time") comparar = comparar.filter((k) => k !== "entre" && k !== "cmp");
     grupos = [
       ["comparar", comparar],
       ["formato", ["formato"]],
@@ -206,15 +208,15 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
     // en restricciones de preguntas de texto.
     if (tipo !== "text") grupos = grupos.filter(([g]) => g !== "formato" && g !== "texto");
     // Sin mezclar unidades: "hoy" y "los días entre" son de una fecha; "el año actual" es un número y no va en una
-    // fecha, una hora ni un texto; en una fecha o una hora no hay texto fijo que comparar (en XPath 1.0 la
-    // comparación de orden convierte el texto en número y da NaN). En el corpus de referencia (`e13`), "hoy" solo
+    // fecha, una hora ni un texto; en una fecha, una hora o un número no hay texto fijo que comparar (en XPath 1.0
+    // la comparación de orden convierte el texto en número y da NaN; ver `unidades.ts`). En el corpus de referencia (`e13`), "hoy" solo
     // aparece en restricciones de fecha (y de una nota), y "el año actual" y "los días entre" en ninguna otra.
     // Se ofrecen por los tipos donde caben, no se quitan de los que sobran: con una lista de exclusión, un tipo que
     // no estaba en ella (una nota, un código de barras, un punto GPS, una opción de archivo) recibía "hoy".
     const fuera = new Set<ClavePieza>([
       ...(!TIPOS_CON_DIA.has(tipo) ? (["hoy", "dias"] as const) : []),
       ...(!TIPOS_NUMERO.has(tipo) ? (["anio"] as const) : []),
-      ...(TIPOS_FECHA.has(tipo) ? (["txt"] as const) : []),
+      ...(TIPOS_FECHA.has(tipo) || TIPOS_NUMERO.has(tipo) ? (["txt"] as const) : []),
     ]);
     grupos = grupos.map(([g, ks]): [Categoria, ClavePieza[]] => [g, ks.filter((k) => !fuera.has(k))]);
   } else {

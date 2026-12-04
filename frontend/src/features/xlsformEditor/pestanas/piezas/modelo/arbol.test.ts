@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Nodo } from "../tipos";
 import { colocar, crear, crearPregunta, huecos, obtener, poner, retirar } from "./arbol";
+import { aXlsform } from "./escritura";
 import { ctxC, ctxR } from "./pruebas/contexto";
 
 const C = ctxC();
@@ -40,10 +41,28 @@ describe("crear", () => {
   it("en números y textos conservan las cifras de arranque", () => {
     for (const n of ["nota", "pago_agua", "afiliacion"]) {
       const X = ctxR(n);
-      expect(crear("entre", X), n).toEqual({ k: "entre", a: { k: "resp" }, lo: num(1), hi: num(10) });
+      expect(crear("entre", X).lo, n).toEqual(num(1));
+      expect(crear("entre", X).hi, n).toEqual(num(10));
       expect(crear("cmp", X).b, n).toEqual(num(0));
     }
     expect(crear("cmp", C).b).toEqual(num(0));
+  });
+
+  it("en un número el sujeto es la respuesta; en un texto, cuántos caracteres tiene la respuesta (H1)", () => {
+    for (const n of ["nota", "pago_agua"]) {
+      expect(crear("entre", ctxR(n)).a, n).toEqual({ k: "resp" });
+      expect(crear("cmp", ctxR(n)).a, n).toEqual({ k: "resp" });
+    }
+    // `. >= 1 and . <= 10` en un texto da NaN y rechaza toda respuesta; `string-length(.)` es lo que se compara.
+    for (const n of ["afiliacion", "nombre_m", "hora_sale"]) {
+      const T = ctxR(n);
+      expect(crear("entre", T), n).toEqual({ k: "entre", a: { k: "largo", a: { k: "resp" } }, lo: num(1), hi: num(10) });
+      expect(crear("cmp", T), n).toEqual({ k: "cmp", a: { k: "largo", a: { k: "resp" } }, op: ">", b: num(0) });
+      expect(aXlsform(crear("entre", T), T).texto, n).toBe("string-length(.) >= 1 and string-length(.) <= 10");
+    }
+    // Las demás piezas con sujeto siguen arrancando con la respuesta.
+    expect(crear("llena", ctxR("afiliacion")).a).toEqual({ k: "resp" });
+    expect(crear("formato", ctxR("afiliacion")).a).toEqual({ k: "resp" });
   });
 });
 

@@ -61,7 +61,11 @@ describe("1. una pregunta de opciones comparada con un código se lee por el ró
 
 describe("2. comparar con vacío se lee como tener respuesta", () => {
   it("la respuesta actual: está vacía o no", () => {
-    expect(restriccion(". != ''", ctxR("nombre_m"))).toBe("la respuesta no está vacía");
+    // `. != ''` se abre como "tiene respuesta" y se escribe `string-length(.) > 0`, que vale lo mismo (H9).
+    const r = leerRestriccion(". != ''", ctxR("nombre_m"));
+    expect(r?.regla).toEqual({ k: "llena", a: { k: "resp" } });
+    expect(escribirRestriccion(r!, ctxR("nombre_m")).texto).toBe("string-length(.) > 0");
+    expect(leer(r!.regla, ctxR("nombre_m"))).toBe("la respuesta no está vacía");
     expect(restriccion(". = ''", ctxR("nombre_m"))).toBe("la respuesta está vacía");
   });
 

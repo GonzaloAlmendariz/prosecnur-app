@@ -67,6 +67,34 @@ describe("leerRestriccion", () => {
   });
 });
 
+describe("tiene respuesta y sus equivalentes (H9)", () => {
+  const llena = { k: "llena", a: { k: "resp" } };
+  it("`. != ''` y las formas con string-length se abren como tiene respuesta, en texto y en hora", () => {
+    const base = ctxR("hora_sale");
+    const hora = { ...base, actual: { ...base.actual, tipo: "time" } };
+    for (const ctx of [R, hora, ctxR("nota"), ctxR("servicios")]) {
+      for (const t of [". != ''", "'' != .", "string-length(.) > 0", "string-length(.) >= 1", "string-length(.) != 0"]) {
+        expect(leerRestriccion(t, ctx), `${t} en ${ctx.actual.tipo}`).toEqual({ regla: llena, cuando: null });
+      }
+    }
+    // La respuesta citada por su nombre conserva el nombre al escribir.
+    expect(deXlsform("${afiliacion} != ''", R)).toEqual({ k: "llena", a: { k: "resp", propia: "afiliacion" } });
+  });
+
+  it("se escribe string-length(.) > 0, que vale lo mismo", () => {
+    expect(aXlsform(deXlsform(". != ''", R), R).texto).toBe("string-length(.) > 0");
+  });
+
+  it("con otro sujeto queda la comparación, que se escribe igual", () => {
+    expect(deXlsform("${nombre_m} != ''", R)).toEqual({ k: "cmp", a: { k: "preg", id: "nombre_m" }, op: "!=", b: { k: "txt", v: "" } });
+    expect(aXlsform(deXlsform("${nombre_m} != ''", R), R).texto).toBe("${nombre_m} != ''");
+  });
+
+  it("`. = ''` no tiene pieza propia: sigue como comparación", () => {
+    expect(deXlsform(". = ''", R)).toEqual({ k: "cmp", a: { k: "resp" }, op: "=", b: { k: "txt", v: "" } });
+  });
+});
+
 describe("formas de tiene la forma", () => {
   it("lee cada cantidad y vuelve a escribir lo mismo", () => {
     for (const re of ["^[A-Z]{3}[1-9]{4}$", "^[0-9]+$", "^[a-z]{2,}$", "^[A-Za-zÁÉÍÓÚáéíóúÑñ ]{2,60}$", "^AB\\-[0-9]{3}$", "^[0-9]{3}\\.[0-9]{2}$"]) {

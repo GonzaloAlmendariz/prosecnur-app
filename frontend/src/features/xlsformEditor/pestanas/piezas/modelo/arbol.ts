@@ -8,7 +8,8 @@
 //   "hoy" como segundo extremo de "los días entre" (la batería 24 lo usa así). Las cifras de arranque de "está
 //   entre" y "es mayor, menor o igual que" solo van cuando el sujeto es la respuesta de una pregunta que no es fecha
 //   ni hora: en una fecha, 1, 10 o 0 no son un valor posible y los extremos arrancan como huecos. En una pregunta de
-//   texto se conservan, porque ahí se comparan cuántos caracteres tiene (la batería 7 lo usa así).
+//   texto el sujeto de esas dos es "cuántos caracteres tiene la respuesta" y las cifras se conservan: la respuesta
+//   cruda contra una cifra da NaN en XPath 1.0 y la regla rechazaría toda respuesta (la batería 7 lo arma así).
 // - El árbol es inmutable: toda operación devuelve uno nuevo.
 // - `colocar` no conoce el modo: el aviso "esta pieza va dentro de una condición" en una restricción vacía lo da la
 //   interfaz antes de llamar.
@@ -25,14 +26,16 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
   const a: Nodo | null = ctx.modo === "restriccion" ? { k: "resp" } : null;
   // Cifra de arranque de una comparación: un hueco si el sujeto es una fecha.
   const cifra = (v: number): Nodo | null => (ctx.modo === "restriccion" && TIPOS_FECHA.has(ctx.actual.tipo) ? null : num(v));
+  // Sujeto de una comparación de orden: en una pregunta de texto, cuántos caracteres tiene la respuesta.
+  const sujetoOrden: Nodo | null = a && ctx.actual.tipo === "text" ? { k: "largo", a } : a;
   switch (k) {
     case "resp": case "hoy": case "anio": case "ahora": case "azar": case "uuid": case "vuelta":
       return { k };
     case "preg": return { k, id: "" };
     case "num": return num(0);
     case "txt": return { k, v: "" };
-    case "entre": return { k, a, lo: cifra(1), hi: cifra(10) };
-    case "cmp": return { k, a, op: ">", b: cifra(0) };
+    case "entre": return { k, a: sujetoOrden, lo: cifra(1), hi: cifra(10) };
+    case "cmp": return { k, a: sujetoOrden, op: ">", b: cifra(0) };
     case "llena": case "largo": case "entero": case "comoNumero": case "unaVez": case "esEntero":
       return { k, a };
     case "formato": return { k, a, fmt: "propio", partes: [{ n: 1, cl: "dig" }] };

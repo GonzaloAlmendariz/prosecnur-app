@@ -9,7 +9,8 @@ import { ctxC, ctxR, ctxVacio } from "./pruebas/contexto";
 const ELIGE_EL_ANALISTA = ["id", "p1", "ps", "ops", "pm", "opm", "pc", "pr", "pf", "rep", "opcion", "tabla", "col", "clave", "sep"] as const;
 // Piezas hijas que una pieza nueva sí trae: el sujeto de una restricción, la cifra de un control numérico y el "hoy"
 // de "los días entre" (valores de arranque de un control, no una respuesta sugerida).
-const HIJAS_PERMITIDAS = new Set<ClavePieza>(["resp", "num", "hoy"]);
+// En una pregunta de texto, el sujeto de una comparación de orden es "cuántos caracteres tiene" la respuesta.
+const HIJAS_PERMITIDAS = new Set<ClavePieza>(["resp", "num", "hoy", "largo"]);
 
 /** Lo que una pieza nueva trae preparado para el analista. Vacío si cumple la brújula. */
 export function sugerencias(n: Nodo, ruta: string = n.k): string[] {
@@ -34,6 +35,7 @@ export function sugerencias(n: Nodo, ruta: string = n.k): string[] {
 const contextos: [string, ContextoArmador][] = [
   ["restricción de opción múltiple", ctxR("servicios")],
   ["restricción numérica", ctxR("nota")],
+  ["restricción de texto", ctxR("afiliacion")],
   ["cálculo", ctxC()],
   ["formulario vacío", ctxVacio("calculo")],
 ];
@@ -130,7 +132,7 @@ describe("paleta por modo y tipo de pregunta", () => {
     const hora = { ...ctxR("hora_sale"), actual: { ...ctxR("hora_sale").actual, tipo: "time" } };
     const casos: [string, ClavePieza[], ClavePieza[]][] = [
       ["afiliacion", ["hoy", "dias", "anio"], ["txt", "num", "resp"]],
-      ["nota", ["hoy", "dias"], ["anio", "num", "txt"]],
+      ["nota", ["hoy", "dias", "txt"], ["anio", "num"]],
       ["fecha_nac", ["anio", "txt"], ["hoy", "dias", "num", "resp"]],
     ];
     for (const [n, sin, con] of casos) {
@@ -157,6 +159,36 @@ describe("paleta por modo y tipo de pregunta", () => {
     for (const n of ["fecha_nac", "inicio"]) expect(claves(ctxR(n)), n).toEqual(expect.arrayContaining(["hoy", "dias"]));
     // En un cálculo, "hoy" sigue en la paleta: un cálculo no tiene el tipo de una respuesta.
     expect(claves(ctxC())).toContain("hoy");
+  });
+
+  it("en una hora no se ofrecen está entre ni la comparación, y sí tiene respuesta (H2)", () => {
+    // Una hora no tiene pieza con que escribirla: los únicos valores serían la respuesta y un número.
+    const base = ctxR("hora_sale");
+    const hora = { ...base, actual: { ...base.actual, tipo: "time" } };
+    const g = gruposDePaleta(hora);
+    const c = g.flatMap((x) => x.piezas);
+    expect(c).not.toContain("entre");
+    expect(c).not.toContain("cmp");
+    expect(c).toContain("llena");
+    // Sin una condición que reciba valores, no hay valores sueltos.
+    expect(c.filter((k) => PIEZAS[k].forma === "valor")).toEqual([]);
+    for (const x of g) expect(x.piezas.length, x.titulo).toBeGreaterThan(0);
+    // En una fecha siguen.
+    expect(claves(ctxR("fecha_nac"))).toEqual(expect.arrayContaining(["entre", "cmp"]));
+  });
+
+  it("en un número no se ofrece un texto (H4)", () => {
+    for (const n of ["nota", "pago_agua"]) {
+      expect(claves(ctxR(n)), n).not.toContain("txt");
+      expect(claves(ctxR(n)), n).toEqual(expect.arrayContaining(["resp", "num"]));
+    }
+    const base = ctxR("nota");
+    expect(claves({ ...base, actual: { ...base.actual, tipo: "range" } })).not.toContain("txt");
+    // En un texto y en opción única sigue: ahí se compara por igualdad.
+    expect(claves(ctxR("afiliacion"))).toContain("txt");
+    expect(claves(ctxR("prio_2"))).toContain("txt");
+    // En un cálculo sigue.
+    expect(claves(ctxC())).toContain("txt");
   });
 
   it("cálculos: decidir, operar, valores, opciones, repeticiones, fechas y texto", () => {
