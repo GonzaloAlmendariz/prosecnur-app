@@ -80,9 +80,6 @@ const SNAPSHOT_DIALOGOS: Record<string, number> = {
   "features/recopiladores/correos/MenuDeCampos.tsx": 1,
   "features/xlsformEditor/canvas-graph/ConnectionConditionPicker.tsx": 1,
   "features/xlsformEditor/kit/PanelMarca.tsx": 1,
-  // Ayuda por pieza del armador (2026-12-03): ventana no modal junto a la paleta, con foco controlado por el armador.
-  // Popover del kit no la cubre (solo se abre arriba o abajo y maneja su propio estado); ampliarlo es trabajo aparte.
-  "features/xlsformEditor/pestanas/piezas/ui/Ayuda.tsx": 1,
   "features/xlsformEditor/shell/AddElementMenu.tsx": 1,
   "features/xlsformEditor/shell/MatrizPulsoDialog.tsx": 1,
   "features/xlsformEditor/shell/SurveyMonkeyLogicPopup.tsx": 1,

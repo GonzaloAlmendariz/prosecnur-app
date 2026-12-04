@@ -7,7 +7,6 @@
 import { useEffect, useId, useMemo, useReducer, useRef, type KeyboardEvent } from "react";
 import type { ApiModelo, ClavePieza, ContextoArmador, Nodo, Restriccion, Ruta } from "../tipos";
 import { camino, claveDe, dentroDe, listaEn, nodoEn, ponerRaices, type Raices } from "./arbol";
-import { Ayuda } from "./Ayuda";
 import { LienzoContexto, nombreCorto, quieto, type AccionesLienzo, type Lienzo } from "./contexto";
 import { estadoInicial, reducir } from "./estado";
 import * as op from "./operaciones";
@@ -34,7 +33,6 @@ export function ArmadorPiezas(props: PropsArmador) {
   const [s, despachar] = useReducer(reducir, props.modo === "restriccion" && !!props.valor.cuando, estadoInicial);
   const raiz = useRef<HTMLDivElement>(null);
   const paleta = useRef<HTMLElement>(null);
-  const ayudaAncla = useRef<HTMLButtonElement | null>(null);
   const enfocar = useRef<string | null>(null);
   const idTitulo = useId();
   // Último árbol emitido: dos cambios seguidos antes de que la pestaña vuelva a pintar no se pisan.
@@ -217,12 +215,8 @@ export function ArmadorPiezas(props: PropsArmador) {
           aviso={!!s.aviso && !s.arrastre} papelera={!!s.arrastre?.mover} ayuda={s.ayuda}
           onBuscar={(texto) => despachar({ t: "buscar", texto })} onVerPreguntas={() => despachar({ t: "verPreguntas" })}
           onPieza={(k: ClavePieza) => colocar(modelo.crear(k, ctx))} onPregunta={(n) => colocar(modelo.crearPregunta(n))}
-          onAyuda={(k, boton) => { ayudaAncla.current = boton; despachar({ t: "ayuda", k: s.ayuda === k ? null : k }); }} />
+          onAyuda={(k) => despachar({ t: "ayuda", k })} />
         <p className="pulso-sr-only" aria-live="polite" data-anuncio="">{s.anuncio}</p>
-        {s.ayuda && (
-          <Ayuda key={s.ayuda} modelo={modelo} ctx={ctx} k={s.ayuda} ancla={ayudaAncla.current} paleta={paleta}
-            onCerrar={(volver) => { despachar({ t: "ayuda", k: null }); if (volver) ayudaAncla.current?.focus(); }} />
-        )}
       </div>
     </LienzoContexto.Provider>
   );

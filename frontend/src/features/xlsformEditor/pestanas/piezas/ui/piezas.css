@@ -70,7 +70,7 @@
 .armador-ambito .dd:active { background:var(--pulso-surface-2); }
 .armador-ambito .dd[aria-expanded=true] { border-color:var(--pulso-module-editor); }
 .armador-ambito .dd[aria-expanded=true] svg { transform:rotate(180deg); }
-.armador-ambito .menu { position:fixed;z-index:50;min-width:160px;max-width:320px;max-height:280px;overflow:auto;padding:var(--e1);border:1px solid var(--pulso-border);border-radius:10px;background:color-mix(in srgb, var(--pulso-surface) 92%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.12);backdrop-filter:blur(18px) saturate(1.12);box-shadow:var(--pulso-shadow-popover);transform-origin:top left;animation:pz-aparece var(--dur-r) var(--ease),pz-abre var(--dur-r) var(--resorte); }
+.armador-ambito .menu, .armador-ambito.menu { position:fixed;z-index:50;min-width:160px;max-width:320px;max-height:280px;overflow:auto;padding:var(--e1);border:1px solid var(--pulso-border);border-radius:10px;background:color-mix(in srgb, var(--pulso-surface) 92%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.12);backdrop-filter:blur(18px) saturate(1.12);box-shadow:var(--pulso-shadow-popover);transform-origin:top left;animation:pz-aparece var(--dur-r) var(--ease),pz-abre var(--dur-r) var(--resorte); }
 @keyframes pz-aparece { from{opacity:0} }
 @keyframes pz-abre { from{transform:scale(.97)} }
 .armador-ambito .menu [role=option] { position:relative;display:flex;align-items:center;min-height:30px;padding:0 28px 0 9px;border-radius:7px;font-size:var(--pulso-type-body-size);cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
@@ -159,7 +159,7 @@
 .armador-ambito .tono-3 { background:color-mix(in srgb,var(--pulso-tipo-fecha) 12%,var(--pulso-surface));color:color-mix(in srgb,var(--pulso-tipo-fecha) 85%,var(--pulso-text)); }
 .armador-ambito .nota__btn { height:26px;padding:0 var(--e3);border:1px solid var(--pulso-border-strong);border-radius:999px;background:var(--pulso-surface);color:var(--pulso-text);font-weight:500;font-size:var(--pulso-type-caption-size);cursor:pointer;transition:border-color var(--dur-r) var(--ease); }
 .armador-ambito .nota__btn:hover { border-color:var(--pulso-module-editor); }
-.armador-ambito .menu { background:color-mix(in srgb, var(--pulso-surface) 97%, transparent); }
+.armador-ambito .menu, .armador-ambito.menu { background:color-mix(in srgb, var(--pulso-surface) 97%, transparent); }
 .armador-ambito .rango__pista { background:color-mix(in srgb,var(--c) 22%,color-mix(in srgb, var(--pulso-surface) 90%, transparent)); }
 .armador-ambito .pz .pz>.pz__asa { display:none; }
 .armador-ambito .pz .pz:not(.pz--pila) { padding-left:var(--e1); }
@@ -471,7 +471,7 @@
 .armador-ambito .btn--listo:hover { filter:brightness(1.1);border-color:var(--pulso-primary); }
 .armador-ambito .hueco[aria-pressed=true] { min-width:220px; }
 @keyframes pz-aparece { from{opacity:.85} }
-.armador-ambito .menu { animation:pz-aparece var(--dur-r) var(--ease),pz-abre var(--dur-r) var(--resorte); }
+.armador-ambito .menu, .armador-ambito.menu { animation:pz-aparece var(--dur-r) var(--ease),pz-abre var(--dur-r) var(--resorte); }
 @keyframes pz-sube { from{opacity:.85;transform:translateY(3px)} }
 .armador-ambito .pila-bloques>.fantasma:not(.fantasma--panel) { margin-top:-1px!important;padding-top:14px; }
 .armador-ambito .fantasma--panel { margin-top:0!important; }
@@ -503,8 +503,12 @@
 .armador-ambito .ayuda-btn { margin-left:auto;flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid var(--pulso-border);border-radius:50%;background:color-mix(in srgb, var(--pulso-surface) 70%, transparent);color:var(--pulso-text-faint);font:600 var(--pulso-type-eyebrow-size)/1 inherit;cursor:pointer;opacity:.55;transition:opacity var(--dur-r) var(--ease),color var(--dur-r) var(--ease),border-color var(--dur-r) var(--ease),background var(--dur-r) var(--ease); }
 .armador-ambito .ficha-fila:has(:hover)>.ayuda-btn, .armador-ambito .ayuda-btn:focus-visible, .armador-ambito .ayuda-btn[aria-expanded=true] { opacity:1;color:var(--pulso-module-editor);border-color:color-mix(in srgb,var(--pulso-module-editor) 45%,transparent);background:var(--pulso-module-editor-soft); }
 .armador-ambito .ayuda-btn:focus-visible { outline:2px solid var(--pulso-module-editor);outline-offset:1px; }
-.armador-ambito .menu.menu--ayuda { width:min(440px,calc(100vw - 16px));max-width:min(440px,calc(100vw - 16px));min-width:0;padding:16px 18px 14px;display:grid;gap:12px;overflow-y:auto;transform-origin:right center;animation:pz-ayuda-abre 220ms cubic-bezier(.2,.9,.3,1.15); }
+.armador-ambito .menu.menu--ayuda, .armador-ambito.menu.menu--ayuda { width:min(440px,calc(100vw - 16px));max-width:min(440px,calc(100vw - 16px));min-width:0;padding:16px 18px 14px;display:grid;gap:12px;overflow-y:auto;transform-origin:right center;animation:pz-ayuda-abre 220ms cubic-bezier(.2,.9,.3,1.15); }
 @keyframes pz-ayuda-abre { from{opacity:0;transform:translateX(8px) scale(.97)} }
+/* La ventana de ayuda es el Popover del kit (Paleta.tsx): el panel es a la vez el ámbito del armador y el menú, así
+   que conserva la capa del kit y el texto del armador, y sale con el fundido del Popover. */
+.pulso-popover.armador-ambito.menu--ayuda { z-index:var(--pulso-z-flyout, 1400);font-size:var(--pulso-type-body-size);line-height:1.45;color:var(--pulso-text); }
+.pulso-popover.armador-ambito.menu--ayuda[data-state="closing"] { animation:pulso-popover-out var(--motion-dur-salida-menu, 110ms) var(--motion-ease-out) forwards;pointer-events:none; }
 .armador-ambito .ayuda__cab { display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap; }
 .armador-ambito .ayuda__cab h4 { margin:0;font-size:var(--pulso-type-title-size);font-weight:700;color:var(--pulso-text); }
 .armador-ambito .ayuda__forma { font-size:var(--pulso-type-caption-size);font-weight:600;color:var(--pulso-text-faint); }
@@ -530,7 +534,10 @@
 .armador-ambito .ayuda__vacio { font-weight:500;color:var(--pulso-text-faint); }
 .armador-ambito .ayuda__pie { display:flex;justify-content:flex-end; }
 @media (prefers-reduced-motion: reduce) {
-  .armador-ambito .menu--ayuda, .armador-ambito .ayuda--entra, .armador-ambito .ayuda--late, .armador-ambito .ayuda__lee, .armador-ambito .ayuda__fin { animation:none; }
+  .armador-ambito .menu--ayuda, .armador-ambito.menu--ayuda, .armador-ambito .ayuda--entra, .armador-ambito .ayuda--late, .armador-ambito .ayuda__lee, .armador-ambito .ayuda__fin { animation:none; }
+  /* La ventana de ayuda (Popover del kit): entra sin animación y sale solo con el fundido, sin escala. */
+  .armador-ambito.menu.menu--ayuda.pulso-popover { animation:none; }
+  .pulso-popover.armador-ambito.menu--ayuda[data-state="closing"] { animation-name:pulso-popover-se-va; }
 }
 
 
@@ -559,7 +566,7 @@
 /* La cifra en edición es un campo: mismo alto y forma que la cifra. */
 .armador-ambito input.cifra { width:64px; text-align:center; font:inherit; font-weight:600; }
 /* La ayuda es un diálogo: su foco no dibuja el contorno de la ventana entera. */
-.armador-ambito .menu--ayuda:focus-visible { outline:none; }
+.armador-ambito .menu--ayuda:focus-visible, .armador-ambito.menu--ayuda:focus-visible { outline:none; }
 /* Ícono de tipo de pregunta: el tono llega por --t (en el prototipo, una clase t-<tipo> por tipo). */
 .armador-ambito .tipo { background:var(--t, var(--pulso-tipo-seccion)); }
 /* Cabecera del lienzo en anchos chicos: el título va en una línea y el aviso de huecos baja a la siguiente, en vez de

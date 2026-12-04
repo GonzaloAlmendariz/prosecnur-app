@@ -1,9 +1,11 @@
 // Paleta sobria (port de `renderPaleta`, `ficha`, `fichaSola` y `filtrarPaleta`): una ficha de una línea por pieza
 // con su forma y su nombre corto, el "?" de ayuda en una columna a la derecha y las preguntas del formulario como
 // piezas. Nada preparado: sin sugeridas ni atajos (brújula).
-import { forwardRef, useId, type CSSProperties } from "react";
+import { forwardRef, useEffect, useId, type CSSProperties } from "react";
+import { Popover } from "../../../../../components/Popover";
 import { Search } from "../../../../../vendor/lucide-react";
 import type { ApiModelo, ClavePieza, ContextoArmador, PreguntaArmador } from "../tipos";
+import { Ayuda, CLASE_VENTANA_AYUDA, ubicarAyuda } from "./Ayuda";
 import { TipoIcono } from "./Desplegable";
 import { sinTildes, tonoTipo } from "./opciones";
 import { Forma } from "./Pieza";
@@ -23,7 +25,8 @@ type Props = {
   onVerPreguntas: () => void;
   onPieza: (k: ClavePieza) => void;
   onPregunta: (nombre: string) => void;
-  onAyuda: (k: ClavePieza, boton: HTMLButtonElement) => void;
+  /** Abre la ayuda de una pieza o la cierra (`null`). */
+  onAyuda: (k: ClavePieza | null) => void;
 };
 
 const coincide = (q: string, texto: string) => !q || q.split(/\s+/).every((p) => texto.includes(p));
@@ -42,6 +45,11 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
   const verTodas = !!q || p.verPreguntas;
   const pregVisibles = verTodas ? pregFiltradas : pregFiltradas.slice(0, VISIBLES);
   const total = grupos.reduce((a, g) => a + g.piezas.length, 0) + pregFiltradas.length;
+  // Si la búsqueda deja fuera la ficha cuya ayuda está abierta, la ayuda se cierra: no queda abierta sin ventana ni
+  // vuelve a abrirse sola cuando la ficha reaparece.
+  const ayudaVisible = !p.ayuda || grupos.some((g) => g.piezas.includes(p.ayuda as ClavePieza));
+  const { onAyuda } = p;
+  useEffect(() => { if (!ayudaVisible) onAyuda(null); }, [ayudaVisible, onAyuda]);
 
   const ficha = (k: ClavePieza) => {
     const sp = modelo.PIEZAS[k];
@@ -64,8 +72,12 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
       <div className="ficha-fila" key={k}>
         {sola}
         {tieneAyuda && (
-          <button type="button" className="ayuda-btn" data-ayuda={k} aria-haspopup="dialog" aria-expanded={p.ayuda === k}
-            aria-label={`Ayuda: ${nombre}`} title="Ayuda" onClick={(e) => p.onAyuda(k, e.currentTarget)}>?</button>
+          // La ventana es el Popover del kit: el foco entra al abrir y vuelve a este "?" con Escape.
+          <Popover open={p.ayuda === k} onOpenChange={(abrir) => p.onAyuda(abrir ? k : null)} posicionar={ubicarAyuda}
+            enfocarPanel ariaLabel={`Ayuda: ${nombre}`} className={CLASE_VENTANA_AYUDA}
+            trigger={<button type="button" className="ayuda-btn" data-ayuda={k} aria-label={`Ayuda: ${nombre}`} title="Ayuda">?</button>}>
+            <Ayuda modelo={modelo} ctx={ctx} k={k} />
+          </Popover>
         )}
       </div>
     );

@@ -3,6 +3,10 @@
  * con clamping al viewport, cierre por ESC/click-fuera, apertura por click o
  * hover (con los delays de hovercard del tema). Sin dependencias externas —
  * patrón de posicionamiento tomado de features/graficos/ArgField.
+ *
+ * Opcionalmente: estado controlado (`open` + `onOpenChange`), ubicación propia
+ * (`posicionar`) en lugar del arriba/abajo del kit, y foco en el panel al abrir
+ * que vuelve al disparador con Escape (`enfocarPanel`).
  */
 import {
   cloneElement,
@@ -27,6 +31,13 @@ const GAP = 8;
 /** Estilo del panel antes de su primera medida: fijo y en el origen, para no empujar el layout. */
 const FUERA_DEL_FLUJO: CSSProperties = { position: "fixed", top: 0, left: 0 };
 
+/**
+ * Ubicación propia del panel. Escribe `top`/`left` (y lo que necesite) en el panel; Popover no los vuelve a escribir.
+ * Se llama al abrir, al cambiar de tamaño el panel o la ventana y al desplazarse. Devolver `false` cierra el panel
+ * (p. ej. cuando el disparador salió de la pantalla).
+ */
+export type PosicionarPopover = (panel: HTMLElement, disparador: HTMLElement) => void | false;
+
 export function Popover({
   trigger,
   children,
@@ -39,6 +50,10 @@ export function Popover({
   hoverOpenDelay = 120,
   hoverCloseDelay = 160,
   cerrarAlCambiar,
+  open: abiertoPedido,
+  onOpenChange,
+  posicionar,
+  enfocarPanel = false,
 }: {
   /** Elemento que dispara el popover. Si es un elemento válido se clona con los handlers. */
   trigger: ReactElement;
@@ -58,7 +73,17 @@ export function Popover({
    * elegir otra): el que abrió el menú ya obtuvo lo que pidió.
    */
   cerrarAlCambiar?: string | number | null;
+  /** Estado controlado: el panel se abre y se cierra con este valor; los gestos solo llaman a `onOpenChange`. */
+  open?: boolean;
+  /** Se llama cada vez que un gesto (clic, hover, Escape, clic fuera, `cerrarAlCambiar`) pide abrir o cerrar. */
+  onOpenChange?: (open: boolean) => void;
+  /** Ubicación propia en lugar de `side`/`align`/`maxWidth` (ver `PosicionarPopover`). */
+  posicionar?: PosicionarPopover;
+  /** Mueve el foco al panel al abrir y lo devuelve al disparador cuando se cierra con Escape. */
+  enfocarPanel?: boolean;
 }) {
+  const controlado = abiertoPedido !== undefined;
+  // `open` es "montado": sigue en true durante la salida animada (`closing`).
   const [open, setOpen] = useState(false);
   // Salida animada: el panel queda montado ~110ms con data-state="closing"
   // (la animación de salida es más rápida que la de entrada, ver popover.css).
@@ -104,17 +129,47 @@ export function Popover({
     }, 110);
   }, []);
 
+  // Un gesto pide abrir o cerrar: sin control, el Popover lo hace; controlado, solo avisa y espera el nuevo `open`.
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+  const controladoRef = useRef(controlado);
+  controladoRef.current = controlado;
+  const pedir = useCallback(
+    (abrir: boolean) => {
+      onOpenChangeRef.current?.(abrir);
+      if (controladoRef.current) return;
+      if (abrir) openNow();
+      else requestClose();
+    },
+    [openNow, requestClose],
+  );
+
+  useLayoutEffect(() => {
+    if (!controlado) return;
+    if (abiertoPedido) openNow();
+    else requestClose();
+  }, [controlado, abiertoPedido, openNow, requestClose]);
+
   const cerrarPrevio = useRef(cerrarAlCambiar);
   useEffect(() => {
     if (cerrarPrevio.current === cerrarAlCambiar) return;
     cerrarPrevio.current = cerrarAlCambiar;
-    requestClose();
-  }, [cerrarAlCambiar, requestClose]);
+    if (stateRef.current.open && !stateRef.current.closing) pedir(false);
+  }, [cerrarAlCambiar, pedir]);
+
+  const posicionarRef = useRef(posicionar);
+  posicionarRef.current = posicionar;
+  const conUbicacionPropia = posicionar !== undefined;
 
   const reposition = useCallback(() => {
     const anchor = triggerRef.current;
     const panel = panelRef.current;
     if (!anchor || !panel) return;
+    const propia = posicionarRef.current;
+    if (propia) {
+      if (propia(panel, anchor) === false) pedir(false);
+      return;
+    }
     // La primera medición llegaba antes que el estilo: sin `position: fixed` ni
     // `maxWidth`, el panel es un bloque del frame y mide su ancho entero (~1400
     // px). Centrado sobre el trigger con ese ancho, el clamp lo tiraba al borde
@@ -157,7 +212,7 @@ export function Popover({
       maxWidth,
       transformOrigin: `${originY} ${originX}`,
     });
-  }, [align, maxWidth, side]);
+  }, [align, maxWidth, side, pedir]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -168,16 +223,41 @@ export function Popover({
     return () => window.cancelAnimationFrame(cuadro);
   }, [open, reposition, children]);
 
+  // Con ubicación propia, el panel se vuelve a ubicar cuando su contenido cambia de tamaño (un ejemplo que se arma
+  // paso a paso crece sin que el Popover se vuelva a renderizar).
+  useEffect(() => {
+    if (!open || !conUbicacionPropia || typeof ResizeObserver === "undefined") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const obs = new ResizeObserver(() => reposition());
+    obs.observe(panel);
+    return () => obs.disconnect();
+  }, [open, conUbicacionPropia, reposition]);
+
+  useEffect(() => {
+    if (!open || !enfocarPanel) return;
+    panelRef.current?.focus();
+  }, [open, enfocarPanel]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") requestClose();
+      if (ev.key !== "Escape" || stateRef.current.closing) return;
+      if (enfocarPanel) {
+        // Solo el Escape que nace dentro del panel o en su disparador es de este Popover; el foco vuelve al disparador.
+        const t = ev.target as Node | null;
+        const propio = !!t && (panelRef.current?.contains(t) || triggerRef.current?.contains(t));
+        if (!propio) return;
+        ev.preventDefault();
+        triggerRef.current?.focus();
+      }
+      pedir(false);
     };
     const onPointerDown = (ev: PointerEvent) => {
       const target = ev.target as Node;
       if (panelRef.current?.contains(target)) return;
       if (triggerRef.current?.contains(target)) return;
-      requestClose();
+      pedir(false);
     };
     const onScrollOrResize = () => reposition();
     window.addEventListener("keydown", onKey);
@@ -190,7 +270,7 @@ export function Popover({
       window.removeEventListener("resize", onScrollOrResize);
       window.removeEventListener("scroll", onScrollOrResize, true);
     };
-  }, [open, reposition]);
+  }, [open, reposition, pedir, enfocarPanel]);
 
   useEffect(
     () => () => {
@@ -214,23 +294,22 @@ export function Popover({
   if (openOn === "click") {
     triggerProps.onClick = (ev: MouseEvent) => {
       (trigger.props as { onClick?: (ev: MouseEvent) => void }).onClick?.(ev);
-      if (open && !closing) requestClose();
-      else openNow();
+      pedir(!(open && !closing));
     };
   } else {
     triggerProps.onMouseEnter = () => {
       clearHoverTimer();
-      hoverTimer.current = window.setTimeout(() => openNow(), hoverOpenDelay);
+      hoverTimer.current = window.setTimeout(() => pedir(true), hoverOpenDelay);
     };
     triggerProps.onMouseLeave = () => {
       clearHoverTimer();
       // Salida sin retardo (A.4): al alejar el mouse del elemento la burbuja
       // desaparece de inmediato; con retardo > 0 se conserva la gracia clásica.
-      if (hoverCloseDelay <= 0) requestClose();
-      else hoverTimer.current = window.setTimeout(() => requestClose(), hoverCloseDelay);
+      if (hoverCloseDelay <= 0) pedir(false);
+      else hoverTimer.current = window.setTimeout(() => pedir(false), hoverCloseDelay);
     };
-    triggerProps.onFocus = () => openNow();
-    triggerProps.onBlur = () => requestClose();
+    triggerProps.onFocus = () => pedir(true);
+    triggerProps.onBlur = () => pedir(false);
   }
 
   // El portal aterriza dentro del frame del módulo cuando existe, para que
@@ -255,6 +334,7 @@ export function Popover({
             ref={panelRef}
             role="dialog"
             aria-label={ariaLabel}
+            tabIndex={enfocarPanel ? -1 : undefined}
             className={`pulso-popover${className ? ` ${className}` : ""}`}
             data-state={closing ? "closing" : "open"}
             style={style}
@@ -262,7 +342,7 @@ export function Popover({
               openOn === "hover"
                 ? () => {
                     clearHoverTimer();
-                    openNow();
+                    pedir(true);
                   }
                 : undefined
             }
@@ -270,7 +350,7 @@ export function Popover({
               openOn === "hover"
                 ? () => {
                     clearHoverTimer();
-                    hoverTimer.current = window.setTimeout(() => requestClose(), 160);
+                    hoverTimer.current = window.setTimeout(() => pedir(false), 160);
                   }
                 : undefined
             }

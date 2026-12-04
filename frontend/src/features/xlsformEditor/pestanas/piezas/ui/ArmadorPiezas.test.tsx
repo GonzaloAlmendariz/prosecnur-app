@@ -232,7 +232,12 @@ describe("ArmadorPiezas", () => {
     // Fuera del ejemplo inerte, el único botón es "Ver de nuevo": no hay botón para usar el ejemplo.
     expect(Array.from(dialogo.querySelectorAll("button")).filter((b) => !b.closest(".ayuda__lienzo")).map((b) => b.textContent)).toEqual(["Ver de nuevo"]);
     tecla(dialogo, "Escape");
+    // El foco vuelve al "?" en el acto; la ventana sale con el fundido del Popover del kit (110 ms).
+    expect(document.activeElement).toBe(boton("Ayuda: está entre"));
+    expect(pregunta.getAttribute("aria-expanded")).toBe("true");
+    await esperar(150);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(pregunta.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(boton("Ayuda: está entre"));
   });
 
@@ -253,6 +258,23 @@ describe("ArmadorPiezas", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  test("si la búsqueda deja fuera la ficha con la ayuda abierta, la ayuda se cierra y no vuelve sola", async () => {
+    montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
+    clic(boton("Ayuda: está entre"));
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    const buscar = q<HTMLInputElement>('input[aria-label="Buscar piezas"]');
+    const escribir = (t: string) => act(() => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      set?.call(buscar, t);
+      buscar.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    escribir("xyz");
+    escribir("");
+    await esperar(150);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(boton("Ayuda: está entre").getAttribute("aria-expanded")).toBe("false");
   });
 
   test("el buscador filtra la paleta y dice cuando no hay coincidencias", () => {
