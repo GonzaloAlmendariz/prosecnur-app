@@ -1,15 +1,14 @@
-// Los valores de una escala numérica, desde su ficha: una vista previa de lo que ve el encuestado y su mínimo, máximo e
-// intervalo. Escribe `parameters` (modeloEscala.ts); antes solo se cambiaban en el Editor XLSForm.
+// Una escala numérica desde su ficha: el deslizador que ve el encuestado en la plataforma de campo, y su mínimo, máximo
+// e intervalo. Escribe `parameters` (modeloEscala.ts); antes solo se cambiaban en el Editor XLSForm.
 
 import { useEffect, useRef, useState } from "react";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoInput } from "../../../../components/PulsoInput";
-import { avisoEscala, escribirEscala, leerEscala, valoresEscala, type Escala } from "./modeloEscala";
+import { avisoEscala, escribirEscala, leerEscala, type Escala } from "./modeloEscala";
 
 export function EscalaFicha({ parameters, onCambio }: { parameters: string | undefined; onCambio: (raw: string) => void }) {
   const escala = leerEscala(parameters);
   const aviso = avisoEscala(escala);
-  const valores = valoresEscala(escala);
   // Un campo a medio escribir (vacío, o solo "-") no se guarda: queda lo último válido.
   const fijar = (clave: keyof Escala, texto: string) => {
     const n = Number(texto);
@@ -21,11 +20,11 @@ export function EscalaFicha({ parameters, onCambio }: { parameters: string | und
   );
   return (
     <div className="xfh-escala">
-      {valores.length ? (
-        <ol className="xfh-escala__muestra" aria-label="Valores de la escala">
-          {valores.map((v, i) => <li key={i} className={v == null ? "is-salto" : undefined}>{v == null ? "…" : v}</li>)}
-        </ol>
-      ) : null}
+      <div className="xfh-escala__deslizador" role="img" aria-label={`Deslizador de ${escala.start} a ${escala.end}`}>
+        <span>{escala.start}</span>
+        <span className="xfh-escala__riel" aria-hidden="true"><i /></span>
+        <span>{escala.end}</span>
+      </div>
       <div className="xfh-tres-campos">
         {campo("start", "Mínimo")}
         {campo("end", "Máximo")}

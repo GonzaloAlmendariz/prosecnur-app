@@ -149,9 +149,9 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 @container ficha (max-width: 620px) { .xfh-dos-campos { grid-template-columns: minmax(0, 1fr); } }
 .xfh-tres-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .xfh-escala { display: flex; flex-direction: column; gap: 10px; }
-.xfh-escala__muestra { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.xfh-escala__muestra li { min-width: 28px; padding: 5px 6px; border: 1px solid var(--pulso-border); border-radius: 7px; background: var(--pulso-surface); text-align: center; font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
-.xfh-escala__muestra li.is-salto { border-color: transparent; background: none; color: var(--pulso-text-faint); }
+.xfh-escala__deslizador { display: flex; align-items: center; gap: 12px; max-width: 420px; padding: 10px 12px; border: 1px solid var(--pulso-border); border-radius: 9px; background: var(--pulso-surface); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-muted); }
+.xfh-escala__riel { position: relative; flex: 1; height: 4px; border-radius: 999px; background: var(--pulso-border-strong); }
+.xfh-escala__riel i { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-surface); transform: translate(-50%, -50%); }
 
 /* — Botones — */
 .xfh-boton {

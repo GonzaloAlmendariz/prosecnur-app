@@ -37,11 +37,3 @@ export function avisoEscala(escala: Escala): string | null {
   return null;
 }
 
-/** Los valores que ve el encuestado, para la vista previa. Una escala larga se resume: los tres primeros y el último. */
-export function valoresEscala(escala: Escala, tope = 21): (number | null)[] {
-  if (avisoEscala(escala)) return [];
-  const n = Math.floor((escala.end - escala.start) / escala.step + 1e-9) + 1;
-  const valor = (i: number) => Math.round((escala.start + i * escala.step) * 1e6) / 1e6;
-  if (n <= tope) return Array.from({ length: n }, (_, i) => valor(i));
-  return [valor(0), valor(1), valor(2), null, valor(n - 1)];
-}
