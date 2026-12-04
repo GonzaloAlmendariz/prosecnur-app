@@ -277,6 +277,32 @@ describe("ArmadorPiezas", () => {
     expect(boton("Ayuda: está entre").getAttribute("aria-expanded")).toBe("false");
   });
 
+  test("abrir otra ayuda con el ? de la anterior fuera de la pantalla no entra en un bucle ni cierra la nueva", async () => {
+    // Visto en la app: tras Escape y desplazar la paleta, abrir la tercera ayuda tiraba "Maximum update depth
+    // exceeded". La ventana que sale vuelve a ubicarse en cada render y, con su "?" fuera de la pantalla, pide
+    // cerrarse una y otra vez.
+    const errores = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
+      clic(boton("Ayuda: está entre"));
+      tecla(q('[role="dialog"]'), "Escape");
+      await esperar(150);
+      clic(boton("Ayuda: está entre"));
+      expect(q('[role="dialog"]').getAttribute("aria-label")).toBe("Ayuda: está entre");
+      // El "?" de "está entre" queda arriba, fuera de la pantalla.
+      const fuera = { top: -400, bottom: -380, left: 900, right: 920, width: 20, height: 20, x: 900, y: -400 };
+      boton("Ayuda: está entre").getBoundingClientRect = () => ({ ...fuera, toJSON: () => fuera }) as DOMRect;
+      clic(boton("Ayuda: se cumple alguna"));
+      await esperar(150);
+      const dialogos = Array.from(document.querySelectorAll('[role="dialog"]'));
+      expect(dialogos.map((d) => d.getAttribute("aria-label"))).toEqual(["Ayuda: se cumple alguna"]);
+      expect(boton("Ayuda: se cumple alguna").getAttribute("aria-expanded")).toBe("true");
+      expect(errores.mock.calls.map((c) => String(c[0])).filter((m) => /Maximum update depth/.test(m))).toEqual([]);
+    } finally {
+      errores.mockRestore();
+    }
+  });
+
   test("el buscador filtra la paleta y dice cuando no hay coincidencias", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     const buscar = q<HTMLInputElement>('input[aria-label="Buscar piezas"]');
@@ -289,5 +315,52 @@ describe("ArmadorPiezas", () => {
     expect(Array.from(document.querySelectorAll(".paleta [data-pieza]")).map((b) => b.getAttribute("data-pieza"))).toEqual(["entre"]);
     escribir("xyz");
     expect(q(".sin-resultados").textContent).toBe("Ninguna pieza coincide con la búsqueda.");
+  });
+});
+
+describe("Rango con mínimo negativo", () => {
+  const entre = (lo: number, hi: number): Restriccion => ({ regla: { k: "entre", a: { k: "resp" }, lo: { k: "num", v: lo }, hi: { k: "num", v: hi } }, cuando: null });
+  const extremos = () => {
+    const r = (ultimo as Restriccion).regla;
+    return [r?.lo?.v, r?.hi?.v];
+  };
+  const pct = (el: HTMLElement, v: "--a" | "--b") => parseFloat(el.style.getPropertyValue(v));
+
+  test("de -90 a 90 las dos manijas y el tramo quedan dentro de la pista", () => {
+    montar(<ArnesRestriccion inicial={entre(-90, 90)} ctx={ctxNumero} />);
+    const rango = q<HTMLElement>(".rango");
+    const a = pct(rango, "--a"), b = pct(rango, "--b");
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(b).toBeLessThanOrEqual(100);
+    expect(a).toBeLessThan(b);
+    // Simétrico alrededor del cero: -90 y 90 quedan a la misma distancia del centro.
+    expect(a + b).toBeCloseTo(100, 5);
+    const desde = q<HTMLElement>('.rango__mango[data-m="lo"]');
+    expect(Number(desde.getAttribute("aria-valuemin"))).toBeLessThanOrEqual(-90);
+    expect(Number(desde.getAttribute("aria-valuemax"))).toBeGreaterThanOrEqual(90);
+  });
+
+  test("arrastrar y mover con flechas la manija inferior conserva los valores negativos", () => {
+    montar(<ArnesRestriccion inicial={entre(-90, 90)} ctx={ctxNumero} />);
+    const desde = q<HTMLElement>('.rango__mango[data-m="lo"]');
+    tecla(desde, "ArrowLeft");
+    expect(extremos()).toEqual([-91, 90]);
+    const pista = { left: 0, right: 400, width: 400, top: 0, bottom: 20, height: 20, x: 0, y: 0 };
+    const caja = desde.parentElement as HTMLElement;
+    caja.getBoundingClientRect = () => ({ ...pista, toJSON: () => pista }) as DOMRect;
+    const lo = Number(desde.getAttribute("aria-valuemin")), hi = Number(desde.getAttribute("aria-valuemax"));
+    act(() => { desde.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 100, pointerId: 1 })); });
+    // Un cuarto de la pista desde la izquierda.
+    act(() => { q<HTMLElement>('.rango__mango[data-m="lo"]').dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 100, pointerId: 1 })); });
+    act(() => { q<HTMLElement>('.rango__mango[data-m="lo"]').dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: 100, pointerId: 1 })); });
+    expect(extremos()).toEqual([Math.round(lo + (hi - lo) / 4), 90]);
+    expect(extremos()[0]).toBeLessThan(0);
+  });
+
+  test("con mínimo cero la escala sigue empezando en cero", () => {
+    montar(<ArnesRestriccion inicial={entre(18, 65)} ctx={ctxNumero} />);
+    const desde = q<HTMLElement>('.rango__mango[data-m="lo"]');
+    expect(desde.getAttribute("aria-valuemin")).toBe("0");
+    expect(desde.getAttribute("aria-valuemax")).toBe("90");
   });
 });

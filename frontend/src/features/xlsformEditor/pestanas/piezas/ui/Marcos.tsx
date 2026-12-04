@@ -114,7 +114,7 @@ export function Equivalencias({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
   const { ctx } = L;
   const eq = n.eq ?? [];
   const cabecera = n.k === "equivale"
-    ? <><span>lo que equivale</span><Lista ruta={ruta} campo="p1" opciones={opcionesCampo("p1", n, ctx)} valor={n.p1} etiqueta="Pregunta" /></>
+    ? <><span>el puntaje de</span><Lista ruta={ruta} campo="p1" opciones={opcionesCampo("p1", n, ctx)} valor={n.p1} etiqueta="Pregunta" /></>
     : <><span>{n.k === "promedio" ? "el promedio de" : "la suma de"}</span><Multiple ruta={ruta} campo="ps" opciones={opcionesPreguntas(n, ctx)} valores={n.ps ?? []} etiqueta="Preguntas" union=", " /></>;
   const pie = (
     <>

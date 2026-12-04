@@ -1,16 +1,29 @@
 // "Tiene la forma": la forma se arma por partes, una por línea dentro de la condición, con un ejemplo que se acepta
 // (port de `partes()` y `ejemploFmt()` del prototipo). Sin galería de formatos hechos (brújula).
 import { X } from "../../../../../vendor/lucide-react";
-import type { Nodo, ParteFormato, Ruta } from "../tipos";
+import type { ClaseParte, Nodo, ParteFormato, Ruta } from "../tipos";
 import { useLienzo } from "./contexto";
 import { Cifra, TextoLibre } from "./Controles";
 import { Lista } from "./Desplegable";
-import { CANTIDAD, OPCIONES_CLASE } from "./opciones";
+import { CANTIDAD, OPCIONES_CLASE, type Opcion } from "./opciones";
 
 const BASE: Record<string, string> = {
   dig: "87654321098765", dig19: "12345678912345", mayus: "ABCDEFGHJKLMN", minus: "abcdefghjklmn",
   letra: "Abcdefghjklmn", espacio: "Ana María Luz",
 };
+
+// Con una sola unidad la clase concuerda en singular: "exactamente 1 dígito", "al menos 1 letra". Mismo criterio que
+// la lectura en llano (modelo/lectura.ts).
+const SINGULAR: Partial<Record<ClaseParte, string>> = {
+  dig: "dígito", dig19: "dígito del 1 al 9", mayus: "letra mayúscula", minus: "letra minúscula", letra: "letra",
+  espacio: "letra o espacio",
+};
+const OPCIONES_CLASE_UNA: Opcion[] = OPCIONES_CLASE.map((o) => ({ ...o, rotulo: SINGULAR[o.valor as ClaseParte] ?? o.rotulo }));
+
+/** Opciones de clase de una parte, en singular cuando la cantidad es exactamente una. */
+export function opcionesDeClase(p: ParteFormato): Opcion[] {
+  return p.q !== "entre" && p.n === 1 ? OPCIONES_CLASE_UNA : OPCIONES_CLASE;
+}
 
 /** Un ejemplo que se acepta, por tramos (uno por parte). */
 export function ejemploFormato(partes: ParteFormato[]): string[] {
@@ -46,7 +59,7 @@ export function Partes({ nodo, ruta }: { nodo: Nodo; ruta: Ruta }) {
                 )}
               </>
             ) : null}
-            <Lista ruta={rp} campo="cl" opciones={OPCIONES_CLASE} valor={p.cl} etiqueta={`Tipo de la parte ${i + 1}`} />
+            <Lista ruta={rp} campo="cl" opciones={opcionesDeClase(p)} valor={p.cl} etiqueta={`Tipo de la parte ${i + 1}`} />
             {partes.length > 1 && (
               <button type="button" className="parte__x" aria-label={`Quitar la parte ${i + 1}`} onClick={() => L.acciones.quitarFila(ruta, "partes", i)}>
                 <X aria-hidden="true" />

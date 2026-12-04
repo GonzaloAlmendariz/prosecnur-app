@@ -76,23 +76,39 @@ export const escalaDe = (hi: number): number => {
   return Math.ceil(t / p) * p;
 };
 
+/**
+ * Extremos de la barra para un intervalo: desde 0 si el mínimo no es negativo; con un mínimo negativo la barra baja
+ * con la misma regla, para que -90 a 90 quede centrado en el cero y nada salga de la pista.
+ */
+export function escalaRango(lo: number, hi: number): { min: number; max: number } {
+  const min = Math.min(lo, hi) < 0 ? -escalaDe(-Math.min(lo, hi)) : 0;
+  const max = Math.max(lo, hi) > 0 || min === 0 ? escalaDe(Math.max(lo, hi, 0)) : 0;
+  return { min, max };
+}
+
+/** Posición de un valor en la barra, en porcentaje y siempre dentro de ella. */
+export const posicionEnRango = (v: number, e: { min: number; max: number }): number =>
+  acotar(((v - e.min) / (e.max - e.min)) * 100, 0, 100);
+
 /** Barra de rango con dos manijas: dibuja el intervalo que se acepta. */
 export function Rango({ ruta, lo, hi }: { ruta: Ruta; lo: number; hi: number }) {
   const L = useLienzo();
-  const fijo = useRef<{ tope: number; grupo: string } | null>(null);
+  // Durante un arrastre la escala queda fija: si cambiara con el valor, la manija se correría bajo el puntero.
+  const fijo = useRef<{ escala: { min: number; max: number }; grupo: string } | null>(null);
   const [activa, setActiva] = useState(false);
-  const tope = fijo.current?.tope ?? escalaDe(Math.max(lo, hi));
+  const escala = fijo.current?.escala ?? escalaRango(lo, hi);
+  // Cada manija solo se acota contra la otra: un mínimo negativo se conserva.
   const mover = (m: "lo" | "hi", v: number, grupo: string) => {
-    if (m === "lo") L.acciones.poner([...ruta, "lo", "v"], Math.min(Math.max(0, v), hi), grupo);
+    if (m === "lo") L.acciones.poner([...ruta, "lo", "v"], Math.min(v, hi), grupo);
     else L.acciones.poner([...ruta, "hi", "v"], Math.max(v, lo), grupo);
   };
   const manija = (m: "lo" | "hi", valor: number) => (
     <span className="rango__mango" role="slider" tabIndex={0} data-m={m} aria-label={m === "lo" ? "Desde" : "Hasta"}
-      aria-valuemin={0} aria-valuemax={tope} aria-valuenow={valor}
+      aria-valuemin={escala.min} aria-valuemax={escala.max} aria-valuenow={valor}
       onPointerDown={(e) => {
         if (L.soloLectura) return;
         e.preventDefault();
-        fijo.current = { tope, grupo: `rango:${claveDe(ruta)}:${Date.now()}` };
+        fijo.current = { escala, grupo: `rango:${claveDe(ruta)}:${Date.now()}` };
         e.currentTarget.setPointerCapture?.(e.pointerId);
         e.currentTarget.focus();
         setActiva(true);
@@ -100,17 +116,18 @@ export function Rango({ ruta, lo, hi }: { ruta: Ruta; lo: number; hi: number }) 
       onPointerMove={(e) => {
         const f = fijo.current, caja = e.currentTarget.parentElement?.getBoundingClientRect();
         if (!f || !caja || !caja.width) return;
-        mover(m, Math.round(acotar((e.clientX - caja.left) / caja.width, 0, 1) * f.tope), f.grupo);
+        const t = acotar((e.clientX - caja.left) / caja.width, 0, 1);
+        mover(m, Math.round(f.escala.min + t * (f.escala.max - f.escala.min)), f.grupo);
       }}
       onPointerUp={() => { fijo.current = null; setActiva(false); }}
       onKeyDown={(e) => {
         if (L.soloLectura) return;
         const paso = e.shiftKey ? 10 : 1;
         if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); mover(m, valor + paso, `rango:${claveDe(ruta)}:teclas`); }
-        if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); mover(m, Math.max(0, valor - paso), `rango:${claveDe(ruta)}:teclas`); }
+        if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); mover(m, valor - paso, `rango:${claveDe(ruta)}:teclas`); }
       }} />
   );
-  const estilo = { "--a": `${Math.min(100, (lo / tope) * 100)}%`, "--b": `${Math.min(100, (hi / tope) * 100)}%` } as CSSProperties;
+  const estilo = { "--a": `${posicionEnRango(lo, escala)}%`, "--b": `${posicionEnRango(hi, escala)}%` } as CSSProperties;
   return (
     <span className={`rango${activa ? " activa" : ""}`} data-rango={claveDe(ruta)} style={estilo}>
       <span className="rango__pista" />

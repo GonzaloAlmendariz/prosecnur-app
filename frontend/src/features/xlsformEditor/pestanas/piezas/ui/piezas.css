@@ -581,6 +581,97 @@
 @container lienzo-piezas (max-width: 520px) {
   .armador-ambito .lienzo { padding:var(--e4) var(--e3); gap:var(--e4); }
   .armador-ambito .requisito { padding:12px 10px 10px; }
-  .armador-ambito .pz[data-silueta=condicion] { padding-left:20px!important; padding-right:18px!important; }
+  /* A la derecha queda reservada la esquina de la ×: 6 px del borde más sus 18 px. */
+  .armador-ambito .pz[data-silueta=condicion] { padding-left:20px!important; padding-right:26px!important; }
 }
 @media (max-width:1100px) { .armador-piezas { grid-template-columns:minmax(0,1fr) 204px; gap:var(--e3); } }
+
+/* ─── Geometría a 1024 y 1440 (inventario en la app del 2026-12-03) ────────────────────────────────────────────── */
+/* Los botones de la app llevan un alto mínimo global de 28 px (theme.css). Los controles chicos del armador tienen su
+   propio alto: sin esto "alguna" y "todas" medían 28 con líneas de 17 y la × de una pieza era un óvalo de 18 × 28. */
+.armador-ambito :is(.segm button, .pz__x, .ins, .parte__x, .ayuda-btn, .pila-cuando__x, .punto) { min-height:0; }
+
+/* Requisito y fila de "alguna/todas": el conector vive en su columna y la pieza en la de al lado. La pieza nunca baja
+   a otra fila dejando el "y" solo; si no cabe, se parte dentro de su forma. */
+.armador-ambito .requisito[data-silueta=bloque] { display:grid; grid-template-columns:auto minmax(0,1fr); justify-items:start; align-items:center; column-gap:10px; }
+.armador-ambito .grupo__fila { display:grid; grid-template-columns:34px minmax(0,1fr); justify-items:start; align-items:center; column-gap:var(--e2); }
+.armador-ambito :is(.requisito[data-silueta=bloque], .grupo__fila)>:is(.pz, .hueco) { max-width:100%; min-width:0; }
+/* El hueco de condición conserva su ancho cómodo mientras quepa; en una fila angosta el texto pasa a dos líneas. */
+.armador-ambito .hueco[data-silueta=hueco-condicion] { height:auto; min-height:38px; padding-block:6px; line-height:1.25; white-space:normal; text-align:left; }
+/* Solo en las celdas de grilla, cuyo ancho está definido; dentro de una pieza el porcentaje sería circular. */
+.armador-ambito :is(.requisito[data-silueta=bloque], .grupo__fila, .requisito--caso)>.hueco[data-silueta=hueco-condicion] { min-width:min(180px, 100%); }
+.armador-ambito :is(.requisito[data-silueta=bloque], .grupo__fila, .requisito--caso)>.hueco[data-silueta][aria-pressed=true] { min-width:min(220px, 100%); }
+/* "Se cumple" no se parte: si no cabe con "alguna/todas", el selector baja a la línea siguiente. */
+.armador-ambito .grupo__cab { flex-wrap:wrap; row-gap:var(--e1); }
+.armador-ambito .grupo__cab>span:not(.segm) { white-space:nowrap; }
+
+/* Marcos de valor (según el caso, listas y equivalencias): una sola columna que no pasa del ancho del marco. La
+   cabecera deja libre la esquina de su ×; el pie se parte antes de salirse. */
+.armador-ambito .pz--c { grid-template-columns:minmax(0, 1fr); }
+.armador-ambito .pz--c>:is(.c__cab, .c__boca, .c__pie) { min-width:0; }
+.armador-ambito .c__cab { flex-wrap:wrap; row-gap:var(--e2); padding-right:36px; }
+.armador-ambito .c__cab>.dd { min-width:0; max-width:100%; }
+.armador-ambito .pz--c>.c__pie { flex-wrap:wrap; row-gap:var(--e2); white-space:normal; }
+.armador-ambito .c__pie>span:not(.segm) { white-space:nowrap; }
+
+/* Según el caso y listas: la columna del conector mide lo que su texto ("si", "si no, si", "más"), con el mínimo de
+   las demás columnas de conector. La pieza se queda a su lado y se parte dentro de su forma si no cabe entera. */
+.armador-ambito .requisito--caso>.req__con { width:auto; min-width:34px; }
+.armador-ambito .requisito--caso>:is(.pz, .hueco) { flex:0 1 auto; min-width:0; max-width:calc(100% - 72px); }
+@container lienzo-piezas (max-width: 520px) {
+  /* En angosto la condición ocupa el ancho del panel bajo su "si": a su lado quedaba en menos de 190 px. */
+  .armador-ambito .requisito--caso>:is(.pz, .hueco) { max-width:100%; }
+  /* En las listas el conector ("más", "y") es corto: el valor se queda a su lado y las filas arrancan parejas. */
+  .armador-ambito .pz--lista .requisito--caso>:is(.pz, .hueco) { max-width:calc(100% - 44px); }
+  .armador-ambito .pz.pz--grupo { padding-left:28px!important; padding-right:28px!important; }
+}
+
+/* Selector de varias opciones dentro de una condición: se ajusta al ancho de la pieza y parte su texto en dos líneas. */
+.armador-ambito .pz>.dd[data-multi] { flex-shrink:1; min-width:0; max-width:min(320px, 100%); }
+/* Lo elegido se lee completo: el selector crece en líneas en vez de cortar las opciones marcadas. */
+.armador-ambito .pz>.dd[data-multi] .dd__txt { display:block; -webkit-line-clamp:unset; overflow:visible; }
+
+/* Píldora que contiene otra píldora o un hueco: aire arriba, abajo y en los extremos para que lo de adentro no toque
+   la curva ("hoy" en "los días entre", el hueco de "la parte entera de"). */
+.armador-ambito .pz[data-silueta=valor]:has(>.pz, >.hueco, >.tramo) { padding-top:3px; padding-bottom:3px; padding-right:6px; }
+
+/* Nombre de la repetición en "donde": ficha con aire vertical. */
+.armador-ambito span.rep-nombre:not(.pz__asa):not(.partes) { display:inline-flex; align-items:center; min-height:24px; padding:2px 10px; line-height:1.3; }
+
+/* Paleta: el nombre de cada ficha se lee entero; si no cabe en una línea pasa a dos, sin cortar descendentes. */
+.armador-ambito .paleta .muestra.ficha:not([data-silueta=c]) { height:auto; min-height:28px; padding-top:5px; padding-bottom:5px; line-height:1.25; white-space:normal; text-align:left; }
+.armador-ambito .paleta .muestra.ficha span { overflow:visible; text-overflow:clip; }
+/* Preguntas del formulario: el enunciado ocupa hasta dos líneas; el completo queda en el título de la ficha. */
+.armador-ambito .paleta .preg-fila.ficha-preg { min-height:28px; padding-top:3px; padding-bottom:3px; border-radius:16px; }
+.armador-ambito .paleta .preg-fila span:last-child { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; line-height:1.3; text-overflow:clip; }
+
+/* Lienzo y paleta comparten el alto de su fila: la superficie del lienzo llega hasta el pie de la paleta en vez de
+   dejar una franja en blanco debajo, y la paleta acompaña a un lienzo largo hasta su alto máximo. */
+.armador-piezas { align-items:stretch; }
+.armador-piezas > .armador__lienzo > .cuerpo-regla { flex:1 0 auto; grid-template-rows:minmax(0, 1fr); }
+
+/* Ayuda: en pantallas bajas la ventana se ensancha para que el ejemplo ocupe menos alto, y "Ver de nuevo" queda
+   siempre a la vista al pie aunque la ventana se desplace. */
+@media (max-height: 720px) {
+  .armador-ambito .menu.menu--ayuda, .armador-ambito.menu.menu--ayuda { width:min(600px, calc(100vw - 16px)); max-width:min(600px, calc(100vw - 16px)); }
+}
+.armador-ambito .ayuda__pie { position:sticky; bottom:-14px; margin:0 -18px -14px; padding:var(--e1) 18px 14px; background:var(--pulso-surface); }
+
+/* Una parte de "tiene la forma" que se parte en dos filas es un rectángulo redondeado, no una cápsula estirada. */
+.armador-ambito .pz--fmt .parte { border-radius:16px; }
+
+/* Píldora que termina en texto ("un número al azar entre 0 y 1"): el texto guarda del borde derecho el mismo aire que
+   del izquierdo. La × es siempre el último hijo; el texto, el penúltimo. */
+.armador-ambito .pz[data-silueta=valor]:not(.pz .pz):has(>span:nth-last-child(2):not(.pz):not(.tramo):not(.cifra):not(.dd):not(.rep-nombre):not(.pz__asa)) { padding-right:14px; }
+
+/* "Está entre": la barra entra a la fila con su ancho mínimo y después crece hasta 200 px. Con base de 140 px la
+   segunda cifra bajaba sola a otra línea aunque sobraba espacio (18 a 80 y -90 a 90 a 1440). */
+.armador-ambito .pz>.rango, .armador-ambito .cuerpo-regla .pz>.rango { flex:1 1 90px!important; }
+
+/* El ancho mínimo de un hueco nunca empuja la fila: en un panel de caso o de lista deja lugar al conector, y "+ condición"
+   no pasa del ancho de su fila. */
+.armador-ambito .requisito--caso>.hueco[data-silueta], .armador-ambito .requisito--caso>.hueco[data-silueta][aria-pressed=true] { min-width:min(160px, calc(100% - 72px)); }
+@container lienzo-piezas (max-width: 520px) {
+  .armador-ambito .pz--lista .requisito--caso>.hueco[data-silueta], .armador-ambito .pz--lista .requisito--caso>.hueco[data-silueta][aria-pressed=true] { min-width:min(160px, calc(100% - 44px)); }
+}
+.armador-ambito .grupo__fila>.hueco.grupo__mas { min-width:min(160px, 100%)!important; }

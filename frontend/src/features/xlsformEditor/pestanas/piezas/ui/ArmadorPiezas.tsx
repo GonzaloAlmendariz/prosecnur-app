@@ -215,7 +215,7 @@ export function ArmadorPiezas(props: PropsArmador) {
           aviso={!!s.aviso && !s.arrastre} papelera={!!s.arrastre?.mover} ayuda={s.ayuda}
           onBuscar={(texto) => despachar({ t: "buscar", texto })} onVerPreguntas={() => despachar({ t: "verPreguntas" })}
           onPieza={(k: ClavePieza) => colocar(modelo.crear(k, ctx))} onPregunta={(n) => colocar(modelo.crearPregunta(n))}
-          onAyuda={(k) => despachar({ t: "ayuda", k })} />
+          onAyuda={(k) => { if (k !== s.ayuda) despachar({ t: "ayuda", k }); }} />
         <p className="pulso-sr-only" aria-live="polite" data-anuncio="">{s.anuncio}</p>
       </div>
     </LienzoContexto.Provider>

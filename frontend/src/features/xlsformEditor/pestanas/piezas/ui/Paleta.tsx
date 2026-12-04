@@ -72,8 +72,9 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
       <div className="ficha-fila" key={k}>
         {sola}
         {tieneAyuda && (
-          // La ventana es el Popover del kit: el foco entra al abrir y vuelve a este "?" con Escape.
-          <Popover open={p.ayuda === k} onOpenChange={(abrir) => p.onAyuda(abrir ? k : null)} posicionar={ubicarAyuda}
+          // La ventana es el Popover del kit: el foco entra al abrir y vuelve a este "?" con Escape. Solo cierra la ayuda
+          // si es la suya: la ventana que sale tras abrir otra pide cerrarse al reubicarse y no debe cerrar la nueva.
+          <Popover open={p.ayuda === k} onOpenChange={(abrir) => { if (abrir) p.onAyuda(k); else if (p.ayuda === k) p.onAyuda(null); }} posicionar={ubicarAyuda}
             enfocarPanel ariaLabel={`Ayuda: ${nombre}`} className={CLASE_VENTANA_AYUDA}
             trigger={<button type="button" className="ayuda-btn" data-ayuda={k} aria-label={`Ayuda: ${nombre}`} title="Ayuda">?</button>}>
             <Ayuda modelo={modelo} ctx={ctx} k={k} />
