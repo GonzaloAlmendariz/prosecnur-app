@@ -16,6 +16,7 @@ import { conPreguntaElegida, restriccionesDelFormulario } from "./reglasModel";
 import { sugeridasSolas } from "./armador/opcionesSolasModelo";
 import { ProbarRestriccion } from "./ProbarRestriccion";
 import { EditorRestriccionPiezas } from "./piezas/EditorPiezas";
+import { hayBorrador } from "./piezas/borradores";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 // Pestaña Restricciones (revamp 2026-10-16): todas las reglas de «qué acepta» del formulario
@@ -35,9 +36,11 @@ export type PestanaRestriccionesProps = {
   catalogs: { listName: string; items: { name: string; label: string }[] }[];
   /** Raíz de la instancia (settings name), para las rutas con filtro de una repetición del armador por piezas. */
   raizFormulario?: string | null;
+  /** Lleva a otra pestaña con su `foco` ("Abrir en Cálculos" desde una pieza de cálculo del armador). */
+  onIrCon?: (pestana: "calculos", foco: string) => void;
 };
 
-export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, onCampos, catalogs, raizFormulario }: PestanaRestriccionesProps) {
+export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, onCampos, catalogs, raizFormulario, onIrCon }: PestanaRestriccionesProps) {
   const scope = useMemo(() => enriquecerAlcance(scopeBase, structure), [scopeBase, structure]);
   // Un «mensaje» que repite el nombre de la pregunta (fila rota) no es un mensaje: cuenta como que falta (S5).
   const items = useMemo(
@@ -84,11 +87,13 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
   const porNombre = (name: string) => structure?.outline.find((n) => n.name === name) ?? null;
   // Una sola insignia por regla, del mismo vocabulario en todas: antes convivían «Regla avanzada» y «Regla técnica» (S12).
   const estado = !actual ? "" : actual.rota ? "fila rota" : actual.estado !== "con" ? "sin regla" : lectura?.tecnica ? "sin traducir" : "vigente";
-  const [editando, setEditando] = useState(false);
-  // Cambiar de pregunta cierra el editor: la lectura es lo primero que se ve.
+  // Cambiar de pregunta cierra el editor: la lectura es lo primero que se ve. Con una regla a medio armar (se volvió de
+  // Cálculos), el editor abre con ella.
+  const conBorrador = (a: typeof actual) => !!a && hayBorrador("constraint", a.node.name, a.node.constraint);
+  const [editando, setEditando] = useState(() => conBorrador(actual));
   const clave = actual?.node.rowIndex ?? -1;
   const [claveEditor, setClaveEditor] = useState(clave);
-  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(false); }
+  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(conBorrador(actual)); }
   const focoPerdido = seleccionada && actual && actual.node.name !== seleccionada
     ? <>No hay una restricción para <code>{seleccionada}</code>: se muestra la primera de la lista.</>
     : null;
@@ -163,6 +168,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
                   structure={structure}
                   catalogs={catalogs}
                   raiz={raizFormulario}
+                  onAbrirCalculo={onIrCon ? (calculo) => onIrCon("calculos", calculo) : undefined}
                   onCampo={(field, value) => { setEditando(true); onCampo(actual.node.rowIndex, field, value); }}
                   editorTexto={
                     <EditorValidacion

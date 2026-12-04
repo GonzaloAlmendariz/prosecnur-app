@@ -8,6 +8,7 @@ import { useLienzo } from "./contexto";
 import { Cifra, Decimales, Puntos, Rango, TextoLibre } from "./Controles";
 import { Lista, Multiple, TipoIcono } from "./Desplegable";
 import { Casos, Equivalencias, Grupo, ListaValores } from "./Marcos";
+import { esCalculo, MarcaCalculo } from "./PanelCalculo";
 import { opcionesCampo, opcionesDeLista, opcionesDeNodo, opcionesPreguntas, preguntaDe, tonoTipo } from "./opciones";
 import { NotaEjemplo, Partes } from "./Partes";
 
@@ -115,8 +116,16 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
   }
   if ((n.k === "max" || n.k === "min" || n.k === "exacto") && restriccion) {
     const total = opcionesDeLista(ctx, ctx.actual).length || 5;
-    const frase = n.k === "max" ? "marca como máximo" : n.k === "min" ? "marca al menos" : "marca exactamente";
-    return marco(base, <><span>{frase}</span><Puntos ruta={ruta} n={n.n ?? 1} total={total} /></>);
+    const cuanto = n.k === "max" ? "como máximo" : n.k === "min" ? "al menos" : "exactamente";
+    // La misma frase que la lectura: "en la respuesta se marca exactamente 1 opción", "se marcan como máximo 3 opciones".
+    return marco(base, <><span className="pz__frase">en la respuesta {verboMarca(n)} {cuanto}</span><Puntos ruta={ruta} n={n.n ?? 1} total={total} /></>);
+  }
+  // Una pregunta que es un cálculo lo dice junto a su fx, y la marca abre su fórmula (punto 2 de Gonzalo, 2026-12-04).
+  if (n.k === "preg" && n.id && esCalculo(preguntaDe(ctx, n.id)?.tipo)) {
+    return marco(`${base} pz--calculo`, <>
+      <MarcaCalculo nombre={n.id} modelo={modelo} inerte={L.soloLectura} />
+      <Lista ruta={ruta} campo="id" opciones={opcionesCampo("id", n, ctx)} valor={n.id} etiqueta="Pregunta" />
+    </>);
   }
   if (n.k === "redondear") {
     return marco(base, <><span>redondear</span><Slot nodo={n.a} ruta={[...ruta, "a"]} forma="valor" /><Decimales ruta={ruta} n={n.n ?? 0} /></>);
@@ -162,9 +171,13 @@ const ETIQUETA: Record<string, string> = {
   opcion: "Opción", opm: "Opción",
 };
 
+/** Verbo de las piezas de cantidad de opciones, en concordancia con la cantidad que muestran los puntos. */
+const verboMarca = (n: Nodo) => (n.n === 1 ? "se marca" : "se marcan");
+
 function TextoDependiente({ nodo: n, k }: { nodo: Nodo; k: string }) {
   const { ctx } = useLienzo();
   if (k === "sola") return <span>{(n.ops?.length ?? 0) > 1 ? "no se marcan junto con otras" : "no se marca junto con otras"}</span>;
+  if (k === "marca") return <span>{verboMarca(n)}</span>;
   if (k === "es") return <span>{preguntaDe(ctx, n.p1)?.tipo === "select_multiple" ? "incluye" : "es"}</span>;
   if (k === "rep") {
     const rep = preguntaDe(ctx, n.pr)?.repeticion;

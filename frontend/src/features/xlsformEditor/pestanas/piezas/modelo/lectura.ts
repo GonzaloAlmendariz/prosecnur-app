@@ -69,6 +69,12 @@ function juntarSolas(items: (Nodo | null)[]): (Nodo | null)[] {
   }, []);
 }
 
+/** "no se marca junto con otras" con una opción, "no se marcan" con varias. */
+const verboSola = (n: Nodo) => ((n.ops?.length ?? 0) > 1 ? "no se marcan junto con otras" : "no se marca junto con otras");
+
+/** "se marca exactamente 1 opción", "se marcan como máximo 3 opciones": el verbo concuerda con la cantidad. */
+const verboMarca = (n: Nodo) => (n.n === 1 ? "se marca" : "se marcan");
+
 /** Une con "y" u "o" y la conjunción que pide la palabra siguiente ("e incluye"). */
 function juntar(xs: string[], con: "y" | "o"): string {
   return xs.reduce((acc, x, i) => (i ? `${acc} ${conjuncion(con, x)} ${x}` : x), "");
@@ -162,7 +168,8 @@ function leerNodo(n: Nodo | null | undefined, ctx: ContextoArmador): string {
       if (t === "@ops") return rotulos(opcionesDeNodo(n, ctx), n.ops ?? []);
       if (t === "@opcion") return n.opcion ? rotulos(opcionesDeNodo(n, ctx), [n.opcion]) : HUECO;
       if (t === "@opm") return n.opm ? rotulos(opcionesDePregunta(ctx, preguntaDe(ctx, n.pm)), [n.opm]) : HUECO;
-      if (t === "%sola") return (n.ops?.length ?? 0) > 1 ? "no se marcan junto con otras" : "no se marca junto con otras";
+      if (t === "%sola") return verboSola(n);
+      if (t === "%marca") return verboMarca(n);
       if (t === "@rep") return n.rep ? ctx.repeticiones[n.rep] ?? n.rep : HUECO;
       if (t === "%rep") {
         const rep = repeticionDe(ctx, n.pr);
@@ -230,6 +237,16 @@ function partir(n: Nodo, ctx: ContextoArmador, sub: Sub): Partes | null {
         ? "tiene la forma de un correo completo"
         : `tiene la forma: ${ps.map(parteFormato).join(", luego ") || HUECO}`;
       return { sujeto: sub(n.a), predicado: forma, clave: claveDe(n.a) };
+    }
+    // Las piezas de cantidad de opciones nombran de qué respuesta son con "en la respuesta". Su clave no es "resp":
+    // "la respuesta incluye X y se marcan como máximo 3" no concuerda; entre ellas sí se nombra una vez.
+    case "sola":
+      return { sujeto: "en la respuesta,", clave: "enResp", predicado: `${rotulos(opcionesDeNodo(n, ctx), n.ops ?? [])} ${verboSola(n)}` };
+    case "exacto":
+    case "max":
+    case "min": {
+      const cuanto = n.k === "exacto" ? "exactamente" : n.k === "max" ? "como máximo" : "al menos";
+      return { sujeto: "en la respuesta", clave: "enResp", predicado: `${verboMarca(n)} ${cuanto} ${n.n ?? HUECO} ${n.n === 1 ? "opción" : "opciones"}` };
     }
     case "distinta":
       return { sujeto: "la respuesta", clave: "resp", predicado: `es distinta de ${n.ps?.length ? citarVarias(ctx, n.ps) : HUECO}` };

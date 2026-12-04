@@ -2932,13 +2932,13 @@ export default function XlsformEditorPage() {
               />
             </div>
             {pestana === "restricciones" && (
-              <PestanaRestricciones structure={structure} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} onCampos={updateSurveyFields} catalogs={catalogs} raizFormulario={settingsRecord?.name} />
+              <PestanaRestricciones structure={structure} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} onCampos={updateSurveyFields} catalogs={catalogs} raizFormulario={settingsRecord?.name} onIrCon={pestanaEditor.irConFoco} />
             )}
             {pestana === "experimentos" && workbook && (
               <PestanaExperimentos workbook={workbook} structure={structure} selection={selection} updateWorkbook={updateWorkbook} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} />
             )}
             {pestana === "calculos" && (
-              <PestanaCalculos structure={structure} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} catalogs={catalogs} raizFormulario={settingsRecord?.name}
+              <PestanaCalculos structure={structure} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} catalogs={catalogs} raizFormulario={settingsRecord?.name} onIrCon={pestanaEditor.irConFoco}
                 onNuevo={workbook ? () => { const nombre = addQuestion("calculate", workbook.survey.rows.length - 1); if (nombre) fijarFocoEnSitio(nombre); } : undefined}
                 onArmar={(fila, formula, aux) => { let motivo: string | null = null; updateWorkbook((d) => { const r = aplicarArmado(d, fila, formula, aux); if (!r.ok) motivo = r.motivo; }); return motivo; }} />
             )}

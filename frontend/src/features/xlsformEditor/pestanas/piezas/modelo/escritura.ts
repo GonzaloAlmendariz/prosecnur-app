@@ -9,7 +9,8 @@
 // Un control de la pieza se da por elegido solo con `elegido`/`elegidos`: "", un texto en blanco, null, [] o una lista
 // con una opción en blanco son un hueco. Un `??` o un `||` sueltos dejaban pasar "" y escribían
 // `count(/data/[1 > 0])` como regla completa. Los opcionales (un texto fijo vacío, el separador de "juntar las
-// respuestas") no pasan por ellos.
+// respuestas") no pasan por ellos. Una cifra sin escribir ("un número" recién puesto, la cantidad de opciones, los
+// decimales) también es un hueco: nunca se escribe 0 ni NaN en su lugar.
 // =============================================================================
 
 import type { ContextoArmador, Escritura, Nodo, ParteFormato, Restriccion } from "../tipos";
@@ -156,8 +157,8 @@ class Escritor {
         return casos.reduceRight((acc, c) => `if(${x(c.c)}, ${x(c.v)}, ${acc})`, x(n.sino));
       }
       case "arit": return `(${x(n.a)} ${this.eleccion(n.aop)} ${x(n.b)})`;
-      // Sin cifra es a 0 decimales, como lo muestra la pieza.
-      case "redondear": return `round(${x(n.a)}, ${this.cifra(n.n === undefined ? 0 : n.n)})`;
+      // Sin cifra la pieza está a medio armar, como "un número" con el campo vacío: no se escribe un 0 que nadie eligió.
+      case "redondear": return `round(${x(n.a)}, ${this.cifra(n.n)})`;
       case "primero": return `coalesce(${x(n.a)}, ${x(n.b)})`;
       case "entero": return `int(${x(n.a)})`;
       case "comoNumero": return `number(${x(n.a)})`;
@@ -187,7 +188,7 @@ class Escritor {
       case "promedio": case "sumaP": case "equivale": return this.equivalencias(n);
       case "esEntero": return `int(${x(n.a)}) = ${x(n.a)}`;
       case "decimales": {
-        const d = this.cifra(n.n === undefined ? 0 : n.n);
+        const d = this.cifra(n.n);
         return `regex(${x(n.a)}, ${d === HUECO ? HUECO : literalXls(reDecimales(Number(d)))})`;
       }
       case "incluye": return `selected(., ${this.literal(n.opcion)})`;

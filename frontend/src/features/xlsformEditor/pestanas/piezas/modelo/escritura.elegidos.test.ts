@@ -121,8 +121,10 @@ describe("un control sin elegir deja la escritura incompleta", () => {
     const ctx = ctxC();
     expect(aXlsform({ k: "txt", v: "" }, ctx)).toEqual({ texto: "''", completa: true });
     expect(aXlsform({ k: "juntarV", pr: "nombre_m", sep: "" }, ctx)).toEqual({ texto: "join('', ${nombre_m})", completa: true });
-    // "Redondear" sin cifra es a 0 decimales, como lo muestra la pieza.
-    expect(aXlsform({ k: "redondear", a: hoja }, ctx)).toEqual({ texto: "round(1, 0)", completa: true });
+  });
+
+  it("redondear sin cifra queda por completar: los decimales los escribe el analista", () => {
+    expect(aXlsform({ k: "redondear", a: hoja }, ctxC())).toEqual({ texto: "round(1, …)", completa: false });
   });
 
   it("el caso medido: en cuántas vueltas de una repetición sin elegir", () => {

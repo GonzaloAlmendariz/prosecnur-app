@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Pencil, Plus } from "../../../vendor/lucide-react";
+import { ArrowLeft, Pencil, Plus } from "../../../vendor/lucide-react";
 import { enriquecerAlcance, type LogicScope } from "../logic";
 import { repeticionDirecta } from "../logic/repeticiones";
 import { DONDE_SE_USA, indiceDeUsos } from "../logic/usos";
@@ -22,6 +22,7 @@ import { deFormula } from "./armadorCalculo/modeloCalculo";
 import { valoresDeEjemplo } from "../cuestionario/ejemploSorteo";
 import { agruparEnFamilias, tituloFamilia } from "./familiasCalculo";
 import { EditorCalculoPiezas } from "./piezas/EditorPiezas";
+import { hayBorrador, useBorradores } from "./piezas/borradores";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 // Pestaña Cálculos (revamp 2026-10-16): cada `calculate` del formulario con su fórmula leída
@@ -41,9 +42,11 @@ export type PestanaCalculosProps = {
   onArmar?: (rowIndex: number, formula: string, auxiliares: { name: string; calculation: string }[]) => string | null;
   /** Raíz de la instancia (settings name), para las rutas con filtro de una repetición del armador por piezas. */
   raizFormulario?: string | null;
+  /** Vuelve a Restricciones con la pregunta desde la que se abrió este cálculo. */
+  onIrCon?: (pestana: "restricciones", foco: string) => void;
 };
 
-export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onArmar, raizFormulario }: PestanaCalculosProps) {
+export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onArmar, raizFormulario, onIrCon }: PestanaCalculosProps) {
   const opcionesDe = useCallback((listName: string) => catalogs.find((c) => c.listName === listName)?.items ?? [], [catalogs]);
   // Con la estructura el motor cita grupos y repeticiones por su etiqueta (indexed-repeat, sum, join).
   const scope = useMemo(() => enriquecerAlcance(scopeBase, structure), [scopeBase, structure]);
@@ -92,14 +95,21 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   }, [items, scope, structure, ejemplo]);
   const lectura = useMemo(() => (actual && !actual.vacio ? leerRegla("calculation", actual.node.calculation, actual.node, scope) : null), [actual, scope]);
   const enPreguntas = items.filter((i) => i.enPregunta).length;
-  const [editando, setEditando] = useState(false);
+  // Con una fórmula a medio armar (se volvió de otra pestaña), el editor abre con ella.
+  const conBorrador = (a: typeof actual) => !!a && hayBorrador("calculation", a.node.name, a.node.calculation);
+  const [editando, setEditando] = useState(() => conBorrador(actual));
   const clave = actual?.node.rowIndex ?? -1;
   const [claveEditor, setClaveEditor] = useState(clave);
   // El borrador de la fórmula vive aquí: lo evalúa «Probar con respuestas» y el catálogo inserta en él.
   const [borrador, setBorrador] = useState<{ fila: number; texto: string } | null>(null);
   // Armador por piezas (2026-12-03): por defecto se arma con piezas; "Editar como texto" abre los editores de siempre.
   const [enTexto, setEnTexto] = useState(false);
-  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(false); setBorrador(null); setEnTexto(false); }
+  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(conBorrador(actual)); setBorrador(null); setEnTexto(false); }
+  // "Abrir en Cálculos" desde una restricción deja dicho de dónde se vino: el botón vuelve a esa pregunta.
+  const origen = useBorradores((s) => s.origen);
+  const volverA = onIrCon && origen && actual && origen.calculo === actual.node.name ? origen : null;
+  const preguntaOrigen = volverA ? porNombre(volverA.pregunta) : null;
+  const nombreOrigen = volverA ? (preguntaOrigen?.label ? etiquetaPlana(preguntaOrigen.label, etiquetaDe) : volverA.pregunta) : "";
   const guardada = actual?.node.calculation ?? "";
   // E17: una fórmula que el armador sabe reescribir idéntica se edita también con él.
   const intencionGuardada = useMemo(() => (guardada.trim() ? deFormula(guardada) : null), [guardada]);
@@ -148,6 +158,12 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
     >
       {actual ? (
         <>
+          {volverA && onIrCon ? (
+            <button type="button" className="xfp-boton piezas-volver" title={`Volver a la restricción de ${nombreOrigen}`}
+              onClick={() => { useBorradores.getState().fijarOrigen(null); onIrCon("restricciones", volverA.pregunta); }}>
+              <ArrowLeft size={14} aria-hidden="true" /><span>Volver a la restricción de {nombreOrigen}</span>
+            </button>
+          ) : null}
           <div className="xfp-encabezado">
             <span className="xfp-encabezado__ruta">
               <TypeIcon baseType={actual.enPregunta ? actual.node.typeInfo.base : "calculate"} boxed /> {actual.enPregunta ? "Pregunta con fórmula" : "Cálculo"}
@@ -192,6 +208,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                 enTexto={enTexto}
                 onTexto={setEnTexto}
                 onBorrador={alArmar}
+                onAbrirCalculo={onSeleccionar}
                 onCampo={(v) => { setEditando(true); onCampo(actual.node.rowIndex, "calculation", v); }}
                 editorTexto={<>
             {(actual.vacio || (editando && intencionGuardada)) && onArmar ? (

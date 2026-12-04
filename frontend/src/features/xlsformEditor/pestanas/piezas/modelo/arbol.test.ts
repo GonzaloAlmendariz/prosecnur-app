@@ -22,47 +22,68 @@ describe("huecos", () => {
       { ruta: ["items", 1], forma: "condicion" },
     ]);
     expect(huecos(crear("sumaDe", C)).map((h) => h.forma)).toEqual(["valor", "valor"]);
-    expect(huecos(crear("opcionN", C))).toEqual([]);
+    expect(huecos(crear("opcionN", C))).toEqual([{ ruta: ["lugar"], forma: "valor" }]);
     expect(huecos(crear("cuentaDonde", C))).toEqual([{ ruta: ["c"], forma: "condicion" }]);
     expect(huecos(null)).toEqual([]);
   });
 });
 
 describe("crear", () => {
-  it("en una fecha los extremos de está entre y el valor de la comparación arrancan como huecos", () => {
-    for (const n of ["fecha_nac", "inicio"]) {
-      const F = ctxR(n);
-      expect(crear("entre", F), n).toEqual({ k: "entre", a: { k: "resp" }, lo: null, hi: null });
-      expect(crear("cmp", F), n).toEqual({ k: "cmp", a: { k: "resp" }, op: ">", b: null });
-      expect(huecos(crear("entre", F)).map((h) => h.ruta), n).toEqual([["lo"], ["hi"]]);
+  // Brújula (Gonzalo, 2026-12-04): "eso está vacío hasta que yo no haga eso, no hay ni siquiera un cero".
+  it("una comparación nace vacía: sin sujeto, sin operador y sin cifra, en todo tipo y en un cálculo", () => {
+    for (const ctx of [R, ctxR("afiliacion"), ctxR("fecha_nac"), ctxR("pago_agua"), C]) {
+      const n = ctx.actual.nombre;
+      expect(crear("cmp", ctx), n).toEqual({ k: "cmp", a: null, op: undefined, b: null });
+      expect(crear("entre", ctx), n).toEqual({ k: "entre", a: null, lo: null, hi: null });
+      expect(huecos(crear("cmp", ctx)).map((h) => h.ruta), n).toEqual([["a"], ["b"]]);
+      expect(huecos(crear("entre", ctx)).map((h) => h.ruta), n).toEqual([["a"], ["lo"], ["hi"]]);
+      expect(aXlsform(crear("cmp", ctx), ctx), n).toEqual({ texto: "… … …", completa: false });
     }
   });
 
-  it("en números y textos conservan las cifras de arranque", () => {
-    for (const n of ["nota", "pago_agua", "afiliacion"]) {
-      const X = ctxR(n);
-      expect(crear("entre", X).lo, n).toEqual(num(1));
-      expect(crear("entre", X).hi, n).toEqual(num(10));
-      expect(crear("cmp", X).b, n).toEqual(num(0));
+  it("las piezas con sujeto lo dejan como hueco para arrastrar la respuesta", () => {
+    const T = ctxR("afiliacion");
+    for (const k of ["llena", "formato", "esEntero", "decimales", "largo", "dias"] as const) {
+      expect(crear(k, T).a, k).toBeNull();
     }
-    expect(crear("cmp", C).b).toEqual(num(0));
   });
 
-  it("en un número el sujeto es la respuesta; en un texto, cuántos caracteres tiene la respuesta (H1)", () => {
-    for (const n of ["nota", "pago_agua"]) {
-      expect(crear("entre", ctxR(n)).a, n).toEqual({ k: "resp" });
-      expect(crear("cmp", ctxR(n)).a, n).toEqual({ k: "resp" });
+  it("en opción múltiple la paleta no ofrece la respuesta: el sujeto de tiene respuesta nace puesto", () => {
+    expect(crear("llena", ctxR("servicios")).a).toEqual({ k: "resp" });
+  });
+
+  it("un número nace con el campo vacío y su escritura queda incompleta, sin 0 ni NaN", () => {
+    const n = crear("num", R);
+    expect(n).toEqual({ k: "num" });
+    expect("v" in n).toBe(true);
+    expect(aXlsform(n, R)).toEqual({ texto: "…", completa: false });
+  });
+
+  it("las cantidades de opciones, los decimales y el redondeo nacen sin cifra", () => {
+    const M = ctxR("servicios");
+    for (const k of ["exacto", "max", "min"] as const) {
+      expect(crear(k, M), k).toEqual({ k });
+      expect(aXlsform(crear(k, M), M), k).toEqual({ texto: "count-selected(.) " + { exacto: "=", max: "<=", min: ">=" }[k] + " …", completa: false });
     }
-    // `. >= 1 and . <= 10` en un texto da NaN y rechaza toda respuesta; `string-length(.)` es lo que se compara.
-    for (const n of ["afiliacion", "nombre_m", "hora_sale"]) {
-      const T = ctxR(n);
-      expect(crear("entre", T), n).toEqual({ k: "entre", a: { k: "largo", a: { k: "resp" } }, lo: num(1), hi: num(10) });
-      expect(crear("cmp", T), n).toEqual({ k: "cmp", a: { k: "largo", a: { k: "resp" } }, op: ">", b: num(0) });
-      expect(aXlsform(crear("entre", T), T).texto, n).toBe("string-length(.) >= 1 and string-length(.) <= 10");
-    }
-    // Las demás piezas con sujeto siguen arrancando con la respuesta.
-    expect(crear("llena", ctxR("afiliacion")).a).toEqual({ k: "resp" });
-    expect(crear("formato", ctxR("afiliacion")).a).toEqual({ k: "resp" });
+    expect(crear("decimales", ctxR("pago_agua")).n).toBeUndefined();
+    expect(aXlsform(crear("redondear", C), C)).toEqual({ texto: "round(…, …)", completa: false });
+    const lleno = poner(crear("redondear", C), ["a"], num(2.345));
+    expect(aXlsform(lleno, C).completa).toBe(false);
+    expect(aXlsform(poner(lleno, ["n"], 1), C)).toEqual({ texto: "round(2.345, 1)", completa: true });
+  });
+
+  it("los valores de arranque del prototipo ya no se siembran: si está vacía, los días entre y el lugar", () => {
+    expect(crear("primero", C)).toEqual({ k: "primero", a: null, b: null });
+    expect(crear("dias", ctxR("fecha_nac")).b).toBeNull();
+    expect(crear("opcionN", C).lugar).toBeNull();
+    expect(crear("enVuelta", C).lugar).toBeNull();
+  });
+
+  it("lo que entra completo por diseño no cambia: y, o, operar dos valores, una fecha escrita como", () => {
+    expect(crear("y", R)).toEqual({ k: "y", items: [null, null] });
+    expect(crear("o", R)).toEqual({ k: "o", items: [null, null] });
+    expect(crear("arit", C).aop).toBe("+");
+    expect(crear("fechaComo", C).ff).toBe("%Y");
   });
 });
 
@@ -114,7 +135,7 @@ describe("retirar", () => {
 
   it("quitar un requisito de dos cierra el hueco y deshace el grupo", () => {
     expect(retirar(dos, ["items", 1])).toEqual(crear("cmp", R));
-    expect(retirar(dos, ["items", 0])).toEqual({ k: "cmp", a: { k: "resp" }, op: "<=", b: num(300) });
+    expect(retirar(dos, ["items", 0])).toEqual({ k: "cmp", a: null, op: "<=", b: num(300) });
   });
 
   it("de tres quedan dos, en orden", () => {

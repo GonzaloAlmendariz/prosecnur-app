@@ -2,40 +2,44 @@
 // piezas/modelo/arbol.ts — crear piezas y moverlas dentro del árbol (inmutable)
 // =============================================================================
 // Port de `N`/`nuevaPieza`, `huecos`, `ubicar`/`colocar` y `retirar` del prototipo. Diferencias deliberadas:
-// - Brújula: una pieza nueva no trae preguntas, opciones, categorías ni textos elegidos (el prototipo traía los de su
-//   proyecto de práctica). Solo quedan los valores de arranque de un control: la cifra de un número, el operador
-//   de una comparación o de "operar dos valores", el formato de fecha, una parte de un dígito en "tiene la forma" y
-//   "hoy" como segundo extremo de "los días entre" (la batería 24 lo usa así). Las cifras de arranque de "está
-//   entre" y "es mayor, menor o igual que" solo van cuando el sujeto es la respuesta de una pregunta que no es fecha
-//   ni hora: en una fecha, 1, 10 o 0 no son un valor posible y los extremos arrancan como huecos. En una pregunta de
-//   texto el sujeto de esas dos es "cuántos caracteres tiene la respuesta" y las cifras se conservan: la respuesta
-//   cruda contra una cifra da NaN en XPath 1.0 y la regla rechazaría toda respuesta (la batería 7 lo arma así).
+// - Brújula: una pieza nueva entra vacía y el analista arma cada parte (Gonzalo, 2026-12-04: "eso está vacío hasta que
+//   yo no haga eso, no hay ni siquiera un cero"). No trae preguntas, opciones, categorías ni textos elegidos, ni
+//   sujeto ("la respuesta" se arrastra), ni cifra: "un número" nace con el campo vacío, las cantidades de opciones y
+//   de decimales también, y todo hueco de valor (el otro lado de una comparación, los extremos de "está entre", el
+//   lugar de "una de las opciones marcadas") queda como hueco para arrastrar un número, el año actual, una pregunta
+//   o un cálculo. Tampoco operador de comparación ni "hoy" como segundo extremo de "los días entre". Un campo de cifra
+//   vacío se crea con su clave en undefined: la clave dice que es un control de la pieza. Solo quedan
+//   los arranques que no afirman nada del dato: la operación de "operar dos valores", el formato de fecha, una parte
+//   de un dígito en "tiene la forma", las filas de equivalencias y los dos huecos de "y" y "o".
+//   Excepción: si la paleta no ofrece "la respuesta" (opción múltiple), el sujeto no se podría llenar y nace puesto.
 // - El árbol es inmutable: toda operación devuelve uno nuevo.
 // - `colocar` no conoce el modo: el aviso "esta pieza va dentro de una condición" en una restricción vacía lo da la
 //   interfaz antes de llamar.
 // =============================================================================
 
 import type { ClavePieza, ContextoArmador, Forma, Nodo, Ruta } from "../tipos";
-import { PIEZAS, TIPOS_FECHA } from "./catalogo";
+import { gruposDePaleta, PIEZAS } from "./catalogo";
 
-const num = (v: number): Nodo => ({ k: "num", v });
+/** Campo de cifra sin escribir: la clave queda declarada y el valor vacío (cuenta como por completar). */
+const SIN_CIFRA = undefined;
+/** "Un número" con el campo vacío, listo para teclear. */
+const numVacio = (): Nodo => ({ k: "num", v: SIN_CIFRA });
 
-/** Pieza nueva con sus valores iniciales (`nuevaPieza` del prototipo). */
+/** "La respuesta" está en la paleta de este contexto (en una restricción de opción múltiple no está). */
+const ofreceRespuesta = (ctx: ContextoArmador): boolean => gruposDePaleta(ctx).some((g) => g.piezas.includes("resp"));
+
+/** Pieza nueva, vacía: huecos sin pieza, cifras sin escribir y controles sin elegir (`nuevaPieza` del prototipo). */
 export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
-  // En una restricción el sujeto de partida es "la respuesta"; en un cálculo, un hueco.
-  const a: Nodo | null = ctx.modo === "restriccion" ? { k: "resp" } : null;
-  // Cifra de arranque de una comparación: un hueco si el sujeto es una fecha.
-  const cifra = (v: number): Nodo | null => (ctx.modo === "restriccion" && TIPOS_FECHA.has(ctx.actual.tipo) ? null : num(v));
-  // Sujeto de una comparación de orden: en una pregunta de texto, cuántos caracteres tiene la respuesta.
-  const sujetoOrden: Nodo | null = a && ctx.actual.tipo === "text" ? { k: "largo", a } : a;
+  // El sujeto se arrastra; solo nace puesto donde la paleta no deja ponerlo.
+  const a: Nodo | null = ctx.modo === "restriccion" && !ofreceRespuesta(ctx) ? { k: "resp" } : null;
   switch (k) {
     case "resp": case "hoy": case "anio": case "ahora": case "azar": case "uuid": case "vuelta":
       return { k };
     case "preg": return { k, id: "" };
-    case "num": return num(0);
+    case "num": return numVacio();
     case "txt": return { k, v: "" };
-    case "entre": return { k, a: sujetoOrden, lo: cifra(1), hi: cifra(10) };
-    case "cmp": return { k, a: sujetoOrden, op: ">", b: cifra(0) };
+    case "entre": return { k, a, lo: null, hi: null };
+    case "cmp": return { k, a, op: undefined, b: null };
     case "llena": case "largo": case "entero": case "comoNumero": case "unaVez": case "esEntero":
       return { k, a };
     case "formato": return { k, a, fmt: "propio", partes: [{ n: 1, cl: "dig" }] };
@@ -43,17 +47,15 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
       return { k, items: [null, null] };
     case "no": return { k, x: null };
     case "sola": return { k, ops: [] };
-    case "exacto": return { k, n: 1 };
-    case "max": return { k, n: 3 };
-    case "min": return { k, n: 1 };
+    case "exacto": case "max": case "min": return { k, n: SIN_CIFRA };
     case "distinta": case "sumaIgual": return { k, ps: [] };
     case "marcada": return { k, pm: null, opm: null };
     case "si": return { k, casos: [{ c: null, v: null }], sino: null };
     case "arit": return { k, a, aop: "+", b: null };
-    case "redondear": return { k, a, n: 0 };
-    case "primero": return { k, a, b: num(0) };
+    case "redondear": return { k, a, n: SIN_CIFRA };
+    case "primero": return { k, a, b: null };
     case "contar": return { k, pm: null };
-    case "opcionN": return { k, lugar: num(1), pm: null };
+    case "opcionN": return { k, lugar: null, pm: null };
     case "textoOp": return { k, pc: null, pm: null };
     case "sumaV": case "mayorV": case "menorV": return { k, pr: null };
     case "cuantasV": return { k, rep: null };
@@ -62,8 +64,8 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
     case "edad": return { k, pf: null };
     case "unir": case "minutos": return { k, a, b: null };
     case "juntarV": return { k, pr: null, sep: "" };
-    case "enVuelta": return { k, pr: null, lugar: num(1) };
-    case "dias": return { k, a, b: { k: "hoy" } };
+    case "enVuelta": return { k, pr: null, lugar: null };
+    case "dias": return { k, a, b: null };
     case "fechaComo": return { k, a, ff: "%Y" };
     case "tabla": return { k, tabla: "", col: "", clave: "", a };
     case "esOpcion": return { k, p1: null, ops: [] };
@@ -71,7 +73,7 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
     case "promedio": return { k, ps: [], eq: [{ ops: [], v: 0 }], resto: "no" };
     case "sumaP": return { k, ps: [], eq: [{ ops: [], v: 0 }], resto: "cero" };
     case "equivale": return { k, p1: null, eq: [{ ops: [], v: 0 }], resto: "no" };
-    case "decimales": return { k, a, n: 2 };
+    case "decimales": return { k, a, n: SIN_CIFRA };
     case "incluye": return { k, opcion: null };
   }
 }

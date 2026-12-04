@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { modelo } from "../modelo";
 import { ctxR } from "../modelo/pruebas/contexto";
 import type { Nodo } from "../tipos";
-import { AVISO_HORA, AVISO_ORDEN_TEXTO, AVISO_ORDEN_TEXTO_LARGO, NOTA_CIFRA_VACIADA, NOTA_CIFRAS_VACIADAS, avisoDeUnidades, colocarPieza } from "./operaciones";
+import {
+  AVISO_HORA, AVISO_ORDEN_TEXTO, AVISO_ORDEN_TEXTO_LARGO, NOTA_CIFRA_VACIADA, NOTA_CIFRAS_VACIADAS, avisoDeUnidades, colocarPieza,
+  eleccionesPendientes, faltantes, selectorDeEleccion,
+} from "./operaciones";
 import type { ContextoArmador } from "../tipos";
 import { ctxC } from "../modelo/pruebas/contexto";
 
@@ -14,10 +17,21 @@ const num = (v: number): Nodo => ({ k: "num", v });
 describe("colocarPieza y las comparaciones de orden contra un texto", () => {
   const base = { modo: "restriccion" as const, exigir: false, ctx: texto };
 
-  it("soltar está entre en un texto deja cuántos caracteres tiene como sujeto y se coloca", () => {
+  it("está entre en un texto nace vacío; la respuesta arrastrada a su sujeto avisa de cuántos caracteres tiene", () => {
     const r = colocarPieza(modelo, { ...base, raices: {}, sel: null, pieza: modelo.crear("entre", texto) });
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(modelo.aXlsform(r.raices.regla ?? null, texto).texto).toBe("string-length(.) >= 1 and string-length(.) <= 10");
+    expect(r.ok && r.raices.regla).toEqual({ k: "entre", a: null, lo: null, hi: null });
+    if (!r.ok) return;
+    // "Está entre" siempre ordena: la respuesta de un texto se rechaza aunque los extremos sigan vacíos.
+    expect(colocarPieza(modelo, { ...base, raices: r.raices, sel: ["regla", "a"], pieza: modelo.crear("resp", texto) }))
+      .toEqual({ ok: false, aviso: AVISO_ORDEN_TEXTO_LARGO });
+    // Con "cuántos caracteres tiene" la respuesta como sujeto, las cifras entran.
+    let raices = { regla: { k: "entre", a: { k: "largo", a: resp }, lo: null, hi: null } as Nodo };
+    for (const [lado, v] of [["lo", 2], ["hi", 40]] as const) {
+      const p = colocarPieza(modelo, { ...base, raices, sel: ["regla", lado], pieza: num(v) });
+      expect(p.ok, lado).toBe(true);
+      if (p.ok) raices = { regla: p.raices.regla ?? null } as typeof raices;
+    }
+    expect(modelo.aXlsform(raices.regla, texto).texto).toBe("string-length(.) >= 2 and string-length(.) <= 40");
   });
 
   it("no deja poner la respuesta de un texto contra una cifra", () => {
@@ -25,9 +39,25 @@ describe("colocarPieza y las comparaciones de orden contra un texto", () => {
     const r = colocarPieza(modelo, { ...base, raices, sel: ["regla", "a"], pieza: modelo.crear("resp", texto) });
     expect(r).toEqual({ ok: false, aviso: AVISO_ORDEN_TEXTO_LARGO });
     // Reemplazar cuántos caracteres tiene por la respuesta tampoco.
-    const conLargo = { regla: modelo.crear("cmp", texto) };
+    const conLargo = { regla: { k: "cmp", a: { k: "largo", a: resp }, op: ">", b: num(0) } as Nodo };
     const r2 = colocarPieza(modelo, { ...base, raices: conLargo, sel: ["regla", "a"], pieza: resp });
     expect(r2).toEqual({ ok: false, aviso: AVISO_ORDEN_TEXTO_LARGO });
+  });
+
+  it("la respuesta de un texto arrastrada al sujeto vacío de es mayor que recibe el aviso de cuántos caracteres tiene", () => {
+    const vacia = modelo.crear("cmp", texto);
+    expect(vacia).toEqual({ k: "cmp", a: null, op: undefined, b: null });
+    // El analista elige "es mayor que" y luego arrastra la respuesta.
+    const conOp = { regla: { ...vacia, op: ">" } as Nodo };
+    expect(colocarPieza(modelo, { ...base, raices: conOp, sel: ["regla", "a"], pieza: modelo.crear("resp", texto) }))
+      .toEqual({ ok: false, aviso: AVISO_ORDEN_TEXTO_LARGO });
+    // Con el operador sin elegir, la respuesta entra; elegir después "es mayor que" da el mismo aviso.
+    const r = colocarPieza(modelo, { ...base, raices: { regla: vacia }, sel: ["regla", "a"], pieza: modelo.crear("resp", texto) });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(avisoDeUnidades(r.raices, { regla: { ...r.raices.regla!, op: ">" } }, texto)).toBe(AVISO_ORDEN_TEXTO_LARGO);
+    // Por igual sí se compara.
+    expect(avisoDeUnidades(r.raices, { regla: { ...r.raices.regla!, op: "=" } }, texto)).toBeNull();
   });
 
   it("no deja poner un texto fijo en un extremo de está entre", () => {
@@ -78,8 +108,9 @@ describe("avisoDeUnidades", () => {
   it("una hora puesta frente a una cifra vacía la cifra y la deja como hueco elegido (hallazgo 1)", () => {
     const calc: ContextoArmador = { ...ctxC(), preguntas: [...ctxC().preguntas, ...hora.preguntas.filter((p) => p.tipo === "time"), hora.actual] };
     const args = { modo: "calculo" as const, exigir: false, ctx: calc };
-    // Cálculo: "es mayor que" nace con 0; la hora en el primer hueco deja el segundo vacío y elegido.
-    const r = colocarPieza(modelo, { ...args, raices: { expr: modelo.crear("cmp", calc) }, sel: ["expr", "a"], pieza: modelo.crearPregunta("hora_fin") });
+    // Cálculo: "es mayor que" con un 0 que puso el analista; la hora en el primer hueco deja el segundo vacío y elegido.
+    const conCero: Nodo = { ...modelo.crear("cmp", calc), op: ">", b: num(0) };
+    const r = colocarPieza(modelo, { ...args, raices: { expr: conCero }, sel: ["expr", "a"], pieza: modelo.crearPregunta("hora_fin") });
     expect(r).toEqual({
       ok: true, raices: { expr: { k: "cmp", a: { k: "preg", id: "hora_fin" }, op: ">", b: null } }, destino: ["expr", "a"], siguiente: ["expr", "b"],
       nota: NOTA_CIFRA_VACIADA,
@@ -87,7 +118,8 @@ describe("avisoDeUnidades", () => {
     // "Se exige solo cuando" de una restricción numérica: la respuesta reemplazada por una hora, igual.
     const n = ctxR("nota");
     const R: ContextoArmador = { ...n, preguntas: [...n.preguntas, ...hora.preguntas.filter((p) => p.tipo === "time")] };
-    const r2 = colocarPieza(modelo, { modo: "restriccion", exigir: true, ctx: R, raices: { regla: null, cuando: modelo.crear("entre", R) }, sel: ["cuando", "a"], pieza: modelo.crearPregunta("hora_ini") });
+    const entre: Nodo = { ...modelo.crear("entre", R), a: resp, lo: num(1), hi: num(10) };
+    const r2 = colocarPieza(modelo, { modo: "restriccion", exigir: true, ctx: R, raices: { regla: null, cuando: entre }, sel: ["cuando", "a"], pieza: modelo.crearPregunta("hora_ini") });
     expect(r2.ok && r2.raices.cuando).toEqual({ k: "entre", a: { k: "preg", id: "hora_ini" }, lo: null, hi: null });
     // Los dos extremos de "está entre": la nota concuerda en plural.
     expect(r2.ok && r2.nota).toBe(NOTA_CIFRAS_VACIADAS);
@@ -113,5 +145,40 @@ describe("avisoDeUnidades", () => {
     // En la restricción de una pregunta de texto sí, porque se mide la respuesta.
     const rt = { regla: { k: "cmp", a: resp, op: "=", b: num(3) } as Nodo };
     expect(avisoDeUnidades(rt, { regla: { ...rt.regla!, op: ">" } }, texto)).toBe(AVISO_ORDEN_TEXTO_LARGO);
+  });
+});
+
+describe("lo que falta por completar cuenta las cifras sin escribir y el operador sin elegir", () => {
+  const n = ctxR("nota");
+
+  it("una comparación recién puesta: dos huecos y el operador", () => {
+    const raices = { regla: modelo.crear("cmp", n) };
+    expect(faltantes(modelo, raices, "restriccion", false)).toBe(3);
+    expect(eleccionesPendientes(modelo, raices, "restriccion")).toEqual([["regla", "op"]]);
+  });
+
+  it("un número sin cifra cuenta como por completar hasta que se escribe", () => {
+    const sinCifra = { regla: { k: "cmp", a: resp, op: ">", b: modelo.crear("num", n) } as Nodo };
+    expect(faltantes(modelo, sinCifra, "restriccion", false)).toBe(1);
+    expect(eleccionesPendientes(modelo, sinCifra, "restriccion")).toEqual([["regla", "b", "v"]]);
+    expect(modelo.aXlsform(sinCifra.regla, n).completa).toBe(false);
+    const escrita = { regla: { ...sinCifra.regla, b: num(0) } as Nodo };
+    expect(faltantes(modelo, escrita, "restriccion", false)).toBe(0);
+    expect(modelo.aXlsform(escrita.regla, n)).toEqual({ texto: ". > 0", completa: true });
+  });
+
+  it("las cantidades de opciones, los decimales y el redondeo sin cifra también cuentan", () => {
+    const m = ctxR("servicios");
+    for (const k of ["exacto", "max", "min"] as const) {
+      expect(eleccionesPendientes(modelo, { regla: modelo.crear(k, m) }, "restriccion"), k).toEqual([["regla", "n"]]);
+    }
+    const p = ctxR("pago_agua");
+    expect(eleccionesPendientes(modelo, { regla: { ...modelo.crear("decimales", p), a: resp } }, "restriccion")).toEqual([["regla", "n"]]);
+    expect(eleccionesPendientes(modelo, { expr: { ...modelo.crear("redondear", ctxC()), a: num(1) } }, "calculo")).toEqual([["expr", "n"]]);
+    expect(eleccionesPendientes(modelo, { expr: { k: "redondear", a: num(1), n: 0 } }, "calculo")).toEqual([]);
+  });
+
+  it("ir al primero encuentra el campo de la cifra", () => {
+    expect(selectorDeEleccion(["regla", "b", "v"])).toContain('[data-cifra="regla.b.v"]');
   });
 });

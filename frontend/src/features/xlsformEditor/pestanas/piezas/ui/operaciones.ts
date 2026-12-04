@@ -27,8 +27,16 @@ export function huecosDe(m: ApiModelo, raices: Raices, modo: ModoArmador, exigir
 const TEXTO_REQUERIDO: Partial<Record<ClavePieza, string[]>> = { tabla: ["col", "tabla", "clave"] };
 
 const sinElegir = (v: unknown): boolean => v == null || v === "" || (Array.isArray(v) && v.length === 0);
+/** Una cifra de la pieza sin escribir: "un número" recién puesto, la cantidad de opciones, los decimales. */
+const sinCifra = (v: unknown): boolean => typeof v !== "number" || !Number.isFinite(v);
 const esPieza = (m: ApiModelo, v: unknown): v is Nodo =>
   !!v && typeof v === "object" && !Array.isArray(v) && typeof (v as { k?: unknown }).k === "string" && (v as Nodo).k in m.PIEZAS;
+
+/** Campos de cifra de una pieza (`#` en su frase). */
+function camposDeCifra(m: ApiModelo, n: Nodo): string[] {
+  const sp = m.PIEZAS[n.k];
+  return sp.pila || sp.lista || sp.eqv || sp.casos ? [] : sp.plantilla.filter((t) => t[0] === "#").map((t) => t.slice(1));
+}
 
 /** Campos de elección de una pieza: los desplegables de su frase y, en las equivalencias, la pregunta de la cabecera. */
 function camposDeEleccion(m: ApiModelo, n: Nodo): string[] {
@@ -39,15 +47,17 @@ function camposDeEleccion(m: ApiModelo, n: Nodo): string[] {
 }
 
 /**
- * Elecciones sin hacer dentro de un árbol: un desplegable en "Elegir" (pregunta, opción, repetición), un selector de
- * varias sin ninguna, una fila de equivalencias sin categorías o un texto de tabla externa vacío. Con cualquiera de
- * ellas la expresión queda incompleta igual que con un hueco. La ruta es la del control (`[...pieza, campo]`).
+ * Elecciones sin hacer dentro de un árbol: un desplegable en "Elegir" (pregunta, opción, repetición, operador), un
+ * selector de varias sin ninguna, una fila de equivalencias sin categorías, un texto de tabla externa vacío o una cifra
+ * sin escribir. Con cualquiera de ellas la expresión queda incompleta igual que con un hueco. La ruta es la del control
+ * (`[...pieza, campo]`).
  */
 export function eleccionesDe(m: ApiModelo, raiz: Nodo | null | undefined, base: Ruta): Ruta[] {
   if (!esPieza(m, raiz)) return [];
   const acc: Ruta[] = [];
   const campo = (k: string): unknown => (raiz as unknown as Record<string, unknown>)[k];
   for (const k of camposDeEleccion(m, raiz)) if (sinElegir(campo(k))) acc.push([...base, k]);
+  for (const k of camposDeCifra(m, raiz)) if (sinCifra(campo(k))) acc.push([...base, k]);
   if (m.PIEZAS[raiz.k].eqv) (raiz.eq ?? []).forEach((e, i) => { if (!e.ops.length) acc.push([...base, "eq", i, "ops"]); });
   // Piezas hijas: en un campo, en una lista (items) o dentro de una fila (casos: c y v).
   for (const [k, v] of Object.entries(raiz)) {
@@ -79,13 +89,13 @@ export function faltantes(m: ApiModelo, raices: Raices, modo: ModoArmador, exigi
   return huecosDe(m, raices, modo, exigir).length + eleccionesPendientes(m, raices, modo).length;
 }
 
-/** Selector CSS del control de una elección: desplegable simple, de varias o texto libre. */
+/** Selector CSS del control de una elección: desplegable simple, de varias, texto libre o cifra. */
 export function selectorDeEleccion(ruta: Ruta): string {
   const c = claveDe(ruta);
-  return `[data-dd="${c}"], [data-multi="${c}"], [data-texto="${c}"]`;
+  return `[data-dd="${c}"], [data-multi="${c}"], [data-texto="${c}"], [data-cifra="${c}"]`;
 }
 
-/** Resultado de colocar. `nota` avisa de algo que cambió además de la pieza puesta (una cifra que quedó como hueco). */
+/** Resultado de colocar. `nota` avisa de algo que cambió además de la pieza puesta (un número que quedó como hueco). */
 export type Colocacion =
   | { ok: true; raices: Raices; destino: Ruta; siguiente: Ruta | null; nota?: string }
   | { ok: false; aviso: string };
@@ -143,10 +153,11 @@ export const NOTA_CIFRAS_VACIADAS = "Los dos extremos quedaron vacíos: una hora
 
 /**
  * Revisa una pieza ya puesta en `destino` (por clic o por arrastre: un solo camino). Si arma una comparación nueva que
- * mezcla unidades, la rechaza con su aviso. Una hora puesta a un lado de una comparación de orden con una cifra al
- * otro no se rechaza: la cifra no puede valer contra una hora, así que queda como hueco (elegido como siguiente) para
- * la otra hora y la nota lo dice. Se avisa siempre, también cuando la cifra era la de arranque de la pieza: el árbol
- * no guarda si el analista la tocó.
+ * mezcla unidades, la rechaza con su aviso. Una hora puesta a un lado de una comparación de orden con un número al
+ * otro no se rechaza: el número no puede valer contra una hora, así que queda como hueco (elegido como siguiente) para
+ * la otra hora y la nota lo dice. Las piezas nacen sin cifra, así que ese número lo puso el analista o venía en una
+ * regla abierta. Con el sujeto vacío, poner "la respuesta" de una pregunta de texto en una comparación de orden pasa
+ * por aquí y recibe el aviso de "cuántos caracteres tiene".
  */
 export function revisarColocacion(
   antes: Raices, despues: Raices, destino: Ruta, pieza: Nodo, ctx: ContextoArmador, siguiente: Ruta | null = null,

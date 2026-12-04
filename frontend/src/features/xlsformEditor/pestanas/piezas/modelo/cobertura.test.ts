@@ -146,12 +146,12 @@ describe("6. solo esa opción con la cuenta primero", () => {
     const S = ctxR("servicios");
     const t = "not(count-selected(.) > 1 and selected(., 'ninguno'))";
     expect(leerRestriccion(t, S)?.regla?.k).toBe("sola");
-    expect(restriccion(t, S)).toBe('"Ninguno de los anteriores" no se marca junto con otras');
+    expect(restriccion(t, S)).toBe('en la respuesta, "Ninguno de los anteriores" no se marca junto con otras');
   });
 
   it("dos opciones entre paréntesis", () => {
     expect(restriccion("not(count-selected(.) > 1 and (selected(., 'nosabe') or selected(., 'noopina')))", ctxR("servicios"))).toBe(
-      '"No sabe" o "No opina" no se marcan junto con otras',
+      'en la respuesta, "No sabe" o "No opina" no se marcan junto con otras',
     );
   });
 });

@@ -20,6 +20,14 @@ describe("ordenContraTexto", () => {
     expect(ordenContraTexto({ k: "y", items: [{ k: "cmp", a: resp, op: "<", b: num(3) }, null] }, texto)).toBe(1);
   });
 
+  it("la respuesta de un texto en un orden falla aunque el otro lado siga vacío (las comparaciones nacen sin cifra)", () => {
+    expect(ordenContraTexto({ k: "cmp", a: resp, op: ">", b: null }, texto)).toBe(1);
+    expect(ordenContraTexto({ k: "entre", a: resp, lo: null, hi: null }, texto)).toBe(2);
+    expect(ordenContraTexto({ k: "cmp", a: null, op: "<", b: txt("a") }, ctxC())).toBe(1);
+    // En un número, la respuesta sola en un orden no falla.
+    expect(ordenContraTexto({ k: "cmp", a: resp, op: ">", b: null }, numero)).toBe(0);
+  });
+
   it("cuántos caracteres tiene la respuesta se compara sin problema", () => {
     expect(ordenContraTexto({ k: "entre", a: largo, lo: num(1), hi: num(10) }, texto)).toBe(0);
     expect(ordenContraTexto({ k: "cmp", a: largo, op: ">", b: num(0) }, texto)).toBe(0);
@@ -34,7 +42,9 @@ describe("ordenContraTexto", () => {
   it("la igualdad y los huecos vacíos no cuentan; un número contra una cifra tampoco", () => {
     expect(ordenContraTexto({ k: "cmp", a: resp, op: "=", b: txt("x") }, texto)).toBe(0);
     expect(ordenContraTexto({ k: "cmp", a: resp, op: "!=", b: num(0) }, texto)).toBe(0);
-    expect(ordenContraTexto({ k: "entre", a: resp, lo: null, hi: null }, texto)).toBe(0);
+    expect(ordenContraTexto({ k: "entre", a: null, lo: null, hi: null }, texto)).toBe(0);
+    expect(ordenContraTexto({ k: "cmp", a: resp, op: undefined, b: null }, texto)).toBe(0);
+    expect(ordenContraTexto({ k: "entre", a: largo, lo: null, hi: null }, texto)).toBe(0);
     expect(ordenContraTexto({ k: "entre", a: resp, lo: num(0), hi: num(10) }, numero)).toBe(0);
     expect(ordenContraTexto(null, texto)).toBe(0);
   });
@@ -64,6 +74,11 @@ describe("fallasDeUnidad: una hora solo con otra hora", () => {
     }
     expect(fallasDeUnidad(vacia("=", resp), hora)).toEqual({ texto: 0, hora: 0 });
     expect(fallasDeUnidad({ k: "cmp", a: resp, op: "=", b: num(8) }, hora)).toEqual({ texto: 0, hora: 0 });
+  });
+
+  it("una hora con el otro lado vacío todavía no falla: puede llegar otra hora", () => {
+    expect(fallasDeUnidad({ k: "cmp", a: resp, op: ">", b: null }, hora)).toEqual({ texto: 0, hora: 0 });
+    expect(fallasDeUnidad({ k: "entre", a: null, lo: ini, hi: null }, hora)).toEqual({ texto: 0, hora: 0 });
   });
 
   it("una cifra o una pregunta que no es hora, sí", () => {

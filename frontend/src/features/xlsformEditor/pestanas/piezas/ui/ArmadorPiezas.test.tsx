@@ -7,7 +7,7 @@ import { ArmadorPiezas } from "./ArmadorPiezas";
 import { ctxCalculo, ctxNumero, ctxVarias, modeloFalso } from "./__fixtures__/modeloFalso";
 import { AVISO_ORDEN_TEXTO_LARGO } from "./operaciones";
 import { modelo as modeloReal } from "../modelo";
-import { ctxC } from "../modelo/pruebas/contexto";
+import { ctxC, ctxR } from "../modelo/pruebas/contexto";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -134,6 +134,22 @@ describe("ArmadorPiezas", () => {
     expect(document.querySelector('[role="listbox"]')).toBeNull();
     expect(q('[data-multi="regla.ops"]').textContent).toBe("Ninguno de los anteriores o No sabe");
     expect(q('[data-camino="regla"]').textContent).toContain("no se marcan junto con otras");
+  });
+
+  test("las piezas de cantidad dicen en la respuesta y el verbo concuerda con los puntos", () => {
+    const Arnes = ({ inicial }: { inicial: Restriccion }) => {
+      const [v, setV] = useState(inicial);
+      return <ArmadorPiezas modelo={modeloReal} ctx={ctxR("servicios")} modo="restriccion" valor={v} onCambio={(x) => setV(x as Restriccion)} />;
+    };
+    montar(<Arnes inicial={{ regla: { k: "max", n: 1 }, cuando: null }} />);
+    const regla = () => q('[data-camino="regla"]').textContent?.replace(/\s+/g, " ") ?? "";
+    expect(regla()).toContain("en la respuesta se marca como máximo");
+    expect(regla()).toContain("1 opción");
+    clic(boton("3 opciones"));
+    expect(regla()).toContain("en la respuesta se marcan como máximo");
+    expect(regla()).toContain("3 opciones");
+    montar(<Arnes key="sola" inicial={{ regla: { k: "sola", ops: ["ninguno"] }, cuando: null }} />);
+    expect(regla()).toMatch(/^en la respuesta,.*no se marca junto con otras/);
   });
 
   test("con tres elegidas el selector resume y su nombre accesible y su título traen la lista completa", () => {
@@ -372,10 +388,12 @@ describe("ArmadorPiezas", () => {
     expect(q('[data-hueco="expr.a"]').getAttribute("aria-pressed")).toBe("true");
     if (!document.querySelector('[data-pieza="preg:hora_fin"]')) clic(q("[data-paleta] .ver-mas"));
     clic(q('[data-pieza="preg:hora_fin"]'));
-    // La cifra de arranque no bloquea: queda como hueco elegido para la otra hora.
-    expect(ultimo).toEqual({ k: "cmp", a: { k: "preg", id: "hora_fin" }, op: ">", b: null });
-    expect(q('[data-hueco="expr.b"]').getAttribute("aria-pressed")).toBe("true");
+    // La comparación nace vacía: el operador lo elige el analista.
+    expect(ultimo).toEqual({ k: "cmp", a: { k: "preg", id: "hora_fin" }, op: undefined, b: null });
+    clic(q('[data-hueco="expr.b"]'));
     clic(q('[data-pieza="preg:hora_ini"]'));
+    clic(q('[data-dd="expr.op"]'));
+    clic(Array.from(document.querySelectorAll('[role="option"]')).find((o) => o.textContent?.startsWith("es mayor que")) as HTMLElement);
     expect(modeloReal.aXlsform(ultimo as Nodo, calc)).toMatchObject({ texto: "${hora_fin} > ${hora_ini}", completa: true });
   });
 

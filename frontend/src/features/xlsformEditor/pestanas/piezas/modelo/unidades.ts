@@ -6,7 +6,9 @@
 //   número: un texto que no es una cifra da NaN y la regla rechaza toda respuesta. Cuenta un texto fijo, en cualquier
 //   tipo, y la respuesta de una pregunta de texto (ahí se compara cuántos caracteres tiene). Es la misma decisión que
 //   deja fuera "un texto" de la paleta de una fecha, una hora o un número (`gruposDePaleta`). La igualdad no
-//   convierte: comparar un texto con otro valor por igual o distinto es válido.
+//   convierte: comparar un texto con otro valor por igual o distinto es válido. El texto falla aunque el otro lado
+//   siga vacío: las comparaciones nacen sin sujeto ni cifra (2026-12-04), y al arrastrar "la respuesta" de una
+//   pregunta de texto a "es mayor que" el aviso tiene que salir ahí, no cuando llegue el número.
 // - Una hora ordenada contra lo que no es una hora. "Es mayor que", "es menor que" y "está entre" con una hora a un
 //   lado solo valen con otra hora al otro: la respuesta de una pregunta de hora u otra pregunta de hora ("la hora de
 //   fin es posterior a la de inicio", `. > ${hora_ini}`). No hay pieza para escribir una hora fija, y una cifra o un
@@ -37,17 +39,25 @@ function esNodo(x: unknown): x is Nodo {
   return !!x && typeof x === "object" && !Array.isArray(x) && typeof (x as { k?: unknown }).k === "string";
 }
 
-/** Pares (sujeto, otro lado) de una comparación, con los dos lados puestos, y si la comparación es de orden. */
-function pares(n: Nodo): { a: Nodo; b: Nodo; orden: boolean }[] {
-  const par = (a: Nodo | null | undefined, b: Nodo | null | undefined, orden: boolean) => (a && b ? [{ a, b, orden }] : []);
+/**
+ * Pares (sujeto, otro lado) de una comparación de los que hay al menos un lado puesto, y si la comparación es de orden.
+ * Un lado sin pieza queda null.
+ */
+type Par = { a: Nodo | null; b: Nodo | null; orden: boolean };
+function pares(n: Nodo): Par[] {
+  const par = (a: Nodo | null | undefined, b: Nodo | null | undefined, orden: boolean): Par[] =>
+    (a || b ? [{ a: a ?? null, b: b ?? null, orden }] : []);
   if (n.k === "entre") return [...par(n.a, n.lo, true), ...par(n.a, n.hi, true)];
   if (n.k === "cmp") return par(n.a, n.b, ORDEN.has(n.op ?? ""));
   return [];
 }
 
-function fallaDe(p: { a: Nodo; b: Nodo; orden: boolean }, ctx: ContextoArmador): FallaUnidad | null {
-  if (p.orden && (esTexto(p.a, ctx) || esTexto(p.b, ctx))) return "texto";
-  if (p.orden && esHora(p.a, ctx) !== esHora(p.b, ctx)) return "hora";
+function fallaDe(p: Par, ctx: ContextoArmador): FallaUnidad | null {
+  if (!p.orden) return null;
+  // Un texto en un orden falla solo, con el otro lado vacío o puesto.
+  if ((p.a && esTexto(p.a, ctx)) || (p.b && esTexto(p.b, ctx))) return "texto";
+  // Una hora necesita ver el otro lado: con un hueco enfrente todavía puede llegar otra hora.
+  if (p.a && p.b && esHora(p.a, ctx) !== esHora(p.b, ctx)) return "hora";
   return null;
 }
 

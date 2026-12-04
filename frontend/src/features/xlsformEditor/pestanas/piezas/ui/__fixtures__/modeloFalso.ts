@@ -23,7 +23,7 @@ const PROPIAS: Partial<Record<ClavePieza, SpecPieza>> = {
   y: spec("condicion", "unir", [], "se cumplen todas", { pila: true }),
   o: spec("condicion", "unir", [], "se cumple alguna", { pila: true }),
   si: spec("valor", "decidir", [], "según el caso", { casos: true }),
-  sola: spec("condicion", "opciones", ["@ops", "%sola"], "no se marcan junto con otras", { sinonimos: "ninguno no sabe" }),
+  sola: spec("condicion", "opciones", ["en la respuesta,", "@ops", "%sola"], "no se marcan junto con otras", { sinonimos: "ninguno no sabe" }),
 };
 const PIEZAS = Object.fromEntries(CLAVES.map((k) => [k, PROPIAS[k] ?? spec("valor", "valor", [k], k)])) as Record<ClavePieza, SpecPieza>;
 

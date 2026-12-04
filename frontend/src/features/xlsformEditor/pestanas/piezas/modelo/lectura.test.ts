@@ -24,8 +24,12 @@ describe("leer", () => {
     expect(leer({ k: "redondear", a: P("peso"), n: 2 }, C)).toBe('redondear "Peso (kg)" a 2 decimales');
     expect(leer({ k: "redondear", a: P("peso"), n: 0 }, C)).toBe('redondear "Peso (kg)" a 0 decimales');
     const R = ctxR("servicios");
-    expect(leer({ k: "exacto", n: 1 }, R)).toBe("marca exactamente 1 opción");
-    expect(leer({ k: "max", n: 3 }, R)).toBe("marca como máximo 3 opciones");
+    expect(leer({ k: "exacto", n: 1 }, R)).toBe("en la respuesta se marca exactamente 1 opción");
+    expect(leer({ k: "exacto", n: 3 }, R)).toBe("en la respuesta se marcan exactamente 3 opciones");
+    expect(leer({ k: "max", n: 3 }, R)).toBe("en la respuesta se marcan como máximo 3 opciones");
+    expect(leer({ k: "max", n: 1 }, R)).toBe("en la respuesta se marca como máximo 1 opción");
+    expect(leer({ k: "min", n: 1 }, R)).toBe("en la respuesta se marca al menos 1 opción");
+    expect(leer({ k: "min", n: 2 }, R)).toBe("en la respuesta se marcan al menos 2 opciones");
     expect(leer({ k: "decimales", a: resp, n: 1 }, ctxR("pago_agua"))).toBe("la respuesta tiene como máximo 1 decimal");
   });
 
@@ -87,7 +91,7 @@ describe("leer", () => {
     expect(leer({ k: "entre", a: resp, lo: num(0), hi: num(10) }, R)).toBe("la respuesta está entre 0 y 10");
     expect(leer({ k: "cmp", a: resp, op: "<=", b: { k: "anio" } }, R)).toBe("la respuesta es menor o igual que el año actual");
     const S = ctxR("servicios");
-    expect(leer({ k: "sola", ops: ["ninguno"] }, S)).toBe('"Ninguno de los anteriores" no se marca junto con otras');
+    expect(leer({ k: "sola", ops: ["ninguno"] }, S)).toBe('en la respuesta, "Ninguno de los anteriores" no se marca junto con otras');
     expect(leer({ k: "distinta", ps: ["prio_1", "prio_2"] }, ctxR("prio_3"))).toBe(
       'la respuesta es distinta de "Primera prioridad para el distrito" y "Segunda prioridad para el distrito"',
     );
@@ -128,7 +132,7 @@ describe("leer, rótulos y enunciados citados", () => {
   it("punto 1: todo rótulo de opción va entre comillas", () => {
     expect(leer({ k: "cmp", a: P("conf_1"), op: "!=", b: txt("99") }, C)).toBe(`${q} no es "No sabe"`);
     expect(leer({ k: "esOpcion", p1: "conf_1", ops: ["5", "4"] }, C)).toBe(`${q} es "De acuerdo" o "Muy de acuerdo"`);
-    expect(leer({ k: "sola", ops: ["nosabe", "noopina"] }, S)).toBe('"No sabe" o "No opina" no se marcan junto con otras');
+    expect(leer({ k: "sola", ops: ["nosabe", "noopina"] }, S)).toBe('en la respuesta, "No sabe" o "No opina" no se marcan junto con otras');
     expect(leer({ k: "incluye", opcion: "agua" }, S)).toBe('la respuesta incluye "Agua"');
     expect(leer({ k: "marcada", pm: "servicios", opm: "luz" }, C)).toBe('en "¿Con qué servicios cuenta la vivienda?" se marcó "Luz"');
     expect(leer({ k: "contarEn", ps: ["conf_1", "conf_2"], ops: ["5"] }, C)).toMatch(/tienen "Muy de acuerdo"$/);
@@ -136,7 +140,7 @@ describe("leer, rótulos y enunciados citados", () => {
       `el puntaje de ${q}, donde "De acuerdo" o "Muy de acuerdo" vale 1; las demás respuestas valen 0`,
     );
     // Una opción que ya no está en la lista se cita por su código, también entre comillas.
-    expect(leer({ k: "sola", ops: ["ninguno", "zz"] }, S)).toBe('"Ninguno de los anteriores" o "zz" no se marcan junto con otras');
+    expect(leer({ k: "sola", ops: ["ninguno", "zz"] }, S)).toBe('en la respuesta, "Ninguno de los anteriores" o "zz" no se marcan junto con otras');
   });
 
   it("punto 1: un rótulo con saltos de línea se cita en una sola línea", () => {
@@ -220,7 +224,19 @@ describe("leer, repeticiones que se nombran una vez", () => {
 
   it("varias opciones que no se marcan con otras, seguidas, se leen juntas", () => {
     const n: Nodo = { k: "y", items: [{ k: "sola", ops: ["nosabe"] }, { k: "sola", ops: ["noopina"] }, { k: "max", n: 3 }] };
-    expect(leer(n, ctxR("servicios"))).toBe('"No sabe" o "No opina" no se marcan junto con otras y marca como máximo 3 opciones');
+    expect(leer(n, ctxR("servicios"))).toBe(
+      'en la respuesta, "No sabe" o "No opina" no se marcan junto con otras y se marcan como máximo 3 opciones',
+    );
+  });
+
+  it("las piezas de cantidad nombran en la respuesta una vez y no se mezclan con la respuesta como sujeto", () => {
+    const S = ctxR("servicios");
+    expect(leer({ k: "y", items: [{ k: "min", n: 1 }, { k: "max", n: 3 }] }, S)).toBe(
+      "en la respuesta se marca al menos 1 opción y se marcan como máximo 3 opciones",
+    );
+    expect(leer({ k: "y", items: [{ k: "incluye", opcion: "agua" }, { k: "max", n: 3 }] }, S)).toBe(
+      'la respuesta incluye "Agua" y en la respuesta se marcan como máximo 3 opciones',
+    );
   });
 
   it("la vuelta que indica otra pregunta", () => {
@@ -264,7 +280,7 @@ describe("leer, identidad del sujeto y recortes seguros", () => {
       ...ctxR("servicios"),
       opcionesDe: () => [{ nombre: "1", rotulo: `${base}de la tarde` }, { nombre: "2", rotulo: `${base}de la noche` }],
     };
-    expect(leer({ k: "sola", ops: ["1", "2"] }, R)).toBe(`"${base}de la tarde" o "${base}de la noche" no se marcan junto con otras`);
+    expect(leer({ k: "sola", ops: ["1", "2"] }, R)).toBe(`en la respuesta, "${base}de la tarde" o "${base}de la noche" no se marcan junto con otras`);
   });
 
   it("un enunciado recortado no deja una comilla interna abierta", () => {

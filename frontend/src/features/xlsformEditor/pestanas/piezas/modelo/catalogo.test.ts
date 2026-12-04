@@ -190,9 +190,9 @@ describe("paleta por modo y tipo de pregunta", () => {
     // Con la pregunta actual como única hora, no cuenta como otra.
     const sola: ContextoArmador = { ...hora, preguntas: base.preguntas };
     expect(claves(sola)).not.toContain("cmp");
-    // El sujeto de la comparación es la respuesta y el otro lado arranca como hueco.
-    expect(crear("cmp", hora)).toEqual({ k: "cmp", a: { k: "resp" }, op: ">", b: null });
-    expect(crear("entre", hora)).toEqual({ k: "entre", a: { k: "resp" }, lo: null, hi: null });
+    // La comparación nace vacía: sujeto, operador y valores los pone el analista.
+    expect(crear("cmp", hora)).toEqual({ k: "cmp", a: null, op: undefined, b: null });
+    expect(crear("entre", hora)).toEqual({ k: "entre", a: null, lo: null, hi: null });
   });
 
   it("en un número no se ofrece un texto (H4)", () => {

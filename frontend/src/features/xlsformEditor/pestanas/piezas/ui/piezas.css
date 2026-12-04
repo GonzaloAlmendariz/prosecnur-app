@@ -684,3 +684,35 @@
 .armador-ambito .ayuda__escena > .ayuda__lienzo { grid-area:1 / 1; }
 .armador-ambito .ayuda__molde { visibility:hidden; pointer-events:none; }
 .armador-ambito .ayuda--reservada { visibility:hidden; animation:none; }
+
+/* Pregunta que es un cálculo (2026-12-04): la marca "fx cálculo" junto a la pregunta abre su panel con la fórmula. */
+.armador-ambito .marca-calculo { display:inline-flex;align-items:center;gap:6px;flex:none;height:28px;padding:0 10px 0 3px;border:1px solid color-mix(in srgb,var(--t) 35%,var(--pulso-border));border-radius:999px;background:color-mix(in srgb,var(--t) 10%,var(--pulso-surface));color:var(--pulso-text);font:inherit;font-size:var(--pulso-type-caption-size);font-weight:600;white-space:nowrap; }
+.armador-ambito .marca-calculo .tipo { width:22px;height:22px;border-radius:50%;background:var(--t);color:var(--pulso-surface); }
+.armador-ambito .marca-calculo--btn { cursor:pointer;transition:border-color var(--dur-r) var(--ease),background var(--dur-r) var(--ease),transform 120ms var(--ease); }
+.armador-ambito .marca-calculo--btn:hover, .armador-ambito .marca-calculo--btn[aria-expanded=true] { border-color:var(--t);background:color-mix(in srgb,var(--t) 16%,var(--pulso-surface)); }
+.armador-ambito .marca-calculo--btn:active { transform:scale(var(--mov-press, 0.97)); }
+.armador-ambito .marca-calculo--btn:focus-visible { outline:2px solid var(--pulso-module-editor);outline-offset:2px; }
+.armador-ambito .pz--calculo>.dd--preg .tipo { display:none; }
+.armador-ambito .pz--calculo>.dd--preg { padding-left:10px!important; }
+.armador-ambito .panel-calculo { display:grid;gap:var(--e3);width:min(360px,calc(100vw - 16px));max-width:360px;max-height:420px;padding:var(--e3) var(--e4) var(--e4); }
+.armador-ambito .panel-calculo__cab { display:flex;align-items:flex-start;gap:var(--e2); }
+.armador-ambito .panel-calculo__cab>.tipo { width:24px;height:24px;margin-top:2px;border-radius:50%;background:var(--pulso-tipo-calculo);color:var(--pulso-surface); }
+.armador-ambito .panel-calculo__nombre { display:grid;gap:2px;flex:1;min-width:0; }
+.armador-ambito .panel-calculo__rot { color:var(--pulso-text-muted);font-size:var(--pulso-type-caption-size); }
+.armador-ambito .panel-calculo__nombre strong { font-size:var(--pulso-type-body-size);font-weight:650;overflow-wrap:anywhere; }
+.armador-ambito .panel-calculo__nombre code { color:var(--pulso-text-muted);font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-size:var(--pulso-type-caption-size);overflow-wrap:anywhere; }
+.armador-ambito .panel-calculo__x { display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--pulso-text-muted);cursor:pointer; }
+.armador-ambito .panel-calculo__x:hover { border-color:var(--pulso-border);color:var(--pulso-text); }
+.armador-ambito .panel-calculo__x svg { width:14px;height:14px; }
+.armador-ambito .panel-calculo__lectura { margin:0;font-size:var(--pulso-type-body-size);line-height:1.45;color:var(--pulso-text); }
+.armador-ambito .panel-calculo__codigo code { font-size:var(--pulso-type-caption-size); }
+.armador-ambito .panel-calculo__pie { display:flex;justify-content:flex-end; }
+.armador-ambito .panel-calculo__pie .btn--listo { height:32px;gap:6px; }
+.armador-ambito .panel-calculo__pie .btn--listo svg { width:14px;height:14px; }
+/* "Volver a la restricción de X" en Cálculos: arriba del detalle, el nombre largo se corta con su título completo. */
+.xfp-boton.piezas-volver { justify-self:start;align-self:flex-start;max-width:100%;min-width:0; }
+.xfp-boton.piezas-volver>span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.xfp-boton.piezas-volver>svg { flex:none; }
+/* La frase larga de las piezas de cantidad ("en la respuesta se marcan como máximo") se parte entre palabras dentro de
+   su pieza cuando no cabe en una línea; el resto de las frases de pieza sigue sin partirse. */
+.armador-ambito .pz>span.pz__frase { flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:normal; }
