@@ -20,6 +20,9 @@
 
 .FORM_CAMPOS_GEO <- c("geopoint", "geotrace", "geoshape", "start-geopoint",
                       "background-geopoint")
+# Evidencias que toma el teléfono: en una hoja no se puede tomar una foto ni grabar, así que tampoco van al papel
+# (capacitación del 2026-12-04: "Tome una foto de la fachada" salía con un recuadro vacío).
+.FORM_CAMPOS_CAPTURA <- c("image", "audio", "video")
 
 # Palabras que no dicen nada de una pregunta «Especifique»: si el rotulo solo
 # tiene estas, es generico.
@@ -84,6 +87,7 @@
   calc[is.na(calc)] <- ""
   apar <- tolower(as.character(survey$appearance)); apar[is.na(apar)] <- ""
   omit_geo <- character(0); omit_proc <- character(0); vinc <- character(0); omit_meta <- character(0)
+  omit_captura <- character(0)
 
   for (i in seq_len(n)) {
     t <- tipo[i]; nm <- nombres[i]; lab <- survey$label[i]
@@ -97,6 +101,7 @@
       rol[i] <- "control"; control[i] <- "Fecha de entrevista"; next
     }
     if (t %in% .FORM_CAMPOS_GEO) { rol[i] <- "omitida"; omit_geo <- c(omit_geo, nm); next }
+    if (t %in% .FORM_CAMPOS_CAPTURA) { rol[i] <- "omitida"; omit_captura <- c(omit_captura, nm); next }
     # Grupo de un tratamiento y control: se anota a mano, "Grupo asignado: ____" (reporte_formulario_experimento.R).
     if (nzchar(.form_experimento_grupo_lista(nm, t, choices_by_list))) {
       rol[i] <- "control"
@@ -175,6 +180,8 @@
     "Metadatos que registra la plataforma y no van en el papel (se omiten): %s.", paste(unique(omit_meta), collapse = ", ")))
   if (length(omit_geo)) avisos <- c(avisos, sprintf(
     "Campos de ubicación que no tienen lugar en el papel (se omiten): %s.", paste(unique(omit_geo), collapse = ", ")))
+  if (length(omit_captura)) avisos <- c(avisos, sprintf(
+    "Fotos, audios y videos que toma el teléfono y no van en el papel (se omiten): %s.", paste(unique(omit_captura), collapse = ", ")))
   if (length(omit_proc)) avisos <- c(avisos, sprintf(
     "Variables de proceso que no se preguntan (se omiten del papel): %s.", paste(unique(omit_proc), collapse = ", ")))
   if (length(vinc)) avisos <- c(avisos, sprintf(

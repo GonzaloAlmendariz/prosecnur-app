@@ -73,3 +73,19 @@ test_that("el PDF reserva para la portada lo mismo que dibuja", {
   expect_match(texto, "UNSA · 2026-2", fixed = TRUE)
   expect_match(texto, "Supervisor:", fixed = TRUE)
 })
+
+test_that("el título de la portada se reparte en renglones parejos, sin una palabra sola", {
+  lineas <- .form_pdf_wrap_parejo("Encuesta de hogares sobre servicios del distrito", 46L)
+  expect_length(lineas, 2L)
+  expect_false(any(lengths(strsplit(lineas, " ")) == 1L))
+  expect_lt(abs(diff(nchar(lineas))), 10L)
+  expect_identical(.form_pdf_wrap_parejo("Encuesta corta", 46L), "Encuesta corta")
+})
+
+test_that("la foto, el audio y el video no van al papel, igual que la ubicación", {
+  sv <- data.frame(type = c("text", "image", "audio", "geopoint"), name = c("referencia", "foto", "grabacion", "gps"),
+                   label = c("Referencia", "Tome una foto", "Grabe la aceptación", "Ubicación"), stringsAsFactors = FALSE)
+  cls <- .form_pdf_clasificar(sv, list())
+  expect_identical(cls$rol, c("pregunta", "omitida", "omitida", "omitida"))
+  expect_true(any(grepl("Fotos, audios y videos .*foto, grabacion", cls$avisos)))
+})

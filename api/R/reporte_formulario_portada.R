@@ -35,6 +35,21 @@
 
 # --- PDF ----------------------------------------------------------------------
 
+# Título de la portada en renglones parejos: con el corte fijo a `chars`, un título apenas más largo dejaba una
+# palabra sola en el segundo renglón ("Encuesta de hogares sobre servicios del / distrito"). Se busca el ancho más
+# corto que da el mismo número de renglones, así el título se reparte entre ellos.
+.form_pdf_wrap_parejo <- function(text, chars = 46L) {
+  lineas <- .form_pdf_wrap(text, chars)
+  n <- length(lineas)
+  if (n < 2L) return(lineas)
+  total <- nchar(paste(lineas, collapse = " "))
+  for (ancho in seq.int(max(12L, ceiling(total / n)), chars)) {
+    prueba <- .form_pdf_wrap(text, ancho)
+    if (length(prueba) == n) return(prueba)
+  }
+  lineas
+}
+
 # Alto (npc) de lo que la portada suma bajo la regla. Mismas cuentas que el dibujo.
 .form_pdf_portada_extra_alto <- function(block) {
   alto <- 0

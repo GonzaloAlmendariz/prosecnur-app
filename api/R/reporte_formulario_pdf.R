@@ -1236,7 +1236,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     lay <- .form_pdf_rt_si(.form_rt_campo(block, "title"), width, 15, 0.023, base_b = TRUE)
     extra <- .form_pdf_portada_extra_alto(block)
     if (!is.null(lay)) return(0.027 + lay$alto + extra)
-    return(0.027 + length(.form_pdf_wrap(block$title, 46)) * 0.023 + extra)
+    return(0.027 + length(.form_pdf_wrap_parejo(block$title, 46)) * 0.023 + extra)
   }
   if (identical(block$kind, "section")) {
     # L19 — LA RESERVA SIGUE AL DIBUJO. Aqui habia un `0.058` fijo (48.8 pt) mas
@@ -1540,7 +1540,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   if (!is.null(lay)) {
     y <- .form_pdf_rt_draw(lay, x, y, w, col = tk$ink, align = "center") - 0.005
   } else {
-    lines <- .form_pdf_wrap(block$title, 46)
+    lines <- .form_pdf_wrap_parejo(block$title, 46)
     grid::grid.text(paste(lines, collapse = "\n"), x = grid::unit(cx, "npc"),
                     y = grid::unit(y, "npc"), just = c("center", "top"),
                     gp = grid::gpar(fontsize = 15, fontface = "bold", col = tk$ink, lineheight = 1.04))
