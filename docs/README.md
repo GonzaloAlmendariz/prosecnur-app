@@ -198,6 +198,8 @@ arquitectura canónica.
   la presentación por pestañas, con la encuesta que crece durante la sesión y el cierre en Probar formulario.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
+- [Checklist de la duración activa con el registro de auditoría](qa/checklist-duracion-activa-auditoria-2026-12-04.md):
+  la duración sin pausas y el tiempo por sección para las encuestas de Kobo que llevan la fila `audit`.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):
   defecto abierto; el instrumento exportado se contradice con la base de datos.
 - [Prompt del loop de la superficie](qa/prompt-goal-loop-calc-muestra-frontend.md).
