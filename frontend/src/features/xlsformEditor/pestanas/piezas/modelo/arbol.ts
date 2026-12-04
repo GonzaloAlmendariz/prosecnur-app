@@ -5,14 +5,17 @@
 // - Brújula: una pieza nueva no trae preguntas, opciones, categorías ni textos elegidos (el prototipo traía los de su
 //   proyecto de práctica). Solo quedan los valores de arranque de un control: la cifra de un número, el operador
 //   de una comparación o de "operar dos valores", el formato de fecha, una parte de un dígito en "tiene la forma" y
-//   "hoy" como segundo extremo de "los días entre" (la batería 24 lo usa así).
+//   "hoy" como segundo extremo de "los días entre" (la batería 24 lo usa así). Las cifras de arranque de "está
+//   entre" y "es mayor, menor o igual que" solo van cuando el sujeto es la respuesta de una pregunta que no es fecha
+//   ni hora: en una fecha, 1, 10 o 0 no son un valor posible y los extremos arrancan como huecos. En una pregunta de
+//   texto se conservan, porque ahí se comparan cuántos caracteres tiene (la batería 7 lo usa así).
 // - El árbol es inmutable: toda operación devuelve uno nuevo.
 // - `colocar` no conoce el modo: el aviso "esta pieza va dentro de una condición" en una restricción vacía lo da la
 //   interfaz antes de llamar.
 // =============================================================================
 
 import type { ClavePieza, ContextoArmador, Forma, Nodo, Ruta } from "../tipos";
-import { PIEZAS } from "./catalogo";
+import { PIEZAS, TIPOS_FECHA } from "./catalogo";
 
 const num = (v: number): Nodo => ({ k: "num", v });
 
@@ -20,14 +23,16 @@ const num = (v: number): Nodo => ({ k: "num", v });
 export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
   // En una restricción el sujeto de partida es "la respuesta"; en un cálculo, un hueco.
   const a: Nodo | null = ctx.modo === "restriccion" ? { k: "resp" } : null;
+  // Cifra de arranque de una comparación: un hueco si el sujeto es una fecha.
+  const cifra = (v: number): Nodo | null => (ctx.modo === "restriccion" && TIPOS_FECHA.has(ctx.actual.tipo) ? null : num(v));
   switch (k) {
     case "resp": case "hoy": case "anio": case "ahora": case "azar": case "uuid": case "vuelta":
       return { k };
     case "preg": return { k, id: "" };
     case "num": return num(0);
     case "txt": return { k, v: "" };
-    case "entre": return { k, a, lo: num(1), hi: num(10) };
-    case "cmp": return { k, a, op: ">", b: num(0) };
+    case "entre": return { k, a, lo: cifra(1), hi: cifra(10) };
+    case "cmp": return { k, a, op: ">", b: cifra(0) };
     case "llena": case "largo": case "entero": case "comoNumero": case "unaVez": case "esEntero":
       return { k, a };
     case "formato": return { k, a, fmt: "propio", partes: [{ n: 1, cl: "dig" }] };

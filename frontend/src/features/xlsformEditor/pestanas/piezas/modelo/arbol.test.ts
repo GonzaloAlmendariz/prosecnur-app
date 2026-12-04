@@ -27,6 +27,26 @@ describe("huecos", () => {
   });
 });
 
+describe("crear", () => {
+  it("en una fecha los extremos de está entre y el valor de la comparación arrancan como huecos", () => {
+    for (const n of ["fecha_nac", "inicio"]) {
+      const F = ctxR(n);
+      expect(crear("entre", F), n).toEqual({ k: "entre", a: { k: "resp" }, lo: null, hi: null });
+      expect(crear("cmp", F), n).toEqual({ k: "cmp", a: { k: "resp" }, op: ">", b: null });
+      expect(huecos(crear("entre", F)).map((h) => h.ruta), n).toEqual([["lo"], ["hi"]]);
+    }
+  });
+
+  it("en números y textos conservan las cifras de arranque", () => {
+    for (const n of ["nota", "pago_agua", "afiliacion"]) {
+      const X = ctxR(n);
+      expect(crear("entre", X), n).toEqual({ k: "entre", a: { k: "resp" }, lo: num(1), hi: num(10) });
+      expect(crear("cmp", X).b, n).toEqual(num(0));
+    }
+    expect(crear("cmp", C).b).toEqual(num(0));
+  });
+});
+
 describe("colocar", () => {
   it("en la raíz vacía, y deja elegido el primer hueco de la pieza nueva", () => {
     const r = colocar(null, null, crear("arit", C));

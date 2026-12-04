@@ -94,6 +94,53 @@ describe("paleta por modo y tipo de pregunta", () => {
     expect(c).toContain("distinta");
   });
 
+  it("en una fecha no se ofrecen el año actual ni cuántos caracteres tiene; sí un número para los días entre", () => {
+    for (const n of ["fecha_nac", "inicio"]) {
+      const c = claves(ctxR(n));
+      expect(c, n).not.toContain("anio");
+      expect(c, n).not.toContain("largo");
+      expect(c, n).toEqual(expect.arrayContaining(["hoy", "dias", "num", "entre", "cmp"]));
+    }
+    expect(claves(ctxR("nota"))).toContain("anio");
+  });
+
+  it("los valores se ofrecen solo si alguna condición los recibe: una comparación de la paleta o la que abre el lector", () => {
+    const comparaValores = (k: ClavePieza) =>
+      PIEZAS[k].forma === "condicion" && PIEZAS[k].plantilla.filter((t) => t.startsWith("$")).length >= 2;
+    for (const n of ["nota", "pago_agua", "afiliacion", "fecha_nac", "inicio"]) {
+      const c = claves(ctxR(n));
+      expect(c.some(comparaValores), n).toBe(true);
+      expect(c.filter((k) => PIEZAS[k].forma === "valor").length, n).toBeGreaterThan(0);
+    }
+    // Opción múltiple: ninguna condición recibe un valor suelto.
+    expect(claves(ctxR("servicios")).filter((k) => PIEZAS[k].forma === "valor")).toEqual([]);
+    for (const g of gruposDePaleta(ctxR("servicios"))) expect(g.piezas.length, g.titulo).toBeGreaterThan(0);
+  });
+
+  it("en opción única se ofrecen la respuesta, un número y un texto, pero no fechas ni texto", () => {
+    // `. != '0'` (HSVG2026) se abre como "la respuesta es distinta de 0": el hueco vaciado se vuelve a llenar con estas.
+    const g = gruposDePaleta(ctxR("prio_2"));
+    expect(g.find((x) => x.categoria === "valor")?.piezas).toEqual(["resp", "num", "txt"]);
+    expect(g.map((x) => x.categoria)).not.toContain("fecha");
+    expect(g.map((x) => x.categoria)).not.toContain("texto");
+    expect(gruposDePaleta(ctxR("servicios")).map((x) => x.categoria)).not.toContain("valor");
+  });
+
+  it("sin mezclar unidades: hoy y los días entre solo en fechas, el año actual solo en números, sin texto fijo en fechas", () => {
+    const hora = { ...ctxR("hora_sale"), actual: { ...ctxR("hora_sale").actual, tipo: "time" } };
+    const casos: [string, ClavePieza[], ClavePieza[]][] = [
+      ["afiliacion", ["hoy", "dias", "anio"], ["txt", "num", "resp"]],
+      ["nota", ["hoy", "dias"], ["anio", "num", "txt"]],
+      ["fecha_nac", ["anio", "txt"], ["hoy", "dias", "num", "resp"]],
+    ];
+    for (const [n, sin, con] of casos) {
+      const c = claves(ctxR(n));
+      for (const k of sin) expect(c, `${k} en ${n}`).not.toContain(k);
+      for (const k of con) expect(c, `${k} en ${n}`).toContain(k);
+    }
+    for (const k of ["hoy", "dias", "anio", "txt"] as const) expect(claves(hora), k).not.toContain(k);
+  });
+
   it("cálculos: decidir, operar, valores, opciones, repeticiones, fechas y texto", () => {
     expect(gruposDePaleta(ctxC()).map((g) => g.titulo)).toEqual(["Decidir", "Operar", "Valores", "Opciones marcadas", "Repeticiones", "Fechas", "Texto"]);
     expect(claves(ctxC())).not.toContain("resp");

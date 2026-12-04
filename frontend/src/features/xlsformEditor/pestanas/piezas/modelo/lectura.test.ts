@@ -67,7 +67,7 @@ describe("leer", () => {
       'de las opciones marcadas en "¿Qué programas sociales recibe el hogar?", la que va en el lugar 1',
     );
     expect(leer({ k: "textoOp", pc: "prog_codigo", pm: "programas" }, C)).toBe(
-      'el texto que corresponde a "Programa de esta vuelta (código)" en las opciones de "¿Qué programas sociales recibe el hogar?"',
+      'el texto de la opción que guarda "Programa de esta vuelta (código)" entre las opciones de "¿Qué programas sociales recibe el hogar?"',
     );
     expect(leer({ k: "donde", pr: "edad_m", c: { k: "cmp", a: P("parentesco"), op: "=", b: num(1) } }, C)).toBe(
       '"¿Cuántos años cumplidos tiene?" en la vuelta de Miembros del hogar en la que "Parentesco con el jefe de hogar" es "Jefe o jefa"',
@@ -168,6 +168,9 @@ describe("leer, rótulos y enunciados citados", () => {
     );
     expect(leer({ k: "sumaDe", items: [P("c_1"), P("c_2")] }, conCalc)).toBe('la suma de los cálculos "c_1" y "c_2"');
     expect(leer({ k: "sumaV", pr: "total_espacios" }, conCalc)).toBe('la suma del cálculo "total_espacios" en todas las vueltas');
+    expect(leer({ k: "textoOp", pc: "total_espacios", pm: "programas" }, conCalc)).toBe(
+      'el texto de la opción que guarda el cálculo "total_espacios" entre las opciones de "¿Qué programas sociales recibe el hogar?"',
+    );
   });
 
   it("punto 4: una pila sobre la misma pregunta la nombra una vez", () => {

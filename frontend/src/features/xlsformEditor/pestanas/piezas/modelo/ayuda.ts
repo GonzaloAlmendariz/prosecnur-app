@@ -2,8 +2,19 @@
 // piezas/modelo/ayuda.ts — ayuda por pieza y pasos de su ejemplo animado
 // =============================================================================
 // Port de `AYUDA` y `ayPasos`/`ayVaciar` del prototipo. Los ejemplos del prototipo usaban las preguntas de su proyecto
-// de práctica; aquí cada ejemplo toma preguntas del formulario abierto por su tipo (la primera que sirve) y, si el
-// formulario no tiene ninguna que sirva, no hay ejemplo (null). Brújula: la ayuda explica, no inserta.
+// de práctica; aquí cada ejemplo toma preguntas del formulario abierto por su tipo (la primera que sirve). Si el
+// formulario no tiene preguntas del tipo, el ejemplo se arma con lo que no depende de él (el puntaje de una categoría,
+// cuántas opciones se marcaron, los días desde una fecha, cifras, un número al azar fijo).
+// Quedan sin ejemplo (null), en vez de mostrar uno falso:
+// - las piezas que existen para nombrar algo que el formulario no tiene: una pregunta de opciones (lo que equivale,
+//   el promedio y la suma con equivalencias, cuántas opciones se marcaron, una de las opciones marcadas, el texto de
+//   una opción, que pide una opción única y una múltiple con la misma lista), una repetición, una pregunta numérica dentro de ella (la suma, el mayor y el menor valor entre
+//   vueltas) o una fecha (los días entre dos fechas, los años cumplidos, los minutos entre dos momentos);
+// - en Restricciones, el ejemplo que no encaja con el tipo de la pregunta. Cada ejemplo de restricción sigue el tipo
+//   de la respuesta (número, texto, fecha, hora, opción única u opción múltiple), y si la pieza trae "Ejemplo con
+//   datos" y esos datos no son una respuesta posible de ese tipo (una cifra en una fecha, un código que no está en la
+//   lista), no hay ejemplo: los datos son fijos por pieza y no se pueden adaptar al tipo.
+// Brújula: la ayuda explica, no inserta.
 // Los datos de ejemplo ("Ejemplo con datos") solo van en los ejemplos que usan "la respuesta": los demás dependen de
 // qué preguntas tome el ejemplo y no se pueden fijar de antemano.
 // =============================================================================
@@ -38,6 +49,50 @@ function bloque(ctx: ContextoArmador, max: number): PreguntaArmador[] {
 }
 const opcionesActuales = (ctx: ContextoArmador) => codigos(ctx, ctx.actual);
 
+// Categorías que no son una respuesta de fondo: no sabe, no responde, no aplica y sus códigos habituales.
+const ESPECIAL_CODIGO = /^(-?\d*(77|88|98|99)|-[0-9]+)$/;
+const ESPECIAL_ROTULO = /\bno\s+(sabe|responde|opina|aplica|precisa|recuerda)\b|prefiere no|ns\s*\/\s*nr|^otr[oa]s?\b/i;
+/** Códigos de las categorías de fondo, sin las especiales; si todas son especiales, todas. */
+function sustantivos(ctx: ContextoArmador, p: PreguntaArmador): string[] {
+  const ops = opcionesDePregunta(ctx, p);
+  const fondo = ops.filter((o) => !ESPECIAL_CODIGO.test(o.nombre) && !ESPECIAL_ROTULO.test(o.rotulo ?? ""));
+  return (fondo.length ? fondo : ops).map((o) => o.nombre);
+}
+/** Códigos de las categorías especiales de la lista. */
+const especiales = (ctx: ContextoArmador, p: PreguntaArmador) => {
+  const fondo = new Set(sustantivos(ctx, p));
+  return codigos(ctx, p).filter((c) => !fondo.has(c));
+};
+
+/** Clase de la respuesta de la pregunta actual, para que un ejemplo de restricción siga su tipo. */
+type Clase = "numero" | "texto" | "fecha" | "hora" | "unica" | "multiple";
+function claseDe(tipo: string): Clase {
+  if (tipo === "text") return "texto";
+  if (tipo === "date" || tipo === "datetime") return "fecha";
+  if (tipo === "time") return "hora";
+  if (tipo === "select_one") return "unica";
+  if (tipo === "select_multiple") return "multiple";
+  return "numero";
+}
+type Ejemplo = (ctx: ContextoArmador) => Nodo | null;
+/** Ejemplo de restricción por clase de respuesta; la clase que no tiene uno coherente queda sin ejemplo. */
+const segun = (fs: Partial<Record<Clase, Ejemplo>>): Ejemplo => (ctx) => fs[claseDe(ctx.actual.tipo)]?.(ctx) ?? null;
+/** "Cuántos caracteres tiene la respuesta" comparado con una cifra: así se compara un texto. */
+const largoR = (op: CompareOpPieza, n: number): Nodo => cmpN({ k: "largo", a: { k: "resp" } }, op, n);
+const incluye = (opcion: string): Nodo => ({ k: "incluye", opcion });
+
+/** Un dato de ejemplo es una respuesta posible de la pregunta actual. */
+function datoPosible(v: string | string[], ctx: ContextoArmador): boolean {
+  const vs = Array.isArray(v) ? v : [v];
+  if (vs.every((x) => x === "")) return true;
+  switch (claseDe(ctx.actual.tipo)) {
+    case "numero": return vs.every((x) => x === "" || Number.isFinite(Number(x)));
+    case "texto": return true;
+    case "fecha": case "hora": return false;
+    case "unica": case "multiple": { const cs = opcionesActuales(ctx); return vs.every((x) => x === "" || cs.includes(x)); }
+  }
+}
+
 function esOpcionDe(ctx: ContextoArmador): Nodo | null {
   const p = conOpciones(ctx)[0];
   return p ? { k: "esOpcion", p1: p.nombre, ops: codigos(ctx, p).slice(0, 2) } : null;
@@ -48,17 +103,94 @@ function dosNumericas(ctx: ContextoArmador): [string, string] | null {
 }
 const una = (ctx: ContextoArmador, tipos: string[]) => deTipo(ctx, tipos)[0]?.nombre ?? null;
 
-export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
+/** Un número al azar entre 0 y 1 que no cambia: no depende del formulario. */
+const azarFijo: Nodo = { k: "unaVez", a: { k: "azar" } };
+function cmpN(a: Nodo, op: CompareOpPieza, b: number): Nodo {
+  return { k: "cmp", a, op, b: num(b) };
+}
+
+/**
+ * Valores numéricos que da el formulario, por clase: preguntas numéricas, el puntaje de una categoría de opción única
+ * (vale 1 y las demás 0), cuántas opciones se marcaron y días desde una fecha. Solo preguntas fuera de repeticiones.
+ */
+function valoresNumericos(ctx: ContextoArmador): Nodo[][] {
+  const fuera = (ps: PreguntaArmador[]) => ps.filter((p) => !p.repeticion);
+  return [
+    fuera(deTipo(ctx, NUM)).map((p) => crearPregunta(p.nombre)),
+    fuera(conOpciones(ctx, ["select_one"])).map((p): Nodo => ({ k: "equivale", p1: p.nombre, eq: [{ ops: sustantivos(ctx, p).slice(0, 1), v: 1 }], resto: "cero" })),
+    fuera(conOpciones(ctx, ["select_multiple"])).map((p): Nodo => ({ k: "contar", pm: p.nombre })),
+    fuera(deTipo(ctx, ["date"])).map((p): Nodo => ({ k: "dias", a: crearPregunta(p.nombre), b: hoy })),
+  ];
+}
+/** Dos valores de la misma clase, para sumar, promediar u operar; si el formulario no tiene, cifras. */
+function dosValores(ctx: ContextoArmador): [Nodo, Nodo] {
+  const par = valoresNumericos(ctx).find((vs) => vs.length >= 2);
+  return par ? [par[0]!, par[1]!] : [num(10), num(3)];
+}
+/** Condiciones que da el formulario sin preguntas numéricas: una categoría marcada o los días desde una fecha. */
+function condicionesSinNumeros(ctx: ContextoArmador): Nodo[] {
+  return [
+    ...conOpciones(ctx).filter((p) => !p.repeticion).map((p): Nodo => ({ k: "esOpcion", p1: p.nombre, ops: codigos(ctx, p).slice(0, 1) })),
+    ...deTipo(ctx, ["date"], (p) => !p.repeticion).map((p) => cmpN({ k: "dias", a: crearPregunta(p.nombre), b: hoy }, ">", 30)),
+  ];
+}
+/** Una comparación: los días desde una fecha o, sin fechas, un número al azar fijo. */
+function unaComparacion(ctx: ContextoArmador): Nodo {
+  const f = una(ctx, ["date"]);
+  return f ? cmpN({ k: "dias", a: crearPregunta(f), b: hoy }, ">", 30) : cmpN(azarFijo, "<", 0.5);
+}
+/** Una condición del formulario; sin preguntas que sirvan, sobre un número al azar fijo. */
+const unaCondicion = (ctx: ContextoArmador): Nodo => condicionesSinNumeros(ctx)[0] ?? cmpN(azarFijo, "<", 0.5);
+/** Dos condiciones para unir; sin preguntas que sirvan, dos tramos de un número al azar fijo. */
+function dosCondiciones(ctx: ContextoArmador, sinFormulario: [Nodo, Nodo]): [Nodo, Nodo] {
+  const cs = condicionesSinNumeros(ctx);
+  if (cs.length >= 2) return [cs[0]!, cs[1]!];
+  return cs[0] ? [cs[0], sinFormulario[1]] : sinFormulario;
+}
+/** Condición sobre otra pregunta de la misma repetición, para elegir la vuelta. */
+function condicionEnVuelta(ctx: ContextoArmador, rep: string | null, salvo: string): Nodo | null {
+  const deRep = enRep(ctx, null).filter((x) => x.repeticion === rep);
+  const n = deRep.find((x) => NUM.includes(x.tipo));
+  if (n) return cmpP(n.nombre, "=", num(1));
+  const s = deRep.find((x) => x.tipo === "select_one" && codigos(ctx, x).length > 0);
+  if (s) return { k: "esOpcion", p1: s.nombre, ops: codigos(ctx, s).slice(0, 1) };
+  const q = deRep.find((x) => x.nombre !== salvo) ?? deRep[0];
+  return q ? { k: "llena", a: crearPregunta(q.nombre) } : null;
+}
+
+/**
+ * Promedio de dos preguntas con la misma lista. Con una escala de tres o más categorías de fondo, la última vale 2 y
+ * la anterior 1. En una dicotomía no hay orden que suponer: la afirmativa ("Sí", "Yes" o el código 1) vale 1 y las
+ * demás 0, y si no se reconoce cuál es, no hay ejemplo.
+ */
+function indicePromedio(ctx: ContextoArmador): Nodo | null {
+  const ps = bloque(ctx, 2);
+  if (ps.length < 2) return null;
+  const nombres = ps.map((p) => p.nombre);
+  const cods = sustantivos(ctx, ps[0]!);
+  if (cods.length >= 3) return { k: "promedio", ps: nombres, eq: [{ ops: [cods.at(-1)!], v: 2 }, { ops: [cods.at(-2)!], v: 1 }], resto: "cero" };
+  if (cods.length !== 2) return null;
+  const ops = opcionesDePregunta(ctx, ps[0]!).filter((o) => cods.includes(o.nombre));
+  const si = ops.find((o) => /^\s*(s[ií]|yes)(?!\p{L})/iu.test(o.rotulo ?? "")) ?? ops.find((o) => o.nombre === "1");
+  return si ? { k: "promedio", ps: nombres, eq: [{ ops: [si.nombre], v: 1 }], resto: "cero" } : null;
+}
+
+const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
   entre: {
     descripcion: "Se cumple cuando el valor queda dentro de un mínimo y un máximo, los dos incluidos.",
-    ejemplo: { restriccion: () => ({ k: "entre", a: resp, lo: num(18), hi: num(65) }) },
+    ejemplo: {
+      restriccion: segun({
+        numero: () => ({ k: "entre", a: resp, lo: num(18), hi: num(65) }),
+        texto: () => ({ k: "entre", a: { k: "largo", a: resp }, lo: num(2), hi: num(50) }),
+      }),
+    },
     datos: { restriccion: { ".": "30" } },
   },
   cmp: {
     descripcion: "Compara dos valores: igual, distinto, mayor, menor, mayor o igual, o menor o igual.",
     ejemplo: {
-      restriccion: () => cmpR("<=", num(20)),
-      calculo: (ctx) => { const p = una(ctx, NUM); return p ? cmpP(p, ">", num(4)) : null; },
+      restriccion: segun({ numero: () => cmpR("<=", num(20)), texto: () => largoR("<=", 20) }),
+      calculo: (ctx) => { const p = una(ctx, NUM); return p ? cmpP(p, ">", num(4)) : unaComparacion(ctx); },
     },
     datos: { restriccion: { ".": "25" } },
   },
@@ -115,54 +247,110 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
   o: {
     descripcion: "Agrupa condiciones: basta con que se cumpla una.",
     ejemplo: {
-      restriccion: () => ({ k: "o", items: [cmpR("=", num(99)), { k: "entre", a: resp, lo: num(0), hi: num(20) }] }),
-      calculo: (ctx) => { const d = dosNumericas(ctx); return d ? { k: "o", items: [cmpP(d[0], ">", num(8)), cmpP(d[1], "=", num(1))] } : null; },
+      restriccion: segun({
+        numero: () => ({ k: "o", items: [cmpR("=", num(99)), { k: "entre", a: resp, lo: num(0), hi: num(20) }] }),
+        texto: () => ({ k: "o", items: [cmpR("=", txt("99")), largoR(">=", 3)] }),
+        unica: (ctx) => { const c = opcionesActuales(ctx); return c.length >= 2 ? { k: "o", items: [cmpR("=", txt(c[0]!)), cmpR("=", txt(c[1]!))] } : null; },
+        multiple: (ctx) => { const c = opcionesActuales(ctx); return c.length >= 2 ? { k: "o", items: [incluye(c[0]!), incluye(c[1]!)] } : null; },
+      }),
+      calculo: (ctx) => {
+        const d = dosNumericas(ctx);
+        const items = d ? [cmpP(d[0], ">", num(8)), cmpP(d[1], "=", num(1))] : dosCondiciones(ctx, [cmpN(azarFijo, "<", 0.25), cmpN(azarFijo, ">", 0.75)]);
+        return { k: "o", items };
+      },
     },
     datos: { restriccion: { ".": "99" } },
   },
   y: {
     descripcion: "Agrupa condiciones: tienen que cumplirse todas.",
     ejemplo: {
-      restriccion: (ctx) => { const p = una(ctx, NUM); return p ? { k: "y", items: [cmpR(">=", num(1)), cmpR("<=", crearPregunta(p))] } : null; },
-      calculo: (ctx) => { const d = dosNumericas(ctx); return d ? { k: "y", items: [cmpP(d[0], ">", num(0)), cmpP(d[1], ">", num(0))] } : null; },
+      restriccion: segun({
+        numero: (ctx) => { const p = una(ctx, NUM); return { k: "y", items: [cmpR(">=", num(1)), cmpR("<=", p ? crearPregunta(p) : num(20))] }; },
+        texto: () => ({ k: "y", items: [largoR(">=", 2), largoR("<=", 50)] }),
+        // Una fecha que no está en el futuro y es del último año.
+        fecha: () => ({ k: "y", items: [cmpR("<=", hoy), cmpN({ k: "dias", a: resp, b: hoy }, "<=", 365)] }),
+        // Ninguna de las categorías especiales (no sabe, no responde); sin dos en la lista, no hay un "y" natural.
+        unica: (ctx) => {
+          const e = especiales(ctx, ctx.actual);
+          return e.length >= 2 ? { k: "y", items: [cmpR("!=", txt(e[0]!)), cmpR("!=", txt(e[1]!))] } : null;
+        },
+        multiple: () => ({ k: "y", items: [{ k: "min", n: 1 }, { k: "max", n: 3 }] }),
+      }),
+      calculo: (ctx) => {
+        const d = dosNumericas(ctx);
+        const items = d ? [cmpP(d[0], ">", num(0)), cmpP(d[1], ">", num(0))] : dosCondiciones(ctx, [cmpN(azarFijo, ">=", 0.25), cmpN(azarFijo, "<", 0.75)]);
+        return { k: "y", items };
+      },
     },
   },
   no: {
     descripcion: "Invierte una condición: se cumple cuando la de adentro no se cumple.",
     ejemplo: {
-      restriccion: () => ({ k: "no", x: cmpR("=", num(0)) }),
-      calculo: (ctx) => { const x = esOpcionDe(ctx); return x ? { k: "no", x } : null; },
+      restriccion: segun({
+        numero: () => ({ k: "no", x: cmpR("=", num(0)) }),
+        texto: () => ({ k: "no", x: cmpR("=", txt("0")) }),
+        unica: (ctx) => { const c = opcionesActuales(ctx).at(-1); return c ? { k: "no", x: cmpR("=", txt(c)) } : null; },
+        multiple: (ctx) => { const c = opcionesActuales(ctx).at(-1); return c ? { k: "no", x: incluye(c) } : null; },
+      }),
+      calculo: (ctx) => ({ k: "no", x: esOpcionDe(ctx) ?? unaCondicion(ctx) }),
     },
     datos: { restriccion: { ".": "0" } },
   },
-  resp: { descripcion: "El valor que se está respondiendo en esta pregunta.", ejemplo: { restriccion: () => cmpR(">", num(0)) }, datos: { restriccion: { ".": "4" } } },
+  resp: {
+    descripcion: "El valor que se está respondiendo en esta pregunta.",
+    ejemplo: {
+      restriccion: segun({
+        numero: () => cmpR(">", num(0)),
+        texto: () => largoR(">", 0),
+        unica: (ctx) => { const c = opcionesActuales(ctx)[0]; return c ? cmpR("!=", txt(c)) : null; },
+      }),
+    },
+    datos: { restriccion: { ".": "4" } },
+  },
   num: {
     descripcion: "Un número fijo que escribe el analista.",
     ejemplo: {
-      restriccion: () => cmpR("<=", num(20)),
-      calculo: (ctx) => { const p = una(ctx, NUM); return p ? { k: "arit", a: crearPregunta(p), aop: "*", b: num(12) } : null; },
+      restriccion: segun({ numero: () => cmpR("<=", num(20)), texto: () => largoR("<=", 20), unica: () => cmpR("!=", num(0)) }),
+      calculo: (ctx) => {
+        const p = una(ctx, NUM);
+        return p ? { k: "arit", a: crearPregunta(p), aop: "*", b: num(12) } : unaComparacion(ctx);
+      },
     },
     datos: { restriccion: { ".": "12" } },
   },
   txt: {
     descripcion: "Un texto fijo. En el XLSForm va entre comillas.",
     ejemplo: {
-      restriccion: () => cmpR("!=", txt("ninguno")),
-      calculo: (ctx) => { const p = una(ctx, ["text"]); return p ? { k: "unir", a: txt("Código "), b: crearPregunta(p) } : null; },
+      restriccion: segun({
+        numero: () => cmpR("!=", txt("0")),
+        texto: () => cmpR("!=", txt("ninguno")),
+        unica: (ctx) => { const c = opcionesActuales(ctx)[0]; return c ? cmpR("!=", txt(c)) : null; },
+      }),
+      calculo: (ctx) => {
+        const p = una(ctx, ["text"]);
+        return { k: "unir", a: txt(p ? "Código " : "Año "), b: p ? crearPregunta(p) : { k: "fechaComo", a: hoy, ff: "%Y" } };
+      },
     },
   },
   hoy: {
     descripcion: "La fecha del día en que se llena la encuesta.",
     ejemplo: {
-      restriccion: () => cmpR("<=", hoy),
-      calculo: (ctx) => { const p = una(ctx, ["date"]); return p ? { k: "dias", a: crearPregunta(p), b: hoy } : null; },
+      // "Hoy" es una fecha: solo se compara con la respuesta de una pregunta de fecha.
+      restriccion: segun({ fecha: () => cmpR("<=", hoy) }),
+      calculo: (ctx) => { const p = una(ctx, ["date"]); return p ? { k: "dias", a: crearPregunta(p), b: hoy } : { k: "fechaComo", a: hoy, ff: "%d/%m/%Y" }; },
     },
   },
-  anio: { descripcion: "El año en curso, tomado de la fecha del teléfono.", ejemplo: { restriccion: () => cmpR("<=", { k: "anio" }) }, datos: { restriccion: { ".": "2031" } } },
+  anio: {
+    descripcion: "El año en curso, tomado de la fecha del teléfono.",
+    // El año actual es un número: se compara con una respuesta numérica, como el año de construcción.
+    ejemplo: { restriccion: segun({ numero: () => cmpR("<=", { k: "anio" }) }) },
+    datos: { restriccion: { ".": "2031" } },
+  },
   dias: {
     descripcion: "Cuántos días hay entre dos fechas.",
     ejemplo: {
-      restriccion: () => ({ k: "cmp", a: { k: "dias", a: resp, b: hoy }, op: "<=", b: num(30) }),
+      // Los días se cuentan desde una fecha: solo con la respuesta de una pregunta de fecha.
+      restriccion: segun({ fecha: () => ({ k: "cmp", a: { k: "dias", a: resp, b: hoy }, op: "<=", b: num(30) }) }),
       calculo: (ctx) => { const p = una(ctx, ["date"]); return p ? { k: "dias", a: crearPregunta(p), b: hoy } : null; },
     },
   },
@@ -176,57 +364,91 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
   },
   si: {
     descripcion: "Da un resultado distinto según la condición que se cumpla. Los casos se revisan en orden y decide el primero que se cumple; si no se cumple ninguno, vale lo de \"en otro caso\".",
-    ejemplo: { calculo: (ctx) => { const p = una(ctx, NUM); return p ? { k: "si", casos: [{ c: cmpP(p, ">=", num(6)), v: txt("grande") }], sino: txt("pequeño") } : null; } },
+    ejemplo: {
+      calculo: (ctx) => {
+        const p = una(ctx, NUM);
+        if (p) return { k: "si", casos: [{ c: cmpP(p, ">=", num(6)), v: txt("grande") }], sino: txt("pequeño") };
+        // Sin preguntas numéricas, la asignación de una versión del cuestionario al azar.
+        return { k: "si", casos: [{ c: cmpN(azarFijo, "<", 0.5), v: txt("A") }], sino: txt("B") };
+      },
+    },
   },
   sumaDe: {
     descripcion: "Suma varios valores, uno por fila.",
-    ejemplo: { calculo: (ctx) => { const d = dosNumericas(ctx); return d ? { k: "sumaDe", items: d.map(crearPregunta) } : null; } },
+    ejemplo: { calculo: (ctx) => ({ k: "sumaDe", items: dosValores(ctx) }) },
   },
   promedioDe: {
     descripcion: "Promedia varios valores, uno por fila.",
-    ejemplo: { calculo: (ctx) => { const d = dosNumericas(ctx); return d ? { k: "promedioDe", items: d.map(crearPregunta) } : null; } },
+    ejemplo: { calculo: (ctx) => ({ k: "promedioDe", items: dosValores(ctx) }) },
   },
   promedio: {
     descripcion: "Promedia varias preguntas de opciones después de convertir cada categoría en un número, fila por fila.",
-    ejemplo: {
-      calculo: (ctx) => {
-        const ps = bloque(ctx, 2);
-        const cods = ps[0] ? codigos(ctx, ps[0]) : [];
-        if (ps.length < 2 || cods.length < 2) return null;
-        return { k: "promedio", ps: ps.map((p) => p.nombre), eq: [{ ops: [cods.at(-1)!], v: 2 }, { ops: [cods.at(-2)!], v: 1 }], resto: "cero" };
-      },
-    },
+    ejemplo: { calculo: (ctx) => indicePromedio(ctx) },
   },
   sumaP: {
     descripcion: "Suma varias preguntas de opciones después de convertir cada categoría en un número. Con \"equivale a 1\" y \"las demás valen 0\", cuenta en cuántas preguntas se respondió esa categoría.",
     ejemplo: {
       calculo: (ctx) => {
         const ps = bloque(ctx, 4);
-        const cod = ps[0] ? codigos(ctx, ps[0])[0] : undefined;
+        const cod = ps[0] ? sustantivos(ctx, ps[0])[0] : undefined;
         return ps.length >= 2 && cod ? { k: "sumaP", ps: ps.map((p) => p.nombre), eq: [{ ops: [cod], v: 1 }], resto: "cero" } : null;
       },
     },
   },
   arit: {
     descripcion: "Opera dos valores: suma, resta, multiplicación, división o resto de la división.",
-    ejemplo: { calculo: (ctx) => { const d = dosNumericas(ctx); return d ? { k: "arit", a: crearPregunta(d[0]), aop: "div", b: crearPregunta(d[1]) } : null; } },
+    ejemplo: {
+      calculo: (ctx) => {
+        const d = dosNumericas(ctx);
+        if (d) return { k: "arit", a: crearPregunta(d[0]), aop: "div", b: crearPregunta(d[1]) };
+        // Sin dos preguntas numéricas: las semanas desde una fecha, o la suma de dos valores.
+        const f = una(ctx, ["date"]);
+        if (f) return { k: "arit", a: { k: "dias", a: crearPregunta(f), b: hoy }, aop: "div", b: num(7) };
+        const [a, b] = dosValores(ctx);
+        return { k: "arit", a, aop: "+", b };
+      },
+    },
   },
   redondear: {
     descripcion: "Redondea un número a 0, 1 o 2 decimales.",
     ejemplo: {
       calculo: (ctx) => {
         const d = dosNumericas(ctx);
-        return d ? { k: "redondear", a: { k: "arit", a: crearPregunta(d[0]), aop: "div", b: crearPregunta(d[1]) }, n: 1 } : null;
+        if (d) return { k: "redondear", a: { k: "arit", a: crearPregunta(d[0]), aop: "div", b: crearPregunta(d[1]) }, n: 1 };
+        // Sin dos preguntas numéricas: los años desde una fecha, un índice de varias preguntas con la misma escala o
+        // un cociente de cifras, con un decimal.
+        const f = una(ctx, ["date"]);
+        const indice = indicePromedio(ctx);
+        const a: Nodo = f ? { k: "arit", a: { k: "dias", a: crearPregunta(f), b: hoy }, aop: "div", b: num(365) }
+          : indice ?? { k: "arit", a: num(10), aop: "div", b: num(3) };
+        return { k: "redondear", a, n: 1 };
       },
     },
   },
   entero: {
     descripcion: "Se queda con la parte entera de un número, sin redondear.",
-    ejemplo: { calculo: (ctx) => { const p = una(ctx, NUM); return p ? { k: "entero", a: { k: "arit", a: crearPregunta(p), aop: "div", b: num(2) } } : null; } },
+    ejemplo: {
+      calculo: (ctx) => {
+        const p = una(ctx, NUM);
+        const f = una(ctx, ["date"]);
+        // Sin preguntas numéricas: las semanas completas desde una fecha, o la parte entera de un cociente de cifras.
+        const a: Nodo = p ? { k: "arit", a: crearPregunta(p), aop: "div", b: num(2) }
+          : f ? { k: "arit", a: { k: "dias", a: crearPregunta(f), b: hoy }, aop: "div", b: num(7) }
+          : { k: "arit", a: num(10), aop: "div", b: num(3) };
+        return { k: "entero", a };
+      },
+    },
   },
   primero: {
     descripcion: "Usa el primer valor; si está vacío, usa el segundo.",
-    ejemplo: { calculo: (ctx) => { const p = una(ctx, NUM); return p ? { k: "primero", a: crearPregunta(p), b: num(0) } : null; } },
+    ejemplo: {
+      calculo: (ctx) => {
+        const p = una(ctx, NUM);
+        if (p) return { k: "primero", a: crearPregunta(p), b: num(0) };
+        const t = una(ctx, ["text"]);
+        return t ? { k: "primero", a: crearPregunta(t), b: txt("sin dato") } : null;
+      },
+    },
   },
   comoNumero: {
     descripcion: "Lee un texto como número para poder operar con él.",
@@ -245,9 +467,12 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
     ejemplo: {
       calculo: (ctx) => {
         const p = conOpciones(ctx)[0];
-        const cods = p ? codigos(ctx, p) : [];
+        const cods = p ? sustantivos(ctx, p) : [];
         if (!p || cods.length < 2) return null;
-        return { k: "equivale", p1: p.nombre, eq: [{ ops: cods.slice(-2).reverse(), v: 1 }, { ops: cods.slice(0, 2), v: -1 }], resto: "no" };
+        // Cada fila con sus propias categorías: las dos últimas y las dos primeras si hay cuatro o más; si no, la última y la primera.
+        const alto = cods.length >= 4 ? cods.slice(-2).reverse() : [cods.at(-1)!];
+        const bajo = cods.length >= 4 ? cods.slice(0, 2) : [cods[0]!];
+        return { k: "equivale", p1: p.nombre, eq: [{ ops: alto, v: 1 }, { ops: bajo, v: -1 }], resto: "no" };
       },
     },
   },
@@ -263,9 +488,13 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
     descripcion: "El rótulo de una opción a partir de su código.",
     ejemplo: {
       calculo: (ctx) => {
-        const pm = una(ctx, ["select_multiple"]) ?? una(ctx, ["select_one"]);
-        const pc = una(ctx, ["calculate"]) ?? una(ctx, ["select_one"]);
-        return pm && pc ? { k: "textoOp", pc, pm } : null;
+        // Un código y la lista a la que pertenece: una opción única y una opción múltiple con la misma lista (la
+        // principal entre las marcadas). El control de la lista ofrece solo opciones múltiples. Sin ese par, nada.
+        for (const pm of conOpciones(ctx, ["select_multiple"])) {
+          const pc = deTipo(ctx, ["select_one"]).find((u) => u.lista === pm.lista);
+          if (pc) return { k: "textoOp", pc: pc.nombre, pm: pm.nombre };
+        }
+        return null;
       },
     },
   },
@@ -284,7 +513,13 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
   cuentaDonde: {
     descripcion: "Cuántas vueltas de la repetición cumplen una condición, por ejemplo cuántos miembros tienen menos de 18 años.",
     ejemplo: {
-      calculo: (ctx) => { const p = enRep(ctx, NUM)[0]; return p ? { k: "cuentaDonde", rep: p.repeticion, c: cmpP(p.nombre, "<", num(18)) } : null; },
+      calculo: (ctx) => {
+        const p = enRep(ctx, NUM)[0];
+        if (p) return { k: "cuentaDonde", rep: p.repeticion, c: cmpP(p.nombre, "<", num(18)) };
+        const q = enRep(ctx, null)[0];
+        const c = q ? condicionEnVuelta(ctx, q.repeticion, "") : null;
+        return q && c ? { k: "cuentaDonde", rep: q.repeticion, c } : null;
+      },
     },
   },
   mayorV: {
@@ -304,8 +539,8 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
     ejemplo: {
       calculo: (ctx) => {
         const p = enRep(ctx, null)[0];
-        const q = p ? enRep(ctx, NUM).find((x) => x.repeticion === p.repeticion) : undefined;
-        return p && q ? { k: "donde", pr: p.nombre, c: cmpP(q.nombre, "=", num(1)) } : null;
+        const c = p ? condicionEnVuelta(ctx, p.repeticion, p.nombre) : null;
+        return p && c ? { k: "donde", pr: p.nombre, c } : null;
       },
     },
   },
@@ -315,7 +550,12 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
   },
   ahora: {
     descripcion: "La fecha y la hora del momento en que se calcula.",
-    ejemplo: { calculo: (ctx) => { const p = una(ctx, ["datetime", "start"]); return p ? { k: "minutos", a: crearPregunta(p), b: { k: "ahora" } } : null; } },
+    ejemplo: {
+      calculo: (ctx) => {
+        const p = una(ctx, ["datetime", "start"]);
+        return p ? { k: "minutos", a: crearPregunta(p), b: { k: "ahora" } } : { k: "fechaComo", a: { k: "ahora" }, ff: "%H:%M" };
+      },
+    },
   },
   edad: {
     descripcion: "Los años cumplidos desde una fecha hasta hoy.",
@@ -326,7 +566,8 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
     ejemplo: {
       calculo: (ctx) => {
         const ps = deTipo(ctx, ["datetime", "start", "end"]);
-        return ps.length >= 2 ? { k: "minutos", a: crearPregunta(ps[0]!.nombre), b: crearPregunta(ps[1]!.nombre) } : null;
+        if (!ps[0]) return null;
+        return { k: "minutos", a: crearPregunta(ps[0].nombre), b: ps[1] ? crearPregunta(ps[1].nombre) : { k: "ahora" } };
       },
     },
   },
@@ -336,19 +577,39 @@ export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = {
   },
   unir: {
     descripcion: "Une dos textos en uno.",
-    ejemplo: { calculo: (ctx) => { const p = una(ctx, ["text"]); return p ? { k: "unir", a: txt("Código "), b: crearPregunta(p) } : null; } },
+    ejemplo: {
+      calculo: (ctx) => {
+        const p = una(ctx, ["text"]);
+        return { k: "unir", a: txt(p ? "Código " : "Año "), b: p ? crearPregunta(p) : { k: "fechaComo", a: hoy, ff: "%Y" } };
+      },
+    },
   },
   uuid: { descripcion: "Un código único para cada encuesta.", ejemplo: { calculo: () => ({ k: "uuid" }) } },
   tabla: {
     descripcion: "Busca un dato en una tabla externa (archivo CSV) a partir de una clave.",
     ejemplo: {
       calculo: (ctx) => {
-        const p = otras(ctx)[0];
-        return p ? { k: "tabla", tabla: "precios", col: "precio", clave: "codigo", a: crearPregunta(p.nombre) } : null;
+        // La clave es un código: una opción única, un número o un cálculo; una pregunta abierta solo si no hay otra.
+        const p = una(ctx, ["select_one"]) ?? una(ctx, NUM) ?? una(ctx, ["calculate"]) ?? una(ctx, ["text"]);
+        return { k: "tabla", tabla: "precios", col: "precio", clave: "codigo", a: p ? crearPregunta(p) : num(1) };
       },
     },
   },
 };
+
+/**
+ * Ayuda por pieza. Un ejemplo de restricción con "Ejemplo con datos" solo se da si sus datos son una respuesta posible
+ * de la pregunta actual: los datos son fijos por pieza y un ejemplo de fecha con la respuesta "25" sería falso.
+ */
+export const AYUDA: Partial<Record<ClavePieza, AyudaPieza>> = Object.fromEntries(
+  Object.entries(BASE).map(([k, a]) => {
+    const datos = a.datos?.restriccion;
+    const ej = a.ejemplo.restriccion;
+    if (!datos || !ej) return [k, a];
+    const restriccion: Ejemplo = (ctx) => (Object.values(datos).every((v) => datoPosible(v, ctx)) ? ej(ctx) : null);
+    return [k, { ...a, ejemplo: { ...a.ejemplo, restriccion } }];
+  }),
+);
 
 // Campos que se eligen en la pieza (no son piezas hijas): la animación los muestra primero vacíos y luego elegidos.
 const CONFIG = { p1: null, ps: [], ops: [], opcion: null } as const;

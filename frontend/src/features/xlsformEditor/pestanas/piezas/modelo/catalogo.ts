@@ -44,7 +44,7 @@ const FILAS: Record<ClavePieza, Fila> = {
   primero: ["v", "operar", ["$a", "o, si está vacía,", "$b"], C],
   contar: ["v", "opciones", ["cuántas opciones se marcaron en", "@pm"], C],
   opcionN: ["v", "opciones", ["de las opciones marcadas en", "@pm", "la que va en el lugar", "$lugar"], C],
-  textoOp: ["v", "opciones", ["el texto que corresponde a", "@pc", "en las opciones de", "@pm"], C],
+  textoOp: ["v", "opciones", ["el texto de la opción que guarda", "@pc", "entre las opciones de", "@pm"], C],
   vuelta: ["v", "repeticion", ["el número de esta vuelta"], C],
   sumaV: ["v", "repeticion", ["la suma de", "@pr", "en todas las vueltas"], C],
   cuantasV: ["v", "repeticion", ["cuántas vueltas tiene", "@rep"], C],
@@ -97,7 +97,7 @@ const NOMBRE: Record<ClavePieza, string> = {
   decimales: "tiene como máximo N decimales", incluye: "la respuesta incluye", sumaDe: "la suma de varios valores",
   promedioDe: "el promedio de varios valores", cuentaDonde: "en cuántas vueltas se cumple",
   minutos: "los minutos entre dos momentos", exacto: "marca exactamente", distinta: "la respuesta es distinta de",
-  sumaIgual: "es igual a la suma de", equivale: "lo que equivale una respuesta",
+  sumaIgual: "es igual a la suma de", equivale: "el puntaje de una respuesta",
   esOpcion: "una pregunta es o incluye tal opción", contarEn: "cuántas preguntas tienen tal opción",
   promedio: "el promedio con equivalencias", sumaP: "la suma con equivalencias", preg: "otra pregunta",
 };
@@ -202,7 +202,19 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
       ["texto", ["largo"]],
     ];
     if (tipo !== "select_multiple") grupos = grupos.filter(([g]) => g !== "opciones");
-    if (tipo !== "text") grupos = grupos.filter(([g]) => g !== "formato");
+    // "Tiene la forma" y "cuántos caracteres tiene" miden un texto: en el corpus de referencia (`e13`) solo aparecen
+    // en restricciones de preguntas de texto.
+    if (tipo !== "text") grupos = grupos.filter(([g]) => g !== "formato" && g !== "texto");
+    // Sin mezclar unidades: "hoy" y "los días entre" son de una fecha; "el año actual" es un número y no va en una
+    // fecha, una hora ni un texto; en una fecha o una hora no hay texto fijo que comparar (en XPath 1.0 la
+    // comparación de orden convierte el texto en número y da NaN). En el corpus de referencia (`e13`), "hoy" solo
+    // aparece en restricciones de fecha (y de una nota), y "el año actual" y "los días entre" en ninguna otra.
+    const fuera = new Set<ClavePieza>([
+      ...(SIN_FECHA.has(tipo) ? (["hoy", "dias"] as const) : []),
+      ...(TIPOS_FECHA.has(tipo) || tipo === "text" ? (["anio"] as const) : []),
+      ...(TIPOS_FECHA.has(tipo) ? (["txt"] as const) : []),
+    ]);
+    grupos = grupos.map(([g, ks]): [Categoria, ClavePieza[]] => [g, ks.filter((k) => !fuera.has(k))]);
   } else {
     grupos = [
       ["decidir", ["si", "cmp", "o", "y", "no"]],
@@ -214,5 +226,35 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
       ["texto", ["unir", "largo", "uuid", "tabla"]],
     ];
   }
-  return grupos.map(([categoria, piezas]) => ({ categoria, titulo: TITULO_CATEGORIA[categoria], piezas }));
+  // Un valor suelto solo sirve si alguna condición lo recibe: una de la paleta que compara dos valores ("está entre",
+  // "es mayor, menor o igual que") o la comparación que el lector abre en reglas reales de ese tipo aunque la paleta
+  // no la ofrezca (`COMPARACION_LEIDA`). Sin ninguna, los valores no tienen dónde ir y no se ofrecen.
+  const piezas = grupos.flatMap(([, ks]) => ks);
+  if (!piezas.some(comparaValores)) {
+    const leida = ctx.modo === "restriccion" ? COMPARACION_LEIDA[tipo] : undefined;
+    grupos = grupos.map(([g, ks]): [Categoria, ClavePieza[]] => [g, ks.filter((k) => PIEZAS[k].forma !== "valor" || !!leida?.includes(k))]);
+  }
+  return grupos
+    .filter(([, ks]) => ks.length > 0)
+    .map(([categoria, piezas]) => ({ categoria, titulo: TITULO_CATEGORIA[categoria], piezas }));
+}
+
+/** Tipos de pregunta cuya respuesta es una fecha o una hora. */
+export const TIPOS_FECHA = new Set(["date", "datetime", "time"]);
+/** Tipos cuya respuesta no es una fecha: número, texto u hora. */
+const SIN_FECHA = new Set(["integer", "decimal", "range", "text", "time"]);
+
+/**
+ * Valores que recibe la comparación con la respuesta que el lector abre en reglas reales de un tipo cuya paleta no
+ * ofrece "es mayor, menor o igual que". En opción única, `. != '0'` (HSVG2026, P5 a P8, P21, P50) se abre como "la
+ * respuesta es distinta de 0": sin estas piezas, el hueco vaciado no se puede volver a llenar.
+ */
+const COMPARACION_LEIDA: Partial<Record<string, ClavePieza[]>> = {
+  select_one: ["resp", "num", "txt"],
+};
+
+/** Condición con dos o más huecos de valor: compara valores entre sí. */
+function comparaValores(k: ClavePieza): boolean {
+  const sp = PIEZAS[k];
+  return sp.forma === "condicion" && sp.plantilla.filter((t) => t[0] === "$").length >= 2;
 }
