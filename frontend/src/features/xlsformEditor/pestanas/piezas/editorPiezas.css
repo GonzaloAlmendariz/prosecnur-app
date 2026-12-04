@@ -11,12 +11,18 @@
 .editor-piezas__pie { display: flex; justify-content: flex-end; }
 /* El armador usa todo el ancho de la tarjeta: el tope de 880 px es del editor de texto. */
 .xfp-editor-regla:has(> .editor-piezas:not(.editor-piezas--texto)) { max-width: none; }
-/* Alto de la paleta (revisado el 2026-12-03 con capturas a 1024x600 y 1440x1000). Su lista mide de 900 a 2300 px:
-   sin `contain: size` ese alto entraba en la fila y estiraba el lienzo, y el mensaje, la expresión y "Editar como
-   texto" bajaban fuera de la pantalla; por eso tenía un tope de min(520px, 100vh - 260px). Con un lienzo largo el
-   tope dejaba un blanco bajo la paleta (541 px a 1024x600 con cuatro requisitos), y quedarse fija no lo compensa:
-   .xfk-card corta su desborde y el sticky de la paleta no tiene recorrido dentro de la pestaña.
-   Ahora la paleta no aporta alto a la fila: toma el del lienzo y desplaza su lista adentro. El mínimo es el tope de
-   antes, para que con un lienzo corto la paleta siga usable; el mensaje y la expresión quedan donde estaban. */
-.editor-piezas .armador-piezas { --armador-paleta-alto: none; }
-.editor-piezas .armador-piezas > .paleta { contain: size; min-height: min(520px, calc(100vh - 260px)); }
+/* Alto de la paleta (revisado el 2026-12-03 con medidas a 1024x600, 1366x768 y 1440x1000). El dueño de scroll de la
+   pestaña es .xfp-reglas__detalle. Antes la paleta tomaba el alto del lienzo (`contain: size` y estirada en la fila):
+   con un lienzo largo medía 754 a 957 px frente a 406 visibles, con uno corto 340, y el sticky no hacía nada porque
+   .xfk-card, con `overflow: hidden`, era su contenedor de scroll y nunca se desplaza.
+   Ahora la tarjeta recorta con `overflow: clip`, que no crea contenedor de scroll, y la paleta se pega al detalle.
+   Su alto sigue al del lienzo (`contain: size` y estirada en la fila, para no empujar el mensaje ni la expresión), con
+   un piso de 520 px y un tope en el visible del detalle (container query de tamaño). La lista se desplaza dentro y el
+   buscador queda fijo. Una versión que fijaba la paleta en el visible del detalle dejaba hasta 517 px de lienzo vacío
+   a 1440x1000 y sacaba el mensaje de la pantalla (verificador, 2026-12-04). */
+.xfk-card:has(.editor-piezas:not(.editor-piezas--texto) .armador-piezas) { overflow: clip; }
+.xfp-reglas__detalle:has(.editor-piezas:not(.editor-piezas--texto) .armador-piezas) { container-type: size; }
+/* 100cqh es la caja de contenido del detalle (su alto visible menos su padding). El sticky también se mide desde esa
+   caja, así que con top 0 la paleta queda pegada con el mismo aire que el padding del detalle, arriba y abajo. */
+.editor-piezas .armador-piezas { --armador-paleta-alto: 100cqh; }
+.editor-piezas .armador-piezas > .paleta { contain: size; align-self: stretch; min-height: min(520px, 100cqh); top: 0; }
