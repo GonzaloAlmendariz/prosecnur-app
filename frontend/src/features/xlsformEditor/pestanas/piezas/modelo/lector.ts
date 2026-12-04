@@ -72,8 +72,10 @@ function selecciones(e: Expr): { sujeto: Expr; ops: string[] } | null {
   const ops: string[] = [];
   for (const p of partes) {
     if (!esLlamada(p, "selected", 2)) return null;
+    // Una opción vacía (`selected(x, '')`) no es una categoría de la lista: no hay pieza que la nombre y se edita
+    // como texto.
     const o = texto(p.args[1]);
-    if (o === null) return null;
+    if (o === null || o === "") return null;
     if (sujeto && !equalsExpr(sujeto, p.args[0]!)) return null;
     sujeto = p.args[0]!;
     ops.push(o);

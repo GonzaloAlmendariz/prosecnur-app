@@ -81,6 +81,8 @@ export function ArmadorPiezas(props: PropsArmador) {
     emitir(r.raices);
     anunciar(`Se agregó: ${nombreDe(pieza)}.`);
     despachar({ t: "colocado", destino: claveDe(r.destino), siguiente: r.siguiente });
+    // "colocado" borra el aviso: la nota va después, solo en la zona de aviso (que ya se anuncia por su cuenta).
+    if (r.nota) despachar({ t: "aviso", texto: r.nota });
   };
 
   const acciones: AccionesLienzo = {

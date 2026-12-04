@@ -80,6 +80,7 @@ export function reducir(s: EstadoUi, a: Accion): EstadoUi {
       return { ...s, historial, grupo: a.grupo ?? null };
     }
     case "deshecho":
-      return { ...s, historial: s.historial.slice(0, -1), grupo: null, sel: null, menu: null };
+      // Un aviso o una nota hablaban del cambio que se deshizo: ya no aplican.
+      return { ...s, historial: s.historial.slice(0, -1), grupo: null, sel: null, menu: null, aviso: null };
   }
 }

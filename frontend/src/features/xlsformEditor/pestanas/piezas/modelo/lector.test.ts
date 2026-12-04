@@ -95,6 +95,19 @@ describe("tiene respuesta y sus equivalentes (H9)", () => {
   });
 });
 
+describe("una opción vacía no se abre como pieza", () => {
+  it("selected(x, '') y lo que equivale con una opción vacía se editan como texto", () => {
+    for (const t of ["selected(., '')", "selected(., 'agua') or selected(., '')"]) expect(deXlsform(t, ctxR("servicios")), t).toBeNull();
+    expect(deXlsform("selected(${servicios}, '')", C)).toBeNull();
+    expect(deXlsform("if(selected(${conf_1}, ''), 1, 0)", C)).toBeNull();
+    expect(deXlsform("if(selected(${conf_1}, '4') or selected(${conf_1}, ''), 1, if(selected(${conf_1}, '5'), 2, 0))", C)).toBeNull();
+    expect(deXlsform("if(selected(${conf_1}, '4'), 1, 0) + if(selected(${conf_2}, ''), 1, 0)", C)).toBeNull();
+    // Con opciones de verdad siguen abriendo.
+    expect(deXlsform("selected(., 'agua')", ctxR("servicios"))).toEqual({ k: "incluye", opcion: "agua" });
+    expect(deXlsform("if(selected(${conf_1}, '4'), 1, 0)", C)?.k).toBe("equivale");
+  });
+});
+
 describe("formas de tiene la forma", () => {
   it("lee cada cantidad y vuelve a escribir lo mismo", () => {
     for (const re of ["^[A-Z]{3}[1-9]{4}$", "^[0-9]+$", "^[a-z]{2,}$", "^[A-Za-zÁÉÍÓÚáéíóúÑñ ]{2,60}$", "^AB\\-[0-9]{3}$", "^[0-9]{3}\\.[0-9]{2}$"]) {

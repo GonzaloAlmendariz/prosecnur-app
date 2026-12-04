@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { modelo } from "../modelo";
 import { ctxR } from "../modelo/pruebas/contexto";
 import type { Nodo } from "../tipos";
-import { AVISO_HORA, AVISO_ORDEN_TEXTO, AVISO_ORDEN_TEXTO_LARGO, avisoDeUnidades, colocarPieza } from "./operaciones";
+import { AVISO_HORA, AVISO_ORDEN_TEXTO, AVISO_ORDEN_TEXTO_LARGO, NOTA_CIFRA_VACIADA, NOTA_CIFRAS_VACIADAS, avisoDeUnidades, colocarPieza } from "./operaciones";
 import type { ContextoArmador } from "../tipos";
 import { ctxC } from "../modelo/pruebas/contexto";
 
@@ -80,12 +80,17 @@ describe("avisoDeUnidades", () => {
     const args = { modo: "calculo" as const, exigir: false, ctx: calc };
     // Cálculo: "es mayor que" nace con 0; la hora en el primer hueco deja el segundo vacío y elegido.
     const r = colocarPieza(modelo, { ...args, raices: { expr: modelo.crear("cmp", calc) }, sel: ["expr", "a"], pieza: modelo.crearPregunta("hora_fin") });
-    expect(r).toEqual({ ok: true, raices: { expr: { k: "cmp", a: { k: "preg", id: "hora_fin" }, op: ">", b: null } }, destino: ["expr", "a"], siguiente: ["expr", "b"] });
+    expect(r).toEqual({
+      ok: true, raices: { expr: { k: "cmp", a: { k: "preg", id: "hora_fin" }, op: ">", b: null } }, destino: ["expr", "a"], siguiente: ["expr", "b"],
+      nota: NOTA_CIFRA_VACIADA,
+    });
     // "Se exige solo cuando" de una restricción numérica: la respuesta reemplazada por una hora, igual.
     const n = ctxR("nota");
     const R: ContextoArmador = { ...n, preguntas: [...n.preguntas, ...hora.preguntas.filter((p) => p.tipo === "time")] };
     const r2 = colocarPieza(modelo, { modo: "restriccion", exigir: true, ctx: R, raices: { regla: null, cuando: modelo.crear("entre", R) }, sel: ["cuando", "a"], pieza: modelo.crearPregunta("hora_ini") });
     expect(r2.ok && r2.raices.cuando).toEqual({ k: "entre", a: { k: "preg", id: "hora_ini" }, lo: null, hi: null });
+    // Los dos extremos de "está entre": la nota concuerda en plural.
+    expect(r2.ok && r2.nota).toBe(NOTA_CIFRAS_VACIADAS);
     // Una cifra en el mismo lado que se quiere poner sigue rechazada: no hay nada que vaciar.
     const r3 = colocarPieza(modelo, { ...args, raices: { expr: { k: "cmp", a: modelo.crearPregunta("hora_fin"), op: ">", b: null } }, sel: ["expr", "b"], pieza: num(3) });
     expect(r3).toEqual({ ok: false, aviso: AVISO_HORA });

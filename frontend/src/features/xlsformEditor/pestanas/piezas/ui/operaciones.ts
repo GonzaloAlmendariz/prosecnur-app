@@ -85,8 +85,9 @@ export function selectorDeEleccion(ruta: Ruta): string {
   return `[data-dd="${c}"], [data-multi="${c}"], [data-texto="${c}"]`;
 }
 
+/** Resultado de colocar. `nota` avisa de algo que cambió además de la pieza puesta (una cifra que quedó como hueco). */
 export type Colocacion =
-  | { ok: true; raices: Raices; destino: Ruta; siguiente: Ruta | null }
+  | { ok: true; raices: Raices; destino: Ruta; siguiente: Ruta | null; nota?: string }
   | { ok: false; aviso: string };
 
 const aviso = (t: string): Colocacion => ({ ok: false, aviso: t });
@@ -133,18 +134,33 @@ export function avisoDeUnidades(antes: Raices, despues: Raices, ctx: ContextoArm
 export function colocarPieza(m: ApiModelo, a: ArgsColocar): Colocacion {
   const r = colocarSinRevisar(m, a);
   if (!r.ok || !a.ctx) return r;
-  const av = avisoDeUnidades(a.raices, r.raices, a.ctx);
-  if (av !== AVISO_HORA) return av ? aviso(av) : r;
-  // Una hora puesta a un lado de una comparación de orden que tiene una cifra al otro: la cifra no puede valer contra
-  // una hora (y suele ser la de arranque de la pieza, que el analista no eligió), así que queda como hueco para la
-  // otra hora en vez de rechazar la que se acaba de elegir.
-  const v = a.pieza && esHora(a.pieza, a.ctx) ? vaciarCifrasFrente(r.raices, r.destino) : null;
-  if (v && !avisoDeUnidades(a.raices, v.raices, a.ctx)) return { ok: true, raices: v.raices, destino: r.destino, siguiente: v.siguiente };
-  return aviso(av);
+  return revisarColocacion(a.raices, r.raices, r.destino, a.pieza, a.ctx, r.siguiente);
+}
+
+/** Aviso cuando una hora deja como hueco el número que tenía enfrente. */
+export const NOTA_CIFRA_VACIADA = "El otro lado quedó vacío: una hora se ordena solo contra otra hora.";
+export const NOTA_CIFRAS_VACIADAS = "Los dos extremos quedaron vacíos: una hora se ordena solo contra otra hora.";
+
+/**
+ * Revisa una pieza ya puesta en `destino` (por clic o por arrastre: un solo camino). Si arma una comparación nueva que
+ * mezcla unidades, la rechaza con su aviso. Una hora puesta a un lado de una comparación de orden con una cifra al
+ * otro no se rechaza: la cifra no puede valer contra una hora, así que queda como hueco (elegido como siguiente) para
+ * la otra hora y la nota lo dice. Se avisa siempre, también cuando la cifra era la de arranque de la pieza: el árbol
+ * no guarda si el analista la tocó.
+ */
+export function revisarColocacion(
+  antes: Raices, despues: Raices, destino: Ruta, pieza: Nodo, ctx: ContextoArmador, siguiente: Ruta | null = null,
+): Colocacion {
+  const av = avisoDeUnidades(antes, despues, ctx);
+  if (!av) return { ok: true, raices: despues, destino, siguiente };
+  if (av !== AVISO_HORA) return aviso(av);
+  const v = esHora(pieza, ctx) ? vaciarCifrasFrente(despues, destino) : null;
+  if (!v || avisoDeUnidades(antes, v.raices, ctx)) return aviso(av);
+  return { ok: true, raices: v.raices, destino, siguiente: v.siguiente, nota: v.cuantas > 1 ? NOTA_CIFRAS_VACIADAS : NOTA_CIFRA_VACIADA };
 }
 
 /** Vacía las cifras del otro lado de la comparación de orden donde cayó una pieza (`destino`); null si no hay ninguna. */
-function vaciarCifrasFrente(raices: Raices, destino: Ruta): { raices: Raices; siguiente: Ruta } | null {
+function vaciarCifrasFrente(raices: Raices, destino: Ruta): { raices: Raices; siguiente: Ruta; cuantas: number } | null {
   const campo = destino[destino.length - 1];
   const padre = destino.slice(0, -1);
   const n = padre.length ? nodoEn(raices, padre) : null;
@@ -153,7 +169,7 @@ function vaciarCifrasFrente(raices: Raices, destino: Ruta): { raices: Raices; si
   const cifras = otros.filter((k) => nodoEn(raices, [...padre, k])?.k === "num");
   if (!cifras.length) return null;
   const vaciadas = cifras.reduce((r, k) => ponerRaices(r, [...padre, k], null), raices);
-  return { raices: vaciadas, siguiente: [...padre, cifras[0]!] };
+  return { raices: vaciadas, siguiente: [...padre, cifras[0]!], cuantas: cifras.length };
 }
 
 function colocarSinRevisar(m: ApiModelo, a: ArgsColocar): Colocacion {
