@@ -11,6 +11,15 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.2",
+    date: "2026-12-04",
+    highlights: [
+      "Formularios: en el armador de Restricciones y Cálculos cada pieza entra vacía. \"La respuesta\", el operador, los números y las cantidades se ponen uno por uno, el número se teclea en su campo y la regla se escribe recién cuando está completa.",
+      "Formularios: un cálculo usado en una restricción se marca como \"cálculo\". Al abrirlo muestra su fórmula y lleva a Cálculos, y \"Volver a la restricción\" regresa con lo armado intacto.",
+      "Formularios: las piezas de opciones de Restricciones nombran la respuesta: \"en la respuesta, Ninguno no se marca junto con otras\" y \"en la respuesta se marcan como máximo 3 opciones\". La paleta queda fija al bajar y el selector de varias opciones resume a partir de la tercera elegida.",
+    ],
+  },
+  {
     version: "0.11.1",
     date: "2026-12-03",
     highlights: [
