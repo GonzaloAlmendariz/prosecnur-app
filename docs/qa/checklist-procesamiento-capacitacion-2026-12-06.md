@@ -20,13 +20,13 @@ Pedido: cerrar Procesamiento antes de su capacitación del 15/12 en modo autóno
 | 6 | F3.4 Barra, tabla de indicadores y cuadrantes | `reporte_plan_slides.R` y tipos nuevos en archivos propios | Pendiente | `reporte_plan_ppt.R` está congelado |
 | 7 | F5.2 Margen de error con n efectivo de Kish | `indicadores_resumen_margen.R`, ficha | Hecho, falta que Gonzalo lo vea y la revisión metodológica | Decisión 27 del checklist de indicadores |
 | 8 | F5.3 Entre bases | | Fuera de este frente | Necesita su diseño (decisión 29: va al final) |
-| 9 | Formato ACNUR 2b: línea del pie | motor PPT, `showMasterSp="0"` por lámina | Pendiente | Fuente: `checklist-graficos-acnur-lamina-a-lamina-2026-12-02.md`, ítem 18 |
-| 10 | Formato ACNUR 2c: banda de sección | `lamina_seccion_variantes.R`, `modeloFormato.ts` | Pendiente | Ídem |
-| 11 | Formato ACNUR 2d: portada | `lamina_identidad.R`, `lamina_portada_plantilla.R` | Pendiente | Ídem |
+| 9 | Formato ACNUR 2b: línea del pie | `api/R/lamina_pie_linea.R` (nuevo), una línea de `reporte_plan_ppt.R` sin crecer | Hecho, falta que Gonzalo lo vea | Claves `pie_linea` y `pie_linea_color`. Test `test-lamina-pie-linea.R` (14) visto en rojo. Render real convertido a imagen: Pulso con la línea sobre "Base: 40"; ACNUR con `pie_linea = no` sin línea ni logo de UNHCR en la lámina de pregunta y la sección intacta; sin clave, igual que hoy |
+| 10 | Formato ACNUR 2c: banda de sección | `api/R/lamina_seccion_formato.R` (nuevo), `lamina_identidad.R`, `lamina_seccion_variantes.R` | Hecho, falta que Gonzalo lo vea | Claves `seccion_estilo` (ilustracion, barra, banda) y `seccion_color`. Test `test-lamina-seccion-formato.R` (15) visto en rojo. Render real de capítulo y subcapítulo en los tres estilos, con el acento azul. Con plantilla de cliente la banda es del layout y no cambia |
+| 11 | Formato ACNUR 2d: portada | `api/R/lamina_portada_formato.R` (nuevo), `lamina_identidad.R` | Hecho, falta que Gonzalo lo vea | Claves `portada_fondo`, `portada_titulo_color`, `portada_mayusculas`, `portada_acento` y `portada_logos`. Test `test-lamina-portada-formato.R` (19) visto en rojo. Render real de cuatro portadas (hoy, fondo azul con título blanco en mayúsculas y logos al pie, izquierda con acento azul, banda con logos al pie). En ACNUR el título ya leía `color_titulo_portada` y `mayusculas_titulo_portada` (estilo del título en `reporte_plan_ppt.R`). **Revisable**: con un fondo oscuro los logos y la fecha siguen en azul oscuro |
 | 12 | Formato ACNUR fase 3: editor "Nuevo formato" | front y `graficos_lineas_visuales.R` | Pendiente, sólo si alcanza el tiempo | Ídem, ítem 19 |
 | 13 | Repeat 4c: catálogo del Tablero con las preguntas del repeat | `dashboard_tablero_bases*.R` | Pendiente | Fuente: `checklist-repeat-tabla-dependiente-2026-12-02.md`. `session_store.R` y modo público quedan para el frente del Tablero |
 | 14 | PPT de CCSS, ítem 14 (Likert más altos) | `lamina_escala_llenar.R` | Bloqueado | Choca con dos decisiones vigentes: el grosor común de las láminas gemelas de una batería y el centrado vertical del bloque (`checklist-ppt-defaults-ronda2-ccss-2026-11-30.md`, ítem 14). Gonzalo tiene que decir cuál cede |
-| 15 | Segunda pasada: A2, A4, G2 y G3 | `checklist-procesamiento-segunda-pasada-2026-11-13.md` | G2 hecho; A2, A4 y G3 pendientes | Lo que falta de cada uno está en su fila de ese checklist |
+| 15 | Segunda pasada: A2, A4, G2 y G3 | `checklist-procesamiento-segunda-pasada-2026-11-13.md` | Hecho, falta que Gonzalo lo vea | Cada uno con su prueba en su fila de ese checklist (commits 5ce51bba y 280abd63 para G3 y A4) |
 | 16 | Verificación por área y PR | `verificador` | Pendiente | |
 | 17 | Presentación interactiva de Procesamiento | `/mnt/project-files/procesamiento/presentacion/` y artifact | Pendiente | Mismo formato que la de Material de campo |
 | 18 | Plan de Procesamiento y memoria al día | `plan-revamp-procesamiento-2026-11-10.md`, memoria del proyecto | Pendiente | |
@@ -38,5 +38,8 @@ Pedido: cerrar Procesamiento antes de su capacitación del 15/12 en modo autóno
 | Decisión | Por qué |
 |---|---|
 | El validador del plan no marca "ind:<id>" como variable desconocida; un id retirado lo dice la lámina al dibujarse ("Indicador retirado") y el selector | El validador no lee el documento de indicadores; pedirlo en cada validación costaría una lectura por cambio del plan |
+| La línea del pie de ACNUR no cambia de color con `pie_linea_color` | La línea es del master: recolorearla exigiría ocultar también el logo de UNHCR |
+| El capítulo en banda (2c) va sobre el layout general, sin la ilustración | La banda clara cruzaría la ilustración del layout "Section Header" |
+| Con fondo, acento o logos declarados (2d) la portada oculta las piezas del layout y las redibuja | Es la única forma de dar al filete el color del acento y de bajar los logos sin tocar la plantilla |
 | El selector guarda la lista de indicadores de una base durante 30 segundos | Abrir varias ranuras seguidas no pide el documento cada vez, y un indicador creado en Analítica aparece al volver a Gráficos |
 | En la cifra destacada se ofrecen todos los tipos salvo la clasificación | `.cifra_desde_indicador` rechaza la clasificación porque no tiene cifra única |
