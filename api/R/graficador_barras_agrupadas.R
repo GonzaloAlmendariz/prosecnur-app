@@ -1872,7 +1872,7 @@ graficar_barras_agrupadas <- function(
   if (has_legend) {
     # Q1 (ola 2): la fila de la leyenda no puede medir más que el lienzo; si no cabe se parte en filas
     # (graficador_barras_agrupadas_leyenda.R).
-    ley <- .agrupadas_leyenda_que_cabe(function(k) cowplot::get_legend(
+    ley <- .agrupadas_leyenda_que_cabe(function(k) .pulso_leyenda_grob(
       p_for_legend + ggplot2::guides(fill = ggplot2::guide_legend(
         byrow = TRUE, ncol = if (legend_is_side) 1L else k, reverse = invertir_leyenda,
         keywidth = grid::unit(legend_key_cm, "cm"), keyheight = grid::unit(legend_key_cm, "cm"))) +
@@ -2265,7 +2265,7 @@ graficar_barras_agrupadas <- function(
   }
 
   # LEYENDA
-  if (has_legend && !is.null(leg_grob)) {
+  if (has_legend && inherits(leg_grob, "gtable")) {
 
     dy_leg <- leyenda_desplazamiento_in / h_total_in
     if (legend_is_side) {
