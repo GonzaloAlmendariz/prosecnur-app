@@ -127,6 +127,22 @@ p_cuadrantes_indicadores <- function(vars, cruce = NULL, linea = "total", linea_
   sprintf("Fuera de la matriz, con menos de 30 casos con valor en algún indicador: %s.", lista)
 }
 
+#' Nombre corto de un eje: el que escribió el usuario, el nombre corto del indicador o su nombre
+#' @keywords internal
+.cuadrantes_indicadores_corto <- function(eje, ind, nombre) {
+  corto <- .origen_externo_chr(ind$nombre_corto %||% "")
+  eje %||% (if (nzchar(corto)) corto else nombre)
+}
+
+#' Nombres de los cuadrantes: con el nombre de cada eje ("Alto en Gestión financiera"); lo que escribió el usuario manda
+#' @keywords internal
+.cuadrantes_indicadores_nombres <- function(nombres, corto_x, corto_y) {
+  nom <- list(arriba_izq = paste("Alto en", corto_y), arriba_der = "Altos en ambos", abajo_izq = "Bajos en ambos",
+              abajo_der = paste("Alto en", corto_x))
+  for (k in intersect(names(nombres %||% list()), .CUADRANTES)) if (nzchar(nombres[[k]] %||% "")) nom[[k]] <- nombres[[k]]
+  nom
+}
+
 #' Render del elemento: la figura de respaldo y la espec "cuadrantes/1" de la lámina 91
 #' @keywords internal
 .render_cuadrantes_indicadores <- function(el, preset_args = list()) {
@@ -148,10 +164,13 @@ p_cuadrantes_indicadores <- function(vars, cruce = NULL, linea = "total", linea_
     .plan_spec_abort("El total de algún indicador no se publica (menos de 30 casos con valor): elige que las líneas corten en el promedio o en un valor.")
   }
   nota <- .cuadrantes_indicadores_nota(d$tema[!d$ok])
+  eje_x <- el$eje_x %||% nombre(1L); eje_y <- el$eje_y %||% nombre(2L)
   p <- graficar_matriz_cuadrantes(
     puntos[, c("tema", "x", "y", "cifra_x", "cifra_y")],
-    eje_x = el$eje_x %||% nombre(1L), eje_y = el$eje_y %||% nombre(2L), linea_x = lx, linea_y = ly,
-    nombres = el$nombres, destacado = el$destacado, nota_pie = nota, nombre_x = nombre(1L), nombre_y = nombre(2L),
+    eje_x = eje_x, eje_y = eje_y, linea_x = lx, linea_y = ly,
+    nombres = .cuadrantes_indicadores_nombres(el$nombres, .cuadrantes_indicadores_corto(el$eje_x, f$indicadores[[1]], nombre(1L)),
+                                              .cuadrantes_indicadores_corto(el$eje_y, f$indicadores[[2]], nombre(2L))),
+    destacado = el$destacado, nota_pie = nota, nombre_x = nombre(1L), nombre_y = nombre(2L),
     rotulo_linea = switch(el$linea, total = "Total", promedio = "Promedio", valor = "Corte"),
     unidad_x = unidad(1L), unidad_y = unidad(2L)
   )
