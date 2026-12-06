@@ -34,7 +34,9 @@ export type IdBanco =
   | "distrito_peru"
   | "provincia_lima"
   | "distrito_lima"
-  | "cascada_territorio";
+  | "cascada_territorio"
+  | "cascada_lima"
+  | "cascada_paises";
 
 /** De dónde salen las opciones: fijas aquí o de un catálogo del backend. */
 export type DatoBanco = "fijo" | "territorio" | "paises";
@@ -59,7 +61,9 @@ export const ENTRADAS_BANCO: readonly EntradaBanco[] = [
   { id: "acuerdo", grupo: "respuestas", titulo: "Escala de acuerdo", dato: "fijo" },
   { id: "satisfaccion", grupo: "respuestas", titulo: "Escala de satisfacción", dato: "fijo" },
   { id: "cascada_territorio", grupo: "lugares", titulo: "Departamento, provincia y distrito", dato: "territorio" },
+  { id: "cascada_lima", grupo: "lugares", titulo: "Provincia y distrito de Lima", dato: "territorio" },
   { id: "pais", grupo: "lugares", titulo: "Países", dato: "paises" },
+  { id: "cascada_paises", grupo: "lugares", titulo: "Región y país", dato: "paises" },
   { id: "departamento", grupo: "lugares", titulo: "Departamentos del Perú", dato: "territorio" },
   { id: "provincia", grupo: "lugares", titulo: "Provincias del Perú", dato: "territorio" },
   { id: "distrito_peru", grupo: "lugares", titulo: "Distritos del Perú", dato: "territorio" },
@@ -100,6 +104,33 @@ const FIJAS: Readonly<Record<"si_no" | "si_no_ns" | "acuerdo" | "satisfaccion", 
   },
 };
 
+/**
+ * Las cascadas del banco (B7, 2026-12-06): la pregunta queda con la primera lista y debajo se agrega una pregunta por
+ * cada lista siguiente, filtrada por la anterior con su columna.
+ */
+export const CASCADAS: Partial<Record<IdBanco, { hijas: readonly { nombre: string; texto: string; columna: string }[]; enPregunta: string; enFormulario: string }>> = {
+  cascada_territorio: {
+    hijas: [{ nombre: "provincia", texto: "Provincia", columna: "departamento" }, { nombre: "distrito", texto: "Distrito", columna: "provincia" }],
+    enPregunta: "Esta pregunta queda como Departamento y debajo se agregan Provincia y Distrito, cada una filtrada por la anterior",
+    enFormulario: "Las listas de departamentos, provincias y distritos con sus columnas de filtro",
+  },
+  cascada_lima: {
+    hijas: [{ nombre: "distrito", texto: "Distrito", columna: "provincia" }],
+    enPregunta: "Esta pregunta queda como Provincia de Lima y debajo se agrega Distrito, filtrada por la provincia",
+    enFormulario: "Las provincias del departamento de Lima y sus distritos, con la columna de filtro",
+  },
+  cascada_paises: {
+    hijas: [{ nombre: "pais", texto: "País", columna: "region" }],
+    enPregunta: "Esta pregunta queda como Región y debajo se agrega País, filtrada por la región",
+    enFormulario: "Las regiones de Naciones Unidas y los países con su columna de región",
+  },
+};
+
+export const esCascadaBanco = (id: IdBanco) => id in CASCADAS;
+
+/** Código de una región: su nombre sin tildes ni espacios ("Américas" queda "americas"). */
+const codigoRegion = (r: string) => r.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+
 /** Departamentos (código de 2 dígitos) en orden de ubigeo. */
 function departamentos(t: readonly FilaTerritorio[]): ListaBanco {
   const vistos = new Map<string, string>();
@@ -138,6 +169,16 @@ export function listasDeEntrada(id: IdBanco, datos: DatosBanco): ListaBanco[] | 
     if (!datos.paises) return null;
     return [{ nombre: "pais", columnas: [], opciones: datos.paises.map((p) => op(p.alfa3, p.nombre)) }];
   }
+  if (id === "cascada_paises") {
+    if (!datos.paises) return null;
+    // Antártida y Taiwán no tienen región en M49: quedan fuera de la cascada, no en una región inventada.
+    const conRegion = datos.paises.filter((p) => p.region);
+    const regiones = [...new Set(conRegion.map((p) => p.region!))].sort((a, b) => a.localeCompare(b, "es"));
+    return [
+      { nombre: "region", columnas: [], opciones: regiones.map((r) => op(codigoRegion(r), r)) },
+      { nombre: "pais", columnas: ["region"], opciones: conRegion.map((p) => ({ codigo: p.alfa3, etiqueta: p.nombre, extras: { region: codigoRegion(p.region!) } })) },
+    ];
+  }
   const t = datos.territorio;
   if (!t) return null;
   switch (id) {
@@ -149,6 +190,7 @@ export function listasDeEntrada(id: IdBanco, datos: DatosBanco): ListaBanco[] | 
     case "distrito_lima":
       return [{ nombre: "distrito_lima", columnas: [], opciones: t.filter((f) => f.ubigeo.startsWith("1501")).map((f) => op(f.ubigeo, f.distrito)) }];
     case "cascada_territorio": return [departamentos(t), provincias(t, "provincia"), distritosCascada(t)];
+    case "cascada_lima": return [provincias(t, "provincia_lima", "15"), { ...distritosCascada(t.filter((f) => f.ubigeo.startsWith("15"))), nombre: "distrito_lima" }];
   }
 }
 
@@ -286,7 +328,8 @@ export function usarEnPregunta(wb: XlsformEditorWorkbook, fila: number, id: IdBa
   const tipo = celda(row, iT);
   const { base } = parseType(tipo);
   if (!BASES_CON_LISTA.test(base)) return null;
-  const cascada = id === "cascada_territorio";
+  const spec = CASCADAS[id];
+  const cascada = !!spec;
   // Sin código, el filtro de la pregunta de abajo no tendría a quién citar.
   if (cascada && !celda(row, col(wb.survey, "name"))) return null;
   const r = agregarListas(wb, listas);
@@ -300,10 +343,7 @@ export function usarEnPregunta(wb: XlsformEditorWorkbook, fila: number, id: IdBa
     const iE = survey.columns.indexOf(columnaEtiqueta(survey.columns));
     const usados = new Set(rows.map((x) => celda(x, iN)).filter(Boolean));
     let madre = celda(rows[fila], iN);
-    const hijas: { nombre: string; texto: string; lista: string; columna: string }[] = [
-      { nombre: "provincia", texto: "Provincia", lista: nombres[1]!, columna: "departamento" },
-      { nombre: "distrito", texto: "Distrito", lista: nombres[2]!, columna: "provincia" },
-    ];
+    const hijas = spec!.hijas.map((h, k) => ({ ...h, lista: nombres[k + 1]! }));
     const nuevas = hijas.map((h) => {
       const nombre = nombreLibre(h.nombre, usados);
       usados.add(nombre);

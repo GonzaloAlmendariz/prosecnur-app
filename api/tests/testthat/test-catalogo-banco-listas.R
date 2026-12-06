@@ -32,13 +32,18 @@ test_that("Lima tiene 10 provincias y la provincia de Lima 43 distritos", {
 test_that("los países son los 249 códigos ISO 3166-1 con nombre en español y fuente declarada", {
   p <- catalogo_banco_paises()
   f <- p$filas
-  expect_identical(names(f), c("alfa3", "alfa2", "nombre"))
+  expect_identical(names(f), c("alfa3", "alfa2", "nombre", "region", "subregion"))
   expect_identical(nrow(f), 249L)
   expect_true(all(grepl("^[A-Z]{3}$", f$alfa3)))
   expect_false(anyDuplicated(f$alfa3) > 0)
   expect_true(all(nzchar(f$nombre)))
   expect_identical(f$nombre[f$alfa3 == "PER"], "Perú")
   expect_identical(f$nombre[f$alfa3 == "USA"], "Estados Unidos")
+  # Región y subregión de M49 (Naciones Unidas); solo Antártida y Taiwán quedan sin región.
+  expect_identical(f$region[f$alfa3 == "PER"], "Américas")
+  expect_identical(f$subregion[f$alfa3 == "PER"], "América Latina y el Caribe")
+  expect_setequal(f$alfa3[!nzchar(f$region)], c("ATA", "TWN"))
+  expect_setequal(unique(f$region[nzchar(f$region)]), c("África", "Américas", "Asia", "Europa", "Oceanía"))
   # Namibia tiene "NA" de alfa-2: es un código, no un vacío.
   expect_identical(f$alfa2[f$alfa3 == "NAM"], "NA")
   expect_false(anyNA(f))
