@@ -66,7 +66,7 @@ export function MarcarParaSupervisar({ codigo, compacto = false }: { codigo: str
           <input
             value={notaActual}
             maxLength={NOTA_MAXIMA}
-            placeholder="Por qué parece sospechoso (opcional)"
+            placeholder="Motivo de la sospecha (opcional)"
             onChange={(event) => setNota({ codigo, texto: event.currentTarget.value })}
           />
         </label>

@@ -27,7 +27,7 @@ describe("MuestraAulas", () => {
   it("publica su marca y sus tres piezas; false mientras carga", () => {
     const html = renderToStaticMarkup(<MuestraAulas dashboard={tablero} cargando={false} vacioSinTablero={null} />);
     expect(html).toContain('data-audit-ready="monitoreo-aulas-modelo-muestra"');
-    for (const t of ["Dónde aguanta la reserva", "Cadenas de reemplazo", "¿Alcanza el banco?"]) expect(html).toContain(t);
+    for (const t of ["Reserva por grupo", "Cadenas de reemplazo", "Alcance de la reserva adicional"]) expect(html).toContain(t);
     expect(renderToStaticMarkup(<MuestraAulas dashboard={null} cargando vacioSinTablero={null} />)).toContain('data-audit-ready="false"');
   });
 });

@@ -214,7 +214,8 @@ http_contract_server <- function() {
     status = as.integer(resp$status_code),
     json = parsed,
     raw = resp$content,
-    content_type = as.character(resp$type)
+    content_type = as.character(resp$type),
+    headers = tryCatch(curl::parse_headers_list(resp$headers), error = function(e) list())
   )
 }
 

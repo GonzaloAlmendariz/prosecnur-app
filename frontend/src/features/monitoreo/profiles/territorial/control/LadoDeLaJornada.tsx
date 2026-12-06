@@ -97,7 +97,7 @@ export function LadoDeLaJornada({
                       <span>{formulario.rotuloDeEstado}</span>
                       {marcas.get(formulario.id)?.noCalza ? <small>{marcas.get(formulario.id)?.motivo}</small> : null}
                     </span>
-                    <span className="mon-rgps-cifra">{formulario.lat == null ? "Sin GPS" : textoDeDistancia(formulario.distanciaM)}</span>
+                    <span className="mon-rgps-cifra mon-rgps-distancia">{formulario.lat == null ? "Sin GPS" : textoDeDistancia(formulario.distanciaM)}</span>
                   </button>
                 </li>
               ))}

@@ -41,7 +41,7 @@ export function RitmoDelCampo({ modelo }: { modelo: ModeloResumen }) {
           {/* Con cuotas el acumulado incluye las sin cuota: no es "Cuentan para la meta" (igual que Ritmo diario). */}
           <span className="mon-res-eje-titulo" aria-hidden="true">{modelo.cabecera ? "Acumulado de las que cuentan" : "Acumulado para la meta"}</span>
           <PanelAcumulado dias={dias} meta={modelo.meta} geometria={geometria} x={x} />
-          <span className="mon-res-eje-titulo" aria-hidden="true">Cuentan por día</span>
+          <span className="mon-res-eje-titulo mon-res-eje-titulo--dia" aria-hidden="true">Cuentan por día</span>
           <PanelPorDia dias={dias} geometria={geometria} x={x} paso={paso} />
           {/* Las fechas van en HTML, como los ejes: dentro del SVG estirado con
            * preserveAspectRatio="none" el texto se ensanchaba con el panel. */}

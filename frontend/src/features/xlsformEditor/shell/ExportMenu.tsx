@@ -28,6 +28,8 @@ export type ExportMenuProps = {
   disabled: boolean;
   /** El export del XLSForm en el contenedor del kit; sin él, no se pinta nada bajo el botón. */
   entrega?: { estado: EstadoGeneracion; cerrar: () => void };
+  /** El formulario tiene una revisión publicada: solo entonces se avisa lo que no viaja en el .xlsx (D12). */
+  conRevisionPublicada?: boolean;
 };
 
 /** Al pie del XLSForm listo: lo que no viaja en el archivo (antes, en el panel "XLSForm listo"). */
@@ -55,6 +57,7 @@ export function ExportMenu({
   onOpenDocument,
   disabled,
   entrega,
+  conRevisionPublicada = false,
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -154,7 +157,9 @@ export function ExportMenu({
           estado={entrega.estado}
           forma="anclada"
           onCerrar={entrega.cerrar}
-          pie={entrega.estado.fase === "lista" ? <p className="xf-entrega-avisos">{NOTA_DEL_XLSX}</p> : undefined}
+          // D12 (capacitación 2026-12-03): un formulario nuevo no tiene revisión publicada, público ni confirmación;
+          // el aviso solo va cuando hay algo que se queda en el proyecto.
+          pie={entrega.estado.fase === "lista" && conRevisionPublicada ? <p className="xf-entrega-avisos">{NOTA_DEL_XLSX}</p> : undefined}
         />
       )}
     </div>

@@ -2,10 +2,11 @@
 // impreso/storePrevia.ts — la previa real del cuestionario impreso
 // =============================================================================
 // «Previsualizar» lanza el mismo job de export-pdf que «Exportar PDF»
-// (`esperarExportPapel`), baja el archivo y lo muestra embebido. No hay backend
-// nuevo: la descarga sale con `Content-Disposition: attachment`, así que el PDF
-// se lee como blob y se muestra desde una URL de objeto (un `<iframe>` con la URL
-// de descarga la bajaría en vez de mostrarla).
+// (`esperarExportPapel`), baja el archivo para contar sus páginas y lo muestra
+// embebido desde `/api/files/<id>/ver/<nombre>`, que lo sirve en línea. Antes
+// se mostraba desde una URL de objeto (blob:) y el visor de PDF titulaba la
+// pestaña con un identificador largo (D8, capacitación del 03/12); con la ruta
+// del servidor titula con el nombre del PDF.
 //
 // El estado vive en un store de la pestaña —efímero, no se persiste— para que
 // la previa sobreviva a cambiar de pestaña y se descarte al cambiar de
@@ -14,7 +15,7 @@
 
 import { conEjemploParaPapel } from "../cuestionario/ejemploSorteo";
 import { create } from "zustand";
-import { urlDelArchivo } from "../../../api/core";
+import { urlDelArchivo, urlParaVerArchivo } from "../../../api/core";
 import {
   apiXlsformEditorPreviaPdf,
   apiXlsformEditorWordVisor,
@@ -68,7 +69,7 @@ const INICIAL: EstadoPrevia = {
 
 type StorePrevia = EstadoPrevia & {
   parchar: (p: Partial<EstadoPrevia>) => void;
-  /** Vacía la previa (y libera su URL de objeto). */
+  /** Vacía la previa (y libera su URL si era de objeto). */
   descartar: () => void;
 };
 
@@ -77,7 +78,7 @@ export const usePreviaImpreso = create<StorePrevia>((set, get) => ({
   parchar: (p) => set(p),
   descartar: () => {
     const url = get().url;
-    if (url) URL.revokeObjectURL(url);
+    if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
     // La lectura elegida es una preferencia de la pestaña: sobrevive a descartar.
     set({ ...INICIAL, lectura: get().lectura });
   },
@@ -98,7 +99,8 @@ type DepsPrevia = {
   visorWord: typeof apiXlsformEditorWordVisor;
   esperar: typeof esperarExportPapel;
   descargar: (fileId: string) => Promise<Uint8Array>;
-  crearUrl: (bytes: Uint8Array) => string;
+  /** URL del visor: la del servidor con el nombre del PDF (D8 del checklist de capacitación del 03/12). */
+  crearUrl: (fileId: string, nombre: string) => string;
 };
 
 const DEPS: DepsPrevia = {
@@ -110,10 +112,10 @@ const DEPS: DepsPrevia = {
     if (!res.ok) throw new Error(`No se pudo leer el PDF generado (HTTP ${res.status}).`);
     return new Uint8Array(await res.arrayBuffer());
   },
-  crearUrl: (bytes) => URL.createObjectURL(new Blob([bytes.slice().buffer], { type: "application/pdf" })),
+  crearUrl: urlParaVerArchivo,
 };
 
-/** Genera la previa. Los pasos: job de export-pdf → descarga → URL de objeto + cifras. */
+/** Genera la previa. Los pasos: job de export-pdf → descarga → URL del visor + cifras. */
 export async function generarPrevia(
   entrada: {
     formId: string | null;
@@ -161,8 +163,8 @@ export async function generarPrevia(
     });
     usePreviaImpreso.getState().parchar({ fase: "descargando", detalle: "" });
     const bytes = await deps.descargar(resultado.file_id);
-    const url = deps.crearUrl(bytes);
-    if (anterior) URL.revokeObjectURL(anterior);
+    const url = deps.crearUrl(resultado.file_id, resultado.original_name || entrada.filename);
+    if (anterior?.startsWith("blob:")) URL.revokeObjectURL(anterior);
     usePreviaImpreso.getState().parchar({
       fase: "lista",
       lecturaGenerada: "pdf",

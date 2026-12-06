@@ -67,6 +67,10 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
     case "enVuelta": return { k, pr: null, lugar: null };
     case "dias": return { k, a, b: null };
     case "fechaComo": return { k, a, ff: "%Y" };
+    case "fechaHoraComo": return { k, a, ff: "%d/%m/%Y %H:%M" };
+    case "fechaHora": return { k, a };
+    case "parte": return { k, a, lo: null, hi: null };
+    case "unica": return { k };
     case "tabla": return { k, tabla: "", col: "", clave: "", a };
     case "esOpcion": return { k, p1: null, ops: [] };
     case "contarEn": return { k, ps: [], ops: [] };

@@ -13,6 +13,7 @@ import { EditarEnConstructor } from "../shell/EditarEnConstructor";
 import { claveSeccion, type PreguntaDeSeccion } from "./preguntasDeSeccion";
 import {
   CRITERIO_DURACION,
+  FACTOR_SOBRE_REPARTO_PAREJO,
   UMBRAL_SECCION_PESADA,
   minutos,
   ordenarSecciones,
@@ -190,7 +191,8 @@ export function TablaSecciones({ filas, kindDe, abierta, onAlternar, resaltada, 
       )}
       <p className="pulso-xf-res-criterio">
         {sinCondiciones && filas.length > 0 ? "Ninguna sección tiene condiciones todavía. " : ""}
-        Pesada: {Math.round(UMBRAL_SECCION_PESADA * 100)} % o más de las preguntas.
+        Pesada: {Math.round(UMBRAL_SECCION_PESADA * 100)} % o más de las preguntas y {FACTOR_SOBRE_REPARTO_PAREJO} veces lo que
+        le tocaría si todas las secciones tuvieran el mismo número.
       </p>
     </Panel>
   );

@@ -21,16 +21,16 @@ export type IndicadorDelModo = {
 
 /**
  * Vocabulario común de la píldora de estado (estándar §2a): «Al día»,
- * «Actualizando, paso N de M», «Falló» y «Preparando», sin repetir la fecha
- * del corte. Manda sobre la píldora de L38, que además nombraba «Pendiente de
- * recalcular» y «Parcial»: los cambios sin recalcular se leen como
- * «Preparando» y el menú lo dice en su entrada «Recalcular».
+ * «Actualizando, paso N de M», «Falló», «Preparando» y «Por recalcular», sin
+ * repetir la fecha del corte. Manda sobre la píldora de L38, que además
+ * nombraba «Parcial»: los cambios sin recalcular se leen como «Por recalcular»
+ * y el menú lo resuelve en su entrada «Recalcular».
  */
 export type EstadoDelModo =
   | { clave: "al-dia" }
   | { clave: "actualizando"; paso?: number; pasos?: number }
   | { clave: "fallo"; detalle?: string }
-  | { clave: "preparando"; detalle?: string };
+  | { clave: "preparando"; detalle?: string; porRecalcular?: boolean };
 
 /** El tono que pintaba `.mon-modo-estado.is-*`: actualizar y preparar iban en azul. */
 const TONO_DE_ESTADO: Record<EstadoDelModo["clave"], "success" | "info" | "danger"> = {
@@ -51,7 +51,7 @@ export function etiquetaDeEstado(estado: EstadoDelModo): string {
     case "fallo":
       return "Falló";
     case "preparando":
-      return "Preparando";
+      return estado.porRecalcular ? "Por recalcular" : "Preparando";
   }
 }
 

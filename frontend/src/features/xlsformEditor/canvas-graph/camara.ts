@@ -17,3 +17,20 @@ export function zoomAnclado(cam: Camara, zoomNuevo: number, punto: { x: number; 
   const mundoY = (punto.y - cam.pan.y) / cam.zoom;
   return { zoom, pan: { x: punto.x - mundoX * zoom, y: punto.y - mundoY * zoom } };
 }
+
+/** Lo que hace un evento de rueda sobre el Mapa. Pellizco del trackpad (llega con ctrlKey) y Ctrl o ⌘ más la rueda:
+ *  zoom. Rueda discreta (deltaMode línea o página): zoom. Desplazamiento con dos dedos: pan. M4 (capacitación
+ *  2026-12-03): ⌘ más la rueda desplazaba el lienzo, y una muesca de la rueda con Ctrl saltaba del 100 al 150 %; cada
+ *  evento cambia ahora a lo más un 15 %. */
+export type AccionRueda = { tipo: "pan" } | { tipo: "zoom"; factor: number };
+
+export const PASO_MAXIMO_RUEDA = 0.15;
+
+export function accionRueda(e: Pick<WheelEvent, "ctrlKey" | "metaKey" | "deltaMode" | "deltaY">): AccionRueda {
+  const conTecla = e.ctrlKey || e.metaKey;
+  if (!conTecla && e.deltaMode === 0) return { tipo: "pan" };
+  // En modo línea o página la rueda trae pocas unidades: se pasan a píxeles aproximados.
+  const pixeles = e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
+  const paso = Math.max(-PASO_MAXIMO_RUEDA, Math.min(PASO_MAXIMO_RUEDA, -pixeles * (conTecla ? 0.005 : 0.0015)));
+  return { tipo: "zoom", factor: 1 + paso };
+}

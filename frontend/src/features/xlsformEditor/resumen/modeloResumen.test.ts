@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { BuilderNode, BuilderStructure, CatalogSummary, SectionMeta } from "../types";
 import {
+  esSeccionPesada,
   rangoMinutos,
   minutos,
   marcasDeMinutos,
@@ -74,7 +75,21 @@ describe("resumen del formulario", () => {
       ["Pag2", 2, 1, 0, 50],
     ]);
     expect(r.filasSecciones[0].peso).toBe(0.5);
-    expect(r.filasSecciones.every((f) => f.pesada)).toBe(true);
+    // Dos secciones al 50 %: es justo el reparto parejo, ninguna pesa más que la otra (decisión 2026-12-06).
+    expect(r.filasSecciones.some((f) => f.pesada)).toBe(false);
+  });
+
+  test("sección pesada: 15 % o más y 1.5 veces el reparto parejo", () => {
+    // Tres secciones con 5 preguntas (2, 2, 1): ninguna pasa de 1.5 / 3 = 50 %.
+    expect([0.4, 0.4, 0.2].map((p) => esSeccionPesada(p, 3))).toEqual([false, false, false]);
+    // Una sección con 6 de 10 preguntas entre tres sí pesa; la de 2 no.
+    expect([0.6, 0.2, 0.2].map((p) => esSeccionPesada(p, 3))).toEqual([true, false, false]);
+    // Con muchas secciones manda el 15 %: con 20, una al 10 % pasa el reparto (7.5 %) pero no el mínimo.
+    expect(esSeccionPesada(0.1, 20)).toBe(false);
+    expect(esSeccionPesada(0.15, 20)).toBe(true);
+    // Una sola sección nunca es pesada (no tiene con quién compararse) y sin preguntas tampoco.
+    expect(esSeccionPesada(1, 1)).toBe(false);
+    expect(esSeccionPesada(0, 3)).toBe(false);
   });
 
   test("el rótulo de la sección llega sin el formato del XLSForm", () => {
