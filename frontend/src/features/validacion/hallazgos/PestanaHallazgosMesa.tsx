@@ -250,6 +250,7 @@ export function PestanaHallazgosMesa() {
       especial: null,
       pares,
       seccion: deSeccion,
+      saltoSobra: pautas?.tipo === "salto_sobra",
       preguntasDeLaBateria: tabla.columnas.some((c) => c.clave === "bateria:patron") ? tabla.columnas.filter((c) => c.tipo === "pregunta").length : undefined,
     });
     // Una decisión guardada con una acción que la vista no ofrece se ve igual, con su nombre.
