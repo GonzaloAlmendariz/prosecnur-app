@@ -1,0 +1,68 @@
+// Formato del informe en Identidad (fase 3 del frente de formato, 2026-12-06): línea del pie, separador de sección y
+// portada. Contrato con el motor: `estilo_cliente.formato_informe` (api/R/graficos_formato_informe.R), que entra a
+// `presets$base` al exportar. Lo que sigue el formato elegido no se guarda. Puro: se prueba sin DOM.
+
+import type { EstiloCliente } from "../../../api/graficosEstilo";
+
+export type ClaveFormatoInforme =
+  | "pie_linea" | "pie_linea_color"
+  | "seccion_estilo" | "seccion_color"
+  | "portada_fondo" | "portada_titulo_color" | "portada_mayusculas" | "portada_acento" | "portada_logos";
+
+export type FormatoInforme = Partial<Record<ClaveFormatoInforme, string>>;
+
+/** Opciones de las claves que no son color; la primera es la que se muestra cuando la clave no está elegida. */
+export const OPCIONES_FORMATO = {
+  seccion_estilo: [
+    { clave: "ilustracion", rotulo: "Ilustración" },
+    { clave: "barra", rotulo: "Barra" },
+    { clave: "banda", rotulo: "Banda" },
+  ],
+  portada_logos: [
+    { clave: "arriba", rotulo: "Arriba" },
+    { clave: "pie", rotulo: "Al pie" },
+  ],
+} as const;
+
+export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: string; defecto: string }[] = [
+  { clave: "pie_linea_color", rotulo: "Color de la línea", defecto: "#D5D9DF" },
+  { clave: "seccion_color", rotulo: "Color del número y la barra", defecto: "#CA5651" },
+  { clave: "portada_fondo", rotulo: "Fondo", defecto: "#F2F2F2" },
+  { clave: "portada_titulo_color", rotulo: "Color del título", defecto: "#081F5C" },
+  { clave: "portada_acento", rotulo: "Color del rótulo y el filete", defecto: "#CA5651" },
+];
+
+const CLAVES = new Set<string>([
+  "pie_linea", "pie_linea_color", "seccion_estilo", "seccion_color",
+  "portada_fondo", "portada_titulo_color", "portada_mayusculas", "portada_acento", "portada_logos",
+]);
+
+export function leerFormatoInforme(e: EstiloCliente): FormatoInforme {
+  const crudo = e.formato_informe;
+  if (!crudo || typeof crudo !== "object" || Array.isArray(crudo)) return {};
+  const out: FormatoInforme = {};
+  for (const [k, v] of Object.entries(crudo as Record<string, unknown>)) {
+    const s = Array.isArray(v) ? v[0] : v;
+    if (CLAVES.has(k) && typeof s === "string" && s.trim()) out[k as ClaveFormatoInforme] = s.trim();
+  }
+  return out;
+}
+
+/** Fija una clave o, con `undefined`, la quita; sin claves el bloque no se guarda. */
+export function conFormatoInforme(e: EstiloCliente, clave: ClaveFormatoInforme, valor: string | undefined): EstiloCliente {
+  const f = { ...leerFormatoInforme(e) };
+  if (valor === undefined) delete f[clave]; else f[clave] = valor;
+  const out: EstiloCliente = { ...e };
+  if (Object.keys(f).length) out.formato_informe = f; else delete out.formato_informe;
+  return out;
+}
+
+export function sinFormatoInforme(e: EstiloCliente): EstiloCliente {
+  const out: EstiloCliente = { ...e };
+  delete out.formato_informe;
+  return out;
+}
+
+export function formatoInformeModificado(e: EstiloCliente): boolean {
+  return Object.keys(leerFormatoInforme(e)).length > 0;
+}

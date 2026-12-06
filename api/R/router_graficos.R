@@ -3201,7 +3201,7 @@ mount_graficos <- function(pr) {
         )
         per_base[[base]] <- list(
           plan = plan_b,
-          presets = .enriquecer_presets(cfg$presets, NULL),  # D17: las guías de depuración nunca llegan al entregable
+          presets = .enriquecer_presets(.graficos_formato_informe_presets(cfg$presets, cfg$estilo_cliente), NULL),  # fase 3; D17: las guías de depuración nunca llegan al entregable
           paletas = cfg$paletas %||% list(),
           icon_registry = .graficos_icon_registry(sid, cfg),
           template_pptx = .graficos_resolve_template_pptx(

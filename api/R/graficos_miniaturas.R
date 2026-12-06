@@ -130,7 +130,7 @@
     # Presets con canvas y SIN las guías heredadas: las del visor son una capa aparte (ver cabecera).
     # El texto y el lugar de la base, del formato (graficos_formato_base.R): las dos claves no llegan al motor.
     formato_base = formato_base,
-    presets_json = .enriquecer_presets(.graficos_formato_base_presets(cfg$presets %||% list(), formato_base), NULL),
+    presets_json = .enriquecer_presets(.graficos_formato_informe_presets(.graficos_formato_base_presets(cfg$presets %||% list(), formato_base), cfg$estilo_cliente), NULL),
     paletas = inc$paletas %||% list(),
     icon_registry = .graficos_icon_registry(sid, cfg),
     template_pptx = template_pptx,

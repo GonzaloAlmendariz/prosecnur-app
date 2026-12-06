@@ -5,7 +5,7 @@
 
 import type { EstadoParte, ParteDeLista } from "../../../components/listaPartesModelo";
 
-export type ClavePieza = "colores" | "rotulos" | "logos" | "letra" | "iconos";
+export type ClavePieza = "colores" | "rotulos" | "logos" | "letra" | "partes" | "iconos";
 
 export type EntradaPiezas = {
   /** Paletas de respuesta a las que les falta algún color (filas de Colores de las respuestas). */
@@ -14,6 +14,8 @@ export type EntradaPiezas = {
   laminasSinColores: number;
   conLogos: boolean;
   conLetra: boolean;
+  /** Fase 3: portada, separador o línea del pie elegidos en Identidad (`estilo_cliente.formato_informe`). */
+  conPartes?: boolean;
   nIconos: number;
   /** U3: rótulos cortos del estudio (`plan.rotulos_cortos`). */
   nRotulos: number;
@@ -45,6 +47,8 @@ export function piezasIdentidad(e: EntradaPiezas): ParteDeLista<ClavePieza>[] {
       estado: e.conLogos ? { tono: "listo", texto: "Propios" } : POR_DEFECTO },
     { clave: "letra", rotulo: "Letra", detalle: e.conLetra ? "Tamaño ajustado" : "Tamaño estándar",
       estado: e.conLetra ? { tono: "listo", texto: "Ajustada" } : POR_DEFECTO },
+    { clave: "partes", rotulo: "Portada, sección y pie", detalle: e.conPartes ? "Ajustadas" : "Las del formato",
+      estado: e.conPartes ? { tono: "listo", texto: "Ajustadas" } : POR_DEFECTO },
     { clave: "iconos", rotulo: "Íconos propios", detalle: "Objetivo y capítulos", estado: { tono: "conteo", texto: String(e.nIconos) } },
   ];
 }

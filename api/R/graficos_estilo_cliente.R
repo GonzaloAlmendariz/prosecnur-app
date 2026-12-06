@@ -175,6 +175,7 @@
     }
     .negrita_validar_letra(l)   # O8: negrita por elemento y modo de la leyenda (estilo_negrita.R)
   }
+  .ec_formato_informe_validar(x$formato_informe)   # fase 3: línea del pie, separador y portada (graficos_formato_informe.R)
   .ec_antetitulo_seccion_validar(x$antetitulo_seccion)   # nombre de la sección sobre el título (lamina_antetitulo_seccion.R)
   .word_rotulo_validar_estilo(x$rotulo_figura)   # R1: prefijo y cursiva del rótulo del Word (reporte_word_rotulo.R)
   if (!is.null(x$logos)) {
@@ -202,7 +203,7 @@
 .graficos_estilo_cliente_validos <- function(x) {
   x <- .as_json_list(x)
   if (!.graficos_is_obj(x) || !length(x)) return(list())
-  for (k in intersect(names(x), c("version", "ambito", "letra", "logos", "rotulo_figura", "antetitulo_seccion"))) {
+  for (k in intersect(names(x), c("version", "ambito", "letra", "logos", "rotulo_figura", "antetitulo_seccion", "formato_informe"))) {
     ok <- tryCatch({ .graficos_estilo_cliente_validar(x[k]); TRUE }, api_error = function(e) {
       warning(sprintf("Se descartó «estilo_cliente.%s» guardado: %s", k, conditionMessage(e)), call. = FALSE)
       FALSE
