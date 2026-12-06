@@ -78,7 +78,7 @@ export function tituloPorDefecto(slide: Slide, variables: readonly (VarInfo & { 
   if (esLaminaDeResumen(slide)) return { placeholder: tipoLabel, ayuda: null };
   const inferido = inferSlideVariableTitle(slide, [...variables]);
   if (inferido.source === "variable" && inferido.title) {
-    return { placeholder: inferido.title, ayuda: `Vacío, sale “${inferido.title}”: el nombre de la pregunta del gráfico.` };
+    return { placeholder: inferido.title, ayuda: `Vacío, sale "${inferido.title}": el nombre de la pregunta del gráfico.` };
   }
   return { placeholder: tipoLabel, ayuda: null };
 }
