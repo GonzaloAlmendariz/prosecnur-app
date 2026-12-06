@@ -106,4 +106,10 @@ test_that("export-pdf por el wire responde el mismo contrato de job", {
   dl <- .http_contract_request(srv, sprintf("/api/files/%s/download", res$file_id), sid = x$sid)
   expect_identical(dl$status, 200L)
   expect_identical(rawToChar(dl$raw[1:4]), "%PDF")
+  # Previa en el visor: misma pieza, en linea, con el nombre al final de la
+  # ruta (el visor de PDF titula con ese segmento).
+  ver <- .http_contract_request(srv, sprintf("/api/files/%s/ver/Previa.pdf", res$file_id), sid = x$sid)
+  expect_identical(ver$status, 200L)
+  expect_identical(rawToChar(ver$raw[1:4]), "%PDF")
+  expect_match(ver$headers[["content-disposition"]] %||% "", "^inline")
 })

@@ -147,14 +147,14 @@ describe("previa", () => {
           summary: { n_blocks: 4, n_questions: 87, n_sections: 3, n_matrices: 1 } };
       }),
       descargar: async () => new TextEncoder().encode("%PDF-1.7 /Type /Page /Type /Page"),
-      crearUrl: () => "blob:previa",
+      crearUrl: (id, nombre) => `/api/files/${id}/ver/${nombre}`,
     });
     unsub();
     const s = usePreviaImpreso.getState();
     expect(fases).toContain("generando");
     expect(fases).toContain("descargando");
     expect(s.fase).toBe("lista");
-    expect(s.url).toBe("blob:previa");
+    expect(s.url).toBe("/api/files/file1/ver/x.pdf");
     expect(s.cifras).toEqual({ paginas: 2, preguntas: 87 });
     expect(previaVieja(s, opciones, workbook)).toBe(false);
     expect(previaVieja(s, { ...opciones, columns: 1 }, workbook)).toBe(true);
