@@ -88,8 +88,7 @@
                  !is.na(survey$name) & survey$name %in% names(data), , drop = FALSE]
   if (!nrow(so)) return(list())
   nm <- as.character(so$name)
-  m <- regmatches(nm, regexec("^(.*[^_.])[_.]([0-9]+)$", nm))
-  pref <- vapply(m, function(z) if (length(z) == 3L) z[2] else NA_character_, character(1))
+  pref <- .bateria_prefijo_nombre(nm)   # la definición de batería de la casa (graficos_plan_informe_pulso.R)
   clave <- ifelse(is.na(pref), NA_character_, paste(so$list_name, pref, sep = "␟"))
   grupos <- split(nm[!is.na(clave)], factor(clave[!is.na(clave)], levels = unique(clave[!is.na(clave)])))
   lapply(names(grupos), function(k) {
