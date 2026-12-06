@@ -69,3 +69,15 @@ describe("está entre como condición", () => {
     expect(tryFlattenCondition(parseExpression("${edad} >= 'a' and ${edad} <= 17")!)).toBeNull();
   });
 });
+
+// Mata: un cálculo numérico (la edad calculada) que solo se podía comparar con "es" y "no es" (2026-12-06).
+describe("condición sobre un cálculo", () => {
+  test("ofrece comparar como número y la condición vuelve igual", () => {
+    const ops = predicatesForType("calculate", { includePresence: true }).map((p) => (p.kind === "compare" ? p.op : p.kind));
+    expect(ops).toEqual(expect.arrayContaining([">=", "<", "between", "presence"]));
+    const raw = "${edad_calc} >= 18";
+    const flat = tryFlattenCondition(parseExpression(raw)!);
+    expect(flat?.predicate).toMatchObject({ kind: "compare", op: ">=" });
+    expect(serializeExpression(expandCondition(flat!))).toBe(raw);
+  });
+});

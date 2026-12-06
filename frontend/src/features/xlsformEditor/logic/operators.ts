@@ -56,6 +56,10 @@ export function predicatesForType(
       ];
     case "integer":
     case "decimal":
+    case "range":
+    // Un cálculo puede dar un número (la edad desde la fecha de nacimiento): se compara como uno. "igual a" sigue
+    // sirviendo para un cálculo que da un texto o un código.
+    case "calculate":
       return [
         { kind: "compare", op: "=", label: "igual a" },
         { kind: "compare", op: "!=", label: "distinto de" },
