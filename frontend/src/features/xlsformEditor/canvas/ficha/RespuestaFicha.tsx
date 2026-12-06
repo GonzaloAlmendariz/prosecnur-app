@@ -10,7 +10,7 @@ import { plural, tieneOpciones } from "./modeloFicha";
 import { BotonIr, EnlaceIr } from "./piezasFicha";
 import { textoPreguntaPlano } from "../../helpers/markdownPregunta";
 import { baseVisible } from "../../ordenTabla/modeloOrdenTabla";
-import type { DatosBanco, IdBanco } from "../../banco/modeloBanco";
+import { CASCADAS, esCascadaBanco, type DatosBanco, type IdBanco } from "../../banco/modeloBanco";
 import { BancoListas } from "../../banco/BancoListas";
 import { useDatosBanco } from "../../banco/useDatosBanco";
 import { ElegirListado, ListadoComoOpciones, type PreguntaDeListado } from "./OpcionesDeListado";
@@ -59,12 +59,13 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
         contexto="pregunta"
         onElegir={(id: IdBanco) => {
           const hecho = onUsarDelBanco(id, datosBanco.datos);
-          const cascada = id === "cascada_territorio";
+          const cascada = esCascadaBanco(id);
+          const hijas = CASCADAS[id]?.hijas.map((h) => h.texto) ?? [];
           if (hecho) setEnBanco(false);
           // El aviso dice lo que pasó fuera de la vista, o por qué no pasó: sin código, el filtro no tiene a quién citar.
           setAviso(
-            hecho && cascada ? { fila: node.rowIndex, texto: "Se agregaron las preguntas Provincia y Distrito debajo de esta, con su filtro." }
-              : !hecho && cascada && !node.name ? { fila: node.rowIndex, texto: `La cascada necesita el "Código en la base" de esta pregunta: sin él, Provincia no tiene a qué respuesta filtrarse.` }
+            hecho && cascada ? { fila: node.rowIndex, texto: hijas.length === 1 ? `Se agregó la pregunta ${hijas[0]} debajo de esta, con su filtro.` : `Se agregaron las preguntas ${hijas.join(" y ")} debajo de esta, con su filtro.` }
+              : !hecho && cascada && !node.name ? { fila: node.rowIndex, texto: `La cascada necesita el "Código en la base" de esta pregunta: sin él, ${hijas[0] ?? "la pregunta de abajo"} no tiene a qué respuesta filtrarse.` }
                 : !hecho ? { fila: node.rowIndex, texto: "No se pudo poner la lista en esta pregunta." }
                   : null,
           );
