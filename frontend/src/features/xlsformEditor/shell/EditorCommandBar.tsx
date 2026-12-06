@@ -167,6 +167,7 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             onOpenDocument={props.onOpenDocument}
             disabled={busy}
             entrega={props.exportacion}
+            conRevisionPublicada={props.publication?.latest_revision != null}
           />
         </>
       )}
