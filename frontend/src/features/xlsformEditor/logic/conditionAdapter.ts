@@ -13,13 +13,16 @@
 //   5. `not(selected(${var}, 'value'))` → kind=not_selected
 //   6. `count-selected(${var}) <op> N`  → kind=count (cuántas opciones marcó)
 //   7. `${var} >= a and ${var} <= b`    → kind=between (está entre a y b; `value2` es b)
+//   8. `string-length(${var}) <op> N`   → kind=measure, measure=length
+//   9. `today() - ${var} <op> N`        → kind=measure, measure=days
+//  10. `starts-with(${var}, 'x')`, `contains(${var}, 'x')` → kind=text_fn
 //
 // Cualquier otra forma se considera "compleja" y se trata con el árbol
 // AND/OR/NOT directamente — no se aplana.
 // =============================================================================
 
 import type { Expr, LogicalOp } from "./ast";
-import type { PredicateKind } from "./operators";
+import { MEDIDAS, type PredicateKind } from "./operators";
 
 /**
  * Una condición simple — la unidad atómica del builder. `value` es el
@@ -93,6 +96,28 @@ export function tryFlattenCondition(expr: Expr): FlatCondition | null {
       value: { kind: "literal", raw: String(expr.right.value) },
     };
   }
+  // Patrones 8 y 9: el largo de un texto o los días desde una fecha, comparados con un número.
+  if (expr.kind === "compare" && expr.right.kind === "literal" && typeof expr.right.value === "number") {
+    const medida = medidaDe(expr.left);
+    const op = expr.op;
+    const conocida = medida ? MEDIDAS[medida.measure].find((m) => m.op === op) : undefined;
+    if (medida && conocida) {
+      return {
+        variableName: medida.variableName,
+        predicate: { kind: "measure", measure: medida.measure, op, label: conocida.label },
+        value: { kind: "literal", raw: String(expr.right.value) },
+      };
+    }
+  }
+  // Patrón 10: starts-with / contains con un texto escrito.
+  if (expr.kind === "call" && (expr.name === "starts-with" || expr.name === "contains") && expr.args.length === 2 &&
+      expr.args[0]!.kind === "ref" && expr.args[1]!.kind === "literal") {
+    return {
+      variableName: expr.args[0]!.name,
+      predicate: { kind: "text_fn", fn: expr.name, label: expr.name === "starts-with" ? "empieza con" : "contiene" },
+      value: { kind: "literal", raw: String(expr.args[1]!.value) },
+    };
+  }
   // Patrones 1-3: compare con ref como lhs
   if (expr.kind === "compare" && expr.left.kind === "ref") {
     const variableName = expr.left.name;
@@ -129,6 +154,19 @@ export function tryFlattenCondition(expr: Expr): FlatCondition | null {
         value: { kind: "literal", raw: HOY },
       };
     }
+  }
+  return null;
+}
+
+/** `string-length(${x})` o `today() - ${x}`: qué se mide y de qué pregunta. */
+function medidaDe(e: Expr): { measure: "length" | "days"; variableName: string } | null {
+  if (e.kind !== "call") return null;
+  if (e.name === "string-length" && e.args.length === 1 && e.args[0]!.kind === "ref") {
+    return { measure: "length", variableName: e.args[0]!.name };
+  }
+  const [a, b] = e.args;
+  if (e.name === "-" && e.args.length === 2 && a?.kind === "call" && a.name === "today" && a.args.length === 0 && b?.kind === "ref") {
+    return { measure: "days", variableName: b.name };
   }
   return null;
 }
@@ -170,6 +208,17 @@ export function expandCondition(cond: FlatCondition): Expr {
       left: { kind: "call", name: "count-selected", args: [lhs] },
       right: { kind: "literal", value: n },
     };
+  }
+  if (cond.predicate.kind === "measure") {
+    const n = cond.value.kind === "literal" && /^\d+$/.test(cond.value.raw.trim()) ? Number(cond.value.raw.trim()) : 0;
+    const left: Expr = cond.predicate.measure === "length"
+      ? { kind: "call", name: "string-length", args: [lhs] }
+      : { kind: "call", name: "-", args: [{ kind: "call", name: "today", args: [] }, lhs] };
+    return { kind: "compare", op: cond.predicate.op, left, right: { kind: "literal", value: n } };
+  }
+  if (cond.predicate.kind === "text_fn") {
+    // El texto buscado va siempre entre comillas, aunque sea un número ("empieza con 9").
+    return { kind: "call", name: cond.predicate.fn, args: [lhs, codigoExpr(cond.value)] };
   }
   if (cond.predicate.kind === "between") {
     return {
