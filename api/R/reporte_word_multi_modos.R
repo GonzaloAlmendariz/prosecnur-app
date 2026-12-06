@@ -88,7 +88,8 @@
   if (nzchar(v)) v else NULL
 }
 
-#' Pieza de la figura única de un `var`: el título que el analista declaró o, si no, ninguno (nunca el de la lámina)
+#' Pieza de la figura única de un `var`: el título que el analista declaró o, si no, ninguno; si es la única figura de una
+#' lámina de un gráfico, `.word_multi_piezas()` le pone después el título de la lámina (reporte_word_titulo_lamina.R)
 #' @keywords internal
 .word_multi_pieza_unica <- function(sub) {
   list(sub = sub, titulo = .word_titulo_figura_normalizar(sub$word_titulo_figura) %||% .WORD_TITULO_VACIO)
@@ -124,6 +125,13 @@
 #'   (`.word_title_for_element`).
 #' @keywords internal
 .word_multi_piezas <- function(block_data, modo_word = "automatico", titulo_var = identity, escala_de = NULL, partes = NULL) {
+  # Una sola figura sin título toma el de su lámina (reporte_word_titulo_lamina.R).
+  .word_piezas_titulo_lamina(.word_multi_piezas_cortes(block_data, modo_word, titulo_var, escala_de, partes), block_data)
+}
+
+#' Cortes de `.word_multi_piezas()`, antes del título de la lámina
+#' @keywords internal
+.word_multi_piezas_cortes <- function(block_data, modo_word = "automatico", titulo_var = identity, escala_de = NULL, partes = NULL) {
   force(partes)
   modo_b <- block_data$modo %||% "var"
   lam <- block_data$title_slide
