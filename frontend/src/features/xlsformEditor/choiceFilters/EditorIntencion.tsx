@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
-import { conExpresion, escribirIntento, expresionCascada, formaDe, intentoCompleto, quitarFiltro, type FormaIntento, type Intento } from "./escrituraFiltros";
+import { conExpresion, escribirIntento, expresionCascada, formaDe, intentoCompleto, leerEmpieza, leerNoMarcado, quitarFiltro, type FormaIntento, type Intento } from "./escrituraFiltros";
 import { codigosDeRespuestas } from "./cascada";
 import { ConfigIntento, TarjetasIntencion, intentoInicial } from "./IntencionFiltro";
 import type { AnalisisFiltro } from "./modeloFiltros";
@@ -23,6 +23,10 @@ type Props = {
 function escribir(wb: XlsformEditorWorkbook, a: AnalisisFiltro, i: Intento): XlsformEditorWorkbook | null {
   if (!intentoCompleto(i)) return null;
   // «Marcadas en otra pregunta» y «comparación numérica» se reescriben enteras; si la expresión no cambia, no hay nada que guardar.
+  if (i.forma === "noMarcado" || i.forma === "empieza") {
+    const antes = i.forma === "noMarcado" ? leerNoMarcado(a.expresion) : leerEmpieza(a.expresion);
+    return antes === i.madre ? null : escribirIntento(wb, a.fila, a.lista, i);
+  }
   if (i.forma === "marcado" || i.forma === "comparacion") {
     const nuevo = escribirIntento(wb, a.fila, a.lista, i);
     return formaDe(a) === i.forma && i.forma === "marcado" && a.cascada?.madre === i.madre ? null : nuevo;

@@ -7,13 +7,17 @@ import { parseBuilderStructure } from "../parsing/buildIndex";
 import {
   alternarFijaCascada,
   escribirIntento,
+  formaDe,
   intentoCompleto,
+  leerEmpieza,
+  leerNoMarcado,
   marcarCascada,
   marcarFijo,
   reemplazarCodigos,
   renombrarColumna,
 } from "./escrituraFiltros";
 import { analizarFiltro, leerCascada } from "./modeloFiltros";
+import { getCell } from "../parsing/sheetUtils";
 
 const wb: XlsformEditorWorkbook = {
   survey: {
@@ -111,5 +115,24 @@ describe("crear", () => {
     expect(celda(w1, "forma", "a", "solo")).toBe("si");
     expect(celda(w1, "pais", "PE", "solo")).toBe("");
     expect(filtro(w1, 5)).toBe("solo = 'si'");
+  });
+});
+
+describe("filtros sin las ya marcadas y por inicio del código (B8)", () => {
+  const libro = (): XlsformEditorWorkbook => ({
+    survey: { columns: ["type", "name", "label", "choice_filter"], rows: [["select_one dep", "dep", "Dep", ""], ["select_one prov", "prov", "Prov", ""]] },
+    choices: { columns: ["list_name", "name", "label"], rows: [["dep", "04", "Arequipa"], ["prov", "0401", "Arequipa"]] },
+    settings: { columns: [], rows: [] },
+  }) as unknown as XlsformEditorWorkbook;
+
+  it("escribe y vuelve a leer cada forma", () => {
+    const a = escribirIntento(libro(), 1, "prov", { forma: "empieza", madre: "dep" });
+    expect(getCell(a.survey, 1, "choice_filter")).toBe("starts-with(name, ${dep})");
+    expect(leerEmpieza("starts-with(name, ${dep})")).toBe("dep");
+    const b = escribirIntento(libro(), 1, "prov", { forma: "noMarcado", madre: "dep" });
+    expect(getCell(b.survey, 1, "choice_filter")).toBe("not(selected(${dep}, name))");
+    expect(leerNoMarcado("not(selected(${dep}, name))")).toBe("dep");
+    expect(formaDe({ tipo: "expresion", cascada: null, expresion: "starts-with(name, ${dep})" } as never)).toBe("empieza");
+    expect(intentoCompleto({ forma: "noMarcado", madre: "" })).toBe(false);
   });
 });
