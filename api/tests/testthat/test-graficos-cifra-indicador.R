@@ -91,3 +91,9 @@ test_that("si los indicadores no se pudieron leer, la lámina dice esa causa y n
   inst <- list(indicadores_lamina_error = "No se pudieron leer los indicadores del estudio: documento dañado")
   expect_error(.cifra_desde_indicador(.ci_data(), inst, "ind:e"), "documento dañado")
 })
+
+test_that("una cifra de un indicador de porcentaje no pide categoría (se cayó en la práctica de la capacitación)", {
+  el <- p_cifra("estudiantes$ind:porcentaje_1", modo = "porcentaje")
+  expect_identical(el$var, "estudiantes$ind:porcentaje_1")
+  expect_error(p_cifra("estudiantes$p5", modo = "porcentaje"), "categoria")
+})
