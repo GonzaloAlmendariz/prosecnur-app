@@ -63,3 +63,13 @@ test_that("consolidado sin grupos: las baterías siguen por firma de escala y de
   }), use.names = FALSE)
   expect_identical(.hcs_filas(out$plan$slides), esperado)
 })
+
+test_that("consolidado con perfil ACNUR: una lámina por pregunta, sin multiapiladas (plan de 180616f9)", {
+  sid <- .hcs_sin_grupo(bateria = TRUE)
+  on.exit(session_delete(sid), add = TRUE)
+  out <- .hce_sugerido(sid, config = list(profile_id = "acnur_kobo_cruncher_plus"))
+  filas <- .hcs_filas(out$plan$slides)
+  expect_false(any(grepl("top2box", filas)))
+  expect_true(any(grepl("Afirmación 1", filas)))
+  expect_false(any(grepl(",.*\\$p_b_2", filas)))
+})

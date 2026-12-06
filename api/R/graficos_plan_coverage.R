@@ -2126,7 +2126,7 @@
       pack <- if (pulso_plan) .graficos_plan_pulso_baterias(
         section_vars, source, .graficos_titulo_de_seccion(section), .graficos_scalar_chr(src$base_label, "")) else NULL
       if (!is.null(pack)) used <- used | pack$used
-      if (consolidado) {
+      if (consolidado && !acnur_plan) {   # ACNUR: una lámina por pregunta, también en el consolidado
         firma <- .graficos_plan_consolidado_baterias(section_vars, source, section, .graficos_scalar_chr(src$base_label, ""))
         slides <- c(slides, firma$slides)
         used <- used | firma$used
