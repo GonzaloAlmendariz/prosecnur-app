@@ -39,13 +39,16 @@ export type ClavePieza =
   | "sumaV" | "cuantasV" | "cuentaDonde" | "mayorV" | "menorV" | "enVuelta" | "donde" | "juntarV"
   | "edad" | "dias" | "minutos" | "fechaComo" | "unir" | "largo" | "tabla"
   // agregadas el 2026-12-06 (capacitación): substr, date-time, format-date-time y valor único entre vueltas
-  | "parte" | "fechaHora" | "fechaHoraComo" | "unica";
+  | "parte" | "fechaHora" | "fechaHoraComo" | "unica"
+  // agregadas el 2026-12-06 (inventario del editor): hace N días, contiene, empieza con, el mayor y el menor de varios
+  // valores, como máximo N vueltas cumplen, y la suma, el mayor y el menor de las vueltas que cumplen
+  | "haceDias" | "contiene" | "empiezaCon" | "mayorDe" | "menorDe" | "maxVueltas" | "sumaDonde" | "mayorDonde" | "menorDonde";
 
 /** Operación de "operar dos valores". */
 export type OpAritmetica = "+" | "-" | "*" | "div" | "mod";
 
 /** Una parte de "tiene la forma": cuántos caracteres de una clase, o un texto fijo. */
-export type ClaseParte = "dig" | "dig19" | "mayus" | "minus" | "letra" | "espacio" | "fijo" | "correo";
+export type ClaseParte = "dig" | "dig19" | "mayus" | "minus" | "letra" | "espacio" | "sinEspacio" | "fijo" | "correo";
 export type ParteFormato = {
   cl: ClaseParte;
   /** Cantidad (o mínimo con `q: "min"`, o desde con `q: "entre"`). */
@@ -186,6 +189,8 @@ export type SpecPieza = {
   casos?: boolean;
   eqv?: boolean;
   lista?: boolean;
+  /** En una pieza con `lista`: lo que se lee antes de las filas ("la suma de") y entre una fila y otra ("más"). */
+  frase?: { cabecera: string; con: string };
   /** En qué modo aparece en la paleta. */
   modos: ModoArmador[];
 };

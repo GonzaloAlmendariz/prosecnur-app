@@ -14,7 +14,7 @@
 // =============================================================================
 
 import type { ContextoArmador, Escritura, Nodo, ParteFormato, Restriccion } from "../tipos";
-import { CLASES, FRAG_CORREO } from "./catalogo";
+import { ALIAS_CLASE, CLASES, FRAG_CORREO } from "./catalogo";
 import { repeticionDe } from "./contexto";
 import { esCorreo, textoDeFijo } from "./fragmentos";
 
@@ -35,7 +35,8 @@ export function reFormato(partes: ParteFormato[]): string {
       if (p.cl === "fijo") return p.re && textoDeFijo(p.re) === String(p.t ?? "") ? p.re : escaparRe(String(p.t ?? ""));
       if (p.cl === "correo") return p.re && esCorreo(p.re) ? p.re : FRAG_CORREO;
       const cant = p.q === "min" ? (p.n <= 1 ? "+" : `{${p.n},}`) : p.q === "entre" ? `{${p.n},${Math.max(p.n, p.m ?? p.n)}}` : `{${p.n}}`;
-      return `${CLASES[p.cl].re}${cant}`;
+      // `\d` o `\S` de la regla abierta se devuelven igual mientras la parte siga siendo de esa clase (D4).
+      return `${p.re && ALIAS_CLASE[p.re] === p.cl ? p.re : CLASES[p.cl].re}${cant}`;
     })
     .join("");
 }
@@ -54,6 +55,11 @@ export const reDecimales = (n: number) => `^-?[0-9]+(\\.[0-9]{1,${n}})?$`;
 
 class Escritor {
   completa = true;
+  /**
+   * Dentro del filtro de "como máximo N vueltas cumplen que", "la respuesta" es la pregunta actual en cada vuelta: se
+   * cita por su nombre (`.` ahí sería la vuelta entera).
+   */
+  private respEnFiltro = false;
   constructor(private readonly ctx: ContextoArmador) {}
 
   /** Raíz de la instancia para las rutas con filtro (columna name de settings; "data" por defecto). */
@@ -121,7 +127,7 @@ class Escritor {
     const x = (h: Nodo | null | undefined) => this.x(h);
     switch (n.k) {
       // La pregunta actual citada por su nombre en la regla abierta se sigue citando así.
-      case "resp": return n.propia ? this.ref(n.propia) : ".";
+      case "resp": return n.propia ? this.ref(n.propia) : this.respEnFiltro ? this.ref(this.ctx.actual.nombre) : ".";
       case "preg": return this.ref(n.id);
       case "num": return typeof n.v === "number" && Number.isFinite(n.v) ? String(n.v) : this.falta();
       case "txt": return literalXls(String(n.v ?? ""));
@@ -198,7 +204,12 @@ class Escritor {
       }
       case "incluye": return `selected(., ${this.literal(n.opcion)})`;
       case "contar": return `count-selected(${this.ref(n.pm)})`;
-      case "opcionN": return `selected-at(${this.ref(n.pm)}, ${x(n.lugar)} - 1)`;
+      // Un lugar fijo se escribe ya contado desde 0 ("el 2" es 1), como lo escriben los formularios (D5).
+      case "opcionN": {
+        const l = n.lugar;
+        const desde = l?.k === "num" && typeof l.v === "number" && Number.isInteger(l.v) && l.v >= 1 ? String(l.v - 1) : `${x(l)} - 1`;
+        return `selected-at(${this.ref(n.pm)}, ${desde})`;
+      }
       case "textoOp": return `jr:choice-name(${this.ref(n.pc)}, ${elegido(n.pm) ? literalXls(`\${${n.pm}}`) : this.falta()})`;
       case "vuelta": return "position(..)";
       case "sumaV": return `sum(${this.ref(n.pr)})`;
@@ -216,13 +227,25 @@ class Escritor {
         const items = this.filas(n.items);
         return items ? `(${items.map(x).join(" + ")})` : HUECO;
       }
+      case "mayorDe": case "menorDe": {
+        const items = this.filas(n.items);
+        return items ? `${n.k === "mayorDe" ? "max" : "min"}(${items.map(x).join(", ")})` : HUECO;
+      }
       case "promedioDe": {
         const items = this.filas(n.items);
         return items ? `((${items.map(x).join(" + ")}) div ${items.length})` : HUECO;
       }
       case "minutos": return `round((decimal-date-time(${x(n.b)}) - decimal-date-time(${x(n.a)})) * 1440, 0)`;
       case "edad": return `int((today() - date(${this.ref(n.pf)})) div 365.25)`;
-      case "unir": return `concat(${x(n.a)}, ${x(n.b)})`;
+      // "Unir" dentro de "unir" a la izquierda se escribe como un solo concat de varios textos (así lo lee el lector).
+      case "unir": {
+        const partes: string[] = [];
+        let cur: Nodo = n;
+        const derechos: (Nodo | null | undefined)[] = [];
+        while (cur.k === "unir" && cur.a?.k === "unir") { derechos.unshift(cur.b); cur = cur.a; }
+        partes.push(x(cur.a), x(cur.b), ...derechos.map(x));
+        return `concat(${partes.join(", ")})`;
+      }
       case "largo": return `string-length(${x(n.a)})`;
       // XLSForm cuenta desde 0 y el final no entra: "del 1 al 3" es substr(t, 0, 3).
       case "parte": {
@@ -230,6 +253,23 @@ class Escritor {
         return `substr(${x(n.a)}, ${desde}, ${x(n.hi)})`;
       }
       case "fechaHora": return `date-time(${x(n.a)})`;
+      case "haceDias": return `today() - ${this.cifra(n.n)}`;
+      case "contiene": return `contains(${x(n.a)}, ${x(n.b)})`;
+      case "empiezaCon": return `starts-with(${x(n.a)}, ${x(n.b)})`;
+      // Las vueltas de la repetición de la pregunta actual en las que se cumple la condición, como máximo N (C5).
+      case "maxVueltas": {
+        const rep = this.ctx.actual.repeticion;
+        const antes = this.respEnFiltro;
+        this.respEnFiltro = true;
+        const filtro = this.sinLlaves(x(n.c), rep);
+        this.respEnFiltro = antes;
+        return `count(${this.rutaRepeticion(rep)}[${filtro}]) <= ${this.cifra(n.n)}`;
+      }
+      case "sumaDonde": case "mayorDonde": case "menorDonde": {
+        const rep = repeticionDe(this.ctx, n.pr);
+        const fn = n.k === "sumaDonde" ? "sum" : n.k === "mayorDonde" ? "max" : "min";
+        return `${fn}(${this.rutaRepeticion(rep)}[${this.sinLlaves(x(n.c), rep)}]/${this.eleccion(n.pr)})`;
+      }
       case "fechaHoraComo": return `format-date-time(${x(n.a)}, ${this.literal(n.ff)})`;
       // La respuesta aparece una sola vez entre todas las vueltas: la vuelta actual es la única que la tiene.
       case "unica": {

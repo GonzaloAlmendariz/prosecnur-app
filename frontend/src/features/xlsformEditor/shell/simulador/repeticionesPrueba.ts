@@ -224,6 +224,20 @@ export function resolverFunciones(expr: Expr, entorno: EntornoPrueba, respuestas
           return literal(Array.isArray(v) ? v.join(" ") : v == null ? "" : String(v));
         }
       }
+      // `sum(/data/.../miembros[cond]/campo)`, y con max o min: el campo en las instancias que cumplen el filtro (C7).
+      if ((fn === "sum" || fn === "max" || fn === "min") && args.length === 1 && ruta && esRutaConFiltro(ruta)
+        && /^\/[A-Za-z_][\w.-]*$/.test(textoLiteral(ruta.args[2]) ?? "")) {
+        const filtradas = instanciasQueCumplen(ruta, entorno);
+        const campo = textoLiteral(ruta.args[2])!.slice(1);
+        if (filtradas) {
+          const numeros = filtradas
+            .map((k) => entorno.valores[claveInstancia(campo, k)])
+            .map((v) => (v === "" || v == null ? NaN : Number(v)))
+            .filter(Number.isFinite);
+          if (fn === "sum") return literal(numeros.reduce((a, b) => a + b, 0));
+          return literal(numeros.length ? (fn === "max" ? Math.max(...numeros) : Math.min(...numeros)) : "");
+        }
+      }
       if (fn === "sum" && args.length === 1 && ref(0)) {
         const rep = repeticionDeHijo(entorno, ref(0)!);
         if (rep) {

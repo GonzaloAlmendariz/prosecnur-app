@@ -36,7 +36,7 @@ const minimo = (modo: ContextoArmador["modo"], actual: string, extra: PreguntaAr
   repeticiones: { miembros: "Miembros del hogar" },
 });
 // Piezas que solo operan sobre una pregunta numérica dentro de una repetición: sin ella no hay qué mostrar.
-const PIDEN_NUMERICA_EN_VUELTA = new Set<ClavePieza>(["sumaV", "mayorV", "menorV"]);
+const PIDEN_NUMERICA_EN_VUELTA = new Set<ClavePieza>(["sumaV", "mayorV", "menorV", "sumaDonde", "mayorDonde", "menorDonde"]);
 const restriccionesMin = ["nombre", "fecha", "hora", "momento", "real", "fuentes"].map((n) => minimo("restriccion", n));
 
 /**
@@ -98,7 +98,7 @@ function mezclas(ej: Nodo | null, ctx: ContextoArmador): string[] {
       case "preg": return unidadDeTipo(ctx.preguntas.find((p) => p.nombre === n.id)?.tipo ?? "");
       case "num": case "anio": case "dias": case "largo": case "minutos": case "contar": case "arit": case "edad": return "numero";
       case "txt": return "texto";
-      case "hoy": case "ahora": return "fecha";
+      case "hoy": case "ahora": case "haceDias": return "fecha";
       default: return "otro";
     }
   };

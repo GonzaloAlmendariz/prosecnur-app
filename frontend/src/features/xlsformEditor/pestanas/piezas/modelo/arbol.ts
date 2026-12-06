@@ -43,7 +43,7 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
     case "llena": case "largo": case "entero": case "comoNumero": case "unaVez": case "esEntero":
       return { k, a };
     case "formato": return { k, a, fmt: "propio", partes: [{ n: 1, cl: "dig" }] };
-    case "y": case "o": case "sumaDe": case "promedioDe":
+    case "y": case "o": case "sumaDe": case "promedioDe": case "mayorDe": case "menorDe":
       return { k, items: [null, null] };
     case "no": return { k, x: null };
     case "sola": return { k, ops: [] };
@@ -71,6 +71,10 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
     case "fechaHora": return { k, a };
     case "parte": return { k, a, lo: null, hi: null };
     case "unica": return { k };
+    case "haceDias": return { k, n: SIN_CIFRA };
+    case "contiene": case "empiezaCon": return { k, a, b: null };
+    case "maxVueltas": return { k, n: SIN_CIFRA, c: null };
+    case "sumaDonde": case "mayorDonde": case "menorDonde": return { k, pr: null, c: null };
     case "tabla": return { k, tabla: "", col: "", clave: "", a };
     case "esOpcion": return { k, p1: null, ops: [] };
     case "contarEn": return { k, ps: [], ops: [] };
