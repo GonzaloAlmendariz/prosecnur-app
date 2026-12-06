@@ -75,3 +75,9 @@ test_that("un libro que pasa por pulso_xlsx_ignore_number_warnings (Cruces, Pane
   pulso_xlsx_ignore_number_warnings(path)
   expect_identical(.xlsx_relaciones_rotas(path), character(0))
 })
+
+test_that("un archivo .xlsx que no es zip se deja intacto, sin error", {
+  path <- tempfile(fileext = ".xlsx"); writeLines("no soy un zip", path); on.exit(unlink(path))
+  expect_identical(xlsx_quitar_relaciones_huerfanas(path), 0L)
+  expect_identical(readLines(path), "no soy un zip")
+})
