@@ -332,7 +332,7 @@ export function RecorridoGps({
         ) : null}
       </div>
 
-      <aside className="mon-rgps-lado" aria-label="Detalle del nivel" data-qa-geometry-member="lateral">
+      <aside className="mon-rgps-lado" aria-label="Detalle del nivel" data-qa-geometry-member="lateral" data-qa-geometry-group="territorial-recorrido-lado" data-qa-geometry-contract="intrinsic">
         {enUmp && fila && ficha ? (
           <>
             {elegido ? <TarjetaDelCaso caso={elegido} casos={u.casos} manzanas={manzanas} /> : null}
