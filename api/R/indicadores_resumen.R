@@ -214,6 +214,7 @@ indicadores_resumen_estado <- function(n) {
   out$desviacion <- if (r %in% c("porcentaje", "neto", "promedio", "mediana") ||
                         (identical(r, "razon") && identical(ctx$razon_modo, "por_caso"))) escala_sd * sqrt(varianza) else NULL
   out <- c(out, .indicadores_resumen_cuartiles(ctx, ys, ws))
+  out <- c(out, .indicadores_resumen_margen(ctx, ws, varianza))   # F5.2 (indicadores_resumen_margen.R)
   out
 }
 
@@ -227,6 +228,7 @@ indicadores_resumen_estado <- function(n) {
        denominador = if (ok) cal$denominador else NULL,
        valor = if (ok) cal$valor else NULL,
        desviacion = if (ok) cal$desviacion else NULL,
+       margen = if (ok) cal$margen else NULL, n_efectivo = if (ok) cal$n_efectivo else NULL,
        p25 = if (ok) cal$p25 else NULL, p50 = if (ok) cal$p50 else NULL, p75 = if (ok) cal$p75 else NULL,
        minimo = if (ok) cal$minimo else NULL, maximo = if (ok) cal$maximo else NULL,
        lectura = if (ok && is.numeric(cal$valor)) indicadores_lectura(cal$valor, ctx$indicador$lectura) else NULL,
@@ -281,6 +283,9 @@ indicadores_resumen <- function(indicador, data, grupo = NULL, cruce = NULL, cas
   out["consistencia"] <- list(.indicadores_consistencia(caso, data, en_grupo))
   if (!is.null(cal_total$desviacion)) {
     out$pie <- c(out$pie, if (ctx$ponderado) INDICADORES_PIE_DESVIACION else INDICADORES_PIE_DESVIACION_SIN_PESO)
+  }
+  if (!is.null(cal_total$margen)) {
+    out$pie <- c(out$pie, if (ctx$ponderado) INDICADORES_PIE_MARGEN else INDICADORES_PIE_MARGEN_SIN_PESO)
   }
   if (is.null(cruce)) return(out)
   cruce <- .origen_externo_chr(cruce)

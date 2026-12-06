@@ -175,6 +175,9 @@ export type CeldaDeIndicador = {
   /** En una clasificación, el porcentaje de cada nivel. */
   distribucion: ValorDeNivel[] | null;
   desviacion: number | null;
+  /** Margen de error al 95 % con el n efectivo de Kish (F5.2), en la unidad de la cifra; null donde no aplica. */
+  margen: number | null;
+  nEfectivo: number | null;
   /** Cuartiles ponderados, mínimo y máximo del valor por caso; solo en una celda publicada de valor numérico. */
   p25: number | null;
   p50: number | null;
@@ -485,6 +488,8 @@ function normalizarCelda(value: unknown): CeldaDeIndicador {
     valor: distribucion ? null : numeroONulo(crudoValor),
     distribucion,
     desviacion: numeroONulo(r.desviacion),
+    margen: numeroONulo(r.margen),
+    nEfectivo: numeroONulo(r.n_efectivo),
     p25: numeroONulo(r.p25),
     p50: numeroONulo(r.p50),
     p75: numeroONulo(r.p75),
