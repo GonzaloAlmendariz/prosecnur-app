@@ -841,6 +841,7 @@ graficar_barras_agrupadas <- function(
   df_long$.valor_plot <- pmax(0, df_long$.valor_plot)
 
   # Sin decisión del gráfico (NA) decide «Casos junto al porcentaje» con la base de cada grupo (graficos_casos_junto.R).
+  casos_propio <- mostrar_n_en_etiquetas
   mostrar_n_en_etiquetas <- .casos_junto_decidir(mostrar_n_en_etiquetas, suppressWarnings(as.numeric(df[[var_n]])))
   if (!is.null(cols_n_map)) {
     n_long <- do.call(rbind, lapply(cols_porcentaje, function(col_pct) {
@@ -853,6 +854,12 @@ graficar_barras_agrupadas <- function(
     }))
     names(n_long)[names(n_long) == ".pulso_tmp_join_id"] <- row_id_col
     df_long <- dplyr::left_join(df_long, n_long, by = c(row_id_col, ".col_pct"))
+    # Series por grupo: un grupo chico lleva sus casos aunque el total no sea chico (graficos_casos_junto_series.R).
+    chicas <- .casos_junto_series_chicas(df_long, casos_propio)
+    if (!is.null(chicas) && !isTRUE(mostrar_n_en_etiquetas)) {
+      mostrar_n_en_etiquetas <- TRUE
+      df_long$.n_rotular <- as.character(df_long$.col_pct) %in% chicas
+    }
   } else if (isTRUE(mostrar_n_en_etiquetas)) {
     df_long$.n_label_val <- suppressWarnings(as.numeric(df_long[[var_n]]) * df_long$.valor_raw_plot)
   }
@@ -1356,6 +1363,7 @@ graficar_barras_agrupadas <- function(
       n_val <- suppressWarnings(as.numeric(df_lab$.n_label_val))
       n_txt <- rep("", length(n_val))
       ok_n <- is.finite(n_val) & !is.na(n_val)
+      if (".n_rotular" %in% names(df_lab)) ok_n <- ok_n & df_lab$.n_rotular %in% TRUE
       n_txt[ok_n] <- format(round(n_val[ok_n]), big.mark = ",", scientific = FALSE, trim = TRUE)
       has_n <- nzchar(n_txt) & nzchar(df_lab$lab)
       df_lab$lab[has_n] <- paste0(df_lab$lab[has_n], " (", n_txt[has_n], ")")
