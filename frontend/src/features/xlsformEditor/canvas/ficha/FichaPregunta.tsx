@@ -13,6 +13,7 @@ import { EscalaFicha } from "./EscalaFicha";
 import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
 import { OtrasColumnasFicha } from "./OtrasColumnasFicha";
+import { TipoExtraFicha } from "./TipoExtraFicha";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
 import { VistaPregunta } from "./VistaPregunta";
@@ -68,6 +69,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onUsarDelBanco={acciones.usarDelBanco}
             onIrListas={(lista) => acciones.irPestana("opciones", lista)}
           />
+          <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} />
           {node.typeInfo.base === "range" ? (
             <EscalaFicha key={node.rowIndex} parameters={node.parameters} onCambio={(v) => acciones.campo("parameters", v)} />
           ) : null}
