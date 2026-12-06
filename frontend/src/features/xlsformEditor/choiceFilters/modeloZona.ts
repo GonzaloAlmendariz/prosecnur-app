@@ -81,7 +81,19 @@ const TOPE_EVALUACIONES = 200_000;
 
 /** Cuántas opciones deja ver cada respuesta de la pregunta anterior; null si no se puede calcular o sería muy caro. */
 export function cuentaPorRespuesta(a: AnalisisFiltro, choices: XlsformEditorSheet, madre: Entrada, respuestas: Respuestas): Map<string, number> | null {
-  if (!a.evaluable || !madre.respuestas?.length) return null;
+  if (!madre.respuestas?.length) return null;
+  // Una cascada se cuenta leyendo la columna una vez, sin evaluar el filtro por cada respuesta: así una lista de
+  // distritos con cientos de provincias también tiene conteos (B4, 2026-12-06).
+  const c = a.cascada;
+  if (c && c.madre === madre.nombre && c.columna !== "name" && choices.columns.includes(c.columna)) {
+    const out = new Map<string, number>(madre.respuestas.map((r) => [r.codigo, 0]));
+    for (const o of a.opciones) {
+      if (c.siempre.includes(o.codigo)) { out.forEach((n, k) => out.set(k, n + 1)); continue; }
+      for (const v of valoresAsignados(a, choices, o)) if (out.has(v)) out.set(v, out.get(v)! + 1);
+    }
+    return out;
+  }
+  if (!a.evaluable) return null;
   if (madre.respuestas.length * Math.max(a.opciones.length, 1) > TOPE_EVALUACIONES) return null;
   const out = new Map<string, number>();
   for (const r of madre.respuestas) {

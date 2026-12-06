@@ -2863,7 +2863,8 @@ export default function XlsformEditorPage() {
                       ...accionesNuevasFicha({ structure, workbook, selection, updateWorkbook, seleccionar: selectBuilderFocus, irALista: (l) => pestanaEditor.irConFoco("opciones", l) }),
                       eliminar: deleteCurrentSelection,
                       seleccionarFila: (rowIndex) => selectBuilderFocus({ kind: "survey", rowIndex }),
-                      irPestana: pestanaEditor.irConFoco,
+                      // Sin filtro, "Crear en Filtros de opciones" abre "Nuevo filtro" con la pregunta elegida (B9).
+                      irPestana: (p, foco) => (p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),
                       ajuste: updateSettingsField,
                       editarFormulario: updateWorkbook,
                     }}

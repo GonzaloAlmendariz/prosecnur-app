@@ -26,6 +26,8 @@ export function MatrizCascada({ a, choices, actual, resaltadas, editable, onMarc
   const c = a.cascada!;
   const [busca, setBusca] = useState("");
   const [todas, setTodas] = useState(false);
+  // Filas a la vista: de a TOPE_FILAS, y "Ver más" suma otras tantas (B4, 2026-12-06).
+  const [tope, setTope] = useState(TOPE_FILAS);
   const iC = choices.columns.indexOf(c.columna);
   const valoresDe = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -45,11 +47,14 @@ export function MatrizCascada({ a, choices, actual, resaltadas, editable, onMarc
   const codigosMadre = new Set(respuestas.map((r) => r.codigo));
   const conOpciones = new Set([...valoresDe.values()].flat());
   const muchas = respuestas.length > MUCHAS_COLUMNAS;
-  const columnas = muchas && !todas ? respuestas.filter((r) => conOpciones.has(r.codigo)) : respuestas;
+  // Con muchas respuestas se ven las que ya tienen opciones y la de la vista previa. Si ninguna tiene todavía, las
+  // primeras MUCHAS_COLUMNAS: antes la matriz arrancaba sin columnas donde marcar (B4, 2026-12-06).
+  const conAlgo = respuestas.filter((r) => conOpciones.has(r.codigo) || actual.includes(r.codigo));
+  const columnas = !muchas || todas ? respuestas : conAlgo.length ? conAlgo : respuestas.slice(0, MUCHAS_COLUMNAS);
   const ocultas = respuestas.length - columnas.length;
   const q = busca.trim().toLowerCase();
   const filas = q ? a.opciones.filter((o) => `${o.codigo} ${o.etiqueta}`.toLowerCase().includes(q)) : a.opciones;
-  const mostradas = filas.slice(0, TOPE_FILAS);
+  const mostradas = filas.slice(0, tope);
 
   return (
     <div className="xcf-matriz">
@@ -130,7 +135,14 @@ export function MatrizCascada({ a, choices, actual, resaltadas, editable, onMarc
             })}
           </tbody>
         </table>
-        {filas.length > TOPE_FILAS ? <p className="xcf-nota xcf-matriz__tope">Se ven {TOPE_FILAS} de {filas.length}. Busca para acotar.</p> : null}
+        {filas.length > tope ? (
+          <p className="xcf-nota xcf-matriz__tope">
+            Se ven {tope} de {filas.length}.{" "}
+            <PulsoButton variant="ghost" size="sm" onClick={() => setTope((t) => t + TOPE_FILAS)}>
+              Ver {Math.min(TOPE_FILAS, filas.length - tope)} más
+            </PulsoButton>
+          </p>
+        ) : null}
         {!mostradas.length ? <p className="xcf-nota xcf-matriz__tope">{a.opciones.length ? "Ninguna opción coincide." : <>La lista <code>{a.lista}</code> no tiene opciones en choices.</>}</p> : null}
       </div>
     </div>

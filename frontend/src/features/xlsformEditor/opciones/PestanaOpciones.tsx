@@ -217,7 +217,7 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
               anuncio={anuncio}
               onBorrarLista={p.onDeleteCatalog}
               extras={{
-                columnas: columnasExtra(p.workbook.choices, actual.listName),
+                columnas: columnasExtra(p.workbook.choices, actual.listName, p.workbook.survey),
                 valor: (fila, col) => valorExtra(p.workbook.choices, fila, col),
                 onCambio: (fila, col, v) => p.onWorkbookChange(conValorExtra(p.workbook, fila, col, v)),
               }}

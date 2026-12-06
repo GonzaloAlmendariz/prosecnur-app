@@ -91,3 +91,23 @@ describe("piezas de texto", () => {
     expect(algunaRespuesta(filtro("orden"), { usa: [] })).toBe(false);
   });
 });
+
+describe("conteos con listas grandes (B4)", () => {
+  it("una cascada de 200 provincias por 2000 distritos tiene conteos sin evaluar 400 mil veces", () => {
+    const deps = Array.from({ length: 200 }, (_, i) => String(i + 1).padStart(4, "0"));
+    const rows: string[][] = deps.map((d) => ["prov", d, `Provincia ${d}`, ""]);
+    for (let i = 0; i < 2000; i += 1) rows.push(["dist", `${deps[i % 200]}${String(i).padStart(4, "0")}`, `Distrito ${i}`, deps[i % 200]!]);
+    rows.push(["dist", "9999", "No sabe", ""]);
+    const grande: XlsformEditorWorkbook = {
+      survey: { columns: ["type", "name", "label", "choice_filter"], rows: [["select_one prov", "prov", "Provincia", ""], ["select_one dist", "dist", "Distrito", "prov = ${prov} or name = '9999'"]] },
+      choices: { columns: ["list_name", "name", "label", "prov"], rows },
+      settings: { columns: [], rows: [] },
+    } as unknown as XlsformEditorWorkbook;
+    const s = parseBuilderStructure(grande.survey);
+    const a = analizarFiltro({ structure: s, choices: grande.choices }, s.outline.find((x) => x.name === "dist")!.rowIndex)!;
+    const cuenta = cuentaPorRespuesta(a, grande.choices, a.entradas[0]!, {});
+    expect(cuenta?.size).toBe(200);
+    // 10 distritos por provincia más "No sabe", que se ve siempre.
+    expect(cuenta?.get("0001")).toBe(11);
+  });
+});

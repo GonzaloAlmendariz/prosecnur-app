@@ -6,7 +6,7 @@ import { useRef, type KeyboardEvent } from "react";
 import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
 import { ArrowRight, X } from "../../../vendor/lucide-react";
 import { columnaSugerida, columnaYaLlena, columnasPosibles } from "./cascada";
-import { leerComparacion, type FormaIntento, type Intento, type OperadorComparacion } from "./escrituraFiltros";
+import { leerComparacion, leerEmpieza, leerNoMarcado, type FormaIntento, type Intento, type OperadorComparacion } from "./escrituraFiltros";
 import type { AnalisisFiltro } from "./modeloFiltros";
 import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPreguntaFiltro";
 
@@ -14,6 +14,8 @@ import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPregunt
 export const INTENCIONES: { forma: FormaIntento; titulo: string; detalle: string; ejemplo: [string, string] }[] = [
   { forma: "cascada", titulo: "Cascada", detalle: "Opciones según la respuesta de otra pregunta.", ejemplo: ["Departamento", "Sus provincias"] },
   { forma: "marcado", titulo: "Marcadas en otra pregunta", detalle: "Repite solo lo que se marcó antes. Las dos preguntas usan la misma lista.", ejemplo: ["Medios que usa", "El principal, o su orden"] },
+  { forma: "noMarcado", titulo: "Sin las ya marcadas", detalle: "Quita lo que se marcó en otra pregunta con la misma lista.", ejemplo: ["Primer medio", "Los demás medios"] },
+  { forma: "empieza", titulo: "Por inicio del código", detalle: "Opciones cuyo código empieza con la respuesta de otra pregunta.", ejemplo: ["Departamento 04", "Provincias 0401, 0402"] },
   { forma: "comparacion", titulo: "Comparación numérica", detalle: "Opciones según un número respondido.", ejemplo: ["Edad 35", "Programas desde 18"] },
   { forma: "opcion", titulo: "Por opción", detalle: "Una pregunta habilita cada opción.", ejemplo: ["Trabaja, estudia", "Apoyos que le tocan"] },
   { forma: "fijo", titulo: "Subconjunto fijo", detalle: "Las mismas opciones en toda entrevista.", ejemplo: ["Lista de países", "Los más frecuentes"] },
@@ -24,6 +26,8 @@ export const INTENCIONES: { forma: FormaIntento; titulo: string; detalle: string
 export function intentoInicial(forma: FormaIntento, a: AnalisisFiltro | null, pregunta: string, choices: XlsformEditorSheet): Intento {
   if (forma === "cascada") return { forma, madre: a?.cascada?.madre ?? "", columna: a?.cascada?.columna ?? "" };
   if (forma === "marcado") return { forma, madre: a?.cascada?.forma === "marcada" && a.cascada.columna === "name" ? a.cascada.madre : "" };
+  if (forma === "noMarcado") return { forma, madre: (a && leerNoMarcado(a.expresion)) ?? "" };
+  if (forma === "empieza") return { forma, madre: (a && leerEmpieza(a.expresion)) ?? "" };
   if (forma === "comparacion") {
     const c = a ? leerComparacion(a.expresion) : null;
     return { forma, columna: c?.columna ?? columnaLibre(choices, "minimo"), operador: c?.operador ?? "<=", pregunta: c?.pregunta ?? "" };
@@ -103,15 +107,18 @@ const OPERADORES: { op: OperadorComparacion; texto: string }[] = [
 ];
 
 export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], choices, listaHija, codigosDe }: ConfigProps) {
-  if (intento.forma === "marcado") {
+  if (intento.forma === "marcado" || intento.forma === "noMarcado" || intento.forma === "empieza") {
+    const rotulo = intento.forma === "empieza" ? "Pregunta con el código de inicio" : "Pregunta donde se marcaron";
     return (
       <div className="xcf-config">
         <div className="xcf-campo">
-          <span className="xcf-campo__rot">Pregunta donde se marcaron</span>
+          <span className="xcf-campo__rot">{rotulo}</span>
           {candidatas.length
-            ? <SelectorPreguntaFiltro preguntas={candidatas} elegidas={intento.madre ? [intento.madre] : []} onElegir={(madre) => onCambio({ ...intento, madre })} etiqueta="Pregunta donde se marcaron" />
+            ? <SelectorPreguntaFiltro preguntas={candidatas} elegidas={intento.madre ? [intento.madre] : []} onElegir={(madre) => onCambio({ ...intento, madre })} etiqueta={rotulo} />
             : <p className="xcf-nota">No hay preguntas de selección antes de esta.</p>}
-          <span className="xcf-nota">Las dos preguntas tienen que usar la misma lista.</span>
+          <span className="xcf-nota">{intento.forma === "empieza"
+            ? "Los códigos de esta lista tienen que empezar con los de la otra: 0401 va con 04."
+            : "Las dos preguntas tienen que usar la misma lista."}</span>
         </div>
       </div>
     );

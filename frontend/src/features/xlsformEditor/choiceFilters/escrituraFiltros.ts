@@ -118,6 +118,16 @@ export function expresionCascada(c: LecturaCascada): string {
   return [base, ...c.siempre.map((s) => `name = '${s}'`)].join(" or ");
 }
 
+/**
+ * Permite que una opción de la cascada vaya con varias respuestas de la madre (B6, 2026-12-06): `col = ${madre}` pasa a
+ * `selected(col, ${madre})`. Las celdas con un código siguen valiendo; desde ahí cada celda puede listar varios
+ * separados por espacio.
+ */
+export function permitirVariasRespuestas(wb: XlsformEditorWorkbook, fila: number, c: LecturaCascada): XlsformEditorWorkbook {
+  if (c.forma !== "igual") return wb;
+  return conExpresion(wb, fila, expresionCascada({ ...c, forma: "incluye" }));
+}
+
 /** Hace fija (o deja de hacer fija) una opción de la cascada: aparece siempre, responda lo que responda. */
 export function alternarFijaCascada(wb: XlsformEditorWorkbook, fila: number, c: LecturaCascada, codigo: string): XlsformEditorWorkbook {
   const siempre = c.siempre.includes(codigo) ? c.siempre.filter((s) => s !== codigo) : [...c.siempre, codigo];
@@ -162,7 +172,7 @@ export function marcarFijo(wb: XlsformEditorWorkbook, fila: number, lista: strin
  * (E19 paso 5 editor-conjoint, 2026-11-06): «lo marcado antes», `selected(${q}, name)`, y «según un número», una
  * columna de la lista contra la respuesta numérica de otra pregunta (`edad_min <= ${edad}`).
  */
-export type FormaIntento = TipoFiltro | "marcado" | "comparacion";
+export type FormaIntento = TipoFiltro | "marcado" | "comparacion" | "noMarcado" | "empieza";
 
 export type OperadorComparacion = "<=" | ">=" | "<" | ">";
 
@@ -173,11 +183,25 @@ export type Intento =
   | { forma: "fijo"; columna: string; valor: string }
   | { forma: "expresion"; texto: string }
   | { forma: "marcado"; madre: string }
-  | { forma: "comparacion"; columna: string; operador: OperadorComparacion; pregunta: string };
+  | { forma: "comparacion"; columna: string; operador: OperadorComparacion; pregunta: string }
+  // Excluir lo ya elegido: `not(selected(${madre}, name))` (B8, 2026-12-06).
+  | { forma: "noMarcado"; madre: string }
+  // Código que empieza con la respuesta: `starts-with(name, ${madre})`; 0401 va con 04 sin columna (B8, 2026-12-06).
+  | { forma: "empieza"; madre: string };
+
+const NO_MARCADO = /^not\(\s*selected\(\s*\$\{([^}]+)\}\s*,\s*name\s*\)\s*\)$/;
+const EMPIEZA = /^starts-with\(\s*name\s*,\s*\$\{([^}]+)\}\s*\)$/;
+
+/** La pregunta de `not(selected(${q}, name))`, o null. */
+export const leerNoMarcado = (expresion: string): string | null => NO_MARCADO.exec(expresion.trim())?.[1] ?? null;
+/** La pregunta de `starts-with(name, ${q})`, o null. */
+export const leerEmpieza = (expresion: string): string | null => EMPIEZA.exec(expresion.trim())?.[1] ?? null;
 
 /** La forma del asistente con que se muestra un filtro ya escrito. */
 export function formaDe(a: Pick<AnalisisFiltro, "tipo" | "cascada" | "expresion">): FormaIntento {
   if (esMarcadasAntes(a)) return "marcado";
+  if (a.tipo === "expresion" && leerNoMarcado(a.expresion ?? "")) return "noMarcado";
+  if (a.tipo === "expresion" && leerEmpieza(a.expresion ?? "")) return "empieza";
   if (esComparacion(a) && leerComparacion(a.expresion)) return "comparacion";
   return a.tipo;
 }
@@ -195,7 +219,7 @@ export function intentoCompleto(i: Intento): boolean {
   if (i.forma === "cascada") return !!i.madre && /^[A-Za-z_][\w.-]*$/.test(i.columna);
   if (i.forma === "opcion") return i.preguntas.length >= 2;
   if (i.forma === "fijo") return /^[A-Za-z_][\w.-]*$/.test(i.columna) && i.columna !== "name" && !!i.valor.trim();
-  if (i.forma === "marcado") return !!i.madre;
+  if (i.forma === "marcado" || i.forma === "noMarcado" || i.forma === "empieza") return !!i.madre;
   if (i.forma === "comparacion") return /^[A-Za-z_][\w.-]*$/.test(i.columna) && i.columna !== "name" && !!i.pregunta;
   return !!i.texto.trim();
 }
@@ -227,6 +251,8 @@ export function escribirIntento(wb: XlsformEditorWorkbook, fila: number, lista: 
     return conExpresion(base, fila, `${i.columna} = '${i.valor.trim().replace(/'/g, "")}'`);
   }
   if (i.forma === "marcado") return conExpresion(wb, fila, `selected(\${${i.madre}}, name)`);
+  if (i.forma === "noMarcado") return conExpresion(wb, fila, `not(selected(\${${i.madre}}, name))`);
+  if (i.forma === "empieza") return conExpresion(wb, fila, `starts-with(name, \${${i.madre}})`);
   if (i.forma === "comparacion") {
     // La columna nueva se crea vacía: luego se escribe el número de cada opción en la lista.
     const choices = conColumna(wb.choices, i.columna);

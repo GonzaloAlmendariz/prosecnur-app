@@ -49,6 +49,32 @@ describe("cuántas veces se repite", () => {
     const idx = buildXlsformIndex(wb);
     expect(preguntasParaCuenta(idx.structure, 3).map((n) => n.name)).toEqual(["n_miembros", "servicios"]);
   });
+
+  it("no ofrece preguntas de otra repetición, sí las de la que la contiene (C11)", () => {
+    const wb: XlsformEditorWorkbook = {
+      survey: {
+        name: "survey",
+        columns: ["type", "name", "label"],
+        rows: [
+          ["integer", "n", "Personas"],
+          ["begin_repeat", "parcelas", "Parcelas"],
+          ["integer", "n_cultivos", "Cultivos"],
+          ["end_repeat", "", ""],
+          ["begin_repeat", "miembros", "Miembros"],
+          ["integer", "n_episodios", "Episodios"],
+          ["begin_repeat", "episodios", "Episodios"],
+          ["text", "x", "X"],
+          ["end_repeat", "", ""],
+          ["end_repeat", "", ""],
+        ],
+      },
+      choices: { name: "choices", columns: ["list_name", "name", "label"], rows: [] },
+      settings: { name: "settings", columns: [], rows: [] },
+    };
+    const idx = buildXlsformIndex(wb);
+    expect(preguntasParaCuenta(idx.structure, 4).map((n) => n.name)).toEqual(["n"]);
+    expect(preguntasParaCuenta(idx.structure, 6).map((n) => n.name)).toEqual(["n", "n_episodios"]);
+  });
 });
 
 // Mata: una repetición por programa marcado (PDM de ACNUR) que obliga a escribir selected-at y jr:choice-name a mano, y

@@ -77,6 +77,17 @@ const DIBUJOS: Readonly<Record<DibujoApariencia, ReactNode>> = {
       <path d="M66 12c-5 0-8 4-8 8 0 6 8 14 8 14s8-8 8-14c0-4-3-8-8-8z" fill="currentColor" opacity="0.9" />
     </>
   ),
+  bateria: (
+    <>
+      {barra(6, 10, 26, 0.2)}{barra(48, 10, 14, 0.5)}{barra(76, 10, 14, 0.5)}{barra(104, 10, 14, 0.5)}
+      {[24, 38].map((y) => (
+        <g key={y}>
+          {barra(6, y - 2, 30)}
+          {[55, 83, 111].map((x, i) => <circle key={x} cx={x} cy={y} r="4" {...(i === (y === 24 ? 0 : 2) ? { fill: "currentColor" } : contorno)} />)}
+        </g>
+      ))}
+    </>
+  ),
   junta: (
     <>
       <rect x="34" y="4" width="64" height="46" rx="6" {...contorno} />

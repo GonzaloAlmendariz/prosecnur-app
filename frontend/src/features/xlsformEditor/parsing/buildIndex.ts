@@ -230,6 +230,9 @@ export function parseBuilderStructure(survey: XlsformEditorSheet): BuilderStruct
         paperSkip: (record.paper_skip ?? "").trim(),
         repeat_count: (record.repeat_count ?? "").trim(),
         read_only: (record.read_only ?? "").trim(),
+        default: (record.default ?? "").trim(),
+        guidanceHint: (record.guidance_hint ?? "").trim(),
+        trigger: (record.trigger ?? "").trim(),
         required_message: (record.required_message ?? "").trim(),
         parameters: (record.parameters ?? "").trim(),
       };
@@ -293,6 +296,9 @@ export function parseBuilderStructure(survey: XlsformEditorSheet): BuilderStruct
       paperSkip: (record.paper_skip ?? "").trim(),
       repeat_count: (record.repeat_count ?? "").trim(),
       read_only: (record.read_only ?? "").trim(),
+      default: (record.default ?? "").trim(),
+      guidanceHint: (record.guidance_hint ?? "").trim(),
+      trigger: (record.trigger ?? "").trim(),
       required_message: (record.required_message ?? "").trim(),
       parameters: (record.parameters ?? "").trim(),
     };
