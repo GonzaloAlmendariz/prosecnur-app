@@ -14,6 +14,7 @@ import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
 import { OtrasColumnasFicha } from "./OtrasColumnasFicha";
 import { TipoExtraFicha } from "./TipoExtraFicha";
+import { preguntasDeListado } from "./OpcionesDeListado";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
 import { VistaPregunta } from "./VistaPregunta";
@@ -68,6 +69,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onCrearLista={acciones.crearLista}
             onUsarDelBanco={acciones.usarDelBanco}
             onIrListas={(lista) => acciones.irPestana("opciones", lista)}
+            listados={preguntasDeListado(structure, node.rowIndex)}
           />
           <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} />
           {node.typeInfo.base === "range" ? (

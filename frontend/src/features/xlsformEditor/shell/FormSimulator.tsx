@@ -52,6 +52,7 @@ import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
 import { aparienciaFecha, avisoObligatoria, esSoloLectura, respuestasPorDefecto } from "./simulador/columnasPrueba";
 import { CifraConMiles, FechaParcial, MultipleDesplegable } from "./simulador/ControlesColumnas";
+import { listasConListados } from "./simulador/opcionesDeListado";
 import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
@@ -171,6 +172,8 @@ export function FormSimulator({
     return op ? stripMarkdown(op.label || op.name) : undefined;
   }, agregadas, calcularValores), [structure, conDefecto, semilla, nodoDe, choicesByList, agregadas]);
   const contexto = useMemo(() => vistaActiva(ctx, activas) as Record<string, SimValue>, [ctx, activas]);
+  // `select_one ${nombre}`: las opciones son las respuestas dadas en el listado.
+  const opcionesPorLista = useMemo(() => listasConListados(choicesByList, (structure?.outline ?? []).map((n) => n.typeInfo.listName), ctx), [choicesByList, structure, ctx]);
   const repDeSeccion = useCallback((seccion: string) => {
     const id = structure ? repeticionDeSeccion(structure, seccion) : null;
     return id ? ctx.repeticiones.get(id) ?? null : null;
@@ -515,7 +518,7 @@ export function FormSimulator({
                   node={node}
                   state={nodeState.get(node.rowIndex) ?? ALWAYS_VISIBLE}
                   value={contexto[node.name]}
-                  choicesByList={choicesByList}
+                  choicesByList={opcionesPorLista}
                   opcionesFiltradas={opcionesFiltradas.get(node.rowIndex)}
                   filtroSinAplicar={sinAplicar.has(node.rowIndex)}
                   soloLectura={esSoloLectura(node, contexto)}
