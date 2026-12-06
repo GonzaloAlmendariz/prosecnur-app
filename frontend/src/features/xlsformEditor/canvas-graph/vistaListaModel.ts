@@ -36,7 +36,18 @@ export type GrupoVistaLista = {
   filas: FilaVistaLista[];
 };
 
-export type VistaLista = { grupos: GrupoVistaLista[]; sinLogica: number; total: number };
+export type VistaLista = { grupos: GrupoVistaLista[]; sinLogica: number; nombresSinLogica: string[]; total: number };
+
+/** D3 (capacitación 2026-12-03): el pie nombra las secciones sin lógica ("Consentimiento no tiene lógica propia."),
+ *  no "Otra sección". Con más de tres, las tres primeras y cuántas más. */
+export function pieSinLogica(nombres: readonly string[]): string {
+  if (nombres.length === 0) return "";
+  const verbo = nombres.length === 1 ? "no tiene" : "no tienen";
+  const lista = nombres.length <= 3
+    ? (nombres.length === 1 ? nombres[0]! : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`)
+    : `${nombres.slice(0, 3).join(", ")} y ${nombres.length - 3} ${nombres.length - 3 === 1 ? "sección" : "secciones"} más`;
+  return `${lista} ${verbo} lógica propia.`;
+}
 
 function leer(columna: ColumnaRegla, tipo: TipoRegla, raw: string, nodo: BuilderNode, scope: LogicScope, lector: LectorReferencias): LecturaFila {
   const lectura = leerRegla(columna, raw, nodo, scope);
@@ -72,5 +83,6 @@ export function vistaListaLogica(structure: BuilderStructure | null, scope: Logi
       })),
     };
   });
-  return { grupos, sinLogica: sinLogica.length, total: lista.deSeccion + lista.dePregunta };
+  const nombresSinLogica = sinLogica.map((s) => `"${plano(s.nombre, s.nombre)}"`);
+  return { grupos, sinLogica: sinLogica.length, nombresSinLogica, total: lista.deSeccion + lista.dePregunta };
 }

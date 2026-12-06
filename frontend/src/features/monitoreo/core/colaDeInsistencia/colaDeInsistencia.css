@@ -542,17 +542,26 @@
 }
 
 /* Al soltar el scroll, la primera fila que asoma queda entera bajo la cabecera
- * pegajosa (28 px), nunca cortada por ella: el mismo encaje que Telefónico. */
+ * pegajosa, nunca cortada por ella: el mismo encaje que Telefónico. En
+ * Acreditación la cabecera va en versalitas y "Observación de la hoja" parte en
+ * dos líneas, así que la fila de cabecera tiene alto fijo de 42 px y el relleno
+ * del encaje es ese alto (con 28 px la fila elegida quedaba 14 px bajo ella al
+ * cargar). Telefónico, con rótulos en caja normal, usa 28 px. */
 .mon-cola-tabla-marco {
+  --mon-cola-cabecera-alto: 42px;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  scroll-padding-top: 28px;
+  scroll-padding-top: var(--mon-cola-cabecera-alto);
   scroll-snap-type: y proximity;
 }
 
 .mon-cola-tabla tbody > tr {
   scroll-snap-align: start;
+}
+
+.mon-cola-tabla thead > tr {
+  height: var(--mon-cola-cabecera-alto, 42px);
 }
 
 .mon-cola-tabla {

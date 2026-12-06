@@ -574,8 +574,25 @@
   .pulso-xf-imp-gira { animation: none; }
 }
 
+/* Laptop (1280 a 1440): detalle y previa siguen lado a lado, con la lista de
+   partes y la previa más angostas. Antes, a 1280 px la previa bajaba debajo del
+   detalle y había que desplazarse para encontrar "Previsualizar" (M9,
+   capacitación del 03/12). */
+@media (max-width: 1440px) {
+  .pulso-xf-imp-cuerpo {
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: var(--pulso-space-3);
+    padding: var(--pulso-space-3);
+  }
+
+  .pulso-xf-imp-contenido {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.75fr);
+    gap: var(--pulso-space-3);
+  }
+}
+
 /* Compacto: la previa baja debajo del detalle; la columna de contenido es el único dueño de scroll. */
-@media (max-width: 1280px) {
+@media (max-width: 1100px) {
   .pulso-xf-imp-cuerpo {
     grid-template-columns: 224px minmax(0, 1fr);
     gap: var(--pulso-space-3);

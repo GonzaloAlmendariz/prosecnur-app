@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { construirBarraDeAulas } from "./barraDeAulas";
+import { construirBarraDeAulas, insigniasDeAulas } from "./barraDeAulas";
+import type { MonitoreoAulasDashboard } from "../../../../api/monitoreo";
 
 // L38: un solo «Actualizar ▾»; el viejo «Avance» y «Recalcular sin leer» en su menú.
 const base = {
@@ -34,5 +35,38 @@ describe("barra de Cursos-horario", () => {
     expect(barra.otrasActualizaciones?.[0].disabled).toBe(true);
     expect(barra.otrasActualizaciones?.[1].disabled).toBe(false);
     expect(barra.estado.clave).toBe("actualizando");
+  });
+});
+
+describe("insigniasDeAulas", () => {
+  const tablero = (extra: Record<string, unknown>) => extra as unknown as MonitoreoAulasDashboard;
+
+  it("Control cuenta los titulares por resolver y Avance publica su base", () => {
+    const insignias = insigniasDeAulas(tablero({
+      refuerzos: { diseno: { sin_resolver: 8 } },
+      avance_cuota: { total: { respuestas_validas: 3327, cuota: 2500 } },
+    }));
+    expect(insignias.control).toEqual({ valor: "8", lectura: "8 titulares por resolver" });
+    expect(insignias.avance).toEqual({
+      valor: "133 %",
+      base: "3,327/2,500",
+      lectura: "3,327 efectivas que cuentan de una muestra de 2,500",
+    });
+  });
+
+  it("sin titulares por resolver ni cuota no inventa insignias", () => {
+    expect(insigniasDeAulas(tablero({ refuerzos: { diseno: { sin_resolver: 0 } }, avance_cuota: { total: { respuestas_validas: 10 } } }))).toEqual({});
+    expect(insigniasDeAulas(null)).toEqual({});
+  });
+
+  it("un titular por resolver concuerda en singular", () => {
+    expect(insigniasDeAulas(tablero({ refuerzos: { diseno: { sin_resolver: 1 } } })).control).toEqual({ valor: "1", lectura: "1 titular por resolver" });
+  });
+});
+
+describe("barra de Cursos-horario mientras carga", () => {
+  it("sin estado los registros dicen «—», no 0", () => {
+    const barra = construirBarraDeAulas({ ...base, registros: null, hayEstado: false, cargando: true, onActualizar: vi.fn(), onRecalcular: vi.fn(), onReleerAvance: vi.fn() });
+    expect(barra.indicadores?.[0]).toEqual({ etiqueta: "Registros", valor: "—" });
   });
 });

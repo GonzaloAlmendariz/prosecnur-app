@@ -242,6 +242,10 @@ header.mon-tel-cabecera-rotulo > .mon-tel-rotulo {
 /* Rótulos en caja normal también donde el telefónico monta piezas compartidas con
  * Acreditación (cola de insistencia, hoja de salidas, regla de filtro de efectiva):
  * se acota al perfil para no tocar la otra vista. */
+.is-telefonico-profile .mon-cola-tabla-marco {
+  --mon-cola-cabecera-alto: 28px;
+}
+
 .is-telefonico-profile .mon-cola-antetitulo,
 .is-telefonico-profile .mon-cola-tabla thead th,
 .is-telefonico-profile .mon-sal-hoja-tabla thead th,

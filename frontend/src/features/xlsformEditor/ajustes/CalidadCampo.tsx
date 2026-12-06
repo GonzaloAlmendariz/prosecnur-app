@@ -28,7 +28,8 @@ export function CalidadCampo({ workbook, onEditar }: {
   return (
     <section className="xfcc" aria-labelledby="xfcc-tit">
       <header className="xfcc__cab">
-        <span className="pulso-section-eyebrow" id="xfcc-tit">Calidad de campo</span>
+        {/* D11 (capacitación 2026-12-03): mismo nombre que el grupo de "Añadir pieza" que crea estos mismos campos. */}
+        <span className="pulso-section-eyebrow" id="xfcc-tit">Campos de auditoría</span>
         <p>Lo registra el dispositivo. El encuestado no ve ninguna pregunta.</p>
       </header>
 

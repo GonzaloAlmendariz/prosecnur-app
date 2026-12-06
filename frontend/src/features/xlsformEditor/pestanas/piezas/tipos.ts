@@ -37,7 +37,9 @@ export type ClavePieza =
   | "si" | "arit" | "redondear" | "primero" | "entero" | "comoNumero" | "unaVez"
   | "sumaDe" | "promedioDe" | "promedio" | "sumaP" | "equivale" | "contar" | "contarEn" | "opcionN" | "textoOp"
   | "sumaV" | "cuantasV" | "cuentaDonde" | "mayorV" | "menorV" | "enVuelta" | "donde" | "juntarV"
-  | "edad" | "dias" | "minutos" | "fechaComo" | "unir" | "largo" | "tabla";
+  | "edad" | "dias" | "minutos" | "fechaComo" | "unir" | "largo" | "tabla"
+  // agregadas el 2026-12-06 (capacitación): substr, date-time, format-date-time y valor único entre vueltas
+  | "parte" | "fechaHora" | "fechaHoraComo" | "unica";
 
 /** Operación de "operar dos valores". */
 export type OpAritmetica = "+" | "-" | "*" | "div" | "mod";

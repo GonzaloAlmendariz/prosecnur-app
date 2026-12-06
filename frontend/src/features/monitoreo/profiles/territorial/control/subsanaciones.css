@@ -25,6 +25,12 @@
   grid-column: 1 / -1;
 }
 
+/* Sin paquetes que sugerir, el panel mide su aviso en vez de estirarse al alto
+ * de la columna de déficit. */
+.mon-sub-panel.is-vacio {
+  align-self: start;
+}
+
 .mon-sub-panel {
   display: flex;
   flex-direction: column;

@@ -21,7 +21,7 @@
 //                            tipo de relación posible en este diseño).
 // =============================================================================
 
-import { zoomAnclado, type Camara } from "./camara";
+import { accionRueda, zoomAnclado, type Camara } from "./camara";
 import { conteoEnPalabras } from "./conteoEnPalabras";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -634,34 +634,19 @@ export function LogicCanvas({
     return id;
   };
 
-  // Convención macOS / trackpad estándar (igual que Figma, Miro, Obsidian
-  // Canvas): two-finger drag dispara `wheel` sin ctrlKey → PAN.
-  // Pinch-to-zoom dispara `wheel` con ctrlKey=true sintético → ZOOM.
-  // Mouse wheel discreto (rueda física) también dispara sin ctrlKey;
-  // para que ese caso siga haciendo zoom, detectamos `deltaMode !== 0`
-  // (line/page mode) o un deltaY chico — proxy razonable para "no es
-  // trackpad". Si dudas, el usuario puede mantener Cmd para forzar zoom.
+  // Convención de trackpad (Figma, Miro): dos dedos desplazan; el pellizco, Ctrl o ⌘ con la rueda y la rueda
+  // discreta acercan. La regla vive en `accionRueda` (camara.ts), con sus tests.
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
-    const isPinch = event.ctrlKey;
-    const isTrackpadPan =
-      !event.ctrlKey && event.deltaMode === 0 && Math.abs(event.deltaX) > 0;
+    const accion = accionRueda(event);
     const rect = svgRef.current?.getBoundingClientRect();
     const cursor = rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : undefined;
-    if (isPinch) {
-      const delta = -event.deltaY * 0.005;
-      zoomEn((z) => z * (1 + delta), cursor);
-      return;
-    }
-    if (isTrackpadPan || (event.deltaMode === 0 && !event.ctrlKey)) {
+    if (accion.tipo === "pan") {
       // Two-finger drag → pan (siguiendo el cursor, no invertido).
       setPan((p) => ({ x: p.x - event.deltaX, y: p.y - event.deltaY }));
       return;
     }
-    // Mouse wheel discreto (deltaMode 1 = lines, 2 = pages) → zoom
-    // tradicional. Cmd/Ctrl + wheel también cae acá.
-    const delta = -event.deltaY * 0.0015;
-    zoomEn((z) => z * (1 + delta), cursor);
+    zoomEn((z) => z * accion.factor, cursor);
   };
   // La rueda se atiende con un listener nativo (ver el efecto de arriba).
   onWheelRef.current = onWheel;
@@ -1152,6 +1137,7 @@ export function LogicCanvas({
                 return (
                   <GraphNodeCard
                     key={id}
+                    zoom={zoom}
                     laid={laid}
                     selected={isSelected}
                     highlighted={isHL}

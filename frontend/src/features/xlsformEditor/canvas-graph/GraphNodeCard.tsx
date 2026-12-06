@@ -53,6 +53,8 @@ export type GraphNodeCardProps = {
   onClick: () => void;
   /** Inicio de drag de edge desde el anchor del lado derecho. */
   onAnchorMouseDown?: (event: React.MouseEvent) => void;
+  /** Zoom del mapa: con el mapa alejado, el círculo de conexión conserva su tamaño en pantalla (M3). */
+  zoom?: number;
   /** Inicio de drag de la card entera para reposicionarla. La toolbar
    *  pasa este handler cuando el modo "mover" está habilitado (siempre
    *  por ahora). El componente lo dispara desde el body — no desde el
@@ -81,7 +83,13 @@ export function GraphNodeCard({
   onAnchorMouseDown,
   onCardMouseDown,
   beingDragged,
+  zoom = 1,
 }: GraphNodeCardProps) {
+  // M3 (capacitación 2026-12-03): "Ajustar a la vista" dejaba el mapa al 37 % y el círculo medía unos 3 px; el
+  // arrastre caía en la tarjeta o en el lienzo. Por debajo del 100 % la zona de agarre conserva 14 px en pantalla y el
+  // dibujo crece hasta el doble, para no tapar tarjetas que al 20 % miden menos que él.
+  const anclaK = Math.min(escalaAncla(zoom), 2);
+  const zonaK = escalaAncla(zoom);
   const { node, x, y, width, height } = laid;
   // El title puede traer markdown crudo del XLSForm (`**Especifique:**`).
   // En el lienzo mostramos texto plano (mismo criterio que el resto del
@@ -482,23 +490,30 @@ export function GraphNodeCard({
             className="pulso-graph-node-anchor-halo"
             cx={width}
             cy={headerHeight / 2}
-            r={11}
+            r={11 * anclaK}
             fill={accent}
             fillOpacity={0}
           />
           <circle
             cx={width}
             cy={headerHeight / 2}
-            r={6}
+            r={6 * anclaK}
             fill="white"
             stroke={accent}
-            strokeWidth={1.6}
+            strokeWidth={1.6 * anclaK}
           />
-          <circle cx={width} cy={headerHeight / 2} r={3} fill={accent} />
+          <circle cx={width} cy={headerHeight / 2} r={3 * anclaK} fill={accent} />
+          {/* Zona de agarre de 14 px en pantalla a cualquier zoom, más grande que el dibujo. */}
+          <circle className="pulso-graph-node-anchor-zona" cx={width} cy={headerHeight / 2} r={14 * zonaK} fill="transparent" />
         </g>
       )}
 
       </g>
     </g>
   );
+}
+
+/** Factor del círculo de conexión: 1 desde el 100 %; por debajo, lo que devuelve su tamaño en pantalla. */
+export function escalaAncla(zoom: number): number {
+  return zoom > 0 && zoom < 1 ? 1 / zoom : 1;
 }
