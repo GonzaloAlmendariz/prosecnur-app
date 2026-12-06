@@ -205,9 +205,11 @@
 .rec-aul-arco[data-tono="aviso"] { color: var(--pulso-warn-fg); }
 
 @container (max-width: 860px) {
-  .rec-aul-flujo { grid-template-columns: minmax(0, 1fr); }
+  /* Apilado: las tres tarjetas conservan alto igual (filas 1fr) y la flecha girada reserva su largo, así no pisa
+     a la tarjeta de arriba ni a la de abajo (visto a 1024x600 el 06.12). */
+  .rec-aul-flujo { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto 1fr auto 1fr; }
   .rec-aul-arco { flex-direction: row; min-width: 0; }
-  .rec-aul-arco svg { transform: rotate(90deg); }
+  .rec-aul-arco svg { transform: rotate(90deg); margin-block: 24px; }
 }
 
 .rec-aul-kv { display: grid; gap: 4px; margin: 0; }

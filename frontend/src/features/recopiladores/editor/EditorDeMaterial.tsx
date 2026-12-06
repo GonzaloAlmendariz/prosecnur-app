@@ -127,7 +127,10 @@ export function EditorDeMaterial({ payload, onStateRefresh, onCargando, onIr }: 
 
   // La vista se declara lista con la receta y su primera página resueltas
   // (con imagen o con fallo): antes el QA mediría el esqueleto.
+  // Sin borrador o sin cara la vista dibuja "Leyendo la receta": también es carga, aunque la petición aún no salga
+  // (antes el QA capturaba ese esqueleto como vista lista).
   const cargando = estado.carga.estado === "cargando"
+    || (estado.carga.estado !== "error" && (!borrador || !cara))
     || (estado.carga.estado === "lista" && !vista.vista && !vista.fallo);
   useEffect(() => { onCargando?.(cargando); }, [cargando, onCargando]);
   useEffect(() => () => onCargando?.(false), [onCargando]);
