@@ -805,7 +805,10 @@ mount_sistema <- function(pr) {
       if (is.null(effective_sid) && is.character(sid) && length(sid) >= 1 && nzchar(sid[[1]])) {
         effective_sid <- as.character(sid[[1]])
       }
-      .servir_archivo_sesion(res, effective_sid, file_id, "inline")
+      # Solo un PDF se sirve en linea: cualquier otro archivo de la sesion (un
+      # .html subido como datos, por ejemplo) se descarga, para que no corra
+      # en el origen de la API.
+      .servir_archivo_sesion(res, effective_sid, file_id, "ver")
     }))
 }
 
@@ -813,9 +816,16 @@ mount_sistema <- function(pr) {
   meta <- get_file(sid, file_id)
   n <- file.info(meta$path)$size
   bytes <- readBin(meta$path, what = "raw", n = n)
-  res$setHeader("Content-Type", mime::guess_type(meta$path))
+  tipo <- mime::guess_type(meta$path)
+  if (identical(modo, "ver")) modo <- .modo_para_ver(tipo)
+  res$setHeader("Content-Type", tipo)
   res$setHeader("Content-Length", as.character(n))
+  res$setHeader("X-Content-Type-Options", "nosniff")
   res$setHeader("Content-Disposition", .content_disposition(modo, meta$original_name))
   res$body <- bytes
   res
+}
+
+.modo_para_ver <- function(tipo) {
+  if (identical(tolower(as.character(tipo)[1]), "application/pdf")) "inline" else "attachment"
 }
