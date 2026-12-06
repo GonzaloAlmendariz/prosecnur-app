@@ -439,6 +439,8 @@ titulo_var <- function(var, dic_vars = NULL, labels_override = NULL,
   # título sale sin título, nunca con «*».
   if (.titulo_var_es_comodin(var)) return(NULL)
   if (grepl("_recod$", var)) {
+    propio <- .titulo_recod_propio(var, labels_override, df, orders_list)
+    if (!is.null(propio)) return(propio)
     original <- sub("_recod$", "", var)
     original_label <- .lookup_variable_label(
       original,
