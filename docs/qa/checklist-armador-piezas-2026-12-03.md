@@ -101,7 +101,7 @@ Fuente: `frontend/src/features/xlsformEditor/canvas/reglasFunciones.ts` (161 lí
 | excluyentes varias, exactamente N, distinta de otras, suma igual a | no se marcan junto con otras (varias opciones); marca exactamente; la respuesta es distinta de; la respuesta es igual a la suma de | hecho (suma igual usa `+`: depende del requisito de aritmética en el lector de edición) |
 | `once`, `random`, `uuid`, `pulldata` | calcular una sola vez; un número al azar; un identificador único; un dato de una tabla externa | hecho |
 | `substr`, `date-time`, `format-date-time` | no hay pieza | pendiente: la app los lee en `reglasFunciones.ts`, no se armaron |
-| valor único entre vueltas (no repetir) | no hay pieza | pendiente: XLSForm no tiene función directa; requiere decisión |
+| valor único entre vueltas (no repetir) | no hay pieza | decidido (06.12, por encargo de Gonzalo): pieza de Restricciones "no se repite en otra vuelta", que escribe un `count()` sobre las vueltas de la repetición con `current()` (la respuesta de esta vuelta aparece una sola vez). Antes de darla por hecha se prueba en Kobo web y en ODK Collect con dos vueltas iguales; si alguno no la acepta, la pieza no se ofrece. Falta construir |
 
 Comprobado: cada pieza de valor de Cálculos y cada condición de Restricciones se colocó por clic en el prototipo y se leyó la expresión resultante (13 preguntas y 6 cálculos, sin desbordes a 1440x1000 ni a 1280x720).
 
