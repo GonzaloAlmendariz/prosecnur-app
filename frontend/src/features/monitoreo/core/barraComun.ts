@@ -37,7 +37,8 @@ export function estadoDelModo({
   if (generationStatus === "failed" || generationStatus === "partial") return { clave: "fallo" };
   if (!hayEstado || cargando) return { clave: "preparando" };
   // Sin un quinto estado (§2a): el tablero aún no refleja los cambios, y el
-  // menú lo dice en «Recalcular».
-  if (pendienteDeRecalcular || generationStatus === "stale") return { clave: "preparando", detalle: "Hay cambios sin recalcular" };
+  // menú lo dice en "Recalcular". La píldora lo nombra "Por recalcular": con
+  // "Preparando" parecía que algo seguía corriendo.
+  if (pendienteDeRecalcular || generationStatus === "stale") return { clave: "preparando", detalle: "Hay cambios sin recalcular", porRecalcular: true };
   return { clave: "al-dia" };
 }
