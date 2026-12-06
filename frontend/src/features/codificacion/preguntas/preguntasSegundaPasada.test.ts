@@ -211,3 +211,29 @@ describe("revisión: parece un identificador", () => {
     expect(us.map(pareceIdentificador)).toEqual([true, false]);
   });
 });
+
+// A4, supuestos del motor (2026-12-06): la marca de "Otro" viene del motor y llega también a las de opción única.
+describe("Cerradas con Otro: marca del motor", () => {
+  it("una de opción única sin pareja ni texto propuesto cuenta si una opción es Otro (DWE06_land)", () => {
+    const [u] = armarUnidades([
+      pregunta("DWE06_land", "select_one", { opciones_so: [
+        { codigo: "1", label: "Propia", es_otros_por_rotulo: false },
+        { codigo: "96", label: "Otra, especifique", es_otros_por_rotulo: true },
+      ] }),
+    ]);
+    expect(esCerradaConOtro(u)).toBe(true);
+    const [sinOtro] = armarUnidades([
+      pregunta("tenencia", "select_one", { opciones_so: [{ codigo: "99", label: "No sabe", es_otros_por_rotulo: false }] }),
+    ]);
+    expect(esCerradaConOtro(sinOtro)).toBe(false);
+  });
+
+  it("en una múltiple manda la marca del motor; sin ella se lee como antes", () => {
+    const conMarca = { ...opcion("96", "Detallar", false), es_otros_por_rotulo: true };
+    const [m] = armarUnidades([pregunta("m", "select_multiple", { opciones_sm: [conMarca] })]);
+    expect(esCerradaConOtro(m)).toBe(true);
+    const sinMarcaDelMotor = { ...opcion("96", "Otro, especifique", true), es_otros_por_rotulo: false };
+    const [m2] = armarUnidades([pregunta("m2", "select_multiple", { opciones_sm: [sinMarcaDelMotor] })]);
+    expect(esCerradaConOtro(m2)).toBe(false);
+  });
+});

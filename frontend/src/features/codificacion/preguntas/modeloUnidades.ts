@@ -243,8 +243,8 @@ const MARCADOR_DE_ESPECIFICAR = /especifi|specify|detall|\bcual\b/;
 /**
  * Si el rótulo de una opción es el de un "Otro": "Otro" a secas o con un marcador de especificar ("Otros
  * (detallar)", "Otro, especifique"). "Otro pariente" o "Encuestado u otro miembro del hogar" tienen contenido
- * propio y no cuentan. Es una séptima lectura del mismo rótulo en el código: la canónica debería venir del
- * motor (un `es_otros_por_rotulo` calculado en `.opciones_sm`, api/R/router_codificacion.R).
+ * propio y no cuentan. La canónica la publica el motor (`es_otros_por_rotulo`, api/R/codificacion_opcion_otro.R);
+ * esta queda para un motor anterior que no la trae.
  */
 export function rotuloEsOtro(rotulo: string): boolean {
   const r = textoPlano(rotulo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -252,12 +252,15 @@ export function rotuloEsOtro(rotulo: string): boolean {
 }
 
 /**
- * Si una cerrada tiene una opción "Otro" por su rótulo. Solo se sabe de las múltiples, que traen sus opciones
- * (`opciones_sm`). El motor también marca como sugeridos los códigos 70, 95, 98 y 99, que en muchos
- * formularios son "No sabe" o "No responde": aquí cuenta solo el rótulo.
+ * Si una cerrada tiene una opción "Otro" por su rótulo, con la marca del motor (`es_otros_por_rotulo`): las
+ * múltiples en `opciones_sm` y, desde A4, las de opción única en `opciones_so`. El motor también marca como
+ * sugeridos los códigos 70, 95, 98 y 99, que en muchos formularios son "No sabe" o "No responde": aquí cuenta solo
+ * el rótulo.
  */
 export function tieneOpcionOtro(p: PreguntaAbierta): boolean {
-  return (p.opciones_sm ?? []).some((o) => o.es_otros_sugerido && rotuloEsOtro(o.label));
+  // Un motor anterior no trae la marca: se lee como antes, sugerida por el motor y con rótulo de "Otro".
+  return (p.opciones_sm ?? []).some((o) => o.es_otros_por_rotulo ?? (o.es_otros_sugerido && rotuloEsOtro(o.label)))
+    || (p.opciones_so ?? []).some((o) => o.es_otros_por_rotulo);
 }
 
 /**

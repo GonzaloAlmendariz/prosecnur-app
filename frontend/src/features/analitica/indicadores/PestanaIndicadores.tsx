@@ -90,7 +90,6 @@ export function PestanaIndicadores() {
   const lectura = useIndicadoresStore((s) => s.lectura);
   const cifras = useIndicadoresStore((s) => s.cifras);
   const usosLeidos = useIndicadoresStore((s) => s.usos);
-  const setAsistente = useIndicadoresStore((s) => s.setAsistente);
   const busqueda = useIndicadoresStore((s) => s.busqueda);
   const setBusqueda = useIndicadoresStore((s) => s.setBusqueda);
   const filtro = useIndicadoresStore((s) => s.filtro);
@@ -327,7 +326,6 @@ export function PestanaIndicadores() {
       estado={estado}
       vista={vista}
       onVista={setVista}
-      onAsistente={() => setAsistente(true)}
       onNuevo={doc ? abrirGaleria : undefined}
     />
   );

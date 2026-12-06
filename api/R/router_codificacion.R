@@ -547,7 +547,8 @@
       label = label,
       col_dummy = col_dummy,
       existe_en_data = nzchar(col_dummy_real) || parent %in% cols_data,
-      es_otros_sugerido = isTRUE(es_otros)
+      es_otros_sugerido = isTRUE(es_otros),
+      es_otros_por_rotulo = isTRUE(.codif_rotulo_es_otro(label))   # regla única (codificacion_opcion_otro.R)
     )
   })
 }

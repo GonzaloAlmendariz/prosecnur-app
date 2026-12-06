@@ -92,6 +92,14 @@ export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: Resum
           <span title={resumen.pie.find((p) => p.startsWith("Desviación")) ?? undefined}>{ind.tipo === "porcentaje" || ind.tipo === "neto" ? formatoNumero(t.desviacion, decimalesDe(ind, resumen)) : cifraConUnidad(ind, t.desviacion, resumen)}</span>
         </Dato>
       ) : null}
+      {t.margen !== null ? (
+        <Dato rotulo="Margen de error">
+          <span title={resumen.pie.find((p) => p.startsWith("Margen")) ?? undefined}>
+            {"± "}{ind.tipo === "porcentaje" || ind.tipo === "neto" ? `${formatoNumero(t.margen, decimalesDe(ind, resumen))} puntos` : cifraConUnidad(ind, t.margen, resumen)}
+            {t.nEfectivo !== null && resumen.ponderado ? ` (n efectivo ${formatoNumero(t.nEfectivo, 0)})` : ""}
+          </span>
+        </Dato>
+      ) : null}
       {resumen.consistencia ? (
         <Dato rotulo="Consistencia interna">
           {resumen.consistencia.alfa !== null
