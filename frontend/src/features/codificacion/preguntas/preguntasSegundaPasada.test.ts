@@ -175,7 +175,17 @@ describe("revisión: Cerradas con Otro", () => {
     expect(rotuloEsOtro("Otros (detallar)")).toBe(true);
     expect(rotuloEsOtro("Otro, especifique")).toBe(true);
     expect(rotuloEsOtro("Otra")).toBe(true);
-    expect(rotuloEsOtro("¿Cuál?")).toBe(true);
+    expect(rotuloEsOtro("¿Cuál?")).toBe(false);
+  });
+
+  it("el rótulo de Otro sigue la misma tabla que el motor (codificacion_opcion_otro.R)", () => {
+    const si = ["Otro(a)", "Otro/a", "Otros/as", "Otro (a)", "Otro (indique)", "Otro (indicar)", "Otra (mencione)",
+      "Other, please describe", "Otro: ¿Cuál?", "Otro.", "Otra institución (especifique)", "Otra razón, especificar",
+      "Especifique otro", "<b>Otro</b>"];
+    const no = ["Sí, especificar", "Sí, especifique", "Discapacidad (especificar)", "Especificar", "Otra institución",
+      "Otros familiares", "Ninguno de los anteriores", "No sabe / otro", "Otro indicador", "¿Cuál?"];
+    expect(si.filter((r) => !rotuloEsOtro(r))).toEqual([]);
+    expect(no.filter((r) => rotuloEsOtro(r))).toEqual([]);
   });
 });
 
