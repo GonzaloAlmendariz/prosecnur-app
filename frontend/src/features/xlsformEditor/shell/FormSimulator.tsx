@@ -697,6 +697,9 @@ function QuestionSlot({
 // Control por tipo de pregunta
 // -----------------------------------------------------------------------------
 
+const conOtro = (items: ChoiceItem[], orOther?: boolean): ChoiceItem[] =>
+  orOther && items.length && !items.some((i) => i.name === "other") ? [...items, { rowIndex: -1, name: "other", label: "Otro" }] : items;
+
 function QuestionControl({
   node,
   value,
@@ -725,7 +728,8 @@ function QuestionControl({
   if (node.kind === "note") return null;
 
   if (base === "select_one" || base === "select_multiple") {
-    const todas = choicesByList.get(node.typeInfo.listName) ?? [];
+    // Con or_other la plataforma agrega la opción "Otro" (código other) al final de la lista.
+    const todas = conOtro(choicesByList.get(node.typeInfo.listName) ?? [], node.typeInfo.orOther);
     if (!todas.length) {
       return (
         <div className="pulso-xfsim-options-empty">
