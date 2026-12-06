@@ -51,9 +51,14 @@ export function TiraMiniaturas({ estructura, posicionActiva, onIr }: Props) {
   const slides = usePlanStore((s) => s.plan.slides);
   const grupos = useMemo(() => gruposDeTira(estructura), [estructura]);
   const ref = useRef<HTMLElement>(null);
-  // En el marco compacto la tira se pliega por CSS: no se dibuja un lote que nadie mira.
+  // En el marco compacto la tira se pliega por CSS: no se dibuja el lote de todas, pero sí la lámina activa, para que
+  // el lienzo no se quede en la maqueta (G3 de la segunda pasada: a 1024 px el lienzo nunca pasaba de la maqueta).
   const [visible, setVisible] = useState(true);
-  const { entradas, avance, reintentar } = useMiniaturasLote(estructura.laminas, visible);
+  const delLote = useMemo(
+    () => (visible ? estructura.laminas : estructura.laminas.filter((l) => l.posicion === posicionActiva)),
+    [visible, estructura.laminas, posicionActiva],
+  );
+  const { entradas, avance, reintentar } = useMiniaturasLote(delLote, true);
   const porId = useMemo(() => new Map(slides.map((s) => [s.id, s])), [slides]);
   // Un anuncio por lote, no por lámina; recuerda el último lote para decir cómo terminó (anuncioTira.ts).
   const vigente = useMiniaturasLoteStore((s) => s.vigente);
