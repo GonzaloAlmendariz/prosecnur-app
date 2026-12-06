@@ -28,6 +28,7 @@
 // =============================================================================
 
 import type { BuilderStructure, CatalogSummary, ChoiceItem } from "../types";
+import { resumenDeVueltas } from "../canvas/ficha/resumenVueltas";
 import { collectRefs, parseExpression } from "../logic";
 import { textoPreguntaPlano } from "../helpers/markdownPregunta";
 
@@ -96,6 +97,8 @@ export type GraphNode = {
    *  con `relevant = ${tiene_jefe} = 'si'`. Las preguntas dentro NO
    *  tienen relevant propio, pero implícitamente NO se muestran si
    *  `tiene_jefe ≠ 'si'`. Esto refleja esa cadena. */
+  /** En una repetición, cuántas veces se repite en corto ("3 veces", "según ..."). Vacío si lo decide el encuestador. */
+  vueltas?: string;
   inheritedRelevant: Array<{
     /** Id del ancestro sección que aporta esta capa de visibilidad. */
     fromSectionId: string;
@@ -240,6 +243,7 @@ export function buildLogicGraph(
       sectionColor: null, // se asigna en paso 5
       relevantExpression: node.relevant ? node.relevant : null,
       inheritedRelevant: [], // se calcula en paso 6
+      ...(node.kind === "repeat" ? { vueltas: resumenDeVueltas(node.repeat_count, structure) } : {}),
     };
     // Catalog context para selects.
     if (
