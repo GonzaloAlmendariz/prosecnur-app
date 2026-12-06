@@ -15,7 +15,8 @@
 //   - `=`/`!=` comparan numéricamente si ambos lados son numéricos; si no,
 //     comparan como strings.
 //   - `<`, `<=`, `>`, `>=` son estrictamente numéricos; con operandos no
-//     numéricos devuelven false (como NaN en XPath).
+//     numéricos devuelven false (como NaN en XPath). Una fecha cuenta como
+//     días desde 1970-01-01 y una hora como fracción del día, como en ODK.
 //   - selected() opera sobre el valor space-separated de un select_multiple.
 // =============================================================================
 
@@ -149,7 +150,14 @@ function evaluateCall(name: string, args: Expr[], answers: SimAnswers): EvalValu
   const arg = (i: number) => evaluateExpr(args[i]!, answers);
   if (fn === "true" && args.length === 0) return true;
   if (fn === "false" && args.length === 0) return false;
-  if (fn === "today" && args.length === 0) return new Date().toISOString().slice(0, 10);
+  // Hoy en el calendario del dispositivo, como ODK: con toISOString, después de las 7 p. m. en Lima ya era mañana.
+  if (fn === "today" && args.length === 0) return fechaLocal(new Date());
+  if (fn === "date" && args.length === 1) {
+    const v = arg(0);
+    if (typeof v === "string" && FECHA.test(v.trim())) return v.trim().slice(0, 10);
+    const n = toNumberOrNull(v);
+    return n == null ? "" : new Date(Math.floor(n) * DIA_MS).toISOString().slice(0, 10);
+  }
   if (fn === "string-length" && args.length === 1) return String(arg(0)).length;
   if ((fn === "number" || fn === "decimal") && args.length === 1) return toNumberOrNull(arg(0)) ?? Number.NaN;
   if (fn === "int" && args.length === 1) {
@@ -181,7 +189,7 @@ function evaluateCall(name: string, args: Expr[], answers: SimAnswers): EvalValu
   }
   // Funciones de los cálculos reales (sonda de formularios tipo): se evalúan con su semántica ODK simple.
   if (fn === "once" && args.length === 1) return arg(0);
-  if (fn === "now" && args.length === 0) return new Date().toISOString();
+  if (fn === "now" && args.length === 0) return fechaHoraLocal(new Date());
   if ((fn === "string" || fn === "normalize-space") && args.length === 1) return String(arg(0)).trim();
   if (fn === "concat") return args.map((_, i) => String(arg(i))).join("");
   if (fn === "coalesce" && args.length === 2) {
@@ -189,12 +197,11 @@ function evaluateCall(name: string, args: Expr[], answers: SimAnswers): EvalValu
     return String(a) === "" ? arg(1) : a;
   }
   if (fn === "boolean" && args.length === 1) return toBoolean(arg(0));
-  if (fn === "decimal-date-time" && args.length === 1) {
-    const t = Date.parse(String(arg(0)));
-    return Number.isNaN(t) ? Number.NaN : t / 86_400_000;
-  }
+  if (fn === "decimal-date-time" && args.length === 1) return toNumberOrNull(arg(0)) ?? Number.NaN;
   if ((fn === "format-date" || fn === "format-date-time") && args.length === 2) {
-    const fecha = String(arg(0));
+    const v = arg(0);
+    // Un número es una fecha en días (`format-date(today() + 7, ...)`).
+    const fecha = typeof v === "number" && Number.isFinite(v) ? new Date(Math.floor(v) * DIA_MS).toISOString().slice(0, 10) : String(v);
     const fmt = String(arg(1));
     if (!FECHA.test(fecha)) return "";
     return fmt
@@ -224,7 +231,45 @@ function toNumberOrNull(value: EvalValue): number | null {
   const text = value.trim();
   if (!text) return null;
   const num = Number(text);
-  return Number.isFinite(num) ? num : null;
+  if (Number.isFinite(num)) return num;
+  return fechaComoNumero(text);
+}
+
+const DIA_MS = 86_400_000;
+const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
+const HORA = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
+
+/**
+ * Una fecha, una fecha con hora o una hora como número, igual que ODK en una operación numérica: la fecha en días
+ * desde 1970-01-01 (`today() - 396`, `today() - date(${nacimiento})`), la fecha con hora en días con decimales y la
+ * hora en fracción del día (13:30 es 0.5625), de modo que dos horas se comparan. null si el texto no es nada de eso.
+ */
+function fechaComoNumero(text: string): number | null {
+  const f = SOLO_FECHA.exec(text);
+  if (f) return Date.UTC(Number(f[1]), Number(f[2]) - 1, Number(f[3])) / DIA_MS;
+  const h = HORA.exec(text);
+  if (h) return (Number(h[1]) * 3600 + Number(h[2]) * 60 + Number(h[3] ?? 0)) / 86_400;
+  if (FECHA.test(text) && text.includes("T")) {
+    const t = Date.parse(text);
+    return Number.isNaN(t) ? null : t / DIA_MS;
+  }
+  return null;
+}
+
+const dos = (n: number) => String(n).padStart(2, "0");
+
+/** `AAAA-MM-DD` del calendario local. */
+function fechaLocal(d: Date): string {
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}
+
+/** Fecha y hora locales con su desfase (`2026-12-06T19:30:00.000-05:00`), como las escribe ODK. */
+function fechaHoraLocal(d: Date): string {
+  const desfase = -d.getTimezoneOffset();
+  const signo = desfase >= 0 ? "+" : "-";
+  const abs = Math.abs(desfase);
+  const ms = String(d.getMilliseconds()).padStart(3, "0");
+  return `${fechaLocal(d)}T${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}.${ms}${signo}${dos(Math.floor(abs / 60))}:${dos(abs % 60)}`;
 }
 
 function toBoolean(value: EvalValue): boolean {
@@ -238,11 +283,7 @@ const FECHA = /^\d{4}-\d{2}-\d{2}/;
 const ARITMETICA = new Set(["+", "-", "*", "div", "mod"]);
 
 function compareValues(op: CompareOp, left: EvalValue, right: EvalValue): boolean {
-  // Dos fechas ISO se comparan como texto: el orden lexicográfico es el cronológico.
-  if (typeof left === "string" && typeof right === "string" && FECHA.test(left) && FECHA.test(right)) {
-    const c = left.slice(0, 10) < right.slice(0, 10) ? -1 : left.slice(0, 10) > right.slice(0, 10) ? 1 : 0;
-    return op === "=" ? c === 0 : op === "!=" ? c !== 0 : op === "<" ? c < 0 : op === "<=" ? c <= 0 : op === ">" ? c > 0 : c >= 0;
-  }
+  // Fechas y horas se comparan como número (ver fechaComoNumero): también una fecha contra `today() - 396`.
   const leftNum = toNumberOrNull(left);
   const rightNum = toNumberOrNull(right);
   switch (op) {
