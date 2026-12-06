@@ -80,11 +80,20 @@
 .repeat_pdf_section_suffix <- function(repeatable = FALSE, repeat_count = NULL) {
   if (!isTRUE(repeatable)) return("")
   rc <- suppressWarnings(as.integer(repeat_count))
-  if (length(rc) == 1L && !is.na(rc) && rc > 0L) {
-    sprintf(" (repetible, hasta %d)", rc)
-  } else {
-    " (repetible)"
+  if (length(rc) == 1L && !is.na(rc) && rc > 0L) return(sprintf(" (repetible, hasta %d)", rc))
+  # De que depende el numero de vueltas, con el nombre de la pregunta entre corchetes (2026-12-06).
+  rc_txt <- gsub("\\s+", "", paste(as.character(repeat_count %||% ""), collapse = ""))
+  ref <- "\\$\\{([A-Za-z_][A-Za-z0-9_.-]*)\\}"
+  if (grepl(paste0("^", ref, "$"), rc_txt)) {
+    return(sprintf(" (repetible, tantas veces como indique [%s])", sub(paste0("^", ref, "$"), "\\1", rc_txt)))
   }
+  if (grepl(paste0("^count-selected\\(", ref, "\\)$"), rc_txt)) {
+    return(sprintf(" (repetible, una vez por cada opci\u00f3n marcada en [%s])", sub(paste0("^count-selected\\(", ref, "\\)$"), "\\1", rc_txt)))
+  }
+  if (grepl(paste0("^count\\(", ref, "\\)$"), rc_txt)) {
+    return(sprintf(" (repetible, una vez por cada registro de [%s])", sub(paste0("^count\\(", ref, "\\)$"), "\\1", rc_txt)))
+  }
+  " (repetible)"
 }
 
 # --- D. Nota de grano de instancia para la ficha técnica --------------------

@@ -12,6 +12,9 @@ import { CampoTextoFormato } from "./CampoTextoFormato";
 import { EscalaFicha } from "./EscalaFicha";
 import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
+import { OtrasColumnasFicha } from "./OtrasColumnasFicha";
+import { TipoExtraFicha } from "./TipoExtraFicha";
+import { preguntasDeListado } from "./OpcionesDeListado";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
 import { VistaPregunta } from "./VistaPregunta";
@@ -66,7 +69,9 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onCrearLista={acciones.crearLista}
             onUsarDelBanco={acciones.usarDelBanco}
             onIrListas={(lista) => acciones.irPestana("opciones", lista)}
+            listados={preguntasDeListado(structure, node.rowIndex)}
           />
+          <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} />
           {node.typeInfo.base === "range" ? (
             <EscalaFicha key={node.rowIndex} parameters={node.parameters} onCambio={(v) => acciones.campo("parameters", v)} />
           ) : null}
@@ -111,6 +116,9 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onCambio={(v) => acciones.campo("appearance", v)}
             onIrImpreso={() => acciones.irPestana("impreso", null)}
           />
+        </BloqueFicha>
+        <BloqueFicha titulo="Otras columnas">
+          <OtrasColumnasFicha node={node} variables={scope.variables.filter((v) => (v.rowIndex ?? -1) < node.rowIndex)} onCampo={acciones.campo} />
         </BloqueFicha>
       </section>
       <VistaPregunta node={node} choices={choices} numero={numero} requiredRaw={requiredRaw} />

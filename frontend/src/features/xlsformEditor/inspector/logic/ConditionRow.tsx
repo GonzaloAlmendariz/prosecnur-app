@@ -65,6 +65,7 @@ function valueHintForType(baseType: string, catalog?: LogicCatalog): string {
     return catalog ? "Elige la opción que activa la regla." : "Conecta un catálogo para elegir una opción.";
   }
   if (baseType === "integer" || baseType === "decimal") return "Escribe el número esperado.";
+  if (baseType === "calculate") return "Escribe el número o el valor esperado.";
   if (baseType === "date" || baseType === "datetime" || baseType === "time") return "Define el momento esperado.";
   return "Escribe el texto exacto esperado.";
 }
@@ -150,15 +151,16 @@ export function ConditionRow({
           <span className="pulso-logic-condition-label">Valor</span>
           <ValueInput
             // «Tiene al menos N marcadas» pide un número, no una opción de la lista.
-            baseType={predicate.kind === "count" ? "integer" : baseType}
-            catalog={predicate.kind === "count" ? undefined : catalog}
+            // "Pasaron al menos N días" y "tiene N caracteres" también piden un número; "empieza con", un texto.
+            baseType={predicate.kind === "count" || predicate.kind === "measure" ? "integer" : predicate.kind === "text_fn" ? "text" : baseType}
+            catalog={predicate.kind === "count" || predicate.kind === "measure" || predicate.kind === "text_fn" ? undefined : catalog}
             variables={scope.variables.filter(
               (v) => v.name !== condition.variableName,
             )}
             value={condition.value}
             onChange={(next) => onChange({ ...condition, value: next })}
             disabled={disabled || !condition.variableName}
-            soloValor={predicate.kind === "between"}
+            soloValor={predicate.kind === "between" || predicate.kind === "measure"}
           />
           {predicate.kind === "between" && (
             <>

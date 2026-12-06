@@ -13,6 +13,7 @@ import { baseVisible } from "../../ordenTabla/modeloOrdenTabla";
 import type { DatosBanco, IdBanco } from "../../banco/modeloBanco";
 import { BancoListas } from "../../banco/BancoListas";
 import { useDatosBanco } from "../../banco/useDatosBanco";
+import { ElegirListado, ListadoComoOpciones, type PreguntaDeListado } from "./OpcionesDeListado";
 
 const SIN_REFERENCIAS = { etiquetaDe: () => undefined };
 
@@ -29,9 +30,11 @@ export type RespuestaFichaProps = {
   /** Sin esta acción no se ofrece el banco de listas. */
   onUsarDelBanco?: (id: IdBanco, datos: DatosBanco) => boolean;
   onIrListas: (lista: string | null) => void;
+  /** Preguntas de texto de una repetición anterior: elegir una pone `select_one ${nombre}` (C4). */
+  listados?: PreguntaDeListado[];
 };
 
-export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsignarLista, onCrearLista, onUsarDelBanco, onIrListas }: RespuestaFichaProps) {
+export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsignarLista, onCrearLista, onUsarDelBanco, onIrListas, listados = [] }: RespuestaFichaProps) {
   const base = baseVisible(node);
   const [eligiendo, setEligiendo] = useState(false);
   const [enBanco, setEnBanco] = useState(false);
@@ -44,7 +47,8 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
 
   const lista = node.typeInfo.listName;
   const conOpciones = catalogs.filter((c) => c.items.length > 0);
-  const vacia = !lista || choices.length === 0;
+  const deListado = lista.startsWith("${");
+  const vacia = !deListado && (!lista || choices.length === 0);
   // Sin opciones, las listas del formulario se muestran de entrada: elegir una es el camino más corto y no debe
   // esconderse detrás de un botón. Con opciones, "Cambiar de lista" la abre a pedido.
   const elegirDeEntrada = vacia && conOpciones.length > 0;
@@ -90,9 +94,20 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
           Banco de listas
         </button>
       ) : null}
+      {node.typeInfo.base === "select_one" || node.typeInfo.base === "select_multiple" ? <ElegirListado candidatas={listados} onElegir={onAsignarLista} /> : null}
       {vacia && lista ? <BotonIr onClick={() => onIrListas(lista)}>Agregar opciones</BotonIr> : null}
     </div>
   );
+
+  if (deListado) {
+    return (
+      <>
+        <ListadoComoOpciones node={node} candidatas={listados} />
+        {acciones}
+        {elegir}
+      </>
+    );
+  }
 
   if (vacia) {
     const primera = conOpciones.length === 0;

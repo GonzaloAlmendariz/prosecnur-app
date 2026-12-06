@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asRequired, lecturaRequired } from "./parseType";
+import { asRequired, buildType, lecturaRequired, parseType } from "./parseType";
 import { leerConContexto } from "../reglas/motor";
 
 describe("lecturaRequired", () => {
@@ -39,5 +39,15 @@ describe("el motor de reglas lee required con la misma función", () => {
     expect(lectura.tecnica).toBe(false);
     expect(lectura.piezas).toHaveLength(1);
     expect(JSON.stringify(lectura.piezas[0])).toContain(voz);
+  });
+});
+
+describe("or_other en el tipo", () => {
+  it("la lista se lee sin or_other y el tipo lo conserva al reescribirse", () => {
+    const t = parseType("select_one yn or_other");
+    expect(t).toEqual({ raw: "select_one yn or_other", base: "select_one", listName: "yn", orOther: true });
+    expect(buildType(t.base, "si_no", t.orOther)).toBe("select_one si_no or_other");
+    expect(parseType("select_one or_other").listName).toBe("or_other");
+    expect(parseType("select_one yn")).toEqual({ raw: "select_one yn", base: "select_one", listName: "yn" });
   });
 });

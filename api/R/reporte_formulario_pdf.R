@@ -1002,6 +1002,17 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         lbl_cod[[cod]] %||% cod, cod, esp_i[[cod]]), character(1))
       hint <- paste(c(if (nzchar(hint)) hint, esp_hint), collapse = "  ·  ")
     }
+    # Sin lista impresa, el campo codificado dice de que dependen sus opciones (2026-12-06).
+    if (coded_list) {
+      filtro_i <- if ("choice_filter" %in% names(survey)) .form_pdf_chr(survey$choice_filter[i]) else ""
+      refs_i <- unique(regmatches(filtro_i, gregexpr("(?<=\\$\\{)[A-Za-z_][A-Za-z0-9_.-]*(?=\\})", filtro_i, perl = TRUE))[[1]])
+      depende <- if (dinamica) {
+        sprintf("Se elige entre las respuestas a [%s]", gsub("^\\$\\{|\\}$", "", list_name))
+      } else if (length(refs_i)) {
+        sprintf("Opciones seg\u00fan la respuesta a %s", paste(sprintf("[%s]", refs_i), collapse = " y "))
+      } else ""
+      if (nzchar(depende)) hint <- if (nzchar(hint)) paste0(sub("[.\\s]*$", "", hint, perl = TRUE), ". ", depende) else depende
+    }
     if (coded_list && !dinamica) {
       warnings <- c(warnings, sprintf(
         "La pregunta `%s` tiene %d opciones; se imprime como campo codificado. Use `paper_layout = 'all_choices'` para forzar la lista completa.",

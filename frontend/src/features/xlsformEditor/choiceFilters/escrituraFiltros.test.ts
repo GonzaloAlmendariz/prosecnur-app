@@ -7,13 +7,18 @@ import { parseBuilderStructure } from "../parsing/buildIndex";
 import {
   alternarFijaCascada,
   escribirIntento,
+  formaDe,
   intentoCompleto,
+  leerEmpieza,
+  leerNoMarcado,
+  permitirVariasRespuestas,
   marcarCascada,
   marcarFijo,
   reemplazarCodigos,
   renombrarColumna,
 } from "./escrituraFiltros";
 import { analizarFiltro, leerCascada } from "./modeloFiltros";
+import { getCell } from "../parsing/sheetUtils";
 
 const wb: XlsformEditorWorkbook = {
   survey: {
@@ -92,6 +97,13 @@ describe("crear", () => {
     expect(w1.choices.columns).toContain("filtro_P14");
     expect(filtro(w1, 5)).toBe("filtro_P14=${P14}");
   });
+  it("cascada con madre de selección múltiple: la opción aparece si su respuesta está entre las marcadas", () => {
+    const multiple = { ...wb, survey: { ...wb.survey, rows: wb.survey.rows.map((r) => (r[1] === "P14" ? ["select_multiple freq", ...r.slice(1)] : r)) } };
+    const w1 = escribirIntento(multiple, 5, "forma", { forma: "cascada", madre: "P14", columna: "filtro_P14" });
+    expect(filtro(w1, 5)).toBe("selected(${P14}, filtro_P14)");
+    const s = parseBuilderStructure(w1.survey);
+    expect(analizarFiltro({ structure: s, choices: w1.choices }, 5)?.cascada?.forma).toBe("marcada");
+  });
   it("por opción: pide dos preguntas y deja todas las opciones fijas para repartir", () => {
     expect(intentoCompleto({ forma: "opcion", preguntas: ["P14"] })).toBe(false);
     const w1 = escribirIntento(wb, 5, "forma", { forma: "opcion", preguntas: ["P14", "P15"] });
@@ -104,5 +116,36 @@ describe("crear", () => {
     expect(celda(w1, "forma", "a", "solo")).toBe("si");
     expect(celda(w1, "pais", "PE", "solo")).toBe("");
     expect(filtro(w1, 5)).toBe("solo = 'si'");
+  });
+});
+
+describe("filtros sin las ya marcadas y por inicio del código (B8)", () => {
+  const libro = (): XlsformEditorWorkbook => ({
+    survey: { columns: ["type", "name", "label", "choice_filter"], rows: [["select_one dep", "dep", "Dep", ""], ["select_one prov", "prov", "Prov", ""]] },
+    choices: { columns: ["list_name", "name", "label"], rows: [["dep", "04", "Arequipa"], ["prov", "0401", "Arequipa"]] },
+    settings: { columns: [], rows: [] },
+  }) as unknown as XlsformEditorWorkbook;
+
+  it("escribe y vuelve a leer cada forma", () => {
+    const a = escribirIntento(libro(), 1, "prov", { forma: "empieza", madre: "dep" });
+    expect(getCell(a.survey, 1, "choice_filter")).toBe("starts-with(name, ${dep})");
+    expect(leerEmpieza("starts-with(name, ${dep})")).toBe("dep");
+    const b = escribirIntento(libro(), 1, "prov", { forma: "noMarcado", madre: "dep" });
+    expect(getCell(b.survey, 1, "choice_filter")).toBe("not(selected(${dep}, name))");
+    expect(leerNoMarcado("not(selected(${dep}, name))")).toBe("dep");
+    expect(formaDe({ tipo: "expresion", cascada: null, expresion: "starts-with(name, ${dep})" } as never)).toBe("empieza");
+    expect(intentoCompleto({ forma: "noMarcado", madre: "" })).toBe(false);
+  });
+});
+
+describe("una opción con varias respuestas de la madre (B6)", () => {
+  it("pasa de igual a incluye y deja marcar dos respuestas en la misma opción", () => {
+    const c = leerCascada("province = ${Province}")!;
+    expect(c.forma).toBe("igual");
+    const conVarias = permitirVariasRespuestas(wb, 1, c);
+    expect(filtro(conVarias, 1)).toBe("selected(province, ${Province})");
+    const otra = marcarCascada(conVarias, "dist", "province", "incluye", "MIR", "CAL");
+    expect(celda(otra, "dist", "MIR", "province")).toBe("LIM CAL");
+    expect(permitirVariasRespuestas(wb, 1, { ...c, forma: "incluye" })).toBe(wb);
   });
 });

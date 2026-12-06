@@ -724,3 +724,12 @@ input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
     transition-duration: 1ms;
   }
 }
+
+/* minimal en selección múltiple: el campo despliega la lista de opciones. */
+.pulso-xfsim-minimal > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.pulso-xfsim-minimal[open] > summary {
+  margin-bottom: 8px;
+}

@@ -50,7 +50,10 @@ import { opcionesEnOrden } from "./simulador/ordenAlAzar";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
-import { filtrosDePrueba, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
+import { aparienciaFecha, avisoObligatoria, esSoloLectura, respuestasPorDefecto } from "./simulador/columnasPrueba";
+import { CifraConMiles, FechaParcial, MultipleDesplegable } from "./simulador/ControlesColumnas";
+import { listasConListados } from "./simulador/opcionesDeListado";
+import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
 import { stripMarkdown } from "../helpers/markdown";
@@ -160,12 +163,17 @@ export function FormSimulator({
   // Respuestas más el valor de cada `calculate` (también por instancia de cada repetición): lo que leen las
   // condiciones y las referencias `${x}`, con cada repetición en su instancia activa.
   const nodoDe = useMemo(() => new Map((structure?.outline ?? []).map((n) => [n.name, n])), [structure]);
-  const ctx = useMemo(() => contextoDePrueba(structure, answers, semilla, (pregunta, valor) => {
+  // Las preguntas con `default` empiezan con esa respuesta hasta que se cambie.
+  const porDefecto = useMemo(() => respuestasPorDefecto(structure), [structure]);
+  const conDefecto = useMemo(() => ({ ...porDefecto, ...answers }), [porDefecto, answers]);
+  const ctx = useMemo(() => contextoDePrueba(structure, conDefecto, semilla, (pregunta, valor) => {
     const lista = nodoDe.get(pregunta)?.typeInfo.listName;
     const op = lista ? choicesByList.get(lista)?.find((o) => o.name === valor) : undefined;
     return op ? stripMarkdown(op.label || op.name) : undefined;
-  }, agregadas, calcularValores), [structure, answers, semilla, nodoDe, choicesByList, agregadas]);
+  }, agregadas, calcularValores), [structure, conDefecto, semilla, nodoDe, choicesByList, agregadas]);
   const contexto = useMemo(() => vistaActiva(ctx, activas) as Record<string, SimValue>, [ctx, activas]);
+  // `select_one ${nombre}`: las opciones son las respuestas dadas en el listado.
+  const opcionesPorLista = useMemo(() => listasConListados(choicesByList, (structure?.outline ?? []).map((n) => n.typeInfo.listName), ctx), [choicesByList, structure, ctx]);
   const repDeSeccion = useCallback((seccion: string) => {
     const id = structure ? repeticionDeSeccion(structure, seccion) : null;
     return id ? ctx.repeticiones.get(id) ?? null : null;
@@ -188,6 +196,7 @@ export function FormSimulator({
     () => opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto),
     [filtros, workbook, contexto],
   );
+  const sinAplicar = useMemo(() => filtrosSinAplicar(structure, opcionesFiltradas), [structure, opcionesFiltradas]);
 
   // Páginas: una por sección con contenido renderizable (root incluido).
   const pages = useMemo<SimPage[]>(() => {
@@ -509,8 +518,10 @@ export function FormSimulator({
                   node={node}
                   state={nodeState.get(node.rowIndex) ?? ALWAYS_VISIBLE}
                   value={contexto[node.name]}
-                  choicesByList={choicesByList}
+                  choicesByList={opcionesPorLista}
                   opcionesFiltradas={opcionesFiltradas.get(node.rowIndex)}
+                  filtroSinAplicar={sinAplicar.has(node.rowIndex)}
+                  soloLectura={esSoloLectura(node, contexto)}
                   ordenar={(items) => opcionesEnOrden(items, node.parameters, contexto, semilla, node.rowIndex)}
                   onAnswer={setAnswer}
                   onEdit={handleEdit}
@@ -577,6 +588,8 @@ function QuestionSlot({
   value,
   choicesByList,
   opcionesFiltradas,
+  filtroSinAplicar = false,
+  soloLectura = false,
   ordenar,
   onAnswer,
   onEdit,
@@ -591,6 +604,10 @@ function QuestionSlot({
   choicesByList: Map<string, ChoiceItem[]>;
   /** Códigos que deja ver el filtro de opciones de la pregunta; sin valor, se muestra toda la lista. */
   opcionesFiltradas?: ReadonlySet<string>;
+  /** Tiene filtro de opciones y Probar no lo aplica: muestra la lista completa y lo dice. */
+  filtroSinAplicar?: boolean;
+  /** `read_only`: se muestra con su respuesta y no se puede cambiar. */
+  soloLectura?: boolean;
   /** Orden en que se muestran las opciones (orden al azar de la pregunta, si lo pide). */
   ordenar?: (items: ChoiceItem[]) => ChoiceItem[];
   onAnswer: (name: string, value: SimValue) => void;
@@ -642,6 +659,16 @@ function QuestionSlot({
                 <GitBranch size={10} /> lógica avanzada
               </span>
             ) : null}
+            {soloLectura ? <span className="pulso-xfsim-adv" title="La columna read_only impide cambiar la respuesta">solo lectura</span> : null}
+            {filtroSinAplicar ? (
+              <span
+                className="pulso-xfsim-adv"
+                data-aviso="filtro-sin-aplicar"
+                title="Probar no evalúa este filtro de opciones: se muestra la lista completa y en campo se verán menos opciones"
+              >
+                <GitBranch size={10} /> filtro sin aplicar
+              </span>
+            ) : null}
             {onEdit ? (
               <button
                 type="button"
@@ -660,7 +687,7 @@ function QuestionSlot({
           <QuestionControl
             node={node}
             value={value}
-            disabled={!visible}
+            disabled={!visible || soloLectura}
             choicesByList={choicesByList}
             opcionesFiltradas={opcionesFiltradas}
             ordenar={ordenar}
@@ -671,7 +698,7 @@ function QuestionSlot({
           {error && visible ? (
             <p className="pulso-xfsim-error" role="alert"><TextoPregunta texto={error} lector={lector} /></p>
           ) : marcarPendiente && visible ? (
-            <p className="pulso-xfsim-error">Falta esta respuesta para finalizar.</p>
+            <p className="pulso-xfsim-error"><TextoPregunta texto={avisoObligatoria(node)} lector={lector} /></p>
           ) : null}
         </article>
       </div>
@@ -682,6 +709,9 @@ function QuestionSlot({
 // -----------------------------------------------------------------------------
 // Control por tipo de pregunta
 // -----------------------------------------------------------------------------
+
+const conOtro = (items: ChoiceItem[], orOther?: boolean): ChoiceItem[] =>
+  orOther && items.length && !items.some((i) => i.name === "other") ? [...items, { rowIndex: -1, name: "other", label: "Otro" }] : items;
 
 function QuestionControl({
   node,
@@ -711,7 +741,8 @@ function QuestionControl({
   if (node.kind === "note") return null;
 
   if (base === "select_one" || base === "select_multiple") {
-    const todas = choicesByList.get(node.typeInfo.listName) ?? [];
+    // Con or_other la plataforma agrega la opción "Otro" (código other) al final de la lista.
+    const todas = conOtro(choicesByList.get(node.typeInfo.listName) ?? [], node.typeInfo.orOther);
     if (!todas.length) {
       return (
         <div className="pulso-xfsim-options-empty">
@@ -806,6 +837,7 @@ function QuestionControl({
         })}
       </div>
     );
+    if (multi && tokens.includes("minimal")) return <MultipleDesplegable marcadas={selectedValues.length}>{opciones}</MultipleDesplegable>;
     // Tabla de lugares: debajo de la selección, una fila por opción marcada (sólo se dibuja).
     return node.ordenTabla ? <>{opciones}<TablaDeLoMarcado config={node.ordenTabla} choices={todas} marcadas={selectedValues} /></> : opciones;
   }
@@ -912,6 +944,7 @@ function QuestionControl({
 
   if (base === "integer" || base === "decimal") {
     return (
+      <>
       <input
         className="pulso-xfsim-input"
         type="number"
@@ -924,6 +957,8 @@ function QuestionControl({
         value={typeof value === "string" ? value : ""}
         onChange={(event) => onAnswer(node.name, event.target.value)}
       />
+      {/(^|\s)thousands-sep(\s|$)/.test(node.appearance ?? "") && typeof value === "string" ? <CifraConMiles valor={value} /> : null}
+      </>
     );
   }
 
@@ -933,6 +968,12 @@ function QuestionControl({
     return /(^|\s)multiline(\s|$)/.test(node.appearance ?? "")
       ? <textarea {...comun} className="pulso-xfsim-input is-wide is-lineas" rows={3} onChange={(event) => onAnswer(node.name, event.target.value)} />
       : <input {...comun} className="pulso-xfsim-input is-wide" type="text" onChange={(event) => onAnswer(node.name, event.target.value)} />;
+  }
+
+  const parcial = aparienciaFecha(node);
+  if (parcial) {
+    return <FechaParcial apariencia={parcial} valor={typeof value === "string" ? value : ""} nombre={nombre} disabled={disabled}
+      ariaInvalid={ariaInvalid} onCambio={(v) => onAnswer(node.name, v)} />;
   }
 
   if (base === "date" || base === "time" || base === "datetime") {

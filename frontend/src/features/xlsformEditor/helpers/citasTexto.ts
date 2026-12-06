@@ -3,6 +3,7 @@
 // el texto corto de la pregunta citada. Este módulo decide qué se puede citar en cada punto, cómo se nombra cada cita y
 // cómo se pinta el texto con sus píldoras. Funciones puras: sin DOM.
 
+import { citasDeDatos } from "../canvas/ficha/modeloListado";
 import { calculosDeVuelta } from "../canvas/ficha/modeloRepeticion";
 import { tipoPregunta } from "../kit/tiposPregunta";
 import { repeticionesDe } from "../logic/repeticiones";
@@ -61,6 +62,12 @@ function nombresDeCitas(structure: BuilderStructure): Map<string, string> {
     const c = calculosDeVuelta(structure, meta.rowIndex);
     if (c.texto) out.set(c.texto.name, "Texto de la opción");
     if (c.codigo) out.set(c.codigo.name, "Código de la opción");
+  }
+  // Un dato del listado en cada vuelta se nombra como la pregunta del listado que trae ("Nombre").
+  const porNombre = new Map(structure.outline.map((n) => [n.name, n]));
+  for (const [calculo, pregunta] of citasDeDatos(structure)) {
+    const t = textoDeEtiqueta(porNombre.get(pregunta)?.label);
+    if (t && !t.includes("${")) out.set(calculo, t);
   }
   for (const n of structure.outline) {
     if (!n.name || out.has(n.name)) continue;

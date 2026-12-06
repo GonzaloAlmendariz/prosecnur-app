@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../components/Dialog";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { escribirIntento, intentoCompleto, type FormaIntento, type Intento } from "./escrituraFiltros";
+import { codigosDeRespuestas } from "./cascada";
 import { ConfigIntento, INTENCIONES, TarjetasIntencion, intentoInicial } from "./IntencionFiltro";
 import { NOMBRE_TIPO, type TipoFiltro } from "./modeloFiltros";
 import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPreguntaFiltro";
@@ -99,7 +100,8 @@ export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidat
           {paso === 3 && destino && intento ? (
             <>
               <p className="xcf-nota">Filtro para <code>{destino.name}</code>, {INTENCIONES.find((x) => x.forma === forma)?.titulo.toLowerCase()}</p>
-              <ConfigIntento intento={intento} onCambio={setIntento} candidatas={candidatasDe(destino.name)} numericas={numericasDe?.(destino.name)} choices={workbook.choices} />
+              <ConfigIntento intento={intento} onCambio={setIntento} candidatas={candidatasDe(destino.name)} numericas={numericasDe?.(destino.name)} choices={workbook.choices}
+                listaHija={destino.lista} codigosDe={(m) => codigosDeRespuestas(workbook, m)} />
             </>
           ) : null}
       </div>
