@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "../../../../vendor/lucide-react";
 import { Sello, tipoPregunta } from "../../kit";
-import type { BuilderNode, CatalogSummary, ChoiceItem } from "../../types";
+import type { BuilderNode, BuilderStructure, CatalogSummary, ChoiceItem } from "../../types";
 import { plural, tieneOpciones } from "./modeloFicha";
 import { BotonIr, EnlaceIr } from "./piezasFicha";
 import { textoPreguntaPlano } from "../../helpers/markdownPregunta";
@@ -14,6 +14,7 @@ import { CASCADAS, esCascadaBanco, type DatosBanco, type IdBanco } from "../../b
 import { BancoListas } from "../../banco/BancoListas";
 import { useDatosBanco } from "../../banco/useDatosBanco";
 import { ElegirListado, ListadoComoOpciones, type PreguntaDeListado } from "./OpcionesDeListado";
+import { FiltroDeListado } from "./FiltroDeListado";
 
 const SIN_REFERENCIAS = { etiquetaDe: () => undefined };
 
@@ -32,9 +33,12 @@ export type RespuestaFichaProps = {
   onIrListas: (lista: string | null) => void;
   /** Preguntas de texto de una repetición anterior: elegir una pone `select_one ${nombre}` (C4). */
   listados?: PreguntaDeListado[];
+  /** Con las dos, una pregunta que elige de un listado puede filtrar sus vueltas (B11). */
+  structure?: BuilderStructure | null;
+  onChoiceFilter?: (choiceFilter: string) => void;
 };
 
-export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsignarLista, onCrearLista, onUsarDelBanco, onIrListas, listados = [] }: RespuestaFichaProps) {
+export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsignarLista, onCrearLista, onUsarDelBanco, onIrListas, listados = [], structure = null, onChoiceFilter }: RespuestaFichaProps) {
   const base = baseVisible(node);
   const [eligiendo, setEligiendo] = useState(false);
   const [enBanco, setEnBanco] = useState(false);
@@ -104,6 +108,7 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
     return (
       <>
         <ListadoComoOpciones node={node} candidatas={listados} />
+        {onChoiceFilter ? <FiltroDeListado node={node} structure={structure} catalogs={catalogs} onCambio={onChoiceFilter} /> : null}
         {acciones}
         {elegir}
       </>
