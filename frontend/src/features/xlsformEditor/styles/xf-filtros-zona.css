@@ -43,8 +43,8 @@
 .xfz-col__sub { display: flex; flex-direction: column; gap: 6px; }
 .xfz-cuenta { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .xfz-cuenta b { color: var(--xcf-acento); font-weight: var(--pulso-weight-semibold); }
-.xfz-herr { display: flex; align-items: center; gap: 8px; }
-.xfz-herr .xcf-busca { flex: 1 1 auto; }
+.xfz-herr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.xfz-herr .xcf-busca { flex: 1 1 14em; }
 .xfz-frase { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 .xfz-expr { display: block; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--pulso-text) 5%, var(--pulso-surface)); overflow-wrap: anywhere; }
 

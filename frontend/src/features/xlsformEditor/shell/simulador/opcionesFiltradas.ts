@@ -45,6 +45,19 @@ export function opcionesVisiblesEnPrueba(filtros: readonly FiltroDePrueba[], cho
   return out;
 }
 
+/**
+ * Filas cuya pregunta tiene filtro de opciones y Probar no lo aplica con estos valores (una forma que no evalúa, como
+ * `starts-with`, o un valor que no puede leer): la pregunta muestra toda su lista y Probar lo avisa, porque el
+ * encuestado vería menos opciones.
+ */
+export function filtrosSinAplicar(structure: BuilderStructure | null, visibles: ReadonlyMap<number, ReadonlySet<string>>): ReadonlySet<number> {
+  const out = new Set<number>();
+  for (const n of structure?.outline ?? []) {
+    if (n.name && n.choiceFilter?.trim() && esDestinoDeFiltro(n) && !visibles.has(n.rowIndex)) out.add(n.rowIndex);
+  }
+  return out;
+}
+
 /** La respuesta sin los códigos que ya no se ven; la misma referencia si no cambia. */
 function sinOcultas(dada: string | string[], visibles: ReadonlySet<string>): string | string[] {
   if (Array.isArray(dada)) {

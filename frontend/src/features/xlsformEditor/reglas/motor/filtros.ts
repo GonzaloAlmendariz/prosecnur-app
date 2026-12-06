@@ -7,6 +7,8 @@
 //   edad_min <= ${edad}                   → Muestra las opciones cuya columna edad_min es menor o igual que la respuesta de ‹Edad›
 //   REF02CO = 'kk'                        → Muestra siempre las mismas opciones: las marcadas con kk en la columna REF02CO
 //   ${pais} = 'PER' and (name = '1' or …) → Muestra solo las opciones ‹A›, ‹B› … cuando ‹País› es ‹Perú›
+//   not(selected(${medios}, name))        → Muestra las opciones que no se marcaron en ‹Medios›
+//   starts-with(name, ${dep})             → Muestra las opciones cuyo código empieza con la respuesta de ‹Dep›
 
 import type { Expr } from "../../logic";
 import { opcion, pregunta, type Contexto } from "./contexto";
@@ -22,7 +24,11 @@ type Clausula =
   | { tipo: "igual"; columna: string; valor: string; negada: boolean }
   // Columna numérica de la opción contra una respuesta o un número: `edad_min <= ${edad}`.
   | { tipo: "compara"; columna: string; op: "<" | "<=" | ">" | ">="; ref: string | null; valor: string | null }
-  | { tipo: "opciones"; valores: string[] };
+  | { tipo: "opciones"; valores: string[] }
+  // `not(selected(${q}, name))`: lo que no se marcó antes (B8, 2026-12-06).
+  | { tipo: "sinMarcar"; ref: string }
+  // `starts-with(columna, ${q})`: la columna empieza con la respuesta (B8, 2026-12-06).
+  | { tipo: "empieza"; columna: string; ref: string };
 
 const campo = (e: Expr | undefined): string | null =>
   e?.kind === "call" && e.name === "@campo" && e.args[0]?.kind === "literal" ? String(e.args[0].value) : null;
@@ -37,6 +43,15 @@ function tieneCampo(e: Expr): boolean {
 }
 
 function clausula(e: Expr): Clausula | null {
+  if (e.kind === "not" && e.operand.kind === "call" && e.operand.name === "selected" && e.operand.args.length === 2) {
+    const q = e.operand.args[0];
+    if (q?.kind === "ref" && campo(e.operand.args[1]) === "name") return { tipo: "sinMarcar", ref: q.name };
+  }
+  if (e.kind === "call" && e.name === "starts-with" && e.args.length === 2) {
+    const col = campo(e.args[0]);
+    const q = e.args[1];
+    if (col !== null && q?.kind === "ref") return { tipo: "empieza", columna: col, ref: q.name };
+  }
   if (e.kind === "compare" && (e.op === "=" || e.op === "!=")) {
     const [col, otro] = campo(e.left) !== null ? [campo(e.left)!, e.right] : campo(e.right) !== null ? [campo(e.right)!, e.left] : [null, null];
     if (col === null || !otro) return null;
@@ -100,6 +115,10 @@ function frasear(c: Clausula, ctx: Contexto, lista: string, sola: boolean): Fras
       const contra = c.ref !== null ? [...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)] : [v(literalLegible(c.valor ?? ""))];
       return [...columna(c.columna), t(verbo), ...contra];
     }
+    case "sinMarcar":
+      return [t("que no se marcaron en"), pregunta(c.ref, ctx)];
+    case "empieza":
+      return [...columna(c.columna), t("empieza con"), ...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)];
     case "incluye":
       return [...columna(c.columna), t("incluye"), ...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)];
     case "igual":
