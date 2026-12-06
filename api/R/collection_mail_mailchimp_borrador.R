@@ -31,8 +31,9 @@
   if (identical(send$kind, "recordatorio")) .MC_TAG_DEFAULT else NULL
 }
 
-# Segmento de la campaña: con la etiqueta del público y, si hay, sin la excluida.
-.mc_segment_opts <- function(tag_id, exclude_id = NULL, group_id = NULL) {
+# Segmento de la campaña: con la etiqueta del público y, si hay, sin la
+# excluida ni el grupo de control de la campaña.
+.mc_segment_opts <- function(tag_id, exclude_id = NULL, group_id = NULL, control_id = NULL) {
   cond <- function(op, value) {
     num <- suppressWarnings(as.integer(value))  # Mailchimp espera el id numérico
     list(condition_type = "StaticSegment", field = "static_segment", op = op,
@@ -42,6 +43,7 @@
   # Prueba de horarios: además, sólo el grupo ("Envío mañana" o "Envío tarde").
   if (!is.null(group_id)) conditions[[length(conditions) + 1L]] <- cond("static_is", group_id)
   if (!is.null(exclude_id)) conditions[[length(conditions) + 1L]] <- cond("static_not", exclude_id)
+  if (!is.null(control_id)) conditions[[length(conditions) + 1L]] <- cond("static_not", control_id)
   list(match = "all", conditions = conditions)
 }
 
@@ -103,6 +105,8 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
   }
   tag <- .mc_audience_tag(campaign, tag)
   exclude <- .mc_exclude_tag(send, exclude_tag)
+  # Grupo de control (collection_mail_reglas.R): no recibe ningún envío.
+  control <- .mreg_exclusion_borrador(sid, campaign)
 
   key <- .connections_token_require("mailchimp", sid)
   tag_id <- .mc_tag_id(key, list_id, tag, create = FALSE)
@@ -123,13 +127,22 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
     }
   }
 
+  control_id <- NULL
+  if (!is.null(control)) {
+    control_id <- .mc_tag_id(key, list_id, control, create = FALSE)
+    if (is.null(control_id)) {
+      stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_ETIQUETA",
+               sprintf("La audiencia no tiene la etiqueta \"%s\": vuelve a cargar la audiencia para marcar el grupo de control.", control))
+    }
+  }
+
   hosted <- .mc_images_host(key, r$rendered$html, r$images, campaign$campaign_id)
   title <- sprintf("%s, %s%s", campaign$name %||% campaign$campaign_id, tolower(send$label %||% send$send_id),
                    .mc_text_arg(title_suffix))
   subject <- as.character(r$rendered$subject %||% tpl$subject %||% "")[1]
   created <- .mc_call("POST", "/campaigns", key, body = list(
     type = "regular",
-    recipients = list(list_id = list_id, segment_opts = .mc_segment_opts(tag_id, exclude_id, group_id)),
+    recipients = list(list_id = list_id, segment_opts = .mc_segment_opts(tag_id, exclude_id, group_id, control_id)),
     settings = list(subject_line = subject, preview_text = as.character(r$rendered$preheader %||% "")[1],
                     title = title, from_name = from_name, reply_to = reply_to)
   ))

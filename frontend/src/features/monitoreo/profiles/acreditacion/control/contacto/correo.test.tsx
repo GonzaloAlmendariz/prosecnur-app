@@ -13,7 +13,7 @@ const envio = (campaign_id: string, titulo: string, enviado_at: string, orden: n
 });
 const publico = (actor: string, universo: number, extra: Partial<MonitoreoMailchimpPublico> = {}): MonitoreoMailchimpPublico => ({
   actor, universo, invitados: null, invalidos: 0, alcanzable: universo, efectivas: null, tasa_universo: null, tasa_alcanzable: null,
-  bajas: 0, quejas: 0, envios: 0, ultimo: null, ritmo: "sin_envios", ritmo_motivo: "El público todavía no recibe envíos.", ...extra,
+  bajas: 0, quejas: 0, envios: 0, ultimo: null, ritmo: "sin_envios", ritmo_motivo: "El público todavía no recibe envíos.", ...extra, control: extra.control ?? null,
 });
 
 const envios = [

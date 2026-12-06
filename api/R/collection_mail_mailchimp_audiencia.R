@@ -108,6 +108,8 @@
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_RECIPIENTS", "La campaña no tiene destinatarios efectivos que cargar.")
   }
   c(list(campaign_id = campaign$campaign_id, list_id = list_id, tag = tag,
+         # Grupo de control (collection_mail_reglas.R): a quién marcar y desmarcar.
+         control = .mreg_insumo_audiencia(sid, session, campaign),
          mc_key = .connections_token_require("mailchimp", sid)), aud)
 }
 
@@ -172,11 +174,13 @@
     report("tag", current = done, total = n, percent = round(80 + 19 * done / n),
            message = sprintf("Etiqueta «%s»: %s", input$tag, .mc_progress_label(done, n)))
   })
+  control <- .mreg_etiquetar_run(key, input$list_id, input$control, report)
   list(
     ok = TRUE, campaign_id = input$campaign_id, list_id = input$list_id, tag = input$tag,
     recipients = as.integer(total), created = up$created, updated = up$updated, failed = up$failed,
     failed_by_reason = up$by_reason, tagged = tg$added,
     merge_fields_created = as.list(created_fields),
+    control = control,
     uploaded_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
   )
 }
@@ -194,5 +198,12 @@ collection_mail_mailchimp_audience_job <- function(sid, input_path, progress_pat
 #' @keywords internal
 collection_mail_mailchimp_audience_submit <- function(sid, campaign_id = NULL, list_id, tag = NULL) {
   input <- .mc_audience_prepare(sid, campaign_id, list_id, tag)
-  .mc_job_submit(sid, "recopiladores.mail_audience", "collection_mail_mailchimp_audience_job", input)
+  # Al cosechar, el grupo de control queda marcado para los borradores.
+  ctl <- list(campaign_id = input$campaign_id, sorteado_en = input$control$sorteado_en %||% "")
+  hook <- function(j) {
+    res <- j$result_data
+    if (is.list(res) && isTRUE(res$ok) && nzchar(ctl$sorteado_en)) .mreg_marcar_etiquetado(sid, ctl$campaign_id, ctl$sorteado_en)
+    res
+  }
+  .mc_job_submit(sid, "recopiladores.mail_audience", "collection_mail_mailchimp_audience_job", input, on_complete = hook)
 }
