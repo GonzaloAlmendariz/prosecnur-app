@@ -96,6 +96,8 @@ export type BuilderNode = {
   paperSkip?: string;
   repeat_count?: string;
   read_only?: string;
+  /** Respuesta con que la pregunta empieza (columna `default`). */
+  default?: string;
   required_message?: string;
   parameters?: string;
   /** Selección múltiple con `pulso_orden = tabla`: se pinta como "Ordenar opciones" (ordenTabla/). */
