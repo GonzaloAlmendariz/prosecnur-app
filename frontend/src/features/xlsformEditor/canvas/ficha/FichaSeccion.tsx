@@ -13,12 +13,13 @@ import { CampoCodigo } from "./CampoCodigo";
 import { FilaRegla } from "./FilaRegla";
 import { contenidoDeBloque, etiquetaEscrita, plural } from "./modeloFicha";
 import { calculosDeVuelta, escribirCalculosDeVuelta } from "./modeloRepeticion";
+import { crearDatoDeVuelta, escribirListado } from "./modeloListado";
 import { BloqueFicha, CampoTexto } from "./piezasFicha";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
 
 export function FichaSeccion({ datos }: { datos: DatosFicha }) {
-  const { node, structure, survey, scope, avisos, acciones } = datos;
+  const { node, structure, survey, scope, avisos, acciones, catalogs } = datos;
   const [repiteAbierta, setRepiteAbierta] = useState(false);
   const esRep = node.kind === "repeat";
   const { preguntas, notas } = contenidoDeBloque(structure, node.rowIndex);
@@ -77,6 +78,9 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
                       const existentes = calculosDeVuelta(structure, node.rowIndex);
                       acciones.editarFormulario((draft) => { escribirCalculosDeVuelta(draft, node.rowIndex, node.name, pregunta, existentes); });
                     }}
+                    catalogs={catalogs}
+                    onListado={(listado, filtro) => acciones.editarFormulario((draft) => { escribirListado(draft, structure, node.rowIndex, node.name, listado, filtro); })}
+                    onDatoDeVuelta={(listado, pregunta) => acciones.editarFormulario((draft) => { crearDatoDeVuelta(draft, node.rowIndex, node.name, listado, pregunta); })}
                   />
                   <div className="xfh-det__pie"><button type="button" className="xfh-boton" onClick={acciones.alternarRepeticion}>Volver a sección simple</button></div>
                 </>

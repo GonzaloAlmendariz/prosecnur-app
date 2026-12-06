@@ -164,6 +164,18 @@ export function resolverFunciones(expr: Expr, entorno: EntornoPrueba, respuestas
           return literal(total);
         }
       }
+      if (fn === "join" && args.length === 2 && args[0]?.kind === "literal" && ref(1)) {
+        // Las respuestas de todas las instancias, en orden y con el separador (las vacías también, como en ODK).
+        const rep = repeticionDeHijo(entorno, ref(1)!);
+        if (rep) {
+          const partes: string[] = [];
+          for (let k = 1; k <= (entorno.instancias.get(rep.nombre) ?? 0); k += 1) {
+            const v = entorno.valores[claveInstancia(ref(1)!, k)];
+            partes.push(Array.isArray(v) ? v.join(" ") : v == null ? "" : String(v));
+          }
+          return literal(partes.join(String(args[0].value)));
+        }
+      }
       if ((fn === "max" || fn === "min") && args.length === 1 && ref(0)) {
         // El mayor o el menor de una pregunta en todas las instancias; vacío si ninguna tiene número.
         const rep = repeticionDeHijo(entorno, ref(0)!);
