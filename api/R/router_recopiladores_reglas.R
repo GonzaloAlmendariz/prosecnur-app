@@ -16,12 +16,14 @@ mount_recopiladores_reglas <- function(pr) {
     })) |>
     plumber::pr_handle("PUT", B, wrap_endpoint(function(req, res, ...) {
       b <- body_of(req)
-      collection_mail_reglas_put(session_header(req), campaign_id = b$campaign_id, siempre_activo = b$siempre_activo,
-                                 siempre = b$siempre, control_activo = b$control_activo, porcentaje = b$porcentaje)
+      # `[[` y no `$`: con `$`, un cuerpo que solo trae `siempre_activo` hacía que `b$siempre` lo tomara por
+      # coincidencia parcial y la lista de "Siempre reciben" quedaba con el texto "TRUE".
+      collection_mail_reglas_put(session_header(req), campaign_id = b[["campaign_id"]], siempre_activo = b[["siempre_activo"]],
+                                 siempre = b[["siempre"]], control_activo = b[["control_activo"]], porcentaje = b[["porcentaje"]])
     })) |>
     plumber::pr_post(paste0(B, "/sortear"), wrap_endpoint(function(req, res, ...) {
       b <- body_of(req)
-      collection_mail_reglas_sortear(session_header(req), campaign_id = b$campaign_id, semilla = b$semilla,
-                                     rehacer = isTRUE(b$rehacer))
+      collection_mail_reglas_sortear(session_header(req), campaign_id = b[["campaign_id"]], semilla = b[["semilla"]],
+                                     rehacer = isTRUE(b[["rehacer"]]))
     }))
 }
