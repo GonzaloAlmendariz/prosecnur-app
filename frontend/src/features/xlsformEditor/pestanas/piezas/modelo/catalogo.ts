@@ -77,6 +77,10 @@ const FILAS: Record<ClavePieza, Fila> = {
   incluye: ["c", "opciones", ["la respuesta incluye", "@opcion"], R],
   unir: ["v", "texto", ["unir", "$a", "con", "$b"], C],
   largo: ["v", "texto", ["cuántos caracteres tiene", "$a"], RC],
+  parte: ["v", "texto", ["los caracteres del", "$lo", "al", "$hi", "de", "$a"], C],
+  fechaHora: ["v", "fecha", ["$a", "como fecha y hora"], C],
+  fechaHoraComo: ["v", "fecha", ["$a", "con fecha y hora escrita como", "@ff"], C],
+  unica: ["c", "repeticion", ["la respuesta no se repite en otra vuelta"], R],
 };
 
 /** Nombre corto en la paleta (`CORTO` del prototipo). */
@@ -100,6 +104,8 @@ const NOMBRE: Record<ClavePieza, string> = {
   sumaIgual: "es igual a la suma de", equivale: "el puntaje de una respuesta",
   esOpcion: "una pregunta es o incluye tal opción", contarEn: "cuántas preguntas tienen tal opción",
   promedio: "el promedio con equivalencias", sumaP: "la suma con equivalencias", preg: "otra pregunta",
+  parte: "una parte de un texto", fechaHora: "como fecha y hora", fechaHoraComo: "una fecha y hora escrita como",
+  unica: "no se repite en otra vuelta",
 };
 
 /** Palabras del oficio para el buscador (`SIN` del prototipo). */
@@ -126,6 +132,10 @@ const SINONIMOS: Partial<Record<ClavePieza, string>> = {
   sumaIgual: "suma total igual partes hombres mujeres cuadre", equivale: "equivale recodificar puntaje categoría valor",
   esOpcion: "opción categoría respondió es igual acuerdo", contarEn: "contar cuántas veces acuerdo escala categoría",
   promedio: "promedio media puntaje índice escala", sumaP: "suma puntaje total escala índice",
+  parte: "substr parte recortar extraer primeros últimos caracteres subcadena código",
+  fechaHora: "date-time convertir fecha hora número días",
+  fechaHoraComo: "format-date-time formato fecha hora minutos segundos",
+  unica: "único única repetir repetida duplicado vueltas miembros jefe distinto",
 };
 
 export const PIEZAS: Record<ClavePieza, SpecPieza> = Object.fromEntries(
@@ -161,6 +171,7 @@ export const AOPS: [OpAritmetica, string][] = [
 ];
 export const FFECHA: [string, string][] = [
   ["%d/%m/%Y", "día/mes/año"], ["%Y", "año"], ["%m", "mes"], ["%d", "día"], ["%H:%M", "hora"],
+  ["%d/%m/%Y %H:%M", "día/mes/año y hora"],
 ];
 
 /** Clase de una parte de "tiene la forma": rótulo y fragmento de la expresión regular. */
@@ -205,6 +216,8 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
       ["valor", ["resp", "num", "txt"]],
       ["fecha", ["hoy", "anio", "dias"]],
       ["texto", ["largo"]],
+      // Solo en una pregunta que vive directamente en una repetición (decisión de Gonzalo, 2026-12-06).
+      ["repeticion", ctx.actual.repeticion ? ["unica"] : []],
     ];
     if (tipo !== "select_multiple") grupos = grupos.filter(([g]) => g !== "opciones");
     // "Tiene la forma" y "cuántos caracteres tiene" miden un texto: en el corpus de referencia (`e13`) solo aparecen
@@ -230,8 +243,8 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
       ["valor", ["num", "txt"]],
       ["opciones", ["esOpcion", "equivale", "contar", "opcionN", "textoOp"]],
       ["repeticion", ["vuelta", "sumaV", "cuantasV", "cuentaDonde", "mayorV", "menorV", "enVuelta", "donde", "juntarV"]],
-      ["fecha", ["hoy", "ahora", "edad", "dias", "minutos", "fechaComo"]],
-      ["texto", ["unir", "largo", "uuid", "tabla"]],
+      ["fecha", ["hoy", "ahora", "edad", "dias", "minutos", "fechaComo", "fechaHoraComo", "fechaHora"]],
+      ["texto", ["unir", "largo", "parte", "uuid", "tabla"]],
     ];
   }
   // Un valor suelto solo sirve si alguna condición lo recibe: una de la paleta que compara dos valores ("está entre",

@@ -288,6 +288,19 @@ class Lector {
       case "coalesce": return n === 2 ? { k: "primero", a: v(a[0]), b: v(a[1]) } : no();
       case "concat": return n === 2 ? { k: "unir", a: v(a[0]), b: v(a[1]) } : no();
       case "string-length": return n === 1 ? { k: "largo", a: v(a[0]) } : no();
+      // substr(t, i, f) cuenta desde 0: la pieza dice "del i + 1 al f". Con `X - 1` como inicio, "del X".
+      case "substr": {
+        if (n !== 3) return no();
+        const i = cifra(a[1]);
+        const lo = i !== null && Number.isInteger(i) && i >= 0 ? { k: "num" as const, v: i + 1 }
+          : esLlamada(a[1], "-", 2) && cifra(a[1].args[1]) === 1 ? v(a[1].args[0]) : null;
+        return lo ? { k: "parte", a: v(a[0]), lo, hi: v(a[2]) } : no();
+      }
+      case "date-time": return n === 1 ? { k: "fechaHora", a: v(a[0]) } : no();
+      case "format-date-time": {
+        const ff = texto(a[1]);
+        return n === 2 && ff !== null && FFECHA.some((f) => f[0] === ff) ? { k: "fechaHoraComo", a: v(a[0]), ff } : no();
+      }
       case "max": return n === 1 && nombreRef(a[0]) ? { k: "mayorV", pr: nombreRef(a[0]) } : no();
       case "min": return n === 1 && nombreRef(a[0]) ? { k: "menorV", pr: nombreRef(a[0]) } : no();
       case "sum": return n === 1 && nombreRef(a[0]) ? { k: "sumaV", pr: nombreRef(a[0]) } : no();
@@ -335,6 +348,17 @@ class Lector {
       }
       default: return no();
     }
+  }
+
+  /** `count(/raiz/…/rep[pregunta = current()])` sobre la repetición y la pregunta actuales ("no se repite"). */
+  private esUnicaEntreVueltas(l: Expr): boolean {
+    const rep = this.ctx.actual.repeticion;
+    if (!rep || !esLlamada(l, "count", 1)) return false;
+    const r = l.args[0]!;
+    if (!esLlamada(r, "@ruta", 3) || texto(r.args[2]) !== "") return false;
+    if (REPETICION_EN_RUTA.exec(texto(r.args[0]) ?? "")?.[1] !== rep) return false;
+    const f = SIN_LLAVES(r.args[1]!);
+    return f.kind === "compare" && f.op === "=" && nombreRef(f.left) === this.ctx.actual.nombre && esLlamada(f.right, "current", 0);
   }
 
   private arit(e: Llamada): Nodo {
@@ -446,6 +470,7 @@ class Lector {
 
   private comparacion(op: CompareOp, l: Expr, r: Expr, restriccion: boolean, tipoActual: string): Nodo {
     const k = cifra(r);
+    if (restriccion && op === "=" && k === 1 && this.esUnicaEntreVueltas(l)) return { k: "unica" };
     if (esLlamada(l, "count-selected", 1) && l.args[0]!.kind === "current") {
       if (k === null || !Number.isInteger(k)) return no();
       if (op === "=") return { k: "exacto", n: k };
