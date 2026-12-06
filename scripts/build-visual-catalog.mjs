@@ -1852,10 +1852,6 @@ function refineContext(
 
   if (context.module === "formularios") {
     const formTabMap = {
-      BasicTab: "Básico",
-      AppearanceTab: "Apariencia",
-      MoreTab: "Más",
-      LogicTab: "Lógica",
       FormSimulator: "Probar formulario",
       FormSummaryView: "Resumen formulario",
       LogicCanvas: "Mapa de lógica",

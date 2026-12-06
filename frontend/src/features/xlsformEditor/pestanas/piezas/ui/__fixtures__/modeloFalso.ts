@@ -10,6 +10,7 @@ const CLAVES: ClavePieza[] = [
   "arit", "redondear", "primero", "entero", "comoNumero", "unaVez", "sumaDe", "promedioDe", "promedio", "sumaP", "equivale",
   "contar", "contarEn", "opcionN", "textoOp", "sumaV", "cuantasV", "cuentaDonde", "mayorV", "menorV", "enVuelta", "donde",
   "juntarV", "edad", "dias", "minutos", "fechaComo", "unir", "largo", "tabla", "parte", "fechaHora", "fechaHoraComo", "unica",
+  "haceDias", "contiene", "empiezaCon", "mayorDe", "menorDe", "maxVueltas", "sumaDonde", "mayorDonde", "menorDonde",
 ];
 const ambos: SpecPieza["modos"] = ["restriccion", "calculo"];
 const spec = (forma: Forma, categoria: SpecPieza["categoria"], plantilla: string[], nombre: string, extra: Partial<SpecPieza> = {}): SpecPieza =>

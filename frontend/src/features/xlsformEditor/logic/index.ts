@@ -44,7 +44,7 @@ export {
 
 export type { LogicCatalog, LogicGroup, LogicScope, LogicVariable } from "./builderTypes";
 export type { CondicionHeredada, Repeticion } from "./repeticiones";
-export { condicionesHeredadas, enriquecerAlcance, etiquetaDeGrupo, gruposDeEstructura, repeticionesDe, textoSeRepite } from "./repeticiones";
+export { alcanceConVuelta, condicionesHeredadas, enriquecerAlcance, etiquetaDeGrupo, gruposDeEstructura, repeticionesDe, textoSeRepite } from "./repeticiones";
 export type { PredicateKind } from "./operators";
 export {
   defaultPredicate,
@@ -62,6 +62,7 @@ export {
   expandCondition,
   expandConstraint,
   expandMultiSelected,
+  VUELTA,
   treeToExpr,
   tryBuildLogicTree,
   tryFlattenCondition,

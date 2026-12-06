@@ -45,14 +45,15 @@ import { respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorr
 import { esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pendiente } from "./simulador/modeloFinalizar";
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
 import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
-import { claveInstancia, contextoDePrueba, instanciaActiva, repeticionDeSeccion, tieneConteoFijo, vistaActiva, vistaDeInstancia } from "./simulador/repeticionesPrueba";
+import { activasParaRuta, claveConteo, claveInstancia, contextoDePrueba, cuantasInstancias, exteriorActivo, instanciaActiva, repeticionDeSeccion, rutaActiva, rutasDe, tieneConteoFijo, vistaActiva, vistaDeRuta } from "./simulador/repeticionesPrueba";
+import { pasoDeVuelta, rotuloDeVuelta, seccionVisibleEn, sinRespuestasDeVuelta } from "./simulador/recorridoInstancias";
 import { opcionesEnOrden } from "./simulador/ordenAlAzar";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
 import { aparienciaFecha, avisoObligatoria, esSoloLectura, respuestasPorDefecto } from "./simulador/columnasPrueba";
 import { CifraConMiles, FechaParcial, MultipleDesplegable } from "./simulador/ControlesColumnas";
-import { listasConListados } from "./simulador/opcionesDeListado";
+import { filtrosDeListado, listasConListados } from "./simulador/opcionesDeListado";
 import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
@@ -181,7 +182,7 @@ export function FormSimulator({
   /** Para evaluar una condición de una sección o una pregunta: dentro de una repetición, en su instancia activa. */
   const prepararEn = useCallback((seccion: string) => {
     const rep = repDeSeccion(seccion);
-    return ctx.preparar(rep ? instanciaActiva(ctx, rep, activas) : undefined);
+    return rep ? ctx.preparar(rep.id, rutaActiva(ctx, rep, activas)) : ctx.preparar();
   }, [ctx, repDeSeccion, activas]);
 
   // Baterías table-list: se pintan como grilla y se llevan la nota que las presenta.
@@ -192,11 +193,13 @@ export function FormSimulator({
 
   // Filtros de opciones que se saben evaluar y las opciones que cada uno deja ver con las respuestas actuales.
   const filtros = useMemo(() => filtrosDePrueba(structure, workbook.choices), [structure, workbook]);
+  // Las preguntas que eligen de un listado filtran sus vueltas (B11).
+  const deListado = useMemo(() => filtrosDeListado(structure, ctx, contexto), [structure, ctx, contexto]);
   const opcionesFiltradas = useMemo(
-    () => opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto),
-    [filtros, workbook, contexto],
+    () => new Map([...opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto), ...deListado.visibles]),
+    [filtros, workbook, contexto, deListado],
   );
-  const sinAplicar = useMemo(() => filtrosSinAplicar(structure, opcionesFiltradas), [structure, opcionesFiltradas]);
+  const sinAplicar = useMemo(() => new Set([...filtrosSinAplicar(structure, opcionesFiltradas), ...deListado.sinAplicar]), [structure, opcionesFiltradas, deListado]);
 
   // Páginas: una por sección con contenido renderizable (root incluido).
   const pages = useMemo<SimPage[]>(() => {
@@ -242,7 +245,8 @@ export function FormSimulator({
         ? evaluateRelevance(node.relevant, contexto, prepararEn(meta.parentId ?? meta.id))
         : ALWAYS_VISIBLE;
       // Una repetición sin instancias (repeat_count en 0) no se recorre.
-      const sinInstancias = meta.kind === "repeat" && ctx.instancias.get(meta.name) === 0;
+      const repMeta = meta.kind === "repeat" ? ctx.repeticiones.get(meta.id) : undefined;
+      const sinInstancias = !!repMeta && cuantasInstancias(ctx, repMeta, activas) === 0;
       const state: VisState = {
         visible: parent.visible && own.visible && !sinInstancias,
         advanced: parent.advanced || own.advanced,
@@ -252,7 +256,7 @@ export function FormSimulator({
     };
     Array.from(structure.sections.keys()).forEach((id) => resolve(id));
     return map;
-  }, [structure, contexto, prepararEn, ctx]);
+  }, [structure, contexto, prepararEn, ctx, activas]);
 
   // Visibilidad efectiva por pregunta (sección ∧ relevant propio).
   const nodeState = useMemo(() => {
@@ -306,7 +310,7 @@ export function FormSimulator({
     if (!name) return;
     // Dentro de una repetición la respuesta es de la instancia que se está mirando.
     const rep = nodoDe.get(name) ? repDeSeccion(nodoDe.get(name)!.sectionId) : null;
-    const clave = rep ? claveInstancia(name, instanciaActiva(ctx, rep, activas)) : name;
+    const clave = rep ? claveInstancia(name, rutaActiva(ctx, rep, activas)) : name;
     // Una opción que su filtro deja de mostrar deja de estar marcada, como en la plataforma.
     setAnswers((prev) => podarRespuestas(filtros, workbook.choices, { ...prev, [clave]: value },
       (respuestas) => calcularValores(structure?.outline ?? [], respuestas, semilla)));
@@ -366,66 +370,86 @@ export function FormSimulator({
 
   // Repetición de la página actual: "Siguiente" recorre sus instancias antes de pasar a la sección que sigue.
   const repActual = currentPage ? repDeSeccion(currentPage.id) : null;
-  const nActual = repActual ? ctx.instancias.get(repActual.nombre) ?? 0 : 0;
+  const nActual = repActual ? cuantasInstancias(ctx, repActual, activas) : 0;
   const kActual = repActual ? instanciaActiva(ctx, repActual, activas) : 0;
-  const paginasRep = repActual ? visiblePages.flatMap((p, i) => (repDeSeccion(p.id)?.id === repActual.id ? [i] : [])) : [];
-  const haySiguienteInstancia = !!repActual && kActual < nActual && clampedIdx === paginasRep[paginasRep.length - 1];
-  const hayAnteriorInstancia = !!repActual && kActual > 1 && clampedIdx === paginasRep[0];
+  const rutaActual = repActual ? rutaActiva(ctx, repActual, activas) : "";
+  // La vuelta activa y las agregadas de una repetición de adentro se guardan por vuelta de la de afuera.
+  const claveActual = repActual ? claveConteo(repActual.id, exteriorActivo(ctx, repActual, activas)) : "";
+  const repsDePaginas = visiblePages.map((p) => repDeSeccion(p.id));
+  const paginasRep = repActual ? repsDePaginas.flatMap((r, i) => (r?.id === repActual.id ? [i] : [])) : [];
+  const pasoSiguiente = pasoDeVuelta(1, clampedIdx, repActual, repsDePaginas, ctx, activas);
+  const pasoAnterior = pasoDeVuelta(-1, clampedIdx, repActual, repsDePaginas, ctx, activas);
+  const haySiguienteInstancia = !!pasoSiguiente;
+  const hayAnteriorInstancia = !!pasoAnterior;
   const irAInstancia = (k: number, pagina: number) => {
-    if (repActual) setActivas((prev) => ({ ...prev, [repActual.id]: k }));
+    if (repActual) setActivas((prev) => ({ ...prev, [claveActual]: k }));
     setPageIdx(pagina);
   };
-  const avanzar = () => (haySiguienteInstancia ? irAInstancia(kActual + 1, paginasRep[0]!) : setPageIdx(Math.min(clampedIdx + 1, visiblePages.length - 1)));
-  const retroceder = () => (hayAnteriorInstancia ? irAInstancia(kActual - 1, paginasRep[paginasRep.length - 1]!) : setPageIdx(Math.max(clampedIdx - 1, 0)));
+  const avanzar = () => {
+    if (pasoSiguiente) { setActivas((prev) => ({ ...prev, ...pasoSiguiente.activas })); setPageIdx(pasoSiguiente.pagina); }
+    else setPageIdx(Math.min(clampedIdx + 1, visiblePages.length - 1));
+  };
+  const retroceder = () => {
+    if (pasoAnterior) { setActivas((prev) => ({ ...prev, ...pasoAnterior.activas })); setPageIdx(pasoAnterior.pagina); }
+    else setPageIdx(Math.max(clampedIdx - 1, 0));
+  };
   const agregarInstancia = () => {
     if (!repActual) return;
-    setAgregadas((prev) => ({ ...prev, [repActual.id]: nActual + 1 }));
+    setAgregadas((prev) => ({ ...prev, [claveActual]: nActual + 1 }));
     irAInstancia(nActual + 1, paginasRep[0] ?? clampedIdx);
   };
   const quitarUltimaInstancia = () => {
     if (!repActual || nActual <= 1) return;
-    // Las respuestas de la instancia quitada se borran: si se vuelve a agregar, empieza vacía.
-    setAnswers((prev) => Object.fromEntries(Object.entries(prev).filter(([clave]) => ![...repActual.hijos].some((h) => clave === claveInstancia(h, nActual)))));
-    setAgregadas((prev) => ({ ...prev, [repActual.id]: nActual - 1 }));
+    // Las respuestas de la instancia quitada se borran (también las de sus repeticiones de adentro): si se vuelve a
+    // agregar, empieza vacía.
+    setAnswers((prev) => sinRespuestasDeVuelta(prev, repActual, exteriorActivo(ctx, repActual, activas), nActual, ctx));
+    setAgregadas((prev) => ({ ...prev, [claveActual]: nActual - 1 }));
   };
   const esUltima = clampedIdx >= visiblePages.length - 1 && !haySiguienteInstancia;
   // Instancia de cada pendiente dentro de una repetición, para listarlas en orden.
-  const ordenDeInstancia = new Map<Pendiente, number>();
+  const ordenDeInstancia = new Map<Pendiente, string>();
   const pendientes = pendientesParaFinalizar(visiblePages, esRespondible, (node) => nodeState.get(node.rowIndex)?.visible ?? false, contexto, (node) => esObligatoria(node, contexto))
     .map((p) => {
       const rep = repDeSeccion(visiblePages[p.pagina]?.id ?? "");
-      const n = rep ? ctx.instancias.get(rep.nombre) ?? 0 : 0;
-      if (!rep || n <= 1) return p;
-      const k = instanciaActiva(ctx, rep, activas);
-      const conInstancia = { ...p, enunciado: `${textoPreguntaPlano(p.enunciado, lector)} (${k} de ${n})` };
-      ordenDeInstancia.set(conInstancia, k);
+      const n = rep ? cuantasInstancias(ctx, rep, activas) : 0;
+      if (!rep || (n <= 1 && !rep.padre)) return p;
+      const ruta = rutaActiva(ctx, rep, activas);
+      const conInstancia = { ...p, enunciado: `${textoPreguntaPlano(p.enunciado, lector)} (${rotuloDeVuelta(ruta, n)})` };
+      ordenDeInstancia.set(conInstancia, ruta);
       return conInstancia;
     });
   // En cada repetición lo pendiente se revisa instancia por instancia.
-  const instanciaDePendiente = new Map<Pendiente, { rep: string; k: number }>();
+  // Con repeticiones anidadas, todas las vueltas de adentro de cada vuelta de afuera.
+  const instanciaDePendiente = new Map<Pendiente, Record<string, number>>();
   ctx.repeticiones.forEach((rep) => {
-    const n = ctx.instancias.get(rep.nombre) ?? 0;
-    const paginas = visiblePages.map((p) => (repDeSeccion(p.id)?.id === rep.id ? p : { nodes: [] }));
-    for (let k = 1; k <= n; k += 1) {
-      if (k === instanciaActiva(ctx, rep, activas)) continue;
-      const vista = vistaDeInstancia(contexto, rep, k) as Record<string, SimValue>;
-      const prep = ctx.preparar(k);
-      const visibleEn = (node: BuilderNode) => (sectionState.get(node.sectionId)?.visible ?? true)
-        && (!node.relevant || evaluateRelevance(node.relevant, vista, prep).visible);
-      pendientesParaFinalizar(paginas, esRespondible, visibleEn, vista, (node) => esObligatoria(node, vista)).forEach((p) => {
+    // Todas las páginas de la repetición, también las que en la vuelta que se mira están ocultas.
+    const paginas = pages.map((p) => (repDeSeccion(p.id)?.id === rep.id ? p : { nodes: [] }));
+    const activa = rutaActiva(ctx, rep, activas);
+    for (const ruta of rutasDe(ctx, rep)) {
+      if (ruta === activa) continue;
+      const n = ctx.instancias.get(claveConteo(rep.nombre, ruta.includes(".") ? ruta.slice(0, ruta.lastIndexOf(".")) : "")) ?? 0;
+      const vista = vistaDeRuta(contexto, ctx.repeticiones, rep, ruta) as Record<string, SimValue>;
+      const prep = ctx.preparar(rep.id, ruta);
+      const ve = (relevant: string) => evaluateRelevance(relevant, vista, prep).visible;
+      const visibleEn = (node: BuilderNode) => seccionVisibleEn(structure, node.sectionId, ve) && (!node.relevant || ve(node.relevant));
+      pendientesParaFinalizar(paginas, esRespondible, visibleEn, vista, (node) => esObligatoria(node, vista)).map((p) => {
+        // La página en el recorrido visible; si en la vuelta que se mira está oculta, la primera de la repetición.
+        const i = visiblePages.indexOf(pages[p.pagina]!);
+        return { ...p, pagina: i >= 0 ? i : Math.max(visiblePages.findIndex((v) => repDeSeccion(v.id)?.id === rep.id), 0) };
+      }).forEach((p) => {
         // El enunciado se lee con las respuestas de su instancia (`${current_label}` dice el servicio de esa fila).
-        const conInstancia = { ...p, enunciado: `${textoPreguntaPlano(p.enunciado, lectorCon(vista))} (${k} de ${n})` };
-        instanciaDePendiente.set(conInstancia, { rep: rep.id, k });
-        ordenDeInstancia.set(conInstancia, k);
+        const conInstancia = { ...p, enunciado: `${textoPreguntaPlano(p.enunciado, lectorCon(vista))} (${rotuloDeVuelta(ruta, n)})` };
+        instanciaDePendiente.set(conInstancia, activasParaRuta(ctx, rep, ruta));
+        ordenDeInstancia.set(conInstancia, ruta);
         pendientes.push(conInstancia);
       });
     }
   });
-  pendientes.sort((a, b) => a.pagina - b.pagina || (ordenDeInstancia.get(a) ?? 0) - (ordenDeInstancia.get(b) ?? 0) || a.rowIndex - b.rowIndex);
+  pendientes.sort((a, b) => a.pagina - b.pagina || (ordenDeInstancia.get(a) ?? "").localeCompare(ordenDeInstancia.get(b) ?? "", undefined, { numeric: true }) || a.rowIndex - b.rowIndex);
   const pendientesSet = new Set(pendientes.filter((p) => !instanciaDePendiente.has(p)).map((p) => p.rowIndex));
   const irAPendiente = (p: Pendiente) => {
     const inst = instanciaDePendiente.get(p);
-    if (inst) setActivas((prev) => ({ ...prev, [inst.rep]: inst.k }));
+    if (inst) setActivas((prev) => ({ ...prev, ...inst }));
     setPageIdx(p.pagina);
     // La hoja se monta con la página nueva: el foco va al control de la pregunta en el siguiente cuadro.
     window.requestAnimationFrame(() => {
@@ -479,13 +503,13 @@ export function FormSimulator({
               <PruebaFinalizada respondidas={answeredCount} onVolver={() => setFinalizada(false)} onReiniciar={reset} />
             </div>
           ) : (
-          <div className="pulso-xfsim-sheet" key={`${currentPage.id}#${kActual}`} ref={hoja}>
+          <div className="pulso-xfsim-sheet" key={`${currentPage.id}#${rutaActual}`} ref={hoja}>
             <header className="pulso-xfsim-page-head">
               <div className="pulso-xfsim-page-title">
                 <strong><TextoPregunta texto={currentPage.title} lector={lector} /></strong>
                 {repActual ? (
                   <span className="pulso-xfsim-instancia">
-                    {kActual} de {nActual}
+                    {rotuloDeVuelta(rutaActual, nActual)}
                     {tieneConteoFijo(repActual) ? null : (
                       <>
                         <button type="button" className="pulso-xfsim-pill" onClick={agregarInstancia}>Agregar otra</button>

@@ -375,10 +375,11 @@ const REAL_TABSETS: readonly TabsetCase[] = [
   // reemplazó las cinco pestañas por bloques apilados (C9). No hay tabset que auditar.
   // B13 auditaba el tabset de `inspector/Inspector.tsx`, un componente que
   // ningún sitio importaba ni renderizaba: la auditoría pasaba en verde sobre
-  // una superficie que el usuario nunca veía. El inspector vivo es
-  // `inspector/ContextPanel.tsx`, que apila sus secciones sin roles de tab, así
-  // que no hay tabset que auditar aquí. Se retira la entrada junto con el
-  // componente muerto.
+  // una superficie que el usuario nunca veía. La ficha del Constructor
+  // (`canvas/ficha/`) reemplazó al inspector y apila bloques sin roles de tab,
+  // así que no hay tabset que auditar aquí. Se retira la entrada junto con el
+  // componente muerto (y `inspector/ContextPanel.tsx`, también muerto, se borró
+  // el 2026-12-06).
 ] as const;
 
 describe("ARIA selector and tab relationship audit", () => {

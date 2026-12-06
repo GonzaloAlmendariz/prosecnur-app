@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { INFO_MARCA, marcasNodo, type MarcasNodo } from "../../kit";
 import { corto } from "../../kit/CuerpoPanelMarca";
 import type { LogicScope } from "../../logic";
-import { repeticionesDe } from "../../logic";
+import { alcanceConVuelta, repeticionesDe } from "../../logic";
 import { leerRegla } from "../../reglas/leerRegla";
 import { textoDePiezas, type ColumnaRegla, type LecturaRegla } from "../../reglas/piezas";
 import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
@@ -149,7 +149,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
               <div className="xfh-oblig">
               <LogicBuilder
                 expression={m.cond ?? ""}
-                scope={scope}
+                scope={alcanceConVuelta(scope, node, structure)}
                 fieldLabel={esSec ? "La sección aparece si" : "Aparece si"}
                 targetNoun={esSec ? "esta sección" : "esta pregunta"}
                 techTerm="relevant"

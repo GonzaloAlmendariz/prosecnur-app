@@ -4,6 +4,7 @@
 // lógica aplicada a una pregunta en particular»). Modelo puro: no muta ni conoce React.
 
 import { filasTecnicasDeRanking } from "../shell/editorMetrics";
+import { resumenDeVueltas } from "../canvas/ficha/resumenVueltas";
 import type { BuilderNode, BuilderStructure } from "../types";
 
 export type TipoRegla = "aparece" | "opciones";
@@ -21,6 +22,8 @@ export type SeccionLogica = {
   /** Fila del begin_group (null para el nivel principal). */
   rowIndex: number | null;
   esRepeticion: boolean;
+  /** Cuántas veces se repite, en corto ("3 veces", "según ..."); vacío si lo decide el encuestador. */
+  vueltas: string;
   preguntas: number;
   /** relevant de la sección: lo heredan todas sus preguntas. */
   regla: string;
@@ -58,6 +61,7 @@ export function listaLogica(structure: BuilderStructure | null): ListaLogica {
       nombre: id === "root" || !meta ? "Nivel principal" : meta.label || meta.name || "Sección sin nombre",
       rowIndex: meta?.rowIndex ?? null,
       esRepeticion: meta?.kind === "repeat",
+      vueltas: meta?.kind === "repeat" ? resumenDeVueltas(nodo?.repeat_count, structure) : "",
       preguntas: 0,
       regla: nodo?.relevant.trim() ?? "",
       items: [],

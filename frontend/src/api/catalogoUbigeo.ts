@@ -261,7 +261,8 @@ export async function apiCatalogoProponerPapeles(
 /** Un distrito del catálogo: el ubigeo de 6 dígitos; los de provincia y departamento son sus primeros 4 y 2. */
 export type FilaTerritorio = { ubigeo: string; departamento: string; provincia: string; distrito: string };
 
-export type PaisDelCatalogo = { alfa3: string; alfa2: string; nombre: string };
+/** `region`: región de M49 de Naciones Unidas en español ("Américas"); vacía si M49 no clasifica el territorio. */
+export type PaisDelCatalogo = { alfa3: string; alfa2: string; nombre: string; region: string };
 
 /** De dónde salen los datos, como lo declara el metadato del catálogo. */
 export type FuenteDeCatalogo = Record<string, string>;
@@ -299,7 +300,7 @@ export function normalizarPaises(value: unknown): { fuente: FuenteDeCatalogo; fi
       const alfa3 = textoONulo(f.alfa3);
       const nombre = textoONulo(f.nombre);
       if (!alfa3 || !nombre) return null;
-      return { alfa3, alfa2: textoONulo(f.alfa2) ?? "", nombre };
+      return { alfa3, alfa2: textoONulo(f.alfa2) ?? "", nombre, region: textoONulo(f.region) ?? "" };
     })
     .filter((x): x is PaisDelCatalogo => x !== null);
   return { fuente: fuente(r.fuente), filas };

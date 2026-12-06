@@ -5,6 +5,18 @@
   "version_cldr": "48.0",
   "version_icu": "78.3",
   "consultado": "2026-12-03",
-  "columnas": ["alfa3", "alfa2", "nombre"],
-  "n_paises": 249
+  "columnas": [
+    "alfa3",
+    "alfa2",
+    "nombre",
+    "region",
+    "subregion"
+  ],
+  "n_paises": 249,
+  "fuente_regiones": "Naciones Unidas, clasificación M49, vía github.com/lukes/ISO-3166-Countries-with-Regional-Codes (all/all.csv)",
+  "consultado_regiones": "2026-12-06",
+  "sin_region": [
+    "ATA",
+    "TWN"
+  ]
 }
