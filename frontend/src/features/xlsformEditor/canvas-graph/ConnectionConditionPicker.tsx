@@ -458,5 +458,9 @@ function Rotulo({ nodo }: { nodo: GraphNode }) {
 /** Límites donde vive el panel: el área del mapa si se conoce, si no la ventana. */
 function limitesDe(r: DOMRect | null): { vw: number; vh: number; x0: number; y0: number } {
   if (!r || r.width <= 0 || r.height <= 0) return { vw: window.innerWidth, vh: window.innerHeight, x0: 0, y0: 0 };
-  return { vw: Math.min(r.right, window.innerWidth), vh: Math.min(r.bottom, window.innerHeight), x0: Math.max(0, r.left), y0: Math.max(0, r.top) };
+  // D4 (capacitación 2026-12-03): a 1280x720 el área del mapa mide unos 450 px y la opción elegida y la lectura
+  // quedaban bajo el pliegue. Hacia arriba el panel puede subir hasta el borde del editor (su barra), que es parte
+  // del mismo marco; abajo y a los lados sigue el área del mapa.
+  const techo = document.querySelector<HTMLElement>(".pulso-xlsform-frame")?.getBoundingClientRect().top ?? r.top;
+  return { vw: Math.min(r.right, window.innerWidth), vh: Math.min(r.bottom, window.innerHeight), x0: Math.max(0, r.left), y0: Math.max(0, Math.min(r.top, techo)) };
 }

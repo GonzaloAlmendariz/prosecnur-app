@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 import { parseBuilderStructure } from "../parsing/buildIndex";
 import { rowToRecord } from "../parsing/sheetUtils";
 import type { XlsformEditorWorkbook } from "../types";
-import { alternarRepeticion, duplicarFila, indiceInsercion, insertarEn, planMoverASeccion, referenciasRotasAlEliminar, seccionesDestino } from "./accionesConstructor";
+import { alternarRepeticion, codigoNuevo, duplicarFila, indiceAlFinal, indiceInsercion, insertarEn, planMoverASeccion, referenciasRotasAlEliminar, seccionesDestino } from "./accionesConstructor";
 import { applyRowMove } from "../outline/outlineUtils";
 
 function libro(): XlsformEditorWorkbook {
@@ -81,7 +81,7 @@ describe("insertarEn", () => {
     // Cuatro preguntas antes: es la quinta. Antes contaba filas (7) y una pregunta nueva salía pregunta_3.
     expect(r.name).toBe("pregunta_5");
     expect(nombres(wb).slice(2, 5)).toEqual(["q1", "pregunta_5", "pregunta_8"]);
-    expect(rowToRecord(wb.survey, 3).label).toBe("Nueva pregunta");
+    expect(rowToRecord(wb.survey, 3).label).toBe("");
     // Sigue dentro de la sección.
     expect(parseBuilderStructure(wb.survey).rowToSectionId.get(3)).toBe("section-1");
   });
@@ -99,7 +99,7 @@ describe("insertarEn", () => {
     expect(r.name).toBe("pregunta_5");
     expect(r.listName).toBe("lista_pregunta_5_2");
     expect(rowToRecord(wb.survey, 6).type).toBe("select_one lista_pregunta_5_2");
-    expect(rowToRecord(wb.survey, 6).label).toBe("Nueva pregunta de selección");
+    expect(rowToRecord(wb.survey, 6).label).toBe("");
   });
 
   test("un cálculo se nombra como cálculo", () => {
@@ -207,5 +207,22 @@ describe("piezas nuevas y eliminar (E11b)", () => {
     expect(referenciasRotasAlEliminar(wb.survey, st, 0)).toBe(2);
     // La sección: `${b}` se cita desde adentro (no cuenta) y desde «c» (cuenta). `${edad}` no es de la sección.
     expect(referenciasRotasAlEliminar(wb.survey, st, 2)).toBe(1);
+  });
+});
+
+describe("piezas nuevas al final y su código (D10, capacitación 2026-12-03)", () => {
+  test("un cálculo nuevo al final queda antes de `end`, no después", () => {
+    const wb = libro();
+    wb.survey.rows.push(["end", "end", ""], ["", "", ""]);
+    expect(indiceAlFinal(wb)).toBe(6);
+    // Sin datos automáticos al cierre, al final de verdad.
+    expect(indiceAlFinal(libro())).toBe(6);
+  });
+
+  test("una sección nueva se numera por las secciones que hay, no por las filas", () => {
+    const wb = libro();
+    // Una sección ya existe: la siguiente es seccion_2 (antes, filas + 1 daba seccion_7).
+    expect(codigoNuevo(wb, parseBuilderStructure(wb.survey), "begin_group")).toBe("seccion_2");
+    expect(codigoNuevo(wb, parseBuilderStructure(wb.survey), "begin_repeat")).toBe("repeticion_1");
   });
 });

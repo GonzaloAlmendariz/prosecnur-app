@@ -15,7 +15,7 @@ describe("deXlsform devuelve null ante lo que no es de piezas", () => {
     ["jr:choice-name con un solo argumento", "jr:choice-name(${prog_codigo})", "c"],
     ["pulldata con la tabla en una pregunta", "pulldata(${tabla}, 'precio', 'codigo', ${prog_codigo})", "c"],
     ["pulldata con tres argumentos", "pulldata('precios', 'precio', 'codigo')", "c"],
-    ["una función que no tiene pieza", "substr(${nombre_m}, 0, 3)", "c"],
+    ["una función que no tiene pieza", "contains(${nombre_m}, 'a')", "c"],
     ["una pieza de valor dentro de algo que no lo es", "concat(${a}, ${b}, ${c})", "c"],
     ["un número suelto como restricción", "10", "r"],
     ["un literal booleano en un cálculo", "true()", "c"],

@@ -82,7 +82,7 @@ describe("alta y cambio de tipo", () => {
     const wb = conRank();
     const idx = buildXlsformIndex(wb);
     const r = insertarEn(wb, idx.structure, { despuesDeFila: 3, seccionFila: null }, "rank");
-    expect(rowToRecord(wb.survey, r.rowIndex)).toMatchObject({ type: `select_multiple ${r.listName}`, pulso_orden: "tabla", label: "Nueva pregunta de orden" });
+    expect(rowToRecord(wb.survey, r.rowIndex)).toMatchObject({ type: `select_multiple ${r.listName}`, pulso_orden: "tabla", label: "" });
     expect(r.listName).not.toBe("");
   });
 
