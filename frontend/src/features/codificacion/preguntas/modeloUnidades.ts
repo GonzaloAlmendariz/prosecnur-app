@@ -236,19 +236,22 @@ export function estaPorDecidir(u: Unidad): boolean {
 }
 
 /** Una opción que es solo "Otro" ("Otros", "Otra:", "Other"), sin contenido propio. */
-const ROTULO_SOLO_OTRO = /^(otro|otra|otros|otras|other|others)[\s,.:;()\-]*$/;
-/** Un marcador de que se pide especificar: "especifique", "specify", "detallar", "¿cuál?". */
-const MARCADOR_DE_ESPECIFICAR = /especifi|specify|detall|\bcual\b/;
+const ROTULO_SOLO_OTRO = /^(otro|otra|otros|otras|other|others)(\s*[(/]\s*(a|as|o|os)\s*\)?)?[\s,.:;()\-]*$/;
+/** Un marcador de que se pide especificar: "especifique", "specify", "detallar", "¿cuál?", "indique", "describe". */
+const MARCADOR_DE_ESPECIFICAR = /especifi|specify|detall|\bcual\b|\bindi(que|quen|car|ca)\b|\bmencion(e|en|ar)\b|\bprecis(e|en|ar)\b|describ/;
+
+/** El rótulo nombra un otro. */
+const NOMBRA_OTRO = /\b(other|others|otro|otra|otros|otras)\b/;
 
 /**
- * Si el rótulo de una opción es el de un "Otro": "Otro" a secas o con un marcador de especificar ("Otros
- * (detallar)", "Otro, especifique"). "Otro pariente" o "Encuestado u otro miembro del hogar" tienen contenido
- * propio y no cuentan. La canónica la publica el motor (`es_otros_por_rotulo`, api/R/codificacion_opcion_otro.R);
+ * Si el rótulo de una opción es el de un "Otro": "Otro" a secas ("Otro(a)", "Otros/as") o que nombra un otro y pide
+ * especificar ("Otros (detallar)", "Otro, especifique"). "Otro pariente", "Encuestado u otro miembro del hogar",
+ * "¿Cuál?" o "Sí, especificar" no cuentan. Es la misma regla que `.codif_rotulo_es_otro`. La canónica la publica el motor (`es_otros_por_rotulo`, api/R/codificacion_opcion_otro.R);
  * esta queda para un motor anterior que no la trae.
  */
 export function rotuloEsOtro(rotulo: string): boolean {
   const r = textoPlano(rotulo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  return ROTULO_SOLO_OTRO.test(r) || MARCADOR_DE_ESPECIFICAR.test(r);
+  return ROTULO_SOLO_OTRO.test(r) || (MARCADOR_DE_ESPECIFICAR.test(r) && NOMBRA_OTRO.test(r));
 }
 
 /**
