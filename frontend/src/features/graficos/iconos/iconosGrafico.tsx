@@ -349,6 +349,7 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
 export const ALIAS_GRAFICO: Readonly<Record<string, string>> = {
   p_barras_apiladas: "p_barras_multiapiladas",
   p_mapa_distribucion: "p_mapa_resultado_distrital",   // el mismo mapa por zonas; el glifo del selector sí es propio
+  p_barras_indicadores: "p_barras_categoricas",        // F3.4: una barra por indicador; el glifo del selector sí es propio
 };
 
 /**

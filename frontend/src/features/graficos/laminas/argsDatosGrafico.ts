@@ -19,6 +19,7 @@ import { preguntasDelMapa } from "./modeloAgruparLista";
 import { leerOrden, ordenAGuardar } from "./ordenCategorias";
 import { GRAFICOS_CON_RESALTE, mayorActiva } from "./realce";
 import { GRAFICADORES_LETRA_Y_EJE, leerLetraYEje } from "./tarjetaGrafico/letraYEje";
+import { GRAFICADORES_SOLO_INDICADORES } from "../indicadoresEnLamina";
 
 export type ControlDato =
   | "variable" | "variable_opcional" | "variables" | "interruptor" | "numero" | "opciones" | "texto" | "codigos" | "nombres_base"
@@ -210,7 +211,11 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   var: { rotulo: "Pregunta", cuando: (v) => !tieneVars(v), excepto: ["p_filtro_subpregunta"] },
   // I1 (catálogo del recetario, 2026-10-14): la lista de preguntas no tenía control y el inspector decía «Elige una
   // pregunta…» con seis preguntas en la lámina. Las multiapiladas, la brecha y la matriz la editan en su propia tarjeta.
-  vars: { rotulo: "Preguntas", excepto: ["p_barras_multiapiladas", "p_dumbbell", "p_matriz_cuadrantes"] },
+  vars: {
+    rotulo: "Preguntas", excepto: ["p_barras_multiapiladas", "p_dumbbell", "p_matriz_cuadrantes"],
+    // F3.4 (ADR 0153 §5): en los graficadores de indicadores la lista sólo cita indicadores (indicadoresEnLamina.ts).
+    textosEn: Object.fromEntries(GRAFICADORES_SOLO_INDICADORES.map((g) => [g, () => ({ rotulo: "Indicadores" })])),
+  },
   // ADR 0135 §2: la lámina de resumen elige sus preguntas con una regla (reglaPreguntas/ReglaPreguntas.tsx). En la brecha
   // y la divergente la regla es del estilo resumen (el constructor la rechaza con «recetario»); una ya guardada se muestra.
   regla: {
@@ -349,7 +354,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   n_negativas: { rotulo: "Categorías negativas", placeholder: "La mitad" },
   incluir_neutro: { rotulo: "Incluir el punto medio" },
   orden_barras: { rotulo: "Orden" },
-  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes"] },
+  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes", "p_barras_indicadores"] },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
   // D4 (ronda 19): con las filas a la vista en Datos, el separador se pone entre ellas; el número queda para cuando no se
   // ven (`base$*`, la regla) y mientras guarde una sola posición.

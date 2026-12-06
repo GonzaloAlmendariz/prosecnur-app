@@ -2082,6 +2082,30 @@
   ),
 
   # =========================================================================
+  # BARRAS DE INDICADORES (ADR 0153 §4; F3.4): la cifra sale de indicadores_resumen()
+  # =========================================================================
+  p_barras_indicadores = list(
+    titulo_humano = "Barras de indicadores",
+    descripcion   = "Una barra por indicador, por grupo de un cruce o por nivel de una clasificación, con la cifra de la ficha del indicador: el peso del estudio y sus mínimos de publicación (de 5 a 29 casos con valor se indica la base y no la cifra).",
+    icono_ui      = "BarChart3",
+    categoria     = "comparison",
+    blueprint     = "bars-categorical",
+    requisito     = "Indicadores de una misma base y con la misma unidad. Con cruce, un solo indicador; una clasificación va sola y sin cruce.",
+    args = c(list(
+      list(name = "vars", label = "Indicadores", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Los indicadores, en el orden de las barras."),
+      list(name = "cruce", label = "Dividir por", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Con un solo indicador: una barra por grupo de esta pregunta."),
+      list(name = "orden", label = "Orden", tipo_input = "choice", grupo = "estilo", default = "declarado",
+           choices = list(
+             list(value = "declarado", label = "El de la lista"),
+             list(value = "mayor_menor", label = "De mayor a menor"))),
+      list(name = "decimales", label = "Decimales", tipo_input = "number", grupo = "estilo", min = 0, step = 1,
+           descripcion = "Vacío: los del indicador.")
+    ), .args_graf_comunes())
+  ),
+
+  # =========================================================================
   # DUMBBELL (brecha entre dos bases)
   # =========================================================================
   p_dumbbell = list(
@@ -2650,6 +2674,7 @@
   p_mapa_resultado_distrital = list("territorio", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior."),
   p_mapa_distribucion = list("territorio", "nativa"),
   p_cifra = list("numeros", "nativa", condicion = "Va en las ranuras de cifra; en una ranura de gráfico sale por la ruta anterior."),
+  p_barras_indicadores = list("comparar", "nativa", condicion = "Si los rótulos no caben, sale por la ruta anterior."),
   p_dumbbell = list("comparar", "nativa", condicion = "En «Contraste de públicos», hasta 14 preguntas con dos grupos o 24 sub-filas con tres o cuatro; si no caben, va dibujado."),
   p_panorama = list("comparar", "nativa", condicion = "Hasta cinco públicos; con más, va dibujado."),   # ADR 0134
   p_fortalezas = list("comparar", "nativa", condicion = "Hasta ocho preguntas por columna; con más, va dibujado."),   # ADR 0135
@@ -2701,6 +2726,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_mapa_resultado_distrital = "",
   p_mapa_distribucion = "",
   p_cifra = "",
+  p_barras_indicadores = "",
   p_dumbbell = "dumbbell",
   p_panorama = "",
   p_fortalezas = "",

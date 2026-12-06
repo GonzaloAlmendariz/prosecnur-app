@@ -6,7 +6,7 @@
 # publica; de 5 a 29 se dice la base, nunca la cifra).
 #
 # El render corre en un worker sin sesión, así que la definición viaja con la fuente: en el proceso principal,
-# `.graficos_adjuntar_indicadores()` (la llama `.graficos_processing_sources`) deja en cada instrumento de las fuentes
+# `.graficos_adjuntar_indicadores()` (la llaman `.graficos_processing_sources` y `.graficos_consolidado_sources`) deja en cada instrumento de las fuentes
 # los indicadores de su base, con la condición de base ya resuelta, y la calculada de su valor por caso. Así viaja
 # también la regla de significancia (`.graficos_sig_adjuntar_config`). En el render, `.cifra_desde_indicador()` la lee.
 
@@ -57,7 +57,10 @@
       if (is.na(k)) NULL else calcs[[k]]
     })
     names(calculadas) <- names(resueltos)
-    src$inst_sources[[b]]$indicadores_lamina <- list(indicadores = resueltos, calculadas = calculadas)
+    # La regla de significancia de Cruces de esa base, la misma que lee la ficha (indicadores_vista_previa.R): las letras
+    # de un indicador con cruce salen iguales en la lámina y en la ficha.
+    significancia <- (.analitica_cfg_para_base(sid, b, s) %||% list())$cruces$significancia
+    src$inst_sources[[b]]$indicadores_lamina <- list(indicadores = resueltos, calculadas = calculadas, significancia = significancia)
   }
   src
 }
@@ -105,25 +108,4 @@
   valor <- .cifra_indicador_valor(t$valor, unidad, r$resumen, decimales)
   list(valor = valor, valor_word = valor, rotulo = rotulo, detalle = el$detalle %||% .cifra_base_respuestas(n),
        icono = el$icono %||% "", base = n)
-}
-
-#' Rótulo de base de un elemento que cita un indicador: los casos con valor de su cifra (`indicadores_resumen()`)
-#'
-#' Lo pide `.plan_base_caption_segura` (reporte_plan_condiciones.R): el cálculo general de la base busca una columna
-#' "ind:<id>" que no existe. Devuelve NULL si la fuente del render no está o el indicador ya no existe (la lámina sale
-#' sin rótulo de base, como cualquier otra base que no se puede calcular).
-#' @keywords internal
-.cifra_indicador_base_caption <- function(el, formato = "Base: %s") {
-  data_sources <- dynGet("data_sources", ifnotfound = NULL)
-  inst_sources <- dynGet("instrument_sources", ifnotfound = NULL)
-  if (!length(data_sources)) return(NULL)
-  f <- .cifra_fuente(el$var, data_sources, inst_sources)
-  d <- .apply_named_filters(f$data, filters = el$filtros %||% list(), arg_name = "filtros", mode = "strict")
-  id <- sub("^.*ind:", "", el$var)
-  def <- (f$inst %||% list())[["indicadores_lamina"]]
-  ind <- (def$indicadores %||% list())[[id]]
-  if (is.null(ind)) return(NULL)
-  n <- indicadores_resumen(ind, d, caso = (def$calculadas %||% list())[[id]])$total$n
-  if (is.null(n)) return(NULL)
-  sprintf(formato, format(n, big.mark = ","))
 }

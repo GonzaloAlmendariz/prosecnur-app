@@ -227,8 +227,8 @@
 #' resuelta), la lamina sale sin caption y queda `warning()` como rastro.
 #' @keywords internal
 .plan_base_caption_segura <- function(impl, el, sufijo_auto = NULL, formato = "Base: %s") {
-  # Un indicador («ind:<id>»): la base son los casos con valor de su cifra (graficos_cifra_indicador.R).
-  if (.graficos_es_ref_indicador(el$var %||% "")) impl <- function(el, ...) .cifra_indicador_base_caption(el, formato)
+  # Un indicador ("ind:<id>"): la base son los casos con valor de su cifra (graficos_indicadores_lamina.R).
+  if (.graficos_elemento_cita_indicador(el)) impl <- function(el, ...) .indicadores_lamina_base_caption(el, formato, sufijo_auto)
   tryCatch(
     impl(el, sufijo_auto = sufijo_auto, formato = formato),
     error = function(cnd) {
