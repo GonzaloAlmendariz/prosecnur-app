@@ -29,4 +29,10 @@ test_that("en el recetario, ind:<id> con y sin base se traduce a la columna de s
     c1 = list(graficador = "p_cifra", args = list(var = "estudiantes$ind:tec"))))))
   expect_identical(.graficos_collect_plan_refs(plan), "estudiantes$ind:tec")
   expect_identical(.graficos_collect_plan_refs(plan, function(x) .graficos_resolver_refs_indicador(x, s)), esperado)
+
+  # Las barras de indicadores citan varios en `vars`: cada uno cuenta como uso de su columna.
+  plan_b <- list(slides = list(list(tipo = "p_slide_1_grafico", payload = list(
+    grafico = list(graficador = "p_barras_indicadores", args = list(vars = list("estudiantes$ind:tec", "estudiantes$ind:retirado")))))))
+  expect_identical(.graficos_collect_plan_refs(plan_b), c("estudiantes$ind:tec", "estudiantes$ind:retirado"))
+  expect_identical(.graficos_collect_plan_refs(plan_b, function(x) .graficos_resolver_refs_indicador(x, s)), esperado)
 })

@@ -249,3 +249,14 @@ describe("R6-15: «Excluir grupos» en las barras con cruce", () => {
     expect(variableQueExcluye("p_barras_multiapiladas", { modo: "var", cruces: ["edad"] })).toBe("");
   });
 });
+
+describe("F3.4: barras de indicadores en Datos", () => {
+  const barras = [a("vars", "variables_list"), a("cruce", "variable_opt"), a("orden", "choice")];
+  it("la lista se rotula Indicadores y el orden es un campo de la tarjeta", () => {
+    const campos = camposDeDatos(barras, {}, "p_barras_indicadores");
+    expect(campos.map((c) => [c.arg.name, c.rotulo])).toEqual([["vars", "Indicadores"], ["cruce", "Dividir por"], ["orden", "Orden"]]);
+  });
+  it("en los demás graficadores la lista sigue siendo de preguntas", () => {
+    expect(camposDeDatos(barras, {}, "p_panorama").find((c) => c.arg.name === "vars")?.rotulo).toBe("Preguntas");
+  });
+});

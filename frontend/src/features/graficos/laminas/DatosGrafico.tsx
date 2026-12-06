@@ -40,6 +40,7 @@ import { TwoBoxGrafico } from "./tarjetaGrafico/TwoBoxGrafico";
 import { CasosGrafico } from "./CasosGrafico";
 import { TopTwoBoxCruce } from "./heatmapCruce/TopTwoBoxCruce";
 import { ListaPreguntas } from "./ListaPreguntas";
+import { indicadoresDeRanura } from "../indicadoresEnLamina";
 import { PublicosGrafico } from "./publicosGrafico/PublicosGrafico";
 import { usaPublicos } from "./publicosGrafico/modeloPublicos";
 import { DestacarRespuestas, destacadasDe, GRAFICOS_CON_DESTACADAS } from "./DestacarRespuestas";
@@ -553,9 +554,8 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
             fuenteInicial={graficador === "p_cobertura" ? basesDeCobertura(args)[0] : undefined}
             // Ronda 19 (F3): una ref guardada sin prefijo («p6») se lee en la primera base de la lámina, como la cuenta el motor.
             baseDeRefSuelta={graficador === "p_cobertura" ? basesDeCobertura(args)[0] ?? null : null}
-            // F3.2 (ADR 0153 §5): la cifra destacada puede citar un indicador; una clasificación no tiene cifra única.
-            admiteIndicadores={graficador === "p_cifra" && arg.name === "var"}
-            excluirTiposIndicador={graficador === "p_cifra" ? ["clasificacion"] : undefined}
+            // ADR 0153 §5: qué ranuras citan indicadores y qué tipos admiten (indicadoresEnLamina.ts).
+            {...indicadoresDeRanura(graficador, arg.name)}
           />
         </div>
         {otraBase && (
@@ -587,7 +587,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
         <div id={id} className="pulso-f6-dato-control">
-          <ListaPreguntas valor={valor} onCambio={onCambio} describe={describe} />
+          <ListaPreguntas valor={valor} onCambio={onCambio} describe={describe} {...indicadoresDeRanura(graficador, arg.name)} />
         </div>
       </div>
     );
