@@ -28,3 +28,21 @@ describe("hojas conservadas", () => {
     expect(normalizePersistedXlsformWorkbook(JSON.parse(JSON.stringify(sin)))).not.toHaveProperty("external_choices");
   });
 });
+
+describe("otras hojas del cliente", () => {
+  const conOtras: XlsformEditorWorkbook = {
+    ...libro,
+    otras_hojas: [{ name: "Instrucciones", columns: ["Paso", "Detalle"], rows: [["1", "Leer la cédula"]] }],
+  };
+  it("la copia del libro y la lectura del servidor las conservan con su nombre", () => {
+    expect(cloneWorkbook(conOtras).otras_hojas).toEqual(conOtras.otras_hojas);
+    const n = normalizePersistedXlsformWorkbook(JSON.parse(JSON.stringify(conOtras)));
+    expect(n?.otras_hojas).toEqual([{ name: "Instrucciones", columns: ["Paso", "Detalle"], rows: [["1", "Leer la cédula"]] }]);
+    expect(normalizePersistedXlsformWorkbook(JSON.parse(JSON.stringify(libro)))).not.toHaveProperty("otras_hojas");
+  });
+  it("una hoja propia con columnas por idioma se conserva tal cual", () => {
+    const hoja = { name: "Glosario", columns: ["termo", "label::en", "label::es"], rows: [["hh", "Household", "Hogar"]] };
+    const n = normalizePersistedXlsformWorkbook(JSON.parse(JSON.stringify({ ...libro, otras_hojas: [hoja] })));
+    expect(n?.otras_hojas).toEqual([hoja]);
+  });
+});

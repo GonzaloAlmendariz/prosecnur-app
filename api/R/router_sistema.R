@@ -794,13 +794,38 @@ mount_sistema <- function(pr) {
       if (is.null(effective_sid) && is.character(sid) && length(sid) >= 1 && nzchar(sid[[1]])) {
         effective_sid <- as.character(sid[[1]])
       }
-      meta <- get_file(effective_sid, file_id)
-      n <- file.info(meta$path)$size
-      bytes <- readBin(meta$path, what = "raw", n = n)
-      res$setHeader("Content-Type", mime::guess_type(meta$path))
-      res$setHeader("Content-Length", as.character(n))
-      res$setHeader("Content-Disposition", .content_disposition("attachment", meta$original_name))
-      res$body <- bytes
-      res
+      .servir_archivo_sesion(res, effective_sid, file_id, "attachment")
+    })) |>
+    plumber::pr_get("/api/files/<file_id>/ver/<nombre>", wrap_endpoint(function(req, res, file_id, nombre, sid = NULL) {
+      # Mismo archivo, en linea y con un nombre legible al final de la ruta. El
+      # visor de PDF de Chromium titula la pestana con el ultimo segmento de la
+      # URL cuando el PDF no trae titulo: con una URL de objeto (blob:) mostraba
+      # un identificador largo. `nombre` solo rotula; el archivo sale de file_id.
+      effective_sid <- session_header(req)
+      if (is.null(effective_sid) && is.character(sid) && length(sid) >= 1 && nzchar(sid[[1]])) {
+        effective_sid <- as.character(sid[[1]])
+      }
+      # Solo un PDF se sirve en linea: cualquier otro archivo de la sesion (un
+      # .html subido como datos, por ejemplo) se descarga, para que no corra
+      # en el origen de la API.
+      .servir_archivo_sesion(res, effective_sid, file_id, "ver")
     }))
+}
+
+.servir_archivo_sesion <- function(res, sid, file_id, modo) {
+  meta <- get_file(sid, file_id)
+  n <- file.info(meta$path)$size
+  bytes <- readBin(meta$path, what = "raw", n = n)
+  tipo <- mime::guess_type(meta$path)
+  if (identical(modo, "ver")) modo <- .modo_para_ver(tipo)
+  res$setHeader("Content-Type", tipo)
+  res$setHeader("Content-Length", as.character(n))
+  res$setHeader("X-Content-Type-Options", "nosniff")
+  res$setHeader("Content-Disposition", .content_disposition(modo, meta$original_name))
+  res$body <- bytes
+  res
+}
+
+.modo_para_ver <- function(tipo) {
+  if (identical(tolower(as.character(tipo)[1]), "application/pdf")) "inline" else "attachment"
 }

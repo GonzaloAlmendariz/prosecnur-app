@@ -63,8 +63,8 @@ function MuestraAulasImpl({ dashboard, cargando, vacioSinTablero }: {
         <div className="aulas-ins-columna" data-qa-geometry-member="reserva" data-qa-geometry-group="aulas-modelo-muestra-reserva" data-qa-geometry-contract="intrinsic">
           <section className="aulas-ins-panel" aria-labelledby="aulas-mm-colchon" data-qa-geometry-member="colchon">
             <header className="aulas-ins-cabecera">
-              <h3 id="aulas-mm-colchon">Dónde aguanta la reserva</h3>
-              <span className="aulas-ins-sub">reservas libres por grupo</span>
+              <h3 id="aulas-mm-colchon">Reserva por grupo</h3>
+              <span className="aulas-ins-sub">reservas libres</span>
             </header>
             <AulasColchonPorFacultad filas={filas} eje={eje} />
           </section>
@@ -78,7 +78,7 @@ function MuestraAulasImpl({ dashboard, cargando, vacioSinTablero }: {
         </div>
         <section className="aulas-ins-panel" aria-labelledby="aulas-mm-banco" data-qa-geometry-member="banco">
           <header className="aulas-ins-cabecera">
-            <h3 id="aulas-mm-banco">¿Alcanza el banco?</h3>
+            <h3 id="aulas-mm-banco">Alcance de la reserva adicional</h3>
           </header>
           <AulasAlcanceDelBanco
             banco={dashboard.banco_extras ?? null}

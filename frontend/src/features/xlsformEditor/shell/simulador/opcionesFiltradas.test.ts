@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../../api/multiIntegrado";
 import { parseBuilderStructure } from "../../parsing/buildIndex";
-import { filtrosDePrueba, opcionesVisiblesEnPrueba, podarRespuestas } from "./opcionesFiltradas";
+import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarRespuestas } from "./opcionesFiltradas";
 
 const wb: XlsformEditorWorkbook = {
   survey: {
@@ -86,5 +86,15 @@ describe("respuestas vigentes", () => {
     const f = filtrosDePrueba(s, conCalculo.choices);
     expect(podarRespuestas(f, conCalculo.choices, { dep: "a", prov: "x" }, () => ({ dep_fijo: "b" })).prov).toBe("");
     expect(podarRespuestas(f, conCalculo.choices, { dep: "a", prov: "y" }, () => ({ dep_fijo: "b" })).prov).toBe("y");
+  });
+});
+
+describe("filtro que Probar no aplica", () => {
+  it("se señala la pregunta en vez de mostrar la lista entera en silencio", () => {
+    const aplicados = opcionesVisiblesEnPrueba(filtros, wb.choices, { dep: "a" });
+    const sin = filtrosSinAplicar(structure, aplicados);
+    expect(sin.has(fila("rara"))).toBe(true);
+    expect(sin.has(fila("prov"))).toBe(false);
+    expect(sin.has(fila("libre"))).toBe(false);
   });
 });

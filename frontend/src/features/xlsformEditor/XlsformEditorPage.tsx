@@ -97,6 +97,7 @@ import {
   rowToRecord,
   setCell,
   SURVEY_COLUMNS_WITH_VAR_REFS,
+  CHOICES_COLUMNS_WITH_VAR_REFS,
 } from "./parsing/sheetUtils";
 import { SheetsView } from "./sheets/SheetsView";
 import { crearManejadoresHojas } from "./state/manejadoresHojas";
@@ -196,7 +197,7 @@ import { TIPOS_INSERTABLES } from "./outline/tiposInsertables";
 import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden, migrarTextosOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
-import { PARAMETROS_ESCALA, codigoNuevo, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
+import { ETIQUETA_PREGUNTA_NUEVA, PARAMETROS_ESCALA, codigoNuevo, indiceAlFinal, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
 import { applyRowMove } from "./outline/outlineUtils";
 import { FichaConstructor } from "./canvas/ficha/FichaConstructor";
@@ -1980,7 +1981,7 @@ export default function XlsformEditorPage() {
             oldName,
             newName,
             [...SURVEY_COLUMNS_WITH_VAR_REFS],
-          );
+          ) + replaceVarReferences(draft.choices, oldName, newName, [...CHOICES_COLUMNS_WITH_VAR_REFS]);
           if (cellsChanged > 0) {
             // El toast se dispara fuera del updater (no dentro del
             // callback de immer). Lo guardamos para post-dispatch.
@@ -2033,7 +2034,7 @@ export default function XlsformEditorPage() {
       const nextListName = (nextBaseType === "select_one" || nextBaseType === "select_multiple")
         ? (currentType.listName || `lista_${slug(record.name || record.label || "opcion")}`)
         : "";
-      setCell(draft.survey, rowIndex, "type", buildType(nextBaseType, nextListName));
+      setCell(draft.survey, rowIndex, "type", buildType(nextBaseType, nextListName, currentType.orOther));
     });
   }
 
@@ -2042,7 +2043,7 @@ export default function XlsformEditorPage() {
       const record = rowToRecord(draft.survey, rowIndex);
       const currentType = parseType(record.type ?? "");
       const base = currentType.base === "select_multiple" ? "select_multiple" : "select_one";
-      setCell(draft.survey, rowIndex, "type", buildType(base, listName));
+      setCell(draft.survey, rowIndex, "type", buildType(base, listName, currentType.orOther));
     });
     setCatalogFocus(listName);
   }
@@ -2070,7 +2071,7 @@ export default function XlsformEditorPage() {
         const record = rowToRecord(draft.survey, selection.rowIndex);
         const currentType = parseType(record.type ?? "");
         const base = currentType.base === "select_multiple" ? "select_multiple" : "select_one";
-        setCell(draft.survey, selection.rowIndex, "type", buildType(base, nextName));
+        setCell(draft.survey, selection.rowIndex, "type", buildType(base, nextName, currentType.orOther));
       }
     });
 
@@ -2097,7 +2098,7 @@ export default function XlsformEditorPage() {
         const next = [...row];
         const typeInfo = parseType(next[typeCol] ?? "");
         if (typeInfo.listName === oldListName && (typeInfo.base === "select_one" || typeInfo.base === "select_multiple")) {
-          next[typeCol] = buildType(typeInfo.base, nextListName);
+          next[typeCol] = buildType(typeInfo.base, nextListName, typeInfo.orOther);
         }
         return next;
       });
@@ -2127,6 +2128,7 @@ export default function XlsformEditorPage() {
     nextBaseType = "text",
     afterRowIndex?: number | null,
     reuseListName?: string,
+    indiceFijo?: number,
   ): string | null {
     if (!workbook) return null;
     // "Ordenar opciones" nace como tabla de lugares: selección múltiple con `pulso_orden = tabla` (ordenTabla/).
@@ -2137,7 +2139,7 @@ export default function XlsformEditorPage() {
     // la inserción justo después, respetando límites de sección.
     const overrideSelection: BuilderSelection | null =
       afterRowIndex != null ? { kind: "survey", rowIndex: afterRowIndex } : selection;
-    const insertionIndex = resolveInsertionIndex(structure, overrideSelection, workbook.survey);
+    const insertionIndex = indiceFijo ?? resolveInsertionIndex(structure, overrideSelection, workbook.survey);
     // Un cálculo se nombra como cálculo (M5): `pregunta_N` no dice nada en la base ni en la pestaña Cálculos.
     const nextName = codigoNuevo(workbook, structure, nextBaseType);
     const isSelect = nextBaseType === "select_one" || nextBaseType === "select_multiple";
@@ -2161,20 +2163,11 @@ export default function XlsformEditorPage() {
         listName = candidate;
       }
     }
-    const defaultLabel = orden
-      ? "Nueva pregunta de orden"
-      : isSelect
-      ? "Nueva pregunta de selección"
-      : nextBaseType === "calculate"
-        ? "Nuevo cálculo"
-        : nextBaseType === "note"
-          ? "Nueva nota informativa"
-          : "Nueva pregunta";
     updateWorkbook((draft) => {
       insertRecord(draft.survey, insertionIndex, {
         type: buildType(nextBaseType, listName),
         name: nextName,
-        label: defaultLabel,
+        label: ETIQUETA_PREGUNTA_NUEVA,
         hint: "",
         required: "",
         relevant: "",
@@ -2229,7 +2222,8 @@ export default function XlsformEditorPage() {
     const overrideSelection: BuilderSelection | null =
       afterRowIndex != null ? { kind: "survey", rowIndex: afterRowIndex } : selection;
     const insertionIndex = indiceParaSeccionNueva(structure, overrideSelection, workbook.survey);
-    const nextName = `${base === "begin_repeat" ? "repeticion" : "seccion"}_${workbook.survey.rows.length + 1}`;
+    // Código por cuántas secciones (o repeticiones) hay, no por número de filas: la tercera es `seccion_3` (D10).
+    const nextName = codigoNuevo(workbook, structure, base);
     updateWorkbook((draft) => {
       insertRecord(draft.survey, insertionIndex, {
         type: base,
@@ -2869,7 +2863,8 @@ export default function XlsformEditorPage() {
                       ...accionesNuevasFicha({ structure, workbook, selection, updateWorkbook, seleccionar: selectBuilderFocus, irALista: (l) => pestanaEditor.irConFoco("opciones", l) }),
                       eliminar: deleteCurrentSelection,
                       seleccionarFila: (rowIndex) => selectBuilderFocus({ kind: "survey", rowIndex }),
-                      irPestana: pestanaEditor.irConFoco,
+                      // Sin filtro, "Crear en Filtros de opciones" abre "Nuevo filtro" con la pregunta elegida (B9).
+                      irPestana: (p, foco) => (p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),
                       ajuste: updateSettingsField,
                       editarFormulario: updateWorkbook,
                     }}
@@ -2928,7 +2923,7 @@ export default function XlsformEditorPage() {
                     title: cleared ? "Relación eliminada" : "Conexión creada",
                     detail: cleared
                       ? "Se quitó la condición de visibilidad; el elemento se mostrará siempre."
-                      : "Se condicionó la visibilidad. Refínala en el inspector si quieres precisar el valor.",
+                      : "Se muestra solo cuando se cumple la condición elegida.",
                   });
                 }}
               />
@@ -2940,8 +2935,8 @@ export default function XlsformEditorPage() {
               <PestanaExperimentos workbook={workbook} structure={structure} selection={selection} updateWorkbook={updateWorkbook} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} />
             )}
             {pestana === "calculos" && (
-              <PestanaCalculos structure={structure} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} catalogs={catalogs} raizFormulario={settingsRecord?.name} onIrCon={pestanaEditor.irConFoco}
-                onNuevo={workbook ? () => { const nombre = addQuestion("calculate", workbook.survey.rows.length - 1); if (nombre) fijarFocoEnSitio(nombre); } : undefined}
+              <PestanaCalculos structure={structure} survey={workbook?.survey ?? null} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} catalogs={catalogs} raizFormulario={settingsRecord?.name} onIrCon={pestanaEditor.irConFoco}
+                onNuevo={workbook ? () => { const nombre = addQuestion("calculate", null, undefined, indiceAlFinal(workbook)); if (nombre) fijarFocoEnSitio(nombre); } : undefined}
                 onArmar={(fila, formula, aux) => { let motivo: string | null = null; updateWorkbook((d) => { const r = aplicarArmado(d, fila, formula, aux); if (!r.ok) motivo = r.motivo; }); return motivo; }} />
             )}
             {pestana === "opciones" && workbook && (

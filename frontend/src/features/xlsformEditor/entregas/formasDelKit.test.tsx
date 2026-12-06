@@ -82,7 +82,7 @@ function snap(parcial: Partial<JobSnapshot<unknown>>): JobSnapshot<unknown> {
   };
 }
 
-function Banda({ exportar }: { exportar: () => Promise<unknown> }) {
+function Banda({ exportar, publicada = true }: { exportar: () => Promise<unknown>; publicada?: boolean }) {
   const xlsx = useExportacionXlsform();
   return (
     <ExportMenu
@@ -92,6 +92,7 @@ function Banda({ exportar }: { exportar: () => Promise<unknown> }) {
       onOpenDocument={() => {}}
       disabled={xlsx.enCurso}
       entrega={xlsx}
+      conRevisionPublicada={publicada}
     />
   );
 }
@@ -122,6 +123,14 @@ describe("anclada: Exportar .xlsx", () => {
     expect(espia.descargar).not.toHaveBeenCalled();
     sinResaltadoNiSpinner(lista as HTMLElement);
     expect(useBandejaEntregables.getState().entradas[0]?.modulo).toBe("Formularios");
+  });
+
+  it("un formulario sin revisión publicada no recibe el aviso de lo que no viaja (D12)", async () => {
+    await act(async () => { root.render(<Banda publicada={false} exportar={() => Promise.resolve({ ok: true, file_id: "f-y", original_name: "nuevo.xlsx", size: 10, modulo: "Formularios" })} />); });
+    await act(async () => { host.querySelector<HTMLButtonElement>(".pulso-xf-export-main")?.click(); });
+    const lista = contenedor("anclada");
+    expect(lista?.dataset.entregableFase).toBe("lista");
+    expect(lista?.textContent).not.toContain(NOTA_DEL_XLSX);
   });
 
   it("un fallo del export se dice en el contenedor, sin aviso aparte", async () => {

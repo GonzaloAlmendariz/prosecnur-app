@@ -7,6 +7,7 @@ import { AvanceCorreoFiltroPublico } from "./AvanceCorreoFiltroPublico";
 import { anchoDePaso, embudoCorreo } from "./avanceCorreoEmbudoModelo";
 import { cifra, porcentaje } from "./avanceCorreoModelo";
 import { clasePublico, type PaletaDePublicos } from "./paletaPublicos";
+import { CabezaBloqueCorreo } from "./CabezaBloqueCorreo";
 
 // La pieza héroe de Correo: el embudo enviados → entregados → abrieron → clic
 // → respondieron, a todo el ancho. Cada paso muestra su cifra, su tasa sobre
@@ -34,16 +35,16 @@ export function AvanceCorreoEmbudo({
 
   return (
     <section className={`mon-correo-bloque mon-correo-embudo ${tono}`} aria-labelledby={`${ids}-t`}>
-      <header className="mon-correo-bloque-cabeza">
-        <div>
-          <h3 id={`${ids}-t`}>Embudo del correo</h3>
-          <p className="mon-correo-bloque-meta">
-            {publico ? <><i className="mon-publico-punto" aria-hidden /> {publico}, </> : null}
-            {cifra(embudo.envios)} {embudo.envios === 1 ? "envío" : "envíos"}
-          </p>
-        </div>
+      <CabezaBloqueCorreo
+        id={`${ids}-t`}
+        titulo="Embudo del correo"
+        meta={<>
+          {publico ? <><i className="mon-publico-punto" aria-hidden /> {publico}, </> : null}
+          {cifra(embudo.envios)} {embudo.envios === 1 ? "envío" : "envíos"}
+        </>}
+      >
         <AvanceCorreoFiltroPublico publicos={publicos} elegido={publico} paleta={paleta} onElegir={onPublico} />
-      </header>
+      </CabezaBloqueCorreo>
       {embudo.envios ? (
         <ol
           className="mon-correo-embudo-pasos"

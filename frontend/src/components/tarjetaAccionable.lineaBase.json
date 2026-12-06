@@ -82,7 +82,6 @@
     "features/xlsformEditor/catalogs/CatalogWorkspace.tsx": 1,
     "features/xlsformEditor/catalogs/SortableChoiceRow.tsx": 1,
     "features/xlsformEditor/impreso/DetallesDocumento.tsx": 1,
-    "features/xlsformEditor/inspector/CatalogChip.tsx": 1,
     "features/xlsformEditor/inspector/InspectorPrimitives.tsx": 1,
     "features/xlsformEditor/inspector/logic/ConditionRow.tsx": 1,
     "features/xlsformEditor/inspector/logic/ConstraintRow.tsx": 1,

@@ -41,6 +41,8 @@
   hojas <- lapply(c(survey = "survey", choices = "choices", settings = "settings", paper = "paper"), function(h) {
     .xlsform_editor_read_sheet(meta$path, h, .xlsform_editor_default_columns(h))
   })
+  # Las hojas que el editor conserva sin editar (opciones externas, entidades y las del cliente), como al importar.
+  hojas <- c(hojas, .xlsform_editor_leer_hojas_conservadas(meta$path))
   .xlsform_editor_workbook_payload(
     sheets = hojas,
     source_kind = "xlsform",

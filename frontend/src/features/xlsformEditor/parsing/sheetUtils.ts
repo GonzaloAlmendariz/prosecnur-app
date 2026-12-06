@@ -66,6 +66,7 @@ export function cloneWorkbook(book: XlsformEditorWorkbook): XlsformEditorWorkboo
     // Se conservan tal cual (2026-12-02): sin esto, cada edición perdía las opciones externas y las entidades.
     ...(book.external_choices ? { external_choices: cloneSheet(book.external_choices) } : {}),
     ...(book.entities ? { entities: cloneSheet(book.entities) } : {}),
+    ...(book.otras_hojas?.length ? { otras_hojas: book.otras_hojas.map(cloneSheet) } : {}),
     surveyMonkeyLogic: logic
       ? {
           rules: (logic.rules ?? logic.advanced_rules ?? []).map((rule) => ({ ...rule })),
@@ -127,16 +128,23 @@ export function rowToRecord(sheet: XlsformEditorSheet, rowIndex: number): Record
   return out;
 }
 
+/** Rango del idioma de una columna `base::idioma`: primero el español (`es`, `Español (es)`), luego el resto. */
+function rangoDeIdioma(columna: string): number {
+  const idioma = columna.split("::").slice(1).join("::").trim().toLowerCase();
+  if (idioma === "es") return 0;
+  if (/\(es\)$/.test(idioma) || idioma.startsWith("español") || idioma.startsWith("espanol")) return 1;
+  return 2;
+}
+
+/** Orden en que se prefieren las columnas por idioma, el mismo al leer y al escribir. */
+function ordenDeIdiomas(a: string, b: string): number {
+  return rangoDeIdioma(a) - rangoDeIdioma(b) || a.localeCompare(b);
+}
+
 function applyMultilingualFallback(record: Record<string, string>, base: string) {
   const candidates = Object.keys(record)
     .filter((key) => key.toLowerCase().startsWith(`${base.toLowerCase()}::`))
-    .sort((a, b) => {
-      const aLang = a.split("::").slice(1).join("::").toLowerCase();
-      const bLang = b.split("::").slice(1).join("::").toLowerCase();
-      if (aLang === "es") return -1;
-      if (bLang === "es") return 1;
-      return a.localeCompare(b);
-    });
+    .sort(ordenDeIdiomas);
   const first = candidates.map((key) => record[key]).find((value) => Boolean(value));
   if (first) record[base] = first;
 }
@@ -180,7 +188,7 @@ export function replaceVarReferences(
   const pattern = new RegExp(`\\$\\{${escaped}\\}`, "g");
   const replacement = `\${${newName}}`;
   let cellsChanged = 0;
-  for (const col of columns) {
+  for (const col of columnasDeLaHoja(sheet, columns)) {
     const colIdx = sheet.columns.indexOf(col);
     if (colIdx < 0) continue;
     for (let r = 0; r < sheet.rows.length; r += 1) {
@@ -197,6 +205,16 @@ export function replaceVarReferences(
     }
   }
   return cellsChanged;
+}
+
+/**
+ * Las columnas de la hoja que corresponden a las pedidas: la misma columna y sus variantes por idioma
+ * (`label::Español (es)`, `hint::English (en)`, `constraint_message::...`). Sin esto, renombrar dejaba con el nombre
+ * viejo las referencias de los formularios multilingües.
+ */
+export function columnasDeLaHoja(sheet: Pick<XlsformEditorSheet, "columns">, columns: readonly string[]): string[] {
+  const bases = new Set(columns.map((c) => c.toLowerCase()));
+  return sheet.columns.filter((c) => bases.has(c.toLowerCase()) || bases.has(c.split("::")[0]!.trim().toLowerCase()));
 }
 
 /**
@@ -217,7 +235,14 @@ export const SURVEY_COLUMNS_WITH_VAR_REFS: readonly string[] = [
   "trigger",
   "paper_label",
   "paper_skip",
+  // La semilla del orden al azar (`randomize=true seed=${semilla}`) y las apariciones que citan a otra pregunta.
+  "parameters",
+  "appearance",
+  "guidance_hint",
 ];
+
+/** Columnas de la hoja `choices` que pueden citar una pregunta (`label` y sus idiomas). */
+export const CHOICES_COLUMNS_WITH_VAR_REFS: readonly string[] = ["label"];
 
 /**
  * Encuentra todas las filas que referencian `${name}` en cualquiera de
@@ -246,7 +271,7 @@ export function findVarReferences(
   if (!name) return [];
   const needle = `\${${name}}`;
   const out: VarReference[] = [];
-  for (const col of columns) {
+  for (const col of columnasDeLaHoja(sheet, columns)) {
     const colIdx = sheet.columns.indexOf(col);
     if (colIdx < 0) continue;
     for (let r = 0; r < sheet.rows.length; r += 1) {
@@ -270,13 +295,28 @@ export function findVarReferences(
 }
 
 /** Setea una celda creando columnas/filas faltantes con strings vacíos. */
+/** Columnas de texto que un formulario multilingüe declara por idioma (`label::Español (es)`). */
+const COLUMNAS_POR_IDIOMA = new Set(["label", "hint", "constraint_message", "required_message", "guidance_hint"]);
+
+/**
+ * La columna donde se escribe `columnName`. Si la hoja no tiene la columna sin idioma pero sí sus variantes por
+ * idioma, se escribe en la del español (o la primera), la misma que se lee con `rowToRecord`: crear una columna
+ * `label` aparte dejaba el texto viejo en la columna con idioma, que es la que usa la plataforma.
+ */
+export function columnaDeEscritura(sheet: Pick<XlsformEditorSheet, "columns">, columnName: string): string {
+  if (!COLUMNAS_POR_IDIOMA.has(columnName) || sheet.columns.includes(columnName)) return columnName;
+  const variantes = sheet.columns.filter((c) => c.toLowerCase().startsWith(`${columnName}::`));
+  if (!variantes.length) return columnName;
+  return [...variantes].sort(ordenDeIdiomas)[0]!;
+}
+
 export function setCell(
   sheet: XlsformEditorSheet,
   rowIndex: number,
   columnName: string,
   value: string,
 ): void {
-  const colIndex = ensureColumn(sheet, columnName);
+  const colIndex = ensureColumn(sheet, columnaDeEscritura(sheet, columnName));
   while (sheet.rows.length <= rowIndex) {
     sheet.rows.push(new Array(sheet.columns.length).fill(""));
   }
@@ -292,10 +332,17 @@ export function insertRecord(
   index: number,
   record: Record<string, string>,
 ): void {
-  Object.keys(record).forEach((key) => {
+  // Un texto sin idioma va a la columna con idioma de la hoja, salvo que el registro ya la traiga.
+  const destino: Record<string, string> = {};
+  Object.entries(record).forEach(([key, value]) => {
+    const columna = columnaDeEscritura(sheet, key);
+    if (columna !== key && columna in record) return;
+    destino[columna] = value;
+  });
+  Object.keys(destino).forEach((key) => {
     ensureColumn(sheet, key);
   });
-  const row = sheet.columns.map((column) => record[column] ?? "");
+  const row = sheet.columns.map((column) => destino[column] ?? "");
   sheet.rows.splice(index, 0, row);
 }
 

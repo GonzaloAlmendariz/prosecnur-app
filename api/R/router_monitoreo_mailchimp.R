@@ -49,7 +49,9 @@ monitoreo_mailchimp_estado <- function(sid) {
     return(c(base, list(publicos = list(), envios = list(), invalidos = list(total = 0L, por_actor = list(), filas = list()),
                         umbrales = .MCM_UMBRALES, avisos = list(.mcm_preparando_aviso))))
   }
-  c(base, monitoreo_mailchimp_modelo(snap, rollup))
+  # El grupo de control de Material se lee como segmento propio (collection_mail_reglas.R).
+  control <- collection_mail_reglas_tokens_control(session_get(sid))
+  c(base, monitoreo_mailchimp_modelo(snap, rollup, control_tokens = control))
 }
 
 monitoreo_mailchimp_audiencias <- function(sid) {

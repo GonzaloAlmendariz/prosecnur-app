@@ -115,6 +115,10 @@
 .xfe-sec-cab__conteo {
   flex: none; min-width: 18px; text-align: right; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); font-variant-numeric: tabular-nums;
 }
+.xfe-sec-vueltas {
+  flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--pulso-type-caption-size); color: var(--pulso-repeat-fg);
+}
 .xfe-sec-cond {
   display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px;
   background: color-mix(in srgb, var(--pulso-marca-cond) 14%, transparent);

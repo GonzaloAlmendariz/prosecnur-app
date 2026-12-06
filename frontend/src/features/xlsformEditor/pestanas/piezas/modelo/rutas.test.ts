@@ -26,4 +26,16 @@ describe("rutas con filtro de una repetición", () => {
     expect(texto).toBe("count(/data/miembros[edad_m < ${n_miembros}])");
     expect(deXlsform(texto, ctxC())).toEqual(n);
   });
+
+  it("incluye las secciones que contienen la repetición y la vuelve a leer", () => {
+    const ctx = { ...ctxC(), rutasRepeticion: { miembros: "Part1/miembros" } };
+    const n = menores({ k: "num", v: 18 });
+    const texto = aXlsform(n, ctx).texto;
+    expect(texto).toBe("count(/data/Part1/miembros[edad_m < 18])");
+    expect(deXlsform(texto, ctx)).toEqual(n);
+    const donde: Nodo = { k: "donde", pr: "edad_m", c: { k: "cmp", a: { k: "preg", id: "edad_m" }, op: ">=", b: { k: "num", v: 18 } } };
+    const t2 = aXlsform(donde, ctx).texto;
+    expect(t2).toBe("/data/Part1/miembros[edad_m >= 18]/edad_m");
+    expect(deXlsform(t2, ctx)).toEqual(donde);
+  });
 });

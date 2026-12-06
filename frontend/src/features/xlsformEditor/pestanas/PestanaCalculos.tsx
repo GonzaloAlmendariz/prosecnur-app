@@ -6,7 +6,10 @@ import { DONDE_SE_USA, indiceDeUsos } from "../logic/usos";
 import { leerRegla } from "../reglas/leerRegla";
 import { EditorFormula } from "./EditorFormula";
 import { stripMarkdown } from "../helpers/markdown";
-import type { BuilderStructure } from "../types";
+import type { BuilderStructure, XlsformEditorSheet } from "../types";
+import { CampoCodigo } from "../canvas/ficha/CampoCodigo";
+import { CampoTexto } from "../canvas/ficha/piezasFicha";
+import { etiquetaEscrita } from "../canvas/ficha/modeloFicha";
 import { PanelCard, QuestionToken, ReadsAs, TypeIcon } from "../kit";
 import { EditarEnConstructor } from "../shell/EditarEnConstructor";
 import { PestanaReglas, type ReglaListaGrupo } from "./PestanaReglas";
@@ -44,9 +47,11 @@ export type PestanaCalculosProps = {
   raizFormulario?: string | null;
   /** Vuelve a Restricciones con la pregunta desde la que se abrió este cálculo. */
   onIrCon?: (pestana: "restricciones", foco: string) => void;
+  /** Hoja survey: el código se renombra aquí contando sus referencias, como en la ficha (M6, capacitación 2026-12-03). */
+  survey?: XlsformEditorSheet | null;
 };
 
-export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onArmar, raizFormulario, onIrCon }: PestanaCalculosProps) {
+export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onArmar, raizFormulario, onIrCon, survey = null }: PestanaCalculosProps) {
   const opcionesDe = useCallback((listName: string) => catalogs.find((c) => c.listName === listName)?.items ?? [], [catalogs]);
   // Con la estructura el motor cita grupos y repeticiones por su etiqueta (indexed-repeat, sum, join).
   const scope = useMemo(() => enriquecerAlcance(scopeBase, structure), [scopeBase, structure]);
@@ -104,7 +109,10 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const [borrador, setBorrador] = useState<{ fila: number; texto: string } | null>(null);
   // Armador por piezas (2026-12-03): por defecto se arma con piezas; "Editar como texto" abre los editores de siempre.
   const [enTexto, setEnTexto] = useState(false);
-  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(conBorrador(actual)); setBorrador(null); setEnTexto(false); }
+  // D6 (capacitación 2026-12-03): con una intención elegida en el armador, su "Aplicar" es el único botón; la caja de
+  // la expresión con "Guardar fórmula" vuelve cuando no hay intención en curso.
+  const [armandoIntencion, setArmandoIntencion] = useState(false);
+  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(conBorrador(actual)); setBorrador(null); setEnTexto(false); setArmandoIntencion(false); }
   // "Abrir en Cálculos" desde una restricción deja dicho de dónde se vino: el botón vuelve a esa pregunta.
   const origen = useBorradores((s) => s.origen);
   const volverA = onIrCon && origen && actual && origen.calculo === actual.node.name ? origen : null;
@@ -172,6 +180,17 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
             <h2 className="xfp-encabezado__titulo">{actual.node.label ? <EtiquetaLegible texto={actual.node.label} etiquetaDe={etiquetaDe} /> : <code className="xfp-var is-codigo">{actual.node.name}</code>}</h2>
             <span className="xfp-encabezado__accion"><EditarEnConstructor onEditar={() => onEditar(actual.node.rowIndex)} que={`el cálculo ${actual.node.name}`} /></span>
           </div>
+          {actual.enPregunta ? null : (
+            // M6: el cálculo nuevo nace como calculo_N y sin etiqueta; se nombra aquí, sin pasar por el Constructor.
+            <PanelCard title="Etiqueta y código">
+              <div className="xfh-dos-campos">
+                <CampoTexto etiqueta="Etiqueta" valor={etiquetaEscrita(survey, actual.node)} placeholder="Opcional"
+                  onCambio={(v) => onCampo(actual.node.rowIndex, "label", v)} />
+                <CampoCodigo valor={actual.node.name} survey={survey}
+                  onCambio={(v) => { onCampo(actual.node.rowIndex, "name", v); onSeleccionar(v); }} />
+              </div>
+            </PanelCard>
+          )}
           <PanelCard
             title="Fórmula"
             meta={<EstadoChip label={actual.vacio ? "vacía" : lectura?.tecnica ? "sin traducir" : "vigente"} tone={actual.vacio ? "neutral" : lectura?.tecnica ? "warn" : "success"} />}
@@ -220,6 +239,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                 vueltaPropia={repeticionDirecta(actual.node, structure)}
                 inicial={actual.vacio ? null : intencionGuardada}
                 onBorrador={alArmar}
+                onIntencion={setArmandoIntencion}
                 onAplicar={(f, aux) => {
                   const motivo = onArmar(actual.node.rowIndex, f, aux);
                   if (!motivo) { setBorrador(null); setEditando(false); }
@@ -233,14 +253,14 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                 onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
               />
             ) : null}
-            <EditorFormula
+            {armandoIntencion && (actual.vacio || (editando && intencionGuardada)) && onArmar ? null : <EditorFormula
               key={actual.node.rowIndex}
               valor={guardada}
               texto={texto}
               campoRef={campoRef}
               onTexto={(t) => setBorrador({ fila: clave, texto: t })}
               onGuardar={(v) => { onCampo(actual.node.rowIndex, "calculation", v); setBorrador(null); setEditando(false); }}
-            />
+            />}
                 </>}
               />
             ) : null}
@@ -315,7 +335,7 @@ function CalculosVacio() {
       <PanelCard title="Qué es un cálculo" flush>
         <ReadsAs label="Qué hace">Se obtiene de otras respuestas, no se pregunta. Queda como columna en la base y puede decidir qué preguntas aparecen.</ReadsAs>
         <ReadsAs label="En XLSForm">Una fila de tipo <span className="xfk-mono">calculate</span> con su fórmula en la columna <span className="xfk-mono">calculation</span>.</ReadsAs>
-        <ReadsAs label="Cómo crearlo">Con Nuevo cálculo, en la lista de la izquierda: queda al final del formulario y se abre aquí para escribir su fórmula. En el Constructor puedes ubicarlo donde lo necesites.</ReadsAs>
+        <ReadsAs label="Cómo crearlo">Con Nuevo cálculo, en la lista de la izquierda: queda al final del formulario y se abre aquí para ponerle código, etiqueta y fórmula. En el Constructor puedes ubicarlo donde lo necesites.</ReadsAs>
       </PanelCard>
       <PanelCard title="Cálculos frecuentes en encuestas" meta="ejemplos" fill flush>
         <ul className="xfp-ejemplos">

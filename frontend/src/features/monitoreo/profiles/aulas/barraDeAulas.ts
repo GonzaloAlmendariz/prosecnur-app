@@ -1,6 +1,8 @@
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import type { BarraDelModo } from "../../shell/BarraDelModo";
 import { corteCorto, estadoDelModo } from "../../core/barraComun";
+import type { MetricaDeSeccion } from "../../shell/metricaDeSeccion";
+import type { MonitoreoAulasDashboard } from "../../../../api/monitoreo";
 
 /**
  * L38 · Cursos-horario entra a la barra común con un solo «Actualizar ▾», como
@@ -26,7 +28,8 @@ export function construirBarraDeAulas({
   onRecalcular,
   onReleerAvance,
 }: {
-  registros: number;
+  /** `null` mientras no llega el estado: la barra dice «—», no «0». */
+  registros: number | null;
   syncedAt: string;
   generationStatus: string;
   pendienteDeRecalcular: boolean;
@@ -68,4 +71,43 @@ export function construirBarraDeAulas({
       },
     ],
   };
+}
+
+type InsigniasDeAulas = Partial<Record<"control" | "avance", MetricaDeSeccion>>;
+
+function numero(v: unknown): number | null {
+  const x = typeof v === "number" ? v : Number(v);
+  return v == null || v === "" || !Number.isFinite(x) ? null : x;
+}
+
+/**
+ * Insignias de las píldoras (G1 y P9 de `docs/qa/revamp-monitoreo/aulas.md`),
+ * con la misma regla que Telefónico y Territorial: Control cuenta los
+ * titulares por resolver (`refuerzos.diseno.sin_resolver`, la cifra de
+ * Control › Brechas) y Avance publica las efectivas que cuentan contra la
+ * muestra con su base, la misma cifra que el anillo de Avance › Resumen.
+ * Un dato que el tablero no trae no pone insignia: nunca un 0 inventado.
+ */
+export function insigniasDeAulas(dashboard: MonitoreoAulasDashboard | null): InsigniasDeAulas {
+  const insignias: InsigniasDeAulas = {};
+  if (!dashboard) return insignias;
+  const diseno = (dashboard.refuerzos as { diseno?: { sin_resolver?: unknown } } | null | undefined)?.diseno;
+  const porResolver = numero(diseno?.sin_resolver);
+  if (porResolver != null && porResolver > 0) {
+    insignias.control = {
+      valor: formatoConteo(porResolver),
+      lectura: porResolver === 1 ? "1 titular por resolver" : `${formatoConteo(porResolver)} titulares por resolver`,
+    };
+  }
+  const total = dashboard.avance_cuota?.total as { respuestas_validas?: unknown; cuota?: unknown } | undefined;
+  const cuentan = numero(total?.respuestas_validas);
+  const muestra = numero(total?.cuota);
+  if (cuentan != null && muestra != null && muestra > 0) {
+    insignias.avance = {
+      valor: `${formatoConteo(Math.round((cuentan * 100) / muestra))} %`,
+      base: `${formatoConteo(cuentan)}/${formatoConteo(muestra)}`,
+      lectura: `${formatoConteo(cuentan)} efectivas que cuentan de una muestra de ${formatoConteo(muestra)}`,
+    };
+  }
+  return insignias;
 }

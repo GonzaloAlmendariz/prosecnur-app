@@ -274,3 +274,19 @@ describe("vista de Avance › Correo", () => {
     expect(html).toContain("Ver por público");
   });
 });
+
+describe("Avance › Correo › Grupo de control", () => {
+  const vista = (control: unknown) => {
+    const estado = normalizeMonitoreoMailchimpEstado({ ...CONTRATO, publicos: [{ ...CONTRATO.publicos[0], control }] });
+    return estado.publicos;
+  };
+
+  it("el normalizador lee el segmento y lo deja en null sin grupo", () => {
+    expect(vista(null)[0].control).toBeNull();
+    expect(vista({})[0].control).toBeNull();
+    const c = vista({ universo: 4560, efectivas: 410, tasa: 0.0899, resto_universo: 18260, resto_efectivas: 2710, resto_tasa: 0.1484 })[0].control;
+    expect(c?.universo).toBe(4560);
+    expect(c?.resto_tasa).toBeCloseTo(0.1484);
+  });
+});
+

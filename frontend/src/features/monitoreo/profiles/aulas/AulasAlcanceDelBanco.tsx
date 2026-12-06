@@ -97,7 +97,7 @@ export function AulasAlcanceDelBanco({ banco, control, quotas, agenda, partes }:
       </p>
       <p className="aulas-cadenas-lectura">
         Vaciarlo entero rinde <strong>{fmt(r.rinde)}</strong> encuestas
-        {" "}—entre {fmt(r.bajo)} y {fmt(r.alto)}— y cuando se acabe la agenda
+        {" "}(entre {fmt(r.bajo)} y {fmt(r.alto)}) y, cuando se acabe la agenda,
         faltarán <strong>{fmt(r.falta)}</strong>
       </p>
       <p className="mon-profile-muted aulas-alcance-base">
@@ -114,9 +114,8 @@ export function AulasAlcanceDelBanco({ banco, control, quotas, agenda, partes }:
         Con lo que la Base de control da por enviado en los cursos-horario aplicados:{" "}
         <strong>{pct(r.tasa.tasa)}</strong> de su población elegible, medida en{" "}
         {fmt(r.tasa.aulas)} aulas. No es la efectiva de plataforma, que es la que
-        define el cumplimiento del estudio. La banda es la variación de un curso-horario a otro, que es
-        alta —{fmt(Math.round(r.tasa.sd * 100))} puntos—, así que una cifra sola
-        prometería una precisión que no hay.
+        define el cumplimiento del estudio. El rango refleja la variación entre cursos-horario
+        ({fmt(Math.round(r.tasa.sd * 100))} puntos).
         {r.caida > 0 ? (
           <>
             {" "}Y descontando el <strong>{pct(r.caida)}</strong>{" "}

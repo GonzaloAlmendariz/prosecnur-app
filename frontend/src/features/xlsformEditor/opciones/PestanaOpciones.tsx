@@ -94,6 +94,22 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
     onWorkbookChange(r.workbook);
     setEnfocar({ rowIndex: r.rowIndex, campo: "etiqueta" });
   };
+  // Enter en una opción (M5): la siguiente toma el foco; en la última se agrega otra. La opción nueva se crea después
+  // del render en que llega el texto guardado al salir del campo, para no escribir sobre el libro anterior.
+  const [agregarTras, setAgregarTras] = useState<string | null>(null);
+  useEffect(() => {
+    if (!agregarTras) return;
+    setAgregarTras(null);
+    agregar(agregarTras);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- corre una vez por pedido, con el libro ya actualizado
+  }, [agregarTras]);
+  const siguiente = (rowIndex: number) => {
+    if (!actual) return;
+    const i = actual.items.findIndex((it) => it.rowIndex === rowIndex);
+    const vecina = i >= 0 ? actual.items[i + 1] : undefined;
+    if (vecina) setEnfocar({ rowIndex: vecina.rowIndex, campo: "etiqueta" });
+    else setAgregarTras(actual.listName);
+  };
   const crear = () => {
     const r = crearLista(workbook, p.catalogs.map((c) => c.listName));
     onWorkbookChange(r.workbook);
@@ -191,6 +207,7 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
               usos={usosLista[actual.listName] ?? 0}
               onRename={p.onRename}
               onAgregar={agregar}
+              onSiguiente={siguiente}
               onCambio={p.onChoiceChange}
               onQuitar={p.onChoiceRemove}
               onMover={(_l, desde, hacia) => mover(desde, hacia, false)}
@@ -200,7 +217,7 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
               anuncio={anuncio}
               onBorrarLista={p.onDeleteCatalog}
               extras={{
-                columnas: columnasExtra(p.workbook.choices, actual.listName),
+                columnas: columnasExtra(p.workbook.choices, actual.listName, p.workbook.survey),
                 valor: (fila, col) => valorExtra(p.workbook.choices, fila, col),
                 onCambio: (fila, col, v) => p.onWorkbookChange(conValorExtra(p.workbook, fila, col, v)),
               }}

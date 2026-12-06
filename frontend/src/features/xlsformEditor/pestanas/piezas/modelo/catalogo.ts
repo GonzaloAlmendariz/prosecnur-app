@@ -53,8 +53,8 @@ const FILAS: Record<ClavePieza, Fila> = {
   esOpcion: ["c", "opciones", ["@p1", "%es", "@ops"], RC],
   contarEn: ["v", "opciones", ["cuántas de", "@ps", "tienen", "@ops"], NINGUNO],
   promedio: ["v", "operar", [], C, { eqv: true }],
-  sumaDe: ["v", "operar", [], C, { lista: true }],
-  promedioDe: ["v", "operar", [], C, { lista: true }],
+  sumaDe: ["v", "operar", [], C, { lista: true, frase: { cabecera: "la suma de", con: "más" } }],
+  promedioDe: ["v", "operar", [], C, { lista: true, frase: { cabecera: "el promedio de", con: "y" } }],
   cuentaDonde: ["v", "repeticion", ["en cuántas vueltas de", "@rep", "se cumple que", "?c"], C],
   minutos: ["v", "fecha", ["los minutos entre", "$a", "y", "$b"], C],
   sumaP: ["v", "operar", [], C, { eqv: true }],
@@ -77,6 +77,19 @@ const FILAS: Record<ClavePieza, Fila> = {
   incluye: ["c", "opciones", ["la respuesta incluye", "@opcion"], R],
   unir: ["v", "texto", ["unir", "$a", "con", "$b"], C],
   largo: ["v", "texto", ["cuántos caracteres tiene", "$a"], RC],
+  parte: ["v", "texto", ["los caracteres del", "$lo", "al", "$hi", "de", "$a"], C],
+  fechaHora: ["v", "fecha", ["$a", "como fecha y hora"], C],
+  fechaHoraComo: ["v", "fecha", ["$a", "con fecha y hora escrita como", "@ff"], C],
+  unica: ["c", "repeticion", ["la respuesta no se repite en otra vuelta"], R],
+  haceDias: ["v", "fecha", ["hoy menos", "#n", "días"], RC],
+  contiene: ["c", "texto", ["$a", "contiene", "$b"], RC],
+  empiezaCon: ["c", "texto", ["$a", "empieza con", "$b"], RC],
+  mayorDe: ["v", "operar", [], C, { lista: true, frase: { cabecera: "el mayor de", con: "y" } }],
+  menorDe: ["v", "operar", [], C, { lista: true, frase: { cabecera: "el menor de", con: "y" } }],
+  maxVueltas: ["c", "repeticion", ["como máximo", "#n", "vueltas cumplen que", "?c"], R],
+  sumaDonde: ["v", "repeticion", ["la suma de", "@pr", "en las vueltas en que", "?c"], C],
+  mayorDonde: ["v", "repeticion", ["el mayor valor de", "@pr", "en las vueltas en que", "?c"], C],
+  menorDonde: ["v", "repeticion", ["el menor valor de", "@pr", "en las vueltas en que", "?c"], C],
 };
 
 /** Nombre corto en la paleta (`CORTO` del prototipo). */
@@ -100,6 +113,12 @@ const NOMBRE: Record<ClavePieza, string> = {
   sumaIgual: "es igual a la suma de", equivale: "el puntaje de una respuesta",
   esOpcion: "una pregunta es o incluye tal opción", contarEn: "cuántas preguntas tienen tal opción",
   promedio: "el promedio con equivalencias", sumaP: "la suma con equivalencias", preg: "otra pregunta",
+  parte: "una parte de un texto", fechaHora: "como fecha y hora", fechaHoraComo: "una fecha y hora escrita como",
+  unica: "no se repite en otra vuelta",
+  haceDias: "hoy menos N días", contiene: "contiene", empiezaCon: "empieza con",
+  mayorDe: "el mayor de varios valores", menorDe: "el menor de varios valores",
+  maxVueltas: "como máximo N vueltas cumplen", sumaDonde: "la suma en las vueltas que cumplen",
+  mayorDonde: "el mayor valor en las vueltas que cumplen", menorDonde: "el menor valor en las vueltas que cumplen",
 };
 
 /** Palabras del oficio para el buscador (`SIN` del prototipo). */
@@ -126,6 +145,17 @@ const SINONIMOS: Partial<Record<ClavePieza, string>> = {
   sumaIgual: "suma total igual partes hombres mujeres cuadre", equivale: "equivale recodificar puntaje categoría valor",
   esOpcion: "opción categoría respondió es igual acuerdo", contarEn: "contar cuántas veces acuerdo escala categoría",
   promedio: "promedio media puntaje índice escala", sumaP: "suma puntaje total escala índice",
+  parte: "substr parte recortar extraer primeros últimos caracteres subcadena código",
+  fechaHora: "date-time convertir fecha hora número días",
+  fechaHoraComo: "format-date-time formato fecha hora minutos segundos",
+  unica: "único única repetir repetida duplicado vueltas miembros jefe distinto",
+  haceDias: "días atrás antes hace pasado reciente últimos fecha límite",
+  contiene: "contiene incluye texto palabra espacio contains",
+  empiezaCon: "empieza comienza inicia prefijo starts-with celular 9",
+  mayorDe: "mayor máximo max varios valores", menorDe: "menor mínimo min varios valores",
+  maxVueltas: "como máximo un solo jefe vueltas miembros cuántos cumplen límite",
+  sumaDonde: "suma total vueltas filtrar donde cumplen ingreso miembros",
+  mayorDonde: "mayor máximo max vueltas donde cumplen", menorDonde: "menor mínimo min vueltas donde cumplen",
 };
 
 export const PIEZAS: Record<ClavePieza, SpecPieza> = Object.fromEntries(
@@ -161,6 +191,7 @@ export const AOPS: [OpAritmetica, string][] = [
 ];
 export const FFECHA: [string, string][] = [
   ["%d/%m/%Y", "día/mes/año"], ["%Y", "año"], ["%m", "mes"], ["%d", "día"], ["%H:%M", "hora"],
+  ["%d/%m/%Y %H:%M", "día/mes/año y hora"],
 ];
 
 /** Clase de una parte de "tiene la forma": rótulo y fragmento de la expresión regular. */
@@ -171,13 +202,20 @@ export const CLASES: Record<ClaseParte, { rotulo: string; re: string | null }> =
   minus: { rotulo: "letras minúsculas", re: "[a-z]" },
   letra: { rotulo: "letras", re: "[A-Za-zÁÉÍÓÚáéíóúÑñ]" },
   espacio: { rotulo: "letras o espacios", re: "[A-Za-zÁÉÍÓÚáéíóúÑñ ]" },
+  sinEspacio: { rotulo: "caracteres sin espacios", re: "[^ ]" },
   fijo: { rotulo: "el texto", re: null },
   correo: { rotulo: "un correo completo", re: null },
 };
+/**
+ * Otras formas de escribir una clase que la regla abierta puede traer (`\d` por `[0-9]`, `\S` por un carácter que no
+ * es espacio). Se leen como esa clase y se vuelven a escribir igual mientras la parte siga siendo de esa clase.
+ */
+export const ALIAS_CLASE: Record<string, ClaseParte> = { "\\d": "dig", "\\S": "sinEspacio" };
+
 export const FRAG_CORREO = "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}";
 
 /** Piezas que no llevan nada adentro: en la lectura no se ponen entre paréntesis. */
-export const HOJAS = new Set<ClavePieza>(["resp", "preg", "num", "txt", "hoy", "anio", "ahora", "azar", "uuid"]);
+export const HOJAS = new Set<ClavePieza>(["resp", "preg", "num", "txt", "hoy", "anio", "ahora", "azar", "uuid", "haceDias"]);
 
 /** Grupos de la paleta por modo y, en Restricciones, por tipo de la pregunta (`renderPaleta` del prototipo). */
 export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; titulo: string; piezas: ClavePieza[] }[] {
@@ -203,8 +241,10 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
       ["opciones", ["incluye", "sola", "max", "min", "exacto"]],
       ["unir", ["o", "y", "no"]],
       ["valor", ["resp", "num", "txt"]],
-      ["fecha", ["hoy", "anio", "dias"]],
-      ["texto", ["largo"]],
+      ["fecha", ["hoy", "anio", "dias", "haceDias"]],
+      ["texto", ["largo", "contiene", "empiezaCon"]],
+      // Solo en una pregunta que vive directamente en una repetición (decisión de Gonzalo, 2026-12-06).
+      ["repeticion", ctx.actual.repeticion ? ["unica", "maxVueltas"] : []],
     ];
     if (tipo !== "select_multiple") grupos = grupos.filter(([g]) => g !== "opciones");
     // "Tiene la forma" y "cuántos caracteres tiene" miden un texto: en el corpus de referencia (`e13`) solo aparecen
@@ -217,7 +257,7 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
     // Se ofrecen por los tipos donde caben, no se quitan de los que sobran: con una lista de exclusión, un tipo que
     // no estaba en ella (una nota, un código de barras, un punto GPS, una opción de archivo) recibía "hoy".
     const fuera = new Set<ClavePieza>([
-      ...(!TIPOS_CON_DIA.has(tipo) ? (["hoy", "dias"] as const) : []),
+      ...(!TIPOS_CON_DIA.has(tipo) ? (["hoy", "dias", "haceDias"] as const) : []),
       ...(!TIPOS_NUMERO.has(tipo) ? (["anio"] as const) : []),
       ...(TIPOS_FECHA.has(tipo) || TIPOS_NUMERO.has(tipo) ? (["txt"] as const) : []),
       ...(tipo === "time" ? (["num"] as const) : []),
@@ -226,12 +266,12 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
   } else {
     grupos = [
       ["decidir", ["si", "cmp", "o", "y", "no"]],
-      ["operar", ["sumaDe", "promedioDe", "promedio", "sumaP", "arit", "redondear", "entero", "primero", "comoNumero", "unaVez", "azar"]],
+      ["operar", ["sumaDe", "promedioDe", "mayorDe", "menorDe", "promedio", "sumaP", "arit", "redondear", "entero", "primero", "comoNumero", "unaVez", "azar"]],
       ["valor", ["num", "txt"]],
       ["opciones", ["esOpcion", "equivale", "contar", "opcionN", "textoOp"]],
-      ["repeticion", ["vuelta", "sumaV", "cuantasV", "cuentaDonde", "mayorV", "menorV", "enVuelta", "donde", "juntarV"]],
-      ["fecha", ["hoy", "ahora", "edad", "dias", "minutos", "fechaComo"]],
-      ["texto", ["unir", "largo", "uuid", "tabla"]],
+      ["repeticion", ["vuelta", "sumaV", "cuantasV", "cuentaDonde", "mayorV", "menorV", "enVuelta", "donde", "juntarV", "sumaDonde", "mayorDonde", "menorDonde"]],
+      ["fecha", ["hoy", "haceDias", "ahora", "edad", "dias", "minutos", "fechaComo", "fechaHoraComo", "fechaHora"]],
+      ["texto", ["unir", "largo", "parte", "contiene", "empiezaCon", "uuid", "tabla"]],
     ];
   }
   // Un valor suelto solo sirve si alguna condición lo recibe: una de la paleta que compara dos valores ("está entre",

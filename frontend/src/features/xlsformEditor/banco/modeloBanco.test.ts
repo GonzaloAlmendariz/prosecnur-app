@@ -17,7 +17,12 @@ const T: FilaTerritorio[] = [
   { ubigeo: "150201", departamento: "Lima", provincia: "Barranca", distrito: "Barranca" },
   { ubigeo: "120206", departamento: "Junin", provincia: "Concepcion", distrito: "Comas" },
 ];
-const DATOS: DatosBanco = { territorio: T, paises: [{ alfa3: "PER", alfa2: "PE", nombre: "Perú" }, { alfa3: "BOL", alfa2: "BO", nombre: "Bolivia" }] };
+const DATOS: DatosBanco = { territorio: T, paises: [
+  { alfa3: "PER", alfa2: "PE", nombre: "Perú", region: "Américas" },
+  { alfa3: "BOL", alfa2: "BO", nombre: "Bolivia", region: "Américas" },
+  { alfa3: "ESP", alfa2: "ES", nombre: "España", region: "Europa" },
+  { alfa3: "ATA", alfa2: "AQ", nombre: "Antártida", region: "" },
+] };
 
 const wb = (survey: string[][] = [["select_one", "p1", "¿Dónde vive?"]], choices: string[][] = []): XlsformEditorWorkbook => ({
   survey: { columns: ["type", "name", "label"], rows: survey },
@@ -152,5 +157,31 @@ describe("columnas de filtro ya escritas con otra capitalización", () => {
     expect(celda(r.workbook, lima, "Departamento")).toBe("15");
     const iF = r.workbook.survey.columns.indexOf("choice_filter");
     expect(r.workbook.survey.rows[1]![iF]).toBe("Departamento = ${p1}");
+  });
+});
+
+describe("cascadas nuevas del banco (B7)", () => {
+  it("región y país: las regiones de M49 y los países con su región; sin región no entra", () => {
+    const [reg, pais] = listasDeEntrada("cascada_paises", DATOS)!;
+    expect(reg!.opciones.map((o) => `${o.codigo}=${o.etiqueta}`)).toEqual(["americas=Américas", "europa=Europa"]);
+    expect(pais!.opciones.map((o) => `${o.codigo}:${o.extras?.region}`)).toEqual(["PER:americas", "BOL:americas", "ESP:europa"]);
+  });
+
+  it("en una pregunta, la región queda arriba y País debajo, filtrado por la región", () => {
+    const r = usarEnPregunta(wb([["select_one", "p1", "¿De dónde es?"]]), 0, "cascada_paises", DATOS)!;
+    expect(r.insertadas).toEqual(["pais"]);
+    const s = parseBuilderStructure(r.workbook.survey);
+    const pais = s.outline.find((n) => n.name === "pais")!;
+    expect(pais.choiceFilter).toBe("region = ${p1}");
+    const visibles = opcionesVisiblesEnPrueba(filtrosDePrueba(s, r.workbook.choices), r.workbook.choices, { p1: "europa" }).get(pais.rowIndex);
+    expect(visibles ? [...visibles] : null).toEqual(["ESP"]);
+  });
+
+  it("provincia y distrito de Lima: solo el departamento de Lima, sin Callao", () => {
+    const [prov, dist] = listasDeEntrada("cascada_lima", DATOS)!;
+    expect(prov!.opciones.map((o) => o.codigo)).toEqual(["1501", "1502"]);
+    expect(dist!.opciones.map((o) => `${o.codigo}:${o.extras?.provincia}`)).toEqual(["150101:1501", "150110:1501", "150201:1502"]);
+    const r = usarEnPregunta(wb(), 0, "cascada_lima", DATOS)!;
+    expect(r.insertadas).toEqual(["distrito"]);
   });
 });

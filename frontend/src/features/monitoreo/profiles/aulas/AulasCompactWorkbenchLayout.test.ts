@@ -178,8 +178,10 @@ describe("Aulas: workbench compacto sin fila fantasma", () => {
     expect(aulasPage).toContain('data-qa-geometry-group="monitoring-aulas-handoff"');
   });
 
-  test("reserva el diagrama general para Fuentes y entrega las demás secciones a sus datos", () => {
-    expect(aulasPage).toMatch(/seccionActiva\s*===\s*"fuentes"\s*\?\s*\(\s*<AulasApplicationFlow/);
+  test("reserva el diagrama general para Insumos › Fuentes y entrega las demás pestañas a sus datos", () => {
+    // Reglas comparte la sección interna «fuentes»: el diagrama va sólo en la
+    // pestaña pública Fuentes.
+    expect(aulasPage).toMatch(/seccionActiva\s*===\s*"fuentes"\s*&&\s*direccion\.pestana\s*===\s*"fuentes"\s*\?\s*\(\s*<AulasApplicationFlow/);
     // La clase la aplica ahora el chrome compartido por `contentClassName`: el
     // mecanismo cambió al mover las pestañas al rail lateral, la intención no
     // —el modificador sigue siendo exclusivo de Fuentes—.

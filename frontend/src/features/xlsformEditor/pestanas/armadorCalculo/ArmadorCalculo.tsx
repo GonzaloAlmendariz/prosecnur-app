@@ -9,6 +9,7 @@ import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { SelectorPregunta, type OpcionPregunta } from "../../kit/SelectorPregunta";
 import { stripMarkdown } from "../../helpers/markdown";
+import { esMetadato } from "../../kit/tiposPregunta";
 import type { LogicScope } from "../../logic/builderTypes";
 import {
   aFormula,
@@ -73,9 +74,11 @@ type Props = {
   vueltaPropia?: string | null;
   /** Escribe la fórmula y sus filas auxiliares; devuelve el motivo si no se pudo. */
   onAplicar: (formula: string, auxiliares: { name: string; calculation: string }[]) => string | null;
+  /** Avisa si hay una intención elegida: mientras tanto la pestaña esconde su caja de expresión (D6). */
+  onIntencion?: (activa: boolean) => void;
 };
 
-export function ArmadorCalculo({ scope, nombre, inicial, vueltaPropia = null, onBorrador, onAplicar }: Props) {
+export function ArmadorCalculo({ scope, nombre, inicial, vueltaPropia = null, onBorrador, onAplicar, onIntencion }: Props) {
   const tituloId = useId();
   // Una fórmula leída (sum, max, min) no trae la repetición de su pregunta: se completa desde el alcance.
   const [intencion, setIntencion] = useState<Intencion | null>(() =>
@@ -86,10 +89,11 @@ export function ArmadorCalculo({ scope, nombre, inicial, vueltaPropia = null, on
   const formula = intencion ? aFormula(intencion) : null;
   const falta = intencion ? faltantes(intencion) : [];
   useEffect(() => { onBorrador(formula); }, [formula, onBorrador]);
+  const activa = intencion !== null;
+  useEffect(() => { onIntencion?.(activa); }, [activa, onIntencion]);
 
-  const preguntas: OpcionPregunta[] = scope.variables
-    .filter((v) => v.name !== nombre)
-    .map((v, i) => ({ valor: v.name, numero: String(i + 1), texto: stripMarkdown(v.label || v.name), baseType: v.baseType }));
+  const preguntas: OpcionPregunta[] = numerarComoLaFicha(scope.variables.filter((v) => v.name !== nombre))
+    .map(({ v, numero }) => ({ valor: v.name, numero, texto: stripMarkdown(v.label || v.name), baseType: v.baseType }));
   const variable = (n: string) => scope.variables.find((v) => v.name === n);
   const elegir = (tipo: TipoIntencion) => {
     const nueva = intencionVacia(tipo);
@@ -410,4 +414,15 @@ function FraseUnir({ i, preguntas, onCambio }: { i: Extract<Intencion, { tipo: "
       <Agregar onAgregar={() => onCambio({ ...i, partes: [...i.partes, { tipo: "texto", valor: "" }] })}>Agregar otra parte</Agregar>
     </>
   );
+}
+
+/** M7 (capacitación 2026-12-03): el selector numeraba inicio y fin ("1 start", "7 end") y la ficha solo las preguntas,
+ *  así que "Pregunta 5" era la 6 del selector. Ahora cuenta como la ficha: los datos automáticos, los cálculos y las
+ *  notas van sin número. */
+export function numerarComoLaFicha<T extends { baseType: string }>(variables: readonly T[]): { v: T; numero: string }[] {
+  let n = 0;
+  return variables.map((v) => {
+    const sinNumero = esMetadato(v.baseType) || v.baseType === "calculate" || v.baseType === "note";
+    return { v, numero: sinNumero ? "" : String(++n) };
+  });
 }

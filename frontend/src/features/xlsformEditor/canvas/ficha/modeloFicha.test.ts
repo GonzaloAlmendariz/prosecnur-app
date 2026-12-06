@@ -10,7 +10,7 @@ describe("apariencia en la plataforma", () => {
     expect(aparienciasDe("select_multiple")?.map((o) => o.valor)).toEqual(["", "minimal", "columns-pack", "autocomplete", "label", "list-nolabel"]);
     expect(aparienciasDe("integer")?.map((o) => o.valor)).toEqual(["", "thousands-sep"]);
     expect(aparienciasDe("geopoint")?.map((o) => o.valor)).toEqual(["", "placement-map"]);
-    expect(aparienciasDe("begin_repeat")?.length).toBe(2);
+    expect(aparienciasDe("begin_repeat")?.length).toBe(3);
     expect(aparienciasDe("note")).toBeNull();
   });
   test("reconoce variantes importadas", () => {

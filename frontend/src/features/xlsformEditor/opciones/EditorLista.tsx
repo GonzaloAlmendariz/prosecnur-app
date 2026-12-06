@@ -16,6 +16,8 @@ export type EditorListaProps = {
   usos: number;
   onRename: (actual: string, nuevo: string) => void;
   onAgregar: (listName: string) => void;
+  /** Enter en una opción: pasa a la siguiente o, si es la última, agrega una (M5). */
+  onSiguiente?: (rowIndex: number) => void;
   onCambio: (rowIndex: number, next: { label: string; name: string }) => void;
   onQuitar: (rowIndex: number) => void;
   onMover: (listName: string, desde: number, hacia: number) => void;
@@ -33,7 +35,7 @@ export type EditorListaProps = {
   extras?: { columnas: string[]; valor: (rowIndex: number, columna: string) => string; onCambio: (rowIndex: number, columna: string, valor: string) => void };
 };
 
-export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuitar, onMover, onBorrarLista, origen: origenProp, onMoverTecla, enfocar, onEnfocado, anuncio, extras }: EditorListaProps) {
+export function EditorLista({ lista, usos, onRename, onAgregar, onSiguiente, onCambio, onQuitar, onMover, onBorrarLista, origen: origenProp, onMoverTecla, enfocar, onEnfocado, anuncio, extras }: EditorListaProps) {
   const columnasExtra = extras?.columnas ?? [];
   // Sin la estructura, el código de la lista basta para saber que sale de una respuesta (`${x}`), aunque se cite por código.
   const origen = lista.items.length === 0 ? origenProp ?? origenDeLista(lista.listName, null) : null;
@@ -115,6 +117,7 @@ export function EditorLista({ lista, usos, onRename, onAgregar, onCambio, onQuit
                 {visibles.map((op) => (
                   <OpcionFila key={op.rowIndex} opcion={op} recienAgregada={recientes.has(String(op.rowIndex))} posicion={lista.items.indexOf(op) + 1}
                     onCambio={(v) => onCambio(op.rowIndex, v)} onQuitar={() => onQuitar(op.rowIndex)}
+                    onSiguiente={onSiguiente && !busca ? () => onSiguiente(op.rowIndex) : undefined}
                     onMoverTecla={onMoverTecla ? (d) => onMoverTecla(op.rowIndex, d) : undefined}
                     enfocar={enfocar?.rowIndex === op.rowIndex ? enfocar.campo : null} onEnfocado={onEnfocado}
                     extras={extras ? columnasExtra.map((c) => ({ columna: c, valor: extras.valor(op.rowIndex, c) })) : undefined}

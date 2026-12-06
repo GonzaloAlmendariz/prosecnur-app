@@ -37,13 +37,18 @@ export type ClavePieza =
   | "si" | "arit" | "redondear" | "primero" | "entero" | "comoNumero" | "unaVez"
   | "sumaDe" | "promedioDe" | "promedio" | "sumaP" | "equivale" | "contar" | "contarEn" | "opcionN" | "textoOp"
   | "sumaV" | "cuantasV" | "cuentaDonde" | "mayorV" | "menorV" | "enVuelta" | "donde" | "juntarV"
-  | "edad" | "dias" | "minutos" | "fechaComo" | "unir" | "largo" | "tabla";
+  | "edad" | "dias" | "minutos" | "fechaComo" | "unir" | "largo" | "tabla"
+  // agregadas el 2026-12-06 (capacitación): substr, date-time, format-date-time y valor único entre vueltas
+  | "parte" | "fechaHora" | "fechaHoraComo" | "unica"
+  // agregadas el 2026-12-06 (inventario del editor): hace N días, contiene, empieza con, el mayor y el menor de varios
+  // valores, como máximo N vueltas cumplen, y la suma, el mayor y el menor de las vueltas que cumplen
+  | "haceDias" | "contiene" | "empiezaCon" | "mayorDe" | "menorDe" | "maxVueltas" | "sumaDonde" | "mayorDonde" | "menorDonde";
 
 /** Operación de "operar dos valores". */
 export type OpAritmetica = "+" | "-" | "*" | "div" | "mod";
 
 /** Una parte de "tiene la forma": cuántos caracteres de una clase, o un texto fijo. */
-export type ClaseParte = "dig" | "dig19" | "mayus" | "minus" | "letra" | "espacio" | "fijo" | "correo";
+export type ClaseParte = "dig" | "dig19" | "mayus" | "minus" | "letra" | "espacio" | "sinEspacio" | "fijo" | "correo";
 export type ParteFormato = {
   cl: ClaseParte;
   /** Cantidad (o mínimo con `q: "min"`, o desde con `q: "entre"`). */
@@ -159,6 +164,11 @@ export type ContextoArmador = {
    * hoja settings; sin ella, "data", la raíz por defecto de pyxform y Kobo. Agregado el 2026-12-03 al integrar.
    */
   raiz?: string;
+  /**
+   * Camino de cada repetición desde la raíz, con los grupos y repeticiones que la contienen (`Part1/miembros`). Sin
+   * entrada, la repetición cuelga de la raíz. Kobo resuelve `/raiz/miembros[...]` solo si el camino está completo.
+   */
+  rutasRepeticion?: Record<string, string>;
 };
 
 /** Especificación de una pieza (el `P` del prototipo). */
@@ -179,6 +189,8 @@ export type SpecPieza = {
   casos?: boolean;
   eqv?: boolean;
   lista?: boolean;
+  /** En una pieza con `lista`: lo que se lee antes de las filas ("la suma de") y entre una fila y otra ("más"). */
+  frase?: { cabecera: string; con: string };
   /** En qué modo aparece en la paleta. */
   modos: ModoArmador[];
 };

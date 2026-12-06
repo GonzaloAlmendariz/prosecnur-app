@@ -25,6 +25,7 @@ import {
   PAPER_COLUMNS,
 } from "../types";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
+import { otrasHojas } from "../../../api/multiIntegrado";
 import {
   apiXlsformEditorStateClear,
   apiXlsformEditorStateSave,
@@ -1041,6 +1042,7 @@ function normalizeWorkbookSnapshot(value: unknown): XlsformEditorWorkbook | null
     // Hojas de ODK que se conservan tal cual (2026-12-02); si no vienen, no se inventan.
     ...conservada("external_choices", v.external_choices),
     ...conservada("entities", v.entities),
+    ...(otrasHojas(v.otras_hojas).length ? { otras_hojas: otrasHojas(v.otras_hojas) } : {}),
     surveyMonkeyLogic: cloneSurveyMonkeyLogic(v.surveyMonkeyLogic),
   };
 }
