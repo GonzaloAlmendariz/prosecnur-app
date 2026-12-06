@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Inbox } from "../../../../vendor/lucide-reac
 import { fechaCompleta } from "./avanceCorreoMatriz";
 import { cifra, motivoInvalido, paginar, porcentaje } from "./avanceCorreoModelo";
 import { clasePublico, type PaletaDePublicos } from "./paletaPublicos";
+import { CabezaBloqueCorreo } from "./CabezaBloqueCorreo";
 
 // Avance › Correo › Correos inválidos: total, reparto por público en una barra
 // apilada con el color de cada público y la lista por token, paginada (el
@@ -36,12 +37,11 @@ export function AvanceCorreoInvalidos({
 
   return (
     <section className="mon-correo-bloque" aria-labelledby={`${base}-titulo`}>
-      <header className="mon-correo-bloque-cabeza">
-        <div>
-          <h3 id={`${base}-titulo`}>Correos inválidos <span className="mon-correo-cuenta">{cifra(total)}</span></h3>
-          <p className="mon-correo-bloque-meta">Rebote duro o dado de baja por Mailchimp, fuera de la base alcanzable</p>
-        </div>
-      </header>
+      <CabezaBloqueCorreo
+        id={`${base}-titulo`}
+        titulo={<>Correos inválidos <span className="mon-correo-cuenta">{cifra(total)}</span></>}
+        meta="Rebote duro o dado de baja por Mailchimp, fuera de la base alcanzable"
+      />
       {sumaReparto > 0 ? (
         <div className="mon-correo-reparto">
           <span className="mon-correo-reparto-barra" role="img" aria-label={`Reparto por público: ${reparto.map((a) => `${a.actor} ${cifra(a.n)}`).join("; ")}`}>

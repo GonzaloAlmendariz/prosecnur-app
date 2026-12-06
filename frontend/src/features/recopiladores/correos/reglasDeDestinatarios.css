@@ -13,3 +13,10 @@
 .rec-reg-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); }
 .rec-reg-cabeza h4 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
 .rec-reg-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-reg-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+.rec-reg-campo { display: flex; flex-direction: column; gap: var(--pulso-space-1); font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.rec-reg-campo.es-fila { flex-direction: row; align-items: center; gap: var(--pulso-space-2); }
+.rec-reg-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
+.rec-reg-cifra { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.rec-reg-aviso { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-warn-fg); }
+.rec-reg-campo.es-fila > span { white-space: nowrap; }

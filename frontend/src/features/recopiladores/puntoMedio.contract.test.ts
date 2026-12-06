@@ -30,7 +30,7 @@ const SNAPSHOT: Record<string, number> = {
   "correos/GuardarSeccion.tsx": 1,
   "correos/ImportarSecciones.tsx": 2,
   "correos/PanelDeBloque.tsx": 1,
-  "correos/PanelDestinatarios.tsx": 4,
+  "correos/PanelDestinatarios.tsx": 1,
   "correos/PanelEnvios.tsx": 2,
   "correos/PanelMailchimp.tsx": 2,
   "correos/PanelRevision.tsx": 2,

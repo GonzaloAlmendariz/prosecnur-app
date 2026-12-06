@@ -118,11 +118,30 @@
   list(ritmo = "seguir", motivo = detalle)
 }
 
+# Grupo de control de Material (collection_mail_reglas.R) como segmento propio
+# del público. Decisión de Gonzalo (06.12): el grupo sigue en el universo y en el
+# denominador del avance; aquí sólo se compara su tasa de respuesta con la del
+# resto, ambas sobre su propio universo. NULL si el público no tiene grupo.
+.mcm_control <- function(u, control_llaves) {
+  if (!length(control_llaves) || !nrow(u)) return(NULL)
+  en <- nzchar(u$llave) & u$llave %in% control_llaves
+  if (!any(en)) return(NULL)
+  ctl <- u[en, , drop = FALSE]
+  resto <- u[!en, , drop = FALSE]
+  list(
+    universo = nrow(ctl), efectivas = sum(ctl$efectiva), tasa = .mcm_tasa(sum(ctl$efectiva), nrow(ctl)),
+    resto_universo = nrow(resto), resto_efectivas = sum(resto$efectiva),
+    resto_tasa = .mcm_tasa(sum(resto$efectiva), nrow(resto))
+  )
+}
+
 #' Modelo de la pestaña Correo a partir del snapshot de Mailchimp y del
 #' `case_rollup` de Monitoreo. Puro.
 #' @keywords internal
-monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), umbrales = .MCM_UMBRALES) {
+monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), umbrales = .MCM_UMBRALES,
+                                       control_tokens = character(0)) {
   universo <- .mcm_universo(case_rollup)
+  control_llaves <- setdiff(.mcm_llave(control_tokens), "")
   envios <- snapshot$envios %||% list()
   # Sólo las personas del universo con token: una fila sin `codigo:` deja la
   # llave vacía, y un destinatario sin token no puede heredar su actor.
@@ -239,7 +258,8 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
       invalidos = n_invalidos, alcanzable = alcanzable, efectivas = efectivas,
       tasa_universo = .mcm_tasa(efectivas, nrow(u)), tasa_alcanzable = .mcm_tasa(efectivas, alcanzable),
       bajas = sum(bajas$actor == a), quejas = sum(quejas$actor == a), envios = length(suyos),
-      ultimo = ultimo, ritmo = ritmo$ritmo, ritmo_motivo = ritmo$motivo
+      ultimo = ultimo, ritmo = ritmo$ritmo, ritmo_motivo = ritmo$motivo,
+      control = .mcm_control(u, control_llaves)
     )
   })
 

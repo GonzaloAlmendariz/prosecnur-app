@@ -13,6 +13,7 @@ import {
   tieneDesglose,
 } from "./avanceCorreoModelo";
 import { clasePublico, type PaletaDePublicos } from "./paletaPublicos";
+import { CabezaBloqueCorreo } from "./CabezaBloqueCorreo";
 
 // Avance › Correo › Detalle de envíos. Columnas agrupadas en Entrega,
 // Interacción y Salida; las tasas, sobre entregados, en tipografía secundaria.
@@ -77,15 +78,14 @@ export function AvanceCorreoEnvios({
 
   return (
     <section className="mon-correo-bloque" aria-labelledby={`${base}-titulo`}>
-      <header className="mon-correo-bloque-cabeza">
-        <div>
-          <h3 id={`${base}-titulo`}>Detalle de envíos</h3>
-          <p className="mon-correo-bloque-meta">
-            {publico ? <><i className={`mon-publico-punto ${clasePublico(paleta, publico)}`} aria-hidden /> {publico}, </> : null}
-            {cifra(visibles.length)} de {cifra(envios.length)}, tasas sobre entregados
-          </p>
-        </div>
-      </header>
+      <CabezaBloqueCorreo
+        id={`${base}-titulo`}
+        titulo="Detalle de envíos"
+        meta={<>
+          {publico ? <><i className={`mon-publico-punto ${clasePublico(paleta, publico)}`} aria-hidden /> {publico}, </> : null}
+          {cifra(visibles.length)} de {cifra(envios.length)}, tasas sobre entregados
+        </>}
+      />
       {visibles.length ? (
         <div className="mon-correo-tabla-marco">
           <table className="mon-correo-tabla mon-correo-envios">

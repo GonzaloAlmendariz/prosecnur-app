@@ -391,7 +391,7 @@ test_that("worker de la audiencia: se llama directo y devuelve el resultado del 
   prog <- tempfile(fileext = ".progress"); on.exit(unlink(prog), add = TRUE)
   out <- collection_mail_mailchimp_audience_job(sid, input_path, progress_path = prog)
   expect_identical(names(out), c("ok", "campaign_id", "list_id", "tag", "recipients", "created", "updated", "failed",
-                                 "failed_by_reason", "tagged", "merge_fields_created", "uploaded_at"))
+                                 "failed_by_reason", "tagged", "merge_fields_created", "control", "uploaded_at"))
   expect_identical(jsonlite::fromJSON(prog)$phase, "done")
   .mca_no_emails(out)
 })
