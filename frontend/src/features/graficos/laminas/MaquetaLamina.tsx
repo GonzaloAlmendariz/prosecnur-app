@@ -15,7 +15,7 @@ import { graficadorDisplayName } from "../graficadorDisplay";
 import { fichaRetirado } from "../retirados";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../store";
 import { useGraficosRegistry } from "../useGraficosRegistry";
-import { useVariables } from "../useVariables";
+import { useVariablesConIndicadores } from "./useVariablesConIndicadores";
 import type { LaminaEnEstructura } from "./modeloEstructura";
 import { baseAutomatica, nBaseDeLamina, ranurasDeMaqueta } from "./modeloMaqueta";
 import { useNBaseFiltrada } from "./maqueta/useNBaseFiltrada";
@@ -104,7 +104,7 @@ type Props = {
 };
 
 export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null, dibujando = false }: Props) {
-  const { variables } = useVariables();
+  const variables = useVariablesConIndicadores(useMemo(() => [slide], [slide]));
   const { graficadoresById, slidesById, registry } = useGraficosRegistry();
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
   const estructura = composicionDe(slide.tipo, slots, disposicionDe(slide)).fuente === "estructura";

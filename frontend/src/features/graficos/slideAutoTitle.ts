@@ -2,6 +2,7 @@ import type { GraficadorRef, Slide, VarInfo } from "../../api/client";
 import { SLIDE_GRAF_SLOTS } from "./store";
 import { parseVarRef } from "./useVariables";
 import { textOrNull } from "./safeText";
+import { nombreDeRefSinVariable } from "./laminas/indicadoresComoVariables";
 
 type VarLike = VarInfo & { source?: string };
 
@@ -63,7 +64,7 @@ export function inferSlideVariableTitle(slide: Slide, variables: VarLike[]): Sli
   if (!variableRef) return { title: "", source: "none" };
 
   const variable = findVariable(variableRef, variables);
-  const title = cleanInferredVariableTitle(variable?.label) ?? cleanInferredVariableTitle(variableRef);
+  const title = cleanInferredVariableTitle(variable?.label) ?? cleanInferredVariableTitle(nombreDeRefSinVariable(variableRef, variableRef));
   return title ? { title, source: "variable", variableRef } : { title: "", source: "none" };
 }
 
