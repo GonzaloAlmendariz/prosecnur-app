@@ -108,6 +108,11 @@ export function calculosDeVuelta(structure: BuilderStructure | null, filaRepetic
     const m = sinEspacios(n.calculation).match(TEXTO);
     if (m && !out.texto && (!out.codigo || m[1] === out.codigo.name)) out.texto = { name: n.name, rowIndex: n.rowIndex, pregunta: m[2]! };
   }
+  // Con una vuelta por cada opción de una lista, el texto se escribe con los textos copiados: `if(${codigo} = 'a', ...)`.
+  if (!out.texto && out.codigo) {
+    const t = directas.find((n) => sinEspacios(n.calculation).startsWith(`if(\${${out.codigo!.name}}=`));
+    if (t) out.texto = { name: t.name, rowIndex: t.rowIndex, pregunta: out.codigo.pregunta };
+  }
   return out;
 }
 
