@@ -20,16 +20,19 @@ import {
   type CuentaRepeticion as Cuenta,
 } from "./modeloRepeticion";
 import { CodigoXlsform } from "./piezasFicha";
+import { VueltaPorLista } from "./VueltaPorLista";
+import { leerVueltaPorLista, PREFIJO_OPCIONES } from "./modeloVueltaPorLista";
 
-type Modo = "encuestador" | "fijo" | "pregunta" | "listado";
+type Modo = "encuestador" | "fijo" | "pregunta" | "lista" | "listado";
 const MODOS: readonly SegmentedOption<Modo>[] = [
   { value: "encuestador", label: "Lo decide el encuestador" },
   { value: "fijo", label: "Número fijo" },
   { value: "pregunta", label: "Según una respuesta" },
+  { value: "lista", label: "Por cada opción de una lista" },
   { value: "listado", label: "Por cada fila de un listado" },
 ];
 
-export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio, onCalculosDeVuelta, catalogs = [], onListado, onDatoDeVuelta }: {
+export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio, onCalculosDeVuelta, catalogs = [], onListado, onDatoDeVuelta, onVueltaPorLista }: {
   raw: string;
   structure: BuilderStructure | null;
   filaRepeticion: number;
@@ -41,13 +44,19 @@ export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio, onC
   onListado?: (listado: string, filtro: FiltroListado | null) => void;
   /** Trae a cada vuelta un dato de la fila del listado (su nombre). */
   onDatoDeVuelta?: (listado: string, pregunta: string) => void;
+  /** Da una vuelta por cada opción de la lista: copia sus códigos antes de la repetición y escribe `repeat_count`. */
+  onVueltaPorLista?: (lista: string) => void;
 }) {
   const listado = leerListado(raw, structure);
   const listados = listadosPosibles(structure, filaRepeticion);
   const conListado = !!onListado && (!!listado || listados.length > 0);
   const cuenta = leerCuenta(raw);
-  const modo: Modo | "mano" = listado && onListado ? "listado" : cuenta.modo;
-  const candidatas = preguntasParaCuenta(structure, filaRepeticion);
+  const porLista = onVueltaPorLista ? leerVueltaPorLista(raw, structure, filaRepeticion, catalogs) : null;
+  const listasConOpciones = catalogs.filter((c) => c.items.length > 0);
+  const conLista = !!onVueltaPorLista && (!!porLista || listasConOpciones.length > 0);
+  const modo: Modo | "mano" = listado && onListado ? "listado" : porLista ? "lista" : cuenta.modo;
+  // Los códigos copiados de una lista se eligen en su propio modo, no como "pregunta que da el número".
+  const candidatas = preguntasParaCuenta(structure, filaRepeticion).filter((n) => !(onVueltaPorLista && n.name.startsWith(PREFIJO_OPCIONES)));
   const opciones: OpcionPregunta[] = candidatas.map((n) => ({
     valor: n.name,
     numero: String(numeroDePregunta(structure, n.rowIndex) ?? ""),
@@ -57,6 +66,7 @@ export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio, onC
   const escribir = (c: Cuenta) => onCambio(escribirCuenta(c));
   const cambiarModo = (m: Modo) => {
     if (m === "listado") { if (listados.length && onListado) onListado(listados[listados.length - 1]!.name, null); return; }
+    if (m === "lista") { if (listasConOpciones.length && onVueltaPorLista) onVueltaPorLista(listasConOpciones[0]!.listName); return; }
     if (m === "encuestador") escribir({ modo: "encuestador" });
     else if (m === "fijo") escribir({ modo: "fijo", n: cuenta.modo === "fijo" ? cuenta.n : 3 });
     else {
@@ -74,18 +84,21 @@ export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio, onC
         </>
       ) : (
         <>
-          <Segmented<Modo> value={modo === "mano" ? "encuestador" : modo} options={conListado ? MODOS : MODOS.filter((m) => m.value !== "listado")}
+          <Segmented<Modo> value={modo === "mano" ? "encuestador" : modo} options={MODOS.filter((m) => (m.value !== "listado" || conListado) && (m.value !== "lista" || conLista))}
             onChange={cambiarModo} size="sm" aria-label="Cuántas veces se repite" />
           {modo === "listado" && listado && onListado && onDatoDeVuelta ? (
             <ListadoRepeticion lectura={listado} structure={structure} filaRepeticion={filaRepeticion} catalogs={catalogs} onListado={onListado} onDato={onDatoDeVuelta} />
           ) : null}
+          {modo === "lista" && porLista && onVueltaPorLista ? (
+            <VueltaPorLista lectura={porLista} structure={structure} filaRepeticion={filaRepeticion} catalogs={catalogs} onLista={onVueltaPorLista} />
+          ) : null}
           {modo !== "listado" && cuenta.modo === "encuestador" && <span className="xfh-det__sub">El encuestador agrega una vuelta por cada caso al llenar.</span>}
-          {modo !== "listado" && cuenta.modo === "fijo" && (
+          {modo !== "listado" && modo !== "lista" && cuenta.modo === "fijo" && (
             <PulsoField label="Vueltas">
               <PulsoInput numeric type="number" min={1} max={200} value={cuenta.n} onChange={(e) => escribir({ modo: "fijo", n: Number(e.target.value) || 1 })} />
             </PulsoField>
           )}
-          {modo !== "listado" && cuenta.modo === "pregunta" && (
+          {modo !== "listado" && modo !== "lista" && cuenta.modo === "pregunta" && (
             opciones.length ? (
               <PulsoField label="Pregunta que da el número">
                 <SelectorPregunta
@@ -100,11 +113,11 @@ export function CuentaRepeticion({ raw, structure, filaRepeticion, onCambio, onC
               <span className="xfh-det__sub">Antes de esta sección no hay una pregunta de número entero, cálculo o selección múltiple que dé el número.</span>
             )
           )}
-          {modo !== "listado" && cuenta.modo === "pregunta" && cuenta.conteo && <span className="xfh-det__sub">Una vuelta por cada opción marcada.</span>}
-          {modo !== "listado" && cuenta.modo === "pregunta" && cuenta.conteo && cuenta.pregunta && onCalculosDeVuelta ? (
+          {modo !== "listado" && modo !== "lista" && cuenta.modo === "pregunta" && cuenta.conteo && <span className="xfh-det__sub">Una vuelta por cada opción marcada.</span>}
+          {modo !== "listado" && modo !== "lista" && cuenta.modo === "pregunta" && cuenta.conteo && cuenta.pregunta && onCalculosDeVuelta ? (
             <OpcionDeCadaVuelta structure={structure} filaRepeticion={filaRepeticion} pregunta={cuenta.pregunta} onCrear={onCalculosDeVuelta} />
           ) : null}
-          {cuenta.modo !== "encuestador" && raw.trim() && <CodigoXlsform lineas={[{ columna: "repeat_count", raw: raw.trim() }]} />}
+          {cuenta.modo !== "encuestador" && modo !== "lista" && raw.trim() && <CodigoXlsform lineas={[{ columna: "repeat_count", raw: raw.trim() }]} />}
         </>
       )}
     </div>
