@@ -37,11 +37,41 @@ export function escribirCuenta(c: CuentaRepeticion): string {
 }
 
 /** Una pregunta da el número de vueltas si viene antes de la repetición y es un entero, un cálculo o una selección
- *  múltiple (cuenta las marcadas). Las de adentro de la misma repetición no sirven: aún no se respondieron. */
+ *  múltiple (cuenta las marcadas). Las de adentro de la misma repetición no sirven: aún no se respondieron. Tampoco
+ *  las de otra repetición que no contiene a esta (C11, 2026-12-06): tienen una respuesta por vuelta, no una sola. */
 export function preguntasParaCuenta(structure: BuilderStructure | null, filaRepeticion: number): BuilderNode[] {
-  return (structure?.outline ?? []).filter(
-    (n) => n.rowIndex < filaRepeticion && ["integer", "calculate", "select_multiple"].includes(n.typeInfo.base),
-  );
+  const contenedoras = repeticionesQueContienen(structure, filaRepeticion);
+  return (structure?.outline ?? []).filter((n) => {
+    if (n.rowIndex >= filaRepeticion || !["integer", "calculate", "select_multiple"].includes(n.typeInfo.base)) return false;
+    const suya = repeticionMasCercana(structure, n.sectionId);
+    return suya === null || contenedoras.has(suya);
+  });
+}
+
+/** Id de la repetición más cercana que contiene una sección, o null. */
+function repeticionMasCercana(structure: BuilderStructure | null, seccion: string | null): string | null {
+  let id = seccion;
+  while (id) {
+    const m = structure?.sections.get(id);
+    if (!m) return null;
+    if (m.kind === "repeat") return m.id;
+    id = m.parentId;
+  }
+  return null;
+}
+
+/** Ids de las repeticiones que encierran a la repetición de esa fila (sin contarla a ella). */
+function repeticionesQueContienen(structure: BuilderStructure | null, filaRepeticion: number): Set<string> {
+  const out = new Set<string>();
+  const propia = [...(structure?.sections.values() ?? [])].find((m) => m.kind === "repeat" && m.rowIndex === filaRepeticion);
+  let id = propia?.parentId ?? null;
+  while (id) {
+    const m = structure?.sections.get(id);
+    if (!m) break;
+    if (m.kind === "repeat") out.add(m.id);
+    id = m.parentId;
+  }
+  return out;
 }
 
 export const cuentaPorConteo = (n: BuilderNode | undefined) => n?.typeInfo.base === "select_multiple";
