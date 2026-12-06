@@ -350,6 +350,12 @@ mailchimp_api_lists <- function(key) {
   linked <- unname(linked[names(linked) %in% tk[completed & in_campaign]])
   res <- .mc_tag_and_archive(input, emails, linked, report, activos = activos)
   out[names(res)] <- res
+  # Quien pasó a "Siempre reciben" después de una sincronización conserva la
+  # etiqueta de antes, y los recordatorios la excluyen: se la quita.
+  if (length(siempre)) {
+    out$siempre_desmarcados <- .mreg_untag_emails(input$mc_key, input$list_id,
+                                                  .mc_tag_id(input$mc_key, input$list_id, input$tag), siempre)
+  }
   out
 }
 

@@ -122,10 +122,16 @@ test_that("quien siempre recibe se marca como que respondió pero no recibe la e
     .mc_tag_and_archive = function(input, emails, linked, report, activos = NULL) {
       etiquetados <<- emails
       list(tagged = length(emails))
-    }
+    },
+    .mc_tag_id = function(key, list_id, name) 55L,
+    # Si ya tenía la etiqueta de una sincronización anterior, se le quita.
+    .mreg_untag_emails = function(key, list_id, tag_id, emails) { desmarcados <<- list(tag_id = tag_id, emails = emails); length(emails) }
   )
+  desmarcados <- NULL
   out <- .mc_sync_run(input)
   expect_identical(etiquetados, "prof02@uni.edu.pe")
+  expect_identical(desmarcados, list(tag_id = 55L, emails = "prof01@uni.edu.pe"))
+  expect_identical(out$siempre_desmarcados, 1L)
   expect_identical(out$siempre_reciben, 1L)
   expect_identical(out$respondents, 2L)
   expect_setequal(out$respondent_tokens, unname(tk[c("prof01@uni.edu.pe", "prof02@uni.edu.pe")]))
@@ -212,6 +218,10 @@ test_that("el borrador excluye al grupo de control y falla si el grupo no está 
   conds <- srv2$of("POST", "/campaigns$")[[1]]$body$recipients$segment_opts$conditions
   expect_identical(vapply(conds, `[[`, "", "op"), c("static_is", "static_not"))
   expect_identical(conds[[2]]$value, 77L)
+  # Si alguien del grupo pasa a "Siempre reciben", el grupo ya no calza y el borrador no sale.
+  miembro <- .reg_store(sid, id)$grupo_control[[1]]
+  collection_mail_reglas_put(sid, id, siempre_activo = TRUE, siempre = miembro)
+  expect_identical(.reg_code(borrador()), "E_COLLECTION_MAIL_REGLAS_DESFASADO")
   # Una marca vieja (de un sorteo anterior) no vale.
   expect_false(.mreg_marcar_etiquetado(sid, id, "2020-01-01T00:00:00Z"))
 })

@@ -313,6 +313,12 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_SORTEO",
              "La campaña tiene el grupo de control activo pero sin sortear: sortéalo en Origen › Reglas o apágalo.")
   }
+  # Un grupo que ya no calza (alguien pasó a "Siempre reciben" o salió de la
+  # lista) excluiría a quien debe recibir: se vuelve a sortear antes del borrador.
+  if (isTRUE(.mreg_estado_de(session_get(sid), campaign, r)$control$desfasado)) {
+    stop_api(409, "E_COLLECTION_MAIL_REGLAS_DESFASADO",
+             "El grupo de control se sorteó antes del último cambio de la lista o de \"Siempre reciben\": vuelve a sortearlo en Origen › Reglas y carga otra vez la audiencia.")
+  }
   if (!nzchar(r$etiquetado_en) || r$etiquetado_en < r$sorteado_en) {
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_ETIQUETA",
              "El grupo de control se sorteó después de la última carga de la audiencia: vuelve a cargarla para marcarlo en Mailchimp.")
