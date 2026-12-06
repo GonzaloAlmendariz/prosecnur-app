@@ -159,6 +159,11 @@ export type ContextoArmador = {
    * hoja settings; sin ella, "data", la raíz por defecto de pyxform y Kobo. Agregado el 2026-12-03 al integrar.
    */
   raiz?: string;
+  /**
+   * Camino de cada repetición desde la raíz, con los grupos y repeticiones que la contienen (`Part1/miembros`). Sin
+   * entrada, la repetición cuelga de la raíz. Kobo resuelve `/raiz/miembros[...]` solo si el camino está completo.
+   */
+  rutasRepeticion?: Record<string, string>;
 };
 
 /** Especificación de una pieza (el `P` del prototipo). */

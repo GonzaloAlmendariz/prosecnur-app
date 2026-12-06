@@ -58,6 +58,11 @@ class Escritor {
 
   /** Raíz de la instancia para las rutas con filtro (columna name de settings; "data" por defecto). */
   private raiz(): string { return this.ctx.raiz?.trim() || "data"; }
+  /** `/raiz/grupo/repeticion`: con los grupos que la contienen, porque Kobo no encuentra la repetición sin ellos. */
+  private rutaRepeticion(rep: string | null): string {
+    const camino = rep ? this.ctx.rutasRepeticion?.[rep] : undefined;
+    return `/${this.raiz()}/${camino || this.eleccion(rep)}`;
+  }
 
   /** Dentro del filtro, solo las preguntas de esa repetición van sin ${}: un nombre suelto se busca dentro de la vuelta. */
   private sinLlaves(s: string, rep: string | null): string {
@@ -201,11 +206,11 @@ class Escritor {
       case "donde": {
         // Dentro del filtro de la ruta, las preguntas de la repetición se nombran sin ${}.
         const rep = repeticionDe(this.ctx, n.pr);
-        return `/${this.raiz()}/${this.eleccion(rep)}[${this.sinLlaves(x(n.c), rep)}]/${this.eleccion(n.pr)}`;
+        return `${this.rutaRepeticion(rep)}[${this.sinLlaves(x(n.c), rep)}]/${this.eleccion(n.pr)}`;
       }
       case "cuentaDonde": {
         const rep = elegido(n.rep) ? n.rep : null;
-        return `count(/${this.raiz()}/${this.eleccion(rep)}[${this.sinLlaves(x(n.c), rep)}])`;
+        return `count(${this.rutaRepeticion(rep)}[${this.sinLlaves(x(n.c), rep)}])`;
       }
       case "sumaDe": {
         const items = this.filas(n.items);

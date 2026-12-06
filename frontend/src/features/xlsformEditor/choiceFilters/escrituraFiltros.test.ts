@@ -92,6 +92,13 @@ describe("crear", () => {
     expect(w1.choices.columns).toContain("filtro_P14");
     expect(filtro(w1, 5)).toBe("filtro_P14=${P14}");
   });
+  it("cascada con madre de selección múltiple: la opción aparece si su respuesta está entre las marcadas", () => {
+    const multiple = { ...wb, survey: { ...wb.survey, rows: wb.survey.rows.map((r) => (r[1] === "P14" ? ["select_multiple freq", ...r.slice(1)] : r)) } };
+    const w1 = escribirIntento(multiple, 5, "forma", { forma: "cascada", madre: "P14", columna: "filtro_P14" });
+    expect(filtro(w1, 5)).toBe("selected(${P14}, filtro_P14)");
+    const s = parseBuilderStructure(w1.survey);
+    expect(analizarFiltro({ structure: s, choices: w1.choices }, 5)?.cascada?.forma).toBe("marcada");
+  });
   it("por opción: pide dos preguntas y deja todas las opciones fijas para repartir", () => {
     expect(intentoCompleto({ forma: "opcion", preguntas: ["P14"] })).toBe(false);
     const w1 = escribirIntento(wb, 5, "forma", { forma: "opcion", preguntas: ["P14", "P15"] });
