@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { parseBuilderStructure } from "../parsing/buildIndex";
 import { alcanceDelMapa } from "./lecturaMapa";
 import { leerFormaLogica, searchConFormaLogica } from "./formaLogica";
-import { vistaListaLogica } from "./vistaListaModel";
+import { pieSinLogica, vistaListaLogica } from "./vistaListaModel";
 
 const D = "$";
 const survey = {
@@ -26,6 +26,7 @@ describe("vista de lista de la lógica", () => {
   test("agrupa en orden del formulario y deja fuera las secciones sin lógica", () => {
     expect(vista.grupos.map((g) => `${g.letra}:${g.nombre}`)).toEqual(["A:Empleo"]);
     expect(vista.sinLogica).toBe(1);
+    expect(vista.nombresSinLogica).toEqual(['"Cierre"']);
     expect(vista.total).toBe(2);
   });
 
@@ -47,5 +48,15 @@ describe("forma de la pestaña Lógica en la dirección", () => {
     expect(leerFormaLogica("?pestana=logica")).toBe("mapa");
     expect(searchConFormaLogica("?pestana=logica&form_id=x", "lista")).toBe("?pestana=logica&form_id=x&forma=lista");
     expect(searchConFormaLogica("?pestana=logica&forma=lista", "mapa")).toBe("?pestana=logica");
+  });
+});
+
+describe("pie de las secciones sin lógica (D3)", () => {
+  test("nombra cada sección, con concordancia", () => {
+    expect(pieSinLogica(['"Consentimiento"'])).toBe('"Consentimiento" no tiene lógica propia.');
+    expect(pieSinLogica(['"A"', '"B"'])).toBe('"A" y "B" no tienen lógica propia.');
+    expect(pieSinLogica(['"A"', '"B"', '"C"'])).toBe('"A", "B" y "C" no tienen lógica propia.');
+    expect(pieSinLogica(['"A"', '"B"', '"C"', '"D"'])).toBe('"A", "B", "C" y 1 sección más no tienen lógica propia.');
+    expect(pieSinLogica([])).toBe("");
   });
 });

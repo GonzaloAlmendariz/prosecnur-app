@@ -55,9 +55,10 @@
 .xfc-buscar input { flex: 1; min-width: 0; min-height: 0; padding: 6px 0; border: 0; outline: 0; background: transparent; box-shadow: none; font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfc-texto { box-sizing: border-box; width: 100%; padding: 7px 9px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfc-texto:focus { outline: 0; border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
-/* Alto fijo: 230 opciones o 2 ocupan lo mismo. */
+/* Alto fijo: 230 opciones o 2 ocupan lo mismo. A 720 px de alto (20 vh = 144 px) caben el resto del panel, la
+   frase elegida y la lectura sin desplazarse (D4, capacitación 2026-12-03). */
 .xfc-opciones {
-  flex-shrink: 0; height: clamp(112px, 26vh, 208px); margin: 0; padding: 3px; list-style: none;
+  flex-shrink: 0; height: clamp(104px, 20vh, 208px); margin: 0; padding: 3px; list-style: none;
   overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2);
 }
 .xfc-opcion {

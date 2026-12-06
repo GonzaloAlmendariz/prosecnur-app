@@ -5,7 +5,7 @@ import type { LogicScope } from "../logic";
 import { stripMarkdown } from "../helpers/markdown";
 import { TypeIcon } from "../kit";
 import { IconoRegla } from "./ListaLogica";
-import { vistaListaLogica, type LecturaFila } from "./vistaListaModel";
+import { pieSinLogica, vistaListaLogica, type LecturaFila } from "./vistaListaModel";
 import "./vistaLista.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
@@ -107,7 +107,7 @@ export function VistaListaLogica({ structure, scope, seleccionada, onElegir }: V
           ))}
           {vista.sinLogica > 0 ? (
             <p className="xfv-pie">
-              {vista.sinLogica === 1 ? "Otra sección no tiene lógica propia." : `Otras ${vista.sinLogica} secciones no tienen lógica propia.`}
+              {pieSinLogica(vista.nombresSinLogica)}
             </p>
           ) : null}
         </>
