@@ -503,7 +503,7 @@
       list(name = "texto",  label = "Objetivo",   tipo_input = "textarea", grupo = "textos",
            descripcion = "El objetivo del estudio, en hasta cinco líneas. Los temas entre **dobles asteriscos** salen en negrita."),
       list(name = "titulo", label = "Rótulo", tipo_input = "string", grupo = "textos",
-           descripcion = "Va junto a la diana. Vacío, sale «Objetivo del estudio».")
+           descripcion = "Va junto a la diana. Vacío, sale \"Objetivo del estudio\".")
     )
   ),
 
