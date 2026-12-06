@@ -169,6 +169,23 @@ normalize_carga_universe_filter <- function(config = NULL, require_real_values =
   list(data = as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE), meta = meta)
 }
 
+# La marca `choice_codes_applied_data_file_id` dice que un archivo ya salió con
+# los mapas de códigos aplicados (`.carga_codigos_ya_aplicados`). El archivo
+# efectivo del filtro se deriva de la fuente, así que hereda la marca cuando la
+# fuente la tenía: porque la marca apunta a la fuente o, tras un filtro previo
+# sobre esa misma fuente, al efectivo anterior. Si no, la marca no se toca y
+# deja de valer por sí sola al cambiar data_file_id.
+.cuf_codes_mark <- function(meta, stored, source_fid, new_fid) {
+  mark <- .cuf_scalar(meta$choice_codes_applied_data_file_id)
+  if (!nzchar(mark)) return(meta$choice_codes_applied_data_file_id)
+  source_fid <- .cuf_scalar(source_fid)
+  prev_effective <- .cuf_scalar(stored$effective_data_file_id)
+  prev_source <- .cuf_scalar(stored$source_data_file_id)
+  source_marked <- identical(mark, source_fid) ||
+    (nzchar(prev_effective) && identical(mark, prev_effective) && identical(prev_source, source_fid))
+  if (source_marked) .cuf_scalar(new_fid) else meta$choice_codes_applied_data_file_id
+}
+
 .cuf_source_fid <- function(base, source_override = NULL) {
   override <- .cuf_scalar(source_override)
   if (nzchar(override)) return(override)
@@ -490,6 +507,7 @@ carga_universe_filter_apply <- function(sid, base_name, config, source_override 
       source_fid <- .cuf_scalar(stored$source_data_file_id,
                                 if (identical(nm, base_name)) .cuf_source_fid(meta) else meta$data_file_id)
       loaded <- .cuf_file_df(s, source_fid)
+      meta$choice_codes_applied_data_file_id <- .cuf_codes_mark(meta, stored, source_fid, source_fid)
       meta$data_file_id <- source_fid
       meta$data_ext <- .cuf_scalar(loaded$meta$ext, meta$data_ext %||% "xlsx")
       meta$n_filas <- as.integer(nrow(loaded$data))
@@ -514,6 +532,9 @@ carga_universe_filter_apply <- function(sid, base_name, config, source_override 
     for (nm in names(prepared)) {
       item <- prepared[[nm]]
       meta <- s$estudio$bases[[nm]]
+      meta$choice_codes_applied_data_file_id <- .cuf_codes_mark(
+        meta, meta$universe_filter %||% list(), item$source_fid, generated[[nm]]$file_id
+      )
       meta$data_file_id <- generated[[nm]]$file_id
       meta$data_ext <- generated[[nm]]$ext
       meta$n_filas <- as.integer(nrow(item$data))
