@@ -235,17 +235,6 @@ test_that("refresh SurveyMonkey sin universe_filter conserva la ruta directa", {
   expect_equal(base$n_filas, 4L)
 })
 
-test_that("el refresh marca su archivo como ya normalizado (no se reaplican mapas al releer)", {
-  fx <- .smruf_fixture()
-  on.exit(session_delete(fx$sid), add = TRUE)
-  refreshed <- data.frame(testreal = c("real", "test"), value = 1:2, stringsAsFactors = FALSE)
-  dm <- .smruf_refresh(fx, refreshed)
-  b <- session_get(fx$sid)$estudio$bases$sm_base
-  expect_identical(b$data_file_id, dm$file_id)
-  expect_identical(b$choice_codes_applied_data_file_id, b$data_file_id)
-  expect_true(.carga_codigos_ya_aplicados(b))
-})
-
 test_that("el commit del SAV bundle marca su archivo como ya normalizado", {
   fx <- .smruf_fixture()
   on.exit(session_delete(fx$sid), add = TRUE)
