@@ -22,6 +22,7 @@ import { conteoBarrasMultiapiladas, excedeTope, laminasNecesarias, MAX_BARRAS_MU
 import { formatoConteo } from "../../lib/formatoNumero";
 import { avisoTipoRetirado, fichaRetirado } from "./retirados";
 import { rotuloDeRanura } from "./laminas/disposicion/modeloDisposicion";
+import { esRefIndicador } from "./refIndicador";
 
 // Validador del plan 100% client-side: deriva warnings/errores de lo
 // que ya vive en el store + registry + variables del instrumento. Sin
@@ -504,7 +505,8 @@ function checkVarRefs(graf: GraficadorRef, varNames: Set<string>, bases?: Readon
   const refs = collectVarRefs(graf.args ?? {});
   const comodinValido = (v: string) => !!bases && esComodin(v) && bases.has(parseVarRef(v).source ?? "");
   return Array.from(new Set(refs.filter((v) => (
-    v.length > 0 && !isDerivedReportVariableRef(v) && !varNames.has(v) && !comodinValido(v)
+    // Un indicador ("ind:<id>") no es una columna: si se retiró, la lámina lo dice al dibujarse (ADR 0153 §5).
+    v.length > 0 && !isDerivedReportVariableRef(v) && !esRefIndicador(v) && !varNames.has(v) && !comodinValido(v)
   ))));
 }
 

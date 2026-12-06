@@ -1207,7 +1207,7 @@
   unique(refs[nzchar(refs)])
 }
 
-.graficos_collect_plan_refs <- function(plan) {
+.graficos_collect_plan_refs <- function(plan, resolver = NULL) {
   plan <- .normalize_plan(plan)
   slides <- plan$slides %||% list()
   refs <- character(0)
@@ -1219,7 +1219,8 @@
       refs <- c(refs, .graficos_collect_refs_from_args(graf$args %||% list()))
     }
   }
-  unique(refs[nzchar(refs)])
+  refs <- unique(refs[nzchar(refs)])
+  if (is.function(resolver)) resolver(refs) else refs   # "ind:<id>" a su columna (graficos_indicador_ref.R)
 }
 
 .graficos_coverage_exclusions <- function(config = NULL) {
@@ -1280,7 +1281,7 @@
   plan <- .normalize_plan(plan %||% (.graficos_config_get(sid)$plan %||% list(slides = list())))
   cfg <- if (isTRUE(resolver_config)) .graficos_effective_config(sid, config) else config
   payload <- .graficos_variables_sources_payload(sid, scoped = isTRUE(scoped))
-  plan_refs <- .graficos_collect_plan_refs(plan)
+  plan_refs <- .graficos_collect_plan_refs(plan, function(r) .graficos_resolver_refs_indicador(r, session_get(sid, required = FALSE)))
   included_refs <- .graficos_ref_indice(plan_refs)   # una vez, no por variable
   exclusions <- .graficos_ref_indice(.graficos_coverage_exclusions(cfg))
 
