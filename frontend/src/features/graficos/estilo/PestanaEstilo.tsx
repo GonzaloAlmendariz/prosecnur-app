@@ -43,6 +43,8 @@ import {
 import { SeccionLetra } from "./SeccionLetra";
 import { SeccionLegibilidad } from "./SeccionLegibilidad";
 import { SeccionAntetitulo } from "./SeccionAntetitulo";
+import { SeccionFormatoInforme } from "./SeccionFormatoInforme";
+import { formatoInformeModificado } from "./modeloFormatoInforme";
 import { IconosEditor } from "../IconosEditor";
 import { ColoresRespuestas } from "./ColoresRespuestas";
 import { RotulosCortos } from "./RotulosCortos";
@@ -84,6 +86,7 @@ const SUB_IDENTIDAD: readonly Subpestana<ClavePieza>[] = [
   { key: "rotulos", label: "Rótulos cortos" },
   { key: "logos", label: "Logos" },
   { key: "letra", label: "Letra" },
+  { key: "partes", label: "Portada, sección y pie" },
   { key: "iconos", label: "Íconos propios" },
 ];
 const ID_PANEL = "f6-id-detalle";
@@ -166,7 +169,7 @@ export default function PestanaEstilo() {
   const paletasSinColores = filasPaletas.filter((f) => f.faltan > 0).length;
   const conLogos = logosModificados(decisiones);
   const conLetra = letraModificada(decisiones);
-  const piezas = piezasIdentidad({ paletasSinColores, laminasSinColores, conLogos, conLetra, nIconos: iconos.length, nRotulos });
+  const piezas = piezasIdentidad({ paletasSinColores, laminasSinColores, conLogos, conLetra, conPartes: formatoInformeModificado(estilo), nIconos: iconos.length, nRotulos });
   // ID8: datos de la muestra viva. La escala de muestra es la primera con todos sus colores (o la primera con alguno).
   const escala = filasPaletas.find((f) => f.faltan === 0 && f.opciones.length >= 3) ?? filasPaletas.find((f) => f.faltan < f.opciones.length) ?? null;
   const logoMuestra = (lugar: EstiloLugarLogo): LogoMuestra => {
@@ -275,6 +278,8 @@ export default function PestanaEstilo() {
             {/* O8: negrita por elemento y modo de leyenda, para todo el informe. */}
             {sub === "letra" && <SeccionLegibilidad estilo={estilo} onCambiar={cambiar} />}
             {sub === "letra" && <SeccionAntetitulo estilo={estilo} onCambiar={cambiar} />}
+            {/* Fase 3 del formato: portada, separador y línea del pie (graficos_formato_informe.R). */}
+            {sub === "partes" && <SeccionFormatoInforme estilo={estilo} onCambiar={cambiar} />}
 
             {/* Los íconos del cliente (lámina de objetivo y capítulos) se suben aquí; la población no lleva ícono. */}
             {sub === "iconos" && (

@@ -19,6 +19,8 @@ export const SALIDAS: readonly { clave: ClavePieza | "formato"; titulo: string; 
   { clave: "rotulos", titulo: "Rótulos cortos", ppt: true, word: true },
   { clave: "logos", titulo: "Logos", ppt: true, word: true },
   { clave: "letra", titulo: "Letra", ppt: true, word: true },
+  // Fase 3: portada, separador y línea del pie son del PowerPoint (graficos_formato_informe.R).
+  { clave: "partes", titulo: "Portada, sección y pie", ppt: true, word: false },
   { clave: "iconos", titulo: "Íconos", ppt: true, word: false },
 ];
 

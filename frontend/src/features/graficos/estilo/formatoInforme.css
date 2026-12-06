@@ -1,0 +1,5 @@
+/* Portada, sección y pie en Identidad (SeccionFormatoInforme.tsx). Los grupos usan la gramática de Negrita y leyenda. */
+.pulso-f6-fi-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--pulso-space-4); }
+.pulso-f6-fi-color { display: inline-flex; align-items: center; gap: var(--pulso-space-2); }
+.pulso-f6-fi-color input[type="color"] { inline-size: 32px; block-size: 24px; padding: 0; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-chip); background: none; cursor: pointer; }
+.pulso-f6-fi-del-formato { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
