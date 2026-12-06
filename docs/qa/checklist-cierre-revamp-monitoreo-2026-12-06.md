@@ -1,5 +1,12 @@
 # Checklist de cierre del revamp de Monitoreo (2026-12-06)
 
+Tipo: Checklist de pedido con varias indicaciones
+Fecha: 2026-12-06
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
+Versión 1, 2026-12-06
+Estado: Vigente
+
 Recorrido completo de los cuatro modos con `ui-quick-check` a 1440x900 (y aulas a 1024x600) sobre proyectos de referencia y sintéticos: telefónico `demo_telefonico`, territorial `demo_lima`, cursos-horario `aulas_campo` (sintético) y acreditación `acrconta`. Cada fila dice dónde vive, su estado y cómo se comprobó. Los pendientes heredados vienen de `pendientes-cierre-loop-monitoreo-2026-10-28.md`.
 
 ## Hallazgos del recorrido
