@@ -190,7 +190,9 @@ function evaluateCall(name: string, args: Expr[], answers: SimAnswers): EvalValu
   // Funciones de los cálculos reales (sonda de formularios tipo): se evalúan con su semántica ODK simple.
   if (fn === "once" && args.length === 1) return arg(0);
   if (fn === "now" && args.length === 0) return fechaHoraLocal(new Date());
-  if ((fn === "string" || fn === "normalize-space") && args.length === 1) return String(arg(0)).trim();
+  if (fn === "string" && args.length === 1) return String(arg(0)).trim();
+  // normalize-space también junta los espacios de adentro ("1  3" es "1 3"), como en XPath.
+  if (fn === "normalize-space" && args.length === 1) return String(arg(0)).replace(/\s+/g, " ").trim();
   if (fn === "concat") return args.map((_, i) => String(arg(i))).join("");
   if (fn === "coalesce" && args.length === 2) {
     const a = arg(0);

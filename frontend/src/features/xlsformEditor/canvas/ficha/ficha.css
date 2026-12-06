@@ -443,3 +443,11 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-vuelta__lista dt { font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 .xfh-vuelta__lista dd { margin: 0; min-width: 0; }
 .xfh-vuelta__ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-text); user-select: all; overflow-wrap: anywhere; }
+
+/* Repetición por cada fila de un listado (C1 a C3, 2026-12-06). */
+.xfh-listado { display: grid; gap: 8px; justify-items: start; width: 100%; min-width: 0; }
+.xfh-listado__condicion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.xfh-listado__condicion > * { flex: 1 1 10em; min-width: 0; }
+.xfh-vuelta__par { display: contents; }
+/* Con cuatro formas de contar, el segmentado pasa a una segunda línea cuando la ficha es angosta. */
+.xfh-cuenta .xfk-seg { display: flex; flex-wrap: wrap; max-width: 100%; }
