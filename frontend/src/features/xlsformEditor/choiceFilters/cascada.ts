@@ -12,6 +12,11 @@ export type Cascada = {
   columna: string;
   /** Código de la opción hija → código de la respuesta madre que la habilita ("" = siempre visible). */
   asignaciones: Record<string, string>;
+  /**
+   * La madre admite varias respuestas (select_multiple): la expresión va con `selected(${madre}, columna)`, porque
+   * `columna=${madre}` solo se cumple cuando se marcó una sola respuesta.
+   */
+  madreMultiple?: boolean;
 };
 
 const CASCADA_RE = /^\s*([A-Za-z_][\w.-]*)\s*=\s*\$\{([^}]+)\}\s*$/;
@@ -61,10 +66,18 @@ export function aplicarCascada(wb: XlsformEditorWorkbook, filaHija: number, list
   const filasSurvey = survey.rows.map((r, i) => {
     if (i !== filaHija) return r;
     const fila = [...r];
-    fila[iF] = `${c.columna}=\${${c.madre}}`;
+    fila[iF] = c.madreMultiple ? `selected(\${${c.madre}}, ${c.columna})` : `${c.columna}=\${${c.madre}}`;
     return fila;
   });
   return { ...wb, choices: { ...choices, rows: filasChoices }, survey: { ...survey, rows: filasSurvey } };
+}
+
+/** ¿La pregunta `nombre` de survey es de selección múltiple? */
+export function esSeleccionMultiple(survey: XlsformEditorSheet, nombre: string): boolean {
+  const iT = survey.columns.indexOf("type"), iN = survey.columns.indexOf("name");
+  if (iT < 0 || iN < 0) return false;
+  const fila = survey.rows.find((r) => (r[iN] ?? "").trim() === nombre);
+  return /^select_multiple\b/.test((fila?.[iT] ?? "").trim());
 }
 
 /** Quita el filtro de la pregunta (deja la columna de `choices`: otra pregunta puede usarla). */

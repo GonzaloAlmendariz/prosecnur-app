@@ -124,8 +124,9 @@ const SIN_LLAVES = (e: Expr): Expr => {
   }
 };
 
-// La raíz de la instancia puede ser cualquier nombre (settings name); por defecto, data.
-const REPETICION_EN_RUTA = /^\/[A-Za-z_][A-Za-z0-9_.-]*\/([A-Za-z_][A-Za-z0-9_]*)$/;
+// La raíz de la instancia puede ser cualquier nombre (settings name); por defecto, data. Entre la raíz y la repetición
+// pueden ir los grupos que la contienen (`/data/Part1/miembros`): la repetición es el último tramo.
+const REPETICION_EN_RUTA = /^\/[A-Za-z_][A-Za-z0-9_.-]*\/(?:[A-Za-z_][A-Za-z0-9_.-]*\/)*([A-Za-z_][A-Za-z0-9_]*)$/;
 const RE_DECIMALES = /^\^-\?\[0-9\]\+\(\\\.\[0-9\]\{1,(\d+)\}\)\?\$$/;
 const ESPECIALES = ".*+?^${}()|[]\\";
 

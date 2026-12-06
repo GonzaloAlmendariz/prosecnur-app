@@ -3,7 +3,7 @@
 // expresión en la columna choice_filter de la pregunta. El filtro por opción se escribe con porOpcion.ts.
 
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../../api/multiIntegrado";
-import { aplicarCascada, quitarCascada } from "./cascada";
+import { aplicarCascada, esSeleccionMultiple, quitarCascada } from "./cascada";
 import { columnaPara, opcionesDeLista } from "./porOpcion";
 import type { AnalisisFiltro, FormaCascada, LecturaCascada, LecturaFijo, TipoFiltro } from "./modeloFiltros";
 import { esComparacion, esMarcadasAntes } from "./modeloFiltros";
@@ -164,13 +164,17 @@ export function intentoCompleto(i: Intento): boolean {
 
 /**
  * Escribe un filtro nuevo (o reemplaza el que había) en la pregunta de la fila `fila`, cuya lista es `lista`.
- *  - cascada: la columna (vacía si es nueva; si ya existe conserva sus valores) y `col = ${madre}`;
+ *  - cascada: la columna (vacía si es nueva; si ya existe conserva sus valores) y `col = ${madre}`, o
+ *    `selected(${madre}, col)` si la madre es de selección múltiple;
  *  - por opción: una columna filter_* vacía por pregunta y todas las opciones fijas, para repartirlas en la matriz;
  *  - fijo: la columna con todas las opciones marcadas si es nueva (nada cambia para el encuestado hasta desmarcar);
  *  - expresión: el texto tal cual.
  */
 export function escribirIntento(wb: XlsformEditorWorkbook, fila: number, lista: string, i: Intento): XlsformEditorWorkbook {
-  if (i.forma === "cascada") return aplicarCascada(wb, fila, lista, { madre: i.madre, columna: i.columna, asignaciones: {} });
+  if (i.forma === "cascada") {
+    const madreMultiple = esSeleccionMultiple(wb.survey, i.madre);
+    return aplicarCascada(wb, fila, lista, { madre: i.madre, columna: i.columna, asignaciones: {}, madreMultiple });
+  }
   if (i.forma === "opcion") {
     const columnas = i.preguntas.map((p) => columnaPara(p, null));
     let choices = wb.choices;

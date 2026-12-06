@@ -20,6 +20,21 @@ function preguntaDe(n: BuilderNode, structure: BuilderStructure | null): Pregunt
   };
 }
 
+/** Nombres de los grupos y repeticiones desde la raíz hasta la sección, unidos con "/" (`Part1/miembros`). */
+function caminoDeSeccion(id: string, structure: BuilderStructure): string {
+  const nombres: string[] = [];
+  const vistos = new Set<string>();
+  let actual: string | null = id;
+  while (actual && !vistos.has(actual)) {
+    vistos.add(actual);
+    const meta = structure.sections.get(actual);
+    if (!meta || meta.kind === "root") break;
+    if (meta.name) nombres.unshift(meta.name);
+    actual = meta.parentId;
+  }
+  return nombres.join("/");
+}
+
 export function contextoDesdeFormulario(
   structure: BuilderStructure | null,
   actual: BuilderNode,
@@ -29,8 +44,12 @@ export function contextoDesdeFormulario(
 ): ContextoArmador {
   const filas = (structure?.outline ?? []).filter((n) => (n.kind === "question" || n.kind === "calculate") && n.name && n.name !== actual.name);
   const repeticiones: Record<string, string> = {};
+  const rutasRepeticion: Record<string, string> = {};
   for (const meta of structure?.sections.values() ?? []) {
-    if (meta.kind === "repeat" && meta.name) repeticiones[meta.name] = stripMarkdown(meta.label ?? "").trim() || meta.name;
+    if (meta.kind === "repeat" && meta.name) {
+      repeticiones[meta.name] = stripMarkdown(meta.label ?? "").trim() || meta.name;
+      rutasRepeticion[meta.name] = caminoDeSeccion(meta.id, structure!);
+    }
   }
   const opciones = new Map(catalogs.map((c) => [c.listName, c.items.map((i): OpcionPregunta => ({ nombre: i.name, rotulo: stripMarkdown(i.label ?? "").trim() || i.name }))]));
   return {
@@ -39,6 +58,7 @@ export function contextoDesdeFormulario(
     preguntas: filas.map((n) => preguntaDe(n, structure)),
     opcionesDe: (lista) => opciones.get(lista) ?? [],
     repeticiones,
+    rutasRepeticion,
     ...(raiz?.trim() ? { raiz: raiz.trim() } : {}),
   };
 }
