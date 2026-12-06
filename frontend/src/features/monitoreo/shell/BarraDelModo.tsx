@@ -30,7 +30,7 @@ export type EstadoDelModo =
   | { clave: "al-dia" }
   | { clave: "actualizando"; paso?: number; pasos?: number }
   | { clave: "fallo"; detalle?: string }
-  | { clave: "preparando"; detalle?: string };
+  | { clave: "preparando"; detalle?: string; porRecalcular?: boolean };
 
 /** El tono que pintaba `.mon-modo-estado.is-*`: actualizar y preparar iban en azul. */
 const TONO_DE_ESTADO: Record<EstadoDelModo["clave"], "success" | "info" | "danger"> = {
@@ -51,7 +51,7 @@ export function etiquetaDeEstado(estado: EstadoDelModo): string {
     case "fallo":
       return "Falló";
     case "preparando":
-      return "Preparando";
+      return estado.porRecalcular ? "Por recalcular" : "Preparando";
   }
 }
 
