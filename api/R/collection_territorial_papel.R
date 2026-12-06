@@ -54,7 +54,14 @@
   unidades <- .mta_unidades(envio)
   id <- .mtp_txt(unidad)
   if (nzchar(id)) {
-    unidades <- Filter(function(u) identical(u$unit_id, id), unidades)
+    todas_u <- unidades
+    unidades <- Filter(function(u) identical(u$unit_id, id), todas_u)
+    if (!length(unidades)) {
+      # Con fichas en el envío, la hoja de una zona o sede ("Hoja de conteo" de Zonas y cuotas, el PDF de prueba
+      # de Hoja de conteo por zona) llega con el id de la zona o de la sede: son las fichas de esa unidad.
+      unidades <- Filter(function(u) identical(u$role, "ficha") &&
+                           (identical(.mtp_txt(u$zona_o_area), id) || identical(.mtp_txt(u$sede), id)), todas_u)
+    }
     if (!length(unidades)) {
       stop_api(404, "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD", "Esa UMP no está en la muestra enviada.", details = list(unidad = id))
     }
