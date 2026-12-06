@@ -186,6 +186,7 @@ errores_registrados <- function() {
     "E_COLLECTION_MAIL_REGLAS_SIN_PERSONAS",                 "collection_mail_reglas.R",         "409",
     "E_COLLECTION_MAIL_REGLAS_SIN_SORTEO",                   "collection_mail_reglas.R",         "409",
     "E_COLLECTION_MAIL_REGLAS_SIN_ETIQUETA",                 "collection_mail_reglas.R",         "409",
+    "E_COLLECTION_MAIL_REGLAS_DESFASADO",                    "collection_mail_reglas.R",         "409",
     "E_COLLECTION_MAIL_CORREO_PERSONAL_INPUT",               "collection_mail_correo_personal.R", "422",
     "E_COLLECTION_MAIL_CORREO_PERSONAL_CARGADO",             "collection_mail_correo_personal.R", "409",
     "E_COLLECTION_MAIL_CORREO_PERSONAL_SIN_SORTEO",          "collection_mail_correo_personal.R", "409",
