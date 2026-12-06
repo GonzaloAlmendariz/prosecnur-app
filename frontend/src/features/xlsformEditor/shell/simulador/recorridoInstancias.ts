@@ -2,6 +2,7 @@
 // página de una repetición pasa a su próxima vuelta; si la de adentro ya no tiene otra, la de afuera es la que pasa a
 // su próxima vuelta, y así hacia afuera. "Anterior" en la primera página hace lo mismo hacia atrás.
 
+import type { BuilderStructure } from "../../types";
 import { cadenaDe, claveConteo, claveInstancia, cuantasInstancias, exteriorActivo, instanciaActiva, rutaHija, type ContextoPrueba, type Repeticion } from "./repeticionesPrueba";
 
 type Ctx = Pick<ContextoPrueba, "instancias" | "repeticiones">;
@@ -62,4 +63,25 @@ export function sinRespuestasDeVuelta<T>(respuestas: Readonly<Record<string, T>>
 export function rotuloDeVuelta(ruta: string, n: number): string {
   const i = ruta.lastIndexOf(".");
   return i < 0 ? `${ruta} de ${n}` : `${ruta.slice(i + 1)} de ${n}, en la vuelta ${ruta.slice(0, i)}`;
+}
+
+/**
+ * ¿La sección se ve en otra vuelta? Su condición y las de las secciones que la contienen, evaluadas con las respuestas
+ * de esa vuelta (no con las de la vuelta que se está mirando): una sección de adentro puede verse en una vuelta y no en
+ * otra, y lo obligatorio de esa vuelta debe contar al finalizar.
+ */
+export function seccionVisibleEn(
+  structure: Pick<BuilderStructure, "sections" | "byRow"> | null,
+  seccion: string,
+  visible: (relevant: string) => boolean,
+): boolean {
+  let id: string | null = seccion;
+  for (let i = 0; id && i < 100; i += 1) {
+    const meta: ReturnType<BuilderStructure["sections"]["get"]> = structure?.sections.get(id);
+    if (!meta) return true;
+    const relevant = meta.rowIndex != null ? structure?.byRow.get(meta.rowIndex)?.relevant?.trim() : "";
+    if (relevant && !visible(relevant)) return false;
+    id = meta.parentId;
+  }
+  return true;
 }

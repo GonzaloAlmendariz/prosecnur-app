@@ -141,10 +141,20 @@ export function escribirVueltaPorLista(
 
   // 2. El código y el texto de cada vuelta, entre las filas directas de la repetición.
   const fin = finDeRepeticion(draft, fila);
+  // Solo las filas directas de la repetición: en una sección o repetición de adentro, position(..) es de esa, y sus
+  // cálculos de vuelta no se tocan.
+  const directas: number[] = [];
+  let nivel = 0;
+  for (let i = fila + 1; i < fin; i += 1) {
+    const t = (getCell(survey, i, "type") ?? "").trim().toLowerCase().replace(/\s+/g, "_");
+    if (t === "begin_group" || t === "begin_repeat") nivel += 1;
+    else if (t === "end_group" || t === "end_repeat") nivel -= 1;
+    else if (nivel === 0) directas.push(i);
+  }
   let codigoFila = -1;
   let textoFila = -1;
   let codigo = "";
-  for (let i = fila + 1; i < fin; i += 1) {
+  for (const i of directas) {
     if ((getCell(survey, i, "type") ?? "").trim() !== "calculate") continue;
     const calc = sinEspacios(getCell(survey, i, "calculation") ?? "");
     if (codigoFila < 0 && /^selected-at\(\$\{[^}]+\},position\(\.\.\)-1\)$/.test(calc)) {
@@ -153,7 +163,7 @@ export function escribirVueltaPorLista(
     }
   }
   if (codigoFila >= 0) {
-    for (let i = fila + 1; i < fin; i += 1) {
+    for (const i of directas) {
       if ((getCell(survey, i, "type") ?? "").trim() !== "calculate") continue;
       const calc = sinEspacios(getCell(survey, i, "calculation") ?? "");
       if (calc.startsWith(`if(\${${codigo}}=`) || calc.startsWith(`jr:choice-name(\${${codigo}},`)) { textoFila = i; break; }

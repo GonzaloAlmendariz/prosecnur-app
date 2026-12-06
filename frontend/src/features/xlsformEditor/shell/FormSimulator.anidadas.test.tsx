@@ -78,3 +78,30 @@ test("cada hogar tiene sus propios miembros y Siguiente recorre miembro por miem
     "Cierre",
   ]);
 });
+
+test("lo obligatorio de una sección que solo se ve en otra vuelta de afuera cuenta al finalizar", () => {
+  const conCondicion: XlsformEditorWorkbook = {
+    ...wb,
+    survey: {
+      columns: ["type", "name", "label", "repeat_count", "relevant", "required"],
+      rows: [
+        ["begin_repeat", "hogar", "Hogar", "2", "", ""],
+        ["integer", "orden", "Orden del hogar", "", "", ""],
+        ["begin_group", "extra", "Datos extra", "", "${orden} = 2", ""],
+        ["text", "dato", "Dato extra", "", "", "yes"],
+        ["end_group", "extra", "", "", "", ""],
+        ["end_repeat", "hogar", "", "", "", ""],
+      ],
+    },
+  };
+  act(() => root.render(<FormSimulator workbook={conCondicion} structure={parseBuilderStructure(conCondicion.survey)} />));
+  // Hogar 1 con orden 2: ve "Datos extra" y deja su dato obligatorio sin responder.
+  escribir("Orden del hogar", "2");
+  siguiente();
+  siguiente();
+  // Hogar 2 con orden 1: "Datos extra" no se ve aquí, pero lo del hogar 1 sigue pendiente.
+  expect(vuelta()).toContain("2 de 2");
+  escribir("Orden del hogar", "1");
+  act(() => [...host.querySelectorAll("button")].find((b) => /Finalizar/.test(b.textContent ?? ""))!.click());
+  expect(host.textContent).toContain("Dato extra (1 de 2)");
+});
