@@ -646,9 +646,7 @@
   normed <- .normalize_text(vals)
   normed_nz <- normed[nzchar(normed)]
   uniq <- unique(normed_nz)
-  tab <- sort(table(normed_nz), decreasing = TRUE)
-  preview <- head(names(tab), 5)
-  if (length(preview) > 0) Encoding(preview) <- "UTF-8"
+  preview <- .codif_preview_textos(vals, normed, 5L)   # como se escribió, no la forma normalizada
   list(
     col = col_name,
     n_respuestas = as.integer(n_resp),
