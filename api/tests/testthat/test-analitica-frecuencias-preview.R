@@ -884,3 +884,35 @@ test_that("HTTP: la ruta responde con las cifras sin redondear y rechaza la entr
   expect_identical(ajeno$status, 400L)
   expect_identical(ajeno$json$error$details$campo, "variable")
 })
+
+test_that("una recodificada renombrada en Variables sale con su etiqueta en la vista previa y en el archivo (acnur_acg)", {
+  sid <- .fp_abrir("acg")
+  .fp_configurar(sid, function(cfg) {
+    cfg$datos$variable_labels <- list(D1_information_recod = "Canales de información")
+    cfg
+  })
+  res <- analitica_frecuencias_preview(sid, limite = 500L)
+  expect_identical(.fp_tabla(res, "D1_information_recod")$etiqueta, "Canales de información")
+  bloques <- .fp_leer_archivo(.fp_generar_archivo(sid)[[res$base$nombre]])
+  titulos <- vapply(bloques, function(b) as.character(b$titulo %||% NA_character_), character(1))
+  expect_true("Canales de información" %in% titulos)
+  expect_false(any(grepl("information.*Recodificada|Canales de información \\(Recodificada\\)", titulos)))
+  expect_identical(.fp_diferencias(res$tablas, bloques), character(0))
+})
+
+test_that("la etiqueta propia de una recodificada manda solo si el analista la editó", {
+  df <- data.frame(edad = 1:3, edad_recod = 1:3)
+  attr(df$edad, "label") <- "Edad (años)"
+  attr(df$edad_recod, "label") <- "Edad (años) recodificada"
+  expect_identical(titulo_var("edad_recod", df = df), "Edad (años) (Recodificada)")
+  expect_identical(titulo_var("edad_recod", labels_override = list(edad_recod = "Grupo de edad"), df = df), "Grupo de edad")
+  attr(df$edad_recod, "label") <- "Grupo de edad"
+  attr(df$edad_recod, "etiqueta_editada") <- TRUE
+  expect_identical(titulo_var("edad_recod", df = df), "Grupo de edad")
+  expect_identical(label_variable("edad_recod", data = df), "Grupo de edad")
+  # Una múltiple en columnas por opción no tiene columna propia: la marca viaja en orders_list.
+  ord <- list(edad_recod = list(label = "Grupo de edad", etiqueta_editada = TRUE))
+  expect_identical(titulo_var("edad_recod", orders_list = ord, df = df[1]), "Grupo de edad")
+  ord$edad_recod$etiqueta_editada <- NULL
+  expect_identical(titulo_var("edad_recod", orders_list = ord, df = df[1]), "Edad (años) (Recodificada)")
+})

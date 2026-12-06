@@ -130,6 +130,8 @@ sm_compact_to_long <- function(x, id, w) {
 
 label_variable <- function(var, dic_vars = NULL, labels_override = NULL, data = NULL) {
   if (grepl("_recod$", var)) {
+    propio <- .titulo_recod_propio(var, labels_override, data)
+    if (!is.null(propio)) return(propio)
     original <- sub("_recod$", "", var)
     original_label <- .lookup_variable_label(
       original,
