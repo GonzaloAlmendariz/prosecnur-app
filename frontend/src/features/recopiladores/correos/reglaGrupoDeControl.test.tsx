@@ -30,7 +30,7 @@ describe("Grupo de control", () => {
       <ReglaGrupoDeControl reglas={base({ sorteado_en: "2026-12-06T13:00:00Z", personas: 40, semilla: 20261110 })} ocupado={false} onGuardar={() => {}} onSortear={() => {}} />,
     );
     expect(despues).toContain("Volver a sortear");
-    expect(despues).toContain("semilla 20261110");
+    expect(despues).toContain("Semilla 20261110, sorteo del");
     expect(despues).toContain("Grupo de control, Pregrado");
   });
 

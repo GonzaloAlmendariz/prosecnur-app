@@ -12,7 +12,6 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
-import { fechaDelHito } from "./AprobacionDelCliente";
 
 type Props = {
   reglas: ReglasDeCampana;
@@ -22,6 +21,14 @@ type Props = {
 };
 
 const OPCIONES = PORCENTAJES_DE_CONTROL.map((p) => ({ value: String(p), label: `${p} %` }));
+
+/** Fecha y hora local de un ISO UTC: "6.12.2026 a las 07:53". */
+export function momentoDelSorteo(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()} a las ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}
 
 /** Estado del grupo en una línea: lo que falta, en orden. */
 export function estadoDelGrupo(c: ReglasDeCampana["control"]): { label: string; tone: "success" | "warn" | "neutral" } {
@@ -84,7 +91,7 @@ export function ReglaGrupoDeControl({ reglas, ocupado, onGuardar, onSortear }: P
           </div>
           <p className="rec-reg-nota">
             {sorteado
-              ? `Sorteo con semilla ${c.semilla ?? ""} del ${fechaDelHito(c.sorteado_en.slice(0, 16))}: con la misma semilla sale el mismo grupo. En Mailchimp lleva la etiqueta "${c.etiqueta}".`
+              ? `Semilla ${c.semilla ?? ""}, sorteo del ${momentoDelSorteo(c.sorteado_en)}: con la misma semilla sale el mismo grupo. En Mailchimp lleva la etiqueta "${c.etiqueta}".`
               : "Entran al sorteo las personas de la lista, sin las que siempre reciben. El porcentaje se fija al sortear."}
           </p>
           {estado.label === "Falta cargar la audiencia" ? (
