@@ -68,3 +68,15 @@ test_that("con pesos en cero mezclados, el n efectivo cuenta solo los casos con 
   w <- d$peso[d$peso > 0]
   expect_equal(t$n_efectivo, sum(w)^2 / sum(w^2))
 })
+
+test_that("si el estudio declara diseño, no se publica el margen y el pie dice por qué", {
+  d <- .mg_data()
+  d$aula <- rep(1:10, each = 10)
+  sig <- list(metodo = "diseno", conglomerado = "aula")
+  r <- indicadores_resumen(.mg_pct, d, significancia = sig)
+  expect_null(r$total$margen)
+  expect_null(r$total$n_efectivo)
+  expect_true(INDICADORES_PIE_MARGEN_DISENO %in% r$pie)
+  expect_false(any(grepl("^Margen de error al 95", r$pie)))
+  expect_false(is.null(indicadores_resumen(.mg_pct, d, significancia = list(metodo = "simple"))$total$margen))
+})
