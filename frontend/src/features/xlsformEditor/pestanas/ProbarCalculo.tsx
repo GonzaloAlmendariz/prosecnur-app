@@ -5,6 +5,7 @@ import type { BuilderNode, BuilderStructure } from "../types";
 import { evaluarCalculo } from "../logic/probarCalculo";
 import { etiquetaPlana } from "./variablesLegibles";
 import { valoresDePrueba } from "./probarCalculoModelo";
+import { evaluarRestriccion } from "../logic/probarRestriccion";
 
 // «Probar con respuestas» (revamp E6, 2026-10-16): un campo por cada pregunta que usa la fórmula, con un valor de
 // ejemplo según su tipo. Evalúa la fórmula que se está escribiendo (el borrador) y conserva lo tecleado al guardar.
@@ -26,7 +27,13 @@ export function ProbarCalculo({ formula, usa, structure, opcionesDe }: {
     const n = porNombre.get(v);
     // Un número al azar (once(random())) se prueba con un valor entre 0 y 1, no con «3».
     const aleatorio = n?.kind === "calculate" && /\brandom\s*\(/.test(n.calculation);
-    return { base: aleatorio ? "aleatorio" : n?.typeInfo.base ?? "", opciones: n ? opcionesDe(n.typeInfo.listName) : [] };
+    const restriccion = n?.constraint.trim() ?? "";
+    return {
+      base: aleatorio ? "aleatorio" : n?.typeInfo.base ?? "",
+      opciones: n ? opcionesDe(n.typeInfo.listName) : [],
+      // El ejemplo de un número respeta la restricción de su pregunta (D5).
+      ...(restriccion && n ? { acepta: (valor: string) => evaluarRestriccion(restriccion, valor, {}, n.name) === "acepta" } : {}),
+    };
   });
   // Lo que sólo el teléfono resuelve se dice antes de intentar evaluarlo, con su porqué (choice-name, join, sum…).
   const enTelefono = motivosEnTelefono(formula).length > 0;
