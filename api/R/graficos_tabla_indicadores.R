@@ -158,10 +158,10 @@ p_tabla_indicadores <- function(vars, cruce = NULL, mostrar_significancia = TRUE
   celdas$negrita <- ifelse(celdas$cab | celdas$x == 1L, "bold", "plain")
   g <- ggplot2::ggplot(celdas) +
     ggplot2::geom_rect(ggplot2::aes(xmin = .data$x0, xmax = .data$x1, ymin = .data$y - 0.5, ymax = .data$y + 0.5, fill = .data$cab),
-                       colour = "#757070", linewidth = 0.3) +
+                       colour = .std_color("filete"), linewidth = 0.3) +
     ggplot2::geom_text(ggplot2::aes(x = .data$x_txt, y = .data$y, label = .data$txt, hjust = .data$hjust, fontface = .data$negrita),
                        size = 9 / ggplot2::.pt, colour = azul) +
-    ggplot2::scale_fill_manual(values = c(`TRUE` = "#D8D8D8", `FALSE` = .std_color("fondo")), guide = "none") +
+    ggplot2::scale_fill_manual(values = c(`TRUE` = .std_color("cebra"), `FALSE` = .std_color("fondo")), guide = "none") +
     ggplot2::scale_x_continuous(expand = c(0, 0)) + ggplot2::scale_y_continuous(expand = c(0, 0)) +
     ggplot2::theme_void()
   attr(g, "alto_word") <- min(6, 0.35 * (K + 1) + 0.2)
