@@ -50,7 +50,7 @@ import { opcionesEnOrden } from "./simulador/ordenAlAzar";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
-import { filtrosDePrueba, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
+import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
 import { stripMarkdown } from "../helpers/markdown";
@@ -188,6 +188,7 @@ export function FormSimulator({
     () => opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto),
     [filtros, workbook, contexto],
   );
+  const sinAplicar = useMemo(() => filtrosSinAplicar(structure, opcionesFiltradas), [structure, opcionesFiltradas]);
 
   // Páginas: una por sección con contenido renderizable (root incluido).
   const pages = useMemo<SimPage[]>(() => {
@@ -511,6 +512,7 @@ export function FormSimulator({
                   value={contexto[node.name]}
                   choicesByList={choicesByList}
                   opcionesFiltradas={opcionesFiltradas.get(node.rowIndex)}
+                  filtroSinAplicar={sinAplicar.has(node.rowIndex)}
                   ordenar={(items) => opcionesEnOrden(items, node.parameters, contexto, semilla, node.rowIndex)}
                   onAnswer={setAnswer}
                   onEdit={handleEdit}
@@ -577,6 +579,7 @@ function QuestionSlot({
   value,
   choicesByList,
   opcionesFiltradas,
+  filtroSinAplicar = false,
   ordenar,
   onAnswer,
   onEdit,
@@ -591,6 +594,8 @@ function QuestionSlot({
   choicesByList: Map<string, ChoiceItem[]>;
   /** Códigos que deja ver el filtro de opciones de la pregunta; sin valor, se muestra toda la lista. */
   opcionesFiltradas?: ReadonlySet<string>;
+  /** Tiene filtro de opciones y Probar no lo aplica: muestra la lista completa y lo dice. */
+  filtroSinAplicar?: boolean;
   /** Orden en que se muestran las opciones (orden al azar de la pregunta, si lo pide). */
   ordenar?: (items: ChoiceItem[]) => ChoiceItem[];
   onAnswer: (name: string, value: SimValue) => void;
@@ -640,6 +645,15 @@ function QuestionSlot({
                 title="Este salto usa funciones que el simulador no evalúa"
               >
                 <GitBranch size={10} /> lógica avanzada
+              </span>
+            ) : null}
+            {filtroSinAplicar ? (
+              <span
+                className="pulso-xfsim-adv"
+                data-aviso="filtro-sin-aplicar"
+                title="Probar no evalúa este filtro de opciones: se muestra la lista completa y en campo se verán menos opciones"
+              >
+                <GitBranch size={10} /> filtro sin aplicar
               </span>
             ) : null}
             {onEdit ? (

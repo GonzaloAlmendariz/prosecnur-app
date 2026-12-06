@@ -67,4 +67,28 @@ describe("repeticiones en Probar", () => {
     expect(contextoDePrueba(libre, {}, 1, etiquetaDeOpcion, {}, calcularValores).instancias.get("miembros")).toBe(1);
     expect(contextoDePrueba(libre, {}, 1, etiquetaDeOpcion, { [id]: 3 }, calcularValores).instancias.get("miembros")).toBe(3);
   });
+
+  it("una repetición cuyo número sale de un conteo con condición tiene esas vueltas", () => {
+    const hogar = parseBuilderStructure({
+      columns: ["type", "name", "label", "calculation", "repeat_count"],
+      rows: [
+        ["integer", "n", "Miembros", "", ""],
+        ["begin_group", "Part1", "Parte 1", "", ""],
+        ["begin_repeat", "miembros", "Miembro", "", "${n}"],
+        ["integer", "edad", "Edad", "", ""],
+        ["end_repeat", "miembros", "", "", ""],
+        ["end_group", "Part1", "", "", ""],
+        ["calculate", "n_adultos", "", "count(/data/Part1/miembros[edad >= 18])", ""],
+        ["calculate", "edad_adulto", "", "/data/Part1/miembros[edad >= 18]/edad", ""],
+        ["begin_repeat", "adultos", "Adulto", "", "${n_adultos}"],
+        ["text", "ocupacion", "Ocupación", "", ""],
+        ["end_repeat", "adultos", "", "", ""],
+      ],
+    });
+    const respuestas = { n: "3", [claveInstancia("edad", 1)]: "40", [claveInstancia("edad", 2)]: "12", [claveInstancia("edad", 3)]: "19" };
+    const ctx = contextoDePrueba(hogar, respuestas, 1, etiquetaDeOpcion, {}, calcularValores);
+    expect(ctx.valores.n_adultos).toBe("2");
+    expect(ctx.valores.edad_adulto).toBe("40");
+    expect(ctx.instancias.get("adultos")).toBe(2);
+  });
 });
