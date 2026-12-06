@@ -157,3 +157,29 @@ describe("en Probar", () => {
     expect(ctx.valores[claveInstancia("programas_nombre", 3)]).toBe("Juntos");
   });
 });
+
+describe("con una repetición de adentro", () => {
+  it("no toma ni reescribe los cálculos de vuelta de la repetición de adentro", () => {
+    const wb: XlsformEditorWorkbook = {
+      ...libro(),
+      survey: {
+        name: "survey",
+        columns: ["type", "name", "label", "calculation", "repeat_count"],
+        rows: [
+          ["begin_repeat", "programas", "Programa", "", ""],
+          ["begin_repeat", "servicios", "Servicio", "", "count-selected(${marcados})"],
+          ["calculate", "servicios_codigo", "", "selected-at(${marcados}, position(..) - 1)", ""],
+          ["calculate", "servicios_nombre", "", "jr:choice-name(${servicios_codigo}, '${marcados}')", ""],
+          ["end_repeat", "servicios", "", "", ""],
+          ["end_repeat", "programas", "", "", ""],
+        ],
+      },
+    };
+    const r = escribirVueltaPorLista(wb, 0, "programas", programas([["a", "A"]]));
+    expect(r.codigo).toBe("programas_codigo");
+    const calc = (n: string) => getCell(wb.survey, wb.survey.rows.findIndex((row) => row[1] === n), "calculation");
+    expect(calc("servicios_codigo")).toBe("selected-at(${marcados}, position(..) - 1)");
+    expect(calc("servicios_nombre")).toBe("jr:choice-name(${servicios_codigo}, '${marcados}')");
+    expect(calc("programas_codigo")).toBe("selected-at(${opciones_programas}, position(..) - 1)");
+  });
+});

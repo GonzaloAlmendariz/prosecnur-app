@@ -46,7 +46,7 @@ import { esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pen
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
 import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
 import { activasParaRuta, claveConteo, claveInstancia, contextoDePrueba, cuantasInstancias, exteriorActivo, instanciaActiva, repeticionDeSeccion, rutaActiva, rutasDe, tieneConteoFijo, vistaActiva, vistaDeRuta } from "./simulador/repeticionesPrueba";
-import { pasoDeVuelta, rotuloDeVuelta, sinRespuestasDeVuelta } from "./simulador/recorridoInstancias";
+import { pasoDeVuelta, rotuloDeVuelta, seccionVisibleEn, sinRespuestasDeVuelta } from "./simulador/recorridoInstancias";
 import { opcionesEnOrden } from "./simulador/ordenAlAzar";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
@@ -422,16 +422,21 @@ export function FormSimulator({
   // Con repeticiones anidadas, todas las vueltas de adentro de cada vuelta de afuera.
   const instanciaDePendiente = new Map<Pendiente, Record<string, number>>();
   ctx.repeticiones.forEach((rep) => {
-    const paginas = visiblePages.map((p) => (repDeSeccion(p.id)?.id === rep.id ? p : { nodes: [] }));
+    // Todas las páginas de la repetición, también las que en la vuelta que se mira están ocultas.
+    const paginas = pages.map((p) => (repDeSeccion(p.id)?.id === rep.id ? p : { nodes: [] }));
     const activa = rutaActiva(ctx, rep, activas);
     for (const ruta of rutasDe(ctx, rep)) {
       if (ruta === activa) continue;
       const n = ctx.instancias.get(claveConteo(rep.nombre, ruta.includes(".") ? ruta.slice(0, ruta.lastIndexOf(".")) : "")) ?? 0;
       const vista = vistaDeRuta(contexto, ctx.repeticiones, rep, ruta) as Record<string, SimValue>;
       const prep = ctx.preparar(rep.id, ruta);
-      const visibleEn = (node: BuilderNode) => (sectionState.get(node.sectionId)?.visible ?? true)
-        && (!node.relevant || evaluateRelevance(node.relevant, vista, prep).visible);
-      pendientesParaFinalizar(paginas, esRespondible, visibleEn, vista, (node) => esObligatoria(node, vista)).forEach((p) => {
+      const ve = (relevant: string) => evaluateRelevance(relevant, vista, prep).visible;
+      const visibleEn = (node: BuilderNode) => seccionVisibleEn(structure, node.sectionId, ve) && (!node.relevant || ve(node.relevant));
+      pendientesParaFinalizar(paginas, esRespondible, visibleEn, vista, (node) => esObligatoria(node, vista)).map((p) => {
+        // La página en el recorrido visible; si en la vuelta que se mira está oculta, la primera de la repetición.
+        const i = visiblePages.indexOf(pages[p.pagina]!);
+        return { ...p, pagina: i >= 0 ? i : Math.max(visiblePages.findIndex((v) => repDeSeccion(v.id)?.id === rep.id), 0) };
+      }).forEach((p) => {
         // El enunciado se lee con las respuestas de su instancia (`${current_label}` dice el servicio de esa fila).
         const conInstancia = { ...p, enunciado: `${textoPreguntaPlano(p.enunciado, lectorCon(vista))} (${rotuloDeVuelta(ruta, n)})` };
         instanciaDePendiente.set(conInstancia, activasParaRuta(ctx, rep, ruta));
