@@ -2053,7 +2053,7 @@
   # =========================================================================
   p_cifra = list(
     titulo_humano = "Cifra destacada",
-    descripcion   = "Una cifra grande con su rótulo, calculada desde una pregunta: el porcentaje de una categoría, cuántos respondieron, la mediana o la media, con el peso del estudio. Va en las ranuras de cifra de las láminas «Cifras en banda superior» y «Cifras en columna lateral».",
+    descripcion   = "Una cifra grande con su rótulo: la de un indicador, como la da su ficha, o una calculada desde una pregunta (el porcentaje de una categoría, cuántos respondieron, la mediana o la media), con el peso del estudio. Va en las ranuras de cifra de las láminas \"Banda de cifras + dos gráficos\" y \"Tres gráficos + cifras (población)\".",
     icono_ui      = "Hash",
     categoria     = "numeric",
     blueprint     = "numeric",
