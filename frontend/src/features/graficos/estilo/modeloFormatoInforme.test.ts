@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conFormatoInforme, formatoInformeModificado, leerFormatoInforme, sinFormatoInforme } from "./modeloFormatoInforme";
+import { conFormatoInforme, formatoInformeModificado, leerFormatoInforme, presetsConFormatoInforme, sinFormatoInforme } from "./modeloFormatoInforme";
 
 describe("formato del informe en el estilo del cliente", () => {
   it("lee solo las claves conocidas y acepta escalares de largo 1", () => {
@@ -14,5 +14,22 @@ describe("formato del informe en el estilo del cliente", () => {
     expect("formato_informe" in b).toBe(false);
     expect(b.letra).toEqual({ paso: "estandar" });
     expect(sinFormatoInforme(a)).toEqual({ letra: { paso: "estandar" } });
+  });
+});
+
+describe("presetsConFormatoInforme", () => {
+  it("lleva el formato elegido a presets.base para que el formato guardado lo reproduzca", () => {
+    const e = { formato_informe: { portada_fondo: "#081F5C", seccion_estilo: "banda" } };
+    const p = presetsConFormatoInforme({ base: { fuente: "Arial" }, barras: { x: 1 } }, e);
+    expect(p.base).toEqual({ fuente: "Arial", portada_fondo: "#081F5C", seccion_estilo: "banda" });
+    expect(p.barras).toEqual({ x: 1 });
+  });
+  it("una clave que los presets ya traen manda, como en el motor", () => {
+    const e = { formato_informe: { portada_fondo: "#081F5C" } };
+    expect(presetsConFormatoInforme({ base: { args: { portada_fondo: "#FFFFFF" } } }, e).base).toEqual({ args: { portada_fondo: "#FFFFFF" } });
+  });
+  it("sin formato elegido devuelve los mismos presets", () => {
+    const presets = { base: {} };
+    expect(presetsConFormatoInforme(presets, {})).toBe(presets);
   });
 });

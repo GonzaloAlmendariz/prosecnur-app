@@ -11,6 +11,7 @@ import { idLineaNueva, type LineaVisualNueva } from "../../../api/graficosLineas
 import { usePlanStore } from "../store";
 import { useLineasPropias } from "./lineasPropiasStore";
 import { lineaDesdePerfil, lineaDesdePlan } from "./modeloLineaPropia";
+import { presetsConFormatoInforme } from "./modeloFormatoInforme";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { aplicarPropia } from "./BandaCambiosFormato";
@@ -63,7 +64,7 @@ export function DialogoLinea() {
         id = idLineaNueva(titulo);
       } else {
         const p = usePlanStore.getState();
-        linea = lineaDesdePlan({ presets: p.presets, paletas: p.paletas, overridesReusables: p.overridesReusables, scopeRules: p.scopeRules },
+        linea = lineaDesdePlan({ presets: presetsConFormatoInforme(p.presets, p.estiloCliente), paletas: p.paletas, overridesReusables: p.overridesReusables, scopeRules: p.scopeRules },
           { titulo, descripcion, colores, graficos });
         id = idLineaNueva(titulo);
       }
