@@ -171,6 +171,16 @@ function predicateMeta(predicate: PredicateKind): { mark: string; hint: string }
   if (predicate.kind === "count") {
     return { mark: "n.º", hint: "Cuántas opciones marcó: escribe el número." };
   }
+  if (predicate.kind === "measure") {
+    return predicate.measure === "days"
+      ? { mark: "días", hint: "Días entre la fecha respondida y hoy." }
+      : { mark: "abc", hint: "Cuántos caracteres tiene la respuesta." };
+  }
+  if (predicate.kind === "text_fn") {
+    return predicate.fn === "starts-with"
+      ? { mark: "a*", hint: "La respuesta comienza con el texto indicado." }
+      : { mark: "*a*", hint: "El texto indicado aparece en la respuesta." };
+  }
   if (predicate.kind === "between") {
     return { mark: "[a,b]", hint: "Desde un número hasta otro, ambos incluidos." };
   }
