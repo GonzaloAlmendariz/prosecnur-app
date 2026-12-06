@@ -916,3 +916,19 @@ test_that("la etiqueta propia de una recodificada manda solo si el analista la e
   ord$edad_recod$etiqueta_editada <- NULL
   expect_identical(titulo_var("edad_recod", orders_list = ord, df = df[1]), "Edad (años) (Recodificada)")
 })
+
+test_that("el Excel de Frecuencias no lleva relaciones a partes que no están en el zip (acnur_acg)", {
+  sid <- .fp_abrir("acg")
+  path <- .fp_generar_archivo(sid)[[1]]
+  partes <- utils::unzip(path, list = TRUE)$Name
+  rels <- grep("^xl/worksheets/_rels/.*\\.rels$", partes, value = TRUE)
+  dir <- tempfile(); utils::unzip(path, files = rels, exdir = dir)
+  huerfanas <- unlist(lapply(rels, function(r) {
+    x <- paste(readLines(file.path(dir, r), warn = FALSE), collapse = "")
+    destinos <- sub('^Target="(.*)"$', "\\1", regmatches(x, gregexpr('Target="[^"]+"', x))[[1]])
+    destinos <- destinos[!grepl("^https?:", destinos)]
+    destinos <- vapply(file.path("xl/worksheets", destinos), .xlsx_normalizar_ruta, character(1), USE.NAMES = FALSE)
+    destinos[!destinos %in% partes]
+  }))
+  expect_identical(huerfanas, character(0))
+})
