@@ -10,7 +10,7 @@ import { ComposicionLamina } from "../iconos/ComposicionLamina";
 import { composicionDe } from "../iconos/composicion";
 import { GlifoGrafico } from "../iconos/GlifoGrafico";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../store";
-import { useVariables } from "../useVariables";
+import { useVariablesConIndicadores } from "../laminas/useVariablesConIndicadores";
 import { ajustesDelGlifo, coloresDeEscala } from "../laminas/maqueta/fichaModelo";
 import { datosEstructura } from "../laminas/maqueta/datosEstructura";
 import { ranurasDeMaqueta } from "../laminas/modeloMaqueta";
@@ -24,7 +24,7 @@ type Props = { slide: Slide; tipoLabel: string; antetitulo: string | null };
 
 function MaquetaTarjetaBase({ slide, tipoLabel, antetitulo }: Props) {
   const seccionActiva = useAntetituloSeccionActivo();
-  const { variables } = useVariables();
+  const variables = useVariablesConIndicadores(useMemo(() => [slide], [slide]));
   const presets = usePlanStore((s) => s.presets);
   const paletas = usePlanStore((s) => s.paletas);
   const vinculos = usePlanStore((s) => s.paletasVinculos);
