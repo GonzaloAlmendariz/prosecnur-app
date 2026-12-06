@@ -1,0 +1,45 @@
+# Título de la lámina para la figura Word de una batería.
+#
+# Hallazgo de la práctica de Procesamiento (2026-12-06): en el Word del informe de gráficos las figuras de batería
+# salían solo con "Gráfico N° 7", mientras la lámina del PPT se titula "Gestión de la Unidad"; las figuras de una pregunta
+# sí llevan su enunciado. D-b (2026-10-22) había dejado sin título la figura única de una batería porque con el título de
+# la lámina salían varias figuras con el mismo rótulo. Aquí la figura toma el título de la lámina solo cuando es la única
+# figura que sale de ella: lámina con un solo gráfico y elemento que da una sola figura en el Word. El título declarado en
+# `word_titulo_figura` sigue mandando.
+
+#' Marca cada gráfico de una lámina de un solo gráfico con el título de esa lámina (`.word_titulo_lamina`)
+#'
+#' @param plan Plan `ppt_plan` (o lista de `ppt_slide`).
+#' @return El plan, con el campo en los elementos que lo admiten.
+#' @keywords internal
+.word_plan_titulo_lamina <- function(plan) {
+  if (!is.list(plan)) return(plan)
+  for (k in seq_along(plan)) {
+    s <- plan[[k]]
+    if (!inherits(s, "ppt_slide") || !is.list(s$slots)) next
+    es_el <- vapply(s$slots, function(x) inherits(x, "ppt_element"), TRUE)
+    if (sum(es_el) != 1L) next   # con dos o más gráficos el título es de la lámina, no de cada figura
+    titulo <- .word_rotulo_titulo(s$slots$title %||% s$title)
+    if (!nzchar(titulo)) next
+    j <- which(es_el)
+    el <- s$slots[[j]]
+    if (identical(el$modo %||% "", "multilista")) next   # varios bloques: varias figuras
+    el$.word_titulo_lamina <- titulo
+    s$slots[[j]] <- el
+    plan[[k]] <- s
+  }
+  plan
+}
+
+#' Si el elemento dio una sola figura sin título, la figura toma el de su lámina
+#'
+#' @param piezas Lista de `list(sub, titulo)` de `.word_multi_piezas_cortes()`.
+#' @param block_data Bloque del elemento (con `.word_titulo_lamina` si su lámina tiene un solo gráfico).
+#' @keywords internal
+.word_piezas_titulo_lamina <- function(piezas, block_data) {
+  lam <- .word_rotulo_titulo(block_data$.word_titulo_lamina)
+  if (length(piezas) != 1L || !nzchar(lam)) return(piezas)
+  if (nzchar(.word_rotulo_titulo(piezas[[1]]$titulo))) return(piezas)   # ya tiene título: el declarado o su enunciado
+  piezas[[1]]$titulo <- lam
+  piezas
+}
