@@ -1,8 +1,14 @@
 # Margen de error de una cifra de indicador (ADR 0153; F5.2 de la reforma, decisión 27 del checklist).
 #
 # Gonzalo, 2026-12-03: "Effective n from the weight". El margen va al 95 % con el tamaño efectivo de Kish,
-# n_ef = (suma de pesos)^2 / suma de pesos^2, que solo mira el peso (igual que las letras de Cruces); no declara estratos
-# ni conglomerados. Sin ponderación, n_ef es el número de casos con valor.
+# n_ef = (suma de pesos)^2 / suma de pesos^2, que solo mira el peso; no declara estratos ni conglomerados. Sin
+# ponderación, n_ef es el número de casos con valor. Las letras del indicador sí usan el diseño cuando el estudio lo
+# declara (`metodo = "diseno"`, indicadores_resumen_letras.R): en ese caso este margen subestima la precisión real y
+# queda pendiente qué hacer con él (decisión 27 del checklist de indicadores).
+#
+# Un porcentaje de 0 % o 100 % (o un neto con todos los casos en un extremo) tiene varianza 0: el margen de Wald sería
+# "± 0.0 puntos", una precisión que la muestra no da. Esa celda no publica margen, igual que Cruces marca esos casos
+# aparte (ADR 0127 §4).
 #
 # Aplica donde la cifra es una media del valor por caso: porcentaje y neto (en puntos porcentuales, sobre la escala de
 # 0 a 100), promedio y promedio de la razón por caso (en la unidad del indicador). La mediana, la suma, la razón de
@@ -34,6 +40,7 @@ INDICADORES_PIE_MARGEN_SIN_PESO <- "Margen de error al 95 % sobre los casos con 
   aplica <- r %in% c("porcentaje", "neto", "promedio") || (identical(r, "razon") && identical(ctx$razon_modo, "por_caso"))
   n_ef <- .indicadores_n_efectivo(ws)
   if (!aplica || !is.finite(n_ef) || n_ef < 2 || !is.finite(varianza)) return(list(margen = NULL, n_efectivo = NULL))
+  if (r %in% c("porcentaje", "neto") && varianza <= 0) return(list(margen = NULL, n_efectivo = NULL))
   escala <- if (r %in% c("porcentaje", "neto")) 100 else 1
   list(margen = escala * stats::qnorm(0.975) * sqrt(varianza / n_ef), n_efectivo = n_ef)
 }

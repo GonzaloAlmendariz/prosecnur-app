@@ -93,7 +93,7 @@ export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: Resum
         </Dato>
       ) : null}
       {t.margen !== null ? (
-        <Dato rotulo="Margen de error">
+        <Dato rotulo="Margen de error (95 %)">
           <span title={resumen.pie.find((p) => p.startsWith("Margen")) ?? undefined}>
             {"± "}{ind.tipo === "porcentaje" || ind.tipo === "neto" ? `${formatoNumero(t.margen, decimalesDe(ind, resumen))} puntos` : cifraConUnidad(ind, t.margen, resumen)}
             {t.nEfectivo !== null && resumen.ponderado ? ` (n efectivo ${formatoNumero(t.nEfectivo, 0)})` : ""}

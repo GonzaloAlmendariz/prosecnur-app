@@ -51,3 +51,20 @@ test_that("cada grupo de un cruce lleva su propio margen", {
     expect_equal(g$margen, 100 * qnorm(0.975) * sqrt(0.25 / 50))
   }
 })
+
+test_that("un porcentaje de 100 % o de 0 % no publica un margen de cero", {
+  d <- data.frame(sat = rep("5", 30), stringsAsFactors = FALSE)
+  t <- indicadores_resumen(.mg_pct, d)$total
+  expect_equal(t$valor, 100)
+  expect_identical(t$estado, "ok")
+  expect_null(t$margen)
+  d$sat <- "1"
+  expect_null(indicadores_resumen(.mg_pct, d)$total$margen)
+})
+
+test_that("con pesos en cero mezclados, el n efectivo cuenta solo los casos con peso", {
+  d <- .mg_data(peso = c(1, 1, 0))
+  t <- indicadores_resumen(.mg_prom, d)$total
+  w <- d$peso[d$peso > 0]
+  expect_equal(t$n_efectivo, sum(w)^2 / sum(w^2))
+})
