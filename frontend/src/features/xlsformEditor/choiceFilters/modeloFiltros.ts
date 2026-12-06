@@ -611,6 +611,8 @@ export function respuestasIniciales(a: AnalisisFiltro, choices: XlsformEditorShe
 export function nombreDeTipo(a: Pick<AnalisisFiltro, "tipo" | "cascada"> & { expresion?: string }): string {
   if (esMarcadasAntes(a)) return "Marcadas en otra pregunta";
   if (esComparacion(a)) return "Comparación numérica";
+  if (a.tipo === "expresion" && /^not\(\s*selected\(\s*\$\{[^}]+\}\s*,\s*name\s*\)\s*\)$/.test((a.expresion ?? "").trim())) return "Sin las ya marcadas";
+  if (a.tipo === "expresion" && /^starts-with\(\s*name\s*,\s*\$\{[^}]+\}\s*\)$/.test((a.expresion ?? "").trim())) return "Por inicio del código";
   return NOMBRE_TIPO[a.tipo];
 }
 

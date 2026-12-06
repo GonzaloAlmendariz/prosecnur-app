@@ -19,8 +19,16 @@ const TIPOS_CON_LISTA = new Set(["select_one", "select_multiple", "rank"]);
 export const CRITERIO_DURACION =
   "20 s por pregunta, 30 s si elige entre más de 6 opciones, +10 s si es obligatoria.";
 
-/** Una sección pesa si concentra al menos esta parte de las preguntas. */
+/** Una sección pesa si concentra al menos esta parte de las preguntas… */
 export const UMBRAL_SECCION_PESADA = 0.15;
+/** …y además esta cantidad de veces lo que le tocaría en un reparto parejo (decisión de Gonzalo, 2026-12-06). */
+export const FACTOR_SOBRE_REPARTO_PAREJO = 1.5;
+
+/** Pesada: al menos el 15 % de las preguntas y 1.5 veces el reparto parejo (1 / número de secciones). */
+export function esSeccionPesada(peso: number, numeroSecciones: number): boolean {
+  if (numeroSecciones <= 0 || peso <= 0) return false;
+  return peso >= UMBRAL_SECCION_PESADA && peso >= FACTOR_SOBRE_REPARTO_PAREJO / numeroSecciones;
+}
 
 export function segundosDePregunta(node: BuilderNode, tamanoLista: ReadonlyMap<string, number>): number {
   const base = node.typeInfo.base;
@@ -126,7 +134,7 @@ export function resumirFormulario(
       conCondiciones: propias.filter((n) => n.relevant.trim() !== "").length,
       segundos,
       peso,
-      pesada: total > 0 && peso >= UMBRAL_SECCION_PESADA,
+      pesada: false,
       tipoPredominante: contarTipos(propias)[0]?.rotulo ?? null,
     };
   };
@@ -137,6 +145,8 @@ export function resumirFormulario(
   const filasSecciones = secciones.map((s, i) => filaDe(s.id, s.name, rotuloDe(s.label) || s.name, i + 1));
   const enRaiz = preguntas.filter((n) => n.sectionId === "root");
   if (enRaiz.length > 0) filasSecciones.unshift(filaDe("root", "", "Fuera de toda sección", 0));
+  // El reparto parejo se mide sobre las filas que reparten preguntas, incluida "Fuera de toda sección".
+  for (const fila of filasSecciones) fila.pesada = esSeccionPesada(fila.peso, filasSecciones.length);
 
   // Una pregunta es condicional si ella o alguna de sus secciones tiene `relevant`.
   const seccionCondicional = new Map<string, boolean>();

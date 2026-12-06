@@ -171,6 +171,8 @@
   for (hoja in intersect(.XLSFORM_EDITOR_HOJAS_CONSERVADAS, hojas_xls)) {
     out[[hoja]] <- .xlsform_editor_read_sheet(path, hoja, character(0))
   }
+  otras <- .xlsform_editor_leer_otras_hojas(path)
+  if (length(otras)) out$otras_hojas <- otras
   out
 }
 
@@ -185,6 +187,7 @@
     openxlsx::writeData(wb, hoja, df)
     openxlsx::freezePane(wb, hoja, firstActiveRow = 2)
   }
+  .xlsform_editor_escribir_otras_hojas(wb, workbook)
   invisible(wb)
 }
 
@@ -212,6 +215,7 @@
   for (hoja in .XLSFORM_EDITOR_HOJAS_CONSERVADAS) {
     if (!is.null(sheets[[hoja]])) workbook[[hoja]] <- .xlsform_editor_sheet_payload(sheets[[hoja]], hoja)
   }
+  if (length(sheets$otras_hojas)) workbook$otras_hojas <- .xlsform_editor_otras_hojas_payload(sheets$otras_hojas)
 
   list(
     ok = TRUE,

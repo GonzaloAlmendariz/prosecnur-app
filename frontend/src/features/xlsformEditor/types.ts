@@ -45,7 +45,10 @@ export type BuilderSelection =
 export type TypeInfo = {
   raw: string;
   base: string;
+  /** Nombre de la lista, sin `or_other`. */
   listName: string;
+  /** `select_one yn or_other`: la plataforma agrega la opción "Otro" a la lista `yn`. Solo presente si es true. */
+  orOther?: boolean;
 };
 
 // -----------------------------------------------------------------------------
@@ -93,6 +96,12 @@ export type BuilderNode = {
   paperSkip?: string;
   repeat_count?: string;
   read_only?: string;
+  /** Respuesta con que la pregunta empieza (columna `default`). */
+  default?: string;
+  /** Guía para el encuestador (columna `guidance_hint`): no la ve el encuestado. */
+  guidanceHint?: string;
+  /** Pregunta cuyo cambio vuelve a calcular esta (columna `trigger`, `${nombre}`). */
+  trigger?: string;
   required_message?: string;
   parameters?: string;
   /** Selección múltiple con `pulso_orden = tabla`: se pinta como "Ordenar opciones" (ordenTabla/). */

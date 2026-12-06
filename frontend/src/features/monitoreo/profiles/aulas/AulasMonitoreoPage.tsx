@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
   MonitoreoAulasTramo,
@@ -132,7 +132,7 @@ import { columnasSinConstantesInertes, columnasSinDuplicados } from "./columnasQ
 // telefónico y acreditación (su vocabulario, sus fases), y esto no es eso — es
 // esperar a un job y leer su progreso, idéntico para cualquier familia.
 import { useWaitForSourceSyncJob } from "../../sync/pollSourceSync";
-import { construirBarraDeAulas } from "./barraDeAulas";
+import { construirBarraDeAulas, insigniasDeAulas } from "./barraDeAulas";
 import type { GenerarPlantillaDeDisponibilidad } from "./entregasDeAulas";
 
 const AULAS_ROUTE = MONITOREO_MODOS.find((route) => route.family === "aulas_universitarias") ?? MONITOREO_MODOS[2];
@@ -1136,6 +1136,13 @@ export default function AulasMonitoreoPage() {
     [direccion.seccion],
   );
   const dashboard = dashboardFromState(state);
+  // Las insignias se quedan con la última lectura: cambiar de sección vuelve a
+  // pedir el estado y no deben parpadear mientras llega. Un tablero leído
+  // reemplaza siempre la copia, aunque no traiga insignias: así una cuenta que
+  // llegó a cero deja de mostrarse.
+  const ultimasInsignias = useRef<ReturnType<typeof insigniasDeAulas>>({});
+  if (dashboard) ultimasInsignias.current = insigniasDeAulas(dashboard);
+  const insigniasVigentes = ultimasInsignias.current;
   // **La clave del eje de cuotas del estudio, leída del motor.**
   //
   // El bloque `avance_cuota` declara de qué son sus celdas (`eje.clave`:
@@ -2093,7 +2100,7 @@ export default function AulasMonitoreoPage() {
         // perfiles. El viejo «Avance» (A26b: nunca trajo datos) y «Recalcular
         // sin leer» viven en su menú (`barraDeAulas.ts`).
         barraDelModo={construirBarraDeAulas({
-          registros: state?.n_rows ?? 0,
+          registros: state ? state.n_rows ?? 0 : null,
           syncedAt: state?.synced_at ?? "",
           generationStatus: state?.generation_status ?? "",
           pendienteDeRecalcular: Boolean(state?.pending_regeneration),
@@ -2111,6 +2118,7 @@ export default function AulasMonitoreoPage() {
             void loadView("avance", true);
           },
         })}
+        viewMetrics={insigniasVigentes}
         onCambioSeccion={(view) => {
           if (view !== direccion.seccion) irASeccion(view);
         }}
@@ -2132,6 +2140,10 @@ export default function AulasMonitoreoPage() {
           perder la hoja del perfil, que gobierna stacks, tablas y gráficos. */}
       <MonitoreoWorkbenchChrome
         perfil="aulas"
+        // En aulas esas señales nunca aparecen (el aplicador se declara por
+        // aula, no por respuesta) y Control › Calidad ya trae las suyas: el
+        // bloque sólo repetía su propio vacío en Registro, Calidad y Alumnos.
+        sinCalidadDeCampo
         seccionActiva={seccionActiva}
         ariaLabel={`Mesa de trabajo de cursos-horario: ${activeDef.label}`}
         className="is-aulas"
@@ -2240,7 +2252,9 @@ export default function AulasMonitoreoPage() {
             cargando={loading}
             onIr={(clave) => elegirPestana(seccionActiva, clave)}
           />}
-          {seccionActiva === "fuentes" ? (
+          {/* Sólo en Insumos › Fuentes: Reglas comparte la sección interna y
+              repetía la franja encima de sus criterios. */}
+          {seccionActiva === "fuentes" && direccion.pestana === "fuentes" ? (
             <AulasApplicationFlow
               tone="monitoreo"
               current="monitoreo"
@@ -2252,7 +2266,7 @@ export default function AulasMonitoreoPage() {
               // 18/08 en AulasMatrizUmbrales), pero el vocabulario dominante de
               // la pantalla es «aplicación» —estados, fechas, KPIs— y el bloque
               // ya lo usa de eyebrow. Se unifica hacia el dominante.
-              title="Seguimiento de la aplicación por cursos-horario"
+              title="Seguimiento de la aplicación"
               // **La franja en prosa era la propia franja.** Decía «lee el plan
               // del cálculo de muestra y sus enlaces QR/PDF para medir avance,
               // caídas, reemplazos y brechas» —26 palabras— y justo debajo están

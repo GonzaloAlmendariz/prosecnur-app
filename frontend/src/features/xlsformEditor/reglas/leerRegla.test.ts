@@ -170,6 +170,9 @@ describe("M4 · filtros de opciones", () => {
   });
   test("selected(${pregunta}, name) → las opciones que se marcaron antes (concordancia)", () => {
     expect(texto("choice_filter", "selected(${gasto}, name)", cascada)).toBe("Muestra las opciones que se marcaron en En qué gastó");
+    // B8: excluir lo ya elegido y el inicio del código se leen en llano.
+    expect(texto("choice_filter", "not(selected(${gasto}, name))", cascada)).toBe("Muestra las opciones que no se marcaron en En qué gastó");
+    expect(texto("choice_filter", "starts-with(name, ${region})", cascada)).toBe("Muestra las opciones cuyo código empieza con la respuesta de Región");
   });
   test("<columna> <= ${pregunta} y sus variantes se leen como comparación", () => {
     expect(texto("choice_filter", "edad_min <= ${region}", cascada)).toBe("Muestra las opciones cuya columna edad_min es menor o igual que la respuesta de Región");

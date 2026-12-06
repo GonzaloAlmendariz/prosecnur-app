@@ -512,7 +512,8 @@ test_that("item 44: el «Especifique» de una fila de matriz va en la instruccio
                    label = c("Nada", "Poco", "Bastante", "Mucho"), stringsAsFactors = FALSE)
   m <- formulario_pdf_build_model(sv, ch, list(form_title = "Matriz"))
   mat <- Filter(function(b) identical(b$kind, "matrix"), m$blocks)
-  skip_if(!length(mat), "el detector no armo matriz con dos filas")
+  # Si el detector deja de armar la matriz, el test falla: un skip escondería la regresión.
+  expect_length(mat, 1L)
   fila <- Filter(function(it) identical(it$name, "p43_3"), mat[[1]]$items)[[1]]
   expect_match(fila$skip, "Si responde \"Mucho\", especifique: __________ [p43_3_otro]", fixed = TRUE)
 })

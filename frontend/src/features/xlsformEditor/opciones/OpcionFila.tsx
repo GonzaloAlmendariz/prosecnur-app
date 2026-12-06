@@ -1,5 +1,6 @@
 // Una opción de la lista en la pestaña «Listas de opciones»: etiqueta y código en una fila, ordenable por arrastre.
-// Se guarda al salir del campo o con Enter; Escape devuelve el valor guardado. Sin chips de borrador ni botones
+// Se guarda al salir del campo o con Enter, que además pasa a la siguiente opción (o la agrega, si es la última);
+// Escape devuelve el valor guardado. Sin chips de borrador ni botones
 // «Aplicar» por fila, que recargaban la tabla del panel anterior (catalogs/SortableChoiceRow.tsx).
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
@@ -24,6 +25,8 @@ type Props = {
   /** Columnas extra de choices (provincia, región…) con su valor en esta opción (2026-12-02). */
   extras?: { columna: string; valor: string }[];
   onCambioExtra?: (columna: string, valor: string) => void;
+  /** Enter en el texto o el código: guarda y pasa a la opción siguiente, o agrega una si es la última (M5, 2026-12-06). */
+  onSiguiente?: () => void;
 };
 
 /** Un campo de columna extra: se guarda al salir o con Enter; Escape devuelve el valor guardado. */
@@ -37,7 +40,7 @@ function CampoExtra({ columna, valor, posicion, onCambio }: { columna: string; v
   );
 }
 
-export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla, enfocar, onEnfocado, recienAgregada, extras, onCambioExtra }: Props) {
+export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla, enfocar, onEnfocado, recienAgregada, extras, onCambioExtra, onSiguiente }: Props) {
   const asa = useRef<HTMLButtonElement | null>(null);
   const campoEtiqueta = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -58,7 +61,11 @@ export function OpcionFila({ opcion, posicion, onCambio, onQuitar, onMoverTecla,
     if (etiqueta !== opcion.label || nombre !== opcion.name) onCambio({ label: etiqueta, name: nombre });
   };
   const tecla = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") e.currentTarget.blur();
+    if (e.key === "Enter") {
+      e.currentTarget.blur();
+      // Una opción sin texto no abre otra: Enter solo la guarda.
+      if (etiqueta.trim() && !e.nativeEvent.isComposing) onSiguiente?.();
+    }
     if (e.key === "Escape") { setEtiqueta(opcion.label); setCodigo(opcion.name); }
   };
   const teclaAsa = (e: KeyboardEvent<HTMLButtonElement>) => {

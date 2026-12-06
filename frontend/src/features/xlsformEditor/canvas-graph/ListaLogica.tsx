@@ -105,7 +105,7 @@ export function ListaLogica({ structure, scope: scopeBase, seleccionada, onSelec
                 <header className="xfl-sec__head">
                   <span className="xfl-sec__letra">{s.letra}</span>
                   <span className="xfl-sec__nombre">{stripMarkdown(s.nombre)}</span>
-                  <span className="xfl-sec__n">{s.preguntas} preg.{s.esRepeticion ? ", se repite" : ""}</span>
+                  <span className="xfl-sec__n">{s.preguntas} preg.{s.esRepeticion ? `, se repite${s.vueltas ? ` ${s.vueltas}` : ""}` : ""}</span>
                 </header>
                 {verSeccion && s.regla ? (
                   <button type="button" className={seleccionada === focoSeccion ? "xfl-toda is-on" : "xfl-toda"} onClick={() => onSeleccionar(focoSeccion)}>

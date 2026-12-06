@@ -327,3 +327,15 @@ export function downloadUrl(file_id: string) {
 export function urlDelArchivo(file_id: string): string {
   return downloadUrl(file_id);
 }
+
+/**
+ * URL para abrir un archivo del file store en un visor (`<iframe>` de PDF),
+ * en línea y con `nombre` como último segmento de la ruta: el visor de PDF de
+ * Chromium titula con ese segmento cuando el PDF no trae título.
+ */
+export function urlParaVerArchivo(file_id: string, nombre: string): string {
+  const sid = getSession();
+  const qs = sid ? `?sid=${encodeURIComponent(sid)}` : "";
+  const limpio = nombre.replace(/[\\/]+/g, "_").trim() || "archivo";
+  return apiPath(`/api/files/${file_id}/ver/${encodeURIComponent(limpio)}${qs}`);
+}

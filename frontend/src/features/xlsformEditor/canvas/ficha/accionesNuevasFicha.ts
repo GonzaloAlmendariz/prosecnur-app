@@ -32,7 +32,7 @@ export function crearListaEnPregunta(draft: XlsformEditorWorkbook, fila: number)
     nombre = nombreListaNueva(getCell(draft.survey, fila, "name"), ocupados);
   }
   insertRecord(draft.choices, draft.choices.rows.length, { list_name: nombre, name: "1", label: "Opción 1" });
-  setCell(draft.survey, fila, "type", buildType(tipo.base, nombre));
+  setCell(draft.survey, fila, "type", buildType(tipo.base, nombre, tipo.orOther));
   return nombre;
 }
 

@@ -35,7 +35,7 @@ import { equalsExpr, type CompareOp, type Expr } from "../../../logic/ast";
 import { parseExpressionStrict } from "../../../logic/parse";
 import { rectificarComillas, tieneComillasTipograficas } from "../../../parsing/comillas";
 import type { ContextoArmador, Equivalencia, Nodo, OpAritmetica, ParteFormato, Restriccion } from "../tipos";
-import { CLASES, FFECHA, FRAG_CORREO } from "./catalogo";
+import { ALIAS_CLASE, CLASES, FFECHA, FRAG_CORREO } from "./catalogo";
 import { preguntaDe, repeticionDe } from "./contexto";
 import { claseDeUnCaracter, correoAlInicio } from "./fragmentos";
 
@@ -124,8 +124,9 @@ const SIN_LLAVES = (e: Expr): Expr => {
   }
 };
 
-// La raíz de la instancia puede ser cualquier nombre (settings name); por defecto, data.
-const REPETICION_EN_RUTA = /^\/[A-Za-z_][A-Za-z0-9_.-]*\/([A-Za-z_][A-Za-z0-9_]*)$/;
+// La raíz de la instancia puede ser cualquier nombre (settings name); por defecto, data. Entre la raíz y la repetición
+// pueden ir los grupos que la contienen (`/data/Part1/miembros`): la repetición es el último tramo.
+const REPETICION_EN_RUTA = /^\/[A-Za-z_][A-Za-z0-9_.-]*\/(?:[A-Za-z_][A-Za-z0-9_.-]*\/)*([A-Za-z_][A-Za-z0-9_]*)$/;
 const RE_DECIMALES = /^\^-\?\[0-9\]\+\(\\\.\[0-9\]\{1,(\d+)\}\)\?\$$/;
 const ESPECIALES = ".*+?^${}()|[]\\";
 
@@ -145,11 +146,17 @@ export function leerFormato(pat: string): ParteFormato[] | null {
       i += correo.length;
       continue;
     }
-    const clase = clases.find(([, c]) => s.startsWith(c.re, i));
+    // `\d` y `\S` son otra forma de escribir una clase (D4): se leen como ella y guardan cómo venían.
+    const alias = Object.keys(ALIAS_CLASE).find((a) => s.startsWith(a, i));
+    const clase: [ParteFormato["cl"], string, string | undefined] | null = alias
+      ? [ALIAS_CLASE[alias]!, alias, alias]
+      : ((c) => (c ? [c[0], c[1].re, undefined] : null))(clases.find(([, c]) => s.startsWith(c.re, i)));
     if (clase) {
-      i += clase[1].re.length;
+      const [cl, frag, re] = clase;
+      const conRe = re ? { re } : {};
+      i += frag.length;
       if (s[i] === "+") {
-        partes.push({ cl: clase[0], n: 1, q: "min" });
+        partes.push({ cl, n: 1, q: "min", ...conRe });
         i += 1;
         continue;
       }
@@ -157,9 +164,9 @@ export function leerFormato(pat: string): ParteFormato[] | null {
       if (!m) return null;
       i += m[0].length;
       const n = Number(m[1]);
-      if (m[2] === undefined) partes.push({ cl: clase[0], n });
-      else if (m[3] === "") partes.push({ cl: clase[0], n, q: "min" });
-      else partes.push({ cl: clase[0], n, m: Number(m[3]), q: "entre" });
+      if (m[2] === undefined) partes.push({ cl, n, ...conRe });
+      else if (m[3] === "") partes.push({ cl, n, q: "min", ...conRe });
+      else partes.push({ cl, n, m: Number(m[3]), q: "entre", ...conRe });
       continue;
     }
     let t = "";
@@ -172,7 +179,8 @@ export function leerFormato(pat: string): ParteFormato[] | null {
         t += uno;
         i += 3;
         propio = true;
-      } else if (s[i] === "\\" && i + 1 < s.length) {
+      } else if (Object.keys(ALIAS_CLASE).some((a) => s.startsWith(a, i))) break;
+      else if (s[i] === "\\" && i + 1 < s.length) {
         t += s[i + 1];
         i += 2;
       } else if (ESPECIALES.includes(s[i]!)) break;
@@ -257,7 +265,14 @@ class Lector {
         }
         return this.arit(e);
       }
-      case "-": case "*": case "mod": return n === 2 ? this.arit(e) : no();
+      case "-": {
+        if (n !== 2) return no();
+        // `today() - 30`: hoy menos N días (D3).
+        const d = cifra(a[1]);
+        if (esLlamada(a[0], "today", 0) && d !== null && Number.isInteger(d) && d >= 0) return { k: "haceDias", n: d };
+        return this.arit(e);
+      }
+      case "*": case "mod": return n === 2 ? this.arit(e) : no();
       case "round": {
         const d = cifra(a[1]);
         if (n !== 2 || d === null || !Number.isInteger(d) || d < 0) return no();
@@ -285,11 +300,38 @@ class Lector {
       case "number": return n === 1 ? { k: "comoNumero", a: v(a[0]) } : no();
       case "once": return n === 1 ? { k: "unaVez", a: v(a[0]) } : no();
       case "coalesce": return n === 2 ? { k: "primero", a: v(a[0]), b: v(a[1]) } : no();
-      case "concat": return n === 2 ? { k: "unir", a: v(a[0]), b: v(a[1]) } : no();
+      // Un concat de tres o más textos es "unir" dentro de "unir", de izquierda a derecha (D5).
+      case "concat": {
+        if (n < 2) return no();
+        let acc: Nodo = { k: "unir", a: v(a[0]), b: v(a[1]) };
+        for (const x of a.slice(2)) acc = { k: "unir", a: acc, b: v(x) };
+        return acc;
+      }
       case "string-length": return n === 1 ? { k: "largo", a: v(a[0]) } : no();
-      case "max": return n === 1 && nombreRef(a[0]) ? { k: "mayorV", pr: nombreRef(a[0]) } : no();
-      case "min": return n === 1 && nombreRef(a[0]) ? { k: "menorV", pr: nombreRef(a[0]) } : no();
-      case "sum": return n === 1 && nombreRef(a[0]) ? { k: "sumaV", pr: nombreRef(a[0]) } : no();
+      // substr(t, i, f) cuenta desde 0: la pieza dice "del i + 1 al f". Con `X - 1` como inicio, "del X".
+      case "substr": {
+        if (n !== 3) return no();
+        const i = cifra(a[1]);
+        const lo = i !== null && Number.isInteger(i) && i >= 0 ? { k: "num" as const, v: i + 1 }
+          : esLlamada(a[1], "-", 2) && cifra(a[1].args[1]) === 1 ? v(a[1].args[0]) : null;
+        return lo ? { k: "parte", a: v(a[0]), lo, hi: v(a[2]) } : no();
+      }
+      case "date-time": return n === 1 ? { k: "fechaHora", a: v(a[0]) } : no();
+      case "format-date-time": {
+        const ff = texto(a[1]);
+        return n === 2 && ff !== null && FFECHA.some((f) => f[0] === ff) ? { k: "fechaHoraComo", a: v(a[0]), ff } : no();
+      }
+      case "max": case "min": case "sum": {
+        const [enTodas, enLasQue] = e.name === "max" ? ["mayorV", "mayorDonde"] as const
+          : e.name === "min" ? ["menorV", "menorDonde"] as const : ["sumaV", "sumaDonde"] as const;
+        if (n === 1 && nombreRef(a[0])) return { k: enTodas, pr: nombreRef(a[0]) };
+        // `sum(/data/…/rep[cond]/campo)`: en las vueltas que cumplen (C7).
+        const donde = n === 1 && esLlamada(a[0], "@ruta", 3) ? this.campoDonde(a[0]) : null;
+        if (donde) return { k: enLasQue, ...donde };
+        // `max(a, b, c)`: el mayor de varios valores sueltos (D5).
+        if (n >= 2 && e.name !== "sum") return { k: e.name === "max" ? "mayorDe" : "menorDe", items: a.map((x) => this.valor(x)) };
+        return no();
+      }
       case "count": {
         if (n !== 1) return no();
         if (nombreRef(a[0])) return { k: "cuantasV", rep: nombreRef(a[0]) };
@@ -301,10 +343,8 @@ class Lector {
         return no();
       }
       case "@ruta": {
-        const rep = REPETICION_EN_RUTA.exec(texto(a[0]) ?? "")?.[1];
-        const pr = /^\/([A-Za-z_][A-Za-z0-9_]*)$/.exec(texto(a[2]) ?? "")?.[1];
-        if (n !== 3 || !rep || !pr || repeticionDe(this.ctx, pr) !== rep) return no();
-        return { k: "donde", pr, c: this.condicion(SIN_LLAVES(a[1]!)) };
+        const d = n === 3 ? this.campoDonde(e) : null;
+        return d ? { k: "donde", ...d } : no();
       }
       case "join": {
         const sep = texto(a[0]);
@@ -324,7 +364,11 @@ class Lector {
       case "selected-at": {
         const pm = nombreRef(a[0]);
         const l = a[1];
-        if (n !== 2 || !pm || !esLlamada(l, "-", 2) || cifra(l.args[1]) !== 1) return no();
+        if (n !== 2 || !pm) return no();
+        // Un lugar fijo contado desde 0 (`selected-at(${p}, 0)`) es "la que va en el lugar 1" (D5).
+        const k = cifra(l);
+        if (k !== null && Number.isInteger(k) && k >= 0) return { k: "opcionN", pm, lugar: { k: "num", v: k + 1 } };
+        if (!esLlamada(l, "-", 2) || cifra(l.args[1]) !== 1) return no();
         return { k: "opcionN", pm, lugar: v(l.args[0]) };
       }
       case "jr:choice-name": {
@@ -334,6 +378,35 @@ class Lector {
       }
       default: return no();
     }
+  }
+
+  /** `/raiz/…/rep[cond]/campo` con el campo en esa repetición: la pregunta y la condición. */
+  private campoDonde(r: Llamada): { pr: string; c: Nodo } | null {
+    const rep = REPETICION_EN_RUTA.exec(texto(r.args[0]) ?? "")?.[1];
+    const pr = /^\/([A-Za-z_][A-Za-z0-9_]*)$/.exec(texto(r.args[2]) ?? "")?.[1];
+    if (!rep || !pr || repeticionDe(this.ctx, pr) !== rep) return null;
+    return { pr, c: this.condicion(SIN_LLAVES(r.args[1]!)) };
+  }
+
+  /** `count(/raiz/…/rep[cond])` sobre la repetición de la pregunta actual: la condición. */
+  private vueltasQueCumplen(l: Expr): Nodo | null {
+    const rep = this.ctx.actual.repeticion;
+    if (!rep || !esLlamada(l, "count", 1)) return null;
+    const r = l.args[0]!;
+    if (!esLlamada(r, "@ruta", 3) || texto(r.args[2]) !== "") return null;
+    if (REPETICION_EN_RUTA.exec(texto(r.args[0]) ?? "")?.[1] !== rep) return null;
+    return this.condicion(SIN_LLAVES(r.args[1]!));
+  }
+
+  /** `count(/raiz/…/rep[pregunta = current()])` sobre la repetición y la pregunta actuales ("no se repite"). */
+  private esUnicaEntreVueltas(l: Expr): boolean {
+    const rep = this.ctx.actual.repeticion;
+    if (!rep || !esLlamada(l, "count", 1)) return false;
+    const r = l.args[0]!;
+    if (!esLlamada(r, "@ruta", 3) || texto(r.args[2]) !== "") return false;
+    if (REPETICION_EN_RUTA.exec(texto(r.args[0]) ?? "")?.[1] !== rep) return false;
+    const f = SIN_LLAVES(r.args[1]!);
+    return f.kind === "compare" && f.op === "=" && nombreRef(f.left) === this.ctx.actual.nombre && esLlamada(f.right, "current", 0);
   }
 
   private arit(e: Llamada): Nodo {
@@ -419,6 +492,9 @@ class Lector {
           if (s && p1) return { k: "esOpcion", p1, ops: s.ops };
           return no();
         }
+        if ((e.name === "contains" || e.name === "starts-with") && e.args.length === 2) {
+          return { k: e.name === "contains" ? "contiene" : "empiezaCon", a: this.valor(e.args[0]!), b: this.valor(e.args[1]!) };
+        }
         if (e.name === "regex" && e.args.length === 2) {
           const pat = texto(e.args[1]);
           if (pat === null) return no();
@@ -445,6 +521,12 @@ class Lector {
 
   private comparacion(op: CompareOp, l: Expr, r: Expr, restriccion: boolean, tipoActual: string): Nodo {
     const k = cifra(r);
+    if (restriccion && op === "=" && k === 1 && this.esUnicaEntreVueltas(l)) return { k: "unica" };
+    // `count(…/rep[cond]) <= N` en la repetición de la pregunta: como máximo N vueltas cumplen (C5).
+    if (restriccion && op === "<=" && k !== null && Number.isInteger(k) && k >= 0) {
+      const c = this.vueltasQueCumplen(l);
+      if (c) return { k: "maxVueltas", n: k, c };
+    }
     if (esLlamada(l, "count-selected", 1) && l.args[0]!.kind === "current") {
       if (k === null || !Number.isInteger(k)) return no();
       if (op === "=") return { k: "exacto", n: k };
@@ -479,7 +561,7 @@ class Lector {
 // un texto) no entra: se lee como dos requisitos, igual que la batería 12.
 const EXTREMOS = new Set<Nodo["k"]>([
   "num", "preg", "resp", "hoy", "ahora", "vuelta", "largo", "contar", "cuantasV", "sumaV", "mayorV", "menorV",
-  "dias", "minutos", "edad", "entero", "redondear", "comoNumero",
+  "dias", "minutos", "edad", "entero", "redondear", "comoNumero", "haceDias",
 ]);
 function extremo(n: Nodo | null | undefined): boolean {
   if (!n) return false;

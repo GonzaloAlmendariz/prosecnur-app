@@ -11,6 +11,7 @@ import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, insertRecord, rowToRec
 import type { BuilderStructure, XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN } from "../ordenTabla/modeloOrdenTabla";
 import { insertarMetadatos, metadatosDeClave } from "./metadatos";
+import { esMetadato } from "../kit/tiposPregunta";
 import { contarPreguntas } from "../shell/editorMetrics";
 import { aplicarRegistro, aplicarUbicacionInicio } from "../ajustes/calidadCampoModel";
 
@@ -37,7 +38,18 @@ const ES_REPETICION = new Set(["begin_repeat", "repeat"]);
 
 /** Prefijo del código de una pieza nueva: un cálculo es `calculo_N`, una nota `nota_N` y el resto `pregunta_N`. */
 export function prefijoCodigo(baseType: string): string {
+  if (baseType === "begin_group") return "seccion";
+  if (baseType === "begin_repeat") return "repeticion";
   return baseType === "calculate" ? "calculo" : baseType === "note" ? "nota" : "pregunta";
+}
+
+/** Fila donde entra una pieza "al final del formulario": antes de los datos automáticos que lo cierran (`end` y
+ *  compañía), que el teléfono llena y no son parte del cuestionario (D10, capacitación 2026-12-03). */
+export function indiceAlFinal(draft: XlsformEditorWorkbook): number {
+  const tipo = (i: number) => (rowToRecord(draft.survey, i).type ?? "").trim().split(/\s+/)[0] ?? "";
+  let i = draft.survey.rows.length;
+  while (i > 0 && (esMetadato(tipo(i - 1)) || tipo(i - 1) === "")) i--;
+  return i;
 }
 
 /** Índice del survey donde se inserta una pieza nueva para el destino dado. */
@@ -104,17 +116,13 @@ function libre(base: string, usados: Set<string>, desde: number): string {
 /** Escala numérica recién creada: de 1 a 10, de uno en uno. */
 export const PARAMETROS_ESCALA = "start=1 end=10 step=1";
 
-const ETIQUETA_NUEVA: Readonly<Record<string, string>> = {
-  select_one: "Nueva pregunta de selección",
-  select_multiple: "Nueva pregunta de selección",
-  rank: "Nueva pregunta de orden",
-  calculate: "Nuevo cálculo",
-  note: "Nueva nota informativa",
-};
+/** Una pregunta, nota o cálculo nuevo nace sin enunciado: la ficha muestra el marcador ("¿Qué se le pregunta al
+ *  encuestado?") y la Estructura su código, en lugar de un texto real que había que borrar (D9, capacitación 2026-12-03). */
+export const ETIQUETA_PREGUNTA_NUEVA = "";
 
 /**
  * Inserta una pieza en el lugar exacto del «+». Para preguntas reutiliza las reglas de `addQuestion` (nombre
- * `pregunta_N` o `calculo_N`, selección con su lista nueva y vacía, etiqueta por tipo); para una sección inserta el
+ * `pregunta_N` o `calculo_N`, selección con su lista nueva y vacía, sin enunciado); para una sección inserta el
  * par apertura y cierre. El nombre nunca choca con uno existente.
  */
 export function insertarEn(
@@ -169,7 +177,7 @@ export function insertarEn(
   insertRecord(draft.survey, indice, {
     type: buildType(tipoFila, listName),
     name,
-    label: ETIQUETA_NUEVA[baseType] ?? "Nueva pregunta",
+    label: ETIQUETA_PREGUNTA_NUEVA,
     hint: "",
     required: "",
     relevant: "",

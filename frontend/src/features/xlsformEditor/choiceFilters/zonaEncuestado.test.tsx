@@ -114,6 +114,13 @@ describe("cascada", () => {
     expect(host.textContent).toContain('Elige una respuesta en "Si responde" para ver las opciones.');
     expect(host.querySelector(".xcf-aviso")).toBeNull();
   });
+  it("asigna en bloque las opciones de la lista a la respuesta elegida", () => {
+    const onWorkbook = montar("prov", { dep: "cusco" });
+    const boton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Asignar las 3 a Cusco");
+    pulsar(boton, "Asignar las 3 a Cusco");
+    const escrito = onWorkbook.mock.calls[0]![0] as XlsformEditorWorkbook;
+    expect(["lima_p", "canete", "cusco_p"].map((c) => celda(escrito, c, "dep"))).toEqual(["cusco", "cusco", "cusco"]);
+  });
   it('"Todas a la vez" abre la matriz completa', () => {
     montar("prov", { dep: "lima" });
     pulsar([...host.querySelectorAll('[role="radio"], [role="tab"], button')].find((b) => b.textContent?.trim() === "Todas a la vez"), "Todas a la vez");

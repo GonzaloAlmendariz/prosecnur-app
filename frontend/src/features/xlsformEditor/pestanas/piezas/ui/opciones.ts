@@ -19,7 +19,8 @@ export const FFECHA: Opcion[] = [
 ];
 export const CLASES: Record<ClaseParte, string> = {
   dig: "dígitos", dig19: "dígitos del 1 al 9", mayus: "letras mayúsculas", minus: "letras minúsculas",
-  letra: "letras", espacio: "letras o espacios", fijo: "el texto", correo: "un correo completo",
+  letra: "letras", espacio: "letras o espacios", sinEspacio: "caracteres sin espacios", fijo: "el texto",
+  correo: "un correo completo",
 };
 export const OPCIONES_CLASE: Opcion[] = (Object.keys(CLASES) as ClaseParte[]).map((k) => ({ valor: k, rotulo: CLASES[k] }));
 export const CANTIDAD: Opcion[] = [

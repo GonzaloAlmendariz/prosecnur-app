@@ -16,13 +16,35 @@ import {
   acreditacionEstadosDetectados,
   acreditacionEtiquetaDeFamilia,
 } from "./familiasDeLlamada";
-import type { AcreditacionFamiliaLlamada } from "./familiasDeLlamada";
+import type {
+  AcreditacionDeclaracionEstado,
+  AcreditacionEstadoDetectado,
+  AcreditacionFamiliaLlamada,
+} from "./familiasDeLlamada";
 
 export type EntradaDeEstado = { label: string; value: number };
 
 function reglasAjenas(reglas: readonly MonitoreoStateRule[]) {
   const familias = new Set<string>(ACREDITACION_ORDEN_FAMILIAS);
   return reglas.filter((regla) => !familias.has(regla.final_state));
+}
+
+/**
+ * Lo que se guarda al confirmar: las declaraciones del borrador más cada
+ * status todavía detectado, en la familia que la app le asignó.
+ */
+export function declaracionesConDetectados(
+  declaraciones: readonly AcreditacionDeclaracionEstado[],
+  detectados: readonly AcreditacionEstadoDetectado[],
+): AcreditacionDeclaracionEstado[] {
+  const porFamilia = new Map(declaraciones.map((item) => [item.familia, { ...item, crudos: [...item.crudos] }]));
+  for (const item of detectados) {
+    if (item.confirmado) continue;
+    const actual = porFamilia.get(item.familia) ?? { familia: item.familia, color: "", crudos: [] as string[] };
+    if (!actual.crudos.includes(item.crudo)) actual.crudos.push(item.crudo);
+    porFamilia.set(item.familia, actual);
+  }
+  return [...porFamilia.values()];
 }
 
 export function useDeclaracionDeEstados({
@@ -74,7 +96,7 @@ export function useDeclaracionDeEstados({
     setGuardando(true);
     setError("");
     try {
-      const propias: MonitoreoStateRule[] = declaraciones
+      const propias: MonitoreoStateRule[] = declaracionesConDetectados(declaraciones, detectados)
         .filter((item) => item.crudos.length || item.color)
         .map((item, index) => ({
           id: `estado-${item.familia}`,
@@ -105,7 +127,11 @@ export function useDeclaracionDeEstados({
   return {
     detectados,
     sinConfirmar: detectados.filter((item) => !item.confirmado).length,
-    sucio: Object.keys(asignaciones).length > 0 || Object.keys(colores).length > 0,
+    // Confirmar sin cambios también es una decisión: fija lo detectado. Sin esto,
+    // un proyecto con todo "Detectado" no podía confirmarse sin tocar una fila.
+    sucio: Object.keys(asignaciones).length > 0
+      || Object.keys(colores).length > 0
+      || detectados.some((item) => !item.confirmado),
     guardando,
     error,
     puedeGuardar: Boolean(config),

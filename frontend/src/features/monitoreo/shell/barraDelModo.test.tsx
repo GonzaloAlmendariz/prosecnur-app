@@ -28,6 +28,7 @@ describe("la píldora usa los cuatro estados del estándar", () => {
     expect(etiquetaDeEstado({ clave: "actualizando" })).toBe("Actualizando");
     expect(etiquetaDeEstado({ clave: "fallo" })).toBe("Falló");
     expect(etiquetaDeEstado({ clave: "preparando" })).toBe("Preparando");
+    expect(etiquetaDeEstado({ clave: "preparando", detalle: "Hay cambios sin recalcular", porRecalcular: true })).toBe("Por recalcular");
   });
 
   it("el paso que publica el job llega a la píldora", () => {

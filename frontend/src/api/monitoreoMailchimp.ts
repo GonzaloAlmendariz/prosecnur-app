@@ -60,6 +60,21 @@ export type MonitoreoMailchimpPublico = {
   ultimo: MonitoreoMailchimpUltimoEnvio | null;
   ritmo: MonitoreoMailchimpRitmo;
   ritmo_motivo: string;
+  /** Grupo de control de Material como segmento propio; null si el público no tiene. */
+  control: MonitoreoMailchimpControl | null;
+};
+
+/**
+ * Grupo de control sorteado en Material (no recibe ningún envío). Sigue dentro del universo y del denominador del
+ * avance del público; aquí sólo se compara su tasa de respuesta con la del resto, cada una sobre su propio universo.
+ */
+export type MonitoreoMailchimpControl = {
+  universo: number;
+  efectivas: number;
+  tasa: number | null;
+  resto_universo: number;
+  resto_efectivas: number;
+  resto_tasa: number | null;
 };
 
 export type MonitoreoMailchimpCifrasEnvio = {
@@ -206,6 +221,21 @@ function publico(r: Record<string, unknown>): MonitoreoMailchimpPublico {
     ultimo: ultimoEnvio(r.ultimo),
     ritmo: ritmo(r.ritmo),
     ritmo_motivo: texto(r.ritmo_motivo),
+    control: grupoDeControl(r.control),
+  };
+}
+
+function grupoDeControl(value: unknown): MonitoreoMailchimpControl | null {
+  const r = registro(escalar(value));
+  const universo = numeroONulo(r.universo);
+  if (!universo) return null;
+  return {
+    universo,
+    efectivas: numeroONulo(r.efectivas) ?? 0,
+    tasa: numeroONulo(r.tasa),
+    resto_universo: numeroONulo(r.resto_universo) ?? 0,
+    resto_efectivas: numeroONulo(r.resto_efectivas) ?? 0,
+    resto_tasa: numeroONulo(r.resto_tasa),
   };
 }
 

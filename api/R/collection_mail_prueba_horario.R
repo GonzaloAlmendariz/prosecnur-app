@@ -91,11 +91,12 @@
   out
 }
 
-# Personas de una campaña que entran a la prueba: efectivas y con enlace.
+# Personas de una campaña que entran a la prueba: efectivas y con enlace, sin
+# el grupo de control (no recibe ningún envío; collection_mail_reglas.R).
 .mph_personas_campana <- function(store) {
   fr <- .cmail_contact_frame(store)
   tokens <- store$tokens %||% character(0)
-  key <- unique(fr$key[fr$efectivo & fr$key %in% names(tokens)])
+  key <- unique(fr$key[fr$efectivo & fr$key %in% names(tokens) & !(fr$key %in% .mreg_control_claves(store))])
   list(key = key, token = unname(tokens[key]))
 }
 

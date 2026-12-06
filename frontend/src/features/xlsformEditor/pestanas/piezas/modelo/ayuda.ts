@@ -193,6 +193,13 @@ function condicionEnVuelta(ctx: ContextoArmador, rep: string | null, salvo: stri
   return q ? { k: "llena", a: crearPregunta(q.nombre) } : null;
 }
 
+/** Una pregunta numérica de una repetición en las vueltas que cumplen una condición sobre otra de sus preguntas. */
+function vueltasQueCumplen(ctx: ContextoArmador, k: "sumaDonde" | "mayorDonde" | "menorDonde"): Nodo | null {
+  const p = enRep(ctx, NUM)[0];
+  const c = p ? condicionEnVuelta(ctx, p.repeticion, p.nombre) : null;
+  return p && c ? { k, pr: p.nombre, c } : null;
+}
+
 /**
  * Promedio de dos preguntas con la misma lista. Con una lista con orden, la última categoría vale 2 y la anterior 1.
  * En una dicotomía, la afirmativa vale 1 y las demás 0. Una lista sin orden o una dicotomía sin afirmativa
@@ -633,6 +640,76 @@ const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
     },
   },
   uuid: { descripcion: "Un código único para cada encuesta.", ejemplo: { calculo: () => ({ k: "uuid" }) } },
+  parte: {
+    descripcion: "Unos caracteres de un texto, contados desde el primero: del 1 al 3 son los tres primeros.",
+    ejemplo: { calculo: (ctx) => { const p = una(ctx, ["text"]); return p ? { k: "parte", a: crearPregunta(p), lo: num(1), hi: num(3) } : null; } },
+  },
+  fechaHora: {
+    descripcion: "Convierte un número de días contados desde el 1 de enero de 1970 en una fecha con su hora: 20454 es el 1 de enero de 2026.",
+    ejemplo: { calculo: () => ({ k: "fechaHora", a: num(20454) }) },
+  },
+  fechaHoraComo: {
+    descripcion: "Escribe una fecha con su hora en el formato elegido, por ejemplo día/mes/año y hora.",
+    ejemplo: { calculo: () => ({ k: "fechaHoraComo", a: { k: "ahora" }, ff: "%d/%m/%Y %H:%M" }) },
+  },
+  unica: {
+    descripcion: "La respuesta de esta vuelta no puede repetirse en otra vuelta de la misma repetición, por ejemplo un solo jefe de hogar o nombres distintos.",
+    ejemplo: { restriccion: (ctx) => (ctx.actual.repeticion ? { k: "unica" } : null) },
+  },
+  haceDias: {
+    descripcion: "La fecha de hoy menos unos días. Sirve para que una fecha no sea más antigua que eso, por ejemplo de los últimos 30 días.",
+    ejemplo: {
+      restriccion: segun({ fecha: () => cmpR(">=", { k: "haceDias", n: 30 }) }),
+      calculo: () => ({ k: "haceDias", n: 7 }),
+    },
+  },
+  contiene: {
+    descripcion: "Un texto tiene dentro otro texto, en cualquier lugar. Con \"no se cumple que\", un texto sin espacios.",
+    ejemplo: {
+      restriccion: segun({ texto: () => ({ k: "no", x: { k: "contiene", a: resp, b: txt(" ") } }) }),
+      calculo: (ctx) => { const p = una(ctx, ["text"]); return p ? { k: "contiene", a: crearPregunta(p), b: txt("@") } : null; },
+    },
+    datos: { restriccion: { ".": "Ana" } },
+  },
+  empiezaCon: {
+    descripcion: "Un texto empieza con otro texto, por ejemplo un celular que empieza con 9.",
+    ejemplo: {
+      restriccion: segun({ texto: () => ({ k: "empiezaCon", a: resp, b: txt("9") }) }),
+      calculo: (ctx) => { const p = una(ctx, ["text"]); return p ? { k: "empiezaCon", a: crearPregunta(p), b: txt("9") } : null; },
+    },
+    datos: { restriccion: { ".": "987654321" } },
+  },
+  mayorDe: {
+    descripcion: "El mayor de varios valores, uno por fila.",
+    ejemplo: { calculo: (ctx) => ({ k: "mayorDe", items: dosValores(ctx) }) },
+  },
+  menorDe: {
+    descripcion: "El menor de varios valores, uno por fila.",
+    ejemplo: { calculo: (ctx) => ({ k: "menorDe", items: dosValores(ctx) }) },
+  },
+  maxVueltas: {
+    descripcion: "Cuántas vueltas de esta repetición pueden cumplir una condición como máximo, por ejemplo un solo jefe de hogar.",
+    ejemplo: {
+      restriccion: (ctx) => {
+        if (!ctx.actual.repeticion) return null;
+        const jefe = ctx.actual.tipo === "select_one" ? opcionesActuales(ctx)[0] : undefined;
+        const c = jefe ? cmpR("=", txt(jefe)) : condicionEnVuelta(ctx, ctx.actual.repeticion, ctx.actual.nombre);
+        return c ? { k: "maxVueltas", n: 1, c } : null;
+      },
+    },
+  },
+  sumaDonde: {
+    descripcion: "Suma una pregunta solo en las vueltas que cumplen una condición, por ejemplo el ingreso de los mayores de edad.",
+    ejemplo: { calculo: (ctx) => vueltasQueCumplen(ctx, "sumaDonde") },
+  },
+  mayorDonde: {
+    descripcion: "El valor más alto de una pregunta entre las vueltas que cumplen una condición.",
+    ejemplo: { calculo: (ctx) => vueltasQueCumplen(ctx, "mayorDonde") },
+  },
+  menorDonde: {
+    descripcion: "El valor más bajo de una pregunta entre las vueltas que cumplen una condición.",
+    ejemplo: { calculo: (ctx) => vueltasQueCumplen(ctx, "menorDonde") },
+  },
   tabla: {
     descripcion: "Busca un dato en una tabla externa (archivo CSV) a partir de una clave.",
     ejemplo: {

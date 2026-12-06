@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useLayoutEffect } from "react";
 
 import { urlDelArchivo } from "../../api/core";
 import {
@@ -133,7 +133,8 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
   const [drivePub, setDrivePub] = useState<CollectionDrivePublicacion | null>(null);
   const [driveError, setDriveError] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => { onCargando?.(loading); }, [loading, onCargando]);
+  // Layout effect: el aviso de carga llega a la barra en el mismo commit, sin un cuadro "listo" intermedio que el QA pueda medir.
+  useLayoutEffect(() => { onCargando?.(loading); }, [loading, onCargando]);
   // Una receta nueva deja viejo el resultado: el panel no muestra el archivo
   // anterior como si reflejara la receta recién leída — mismo patrón que la
   // vista previa stale de Accesos (ece1b0dc).
