@@ -98,6 +98,10 @@ export type BuilderNode = {
   read_only?: string;
   /** Respuesta con que la pregunta empieza (columna `default`). */
   default?: string;
+  /** Guía para el encuestador (columna `guidance_hint`): no la ve el encuestado. */
+  guidanceHint?: string;
+  /** Pregunta cuyo cambio vuelve a calcular esta (columna `trigger`, `${nombre}`). */
+  trigger?: string;
   required_message?: string;
   parameters?: string;
   /** Selección múltiple con `pulso_orden = tabla`: se pinta como "Ordenar opciones" (ordenTabla/). */
