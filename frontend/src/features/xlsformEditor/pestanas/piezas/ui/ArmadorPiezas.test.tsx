@@ -397,6 +397,25 @@ describe("ArmadorPiezas", () => {
     expect(modeloReal.aXlsform(ultimo as Nodo, calc)).toMatchObject({ texto: "${hora_fin} > ${hora_ini}", completa: true });
   });
 
+  test("con el modelo real, las piezas nuevas se arman desde la paleta y se pintan con su frase (inventario 06.12)", () => {
+    const calc = ctxC();
+    function Arnes({ inicial }: { inicial: Nodo | null }) {
+      const [v, setV] = useState<Nodo | null>(inicial);
+      return <ArmadorPiezas modelo={modeloReal} ctx={calc} modo="calculo" valor={v} onCambio={(x) => { ultimo = x as Nodo; setV(x as Nodo); }} />;
+    }
+    montar(<Arnes inicial={modeloReal.deXlsform("max(${hombres}, ${mujeres}, 1)", calc)} />);
+    const marco = q(".pz--lista");
+    expect(marco.textContent).toContain("el mayor de");
+    expect(Array.from(marco.querySelectorAll(".req__con")).map((c) => c.textContent)).toEqual(["", "y", "y"]);
+    act(() => root.unmount());
+    root = createRoot(host);
+    montar(<Arnes inicial={null} />);
+    clic(q('[data-hueco="expr"]'));
+    clic(q('[data-paleta] [data-pieza="haceDias"]'));
+    expect(ultimo).toEqual({ k: "haceDias", n: undefined });
+    expect(document.body.textContent).toContain("hoy menos");
+  });
+
   test("el lienzo declara que es dueño de su vacío (C1)", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     expect(q(".armador-piezas .lienzo").getAttribute("data-qa-geometry-capacity")).toBe("owned");

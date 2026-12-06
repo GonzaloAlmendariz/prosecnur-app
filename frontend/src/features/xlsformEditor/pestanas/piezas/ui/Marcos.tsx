@@ -92,14 +92,15 @@ export function Casos({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
 export function ListaValores({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
   const L = useLienzo();
   const items = n.items ?? [];
-  const suma = n.k === "sumaDe";
+  const sp = L.modelo.PIEZAS[n.k];
+  const frase = sp.frase ?? { cabecera: sp.nombre, con: "y" };
   return (
     <MarcoValor nodo={n} ruta={ruta} clase="pz--lista" etiqueta={L.modelo.PIEZAS[n.k].nombre}
-      cabecera={<span>{suma ? "la suma de" : "el promedio de"}</span>} pie={null}>
+      cabecera={<span>{frase.cabecera}</span>} pie={null}>
       {items.map((it, i) => (
         <div className="requisito requisito--caso" data-silueta="panel" key={i}>
           <Forma />
-          <span className="req__con">{i ? (suma ? "más" : "y") : ""}</span>
+          <span className="req__con">{i ? frase.con : ""}</span>
           <Slot nodo={it} ruta={[...ruta, "items", i]} forma="valor" rot="valor" />
           {items.length > 2 && <Quitar clase="pz__x req__x" etiqueta={`Quitar el valor ${i + 1}`} onQuitar={() => L.acciones.quitarFila(ruta, "items", i)} />}
         </div>

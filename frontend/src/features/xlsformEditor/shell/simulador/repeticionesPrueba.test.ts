@@ -92,6 +92,34 @@ describe("repeticiones en Probar", () => {
     expect(ctx.valores.edad_adulto).toBe("40");
     expect(ctx.instancias.get("adultos")).toBe(2);
   });
+
+  it("suma, mayor y menor de un campo en las vueltas que cumplen (C7)", () => {
+    const hogar = parseBuilderStructure({
+      columns: ["type", "name", "label", "calculation", "repeat_count"],
+      rows: [
+        ["integer", "n", "Miembros", "", ""],
+        ["begin_repeat", "miembros", "Miembro", "", "${n}"],
+        ["integer", "edad", "Edad", "", ""],
+        ["integer", "ingreso", "Ingreso", "", ""],
+        ["end_repeat", "miembros", "", "", ""],
+        ["calculate", "suma_adultos", "", "sum(/data/miembros[edad >= 18]/ingreso)", ""],
+        ["calculate", "mayor_adultos", "", "max(/data/miembros[edad >= 18]/ingreso)", ""],
+        ["calculate", "menor_adultos", "", "min(/data/miembros[edad >= 18]/ingreso)", ""],
+        ["calculate", "mayor_ninos", "", "max(/data/miembros[edad >= 99]/ingreso)", ""],
+      ],
+    });
+    const respuestas = {
+      n: "3",
+      [claveInstancia("edad", 1)]: "40", [claveInstancia("ingreso", 1)]: "1500",
+      [claveInstancia("edad", 2)]: "12", [claveInstancia("ingreso", 2)]: "0",
+      [claveInstancia("edad", 3)]: "19", [claveInstancia("ingreso", 3)]: "900",
+    };
+    const ctx = contextoDePrueba(hogar, respuestas, 1, etiquetaDeOpcion, {}, calcularValores);
+    expect(ctx.valores.suma_adultos).toBe("2400");
+    expect(ctx.valores.mayor_adultos).toBe("1500");
+    expect(ctx.valores.menor_adultos).toBe("900");
+    expect(ctx.valores.mayor_ninos).toBe("");
+  });
 });
 
 describe("repeticiones anidadas en Probar (C8)", () => {
