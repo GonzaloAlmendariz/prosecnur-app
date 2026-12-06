@@ -380,7 +380,8 @@ export function otrasHojas(valor: unknown): XlsformEditorSheet[] {
   if (!Array.isArray(valor)) return [];
   return valor
     .filter((v): v is Record<string, unknown> => !!v && typeof v === "object" && typeof (v as { name?: unknown }).name === "string" && Array.isArray((v as { columns?: unknown }).columns))
-    .map((v) => normalizeSheet(v, String(v.name)));
+    // Tal cual: sin juntar columnas por idioma, que son del XLSForm y aquí perderían una traducción del cliente.
+    .map((v) => ({ name: String(v.name), columns: asStringArray(v.columns), rows: (Array.isArray(v.rows) ? v.rows : []).map((r) => asStringArray(r)) }));
 }
 
 export type XlsformSourceValue =

@@ -12,8 +12,6 @@ import type { BuilderNode, BuilderStructure } from "../../types";
 /** Tope de instancias en una prueba: un `repeat_count` que se dispara no cuelga la vista. */
 export const MAX_INSTANCIAS = 30;
 
-/** Vueltas para que un `repeat_count` que depende de otra repetición se estabilice. */
-const RONDAS_INSTANCIAS = 4;
 
 export type Repeticion = {
   /** Id de la sección de la repetición. */
@@ -279,8 +277,9 @@ export function contextoDePrueba(
   Object.assign(valores, calcular(fuera, respuestas, semilla, preparar()));
   // Un `repeat_count` puede depender de un cálculo que cuenta las instancias de otra repetición que cumplen algo
   // (`count(/data/miembros[edad >= 18])`): ese cálculo solo vale después de conocer las instancias de la otra. Se
-  // repite hasta que el número de instancias no cambia, con un tope para cadenas largas.
-  for (let ronda = 0; ronda < RONDAS_INSTANCIAS; ronda += 1) {
+  // repite hasta que el número de instancias no cambia. Una cadena de dependencias no es más larga que el número de
+  // repeticiones, así que ese número de rondas, más una, alcanza para que se estabilice.
+  for (let ronda = 0; ronda <= repeticiones.size; ronda += 1) {
     const antes = new Map(instancias);
     repeticiones.forEach((rep) => {
       instancias.set(rep.nombre, instanciasDe(rep, valores, entorno(), agregadas[rep.id] ?? 1));
