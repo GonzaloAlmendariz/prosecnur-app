@@ -99,7 +99,8 @@
   titulo <- as.character(titulo %||% "")[1]
   if (!nzchar(trimws(titulo)) || is.null(info)) return(FALSE)
   if (identical(info$variante, "sin_lamina")) return(TRUE)   # no dibuja lámina: lo anuncia el antetítulo de la siguiente
-  if (identical(info$variante, "banda")) return(.lam_ancho_tinta(titulo, 30, TRUE) <= 9)   # una línea en la banda
+  # Fase 2c: el capítulo en banda va en una línea de la caja de 9 in. El subcapítulo en banda conserva su regla de antes.
+  if (identical(info$variante, "banda") && !identical(info$nivel, "subcapitulo")) return(.lam_ancho_tinta(titulo, 30, TRUE) <= 9)
   if (identical(info$nivel, "subcapitulo")) {
     fin <- .std_geom("ancho") - .std_geom("margen_der"); xt <- .std_geom("margen_izq")
     return(.lam_ancho_tinta(titulo, 30, TRUE) <= fin - xt - .lam_ancho_tinta(info$numero, 30, TRUE) - 0.4)

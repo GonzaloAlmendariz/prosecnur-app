@@ -70,13 +70,15 @@
   pics <- xml2::xml_find_all(x, "//p:pic", xml2::xml_ns(x))
   out <- lapply(pics, function(p) {
     id <- xml2::xml_attr(xml2::xml_find_first(p, ".//a:blip"), "embed")
+    if (is.na(id) || !id %in% names(objetivos)) return(NULL)
     off <- xml2::xml_find_first(p, ".//a:xfrm/a:off"); ext <- xml2::xml_find_first(p, ".//a:xfrm/a:ext")
     img <- .lam_portada_logo_recorte(normalizePath(file.path(dirname(ruta), objetivos[[id]]), mustWork = FALSE),
                                      xml2::xml_find_first(p, ".//a:srcRect"))
     caja <- as.numeric(c(xml2::xml_attr(off, "x"), xml2::xml_attr(off, "y"), xml2::xml_attr(ext, "cx"), xml2::xml_attr(ext, "cy"))) / 914400
     list(img = img, caja = caja)
   })
-  out <- Filter(function(o) file.exists(o$img) && all(is.finite(o$caja)), out)
+  out <- Filter(function(o) !is.null(o) && file.exists(o$img) && all(is.finite(o$caja)), out)
+  out <- utils::head(out, 2L)   # izquierda y derecha; el layout de la portada trae dos
   if (!length(out)) return(list())
   orden <- order(vapply(out, function(o) o$caja[1], numeric(1)))
   stats::setNames(out[orden], c("portada_izquierda", "portada_derecha")[seq_along(orden)])
@@ -87,12 +89,14 @@
 .lam_portada_logo_recorte <- function(img, src) {
   if (inherits(src, "xml_missing") || !file.exists(img) || !grepl("\\.png$", img, ignore.case = TRUE)) return(img)
   lado <- function(k) { v <- suppressWarnings(as.numeric(xml2::xml_attr(src, k))); if (is.na(v)) 0 else v / 100000 }
-  r <- c(l = lado("l"), t = lado("t"), r = lado("r"), b = lado("b"))
+  r <- c(l = lado("l"), t = lado("t"), r = lado("r"), b = lado("b")); r[r < 0] <- 0   # un recorte negativo no se aplica
   if (all(r == 0)) return(img)
   m <- png::readPNG(img)
+  if (length(dim(m)) == 2L) dim(m) <- c(dim(m), 1L)   # PNG en gris: una capa
   h <- dim(m)[1]; w <- dim(m)[2]
   filas <- seq.int(floor(h * r[["t"]]) + 1L, h - floor(h * r[["b"]]))
   cols <- seq.int(floor(w * r[["l"]]) + 1L, w - floor(w * r[["r"]]))
+  if (!length(filas) || !length(cols) || min(filas) > max(filas) || min(cols) > max(cols)) return(img)
   out <- tempfile(fileext = ".png")
   png::writePNG(m[filas, cols, , drop = FALSE], out)
   out

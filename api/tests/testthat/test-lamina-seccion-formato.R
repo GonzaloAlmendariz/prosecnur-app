@@ -61,3 +61,11 @@ test_that("una sección con variante propia en el plan la conserva", {
   x <- .seccion_render(list(seccion_estilo = "banda"), variante_propia = "fondo")
   expect_true("seccion:numero_fondo" %in% .nombres(x[[1]]))
 })
+
+test_that("la regla de la banda para el capítulo no cambia la del subcapítulo que ya usaba la banda", {
+  titulo <- "Percepción de la calidad del servicio educativo"   # unas 9.3 in a 30 pt
+  sub <- list(nivel = "subcapitulo", numero = "1.1", variante = "banda")
+  cap <- list(nivel = "capitulo", numero = "1", variante = "banda")
+  expect_true(.lam_seccion_cabe(titulo, sub))
+  expect_false(.lam_seccion_cabe(titulo, cap))
+})
