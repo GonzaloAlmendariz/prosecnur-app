@@ -53,7 +53,7 @@ import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
 import { aparienciaFecha, avisoObligatoria, esSoloLectura, respuestasPorDefecto } from "./simulador/columnasPrueba";
 import { CifraConMiles, FechaParcial, MultipleDesplegable } from "./simulador/ControlesColumnas";
-import { listasConListados } from "./simulador/opcionesDeListado";
+import { filtrosDeListado, listasConListados } from "./simulador/opcionesDeListado";
 import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarRespuestas } from "./simulador/opcionesFiltradas";
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
@@ -193,11 +193,13 @@ export function FormSimulator({
 
   // Filtros de opciones que se saben evaluar y las opciones que cada uno deja ver con las respuestas actuales.
   const filtros = useMemo(() => filtrosDePrueba(structure, workbook.choices), [structure, workbook]);
+  // Las preguntas que eligen de un listado filtran sus vueltas (B11).
+  const deListado = useMemo(() => filtrosDeListado(structure, ctx, contexto), [structure, ctx, contexto]);
   const opcionesFiltradas = useMemo(
-    () => opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto),
-    [filtros, workbook, contexto],
+    () => new Map([...opcionesVisiblesEnPrueba(filtros, workbook.choices, contexto), ...deListado.visibles]),
+    [filtros, workbook, contexto, deListado],
   );
-  const sinAplicar = useMemo(() => filtrosSinAplicar(structure, opcionesFiltradas), [structure, opcionesFiltradas]);
+  const sinAplicar = useMemo(() => new Set([...filtrosSinAplicar(structure, opcionesFiltradas), ...deListado.sinAplicar]), [structure, opcionesFiltradas, deListado]);
 
   // Páginas: una por sección con contenido renderizable (root incluido).
   const pages = useMemo<SimPage[]>(() => {

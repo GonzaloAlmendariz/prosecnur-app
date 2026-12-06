@@ -70,6 +70,8 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onUsarDelBanco={acciones.usarDelBanco}
             onIrListas={(lista) => acciones.irPestana("opciones", lista)}
             listados={preguntasDeListado(structure, node.rowIndex)}
+            structure={structure}
+            onChoiceFilter={(v) => acciones.campo("choice_filter", v)}
           />
           <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} />
           {node.typeInfo.base === "range" ? (
