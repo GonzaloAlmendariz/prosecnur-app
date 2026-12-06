@@ -40,6 +40,8 @@ const MAP: Record<string, string | null> = {
   p_heatmap_cruce:              null,
   // F3.4 (ADR 0153 §5): el registro declara preset_key "" (la cifra sale de indicadores_resumen()).
   p_barras_indicadores:         null,
+  p_tabla_indicadores:          null,
+  p_cuadrantes_indicadores:     null,
 };
 
 export function graficadorToPresetType(

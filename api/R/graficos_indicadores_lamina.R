@@ -34,8 +34,8 @@
 #' @param refs referencias "ind:<id>" o "base$ind:<id>" del elemento.
 #' @param cruce NULL o la variable de cruce ("var" o "base$var").
 #' @param filtros filtros nombrados del elemento.
-#' @return `list(data, inst, base, ids, indicadores, calculadas, significancia, cruce)`; `data` ya filtrada, `cruce` sin
-#'   el prefijo de base.
+#' @return `list(data, inst, base, ids, indicadores, todos, calculadas, significancia, cruce)`; `data` ya filtrada,
+#'   `cruce` sin el prefijo de base; `todos` son todos los indicadores de la base (los componentes de un compuesto).
 #' @keywords internal
 .indicadores_lamina_fuente <- function(refs, cruce = NULL, filtros = list()) {
   data_sources <- dynGet("data_sources", ifnotfound = NULL)
@@ -72,7 +72,7 @@
     }
   }
   data <- .apply_named_filters(data, filters = filtros %||% list(), arg_name = "filtros", mode = "strict")
-  list(data = data, inst = inst, base = base, ids = ids, indicadores = def$indicadores[ids],
+  list(data = data, inst = inst, base = base, ids = ids, indicadores = def$indicadores[ids], todos = def$indicadores,
        calculadas = def$calculadas %||% list(), significancia = def$significancia,
        cruce = if (is.null(cruce)) NULL else sub("^.*\\$", "", cruce))
 }

@@ -58,3 +58,27 @@ test_that("la lámina 91 sale en piezas: puntos, nombres de cuadrantes, lista de
   u <- .lam_cuadrantes_rotulos(e3, px, py, 1.2, 7.2, 2.1, 3.7)
   expect_true(any(vapply(u, function(r) r$choques > 0, logical(1))))
 })
+
+test_that("F3.4: el rótulo de las líneas, la unidad de cada eje y la cifra ya formateada viajan en la espec", {
+  skip_if_not_installed("officer")
+  d <- data.frame(tema = c("A", "B", "C"), x = c(80, 30, 60), y = c(60, 90, 20), cifra_x = c("80.0", "30.0", "60.0"),
+                  cifra_y = c("60.0", "90.0", "20.0"))
+  e <- attr(graficar_matriz_cuadrantes(d, linea_x = 55, linea_y = 50, rotulo_linea = "Total", unidad_x = "", unidad_y = ""), "pulso_espec")
+  expect_identical(e$rotulo_linea, "Total")
+  expect_identical(c(e$unidad_x, e$unidad_y), c("", ""))
+  expect_identical(e$cifra_x, d$cifra_x)
+  # Sin rótulo ni unidad, la matriz de preguntas sigue igual: "Promedio" y porcentajes.
+  e0 <- attr(graficar_matriz_cuadrantes(d[, c("tema", "x", "y")]), "pulso_espec")
+  expect_null(e0$rotulo_linea); expect_null(e0$cifra_x); expect_identical(e0$unidad_x, "%")
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp") %||% "")
+  leer <- function(espec) {
+    o <- suppressMessages(.lam_laminas_cuadrantes(doc, espec, titulo = "Matriz"))
+    out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+    paste(readLines(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc))), warn = FALSE), collapse = "")
+  }
+  x <- leer(e)
+  expect_match(x, ">Total 55<", fixed = TRUE)
+  expect_match(x, ">90.0<", fixed = TRUE)   # la lista del destacado escribe la cifra recibida
+  expect_false(grepl(">55%<", x, fixed = TRUE))
+  expect_match(leer(e0), ">Promedio 57%<", fixed = TRUE)
+})

@@ -3,7 +3,7 @@
 //
 // `soloIndicadores`: la ranura no admite preguntas de la base, porque la cifra sale de `indicadores_resumen()` y no de
 // una columna. `excluirTipos`: tipos que el motor rechaza en ese gráfico (una cifra única no tiene clasificación; una
-// barra con tope no dibuja un neto negativo).
+// barra con tope no dibuja un neto negativo; una celda de la tabla no lleva una distribución).
 
 import type { TipoIndicador } from "../../api/indicadores";
 
@@ -17,6 +17,12 @@ type IndicadoresDelGraficador = {
 const INDICADORES_EN_LAMINA: Readonly<Record<string, IndicadoresDelGraficador>> = {
   p_cifra: { args: ["var"], soloIndicadores: false, excluirTipos: ["clasificacion"] },
   p_barras_indicadores: { args: ["vars"], soloIndicadores: true, excluirTipos: ["neto"] },
+  // La tabla admite unidades distintas y netos; una clasificación no tiene una cifra por celda.
+  p_tabla_indicadores: { args: ["vars"], soloIndicadores: true, excluirTipos: ["clasificacion"] },
+  // Los cuadrantes van de 0 a 100 en los dos ejes: porcentajes, puntajes e índices (el motor rechaza un índice que no lo esté).
+  p_cuadrantes_indicadores: {
+    args: ["vars"], soloIndicadores: true, excluirTipos: ["neto", "promedio", "suma", "razon", "clasificacion", "formula"],
+  },
 };
 
 export type IndicadoresDeRanura = {

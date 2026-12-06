@@ -130,9 +130,15 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
 #'
 #' @param data `data.frame(tema, x, y)` en 0–100 (más `nx`, `ny` opcionales).
 #' @param linea_x,linea_y Dónde cortan las líneas; `NULL` = el promedio de cada eje.
+#' @param rotulo_linea Cómo se rotula el corte de las líneas; `NULL`: "Corte" con un valor declarado y "Promedio" sin él.
+#' @param unidad_x,unidad_y Unidad de cada eje: "%" o la de la medida (vacía en un puntaje de 0 a 100). Las dos medidas van
+#'   siempre de 0 a 100.
+#' @details Si `data` trae `cifra_x` y `cifra_y` (texto), la lista del cuadrante destacado las escribe tal cual: la cifra
+#'   ya formateada por quien la calculó (los indicadores, con los decimales de su ficha).
 #' @export
 graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = NULL, linea_y = NULL, nombres = NULL,
-                                       destacado = "arriba_izq", titulo = NULL, nota_pie = NULL, nombre_x = NULL, nombre_y = NULL) {
+                                       destacado = "arriba_izq", titulo = NULL, nota_pie = NULL, nombre_x = NULL, nombre_y = NULL,
+                                       rotulo_linea = NULL, unidad_x = "%", unidad_y = "%") {
   d <- data[is.finite(data$x) & is.finite(data$y), , drop = FALSE]
   if (!nrow(d)) stop("matriz de cuadrantes: ningún tema tiene casos en sus dos medidas.", call. = FALSE)
   cx <- if (is.null(linea_x)) mean(d$x) else as.numeric(linea_x)
@@ -152,17 +158,27 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
     ggplot2::geom_hline(yintercept = cy, colour = .std_color("tenue")) +
     ggplot2::geom_point(colour = col, size = 3.5) +
     ggplot2::geom_text(ggplot2::aes(label = .data$tema), colour = col, hjust = -0.15, size = 3.6) +
-    ggplot2::scale_x_continuous(limits = lx, labels = function(v) paste0(v, "%")) +
-    ggplot2::scale_y_continuous(limits = ly, labels = function(v) paste0(v, "%")) +
+    ggplot2::scale_x_continuous(limits = lx, labels = function(v) .cuadrantes_fmt(v, unidad_x)) +
+    ggplot2::scale_y_continuous(limits = ly, labels = function(v) .cuadrantes_fmt(v, unidad_y)) +
     ggplot2::labs(x = eje_x, y = eje_y, title = titulo, caption = if (nzchar(nota)) nota else NULL) +
     ggplot2::theme_minimal(base_family = "Arial")
   attr(g, "pulso_espec") <- list(
     version = "cuadrantes/1", tipo = "cuadrantes", temas = d$tema, x = d$x, y = d$y, cuadrante = cuadrante,
     cx = cx, cy = cy, lim_x = lx, lim_y = ly, eje_x = eje_x, eje_y = eje_y, nombres = as.list(nom),
     destacado = destacado, linea = if (is.null(linea_x)) "promedio" else "valor", nota = if (nzchar(nota)) nota else NULL,
-    col_x = nombre_x %||% "Horizontal", col_y = nombre_y %||% "Vertical"
+    col_x = nombre_x %||% "Horizontal", col_y = nombre_y %||% "Vertical",
+    rotulo_linea = rotulo_linea, unidad_x = unidad_x %||% "%", unidad_y = unidad_y %||% "%",
+    cifra_x = if ("cifra_x" %in% names(d)) as.character(d$cifra_x), cifra_y = if ("cifra_y" %in% names(d)) as.character(d$cifra_y)
   )
   g
+}
+
+#' Una cifra de eje o de corte de la matriz, sin decimales: "64%" en un porcentaje y "64" (con su unidad) en lo demás
+#' @keywords internal
+.cuadrantes_fmt <- function(v, unidad = "%") {
+  u <- as.character(unidad %||% "%")[1]
+  if (is.na(u) || identical(u, "%")) return(.pulso_fmt_pct_half_up(v, 0, escala = 1))
+  trimws(paste(.pulso_fmt_half_up(v, 0), u))
 }
 
 #' ¿La matriz cabe en la lámina 91? Hasta 20 temas con rótulo legible
@@ -192,17 +208,17 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
   paso <- function(l) { r <- diff(l); if (r <= 30) 5 else 10 }
   for (v in seq(lx[1], lx[2], paso(lx))) {
     .lam_caja(lz, px(v), yt, 0.006, hy, .std_color("filete"), nombre = "cuadrantes:guia")
-    .lam_txt(lz, paste0(v, "%"), px(v) - 0.35, yt + hy + 0.06, 0.7, 0.24, 10, tenue, align = "center", nombre = "cuadrantes:eje_x")
+    .lam_txt(lz, .cuadrantes_fmt(v, espec$unidad_x), px(v) - 0.35, yt + hy + 0.06, 0.7, 0.24, 10, tenue, align = "center", nombre = "cuadrantes:eje_x")
   }
   for (v in seq(ly[1], ly[2], paso(ly))) {
     .lam_caja(lz, xl, py(v), wl, 0.006, .std_color("filete"), nombre = "cuadrantes:guia")
-    .lam_txt(lz, paste0(v, "%"), xl - 0.75, py(v) - 0.12, 0.62, 0.24, 10, tenue, align = "right", nombre = "cuadrantes:eje_y")
+    .lam_txt(lz, .cuadrantes_fmt(v, espec$unidad_y), xl - 0.75, py(v) - 0.12, 0.62, 0.24, 10, tenue, align = "right", nombre = "cuadrantes:eje_y")
   }
   .lam_caja(lz, px(espec$cx) - 0.008, yt, 0.016, hy, .std_color("tenue"), nombre = "cuadrantes:linea")
   .lam_caja(lz, xl, py(espec$cy) - 0.008, wl, 0.016, .std_color("tenue"), nombre = "cuadrantes:linea")
-  rot <- if (identical(espec$linea, "valor")) "Corte" else "Promedio"
-  .lam_txt(lz, sprintf("%s %s", rot, .pulso_fmt_pct_half_up(espec$cx, 0, escala = 1)), px(espec$cx) - 0.8, yt - 0.27, 1.6, 0.24, 9, suave, align = "center", nombre = "cuadrantes:corte")
-  .lam_txt(lz, sprintf("%s %s", rot, .pulso_fmt_pct_half_up(espec$cy, 0, escala = 1)), xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24, 9, suave, align = "right", nombre = "cuadrantes:corte")
+  rot <- espec$rotulo_linea %||% if (identical(espec$linea, "valor")) "Corte" else "Promedio"
+  .lam_txt(lz, sprintf("%s %s", rot, .cuadrantes_fmt(espec$cx, espec$unidad_x)), px(espec$cx) - 0.8, yt - 0.27, 1.6, 0.24, 9, suave, align = "center", nombre = "cuadrantes:corte")
+  .lam_txt(lz, sprintf("%s %s", rot, .cuadrantes_fmt(espec$cy, espec$unidad_y)), xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24, 9, suave, align = "right", nombre = "cuadrantes:corte")
   .lam_txt(lz, espec$eje_x %||% "", xl, yt + hy + 0.62, wl, 0.26, 10, suave, bold = TRUE, align = "center", nombre = "cuadrantes:titulo_x")
   .lam_txt(lz, espec$eje_y %||% "", xl - 0.75, yt - 0.62, wl, 0.26, 10, suave, bold = TRUE, nombre = "cuadrantes:titulo_y")
   mi <- function(a, b) (a + b) / 2
@@ -234,8 +250,8 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
       i <- k[j]; y <- yt + 1.1 + (j - 1) * 0.56
       .lam_caja(lz, xr, y + 0.52, wr, 0.006, .std_color("filete"), nombre = "cuadrantes:lista_filete")
       .lam_txt(lz, espec$temas[i], xr, y + 0.02, wr - 2.05, 0.48, 11, azul, bold = TRUE, nombre = "cuadrantes:lista_tema")
-      .lam_txt(lz, .pulso_fmt_pct_half_up(espec$y[i], 0, escala = 1), xr + wr - 2.0, y + 0.06, 1.0, 0.32, 12, azul, align = "right", nombre = "cuadrantes:lista_y")
-      .lam_txt(lz, .pulso_fmt_pct_half_up(espec$x[i], 0, escala = 1), xr + wr - 1.0, y + 0.06, 1.0, 0.32, 12, coral, bold = TRUE, align = "right", nombre = "cuadrantes:lista_x")
+      .lam_txt(lz, espec$cifra_y[i] %||% .cuadrantes_fmt(espec$y[i], espec$unidad_y), xr + wr - 2.0, y + 0.06, 1.0, 0.32, 12, azul, align = "right", nombre = "cuadrantes:lista_y")
+      .lam_txt(lz, espec$cifra_x[i] %||% .cuadrantes_fmt(espec$x[i], espec$unidad_x), xr + wr - 1.0, y + 0.06, 1.0, 0.32, 12, coral, bold = TRUE, align = "right", nombre = "cuadrantes:lista_x")
     }
   }
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:cuadrantes")
