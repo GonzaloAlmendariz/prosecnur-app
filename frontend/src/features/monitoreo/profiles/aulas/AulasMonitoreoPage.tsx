@@ -1136,11 +1136,12 @@ export default function AulasMonitoreoPage() {
     [direccion.seccion],
   );
   const dashboard = dashboardFromState(state);
-  // Las insignias se quedan con la última lectura que las trajo: cambiar de
-  // sección vuelve a pedir el estado y no deben parpadear mientras llega.
+  // Las insignias se quedan con la última lectura: cambiar de sección vuelve a
+  // pedir el estado y no deben parpadear mientras llega. Un tablero leído
+  // reemplaza siempre la copia, aunque no traiga insignias: así una cuenta que
+  // llegó a cero deja de mostrarse.
   const ultimasInsignias = useRef<ReturnType<typeof insigniasDeAulas>>({});
-  const insigniasLeidas = insigniasDeAulas(dashboard);
-  if (Object.keys(insigniasLeidas).length) ultimasInsignias.current = insigniasLeidas;
+  if (dashboard) ultimasInsignias.current = insigniasDeAulas(dashboard);
   const insigniasVigentes = ultimasInsignias.current;
   // **La clave del eje de cuotas del estudio, leída del motor.**
   //
