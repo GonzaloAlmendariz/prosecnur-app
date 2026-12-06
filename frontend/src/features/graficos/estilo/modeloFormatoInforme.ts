@@ -66,3 +66,19 @@ export function sinFormatoInforme(e: EstiloCliente): EstiloCliente {
 export function formatoInformeModificado(e: EstiloCliente): boolean {
   return Object.keys(leerFormatoInforme(e)).length > 0;
 }
+
+/**
+ * Presets con el formato del informe dentro de `base`, igual que los arma el motor al exportar. Lo usa "Guardar como
+ * formato" para que el formato guardado lleve la portada, el separador y el pie elegidos y los reproduzca en otro estudio.
+ */
+export function presetsConFormatoInforme(
+  presets: Record<string, Record<string, unknown>>, e: EstiloCliente,
+): Record<string, Record<string, unknown>> {
+  const f = leerFormatoInforme(e);
+  if (!Object.keys(f).length) return presets;
+  // Igual que `.graficos_formato_informe_presets`: una clave que los presets ya traen (plana o en `args`) manda.
+  const base: Record<string, unknown> = { ...(presets.base ?? {}) };
+  const args = base.args && typeof base.args === "object" ? (base.args as Record<string, unknown>) : {};
+  for (const [k, v] of Object.entries(f)) if (base[k] === undefined && args[k] === undefined) base[k] = v;
+  return { ...presets, base };
+}
