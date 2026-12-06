@@ -355,17 +355,32 @@ export type XlsformEditorWorkbook = {
   /** Hojas de ODK que el editor no edita pero conserva tal cual al guardar y exportar (2026-12-02). */
   external_choices?: XlsformEditorSheet | null;
   entities?: XlsformEditorSheet | null;
+  /**
+   * Las demás hojas del .xlsx (instrucciones, catálogos propios del cliente): no son de ODK ni se editan, y se
+   * conservan tal cual al guardar y exportar. Cada una lleva su nombre en `name`.
+   */
+  otras_hojas?: XlsformEditorSheet[] | null;
   surveyMonkeyLogic?: SurveyMonkeyLogicState | null;
 };
 
 /** `external_choices` y `entities` del payload, si vienen; sin ellas no se inventan. */
-export function hojasConservadas(raw: Record<string, unknown>): Pick<XlsformEditorWorkbook, "external_choices" | "entities"> {
-  const out: Pick<XlsformEditorWorkbook, "external_choices" | "entities"> = {};
+export function hojasConservadas(raw: Record<string, unknown>): Pick<XlsformEditorWorkbook, "external_choices" | "entities" | "otras_hojas"> {
+  const out: Pick<XlsformEditorWorkbook, "external_choices" | "entities" | "otras_hojas"> = {};
   for (const hoja of ["external_choices", "entities"] as const) {
     const v = raw[hoja];
     if (v && typeof v === "object" && Array.isArray((v as { columns?: unknown }).columns)) out[hoja] = normalizeSheet(v, hoja);
   }
+  const otras = otrasHojas(raw.otras_hojas);
+  if (otras.length) out.otras_hojas = otras;
   return out;
+}
+
+/** Las otras hojas del payload: solo las que traen nombre y columnas; sin ellas, una lista vacía. */
+export function otrasHojas(valor: unknown): XlsformEditorSheet[] {
+  if (!Array.isArray(valor)) return [];
+  return valor
+    .filter((v): v is Record<string, unknown> => !!v && typeof v === "object" && typeof (v as { name?: unknown }).name === "string" && Array.isArray((v as { columns?: unknown }).columns))
+    .map((v) => normalizeSheet(v, String(v.name)));
 }
 
 export type XlsformSourceValue =
