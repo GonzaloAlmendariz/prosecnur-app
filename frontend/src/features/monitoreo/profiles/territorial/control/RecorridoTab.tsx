@@ -362,7 +362,7 @@ function RecorridoTabImpl({
         </BloqueDeMonitoreo>
       </div>
 
-      <aside className="mon-rgps-lado" aria-label="Jornada del encuestador" data-qa-geometry-member="lateral">
+      <aside className="mon-rgps-lado" aria-label="Jornada del encuestador" data-qa-geometry-member="lateral" data-qa-geometry-group="territorial-jornada-lado" data-qa-geometry-contract="intrinsic">
         <LadoDeLaJornada
           aplicador={aplicador.aplicador}
           dia={jornada.rotulo}

@@ -1776,11 +1776,16 @@ export type MonitoreoAulasRolYEstado = {
     agendado_vencido?: string[] | null;
     sin_agendar?: string[];
     rechazado?: string[];
+    /** Citas con fecha entre el corte y hoy: sin datos desde el corte, no vencidas. */
+    agendado_tras_corte?: string[] | null;
   };
   /** `aplicado_sin_agenda` ⊂ `aplicado` y `agendado_vencido` ⊂ `agendado`. */
   titulares?: { total?: number; aplicado?: number; agendado?: number;
                 sin_agendar?: number; rechazado?: number; reemplazado?: number;
-                aplicado_sin_agenda?: number | null; agendado_vencido?: number | null };
+                aplicado_sin_agenda?: number | null; agendado_vencido?: number | null;
+                agendado_tras_corte?: number | null };
+  /** Día límite de «vencida» cuando el corte manda (anterior a hoy); ausente si manda hoy. */
+  vencida_al?: string | null;
   reemplazos?: { total?: number; utilizado?: number; en_cadena?: number; al_aire?: number;
                  utilizado_sin_agenda?: number | null };
   banco?: { total?: number; utilizado?: number; disponible?: number };

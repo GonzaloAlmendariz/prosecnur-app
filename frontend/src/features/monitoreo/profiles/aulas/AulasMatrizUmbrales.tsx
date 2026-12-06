@@ -38,7 +38,7 @@ export function AulasMatrizUmbrales({ v, aulas }: { v: VeredictoDeControl; aulas
 
   return (
     <div className="aulas-umbrales">
-      <ul className="aulas-umbrales-celdas">
+      <ul className="aulas-umbrales-celdas" data-qa-geometry-group="aulas-umbrales-celdas" data-qa-geometry-contract="equal">
         {celdas.map((c) => (
           <li key={c.clave} className={c.tono}>
             <strong>{fmt(c.n)}</strong>
