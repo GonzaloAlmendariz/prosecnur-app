@@ -57,7 +57,10 @@
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
   notas <- unique(unlist(c(lapply(els, function(el) texto((el$overrides %||% list())$nota_pie)), lapply(especs, function(e) texto(e$nota)))))
   notas <- .lam_bases_sin_repetir(notas)
-  if (length(notas)) paste(notas, collapse = ". ") else NULL
+  # Mismo público con bases distintas: al pie la principal; el panel que difiere ya dice "120 respuestas"
+  # (lamina_mixtas_base_principal.R). Juntarlas daba "Base: 171. Base: 120".
+  notas <- .lam_mixta_solo_base_principal(notas, especs, els)
+  if (length(notas)) .lam_bases_unir(notas) else NULL
 }
 
 #' La lámina mixta de una grilla con su base resuelta (enganche de la rama `paneles_4`)
