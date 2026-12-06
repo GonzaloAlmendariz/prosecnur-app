@@ -135,3 +135,12 @@ describe("suma, mayor y menor en las vueltas que cumplen (C7)", () => {
     expect(piezasDe(ctxC())).toEqual(expect.arrayContaining(["sumaDonde", "mayorDonde", "menorDonde"]));
   });
 });
+
+describe("rutas dentro de secciones en las piezas nuevas", () => {
+  it("la repetición dentro de una sección se escribe con la sección y se vuelve a abrir", () => {
+    const r = { ...ctxR("parentesco"), rutasRepeticion: { miembros: "Part1/miembros" } };
+    const c = { ...ctxC(), rutasRepeticion: { miembros: "Part1/miembros" } };
+    igual("count(/data/Part1/miembros[parentesco = '1']) <= 1", r);
+    igual("sum(/data/Part1/miembros[edad_m >= 18]/edad_m)", c);
+  });
+});
