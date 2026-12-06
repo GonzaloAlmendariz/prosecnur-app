@@ -65,6 +65,7 @@ function valueHintForType(baseType: string, catalog?: LogicCatalog): string {
     return catalog ? "Elige la opción que activa la regla." : "Conecta un catálogo para elegir una opción.";
   }
   if (baseType === "integer" || baseType === "decimal") return "Escribe el número esperado.";
+  if (baseType === "calculate") return "Escribe el número o el valor esperado.";
   if (baseType === "date" || baseType === "datetime" || baseType === "time") return "Define el momento esperado.";
   return "Escribe el texto exacto esperado.";
 }
