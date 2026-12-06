@@ -202,3 +202,21 @@ test_that("un survey vacío o sin `list_name` no rompe el export", {
   .analitica_write_final_xlsform(sin_lista, path2)
   expect_equal(as.character(leer_hoja(path2, "survey")$type), "select_one lst_p12")
 })
+
+test_that("el XLSForm final no lleva relaciones a partes que no están en el zip (pyxform y Kobo no lo abren)", {
+  skip_if_not_installed("openxlsx")
+  ex <- exportar_desde_origen()
+  on.exit(unlink(c(ex$origen, ex$final)), add = TRUE)
+  partes <- utils::unzip(ex$final, list = TRUE)$Name
+  rels <- grep("^xl/worksheets/_rels/.*\\.rels$", partes, value = TRUE)
+  dir <- tempfile(); utils::unzip(ex$final, files = rels, exdir = dir)
+  huerfanas <- unlist(lapply(rels, function(r) {
+    x <- paste(readLines(file.path(dir, r), warn = FALSE), collapse = "")
+    destinos <- regmatches(x, gregexpr('Target="[^"]+"', x))[[1]]
+    destinos <- sub('^Target="(.*)"$', "\\1", destinos)
+    destinos <- destinos[!grepl("^https?:", destinos)]
+    destinos <- vapply(file.path("xl/worksheets", destinos), .xlsx_normalizar_ruta, character(1), USE.NAMES = FALSE)
+    destinos[!destinos %in% partes]
+  }))
+  expect_identical(huerfanas, character(0))
+})
