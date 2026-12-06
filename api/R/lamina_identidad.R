@@ -49,7 +49,7 @@
 #' @keywords internal
 .lam_laminas_seccion <- function(doc, titulo, subtitulo = NULL, info, layout_capitulo = "Section Header", layout_subcapitulo = "Graficos",
                                  master = "Office Theme", por_lamina = function(doc) doc) {
-  azul <- .std_color("azul"); coral <- .std_color("coral"); suave <- .std_color("texto_suave")
+  azul <- .std_color("azul"); coral <- info$acento %||% .std_color("coral"); suave <- .std_color("texto_suave")   # acento: fase 2c
   titulo <- as.character(titulo %||% "")[1]
   sub <- if (is.null(subtitulo) || !nzchar(trimws(as.character(subtitulo)[1]))) NULL else trimws(as.character(subtitulo)[1])
   # G8, subcapítulo 4 del recetario (lámina 58): sin lámina propia; `.lam_antetitulos` lo anuncia en la siguiente.
@@ -71,6 +71,10 @@
     .lam_txt(lz, info$numero, xt, 3.1, wn + 0.3, 0.6, 30, coral, bold = TRUE, nombre = "seccion:numero")
     .lam_txt(lz, titulo, xt + wn + 0.3, 3.1, fin - xt - wn - 0.3, 0.6, 30, azul, bold = TRUE, nombre = "seccion:titulo")
     if (!is.null(sub)) .lam_txt(lz, sub, xt, 3.72, 10, 0.4, 15, suave, nombre = "seccion:subtitulo")
+  } else if (identical(info$variante, "banda")) {
+    # Fase 2c: el capítulo en banda clara va sobre el layout general, sin la ilustración del «Section Header».
+    doc <- officer::add_slide(doc, layout = layout_subcapitulo, master = master)
+    .lam_subcapitulo_variante(lz, utils::modifyList(info, list(capitulo = NA)), titulo, sub)
   } else {
     doc <- officer::add_slide(doc, layout = layout_capitulo, master = master)
     if (!identical(info$variante %||% "rotulo", "rotulo")) {
@@ -95,6 +99,7 @@
   titulo <- as.character(titulo %||% "")[1]
   if (!nzchar(trimws(titulo)) || is.null(info)) return(FALSE)
   if (identical(info$variante, "sin_lamina")) return(TRUE)   # no dibuja lámina: lo anuncia el antetítulo de la siguiente
+  if (identical(info$variante, "banda")) return(.lam_ancho_tinta(titulo, 30, TRUE) <= 9)   # una línea en la banda
   if (identical(info$nivel, "subcapitulo")) {
     fin <- .std_geom("ancho") - .std_geom("margen_der"); xt <- .std_geom("margen_izq")
     return(.lam_ancho_tinta(titulo, 30, TRUE) <= fin - xt - .lam_ancho_tinta(info$numero, 30, TRUE) - 0.4)
