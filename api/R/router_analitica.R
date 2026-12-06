@@ -3178,6 +3178,8 @@
   }
   if (isTRUE(color_recod)) .analitica_paint_xlsform_recods(wb, sheets)
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  # Un XLSForm lo leen pyxform y Kobo: las relaciones a dibujos que openxlsx no escribe lo rompen.
+  xlsx_quitar_relaciones_huerfanas(path)
   invisible(path)
 }
 
