@@ -260,3 +260,40 @@ describe("F3.4: barras de indicadores en Datos", () => {
     expect(camposDeDatos(barras, {}, "p_panorama").find((c) => c.arg.name === "vars")?.rotulo).toBe("Preguntas");
   });
 });
+
+describe("F3.4: tabla de indicadores en Datos", () => {
+  const tabla = [a("vars", "variables_list"), a("cruce", "variable_opt"), a("mostrar_significancia", "bool", "estilo"),
+    a("encabezado", "string", "textos")];
+  it("la lista se rotula Indicadores y el encabezado es un campo de la tarjeta", () => {
+    const campos = camposDeDatos(tabla, {}, "p_tabla_indicadores");
+    expect(campos.map((c) => [c.arg.name, c.rotulo])).toEqual([
+      ["vars", "Indicadores"], ["cruce", "Dividir por"], ["encabezado", "Encabezado de la primera columna"],
+    ]);
+  });
+  it("el interruptor de letras aparece sólo con un cruce elegido", () => {
+    const nombres = camposDeDatos(tabla, { cruce: "estudiantes$ciclo" }, "p_tabla_indicadores").map((c) => c.arg.name);
+    expect(nombres).toContain("mostrar_significancia");
+  });
+  it("en los demás graficadores el interruptor sigue fuera de la lista (lo lleva Diferencias entre grupos)", () => {
+    expect(camposDeDatos(tabla, { cruce: "x" }, "p_barras_agrupadas").map((c) => c.arg.name)).not.toContain("mostrar_significancia");
+    expect(camposDeDatos(tabla, {}, "p_barras_agrupadas").map((c) => c.arg.name)).not.toContain("encabezado");
+  });
+});
+
+describe("F3.4: cuadrantes de indicadores en Datos", () => {
+  const cuad = [a("vars", "variables_list"), a("cruce", "variable"), a("eje_x", "string", "textos"), a("linea", "choice", "valores"),
+    a("linea_x", "number", "valores"), a("destacado", "choice", "valores")];
+  it("los ejes van en su tarjeta (sin la lista), y la línea de un valor no se rotula en porcentaje", () => {
+    const campos = camposDeDatos(cuad, { linea: "valor" }, "p_cuadrantes_indicadores");
+    expect(campos.map((c) => c.arg.name)).not.toContain("vars");
+    const rot = Object.fromEntries(campos.map((c) => [c.arg.name, c.rotulo]));
+    expect(rot.linea_x).toBe("Línea del eje horizontal");
+    expect(rot.eje_x).toBe("Nombre del eje horizontal");
+    expect(campos.find((c) => c.arg.name === "eje_x")?.placeholder).toBe("El nombre del indicador");
+    expect(rot.destacado).toBe("Cuadrante destacado");
+  });
+  it("la matriz de preguntas conserva su línea en porcentaje", () => {
+    expect(camposDeDatos(cuad, { linea: "valor" }, "p_matriz_cuadrantes").find((c) => c.arg.name === "linea_x")?.rotulo)
+      .toBe("Línea del eje horizontal (%)");
+  });
+});

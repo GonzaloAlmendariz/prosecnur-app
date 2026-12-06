@@ -34,6 +34,10 @@ source("setup-load-all.R")
   "p_heatmap_cruce",
   # F3.4: la cifra de cada barra sale de indicadores_resumen() y dibuja con la espec categórica, sin graficar_<x>.
   "p_barras_indicadores",
+  # F3.4: la tabla de indicadores, con la espec "tabla/1" y las cifras de indicadores_resumen(), sin graficar_<x>.
+  "p_tabla_indicadores",
+  # F3.4: los cuadrantes de indicadores arman sus puntos con indicadores_resumen() y dibujan con graficar_matriz_cuadrantes().
+  "p_cuadrantes_indicadores",
   # Línea por nivel (ef925428a): lámina nativa propia (lamina_lineas_nivel.R) y figura Word; no pasa por un graficar_*.
   "p_lineas_nivel"
 )
@@ -71,14 +75,14 @@ source("setup-load-all.R")
            nombres(.presets_metadata_payload()$presets)))
 }
 
-test_that("los 32 graficadores del registro resuelven, ninguno se salta", {
+test_that("los 34 graficadores del registro resuelven, ninguno se salta", {
   # 24 + p_cifra y p_mapa_resultado_distrital (F6) y p_mapa_distribucion (CCSS 2026), con renderer graficar_* propio, y
   # p_lineas_nivel (CCSS 2026), sin él. + las tres láminas de resumen del ADR 0135 (p_panorama, p_fortalezas,
   # p_cobertura), cada una con su renderer nativo (graficador_panorama.R, graficador_fortalezas.R,
   # graficador_cobertura.R): por eso NO entran en .deriva_sin_renderer. ADR 0137: + p_heatmap_cruce; salen
-  # la tabla de letras entre públicos y los cinco de dimensiones (37 - 6 = 31). F3.4: + p_barras_indicadores (32).
+  # la tabla de letras entre públicos y los cinco de dimensiones (37 - 6 = 31). F3.4: + p_barras_indicadores (32), p_tabla_indicadores (33) y p_cuadrantes_indicadores (34).
   gs <- .graficos_registry_payload()$graficadores
-  expect_length(gs, 32L)
+  expect_length(gs, 34L)
   for (nm in c("p_panorama", "p_fortalezas", "p_cobertura")) {
     expect_true(nm %in% vapply(gs, function(g) g$name, character(1)), info = nm)
     expect_true(is.function(.deriva_renderer(nm)), info = sprintf("%s debería tener su graficar_* nativo", nm))
