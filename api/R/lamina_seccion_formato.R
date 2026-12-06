@@ -42,7 +42,8 @@
   for (i in seq_along(secciones)) {
     info <- secciones[[i]]
     if (is.null(info)) next
-    propia <- !is.null((plan[[i]]$meta %||% list())$variante)
+    lam <- plan[[i]]
+    propia <- !is.null((lam$meta %||% list())$variante)
     if (!is.null(fs$estilo) && !propia) info$variante <- .LAM_SECCION_ESTILOS[[fs$estilo]][[info$nivel]]
     if (!is.null(fs$color)) info$acento <- fs$color
     secciones[[i]] <- info
