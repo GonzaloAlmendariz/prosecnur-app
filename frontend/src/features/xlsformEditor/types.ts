@@ -45,7 +45,10 @@ export type BuilderSelection =
 export type TypeInfo = {
   raw: string;
   base: string;
+  /** Nombre de la lista, sin `or_other`. */
   listName: string;
+  /** `select_one yn or_other`: la plataforma agrega la opción "Otro" a la lista `yn`. Solo presente si es true. */
+  orOther?: boolean;
 };
 
 // -----------------------------------------------------------------------------

@@ -18,16 +18,21 @@ export function parseType(rawType: string): TypeInfo {
   if (!raw) return { raw: "", base: "", listName: "" };
   const parts = raw.split(/\s+/);
   const base = parts[0] ?? "";
-  const listName = parts.slice(1).join(" ").trim();
-  return { raw, base, listName };
+  // `select_one yn or_other`: la lista es `yn`; `or_other` solo agrega la opción "Otro". Leerla como parte del nombre
+  // hacía que la ficha y Probar buscaran la lista "yn or_other" y la pregunta se viera sin opciones.
+  const resto = parts.slice(1);
+  const orOther = resto.length > 1 && resto[resto.length - 1] === "or_other" && /^select_(one|multiple)$/.test(base);
+  const listName = (orOther ? resto.slice(0, -1) : resto).join(" ").trim();
+  return orOther ? { raw, base, listName, orOther: true } : { raw, base, listName };
 }
 
-/** Construye un `type` raw a partir de base + listName, quitando espacios. */
-export function buildType(base: string, listName = ""): string {
+/** Construye un `type` raw a partir de base + listName, quitando espacios. `orOther` conserva la opción "Otro". */
+export function buildType(base: string, listName = "", orOther = false): string {
   const normalizedBase = (base ?? "").trim();
   const normalizedList = (listName ?? "").trim();
   if (normalizedBase === "select_one" || normalizedBase === "select_multiple") {
-    return normalizedList ? `${normalizedBase} ${normalizedList}` : normalizedBase;
+    if (!normalizedList) return normalizedBase;
+    return orOther ? `${normalizedBase} ${normalizedList} or_other` : `${normalizedBase} ${normalizedList}`;
   }
   return normalizedBase;
 }
