@@ -21,6 +21,7 @@ import {
 } from "./avanceCorreoMatriz";
 import { cifra, piezasDeUmbrales, porcentaje } from "./avanceCorreoModelo";
 import { clasePublico, type PaletaDePublicos } from "./paletaPublicos";
+import { CabezaBloqueCorreo } from "./CabezaBloqueCorreo";
 
 // Avance › Correo › Públicos: una fila por público con su respuesta sobre la
 // base alcanzable (barra) y sobre el universo (marca), la composición de su
@@ -103,13 +104,11 @@ export function AvanceCorreoPublicos({
 
   return (
     <section className="mon-correo-bloque" aria-labelledby={`${ids}-t`}>
-      <header className="mon-correo-bloque-cabeza">
-        <div>
-          <h3 id={`${ids}-t`}>Públicos</h3>
-          <p className="mon-correo-bloque-meta">
-            {cifra(publicos.length)} {publicos.length === 1 ? "público" : "públicos"}, {cifra(totalEfectivas)} efectivas de {cifra(totalUniverso)} en el universo
-          </p>
-        </div>
+      <CabezaBloqueCorreo
+        id={`${ids}-t`}
+        titulo="Públicos"
+        meta={<>{cifra(publicos.length)} {publicos.length === 1 ? "público" : "públicos"}, {cifra(totalEfectivas)} efectivas de {cifra(totalUniverso)} en el universo</>}
+      >
         {umbralesLeyenda.length && !colapsado ? (
           <ul className="mon-correo-umbrales" aria-label="Umbrales propuestos sobre el último envío">
             <li className="mon-correo-versalita">Umbrales propuestos</li>
@@ -120,7 +119,7 @@ export function AvanceCorreoPublicos({
             ))}
           </ul>
         ) : null}
-      </header>
+      </CabezaBloqueCorreo>
 
       {colapsado ? (
         <p className="mon-correo-banda" role="status">
