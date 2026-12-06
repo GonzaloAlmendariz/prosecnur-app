@@ -13,6 +13,7 @@ import {
   replaceVarReferences,
   setCell,
   SURVEY_COLUMNS_WITH_VAR_REFS,
+  CHOICES_COLUMNS_WITH_VAR_REFS,
 } from "../parsing/sheetUtils";
 
 export type EditableSheetKey = "survey" | "choices" | "settings" | "paper";
@@ -35,7 +36,8 @@ export function crearManejadoresHojas(
       const oldName = getCell(draft.survey, rowIndex, "name");
       const newName = value;
       if (oldName && newName && oldName !== newName && NAME_RE.test(oldName) && NAME_RE.test(newName)) {
-        const cellsChanged = replaceVarReferences(draft.survey, oldName, newName, [...SURVEY_COLUMNS_WITH_VAR_REFS]);
+        const cellsChanged = replaceVarReferences(draft.survey, oldName, newName, [...SURVEY_COLUMNS_WITH_VAR_REFS])
+          + replaceVarReferences(draft.choices, oldName, newName, [...CHOICES_COLUMNS_WITH_VAR_REFS]);
         if (cellsChanged > 0) queueMicrotask(() => avisarReferencias(cellsChanged, oldName, newName));
       }
     }

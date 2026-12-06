@@ -97,6 +97,7 @@ import {
   rowToRecord,
   setCell,
   SURVEY_COLUMNS_WITH_VAR_REFS,
+  CHOICES_COLUMNS_WITH_VAR_REFS,
 } from "./parsing/sheetUtils";
 import { SheetsView } from "./sheets/SheetsView";
 import { crearManejadoresHojas } from "./state/manejadoresHojas";
@@ -1980,7 +1981,7 @@ export default function XlsformEditorPage() {
             oldName,
             newName,
             [...SURVEY_COLUMNS_WITH_VAR_REFS],
-          );
+          ) + replaceVarReferences(draft.choices, oldName, newName, [...CHOICES_COLUMNS_WITH_VAR_REFS]);
           if (cellsChanged > 0) {
             // El toast se dispara fuera del updater (no dentro del
             // callback de immer). Lo guardamos para post-dispatch.
@@ -2033,7 +2034,7 @@ export default function XlsformEditorPage() {
       const nextListName = (nextBaseType === "select_one" || nextBaseType === "select_multiple")
         ? (currentType.listName || `lista_${slug(record.name || record.label || "opcion")}`)
         : "";
-      setCell(draft.survey, rowIndex, "type", buildType(nextBaseType, nextListName));
+      setCell(draft.survey, rowIndex, "type", buildType(nextBaseType, nextListName, currentType.orOther));
     });
   }
 
@@ -2042,7 +2043,7 @@ export default function XlsformEditorPage() {
       const record = rowToRecord(draft.survey, rowIndex);
       const currentType = parseType(record.type ?? "");
       const base = currentType.base === "select_multiple" ? "select_multiple" : "select_one";
-      setCell(draft.survey, rowIndex, "type", buildType(base, listName));
+      setCell(draft.survey, rowIndex, "type", buildType(base, listName, currentType.orOther));
     });
     setCatalogFocus(listName);
   }
@@ -2070,7 +2071,7 @@ export default function XlsformEditorPage() {
         const record = rowToRecord(draft.survey, selection.rowIndex);
         const currentType = parseType(record.type ?? "");
         const base = currentType.base === "select_multiple" ? "select_multiple" : "select_one";
-        setCell(draft.survey, selection.rowIndex, "type", buildType(base, nextName));
+        setCell(draft.survey, selection.rowIndex, "type", buildType(base, nextName, currentType.orOther));
       }
     });
 
@@ -2097,7 +2098,7 @@ export default function XlsformEditorPage() {
         const next = [...row];
         const typeInfo = parseType(next[typeCol] ?? "");
         if (typeInfo.listName === oldListName && (typeInfo.base === "select_one" || typeInfo.base === "select_multiple")) {
-          next[typeCol] = buildType(typeInfo.base, nextListName);
+          next[typeCol] = buildType(typeInfo.base, nextListName, typeInfo.orOther);
         }
         return next;
       });
