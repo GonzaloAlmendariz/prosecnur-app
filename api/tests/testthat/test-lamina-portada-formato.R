@@ -63,3 +63,12 @@ test_that("con portada_logos = pie los logos bajan al pie; en la variante banda 
   expect_lt(y_logo(b) + 0.7, 7.5 - 1.25)
   expect_gt(y_logo(b), 5)
 })
+
+test_that("sobre un fondo oscuro sin color de título, el título y la fecha al pie salen en blanco; sobre uno claro, en azul", {
+  x <- .portada_render(list(portada_fondo = "#081F5C"))
+  expect_true("FFFFFF" %in% .colores_de(.forma(x, "portada:titulo")))
+  expect_true("FFFFFF" %in% .colores_de(.forma(x, "prosecnur:title_slide:date")))
+  x <- .portada_render(list(portada_fondo = "#F2F2F2"))
+  expect_true("081F5C" %in% .colores_de(.forma(x, "portada:titulo")))
+  expect_true("081F5C" %in% .colores_de(.forma(x, "prosecnur:title_slide:date")))
+})

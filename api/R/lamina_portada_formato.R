@@ -40,6 +40,15 @@
   is.list(fp) && (!is.null(fp$fondo) || !is.null(fp$acento) || !is.null(fp$logos))
 }
 
+#' Color de texto para un fondo de portada: blanco si el fondo es oscuro (umbral de graficador_contraste_texto.R), NULL
+#' si el fondo es claro o no hay fondo declarado
+#' @keywords internal
+.lam_portada_tinta <- function(fondo) {
+  if (is.null(fondo)) return(NULL)
+  lum <- .contraste_luminancia(fondo)[1]
+  if (is.na(lum) || lum >= .CONTRASTE_UMBRAL) NULL else .std_color("tarjeta_fondo")
+}
+
 #' Pinta el fondo de la lámina en curso (`p:bg`), sin tapar las formas
 #' @keywords internal
 .lam_portada_fondo <- function(doc, color) {

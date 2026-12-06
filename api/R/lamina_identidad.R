@@ -344,6 +344,9 @@
   lz <- .lam_lienzo()
   rot <- limpio(subtitulo); tit <- limpio(titulo) %||% ""; enc <- limpio(subtexto); fec <- limpio(fecha)
   if (isTRUE(fp$mayus)) tit <- toupper(tit)
+  # Sobre un fondo oscuro elegido en el formato, el título, el encargo y la fecha al pie pasan a blanco (la banda
+  # tiene su propio fondo azul y no cambia).
+  if (!identical(variante, "banda")) azul <- .lam_portada_tinta(fp$fondo) %||% azul
   azul_tit <- fp$titulo %||% azul
   pt_rot <- .std_pt("portada_rotulo"); pt_tit <- .std_pt("portada_titulo")
   if (identical(variante, "izquierda")) {
@@ -375,7 +378,7 @@
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:portada")
   if (redibuja) doc <- .lam_portada_formato_logos(doc, fp, names(logos), variante, layout)
   doc <- .lam_logos_cliente_poner(doc, logos)
-  if (!identical(variante, "banda")) doc <- .lam_portada_fecha_al_pie(doc, fec)
+  if (!identical(variante, "banda")) doc <- .lam_portada_fecha_al_pie(doc, fec, color = azul)
   list(doc = por_lamina(doc), partes = 1L)
 }
 
