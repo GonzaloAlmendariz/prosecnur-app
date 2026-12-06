@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listasConListados, opcionesDeListado } from "./opcionesDeListado";
 import type { Repeticion } from "./repeticionesPrueba";
 
-const rep: Repeticion = { id: "s1", nombre: "miembros", repeatCount: "", hijos: new Set(["nombre", "edad"]) };
+const rep: Repeticion = { id: "s1", nombre: "miembros", repeatCount: "", hijos: new Set(["nombre", "edad"]), padre: null };
 const ctx = {
   repeticiones: new Map([["s1", rep]]),
   instancias: new Map([["miembros", 3]]),

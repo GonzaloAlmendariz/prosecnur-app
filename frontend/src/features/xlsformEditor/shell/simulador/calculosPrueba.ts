@@ -66,7 +66,7 @@ export function calcularValores(
   /** Resuelve antes de evaluar las funciones de repetición y `jr:choice-name` (repeticionesPrueba). */
   preparar?: (expr: Expr, contexto: SimAnswers) => Expr,
   /** Dentro de una repetición, la instancia: cada una sortea su propio `random()`. */
-  instancia?: number,
+  instancia?: number | string,
 ): Record<string, string> {
   const calculos = nodos
     .filter((n) => n.kind === "calculate" && n.name && n.calculation.trim())
