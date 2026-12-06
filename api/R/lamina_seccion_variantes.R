@@ -13,7 +13,8 @@
   v <- tolower(trimws(as.character(variante %||% "")[1]))
   if (is.na(v)) v <- ""
   if (nivel == "capitulo") {
-    if (v %in% c("numero", "a")) "numero" else if (v %in% c("fondo", "numero_fondo", "c")) "fondo" else "rotulo"
+    if (v %in% c("numero", "a")) "numero" else if (v %in% c("fondo", "numero_fondo", "c")) "fondo"
+    else if (v == "banda") "banda" else "rotulo"   # banda: fase 2c (lamina_seccion_formato.R)
   } else {
     if (v %in% c("barra", "barra_lateral", "2")) "barra" else if (v %in% c("banda", "banda_clara", "3")) "banda"
     else if (v %in% c("sin_lamina", "4")) "sin_lamina" else "sobria"
@@ -23,7 +24,7 @@
 #' Capítulo A (número grande en coral con filete vertical) o C (número de fondo detrás, a la derecha)
 #' @keywords internal
 .lam_capitulo_variante <- function(lz, info, titulo, sub) {
-  azul <- .std_color("azul"); coral <- .std_color("coral"); suave <- .std_color("texto_suave")
+  azul <- .std_color("azul"); coral <- info$acento %||% .std_color("coral"); suave <- .std_color("texto_suave")
   if (identical(info$variante, "numero")) {
     # 52: el número a 110 pt; el filete y el título se corren lo que mida un número de dos cifras.
     wn <- max(1.35, .lam_ancho_tinta(info$numero, 110, TRUE) + 0.05)
@@ -46,7 +47,7 @@
 #' Subcapítulo 2 (barra coral a la izquierda) o 3 (banda clara a lo ancho)
 #' @keywords internal
 .lam_subcapitulo_variante <- function(lz, info, titulo, sub) {
-  azul <- .std_color("azul"); coral <- .std_color("coral"); suave <- .std_color("texto_suave")
+  azul <- .std_color("azul"); coral <- info$acento %||% .std_color("coral"); suave <- .std_color("texto_suave")
   con_cap <- !is.na(info$capitulo %||% NA)
   if (identical(info$variante, "barra")) {
     # 56: la ruta, «n.m  Título» en una línea y el subtítulo, junto a una barra coral.
