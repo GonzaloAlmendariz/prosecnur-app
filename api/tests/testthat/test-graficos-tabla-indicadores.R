@@ -187,5 +187,22 @@ test_that("en el recetario, la tabla por ciclo lleva las cifras y letras de indi
     expect_identical(unname(e$cifras[k, -1]), esperado, info = ids[k])
     expect_identical(unname(e$cifras[k, 1]), .pulso_fmt_half_up(ficha$total$valor, dec), info = ids[k])
   }
-  expect_identical(e$grupos[1:2], c("Total", "Quinto ciclo (A)"))
+  # Por ciclo ninguna diferencia es significativa: sin letras en las celdas, ni en el encabezado ni en la nota.
+  expect_identical(e$grupos[1:2], c("Total", "Quinto ciclo"))
+  expect_false(grepl("letras", attr(p, "note_outside") %||% "", fixed = TRUE))
+})
+
+test_that("con cruce y sin diferencias significativas: sin letras en el encabezado ni nota de letras", {
+  d <- .ti_data()
+  d$edad <- rep(c(20, 30), length.out = nrow(d))   # la misma edad media en cada grupo
+  inst <- .ti_inst(list(.ti_prom))
+  p <- .ti_render(p_tabla_indicadores("ind:e", cruce = "grupo"), d, inst)
+  e <- attr(p, "pulso_espec")
+  r <- indicadores_resumen(.ti_prom, d, cruce = "grupo")
+  expect_true(r$letras)   # la prueba se hizo
+  expect_false(any(vapply(r$grupos, function(g) identical(g$estado, "ok") && nzchar(trimws(g$letras %||% "")), TRUE)))
+  expect_identical(e$grupos, c("Total", "Uno", "Dos", "Tres"))
+  nota <- attr(p, "note_outside") %||% ""
+  expect_false(grepl("letras", nota, fixed = TRUE))
+  expect_match(nota, "5 a 29 casos", fixed = TRUE)   # la nota de publicación se queda
 })

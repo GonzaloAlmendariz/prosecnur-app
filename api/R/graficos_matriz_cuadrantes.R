@@ -217,21 +217,26 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
   .lam_caja(lz, px(espec$cx) - 0.008, yt, 0.016, hy, .std_color("tenue"), nombre = "cuadrantes:linea")
   .lam_caja(lz, xl, py(espec$cy) - 0.008, wl, 0.016, .std_color("tenue"), nombre = "cuadrantes:linea")
   rot <- espec$rotulo_linea %||% if (identical(espec$linea, "valor")) "Corte" else "Promedio"
-  .lam_txt(lz, sprintf("%s %s", rot, .cuadrantes_fmt(espec$cx, espec$unidad_x)), px(espec$cx) - 0.8, yt - 0.27, 1.6, 0.24, 9, suave, align = "center", nombre = "cuadrantes:corte")
-  .lam_txt(lz, sprintf("%s %s", rot, .cuadrantes_fmt(espec$cy, espec$unidad_y)), xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24, 9, suave, align = "right", nombre = "cuadrantes:corte")
+  cab <- .lam_cuadrantes_cabecera(espec, px, py, xl, wl, yt, hy, rot)   # nombres y rótulos sin pisarse (lamina_cuadrantes_cabecera.R)
+  cc <- cab$corte_x; .lam_txt(lz, sprintf("%s %s", rot, .cuadrantes_fmt(espec$cx, espec$unidad_x)), cc$l, cc$t, cc$w, cc$h, 9, suave, align = cc$align, nombre = "cuadrantes:corte")
+  cc <- cab$corte_y; .lam_txt(lz, sprintf("%s %s", rot, .cuadrantes_fmt(espec$cy, espec$unidad_y)), cc$l, cc$t, cc$w, cc$h, 9, suave, align = cc$align, nombre = "cuadrantes:corte")
   .lam_txt(lz, espec$eje_x %||% "", xl, yt + hy + 0.62, wl, 0.26, 10, suave, bold = TRUE, align = "center", nombre = "cuadrantes:titulo_x")
   .lam_txt(lz, espec$eje_y %||% "", xl - 0.75, yt - 0.62, wl, 0.26, 10, suave, bold = TRUE, nombre = "cuadrantes:titulo_y")
-  mi <- function(a, b) (a + b) / 2
   col_q <- function(q) if (identical(q, espec$destacado)) coral else if (q == "arriba_der") azul else suave
-  .lam_txt(lz, espec$nombres$arriba_izq, mi(xl, px(espec$cx)) - 1.4, yt - 0.3, 2.8, 0.28, 12, col_q("arriba_izq"), bold = TRUE, align = "center", nombre = "cuadrantes:nombre")
-  .lam_txt(lz, espec$nombres$arriba_der, mi(px(espec$cx), xl + wl) - 1.4, yt - 0.3, 2.8, 0.28, 12, col_q("arriba_der"), bold = TRUE, align = "center", nombre = "cuadrantes:nombre")
-  .lam_txt(lz, espec$nombres$abajo_izq, mi(xl, px(espec$cx)) - 1.4, yt + hy + 0.3, 2.8, 0.28, 12, col_q("abajo_izq"), bold = TRUE, align = "center", nombre = "cuadrantes:nombre")
-  .lam_txt(lz, espec$nombres$abajo_der, mi(px(espec$cx), xl + wl) - 1.4, yt + hy + 0.3, 2.8, 0.28, 12, col_q("abajo_der"), bold = TRUE, align = "center", nombre = "cuadrantes:nombre")
-  ubicados <- .lam_cuadrantes_rotulos(espec, px, py, xl, wl, yt, hy)
+  for (q in .CUADRANTES) {
+    b <- cab$nombres[[q]]
+    .lam_txt(lz, espec$nombres[[q]], b$l, b$t, b$w, b$h, b$size, col_q(q), bold = TRUE, align = "center", nombre = "cuadrantes:nombre")
+  }
+  if (length(cab$apretados)) {
+    .pulso_aviso(sprintf("Matriz de cuadrantes: el nombre \"%s\" no cabe en una línea junto al de su cuadrante vecino. Escribe nombres más cortos para los cuadrantes.",
+                         espec$nombres[[cab$apretados[1]]]))
+  }
+  obst <- lapply(cab[c("corte_x", "corte_y")], function(cc) c(cc$l, cc$t, cc$w, cc$h))
+  ubicados <- .lam_cuadrantes_rotulos(espec, px, py, xl, wl, yt, hy, obstaculos = obst)
   # Los nombres no se acortan solos: si no caben sin pisarse, se avisa y el analista los escribe más cortos.
   pisados <- espec$temas[vapply(ubicados, function(u) (u$choques %||% 0) > 0, logical(1))]
   if (length(pisados)) {
-    .pulso_aviso(sprintf("Matriz de cuadrantes: %d %s se pisan con otros (p. ej. «%s»). Escribe nombres más cortos para los temas en la pestaña Gráfico.",
+    .pulso_aviso(sprintf("Matriz de cuadrantes: %d %s se pisan con otros (p. ej. \"%s\"). Escribe nombres más cortos para los temas en la pestaña Gráfico.",
                          length(pisados), if (length(pisados) == 1L) "nombre de tema" else "nombres de temas", substr(pisados[1], 1, 40)))
   }
   for (i in seq_along(espec$temas)) {
@@ -264,11 +269,12 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
 #' Hasta dos líneas en 2.4 in. Se prueba a la derecha del punto y a la izquierda, subiendo o bajando de a media línea;
 #' gana la primera posición libre dentro del área. Si ninguna lo está, queda a la derecha (el aviso lo dice el QA visual).
 #' @keywords internal
-.lam_cuadrantes_rotulos <- function(espec, px, py, xl, wl, yt, hy, size = 11) {
+.lam_cuadrantes_rotulos <- function(espec, px, py, xl, wl, yt, hy, size = 11, obstaculos = NULL) {
   wmax <- 2.4
   cajas <- lapply(seq_along(espec$temas), function(i) c(px(espec$x[i]) - 0.11, py(espec$y[i]) - 0.11, 0.22, 0.22))
-  # Los rótulos de las dos líneas («Promedio 76%») también son obstáculos.
-  cajas <- c(cajas, list(c(xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24)))
+  # Los rótulos de las dos líneas ("Promedio 76%") también son obstáculos: donde los puso la cabecera o, sin ella, el de
+  # la horizontal al final de su línea.
+  cajas <- c(cajas, obstaculos %||% list(c(xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24)))
   choques <- function(b, otras) sum(vapply(otras, function(o) b[1] < o[1] + o[3] && o[1] < b[1] + b[3] && b[2] < o[2] + o[4] && o[2] < b[2] + b[4], logical(1)))
   orden <- order(espec$y, decreasing = TRUE)
   res <- vector("list", length(espec$temas))

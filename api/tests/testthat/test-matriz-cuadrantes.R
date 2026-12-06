@@ -82,3 +82,51 @@ test_that("F3.4: el rótulo de las líneas, la unidad de cada eje y la cifra ya 
   expect_false(grepl(">55%<", x, fixed = TRUE))
   expect_match(leer(e0), ">Promedio 57%<", fixed = TRUE)
 })
+
+# Verificador F3.4 (2026-12-06): con el corte en 65 de un eje de 60 a 80, el nombre "Alto en el eje vertical" se montaba
+# sobre el rótulo "Corte 65". Los nombres, el rótulo de cada línea y las cifras de los ejes no se pisan nunca, con el
+# corte cerca de cualquier borde.
+.mc_cajas <- function(x) {
+  sp <- regmatches(x, gregexpr("<p:sp>.*?</p:sp>", x, perl = TRUE))[[1]]
+  nombre <- sub('.*<p:cNvPr id="[0-9]+" name="([^"]+)".*', "\\1", sp)
+  num <- function(pat) as.numeric(sub(paste0(".*", pat, '="(-?[0-9]+)".*'), "\\1", sp)) / 914400
+  texto <- vapply(regmatches(sp, gregexpr("<a:t>[^<]*</a:t>", sp)), function(t) paste(gsub("</?a:t>", "", t), collapse = " "), "")
+  cj <- data.frame(nombre = nombre, texto = texto, l = num("<a:off x"), t = num("<a:off x=\"-?[0-9]+\" y"), w = num("<a:ext cx"),
+                   h = num("<a:ext cx=\"-?[0-9]+\" cy"), stringsAsFactors = FALSE)
+  # La tinta de cada texto, no su caja: con su tamaño, su negrita y su alineación (márgenes de 0.1 in a los lados y 0.05 arriba).
+  pt <- suppressWarnings(as.numeric(sub('.*sz="([0-9]+)".*', "\\1", sp)) / 100)
+  negrita <- grepl('b="1"', sp, fixed = TRUE)
+  alin <- sub('.*algn="([a-z]+)".*', "\\1", sp)
+  ancho <- vapply(seq_along(sp), function(i) if (is.na(pt[i])) 0 else .lam_ancho_tinta(texto[i], pt[i], negrita[i]), 0)
+  cj$tinta_l <- ifelse(alin == "ctr", cj$l + cj$w / 2 - ancho / 2, ifelse(alin == "r", cj$l + cj$w - 0.1 - ancho, cj$l + 0.1))
+  cj$tinta_r <- cj$tinta_l + ancho
+  cj$tinta_t <- cj$t + 0.05; cj$tinta_b <- cj$t + 0.05 + ifelse(is.na(pt), 0, pt * 1.2 / 72)
+  cj$ancho <- ancho; cj$pt <- pt
+  cj
+}
+
+test_that("con el corte cerca de un borde, los nombres de los cuadrantes y el rótulo del corte no se pisan", {
+  skip_if_not_installed("officer")
+  d <- data.frame(tema = c("Hombre", "Mujer"), x = c(69.5, 68.9), y = c(68, 65.5))
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp") %||% "")
+  for (corte in list(c(65, 65), c(75, 75), c(65, 75), c(75, 65))) {   # lo más cerca del borde: el eje deja 5 puntos de aire
+    e <- attr(graficar_matriz_cuadrantes(d, linea_x = corte[1], linea_y = corte[2], destacado = "arriba_der",
+                                         eje_x = "Gestión financiera", eje_y = "Visión empresarial"), "pulso_espec")
+    expect_identical(c(e$lim_x, e$lim_y), c(60, 80, 60, 80))
+    o <- suppressMessages(.lam_laminas_cuadrantes(doc, e, titulo = "Matriz"))
+    out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+    cj <- .mc_cajas(paste(readLines(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc))), warn = FALSE), collapse = ""))
+    cj <- cj[cj$nombre %in% c("cuadrantes:nombre", "cuadrantes:corte", "cuadrantes:eje_x", "cuadrantes:eje_y",
+                              "cuadrantes:lista_titulo", "cuadrantes:tema"), , drop = FALSE]
+    expect_equal(sum(cj$nombre == "cuadrantes:corte"), 2L)
+    # Cada nombre cabe en una línea de su caja.
+    nom <- cj[cj$nombre == "cuadrantes:nombre", ]
+    expect_true(all(nom$ancho + 0.2 <= nom$w + 1e-6), info = paste(corte, collapse = "/"))
+    for (i in seq_len(nrow(cj) - 1L)) for (j in (i + 1L):nrow(cj)) {
+      a <- cj[i, ]; b <- cj[j, ]
+      if (a$nombre == b$nombre && a$nombre %in% c("cuadrantes:eje_x", "cuadrantes:eje_y")) next
+      pisa <- a$tinta_l < b$tinta_r && b$tinta_l < a$tinta_r && a$tinta_t < b$tinta_b && b$tinta_t < a$tinta_b
+      expect_false(pisa, info = sprintf("corte %s: \"%s\" pisa \"%s\"", paste(corte, collapse = "/"), a$texto, b$texto))
+    }
+  }
+})

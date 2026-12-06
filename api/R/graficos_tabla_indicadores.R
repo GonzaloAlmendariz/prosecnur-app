@@ -78,6 +78,16 @@ p_tabla_indicadores <- function(vars, cruce = NULL, mostrar_significancia = TRUE
   list(indice = orden, rotulos = rotulos[orden])
 }
 
+#' TRUE si alguna celda publicada de algún grupo lleva letra de la prueba
+#' @keywords internal
+.tabla_indicadores_hay_letras <- function(rs) {
+  any(vapply(rs, function(r) {
+    isTRUE(r$letras) && any(vapply(r$grupos, function(g) {
+      identical(as.character(g$estado %||% ""), "ok") && nzchar(trimws(as.character(g$letras %||% "")))
+    }, TRUE))
+  }, TRUE))
+}
+
 #' Texto de una celda: la cifra publicada con sus letras, "N casos" o nada
 #' @keywords internal
 .tabla_indicadores_texto <- function(celda, r, dec, con_letras) {
@@ -98,7 +108,9 @@ p_tabla_indicadores <- function(vars, cruce = NULL, mostrar_significancia = TRUE
                              .origen_externo_chr(ind$nombre %||% ind$id)))
   }
   rs <- lapply(f$ids, function(id) .indicadores_lamina_resumen(f, id, f$cruce))
-  con_letras <- isTRUE(el$mostrar_significancia %||% TRUE) && !is.null(f$cruce) && any(vapply(rs, function(r) isTRUE(r$letras), TRUE))
+  # Sin ninguna celda con letra (ninguna diferencia significativa), ni letras en el encabezado ni la nota que las explica,
+  # como en Cruces.
+  con_letras <- isTRUE(el$mostrar_significancia %||% TRUE) && !is.null(f$cruce) && .tabla_indicadores_hay_letras(rs)
   cols <- if (is.null(f$cruce)) list(indice = integer(0), rotulos = character(0)) else .tabla_indicadores_columnas(f, rs, con_letras)
   grupos <- c("Total", cols$rotulos)
   estados <- character(0)

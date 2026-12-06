@@ -146,3 +146,19 @@ test_that("en el recetario, los puntos por sexo son las cifras de indicadores_re
   expect_equal(c(e$cx, e$cy), c(fx$total$valor, fy$total$valor))
   expect_identical(e$cifra_x, vapply(fx$grupos[ok], function(g) .pulso_fmt_half_up(g$valor, as.integer(fx$decimales %||% 1L)), ""))
 })
+
+test_that("sin nombres escritos, los cuadrantes se nombran con el nombre de cada eje", {
+  d <- .ci_data()
+  inst <- .ci_inst(list(.ci_pct, .ci_pct2))
+  e <- attr(.ci_render(p_cuadrantes_indicadores(c("ind:s", "ind:i"), cruce = "grupo"), d, inst), "pulso_espec")
+  expect_identical(e$nombres, list(arriba_izq = "Alto en Lo consideran importante", arriba_der = "Altos en ambos",
+                                   abajo_izq = "Bajos en ambos", abajo_der = "Alto en Satisfechos"))
+  # Con el eje renombrado, el cuadrante usa ese nombre; lo que el usuario escribe manda.
+  e2 <- attr(.ci_render(p_cuadrantes_indicadores(c("ind:s", "ind:i"), cruce = "grupo", eje_y = "Importancia",
+                                                  nombres = list(abajo_der = "Mantener")), d, inst), "pulso_espec")
+  expect_identical(e2$nombres$arriba_izq, "Alto en Importancia")
+  expect_identical(e2$nombres$abajo_der, "Mantener")
+  # La matriz de preguntas conserva los nombres neutros.
+  e3 <- attr(graficar_matriz_cuadrantes(data.frame(tema = c("A", "B"), x = c(20, 80), y = c(30, 70))), "pulso_espec")
+  expect_identical(e3$nombres$arriba_izq, "Alto en el eje vertical")
+})
