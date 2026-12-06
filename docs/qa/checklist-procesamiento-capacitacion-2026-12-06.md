@@ -31,7 +31,7 @@ Pedido: cerrar Procesamiento antes de su capacitación del 15/12 en modo autóno
 | 17 | Presentación interactiva de Procesamiento | `/mnt/project-files/procesamiento/presentacion/` y artifact | Pendiente | Mismo formato que la de Material de campo |
 | 18 | Plan de Procesamiento y memoria al día | `plan-revamp-procesamiento-2026-11-10.md`, memoria del proyecto | Pendiente | |
 
-**Pausa (2026-12-06):** Gonzalo pidió un frente a la vez; Procesamiento se retoma cuando cierre Formularios. Se retoma por G3, A2 y A4, luego ACNUR 2b a 2d, F3.4, 4c, verificación y la presentación. PR #18 abierto.
+**Pausa breve (2026-12-06, 14:38 a 14:40):** Gonzalo aclaró que se puede trabajar en paralelo siempre que cada frente se cierre entero; Procesamiento sigue hasta cerrarse. PR #18 abierto.
 
 ## Decisiones menores tomadas en el frente
 
