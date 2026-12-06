@@ -40,4 +40,9 @@ describe("otras hojas del cliente", () => {
     expect(n?.otras_hojas).toEqual([{ name: "Instrucciones", columns: ["Paso", "Detalle"], rows: [["1", "Leer la cédula"]] }]);
     expect(normalizePersistedXlsformWorkbook(JSON.parse(JSON.stringify(libro)))).not.toHaveProperty("otras_hojas");
   });
+  it("una hoja propia con columnas por idioma se conserva tal cual", () => {
+    const hoja = { name: "Glosario", columns: ["termo", "label::en", "label::es"], rows: [["hh", "Household", "Hogar"]] };
+    const n = normalizePersistedXlsformWorkbook(JSON.parse(JSON.stringify({ ...libro, otras_hojas: [hoja] })));
+    expect(n?.otras_hojas).toEqual([hoja]);
+  });
 });
