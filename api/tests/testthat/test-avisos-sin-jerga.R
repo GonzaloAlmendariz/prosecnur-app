@@ -132,7 +132,7 @@ test_that("la degradación a «Sin datos» nombra la lámina en curso y deja el 
   on.exit(e$rotulo <- viejo, add = TRUE)
   e$rotulo <- list(numero = 7L, titulo = "Bienestar universitario")
   av <- .avisos_de(.plan_canvas_render_nulo("No se pudo renderizar `icono` en `p_slide_objetivo_icono()`."))
-  expect_identical(av, "Lámina 7, “Bienestar universitario”: un gráfico no se pudo dibujar y su espacio sale con «Sin datos».")
+  expect_identical(av, "Lámina 7, “Bienestar universitario”: un gráfico no se pudo dibujar y su espacio sale con \"Sin datos\".")
   # El warning (log del job) conserva el detalle técnico para depurar.
   expect_warning(suppressMessages(.plan_canvas_render_nulo("detalle `x`")), "detalle `x`", fixed = TRUE)
   av2 <- .avisos_de(.plan_elemento_degradado("En `p_slide_1_grafico()`, `grafico` debe ser `ppt_element`."))
@@ -140,7 +140,7 @@ test_that("la degradación a «Sin datos» nombra la lámina en curso y deja el 
   falla <- function(el) stop(structure(class = c("pulso_slide_render_error", "error", "condition"),
                                        list(message = "la variable no está en la base", call = NULL)))
   av3 <- .avisos_de(.plan_render_element_degradable(falla, structure(list(.element_type = "barras_apiladas"), class = c("ppt_element", "list"))))
-  expect_match(av3, "^Lámina 7, “Bienestar universitario”: no se pudo dibujar y sale con «Sin datos»\\. Motivo: la variable no está en la base\\.$")
+  expect_match(av3, "^Lámina 7, “Bienestar universitario”: no se pudo dibujar y sale con \"Sin datos\"\\. Motivo: la variable no está en la base\\.$")
   expect_length(.jerga_en(c(av, av2, av3)), 0L)
 })
 
