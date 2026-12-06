@@ -99,9 +99,7 @@ export function estadoPorRol(
   const t = bloque.titulares ?? {};
   const r = bloque.reemplazos ?? {};
   const b = bloque.banco ?? {};
-  // Campos de 2g que el tipo del cliente aún no declara: se leen sin afirmarlos.
-  const tRegistro = t as Record<string, unknown>;
-  const venceAl = diaLegible((bloque as Record<string, unknown>).vencida_al);
+  const venceAl = diaLegible(bloque.vencida_al);
 
   return [
     {
@@ -143,7 +141,7 @@ export function estadoPorRol(
                   ? `su fecha es anterior a la última sincronización (${venceAl}) y no llegó ninguna respuesta`
                   : "su fecha ya pasó y no llegó ninguna respuesta" })
               .flatMap((y) => y.clave === "agendado"
-                ? partir(y, opcional(tRegistro.agendado_tras_corte), {
+                ? partir(y, opcional(t.agendado_tras_corte), {
                     clave: "agendado_tras_corte", etiqueta: "Sin datos desde el corte", tono: "pendiente",
                     detalle: "su fecha pasó después de la última sincronización: trae respuestas antes de juzgarlas" })
                 : [y])
@@ -231,7 +229,7 @@ export function accionesDeHoy(
     : dashboard?.course_status_rol_y_estado;
   const a = bloque?.acciones;
   if (!a) return [];
-  const venceAl = diaLegible((bloque as Record<string, unknown>).vencida_al);
+  const venceAl = diaLegible(bloque?.vencida_al);
   const todas: AccionDeHoy[] = [
     { clave: "aplicado_sin_agenda", titulo: "Aplicados sin agenda", tono: "efectiva", rayado: true,
       hacer: "Ya tienen respuestas y el libro no les puso fecha: anótalos en la agenda.",
@@ -241,7 +239,7 @@ export function accionesDeHoy(
       codigos: lista(a.agendado_vencido) },
     { clave: "agendado_tras_corte", titulo: "Fecha pasada después del corte", tono: "pendiente",
       hacer: `La última sincronización es ${venceAl ? `del ${venceAl}` : "anterior a su fecha"}: trae respuestas antes de reagendar.`,
-      codigos: lista((a as Record<string, unknown>).agendado_tras_corte) },
+      codigos: lista(a.agendado_tras_corte) },
     { clave: "sin_agendar", titulo: "Titulares sin agendar", tono: "pendiente",
       hacer: "Todavía no tienen fecha: hay que llamar al docente.",
       codigos: lista(a.sin_agendar) },

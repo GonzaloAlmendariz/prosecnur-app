@@ -165,7 +165,7 @@ function SubsanacionesTabImpl({
 
       <BloqueDeMonitoreo
         marco="kit"
-        className="mon-sub-panel"
+        className={sugerencias.length ? "mon-sub-panel" : "mon-sub-panel is-vacio"}
         aria-labelledby="mon-sub-paquetes"
         data-qa-geometry-member="paquetes"
         titulo="Paquetes sugeridos"
@@ -229,7 +229,7 @@ function SubsanacionesTabImpl({
             ))}
           </ul>
         ) : (
-          <p className="mon-sub-base">Sin excedente compatible</p>
+          <p className="mon-sub-base">Ninguna UMP cercana tiene casos de más en las celdas que faltan.</p>
         )}
       </BloqueDeMonitoreo>
 

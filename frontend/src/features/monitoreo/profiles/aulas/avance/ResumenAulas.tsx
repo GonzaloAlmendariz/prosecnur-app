@@ -228,7 +228,12 @@ function Acumuladas({ ritmo }: { ritmo: Ritmo }) {
             </div>
           </div>
           <div className="aulas-res-eje-x" aria-hidden="true">
-            <div className="aulas-res-eje-x-pista" ref={pista}>
+            <div
+              className="aulas-res-eje-x-pista"
+              ref={pista}
+              data-qa-geometry-group="aulas-resumen-eje-x"
+              data-qa-geometry-contract="intrinsic"
+            >
               {marcas.map((m) => (
                 <span key={m.x} className="mon-eje-fecha-html" style={{ left: `${m.x}%` }}>
                   {m.dia}
