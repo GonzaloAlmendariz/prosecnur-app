@@ -117,6 +117,8 @@
       list_norm_r <- as.character(r$list_norm %||% "")
       .opciones_sm(parent, list_norm_r, inst, data_df)
     } else list()
+    # A4: una de opción única también dice si tiene un "Otro" por el rótulo de sus opciones.
+    opciones_so <- if (tipo == "select_one") .codif_opciones_so(as.character(r$list_norm %||% ""), inst) else list()
 
     salida <- list(
       parent = parent,
@@ -143,6 +145,7 @@
       candidatos_texto = candidatos,
       pareja = pareja,
       opciones_sm = opciones_sm,
+      opciones_so = opciones_so,
       # 'marcada': ¿la pregunta entra en el flujo de codificación?
       # - Auto TRUE e inmutable si tiene pareja committeada.
       # - Auto FALSE para adoptadas (su padre las codifica) y para SO

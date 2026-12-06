@@ -126,7 +126,12 @@ export type OpcionSM = {
   col_dummy: string;
   existe_en_data: boolean;
   es_otros_sugerido: boolean;
+  /** El rótulo es el de un "Otro" (regla única del motor, `.codif_rotulo_es_otro`). Falta en motores anteriores. */
+  es_otros_por_rotulo?: boolean;
 };
+
+/** Opción de una pregunta de opción única: sin dummies, solo la marca de "Otro" por su rótulo. */
+export type OpcionSO = { codigo: string; label: string; es_otros_por_rotulo: boolean };
 
 export type PreguntaAbierta = {
   parent: string;
@@ -150,6 +155,7 @@ export type PreguntaAbierta = {
   candidatos_texto: CandidatoTexto[];
   pareja: ParejaCommitteada | Record<string, never> | null;
   opciones_sm?: OpcionSM[];
+  opciones_so?: OpcionSO[];
   marcada: boolean;
   marcada_auto: boolean;
   /** ADR 0078 — el vocabulario de decisiones, derivado de `status`. */
