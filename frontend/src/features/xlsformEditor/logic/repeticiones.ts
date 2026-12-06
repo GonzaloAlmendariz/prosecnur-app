@@ -8,6 +8,7 @@
 import { stripMarkdown } from "../helpers/markdown";
 import type { BuilderNode, BuilderStructure, SectionMeta } from "../types";
 import type { LogicGroup, LogicScope } from "./builderTypes";
+import { VUELTA } from "./conditionAdapter";
 
 const limpiar = (s: string | undefined) => stripMarkdown(s ?? "").replace(/\s+/g, " ").trim();
 
@@ -140,4 +141,14 @@ export function condicionesHeredadas(nodo: Pick<BuilderNode, "rowIndex" | "secti
     id = meta.parentId;
   }
   return out;
+}
+
+/**
+ * El alcance con "El número de esta vuelta" (`position(..)`) como una variable más, cuando la fila vive directamente
+ * en una repetición: así "aparece solo en la primera vuelta" se arma con el mismo armador de condiciones (C6). Fuera
+ * de una repetición, el alcance queda igual.
+ */
+export function alcanceConVuelta(scope: LogicScope, nodo: Pick<BuilderNode, "rowIndex" | "sectionId">, structure: BuilderStructure | null): LogicScope {
+  if (!repeticionDirecta(nodo, structure) || scope.variables.some((v) => v.name === VUELTA)) return scope;
+  return { ...scope, variables: [...scope.variables, { name: VUELTA, label: "El número de esta vuelta", baseType: "integer" }] };
 }
