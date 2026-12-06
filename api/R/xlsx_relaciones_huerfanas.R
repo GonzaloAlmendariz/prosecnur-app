@@ -18,7 +18,9 @@ xlsx_quitar_relaciones_huerfanas <- function(path) {
   dir.create(dir)
   on.exit(unlink(dir, recursive = TRUE, force = TRUE), add = TRUE)
 
-  entradas <- zip::zip_list(path)$filename
+  # Un archivo que no es zip (un stub de test, un export fallido) no tiene relaciones que sanear: se deja como está.
+  entradas <- tryCatch(zip::zip_list(path)$filename, error = function(e) NULL)
+  if (is.null(entradas)) return(invisible(0L))
   zip::unzip(path, exdir = dir)
   rels <- entradas[grepl("(^|/)_rels/[^/]*\\.rels$", entradas)]
   quitadas <- 0L
