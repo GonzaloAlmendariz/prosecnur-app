@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useLayoutEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { CollectionBlockType, CollectionMaterialBlock, CollectionStatePayload } from "../../../api/recopiladores";
@@ -132,8 +132,9 @@ export function EditorDeMaterial({ payload, onStateRefresh, onCargando, onIr }: 
   const cargando = estado.carga.estado === "cargando"
     || (estado.carga.estado !== "error" && (!borrador || !cara))
     || (estado.carga.estado === "lista" && !vista.vista && !vista.fallo);
-  useEffect(() => { onCargando?.(cargando); }, [cargando, onCargando]);
-  useEffect(() => () => onCargando?.(false), [onCargando]);
+  // Layout effect: el aviso de carga llega a la barra en el mismo commit, sin un cuadro "listo" intermedio que el QA pueda medir.
+  useLayoutEffect(() => { onCargando?.(cargando); }, [cargando, onCargando]);
+  useLayoutEffect(() => () => onCargando?.(false), [onCargando]);
 
   const zonas = useMemo(() => zonasPorBloque(vista.deEstaCara, cara?.page_id ?? ""), [cara?.page_id, vista.deEstaCara]);
   const problemas = useMemo(

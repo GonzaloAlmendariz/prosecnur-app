@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 
 import type { CollectionOrigen, CollectionStatePayload } from "../../api/recopiladores";
@@ -41,8 +41,9 @@ export function OrigenSection({ payload, onState, onCargando }: Props) {
 
   // Sin origen y sin error la vista dibuja "Comparando la lista": también es carga, aunque la petición aún no salga.
   const cargando = carga.estado === "cargando" || (!carga.origen && carga.estado !== "error");
-  useEffect(() => { onCargando?.(cargando); }, [cargando, onCargando]);
-  useEffect(() => () => onCargando?.(false), [onCargando]);
+  // Layout effect: el aviso de carga llega a la barra en el mismo commit, sin un cuadro "listo" intermedio que el QA pueda medir.
+  useLayoutEffect(() => { onCargando?.(cargando); }, [cargando, onCargando]);
+  useLayoutEffect(() => () => onCargando?.(false), [onCargando]);
 
   const origen = carga.origen;
 
