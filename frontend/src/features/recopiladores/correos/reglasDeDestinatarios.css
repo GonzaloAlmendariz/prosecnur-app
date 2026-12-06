@@ -19,3 +19,4 @@
 .rec-reg-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
 .rec-reg-cifra { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
 .rec-reg-aviso { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-warn-fg); }
+.rec-reg-campo.es-fila > span { white-space: nowrap; }
