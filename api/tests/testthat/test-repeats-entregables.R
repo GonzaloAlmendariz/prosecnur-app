@@ -247,7 +247,7 @@ test_that("(c) formulario_pdf_build_model distingue begin_repeat y anota cardina
 test_that("(c) el sufijo textual de sección repetible es correcto", {
   expect_equal(.repeat_pdf_section_suffix(TRUE, "5"), " (repetible, hasta 5)")
   expect_equal(.repeat_pdf_section_suffix(TRUE, ""), " (repetible)")
-  expect_equal(.repeat_pdf_section_suffix(TRUE, "${n_hijos}"), " (repetible)")
+  expect_equal(.repeat_pdf_section_suffix(TRUE, "${n_hijos}"), " (repetible, tantas veces como indique [n_hijos])")
   expect_equal(.repeat_pdf_section_suffix(FALSE, "5"), "")
 })
 

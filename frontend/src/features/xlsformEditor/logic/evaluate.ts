@@ -194,6 +194,45 @@ function evaluateCall(name: string, args: Expr[], answers: SimAnswers): EvalValu
   // normalize-space también junta los espacios de adentro ("1  3" es "1 3"), como en XPath.
   if (fn === "normalize-space" && args.length === 1) return String(arg(0)).replace(/\s+/g, " ").trim();
   if (fn === "concat") return args.map((_, i) => String(arg(i))).join("");
+  // Texto (E1): substr cuenta desde 0 y su fin no se incluye, como en ODK.
+  if (fn === "substr" && (args.length === 2 || args.length === 3)) {
+    const t = String(arg(0));
+    const ini = Math.max(0, Math.trunc(num(arg(1))));
+    return args.length === 3 ? t.slice(ini, Math.max(ini, Math.trunc(num(arg(2))))) : t.slice(ini);
+  }
+  if (fn === "contains" && args.length === 2) return String(arg(0)).includes(String(arg(1)));
+  if (fn === "starts-with" && args.length === 2) return String(arg(0)).startsWith(String(arg(1)));
+  if (fn === "ends-with" && args.length === 2) return String(arg(0)).endsWith(String(arg(1)));
+  if (fn === "boolean-from-string" && args.length === 1) return ["true", "1"].includes(String(arg(0)).trim());
+  if (fn === "translate" && args.length === 3) {
+    const [de, a] = [String(arg(1)), String(arg(2))];
+    return [...String(arg(0))].map((c) => { const i = de.indexOf(c); return i < 0 ? c : a[i] ?? ""; }).join("");
+  }
+  // Números (E1).
+  if (MATEMATICAS[fn] && args.length === 1) return MATEMATICAS[fn]!(num(arg(0)));
+  if (fn === "pow" && args.length === 2) return num(arg(0)) ** num(arg(1));
+  if (fn === "pi" && args.length === 0) return Math.PI;
+  if (fn === "atan2" && args.length === 2) return Math.atan2(num(arg(0)), num(arg(1)));
+  if ((fn === "max" || fn === "min") && args.length > 1) {
+    // Entre valores sueltos (`max(${a}, ${b})`); uno vacío o no numérico da NaN, como en ODK.
+    const ns = args.map((_, i) => num(arg(i)));
+    return fn === "max" ? Math.max(...ns) : Math.min(...ns);
+  }
+  if (fn === "date-time" && args.length === 1) {
+    const v = arg(0);
+    if (typeof v === "string" && FECHA.test(v.trim())) return v.trim();
+    const n = toNumberOrNull(v);
+    return n == null ? "" : new Date(n * DIA_MS).toISOString();
+  }
+  if (fn === "distance") {
+    // Largo en metros de una línea: una geotraza ("lat lon alt prec;lat lon ...") o varios puntos sueltos.
+    const textos = args.map((_, i) => String(arg(i)));
+    const puntos = (textos.length === 1 ? textos[0]!.split(";") : textos).map(punto).filter((p): p is [number, number] => p !== null);
+    if (puntos.length < 2) return Number.NaN;
+    let total = 0;
+    for (let i = 1; i < puntos.length; i += 1) total += metrosEntre(puntos[i - 1]!, puntos[i]!);
+    return total;
+  }
   if (fn === "coalesce" && args.length === 2) {
     const a = arg(0);
     return String(a) === "" ? arg(1) : a;
@@ -238,6 +277,26 @@ function toNumberOrNull(value: EvalValue): number | null {
 }
 
 const DIA_MS = 86_400_000;
+
+const num = (v: EvalValue): number => toNumberOrNull(v) ?? Number.NaN;
+
+const MATEMATICAS: Record<string, (x: number) => number> = {
+  abs: Math.abs, floor: Math.floor, ceiling: Math.ceil, sqrt: Math.sqrt, exp: Math.exp, exp10: (x) => 10 ** x,
+  log: Math.log, log10: Math.log10, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+};
+
+/** Latitud y longitud de un punto de ODK ("lat lon alt precisión"); null si no lo es. */
+function punto(t: string): [number, number] | null {
+  const [lat, lon] = t.trim().split(/\s+/).map(Number);
+  return Number.isFinite(lat) && Number.isFinite(lon) ? [lat!, lon!] : null;
+}
+
+/** Metros entre dos puntos sobre la esfera terrestre (haversine, radio 6 378 100 m como ODK). */
+function metrosEntre([la1, lo1]: [number, number], [la2, lo2]: [number, number]): number {
+  const r = (g: number) => (g * Math.PI) / 180;
+  const a = Math.sin(r(la2 - la1) / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(r(lo2 - lo1) / 2) ** 2;
+  return 2 * 6_378_100 * Math.asin(Math.sqrt(a));
+}
 const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 const HORA = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
 
