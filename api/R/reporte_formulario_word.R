@@ -1194,6 +1194,13 @@ formulario_word_render <- function(model, output_file) {
                             shade = .std_cuestionario("colores", "banda"), align = "center", space_after = 4,
                             borde = officer::fp_border(color = .std_cuestionario("colores", "tinta"), width = 0.5, style = "solid"),
                             keep_with_next = TRUE)
+      # Una repeticion dice que se repite y de que depende, como en el PDF (2026-12-06).
+      if (isTRUE(block$repeatable)) {
+        rep_txt <- sub("^ \\((.*)\\)$", "\\1", .repeat_pdf_section_suffix(TRUE, block$repeat_count))
+        doc <- .form_word_par(doc, paste0(toupper(substr(rep_txt, 1, 1)), substring(rep_txt, 2)),
+                              size = .std_cuestionario("tipografia", "minimo"), italic = TRUE, align = "center",
+                              color = .std_cuestionario("colores", "tinta"), keep_with_next = TRUE)
+      }
       if (nzchar(block$hint %||% "")) {
         doc <- .form_word_par(doc, block$hint, size = .std_cuestionario("tipografia", "minimo"), italic = TRUE, color = .std_cuestionario("colores", "tinta"),
                               keep_with_next = TRUE, rt = .form_rt_campo(block, "hint"))
