@@ -30,6 +30,7 @@ import { useGraficosReportScope } from "../reportScope";
 import { usePlanStore } from "../store";
 import { SuggestedPlanButton } from "../SuggestedPlanButton";
 import { usePlanValidator } from "../usePlanValidator";
+import { motivoSinExportar } from "../exportarInformeRegla";
 import { useLaminasUi } from "./laminasStore";
 import { useAvisosPlanSesion } from "../avisosPlan";
 import { ACCION_RECARGAR_BORRADOR, MENSAJE_CONFLICTO_BORRADOR, recargarBorradorCompartido, useConflictoBorrador } from "../conflictoBorrador";
@@ -152,7 +153,8 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
         )}
         <span className="pulso-f6-barra-cobertura"><PlanCoverageBadge conNombre /></span>
         <SuggestedPlanButton />
-        <ExportarInformeMenu {...exportar} canExportFinal={canExport && validator.canExport} />
+        <ExportarInformeMenu {...exportar} canExportFinal={canExport && validator.canExport}
+          motivoSinExportar={motivoSinExportar({ padrePermite: canExport, errores: validator.errors.length, laminas: slides.length })} />
         <MenuMas
           undo={{ disabled: past === 0, run: undo }}
           redo={{ disabled: future === 0, run: redo }}

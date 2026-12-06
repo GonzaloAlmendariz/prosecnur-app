@@ -25,12 +25,14 @@ export type ExportarInformeMenuProps = {
   pieDelFallo?: ReactNode;
   /** El padre lo permite Y el validador del plan no tiene errores. */
   canExportFinal: boolean;
+  /** Por qué no se puede exportar (`motivoSinExportar`); sin él, un texto general. */
+  motivoSinExportar?: string | null;
   isSharedReport: boolean;
   prepBlocked: boolean;
 };
 
 export function ExportarInformeMenu({
-  onExportPpt, onExportWord, generacion, pieDelFallo, canExportFinal, isSharedReport, prepBlocked,
+  onExportPpt, onExportWord, generacion, pieDelFallo, canExportFinal, motivoSinExportar, isSharedReport, prepBlocked,
 }: ExportarInformeMenuProps) {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -85,7 +87,7 @@ export function ExportarInformeMenu({
                 data-exportando={exportBusy ? "true" : undefined}
                 aria-haspopup="dialog"
                 aria-expanded={exportMenuOpen}
-                title={!canExportFinal ? "El estado del plan se revisa antes de exportar"
+                title={!canExportFinal ? (motivoSinExportar ?? "El informe todavía no se puede exportar.")
                   : coloresPendientes.length ? "Faltan colores: complétalos para exportar"
                   : isSharedReport ? "Exportar el informe compartido en PowerPoint" : "Exportar el reporte en PowerPoint o Word"}
               >
