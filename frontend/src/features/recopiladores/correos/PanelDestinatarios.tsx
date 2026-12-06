@@ -256,13 +256,13 @@ export function PanelDestinatarios({
         <>
           <p className="rec-mail-cuentas">
             {counts.total.toLocaleString("es-PE")} filas
-            {fuera ? ` · quedan fuera ${[
+            {fuera ? `; quedan fuera ${[
               counts.without_email ? `${counts.without_email} sin correo` : "",
               counts.invalid_email ? `${counts.invalid_email} con correo inválido` : "",
               counts.duplicated ? `${counts.duplicated} ${counts.duplicated === 1 ? "repetido" : "repetidos"}` : "",
-            ].filter(Boolean).join(", ")}` : " · todas con correo válido"}
+            ].filter(Boolean).join(", ")}` : ", todas con correo válido"}
           </p>
-          {notas.length ? <p className="rec-mail-ayuda">{notas.join(" · ")}</p> : null}
+          {notas.length ? <p className="rec-mail-ayuda">{notas.join("; ")}</p> : null}
           {oferta?.tipo === "ofrecer" && onUsarColumnaDeSexo ? (
             <div className="rec-personas-trato" role="group" aria-label="Saludo según el sexo">
               <Sparkles size={14} aria-hidden />
