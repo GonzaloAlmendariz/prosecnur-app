@@ -1,15 +1,15 @@
 // La cabecera de Analítica › Indicadores (prototipo, `cabezaInd`): antetítulo,
 // título, el estado de las cifras, cuántos indicadores, cuántas dimensiones
 // (con el nombre del nivel del estudio) y cuántos tienen meta o semáforo; a la
-// derecha, las vistas Catálogo, Matriz y Análisis, el asistente anterior y
-// "Nuevo indicador".
+// derecha, las vistas Catálogo, Matriz y Análisis y "Nuevo indicador". El botón
+// del asistente anterior se fue con el asistente (F2.4, decisión 23).
 
 import type { DimensionDeIndicadores, Indicador } from "../../../api/indicadores";
 import { CabeceraDePestana, type EstadoDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import type { CifraDePestana } from "../../../components/procesamiento/CifrasDePestana";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { Gauge, Layers, List, Plus, ScatterChart, Table } from "../../../vendor/lucide-react";
+import { Gauge, List, Plus, ScatterChart, Table } from "../../../vendor/lucide-react";
 import { nivelDelEstudio, pluralDeNivel, type VistaDeIndicadores } from "./modeloDeIndicadores";
 import { SegmentadoDeIndicadores, type OpcionSegmentada } from "./SegmentadoDeIndicadores";
 
@@ -30,12 +30,11 @@ export function cifrasDeIndicadores(dims: readonly DimensionDeIndicadores[], ind
   ];
 }
 
-export function CabeceraDeIndicadores({ cifras, estado, vista, onVista, onAsistente, onNuevo }: {
+export function CabeceraDeIndicadores({ cifras, estado, vista, onVista, onNuevo }: {
   cifras: CifraDePestana[];
   estado: EstadoDePestana | null;
   vista: VistaDeIndicadores;
   onVista: (vista: VistaDeIndicadores) => void;
-  onAsistente: () => void;
   /** Abre la galería de tipos; sin ella no hay botón (la base no se leyó). */
   onNuevo?: () => void;
 }) {
@@ -51,17 +50,6 @@ export function CabeceraDeIndicadores({ cifras, estado, vista, onVista, onAsiste
       acciones={(
         <>
           <SegmentadoDeIndicadores etiqueta="Vista" valor={vista} opciones={VISTAS} onCambio={onVista} className="ind-segmentado--vista" />
-          {/* En una cabecera angosta el asistente queda en su ícono: su nombre sigue en aria-label y en el globo. */}
-          <PulsoButton
-            variant="secondary"
-            className="ind-boton-asistente"
-            onClick={onAsistente}
-            aria-label="Asistente anterior"
-            title="El asistente de Dimensiones, hasta que el creador de indicadores lo reemplace"
-          >
-            <Layers size={14} aria-hidden="true" />
-            <span className="ind-rotulo-colapsable">Asistente anterior</span>
-          </PulsoButton>
           {onNuevo ? (
             <PulsoButton variant="primary" onClick={onNuevo}>
               <Plus size={14} aria-hidden="true" />

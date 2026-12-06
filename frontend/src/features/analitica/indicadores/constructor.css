@@ -458,15 +458,6 @@ input.ind-formula {
 }
 
 @media (max-width: 1100px) {
-  .ind-boton-asistente .ind-rotulo-colapsable {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
   .ind-tipos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
