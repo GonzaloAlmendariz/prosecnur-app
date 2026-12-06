@@ -1,0 +1,24 @@
+/* Grupo "Indicadores" del selector de pregunta de una lámina (GrupoIndicadores.tsx). Las opciones usan las clases del
+   selector; aquí solo el título del grupo y su separación de las preguntas. */
+.pulso-gv2-indicadores-grupo {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.pulso-gv2-indicadores-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 2px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-gv2-indicadores-titulo b {
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}

@@ -140,6 +140,7 @@ test_that("POST /resumen da la cifra con su estado; GET /usos dice quién lo cit
   expect_identical(u$indicadores, list("indice"))
   expect_identical(.ir_call("GET", "/api/indicadores/usos", sid, base = "2026", id = "indice")$dimensiones, list("d1"))
   expect_false(u$tablero$admite)
+  expect_true(u$graficos$admite)   # F3: la cifra destacada cita indicadores
 })
 
 test_that("un valor por caso no puede ocupar una columna que ya trae la base", {

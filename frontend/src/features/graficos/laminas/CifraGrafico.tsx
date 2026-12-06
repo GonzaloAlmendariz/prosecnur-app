@@ -9,6 +9,7 @@ import { useId } from "react";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import { useCategoriasGrafico } from "./useCategoriasGrafico";
 import { MODOS_CIFRA, modosCifraDisponibles, type ModoCifra } from "./modeloCifra";
+import { esRefIndicador } from "../refIndicador";
 import "./cifraGrafico.css";
 
 type Props = {
@@ -23,7 +24,9 @@ const texto = (v: unknown) => (typeof v === "string" ? v : "");
 
 export function CifraGrafico({ args, variable, scope, onCambio }: Props) {
   const id = useId();
-  const estado = useCategoriasGrafico(variable, scope, "p_cifra");
+  // Un indicador trae su cifra, su unidad y sus decimales de la ficha (ADR 0153 §4): no hay modo ni respuesta que elegir.
+  const indicador = esRefIndicador(variable);
+  const estado = useCategoriasGrafico(indicador ? "" : variable, scope, "p_cifra");
   const modo = (MODOS_CIFRA.some((m) => m.clave === args.modo) ? args.modo : "porcentaje") as ModoCifra;
   const conLista = estado.fase === "lista" ? true : estado.fase === "sin_lista" ? false : null;
   const opciones = modosCifraDisponibles(conLista, modo);
@@ -33,12 +36,14 @@ export function CifraGrafico({ args, variable, scope, onCambio }: Props) {
 
   return (
     <div className="pulso-f6-cifra" data-qa-geometry-group="graficos/f6-cifra" data-qa-geometry-contract="intrinsic">
-      <div className="pulso-f6-dato is-apilado">
-        <span className="pulso-f6-dato-rotulo" aria-hidden="true">Qué cifra</span>
-        <RadioSegmentado etiqueta="Qué cifra" ancho opciones={opciones} valor={modo} onCambiar={(m) => onCambio({ modo: m })} />
-      </div>
+      {!indicador && (
+        <div className="pulso-f6-dato is-apilado">
+          <span className="pulso-f6-dato-rotulo" aria-hidden="true">Tipo de cifra</span>
+          <RadioSegmentado etiqueta="Tipo de cifra" ancho opciones={opciones} valor={modo} onCambiar={(m) => onCambio({ modo: m })} />
+        </div>
+      )}
 
-      {modo === "porcentaje" && (
+      {!indicador && modo === "porcentaje" && (
         <div className="pulso-f6-dato is-apilado">
           <span className="pulso-f6-dato-rotulo" id={`${id}-cat`}>
             Respuesta que se cuenta
@@ -74,9 +79,9 @@ export function CifraGrafico({ args, variable, scope, onCambio }: Props) {
       )}
 
       <div className="pulso-f6-cifra-textos" role="group" aria-label="Texto de la cifra" data-qa-geometry-group="graficos/f6-cifra-textos" data-qa-geometry-contract="intrinsic">
-        <Campo rotulo="Rótulo" valor={texto(args.rotulo)} placeholder="Vacío, se arma desde la pregunta"
+        <Campo rotulo="Rótulo" valor={texto(args.rotulo)} placeholder={indicador ? "Vacío, el nombre del indicador" : "Vacío, se arma desde la pregunta"}
           ayuda="Lo que dice la cifra, debajo del número." onCambio={(t) => onCambio({ rotulo: t || null })} />
-        {deMedida && (
+        {(deMedida || indicador) && (
           <Campo rotulo="Unidad" valor={texto(args.unidad)} placeholder="horas, años, cursos" corto
             onCambio={(t) => onCambio({ unidad: t || null })} />
         )}

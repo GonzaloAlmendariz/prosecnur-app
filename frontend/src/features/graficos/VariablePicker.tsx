@@ -12,6 +12,11 @@ import { contextoConBaseDeLamina, estadoBaseDeRef } from "./baseDeReferencia";
 import { FijarEnOtraBase, PastillaBaseRef } from "./PastillaBaseRef";
 import { fuentesPermitidas } from "./fuentesPermitidas";
 import { encuestaDeFuente, fuentesSinTablas, variablesDeEncuesta } from "./encuestaConTablas";
+import type { TipoIndicador } from "../../api/indicadores";
+import { baseDeRefIndicador, idDeRefIndicador, refDeIndicador } from "./refIndicador";
+import { useIndicadoresDeBase } from "./useIndicadoresDeBase";
+import { GrupoIndicadores } from "./GrupoIndicadores";
+import { NOMBRE_DE_TIPO } from "../analitica/indicadores/modeloDeIndicadores";
 
 type Props = {
   value: string | null | undefined;
@@ -36,6 +41,10 @@ type Props = {
   /** Base con que se lee una ref sin prefijo cuando el gráfico la cuenta en sus propias bases (la primera elegida en la
    *  cobertura por categorías, ronda 19); sin ella, la base activa del informe. */
   baseDeRefSuelta?: string | null;
+  /** La ranura admite un indicador ("ind:<id>", ADR 0153 §5): el selector suma el grupo Indicadores de la base. */
+  admiteIndicadores?: boolean;
+  /** Tipos de indicador que la ranura no puede dibujar. */
+  excluirTiposIndicador?: readonly TipoIndicador[];
 };
 
 // VariablePicker multi-base (v0.2+).
@@ -54,6 +63,7 @@ type Props = {
 
 export default function VariablePicker({
   value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
+  admiteIndicadores = false, excluirTiposIndicador,
 }: Props) {
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
   const [open, setOpen] = useState(false);
@@ -69,7 +79,7 @@ export default function VariablePicker({
   const parsed = useMemo(() => parseVarRef(value), [value]);
   // Con varias bases, de qué base lee el motor una ref sin prefijo: la activa del informe (baseDeReferencia.ts).
   const estadoBase = useMemo(
-    () => (sinAvisoDeBase ? { tipo: "sin-aviso" as const } : estadoBaseDeRef(value, contextoConBaseDeLamina(
+    () => (sinAvisoDeBase || idDeRefIndicador(value) !== null ? { tipo: "sin-aviso" as const } : estadoBaseDeRef(value, contextoConBaseDeLamina(
       { multi, variables: variables ?? [], baseActiva, relacionBases, scope }, baseDeRefSuelta,
     ))),
     [sinAvisoDeBase, value, multi, variables, baseActiva, relacionBases, scope, baseDeRefSuelta],
@@ -128,6 +138,11 @@ export default function VariablePicker({
   useEffect(() => {
     if (open) requestAnimationFrame(() => searchRef.current?.focus());
   }, [open]);
+
+  // F3.2: un indicador se lee de la base de su ref o, sin ella, de la base abierta en el buscador.
+  const idIndicador = admiteIndicadores ? idDeRefIndicador(value) : null;
+  const baseIndicadores = baseDeRefIndicador(value) ?? (open ? pickerSource : null) ?? pickerSource ?? baseActiva ?? null;
+  const indicadores = useIndicadoresDeBase(admiteIndicadores ? baseIndicadores : null, admiteIndicadores && (open || !!idIndicador));
 
   if (loading) return <CargaDeBloque label="Cargando variables…" />;
   if (error) {
@@ -188,7 +203,15 @@ export default function VariablePicker({
     : (pickerSource ?? "");
   // Con varias bases, una referencia sin prefijo se lee de la base activa del informe, igual que en el motor. La
   // pastilla dice de cuál, o avisa si la pregunta está en otra base o en ninguna.
-  const sinPrefijo = multi && !parsed.source && !!parsed.name;
+  const sinPrefijo = multi && !parsed.source && !!parsed.name && !idIndicador;
+  const indicadorElegido = idIndicador && indicadores.fase === "lista"
+    ? indicadores.indicadores.find((i) => i.id === idIndicador) ?? null
+    : null;
+  const rotuloIndicador = !idIndicador ? null
+    : indicadorElegido ? indicadorElegido.nombre
+    : indicadores.fase === "lista" ? "Indicador retirado"
+    : indicadores.fase === "error" ? "Indicadores sin leer"
+    : "Leyendo el indicador";
 
   function handleSourceChange(newSource: string) {
     if (!tabs.some((s) => s.name === newSource)) return;
@@ -204,6 +227,12 @@ export default function VariablePicker({
     // Una pregunta de la tabla lleva su fuente: es la que el motor lee.
     const deOtraFuente = !!fuente && fuente !== pickerSource;
     onChange(formatVarRef(fuente ?? pickerSource, newName, conPrefijo || deOtraFuente));
+    setOpen(false);
+    setQuery("");
+  }
+
+  function commitIndicador(id: string) {
+    onChange(refDeIndicador(id, pickerSource, conPrefijo));
     setOpen(false);
     setQuery("");
   }
@@ -248,10 +277,10 @@ export default function VariablePicker({
   }
 
   return (
-    <div className={`pulso-gv2-variable-picker${allowEmpty && selectedVar ? " has-clear" : ""}`} ref={rootRef}>
+    <div className={`pulso-gv2-variable-picker${allowEmpty && (selectedVar || idIndicador) ? " has-clear" : ""}`} ref={rootRef}>
       <button
         type="button"
-        className={`pulso-gv2-variable-trigger ${selectedVar ? "has-value" : ""}`}
+        className={`pulso-gv2-variable-trigger ${selectedVar || indicadorElegido ? "has-value" : ""}`}
         onClick={toggleOpen}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -260,22 +289,24 @@ export default function VariablePicker({
           <Database size={14} />
         </span>
         <span className="pulso-gv2-variable-trigger-copy">
-          <strong>{selectedVar ? selectedLabel : estadoBase.tipo === "en-ninguna" ? parsed.name : placeholder}</strong>
+          <strong>{rotuloIndicador ?? (selectedVar ? selectedLabel : estadoBase.tipo === "en-ninguna" ? parsed.name : placeholder)}</strong>
           <small>
-            {selectedVar
+            {idIndicador
+              ? (indicadorElegido ? `Indicador, ${NOMBRE_DE_TIPO[indicadorElegido.tipo].toLowerCase()}` : indicadores.fase === "lista" ? "Ya no está en la base" : "")
+              : selectedVar
               ? selectedCode
               : `${formatoConteo(eligible.length)} pregunta${eligible.length === 1 ? "" : "s"} disponible${eligible.length === 1 ? "" : "s"}`}
           </small>
         </span>
         {sinPrefijo ? (
           <PastillaBaseRef estado={estadoBase} ocultarNeutra={ocultarBase} />
-        ) : selectedVar && selectedSourceLabel && !ocultarBase && !sinPrefijo ? (
+        ) : (selectedVar || (indicadorElegido && multi)) && selectedSourceLabel && !ocultarBase && !sinPrefijo ? (
           <span className="pulso-gv2-variable-trigger-source">{selectedSourceLabel}</span>
         ) : null}
         <ChevronDown size={14} className="pulso-gv2-variable-trigger-chevron" />
       </button>
 
-      {allowEmpty && selectedVar && (
+      {allowEmpty && (selectedVar || idIndicador) && (
         <button
           type="button"
           className="pulso-gv2-variable-clear"
@@ -355,10 +386,15 @@ export default function VariablePicker({
               </button>
             )}
 
+            {admiteIndicadores && (
+              <GrupoIndicadores estado={indicadores} consulta={q} elegido={idIndicador}
+                excluirTipos={excluirTiposIndicador} onElegir={(i) => commitIndicador(i.id)} />
+            )}
+
             {visibleVars.map((v) => {
               const name = safeText(v.name);
               const label = safeText(v.label, name);
-              const selected = name === parsed.name && (valueSource ? v.fuente === valueSource : v.fuente === pickerSource);
+              const selected = !idIndicador && name === parsed.name && (valueSource ? v.fuente === valueSource : v.fuente === pickerSource);
               return (
                 <button
                   key={`${v.fuente}$${name}`}
