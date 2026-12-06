@@ -8577,7 +8577,7 @@ reporte_ppt_plan <- function(
     .plan_input_abort("Tipo de slide no implementado: ", stype)
   }
 
-  doc <- .lam_notas_orador_aplicar(doc, NOTAS_ORADOR); log <- dplyr::bind_rows(log_rows); .lam_avisos_cierre(plan, doc)
+  doc <- .lam_pie_linea_cierre(.lam_notas_orador_aplicar(doc, NOTAS_ORADOR), presets, opened_template_path, explicit_template_id); log <- dplyr::bind_rows(log_rows); .lam_avisos_cierre(plan, doc)   # 2b: lamina_pie_linea.R
 
   if (!isTRUE(solo_lista)) {
     print(doc, target = path_ppt)
