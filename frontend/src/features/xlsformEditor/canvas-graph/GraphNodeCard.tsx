@@ -344,7 +344,7 @@ export function GraphNodeCard({
             </span>
             {isRepeatSection && (
               <span
-                title="Grupo repetible: sus preguntas se repiten por cada registro."
+                title={node.vueltas ? `Grupo repetible: se repite ${node.vueltas}.` : "Grupo repetible: sus preguntas se repiten por cada registro."}
                 style={{
                   alignSelf: "flex-start",
                   marginTop: 1,
@@ -355,12 +355,15 @@ export function GraphNodeCard({
                   letterSpacing: 0.2,
                   lineHeight: 1.3,
                   whiteSpace: "nowrap",
+                  maxWidth: "100%",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                   color: "var(--pulso-repeat-fg)",
                   background: "var(--pulso-repeat-bg)",
                   border: "1px solid var(--pulso-repeat-border)",
                 }}
               >
-                Repetible
+                {node.vueltas ? `Se repite ${node.vueltas}` : "Repetible"}
               </span>
             )}
             {/* El conteo de opciones / lista es info de DATOS, no de lógica:
