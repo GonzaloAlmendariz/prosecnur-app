@@ -14,6 +14,7 @@ import { FilaRegla } from "./FilaRegla";
 import { contenidoDeBloque, etiquetaEscrita, plural } from "./modeloFicha";
 import { calculosDeVuelta, escribirCalculosDeVuelta } from "./modeloRepeticion";
 import { crearDatoDeVuelta, escribirListado } from "./modeloListado";
+import { escribirVueltaPorLista } from "./modeloVueltaPorLista";
 import { BloqueFicha, CampoTexto } from "./piezasFicha";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -81,6 +82,10 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
                     catalogs={catalogs}
                     onListado={(listado, filtro) => acciones.editarFormulario((draft) => { escribirListado(draft, structure, node.rowIndex, node.name, listado, filtro); })}
                     onDatoDeVuelta={(listado, pregunta) => acciones.editarFormulario((draft) => { crearDatoDeVuelta(draft, node.rowIndex, node.name, listado, pregunta); })}
+                    onVueltaPorLista={(lista) => {
+                      const catalogo = catalogs.find((c) => c.listName === lista);
+                      if (catalogo) acciones.editarFormulario((draft) => { escribirVueltaPorLista(draft, node.rowIndex, node.name, catalogo); });
+                    }}
                   />
                   <div className="xfh-det__pie"><button type="button" className="xfh-boton" onClick={acciones.alternarRepeticion}>Volver a sección simple</button></div>
                 </>

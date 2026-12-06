@@ -100,7 +100,7 @@ describe("3. está entre con una pregunta, hoy o una operación en un extremo", 
 
   it("hoy menos unos días y hoy", () => {
     expect(restriccion(". >= today() - 396 and . <= today()", ctxR("internet_desde"), false)).toBe(
-      "la respuesta está entre (hoy menos 396) y hoy",
+      "la respuesta está entre hoy menos 396 días y hoy",
     );
   });
 

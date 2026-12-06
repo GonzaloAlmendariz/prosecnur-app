@@ -2,7 +2,7 @@
 // lista elegida queda en la pregunta) y desde Listas de opciones (la lista se agrega al formulario). Cada fila dice qué
 // trae: sus primeras opciones y cuántas son.
 
-import { GRUPOS_BANCO, ENTRADAS_BANCO, listasDeEntrada, type EntradaBanco, type IdBanco } from "./modeloBanco";
+import { CASCADAS, GRUPOS_BANCO, ENTRADAS_BANCO, esCascadaBanco, listasDeEntrada, type EntradaBanco, type IdBanco } from "./modeloBanco";
 import type { EstadoDatosBanco } from "./useDatosBanco";
 import "./banco.css";
 
@@ -17,10 +17,9 @@ const MUESTRA = 4;
 
 function detalle(e: EntradaBanco, p: BancoListasProps): { texto: string; n: number | null; listo: boolean } {
   const listas = listasDeEntrada(e.id, p.estado.datos);
-  if (e.id === "cascada_territorio") {
-    const texto = p.contexto === "pregunta"
-      ? "Esta pregunta queda como Departamento y debajo se agregan Provincia y Distrito, cada una filtrada por la anterior"
-      : "Las listas de departamentos, provincias y distritos con sus columnas de filtro";
+  const cascada = CASCADAS[e.id];
+  if (cascada) {
+    const texto = p.contexto === "pregunta" ? cascada.enPregunta : cascada.enFormulario;
     return { texto, n: null, listo: listas !== null };
   }
   if (!listas) return { texto: p.estado.error ? "Sin datos" : "Cargando", n: null, listo: false };
@@ -50,7 +49,7 @@ export function BancoListas(p: BancoListasProps) {
               return (
                 <li key={e.id}>
                   <button type="button" className="xfb-entrada" disabled={!d.listo} onClick={() => p.onElegir(e.id)}>
-                    <span className={e.id === "cascada_territorio" ? "xfb-entrada__txt xfb-entrada__txt--frase" : "xfb-entrada__txt"}>
+                    <span className={esCascadaBanco(e.id) ? "xfb-entrada__txt xfb-entrada__txt--frase" : "xfb-entrada__txt"}>
                       <b>{e.titulo}</b>
                       <span title={d.texto}>{d.texto}</span>
                     </span>
@@ -62,7 +61,7 @@ export function BancoListas(p: BancoListasProps) {
           </ul>
           {g.id === "lugares" && territorio && paises ? (
             <small className="xfb-fuente" title={[territorio.fuente, paises.fuente_nombres].filter(Boolean).join(". ")}>
-              Lugares del Perú: {quien(territorio.fuente)}, consultado el {territorio.consultado}. Países: ISO 3166-1 con nombres de Unicode CLDR.
+              Lugares del Perú: {quien(territorio.fuente)}, consultado el {territorio.consultado}. Países: ISO 3166-1 con nombres de Unicode CLDR y regiones de M49 de Naciones Unidas.
             </small>
           ) : null}
         </section>

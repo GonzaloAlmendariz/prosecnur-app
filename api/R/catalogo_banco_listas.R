@@ -54,7 +54,8 @@ catalogo_banco_territorio <- function() {
 
 #' Países y territorios (ISO 3166-1) con su nombre común en español
 #'
-#' @return lista con `fuente` y `filas` (data.frame: alfa3, alfa2, nombre), en orden alfabético del nombre.
+#' @return lista con `fuente` y `filas` (data.frame: alfa3, alfa2, nombre, region, subregion), en orden alfabético
+#'   del nombre. La región y la subregión son las de M49 de Naciones Unidas (vacías en Antártida y Taiwán).
 #' @keywords internal
 catalogo_banco_paises <- function() {
   hit <- .catalogo_banco_cache$paises
@@ -70,7 +71,7 @@ catalogo_banco_paises <- function() {
   meta <- if (file.exists(meta_path)) jsonlite::read_json(meta_path) else list()
   out <- list(
     fuente = .catalogo_banco_fuente(meta, c("fuente_codigos", "fuente_nombres", "version_cldr", "consultado")),
-    filas = filas[, c("alfa3", "alfa2", "nombre")]
+    filas = filas[, intersect(c("alfa3", "alfa2", "nombre", "region", "subregion"), names(filas))]
   )
   .catalogo_banco_cache$paises <- out
   out

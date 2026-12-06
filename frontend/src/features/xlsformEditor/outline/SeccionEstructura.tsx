@@ -47,6 +47,8 @@ export type SeccionEstructuraProps = {
   tituloFijo?: string;
   /** La sección acaba de agregarse: su cabecera entra con el gesto corto del kit. */
   recienAgregada?: boolean;
+  /** En una repetición, cuántas veces se repite en corto ("3 veces", "según ..."). */
+  vueltas?: string;
   children: ReactNode;
 };
 
@@ -66,6 +68,7 @@ export function SeccionEstructura({
   onInsertar,
   tituloFijo,
   recienAgregada,
+  vueltas,
   children,
 }: SeccionEstructuraProps) {
   const idHijos = useId();
@@ -113,6 +116,7 @@ export function SeccionEstructura({
               {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
             </span>
             <strong className="pulso-outline-title xfe-sec-cab__titulo">{titulo}</strong>
+            {vueltas ? <small className="xfe-sec-vueltas" title={`Se repite ${vueltas}`}>{vueltas}</small> : null}
             {conCondicion ? (
               <span
                 className="xfe-sec-cond"

@@ -10,6 +10,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { OutlineRow } from "./OutlineRow";
 import type { AvisoFila } from "./PuntoAviso";
 import { SeccionEstructura, type LimiteSeccion } from "./SeccionEstructura";
+import { resumenDeVueltas } from "../canvas/ficha/resumenVueltas";
 
 export type ArrastreEstructura = { fila: number; alto: number; hueco: Hueco | null };
 
@@ -147,6 +148,7 @@ export function RamaEstructura({
               onInsertar={c.onInsertar}
               tituloFijo={c.tituloFijo?.(fila)}
               recienAgregada={c.recienAgregadas?.has(h.nodo.name)}
+              vueltas={h.nodo.kind === "repeat" ? resumenDeVueltas(h.nodo.repeat_count, c.structure) : undefined}
             >
               {abierta ? (
                 h.hijos.length || hueco?.contenedor === fila ? (

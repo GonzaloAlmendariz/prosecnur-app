@@ -127,7 +127,7 @@ caso(fin(20, "Índice redondeado a 1 decimal con equivalencias", C().clic("redon
 }));
 caso(fin(21, "Ingreso, o 0 si no tiene respuesta", C().clic("primero").clic("preg:ingreso"), { esperado: "coalesce(${ingreso}, 0)" }));
 caso(fin(22, "Nombre, espacio y edad", C().clic("unir").clic("unir").clic("preg:nombre_m").clic("txt").fijar(["a", "b", "v"], " ").clic("preg:edad_m"), {
-  esperado: "concat(concat(${nombre_m}, ' '), ${edad_m})",
+  esperado: "concat(${nombre_m}, ' ', ${edad_m})",
 }));
 caso(fin(23, "Lo que equivale una respuesta", C().clic("equivale").fijar(["p1"], "conf_1").fijar(["eq", 0, "ops"], ["5", "4"]).fijar(["eq", 0, "v"], 1).fijar(["resto"], "cero"), {
   esperado: "if(selected(${conf_1}, '5') or selected(${conf_1}, '4'), 1, 0)", calc: [[{ conf_1: "5" }, 1], [{ conf_1: "2" }, 0]],

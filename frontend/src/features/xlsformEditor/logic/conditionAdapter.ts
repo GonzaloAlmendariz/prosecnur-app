@@ -16,6 +16,7 @@
 //   8. `string-length(${var}) <op> N`   → kind=measure, measure=length
 //   9. `today() - ${var} <op> N`        → kind=measure, measure=days
 //  10. `starts-with(${var}, 'x')`, `contains(${var}, 'x')` → kind=text_fn
+//  11. `position(..) <op> N`            → variableName = VUELTA (el número de esta vuelta, C6)
 //
 // Cualquier otra forma se considera "compleja" y se trata con el árbol
 // AND/OR/NOT directamente — no se aplana.
@@ -23,6 +24,17 @@
 
 import type { Expr, LogicalOp } from "./ast";
 import { MEDIDAS, type PredicateKind } from "./operators";
+
+/**
+ * Nombre de la variable virtual "el número de esta vuelta" (`position(..)`). No es un nombre válido de XLSForm, así
+ * que no choca con ninguna pregunta; se escribe siempre como `position(..)`, nunca como `${@vuelta}`.
+ */
+export const VUELTA = "@vuelta";
+const POSICION: Expr = { kind: "call", name: "position", args: [{ kind: "call", name: "@padre", args: [] }] };
+const esPosicion = (e: Expr) => e.kind === "call" && e.name === "position" && e.args.length === 1
+  && e.args[0]!.kind === "call" && e.args[0]!.name === "@padre" && e.args[0]!.args.length === 0;
+/** `position(..)` como la referencia a la variable virtual; el resto, igual. */
+const conVuelta = (e: Expr): Expr => (esPosicion(e) ? { kind: "ref", name: VUELTA } : e);
 
 /**
  * Una condición simple — la unidad atómica del builder. `value` es el
@@ -45,6 +57,18 @@ export type FlatCondition = {
  * "compleja" usando el AST tal cual.
  */
 export function tryFlattenCondition(expr: Expr): FlatCondition | null {
+  // Patrón 11: el número de esta vuelta comparado con una cifra (o en un rango) se lee como una variable más.
+  if (expr.kind === "compare" && esPosicion(expr.left) && expr.right.kind === "literal" && typeof expr.right.value === "number") {
+    return aplanar({ ...expr, left: conVuelta(expr.left) });
+  }
+  if (expr.kind === "logical" && expr.op === "and" && expr.operands.length === 2
+      && expr.operands.every((o) => o.kind === "compare" && esPosicion(o.left))) {
+    return aplanar({ ...expr, operands: expr.operands.map((o) => (o.kind === "compare" ? { ...o, left: conVuelta(o.left) } : o)) });
+  }
+  return aplanar(expr);
+}
+
+function aplanar(expr: Expr): FlatCondition | null {
   // Patrón 7: ${var} >= a and ${var} <= b
   if (expr.kind === "logical" && expr.op === "and" && expr.operands.length === 2) {
     const [bajo, alto] = expr.operands;
@@ -182,7 +206,7 @@ export const HOY = "today()";
  * `tryFlattenCondition` — round-trip estable.
  */
 export function expandCondition(cond: FlatCondition): Expr {
-  const lhs: Expr = { kind: "ref", name: cond.variableName };
+  const lhs: Expr = cond.variableName === VUELTA ? POSICION : { kind: "ref", name: cond.variableName };
   if (cond.predicate.kind === "presence") {
     return {
       kind: "compare",
