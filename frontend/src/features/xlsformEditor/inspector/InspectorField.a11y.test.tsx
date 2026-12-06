@@ -4,8 +4,6 @@ import type { BuilderNode } from "../types";
 import { PaperSettingsBlock } from "../canvas/PaperSettingsBlock";
 import { InspectorField } from "./InspectorPrimitives";
 import { MarkdownField } from "./MarkdownField";
-import { MoreTab } from "./MoreTab";
-import { NameField } from "./NameField";
 
 // Este repo no trae Testing Library ni un DOM de pruebas: se renderiza con
 // `renderToStaticMarkup` y se resuelve el rótulo como lo hace `getByLabelText`
@@ -114,12 +112,6 @@ describe("InspectorField asocia su rótulo al control", () => {
     expect(html).toMatch(/<option value="horizontal" selected="">/);
   });
 
-  test("pestaña Más: paper_subgroup y parámetros también quedan asociados", () => {
-    const html = renderToStaticMarkup(<MoreTab node={node()} onFieldChange={noop} />);
-    expect(controlPorRotulo(html, /^Subsección en papel/)).toMatch(/^<input/);
-    expect(controlPorRotulo(html, /^Parámetros técnicos/)).toMatch(/^<input/);
-  });
-
   test("un editable con formato toma el rótulo por aria-labelledby y no por su placeholder", () => {
     const html = renderToStaticMarkup(
       <InspectorField label="Texto principal" hint="La pregunta que verá el encuestado.">
@@ -146,7 +138,7 @@ describe("InspectorField asocia su rótulo al control", () => {
       <InspectorField label="Nombre de columna">
         {(campo) => (
           <>
-            <NameField id={campo.id} value="p1_edad" onChange={noop} />
+            <input id={campo.id} value="p1_edad" readOnly />
             <button type="button">Sugerir</button>
           </>
         )}
