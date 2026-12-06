@@ -265,3 +265,51 @@ test_that("el commit del SAV bundle marca su archivo como ya normalizado", {
   expect_identical(b$choice_codes_applied_data_file_id, "SAVDATA")
   expect_true(.carga_codigos_ya_aplicados(b))
 })
+
+test_that("el archivo efectivo del filtro de universo hereda la marca de códigos ya aplicados", {
+  skip_if_not_installed("openxlsx")
+  fx <- .smruf_fixture()
+  on.exit(session_delete(fx$sid), add = TRUE)
+  est <- session_get(fx$sid)$estudio
+  source_fid <- est$bases$sm_base$data_file_id
+  est$bases$sm_base$choice_codes_applied_data_file_id <- source_fid
+  session_set(fx$sid, "estudio", est)
+  config <- list(
+    version = 1L, enabled = TRUE, variable = "testreal",
+    real_values = list("real"), test_values = list("test"),
+    missing_policy = "exclude", unassigned_policy = "unclassified"
+  )
+
+  carga_universe_filter_apply(fx$sid, "sm_base", config)
+  b <- session_get(fx$sid)$estudio$bases$sm_base
+  expect_false(identical(b$data_file_id, source_fid))
+  expect_identical(b$choice_codes_applied_data_file_id, b$data_file_id)
+  expect_true(.carga_codigos_ya_aplicados(b))
+
+  # Reaplicar sobre la misma fuente: la marca apunta al efectivo anterior.
+  carga_universe_filter_apply(fx$sid, "sm_base", config)
+  b2 <- session_get(fx$sid)$estudio$bases$sm_base
+  expect_false(identical(b2$data_file_id, b$data_file_id))
+  expect_true(.carga_codigos_ya_aplicados(b2))
+
+  # Apagar el filtro devuelve la base a la fuente, que sigue marcada.
+  config$enabled <- FALSE
+  carga_universe_filter_apply(fx$sid, "sm_base", config)
+  b3 <- session_get(fx$sid)$estudio$bases$sm_base
+  expect_identical(b3$data_file_id, source_fid)
+  expect_true(.carga_codigos_ya_aplicados(b3))
+})
+
+test_that("el filtro de universo no marca como normalizada una fuente sin marca", {
+  skip_if_not_installed("openxlsx")
+  fx <- .smruf_fixture()
+  on.exit(session_delete(fx$sid), add = TRUE)
+  config <- list(
+    version = 1L, enabled = TRUE, variable = "testreal",
+    real_values = list("real"), test_values = list("test"),
+    missing_policy = "exclude", unassigned_policy = "unclassified"
+  )
+  carga_universe_filter_apply(fx$sid, "sm_base", config)
+  b <- session_get(fx$sid)$estudio$bases$sm_base
+  expect_false(.carga_codigos_ya_aplicados(b))
+})
