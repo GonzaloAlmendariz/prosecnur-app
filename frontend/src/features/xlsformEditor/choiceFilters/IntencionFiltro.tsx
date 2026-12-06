@@ -5,7 +5,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
 import { ArrowRight, X } from "../../../vendor/lucide-react";
-import { columnaSugerida } from "./cascada";
+import { columnaSugerida, columnaYaLlena, columnasPosibles } from "./cascada";
 import { leerComparacion, type FormaIntento, type Intento, type OperadorComparacion } from "./escrituraFiltros";
 import type { AnalisisFiltro } from "./modeloFiltros";
 import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPreguntaFiltro";
@@ -89,6 +89,10 @@ type ConfigProps = {
   /** Preguntas numéricas anteriores (entero, decimal o cálculo), para «según un número». */
   numericas?: readonly PreguntaElegible[];
   choices: XlsformEditorSheet;
+  /** Lista de la pregunta filtrada: para reconocer en choices una columna de cascada ya llena. */
+  listaHija?: string;
+  /** Códigos de las respuestas de una pregunta (la madre de la cascada). */
+  codigosDe?: (pregunta: string) => readonly string[];
 };
 
 const OPERADORES: { op: OperadorComparacion; texto: string }[] = [
@@ -98,7 +102,7 @@ const OPERADORES: { op: OperadorComparacion; texto: string }[] = [
   { op: ">", texto: "es mayor que" },
 ];
 
-export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], choices }: ConfigProps) {
+export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], choices, listaHija, codigosDe }: ConfigProps) {
   if (intento.forma === "marcado") {
     return (
       <div className="xcf-config">
@@ -141,10 +145,14 @@ export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], c
     );
   }
   if (intento.forma === "cascada") {
+    const llenaDe = (madre: string) => (listaHija && codigosDe ? columnaYaLlena(choices, listaHija, codigosDe(madre)) : null);
     const elegir = (madre: string) => {
-      const auto = !intento.columna || intento.columna.startsWith("filtro_");
-      onCambio({ ...intento, madre, columna: auto ? columnaSugerida(choices, madre) : intento.columna });
+      const auto = !intento.columna || intento.columna.startsWith("filtro_") || !!llenaDe(intento.madre);
+      // Si la lista ya trae una columna con los códigos de la madre (pegada o del Banco), se usa esa.
+      onCambio({ ...intento, madre, columna: auto ? llenaDe(madre)?.columna ?? columnaSugerida(choices, madre) : intento.columna });
     };
+    const llena = intento.madre ? llenaDe(intento.madre) : null;
+    const opciones = (n: number) => (n === 1 ? "1 opción" : `${n} opciones`);
     return (
       <div className="xcf-config">
         <div className="xcf-campo">
@@ -155,8 +163,15 @@ export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], c
         </div>
         <label className="xcf-campo">
           <span className="xcf-campo__rot">Columna de la lista que guarda la respuesta</span>
-          <input className="xcf-input is-mono" value={intento.columna} spellCheck={false} onChange={(e) => onCambio({ ...intento, columna: e.target.value.trim() })} />
-          <span className="xcf-nota">{choices.columns.includes(intento.columna) ? "Ya existe en choices: se conservan sus valores." : "Se crea vacía; después se marca qué opción va con cada respuesta."}</span>
+          <input className="xcf-input is-mono" value={intento.columna} spellCheck={false} list="xcf-columnas-choices" onChange={(e) => onCambio({ ...intento, columna: e.target.value.trim() })} />
+          <datalist id="xcf-columnas-choices">
+            {columnasPosibles(choices).map((c) => <option key={c} value={c} />)}
+          </datalist>
+          <span className="xcf-nota">
+            {llena && llena.columna === intento.columna
+              ? `Ya existe en choices con ${opciones(llena.asignadas)} asignadas a una respuesta: se conservan.`
+              : choices.columns.includes(intento.columna) ? "Ya existe en choices: se conservan sus valores." : "Se crea vacía; después se marca qué opción va con cada respuesta."}
+          </span>
         </label>
       </div>
     );

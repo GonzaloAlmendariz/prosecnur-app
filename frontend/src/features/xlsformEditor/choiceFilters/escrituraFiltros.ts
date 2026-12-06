@@ -70,6 +70,44 @@ export function marcarCascada(wb: XlsformEditorWorkbook, lista: string, columna:
   });
 }
 
+/**
+ * Asigna (o quita) de una vez la respuesta de la madre a varias opciones de la cascada: las que deja la búsqueda.
+ * Con `igual` y `marcada` la celda guarda una sola respuesta: asignar la reemplaza y quitar solo borra la que coincide.
+ */
+export function asignarCascadaEnBloque(
+  wb: XlsformEditorWorkbook, lista: string, columna: string, forma: FormaCascada, codigos: readonly string[], respuesta: string, asignar: boolean,
+): XlsformEditorWorkbook {
+  const set = new Set(codigos);
+  return editarCeldas(wb, lista, columna, (c, actual) => {
+    if (!set.has(c)) return null;
+    if (forma !== "incluye") return asignar ? respuesta : actual === respuesta ? "" : null;
+    const vs = actual.split(/\s+/).filter(Boolean);
+    if (asignar) return vs.includes(respuesta) ? null : [...vs, respuesta].join(" ");
+    return vs.includes(respuesta) ? vs.filter((v) => v !== respuesta).join(" ") : null;
+  });
+}
+
+/**
+ * Asigna cada opción de la cascada a la respuesta de la madre cuyo código es el comienzo del suyo (0401 con 04; con
+ * varias, la más larga). Solo llena celdas vacías: lo asignado a mano no se toca. Devuelve también cuántas se
+ * asignaron y cuáles no encontraron respuesta, para decirlo.
+ */
+export function asignarCascadaPorCodigo(
+  wb: XlsformEditorWorkbook, lista: string, columna: string, codigosMadre: readonly string[],
+): { wb: XlsformEditorWorkbook; asignadas: number; sinMadre: string[] } {
+  const madres = [...new Set(codigosMadre.filter(Boolean))].sort((a, b) => b.length - a.length);
+  let asignadas = 0;
+  const sinMadre: string[] = [];
+  const out = editarCeldas(wb, lista, columna, (c, actual) => {
+    if (actual) return null;
+    const m = madres.find((x) => c.length > x.length && c.startsWith(x));
+    if (!m) { sinMadre.push(c); return null; }
+    asignadas += 1;
+    return m;
+  });
+  return { wb: out, asignadas, sinMadre };
+}
+
 /** La expresión de una cascada con sus opciones fijas. */
 export function expresionCascada(c: LecturaCascada): string {
   const base = c.forma === "igual"
