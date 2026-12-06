@@ -3,6 +3,7 @@ import { useId } from "react";
 import type { MonitoreoMailchimpPublico } from "../../../../api/monitoreoMailchimp";
 import { cifra, porcentaje } from "./avanceCorreoModelo";
 import { clasePublico, type PaletaDePublicos } from "./paletaPublicos";
+import { CabezaBloqueCorreo } from "./CabezaBloqueCorreo";
 
 // Avance › Correo › Grupo de control. El grupo lo sortea Material de campo (Correo › Origen › Reglas) y no recibe
 // ningún envío. Decisión de Gonzalo (06.12): sigue dentro del universo y del denominador del avance de su público;
@@ -15,14 +16,11 @@ export function AvanceCorreoGrupoControl({ publicos, paleta }: { publicos: Monit
   if (!conGrupo.length) return null;
   return (
     <section className="mon-correo-bloque" aria-labelledby={`${ids}-t`}>
-      <header className="mon-correo-bloque-cabeza">
-        <div>
-          <h3 id={`${ids}-t`}>Grupo de control</h3>
-          <p className="mon-correo-bloque-meta">
-            Respuesta de quienes no recibieron correos frente al resto del público; los dos cuentan en el avance
-          </p>
-        </div>
-      </header>
+      <CabezaBloqueCorreo
+        id={`${ids}-t`}
+        titulo="Grupo de control"
+        meta="Respuesta de quienes no recibieron correos frente al resto del público; los dos cuentan en el avance"
+      />
       <div className="mon-correo-tabla-marco">
         <table className="mon-correo-tabla">
           <thead>

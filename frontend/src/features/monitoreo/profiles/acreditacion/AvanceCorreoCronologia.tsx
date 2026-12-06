@@ -8,6 +8,7 @@ import { cronologiaDeEnvios, nodoInicial } from "./avanceCorreoCronologiaModelo"
 import { fechaCorta } from "./avanceCorreoMatriz";
 import { cifra } from "./avanceCorreoModelo";
 import { clasePublico, type PaletaDePublicos } from "./paletaPublicos";
+import { CabezaBloqueCorreo } from "./CabezaBloqueCorreo";
 
 // Cronología de envíos: un carril por público y un nodo por envío, con su
 // tamaño proporcional a las respuestas atribuidas. La invitación es un círculo
@@ -36,20 +37,20 @@ export function AvanceCorreoCronologia({
 
   return (
     <section className="mon-correo-bloque" aria-labelledby={`${ids}-t`}>
-      <header className="mon-correo-bloque-cabeza">
-        <div>
-          <h3 id={`${ids}-t`}>Cronología de envíos</h3>
-          <p className="mon-correo-bloque-meta">
-            {cifra(envios.length)} {envios.length === 1 ? "envío" : "envíos"}
-            {fechas.length > 1 ? `, del ${fechas[0].rotulo} al ${fechas[fechas.length - 1].rotulo}` : fechas.length ? `, ${fechas[0].rotulo}` : ""}
-          </p>
-        </div>
+      <CabezaBloqueCorreo
+        id={`${ids}-t`}
+        titulo="Cronología de envíos"
+        meta={<>
+          {cifra(envios.length)} {envios.length === 1 ? "envío" : "envíos"}
+          {fechas.length > 1 ? `, del ${fechas[0].rotulo} al ${fechas[fechas.length - 1].rotulo}` : fechas.length ? `, ${fechas[0].rotulo}` : ""}
+        </>}
+      >
         <span className="mon-correo-crono-leyenda" aria-hidden>
           <i className="mon-correo-nodo-forma es-invitacion" /> Invitación
           <i className="mon-correo-nodo-forma es-recordatorio" /> Recordatorio
           <span className="mon-correo-tenue">Tamaño según respuestas</span>
         </span>
-      </header>
+      </CabezaBloqueCorreo>
       {crono.carriles.length ? (
         <div className="mon-correo-crono">
           <div className="mon-correo-crono-lienzo">
