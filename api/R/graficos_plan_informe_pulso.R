@@ -19,14 +19,23 @@
 #     de la base cuando el informe junta varias). Nunca quedan sin separador.
 #   - Baterías: preguntas de escala SEGUIDAS que comparten la lista de opciones del formulario y el prefijo del nombre
 #     ("gestion_1" a "gestion_6"), la misma definición de batería que la validación (reglas_custom_semilla_bateria.R).
+#     Se agrupa por identificador, nunca por vecindad: una pregunta sin prefijo ("tutoria", "satisf_general") es su
+#     propio tema y va en su lámina aunque comparta lista con la batería de al lado (el indicador "Gestión de la Unidad"
+#     de la práctica suma "gestion_1" a "gestion_6", sin "tutoria").
 #     Un tema no se corta salvo que pase de seis barras (`.MULTIAPILADAS_MAX_BARRAS`), y entonces en partes parejas
 #     con "(1 de 2)"; dos temas no se juntan aunque compartan lista.
-#   - Título de la batería: el de la sección si es su única batería, el enunciado común de sus preguntas
-#     (`.tablero_enunciado_comun`), el de la sección, o el tema de la escala ("Grado de acuerdo").
+#   - Título de la batería: el de la sección si es su única batería, el enunciado común de sus preguntas (el comienzo
+#     que comparten o, si no alcanza, comienzo y final: "El servicio responde a mis necesidades"), el de la sección, o
+#     el tema de la escala ("Grado de acuerdo").
 #   - Top Two Box: sólo cuando la lista es una escala bipolar de opinión con sentido reconocido (la lectura de escalas
 #     del ADR 0135: `.escala_arm_forma`, temas de `.ESCALA_ARM_TEMAS_ALINEABLES`) y al menos cuatro opciones
-#     sustantivas; elige las dos del polo positivo. Si no, la batería sale sin barra extra: un Top Two Box sin
-#     respuestas elegidas no se dibuja y avisa en cada lámina.
+#     sustantivas; elige las dos del polo positivo. Vale igual para una batería y para una pregunta suelta en barras
+#     apiladas. Si no, el gráfico declara la barra extra apagada: el estilo Pulso la enciende en toda apilada y, sin
+#     respuestas elegidas, avisaba en cada lámina de Sexo, Grupo de edad o Nivel curricular.
+#   - Preguntas sueltas: de a dos sólo cuando el par tiene un título propio (su enunciado común, la sección o, si los
+#     dos enunciados son cortos y no son preguntas, "Sexo y Grupo de edad"); si no, cada una en su lámina con su
+#     enunciado. Nunca el nombre del capítulo ("Resultados").
+#   - Sólo para el plan de un estudio: el consolidado y el perfil ACNUR conservan su plan (graficos_plan_coverage.R).
 
 #' Prefijo de batería de un nombre de pregunta ("p29_1" es "p29"; "tutoria", NA)
 #'
@@ -82,6 +91,38 @@
   if (nzchar(sig)) paste0("firma:", sig) else ""
 }
 
+#' TRUE si el enunciado es una pregunta (lleva signos de interrogación), no una afirmación de batería
+#' @keywords internal
+.graficos_plan_es_pregunta <- function(etiquetas) grepl("[\u00bf?]", as.character(etiquetas), perl = TRUE)
+
+#' Enunciado común de varias preguntas: el comienzo que comparten o, si no alcanza, el comienzo y el final juntos
+#'
+#' "El servicio de biblioteca responde a mis necesidades." y "El servicio de salud responde a mis necesidades." dan
+#' "El servicio responde a mis necesidades". NA si no comparten al menos tres palabras.
+#' @keywords internal
+.graficos_plan_enunciado_comun <- function(etiquetas) {
+  comun <- .tablero_enunciado_comun(etiquetas)
+  if (!is.na(comun)) return(comun)
+  et <- .tablero_sin_markdown(etiquetas)
+  et <- et[!is.na(et) & nzchar(et)]
+  if (length(et) < 2L) return(NA_character_)
+  palabras <- strsplit(trimws(gsub("\\s+", " ", et)), " ", fixed = TRUE)
+  menor <- min(lengths(palabras))
+  igual <- function(pos) length(unique(tolower(vapply(palabras, function(p) p[[pos(p)]], "")))) == 1L
+  ini <- 0L
+  while (ini < menor && igual(function(p) ini + 1L)) ini <- ini + 1L
+  fin <- 0L
+  while (fin < menor - ini && igual(function(p) length(p) - fin)) fin <- fin + 1L
+  colgante <- function(w) tolower(gsub("[[:punct:]]+$", "", w)) %in% .TABLERO_COLGANTES_DEL_COMUN
+  cabeza <- palabras[[1]][seq_len(ini)]
+  while (length(cabeza) && colgante(cabeza[[length(cabeza)]])) cabeza <- cabeza[-length(cabeza)]
+  cola <- utils::tail(palabras[[1]], fin)
+  while (length(cola) && colgante(cola[[1]])) cola <- cola[-1L]
+  # Sin comienzo común, el final solo ("a mis necesidades") no nombra a nadie.
+  if (!length(cabeza) || length(cola) < 2L || length(cabeza) + length(cola) < 3L) return(NA_character_)
+  gsub("[[:space:][:punct:]]+$", "", paste(c(cabeza, cola), collapse = " "))
+}
+
 #' Baterías de una sección: tramos de preguntas de escala seguidas con la misma lista y el mismo tema
 #'
 #' @param vars Variables de la sección, en el orden del cuestionario.
@@ -130,7 +171,7 @@
 .graficos_plan_titulo_bateria <- function(vars, seccion = "", baterias_en_la_seccion = 1L) {
   seccion <- .graficos_scalar_chr(seccion, "")
   if (nzchar(seccion) && baterias_en_la_seccion <= 1L) return(seccion)
-  comun <- .tablero_enunciado_comun(vapply(vars, function(v) .graficos_scalar_chr(v$label, v$name), character(1)))
+  comun <- .graficos_plan_enunciado_comun(vapply(vars, function(v) .graficos_scalar_chr(v$label, v$name), character(1)))
   if (!is.na(comun) && nzchar(comun)) return(comun)
   if (nzchar(seccion)) return(seccion)
   .graficos_plan_titulo_de_escala(vars[[1]])
@@ -168,6 +209,8 @@
     if (length(positivos)) {
       args$top2box_labels <- as.list(positivos)
       args$overrides <- list(barra_extra = list("top2box"))   # barra extra: graficos_barra_extra.R
+    } else {
+      args$overrides <- list(barra_extra = FALSE)   # sin polo: apagada, no "sin respuestas elegidas"
     }
     slides[[length(slides) + 1L]] <- list(
       id = .graficos_plan_slide_id("auto"),
@@ -189,12 +232,13 @@
 
 #' Láminas de una sección en el orden del cuestionario: cada batería en su lugar y las preguntas sueltas entre ellas
 #'
-#' Las sueltas se juntan de a dos (`.graficos_pack_simple_graphs`) sólo con sus vecinas: una batería en medio corta el
+#' Las sueltas se juntan de a dos (`.graficos_plan_pulso_sueltas`) sólo con sus vecinas: una batería en medio corta el
 #' par, así dos preguntas separadas por una batería no comparten lámina.
 #' @param pack Resultado de `.graficos_plan_pulso_baterias()`.
 #' @param simple Gráficos de las preguntas sueltas, cada uno con `var_idx` (su posición en la sección).
+#' @param seccion Título del grupo confiable del formulario, o "" (el capítulo "Resultados" no titula láminas).
 #' @keywords internal
-.graficos_plan_pulso_intercalar <- function(pack, simple, capitulo = "", base_label = "") {
+.graficos_plan_pulso_intercalar <- function(pack, simple, seccion = "", base_label = "") {
   inicio <- (pack %||% list())$inicio %||% integer(0)
   pos_simple <- vapply(simple, function(g) as.integer(g$var_idx %||% NA_integer_), integer(1))
   pos_simple[is.na(pos_simple)] <- .Machine$integer.max - 1L   # sin posición, al final de la sección (no se pierde)
@@ -202,7 +246,7 @@
   slides <- list()
   vaciar <- function(desde, hasta) {
     tramo <- simple[pos_simple >= desde & pos_simple < hasta]
-    if (length(tramo)) slides <<- c(slides, .graficos_pack_simple_graphs(tramo, section_title = capitulo, base_label = base_label))
+    if (length(tramo)) slides <<- c(slides, .graficos_plan_pulso_sueltas(tramo, seccion = seccion, base_label = base_label))
   }
   desde <- 1L
   for (c0 in cortes) {
@@ -211,6 +255,70 @@
     desde <- c0
   }
   vaciar(desde, .Machine$integer.max)
+  slides
+}
+
+#' Barra extra de una pregunta suelta en barras apiladas: el Top Two Box con el polo positivo de su escala o apagada
+#'
+#' El estilo Pulso enciende el Top Two Box en toda apilada (`.PRESETS_DEFAULT_PULSO`); sin respuestas elegidas el
+#' gráfico avisaba "sin respuestas" en Sexo o Nivel curricular. Los otros gráficos (torta, agrupadas) no lo llevan.
+#' @param graf Gráfico de `.graficos_chart_for_var()`.
+#' @param v Variable de la cobertura.
+#' @keywords internal
+.graficos_plan_pulso_barra_extra <- function(graf, v) {
+  if (!identical(graf$graficador, "p_barras_apiladas")) return(graf)
+  positivos <- .graficos_plan_positivos_escala(v)
+  ov <- graf$args$overrides %||% list()
+  if (length(positivos)) {
+    ov$barra_extra <- list("top2box")   # barra extra: graficos_barra_extra.R
+    ov$top2box_labels <- as.list(positivos)
+  } else {
+    ov$barra_extra <- FALSE
+  }
+  graf$args$overrides <- ov
+  graf
+}
+
+#' Título de una lámina con dos preguntas sueltas, o "" si el par no tiene uno propio
+#'
+#' Como en las baterías: el enunciado común, la sección del formulario, o los dos enunciados juntos cuando son cortos y
+#' ninguno es una pregunta ("Sexo y Grupo de edad"). Dos preguntas largas no comparten lámina: cada una lleva el suyo.
+#' @keywords internal
+.graficos_plan_titulo_par <- function(a, b, seccion = "", max_chars = 60L) {
+  comun <- .graficos_plan_enunciado_comun(c(a, b))
+  if (!is.na(comun) && nzchar(comun)) return(comun)
+  seccion <- .graficos_scalar_chr(seccion, "")
+  if (nzchar(seccion)) return(seccion)
+  limpio <- gsub("[[:space:].:;,]+$", "", trimws(c(a, b)))
+  if (any(!nzchar(limpio)) || any(.graficos_plan_es_pregunta(limpio))) return("")
+  par <- paste(limpio[[1]], "y", limpio[[2]])
+  if (nchar(par) > max_chars) "" else par
+}
+
+#' Láminas de preguntas sueltas seguidas: de a dos cuando el par tiene título, si no una por lámina
+#'
+#' @param graphs Gráficos de las sueltas (`title` es el enunciado, `graf` el gráfico), en el orden del cuestionario.
+#' @param seccion Título del grupo confiable, o "".
+#' @keywords internal
+.graficos_plan_pulso_sueltas <- function(graphs, seccion = "", base_label = "") {
+  lamina <- function(tipo, titulo, cuerpo) list(
+    id = .graficos_plan_slide_id("auto"), tipo = tipo,
+    payload = c(list(titulo = titulo, texto = ""), cuerpo,
+                list(base = base_label, pie = "", etiqueta = "", meta = list(suppress_base_placeholder = FALSE))))
+  slides <- list()
+  i <- 1L
+  while (i <= length(graphs)) {
+    titulo_par <- if (i < length(graphs)) .graficos_plan_titulo_par(graphs[[i]]$title, graphs[[i + 1L]]$title, seccion) else ""
+    if (nzchar(titulo_par)) {
+      slides[[length(slides) + 1L]] <- lamina("p_slide_2_graficos_narrativo", titulo_par,
+                                              list(izquierda = graphs[[i]]$graf, derecha = graphs[[i + 1L]]$graf))
+      i <- i + 2L
+    } else {
+      slides[[length(slides) + 1L]] <- lamina("p_slide_1_grafico_narrativo", .graficos_scalar_chr(graphs[[i]]$title, ""),
+                                              list(grafico = graphs[[i]]$graf))
+      i <- i + 1L
+    }
+  }
   slides
 }
 
