@@ -457,3 +457,4 @@ una reparación esté implementada.
 - [Propuesta: script de limpieza replicable en Quarto](propuesta-script-limpieza-qmd-2026-11-11.md): diseño previo al ADR 0145.
 - [Checklist: Monitoreo territorial, carga y Faltante por UMP](checklist-monitoreo-territorial-faltante-2026-11-12.md): carga estándar del kit, switch de reemplazos y detalle de la UMP en panel lateral.
 - [Checklist: segunda pasada de Procesamiento](checklist-procesamiento-segunda-pasada-2026-11-13.md): contenedores, desplegables, movimiento y features en las cinco secciones, por paquete.
+- [Checklist: Procesamiento para la capacitación](checklist-procesamiento-capacitacion-2026-12-06.md): pendientes del módulo antes de la sesión del 15/12, con su estado.

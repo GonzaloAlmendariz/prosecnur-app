@@ -160,9 +160,10 @@ indicadores_resumen_servicio <- function(sid, base, ref, grupo = NULL, cruce = N
 #' Quién usa un indicador
 #'
 #' Otros indicadores que lo citan, dimensiones que lo usan de síntesis y
-#' calculadas que parten de su columna. Las láminas, los análisis y los bloques
-#' del tablero todavía no citan indicadores (F3 y F4): se cuentan las citas
-#' `ind:<id>` que ya existan y `admite` dice que la superficie aún no las tiene.
+#' calculadas que parten de su columna. Las láminas citan indicadores desde F3
+#' (cifra destacada); los análisis y los bloques del tablero todavía no (F4): se
+#' cuentan las citas `ind:<id>` que ya existan y `admite` dice si la superficie
+#' ya las ofrece.
 #' @keywords internal
 indicadores_usos <- function(sid, base, id) {
   s <- session_get(sid)
@@ -185,7 +186,7 @@ indicadores_usos <- function(sid, base, id) {
     indicadores = as.list(vapply(citan, `[[`, character(1), "id")),
     dimensiones = as.list(vapply(sintesis, `[[`, character(1), "id")),
     calculadas = as.list(vapply(calcs, function(cv) .origen_externo_chr(cv$nombre), character(1))),
-    graficos = list(admite = FALSE, citas = .indicadores_contar_citas(
+    graficos = list(admite = TRUE, citas = .indicadores_contar_citas(
       list(s[["graficos_config", exact = TRUE]], s[["graficos_config_por_base", exact = TRUE]]), id)),
     tablero = list(admite = FALSE, citas = .indicadores_contar_citas(s[["dashboard_tablero", exact = TRUE]], id)),
     analisis = list(admite = FALSE, citas = 0)

@@ -66,8 +66,6 @@ type IndicadoresState = {
   analisis: Record<string, Analisis[]>;
   /** Cifras de los análisis por pedido (`claveDePedido`); se descartan con cada lectura del documento. */
   cifrasDeAnalisis: Record<string, CifraLeida>;
-  /** El asistente de Dimensiones, que sigue alcanzable hasta que el creador lo reemplace (F2.2). */
-  asistente: boolean;
   busqueda: string;
   filtro: FiltroDeCatalogo;
   /** Variable de la desagregación de la ficha, por base. */
@@ -96,7 +94,6 @@ type IndicadoresState = {
   cifraDeAnalisisLeida: (base: string, clave: string, cifra: CifraLeida) => void;
   /** Se guardaron los análisis: el documento sube de revisión sin descartar las cifras de los análisis. */
   analisisGuardados: (base: string, doc: DocumentoDeIndicadores) => void;
-  setAsistente: (abierto: boolean) => void;
   setBusqueda: (busqueda: string) => void;
   setFiltro: (filtro: FiltroDeCatalogo) => void;
   setCorte: (base: string, variable: string) => void;
@@ -116,7 +113,6 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
   usos: {},
   analisis: {},
   cifrasDeAnalisis: {},
-  asistente: false,
   busqueda: "",
   filtro: "todos",
   corte: {},
@@ -144,7 +140,6 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
   })),
   quitarAnalisis: (base, id) => set((s) => ({ analisis: { ...s.analisis, [base]: (s.analisis[base] ?? []).filter((a) => a.id !== id) } })),
   cifraDeAnalisisLeida: (base, clave, cifra) => set((s) => (s.base === base ? { cifrasDeAnalisis: { ...s.cifrasDeAnalisis, [clave]: cifra } } : s)),
-  setAsistente: (asistente) => set({ asistente }),
   setBusqueda: (busqueda) => set({ busqueda }),
   setFiltro: (filtro) => set({ filtro }),
   setCorte: (base, variable) => set((s) => ({ corte: { ...s.corte, [base]: variable } })),

@@ -11,3 +11,14 @@ export function puedeGenerarInforme({ planSinErrores, coloresPendientes }: { pla
 
 /** Por qué no se exporta con colores pendientes (P8), igual en el panel y en el menú. */
 export const MOTIVO_COLORES_PENDIENTES = "esos gráficos pintan cada respuesta con su color; complétalos para exportar";
+
+/**
+ * Por qué "Exportar" está deshabilitado, con su causa (G2 de la segunda pasada: antes decía "El estado del plan se
+ * revisa antes de exportar" sin decir qué faltaba). Null si se puede exportar.
+ */
+export function motivoSinExportar({ padrePermite, errores, laminas }: { padrePermite: boolean; errores: number; laminas: number }): string | null {
+  if (laminas === 0) return "El informe no tiene láminas.";
+  if (errores > 0) return errores === 1 ? "El plan tiene 1 error: está en Avisos." : `El plan tiene ${errores} errores: están en Avisos.`;
+  if (!padrePermite) return "El informe todavía se está cargando.";
+  return null;
+}

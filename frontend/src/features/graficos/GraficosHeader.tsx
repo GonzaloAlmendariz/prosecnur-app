@@ -8,6 +8,7 @@ import { PlanHealthBadge } from "./PlanHealthBadge";
 import { PlanCoverageBadge } from "./PlanCoverageBadge";
 import { SuggestedPlanButton } from "./SuggestedPlanButton";
 import { usePlanValidator } from "./usePlanValidator";
+import { motivoSinExportar } from "./exportarInformeRegla";
 import { ExportarInformeMenu, type ExportarInformeMenuProps } from "./ExportarInformeMenu";
 import { useSession } from "../../lib/SessionContext";
 import { modoMultibaseDelPlan } from "./modoMultibase";
@@ -586,6 +587,7 @@ export function GraficosHeader({
             generacion={generacion}
             pieDelFallo={pieDelFallo}
             canExportFinal={canExportFinal}
+            motivoSinExportar={motivoSinExportar({ padrePermite: canExport, errores: validator.errors.length, laminas: nSlides })}
             isSharedReport={isSharedReport}
             prepBlocked={prepBlocked}
           />
