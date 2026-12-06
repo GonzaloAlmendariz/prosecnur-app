@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { conExpresion, escribirIntento, expresionCascada, formaDe, intentoCompleto, quitarFiltro, type FormaIntento, type Intento } from "./escrituraFiltros";
+import { codigosDeRespuestas } from "./cascada";
 import { ConfigIntento, TarjetasIntencion, intentoInicial } from "./IntencionFiltro";
 import type { AnalisisFiltro } from "./modeloFiltros";
 import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
@@ -73,7 +74,8 @@ export function EditorIntencion({ analisis, workbook, candidatas, numericas, onG
         {cambia ? <p className="xcf-aviso" role="status">Cambiar la forma reemplaza el filtro actual al guardar.</p> : null}
         {mismaPorOpcion
           ? <p className="xcf-nota">Cada opción se asigna en la matriz. Para sumar una pregunta usa "Agregar pregunta" en la matriz.</p>
-          : <ConfigIntento intento={intento} onCambio={(i) => setIntentos((p) => ({ ...p, [i.forma]: i }))} candidatas={candidatas} numericas={numericas} choices={workbook.choices} />}
+          : <ConfigIntento intento={intento} onCambio={(i) => setIntentos((p) => ({ ...p, [i.forma]: i }))} candidatas={candidatas} numericas={numericas} choices={workbook.choices}
+            listaHija={analisis.lista} codigosDe={(m) => codigosDeRespuestas(workbook, m)} />}
       </div>
     </div>
   );

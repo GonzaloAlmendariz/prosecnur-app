@@ -13,7 +13,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PiezasLectura } from "../kit/CuerpoPanelMarca";
-import { alternarFijaCascada, fijarNumeroOpcion, leerComparacion, marcarCascada, marcarFijo } from "./escrituraFiltros";
+import { alternarFijaCascada, asignarCascadaEnBloque, asignarCascadaPorCodigo, fijarNumeroOpcion, leerComparacion, marcarCascada, marcarFijo } from "./escrituraFiltros";
 import type { FraseFiltro } from "./fraseFiltro";
 import { opcionesVisibles, type AnalisisFiltro, type Entrada, type Respuestas } from "./modeloFiltros";
 import { algunaRespuesta, controlDe, notaCascada, numeroDeOpcion, ROTULO_NUMERO } from "./modeloZona";
@@ -43,6 +43,7 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
   const editable = !!workbook && !!onWorkbook;
   const [solo, setSolo] = useState(false);
   const [busca, setBusca] = useState("");
+  const [porCodigo, setPorCodigo] = useState<string | null>(null);
   const visibles = opcionesVisibles(a, choices, respuestas);
   const ve = visibles ? new Set(visibles) : null;
   const comparacion = control === "numero" ? leerComparacion(a.expresion) : null;
@@ -82,12 +83,19 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
     }
   };
 
+  /** ¿La opción de la cascada ya va con la respuesta en foco? */
+  const asignadaAlFoco = (codigo: string): boolean => {
+    const c = a.cascada;
+    if (!c || !foco) return false;
+    const i = choices.columns.indexOf(c.columna);
+    const celdas = a.opciones.find((o) => o.codigo === codigo)?.filas.map((f) => (i < 0 ? "" : (choices.rows[f]?.[i] ?? "").trim())) ?? [];
+    return celdas.some((v) => (c.forma === "incluye" ? v.split(/\s+/) : [v]).includes(foco));
+  };
+
   const controlDeOpcion = (codigo: string, etiqueta: string) => {
     if (control === "cascada" && a.cascada) {
       const c = a.cascada;
-      const i = choices.columns.indexOf(c.columna);
-      const celdas = a.opciones.find((o) => o.codigo === codigo)?.filas.map((f) => (i < 0 ? "" : (choices.rows[f]?.[i] ?? "").trim())) ?? [];
-      const asignada = !!foco && celdas.some((v) => (c.forma === "incluye" ? v.split(/\s+/) : [v]).includes(foco));
+      const asignada = asignadaAlFoco(codigo);
       return <PulsoSwitch size="sm" ariaLabel={`${etiqueta} aparece con ${etiquetaFoco ?? "la respuesta elegida"}`} checked={asignada} disabled={!editable || !foco}
         onCheckedChange={() => { if (workbook && foco) escribir(marcarCascada(workbook, a.lista, c.columna, c.forma, codigo, foco)); }} />;
     }
@@ -163,6 +171,23 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
         // Con respuestas dadas, una lista vacía es lo que verá el encuestado: se avisa, no es un vacío de la vista.
         : ve.size === 0 ? <p className="xcf-aviso" role="status">Con estas respuestas el encuestado no ve ninguna opción.</p> : null;
   const codigosFijo = filas.map((o) => o.codigo);
+  // Cascada en bloque: las opciones que deja la búsqueda van (o dejan de ir) con la respuesta en foco de una vez.
+  const enBloque = control === "cascada" && editable && !!a.cascada && a.cascada.columna !== "name";
+  const todasAlFoco = enBloque && !!foco && codigosFijo.length > 0 && codigosFijo.every(asignadaAlFoco);
+  const codigosMadre = madre?.respuestas?.map((r) => r.codigo) ?? [];
+  const asignarEnBloque = () => {
+    if (!workbook || !a.cascada || !foco) return;
+    escribir(asignarCascadaEnBloque(workbook, a.lista, a.cascada.columna, a.cascada.forma, codigosFijo, foco, !todasAlFoco));
+  };
+  const asignarPorCodigo = () => {
+    if (!workbook || !a.cascada) return;
+    const r = asignarCascadaPorCodigo(workbook, a.lista, a.cascada.columna, codigosMadre);
+    if (r.asignadas) escribir(r.wb);
+    const opc = (n: number) => (n === 1 ? "1 opción" : `${n} opciones`);
+    setPorCodigo(r.asignadas
+      ? `Se asignaron ${opc(r.asignadas)} por código.${r.sinMadre.length ? ` ${opc(r.sinMadre.length)} sin asignar no empiezan con un código de "${madre?.etiqueta ?? a.cascada.madre}".` : ""}`
+      : r.sinMadre.length ? `Ninguna opción sin asignar empieza con un código de "${madre?.etiqueta ?? a.cascada.madre}".` : "Todas las opciones ya están asignadas.");
+  };
   const todasFijo = control === "fijo" && codigosFijo.length > 0 && codigosFijo.every((c) => ve?.has(c));
 
   return (
@@ -179,7 +204,7 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
           <code className="xfz-expr">{a.expresion}</code>
         </div>
       ) : null}
-      {a.opciones.length > LISTA_LARGA || (control === "fijo" && editable) ? (
+      {a.opciones.length > LISTA_LARGA || (control === "fijo" && editable) || enBloque ? (
         <div className="xfz-herr">
           {a.opciones.length > LISTA_LARGA ? (
             <label className="xcf-busca">
@@ -194,8 +219,24 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
                   : (todasFijo ? `Ocultar las ${codigosFijo.length}` : `Mostrar las ${codigosFijo.length}`)}
             </PulsoButton>
           ) : null}
+          {enBloque && codigosFijo.length ? (
+            <PulsoButton variant="ghost" size="sm" disabled={!foco} onClick={asignarEnBloque}
+              title={foco ? undefined : "Elige primero una respuesta en \"Si responde\""}>
+              {codigosFijo.length === 1
+                ? (todasAlFoco ? "Quitar la opción" : "Asignar la opción")
+                : (todasAlFoco ? `Quitar las ${codigosFijo.length}` : `Asignar las ${codigosFijo.length}`)}
+              {etiquetaFoco ? (todasAlFoco ? ` de ${etiquetaFoco}` : ` a ${etiquetaFoco}`) : ""}
+            </PulsoButton>
+          ) : null}
+          {enBloque && codigosMadre.length ? (
+            <PulsoButton variant="ghost" size="sm" onClick={asignarPorCodigo}
+              title="Asigna cada opción sin asignar a la respuesta cuyo código es el comienzo del suyo (0401 con 04)">
+              Asignar por código
+            </PulsoButton>
+          ) : null}
         </div>
       ) : null}
+      {porCodigo ? <p className="xcf-nota" role="status">{porCodigo}</p> : null}
       {vacio}
       {a.opciones.length ? (
         <>
