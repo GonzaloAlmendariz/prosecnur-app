@@ -40,7 +40,7 @@ export function focoParaPestana(pestana: EditorFormulariosPestanaId, node: Pick<
 
 export type DibujoApariencia =
   | "lista" | "desplegable" | "fila" | "buscador" | "linea" | "lineas" | "fecha" | "mes" | "anio" | "pantalla" | "junta"
-  | "likert" | "cabecera" | "filaSinRotulo" | "numero" | "miles" | "coordenadas" | "mapa";
+  | "likert" | "cabecera" | "filaSinRotulo" | "numero" | "miles" | "coordenadas" | "mapa" | "bateria";
 
 export type OpcionApariencia = {
   /** Token que se escribe en `appearance` ("" = el comportamiento estándar). */
@@ -98,6 +98,8 @@ const APARIENCIAS: Readonly<Record<string, readonly OpcionApariencia[]>> = {
   begin_group: [
     { valor: "", nombre: "Una pregunta por pantalla", detalle: "Avanza de a una", dibujo: "pantalla", reconoce: [] },
     { valor: "field-list", nombre: "Toda la sección junta", detalle: "Todas sus preguntas en una pantalla", dibujo: "junta", reconoce: ["field-list"] },
+    // table-list (D7, 2026-12-06): las preguntas de la sección comparten lista y se ven como una tabla.
+    { valor: "table-list", nombre: "Batería en tabla", detalle: "Preguntas con la misma lista: una fila por pregunta", dibujo: "bateria", reconoce: ["table-list"] },
   ],
 };
 
