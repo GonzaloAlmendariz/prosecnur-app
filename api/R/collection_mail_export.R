@@ -532,7 +532,9 @@ collection_mail_review <- function(sid, template = NULL, campaign_id = NULL, sco
     if (!is.null(counts)) c(sprintf(paste0("Cifras: %d destinatarios en audiencia.csv de %d filas importadas ",
                    "(%d sin correo, %d con correo inválido, %d repetidos; %d filas vacías descartadas)."),
             counts$valid, counts$total, counts$without_email, counts$invalid_email, counts$duplicated,
-            counts$rows_blank_dropped), ""),
+            counts$rows_blank_dropped),
+      if (isTRUE(counts$control > 0L)) sprintf("Grupo de control: %d personas sorteadas quedan fuera de audiencia.csv y no reciben este envío.", as.integer(counts$control)),
+      ""),
     if (!is.null(counts)) c(
       "1. En Mailchimp, abre Audiencia > Importar contactos y sube audiencia.csv.",
       "   Cada columna corresponde a una etiqueta de combinación (First Name = FNAME).",
@@ -658,6 +660,8 @@ collection_mail_export <- function(sid, expected_revision = NULL, campaign_id = 
   columns <- character(0)
   tres <- if (completo) .cmail_trato_resolve(r$store, tpl, r$resolved)
   if (completo) {
+    # El grupo de control no entra a audiencia.csv (collection_mail_reglas.R).
+    r$resolved <- .mreg_resolved_sin_control(sid, campaign, r$store, r$resolved)
     columns <- .cmail_write_audience(file.path(work, "audiencia.csv"), r$store, r$resolved, r$tag_rows, tres)
     entries <- c(entries, "audiencia.csv")
   }

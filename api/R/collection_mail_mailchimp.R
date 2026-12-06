@@ -243,6 +243,8 @@ mailchimp_api_lists <- function(key) {
     index = ti$index, recipients = ti$recipients,
     # Segundo correo de cada persona (correo personal): se archiva con el primero.
     linked = .mc_linked_emails(store),
+    # "Siempre reciben" (collection_mail_reglas.R): ni "Respondió" ni archivo.
+    siempre = .mreg_siempre_claves(store),
     sm_token = if (identical(plataforma, "surveymonkey")) .connections_token_require("surveymonkey", sid),
     kobo = if (identical(plataforma, "kobo")) .mc_kobo_input(sid, kobo),
     mc_key = if (!isTRUE(dry_run) && isTRUE(mc_key)) .connections_token_require("mailchimp", sid)
@@ -336,9 +338,24 @@ mailchimp_api_lists <- function(key) {
   )
   if (isTRUE(input$dry_run)) return(out)
   linked <- input$linked %||% character(0)
+  # Quien "siempre recibe" se marca como que respondió, pero en Mailchimp no se
+  # etiqueta ni se archiva: así le llegan los recordatorios.
+  siempre <- tolower(input$siempre %||% character(0))
+  if (length(siempre)) {
+    tk_siempre <- names(input$index)[input$index %in% siempre]
+    linked <- linked[!(names(linked) %in% tk_siempre)]
+    out$siempre_reciben <- sum(emails %in% siempre)
+    emails <- setdiff(emails, siempre)
+  }
   linked <- unname(linked[names(linked) %in% tk[completed & in_campaign]])
   res <- .mc_tag_and_archive(input, emails, linked, report, activos = activos)
   out[names(res)] <- res
+  # Quien pasó a "Siempre reciben" después de una sincronización conserva la
+  # etiqueta de antes, y los recordatorios la excluyen: se la quita.
+  if (length(siempre)) {
+    out$siempre_desmarcados <- .mreg_untag_emails(input$mc_key, input$list_id,
+                                                  .mc_tag_id(input$mc_key, input$list_id, input$tag), siempre)
+  }
   out
 }
 

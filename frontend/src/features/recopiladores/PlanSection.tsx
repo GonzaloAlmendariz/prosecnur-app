@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 
 import { apiRecopiladoresSeed, type CollectionStatePayload, type CollectionUnit } from "../../api/recopiladores";
@@ -214,8 +214,9 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
   });
   const desfase = avisoDeLaLista(payload?.source_vigente, cargaOrigen.origen);
   const leyendoOrigen = Boolean(plan) && cargaOrigen.estado === "cargando";
-  useEffect(() => { onCargando?.(leyendoOrigen); }, [leyendoOrigen, onCargando]);
-  useEffect(() => () => onCargando?.(false), [onCargando]);
+  // Layout effect: el aviso de carga llega a la barra en el mismo commit, sin un cuadro "listo" intermedio que el QA pueda medir.
+  useLayoutEffect(() => { onCargando?.(leyendoOrigen); }, [leyendoOrigen, onCargando]);
+  useLayoutEffect(() => () => onCargando?.(false), [onCargando]);
 
   // **Todos los hooks van aquí, antes de cualquier `return`.** Un hook bajo la
   // guarda de «sin plan» cambia el número de hooks entre renders cuando el plan

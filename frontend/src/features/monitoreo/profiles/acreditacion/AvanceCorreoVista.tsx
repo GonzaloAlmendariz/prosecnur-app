@@ -10,6 +10,7 @@ import { AvanceCorreoCronologia } from "./AvanceCorreoCronologia";
 import { AvanceCorreoEmbudo } from "./AvanceCorreoEmbudo";
 import { AvanceCorreoEnvios } from "./AvanceCorreoEnvios";
 import { AvanceCorreoInvalidos } from "./AvanceCorreoInvalidos";
+import { AvanceCorreoGrupoControl } from "./AvanceCorreoGrupoControl";
 import { AvanceCorreoPublicos } from "./AvanceCorreoPublicos";
 import { type EstadoCorreo, faseCorreo, marcaReadiness, publicosDeEnvios } from "./avanceCorreoModelo";
 import { paletaDePublicos } from "./paletaPublicos";
@@ -168,6 +169,7 @@ export function AvanceCorreoVista({
             publico={publico}
             onPublico={onPublico}
           />
+          <AvanceCorreoGrupoControl publicos={estado.publicos} paleta={paleta} />
           {envios.length ? (
             <>
               <AvanceCorreoCronologia envios={envios} paleta={paleta} publico={publico} />
