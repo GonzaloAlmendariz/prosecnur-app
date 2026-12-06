@@ -118,6 +118,16 @@ export function expresionCascada(c: LecturaCascada): string {
   return [base, ...c.siempre.map((s) => `name = '${s}'`)].join(" or ");
 }
 
+/**
+ * Permite que una opción de la cascada vaya con varias respuestas de la madre (B6, 2026-12-06): `col = ${madre}` pasa a
+ * `selected(col, ${madre})`. Las celdas con un código siguen valiendo; desde ahí cada celda puede listar varios
+ * separados por espacio.
+ */
+export function permitirVariasRespuestas(wb: XlsformEditorWorkbook, fila: number, c: LecturaCascada): XlsformEditorWorkbook {
+  if (c.forma !== "igual") return wb;
+  return conExpresion(wb, fila, expresionCascada({ ...c, forma: "incluye" }));
+}
+
 /** Hace fija (o deja de hacer fija) una opción de la cascada: aparece siempre, responda lo que responda. */
 export function alternarFijaCascada(wb: XlsformEditorWorkbook, fila: number, c: LecturaCascada, codigo: string): XlsformEditorWorkbook {
   const siempre = c.siempre.includes(codigo) ? c.siempre.filter((s) => s !== codigo) : [...c.siempre, codigo];

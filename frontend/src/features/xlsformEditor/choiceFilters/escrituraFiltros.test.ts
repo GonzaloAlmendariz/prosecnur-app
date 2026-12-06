@@ -11,6 +11,7 @@ import {
   intentoCompleto,
   leerEmpieza,
   leerNoMarcado,
+  permitirVariasRespuestas,
   marcarCascada,
   marcarFijo,
   reemplazarCodigos,
@@ -134,5 +135,17 @@ describe("filtros sin las ya marcadas y por inicio del código (B8)", () => {
     expect(leerNoMarcado("not(selected(${dep}, name))")).toBe("dep");
     expect(formaDe({ tipo: "expresion", cascada: null, expresion: "starts-with(name, ${dep})" } as never)).toBe("empieza");
     expect(intentoCompleto({ forma: "noMarcado", madre: "" })).toBe(false);
+  });
+});
+
+describe("una opción con varias respuestas de la madre (B6)", () => {
+  it("pasa de igual a incluye y deja marcar dos respuestas en la misma opción", () => {
+    const c = leerCascada("province = ${Province}")!;
+    expect(c.forma).toBe("igual");
+    const conVarias = permitirVariasRespuestas(wb, 1, c);
+    expect(filtro(conVarias, 1)).toBe("selected(province, ${Province})");
+    const otra = marcarCascada(conVarias, "dist", "province", "incluye", "MIR", "CAL");
+    expect(celda(otra, "dist", "MIR", "province")).toBe("LIM CAL");
+    expect(permitirVariasRespuestas(wb, 1, { ...c, forma: "incluye" })).toBe(wb);
   });
 });

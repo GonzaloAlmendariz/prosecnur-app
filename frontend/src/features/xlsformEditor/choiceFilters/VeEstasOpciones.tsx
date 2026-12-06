@@ -13,7 +13,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PiezasLectura } from "../kit/CuerpoPanelMarca";
-import { alternarFijaCascada, asignarCascadaEnBloque, asignarCascadaPorCodigo, fijarNumeroOpcion, leerComparacion, marcarCascada, marcarFijo } from "./escrituraFiltros";
+import { alternarFijaCascada, asignarCascadaEnBloque, asignarCascadaPorCodigo, fijarNumeroOpcion, leerComparacion, marcarCascada, marcarFijo, permitirVariasRespuestas } from "./escrituraFiltros";
 import type { FraseFiltro } from "./fraseFiltro";
 import { opcionesVisibles, type AnalisisFiltro, type Entrada, type Respuestas } from "./modeloFiltros";
 import { algunaRespuesta, controlDe, notaCascada, numeroDeOpcion, ROTULO_NUMERO } from "./modeloZona";
@@ -232,6 +232,12 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
             <PulsoButton variant="ghost" size="sm" onClick={asignarPorCodigo}
               title="Asigna cada opción sin asignar a la respuesta cuyo código es el comienzo del suyo (0401 con 04)">
               Asignar por código
+            </PulsoButton>
+          ) : null}
+          {enBloque && workbook && a.cascada?.forma === "igual" ? (
+            <PulsoButton variant="ghost" size="sm" onClick={() => escribir(permitirVariasRespuestas(workbook, a.fila, a.cascada!))}
+              title="Cambia el filtro para que una opción pueda ir con más de una respuesta">
+              Varias respuestas por opción
             </PulsoButton>
           ) : null}
         </div>
