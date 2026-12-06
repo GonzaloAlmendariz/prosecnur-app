@@ -633,6 +633,22 @@ const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
     },
   },
   uuid: { descripcion: "Un código único para cada encuesta.", ejemplo: { calculo: () => ({ k: "uuid" }) } },
+  parte: {
+    descripcion: "Unos caracteres de un texto, contados desde el primero: del 1 al 3 son los tres primeros.",
+    ejemplo: { calculo: (ctx) => { const p = una(ctx, ["text"]); return p ? { k: "parte", a: crearPregunta(p), lo: num(1), hi: num(3) } : null; } },
+  },
+  fechaHora: {
+    descripcion: "Convierte un número de días contados desde el 1 de enero de 1970 en una fecha con su hora: 20454 es el 1 de enero de 2026.",
+    ejemplo: { calculo: () => ({ k: "fechaHora", a: num(20454) }) },
+  },
+  fechaHoraComo: {
+    descripcion: "Escribe una fecha con su hora en el formato elegido, por ejemplo día/mes/año y hora.",
+    ejemplo: { calculo: () => ({ k: "fechaHoraComo", a: { k: "ahora" }, ff: "%d/%m/%Y %H:%M" }) },
+  },
+  unica: {
+    descripcion: "La respuesta de esta vuelta no puede repetirse en otra vuelta de la misma repetición, por ejemplo un solo jefe de hogar o nombres distintos.",
+    ejemplo: { restriccion: (ctx) => (ctx.actual.repeticion ? { k: "unica" } : null) },
+  },
   tabla: {
     descripcion: "Busca un dato en una tabla externa (archivo CSV) a partir de una clave.",
     ejemplo: {

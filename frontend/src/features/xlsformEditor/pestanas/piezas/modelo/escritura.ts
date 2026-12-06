@@ -224,6 +224,18 @@ class Escritor {
       case "edad": return `int((today() - date(${this.ref(n.pf)})) div 365.25)`;
       case "unir": return `concat(${x(n.a)}, ${x(n.b)})`;
       case "largo": return `string-length(${x(n.a)})`;
+      // XLSForm cuenta desde 0 y el final no entra: "del 1 al 3" es substr(t, 0, 3).
+      case "parte": {
+        const desde = n.lo?.k === "num" && typeof n.lo.v === "number" && Number.isFinite(n.lo.v) ? String(n.lo.v - 1) : `${x(n.lo)} - 1`;
+        return `substr(${x(n.a)}, ${desde}, ${x(n.hi)})`;
+      }
+      case "fechaHora": return `date-time(${x(n.a)})`;
+      case "fechaHoraComo": return `format-date-time(${x(n.a)}, ${this.literal(n.ff)})`;
+      // La respuesta aparece una sola vez entre todas las vueltas: la vuelta actual es la única que la tiene.
+      case "unica": {
+        const rep = this.ctx.actual.repeticion;
+        return `count(${this.rutaRepeticion(rep)}[${this.eleccion(rep ? this.ctx.actual.nombre : null)} = current()]) = 1`;
+      }
     }
   }
 
