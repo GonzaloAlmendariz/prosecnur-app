@@ -19,14 +19,14 @@ export function itemsCompartirMenu(d: DisponibilidadCompartir): ItemCompartirMen
     {
       clave: "plan-portatil",
       panel: PANEL_PLAN_PORTATIL,
-      etiqueta: "Plan portátil…",
+      etiqueta: "Plan portátil",
       detalle: d.planPortatil.habilitado ? "Exportar el plan o aplicarlo desde otro proyecto" : d.planPortatil.motivo,
       habilitado: d.planPortatil.habilitado,
     },
     {
       clave: "secciones-json",
       panel: PANEL_SECCIONES_JSON,
-      etiqueta: "Exportar o importar secciones…",
+      etiqueta: "Exportar o importar secciones",
       detalle: d.seccionesJson.habilitado ? "Archivo JSON con las partes del plan elegidas" : d.seccionesJson.motivo,
       habilitado: d.seccionesJson.habilitado,
     },
