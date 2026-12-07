@@ -278,7 +278,7 @@ class Lector {
         if (esLlamada(a[0], "today", 0) && d !== null && Number.isInteger(d) && d >= 0) return { k: "haceDias", n: d };
         // `today() - ${fecha}` (el cálculo guiado de días): los días entre esa fecha y hoy.
         const fd = nombreRef(a[1]);
-        if (esLlamada(a[0], "today", 0) && fd) return { k: "dias", a: { k: "preg", id: fd }, b: { k: "hoy" } };
+        if (esLlamada(a[0], "today", 0) && fd && this.esFecha(fd)) return { k: "dias", a: { k: "preg", id: fd }, b: { k: "hoy" } };
         return this.arit(e);
       }
       case "*": case "mod": return n === 2 ? this.arit(e) : no();
@@ -302,7 +302,7 @@ class Lector {
           // Con `date()` (los bloques) o sin él (el cálculo guiado).
           if (esLlamada(r, "-", 2) && esLlamada(r.args[0], "today", 0) && (esLlamada(r.args[1], "date", 1) || nombreRef(r.args[1]))) {
             const pf = esLlamada(r.args[1], "date", 1) ? nombreRef(r.args[1].args[0]) : nombreRef(r.args[1]);
-            if (pf) return { k: "edad", pf };
+            if (pf && (esLlamada(r.args[1], "date", 1) || this.esFecha(pf))) return { k: "edad", pf };
           }
         }
         return { k: "entero", a: v(x) };
@@ -430,6 +430,12 @@ class Lector {
   }
 
   /** `((suma de equivalencias) div (cuántas cuentan))`. */
+  /** Pregunta de fecha (sin hora o con ella): solo entonces `today() - ${x}` son días. */
+  private esFecha(nombre: string): boolean {
+    const t = preguntaDe(this.ctx, nombre)?.tipo;
+    return t === "date" || t === "datetime";
+  }
+
   /** `if(int(X * k) = 0, A, if(int(X * k) = 1, B, C))` con el mismo X y k = cantidad de valores: uno al azar. */
   private sorteo(e: Expr): Nodo | null {
     const conds: Expr[] = [];

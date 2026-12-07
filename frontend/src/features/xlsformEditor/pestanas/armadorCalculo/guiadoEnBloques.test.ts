@@ -72,3 +72,10 @@ describe("cada tarjeta del cálculo guiado se abre con bloques", () => {
     expect(rep("posicion")).toBe("vuelta");
   });
 });
+
+describe("una resta con hoy solo es días si la pregunta es una fecha", () => {
+  it("hoy menos un número queda como operación", () => {
+    expect(deXlsform("today() - ${hombres}", C)?.k).not.toBe("dias");
+    expect(deXlsform("int((today() - ${hombres}) div 365.25)", C)?.k).not.toBe("edad");
+  });
+});
