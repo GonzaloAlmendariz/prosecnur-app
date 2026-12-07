@@ -231,10 +231,10 @@ prune_cache <- function(directory, expected_names) {
 # CRAN clásicos usaban `MD5sum`. Se acepta cualquiera de los dos campos con
 # forma de MD5 y se falla cerrado si ninguno existe: sin checksum autoritativo
 # no se acepta ni caché ni descarga.
-expected_binary_md5 <- function(package) {
+expected_binary_md5 <- function(package, index = db) {
   for (field in c("MD5sum", "Hash")) {
-    if (!field %in% colnames(db)) next
-    candidate <- as.character(db[package, field])
+    if (!field %in% colnames(index)) next
+    candidate <- as.character(index[package, field])
     if (!is.na(candidate) && grepl("^[0-9A-Fa-f]{32}$", candidate)) {
       return(tolower(candidate))
     }
@@ -247,35 +247,138 @@ expected_binary_md5 <- function(package) {
   )
 }
 
+# La plataforma que declara cada binario tiene que ser la de la arquitectura
+# del bundle. R >= 4.6 (utils:::.is.built.compatible) compara el campo Built de
+# la copia del DESCRIPTION guardada en Meta/package.rds y rechaza la
+# instalación si no coincide. El snapshot de Posit sirvió para arm64 rsvg 2.7.0
+# y sodium 1.4.0 con .so arm64 pero Built de x86_64 y la app no arrancaba en
+# Macs con R 4.6 (Prosecnur 0.11.2). Se revisan las dos copias del campo; el
+# Built$Platform de package.rds no se mira porque R no lo usa. Los paquetes sin
+# código compilado declaran plataforma vacía y valen para cualquier
+# arquitectura.
+expected_platform_prefix <- if (identical(arch, "arm64")) "aarch64-apple-darwin" else "x86_64-apple-darwin"
+
+binary_platforms <- function(path, package) {
+  exdir <- tempfile("prosecnur-built-")
+  on.exit(unlink(exdir, recursive = TRUE, force = TRUE), add = TRUE)
+  members <- paste0(package, c("/DESCRIPTION", "/Meta/package.rds"))
+  status <- suppressWarnings(tryCatch(
+    utils::untar(path, files = members, exdir = exdir),
+    error = function(e) 1L
+  ))
+  desc_path <- file.path(exdir, members[[1]])
+  meta_path <- file.path(exdir, members[[2]])
+  if (!identical(as.integer(status), 0L) || !file.exists(desc_path) || !file.exists(meta_path)) {
+    stop("No se pudo leer DESCRIPTION y Meta/package.rds dentro de ", basename(path), ".", call. = FALSE)
+  }
+  built <- read.dcf(desc_path, fields = "Built")[1, "Built"]
+  if (is.na(built) || !nzchar(built)) stop(basename(path), " no declara el campo Built.", call. = FALSE)
+  platform_of <- function(value) {
+    parts <- trimws(strsplit(value, ";", fixed = TRUE)[[1]])
+    if (length(parts) >= 2) parts[[2]] else ""
+  }
+  meta_built <- readRDS(meta_path)$DESCRIPTION[["Built"]]
+  if (is.null(meta_built) || is.na(meta_built) || !nzchar(meta_built)) {
+    stop(basename(path), " no declara Built en Meta/package.rds.", call. = FALSE)
+  }
+  c(description = platform_of(built), package_rds = platform_of(meta_built))
+}
+
+platform_matches_arch <- function(platform) {
+  !nzchar(platform) || startsWith(platform, expected_platform_prefix)
+}
+
+# Excepciones fijadas en el repo para binarios que el snapshot sirve con la
+# plataforma equivocada: URL exacta y MD5 escritos en el commit, nunca un índice
+# vivo (ADR 0059). Si la URL deja de servir ese archivo, el build falla.
+read_binary_overrides <- function() {
+  overrides_path <- file.path(getwd(), "packaging", "macos", "binary-overrides.csv")
+  empty <- data.frame(
+    package = character(), version = character(), arch = character(),
+    url = character(), binary_md5 = character(), stringsAsFactors = FALSE
+  )
+  if (!file.exists(overrides_path)) return(empty)
+  overrides <- utils::read.csv(overrides_path, colClasses = "character", stringsAsFactors = FALSE)
+  fields <- names(empty)
+  if (!all(fields %in% names(overrides)) || anyNA(overrides[fields]) ||
+      any(!grepl("^[0-9a-f]{32}$", overrides$binary_md5)) ||
+      any(!overrides$arch %in% c("arm64", "x86_64")) ||
+      any(!grepl("^(https|file)://", overrides$url)) ||
+      anyDuplicated(overrides[c("package", "arch")])) {
+    stop("packaging/macos/binary-overrides.csv no cumple su contrato.", call. = FALSE)
+  }
+  overrides[overrides$arch == arch, fields, drop = FALSE]
+}
+binary_overrides <- read_binary_overrides()
+stale_overrides <- binary_overrides$package[!vapply(
+  seq_len(nrow(binary_overrides)),
+  function(i) {
+    package <- binary_overrides$package[[i]]
+    package %in% packages && identical(lock$packages[[package]]$version, binary_overrides$version[[i]])
+  },
+  logical(1)
+)]
+if (length(stale_overrides)) {
+  stop(
+    "binary-overrides.csv fija versiones que ya no están en el lock: ",
+    paste(stale_overrides, collapse = ", "),
+    call. = FALSE
+  )
+}
+
 claim_cache(out_dir)
 prune_cache(out_dir, expected_files)
 cat("[Prosecnur] Paquetes mac (", arch, ") a descargar: ", length(packages), "\n", sep = "")
 binary_md5 <- setNames(character(length(packages)), packages)
+binary_platform <- setNames(character(length(packages)), packages)
+binary_origin <- setNames(character(length(packages)), packages)
 for (pkg in packages) {
   version <- lock$packages[[pkg]]$version
   file <- sprintf("%s_%s.tgz", pkg, version)
   dest <- file.path(out_dir, file)
-  expected_md5 <- expected_binary_md5(pkg)
+  override <- binary_overrides[binary_overrides$package == pkg, , drop = FALSE]
+  if (nrow(override)) {
+    url <- override$url[[1]]
+    expected_md5 <- override$binary_md5[[1]]
+    origin <- "override"
+  } else {
+    url <- paste0(contrib, "/", file)
+    expected_md5 <- expected_binary_md5(pkg)
+    origin <- "snapshot"
+  }
   if (dir.exists(dest)) unlink(dest, recursive = TRUE, force = TRUE)
   if (file.exists(dest) && file.info(dest)$size > 0) {
     actual_md5 <- unname(tools::md5sum(dest))
     if (identical(actual_md5, expected_md5)) {
       cat("[cache] ", file, "\n", sep = "")
-      binary_md5[[pkg]] <- actual_md5
-      next
+    } else {
+      unlink(dest, force = TRUE)
     }
-    unlink(dest, force = TRUE)
   }
-  url <- paste0(contrib, "/", file)
-  cat("[download] ", url, "\n", sep = "")
-  utils::download.file(url, dest, mode = "wb", quiet = TRUE)
-  if (!file.exists(dest) || file.info(dest)$size <= 0) stop("Descarga vacía: ", url, call. = FALSE)
-  actual_md5 <- unname(tools::md5sum(dest))
-  if (!identical(actual_md5, expected_md5)) {
+  if (!file.exists(dest)) {
+    cat("[download] ", url, "\n", sep = "")
+    utils::download.file(url, dest, mode = "wb", quiet = TRUE)
+    if (!file.exists(dest) || file.info(dest)$size <= 0) stop("Descarga vacía: ", url, call. = FALSE)
+    actual_md5 <- unname(tools::md5sum(dest))
+    if (!identical(actual_md5, expected_md5)) {
+      unlink(dest, force = TRUE)
+      stop("Checksum binario inválido para ", file, ".", call. = FALSE)
+    }
+  }
+  platforms <- binary_platforms(dest, pkg)
+  if (!all(vapply(platforms, platform_matches_arch, logical(1)))) {
     unlink(dest, force = TRUE)
-    stop("Checksum binario inválido para ", file, ".", call. = FALSE)
+    stop(
+      file, " (", origin, ") declara plataforma ",
+      paste(sprintf("%s=%s", names(platforms), platforms), collapse = ", "),
+      " y el bundle es ", arch, ". R >= 4.6 lo rechazaría al instalar. ",
+      "Fija un binario correcto en packaging/macos/binary-overrides.csv.",
+      call. = FALSE
+    )
   }
   binary_md5[[pkg]] <- actual_md5
+  binary_platform[[pkg]] <- platforms[["description"]]
+  binary_origin[[pkg]] <- origin
 }
 
 manifest <- data.frame(
@@ -289,6 +392,8 @@ manifest <- data.frame(
     vapply(lock$packages[packages], `[[`, character(1), "version")
   ),
   arch = arch,
+  built_platform = unname(binary_platform[packages]),
+  origin = unname(binary_origin[packages]),
   stringsAsFactors = FALSE
 )
 utils::write.csv(manifest, file.path(out_dir, "manifest.csv"), row.names = FALSE)

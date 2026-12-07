@@ -1,0 +1,6 @@
+"package","version","arch","url","binary_md5"
+"rsvg","2.7.0","arm64","https://cloud.r-project.org/bin/macosx/big-sur-arm64/contrib/4.5/rsvg_2.7.0.tgz","6f249485ebef4e76e57262449e4ac646"
+"sodium","1.4.0","arm64","https://cloud.r-project.org/bin/macosx/big-sur-arm64/contrib/4.5/sodium_1.4.0.tgz","c7bda758ef6c410733b5a9dbdb06030d"
+"profvis","0.4.0","x86_64","https://cloud.r-project.org/bin/macosx/big-sur-x86_64/contrib/4.5/profvis_0.4.0.tgz","54323015c0606376b7e2b1ca87af0223"
+"rsvg","2.7.0","x86_64","https://cloud.r-project.org/bin/macosx/big-sur-x86_64/contrib/4.5/rsvg_2.7.0.tgz","44d84bd71b7e3ee84180f5d2593d9bc0"
+"sodium","1.4.0","x86_64","https://cloud.r-project.org/bin/macosx/big-sur-x86_64/contrib/4.5/sodium_1.4.0.tgz","d38347f08f9c18506a1ecf02410d6dd8"

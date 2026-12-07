@@ -76,6 +76,39 @@ if (length(invalid_md5)) {
   )
 }
 
+# R >= 4.6 rechaza un binario cuyo campo Built (la copia guardada en
+# Meta/package.rds, que es la que compara utils:::.is.built.compatible)
+# declara otra plataforma, y corta install.packages() a mitad con un mensaje
+# que no dice qué paquete ni por qué. Se revisa antes de instalar nada.
+built_platform <- function(path) {
+  package <- sub("_.*$", "", basename(path))
+  member <- paste0(package, "/Meta/package.rds")
+  exdir <- tempfile("prosecnur-built-")
+  on.exit(unlink(exdir, recursive = TRUE, force = TRUE), add = TRUE)
+  status <- suppressWarnings(tryCatch(
+    utils::untar(path, files = member, exdir = exdir),
+    error = function(e) 1L
+  ))
+  rds_path <- file.path(exdir, member)
+  if (!identical(as.integer(status), 0L) || !file.exists(rds_path)) return(NA_character_)
+  built <- tryCatch(readRDS(rds_path)$DESCRIPTION[["Built"]], error = function(e) NULL)
+  if (is.null(built) || is.na(built)) return(NA_character_)
+  parts <- trimws(strsplit(built, ";", fixed = TRUE)[[1]])
+  if (length(parts) >= 2) parts[[2]] else ""
+}
+expected_platform_prefix <- paste0(R.version$arch, "-apple-darwin")
+platforms <- vapply(file.path(package_dir, expected_files), built_platform, character(1))
+foreign <- expected_files[is.na(platforms) | (nzchar(platforms) & !startsWith(platforms, expected_platform_prefix))]
+if (length(foreign)) {
+  stop(
+    "El campo Built de estos paquetes declara una plataforma distinta de la de este R (",
+    R.version$arch, "), y R los rechazaría al instalar: ",
+    paste(sprintf("%s (%s)", foreign, platforms[match(foreign, expected_files)]), collapse = ", "),
+    ".",
+    call. = FALSE
+  )
+}
+
 cat("[Prosecnur] Libreria R offline: ", library_dir, "\n", sep = "")
 cat("[Prosecnur] Instalando ", length(tgz_files), " paquetes mac desde bundle local...\n", sep = "")
 utils::install.packages(tgz_files, repos = NULL, type = "mac.binary", lib = library_dir)
