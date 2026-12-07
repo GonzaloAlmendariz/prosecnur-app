@@ -465,3 +465,6 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
   display: grid;
   gap: 6px;
 }
+
+/* "sin límite" entra entero en el campo de días de la regla de fecha. */
+.xfh-restriccion .xfh-dias { width: 96px; }
