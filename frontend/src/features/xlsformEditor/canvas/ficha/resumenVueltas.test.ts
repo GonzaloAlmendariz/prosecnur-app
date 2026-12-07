@@ -20,6 +20,23 @@ const estructura = parseBuilderStructure({
 });
 
 describe("resumen de vueltas", () => {
+  it("un listado filtrado (solo las filas que cumplen) se nombra por el listado, no por el cálculo de filas", () => {
+    const filtrada = parseBuilderStructure({
+      columns: ["type", "name", "label", "calculation", "repeat_count"],
+      rows: [
+        ["begin_repeat", "personas", "Personas del hogar", "", ""],
+        ["integer", "edad", "Edad", "", ""],
+        ["calculate", "por_fila", "", "if(${edad} >= 18, position(..), '')", ""],
+        ["end_repeat", "personas", "", "", ""],
+        ["calculate", "por_filas", "", "normalize-space(join(' ', ${por_fila}))", ""],
+        ["begin_repeat", "por", "Preguntas por persona", "", "count-selected(${por_filas})"],
+        ["text", "y", "Y", "", ""],
+        ["end_repeat", "por", "", "", ""],
+      ],
+    });
+    expect(resumenDeVueltas("count-selected(${por_filas})", filtrada)).toBe(`por cada fila de "Personas del hogar" que cumple una condición`);
+  });
+
   it("dice cada forma de contar", () => {
     expect(resumenDeVueltas("", estructura)).toBe("");
     expect(resumenDeVueltas("1", estructura)).toBe("1 vez");

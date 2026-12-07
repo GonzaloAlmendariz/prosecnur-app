@@ -18,16 +18,29 @@ import { escribirVueltaPorLista } from "./modeloVueltaPorLista";
 import { BloqueFicha, CampoTexto } from "./piezasFicha";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
+import { getCell } from "../../parsing/sheetUtils";
+import type { XlsformEditorWorkbook } from "../../types";
 
 export function FichaSeccion({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, scope, avisos, acciones, catalogs } = datos;
-  const [repiteAbierta, setRepiteAbierta] = useState(false);
+  // En una repetición, cuántas veces se repite es lo primero que se decide: la fila nace abierta (2026-12-07).
+  const [repiteAbierta, setRepiteAbierta] = useState(node.kind === "repeat");
   const esRep = node.kind === "repeat";
   const { preguntas, notas } = contenidoDeBloque(structure, node.rowIndex);
   const posicion = [plural(preguntas, "pregunta", "preguntas"), notas ? plural(notas, "nota", "notas") : ""].filter(Boolean).join(" y ");
   const titulo = (node.label ?? "").trim();
   const tecnico = !titulo || titulo === node.name;
   const cuenta = (node.repeat_count ?? "").trim();
+  // Traer datos o filtrar el listado escribe cálculos antes de la repetición y corre su fila: la ficha sigue a la
+  // misma repetición por su código, en vez de quedarse en la fila de antes (que pasa a ser otra pieza).
+  const conLaMisma = (mutar: (draft: XlsformEditorWorkbook) => void) => {
+    let nueva = -1;
+    acciones.editarFormulario((draft) => {
+      mutar(draft);
+      nueva = draft.survey.rows.findIndex((_, i) => /^begin[_ ](repeat|group)$/.test(getCell(draft.survey, i, "type").trim()) && getCell(draft.survey, i, "name").trim() === node.name);
+    });
+    if (nueva >= 0 && nueva !== node.rowIndex) acciones.seleccionarFila(nueva);
+  };
   return (
     <>
       <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
@@ -77,14 +90,14 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
                     onCambio={(v) => acciones.campo("repeat_count", v)}
                     onCalculosDeVuelta={(pregunta) => {
                       const existentes = calculosDeVuelta(structure, node.rowIndex);
-                      acciones.editarFormulario((draft) => { escribirCalculosDeVuelta(draft, node.rowIndex, node.name, pregunta, existentes); });
+                      conLaMisma((draft) => { escribirCalculosDeVuelta(draft, node.rowIndex, node.name, pregunta, existentes); });
                     }}
                     catalogs={catalogs}
-                    onListado={(listado, filtro) => acciones.editarFormulario((draft) => { escribirListado(draft, structure, node.rowIndex, node.name, listado, filtro); })}
-                    onDatoDeVuelta={(listado, pregunta) => acciones.editarFormulario((draft) => { crearDatoDeVuelta(draft, node.rowIndex, node.name, listado, pregunta); })}
+                    onListado={(listado, filtro) => conLaMisma((draft) => { escribirListado(draft, structure, node.rowIndex, node.name, listado, filtro); })}
+                    onDatoDeVuelta={(listado, pregunta) => conLaMisma((draft) => { crearDatoDeVuelta(draft, node.rowIndex, node.name, listado, pregunta); })}
                     onVueltaPorLista={(lista) => {
                       const catalogo = catalogs.find((c) => c.listName === lista);
-                      if (catalogo) acciones.editarFormulario((draft) => { escribirVueltaPorLista(draft, node.rowIndex, node.name, catalogo); });
+                      if (catalogo) conLaMisma((draft) => { escribirVueltaPorLista(draft, node.rowIndex, node.name, catalogo); });
                     }}
                   />
                   <div className="xfh-det__pie"><button type="button" className="xfh-boton" onClick={acciones.alternarRepeticion}>Volver a sección simple</button></div>
