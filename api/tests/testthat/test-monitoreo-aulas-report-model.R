@@ -116,3 +116,42 @@ test_that("las aulas aplicadas viajan; las del plan ya no: Gonzalo cerró la pre
   expect_equal(m$total$aulas_aplicadas, 2)
   expect_null(m$total$aulas_del_plan)
 })
+
+test_that("el avance sale de lo cubierto de la cuota, no de las efectivas a secas", {
+  # FAC1 se pasa de su cuota (60 de 40) y FAC2 se queda corta (2 de 10). Las
+  # efectivas sobre la muestra dan 62 / 50 = 124 %, y el faltante, sumado celda a
+  # celda, dice que faltan 8: dos cifras para la misma pregunta. El avance es lo
+  # cubierto (50 menos 8 que faltan = 42), igual que el faltante.
+  plan <- list(.marm_aula("A1", "FAC1", "CH 1"), .marm_aula("B1", "FAC2", "CH 2"))
+  m <- build_monitoreo_aulas_report_model(.marm_snap(c(rep("A1", 60), rep("B1", 2))),
+                                          .marm_cfg(plan))
+  expect_equal(m$total$conseguidas, 62)
+  expect_equal(m$total$cubierto, 42)
+  expect_equal(m$total$avance, 42 / 50)
+  expect_lt(m$total$avance, 1)
+
+  g <- m$general
+  ind <- names(g)[[1L]]
+  fila <- function(r, col = "Total") g[[col]][[which(g[[ind]] == r)]]
+  expect_equal(fila("Efectivas"), 62)
+  expect_equal(fila("Efectivas dentro de la cuota"), 42)
+  expect_equal(fila("Avance muestra"), 42 / 50)
+  expect_equal(fila("Faltantes para la muestra"), 8)
+  # La fila nueva va debajo de "Efectivas", que es lo que explica la diferencia.
+  expect_equal(which(g[[ind]] == "Efectivas dentro de la cuota"),
+               which(g[[ind]] == "Efectivas") + 1L)
+})
+
+test_that(".marp_general_en_cuota deja la tabla como vino cuando no tiene lo que necesita", {
+  g <- data.frame(Indicador = c("Efectivas", "Muestra"), Total = c(10, 20), stringsAsFactors = FALSE)
+  expect_identical(.marp_general_en_cuota(g), g)
+  expect_null(.marp_general_en_cuota(NULL))
+})
+
+test_that(".marp_cubierto no pasa de la cuota ni afirma sin faltante", {
+  expect_equal(.marp_cubierto(2500, 618), 1882)
+  expect_equal(.marp_cubierto(100, 0), 100)
+  expect_equal(.marp_cubierto(100, 130), 0)
+  expect_true(is.na(.marp_cubierto(100, NA)))
+  expect_true(is.na(.marp_cubierto(NA, 5)))
+})

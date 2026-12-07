@@ -153,7 +153,7 @@ build_monitoreo_aulas_report_model <- function(snapshot, cfg, include_targets = 
     # aprobó del libro. Se pide a la MISMA función que la escribe allí; el PDF
     # decide qué filas muestra, no cómo se calculan.
     general = tryCatch(
-      .calag_tabla_general(facultades, list(
+      .marp_general_en_cuota(.calag_tabla_general(facultades, list(
         aplicadas = suma_o_raya("Aulas aplicadas"),
         # PLANIFICADAS son los TITULARES, no las filas del plan: el plan lleva
         # dentro el banco de reservas, y contarlo entero publicaba «56 aulas
@@ -163,13 +163,21 @@ build_monitoreo_aulas_report_model <- function(snapshot, cfg, include_targets = 
         planificadas = sum(vapply(plan, function(u) {
           identical(.cai_txt(u$sample_role), "titular")
         }, logical(1)))
-      )),
+      ))),
       error = function(e) NULL
     ),
     total = list(
       muestra = muestra,
       conseguidas = conseguidas,
-      avance = if (muestra > 0) conseguidas / muestra else NA_real_,
+      # Lo cubierto de la cuota, que es de donde sale el avance: lo mismo que el
+      # faltante, no las efectivas a secas (ver `monitoreo_aulas_report_cubierto.R`).
+      cubierto = .marp_cubierto(muestra, suma("Faltantes muestra")),
+      avance = if (muestra > 0 && is.finite(.marp_cubierto(muestra, suma("Faltantes muestra")))) {
+        .marp_cubierto(muestra, suma("Faltantes muestra")) / muestra
+      } else NA_real_,
+      cubierto_sobremuestra = if (sobremuestra > 0) {
+        .marp_cubierto(sobremuestra, suma("Faltantes sobremuestra"))
+      } else NA_real_,
       # Los faltantes se SUMAN por facultad y no se netean: pasarse en una no
       # cubre lo que falta en otra (ADR 0079). Un neto siempre sale más
       # favorable y es el número que un cliente citaría.

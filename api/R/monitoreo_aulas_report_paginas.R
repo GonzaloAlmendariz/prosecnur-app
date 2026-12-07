@@ -101,7 +101,8 @@
                        w = w - 2 * pad, fontsize = ty$eyebrow, col = tok$faint)
   grid::grid.text(.marp_pct(t$avance), x = x + pad, y = y + 0.074, just = c("left", "bottom"),
                   gp = grid::gpar(col = tok$navy, fontsize = 34, fontface = "bold"))
-  grid::grid.text(sprintf("%s de %s", .marp_personas(t$conseguidas), .marp_personas(t$muestra)),
+  grid::grid.text(sprintf("%s de %s", .marp_personas(t$cubierto %||% t$conseguidas),
+                          .marp_personas(t$muestra)),
                   x = x + w - pad, y = y + 0.082, just = c("right", "bottom"),
                   gp = grid::gpar(col = tok$soft, fontsize = ty$body))
   pulso_pdf_medidor(x + pad, y + 0.046, w - 2 * pad, 0.014, .marp_num(t$avance, 0),
@@ -109,7 +110,8 @@
   sm <- .marp_num(t$sobremuestra, NA_real_)
   if (is.finite(sm) && sm > 0) {
     grid::grid.text(
-      sprintf("Sobremuestra: %s de %s", .marp_pct(.marp_num(t$conseguidas, 0) / sm),
+      sprintf("Sobremuestra: %s de %s",
+              .marp_pct(.marp_num(t$cubierto_sobremuestra %||% t$conseguidas, 0) / sm),
               .marp_personas(sm)),
       x = x + pad, y = y + 0.020, just = c("left", "bottom"),
       gp = grid::gpar(col = tok$faint, fontsize = ty$caption))
@@ -130,11 +132,17 @@
     if (!length(i)) return(NA_real_)
     suppressWarnings(as.numeric(general[[col]][[i[[1L]]]]))
   }
+  # El numerador es lo cubierto de la cuota de cada sexo, no las efectivas a
+  # secas: es lo único que da el mismo avance que el faltante de la tabla.
+  cubierto <- function(col) {
+    v <- fila("Efectivas dentro de la cuota", col)
+    if (is.finite(v)) v else fila("Efectivas", col)
+  }
   datos <- list(
     list(rotulo = "Hombres", color = tok$sexo_h, avance = fila("Avance muestra", "Hombres"),
-         ef = fila("Efectivas", "Hombres"), meta = fila("Muestra", "Hombres")),
+         ef = cubierto("Hombres"), meta = fila("Muestra", "Hombres")),
     list(rotulo = "Mujeres", color = tok$sexo_m, avance = fila("Avance muestra", "Mujeres"),
-         ef = fila("Efectivas", "Mujeres"), meta = fila("Muestra", "Mujeres"))
+         ef = cubierto("Mujeres"), meta = fila("Muestra", "Mujeres"))
   )
   if (!any(vapply(datos, function(d) is.finite(d$avance), logical(1)))) return(invisible(NULL))
 
@@ -342,7 +350,7 @@
     meta <- suppressWarnings(as.numeric(p$meta))
     avance <- if (length(meta) && is.finite(meta) && meta > 0) conseguidas / meta else NA_real_
 
-    nombre <- .form_pdf_clean_text(p$facultad)
+    nombre <- .form_pdf_clean_text(monitoreo_aulas_facultad_corta(p$facultad))
     tope <- pulso_pdf_chars(w, factor = 112)
     if (nchar(nombre) > tope) nombre <- paste0(substr(nombre, 1L, tope - 3L), "...")
     grid::grid.text(nombre, x = px, y = py + h + 0.034, just = c("left", "bottom"),
@@ -399,7 +407,7 @@
   facultades <- facultades[order(-ifelse(is.finite(cuota), cuota, -1)), , drop = FALSE]
 
   n <- nrow(facultades)
-  nombres <- .marp_limpiar(facultades[["Facultad"]])
+  nombres <- .marp_limpiar(monitoreo_aulas_facultad_corta(facultades[["Facultad"]]))
   col <- function(k) suppressWarnings(as.numeric(facultades[[k]]))
 
   meta_h <- col("Muestra hombres"); meta_m <- col("Muestra mujeres")
@@ -570,7 +578,7 @@
   y <- y_top - 0.032
   for (i in idx) {
     y <- y - alto
-    nombre <- .form_pdf_clean_text(as.character(facultades[["Facultad"]][[i]]))
+    nombre <- .form_pdf_clean_text(monitoreo_aulas_facultad_corta(as.character(facultades[["Facultad"]][[i]])))
     tope_txt <- pulso_pdf_chars(w_fac, factor = 118) - 1L
     if (nchar(nombre) > tope_txt) nombre <- paste0(substr(nombre, 1L, tope_txt - 3L), "...")
     grid::grid.text(nombre, x = x_fac, y = y + alto / 2, just = c("left", "centre"),
@@ -679,7 +687,7 @@
       v <- fila[[c$campo]]
       es_falta <- startsWith(c$campo, "Faltantes")
       if (identical(c$campo, "Facultad")) {
-        nombre <- .form_pdf_clean_text(as.character(v))
+        nombre <- .form_pdf_clean_text(monitoreo_aulas_facultad_corta(as.character(v)))
         tope <- pulso_pdf_chars(c$w, factor = 118) - 1L
         # Elipsis en TRES PUNTOS ASCII: el device PDF no tiene el U+2026 y R lo
         # sustituye con aviso, así que en el documento salía otro carácter.
