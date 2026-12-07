@@ -117,6 +117,35 @@ function md5(content) {
   return createHash('md5').update(content).digest('hex')
 }
 
+const HOST_R_PLATFORM = os.arch() === 'arm64' ? 'aarch64-apple-darwin20' : 'x86_64-apple-darwin20'
+const FOREIGN_R_PLATFORM = os.arch() === 'arm64' ? 'x86_64-apple-darwin20' : 'aarch64-apple-darwin20'
+
+// Un binario macOS mínimo pero real: un tgz con <pkg>/DESCRIPTION y su campo
+// Built, que es lo que leen el descargador y el instalador offline.
+function macBinary(pkg, version, builtPlatform, marker = '') {
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'r-mac-binary-'))
+  fs.mkdirSync(path.join(staging, pkg))
+  fs.mkdirSync(path.join(staging, pkg, 'Meta'))
+  // Meta/package.rds lo escribe R; se pasa la plataforma por variable de entorno.
+  const rds = spawnSync('Rscript', ['-e',
+    'saveRDS(list(DESCRIPTION = c(Package = "foo", Built = paste0("R 4.5.0; ", Sys.getenv("P"), "; 2025-09-09 08:15:18 UTC; unix")), Built = list(Platform = "x86_64-pc-linux-gnu")), Sys.getenv("OUT"))'
+  ], { env: { ...process.env, P: builtPlatform, OUT: path.join(staging, pkg, 'Meta', 'package.rds') } })
+  assert.equal(rds.status, 0, String(rds.stderr))
+  fs.writeFileSync(path.join(staging, pkg, 'DESCRIPTION'), [
+    `Package: ${pkg}`,
+    `Version: ${version}`,
+    `Built: R 4.5.0; ${builtPlatform}; 2025-09-09 08:15:18 UTC; unix`,
+    ...(marker ? [`X-Fixture: ${marker}`] : []),
+    ''
+  ].join('\n'))
+  const out = path.join(staging, 'out.tgz')
+  const result = spawnSync('tar', ['-czf', out, '-C', staging, pkg], {
+    env: { ...process.env, COPYFILE_DISABLE: '1' }
+  })
+  assert.equal(result.status, 0, String(result.stderr))
+  return fs.readFileSync(out)
+}
+
 function binaryFixture(platform) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `r-binary-${platform}-`))
   const repository = path.join(root, 'repository')
@@ -125,7 +154,9 @@ function binaryFixture(platform) {
   fs.mkdirSync(cache, { recursive: true })
   const extension = platform === 'windows' ? 'zip' : 'tgz'
   const binaryName = `foo_1.0.0.${extension}`
-  const binary = Buffer.from(`binary-${platform}-exact`)
+  const binary = platform === 'windows'
+    ? Buffer.from(`binary-${platform}-exact`)
+    : macBinary('foo', '1.0.0', 'aarch64-apple-darwin20')
   const binaryHash = md5(binary)
   write(root, 'api/renv.lock', `${JSON.stringify({
     R: {
@@ -148,7 +179,7 @@ function binaryFixture(platform) {
   return { root, repository, cache, binaryName, binary, binaryHash }
 }
 
-function runDownloader(platform, fixtureState) {
+function runDownloader(platform, fixtureState, extraEnv = {}) {
   const script = platform === 'windows'
     ? 'packaging/windows/download-r-win-binaries.R'
     : 'packaging/macos/download-r-mac-binaries.R'
@@ -164,7 +195,8 @@ function runDownloader(platform, fixtureState) {
     env: {
       ...process.env,
       PROSECNUR_BINARY_TEST_MODE: '1',
-      PROSECNUR_BINARY_TEST_REPOSITORY: pathToFileURL(fixtureState.repository).href.replace(/\/$/, '')
+      PROSECNUR_BINARY_TEST_REPOSITORY: pathToFileURL(fixtureState.repository).href.replace(/\/$/, ''),
+      ...extraEnv
     }
   })
 }
@@ -361,6 +393,104 @@ test('una carpeta sin sentinel con entradas ajenas se rechaza sin borrar nada', 
     assert.equal(fs.readFileSync(path.join(foreignDirectory, 'contenido'), 'utf8'), 'conservar')
     assert.equal(fs.existsSync(path.join(state.cache, '.prosecnur-r-binary-cache')), false)
   }
+})
+
+function macRepository(root, name, binary) {
+  const repository = path.join(root, name)
+  fs.mkdirSync(repository, { recursive: true })
+  fs.writeFileSync(path.join(repository, 'foo_1.0.0.tgz'), binary)
+  write(root, `${name}/PACKAGES`, ['Package: foo', 'Version: 1.0.0', `MD5sum: ${md5(binary)}`, ''].join('\n'))
+  return pathToFileURL(repository).href.replace(/\/$/, '')
+}
+
+function mislabeledMacFixture() {
+  const state = binaryFixture('macos')
+  const mislabeled = macBinary('foo', '1.0.0', 'x86_64-apple-darwin20', 'snapshot')
+  fs.writeFileSync(path.join(state.repository, state.binaryName), mislabeled)
+  write(state.root, 'repository/PACKAGES', ['Package: foo', 'Version: 1.0.0', `MD5sum: ${md5(mislabeled)}`, ''].join('\n'))
+  return state
+}
+
+function writeOverride(state, url, binary, version = '1.0.0') {
+  write(state.root, 'packaging/macos/binary-overrides.csv', [
+    '"package","version","arch","url","binary_md5"',
+    `"foo","${version}","arm64","${url}","${md5(binary)}"`,
+    ''
+  ].join('\n'))
+}
+
+test('macOS rechaza un binario del snapshot cuyo Built declara otra arquitectura', () => {
+  const state = mislabeledMacFixture()
+  const result = runDownloader('macos', state)
+  assert.notEqual(result.status, 0)
+  assert.match(`${result.stdout}\n${result.stderr}`, /foo_1\.0\.0\.tgz \(snapshot\) declara plataforma description=x86_64-apple-darwin20, package_rds=x86_64-apple-darwin20/)
+  assert.ok(!fs.existsSync(path.join(state.cache, state.binaryName)))
+})
+
+test('macOS toma de binary-overrides.csv el binario fijado con URL y MD5', () => {
+  const state = mislabeledMacFixture()
+  const correct = macBinary('foo', '1.0.0', 'aarch64-apple-darwin20', 'override')
+  const url = macRepository(state.root, 'override', correct) + '/foo_1.0.0.tgz'
+  writeOverride(state, url, correct)
+  let result = runDownloader('macos', state)
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
+  assert.equal(md5(fs.readFileSync(path.join(state.cache, state.binaryName))), md5(correct))
+  assert.match(fs.readFileSync(path.join(state.cache, 'manifest.csv'), 'utf8'), /"aarch64-apple-darwin20","override"/)
+
+  result = runDownloader('macos', state)
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
+  assert.match(result.stdout, /\[cache\] foo_1\.0\.0\.tgz/)
+
+  // Un override con la plataforma equivocada tampoco pasa.
+  const wrong = macBinary('foo', '1.0.0', 'x86_64-apple-darwin20', 'override-malo')
+  fs.writeFileSync(path.join(state.root, 'override', 'foo_1.0.0.tgz'), wrong)
+  writeOverride(state, url, wrong)
+  result = runDownloader('macos', state)
+  assert.notEqual(result.status, 0)
+  assert.match(`${result.stdout}\n${result.stderr}`, /\(override\) declara plataforma/)
+})
+
+test('macOS falla si binary-overrides.csv fija una versión que ya no está en el lock', () => {
+  const state = binaryFixture('macos')
+  writeOverride(state, 'https://example.invalid/foo_0.9.0.tgz', Buffer.from('x'), '0.9.0')
+  const result = runDownloader('macos', state)
+  assert.notEqual(result.status, 0)
+  assert.match(`${result.stdout}\n${result.stderr}`, /ya no están en el lock: foo/)
+})
+
+test('el override de rsvg del repo es la versión del lock', () => {
+  const overrides = fs.readFileSync(path.join(REPO_ROOT, 'packaging/macos/binary-overrides.csv'), 'utf8')
+  const lock = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'api/renv.lock'), 'utf8'))
+  const rows = overrides.trim().split('\n').slice(1).map((line) => line.split(',').map((cell) => cell.replace(/^"|"$/g, '')))
+  assert.ok(rows.length > 0)
+  for (const [pkg, version, arch, url, hash] of rows) {
+    assert.equal(lock.Packages[pkg]?.Version, version, `${pkg} en el lock`)
+    assert.ok(['arm64', 'x86_64'].includes(arch))
+    assert.ok(url.endsWith(`/${pkg}_${version}.tgz`), url)
+    assert.match(hash, /^[0-9a-f]{32}$/)
+  }
+})
+
+test('el instalador offline macOS rechaza antes de instalar un binario de otra plataforma', () => {
+  const state = binaryFixture('macos')
+  const foreign = macBinary('foo', '1.0.0', FOREIGN_R_PLATFORM)
+  fs.writeFileSync(path.join(state.repository, state.binaryName), foreign)
+  write(state.root, 'repository/PACKAGES', ['Package: foo', 'Version: 1.0.0', `MD5sum: ${md5(foreign)}`, ''].join('\n'))
+  // Se arma el bundle a mano: el descargador ya no deja pasar este binario.
+  fs.rmSync(state.cache, { recursive: true, force: true })
+  fs.mkdirSync(state.cache)
+  fs.writeFileSync(path.join(state.cache, state.binaryName), foreign)
+  fs.writeFileSync(path.join(state.cache, 'manifest.csv'), [
+    '"package","version","source_md5","binary_md5","file","arch"',
+    `"foo","1.0.0","${'0'.repeat(32)}","${md5(foreign)}","${state.binaryName}","arm64"`,
+    ''
+  ].join('\n'))
+  const result = runOfflineInstaller('macos', state)
+  assert.notEqual(result.status, 0)
+  assert.match(`${result.stdout}\n${result.stderr}`, /declara una plataforma distinta/)
+  assert.match(`${result.stdout}\n${result.stderr}`, new RegExp(`foo_1\\.0\\.0\\.tgz \\(${FOREIGN_R_PLATFORM}\\)`))
+  assert.ok(!fs.existsSync(path.join(state.root, 'library', 'foo')))
+  void HOST_R_PLATFORM
 })
 
 test('los instaladores offline rechazan conjuntos extra y checksums distintos al manifest', () => {
