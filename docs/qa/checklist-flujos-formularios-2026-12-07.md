@@ -1,5 +1,11 @@
 # Checklist: flujos del editor de formularios más simples (2026-12-07)
 
+Autoridad: Pedido de Gonzalo (2026-12-07); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-07
+
 Pedido: las mejoras del editor no hicieron más sencillas las tareas de todos los días. Se recorrió cada tarea en la
 app con la práctica de la Sesión 1 (encuesta de hogares), se contaron los pasos y se rediseñó cada flujo para que se
 haga desde la ficha de la pregunta, sin saltar de pestaña.
