@@ -10,8 +10,12 @@ import { alcanceConVuelta, repeticionesDe } from "../../logic";
 import { leerRegla } from "../../reglas/leerRegla";
 import { textoDePiezas, type ColumnaRegla, type LecturaRegla } from "../../reglas/piezas";
 import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
-import type { BuilderNode, BuilderStructure } from "../../types";
+import type { BuilderNode, BuilderStructure, XlsformEditorWorkbook } from "../../types";
 import { FilaRegla } from "./FilaRegla";
+import { FiltroFicha } from "./FiltroFicha";
+import { quitarCascada } from "../../choiceFilters/cascada";
+import { RestriccionFicha } from "./RestriccionFicha";
+import { seArmaEnFicha } from "./modeloRestriccionFicha";
 import { ObligatoriaSegun } from "./ObligatoriaSegun";
 import { LogicBuilder } from "../../inspector/logic/LogicBuilder";
 import { DESTINO_REGLA, focoParaPestana, tieneOpciones, type ClaveReglaFicha } from "./modeloFicha";
@@ -32,14 +36,20 @@ export type ReglasFichaProps = {
   onRelevant?: (raw: string) => void;
   /** Escribe `required_message`: el aviso que ve quien deja la pregunta en blanco (2026-12-02). */
   onMensajeObligatoria?: (mensaje: string) => void;
+  /** Escribe varias columnas de la fila a la vez: con él, la restricción se arma en la ficha (flujos 2026-12-07). */
+  onCampos?: (cambios: Record<string, string>) => void;
+  /** El libro entero y cómo editarlo: con ellos el filtro "según otra respuesta" se arma en la ficha (2026-12-07). */
+  libro?: XlsformEditorWorkbook | null;
+  onEditarLibro?: (mutar: (draft: XlsformEditorWorkbook) => void) => void;
   onIr: (pestana: EditorFormulariosPestanaId, foco: string | null) => void;
   onSeleccionarFila: (rowIndex: number) => void;
 };
 
 const plano = (l: LecturaRegla) => (l.tecnica ? `${l.raw}` : textoDePiezas(l.piezas));
 
-export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObligatoria, onRequired, onRelevant, onMensajeObligatoria, onIr, onSeleccionarFila }: ReglasFichaProps) {
+export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObligatoria, onRequired, onRelevant, onMensajeObligatoria, onCampos, libro, onEditarLibro, onIr, onSeleccionarFila }: ReglasFichaProps) {
   const [abierta, setAbierta] = useState<FilaVisible | null>(null);
+  const [avisoFiltro, setAvisoFiltro] = useState<{ fila: number; texto: string } | null>(null);
   useEffect(() => setAbierta(null), [node.rowIndex]);
   const m: MarcasNodo = marcasNodo(node, structure, requiredRaw);
   const leer = (col: ColumnaRegla, raw: string, n: BuilderNode = node) => leerRegla(col, raw, n, scope);
@@ -195,7 +205,9 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
           abierta={abierta === k}
           onAlternar={() => alternar(k)}
         >
-          {lect && m.regla ? (
+          {onCampos && seArmaEnFicha(node.typeInfo.base, m.regla?.raw ?? "") ? (
+            <RestriccionFicha node={node} scope={scope} onCampos={onCampos} onIrRestricciones={() => onIr("restricciones", focoParaPestana("restricciones", node))} />
+          ) : lect && m.regla ? (
             <>
               <p className="xfh-lectura"><Lectura lectura={lect} /></p>
               <span className="xfh-det__sub">
@@ -248,10 +260,18 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
         >
           {lect && m.filtro ? (
             <>
+              {avisoFiltro?.fila === node.rowIndex ? <p className="xfh-det__p" role="status">{avisoFiltro.texto}</p> : null}
               <p className="xfh-lectura"><Lectura lectura={lect} /></p>
               {lista ? <span className="xfh-det__sub">Opciones de la lista <code className="xfh-code">{lista}</code></span> : null}
               {editar("filtro", [{ columna: "choice_filter", raw: m.filtro.raw }], lect.tecnica)}
+              {onEditarLibro ? (
+                <div className="xfh-det__pie">
+                  <button type="button" className="xfh-boton" onClick={() => { setAvisoFiltro(null); onEditarLibro((d) => { d.survey = quitarCascada(d, node.rowIndex).survey; }); }}>Quitar el filtro</button>
+                </div>
+              ) : null}
             </>
+          ) : onEditarLibro && aplica ? (
+            <FiltroFicha node={node} structure={structure} libro={libro ?? null} onEditar={onEditarLibro} onIrFiltros={() => onIr("filtros", focoParaPestana("filtros", node))} onResultado={(texto) => setAvisoFiltro({ fila: node.rowIndex, texto })} />
           ) : crear("filtro")}
         </FilaRegla>,
       );
