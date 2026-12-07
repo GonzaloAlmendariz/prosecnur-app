@@ -4,6 +4,8 @@
 import { matchTextRule } from "../../inspector/logic/textRules";
 import { parseExpression } from "../../logic";
 import { armadorQueCubre } from "../constructor/armadorQueCubre";
+import { leerCuantas, mensajeCuantas } from "../../pestanas/armador/cuantasOpcionesModelo";
+import { leerSolas, mensajeSolas } from "../../pestanas/armador/opcionesSolasModelo";
 
 /** Las reglas que se arman en la ficha; las demás (condiciones, expresión) llevan a Restricciones. */
 export type ModoFicha = "formato" | "rango" | "dias" | "cuantas";
@@ -48,4 +50,13 @@ export function seArmaEnFicha(base: string, raw: string): boolean {
   if (base === "text") return !!matchTextRule(parseExpression(r));
   if (base === "date") return leerFechaHastaHoy(r) !== null;
   return false;
+}
+
+/**
+ * En una selección múltiple la regla puede juntar cuántas opciones y las que van solas, y la plataforma muestra un
+ * solo mensaje para las dos: se arma con las partes que quedan en la regla, no solo con la última que se aplicó.
+ */
+export function mensajeMultiple(constraint: string, opciones: readonly { name: string; label?: string }[]): string {
+  const etiqueta = (codigo: string) => (opciones.find((o) => o.name === codigo)?.label || codigo).trim();
+  return [mensajeCuantas(leerCuantas(constraint).limite), mensajeSolas(leerSolas(constraint).solas.map(etiqueta))].filter(Boolean).join(" ");
 }
