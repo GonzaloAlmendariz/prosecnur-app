@@ -11,6 +11,18 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.3",
+    date: "2026-12-07",
+    highlights: [
+      "Formularios: Restricciones y Cálculos se arman con bloques. \"Con bloques\" es la forma con la que abren, y \"Armado\" ofrece además la regla o el cálculo guiado y la expresión XLSForm. Los bloques se arrastran y se sueltan en su hueco, y suman \"unir textos\", \"el promedio entre vueltas\" y \"uno al azar entre varios valores\".",
+      "Formularios: el \"+\" de la Estructura trae bloques listos: departamento, provincia y distrito; provincia y distrito de Lima; región y país; el listado de personas del hogar y una sección por cada persona con su nombre y edad. Una repetición puede dar una vuelta por cada opción de una lista o solo por las filas del listado que cumplen una condición.",
+      "Formularios: \"Probar esta pregunta\" lleva a Probar en esa pregunta; una sección se abre con un clic; los filtros dejan fuera las opciones ya marcadas o filtran por el inicio del código, y Probar recorre repeticiones anidadas y evalúa más funciones.",
+      "Monitoreo: la duración de cada encuesta de Kobo se mide con su registro de auditoría, por encuestador y por sección. Avance rotula \"Por recalcular\" un corte con cambios sin recalcular.",
+      "Material de campo: el correo tiene \"Siempre reciben\" y grupo de control con su propio sorteo, y la hoja de conteo territorial funciona por zona o sede.",
+      "Gráficos e Indicadores: la cifra destacada se elige de un indicador, el margen de error usa el n efectivo de Kish y la plantilla ACNUR incluye las selecciones múltiples del grupo que se repite, con los ceros a escala.",
+    ],
+  },
+  {
     version: "0.11.2",
     date: "2026-12-04",
     highlights: [

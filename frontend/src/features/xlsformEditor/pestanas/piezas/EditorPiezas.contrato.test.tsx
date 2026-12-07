@@ -71,7 +71,7 @@ for (const estricto of [false, true]) {
       expect(host.querySelector(".editor-piezas--texto")).not.toBeNull();
       expect(host.querySelector("textarea[data-t]")).toBe(ta);
     }
-    clic(boton("Armar con piezas"));
+    clic(boton("Armar con bloques"));
     expect(expresion()).toBe(". > 7");
   });
 }

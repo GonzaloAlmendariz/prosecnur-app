@@ -21,7 +21,7 @@ export function Forma() {
 export function Hueco({ ruta, forma, rot }: { ruta: Ruta; forma: Forma; rot?: string }) {
   const L = useLienzo();
   const sel = mismaRuta(L.sel, ruta);
-  const txt = sel ? "Elegir una pieza de la paleta" : rot ?? (forma === "condicion" ? "condición" : "valor");
+  const txt = sel ? "Elegir un bloque de la paleta" : rot ?? (forma === "condicion" ? "condición" : "valor");
   const f = forma2(forma);
   return (
     <button type="button" className={`hueco hueco--${f}`} data-silueta={forma === "condicion" ? "hueco-condicion" : "hueco-valor"}
@@ -36,7 +36,7 @@ export function Slot({ nodo, ruta, forma, rot }: { nodo: Nodo | null | undefined
   return nodo ? <Pieza nodo={nodo} ruta={ruta} /> : <Hueco ruta={ruta} forma={forma} rot={rot} />;
 }
 
-export function Quitar({ ruta, etiqueta = "Quitar la pieza", clase = "pz__x", onQuitar }: { ruta?: Ruta; etiqueta?: string; clase?: string; onQuitar?: () => void }) {
+export function Quitar({ ruta, etiqueta = "Quitar el bloque", clase = "pz__x", onQuitar }: { ruta?: Ruta; etiqueta?: string; clase?: string; onQuitar?: () => void }) {
   const L = useLienzo();
   return (
     <button type="button" className={clase} aria-label={etiqueta} onClick={() => (onQuitar ? onQuitar() : ruta && L.acciones.quitar(ruta))}>
@@ -109,9 +109,11 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
       <Slot nodo={n.a} ruta={[...ruta, "a"]} forma="valor" />
       <span>está entre</span>
       <Cifra ruta={[...ruta, "lo", "v"]} valor={n.lo.v} etiqueta="Desde" />
-      <span className="pulso-sr-only">y</span>
-      <Rango ruta={ruta} lo={lo} hi={hi} />
+      {/* Se lee como frase, "está entre 18 y 90", y la barra va después: entre las dos cifras partía la frase y el
+          segundo número caía a otra línea (2026-12-07). */}
+      <span>y</span>
       <Cifra ruta={[...ruta, "hi", "v"]} valor={n.hi.v} etiqueta="Hasta" />
+      <Rango ruta={ruta} lo={lo} hi={hi} />
     </>);
   }
   if ((n.k === "max" || n.k === "min" || n.k === "exacto") && restriccion) {

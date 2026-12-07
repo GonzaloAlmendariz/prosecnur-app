@@ -10,7 +10,7 @@ import type { BuilderStructure, XlsformEditorSheet } from "../types";
 import { CampoCodigo } from "../canvas/ficha/CampoCodigo";
 import { CampoTexto } from "../canvas/ficha/piezasFicha";
 import { etiquetaEscrita } from "../canvas/ficha/modeloFicha";
-import { PanelCard, QuestionToken, ReadsAs, TypeIcon } from "../kit";
+import { PanelCard, QuestionToken, ReadsAs, Segmented, TypeIcon, type SegmentedOption } from "../kit";
 import { EditarEnConstructor } from "../shell/EditarEnConstructor";
 import { PestanaReglas, type ReglaListaGrupo } from "./PestanaReglas";
 import { calculosDelFormulario, referenciasDe } from "./reglasModel";
@@ -26,6 +26,8 @@ import { valoresDeEjemplo } from "../cuestionario/ejemploSorteo";
 import { agruparEnFamilias, tituloFamilia } from "./familiasCalculo";
 import { EditorCalculoPiezas } from "./piezas/EditorPiezas";
 import { hayBorrador, useBorradores } from "./piezas/borradores";
+import { contextoDesdeFormulario } from "./piezas/contextoFormulario";
+import { modelo } from "./piezas/modelo";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 // Pestaña Cálculos (revamp 2026-10-16): cada `calculate` del formulario con su fórmula leída
@@ -107,20 +109,24 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const [claveEditor, setClaveEditor] = useState(clave);
   // El borrador de la fórmula vive aquí: lo evalúa «Probar con respuestas» y el catálogo inserta en él.
   const [borrador, setBorrador] = useState<{ fila: number; texto: string } | null>(null);
-  // Armador por piezas (2026-12-03): por defecto se arma con piezas; "Editar como texto" abre los editores de siempre.
-  const [enTexto, setEnTexto] = useState(false);
-  // D6 (capacitación 2026-12-03): con una intención elegida en el armador, su "Aplicar" es el único botón; la caja de
-  // la expresión con "Guardar fórmula" vuelve cuando no hay intención en curso.
-  const [armandoIntencion, setArmandoIntencion] = useState(false);
-  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(conBorrador(actual)); setBorrador(null); setEnTexto(false); setArmandoIntencion(false); }
+  const guardada = actual?.node.calculation ?? "";
+  // E17: una fórmula que el armador sabe reescribir idéntica se edita también con él.
+  const intencionGuardada = useMemo(() => (guardada.trim() ? deFormula(guardada) : null), [guardada]);
+  // Armado de la fórmula (flujos 2026-12-07): con bloques, guiado por intención o escrita. Abre con bloques salvo que
+  // la fórmula no se pueda leer como bloques.
+  const legiblePiezas = useMemo(() => {
+    if (!actual || !guardada.trim()) return true;
+    return modelo.deXlsform(guardada.trim(), contextoDesdeFormulario(structure, actual.node, catalogs, "calculo", raizFormulario)) != null;
+  }, [actual, guardada, structure, catalogs, raizFormulario]);
+  const inicialForma = () => formaInicialCalculo(!guardada.trim(), !!intencionGuardada, legiblePiezas, conBorrador(actual), !!onArmar);
+  const [forma, setForma] = useState<FormaCalculo>(inicialForma);
+  const opcionesForma = opcionesFormaCalculo(!!onArmar);
+  if (claveEditor !== clave) { setClaveEditor(clave); setEditando(conBorrador(actual)); setBorrador(null); setForma(inicialForma()); }
   // "Abrir en Cálculos" desde una restricción deja dicho de dónde se vino: el botón vuelve a esa pregunta.
   const origen = useBorradores((s) => s.origen);
   const volverA = onIrCon && origen && actual && origen.calculo === actual.node.name ? origen : null;
   const preguntaOrigen = volverA ? porNombre(volverA.pregunta) : null;
   const nombreOrigen = volverA ? (preguntaOrigen?.label ? etiquetaPlana(preguntaOrigen.label, etiquetaDe) : volverA.pregunta) : "";
-  const guardada = actual?.node.calculation ?? "";
-  // E17: una fórmula que el armador sabe reescribir idéntica se edita también con él.
-  const intencionGuardada = useMemo(() => (guardada.trim() ? deFormula(guardada) : null), [guardada]);
   const editorAbierto = Boolean(actual) && (editando || Boolean(actual?.vacio));
   const texto = borrador && borrador.fila === clave ? borrador.texto : guardada;
   const formulaPrueba = editorAbierto ? texto : guardada;
@@ -161,7 +167,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
       onSeleccionar={onSeleccionar}
       vacio={<>Este formulario todavía no tiene cálculos.{onNuevo ? <NuevoCalculo onNuevo={onNuevo} /> : null}</>}
       vacioDetalle={<CalculosVacio />}
-      lateral={editorAbierto && !enTexto ? undefined : <CatalogoFunciones scope={scope} onInsertar={actual ? insertar : undefined} />}
+      lateral={editorAbierto && forma !== "expresion" ? undefined : <CatalogoFunciones scope={scope} onInsertar={actual ? insertar : undefined} />}
       pie={onNuevo ? <NuevoCalculo onNuevo={onNuevo} /> : undefined}
     >
       {actual ? (
@@ -195,7 +201,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
             title="Fórmula"
             meta={<EstadoChip label={actual.vacio ? "vacía" : lectura?.tecnica ? "sin traducir" : "vigente"} tone={actual.vacio ? "neutral" : lectura?.tecnica ? "warn" : "success"} />}
             footer={actual.vacio ? undefined : (
-              <button type="button" className="xfp-boton" aria-expanded={editando} onClick={() => setEditando((v) => !v)}>
+              <button type="button" className="xfp-boton" aria-expanded={editando} onClick={() => { if (!editando) setForma(inicialForma()); setEditando((v) => !v); }}>
                 <Pencil size={13} aria-hidden="true" /> {editando ? "Cerrar el editor" : "Editar la fórmula"}
               </button>
             )}
@@ -218,51 +224,62 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
               ) : null}
             </div>
             {editorAbierto ? (
-              <EditorCalculoPiezas
-                key={`piezas-${actual.node.rowIndex}`}
-                node={actual.node}
-                structure={structure}
-                catalogs={catalogs}
-                raiz={raizFormulario}
-                enTexto={enTexto}
-                onTexto={setEnTexto}
-                onBorrador={alArmar}
-                onAbrirCalculo={onSeleccionar}
-                onCampo={(v) => { setEditando(true); onCampo(actual.node.rowIndex, "calculation", v); }}
-                editorTexto={<>
-            {(actual.vacio || (editando && intencionGuardada)) && onArmar ? (
-              <ArmadorCalculo
-                // Clave propia: el editor de fórmula, hermano en la misma tarjeta, ya usa el número de fila.
-                key={`armador-${actual.node.rowIndex}`}
-                scope={scope}
-                nombre={actual.node.name}
-                vueltaPropia={repeticionDirecta(actual.node, structure)}
-                inicial={actual.vacio ? null : intencionGuardada}
-                onBorrador={alArmar}
-                onIntencion={setArmandoIntencion}
-                onAplicar={(f, aux) => {
-                  const motivo = onArmar(actual.node.rowIndex, f, aux);
-                  if (!motivo) { setBorrador(null); setEditando(false); }
-                  return motivo;
-                }}
-              />
-            ) : actual.vacio ? (
-              <CalculationRecipePanel
-                expression={actual.node.calculation}
-                scope={scope}
-                onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
-              />
-            ) : null}
-            {armandoIntencion && (actual.vacio || (editando && intencionGuardada)) && onArmar ? null : <EditorFormula
-              key={actual.node.rowIndex}
-              valor={guardada}
-              texto={texto}
-              campoRef={campoRef}
-              onTexto={(t) => setBorrador({ fila: clave, texto: t })}
-              onGuardar={(v) => { onCampo(actual.node.rowIndex, "calculation", v); setBorrador(null); setEditando(false); }}
-            />}
-                </>}
-              />
+              <div className="xfp-editor-regla xfp-forma-editor">
+                <div className="xfp-forma">
+                  <span className="xfp-forma__rot">Armado</span>
+                  <Segmented size="sm" aria-label="Armado de la fórmula" value={forma} options={opcionesForma} onChange={setForma} />
+                </div>
+                {forma === "guiado" && onArmar ? (
+                  <>
+                    {!actual.vacio && !intencionGuardada ? <p className="xfp-aviso" role="status">Esta fórmula no se arma aquí: al aplicar un cálculo, se reemplaza.</p> : null}
+                    <ArmadorCalculo
+                      key={`armador-${actual.node.rowIndex}`}
+                      scope={scope}
+                      nombre={actual.node.name}
+                      vueltaPropia={repeticionDirecta(actual.node, structure)}
+                      inicial={actual.vacio ? null : intencionGuardada}
+                      onBorrador={alArmar}
+                      onAplicar={(f, aux) => {
+                        const motivo = onArmar(actual.node.rowIndex, f, aux);
+                        if (!motivo) { setBorrador(null); setEditando(false); }
+                        return motivo;
+                      }}
+                    />
+                  </>
+                ) : forma === "piezas" ? (
+                  <EditorCalculoPiezas
+                    key={`piezas-${actual.node.rowIndex}`}
+                    node={actual.node}
+                    structure={structure}
+                    catalogs={catalogs}
+                    raiz={raizFormulario}
+                    formaExterna
+                    enTexto={false}
+                    onTexto={sinTexto}
+                    onBorrador={alArmar}
+                    onAbrirCalculo={onSeleccionar}
+                    onCampo={(v) => { setEditando(true); onCampo(actual.node.rowIndex, "calculation", v); }}
+                  />
+                ) : (
+                  <>
+                    {actual.vacio ? (
+                      <CalculationRecipePanel
+                        expression={actual.node.calculation}
+                        scope={scope}
+                        onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
+                      />
+                    ) : null}
+                    <EditorFormula
+                      key={actual.node.rowIndex}
+                      valor={guardada}
+                      texto={texto}
+                      campoRef={campoRef}
+                      onTexto={(t) => setBorrador({ fila: clave, texto: t })}
+                      onGuardar={(v) => { onCampo(actual.node.rowIndex, "calculation", v); setBorrador(null); setEditando(false); }}
+                    />
+                  </>
+                )}
+              </div>
             ) : null}
           </PanelCard>
           {ejemplo.sorteados.has(actual.node.name) ? (
@@ -306,6 +323,26 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
       ) : null}
     </PestanaReglas>
   );
+}
+
+export type FormaCalculo = "guiado" | "piezas" | "expresion";
+
+const sinTexto = () => {};
+
+/** La forma en que abre el editor (Gonzalo, 07-12: los bloques son la forma principal): con bloques siempre que la
+ * fórmula se pueda leer como bloques; el guiado solo se elige a mano, y la expresión queda para lo que no se lee. */
+export function formaInicialCalculo(vacio: boolean, conIntencion: boolean, legiblePiezas: boolean, borradorPiezas: boolean, hayGuiado: boolean): FormaCalculo {
+  if (borradorPiezas || vacio || legiblePiezas) return "piezas";
+  if (hayGuiado && conIntencion) return "guiado";
+  return "expresion";
+}
+
+function opcionesFormaCalculo(hayGuiado: boolean): SegmentedOption<FormaCalculo>[] {
+  return [
+    { value: "piezas", label: "Con bloques" },
+    ...(hayGuiado ? [{ value: "guiado" as const, label: "Cálculo guiado" }] : []),
+    { value: "expresion", label: "Expresión XLSForm" },
+  ];
 }
 
 function NuevoCalculo({ onNuevo }: { onNuevo: () => void }) {

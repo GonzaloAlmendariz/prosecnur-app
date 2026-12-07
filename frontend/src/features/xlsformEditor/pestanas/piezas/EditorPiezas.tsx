@@ -19,7 +19,12 @@ type Comun = {
   catalogs: CatalogoOpciones;
   raiz?: string | null;
   /** El editor de texto de siempre, para las reglas que no se abren como piezas y para quien prefiera escribirlas. */
-  editorTexto: ReactNode;
+  editorTexto?: ReactNode;
+  /**
+   * La pestaña elige la forma de armar con su propio control (guiada, piezas, expresión): el editor no ofrece pasar a
+   * texto y, si la regla no se abre como piezas, lo dice en vez de mostrar otro editor.
+   */
+  formaExterna?: boolean;
   /** Lleva a la pestaña Cálculos con ese cálculo elegido ("Abrir en Cálculos" del panel de una pieza de cálculo). */
   onAbrirCalculo?: (nombre: string) => void;
 };
@@ -61,20 +66,29 @@ function AvisoComillas({ que }: { que: "regla" | "fórmula" }) {
   );
 }
 
+/** La regla o la fórmula usa algo que los bloques no representan: se edita en "Expresión XLSForm". */
+function SinPiezas({ que }: { que: "regla" | "fórmula" }) {
+  return (
+    <p className="xfp-nota" role="status">
+      {que === "regla" ? "Esta regla usa" : "Esta fórmula usa"} algo que los bloques no representan: se edita en "Expresión XLSForm".
+    </p>
+  );
+}
+
 function ModoTexto({ texto, onVolver, puedeVolver, children }: { texto: string; onVolver: () => void; puedeVolver: boolean; children: ReactNode }) {
   return (
     <div className="editor-piezas editor-piezas--texto">
       {children}
       <div className="editor-piezas__pie">
         {puedeVolver
-          ? <button type="button" className="xfp-boton" onClick={onVolver}>Armar con piezas</button>
+          ? <button type="button" className="xfp-boton" onClick={onVolver}>Armar con bloques</button>
           : <span className="xfp-nota">{texto}</span>}
       </div>
     </div>
   );
 }
 
-export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, editorTexto, onCampo, onAbrirCalculo }: Comun & { onCampo: (campo: string, valor: string) => void }) {
+export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, editorTexto, formaExterna, onCampo, onAbrirCalculo }: Comun & { onCampo: (campo: string, valor: string) => void }) {
   const ctx = useMemo(() => contextoDesdeFormulario(structure, node, catalogs, "restriccion", raiz), [structure, node, catalogs, raiz]);
   const guardada = node.constraint.trim();
   const pregunta = node.name;
@@ -114,9 +128,10 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
   }
   const escrita = modelo.escribirRestriccion(valor, ctx);
 
+  if (texto && formaExterna) return <SinPiezas que="regla" />;
   if (texto) {
     return (
-      <ModoTexto texto="Esta regla no se puede abrir como piezas: se edita como texto." puedeVolver={leida !== null} onVolver={() => { useBorradores.getState().descartar("constraint", pregunta); setValor(leida ?? { regla: null, cuando: null }); setTexto(false); }}>
+      <ModoTexto texto="Esta regla no se puede abrir con bloques: se edita como texto." puedeVolver={leida !== null} onVolver={() => { useBorradores.getState().descartar("constraint", pregunta); setValor(leida ?? { regla: null, cuando: null }); setTexto(false); }}>
         {editorTexto}
       </ModoTexto>
     );
@@ -150,9 +165,11 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
       </CalculosContexto.Provider>
       <MensajeRestriccion valor={node.constraint_message ?? ""} onCambio={(v) => onCampo("constraint_message", v)} />
       <Expresion texto={escrita.texto} completa={escrita.completa} />
-      <div className="editor-piezas__pie">
-        <button type="button" className="xfp-boton" onClick={() => setTexto(true)}>Editar como texto</button>
-      </div>
+      {formaExterna ? null : (
+        <div className="editor-piezas__pie">
+          <button type="button" className="xfp-boton" onClick={() => setTexto(true)}>Editar como texto</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -161,7 +178,7 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
  * Mensaje para quien no cumple la regla. Sin sugerencias: lo escribe el analista (brújula del armador). Es un área de
  * texto que crece con el mensaje (field-sizing): en un campo de una línea un mensaje real quedaba cortado.
  */
-function MensajeRestriccion({ valor, onCambio }: { valor: string; onCambio: (v: string) => void }) {
+export function MensajeRestriccion({ valor, onCambio }: { valor: string; onCambio: (v: string) => void }) {
   const [borrador, enviar] = useReducer(borradorCampo, { texto: valor, enFoco: false });
   useEffect(() => enviar({ tipo: "valor", valor }), [valor]);
   return (
@@ -183,7 +200,7 @@ function MensajeRestriccion({ valor, onCambio }: { valor: string; onCambio: (v: 
   );
 }
 
-export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTexto, onCampo, onBorrador, enTexto, onTexto, onAbrirCalculo }: Comun & {
+export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTexto, formaExterna, onCampo, onBorrador, enTexto, onTexto, onAbrirCalculo }: Comun & {
   onCampo: (valor: string) => void;
   /** La fórmula que se está armando, para "Probar con respuestas". */
   onBorrador: (formula: string | null) => void;
@@ -221,9 +238,10 @@ export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTex
   }
   const escrita = modelo.aXlsform(valor, ctx);
 
+  if (formaExterna && !legible) return <SinPiezas que="fórmula" />;
   if (enTexto || !legible) {
     return (
-      <ModoTexto texto="Esta fórmula no se puede abrir como piezas: se edita como texto." puedeVolver={legible} onVolver={() => { useBorradores.getState().descartar("calculation", pregunta); setValor(leida ?? null); onTexto(false); }}>
+      <ModoTexto texto="Esta fórmula no se puede abrir con bloques: se edita como texto." puedeVolver={legible} onVolver={() => { useBorradores.getState().descartar("calculation", pregunta); setValor(leida ?? null); onTexto(false); }}>
         {editorTexto}
       </ModoTexto>
     );
@@ -253,9 +271,11 @@ export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTex
         />
       </CalculosContexto.Provider>
       <Expresion texto={escrita.texto} completa={escrita.completa} />
-      <div className="editor-piezas__pie">
-        <button type="button" className="xfp-boton" onClick={() => onTexto(true)}>Editar como texto</button>
-      </div>
+      {formaExterna ? null : (
+        <div className="editor-piezas__pie">
+          <button type="button" className="xfp-boton" onClick={() => onTexto(true)}>Editar como texto</button>
+        </div>
+      )}
     </div>
   );
 }
