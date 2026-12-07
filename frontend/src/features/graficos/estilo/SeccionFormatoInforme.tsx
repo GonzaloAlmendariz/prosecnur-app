@@ -1,0 +1,99 @@
+// Formato del informe en Identidad (fase 3 del frente de formato, 2026-12-06): línea del pie, separador de sección y
+// portada del PowerPoint. Cada control parte en "Del formato" (no se guarda nada y manda el formato elegido); lo que se
+// cambia se guarda en `estilo_cliente.formato_informe` y viaja con "Guardar como formato". Modelo: modeloFormatoInforme.ts.
+
+import type { EstiloCliente } from "../../../api/graficosEstilo";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { RotateCcw } from "../../../vendor/lucide-react";
+import { RadioSegmentado, type OpcionSegmentada } from "../subpestanas/RadioSegmentado";
+import { MarcaModificado } from "./SelloProcedencia";
+import {
+  COLORES_FORMATO, conFormatoInforme, formatoInformeModificado, leerFormatoInforme, OPCIONES_FORMATO, sinFormatoInforme,
+  type ClaveFormatoInforme,
+} from "./modeloFormatoInforme";
+import "./formatoInforme.css";
+
+type Cambiar = (f: (e: EstiloCliente) => EstiloCliente) => void;
+
+const DEL_FORMATO = "formato";
+
+function Opciones({ id, rotulo, clave, opciones, estilo, onCambiar }: {
+  id: string; rotulo: string; clave: ClaveFormatoInforme; opciones: readonly { clave: string; rotulo: string }[];
+  estilo: EstiloCliente; onCambiar: Cambiar;
+}) {
+  const valor = leerFormatoInforme(estilo)[clave] ?? DEL_FORMATO;
+  const todas: OpcionSegmentada<string>[] = [{ clave: DEL_FORMATO, rotulo: "Del formato" }, ...opciones];
+  return (
+    <div className="pulso-f6-leg-fila-ajuste is-apilada">
+      <span id={id}>{rotulo}</span>
+      <RadioSegmentado etiqueta={rotulo} valor={valor} opciones={todas}
+        onCambiar={(k) => onCambiar((e) => conFormatoInforme(e, clave, k === DEL_FORMATO ? undefined : k))} />
+    </div>
+  );
+}
+
+function Color({ clave, estilo, onCambiar }: { clave: ClaveFormatoInforme; estilo: EstiloCliente; onCambiar: Cambiar }) {
+  const def = COLORES_FORMATO.find((c) => c.clave === clave);
+  if (!def) return null;
+  const elegido = leerFormatoInforme(estilo)[clave];
+  const id = `f6-fi-${clave}`;
+  return (
+    <div className="pulso-f6-leg-fila-ajuste">
+      <label htmlFor={id}>{def.rotulo}</label>
+      <span className="pulso-f6-fi-color">
+        {elegido ? (
+          <PulsoButton variant="ghost" size="sm" onClick={() => onCambiar((e) => conFormatoInforme(e, clave, undefined))}
+            aria-label={`${def.rotulo}: volver al del formato`}>
+            Del formato
+          </PulsoButton>
+        ) : <span className="pulso-f6-fi-del-formato">Del formato</span>}
+        <input id={id} type="color" value={elegido ?? def.defecto}
+          onChange={(ev) => onCambiar((e) => conFormatoInforme(e, clave, ev.target.value.toUpperCase()))} />
+      </span>
+    </div>
+  );
+}
+
+export function SeccionFormatoInforme({ estilo, onCambiar }: { estilo: EstiloCliente; onCambiar: Cambiar }) {
+  const modificado = formatoInformeModificado(estilo);
+  return (
+    <section className="pulso-f6-estilo-seccion" aria-labelledby="f6-estilo-formato-informe-titulo" data-qa-geometry-member>
+      <header className="pulso-f6-estilo-seccion-cabecera">
+        <h3 id="f6-estilo-formato-informe-titulo">Portada, sección y pie</h3>
+        <MarcaModificado visible={modificado} />
+        {modificado ? (
+          <PulsoButton variant="ghost" size="sm" onClick={() => onCambiar(sinFormatoInforme)} aria-label="Volver a la portada, la sección y el pie del formato">
+            <RotateCcw size={14} aria-hidden="true" />
+            Restablecer
+          </PulsoButton>
+        ) : null}
+      </header>
+      <p className="pulso-f6-estilo-ayuda">Solo en el PowerPoint. En una plantilla de cliente la portada y la banda de sección son de la plantilla.</p>
+
+      <div className="pulso-f6-fi-grupos" data-qa-geometry-group="graficos/f6-formato-informe" data-qa-geometry-contract="intrinsic">
+        <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-pie">
+          <h4 id="f6-fi-pie" className="pulso-f6-estilo-subtitulo">Línea del pie</h4>
+          <Opciones id="f6-fi-pie-linea" rotulo="Línea sobre la base" clave="pie_linea"
+            opciones={[{ clave: "si", rotulo: "Con línea" }, { clave: "no", rotulo: "Sin línea" }]} estilo={estilo} onCambiar={onCambiar} />
+          <Color clave="pie_linea_color" estilo={estilo} onCambiar={onCambiar} />
+        </div>
+        <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-seccion">
+          <h4 id="f6-fi-seccion" className="pulso-f6-estilo-subtitulo">Separador de sección</h4>
+          <Opciones id="f6-fi-seccion-estilo" rotulo="Estilo" clave="seccion_estilo" opciones={OPCIONES_FORMATO.seccion_estilo}
+            estilo={estilo} onCambiar={onCambiar} />
+          <Color clave="seccion_color" estilo={estilo} onCambiar={onCambiar} />
+        </div>
+        <div className="pulso-f6-leg-grupo" role="group" aria-labelledby="f6-fi-portada">
+          <h4 id="f6-fi-portada" className="pulso-f6-estilo-subtitulo">Portada</h4>
+          <Color clave="portada_fondo" estilo={estilo} onCambiar={onCambiar} />
+          <Color clave="portada_titulo_color" estilo={estilo} onCambiar={onCambiar} />
+          <Opciones id="f6-fi-portada-mayus" rotulo="Título en mayúsculas" clave="portada_mayusculas"
+            opciones={[{ clave: "si", rotulo: "Sí" }, { clave: "no", rotulo: "No" }]} estilo={estilo} onCambiar={onCambiar} />
+          <Color clave="portada_acento" estilo={estilo} onCambiar={onCambiar} />
+          <Opciones id="f6-fi-portada-logos" rotulo="Logos" clave="portada_logos" opciones={OPCIONES_FORMATO.portada_logos}
+            estilo={estilo} onCambiar={onCambiar} />
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -2015,9 +2015,13 @@
       include_district_maps = include_district_maps,
       cover_title = acnur_cover_title
     )
+  } else if (!consolidado) {
+    # Portada y ficha técnica del informe Pulso; el índice va al final, cuando se sabe cuántos capítulos hay.
+    .graficos_plan_pulso_apertura(sid, vapply(coverage_for_plan$sources %||% list(), function(x) .graficos_scalar_chr(x$name, "default"), ""))
   } else {
     list()
   }
+  n_apertura_pulso <- if (identical(profile_id, "acnur_kobo_cruncher_plus")) 0L else length(slides)
   multisource_pack <- if (consolidado) {
     alcance$bloque %||% list(slides = list(), refs = character(0))
   } else {
@@ -2100,57 +2104,32 @@
       "Variables sugeridas"
     }, character(1))
     section_levels <- unique(section_key)
+    acnur_plan <- identical(profile_id, "acnur_kobo_cruncher_plus")
+    # El estilo Pulso (graficos_plan_informe_pulso.R) es del plan de un estudio: el consolidado conserva su plan
+    # (sin capítulo para las preguntas sin grupo, baterías por firma de escala y pares "Resultados por pregunta").
+    pulso_plan <- !acnur_plan && !consolidado
 
     for (section in section_levels) {
       section_vars <- vars[section_key == section]
       if (!length(section_vars)) next
-      if (!identical(section, "Variables sugeridas")) {
-        slides <- .graficos_add_section_slide(slides, section)
-      }
+      # En el plan Pulso las preguntas sin grupo confiable también van a un capítulo con nombre (graficos_plan_informe_pulso.R).
+      capitulo <- if (!pulso_plan || !identical(section, "Variables sugeridas")) .graficos_titulo_de_seccion(section) else
+        .graficos_plan_capitulo_sin_grupo(sid, source, length(coverage_for_plan$sources %||% list()) > 1L)
+      if (nzchar(capitulo)) slides <- .graficos_add_section_slide(slides, capitulo)
 
       used <- rep(FALSE, length(section_vars))
       names(used) <- vapply(section_vars, function(v) .graficos_scalar_chr(v$name), character(1))
 
-      # Baterias ordinales con misma escala: usar multi-apiladas en bloques.
-      # En ACNUR se prefiere una lamina por variable con barras agrupadas.
-      if (!identical(profile_id, "acnur_kobo_cruncher_plus")) {
-        sigs <- unique(vapply(section_vars, function(v) .graficos_scalar_chr(v$scale_signature, ""), character(1)))
-        for (sig in sigs[nzchar(sigs)]) {
-          idx <- which(vapply(section_vars, function(v) identical(.graficos_scalar_chr(v$scale_signature, ""), sig) && .graficos_is_ordinal_signature(v), logical(1)))
-          idx <- idx[!used[idx]]
-          if (length(idx) < 3L) next
-          chunks <- split(idx, ceiling(seq_along(idx) / 4))
-          for (chunk in chunks) {
-            chunk_vars <- section_vars[chunk]
-            refs <- vapply(chunk_vars, function(v) {
-              ref <- .graficos_scalar_chr(v$name)
-              if (!identical(source, "default")) paste0(source, "$", ref) else ref
-            }, character(1))
-            labels <- vapply(chunk_vars, function(v) .graficos_scalar_chr(v$label, v$name), character(1))
-            choices_n <- .graficos_var_choice_n(chunk_vars[[1]])
-            slides[[length(slides) + 1L]] <- list(
-              id = .graficos_plan_slide_id("auto"),
-              tipo = "p_slide_1_grafico_narrativo",
-              payload = list(
-                titulo = .graficos_titulo_de_seccion(section),
-                texto = "",
-                grafico = list(
-                  graficador = "p_barras_multiapiladas",
-                  args = c(list(
-                    modo = "var",
-                    vars = as.list(refs),
-                    titulo = labels[[1]],
-                    wrap_y = 60
-                  ), if (choices_n %in% c(4L, 5L)) list(overrides = list(barra_extra = list("top2box"))))   # barra extra: graficos_barra_extra.R
-                ),
-                base = .graficos_scalar_chr(src$base_label, ""),
-                pie = "",
-                etiqueta = ""   # ítem 48: sin suppress_base_placeholder, que borraba también esta base de la lámina
-              )
-            )
-            used[chunk] <- TRUE
-          }
-        }
+      # Baterías: preguntas de escala seguidas con la misma lista y el mismo tema (graficos_plan_informe_pulso.R); en el
+      # consolidado, por firma de escala (`.graficos_plan_consolidado_baterias`). En ACNUR se prefiere una lámina por
+      # variable con barras agrupadas.
+      pack <- if (pulso_plan) .graficos_plan_pulso_baterias(
+        section_vars, source, .graficos_titulo_de_seccion(section), .graficos_scalar_chr(src$base_label, "")) else NULL
+      if (!is.null(pack)) used <- used | pack$used
+      if (consolidado && !acnur_plan) {   # ACNUR: una lámina por pregunta, también en el consolidado
+        firma <- .graficos_plan_consolidado_baterias(section_vars, source, section, .graficos_scalar_chr(src$base_label, ""))
+        slides <- c(slides, firma$slides)
+        used <- used | firma$used
       }
 
       simple <- list()
@@ -2183,6 +2162,8 @@
           for (page_spec in choice_pages) {
             page_exclusions <- .graficos_collect_strings(page_spec$exclude_options %||% NULL)
             simple[[length(simple) + 1L]] <- list(
+              var_idx = idx,
+              var = v,
               title = .graficos_scalar_chr(v$label, ref),
               source_note = .graficos_scalar_chr(semantics$source_note, ""),
               pair_id = if (is.null(pair_spec)) "" else pair_spec$id,
@@ -2216,6 +2197,9 @@
             section_title = .graficos_titulo_de_seccion(section),
             base_label = .graficos_scalar_chr(src$base_label, "")
           )
+        } else if (pulso_plan) {
+          simple <- lapply(simple, function(g) { g$graf <- .graficos_plan_pulso_barra_extra(g$graf, g$var); g })
+          .graficos_plan_pulso_intercalar(pack, simple, .graficos_titulo_de_seccion(section), .graficos_scalar_chr(src$base_label, ""))
         } else {
           .graficos_pack_simple_graphs(
             simple,
@@ -2236,6 +2220,7 @@
     )
   }
 
+  if (n_apertura_pulso > 0L) slides <- .graficos_plan_pulso_indice(slides, n_apertura_pulso)
   slides <- .graficos_aplicar_grafico_por_pregunta(slides, .graficos_grafico_por_pregunta(cfg))   # pestaña Plantillas
 
   delivery <- .graficos_delivery_options(
@@ -2284,6 +2269,46 @@
   )
   if (!is.null(report_inputs)) response$report_inputs <- report_inputs
   response
+}
+
+
+# Baterías del informe consolidado: preguntas ordinales de una sección con la misma firma de escala, de cuatro en
+# cuatro, como antes del estilo Pulso (180616f9). El consolidado no adoptó graficos_plan_informe_pulso.R: su plan sigue
+# igual (verificador, 2026-12-06; test-graficos-plan-consolidado-sin-grupo.R).
+# Devuelve `list(slides, used)`.
+.graficos_plan_consolidado_baterias <- function(section_vars, source, section, base_label = "") {
+  used <- rep(FALSE, length(section_vars))
+  slides <- list()
+  sigs <- unique(vapply(section_vars, function(v) .graficos_scalar_chr(v$scale_signature, ""), character(1)))
+  for (sig in sigs[nzchar(sigs)]) {
+    idx <- which(vapply(section_vars, function(v) identical(.graficos_scalar_chr(v$scale_signature, ""), sig) && .graficos_is_ordinal_signature(v), logical(1)))
+    idx <- idx[!used[idx]]
+    if (length(idx) < 3L) next
+    for (chunk in split(idx, ceiling(seq_along(idx) / 4))) {
+      chunk_vars <- section_vars[chunk]
+      refs <- vapply(chunk_vars, function(v) .graficos_ref_for_source(source, .graficos_scalar_chr(v$name)), character(1))
+      labels <- vapply(chunk_vars, function(v) .graficos_scalar_chr(v$label, v$name), character(1))
+      choices_n <- .graficos_var_choice_n(chunk_vars[[1]])
+      slides[[length(slides) + 1L]] <- list(
+        id = .graficos_plan_slide_id("auto"),
+        tipo = "p_slide_1_grafico_narrativo",
+        payload = list(
+          titulo = .graficos_titulo_de_seccion(section),
+          texto = "",
+          grafico = list(
+            graficador = "p_barras_multiapiladas",
+            args = c(list(modo = "var", vars = as.list(refs), titulo = labels[[1]], wrap_y = 60),
+                     if (choices_n %in% c(4L, 5L)) list(overrides = list(barra_extra = list("top2box"))))   # graficos_barra_extra.R
+          ),
+          base = base_label,
+          pie = "",
+          etiqueta = ""   # ítem 48: sin suppress_base_placeholder, que borraba también esta base de la lámina
+        )
+      )
+      used[chunk] <- TRUE
+    }
+  }
+  list(slides = slides, used = used)
 }
 
 

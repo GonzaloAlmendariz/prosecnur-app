@@ -11,7 +11,7 @@ describe("avisoDentroDeLamina (H12)", () => {
   });
   it("también el de una base y el que sólo lleva el número", () => {
     expect(avisoDentroDeLamina(`Lámina 4 de «Docentes» ${PM} “Perfil”: falta la pregunta.`)).toBe("Falta la pregunta.");
-    expect(avisoDentroDeLamina("Lámina 41: no se pudo dibujar y sale con «Sin datos».")).toBe("No se pudo dibujar y sale con «Sin datos».");
+    expect(avisoDentroDeLamina("Lámina 41: no se pudo dibujar y sale con \"Sin datos\".")).toBe("No se pudo dibujar y sale con \"Sin datos\".");
     expect(avisoDentroDeLamina("Lámina 2 (Índice): no tiene capítulos.")).toBe("No tiene capítulos.");
   });
   it("sin el código técnico del final y con coma en lugar del punto medio", () => {

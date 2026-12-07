@@ -59,6 +59,7 @@
     if (is.null(secs)) secs <- .secciones_desde_instrumento(rp_inst)
     secs <- .analitica_filter_sections(secs, rp_inst, numericas_arg, excluidas)
     secs <- .analitica_append_missing_select_multiple_sections(secs, rp_inst, numericas_arg, excluidas)
+    secs <- .analitica_append_numericas_sin_seccion(secs, rp_inst, numericas_arg, excluidas, names(data_out))
     # ADR 0030 Fase 4 (PARTES A+B): en una base HIJA repeat el univariado excluye
     # las variables heredadas de la madre (grano persona) y desglosa las `srv_*`
     # nativas POR SERVICIO (`current_label`), evitando el total plano inflado.

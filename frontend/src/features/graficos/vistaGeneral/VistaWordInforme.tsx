@@ -8,7 +8,7 @@ import type { Slide } from "../../../api/graficos";
 import { GlifoGrafico } from "../iconos/GlifoGrafico";
 import { baseAutomatica, ranurasDeMaqueta } from "../laminas/modeloMaqueta";
 import { usePlanStore } from "../store";
-import { useVariables } from "../useVariables";
+import { useVariablesConIndicadores } from "../laminas/useVariablesConIndicadores";
 import { AperturaMaqueta, ContraportadaMaqueta, LogosMaqueta, PortadaMaqueta, useFormatoOriginal } from "./PortadaMaqueta";
 import { comoLeerAuto } from "./comoLeerAuto";
 import { DOCUMENTO_WORD_FORMATO_DEFAULT } from "../../../api/graficosConfigNormalizer";
@@ -24,7 +24,7 @@ const ESCALAS = new Set(["p_barras_apiladas", "p_barras_multiapiladas"]);
 
 /** El plan, en orden, como lo recorre `.word_documento`: secciones, textos, tablas, gráficos y franjas de cifras. */
 export function useArmadoWord(slides: readonly Slide[]) {
-  const { variables } = useVariables();
+  const variables = useVariablesConIndicadores(slides);
   const presets = usePlanStore((s) => s.presets);
   const paletas = usePlanStore((s) => s.paletas);
   const vinculos = usePlanStore((s) => s.paletasVinculos);

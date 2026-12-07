@@ -43,6 +43,9 @@
   p_mapa_distribucion         = list(pregunta = "opcion_unica", publicos = "uno"),
   p_mapa_resultado_distrital  = list(pregunta = "opcion_unica", publicos = "uno"),
   p_cifra                     = list(pregunta = "cualquiera",   publicos = "uno"),
+  p_barras_indicadores        = list(pregunta = "cualquiera",   publicos = "uno"),   # lee indicadores, no preguntas
+  p_tabla_indicadores         = list(pregunta = "cualquiera",   publicos = "uno"),   # lee indicadores, no preguntas
+  p_cuadrantes_indicadores    = list(pregunta = "cualquiera",   publicos = "uno"),   # lee indicadores, no preguntas
   p_dumbbell                  = list(pregunta = "escala",       publicos = "uno_o_varios"),   # dos grupos o dos bases
   p_panorama                  = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_fortalezas                = list(pregunta = "escala",       publicos = "uno"),

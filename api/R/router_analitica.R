@@ -2640,7 +2640,10 @@
 
   for (var in names(datos$variable_labels)) {
     label <- datos$variable_labels[[var]]
-    if (var %in% names(data)) attr(data[[var]], "label") <- label
+    if (var %in% names(data)) {
+      attr(data[[var]], "label") <- label
+      attr(data[[var]], "etiqueta_editada") <- TRUE   # la recodificada renombrada no vuelve al enunciado original
+    }
     if (!is.null(inst$var_labels)) inst$var_labels[var] <- label
     i <- .analitica_survey_row(inst, var)
     if (!is.na(i)) inst$survey <- .bases_set_label_cols(inst$survey, i, label)
@@ -2651,6 +2654,7 @@
     if (!is.null(inst$orders_list) && !is.null(inst$orders_list[[var]])) {
       inst$orders_list[[var]]$label <- label
       inst$orders_list[[var]]$var_label <- label
+      inst$orders_list[[var]]$etiqueta_editada <- TRUE
     }
   }
 
@@ -3174,6 +3178,8 @@
   }
   if (isTRUE(color_recod)) .analitica_paint_xlsform_recods(wb, sheets)
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  # Un XLSForm lo leen pyxform y Kobo: las relaciones a dibujos que openxlsx no escribe lo rompen.
+  xlsx_quitar_relaciones_huerfanas(path)
   invisible(path)
 }
 

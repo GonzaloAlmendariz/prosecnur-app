@@ -836,11 +836,16 @@ export function opcionesDeTratamiento(opciones: {
    * la limpieza.
    */
   seccion?: boolean;
+  /**
+   * Salto con la respuesta de más ("Respondida cuando no le correspondía", pauta `salto_sobra`): la respuesta existe, así
+   * que se ofrece vaciarla, como recomienda la pauta, y no asignar un valor.
+   */
+  saltoSobra?: boolean;
   /** La regla es una batería de N preguntas: la acción sobre una respuesta pide elegir cuál, no nombra una sola. */
   preguntasDeLaBateria?: number;
 }): OpcionDeTratamiento[] {
   const { vista, etiquetaPregunta, prevista, seleccionMultiple, fueraDeLista, especial } = opciones;
-  const vacia = vista === "salto" || !!opciones.respuestaVacia;
+  const vacia = (vista === "salto" && !opciones.saltoSobra) || !!opciones.respuestaVacia;
   const pregunta = etiquetaPregunta ? `"${etiquetaPregunta}"` : "La respuesta";
   const op = (clave: string, accion: LimpiezaDecisionActionType, titulo: string, detalle: string, extra: Partial<OpcionDeTratamiento> = {}): OpcionDeTratamiento => ({
     clave, accion, titulo, detalle, prevista: prevista === accion, ...extra,

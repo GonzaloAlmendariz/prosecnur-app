@@ -269,6 +269,7 @@ indicadores_resumen_estado <- function(n) {
 indicadores_resumen <- function(indicador, data, grupo = NULL, cruce = NULL, caso = NULL, significancia = NULL) {
   if (!is.data.frame(data)) .indicadores_resumen_falla("La base debe ser una tabla de datos.")
   ctx <- .indicadores_resumen_preparar(indicador, data, caso)
+  ctx$margen_por_diseno <- .indicadores_margen_por_diseno(significancia)   # F5.2: sin margen bajo diseño
   en_grupo <- .indicadores_resumen_grupo(grupo, nrow(data))
   cal_total <- .indicadores_resumen_calcular(ctx, en_grupo)
   out <- list(indicador = ctx$id, tipo = ctx$tipo, nivel = "personas",
@@ -286,6 +287,8 @@ indicadores_resumen <- function(indicador, data, grupo = NULL, cruce = NULL, cas
   }
   if (!is.null(cal_total$margen)) {
     out$pie <- c(out$pie, if (ctx$ponderado) INDICADORES_PIE_MARGEN else INDICADORES_PIE_MARGEN_SIN_PESO)
+  } else if (isTRUE(ctx$margen_por_diseno) && ctx$resumen %in% c("porcentaje", "neto", "promedio", "razon")) {
+    out$pie <- c(out$pie, INDICADORES_PIE_MARGEN_DISENO)
   }
   if (is.null(cruce)) return(out)
   cruce <- .origen_externo_chr(cruce)

@@ -239,6 +239,14 @@ function etiquetaDe(etiquetas: EtiquetasDeBase, variable: string): string {
   return (etiquetas[variable]?.etiqueta || variable).replace(/[\s.]+$/, "");
 }
 
+/**
+ * La etiqueta de una pregunta entre comillas, para citarla dentro de una frase: sin ellas, "en En general, ¿qué
+ * tan satisfecho está?." junta "en En" y "?." al leerse.
+ */
+function citaDe(etiquetas: EtiquetasDeBase, variable: string): string {
+  return `"${etiquetaDe(etiquetas, variable)}"`;
+}
+
 /** El nombre de una columna: el del indicador que la tiene de valor por caso o la etiqueta de la pregunta. */
 function nombreDeColumna(columna: string, porId: ReadonlyMap<string, Indicador>, etiquetas: EtiquetasDeBase): string {
   for (const i of porId.values()) if (i.caso && i.columna === columna) return i.nombre;
@@ -312,7 +320,7 @@ export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicado
   switch (ind.tipo) {
     case "puntaje": {
       const preguntas = caso?.preguntas ?? [];
-      if (!preguntas.length) return `Promedio del puntaje de ${etiquetaDe(etiquetas, ind.columna)}.`;
+      if (!preguntas.length) return `Promedio del puntaje de ${citaDe(etiquetas, ind.columna)}.`;
       const nombres = preguntas.map((p) => etiquetaDe(etiquetas, p.variable) + (p.invertir ? ", invertida" : "")).join("; ");
       return `Promedio del puntaje de ${conteo(preguntas.length, "pregunta", "preguntas")} (${nombres}), con las opciones de cada pregunta, según su orden, llevadas a ${rangoTexto(caso?.rango ?? null)}. ${fraseDeCobertura(ind.cobertura, preguntas.length, "preguntas")}`.trim();
     }
@@ -341,25 +349,25 @@ export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicado
         return `Porcentaje de casos que cumple ${cuales} (${textos}). Base: ${deLaBase}, ${base}.`;
       }
       const codigos = ind.codigos.length ? ind.codigos : ["1"];
-      return `Porcentaje de casos con ${codigosConEtiqueta(etiquetas, ind.columna, codigos)} en ${etiquetaDe(etiquetas, ind.columna)}. Base: ${deLaBase}, ${base}.`;
+      return `Porcentaje de casos con ${codigosConEtiqueta(etiquetas, ind.columna, codigos)} en ${citaDe(etiquetas, ind.columna)}. Base: ${deLaBase}, ${base}.`;
     }
     case "neto":
-      return `Porcentaje que respondió ${codigosConEtiqueta(etiquetas, ind.columna, ind.positivos)} menos porcentaje que respondió ${codigosConEtiqueta(etiquetas, ind.columna, ind.negativos)} en "${etiquetaDe(etiquetas, ind.columna)}".`;
+      return `Porcentaje que respondió ${codigosConEtiqueta(etiquetas, ind.columna, ind.positivos)} menos porcentaje que respondió ${codigosConEtiqueta(etiquetas, ind.columna, ind.negativos)} en ${citaDe(etiquetas, ind.columna)}.`;
     case "promedio":
-      return `${ind.resumen === "mediana" ? "Mediana" : "Promedio"} de ${etiquetaDe(etiquetas, ind.columna)}, entre los casos con dato.`;
+      return `${ind.resumen === "mediana" ? "Mediana" : "Promedio"} de ${citaDe(etiquetas, ind.columna)}, entre los casos con dato.`;
     case "suma": {
       if (caso?.modo === "conteo" && caso.condiciones.length) {
         return `Número de condiciones cumplidas por caso, de ${formatoNumero(caso.condiciones.length, 0)}. Se reporta su ${resumenNombre.toLocaleLowerCase("es-PE")}.`;
       }
       const fuentes = caso?.fuentes ?? [];
-      if (!fuentes.length) return `${resumenNombre} de ${etiquetaDe(etiquetas, ind.columna)}.`;
+      if (!fuentes.length) return `${resumenNombre} de ${citaDe(etiquetas, ind.columna)}.`;
       const suma = fuentes.map((f) => (f.peso !== 1 ? `${formatoNumero(f.peso, f.peso % 1 ? 1 : 0)} × ` : "") + etiquetaDe(etiquetas, f.variable)).join(" + ");
       return `Suma por caso de ${suma}. Se reporta su ${resumenNombre.toLocaleLowerCase("es-PE")}. ${fraseDeCobertura(ind.cobertura, fuentes.length, "preguntas")}`.trim();
     }
     case "razon":
       return ind.razon === "por_caso"
-        ? `Promedio, por caso, de ${etiquetaDe(etiquetas, ind.numerador)} sobre ${etiquetaDe(etiquetas, ind.denominador)}.`
-        : `Total de ${etiquetaDe(etiquetas, ind.numerador)} sobre total de ${etiquetaDe(etiquetas, ind.denominador)}.`;
+        ? `Promedio, por caso, de ${citaDe(etiquetas, ind.numerador)} sobre ${citaDe(etiquetas, ind.denominador)}.`
+        : `Total de ${citaDe(etiquetas, ind.numerador)} sobre total de ${citaDe(etiquetas, ind.denominador)}.`;
     case "clasificacion": {
       if (caso?.tramos.length) {
         return `Nivel de cada caso según "${nombreDeColumna(caso.fuente, porId, etiquetas)}": ${tramosEnTexto(caso.tramos)}. Se reporta el porcentaje en cada nivel.`;
@@ -370,7 +378,7 @@ export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicado
     case "formula":
       return caso?.expresion
         ? `${resumenNombre} de la fórmula ${caso.expresion}, por caso.`
-        : `${resumenNombre} de ${etiquetaDe(etiquetas, ind.columna)}.`;
+        : `${resumenNombre} de ${citaDe(etiquetas, ind.columna)}.`;
   }
 }
 

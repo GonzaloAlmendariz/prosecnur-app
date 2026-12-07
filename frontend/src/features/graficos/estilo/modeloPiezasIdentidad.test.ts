@@ -7,9 +7,10 @@ describe("piezasIdentidad", () => {
   test("todo por defecto: palabra neutra, colores completos con check y el conteo de íconos", () => {
     const piezas = piezasIdentidad(BASE);
     // Revamp del formato (fase 1): el formato se elige arriba de la pestaña; la columna lleva sólo las piezas editables.
-    expect(piezas.map((p) => p.clave)).toEqual(["colores", "rotulos", "logos", "letra", "iconos"]);
+    expect(piezas.map((p) => p.clave)).toEqual(["colores", "rotulos", "logos", "letra", "partes", "iconos"]);
     expect(piezas.map((p) => p.estado)).toEqual([
       { tono: "listo", texto: "Completos" },
+      { tono: "neutro", texto: "Por defecto" },
       { tono: "neutro", texto: "Por defecto" },
       { tono: "neutro", texto: "Por defecto" },
       { tono: "neutro", texto: "Por defecto" },
@@ -22,7 +23,8 @@ describe("piezasIdentidad", () => {
     expect(piezas[1]).toMatchObject({ rotulo: "Rótulos cortos", estado: { tono: "conteo", texto: "15" } });
     expect(piezas[2]).toMatchObject({ detalle: "Logos propios", estado: { tono: "listo" } });
     expect(piezas[3]).toMatchObject({ detalle: "Tamaño ajustado", estado: { tono: "listo" } });
-    expect(piezas[4].estado).toEqual({ tono: "conteo", texto: "4" });
+    expect(piezas[5].estado).toEqual({ tono: "conteo", texto: "4" });
+    expect(piezasIdentidad({ ...BASE, conPartes: true })[4]).toMatchObject({ detalle: "Ajustadas", estado: { tono: "listo", texto: "Ajustadas" } });
   });
 
   // G7 (hallazgo 12): Colores cuenta paletas y el Informe cuenta láminas; cada cifra dice su base y no comparten palabra.

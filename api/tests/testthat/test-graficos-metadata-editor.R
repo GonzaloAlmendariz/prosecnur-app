@@ -7,9 +7,9 @@ source("setup-load-all.R")
 
 .FAMILIAS_F6 <- c("categorias", "escalas", "numeros", "comparar", "territorio", "texto")
 
-test_that("los 31 graficadores declaran familia del editor y salida, con motivo cuando no es nativa", {
+test_that("los 34 graficadores declaran familia del editor y salida, con motivo cuando no es nativa", {
   m <- .GRAFICADORES_META
-  expect_length(m, 31L)   # ADR 0137: 37 con p_heatmap_cruce, menos la tabla de letras y los cinco de dimensiones
+  expect_length(m, 34L)   # ADR 0137: 37 con p_heatmap_cruce, menos la tabla de letras y los cinco de dimensiones; + p_barras_indicadores, p_tabla_indicadores y p_cuadrantes_indicadores (F3.4)
   for (nm in names(m)) {
     expect_true(m[[nm]]$familia_editor %in% .FAMILIAS_F6, info = nm)
     expect_true(is.logical(m[[nm]]$salida_nativa) && length(m[[nm]]$salida_nativa) == 1L && !is.na(m[[nm]]$salida_nativa), info = nm)

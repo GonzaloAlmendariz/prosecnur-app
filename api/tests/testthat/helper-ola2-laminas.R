@@ -96,7 +96,7 @@
 
 .ola2_cajas <- function(pptx, k) { f <- .ola2_formas(pptx, k); f[nzchar(f$texto), , drop = FALSE] }
 
-.ola2_es_cifra <- function(t) grepl("^[+-]?\\d+([.,]\\d+)?\\s?%$", t)
+.ola2_es_cifra <- function(t) grepl("^[+-]?\\d+([.,]\\d+)?\\s?%( \\(\\d+\\))?$", t)   # con "(n)" cuando el grupo es chico (graficos_casos_junto_series.R)
 
 # Port de diag4/solapes.py: pares de textos cortos (< 12 caracteres) cuyas cajas se cruzan más de 0.005 in en x y en y.
 .ola2_solapes <- function(cajas) {

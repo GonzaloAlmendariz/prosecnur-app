@@ -6,13 +6,14 @@
 # preseleccionar la dummy en el selector, no para decir que la pregunta tiene un "Otro". Aquí va la lectura por el
 # rótulo, la que usa el filtro "Cerradas con Otro", y el motor la publica en cada opción (`es_otros_por_rotulo`).
 #
-# Cuenta como "Otro" un rótulo que es solo "Otro" ("Otros", "Otra:", "Other") o que nombra un otro y pide
-# especificar ("Otro, especifique", "Otros (detallar)", "Otra: ¿cuál?", "Especifique otro"). "Otro pariente" o
-# "Encuestado u otro miembro del hogar" tienen contenido propio y no cuentan; "¿Cuál?" solo, tampoco.
+# Cuenta como "Otro" un rótulo que es solo "Otro" ("Otros", "Otra:", "Other", "Otro(a)", "Otros/as") o que nombra
+# un otro y pide especificar ("Otro, especifique", "Otros (detallar)", "Otra: ¿cuál?", "Especifique otro",
+# "Otro (indique)", "Other, please describe"). "Otro pariente" o "Encuestado u otro miembro del hogar" tienen
+# contenido propio y no cuentan; "¿Cuál?" solo o "Sí, especificar" (piden detalle sin nombrar un otro), tampoco.
 
-.CODIF_ROTULO_SOLO_OTRO <- "^(otro|otra|otros|otras|other|others)[[:space:],.:;()-]*$"
-.CODIF_ROTULO_ESPECIFICAR <- "especifi|specify|detall|\\bcual\\b"
-.CODIF_ROTULO_NOMBRA_OTRO <- "\\b(other|others|otro|otra|otros|otras)\\b|especific"
+.CODIF_ROTULO_SOLO_OTRO <- "^(otro|otra|otros|otras|other|others)(\\s*[(/]\\s*(a|as|o|os)\\s*\\)?)?[[:space:],.:;()-]*$"
+.CODIF_ROTULO_ESPECIFICAR <- "especifi|specify|detall|\\bcual\\b|\\bindi(que|quen|car|ca)\\b|\\bmencion(e|en|ar)\\b|\\bprecis(e|en|ar)\\b|describ"
+.CODIF_ROTULO_NOMBRA_OTRO <- "\\b(other|others|otro|otra|otros|otras)\\b"
 
 #' ¿El rótulo de una opción es el de un "Otro"?
 #' @keywords internal

@@ -42,7 +42,7 @@ test_that("un plan con un grupo que no existe exporta las demás láminas y la m
   expect_identical(.pptx_lamina_estado(.pptx_leer_parte(out, .pptx_slide_paths(out)[1])), "nativa")
   expect_true(any(grepl('Aperturas por grupo: las aperturas comparan entre dos y cuatro grupos distintos y llegaron 1; "7" no es un código', msgs, fixed = TRUE)))
   expect_true(any(grepl('"Mujer" es la etiqueta del código "1"', msgs, fixed = TRUE)))
-  expect_true(any(grepl("sale con «Sin datos»", msgs, fixed = TRUE)))
+  expect_true(any(grepl("sale con \"Sin datos\"", msgs, fixed = TRUE)))
 })
 
 test_that("catálogo, ronda 4: el aviso de una lámina que se reintenta sale una vez por (lámina, texto)", {

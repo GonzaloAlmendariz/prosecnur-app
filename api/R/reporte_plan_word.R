@@ -372,7 +372,7 @@ reporte_word_plan <- function(
     data               = data,
     instrumento        = instrumento,
     presets            = presets_ppt_word,
-    plan               = plan,
+    plan               = .word_plan_titulo_lamina(plan),   # la figura única de una batería lleva el título de su lámina
     env_diapos         = env_diapos,
     strict_diapos      = strict_diapos,
     solo_lista         = TRUE,
@@ -632,6 +632,7 @@ reporte_word_plan <- function(
   if (!isTRUE(solo_lista)) {
     print(doc, target = path_docx)
     .docx_conformar(path_docx)   # XML conforme al esquema de Word (docx_conformar.R)
+    .docx_interlineado_auto(path_docx)   # interlineado con regla (reporte_word_interlineado.R)
     # Con el docx ya escrito, los PNG intermedios sobran (el on.exit cubre
     # además los caminos de error previos al print).
     unlink(img_paths[file.exists(img_paths)])

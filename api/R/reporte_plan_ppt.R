@@ -6615,7 +6615,7 @@ reporte_ppt_plan <- function(
   rendered   <- list()
   render_meta <- list()
 
-  ANTETITULOS <- .lam_antetitulos(plan); SECCIONES <- .lam_secciones_numeradas(plan); NOTAS_ORADOR <- NULL   # ADR 0093: capítulo vigente y número de cada separador; notas: lamina_notas_orador.R
+  ANTETITULOS <- .lam_antetitulos(plan); SECCIONES <- .lam_seccion_formato(.lam_secciones_numeradas(plan), plan, presets); NOTAS_ORADOR <- NULL   # ADR 0093: capítulo vigente y número de cada separador; notas: lamina_notas_orador.R
   for (i in seq_along(plan)) {
     doc <- .lam_notas_orador_aplicar(doc, NOTAS_ORADOR); slide <- .lam_motor_de_plantilla(.lam_avisos_paso(plan, i, doc), opened_template_path, explicit_template_id); NOTAS_ORADOR <- .lam_notas_orador_marca(slide, doc)  # K12b: avisos de líneas por lámina lógica (lamina_avisos_lineas.R); C1: notas del orador; plantilla de cliente: lamina_plantilla_cliente.R
     if (!inherits(slide, "ppt_slide")) {
@@ -6642,7 +6642,7 @@ reporte_ppt_plan <- function(
       dt   <- slots$date       %||% NULL
       stx  <- slots$subtexto   %||% NULL
 
-      if (!isTRUE(solo_lista) && !identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_plantilla_estandar(opened_template_path) && .lam_portada_cabe(ttl, (slide$meta %||% list())$variante)) doc <- .lam_laminas_portada(doc, ttl, sub, dt, stx, contract$layout, master, function(d) if (nzchar(as.character((presets$base$args %||% list())$partner_logo_cover_path %||% "")[1])) .ppt_add_partner_cover_logo(d, presets$base$args) else d, variante = (slide$meta %||% list())$variante %||% "centrada")$doc
+      if (!isTRUE(solo_lista) && !identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_plantilla_estandar(opened_template_path) && .lam_portada_cabe(ttl, (slide$meta %||% list())$variante)) doc <- .lam_laminas_portada(doc, ttl, sub, dt, stx, contract$layout, master, function(d) if (nzchar(as.character((presets$base$args %||% list())$partner_logo_cover_path %||% "")[1])) .ppt_add_partner_cover_logo(d, presets$base$args) else d, variante = (slide$meta %||% list())$variante %||% "centrada", formato = .graficos_formato_portada(presets))$doc
       if (!isTRUE(solo_lista) && (identical((slide$meta %||% list())$motor_nativo, FALSE) || !.lam_plantilla_estandar(opened_template_path) || !.lam_portada_cabe(ttl, (slide$meta %||% list())$variante))) {
 
         doc <- .add_slide_strict(doc, contract$layout)
