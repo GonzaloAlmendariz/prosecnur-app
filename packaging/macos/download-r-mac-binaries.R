@@ -288,33 +288,45 @@ platform_matches_arch <- function(platform) {
   !nzchar(platform) || startsWith(platform, expected_platform_prefix)
 }
 
-# Excepciones fijadas en el repo para binarios que el snapshot sirve con la
-# plataforma equivocada: URL exacta y MD5 escritos en el commit, nunca un índice
-# vivo (ADR 0059). Si la URL deja de servir ese archivo, el build falla.
+# Excepciones fijadas en el repo para binarios defectuosos del snapshot
+# (plataforma equivocada en Built, o enlazados a librerías que macOS no trae):
+# URL exacta y MD5 escritos en el commit, nunca un índice vivo (ADR 0059). Si la
+# URL deja de servir ese archivo, el build falla.
+#
+# `lock_version` vacío significa la misma versión del lock. Cuando CRAN ya no
+# sirve la versión del lock, una fila puede fijar otra `version` declarando en
+# `lock_version` la que reemplaza; el manifest registra las dos. Solo afecta al
+# bundle de macOS: Windows sigue instalando la versión del lock.
 read_binary_overrides <- function() {
   overrides_path <- file.path(getwd(), "packaging", "macos", "binary-overrides.csv")
   empty <- data.frame(
-    package = character(), version = character(), arch = character(),
+    package = character(), version = character(), lock_version = character(), arch = character(),
     url = character(), binary_md5 = character(), stringsAsFactors = FALSE
   )
   if (!file.exists(overrides_path)) return(empty)
   overrides <- utils::read.csv(overrides_path, colClasses = "character", stringsAsFactors = FALSE)
+  if (!"lock_version" %in% names(overrides)) overrides$lock_version <- rep("", nrow(overrides))
+  overrides$lock_version[is.na(overrides$lock_version)] <- ""
   fields <- names(empty)
   if (!all(fields %in% names(overrides)) || anyNA(overrides[fields]) ||
       any(!grepl("^[0-9a-f]{32}$", overrides$binary_md5)) ||
       any(!overrides$arch %in% c("arm64", "x86_64")) ||
       any(!grepl("^(https|file)://", overrides$url)) ||
+      any(basename(sub("[?#].*$", "", overrides$url)) != sprintf("%s_%s.tgz", overrides$package, overrides$version)) ||
+      any(overrides$lock_version == overrides$version) ||
       anyDuplicated(overrides[c("package", "arch")])) {
     stop("packaging/macos/binary-overrides.csv no cumple su contrato.", call. = FALSE)
   }
-  overrides[overrides$arch == arch, fields, drop = FALSE]
+  overrides <- overrides[overrides$arch == arch, fields, drop = FALSE]
+  overrides$replaces <- ifelse(nzchar(overrides$lock_version), overrides$lock_version, overrides$version)
+  overrides
 }
 binary_overrides <- read_binary_overrides()
 stale_overrides <- binary_overrides$package[!vapply(
   seq_len(nrow(binary_overrides)),
   function(i) {
     package <- binary_overrides$package[[i]]
-    package %in% packages && identical(lock$packages[[package]]$version, binary_overrides$version[[i]])
+    package %in% packages && identical(lock$packages[[package]]$version, binary_overrides$replaces[[i]])
   },
   logical(1)
 )]
@@ -325,6 +337,46 @@ if (length(stale_overrides)) {
     call. = FALSE
   )
 }
+lock_versions <- vapply(lock$packages[packages], `[[`, character(1), "version")
+bundle_versions <- lock_versions
+bundle_versions[binary_overrides$package] <- binary_overrides$version
+expected_files <- sprintf("%s_%s.tgz", packages, bundle_versions[packages])
+
+# Un binario que enlaza una librería fuera de macOS y de R (por ejemplo XQuartz
+# en /opt/X11 o Homebrew en /opt/homebrew) instala sin error pero no carga en
+# una Mac que no la tenga: el gdtools 0.5.1 del snapshot de Posit dejaba sin
+# rvg ni flextable a quien no tenía XQuartz. Se lee la tabla de enlaces de cada
+# .so con otool; sin otool el build falla, porque no puede comprobarlo.
+allowed_link_pattern <- "^(/usr/lib/|/System/|/Library/Frameworks/R\\.framework/|@rpath/|@loader_path/|@executable_path/)"
+otool_bin <- if (identical(Sys.getenv("PROSECNUR_BINARY_TEST_MODE"), "1") && nzchar(Sys.getenv("PROSECNUR_OTOOL"))) {
+  Sys.getenv("PROSECNUR_OTOOL")
+} else {
+  "otool"
+}
+foreign_links <- function(path, package) {
+  exdir <- tempfile("prosecnur-links-")
+  on.exit(unlink(exdir, recursive = TRUE, force = TRUE), add = TRUE)
+  dir.create(exdir)
+  suppressWarnings(utils::untar(path, exdir = exdir))
+  libs <- list.files(file.path(exdir, package, "libs"), pattern = "\\.(so|dylib)$", recursive = TRUE, full.names = TRUE)
+  libs <- libs[!grepl("\\.dSYM/", libs)]
+  if (!length(libs)) return(character())
+  if (!nzchar(Sys.which(otool_bin))) {
+    stop("Falta otool para revisar los enlaces de ", basename(path), ".", call. = FALSE)
+  }
+  found <- character()
+  for (lib in libs) {
+    out <- suppressWarnings(system2(otool_bin, c("-L", shQuote(lib)), stdout = TRUE, stderr = TRUE))
+    status <- attr(out, "status")
+    if (!is.null(status) && status != 0) {
+      stop("otool no pudo leer ", basename(lib), " de ", basename(path), ".", call. = FALSE)
+    }
+    linked <- trimws(sub("\\s*\\(compatibility.*$", "", out[-1]))
+    linked <- linked[nzchar(linked) & grepl("/", linked, fixed = TRUE)]
+    found <- c(found, linked[!grepl(allowed_link_pattern, linked)])
+  }
+  unique(found)
+}
 
 claim_cache(out_dir)
 prune_cache(out_dir, expected_files)
@@ -333,7 +385,7 @@ binary_md5 <- setNames(character(length(packages)), packages)
 binary_platform <- setNames(character(length(packages)), packages)
 binary_origin <- setNames(character(length(packages)), packages)
 for (pkg in packages) {
-  version <- lock$packages[[pkg]]$version
+  version <- bundle_versions[[pkg]]
   file <- sprintf("%s_%s.tgz", pkg, version)
   dest <- file.path(out_dir, file)
   override <- binary_overrides[binary_overrides$package == pkg, , drop = FALSE]
@@ -376,6 +428,17 @@ for (pkg in packages) {
       call. = FALSE
     )
   }
+  links <- foreign_links(dest, pkg)
+  if (length(links)) {
+    unlink(dest, force = TRUE)
+    stop(
+      file, " (", origin, ") enlaza librerías que macOS no trae: ",
+      paste(links, collapse = ", "),
+      ". No cargaría en una Mac sin ellas. ",
+      "Fija un binario autocontenido en packaging/macos/binary-overrides.csv.",
+      call. = FALSE
+    )
+  }
   binary_md5[[pkg]] <- actual_md5
   binary_platform[[pkg]] <- platforms[["description"]]
   binary_origin[[pkg]] <- origin
@@ -383,14 +446,16 @@ for (pkg in packages) {
 
 manifest <- data.frame(
   package = packages,
-  version = vapply(lock$packages[packages], `[[`, character(1), "version"),
-  source_md5 = vapply(lock$packages[packages], `[[`, character(1), "source_md5"),
-  binary_md5 = unname(binary_md5[packages]),
-  file = sprintf(
-    "%s_%s.tgz",
-    packages,
-    vapply(lock$packages[packages], `[[`, character(1), "version")
+  version = unname(bundle_versions[packages]),
+  lock_version = unname(lock_versions[packages]),
+  # El MD5 de fuente del lock solo describe la versión del lock.
+  source_md5 = ifelse(
+    bundle_versions[packages] == lock_versions[packages],
+    vapply(lock$packages[packages], `[[`, character(1), "source_md5"),
+    ""
   ),
+  binary_md5 = unname(binary_md5[packages]),
+  file = expected_files,
   arch = arch,
   built_platform = unname(binary_platform[packages]),
   origin = unname(binary_origin[packages]),

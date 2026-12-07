@@ -122,9 +122,13 @@ const FOREIGN_R_PLATFORM = os.arch() === 'arm64' ? 'x86_64-apple-darwin20' : 'aa
 
 // Un binario macOS mínimo pero real: un tgz con <pkg>/DESCRIPTION y su campo
 // Built, que es lo que leen el descargador y el instalador offline.
-function macBinary(pkg, version, builtPlatform, marker = '') {
+function macBinary(pkg, version, builtPlatform, marker = '', { withLib = false } = {}) {
   const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'r-mac-binary-'))
   fs.mkdirSync(path.join(staging, pkg))
+  if (withLib) {
+    fs.mkdirSync(path.join(staging, pkg, 'libs'))
+    fs.writeFileSync(path.join(staging, pkg, 'libs', `${pkg}.so`), 'mach-o de prueba')
+  }
   fs.mkdirSync(path.join(staging, pkg, 'Meta'))
   // Meta/package.rds lo escribe R; se pasa la plataforma por variable de entorno.
   const rds = spawnSync('Rscript', ['-e',
@@ -458,17 +462,75 @@ test('macOS falla si binary-overrides.csv fija una versión que ya no está en e
   assert.match(`${result.stdout}\n${result.stderr}`, /ya no están en el lock: foo/)
 })
 
-test('el override de rsvg del repo es la versión del lock', () => {
+test('binary-overrides.csv del repo reemplaza versiones que están en el lock', () => {
   const overrides = fs.readFileSync(path.join(REPO_ROOT, 'packaging/macos/binary-overrides.csv'), 'utf8')
   const lock = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'api/renv.lock'), 'utf8'))
-  const rows = overrides.trim().split('\n').slice(1).map((line) => line.split(',').map((cell) => cell.replace(/^"|"$/g, '')))
+  const lines = overrides.trim().split('\n')
+  assert.equal(lines[0], '"package","version","lock_version","arch","url","binary_md5"')
+  const rows = lines.slice(1).map((line) => line.split(',').map((cell) => cell.replace(/^"|"$/g, '')))
   assert.ok(rows.length > 0)
-  for (const [pkg, version, arch, url, hash] of rows) {
-    assert.equal(lock.Packages[pkg]?.Version, version, `${pkg} en el lock`)
+  for (const [pkg, version, lockVersion, arch, url, hash] of rows) {
+    assert.equal(lock.Packages[pkg]?.Version, lockVersion || version, `${pkg} en el lock`)
+    assert.notEqual(lockVersion, version)
     assert.ok(['arm64', 'x86_64'].includes(arch))
     assert.ok(url.endsWith(`/${pkg}_${version}.tgz`), url)
     assert.match(hash, /^[0-9a-f]{32}$/)
   }
+})
+
+test('macOS puede fijar otra versión que la del lock declarando cuál reemplaza', () => {
+  const state = binaryFixture('macos')
+  const newer = macBinary('foo', '1.1.0', 'aarch64-apple-darwin20', 'override')
+  const repo = macRepository(state.root, 'override', Buffer.from('x'))
+  fs.writeFileSync(path.join(state.root, 'override', 'foo_1.1.0.tgz'), newer)
+  write(state.root, 'packaging/macos/binary-overrides.csv', [
+    '"package","version","lock_version","arch","url","binary_md5"',
+    `"foo","1.1.0","1.0.0","arm64","${repo}/foo_1.1.0.tgz","${md5(newer)}"`,
+    ''
+  ].join('\n'))
+  const result = runDownloader('macos', state)
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
+  assert.deepEqual(
+    fs.readdirSync(state.cache).sort(),
+    ['.prosecnur-r-binary-cache', 'foo_1.1.0.tgz', 'manifest.csv'].sort()
+  )
+  assert.match(fs.readFileSync(path.join(state.cache, 'manifest.csv'), 'utf8'), /"foo","1\.1\.0","1\.0\.0",/)
+})
+
+function fakeOtool(root, linkedLibrary) {
+  const script = path.join(root, 'fake-otool.sh')
+  fs.writeFileSync(script, [
+    '#!/bin/sh',
+    'echo "$2:"',
+    'echo "\tfoo.so (compatibility version 0.0.0, current version 0.0.0)"',
+    'echo "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1.0.0)"',
+    `echo "\t${linkedLibrary} (compatibility version 1.0.0, current version 1.0.0)"`,
+    ''
+  ].join('\n'))
+  fs.chmodSync(script, 0o755)
+  return script
+}
+
+function fixtureWithLib() {
+  const state = binaryFixture('macos')
+  const withLib = macBinary('foo', '1.0.0', 'aarch64-apple-darwin20', 'lib', { withLib: true })
+  fs.writeFileSync(path.join(state.repository, state.binaryName), withLib)
+  write(state.root, 'repository/PACKAGES', ['Package: foo', 'Version: 1.0.0', `MD5sum: ${md5(withLib)}`, ''].join('\n'))
+  return state
+}
+
+test('macOS rechaza un binario enlazado a librerías que macOS no trae', () => {
+  let state = fixtureWithLib()
+  let result = runDownloader('macos', state, { PROSECNUR_OTOOL: fakeOtool(state.root, '/opt/X11/lib/libX11.6.dylib') })
+  assert.notEqual(result.status, 0)
+  assert.match(`${result.stdout}\n${result.stderr}`, /foo_1\.0\.0\.tgz \(snapshot\) enlaza librerías que macOS no trae: \/opt\/X11\/lib\/libX11\.6\.dylib/)
+  assert.ok(!fs.existsSync(path.join(state.cache, state.binaryName)))
+
+  state = fixtureWithLib()
+  result = runDownloader('macos', state, {
+    PROSECNUR_OTOOL: fakeOtool(state.root, '/Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libR.dylib')
+  })
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
 })
 
 test('el instalador offline macOS rechaza antes de instalar un binario de otra plataforma', () => {
