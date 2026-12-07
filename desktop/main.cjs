@@ -2317,6 +2317,11 @@ if (!gotLock) {
       if (macSetup.libraryDir) {
         process.env.R_LIBS_USER = macSetup.libraryDir;
       }
+      // Rscript lee RHOME para elegir qué R arranca: el R 4.5 propio de la app,
+      // aunque el R por defecto de la Mac sea otro (ver mac-bootstrap.cjs).
+      if (macSetup.rHome) {
+        process.env.RHOME = macSetup.rHome;
+      }
     } catch (err) {
       writeLog(`[bootstrap] fallo: ${err && err.message ? err.message : err}\n`);
       app.quit();
