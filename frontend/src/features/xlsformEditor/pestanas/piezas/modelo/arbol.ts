@@ -43,8 +43,9 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
     case "llena": case "largo": case "entero": case "comoNumero": case "unaVez": case "esEntero":
       return { k, a };
     case "formato": return { k, a, fmt: "propio", partes: [{ n: 1, cl: "dig" }] };
-    case "y": case "o": case "sumaDe": case "promedioDe": case "mayorDe": case "menorDe":
+    case "y": case "o": case "sumaDe": case "promedioDe": case "mayorDe": case "menorDe": case "unirTextos":
       return { k, items: [null, null] };
+    case "sorteo": return { k, items: [null, null], a: null };
     case "no": return { k, x: null };
     case "sola": return { k, ops: [] };
     case "exacto": case "max": case "min": return { k, n: SIN_CIFRA };
@@ -57,7 +58,7 @@ export function crear(k: ClavePieza, ctx: ContextoArmador): Nodo {
     case "contar": return { k, pm: null };
     case "opcionN": return { k, lugar: null, pm: null };
     case "textoOp": return { k, pc: null, pm: null };
-    case "sumaV": case "mayorV": case "menorV": return { k, pr: null };
+    case "sumaV": case "mayorV": case "menorV": case "promedioV": return { k, pr: null };
     case "cuantasV": return { k, rep: null };
     case "donde": return { k, pr: null, c: null };
     case "cuentaDonde": return { k, rep: null, c: null };
@@ -139,6 +140,7 @@ export function huecos(raiz: Nodo | null, base: Ruta = []): { ruta: Ruta; forma:
     const sp = PIEZAS[n.k];
     if (sp.pila || sp.lista) {
       (n.items ?? []).forEach((it, i) => visitar(it, ruta.concat("items", i), sp.lista ? "valor" : "condicion"));
+      if (sp.lista && sp.frase?.pie) visitar(esNodo(n.a) ? n.a : null, ruta.concat("a"), "valor");
     } else if (sp.casos) {
       (n.casos ?? []).forEach((c, i) => {
         visitar(c.c, ruta.concat("casos", i, "c"), "condicion");

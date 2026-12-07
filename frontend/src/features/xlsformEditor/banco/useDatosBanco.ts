@@ -19,7 +19,8 @@ type Cargado = { datos: DatosBanco; fuentes: EstadoDatosBanco["fuentes"] };
 
 let pedido: Promise<Cargado> | null = null;
 
-function cargar(): Promise<Cargado> {
+/** Los catálogos del banco, pedidos una sola vez por sesión (también los usan los bloques listos). */
+export function cargarDatosBanco(): Promise<Cargado> {
   if (!pedido) {
     pedido = Promise.all([apiCatalogoUbigeoTabla(), apiCatalogoPaises()])
       .then(([t, p]) => ({ datos: { territorio: t.filas, paises: p.filas }, fuentes: { territorio: t.fuente, paises: p.fuente } }))
@@ -45,7 +46,7 @@ export function useDatosBanco(activo: boolean): EstadoDatosBanco {
     let vivo = true;
     setCargando(true);
     setError(null);
-    cargar()
+    cargarDatosBanco()
       .then((c) => { if (vivo) setCargado(c); })
       .catch((e: unknown) => { if (vivo) setError(e instanceof Error && e.message ? e.message : "El servidor no respondió."); })
       .finally(() => { if (vivo) setCargando(false); });

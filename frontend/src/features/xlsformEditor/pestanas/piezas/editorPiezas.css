@@ -10,7 +10,7 @@
 .editor-piezas__falta { display: block; margin-top: 4px; font-size: var(--pulso-type-caption-size, 12px); color: var(--pulso-text-faint); }
 .editor-piezas__pie { display: flex; justify-content: flex-end; }
 /* El armador usa todo el ancho de la tarjeta: el tope de 880 px es del editor de texto. */
-.xfp-editor-regla:has(> .editor-piezas:not(.editor-piezas--texto)) { max-width: none; }
+.xfp-editor-regla:has(.editor-piezas:not(.editor-piezas--texto)) { max-width: none; }
 /* Alto de la paleta (revisado el 2026-12-03 con medidas a 1024x600, 1366x768 y 1440x1000). El dueño de scroll de la
    pestaña es .xfp-reglas__detalle. Antes la paleta tomaba el alto del lienzo (`contain: size` y estirada en la fila):
    con un lienzo largo medía 754 a 957 px frente a 406 visibles, con uno corto 340, y el sticky no hacía nada porque

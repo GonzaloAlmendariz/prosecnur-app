@@ -42,7 +42,9 @@ export type ClavePieza =
   | "parte" | "fechaHora" | "fechaHoraComo" | "unica"
   // agregadas el 2026-12-06 (inventario del editor): hace N días, contiene, empieza con, el mayor y el menor de varios
   // valores, como máximo N vueltas cumplen, y la suma, el mayor y el menor de las vueltas que cumplen
-  | "haceDias" | "contiene" | "empiezaCon" | "mayorDe" | "menorDe" | "maxVueltas" | "sumaDonde" | "mayorDonde" | "menorDonde";
+  | "haceDias" | "contiene" | "empiezaCon" | "mayorDe" | "menorDe" | "maxVueltas" | "sumaDonde" | "mayorDonde" | "menorDonde"
+  // bloques que cubren las tarjetas del cálculo guiado (Gonzalo, 2026-12-07: los bloques son la forma principal)
+  | "unirTextos" | "promedioV" | "sorteo";
 
 /** Operación de "operar dos valores". */
 export type OpAritmetica = "+" | "-" | "*" | "div" | "mod";
@@ -189,8 +191,11 @@ export type SpecPieza = {
   casos?: boolean;
   eqv?: boolean;
   lista?: boolean;
-  /** En una pieza con `lista`: lo que se lee antes de las filas ("la suma de") y entre una fila y otra ("más"). */
-  frase?: { cabecera: string; con: string };
+  /**
+   * En una pieza con `lista`: lo que se lee antes de las filas ("la suma de") y entre una fila y otra ("más"). Con
+   * `pie`, la pieza tiene además el hueco de valor `a`, que va al final con ese texto delante ("según").
+   */
+  frase?: { cabecera: string; con: string; pie?: string };
   /** En qué modo aparece en la paleta. */
   modos: ModoArmador[];
 };

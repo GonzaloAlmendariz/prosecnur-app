@@ -63,7 +63,7 @@ export function LienzoRestriccion({ exigir, onExigir }: { exigir: boolean; onExi
   return (
     <>
       <PilaRaiz clave="regla" rotulo="Se acepta la respuesta si" nodo={regla} />
-      {!regla && <p className="vacio-guia">Arrastrar una condición de la paleta al hueco, o elegir el hueco y luego la pieza.</p>}
+      {!regla && <p className="vacio-guia">Arrastrar una condición de la paleta al hueco, o elegir el hueco y luego el bloque.</p>}
       {regla && (cond ? (
         <div className="pila-cuando">
           {/* La × va dentro de la cabecera, en su misma fila: a 20 px del borde, como el rótulo del otro lado. */}
@@ -74,7 +74,7 @@ export function LienzoRestriccion({ exigir, onExigir }: { exigir: boolean; onExi
           } />
         </div>
       ) : (
-        <button type="button" className="sombrero sombrero--fantasma" data-silueta="sombrero-fantasma" onClick={() => onExigir(true)}>
+        <button type="button" className="sombrero sombrero--fantasma" data-silueta="sombrero-fantasma" data-exigir="" onClick={() => onExigir(true)}>
           <Forma /><span>+ Exigir solo cuando…</span>
         </button>
       ))}

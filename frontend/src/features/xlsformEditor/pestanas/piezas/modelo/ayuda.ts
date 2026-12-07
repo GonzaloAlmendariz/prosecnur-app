@@ -639,6 +639,23 @@ const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
       },
     },
   },
+  unirTextos: {
+    descripcion: "Une varios textos y respuestas en uno, en el orden de las filas; un espacio se escribe dentro del texto.",
+    ejemplo: {
+      calculo: (ctx) => {
+        const p = una(ctx, ["text"]);
+        return { k: "unirTextos", items: [txt(p ? "Código " : "Año "), p ? crearPregunta(p) : { k: "fechaComo", a: hoy, ff: "%Y" }] };
+      },
+    },
+  },
+  promedioV: {
+    descripcion: "El promedio de una pregunta en todas las vueltas de la repetición, por ejemplo la edad promedio de los miembros.",
+    ejemplo: { calculo: (ctx) => { const p = enRep(ctx, NUM)[0]; return p ? { k: "promedioV", pr: p.nombre } : null; } },
+  },
+  sorteo: {
+    descripcion: "Elige uno de los valores, todos con la misma probabilidad, según un número al azar. Ese número va en su propio cálculo, con \"un número al azar\" y \"calculado una sola vez\"; si se pone aquí mismo, cada fila sortea otro número.",
+    ejemplo: { calculo: () => ({ k: "sorteo", a: azarFijo, items: [txt("A"), txt("B")] }) },
+  },
   uuid: { descripcion: "Un código único para cada encuesta.", ejemplo: { calculo: () => ({ k: "uuid" }) } },
   parte: {
     descripcion: "Unos caracteres de un texto, contados desde el primero: del 1 al 3 son los tres primeros.",

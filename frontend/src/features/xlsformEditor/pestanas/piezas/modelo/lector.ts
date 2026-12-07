@@ -237,6 +237,8 @@ class Lector {
         if (n !== 3) return no();
         const eq = equivalencias(e);
         if (eq) return { k: "equivale", p1: eq.p, eq: eq.eq, resto: eq.final === "cero" ? "cero" : "no" };
+        const sorteo = this.sorteo(e);
+        if (sorteo) return sorteo;
         const casos: { c: Nodo | null; v: Nodo | null }[] = [];
         let cur: Expr = e;
         while (esLlamada(cur, "if", 3)) {
@@ -256,6 +258,10 @@ class Lector {
       }
       case "div": {
         if (n !== 2) return no();
+        // `sum(${x}) div count(${rep})`: el promedio de una pregunta en todas las vueltas de su repetición.
+        const pv = nombreRef(esLlamada(a[0], "sum", 1) ? a[0].args[0] : undefined);
+        const rv = nombreRef(esLlamada(a[1], "count", 1) ? a[1].args[0] : undefined);
+        if (pv && rv && repeticionDe(this.ctx, pv) === rv) return { k: "promedioV", pr: pv };
         const prom = this.promedio(a[0]!, a[1]!);
         if (prom) return prom;
         const k = cifra(a[1]);
@@ -270,6 +276,9 @@ class Lector {
         // `today() - 30`: hoy menos N días (D3).
         const d = cifra(a[1]);
         if (esLlamada(a[0], "today", 0) && d !== null && Number.isInteger(d) && d >= 0) return { k: "haceDias", n: d };
+        // `today() - ${fecha}` (el cálculo guiado de días): los días entre esa fecha y hoy.
+        const fd = nombreRef(a[1]);
+        if (esLlamada(a[0], "today", 0) && fd && this.esFecha(fd)) return { k: "dias", a: { k: "preg", id: fd }, b: { k: "hoy" } };
         return this.arit(e);
       }
       case "*": case "mod": return n === 2 ? this.arit(e) : no();
@@ -290,9 +299,10 @@ class Lector {
         if (dif) return { k: "dias", a: dif.a, b: dif.b };
         if (esLlamada(x, "div", 2) && cifra(x.args[1]) === 365.25) {
           const r = x.args[0]!;
-          if (esLlamada(r, "-", 2) && esLlamada(r.args[0], "today", 0) && esLlamada(r.args[1], "date", 1)) {
-            const pf = nombreRef(r.args[1].args[0]);
-            if (pf) return { k: "edad", pf };
+          // Con `date()` (los bloques) o sin él (el cálculo guiado).
+          if (esLlamada(r, "-", 2) && esLlamada(r.args[0], "today", 0) && (esLlamada(r.args[1], "date", 1) || nombreRef(r.args[1]))) {
+            const pf = esLlamada(r.args[1], "date", 1) ? nombreRef(r.args[1].args[0]) : nombreRef(r.args[1]);
+            if (pf && (esLlamada(r.args[1], "date", 1) || this.esFecha(pf))) return { k: "edad", pf };
           }
         }
         return { k: "entero", a: v(x) };
@@ -303,9 +313,7 @@ class Lector {
       // Un concat de tres o más textos es "unir" dentro de "unir", de izquierda a derecha (D5).
       case "concat": {
         if (n < 2) return no();
-        let acc: Nodo = { k: "unir", a: v(a[0]), b: v(a[1]) };
-        for (const x of a.slice(2)) acc = { k: "unir", a: acc, b: v(x) };
-        return acc;
+        return { k: "unirTextos", items: a.map((x) => this.valor(x)) };
       }
       case "string-length": return n === 1 ? { k: "largo", a: v(a[0]) } : no();
       // substr(t, i, f) cuenta desde 0: la pieza dice "del i + 1 al f". Con `X - 1` como inicio, "del X".
@@ -422,6 +430,32 @@ class Lector {
   }
 
   /** `((suma de equivalencias) div (cuántas cuentan))`. */
+  /** Pregunta de fecha (sin hora o con ella): solo entonces `today() - ${x}` son días. */
+  private esFecha(nombre: string): boolean {
+    const t = preguntaDe(this.ctx, nombre)?.tipo;
+    return t === "date" || t === "datetime";
+  }
+
+  /** `if(int(X * k) = 0, A, if(int(X * k) = 1, B, C))` con el mismo X y k = cantidad de valores: uno al azar. */
+  private sorteo(e: Expr): Nodo | null {
+    const conds: Expr[] = [];
+    const vals: Expr[] = [];
+    let cur: Expr = e;
+    while (esLlamada(cur, "if", 3)) { conds.push(cur.args[0]!); vals.push(cur.args[1]!); cur = cur.args[2]!; }
+    vals.push(cur);
+    const k = vals.length;
+    let azar: Expr | null = null;
+    for (const [j, c] of conds.entries()) {
+      if (!(c.kind === "compare" && c.op === "=" && cifra(c.right) === j && esLlamada(c.left, "int", 1))) return null;
+      const m = c.left.args[0];
+      if (!esLlamada(m, "*", 2) || cifra(m.args[1]) !== k) return null;
+      if (azar && !equalsExpr(azar, m.args[0]!)) return null;
+      azar = m.args[0]!;
+    }
+    if (!azar || k < 2) return null;
+    return { k: "sorteo", a: this.valor(azar), items: vals.map((x) => this.valor(x)) };
+  }
+
   private promedio(num: Expr, den: Expr): Nodo | null {
     const arriba = sumandos(num);
     const abajo = sumandos(den);

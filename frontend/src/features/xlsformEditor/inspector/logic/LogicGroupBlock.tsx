@@ -53,8 +53,8 @@ export function LogicGroupBlock({
   };
   const connectorSummary =
     connector === "and"
-      ? "Todas estas reglas deben cumplirse para mostrar la pieza."
-      : "Basta con que una de estas reglas se cumpla para mostrar la pieza.";
+      ? "Deben cumplirse todas estas condiciones."
+      : "Basta con que se cumpla una de estas condiciones.";
 
   return (
     <div className="pulso-logic-group">

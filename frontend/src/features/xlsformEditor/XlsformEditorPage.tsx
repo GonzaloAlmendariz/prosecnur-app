@@ -193,7 +193,7 @@ import {
   deleteCatalog as deleteCatalogFromSheet,
 } from "./catalogs/catalogUtils";
 import { SurveyOutline, type AvisoFila } from "./outline/SurveyOutline";
-import { TIPOS_INSERTABLES } from "./outline/tiposInsertables";
+import { TIPOS_INSERTABLES, itemsBloques } from "./outline/tiposInsertables";
 import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden, migrarTextosOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
@@ -223,6 +223,8 @@ import { ListaLogica } from "./canvas-graph/ListaLogica";
 import { workbookWithSurveyMonkeyLogic, refreshSurveyMonkeyAdvancedRules, extractExistingKoboLogic, visualActionCountForFooter, mergeAdvancedLogicRules, mergeVisualLogicRules, choiceCodeMapsWithOverrides, mergeChoiceCodeMaps, sectionIdForRow, findNextSiblingAfterSection, findLastDirectChildInSection, buildSectionBoundaryState } from "./state/editorHelpers";
 import { SurveyMonkeyLogicPopup } from "./shell/SurveyMonkeyLogicPopup";
 import { AddElementMenu } from "./shell/AddElementMenu";
+import { esBloque } from "./state/bloquesListos";
+import { destinoDeSeleccion, insertarBloque, type CableadoBloque } from "./state/insertarBloque";
 
 /**
  * Posición 1-indexed de una fila dentro del outline, contando solo
@@ -853,6 +855,9 @@ export default function XlsformEditorPage() {
   // Ref que sigue al workbook actual sin disparar el efecto de scope
   // cuando muta. Lo consultamos al detectar switch de proyecto.
   const workbookRef = useRef(workbook);
+  // El cableado del render más reciente: un bloque que espera el catálogo de lugares escribe sobre el libro de ese
+  // momento, no sobre el del clic.
+  const cableadoBloqueRef = useRef<CableadoBloque | null>(null);
   useEffect(() => {
     workbookRef.current = workbook;
   }, [workbook]);
@@ -2200,6 +2205,7 @@ export default function XlsformEditorPage() {
 
   function insertarDesdeEstructura(destino: DestinoInsercion, baseType: string) {
     if (!workbook || !structure) return;
+    if (esBloque(baseType)) { void insertarBloque(cableadoBloque, baseType, destino); return; }
     let resultado: ReturnType<typeof insertarEn> | null = null;
     updateWorkbook((draft) => {
       resultado = insertarEn(draft, structure, destino, baseType, { listasExistentes: catalogs.map((c) => c.listName) });
@@ -2528,7 +2534,14 @@ export default function XlsformEditorPage() {
 
   // Un solo catálogo de tipos (outline/tiposInsertables.ts) para este menú y el «+» de la Estructura; aquí se suma
   // el cierre suelto de sección, que en la Estructura no existe (el cierre es el borde de la sección).
+  const cableadoBloque: CableadoBloque = {
+    workbook, structure, updateWorkbook, seleccionar: selectBuilderFocus, formId: activeFormId,
+    avisar: (title: string, message?: string) => { toasts.push({ kind: "warn", title, detail: message, durationMs: 6000 }); },
+    ahora: () => cableadoBloqueRef.current,
+  };
+  cableadoBloqueRef.current = cableadoBloque;
   const addMenuItems: AddMenuItem[] = [
+    ...itemsBloques((clave) => { void insertarBloque(cableadoBloque, clave, destinoDeSeleccion(selection)); }),
     ...TIPOS_INSERTABLES.map((t): AddMenuItem => ({
       key: t.key,
       label: t.label,

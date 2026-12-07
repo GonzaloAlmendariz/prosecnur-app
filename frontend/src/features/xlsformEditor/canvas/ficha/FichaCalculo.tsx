@@ -1,5 +1,5 @@
 // Ficha de un cálculo (C24, S17): no es una pregunta que vea el encuestado. Muestra la fórmula leída por el motor,
-// dónde se usa el valor y lleva a «Cálculos» para editarla.
+// dónde se usa el valor y lleva a "Cálculos" para editarla.
 
 import { useMemo } from "react";
 import { TypeIcon } from "../../kit";

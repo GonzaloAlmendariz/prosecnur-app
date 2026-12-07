@@ -413,7 +413,10 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 }
 .xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) .pulso-logic-condition-var { grid-column: 1 / -1; }
 .xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) .pulso-logic-condition-piece { min-width: 0; }
-.xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) .pulso-logic-condition-value { grid-column: 2; }
+/* El valor va en su propia línea, a todo el ancho: junto al criterio, el selector "Valor / Pregunta" dejaba la opción
+   cortada en tres letras ("Muy", "Insat") (2026-12-07). */
+.xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) .pulso-logic-condition-piece:not(.pulso-logic-condition-var):not(.pulso-logic-condition-value) { grid-column: 1 / 3; }
+.xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) .pulso-logic-condition-value { grid-column: 1 / 3; grid-row: 3; }
 .xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) .pulso-logic-condition-remove { grid-column: 3; grid-row: 2; align-self: end; }
 .xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless).has-presence { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless).has-presence .pulso-logic-condition-piece:not(.pulso-logic-condition-var) { grid-column: 1 / 3; }
@@ -451,3 +454,4 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-vuelta__par { display: contents; }
 /* Con cuatro formas de contar, el segmentado pasa a una segunda línea cuando la ficha es angosta. */
 .xfh-cuenta .xfk-seg { display: flex; flex-wrap: wrap; max-width: 100%; }
+
