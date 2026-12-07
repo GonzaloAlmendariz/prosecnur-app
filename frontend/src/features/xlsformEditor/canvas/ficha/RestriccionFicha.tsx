@@ -113,7 +113,7 @@ function FechaReciente({ raw, onAplicar }: { raw: string; onAplicar: (constraint
     <section className="xfa-bloque" data-testid="fecha-reciente">
       <div className="xfa-cuantas__frase">
         <span>Hasta hoy y no más de</span>
-        <PulsoInput size="sm" type="number" min={1} aria-label="Días hacia atrás" className="xfa-cuantas__numero" value={dias} placeholder="sin límite" onChange={(e) => setDias(e.target.value)} />
+        <PulsoInput size="sm" type="number" min={1} aria-label="Días hacia atrás" className="xfa-cuantas__numero xfh-dias" value={dias} placeholder="sin límite" onChange={(e) => setDias(e.target.value)} />
         <span>días atrás</span>
       </div>
       {!valido ? <p className="xfa-bloque__resultado is-aviso" role="status"><span>Los días deben ser un número mayor que cero.</span></p> : null}
