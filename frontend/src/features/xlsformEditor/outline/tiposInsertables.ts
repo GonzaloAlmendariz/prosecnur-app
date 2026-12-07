@@ -1,4 +1,5 @@
 import type { AddMenuItem } from "../types";
+import { BLOQUES, PREFIJO_BLOQUE } from "../state/bloquesListos";
 import { ALTA_INICIO_FIN } from "../state/metadatos";
 import { claveAltaOculto, ROLES_OCULTO } from "../ocultos/modeloOcultos";
 
@@ -50,9 +51,22 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: "username", base: "username", label: "Usuario", hint: "Usuario con que se ingresó a la plataforma.", group: "logic" },
 ];
 
-/** Ítems del menú de tipos; elegir uno llama `alElegir` con el tipo base. */
+/** Los bloques listos como ítems del menú; la clave lleva el prefijo `bloque:` y llega igual a `alElegir`. */
+export function itemsBloques(alElegir: (clave: string) => void): AddMenuItem[] {
+  return BLOQUES.map((b): AddMenuItem => ({
+    key: `${PREFIJO_BLOQUE}${b.id}`,
+    label: b.nombre,
+    hint: b.detalle,
+    group: "logic",
+    searchTerms: b.busca.split(" "),
+    icon: null,
+    action: () => alElegir(`${PREFIJO_BLOQUE}${b.id}`),
+  }));
+}
+
+/** Ítems del menú de tipos; elegir uno llama `alElegir` con el tipo base (o la clave de un bloque listo). */
 export function itemsInsertar(alElegir: (base: string) => void): AddMenuItem[] {
-  return TIPOS_INSERTABLES.map((t) => ({
+  return [...itemsBloques(alElegir), ...TIPOS_INSERTABLES.map((t) => ({
     key: t.key,
     label: t.label,
     hint: t.hint,
@@ -60,5 +74,5 @@ export function itemsInsertar(alElegir: (base: string) => void): AddMenuItem[] {
     // El menú dibuja la maqueta del tipo para estas claves: el ícono no se usa.
     icon: null,
     action: () => alElegir(t.base),
-  }));
+  }))];
 }

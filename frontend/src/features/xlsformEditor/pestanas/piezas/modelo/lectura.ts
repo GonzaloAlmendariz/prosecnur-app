@@ -123,7 +123,8 @@ function leerNodo(n: Nodo | null | undefined, ctx: ContextoArmador): string {
   if (sp.lista) {
     const items = n.items ?? [];
     const preguntas = items.every((i) => i?.k === "preg" && i.id) ? items.map((i) => i?.id ?? "") : null;
-    return `${sp.frase?.cabecera ?? sp.nombre} ${preguntas ? citarVarias(ctx, preguntas) : enLista(items.map(sub))}`;
+    const pie = sp.frase?.pie ? `, ${sp.frase.pie} ${sub(n.a ?? null)}` : "";
+    return `${sp.frase?.cabecera ?? sp.nombre} ${preguntas ? citarVarias(ctx, preguntas) : enLista(items.map(sub), sp.frase?.pie ? sp.frase.con : undefined)}${pie}`;
   }
   if (sp.casos) {
     // Un caso sobre el mismo sujeto que el anterior (por identidad) no lo repite: "si no, si es menor o igual que 44".

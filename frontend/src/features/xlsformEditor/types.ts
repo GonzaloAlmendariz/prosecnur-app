@@ -186,6 +186,8 @@ export type AddMenuItem = {
   icon: ReactNode;
   action: () => void;
   group?: "capture" | "choices" | "evidence" | "logic";
+  /** Palabras con que también se encuentra al buscar (bloques listos). */
+  searchTerms?: readonly string[];
 };
 
 // -----------------------------------------------------------------------------

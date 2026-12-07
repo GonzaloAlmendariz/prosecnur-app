@@ -106,6 +106,13 @@ export function ListaValores({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
         </div>
       ))}
       <Fantasma texto="+ Agregar valor" onClick={() => L.acciones.agregarFila(ruta, "items", null, true)} />
+      {frase.pie ? (
+        <div className="requisito requisito--caso" data-silueta="panel">
+          <Forma />
+          <span className="req__con">{frase.pie}</span>
+          <Slot nodo={n.a} ruta={[...ruta, "a"]} forma="valor" rot="valor" />
+        </div>
+      ) : null}
     </MarcoValor>
   );
 }
