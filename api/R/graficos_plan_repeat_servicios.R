@@ -102,9 +102,11 @@
     graphs <- list()
     for (v in vars) {
       name <- .graficos_scalar_chr(v$name, "")
-      if (!nzchar(name) || !(name %in% names(data))) next
+      # Una selección múltiple puede llegar solo con sus columnas de opción (`srv_temas_recod.legal`).
+      cols <- .repeat_columnas_de(data, name)
+      if (!nzchar(name) || !length(cols)) next
       # Esta srv_ sólo aplica al servicio si tiene alguna respuesta en sus filas.
-      if (!any(!.graficos_is_blank_cell(data[[name]][mask]))) next
+      if (!any(vapply(cols, function(cl) any(!.graficos_is_blank_cell(data[[cl]][mask])), logical(1)))) next
       ref <- if (nzchar(ref_prefix)) paste0(ref_prefix, "$", name) else name
       sem <- if (is.function(semantics_fn)) {
         semantics_fn(v, code, mask, label)
@@ -202,7 +204,7 @@
   stripped <- .repeat_strip_inherited(data, ctx$inst)
   native <- .repeat_native_tabulable_vars(
     stripped$data, stripped$inst,
-    exclude = c("current_label", "current_code")
+    exclude = c("current_label", "current_code"), con_opciones = TRUE
   )
   vars_native <- Filter(function(v) .graficos_scalar_chr(v$name, "") %in% native, vars)
   if (!length(vars_native)) return(NULL)

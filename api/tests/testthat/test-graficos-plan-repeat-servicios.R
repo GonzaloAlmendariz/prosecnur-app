@@ -504,3 +504,24 @@ test_that("la base de registros concuerda con el número y no inventa denominado
   expect_identical(.graficos_base_texto_registros(12, NA), "12 registros")
   expect_identical(.graficos_repeat_service_note("250 registros de 372 (67.2 %).", "ACNUR"), "250 registros de 372 (67.2 %), ACNUR")
 })
+
+test_that("una selección múltiple que llega solo con sus columnas de opción tiene lámina por servicio", {
+  # EDP: `srv_temas_recod` no existe como columna; la base trae `srv_temas_recod.legal`, `srv_temas_recod.salud`.
+  # El núcleo exigía la columna con el nombre exacto y la pregunta quedaba "Sin usar" en la cobertura.
+  v <- .svc_test_var("srv_temas_recod", "¿Sobre qué temas le atendieron?",
+                     list(c("legal", "Orientación legal"), c("salud", "Atención de salud")))
+  v$tipo <- "select_multiple"
+  data <- data.frame(`srv_temas_recod.legal` = c(1, 0, 1), `srv_temas_recod.salud` = c(0, 1, NA),
+                     check.names = FALSE)
+  slides <- .graficos_repeat_service_slides_core(
+    list(v), data, c("acnur", "acnur", "snm"), c("ACNUR", "ACNUR", "Migraciones"),
+    ref_prefix = "rep_servicios", profile_id = "acnur_kobo_cruncher_plus"
+  )
+  refs <- unique(grep("srv_temas_recod", unlist(slides), value = TRUE))
+  expect_true("rep_servicios$srv_temas_recod" %in% refs)
+  codes <- unique(unlist(lapply(slides, function(s) unlist(s)[grepl("current_code", names(unlist(s)))])))
+  expect_setequal(codes, c("acnur", "snm"))
+  # Las opciones con casos se leen de las columnas de opción.
+  expect_setequal(.graficos_acnur_codigos_con_casos(list(data = data), v), c("legal", "salud"))
+  expect_identical(.graficos_acnur_codigos_con_casos(list(data = data[3, , drop = FALSE]), v), "legal")
+})

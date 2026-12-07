@@ -409,6 +409,7 @@ graficar_barras_agrupadas <- function(
     umbral_etiqueta           = 0.03,
     mostrar_ceros             = FALSE,
     minimo_cero_visual        = 0,
+    ceros_a_escala            = FALSE,  # graficador_ceros_a_escala.R: largo real y «<0.1%» en vez de piso visual
     umbral_barra              = 0.01,   # proporcion minima para dibujar una barra
     umbral_posicion           = 0.15,
     sufijo_etiqueta           = "",
@@ -902,6 +903,7 @@ graficar_barras_agrupadas <- function(
   zero_real <- .barras_cero_rotulado(df_long$.valor_plot, decimales_eff) &
     (mostrar_ceros | df_long$.cero_con_casos)
   piso_cero <- if (minimo_cero_visual > 0) minimo_cero_visual else .BARRAS_PISO_CERO
+  if (isTRUE(ceros_a_escala)) zero_real[] <- FALSE   # cada barra con su largo real (graficador_ceros_a_escala.R)
   if (any(zero_real)) {
     # `pmax`: el piso es un mínimo, no un valor. Una barra que ya pasa del piso
     # y aun así se rotula 0 % no debe encogerse para alcanzarlo.
@@ -1323,6 +1325,10 @@ graficar_barras_agrupadas <- function(
     con_piso <- .barras_cero_rotulado(df_lab$.valor_plot, dec) &
       (mostrar_ceros | cero_con_casos_lab)
     lab_base[con_piso & is.na(lab_base)] <- if (isTRUE(decimales_fijos) && dec > 0) paste0(.pulso_fmt_half_up(0, dec), "%") else "0%"
+    if (isTRUE(ceros_a_escala)) {
+      bajo_resolucion <- .barras_bajo_resolucion(df_lab$.valor_plot, dec)
+      lab_base[bajo_resolucion] <- .barras_rotulo_bajo_resolucion(dec)
+    }
     bajo_umbral <- !mask_zero & !con_piso & !is.na(df_lab$.valor_plot) &
       df_lab$.valor_plot < umbral_etiqueta
     lab_base[bajo_umbral] <- NA_character_

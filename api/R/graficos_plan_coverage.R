@@ -1436,7 +1436,7 @@
       mostrar_leyenda = comparison_enabled,
       leyenda_posicion = if (comparison_enabled) "abajo" else "ninguna",
       excluir_opciones = exclude_options,
-      minimo_cero_visual = 0.005,
+      ceros_a_escala = TRUE,   # largo real cerca de cero y "<0.1%" (graficador_ceros_a_escala.R)
       color_fondo = "#FFFFFF"
     )
     if (comparison_enabled && length(filtros)) {
