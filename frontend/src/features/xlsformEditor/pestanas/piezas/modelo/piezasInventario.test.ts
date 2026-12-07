@@ -79,8 +79,9 @@ describe("contiene, empieza con, unir varios, mayor y menor de varios, opción e
   });
   it("concat de tres o más textos se abre y se escribe igual", () => {
     const n = igual("concat(${nombre_m}, ' ', ${afiliacion}, '.')", ctxC());
-    expect(n.k).toBe("unir");
-    expect(n.a?.k).toBe("unir");
+    // Un solo bloque "unir textos" con una fila por parte (antes, "unir" dentro de "unir").
+    expect(n.k).toBe("unirTextos");
+    expect(n.items).toHaveLength(4);
   });
   it("el mayor y el menor de varios valores", () => {
     const n = igual("max(${hombres}, ${mujeres}, 1)", ctxC());

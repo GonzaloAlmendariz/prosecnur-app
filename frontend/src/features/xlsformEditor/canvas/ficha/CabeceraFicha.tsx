@@ -2,7 +2,8 @@
 // uso), dónde está la pieza, su código y las acciones: mover, duplicar, llevar a otra sección y eliminar.
 
 import { useRef, useState, type CSSProperties } from "react";
-import { ArrowRightLeft, ChevronDown, Copy } from "../../../../vendor/lucide-react";
+import { esMetadato } from "../../kit/tiposPregunta";
+import { ArrowRightLeft, ChevronDown, CirclePlay, Copy } from "../../../../vendor/lucide-react";
 import { Sello, TIPOS_PREGUNTA, TONO_FAMILIA, tipoPregunta } from "../../kit";
 import { referenciasRotasAlEliminar, seccionesDestino, type SeccionDestino } from "../../state/accionesConstructor";
 import { corto } from "../../kit/CuerpoPanelMarca";
@@ -29,9 +30,11 @@ export type CabeceraFichaProps = {
   onEliminar: () => void;
   /** Otras filas que citan la pieza: el botón Eliminar armado lo advierte. */
   referencias?: number;
+  /** Abre Probar formulario en esta pregunta (2026-12-07): ver cómo la llena el encuestado sin buscarla. */
+  onProbar?: () => void;
 };
 
-export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo, onDuplicar, onMoverASeccion, onEliminar, referencias = 0 }: CabeceraFichaProps) {
+export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo, onDuplicar, onMoverASeccion, onEliminar, referencias = 0, onProbar }: CabeceraFichaProps) {
   const base = node.kind === "repeat" ? "begin_repeat" : node.kind === "section" ? "begin_group" : baseVisible(node);
   const tipo = tipoPregunta(base);
   const [menu, setMenu] = useState<"tipo" | "mover" | null>(null);
@@ -88,6 +91,7 @@ export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo,
         <div className="xfh-cab__acc" role="group" aria-label="Acciones">
           {/* Sin ↑ ↓ (decisión de Gonzalo, 2026-11-01): el orden se cambia con un solo gesto, el asa de la
               Estructura o Alt+↑ / Alt+↓ en su fila, como desde 45b5cc1a4. */}
+          {onProbar ? <button type="button" className="xfh-icono" onClick={onProbar} aria-label="Probar esta pregunta" title="Probar esta pregunta"><CirclePlay size={14} aria-hidden="true" /></button> : null}
           <button type="button" className="xfh-icono" onClick={onDuplicar} aria-label="Duplicar" title="Duplicar"><Copy size={14} aria-hidden="true" /></button>
           <span className="xfh-cab__mover">
             <button
@@ -160,6 +164,7 @@ export function CabeceraDesdeDatos({ datos, posicion, conTipo }: { datos: DatosF
       onMoverASeccion={acciones.moverASeccion}
       onEliminar={acciones.eliminar}
       referencias={datos.survey ? referenciasRotasAlEliminar(datos.survey, structure, node.rowIndex) : 0}
+      onProbar={node.kind !== "question" || !node.name || node.typeInfo.base === "hidden" || esMetadato(node.typeInfo.base) ? undefined : () => acciones.irPestana("probar", node.name)}
     />
   );
 }

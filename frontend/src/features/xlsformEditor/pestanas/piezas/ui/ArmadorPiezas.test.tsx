@@ -74,7 +74,7 @@ describe("ArmadorPiezas", () => {
     expect((ultimo as Restriccion).regla).toEqual({ k: "o", items: [null, null] });
     const siguiente = q('[data-hueco="regla.items.0"]');
     expect(siguiente.getAttribute("aria-pressed")).toBe("true");
-    expect(siguiente.textContent).toBe("Elegir una pieza de la paleta");
+    expect(siguiente.textContent).toBe("Elegir un bloque de la paleta");
     // La siguiente pieza cae en ese hueco y deja elegido el próximo, si lo hay.
     clic(boton("Condición: está entre"));
     expect(((ultimo as Restriccion).regla?.items ?? [])[0]?.k).toBe("entre");
@@ -85,12 +85,13 @@ describe("ArmadorPiezas", () => {
     const anuncio = q("[data-anuncio]");
     expect(anuncio.getAttribute("aria-live")).toBe("polite");
     expect(anuncio.classList.contains("pulso-sr-only")).toBe(true);
-    // La "y" de "está entre" que solo se lee también va oculta.
+    // La "y" de "está entre" se ve: la pieza se lee como frase, "está entre 18 y 90" (2026-12-07).
     clic(boton("Condición: está entre"));
     await esperar(40);
     expect(q("[data-anuncio]").textContent).toBe("Se agregó: está entre.");
     const y = Array.from(document.querySelectorAll('[data-camino="regla"] > span')).find((e) => e.textContent === "y");
-    expect(y?.classList.contains("pulso-sr-only")).toBe(true);
+    expect(y).toBeDefined();
+    expect(y?.classList.contains("pulso-sr-only")).toBe(false);
     expect(document.querySelectorAll(".armador-piezas .sr")).toHaveLength(0);
   });
 
@@ -98,7 +99,7 @@ describe("ArmadorPiezas", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     clic(boton("Valor: un número"));
     expect(ultimo).toBeNull();
-    expect(q(".destino").textContent).toBe("Esta pieza va dentro de una condición: elegir primero un hueco.");
+    expect(q(".destino").textContent).toBe("Este bloque va dentro de una condición: elegir primero un hueco.");
   });
 
   test("el desplegable se abre y se elige con el teclado", () => {
@@ -209,7 +210,7 @@ describe("ArmadorPiezas", () => {
     expect(document.querySelectorAll(".req-fila")).toHaveLength(2);
     expect(q('[data-camino-req="regla.items.1"]').getAttribute("aria-label")).toBe("Requisito 2 de 2");
     const quitar = q('[data-camino="regla.items.0"] > .pz__x');
-    expect(quitar.getAttribute("aria-label")).toBe("Quitar la pieza");
+    expect(quitar.getAttribute("aria-label")).toBe("Quitar el bloque");
     clic(quitar);
     expect((ultimo as Restriccion).regla).toEqual(cmp("<=", 300));
     expect(document.querySelectorAll(".req-fila")).toHaveLength(1);
@@ -249,7 +250,7 @@ describe("ArmadorPiezas", () => {
   test("Cálculos vacío: guía para empezar y ningún aviso de faltantes antes de colocar nada", () => {
     montar(<ArnesCalculo inicial={null} />);
     expect(document.querySelector(".chip--aviso")).toBeNull();
-    expect(q(".lienzo .vacio-guia").textContent).toBe("Arrastrar un valor de la paleta al hueco, o elegir el hueco y luego la pieza.");
+    expect(q(".lienzo .vacio-guia").textContent).toBe("Arrastrar un valor de la paleta al hueco, o elegir el hueco y luego el bloque.");
     clic(boton("Valor: según el caso"));
     expect(document.querySelector(".vacio-guia")).toBeNull();
   });
@@ -499,7 +500,7 @@ describe("ArmadorPiezas", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     clic(boton("Ayuda: está entre"));
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    const buscar = q<HTMLInputElement>('input[aria-label="Buscar piezas"]');
+    const buscar = q<HTMLInputElement>('input[aria-label="Buscar bloques"]');
     const escribir = (t: string) => act(() => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
       set?.call(buscar, t);
@@ -540,7 +541,7 @@ describe("ArmadorPiezas", () => {
 
   test("el buscador filtra la paleta y dice cuando no hay coincidencias", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
-    const buscar = q<HTMLInputElement>('input[aria-label="Buscar piezas"]');
+    const buscar = q<HTMLInputElement>('input[aria-label="Buscar bloques"]');
     const escribir = (t: string) => act(() => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
       set?.call(buscar, t);
@@ -549,7 +550,7 @@ describe("ArmadorPiezas", () => {
     escribir("rango");
     expect(Array.from(document.querySelectorAll(".paleta [data-pieza]")).map((b) => b.getAttribute("data-pieza"))).toEqual(["entre"]);
     escribir("xyz");
-    expect(q(".sin-resultados").textContent).toBe("Ninguna pieza coincide con la búsqueda.");
+    expect(q(".sin-resultados").textContent).toBe("Ningún bloque coincide con la búsqueda.");
   });
 });
 

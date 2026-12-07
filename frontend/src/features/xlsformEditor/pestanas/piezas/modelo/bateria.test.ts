@@ -126,7 +126,7 @@ caso(fin(20, "Índice redondeado a 1 decimal con equivalencias", C().clic("redon
   esperado: "round(((if(selected(${conf_1}, '5') or selected(${conf_1}, '4'), 1, 0) + if(selected(${conf_2}, '5') or selected(${conf_2}, '4'), 1, 0) + if(selected(${conf_3}, '5') or selected(${conf_3}, '4'), 1, 0)) div (if(selected(${conf_1}, '5') or selected(${conf_1}, '4'), 1, 0) + if(selected(${conf_2}, '5') or selected(${conf_2}, '4'), 1, 0) + if(selected(${conf_3}, '5') or selected(${conf_3}, '4'), 1, 0))), 1)",
 }));
 caso(fin(21, "Ingreso, o 0 si no tiene respuesta", C().clic("primero").clic("preg:ingreso"), { esperado: "coalesce(${ingreso}, 0)" }));
-caso(fin(22, "Nombre, espacio y edad", C().clic("unir").clic("unir").clic("preg:nombre_m").clic("txt").fijar(["a", "b", "v"], " ").clic("preg:edad_m"), {
+caso(fin(22, "Nombre, espacio y edad", C().clic("unirTextos").clic("preg:nombre_m").clic("txt").fijar(["items", 1, "v"], " ").agregar(["items"], { k: "preg", id: "edad_m" }), {
   esperado: "concat(${nombre_m}, ' ', ${edad_m})",
 }));
 caso(fin(23, "Lo que equivale una respuesta", C().clic("equivale").fijar(["p1"], "conf_1").fijar(["eq", 0, "ops"], ["5", "4"]).fijar(["eq", 0, "v"], 1).fijar(["resto"], "cero"), {

@@ -213,6 +213,7 @@ class Escritor {
       case "textoOp": return `jr:choice-name(${this.ref(n.pc)}, ${elegido(n.pm) ? literalXls(`\${${n.pm}}`) : this.falta()})`;
       case "vuelta": return "position(..)";
       case "sumaV": return `sum(${this.ref(n.pr)})`;
+      case "promedioV": return `(sum(${this.ref(n.pr)}) div count(${this.ref(repeticionDe(this.ctx, n.pr))}))`;
       case "cuantasV": return `count(${this.ref(n.rep)})`;
       case "donde": {
         // Dentro del filtro de la ruta, las preguntas de la repetición se nombran sin ${}.
@@ -230,6 +231,19 @@ class Escritor {
       case "mayorDe": case "menorDe": {
         const items = this.filas(n.items);
         return items ? `${n.k === "mayorDe" ? "max" : "min"}(${items.map(x).join(", ")})` : HUECO;
+      }
+      case "unirTextos": {
+        const items = this.filas(n.items);
+        return items ? `concat(${items.map(x).join(", ")})` : HUECO;
+      }
+      // Valores con la misma probabilidad: el número al azar (de 0 a 1) se reparte en tramos iguales, como el sorteo
+      // del cálculo guiado.
+      case "sorteo": {
+        const items = this.filas(n.items);
+        if (!items) return HUECO;
+        const azar = x(n.a);
+        const k = items.length;
+        return items.slice(0, -1).reduceRight((resto, it, j) => `if(int(${azar} * ${k}) = ${j}, ${x(it)}, ${resto})`, x(items[k - 1]!));
       }
       case "promedioDe": {
         const items = this.filas(n.items);

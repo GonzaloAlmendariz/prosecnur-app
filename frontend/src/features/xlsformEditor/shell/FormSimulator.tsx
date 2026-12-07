@@ -339,20 +339,32 @@ export function FormSimulator({
     if (i >= 0) setPageIdx(i);
   };
   // «Abrir en Probar» llega con la pregunta en el `foco`: se abre su página una vez. Si una condición la oculta,
-  // la prueba arranca desde el inicio.
+  // la prueba arranca desde el inicio y un aviso dice por qué no aparece, hasta que las respuestas la muestran.
   const preguntaAbierta = useRef<string | null>(null);
+  const [focoOculto, setFocoOculto] = useState<string | null>(null);
+  const focoVisible = focoOculto !== null && visiblePages.some((page) => page.nodes.some((node) => node.name === focoOculto
+    && (nodeState.get(node.rowIndex)?.visible ?? true)));
   useEffect(() => {
-    if (!pregunta || preguntaAbierta.current === pregunta) return;
+    if (focoVisible) setFocoOculto(null);
+  }, [focoVisible]);
+  useEffect(() => {
+    if (!pregunta) { preguntaAbierta.current = null; setFocoOculto(null); return; }
+    if (preguntaAbierta.current === pregunta) return;
     preguntaAbierta.current = pregunta;
+    setFocoOculto(null);
     const i = pages.findIndex((page) => page.nodes.some((node) => node.name === pregunta));
     const visible = i >= 0 ? visiblePages.indexOf(pages[i]!) : -1;
+    const nodo = i >= 0 ? pages[i]!.nodes.find((node) => node.name === pregunta) : undefined;
+    if (nodo && (visible < 0 || nodeState.get(nodo.rowIndex)?.visible === false)) {
+      setFocoOculto(pregunta);
+    }
     if (visible < 0) return;
     setPageIdx(visible);
     // Con la página montada, la tarjeta de la pregunta queda a la vista.
     window.requestAnimationFrame(() => {
       hoja.current?.ownerDocument.querySelector<HTMLElement>(`[data-pregunta-prueba="${CSS.escape(pregunta)}"]`)?.scrollIntoView({ block: "center" });
     });
-  }, [pregunta, pages, visiblePages]);
+  }, [pregunta, pages, visiblePages, nodeState]);
 
   // `${x}` se lee con la respuesta ya dada (la etiqueta de la opción) o, si aún no la hay, «[Etiqueta corta]».
   const lectorCon = useCallback((valores: Record<string, SimValue>): LectorReferencias => ({
@@ -525,6 +537,13 @@ export function FormSimulator({
                 Sección {clampedIdx + 1} de {visiblePages.length}
               </span>
             </header>
+
+            {focoOculto ? (
+              <p className="pulso-xfsim-foco-oculto" role="status">
+                "{stripMarkdown(nodoDe.get(focoOculto)?.label || focoOculto)}" todavía no aparece porque depende de respuestas
+                anteriores. Responde desde aquí para llegar a ella.
+              </p>
+            ) : null}
 
             <div className="pulso-xfsim-cards" data-qa-geometry-group="xlsform/prueba-preguntas" data-qa-geometry-contract="intrinsic">
               {grillas.get(currentPage.id) ? (

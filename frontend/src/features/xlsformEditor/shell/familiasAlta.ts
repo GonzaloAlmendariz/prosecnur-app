@@ -4,10 +4,13 @@
 
 import { tipoPregunta, type FamiliaTipo } from "../kit";
 import type { AddMenuItem } from "../types";
+import { bloque, esBloque, idDeBloque } from "../state/bloquesListos";
 
-export type FamiliaAlta = "texto" | "opciones" | "fecha" | "multimedia" | "estructura" | "calculo" | "oculto" | "automatico";
+export type FamiliaAlta = "bloques" | "texto" | "opciones" | "fecha" | "multimedia" | "estructura" | "calculo" | "oculto" | "automatico";
 
 export const FAMILIAS_ALTA: readonly { id: FamiliaAlta; nombre: string }[] = [
+  // Varias piezas armadas de una vez: la cascada de lugares, el listado de personas y sus preguntas (2026-12-07).
+  { id: "bloques", nombre: "Bloques listos" },
   { id: "texto", nombre: "Texto y números" },
   { id: "opciones", nombre: "Opciones" },
   { id: "fecha", nombre: "Fecha y lugar" },
@@ -28,6 +31,7 @@ export const BASE_DE_CLAVE: Readonly<Record<string, string>> = {
 };
 
 export function baseDeClave(key: string): string {
+  if (esBloque(key)) return bloque(idDeBloque(key))?.sello ?? "begin_group";
   if (key.startsWith("oculto:")) return "hidden";
   return BASE_DE_CLAVE[key] ?? key;
 }
@@ -48,6 +52,7 @@ const FAMILIA_DE_TIPO: Record<FamiliaTipo, FamiliaAlta> = {
 };
 
 export function familiaDeAlta(key: string): FamiliaAlta {
+  if (esBloque(key)) return "bloques";
   if (key === "hidden" || key.startsWith("oculto:")) return "oculto";
   return FAMILIA_DE_TIPO[tipoPregunta(baseDeClave(key)).familia];
 }

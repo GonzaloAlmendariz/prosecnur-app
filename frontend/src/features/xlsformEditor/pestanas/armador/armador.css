@@ -340,3 +340,8 @@
 .xfa-cuantas__frase { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfa-cuantas__numero { width: 64px; text-align: center; font-variant-numeric: tabular-nums; font-weight: var(--pulso-weight-semibold); }
 @media (prefers-reduced-motion: reduce) { .xfa-opciones li, .xfa-cuantas__modo { transition: none; } }
+
+/* Regla guiada de la pestaña Restricciones (flujos 2026-12-07). */
+.xfa-guiada { display: grid; gap: 12px; }
+/* "sin límite" entra entero en el campo de días de la regla de fecha. */
+.xfa-guiada .xfa-dias { width: 96px; }

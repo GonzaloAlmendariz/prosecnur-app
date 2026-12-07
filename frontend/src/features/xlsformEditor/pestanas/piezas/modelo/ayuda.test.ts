@@ -36,7 +36,7 @@ const minimo = (modo: ContextoArmador["modo"], actual: string, extra: PreguntaAr
   repeticiones: { miembros: "Miembros del hogar" },
 });
 // Piezas que solo operan sobre una pregunta numérica dentro de una repetición: sin ella no hay qué mostrar.
-const PIDEN_NUMERICA_EN_VUELTA = new Set<ClavePieza>(["sumaV", "mayorV", "menorV", "sumaDonde", "mayorDonde", "menorDonde"]);
+const PIDEN_NUMERICA_EN_VUELTA = new Set<ClavePieza>(["sumaV", "promedioV", "mayorV", "menorV", "sumaDonde", "mayorDonde", "menorDonde"]);
 const restriccionesMin = ["nombre", "fecha", "hora", "momento", "real", "fuentes"].map((n) => minimo("restriccion", n));
 
 /**
