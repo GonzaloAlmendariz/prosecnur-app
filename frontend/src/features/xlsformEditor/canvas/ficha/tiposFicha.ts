@@ -27,8 +27,6 @@ export type DatosFicha = {
   node: BuilderNode;
   structure: BuilderStructure | null;
   survey: XlsformEditorSheet | null;
-  /** El libro entero: lo necesitan los armados de la ficha que escriben en choices (el filtro según otra respuesta). */
-  libro?: XlsformEditorWorkbook | null;
   scope: LogicScope;
   requiredRaw?: string;
   choices: ChoiceItem[];
