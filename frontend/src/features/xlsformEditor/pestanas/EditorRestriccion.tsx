@@ -1,8 +1,8 @@
 // Editor de la regla en la pestaña Restricciones (flujos 2026-12-07, Gonzalo: "los cálculos y las restricciones tienen
 // sus pestañas precisamente para que esas sean las suites de construcción"). Una regla se arma de tres formas, a la
-// vista en un solo control: la regla guiada del tipo de pregunta (un rango, un formato, una fecha hasta hoy, cuántas
-// opciones), con piezas (condiciones, otras respuestas, "se exige solo cuando") o escrita como expresión XLSForm.
-// Abre en la forma que entiende la regla vigente; sin regla, en la guiada cuando el tipo la tiene.
+// vista en un solo control: con bloques (condiciones, otras respuestas, "se exige solo cuando"), que es la forma
+// principal; la regla guiada del tipo de pregunta (un rango, un formato, una fecha hasta hoy, cuántas opciones) como
+// atajo; o escrita como expresión XLSForm. Abre con bloques salvo que la regla no se pueda leer como bloques.
 
 import { useEffect, useMemo, useState } from "react";
 import type { LogicScope } from "../logic";
@@ -18,17 +18,18 @@ import { modelo } from "./piezas/modelo";
 
 export type FormaRegla = "guiada" | "piezas" | "expresion";
 
-/** La forma en que abre el editor: la que entiende la regla vigente, o lo que quedó a medio armar con piezas. */
+/** La forma en que abre el editor (Gonzalo, 07-12: los bloques son la forma principal): con bloques siempre que la
+ * regla se pueda leer como bloques; si no, la guiada cuando la entiende y, al final, la expresión. */
 export function formaInicialRegla(base: string, raw: string, legiblePiezas: boolean, borradorPiezas: boolean): FormaRegla {
-  if (borradorPiezas) return "piezas";
+  if (borradorPiezas || legiblePiezas) return "piezas";
   if (modosGuiados(base).length && seArmaGuiada(base, raw)) return "guiada";
-  return legiblePiezas ? "piezas" : "expresion";
+  return "expresion";
 }
 
 export function opcionesFormaRegla(base: string): SegmentedOption<FormaRegla>[] {
   return [
+    { value: "piezas", label: "Con bloques" },
     ...(modosGuiados(base).length ? [{ value: "guiada" as const, label: "Regla guiada" }] : []),
-    { value: "piezas", label: "Con piezas" },
     { value: "expresion", label: "Expresión XLSForm" },
   ];
 }

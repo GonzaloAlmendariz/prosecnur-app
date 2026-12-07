@@ -93,12 +93,12 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
   );
 
   return (
-    <aside ref={ref} className={`paleta vidrio${p.papelera ? " papelera" : ""}`} aria-label="Piezas" data-paleta=""
+    <aside ref={ref} className={`paleta vidrio${p.papelera ? " papelera" : ""}`} aria-label="Bloques" data-paleta=""
       data-qa-geometry-group="xlsform/armador-paleta" data-qa-geometry-contract="intrinsic" data-qa-geometry-member="">
-      <div className="panel__cab"><h2>Piezas</h2></div>
+      <div className="panel__cab"><h2>Bloques</h2></div>
       <div className="paleta__busca">
         <Search aria-hidden="true" />
-        <input type="search" placeholder="Buscar" value={p.buscar} aria-label="Buscar piezas" autoComplete="off"
+        <input type="search" placeholder="Buscar" value={p.buscar} aria-label="Buscar bloques" autoComplete="off"
           onChange={(e) => p.onBuscar(e.target.value)} />
       </div>
       <p className={`destino${p.aviso ? " destino--aviso" : ""}`} aria-live="polite">{p.destino}</p>
@@ -118,7 +118,7 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
             )}
           </section>
         )}
-        {q && total === 0 && <p className="sin-resultados">Ninguna pieza coincide con la búsqueda.</p>}
+        {q && total === 0 && <p className="sin-resultados">Ningún bloque coincide con la búsqueda.</p>}
       </div>
     </aside>
   );

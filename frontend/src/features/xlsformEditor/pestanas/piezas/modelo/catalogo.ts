@@ -75,7 +75,8 @@ const FILAS: Record<ClavePieza, Fila> = {
   esEntero: ["c", "comparar", ["$a", "es un número entero"], R],
   decimales: ["c", "comparar", ["$a", "tiene como máximo", "#n", "decimales"], R],
   incluye: ["c", "opciones", ["la respuesta incluye", "@opcion"], R],
-  unir: ["v", "texto", ["unir", "$a", "con", "$b"], C],
+  // "unir" de dos queda para los árboles que ya lo usan; la paleta ofrece "unir textos", que admite los que hagan falta.
+  unir: ["v", "texto", ["unir", "$a", "con", "$b"], NINGUNO],
   largo: ["v", "texto", ["cuántos caracteres tiene", "$a"], RC],
   parte: ["v", "texto", ["los caracteres del", "$lo", "al", "$hi", "de", "$a"], C],
   fechaHora: ["v", "fecha", ["$a", "como fecha y hora"], C],
@@ -90,6 +91,11 @@ const FILAS: Record<ClavePieza, Fila> = {
   sumaDonde: ["v", "repeticion", ["la suma de", "@pr", "en las vueltas en que", "?c"], C],
   mayorDonde: ["v", "repeticion", ["el mayor valor de", "@pr", "en las vueltas en que", "?c"], C],
   menorDonde: ["v", "repeticion", ["el menor valor de", "@pr", "en las vueltas en que", "?c"], C],
+  unirTextos: ["v", "texto", [], C, { lista: true, frase: { cabecera: "unir", con: "y" } }],
+  promedioV: ["v", "repeticion", ["el promedio de", "@pr", "en todas las vueltas"], C],
+  // El número al azar va en su propio cálculo ("un número al azar", "calculado una sola vez"): dentro de la misma
+  // fórmula cada random() sortea otro número y los valores ya no saldrían con la misma probabilidad.
+  sorteo: ["v", "operar", ["$a"], C, { lista: true, frase: { cabecera: "uno al azar entre", con: "o", pie: "según el número al azar" } }],
 };
 
 /** Nombre corto en la paleta (`CORTO` del prototipo). */
@@ -119,6 +125,7 @@ const NOMBRE: Record<ClavePieza, string> = {
   mayorDe: "el mayor de varios valores", menorDe: "el menor de varios valores",
   maxVueltas: "como máximo N vueltas cumplen", sumaDonde: "la suma en las vueltas que cumplen",
   mayorDonde: "el mayor valor en las vueltas que cumplen", menorDonde: "el menor valor en las vueltas que cumplen",
+  unirTextos: "unir textos", promedioV: "el promedio entre vueltas", sorteo: "uno al azar entre varios valores",
 };
 
 /** Palabras del oficio para el buscador (`SIN` del prototipo). */
@@ -156,6 +163,8 @@ const SINONIMOS: Partial<Record<ClavePieza, string>> = {
   maxVueltas: "como máximo un solo jefe vueltas miembros cuántos cumplen límite",
   sumaDonde: "suma total vueltas filtrar donde cumplen ingreso miembros",
   mayorDonde: "mayor máximo max vueltas donde cumplen", menorDonde: "menor mínimo min vueltas donde cumplen",
+  unirTextos: "concatenar unir juntar texto saludo nombre concat", promedioV: "promedio media vueltas miembros repetición",
+  sorteo: "sorteo azar aleatorio random rotar orden grupo equiprobable",
 };
 
 export const PIEZAS: Record<ClavePieza, SpecPieza> = Object.fromEntries(
@@ -266,12 +275,12 @@ export function gruposDePaleta(ctx: ContextoArmador): { categoria: Categoria; ti
   } else {
     grupos = [
       ["decidir", ["si", "cmp", "o", "y", "no"]],
-      ["operar", ["sumaDe", "promedioDe", "mayorDe", "menorDe", "promedio", "sumaP", "arit", "redondear", "entero", "primero", "comoNumero", "unaVez", "azar"]],
+      ["operar", ["sumaDe", "promedioDe", "mayorDe", "menorDe", "promedio", "sumaP", "arit", "redondear", "entero", "primero", "comoNumero", "unaVez", "azar", "sorteo"]],
       ["valor", ["num", "txt"]],
       ["opciones", ["esOpcion", "equivale", "contar", "opcionN", "textoOp"]],
-      ["repeticion", ["vuelta", "sumaV", "cuantasV", "cuentaDonde", "mayorV", "menorV", "enVuelta", "donde", "juntarV", "sumaDonde", "mayorDonde", "menorDonde"]],
+      ["repeticion", ["vuelta", "sumaV", "promedioV", "cuantasV", "cuentaDonde", "mayorV", "menorV", "enVuelta", "donde", "juntarV", "sumaDonde", "mayorDonde", "menorDonde"]],
       ["fecha", ["hoy", "haceDias", "ahora", "edad", "dias", "minutos", "fechaComo", "fechaHoraComo", "fechaHora"]],
-      ["texto", ["unir", "largo", "parte", "contiene", "empiezaCon", "uuid", "tabla"]],
+      ["texto", ["unirTextos", "largo", "parte", "contiene", "empiezaCon", "uuid", "tabla"]],
     ];
   }
   // Un valor suelto solo sirve si alguna condición lo recibe: una de la paleta que compara dos valores ("está entre",
