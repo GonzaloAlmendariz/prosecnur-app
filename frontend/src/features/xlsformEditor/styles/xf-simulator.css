@@ -733,3 +733,15 @@ input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
 .pulso-xfsim-minimal[open] > summary {
   margin-bottom: 8px;
 }
+
+/* Aviso cuando "Probar esta pregunta" abre una pregunta que su condición aún oculta. */
+.pulso-xfsim-foco-oculto {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--pulso-warn-bg);
+  border: 1px solid var(--pulso-warn-border);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+}

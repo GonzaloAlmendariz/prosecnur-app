@@ -104,11 +104,17 @@ export function SeccionEstructura({
             aria-expanded={abierta}
             aria-controls={idHijos}
             aria-keyshortcuts="Enter ArrowLeft ArrowRight Alt+ArrowUp Alt+ArrowDown Insert"
-            title={`${titulo}\nClic: ${abierta ? "plegar" : "desplegar"}. Doble clic: abrir la ficha.\n${ATAJOS_FILA}, ← → pliega`}
+            title={`${titulo}\nClic: ${active ? (abierta ? "plegar" : "desplegar") : "abrir la ficha"}.\n${ATAJOS_FILA}, ← → pliega`}
             data-nav={node.rowIndex}
-            // Clic pliega; el doble clic (que también trae dos clics) deja el plegado como estaba y abre la ficha.
-            onClick={(e) => { if (e.detail <= 1) onPlegar(node.rowIndex); }}
-            onDoubleClick={() => { onPlegar(node.rowIndex); onElegir(node.rowIndex); }}
+            // Flujos 2026-12-07: el primer clic abre la ficha (y despliega la sección si estaba plegada); con la sección
+            // ya elegida, el clic pliega o despliega. Antes el clic plegaba y la ficha pedía doble clic: quien la tocaba
+            // por primera vez veía desaparecer sus preguntas. El doble clic sigue abriendo la ficha.
+            onClick={(e) => {
+              if (e.detail > 1) return;
+              if (!active) { onElegir(node.rowIndex); if (!abierta) onPlegar(node.rowIndex); }
+              else onPlegar(node.rowIndex);
+            }}
+            onDoubleClick={() => onElegir(node.rowIndex)}
             className="pulso-outline-body xfe-sec-cab__cuerpo"
           >
             <span className="pulso-outline-typeicon xfe-sello">
