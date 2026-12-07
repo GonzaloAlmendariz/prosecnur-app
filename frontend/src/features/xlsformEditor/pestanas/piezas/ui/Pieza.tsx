@@ -109,9 +109,11 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
       <Slot nodo={n.a} ruta={[...ruta, "a"]} forma="valor" />
       <span>está entre</span>
       <Cifra ruta={[...ruta, "lo", "v"]} valor={n.lo.v} etiqueta="Desde" />
-      <span className="pulso-sr-only">y</span>
-      <Rango ruta={ruta} lo={lo} hi={hi} />
+      {/* Se lee como frase, "está entre 18 y 90", y la barra va después: entre las dos cifras partía la frase y el
+          segundo número caía a otra línea (2026-12-07). */}
+      <span>y</span>
       <Cifra ruta={[...ruta, "hi", "v"]} valor={n.hi.v} etiqueta="Hasta" />
+      <Rango ruta={ruta} lo={lo} hi={hi} />
     </>);
   }
   if ((n.k === "max" || n.k === "min" || n.k === "exacto") && restriccion) {

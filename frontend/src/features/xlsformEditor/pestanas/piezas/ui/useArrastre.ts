@@ -1,7 +1,9 @@
 // Arrastrar y soltar (port de los manejadores `dragstart/dragover/drop` del prototipo). Desde la paleta se arrastra
 // una pieza nueva; desde el asa, una pieza ya puesta: se mueve a otro hueco, se inserta antes o después de una
 // condición, reemplaza un valor o se quita soltándola sobre la paleta. Los huecos que la aceptan se encienden.
-import { useRef, type DragEvent } from "react";
+// Desde 2026-12-07 una pieza puesta se arrastra tomándola de cualquier parte que no sea un control (antes solo del asa,
+// que no se veía y que las piezas dentro de otra no tenían), y una condición se suelta también en "Exigir solo cuando".
+import { useRef, type DragEvent, type PointerEvent } from "react";
 import type { ApiModelo, ClavePieza, ContextoArmador, Nodo, Ruta } from "../tipos";
 import { camino, claveDe, dentroDe, MARCA, nodoEn, ponerRaices, quitarMarca, type Raices } from "./arbol";
 import type { Accion } from "./estado";
@@ -19,6 +21,9 @@ type Opciones = {
   anunciar: (t: string) => void;
   nombre: (n: Nodo | null | undefined) => string;
 };
+
+/** Lo que se aprieta dentro de una pieza para editarla, no para moverla. */
+const CONTROLES = "button, input, select, textarea, label, [role=slider], [contenteditable], .cifra, .rango, .dd, .pz__x";
 
 const LIMPIAR = ["linea-antes", "linea-despues", "sobre", "sobre-val", "pz--levantada", "levantada"];
 
@@ -52,6 +57,25 @@ export function useArrastre(o: Opciones) {
     return { ruta, lado };
   };
 
+  /** La pieza puesta que se toma con el puntero: la más interna, salvo que se apriete uno de sus controles. */
+  const piezaTomada = (t: Element): HTMLElement | null => {
+    if (t.closest(CONTROLES)) return null;
+    const pz = t.closest<HTMLElement>(".lienzo .pz[data-camino]");
+    return pz && !enLaPaleta(pz) ? pz : null;
+  };
+  const tomada = useRef<HTMLElement | null>(null);
+  const soltarTomada = () => { if (tomada.current) { tomada.current.removeAttribute("draggable"); tomada.current = null; } };
+  // Se vuelve arrastrable solo al apretarla: una pieza siempre arrastrable no deja seleccionar el texto de sus campos.
+  const onPointerDown = (e: PointerEvent<HTMLElement>) => {
+    soltarTomada();
+    if (e.button !== 0) return;
+    const pz = piezaTomada(e.target as Element);
+    if (!pz) return;
+    pz.setAttribute("draggable", "true");
+    tomada.current = pz;
+  };
+  const onPointerUp = () => soltarTomada();
+
   const huecoBajo = (t: Element): HTMLElement | null => {
     const h = t.closest<HTMLElement>("[data-hueco]");
     return h && !enLaPaleta(h) ? h : null;
@@ -61,22 +85,30 @@ export function useArrastre(o: Opciones) {
     const t = e.target as HTMLElement;
     const ficha = t.closest<HTMLElement>("[data-pieza]");
     const asa = t.closest<HTMLElement>("[data-mover]");
+    const pzMovida = !asa && tomada.current && t === tomada.current ? tomada.current : null;
+    const mover = asa?.dataset.mover ?? pzMovida?.dataset.camino;
     if (ficha?.dataset.pieza && enLaPaleta(ficha)) {
       arr.current = { tipo: "nueva", pieza: ficha.dataset.pieza, forma: forma(ficha.dataset.pieza) };
       e.dataTransfer.effectAllowed = "copy";
       ficha.classList.add("levantada");
-    } else if (asa?.dataset.mover !== undefined) {
-      const ruta = camino(asa.dataset.mover);
+    } else if (mover !== undefined) {
+      const ruta = camino(mover);
       const n = nodoEn(o.ultimo.current, ruta);
       if (!n) return;
       arr.current = { tipo: "mover", ruta, forma: o.modelo.PIEZAS[n.k]?.forma === "condicion" ? "bool" : "val" };
-      const pz = asa.closest<HTMLElement>(".pz");
+      const pz = pzMovida ?? asa?.closest<HTMLElement>(".pz") ?? null;
       e.dataTransfer.effectAllowed = "move";
       if (pz) { e.dataTransfer.setDragImage(pz, 16, 16); requestAnimationFrame(() => pz.classList.add("pz--levantada")); }
     } else return;
     e.dataTransfer.setData("text/plain", arr.current.tipo === "nueva" ? arr.current.pieza : "pieza");
-    o.despachar({ t: "menu", clave: null });
-    o.despachar({ t: "arrastre", a: { forma: arr.current.forma, mover: arr.current.tipo === "mover" } });
+    // El estado del arrastre cambia la paleta (el aviso de arriba, la papelera). Se aplica después de que el navegador
+    // toma la pieza: cambiar el DOM dentro de dragstart corre la pieza bajo el puntero y Chrome cancela el arrastre.
+    const a = { forma: arr.current.forma, mover: arr.current.tipo === "mover" };
+    window.setTimeout(() => {
+      if (!arr.current) return;
+      o.despachar({ t: "menu", clave: null });
+      o.despachar({ t: "arrastre", a });
+    }, 0);
   };
 
   const onDragOver = (e: DragEvent<HTMLElement>) => {
@@ -84,7 +116,8 @@ export function useArrastre(o: Opciones) {
     if (!a) return;
     const t = e.target as Element;
     const h = huecoBajo(t);
-    e.currentTarget.querySelectorAll(".hueco.sobre").forEach((x) => x !== h && x.classList.remove("sobre"));
+    const exigir = t.closest("[data-exigir]");
+    e.currentTarget.querySelectorAll(".hueco.sobre, [data-exigir].sobre").forEach((x) => x !== h && x !== exigir && x.classList.remove("sobre"));
     if (h && h.dataset.forma === a.forma && !(a.tipo === "mover" && dentroDe(a.ruta, camino(h.dataset.hueco ?? "")))) {
       e.preventDefault();
       h.classList.add("sobre");
@@ -92,7 +125,8 @@ export function useArrastre(o: Opciones) {
     } else if (a.tipo === "mover" && enLaPaleta(t)) {
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
-    } else if (a.forma === "bool" && t.closest(".fantasma[data-mas], .fantasma[data-franja], .grupo__mas")) {
+    } else if (a.forma === "bool" && t.closest(".fantasma[data-mas], .fantasma[data-franja], .grupo__mas, [data-exigir]")) {
+      exigir?.classList.add("sobre");
       e.preventDefault();
     } else if (a.forma === "bool" && sobrePieza(e, a)) {
       e.preventDefault();
@@ -154,6 +188,14 @@ export function useArrastre(o: Opciones) {
       o.emitir(r);
       return terminar();
     }
+    // Soltar una condición en "Exigir solo cuando" abre esa parte con la condición puesta.
+    if (a.forma === "bool" && t.closest("[data-exigir]")) {
+      const r = { ...(desde ? ponerRaices(o.ultimo.current, desde, null) : o.ultimo.current), cuando: nodo };
+      if (avisar(r)) return;
+      o.emitir(r);
+      o.anunciar(`Se exige solo cuando: ${o.nombre(nodo)}.`);
+      return terminar();
+    }
     if (a.forma === "bool" && t.closest(".fantasma[data-franja]")) {
       let r = desde ? ponerRaices(o.ultimo.current, desde, null) : o.ultimo.current;
       const regla = r.regla ?? null;
@@ -184,7 +226,7 @@ export function useArrastre(o: Opciones) {
     terminar();
   };
 
-  const onDragEnd = (e: DragEvent<HTMLElement>) => { if (arr.current) fin(e.currentTarget); };
+  const onDragEnd = (e: DragEvent<HTMLElement>) => { soltarTomada(); if (arr.current) fin(e.currentTarget); };
 
-  return { onDragStart, onDragOver, onDrop, onDragEnd };
+  return { onDragStart, onDragOver, onDrop, onDragEnd, onPointerDown, onPointerUp };
 }
