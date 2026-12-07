@@ -1,19 +1,19 @@
-// Modelo puro de la restricción que se arma en la ficha (flujos 2026-12-07): qué reglas se ofrecen según el tipo de
+// Modelo puro de la regla guiada de la pestaña Restricciones (flujos 2026-12-07): qué regla se ofrece según el tipo de
 // pregunta y la regla de fecha "hasta hoy, no más de N días atrás", que se lee y se escribe aquí.
 
 import { matchTextRule } from "../../inspector/logic/textRules";
 import { parseExpression } from "../../logic";
-import { armadorQueCubre } from "../constructor/armadorQueCubre";
-import { leerCuantas, mensajeCuantas } from "../../pestanas/armador/cuantasOpcionesModelo";
-import { leerSolas, mensajeSolas } from "../../pestanas/armador/opcionesSolasModelo";
+import { armadorQueCubre } from "../../canvas/constructor/armadorQueCubre";
+import { leerCuantas, mensajeCuantas } from "./cuantasOpcionesModelo";
+import { leerSolas, mensajeSolas } from "./opcionesSolasModelo";
 
-/** Las reglas que se arman en la ficha; las demás (condiciones, expresión) llevan a Restricciones. */
-export type ModoFicha = "formato" | "rango" | "dias" | "cuantas";
+/** Las reglas guiadas; las demás (condiciones, expresión) se arman con piezas o se escriben. */
+export type ModoGuiado = "formato" | "rango" | "dias" | "cuantas";
 
-export function modosEnFicha(base: string): ModoFicha[] {
+export function modosGuiados(base: string): ModoGuiado[] {
   if (base === "text") return ["formato"];
   if (base === "integer" || base === "decimal") return ["rango"];
-  // Solo fecha: en fecha y hora, `today()` corta a la medianoche y rechazaría la hora de hoy; esa regla va a Restricciones.
+  // Solo fecha: en fecha y hora, `today()` corta a la medianoche y rechazaría la hora de hoy; esa regla se arma con piezas.
   if (base === "date") return ["dias"];
   if (base === "select_multiple") return ["cuantas"];
   return [];
@@ -41,8 +41,8 @@ export function mensajeFechaReciente(dias: number | null): string {
   return `La fecha debe ser de hoy o de los últimos ${dias} días.`;
 }
 
-/** ¿La regla que tiene la pregunta (o la falta de una) se arma en la ficha? Si no, se lee y se edita en Restricciones. */
-export function seArmaEnFicha(base: string, raw: string): boolean {
+/** ¿La regla que tiene la pregunta (o la falta de una) se arma con la regla guiada? Si no, con piezas o escrita. */
+export function seArmaGuiada(base: string, raw: string): boolean {
   const r = raw.trim();
   if (!r) return true;
   const cubre = armadorQueCubre(base, r);

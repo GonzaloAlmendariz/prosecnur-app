@@ -10,12 +10,11 @@ import { etiquetaPlana, textoLegible } from "./variablesLegibles";
 import { leerRegla } from "../reglas/leerRegla";
 import { Markdown } from "./Markdown";
 import { EditarEnConstructor } from "../shell/EditarEnConstructor";
-import { EditorValidacion } from "../canvas/constructor/EditorValidacion";
 import { PestanaReglas, type ReglaListaGrupo } from "./PestanaReglas";
 import { conPreguntaElegida, restriccionesDelFormulario } from "./reglasModel";
 import { sugeridasSolas } from "./armador/opcionesSolasModelo";
 import { ProbarRestriccion } from "./ProbarRestriccion";
-import { EditorRestriccionPiezas } from "./piezas/EditorPiezas";
+import { EditorRestriccion } from "./EditorRestriccion";
 import { hayBorrador } from "./piezas/borradores";
 import { IconoCondicionada } from "./piezas/ui/IconoCondicionada";
 import { esRestriccionCondicionada } from "./restriccionCondicionada";
@@ -168,24 +167,18 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
             </div> : null}
             {editando || actual.estado !== "con" ? (
               <div className="xfp-editor-regla">
-                {/* Armador por piezas (2026-12-03). Escribir desde el armador deja el editor abierto: la primera regla
-                    completa pasa la pregunta de "sin regla" a "con regla" y, sin esto, cerraría el lienzo a mitad. */}
-                <EditorRestriccionPiezas
+                {/* Escribir desde el editor lo deja abierto: la primera regla completa pasa la pregunta de "sin regla" a
+                    "con regla" y, sin esto, cerraría el editor a mitad. */}
+                <EditorRestriccion
                   key={actual.node.rowIndex}
                   node={actual.node}
                   structure={structure}
+                  scope={scope}
                   catalogs={catalogs}
                   raiz={raizFormulario}
                   onAbrirCalculo={onIrCon ? (calculo) => onIrCon("calculos", calculo) : undefined}
                   onCampo={(field, value) => { setEditando(true); onCampo(actual.node.rowIndex, field, value); }}
-                  editorTexto={
-                    <EditorValidacion
-                      node={actual.node}
-                      scope={scope}
-                      onFieldChange={(field, value) => onCampo(actual.node.rowIndex, field, value)}
-                      onFieldsChange={(updates) => onCampos(actual.node.rowIndex, updates)}
-                    />
-                  }
+                  onCampos={(updates) => { setEditando(true); onCampos(actual.node.rowIndex, updates); }}
                 />
               </div>
             ) : null}

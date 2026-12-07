@@ -46,7 +46,6 @@ export function FichaConstructor({ workbook, structure, selection, node, setting
       node,
       structure,
       survey: workbook?.survey ?? null,
-      libro: workbook,
       scope: contexto?.scope ?? ALCANCE_VACIO,
       requiredRaw: contexto?.requiredRaw(node.rowIndex),
       choices,

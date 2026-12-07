@@ -322,3 +322,8 @@
   font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
 }
+
+/* Armado de una regla o una fórmula (flujos 2026-12-07): guiada, con piezas o escrita, en un solo control arriba. */
+.xfp-forma-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.xfp-forma { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.xfp-forma__rot { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); font-weight: 600; }
