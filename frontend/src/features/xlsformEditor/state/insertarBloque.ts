@@ -12,6 +12,10 @@ export type CableadoBloque = {
   updateWorkbook: (mutar: (draft: XlsformEditorWorkbook) => void) => void;
   seleccionar: (s: BuilderSelection) => void;
   avisar: (titulo: string, detalle?: string) => void;
+  /** Formulario activo, para no escribir la cascada en otro si se cambió durante la descarga. */
+  formId?: string | null;
+  /** El cableado del render más reciente; después de esperar el catálogo se escribe con este, no con el del clic. */
+  ahora?: () => CableadoBloque | null;
 };
 
 /** El destino del "+" del encabezado: después de lo elegido, o al final si no hay nada elegido. */
@@ -33,11 +37,16 @@ export async function insertarBloque(c: CableadoBloque, clave: string, destino: 
       c.avisar("No se pudo traer el catálogo de lugares", e instanceof Error ? e.message : undefined);
       return;
     }
-    // El catálogo puede tardar la primera vez: la cascada se arma sobre el libro de ese momento, no sobre la copia de
-    // antes de la descarga, para no perder lo que se editó mientras tanto. Si cambió el número de filas, el lugar
-    // calculado ya no es confiable y el bloque va al final.
+    // El catálogo puede tardar la primera vez: la cascada se escribe con el libro de ese momento (el cableado más
+    // reciente), no con la copia del clic, para no perder lo que se editó mientras tanto. Si cambió el número de filas,
+    // el lugar calculado ya no es confiable y el bloque va al final; si se cambió de formulario, no se escribe.
+    const v = c.ahora?.() ?? c;
+    if (!v.workbook || (c.formId !== undefined && v.formId !== c.formId)) {
+      c.avisar("No se agregó la cascada", "Se cambió de formulario mientras se traía el catálogo de lugares.");
+      return;
+    }
     let fila: number | null = null;
-    c.updateWorkbook((d) => {
+    v.updateWorkbook((d) => {
       const donde = d.survey.rows.length === total ? indice : d.survey.rows.length;
       const r = insertarCascada(d, donde, id as Extract<IdBloque, `cascada_${string}`>, datos);
       if (!r) return;
@@ -46,7 +55,7 @@ export async function insertarBloque(c: CableadoBloque, clave: string, destino: 
       fila = r.rowIndex;
     });
     if (fila == null) { c.avisar("No se pudo armar la cascada"); return; }
-    c.seleccionar({ kind: "survey", rowIndex: fila });
+    v.seleccionar({ kind: "survey", rowIndex: fila });
     return;
   }
   if (id === "por_persona" && !listadoAnterior(workbook, indice)) {

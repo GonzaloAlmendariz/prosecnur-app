@@ -348,7 +348,8 @@ export function FormSimulator({
     if (focoVisible) setFocoOculto(null);
   }, [focoVisible]);
   useEffect(() => {
-    if (!pregunta || preguntaAbierta.current === pregunta) return;
+    if (!pregunta) { preguntaAbierta.current = null; setFocoOculto(null); return; }
+    if (preguntaAbierta.current === pregunta) return;
     preguntaAbierta.current = pregunta;
     setFocoOculto(null);
     const i = pages.findIndex((page) => page.nodes.some((node) => node.name === pregunta));

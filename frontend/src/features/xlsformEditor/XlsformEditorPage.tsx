@@ -224,7 +224,7 @@ import { workbookWithSurveyMonkeyLogic, refreshSurveyMonkeyAdvancedRules, extrac
 import { SurveyMonkeyLogicPopup } from "./shell/SurveyMonkeyLogicPopup";
 import { AddElementMenu } from "./shell/AddElementMenu";
 import { esBloque } from "./state/bloquesListos";
-import { destinoDeSeleccion, insertarBloque } from "./state/insertarBloque";
+import { destinoDeSeleccion, insertarBloque, type CableadoBloque } from "./state/insertarBloque";
 
 /**
  * Posición 1-indexed de una fila dentro del outline, contando solo
@@ -855,6 +855,9 @@ export default function XlsformEditorPage() {
   // Ref que sigue al workbook actual sin disparar el efecto de scope
   // cuando muta. Lo consultamos al detectar switch de proyecto.
   const workbookRef = useRef(workbook);
+  // El cableado del render más reciente: un bloque que espera el catálogo de lugares escribe sobre el libro de ese
+  // momento, no sobre el del clic.
+  const cableadoBloqueRef = useRef<CableadoBloque | null>(null);
   useEffect(() => {
     workbookRef.current = workbook;
   }, [workbook]);
@@ -2531,10 +2534,12 @@ export default function XlsformEditorPage() {
 
   // Un solo catálogo de tipos (outline/tiposInsertables.ts) para este menú y el «+» de la Estructura; aquí se suma
   // el cierre suelto de sección, que en la Estructura no existe (el cierre es el borde de la sección).
-  const cableadoBloque = {
-    workbook, structure, updateWorkbook, seleccionar: selectBuilderFocus,
+  const cableadoBloque: CableadoBloque = {
+    workbook, structure, updateWorkbook, seleccionar: selectBuilderFocus, formId: activeFormId,
     avisar: (title: string, message?: string) => { toasts.push({ kind: "warn", title, detail: message, durationMs: 6000 }); },
+    ahora: () => cableadoBloqueRef.current,
   };
+  cableadoBloqueRef.current = cableadoBloque;
   const addMenuItems: AddMenuItem[] = [
     ...itemsBloques((clave) => { void insertarBloque(cableadoBloque, clave, destinoDeSeleccion(selection)); }),
     ...TIPOS_INSERTABLES.map((t): AddMenuItem => ({

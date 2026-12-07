@@ -35,7 +35,9 @@ d. Los bloques se insertan donde está la selección. Un bloque de repetición d
 lo marca el aviso de repeticiones anidadas que ya existe.
 e. La lista "sexo" se reusa si ya existe con los códigos 1 y 2, sin mirar las etiquetas, para que el listado use la
 codificación del cuestionario; si no, se crea `sexo_N` con 1 Hombre y 2 Mujer.
-f. Si mientras se descarga el catálogo de lugares cambia el número de filas, la cascada va al final del formulario.
+f. La cascada espera el catálogo de lugares (la primera vez se descarga) y se escribe sobre el libro de ese momento,
+no sobre el del clic, así no se pierde lo editado mientras tanto. Si en ese lapso cambió el número de filas, va al
+final del formulario; si se cambió de formulario, no se escribe y se avisa. Lo prueba `state/insertarBloque.test.ts`.
 g. "Probar esta pregunta" solo aparece en preguntas; no en secciones, notas, cálculos ni metadatos.
 
 ## Verificación
