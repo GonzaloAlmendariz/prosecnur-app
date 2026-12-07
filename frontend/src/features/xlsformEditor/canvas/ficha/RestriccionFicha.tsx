@@ -14,7 +14,7 @@ import { RangoEntrada } from "../../pestanas/armador/RangoEntrada";
 import type { BuilderNode } from "../../types";
 import { armadorQueCubre } from "../constructor/armadorQueCubre";
 import { BotonIr, CampoTexto } from "./piezasFicha";
-import { escribirFechaReciente, leerFechaHastaHoy, mensajeFechaReciente, modosEnFicha, type ModoFicha } from "./modeloRestriccionFicha";
+import { escribirFechaReciente, leerFechaHastaHoy, mensajeFechaReciente, mensajeMultiple, modosEnFicha, type ModoFicha } from "./modeloRestriccionFicha";
 
 export type RestriccionFichaProps = {
   node: BuilderNode;
@@ -33,8 +33,13 @@ export function RestriccionFicha({ node, scope, onCampos, onIrRestricciones }: R
   // Al cambiar la regla desde la ficha se escribe el mensaje que la describe, para que no quede uno de la regla
   // anterior ("entre 0 y 110" con un rango nuevo de 18 a 99). El campo queda a la vista para ajustarlo después.
   // Quitar la regla quita también su mensaje.
-  const conMensaje = (constraint: string, sugerido: string) =>
-    onCampos(!constraint ? { constraint: "", constraint_message: "" } : { constraint, constraint_message: sugerido || mensaje });
+  // En una selección múltiple el mensaje cubre las dos partes de la regla que puedan quedar (cuántas y solas).
+  const conMensaje = (constraint: string, sugerido: string) => {
+    if (!constraint) { onCampos({ constraint: "", constraint_message: "" }); return; }
+    const opciones = base === "select_multiple" ? scope.catalogsByListName.get(node.typeInfo.listName)?.items ?? [] : [];
+    const propuesto = base === "select_multiple" ? mensajeMultiple(constraint, opciones) || sugerido : sugerido;
+    onCampos({ constraint, constraint_message: propuesto || mensaje });
+  };
   const otra = (
     <div className="xfh-det__pie">
       <BotonIr onClick={onIrRestricciones}>Crear en Restricciones</BotonIr>
