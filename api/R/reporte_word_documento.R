@@ -269,5 +269,6 @@
   doc <- .word_contraportada(doc, op$contacto, logo = (op$logos %||% list())$contraportada)
   print(doc, target = path_docx)
   .docx_conformar(path_docx, revista = TRUE)
+  .docx_interlineado_auto(path_docx)   # LibreOffice recortaba la imagen a una línea (reporte_word_interlineado.R)
   invisible(list(path = path_docx, figuras = figura - 1L, tablas = tabla - 1L, avisos = avisos))
 }

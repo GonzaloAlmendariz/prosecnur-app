@@ -53,6 +53,9 @@ pulso_xlsx_ignore_number_warnings <- function(path) {
     zip::zip(zipfile = path, files = all_files, root = tmp)
     TRUE
   }, error = function(e) FALSE)
+  # Todo libro que pasa por aquí (Cruces, Panel, Frecuencias) sale también sin las relaciones a dibujos que openxlsx
+  # declara y no escribe: openpyxl no lo abre y Excel pide repararlo (xlsx_relaciones_huerfanas.R).
+  xlsx_quitar_relaciones_huerfanas(path)
   invisible(ok)
 }
 

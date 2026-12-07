@@ -43,6 +43,15 @@ describe("estructura de la plantilla", () => {
     expect(nombres("blanco", null)).toEqual(["Portada", "Índice"]);
   });
 
+  it("Pulso: el índice sólo con dos secciones o más, como el plan (graficos_plan_informe_pulso.R)", () => {
+    expect(nombres("pulso", null)).toEqual(["Portada", "Ficha técnica", "Índice", "Secciones", "Preguntas"]);
+    expect(estructuraDePlantilla(plantillaPorId("pulso")!, null).find((f) => f.clave === "indice")?.detalle).toBe("con dos secciones o más");
+    // Formulario sin grupos de una base: portada, ficha técnica y una sección, sin índice.
+    expect(nombres("pulso", { secciones: 1, preguntas: 29 })).toEqual(["Portada", "Ficha técnica", "1 sección", "29 preguntas"]);
+    expect(nombres("pulso", { secciones: 5, preguntas: 120 })).toContain("Índice");
+    expect(nombres("acnur", { secciones: 1, preguntas: 3 })).toContain("Contenido");
+  });
+
   it("leído, con su número y concordancia", () => {
     expect(nombres("pulso", { secciones: 6, preguntas: 62 }).slice(-2)).toEqual(["6 secciones", "62 preguntas"]);
     expect(nombres("pulso", { secciones: 1, preguntas: 1 }).slice(-2)).toEqual(["1 sección", "1 pregunta"]);

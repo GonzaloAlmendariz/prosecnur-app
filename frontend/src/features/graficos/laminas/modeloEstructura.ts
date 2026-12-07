@@ -10,6 +10,8 @@ import { SLIDE_GRAF_SLOTS, SLIDE_LABELS } from "../store";
 import { leerSlideMeta } from "../slideMeta";
 import { parseVarRef, type VarWithSource } from "../useVariables";
 import { ranurasDeMaqueta } from "./modeloMaqueta";
+import { esRefIndicador } from "../refIndicador";
+import { ROTULO_INDICADOR } from "./indicadoresComoVariables";
 import { rolDeEstructura } from "./rolEstructura";
 
 export type LaminaEnEstructura = {
@@ -109,7 +111,10 @@ export function preguntasDeLamina(slide: Slide, variables: readonly VarWithSourc
       const clave = comparable(etiqueta);
       if (vistas.has(clave)) return;
       // El nombre de la variable sólo se conoce de la primera pregunta del gráfico; las demás se nombran por su rótulo.
-      const nombre = i === 0 && r.variable ? parseVarRef(r.variable).name || etiqueta : etiqueta;
+      // Un indicador no tiene nombre de columna: su id no se muestra, se dice que es un indicador.
+      const nombre = i === 0 && r.variable
+        ? (esRefIndicador(r.variable) ? ROTULO_INDICADOR : parseVarRef(r.variable).name || etiqueta)
+        : etiqueta;
       vistas.set(clave, { nombre, etiqueta: etiqueta === nombre ? null : etiqueta });
     });
   }

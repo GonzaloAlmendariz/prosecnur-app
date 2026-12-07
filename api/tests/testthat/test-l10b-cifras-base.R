@@ -49,3 +49,14 @@ test_that("L10-12: con gráficos de bases distintas cada panel lleva la suya y e
   todo <- paste(xml2::xml_text(xml2::xml_find_all(xml, "//a:t")), collapse = " | ")
   expect_match(todo, "60 respuestas"); expect_match(todo, "20 respuestas")              # cada panel, la suya
 })
+
+test_that("con cifras y dos gráficos del mismo público de bases distintas, el pie lleva sólo la principal", {
+  # Práctica de Procesamiento (2026-12-06), lámina de resumen: el pie decía "Base: 171. Base: 120".
+  els <- list(list(var = "satisf", overrides = list(nota_pie = "Base: 171")), list(var = "comentario", overrides = list(nota_pie = "Base: 120")))
+  expect_identical(.lam_grilla_base_graficos(els, list(NULL, NULL)), "Base: 171")
+  # De públicos distintos se conservan las dos.
+  els2 <- list(list(var = "docentes$p1", overrides = list(nota_pie = "Base: 115")), list(var = "estudiantes$p1", overrides = list(nota_pie = "Base: 279")))
+  esp <- list(list(tipo = "categorica"), list(tipo = "categorica"))
+  expect_match(.lam_grilla_base_graficos(els2, esp), "115", fixed = TRUE)
+  expect_match(.lam_grilla_base_graficos(els2, esp), "279", fixed = TRUE)
+})

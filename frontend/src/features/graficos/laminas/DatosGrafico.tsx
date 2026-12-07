@@ -40,6 +40,7 @@ import { TwoBoxGrafico } from "./tarjetaGrafico/TwoBoxGrafico";
 import { CasosGrafico } from "./CasosGrafico";
 import { TopTwoBoxCruce } from "./heatmapCruce/TopTwoBoxCruce";
 import { ListaPreguntas } from "./ListaPreguntas";
+import { indicadoresDeRanura } from "../indicadoresEnLamina";
 import { PublicosGrafico } from "./publicosGrafico/PublicosGrafico";
 import { usaPublicos } from "./publicosGrafico/modeloPublicos";
 import { DestacarRespuestas, destacadasDe, GRAFICOS_CON_DESTACADAS } from "./DestacarRespuestas";
@@ -86,6 +87,7 @@ import { graficadorDisplayName } from "../graficadorDisplay";
 import { toast } from "../../../components/toasterStore";
 import { BrechaEntreGrupos } from "./brecha/BrechaEntreGrupos";
 import { MatrizCuadrantes } from "./matriz/MatrizCuadrantes";
+import { EjesIndicadores } from "./cuadrantesIndicadores/EjesIndicadores";
 import { NotaBaseCompartido } from "./datosBase/NotaBaseCompartido";
 import { faltaBaseEnCompartido } from "./datosBase/baseEnCompartido";
 import { EditorTemasEquivalentes } from "../temasEquivalentes/EditorTemasEquivalentes";
@@ -276,6 +278,8 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
   // U11: un `overrides.mostrar_significancia` viejo manda, como en el motor; en multiapiladas sólo el modo «cruce» marca.
   const sigGuardada = interruptorGuardado(args) ?? (tipo ? presets[tipo]?.mostrar_significancia : undefined);
   const sigAplica = !!argSig && interruptorAplica(argSig, meta?.args ?? [], args);
+  // F3.4: en los gráficos de indicadores las letras salen de indicadores_resumen(); su interruptor es una fila de Datos.
+  const letrasDelIndicador = indicadoresDeRanura(valor.graficador, "vars").soloIndicadores;
   // ADR 0129: una lámina de total (un gráfico, sin cruce) puede llevar tarjetas de diferencias en vez de marcas; en la
   // de dos gráficos, cada uno las suyas (U2 del checklist del mazo).
   const tipoLamina = slidesPlan.find((x) => x.id === slideId)?.tipo ?? "";
@@ -340,6 +344,7 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
         )}
         {valor.graficador === "p_dumbbell" && <BrechaEntreGrupos args={args} onCambio={set} />}
         {valor.graficador === "p_matriz_cuadrantes" && <MatrizCuadrantes args={args} onCambio={set} />}
+        {valor.graficador === "p_cuadrantes_indicadores" && <EjesIndicadores args={args} onCambio={set} />}
         {serie && <EditorTemasEquivalentes tipo="serie" args={args} onCambio={set} />}
         {/* ADR 0140: en la cobertura por categorías las bases van antes de la variable y su universo, sin padrón ni meta. */}
         {coberturaCategorias && <PadronPublicos graficador={valor.graficador} args={args} scope={scope} onCambio={set} soloBases />}
@@ -387,7 +392,7 @@ export function DatosGrafico({ slideId, slot, valor }: Props) {
         {(conTarjetas || conPublicos) && (
           <TarjetasDiferencias slideId={slideId} slot={slot} modos={{ grupos: conTarjetas, publicos: conPublicos }} onIrAlEmparejado={irAlEmparejado} />
         )}
-        {argSig && sigAplica && argCruce && !conTarjetas && !conPublicos && (
+        {argSig && sigAplica && argCruce && !conTarjetas && !conPublicos && !letrasDelIndicador && (
           <DiferenciasInspector
             slideId={slideId} slot={slot}
             encendido={interruptorEncendido(argSig, sigGuardada)}
@@ -553,9 +558,8 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
             fuenteInicial={graficador === "p_cobertura" ? basesDeCobertura(args)[0] : undefined}
             // Ronda 19 (F3): una ref guardada sin prefijo («p6») se lee en la primera base de la lámina, como la cuenta el motor.
             baseDeRefSuelta={graficador === "p_cobertura" ? basesDeCobertura(args)[0] ?? null : null}
-            // F3.2 (ADR 0153 §5): la cifra destacada puede citar un indicador; una clasificación no tiene cifra única.
-            admiteIndicadores={graficador === "p_cifra" && arg.name === "var"}
-            excluirTiposIndicador={graficador === "p_cifra" ? ["clasificacion"] : undefined}
+            // ADR 0153 §5: qué ranuras citan indicadores y qué tipos admiten (indicadoresEnLamina.ts).
+            {...indicadoresDeRanura(graficador, arg.name)}
           />
         </div>
         {otraBase && (
@@ -587,7 +591,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
         <div id={id} className="pulso-f6-dato-control">
-          <ListaPreguntas valor={valor} onCambio={onCambio} describe={describe} />
+          <ListaPreguntas valor={valor} onCambio={onCambio} describe={describe} {...indicadoresDeRanura(graficador, arg.name)} />
         </div>
       </div>
     );

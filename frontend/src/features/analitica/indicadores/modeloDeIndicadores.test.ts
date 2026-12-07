@@ -171,6 +171,17 @@ describe("ficha", () => {
     );
   });
 
+  it("un porcentaje cita la pregunta entre comillas: sin \"en En\" ni \"?.\" pegados", () => {
+    const d = normalizarDocumentoDeIndicadores({ ...crudo, documento: { dimensiones: [], indicadores: [
+      { id: "sat", nombre: "Satisfechos", tipo: "porcentaje", columna: "p5", codigos: ["4", "5"] },
+    ] } });
+    const sat = d.indicadores[0] as Indicador;
+    const conP5: EtiquetasDeBase = { p5: { etiqueta: "En general, ¿qué tan satisfecho está con la atención?", opciones: { "4": "Satisfecho", "5": "Muy satisfecho" } } };
+    const texto = definicionDe(sat, new Map([["sat", sat]]), conP5);
+    expect(texto).toContain('en "En general, ¿qué tan satisfecho está con la atención?". Base:');
+    expect(texto).not.toMatch(/en En|\?\./);
+  });
+
   it("la cobertura dice cuántas partes hacen falta", () => {
     expect(fraseDeCobertura(0.5, 4, "preguntas")).toBe("Tiene valor quien respondió al menos 2 de 4 preguntas.");
     expect(fraseDeCobertura(1, 3, "preguntas")).toBe("Tiene valor quien respondió todas las preguntas.");

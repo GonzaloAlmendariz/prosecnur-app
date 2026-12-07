@@ -30,7 +30,7 @@ import { DiferenciasPaneles } from "./diferencias/DiferenciasPaneles";
 import { agruparAvisos } from "./resumenInforme";
 import { construirEstructura, preguntasDeLamina } from "./modeloEstructura";
 import { nombreEnEstructura } from "./tituloQueSale";
-import { useVariables } from "../useVariables";
+import { useVariablesConIndicadores } from "./useVariablesConIndicadores";
 import { focoDeId, resolverFocoLamina } from "../focoLamina";
 import { useLaminasUi } from "./laminasStore";
 import { mandaLaDireccion, reconciliarSeleccion, vecinaAlEliminar } from "./seleccionLamina";
@@ -110,7 +110,7 @@ export function LaminasWorkbench({ onIrEditorAnterior }: Props) {
   const removeSlide = usePlanStore((s) => s.removeSlide);
   const undo = usePlanStore((s) => s.undo);
 
-  const { variables } = useVariables();
+  const variables = useVariablesConIndicadores(slides);
   // Un mismo título en la tira, el visor y la Estructura: el que va a salir (G15/U13).
   // Segunda pasada, hallazgo 5: cada fila lleva de subtítulo la pregunta de sus gráficos, no el nombre de la composición.
   const estructura = useMemo(

@@ -106,7 +106,7 @@ test_that("el JSON versionado trae las variantes, los nombres, las familias y la
   expect_identical(unlist(j$variantes[[2]]$args_quitar), c("cruce", "bases"))
   expect_identical(j$variantes[[3]]$args_quitar, list())        # arreglo vacío, no objeto
   expect_identical(vapply(j$familias_editor, `[[`, "", "id"), names(.GRAFICOS_FAMILIAS_EDITOR))
-  expect_length(j$graficadores, 31L)
+  expect_length(j$graficadores, 34L)
   titulos <- vapply(j$graficadores, function(g) as.character(g$titulo_humano), "")
   esperados <- vapply(names(.GRAFICADORES_META), function(nm) as.character(.GRAFICADORES_META[[nm]]$titulo_humano), "")
   expect_identical(unname(titulos), unname(esperados))
@@ -129,5 +129,5 @@ test_that("GET /api/graficos/registry sirve las variantes por el wire", {
   ids <- vapply(r$json$variantes, function(v) as.character(v$id), "")
   expect_identical(ids, .graficos_variantes_ids())
   expect_true("cruce" %in% names(r$json$variantes[[1]]$args_fijos))
-  expect_length(r$json$graficadores, 31L)
+  expect_length(r$json$graficadores, 34L)
 })

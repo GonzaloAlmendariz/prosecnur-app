@@ -6,6 +6,7 @@ import { composicionDe, LAMINA_PULGADAS, numeroDeRanura } from "../iconos/compos
 import { cleanInferredVariableTitle } from "../slideAutoTitle";
 import { SLIDE_GRAF_SLOTS } from "../store";
 import { parseVarRef } from "../useVariables";
+import { nombreDeRefSinVariable } from "./indicadoresComoVariables";
 import { barraExtraDeBloque, opcionesActivas, resolverBarraExtra, type BarraExtra } from "../barraExtra";
 import { leerTwoBox } from "./tarjetaGrafico/twoBox";
 import { disposicionDe } from "./disposicion/modeloDisposicion";
@@ -305,7 +306,7 @@ export function ranurasDeMaqueta(slide: Pick<Slide, "tipo" | "payload">, variabl
       const info = primera
         ? variables.find((v) => v.name === primera.name && (!primera.source || !v.source || v.source === primera.source))
         : undefined;
-      const pregunta = grupos[0]?.titulo ?? (primera ? cleanInferredVariableTitle(info?.label) ?? primera.name : null);
+      const pregunta = grupos[0]?.titulo ?? (primera ? cleanInferredVariableTitle(info?.label) ?? nombreDeRefSinVariable(refs[0], primera.name) : null);
       const buscar = (ref: string) => {
         const pr = parseVarRef(ref);
         return variables.find((v) => v.name === pr.name && (!pr.source || !v.source || v.source === pr.source));
@@ -313,7 +314,7 @@ export function ranurasDeMaqueta(slide: Pick<Slide, "tipo" | "payload">, variabl
       const twoBox = twoBoxDeGrafico(ref?.graficador ?? null, args as Record<string, unknown>, presets);
       const preguntas: PreguntaMaqueta[] = grupos.map((g) => {
         const iv = g.refs[0] ? buscar(g.refs[0]) : undefined;
-        const titulo = g.titulo ?? cleanInferredVariableTitle(iv?.label) ?? (g.refs[0] ? parseVarRef(g.refs[0]).name : "");
+        const titulo = g.titulo ?? cleanInferredVariableTitle(iv?.label) ?? (g.refs[0] ? nombreDeRefSinVariable(g.refs[0], parseVarRef(g.refs[0]).name) : "");
         const basesQ = [...new Set(g.refs.map((x) => parseVarRef(x).source).filter((x): x is string => !!x))];
         const cruceInfo = g.cruce ? buscar(g.cruce) : undefined;
         const filas = g.cruce ? Math.max(1, cruceInfo?.choices?.length ?? 2) : Math.max(1, g.refs.length);

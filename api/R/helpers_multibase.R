@@ -101,6 +101,8 @@ run_report_per_base <- function(sid, base_filename, ext, kind_single, fn, copiar
       stop_api(500, "E_REPORTE_FAILED",
                sprintf("La generación del reporte para la base '%s' no produjo archivo.", nombre))
     }
+    # openxlsx deja relaciones a dibujos que no escribe: openpyxl no abre el archivo y Excel pide repararlo.
+    if (grepl("\\.xlsx$", path, ignore.case = TRUE)) xlsx_quitar_relaciones_huerfanas(path)
 
     # Con más de una base se copia a Entregables sólo el ZIP, que es lo que se entrega.
     meta <- .register_output_file(sid, kind_single, path, original_name = fname,

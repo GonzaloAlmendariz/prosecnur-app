@@ -115,7 +115,7 @@ test_that("un fallo de render por-lamina degrada ESA lamina y el deck sobrevive"
 
   # La degradacion dejo rastro (no es un try() silencioso).
   # El texto nombra la lámina por su número, sin «canvas» ni ids (test-avisos-sin-jerga.R).
-  expect_true(any(grepl("^Lámina 2: no se pudo dibujar y sale con «Sin datos»", warns)))
+  expect_true(any(grepl("^Lámina 2: no se pudo dibujar y sale con \"Sin datos\"", warns)))
   expect_false(any(grepl("canvas", warns, fixed = TRUE)))
 
   # La lamina buena sigue rindiendo datos reales.

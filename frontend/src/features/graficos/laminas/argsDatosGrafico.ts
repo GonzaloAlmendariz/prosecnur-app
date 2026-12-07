@@ -19,6 +19,7 @@ import { preguntasDelMapa } from "./modeloAgruparLista";
 import { leerOrden, ordenAGuardar } from "./ordenCategorias";
 import { GRAFICOS_CON_RESALTE, mayorActiva } from "./realce";
 import { GRAFICADORES_LETRA_Y_EJE, leerLetraYEje } from "./tarjetaGrafico/letraYEje";
+import { GRAFICADORES_SOLO_INDICADORES } from "../indicadoresEnLamina";
 
 export type ControlDato =
   | "variable" | "variable_opcional" | "variables" | "interruptor" | "numero" | "opciones" | "texto" | "codigos" | "nombres_base"
@@ -99,6 +100,7 @@ export const GRAFICADORES_NO_NATIVOS: ReadonlySet<string> = new Set<string>([
   // se borró con el ADR 0137 fase 2: hoy los 31 graficadores salen nativos y la lista queda vacía.
 ]);
 const TABLA = ["p_tabla"];
+const CUADRANTES = ["p_matriz_cuadrantes", "p_cuadrantes_indicadores"];
 
 /**
  * Públicos distintos de una lámina por temas (`{ tema: [base$var, …] }`): no el máximo por tema. En la lámina 10 de Arte
@@ -210,7 +212,11 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   var: { rotulo: "Pregunta", cuando: (v) => !tieneVars(v), excepto: ["p_filtro_subpregunta"] },
   // I1 (catálogo del recetario, 2026-10-14): la lista de preguntas no tenía control y el inspector decía «Elige una
   // pregunta…» con seis preguntas en la lámina. Las multiapiladas, la brecha y la matriz la editan en su propia tarjeta.
-  vars: { rotulo: "Preguntas", excepto: ["p_barras_multiapiladas", "p_dumbbell", "p_matriz_cuadrantes"] },
+  vars: {
+    rotulo: "Preguntas", excepto: ["p_barras_multiapiladas", "p_dumbbell", "p_matriz_cuadrantes", "p_cuadrantes_indicadores"],
+    // F3.4 (ADR 0153 §5): en los graficadores de indicadores la lista sólo cita indicadores (indicadoresEnLamina.ts).
+    textosEn: Object.fromEntries(GRAFICADORES_SOLO_INDICADORES.map((g) => [g, () => ({ rotulo: "Indicadores" })])),
+  },
   // ADR 0135 §2: la lámina de resumen elige sus preguntas con una regla (reglaPreguntas/ReglaPreguntas.tsx). En la brecha
   // y la divergente la regla es del estilo resumen (el constructor la rechaza con «recetario»); una ya guardada se muestra.
   regla: {
@@ -349,7 +355,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   n_negativas: { rotulo: "Categorías negativas", placeholder: "La mitad" },
   incluir_neutro: { rotulo: "Incluir el punto medio" },
   orden_barras: { rotulo: "Orden" },
-  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes"] },
+  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes", "p_barras_indicadores"] },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
   // D4 (ronda 19): con las filas a la vista en Datos, el separador se pone entre ellas; el número queda para cuando no se
   // ven (`base$*`, la regla) y mientras guarde una sola posición.
@@ -399,12 +405,26 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // G11 (2026-10-13): la nube con su ranking de las diez palabras más dichas (lámina 101 del diseño), o sola.
   mostrar_ranking: { rotulo: "Ranking de palabras", soloEn: ["p_nube_palabras"] },
   // G16: la matriz de cuadrantes; los temas, sus respuestas y los nombres de los cuadrantes van en su tarjeta (MatrizCuadrantes).
-  eje_x: { rotulo: "Nombre del eje horizontal", placeholder: "Satisfacción", soloEn: ["p_matriz_cuadrantes"] },
-  eje_y: { rotulo: "Nombre del eje vertical", placeholder: "Importancia", soloEn: ["p_matriz_cuadrantes"] },
-  linea: { rotulo: "Dónde cortan las líneas", soloEn: ["p_matriz_cuadrantes"] },
-  linea_x: { rotulo: "Línea del eje horizontal (%)", soloEn: ["p_matriz_cuadrantes"], cuando: (v) => v.linea === "valor" },
-  linea_y: { rotulo: "Línea del eje vertical (%)", soloEn: ["p_matriz_cuadrantes"], cuando: (v) => v.linea === "valor" },
-  destacado: { rotulo: "Cuadrante destacado", ayuda: "Lleva fondo y, a la derecha, la lista de lo que cae en él.", soloEn: ["p_matriz_cuadrantes"] },
+  // F3.4: los cuadrantes de indicadores comparten los campos de la matriz; el nombre vacío de un eje es el del indicador
+  // y la línea de un puntaje no va en porcentaje.
+  eje_x: {
+    rotulo: "Nombre del eje horizontal", placeholder: "Satisfacción", soloEn: CUADRANTES,
+    textosEn: { p_cuadrantes_indicadores: () => ({ rotulo: "Nombre del eje horizontal", placeholder: "El nombre del indicador" }) },
+  },
+  eje_y: {
+    rotulo: "Nombre del eje vertical", placeholder: "Importancia", soloEn: CUADRANTES,
+    textosEn: { p_cuadrantes_indicadores: () => ({ rotulo: "Nombre del eje vertical", placeholder: "El nombre del indicador" }) },
+  },
+  linea: { rotulo: "Dónde cortan las líneas", soloEn: CUADRANTES },
+  linea_x: {
+    rotulo: "Línea del eje horizontal (%)", soloEn: CUADRANTES, cuando: (v) => v.linea === "valor",
+    textosEn: { p_cuadrantes_indicadores: () => ({ rotulo: "Línea del eje horizontal" }) },
+  },
+  linea_y: {
+    rotulo: "Línea del eje vertical (%)", soloEn: CUADRANTES, cuando: (v) => v.linea === "valor",
+    textosEn: { p_cuadrantes_indicadores: () => ({ rotulo: "Línea del eje vertical" }) },
+  },
+  destacado: { rotulo: "Cuadrante destacado", ayuda: "Lleva fondo y, a la derecha, la lista de lo que cae en él.", soloEn: CUADRANTES },
   // G15 (Gonzalo, 2026-10-13): el reparto de ancho por lámina, en tres pasos. Lo dibuja la lámina que compara públicos.
   // Sólo donde hace algo: la lámina que compara públicos (Gonzalo, 2026-10-13: «que sus opciones tengan sentido»).
   ancho_tema: { rotulo: "Ancho de los temas", soloEn: ["p_barras_multiapiladas"], cuando: comparaPublicos },
@@ -439,6 +459,13 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   umbral_rojo_pct: { rotulo: "Resaltar en rojo bajo (%)", ayuda: "0 desactiva el resaltado.", soloEn: TABLA },
   // `mostrar_significancia` y `significancia_alpha` salen de la lista: los lleva la sección «Diferencias entre grupos»
   // (diferencias/DiferenciasInspector.tsx; ADR 0128). El nivel ya no es de cada lámina sino de la regla del estudio.
+  // F3.4: salvo en la tabla de indicadores, cuyas letras salen de indicadores_resumen() con la regla de Analítica y no del
+  // cálculo de diferencias de la lámina; ahí el interruptor es una fila de Datos y sólo con un cruce elegido.
+  mostrar_significancia: {
+    rotulo: "Letras de significancia", soloEn: ["p_tabla_indicadores"],
+    cuando: (v) => typeof v.cruce === "string" && v.cruce.trim() !== "",
+  },
+  encabezado: { rotulo: "Encabezado de la primera columna", control: "texto", placeholder: "Indicador", soloEn: ["p_tabla_indicadores"] },
   // Pregunta filtro y subpregunta (recetario p192–p194): las preguntas y lo que habilita van en su tarjeta.
   grafico_sub: { rotulo: "Gráfico de la subpregunta", soloEn: ["p_filtro_subpregunta"] },
   disposicion: { rotulo: "Disposición", soloEn: ["p_filtro_subpregunta"], cuando: (v) => v.grafico_filtro !== "torta" && v.grafico_filtro !== "dona" },

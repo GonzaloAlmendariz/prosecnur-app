@@ -45,6 +45,8 @@ type Props = {
   admiteIndicadores?: boolean;
   /** Tipos de indicador que la ranura no puede dibujar. */
   excluirTiposIndicador?: readonly TipoIndicador[];
+  /** La ranura sólo cita indicadores (las barras de indicadores, F3.4): sin preguntas de la base ni "Sin variable". */
+  soloIndicadores?: boolean;
 };
 
 // VariablePicker multi-base (v0.2+).
@@ -63,8 +65,9 @@ type Props = {
 
 export default function VariablePicker({
   value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
-  admiteIndicadores = false, excluirTiposIndicador,
+  admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false,
 }: Props) {
+  const admiteIndicadores = admiteIndicadoresProp || soloIndicadores;
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -190,7 +193,11 @@ export default function VariablePicker({
       safeText(v.list_name).toLowerCase().includes(q),
     );
   }
-  const visibleVars = filtered.slice(0, 120);
+  const visibleVars = soloIndicadores ? [] : filtered.slice(0, 120);
+  // Con la ranura sólo de indicadores, cuántos ofrece la base con la búsqueda actual (el vacío lleva su texto).
+  const indicadoresOfrecidos = indicadores.fase === "lista"
+    ? indicadores.indicadores.filter((i) => !(excluirTiposIndicador ?? []).includes(i.tipo) && (!q || i.nombre.toLowerCase().includes(q))).length
+    : null;
   const baseResuelta = estadoBase.tipo === "base-activa" || estadoBase.tipo === "en-otra-base" ? estadoBase.base : null;
   const selectedSourceName = valueSource ?? baseResuelta ?? pickerSource;
   const selectedSource = todas.find((s) => s.name === selectedSourceName) ?? source;
@@ -291,7 +298,7 @@ export default function VariablePicker({
         <span className="pulso-gv2-variable-trigger-copy">
           <strong>{rotuloIndicador ?? (selectedVar ? selectedLabel : estadoBase.tipo === "en-ninguna" ? parsed.name : placeholder)}</strong>
           <small>
-            {idIndicador
+            {soloIndicadores && !idIndicador ? null : idIndicador
               ? (indicadorElegido ? `Indicador, ${NOMBRE_DE_TIPO[indicadorElegido.tipo].toLowerCase()}` : indicadores.fase === "lista" ? "Ya no está en la base" : "")
               : selectedVar
               ? selectedCode
@@ -327,13 +334,13 @@ export default function VariablePicker({
           data-side={popoverSide}
           style={popoverStyle}
           role="dialog"
-          aria-label="Seleccionar variable"
+          aria-label={soloIndicadores ? "Seleccionar indicador" : "Seleccionar variable"}
         >
           <div className="pulso-gv2-variable-popover-head">
             <span aria-hidden="true"><Database size={15} /></span>
             <div>
-              <strong>Elegir variable</strong>
-              <small>{source?.name ?? "Base activa"}, {formatoConteo(eligible.length)} disponibles</small>
+              <strong>{soloIndicadores ? "Elegir indicador" : "Elegir variable"}</strong>
+              <small>{soloIndicadores ? (source?.name ?? "Base activa") : `${source?.name ?? "Base activa"}, ${formatoConteo(eligible.length)} disponibles`}</small>
             </div>
           </div>
 
@@ -359,8 +366,8 @@ export default function VariablePicker({
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por código, pregunta, sección o lista…"
-              aria-label="Buscar variable"
+              placeholder={soloIndicadores ? "Buscar indicador" : "Buscar por código, pregunta, sección o lista…"}
+              aria-label={soloIndicadores ? "Buscar indicador" : "Buscar variable"}
             />
             {query && (
               <button type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda">
@@ -369,8 +376,8 @@ export default function VariablePicker({
             )}
           </div>
 
-          <div className="pulso-gv2-variable-list" role="listbox" aria-label="Preguntas disponibles">
-            {allowEmpty && (
+          <div className="pulso-gv2-variable-list" role="listbox" aria-label={soloIndicadores ? "Indicadores disponibles" : "Preguntas disponibles"}>
+            {allowEmpty && !soloIndicadores && (
               <button
                 type="button"
                 className={`pulso-gv2-variable-option is-empty ${!parsed.name ? "is-selected" : ""}`}
@@ -428,7 +435,13 @@ export default function VariablePicker({
               );
             })}
 
-            {visibleVars.length === 0 && (
+            {soloIndicadores && indicadoresOfrecidos === 0 && (
+              <div className="pulso-gv2-variable-empty">
+                {q ? "Ningún indicador coincide con la búsqueda." : "Sin indicadores en esta base. Se definen en Analítica, pestaña Indicadores."}
+              </div>
+            )}
+
+            {!soloIndicadores && visibleVars.length === 0 && (
               <div className="pulso-gv2-variable-empty">
                 No hay variables que coincidan con la búsqueda actual.
               </div>
@@ -443,7 +456,7 @@ export default function VariablePicker({
         </div>
       ), document.body)}
 
-      {allVars.length === 0 && (
+      {allVars.length === 0 && !soloIndicadores && (
         <span className="pulso-gv2-variable-status">
           Sin variables. Prepara datos en Analítica antes de configurar el gráfico.
         </span>

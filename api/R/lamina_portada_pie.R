@@ -32,14 +32,14 @@
 
 #' Escribe la fecha en el marcador `dt` del layout "Title Slide", abajo a la derecha (caja de Contabilidad)
 #' @keywords internal
-.lam_portada_fecha_al_pie <- function(doc, fecha) {
+.lam_portada_fecha_al_pie <- function(doc, fecha, color = .std_color("azul")) {
   f <- .lam_portada_fecha_corta(fecha)
   if (is.null(f)) return(doc)
   caja <- .lam_portada_caja("fecha")
   loc <- officer::ph_location(left = caja[["left"]], top = caja[["top"]], width = caja[["width"]], height = caja[["height"]],
                               newlabel = "prosecnur:title_slide:date")
   loc$ph <- .LAM_PORTADA_PLANTILLA_PH[["date"]]
-  valor <- officer::fpar(officer::ftext(f, officer::fp_text_lite(font.size = .std_pt("portada_fecha_pie"), color = .std_color("azul"),
+  valor <- officer::fpar(officer::ftext(f, officer::fp_text_lite(font.size = .std_pt("portada_fecha_pie"), color = color,
                                                                  font.family = .std_valor("ppt", "tipografia", "fuente"))),
                          fp_p = officer::fp_par_lite(text.align = "right"))
   officer::ph_with(doc, valor, location = loc)

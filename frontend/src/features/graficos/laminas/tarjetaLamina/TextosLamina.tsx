@@ -10,7 +10,7 @@ import { ARGS_FIJADOS_INDICE } from "../../indice/fijadosIndiceModel";
 import { conSlideMeta, leerSlideMeta } from "../../slideMeta";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../../store";
 import { useGraficosRegistry } from "../../useGraficosRegistry";
-import { useVariables } from "../../useVariables";
+import { useVariablesConIndicadores } from "../useVariablesConIndicadores";
 import { antetituloDelTipo, esLaminaFija } from "../antetituloDelTipo";
 import { useAntetituloSeccionActivo } from "../antetituloQueSale";
 import { ContenidoEspecialLamina } from "../contenidoEspecial/ContenidoEspecialLamina";
@@ -66,7 +66,7 @@ export function TextosLamina({ slide, lamina, contenido, especial }: Props) {
   const updatePayload = usePlanStore((s) => s.updateSlidePayload);
   const meta = leerSlideMeta(slide);
   const esIndice = slide.tipo === "p_slide_indice";
-  const { variables } = useVariables();
+  const variables = useVariablesConIndicadores(useMemo(() => [slide], [slide]));
   const payload = slide.payload as Record<string, unknown>;
   // C35: sin título escrito sale el nombre de la pregunta del gráfico, como en el editor anterior y en el motor.
   const titulo = tituloPorDefecto(slide, variables, lamina.tipoLabel);

@@ -169,14 +169,14 @@
   tryCatch(
     .excluir_grupos_nota_al_grafico(el, .plan_con_sin_datos_por_grafico(el, .plan_con_etiquetas_cortas(el, impl(el)))),  # K12a: etiqueta corta mientras se dibuja; grupos excluidos al pie (graficos_excluir_grupos.R)
     pulso_slide_render_error = function(cnd) {
-      msg <- .aviso_en_lamina(paste0("no se pudo dibujar y sale con «Sin datos».", .aviso_motivo(conditionMessage(cnd))))
+      msg <- .aviso_en_lamina(paste0("no se pudo dibujar y sale con \"Sin datos\".", .aviso_motivo(conditionMessage(cnd))))
       # El `warning()` es el rastro del log; el `.pulso_aviso()` es lo que llega
       # al analista. Sin el segundo, el mazo sale con una lamina en blanco y la
       # razon se queda en el stderr del subproceso: el renderer se traga los
       # `warning()` (ver jobs.R). Vara V4. El mensaje técnico, aunque el aviso lo calle, queda en el stderr del
       # proceso —el `.err` del job— por `.aviso_detalle` (graficos_avisos_texto.R).
       warning(paste0(msg, " Detalle: ", conditionMessage(cnd)), call. = FALSE)
-      .aviso_detalle("render degradado a «Sin datos»: ", conditionMessage(cnd))
+      .aviso_detalle("render degradado a \"Sin datos\": ", conditionMessage(cnd))
       .pulso_aviso(msg)
       .pulso_senal_degradado("error_render", msg)
       .plan_canvas_sin_datos()
@@ -190,9 +190,9 @@
 .plan_canvas_render_nulo <- function(...) {
   # El detalle de quien llama va al aviso sólo si se lee (`.aviso_motivo`); «No se pudo renderizar `icono` en `p_slide_…()`»
   # se queda en el log.
-  warning(paste0(paste0(...), " La lámina sale con «Sin datos»."), call. = FALSE)
+  warning(paste0(paste0(...), " La lámina sale con \"Sin datos\"."), call. = FALSE)
   .aviso_detalle("render nulo: ", ...)   # al `.err` del job: el `warning()` se lo traga el renderer
-  msg <- .aviso_en_lamina(paste0("un gráfico no se pudo dibujar y su espacio sale con «Sin datos».", .aviso_motivo(paste0(...))))
+  msg <- .aviso_en_lamina(paste0("un gráfico no se pudo dibujar y su espacio sale con \"Sin datos\".", .aviso_motivo(paste0(...))))
   .pulso_aviso(msg)
   .pulso_senal_degradado("render_nulo", msg)
   .plan_canvas_sin_datos()
@@ -204,9 +204,9 @@
 #' sale degradada con warning en vez de matar el deck completo.
 #' @keywords internal
 .plan_elemento_degradado <- function(...) {
-  warning(paste0(paste0(...), " La lámina sale con «Sin datos»."), call. = FALSE)
+  warning(paste0(paste0(...), " La lámina sale con \"Sin datos\"."), call. = FALSE)
   .aviso_detalle("elemento inválido: ", ...)   # el detalle técnico, al `.err` del job
-  msg <- .aviso_en_lamina(paste0("un gráfico quedó incompleto en el plan y su espacio sale con «Sin datos».", .aviso_motivo(paste0(...)),
+  msg <- .aviso_en_lamina(paste0("un gráfico quedó incompleto en el plan y su espacio sale con \"Sin datos\".", .aviso_motivo(paste0(...)),
                                  " Vuelve a elegir su tipo de gráfico en el editor."))
   .pulso_aviso(msg)
   .pulso_senal_degradado("elemento_invalido", msg)
@@ -227,8 +227,8 @@
 #' resuelta), la lamina sale sin caption y queda `warning()` como rastro.
 #' @keywords internal
 .plan_base_caption_segura <- function(impl, el, sufijo_auto = NULL, formato = "Base: %s") {
-  # Un indicador («ind:<id>»): la base son los casos con valor de su cifra (graficos_cifra_indicador.R).
-  if (.graficos_es_ref_indicador(el$var %||% "")) impl <- function(el, ...) .cifra_indicador_base_caption(el, formato)
+  # Un indicador ("ind:<id>"): la base son los casos con valor de su cifra (graficos_indicadores_lamina.R).
+  if (.graficos_elemento_cita_indicador(el)) impl <- function(el, ...) .indicadores_lamina_base_caption(el, formato, sufijo_auto)
   tryCatch(
     impl(el, sufijo_auto = sufijo_auto, formato = formato),
     error = function(cnd) {

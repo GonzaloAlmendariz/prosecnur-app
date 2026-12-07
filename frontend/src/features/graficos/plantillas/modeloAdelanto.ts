@@ -52,18 +52,38 @@ const cuenta = (n: number, uno: string, varios: string) => `${n.toLocaleString("
 
 /**
  * La estructura del informe que arma la plantilla (escena 1 del prototipo): portada, ficha técnica, índice, los mapas si
- * los pide, y una sección por bloque con un gráfico por pregunta. Con el cuestionario ya leído, secciones y preguntas
+ * los pide, y una sección por grupo del cuestionario con sus gráficos. Con el cuestionario ya leído, secciones y preguntas
  * llevan su número; sin leerlo, sólo su regla.
+ *
+ * Práctica de la capacitación (2026-12-06): la ficha prometía índice y "un gráfico por pregunta" en un formulario sin
+ * grupos y el plan Pulso no los armaba así. El plan Pulso (graficos_plan_informe_pulso.R) pone el índice sólo con dos
+ * secciones o más, junta en un gráfico las preguntas seguidas de una misma escala (batería) y deja las preguntas sin
+ * grupo en una sección "Resultados" (o una por base). La ficha dice eso mismo.
  */
 export function estructuraDePlantilla(p: PlantillaInforme, leido: { secciones: number; preguntas: number } | null): FilaEstructura[] {
   if (p.enBlanco) return [{ clave: "portada", nombre: "Portada" }, { clave: "indice", nombre: nombreDelIndice(p) }];
+  const acnur = p.config.profile_id === "acnur_kobo_cruncher_plus";
+  const indice: FilaEstructura[] = acnur
+    ? [{ clave: "indice", nombre: nombreDelIndice(p) }]
+    : leido === null
+      ? [{ clave: "indice", nombre: nombreDelIndice(p), detalle: "con dos secciones o más" }]
+      : leido.secciones >= 2 ? [{ clave: "indice", nombre: nombreDelIndice(p) }] : [];
   return [
     { clave: "portada", nombre: "Portada" },
     { clave: "ficha", nombre: "Ficha técnica" },
-    { clave: "indice", nombre: nombreDelIndice(p) },
+    ...indice,
     ...(p.config.include_coverage_maps === true ? [{ clave: "mapa", nombre: "Mapas de cobertura" }] : []),
-    { clave: "secciones", nombre: leido ? cuenta(leido.secciones, "sección", "secciones") : "Secciones", detalle: "una por bloque del cuestionario" },
-    { clave: "preguntas", nombre: leido ? cuenta(leido.preguntas, "pregunta", "preguntas") : "Preguntas", detalle: "un gráfico por pregunta", esPregunta: true },
+    {
+      clave: "secciones",
+      nombre: leido ? cuenta(leido.secciones, "sección", "secciones") : "Secciones",
+      detalle: acnur ? "una por bloque del cuestionario" : "una por grupo del cuestionario; sin grupos, una por base",
+    },
+    {
+      clave: "preguntas",
+      nombre: leido ? cuenta(leido.preguntas, "pregunta", "preguntas") : "Preguntas",
+      detalle: acnur ? "un gráfico por pregunta" : "un gráfico por pregunta o por batería",
+      esPregunta: true,
+    },
   ];
 }
 

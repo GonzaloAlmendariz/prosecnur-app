@@ -111,7 +111,9 @@ p_cifra <- function(var, modo = c("porcentaje", "n", "mediana", "media"), catego
   # Sin rótulo la cifra no queda en blanco: al renderizar se arma uno desde la pregunta y se avisa (verificador de F6.0b:
   # el editor permitía dejarlo vacío y la lámina salía en blanco sin aviso).
   rotulo <- .ppt_norm_text1(rotulo, blank = NULL)
-  if (identical(modo, "porcentaje") && (is.null(categoria) || !nzchar(as.character(categoria)[1]))) {
+  # Un indicador ("ind:<id>") trae su cifra de indicadores_resumen(): el modo y la categoría no aplican.
+  if (identical(modo, "porcentaje") && !.graficos_es_ref_indicador(var) &&
+      (is.null(categoria) || !nzchar(as.character(categoria)[1]))) {
     .plan_spec_abort("p_cifra(): para un porcentaje indica `categoria`.")
   }
   el <- list(.element_type = "cifra", var = var, modo = modo, categoria = if (is.null(categoria)) NULL else as.character(categoria)[1],

@@ -933,6 +933,45 @@
       }
     },
     {
+      "name": "p_barras_indicadores",
+      "titulo_humano": "Barras de indicadores",
+      "familia_editor": "comparar",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["cualquiera"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": true
+      }
+    },
+    {
+      "name": "p_tabla_indicadores",
+      "titulo_humano": "Tabla de indicadores",
+      "familia_editor": "comparar",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["cualquiera"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": true
+      }
+    },
+    {
+      "name": "p_cuadrantes_indicadores",
+      "titulo_humano": "Cuadrantes de indicadores",
+      "familia_editor": "comparar",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["cualquiera"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": true
+      }
+    },
+    {
       "name": "p_dumbbell",
       "titulo_humano": "Brecha entre grupos",
       "familia_editor": "comparar",

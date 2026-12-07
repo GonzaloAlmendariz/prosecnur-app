@@ -67,3 +67,17 @@ test_that("el xlsx saneado lo abre openpyxl, que es lo que usa Kobo", {
                 stdout = TRUE, stderr = TRUE)
   expect_null(attr(st, "status"), info = paste(st, collapse = "\n"))
 })
+
+test_that("un libro que pasa por pulso_xlsx_ignore_number_warnings (Cruces, Panel) sale sin relaciones rotas", {
+  path <- .xlsform_openxlsx_minimo(tempfile(fileext = ".xlsx"))
+  on.exit(unlink(path))
+  expect_gt(length(.xlsx_relaciones_rotas(path)), 0L)
+  pulso_xlsx_ignore_number_warnings(path)
+  expect_identical(.xlsx_relaciones_rotas(path), character(0))
+})
+
+test_that("un archivo .xlsx que no es zip se deja intacto, sin error", {
+  path <- tempfile(fileext = ".xlsx"); writeLines("no soy un zip", path); on.exit(unlink(path))
+  expect_identical(xlsx_quitar_relaciones_huerfanas(path), 0L)
+  expect_identical(readLines(path), "no soy un zip")
+})

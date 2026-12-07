@@ -110,7 +110,7 @@ describe("Inspector › Contenido especial", () => {
   it("C35: el título vacío muestra el nombre de la pregunta del gráfico", () => {
     const html = pintar({ id: "g", tipo: "p_slide_1_grafico", payload: { titulo: "", grafico: { graficador: "p_barras_apiladas", args: { var: "base$q1" } } } });
     expect(html).toContain('placeholder="Confianza en la institución"');
-    expect(html).toContain("Vacío, sale “Confianza en la institución”");
+    expect(html).toContain("Vacío, sale &quot;Confianza en la institución&quot;");
   });
 
 });

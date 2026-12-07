@@ -49,7 +49,7 @@
 #' @keywords internal
 .lam_laminas_seccion <- function(doc, titulo, subtitulo = NULL, info, layout_capitulo = "Section Header", layout_subcapitulo = "Graficos",
                                  master = "Office Theme", por_lamina = function(doc) doc) {
-  azul <- .std_color("azul"); coral <- .std_color("coral"); suave <- .std_color("texto_suave")
+  azul <- .std_color("azul"); coral <- info$acento %||% .std_color("coral"); suave <- .std_color("texto_suave")   # acento: fase 2c
   titulo <- as.character(titulo %||% "")[1]
   sub <- if (is.null(subtitulo) || !nzchar(trimws(as.character(subtitulo)[1]))) NULL else trimws(as.character(subtitulo)[1])
   # G8, subcapítulo 4 del recetario (lámina 58): sin lámina propia; `.lam_antetitulos` lo anuncia en la siguiente.
@@ -71,6 +71,10 @@
     .lam_txt(lz, info$numero, xt, 3.1, wn + 0.3, 0.6, 30, coral, bold = TRUE, nombre = "seccion:numero")
     .lam_txt(lz, titulo, xt + wn + 0.3, 3.1, fin - xt - wn - 0.3, 0.6, 30, azul, bold = TRUE, nombre = "seccion:titulo")
     if (!is.null(sub)) .lam_txt(lz, sub, xt, 3.72, 10, 0.4, 15, suave, nombre = "seccion:subtitulo")
+  } else if (identical(info$variante, "banda")) {
+    # Fase 2c: el capítulo en banda clara va sobre el layout general, sin la ilustración del «Section Header».
+    doc <- officer::add_slide(doc, layout = layout_subcapitulo, master = master)
+    .lam_subcapitulo_variante(lz, utils::modifyList(info, list(capitulo = NA)), titulo, sub)
   } else {
     doc <- officer::add_slide(doc, layout = layout_capitulo, master = master)
     if (!identical(info$variante %||% "rotulo", "rotulo")) {
@@ -95,6 +99,8 @@
   titulo <- as.character(titulo %||% "")[1]
   if (!nzchar(trimws(titulo)) || is.null(info)) return(FALSE)
   if (identical(info$variante, "sin_lamina")) return(TRUE)   # no dibuja lámina: lo anuncia el antetítulo de la siguiente
+  # Fase 2c: el capítulo en banda va en una línea de la caja de 9 in. El subcapítulo en banda conserva su regla de antes.
+  if (identical(info$variante, "banda") && !identical(info$nivel, "subcapitulo")) return(.lam_ancho_tinta(titulo, 30, TRUE) <= 9)
   if (identical(info$nivel, "subcapitulo")) {
     fin <- .std_geom("ancho") - .std_geom("margen_der"); xt <- .std_geom("margen_izq")
     return(.lam_ancho_tinta(titulo, 30, TRUE) <= fin - xt - .lam_ancho_tinta(info$numero, 30, TRUE) - 0.4)
@@ -328,13 +334,20 @@
 #' cliente) y los logos propios del cliente reemplazan a los de la plantilla (lamina_logos_cliente.R).
 #' @keywords internal
 .lam_laminas_portada <- function(doc, titulo, subtitulo = NULL, fecha = NULL, subtexto = NULL, layout = "Title Slide",
-                                 master = "Office Theme", por_lamina = function(doc) doc, variante = "centrada") {
+                                 master = "Office Theme", por_lamina = function(doc) doc, variante = "centrada", formato = NULL) {
   limpio <- function(x) if (is.null(x) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
-  azul <- .std_color("azul"); coral <- .std_color("coral"); suave <- .std_color("texto_suave")
+  fp <- formato %||% list()   # fase 2d: lamina_portada_formato.R
+  azul <- .std_color("azul"); coral <- fp$acento %||% .std_color("coral"); suave <- .std_color("texto_suave")
   variante <- .lam_portada_variante(variante)
   doc <- officer::add_slide(doc, layout = layout, master = master)
+  if (!is.null(fp$fondo)) doc <- .lam_portada_fondo(doc, fp$fondo)
   lz <- .lam_lienzo()
   rot <- limpio(subtitulo); tit <- limpio(titulo) %||% ""; enc <- limpio(subtexto); fec <- limpio(fecha)
+  if (isTRUE(fp$mayus)) tit <- toupper(tit)
+  # Sobre un fondo oscuro elegido en el formato, el título, el encargo y la fecha al pie pasan a blanco (la banda
+  # tiene su propio fondo azul y no cambia).
+  if (!identical(variante, "banda")) azul <- .lam_portada_tinta(fp$fondo) %||% azul
+  azul_tit <- fp$titulo %||% azul
   pt_rot <- .std_pt("portada_rotulo"); pt_tit <- .std_pt("portada_titulo")
   if (identical(variante, "izquierda")) {
     # 24: alineada a la izquierda; la línea coral de la plantilla (y = 4.21) separa título y encargo.
@@ -342,7 +355,7 @@
     # línea coral (verificador de N7, ronda 10).
     sube <- max(0L, .lam_lineas_tinta(tit, 9.6, pt_tit, TRUE) - 2L) * pt_tit * 1.2 / 72
     if (!is.null(rot)) .lam_txt(lz, toupper(rot), 1.08, 2.25 - sube, 8, 0.32, pt_rot, coral, bold = TRUE, nombre = "portada:rotulo")
-    .lam_txt(lz, tit, 1.08, 2.62 - sube, 9.6, 1.3 + sube, pt_tit, azul, bold = TRUE, nombre = "portada:titulo")
+    .lam_txt(lz, tit, 1.08, 2.62 - sube, 9.6, 1.3 + sube, pt_tit, azul_tit, bold = TRUE, nombre = "portada:titulo")
     # El encargo va en una línea por salto (tipo de entregable y "Por encargo de…") y la fecha al pie (lamina_portada_pie.R).
     .lam_portada_encargo(lz, .lam_portada_lineas(enc), 1.08, 4.45, 9.6, 0.45, .std_pt("portada_encargo_izquierda"), azul)
   } else if (identical(variante, "banda")) {
@@ -350,18 +363,22 @@
     H <- 7.5; W <- .std_geom("ancho")
     sube <- max(0L, .lam_lineas_tinta(tit, 10.5, pt_tit, TRUE) - 2L) * pt_tit * 1.2 / 72
     if (!is.null(rot)) .lam_txt(lz, toupper(rot), 1.6, 2.25 - sube, 10.1, 0.32, pt_rot, coral, bold = TRUE, align = "center", nombre = "portada:rotulo")
-    .lam_txt(lz, tit, 1.4, 2.62 - sube, 10.5, 1.3 + sube, pt_tit, azul, bold = TRUE, align = "center", nombre = "portada:titulo")
+    .lam_txt(lz, tit, 1.4, 2.62 - sube, 10.5, 1.3 + sube, pt_tit, azul_tit, bold = TRUE, align = "center", nombre = "portada:titulo")
     .lam_caja(lz, 0, H - 1.25, W, 1.25, azul, nombre = "portada:banda")
     if (!is.null(enc)) .lam_txt(lz, enc, 1.6, H - 0.95, 10.1, 0.34, .std_pt("portada_encargo_banda"), "#FFFFFF", bold = TRUE, align = "center", nombre = "portada:encargo")
     if (!is.null(fec)) .lam_txt(lz, fec, 1.6, H - 0.58, 10.1, 0.3, .std_pt("portada_fecha_banda"), "#FFFFFF", align = "center", nombre = "portada:fecha")
   } else {
     if (!is.null(rot)) .lam_txt(lz, toupper(rot), 1.6, 2.12, 10.1, 0.32, pt_rot, coral, bold = TRUE, align = "center", nombre = "portada:rotulo")
-    .lam_txt(lz, tit, 1.3, 2.48, 10.7, 1.5, pt_tit, azul, bold = TRUE, align = "center", nombre = "portada:titulo")
+    .lam_txt(lz, tit, 1.3, 2.48, 10.7, 1.5, pt_tit, azul_tit, bold = TRUE, align = "center", nombre = "portada:titulo")
     .lam_portada_encargo(lz, .lam_portada_lineas(enc), 1.6, 4.5, 10.1, 0.7, .std_pt("portada_encargo"), azul, align = "center")
   }
-  logos <- .lam_logos_cliente_tapar(lz, c("portada_izquierda", "portada_derecha"))
-  doc <- .lam_logos_cliente_poner(.lam_agrupar(doc, lz, nombre = "prosecnur:portada"), logos)
-  if (!identical(variante, "banda")) doc <- .lam_portada_fecha_al_pie(doc, fec)
+  redibuja <- .lam_portada_formato_redibuja(fp)
+  if (redibuja) .lam_portada_formato_filete(lz, coral)
+  logos <- if (redibuja) .lam_logos_cliente(c("portada_izquierda", "portada_derecha")) else .lam_logos_cliente_tapar(lz, c("portada_izquierda", "portada_derecha"))
+  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:portada")
+  if (redibuja) doc <- .lam_portada_formato_logos(doc, fp, names(logos), variante, layout)
+  doc <- .lam_logos_cliente_poner(doc, logos)
+  if (!identical(variante, "banda")) doc <- .lam_portada_fecha_al_pie(doc, fec, color = azul)
   list(doc = por_lamina(doc), partes = 1L)
 }
 

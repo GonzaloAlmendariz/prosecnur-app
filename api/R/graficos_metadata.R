@@ -503,7 +503,7 @@
       list(name = "texto",  label = "Objetivo",   tipo_input = "textarea", grupo = "textos",
            descripcion = "El objetivo del estudio, en hasta cinco líneas. Los temas entre **dobles asteriscos** salen en negrita."),
       list(name = "titulo", label = "Rótulo", tipo_input = "string", grupo = "textos",
-           descripcion = "Va junto a la diana. Vacío, sale «Objetivo del estudio».")
+           descripcion = "Va junto a la diana. Vacío, sale \"Objetivo del estudio\".")
     )
   ),
 
@@ -2053,7 +2053,7 @@
   # =========================================================================
   p_cifra = list(
     titulo_humano = "Cifra destacada",
-    descripcion   = "Una cifra grande con su rótulo, calculada desde una pregunta: el porcentaje de una categoría, cuántos respondieron, la mediana o la media, con el peso del estudio. Va en las ranuras de cifra de las láminas «Cifras en banda superior» y «Cifras en columna lateral».",
+    descripcion   = "Una cifra grande con su rótulo: la de un indicador, como la da su ficha, o una calculada desde una pregunta (el porcentaje de una categoría, cuántos respondieron, la mediana o la media), con el peso del estudio. Va en las ranuras de cifra de las láminas \"Banda de cifras + dos gráficos\" y \"Tres gráficos + cifras (población)\".",
     icono_ui      = "Hash",
     categoria     = "numeric",
     blueprint     = "numeric",
@@ -2079,6 +2079,83 @@
     # Una cifra no lleva título: lo que la nombra es su rótulo. El `titulo` común no lo recibe p_cifra() ni
     # graficar_cifra(), así que ofrecerlo era un control que se movía sin efecto.
     ), Filter(function(a) !identical(a$name, "titulo"), .args_graf_comunes()))
+  ),
+
+  # =========================================================================
+  # BARRAS DE INDICADORES (ADR 0153 §4; F3.4): la cifra sale de indicadores_resumen()
+  # =========================================================================
+  p_barras_indicadores = list(
+    titulo_humano = "Barras de indicadores",
+    descripcion   = "Una barra por indicador, por grupo de un cruce o por nivel de una clasificación, con la cifra de la ficha del indicador: el peso del estudio y sus mínimos de publicación (de 5 a 29 casos con valor se indica la base y no la cifra).",
+    icono_ui      = "BarChart3",
+    categoria     = "comparison",
+    blueprint     = "bars-categorical",
+    requisito     = "Indicadores de una misma base y con la misma unidad. Con cruce, un solo indicador; una clasificación va sola y sin cruce.",
+    args = c(list(
+      list(name = "vars", label = "Indicadores", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Los indicadores, en el orden de las barras."),
+      list(name = "cruce", label = "Dividir por", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Con un solo indicador: una barra por grupo de esta pregunta."),
+      list(name = "orden", label = "Orden", tipo_input = "choice", grupo = "estilo", default = "declarado",
+           choices = list(
+             list(value = "declarado", label = "El de la lista"),
+             list(value = "mayor_menor", label = "De mayor a menor"))),
+      list(name = "decimales", label = "Decimales", tipo_input = "number", grupo = "estilo", min = 0, step = 1,
+           descripcion = "Vacío: los del indicador.")
+    ), .args_graf_comunes())
+  ),
+
+  # =========================================================================
+  # TABLA DE INDICADORES (ADR 0153 §4; F3.4): fila por indicador, Total y grupos del cruce
+  # =========================================================================
+  p_tabla_indicadores = list(
+    titulo_humano = "Tabla de indicadores",
+    descripcion   = "Una fila por indicador con su cifra en el total y en cada grupo de un cruce, con la letra de las diferencias significativas según la regla de Analítica. Cada celda es la cifra de la ficha del indicador: de 5 a 29 casos con valor se indica la base y no la cifra.",
+    icono_ui      = "Table",
+    categoria     = "comparison",
+    blueprint     = "table",
+    requisito     = "Indicadores de una misma base, de cualquier unidad. Una clasificación va en las barras de indicadores.",
+    args = c(list(
+      list(name = "vars", label = "Indicadores", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Los indicadores, en el orden de las filas."),
+      list(name = "cruce", label = "Dividir por", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Cada grupo de esta pregunta es una columna, después del total."),
+      list(name = "mostrar_significancia", label = "Letras de significancia", tipo_input = "bool", grupo = "estilo", default = TRUE,
+           descripcion = "Con cruce, la letra de cada columna y las diferencias significativas en las celdas."),
+      list(name = "encabezado", label = "Encabezado de la primera columna", tipo_input = "string", grupo = "textos", default = "Indicador"),
+      list(name = "decimales", label = "Decimales", tipo_input = "number", grupo = "estilo", min = 0, step = 1,
+           descripcion = "Vacío: los de cada indicador.")
+    ), .args_graf_comunes())
+  ),
+
+  # =========================================================================
+  # CUADRANTES DE INDICADORES (ADR 0153 §4; F3.4): cada grupo del cruce es un punto con dos indicadores
+  # =========================================================================
+  p_cuadrantes_indicadores = list(
+    titulo_humano = "Cuadrantes de indicadores",
+    descripcion   = "Cada grupo de un cruce es un punto con dos indicadores, uno por eje, con la cifra de su ficha; las líneas lo reparten en cuatro cuadrantes con nombre. Solo entran los grupos con 30 casos con valor o más en los dos indicadores; los demás se nombran en la nota.",
+    icono_ui      = "Grid2x2",
+    categoria     = "comparison",
+    blueprint     = "quadrant",
+    requisito     = "Dos indicadores de una misma base que vayan de 0 a 100 (porcentaje, puntaje de 0 a 100 o índice de ellos) y un cruce.",
+    args = c(list(
+      list(name = "vars", label = "Indicadores", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "El indicador del eje horizontal y el del vertical."),
+      list(name = "cruce", label = "Dividir por", tipo_input = "variable", grupo = "datos",
+           descripcion = "Cada grupo de esta pregunta es un punto."),
+      list(name = "eje_x", label = "Nombre del eje horizontal", tipo_input = "string", grupo = "textos", placeholder = "El nombre del indicador"),
+      list(name = "eje_y", label = "Nombre del eje vertical", tipo_input = "string", grupo = "textos", placeholder = "El nombre del indicador"),
+      list(name = "linea", label = "Dónde cortan las líneas", tipo_input = "choice", grupo = "valores", default = "total",
+           choices = list(list(value = "total", label = "En el total de cada indicador"),
+                          list(value = "promedio", label = "En el promedio de los grupos"),
+                          list(value = "valor", label = "En un valor"))),
+      list(name = "linea_x", label = "Línea del eje horizontal", tipo_input = "number", grupo = "valores", min = 0, max = 100, step = 1),
+      list(name = "linea_y", label = "Línea del eje vertical", tipo_input = "number", grupo = "valores", min = 0, max = 100, step = 1),
+      list(name = "destacado", label = "Cuadrante destacado", tipo_input = "choice", grupo = "valores", default = "arriba_izq",
+           choices = list(list(value = "arriba_izq", label = "Arriba a la izquierda"), list(value = "arriba_der", label = "Arriba a la derecha"),
+                          list(value = "abajo_izq", label = "Abajo a la izquierda"), list(value = "abajo_der", label = "Abajo a la derecha"),
+                          list(value = "ninguno", label = "Ninguno")))
+    ), .args_graf_comunes())
   ),
 
   # =========================================================================
@@ -2650,6 +2727,9 @@
   p_mapa_resultado_distrital = list("territorio", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior."),
   p_mapa_distribucion = list("territorio", "nativa"),
   p_cifra = list("numeros", "nativa", condicion = "Va en las ranuras de cifra; en una ranura de gráfico sale por la ruta anterior."),
+  p_barras_indicadores = list("comparar", "nativa", condicion = "Si los rótulos no caben, sale por la ruta anterior."),
+  p_tabla_indicadores = list("comparar", "nativa", condicion = "Con más de cinco grupos, o filas que no caben en la lámina, va por la ruta anterior."),
+  p_cuadrantes_indicadores = list("comparar", "nativa", condicion = "Con un solo grupo publicado, o más de 20, va como dibujo de respaldo."),
   p_dumbbell = list("comparar", "nativa", condicion = "En «Contraste de públicos», hasta 14 preguntas con dos grupos o 24 sub-filas con tres o cuatro; si no caben, va dibujado."),
   p_panorama = list("comparar", "nativa", condicion = "Hasta cinco públicos; con más, va dibujado."),   # ADR 0134
   p_fortalezas = list("comparar", "nativa", condicion = "Hasta ocho preguntas por columna; con más, va dibujado."),   # ADR 0135
@@ -2701,6 +2781,9 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_mapa_resultado_distrital = "",
   p_mapa_distribucion = "",
   p_cifra = "",
+  p_barras_indicadores = "",
+  p_tabla_indicadores = "",
+  p_cuadrantes_indicadores = "",
   p_dumbbell = "dumbbell",
   p_panorama = "",
   p_fortalezas = "",

@@ -364,6 +364,13 @@ describe("la decisión", () => {
     expect(salto[1].detalle).toBe("99, No responde.");
   });
 
+  it("en un salto respondido sin corresponder ofrece vaciar la respuesta y no dice que queda vacía", () => {
+    const sobra = opcionesDeTratamiento({ vista: "salto", etiquetaPregunta: "¿Sabe dónde consultar la misión?", prevista: null, seleccionMultiple: false, fueraDeLista: false, especial: null, saltoSobra: true });
+    expect(sobra.map((o) => o.titulo)).toEqual(["Dejar como está", "Vaciar la respuesta", "Corregir el valor", "Excluir los casos"]);
+    expect(sobra[0].detalle).toBe("Se registra que se revisó.");
+    expect(sobra[1]).toMatchObject({ accion: "nullify_fields", detalle: "\"¿Sabe dónde consultar la misión?\" queda sin dato." });
+  });
+
   it("sobre qué casos, con el número y la concordancia", () => {
     expect(rotulosDeAlcance(7, 3, "general")).toEqual({ titulo: "Sobre qué casos", todos: "Los 7", marcados: "Los 3 marcados" });
     expect(rotulosDeAlcance(3, 1, "rango").marcados).toBe("El marcado");

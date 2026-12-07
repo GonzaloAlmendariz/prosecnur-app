@@ -211,6 +211,9 @@ source("setup-load-all.R")
   p_mapa_distribucion = c(categoria = "territory", blueprint = "territory-map"),
   p_mapa_resultado_distrital = c(categoria = "territory", blueprint = "territory-map"),
   p_cifra = c(categoria = "numeric", blueprint = "numeric"),
+  p_barras_indicadores = c(categoria = "comparison", blueprint = "bars-categorical"),   # ADR 0153 §4 (F3.4)
+  p_tabla_indicadores = c(categoria = "comparison", blueprint = "table"),   # ADR 0153 §4 (F3.4)
+  p_cuadrantes_indicadores = c(categoria = "comparison", blueprint = "quadrant"),   # ADR 0153 §4 (F3.4)
   p_dumbbell = c(categoria = "comparison", blueprint = "dumbbell"),
   p_panorama = c(categoria = "comparison", blueprint = "panorama"),   # ADR 0134
   p_fortalezas = c(categoria = "comparison", blueprint = "bars-categorical"),   # ADR 0135
@@ -245,6 +248,9 @@ source("setup-load-all.R")
   p_mapa_distribucion = "",
   p_mapa_resultado_distrital = "",
   p_cifra = "",
+  p_barras_indicadores = "",
+  p_tabla_indicadores = "",
+  p_cuadrantes_indicadores = "",
   p_dumbbell = "dumbbell",
   p_panorama = "",
   p_fortalezas = "",
@@ -285,7 +291,7 @@ test_that("registry: cada slide y graficador expone el shape completo con nombre
   # `familias_editor` (K4, plan F6 §5.2): el orden de las familias del selector «Tipo de gráfico».
   expect_setequal(names(reg), c("slides", "graficadores", "familias_editor", "retirados", "variantes"))   # `retirados`: ADR 0137
   expect_length(reg$slides, 37L)
-  expect_length(reg$graficadores, 31L)   # ADR 0137: salen la tabla de letras y los cinco de dimensiones
+  expect_length(reg$graficadores, 34L)   # ADR 0137: salen la tabla de letras y los cinco de dimensiones; ADR 0153: entran las barras, la tabla y los cuadrantes de indicadores
 
   slide_names <- vapply(reg$slides, function(s) s$name, character(1))
   graf_names <- vapply(reg$graficadores, function(g) g$name, character(1))
@@ -398,12 +404,12 @@ test_that("registry G2-L1: los 37 graficadores publican contrato operativo cerra
   expect_true(all(vapply(direct, `[[`, character(1), "data_requirement") == "var_or_vars"))
 })
 
-test_that("registry G2-L1: getExportedValue acredita los 31 constructores públicos", {
+test_that("registry G2-L1: getExportedValue acredita los 34 constructores públicos", {
   exported <- lapply(.graf_names(), function(name) {
     tryCatch(getExportedValue("prosecnurapp", name), error = identity)
   })
   names(exported) <- .graf_names()
-  expect_length(exported, 31L)
+  expect_length(exported, 34L)
   for (name in names(exported)) {
     expect_true(is.function(exported[[name]]), label = name)
   }

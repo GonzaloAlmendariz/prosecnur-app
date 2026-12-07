@@ -21,7 +21,8 @@ export type EstadoIndicadores =
 const VIGENCIA_MS = 30_000;
 const copias = new Map<string, { p: Promise<IndicadorDeLamina[]>; desde: number }>();
 
-function leer(base: string): Promise<IndicadorDeLamina[]> {
+/** Los indicadores de `base`, con la misma copia de 30 segundos que el hook. */
+export function leerIndicadoresDeBase(base: string): Promise<IndicadorDeLamina[]> {
   const copia = copias.get(base);
   let p = copia && Date.now() - copia.desde < VIGENCIA_MS ? copia.p : null;
   if (!p) {
@@ -45,7 +46,7 @@ export function useIndicadoresDeBase(base: string | null, activo: boolean): Esta
     }
     let vivo = true;
     setEstado({ fase: "cargando" });
-    leer(base).then(
+    leerIndicadoresDeBase(base).then(
       (indicadores) => { if (vivo) setEstado({ fase: "lista", indicadores }); },
       (e: unknown) => { if (vivo) setEstado({ fase: "error", mensaje: mensajeDeError(e) }); },
     );
