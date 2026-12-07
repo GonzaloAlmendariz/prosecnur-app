@@ -22,6 +22,7 @@ import { VersionesFicha } from "./VersionesFicha";
 import { leerVersiones } from "../../conjoint/leerVersiones";
 import { focoVersiones } from "../../pestanas/PestanaExperimentos";
 import { useMemo } from "react";
+import { setCell } from "../../parsing/sheetUtils";
 import { AvisoOrdenArrastre } from "../../ordenTabla/AvisoOrdenArrastre";
 import { BloqueOrdenTabla } from "../../ordenTabla/BloqueOrdenTabla";
 import { VariablesOrden } from "../../ordenTabla/VariablesOrden";
@@ -107,6 +108,9 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onRequired={(raw) => acciones.campo("required", raw)}
             onRelevant={(raw) => acciones.campo("relevant", raw)}
             onMensajeObligatoria={(m) => acciones.campo("required_message", m)}
+            onCampos={(cambios) => acciones.editarFormulario((d) => { for (const [k, v] of Object.entries(cambios)) setCell(d.survey, node.rowIndex, k, v); })}
+            libro={datos.libro}
+            onEditarLibro={acciones.editarFormulario}
             onIr={acciones.irPestana}
             onSeleccionarFila={acciones.seleccionarFila}
           />

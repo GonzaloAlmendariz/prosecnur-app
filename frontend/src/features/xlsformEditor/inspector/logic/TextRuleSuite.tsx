@@ -73,11 +73,13 @@ export type TextRuleSuiteProps = {
   onApply: (constraintExpr: string, message: string) => void;
   onClear: () => void;
   variant?: "block" | "row";
+  /** Abre con la galería de formatos a la vista (la ficha, sin regla: un clic menos). */
+  galeriaAbierta?: boolean;
 };
 
-export function TextRuleSuite({ active, onApply, onClear, variant = "block" }: TextRuleSuiteProps) {
+export function TextRuleSuite({ active, onApply, onClear, variant = "block", galeriaAbierta = false }: TextRuleSuiteProps) {
   const [draft, setDraft] = useState<{ recipeId: string; params: TextRuleParams } | null>(null);
-  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(galeriaAbierta && !active);
   const [sample, setSample] = useState("");
 
   const draftRecipe = draft ? textRuleById(draft.recipeId) ?? null : null;
