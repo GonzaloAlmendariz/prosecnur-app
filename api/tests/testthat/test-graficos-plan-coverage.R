@@ -696,7 +696,7 @@ test_that("plan ACNUR compara cada pregunta por tres pares de dos distritos", {
     colors <- overrides$colores_series %||% character(0)
     identical(unname(colors), c("#0072BC", "#00A98F")) &&
       isTRUE(graf$args$mostrar_ceros) &&
-      identical(overrides$minimo_cero_visual %||% 0, 0.005) &&
+      isTRUE(overrides$ceros_a_escala) && is.null(overrides$minimo_cero_visual) &&   # largo real cerca de cero (graficador_ceros_a_escala.R)
       identical(overrides$color_fondo %||% "", "#FFFFFF") &&
       identical(overrides$unidad_base %||% "", "personas") &&
       isTRUE(overrides$base_por_grupo) &&
