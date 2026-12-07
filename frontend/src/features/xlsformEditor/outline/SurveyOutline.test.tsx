@@ -56,7 +56,8 @@ describe("SurveyOutline", () => {
     expect(html).toMatch(/data-nav="1"/);
     expect(html).not.toContain("xfe-chev");
     expect(html).toMatch(/aria-expanded="true"[^>]*data-nav="1"/);
-    expect(html).toContain("Clic: plegar. Doble clic: abrir la ficha.");
+    // Flujos 2026-12-07: el primer clic en una sección no elegida abre su ficha; elegida, el clic pliega.
+    expect(html).toContain("Clic: abrir la ficha.");
     expect(html).toContain('aria-label="La sección tiene condición"');
   });
 
