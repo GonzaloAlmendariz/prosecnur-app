@@ -35,6 +35,7 @@ export function AddElementMenu({
       item.hint,
       descriptor.tag,
       ...descriptor.searchTerms,
+      ...(item.searchTerms ?? []),
     ].join(" ")).includes(normalizedQuery);
   });
 
