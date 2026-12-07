@@ -21,7 +21,7 @@ export function Forma() {
 export function Hueco({ ruta, forma, rot }: { ruta: Ruta; forma: Forma; rot?: string }) {
   const L = useLienzo();
   const sel = mismaRuta(L.sel, ruta);
-  const txt = sel ? "Elegir una pieza de la paleta" : rot ?? (forma === "condicion" ? "condición" : "valor");
+  const txt = sel ? "Elegir un bloque de la paleta" : rot ?? (forma === "condicion" ? "condición" : "valor");
   const f = forma2(forma);
   return (
     <button type="button" className={`hueco hueco--${f}`} data-silueta={forma === "condicion" ? "hueco-condicion" : "hueco-valor"}
@@ -36,7 +36,7 @@ export function Slot({ nodo, ruta, forma, rot }: { nodo: Nodo | null | undefined
   return nodo ? <Pieza nodo={nodo} ruta={ruta} /> : <Hueco ruta={ruta} forma={forma} rot={rot} />;
 }
 
-export function Quitar({ ruta, etiqueta = "Quitar la pieza", clase = "pz__x", onQuitar }: { ruta?: Ruta; etiqueta?: string; clase?: string; onQuitar?: () => void }) {
+export function Quitar({ ruta, etiqueta = "Quitar el bloque", clase = "pz__x", onQuitar }: { ruta?: Ruta; etiqueta?: string; clase?: string; onQuitar?: () => void }) {
   const L = useLienzo();
   return (
     <button type="button" className={clase} aria-label={etiqueta} onClick={() => (onQuitar ? onQuitar() : ruta && L.acciones.quitar(ruta))}>

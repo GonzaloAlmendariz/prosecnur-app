@@ -14,23 +14,25 @@ import { formaInicialCalculo } from "./PestanaCalculos";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("la forma en que abre el editor", () => {
-  test("una regla de todos los días abre guiada; una condición, con piezas; lo que las piezas no leen, escrita", () => {
-    expect(formaInicialRegla("integer", "", true, false)).toBe("guiada");
-    expect(formaInicialRegla("integer", ". >= 18 and . <= 99", true, false)).toBe("guiada");
+  test("los bloques son la forma principal: abre con bloques todo lo que los bloques leen", () => {
+    expect(formaInicialRegla("integer", "", true, false)).toBe("piezas");
+    expect(formaInicialRegla("integer", ". >= 18 and . <= 99", true, false)).toBe("piezas");
     expect(formaInicialRegla("integer", ". <= ${total}", true, false)).toBe("piezas");
-    expect(formaInicialRegla("integer", ". <= ${total}", false, false)).toBe("expresion");
     expect(formaInicialRegla("select_one", "", true, false)).toBe("piezas");
-    // Lo que quedó a medio armar con piezas manda: se retoma ahí.
-    expect(formaInicialRegla("integer", "", true, true)).toBe("piezas");
+    // Lo que los bloques no leen: la guiada si la entiende; si no, escrita.
+    expect(formaInicialRegla("integer", ". >= 18 and . <= 99", false, false)).toBe("guiada");
+    expect(formaInicialRegla("integer", ". <= ${total}", false, false)).toBe("expresion");
+    // Lo que quedó a medio armar con bloques manda: se retoma ahí.
+    expect(formaInicialRegla("integer", "", false, true)).toBe("piezas");
   });
-  test("la regla guiada solo se ofrece donde el tipo la tiene", () => {
-    expect(opcionesFormaRegla("integer").map((o) => o.label)).toEqual(["Regla guiada", "Con piezas", "Expresión XLSForm"]);
-    expect(opcionesFormaRegla("select_one").map((o) => o.label)).toEqual(["Con piezas", "Expresión XLSForm"]);
+  test("Con bloques va primero; la regla guiada solo se ofrece donde el tipo la tiene", () => {
+    expect(opcionesFormaRegla("integer").map((o) => o.label)).toEqual(["Con bloques", "Regla guiada", "Expresión XLSForm"]);
+    expect(opcionesFormaRegla("select_one").map((o) => o.label)).toEqual(["Con bloques", "Expresión XLSForm"]);
   });
-  test("un cálculo vacío o reconocido abre guiado; otro, con piezas o escrito", () => {
-    expect(formaInicialCalculo(true, false, true, false, true)).toBe("guiado");
-    expect(formaInicialCalculo(false, true, true, false, true)).toBe("guiado");
-    expect(formaInicialCalculo(false, false, true, false, true)).toBe("piezas");
+  test("un cálculo abre con bloques; el guiado solo si los bloques no lo leen y él sí", () => {
+    expect(formaInicialCalculo(true, false, true, false, true)).toBe("piezas");
+    expect(formaInicialCalculo(false, true, true, false, true)).toBe("piezas");
+    expect(formaInicialCalculo(false, true, false, false, true)).toBe("guiado");
     expect(formaInicialCalculo(false, false, false, false, true)).toBe("expresion");
     expect(formaInicialCalculo(true, false, true, false, false)).toBe("piezas");
   });
@@ -60,14 +62,15 @@ const teclear = (el: HTMLInputElement, v: string) => act(() => {
 });
 
 describe("regla guiada en la pestaña", () => {
-  test("sin regla, un número abre el rango a la vista y al aplicar escribe la regla y su mensaje", () => {
+  test("sin regla abre con bloques; en Regla guiada un número tiene el rango a la vista y al aplicar escribe la regla y su mensaje", () => {
     const escrito: Record<string, string>[] = [];
     act(() => root.render(
       <EditorRestriccion node={pregunta({})} structure={null} scope={ALCANCE_VACIO} catalogs={[]}
         onCampo={() => undefined} onCampos={(c) => escrito.push(c)} />,
     ));
     const marcada = document.querySelector('[role="radio"][aria-checked="true"]');
-    expect(marcada?.textContent).toBe("Regla guiada");
+    expect(marcada?.textContent).toBe("Con bloques");
+    act(() => { Array.from(document.querySelectorAll('[role="radio"]')).find((r) => r.textContent === "Regla guiada")!.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
     teclear(document.querySelector<HTMLInputElement>('input[aria-label="Desde"]')!, "1");
     teclear(document.querySelector<HTMLInputElement>('input[aria-label="Hasta"]')!, "20");
     act(() => { Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Aplicar")!.click(); });

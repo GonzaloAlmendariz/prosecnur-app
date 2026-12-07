@@ -66,11 +66,11 @@ function AvisoComillas({ que }: { que: "regla" | "fórmula" }) {
   );
 }
 
-/** La regla o la fórmula usa algo que las piezas no representan: se edita en "Expresión XLSForm". */
+/** La regla o la fórmula usa algo que los bloques no representan: se edita en "Expresión XLSForm". */
 function SinPiezas({ que }: { que: "regla" | "fórmula" }) {
   return (
     <p className="xfp-nota" role="status">
-      {que === "regla" ? "Esta regla usa" : "Esta fórmula usa"} algo que las piezas no representan: se edita en "Expresión XLSForm".
+      {que === "regla" ? "Esta regla usa" : "Esta fórmula usa"} algo que los bloques no representan: se edita en "Expresión XLSForm".
     </p>
   );
 }
@@ -81,7 +81,7 @@ function ModoTexto({ texto, onVolver, puedeVolver, children }: { texto: string; 
       {children}
       <div className="editor-piezas__pie">
         {puedeVolver
-          ? <button type="button" className="xfp-boton" onClick={onVolver}>Armar con piezas</button>
+          ? <button type="button" className="xfp-boton" onClick={onVolver}>Armar con bloques</button>
           : <span className="xfp-nota">{texto}</span>}
       </div>
     </div>
@@ -131,7 +131,7 @@ export function EditorRestriccionPiezas({ node, structure, catalogs, raiz, edito
   if (texto && formaExterna) return <SinPiezas que="regla" />;
   if (texto) {
     return (
-      <ModoTexto texto="Esta regla no se puede abrir como piezas: se edita como texto." puedeVolver={leida !== null} onVolver={() => { useBorradores.getState().descartar("constraint", pregunta); setValor(leida ?? { regla: null, cuando: null }); setTexto(false); }}>
+      <ModoTexto texto="Esta regla no se puede abrir con bloques: se edita como texto." puedeVolver={leida !== null} onVolver={() => { useBorradores.getState().descartar("constraint", pregunta); setValor(leida ?? { regla: null, cuando: null }); setTexto(false); }}>
         {editorTexto}
       </ModoTexto>
     );
@@ -241,7 +241,7 @@ export function EditorCalculoPiezas({ node, structure, catalogs, raiz, editorTex
   if (formaExterna && !legible) return <SinPiezas que="fórmula" />;
   if (enTexto || !legible) {
     return (
-      <ModoTexto texto="Esta fórmula no se puede abrir como piezas: se edita como texto." puedeVolver={legible} onVolver={() => { useBorradores.getState().descartar("calculation", pregunta); setValor(leida ?? null); onTexto(false); }}>
+      <ModoTexto texto="Esta fórmula no se puede abrir con bloques: se edita como texto." puedeVolver={legible} onVolver={() => { useBorradores.getState().descartar("calculation", pregunta); setValor(leida ?? null); onTexto(false); }}>
         {editorTexto}
       </ModoTexto>
     );

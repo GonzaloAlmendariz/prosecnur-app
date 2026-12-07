@@ -112,8 +112,8 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const guardada = actual?.node.calculation ?? "";
   // E17: una fórmula que el armador sabe reescribir idéntica se edita también con él.
   const intencionGuardada = useMemo(() => (guardada.trim() ? deFormula(guardada) : null), [guardada]);
-  // Armado de la fórmula (flujos 2026-12-07): guiado por intención, con piezas o escrita. Abre en la forma que
-  // entiende la fórmula vigente; un cálculo vacío, en el guiado.
+  // Armado de la fórmula (flujos 2026-12-07): con bloques, guiado por intención o escrita. Abre con bloques salvo que
+  // la fórmula no se pueda leer como bloques.
   const legiblePiezas = useMemo(() => {
     if (!actual || !guardada.trim()) return true;
     return modelo.deXlsform(guardada.trim(), contextoDesdeFormulario(structure, actual.node, catalogs, "calculo", raizFormulario)) != null;
@@ -329,17 +329,18 @@ export type FormaCalculo = "guiado" | "piezas" | "expresion";
 
 const sinTexto = () => {};
 
-/** La forma en que abre el editor: lo que quedó a medio armar con piezas, o la que entiende la fórmula vigente. */
+/** La forma en que abre el editor (Gonzalo, 07-12: los bloques son la forma principal): con bloques siempre que la
+ * fórmula se pueda leer como bloques; el guiado solo se elige a mano, y la expresión queda para lo que no se lee. */
 export function formaInicialCalculo(vacio: boolean, conIntencion: boolean, legiblePiezas: boolean, borradorPiezas: boolean, hayGuiado: boolean): FormaCalculo {
-  if (borradorPiezas) return "piezas";
-  if (hayGuiado && (vacio || conIntencion)) return "guiado";
-  return legiblePiezas ? "piezas" : "expresion";
+  if (borradorPiezas || vacio || legiblePiezas) return "piezas";
+  if (hayGuiado && conIntencion) return "guiado";
+  return "expresion";
 }
 
 function opcionesFormaCalculo(hayGuiado: boolean): SegmentedOption<FormaCalculo>[] {
   return [
+    { value: "piezas", label: "Con bloques" },
     ...(hayGuiado ? [{ value: "guiado" as const, label: "Cálculo guiado" }] : []),
-    { value: "piezas", label: "Con piezas" },
     { value: "expresion", label: "Expresión XLSForm" },
   ];
 }

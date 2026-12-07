@@ -91,6 +91,6 @@ describe("empezar a arrastrar no cambia el DOM dentro de dragstart", () => {
     expect(armador.dataset.arrastra).toBeUndefined();
     act(() => { vi.runAllTimers(); });
     expect(armador.dataset.arrastra).toBe("bool");
-    expect(q("[data-paleta] .destino").textContent).toMatch(/^Soltarla en un hueco de condición/);
+    expect(q("[data-paleta] .destino").textContent).toMatch(/^Soltarlo en un hueco de condición/);
   });
 });
