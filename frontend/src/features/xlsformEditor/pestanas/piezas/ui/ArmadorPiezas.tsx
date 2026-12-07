@@ -211,7 +211,7 @@ export function ArmadorPiezas(props: PropsArmador) {
     ? "Soltar aquí para quitar la pieza."
     : s.aviso ?? (s.sel
       ? nodoEn(raices, s.sel) ? "La pieza que se elija reemplaza a la marcada." : "Se coloca en el hueco elegido."
-      : s.arrastre ? "Un clic la agrega; también se arrastra a un hueco." : "");
+      : s.arrastre ? (s.arrastre.forma === "bool" ? "Soltarla en un hueco de condición, junto a otra o en \"Agregar requisito\"." : "Soltarla en un hueco de valor o sobre otro valor para reemplazarlo.") : "");
 
   const lienzo: Lienzo = {
     modelo, ctx, modo, raices, sel: s.sel, nuevo: s.nuevo, menu: s.menu, saliendo: s.saliendo, soloLectura: false, acciones,

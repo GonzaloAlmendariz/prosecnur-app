@@ -74,7 +74,7 @@ export function LienzoRestriccion({ exigir, onExigir }: { exigir: boolean; onExi
           } />
         </div>
       ) : (
-        <button type="button" className="sombrero sombrero--fantasma" data-silueta="sombrero-fantasma" onClick={() => onExigir(true)}>
+        <button type="button" className="sombrero sombrero--fantasma" data-silueta="sombrero-fantasma" data-exigir="" onClick={() => onExigir(true)}>
           <Forma /><span>+ Exigir solo cuando…</span>
         </button>
       ))}

@@ -85,12 +85,13 @@ describe("ArmadorPiezas", () => {
     const anuncio = q("[data-anuncio]");
     expect(anuncio.getAttribute("aria-live")).toBe("polite");
     expect(anuncio.classList.contains("pulso-sr-only")).toBe(true);
-    // La "y" de "está entre" que solo se lee también va oculta.
+    // La "y" de "está entre" se ve: la pieza se lee como frase, "está entre 18 y 90" (2026-12-07).
     clic(boton("Condición: está entre"));
     await esperar(40);
     expect(q("[data-anuncio]").textContent).toBe("Se agregó: está entre.");
     const y = Array.from(document.querySelectorAll('[data-camino="regla"] > span')).find((e) => e.textContent === "y");
-    expect(y?.classList.contains("pulso-sr-only")).toBe(true);
+    expect(y).toBeDefined();
+    expect(y?.classList.contains("pulso-sr-only")).toBe(false);
     expect(document.querySelectorAll(".armador-piezas .sr")).toHaveLength(0);
   });
 

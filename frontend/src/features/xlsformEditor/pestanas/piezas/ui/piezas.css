@@ -113,7 +113,7 @@
 .armador-ambito .cifra[role=spinbutton]:hover { border-color:color-mix(in srgb,var(--c) 45%,var(--pulso-border-strong));box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 8%,transparent); }
 .armador-ambito .cifra.arrastrando { transform:scale(1.06);border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 12%,transparent); }
 .armador-ambito .cifra.editando { cursor:text;user-select:text;border-color:var(--pulso-module-editor);min-width:56px; }
-.armador-ambito .rango { position:relative;display:inline-block;width:168px;height:var(--ctl);margin:0 var(--e1); }
+.armador-ambito .rango { position:relative;display:inline-block;width:128px;height:var(--ctl);margin:0 var(--e1); }
 .armador-ambito .rango__pista { position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,color-mix(in srgb, var(--pulso-surface) 90%, transparent)); }
 .armador-ambito .rango__tramo { position:absolute;left:var(--a);right:calc(100% - var(--b));top:50%;height:4px;margin-top:-2px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,var(--pulso-surface)),var(--c)); }
 .armador-ambito .rango__mango { position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:999px;background:var(--pulso-surface);border:1.5px solid var(--c);box-shadow:0 1px 3px color-mix(in srgb, var(--pulso-primary) 18%, transparent);cursor:grab;transition:transform 140ms var(--resorte),box-shadow var(--dur-r) var(--ease); }
@@ -716,3 +716,11 @@
 /* La frase larga de las piezas de cantidad ("en la respuesta se marcan como máximo") se parte entre palabras dentro de
    su pieza cuando no cabe en una línea; el resto de las frases de pieza sigue sin partirse. */
 .armador-ambito .pz>span.pz__frase { flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:normal; }
+
+/* Arrastre desde el cuerpo de la pieza (2026-12-07): la mano dice que se puede tomar; los controles conservan su cursor. */
+.armador-ambito .lienzo .pz[data-camino] { cursor:grab; }
+.armador-ambito .lienzo .pz[data-camino]:active { cursor:grabbing; }
+.armador-ambito .lienzo .pz :is(button, input, select, textarea, .cifra, .rango, .dd) { cursor:auto; }
+.armador-ambito .lienzo .pz :is(button, .dd) { cursor:pointer; }
+/* "Exigir solo cuando" recibe una condición arrastrada, igual que los huecos de condición. */
+.armador-piezas.armador-piezas[data-arrastra=bool] .sombrero--fantasma, .armador-ambito .sombrero--fantasma.sobre { --relleno:var(--pulso-module-editor-soft);--trazo:var(--pulso-module-editor); }
