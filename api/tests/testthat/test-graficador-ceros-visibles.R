@@ -211,3 +211,25 @@ test_that("inflar el ancho NO cambia la cifra rotulada", {
   expect_true("0%" %in% labs)
   expect_false(any(grepl("0.5%", labs, fixed = TRUE)))
 })
+
+test_that("ceros a escala: 0 casos sin barra, 1 caso con su largo real y '<0.1%' bajo la resolución", {
+  # EDP (617 respuestas): con el piso visual, "Prefiere no responder" (0 casos) se dibujaba más largo que "No" (1 caso).
+  d <- data.frame(cat = c("Sí", "No", "Prefiere no responder"), n = 617,
+                  s1 = c(616, 1, 0) / 617, n_1 = c(616, 1, 0), stringsAsFactors = FALSE)
+  dibujar <- function(...) graficar_barras_agrupadas(
+    data = d, var_categoria = "cat", var_n = "n", cols_porcentaje = "s1", cols_n = c(s1 = "n_1"),
+    etiquetas_series = c(s1 = "Total"), escala_valor = "proporcion_1", orientacion = "horizontal",
+    decimales = 1, mostrar_ceros = TRUE, umbral_barra = 0, ...)
+  largos <- function(p) { b <- ggplot2::ggplot_build(p)$data[[1]]; sort(b$ymax - b$ymin) }
+
+  antes <- largos(dibujar(minimo_cero_visual = 0.005))
+  expect_gt(antes[[2]], antes[[1]])                    # el defecto: el cero quedaba más largo que el caso
+  ahora <- largos(dibujar(ceros_a_escala = TRUE))
+  expect_equal(ahora[1:2], c(0, 1 / 617), tolerance = 1e-9)
+
+  expect_identical(.barras_rotulo_bajo_resolucion(1), "<0.1%")
+  expect_identical(.barras_rotulo_bajo_resolucion(0), "<1%")
+  expect_identical(.barras_bajo_resolucion(c(0, 1 / 2500, 1 / 617, NA), 1), c(FALSE, TRUE, FALSE, FALSE))
+  d$s1 <- c(2499, 1, 0) / 2500; d$n_1 <- c(2499, 1, 0); d$n <- 2500
+  expect_true("<0.1%" %in% etiquetas_de(dibujar(ceros_a_escala = TRUE)))
+})

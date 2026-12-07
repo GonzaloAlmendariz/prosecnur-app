@@ -17,7 +17,14 @@
 .graficos_acnur_codigos_con_casos <- function(ctx, v) {
   data <- (ctx %||% list())$data
   name <- .graficos_scalar_chr(v$name, "")
-  if (!is.data.frame(data) || !nzchar(name) || !name %in% names(data)) return(NULL)
+  if (!is.data.frame(data) || !nzchar(name)) return(NULL)
+  if (!name %in% names(data)) {
+    # Selección múltiple solo con columnas de opción (`var.op`): una opción tiene casos si alguna fila la marca.
+    cols <- .repeat_columnas_de(data, name)
+    if (!length(cols)) return(NULL)
+    marcada <- vapply(cols, function(cl) any(suppressWarnings(as.numeric(as.character(data[[cl]]))) %in% 1), logical(1))
+    return(substring(cols[marcada], nchar(name) + 2L))   # `.repeat_columnas_de` garantiza el prefijo `var.` o `var/`
+  }
   values <- as.character(data[[name]])
   values <- values[!.graficos_is_blank_cell(values)]
   if (identical(.graficos_base_type(v$tipo), "select_multiple")) {
