@@ -17,6 +17,7 @@ import { formatoCasos } from "../../modelo/formato";
 import type { Aviso, Bloque, Celda, MinimoCasos, Resultado, SinRespuestaEnCruce } from "../../modelo/tipos";
 import { filasDeBarras } from "../Barras";
 import { situacionDelResultado } from "../causas";
+import { rotuloDeOtrasRespuestas } from "../../modelo/otrasRespuestas";
 import { filasConGrupos, ID_OTROS } from "../grupos";
 import { gruposConCasos } from "../gruposSinCasos";
 import { opcionesDe, segmentosDe, type EscalaDelIndicador, type Segmento } from "../indicador";
@@ -125,7 +126,7 @@ function filasDelCruce(r: Resultado): FilaComparada[] {
   const filas: FilaComparada[] = opcionesDe(r)
     .filter((o) => !(o.codigo !== null && reunidos.has(o.codigo)))
     .map((o) => ({ codigo: o.codigo, etiqueta: o.etiqueta, total: null }));
-  return otros ? [...filas, { codigo: ID_OTROS, etiqueta: otros.etiqueta || "Otros", total: null }] : filas;
+  return otros ? [...filas, { codigo: ID_OTROS, etiqueta: rotuloDeOtrasRespuestas(otros.etiqueta), total: null }] : filas;
 }
 
 /** Filas del Total, en el orden y con el recorte del gráfico sin comparar. */

@@ -158,7 +158,7 @@ describe("Brecha entre grupos", () => {
     // El mapa de calor lleva el indicador de la brecha: dibuja cifras, no pide elegirlo.
     expect(host.textContent).not.toContain("Mapa sin cifra");
     expect(host.textContent).toContain("42.8");
-    expect(host.querySelector(".tb-bloque-sub")?.textContent).toBe("De 2 a 4 grupos en una brecha entre grupos. Se muestra en mapa de calor.");
+    expect(host.querySelector(".tb-bloque-sub")?.textContent).toBe("Se muestra en mapa de calor: de 2 a 4 grupos en una brecha entre grupos.");
   });
 
   it("una fila con un grupo de menos de 5 casos va sin diferencia y dice por qué", () => {

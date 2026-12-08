@@ -91,13 +91,13 @@ describe("Barras con agrupaciones, total y formato", () => {
     expect(texto()).not.toContain("total del estudio");
   });
 
-  it("Otros ocupa el lugar de las opciones que reúne", () => {
+  it("Otras respuestas ocupa el lugar de las opciones que reúne (la etiqueta guardada \"Otros\" se lee con el rótulo nuevo)", () => {
     const r = resultado({
       celdas: [celda("1", "Sí", 0.5, 640, "publicable", 1283), celda("98", "No sabe", null, null, "suprimida", 1283), celda("99", "Prefiere no responder", 0.046, 59, "publicable", 1283)],
       grupos: [celda("_otros", "Otros", 0.0491, 63, "publicable", 1283, { codigos: ["98", "99"] })],
     });
     pintar(Barras, bloqueDePrueba("barras", { variables: ["A7_trust"] }), r);
-    expect([...host.querySelectorAll(".tb-barra-rot")].map((x) => x.textContent)).toEqual(["Sí", "Otros"]);
+    expect([...host.querySelectorAll(".tb-barra-rot")].map((x) => x.textContent)).toEqual(["Sí", "Otras respuestas"]);
     expect(texto()).toContain(`4.9${E}%`);
   });
 

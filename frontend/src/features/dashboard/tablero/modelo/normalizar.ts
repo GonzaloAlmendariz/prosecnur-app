@@ -47,6 +47,7 @@
  * Archivo puro: no importa React, `src/lib`, `src/api` ni `src/components`.
  */
 
+import { conRotuloDeOtrasRespuestas } from "./otrasRespuestas";
 import { normZonasDelResultado, normZonasDelTerritorio, type ZonasDelResultado } from "./zonas";
 import {
   CRITERIOS_DE_TRAMOS,
@@ -1800,7 +1801,8 @@ export function normalizarResultado(x: unknown): Resultado | null {
     celdas,
     partes,
     // E3: aditivos; un resultado de E2 no los trae y se leen vacíos.
-    grupos: lista(o.grupos, "grupos", forma).map((c) => normCelda(c, avisos)),
+    // La agrupación residual se dibuja "Otras respuestas" aunque el tablero guarde "Otros" (`otrasRespuestas.ts`).
+    grupos: lista(o.grupos, "grupos", forma).map((c) => conRotuloDeOtrasRespuestas(normCelda(c, avisos))),
     total: esNulo(o.total) ? null : normalizarResultado(o.total),
     codigos: listaDeTextos(o.codigos),
     ...(comparadas.length ? { comparar_bases: comparadas } : {}),

@@ -4,8 +4,9 @@
  * marcada. Elegir una salta a ella y cierra la rejilla; Esc o la tecla G la cierran sin moverse.
  *
  * Las miniaturas se dibujan con el escenario quieto y entran una tras otra: cada una pide sus cifras cuando la
- * anterior ya las tiene, así lo que comparten no se pide dos veces y el motor no recibe todas las escenas a la vez.
- * Mientras espera, una miniatura guarda su lugar con la misma caja (C2).
+ * anterior ya las tiene, así lo que comparten no se pide dos veces y el motor no recibe todas las escenas a la vez. Si
+ * la anterior no las tiene en `ESPERA_POR_MINIATURA_MS`, entra igual (`escenas/esperaDeMiniaturas.ts`): una escena
+ * atascada no deja a las demás sin dibujar. Mientras espera, una miniatura guarda su lugar con la misma caja (C2).
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { dosCifras } from "../modelo/maquetas";
 import type { Escena } from "../modelo/tipos";
 import { Escenario } from "../escenas/Escenario";
+import { ESPERA_POR_MINIATURA_MS, miniaturasMontadas } from "../escenas/esperaDeMiniaturas";
 import type { FuenteDeEscenas } from "../escenas/fuente";
 
 export type RejillaDeEscenasProps = {
@@ -66,18 +68,26 @@ export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar }
     return () => window.removeEventListener("keydown", alTeclear, true);
   }, []);
 
+  const escenasRef = useRef(escenas.length);
+  escenasRef.current = escenas.length;
   // Un aviso estable por miniatura: la siguiente entra cuando esta tiene sus cifras.
   const avisos = useRef(new Map<number, (listo: boolean) => void>());
   const lista = useCallback((i: number) => {
     let f = avisos.current.get(i);
     if (!f) {
       f = (listo: boolean) => {
-        if (listo) setCargadas((n) => Math.max(n, i + 2));
+        if (listo) setCargadas((n) => miniaturasMontadas(n, escenasRef.current, { lista: i }));
       };
       avisos.current.set(i, f);
     }
     return f;
   }, []);
+  // La última que entró tiene su tiempo: si no avisa que tiene cifras, entra la siguiente igual.
+  useEffect(() => {
+    if (cargadas >= escenas.length) return undefined;
+    const t = window.setTimeout(() => setCargadas((n) => miniaturasMontadas(n, escenasRef.current, { vencida: true })), ESPERA_POR_MINIATURA_MS);
+    return () => window.clearTimeout(t);
+  }, [cargadas, escenas.length]);
 
   const mover = (e: KeyboardEvent<HTMLOListElement>) => {
     const botones = [...(raiz.current?.querySelectorAll<HTMLButtonElement>("button[data-i]") ?? [])];

@@ -7,7 +7,7 @@
  * la pregunta en una línea y el enunciado completo en `title`; la lista abre
  * con el material del desplegable del kit (`pulso-select-content`), agrupa por
  * sección del cuestionario, muestra el tipo de cada pregunta y el enunciado
- * entero, y ofrece buscador cuando hay ocho opciones o más.
+ * entero, y ofrece buscador cuando hay ocho opciones o más (el de Datos > Preguntas: pregunta, tipo o sección).
  *
  * Patrón combobox de ARIA, como `validacion/reglas/campos/BuscadorDePregunta`:
  * flechas, Inicio y Fin recorren; Enter elige; Escape cierra y devuelve el foco
@@ -26,6 +26,9 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
 import { OpcionDelSelector } from "./OpcionDelSelector";
 import { filasDeLista, filtrarOpciones, OPCIONES_CON_BUSCADOR, siguienteElegible, type OpcionDePregunta } from "./modeloSelector";
 import "./controles.css";
+
+/** El rótulo del buscador, el mismo de Datos > Preguntas. */
+export const BUSCAR_PREGUNTA = "Buscar pregunta, tipo o sección";
 
 const ANCHO_MINIMO = 340;
 const ANCHO_MAXIMO = 440;
@@ -251,8 +254,9 @@ export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "E
                     aria-controls={idLista}
                     aria-autocomplete="list"
                     aria-activedescendant={visibles[cursor] ? idOpcion(cursor) : undefined}
-                    aria-label="Buscar pregunta"
-                    placeholder="Buscar pregunta o sección"
+                    // El mismo buscador que Datos > Preguntas: por pregunta, rótulo, tipo o sección, sin tildes.
+                    aria-label={BUSCAR_PREGUNTA}
+                    placeholder={BUSCAR_PREGUNTA}
                     autoComplete="off"
                     value={consulta}
                     onChange={(e) => {

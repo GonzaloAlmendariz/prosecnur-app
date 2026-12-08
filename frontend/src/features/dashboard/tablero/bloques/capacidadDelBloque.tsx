@@ -76,11 +76,25 @@ export function tipoDibujado(p: Pick<BloqueProps, "bloque" | "carga">): TipoBloq
   return d ? d.tipo : p.bloque.tipo;
 }
 
-/** El bloque con otro tipo, para dibujarlo con su alternativa: en el editor, el subtítulo dice por qué cambió. */
-export function comoAlternativa(bloque: Bloque, tipo: TipoBloque, causa: string | null, enEditor: boolean): Bloque {
-  const yaTiene = typeof bloque.aspecto.subtitulo === "string" && bloque.aspecto.subtitulo.trim() !== "";
-  const nota: Bloque["aspecto"] = enEditor && causa && !yaTiene ? { subtitulo: `${causa} Se muestra en ${CATALOGO[tipo].nombre.toLowerCase()}.` } : {};
-  return { ...bloque, tipo, aspecto: { ...bloque.aspecto, ...nota } };
+/**
+ * La frase que dice por qué el bloque se ve en su alternativa, en una sola oración: "Se muestra en barras: hasta 5
+ * opciones en una dona." Sale de la causa de la tabla, sin frase propia.
+ */
+export function notaDeAlternativa(tipo: TipoBloque, causa: string): string {
+  const c = causa.trim().replace(/\.$/, "");
+  return `Se muestra en ${CATALOGO[tipo].nombre.toLowerCase()}: ${c.charAt(0).toLocaleLowerCase("es")}${c.slice(1)}.`;
+}
+
+/**
+ * El bloque con otro tipo, para dibujarlo con su alternativa. Donde se vea (el lienzo, la vista previa, el tablero
+ * publicado y las escenas) el subtítulo dice por qué cambió: el autor eligió una dona y quien lee ve barras. Si el bloque
+ * ya tiene subtítulo, la frase va después de él.
+ */
+export function comoAlternativa(bloque: Bloque, tipo: TipoBloque, causa: string | null): Bloque {
+  const propio = typeof bloque.aspecto.subtitulo === "string" ? bloque.aspecto.subtitulo.trim() : "";
+  const frase = causa ? notaDeAlternativa(tipo, causa) : "";
+  const subtitulo = !frase ? propio : !propio ? frase : `${/[.!?:]$/.test(propio) ? propio : `${propio}.`} ${frase}`;
+  return { ...bloque, tipo, aspecto: { ...bloque.aspecto, ...(subtitulo ? { subtitulo } : {}) } };
 }
 
 /** El bloque que no cabe y no tiene alternativa: su marco, su título y la causa en una frase. */

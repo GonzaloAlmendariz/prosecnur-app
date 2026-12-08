@@ -25,6 +25,17 @@ describe("formato es-PE de las cifras del tablero", () => {
     expect(formatoPorcentaje(0.5, 0)).toBe(`50${E}%`);
   });
 
+  it("un porcentaje mayor que cero que se escribiría en cero dice su tope, como el PPT: < 0.1 %", () => {
+    expect(formatoPorcentaje(0.0004)).toBe(`<${E}0.1${E}%`);
+    expect(formatoPorcentaje(0.00049)).toBe(`<${E}0.1${E}%`);
+    expect(formatoPorcentaje(0.0005)).toBe(`0.1${E}%`);
+    expect(formatoPorcentaje(0.004, 0)).toBe(`<${E}1${E}%`);
+    expect(formatoPorcentaje(0.00004, 2)).toBe(`<${E}0.01${E}%`);
+    // El cero de verdad sigue en cero.
+    expect(formatoPorcentaje(0)).toBe(`0.0${E}%`);
+    expect(formatoConteoYPorcentaje(1, 0.0002)).toBe(`1 (<${E}0.1${E}%)`);
+  });
+
   it("conteo y porcentaje juntos: 421 (52.6 %)", () => {
     expect(formatoConteoYPorcentaje(421, 0.526)).toBe(`421 (52.6${E}%)`);
     expect(formatoConteoYPorcentaje(1500, 0.5)).toBe(`1,500 (50.0${E}%)`);
