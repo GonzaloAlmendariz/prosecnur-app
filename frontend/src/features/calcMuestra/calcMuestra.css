@@ -3722,6 +3722,8 @@
 
   .cmv2-frame .pulso-page-frame-body--fill {
     overflow: auto;
+    /* Aquí el cuerpo sí desplaza: recupera el canal que el fill base ya no reserva. */
+    scrollbar-gutter: stable;
   }
 
   .cmv2-workbench {
