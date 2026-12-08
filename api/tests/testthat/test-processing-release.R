@@ -187,6 +187,15 @@ test_that("declarar una columna propia vuelve stale la release; sin declaradas e
   )
   expect_equal(statuses[["administrativos"]], "stale")
   expect_equal(statuses[["docentes"]], "approved")
+
+  # Con la columna ya declarada y aprobada, cambiar su tipo también la vence.
+  entry <- Filter(function(e) identical(e$base, "administrativos"), processing_release_get(setup$sid)$entries)[[1]]
+  processing_release_approve(setup$sid, entry$base, entry$input_fingerprint)
+  s <- session_get(setup$sid)
+  s$estudio$bases$administrativos$variables_propias[[1]]$tipo <- "integer"
+  .session_env[[setup$sid]] <- s
+  entry <- Filter(function(e) identical(e$base, "administrativos"), processing_release_get(setup$sid)$entries)[[1]]
+  expect_equal(entry$status, "stale")
 })
 
 test_that("un entregable analitico opcional no invalida la release", {
