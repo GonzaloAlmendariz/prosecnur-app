@@ -168,8 +168,8 @@ test_that("una opción sin ubigeo y un ubigeo sin contorno quedan fuera del mapa
   expect_identical(t$cuentas[c("opciones", "opciones_en_mapa", "opciones_fuera", "areas_territorio", "areas_dibujadas")],
                    list(opciones = 6L, opciones_en_mapa = 5L, opciones_fuera = 1L, areas_territorio = 5L, areas_dibujadas = 5L))
   expect_identical(vapply(t$sin_area, `[[`, "", "motivo"), "sin_ubigeo")
-  # Chachapoyas (Amazonas): del INEI, sin contorno en el repositorio.
-  amb <- .TGA_AMBITOS; amb[[6]]$ubigeo <- "010101"
+  # Ahuayro (Chincheros, Apurímac): del INEI, sin contorno en el repositorio.
+  amb <- .TGA_AMBITOS; amb[[6]]$ubigeo <- "030612"
   .tga_guardar(sid, .tga_doc(ambitos = amb))
   t <- .tga_resolver(sid)$cobertura$territorio
   expect_identical(t$cuentas[c("opciones_fuera", "areas_territorio", "areas_dibujadas")],

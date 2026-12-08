@@ -248,7 +248,8 @@ test_that("GET /publicados lista los paquetes registrados en la sesión, del má
   vacia <- .tpu_get_publicados(sid)
   expect_identical(vacia$status, 200L)
   expect_identical(vacia$json$publicados, list())
-  expect_identical(vacia$json$alcance, "sesion")
+  # El proyecto está guardado: la lista también lee su carpeta de Entregables (test-dashboard-tablero-publicar-carpeta.R).
+  expect_identical(vacia$json$alcance, "proyecto")
 
   .tablero_guardar(sid, .tpu_doc(cruzar_dos = TRUE), 0L)
   primero <- .tpu_publicar(sid)
@@ -264,7 +265,8 @@ test_that("GET /publicados lista los paquetes registrados en la sesión, del má
   pub <- r$json$publicados
   expect_identical(vapply(pub, `[[`, "", "file_id"), c(segundo$publico$file_id, primero$publico$file_id))
   expect_identical(names(pub[[1]]), c("file_id", "archivo", "formato", "fecha", "peso_bytes", "disponible", "paginas",
-                                      "bloques", "combinaciones", "guardado_en"))
+                                      "bloques", "combinaciones", "guardado_en", "origen"))
+  expect_identical(vapply(pub, `[[`, "", "origen"), c("sesion", "sesion"))
   expect_identical(vapply(pub, `[[`, "", "formato"), c("zip", "zip"))
   meta <- session_get(sid)$files[[primero$publico$file_id]]
   expect_identical(pub[[2]]$archivo, meta$original_name)
