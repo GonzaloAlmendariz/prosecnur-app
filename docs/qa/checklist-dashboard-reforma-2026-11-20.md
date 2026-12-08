@@ -5,6 +5,8 @@ Estado: En curso
 Fecha: 2026-11-20
 Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
 
+Continúa en [checklist-dashboard-cierre-capacitacion-2026-12-08.md](checklist-dashboard-cierre-capacitacion-2026-12-08.md) (cierre para la capacitación, con el estado al 2026-12-08 de A1, D9, D10, R2, R15, R20, R21, R23, Q13 y S20).
+
 Versión del 2026-11-20. Loop indefinido abierto por Gonzalo; solo él lo da por terminado.
 
 Pedido textual: "Reformemos por completo y llevemos al siguiente nivel el Módulo de dashboard, me gustaría una plataforma súper intuitiva, de drag and drop con edición profesional y sofisticada que permita mostrar resultados de forma sofisticada, animada. Normalmente usábamos Hugging Face Spaces pero si hay recurso mejor que nos permita publicar sin subir todo un repo (que la app ahora hace muchísimas más cosas que hacer dashboard) bienvenido. Tenemos que diseñar todos los nuevos mecanismos que va a tener para que pueda mostrar información de forma sistemática, elegante, animada, eficiente."
