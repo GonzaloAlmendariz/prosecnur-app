@@ -124,8 +124,13 @@ input.tablero-datos-buscador {
   gap: var(--pulso-space-2) var(--pulso-space-3);
 }
 
-/* Con las dos columnas de la hoja angostas, los controles van bajo el nombre en todos los filtros. */
-@media (min-width: 1101px) and (max-width: 1279px) {
+/* Con la columna angosta, los controles van bajo el nombre en todos los filtros: lo decide el ancho de la lista y no
+   el de la ventana, porque el riel de pestañas y las dos columnas de la hoja le quitan ancho a cualquier tamaño. */
+.tablero-datos-declarados {
+  container-type: inline-size;
+}
+
+@container (max-width: 560px) {
   .tablero-datos-filtro-cab {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -437,6 +442,29 @@ input.tablero-datos-buscador {
 .tablero-datos-tira-barra > i[data-i="4"] { background: var(--pulso-data-seq-1); }
 .tablero-datos-tira-barra > i[data-i="5"] { background: var(--pulso-data-seq-0); }
 
+/* Varias opciones: columnas de la más a la menos elegida, sobre una línea de base; la fila mide lo mismo que con la
+   tira (C2). */
+.tablero-datos-tira-columnas {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+  height: 18px;
+  box-shadow: inset 0 -1px 0 var(--pulso-border);
+}
+
+.tablero-datos-tira-columnas > i {
+  flex: 1 1 0;
+  min-width: 3px;
+  max-width: 22px;
+  border-radius: 2px 2px 0 0;
+  background: var(--pulso-data-seq-4);
+}
+
+.tablero-datos-tira-columnas > i:first-child {
+  background: var(--pulso-data-seq-5);
+}
+
 .tablero-datos-tira-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
@@ -645,4 +673,197 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-tzonas-areas .pulso-select-trigger {
   width: 100%;
   min-width: 0;
+}
+
+/* --- Preguntas: escalas, una fila por lista de opciones --------------------------------------------------------- */
+
+.tablero-datos-escalas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-datos-escala-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-2) 0;
+}
+
+.tablero-datos-escala-fila + .tablero-datos-escala-fila {
+  border-top: 1px solid var(--pulso-border);
+}
+
+/* Las opciones en orden, cada una con el tono de su posición: la escala se lee de un extremo al otro. */
+.tablero-datos-escala-opciones {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.tablero-datos-escala-opciones > li {
+  min-width: 0;
+  padding: 5px var(--pulso-space-2) 4px;
+  overflow: hidden;
+  border-top: 3px solid var(--pulso-data-seq-2);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-datos-escala-opciones > li:first-child { border-radius: var(--pulso-radius-chip) 0 0 var(--pulso-radius-chip); }
+.tablero-datos-escala-opciones > li:last-child { border-radius: 0 var(--pulso-radius-chip) var(--pulso-radius-chip) 0; }
+.tablero-datos-escala-opciones > li[data-paso="0"] { border-top-color: var(--pulso-data-seq-0); }
+.tablero-datos-escala-opciones > li[data-paso="1"] { border-top-color: var(--pulso-data-seq-1); }
+.tablero-datos-escala-opciones > li[data-paso="2"] { border-top-color: var(--pulso-data-seq-2); }
+.tablero-datos-escala-opciones > li[data-paso="3"] { border-top-color: var(--pulso-data-seq-3); }
+.tablero-datos-escala-opciones > li[data-paso="4"] { border-top-color: var(--pulso-data-seq-4); }
+.tablero-datos-escala-opciones > li[data-paso="5"] { border-top-color: var(--pulso-data-seq-5); }
+
+.tablero-datos-escala-fila[data-confirmada="false"] .tablero-datos-escala-opciones > li {
+  border-top-color: var(--pulso-border-strong);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-datos-escala-cuenta {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Cifras y bases: categorías de base pequeña, por pregunta ---------------------------------------------------- */
+
+.tablero-datos-chicas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  /* Cada tarjeta mide lo que su pregunta tiene: una de una categoría no se estira al alto de la vecina. */
+  align-items: start;
+  gap: var(--pulso-space-3);
+  font-size: var(--pulso-type-body-size);
+  margin: var(--pulso-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-datos-chica.pulso-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  height: 100%;
+  padding: var(--pulso-space-3);
+}
+
+.tablero-datos-chica-pregunta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.tablero-datos-chica-pregunta > strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-datos-chica-categorias > li > span:not(.tablero-datos-chica-barra) {
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-datos-chica-pregunta > .tablero-datos-filtro {
+  flex: 0 0 auto;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-datos-chica-categorias {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-datos-chica-categorias > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-chica-barra {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+}
+
+.tablero-datos-chica-barra > i {
+  position: absolute;
+  inset: 0;
+  background: var(--pulso-warn-accent);
+  transform-origin: left center;
+}
+
+/* --- Filtros: los casos de cada categoría junto a la pregunta, y la barra vacía con su marco -------------------- */
+
+.tablero-datos-candidato-tira {
+  display: flex;
+  flex: 0 0 96px;
+  gap: 1px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+}
+
+.tablero-datos-candidato-tira > i {
+  flex-basis: 0;
+  min-width: 2px;
+  background: var(--pulso-data-seq-5);
+}
+
+.tablero-datos-candidato-tira > i[data-i="1"] { background: var(--pulso-data-seq-3); }
+.tablero-datos-candidato-tira > i[data-i="2"] { background: var(--pulso-data-seq-4); }
+.tablero-datos-candidato-tira > i[data-i="3"] { background: var(--pulso-data-seq-2); }
+.tablero-datos-candidato-tira > i[data-i="4"] { background: var(--pulso-data-seq-1); }
+.tablero-datos-candidato-tira > i[data-i="5"] { background: var(--pulso-data-seq-0); }
+.tablero-datos-candidato-tira > i[data-chica] { background: var(--pulso-warn-accent); }
+
+.tablero-datos-candidato-cuenta {
+  min-width: 82px;
+  text-align: right;
+}
+
+.tablero-datos-barra-vacia {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 56px;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px dashed var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-card);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* El aviso de categorías chicas se separa de la lista de filtros que explica. */
+.tablero-datos-filtros .pulso-alert + .tablero-datos-declarados {
+  margin-top: var(--pulso-space-3);
 }

@@ -1,6 +1,6 @@
 /**
  * Sección Publicación del tablero (plan de construcción, etapa E8): pestañas Paquete y Publicados, reales (tablist y
- * tabpanel) y en la dirección (`pestana=`), como las de Datos. Pide el resumen previo al abrirse y otra vez cuando
+ * tabpanel), en el riel de íconos y en la dirección (`pestana=`), como las de Datos. Pide el resumen previo al abrirse y otra vez cuando
  * cambia la revisión guardada del tablero.
  *
  * El estado de la conexión con Cloudflare se pide al abrir la sección, al abrir la revisión y cuando la tarjeta de
@@ -9,7 +9,6 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 
-import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { ErrorBlock } from "../../../../components/States";
 import { TABLERO_PESTANAS_PUBLICACION, type TableroPublicacionPestanaId } from "../../../../lib/navegacion/catalogos/dashboard";
@@ -25,6 +24,7 @@ import { useAbrirConfiguracion } from "../../../home/useAbrirConfiguracion";
 import { EVENTO_CONEXION_CLOUDFLARE } from "../../../home/eventoConexionCloudflare";
 import { usePublicacionStore } from "./usePublicacionStore";
 import "../datos/datos.css";
+import { MarcoDePestanas } from "../datos/MarcoDePestanas";
 import "./publicacion.css";
 import { capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
 import { bloquesSinTerminar, conBloquesSinCalcular } from "../modelo/bloquesSinTerminar";
@@ -36,8 +36,6 @@ export type PestanaPublicacion = TableroPublicacionPestanaId;
 export function pestanaPublicacion(pedida: string | null | undefined): PestanaPublicacion {
   return TABLERO_PESTANAS_PUBLICACION.find((p) => p.id === pedida)?.id ?? "paquete";
 }
-
-const ID_PANEL = "tablero-publicacion-panel";
 
 export type SeccionPublicacionProps = {
   tablero: Tablero;
@@ -135,41 +133,29 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
     );
   }
 
+  const cuantosPublicados = publicados.length + (enlaces?.enlaces.filter((e) => e.enEsteProyecto).length ?? 0);
+  const pestanas = TABLERO_PESTANAS_PUBLICACION.map((p) => (p.id === "publicados" && cuantosPublicados ? { ...p, badge: String(cuantosPublicados) } : p));
   return (
-    <div className="tablero-datos tablero-publicacion">
-      <div className="tablero-paginas tablero-datos-pestanas">
-        <GlidingTabList className="tablero-pestanas" role="tablist" aria-label="Publicación del tablero" activeKey={pestana} onRovingKeyChange={(k) => onPestana(pestanaPublicacion(k))}>
-          {TABLERO_PESTANAS_PUBLICACION.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="tab"
-              id={`tablero-publicacion-${p.id}`}
-              data-gliding-key={p.id}
-              aria-selected={p.id === pestana}
-              aria-controls={ID_PANEL}
-              tabIndex={p.id === pestana ? 0 : -1}
-              className={`tablero-pestana${p.id === pestana ? " is-activa" : ""}`}
-              onClick={() => onPestana(p.id)}
-            >
-              {p.label}
-              {p.id === "publicados" ? <span className="tablero-pestana-cuenta">{publicados.length + (enlaces?.enlaces.filter((e) => e.enEsteProyecto).length ?? 0)}</span> : null}
-            </button>
-          ))}
-        </GlidingTabList>
-      </div>
-      <div id={ID_PANEL} role="tabpanel" aria-labelledby={`tablero-publicacion-${pestana}`} className="tablero-datos-cuerpo">
-        {cuerpo}
-      </div>
-      <DialogoPublicar
-        generacion={generacion}
-        onPublicar={(formato) => void publicar(formato)}
-        onPublicarEnlace={(nombre, reemplazar) => void publicarEnlace(nombre, reemplazar)}
-        onAbrirConexiones={abrirConexiones}
-        laminas={laminas}
-        onIrARecorridos={() => onIrA("recorridos")}
-        sinTerminar={sinTerminar}
-      />
-    </div>
+    <MarcoDePestanas
+      seccion="publicacion"
+      titulo="Publicación"
+      pestanas={pestanas}
+      activa={pestana}
+      onPestana={onPestana}
+      chips={pestana === "publicados" ? [{ id: "publicados", label: cuantosPublicados === 1 ? "publicado" : "publicados", valor: String(cuantosPublicados), rank: 1 }] : undefined}
+      fuera={(
+        <DialogoPublicar
+          generacion={generacion}
+          onPublicar={(formato) => void publicar(formato)}
+          onPublicarEnlace={(nombre, reemplazar) => void publicarEnlace(nombre, reemplazar)}
+          onAbrirConexiones={abrirConexiones}
+          laminas={laminas}
+          onIrARecorridos={() => onIrA("recorridos")}
+          sinTerminar={sinTerminar}
+        />
+      )}
+    >
+      {cuerpo}
+    </MarcoDePestanas>
   );
 }

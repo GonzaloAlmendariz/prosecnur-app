@@ -147,7 +147,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
         <SeccionDeHoja titulo="Contenido" icono={Package} grupo="tablero/publicacion/contenido-partes">
           <CifrasEnTarjeta cifras={cifras} grupo="tablero/publicacion/contenido" />
           <h4 className="tablero-publicacion-subtitulo">Páginas</h4>
-          <ul className="tablero-hoja-lista tablero-publicacion-paginas">
+          <ul className="tablero-hoja-lista tablero-publicacion-paginas" data-qa-geometry-group="tablero/publicacion/paginas" data-qa-geometry-contract="intrinsic">
             {tablero.paginas.map((p) => (
               <li key={p.id} className="tablero-hoja-renglon">
                 <strong>{p.nombre || "Página sin nombre"}</strong>

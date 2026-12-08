@@ -177,7 +177,7 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
               ))}
             </ul>
           ) : (
-            <p className="tablero-hoja-vacio">Sin agrupaciones.</p>
+            <p className="tablero-hoja-vacio">{`${nombreDe(v, capas)} no tiene uniones.`}</p>
           )}
           <div className="tablero-datos-nueva">
             <PulsoInput size="sm" aria-label="Nombre de la unión" placeholder="Nombre de la unión" value={nombre} maxLength={LARGO_ETIQUETA_GRUPO} onChange={(e) => setNombre(e.target.value)} />

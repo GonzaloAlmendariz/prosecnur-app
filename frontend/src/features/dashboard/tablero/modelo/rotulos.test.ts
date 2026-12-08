@@ -28,6 +28,26 @@ describe("rótulo corto de una pregunta", () => {
     }
   });
 
+  it("enunciados reales de una encuesta de servicio: sin punto final, sin palabra suelta y, si no hay recorte bueno, el enunciado", () => {
+    // Antes: "Unidad", "Tan satisfecho" y "Los espacios de estudio son suficientes." con su punto.
+    expect(rotuloCorto("La Unidad cuenta con servicios de tutoría académica.")).toBe("La Unidad cuenta con servicios de tutoría académica");
+    expect(rotuloCorto("En general, ¿qué tan satisfecho está con la atención en la Unidad?")).toBe("En general, ¿qué tan satisfecho está con la atención en la Unidad?");
+    expect(rotuloCorto("Los espacios de estudio son suficientes.")).toBe("Espacios de estudio");
+    expect(rotuloCorto("Los procesos administrativos de la Unidad son ágiles.")).toBe("Procesos administrativos");
+    expect(rotuloCorto("Los requisitos para trámites académicos son claros.")).toBe("Requisitos para trámites académicos");
+    expect(rotuloCorto("Edad (años).")).toBe("Edad (años)");
+    // Sin verbo que la corte, la oración va entera: el tope de palabras le quitaba lo que la distingue.
+    expect(rotuloCorto("La formación desarrolla la competencia: Tributación.")).toBe("La formación desarrolla la competencia: Tributación");
+    for (const t of ["La Unidad cuenta con servicios de tutoría académica.", "Los espacios de estudio son suficientes.", "La biblioteca cuenta con el material que necesito."]) {
+      expect(rotuloCorto(t)).not.toMatch(/\.$/);
+    }
+  });
+
+  it("una sola palabra que sí nombra la pregunta se queda", () => {
+    expect(rotuloCorto("¿Qué edad tiene usted?")).toBe("Edad");
+    expect(rotuloCorto("¿Cuántos hijos tiene usted?")).toBe("Hijos");
+  });
+
   it("un rótulo ya corto queda igual", () => {
     expect(rotuloCorto("Nivel educativo")).toBe("Nivel educativo");
     expect(rotuloCorto("Dónde vio los mensajes")).toBe("Dónde vio los mensajes");
