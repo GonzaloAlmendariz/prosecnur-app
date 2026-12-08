@@ -145,7 +145,7 @@ function CamposPapel({
         </InspectorField>
         <InspectorField
           label={<>Layout impreso <TechTerm t="paper_layout" /></>}
-          hint="Cuánto ancho ocupa en la página impresa."
+          hint="Ancho en la página y forma de las opciones (en fila o en lista)."
         >
           {(campo) => (
             <select

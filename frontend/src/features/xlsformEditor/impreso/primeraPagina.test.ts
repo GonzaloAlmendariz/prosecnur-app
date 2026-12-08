@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import type { BuilderNode, BuilderStructure } from "../types";
-import { partirEnLineas, primeraPagina, textoImpreso } from "./primeraPagina";
+import { esEscala, partirEnLineas, primeraPagina, textoImpreso } from "./primeraPagina";
+import { escalaSegunLayout, etiquetaDerivada } from "./primeraPagina";
 
 function nodo(p: Partial<BuilderNode> & { base: string; listName?: string }): BuilderNode {
   return {
@@ -56,12 +57,24 @@ describe('primera página real de "Así queda" (L36)', () => {
       ["3", "Edad", "linea"],
     ]);
     expect(pagina.preguntas[0]!.opciones).toEqual(["Mujer", "Hombre"]);
-    expect(pagina.preguntas[2]!.opciones).toHaveLength(5);
-    expect(pagina.preguntas[2]!.restantes).toBe(2);
+    expect(pagina.preguntas[0]!.codigos).toEqual(["1", "2"]);
+    expect(pagina.preguntas[0]!.seccion).toBe("Datos");
+    expect(pagina.preguntas[1]!.seccion).toBeUndefined();
+    expect(pagina.preguntas[2]!.opciones).toHaveLength(6);
+    expect(pagina.preguntas[2]!.restantes).toBe(1);
   });
 
   it("sin estructura no inventa preguntas", () => {
     expect(primeraPagina(workbook, null).preguntas).toEqual([]);
+  });
+});
+
+describe("escalas Likert (pedido de Gonzalo, 2026-12-08)", () => {
+  it("reconoce acuerdo y satisfacción, no una lista de lugares", () => {
+    expect(esEscala(["Muy en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Muy de acuerdo"])).toBe(true);
+    expect(esEscala(["Muy insatisfecho", "Insatisfecho", "Satisfecho", "Muy satisfecho", "No sabe"])).toBe(true);
+    expect(esEscala(["Posta o centro de salud", "Hospital", "Clínica o consultorio privado"])).toBe(false);
+    expect(esEscala(["Sí", "No"])).toBe(false);
   });
 });
 
@@ -79,5 +92,23 @@ describe("tablas markdown en el esquema (E8 editor-conjoint)", () => {
     const t = textoImpreso("Elija:\n| | Perfil A | Perfil B |\n|---|---|---|\n| Edad | ${a} | ${b} |\n| Sexo | ${c} | ${d} |");
     expect(t).toBe("Elija: Tabla: Perfil A, Perfil B (2 filas)");
     expect(textoImpreso("**¿Edad?**")).toBe("¿Edad?");
+  });
+});
+
+describe("decisiones del motor que la miniatura copia", () => {
+  it("deriva el número del nombre de la variable como el motor", () => {
+    expect(etiquetaDerivada("p1")).toBe("1");
+    expect(etiquetaDerivada("P03_2")).toBe("3.2");
+    expect(etiquetaDerivada("A5b")).toBe("A5b");
+    expect(etiquetaDerivada("edad_m")).toBe("");
+  });
+
+  it("Layout impreso decide la escala por pregunta", () => {
+    const acuerdo = ["Muy en desacuerdo", "En desacuerdo", "De acuerdo", "Muy de acuerdo"];
+    expect(escalaSegunLayout("", acuerdo)).toBe(true);
+    expect(escalaSegunLayout("vertical", acuerdo)).toBe(false);
+    expect(escalaSegunLayout("horizontal", ["Sí", "No"])).toBe(true);
+    expect(escalaSegunLayout("", ["Uno", "Dos", "Tres"], "likert")).toBe(true);
+    expect(escalaSegunLayout("vertical", ["Uno", "Dos", "Tres"], "likert")).toBe(false);
   });
 });

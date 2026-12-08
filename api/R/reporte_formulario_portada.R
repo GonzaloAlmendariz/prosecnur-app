@@ -5,7 +5,7 @@
 # DOC.0c dio un título propio al documento. La portada completa suma, bajo el
 # título y su regla, la identidad del estudio y un bloque de control:
 #
-#   - subtítulo: institución y periodo, en una línea («UNSA · 2026-2»). Se
+#   - subtítulo: institución y periodo, en una línea ("Equipo de campo, 2026-2"). Se
 #     omite si los dos vienen vacíos: ninguna línea sin texto (D-L36-2).
 #   - bloque de control: rótulos con una línea para escribir a mano
 #     (encuestador, fecha, supervisor). Se activa desde Impreso › Formato.
@@ -28,7 +28,8 @@
     else if (is.logical(cb)) isTRUE(cb[[1]])
     else tolower(trimws(as.character(cb)[[1]])) %in% c("true", "1", "si", "sí", "t", "yes")
   list(
-    subtitulo = paste(partes, collapse = " · "),
+    # Hallazgo 19 (2026-12-08): sin punto medio; institución y periodo van con coma.
+    subtitulo = paste(partes, collapse = ", "),
     control = if (control) .FORM_PORTADA_CONTROL else character(0)
   )
 }
@@ -62,7 +63,7 @@
 .form_pdf_draw_portada_extra <- function(block, x, y, w) {
   tk <- .form_pdf_tokens()
   if (nzchar(block$subtitle %||% "")) {
-    grid::grid.text(block$subtitle, x = grid::unit(x + w / 2, "npc"), y = grid::unit(y, "npc"),
+    .form_pdf_grid_text(block$subtitle, x = grid::unit(x + w / 2, "npc"), y = grid::unit(y, "npc"),
                     just = c("center", "top"), gp = grid::gpar(fontsize = 9, col = tk$ink))
     y <- y - 0.016
   }
@@ -74,7 +75,7 @@
     base <- y - 0.020
     for (k in seq_len(n)) {
       x0 <- x + (k - 1) * (ancho + hueco)
-      grid::grid.text(paste0(control[k], ":"), x = grid::unit(x0, "npc"), y = grid::unit(base + 0.002, "npc"),
+      .form_pdf_grid_text(paste0(control[k], ":"), x = grid::unit(x0, "npc"), y = grid::unit(base + 0.002, "npc"),
                       just = c("left", "bottom"), gp = grid::gpar(fontsize = 8, col = tk$ink))
       grid::grid.lines(x = grid::unit(c(x0, x0 + ancho), "npc"), y = grid::unit(c(base, base), "npc"),
                        gp = grid::gpar(col = tk$ink, lwd = 0.6))

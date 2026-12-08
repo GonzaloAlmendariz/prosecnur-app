@@ -555,6 +555,32 @@
   }, numeric(1))
   horizontal <- !has_skip && length(opts) >= 2L && sum(anchos) <= usable * 72
 
+  # Sin etiquetas (la escala de un `range`, 0 a 10): una celda por codigo, todas
+  # del mismo ancho y llenando la columna. Antes alternaba celdas de etiqueta
+  # vacias con las del codigo, de anchos dispares, y la tabla se salia de su
+  # columna.
+  # Como en el PDF (.form_pdf_options_horizontal), basta con que quepa cada
+  # codigo en su celda: medida con la columna del codigo, 0 a 10 caia en lista.
+  solo_codigos <- !has_skip && length(opts) >= 2L && !any(nzchar(trimws(labels)))
+  if (solo_codigos) {
+    horizontal <- sum(vapply(codes, .form_word_ancho_pt, numeric(1), size = cg_h$size) + 10) <= usable * 72
+  }
+  if (horizontal && solo_codigos) {
+    ids <- paste0("c", seq_along(codes))
+    df <- as.data.frame(as.list(stats::setNames(codes, ids)), stringsAsFactors = FALSE)
+    ft <- flextable::flextable(df)
+    if (!nzchar(.form_pdf_clean_text(enunciado %||% ""))) {
+      ft <- flextable::delete_part(ft, part = "header")
+    }
+    ft <- flextable::fontsize(ft, size = cg_h$size, part = "all")
+    for (j in ids) ft <- flextable::width(ft, j = j, width = usable / length(ids))
+    ft <- flextable::align(ft, align = "center", part = "body")
+    ft <- flextable::bold(ft, part = "body")
+    ft <- .form_word_cabecera_enunciado(ft, names(df), enunciado, hint, enunciado_rt, hint_rt)
+    ft <- .form_word_table_base(ft, names(df), no_split = .form_word_tramo_is_full(usable))
+    return(ft)
+  }
+
   if (horizontal) {
     vals <- character(0); ids <- character(0)
     for (i in seq_along(labels)) {
@@ -878,7 +904,8 @@
   footer_par <- officer::fpar(
     officer::ftext("PULSO PUCP",
       prop = officer::fp_text(font.size = .std_cuestionario("tipografia", "minimo"), bold = TRUE, color = tinta, font.family = .std_cuestionario("tipografia", "fuente"))),
-    officer::ftext("     ·     Página ", prop = soft_fp),
+    # Sin punto medio entre la marca y el folio: los separa el espacio.
+    officer::ftext("\u2003\u2003Página ", prop = soft_fp),
     officer::run_word_field("PAGE", prop = soft_fp),
     # «Página N de M»: el total es otro campo de Word. Ojo al verificarlo — un
     # campo no se calcula hasta que el documento se abre o se convierte, asi que
@@ -1259,7 +1286,14 @@ formulario_word_render <- function(model, output_file) {
         hint_rt <- .form_rt_campo(block, "hint")
         es_campo <- (block$type %||% "") %in%
           c("text", "integer", "decimal", "date", "time", "datetime")
-        ft <- if (length(opts)) {
+        # Escala Likert en fila, como en el PDF (reporte_formulario_escala_word.R).
+        ft_escala <- if (isTRUE(block$escala) && length(opts)) {
+          .form_word_escala_flextable(opts, usable = usable, enunciado = lbl, hint = hint,
+                                      enunciado_rt = lbl_rt, hint_rt = hint_rt)
+        }
+        ft <- if (!is.null(ft_escala)) {
+          ft_escala
+        } else if (length(opts)) {
           .form_word_options_flextable(opts, usable = usable, enunciado = lbl, hint = hint,
                                        enunciado_rt = lbl_rt, hint_rt = hint_rt)
         } else if (isTRUE(block$coded_list) || es_campo) {

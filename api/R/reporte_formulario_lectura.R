@@ -38,13 +38,13 @@
   }
   out <- character(0)
   if (!is.null(prestadas) && nrow(prestadas)) {
-    celdas <- unique(sprintf("`%s` (%s)", quien(prestadas$fila), prestadas$columna))
+    celdas <- unique(sprintf("%s (%s)", quien(prestadas$fila), prestadas$columna))
     out <- c(out, sprintf(
       "Texto tomado de otro idioma porque el idioma por defecto (%s) lo deja vacío, en %d celda(s): %s.",
       lang, length(celdas), paste(utils::head(celdas, 12), collapse = "; ")))
   }
   if (!is.null(ajenas) && nrow(ajenas)) {
-    celdas <- unique(sprintf("`%s` (%s)", quien(ajenas$fila), ajenas$columna))
+    celdas <- unique(sprintf("%s (%s)", quien(ajenas$fila), ajenas$columna))
     out <- c(out, sprintf(
       "Texto que solo existe en otra escritura y NO se imprime (el idioma por defecto es %s), en %d celda(s): %s.",
       lang, length(celdas), paste(utils::head(celdas, 12), collapse = "; ")))

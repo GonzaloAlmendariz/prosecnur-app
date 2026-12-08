@@ -164,6 +164,8 @@ export type PdfDialogState = {
   period: string;
   /** Bloque de control de la portada: encuestador, fecha y supervisor con línea para escribir. */
   controlBlock: boolean;
+  /** Escalas Likert (acuerdo, satisfacción, frecuencia) en una fila: categoría arriba y código debajo. */
+  likertHorizontal: boolean;
   /** Elecciones por matriz, indexadas por `matrixSignature`. */
   matrices: Record<string, PdfMatrixChoice>;
 };
@@ -179,6 +181,7 @@ export const DEFAULT_PDF_DIALOG_STATE: PdfDialogState = {
   institution: "",
   period: "",
   controlBlock: false,
+  likertHorizontal: true,
   matrices: {},
 };
 
@@ -254,6 +257,7 @@ export function buildPaperExportOptions(
   no_default_intro?: boolean;
   show_header_title?: boolean;
   title?: string;
+  likert_horizontal?: boolean;
 } {
   const consent = state.consentVar.trim();
   const maxOptions = parseMaxOptionsPerQuestion(state.maxOptionsPerQuestion);
@@ -273,6 +277,7 @@ export function buildPaperExportOptions(
     ...(state.institution.trim() ? { institution: state.institution.trim() } : {}),
     ...(state.period.trim() ? { period: state.period.trim() } : {}),
     ...(state.controlBlock ? { control_block: true } : {}),
+    ...(state.likertHorizontal ? {} : { likert_horizontal: false }),
   };
 }
 
@@ -340,6 +345,7 @@ export function parsePdfDialogState(raw: string | null | undefined): PdfDialogSt
     institution: str(data.institution) ?? d.institution,
     period: str(data.period) ?? d.period,
     controlBlock: bool(data.controlBlock, d.controlBlock),
+    likertHorizontal: bool(data.likertHorizontal, d.likertHorizontal),
     matrices,
   };
 }
