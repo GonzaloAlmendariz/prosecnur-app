@@ -197,7 +197,8 @@ import { TIPOS_INSERTABLES, itemsBloques } from "./outline/tiposInsertables";
 import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden, migrarTextosOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
-import { ETIQUETA_PREGUNTA_NUEVA, PARAMETROS_ESCALA, codigoNuevo, indiceAlFinal, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
+import { moverDespuesDe } from "./state/moverDespuesDe";
+import { ETIQUETA_PREGUNTA_NUEVA, PARAMETROS_ESCALA, ALTA_LIKERT, codigoNuevo, indiceAlFinal, indiceInsercion, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
 import { applyRowMove } from "./outline/outlineUtils";
 import { FichaConstructor } from "./canvas/ficha/FichaConstructor";
@@ -807,7 +808,7 @@ export default function XlsformEditorPage() {
       // / el conmutador del toolbar.
       try {
         if (requestedFormId && requestedFormId === activeFormIdRef.current && workbookRef.current) {
-          // La URL sólo acaba de anotar el formulario que ya está abierto
+          // La URL solo acaba de anotar el formulario que ya está abierto
           // (ver el efecto que escribe `form_id`): no hay nada que cambiar.
         } else if (requestedFormId) {
           const requestedExists = editorRequestedFormExists(
@@ -1309,7 +1310,7 @@ export default function XlsformEditorPage() {
       }
       setActiveForm(projectScope, formId);
       // Abrir un formulario existente no es guardarlo: el chip queda en «Sin cambios»
-      // hasta la primera edición. Sólo una creación o un import sellan el guardado.
+      // hasta la primera edición. Solo una creación o un import sellan el guardado.
       if (savedAt != null && opts?.register !== false) {
         dispatch({ type: "MARK_SAVED", savedAt });
       }
@@ -1964,7 +1965,7 @@ export default function XlsformEditorPage() {
       // un rename rompe lógica silenciosamente — bug latente que el
       // usuario reportó como crítico.
       //
-      // El refactor sólo se aplica cuando el rename es VÁLIDO (regex
+      // El refactor solo se aplica cuando el rename es VÁLIDO (regex
       // de XLSForm name) y no es un duplicado, para no propagar
       // estados intermedios mientras el usuario está tipeando. Heurística
       // pragmática: si el nuevo valor matchea regex y el viejo también,
@@ -2546,9 +2547,10 @@ export default function XlsformEditorPage() {
       key: t.key,
       label: t.label,
       hint: t.hint,
-      icon: addMenuIcon(t.base),
+      icon: addMenuIcon(t.key === ALTA_LIKERT ? "select_one" : t.base),
       action: t.key === "section" || t.key === "repeat"
         ? () => addSection(undefined, t.base)
+        : t.key === ALTA_LIKERT ? () => insertarDesdeEstructura(destinoDeSeleccion(selection), ALTA_LIKERT)
         : metadatosDeClave(t.base).length
           ? () => agregarMetadatos(t.base)
           : () => addQuestion(t.base),
@@ -2949,7 +2951,8 @@ export default function XlsformEditorPage() {
             )}
             {pestana === "calculos" && (
               <PestanaCalculos structure={structure} survey={workbook?.survey ?? null} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} catalogs={catalogs} raizFormulario={settingsRecord?.name} onIrCon={pestanaEditor.irConFoco}
-                onNuevo={workbook ? () => { const nombre = addQuestion("calculate", null, undefined, indiceAlFinal(workbook)); if (nombre) fijarFocoEnSitio(nombre); } : undefined}
+                onNuevo={workbook ? (despues) => { const nombre = addQuestion("calculate", null, undefined, despues != null && structure ? indiceInsercion(structure, { despuesDeFila: despues, seccionFila: null }, workbook.survey.rows.length) : indiceAlFinal(workbook)); if (nombre) fijarFocoEnSitio(nombre); } : undefined}
+                onMover={structure ? (fila, despues) => updateWorkbook((d) => { const filas = moverDespuesDe(d.survey.rows, structure, fila, despues); if (filas) d.survey.rows = filas; }) : undefined}
                 onArmar={(fila, formula, aux) => { let motivo: string | null = null; updateWorkbook((d) => { const r = aplicarArmado(d, fila, formula, aux); if (!r.ok) motivo = r.motivo; }); return motivo; }} />
             )}
             {pestana === "opciones" && workbook && (

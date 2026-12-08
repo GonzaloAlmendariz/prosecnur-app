@@ -42,7 +42,7 @@ export function restriccionIncumplida(
 }
 
 /**
- * ¿Es obligatoria AHORA? «Siempre» lo es; una expresión («obligatoria sólo si …») se evalúa con las respuestas de la
+ * ¿Es obligatoria AHORA? «Siempre» lo es; una expresión («obligatoria solo si …») se evalúa con las respuestas de la
  * prueba. Si el editor no sabe evaluarla no se inventa la obligación: eso se comprueba en el teléfono.
  */
 export function esObligatoria(node: Pick<BuilderNode, "required" | "requiredRaw">, contexto: SimAnswers): boolean {

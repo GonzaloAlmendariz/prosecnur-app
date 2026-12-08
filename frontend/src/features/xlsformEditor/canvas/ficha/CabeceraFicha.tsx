@@ -164,7 +164,7 @@ export function CabeceraDesdeDatos({ datos, posicion, conTipo }: { datos: DatosF
       onMoverASeccion={acciones.moverASeccion}
       onEliminar={acciones.eliminar}
       referencias={datos.survey ? referenciasRotasAlEliminar(datos.survey, structure, node.rowIndex) : 0}
-      onProbar={node.kind !== "question" || !node.name || node.typeInfo.base === "hidden" || esMetadato(node.typeInfo.base) ? undefined : () => acciones.irPestana("probar", node.name)}
+      onProbar={(node.kind !== "question" && node.kind !== "note") || !node.name || node.typeInfo.base === "hidden" || esMetadato(node.typeInfo.base) ? undefined : () => acciones.irPestana("probar", node.name)}
     />
   );
 }

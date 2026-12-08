@@ -65,7 +65,7 @@ export type ResumenFormulario = {
   abiertas: number;
   listas: number;
   segundos: number;
-  /** El recorrido de quien sólo ve lo que aparece para todos: sin preguntas con condición propia ni heredada de su
+  /** El recorrido de quien solo ve lo que aparece para todos: sin preguntas con condición propia ni heredada de su
    *  sección (S14: 301 min sumaba también lo que casi nadie ve). `segundos` es el máximo; esto, el piso. */
   segundosSinCondicion: number;
   /** Preguntas con condición propia o heredada de una sección. */
@@ -272,7 +272,7 @@ export type EntradaPendientes = {
   logica: { pendiente: boolean; externa: string | null };
   escalasRepetidas: number;
   /** Los mismos números de la cabecera (`deriveEditorHeaderStatus`). `correcciones` son las que pide la publicación
-   *  y la cabecera sólo las anuncia cuando no hay errores locales: el Resumen sigue esa misma regla. */
+   *  y la cabecera solo las anuncia cuando no hay errores locales: el Resumen sigue esa misma regla. */
   diagnosticos: { errores: number; avisos: number; correcciones: number; primero: AccionPendiente | null };
   sinLista: ResumenFormulario["sinLista"];
   impreso: { estado: "sin-previa" | "al-dia" | "vieja"; paginas: number | null };

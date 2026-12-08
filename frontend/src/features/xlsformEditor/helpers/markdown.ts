@@ -98,7 +98,7 @@ function applyMarkdownTokens(escaped: string): string {
   // Bold (** o __). Match no-greedy para que pares múltiples no se
   // mezclen: `**a** **b**` → dos bolds, no un mega bold.
   out = out.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
-  // `_`/`__` sólo marcan énfasis fuera de una palabra (CommonMark): en
+  // `_`/`__` solo marcan énfasis fuera de una palabra (CommonMark): en
   // `p14_1-p17_6` o `nota_pag1_1` son parte del nombre, no cursiva.
   out = out.replace(/(?<![\p{L}\p{N}_])__([^_\n]+?)__(?![\p{L}\p{N}_])/gu, "<strong>$1</strong>");
 

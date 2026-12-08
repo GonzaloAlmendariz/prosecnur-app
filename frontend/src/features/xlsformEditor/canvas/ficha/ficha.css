@@ -1,4 +1,4 @@
-/* Ficha del Constructor (rediseño 2026-10-17, propuesta en dos columnas). Sólo tokens --pulso-* y --motion-*.
+/* Ficha del Constructor (rediseño 2026-10-17, propuesta en dos columnas). Solo tokens --pulso-* y --motion-*.
    Geometría: cada caja es una tarjeta con cabecera y bloques separados por una línea; el scroll es del cuerpo
    (.xfh-cuerpo), nunca de un bloque (No Scroll Jail). */
 
@@ -113,7 +113,7 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-texto.is-grande { min-height: 44px; font-size: var(--pulso-type-title-size); font-weight: 500; }
 .xfh-texto:focus-visible { outline: none; border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
 .xfh-campo__ayuda { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
-/* Código en la base: Aplicar y Descartar dentro del campo, cuadrados de 28 px, sólo si el código cambió. */
+/* Código en la base: Aplicar y Descartar dentro del campo, cuadrados de 28 px, solo si el código cambió. */
 .xfh-codigo {
   display: flex; align-items: center; gap: 2px; min-width: 0; height: 38px; padding: 0 5px 0 0;
   border: 1px solid var(--pulso-border-strong); border-radius: 9px; background: var(--pulso-surface);
@@ -388,7 +388,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
   .xfh *, .xfh *::after { transition: none !important; }
 }
 
-/* «Obligatoria» en tres modos (E19-1 editor-conjoint): siempre, nunca o sólo si … con el armador de condiciones. */
+/* «Obligatoria» en tres modos (E19-1 editor-conjoint): siempre, nunca o solo si … con el armador de condiciones. */
 .xfh-oblig { display: grid; gap: var(--pulso-space-2); }
 .xfh-oblig__modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
 .xfh-oblig__modo { all: unset; box-sizing: border-box; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; cursor: pointer; background: var(--pulso-surface); }
@@ -402,7 +402,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-regla__mas:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; border-radius: 4px; }
 .xfh-regla.is-abierta .xfh-regla__mas { color: var(--xfh-c); font-weight: var(--pulso-weight-semibold); }
 
-/* El armador de condiciones dentro de la ficha (Obligatoria sólo si…) mide ~500 px: pregunta en la primera línea y
+/* El armador de condiciones dentro de la ficha (Obligatoria solo si…) mide ~500 px: pregunta en la primera línea y
    criterio + valor en la segunda, como en el Mapa de lógica. En una sola línea el criterio se partía sílaba a sílaba
    («tiene al / menos / marca / das») y el valor quedaba cortado. */
 .xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) {

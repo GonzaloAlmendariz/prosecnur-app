@@ -89,7 +89,7 @@ export type SurveyOutlineProps = {
   avisosPorFila?: ReadonlyMap<number, { nivel: "error" | "warn"; titulo: string }[]>;
   /** Inserta una pieza en el lugar del «+». */
   onInsertar?: (destino: { despuesDeFila: number | null; seccionFila: number | null }, baseType: string) => void;
-  /** Mueve una fila cualquiera un lugar (Alt+↑ / Alt+↓). Sin esto, el teclado mueve sólo la fila elegida. */
+  /** Mueve una fila cualquiera un lugar (Alt+↑ / Alt+↓). Sin esto, el teclado mueve solo la fila elegida. */
   onMoverFila?: (rowIndex: number, direccion: "up" | "down") => void;
   /** Mover el cierre de la sección elegida («Incluir la siguiente» / «Sacar la última»). */
   limiteSeccion?: LimiteSeccion;
@@ -269,8 +269,8 @@ export function SurveyOutline({
     }
   }, [selectedRow, lineas, structure, fijarPlegada, rankings]);
 
-  // La fila elegida se trae a la vista sólo cuando cambia QUÉ pieza está elegida (o la movió el teclado). Un cambio
-  // del workbook que sólo la renumera (arrastrar otra fila por encima, insertar, guardar) no debe mover la lista:
+  // La fila elegida se trae a la vista solo cuando cambia QUÉ pieza está elegida (o la movió el teclado). Un cambio
+  // del workbook que solo la renumera (arrastrar otra fila por encima, insertar, guardar) no debe mover la lista:
   // antes cada cambio de `structure` la devolvía a la elegida y soltar lejos saltaba al inicio (B1).
   const claveElegida = selectedRow == null ? null : structure?.byRow.get(selectedRow)?.name || `f:${selectedRow}`;
   const claveVista = useRef<string | null>(null);

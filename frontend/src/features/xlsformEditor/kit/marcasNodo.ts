@@ -1,6 +1,6 @@
 // Marcas de una pregunta para el riel «Señales» (2026-10-17): qué sabe el formulario de cada fila, en el orden fijo
 // del riel (obligatoria, condición, restricción, cálculo, filtro). Modelo puro: lee el nodo, su estructura y, si se
-// tiene, el `required` crudo de la fila (el nodo sólo guarda un booleano y una expresión cae como «no»).
+// tiene, el `required` crudo de la fila (el nodo solo guarda un booleano y una expresión cae como «no»).
 // No traduce reglas: eso lo hace el motor (reglas/leerRegla.ts) cuando se abre el panel.
 
 import { condicionesHeredadas } from "../logic";

@@ -10,7 +10,7 @@ import { conTablasHtml } from "./markdownTabla";
 /** Cómo se lee una referencia `${x}`: su respuesta (si la hay) y su etiqueta. */
 export type LectorReferencias = {
   etiquetaDe: (name: string) => string | undefined;
-  /** Respuesta ya dada, como texto legible. Sólo en Probar. */
+  /** Respuesta ya dada, como texto legible. Solo en Probar. */
   respuestaDe?: (name: string) => string | undefined;
 };
 

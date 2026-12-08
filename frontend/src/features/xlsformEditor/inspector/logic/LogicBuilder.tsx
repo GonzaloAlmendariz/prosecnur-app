@@ -27,6 +27,7 @@ import { IconHint } from "../../../../lib/icons";
 import TechTerm from "../../helpers/TechTerm";
 import {
   buildDefaultCondition,
+  variablesNombradas,
   expandCondition,
   parseExpression,
   serializeExpression,
@@ -101,7 +102,7 @@ export function LogicBuilder({
   const [guidedEmptyOpen, setGuidedEmptyOpen] = useState(false);
   const [manualValue, setManualValue] = useState(rawExpression);
   const ast = parseExpression(expression);
-  const buildEmpty = (): FlatCondition => buildDefaultCondition(scope);
+  const buildEmpty = (): FlatCondition => buildDefaultCondition(scope, variablesNombradas(expression));
   const hasVariables = scope.variables.length > 0;
   const openManual = () => {
     setManualValue(rawExpression);

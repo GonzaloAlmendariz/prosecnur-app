@@ -660,7 +660,7 @@ function QuestionSlot({
   error: string | null;
   /** Al intentar finalizar: esta pregunta impide terminar. */
   marcarPendiente: boolean;
-  /** Obligatoria ahora: siempre, o porque se cumple su «obligatoria sólo si …». */
+  /** Obligatoria ahora: siempre, o porque se cumple su «obligatoria solo si …». */
   obligatoria: boolean;
 }) {
   const visible = state.visible;
@@ -881,7 +881,7 @@ function QuestionControl({
       </div>
     );
     if (multi && tokens.includes("minimal")) return <MultipleDesplegable marcadas={selectedValues.length}>{opciones}</MultipleDesplegable>;
-    // Tabla de lugares: debajo de la selección, una fila por opción marcada (sólo se dibuja).
+    // Tabla de lugares: debajo de la selección, una fila por opción marcada (solo se dibuja).
     return node.ordenTabla ? <>{opciones}<TablaDeLoMarcado config={node.ordenTabla} choices={todas} marcadas={selectedValues} /></> : opciones;
   }
 
@@ -993,7 +993,7 @@ function QuestionControl({
         type="number"
         inputMode={base === "integer" ? "numeric" : "decimal"}
         step={base === "integer" ? 1 : "any"}
-        placeholder="0"
+        placeholder={base === "integer" ? "Escribe un número" : "Escribe un número decimal"}
         disabled={disabled}
         aria-label={nombre}
         aria-invalid={ariaInvalid}

@@ -72,7 +72,7 @@ export function preguntasElegibles(structure: BuilderStructure | null, conFiltro
   const elegible = (n: BuilderNode): PreguntaElegible => ({
     name: n.name, titulo: tituloDePregunta(n, porNombre), baseType: n.typeInfo.base, lista: n.typeInfo.listName, tieneFiltro: conFiltro.has(n.name),
   });
-  // Reciben filtro las de selección y las de orden; de pregunta previa sólo sirven las de selección.
+  // Reciben filtro las de selección y las de orden; de pregunta previa solo sirven las de selección.
   const destinos: PreguntaDestino[] = outline.filter(esDestinoDeFiltro)
     .map((n) => ({ ...elegible(n), fila: n.rowIndex, lista: n.typeInfo.listName, tipoFiltro: conFiltro.get(n.name) ?? null }));
   const filaDe = (name: string) => porNombre.get(name)?.rowIndex ?? Infinity;

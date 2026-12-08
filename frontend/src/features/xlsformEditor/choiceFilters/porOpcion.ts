@@ -1,5 +1,5 @@
 // Filtro «por opción» (C27, 2026-10-17): cada opción de la lista la habilita una pregunta distinta. Es el patrón del
-// hostigamiento (Tipo 2): «¿cuál fue la más grave?» sólo ofrece las formas que la persona dijo haber vivido.
+// hostigamiento (Tipo 2): «¿cuál fue la más grave?» solo ofrece las formas que la persona dijo haber vivido.
 //
 // Forma que escribe este módulo para un filtro nuevo (directa, H3 de la práctica del hogar, 2026-12-08): la condición
 // de cada opción va en la expresión y choices no cambia.

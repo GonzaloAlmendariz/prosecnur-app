@@ -30,7 +30,7 @@ export type EditorValidacionProps = {
 
 export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: escribirCampo, onFieldsChange: escribirCampos }: EditorValidacionProps) {
   // E19 paso 4: una regla condicionada `if(<cond>, <regla>, true())` se edita por partes. Todos los armadores de abajo
-  // ven y escriben sólo la regla interior; al escribir se vuelve a envolver con la condición vigente.
+  // ven y escriben solo la regla interior; al escribir se vuelve a envolver con la condición vigente.
   const { condicion, regla } = leerCondicionada(nodoCompleto.constraint);
   const envolver = (c: string) => escribirCondicionada(c, condicion);
   const node = condicion ? { ...nodoCompleto, constraint: regla } : nodoCompleto;
@@ -107,7 +107,7 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
       {hasConstraint && (
         <ValidationSummary node={node} onFieldChange={onFieldChange} onFieldsChange={onFieldsChange} />
       )}
-      {/* Armador de patrones (G2): sólo en preguntas de texto, escribe regex(., '^…$') al aplicar. */}
+      {/* Armador de patrones (G2): solo en preguntas de texto, escribe regex(., '^…$') al aplicar. */}
       {node.typeInfo.base === "text" && (
         <ArmadorFormatoEntrada
           // Clave propia: con la misma `node.rowIndex` que ConstraintBuilder, React duplicaba este bloque en cada
@@ -147,7 +147,7 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
           onAplicar={(next, mensaje) => onFieldsChange(constraintMessage.trim() || !next ? { constraint: next } : { constraint: next, constraint_message: mensaje })}
         />
       )}
-      {/* E19 paso 4: la regla puede exigirse sólo cuando se cumple una condición sobre otra respuesta. */}
+      {/* E19 paso 4: la regla puede exigirse solo cuando se cumple una condición sobre otra respuesta. */}
       {hasConstraint && (
         <CondicionadaEntrada
           key={`cond-${node.rowIndex}`}
@@ -191,7 +191,7 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
           onApplyPreset={({ expression, message }) => {
             onFieldsChange({ constraint: expression, constraint_message: message });
           }}
-          // Atajos (Cero o más, Edad 18-65, galería de texto…) sólo en el estado vacío.
+          // Atajos (Cero o más, Edad 18-65, galería de texto…) solo en el estado vacío.
           showShortcuts={!hasConstraint}
         />
       )}

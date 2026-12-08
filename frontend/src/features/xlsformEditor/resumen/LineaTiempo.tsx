@@ -8,7 +8,7 @@ import { Tooltip } from "../../../components/Tooltip";
 import { duracion, marcasDeMinutos, rotuloMinutos, type FilaSeccion } from "./modeloResumen";
 
 /**
- * ¿Entra el rótulo completo en el tramo? Un rótulo cortado («A1_b…», «Sección …») no se lee (2026-11-06): se muestra sólo
+ * ¿Entra el rótulo completo en el tramo? Un rótulo cortado («A1_b…», «Sección …») no se lee (2026-11-06): se muestra solo
  * si cabe entero, medido contra el ancho real de la barra; si no, queda en el título emergente. ~6,6 px por carácter
  * del rótulo a 11,5 px y 14 px de relleno.
  */

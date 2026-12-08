@@ -1,4 +1,4 @@
-/* Lista de la lógica junto al mapa — revamp 2026-10-16. Sólo tokens. */
+/* Lista de la lógica junto al mapa — revamp 2026-10-16. Solo tokens. */
 .xfl-logica { display: grid; grid-template-columns: clamp(240px, 24vw, 320px) minmax(0, 1fr); min-height: 0; height: 100%; }
 .xfl-logica.is-oculta { display: contents; }
 .xfl-logica > .pulso-graph-overlay.is-embebido { min-width: 0; }

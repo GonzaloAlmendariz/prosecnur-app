@@ -171,7 +171,7 @@ export function armarDocumento(
   const porLista = new Map(catalogos.map((c) => [c.listName, c.items]));
   const tamanoLista = new Map(catalogos.map((c) => [c.listName, c.items.length]));
 
-  // Numeración de corrido: sólo las preguntas, como en el papel. Inicio, fin y demás automáticos los registra el
+  // Numeración de corrido: solo las preguntas, como en el papel. Inicio, fin y demás automáticos los registra el
   // teléfono: no se numeran ni se muestran (S16: start y end salían como preguntas 1 y 2).
   // Matrices: las de 2+ preguntas, por su primer miembro.
   const matrizPorInicio = new Map<string, MatrixCandidate>();

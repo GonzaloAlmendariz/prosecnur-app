@@ -2,7 +2,7 @@
    página que ocupa todo el ancho restante (2026-12-01: antes tenía un tope de 900 px y dejaba el resto de la
    pantalla vacía a anchos grandes). Un solo dueño de scroll: el documento (`.pulso-xf-cue`). */
 
-/* `position: relative` para que nada posicionado dentro del documento (p. ej. el rótulo sólo para lector de
+/* `position: relative` para que nada posicionado dentro del documento (p. ej. el rótulo solo para lector de
    pantalla de la matriz) tome como referencia la pestaña y la desborde. */
 .pulso-xf-cue {
   position: relative;

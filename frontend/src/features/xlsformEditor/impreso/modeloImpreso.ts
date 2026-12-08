@@ -3,7 +3,7 @@
 // =============================================================================
 // La pestaña reemplaza al diálogo «Configurar PDF» (2026-10-15). Sus elecciones
 // siguen siendo `PdfDialogState` (pdfExportPreference.ts, con su persistencia);
-// aquí sólo vive lo que la pestaña añade: las partes y su resumen de una línea,
+// aquí solo vive lo que la pestaña añade: las partes y su resumen de una línea,
 // el reparto de matrices (las de 2+ preguntas primero; las de una, aparte), el
 // inventario de filas con ajustes `paper_*` y las cifras de la última previa.
 // =============================================================================
@@ -43,7 +43,7 @@ export function separarCandidatas(candidatas: readonly MatrixCandidate[]): {
 /** Una escala con más opciones no se sugiere como matriz: 250 países no caben como columnas. */
 export const MAX_OPCIONES_MATRIZ = 7;
 
-/** Sólo se sugieren las candidatas con lista corta. Las demás no se ofrecen ni viajan al motor. */
+/** Solo se sugieren las candidatas con lista corta. Las demás no se ofrecen ni viajan al motor. */
 export function candidatasSugeribles(candidatas: readonly MatrixCandidate[]): MatrixCandidate[] {
   return candidatas.filter((c) => c.scaleOptions.length <= MAX_OPCIONES_MATRIZ);
 }
@@ -81,7 +81,7 @@ const CAMPOS_PAPEL: readonly { campo: keyof BuilderNode; columna: string; rotulo
   { campo: "paperSubgroup", columna: "paper_subgroup", rotulo: "subsección" },
   { campo: "paperSubletter", columna: "paper_subletter", rotulo: "letra" },
   { campo: "paperLayout", columna: "paper_layout", rotulo: "ancho" },
-  { campo: "paperOnly", columna: "paper_only", rotulo: "sólo en papel" },
+  { campo: "paperOnly", columna: "paper_only", rotulo: "solo en papel" },
 ];
 
 /** «Número y salto»: los ajustes de una fila con palabras, no con sus columnas. */
@@ -239,7 +239,7 @@ export async function contarPaginasPdf(bytes: Uint8Array): Promise<number | null
 
 export type CifrasPrevia = { paginas: number | null; preguntas: number };
 
-/** «A4 · 12 páginas · 87 preguntas». Sin previa, sólo el formato: no se inventan cifras. */
+/** «A4 · 12 páginas · 87 preguntas». Sin previa, solo el formato: no se inventan cifras. */
 export function resumenCabecera(cifras: CifrasPrevia | null): string {
   if (!cifras) return "A4";
   const partes = ["A4"];

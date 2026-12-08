@@ -8,7 +8,7 @@ import { MaquetaTipo } from "../kit";
 import type { PreguntaDoc } from "./modeloCuestionario";
 
 function Texto({ texto }: { texto: string }) {
-  // renderMarkdownInline escapa el texto y sólo emite el subconjunto de marcas del editor.
+  // renderMarkdownInline escapa el texto y solo emite el subconjunto de marcas del editor.
   return <span dangerouslySetInnerHTML={{ __html: renderMarkdownInline(texto) }} />;
 }
 

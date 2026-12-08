@@ -4,7 +4,7 @@ import { COLUMN_HELP } from "./hojasModel";
 import type { CeldaElegida } from "./BarraFormula";
 import { columnaDeIdComillas } from "../parsing/comillas";
 
-// Panel derecho del Editor XLSForm (revamp E7, 2026-10-16): la fila elegida columna por columna (sólo las que
+// Panel derecho del Editor XLSForm (revamp E7, 2026-10-16): la fila elegida columna por columna (solo las que
 // tienen algo, con el nombre XLSForm y su ayuda) y la revisión del archivo, con los avisos de esa fila primero.
 
 export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: {

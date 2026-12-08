@@ -38,7 +38,7 @@ export type NodoSorteo = {
   finSlot: number;
 };
 /**
- * Un experimento (C7 y C11, 2026-11-07): su introducción y sus pares o viñetas se ven bajo una sola cabecera. Es sólo
+ * Un experimento (C7 y C11, 2026-11-07): su introducción y sus pares o viñetas se ven bajo una sola cabecera. Es solo
  * de la Estructura: en el XLSForm cada par o viñeta sigue siendo su propia página, sin grupo que los contenga.
  */
 export type NodoExperimento = {
@@ -154,7 +154,7 @@ export function construirArbol(
   return { ...raiz, hijos };
 }
 
-/** Cuenta las piezas que no son secciones; con `cuenta`, sólo las que cumplen (p. ej. las mismas preguntas que el
+/** Cuenta las piezas que no son secciones; con `cuenta`, solo las que cumplen (p. ej. las mismas preguntas que el
  * subtítulo de la Estructura, para que «N de M» y el subtítulo digan el mismo M). */
 export function contarPiezas(hijos: readonly NodoArbol[], cuenta?: (nodo: BuilderNode) => boolean): number {
   let n = 0;
@@ -206,8 +206,8 @@ export type ResultadoFiltro = {
 /**
  * Poda el árbol a lo que casa con la búsqueda (texto en la etiqueta o el código) y el filtro rápido. Los resultados
  * siempre se leen dentro de su sección.
- *  - Sólo texto: una sección que casa se conserva con todo su contenido; si casa algo adentro, sólo con eso.
- *  - Con un filtro rápido (una marca): cuenta cada línea que LLEVA la marca, y una sección sólo trae adentro las
+ *  - Solo texto: una sección que casa se conserva con todo su contenido; si casa algo adentro, solo con eso.
+ *  - Con un filtro rápido (una marca): cuenta cada línea que LLEVA la marca, y una sección solo trae adentro las
  *    líneas que también la llevan. Antes una sección con aviso arrastraba todo su contenido al resultado y al
  *    conteo («Con aviso (217)» con 98 puntos a la vista).
  */
@@ -362,7 +362,7 @@ export function siguienteBajoPuntero(centros: readonly number[], y: number): num
 }
 
 /**
- * Lo mismo leyendo sólo los centros que hacen falta: las líneas se ven en orden, así que sus centros crecen y basta
+ * Lo mismo leyendo solo los centros que hacen falta: las líneas se ven en orden, así que sus centros crecen y basta
  * una búsqueda binaria (≈10 lecturas del DOM en vez de 800 por cuadro durante el arrastre).
  */
 export function siguienteBajoPunteroEn(n: number, centro: (i: number) => number, y: number): number {
