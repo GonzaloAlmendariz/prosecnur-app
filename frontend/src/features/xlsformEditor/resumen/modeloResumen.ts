@@ -1,5 +1,5 @@
 // =============================================================================
-// resumen/modeloResumen.ts — cifras de la pestaña «Resumen»
+// resumen/modeloResumen.ts — cifras de la pestaña "Resumen"
 // =============================================================================
 // Todo lo que la pestaña dice sale de aquí, calculado sobre la estructura del
 // formulario que el editor ya tiene; nada se estima fuera de la regla de
@@ -70,6 +70,8 @@ export type ResumenFormulario = {
   segundosSinCondicion: number;
   /** Preguntas con condición propia o heredada de una sección. */
   condicionales: number;
+  /** Las de `condicionales` que no tienen condición propia: no aparecen siempre por la condición de su sección. */
+  condicionHeredada: number;
   tipos: FilaTipo[];
   filasSecciones: FilaSeccion[];
   /** Preguntas de selección sin lista o con una lista que no existe en `choices`. */
@@ -175,6 +177,7 @@ export function resumirFormulario(
     segundos: preguntas.reduce((acc, n) => acc + segundosDePregunta(n, tamanoLista), 0),
     segundosSinCondicion: siempre.reduce((acc, n) => acc + segundosDePregunta(n, tamanoLista), 0),
     condicionales: total - siempre.length,
+    condicionHeredada: preguntas.filter((n) => n.relevant.trim() === "" && esCondicional(n)).length,
     tipos: contarTipos(preguntas),
     filasSecciones,
     sinLista: preguntas
@@ -186,7 +189,29 @@ export function resumirFormulario(
   };
 }
 
-/** Rótulo de una marca del eje: «45 min», «1 h», «1 h 30». */
+// ── Condiciones: una palabra por número ──────────────────────────────────────
+
+/** Columna de la tabla de secciones: solo cuenta la condición escrita en la pregunta. */
+export const ROTULO_CONDICION_PROPIA = "Condición propia";
+/** Cifra de arriba: toda pregunta que no siempre aparece, por su condición o por la de su sección. */
+export const ROTULO_CONDICIONALES = "Condicionales";
+
+/** La cifra "Condicionales" y de dónde sale: la suma de la columna "Condición propia" más las que heredan la
+ *  condición de su sección (hallazgo 4, 2026-12-08: "Con condición" decía 25 arriba y 5 en la tabla). */
+export function cifraCondicionales(r: Pick<ResumenFormulario, "condicionales" | "conCondiciones" | "condicionHeredada">): {
+  rotulo: string;
+  valor: string;
+  causa: string | null;
+} {
+  if (!r.condicionales) return { rotulo: ROTULO_CONDICIONALES, valor: "0", causa: null };
+  const partes = [
+    r.conCondiciones ? `${r.conCondiciones} con condición propia` : "",
+    r.condicionHeredada ? `${r.condicionHeredada} por su sección` : "",
+  ].filter(Boolean);
+  return { rotulo: ROTULO_CONDICIONALES, valor: String(r.condicionales), causa: partes.join(" y ") };
+}
+
+/** Rótulo de una marca del eje: "45 min", "1 h", "1 h 30". */
 export function rotuloMinutos(m: number): string {
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
@@ -194,20 +219,20 @@ export function rotuloMinutos(m: number): string {
   return r ? `${h} h ${String(r).padStart(2, "0")}` : `${h} h`;
 }
 
-/** Minutos para mostrar: enteros; bajo un minuto, «< 1». */
+/** Minutos para mostrar: enteros; bajo un minuto, "< 1". */
 export function minutos(segundos: number): string {
   if (segundos <= 0) return "0";
   return segundos < 60 ? "< 1" : String(Math.round(segundos / 60));
 }
 
-/** Duración como rango: del piso (lo que todos ven) al máximo (si se abre cada condición). «12–18 min» o «≈ 12 min» si coinciden (S14). */
+/** Duración como rango: del piso (lo que todos ven) al máximo (si se abre cada condición). "12–18 min" o "≈ 12 min" si coinciden (S14). */
 export function rangoMinutos(piso: number, maximo: number): string {
   const a = minutos(Math.min(piso, maximo));
   const b = minutos(Math.max(piso, maximo));
   return a === b ? `≈ ${b} min` : `${a}–${b} min`;
 }
 
-/** Duración legible: «< 1 min» o «~N min». */
+/** Duración legible: "< 1 min" o "~N min". */
 export function duracion(segundos: number): string {
   const m = minutos(segundos);
   return m === "< 1" ? "< 1 min" : `~${m} min`;
@@ -242,7 +267,7 @@ export function ordenarSecciones(filas: readonly FilaSeccion[], orden: Orden): F
   return [...filas].sort((a, b) => signo * (a[orden.columna] - b[orden.columna]) || a.orden - b.orden);
 }
 
-/** Primer click en una columna numérica ordena de mayor a menor; en «orden», del primero al último. */
+/** Primer click en una columna numérica ordena de mayor a menor; en "orden", del primero al último. */
 export function siguienteOrden(actual: Orden, columna: ColumnaOrden): Orden {
   if (actual.columna !== columna) return { columna, descendente: columna !== "orden" };
   return { columna, descendente: !actual.descendente };
@@ -367,13 +392,13 @@ export function pendientesParaPublicar(e: EntradaPendientes): Pendiente[] {
   return items;
 }
 
-/** Cuántas filas de «Qué falta» piden algo: las que no están listas y llevan adónde resolverlo. Es el número del
+/** Cuántas filas de "Qué falta" piden algo: las que no están listas y llevan adónde resolverlo. Es el número del
  *  contador, contado sobre las mismas filas que se pintan. */
 export function tareasPendientes(items: readonly Pendiente[]): number {
   return items.filter((i) => i.estado !== "listo" && i.accion).length;
 }
 
-/** Adónde lleva «Ir al primero»: el primer error en el orden del formulario (o el primer aviso si no hay errores).
+/** Adónde lleva "Ir al primero": el primer error en el orden del formulario (o el primer aviso si no hay errores).
  *  Con nombre va a la pregunta por `foco`, que la deja elegida en el Constructor; si no, a la fila. */
 export function primerDiagnostico(
   diagnosticos: readonly BuilderDiagnostic[],

@@ -10,27 +10,18 @@ import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { renderMarkdownInline } from "../helpers/markdown";
 import { conTablasHtml } from "../helpers/markdownTabla";
 import "../helpers/markdownTabla.css";
-import { calcularValores, semillaNueva } from "../shell/simulador/calculosPrueba";
-import type { BuilderNode } from "../types";
+import { semillaNueva } from "../shell/simulador/calculosPrueba";
 import { generarConjoint, validarDiseno, type DisenoConjoint } from "./modeloConjoint";
+import { parDeMuestra as elegirPar } from "./muestraPar";
 import { disenoInicial, reducirConjoint } from "./estadoPanelConjoint";
 import { EditorAtributos } from "./EditorAtributos";
 import "./panelConjoint.css";
 
-/** Un par sorteado del diseño, como lo verá el encuestado (tabla con los textos ya puestos). */
+/** Un par al azar del diseño, como lo verá el encuestado (tabla con los textos ya puestos), con perfiles distintos. */
 function parDeMuestra(d: DisenoConjoint, semilla: number): string | null {
-  if (validarDiseno(d).length) return null;
-  const { survey } = generarConjoint({ ...d, tareas: 1 });
-  const nodos = survey.map((f, i) => ({
-    ...f,
-    rowIndex: i,
-    kind: f.type === "calculate" ? "calculate" : "note",
-    relevant: "",
-    typeInfo: { raw: f.type, base: f.type.split(" ")[0], listName: "" },
-  })) as unknown as BuilderNode[];
-  const valores = calcularValores(nodos, {}, semilla);
-  const tabla = survey.find((f) => f.name.endsWith("_tabla"))?.label ?? "";
-  return conTablasHtml(tabla.replace(/\$\{([^}]+)\}/g, (_m, n: string) => valores[n] ?? ""), renderMarkdownInline);
+  const par = elegirPar(d, semilla);
+  if (!par) return null;
+  return conTablasHtml(par.tabla.replace(/\$\{([^}]+)\}/g, (_m, n: string) => par.valores[n] ?? ""), renderMarkdownInline);
 }
 
 export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
@@ -89,8 +80,8 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-cj-atributos">
           <h3 id="xfe-cj-atributos">2. Atributos</h3>
           <p className="xfe-conjoint__explica">
-            Cada perfil sortea un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma probabilidad;
-            con pesos, el sorteo los respeta. Un atributo puede depender de otro: si la condición no se cumple, se muestra
+            Cada perfil toma al azar un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma
+            probabilidad; con pesos, la selección aleatoria los respeta. Un atributo puede depender de otro: si la condición no se cumple, se muestra
             "—" y en la base queda NA.
           </p>
           <EditorAtributos atributos={d.atributos} despachar={despachar} />
@@ -99,10 +90,10 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-cj-orden">
           <h3 id="xfe-cj-orden">3. Orden de los atributos</h3>
           <p className="xfe-conjoint__explica">
-            Con orden sorteado, cada encuestado ve las filas en un orden propio, igual en todas sus tareas. Evita que el
+            Con orden aleatorio, cada encuestado ve las filas en un orden propio, igual en todos sus pares. Evita que el
             primer atributo gane peso solo por ir arriba.
           </p>
-          <PulsoSwitch label="Sortear el orden por encuestado" checked={Boolean(d.ordenAleatorio)} onCheckedChange={(v) => despachar({ tipo: "general", cambios: { ordenAleatorio: v } })} />
+          <PulsoSwitch label="Orden aleatorio por encuestado" checked={Boolean(d.ordenAleatorio)} onCheckedChange={(v) => despachar({ tipo: "general", cambios: { ordenAleatorio: v } })} />
         </section>
 
         {problemas.length || rechazo.length || bloqueo ? (
@@ -118,15 +109,14 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
       </div>
       <aside className="xfe-conjoint-lateral" aria-label="Par de muestra y aplicar">
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-cj-muestra">
-          <h3 id="xfe-cj-muestra">Un par de muestra</h3>
-          <p className="xfe-conjoint__explica">Así verá el encuestado un par. Cada sorteo es otra entrevista.</p>
+          <h3 id="xfe-cj-muestra">Vista previa de un par</h3>
           {muestra ? (
             <div className="xfe-conjoint__muestra" dangerouslySetInnerHTML={{ __html: muestra }} />
           ) : (
             <p className="xfe-conjoint__vacio">El par aparece cuando el diseño no tiene nada por corregir.</p>
           )}
           <button type="button" onClick={() => setSemilla(semillaNueva())} disabled={!muestra}>
-            <Shuffle size={13} /> Otro sorteo
+            <Shuffle size={13} /> Otro ejemplo
           </button>
         </section>
         <div className="xfe-conjoint-lateral__aplicar">

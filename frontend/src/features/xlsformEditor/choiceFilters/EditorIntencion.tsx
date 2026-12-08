@@ -6,6 +6,7 @@ import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { conExpresion, escribirIntento, expresionCascada, formaDe, intentoCompleto, leerEmpieza, leerNoMarcado, quitarFiltro, type FormaIntento, type Intento } from "./escrituraFiltros";
 import { codigosDeRespuestas } from "./cascada";
 import { ConfigIntento, TarjetasIntencion, intentoInicial } from "./IntencionFiltro";
+import { formasNoDisponibles } from "./candidatasFiltro";
 import type { AnalisisFiltro } from "./modeloFiltros";
 import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -74,7 +75,8 @@ export function EditorIntencion({ analisis, workbook, candidatas, numericas, onG
         <PulsoButton variant="primary" size="sm" disabled={!resultado} onClick={() => resultado && onGuardar(resultado)}>Guardar</PulsoButton>
       </div>
       <div className="xcf-editor__cuerpo">
-        <TarjetasIntencion valor={forma} onCambio={setForma} />
+        <TarjetasIntencion valor={forma} onCambio={setForma}
+          noDisponibles={formasNoDisponibles({ candidatas, numericas, lista: analisis.lista }, formaActual)} />
         {cambia ? <p className="xcf-aviso" role="status">Cambiar la forma reemplaza el filtro actual al guardar.</p> : null}
         {mismaPorOpcion
           ? <p className="xcf-nota">La condición de cada opción se edita en "Opciones que se muestran".</p>

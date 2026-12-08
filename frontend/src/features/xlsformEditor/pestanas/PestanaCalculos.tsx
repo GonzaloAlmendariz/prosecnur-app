@@ -99,8 +99,8 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
     const sorteado = (i: (typeof items)[number]) => ejemplo.sorteados.has(i.node.name);
     return [
       {
-        titulo: "Sorteos",
-        nota: "Se calculan una vez por entrevista a partir de números al azar: cada encuestado ve otro sorteo.",
+        titulo: "Selección aleatoria",
+        nota: "Se calculan una vez por entrevista con números al azar: cada encuestado obtiene otro resultado.",
         items: conFamilias(items.filter((i) => !i.enPregunta && sorteado(i))),
       },
       { titulo: "En uso", items: conFamilias(items.filter((i) => !i.enPregunta && !sorteado(i) && i.loUsan.length > 0)) },
@@ -298,11 +298,11 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
             ) : null}
           </PanelCard>
           {ejemplo.sorteados.has(actual.node.name) ? (
-            <PanelCard title="En una entrevista de ejemplo" meta={<EstadoChip label="sorteo" tone="neutral" />}>
+            <PanelCard title="En una entrevista de ejemplo" meta={<EstadoChip label="al azar" tone="neutral" />}>
               <p className="xfp-lectura">
                 {ejemplo.valores[actual.node.name] !== undefined && ejemplo.valores[actual.node.name] !== ""
-                  ? <>Vale <strong>{valorLegible(ejemplo.valores[actual.node.name]!)}</strong>. En otra entrevista el sorteo puede dar otro valor.</>
-                  : "Con este sorteo queda vacío."}
+                  ? <>Vale <strong>{valorLegible(ejemplo.valores[actual.node.name]!)}</strong>. En otra entrevista puede salir otro valor.</>
+                  : "En esta entrevista de ejemplo queda vacío."}
               </p>
             </PanelCard>
           ) : null}
@@ -331,7 +331,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                     </li>
                   ))}
                 </ul>
-              ) : <p className="xfp-nota">Ninguna fila lo usa, ni en sus reglas ni en sus textos: solo queda como columna en la base.</p>}
+              ) : <p className="xfp-nota">Ninguna pregunta lo usa: solo queda como variable en la base.</p>}
             </PanelCard>
           </div>
         </>
@@ -385,7 +385,7 @@ function CalculosVacio() {
         <h2 className="xfp-encabezado__titulo">Este formulario todavía no tiene cálculos</h2>
       </div>
       <PanelCard title="Qué es un cálculo" flush>
-        <ReadsAs label="Qué hace">Se obtiene de otras respuestas, no se pregunta. Queda como columna en la base y puede decidir qué preguntas aparecen.</ReadsAs>
+        <ReadsAs label="Función">Se obtiene de otras respuestas, no se pregunta. Queda como variable en la base y puede decidir qué preguntas aparecen.</ReadsAs>
         <ReadsAs label="En XLSForm">Una fila de tipo <span className="xfk-mono">calculate</span> con su fórmula en la columna <span className="xfk-mono">calculation</span>.</ReadsAs>
         <ReadsAs label="Cómo crearlo">Con Nuevo cálculo, en la lista de la izquierda: queda al final del formulario y se abre aquí para ponerle código, etiqueta y fórmula. En el Constructor puedes ubicarlo donde lo necesites.</ReadsAs>
       </PanelCard>

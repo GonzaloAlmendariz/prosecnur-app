@@ -106,16 +106,27 @@ test("por opción: cada opción elige Siempre o la respuesta que la habilita, y 
   const onCrear = abrirEnForma("Por opción");
   expect(botonCon("Crear filtro")?.disabled).toBe(true);
   clic(document.querySelector("[role='switch'][aria-label='Trabajo se muestra siempre']"));
-  expect(document.querySelector<HTMLSelectElement>("select[aria-label='Pregunta que habilita Trabajo']")?.value).toBe("trabaja");
+  // Hallazgo 17: propone la pregunta más cercana y no elige la respuesta por el usuario.
+  const selector = document.querySelector<HTMLSelectElement>("select[aria-label='Pregunta que habilita Trabajo']")!;
+  expect(selector.value).toBe("convive");
+  expect(botonCon("Crear filtro")?.disabled).toBe(true);
+  expect(document.querySelector("[role='dialog']")?.textContent).toContain("Elige al menos una respuesta");
+  act(() => {
+    selector.value = "trabaja";
+    selector.dispatchEvent(new Event("change", { bubbles: true }));
+  });
   clic(botonCon("Crear filtro"));
   const [wb] = onCrear.mock.calls[0]! as [XlsformEditorWorkbook];
   expect(wb.survey.rows[2]![3]).toBe("name = '1' or (name = '2' and ${trabaja} = '1')");
   expect(wb.choices.columns).toEqual(["list_name", "name", "label"]);
 });
 
-test("marcadas en otra pregunta solo ofrece preguntas con la misma lista (H10)", () => {
+test("marcadas en otra pregunta, sin preguntas previas con la misma lista, no se puede elegir y dice por qué (H10, hallazgo 16)", () => {
   abrirEnForma("Marcadas en otra pregunta");
-  const ofrecidas = [...document.querySelectorAll("[role='dialog'] [role='option'] code")].map((c) => c.textContent);
-  expect(ofrecidas).toEqual([]);
-  expect(document.querySelector("[role='dialog']")?.textContent).toContain("No hay preguntas antes de esta con la lista");
+  const tarjeta = forma("Marcadas en otra pregunta") as HTMLButtonElement;
+  expect(tarjeta.disabled).toBe(true);
+  expect(tarjeta.textContent).toContain("No hay preguntas antes de esta con la lista actividad.");
+  expect((forma("Sin las ya marcadas") as HTMLButtonElement).disabled).toBe(true);
+  // Sigue en el paso 2: no hay forma elegida.
+  expect(botonCon("Continuar")?.disabled).toBe(true);
 });

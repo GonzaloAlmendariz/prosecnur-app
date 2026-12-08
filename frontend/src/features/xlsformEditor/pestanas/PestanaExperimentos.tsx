@@ -174,7 +174,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
           key: focoLista(l.diseno.prefijo),
           baseType: "note",
           numero: "",
-          titulo: "Lista",
+          titulo: "Experimento de lista",
           icono: <ListChecks size={13} />,
           resumen: `${l.diseno.controles.length} afirmaciones y 1 sensible`,
           aviso: !l.fiel,
@@ -222,14 +222,14 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         numero: "",
         titulo: "Elección por pares",
           icono: <Columns2 size={13} />,
-        resumen: "Dos perfiles sorteados por par; se elige uno",
+        resumen: "Dos perfiles al azar por par; se escoge uno",
       }, {
         key: FOCO_NUEVO_VINETAS,
         baseType: "note",
         numero: "",
         titulo: "Viñetas",
           icono: <ScrollText size={13} />,
-        resumen: "Un escenario con atributos sorteados; se califica",
+        resumen: "Un escenario con atributos al azar; se califica",
       }, {
         key: FOCO_NUEVO_VERSIONES,
         baseType: "note",
@@ -241,7 +241,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         key: FOCO_NUEVO_LISTA,
         baseType: "note",
         numero: "",
-        titulo: "Lista",
+        titulo: "Experimento de lista",
           icono: <ListChecks size={13} />,
         resumen: "Cuántas afirmaciones son ciertas, con y sin una sensible",
       }, {
@@ -388,7 +388,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
     >
       <div className="xfp-encabezado">
         <span className="xfp-encabezado__ruta">{primeraFila != null ? "Experimento" : "Experimento nuevo"}</span>
-        <h2 className="xfp-encabezado__titulo">{esMaxDiff ? "MaxDiff" : esTratamiento ? "Tratamiento y control" : esOrden ? "Orden al azar" : esRespaldo ? "Respaldo" : esLista ? "Lista" : esVersiones ? "Versiones al azar" : esVinetas ? "Viñetas" : "Elección por pares"}</h2>
+        <h2 className="xfp-encabezado__titulo">{esMaxDiff ? "MaxDiff" : esTratamiento ? "Tratamiento y control" : esOrden ? "Orden al azar" : esRespaldo ? "Respaldo" : esLista ? "Experimento de lista" : esVersiones ? "Versiones al azar" : esVinetas ? "Viñetas" : "Elección por pares"}</h2>
         {primeraFila == null ? <span className="xfp-encabezado__accion"><ComoFunciona tipo={tipo} /></span> : null}
         {primeraFila != null ? (
           <span className="xfp-encabezado__accion">

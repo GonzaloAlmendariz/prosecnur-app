@@ -50,6 +50,7 @@ export function CondicionOpcion({ opcion, asignacion, preguntas, respuestaActual
       </select>
       <span className="xcf-cond-op__es" aria-hidden="true">es</span>
       <span className="xcf-cond-op__resps" role="group" aria-label={`Respuestas que habilitan ${opcion}`}>
+        {enLinea && !valores.length ? <span className="xcf-cond-op__falta">Elige al menos una respuesta</span> : null}
         {mostradas.map((r) => {
           const on = valores.includes(r.codigo);
           const unica = on && valores.length === 1;
@@ -63,7 +64,7 @@ export function CondicionOpcion({ opcion, asignacion, preguntas, respuestaActual
         {editable && resto.length ? (
           <select className="xcf-input xcf-cond-op__mas" aria-label={`Agregar respuesta que habilita ${opcion}`} value=""
             onChange={(e) => { if (e.target.value) alternar(e.target.value); }}>
-            <option value="">Agregar respuesta</option>
+            <option value="">{valores.length ? "Agregar respuesta" : "Elegir respuesta"}</option>
             {resto.map((r) => <option key={r.codigo} value={r.codigo}>{r.etiqueta}</option>)}
           </select>
         ) : null}
