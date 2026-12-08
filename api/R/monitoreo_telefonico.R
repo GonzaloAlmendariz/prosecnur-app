@@ -1334,8 +1334,12 @@
   }
   blocks <- c(blocks, .monitoreo_telefonico_origen_blocks(phone, profile)) # monitoreo_telefonico_origen.R
   # Control › Calidad: la duración sobre todas las efectivas, con los cortes del estudio.
+  # El responsable es la persona, no la cuenta de la plataforma ("t08"): la
+  # pregunta del enumerador cuando la cuenta es compartida y, encima, la
+  # equivalencia confirmada en Insumos › Operador y responsable.
+  response_persona <- .monitoreo_enumerador_persona(.monitoreo_kobo_enumerador(responses), profile) # monitoreo_telefonico_discrepancias.R
   blocks <- c(blocks, .monitoreo_calidad_duracion_blocks(
-    response_duration_seconds[duration_idx], response_submitted_by[duration_idx],
+    response_duration_seconds[duration_idx], response_persona[duration_idx],
     vapply(response_primary_keys[duration_idx], phone_key_display, character(1)),
     response_dates[duration_idx], response_ids[duration_idx], .monitoreo_calidad_duracion_cortes(cfg),
     auditoria = .monitoreo_duracion_auditoria_tabla(responses)
