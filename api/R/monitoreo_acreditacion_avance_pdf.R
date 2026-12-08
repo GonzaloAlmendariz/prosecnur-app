@@ -39,10 +39,10 @@
 .acav_pct <- function(num, den) {
   num <- suppressWarnings(as.numeric(num)); den <- suppressWarnings(as.numeric(den))
   if (!length(num) || !length(den) || !is.finite(num[[1]]) || !is.finite(den[[1]]) || den[[1]] <= 0) return("-")
-  sprintf("%.1f%%", 100 * num[[1]] / den[[1]])
+  sprintf("%.1f %%", 100 * num[[1]] / den[[1]])
 }
 
-# Todo porcentaje va con su frecuencia: «15.6% (709 de 4542)».
+# Todo porcentaje va con su frecuencia: "15.6 % (709 de 4542)".
 .acav_pct_frec <- function(num, den) {
   pct <- .acav_pct(num, den)
   if (identical(pct, "-")) return("-")
