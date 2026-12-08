@@ -135,7 +135,10 @@ describe("OutlineDeCara", () => {
     expect(html).toContain('aria-label="Añadir bloque a esta cara"');
     const menu = renderToStaticMarkup(<MenuDeBloquesDeFicha tipos={["instructions"]} onElegir={noop} />);
     expect(menu).toContain("Instrucciones");
-    expect(menu.match(/role="menuitem"/g)).toHaveLength(1);
+    expect(menu.match(/class="rec-ed-menu-bloque"/g)).toHaveLength(1);
+    // El "+" solo aparece cuando hay algo que sembrar.
+    const sinTipos = renderToStaticMarkup(<OutlineDeCara titulo="Croquis" blocks={FICHA.blocks} seleccion={null} onSeleccionar={noop} deLaUnidad={new Set()} notas={notas} tiposAgregables={[]} onAgregar={noop} />);
+    expect(sinTipos).not.toContain("Añadir bloque a esta cara");
   });
 });
 
