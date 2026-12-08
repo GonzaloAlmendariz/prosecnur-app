@@ -64,7 +64,7 @@ export function Salvedades({
             tamano="normal"
             icono={<CheckCircle2 size={22} />}
             titulo="Sin efectivas con salvedad"
-            descripcion={`Las ${n(revisadas)} efectivas revisadas con los filtros activos se identifican en la hoja. Si alguna deja de cruzar, aparece aquí con su código, su responsable y lo que dice la hoja.`}
+            descripcion={`Los ${n(revisadas)} envíos únicos revisados con los filtros activos se identifican en la hoja. Si alguno deja de cruzar, aparece aquí con su código, su responsable y lo que dice la hoja.`}
           />
         </section>
       </div>
