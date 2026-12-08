@@ -1,5 +1,11 @@
 # Checklist: editor de formularios, versión final (2026-12-08)
 
+Autoridad: Pedido de Gonzalo (2026-12-08); solo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-08
+
 Origen: los 28 hallazgos de la guía de ejemplos (0.11.3), el pedido de Likert de Gonzalo y el recorrido visual de
 cada pestaña a 1440x1000 y 1024x600 (40 hallazgos). Los hallazgos del Impreso (12 a 14 y 19 a 23 de la guía, y la
 escala Likert en fila en el PDF) se trabajan en el PR 25.
