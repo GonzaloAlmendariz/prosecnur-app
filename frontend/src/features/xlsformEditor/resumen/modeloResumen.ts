@@ -381,11 +381,11 @@ export function pendientesParaPublicar(e: EntradaPendientes): Pendiente[] {
       : {
           clave: "impreso",
           estado: estado === "vieja" ? "aviso" : "neutro",
-          titulo: estado === "vieja" ? "Previa del impreso vieja" : "Impreso sin previa",
+          titulo: estado === "vieja" ? "Vista previa de la versión impresa desactualizada" : "Versión impresa sin vista previa",
           detalle: estado === "vieja"
             ? "El formulario cambió después de generarla."
             : "El número de páginas sale con el PDF.",
-          accion: { rotulo: "Abrir Impreso", destino: { tipo: "impreso" } },
+          accion: { rotulo: "Abrir Versión impresa", destino: { tipo: "impreso" } },
         },
   );
 

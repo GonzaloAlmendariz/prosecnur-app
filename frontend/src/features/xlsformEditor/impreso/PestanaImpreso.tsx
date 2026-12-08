@@ -191,7 +191,7 @@ export function PestanaImpreso({
     <div className="pulso-xf-imp" data-audit-ready="xlsform-impreso" data-qa-surface="xlsform/impreso">
       <header className="pulso-xf-imp-barra">
         <span className="pulso-xf-imp-barra-icono" aria-hidden="true"><FileText size={16} /></span>
-        <h2 className="pulso-xf-imp-titulo">Impreso</h2>
+        <h2 className="pulso-xf-imp-titulo">Versión impresa</h2>
         <p className="pulso-xf-imp-resumen" role="note" title={resumenCabecera(cifras)}>{resumenCabecera(cifras)}</p>
         <span className="pulso-xf-imp-acciones">
           <PulsoButton variant="secondary" size="sm" onClick={() => onExportar("word", opciones)} disabled={ocupado}>

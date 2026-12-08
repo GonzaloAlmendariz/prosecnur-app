@@ -132,7 +132,7 @@ export function ExportMenu({
               </button>
             );
           })}
-          <span className="pulso-more-views-eyebrow">Impreso</span>
+          <span className="pulso-more-views-eyebrow">Versión impresa</span>
           <button
             type="button"
             role="menuitem"
