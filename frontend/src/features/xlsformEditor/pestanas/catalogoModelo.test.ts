@@ -5,7 +5,7 @@ describe("catálogo de funciones", () => {
   test("busca por palabras parciales y sueltas", () => {
     expect(buscarFunciones("date time").map((f) => f.id)).toContain("decimal-date-time");
     expect(buscarFunciones("indexed").map((f) => f.id)).toEqual(["indexed-repeat"]);
-    expect(buscarFunciones("repetid").length).toBeGreaterThan(3);
+    expect(buscarFunciones("repetic").length).toBeGreaterThan(3);
     expect(buscarFunciones("  ").length).toBe(FUNCIONES.length);
   });
 

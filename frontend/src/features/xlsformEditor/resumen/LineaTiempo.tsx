@@ -44,6 +44,9 @@ export function LineaTiempo({ filas, segundos, resaltada, onResaltar }: {
         {tramos.map((f, i) => {
           const texto = `${f.rotulo}, ${duracion(f.segundos)}`;
           const cabe = rotuloCabe(f.segundos / segundos, ancho, f.rotulo);
+          // Un tramo chico donde el nombre no entra muestra al menos sus minutos; el nombre queda en el globo.
+          const minutosTramo = duracion(f.segundos);
+          const cabenMinutos = !cabe && rotuloCabe(f.segundos / segundos, ancho, minutosTramo);
           const tramo = (
             <button
               type="button"
@@ -53,7 +56,7 @@ export function LineaTiempo({ filas, segundos, resaltada, onResaltar }: {
               aria-pressed={resaltada === f.id}
               onClick={() => onResaltar(f)}
             >
-              {cabe ? <span>{f.rotulo}</span> : null}
+              {cabe ? <span>{f.rotulo}</span> : cabenMinutos ? <span className="is-minutos">{minutosTramo}</span> : null}
             </button>
           );
           return (

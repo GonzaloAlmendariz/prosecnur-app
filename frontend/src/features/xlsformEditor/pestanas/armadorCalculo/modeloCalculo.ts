@@ -64,7 +64,7 @@ export const INTENCIONES: { tipo: TipoIntencion; nombre: string; ejemplo: string
   { tipo: "segun", nombre: "Valor por condiciones", ejemplo: 'Si la edad es menor que 18, vale "menor"; si no, "adulto"' },
   { tipo: "operar", nombre: "Operación con números", ejemplo: "La suma de los hijos y las hijas" },
   { tipo: "contar", nombre: "Conteo de opciones marcadas", ejemplo: "Cuántos medios marcó en la pregunta 4" },
-  { tipo: "sortear", nombre: "Sorteo", ejemplo: '"A" o "B", equiprobable o con pesos' },
+  { tipo: "sortear", nombre: "Selección aleatoria", ejemplo: '"A" o "B", equiprobable o con pesos' },
   { tipo: "tiempo", nombre: "Tiempo desde una fecha", ejemplo: "Años cumplidos desde la fecha de nacimiento" },
   { tipo: "unir", nombre: "Unión de textos", ejemplo: '"Hola " y el nombre del encuestado' },
   { tipo: "tabla", nombre: "Dato de una tabla adjunta", ejemplo: "La sede del padrón, buscada por el DNI" },
@@ -146,7 +146,7 @@ export function faltantes(i: Intencion): string[] {
     case "sortear": {
       if (!i.azar) out.push("Falta el nombre del número al azar.");
       const llenos = i.valores.filter((x) => x.valor.trim());
-      if (llenos.length < 2) out.push("Un sorteo necesita al menos dos valores.");
+      if (llenos.length < 2) out.push("Una selección aleatoria necesita al menos dos valores.");
       const pesos = llenos.map((x) => x.peso.trim()).filter(Boolean);
       if (pesos.length && pesos.length !== llenos.length) out.push("O todos los valores llevan peso o ninguno.");
       if (pesos.length === llenos.length && pesos.length) {

@@ -10,6 +10,7 @@ import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
 import type { BuilderNode, BuilderStructure } from "../types";
 import { esDestinoDeFiltro, esPreguntaDeSeleccion, mapaPorNombre, opcionesDe, tituloDePregunta, type Entrada, type Respuesta, type TipoFiltro } from "./modeloFiltros";
 import type { AsignacionOpcion } from "./porOpcion";
+import type { FormaIntento } from "./escrituraFiltros";
 import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
 
 export type PreguntaDestino = PreguntaElegible & { fila: number; lista: string; tipoFiltro: TipoFiltro | null };
@@ -37,6 +38,8 @@ export function esRespuestaNumerica(n: BuilderNode, porNombre: ReadonlyMap<strin
   if (!calculo || FUNCION_DE_TEXTO.test(calculo)) return false;
   const literal = LITERAL.exec(calculo);
   if (literal) return /^-?\d+(\.\d+)?$/.test(literal[2]!.trim());
+  // `if(${n} < 3, 'pequeno', …)` da texto aunque compare números (hallazgo 15, tamano_hogar).
+  if (resultadoDeTexto(calculo)) return false;
   const ref = REF.exec(calculo);
   if (ref) {
     const otra = porNombre.get(ref[1]!);
@@ -45,6 +48,45 @@ export function esRespuestaNumerica(n: BuilderNode, porNombre: ReadonlyMap<strin
     return esRespuestaNumerica(otra, porNombre, vistos);
   }
   return true;
+}
+
+/** Parte `texto` por las comas de primer nivel (fuera de paréntesis y comillas). */
+function argumentos(texto: string): string[] {
+  const out: string[] = [];
+  let nivel = 0;
+  let comilla: string | null = null;
+  let actual = "";
+  for (const c of texto) {
+    if (comilla) {
+      if (c === comilla) comilla = null;
+    } else if (c === "'" || c === '"') comilla = c;
+    else if (c === "(") nivel += 1;
+    else if (c === ")") nivel -= 1;
+    else if (c === "," && nivel === 0) {
+      out.push(actual.trim());
+      actual = "";
+      continue;
+    }
+    actual += c;
+  }
+  out.push(actual.trim());
+  return out;
+}
+
+/** ¿Algún resultado posible del cálculo es un texto entre comillas que no es un número? Mira las ramas de `if()`,
+ *  anidadas o no; la condición del `if` puede comparar con textos (`${a} = 'si'`) sin que el resultado lo sea. */
+export function resultadoDeTexto(calculo: string): boolean {
+  const c = calculo.trim();
+  const literal = LITERAL.exec(c);
+  if (literal) return !/^-?\d+(\.\d+)?$/.test(literal[2]!.trim());
+  const si = /^if\s*\(/i.exec(c);
+  if (!si || !c.endsWith(")")) return false;
+  const dentro = c.slice(si[0].length, -1);
+  // `if(a, 1, 2) + if(b, 3, 4)` no es un solo if: sus paréntesis no cierran al final.
+  const partes = argumentos(dentro);
+  if (partes.length !== 3) return false;
+  const [, entonces = "", sino = ""] = partes;
+  return resultadoDeTexto(entonces) || resultadoDeTexto(sino);
 }
 
 /** Columnas de choices que no guardan un número de la opción: la identifican, la rotulan o adjuntan medios. */
@@ -117,13 +159,49 @@ export function preguntasHabilitadoras(
 
 /**
  * La condición con que arranca una opción que deja de mostrarse siempre: la pregunta que más usan las demás opciones
- * (o la primera que hay) y su primera respuesta. null si no hay ninguna pregunta que pueda habilitarla.
+ * o, si ninguna tiene condición, la pregunta de selección más cercana antes de la filtrada (la última de las
+ * candidatas, que van en el orden del formulario). Hallazgo 17 (2026-12-08): proponía la primera pregunta del
+ * formulario con su primera respuesta ("Departamento es Amazonas" para los servicios de la vivienda). Sin
+ * `preelegir`, la respuesta queda por elegir; la zona del detalle, que escribe al instante, preelige la primera para
+ * que el filtro siga dependiendo de una respuesta. null si no hay ninguna pregunta que pueda habilitarla.
  */
-export function condicionPorDefecto(asignaciones: Readonly<Record<string, AsignacionOpcion>>, preguntas: readonly PreguntaHabilitadora[]): AsignacionOpcion | null {
+export function condicionPorDefecto(
+  asignaciones: Readonly<Record<string, AsignacionOpcion>>,
+  preguntas: readonly PreguntaHabilitadora[],
+  { preelegir = false }: { preelegir?: boolean } = {},
+): AsignacionOpcion | null {
   const usos = new Map<string, number>();
   for (const a of Object.values(asignaciones)) if (a.pregunta) usos.set(a.pregunta, (usos.get(a.pregunta) ?? 0) + 1);
   const masUsada = [...usos.entries()].sort((x, y) => y[1] - x[1]).map(([q]) => preguntas.find((p) => p.name === q)).find(Boolean);
-  const p = masUsada ?? preguntas[0];
-  const primera = p?.respuestas[0];
-  return p && primera ? { pregunta: p.name, valores: [primera.codigo] } : null;
+  const p = masUsada ?? preguntas[preguntas.length - 1];
+  if (!p) return null;
+  const primera = p.respuestas[0];
+  if (preelegir) return primera ? { pregunta: p.name, valores: [primera.codigo] } : null;
+  return { pregunta: p.name, valores: [] };
+}
+
+/**
+ * Formas que no se pueden armar para esta pregunta, con su motivo (hallazgo 16, 2026-12-08: "Marcadas en otra
+ * pregunta" se elegía en el paso 2 y el paso 3 decía que no había con qué armarla). La forma actual del filtro nunca
+ * se deshabilita: se puede editar aunque haya perdido a su pregunta. Sin `numericas` no se juzga la comparación.
+ */
+export function formasNoDisponibles(
+  { candidatas, numericas, lista }: { candidatas: readonly PreguntaElegible[]; numericas?: readonly PreguntaElegible[]; lista?: string },
+  actual?: FormaIntento | null,
+): Partial<Record<FormaIntento, string>> {
+  const out: Partial<Record<FormaIntento, string>> = {};
+  const sinSeleccion = "No hay preguntas de selección antes de esta.";
+  if (!candidatas.length) {
+    out.cascada = sinSeleccion;
+    out.empieza = sinSeleccion;
+    out.opcion = sinSeleccion;
+  }
+  if (!candidatasDeLaLista(candidatas, lista).length) {
+    const motivo = candidatas.length && lista ? `No hay preguntas antes de esta con la lista ${lista}.` : sinSeleccion;
+    out.marcado = motivo;
+    out.noMarcado = motivo;
+  }
+  if (numericas && !numericas.length) out.comparacion = "No hay preguntas numéricas antes de esta.";
+  if (actual) delete out[actual];
+  return out;
 }

@@ -158,7 +158,7 @@ export function TablaHoja(props: TablaHojaProps) {
           {columnas.map((col, i) => {
             const help = COLUMN_HELP[col];
             return (
-              <th key={col} title={help ? `${help.label} — ${help.detail}` : col} {...fija(i, fijas)}>
+              <th key={col} title={help ? `${help.label}: ${help.detail}` : col} {...fija(i, fijas)}>
                 <ColumnHeader columnName={col} onQuitar={columnaProtegida(hojaClave, col) ? undefined : () => props.onDeleteColumn(col)} />
               </th>
             );

@@ -82,7 +82,7 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
       // Apagar "Siempre" pone la opción con una condición, nunca la deja suelta: el filtro sigue dependiendo de las
       // respuestas (H3). Sin preguntas que puedan habilitarla, deja de mostrarse.
       const fija = siempreDe(codigo);
-      const condicion = fija ? condicionPorDefecto(asign, habilitadoras) : null;
+      const condicion = fija ? condicionPorDefecto(asign, habilitadoras, { preelegir: true }) : null;
       aplicarAsign({ ...asign, [codigo]: fija ? condicion ?? { pregunta: "", valores: [], oculta: true } : { pregunta: "", valores: [] } });
     } else if (a.cascada) {
       escribir(alternarFijaCascada(workbook, a.fila, a.cascada, codigo));

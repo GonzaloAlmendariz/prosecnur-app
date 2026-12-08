@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { stripMarkdown } from "../helpers/markdown";
 import type { Pieza } from "../reglas/piezas";
-import { MAX_ETIQUETA_CITADA, espacioAntes, etiquetaPlana, type EtiquetaDe } from "./variablesLegibles";
+import { MAX_ETIQUETA_CITADA, citaDeEtiqueta, espacioAntes, etiquetaPlana, type EtiquetaDe } from "./variablesLegibles";
 
 // La lectura de una regla en las pestañas: cada pregunta u opción por su etiqueta y, sin ella, por su código.
 // El espacio entre piezas se decide aquí para no dejar «es 1 , vale» ni «( algo».
 
 export function VariableLegible({ etiqueta, codigo, etiquetaDe }: { etiqueta: string; codigo: string; etiquetaDe?: EtiquetaDe }) {
   const plana = etiquetaPlana(etiqueta, etiquetaDe);
-  if (plana.length > MAX_ETIQUETA_CITADA) return <code className="xfp-var is-codigo" title={plana}>{codigo}</code>;
+  if (plana.length > MAX_ETIQUETA_CITADA) return <span className="xfp-var" title={`${codigo}: ${plana}`}>{citaDeEtiqueta(plana)}</span>;
   return plana ? <span className="xfp-var" title={codigo}>{plana}</span> : <code className="xfp-var is-codigo">{codigo}</code>;
 }
 

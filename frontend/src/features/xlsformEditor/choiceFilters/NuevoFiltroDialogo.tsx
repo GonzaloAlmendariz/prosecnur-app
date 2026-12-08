@@ -9,7 +9,7 @@ import { escribirIntento, intentoCompleto, type FormaIntento, type Intento } fro
 import { codigosDeRespuestas } from "./cascada";
 import { ConfigIntento, INTENCIONES, TarjetasIntencion, intentoInicial } from "./IntencionFiltro";
 import { NOMBRE_TIPO } from "./modeloFiltros";
-import type { PreguntaDestino } from "./candidatasFiltro";
+import { formasNoDisponibles, type PreguntaDestino } from "./candidatasFiltro";
 import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPreguntaFiltro";
 import { PulsoButton } from "../../../components/PulsoButton";
 
@@ -95,7 +95,8 @@ export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidat
           {paso === 2 && destino ? (
             <>
               <p className="xcf-nota">Filtro para <code>{destino.name}</code> {destino.titulo}</p>
-              <TarjetasIntencion valor={forma} onCambio={elegirForma} columnas={2} />
+              <TarjetasIntencion valor={forma} onCambio={elegirForma} columnas={2}
+                noDisponibles={formasNoDisponibles({ candidatas: candidatasDe(destino.name), numericas: numericasDe?.(destino.name), lista: destino.lista })} />
             </>
           ) : null}
           {paso === 3 && destino && intento ? (

@@ -218,7 +218,11 @@ export function leerComparacion(expresion: string): { columna: string; operador:
 /** ¿Tiene el intento lo mínimo para escribirse? */
 export function intentoCompleto(i: Intento): boolean {
   if (i.forma === "cascada") return !!i.madre && /^[A-Za-z_][\w.-]*$/.test(i.columna);
-  if (i.forma === "opcion") return Object.values(i.asignaciones).some((a) => !!a.pregunta && a.valores.length > 0);
+  if (i.forma === "opcion") {
+    // Una opción con pregunta y sin respuesta elegida todavía no se puede escribir: quedaría oculta sin decirlo.
+    const todas = Object.values(i.asignaciones);
+    return todas.some((a) => !!a.pregunta && a.valores.length > 0) && !todas.some((a) => !!a.pregunta && a.valores.length === 0);
+  }
   if (i.forma === "fijo") return /^[A-Za-z_][\w.-]*$/.test(i.columna) && i.columna !== "name" && !!i.valor.trim();
   if (i.forma === "marcado" || i.forma === "noMarcado" || i.forma === "empieza") return !!i.madre;
   if (i.forma === "comparacion") return /^[A-Za-z_][\w.-]*$/.test(i.columna) && i.columna !== "name" && !!i.pregunta;

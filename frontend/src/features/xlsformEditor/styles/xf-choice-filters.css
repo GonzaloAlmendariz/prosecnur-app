@@ -486,3 +486,39 @@
   .xcf *,
   .xcf-dialogo-kit * { transition: none !important; animation: none !important; }
 }
+
+/* Hallazgo 15: "es menor o igual que" se cortaba en un campo de 140 px. */
+.xcf-config.is-fila .xcf-campo.is-operador { flex: 0 1 220px; min-width: 200px; }
+
+/* Hallazgo 16: una forma que no se puede armar se ve, deshabilitada, con su causa en lugar del ejemplo. */
+.xcf-intencion.is-no-disponible { cursor: not-allowed; background: var(--pulso-surface-2); border-style: dashed; }
+.xcf-intencion.is-no-disponible:hover { border-color: var(--pulso-border); }
+.xcf-intencion.is-no-disponible b,
+.xcf-intencion.is-no-disponible > span:not(.xcf-intencion__motivo) { color: var(--pulso-text-faint); }
+.xcf-intencion .xcf-intencion__motivo { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+
+/* Hallazgo 17: el selector de pregunta y el de respuesta heredaban el ancho completo y la letra de .xcf-input (que va
+ * después en esta hoja); la respuesta elegida quedaba flotando sobre "Agregar respuesta" y el "es" desalineado. Una
+ * sola fila que se parte entre controles, todos al mismo alto y centrados. */
+.xcf-cond-op { align-items: center; row-gap: 6px; }
+.xcf-cond-op .xcf-input.xcf-cond-op__pregunta,
+.xcf-cond-op .xcf-input.xcf-cond-op__mas {
+  width: auto;
+  max-width: 240px;
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: var(--pulso-type-body-size);
+}
+.xcf-cond-op__es { line-height: 28px; }
+.xcf-cond-op__resps { min-height: 28px; }
+.xcf-cond-op__falta { font-size: var(--pulso-type-caption-size); color: var(--pulso-warn-fg); }
+
+/* Hallazgo 18 (2026-12-08): en "Todas a la vez" la matriz tenía su propio scroll vertical dentro del detalle, que
+ * también scrolleaba, y su barra horizontal quedaba fuera de pantalla. Ahora la matriz ocupa el alto que le queda
+ * al detalle y es la única dueña del scroll vertical, con la cabecera de columnas fija. Solo si el alto no alcanza
+ * para un mínimo legible el detalle se desplaza lo justo para mostrarla entera. */
+.xcf-detalle:has(.xfz-zona__cuerpo.is-matriz) { padding-bottom: 16px; }
+.xcf-detalle:has(.xfz-zona__cuerpo.is-matriz) > .xfz-zona { flex: 1 1 0; min-height: 320px; }
+.xfz-zona__cuerpo.is-matriz { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.xfz-zona__cuerpo.is-matriz > .xcf-matriz { flex: 1 1 0; min-height: 0; }
+.xfz-zona__cuerpo.is-matriz .xcf-matriz__marco { flex: 1 1 0; min-height: 160px; max-height: none; }

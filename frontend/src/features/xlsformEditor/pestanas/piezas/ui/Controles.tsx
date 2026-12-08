@@ -107,21 +107,22 @@ export function Cifra({ ruta, valor, etiqueta, min = -1e9, max = 1e9 }: PropsCif
   );
 }
 
-/** Escala de la barra: el próximo número redondo por encima de 1.25 veces el máximo. */
-export const escalaDe = (hi: number): number => {
-  const t = Math.max(10, hi * 1.25);
-  const p = 10 ** Math.floor(Math.log10(t));
-  return Math.ceil(t / p) * p;
-};
-
 /**
- * Extremos de la barra para un intervalo: desde 0 si el mínimo no es negativo; con un mínimo negativo la barra baja
- * con la misma regla, para que -90 a 90 quede centrado en el cero y nada salga de la pista.
+ * Extremos de la barra para un intervalo: desde 0 si el mínimo no es negativo, y hasta el máximo más un margen de 15 %
+ * del ancho del intervalo (al menos 1). Así las manijas quedan cerca de los extremos y se leen como los dos números
+ * de la frase (hallazgo 35, 2026-12-08: "entre 1 y 20" dejaba la manija derecha al 67 % de una pista de 0 a 30, sin
+ * escala a la vista). Con un mínimo negativo y un máximo positivo la barra es simétrica, para que el cero quede al
+ * centro. Durante un arrastre la escala queda fija; al soltar se recalcula y deja lugar para seguir.
  */
 export function escalaRango(lo: number, hi: number): { min: number; max: number } {
-  const min = Math.min(lo, hi) < 0 ? -escalaDe(-Math.min(lo, hi)) : 0;
-  const max = Math.max(lo, hi) > 0 || min === 0 ? escalaDe(Math.max(lo, hi, 0)) : 0;
-  return { min, max };
+  const a = Math.min(lo, hi);
+  const b = Math.max(lo, hi);
+  const margen = Math.max(1, Math.round((b - a) * 0.15));
+  if (a < 0 && b > 0) {
+    const lado = Math.max(-a, b) + margen;
+    return { min: -lado, max: lado };
+  }
+  return { min: a >= 0 ? 0 : a - margen, max: b + margen };
 }
 
 /** Posición de un valor en la barra, en porcentaje y siempre dentro de ella. */
