@@ -374,13 +374,18 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
     return {
       estado: estado.stale ? "Desactualizada" : "Muestra recibida",
       tono: estado.stale ? "aviso" : "activo",
-      avance: asignadasTerritorial !== null && estado.titulares > 0
+      avance: estado.kind !== "cuotas" && asignadasTerritorial !== null && estado.titulares > 0
         ? { actual: Math.min(asignadasTerritorial, estado.titulares), total: estado.titulares, rotulo: estado.titulares === 1 ? "titular con encuestador" : "titulares con encuestador" }
         : null,
-      cifras: [
-        { valor: estado.titulares, rotulo: "titulares" },
-        { valor: estado.reemplazos, rotulo: "reemplazos" },
-      ],
+      // Por cuotas no hay titulares ni reemplazos: la tarjeta decía "0 titulares, 0 reemplazos" (checklist 12-08).
+      // Solo las entrevistas: el `zonas` del envío cuenta también las zonas sin cuota (7 contra las 4 con hoja de
+      // conteo en Revisión), y dos superficies no dan dos números con la misma palabra.
+      cifras: estado.kind === "cuotas"
+        ? [{ valor: estado.entrevistas ?? 0, rotulo: "entrevistas" }]
+        : [
+            { valor: estado.titulares, rotulo: "titulares" },
+            { valor: estado.reemplazos, rotulo: "reemplazos" },
+          ],
       envios: [],
       hechos: [
         `${ROTULO_DE_FASE[estado.fase]}, enviada el ${cuando}`,
