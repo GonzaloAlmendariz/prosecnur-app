@@ -194,34 +194,35 @@
   color: var(--pulso-text-soft); font-size: var(--pulso-type-kpi-size); line-height: 1;
 }
 
-.aulas-reemplazo-solapas { display: flex; gap: 4px; border-bottom: 1px solid var(--pulso-border); }
-/* Las solapas ceden antes que salirse.
- *
- * Aunque la ventana ya da el ancho, un rotulo mas largo —o una facultad con
- * nombre kilometrico en otro estudio— volveria a desbordar. `min-width: 0` deja
- * que el texto se recorte con puntos suspensivos; el CONTADOR nunca se recorta,
- * porque es el dato por el que se mira la solapa.
+/* Solapas de Reemplazos: la activa es la pastilla blanca sobre el carril gris,
+ * como el segmentado del resto de la app; sin línea de acento abajo. El
+ * indicador es el compartido de GlidingTabList, ajustado con sus variables.
+ */
+.aulas-reemplazo-solapas.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
+  --pulso-gliding-active-color: var(--pulso-text);
+  display: flex; justify-self: start; width: fit-content; max-width: 100%; gap: 2px; padding: 2px;
+  border-radius: 9px; background: var(--pulso-surface-3);
+}
+/* Las solapas ceden antes que salirse: `min-width: 0` deja que el texto se
+ * recorte con puntos suspensivos; el contador nunca se recorta, porque es el
+ * dato por el que se mira la solapa.
  */
 .aulas-reemplazo-solapas { min-width: 0; }
 
 .aulas-reemplazo-solapa {
   display: flex; align-items: center; gap: 5px;
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  padding: 6px 9px; border: 0; border-bottom: 2px solid transparent;
+  padding: 5px 10px; border: 1px solid transparent; border-radius: 7px;
   background: none; cursor: pointer;
   color: var(--pulso-text-soft); font-size: var(--aulas-min);
   font-weight: var(--pulso-weight-medium);
 }
-.aulas-reemplazo-solapa.es-activa { color: var(--pulso-text); border-bottom-color: var(--pulso-module-monitoreo, var(--pulso-text)); }
-/* El subrayado de la solapa activa es el indicador del kit: se desliza de una solapa a otra. */
-.aulas-reemplazo-solapas.pulso-gliding-tab-list { --pulso-gliding-active-color: var(--pulso-text); }
-.aulas-reemplazo-solapas .aulas-reemplazo-subrayado {
-  border: 0;
-  background: transparent;
-  box-shadow: inset 0 -2px 0 var(--pulso-module-monitoreo, var(--pulso-text));
-}
+.aulas-reemplazo-solapa.es-activa { color: var(--pulso-text); background: var(--pulso-surface); border-color: var(--pulso-border); box-shadow: var(--pulso-shadow-low); }
 .aulas-reemplazo-solapas.pulso-gliding-tab-list:has(.aulas-reemplazo-subrayado.is-visible) .aulas-reemplazo-solapa.es-activa {
-  border-bottom-color: transparent;
+  background: none; border-color: transparent; box-shadow: none;
 }
 .aulas-reemplazo-cuenta {
   flex: 0 0 auto;
