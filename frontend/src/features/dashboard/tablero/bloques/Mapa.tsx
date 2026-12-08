@@ -188,7 +188,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   const H = altoDelLienzo(caja.w, caja.h);
   const unidad = caja.w > 0 ? W / caja.w : 1;
   const franja = FRANJA_PX * unidad;
-  const vista = useMemo(() => vistaDelEstudio(geo, new Set(porUbigeo.keys()), 0.04) ?? cajaDeAnillos(geo.areas.flatMap((a) => a.anillos)) ?? ([-1, -1, 1, 1] as const), [geo, porUbigeo]);
+  const vista = useMemo(() => vistaDelEstudio(geo, new Set(porUbigeo.keys()), 0.06) ?? cajaDeAnillos(geo.areas.flatMap((a) => a.anillos)) ?? ([-1, -1, 1, 1] as const), [geo, porUbigeo]);
   // Encuadre a las áreas del estudio con margen, en el lienzo sin la franja de abajo y sin el lado que pidió el recuadro.
   const abiertoU = abierto ? abierto.px * unidad : 0;
   const p = useMemo(() => corrida(proyectar(vista, Math.max(1, W - abiertoU), Math.max(1, H - franja)), abierto?.lado === "izquierda" ? abiertoU : 0), [vista, H, franja, abiertoU, abierto?.lado]);
@@ -683,9 +683,11 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
                 <rect width="6" height="6" className="tb-mapa-trama-fondo" />
                 <line x1="0" y1="0" x2="0" y2="6" className="tb-mapa-trama-raya" />
               </pattern>
-              {/* Contexto desvanecido hacia el borde (prototipo, `tb-desv`): las áreas de alrededor ubican sin competir. */}
-              <radialGradient id={`${idDesvanecido}-g`} cx="50%" cy="50%" r="62%">
-                <stop offset="50%" stopOpacity="1" />
+              {/* Contexto desvanecido hacia el borde (prototipo, `tb-desv`): las áreas de alrededor ubican sin competir. La
+                  elipse llega a cero justo en el borde del lienzo: con un radio mayor el contexto seguía a la vista en el
+                  borde y el país se veía cortado en seco contra la leyenda (2026-12-08). */}
+              <radialGradient id={`${idDesvanecido}-g`} cx="50%" cy="50%" r="50%">
+                <stop offset="62%" stopOpacity="1" />
                 <stop offset="100%" stopOpacity="0" />
               </radialGradient>
               <mask id={idDesvanecido} className="tb-mapa-desvanecido" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>

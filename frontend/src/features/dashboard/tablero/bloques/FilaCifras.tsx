@@ -50,19 +50,31 @@ export function rotuloDeItem(
   return opcion ? conSuOpcion(pregunta, opcion) : pregunta;
 }
 
-type CifraDeFilaProps = { bloque: Bloque; item: ItemDeCifra; parte: ParteDeResultado | undefined; contexto: ContextoDeBloque; formato: FormatoDeBloque };
+type CifraDeFilaProps = {
+  bloque: Bloque;
+  item: ItemDeCifra;
+  parte: ParteDeResultado | undefined;
+  contexto: ContextoDeBloque;
+  formato: FormatoDeBloque;
+  /** La causa del motor si esta cifra no se pudo calcular y las demás sí (`partes_sin_calcular`), con su pregunta. */
+  sinCalcular?: { causa: string; etiqueta?: string } | undefined;
+};
 
-function CifraDeFila({ bloque, item, parte, contexto, formato }: CifraDeFilaProps) {
+function CifraDeFila({ bloque, item, parte, contexto, formato, sinCalcular }: CifraDeFilaProps) {
   const r = parte?.resultado;
-  const rotulo = rotuloDeItem(bloque, item, r ?? null, contexto.rotulos, undefined, parte);
+  const causa = sinCalcular?.causa;
+  const rotulo = rotuloDeItem(bloque, item, r ?? null, contexto.rotulos, undefined, parte ?? (sinCalcular?.etiqueta ? { etiqueta: sinCalcular.etiqueta } : null));
   if (!r) {
+    // Una cifra que el motor no calcula dice su causa donde iría el número; las demás de la fila se dibujan.
     return (
-      <div className="tb-cifra" data-estado="sin" data-qa-geometry-member>
-        <span className="tb-cifra-num is-sin">
-          <GuionSinCifra />
-        </span>
-        <span className="tb-cifra-rot">{rotulo}</span>
-        <span className="tb-cifra-causa">El resultado no trae esta cifra.</span>
+      <div className="tb-cifra" data-estado={causa ? "error" : "sin"} data-qa-geometry-member>
+        {causa ? null : (
+          <span className="tb-cifra-num is-sin">
+            <GuionSinCifra />
+          </span>
+        )}
+        <span className="tb-cifra-rot" title={rotulo}>{rotulo}</span>
+        <span className="tb-cifra-causa">{causa ?? "El resultado no trae esta cifra."}</span>
       </div>
     );
   }
@@ -96,6 +108,18 @@ function avisosDePartes(carga: BloqueProps["carga"]) {
 }
 
 /**
+ * En una celda baja la fila no cabe con rótulos de dos líneas: el cuerpo se desplazaba y la base de cada cifra quedaba
+ * bajo un borde desvanecido. Si no cabe, el rótulo va en una línea (entero en `title`) y la causa de una cifra sin
+ * calcular en dos (`data-apretada`, `bloques.css`). Se mide sin la marca para no quedarse en ella cuando la celda crece.
+ */
+function apretarSiNoCabe(fila: HTMLElement) {
+  const cuerpo = fila.closest<HTMLElement>(".tb-bloque-cuerpo");
+  if (!cuerpo || cuerpo.clientHeight <= 0) return;
+  fila.removeAttribute("data-apretada");
+  if (cuerpo.scrollHeight > cuerpo.clientHeight + 1) fila.dataset.apretada = "si";
+}
+
+/**
  * Columnas de la fila (`columnasDeLaFila`): todas en una fila si caben, si no filas parejas. Mide el ancho de la fila
  * al montar y cuando cambia; sin medida (antes del primer pintado), la rejilla reparte como siempre.
  */
@@ -108,6 +132,7 @@ function useColumnasParejas(n: number) {
     const medir = () => {
       const w = el.clientWidth;
       setColumnas(w > 0 ? columnasDeLaFila(n, cifrasQueCaben(w)) : null);
+      apretarSiNoCabe(el);
     };
     medir();
     if (typeof ResizeObserver === "undefined") return undefined;
@@ -135,7 +160,7 @@ export function FilaCifras({ bloque, carga, contexto }: BloqueProps) {
         return (
           <div ref={fila} className="tb-cifras" data-qa-geometry-group={`cifras-${bloque.id}`} data-qa-geometry-contract="equal" style={{ ["--tb-n" as string]: items.length, ...(columnas !== null ? { ["--tb-cols" as string]: String(columnas) } : {}) }}>
             {items.map((it) => (
-              <CifraDeFila key={it.id} bloque={bloque} item={it} parte={porClave.get(it.id)} contexto={contexto} formato={formato} />
+              <CifraDeFila key={it.id} bloque={bloque} item={it} parte={porClave.get(it.id)} contexto={contexto} formato={formato} sinCalcular={r.partes_sin_calcular?.[it.id]} />
             ))}
           </div>
         );

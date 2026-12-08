@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enunciadoComun, esEnunciado, rotuloCorto, rotuloCortoEntero, rotuloDePregunta, rotulosQueDistinguen, rotulosSinRepetir, titularDeEnunciado, tituloDePregunta, tituloDeVariasPreguntas } from "./rotulos";
+import { enunciadoComun, partesQueDistinguen, esEnunciado, rotuloCorto, rotuloCortoEntero, rotuloDePregunta, rotulosQueDistinguen, rotulosSinRepetir, titularDeEnunciado, tituloDePregunta, tituloDeVariasPreguntas } from "./rotulos";
 
 describe("rótulo corto de una pregunta", () => {
   it("enunciados reales de acnur_acg y acrconta", () => {
@@ -168,5 +168,13 @@ describe("título de partida de un bloque de varias preguntas (D5)", () => {
     expect(tituloDeVariasPreguntas([p("Nivel de confianza en la policía", "x"), p("Nivel de confianza en el municipio", "y")])).toBe("Nivel de confianza");
     expect(tituloDeVariasPreguntas([p("Confío", "x"), p("Los cargos", "y")])).toBeNull();
     expect(tituloDeVariasPreguntas([p("Sola", "x")])).toBeNull();
+  });
+});
+
+describe("la parte que distingue a cada pregunta de una batería", () => {
+  it("con partes de una y de dos palabras tras los dos puntos, todas pierden el tronco común", () => {
+    const nombres = ["Estados financieros", "Tributación", "Auditoría", "Finanzas", "Visión empresarial", "Costos y presupuestos"];
+    const entradas = nombres.map((x, i) => ({ clave: `c${i}`, enunciado: `La formación desarrolla la competencia: ${x}.` }));
+    expect([...(partesQueDistinguen(entradas) ?? new Map()).values()]).toEqual(nombres);
   });
 });

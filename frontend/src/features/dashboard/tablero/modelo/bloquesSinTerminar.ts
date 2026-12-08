@@ -15,8 +15,11 @@ export type BloqueSinTerminar = { id: string; titulo: string; pagina: string; fa
 
 /** Tipos que comparan por un segmento o un eje (`consulta.cruce`). */
 const CON_SEGMENTO: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["cruce", "mapa_calor", "dispersion", "lineas"]);
-/** Tipos que necesitan saber qué cifra comparan: una opción, una agrupación o el promedio. */
-const CON_CIFRA_ELEGIDA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["radar", "lineas", "dispersion", "mapa_calor", "mapa_resultado"]);
+/**
+ * Tipos que necesitan saber qué cifra comparan: una opción, una agrupación o el promedio. Radar, Líneas y Mapa de
+ * calor no: sin elegir parten de la suma favorable o de la primera opción (`bloques/cifraDePartida.ts`).
+ */
+const CON_CIFRA_ELEGIDA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["dispersion", "mapa_resultado"]);
 
 const texto = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
 
@@ -44,6 +47,27 @@ export function loQueFalta(bloque: Bloque): string | null {
   if (CON_SEGMENTO.has(bloque.tipo) && !c.cruce) return bloque.tipo === "lineas" ? "Sin eje" : "Sin segmento";
   if (CON_CIFRA_ELEGIDA.has(bloque.tipo) && !cifraElegida(bloque)) return "Sin cifra elegida";
   return null;
+}
+
+/** Lo que dice la lista de un bloque que el motor no puede calcular con lo declarado (`errores_por_bloque`). */
+export const FALTA_SIN_CALCULAR = "No se calcula";
+
+/**
+ * La lista con los bloques que el motor no pudo calcular (`errores`, por id, de un pedido con `errores_por_bloque`):
+ * el lector los vería con la causa en lugar de sus cifras. Un bloque que ya falta por el documento no se repite; un id
+ * que el tablero ya no tiene se ignora. Van en el orden de las páginas, después de los que falta armar.
+ */
+export function conBloquesSinCalcular(
+  lista: readonly BloqueSinTerminar[],
+  tablero: Tablero,
+  errores: Readonly<Record<string, unknown>>,
+  titulo: (bloque: Bloque, pagina: Pagina) => string,
+): BloqueSinTerminar[] {
+  const ya = new Set(lista.map((b) => b.id));
+  const extra = tablero.paginas.flatMap((pagina) =>
+    pagina.bloques.flatMap((b) => (b.id in errores && !ya.has(b.id) ? [{ id: b.id, titulo: titulo(b, pagina), pagina: pagina.nombre, falta: FALTA_SIN_CALCULAR }] : [])),
+  );
+  return extra.length ? [...lista, ...extra] : [...lista];
 }
 
 /** Título acortado entre palabras, para una lista: "Las personas refugiadas suelen huir…". */

@@ -25,7 +25,8 @@ import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { porcentajeDeCelda as porcentajePublicado } from "./valorDeCelda";
 import { colorDeOpcion, conColoresElegidos } from "./colorDeOpcion";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 
 /** Muestra del color de la opción, cuando el analista eligió colores para su lista: la tabla sirve de leyenda. */
 function Muestra({ contexto, variable, codigo }: { contexto: ContextoDeBloque; variable: string | null; codigo: string | null }) {
@@ -48,6 +49,9 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable, orden }: { r: Re
   const { opciones, resumen } = filasConGrupos(r);
   const filas = [...ordenarCeldas(opciones, orden, situacionDelResultado(r) === "conteos"), ...resumen];
   const conCasos = filas.some((c) => c.n !== null);
+  // En una celda de filas fijas, las filas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  const lista = useRef<HTMLTableSectionElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
     // Filas del cuerpo más la cabecera y la base: con ellas la hoja reparte el alto de la caja hasta un tope por fila.
     <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras" style={{ "--tb-filas": filas.length + (r.base !== null ? 2 : 1) } as CSSProperties}>
@@ -59,7 +63,7 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable, orden }: { r: Re
             <th scope="col" className="is-num">Porcentaje</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={lista}>
           {filas.map((c, i) => (
             <tr
               key={`${c.codigo ?? "x"}-${i}`}
@@ -99,6 +103,9 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
       if (!columnas.some((x) => x.codigo === c.codigo && x.etiqueta === c.etiqueta)) columnas.push({ codigo: c.codigo, etiqueta: c.etiqueta || "Sin rótulo" });
     }
   }
+  // En una celda de filas fijas, las preguntas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  const lista = useRef<HTMLTableSectionElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
     <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras" style={{ "--tb-filas": partes.length + 1 } as CSSProperties}>
       <table className="tb-tabla">
@@ -114,7 +121,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={lista}>
           {partes.map((p) => {
             const r = p.resultado;
             const sin = situacionDelResultado(r) === "sin_cifra";

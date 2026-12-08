@@ -148,12 +148,50 @@ export function cortesNaturales(x: readonly number[], w: readonly number[], k: n
   return inicios;
 }
 
+/** Cuántas clases admite un mapa con `n` cifras: una por cada dos áreas, como mucho (con 4 áreas, 2 clases). */
+export const clasesPorAreas = (n: number): number => Math.max(1, Math.ceil(n / 2));
+
+/** Paso del rótulo de una cifra: un decimal del porcentaje (0.001 en proporción) o dos del promedio. */
+const PASO: Readonly<Record<EscalaDeClases, number>> = { porcentaje: 0.001, promedio: 0.01 };
+
+/** Cómo se rotulan las clases de una cifra: en porcentaje (con un decimal) o en promedio (con dos). */
+export type EscalaDeClases = "porcentaje" | "promedio";
+
+const alPaso = (x: number, paso: number) => Math.round(x / paso) * paso;
+
+/**
+ * Clases de una cifra como rangos legibles que se tocan (pedido del 2026-12-08, sobre la revisión M11): "1.0 % a 3.1 %",
+ * "3.2 % a 6.0 %", "6.1 % a 8.8 %", con un decimal en porcentaje y dos en promedio. Cada clase empieza un paso después
+ * del tope redondeado de la anterior, así ninguna se rotula con una sola cifra suelta salvo la primera, y ninguna cifra
+ * cambia de clase (la decide su tope sin redondear, `claseDe`). Dos clases cuyos topes se escriben igual ("40.9 %" y
+ * "40.9 %") se juntan en una: no hace falta un tercer decimal para distinguirlas. Los tonos se reparten de nuevo.
+ */
+export function enRangosDeCifra(clases: readonly ClaseDelMapa[], escala: EscalaDeClases): ClaseDelMapa[] {
+  const paso = PASO[escala];
+  const ceros = clases.filter(esClaseCero);
+  const juntas: ClaseDelMapa[] = [];
+  for (const c of clases.filter((x) => !esClaseCero(x))) {
+    const previa = juntas[juntas.length - 1];
+    if (previa && alPaso(c.hasta, paso) <= alPaso(previa.hasta, paso)) juntas[juntas.length - 1] = { ...previa, hasta: c.hasta };
+    else juntas.push({ ...c });
+  }
+  const tonos = tonosDeClases(juntas.length);
+  const decimales = { porcentaje: DECIMALES_DE_PARTIDA.porcentaje, promedio: DECIMALES_DE_PARTIDA.promedio };
+  const rangos = juntas.map((c, i) => {
+    const desde = i > 0 ? alPaso(juntas[i - 1].hasta, paso) + paso : c.desde;
+    return { ...c, desde: Math.min(desde, c.hasta), tono: tonos[i], decimales };
+  });
+  return [...ceros.map((c) => ({ ...c, decimales })), ...rangos];
+}
+
 /**
  * Clases por cortes naturales: hasta `maximo` grupos de cifras parecidas, y un área que se despega va sola. Con menos
- * cifras distintas que clases, una clase por cifra. Cada clase dice la menor y la mayor cifra que reúne. Con `cero`,
- * los ceros van aparte, en la clase de tono 0 (el promedio no la lleva: un promedio de 0 es una cifra más).
+ * cifras distintas que clases, una clase por cifra, y nunca más de una clase por cada dos áreas (`clasesPorAreas`).
+ * Cada clase dice la menor y la mayor cifra que reúne; con `escala`, se rotulan como rangos que se tocan
+ * (`enRangosDeCifra`). Con `cero`, los ceros van aparte, en la clase de tono 0 (el promedio no la lleva: un promedio
+ * de 0 es una cifra más).
  */
-export function clasesDelMapa(valores: readonly number[], maximo = 5, cero = true): ClaseDelMapa[] {
+export function clasesDelMapa(valores: readonly number[], maximo = 5, cero = true, escala?: EscalaDeClases): ClaseDelMapa[] {
   const finitos = valores.filter((x) => Number.isFinite(x));
   const hayCero = cero && finitos.some((x) => x === 0);
   const v = (cero ? finitos.filter((x) => x !== 0) : finitos).slice().sort((a, b) => a - b);
@@ -168,13 +206,14 @@ export function clasesDelMapa(valores: readonly number[], maximo = 5, cero = tru
       pesos.push(1);
     }
   }
-  const k = Math.max(1, Math.min(maximo, distintos.length));
+  const k = Math.max(1, Math.min(maximo, distintos.length, clasesPorAreas(v.length)));
   const inicios = cortesNaturales(distintos, pesos, k);
   const tonos = tonosDeClases(inicios.length);
-  return conDecimales([
+  const naturales: ClaseDelMapa[] = [
     ...delCero,
     ...inicios.map((i, c) => ({ desde: distintos[i], hasta: distintos[(inicios[c + 1] ?? distintos.length) - 1], tono: tonos[c] })),
-  ]);
+  ];
+  return escala ? enRangosDeCifra(naturales, escala) : conDecimales(naturales);
 }
 
 /**

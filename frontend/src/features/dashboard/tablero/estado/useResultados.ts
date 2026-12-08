@@ -45,6 +45,7 @@ import { causaEnLlano, type CausaDeError } from "./causaDeError";
 import { calculaIgualSuelto, consultaSuelta, estable, firmaDeCalculo, parteDeBloque } from "./claveDeCifras";
 import { despegar, soltar, sumarse, vueloDe, type FinDeVuelo, type Vuelo } from "./pedidosEnVuelo";
 import { resolverConTope } from "./resolverConTope";
+import { cifrasQueFallan, filaSinLasQueFallan } from "./cifrasQueFallan";
 
 /** Quien resuelve un pedido. Con `signal` el pedido se cancela cuando ya nadie lo espera. */
 export type Resolver = (pedido: PedidoResolver, opciones?: { signal?: AbortSignal }) => Promise<RespuestaResolver>;
@@ -296,6 +297,53 @@ const SIN_FILTRO_POR_BLOQUE: Readonly<Record<string, FiltroActivo>> = {};
 const SIN_BASES: BasesDelPedido = {};
 const SIN_ERRORES: Record<string, CausaDeError> = {};
 
+type ParaReintentar = {
+  pagina: Pagina | null;
+  filtro: FiltroActivo;
+  territorio: Territorio | null;
+  filtroPorBloque: Readonly<Record<string, FiltroActivo>>;
+  documento: Tablero | null | undefined;
+  activa: string | null | undefined;
+};
+
+/**
+ * La fila de cifras `id` pedida sin las cifras a las que apunta `error`, con la causa de cada una en
+ * `partes_sin_calcular`. `null` si el bloque no es una fila, si la causa no apunta a una cifra o si tampoco así se
+ * calcula: entonces el bloque entero muestra la causa. Va como consulta suelta, con su base y con el fijo de su página.
+ */
+async function filaSinLaQueFalla(
+  id: string,
+  error: unknown,
+  pedir: (p: PedidoResolver) => Promise<RespuestaResolver>,
+  { pagina, filtro, territorio, filtroPorBloque, documento, activa }: ParaReintentar,
+  rotulo: (variable: string) => string,
+): Promise<Resultado | null> {
+  const bloque = pagina?.bloques.find((b) => b.id === id);
+  if (!pagina || !bloque) return null;
+  const fallan = cifrasQueFallan(bloque, error);
+  const reducida = filaSinLasQueFallan(bloque, fallan);
+  if (!reducida) return null;
+  const sola: Pagina = { ...pagina, bloques: [reducida] };
+  const pedido = pedidoDePagina(sola, null, { documento: documento ?? null, activa: activa ?? null });
+  if (!pedido.consultas[id]) return null;
+  const corte = cortesDePagina(sola, filtro, territorio, filtroPorBloque, new Set([id]))[id] ?? [];
+  try {
+    const { resultados } = await resolverConTope(pedir, { consultas: { [id]: pedido.consultas[id] }, ...(corte.length ? { corte } : {}) }, rotulo);
+    const r = resultados[id];
+    if (!r) return null;
+    const causa = causaEnLlano(error, rotulo).mensaje;
+    const sinCalcular = fallan.map((item) => {
+      const variable = bloque.consulta?.items.find((it) => it.id === item)?.variables[0] ?? "";
+      const etiqueta = variable ? rotulo(variable) : "";
+      return [item, etiqueta && etiqueta !== variable ? { causa, etiqueta } : { causa }] as const;
+    });
+    return { ...r, partes_sin_calcular: Object.fromEntries(sinCalcular) };
+  } catch {
+    // Sin las cifras que fallan tampoco se calcula: queda la causa del bloque entero.
+    return null;
+  }
+}
+
 /** La misma carga de antes si no cambió: un bloque con `memo` no se vuelve a dibujar por un cambio ajeno. */
 function mismaCarga(antes: CargaDeBloque | undefined, ahora: CargaDeBloque): CargaDeBloque {
   if (!antes || antes.estado !== ahora.estado) return ahora;
@@ -345,8 +393,21 @@ export function useResultados(
   }, [pedido, revision, cortes]);
   const vigentes = useRef({ pedido, cortes });
   vigentes.current = { pedido, cortes };
-  // Con algo fallido, cualquier cambio del documento lo vuelve a intentar, como antes de la clave por bloque.
-  const reintento = errores === SIN_ERRORES ? null : pedido;
+  // Lo que hace falta para volver a pedir una fila de cifras sin la cifra que falla (`cifrasQueFallan.ts`).
+  const paraReintentar = useRef({ pagina, filtro, territorio, filtroPorBloque, documento, activa });
+  paraReintentar.current = { pagina, filtro, territorio, filtroPorBloque, documento, activa };
+  // Con algo fallido, cualquier cambio del documento lo vuelve a intentar, como antes de la clave por bloque. El turno
+  // sube cuando cambia el pedido y había una causa a la vista, no cuando llega la causa: si llegar la causa contara como
+  // cambio, el efecto la borraría y volvería a pedir en bucle, y el bloque quedaría en la espera para siempre.
+  const [reintento, setReintento] = useState(0);
+  const hayErrores = useRef(false);
+  hayErrores.current = errores !== SIN_ERRORES;
+  const pedidoAnterior = useRef(pedido);
+  useEffect(() => {
+    if (pedidoAnterior.current === pedido) return;
+    pedidoAnterior.current = pedido;
+    if (hayErrores.current) setReintento((n) => n + 1);
+  }, [pedido]);
 
   useEffect(() => {
     // También sin pedido: volver a pedir lo que falló empieza sin la causa anterior.
@@ -379,7 +440,15 @@ export function useResultados(
       const clavePorId = Object.fromEntries(deFalta.map((id) => [id, claveDe(id)]));
       // Un E_TABLERO_CORTE no rompe la página: el bloque que pasa el tope va sin el segundo filtro (resolverConTope).
       vuelos.add(despegar(resolver, deFalta.map((id) => `${alPedir}|${clavePorId[id]}`), async (signal): Promise<FinDeVuelo> => {
-        const { resultados, errores: fallidos } = await resolverConTope((pedidoAlMotor) => resolver(pedidoAlMotor, { signal }), falta, (v) => rotuloRef.current(v));
+        const pedir = (pedidoAlMotor: PedidoResolver) => resolver(pedidoAlMotor, { signal });
+        const { resultados, errores: fallidos } = await resolverConTope(pedir, falta, (v) => rotuloRef.current(v));
+        // Una fila de cifras con una cifra que falla: las demás se piden sin ella y la que falla lleva su causa.
+        for (const [id, error] of Object.entries(fallidos)) {
+          const parcial = await filaSinLaQueFalla(id, error, pedir, paraReintentar.current, (v) => rotuloRef.current(v));
+          if (!parcial) continue;
+          resultados[id] = parcial;
+          delete fallidos[id];
+        }
         if (alPedir === epoca && !signal.aborted) {
           for (const [id, resultado] of Object.entries(resultados)) if (clavePorId[id] !== undefined) guardarEnCache(clavePorId[id], resultado);
         }

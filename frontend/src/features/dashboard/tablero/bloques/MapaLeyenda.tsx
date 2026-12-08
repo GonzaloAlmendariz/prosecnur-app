@@ -60,14 +60,17 @@ export function textoSinEscala(suficientes: number, umbral: number): string {
 
 /**
  * Clases de color de las áreas con cifra y base suficiente (`mapaClases.ts`); ninguna sin escala (`sinEscalaDeColor`).
- * En los casos, rangos enteros que se tocan ("1 a 2", "3 a 5", "21 o más"); en la cifra, los de las cifras que reúne.
+ * En los casos, rangos enteros que se tocan ("1 a 2", "3 a 5", "21 o más"); en la cifra, rangos con un decimal que se
+ * tocan ("1.0 % a 3.1 %", "3.2 % a 6.0 %").
  */
 export function clasesDelTerritorio(t: TerritorioDelResultado, medida: MedidaDelMapa, insuficiente: number): ClaseDelMapa[] {
   if (sinEscalaDeColor(t, medida, insuficiente) !== null) return [];
   const valores = t.areas.filter((a) => !esBasePequena(a, medida, t, insuficiente)).map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null);
   // Un promedio de 0 es una cifra más: solo los conteos y los porcentajes llevan la clase de los ceros.
-  const clases = clasesDelMapa(valores, 5, medida === "casos" || t.cifra?.tipo !== "promedio");
-  return enCasos(medida, t) ? enRangosDeCasos(clases) : clases;
+  // En la cifra, rangos que se tocan con un decimal (`enRangosDeCifra`); en los casos, rangos enteros.
+  const casos = enCasos(medida, t);
+  const clases = clasesDelMapa(valores, 5, medida === "casos" || t.cifra?.tipo !== "promedio", casos ? undefined : t.cifra?.tipo === "promedio" ? "promedio" : "porcentaje");
+  return casos ? enRangosDeCasos(clases) : clases;
 }
 
 /**

@@ -31,6 +31,15 @@ describe("causa en llano de un error del motor", () => {
       .toBe("El promedio solo se calcula en una pregunta confirmada como escala en Datos.");
   });
 
+  it("un promedio con un código que parece no respuesta nombra el código, la pregunta y el camino a Analítica", () => {
+    const e = Object.assign(error("E_TABLERO_MEDIDA", "El promedio de 'A7_trust' incluiría el código 99, que parece una no respuesta y no está configurado como código especial en Analítica."), {
+      detalles: { variable: "A7_trust", medida: "promedio", codigos: ["99"] },
+    });
+    const c = causaEnLlano(e, rotulo);
+    expect(c.mensaje).toBe("El código 99 parece una no respuesta: márcalo como código especial en Analítica.");
+    expect(c.enlace?.href).toBe("/analitica");
+  });
+
   it("lo no previsto dice un texto general y nunca muestra el código ni el nombre interno", () => {
     const c = causaEnLlano(error("E_INTERNAL", "Fallo en 'A7_trust'"), rotulo);
     expect(c.mensaje).toBe("Esta cifra no se pudo calcular.");

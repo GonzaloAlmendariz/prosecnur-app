@@ -132,10 +132,12 @@ describe("armar un mapa de calor desde Diseño", () => {
     expect(tipos.find((t) => t.tipo === "lineas")?.causa).toBe("Las líneas comparan preguntas de escala; se marcan en Datos, Preguntas");
   });
 
-  it("con segmento pero sin cifra elegida, pide la cifra antes de dibujar", () => {
+  it("con segmento pero sin cifra elegida, espera sus cifras: parte de la suma favorable o de la primera opción", () => {
+    // Desde el 2026-12-08 el bloque no pide la cifra: con sus cifras elige la de partida (`bloques/cifraDePartida.ts`).
     const b = bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1_leg", "A2_eco"], cruce: "E2_sex" });
     act(() => root.render(<MapaCalor bloque={b} carga={{ estado: "cargando" }} contexto={{ ...contextoDePrueba(), modo: "editor" }} resaltado={null} />));
-    expect(host.textContent).toContain("Mapa sin cifra");
+    expect(host.textContent).not.toContain("Mapa sin cifra");
+    expect(host.textContent).toContain("Cargando cifras");
   });
 });
 
