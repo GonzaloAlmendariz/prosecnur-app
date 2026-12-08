@@ -160,7 +160,7 @@ export function problemaDelActor(actor: string): string | null {
 export function rotuloDeCampana(c: Pick<MailCampaignSummary, "name" | "actor">): string {
   const actor = c.actor.trim();
   // «Profesores · Profesores» no dice nada: el actor sólo va si agrega algo.
-  return actor && actor.toLocaleLowerCase("es") !== c.name.trim().toLocaleLowerCase("es") ? `${c.name} · ${actor}` : c.name;
+  return actor && actor.toLocaleLowerCase("es") !== c.name.trim().toLocaleLowerCase("es") ? `${c.name}, ${actor}` : c.name;
 }
 
 /** Un nombre que no repite el de otra campaña: «Invitación docentes (2)». */

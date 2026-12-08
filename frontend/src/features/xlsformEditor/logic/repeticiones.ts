@@ -83,9 +83,9 @@ export function gruposDeEstructura(structure: BuilderStructure | null): LogicGro
 const CACHE = new WeakMap<LogicScope, WeakMap<BuilderStructure, LogicScope>>();
 
 /**
- * El alcance del motor con lo que sólo da la estructura: los grupos (para citar `${grupo}` por su etiqueta), la
+ * El alcance del motor con lo que solo da la estructura: los grupos (para citar `${grupo}` por su etiqueta), la
  * repetición de cada variable (para leer sum/join/indexed-repeat «en todas las filas de ‹…›») y la fórmula de cada
- * cálculo (para nombrar un cálculo sin etiqueta que sólo copia otra respuesta). No muta el alcance recibido.
+ * cálculo (para nombrar un cálculo sin etiqueta que solo copia otra respuesta). No muta el alcance recibido.
  */
 export function enriquecerAlcance(scope: LogicScope, structure: BuilderStructure | null): LogicScope {
   if (!structure) return scope;

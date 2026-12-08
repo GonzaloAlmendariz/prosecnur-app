@@ -1,5 +1,5 @@
 /* Panel de condición del Mapa de lógica (E1, 2026-10-20). Portal con posición fija, ancho fijo, alto con tope y scroll
-   propio. La lista de opciones tiene alto fijo: elegir o buscar no cambia el tamaño del panel ni del mapa. Sólo tokens. */
+   propio. La lista de opciones tiene alto fijo: elegir o buscar no cambia el tamaño del panel ni del mapa. Solo tokens. */
 .xfc-panel {
   position: fixed; z-index: var(--pulso-z-flyout); box-sizing: border-box;
   display: flex; flex-direction: column; min-height: 0; overflow: hidden;

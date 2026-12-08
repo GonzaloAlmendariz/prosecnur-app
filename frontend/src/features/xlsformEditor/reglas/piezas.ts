@@ -1,5 +1,5 @@
 // Contrato entre el motor de reglas y la UI (2026-10-17, trabajo conjunto «señales + motor»).
-// CONGELADO: lo escribe el lead; el motor implementa `leerRegla` (leerRegla.ts) y la UI (riel, panel, listas) sólo
+// CONGELADO: lo escribe el lead; el motor implementa `leerRegla` (leerRegla.ts) y la UI (riel, panel, listas) solo
 // consume estos tipos. Cambiar una forma aquí exige acuerdo de los dos frentes.
 //
 // La lectura de una regla es una frase en PIEZAS, no una cadena: la UI pinta cada pregunta y cada opción como chip y
@@ -22,13 +22,13 @@ export type LecturaRegla = {
   columna: ColumnaRegla;
   /** La expresión original. */
   raw: string;
-  /** La frase. Vacía sólo si `tecnica`. */
+  /** La frase. Vacía solo si `tecnica`. */
   piezas: Pieza[];
   /** El motor no sabe traducirla: la UI lo dice y muestra el código. Nunca se rellena con una frase inventada. */
   tecnica: boolean;
   /** Preguntas de las que depende, en orden de aparición, sin repetir. Se llena SIEMPRE (también si es técnica). */
   depende: { name: string; etiqueta: string }[];
-  /** Sólo en choice_filter: la lista cuyas opciones se filtran. */
+  /** Solo en choice_filter: la lista cuyas opciones se filtran. */
   lista?: string;
   /** Avisos sobre la regla (p. ej. comillas tipográficas), ya redactados para mostrarse como alerta. Por compatibilidad
    *  también siguen como última pieza de texto (`separarAviso`); los consumidores nuevos leen este campo. */

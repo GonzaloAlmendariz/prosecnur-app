@@ -360,13 +360,14 @@ describe("Correo personal", () => {
 });
 
 describe("Flujo de respuesta", () => {
-  it("sin audiencia, el vacío dice la causa y lleva a Quién respondió", () => {
+  it("sin audiencia, el vacío dice la causa y lleva a Entrega, Audiencia", () => {
     conMedicion(medicion(0));
     const html = pintar(<FlujoDeRespuesta />, estado(0));
     const t = texto(html);
     expect(t).toContain("Falta la audiencia de Mailchimp");
-    expect(t).toContain("Elige la audiencia en Quién respondió.");
-    expect(html).toContain("pestana=respondieron");
+    expect(t).toContain("Elige la audiencia en Entrega, pestaña Audiencia.");
+    // Sin campañas de correo no hay a qué Entrega llevar; ya no apunta a Quién respondió.
+    expect(html).not.toContain("pestana=respondieron");
     expect(t).toContain("Todavía no hay series");
     expect(t).toContain("Todavía no hay resultados");
     for (const g of ["campanas", "series", "resultados"]) {
@@ -375,7 +376,7 @@ describe("Flujo de respuesta", () => {
     // El vacío vive dentro de su caja (C3).
     expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(3);
     // Sin audiencia no se puede leer; sin campañas elegidas no se agrupa.
-    expect(html).toMatch(/disabled=""[^>]*title="Elige la audiencia en Quién respondió\."|title="Elige la audiencia en Quién respondió\."[^>]*disabled=""/);
+    expect(html).toMatch(/disabled=""[^>]*title="Elige la audiencia en Entrega, pestaña Audiencia\."|title="Elige la audiencia en Entrega, pestaña Audiencia\."[^>]*disabled=""/);
   });
 
   it("con audiencia y sin catálogo, pide leer las campañas de Mailchimp", () => {

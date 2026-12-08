@@ -37,7 +37,7 @@ export function PreguntaLogosDelBanner({ traeLogos, onQuitarFranja, onResponder 
       <span className="rec-ident-trae-logos-texto" role="status">
         {traeLogos ? <Check size={13} aria-hidden /> : null}
         {traeLogos ? "Ya trae los logos" : "No trae los logos"}
-        <span aria-hidden> · </span>
+        <span aria-hidden>, </span>
         <button
           type="button"
           className="rec-mail-link"

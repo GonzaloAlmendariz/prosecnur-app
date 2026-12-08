@@ -66,8 +66,12 @@ export type EstadoCampanaCorreo = {
 /** La campaña territorial (ADR 0118): la foto que envió Hojas de ruta en su fase. */
 export type EstadoCampanaTerritorial = {
   tipo: "territorial";
+  /** `cuotas` trae zonas y entrevistas y deja titulares y reemplazos en cero; `ump`, al revés. Ausente en registros viejos. */
+  kind?: "cuotas" | "ump";
   titulares: number;
   reemplazos: number;
+  zonas?: number;
+  entrevistas?: number;
   /** La muestra viva de la fase ya no es la enviada (o la foto ya no está). */
   stale: boolean;
   /** ISO del envío, o `null` si la foto no está. */
@@ -216,10 +220,13 @@ function normalizarEstado(tipo: TipoDeCampana, valor: unknown, ref?: unknown): E
   if (!esRegistro(valor)) return null;
   if (tipo === "territorial") {
     const fase = esRegistro(ref) ? texto(ref.fase) : "";
+    const kind = texto(valor.kind);
     return {
       tipo,
+      ...(kind === "cuotas" || kind === "ump" ? { kind } : {}),
       titulares: entero(valor.titulares),
       reemplazos: entero(valor.reemplazos),
+      ...(kind === "cuotas" ? { zonas: entero(valor.zonas), entrevistas: entero(valor.entrevistas) } : {}),
       stale: logico(valor.stale),
       enviado_at: textoONulo(valor.enviado_at),
       fase: fase === "pilot" ? "pilot" : "field",

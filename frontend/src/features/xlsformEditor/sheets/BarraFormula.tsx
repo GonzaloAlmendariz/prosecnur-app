@@ -38,7 +38,7 @@ export function BarraFormula({ celda, valor, nodo, scope, pendiente = false, onC
       : describeExpression(valor, scope)
     : null;
   const lee = lectura?.summary ?? null;
-  // El aviso (comillas tipográficas que ODK no reconoce) viaja aparte de la frase: si sólo se lee `summary`, se pierde.
+  // El aviso (comillas tipográficas que ODK no reconoce) viaja aparte de la frase: si solo se lee `summary`, se pierde.
   const aviso = lectura?.aviso ?? null;
   return (
     <div className="xfx-barra">

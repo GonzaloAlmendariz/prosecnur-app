@@ -1,6 +1,6 @@
 /* Campaña complementaria (ADR 0101): diálogo, contenido y lista en la tarjeta.
  *
- * Sólo tokens `--pulso-*`. Diálogo centrado en portal al `body`; el tono del
+ * Solo tokens `--pulso-*`. Diálogo centrado en portal al `body`; el tono del
  * módulo llega por `tonoDePortales.css` (`--module-accent`).
  *
  * Geometría (Contrato de Superficie):
@@ -306,7 +306,7 @@
   gap: 2px;
 }
 
-/* Hover: sólo superficie. Elegida: acento del módulo. No se confunden. */
+/* Hover: solo superficie. Elegida: acento del módulo. No se confunden. */
 .pulso-xf-campana-encuesta:hover:not(:disabled) {
   border-color: var(--pulso-border-strong);
   background: var(--pulso-surface-2);

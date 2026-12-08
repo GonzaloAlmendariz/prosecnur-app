@@ -28,7 +28,7 @@ import { CalendarClock, CheckCheck, Loader2, Mail, RefreshCw, Users } from "../.
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
 import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, necesitaSurveyMonkey, resumenDeActualizacion } from "./modeloSeguimiento";
-import { IrA, hrefDeContactos } from "./enlacesDeSeguimiento";
+import { IrA, hrefDeAudiencia, hrefDeContactos } from "./enlacesDeSeguimiento";
 import { AvisoDeConexiones, Resultado, useConexiones } from "./piezas";
 import { useSeguimientoStore } from "./store";
 import { useOperacion } from "./useOperacion";
@@ -75,20 +75,12 @@ export function QuienRespondio() {
           <h3 id="rec-seg-campanas" className="rec-seg-titulo"><Users size={16} aria-hidden /> Campañas de Mailchimp</h3>
         </header>
         <AvisoDeConexiones necesita={necesitaSurveyMonkey(estado.campanas) ? ["mailchimp", "surveymonkey"] : ["mailchimp"]} />
-        <div className="rec-seg-fila">
-          <PulsoField label="Audiencia de Mailchimp">
-            <PulsoSelect
-              value={estado.config.list_id || undefined}
-              placeholder="Elige la audiencia"
-              disabled={guardado.corriendo || !audiencias.length}
-              options={audiencias.map((a) => ({
-                value: a.id,
-                label: `${a.name}${a.member_count != null ? ` (${formatoConteo(a.member_count)} contactos)` : ""}`,
-              }))}
-              onValueChange={(list_id) => { void guardar({ list_id }); }}
-            />
-          </PulsoField>
-        </div>
+        {/* La audiencia se elige en Entrega > Audiencia (decisión de Gonzalo, 2026-12-08); aquí solo se lee. */}
+        <p className="rec-seg-audiencia">
+          <span>Audiencia de Mailchimp</span>
+          <b>{audiencias.find((a) => a.id === estado.config.list_id)?.name ?? (estado.config.list_id ? "Guardada, sin leer de Mailchimp" : "Sin elegir")}</b>
+          <IrA href={hrefDeAudiencia(estado.campanas[0].campaign_id)}>{estado.config.list_id ? "Cambiar en Entrega" : "Elegir en Entrega"}</IrA>
+        </p>
         {sinContactos ? (
           <EstadoVacio
             icono={<Users size={18} />}

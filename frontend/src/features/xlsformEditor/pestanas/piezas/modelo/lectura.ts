@@ -73,6 +73,9 @@ function juntarSolas(items: (Nodo | null)[]): (Nodo | null)[] {
 const verboSola = (n: Nodo) => ((n.ops?.length ?? 0) > 1 ? "no se marcan junto con otras" : "no se marca junto con otras");
 
 /** "se marca exactamente 1 opción", "se marcan como máximo 3 opciones": el verbo concuerda con la cantidad. */
+/** "1 vuelta cumple que", "2 vueltas cumplen que": concuerda con la cifra de la pieza. */
+export const vueltasCumplen = (n: Nodo): string => (n.n === 1 ? "vuelta cumple que" : "vueltas cumplen que");
+
 const verboMarca = (n: Nodo) => (n.n === 1 ? "se marca" : "se marcan");
 
 /** Une con "y" u "o" y la conjunción que pide la palabra siguiente ("e incluye"). */
@@ -171,6 +174,7 @@ function leerNodo(n: Nodo | null | undefined, ctx: ContextoArmador): string {
       if (t === "@opm") return n.opm ? rotulos(opcionesDePregunta(ctx, preguntaDe(ctx, n.pm)), [n.opm]) : HUECO;
       if (t === "%sola") return verboSola(n);
       if (t === "%marca") return verboMarca(n);
+      if (t === "%vueltas") return vueltasCumplen(n);
       if (t === "@rep") return n.rep ? ctx.repeticiones[n.rep] ?? n.rep : HUECO;
       if (t === "%rep") {
         const rep = repeticionDe(ctx, n.pr);

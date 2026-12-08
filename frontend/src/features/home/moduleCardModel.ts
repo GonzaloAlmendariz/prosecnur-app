@@ -542,7 +542,8 @@ export function buildModuleCardView(
                 : "Sin cálculo",
             label: "n objetivo",
           },
-          sub: nodeState === "ready" ? "Diseño territorial trazable" : "Completa el diseño muestral",
+          // "Trazable" sólo con una muestra calculada: junto a "Sin cálculo" se contradecía (acnur_acg, 8 dic).
+          sub: nodeState === "ready" && protocol.sample_target_n > 0 ? "Diseño territorial trazable" : "Completa el diseño muestral",
           facts: [
             { label: "n operativo", value: formatCount(protocol.sample_operational_n) },
             { label: "territorios", value: formatCount(calculation.territories_count) },
@@ -570,7 +571,7 @@ export function buildModuleCardView(
         },
         sub: seleccion
           ? seleccion.sub
-          : nodeState === "ready" ? "Diseño muestral trazable" : "Completa el diseño muestral",
+          : nodeState === "ready" && protocol.sample_target_n > 0 ? "Diseño muestral trazable" : "Completa el diseño muestral",
         facts: seleccion
           ? seleccion.facts
           : [

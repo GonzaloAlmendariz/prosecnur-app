@@ -1,6 +1,6 @@
 // Zoom del Mapa de lógica anclado a un punto. Mata: el zoom que agranda desde la esquina y lleva a otro sitio.
 import { describe, expect, it, test } from "vitest";
-import { ZOOM_MAXIMO, zoomAnclado, accionRueda, PASO_MAXIMO_RUEDA } from "./camara";
+import { ZOOM_MAXIMO, ZOOM_LEGIBLE, ZOOM_LECTURA, zoomAnclado, accionRueda, encuadreInicial, PASO_MAXIMO_RUEDA } from "./camara";
 
 describe("zoom anclado", () => {
   it("el lugar del mapa bajo el cursor no se mueve", () => {
@@ -36,5 +36,38 @@ describe("rueda sobre el Mapa (M4, capacitación 2026-12-03)", () => {
   });
   test("la rueda discreta (por líneas) acerca", () => {
     expect(accionRueda(ev({ deltaMode: 1, deltaY: -3 })).tipo).toBe("zoom");
+  });
+});
+
+describe("encuadre al abrir (hallazgo 5)", () => {
+  test("una fila larga de secciones abre al zoom legible, desde su comienzo", () => {
+    const cam = encuadreInicial({ x: 0, y: 0, ancho: 4200, alto: 300 }, { ancho: 960, alto: 700 });
+    // Abre a tamaño de lectura, con el comienzo a la izquierda y la fila arriba, bajo la barra flotante.
+    expect(cam.zoom).toBe(1);
+    expect(cam.pan.x).toBe(32);
+    expect(cam.pan.y).toBe(72);
+  });
+
+  test("un mapa chico no se agranda más del 100 % y queda centrado", () => {
+    const cam = encuadreInicial({ x: 0, y: 0, ancho: 400, alto: 200 }, { ancho: 960, alto: 700 });
+    expect(cam.zoom).toBe(1);
+    expect(cam.pan.x).toBeCloseTo(32 + (896 - 400) / 2);
+  });
+
+  test("un mapa mediano entra entero si no baja del zoom de lectura", () => {
+    const cam = encuadreInicial({ x: 0, y: 0, ancho: 1000, alto: 300 }, { ancho: 960, alto: 700 });
+    expect(cam.zoom).toBeCloseTo(896 / 1000);
+    expect(cam.zoom).toBeGreaterThanOrEqual(ZOOM_LECTURA);
+  });
+
+  test("un mapa que solo entra bajo el zoom de lectura abre a 100 % recorrible", () => {
+    const cam = encuadreInicial({ x: 0, y: 0, ancho: 1400, alto: 300 }, { ancho: 960, alto: 700 });
+    expect(cam.zoom).toBe(1);
+    expect(cam.pan.x).toBe(32);
+  });
+
+  test("un mapa muy alto baja hasta entrar de alto, nunca bajo el zoom legible", () => {
+    const cam = encuadreInicial({ x: 0, y: 0, ancho: 3000, alto: 2000 }, { ancho: 960, alto: 700 });
+    expect(cam.zoom).toBe(ZOOM_LEGIBLE);
   });
 });

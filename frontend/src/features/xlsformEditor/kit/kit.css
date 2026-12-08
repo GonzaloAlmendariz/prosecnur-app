@@ -1,7 +1,7 @@
 /* Kit visual del módulo Formularios (revamp 2026-10-16).
    Lenguaje Linear/Airtable: tinta sobre blanco, línea fina, un solo acento (el del módulo),
-   color sólo en los íconos de tipo. Sólo tokens; nada de hex. Movimiento: ≤ 240 ms, una curva,
-   sólo opacidad y posición, y nada si el sistema pide reducir movimiento. */
+   color solo en los íconos de tipo. Solo tokens; nada de hex. Movimiento: ≤ 240 ms, una curva,
+   solo opacidad y posición, y nada si el sistema pide reducir movimiento. */
 
 .xfk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 

@@ -53,6 +53,8 @@ export {
 } from "./operators";
 export {
   buildDefaultCondition,
+  variablePropuesta,
+  variablesNombradas,
   defaultLiteralForPredicate,
   valueForPredicateTransition,
 } from "./defaultCondition";

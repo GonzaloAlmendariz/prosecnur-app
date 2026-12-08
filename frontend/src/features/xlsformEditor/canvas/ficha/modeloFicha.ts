@@ -3,7 +3,7 @@
 // cambiar el tipo deja una lista sin uso y cuántas referencias actualiza renombrar el código.
 // Las lecturas de reglas NO viven aquí: salen siempre del motor (reglas/leerRegla.ts).
 
-import { preguntasDelFormulario } from "../../shell/editorMetrics";
+import { esPreguntaDelFormulario, filasTecnicasDeRanking, preguntasDelFormulario } from "../../shell/editorMetrics";
 import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
 import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, rowToRecord } from "../../parsing/sheetUtils";
 import type { BuilderNode, BuilderStructure, XlsformEditorSheet } from "../../types";
@@ -25,7 +25,7 @@ export const DESTINO_REGLA: Readonly<Record<ClaveReglaFicha, DestinoRegla>> = {
   cond: { queHace: "Decide cuándo aparece esta pregunta según otra respuesta.", pestana: "logica", nombrePestana: "Mapa de lógica" },
   regla: { queHace: "Limita qué respuestas acepta y muestra un mensaje si no cumple.", pestana: "restricciones", nombrePestana: "Restricciones" },
   calc: { queHace: "Obtiene un valor a partir de otras respuestas.", pestana: "calculos", nombrePestana: "Cálculos" },
-  filtro: { queHace: "Muestra sólo las opciones que corresponden a otra respuesta.", pestana: "filtros", nombrePestana: "Filtros de opciones" },
+  filtro: { queHace: "Muestra solo las opciones que corresponden a otra respuesta.", pestana: "filtros", nombrePestana: "Filtros de opciones" },
 };
 
 /** El `foco` con que la pestaña abre el elemento: la Lógica cita una sección como «seccion:<fila>». */
@@ -55,7 +55,7 @@ export type OpcionApariencia = {
 const SELECCION: readonly OpcionApariencia[] = [
   { valor: "", nombre: "Lista", detalle: "Todas las opciones a la vista", dibujo: "lista", reconoce: [] },
   { valor: "minimal", nombre: "Desplegable", detalle: "Ahorra espacio en listas largas", dibujo: "desplegable", reconoce: ["minimal"] },
-  { valor: "columns-pack", nombre: "En una fila", detalle: "Para escalas cortas", dibujo: "fila", reconoce: ["columns-pack", "horizontal", "horizontal-compact"] },
+  { valor: "columns-pack", nombre: "En una fila", detalle: "Opciones lado a lado, como botones", dibujo: "fila", reconoce: ["columns-pack", "horizontal", "horizontal-compact"] },
   { valor: "autocomplete", nombre: "Con buscador", detalle: "Para listas de muchas opciones", dibujo: "buscador", reconoce: ["autocomplete", "search"] },
 ];
 
@@ -68,9 +68,11 @@ const GRILLA: readonly OpcionApariencia[] = [
 ];
 
 const APARIENCIAS: Readonly<Record<string, readonly OpcionApariencia[]>> = {
+  // La escala Likert va segunda, junto a la lista (pedido de Gonzalo, 2026-12-08: "muy usada en ACNUR").
   select_one: [
-    ...SELECCION,
-    { valor: "likert", nombre: "Escala", detalle: "Opciones en línea, como una escala de acuerdo", dibujo: "likert", reconoce: ["likert"] },
+    SELECCION[0]!,
+    { valor: "likert", nombre: "Escala Likert", detalle: "Una fila de puntos con su texto debajo, para acuerdo o satisfacción", dibujo: "likert", reconoce: ["likert"] },
+    ...SELECCION.slice(1),
     ...GRILLA,
   ],
   select_multiple: [...SELECCION, ...GRILLA],
@@ -208,26 +210,62 @@ export function borradorCampo(estado: BorradorCampo, evento: EventoCampo): Borra
 // Posición y contenido
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Número visible de la pregunta en el formulario (notas, cálculos y secciones no llevan). */
-export function numeroDePregunta(structure: BuilderStructure | null, rowIndex: number): number | null {
-  // Mismo criterio que el conteo de la cabecera: sin filas técnicas de un ranking, ocultos ni campos de auditoría. Antes
-  // contaba toda pieza de tipo pregunta y en la Encuesta de medios una pregunta nueva decía "Pregunta 86" con 25.
-  const i = preguntasDelFormulario(structure?.outline ?? []).findIndex((e) => e.rowIndex === rowIndex);
-  return i < 0 ? null : i + 1;
+const numerosPorEstructura = new WeakMap<BuilderStructure, ReadonlyMap<number, number>>();
+
+/**
+ * Número visible de cada pregunta (por fila), en el orden del formulario: la única numeración de la ficha, su
+ * Contenido, la Vista previa y Probar (2026-12-08: el Contenido contaba también los campos automáticos y numeraba 27
+ * la pregunta que la cabecera llamaba 23). Mismo criterio que el conteo de la cabecera: sin filas técnicas de un
+ * ranking, ocultos ni campos de auditoría.
+ */
+export function numerosDePreguntas(structure: BuilderStructure | null): ReadonlyMap<number, number> {
+  if (!structure) return new Map();
+  const hecho = numerosPorEstructura.get(structure);
+  if (hecho) return hecho;
+  const numeros = new Map(preguntasDelFormulario(structure.outline).map((e, i) => [e.rowIndex, i + 1]));
+  numerosPorEstructura.set(structure, numeros);
+  return numeros;
 }
 
-/** Preguntas y notas directas o anidadas de un bloque. */
-export function contenidoDeBloque(structure: BuilderStructure | null, filaBloque: number): { preguntas: number; notas: number } {
+/** Número visible de la pregunta en el formulario (notas, cálculos y secciones no llevan). */
+export function numeroDePregunta(structure: BuilderStructure | null, rowIndex: number): number | null {
+  // Antes contaba toda pieza de tipo pregunta y en la Encuesta de medios una pregunta nueva decía "Pregunta 86" con 25.
+  return numerosDePreguntas(structure).get(rowIndex) ?? null;
+}
+
+/** Preguntas, cálculos y notas de un bloque, también los de sus secciones de adentro (sin las secciones mismas). */
+export function piezasDeBloque(structure: BuilderStructure | null, filaBloque: number): BuilderNode[] {
   const span = structure?.spans.get(filaBloque);
-  let preguntas = 0;
-  let notas = 0;
-  if (!structure || !span) return { preguntas, notas };
-  for (const n of structure.outline) {
-    if (n.rowIndex <= span.start || n.rowIndex > span.end) continue;
-    if (n.kind === "question") preguntas += 1;
-    else if (n.kind === "note") notas += 1;
+  if (!structure || !span) return [];
+  const tecnicas = filasTecnicasDeRanking(structure.outline);
+  return structure.outline.filter((n) => n.rowIndex > span.start && n.rowIndex <= span.end && !tecnicas.has(n.rowIndex)
+    && n.kind !== "section" && n.kind !== "repeat");
+}
+
+/**
+ * Cómo se cuenta el Contenido de una sección: por clase, igual que la cabecera ("8 preguntas y 1 cálculo", "4
+ * cálculos"), en vez de "9 elementos" junto a una cabecera que decía "8 preguntas" (2026-12-08).
+ */
+export function resumenDeContenido(elementos: readonly Pick<BuilderNode, "kind" | "typeInfo">[]): string {
+  const cuenta = { preguntas: 0, automaticos: 0, calculos: 0, notas: 0, secciones: 0 };
+  for (const e of elementos) {
+    if (e.kind === "section" || e.kind === "repeat") cuenta.secciones += 1;
+    else if (e.kind === "calculate") cuenta.calculos += 1;
+    else if (e.kind === "note") cuenta.notas += 1;
+    else if (e.kind === "question") {
+      if (esPreguntaDelFormulario(e)) cuenta.preguntas += 1;
+      else cuenta.automaticos += 1;
+    }
   }
-  return { preguntas, notas };
+  const partes = [
+    cuenta.preguntas ? plural(cuenta.preguntas, "pregunta", "preguntas") : "",
+    cuenta.calculos ? plural(cuenta.calculos, "cálculo", "cálculos") : "",
+    cuenta.notas ? plural(cuenta.notas, "nota", "notas") : "",
+    cuenta.secciones ? plural(cuenta.secciones, "sección", "secciones") : "",
+    cuenta.automaticos ? plural(cuenta.automaticos, "campo automático", "campos automáticos") : "",
+  ].filter(Boolean);
+  if (!partes.length) return "Vacía";
+  return partes.length === 1 ? partes[0]! : `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}`;
 }
 
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;

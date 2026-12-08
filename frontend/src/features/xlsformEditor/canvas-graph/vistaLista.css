@@ -1,4 +1,4 @@
-/* Forma «Lista» de la pestaña Lógica (E1, 2026-10-20). Filas con línea fina, sin cajas. Sólo tokens. */
+/* Forma «Lista» de la pestaña Lógica (E1, 2026-10-20). Filas con línea fina, sin cajas. Solo tokens. */
 .xfv {
   position: absolute; inset: 0; z-index: 20; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
   padding: 64px 24px 24px; background: var(--pulso-surface);
@@ -41,7 +41,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .xfv-fila { transition: none; } }
 
-/* En forma Lista, el lienzo sigue montado (conserva zoom y encuadre) pero no se ve: sólo la lista, la barra y el detalle.
+/* En forma Lista, el lienzo sigue montado (conserva zoom y encuadre) pero no se ve: solo la lista, la barra y el detalle.
    La lista lateral de la pestaña sobra: la lista ocupa todo el ancho. */
 .pulso-graph-body.is-lista > :not(.xfv, .pulso-graph-toolbar, .pulso-graph-detail) { visibility: hidden; }
 .pulso-graph-body.is-lista > .pulso-graph-detail { z-index: 30; max-height: calc(100% - 36px); }

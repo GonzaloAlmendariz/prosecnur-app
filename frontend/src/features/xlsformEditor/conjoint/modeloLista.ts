@@ -1,9 +1,9 @@
 // Experimento de lista (técnica de conteo de ítems) como bloque del editor (checklist elección por pares C14,
 // 2026-11-07). Sirve para medir algo sensible sin preguntarlo: a cada encuestado le toca al azar una lista de
-// afirmaciones, con o sin la sensible, y sólo dice cuántas son ciertas para él. La diferencia de medias entre los dos
+// afirmaciones, con o sin la sensible, y solo dice cuántas son ciertas para él. La diferencia de medias entre los dos
 // grupos estima qué parte de la población respondería que sí a la sensible.
 //   - `<p>_r` = once(random()) y `<p>_asignacion` ('1' control, '2' con la afirmación sensible);
-//   - una página con la lista de cada grupo (cada una se muestra sólo a su grupo) y la pregunta de conteo;
+//   - una página con la lista de cada grupo (cada una se muestra solo a su grupo) y la pregunta de conteo;
 //   - el conteo va de 0 al número de afirmaciones que vio ese encuestado.
 
 import { formulaNivel, ref } from "./modeloConjoint";
@@ -14,7 +14,7 @@ export type DisenoLista = {
   pregunta: string;
   /** Las afirmaciones que ven los dos grupos. */
   controles: string[];
-  /** La afirmación que sólo ve el grupo de tratamiento. */
+  /** La afirmación que solo ve el grupo de tratamiento. */
   sensible: string;
   /** Lugar de la sensible en la lista del tratamiento (1 = primera). */
   posicion: number;
@@ -91,7 +91,7 @@ export function generarLista(d: DisenoLista): Record<string, string>[] {
 export function listaInicial(prefijo: string): DisenoLista {
   return {
     prefijo,
-    pregunta: "¿Cuántas de estas afirmaciones son ciertas para usted? No me diga cuáles, sólo cuántas.",
+    pregunta: "¿Cuántas de estas afirmaciones son ciertas para usted? No me diga cuáles, solo cuántas.",
     controles: ["He participado en una marcha.", "He firmado una petición.", "He contactado a una autoridad local."],
     sensible: "He recibido un regalo o dinero a cambio de mi voto.",
     posicion: 4,

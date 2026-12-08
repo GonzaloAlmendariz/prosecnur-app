@@ -650,7 +650,7 @@ export function campanaConBorradorPendiente(
 
 /** Por qué el proyecto puede decir «sin guardar» aunque el correo esté guardado (F6). */
 export const NOTA_DEL_PROYECTO =
-  "El correo está guardado en la campaña. El proyecto .pulso se guarda aparte, desde su nombre arriba a la derecha.";
+  "El correo se guarda solo en la campaña. Para dejarlo en el archivo del proyecto, guarda el proyecto con Ctrl+S (Cmd+S en Mac).";
 
 /** El envío que se mira, completo. */
 export function envioElegido(s: Pick<EstadoCorreos, "envios" | "envio">): MailSend {

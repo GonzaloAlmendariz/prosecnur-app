@@ -1,7 +1,7 @@
 // Mata: finalizar con obligatorias vacías, no avisar una edad fuera de rango o inventar un rechazo que no se evalúa.
 import { describe, expect, it } from "vitest";
 import type { BuilderNode } from "../../types";
-import { esObligatoria, MENSAJE_ENTERO, MENSAJE_REGLA_POR_DEFECTO, pendientesParaFinalizar, restriccionIncumplida } from "./modeloFinalizar";
+import { avisoDeBloqueo, bloqueosDePagina, esObligatoria, MENSAJE_ENTERO, MENSAJE_REGLA_POR_DEFECTO, pendientesParaFinalizar, restriccionIncumplida } from "./modeloFinalizar";
 
 const n = (name: string, extra: Partial<BuilderNode> = {}) =>
   ({ name, rowIndex: 1, label: `¿${name}?`, required: false, constraint: "", relevant: "", calculation: "", choiceFilter: "", paperNumber: "", typeInfo: { raw: "integer", base: "integer", listName: "" }, ...extra }) as BuilderNode;
@@ -59,5 +59,21 @@ describe("número entero en Probar (capacitación 2026-12-04)", () => {
   it("no se puede finalizar con un entero que lleva decimales", () => {
     const r = pendientesParaFinalizar([{ nodes: [n("personas")] }], () => true, () => true, { personas: "2.5" });
     expect(r.map((x) => [x.name, x.motivo])).toEqual([["personas", "regla"]]);
+  });
+});
+
+describe("Siguiente se detiene (recorrido 2026-12-08)", () => {
+  it("la página que se mira bloquea con obligatorias en blanco o reglas incumplidas", () => {
+    const pagina = { nodes: [n("a", { required: true }), n("b", { constraint: ". <= 20" }), n("c", { required: true })] };
+    const r = bloqueosDePagina(pagina, () => true, () => true, { b: "25", c: "1" }, (x) => x.required);
+    expect(r.map((x) => [x.name, x.motivo])).toEqual([["a", "falta"], ["b", "regla"]]);
+    expect(bloqueosDePagina(null, () => true, () => true, {}, () => true)).toEqual([]);
+  });
+  it("el aviso dice la causa con su número", () => {
+    expect(avisoDeBloqueo([])).toBe("");
+    expect(avisoDeBloqueo([{ motivo: "falta" }])).toBe("Falta 1 pregunta obligatoria por responder.");
+    expect(avisoDeBloqueo([{ motivo: "falta" }, { motivo: "falta" }, { motivo: "regla" }]))
+      .toBe("Faltan 2 preguntas obligatorias por responder y 1 respuesta no cumple su regla.");
+    expect(avisoDeBloqueo([{ motivo: "regla" }, { motivo: "regla" }])).toBe("2 respuestas no cumplen su regla.");
   });
 });

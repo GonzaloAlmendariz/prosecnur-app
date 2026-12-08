@@ -1,35 +1,93 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { stripMarkdown } from "../helpers/markdown";
 import { PanelCard } from "../kit";
-import type { BuilderNode } from "../types";
-import { causaSinPrueba, textoCausaSinPrueba } from "../logic/probarRestriccion";
-import { casosDeRestriccion, ETIQUETA_CASO, resultadoDeCaso } from "./probarRestriccionModelo";
+import type { BuilderNode, BuilderStructure } from "../types";
+import { causaSinPrueba, evaluarRestriccion, textoCausaSinPrueba } from "../logic/probarRestriccion";
+import { casosDeRestriccion, ETIQUETA_CASO, miraVueltas, respuestasDePrueba, resultadoDeCaso, vueltasIniciales, type TipoPrueba } from "./probarRestriccionModelo";
+import { camposDeVuelta, lecturasDe, repeticionesFiltradas, type Vuelta } from "./probarVueltas";
+import { CamposPrueba, VueltasPrueba, type PreguntaPrueba } from "./CamposPrueba";
 import { etiquetaPlana, type EtiquetaDe } from "./variablesLegibles";
 import { EtiquetaLegible } from "./LecturaPiezas";
 
-// «Probar valores» y «Así lo verá en el teléfono» (revamp E5, 2026-10-16): los casos salen de la regla vigente y se
-// puede probar un valor propio. El primer valor rechazado se muestra como lo vería quien encuesta, con la forma real
-// del tipo (campo de texto u opciones).
+// ""Probar valores"" y ""Vista en el teléfono"" (revamp E5, 2026-10-16): los casos salen de la regla vigente y se puede
+// probar un valor propio. El primer valor rechazado se muestra como lo vería quien encuesta, con la forma real del tipo
+// (campo de texto u opciones). Las otras preguntas que la regla lee tienen su propio valor (H4, 2026-12-08) y una regla
+// que mira las vueltas de su repetición se prueba con otras vueltas (H2).
 
 type Opcion = { name: string; label: string };
+type Catalogos = { listName: string; items: Opcion[] }[];
 
-export function ProbarRestriccion({ node, opciones = [], etiquetaDe }: { node: BuilderNode; opciones?: Opcion[]; etiquetaDe?: EtiquetaDe }) {
+/** Cuántas otras vueltas se prueban por defecto: con dos, "como máximo 1" ya tiene un caso que pasa y otro que no. */
+const OTRAS_VUELTAS = 2;
+
+export function ProbarRestriccion({ node, opciones = [], etiquetaDe, structure = null, catalogs = [] }: {
+  node: BuilderNode;
+  opciones?: Opcion[];
+  etiquetaDe?: EtiquetaDe;
+  structure?: BuilderStructure | null;
+  catalogs?: Catalogos;
+}) {
   const [propio, setPropio] = useState("");
+  const [tecleados, setTecleados] = useState<Record<string, string>>({});
+  const [vueltasTecleadas, setVueltasTecleadas] = useState<Vuelta[] | null>(null);
   const esSeleccion = node.typeInfo.base === "select_one" || node.typeInfo.base === "select_multiple";
   const etiqueta = (v: string) => v.split(/\s+/).map((c) => etiquetaPlana(opciones.find((o) => o.name === c)?.label || c, etiquetaDe)).join(" + ");
-  // La causa se mira antes de probar: unas comillas tipográficas no son «funciones del teléfono».
-  const causa = causaSinPrueba(node);
+
+  const porNombre = useMemo(() => new Map((structure?.outline ?? []).map((n) => [n.name, n])), [structure]);
+  const opcionesDe = (lista: string) => catalogs.find((c) => c.listName === lista)?.items ?? [];
+  const pregunta = (nombre: string): PreguntaPrueba => {
+    const n = nombre === node.name ? node : porNombre.get(nombre);
+    return {
+      nombre,
+      base: n?.typeInfo.base ?? "",
+      etiqueta: n?.label ? etiquetaPlana(n.label, etiquetaDe) : "",
+      opciones: (n?.typeInfo.listName ? opcionesDe(n.typeInfo.listName) : []).map((o) => ({ name: o.name, label: etiquetaPlana(o.label, etiquetaDe) })),
+    };
+  };
+  const tipoDe = (nombre: string): TipoPrueba => {
+    const p = pregunta(nombre);
+    const restriccion = (porNombre.get(nombre)?.constraint ?? "").trim();
+    return { base: p.base, opciones: p.opciones, ...(restriccion ? { acepta: (v: string) => evaluarRestriccion(restriccion, v, {}, nombre) === "acepta" } : {}) };
+  };
+
+  const regla = node.constraint;
+  const vueltas = miraVueltas(regla);
+  // Las otras preguntas que la regla lee, una fila cada una; en una regla de vueltas, las de esta vuelta.
+  const leidas = lecturasDe(regla).filter((n) => n !== node.name);
+  const respuestas = respuestasDePrueba(leidas, tecleados, tipoDe);
+  const campos = vueltas ? camposDeVuelta(regla) : [];
+  const otras = vueltas ? vueltasTecleadas ?? vueltasIniciales(campos, OTRAS_VUELTAS, tipoDe) : null;
+  const repeticion = repeticionesFiltradas(regla)[0] ?? "";
+  const nombreRepeticion = [...(structure?.sections.values() ?? [])].find((s) => s.kind === "repeat" && s.name === repeticion)?.label;
+
+  // La causa se mira antes de probar: unas comillas tipográficas no son ""funciones del teléfono"". Una regla de vueltas
+  // la evalúa este panel, aunque el evaluador general no lea sus rutas.
+  const causa = vueltas ? null : causaSinPrueba(node);
   const casos = causa ? [] : casosDeRestriccion(node, opciones.map((o) => o.name));
-  const filas = casos.map((v) => ({ v, r: resultadoDeCaso(node, v) }));
-  const rPropio = propio.trim() ? resultadoDeCaso(node, propio) : null;
+  const resultado = (v: string) => resultadoDeCaso(node, v, respuestas, otras);
+  const filas = casos.map((v) => ({ v, r: resultado(v) }));
+  const rPropio = propio.trim() ? resultado(propio) : null;
   const rechazado = rPropio === "rechaza" ? { v: propio, r: rPropio } : filas.find((f) => f.r === "rechaza");
   const mostrado = rechazado?.v ?? filas.find((f) => f.r === "acepta")?.v ?? "";
   const mensajeCrudo = stripMarkdown(node.constraint_message ?? "").trim();
   const mensaje = mensajeCrudo === node.name ? "" : mensajeCrudo;
   const noEvaluable = filas.length > 0 && filas.every((f) => f.r === "no-evaluable" || f.r === "no-se-evalua");
+  const conCampos = !causa && filas.length > 0;
+  const cambiarVuelta = (i: number, nombre: string, valor: string) =>
+    setVueltasTecleadas((otras ?? []).map((v, j) => (j === i ? { ...v, [nombre]: valor } : v)));
   return (
     <div className="xfp-fila2" data-qa-geometry-group="xlsform/probar-restriccion-fila" data-qa-geometry-contract="intrinsic">
       <PanelCard title="Probar valores" meta={filas.length ? `${filas.length} casos` : undefined} flush fill>
+        {conCampos && leidas.length ? (
+          <div className="xfp-prueba__otras">
+            <span className="xfp-vueltas__titulo">Otras respuestas que lee la regla</span>
+            <CamposPrueba preguntas={leidas.map(pregunta)} valores={respuestas} onCambio={(n, v) => setTecleados((prev) => ({ ...prev, [n]: v }))} />
+          </div>
+        ) : null}
+        {conCampos && otras && campos.length ? (
+          <VueltasPrueba titulo={`Otras vueltas de ${nombreRepeticion ? etiquetaPlana(nombreRepeticion, etiquetaDe) : repeticion}`}
+            campos={campos.map(pregunta)} vueltas={otras} desde={2} onCambio={cambiarVuelta} />
+        ) : null}
         {causa ? (
           <p className="xfp-nota xfp-nota--pad">{textoCausaSinPrueba(causa)}</p>
         ) : filas.length === 0 ? (
@@ -38,7 +96,7 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe }: { node: B
           <p className="xfp-nota xfp-nota--pad">El editor no pudo evaluar la regla con estos valores: se comprueba en el teléfono.</p>
         ) : (
           <table className="xfp-prueba">
-            <thead><tr><th>Valor</th><th>Resultado</th></tr></thead>
+            <thead><tr><th>{vueltas ? "Valor en la vuelta 1" : "Valor"}</th><th>Resultado</th></tr></thead>
             <tbody>
               {filas.map((f) => (
                 <tr key={f.v} className={`is-${f.r}`}>

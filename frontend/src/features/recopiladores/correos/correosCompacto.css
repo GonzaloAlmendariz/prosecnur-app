@@ -89,14 +89,13 @@
 /* F8 — Cuando el panel es el único dueño del scroll (1024×600), las pestañas
    del inspector quedan pegadas bajo la barra, que también es sticky. */
 @media (max-width: 780px), (max-height: 680px) {
-  /* Cuatro clases: gana a correosInspector.css (fondo transparente) sin
-     depender del orden del bundle. `top`: los 36 px de la barra compactada;
-     el aire de arriba es relleno (no margen) para que nada asome entre la
-     barra y las pestañas. */
+  /* Cuatro clases: gana a correosInspector.css sin depender del orden del
+     bundle. `top`: los 36 px de la barra compactada; el aire de arriba es una
+     sombra del color de la superficie (no margen) para que nada asome entre la
+     barra y el carril de las pestañas. */
   .rec-mail .rec-mail-col--inspector .rec-mail-tabs.rec-mail-tabs--secciones {
-    background: var(--pulso-surface);
-    margin-top: 0;
-    padding-top: 8px;
+    box-shadow: 0 -8px 0 var(--pulso-surface), 0 8px 0 var(--pulso-surface);
+    margin-top: 8px;
     position: sticky;
     top: 36px;
     z-index: 5;

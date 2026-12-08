@@ -51,8 +51,9 @@
       b <- bloques[[ctx$nombres[.form_logica_inicio_unidad(ctx, s)]]]
       lbl <- ""
       for (o in b$options %||% list()) if (identical(.form_pdf_chr(o$code), v)) lbl <- .form_pdf_clean_text_safe(o$label %||% o$code)
-      partes <- strsplit(.form_pdf_chr(it$skip), "  \u00b7  ", fixed = TRUE)[[1]]
-      p <- partes[startsWith(partes, sprintf("Si respondi\u00f3 \u00ab%s\u00bb", lbl))]
+      # Las instrucciones de la fila van unidas por ". " (.form_pdf_unir_instrucciones).
+      partes <- strsplit(.form_pdf_chr(it$skip), "\\. (?=Si respond)", perl = TRUE)[[1]]
+      p <- partes[startsWith(partes, sprintf("Si respondi\u00f3 \"%s\"", lbl))]
       return(if (length(p)) .form_sim_destino(p[1], ctx$et) else list(hay = FALSE))
     }
     b <- bloques[[ctx$nombres[s]]]

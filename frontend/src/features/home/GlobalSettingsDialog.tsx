@@ -1458,7 +1458,7 @@ function ConnectionCard({
 
       <details className="home-connection-details" open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
         <summary>
-          <span>Configurar credencial</span>
+          <span>Credencial</span>
           <small>{supportsProfiles ? `${profiles.length} ${profiles.length === 1 ? "perfil" : "perfiles"}` : isOAuth ? "OAuth local" : "Token API"}</small>
         </summary>
 

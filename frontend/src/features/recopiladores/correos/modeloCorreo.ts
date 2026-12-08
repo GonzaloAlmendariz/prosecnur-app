@@ -146,7 +146,7 @@ export function resumenDeBloque(block: MailBlock): string {
     case "icon_text":
       return textoPlano(block.text);
     case "two_images":
-      return [block.alt_left, block.alt_right].filter((alt) => !altPendiente(alt)).map(textoPlano).join(" · ");
+      return [block.alt_left, block.alt_right].filter((alt) => !altPendiente(alt)).map(textoPlano).join(", ");
     case "feature":
     case "deadline":
       return textoPlano(block.title);
@@ -903,13 +903,13 @@ export function textoDeItem(item: MailCheckItem, campos: readonly CampoConNombre
   if ("tag" in item && "empty" in item) {
     const vacios = Number(item.empty) || 0;
     const usos = listaDe(item.uses).map((u) => LUGAR_DE_USO[u] ?? u);
-    const donde = usos.length ? ` · en ${usos.join(", ")}` : "";
+    const donde = usos.length ? `, en ${usos.join(", ")}` : "";
     const respaldo = item.fallback && item.fallback_covers !== false ? ` → "${String(item.fallback)}"` : "";
-    const sinRespaldo = item.in_url === true ? " · sin respaldo posible" : item.fallback_covers === false && item.fallback ? " · el respaldo no alcanza" : "";
+    const sinRespaldo = item.in_url === true ? ", sin respaldo posible" : item.fallback_covers === false && item.fallback ? ", el respaldo no alcanza" : "";
     return `${nombre(item)}: ${vacios} sin dato${respaldo}${donde}${sinRespaldo}`;
   }
   if ("tag" in item) return `${nombre(item)}: sin columna`;
-  return Object.values(item).map((v) => (Array.isArray(v) ? v.join(", ") : String(v))).join(" · ");
+  return Object.values(item).map((v) => (Array.isArray(v) ? v.join(", ") : String(v))).join(", ");
 }
 
 function kb(bytes: number): string {
@@ -1047,7 +1047,7 @@ export function resumenDeRevision(errors: number, warnings: number): string {
   const partes: string[] = [];
   if (errors) partes.push(`${errors} por corregir`);
   if (warnings) partes.push(`${warnings} ${warnings === 1 ? "aviso" : "avisos"}`);
-  return partes.join(" · ");
+  return partes.join(", ");
 }
 
 // ---- vista previa -------------------------------------------------------------

@@ -4,11 +4,15 @@
 
 import { useRef, type KeyboardEvent } from "react";
 import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
-import { ArrowRight, X } from "../../../vendor/lucide-react";
+import { ArrowRight } from "../../../vendor/lucide-react";
 import { columnaSugerida, columnaYaLlena, columnasPosibles } from "./cascada";
 import { leerComparacion, leerEmpieza, leerNoMarcado, type FormaIntento, type Intento, type OperadorComparacion } from "./escrituraFiltros";
 import type { AnalisisFiltro } from "./modeloFiltros";
 import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPreguntaFiltro";
+import { candidatasDeLaLista, columnasNumericasDeLista } from "./candidatasFiltro";
+import { fraseComparacion } from "./fraseComparacion";
+import { asignacionesPorOpcion } from "./porOpcion";
+import { CondicionesPorOpcion } from "./CondicionesPorOpcion";
 
 /** Cada forma con un ejemplo de lo que hace: de qué respuesta parte y qué opciones deja (maqueta del 2026-11-19). */
 export const INTENCIONES: { forma: FormaIntento; titulo: string; detalle: string; ejemplo: [string, string] }[] = [
@@ -17,22 +21,23 @@ export const INTENCIONES: { forma: FormaIntento; titulo: string; detalle: string
   { forma: "noMarcado", titulo: "Sin las ya marcadas", detalle: "Quita lo que se marcó en otra pregunta con la misma lista.", ejemplo: ["Primer medio", "Los demás medios"] },
   { forma: "empieza", titulo: "Por inicio del código", detalle: "Opciones cuyo código empieza con la respuesta de otra pregunta.", ejemplo: ["Departamento 04", "Provincias 0401, 0402"] },
   { forma: "comparacion", titulo: "Comparación numérica", detalle: "Opciones según un número respondido.", ejemplo: ["Edad 35", "Programas desde 18"] },
-  { forma: "opcion", titulo: "Por opción", detalle: "Una pregunta habilita cada opción.", ejemplo: ["Trabaja, estudia", "Apoyos que le tocan"] },
+  { forma: "opcion", titulo: "Por opción", detalle: "Cada opción aparece siempre o con una respuesta de otra pregunta.", ejemplo: ["Trabaja, estudia", "Apoyos que le tocan"] },
   { forma: "fijo", titulo: "Subconjunto fijo", detalle: "Las mismas opciones en toda entrevista.", ejemplo: ["Lista de países", "Los más frecuentes"] },
-  { forma: "expresion", titulo: "Expresión", detalle: "choice_filter escrito a mano, para lo que no cabe en las otras formas.", ejemplo: ["Una condición", "Las que la cumplen"] },
+  { forma: "expresion", titulo: "Expresión", detalle: "Filtro escrito a mano, para lo que no cabe en las otras formas.", ejemplo: ["Una condición", "Las que la cumplen"] },
 ];
 
 /** El intento con que arranca cada forma: lo que ya tiene el filtro si es de esa forma, o un punto de partida. */
-export function intentoInicial(forma: FormaIntento, a: AnalisisFiltro | null, pregunta: string, choices: XlsformEditorSheet): Intento {
+export function intentoInicial(forma: FormaIntento, a: AnalisisFiltro | null, pregunta: string, choices: XlsformEditorSheet, lista = a?.lista ?? ""): Intento {
   if (forma === "cascada") return { forma, madre: a?.cascada?.madre ?? "", columna: a?.cascada?.columna ?? "" };
   if (forma === "marcado") return { forma, madre: a?.cascada?.forma === "marcada" && a.cascada.columna === "name" ? a.cascada.madre : "" };
   if (forma === "noMarcado") return { forma, madre: (a && leerNoMarcado(a.expresion)) ?? "" };
   if (forma === "empieza") return { forma, madre: (a && leerEmpieza(a.expresion)) ?? "" };
   if (forma === "comparacion") {
     const c = a ? leerComparacion(a.expresion) : null;
-    return { forma, columna: c?.columna ?? columnaLibre(choices, "minimo"), operador: c?.operador ?? "<=", pregunta: c?.pregunta ?? "" };
+    // Solo una columna que la lista ya llena con números; si no tiene ninguna, el nombre de la nueva se escribe a mano.
+    return { forma, columna: c?.columna ?? columnasNumericasDeLista(choices, lista)[0] ?? "", operador: c?.operador ?? "<=", pregunta: c?.pregunta ?? "" };
   }
-  if (forma === "opcion") return { forma, preguntas: a?.porOpcion ? [...new Set(a.porOpcion.terminos.map((t) => t.pregunta))] : [] };
+  if (forma === "opcion") return { forma, asignaciones: a?.porOpcion ? asignacionesPorOpcion(choices, a.lista, a.porOpcion) : {} };
   if (forma === "fijo") {
     if (a?.fijo?.forma === "columna") return { forma, columna: a.fijo.columna, valor: a.fijo.valor };
     return { forma, columna: columnaLibre(choices, `solo_${pregunta}`), valor: "si" };
@@ -47,20 +52,35 @@ function columnaLibre(choices: XlsformEditorSheet, base: string): string {
   return n;
 }
 
-export function TarjetasIntencion({ valor, onCambio, columnas = 4 }: { valor: FormaIntento | null; onCambio: (f: FormaIntento) => void; columnas?: 2 | 4 }) {
+export function TarjetasIntencion({ valor, onCambio, columnas = 4, noDisponibles = {} }: {
+  valor: FormaIntento | null;
+  onCambio: (f: FormaIntento) => void;
+  columnas?: 2 | 4;
+  /** Formas que no se pueden armar, con su motivo (`formasNoDisponibles`): se ven, deshabilitadas, con la causa. */
+  noDisponibles?: Partial<Record<FormaIntento, string>>;
+}) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const mover = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!d) return;
     e.preventDefault();
-    const j = (i + d + INTENCIONES.length) % INTENCIONES.length;
-    onCambio(INTENCIONES[j]!.forma);
-    refs.current[j]?.focus();
+    // Las flechas saltan las formas deshabilitadas.
+    for (let paso = 1; paso <= INTENCIONES.length; paso += 1) {
+      const j = (i + d * paso + INTENCIONES.length * paso) % INTENCIONES.length;
+      const forma = INTENCIONES[j]!.forma;
+      if (noDisponibles[forma]) continue;
+      onCambio(forma);
+      refs.current[j]?.focus();
+      return;
+    }
   };
+  const primeraDisponible = INTENCIONES.findIndex((x) => !noDisponibles[x.forma]);
   return (
     <div className={`xcf-intenciones is-${columnas}`} role="radiogroup" aria-label="Forma del filtro">
       {INTENCIONES.map((x, i) => {
         const on = valor === x.forma;
+        const motivo = noDisponibles[x.forma];
+        const idMotivo = motivo ? `xcf-intencion-motivo-${x.forma}` : undefined;
         return (
           <button
             key={x.forma}
@@ -68,16 +88,22 @@ export function TarjetasIntencion({ valor, onCambio, columnas = 4 }: { valor: Fo
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={on || (valor === null && i === 0) ? 0 : -1}
-            className={on ? "xcf-intencion is-on" : "xcf-intencion"}
+            disabled={Boolean(motivo)}
+            aria-describedby={idMotivo}
+            tabIndex={on || (valor === null && i === primeraDisponible) ? 0 : -1}
+            className={[on ? "xcf-intencion is-on" : "xcf-intencion", motivo ? "is-no-disponible" : ""].filter(Boolean).join(" ")}
             onClick={() => onCambio(x.forma)}
             onKeyDown={(e) => mover(e, i)}
           >
             <b>{x.titulo}</b>
             <span>{x.detalle}</span>
-            <span className="xcf-intencion__ej" aria-label={`Por ejemplo: ${x.ejemplo[0]}, y luego ${x.ejemplo[1]}`}>
-              <em>{x.ejemplo[0]}</em><ArrowRight size={13} aria-hidden="true" /><em>{x.ejemplo[1]}</em>
-            </span>
+            {motivo ? (
+              <span id={idMotivo} className="xcf-intencion__motivo">{motivo}</span>
+            ) : (
+              <span className="xcf-intencion__ej" aria-label={`Por ejemplo: ${x.ejemplo[0]}, y luego ${x.ejemplo[1]}`}>
+                <em>{x.ejemplo[0]}</em><ArrowRight size={13} aria-hidden="true" /><em>{x.ejemplo[1]}</em>
+              </span>
+            )}
           </button>
         );
       })}
@@ -108,33 +134,51 @@ const OPERADORES: { op: OperadorComparacion; texto: string }[] = [
 
 export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], choices, listaHija, codigosDe }: ConfigProps) {
   if (intento.forma === "marcado" || intento.forma === "noMarcado" || intento.forma === "empieza") {
-    const rotulo = intento.forma === "empieza" ? "Pregunta con el código de inicio" : "Pregunta donde se marcaron";
+    const empieza = intento.forma === "empieza";
+    const rotulo = empieza ? "Pregunta con el código de inicio" : "Pregunta donde se marcaron";
+    // Repetir o quitar lo marcado solo tiene sentido entre preguntas con la misma lista (H10).
+    const ofrecidas = empieza ? candidatas : candidatasDeLaLista(candidatas, listaHija);
     return (
       <div className="xcf-config">
         <div className="xcf-campo">
           <span className="xcf-campo__rot">{rotulo}</span>
-          {candidatas.length
-            ? <SelectorPreguntaFiltro preguntas={candidatas} elegidas={intento.madre ? [intento.madre] : []} onElegir={(madre) => onCambio({ ...intento, madre })} etiqueta={rotulo} />
-            : <p className="xcf-nota">No hay preguntas de selección antes de esta.</p>}
-          <span className="xcf-nota">{intento.forma === "empieza"
-            ? "Los códigos de esta lista tienen que empezar con los de la otra: 0401 va con 04."
-            : "Las dos preguntas tienen que usar la misma lista."}</span>
+          {ofrecidas.length
+            ? <SelectorPreguntaFiltro preguntas={ofrecidas} elegidas={intento.madre ? [intento.madre] : []} onElegir={(madre) => onCambio({ ...intento, madre })} etiqueta={rotulo} />
+            : <p className="xcf-nota">{empieza || !listaHija ? "No hay preguntas de selección antes de esta." : <>No hay preguntas antes de esta con la lista <code>{listaHija}</code>.</>}</p>}
+          {empieza
+            ? <span className="xcf-nota">Los códigos de esta lista tienen que empezar con los de la otra: 0401 va con 04.</span>
+            : ofrecidas.length && listaHija ? <span className="xcf-nota">Solo las preguntas con la lista <code>{listaHija}</code>.</span> : null}
         </div>
       </div>
     );
   }
   if (intento.forma === "comparacion") {
+    // La lista ofrece solo sus columnas con números; una nueva se nombra a mano (H11).
+    const columnasNumero = listaHija ? columnasNumericasDeLista(choices, listaHija) : [];
+    const notaColumnaNumero = !intento.columna
+      ? (columnasNumero.length ? "Elige una columna de la lista o escribe el nombre de una nueva." : "La lista no tiene columnas con números. Escribe el nombre de la columna nueva.")
+      : columnasNumero.includes(intento.columna) ? "Ya existe en la lista: se usan sus números."
+        : choices.columns.includes(intento.columna) ? "Existe en choices, sin números para esta lista: el número de cada opción se escribe en la lista."
+          : "Columna nueva en choices, vacía: el número de cada opción se escribe en la lista.";
     return (
       <div className="xcf-config">
         <p className="xcf-frase">
-          Muestra las opciones cuya columna <code>{intento.columna || "…"}</code> {OPERADORES.find((o) => o.op === intento.operador)?.texto} la respuesta de {intento.pregunta ? <code>{intento.pregunta}</code> : "…"}.
+          {fraseComparacion({
+            columna: intento.columna,
+            operador: OPERADORES.find((o) => o.op === intento.operador)?.texto ?? "",
+            pregunta: numericas.find((n) => n.name === intento.pregunta)?.titulo || intento.pregunta,
+          })}
         </p>
         <div className="xcf-config is-fila">
           <label className="xcf-campo">
             <span className="xcf-campo__rot">Columna de la lista con el número</span>
-            <input className="xcf-input is-mono" value={intento.columna} spellCheck={false} onChange={(e) => onCambio({ ...intento, columna: e.target.value.trim() })} />
+            <input className="xcf-input is-mono" value={intento.columna} spellCheck={false} placeholder="Nombre de la columna" list="xcf-columnas-numero"
+              onChange={(e) => onCambio({ ...intento, columna: e.target.value.trim() })} />
+            <datalist id="xcf-columnas-numero">
+              {columnasNumero.map((c) => <option key={c} value={c} />)}
+            </datalist>
           </label>
-          <label className="xcf-campo is-corto">
+          <label className="xcf-campo is-operador">
             <span className="xcf-campo__rot">Comparación</span>
             <select className="xcf-input" value={intento.operador} onChange={(e) => onCambio({ ...intento, operador: e.target.value as OperadorComparacion })}>
               {OPERADORES.map((o) => <option key={o.op} value={o.op}>{o.texto}</option>)}
@@ -146,7 +190,7 @@ export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], c
           {numericas.length
             ? <SelectorPreguntaFiltro preguntas={numericas} elegidas={intento.pregunta ? [intento.pregunta] : []} onElegir={(pregunta) => onCambio({ ...intento, pregunta })} etiqueta="Respuesta numérica" />
             : <p className="xcf-nota">No hay preguntas numéricas antes de esta.</p>}
-          <span className="xcf-nota">{choices.columns.includes(intento.columna) ? "Ya existe en choices: se usan sus números." : "Columna nueva en choices, vacía: el número de cada opción se escribe en la lista."}</span>
+          <span className="xcf-nota">{notaColumnaNumero}</span>
         </div>
       </div>
     );
@@ -184,25 +228,12 @@ export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], c
     );
   }
   if (intento.forma === "opcion") {
-    const alternar = (name: string) =>
-      onCambio({ ...intento, preguntas: intento.preguntas.includes(name) ? intento.preguntas.filter((p) => p !== name) : [...intento.preguntas, name] });
     return (
       <div className="xcf-config">
-        <div className="xcf-campo">
-          <span className="xcf-campo__rot">Preguntas que habilitan opciones</span>
-          {intento.preguntas.length ? (
-            <ul className="xcf-elegidas" aria-label="Preguntas elegidas">
-              {intento.preguntas.map((p) => (
-                <li key={p}>
-                  <code>{p}</code>
-                  <button type="button" className="xcf-icono" aria-label={`Quitar ${p}`} onClick={() => alternar(p)}><X size={12} aria-hidden="true" /></button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <SelectorPreguntaFiltro preguntas={candidatas} elegidas={intento.preguntas} onElegir={alternar} etiqueta="Preguntas que habilitan opciones" multiple />
-          <span className="xcf-nota">{intento.preguntas.length < 2 ? "Elige al menos dos. Con una sola es una cascada." : "Las opciones empiezan fijas y se reparten en la matriz."}</span>
-        </div>
+        {listaHija ? (
+          <CondicionesPorOpcion lista={listaHija} choices={choices} candidatas={candidatas} asignaciones={intento.asignaciones}
+            onCambio={(asignaciones) => onCambio({ ...intento, asignaciones })} />
+        ) : null}
       </div>
     );
   }
@@ -224,7 +255,7 @@ export function ConfigIntento({ intento, onCambio, candidatas, numericas = [], c
   return (
     <div className="xcf-config">
       <label className="xcf-campo">
-        <span className="xcf-campo__rot">Expresión (choice_filter)</span>
+        <span className="xcf-campo__rot">Expresión del filtro</span>
         <textarea className="xcf-input is-mono xcf-expresion" rows={3} spellCheck={false} value={intento.texto} onChange={(e) => onCambio({ ...intento, texto: e.target.value })} />
       </label>
     </div>

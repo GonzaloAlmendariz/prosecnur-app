@@ -110,7 +110,7 @@ export function InformeDeImportacion({ resultado, visto, sinUrl, onVer }: {
           <dd>
             {resultado.platform_detected ? <b>{NOMBRE_DE_PLATAFORMA[resultado.platform_detected]}</b> : <b>Ninguna</b>}
             <span className="rec-imp-evidencia">
-              {resultado.platform_evidence.surveymonkey} de SurveyMonkey · {resultado.platform_evidence.mailchimp} de Mailchimp
+              {resultado.platform_evidence.surveymonkey} de SurveyMonkey, {resultado.platform_evidence.mailchimp} de Mailchimp
             </span>
           </dd>
         </div>
@@ -365,9 +365,9 @@ export function DialogoImportarHtml({ panel, activa, campanas, plataformaPorDefe
                   <span className="rec-imp-archivo-caja">
                     <FileUp size={20} aria-hidden />
                     {estado.archivo ? (
-                      <span><b>{estado.archivo.name}</b> · {pesoLegible(estado.archivo.size)}</span>
+                      <span><b>{estado.archivo.name}</b> ({pesoLegible(estado.archivo.size)}</span>
                     ) : (
-                      <span><b>Elegir un archivo .html</b> · hasta 512 KB</span>
+                      <span><b>Elegir un archivo .html</b> (hasta 512 KB)</span>
                     )}
                   </span>
                 </label>

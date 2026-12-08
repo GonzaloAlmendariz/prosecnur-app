@@ -38,6 +38,7 @@ import type { ContextoArmador, Equivalencia, Nodo, OpAritmetica, ParteFormato, R
 import { ALIAS_CLASE, CLASES, FFECHA, FRAG_CORREO } from "./catalogo";
 import { preguntaDe, repeticionDe } from "./contexto";
 import { claseDeUnCaracter, correoAlInicio } from "./fragmentos";
+import { absolutizarRutas } from "../../../reglas/motor/rutas";
 
 class NoEsPieza extends Error {}
 const no = (): never => {
@@ -608,9 +609,10 @@ function rectificar(texto: string): { texto: string; rectificada: boolean } {
   return tieneComillasTipograficas(texto) ? { texto: rectificarComillas(texto), rectificada: true } : { texto, rectificada: false };
 }
 
+/** Una ruta relativa a una repetición (`../../miembros[…]`, como se escribe a mano) se lee como la absoluta. */
 function parsear(texto: string): Expr | null {
   try {
-    return parseExpressionStrict(texto);
+    return parseExpressionStrict(absolutizarRutas(texto));
   } catch {
     return null;
   }

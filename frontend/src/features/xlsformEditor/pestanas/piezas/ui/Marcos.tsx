@@ -8,6 +8,7 @@ import { Cifra } from "./Controles";
 import { Lista, Multiple } from "./Desplegable";
 import { opcionesCampo, opcionesDeNodo, opcionesPreguntas } from "./opciones";
 import { Asa, Forma, Quitar, Slot, useClases } from "./Pieza";
+import { faltanOpciones, unaPorOpcion } from "./equivalencias";
 
 const Vacio = () => <span className="req__con req__con--vacio" aria-hidden="true" />;
 
@@ -121,6 +122,7 @@ export function Equivalencias({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
   const L = useLienzo();
   const { ctx } = L;
   const eq = n.eq ?? [];
+  const opciones = opcionesDeNodo(n, ctx);
   const cabecera = n.k === "equivale"
     ? <><span>el puntaje de</span><Lista ruta={ruta} campo="p1" opciones={opcionesCampo("p1", n, ctx)} valor={n.p1} etiqueta="Pregunta" /></>
     : <><span>{n.k === "promedio" ? "el promedio de" : "la suma de"}</span><Multiple ruta={ruta} campo="ps" opciones={opcionesPreguntas(n, ctx)} valores={n.ps ?? []} etiqueta="Preguntas" union=", " /></>;
@@ -139,12 +141,19 @@ export function Equivalencias({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
         <div className="requisito requisito--caso eqv__fila" data-silueta="panel" key={i}>
           <Forma />
           <span className="req__con">si la respuesta es</span>
-          <Multiple ruta={[...ruta, "eq", i]} campo="ops" opciones={opcionesDeNodo(n, ctx)} valores={e.ops} etiqueta={`Categorías de la equivalencia ${i + 1}`} union=" o " />
+          <Multiple ruta={[...ruta, "eq", i]} campo="ops" opciones={opciones} valores={e.ops} etiqueta={`Categorías de la equivalencia ${i + 1}`} union=" o " />
           <span className="caso__vale"><span>equivale a</span><Cifra ruta={[...ruta, "eq", i, "v"]} valor={e.v} etiqueta={`Valor de la equivalencia ${i + 1}`} /></span>
           {eq.length > 1 && <Quitar clase="pz__x req__x" etiqueta={`Quitar la equivalencia ${i + 1}`} onQuitar={() => L.acciones.quitarFila(ruta, "eq", i)} />}
         </div>
       ))}
-      <Fantasma texto="+ Agregar equivalencia" onClick={() => L.acciones.agregarFila(ruta, "eq", { ops: [], v: 0 })} />
+      <div className="eqv__acciones">
+        <Fantasma texto="+ Agregar equivalencia" onClick={() => L.acciones.agregarFila(ruta, "eq", { ops: [], v: 0 })} />
+        {/* H27: una escala de 5 puntos no se arma de a una; cada opción entra con su código como valor. */}
+        {faltanOpciones(opciones, eq) ? (
+          <Fantasma texto="+ Una por cada opción" atributos={{ "data-una-por-opcion": "", "aria-label": "Agregar una equivalencia por cada opción" }}
+            onClick={() => L.acciones.poner([...ruta, "eq"], unaPorOpcion(opciones, eq))} />
+        ) : null}
+      </div>
     </MarcoValor>
   );
 }

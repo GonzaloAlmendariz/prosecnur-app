@@ -8,8 +8,11 @@
 .pulso-graph-body.has-edge-panel .pulso-graph-toolbar {
   left: calc((100% - clamp(380px, 32vw, 520px)) / 2);
 }
+/* Con lienzo angosto (1024 px) el centro libre quedaba a menos de media barra del borde: la barra se salía por la
+   izquierda y pisaba el indicador de zoom. El tope deja la barra a la derecha del indicador; el panel empieza más
+   abajo, así que no se tocan (2026-12-08). */
 .pulso-graph-body:has(.pulso-graph-detail) .pulso-graph-toolbar {
-  left: calc((100% - 306px) / 2);
+  left: max(calc((100% - 306px) / 2), 290px);
 }
 
 /* Con un panel abierto (flecha o nodo) el minimapa quedaba encima de las tarjetas, en el poco lienzo que queda

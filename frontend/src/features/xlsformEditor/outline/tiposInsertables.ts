@@ -1,6 +1,7 @@
 import type { AddMenuItem } from "../types";
 import { BLOQUES, PREFIJO_BLOQUE } from "../state/bloquesListos";
 import { ALTA_INICIO_FIN } from "../state/metadatos";
+import { ALTA_LIKERT } from "../state/accionesConstructor";
 import { claveAltaOculto, ROLES_OCULTO } from "../ocultos/modeloOcultos";
 
 // Tipos que se pueden agregar (2026-10-17): FUENTE ÚNICA del «+» de la Estructura y del menú «Añadir pieza» de la
@@ -19,6 +20,8 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: "datetime", base: "datetime", label: "Fecha y hora", hint: "Día y hora juntos.", group: "capture" },
   { key: "select_one", base: "select_one", label: "Selección única", hint: "Una respuesta de una lista.", group: "choices" },
   { key: "select_multiple", base: "select_multiple", label: "Selección múltiple", hint: "Varias respuestas de una lista.", group: "choices" },
+  // Pedido de Gonzalo (2026-12-08): la escala Likert a la vista, con la escala de acuerdo ya puesta.
+  { key: ALTA_LIKERT, base: ALTA_LIKERT, label: "Escala Likert", hint: "Acuerdo o satisfacción, en una fila de puntos.", group: "choices" },
   // Nace como tabla de lugares (selección múltiple con `pulso_orden = tabla`), nunca como `rank`: ordenTabla/.
   { key: "select_one_from_file", base: "select_one_from_file", label: "Selección desde un archivo", hint: "Opciones de un CSV que se sube con el formulario.", group: "choices" },
   { key: "rank", base: "rank", label: "Ranking", hint: "Se marcan opciones y se les da un lugar.", group: "choices" },

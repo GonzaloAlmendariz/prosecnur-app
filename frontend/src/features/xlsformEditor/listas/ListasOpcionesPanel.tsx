@@ -8,7 +8,7 @@
 // - C3: el vacío legítimo («No hay escalas repetidas») lo posee la sección.
 // - C4: el scroll lo posee el cuerpo del diálogo, no este componente.
 // - «Entre formularios del proyecto» declara su propio contrato
-//   (EntreFormulariosSeccion.tsx) y sólo aparece si hay otros formularios.
+//   (EntreFormulariosSeccion.tsx) y solo aparece si hay otros formularios.
 
 import { useState } from "react";
 import { CheckCheck } from "../../../vendor/lucide-react";

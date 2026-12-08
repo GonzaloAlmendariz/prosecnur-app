@@ -228,6 +228,12 @@ export function describeAddMenuItem(item: AddMenuItem): {
         tone: "choice",
         searchTerms: ["catalogo", "kobo", "opciones", "multiple", "checkbox"],
       };
+    case "likert":
+      return {
+        tag: "Escala de acuerdo",
+        tone: "choice",
+        searchTerms: ["likert", "escala", "acuerdo", "satisfaccion", "acnur"],
+      };
     case "section":
       return {
         tag: "Inicio + cierre",

@@ -52,7 +52,7 @@ export function PreviaImpreso({ previa, vieja, motivo, onGenerar, onLectura, est
   // Lo generado con la otra lectura no se muestra: para esta lectura todavía no hay previa.
   const fase = previa.fase === "lista" && previa.lecturaGenerada !== previa.lectura ? "inactiva" : previa.fase;
   const paginasRef = useRef<HTMLDivElement | null>(null);
-  // Sólo se desplaza la columna de páginas (scrollIntoView movería también la pestaña) y después de que el menú se
+  // Solo se desplaza la columna de páginas (scrollIntoView movería también la pestaña) y después de que el menú se
   // cierra: Radix devuelve el foco al disparador al cerrar y eso cancelaba un desplazamiento lanzado antes.
   const irAPagina = (n: number) => {
     window.setTimeout(() => {

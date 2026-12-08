@@ -52,7 +52,7 @@ import {
   srcDeImagenDelBloque, srcDelMovil, srcOriginalDelBloque,
 } from "./estructuraCorreo";
 import { separarBoton } from "./modeloBotonDelBloque";
-import { atajoDeHistorial, esCampoNativo } from "./historialCorreo";
+import { atajoDeHistorial, esAtajoDeGuardar, esCampoNativo } from "./historialCorreo";
 import type { CampoDelMenu } from "./MenuDeCampos";
 import type { MedidasDeLaHoja } from "./VistaPreviaDelCorreo";
 import { PanelDeBloque } from "./PanelDeBloque";
@@ -210,6 +210,20 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
   }, []);
+
+  // Ctrl+S o Cmd+S: en la app de escritorio lo toma el menú Archivo > Guardar, que guarda el proyecto y antes el
+  // correo pendiente. En el navegador no hay ese menú: el atajo guarda el correo en vez de abrir "Guardar página".
+  const guardarCorreo = acciones.guardar;
+  useEffect(() => {
+    if (window.prosecnurApi) return;
+    const alGuardar = (event: KeyboardEvent) => {
+      if (!esAtajoDeGuardar(event)) return;
+      event.preventDefault();
+      void guardarCorreo();
+    };
+    window.addEventListener("keydown", alGuardar);
+    return () => window.removeEventListener("keydown", alGuardar);
+  }, [guardarCorreo]);
 
   const chequeos = useMemo(() => chequeosPorBloque(st.revision?.checks), [st.revision]);
   const persona = st.vistaPrevia?.recipient;
@@ -712,6 +726,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
           guardando={st.ocupado === "guardando"}
           porGuardar={porGuardar}
           puedeGuardar={porGuardar && !ocupado}
+          autoguardadoFallido={acciones.autoguardadoFallido}
           onGuardar={() => { void acciones.guardar(); }}
         />
 

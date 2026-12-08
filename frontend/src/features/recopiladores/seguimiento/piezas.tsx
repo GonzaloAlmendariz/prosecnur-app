@@ -3,8 +3,10 @@
 
 import type { ReactNode } from "react";
 
+import { Alert } from "../../../components/Alert";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { Loader2 } from "../../../vendor/lucide-react";
+import { Loader2, PlugZap } from "../../../vendor/lucide-react";
+import { useAbrirConfiguracion } from "../../home/useAbrirConfiguracion";
 import { useSeguimientoStore } from "./store";
 
 /** ¿Mailchimp y SurveyMonkey están listos? `null` mientras se leen. */
@@ -17,25 +19,42 @@ export function useConexiones(): { mailchimp: boolean; surveymonkey: boolean; le
   };
 }
 
-/** Lo que falta conectar, dicho con dónde se arregla; nada si está todo. */
+/**
+ * Lo que falta conectar, con el botón que abre Configuración en Conexiones; nada si está todo.
+ * Revamp 08-12: antes era una línea roja suelta, repetida en cada pestaña y sin acción.
+ */
 export function AvisoDeConexiones({ necesita }: { necesita: readonly ("mailchimp" | "surveymonkey")[] }) {
   const opciones = useSeguimientoStore((s) => s.opciones);
   const error = useSeguimientoStore((s) => s.errorOpciones);
-  if (error) return <p className="rec-seg-error" role="alert">{error}</p>;
+  const abrirConfiguracion = useAbrirConfiguracion();
+  if (error) return <Alert kind="error">{error}</Alert>;
   if (!opciones) {
     return <p className="rec-sync-estado"><Loader2 size={14} className="pulso-spin" aria-hidden /> Revisando las conexiones</p>;
   }
   const faltan: string[] = [];
+  let claveMala = false;
   if (necesita.includes("mailchimp")) {
-    if (opciones.mailchimp.error) faltan.push('No se pudo leer Mailchimp con la clave guardada: revísala con "Verificar".');
-    else if (!opciones.mailchimp.connected) faltan.push("Falta conectar Mailchimp.");
+    if (opciones.mailchimp.error) claveMala = true;
+    else if (!opciones.mailchimp.connected) faltan.push("Mailchimp");
   }
-  if (necesita.includes("surveymonkey") && !opciones.surveymonkey.connected) faltan.push("Falta conectar SurveyMonkey.");
-  if (!faltan.length) return null;
+  if (necesita.includes("surveymonkey") && !opciones.surveymonkey.connected) faltan.push("SurveyMonkey");
+  if (!faltan.length && !claveMala) return null;
+  const texto = claveMala
+    ? `No se pudo leer Mailchimp con la clave guardada: revísala con "Verificar".${faltan.length ? ` Falta conectar ${faltan.join(" y ")}.` : ""}`
+    : `Falta conectar ${faltan.join(" y ")}. Sin ${faltan.length > 1 ? "esas conexiones" : "esa conexión"} no se leen las campañas ni las respuestas.`;
   return (
-    <p className="rec-seg-error" role="status">
-      {faltan.join(" ")} Se arregla en Configuración › Conexiones.
-    </p>
+    <div className="rec-seg-aviso-conexion" role="status">
+      <Alert
+        kind="warn"
+        acciones={(
+          <PulsoButton variant="secondary" size="sm" onClick={() => abrirConfiguracion("connections")}>
+            <PlugZap size={14} aria-hidden /> Abrir Conexiones
+          </PulsoButton>
+        )}
+      >
+        {texto}
+      </Alert>
+    </div>
   );
 }
 

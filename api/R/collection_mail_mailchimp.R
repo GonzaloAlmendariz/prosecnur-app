@@ -35,7 +35,7 @@
   key <- trimws(as.character(key %||% "")[1])
   if (!grepl(.MC_KEY_RE, key)) {
     stop_api(400, "E_MAILCHIMP_TOKEN",
-             "La clave de Mailchimp no tiene la forma esperada (32 caracteres, un guion y el servidor, por ejemplo «…-us21»).")
+             "La clave de Mailchimp no tiene la forma esperada (32 caracteres, un guion y el servidor, por ejemplo \"…-us21\").")
   }
   sub("^.*-", "", key)
 }
@@ -478,19 +478,19 @@ collection_mail_mailchimp_sync_submit <- function(sid, campaign_id = NULL, surve
 .mc_variable_verdict <- function(variable, survey_variables) {
   survey_variables <- as.character(survey_variables %||% character(0))
   if (variable %in% survey_variables) {
-    return(list(ok = TRUE, mensaje = sprintf("La encuesta usa la variable «%s»: se sabrá quién respondió.", variable)))
+    return(list(ok = TRUE, mensaje = sprintf("La encuesta usa la variable \"%s\": se sabrá quién respondió.", variable)))
   }
-  quote <- function(x) paste0("«", x, "»")
+  quote <- function(x) paste0("\"", x, "\"")
   mensaje <- if (!length(survey_variables)) {
-    sprintf(paste("La encuesta no tiene la variable «%s», así que SurveyMonkey no guardaría a quién corresponde cada",
-                  "respuesta y nadie quedaría como «Respondió». En SurveyMonkey, agrégale una variable con el nombre «%s»."),
+    sprintf(paste("La encuesta no tiene la variable \"%s\", así que SurveyMonkey no guardaría a quién corresponde cada",
+                  "respuesta y nadie quedaría como \"Respondió\". En SurveyMonkey, agrégale una variable con el nombre \"%s\"."),
             variable, variable)
   } else {
     otras <- if (length(survey_variables) == 1L) sprintf("la variable %s", quote(survey_variables))
              else paste("las variables", paste(quote(survey_variables), collapse = " y "))
-    sprintf(paste("La encuesta usa %s, no «%s», así que SurveyMonkey no guardaría a quién corresponde cada respuesta.",
+    sprintf(paste("La encuesta usa %s, no \"%s\", así que SurveyMonkey no guardaría a quién corresponde cada respuesta.",
                   "Escribe %s en Contactos › Enlace personal y genera de nuevo los enlaces, o cambia el nombre en",
-                  "SurveyMonkey a «%s»."),
+                  "SurveyMonkey a \"%s\"."),
             otras, variable, quote(survey_variables[[1]]), variable)
   }
   list(ok = FALSE, mensaje = mensaje)

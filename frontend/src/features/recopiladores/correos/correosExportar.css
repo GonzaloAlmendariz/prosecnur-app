@@ -89,6 +89,10 @@
   font: inherit;
   gap: 2px;
   height: auto;
+  /* El botón base centra su contenido: una salida de texto corto ("Copiar para Outlook")
+     quedaba centrada bajo las otras dos, que llenan el ancho. */
+  justify-content: stretch;
+  justify-items: start;
   min-height: 0;
   padding: 8px 10px;
   text-align: left;
@@ -206,13 +210,14 @@
   gap: 2px;
 }
 
-/* Vista para revisión (L9), al pie del menú Exportar. */
+/* Vista para revisión (L9), al pie del menú Exportar. Va fuera de .rec-exp-cuerpo,
+   así que lleva su mismo margen interior: sin él, el texto y las opciones de envío
+   tocaban el borde derecho del menú. */
 .rec-exp-revision {
   border-top: 1px solid var(--pulso-border);
   display: grid;
   gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
+  padding: 12px 14px 14px;
 }
 
 .rec-exp-revision-titulo {

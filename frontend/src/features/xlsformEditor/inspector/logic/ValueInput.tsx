@@ -87,7 +87,7 @@ export function ValueInput({
             variables={variables}
             selected={value.variableName}
             onChange={(next) => onChange({ kind: "ref", variableName: next })}
-            placeholder="Otra pregunta…"
+            placeholder="Otra pregunta"
             disabled={disabled}
           />
         ) : (
@@ -127,7 +127,7 @@ function LiteralControl({
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
       >
-        <option value="">Elige opción…</option>
+        <option value="">Elige una opción</option>
         {!hasRawChoice && (
           <option value={raw}>{raw} (sin opción en catálogo)</option>
         )}

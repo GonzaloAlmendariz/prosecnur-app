@@ -718,6 +718,23 @@ describe("tarjetas del Home en los demos", () => {
     expect(calc.sub).toBe("La muestra se diseña en Hojas de ruta");
   });
 
+  it("sin muestra calculada no dice trazable aunque el nodo esté listo", () => {
+    const overview = makeOverview();
+    overview.facts.calc = { ...overview.facts.calc, macro_familia: "estudio_propio", mode: "estudio_propio" };
+    overview.protocol = { ...overview.protocol, sample_target_n: 0, sample_operational_n: 0 };
+    const calc = view("calc-muestra", overview);
+    expect(calc.viz).toMatchObject({ value: "Sin cálculo" });
+    expect(calc.sub).toBe("Completa el diseño muestral");
+  });
+
+  it("territorial sin macro familia y sin muestra no dice trazable", () => {
+    const overview = makeOverview();
+    overview.facts.calc = { ...overview.facts.calc, macro_familia: "", mode: "territorial", territories_count: 3 };
+    overview.protocol = { ...overview.protocol, sample_target_n: 0, sample_operational_n: 0 };
+    const calc = view("calc-muestra", overview);
+    expect(calc.sub).toBe("Completa el diseño muestral");
+  });
+
   it("marco disponible con estratos: no se rotula territorial", () => {
     const overview = makeOverview();
     overview.facts.calc = { ...overview.facts.calc, macro_familia: "estudio_propio", mode: "territorial", territories_count: 5, techniques_count: 1, actors_count: 1 };

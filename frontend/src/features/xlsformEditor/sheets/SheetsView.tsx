@@ -24,7 +24,7 @@
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Plus, Eye, EyeOff } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { XlsformEditorWorkbook } from "../types";
 import { TechTerm } from "../helpers/TechTerm";
 import "../styles/xf-sheets.css";
@@ -263,36 +263,29 @@ export function SheetsView({
             <Plus size={13} /> Columna
           </button>
         </div>
-        {collapsiblePdfColumns.length > 0 && (
-          <button
-            type="button"
-            className={`pulso-xfs-pill${showAdvancedColumns ? " is-on" : ""}`}
-            onClick={() => setShowAdvancedColumns((value) => !value)}
-            aria-pressed={showAdvancedColumns}
-            title={
-              showAdvancedColumns
-                ? "Ocultar columnas de papel/PDF vacías"
-                : "Mostrar columnas de papel/PDF (solo afectan la versión impresa)"
-            }
-          >
-            {showAdvancedColumns ? <EyeOff size={13} /> : <Eye size={13} />}
-            Papel/PDF
-          </button>
-        )}
         <span className="pulso-xfs-meta">
           {visibleColumns.length}{" "}
           {visibleColumns.length === 1 ? "columna" : "columnas"},{" "}
           {sheet.rows.length} {sheet.rows.length === 1 ? "fila" : "filas"}
-          {hiddenPdfCount > 0
-            ? ` (${hiddenPdfCount} papel/PDF ${hiddenPdfCount === 1 ? "oculta" : "ocultas"})`
-            : ""}
         </span>
+        {collapsiblePdfColumns.length > 0 && (showAdvancedColumns || hiddenPdfCount > 0) && (
+          <button
+            type="button"
+            className="pulso-xfs-meta-toggle"
+            onClick={() => setShowAdvancedColumns((value) => !value)}
+            aria-pressed={showAdvancedColumns}
+          >
+            {showAdvancedColumns
+              ? "Ocultar columnas de papel vacías"
+              : `Mostrar ${hiddenPdfCount} ${hiddenPdfCount === 1 ? "columna" : "columnas"} de papel`}
+          </button>
+        )}
       </div>
       </div>
 
       {showAdvancedColumns && pdfColumnCount > 0 && (
         <span className="pulso-xfs-hint" role="note">
-          Las columnas de papel/PDF solo afectan la versión impresa; el formulario digital no cambia.
+          Las columnas de papel solo cambian la versión impresa; el formulario digital no cambia.
         </span>
       )}
 

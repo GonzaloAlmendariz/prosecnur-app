@@ -47,8 +47,23 @@ export function preguntaDe(ctx: ContextoArmador, nombre: string | null | undefin
 }
 
 const comoOpcion = (p: PreguntaArmador): Opcion => ({ valor: p.nombre, rotulo: p.enunciado || p.nombre, pregunta: { tipo: p.tipo, nombre: p.nombre } });
-export const opcionesPregunta = (ctx: ContextoArmador, filtro: (p: PreguntaArmador) => boolean): Opcion[] =>
-  ctx.preguntas.filter(filtro).map(comoOpcion);
+/**
+ * Preguntas que ofrece un selector. `conActual`: dentro de "como máximo N vueltas cumplen que" la pregunta de la
+ * restricción también se elige, porque ahí se mira en cada vuelta (un solo jefe de hogar se arma con Parentesco en la
+ * restricción de Parentesco). Va primera: es la de la vuelta que se está armando.
+ */
+export const opcionesPregunta = (ctx: ContextoArmador, filtro: (p: PreguntaArmador) => boolean, conActual = false): Opcion[] =>
+  [...(conActual && ctx.modo === "restriccion" && ctx.actual.repeticion ? [ctx.actual] : []), ...ctx.preguntas].filter(filtro).map(comoOpcion);
+
+/** ¿La ruta está dentro de una pieza que mira cada vuelta de la repetición de la pregunta ("como máximo N vueltas")? */
+export function dentroDeVueltas(raiz: unknown, ruta: readonly (string | number)[]): boolean {
+  let o: unknown = raiz;
+  for (const k of ruta) {
+    if (o && typeof o === "object" && (o as { k?: unknown }).k === "maxVueltas") return true;
+    o = o && typeof o === "object" ? (o as Record<string | number, unknown>)[k] : undefined;
+  }
+  return false;
+}
 
 export function opcionesDeLista(ctx: ContextoArmador, p: PreguntaArmador | undefined): Opcion[] {
   if (!p?.lista) return [];
@@ -66,18 +81,18 @@ const esFecha = (p: PreguntaArmador) => p.tipo === "date" || p.tipo === "datetim
 const esSeleccion = (p: PreguntaArmador) => p.tipo === "select_one" || p.tipo === "select_multiple";
 const esNumero = (p: PreguntaArmador) => p.tipo === "integer" || p.tipo === "decimal";
 
-/** Opciones de un selector simple `@campo`. */
-export function opcionesCampo(campo: string, n: Nodo, ctx: ContextoArmador): Opcion[] {
+/** Opciones de un selector simple `@campo`. `enVueltas`: el selector está dentro de "como máximo N vueltas cumplen que". */
+export function opcionesCampo(campo: string, n: Nodo, ctx: ContextoArmador, enVueltas = false): Opcion[] {
   switch (campo) {
     case "op": return OPS;
     case "aop": return AOPS;
     case "ff": return FFECHA;
-    case "id": return opcionesPregunta(ctx, () => true);
-    case "pm": return opcionesPregunta(ctx, (p) => p.tipo === "select_multiple");
+    case "id": return opcionesPregunta(ctx, () => true, enVueltas);
+    case "pm": return opcionesPregunta(ctx, (p) => p.tipo === "select_multiple", enVueltas);
     case "pc": return opcionesPregunta(ctx, (p) => p.tipo === "calculate" || p.tipo === "calc" || p.tipo === "select_one");
     case "pr": return opcionesPregunta(ctx, (p) => !!p.repeticion);
-    case "pf": return opcionesPregunta(ctx, esFecha);
-    case "p1": return opcionesPregunta(ctx, esSeleccion);
+    case "pf": return opcionesPregunta(ctx, esFecha, enVueltas);
+    case "p1": return opcionesPregunta(ctx, esSeleccion, enVueltas);
     case "rep": return Object.entries(ctx.repeticiones).map(([valor, rotulo]) => ({ valor, rotulo }));
     case "opcion": return opcionesDeLista(ctx, ctx.actual);
     case "opm": return opcionesDeLista(ctx, preguntaDe(ctx, n.pm));

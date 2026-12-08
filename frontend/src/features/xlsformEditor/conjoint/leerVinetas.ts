@@ -1,7 +1,7 @@
 // Reconoce un experimento de viñetas ya escrito en el formulario (checklist elección por pares C10, 2026-11-07). Parte
-// de las notas cuyo texto sólo cita textos sorteados (`${…_txt}` que llevan a un `once(random())`) y que comparten su
+// de las notas cuyo texto solo cita textos sorteados (`${…_txt}` que llevan a un `once(random())`) y que comparten su
 // grupo con una pregunta de calificación; de ahí lee la plantilla, los atributos, la pregunta y la escala. Conserva los
-// nombres de las filas y, como el de pares, sólo es «fiel» si el diseño leído regenera exactamente lo mismo.
+// nombres de las filas y, como el de pares, solo es «fiel» si el diseño leído regenera exactamente lo mismo.
 
 import { rowToRecord } from "../parsing/sheetUtils";
 import type { XlsformEditorWorkbook } from "../types";
@@ -39,7 +39,7 @@ function porVinetaYClave(n1: string, n2: string | undefined, clave: string): ((v
   return f ? (v, c) => f(v).replace("\u0000", c) : null;
 }
 
-/** Sin `choices` (la ficha sólo tiene survey) se reconocen las viñetas, pero no la escala, y no se declaran editables. */
+/** Sin `choices` (la ficha solo tiene survey) se reconocen las viñetas, pero no la escala, y no se declaran editables. */
 export function leerVinetas(wb: (Pick<XlsformEditorWorkbook, "survey"> & Partial<Pick<XlsformEditorWorkbook, "choices">>) | null): LecturaVinetas | null {
   if (!wb) return null;
   const survey = wb.survey;

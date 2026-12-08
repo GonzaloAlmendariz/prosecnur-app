@@ -10,7 +10,7 @@
 // - Idéntica: mismos códigos y etiquetas (normalizadas), en el mismo orden.
 //   Se propone un nombre común y se puede renombrar en el formulario activo.
 // - Misma escala con códigos distintos: mismas etiquetas, algún código cambia.
-//   Sólo se ADVIERTE: cambiar códigos altera los datos ya recogidos.
+//   Solo se ADVIERTE: cambiar códigos altera los datos ya recogidos.
 //
 // El nombre común es determinista —no depende de qué formulario esté abierto—
 // para que, abriendo uno tras otro, todos converjan al mismo nombre:
@@ -92,7 +92,7 @@ function firmaIdentica(lista: ListaOpciones): string {
   return lista.opciones.map((o) => `${o.codigo.trim()}\u0001${normalizarEtiqueta(o.etiqueta)}`).join("\u0002");
 }
 
-/** Etiquetas como conjunto ordenado; sólo si no hay etiquetas repetidas ni vacías. */
+/** Etiquetas como conjunto ordenado; solo si no hay etiquetas repetidas ni vacías. */
 function firmaEtiquetas(lista: ListaOpciones): string | null {
   const etiquetas = lista.opciones.map((o) => normalizarEtiqueta(o.etiqueta));
   if (etiquetas.some((e) => !e) || new Set(etiquetas).size !== etiquetas.length) return null;
