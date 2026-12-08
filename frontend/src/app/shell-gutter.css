@@ -4,8 +4,8 @@
    módulo (Monitoreo a 8 px del borde, Procesamiento a 14 y pegada al header,
    Dashboard y Material a 20, Formularios a 32). Ahora es uno solo y coincide
    con el padding lateral del header, así que el logo, la barra y el contenido
-   caen sobre la misma vertical. Se achica con el header (≤1320 de ancho o ≤720
-   de alto). Vive fuera de tokens.css porque ese archivo está congelado a
+   caen sobre la misma vertical. Se achica con los mismos umbrales que el
+   header (≤1320 de ancho o el modo de layout compacto o bajo). Vive fuera de tokens.css porque ese archivo está congelado a
    crecimiento. */
 
 :root {
@@ -19,7 +19,7 @@
 
 /* Margen de la app en compacto: el mismo umbral que compacta el header, para
  * que los dos sigan alineados. */
-@media (max-width: 1320px), (max-height: 720px) {
+@media (max-width: 1320px) {
   :root {
     --pulso-shell-gutter-x: var(--pulso-space-3);
     --pulso-shell-gutter-top: var(--pulso-space-2);
@@ -27,8 +27,8 @@
   }
 }
 
-:root[data-pulso-layout-density="compact"],
-:root[data-pulso-layout-density="short"] {
+:root[data-pulso-layout-mode="compact"],
+:root[data-pulso-layout-mode="short"] {
   --pulso-shell-gutter-x: var(--pulso-space-3);
   --pulso-shell-gutter-top: var(--pulso-space-2);
   --pulso-shell-gutter-bottom: 10px;
