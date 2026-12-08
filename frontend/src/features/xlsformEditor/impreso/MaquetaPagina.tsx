@@ -103,6 +103,19 @@ function banda(y: number, titulo: string, x = FULL_X, w = FULL_W): [ReactNode, n
 
 const FILA = H(0.0178);
 
+/** Ancho aproximado de un texto en mm, con la letra comprimida de la miniatura. */
+const anchoTexto = (t: string, pt: number) => t.length * pt * PT * 0.52 * ANGOSTA;
+
+/** La columna del código se ensancha con el código más largo (040101 no cabe donde cabe 1). */
+const codigoAncho = (p: PreguntaDePagina) => Math.max(6, Math.max(1, ...p.codigos.map((c) => c.length)) * 7.9 * PT * 0.56 * ANGOSTA + 2.6);
+
+/** Si las opciones caben en una fila del recuadro, con su código al lado (misma cuenta que el motor). */
+function cabeEnFila(p: PreguntaDePagina, ancho: number): boolean {
+  if (p.opciones.length < 2 || p.restantes > 0) return false;
+  const total = p.opciones.reduce((a, o) => a + anchoTexto(o, 7.9) + 1.6 + codigoAncho(p), 0);
+  return total <= ancho;
+}
+
 /** Una pregunta en su recuadro, como `.form_pdf_draw_question`. */
 function pregunta(x: number, y: number, w: number, p: PreguntaDePagina, enFila: boolean): [ReactNode, number] {
   const piezas: ReactNode[] = [];
@@ -115,11 +128,12 @@ function pregunta(x: number, y: number, w: number, p: PreguntaDePagina, enFila: 
     lineas.forEach((l, i) => piezas.push(<Texto key={`n${i}`} x={bx} y={y + 3 + i * 3.6} pt={8.4} peso={700}>{l}</Texto>));
     return [<g key={`q${x}-${y}`}>{piezas}</g>, lineas.length * 3.6 + 3.2];
   }
-  const lineas = partirEnLineas(`${encabezado}${p.nombre ? `  [${p.nombre}]` : ""}`, caben(bw - 3, 8.4), 3);
+  const conVariable = Boolean(p.nombre) && p.conVariable;
+  const lineas = partirEnLineas(`${encabezado}${conVariable ? `  [${p.nombre}]` : ""}`, caben(bw - 3, 8.4), 3);
   const cabeza = lineas.length * 3.5 + 2.4;
   piezas.push(<rect key="cab" x={bx} y={y} width={bw} height={cabeza} fill={CABEZA} />);
   // La variable va entre corchetes, más chica y sin negrita, como en el PDF.
-  const variable = p.nombre ? `[${p.nombre}]` : "";
+  const variable = conVariable ? `[${p.nombre}]` : "";
   lineas.forEach((l, i) => {
     const corte = variable ? l.lastIndexOf(variable) : -1;
     piezas.push(
@@ -151,12 +165,25 @@ function pregunta(x: number, y: number, w: number, p: PreguntaDePagina, enFila: 
     });
     piezas.push(<path key="esc-medio" d={`M${bx} ${yy + rotulo} h${bw}`} stroke={RAYA} strokeWidth={0.18} />);
     yy += rotulo + codigo;
+  } else if (cabeEnFila(p, bw)) {
+    // Pocas opciones cortas: una sola fila "Etiqueta | código", como `.form_pdf_options_horizontal`.
+    let xx = bx;
+    p.opciones.forEach((o, k) => {
+      const ancho = anchoTexto(o, 7.9) + 1.6;
+      piezas.push(<Texto key={`hl${k}`} x={xx + 0.8} y={yy + FILA / 2 + 1} pt={7.9}>{o}</Texto>);
+      xx += ancho;
+      piezas.push(<path key={`hd${k}`} d={`M${xx} ${yy} v${FILA}`} stroke={RAYA} strokeWidth={0.18} />);
+      const celda = codigoAncho(p);
+      piezas.push(<Texto key={`hc${k}`} x={xx + celda / 2} y={yy + FILA / 2 + 1} pt={7.9} peso={700} anchor="middle">{p.codigos[k] ?? ""}</Texto>);
+      xx += celda;
+      if (k < p.opciones.length - 1) piezas.push(<path key={`hs${k}`} d={`M${xx} ${yy} v${FILA}`} stroke={RAYA} strokeWidth={0.18} />);
+    });
+    yy += FILA;
   } else {
     const multiple = p.marca === "cuadro";
     const marca = multiple ? 5 : 0;
     // La columna del código se ensancha con el código más largo (040101 no cabe donde cabe 1).
-    const largo = Math.max(1, ...p.codigos.map((c) => c.length));
-    const cod = Math.max(6, largo * 7.9 * PT * 0.56 * ANGOSTA + 2.6);
+    const cod = codigoAncho(p);
     const todas = p.restantes > 0 ? [...opciones, `y ${p.restantes} más`] : opciones;
     todas.forEach((o, k) => {
       const extra = p.restantes > 0 && k === todas.length - 1;
@@ -302,8 +329,8 @@ export function MaquetaPagina({ estado, hayMatrices, pagina }: {
 
 /** Preguntas de muestra cuando el formulario todavía no tiene ninguna imprimible. */
 const MUESTRA: readonly PreguntaDePagina[] = [
-  { numero: "1", texto: "Pregunta de ejemplo con opciones", nombre: "p1", seccion: "Sección", marca: "circulo", opciones: ["Primera opción", "Segunda opción", "Tercera opción"], codigos: ["1", "2", "3"], restantes: 0, escala: false },
-  { numero: "2", texto: "Pregunta de respuesta escrita", nombre: "p2", marca: "linea", opciones: [], codigos: [], restantes: 0, escala: false },
-  { numero: "3", texto: "Escala de acuerdo", nombre: "p3", marca: "circulo", opciones: ["Muy en desacuerdo", "En desacuerdo", "De acuerdo", "Muy de acuerdo"], codigos: ["1", "2", "3", "4"], restantes: 0, escala: true },
-  { numero: "4", texto: "Pregunta numérica", nombre: "p4", marca: "linea", opciones: [], codigos: [], restantes: 0, escala: false },
+  { numero: "1", texto: "Pregunta de ejemplo con opciones", nombre: "p1", conVariable: false, seccion: "Sección", marca: "circulo", opciones: ["Primera opción", "Segunda opción", "Tercera opción"], codigos: ["1", "2", "3"], restantes: 0, escala: false },
+  { numero: "2", texto: "Pregunta de respuesta escrita", nombre: "p2", conVariable: false, marca: "linea", opciones: [], codigos: [], restantes: 0, escala: false },
+  { numero: "3", texto: "Escala de acuerdo", nombre: "p3", conVariable: false, marca: "circulo", opciones: ["Muy en desacuerdo", "En desacuerdo", "De acuerdo", "Muy de acuerdo"], codigos: ["1", "2", "3", "4"], restantes: 0, escala: true },
+  { numero: "4", texto: "Pregunta numérica", nombre: "p4", conVariable: false, marca: "linea", opciones: [], codigos: [], restantes: 0, escala: false },
 ];
