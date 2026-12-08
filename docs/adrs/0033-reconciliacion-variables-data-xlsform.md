@@ -92,6 +92,11 @@ Los endpoints históricos de Analítica se conservan por compatibilidad. La
 superficie canónica de `Carga > Revisión` usa los endpoints bajo `/api/carga` y
 nunca mezcla una base seleccionada en React con otra base activa en sesión.
 
+Desde el 2026-12-08 `Carga > Revisión` ya no cuenta esta reconciliación: cuenta
+la declaración de columnas propias del ADR 0106 (nota "Un solo criterio en Carga
+› Revisión"). La reconciliación sigue escribiéndose desde el diálogo de variables
+extra y la exportación de la base la respeta.
+
 ## Consecuencias
 
 - **Positivo**: control explícito y persistente sobre las variables de versiones viejas; la BBDD del cliente sale limpia por defecto sin perder la opción de conservar una derivada útil (`dim_*`). Aplica igual a los dos caminos de ingesta.

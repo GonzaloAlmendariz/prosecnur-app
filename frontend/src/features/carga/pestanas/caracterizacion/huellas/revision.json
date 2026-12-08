@@ -3,16 +3,16 @@
     "marcado": "3b1a36c4389a2e76154b271c84139d11e8d069cd36d37b4dd19d4fa0bd37449a",
     "pedidos": "dcfff690f09f91dffe5bedf03c93e611c3b798e113158cf5de308c45663e0b41"
   },
-  "una-base_revision_columnas-guardar": {
-    "marcado": "a4a920189d382928a7d05f69eee70802051a53916f70969521af25814677fb3f",
-    "pedidos": "505d8e108f65fc8a68d1b9620278a7ec2e3c965f250dde85d40c6207e219739d"
+  "una-base_revision_columnas-incorporar": {
+    "marcado": "90018b496dc608ad8cf783ab7c97f3c9a6200ac892c43323d587009dda694e3f",
+    "pedidos": "dc48b5c55b72d535af8182b8f487cf39deef1277997e202b70be446fc03058a6"
   },
   "una-base_revision_con-pendientes": {
-    "marcado": "8e78d4d6f398c9ffcaf47c8f964f28dbe94bdc9ef6ba1bc8140a27611e1f9c1b",
+    "marcado": "e284acd77c324332b46253fb51401a64447aaaffc6289ff1c62bd3d6491ee6d3",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_revision_dialogo-de-mapeo": {
-    "marcado": "e996fc4cb1a3d19f5e47dbceaac36c9d9413911d41fe04ba979b1f566e429edf",
+    "marcado": "6bbfbb22fa3f97a3b1ed2a7ce82550bc3dd73fb996a6fc7b53a0521a98fd2f42",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_revision_lista": {
@@ -32,7 +32,7 @@
     "pedidos": "67350f9f68c9932bd9c60583b3e0c5a085e224e92a71573c2d343ff16040f1c6"
   },
   "varias_separadas_revision_con-pendientes": {
-    "marcado": "3c94c45b053237dafe7daf95c05b9e21505f2d968df760c290695a521f6b9498",
+    "marcado": "25bc7770fca1885b6c7dfa824cfef95cc77dfdb56d6885bc9410d8add604fc2f",
     "pedidos": "05ad91e942aef82943673eb3cd21119ce169c9eebdfafd03e739ae9cad630652"
   },
   "varias_separadas_revision_lista": {

@@ -1,13 +1,13 @@
-import type { CargaReviewReconciliationExtra } from "../../../../api/client";
+import type { CargaReviewPropia } from "../../../../api/client";
 import { ChipSeleccion } from "../../../../components/ChipSeleccion";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import {
-  ROTULO_DE_DECISION,
+  ROTULO_DE_ESTADO,
   columnasDelFiltro,
-  conteoPorDecision,
-  decisionDeColumna,
+  conteoPorEstado,
+  estadoDeColumna,
   rotuloConDato,
   type FiltroDeColumnas,
 } from "./comprobacionesModel";
@@ -15,17 +15,18 @@ import { avisoDatoPersonal } from "../../reconciliacionModel";
 import "../../reconciliacionDatoPersonal.css";
 
 const FILTROS: readonly { clave: FiltroDeColumnas; rotulo: string }[] = [
-  { clave: "pendiente", rotulo: "Por decidir" },
-  { clave: "include", rotulo: "Incorporadas" },
-  { clave: "exclude", rotulo: "Fuera" },
+  { clave: "por-incorporar", rotulo: "Por incorporar" },
+  { clave: "incorporadas", rotulo: "Incorporadas" },
   { clave: "todas", rotulo: "Todas" },
 ];
 
 /**
  * Columnas que traen las respuestas y el formulario no declara (prototipo
- * "carga-revision", columna central): filtros por la decisión guardada y una
- * tabla con la columna, el dato que trae y si entra a la base. Encendida, la
- * columna entra como variable; apagada, queda fuera al guardar.
+ * "carga-revision", columna central): filtros por su estado y una tabla con la
+ * columna, el dato que trae y si está incorporada. El estado es la declaración
+ * de la base (ADR 0106), el mismo que muestra Carga › Variables: encendida, una
+ * columna por incorporar se incorpora con "Incorporar"; una incorporada se
+ * quita en Variables.
  *
  * El prototipo dibuja además "Ejemplos" y "Se leería como" (tipo y valores):
  * el motor no los publica en la revisión (`reconciliation.extra` trae nombre,
@@ -39,28 +40,28 @@ export function ColumnasFueraDelFormulario({
   onMarcar,
   ocupado,
 }: {
-  extras: readonly CargaReviewReconciliationExtra[];
+  extras: readonly CargaReviewPropia[];
   filtro: FiltroDeColumnas;
   onFiltro: (filtro: FiltroDeColumnas) => void;
   marcadas: readonly string[];
   onMarcar: (nombre: string, entra: boolean) => void;
   ocupado: boolean;
 }) {
-  const conteo = conteoPorDecision(extras);
+  const conteo = conteoPorEstado(extras);
   const filas = columnasDelFiltro(extras, filtro);
   const marcadasSet = new Set(marcadas);
   const maximo = Math.max(1, ...extras.map((e) => e.n_fill));
-  const columnas: PulsoTableColumna<CargaReviewReconciliationExtra>[] = [
+  const columnas: PulsoTableColumna<CargaReviewPropia>[] = [
     {
       id: "entra",
-      encabezado: "Entra",
-      ancho: 72,
+      encabezado: "Incorporar",
+      ancho: 96,
       celda: (e) => (
         <PulsoSwitch
           size="sm"
-          checked={marcadasSet.has(e.name)}
+          checked={e.declarada || marcadasSet.has(e.name)}
           onCheckedChange={(siguiente) => onMarcar(e.name, siguiente)}
-          disabled={ocupado}
+          disabled={ocupado || e.declarada}
           ariaLabel={`Incorporar ${e.name}`}
         />
       ),
@@ -100,13 +101,14 @@ export function ColumnasFueraDelFormulario({
       ),
     },
     {
-      id: "decision",
-      encabezado: "Decisión guardada",
+      id: "estado",
+      encabezado: "Estado",
       ancho: 150,
-      valor: (e) => ROTULO_DE_DECISION[decisionDeColumna(e)],
+      valor: (e) => ROTULO_DE_ESTADO[estadoDeColumna(e)],
       celda: (e) => {
-        const d = decisionDeColumna(e);
-        return <span className="pulso-revision-decision" data-decision={d}>{ROTULO_DE_DECISION[d]}</span>;
+        const estado = estadoDeColumna(e);
+        // `data-decision` conserva los valores que pinta revision.css.
+        return <span className="pulso-revision-decision" data-decision={estado === "incorporadas" ? "include" : "pendiente"}>{ROTULO_DE_ESTADO[estado]}</span>;
       },
     },
   ];
@@ -115,7 +117,7 @@ export function ColumnasFueraDelFormulario({
       className="pulso-revision-columnas pulso-carga-tabla-llena"
       data-huecos-del-motor='"Ejemplos" y "Se leería como": la revisión no publica tipo ni valores de una columna extra'
     >
-      <div className="pulso-revision-filtros" role="group" aria-label="Filtrar columnas por decisión" data-qa-geometry-group="carga/revision-filtros" data-qa-geometry-contract="intrinsic">
+      <div className="pulso-revision-filtros" role="group" aria-label="Filtrar columnas por estado" data-qa-geometry-group="carga/revision-filtros" data-qa-geometry-contract="intrinsic">
         {FILTROS.map((f) => (
           <ChipSeleccion
             key={f.clave}
@@ -133,7 +135,7 @@ export function ColumnasFueraDelFormulario({
         ariaLabel="Columnas fuera del formulario"
         densidad="comoda"
         altoMaximo={100000}
-        vacio={filtro === "pendiente" ? "Ninguna columna por decidir." : "Ninguna columna con esta decisión."}
+        vacio={filtro === "por-incorporar" ? "Ninguna columna por incorporar." : "Ninguna columna con este estado."}
       />
     </div>
   );
