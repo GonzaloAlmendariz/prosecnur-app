@@ -62,7 +62,7 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
     <section className="xfh-caja xfh-vista" aria-label="Vista previa">
       <div className="xfh-vista__cab">
         <h2>Vista previa</h2>
-        <Segmented size="sm" aria-label="Vista" value={modo} onChange={setModo} options={[{ value: "enc", label: "Encuestado" }, { value: "imp", label: "Impreso" }]} />
+        <Segmented size="sm" aria-label="Vista" value={modo} onChange={setModo} options={[{ value: "enc", label: "Encuestado" }, { value: "imp", label: "Versión impresa" }]} />
       </div>
       <div className={imp ? "xfh-hoja is-imp" : "xfh-hoja"}>
         <p className="xfh-hoja__pq">

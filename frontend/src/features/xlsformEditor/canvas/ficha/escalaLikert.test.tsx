@@ -58,7 +58,7 @@ describe("Vista previa de la ficha", () => {
     expect(host.querySelector(".xf-likert")).not.toBeNull();
     expect(host.querySelector(".xfh-vista__ops")).toBeNull();
     expect(textos(host)).toEqual(["Muy insatisfecho", "Insatisfecho", "Ni satisfecho ni insatisfecho", "Satisfecho", "Muy satisfecho"]);
-    act(() => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Impreso")!.click());
+    act(() => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Versión impresa")!.click());
     expect(host.querySelector(".xf-likert.is-imp")).not.toBeNull();
     expect([...host.querySelectorAll(".xf-likert__codigo")].map((e) => e.textContent)).toEqual(["1", "2", "3", "4", "5"]);
   });

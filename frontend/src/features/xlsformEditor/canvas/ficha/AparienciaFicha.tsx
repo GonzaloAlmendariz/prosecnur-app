@@ -110,8 +110,8 @@ export function AparienciaFicha({ base, appearance, onCambio, onIrImpreso }: {
   const ajena = aparienciaAjena(base, appearance);
   const impreso = onIrImpreso ? (
     <div className="xfh-nota-imp">
-      <span>Cómo sale impresa se decide en Impreso.</span>
-      <EnlaceIr onClick={onIrImpreso}>Abrir Impreso</EnlaceIr>
+      <span>Cómo sale impresa se decide en Versión impresa.</span>
+      <EnlaceIr onClick={onIrImpreso}>Abrir Versión impresa</EnlaceIr>
     </div>
   ) : null;
   if (!opciones) {
