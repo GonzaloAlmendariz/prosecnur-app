@@ -1,10 +1,10 @@
 // Escritura de filtros de opciones (E5, 2026-10-20). Funciones puras: reciben un workbook y devuelven otro.
-// Las celdas van en choices (la columna de la cascada, la del filtro fijo o las filter_* del filtro por opción) y la
-// expresión en la columna choice_filter de la pregunta. El filtro por opción se escribe con porOpcion.ts.
+// Las celdas van en choices (la columna de la cascada o la del filtro fijo) y la expresión en la columna choice_filter
+// de la pregunta. El filtro por opción se escribe con porOpcion.ts.
 
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { aplicarCascada, esSeleccionMultiple, quitarCascada } from "./cascada";
-import { columnaPara, opcionesDeLista } from "./porOpcion";
+import { aplicarPorOpcion, opcionesDeLista, type AsignacionOpcion } from "./porOpcion";
 import type { AnalisisFiltro, FormaCascada, LecturaCascada, LecturaFijo, TipoFiltro } from "./modeloFiltros";
 import { esComparacion, esMarcadasAntes } from "./modeloFiltros";
 
@@ -179,7 +179,8 @@ export type OperadorComparacion = "<=" | ">=" | "<" | ">";
 /** Lo que pide cada forma al crear o cambiar un filtro. */
 export type Intento =
   | { forma: "cascada"; madre: string; columna: string }
-  | { forma: "opcion"; preguntas: string[] }
+  // La condición de cada opción; la que no figura se muestra siempre (H3, 2026-12-08).
+  | { forma: "opcion"; asignaciones: Record<string, AsignacionOpcion> }
   | { forma: "fijo"; columna: string; valor: string }
   | { forma: "expresion"; texto: string }
   | { forma: "marcado"; madre: string }
@@ -217,7 +218,7 @@ export function leerComparacion(expresion: string): { columna: string; operador:
 /** ¿Tiene el intento lo mínimo para escribirse? */
 export function intentoCompleto(i: Intento): boolean {
   if (i.forma === "cascada") return !!i.madre && /^[A-Za-z_][\w.-]*$/.test(i.columna);
-  if (i.forma === "opcion") return i.preguntas.length >= 2;
+  if (i.forma === "opcion") return Object.values(i.asignaciones).some((a) => !!a.pregunta && a.valores.length > 0);
   if (i.forma === "fijo") return /^[A-Za-z_][\w.-]*$/.test(i.columna) && i.columna !== "name" && !!i.valor.trim();
   if (i.forma === "marcado" || i.forma === "noMarcado" || i.forma === "empieza") return !!i.madre;
   if (i.forma === "comparacion") return /^[A-Za-z_][\w.-]*$/.test(i.columna) && i.columna !== "name" && !!i.pregunta;
@@ -228,7 +229,7 @@ export function intentoCompleto(i: Intento): boolean {
  * Escribe un filtro nuevo (o reemplaza el que había) en la pregunta de la fila `fila`, cuya lista es `lista`.
  *  - cascada: la columna (vacía si es nueva; si ya existe conserva sus valores) y `col = ${madre}`, o
  *    `selected(${madre}, col)` si la madre es de selección múltiple;
- *  - por opción: una columna filter_* vacía por pregunta y todas las opciones fijas, para repartirlas en la matriz;
+ *  - por opción: la condición de cada opción en la expresión, sin columnas nuevas (porOpcion.ts);
  *  - fijo: la columna con todas las opciones marcadas si es nueva (nada cambia para el encuestado hasta desmarcar);
  *  - expresión: el texto tal cual.
  */
@@ -237,14 +238,7 @@ export function escribirIntento(wb: XlsformEditorWorkbook, fila: number, lista: 
     const madreMultiple = esSeleccionMultiple(wb.survey, i.madre);
     return aplicarCascada(wb, fila, lista, { madre: i.madre, columna: i.columna, asignaciones: {}, madreMultiple });
   }
-  if (i.forma === "opcion") {
-    const columnas = i.preguntas.map((p) => columnaPara(p, null));
-    let choices = wb.choices;
-    for (const c of columnas) choices = conColumna(choices, c);
-    const codigos = opcionesDeLista(choices, lista);
-    const expr = [...i.preguntas.map((p, k) => `selected(${columnas[k]}, \${${p}})`), ...codigos.map((c) => `name = '${c}'`)].join(" or ");
-    return conExpresion({ ...wb, choices }, fila, expr);
-  }
+  if (i.forma === "opcion") return aplicarPorOpcion(wb, fila, lista, i.asignaciones, null);
   if (i.forma === "fijo") {
     const nueva = !wb.choices.columns.includes(i.columna);
     const base = nueva ? editarCeldas(wb, lista, i.columna, () => i.valor.trim()) : wb;

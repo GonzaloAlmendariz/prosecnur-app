@@ -19,10 +19,9 @@ import { EditorIntencion } from "./EditorIntencion";
 import { DetalleFiltro } from "./DetalleFiltro";
 import { frasesDeFiltros } from "./fraseFiltro";
 import { ListaFiltros } from "./ListaFiltros";
-import { analizarTodos, esDestinoDeFiltro, esPreguntaDeSeleccion, mapaPorNombre, tituloDePregunta } from "./modeloFiltros";
+import { analizarTodos } from "./modeloFiltros";
+import { preguntasElegibles } from "./candidatasFiltro";
 import { NuevoFiltro } from "./NuevoFiltro";
-import type { PreguntaDestino } from "./NuevoFiltroDialogo";
-import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
 import "../kit/riel.css";
 import "../styles/xf-choice-filters.css";
 import "../styles/xf-filtros-zona.css";
@@ -69,27 +68,8 @@ export function ChoiceFiltersView({
   const model = useMemo(() => {
     if (!open) return null;
     const choices = { columns: choicesColumns, rows: choicesRows };
-    const porNombre = mapaPorNombre(structure);
     const filtros = analizarTodos({ structure, choices });
-    const conFiltro = new Map(filtros.map((f) => [f.pregunta, f.tipo]));
-    const seleccion = (structure?.outline ?? []).filter(esPreguntaDeSeleccion);
-    const elegible = (n: (typeof seleccion)[number]): PreguntaElegible => ({
-      name: n.name, titulo: tituloDePregunta(n, porNombre), baseType: n.typeInfo.base, tieneFiltro: conFiltro.has(n.name),
-    });
-    // Reciben filtro las de selección y las de orden; de pregunta previa sólo sirven las de selección.
-    const destinos: PreguntaDestino[] = (structure?.outline ?? []).filter(esDestinoDeFiltro)
-      .map((n) => ({ ...elegible(n), fila: n.rowIndex, lista: n.typeInfo.listName, tipoFiltro: conFiltro.get(n.name) ?? null }));
-    const candidatasDe = (name: string): PreguntaElegible[] => {
-      const fila = porNombre.get(name)?.rowIndex ?? Infinity;
-      return seleccion.filter((n) => n.rowIndex < fila).map(elegible);
-    };
-    // «Según un número» (E19 paso 5): enteros, decimales y cálculos anteriores a la pregunta filtrada.
-    const numericasDe = (name: string): PreguntaElegible[] => {
-      const fila = porNombre.get(name)?.rowIndex ?? Infinity;
-      return (structure?.outline ?? [])
-        .filter((n) => n.rowIndex < fila && ["integer", "decimal", "calculate"].includes(n.typeInfo.base))
-        .map((n) => ({ name: n.name, titulo: tituloDePregunta(n, porNombre), baseType: n.typeInfo.base }));
-    };
+    const { porNombre, destinos, candidatasDe, numericasDe } = preguntasElegibles(structure, new Map(filtros.map((f) => [f.pregunta, f.tipo])));
     return { filtros, frases: frasesDeFiltros(structure, choicesColumns, choicesRows), porNombre, destinos, candidatasDe, numericasDe };
   }, [open, structure, choicesColumns, choicesRows]);
 
