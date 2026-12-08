@@ -8,6 +8,7 @@
 // Contrato de Superficie: C1, el panel declara su grupo intrínseco; C3, sin personas la tabla cede a un vacío con su
 // causa; C4, el formulario de agregar y la acción quedan a la vista bajo la tabla.
 
+import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -111,15 +112,15 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
   }), "No se pudo preparar la prueba en Mailchimp.");
 
   const columnas: PulsoTableColumna<PersonaDePrueba>[] = [
-    { id: "nombre", encabezado: "Persona", ancho: 220, celda: (p) => p.nombre, valor: (p) => p.nombre },
-    { id: "equipo", encabezado: "Equipo", ancho: 140, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
-    { id: "correo", encabezado: "Correo", ancho: 260, celda: (p) => p.correo, valor: (p) => p.correo },
+    { id: "nombre", encabezado: "Persona", ancho: 170, celda: (p) => p.nombre, valor: (p) => p.nombre },
+    { id: "equipo", encabezado: "Equipo", ancho: 90, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
+    { id: "correo", encabezado: "Correo", ancho: 210, celda: (p) => p.correo, valor: (p) => p.correo },
     {
-      id: "incluida", encabezado: "Recibe en esta campaña", ancho: 170,
+      id: "incluida", encabezado: "Recibe", ancho: 80,
       celda: (p) => <PulsoSwitch size="sm" checked={p.incluida} disabled={ocupado} onCheckedChange={(v) => { void incluir(p.id, v); }} ariaLabel={`${p.nombre} recibe la prueba`} />,
     },
     {
-      id: "quitar", encabezado: "Quitar", ancho: 70,
+      id: "quitar", encabezado: "Quitar", ancho: 64,
       celda: (p) => (
         <PulsoButton variant="ghost" size="sm" disabled={ocupado} aria-label={`Quitar a ${p.nombre} de la lista`} title="Quitar de la lista" onClick={() => { void quitar(p.id); }}>
           <X size={14} aria-hidden />
@@ -129,6 +130,7 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
   ];
 
   return (
+    <div className="rec-pru-mesa">
     <Panel
       className="rec-pru"
       title={<><FlaskConical size={16} aria-hidden /> Lista de prueba</>}
@@ -146,7 +148,7 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
       />
       <div className="rec-pru-agregar" role="group" aria-label="Agregar una persona">
         <PulsoInput size="sm" aria-label="Nombre" placeholder="Nombre o cargo" maxLength={80} value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} />
-        <PulsoInput size="sm" aria-label="Equipo" placeholder="Equipo (Pulso, cliente)" maxLength={40} value={nueva.equipo} onChange={(e) => setNueva({ ...nueva, equipo: e.target.value })} />
+        <PulsoInput size="sm" aria-label="Equipo" placeholder="Equipo" maxLength={40} value={nueva.equipo} onChange={(e) => setNueva({ ...nueva, equipo: e.target.value })} />
         <PulsoInput size="sm" type="email" aria-label="Correo" placeholder="Correo" value={nueva.correo} onChange={(e) => setNueva({ ...nueva, correo: e.target.value })} />
         <PulsoButton variant="secondary" size="sm" disabled={ocupado || !nuevaValida} onClick={() => { void agregar(); }}>
           <Plus size={14} aria-hidden /> Agregar
@@ -184,5 +186,8 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
       ) : null}
       {falla ? <p className="rec-pru-falla" role="alert">{falla}</p> : null}
     </Panel>
+    {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. */}
+    <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que recibe la lista" />
+    </div>
   );
 }

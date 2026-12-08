@@ -135,8 +135,17 @@
   align-items: center;
   gap: var(--pulso-space-2);
   margin: 0;
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-soft);
+}
+/* El camino sin Google Sheets es una salida aparte: su rótulo va en su propia línea, como título del bloque. */
+.rec-tel-alterno-titulo {
+  flex-basis: 100%;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: 600;
+  color: var(--pulso-text);
 }
 /* La base llena con la selección: la acción y, a su lado, cuántos casos salen o por qué no se puede. */
 .rec-tel-base {

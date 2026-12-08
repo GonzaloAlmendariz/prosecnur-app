@@ -149,7 +149,7 @@
   }
   cols <- .cmail_contact_columns(store)
   for (col in names(filtros)) {
-    if (!(col %in% cols)) .cmail_query_bad(sprintf("filtros: «%s» no es una columna de la lista.", col))
+    if (!(col %in% cols)) .cmail_query_bad(sprintf("filtros: \"%s\" no es una columna de la lista.", col))
     raw <- filtros[[col]]
     if (!is.list(raw)) raw <- as.list(raw)
     if (!length(raw)) next
@@ -352,7 +352,7 @@ collection_mail_contacts_perfil <- function(sid, campaign_id = NULL, filtros = N
   if (!is.null(cr) && nzchar(trimws(cr))) {
     ab <- trimws(strsplit(cr, ",", fixed = TRUE)[[1]])
     if (length(ab) != 2L || !all(ab %in% cands) || identical(ab[[1]], ab[[2]])) {
-      .cmail_query_bad("cruce son dos columnas distintas de la lista: «columnaA,columnaB».")
+      .cmail_query_bad("cruce son dos columnas distintas de la lista: \"columnaA,columnaB\".")
     }
     cruce_out <- .cmail_perfil_cruce(store, ab[[1]], ab[[2]], base_idx, labels)
   }

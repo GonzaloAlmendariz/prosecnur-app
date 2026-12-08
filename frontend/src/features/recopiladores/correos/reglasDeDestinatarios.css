@@ -19,4 +19,18 @@
 .rec-reg-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
 .rec-reg-cifra { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text); }
 .rec-reg-aviso { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-warn-fg); }
-.rec-reg-campo.es-fila > span { white-space: nowrap; }
+.rec-reg-campo.es-fila > span { flex: none; white-space: nowrap; }
+
+/* A lo ancho, las reglas van de a dos debajo de "Fuera del envío", que sigue a todo el ancho: en una sola columna
+   la tarjeta pasaba del alto de la pantalla con media fila vacía (checklist 12-08, C2). */
+@media (min-width: 1200px) {
+  .rec-reg.pulso-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--pulso-space-6);
+    align-items: start;
+  }
+  .rec-reg > .pulso-panel-header,
+  .rec-reg > .rec-reg-regla:first-of-type { grid-column: 1 / -1; }
+  .rec-reg > .rec-reg-regla:nth-of-type(2) { border-top: 0; }
+}

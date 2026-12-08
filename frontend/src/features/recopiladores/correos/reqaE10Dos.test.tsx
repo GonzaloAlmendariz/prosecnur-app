@@ -216,7 +216,7 @@ describe("#4 · con la columna de sexo elegida, la Revisión no pide elegirla", 
     code: "greeting_trato",
     status: "warning",
     value: 1,
-    detail: "1 de 6 destinatarios recibirán «Estimado(a)»: 1 sin dato y 0 con un valor que no se reconoce. «Estimado» a 3 y «Estimada» a 2 (M/F).",
+    detail: "1 de 6 destinatarios recibirán \"Estimado(a)\": 1 sin dato y 0 con un valor que no se reconoce. \"Estimado\" a 3 y \"Estimada\" a 2 (M/F).",
     items: [],
     targets: [{ block_id: "saludo" }],
   };
@@ -228,7 +228,7 @@ describe("#4 · con la columna de sexo elegida, la Revisión no pide elegirla", 
     const html = renderToStaticMarkup(<PanelRevision revision={revision(aviso)} cargando={false} template={PLANTILLA} onIrAlBloque={noop} />);
     expect(html).not.toContain("Elegir columna");
     expect(html).toContain("Ir al saludo");
-    expect(html).toContain("1 de 6 destinatarios recibirán «Estimado(a)».");
+    expect(html).toContain("1 de 6 destinatarios recibirán &quot;Estimado(a)&quot;.");
   });
 
   it("sin columna, o con una que no está en la lista, sí ofrece elegirla", () => {

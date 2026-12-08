@@ -279,32 +279,32 @@
   texts <- c(.cmail_one(g$block$text) %||% "", .cmail_greeting_fallback(g$block) %||% "")
   if (!any(grepl(tr$respaldo, texts, fixed = TRUE))) {
     push(.cmail_check("greeting_trato_word", "warning", 0L,
-                      sprintf("El saludo no contiene «%s»: el trato no cambia nada. Escribe esa palabra en el saludo o cámbiala en el trato.", tr$respaldo),
+                      sprintf("El saludo no contiene \"%s\": el trato no cambia nada. Escribe esa palabra en el saludo o cámbiala en el trato.", tr$respaldo),
                       targets = target))
   }
   if (!identical(tr$modo, "por_sexo")) return(push)
   if (is.null(tr$columna)) {
     push(.cmail_check("greeting_trato", "warning", 0L,
-                      sprintf("El saludo dirá «%s» a todos: declara la columna de sexo.", tr$respaldo), targets = target))
+                      sprintf("El saludo dirá \"%s\" a todos: declara la columna de sexo.", tr$respaldo), targets = target))
     return(push)
   }
   if (identical(dialect, "surveymonkey")) {
     slot <- .cmail_trato_sm_slot(tr, tpl$fields)
     push(.cmail_check("sm_trato_blank", "warning", NULL,
-                      sprintf("SurveyMonkey no tiene condicionales: un contacto del recopilador sin [%s] verá el saludo sin «%s» ni «%s». Importa contactos_surveymonkey.csv en el recopilador o llena [%s] en cada contacto.",
+                      sprintf("SurveyMonkey no tiene condicionales: un contacto del recopilador sin [%s] verá el saludo sin \"%s\" ni \"%s\". Importa contactos_surveymonkey.csv en el recopilador o llena [%s] en cada contacto.",
                               slot, tr$masculino, tr$femenino, slot),
                       extra = list(list(sm = slot)), targets = target))
   }
   if (!isTRUE(with_list) || is.null(store)) {
     push(.cmail_check("greeting_trato", "ok", NULL,
-                      sprintf("El saludo dirá «%s» o «%s» según la columna «%s» de la lista; sin dato, «%s».",
+                      sprintf("El saludo dirá \"%s\" o \"%s\" según la columna \"%s\" de la lista; sin dato, \"%s\".",
                               tr$masculino, tr$femenino, tr$columna, tr$respaldo), targets = target))
     return(push)
   }
   tres <- .cmail_trato_resolve(store, tpl, resolved)
   if (!isTRUE(tres$presente)) {
     push(.cmail_check("greeting_trato", "error", 0L,
-                      sprintf("La columna «%s» del saludo no está en la lista importada: elige la columna de sexo de esta lista.", tr$columna),
+                      sprintf("La columna \"%s\" del saludo no está en la lista importada: elige la columna de sexo de esta lista.", tr$columna),
                       extra = list(.cmail_trato_summary(tres)), targets = target))
     return(push)
   }
@@ -313,13 +313,13 @@
   lectura <- .CMAIL_SEXO_LECTURA_LABEL[[tres$lectura]]
   push(if (unknown > 0L) {
     .cmail_check("greeting_trato", "warning", as.integer(unknown),
-                 sprintf("%d de %d destinatarios recibirán «%s»: %d sin dato y %d con un valor que no se reconoce. «%s» a %d y «%s» a %d (%s).",
+                 sprintf("%d de %d destinatarios recibirán \"%s\": %d sin dato y %d con un valor que no se reconoce. \"%s\" a %d y \"%s\" a %d (%s).",
                          unknown, cn$efectivos, tr$respaldo, cn$sin_dato, cn$no_reconocido,
                          tr$masculino, cn$masculino, tr$femenino, cn$femenino, lectura),
                  extra = list(.cmail_trato_summary(tres)), targets = target)
   } else {
     .cmail_check("greeting_trato", "ok", 0L,
-                 sprintf("«%s» a %d y «%s» a %d de %d destinatarios (%s).",
+                 sprintf("\"%s\" a %d y \"%s\" a %d de %d destinatarios (%s).",
                          tr$masculino, cn$masculino, tr$femenino, cn$femenino, cn$efectivos, lectura),
                  extra = list(.cmail_trato_summary(tres)), targets = target)
   })
@@ -331,7 +331,7 @@
 .cmail_trato_counts_line <- function(tres) {
   cn <- tres$counts
   tr <- tres$trato
-  sprintf("«%s» %d, «%s» %d y «%s» %d (%d sin dato, %d con un valor que no se reconoce); %s.",
+  sprintf("\"%s\" %d, \"%s\" %d y \"%s\" %d (%d sin dato, %d con un valor que no se reconoce); %s.",
           tr$masculino, cn$masculino, tr$femenino, cn$femenino, tr$respaldo, cn$sin_dato + cn$no_reconocido,
           cn$sin_dato, cn$no_reconocido, .CMAIL_SEXO_LECTURA_LABEL[[tres$lectura]])
 }
@@ -339,7 +339,7 @@
 # Líneas del LEEME de Mailchimp sobre la columna SALUDO.
 .cmail_leeme_trato_mc <- function(tres) {
   if (!isTRUE(tres$presente)) return(character(0))
-  c(sprintf("   La columna %s trae el saludo de cada persona según la columna «%s»: %s",
+  c(sprintf("   La columna %s trae el saludo de cada persona según la columna \"%s\": %s",
             .CMAIL_TRATO_TAG, tres$columna, .cmail_trato_counts_line(tres)),
     sprintf("   El campo %s va con la etiqueta *|%s|* (tipo Texto); la plantilla lo usa tal cual.", .CMAIL_TRATO_TAG, .CMAIL_TRATO_TAG))
 }
@@ -400,14 +400,14 @@
     ),
     if (active) c(
       "",
-      sprintf("Saludo: [%s] lleva «%s» o «%s» según la columna «%s» de la lista; sin dato o sin reconocer, «%s».",
+      sprintf("Saludo: [%s] lleva \"%s\" o \"%s\" según la columna \"%s\" de la lista; sin dato o sin reconocer, \"%s\".",
               slot, tr$masculino, tr$femenino, tr$columna, tr$respaldo),
       if (isTRUE(tres$presente)) sprintf("   %s", .cmail_trato_counts_line(tres)),
-      if (is.null(contacts)) sprintf("   Llena [%s] en cada contacto del recopilador con «%s» o «%s» (y «%s» si no se sabe).",
+      if (is.null(contacts)) sprintf("   Llena [%s] en cada contacto del recopilador con \"%s\" o \"%s\" (y \"%s\" si no se sabe).",
                                      slot, tr$masculino, tr$femenino, tr$respaldo),
       sprintf("   SurveyMonkey no tiene respaldo: un contacto sin [%s] verá el saludo sin esa palabra.", slot)
     ) else if (!is.null(tr) && identical(tr$modo, "por_sexo")) c(
-      "", sprintf("Saludo: dice «%s» a todos porque no se declaró la columna de sexo.", tr$respaldo)
+      "", sprintf("Saludo: dice \"%s\" a todos porque no se declaró la columna de sexo.", tr$respaldo)
     )
   )
 }

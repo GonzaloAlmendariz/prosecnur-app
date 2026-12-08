@@ -11,6 +11,7 @@
 // Contrato de Superficie: el panel activo es `material-campo/territorial/<sección>/<pestaña>`
 // (intrinsic) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
 
+import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -164,8 +165,9 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       data-qa-geometry-group={`material-campo/territorial/${seccion}/${pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
+      <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} />
       {cargando && !hojas ? (
-        <LoadingBlock label="Leyendo la muestra enviada…" />
+        <LoadingBlock label="Leyendo la muestra enviada" />
       ) : null}
       {!cargando && seccion === "origen" && pestana === "zonas" && unidades?.kind === "cuotas" ? (
         <ZonasDeCuotas

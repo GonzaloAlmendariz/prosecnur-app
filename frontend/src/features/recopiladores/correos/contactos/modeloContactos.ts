@@ -277,7 +277,7 @@ export function tarjetasDeResumen(r: ResumenDeContactos): TarjetaDeResumen[] {
       id: "fuera",
       titulo: "Fuera del envío",
       valor: formatoConteo(fuera),
-      detalle: partesFuera.length ? partesFuera.join(" · ") : "Ninguno",
+      detalle: partesFuera.length ? partesFuera.join(", ") : "Ninguno",
       tono: fuera ? "aviso" : "neutro",
     },
     {

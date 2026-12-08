@@ -83,7 +83,7 @@
 .cmail_decode_csv <- function(raw) {
   enc_error <- function() {
     stop_api(422, "E_COLLECTION_MAIL_RECIPIENTS_ENCODING",
-             "No se reconoce la codificación del archivo. Guárdalo como «CSV UTF-8» o como XLSX.")
+             "No se reconoce la codificación del archivo. Guárdalo como \"CSV UTF-8\" o como XLSX.")
   }
   b <- as.integer(raw[seq_len(min(3L, length(raw)))])
   if (length(b) >= 2L && ((b[1] == 0xFF && b[2] == 0xFE) || (b[1] == 0xFE && b[2] == 0xFF))) {

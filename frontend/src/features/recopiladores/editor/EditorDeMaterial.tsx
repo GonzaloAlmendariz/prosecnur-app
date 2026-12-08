@@ -276,7 +276,7 @@ export function EditorDeMaterial({ payload, onStateRefresh, onCargando, onIr }: 
           ) : null}
         </div>
         <OutlineDeCara
-          titulo={lado ? `${lado} · ${nombreDeCara}` : nombreDeCara}
+          titulo={lado ? `${nombreDeCara}, ${lado.toLowerCase()}` : nombreDeCara}
           blocks={cara.blocks}
           seleccion={elegido?.block_id ?? null}
           onSeleccionar={seleccionar}

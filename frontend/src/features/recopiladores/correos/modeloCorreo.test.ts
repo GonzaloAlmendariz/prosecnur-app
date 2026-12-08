@@ -390,11 +390,11 @@ describe("detalle de los chequeos nuevos", () => {
 
   test("un vacío dentro de un enlace no tiene respaldo posible", () => {
     expect(textoDeItem({ tag: "ENLACE", key: "enlace", empty: 1, uses: ["url"], in_url: true, fallback_covers: false }))
-      .toBe("Enlace: 1 sin dato · en enlace · sin respaldo posible");
+      .toBe("Enlace: 1 sin dato, en enlace, sin respaldo posible");
     expect(textoDeItem({ tag: "CARRERA", empty: 2, fallback: "su carrera", uses: ["cuerpo"], fallback_covers: true }))
-      .toBe('Carrera: 2 sin dato → "su carrera" · en cuerpo');
+      .toBe('Carrera: 2 sin dato → "su carrera", en cuerpo');
     expect(textoDeItem({ tag: "FNAME", empty: 1, fallback: "Estimado(a):", uses: ["asunto"], fallback_covers: false }))
-      .toBe("Nombre: 1 sin dato · en asunto · el respaldo no alcanza");
+      .toBe("Nombre: 1 sin dato, en asunto, el respaldo no alcanza");
   });
 
   test("el campo se nombra por su rótulo de la plantilla, con la columna a la derecha", () => {
@@ -402,7 +402,7 @@ describe("detalle de los chequeos nuevos", () => {
     expect(textoDeItem({ key: "nombre", tag: "FNAME", column: "First Name" }, campos)).toBe("Nombre → First Name");
     expect(textoDeItem({ key: "carrera", tag: "CARRERA" }, campos)).toBe("Carrera: sin columna");
     expect(textoDeItem({ key: "enlace", tag: "ENLACE", column: "ENLACE" }, campos)).toBe("Enlace a la encuesta → ENLACE");
-    expect(textoDeItem({ tag: "ENLACE", empty: 1, uses: ["url"], in_url: true }, campos)).toBe("Enlace a la encuesta: 1 sin dato · en enlace · sin respaldo posible");
+    expect(textoDeItem({ tag: "ENLACE", empty: 1, uses: ["url"], in_url: true }, campos)).toBe("Enlace a la encuesta: 1 sin dato, en enlace, sin respaldo posible");
   });
 });
 

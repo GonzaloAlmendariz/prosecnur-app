@@ -18,7 +18,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { Inbox, Loader2, Mail, RefreshCw } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
-import { IrA, hrefDeSeguimiento } from "./enlacesDeSeguimiento";
+import { IrA, hrefDeAudiencia } from "./enlacesDeSeguimiento";
 import { faltaParaLeer, lineaDeLectura } from "./modeloMedicion";
 import { fechaHoraLegible } from "./modeloSeguimiento";
 import { Resultado, useConexiones } from "./piezas";
@@ -34,6 +34,8 @@ export function CampanasEnviadas() {
   const estado = useMedicionStore((s) => s.estado);
   const elegidas = useMedicionStore((s) => s.elegidas);
   const audiencia = useSeguimientoStore((s) => s.estado?.config.list_id ?? "");
+  // La audiencia se elige en Entrega > Audiencia de una campaña de correo (decisión de Gonzalo, 2026-12-08).
+  const primeraCampana = useSeguimientoStore((s) => s.estado?.campanas[0]?.campaign_id ?? "");
   const conexiones = useConexiones();
   const op = useOperacion<ResultadoDeLectura>();
   const [todas, setTodas] = useState(false);
@@ -114,8 +116,8 @@ export function CampanasEnviadas() {
           <EstadoVacio
             icono={<Inbox size={18} />}
             titulo="Falta la audiencia de Mailchimp"
-            descripcion="Elige la audiencia en Quién respondió."
-            accion={<IrA href={hrefDeSeguimiento("respondieron")}>Ir a Quién respondió</IrA>}
+            descripcion="Elige la audiencia en Entrega, pestaña Audiencia."
+            accion={primeraCampana ? <IrA href={hrefDeAudiencia(primeraCampana)}>Elegir en Entrega</IrA> : undefined}
           />
         </div>
       ) : !catalogo.length ? (

@@ -19,7 +19,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { conNivel } from "../../../lib/navegacion/direccion";
-import { FileText, MapPinned } from "../../../vendor/lucide-react";
+import { FileText } from "../../../vendor/lucide-react";
 import { PastillaDePaso } from "./PastillaDePaso";
 import { FichaPorUmp } from "./FichaPorUmp";
 import { MaquetaDeZona } from "./MaquetaDeHoja";
@@ -88,7 +88,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
       </figure>
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-hoja-zona">
         <div>
-          <h2 id="rec-terr-hoja-zona"><MapPinned size={18} aria-hidden /> Hoja de zona</h2>
+          <h2 id="rec-terr-hoja-zona">Impresión de la hoja</h2>
           <p className="rec-terr-nota">
             Una página apaisada por zona con todas sus rutas sobre el mismo mapa: titulares numeradas, reemplazos con
             borde discontinuo e insignia "R", y al lado la tabla de rutas.

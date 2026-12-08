@@ -157,7 +157,7 @@ test_that("enlace: el aviso fuera de SurveyMonkey dice causa y arreglo, sin jerg
   expect_identical(aviso, paste("Este enlace no es de SurveyMonkey ni de Kobo: los enlaces se generaron, pero la app no",
                                 "podrá saber quién respondió. Para eso, usa el enlace del recopilador web de SurveyMonkey",
                                 "o elige el formulario de Kobo."))
-  expect_false(grepl("variable t|«t»|/r/", aviso))
+  expect_false(grepl("variable t|\"t\"|/r/", aviso))
   expect_null(.cmail_enlace_url_check("https://es.surveymonkey.com/r/ABC")$aviso)
 })
 
