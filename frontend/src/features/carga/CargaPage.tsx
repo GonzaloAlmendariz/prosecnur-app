@@ -30,6 +30,7 @@ import "./carga-scroll-corto.css";
 import { PageFrame } from "../../components/PageFrame";
 import { ChoiceMappingReviewDialog } from "./ChoiceMappingReviewDialog";
 import { ReconciliacionExtraDialog } from "./ReconciliacionExtraDialog";
+import { columnasAIncorporar } from "./pestanas/revision/comprobacionesModel";
 import { useCargaStore, type CargaTopologyIntent, type MultiBaseStrategy } from "./store";
 import {
   equivalenciasDisponibles,
@@ -216,7 +217,18 @@ export default function CargaPage() {
   }
 
   async function onSaveReconciliacion(incluidas: string[]): Promise<ReconciliacionInfo> {
-    const review = await apiCargaReviewReconciliation(selectedCargaBase, incluidas);
+    let review = await apiCargaReviewReconciliation(selectedCargaBase, incluidas);
+    // Revisión cuenta por la declaración (ADR 0106): lo que el diálogo conserva
+    // se declara también, o la columna seguiría "Por incorporar" tras guardar.
+    const propias = review.propias;
+    if (review.base_nombre && propias?.puede_declarar) {
+      const pendientes = propias.extra.filter((e) => !e.declarada).map((e) => e.name);
+      const entran = columnasAIncorporar(propias.extra, incluidas.filter((n) => pendientes.includes(n)));
+      if (entran.length > 0) {
+        await declararColumnasBase(review.base_nombre, entran);
+        review = await apiCargaReview(selectedCargaBase);
+      }
+    }
     setCargaReview(review);
     if (isMultiBase) await loadReviewSummary();
     return reviewReconciliationInfo(review);
