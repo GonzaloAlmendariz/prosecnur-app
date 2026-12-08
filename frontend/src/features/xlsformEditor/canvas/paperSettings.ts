@@ -1,7 +1,7 @@
 // =============================================================================
 // canvas/paperSettings.ts — cuándo ofrecer «Ajustes de papel» en el inspector
 // =============================================================================
-// El bloque antes sólo aparecía si la fila ya traía algún `paper_*` importado,
+// El bloque antes solo aparecía si la fila ya traía algún `paper_*` importado,
 // así que en un formulario creado en el editor no había dónde declarar una
 // subsección o una letra impresa. Ahora está siempre para lo que se imprime
 // (preguntas, notas, secciones, repeticiones), plegado salvo que la fila ya
@@ -29,7 +29,7 @@ export function hasPaperOverrides(node: PaperFields): boolean {
   ].some((value) => Boolean(value?.trim()));
 }
 
-/** Se ofrece para todo lo que se imprime; un cálculo sólo si ya trae ajustes. */
+/** Se ofrece para todo lo que se imprime; un cálculo solo si ya trae ajustes. */
 export function offersPaperSettings(node: PaperFields): boolean {
   return PRINTED_KINDS.has(node.kind) || hasPaperOverrides(node);
 }

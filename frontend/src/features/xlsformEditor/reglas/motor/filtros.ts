@@ -1,10 +1,10 @@
 // Voz de FILTRO DE OPCIONES (choice_filter): qué opciones de la lista se muestran. Los nombres sueltos son columnas
 // de la hoja choices (el parser de lectura los entrega como `call "@campo"`).
-//   Bureau = ${Bureau}                    → Muestra las opciones cuya columna Bureau coincide con la respuesta de ‹Bureau›
-//   selected(${gasto}, filter_Spent)      → Muestra las opciones cuya columna filter_Spent está marcada en ‹Gasto›
-//   selected(filter_Q, ${Q})              → Muestra las opciones cuya columna filter_Q incluye la respuesta de ‹Q›
+//   Bureau = ${Bureau}                    → Muestra las opciones con Bureau igual a la respuesta de ‹Bureau›
+//   selected(${gasto}, filter_Spent)      → Muestra las opciones con filter_Spent entre las marcadas en ‹Gasto›
+//   selected(filter_Q, ${Q})              → Muestra las opciones con filter_Q que incluye la respuesta de ‹Q›
 //   selected(${medios}, name)             → Muestra las opciones que se marcaron en ‹Medios›
-//   edad_min <= ${edad}                   → Muestra las opciones cuya columna edad_min es menor o igual que la respuesta de ‹Edad›
+//   edad_min <= ${edad}                   → Muestra las opciones con edad_min menor o igual que la respuesta de ‹Edad›
 //   REF02CO = 'kk'                        → Muestra siempre las mismas opciones: las marcadas con kk en la columna REF02CO
 //   ${pais} = 'PER' and (name = '1' or …) → Muestra solo las opciones ‹A›, ‹B› … cuando ‹País› es ‹Perú›
 //   not(selected(${medios}, name))        → Muestra las opciones que no se marcaron en ‹Medios›
@@ -96,31 +96,44 @@ function agrupar(cs: Clausula[]): Clausula[] {
   return out;
 }
 
+/** El sujeto de la frase: "cuyo código" o, para otra columna de la lista, "con <columna>" seguido del verbo sin
+ *  "es" (hallazgo 19, 2026-12-08: "cuya columna departamento coincide con…" hablaba de la hoja, no de las opciones). */
 function columna(nombre: string): Frase {
-  return nombre === "name" ? [t("cuyo código")] : [t("cuya columna"), v(nombre)];
+  return nombre === "name" ? [t("cuyo código")] : [t("con"), v(nombre)];
+}
+
+/** El verbo según el sujeto: "cuyo código coincide con" frente a "con departamento igual a". */
+function verbo(nombre: string, deCodigo: string, deColumna: string): Frase {
+  return [t(nombre === "name" ? deCodigo : deColumna)];
 }
 
 function frasear(c: Clausula, ctx: Contexto, lista: string, sola: boolean): Frase {
   switch (c.tipo) {
     case "coincide": {
-      const cols = c.columnas.length === 1 ? columna(c.columnas[0]!) : [t("cuya columna"), ...enumerar(c.columnas.map((x) => [v(x)]), "o")];
-      return [...cols, t(c.negada ? "no coincide con" : "coincide con"), ...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)];
+      const cols = c.columnas.length === 1 ? columna(c.columnas[0]!) : [t("con"), ...enumerar(c.columnas.map((x) => [v(x)]), "o")];
+      const primera = c.columnas.length === 1 ? c.columnas[0]! : "";
+      return [
+        ...cols,
+        ...verbo(primera, c.negada ? "no coincide con" : "coincide con", c.negada ? "distinto de" : "igual a"),
+        ...(sola ? [t("la respuesta de")] : []),
+        pregunta(c.ref, ctx),
+      ];
     }
     case "marcada":
-      // `selected(${q}, name)`: las mismas opciones que se marcaron antes («cuyo código está marcada» no concordaba).
+      // `selected(${q}, name)`: las mismas opciones que se marcaron antes ("cuyo código está marcada" no concordaba).
       if (c.columna === "name") return [t("que se marcaron en"), pregunta(c.ref, ctx)];
-      return [...columna(c.columna), t("está marcada en"), pregunta(c.ref, ctx)];
+      return [...columna(c.columna), t("entre las marcadas en"), pregunta(c.ref, ctx)];
     case "compara": {
-      const verbo = { "<": "es menor que", "<=": "es menor o igual que", ">": "es mayor que", ">=": "es mayor o igual que" }[c.op];
+      const comparacion = { "<": "menor que", "<=": "menor o igual que", ">": "mayor que", ">=": "mayor o igual que" }[c.op];
       const contra = c.ref !== null ? [...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)] : [v(literalLegible(c.valor ?? ""))];
-      return [...columna(c.columna), t(verbo), ...contra];
+      return [...columna(c.columna), ...verbo(c.columna, `es ${comparacion}`, comparacion), ...contra];
     }
     case "sinMarcar":
       return [t("que no se marcaron en"), pregunta(c.ref, ctx)];
     case "empieza":
-      return [...columna(c.columna), t("empieza con"), ...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)];
+      return [...columna(c.columna), ...verbo(c.columna, "empieza con", "que empieza con"), ...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)];
     case "incluye":
-      return [...columna(c.columna), t("incluye"), ...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)];
+      return [...columna(c.columna), ...verbo(c.columna, "incluye", "que incluye"), ...(sola ? [t("la respuesta de")] : []), pregunta(c.ref, ctx)];
     case "igual":
       return [t("con"), v(c.columna), t(c.negada ? "distinto de" : "igual a"), v(literalLegible(c.valor))];
     case "opciones": {
@@ -157,7 +170,7 @@ function leerOpciones(e: Expr, ctx: Contexto, lista: string, fijo: boolean): Fra
 }
 
 export function leerFiltro(e: Expr, ctx: Contexto, lista: string): Frase | null {
-  // Partes con columna (qué opciones) y partes sin columna (cuándo): «… cuando ‹País› es ‹Perú›».
+  // Partes con columna (qué opciones) y partes sin columna (cuándo): "… cuando ‹País› es ‹Perú›".
   const operandos = e.kind === "logical" && e.op === "and" ? e.operands : [e];
   const conCampo = operandos.filter(tieneCampo);
   const sinCampo = operandos.filter((o) => !tieneCampo(o));

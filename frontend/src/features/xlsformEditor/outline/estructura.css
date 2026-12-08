@@ -1,4 +1,4 @@
-/* Estructura del Constructor (rediseño 2026-10-17, propuesta aprobada en dos columnas). Colores sólo con tokens.
+/* Estructura del Constructor (rediseño 2026-10-17, propuesta aprobada en dos columnas). Colores solo con tokens.
  * Las reglas heredadas de la fila (.pulso-outline-row y compañía) siguen en theme.css; aquí va lo nuevo: el panel
  * que llena su alto, la barra de búsqueda, los contenedores de sección, el hueco y el fantasma del arrastre, el «+»
  * entre líneas y el punto de aviso. */
@@ -23,7 +23,7 @@
   max-height: none;
   gap: 2px;
   /* 20 px a la izquierda: es la sangría donde vive el asa de arrastre (abajo, «Aire horizontal»). Con 6 px la lista,
-   * que tiene su propio scroll, recortaba el asa contra su borde y sólo asomaban los puntos aplastados. */
+   * que tiene su propio scroll, recortaba el asa contra su borde y solo asomaban los puntos aplastados. */
   padding: 0 4px 10px 20px;
 }
 /* Sin el marco de viewport (documento largo) la columna no tiene alto propio: la lista conserva un tope. */
@@ -219,7 +219,7 @@
   display: inline-block; min-width: 14px; padding: 0 3px; margin: 0 1px; border: 1px solid var(--pulso-border); border-radius: 4px;
   background: var(--pulso-surface); font-family: inherit; font-size: var(--pulso-type-micro-size); line-height: 14px; text-align: center; color: var(--pulso-text-soft);
 }
-/* «Añadir pieza» de la barra: sólo en pantallas bajas, donde la cabecera «Estructura» (que lo trae) se esconde. */
+/* «Añadir pieza» de la barra: solo en pantallas bajas, donde la cabecera «Estructura» (que lo trae) se esconde. */
 .pulso-xlsform-frame .xfe-barra .xfe-barra__solo-bajo { display: none; }
 
 /* Pantallas bajas (1024×600, 1280×720), I2: la capacidad es de la lista. Se esconde lo prescindible (la cabecera
@@ -282,7 +282,7 @@
 .pulso-xlsform-frame .xfe-arbol .pulso-outline-grip.is-decor { display: none; }
 /* Sin sangría (Gonzalo, 2026-10-17: «la sangría hace que todo se vea desordenado»): todas las piezas alinean su sello
  * en una sola columna. La jerarquía la dicen las cabeceras de sección: una banda tenue en el tono de la familia, y
- * cada nivel de anidación corre sólo la cabecera 12 px. */
+ * cada nivel de anidación corre solo la cabecera 12 px. */
 .xfe-seccion__hijos { margin-left: 0; padding: 2px 0 2px; border-left: 0; }
 .xfe-seccion__hijos > * { margin-left: 0; }
 .xfe-seccion__pie { margin-left: 0; }
@@ -347,3 +347,7 @@
 @media (max-width: 1180px) {
   .pulso-xlsform-frame .xfe-arbol .pulso-outline-row:has(> .pulso-outline-riel) .pulso-outline-title { margin-right: 140px; }
 }
+
+/* La fila que se trae a la vista (al llegar con foco, al abrir el editor o con el teclado) queda entera bajo la
+ * cabecera fija de columnas "Pregunta" del riel, que mide unos 27 px (2026-12-08: quedaba tapada o cortada). */
+[data-outline-row] { scroll-margin-top: 36px; scroll-margin-bottom: 8px; }

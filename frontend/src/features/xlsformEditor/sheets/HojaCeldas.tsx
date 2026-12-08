@@ -111,6 +111,7 @@ export const CeldaHoja = memo(function CeldaHoja(props: CeldaHojaProps) {
       <textarea
         className={`${clase} is-multiline`}
         {...comunes}
+        ref={(el) => marcarRecorte(el)}
         rows={1}
         onChange={(e) => onEditar(fila, columna, e.target.value)}
         onKeyDown={(e) => teclas(e, pendiente, props)}
@@ -127,3 +128,14 @@ export const CeldaHoja = memo(function CeldaHoja(props: CeldaHojaProps) {
     />
   );
 });
+
+/** En reposo la celda muestra tres líneas: si el texto sigue, se marca (degradado inferior en CSS) y el texto completo
+ *  queda en el title. Se mide en cada render de la celda (memo: solo cuando cambia su valor o su borrador). */
+function marcarRecorte(el: HTMLTextAreaElement | null) {
+  if (!el || el === document.activeElement) return;
+  const recortada = el.scrollHeight > el.clientHeight + 1;
+  if (recortada) el.dataset.recortada = "";
+  else delete el.dataset.recortada;
+  if (recortada) el.title = el.value;
+  else el.removeAttribute("title");
+}

@@ -58,12 +58,19 @@
 
 /* ── Cabecera de la sección actual ─────────────────────────────────────── */
 
+/* Fija arriba al desplazarse, entera: cubre el relleno superior del dueño del scroll (20 px) con el fondo de la hoja,
+ * en vez de quedar cortada por la mitad bajo la barra de progreso (2026-12-08). */
 .pulso-xfsim-page-head {
+  position: sticky;
+  top: -20px;
+  z-index: 3;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 14px;
+  margin: -20px 0 4px;
+  padding: 20px 0 10px;
+  background: var(--pulso-surface);
 }
 
 .pulso-xfsim-page-title {
@@ -744,4 +751,12 @@ input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-body-size);
   line-height: 1.45;
+}
+
+/* Escala Likert (2026-12-08): el rótulo largo ("Ni satisfecho ni insatisfecho") se parte en líneas en vez de
+   cortarse; los botones heredan `nowrap` del kit. */
+.pulso-xfsim-options.is-escala .pulso-xfsim-option,
+.pulso-xfsim-options.is-escala .pulso-xfsim-option-label {
+  white-space: normal;
+  text-wrap: balance;
 }

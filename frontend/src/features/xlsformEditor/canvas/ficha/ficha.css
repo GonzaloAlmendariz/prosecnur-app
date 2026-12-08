@@ -1,4 +1,4 @@
-/* Ficha del Constructor (rediseño 2026-10-17, propuesta en dos columnas). Sólo tokens --pulso-* y --motion-*.
+/* Ficha del Constructor (rediseño 2026-10-17, propuesta en dos columnas). Solo tokens --pulso-* y --motion-*.
    Geometría: cada caja es una tarjeta con cabecera y bloques separados por una línea; el scroll es del cuerpo
    (.xfh-cuerpo), nunca de un bloque (No Scroll Jail). */
 
@@ -113,7 +113,7 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-texto.is-grande { min-height: 44px; font-size: var(--pulso-type-title-size); font-weight: 500; }
 .xfh-texto:focus-visible { outline: none; border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
 .xfh-campo__ayuda { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
-/* Código en la base: Aplicar y Descartar dentro del campo, cuadrados de 28 px, sólo si el código cambió. */
+/* Código en la base: Aplicar y Descartar dentro del campo, cuadrados de 28 px, solo si el código cambió. */
 .xfh-codigo {
   display: flex; align-items: center; gap: 2px; min-width: 0; height: 38px; padding: 0 5px 0 0;
   border: 1px solid var(--pulso-border-strong); border-radius: 9px; background: var(--pulso-surface);
@@ -345,7 +345,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 /* El enunciado va en peso medio, como en la plataforma: así la negrita que trae el texto se distingue. */
 .xfh-hoja__texto { font-weight: var(--pulso-weight-medium); }
 .xfh-hoja__texto :is(strong, b) { font-weight: 700; }
-.xfh-hoja__num { padding-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-primary); }
+.xfh-hoja__num { flex: none; white-space: nowrap; padding-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-primary); }
 .xfh-hoja__oblig { color: var(--pulso-marca-oblig); }
 .xfh-hoja__ayuda { margin: 0 0 0 32px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 .xfh-vista__ops { display: grid; gap: 6px 22px; margin: 0 0 0 32px; padding: 0; list-style: none; }
@@ -388,7 +388,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
   .xfh *, .xfh *::after { transition: none !important; }
 }
 
-/* «Obligatoria» en tres modos (E19-1 editor-conjoint): siempre, nunca o sólo si … con el armador de condiciones. */
+/* «Obligatoria» en tres modos (E19-1 editor-conjoint): siempre, nunca o solo si … con el armador de condiciones. */
 .xfh-oblig { display: grid; gap: var(--pulso-space-2); }
 .xfh-oblig__modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
 .xfh-oblig__modo { all: unset; box-sizing: border-box; display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; cursor: pointer; background: var(--pulso-surface); }
@@ -402,7 +402,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-regla__mas:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; border-radius: 4px; }
 .xfh-regla.is-abierta .xfh-regla__mas { color: var(--xfh-c); font-weight: var(--pulso-weight-semibold); }
 
-/* El armador de condiciones dentro de la ficha (Obligatoria sólo si…) mide ~500 px: pregunta en la primera línea y
+/* El armador de condiciones dentro de la ficha (Obligatoria solo si…) mide ~500 px: pregunta en la primera línea y
    criterio + valor en la segunda, como en el Mapa de lógica. En una sola línea el criterio se partía sílaba a sílaba
    («tiene al / menos / marca / das») y el valor quedaba cortado. */
 .xfh-regla .xfh-oblig .pulso-logic-condition-row:not(.is-headless) {
@@ -437,7 +437,6 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 
 /* Cuántas veces se repite (CuentaRepeticion): el control y su campo uno debajo del otro. */
 .xfh-cuenta { display: grid; gap: 10px; justify-items: start; min-width: 0; }
-.xfh-cuenta .pulso-field { min-width: min(100%, 280px); }
 
 /* Opción de cada vuelta (CuentaRepeticion): el código y el texto de la opción que toca, como dos filas. */
 .xfh-vuelta { display: grid; gap: 8px; justify-items: start; width: 100%; min-width: 0; padding-top: 10px; border-top: 1px solid var(--pulso-border); }
@@ -452,6 +451,33 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-listado__condicion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
 .xfh-listado__condicion > * { flex: 1 1 10em; min-width: 0; }
 .xfh-vuelta__par { display: contents; }
-/* Con cuatro formas de contar, el segmentado pasa a una segunda línea cuando la ficha es angosta. */
-.xfh-cuenta .xfk-seg { display: flex; flex-wrap: wrap; max-width: 100%; }
 
+
+/* Vista previa de una escala Likert: en fila, con la sangría de las opciones (2026-12-08). */
+.xfh-vista__escala { margin-left: 32px; min-width: 0; }
+
+/* Armador de condiciones en la ficha (2026-12-08): rótulos en tipo oración como los demás campos de la ficha, y la
+ * condición heredada usa todo el ancho de la fila en vez de cortarse a 24 caracteres. */
+.xfh-oblig .pulso-logic-condition-label {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  color: var(--pulso-text-soft);
+  text-transform: none;
+}
+.xfh-regla__det .xfh-lectura .xfk-pop__ref-txt { max-width: none; white-space: normal; }
+
+/* Repetición: los modos de "Se repite" en dos columnas parejas (antes el cuarto bajaba solo a otra fila) y el
+ * selector de la pregunta que da el número dentro de su tarjeta, también a 1024 px. */
+.xfh-cuenta > .xfk-seg {
+  display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 560px;
+}
+.xfh-cuenta > .xfk-seg .xfk-seg__opt { min-width: 0; height: auto; min-height: 24px; padding: 3px 8px; white-space: normal; line-height: 1.25; }
+.xfh-cuenta > .xfk-seg .xfk-seg__opt:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; }
+.xfh-cuenta .pulso-field { width: 100%; max-width: 560px; min-width: 0; }
+.xfh-cuenta .xfk-selpreg { width: 100%; min-width: 0; }
+/* El vacío del armador (sin condición, sin condición propia) se lee en una o dos líneas y sus acciones van debajo: en
+ * la columna angosta de 1024 px el texto quedaba en una columna de una palabra ("condici ón"). */
+.xfh-oblig .pulso-estado-vacio--compacto { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.xfh-oblig .pulso-estado-vacio--compacto .pulso-estado-vacio-texto { align-self: center; }
+.xfh-oblig .pulso-estado-vacio--compacto .pulso-estado-vacio-accion { grid-column: 2; flex-wrap: wrap; }

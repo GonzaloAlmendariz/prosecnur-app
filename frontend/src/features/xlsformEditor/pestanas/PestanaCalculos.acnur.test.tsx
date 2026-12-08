@@ -18,7 +18,7 @@ describe("Cálculos con el ACNUR", () => {
     expect(html).toContain("en su etiqueta");
     // M2: sufijo corto; qué opción, en el tooltip y sin `${x}` crudo.
     expect(html).toContain(">en una opción<");
-    expect(html).toContain(": Nunca se ha mudado de casa mientras estaba en countryname");
+    expect(html).toContain(": Nunca se ha mudado de casa mientras estaba en [countryname]");
     expect(html).not.toContain("${countryname}");
     expect(html).not.toContain("estaba en ${countryname}");
     expect(html).toContain("El texto de la opción elegida en");

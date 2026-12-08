@@ -2,7 +2,7 @@
  * xf-filtros-zona.css — rediseño de «Filtros de opciones» (maqueta aprobada el 2026-11-19)
  * =============================================================================
  * Lista con grupos, cabecera de relación (de qué depende y qué filtra) y la zona «Qué ve el encuestado»: a la
- * izquierda las respuestas, a la derecha las opciones que quedan. Sólo tokens --pulso-* y el acento del módulo
+ * izquierda las respuestas, a la derecha las opciones que quedan. Solo tokens --pulso-* y el acento del módulo
  * (--xcf-acento, definido en xf-choice-filters.css). Movimiento: color y opacidad, sin layout. Prefijo: .xfz-*.
  * ========================================================================= */
 

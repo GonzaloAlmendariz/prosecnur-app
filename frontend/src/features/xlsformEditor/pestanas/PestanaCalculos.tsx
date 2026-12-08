@@ -13,7 +13,10 @@ import { etiquetaEscrita } from "../canvas/ficha/modeloFicha";
 import { PanelCard, QuestionToken, ReadsAs, Segmented, TypeIcon, type SegmentedOption } from "../kit";
 import { EditarEnConstructor } from "../shell/EditarEnConstructor";
 import { PestanaReglas, type ReglaListaGrupo } from "./PestanaReglas";
-import { calculosDelFormulario, referenciasDe } from "./reglasModel";
+import { calculosDelFormulario } from "./reglasModel";
+import { lecturasDe } from "./probarVueltas";
+import { despuesDeAlCrear, reubicacionNecesaria } from "./ubicacionCalculo";
+import { AvisoUbicacionCalculo } from "./AvisoUbicacionCalculo";
 import { EtiquetaLegible, LecturaPiezas } from "./LecturaPiezas";
 import { etiquetaPlana, textoLegible } from "./variablesLegibles";
 import { fragmentoDe, insertarEnCursor, type Funcion } from "./catalogoModelo";
@@ -41,8 +44,13 @@ export type PestanaCalculosProps = {
   onEditar: (rowIndex: number) => void;
   onCampo: (rowIndex: number, field: string, value: string) => void;
   catalogs: { listName: string; items: { name: string; label: string }[] }[];
-  /** M5: crea un cálculo al final del formulario y lo deja abierto aquí (cada pestaña deja crear lo que muestra). */
-  onNuevo?: () => void;
+  /**
+   * M5: crea un cálculo y lo deja abierto aquí (cada pestaña deja crear lo que muestra). H28: recibe la fila después de
+   * la cual va (la del cálculo que se está viendo); null, al final del formulario. Ver `ubicacionCalculo.ts`.
+   */
+  onNuevo?: (despuesDeFila: number | null) => void;
+  /** H28: mueve la fila del cálculo justo después de `despuesDeFila`. Sin él, el aviso dice dónde moverlo a mano. */
+  onMover?: (rowIndex: number, despuesDeFila: number) => void;
   /** E19-3: escribe lo que arma el armador por intención (fórmula y filas auxiliares); devuelve el motivo si no pudo. */
   onArmar?: (rowIndex: number, formula: string, auxiliares: { name: string; calculation: string }[]) => string | null;
   /** Raíz de la instancia (settings name), para las rutas con filtro de una repetición del armador por piezas. */
@@ -53,7 +61,7 @@ export type PestanaCalculosProps = {
   survey?: XlsformEditorSheet | null;
 };
 
-export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onArmar, raizFormulario, onIrCon, survey = null }: PestanaCalculosProps) {
+export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onSeleccionar, onEditar, onCampo, catalogs, onNuevo, onMover, onArmar, raizFormulario, onIrCon, survey = null }: PestanaCalculosProps) {
   const opcionesDe = useCallback((listName: string) => catalogs.find((c) => c.listName === listName)?.items ?? [], [catalogs]);
   // Con la estructura el motor cita grupos y repeticiones por su etiqueta (indexed-repeat, sum, join).
   const scope = useMemo(() => enriquecerAlcance(scopeBase, structure), [scopeBase, structure]);
@@ -91,12 +99,12 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
     const sorteado = (i: (typeof items)[number]) => ejemplo.sorteados.has(i.node.name);
     return [
       {
-        titulo: "Sorteos",
-        nota: "Se calculan una vez por entrevista a partir de números al azar: cada encuestado ve otro sorteo.",
+        titulo: "Selección aleatoria",
+        nota: "Se calculan una vez por entrevista con números al azar: cada encuestado obtiene otro resultado.",
         items: conFamilias(items.filter((i) => !i.enPregunta && sorteado(i))),
       },
       { titulo: "En uso", items: conFamilias(items.filter((i) => !i.enPregunta && !sorteado(i) && i.loUsan.length > 0)) },
-      { titulo: "Sólo para la base", items: conFamilias(items.filter((i) => !i.enPregunta && !sorteado(i) && i.loUsan.length === 0)) },
+      { titulo: "Solo para la base", items: conFamilias(items.filter((i) => !i.enPregunta && !sorteado(i) && i.loUsan.length === 0)) },
       { titulo: "Preguntas con fórmula", items: items.filter((i) => i.enPregunta).map(item) },
     ];
   }, [items, scope, structure, ejemplo]);
@@ -130,7 +138,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const editorAbierto = Boolean(actual) && (editando || Boolean(actual?.vacio));
   const texto = borrador && borrador.fila === clave ? borrador.texto : guardada;
   const formulaPrueba = editorAbierto ? texto : guardada;
-  const usaPrueba = useMemo(() => referenciasDe(formulaPrueba).filter((v) => v !== actual?.node.name), [formulaPrueba, actual?.node.name]);
+  const usaPrueba = useMemo(() => lecturasDe(formulaPrueba).filter((v) => v !== actual?.node.name), [formulaPrueba, actual?.node.name]);
   const campoRef = useRef<HTMLTextAreaElement | null>(null);
   const cursorPendiente = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -152,6 +160,9 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   };
   // El armador sube su fórmula como borrador: «Probar con respuestas» la evalúa mientras se arma.
   const alArmar = useCallback((f: string | null) => setBorrador(f ? { fila: clave, texto: f } : null), [clave]);
+  // H28: la fórmula guardada que lee preguntas de más abajo se avisa; nunca se mueve sola.
+  const reubicacion = useMemo(() => (actual && !actual.vacio ? reubicacionNecesaria(actual.node, actual.usa, structure) : null), [actual, structure]);
+  const nuevo = onNuevo ? () => onNuevo(despuesDeAlCrear(actual?.node)) : undefined;
   const focoPerdido = seleccionada && actual && actual.node.name !== seleccionada
     ? <>No hay un cálculo llamado <code>{seleccionada}</code>: se muestra el primero de la lista.</>
     : null;
@@ -165,10 +176,10 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
       grupos={grupos}
       seleccionada={actual?.node.name ?? null}
       onSeleccionar={onSeleccionar}
-      vacio={<>Este formulario todavía no tiene cálculos.{onNuevo ? <NuevoCalculo onNuevo={onNuevo} /> : null}</>}
+      vacio={<>Este formulario todavía no tiene cálculos.{nuevo ? <NuevoCalculo onNuevo={nuevo} /> : null}</>}
       vacioDetalle={<CalculosVacio />}
       lateral={editorAbierto && forma !== "expresion" ? undefined : <CatalogoFunciones scope={scope} onInsertar={actual ? insertar : undefined} />}
-      pie={onNuevo ? <NuevoCalculo onNuevo={onNuevo} /> : undefined}
+      pie={nuevo ? <NuevoCalculo onNuevo={nuevo} /> : undefined}
     >
       {actual ? (
         <>
@@ -215,6 +226,10 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                     : <LecturaPiezas piezas={lectura?.piezas ?? []} etiquetaDe={etiquetaDe} />}
               </p>
               {actual.enPregunta ? <p className="xfp-nota">La respuesta de esta pregunta sale de la fórmula: quien encuesta no la escribe.</p> : null}
+              {reubicacion ? (
+                <AvisoUbicacionCalculo r={reubicacion} structure={structure} etiquetaDe={etiquetaDe}
+                  onMover={onMover ? () => onMover(actual.node.rowIndex, reubicacion.despuesDeFila) : undefined} />
+              ) : null}
               {!actual.vacio && !editorAbierto ? (
                 // Siempre a la vista: sin triángulo que despliega (E20).
                 <div className="xfp-codigo-xls">
@@ -283,11 +298,11 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
             ) : null}
           </PanelCard>
           {ejemplo.sorteados.has(actual.node.name) ? (
-            <PanelCard title="En una entrevista de ejemplo" meta={<EstadoChip label="sorteo" tone="neutral" />}>
+            <PanelCard title="En una entrevista de ejemplo" meta={<EstadoChip label="al azar" tone="neutral" />}>
               <p className="xfp-lectura">
                 {ejemplo.valores[actual.node.name] !== undefined && ejemplo.valores[actual.node.name] !== ""
-                  ? <>Vale <strong>{valorLegible(ejemplo.valores[actual.node.name]!)}</strong>. En otra entrevista el sorteo puede dar otro valor.</>
-                  : "Con este sorteo queda vacío."}
+                  ? <>Vale <strong>{valorLegible(ejemplo.valores[actual.node.name]!)}</strong>. En otra entrevista puede salir otro valor.</>
+                  : "En esta entrevista de ejemplo queda vacío."}
               </p>
             </PanelCard>
           ) : null}
@@ -316,7 +331,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                     </li>
                   ))}
                 </ul>
-              ) : <p className="xfp-nota">Ninguna fila lo usa, ni en sus reglas ni en sus textos: sólo queda como columna en la base.</p>}
+              ) : <p className="xfp-nota">Ninguna pregunta lo usa: solo queda como variable en la base.</p>}
             </PanelCard>
           </div>
         </>
@@ -370,7 +385,7 @@ function CalculosVacio() {
         <h2 className="xfp-encabezado__titulo">Este formulario todavía no tiene cálculos</h2>
       </div>
       <PanelCard title="Qué es un cálculo" flush>
-        <ReadsAs label="Qué hace">Se obtiene de otras respuestas, no se pregunta. Queda como columna en la base y puede decidir qué preguntas aparecen.</ReadsAs>
+        <ReadsAs label="Función">Se obtiene de otras respuestas, no se pregunta. Queda como variable en la base y puede decidir qué preguntas aparecen.</ReadsAs>
         <ReadsAs label="En XLSForm">Una fila de tipo <span className="xfk-mono">calculate</span> con su fórmula en la columna <span className="xfk-mono">calculation</span>.</ReadsAs>
         <ReadsAs label="Cómo crearlo">Con Nuevo cálculo, en la lista de la izquierda: queda al final del formulario y se abre aquí para ponerle código, etiqueta y fórmula. En el Constructor puedes ubicarlo donde lo necesites.</ReadsAs>
       </PanelCard>
@@ -394,7 +409,7 @@ export function valorLegible(valor: string): string {
   return /^-?\d+\.\d{4,}$/.test(valor) ? String(Math.round(Number(valor) * 1000) / 1000) : valor;
 }
 
-/** La etiqueta junto al código sólo si dice algo más: un cálculo sin rótulo repetía su código dos veces. */
+/** La etiqueta junto al código solo si dice algo más: un cálculo sin rótulo repetía su código dos veces. */
 export function pistaDistinta(etiqueta: string, codigo: string): string | undefined {
   const e = etiqueta.trim();
   return e && e !== codigo.trim() ? e : undefined;

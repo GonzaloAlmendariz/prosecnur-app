@@ -80,7 +80,7 @@ export const EDITOR_FORMULARIOS_PESTANAS: readonly PestanaEditorFormularios[] = 
   pestana("experimentos", "Experimentos", "Experimentos de encuesta: diseño, sorteo y un ejemplo", FlaskConical),
   pestana("probar", "Probar formulario", "Llénalo como encuestado y sigue los saltos", CirclePlay),
   pestana("resumen", "Resumen", "Tipos de pregunta, secciones y salud", Gauge),
-  pestana("impreso", "Impreso", "El cuestionario en PDF y Word", FileText),
+  pestana("impreso", "Versión impresa", "El cuestionario en PDF y Word", FileText),
 ];
 
 export const PESTANA_EDITOR_POR_DEFECTO: EditorFormulariosPestanaId = "constructor";

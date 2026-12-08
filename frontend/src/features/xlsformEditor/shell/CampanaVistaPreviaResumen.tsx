@@ -71,7 +71,7 @@ export function CampanaVistaPreviaResumen({
   const veredictoRef = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => {
     if (enfocarVeredicto) veredictoRef.current?.focus();
-    // Sólo al montar: cada comparación remonta el resumen (`key`).
+    // Solo al montar: cada comparación remonta el resumen (`key`).
   }, []);
   const [abiertos, setAbiertos] = useState<ReadonlySet<IdDiferencia>>(
     () => new Set(lectura.contadores.filter((c) => c.abiertoPorDefecto).map((c) => c.id)),

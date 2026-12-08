@@ -30,7 +30,7 @@ describe("columnas que respeta Probar", () => {
 
   it("required_message reemplaza el aviso de obligatoria", () => {
     expect(avisoObligatoria({ required_message: "Indique la edad" })).toBe("Indique la edad");
-    expect(avisoObligatoria({})).toBe("Falta esta respuesta para finalizar.");
+    expect(avisoObligatoria({})).toBe("Esta pregunta es obligatoria.");
   });
 
   it("year y month-year guardan el primer día y no borran lo que se está escribiendo", () => {

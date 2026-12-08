@@ -1,7 +1,7 @@
 // Esquema de la primera página impresa con las opciones actuales (M12, 2026-10-17). «Así queda» estaba vacío hasta
 // pulsar «Previsualizar», que genera el PDF real y tarda: unos 490×670 px en blanco justo donde se mira el efecto
 // de cada opción. Ahora la página A4 se dibuja al instante y cambia con columnas, cabecera, instrucciones y ancho de
-// matrices. Mismo idioma que las maquetas del kit: tinta en gris, color sólo en el acento.
+// matrices. Mismo idioma que las maquetas del kit: tinta en gris, color solo en el acento.
 
 import type { ReactNode } from "react";
 import type { PdfDialogState } from "../shell/pdfExportPreference";

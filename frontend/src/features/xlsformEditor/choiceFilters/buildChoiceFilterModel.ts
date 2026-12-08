@@ -104,7 +104,7 @@ export type ChoiceFilterCard = {
   /** Expresión cruda para el desplegable "Ver regla técnica". */
   rawExpression: string;
   clase: ChoiceFilterClase;
-  /** Sólo en `fijo`: cuántas opciones de la lista quedan (null si no se pudo contar). */
+  /** Solo en `fijo`: cuántas opciones de la lista quedan (null si no se pudo contar). */
   opcionesFijas: number | null;
   /** Lo que se dice en la fila de la lista: «2 respuestas previas», «siempre las mismas 8 opciones», «fila rota». */
   meta: string;
