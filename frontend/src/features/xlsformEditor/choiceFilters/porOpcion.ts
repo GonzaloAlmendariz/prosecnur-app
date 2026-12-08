@@ -36,7 +36,7 @@ export type AsignacionOpcion = { pregunta: string; valores: string[]; /** Sin pr
 
 const TERMINO_COLUMNA = /^\s*\(?\s*([A-Za-z_][\w.-]*)\s*=\s*\$\{\s*([^}\s]+)\s*\}\s*\)?\s*$/;
 const TERMINO_COMPACTO = /^\s*\(?\s*selected\(\s*([A-Za-z_][\w.-]*)\s*,\s*\$\{\s*([^}\s]+)\s*\}\s*\)\s*\)?\s*$/;
-const TERMINO_NAME = /^\s*\(?\s*name\s*=\s*['"]([^'"]*)['"]\s*\)?\s*$/;
+const TERMINO_NAME = /^\s*\(?\s*name\s*=\s*(?:'([^']*)'|"([^"]*)")\s*\)?\s*$/;
 
 /**
  * Lee un `choice_filter` por opción. Pide al menos dos términos de columna, o uno con opciones fijas: un solo
@@ -66,7 +66,7 @@ function leerConColumnas(expr: string): LecturaPorOpcion | null {
     }
     const n = TERMINO_NAME.exec(parte);
     if (n) {
-      siempre.push(n[1]);
+      siempre.push(n[1] ?? n[2] ?? "");
       continue;
     }
     return null;
@@ -281,7 +281,8 @@ export function aplicarPorOpcion(
   };
 }
 
-const sinComillas = (v: string) => v.replace(/'/g, "");
+/** Literal XPath: entre comillas simples, o dobles si el código trae un apóstrofo ("d'agua"). XPath 1.0 no escapa. */
+const literal = (v: string) => (v.includes("'") && !v.includes('"') ? `"${v}"` : `'${v.replace(/'/g, "")}'`);
 
 /**
  * La expresión directa, en el orden de las opciones: `name = 'c'` para las que se muestran siempre y
@@ -291,10 +292,10 @@ export function expresionDirecta(orden: readonly string[], asignaciones: Record<
   const partes: string[] = [];
   for (const codigo of orden) {
     const a = asignaciones[codigo];
-    const nombre = `name = '${sinComillas(codigo)}'`;
+    const nombre = `name = ${literal(codigo)}`;
     if (a?.pregunta && a.valores.length) {
       const q = a.pregunta;
-      const una = (v: string) => (multiple(q) ? `selected(\${${q}}, '${sinComillas(v)}')` : `\${${q}} = '${sinComillas(v)}'`);
+      const una = (v: string) => (multiple(q) ? `selected(\${${q}}, ${literal(v)})` : `\${${q}} = ${literal(v)}`);
       const cond = a.valores.length === 1 ? una(a.valores[0]!) : `(${a.valores.map(una).join(" or ")})`;
       partes.push(`(${nombre} and ${cond})`);
     } else if (!a?.pregunta && !a?.oculta) {
