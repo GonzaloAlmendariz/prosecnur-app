@@ -165,7 +165,7 @@ export function Cruce({ consultas }: { consultas: MonitoreoInternalQueries }) {
       <aside className="acr-cr-derecha acr-cr-pila" aria-label="Llave y estrategia">
         <LecturasDelCruce lecturas={[
           { titulo: "Llave usada", filas: llave },
-          { titulo: "Cómo cruzó con el padrón", filas: cruce },
+          { titulo: "Cruce con el padrón", filas: cruce },
           { titulo: "Estrategia por canal", filas: estrategia },
         ]} />
       </aside>

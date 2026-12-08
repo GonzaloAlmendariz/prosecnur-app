@@ -39,7 +39,7 @@ describe("Insumos › Públicos", () => {
     const html = renderToStaticMarkup(
       <MemoryRouter><Publicos sources={FUENTES} unidades={unidades} llave={["CodPulso", "Código PUCP"]} cuotasDePrueba={CUOTAS} /></MemoryRouter>,
     );
-    expect(html).toContain("Por dónde entra cada público");
+    expect(html).toContain("Canales de entrada por público");
     expect(html).toContain("Ciclo de egreso");
     expect(html).not.toMatch(/>[a-z0-9]+([_-][a-z0-9]+)+</);
   });
@@ -52,7 +52,7 @@ describe("Insumos › Públicos", () => {
     const html = renderToStaticMarkup(
       <MemoryRouter><Publicos sources={soloCorreo} unidades={[]} llave={["Token"]} cuotasDePrueba={CUOTAS} /></MemoryRouter>,
     );
-    expect(html).not.toContain("Por dónde entra cada público");
+    expect(html).not.toContain("Canales de entrada por público");
     expect(html).toContain("Llave de cruce");
     expect(html).toContain('<span class="acr-in-columna">Token</span>');
     expect(html).not.toMatch(/acr-in-llave"><li><span class="acr-av-tenue/);

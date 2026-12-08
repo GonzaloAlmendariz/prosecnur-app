@@ -114,7 +114,7 @@ export function construirRegistro(
     franja: [
       { rotulo: "Elegibles", valor: cifra(f?.eligible_n) },
       { rotulo: "Esperadas", valor: numero(f?.expected_valid) == null ? "—" : formatoDecimal(numero(f?.expected_valid), 1) },
-      { rotulo: "Efectivas en Kobo", valor: cifra(f?.respuestas_validas) },
+      { rotulo: "Efectivas en plataforma", valor: cifra(f?.respuestas_validas) },
     ],
     campos: p ? [
       { rotulo: "Estado", valor: texto(p.application_status) || "—" },

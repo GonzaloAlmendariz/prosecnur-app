@@ -245,8 +245,8 @@ export function Publicos({
           </div>
         </section>
         {/* Con un solo canal la matriz es una columna de «1 fuente»: lo dice ya la tabla (K1). */}
-        {canales.length > 1 || !canales.length ? <section className="acr-av-panel acr-in-matriz-panel" aria-label="Por dónde entra cada público">
-          <header className="acr-av-panel-cabecera"><h3>Por dónde entra cada público</h3></header>
+        {canales.length > 1 || !canales.length ? <section className="acr-av-panel acr-in-matriz-panel" aria-label="Canales de entrada por público">
+          <header className="acr-av-panel-cabecera"><h3>Canales de entrada por público</h3></header>
           {canales.length ? (
             <div className="acr-in-matriz-marco">
               <table className="acr-in-matriz">

@@ -36,11 +36,11 @@ function texto(valor: unknown) {
 }
 
 /**
- * El rótulo de la fuente llega del motor como "SurveyMonkey · Estudiantes · Web".
+ * El rótulo de la fuente llega del motor con puntos medios entre la plataforma, el público y el canal.
  * En pantalla se separa con coma: el punto medio no se usa como separador.
  */
 export function rotuloDeEncuesta(valor: unknown): string {
-  return texto(valor).split(/\s*[·•]\s*/).filter(Boolean).join(", ");
+  return texto(valor).split(/\s*[\u00B7\u2022]\s*/).filter(Boolean).join(", ");
 }
 
 function cuentaEnAvance(caso: MonitoreoInternalQueryCase) {
