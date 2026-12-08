@@ -12,6 +12,7 @@ import { fmt } from "../../formato";
 import { assistedCandidateEvidenceLabel, assistedCandidateEvidenceLevel, assistedCandidateId } from "./revisionAsistida";
 import { modeloDeDecision, payloadDeDecision, type FilaDeCola, type PayloadDeDecision } from "./porResolverModelo";
 import { usePersonasAsignables } from "./personasAsignables";
+import { rotuloDeEncuesta } from "./respuestasModelo";
 
 export type EstadoDeGuardado = { tone: "success" | "error" | "info"; message: string } | null;
 
@@ -103,7 +104,7 @@ export function PanelCaso({
           <Dato etiqueta="Recibida" valor={fila.fecha ? fechaCorta(fila.fecha) : ""} />
           <Dato etiqueta="Respondido" valor={fila.completitud} />
           <Dato etiqueta="Llave" valor={fila.llave} />
-          <Dato etiqueta="Encuesta" valor={caso?.source_label ?? ""} />
+          <Dato etiqueta="Encuesta" valor={rotuloDeEncuesta(caso?.source_label)} />
         </dl>
 
         <section className="acr-pr-bloque" aria-label="Lo que pasó">
