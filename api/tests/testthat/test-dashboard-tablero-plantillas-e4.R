@@ -302,3 +302,23 @@ test_that("GET /plantillas responde la lista y no marca el proyecto (acnur_acg)"
   expect_match(txt, "\"paginas\":[0-9]+", perl = TRUE)
   expect_match(txt, "\"avisos\":[", fixed = TRUE)
 })
+
+test_that("Preguntas en un formulario sin secciones: una página 'Preguntas' con todas, baterías incluidas (sin E_INTERNAL)", {
+  # Estudio sintético de servicio educativo (QA 2026-12-08): ninguna pregunta está en un grupo. Contar las
+  # baterías de cada sección indexaba una tabla por la clave vacía y fallaba con "subscript out of bounds".
+  v <- function(nm, lista = "acuerdo") list(
+    variable = nm, tipo = "unica", lista = lista, seccion = NULL, seccion_raiz = NULL, bateria = 3L, sirve_como_corte = TRUE,
+    opciones = list(list(codigo = "1"), list(codigo = "2")), categorias = list(list(codigo = "1", n = 10L), list(codigo = "2", n = 12L)))
+  vars <- list(v("g1"), v("g2"), v("g3"), v("sexo", lista = "sexo"))
+  fuente <- list(survey = data.frame(name = c("g1", "g2", "g3", "sexo"), label = c("A", "B", "C", "Sexo"), stringsAsFactors = FALSE))
+  out <- .tablero_plantilla_preguntas(fuente, variables = vars)
+  expect_null(out$no_aplica)
+  paginas <- out$documento$paginas
+  expect_length(paginas, 1L)
+  expect_identical(paginas[[1]]$nombre, "Preguntas")
+  tipos <- vapply(paginas[[1]]$bloques, `[[`, "", "tipo")
+  expect_identical(tipos, c("escala", "barras"))
+  expect_identical(unlist(paginas[[1]]$bloques[[1]]$consulta$variables), c("g1", "g2", "g3"))
+  # La lista de plantillas arma Preguntas por el mismo camino.
+  expect_null(.tablero_plantilla_armar("preguntas", fuente, TABLERO_MINIMO_DEFECTO, vars)$no_aplica)
+})
