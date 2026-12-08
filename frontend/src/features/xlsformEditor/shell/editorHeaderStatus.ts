@@ -3,7 +3,7 @@
 // =============================================================================
 // U10: la cabecera decía «Sin avisos» en verde mientras la tarjeta del mismo
 // formulario decía «Lógica: revisión necesaria». Eran dos fuentes: la cabecera
-// sólo miraba los diagnósticos del workbook y la tarjeta la publicación que
+// solo miraba los diagnósticos del workbook y la tarjeta la publicación que
 // devuelve el backend. Aquí se juntan con una precedencia fija:
 //
 //   1. un diagnóstico de nivel `error` (lo que se arregla en el editor);
@@ -11,12 +11,12 @@
 //   3. un paso pendiente (confirmar la lógica) — aviso, no error;
 //   4. avisos e informaciones del workbook;
 //   5. la lógica declarada fuera de Prosecnur — neutro, informa dónde quedó;
-//   6. «Sin avisos», sólo si no queda nada de lo anterior.
+//   6. «Sin avisos», solo si no queda nada de lo anterior.
 //
 // Con la lógica declarada fuera (`external_declared`) la cabecera nunca pide
 // revisar la lógica, aunque la publicación cargada sea anterior a declararla.
 //
-// El backend sigue siendo la autoridad de la publicación: esto sólo decide qué
+// El backend sigue siendo la autoridad de la publicación: esto solo decide qué
 // se pinta, sin estado propio.
 // =============================================================================
 

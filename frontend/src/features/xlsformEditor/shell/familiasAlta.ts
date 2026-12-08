@@ -28,6 +28,8 @@ export const BASE_DE_CLAVE: Readonly<Record<string, string>> = {
   section_end: "end_group",
   repeat: "begin_repeat",
   "start+end": "start",
+  // Escala Likert: una selección única con apariencia `likert` (2026-12-08).
+  likert: "select_one",
 };
 
 export function baseDeClave(key: string): string {

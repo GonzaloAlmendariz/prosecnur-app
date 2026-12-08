@@ -134,7 +134,7 @@ export function alternarFijaCascada(wb: XlsformEditorWorkbook, fila: number, c: 
   return conExpresion(wb, fila, expresionCascada({ ...c, siempre }));
 }
 
-/** Corrige códigos huérfanos de una columna (sólo en las filas de la lista). */
+/** Corrige códigos huérfanos de una columna (solo en las filas de la lista). */
 export function reemplazarCodigos(wb: XlsformEditorWorkbook, lista: string, columna: string, cambios: readonly { de: string; a: string }[]): XlsformEditorWorkbook {
   const mapa = new Map(cambios.map((c) => [c.de, c.a]));
   return editarCeldas(wb, lista, columna, (_c, actual) => mapa.get(actual) ?? null);

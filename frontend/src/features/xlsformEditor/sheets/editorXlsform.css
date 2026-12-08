@@ -1,4 +1,4 @@
-/* Editor XLSForm con barra de fórmula y panel de fila (revamp E7, 2026-10-16). Sólo tokens. */
+/* Editor XLSForm con barra de fórmula y panel de fila (revamp E7, 2026-10-16). Solo tokens. */
 .xfx-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; min-height: 0; flex: 1; }
 .xfx-tabla { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 .xfx-barra { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); background: var(--pulso-surface); box-shadow: var(--pulso-shadow-low); }

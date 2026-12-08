@@ -52,6 +52,7 @@ export function FichaNota({ datos }: { datos: DatosFicha }) {
             scope={scope}
             requiredRaw={requiredRaw}
             filas={["cond", "repite"]}
+            onRelevant={(raw) => acciones.campo("relevant", raw)}
             onIr={acciones.irPestana}
             onSeleccionarFila={acciones.seleccionarFila}
           />

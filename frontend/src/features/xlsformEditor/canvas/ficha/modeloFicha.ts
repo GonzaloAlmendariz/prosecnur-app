@@ -25,7 +25,7 @@ export const DESTINO_REGLA: Readonly<Record<ClaveReglaFicha, DestinoRegla>> = {
   cond: { queHace: "Decide cuándo aparece esta pregunta según otra respuesta.", pestana: "logica", nombrePestana: "Mapa de lógica" },
   regla: { queHace: "Limita qué respuestas acepta y muestra un mensaje si no cumple.", pestana: "restricciones", nombrePestana: "Restricciones" },
   calc: { queHace: "Obtiene un valor a partir de otras respuestas.", pestana: "calculos", nombrePestana: "Cálculos" },
-  filtro: { queHace: "Muestra sólo las opciones que corresponden a otra respuesta.", pestana: "filtros", nombrePestana: "Filtros de opciones" },
+  filtro: { queHace: "Muestra solo las opciones que corresponden a otra respuesta.", pestana: "filtros", nombrePestana: "Filtros de opciones" },
 };
 
 /** El `foco` con que la pestaña abre el elemento: la Lógica cita una sección como «seccion:<fila>». */
@@ -55,7 +55,7 @@ export type OpcionApariencia = {
 const SELECCION: readonly OpcionApariencia[] = [
   { valor: "", nombre: "Lista", detalle: "Todas las opciones a la vista", dibujo: "lista", reconoce: [] },
   { valor: "minimal", nombre: "Desplegable", detalle: "Ahorra espacio en listas largas", dibujo: "desplegable", reconoce: ["minimal"] },
-  { valor: "columns-pack", nombre: "En una fila", detalle: "Para escalas cortas", dibujo: "fila", reconoce: ["columns-pack", "horizontal", "horizontal-compact"] },
+  { valor: "columns-pack", nombre: "En una fila", detalle: "Opciones lado a lado, como botones", dibujo: "fila", reconoce: ["columns-pack", "horizontal", "horizontal-compact"] },
   { valor: "autocomplete", nombre: "Con buscador", detalle: "Para listas de muchas opciones", dibujo: "buscador", reconoce: ["autocomplete", "search"] },
 ];
 
@@ -68,9 +68,11 @@ const GRILLA: readonly OpcionApariencia[] = [
 ];
 
 const APARIENCIAS: Readonly<Record<string, readonly OpcionApariencia[]>> = {
+  // La escala Likert va segunda, junto a la lista (pedido de Gonzalo, 2026-12-08: "muy usada en ACNUR").
   select_one: [
-    ...SELECCION,
-    { valor: "likert", nombre: "Escala", detalle: "Opciones en línea, como una escala de acuerdo", dibujo: "likert", reconoce: ["likert"] },
+    SELECCION[0]!,
+    { valor: "likert", nombre: "Escala Likert", detalle: "Una fila de puntos con su texto debajo, para acuerdo o satisfacción", dibujo: "likert", reconoce: ["likert"] },
+    ...SELECCION.slice(1),
     ...GRILLA,
   ],
   select_multiple: [...SELECCION, ...GRILLA],

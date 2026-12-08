@@ -1,6 +1,6 @@
 // Reglas de una pregunta, nota, cálculo o sección en la ficha (C15, I7, S8). Cada regla es una fila del mismo orden
 // que el riel (obligatoria, condición, restricción, cálculo, filtro) con la misma forma por marca. TODO lo que dice
-// sobre una regla sale del motor (leerRegla); aquí sólo se decide qué fila mostrar y a qué pestaña lleva.
+// sobre una regla sale del motor (leerRegla); aquí solo se decide qué fila mostrar y a qué pestaña lleva.
 
 import { useEffect, useState, type ReactNode } from "react";
 import { INFO_MARCA, marcasNodo, type MarcasNodo } from "../../kit";
@@ -26,7 +26,7 @@ export type ReglasFichaProps = {
   requiredRaw?: string;
   filas: readonly FilaVisible[];
   onObligatoria?: (si: boolean) => void;
-  /** Escribe la columna `required` (siempre, nunca o una condición): abre «Obligatoria sólo si…» (E19-1). */
+  /** Escribe la columna `required` (siempre, nunca o una condición): abre «Obligatoria solo si…» (E19-1). */
   onRequired?: (raw: string) => void;
   /** Escribe la condición propia (`relevant`) con el armador de condiciones, sin ir al Mapa de lógica (2026-12-02). */
   onRelevant?: (raw: string) => void;
@@ -93,7 +93,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
               className="xfh-switch"
               aria-checked={lect ? "mixed" : on}
               aria-label="Obligatoria"
-              title={lect ? "Hoy es obligatoria sólo en algunos casos. Al tocar pasa a obligatoria siempre." : undefined}
+              title={lect ? "Hoy es obligatoria solo en algunos casos. Al tocar pasa a obligatoria siempre." : undefined}
               onClick={() => onObligatoria?.(lect ? true : !on)}
             >
               <span className="xfh-switch__pista" aria-hidden="true" />

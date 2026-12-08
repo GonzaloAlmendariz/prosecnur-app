@@ -70,7 +70,7 @@ export type FormCardProps = {
   onActorChange: (id: string, actorKey: string) => void;
   actorCatalogStatus?: ActorCatalogStatus;
   isAssigningActor?: boolean;
-  /** Abre «Agregar campaña complementaria» (sólo formularios de SurveyMonkey). */
+  /** Abre «Agregar campaña complementaria» (solo formularios de SurveyMonkey). */
   onAddCampaign?: (id: string) => void;
   /** Se declaró o quitó una campaña: la biblioteca debe releer el índice. */
   onCampaignsChanged?: (id: string) => void;
@@ -129,7 +129,7 @@ export function FormCard({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const headingId = `pulso-xf-form-${entry.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
   const selectedActor = actorOptions.find((option) => option.actor_key === entry.source?.actor_key);
-  // El público nunca es obligatorio (decisión del usuario, 2026-10-14). Sólo
+  // El público nunca es obligatorio (decisión del usuario, 2026-10-14). Solo
   // se ofrece en un estudio que trabaja con públicos (acreditación); fuera de
   // él no hay etapa ni campo.
   const audienceApplies = Boolean(
@@ -146,7 +146,7 @@ export function FormCard({
         externa,
       )
     : null;
-  // La segunda vía va donde se pide revisar la lógica; declarada, sólo queda
+  // La segunda vía va donde se pide revisar la lógica; declarada, solo queda
   // la acción discreta de deshacer (la etapa «Lógica» ya dice dónde se hizo).
   const alternaLogica = !logicaExterna || !workflow || workflow.emptyDraft
     ? null

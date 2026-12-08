@@ -43,7 +43,7 @@ export type CanvasToolbarProps = {
   /** Si hay historia de drags para deshacer. */
   canUndoDrag?: boolean;
   onUndoDrag?: () => void;
-  /** Mapa o Lista (E1). Sin `onForma` no hay conmutador (el overlay de Carga sólo muestra el mapa). */
+  /** Mapa o Lista (E1). Sin `onForma` no hay conmutador (el overlay de Carga solo muestra el mapa). */
   forma?: FormaLogica;
   onForma?: (forma: FormaLogica) => void;
 };

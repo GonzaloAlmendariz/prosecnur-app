@@ -1,5 +1,5 @@
 /* Diálogo «Traducir encuesta de SurveyMonkey» (revamp 2026-10-14).
-   Sólo tokens --pulso-*: el acento del módulo marca contexto, selección y
+   Solo tokens --pulso-*: el acento del módulo marca contexto, selección y
    foco; éxito, alerta y peligro no cambian con el módulo. */
 
 /* ── Cuerpo ──────────────────────────────────────────────────────────────── */
@@ -24,7 +24,7 @@
 
 /* ── Controles base ──────────────────────────────────────────────────────── */
 
-/* Los botones heredan el sistema global de theme.css; aquí sólo el primario
+/* Los botones heredan el sistema global de theme.css; aquí solo el primario
    toma el acento del módulo. */
 .pulso-xf-smi-hoja button.pulso-primary {
   border-color: var(--pulso-module-editor);

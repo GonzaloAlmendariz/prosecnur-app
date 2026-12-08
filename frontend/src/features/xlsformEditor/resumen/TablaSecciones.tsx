@@ -58,7 +58,7 @@ function PreguntasDesplegadas({ preguntas, onEditar }: {
   onEditar: (name: string) => void;
 }) {
   if (preguntas.length === 0) {
-    return <p className="pulso-xf-ficha-nota">Esta sección no tiene preguntas propias: sólo notas, cálculos o subsecciones.</p>;
+    return <p className="pulso-xf-ficha-nota">Esta sección no tiene preguntas propias: solo notas, cálculos o subsecciones.</p>;
   }
   return (
     <ol className="pulso-xf-res-preguntas">

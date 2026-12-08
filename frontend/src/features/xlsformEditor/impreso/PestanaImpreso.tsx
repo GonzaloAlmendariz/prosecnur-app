@@ -7,11 +7,11 @@
 // dice el formato y, si hay previa, sus cifras (páginas contadas en el PDF y
 // preguntas del resumen del motor); exporta Word y PDF por `onExportForm`, y el
 // resultado sale en el contenedor del kit de entregables, en bloque bajo la
-// cabecera (ADR 0133): los botones sólo se deshabilitan.
+// cabecera (ADR 0133): los botones solo se deshabilitan.
 //
 // La parte elegida es el `foco` de la dirección (`?pestana=impreso&foco=matrices`).
 // En «Papel por pregunta» una fila abre sus ajustes de papel ahí mismo (ítem 50);
-// al Constructor sólo se va con «Editar en Constructor».
+// al Constructor solo se va con «Editar en Constructor».
 // =============================================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -95,7 +95,7 @@ export function PestanaImpreso({
   entrega,
   ocupado,
 }: PestanaImpresoProps) {
-  // Sólo se sugieren matrices con lista corta, y nacen apagadas (E7, 2026-10-20).
+  // Solo se sugieren matrices con lista corta, y nacen apagadas (E7, 2026-10-20).
   const candidatas = useMemo(() => candidatasSugeribles(candidatasDetectadas), [candidatasDetectadas]);
   const {
     estado: estadoGuardado,
@@ -124,7 +124,7 @@ export function PestanaImpreso({
   // La fila de «Papel por pregunta» con sus ajustes abiertos (una a la vez).
   const [papelAbierto, setPapelAbierto] = useState<number | null>(null);
   // L36 · DOC.3 visto en vivo: con detalle y previa apilados (≤1280 px), la ficha abierta desde un bloque quedaba
-  // fuera de la vista. Se desplaza sólo la columna (scrollIntoView movería también la pestaña).
+  // fuera de la vista. Se desplaza solo la columna (scrollIntoView movería también la pestaña).
   const contenidoRef = useRef<HTMLDivElement>(null);
   const [fichaPedida, setFichaPedida] = useState<number | null>(null);
   useEffect(() => {

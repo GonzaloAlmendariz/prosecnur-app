@@ -1,9 +1,9 @@
 /* =============================================================================
  * xf-choice-filters.css — pestaña «Filtros de opciones» (variante A, E5 2026-10-20)
  * =============================================================================
- * Lista a la izquierda, detalle a la derecha: diagnóstico, matriz editable y «Qué ve el encuestado». Sólo tokens
+ * Lista a la izquierda, detalle a la derecha: diagnóstico, matriz editable y «Qué ve el encuestado». Solo tokens
  * --pulso-* y el acento del módulo. La selección se marca con fondo suave y borde fino, sin barra de acento.
- * Movimiento de 150 a 200 ms, sólo color y opacidad, y nada con prefers-reduced-motion. Prefijo: .xcf-*.
+ * Movimiento de 150 a 200 ms, solo color y opacidad, y nada con prefers-reduced-motion. Prefijo: .xcf-*.
  * ========================================================================= */
 
 .pulso-xcf-overlay {

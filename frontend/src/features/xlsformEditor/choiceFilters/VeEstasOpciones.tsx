@@ -5,7 +5,7 @@
 //   comparación numérica: su número; por opción: la pregunta y las respuestas que la habilitan (CondicionOpcion);
 //   subconjunto fijo: si se muestra;
 //   y en todas las que lo admiten, "Siempre" (`or name = '…'` en la expresión).
-// Una expresión escrita a mano sólo se lee. Nunca se escribe el código, la lista ni el rótulo de una opción.
+// Una expresión escrita a mano solo se lee. Nunca se escribe el código, la lista ni el rótulo de una opción.
 
 import { useMemo, useState, type ReactNode } from "react";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../../api/multiIntegrado";

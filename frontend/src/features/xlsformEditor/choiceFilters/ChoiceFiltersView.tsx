@@ -43,7 +43,7 @@ export type ChoiceFiltersViewProps = {
   onEditar?: (rowIndex: number) => void;
   /** «Abrir en Probar»: la prueba del formulario con la pregunta del filtro a la vista. */
   onProbar?: (pregunta: string) => void;
-  /** Con el workbook la pestaña crea y edita filtros; sin él sólo los explica. */
+  /** Con el workbook la pestaña crea y edita filtros; sin él solo los explica. */
   workbook?: XlsformEditorWorkbook | null;
   /** Se conserva por compatibilidad: las opciones salen de la hoja choices. */
   catalogs?: CatalogSummary[];
@@ -64,7 +64,7 @@ export function ChoiceFiltersView({
 }: ChoiceFiltersViewProps) {
   const [editando, setEditando] = useState<number | null>(null);
   const puedeEditar = !!workbook && !!onWorkbookChange;
-  // El modelo puede ser caro en formularios grandes: sólo se arma con la pestaña abierta.
+  // El modelo puede ser caro en formularios grandes: solo se arma con la pestaña abierta.
   const model = useMemo(() => {
     if (!open) return null;
     const choices = { columns: choicesColumns, rows: choicesRows };

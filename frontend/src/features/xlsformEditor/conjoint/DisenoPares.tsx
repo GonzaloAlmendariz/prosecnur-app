@@ -100,7 +100,7 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
           <h3 id="xfe-cj-orden">3. Orden de los atributos</h3>
           <p className="xfe-conjoint__explica">
             Con orden sorteado, cada encuestado ve las filas en un orden propio, igual en todas sus tareas. Evita que el
-            primer atributo gane peso sólo por ir arriba.
+            primer atributo gane peso solo por ir arriba.
           </p>
           <PulsoSwitch label="Sortear el orden por encuestado" checked={Boolean(d.ordenAleatorio)} onCheckedChange={(v) => despachar({ tipo: "general", cambios: { ordenAleatorio: v } })} />
         </section>

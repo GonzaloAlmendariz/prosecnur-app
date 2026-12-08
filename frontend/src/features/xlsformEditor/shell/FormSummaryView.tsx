@@ -12,7 +12,7 @@
 // Las cifras salen de `resumen/modeloResumen.ts`. Su propósito es DIAGNOSTICAR
 // (ítem 50): una fila de la tabla se despliega ahí mismo con sus preguntas (la
 // abierta es el `foco`), un tramo del recorrido resalta su fila, y al
-// Constructor sólo se va con el «Editar» de cada pregunta o con los botones de
+// Constructor solo se va con el «Editar» de cada pregunta o con los botones de
 // «Qué falta», que ya dicen adónde llevan. Una pestaña no se cierra.
 // =============================================================================
 

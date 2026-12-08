@@ -6,7 +6,7 @@ import { aparienciaActiva, aparienciaAjena, aparienciasDe, avisosDeFicha, conApa
 
 describe("apariencia en la plataforma", () => {
   test("cada tipo ofrece sus opciones; uno sin variantes, ninguna", () => {
-    expect(aparienciasDe("select_one")?.map((o) => o.valor)).toEqual(["", "minimal", "columns-pack", "autocomplete", "likert", "label", "list-nolabel"]);
+    expect(aparienciasDe("select_one")?.map((o) => o.valor)).toEqual(["", "likert", "minimal", "columns-pack", "autocomplete", "label", "list-nolabel"]);
     expect(aparienciasDe("select_multiple")?.map((o) => o.valor)).toEqual(["", "minimal", "columns-pack", "autocomplete", "label", "list-nolabel"]);
     expect(aparienciasDe("integer")?.map((o) => o.valor)).toEqual(["", "thousands-sep"]);
     expect(aparienciasDe("geopoint")?.map((o) => o.valor)).toEqual(["", "placement-map"]);

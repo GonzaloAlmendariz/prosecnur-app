@@ -35,7 +35,7 @@ export function FilaRegla({ glifo, tono, nombre, estado, resumen, resumenPlano, 
     </>
   );
   if (control) {
-    // Con interruptor y además detalle (la obligatoria «sólo si…»): el interruptor sigue siendo el atajo y un botón
+    // Con interruptor y además detalle (la obligatoria «solo si…»): el interruptor sigue siendo el atajo y un botón
     // aparte abre el detalle (E19-1).
     return (
       <li className={`xfh-regla is-${estado}${abierta ? " is-abierta" : ""}`} style={estilo} data-qa-geometry-member="">

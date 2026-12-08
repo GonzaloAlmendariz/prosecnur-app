@@ -68,7 +68,7 @@ const ZOOM_MIN = 0.1;
 
 export type LogicCanvasProps = {
   open: boolean;
-  /** Sólo el overlay (Carga) se cierra; embebido en una pestaña del editor no hay «Cerrar» (ítem 50). */
+  /** Solo el overlay (Carga) se cierra; embebido en una pestaña del editor no hay «Cerrar» (ítem 50). */
   onClose?: () => void;
   structure: BuilderStructure | null;
   catalogs: CatalogSummary[];
@@ -103,7 +103,7 @@ export function LogicCanvas({
   acciones,
 }: LogicCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  // Mapa o Lista (`?forma=lista`): sólo embebido en la pestaña Lógica. El overlay de Carga es siempre mapa.
+  // Mapa o Lista (`?forma=lista`): solo embebido en la pestaña Lógica. El overlay de Carga es siempre mapa.
   const [formaPedida, setForma] = useFormaLogica();
   const forma = embebido ? formaPedida : "mapa";
   const [zoom, setZoom] = useState(1);
@@ -142,7 +142,7 @@ export function LogicCanvas({
    *  etiqueta "si X = Y" cerca del centro del path. */
   const [hoveredEdgeIdx, setHoveredEdgeIdx] = useState<number | null>(null);
   /** Índice del edge clicado — aísla esa rama (todas las demás se
-   *  atenúan). El select de nodo ya NO atenúa: ahora sólo este lo hace,
+   *  atenúan). El select de nodo ya NO atenúa: ahora solo este lo hace,
    *  y el efecto se dispara únicamente al hacer click en una flecha,
    *  no al pasar el mouse. */
   const [selectedEdgeIdx, setSelectedEdgeIdx] = useState<number | null>(null);
@@ -395,7 +395,7 @@ export function LogicCanvas({
     if (!open || !graph) return null;
     return layoutLogicGraph(graph, expandedSections, nodePositions);
   }, [open, graph, expandedSections, nodePositions]);
-  // Lo que se encuadra: el nodo elegido o, si vive en una subsección que el mapa muestra como una tarjeta (sólo hay
+  // Lo que se encuadra: el nodo elegido o, si vive en una subsección que el mapa muestra como una tarjeta (solo hay
   // dos niveles), la tarjeta visible más cercana que lo contiene.
   const objetivoEncuadre = useMemo(() => {
     if (!selectedId || !layout || !graph) return null;
@@ -2213,7 +2213,7 @@ export function LogicCanvas({
  *   O
  *   grupo 2: C
  *
- * No intenta ser un parser ODK completo; sólo separa `or`/`and` de
+ * No intenta ser un parser ODK completo; solo separa `or`/`and` de
  * primer nivel respetando paréntesis y comillas. Si la expresión es
  * rara, devuelve el texto entero como un solo grupo.
  */

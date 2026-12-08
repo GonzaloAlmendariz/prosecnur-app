@@ -8,7 +8,7 @@
 // se ven (círculo, cuadrado, línea, recuadro), las notas, las matrices y la
 // lógica en contexto. El clic en una pregunta despliega su ficha de solo
 // lectura bajo ella (una a la vez; Enter/Espacio la abren, Escape la cierra);
-// la ficha abierta es el `foco` de la dirección. Al Constructor sólo se va con
+// la ficha abierta es el `foco` de la dirección. Al Constructor solo se va con
 // «Editar en Constructor» (ítem 50: un clic nunca saca de la pestaña).
 //
 // Un solo dueño de scroll: el documento. El índice queda fijo a la izquierda.

@@ -11,7 +11,7 @@ import { TablaDeLaPregunta } from "../../ordenTabla/TablaDeLaPregunta";
 import { TablaLugares } from "../../ordenTabla/TablaLugares";
 import { rotuloOpcion } from "../../ordenTabla/BloqueOrdenTabla";
 
-/** Sólo una lista muy larga (un país, un distrito) se corta; el resto se ve entero. */
+/** Solo una lista muy larga (un país, un distrito) se corta; el resto se ve entero. */
 const TOPE = 40;
 
 export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: BuilderNode; choices: ChoiceItem[]; numero: number | null; requiredRaw?: string }) {

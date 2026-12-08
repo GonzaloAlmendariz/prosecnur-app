@@ -1,5 +1,5 @@
 /* Pregunta de orden con tabla de lugares (ordenTabla/). Geometría de la ficha del Constructor (canvas/ficha/ficha.css):
-   campos en dos columnas como .xfh-dos-campos, lista como .xfh-opciones y marco como .xfh-lista. Sólo tokens --pulso-*. */
+   campos en dos columnas como .xfh-dos-campos, lista como .xfh-opciones y marco como .xfh-lista. Solo tokens --pulso-*. */
 
 .xfot-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .xfot-ancho { grid-column: 1 / -1; min-width: 0; }

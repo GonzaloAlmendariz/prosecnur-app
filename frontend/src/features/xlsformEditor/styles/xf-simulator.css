@@ -745,3 +745,11 @@ input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
   font-size: var(--pulso-type-body-size);
   line-height: 1.45;
 }
+
+/* Escala Likert (2026-12-08): el rótulo largo ("Ni satisfecho ni insatisfecho") se parte en líneas en vez de
+   cortarse; los botones heredan `nowrap` del kit. */
+.pulso-xfsim-options.is-escala .pulso-xfsim-option,
+.pulso-xfsim-options.is-escala .pulso-xfsim-option-label {
+  white-space: normal;
+  text-wrap: balance;
+}

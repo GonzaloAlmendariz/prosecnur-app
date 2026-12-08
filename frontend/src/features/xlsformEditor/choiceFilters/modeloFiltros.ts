@@ -522,7 +522,7 @@ export function analizarFiltro({ structure, choices }: EntradaModelo, fila: numb
         const codigosMadre = new Set(madre?.respuestas?.map((r) => r.codigo) ?? []);
         const huerfanos = [...new Set(nunca.flatMap((cod) => opciones.find((o) => o.codigo === cod)!.filas.map((f) => (choices.rows[f]?.[iC] ?? "").trim())))];
         const conValor = huerfanos.filter((v) => v && !codigosMadre.has(v));
-        // Sólo si TODAS las opciones ocultas tienen un código huérfano con arreglo seguro.
+        // Solo si TODAS las opciones ocultas tienen un código huérfano con arreglo seguro.
         if (conValor.length === huerfanos.length) {
           const cambios = arregloDeCodigos(conValor, madre);
           if (cambios) arreglo = { columna: c.columna, cambios };

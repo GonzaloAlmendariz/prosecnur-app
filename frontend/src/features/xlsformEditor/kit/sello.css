@@ -1,4 +1,4 @@
-/* Sello del tipo y glifos de marca (identidad «Señales», 2026-10-17). Colores sólo con tokens --pulso-tipo-* y
+/* Sello del tipo y glifos de marca (identidad «Señales», 2026-10-17). Colores solo con tokens --pulso-tipo-* y
  * --pulso-marca-*; el tono de cada sello llega en --xfk-c. */
 
 .xfk-glifo { display: block; flex: none; overflow: visible; }
