@@ -114,6 +114,16 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     expect(resumenDeTarjeta({ ...base, estado: { ...estado, titulares: 0 } }, 3).avance).toBeNull();
   });
 
+  it("territorial por cuotas: las entrevistas, nunca \"0 titulares\"", () => {
+    const base = { ...REGISTRO.campaigns[0], id: "territorial.principal", tipo: "territorial" as const };
+    const estado = { tipo: "territorial" as const, kind: "cuotas" as const, titulares: 0, reemplazos: 0, zonas: 4, entrevistas: 800, stale: false, enviado_at: "2026-11-15T18:10:55Z", fase: "field" as const };
+    const r = resumenDeTarjeta({ ...base, estado }, 96);
+    expect(r.cifras).toEqual([{ valor: 800, rotulo: "entrevistas" }]);
+    expect(r.avance).toBeNull();
+    expect(normalizarRegistroDeCampanas({ ...REGISTRO_CRUDO, campaigns: [{ id: "territorial.principal", tipo: "territorial", nombre: "T", estado: { kind: "cuotas", titulares: 0, reemplazos: 0, zonas: 4, entrevistas: 800, stale: false, enviado_at: "2026-11-15T18:10:55Z" } }] })
+      .campaigns[0]?.estado).toMatchObject({ kind: "cuotas", zonas: 4, entrevistas: 800 });
+  });
+
   it("aulas sin titulares en el plan: el estado y las unidades, sin barra sobre un denominador falso", () => {
     const base = REGISTRO.campaigns[0];
     const r = resumenDeTarjeta({ ...base, estado: { tipo: "aulas", unidades: 2373, titulares: 0, con_enlace: 0, deployment_status: "prepared", plan_desfasado: false } });
