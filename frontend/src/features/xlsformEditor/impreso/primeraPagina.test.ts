@@ -108,5 +108,7 @@ describe("decisiones del motor que la miniatura copia", () => {
     expect(escalaSegunLayout("", acuerdo)).toBe(true);
     expect(escalaSegunLayout("vertical", acuerdo)).toBe(false);
     expect(escalaSegunLayout("horizontal", ["Sí", "No"])).toBe(true);
+    expect(escalaSegunLayout("", ["Uno", "Dos", "Tres"], "likert")).toBe(true);
+    expect(escalaSegunLayout("vertical", ["Uno", "Dos", "Tres"], "likert")).toBe(false);
   });
 });
