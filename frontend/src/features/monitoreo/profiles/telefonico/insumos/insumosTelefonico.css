@@ -492,6 +492,15 @@
   font-weight: var(--pulso-weight-bold);
 }
 
+/* Las dos columnas de Llave terminan a la misma altura: la fila de la
+ * retícula las estira y la última tarjeta de cada una (Envíos válidos a la
+ * izquierda, Por revisar a la derecha) toma lo que sobre. Sin esto, cuando la
+ * retícula no tiene alto definido la columna corta terminaba antes y dejaba
+ * ver el fondo de la página. */
+.mon-llave {
+  align-items: stretch;
+}
+
 .mon-llave .mon-insumos-lateral {
   height: 100%;
 }
@@ -832,9 +841,28 @@
     align-self: stretch;
   }
 
+  /* Apilada, la tabla de envíos mide lo suyo: con 360 px fijos y `clip` las
+   * filas pasadas de la caja no se alcanzaban (C4). Va al final, después de
+   * la encuesta y de lo que hay por revisar, para que cientos de filas no
+   * las empujen al fondo; la tabla no tiene controles, así que el orden de
+   * foco sigue al visual. */
+  .mon-llave .mon-insumos-columna,
+  .mon-llave .mon-insumos-lateral {
+    display: contents;
+    overflow: visible;
+  }
+
+  /* La retícula apilada mide su contenido: como hija flexible del panel se
+   * encogía a su alto y las tarjetas le desbordaban por abajo. */
+  .mon-insumos.mon-llave {
+    flex: none;
+  }
+
   .mon-insumos-columna > .mon-llave-envios {
     flex: none;
-    height: 360px;
+    order: 1;
+    height: auto;
+    min-height: 0;
   }
 
   /* Apilada, la lista de lo que no cruzó mide lo suyo y la desplaza la
