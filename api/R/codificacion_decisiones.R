@@ -198,6 +198,16 @@ codif_no_categorizar_unset <- function(sid, parent, source = NULL) {
 # Las decisiones de todas las preguntas del draft, sin pasar por el endpoint
 # que arma el payload completo (que además lee etiquetas, secciones y
 # candidatos de texto que acá no hacen falta).
+# Columnas de texto que una pregunta de opción tiene emparejadas como su "Otro".
+.codif_textos_de_pareja <- function(rows) {
+  tc <- vapply(rows, function(r) {
+    t <- as.character(r$text_col %||% "")[1]
+    p <- as.character(r$parent %||% "")[1]
+    if (is.na(t) || !nzchar(t) || identical(t, p)) "" else t
+  }, character(1))
+  unique(tc[nzchar(tc)])
+}
+
 .codif_decisiones_del_draft <- function(sid, draft, data_df, source = NULL) {
   rows <- draft$rows %||% list()
   if (!length(rows)) return(list())
@@ -205,6 +215,10 @@ codif_no_categorizar_unset <- function(sid, parent, source = NULL) {
   recod_todas <- codif_get(sid, "respuestas_recod", source = source) %||% list()
   no_cat_todas <- .codif_no_categorizar_todas(sid, source = source)
   en_otro_todas <- .codif_textos_en_otro_todos(sid, source = source)
+  # El texto de un "Otro" emparejado se codifica dentro de su pregunta de
+  # opción: aunque además quede marcado por su cuenta, no es una decisión aparte.
+  aportan_texto <- .codif_textos_de_pareja(rows)
+  rows <- Filter(function(r) !(as.character(r$parent %||% "") %in% aportan_texto), rows)
 
   lapply(rows, function(r) {
     parent <- as.character(r$parent %||% "")
