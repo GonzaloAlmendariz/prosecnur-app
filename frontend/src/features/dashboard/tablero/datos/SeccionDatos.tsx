@@ -4,12 +4,12 @@
  * se oculta por tener pocos casos. Cada pestaña edita el documento con una operación
  * de `modelo/operaciones.ts` (deshacer y guardado por lotes incluidos).
  *
- * Las pestañas son reales (tablist y tabpanel) y viven en la dirección (`pestana=`).
+ * Las pestañas son reales (tablist y tabpanel), van en el riel de íconos como en los demás módulos
+ * (`MarcoDePestanas`) y viven en la dirección (`pestana=`).
  */
 
 import { useEffect } from "react";
 
-import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { conModificador, esMac } from "../../../../lib/teclado";
 import { escribeTexto } from "../editor/atajos";
 import { useTableroStore } from "../estado/useTableroStore";
@@ -22,6 +22,8 @@ import { PestanaMinimo } from "./PestanaMinimo";
 import { PestanaPreguntas } from "./PestanaPreguntas";
 import { PestanaTerritorio } from "./PestanaTerritorio";
 import "./datos.css";
+import { chipsDeDatos } from "./chipsDeDatos";
+import { MarcoDePestanas } from "./MarcoDePestanas";
 import { normalizarToken } from "../../../../lib/navegacion/direccion";
 import { Database } from "../../../../vendor/lucide-react";
 import { SelectorDeBase } from "../editor/bases/SelectorDeBase";
@@ -47,8 +49,6 @@ export type SeccionDatosProps = {
   base?: string | null;
   onBase?: (base: string) => void;
 };
-
-const ID_PANEL = "tablero-datos-panel";
 
 /**
  * Cmd o Ctrl Z deshace y Mayús Cmd o Ctrl Z (o Ctrl Y en Windows) rehace mientras Datos está abierta. En un
@@ -96,38 +96,23 @@ export function SeccionDatos({ tablero, fuente: fuenteDelTablero, cargandoFuente
   else cuerpo = <PestanaPreguntas tablero={tablero} fuente={fuente} />;
   return (
     <ProveedorDeBase base={base}>
-    <div className="tablero-datos">
-      <div className="tablero-paginas tablero-datos-pestanas">
-        <GlidingTabList className="tablero-pestanas" role="tablist" aria-label="Datos del tablero" activeKey={pestana} onRovingKeyChange={(k) => onPestana(pestanaDatos(k))}>
-          {TABLERO_PESTANAS_DATOS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="tab"
-              id={`tablero-datos-${p.id}`}
-              data-gliding-key={p.id}
-              aria-selected={p.id === pestana}
-              aria-controls={ID_PANEL}
-              tabIndex={p.id === pestana ? 0 : -1}
-              className={`tablero-pestana${p.id === pestana ? " is-activa" : ""}`}
-              onClick={() => onPestana(p.id)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </GlidingTabList>
-        {bases.varias ? (
-          <div className="tablero-paginas-base">
+      <MarcoDePestanas
+        seccion="datos"
+        titulo="Datos"
+        pestanas={TABLERO_PESTANAS_DATOS}
+        activa={pestana}
+        onPestana={onPestana}
+        chips={fuente ? chipsDeDatos(pestana, tablero, fuente, base) : undefined}
+        control={bases.varias ? (
+          <span className="tablero-paginas-base">
             <Database size={14} aria-hidden="true" />
             <span>Base</span>
             <SelectorDeBase etiqueta="Base que se configura" valor={base} alElegir={(b) => onBase?.(b)} />
-          </div>
+          </span>
         ) : null}
-      </div>
-      <div id={ID_PANEL} role="tabpanel" aria-labelledby={`tablero-datos-${pestana}`} className="tablero-datos-cuerpo">
+      >
         {cuerpo}
-      </div>
-    </div>
+      </MarcoDePestanas>
     </ProveedorDeBase>
   );
 }

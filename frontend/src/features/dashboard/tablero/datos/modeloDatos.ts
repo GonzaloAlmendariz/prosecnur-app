@@ -10,6 +10,7 @@
 import { extremosDeEscala } from "../modelo/operaciones";
 import type { Agrupacion, Celda, CategoriaDeCorte, Consulta, FuenteDelTablero, MinimoCasos, Proteccion, Resultado, Tablero, VariableDeFuente } from "../modelo/tipos";
 import type { CapasDeBase } from "../modelo/bases";
+import { rotuloCorto } from "../modelo/rotulos";
 
 export const NOMBRE_TIPO: Record<VariableDeFuente["tipo"], string> = {
   unica: "Una opción",
@@ -94,6 +95,26 @@ export function propuestasDeEscala(fuente: FuenteDelTablero): Map<string, string
     porLista.set(v.lista, [...(porLista.get(v.lista) ?? []), v.variable]);
   }
   return porLista;
+}
+
+/** Una lista de opciones que la app propone como escala o que el analista ya confirmó: se decide una vez por lista. */
+export type ListaDeEscala = { lista: string; opciones: string[]; preguntas: VariableDeFuente[]; confirmada: boolean };
+
+/**
+ * Las listas que se pueden confirmar como escala, en el orden de su primera pregunta: las que la app propone y las
+ * que el analista ya confirmó. La decisión vale para todas las preguntas de la lista.
+ */
+export function listasDeEscala(fuente: FuenteDelTablero, tablero: Pick<CapasDeBase, "escalas">): ListaDeEscala[] {
+  const propuestas = propuestasDeEscala(fuente);
+  const confirmadas = new Set(tablero.escalas.confirmadas);
+  const porLista = new Map<string, ListaDeEscala>();
+  for (const v of fuente.variables) {
+    if (!v.lista || (!propuestas.has(v.lista) && !confirmadas.has(v.lista))) continue;
+    const previa = porLista.get(v.lista);
+    if (previa) previa.preguntas.push(v);
+    else porLista.set(v.lista, { lista: v.lista, opciones: v.opciones.map((o) => o.etiqueta), preguntas: [v], confirmada: confirmadas.has(v.lista) });
+  }
+  return [...porLista.values()];
 }
 
 /** Preguntas que comparten una lista de opciones. */
@@ -221,4 +242,30 @@ export function ejemplosDelMinimo(
     media: buscar((c) => !c.menos_del_minimo && c.n >= minimo.suprimir && c.n < minimo.insuficiente),
     grande: buscar((c) => !c.menos_del_minimo && c.n >= minimo.insuficiente),
   };
+}
+
+/** Una pregunta que puede ser filtro con sus categorías de base pequeña (las que R marca `menos_del_minimo`). */
+export type FiltroConBasePequena = { variable: string; pregunta: string; enLaBarra: boolean; mayor: number; categorias: { codigo: string; etiqueta: string; n: number }[] };
+
+/**
+ * Las categorías de base pequeña de cada pregunta que puede ser filtro, con los filtros de la barra primero: son las
+ * combinaciones cuyas cifras llevan la nota (o, en modo estricto, no se pueden elegir). La marca y los casos son los
+ * de R (`menos_del_minimo`, `n`); `mayor` es la categoría con más casos de la pregunta, para dibujar a su escala.
+ */
+export function filtrosConBasePequena(
+  fuente: FuenteDelTablero,
+  tablero: Pick<CapasDeBase, "rotulos"> & Pick<Tablero, "cortes">,
+): FiltroConBasePequena[] {
+  const declarados = new Set(tablero.cortes.variables);
+  const out = filtrosCandidatos(fuente)
+    .map((v) => ({
+      variable: v.variable,
+      // El nombre con que el lector ve el filtro: el rótulo del tablero o el corto del enunciado.
+      pregunta: tablero.rotulos[v.variable] ?? rotuloCorto(v.etiqueta ?? v.variable),
+      enLaBarra: declarados.has(v.variable),
+      mayor: Math.max(0, ...v.categorias.map((c) => c.n)),
+      categorias: categoriasChicas(v).filter((c) => c.n > 0).map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta ?? c.codigo, n: c.n })),
+    }))
+    .filter((x) => x.categorias.length > 0);
+  return [...out.filter((x) => x.enLaBarra), ...out.filter((x) => !x.enLaBarra)];
 }

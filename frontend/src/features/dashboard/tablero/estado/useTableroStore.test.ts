@@ -89,9 +89,28 @@ describe("useTableroStore", () => {
     expect(primera).not.toBeNull();
     expect(store.getState().documento?.paginas).toEqual([{ id: primera, nombre: "Página 1", icono: "", base_datos: null, filtro: null, bloques: [] }]);
     expect(store.getState().historial.atras, "crear la primera página no se deshace").toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(PAUSA_DE_GUARDADO_MS * 3);
+    // Abrir Diseño es leer: ni escribe en la sesión ni marca cambios (el proyecto quedaba "sin guardar" al abrirlo).
+    expect(r.guardar, "la página de partida no se escribe al abrir").not.toHaveBeenCalled();
+    expect(store.getState().estadoDeGuardado).toBe("guardado");
+    expect(store.getState().guardado?.paginas, "lo guardado sigue siendo lo que leyó R").toEqual([]);
+  });
+
+  it("la página de partida tiene siempre el mismo id y se guarda con la primera edición", async () => {
+    const r = backend();
+    const store = crearTableroStore(r);
+    await store.getState().cargar();
+    const primera = store.getState().crearPrimeraPagina();
+    const otro = crearTableroStore(backend());
+    await otro.getState().cargar();
+    expect(otro.getState().crearPrimeraPagina(), "la dirección sigue valiendo al volver sin guardar").toBe(primera);
+    const doc = store.getState().documento;
+    if (!doc) throw new Error("sin documento");
+    store.getState().editar({ ...doc, identidad: { ...doc.identidad, titulo: "Encuesta" } });
+    expect(store.getState().estadoDeGuardado).toBe("pendiente");
     await vi.advanceTimersByTimeAsync(PAUSA_DE_GUARDADO_MS);
     expect(r.guardar).toHaveBeenCalledTimes(1);
-    expect(store.getState().estadoDeGuardado).toBe("guardado");
+    expect(r.guardar.mock.calls[0][0].paginas.map((p: { id: string }) => p.id)).toEqual([primera]);
   });
 
   it("con páginas, crearPrimeraPagina no añade otra y devuelve la que ya estaba", async () => {

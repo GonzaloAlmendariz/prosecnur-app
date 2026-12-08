@@ -80,8 +80,8 @@ export type TableroState = {
   pausarGuardado: () => void;
   reanudarGuardado: () => void;
   /**
-   * Un tablero sin páginas recibe la primera, vacía, sin paso de deshacer: Diseño abre siempre en un lienzo.
-   * Devuelve el id de la primera página (la que ya había o la nueva), o `null` si no hay documento que editar.
+   * Un tablero sin páginas recibe la primera, vacía, sin paso de deshacer: Diseño abre siempre en un lienzo. No se
+   * escribe ni marca cambios: se guarda con la primera edición. Devuelve el id de la primera página (la que ya había o la nueva), o `null` si no hay documento que editar.
    */
   crearPrimeraPagina: () => string | null;
   guardarAhora: () => Promise<void>;
@@ -272,8 +272,11 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
         if (!documento) return null;
         if (documento.paginas.length) return documento.paginas[0].id;
         if (estadoDeGuardado === "conflicto") return null;
-        const { documento: siguiente, id } = agregarPagina(documento);
-        get().editar(siguiente, { historial: false });
+        // Abrir Diseño es leer: la página de partida vive en la copia y no se escribe hasta la primera edición del
+        // usuario, que la guarda junto con su cambio. Escribirla aquí marcaba el proyecto "sin guardar" al abrirlo.
+        // Su id no depende del azar, para que la dirección (`pestana=`) siga valiendo al volver sin haberla guardado.
+        const { documento: siguiente, id } = agregarPagina(documento, undefined, () => 0);
+        set({ documento: siguiente });
         return id;
       },
       async guardarAhora() {

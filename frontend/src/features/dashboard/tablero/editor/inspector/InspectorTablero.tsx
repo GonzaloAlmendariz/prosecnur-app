@@ -22,7 +22,7 @@ export type InspectorTableroProps = { tablero: Tablero; pagina: Pagina | null; f
 export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroProps) {
   const nb = tablero.paginas.reduce((s, p) => s + p.bloques.length, 0);
   const np = tablero.paginas.length;
-  // Con varias bases, la de la página se dice con su rótulo; el nombre interno no se muestra.
+  // La base se dice con su rótulo ("Base del estudio" si no tiene); el nombre interno no se muestra.
   const bases = useBasesDelEstudio();
   return (
     <>
@@ -43,7 +43,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
           {fuente ? (
             <p className="tablero-insp-estudio">
               <Database size={14} aria-hidden="true" />
-              <b>{bases.varias ? bases.rotulo(fuente.base) : fuente.base}</b>
+              <b>{bases.rotulo(fuente.base)}</b>
               <small>{`${formatoCasos(fuente.casos.cuentan)}${fuente.ponderado ? ", con peso" : ""}`}</small>
             </p>
           ) : null}
