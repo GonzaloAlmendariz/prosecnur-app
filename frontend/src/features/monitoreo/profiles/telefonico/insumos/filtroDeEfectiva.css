@@ -1,0 +1,262 @@
+/* Filtro de efectiva (Insumos › Llave y filtros). Cabecera de las tarjetas de
+ * Insumos (título, cifra suave y acción primaria a la derecha), cuerpo a 16 px
+ * y pie con el total. Cada condición es una fila de una línea que se lee como
+ * frase, "Cuenta si [pregunta] es [valor]", con lo que queda a su derecha. Los
+ * controles copian a los de Origen de la muestra: 32 px, radio 10, borde fuerte.
+ * Solo tokens `--pulso-*`. */
+
+.mon-fe {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mon-fe-nota {
+  margin: var(--pulso-space-3) var(--pulso-space-4) 0;
+}
+
+.mon-fe-cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+/* --- Preguntas candidatas (solo sin condiciones) ------------------------- */
+.mon-fe-candidatas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.mon-fe-candidatas > button {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--pulso-space-3);
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mon-fe-candidatas > button strong {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-fe-candidatas > button em {
+  color: var(--pulso-text-soft);
+  font-style: normal;
+}
+
+.mon-fe-candidatas > button:hover:not(:disabled) {
+  background: var(--pulso-surface-2);
+}
+
+/* --- Condiciones ----------------------------------------------------------- */
+.mon-fe-condiciones {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  list-style: none;
+}
+
+.mon-fe-condicion {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1.5fr) 20px minmax(0, 1fr) 150px 32px;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 48px;
+  padding: var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.mon-fe-condicion + .mon-fe-condicion {
+  border-top: 1px solid var(--pulso-border);
+}
+
+/* "Cuenta si", "y", "es": la frase, en texto suave. El "y" no es decorativo:
+ * las condiciones se exigen todas, y sin él la lista se leería como
+ * alternativas. */
+.mon-fe-nexo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.mon-fe-nexo.is-es {
+  text-align: center;
+}
+
+.mon-fe-pregunta {
+  min-width: 0;
+}
+
+.mon-fe .mon-filtro-preg-disparador {
+  height: 32px;
+  border-color: var(--pulso-border-strong);
+  border-radius: 10px;
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-fe-valor {
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--pulso-space-2);
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+select.mon-fe-valor:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+select.mon-fe-valor:disabled {
+  color: var(--pulso-text-faint);
+}
+
+/* Sin pregunta elegida, el hueco del valor dice qué falta en vez de mostrar un
+ * select vacío. */
+.mon-fe-valor.is-espera {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-style: dashed;
+  border-color: var(--pulso-border);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-fe-cifra {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-fe-cifra small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-fe-cifra strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.mon-fe-cifra em {
+  color: var(--pulso-text-soft);
+  font-style: normal;
+}
+
+.mon-fe-cifra.is-cero strong {
+  color: var(--pulso-danger-fg);
+}
+
+.mon-fe-cifra.is-pendiente {
+  color: var(--pulso-text-faint);
+}
+
+.mon-fe-quitar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  cursor: pointer;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out), background var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.mon-fe-quitar:hover:not(:disabled) {
+  background: var(--pulso-surface-2);
+  color: var(--pulso-danger-fg);
+}
+
+.mon-fe-quitar:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* Botón secundario de Insumos, alineado con la columna de la pregunta. */
+.mon-fe-agregar {
+  align-self: flex-start;
+  margin-left: calc(64px + var(--pulso-space-2) + var(--pulso-space-3));
+}
+
+.mon-fe-cuerpo > .mon-fe-candidatas + .mon-fe-agregar,
+.mon-fe-cuerpo > .pulso-estado-vacio + .mon-fe-agregar {
+  margin-left: 0;
+}
+
+/* --- Pie: el total del filtro, una vez -------------------------------------- */
+.mon-fe-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.mon-fe-pie > strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-fe-pie > .is-error {
+  color: var(--pulso-danger-fg);
+}
+
+/* En una tarjeta angosta la fila se parte en dos líneas: la frase arriba y el
+ * valor con su conteo abajo, sin perder el nexo ni el botón de quitar. */
+@container (max-width: 620px) {
+  .mon-fe-condicion {
+    grid-template-columns: 64px minmax(0, 1fr) 32px;
+    grid-template-areas:
+      "nexo pregunta quitar"
+      "es valor ."
+      ". cifra .";
+  }
+
+  .mon-fe-condicion > .mon-fe-nexo:first-child { grid-area: nexo; }
+  .mon-fe-condicion > .mon-fe-pregunta { grid-area: pregunta; }
+  .mon-fe-condicion > .mon-fe-nexo.is-es { grid-area: es; text-align: left; }
+  .mon-fe-condicion > .mon-fe-valor { grid-area: valor; }
+  .mon-fe-condicion > .mon-fe-cifra { grid-area: cifra; justify-content: flex-start; }
+  .mon-fe-condicion > .mon-fe-quitar { grid-area: quitar; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mon-fe-quitar { transition: none; }
+}

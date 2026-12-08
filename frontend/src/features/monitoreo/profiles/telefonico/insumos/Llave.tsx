@@ -151,7 +151,7 @@ export function LlaveYFiltros({
           ) : null}
         </section>
 
-        <section className="mon-ctl-panel mon-llave-filtro" aria-label="Filtro de efectiva">
+        <div className="mon-ctl-panel mon-llave-filtro">
           {filtro}
           <ul className="mon-llave-fuera">
             {prueba ? <li>{prueba}</li> : null}
@@ -164,7 +164,7 @@ export function LlaveYFiltros({
               ) : null}
             </li>
           </ul>
-        </section>
+        </div>
         <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Entrevista corta">
           <div className="mon-insumos-fila"><strong>Entrevista corta</strong></div>
           <UmbralDeDuracion config={state?.config} ambito="estudio" onStateChange={onStateChange} />
