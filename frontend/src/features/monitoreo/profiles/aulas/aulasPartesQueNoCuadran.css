@@ -17,7 +17,7 @@
   padding: 8px 12px;
   border: 1px solid var(--pulso-border);
   border-color: color-mix(in srgb, var(--pulso-warn-border) 60%, var(--pulso-border));
-  border-radius: var(--pulso-radius-chip);
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
 }
 
@@ -74,5 +74,11 @@
   }
   .aulas-descuadre-cuenta {
     grid-column: 1 / -1;
+  }
+  /* El saldo se queda arriba, junto al código, y no cae debajo de la resta. */
+  .aulas-descuadre-saldo {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
   }
 }

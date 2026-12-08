@@ -55,8 +55,13 @@ export type PreguntaDoc = {
   numero: number;
   forma: FormaRespuesta;
   opciones: OpcionDoc[];
-  /** «Aparece si …», en lenguaje llano; null si aparece siempre. */
+  /** "Aparece si" en lenguaje llano; null si no tiene condición propia. */
   condicion: string | null;
+  /**
+   * Condiciones de las secciones que la contienen, de la más cercana a la más externa: la pregunta solo aparece si
+   * se cumplen (2026-12-08: la ficha decía "Aparece: Siempre" en una pregunta cuya sección exige aceptar).
+   */
+  heredadas: { seccion: string; condicion: string }[];
   /** Rango de un número, leído de la restricción (`. >= 1 and . <= 120`). */
   rango: { min: string | null; max: string | null } | null;
 };
@@ -75,6 +80,8 @@ export type SeccionDoc = {
   /** Sin título legible: vacío, igual al nombre o un rótulo de página importado («Pag1 (p1)»). */
   sinTitulo: boolean;
   repite: boolean;
+  /** "Aparece si" de la sección misma, en lenguaje llano; null si no tiene condición. */
+  condicion: string | null;
   preguntas: number;
   segundos: number;
   conCondicion: number;
@@ -159,7 +166,7 @@ export function rotuloDeIndice(seccion: Pick<SeccionDoc, "rotulo" | "name">): st
 }
 
 const PREGUNTA_INICIAL: SeccionDoc = {
-  clave: "inicio", name: "", rotulo: "Inicio del formulario", fila: -1, sinTitulo: false, repite: false, preguntas: 0, segundos: 0, conCondicion: 0, bloques: [],
+  clave: "inicio", name: "", rotulo: "Inicio del formulario", fila: -1, sinTitulo: false, repite: false, condicion: null, preguntas: 0, segundos: 0, conCondicion: 0, bloques: [],
 };
 
 export function armarDocumento(
@@ -171,7 +178,7 @@ export function armarDocumento(
   const porLista = new Map(catalogos.map((c) => [c.listName, c.items]));
   const tamanoLista = new Map(catalogos.map((c) => [c.listName, c.items.length]));
 
-  // Numeración de corrido: sólo las preguntas, como en el papel. Inicio, fin y demás automáticos los registra el
+  // Numeración de corrido: solo las preguntas, como en el papel. Inicio, fin y demás automáticos los registra el
   // teléfono: no se numeran ni se muestran (S16: start y end salían como preguntas 1 y 2).
   // Matrices: las de 2+ preguntas, por su primer miembro.
   const matrizPorInicio = new Map<string, MatrixCandidate>();
@@ -232,6 +239,23 @@ export function armarDocumento(
     }
   }
 
+  // Condición de cada sección con `relevant`, leída una vez; la pregunta hereda las de su cadena de secciones.
+  const condicionDeSeccion = new Map<string, { seccion: string; condicion: string }>();
+  structure?.sections?.forEach((meta, id) => {
+    const relevant = meta.rowIndex != null ? structure.byRow?.get(meta.rowIndex)?.relevant?.trim() : "";
+    if (relevant) condicionDeSeccion.set(id, { seccion: conReferenciasLegibles(meta.label || meta.name, (x) => etiquetaDeNombre.get(x)), condicion: leerCondicion(relevant, refs) });
+  });
+  const heredadasDe = (nodo: BuilderNode) => {
+    const out: { seccion: string; condicion: string }[] = [];
+    let id: string | null = nodo.sectionId;
+    for (let i = 0; id && i < 100; i += 1) {
+      const propia = condicionDeSeccion.get(id);
+      if (propia) out.push(propia);
+      id = structure?.sections?.get(id)?.parentId ?? null;
+    }
+    return out;
+  };
+
   const preguntaDe = (nodo: BuilderNode): PreguntaDoc => {
     const forma = formaDe(nodo.typeInfo.base);
     return {
@@ -244,6 +268,7 @@ export function armarDocumento(
         habilita: habilita.get(`${nodo.name}\u0000${o.name}`) ?? [],
       })),
       condicion: nodo.relevant.trim() ? leerCondicion(nodo.relevant, refs) : null,
+      heredadas: heredadasDe(nodo),
       rango: forma === "numero" ? rangoDe(nodo.constraint) : null,
     };
   };
@@ -270,6 +295,7 @@ export function armarDocumento(
         fila: nodo.rowIndex,
         sinTitulo: bateria && padre ? false : tituloTecnico(nodo.label, nodo.name),
         repite: nodo.kind === "repeat",
+        condicion: condicionDeSeccion.get(`section-${nodo.rowIndex}`)?.condicion ?? null,
         preguntas: 0,
         segundos: 0,
         conCondicion: 0,

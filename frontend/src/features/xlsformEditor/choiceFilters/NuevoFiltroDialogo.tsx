@@ -8,11 +8,12 @@ import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { escribirIntento, intentoCompleto, type FormaIntento, type Intento } from "./escrituraFiltros";
 import { codigosDeRespuestas } from "./cascada";
 import { ConfigIntento, INTENCIONES, TarjetasIntencion, intentoInicial } from "./IntencionFiltro";
-import { NOMBRE_TIPO, type TipoFiltro } from "./modeloFiltros";
+import { NOMBRE_TIPO } from "./modeloFiltros";
+import { formasNoDisponibles, type PreguntaDestino } from "./candidatasFiltro";
 import { SelectorPreguntaFiltro, type PreguntaElegible } from "./SelectorPreguntaFiltro";
 import { PulsoButton } from "../../../components/PulsoButton";
 
-export type PreguntaDestino = PreguntaElegible & { fila: number; lista: string; tipoFiltro: TipoFiltro | null };
+export type { PreguntaDestino };
 
 type Props = {
   preguntas: readonly PreguntaDestino[];
@@ -35,7 +36,7 @@ export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidat
   const [paso, setPaso] = useState(inicial ? 3 : 1);
   const [pregunta, setPregunta] = useState<string | null>(inicial?.name ?? null);
   const [forma, setForma] = useState<FormaIntento | null>(inicial ? "cascada" : null);
-  const [intento, setIntento] = useState<Intento | null>(inicial ? intentoInicial("cascada", null, inicial.name, workbook.choices) : null);
+  const [intento, setIntento] = useState<Intento | null>(inicial ? intentoInicial("cascada", null, inicial.name, workbook.choices, inicial.lista) : null);
   const caja = useRef<HTMLDivElement>(null);
   const destino = preguntas.find((p) => p.name === pregunta) ?? null;
   const yaTiene = destino?.tieneFiltro ? destino : null;
@@ -46,7 +47,7 @@ export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidat
 
   const elegirForma = (f: FormaIntento) => {
     setForma(f);
-    if (destino) setIntento(intentoInicial(f, null, destino.name, workbook.choices));
+    if (destino) setIntento(intentoInicial(f, null, destino.name, workbook.choices, destino.lista));
   };
   const puedeSeguir = paso === 1 ? !!destino && !yaTiene : paso === 2 ? !!forma : !!intento && intentoCompleto(intento);
   const seguir = () => {
@@ -94,7 +95,8 @@ export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidat
           {paso === 2 && destino ? (
             <>
               <p className="xcf-nota">Filtro para <code>{destino.name}</code> {destino.titulo}</p>
-              <TarjetasIntencion valor={forma} onCambio={elegirForma} columnas={2} />
+              <TarjetasIntencion valor={forma} onCambio={elegirForma} columnas={2}
+                noDisponibles={formasNoDisponibles({ candidatas: candidatasDe(destino.name), numericas: numericasDe?.(destino.name), lista: destino.lista })} />
             </>
           ) : null}
           {paso === 3 && destino && intento ? (

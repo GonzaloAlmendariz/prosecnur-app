@@ -43,7 +43,7 @@ export type CanvasToolbarProps = {
   /** Si hay historia de drags para deshacer. */
   canUndoDrag?: boolean;
   onUndoDrag?: () => void;
-  /** Mapa o Lista (E1). Sin `onForma` no hay conmutador (el overlay de Carga sólo muestra el mapa). */
+  /** Mapa o Lista (E1). Sin `onForma` no hay conmutador (el overlay de Carga solo muestra el mapa). */
   forma?: FormaLogica;
   onForma?: (forma: FormaLogica) => void;
 };
@@ -80,13 +80,13 @@ export function CanvasToolbar({
             disabled={!hasOverrides}
             title={
               hasOverrides
-                ? "Volver al layout automático"
-                : "El layout ya está en su orden automático"
+                ? "Volver a la distribución automática"
+                : "Las tarjetas ya están en su distribución automática"
             }
-            aria-label="Auto-layout"
+            aria-label="Reordenar"
           >
             <RotateCcw size={13} />
-            <span>Auto-layout</span>
+            <span>Reordenar</span>
           </button>
 
           <button
@@ -96,7 +96,7 @@ export function CanvasToolbar({
             disabled={!canUndoDrag}
             title={
               canUndoDrag
-                ? "Deshacer último movimiento de card (Cmd/Ctrl+Z)"
+                ? "Deshacer el último movimiento de tarjeta (Cmd/Ctrl+Z)"
                 : "Sin movimientos para deshacer"
             }
             aria-label="Deshacer movimiento"

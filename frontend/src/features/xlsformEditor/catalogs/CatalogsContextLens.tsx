@@ -5,7 +5,7 @@
 // catálogos en un panel lateral wide. Al cerrar el lens vuelve el constructor
 // como protagonista — los catálogos NO compiten por ancho con el constructor.
 //
-// Esta versión sólo provee el chrome (lens + grid 2-col). El contenido
+// Esta versión solo provee el chrome (lens + grid 2-col). El contenido
 // (lista de catálogos a la izquierda, workspace a la derecha) lo renderiza
 // el caller como `library` y `workspace` props. Permite que el monolito siga
 // usando sus `CatalogLibrary`/`CatalogWorkspace` existentes sin duplicar

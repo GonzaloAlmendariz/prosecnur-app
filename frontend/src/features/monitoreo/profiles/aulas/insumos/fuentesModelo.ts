@@ -82,7 +82,7 @@ function filaDelPlan(config: MonitoreoAulasConfig | null | undefined, dashboard:
   const corrida = (config?.selection_run_id ?? "").trim();
   return {
     clave: "plan",
-    fuente: "Plan del sorteo",
+    fuente: "Plan de la selección",
     sub: corrida ? `corrida ${corrida.slice(0, 8)}` : "Cálculo de muestra",
     trae: "titulares, reservas y banco",
     volumen: titulares ? [fmt(titulares), fmt(reservas), fmt(banco)].join(" + ") : "—",

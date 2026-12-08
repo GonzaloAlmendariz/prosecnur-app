@@ -64,6 +64,10 @@ describe("CalidadDeDuracion", () => {
     expect(html).toContain("5 efectivas entre 1.3 y 13 min");
     // Bajo el umbral, alerta; el resto de los puntos sin color.
     expect((html.match(/class="is-alerta" style/g) ?? []).length).toBe(2);
+    // C1: cada fila con puntos declara su grupo `equal`, con los puntos como miembros y la línea del P10 fuera.
+    expect((html.match(/data-qa-geometry-group="calidad-duracion\/puntos" data-qa-geometry-contract="equal"/g) ?? []).length).toBe(2);
+    expect((html.match(/data-qa-geometry-member=""/g) ?? []).length).toBe(9);
+    expect(html).not.toMatch(/class="mon-cdur-puntos-p10"[^>]*data-qa-geometry-member/);
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("Desempeño de t08");
     expect(html).toContain("En el 10 % más corto del equipo");

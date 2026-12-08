@@ -1,5 +1,5 @@
 // Acciones nuevas de la ficha (C20) sobre el borrador del workbook: duplicar, mover a otra sección y convertir una
-// sección en repetición. La lógica vive en state/accionesConstructor.ts (pura, con Vitest); aquí sólo se cablea con
+// sección en repetición. La lógica vive en state/accionesConstructor.ts (pura, con Vitest); aquí solo se cablea con
 // `updateWorkbook` y la selección, para que la página no crezca.
 
 import { applyRowMove } from "../../outline/outlineUtils";
@@ -11,7 +11,7 @@ import { nombreListaNueva } from "./modeloFicha";
 import { usarEnPregunta, type DatosBanco, type IdBanco } from "../../banco/modeloBanco";
 
 /**
- * «Crear lista nueva» desde la ficha (2026-10-20): antes sólo escribía el nombre en el `type` sin crear la lista en
+ * «Crear lista nueva» desde la ficha (2026-10-20): antes solo escribía el nombre en el `type` sin crear la lista en
  * `choices`; como una lista existe por sus filas, el nombre no figuraba en ningún lado y el botón «no hacía nada».
  * Ahora crea la lista con una primera opción, se la asigna a la pregunta y devuelve su nombre.
  */

@@ -680,7 +680,7 @@ export function reconcileSnapshotWithBackend(
   // porque el formulario se actualizó fuera de este navegador (API, otra
   // sesión, otra máquina) y la copia de localStorage quedó vieja: antes ganaba
   // siempre lo local y el editor abría el workbook anterior con «Sin cambios».
-  // Lo local sólo gana cuando es más nuevo (una edición que no llegó a subir).
+  // Lo local solo gana cuando es más nuevo (una edición que no llegó a subir).
   const remoteWins = remote.savedAt > local.savedAt;
   const primary = remoteWins ? remote : local;
   const secondary = remoteWins ? local : remote;

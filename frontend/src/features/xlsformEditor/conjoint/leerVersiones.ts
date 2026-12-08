@@ -1,6 +1,6 @@
 // Reconoce experimentos de versiones al azar ya escritos (checklist elección por pares C12, 2026-11-07): una pregunta
-// cuyo enunciado es sólo `${texto}`, donde `texto` elige una redacción según una versión sorteada con
-// `once(random())`. Puede haber varios en un formulario. Sólo es «fiel» si el diseño leído regenera lo mismo.
+// cuyo enunciado es solo `${texto}`, donde `texto` elige una redacción según una versión sorteada con
+// `once(random())`. Puede haber varios en un formulario. Solo es «fiel» si el diseño leído regenera lo mismo.
 
 import { rowToRecord } from "../parsing/sheetUtils";
 import type { XlsformEditorWorkbook } from "../types";

@@ -179,7 +179,7 @@ describe("construirCursosHorario — titulares y cobertura", () => {
   it("titulares: seis cifras que suman el total del sorteo, y lo usado de la reserva", () => {
     const m = construirCursosHorario(hsvg());
     if (m.titulares.tipo !== "reparto") throw new Error("esperaba reparto");
-    expect(m.titulares.sub).toBe("174 del sorteo");
+    expect(m.titulares.sub).toBe("174 de la selección");
     expect(Object.fromEntries(m.titulares.cifras.map((c) => [c.clave, c.valor]))).toEqual({
       aplicado: "152", agendado: "7", vencido: "7", sin_agendar: "2", rechazado: "4", reemplazado: "2",
     });
@@ -217,7 +217,7 @@ describe("construirCursosHorario — titulares y cobertura", () => {
   it("titulares: con foco usa el reparto de la facultad; sin banco lo dice", () => {
     const m = construirCursosHorario(hsvg(), "Derecho");
     if (m.titulares.tipo !== "reparto") throw new Error("esperaba reparto");
-    expect(m.titulares.sub).toBe("20 del sorteo en Derecho");
+    expect(m.titulares.sub).toBe("20 de la selección en Derecho");
     expect(m.titulares.extras).toMatchObject({ rotulo: "Extras usados", valor: "—" });
     expect(m.titulares.reservas.valor).toBe("3");
   });

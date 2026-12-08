@@ -409,3 +409,30 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Reglas › Encuesta efectiva: el editor del criterio llega de la hoja Fuentes
+ * heredada con tres tamaños de texto (12, 13 y 11.5 px) en un mismo panel. Aquí
+ * la lectura y las explicaciones comparten el cuerpo del panel y su tono. */
+.aulas-ins-panel .aulas-cadenas-lectura,
+.aulas-ins-panel .aulas-efectiva-lectura,
+.aulas-ins-panel .aulas-efectiva em {
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+  color: var(--pulso-text-soft);
+}
+
+/* En Reglas el criterio de aula es el único contenido de su panel: el filete y
+ * el margen inferior que lo separan del veredicto en la hoja heredada quedaban
+ * aquí como 11 px de hueco sin dueño (capacity-drift). */
+.mon-profile-page.is-aulas-flow .aulas-ins-panel .aulas-criterio {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+/* Control › Contacto: la cola, el medio y el ritmo traen de la hoja heredada su
+ * propio rótulo ("A quién llamar", "El ritmo de la agendación"), que aquí
+ * repetía el título del panel que ya los nombra. */
+.aulas-ins-panel .aulas-medio-titulo {
+  display: none;
+}

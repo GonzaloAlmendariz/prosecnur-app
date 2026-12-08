@@ -9,6 +9,17 @@ import { formatoConteo } from "../../../../../lib/formatoNumero";
 
 const ROTULO = { confirmada: "Confirmada", sugerida: "Sugerida", sin_pareja: "Sin pareja" } as const;
 
+/** «10 confirmados, 1 sin pareja»: cuántos hay en cada estado, no la suma de todos. */
+function conteoDeEstados(estados: readonly (keyof typeof ROTULO)[]) {
+  const cuenta = (estado: keyof typeof ROTULO) => estados.filter((item) => item === estado).length;
+  const partes: [number, string, string][] = [
+    [cuenta("confirmada"), "confirmado", "confirmados"],
+    [cuenta("sugerida"), "sugerido", "sugeridos"],
+    [cuenta("sin_pareja"), "sin pareja", "sin pareja"],
+  ];
+  return partes.filter(([cantidad]) => cantidad > 0).map(([cantidad, uno, varios]) => `${formatoConteo(cantidad)} ${cantidad === 1 ? uno : varios}`).join(", ");
+}
+
 /**
  * Insumos › Llave y filtros › Enumerador y responsable (P4): el enumerador de
  * Kobo y el responsable de la hoja son la misma persona escrita de dos formas.
@@ -52,7 +63,7 @@ export function EquivalenciasDeNombres({
     <section className="mon-ctl-panel mon-equivalencias" aria-label="Operador de la plataforma y responsable de la hoja">
       <header className="mon-insumos-cabecera">
         <strong>Operador y responsable</strong>
-        <span>{filas.length ? `${formatoConteo(filas.length)} por confirmar o confirmados` : ""}</span>
+        <span>{filas.length ? conteoDeEstados(filas.map((fila) => fila.estado)) : ""}</span>
         {filas.length ? (
           <button
             type="button"

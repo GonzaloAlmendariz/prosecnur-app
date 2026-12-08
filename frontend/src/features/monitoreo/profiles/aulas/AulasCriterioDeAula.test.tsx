@@ -29,7 +29,7 @@ describe("AulasCriterioDeAula", () => {
       />,
     );
     expect(html).toContain("<strong>80 %</strong>");
-    expect(html).toContain("de lo que el diseño esperaba de ella");
+    expect(html).toContain("de lo que el diseño esperaba de él");
     expect(html).toContain("Cambiar");
   });
 

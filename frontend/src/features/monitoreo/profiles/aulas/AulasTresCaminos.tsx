@@ -36,8 +36,8 @@ export function AulasTresCaminos({ filas, porTipo }: {
   return (
     <div className="aulas-cam" data-qa-geometry-capacity="owned" data-qa-geometry-member>
       <p className="aulas-cam-intro">
-        Los tres se escriben en la misma columna del libro y lo que los separa no
-        es el trámite, es <strong>qué ocurrió con el titular</strong>.
+        Los tres se escriben en la misma columna del libro; los distingue{" "}
+        <strong>lo que ocurrió con el titular</strong>.
         {total ? (
           <>
             {" "}Hay <strong>{fmt(total)}</strong> en curso

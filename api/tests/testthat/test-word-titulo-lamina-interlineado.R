@@ -53,9 +53,14 @@ test_that("el marcador solo toca láminas de un gráfico que no es multilista", 
   els <- Filter(function(z) inherits(z, "ppt_element"), m[[2]]$slots)
   expect_length(els, 2L)
   expect_true(all(vapply(els, function(z) is.null(z$.word_titulo_lamina), TRUE)))
-  # Varias figuras de un mismo elemento no repiten el título de la lámina (D-b).
+  # Ítem 30 (Gonzalo, 2026-12-08): una batería partida repite el mismo título en cada parte, sin "(1 de 2)".
   dos <- list(list(sub = list(), titulo = .WORD_TITULO_VACIO), list(sub = list(), titulo = .WORD_TITULO_VACIO))
-  expect_identical(.word_piezas_titulo_lamina(dos, list(.word_titulo_lamina = "Uno")), dos)
+  r <- .word_piezas_titulo_lamina(dos, list(.word_titulo_lamina = "Uno"))
+  expect_identical(vapply(r, function(p) .word_rotulo_titulo(p$titulo), ""), c("Uno", "Uno"))
+  # Una parte que ya trae título lo conserva.
+  dos[[2]]$titulo <- "Propio"
+  r <- .word_piezas_titulo_lamina(dos, list(.word_titulo_lamina = "Uno"))
+  expect_identical(vapply(r, function(p) .word_rotulo_titulo(p$titulo), ""), c("Uno", "Propio"))
 })
 
 test_that("ningún párrafo del Word lleva interlineado sin regla: la imagen no se recorta a una línea", {

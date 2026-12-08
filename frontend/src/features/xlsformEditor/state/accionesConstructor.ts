@@ -7,7 +7,8 @@
 // =============================================================================
 
 import { buildType } from "../parsing/parseType";
-import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, insertRecord, rowToRecord } from "../parsing/sheetUtils";
+import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, insertRecord, rowToRecord, setCell } from "../parsing/sheetUtils";
+import { agregarListas, listasDeEntrada } from "../banco/modeloBanco";
 import type { BuilderStructure, XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN } from "../ordenTabla/modeloOrdenTabla";
 import { insertarMetadatos, metadatosDeClave } from "./metadatos";
@@ -21,7 +22,7 @@ import { aplicarRegistro, aplicarUbicacionInicio } from "../ajustes/calidadCampo
  *   su bloque entero (su cierre incluido).
  * - `despuesDeFila: null`: la pieza queda primera dentro de `seccionFila` (o primera del formulario si también es
  *   null).
- * - `seccionFila`: la sección que la contiene (null = el formulario). Sólo decide cuando `despuesDeFila` es null.
+ * - `seccionFila`: la sección que la contiene (null = el formulario). Solo decide cuando `despuesDeFila` es null.
  */
 export type DestinoInsercion = { despuesDeFila: number | null; seccionFila: number | null };
 
@@ -116,6 +117,9 @@ function libre(base: string, usados: Set<string>, desde: number): string {
 /** Escala numérica recién creada: de 1 a 10, de uno en uno. */
 export const PARAMETROS_ESCALA = "start=1 end=10 step=1";
 
+/** Clave del menú de alta para la escala Likert; nunca se escribe en `type`. */
+export const ALTA_LIKERT = "likert";
+
 /** Una pregunta, nota o cálculo nuevo nace sin enunciado: la ficha muestra el marcador ("¿Qué se le pregunta al
  *  encuestado?") y la Estructura su código, en lugar de un texto real que había que borrar (D9, capacitación 2026-12-03). */
 export const ETIQUETA_PREGUNTA_NUEVA = "";
@@ -161,6 +165,19 @@ export function insertarEn(
   if (metadatos.length) {
     const r = insertarMetadatos(draft, metadatos);
     return { rowIndex: r.rowIndex, name: metadatos[0]!, listName: "" };
+  }
+
+  // Escala Likert (pedido de Gonzalo, 2026-12-08: "muy usada en ACNUR"): selección única con apariencia `likert` y
+  // la escala de acuerdo del banco; si el formulario ya la tiene, la reusa.
+  if (baseType === ALTA_LIKERT) {
+    const r = insertarEn(draft, structure, destino, "select_one", opciones);
+    const { workbook, listas } = agregarListas(draft, listasDeEntrada("acuerdo", { territorio: null, paises: null }) ?? []);
+    draft.choices = workbook.choices;
+    const lista = listas[0]?.nombre ?? r.listName;
+    const fila = rowToRecord(draft.survey, r.rowIndex);
+    setCell(draft.survey, r.rowIndex, "type", buildType("select_one", lista));
+    setCell(draft.survey, r.rowIndex, "appearance", fila.appearance ? `${fila.appearance} likert` : "likert");
+    return { ...r, listName: lista };
   }
 
   const name = libre(prefijoCodigo(baseType), usados, numeroSiguiente(structure, prefijoCodigo(baseType)));

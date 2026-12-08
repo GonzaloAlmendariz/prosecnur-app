@@ -30,9 +30,9 @@ function pintar(ruta: string, filas = FILAS) {
 
 describe("R5 paso 2: la variable de cuota se elige y la dirección la guarda", () => {
   it("sin elección se ve la de siempre (Actor); con `panel=variable&foco=Sexo`, Sexo, en tarjetas, Ritmo y modelo a la vez", () => {
-    expect(pintar("/monitoreo?seccion=avance&pestana=cuotas")).toContain("cuánto falta por actor");
+    expect(pintar("/monitoreo?seccion=avance&pestana=cuotas")).toContain("Faltante por actor");
     const conSexo = pintar("/monitoreo?seccion=avance&pestana=cuotas&panel=variable&foco=Sexo");
-    expect(conSexo).toContain("cuánto falta por sexo");
+    expect(conSexo).toContain("Faltante por sexo");
     expect(conSexo).toContain("Mujer");
     expect(segmentoDeCuotas(reportes(FILAS), "Sexo")).toBe("Sexo");
     expect(entradaDeCuotasFaltante(reportes(FILAS), null, phoneQuotaCardsForDashboard(reportes(FILAS), "Sexo"), "Sexo").modelo.segmento).toBe("Sexo");
@@ -42,7 +42,7 @@ describe("R5 paso 2: la variable de cuota se elige y la dirección la guarda", (
     const una = FILAS.slice(0, 2);
     expect(pintar("/monitoreo?seccion=avance&pestana=cuotas", una)).not.toContain("mon-tel-cuotas-variable");
     expect(pintar("/monitoreo?seccion=avance&pestana=cuotas")).toContain("mon-tel-cuotas-variable");
-    expect(pintar("/monitoreo?seccion=avance&pestana=cuotas&panel=variable&foco=Distrito")).toContain("cuánto falta por actor");
+    expect(pintar("/monitoreo?seccion=avance&pestana=cuotas&panel=variable&foco=Distrito")).toContain("Faltante por actor");
   });
 });
 

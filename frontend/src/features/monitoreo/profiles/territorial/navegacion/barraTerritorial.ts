@@ -1,5 +1,4 @@
 import { normalizeTerritorialCuotasCabecera, type MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import type { EstadoDelModo } from "../../../shell/BarraDelModo";
 import type { MetricaDeSeccion } from "../../../shell/metricaDeSeccion";
 import { casosEnObservacion } from "../control/bandejaModel";
 import { fueraDelFiltroDeEdad } from "../avance/fueraDelFiltroDeEdad";
@@ -11,32 +10,13 @@ import { fmt, pctEntero } from "../rotulos";
  * de avance en todo el modo (L20): `advance$validas / advance$meta`.
  */
 
-/** «09/07/26 07:24», en la hora local, sin la coma del locale. */
-export function corteCorto(valor: string | null | undefined): string {
-  const texto = String(valor ?? "").trim();
-  if (!texto) return "";
-  const fecha = new Date(texto);
-  if (Number.isNaN(fecha.getTime())) return texto;
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}/${dos(fecha.getFullYear() % 100)} ${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`;
-}
-
-export function estadoDelModo({
-  actualizando,
-  cargando,
-  hayEstado,
-  error,
-}: {
-  actualizando: boolean;
-  cargando: boolean;
-  hayEstado: boolean;
-  error: string;
-}): EstadoDelModo {
-  if (actualizando) return { clave: "actualizando" };
-  if (error) return { clave: "fallo", detalle: error };
-  if (!hayEstado || cargando) return { clave: "preparando" };
-  return { clave: "al-dia" };
-}
+/**
+ * La píldora de estado y el corte corto son los comunes a los modos
+ * (`core/barraComun.ts`). Territorial tenía su copia, que ignoraba el estado de
+ * generación del corte: la barra decía "Al día" mientras Avance › Salidas
+ * bloqueaba el PDF por "El corte está desactualizado".
+ */
+export { corteCorto, estadoDelModo } from "../../../core/barraComun";
 
 /** `fueraDelFiltro`: la frase de las encuestas que el filtro de edad del envío deja fuera (Z21), si hay. */
 export type LecturaDelAvance = { cuentan: number; meta: number; fueraDelFiltro?: string; sinCuota?: number; faltan?: number } | null;

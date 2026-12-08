@@ -8,7 +8,7 @@ import { getDerivedReportVariable } from "./derivedReportVariables";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { CargaDeBloque } from "../../components/CargaDeBloque";
 import { textoPlano } from "./textoPlano";
-import { contextoConBaseDeLamina, estadoBaseDeRef } from "./baseDeReferencia";
+import { contextoConBaseDeLamina, estadoBaseDeRef, nombreVisibleDeFuente } from "./baseDeReferencia";
 import { FijarEnOtraBase, PastillaBaseRef } from "./PastillaBaseRef";
 import { fuentesPermitidas } from "./fuentesPermitidas";
 import { encuestaDeFuente, fuentesSinTablas, variablesDeEncuesta } from "./encuestaConTablas";
@@ -205,9 +205,11 @@ export default function VariablePicker({
   const selectedLabel = selectedVar ? textoPlano(safeText(selectedVar.label, selectedVar.name)) : "";
   const selectedCode = selectedVar ? safeText(selectedVar.name) : "";
   // Una pregunta de la tabla de un grupo que se repite se rotula por lo que es, no por el nombre interno de la tabla.
+  // Con una sola base no hay nada que decir de dónde sale; con varias, la base se nombra como en Carga, nunca con su
+  // identificador (`default` se leía en la pastilla).
   const selectedSourceLabel = selectedVar
-    ? (selectedSource?.name && relacionBases?.padreDe?.[selectedSource.name] ? "Grupo que se repite" : (selectedSource?.name ?? ""))
-    : (pickerSource ?? "");
+    ? (selectedSource?.name && relacionBases?.padreDe?.[selectedSource.name] ? "Grupo que se repite" : (multi ? nombreVisibleDeFuente(selectedSource?.name) : ""))
+    : (multi ? nombreVisibleDeFuente(pickerSource) : "");
   // Con varias bases, una referencia sin prefijo se lee de la base activa del informe, igual que en el motor. La
   // pastilla dice de cuál, o avisa si la pregunta está en otra base o en ninguna.
   const sinPrefijo = multi && !parsed.source && !!parsed.name && !idIndicador;

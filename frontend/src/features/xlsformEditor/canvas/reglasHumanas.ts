@@ -22,7 +22,7 @@ export type HumanizedExpression = {
   aviso?: string;
 };
 
-/** ¿La expresión nombra columnas sueltas de la hoja choices? Sólo un choice_filter lo hace (`REF02CO = 'kk'`). */
+/** ¿La expresión nombra columnas sueltas de la hoja choices? Solo un choice_filter lo hace (`REF02CO = 'kk'`). */
 function nombraColumnas(e: Expr): boolean {
   if (e.kind === "call") return e.name === "@campo" || e.args.some(nombraColumnas);
   if (e.kind === "compare") return nombraColumnas(e.left) || nombraColumnas(e.right);
@@ -121,7 +121,7 @@ export function ruleItemsFromExpr(expr: Expr, scope: LogicScope): RuleBreakdownI
     }];
   }
 
-  // Lo que el desglose no parte en sujeto + relación lo lee el motor entero; sólo si tampoco sabe es técnica.
+  // Lo que el desglose no parte en sujeto + relación lo lee el motor entero; solo si tampoco sabe es técnica.
   const lectura = leerConContexto("relevant", exprRaw(expr, ""), { columna: "relevant", scope, actual: null });
   if (!lectura.tecnica) return [{ subject: fraseDeLectura(lectura).texto, relation: "" }];
   return [{
@@ -281,7 +281,7 @@ export function describeExpr(
     const rango = expr.op === "and" ? describeRange(expr.operands, scope, options) : null;
     if (rango) return rango;
     const connector = expr.op === "and" ? " y " : " o ";
-    // Sólo la primera cláusula abre con mayúscula: «La respuesta es X y la respuesta no es Y».
+    // Solo la primera cláusula abre con mayúscula: «La respuesta es X y la respuesta no es Y».
     return expr.operands
       .map((operand, i) => {
         const frase = describeExpr(operand, scope, options);
@@ -427,7 +427,7 @@ export function isConstraintVisuallyEditable(expr: Expr): boolean {
 
 /**
  * ¿La restricción es uno de los atajos que el editor muestra como aviso guiado («Preset claro») en lugar del
- * constructor? Sólo clasifica la forma para la UI; la frase la redacta siempre el motor.
+ * constructor? Solo clasifica la forma para la UI; la frase la redacta siempre el motor.
  */
 export function esPresetClaro(expr: Expr, baseType: string): boolean {
   if (expr.kind === "call" && expr.name === "regex" && expr.args[0]?.kind === "current" && expr.args[1]?.kind === "literal") return true;

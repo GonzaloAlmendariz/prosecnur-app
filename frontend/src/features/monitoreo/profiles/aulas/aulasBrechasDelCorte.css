@@ -75,7 +75,7 @@
 /* La primera celda es `th scope="row"`: identifica la fila. */
 .mon-profile-page.is-aulas-flow .aulas-brc-aula {
   display: grid;
-  grid-template-columns: 3px minmax(0, 1fr);
+  grid-template-columns: 8px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   font-weight: 400;
@@ -85,10 +85,13 @@
 /* **La severidad, en forma antes que en número.** Se barre la columna sin leer
    una cifra: sin campo es gris, muy corta es granate, corta es ámbar. */
 .mon-profile-page.is-aulas-flow .aulas-brc-severidad {
+  /* Un punto y no una franja lateral: la severidad se barre igual sin que la
+     fila parezca una tarjeta con acento. */
   display: block;
-  width: 3px;
-  height: 34px;
-  border-radius: 2px;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--pulso-radius-chip);
   background: var(--pulso-border-strong);
 }
 .mon-profile-page.is-aulas-flow tr.es-muy_por_debajo .aulas-brc-severidad { background: var(--pulso-danger-fg); }

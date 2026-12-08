@@ -46,7 +46,7 @@ export function TelefonicoEmbudo({ corte }: { corte: MonitoreoCorte }) {
   return (
     <section className="mon-tel-funnel" aria-label="De respuestas recibidas a efectivas válidas">
       <header>
-        <span>De dónde sale la cifra</span>
+        <span>Origen de la cifra</span>
         <strong>{metric(pasos[0].valor)} → {metric(pasos[pasos.length - 1].valor)}</strong>
       </header>
       <ol>

@@ -15,6 +15,7 @@ import { parseBuilderStructure } from "../parsing/buildIndex";
 import { frasesDeFiltros } from "./fraseFiltro";
 import { analizarFiltro, mapaPorNombre, respuestasIniciales, type Respuestas } from "./modeloFiltros";
 import { ZonaEncuestado } from "./ZonaEncuestado";
+import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
 
 const wb: XlsformEditorWorkbook = {
   survey: {
@@ -31,6 +32,7 @@ const wb: XlsformEditorWorkbook = {
       ["select_multiple apoyo", "apoyo", "¿Qué apoyos le interesan?", "selected(filter_trabaja, ${trabaja}) or selected(filter_estudia, ${estudia}) or name = 'ninguno'"],
       ["select_one pais", "pais", "¿Nacionalidad?", "frecuente = 'si'"],
       ["select_one medios", "medio_lima", "¿Por cuál medio se enteró?", "(${dep} = 'lima' and (name = 'boletin' or name = 'web'))"],
+      ["select_one actividad", "actividad", "¿Cuál es su actividad principal?", "name = '1' or (name = '2' and ${trabaja} = '1')"],
     ],
   },
   choices: {
@@ -43,6 +45,7 @@ const wb: XlsformEditorWorkbook = {
       ["sino", "1", "Sí", "", "", "", "", ""], ["sino", "2", "No", "", "", "", "", ""],
       ["apoyo", "horario", "Horario", "", "", "1", "", ""], ["apoyo", "beca", "Beca", "", "", "", "1", ""], ["apoyo", "ninguno", "Ninguno", "", "", "", "", ""],
       ["pais", "per", "Perú", "", "", "", "", "si"], ["pais", "ven", "Venezuela", "", "", "", "", "si"], ["pais", "chl", "Chile", "", "", "", "", ""],
+      ["actividad", "1", "Ninguna", "", "", "", "", ""], ["actividad", "2", "Trabajo", "", "", "", "", ""],
     ],
   },
   settings: { columns: [], rows: [] },
@@ -67,11 +70,11 @@ afterEach(() => {
 });
 
 /** Monta la zona del filtro de `pregunta` con sus respuestas en estado propio, como la monta el detalle. */
-function montar(pregunta: string, inicial?: Respuestas, onWorkbook = vi.fn()) {
+function montar(pregunta: string, inicial?: Respuestas, onWorkbook = vi.fn(), candidatas: PreguntaElegible[] = []) {
   const a = analizarFiltro({ structure, choices: wb.choices }, filaDe(pregunta))!;
   let respuestas: Respuestas = inicial ?? respuestasIniciales(a, wb.choices);
   const pintar = () => act(() => root.render(
-    <ZonaEncuestado a={a} choices={wb.choices} workbook={wb} porNombre={porNombre} candidatas={[]} respuestas={respuestas}
+    <ZonaEncuestado a={a} choices={wb.choices} workbook={wb} porNombre={porNombre} candidatas={candidatas} respuestas={respuestas}
       onRespuesta={(n, v) => { respuestas = { ...respuestas, [n]: v }; pintar(); }}
       resaltadas={new Set()} destello={false} frase={frases.get(a.fila)} onWorkbook={onWorkbook} onAnunciar={() => {}} />,
   ));
@@ -141,13 +144,51 @@ describe("marcadas en otra pregunta", () => {
 });
 
 describe("por opción", () => {
-  it("cada opción lista las respuestas que la habilitan; quitar una escribe el filtro", () => {
+  const boton = (codigo: string, texto: string) =>
+    [...(fila(codigo)?.querySelectorAll<HTMLButtonElement>(".xcf-cond-op__resps button") ?? [])].find((b) => b.textContent === texto);
+  const siempre = (codigo: string) => fila(codigo)?.querySelector<HTMLElement>("[role='switch'][aria-label$='se muestra siempre']");
+
+  it("cada opción dice qué pregunta la habilita y con qué respuestas; sumar una escribe el filtro compacto", () => {
     const onWorkbook = montar("apoyo", { trabaja: "1", estudia: "2" });
-    expect(fila("horario")?.querySelector(".xfz-cond.is-cumple")?.textContent).toBe("¿Trabaja?: Sí");
+    expect(fila("horario")?.querySelector("select")?.value).toBe("trabaja");
+    expect(boton("horario", "Sí")?.getAttribute("aria-pressed")).toBe("true");
+    expect(boton("horario", "Sí")?.classList.contains("is-cumple")).toBe(true);
     expect(ven()).toEqual(["horario", "ninguno"]);
-    pulsar(fila("horario")?.querySelector(".xfz-cond.is-cumple"), "quitar Trabaja: Sí");
+    pulsar(boton("horario", "No"), "sumar Trabaja: No");
+    expect(celda(onWorkbook.mock.calls[0]![0] as XlsformEditorWorkbook, "horario", "filter_trabaja")).toBe("1 2");
+  });
+
+  it("la única respuesta de una opción no se quita: el filtro no deja de depender de ella", () => {
+    const onWorkbook = montar("apoyo", { trabaja: "1", estudia: "2" });
+    pulsar(boton("horario", "Sí"), "quitar la única");
+    expect(onWorkbook).not.toHaveBeenCalled();
+  });
+
+  it("apagar Siempre pone la opción con una condición y el filtro sigue dependiendo de las respuestas (H3)", () => {
+    const onWorkbook = montar("apoyo", { trabaja: "1", estudia: "2" });
+    pulsar(siempre("ninguno"), "Siempre de Ninguno");
     const escrito = onWorkbook.mock.calls[0]![0] as XlsformEditorWorkbook;
-    expect(celda(escrito, "horario", "filter_trabaja")).toBe("");
+    expect(celda(escrito, "ninguno", "filter_trabaja")).toBe("1");
+    expect(filtroEscrito(escrito, "apoyo")).toBe("selected(filter_trabaja, ${trabaja}) or selected(filter_estudia, ${estudia})");
+  });
+
+  it("en la forma directa apagar Siempre y cambiar de pregunta reescriben la expresión, sin columnas (H3)", () => {
+    const candidatas: PreguntaElegible[] = [
+      { name: "trabaja", titulo: "¿Trabaja?", baseType: "select_one", lista: "sino" },
+      { name: "estudia", titulo: "¿Estudia?", baseType: "select_one", lista: "sino" },
+    ];
+    const onWorkbook = montar("actividad", { trabaja: "1" }, vi.fn(), candidatas);
+    pulsar(siempre("1"), "Siempre de Ninguna");
+    const apagado = onWorkbook.mock.calls[0]![0] as XlsformEditorWorkbook;
+    expect(filtroEscrito(apagado, "actividad")).toBe("(name = '1' and ${trabaja} = '1') or (name = '2' and ${trabaja} = '1')");
+    expect(apagado.choices).toBe(wb.choices);
+    const select = fila("2")?.querySelector<HTMLSelectElement>("select");
+    expect([...(select?.options ?? [])].map((o) => o.value)).toEqual(["trabaja", "estudia"]);
+    act(() => { select!.value = "estudia"; select!.dispatchEvent(new Event("change", { bubbles: true })); });
+    const cambiado = onWorkbook.mock.calls[1]![0] as XlsformEditorWorkbook;
+    expect(filtroEscrito(cambiado, "actividad")).toBe("name = '1' or (name = '2' and ${estudia} = '1')");
+    const relectura = analizarFiltro({ structure: parseBuilderStructure(cambiado.survey), choices: cambiado.choices }, filaDe("actividad"))!;
+    expect(relectura.tipo).toBe("opcion");
   });
 });
 

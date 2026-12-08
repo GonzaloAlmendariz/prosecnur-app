@@ -467,10 +467,45 @@
 }
 
 .mon-llave-filtro > .mon-phone-effective-filter {
+  gap: var(--pulso-space-3);
   margin: 0;
+  padding: var(--pulso-space-4);
   border: 0;
   border-radius: 0;
+  background: transparent;
   box-shadow: none;
+}
+
+/* La cabecera del filtro con la gramática de las tarjetas vecinas (Llave de
+ * cruce, Cruce, Entrevista corta): título en cuerpo y cifra suave a su lado,
+ * al mismo margen de 16 px. Traía un antetítulo de 11 px con ícono y la cifra
+ * en grande, a 12 px del borde: la única tarjeta de la columna que se leía al
+ * revés. */
+.mon-llave-filtro > .mon-phone-effective-filter > header {
+  align-items: center;
+}
+
+.mon-llave-filtro > .mon-phone-effective-filter > header > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+}
+
+.is-telefonico-profile .mon-llave-filtro > .mon-phone-effective-filter > header span {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.3;
+}
+
+.mon-llave-filtro > .mon-phone-effective-filter > header span > svg {
+  display: none;
+}
+
+.mon-llave-filtro > .mon-phone-effective-filter > header strong {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-regular);
 }
 
 .mon-llave-fuera {
@@ -616,9 +651,11 @@
   list-style: none;
 }
 
+/* La columna de la lectura se mide por su texto: con 168 px fijos, «leída el
+ * 16/11/26, 11:30 p. m.» salía con elipsis, y una fecha es dato operativo (C4). */
 .mon-fuentes-lista li {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 168px auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--pulso-space-3);
   padding: var(--pulso-space-3) var(--pulso-space-4);
@@ -712,15 +749,28 @@
 
 .mon-fuentes-nombre small,
 .mon-fuentes-volumen small {
-  overflow: hidden;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-body-size);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Detalle y enlace en piezas con su hueco: sin detalle, el enlace arranca al
+ * borde del nombre y no con una sangría suelta. */
+.mon-fuentes-nombre small {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.mon-fuentes-nombre small > span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
 .mon-fuentes-nombre small a {
-  margin-left: var(--pulso-space-2);
+  flex: none;
   color: var(--pulso-text-soft);
 }
 
@@ -742,7 +792,6 @@
 }
 
 .mon-fuentes-nombre small .mon-fuentes-guardando {
-  margin-left: var(--pulso-space-2);
   padding: 0;
   border: 0;
   background: transparent;
@@ -825,10 +874,18 @@
     align-self: stretch;
   }
 
-  .mon-insumos-columna > .mon-llave-envios,
-  .mon-insumos-lateral > .mon-llave-revisar {
+  .mon-insumos-columna > .mon-llave-envios {
     flex: none;
     height: 360px;
+  }
+
+  /* Apilada, la lista de lo que no cruzó mide lo suyo y la desplaza la
+   * pestaña: con dos códigos, 360 px fijos dejaban 230 px en blanco al pie, y
+   * con muchos el `clip` de la tarjeta escondía los últimos (C3 y C4). */
+  .mon-insumos-lateral > .mon-llave-revisar {
+    flex: none;
+    height: auto;
+    min-height: 0;
   }
 
   .mon-llave .mon-insumos-columna {

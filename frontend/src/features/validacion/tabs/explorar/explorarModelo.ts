@@ -100,6 +100,23 @@ export function fraseBase(base: BaseLectura, unidad: "casos" | "registros" = "ca
   return { destacado, resto: `${filtro}${desglose}.` };
 }
 
+/**
+ * La nota bajo el gráfico cuando la tira de cifras ya dice cuántos responden: el porcentaje se calcula sobre
+ * quienes responden, así que esa es la base que se nombra ("Base: 171 que responden, de 172 casos"). Decir solo
+ * "172 casos" ponía una base distinta de la que usan los porcentajes de arriba.
+ */
+export function fraseBaseDelPorcentaje(
+  base: BaseLectura,
+  unidad: "casos" | "registros" = "casos",
+): { destacado: string; resto: string } {
+  const responden = base.responden ?? base.nCasos;
+  const destacado = `${fmtN(responden)} ${responden === 1 ? "responde" : "responden"}`;
+  const de = base.filtrado
+    ? `${fmtN(base.nCasos)} de ${fmtN(base.nTotal)} ${unidad} con el filtro activo`
+    : `${fmtN(base.nCasos)} ${unidad}`;
+  return { destacado, resto: `, de ${de}.` };
+}
+
 // --- Orden de las categorías (E6) ---------------------------------------------
 
 // Respuestas que no son parte de la escala ni compiten por el primer puesto. «Sin información» y «No aplica» se

@@ -1,10 +1,10 @@
 // =============================================================================
-// shell/FormSummaryView.tsx — pestaña «Resumen» del editor de formularios
+// shell/FormSummaryView.tsx — pestaña "Resumen" del editor de formularios
 // =============================================================================
-// Rediseño 2026-10-15 («esto puede verse muchísimo mejor»). Usa todo el ancho
+// Rediseño 2026-10-15 ("esto puede verse muchísimo mejor"). Usa todo el ancho
 // de la pestaña:
 //   - una banda de cifras en lenguaje llano (sin jerga XLSForm);
-//   - «Pendientes para publicar e imprimir», conectado a lo que el editor ya
+//   - "Pendientes para publicar e imprimir", conectado a lo que el editor ya
 //     sabe (lógica por revisar, escalas repetidas, avisos, preguntas sin lista,
 //     previa del impreso), con su enlace;
 //   - la composición en barras apiladas de UN sistema de color;
@@ -12,8 +12,8 @@
 // Las cifras salen de `resumen/modeloResumen.ts`. Su propósito es DIAGNOSTICAR
 // (ítem 50): una fila de la tabla se despliega ahí mismo con sus preguntas (la
 // abierta es el `foco`), un tramo del recorrido resalta su fila, y al
-// Constructor sólo se va con el «Editar» de cada pregunta o con los botones de
-// «Qué falta», que ya dicen adónde llevan. Una pestaña no se cierra.
+// Constructor solo se va con el "Editar" de cada pregunta o con los botones de
+// "Qué falta", que ya dicen adónde llevan. Una pestaña no se cierra.
 // =============================================================================
 
 import { useCallback, useMemo, useState } from "react";
@@ -25,6 +25,7 @@ import { PendientesPublicar } from "../resumen/PendientesPublicar";
 import { TablaSecciones } from "../resumen/TablaSecciones";
 import { LineaTiempo } from "../resumen/LineaTiempo";
 import {
+  cifraCondicionales,
   pendientesParaPublicar,
   porcentaje,
   primerDiagnostico,
@@ -64,7 +65,7 @@ export type FormSummaryViewProps = {
   workbook: XlsformEditorWorkbook;
   structure: BuilderStructure | null;
   diagnostics: BuilderDiagnostic[];
-  /** «Ir al primero» de los avisos en «Qué falta»: una acción explícita hacia el Constructor. */
+  /** "Ir al primero" de los avisos en "Qué falta": una acción explícita hacia el Constructor. */
   onSelectRow?: (rowIndex: number) => void;
   contexto: ContextoResumen;
   /** Clave de la sección desplegada en la tabla (el `foco` de la dirección), o null. */
@@ -97,7 +98,7 @@ export function FormSummaryView({
     (seccionId: string) => preguntasDeSeccion(structure, catalogos, seccionId),
     [structure, catalogos],
   );
-  // El tramo pedido en el «Recorrido en el tiempo»: su fila se resalta y se trae a la vista.
+  // El tramo pedido en el "Recorrido en el tiempo": su fila se resalta y se trae a la vista.
   const [resaltada, setResaltada] = useState<{ id: string; clave: string } | null>(null);
 
   const previa = usePreviaImpreso();
@@ -129,6 +130,7 @@ export function FormSummaryView({
     else contexto.onIrImpreso();
   };
 
+  const condicionales = cifraCondicionales(resumen);
   const masLarga = [...resumen.filasSecciones].sort((a, b) => b.preguntas - a.preguntas)[0];
   const cifras: Cifra[] = [
     {
@@ -151,13 +153,13 @@ export function FormSummaryView({
     },
     {
       clave: "condiciones",
-      rotulo: "Con condición",
       // Cuenta también la condición heredada de su sección: con "acepta = Sí" en la sección, sus preguntas no
-      // aparecen siempre aunque no tengan condición propia (capacitación del 2026-12-04).
-      valor: String(resumen.condicionales),
-      detalle: resumen.condicionales
-        ? `${porcentaje(resumen.condicionales, resumen.preguntas)} son condicionales`
-        : contexto.logica.pendiente ? "la lógica está por revisar" : "todas aparecen siempre",
+      // aparecen siempre aunque no tengan condición propia. La causa separa las dos para que cuadre con la columna
+      // "Condición propia" de la tabla (hallazgo 4, 2026-12-08).
+      rotulo: condicionales.rotulo,
+      valor: condicionales.valor,
+      detalle: condicionales.causa
+        ?? (contexto.logica.pendiente ? "la lógica está por revisar" : "todas aparecen siempre"),
     },
     {
       clave: "listas",

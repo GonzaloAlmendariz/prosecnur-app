@@ -436,7 +436,9 @@
   flex: 1 1 auto;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
+  /* Arriba el nombre; la lectura y la barra, al pie: con un nombre en dos
+     líneas la barra de cada tarjeta sigue a la misma altura que la vecina. */
+  justify-content: flex-start;
   white-space: normal;
   gap: 6px;
   min-width: 0;
@@ -484,6 +486,7 @@
 }
 
 .aulas-res-tarjeta-lectura {
+  margin-top: auto;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;

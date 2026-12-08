@@ -1,7 +1,7 @@
 // =============================================================================
 // canvas/PaperSettingsBlock.tsx — «Ajustes de papel» de la pestaña Datos
 // =============================================================================
-// Columnas `paper_*` de la fila: sólo cambian el PDF/Word impreso, no Kobo.
+// Columnas `paper_*` de la fila: solo cambian el PDF/Word impreso, no Kobo.
 // Plegado por defecto; abierto si la fila ya trae algún ajuste. El padre lo
 // monta con `key` por fila para que el plegado se recalcule al cambiar de nodo.
 // Cada input toma su nombre accesible del rótulo de `InspectorField`.
@@ -69,7 +69,7 @@ function CamposPapel({
         </InspectorField>
         <InspectorField
           label={<>Texto alternativo <TechTerm t="paper_label" /></>}
-          hint="Reemplaza el texto sólo en la versión impresa."
+          hint="Reemplaza el texto solo en la versión impresa."
         >
           {(campo) => (
             <input

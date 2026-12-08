@@ -5,6 +5,11 @@
 
 .acr-ct {
   grid-template-columns: minmax(0, 1fr) 400px;
+  /* Llena el alto, pero crece si sus tarjetas no caben: con height 100 % la
+   * matriz o la tarjeta de canales quedaban recortadas (C4). */
+  flex: none;
+  height: auto;
+  min-height: 100%;
 }
 
 .acr-ct.is-vacio {
@@ -14,7 +19,7 @@
 
 .acr-ct-izquierda {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr);
   gap: var(--pulso-space-3);
   min-width: 0;
   min-height: 0;
@@ -31,7 +36,9 @@
  * revés, «Efectivas de … por canal» quedaba en 114 de sus 193 px y se salía. */
 .acr-ct-columna {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* Ninguna de las dos se comprime bajo su contenido: con la tarjeta de
+   * canales cargada la fila crece y desplaza el contenedor de trabajo (C4). */
+  grid-template-rows: minmax(min-content, 1fr) max-content;
   gap: var(--pulso-space-3);
   min-height: 0;
 }

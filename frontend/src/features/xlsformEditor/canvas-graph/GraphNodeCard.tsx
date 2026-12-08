@@ -352,7 +352,7 @@ export function GraphNodeCard({
             </span>
             {isRepeatSection && (
               <span
-                title={node.vueltas ? `Grupo repetible: se repite ${node.vueltas}.` : "Grupo repetible: sus preguntas se repiten por cada registro."}
+                title={node.vueltas ? `Repetición: se repite ${node.vueltas}.` : "Repetición: sus preguntas se repiten por cada registro."}
                 style={{
                   alignSelf: "flex-start",
                   marginTop: 1,
@@ -371,7 +371,7 @@ export function GraphNodeCard({
                   border: "1px solid var(--pulso-repeat-border)",
                 }}
               >
-                {node.vueltas ? `Se repite ${node.vueltas}` : "Repetible"}
+                {node.vueltas ? `Se repite ${node.vueltas}` : "Repetición"}
               </span>
             )}
             {/* El conteo de opciones / lista es info de DATOS, no de lógica:
@@ -379,7 +379,7 @@ export function GraphNodeCard({
                 del nodo se lee por título + name técnico. */}
             {isSection && !expanded && relationCount > 0 && (
               <span
-                title={`${relationCount} relación${relationCount === 1 ? "" : "es"} lógica${relationCount === 1 ? "" : "s"} entra(n)/sale(n) de esta sección`}
+                title={`Condiciona o depende de ${relationCount} ${relationCount === 1 ? "pregunta o sección" : "preguntas o secciones"}`}
                 style={{
                   alignSelf: "flex-start",
                   marginTop: 1,

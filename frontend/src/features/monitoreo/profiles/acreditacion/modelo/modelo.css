@@ -225,7 +225,13 @@
 }
 
 @media (max-width: 1100px) {
-  .acr-cl-cifras.acr-mo-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acr-cl-cifras.acr-mo-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--pulso-space-3); }
+  /* En dos columnas la tercera cifra abre fila: sin filete ni sangría, alineada
+     con la primera como en la franja de Por cuota. */
+  .acr-cl-cifras.acr-mo-cifras > .acr-res-kpi:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 
 /* Los dos paneles de Ventana de campo miden su contenido: encogerlos dejaba

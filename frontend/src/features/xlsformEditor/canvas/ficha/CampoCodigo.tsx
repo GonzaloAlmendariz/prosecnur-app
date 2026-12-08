@@ -1,6 +1,6 @@
 // Código en la base (C23): se edita sobre un borrador y, antes de aplicar, dice cuántas referencias `${x}` se
 // reescriben. El renombre y su propagación los hace la página (updateSurveyField con `name`).
-// 2026-10-20: Aplicar y Descartar van DENTRO del campo, cuadrados de 28 px, y sólo cuando el código cambió; la nota
+// 2026-10-20: Aplicar y Descartar van DENTRO del campo, cuadrados de 28 px, y solo cuando el código cambió; la nota
 // es una línea corta en 12 px.
 
 import { useEffect, useId, useMemo, useState } from "react";

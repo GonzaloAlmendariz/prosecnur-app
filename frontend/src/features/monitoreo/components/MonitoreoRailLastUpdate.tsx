@@ -1,3 +1,5 @@
+import { partesDeLima } from "../core/barraComun";
+
 type MonitoreoRailLastUpdateProps = {
   value: string;
   label?: string;
@@ -10,10 +12,6 @@ type CompactLastUpdate = {
   time: string;
   fullValue: string;
 };
-
-function datePart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTypes) {
-  return parts.find((part) => part.type === type)?.value ?? "";
-}
 
 function compactLastUpdate(value: string): CompactLastUpdate {
   const normalized = value.trim();
@@ -44,21 +42,14 @@ function compactLastUpdate(value: string): CompactLastUpdate {
     };
   }
 
-  const parsed = normalized ? new Date(normalized) : null;
-  if (parsed && !Number.isNaN(parsed.getTime())) {
-    const parts = new Intl.DateTimeFormat("es-PE", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(parsed);
-    const date = [datePart(parts, "day"), datePart(parts, "month")].join("/");
-    const time = `${datePart(parts, "hour")}:${datePart(parts, "minute")}`;
-    const anio = datePart(parts, "year");
+  // En hora de Lima, como el corte de la barra y la hoja del cliente (`partesDeLima`): con el equipo en UTC el pie
+  // decía 23:10 y la barra 18:10. Una marca sin zona se toma como ya local.
+  const lima = partesDeLima(normalized);
+  if (lima) {
+    const date = `${lima.dia}/${lima.mes}`;
+    const time = `${lima.hora}:${lima.minuto}`;
     // El `title` sí lleva el año: es donde se comprueba un corte viejo.
-    return { date, time, fullValue: `${date}/${anio}, ${time}` };
+    return { date, time, fullValue: `${date}/${lima.anio}, ${time}` };
   }
 
   return {

@@ -195,7 +195,7 @@ function Lecturas({ modelo }: { modelo: ModeloRitmoDePartes }) {
   return (
     <BloqueDeMonitoreo
       marco="kit"
-      className="mon-ocu-panel mon-ocu-lecturas"
+      className={`mon-ocu-panel mon-ocu-lecturas${modelo.lecturas.length ? "" : " is-vacio"}`}
       aria-labelledby="mon-ocu-lecturas-titulo"
       data-qa-geometry-member="lecturas"
       titulo="Lecturas del formulario"

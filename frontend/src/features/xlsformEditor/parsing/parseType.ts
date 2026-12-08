@@ -96,7 +96,7 @@ export function lecturaRequired(raw: string | null | undefined): LecturaRequired
   return "expresion";
 }
 
-/** Interpreta el campo `required` en su forma string como boolean: sólo la constante afirmativa cuenta. */
+/** Interpreta el campo `required` en su forma string como boolean: solo la constante afirmativa cuenta. */
 export function asRequired(raw: string): boolean {
   return lecturaRequired(raw) === "siempre";
 }

@@ -68,7 +68,13 @@ p_fortalezas <- function(vars,
     ctx <- .graficos_consolidado_ref_context(t, sources)
     .resumen_rotulo_corto(t, .regla_preguntas_rotulo(ctx$inst, ctx$resolved_variable))   # nombre corto de la pregunta
   }, "")
-  list(filas = filas, texto = r$evaluacion$texto, publico = .radar_mb_capitalizar(as.character(filas$grupo[1])))
+  grupo <- as.character(filas$grupo[1])
+  # La base interna `default` no se escribe (P38): con una sola base, el pie dice "Base: 172 encuestas" como el resto
+  # del informe; con varias, es la "Base principal".
+  una_sola <- length(unique(names(sources$data_sources %||% list()))) <= 1L
+  publico <- if (identical(tolower(trimws(grupo)), "default") && una_sola) "encuestas" else
+    .panorama_rotulo_publico(grupo, names(sources$data_sources %||% list()))
+  list(filas = filas, texto = r$evaluacion$texto, publico = publico)
 }
 
 #' Base del público en el pie: «Base: 115 docentes», o su rango si cambia de pregunta a pregunta (sin cobertura,

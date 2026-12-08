@@ -9,6 +9,12 @@
 # cuenta, porque unos rangos de edad son ordinales y no son una escala de opinión). Una lista declarada nominal no es
 # de escala aunque forme batería.
 #
+# Declarar ordinal una lista no la vuelve escala si sus opciones no valoran nada: "Nivel curricular" (Primer ciclo,
+# Segundo ciclo...) tiene orden y no mide acuerdo (decisión de Gonzalo, 08-12). La declarada cuenta sólo si sus
+# etiquetas son las de una escala de valoración: al menos dos opciones nombran un eje del vocabulario de escalas que
+# usa la rampa Likert (`.PALETA_ESCALA_PASO`: acuerdo, satisfacción, utilidad, frecuencia, confianza...). Basta con
+# dos para que entren "Nunca... Siempre" y "1 Muy insatisfecho, 2, 3, 4, 5 Muy satisfecho".
+#
 # Las declaraciones viajan en el instrumento (el render no tiene sesión): `.graficos_apply_orden_categorias_sources`
 # estampa `inst$listas_ordinales_declaradas` y `inst$listas_nominales`.
 
@@ -59,11 +65,22 @@
   nominales <- as.character(unlist((inst %||% list())$listas_nominales %||% character(0)))
   if (nzchar(lista) && lista %in% nominales) return(FALSE)
   declaradas <- as.character(unlist((inst %||% list())$listas_ordinales_declaradas %||% character(0)))
-  if (nzchar(lista) && lista %in% declaradas) return(TRUE)
+  if (nzchar(lista) && lista %in% declaradas && .regla_escala_lista_valora(inst, lista)) return(TRUE)
   baterias <- baterias %||% .regla_escala_baterias(inst)
   firma <- .equiv_firma_escala(inst, var)
   n <- if (nzchar(firma) && firma %in% names(baterias)) baterias[[firma]] else 0L
   n >= .REGLA_ESCALA_BATERIA_MIN
+}
+
+#' ¿Las opciones de la lista valoran algo (acuerdo, satisfacción, utilidad...)? Ver la cabecera del archivo
+#' @keywords internal
+.regla_escala_lista_valora <- function(inst, lista) {
+  filas <- .equiv_filas_choices(inst, lista)
+  if (!length(filas)) return(FALSE)
+  ch <- inst$choices
+  etiquetas <- if ("label" %in% names(ch)) as.character(ch$label)[filas] else as.character(ch$name)[filas]
+  etiquetas <- tolower(trimws(.box_norm_etiqueta(etiquetas[!is.na(etiquetas)])))
+  sum(grepl(.PALETA_ESCALA_PASO, etiquetas)) >= 2L
 }
 
 #' ¿Es la `_recod` de una pregunta presente? Una variable y su `_recod` son la misma pregunta y cuentan una vez

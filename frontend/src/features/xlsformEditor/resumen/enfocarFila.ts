@@ -1,4 +1,4 @@
-// Al llegar al Constructor desde «Qué falta» (E9), la fila pedida recibe el foco del teclado y no sólo la selección.
+// Al llegar al Constructor desde «Qué falta» (E9), la fila pedida recibe el foco del teclado y no solo la selección.
 // El Resumen se desmonta al cambiar de pestaña, así que se espera a que el esquema pinte la fila (`data-nav`, la
 // misma que recorre el teclado del esquema) unos cuadros como mucho.
 

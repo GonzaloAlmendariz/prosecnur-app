@@ -312,6 +312,12 @@
   min-width: 0;
 }
 
+/* El rótulo ocupa los 44 px de la fila y centra adentro: centrado desde fuera
+ * dejaba 5 px sin dueño bajo el conmutador (capacity-drift en las subvistas). */
+.mon-ter-cabecera > .mon-ter-rotulo {
+  align-self: stretch;
+}
+
 /* M3: al cambiar de subvista el cuerpo entra con un fundido corto (sólo opacidad: un transform haría del cuerpo
    el bloque contenedor de sus fixed). Alterna a/b para reiniciar sin re-montar; ver RotuloDePestana. */
 @keyframes mon-ter-subvista-a {
