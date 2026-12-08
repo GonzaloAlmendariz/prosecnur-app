@@ -69,7 +69,7 @@ test_that("una lista declarada ordinal que valora entra sin batería; una declar
 })
 
 test_that("una lista ordinal que no valora nada no es de escala aunque el estudio la declare ordinal", {
-  # Decisión de Gonzalo (08-12): «Nivel curricular» (Quinto a Décimo ciclo) tiene orden y no mide acuerdo.
+  # Decisión de Gonzalo (08-12): "Nivel curricular" (Quinto a Décimo ciclo) tiene orden y no mide acuerdo.
   inst <- .re_inst()
   inst$survey <- rbind(inst$survey, data.frame(name = "ciclo", type = "select_one l_ciclo", label = "Nivel curricular",
                                                stringsAsFactors = FALSE))

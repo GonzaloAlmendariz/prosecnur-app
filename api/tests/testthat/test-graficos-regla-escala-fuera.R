@@ -5,7 +5,7 @@ source("setup-load-all.R")
 # pregunta de escala para las dos, pero la Escala dibuja sus filas con una sola leyenda y la deja fuera porque tiene otro
 # número de opciones que la escala de la mayoría. La diferencia es de la lámina; la nota tiene que decir por qué.
 # Desde el 08-12 `ciclo` no es de escala (decisión de Gonzalo: una lista ordinal que no valora nada no cuenta), así que el
-# caso se arma con una lista declarada ordinal que sí valora y tiene seis opciones: «Utilidad de la tutoría».
+# caso se arma con una lista declarada ordinal que sí valora y tiene seis opciones: "Utilidad de la tutoría".
 
 .ef_inst <- function() list(
   survey = data.frame(name = c(paste0("p", 1:4), "util"), type = c(rep("select_one lk", 4), "select_one lu"),
