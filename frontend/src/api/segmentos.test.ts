@@ -126,12 +126,17 @@ describe("normalizarSegmentos: lo que serializa Plumber (ADR 0107)", () => {
     expect(distrito.por_base["2026"].adicionales).toEqual([]);
   });
 
-  it("respeta `disponible: false` del backend (el estudio no aplica a equivalencias)", () => {
+  it("respeta `disponible: false` del backend (el estudio no tiene bases cargadas)", () => {
     expect(normalizarSegmentos({ ok: true, disponible: [false], bases: [], segmentos: [] }).disponible).toBe(false);
   });
 
+  it("lee `matriz` del backend; sin el campo (payload anterior) se asume matriz", () => {
+    expect(normalizarSegmentos({ ok: true, disponible: true, matriz: [false], bases: ["default"], segmentos: [] }).matriz).toBe(false);
+    expect(normalizarSegmentos({ ok: true, disponible: true, bases: ["2024"], segmentos: [] }).matriz).toBe(true);
+  });
+
   it("un payload que no es objeto se lee como estudio sin segmentos", () => {
-    expect(normalizarSegmentos(null)).toEqual({ disponible: true, bases: [], segmentos: [] });
+    expect(normalizarSegmentos(null)).toEqual({ disponible: true, matriz: true, bases: [], segmentos: [] });
     expect(normalizarSegmentos("x").segmentos).toEqual([]);
   });
 });
@@ -158,7 +163,7 @@ describe("getSegmentos", () => {
       JSON.stringify({ ok: true, bases: ["2024", "2025"], segmentos: [] }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     )));
-    await expect(getSegmentos()).resolves.toEqual({ disponible: true, bases: ["2024", "2025"], segmentos: [] });
+    await expect(getSegmentos()).resolves.toEqual({ disponible: true, matriz: true, bases: ["2024", "2025"], segmentos: [] });
   });
 });
 

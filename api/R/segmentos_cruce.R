@@ -31,6 +31,11 @@
 # destino o sin dato explícito), `incompleto` (códigos observados sin declarar;
 # `n_sin_mapa` son sus casos, sin ponderar) y `sin_origen`.
 #
+# SIN MATRIZ. En un estudio de una base (o, en general, sin matriz de
+# equivalencias: `.equiv_disponible` falso) el segmento se declara igual y sólo
+# materializa la calculada; no se escribe fila porque no hay matriz donde
+# escribirla (enmienda 2026-12-08 al ADR 0107). El GET lo dice con `matriz`.
+#
 # Este archivo es servicio de sesión; el router (`router_segmentos.R`) sólo lo
 # llama.
 
@@ -61,6 +66,15 @@ segmentos_normalizar_clave <- function(x) {
 }
 
 .segmentos_bases <- function(s) names(((s %||% list())$estudio %||% list())$bases %||% list())
+
+# Los segmentos se declaran en cuanto el estudio tiene una base cargada; la
+# matriz de equivalencias es opcional (sólo con varias bases separadas).
+.segmentos_requiere_bases <- function(sid) {
+  if (!length(.segmentos_bases(session_get(sid)))) {
+    stop_api(409, "E_SEGMENTO_SIN_BASES",
+             "Carga una base antes de declarar segmentos de cruce.")
+  }
+}
 
 # --- Validación ----------------------------------------------------------------
 
@@ -289,7 +303,7 @@ segmentos_validar <- function(sid, cuerpo) {
 #' @return el mismo payload que `segmentos_consultar()`.
 #' @keywords internal
 segmentos_guardar <- function(sid, cuerpo) {
-  .equiv_requiere_disponible(sid)
+  .segmentos_requiere_bases(sid)
   v <- segmentos_validar(sid, cuerpo)
   seg <- v$segmento
   for (b in names(v$pares)) {
@@ -302,14 +316,14 @@ segmentos_guardar <- function(sid, cuerpo) {
     }
   }
   .segmentos_escribir_estudio(sid, seg$clave, seg)
-  .segmentos_escribir_fila(sid, seg$clave, .segmentos_fila(seg))
+  # Sin matriz (estudio de una base) el segmento sólo materializa la calculada.
+  if (.equiv_disponible(sid)) .segmentos_escribir_fila(sid, seg$clave, .segmentos_fila(seg))
   segmentos_consultar(sid)
 }
 
-#' Quita un segmento, sus variables calculadas y su fila de la matriz.
+#' Quita un segmento, sus variables calculadas y su fila de la matriz (si la hay).
 #' @keywords internal
 segmentos_quitar <- function(sid, clave) {
-  .equiv_requiere_disponible(sid)
   s <- session_get(sid)
   k <- segmentos_normalizar_clave(clave)
   seg <- .segmentos_lista(s)[[k]]
@@ -328,7 +342,7 @@ segmentos_quitar <- function(sid, clave) {
   s$estudio$segmentos_cruce <- segs
   s <- .mark_project_dirty(s)
   .session_env[[sid]] <- s
-  .segmentos_escribir_fila(sid, k, NULL)
+  if (.equiv_disponible(sid)) .segmentos_escribir_fila(sid, k, NULL)
   segmentos_consultar(sid)
 }
 
@@ -408,7 +422,8 @@ segmentos_consultar <- function(sid) {
          por_base = if (length(por_base)) por_base else .equiv_armon_mapa_vacio(),
          fila_ref = if (fila_id %in% ids) fila_id else "")
   })
-  list(disponible = .equiv_disponible(sid), bases = as.list(bases), segmentos = segs)
+  list(disponible = length(bases) > 0L, matriz = .equiv_disponible(sid),
+       bases = as.list(bases), segmentos = segs)
 }
 
 # --- Consumidores ------------------------------------------------------------------

@@ -117,9 +117,28 @@ describe("Segmentos de cruce", () => {
     expect(html).toContain("Ver todos los segmentos");
   });
 
-  it("estudio sin bases separadas y error de lectura", () => {
+  it("estudio de una base sin matriz: no habla de varias bases ni de la matriz", () => {
+    const unaBase = (segmentos: Segmento[]): Partial<EstadoSegmentos> => ({
+      lectura: { tipo: "listo", datos: { disponible: true, matriz: false, bases: ["default"], segmentos } },
+    });
+    const vacio = cuerpo(unaBase([]));
+    expect(vacio).toContain("Nuevo segmento");
+    expect(vacio).toContain("de qué preguntas sale");
+    expect(vacio).not.toContain("cada base");
+    const distrito: Segmento = { ...edad, clave: "distrito", nombre: "cruce_distrito", etiqueta: "Distrito",
+      por_base: { default: enBase() }, fila_ref: "" };
+    const tabla = cuerpo(unaBase([distrito]));
+    expect(tabla).toContain("cruce_distrito");
+    expect(tabla).toContain("1 segmento en la base");
+    expect(tabla).not.toMatch(/matriz|todas las bases/);
+    const editor = cuerpo(unaBase([distrito]), "distrito");
+    expect(editor).toContain("Nombre en la base");
+    expect(editor).not.toMatch(/matriz|todas las bases/);
+  });
+
+  it("estudio sin respuestas cargadas y error de lectura", () => {
     expect(cuerpo({ lectura: { tipo: "listo", datos: { disponible: false, bases: [], segmentos: [] } } }))
-      .toContain("Este estudio no tiene bases separadas");
+      .toContain("Todavía no hay respuestas cargadas");
     const html = cuerpo({ lectura: { tipo: "error", mensaje: "Sin conexión · E_INTERNAL" } });
     expect(html).toContain("No se pudieron leer los segmentos de cruce");
     expect(html).toContain("E_INTERNAL");

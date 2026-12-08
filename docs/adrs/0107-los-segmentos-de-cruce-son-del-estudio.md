@@ -96,3 +96,17 @@ variable, así que esa unión se declara en el segmento y no en el tablero.
   casos de todas.
 - `recodificar` sigue exigiendo una sola variable cuando no trae `mapas_adicionales` del mismo largo.
   (`segmentos_cruce_adicionales.R`, `base_variables_recodificar_varias.R`.)
+
+## Enmienda 2026-12-08: estudio de una base
+
+En un estudio de una base el segmento solo materializa la calculada. Sin matriz de equivalencias (una base, o varias
+que comparten instrumento) el segmento se declara igual, con su origen y sus adicionales, y crea `cruce_<clave>` en la
+base; no se escribe fila `SEG-<clave>` porque no hay matriz donde escribirla, y `fila_ref` queda vacío.
+
+- **Disponibilidad**: el `GET` devuelve `disponible` cuando el estudio tiene al menos una base y `matriz` cuando hay
+  matriz de equivalencias. Sin bases, guardar responde `E_SEGMENTO_SIN_BASES` (409).
+- **Catálogo**: `GET /api/carga/equivalencias/variables` se lee también sin matriz, porque el editor del segmento lo
+  usa para ofrecer las preguntas de la base. Guardar la declaración y el preview de armonización siguen exigiendo
+  matriz.
+- **Entrada en Carga**: el panel `?panel=segmentos` se abre también desde Carga, Variables, que existe con una base.
+  Con varias bases separadas todo sigue igual.

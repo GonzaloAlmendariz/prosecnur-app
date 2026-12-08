@@ -1,7 +1,7 @@
 // Panel "Segmentos de cruce" (ADR 0107). Direccionable: `?panel=segmentos`
 // muestra la tabla segmento × base; `?panel=segmentos&foco=<clave>` abre ese
-// segmento en su editor. Se abre desde Equivalencias y desde el recorrido de
-// la serie.
+// segmento en su editor. Se abre desde Equivalencias, desde el recorrido de
+// la serie y desde Variables, que es la entrada en un estudio de una base.
 //
 // Cáscara: `PanelLateralFuentes`, la misma de "Variables de la base" (un único
 // dueño de scroll, `.pulso-plf-cuerpo`). Secciones, chips de estado y vacíos
@@ -21,7 +21,7 @@ import { PANEL_SEGMENTOS } from "../panelesCarga";
 import { useDesbordeHorizontal } from "../useDesbordeHorizontal";
 import { EstadoChip } from "./EstadoChip";
 import { SegmentoEditor } from "./SegmentoEditor";
-import { estadoCelda, ordenarBases, readinessSegmentos, resumenSegmentos } from "./segmentosModel";
+import { estadoCelda, ordenarBases, readinessSegmentos, resumenSegmentos, textosDeSegmentos } from "./segmentosModel";
 import { useSegmentos, type ControlSegmentos } from "./useSegmentos";
 import "../ArmonizacionFilaEditor.css";
 import "../IndicadorCompuestoEditor.css";
@@ -70,6 +70,8 @@ function PanelConDireccion({ ordenBases = [], antetitulo = "Carga › Equivalenc
   const navigate = useNavigate();
   const foco = panel.abierto ? procesamiento.foco?.trim() || null : null;
   const control = useSegmentos(panel.abierto);
+  const lectura = control.estado.lectura;
+  const textos = textosDeSegmentos(lectura.tipo === "listo" && lectura.datos.disponible ? lectura.datos : null);
 
   const irA = useCallback(
     (clave: string | null) =>
@@ -86,7 +88,7 @@ function PanelConDireccion({ ordenBases = [], antetitulo = "Carga › Equivalenc
       panel={panel}
       antetitulo={antetitulo}
       titulo="Segmentos de cruce"
-      descripcion="Los cruces del estudio, con el mismo nombre y la misma escala en todas las bases."
+      descripcion={textos.descripcion}
       auditReady={readinessSegmentos(control.estado.lectura)}
       claveDisparador="segmentos"
       ancho="ancho"
@@ -130,11 +132,11 @@ export function SegmentosCuerpo({ control, foco, ordenBases, onIr }: SegmentosCu
   }
   const datos = lectura.datos;
   if (!datos.disponible) {
-    // C5 categoría 1: el estudio no tiene bases que comparar.
+    // C5 categoría 1: el estudio todavía no tiene una base de la que sacar segmentos.
     return (
       <div data-qa-geometry-capacity="owned">
-          <EstadoVacio icono={<Inbox size={16} />} titulo="Este estudio no tiene bases separadas" descripcion="los segmentos de cruce se declaran para comparar bases." />
-        </div>
+        <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay respuestas cargadas" descripcion="Cárgalas en Bases para declarar segmentos de cruce." />
+      </div>
     );
   }
 
@@ -229,6 +231,7 @@ function TablaSegmentos({
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [marcoRef, desborda] = useDesbordeHorizontal();
   const segmentos = datos.segmentos;
+  const textos = textosDeSegmentos(datos);
   return (
     <Panel
       className="pulso-armon-seccion"
@@ -247,7 +250,7 @@ function TablaSegmentos({
 
       {segmentos.length === 0 ? (
         // C3: el vacío es de esta sección y dice cómo se llena.
-        <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay segmentos" descripcion="Declara una vez la edad, el sexo o la facultad: cada base dice de qué variable sale y la app lo arma en todas." />
+        <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay segmentos" descripcion={textos.vacio} />
       ) : (
         <div
           ref={marcoRef}
@@ -261,7 +264,7 @@ function TablaSegmentos({
             <thead>
               <tr>
                 <th scope="col">Segmento</th>
-                {bases.map((b) => <th key={b} scope="col">{b}</th>)}
+                {bases.map((b) => <th key={b} scope="col">{bases.length <= 1 ? "Origen" : b}</th>)}
                 <th scope="col"><span className="pulso-sr-only">Acciones</span></th>
               </tr>
             </thead>
@@ -285,7 +288,7 @@ function TablaSegmentos({
                   <td className="pulso-seg-acciones">
                     {confirmando === s.clave ? (
                       <span className="pulso-vb-confirmar" role="alert">
-                        <span>¿Quitar "{s.nombre}" de todas las bases y de la matriz?</span>
+                        <span>{textos.quitar(s.nombre)}</span>
                         <PulsoButton
                           variant="danger"
                           size="sm"

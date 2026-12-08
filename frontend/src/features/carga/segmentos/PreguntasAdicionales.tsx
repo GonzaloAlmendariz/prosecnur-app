@@ -36,6 +36,8 @@ export type VistaAdicional = {
 
 export type PreguntasAdicionalesProps = {
   base: string;
+  /** Nombre de la base ante el usuario; vacío en un estudio de una base. */
+  rotuloBase?: string;
   anclaId: string;
   /** `null` mientras llega el catálogo. */
   opciones: readonly VariableDeBase[] | null;
@@ -47,6 +49,7 @@ export type PreguntasAdicionalesProps = {
 
 export function PreguntasAdicionales({
   base,
+  rotuloBase = base,
   anclaId,
   opciones,
   entrada,
@@ -81,7 +84,7 @@ export function PreguntasAdicionales({
                     variant="ghost"
                     size="sm"
                     className="pulso-armon-btn"
-                    aria-label={`Quitar ${rotulo.toLowerCase()} de ${base}`}
+                    aria-label={`Quitar ${rotulo.toLowerCase()} de ${rotuloBase || "la base"}`}
                     onClick={() => despachar({ tipo: "adicional-quitar", base, adicional: a.clave })}
                   >
                     <Trash2 size={13} aria-hidden="true" />
@@ -93,14 +96,15 @@ export function PreguntasAdicionales({
                     opciones={opcionesParaAdicional(opciones, entrada, a.clave)}
                     variable={a.origen}
                     soloConLista={false}
-                    rotulo={`${rotulo} en ${base}`}
-                    etiquetaBuscar={`Buscar la ${rotulo.toLowerCase()} en ${base}`}
+                    rotulo={`${rotulo} en ${rotuloBase || "la base"}`}
+                    etiquetaBuscar={`Buscar la ${rotulo.toLowerCase()} en ${rotuloBase || "la base"}`}
                     onElegir={(variable) => despachar({ tipo: "adicional-origen", base, adicional: a.clave, variable })}
                   />
                 )}
                 {a.origen && (
                   <MapaDeCodigosSegmento
                     base={base}
+                    rotuloBase={rotuloBase}
                     pregunta={a}
                     adicional={a.clave}
                     codigos={codigos}

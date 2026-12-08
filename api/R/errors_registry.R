@@ -539,6 +539,7 @@ errores_registrados <- function() {
     "E_SEGMENTO_MAPA_FUERA_DE_ESCALA",                       "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_NOMBRE_OCUPADO",                             "segmentos_cruce.R",                 "409",
     "E_SEGMENTO_NO_ENCONTRADO",                              "segmentos_cruce.R",                 "404",
+    "E_SEGMENTO_SIN_BASES",                                  "segmentos_cruce.R",                 "409",
     "E_PONDERACION_COLUMNA_SIN_NOMBRE",                      "ponderacion_analitica.R",           "400",
     "E_PONDERACION_COLUMNA_INEXISTENTE",                     "ponderacion_analitica.R",           "422",
     "E_PONDERACION_PESO_BASE_INEXISTENTE",                   "ponderacion_engine.R",              "422",

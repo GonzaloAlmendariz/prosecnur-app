@@ -30,6 +30,8 @@ const INACTIVO: LecturaCodigosObservados = { tipo: "inactivo" };
 
 export type SegmentoEnBaseProps = {
   base: string;
+  /** Cómo se nombra la base ante el usuario; vacío en un estudio de una base (su identificador es interno). */
+  rotuloBase?: string;
   anclaId: string;
   /** `null` mientras llega el catálogo. */
   opciones: readonly VariableDeBase[] | null;
@@ -46,6 +48,7 @@ export type SegmentoEnBaseProps = {
 
 export function SegmentoEnBase({
   base,
+  rotuloBase = base,
   anclaId,
   opciones,
   catalogoError,
@@ -84,7 +87,7 @@ export function SegmentoEnBase({
     <section className="pulso-armon-seccion pulso-armon-base" aria-labelledby={anclaId} data-qa-geometry-member>
       <div className="pulso-armon-seccion-head">
         <h3 id={anclaId} tabIndex={-1}>
-          {base} {preguntas && <small>{preguntas}</small>}
+          {rotuloBase || "Preguntas de origen"} {preguntas && <small>{preguntas}</small>}
         </h3>
         <EstadoChip
           tono={estado === "definido" ? "ok" : estado === "incompleto" ? "aviso" : "neutro"}
@@ -93,17 +96,17 @@ export function SegmentoEnBase({
       </div>
 
       {opciones === null ? (
-        <p className="pulso-armon-nota" role="status">Leyendo las variables de {base}</p>
+        <p className="pulso-armon-nota" role="status">Leyendo las variables de {rotuloBase || "la base"}</p>
       ) : catalogoError ? (
         // C5 categoría 3: el catálogo no llegó.
-        <p className="pulso-armon-aviso" role="alert">No se pudieron leer las variables de {base}.</p>
+        <p className="pulso-armon-aviso" role="alert">No se pudieron leer las variables de {rotuloBase || "la base"}.</p>
       ) : (
         <PreguntaOrigen
           opciones={opciones}
           variable={origen}
           soloConLista={false}
-          rotulo={`Variable de origen en ${base}`}
-          etiquetaBuscar={`Buscar la variable de origen en ${base}`}
+          rotulo={`Variable de origen en ${rotuloBase || "la base"}`}
+          etiquetaBuscar={`Buscar la variable de origen en ${rotuloBase || "la base"}`}
           onElegir={(variable) => despachar({ tipo: "origen", base, variable })}
         />
       )}
@@ -111,13 +114,14 @@ export function SegmentoEnBase({
       {!origen ? (
         // C3: el vacío es de esta base y dice qué significa.
         <p className="pulso-armon-ayuda">
-          Sin origen, el segmento queda vacío en {base}. ¿{base} no tiene la variable? Créala con una fórmula o una
-          recodificación en <a className="pulso-vb-enlace" href={hrefVariablesBase(base)}>Variables de la base de {base}</a> y
+          Sin origen, el segmento queda vacío en {rotuloBase || "la base"}. ¿{rotuloBase || "La base"} no tiene la variable? Créala con una fórmula o una
+          recodificación en <a className="pulso-vb-enlace" href={hrefVariablesBase(base)}>Variables de la base{rotuloBase ? ` de ${rotuloBase}` : ""}</a> y
           vuelve aquí.
         </p>
       ) : (
         <MapaDeCodigosSegmento
           base={base}
+          rotuloBase={rotuloBase}
           pregunta={entrada}
           codigos={codigos}
           filas={filas}
@@ -131,6 +135,7 @@ export function SegmentoEnBase({
 
       <PreguntasAdicionales
         base={base}
+        rotuloBase={rotuloBase}
         anclaId={anclaId}
         opciones={catalogoError ? null : opciones}
         entrada={entrada}

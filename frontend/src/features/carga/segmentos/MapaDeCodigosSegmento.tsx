@@ -40,6 +40,8 @@ function destinoDeValor(v: string): DestinoCodigo {
 
 export type MapaDeCodigosSegmentoProps = {
   base: string;
+  /** Nombre de la base ante el usuario; vacío en un estudio de una base. */
+  rotuloBase?: string;
   /** La pregunta y su mapa: el origen de la base o una adicional. */
   pregunta: PreguntaBorrador;
   /** Clave de la adicional; ausente, el mapa es el del origen. */
@@ -60,6 +62,7 @@ export type MapaDeCodigosSegmentoProps = {
 
 export function MapaDeCodigosSegmento({
   base,
+  rotuloBase = base,
   pregunta,
   adicional,
   codigos,
@@ -90,7 +93,8 @@ export function MapaDeCodigosSegmento({
   const conEtiquetas = filas.some((f) => f.etiqueta);
   const en = conPregunta ? ` en ${origen}` : "";
   // La barra de asignación en masa arma su id con este nombre: uno por pregunta.
-  const nombreMasa = adicional ? `${base}, ${origen}` : base;
+  const enBase = rotuloBase || "la base";
+  const nombreMasa = adicional ? `${enBase}, ${origen}` : enBase;
 
   const tablaValores = (<>
       <ArmonizacionAsignarEnMasa
@@ -109,13 +113,13 @@ export function MapaDeCodigosSegmento({
       <div className="pulso-armon-tabla-wrap">
         <table className="pulso-armon-tabla pulso-vb-recod">
           <caption className="pulso-sr-only">
-            Códigos de {origen} en {base} y su categoría estándar. {textoMarcados(marcadas.length)}.
+            Códigos de {origen} en {enBase} y su categoría estándar. {textoMarcados(marcadas.length)}.
           </caption>
           <thead>
             <tr>
               <th scope="col"><span className="pulso-sr-only">Marcar</span></th>
               <th scope="col">Código</th>
-              {conEtiquetas && <th scope="col">Respuesta en {base}</th>}
+              {conEtiquetas && <th scope="col">{rotuloBase ? `Respuesta en ${rotuloBase}` : "Respuesta"}</th>}
               {conCasos && <th scope="col" className="is-num">Casos</th>}
               <th scope="col">Categoría estándar</th>
             </tr>
@@ -171,12 +175,12 @@ export function MapaDeCodigosSegmento({
       {ausente && (
         <p className="pulso-armon-aviso" role="status">
           {adicional
-            ? `${origen} ya no está en ${base}. Elige otra pregunta o quítala.`
-            : `${origen} ya no está en ${base}. Elige otra variable o deja la base sin origen.`}
+            ? `${origen} ya no está en ${enBase}. Elige otra pregunta o quítala.`
+            : `${origen} ya no está en ${enBase}. Elige otra variable o deja la base sin origen.`}
         </p>
       )}
       {lectura.tipo === "cargando" && (
-        <p className="pulso-armon-nota" role="status">Leyendo los valores de {origen} en {base}</p>
+        <p className="pulso-armon-nota" role="status">Leyendo los valores de {origen} en {enBase}</p>
       )}
       {lectura.tipo === "error" && !ausente && (
         // C5 categoría 3: la lectura falló; queda lo que se conoce del instrumento y de lo guardado.
@@ -203,7 +207,7 @@ export function MapaDeCodigosSegmento({
       ) : filas.length === 0 ? (
         lectura.tipo === "cargando" ? null : (
           // C5 categoría 1: la variable no trae valores en esta base.
-          <EstadoVacio icono={<Inbox size={16} />} titulo={obs ? `${origen} no trae valores en ${base}` : `${origen} no trae lista de respuestas`} />
+          <EstadoVacio icono={<Inbox size={16} />} titulo={obs ? `${origen} no trae valores en ${enBase}` : `${origen} no trae lista de respuestas`} />
         )
       ) : numerica ? (
         <MapaPorRangos
