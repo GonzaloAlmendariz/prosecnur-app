@@ -195,9 +195,6 @@ codif_no_categorizar_unset <- function(sid, parent, source = NULL) {
        n_codificadas = as.integer(min(decididos, length(u))))
 }
 
-# Las decisiones de todas las preguntas del draft, sin pasar por el endpoint
-# que arma el payload completo (que además lee etiquetas, secciones y
-# candidatos de texto que acá no hacen falta).
 # Columnas de texto que una pregunta de opción tiene emparejadas como su "Otro".
 .codif_textos_de_pareja <- function(rows) {
   tc <- vapply(rows, function(r) {
@@ -208,6 +205,9 @@ codif_no_categorizar_unset <- function(sid, parent, source = NULL) {
   unique(tc[nzchar(tc)])
 }
 
+# Las decisiones de todas las preguntas del draft, sin pasar por el endpoint
+# que arma el payload completo (que además lee etiquetas, secciones y
+# candidatos de texto que acá no hacen falta).
 .codif_decisiones_del_draft <- function(sid, draft, data_df, source = NULL) {
   rows <- draft$rows %||% list()
   if (!length(rows)) return(list())
