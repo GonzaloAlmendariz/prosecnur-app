@@ -8,7 +8,7 @@
  * Sin pregunta territorial no hay mapa, y la pestaña lo dice.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "../../../../components/Alert";
 import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { opcionesDePreguntas } from "../editor/controles/modeloSelector";
@@ -24,11 +24,14 @@ import {
   causaSinArea,
   DIGITOS_DEL_NIVEL,
   DIGITOS_MAXIMOS_DEL_NIVEL,
+  EJEMPLO_DEL_NIVEL,
   NOMBRE_DEL_NIVEL,
-  nivelPorOpciones,
+  nivelDePartida,
   nombreDeLugar,
+  nombreDelArea,
   resumenDeOpcionesSinArea,
   sugeridasPorUsar,
+  sugeridasQueSonSuCodigo,
   ubigeoValido,
   type CodigoSugerido,
   type GeoDelTablero,
@@ -68,6 +71,7 @@ export function textoDeAreaCompartida(n: number): string {
 
 function textoDeEstado(
   codigo: string,
+  etiqueta: string | null,
   borrador: string | undefined,
   nivel: NivelTerritorio,
   guardado: string | null,
@@ -82,21 +86,21 @@ function textoDeEstado(
   if (!guardado && (borrador === undefined || borrador === "") && sugerido) return { texto: `Código sugerido: ${sugerido.ubigeo}`, tono: "neutro" };
   // Sin código la fila ya sabe lo que le falta, se haya leído el mapa o no.
   if (carga.estado !== "listo") {
-    if (!guardado) return { texto: "Sin área: falta su código", tono: "falta" };
+    if (!guardado) return { texto: causaSinArea("sin_ubigeo"), tono: "falta" };
     return { texto: carga.estado === "cargando" ? "Calculando" : "", tono: "neutro" };
   }
   const t = carga.geo.territorio;
   const par = t?.emparejadas.find((e) => e.codigo === codigo);
   if (par && par.ubigeo === guardado) {
     const area = carga.geo.areas.find((a) => a.ubigeo === par.ubigeo);
-    const nombre = area ? `Área: ${nombreDeLugar(area.nombre)}` : "Con área";
+    const nombre = area ? `Área: ${nombreDelArea(area.nombre, etiqueta)}` : "Con área";
     // Varias opciones con el mismo código: el motor suma sus casos en esa área.
     const juntas = t?.emparejadas.filter((e) => e.ubigeo === par.ubigeo).length ?? 1;
     return { texto: juntas > 1 ? `${nombre}. ${textoDeAreaCompartida(juntas)}` : nombre, tono: "bien" };
   }
   const sin = t?.sin_area.find((e) => e.codigo === codigo);
   if (sin) return { texto: causaSinArea(sin.motivo), tono: "falta" };
-  return { texto: guardado ? "Calculando" : "Sin área: falta su código", tono: guardado ? "neutro" : "falta" };
+  return { texto: guardado ? "Calculando" : causaSinArea("sin_ubigeo"), tono: guardado ? "neutro" : "falta" };
 }
 
 export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
@@ -145,6 +149,16 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
   const propuestas = carga.estado === "listo" ? carga.geo.territorio?.sugeridas ?? [] : carga.estado === "error" ? carga.sugeridas : [];
   const porUsar = terr ? sugeridasPorUsar(propuestas, terr.ambitos, nivel).filter((p) => !borradores[p.codigo]) : [];
   const sugeridaDe = new Map(porUsar.map((p) => [p.codigo, p]));
+  // El código de la opción que ya es el ubigeo que su nombre propone se usa sin pedirlo, una vez por pregunta y
+  // nivel: si el analista lo borra después, no vuelve.
+  const aplicadas = useRef<string | null>(null);
+  const propias = sugeridasQueSonSuCodigo(porUsar);
+  const claveDePropias = terr ? `${base}|${terr.variable}|${nivel}` : null;
+  useEffect(() => {
+    if (!claveDePropias || !propias.length || aplicadas.current === claveDePropias) return;
+    aplicadas.current = claveDePropias;
+    editarDocumento((d) => propias.reduce((t, p) => emparejarArea(t, base, p.codigo, p.ubigeo), d));
+  }, [claveDePropias, propias.length]);
   const usarSugeridas = () => {
     setBorradores({});
     editarDocumento((d) => porUsar.reduce((t, p) => emparejarArea(t, base, p.codigo, p.ubigeo), d));
@@ -168,9 +182,9 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             opciones={opcionesDePreguntas(preguntas, capas.rotulos)}
             alElegir={(v) => {
               setBorradores({});
-              // El nivel se propone por el número de opciones de la pregunta elegida (D8); el analista lo cambia.
-              const opciones = fuente.variables.find((x) => x.variable === v)?.opciones.length ?? 0;
-              editarDocumento((d) => declararTerritorio(d, base, v, nivelPorOpciones(opciones)));
+              // El nivel se propone por los nombres de las opciones que reconoce el motor y, sin ellos, por su
+              // número (D8); el analista lo cambia.
+              editarDocumento((d) => declararTerritorio(d, base, v, nivelDePartida(fuente.variables.find((x) => x.variable === v))));
             }}
           />
           {/* El nivel del mapa aparece con la pregunta: apagado no dice nada. */}
@@ -218,7 +232,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             {pregunta.opciones.map((o) => {
               const ubigeo = terr.ambitos.find((a) => a.codigo === o.codigo)?.ubigeo ?? null;
               const valor = borradores[o.codigo] ?? ubigeo ?? "";
-              const estado = textoDeEstado(o.codigo, borradores[o.codigo], nivel, ubigeo, carga, sugeridaDe.get(o.codigo));
+              const estado = textoDeEstado(o.codigo, o.etiqueta || null, borradores[o.codigo], nivel, ubigeo, carga, sugeridaDe.get(o.codigo));
               return (
                 <li key={o.codigo} className="tablero-territorio-area">
                   <span className="tablero-territorio-opcion">{o.etiqueta || o.codigo}</span>
@@ -227,7 +241,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
                     inputMode="numeric"
                     maxLength={DIGITOS_MAXIMOS_DEL_NIVEL[nivel]}
                     aria-label={`Código del área de ${o.etiqueta || o.codigo}`}
-                    placeholder={"0".repeat(DIGITOS_DEL_NIVEL[nivel])}
+                    placeholder={EJEMPLO_DEL_NIVEL[nivel]}
                     list={sugerencias.length ? "tablero-territorio-sugerencias" : undefined}
                     value={valor}
                     invalid={estado.tono === "falta" && valor !== ""}

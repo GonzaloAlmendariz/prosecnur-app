@@ -494,6 +494,9 @@ test_that("resumen: el campo html estima dentro de 30 % del peso real, y es null
                   as.integer(h$peso_estimado_bytes), as.integer(real), 100 * desvio,
                   as.integer(h$partes$cifras), as.integer(fx$info$partes$cifras)))
   expect_lte(abs(desvio), 0.30)
+  # La estimación avisa antes y no después: nunca por debajo del real (con 1.5 kB fijos por
+  # resultado quedaba 26.7 % por debajo en este tablero).
+  expect_gte(h$peso_estimado_bytes, real)
   # Por la ruta, con el serializador del tablero.
   cuerpo <- jsonlite::fromJSON(.tablero_cuerpo_json(c(list(ok = TRUE), r)), simplifyVector = FALSE)
   expect_identical(cuerpo$html$nivel, "normal")
@@ -615,4 +618,56 @@ test_that("con mapas, la estimación de cifras queda entre el peso real y 30 % p
   ix <- .tablero_paquete_leer(file.path(fx$carpeta, "indice.json"))
   datos <- Filter(function(a) identical(a$clase, "datos"), ix$archivos)
   expect_gt(length(datos), 5L)
+})
+
+# --- Estimación con baterías, cruces y "Comparar por" (dashboard_tablero_html_unico_resultados.R) ----------
+
+.th_baterias <- function() .th_fixture("baterias", "acnur_acg", function(sid) {
+  bloque <- function(id, tipo, consulta, fila) {
+    list(id = id, tipo = tipo, posicion = list(col = 0L, fila = fila, ancho = 12L, alto = 4L), consulta = consulta)
+  }
+  likert <- list("A1_leg", "A2_leg_inv", "A3_int", "A4_eco", "A5_soc", "A6_sec_inv", "A7_trust")
+  list(cortes = list(variables = list("E2_sex", "M3_edu", "M5_district"), cruzar_dos = FALSE),
+       paginas = list(
+         list(id = "p1", nombre = "Escalas", bloques = list(
+           bloque("esc", "escala", list(medida = "frecuencia", variables = likert), 0L),
+           bloque("calor", "mapa_calor", list(medida = "cruce", variables = likert, cruce = "M5_district"), 4L),
+           bloque("cru", "cruce", list(medida = "cruce", variables = list("M4_employment"), cruce = "M3_edu"), 8L))),
+         list(id = "p2", nombre = "Barras", bloques = list(
+           bloque("sexo", "barras", list(medida = "frecuencia", variables = list("E7_foreigners")), 0L),
+           bloque("info", "multiple", list(medida = "multiple", variables = list("D1_information")), 4L)))))
+})
+
+test_that("con baterías, cruces y comparar por página, la estimación de cifras queda entre el real y 30 % por encima (acnur_acg)", {
+  fx <- .th_baterias()
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() .th_visor())
+  h <- .tablero_publicar_resumen(fx$sid)$html
+  real <- fx$info$partes$cifras
+  est <- h$partes$cifras
+  message(sprintf("[html-unico baterías] cifras estimadas %d, reales %d (%+.1f %%); total estimado %d, real %d",
+                  as.integer(est), as.integer(real), 100 * (est - real) / real,
+                  as.integer(h$peso_estimado_bytes), as.integer(fx$info$peso_bytes)))
+  expect_gte(est, real)
+  expect_lte(est, 1.3 * real)
+  expect_gte(h$peso_estimado_bytes, fx$info$peso_bytes)
+  # El paquete trae archivos de "Comparar por" de página: la estimación los cuenta.
+  ix <- .tablero_paquete_leer(file.path(fx$carpeta, "indice.json"))
+  expect_true(any(vapply(ix$archivos, function(a) identical(a$clase, "comparar"), logical(1))))
+})
+
+test_that("un resultado pesa por sus preguntas, opciones y grupos; sin consulta, 1.5 kB", {
+  inst <- list(survey = data.frame(type = c("select_one l5", "select_one l5", "select_one l3", "integer"),
+                                   name = c("a", "b", "g", "edad"), stringsAsFactors = FALSE),
+               choices = data.frame(list_name = c(rep("l5", 5), rep("l3", 3)), name = c(1:5, 1:3), stringsAsFactors = FALSE))
+  b <- function(consulta) list(id = "x", tipo = "barras", consulta = consulta)
+  por_p <- TABLERO_HTML_BYTES_POR_PREGUNTA_RESULTADO; por_c <- TABLERO_HTML_BYTES_POR_CELDA_RESULTADO
+  expect_identical(.tablero_html_bytes_resultado(b(list(medida = "frecuencia", variables = list("a"))), inst), por_p + 5 * por_c)
+  expect_identical(.tablero_html_bytes_resultado(b(list(medida = "frecuencia", variables = list("a", "b"))), inst), 3 * por_p + 10 * por_c)
+  expect_identical(.tablero_html_bytes_resultado(b(list(medida = "cruce", variables = list("a"), cruce = "g")), inst), por_p + 15 * por_c)
+  expect_identical(.tablero_html_bytes_resultado(b(list(medida = "promedio", variables = list("a"))), inst), por_p + por_c)
+  # Sin opciones en el instrumento, el tope de 12.
+  expect_identical(.tablero_html_bytes_resultado(b(list(medida = "tramos", variables = list("edad"))), inst),
+                   por_p + TABLERO_HTML_OPCIONES_SIN_INSTRUMENTO * por_c)
+  expect_identical(.tablero_html_bytes_resultado(list(id = "f", tipo = "ficha_tecnica", consulta = NULL), inst),
+                   TABLERO_HTML_BYTES_POR_RESULTADO)
 })

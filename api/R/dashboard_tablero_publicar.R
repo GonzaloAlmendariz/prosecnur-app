@@ -132,9 +132,10 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   comparar <- .tablero_paquete_comparar_plan(ctx, documento)
   # Más los de `datos/_comparar/`, el "Comparar por" del lector en cada página
   # (dashboard_tablero_paquete_comparar_pagina.R), con el mismo plan que usa el armado.
+  comparar_pagina <- .tablero_paquete_comparar_pagina_plan(ctx, documento)
   archivos <- length(.tablero_paquete_plan_rutas(plan)) +
     length(.tablero_paquete_escenas_rutas(documento, categorias, activa, comparar)) +
-    length(.tablero_paquete_comparar_pagina_plan(ctx, documento))
+    length(comparar_pagina)
   out$archivos_de_datos <- as.integer(archivos)
   # Cada JSON que lee el visor (tablero, datos, geo y ficha del estudio) va también como .js.
   out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo) + as.integer(out$viaja$ficha))
@@ -145,7 +146,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   # El efecto se cuenta en la base predeterminada, con los filtros que se le aplican.
   out$efecto <- .tablero_publicar_efecto(fuente, .tablero_ctx_documento(ctx, fuente$base), plan$estados)
   out$omitidos <- plan$omitidos
-  out$html <- .tablero_html_unico_estimar_resumen(s, documento, plan, categorias, activa, out, comparar)
+  out$html <- .tablero_html_unico_estimar_resumen(s, documento, plan, categorias, activa, out, comparar, comparar_pagina)
   out
 }
 
@@ -291,6 +292,10 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
   } else {
     .export_filename(sid, TABLERO_PUBLICAR_ENTREGABLE, "zip", detalle = documento$identidad$titulo)
   }
+  # La copia junto al proyecto se mide antes de armar: una ruta larga falla aquí y no al final
+  # (dashboard_tablero_publicar_ruta.R).
+  .tablero_publicar_exigir_ruta_corta(s, if (identical(formato, "html")) TABLERO_HTML_ENTREGABLE else TABLERO_PUBLICAR_ENTREGABLE,
+                                      filename)
   carpeta <- file.path(s$dir, "downloads", paste0("tablero_", uuid::UUIDgenerate()))
   state_path <- job_save_rds(sid, "tablero_paquete_estado", s)
   runner <- tablero_paquete_job_runner

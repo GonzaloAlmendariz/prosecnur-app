@@ -288,7 +288,8 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
   for (r in orden) {
     vars <- variables[raiz == r]
     etiqueta <- if (nzchar(r)) as.character(vars[[1]]$seccion_raiz$etiqueta %||% NA_character_) else NA_character_
-    nombre <- if (!nzchar(r)) "Preguntas sin sección" else if (is.na(etiqueta) || !nzchar(trimws(etiqueta))) {
+    # Un formulario sin ninguna sección da una sola página "Preguntas"; con secciones, las sueltas van aparte.
+    nombre <- if (!nzchar(r)) (if (length(orden) == 1L) "Preguntas" else "Preguntas sin sección") else if (is.na(etiqueta) || !nzchar(trimws(etiqueta))) {
       sin_nombre <- sin_nombre + 1L
       sprintf("Sección %d", sin_nombre)
     } else trimws(etiqueta)
@@ -297,10 +298,12 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
     tramos <- .tablero_plantilla_tramos(vars)
     # Cuántas baterías tiene cada sección: con una sola, la batería toma el nombre de la sección.
     seccion_de <- function(tr) as.character(tr[[1]]$seccion$id %||% "")
-    baterias <- table(vapply(Filter(function(tr) length(tr) >= 2L, tramos), seccion_de, ""))
+    # Fuera de todo grupo la clave es "" (formulario sin secciones): se cuenta por igualdad, no
+    # indexando una tabla por nombre, que no admite la clave vacía.
+    baterias <- vapply(Filter(function(tr) length(tr) >= 2L, tramos), seccion_de, "")
     for (tramo in tramos) {
       if (length(tramo) >= 2L) {
-        titulo <- .tablero_titulo_de_bateria(tramo, as.integer(baterias[[seccion_de(tramo)]]))
+        titulo <- .tablero_titulo_de_bateria(tramo, sum(baterias == seccion_de(tramo)))
         # Tope de partes de un bloque: una batería de más de 12 preguntas va en varios.
         trozos <- split(tramo, ceiling(seq_along(tramo) / TABLERO_MAX_PARTES))
         for (tz in trozos) {

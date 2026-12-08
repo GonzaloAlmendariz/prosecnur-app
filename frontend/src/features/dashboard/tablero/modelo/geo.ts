@@ -7,7 +7,7 @@
  * Puro: sin React ni la app. Lo prueba `geo.test.ts`.
  */
 
-import { NIVELES_TERRITORIO, type NivelTerritorio } from "./tipos";
+import { NIVELES_TERRITORIO, type NivelTerritorio, type VariableDeFuente } from "./tipos";
 import { normGeoDeZonas, type GeoDeZonas } from "./zonas";
 
 export type AreaDelMapa = {
@@ -77,6 +77,37 @@ export const OPCIONES_DE_DEPARTAMENTO: readonly [number, number] = [24, 30];
  */
 export function nivelPorOpciones(opciones: number): NivelTerritorio {
   return opciones >= OPCIONES_DE_DEPARTAMENTO[0] && opciones <= OPCIONES_DE_DEPARTAMENTO[1] ? "departamento" : "distrito";
+}
+
+/**
+ * Nivel de partida al elegir la pregunta territorial: el que el motor reconoce en los nombres de sus opciones
+ * (`territorial` de la fuente, `dashboard_tablero_fuente_territorial.R`: una lista de regiones es de departamentos,
+ * tenga 11 o 25 opciones). Sin ese reconocimiento, por el número de opciones (`nivelPorOpciones`).
+ */
+export function nivelDePartida(v: Pick<VariableDeFuente, "opciones" | "territorial"> | null | undefined): NivelTerritorio {
+  return v?.territorial?.nivel ?? nivelPorOpciones(v?.opciones.length ?? 0);
+}
+
+/** Ejemplo de código de área en cada nivel, para el campo vacío. */
+export const EJEMPLO_DEL_NIVEL: Readonly<Record<NivelTerritorio, string>> = { departamento: "Ej. 15", provincia: "Ej. 1501", distrito: "Ej. 150101" };
+
+/**
+ * Propuestas que se usan sin pedirlas: el código de la opción ya es el ubigeo que su nombre propone (la opción "04
+ * Arequipa" en una lista por departamento). Código y nombre coinciden, así que no hay nada que confirmar.
+ */
+export function sugeridasQueSonSuCodigo(sugeridas: readonly CodigoSugerido[]): CodigoSugerido[] {
+  return sugeridas.filter((s) => s.codigo === s.ubigeo);
+}
+
+const comparable = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Nombre de un área en la fila de su opción: el rótulo de la opción si nombra la misma área (el INEI escribe
+ * "APURIMAC" sin tilde y el instrumento "Apurímac"); si no, el nombre de la cartografía escrito como lugar.
+ */
+export function nombreDelArea(nombre: string, etiqueta: string | null | undefined): string {
+  const e = etiqueta?.replace(/\s+/g, " ").trim();
+  return e && comparable(e) === comparable(nombre) ? e : nombreDeLugar(nombre);
 }
 
 /** Palabras que en el nombre de un lugar van en minúscula, salvo al inicio ("San Juan de Lurigancho"). */
@@ -232,7 +263,7 @@ export function resumenDeOpcionesSinArea(nombres: readonly string[]): string | n
 
 /** Por qué una categoría no tiene área, en llano. */
 export function causaSinArea(motivo: MotivoSinArea): string {
-  if (motivo === "sin_ubigeo") return "Sin área: falta su código";
+  if (motivo === "sin_ubigeo") return "Falta el código de ubigeo de esta opción";
   if (motivo === "sin_poligono") return "El área no tiene contorno en la cartografía";
   return "Sin área";
 }
