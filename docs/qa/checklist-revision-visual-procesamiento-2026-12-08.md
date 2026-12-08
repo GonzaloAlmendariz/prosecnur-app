@@ -48,3 +48,5 @@ Recorrido con `/ver-ui` de cada sección, pestaña, panel y diálogo de Procesam
 | P36 | Aplicar avisaba "1 pregunta marcada sigue sin decidir" por ese mismo "Otro" | `api/R/codificacion_decisiones.R` (`.codif_textos_de_pareja`) + test | Hecho |
 | D1 | Decisión de Gonzalo (08-12): no se exige decidir cada columna antes de Validación | `carga/pestanas/revision/MesaDeRevision.tsx` (aviso junto a "Ir a Validación") + tests | Hecho |
 | D2 | Decisión de Gonzalo (08-12): una lista ordinal que no mide acuerdo, como "Nivel curricular", no es pregunta de escala en el Panorama | `api/R/graficos_regla_escala.R` (`.regla_escala_lista_valora`) + tests | Hecho |
+| P37 | "Completar todos los colores" dejaba 4 avisos de "colores muy parecidos" sobre lo que acababa de poner | `graficos/usePlanValidator.ts` (una combinación del estándar no avisa) + test | Hecho |
+| P38 | El Panorama del resumen ejecutivo rotulaba la fila "Default" y la Estructura decía "Default, todas las de escala" | `api/R/graficos_panorama_plan.R` (`.panorama_rotulo_publico`), `graficos/laminas/modeloMaqueta.ts` + tests | Hecho: "Total" con una base, "Base principal" con varias |
