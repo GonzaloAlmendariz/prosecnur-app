@@ -3,11 +3,12 @@
 //   ${esta_pregunta}    ≡  .                   (en una restricción, la propia pregunta es la respuesta)
 //   (a and b) and c     ≡  a and b and c
 //   not(x = 1)          ≡  x != 1              (la negación entra a la comparación)
-// Nada de esto cambia la expresión guardada: sólo el árbol que se lee.
+// Nada de esto cambia la expresión guardada: solo el árbol que se lee.
 
 import type { CompareOp, Expr } from "../../logic";
 import { parseExpressionLectura } from "../../logic";
 import type { Contexto } from "./contexto";
+import { absolutizarRutas } from "./rutas";
 
 const COMILLAS_TIPOGRAFICAS = /[“”‘’]/;
 
@@ -18,8 +19,9 @@ export function prepararTexto(raw: string): { texto: string; comillas: boolean }
   return { texto, comillas };
 }
 
+/** Árbol de lectura. Una ruta relativa a una repetición (`../../miembros[…]`) se lee como la absoluta (ver rutas.ts). */
 export function parsear(raw: string): Expr | null {
-  return parseExpressionLectura(raw);
+  return parseExpressionLectura(absolutizarRutas(raw));
 }
 
 const VOLTEO: Record<CompareOp, CompareOp> = { "=": "=", "!=": "!=", "<": ">", "<=": ">=", ">": "<", ">=": "<=" };
@@ -64,8 +66,11 @@ export function normalizar(e: Expr, ctx: Contexto): Expr {
       if (inner.kind === "compare") return { kind: "compare", op: OPUESTO[inner.op], left: inner.left, right: inner.right };
       return { kind: "not", operand: inner };
     }
-    case "call":
-      return { kind: "call", name: e.name, args: e.args.map((a) => normalizar(a, ctx)) };
+    case "call": {
+      // Dentro del filtro de una ruta, `${p}` es la pregunta en cada vuelta, no la respuesta que se está dando.
+      const interior = e.name === "@ruta" && ctx.actual ? { ...ctx, actual: null } : ctx;
+      return { kind: "call", name: e.name, args: e.args.map((a) => normalizar(a, interior)) };
+    }
     default:
       return e;
   }

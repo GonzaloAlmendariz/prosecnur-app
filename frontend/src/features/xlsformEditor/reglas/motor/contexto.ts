@@ -38,7 +38,7 @@ export function grupo(name: string, ctx: Contexto) {
 
 const limpia = (s: string | undefined) => stripMarkdown(s ?? "").replace(/\s+/g, " ").trim();
 
-// Un cálculo sin etiqueta que sólo copia otra respuesta (`${x}` o `indexed-repeat(${x}, …)`) se nombra como ella:
+// Un cálculo sin etiqueta que solo copia otra respuesta (`${x}` o `indexed-repeat(${x}, …)`) se nombra como ella:
 // HH01 = indexed-repeat(${HH01_2_aux}, …) es «Nombre del miembro del hogar» en esta fila.
 const COPIA = /^\s*(?:indexed-repeat\s*\(\s*)?\$\{([^}]+)\}\s*(?:,|$)/;
 
@@ -48,7 +48,7 @@ function etiquetaCruda(name: string, ctx: Contexto, profundidad = 0): string {
     const propia = limpia(v.label);
     if (propia && propia !== name) return propia;
     const otra = v.calculation?.match(COPIA)?.[1]?.trim();
-    // Sólo se sigue la copia hasta otra VARIABLE: un grupo con el mismo nombre no es la misma cosa.
+    // Solo se sigue la copia hasta otra VARIABLE: un grupo con el mismo nombre no es la misma cosa.
     if (otra && otra !== name && profundidad < 3 && variable(otra, ctx)) {
       const heredada = etiquetaCruda(otra, ctx, profundidad + 1);
       if (heredada !== otra) return heredada;
