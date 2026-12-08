@@ -22,7 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MailPlatform, MailSend } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { Check, Loader2, Monitor, Moon, MoreHorizontal, Redo2, Save, Smartphone, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
+import { Check, Loader2, Monitor, Moon, MoreHorizontal, PencilLine, Redo2, Save, Smartphone, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA } from "./dialectos";
 import type { VistaDelCorreo } from "./modeloCorreo";
 import { SelectorDeEnvio } from "./SelectorDeEnvio";
@@ -66,6 +66,8 @@ type Props = {
   guardando: boolean;
   porGuardar: boolean;
   puedeGuardar: boolean;
+  /** El guardado automático de estos cambios falló: se ofrece "Guardar", que dice la causa. */
+  autoguardadoFallido: boolean;
   onGuardar: () => void;
 };
 
@@ -152,18 +154,28 @@ export function BarraDelCorreo(p: Props) {
       </span>
 
       <span className="rec-barra-der">
-        {p.porGuardar || p.guardando ? (
+        {p.guardando ? (
+          <span className="rec-mail-guardado is-guardando" role="status" title={NOTA_DEL_PROYECTO}>
+            <Loader2 size={13} className="pulso-spin" aria-hidden />
+            Guardando…
+          </span>
+        ) : p.porGuardar && p.autoguardadoFallido ? (
           <PulsoButton
             variant="primary"
             size="sm"
             disabled={!p.puedeGuardar}
-            title="Hay cambios sin guardar en este correo"
+            title="No se pudo guardar solo: pulsa para ver qué falta corregir"
             onClick={p.onGuardar}
           >
-            {p.guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Save size={14} aria-hidden />}
-            {p.guardando ? "Guardando…" : "Guardar"}
+            <Save size={14} aria-hidden />
+            Guardar
             <span className="pulso-sr-only">: hay cambios sin guardar</span>
           </PulsoButton>
+        ) : p.porGuardar ? (
+          <span className="rec-mail-guardado is-pendiente" role="status" title={NOTA_DEL_PROYECTO}>
+            <PencilLine size={13} aria-hidden />
+            Sin guardar
+          </span>
         ) : (
           <span className="rec-mail-guardado" role="status" title={NOTA_DEL_PROYECTO}>
             <Check size={13} aria-hidden />
