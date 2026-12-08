@@ -16,6 +16,7 @@
  */
 
 import { useRef, type CSSProperties } from "react";
+import { enunciadoComun, partesQueDistinguen } from "../modelo/rotulos";
 import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
@@ -54,6 +55,8 @@ function tonoDe(contexto: ContextoDeBloque, variable: string, codigo: string | n
 
 type FilaProps = {
   nombre: string | null;
+  /** Lo que distingue a la fila cuando el título del bloque ya dice el comienzo que comparten todas; el nombre entero queda en `title`. */
+  corto?: string | null;
   r: Resultado;
   contexto: ContextoDeBloque;
   opciones: number;
@@ -86,7 +89,7 @@ function ValorTopTwoBox({ r, contexto, clave }: { r: Resultado; contexto: Contex
   return <b className="tb-escala-total is-ttb">{v === null ? "" : formatoPorcentaje(v, 0)}</b>;
 }
 
-function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, conTtb, bloque, clave, resaltado, puedeResaltar, marca }: FilaProps) {
+function FilaDeEscala({ nombre, corto, r, contexto, opciones: deLaLeyenda, columna, conTtb, bloque, clave, resaltado, puedeResaltar, marca }: FilaProps) {
   // Cada fila reparte los tonos entre sus propias opciones: con la misma lista coincide con la leyenda.
   const opciones = r.celdas.length || deLaLeyenda;
   const situacion = situacionDelResultado(r);
@@ -134,7 +137,7 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, con
     <li className={`tb-escala-fila${nombre ? "" : " sin-rot"}`} data-ancla={nombre ? clave : undefined}>
       {nombre ? (
         <span className="tb-escala-rot" title={nombre}>
-          {nombre}
+          {corto || nombre}
           {sinSuFiltro(r) ? <small className="tb-escala-nota">{notaSinSuFiltro(
                 r,
                 clave,
@@ -202,6 +205,10 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
   // La leyenda es la de la primera pregunta con celdas (`opcionesDeLaEscala`): sus colores, los de su lista.
   const primeraConCeldas = partes.find((p) => p.resultado.celdas.length)?.clave ?? partes[0]?.clave ?? "";
   const sola = partes.length === 1;
+  const nombres = partes.map((p) => nombreDePregunta(bloque, p, contexto.rotulos));
+  // Si el título del bloque ya dice el comienzo que comparten las preguntas ("La formación desarrolla la competencia"),
+  // cada fila dice solo lo que la distingue, como el radar; el enunciado entero queda al pasar el puntero.
+  const cortos = sola ? null : filasSinElComienzo(typeof bloque.aspecto.titulo === "string" ? bloque.aspecto.titulo : "", partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] })));
   const { leyenda: leyendaDeHuecos } = resumen(partes, contexto);
   const leyenda = [otraLista ? "Las preguntas no comparten opciones: cada fila usa las suyas." : null, leyendaDeHuecos]
     .filter(Boolean)
@@ -231,10 +238,11 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
         </p>
       ) : null}
       <ol ref={lista} className={`tb-escala${extremo ? " con-total" : ttb ? " con-total con-ttb" : ""}`} style={{ "--tb-filas": partes.length } as CSSProperties} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
-        {partes.map((p) => (
+        {partes.map((p, i) => (
           <FilaDeEscala
             key={p.clave}
-            nombre={sola ? null : nombreDePregunta(bloque, p, contexto.rotulos)}
+            nombre={sola ? null : nombres[i]}
+            corto={sola ? null : cortos?.get(p.clave) ?? null}
             r={p.resultado}
             contexto={contexto}
             opciones={opciones.length}
@@ -273,4 +281,15 @@ export function Escala({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
       )}
     </BloqueMarco>
   );
+}
+
+const normal = (t: string): string => t.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** Lo que distingue a cada fila cuando el título del bloque ya dice el comienzo común. */
+export function filasSinElComienzo(titulo: string, entradas: readonly { clave: string; enunciado: string }[]): Map<string, string> | null {
+  const comun = enunciadoComun(entradas.map((e) => e.enunciado));
+  if (!comun) return null;
+  // Sin título propio no: el de partida puede ser el nombre de la sección, que no dice el comienzo.
+  if (!titulo.trim() || !normal(titulo).includes(normal(comun))) return null;
+  return partesQueDistinguen(entradas, 8);
 }
