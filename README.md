@@ -47,7 +47,11 @@ Descarga el instalador de la
   para instalar sin conexión.
 
 El instalador trae su propio R y las dependencias, así que no hace falta
-instalar nada más. La app revisa las releases nuevas y se actualiza sola.
+instalar nada más. En Windows la app revisa las releases nuevas y se actualiza
+sola. En macOS se actualiza a mano, instalando el `.dmg` de la versión nueva;
+como la app no está firmada para distribución, la primera vez macOS pide
+confirmarla en Ajustes del Sistema, Privacidad y seguridad, "Abrir igualmente"
+([ADR 0056](docs/adrs/0056-como-se-publica-prosecnur.md)).
 
 Los registros de la app quedan en `~/Library/Logs/Prosecnur/` (macOS) o
 `%LOCALAPPDATA%\Prosecnur\logs\` (Windows). El menú Ayuda, "Abrir carpeta de
