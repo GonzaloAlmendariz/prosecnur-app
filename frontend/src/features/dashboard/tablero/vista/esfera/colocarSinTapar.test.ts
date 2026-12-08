@@ -48,7 +48,9 @@ describe("colocar sin tapar", () => {
     for (const p of q.puestos) expect(dentro(p.u, q.panel)).toBe(true);
     // A lo alto caben nueve filas: ocho y "Más".
     expect(q.its[q.its.length - 1].lineas).toEqual(["Más"]);
-  });
+    // Prueba cada colocación posible sobre 120 obstáculos: tarda menos de 1 s en local y casi 10 s en el runner de CI,
+    // donde el límite de 5 s la hacía fallar sin defecto (PR 32 y PR 35, 2026-12-08).
+  }, 30_000);
 
   it("si el panel no cabe, alrededor de la esfera: nunca tapa más mandos que la del prototipo", () => {
     const angosta: Caja = { x: 0, y: 0, w: 280, h: 420 };
