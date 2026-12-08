@@ -63,7 +63,7 @@ function segundosEnTexto(valor: number | null): string {
  * Una fila del cruce de distritos. W17 (16 nov 2026): la fila decía el nombre
  * tres veces ("smp San Martin de Porres … San Martín de Porres"). Ahora lo dice
  * una: el del ubigeo si cruzó, si no el de la plataforma. El código de la base
- * va al lado sólo si no es el mismo nombre, y la etiqueta de la plataforma sólo
+ * va al lado sólo si no es el mismo nombre ni el mismo ubigeo, y la etiqueta de la plataforma sólo
  * si nombra otra cosa ("Cercado" para Lima).
  */
 export type FilaDeDistrito = {
@@ -93,7 +93,8 @@ export function filaDeDistrito(fila: { kobo_code?: unknown; kobo_label?: unknown
   const nombre = ok ? distrito : etiqueta || codigo || "Sin distrito";
   const repite = (texto: string) => !texto || comparable(texto) === comparable(nombre);
   const alias = repite(etiqueta) ? "" : etiqueta;
-  const clave = repite(codigo) || comparable(codigo) === comparable(alias) ? "" : codigo;
+  // Una base que guarda el ubigeo como código lo pintaba dos veces en la fila.
+  const clave = repite(codigo) || comparable(codigo) === comparable(alias) || codigo === ubigeo ? "" : codigo;
   return { codigo, etiqueta, ubigeo, distrito, ok, nombre, clave, alias };
 }
 

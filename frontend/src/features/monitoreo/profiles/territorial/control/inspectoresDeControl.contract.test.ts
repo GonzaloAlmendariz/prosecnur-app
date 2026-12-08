@@ -80,7 +80,8 @@ describe("M7: la Bandeja no salta al filtrar", () => {
   it("la línea del conteo existe siempre y reserva su alto", () => {
     expect(bandejaTsx).toMatch(/<span className="mon-ban-base mon-ban-conteo" role="status">/);
     const linea = regla(bandejaCss, ".mon-ban-conteo");
-    expect(linea).toMatch(/flex:\s*1 0 100%/);
+    // Base fija: el corte de línea no depende del texto del conteo.
+    expect(linea).toMatch(/flex:\s*1 1 14rem/);
     expect(linea).toMatch(/min-height:\s*1lh/);
   });
 

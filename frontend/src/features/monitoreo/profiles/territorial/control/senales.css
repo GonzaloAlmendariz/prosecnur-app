@@ -46,9 +46,13 @@
   font-weight: var(--pulso-weight-bold);
 }
 
+/* La base del histograma lleva el mismo tipo que la bajada de los bloques de
+ * la pestaña ("498 que cuentan" de la matriz): antes iba en cuerpo regular
+ * arriba y en leyenda negrita abajo, en la misma pantalla. */
 .mon-sen-base {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
