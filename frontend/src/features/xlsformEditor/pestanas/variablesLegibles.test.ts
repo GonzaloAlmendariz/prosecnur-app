@@ -5,9 +5,9 @@ import { etiquetaPlana, textoLegible } from "./variablesLegibles";
 const etq = (n: string) => ({ HH01: "Nombre del jefe", countryname: "" })[n] ?? "";
 
 describe("variables en un solo formato", () => {
-  test("`${x}` dentro de una etiqueta pasa a la etiqueta de x o a su código, sin comillas", () => {
-    expect(etiquetaPlana("3. ¿Cuál es el sexo de ${HH01}?", etq)).toBe("3. ¿Cuál es el sexo de Nombre del jefe?");
-    expect(etiquetaPlana("**Vino a ${countryname}**", etq)).toBe("Vino a countryname");
+  test("`${x}` dentro de una etiqueta pasa a [etiqueta de x] o [código], como en la Estructura y en Probar", () => {
+    expect(etiquetaPlana("3. ¿Cuál es el sexo de ${HH01}?", etq)).toBe("3. ¿Cuál es el sexo de [Nombre del jefe]?");
+    expect(etiquetaPlana("**Vino a ${countryname}**", etq)).toBe("Vino a [countryname]");
   });
 
   test("las piezas se unen sin espacio antes de coma, punto ni paréntesis de cierre", () => {

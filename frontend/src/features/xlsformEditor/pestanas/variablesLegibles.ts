@@ -1,4 +1,5 @@
 import { stripMarkdown } from "../helpers/markdown";
+import { rotuloDeReferencia } from "../helpers/markdownPregunta";
 import type { Pieza } from "../reglas/piezas";
 
 // Una sola forma de nombrar una variable en las pestañas de reglas: la etiqueta de la pregunta en texto plano o,
@@ -11,7 +12,8 @@ const REF = /\$\{\s*([^}\s]+)\s*\}/g;
 /** Texto plano de una etiqueta: sin markdown, y cada `${x}` dentro cambiado por la etiqueta de x (o x). */
 export function etiquetaPlana(texto: string, etiquetaDe?: EtiquetaDe): string {
   return stripMarkdown(texto)
-    .replace(REF, (_m, n: string) => stripMarkdown(etiquetaDe?.(n) ?? "").replace(REF, "$1").trim() || n)
+    // La referencia se lee igual que en la Estructura y en Probar: [Texto de la pregunta] (2026-12-08).
+    .replace(REF, (_m, n: string) => rotuloDeReferencia(n, etiquetaDe?.(n) ?? undefined))
     .replace(/\s+/g, " ")
     .trim();
 }

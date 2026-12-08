@@ -55,3 +55,13 @@
 .xfot-editar .xfot-resumen { font-size: var(--pulso-type-caption-size); }
 .xfot-editar .xfh-boton { flex: none; white-space: nowrap; }
 .xfot-editar .xfh-boton:disabled { opacity: 0.5; cursor: default; border-color: var(--pulso-border-strong); color: var(--pulso-text); }
+
+/* Probar (H15, 2026-12-08): las celdas se marcan; cada lugar se usa una vez. */
+.xfot-tabla.is-activa .xfot-tabla__celda {
+  align-self: stretch; border: 0; background: none; padding: 0; cursor: pointer;
+}
+.xfot-tabla.is-activa .xfot-tabla__celda:hover > span { border-color: var(--pulso-primary); }
+.xfot-tabla.is-activa .xfot-tabla__celda:focus-visible { outline: 2px solid var(--pulso-primary); outline-offset: -4px; border-radius: 8px; }
+.xfot-tabla.is-activa .xfot-tabla__celda.is-elegida > span {
+  border-color: var(--pulso-primary); background: radial-gradient(circle, var(--pulso-primary) 0 4px, transparent 4.5px);
+}

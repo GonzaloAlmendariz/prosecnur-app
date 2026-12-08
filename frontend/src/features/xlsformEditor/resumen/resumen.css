@@ -20,6 +20,20 @@
   align-items: stretch;
 }
 
+/* Recorrido visual 2026-12-08: con tres columnas, Composición partía "Confirmación" y la tabla de secciones cortaba
+   la columna de minutos a 1440. Pendientes y Composición van apiladas a la izquierda y la tabla toma el resto. */
+@media (min-width: 1181px) and (min-height: 721px) {
+  .pulso-xf-res-cuerpo {
+    grid-template-columns: minmax(320px, 0.85fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+  }
+  .pulso-xf-res-cuerpo > .pulso-xf-res-pendientes { grid-column: 1; grid-row: 1; }
+  .pulso-xf-res-cuerpo > .pulso-xf-res-composicion { grid-column: 1; grid-row: 2; }
+  .pulso-xf-res-cuerpo > .pulso-xf-res-secciones { grid-column: 2; grid-row: 1 / span 2; }
+  /* Con la tabla más ancha, la barra de peso se lee como barra y no como una raya. */
+  .pulso-xf-res-cuerpo .pulso-xf-res-tabla thead th.is-peso { width: 132px; }
+}
+
 .pulso-xf-res-cuerpo > .pulso-xf-res-pendientes,
 .pulso-xf-res-cuerpo > .pulso-xf-res-composicion {
   overflow: visible;
