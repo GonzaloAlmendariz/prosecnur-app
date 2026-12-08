@@ -106,6 +106,10 @@ describe("MesaDeRevision con todo conforme (C-12)", () => {
     expect(html).toContain("1 por incorporar");
     expect(html).toContain(">Incorporar<");
     expect(html).toContain('href="/carga?pestana=variables&amp;foco=estudiantes"');
+    // Seguir no exige declararla (decisión de Gonzalo, 08-12): el paso va con el aviso que la nombra.
+    expect(html).toContain("Ir a Validación");
+    expect(sinEtiquetas(html)).toContain("1 columna sin declarar (obs): se conserva en la base y no se analiza.");
+    expect(html.indexOf("data-aviso-sin-declarar")).toBeLessThan(html.indexOf("Ir a Validación"));
   });
 
   it("con las columnas incorporadas y una inclusión legada: Revisión dice lo mismo que Variables", () => {
@@ -125,5 +129,6 @@ describe("MesaDeRevision con todo conforme (C-12)", () => {
     });
     expect(html).toContain("1 incorporada");
     expect(html).not.toContain("0 fuera");
+    expect(html).not.toContain("data-aviso-sin-declarar");
   });
 });
