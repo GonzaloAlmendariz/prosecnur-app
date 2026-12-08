@@ -251,7 +251,6 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
   const sectionRail = routeSelected && route ? (
     <div
       className={`mon-section-rail-wrap${views.length === 1 ? " is-single-section" : ""}`}
-      aria-label="Secciones de monitoreo"
       data-view-count={views.length}
     >
       {/* `snapOnLayoutChange`: el rail cambia de layout tras la primera pintura
@@ -259,7 +258,8 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
           deslizaba 180 ms desde la píldora vieja y la vista se marcaba lista
           con una píldora fantasma (Acreditación › Control, Telefónico › Cuotas). */}
       <GlidingTabList as="nav" mode="nav" activeKey={seccionActiva} snapOnLayoutChange className="pulso-phase-pillbar mon-section-rail" aria-label={`Secciones de ${route.shortLabel}`}>
-        <ol className="pulso-phase-pill-list">
+        {/* La misma declaración que el rail del kit (SectionPillbar): secciones independientes, cada una de su ancho. */}
+        <ol className="pulso-phase-pill-list" data-qa-geometry-group="chrome/secciones" data-qa-geometry-contract="intrinsic">
           {views.map((item, index) => {
             const selected = item.key === seccionActiva;
             const displayLabel = item.shortLabel ?? item.label;
@@ -362,7 +362,8 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
           contexto={
             <>
               <MonitoreoPathContext route={route} conHermanos={false} />
-              {barraDelModo.selector}
+              {/* La ranura del selector del modo (Fase en Territorial) le da al control el alto de la banda. */}
+              {barraDelModo.selector ? <span className="mon-modo-selector">{barraDelModo.selector}</span> : null}
               <IndicadoresDelModo indicadores={barraDelModo.indicadores} />
             </>
           }

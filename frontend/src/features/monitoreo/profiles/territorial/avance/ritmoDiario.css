@@ -27,8 +27,11 @@
   min-height: 0;
 }
 
+/* Las cifras miden lo que traen (C3): estiradas al alto del gráfico dejaban
+ * 172 px sin uso dentro de la tarjeta a 1440x900. */
 .mon-rd-cifras {
   grid-area: cifras;
+  align-self: start;
 }
 
 .mon-rd-matriz-panel {

@@ -1,5 +1,5 @@
 // Carga perezosa de los OTROS formularios del proyecto para comparar listas.
-// Se monta sólo con el diálogo abierto. Lee como el editor al cambiar de
+// Se monta solo con el diálogo abierto. Lee como el editor al cambiar de
 // formulario: primero la copia local del proyecto, si no la del backend.
 // Un formulario que no se pudo leer no tumba a los demás: queda en `fallidos`.
 
@@ -32,7 +32,7 @@ async function leerHermano(scope: ProjectScope, ref: ReferenciaFormulario): Prom
 export function useFormulariosHermanos(proyecto: FormulariosDelProyecto | undefined): EstadoHermanos {
   const scope = proyecto?.scope ?? null;
   // Clave estable: el índice de la biblioteca se re-crea en cada guardado y no
-  // debe recargar los formularios; sólo si cambia el conjunto (id + nombre).
+  // debe recargar los formularios; solo si cambia el conjunto (id + nombre).
   const clave = JSON.stringify(
     (proyecto?.formularios ?? [])
       .filter((f) => f.id !== proyecto?.activoId)

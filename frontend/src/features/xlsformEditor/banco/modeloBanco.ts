@@ -27,7 +27,12 @@ export type IdBanco =
   | "si_no"
   | "si_no_ns"
   | "acuerdo"
+  | "acuerdo_4"
   | "satisfaccion"
+  | "frecuencia"
+  | "importancia"
+  | "calidad"
+  | "probabilidad"
   | "pais"
   | "departamento"
   | "provincia"
@@ -59,7 +64,12 @@ export const ENTRADAS_BANCO: readonly EntradaBanco[] = [
   { id: "si_no", grupo: "respuestas", titulo: "Sí o no", dato: "fijo" },
   { id: "si_no_ns", grupo: "respuestas", titulo: "Sí, no o no sabe", dato: "fijo" },
   { id: "acuerdo", grupo: "respuestas", titulo: "Escala de acuerdo", dato: "fijo" },
+  { id: "acuerdo_4", grupo: "respuestas", titulo: "Escala de acuerdo sin punto medio", dato: "fijo" },
   { id: "satisfaccion", grupo: "respuestas", titulo: "Escala de satisfacción", dato: "fijo" },
+  { id: "frecuencia", grupo: "respuestas", titulo: "Escala de frecuencia", dato: "fijo" },
+  { id: "importancia", grupo: "respuestas", titulo: "Escala de importancia", dato: "fijo" },
+  { id: "calidad", grupo: "respuestas", titulo: "Escala de calidad", dato: "fijo" },
+  { id: "probabilidad", grupo: "respuestas", titulo: "Escala de probabilidad", dato: "fijo" },
   { id: "cascada_territorio", grupo: "lugares", titulo: "Departamento, provincia y distrito", dato: "territorio" },
   { id: "cascada_lima", grupo: "lugares", titulo: "Provincia y distrito de Lima", dato: "territorio" },
   { id: "pais", grupo: "lugares", titulo: "Países", dato: "paises" },
@@ -77,7 +87,17 @@ export function entradaBanco(id: IdBanco): EntradaBanco {
 
 const op = (codigo: string, etiqueta: string): OpcionBanco => ({ codigo, etiqueta });
 
-const FIJAS: Readonly<Record<"si_no" | "si_no_ns" | "acuerdo" | "satisfaccion", ListaBanco>> = {
+/** Listas que el banco trae escritas aquí (las demás salen de un catálogo del backend). */
+type IdFija = "si_no" | "si_no_ns" | "acuerdo" | "acuerdo_4" | "satisfaccion" | "frecuencia" | "importancia" | "calidad" | "probabilidad";
+
+/** Una escala de cinco o cuatro puntos con códigos 1..n en el orden de sus rótulos. */
+const escala = (nombre: string, rotulos: readonly string[]): ListaBanco => ({
+  nombre,
+  columnas: [],
+  opciones: rotulos.map((r, i) => op(String(i + 1), r)),
+});
+
+const FIJAS: Readonly<Record<IdFija, ListaBanco>> = {
   si_no: { nombre: "si_no", columnas: [], opciones: [op("1", "Sí"), op("2", "No")] },
   si_no_ns: { nombre: "si_no_ns", columnas: [], opciones: [op("1", "Sí"), op("2", "No"), op("98", "No sabe")] },
   acuerdo: {
@@ -102,7 +122,15 @@ const FIJAS: Readonly<Record<"si_no" | "si_no_ns" | "acuerdo" | "satisfaccion", 
       op("5", "Muy satisfecho"),
     ],
   },
+  // Escalas de opinión de uso frecuente en encuestas de ACNUR y estudios de opinión (hallazgo 36, 2026-12-08).
+  acuerdo_4: escala("acuerdo_4", ["Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo"]),
+  frecuencia: escala("frecuencia", ["Nunca", "Rara vez", "A veces", "Casi siempre", "Siempre"]),
+  importancia: escala("importancia", ["Nada importante", "Poco importante", "Moderadamente importante", "Importante", "Muy importante"]),
+  calidad: escala("calidad", ["Muy mala", "Mala", "Regular", "Buena", "Muy buena"]),
+  probabilidad: escala("probabilidad", ["Muy improbable", "Improbable", "Ni probable ni improbable", "Probable", "Muy probable"]),
 };
+
+const esFija = (id: IdBanco): id is IdFija => id in FIJAS;
 
 /**
  * Las cascadas del banco (B7, 2026-12-06): la pregunta queda con la primera lista y debajo se agrega una pregunta por
@@ -164,7 +192,7 @@ function distritosCascada(t: readonly FilaTerritorio[]): ListaBanco {
  * ("Comas (Lima, Lima)" y "Comas (Concepcion, Junin)").
  */
 export function listasDeEntrada(id: IdBanco, datos: DatosBanco): ListaBanco[] | null {
-  if (id === "si_no" || id === "si_no_ns" || id === "acuerdo" || id === "satisfaccion") return [FIJAS[id]];
+  if (esFija(id)) return [FIJAS[id]];
   if (id === "pais") {
     if (!datos.paises) return null;
     return [{ nombre: "pais", columnas: [], opciones: datos.paises.map((p) => op(p.alfa3, p.nombre)) }];

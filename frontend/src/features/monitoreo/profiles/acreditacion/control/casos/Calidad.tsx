@@ -13,7 +13,7 @@ import "../../avance/avance.css";
 import "./cruce.css";
 import "./personas.css";
 import "./calidad.css";
-import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
+import { CabeceraDeTarjeta, RotuloEnBarra } from "../../navegacion/rotuloDePestana";
 import { VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 import { CalidadDeDuracion } from "../../../../core/calidadDuracion/CalidadDeDuracion";
 import { construirCalidadDuracion } from "../../../../core/calidadDuracion/calidadDuracionModelo";
@@ -138,7 +138,10 @@ export function Calidad({ reports, state }: { reports: MonitoreoAcreditacionRepo
   if (duracion.publicado) {
     return (
       <div className="mon-cdur" data-qa-geometry-group="acreditacion-control-calidad" data-qa-geometry-contract="intrinsic">
-        <CalidadDeDuracion modelo={duracion} rotuloResponsable="Responsable" />
+        {/* El rótulo de la pestaña y su selector (Señales, Supervisión) van en la
+            primera tarjeta, como en las demás pestañas de Control: sin él la
+            sub-vista Supervisión no se alcanzaba desde la pantalla. */}
+        <CalidadDeDuracion modelo={duracion} rotuloResponsable="Responsable" antetitulo={<RotuloEnBarra />} />
         <SenalesDeConsistencia senales={senales} />
       </div>
     );

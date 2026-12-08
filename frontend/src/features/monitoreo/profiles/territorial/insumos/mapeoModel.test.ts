@@ -77,6 +77,8 @@ describe("Insumos › Mapeo y filtro", () => {
     // El código que es el mismo nombre no se repite; la etiqueta que nombra otra cosa, sí va.
     expect(filaDeDistrito({ kobo_code: "ATE", kobo_label: "Ate", ubigeo: "150103", distrito: "ATE" })).toMatchObject({ nombre: "Ate", clave: "", alias: "" });
     expect(filaDeDistrito({ kobo_code: "cercado", kobo_label: "Cercado", ubigeo: "150101", distrito: "LIMA" })).toMatchObject({ nombre: "Lima", clave: "", alias: "Cercado" });
+    // La base que guarda el ubigeo como código no lo repite al lado del nombre.
+    expect(filaDeDistrito({ kobo_code: "150110", kobo_label: "Comas", ubigeo: "150110", distrito: "COMAS" })).toMatchObject({ nombre: "Comas", clave: "", ubigeo: "150110" });
     // Sin ubigeo, el nombre es el de la plataforma.
     expect(filaDeDistrito({ kobo_code: "x9", kobo_label: "Otro", ubigeo: "", distrito: "" })).toMatchObject({ nombre: "Otro", clave: "x9", ok: false });
   });

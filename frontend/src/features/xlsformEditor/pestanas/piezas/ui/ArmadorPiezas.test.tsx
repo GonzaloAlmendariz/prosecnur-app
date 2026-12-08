@@ -222,9 +222,9 @@ describe("ArmadorPiezas", () => {
     expect((ultimo as Restriccion).regla?.items?.map((i) => i?.op)).toEqual(["<=", ">"]);
   });
 
-  test("+ Exigir solo cuando… abre su pila con el hueco elegido y se quita entera", () => {
+  test("+ Exigir con condición abre su pila con el hueco elegido y se quita entera", () => {
     montar(<ArnesRestriccion inicial={{ regla: cmp(">", 0), cuando: null }} ctx={ctxNumero} />);
-    clic(boton("+ Exigir solo cuando…"));
+    clic(boton("+ Exigir con condición"));
     expect(q('[data-hueco="cuando"]').getAttribute("aria-pressed")).toBe("true");
     clic(boton("Condición: está entre"));
     expect((ultimo as Restriccion).cuando?.k).toBe("entre");
@@ -234,7 +234,7 @@ describe("ArmadorPiezas", () => {
     expect(x.parentElement?.querySelector(":scope > span")?.textContent).toBe("Se exige solo cuando");
     clic(boton("Quitar la condición de cuándo se exige"));
     expect((ultimo as Restriccion).cuando).toBeNull();
-    expect(boton("+ Exigir solo cuando…")).toBeTruthy();
+    expect(boton("+ Exigir con condición")).toBeTruthy();
   });
 
   test("Cálculos: cabecera con el nombre del cálculo y según el caso con sus huecos", () => {
@@ -597,6 +597,7 @@ describe("Rango con mínimo negativo", () => {
     montar(<ArnesRestriccion inicial={entre(18, 65)} ctx={ctxNumero} />);
     const desde = q<HTMLElement>('.rango__mango[data-m="lo"]');
     expect(desde.getAttribute("aria-valuemin")).toBe("0");
-    expect(desde.getAttribute("aria-valuemax")).toBe("90");
+    // Hasta el máximo más un margen de 15 % del intervalo (hallazgo 35): la manija de 65 queda cerca del extremo.
+    expect(desde.getAttribute("aria-valuemax")).toBe("72");
   });
 });

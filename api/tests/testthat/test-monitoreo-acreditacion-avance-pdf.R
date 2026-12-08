@@ -25,10 +25,10 @@
   )
 }
 
-test_that("las cifras van con punto decimal, sin separador de miles y con su frecuencia", {
+test_that("las cifras van con punto decimal, espacio antes de %, sin separador de miles y con su frecuencia", {
   expect_equal(.acav_n(45120), "45120")
-  expect_equal(.acav_pct(1148, 8507), "13.5%")
-  expect_equal(.acav_pct_frec(709, 4542), "15.6% (709 de 4542)")
+  expect_equal(.acav_pct(1148, 8507), "13.5 %")
+  expect_equal(.acav_pct_frec(709, 4542), "15.6 % (709 de 4542)")
   expect_equal(.acav_pct(1, 0), "-")
 })
 
@@ -57,7 +57,7 @@ test_that("el PDF publica el avance sobre el total, el mínimo esperado y ningú
   expect_match(txt, "30 de octubre de 2026, 07:20")
   # El porcentaje que manda es sobre los invitados (770 de 25485) y el mínimo
   # esperado va al lado con su propio porcentaje (770 de 5385).
-  expect_match(txt, "3.0%")
+  expect_match(txt, "3.0 %", fixed = TRUE)
   expect_match(txt, "770 de 25485")
   expect_match(txt, "M[ií]nimo esperado|MÍNIMO ESPERADO")
   expect_match(txt, "770 de 5385")

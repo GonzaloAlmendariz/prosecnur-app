@@ -4,7 +4,7 @@
 // Tres piezas, una sola voz (textos en `logicaExternaModel.ts`):
 //
 // - `LogicaExternaDisparador`: la segunda vía junto a «Revisar lógica», con el
-//   mismo peso secundario. Sólo abre el diálogo (dirección
+//   mismo peso secundario. Solo abre el diálogo (dirección
 //   `?panel=logica-externa&foco=<id>`).
 // - `LogicaExternaDialogo`: mini-diálogo con «Programa» (sugerencias SPSS, R,
 //   Stata, Excel) y nota opcional. Uno por módulo; lo monta el editor.

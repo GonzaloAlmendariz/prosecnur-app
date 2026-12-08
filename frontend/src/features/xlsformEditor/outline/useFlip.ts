@@ -19,7 +19,7 @@ export function useFlip(raiz: RefObject<HTMLElement | null>) {
     const el = raiz.current;
     if (!el || movimientoReducido()) return;
     const m = new Map<string, number>();
-    // Sólo las líneas a la vista (con un margen): en una lista de 800 líneas animar las que nadie ve sólo cuesta
+    // Solo las líneas a la vista (con un margen): en una lista de 800 líneas animar las que nadie ve solo cuesta
     // cuadros, y el auto-scroll del arrastre se arrastraba a pocos px por segundo.
     const caja = el.getBoundingClientRect();
     const alto = caja.height;

@@ -1,4 +1,4 @@
-// Tabla del Editor XLSForm (E10, 2026-10-20): ventana de filas (sólo las visibles más un margen), filas memoizadas por
+// Tabla del Editor XLSForm (E10, 2026-10-20): ventana de filas (solo las visibles más un margen), filas memoizadas por
 // contenido, columnas identificadoras fijas tras # y llegada a una fila (la recién agregada) con el foco en su celda.
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -158,7 +158,7 @@ export function TablaHoja(props: TablaHojaProps) {
           {columnas.map((col, i) => {
             const help = COLUMN_HELP[col];
             return (
-              <th key={col} title={help ? `${help.label} — ${help.detail}` : col} {...fija(i, fijas)}>
+              <th key={col} title={help ? `${help.label}: ${help.detail}` : col} {...fija(i, fijas)}>
                 <ColumnHeader columnName={col} onQuitar={columnaProtegida(hojaClave, col) ? undefined : () => props.onDeleteColumn(col)} />
               </th>
             );

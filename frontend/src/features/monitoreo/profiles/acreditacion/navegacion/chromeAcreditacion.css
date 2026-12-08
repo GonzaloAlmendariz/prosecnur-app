@@ -255,3 +255,15 @@
 .is-acreditacion-profile .acr-vista-anterior :is(.mon-phone-supervision-hero, .mon-phone-time-control).is-danger { border-color: var(--pulso-danger-border); }
 .is-acreditacion-profile .acr-vista-anterior :is(.mon-phone-supervision-hero, .mon-phone-time-control).is-warn { border-color: var(--pulso-warn-border); }
 .is-acreditacion-profile .acr-vista-anterior :is(.mon-phone-supervision-hero, .mon-phone-time-control).is-ok { border-color: var(--pulso-success-border); }
+
+/* Control › Calidad lleva el rótulo y su selector en el antetítulo del bloque de
+ * duración (componente común de Monitoreo): ahí se ordenan como en la primera
+ * tarjeta de las demás pestañas, rótulo arriba y selector en su fila, sin heredar
+ * las versalitas del antetítulo. */
+.pulso-section-eyebrow > .acr-enc-barra {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+}

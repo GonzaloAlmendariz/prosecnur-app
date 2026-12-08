@@ -352,6 +352,9 @@ export const FICHA_DE_AULA: DireccionAulas = d("control", "partes", "codigo");
 /** La sub-vista de Salidas con los flujos de PDF y del Sheets del cliente. */
 export const HREF_HERRAMIENTAS_DE_SALIDAS = "/monitoreo?modo=aulas&seccion=avance&pestana=salidas&panel=herramientas";
 
+/** Insumos › Aplicadores, donde se importa la disponibilidad que el reparto necesita. */
+export const HREF_APLICADORES = "/monitoreo?modo=aulas&seccion=insumos&pestana=aplicadores";
+
 /** El enlace a la ficha de un curso-horario, con su código en el `foco`. */
 export function hrefDeFichaDeAula(codigo: string): string {
   const { seccion, pestana, panel } = FICHA_DE_AULA;

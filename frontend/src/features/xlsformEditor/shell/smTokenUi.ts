@@ -1,5 +1,5 @@
 // Estado de superficie del token SurveyMonkey: el backend nunca devuelve el
-// secreto, sólo su máscara y dónde quedó guardado.
+// secreto, solo su máscara y dónde quedó guardado.
 
 import type { SurveyMonkeyTokenState } from "../../../api/multiIntegrado";
 

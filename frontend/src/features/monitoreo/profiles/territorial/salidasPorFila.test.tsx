@@ -92,7 +92,7 @@ describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () =>
     const pulsada = () => [...host.querySelectorAll("button.mon-sal-elegir")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent);
     expect(pulsada()).toEqual(["PDF de avance territorial"]);
     expect(tituloDeLaHoja()).toBe("Avance por distrito");
-    expect(vista().textContent).toContain("lo que recibe el cliente");
+    expect(vista().textContent).toContain("Destino: cliente");
     expect(vista().querySelector(".pulso-panel-title")?.textContent).toContain("PDF de avance territorial");
     const cuerpoAntes = vista().querySelector(".mon-sal-vista-cuerpo");
     expect(cuerpoAntes?.getAttribute("data-entra")).toBe("aparece");
@@ -101,7 +101,7 @@ describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () =>
     expect(pulsada()).toEqual(["Producción"]);
     expect(host.querySelector("[data-testid=direccion]")?.textContent).toContain("foco=pdf-produccion");
     expect(tituloDeLaHoja()).toBe("Producción por encuestador");
-    expect(vista().textContent).toContain("lo que recibe el equipo");
+    expect(vista().textContent).toContain("Destino: equipo");
     expect(vista().textContent).toContain("Huanca Criollo Daniel");
     // El cuerpo es otro nodo: la `key` reinició el fundido.
     expect(vista().querySelector(".mon-sal-vista-cuerpo")).not.toBe(cuerpoAntes);
@@ -120,7 +120,7 @@ describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () =>
   it("un enlace con foco abre en esa salida; un foco ajeno cae en la primera", () => {
     montar("?modo=territorial&seccion=avance&pestana=salidas&foco=base-final");
     expect(tituloDeLaHoja()).toBe("Paquete para Procesamiento");
-    expect(vista().textContent).toContain("lo que recibe Procesamiento");
+    expect(vista().textContent).toContain("Destino: Procesamiento");
     expect(filaElegida(["a", "b"], "P316")).toBe("a");
     expect(filaElegida([], "a")).toBeNull();
   });
@@ -143,8 +143,8 @@ describe("modelos de la vista por salida", () => {
   });
 
   it("a quién llega cada salida", () => {
-    expect(bajadaDeSalida("sheets-cliente")).toBe("lo que recibe el cliente");
-    expect(bajadaDeSalida("sheets-interno")).toBe("lo que recibe el equipo");
-    expect(bajadaDeSalida("base-final")).toBe("lo que recibe Procesamiento");
+    expect(bajadaDeSalida("sheets-cliente")).toBe("Destino: cliente");
+    expect(bajadaDeSalida("sheets-interno")).toBe("Destino: equipo");
+    expect(bajadaDeSalida("base-final")).toBe("Destino: Procesamiento");
   });
 });

@@ -128,3 +128,13 @@
 .xfo-uso-filtrar { align-self: flex-start; width: auto; margin: 0 8px 6px 30px; }
 .xfo-nuevas { display: grid; gap: 6px; width: 100%; }
 .xfo-nueva[aria-pressed="true"] { border-color: var(--pulso-primary); color: var(--pulso-primary); background: var(--pulso-primary-focus); }
+
+/* Hallazgo 36: en "Dónde se usa" el enunciado se cortaba en "¿Cuáles de estos a…" con el panel medio vacío (el token
+ * del kit es una píldora de una línea con el enunciado en base 0). Aquí ocupa el ancho y lee hasta dos líneas. */
+.xfo-uso .xfk-tok { display: flex; width: 100%; height: auto; min-height: 22px; padding-block: 3px; align-items: flex-start; white-space: normal; }
+.xfo-uso .xfk-tok svg { margin-top: 2px; }
+.xfo-uso .xfk-tok b { flex: none; white-space: nowrap; }
+.xfo-uso .xfk-tok i {
+  flex: 1 1 auto; overflow: hidden; line-height: 1.35;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}

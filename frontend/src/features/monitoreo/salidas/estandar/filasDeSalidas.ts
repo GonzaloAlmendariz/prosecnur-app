@@ -9,6 +9,7 @@ import type { MonitoreoLastSheetsPublication } from "../../../../api/monitoreo";
 import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
 import { readinessDeSalidas, type MonitoreoCorte } from "../../corte/corteContract";
 import { PDF_POR_FAMILIA } from "../motorDeSalidasModelo";
+import { diaYMesDeLima } from "../../core/barraComun";
 
 export type FamiliaDeSalidas = keyof typeof PDF_POR_FAMILIA;
 
@@ -36,27 +37,21 @@ const PRODUCCION: Record<FamiliaDeSalidas, string> = {
   aulas: "por aplicador",
 };
 
-/** «02/07»: día y mes con dos dígitos (el `toLocaleDateString` de es-PE los recorta a «2/7»). */
-function fecha(iso?: string): string {
-  const d = iso ? new Date(iso) : null;
-  if (!d || Number.isNaN(d.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}`;
-}
-
 function filaDeSheets(clave: ClaveDeSalida, titulo: string, publicacion: MonitoreoLastSheetsPublication | null | undefined, puede: boolean, quien: string): FilaDeSalida {
   if (publicacion?.spreadsheet_id) {
-    const cuando = fecha(publicacion.updated_at);
+    // En hora de Lima, como el corte de la barra y la hoja del cliente (no la del equipo).
+    const cuando = diaYMesDeLima(publicacion.updated_at);
     return {
       clave, titulo,
-      estado: cuando ? `Publicada el ${cuando}` : "Publicada",
+      // "el Sheets", como en el resto de la app: concuerda en masculino con "Bloqueado" del PDF.
+      estado: cuando ? `Publicado el ${cuando}` : "Publicado",
       tono: "success",
       detalle: `${quien}. Se actualiza con la revisión de cambios antes de escribir.`,
     };
   }
   return {
     clave, titulo,
-    estado: puede ? "Sin publicar" : "Bloqueada",
+    estado: puede ? "Sin publicar" : "Bloqueado",
     tono: puede ? "neutral" : "warn",
     detalle: `${quien}. Todavía no tiene destino publicado.`,
   };
@@ -79,7 +74,7 @@ export function filasDeSalidas({ familia, corte, clientSheets, internalSheets }:
       titulo: PDF_CLIENTE[familia],
       estado: puede ? "Listo para generar" : "Bloqueado",
       tono: puede ? "info" : "warn",
-      detalle: puede ? "El avance del corte vigente, como lo recibe el cliente." : (readiness.bloqueos[0]?.mensaje ?? "El corte todavía no puede salir a cliente."),
+      detalle: puede ? "Avance del corte vigente para el cliente." : (readiness.bloqueos[0]?.mensaje ?? "El corte todavía no puede salir a cliente."),
     });
   }
   if (pdf.production) {
@@ -103,7 +98,7 @@ export function filasDeSalidas({ familia, corte, clientSheets, internalSheets }:
   return filas;
 }
 
-/** Lo que muestra "Así se verá" para una salida: su contenido y a quién llega ("lo que recibe el equipo"). */
+/** El panel de una salida: su destino ("Destino: equipo") y su vista previa. */
 export type VistaDeSalida = { bajada: string; contenido: ReactNode };
 
 /**
@@ -121,9 +116,18 @@ export function pestanasPublicadas(publicacion: MonitoreoLastSheetsPublication |
   return [...new Set([...(publicacion.tabs ?? []), ...(publicacion.controlled_tabs ?? [])].map((t) => String(t).trim()).filter(Boolean))];
 }
 
-/** A quién llega cada salida, para la bajada del panel de la salida elegida. */
+/** A quién llega cada salida, para la bajada del panel de la salida elegida: "Destino: cliente". */
 export function bajadaDeSalida(clave: string): string {
-  if (clave === "pdf-cliente" || clave === "sheets-cliente") return "lo que recibe el cliente";
-  if (clave === "base-final") return "lo que recibe Procesamiento";
-  return "lo que recibe el equipo";
+  if (clave === "pdf-cliente" || clave === "sheets-cliente") return "Destino: cliente";
+  if (clave === "base-final") return "Destino: Procesamiento";
+  return "Destino: equipo";
+}
+
+/**
+ * Con la portada en una columna (banda angosta) el panel de la salida elegida queda bajo la lista: elegir una fila
+ * no cambiaba nada a la vista. Se lleva el panel a la vista sólo si su título no asoma en la ventana (se deja un
+ * margen para que no cuente un borde de pocos píxeles); con las dos columnas ya está a la vista y no se mueve nada.
+ */
+export function panelFueraDeLaVista(topDelPanel: number, altoDeLaVentana: number, margen = 96): boolean {
+  return topDelPanel > altoDeLaVentana - margen;
 }

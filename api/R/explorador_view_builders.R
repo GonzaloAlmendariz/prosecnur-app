@@ -197,7 +197,9 @@
   for (col in .explorar_label_cols(df)) {
     val <- trimws(as.character(df[[col]][idx] %||% ""))
     if (is.na(val) || !nzchar(val)) next
-    if (.explorar_norm_key(val) == key) next
+    # P29 (2026-12-08): solo se salta el rótulo que repite el código tal cual; "Sexo" para `sexo` es un rótulo
+    # (antes la comparación sin mayúsculas lo descartaba y Explorar titulaba con el código).
+    if (identical(val, var) || (.explorar_norm_key(val) == key && identical(tolower(val), val))) next
     if (!nzchar(fallback)) fallback <- val
     Encoding(val) <- "UTF-8"
     return(val)

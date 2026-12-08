@@ -54,7 +54,7 @@ import type { SmSurveyMeta } from "./SmSurveyPicker";
 import "../styles/xf-surveymonkey-dialog.css";
 import "../styles/xfSmImport";
 
-// Modal de importación SurveyMonkey. El flujo usa sólo la API:
+// Modal de importación SurveyMonkey. El flujo usa solo la API:
 //   1. Conecta el token y elige la encuesta.
 //   2. Prosecnur trae páginas, preguntas, opciones, obligatoriedad y validaciones.
 //   3. La API no trae los saltos: se agregan en la lógica visual (o se aplica
@@ -129,7 +129,7 @@ export function ImportSurveyMonkeyDialog({
   const [reviewChecked, setReviewChecked] = useState(false);
   const [visualPending, setVisualPending] = useState(false);
   const [campanaSugerida, setCampanaSugerida] = useState<EstadoCampanaSugerida | null>(null);
-  // Sólo la última encuesta conectada puede sugerir: una respuesta tardía de
+  // Solo la última encuesta conectada puede sugerir: una respuesta tardía de
   // otra encuesta no debe aparecer sobre la actual.
   const sugerenciaPedidaRef = useRef<string | null>(null);
 
@@ -663,7 +663,7 @@ export function ImportSurveyMonkeyDialog({
                     Carga la encuesta primero: así la lógica reconoce sus secciones, preguntas y opciones.
                   </p>
                 )}
-                {/* Sin encuesta, la lógica sólo mostraría controles
+                {/* Sin encuesta, la lógica solo mostraría controles
                     deshabilitados: basta la línea de arriba. */}
                 {smFetchedSurveyId ? <RuleWizard
                   surveyId={smFetchedSurveyId}

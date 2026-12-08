@@ -14,7 +14,7 @@ export type AtributoConjoint = {
   clave: string;
   rotulo: string;
   niveles: NivelConjoint[];
-  /** Sólo se sortea si el atributo indicado NO tomó alguno de estos códigos (si no, vale 'NA'). */
+  /** Solo se sortea si el atributo indicado NO tomó alguno de estos códigos (si no, vale 'NA'). */
   soloSi?: { atributo: string; noEs: string[] };
 };
 

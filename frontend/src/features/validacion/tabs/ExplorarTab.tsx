@@ -54,7 +54,7 @@ import TextResponsesView from "./explorar/TextResponsesView";
 import TiraCifras from "./explorar/TiraCifras";
 import { enfrentados } from "./explorar/CruceEnfrentados";
 import { recodificacion } from "./explorar/CruceRecodificacion";
-import { cifrasClave, fraseBase, lecturaInicial, modeloCalor, resolverBase, type LecturaCalor } from "./explorar/explorarModelo";
+import { cifrasClave, fraseBase, fraseBaseDelPorcentaje, lecturaInicial, modeloCalor, resolverBase, type LecturaCalor } from "./explorar/explorarModelo";
 import { findSeccionOf, pickInitialVariable } from "./explorar/seleccionInicial";
 import "../../../app/tokens-datos.css";
 import "./explorar/explorar.css";
@@ -505,6 +505,7 @@ export default function ExplorarTab({
   // `cifrasClave` pone "responden" y "sin respuesta" en la tira cuando hay distribución y se conoce quién
   // responde; en una numérica la tira lleva media y mediana en lugar de "sin respuesta", y la frase lo dice.
   const tiraConRespuestas = !!dist && dist.tipo !== "num" && base?.responden != null;
+  const baseDelPorcentaje = base ? fraseBaseDelPorcentaje(base, selected?.tabla ? "registros" : "casos") : null;
   const lecturaForm = selected
     ? lecturaDelFormulario(catalogo.estado === "listo" ? catalogo.catalogo : null, selected.name, ficha?.relevant ?? null)
     : null;
@@ -632,9 +633,9 @@ export default function ExplorarTab({
         {grafico}
         {!crossVar && frase && base && (
           <p className="vx-nota">
-            Sin ponderar. Base: <strong>{frase.destacado}</strong>
-            {/* Con la tira de cifras a la vista, cuántos responden y cuántos no ya están arriba (V-16). */}
-            {tiraConRespuestas ? `${base.filtrado ? " con el filtro activo" : ""}.` : frase.resto}
+            {/* Con la tira de cifras a la vista, la base que se nombra es la del porcentaje: quienes responden (V-16). */}
+            Sin ponderar. Base: <strong>{tiraConRespuestas ? baseDelPorcentaje?.destacado : frase.destacado}</strong>
+            {tiraConRespuestas ? baseDelPorcentaje?.resto : frase.resto}
           </p>
         )}
         {busy && <LoadingBlock variant="inline" label={busy} />}

@@ -13,6 +13,7 @@ import { negar } from "./normalizar";
 import { leerPatron } from "./regex";
 import { fechaLegible, literalLegible, numeroDe, textoDe } from "./valores";
 import { leerValor } from "./valor";
+import { leerConteoComparado } from "./repeticionFiltrada";
 
 export function esBooleana(e: Expr): boolean {
   if (e.kind === "compare" || e.kind === "logical" || e.kind === "not") return true;
@@ -99,6 +100,8 @@ function atomo(e: Expr, ctx: Contexto): Atomo | null {
   if (e.kind === "compare") {
     const lapso = leerLapsoComparado(e, ctx);
     if (lapso) return { clave: `lapso:${JSON.stringify(e)}`, sujeto: [], modo: "cmp", valor: [], pred: lapso };
+    const conteo = leerConteoComparado(e, ctx);
+    if (conteo) return { clave: `conteo:${JSON.stringify(e)}`, sujeto: [], modo: "cmp", valor: [], pred: conteo };
     const sujeto = leerValor(e.left, ctx);
     if (!sujeto) return null;
     const clave = JSON.stringify(e.left);
@@ -123,6 +126,8 @@ function atomo(e: Expr, ctx: Contexto): Atomo | null {
     const sujeto = leerValor(x, ctx);
     const valor = val.kind === "ref" ? [t("la respuesta de"), ...(leerValor(val, ctx) ?? [])] : valorComparado(val, x, ctx);
     if (!sujeto || !valor) return null;
+    // En una pregunta de una sola respuesta, selected() es "es": no se "incluye" una única opción.
+    if (claseDe(x, ctx) === "una") return { clave: JSON.stringify(x), sujeto, modo: neg ? "neq" : "eq", valor, pred: [t(neg ? "no es" : "es"), ...valor] };
     return { clave: JSON.stringify(x), sujeto, modo: neg ? "ninc" : "inc", valor, pred: [t(neg ? "no incluye" : "incluye"), ...valor] };
   }
   return null;

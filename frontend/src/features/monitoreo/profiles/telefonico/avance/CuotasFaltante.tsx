@@ -220,7 +220,7 @@ export function CuotasFaltante({
         {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
         <header className="mon-tel-cuotas-tabla-cabecera">
           {hayRotulo ? <RotuloDePestana /> : null}
-          <b>{metaUnica ? "Avance de la meta" : `Metas: cuánto falta por ${segmentoMinuscula}`}</b>
+          <b>{metaUnica ? "Avance de la meta" : `Faltante por ${segmentoMinuscula}`}</b>
           {metaUnica && filas[0] ? (
             hayAtrasadas ? <EstadoChip label="Atrasada" tone="danger" /> : <EstadoChip label={ESTADO[filas[0].estado]} tone={TONO[filas[0].estado]} />
           ) : null}
@@ -387,8 +387,8 @@ export function CuotasFaltante({
           </span>
         </section>
 
-        <section className="mon-tel-cuotas-panel mon-tel-cuotas-cadena" aria-label="De dónde sale la cifra">
-          <header className="mon-ctl-panel-cabecera"><b>De dónde sale la cifra</b></header>
+        <section className="mon-tel-cuotas-panel mon-tel-cuotas-cadena" aria-label="Origen de la cifra">
+          <header className="mon-ctl-panel-cabecera"><b>Origen de la cifra</b></header>
           {cadena.map((paso) => (
             <div key={paso.nombre} className="mon-tel-cuotas-cadena-paso is-num">
               <span>

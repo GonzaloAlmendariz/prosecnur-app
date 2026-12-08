@@ -1,6 +1,6 @@
 // Finalizar y restricciones en «Probar formulario» (E8, 2026-10-20). La regla: no se finaliza la encuesta sin las
-// obligatorias. «Siguiente» deja avanzar, pero la última sección muestra «Finalizar», que lista lo que falta con un
-// enlace a cada pregunta. Las restricciones se evalúan con el mismo motor de «Probar la regla» (logic/probarRestriccion).
+// obligatorias. "Siguiente" tampoco deja pasar una página (ni una vuelta) con obligatorias en blanco o respuestas fuera
+// de regla (2026-12-08), y la última sección muestra "Finalizar", que lista lo que falta con un enlace a cada pregunta. Las restricciones se evalúan con el mismo motor de "Probar la regla" (logic/probarRestriccion).
 
 import type { BuilderNode } from "../../types";
 import { evaluarRestriccion } from "../../logic/probarRestriccion";
@@ -42,7 +42,7 @@ export function restriccionIncumplida(
 }
 
 /**
- * ¿Es obligatoria AHORA? «Siempre» lo es; una expresión («obligatoria sólo si …») se evalúa con las respuestas de la
+ * ¿Es obligatoria AHORA? «Siempre» lo es; una expresión («obligatoria solo si …») se evalúa con las respuestas de la
  * prueba. Si el editor no sabe evaluarla no se inventa la obligación: eso se comprueba en el teléfono.
  */
 export function esObligatoria(node: Pick<BuilderNode, "required" | "requiredRaw">, contexto: SimAnswers): boolean {
@@ -73,4 +73,30 @@ export function pendientesParaFinalizar(
     }
   });
   return out;
+}
+
+/**
+ * Lo que impide pasar de la página que se mira, en la vuelta que se mira: sus obligatorias visibles sin respuesta y
+ * sus respuestas fuera de regla. "Siguiente" se detiene como en la plataforma (recorrido del 2026-12-08: con 25 en una
+ * regla de 1 a 20 la prueba pasaba igual y armaba 25 vueltas).
+ */
+export function bloqueosDePagina(
+  pagina: { nodes: readonly BuilderNode[] } | null,
+  esRespondible: (n: BuilderNode) => boolean,
+  esVisible: (n: BuilderNode) => boolean,
+  respuestas: Readonly<Record<string, SimValue>>,
+  obligatoria: (n: BuilderNode) => boolean,
+): Pendiente[] {
+  return pagina ? pendientesParaFinalizar([pagina], esRespondible, esVisible, respuestas, obligatoria) : [];
+}
+
+/** Por qué no se avanza: cuántas obligatorias faltan y cuántas respuestas no cumplen su regla. Vacío si nada lo impide. */
+export function avisoDeBloqueo(bloqueos: readonly Pick<Pendiente, "motivo">[]): string {
+  const faltan = bloqueos.filter((b) => b.motivo === "falta").length;
+  const reglas = bloqueos.filter((b) => b.motivo === "regla").length;
+  const partes = [
+    faltan === 1 ? "Falta 1 pregunta obligatoria por responder" : faltan > 1 ? `Faltan ${faltan} preguntas obligatorias por responder` : "",
+    reglas === 1 ? "1 respuesta no cumple su regla" : reglas > 1 ? `${reglas} respuestas no cumplen su regla` : "",
+  ].filter(Boolean);
+  return partes.length ? `${partes.join(" y ")}.` : "";
 }

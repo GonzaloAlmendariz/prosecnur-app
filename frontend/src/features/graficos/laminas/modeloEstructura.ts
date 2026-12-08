@@ -5,6 +5,7 @@
 // Este módulo deriva ese árbol, la numeración (1, 1.1…) y el antetítulo que cada lámina hereda, sin tocar el plan.
 // La dirección de una lámina es su id (`foco=<slide.id>[:gK]`), no su posición: ver `../focoLamina.ts`.
 
+import { formatoConteo } from "../../../lib/formatoNumero";
 import type { Slide, SlideType } from "../../../api/graficos";
 import { SLIDE_GRAF_SLOTS, SLIDE_LABELS } from "../store";
 import { leerSlideMeta } from "../slideMeta";
@@ -122,14 +123,19 @@ export function preguntasDeLamina(slide: Slide, variables: readonly VarWithSourc
 }
 
 /**
- * El subtítulo de la fila: la etiqueta de la primera pregunta o, si el título ya la dice (título tomado de la pregunta),
- * el nombre de la variable; más cuántas preguntas más dibuja la lámina.
+ * El subtítulo de la fila: la etiqueta de la primera pregunta, más cuántas preguntas más dibuja la lámina. Si el título
+ * ya la dice (título tomado de la pregunta) no hay subtítulo: antes caía al nombre de la variable y la Estructura y la
+ * tira mostraban el identificador ("tutoria", "satisf_general"; P9, 2026-12-08). Una pregunta sin etiqueta se nombra
+ * por su variable, que es lo único que hay.
  */
 export function subtituloDeLamina(preguntas: readonly PreguntaDeLamina[], titulo: string): SubtituloLamina | null {
   const primera = preguntas[0];
   if (!primera) return null;
-  const etiqueta = primera.etiqueta && comparable(primera.etiqueta) !== comparable(titulo) ? primera.etiqueta : null;
-  return { texto: etiqueta ?? primera.nombre, mas: preguntas.length - 1 };
+  if (!primera.etiqueta) return { texto: primera.nombre, mas: preguntas.length - 1 };
+  if (comparable(primera.etiqueta) === comparable(titulo)) {
+    return preguntas.length > 1 ? { texto: `${formatoConteo(preguntas.length)} preguntas`, mas: 0 } : null;
+  }
+  return { texto: primera.etiqueta, mas: preguntas.length - 1 };
 }
 
 const esSubcapitulo = (slide: Slide) => leerSlideMeta(slide).nivel === "subcapitulo";

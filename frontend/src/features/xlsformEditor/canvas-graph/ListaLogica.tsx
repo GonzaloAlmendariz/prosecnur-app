@@ -104,8 +104,17 @@ export function ListaLogica({ structure, scope: scopeBase, seleccionada, onSelec
               <section key={s.id} className="xfl-sec">
                 <header className="xfl-sec__head">
                   <span className="xfl-sec__letra">{s.letra}</span>
-                  <span className="xfl-sec__nombre">{stripMarkdown(s.nombre)}</span>
-                  <span className="xfl-sec__n">{s.preguntas} preg.{s.esRepeticion ? `, se repite${s.vueltas ? ` ${s.vueltas}` : ""}` : ""}</span>
+                  {/* El título va siempre entero; la repetición baja a su propia línea (hallazgo 6: "se repite según …"
+                      se comía el ancho y el nombre de la sección desaparecía). */}
+                  <span className="xfl-sec__titulo">
+                    <span className="xfl-sec__nombre">{stripMarkdown(s.nombre)}</span>
+                    {s.esRepeticion ? (
+                      <span className="xfl-sec__repite" title={`Se repite${s.vueltas ? ` ${stripMarkdown(s.vueltas)}` : " las veces que indique el encuestador"}`}>
+                        Se repite{s.vueltas ? ` ${stripMarkdown(s.vueltas)}` : " las veces que indique el encuestador"}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="xfl-sec__n">{s.preguntas} preg.</span>
                 </header>
                 {verSeccion && s.regla ? (
                   <button type="button" className={seleccionada === focoSeccion ? "xfl-toda is-on" : "xfl-toda"} onClick={() => onSeleccionar(focoSeccion)}>

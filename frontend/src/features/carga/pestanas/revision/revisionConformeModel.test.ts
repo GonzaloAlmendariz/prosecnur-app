@@ -10,6 +10,7 @@ function revision(cambios: Partial<CargaReviewPayload> = {}): CargaReviewPayload
     compatibility: { applied: true, ok: true, status: "ok", missing_columns: [], extra_columns: [], matched_columns: 33, expected_columns: 33, n_missing: 0, n_extra: 0, message: "" },
     choice_mapping: { status: "ok", pending: false, applied: false, requires_confirmation: false, n_questions: 0, maps: [] },
     reconciliation: { extra: [], n_extra: 0, n_incluidas: 0, n_excluidas: 0, n_pendientes: 0, reviewed: true },
+    propias: { puede_declarar: true, extra: [], n_extra: 0, n_declaradas: 0, n_por_incorporar: 0 },
     procedencia: null,
     orden_editor: null,
     fuentes: null,
@@ -69,7 +70,7 @@ describe("Revisión conforme (C-12)", () => {
   it("con algo por decidir, leyendo, sin revisión o sin insumos no hay estado conforme", () => {
     expect(caso({ mapeoPendiente: true })).toBeNull();
     expect(caso({
-      revision: revision({ reconciliation: { extra: [], n_extra: 1, n_incluidas: 0, n_excluidas: 0, n_pendientes: 1, reviewed: false } }),
+      revision: revision({ propias: { puede_declarar: true, extra: [], n_extra: 1, n_declaradas: 0, n_por_incorporar: 1 } }),
     })).toBeNull();
     expect(caso({ leyendo: true })).toBeNull();
     expect(caso({ revision: null })).toBeNull();
@@ -84,7 +85,7 @@ describe("Revisión conforme (C-12)", () => {
     expect(centroConforme("extra", r)).toBe(true);
     expect(centroConforme("universo", r)).toBe(false);
     expect(centroConforme("fuentes", r)).toBe(false);
-    const decididas = revision({ reconciliation: { extra: [], n_extra: 2, n_incluidas: 1, n_excluidas: 1, n_pendientes: 0, reviewed: true } });
+    const decididas = revision({ propias: { puede_declarar: true, extra: [], n_extra: 2, n_declaradas: 2, n_por_incorporar: 0 } });
     expect(centroConforme("extra", decididas)).toBe(false);
   });
 });

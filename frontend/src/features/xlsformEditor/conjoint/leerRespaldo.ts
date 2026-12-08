@@ -1,6 +1,6 @@
 // Reconoce experimentos de respaldo ya escritos (checklist elección por pares C15, 2026-11-07): cálculos con la forma
 // `if(${brazo} = '1', concat(…), concat(…))` sobre un brazo sorteado con `once(random())`, cuyas concat() citan el
-// nombre del actor y el texto de una política. Puede haber varios en un formulario. Sólo es «fiel» si el diseño leído
+// nombre del actor y el texto de una política. Puede haber varios en un formulario. Solo es «fiel» si el diseño leído
 // regenera lo mismo.
 
 import { rowToRecord } from "../parsing/sheetUtils";

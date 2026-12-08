@@ -74,3 +74,10 @@ test_that("cada sección lleva el rótulo de su grupo en el formulario (ítem 38
   expect_null(por_nombre$General$etiqueta)
   expect_identical(names(por_nombre$seccion_D_7), c("nombre", "etiqueta", "variables"))
 })
+
+test_that("P29: un rótulo que difiere del código solo en mayúsculas es un rótulo", {
+  surv <- data.frame(name = c("sexo", "p1", "edad"), label = c("Sexo", "p1", "EDAD"), stringsAsFactors = FALSE)
+  expect_identical(.explorar_label_from_df(surv, "sexo"), "Sexo")
+  expect_identical(.explorar_label_from_df(surv, "p1"), "")
+  expect_identical(.explorar_label_from_df(surv, "edad"), "EDAD")
+})

@@ -1,3 +1,4 @@
+import type { ColumnaADeclarar } from "../../../api/baseVariables";
 import type {
   CargaReviewPayload,
   CargaReviewSummaryPayload,
@@ -18,8 +19,8 @@ export type PestanaRevisionProps = {
   onLecturaUniverso: (base: string, leida: boolean) => void;
   /** Qué se vuelve a leer al aplicar el filtro de universo: cambia según la variante. */
   onUniversoAplicado: () => void;
-  /** Guarda qué columnas fuera del formulario entran a la base (`POST /api/carga/review/reconciliation`). */
-  onGuardarColumnas: (incluidas: string[]) => Promise<unknown>;
+  /** Incorpora columnas fuera del formulario a la base revisada (`POST /api/carga/base-variables/declarar`). */
+  onIncorporarColumnas: (columnas: ColumnaADeclarar[]) => Promise<unknown>;
   varias: boolean;
   /** Varias bases: bases primarias (las hijas de grupo repetido no se revisan), base elegida y avance de todas. */
   basesPrimarias: string[];
@@ -61,7 +62,7 @@ export function PestanaRevision(props: PestanaRevisionProps) {
       onLecturaUniverso={props.onLecturaUniverso}
       onUniversoAplicado={props.onUniversoAplicado}
       onRevisarMapeo={props.onRevisarMapeo}
-      onGuardarColumnas={props.onGuardarColumnas}
+      onIncorporarColumnas={props.onIncorporarColumnas}
     />
   );
 }

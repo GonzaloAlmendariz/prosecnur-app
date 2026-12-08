@@ -109,17 +109,17 @@ test_that("el PDF de acreditación no compensa: faltan 60 y el cumplimiento es 1
   })
   # Tarjetas del resumen.
   expect_identical(.asc_tras(textos, "MÍNIMO", 1L), "60")
-  expect_identical(.asc_tras(textos, "DEL MÍNIMO", 1L), "70.0%")
+  expect_identical(.asc_tras(textos, "DEL MÍNIMO", 1L), "70.0 %")
   expect_identical(.asc_tras(textos, "DEL MÍNIMO", 2L), "140 de 200")
   # Fila Total de la tabla por público: universo, completas, avance, frecuencia,
   # mínimo, su cobertura, cumplimiento, su frecuencia y faltan.
   total <- textos[which(textos == "Total")[[1]] + 1:9]
-  expect_identical(total, c("1400", "210", "15.0%", "210 de 1400", "200", "14.3% del universo",
-                            "70.0%", "140 de 200", "60"))
+  expect_identical(total, c("1400", "210", "15.0 %", "210 de 1400", "200", "14.3 % del universo",
+                            "70.0 %", "140 de 200", "60"))
   # Las filas de cada público no cambian: el excedente se ve en su fila.
   expect_true("170 de 100" %in% textos)
-  expect_true("170.0%" %in% textos)
-  expect_false("105.0%" %in% textos)
+  expect_true("170.0 %" %in% textos)
+  expect_false("105.0 %" %in% textos)
   expect_false("210 de 200" %in% textos)
 })
 

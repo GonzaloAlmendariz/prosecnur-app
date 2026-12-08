@@ -19,7 +19,7 @@ import { ResumenFranja } from "./ResumenFranja";
 import { useMazoResumenUi } from "./mazoResumenStore";
 import { deshacerInsercion } from "./deshacerMazo";
 import { EdicionReglaMazo } from "./EdicionReglaMazo";
-import { mensajeInsertadas, rotuloInsertar, unirPublicos } from "./modeloMazo";
+import { mensajeInsertadas, rotuloInsertar, soloLaBasePrincipal, unirPublicos } from "./modeloMazo";
 import { PANEL_RESUMEN_EJECUTIVO } from "./panelResumen";
 import { SeleccionMazo } from "./SeleccionMazo";
 import { ListaTarjetasMazo } from "./ListaTarjetasMazo";
@@ -124,7 +124,7 @@ export function MazoResumen({ posicion, cerrar }: Props) {
       onOpenChange={(abierto) => { if (!abierto) cerrar(); }}
       panelProps={panel.props}
       title="Armar el resumen ejecutivo"
-      subtitle={mazo.publicos.length
+      subtitle={mazo.publicos.length && !soloLaBasePrincipal(mazo.publicos)
         ? `${formatoConteo(mazo.propuestas.length)} ${mazo.propuestas.length === 1 ? "lámina propuesta" : "láminas propuestas"} con ${unirPublicos(mazo.publicos)}`
         : "Láminas de resumen propuestas con los datos del estudio"}
       icon={<Presentation size={16} aria-hidden="true" />}

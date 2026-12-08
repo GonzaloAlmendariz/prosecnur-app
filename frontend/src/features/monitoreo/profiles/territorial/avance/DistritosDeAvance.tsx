@@ -245,6 +245,9 @@ function CuotasDeSexoYEdadBloque({ cuotas, cuentanEnLaTabla }: { cuotas: CuotasD
       marco="kit"
       className="mon-res-panel mon-dis-cuotas"
       aria-labelledby="mon-dis-cuotas-titulo"
+      /* C1: Sexo, Edad y Distritos con faltante son secciones independientes, cada una a su alto. */
+      data-qa-geometry-group="territorial-avance-distritos-cuotas"
+      data-qa-geometry-contract="intrinsic"
       titulo="Cuotas de sexo y edad"
       tituloId="mon-dis-cuotas-titulo"
       bajada={`${fmt(cuotas.gruposCerrados)} de ${fmt(cuotas.grupos)} ${cuotas.grupos === 1 ? "meta por distrito cumplida" : "metas por distrito cumplidas"}`}

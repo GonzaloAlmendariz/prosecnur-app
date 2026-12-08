@@ -1,4 +1,4 @@
-// Columna central de Frecuencias, "Así sale en el archivo": la tabla de la
+// Columna central de Frecuencias, "Vista previa del archivo": la tabla de la
 // pregunta elegida tal como la devuelve la vista previa del motor, con los
 // pesos ya aplicados. Cada estado ocupa el mismo contenedor: leyendo (con su
 // marca de readiness en falso, para que el QA no mida una carga), lectura
@@ -77,7 +77,7 @@ export function VistaPreviaDeFrecuencias({ vista, elegida, etiquetaDe, causaDelV
   return (
     <PanelDeZona
       zona="tabla"
-      titulo="Así sale en el archivo"
+      titulo="Vista previa del archivo"
       icono={<Table2 size={16} aria-hidden="true" />}
       ocupado={vista.releyendo}
       acciones={(

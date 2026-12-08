@@ -28,6 +28,12 @@ const numero = (v: unknown): number | null => {
 };
 const texto = (v: unknown) => (v == null ? "" : String(v).trim());
 
+/** "falta 1", "faltan 3", "sobra 1", "sobran 2": el verbo concuerda con la cifra. */
+export function saldoDelParte(faltan: boolean, cuantas: number): string {
+  const verbo = faltan ? "falta" : "sobra";
+  return `${cuantas === 1 ? verbo : `${verbo}n`} ${fmt(cuantas)}`;
+}
+
 export function AulasPartesQueNoCuadran({ filas }: {
   /** Los partes YA ordenados por `parteDeCampo()`: los que no cuadran, primero. */
   filas: ReadonlyArray<MonitoreoRow>;
@@ -79,7 +85,7 @@ export function AulasPartesQueNoCuadran({ filas }: {
             <span className={`aulas-descuadre-saldo${faltan ? " es-falta" : " es-sobra"}`}>
               {diferencia == null
                 ? "sin comprobar"
-                : `${faltan ? "faltan" : "sobran"} ${fmt(Math.abs(diferencia))}`}
+                : saldoDelParte(faltan, Math.abs(diferencia))}
             </span>
           </article>
         );

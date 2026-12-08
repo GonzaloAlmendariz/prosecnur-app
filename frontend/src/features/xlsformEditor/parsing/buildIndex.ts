@@ -72,7 +72,7 @@ export function extractChoiceItems(
       listName: row[listCol] ?? "",
       name: nameCol >= 0 ? (row[nameCol] ?? "") : "",
       // `label` primero; si está vacía, el primer idioma con texto (español antes que el resto),
-      // igual que las preguntas. Sin esto, un formulario sólo con label::English leía códigos.
+      // igual que las preguntas. Sin esto, un formulario solo con label::English leía códigos.
       label: labelCols.map((c) => row[c] ?? "").find((v) => v.trim() !== "") ?? "",
     }))
     .filter((row) => row.listName === listName)

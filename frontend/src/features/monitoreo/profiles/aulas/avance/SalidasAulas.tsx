@@ -63,10 +63,10 @@ const ICONOS: Record<Salida["clave"], typeof FileText> = {
 
 /** A quién llega cada salida de cursos-horario. */
 const BAJADAS: Record<Salida["clave"], string> = {
-  libro: "lo que recibe el equipo",
-  pdf: "lo que recibe el cliente",
-  cliente: "lo que recibe el cliente",
-  excel: "lo que recibe el equipo",
+  libro: "Destino: equipo",
+  pdf: "Destino: cliente",
+  cliente: "Destino: cliente",
+  excel: "Destino: equipo",
 };
 
 /** El motor de reserva mientras la página no pasa el suyo: sin corte, ninguna acción se habilita. */
@@ -265,11 +265,11 @@ function QueTocaPublicarEnElLibro({ queToca }: { queToca: QueTocaPublicar }) {
   return (
     <section
       className="aulas-sl-que-toca"
-      aria-label="Qué toca Publicar en el libro"
+      aria-label="Publicación en el libro"
       data-qa-geometry-group="aulas-salidas-que-toca"
       data-qa-geometry-contract="intrinsic"
     >
-      <h4 className="aulas-sl-que-toca-titulo">Qué toca Publicar en el libro</h4>
+      <h4 className="aulas-sl-que-toca-titulo">Publicación en el libro</h4>
       {queToca.tipo === "hojas" ? <p className="aulas-sl-nota">{queToca.sub}</p> : null}
       <ListaDeHojas queToca={queToca} />
     </section>

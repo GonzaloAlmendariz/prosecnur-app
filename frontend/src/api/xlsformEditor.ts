@@ -9,6 +9,8 @@ import { normalizeShareArray } from "./graficos";
 import { normalizeCargaReviewOpcionesSinLeer, type CargaReviewOpcionesSinLeer } from "./cargaReviewOpcionesSinLeer";
 export type { CargaReviewOpcionSinLeer, CargaReviewOpcionesSinLeer } from "./cargaReviewOpcionesSinLeer";
 import { normalizeDatoPersonal, type DatoPersonal } from "./reconciliacionDatoPersonal";
+import { normalizeCargaReviewPropias, type CargaReviewPropias } from "./cargaReviewPropias";
+export type { CargaReviewPropia, CargaReviewPropias } from "./cargaReviewPropias";
 export type { DatoPersonal } from "./reconciliacionDatoPersonal";
 import { type DeclaracionLogicaExterna, normalizeLogicaExternaSource } from "./xlsformLogicaExterna";
 import type { MonitoreoKoboAssetItem, MonitoreoProcessingHandoffPromoteResult } from "./monitoreo";
@@ -2345,7 +2347,13 @@ export type CargaReviewPayload = {
   base_nombre: string | null;
   compatibility: CargaReviewCompatibility;
   choice_mapping: CargaReviewChoiceMapping;
+  /** Reconciliación legada: la lee el diálogo de variables extra; Revisión ya no la cuenta. */
   reconciliation: CargaReviewReconciliation;
+  /**
+   * Columnas fuera del formulario por su declaración (ADR 0106), lo mismo que
+   * Carga › Variables. `null` si el motor no pudo leerlas.
+   */
+  propias: CargaReviewPropias | null;
   procedencia: CargaReviewProcedencia | null;
   orden_editor: CargaReviewOrdenEditor | null;
   fuentes: CargaReviewFuentes | null;
@@ -2583,14 +2591,15 @@ function normalizeCargaReviewPayload(raw: unknown): CargaReviewPayload {
     compatibility,
     choice_mapping: choiceMapping,
     reconciliation,
+    propias: normalizeCargaReviewPropias(root.propias),
     procedencia: normalizeCargaReviewProcedencia(root.procedencia),
     orden_editor: normalizeCargaReviewOrdenEditor(root.orden_editor),
     fuentes: normalizeCargaReviewFuentes(root.fuentes),
     opciones_sin_leer: normalizeCargaReviewOpcionesSinLeer(root.opciones_sin_leer),
+    // Las columnas fuera del formulario no impiden seguir (decisión de Gonzalo del 2026-12-08).
     ready: reviewBoolean(root.ready)
       && !incompatible
-      && !choiceMapping.pending
-      && reconciliation.n_pendientes === 0,
+      && !choiceMapping.pending,
   };
 }
 

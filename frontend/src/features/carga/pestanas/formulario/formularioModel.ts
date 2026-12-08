@@ -81,9 +81,10 @@ export function rotuloDeSeccion(s: Seccion): string {
 }
 
 /** El título del inspector: "p9, Ocupación principal", o solo el código si la etiqueta no dice más. */
+/** El título de la ficha: la pregunta como la lee el encuestado; el código va en su fila (P22: "sexo, Sexo"). */
 export function tituloDePregunta(p: Pregunta): string {
   const etiqueta = (p.label || "").trim();
-  return etiqueta && etiqueta !== p.name ? `${p.name}, ${etiqueta}` : p.name;
+  return etiqueta || p.name;
 }
 
 export function buscar(preguntas: readonly Pregunta[], texto: string): Pregunta[] {

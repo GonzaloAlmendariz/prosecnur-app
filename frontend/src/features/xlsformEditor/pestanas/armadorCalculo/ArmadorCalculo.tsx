@@ -164,7 +164,7 @@ export function ArmadorCalculo({ scope, nombre, inicial, vueltaPropia = null, on
       {intencion ? (
         <div className="xfa-codigo">
           <span className="xfa-codigo__rot">Expresión en XLSForm</span>
-          <pre>{formula ?? "…"}</pre>
+          <pre>{formula ?? "Falta completar el cálculo"}</pre>
         </div>
       ) : null}
       {intencion && falta.length ? (
@@ -329,7 +329,7 @@ function FraseSortear({ i, onCambio }: { i: Extract<Intencion, { tipo: "sortear"
   const valor = (k: number, c: Partial<{ valor: string; peso: string }>) => onCambio({ ...i, valores: i.valores.map((x, j) => (j === k ? { ...x, ...c } : x)) });
   return (
     <>
-      <p className="xfa-bloque__sub">Un sorteo por entrevista. Sin pesos, equiprobable; los pesos van en porcentaje.</p>
+      <p className="xfa-bloque__sub">Una selección aleatoria por entrevista. Sin pesos, todos los valores tienen la misma probabilidad; los pesos van en porcentaje.</p>
       {i.valores.map((v, k) => (
         <div key={k} className="xfc-linea">
           <span className="xfc-linea__n">{k + 1}.</span>

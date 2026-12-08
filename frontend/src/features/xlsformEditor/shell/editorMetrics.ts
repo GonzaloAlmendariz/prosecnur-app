@@ -2,7 +2,7 @@
 // shell/editorMetrics.ts — el único conteo del editor (U8)
 // =============================================================================
 // Una definición para todo el producto:
-//   · «preguntas» = preguntas de la encuesta SurveyMonkey (sólo en el import);
+//   · «preguntas» = preguntas de la encuesta SurveyMonkey (solo en el import);
 //   · «campos»    = variables del formulario que reciben respuesta: toda fila
 //     con nombre que no es estructura (grupo/repetición) ni nota, sin contar el
 //     «Otro (especifique)» `<x>_other` cuando su pregunta madre existe (viaja

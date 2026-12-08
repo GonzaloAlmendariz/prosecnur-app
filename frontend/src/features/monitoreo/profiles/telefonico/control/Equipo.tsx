@@ -369,7 +369,8 @@ export function Equipo({
         {hayRotulo ? <header className="mon-ctl-panel-cabecera mon-tel-cabecera-rotulo"><RotuloDePestana /></header> : null}
         <header className="mon-ctl-panel-cabecera">
           <b>{panel.abierto ? "Estados por operador" : "Carga por operador"}</b>
-          <span>{equipo.etiqueta}</span>
+          {/* «operadores», como la columna, la ficha y el chip de la cabecera: la misma gente no cambia de nombre en la tarjeta. */}
+          <span>{equipo.etiqueta.replace(/\bresponsables?\b/, equipo.personas === 1 ? "operador" : "operadores")}</span>
           <div className="mon-tel-subvistas mon-equipo-vistas" role="group" aria-label="Vista del equipo">
             <button type="button" className={`mon-tel-subvista${panel.abierto ? "" : " is-active"}`} aria-pressed={!panel.abierto} onClick={panel.cerrar}>Carga</button>
             <button type="button" className={`mon-tel-subvista${panel.abierto ? " is-active" : ""}`} aria-pressed={panel.abierto} onClick={panel.abrir}>Estados por operador</button>

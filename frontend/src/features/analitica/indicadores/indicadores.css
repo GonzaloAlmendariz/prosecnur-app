@@ -655,6 +655,13 @@
   margin: var(--pulso-space-4);
 }
 
+/* P13 (2026-12-08): en Análisis los vacíos de la lista y de la configuración tocaban el borde del panel; llevan el mismo
+   aire que el del resultado (.ind-ficha). */
+.pulso-panel-de-mesa--analisis-lista .pulso-panel-de-mesa-cuerpo > .pulso-estado-vacio,
+.pulso-panel-de-mesa--analisis-configuracion .pulso-panel-de-mesa-cuerpo > .pulso-estado-vacio {
+  margin: var(--pulso-space-5);
+}
+
 /* ---------- Vistas sin construir ---------- */
 
 .ind-vista-unica {

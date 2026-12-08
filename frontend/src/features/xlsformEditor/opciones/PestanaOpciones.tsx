@@ -6,7 +6,7 @@
 
 import { stripMarkdown } from "../helpers/markdown";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Library, ListChecks, Plus } from "../../../vendor/lucide-react";
+import { Library, List, ListChecks, Plus } from "../../../vendor/lucide-react";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import type { BuilderStructure, CatalogSummary } from "../types";
 import { PanelCard, QuestionToken } from "../kit";
@@ -52,7 +52,11 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
   const repetidas = control.analisis.grupos;
   // Los usos salen de la estructura, no de `usageByCatalog`: así la lista y «Dónde se usa» dicen lo mismo.
   const usosLista = useMemo(() => usosPorLista(p.structure, p.catalogs), [p.structure, p.catalogs]);
-  const grupos = useMemo(() => gruposDeListas(p.catalogs, usosLista, repetidas, p.structure),
+  // Una lista no tiene tipo de pregunta: lleva un ícono de lista, no el de selección única o múltiple de su primer uso
+  // (hallazgo 36, 2026-12-08).
+  const grupos = useMemo(
+    () => gruposDeListas(p.catalogs, usosLista, repetidas, p.structure)
+      .map((g) => ({ ...g, items: g.items.map((it) => ({ ...it, icono: <List size={13} aria-hidden="true" /> })) })),
     [p.catalogs, usosLista, repetidas, p.structure]);
   // Sin `foco` (o con uno que ya no existe), la primera lista según el orden de los grupos.
   const primera = grupos.flatMap((g) => g.items)[0]?.key ?? null;

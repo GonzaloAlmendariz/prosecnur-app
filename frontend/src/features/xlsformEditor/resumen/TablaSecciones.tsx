@@ -21,6 +21,7 @@ import {
   type ColumnaOrden,
   type FilaSeccion,
   type Orden,
+  ROTULO_CONDICION_PROPIA,
 } from "./modeloResumen";
 import { formatoDecimal } from "../../../lib/formatoNumero";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -30,7 +31,7 @@ import { useAltoDeCabecera } from "../../procesamiento/useAltoDeCabecera";
 const COLUMNAS: readonly { columna: ColumnaOrden; rotulo: string; clase: string; ayuda?: string }[] = [
   { columna: "preguntas", rotulo: "Preguntas", clase: "is-num is-col-preguntas" },
   { columna: "obligatorias", rotulo: "Obligatorias", clase: "is-num is-col-obligatorias" },
-  { columna: "conCondiciones", rotulo: "Con condición", clase: "is-num is-col-condicion" },
+  { columna: "conCondiciones", rotulo: ROTULO_CONDICION_PROPIA, clase: "is-num is-col-condicion", ayuda: "Preguntas con condición escrita en ellas, sin contar la condición de la sección" },
   { columna: "segundos", rotulo: "Minutos", clase: "is-num is-col-minutos", ayuda: `Duración estimada: ${CRITERIO_DURACION}` },
 ];
 
@@ -58,7 +59,7 @@ function PreguntasDesplegadas({ preguntas, onEditar }: {
   onEditar: (name: string) => void;
 }) {
   if (preguntas.length === 0) {
-    return <p className="pulso-xf-ficha-nota">Esta sección no tiene preguntas propias: sólo notas, cálculos o subsecciones.</p>;
+    return <p className="pulso-xf-ficha-nota">Esta sección no tiene preguntas propias: solo notas, cálculos o subsecciones.</p>;
   }
   return (
     <ol className="pulso-xf-res-preguntas">
@@ -152,7 +153,7 @@ export function TablaSecciones({ filas, kindDe, abierta, onAlternar, resaltada, 
                         <Sello baseType={kindDe(f.id) === "repeat" ? "begin_repeat" : "begin_group"} size={16} />
                         <span className="pulso-xf-res-seccion-texto">
                           <span title={f.rotulo} className={tituloTecnico(f.rotulo, f.name) ? "is-tecnico" : undefined}>{f.rotulo}</span>
-                          <small>{f.tipoPredominante ?? "Sin preguntas"}</small>
+                          <small>{f.tipoPredominante ? `Tipo predominante: ${f.tipoPredominante}` : "Sin preguntas"}</small>
                         </span>
                         {f.pesada && <span className="pulso-xf-res-pesada">Pesada</span>}
                       </button>
