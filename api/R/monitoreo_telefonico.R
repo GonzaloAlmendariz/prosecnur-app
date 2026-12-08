@@ -1290,7 +1290,9 @@
     .monitoreo_report_block("avance_efectivo_variable_dia", "Avance efectivo por variable y día", quota_day, "Efectivas por variable de cuota y fecha: de la plataforma si trae respuestas; si no, \"Completa\" de la hoja con su fecha."),
     .monitoreo_report_block("control_tiempo_kobo", "Control de tiempos de la plataforma", utils::head(duration_control, 500L), "Efectivas de la plataforma que pasan el filtro y no son pruebas, clasificadas por duración."),
     .monitoreo_report_block("produccion_dia", "Producción por día", by_day),
-    .monitoreo_report_block("avance_efectivo_dia", "Avance efectivo por día", efectivo_dia, nota_fuera_de_la_base),
+    # `suma_fuera` dice si `Efectivas` ya incluye la columna `Fuera de la base` (el PDF la resta solo entonces).
+    c(.monitoreo_report_block("avance_efectivo_dia", "Avance efectivo por día", efectivo_dia, nota_fuera_de_la_base),
+      list(suma_fuera = isTRUE(suma_fuera))),
     .monitoreo_report_block("avisos_numerador", "Avisos del numerador", avisos_numerador, "Lo que el conteo de efectivas no suma o asigna, con su causa."),
     # Se publica en cualquier familia, no solo en el telefónico puro. `status_day`
     # ya se calcula arriba pase lo que pase, así que publicarlo no cuesta nada;
