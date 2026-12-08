@@ -90,8 +90,8 @@ describe("Formulario", () => {
     expect(rotuloDeSeccion(seccion("solo", { label: "${sede_ppl}" }))).toBe("solo");
   });
 
-  it("el título del inspector no repite el código cuando la etiqueta es el código", () => {
-    expect(tituloDePregunta(q("p9", { label: "Ocupación" }))).toBe("p9, Ocupación");
+  it("el título del inspector es la etiqueta; el código va en su fila (P22)", () => {
+    expect(tituloDePregunta(q("p9", { label: "Ocupación" }))).toBe("Ocupación");
     expect(tituloDePregunta(q("start", { label: "start" }))).toBe("start");
     expect(tituloDePregunta(q("end", { label: "" }))).toBe("end");
   });

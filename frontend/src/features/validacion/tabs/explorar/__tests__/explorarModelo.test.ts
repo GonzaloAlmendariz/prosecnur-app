@@ -9,6 +9,7 @@ import {
   fmtDecimal,
   fmtN,
   fraseBase,
+  fraseBaseDelPorcentaje,
   fraseCruceBase,
   lecturaInicial,
   modeloCalor,
@@ -81,6 +82,25 @@ describe("base en una frase (E4)", () => {
     const base = resolverBase({ ...UNI, kpis: [] }, null, null);
     expect(base.responden).toBeNull();
     expect(fraseBase(base).resto).toBe(" con el filtro activo.");
+  });
+});
+
+describe("base del porcentaje bajo el gráfico", () => {
+  it("nombra a quienes responden, que es la base de los porcentajes, y de cuántos casos salen", () => {
+    const sinFiltro = { nCasos: 172, nTotal: 172, filtrado: false, responden: 171, sinRespuesta: 1 };
+    expect(fraseBaseDelPorcentaje(sinFiltro)).toEqual({ destacado: "171 responden", resto: ", de 172 casos." });
+  });
+
+  it("con filtro dice de cuántos casos filtrados salen", () => {
+    const base = resolverBase(UNI, DIST, FICHA);
+    expect(fraseBaseDelPorcentaje(base)).toEqual({
+      destacado: "604 responden",
+      resto: ", de 642 de 1,283 casos con el filtro activo.",
+    });
+  });
+
+  it("concuerda con uno", () => {
+    expect(fraseBaseDelPorcentaje({ nCasos: 3, nTotal: 3, filtrado: false, responden: 1, sinRespuesta: 2 }).destacado).toBe("1 responde");
   });
 });
 

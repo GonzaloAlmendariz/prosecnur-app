@@ -1554,6 +1554,8 @@ button.pulso-hz-sentido:hover {
 
 .pulso-hz-motivo {
   inline-size: 100%;
+  /* P16 (2026-12-08): el alto fijo de .pulso-input (36 px) anulaba field-sizing y el motivo se cortaba en la 2.ª línea. */
+  block-size: auto;
   min-block-size: 36px;
   max-block-size: calc(5 * 1.45em + 18px);
   box-sizing: border-box;

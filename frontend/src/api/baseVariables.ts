@@ -177,7 +177,7 @@ function normalizarCalculadas(raw: unknown): VariableCalculada[] {
     });
 }
 
-function normalizarColumna(raw: Record<string, unknown>): ColumnaPropia | null {
+export function normalizarColumna(raw: Record<string, unknown>): ColumnaPropia | null {
   const name = texto(raw.name);
   if (!name) return null;
   return {

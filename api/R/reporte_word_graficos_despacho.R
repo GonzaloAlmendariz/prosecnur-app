@@ -21,7 +21,8 @@
   pie = function(e) .word_g_pie(e),
   heatmap_dim = function(e) .word_g_heat(e),
   radar = function(e) .word_g_radar(e),
-  mapa = function(e) .word_g_mapa(e)
+  mapa = function(e) .word_g_mapa(e),
+  fortalezas = function(e) .word_g_fortalezas(e)
 )
 
 #' Categórica del Word: el ranking de `graficar_lollipop()` como lollipop; si no, dicotomía o barras, la misma regla que la lámina

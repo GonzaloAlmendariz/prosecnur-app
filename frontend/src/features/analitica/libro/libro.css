@@ -88,7 +88,8 @@
 }
 
 .libro-tabla {
-  --libro-columnas: minmax(120px, 176px) minmax(0, 1.4fr) 92px minmax(0, 1fr) 76px;
+  /* P24 (2026-12-08): la variable cedía 176 px a un código corto y dejaba los códigos en 78 px, partidos en cuatro líneas. */
+  --libro-columnas: minmax(96px, 132px) minmax(0, 1.2fr) 84px minmax(0, 1.3fr) 64px;
   overflow: hidden;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius);

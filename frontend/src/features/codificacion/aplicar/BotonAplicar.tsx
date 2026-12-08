@@ -5,7 +5,8 @@ import { Play } from "../../../vendor/lucide-react";
 import { aplicarCodificacion, selectAplicarEntrada, useAplicarAvisosStore } from "../aplicarAvisosStore";
 
 /** "Aplicar 3 preguntas": lo que hace el botón y sobre cuántas, como en el prototipo. */
-export function rotuloDeAplicar(nPreguntas: number): string {
+export function rotuloDeAplicar(nPreguntas: number, aplicadaAntes = false): string {
+  if (aplicadaAntes) return "Volver a aplicar";
   if (nPreguntas <= 0) return "Aplicar";
   return nPreguntas === 1 ? "Aplicar 1 pregunta" : `Aplicar ${formatoConteo(nPreguntas)} preguntas`;
 }
@@ -16,10 +17,12 @@ export function rotuloDeAplicar(nPreguntas: number): string {
  * del panel, que toma el foco al pulsar (`onPulsado`). Con la base marcada "ya viene codificada" no hay
  * botón: el pie dice por qué.
  */
-export function BotonAplicar({ clave, nPreguntas, yaCodificada, onPulsado }: {
+export function BotonAplicar({ clave, nPreguntas, yaCodificada, aplicadaAntes = false, onPulsado }: {
   clave: string;
   nPreguntas: number;
   yaCodificada: boolean;
+  /** La base ya está codificada por una aplicación anterior: el botón vuelve a aplicar. */
+  aplicadaAntes?: boolean;
   onPulsado: () => void;
 }) {
   const { aplicando, jobId } = useAplicarAvisosStore(selectAplicarEntrada(clave));
@@ -33,7 +36,7 @@ export function BotonAplicar({ clave, nPreguntas, yaCodificada, onPulsado }: {
         : "";
   return (
     <PulsoButton
-      variant="primary"
+      variant={aplicadaAntes ? "secondary" : "primary"}
       size="sm"
       onClick={() => {
         onPulsado();
@@ -44,7 +47,7 @@ export function BotonAplicar({ clave, nPreguntas, yaCodificada, onPulsado }: {
       title={motivo || undefined}
       data-testid="codificacion-adaptar-boton"
     >
-      <Play size={14} aria-hidden="true" /> {rotuloDeAplicar(nPreguntas)}
+      <Play size={14} aria-hidden="true" /> {rotuloDeAplicar(nPreguntas, aplicadaAntes)}
     </PulsoButton>
   );
 }

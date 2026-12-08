@@ -3,7 +3,7 @@ import { Pin } from "lucide-react";
 import { Alert } from "../../components/Alert";
 import { PulsoButton } from "../../components/PulsoButton";
 import type { EstadoBaseRef } from "./baseDeReferencia";
-import { rotuloBase } from "./baseDeReferencia";
+import { nombreVisibleDeFuente, rotuloBase } from "./baseDeReferencia";
 import "./pastillaBaseRef.css";
 
 type PastillaProps = {
@@ -23,7 +23,7 @@ export function PastillaBaseRef({ estado, ocultarNeutra = false }: PastillaProps
       );
     case "en-otra-base":
       return (
-        <span className="pulso-gv2-variable-trigger-source pulso-base-ref-pastilla is-otra-base" data-base-ref="otra" title={`Está en la base "${estado.base}".`}>
+        <span className="pulso-gv2-variable-trigger-source pulso-base-ref-pastilla is-otra-base" data-base-ref="otra" title={`Está en la base "${nombreVisibleDeFuente(estado.base)}".`}>
           En otra base
         </span>
       );
@@ -62,16 +62,16 @@ export function FijarEnOtraBase({ estado, baseActiva, onFijar }: FijarProps) {
           {estado.otras.map((base) => (
             <PulsoButton key={base} variant="secondary" size="sm" onClick={() => onFijar(base)}>
               <Pin size={12} aria-hidden="true" />
-              Fijar en {base}
+              Fijar en {nombreVisibleDeFuente(base)}
             </PulsoButton>
           ))}
           </>
         }
       >
         <span className="pulso-base-ref-texto">
-          {baseActiva ? `No está en la base "${baseActiva}". ` : ""}
-          Está en {estado.otras.length > 1 ? "las bases " : "la base "}
-          {estado.otras.map((b) => `"${b}"`).join(" y ")}.
+          {baseActiva ? `No está en "${nombreVisibleDeFuente(baseActiva)}". ` : ""}
+          Está en{" "}
+          {estado.otras.map((b) => `"${nombreVisibleDeFuente(b)}"`).join(" y ")}.
         </span>
       </Alert>
     </div>

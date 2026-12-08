@@ -1,4 +1,4 @@
-// Columna central de Cruces, "Así sale en el archivo": la tabla cruzada de la
+// Columna central de Cruces, "Vista previa del archivo": la tabla cruzada de la
 // pregunta elegida tal como la devuelve la vista previa del motor, con todas
 // las variables de cruce lado a lado como en el archivo. Cada estado ocupa el
 // mismo contenedor: leyendo (con su marca de readiness en falso), lectura
@@ -87,7 +87,7 @@ export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etique
   // El pie: los avisos con su causa y, con varias bases, de cuál es la vista previa.
   const lineas = useMemo<LineaDelPie[]>(() => {
     if (!preview || fallo) return [];
-    const avisos = avisosDeCruces(preview, etiquetaDe).map((a) => ({ clave: a.clave, alerta: true, texto: a.texto }));
+    const avisos = avisosDeCruces(preview, etiquetaDe).map((a) => ({ clave: a.clave, alerta: !a.informativo, texto: a.texto }));
     const bases = !vista.releyendo && preview.base.n_bases > 1
       ? [{
         clave: "bases",
@@ -102,7 +102,7 @@ export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etique
   return (
     <PanelDeZona
       zona="tabla"
-      titulo="Así sale en el archivo"
+      titulo="Vista previa del archivo"
       icono={<Table2 size={16} aria-hidden="true" />}
       ocupado={vista.releyendo}
       acciones={(

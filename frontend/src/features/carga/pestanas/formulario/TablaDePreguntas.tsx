@@ -45,18 +45,18 @@ export function TablaDePreguntas({
   onElegir: (nombre: string) => void;
 }) {
   const columnas: PulsoTableColumna<Pregunta>[] = [
-    { id: "codigo", encabezado: "Código", ancho: 148, valor: (p) => p.name, celda: (p) => <code className="pulso-formulario-codigo">{p.name}</code> },
-    { id: "pregunta", encabezado: "Pregunta", ancho: 196, valor: (p) => p.label, celda: (p) => <b className="pulso-formulario-etiqueta">{p.label || p.name}</b> },
+    { id: "codigo", encabezado: "Código", ancho: 124, valor: (p) => p.name, celda: (p) => <code className="pulso-formulario-codigo">{p.name}</code> },
+    { id: "pregunta", encabezado: "Pregunta", ancho: 180, valor: (p) => p.label, celda: (p) => <b className="pulso-formulario-etiqueta">{p.label || p.name}</b> },
     {
       id: "tipo",
       encabezado: "Tipo",
-      ancho: 124,
+      ancho: 136,
       valor: (p) => (esCalculada(p) ? "Calculada" : typeLabel(p.tipo)),
       celda: (p) => (
         <span className="pulso-formulario-tipo" data-tono={tonoDeTipo(p)}>{esCalculada(p) ? "Calculada" : typeLabel(p.tipo)}</span>
       ),
     },
-    { id: "aparece", encabezado: "Aparece", ancho: 92, valor: (p) => apareceDePregunta(p, todas), celda: (p) => <span className="pulso-formulario-aparece">{apareceDePregunta(p, todas)}</span> },
+    { id: "aparece", encabezado: "Aparece", ancho: 84, valor: (p) => apareceDePregunta(p, todas), celda: (p) => <span className="pulso-formulario-aparece">{apareceDePregunta(p, todas)}</span> },
     {
       id: "obligatoria",
       encabezado: "Obligatoria",

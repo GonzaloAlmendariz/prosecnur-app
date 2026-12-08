@@ -5717,7 +5717,7 @@ a { color: var(--pulso-primary); }
   min-height: var(--pulso-operational-min-list);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto; /* P15: como Validación; "stable" dejaba 15 px de más a la derecha */
   padding: 14px;
 }
 
@@ -22348,7 +22348,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 }
 
 .pulso-codificacion-panel-body {
-  padding: 16px;
+  padding: 14px;
 }
 
 .pulso-codificacion-organizar-toolbar {
