@@ -261,7 +261,8 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       data-qa-geometry-group={`material-campo/aulas/${direction.seccion}/${direction.pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
-      {direction.seccion === "material" && direction.pestana === "editor" ? null : (
+      {/* Material (catálogo y editor) es mesa a todo el alto: su propio encabezado nombra lo que se ve. */}
+      {direction.seccion === "material" ? null : (
         <CabeceraDeMaterial modo="aulas" seccion={direction.seccion} pestana={direction.pestana} />
       )}
       {loading && !state ? (

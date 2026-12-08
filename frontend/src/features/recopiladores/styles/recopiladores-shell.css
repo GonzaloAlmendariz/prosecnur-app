@@ -257,3 +257,15 @@
 .rec-cabecera-pestana {
   margin-bottom: var(--pulso-space-3);
 }
+
+/* Las mesas de alto fijo (origen, correo, editor, catálogo) declaran una sola fila `minmax(0, 1fr)` en su panel de
+   pestaña. Con la cabecera delante, esa fila se la llevaba la cabecera y la mesa caía en una fila implícita que se
+   dibujaba encima. La cabecera toma su alto y la mesa el resto. */
+.rec-tab-panel:has(> .rec-cabecera-pestana):is(
+    :has(> .rec-origen-contenedor),
+    :has(> .rec-mail-contenedor),
+    :has(> .rec-ed-contenedor),
+    :has(> .rec-cat-contenedor)
+  ) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
