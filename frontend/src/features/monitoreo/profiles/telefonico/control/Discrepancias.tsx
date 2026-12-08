@@ -1,3 +1,4 @@
+import { formatDate } from "../formato";
 import { useMemo, useState } from "react";
 import { Check, Clipboard, Download, GitCompareArrows, Loader2, Save } from "../../../../../vendor/lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
@@ -39,9 +40,7 @@ function n(valor: number) {
 }
 
 function fechaHora(iso: string) {
-  if (!iso) return "";
-  const fecha = new Date(iso);
-  return Number.isNaN(fecha.getTime()) ? iso : fecha.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return iso ? formatDate(iso) : "";
 }
 
 /**
@@ -108,14 +107,14 @@ export function Discrepancias({
   return (
     <div className="mon-dsc" data-qa-geometry-group="telefonico-control-discrepancias" data-qa-geometry-contract="intrinsic">
       <div className="mon-dsc-izquierda">
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Cómo no coinciden">
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Tipos de discrepancia">
           {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
           {hayRotulo ? <header className="mon-tel-rotulo-de-tarjeta"><RotuloDePestana /></header> : null}
           <span
             className="mon-ctl-antetitulo"
             title='Mientras no se decide, la efectiva de la plataforma cuenta en el avance. "Efectivo" sin envío se sigue en Avisos.'
           >
-            Cómo no coinciden
+            Tipos de discrepancia
           </span>
           <dl className="mon-dsc-cifras">
             <div><dt>Efectiva en la plataforma, sin efectiva en la hoja</dt><dd className="is-num">{n(resumen.koboSinHoja)}</dd></div>
@@ -345,7 +344,7 @@ function FichaDeDiscrepancia({
           </>
         ) : caso.sentido === "hoja_sin_kobo" ? (
           <NotaDelModo tono="aviso">
-            <span title="El caso sigue en Avisos hasta que llegue su envío o se corrija la hoja">Sin envío que decidir</span>
+            <span title="El caso sigue en Avisos hasta que llegue su envío o se corrija la hoja">Sin envío en la plataforma: se sigue en Avisos</span>
           </NotaDelModo>
         ) : (
           <NotaDelModo tono="neutro"><span title="Actualiza para decidir">El corte no trae su envío de la plataforma</span></NotaDelModo>

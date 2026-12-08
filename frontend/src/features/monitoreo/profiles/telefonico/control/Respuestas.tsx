@@ -113,8 +113,8 @@ export function Respuestas({
             ))}
           </div>
         </section>
-        <section className="mon-ctl-panel mon-respuestas-reglas" aria-label="Qué cuenta">
-          <header className="mon-ctl-panel-cabecera"><b>Qué cuenta</b></header>
+        <section className="mon-ctl-panel mon-respuestas-reglas" aria-label="Criterio de efectiva">
+          <header className="mon-ctl-panel-cabecera"><b>Criterio de efectiva</b></header>
           <ul>
             {reglas.map((regla) => (
               <li key={regla.texto}>
@@ -192,7 +192,7 @@ export function Respuestas({
           </table>
           {!visibles.length ? <EstadoVacio icono={<Search size={15} />} titulo="Ninguna efectiva cumple el filtro." /> : null}
         </div>
-        {/* Que marcar no excluye ya lo dice «Qué cuenta» (Aviso, no excluye): el pie sólo cuenta. */}
+        {/* Que marcar no excluye ya lo dice «Criterio de efectiva» (Aviso, no excluye): el pie sólo cuenta. */}
         <footer className="mon-respuestas-pie">
           {n(visibles.length)} de {n(modelo.envios.length)} envíos válidos
           {marcados.marcados.length ? `; ${n(marcados.marcados.length)} ${marcados.marcados.length === 1 ? "marcado" : "marcados"} para supervisar` : ""}

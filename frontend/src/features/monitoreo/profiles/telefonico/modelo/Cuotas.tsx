@@ -324,7 +324,8 @@ export function Cuotas({
                         )}
                       </td>
                       <td className={`is-num mon-metas-desvio${fila.desvio != null && Math.abs(fila.desvio) >= 5 ? " is-aviso" : ""}`}>
-                        {fila.desvio == null ? "—" : fila.desvio > 0 ? `+${n(fila.desvio)}` : n(fila.desvio)}
+                        {/* Signo menos tipográfico, del ancho del más: con el guion la columna se desalineaba («-4» frente a «+3»). */}
+                        {fila.desvio == null ? "—" : fila.desvio > 0 ? `+${n(fila.desvio)}` : fila.desvio < 0 ? `\u2212${n(Math.abs(fila.desvio))}` : "0"}
                       </td>
                       <td>
                         <GlidingRadioGroup
@@ -394,8 +395,8 @@ export function Cuotas({
           </ul>
         </section>
 
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Qué cuenta para la meta">
-          <header className="mon-ctl-panel-cabecera"><b>Qué cuenta para la meta</b></header>
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Criterio de efectiva">
+          <header className="mon-ctl-panel-cabecera"><b>Criterio de efectiva</b></header>
           <p>{filtro ? `Efectivas de la plataforma con ${filtro}, una por código` : "Efectivas de la plataforma, una por código"}</p>
           {filtro ? null : <p>Filtro de efectiva sin declarar</p>}
           <p title="No hay metas por enumerador">{enMetaUnica ? "Una meta para todo el listado" : `Metas por ${nombreDeCategoria}`}</p>
@@ -406,7 +407,7 @@ export function Cuotas({
           <dl>
             <div><dt>Ventana de campo</dt><dd>{calendario.ventana}</dd></div>
             <div><dt>Reporte de avance</dt><dd>{calendario.reporte}</dd></div>
-            <div><dt>Fases del campo</dt><dd>{calendario.fases ? `${n(calendario.fases)} declaradas` : "Sin fases declaradas"}</dd></div>
+            <div><dt>Fases del campo</dt><dd>{calendario.fases ? `${n(calendario.fases)} ${calendario.fases === 1 ? "declarada" : "declaradas"}` : "Sin fases declaradas"}</dd></div>
           </dl>
           {calendario.dias.length ? (
             <>

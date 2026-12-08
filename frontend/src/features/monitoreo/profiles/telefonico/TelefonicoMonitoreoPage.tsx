@@ -17086,15 +17086,15 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
   // Identidad estable por state (unidad 2.3): sin el memo, cada render de la
   // raíz repartía un objeto nuevo e incapacitaba la memoización aguas abajo.
   const reports = useMemo(() => reportsFromState(state), [state]);
-  const phoneConsultaCaveatCount = isPhone ? telefonicoConsultaCaveatCount(reports) : 0;
+  const phoneConsultaCaveatCount = isPhone ? telefonicoConsultaCaveatCount(reports) : 0, salvedadesSinLeer = reports?.internal_queries == null; // Sin consultas leídas, Salvedades no se descarta: el enlace `panel=salvedades` caía en Efectivas antes de que llegara el corte.
 
   useEffect(() => {
     const phoneHiddenConsultaTab = activeConsultaTab === "base" ||
-      (activeConsultaTab === "subsanacion" && phoneConsultaCaveatCount === 0);
+      (activeConsultaTab === "subsanacion" && phoneConsultaCaveatCount === 0 && !salvedadesSinLeer);
     if (isPhone && seccionActiva === "consultas" && phoneHiddenConsultaTab) {
       setActiveConsultaTab("plataforma");
     }
-  }, [activeConsultaTab, seccionActiva, isPhone, phoneConsultaCaveatCount]);
+  }, [activeConsultaTab, seccionActiva, isPhone, phoneConsultaCaveatCount, salvedadesSinLeer]);
   useEffect(() => {
     if (isPhone && seccionActiva === "modelo" && activeModelTab === "resumen") {
       setActiveModelTab("estructura");
@@ -17378,7 +17378,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
       view === "consultas" &&
       ACREDITACION_CONSULTA_TABS.some((item) => item.key === tab) &&
       (!isPhone || tab !== "base") &&
-      (!isPhone || tab !== "subsanacion" || phoneConsultaCaveatCount > 0)
+      (!isPhone || tab !== "subsanacion" || phoneConsultaCaveatCount > 0 || salvedadesSinLeer)
     ) {
       setActiveConsultaTab(tab as AcreditacionConsultaTab);
     } else if (view === "telefonico" && ACREDITACION_PHONE_TABS.some((item) => item.key === tab) && (!isPhone || isTelefonicoVisiblePhoneTab(tab))) {
@@ -17386,7 +17386,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
     } else if (view === "avance" && ACREDITACION_ADVANCE_TABS.some((item) => item.key === tab) && (!isPhone || isTelefonicoVisibleAdvanceTab(tab))) {
       setActiveAdvanceTab(tab as AcreditacionAdvanceTab);
     }
-  }, [isPhone, phoneConsultaCaveatCount]);
+  }, [isPhone, phoneConsultaCaveatCount, salvedadesSinLeer]);
   cambiarPestanaRef.current = changeLocalTab;
   const navigateLocalTab = useCallback((view: MonitoreoSeccion, tab: AcreditacionLocalTabKey) => {
     changeLocalTab(view, tab);
