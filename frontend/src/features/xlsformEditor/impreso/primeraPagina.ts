@@ -21,6 +21,8 @@ export type PreguntaDePagina = {
   codigos: string[];
   /** Escala de opinión (acuerdo, satisfacción…): con "Escalas en fila" se dibuja como el PDF, en una fila. */
   escala: boolean;
+  /** El PDF imprime `[variable]` solo cuando el número no sale ya de ella (p1 impresa como 1 no la repite). */
+  conVariable: boolean;
   /** `circulo` para selección única, `cuadro` para múltiple, `linea` para respuesta escrita. */
   marca: "circulo" | "cuadro" | "linea";
   opciones: string[];
@@ -55,6 +57,42 @@ export function esEscala(etiquetas: readonly string[]): boolean {
   const nucleo = labs.filter((l) => !PATRON_ESPECIAL.test(l));
   if (nucleo.length < 3) return false;
   return nucleo.filter((l) => PATRON_ESCALA.test(l)).length / nucleo.length >= 0.6;
+}
+
+/** Lo que decide el motor por pregunta (`.form_pdf_escala_marcar`): "vertical" la deja en lista y "horizontal" la
+ * pone en fila aunque las etiquetas no sean de una escala conocida. */
+export function escalaSegunLayout(layout: string | undefined, etiquetas: readonly string[]): boolean {
+  const l = (layout ?? "").trim().toLowerCase();
+  if (l === "vertical") return false;
+  if (l === "horizontal") return etiquetas.length >= 2 && etiquetas.length <= 11;
+  return esEscala(etiquetas);
+}
+
+/**
+ * Número que el motor deriva del nombre de la variable (`.form_num_derivar` en api/R/reporte_formulario_numeracion.R):
+ * `p1` da "1", `p3_2` da "3.2", `A5b` da "A5b". Vacío si el nombre no sigue el esquema.
+ */
+export function etiquetaDerivada(nombre: string): string {
+  const nm = nombre.trim();
+  if (!nm) return "";
+  let modulo = "";
+  let resto = nm;
+  const familia = /^(pregunta|preg|p|q)[_.-]?(?=[0-9])/i.exec(nm);
+  if (familia) {
+    resto = nm.slice(familia[0].length);
+  } else {
+    const m = /^([A-Za-z]{1,3})[_.-]?(?=[0-9])/.exec(nm);
+    if (m) {
+      modulo = m[1]!;
+      resto = nm.slice(m[0].length);
+    } else if (!/^[0-9]/.test(nm)) {
+      return "";
+    }
+  }
+  const p = /^0*([0-9]+)((?:[_.-][0-9]+)*)(?:[_.-]?([A-Za-z]))?$/.exec(resto);
+  if (!p) return "";
+  const subs = p[2] ? p[2].slice(1).split(/[_.-]/).map((x) => String(Number(x))) : [];
+  return `${modulo}${Number(p[1])}${subs.length ? `.${subs.join(".")}` : ""}${(p[3] ?? "").toLowerCase()}`;
 }
 
 export function tituloDelFormulario(workbook: Pick<XlsformEditorWorkbook, "settings">): string {
@@ -107,7 +145,8 @@ export function primeraPagina(
       opciones: lista.slice(0, TOPE_OPCIONES).map((o) => o.texto),
       codigos: lista.slice(0, TOPE_OPCIONES).map((o) => o.codigo),
       restantes: Math.max(0, lista.length - TOPE_OPCIONES),
-      escala: base === "select_one" && esEscala(lista.map((o) => o.texto)),
+      escala: base === "select_one" && escalaSegunLayout(nodo.paperLayout, lista.map((o) => o.texto)),
+      conVariable: !esNota && etiquetaDerivada(nodo.name) !== (nodo.paperNumber || String(correlativo)),
     });
     seccionPendiente = undefined;
   }

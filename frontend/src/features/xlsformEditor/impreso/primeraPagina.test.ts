@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import type { BuilderNode, BuilderStructure } from "../types";
 import { esEscala, partirEnLineas, primeraPagina, textoImpreso } from "./primeraPagina";
+import { escalaSegunLayout, etiquetaDerivada } from "./primeraPagina";
 
 function nodo(p: Partial<BuilderNode> & { base: string; listName?: string }): BuilderNode {
   return {
@@ -91,5 +92,21 @@ describe("tablas markdown en el esquema (E8 editor-conjoint)", () => {
     const t = textoImpreso("Elija:\n| | Perfil A | Perfil B |\n|---|---|---|\n| Edad | ${a} | ${b} |\n| Sexo | ${c} | ${d} |");
     expect(t).toBe("Elija: Tabla: Perfil A, Perfil B (2 filas)");
     expect(textoImpreso("**¿Edad?**")).toBe("¿Edad?");
+  });
+});
+
+describe("decisiones del motor que la miniatura copia", () => {
+  it("deriva el número del nombre de la variable como el motor", () => {
+    expect(etiquetaDerivada("p1")).toBe("1");
+    expect(etiquetaDerivada("P03_2")).toBe("3.2");
+    expect(etiquetaDerivada("A5b")).toBe("A5b");
+    expect(etiquetaDerivada("edad_m")).toBe("");
+  });
+
+  it("Layout impreso decide la escala por pregunta", () => {
+    const acuerdo = ["Muy en desacuerdo", "En desacuerdo", "De acuerdo", "Muy de acuerdo"];
+    expect(escalaSegunLayout("", acuerdo)).toBe(true);
+    expect(escalaSegunLayout("vertical", acuerdo)).toBe(false);
+    expect(escalaSegunLayout("horizontal", ["Sí", "No"])).toBe(true);
   });
 });
