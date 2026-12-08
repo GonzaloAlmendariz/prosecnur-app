@@ -11,6 +11,7 @@ import { CATALOGO } from "../modelo/catalogo";
 import type { ContextoDeBloque, FiltroActivo } from "../modelo/contratoVista";
 import { normalizarResultado } from "../modelo/normalizar";
 import type { Bloque, Consulta, Filtro, Medida, ObjetoLibre, Resultado, TipoBloque } from "../modelo/tipos";
+import { esMedidaNumerica } from "../modelo/medidaNumerica";
 
 export function bloqueDePrueba(
   tipo: TipoBloque,
@@ -54,7 +55,7 @@ export function resultadoDePrueba(medida: Medida, base: number | null, celdas: C
     cruce: null,
     corte,
     ponderado: false,
-    escala: medida === "conteo" ? "conteo" : medida === "media" ? "media" : "proporcion",
+    escala: medida === "conteo" ? "conteo" : esMedidaNumerica(medida) ? "media" : "proporcion",
     orden_filas: "cuestionario",
     proporciones_suman_uno: medida === "frecuencia" ? true : medida === "multiple" ? false : null,
     base,

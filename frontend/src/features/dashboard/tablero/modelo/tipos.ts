@@ -72,7 +72,7 @@ export const TIPOS_BLOQUE = [
 export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
 
 /** `TABLERO_MEDIDAS` de R más `promedio` (fila 16 del plan). */
-export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos"] as const;
+export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos", "mediana"] as const;
 export type Medida = (typeof MEDIDAS)[number];
 
 /** Forma con que el lector ve un filtro (fila 5 del plan). */

@@ -844,7 +844,7 @@ function normCompararBases(x: unknown, consulta: Omit<Consulta, "comparar_bases"
 
 /** `TABLERO_MAX_PARTES` y `TABLERO_COMPARAR_MEDIDAS` de R. */
 export const MAX_BASES_COMPARADAS = 12;
-export const MEDIDAS_QUE_COMPARAN_BASES = ["frecuencia", "multiple", "promedio", "media"] as const;
+export const MEDIDAS_QUE_COMPARAN_BASES = ["frecuencia", "multiple", "promedio", "media", "mediana"] as const;
 
 function normMinimo(x: unknown): MinimoCasos {
   const o = objeto(x, "minimo_casos");

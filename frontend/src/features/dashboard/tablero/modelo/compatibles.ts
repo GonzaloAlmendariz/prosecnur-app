@@ -193,7 +193,9 @@ export function adaptarAlTipo(bloque: Bloque, tipo: TipoBloque, pregunta: TipoPr
   if (!c.conConsulta || !bloque.consulta) return { ...bloque, tipo, consulta: c.conConsulta ? bloque.consulta : null };
   const anterior = bloque.consulta;
   const variables = DE_UNA_PREGUNTA.has(tipo) ? anterior.variables.slice(0, 1) : tipo === "dispersion" ? anterior.variables.slice(0, 2) : anterior.variables;
-  const medida = pregunta ? medidaPara(tipo, pregunta) : anterior.medida;
+  const pedida = pregunta ? medidaPara(tipo, pregunta) : anterior.medida;
+  // Una pregunta numérica conserva la mediana elegida donde el tipo nuevo pide la media.
+  const medida = pedida === "media" && anterior.medida === "mediana" ? "mediana" : pedida;
   const conCruce = medida === "cruce";
   const consulta: Consulta = { ...anterior, medida, variables, cruce: conCruce ? anterior.cruce : null };
   return { ...bloque, tipo, consulta };

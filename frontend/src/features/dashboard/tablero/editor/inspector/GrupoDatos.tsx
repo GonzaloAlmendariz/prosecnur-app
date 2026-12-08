@@ -39,6 +39,7 @@ import { ES_MAPA, MedidaDelMapa } from "./MedidaDelMapa";
 import { opcionParaFijar } from "../../bloques/opcionDeLaCifra";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { CasillaDeBase } from "../bases/CasillaDeBase";
+import { CifraDeNumerica, CifraDeNumericaEnItem } from "./CifraDeNumerica";
 
 export type GrupoDatosProps = {
   bloque: Bloque;
@@ -81,6 +82,7 @@ function ExtrasDeLaPregunta({ bloque, tablero, fuente, carga, contexto }: GrupoD
   return (
     <>
       {conCifra ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} carga={carga} contexto={contexto} /> : null}
+      {bloque.tipo === "cifra" || bloque.tipo === "hallazgo" ? <CifraDeNumerica bloque={bloque} /> : null}
       {bloque.tipo === "hallazgo" ? <FraseDelHallazgo bloque={bloque} /> : null}
     </>
   );
@@ -272,6 +274,7 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
                   />
                 </span>
               ) : null}
+              <CifraDeNumericaEnItem item={it} rotulo={rotulo} alCambiar={(sig) => escribir(items.map((x) => (x.id === it.id ? sig : x)))} />
             </li>
           );
         })}
