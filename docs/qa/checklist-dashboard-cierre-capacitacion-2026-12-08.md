@@ -1,5 +1,11 @@
 # Checklist: cierre del Dashboard para la capacitación (2026-12-08)
 
+Autoridad: Pedido de Gonzalo (2026-12-08); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-08
+
 Continúa [checklist-dashboard-reforma-2026-11-20.md](checklist-dashboard-reforma-2026-11-20.md). Rama
 `claude/project-thread-beiplk`. Estudio de prueba: el instrumento de la Sesión 3 con 612 casos sintéticos, más turno y
 región de procedencia (códigos de departamento), y un tablero de 4 páginas con un recorrido de 8 escenas.
