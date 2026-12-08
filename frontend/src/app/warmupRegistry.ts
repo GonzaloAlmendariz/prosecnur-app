@@ -581,7 +581,7 @@ export const WARMUP_MODULES: WarmupModuleEntry[] = [
   },
   {
     id: "editor_xlsform",
-    label: "Editor de formularios",
+    label: "Formularios",
     load: () => import("../features/xlsformEditor/XlsformEditorPage"),
   },
   {

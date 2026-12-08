@@ -342,7 +342,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       rail: true,
       chromeOwner: "page",
     },
-    title: "Cálculo de muestra y marco muestral",
+    title: "Cálculo de muestra",
     shortLabel: "Cálculo de muestra",
     tagline: "Marco muestral, escenarios y selección de unidades",
     blurb:
@@ -434,7 +434,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       rail: true,
       chromeOwner: "page",
     },
-    title: "Editor de formularios",
+    title: "Formularios",
     shortLabel: "Formularios",
     tagline: "Diseño, importación y conversión de cuestionarios",
     blurb:
@@ -470,7 +470,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       rail: false,
       chromeOwner: "page",
     },
-    title: "Hojas de ruta para campo",
+    title: "Hojas de ruta",
     shortLabel: "Hojas de ruta",
     tagline: "Cuotas, rutas y cartografía para el equipo de campo",
     blurb:
@@ -841,7 +841,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       rail: true,
       chromeOwner: "page",
     },
-    title: "Monitoreo de campo",
+    title: "Monitoreo",
     shortLabel: "Monitoreo",
     tagline: "Seguimiento del trabajo de campo",
     blurb:
@@ -1010,7 +1010,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
           "compartidos, asi que no divergen aunque se llamen distinto.",
       },
     },
-    title: "Dashboard interactivo",
+    title: "Dashboard",
     shortLabel: "Dashboard",
     tagline: "Exploración de resultados, cruces y base de datos",
     blurb:
