@@ -1,5 +1,10 @@
 # Checklist: coherencia entre módulos (2026-12-08)
 
+Tipo: Checklist QA fechado
+Estado: Vigente
+Fecha: 2026-12-08
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Revisión transversal de Formularios, Material de campo, Procesamiento con Gráficos, Monitoreo y Dashboard, más el Home y los paneles globales. Capturas con `acnur_acg` y un proyecto de correo de práctica a 1440x1000, 1280x720 y 1024x600; la geometría se midió en el DOM (posición y alto de `.pulso-command-bar`, canales de scroll).
 
 | # | Ítem | Dónde vive | Estado |
