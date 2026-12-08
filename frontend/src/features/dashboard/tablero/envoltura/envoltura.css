@@ -81,14 +81,16 @@
   font-size: var(--pulso-type-body-size);
 }
 
-.tb-env-casos {
+.tb-env-casos,
+.tb-env-campo {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-variant-numeric: tabular-nums;
 }
 
-.tb-env-casos svg {
+.tb-env-casos svg,
+.tb-env-campo svg {
   flex: none;
   color: var(--pulso-text-muted);
 }
@@ -500,8 +502,10 @@
     white-space: nowrap;
   }
 
+  /* Con los casos y el campo puede no caber en la fila del subtítulo: se encoge y el campo baja a otra línea. */
   .tb-env-meta {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     margin: 0;
     font-size: var(--pulso-type-caption-size);
   }

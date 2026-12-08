@@ -65,7 +65,7 @@ import {
 import { useClicDelLector } from "../features/dashboard/tablero/lector/publicado/useClicDelLector";
 import { leerPermisos } from "../features/dashboard/tablero/lector/publicado/permisosDelLector";
 import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/temaDelTablero";
-import { casosDeLaBase, casosDelEstado } from "./estudioDelPaquete";
+import { casosDeLaBase, casosDelEstado, textoDelCampo } from "./estudioDelPaquete";
 import { RecorridoDelVisor } from "./RecorridoDelVisor";
 import { SalaDesdeLaPagina } from "./SalaDesdeLaPagina";
 import { leerCompararDeDireccion, useCompararDelPaquete } from "./compararDelPaquete";
@@ -417,6 +417,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         titulo={titulo || pagina.nombre}
         subtitulo={tablero.identidad.subtitulo || null}
         casos={textoDeCasos}
+        campo={textoDelCampo(paquete.estudio)}
         logos={tablero.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}
         acciones={
           abierto ? null : (

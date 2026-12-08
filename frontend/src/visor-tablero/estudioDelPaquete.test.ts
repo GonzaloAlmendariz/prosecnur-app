@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { casosDeLaBase, casosDelEstado, ESTUDIO_SIN_DATOS, estudioDelIndice, resultadoDeLaFicha } from "./estudioDelPaquete";
+import { casosDeLaBase, casosDelEstado, ESTUDIO_SIN_DATOS, estudioDelIndice, resultadoDeLaFicha, textoDelCampo } from "./estudioDelPaquete";
+import { rangoDeFechas } from "../features/dashboard/tablero/bloques/filasDeLaFicha";
 
 describe("ficha y casos del estudio en el índice del paquete", () => {
   it("un paquete anterior, sin los campos, se lee como sin ficha ni casos", () => {
@@ -77,5 +78,36 @@ describe("casos de cada estado del lector en el índice (`casos_por_estado`)", (
     });
     expect(casosDelEstado(e, [{ variable: "E2_sex", codigo: "1" }], "b1", "b1")).toBe(90);
     expect(casosDelEstado(e, [{ variable: "E2_sex", codigo: "1" }], "b2", "b1")).toBeNull();
+  });
+});
+
+describe("periodo de campo en el índice (`resumen.campo`)", () => {
+  it("con la ventana declarada, la lee y la escribe como rango", () => {
+    const e = estudioDelIndice({ resumen: { casos: 612, campo: { inicio: "2026-11-03", fin: ["2026-11-21"] } } });
+    expect(e.campo).toEqual({ inicio: "2026-11-03", fin: "2026-11-21" });
+    expect(textoDelCampo(e)).toBe("Campo: 3 al 21 de noviembre de 2026");
+  });
+
+  it("sin la clave, o sin ninguna fecha válida, no hay campo ni texto", () => {
+    const sinClave = estudioDelIndice({ resumen: { casos: 612 } });
+    expect("campo" in sinClave).toBe(false);
+    expect(textoDelCampo(sinClave)).toBeNull();
+    expect(textoDelCampo(undefined)).toBeNull();
+    for (const campo of [null, "2026-11-03", { inicio: "3/11/2026", fin: "" }, { inicio: "2026-02-30", fin: null }]) {
+      const e = estudioDelIndice({ resumen: { casos: 612, campo } });
+      expect(textoDelCampo(e)).toBeNull();
+    }
+  });
+
+  it("con una sola fecha válida, dice desde o hasta", () => {
+    expect(textoDelCampo(estudioDelIndice({ resumen: { campo: { inicio: "2026-11-03" } } }))).toBe("Campo: desde el 3 de noviembre de 2026");
+    expect(textoDelCampo(estudioDelIndice({ resumen: { campo: { inicio: null, fin: "2026-11-21" } } }))).toBe("Campo: hasta el 21 de noviembre de 2026");
+  });
+
+  it("el rango no repite el mes ni el año que comparten las dos fechas", () => {
+    expect(rangoDeFechas("2026-11-03", "2026-11-03")).toBe("3 de noviembre de 2026");
+    expect(rangoDeFechas("2026-10-28", "2026-11-21")).toBe("28 de octubre al 21 de noviembre de 2026");
+    expect(rangoDeFechas("2026-12-28", "2027-01-05")).toBe("28 de diciembre de 2026 al 5 de enero de 2027");
+    expect(rangoDeFechas(null, undefined)).toBeNull();
   });
 });
