@@ -193,14 +193,14 @@ test_that("H5b: los avisos del impreso van en castellano con tildes y comillas r
   avisos <- m$warnings
   # Que cada aviso esperado exista: sin esto, un aviso que desaparece daría verde.
   esperados <- c(
-    "Opción `columns` no reconocida: se recibió \"7\"",
+    "Número de columnas no reconocido (\"7\")",
     "Campos de ubicación que no tienen lugar en el papel",
     "El número de cuestionario (n_cuestionario)",
-    "Numeración secuencial: no se usa la de los nombres de variable",
+    "Numeración secuencial (1, 2, 3...): no se usa la de los nombres de variable",
     "Condiciones técnicas que el papel asume cumplidas",
     "dependen de cálculos sin rótulo (calc1)",
     "Categorías sin rótulo (saldrán como celda vacía en el papel)",
-    "código `3`",
+    "código 3",
     "Preguntas sin rótulo en el instrumento (salen con su número"
   )
   for (e in esperados) expect_true(any(grepl(e, avisos, fixed = TRUE)), info = e)

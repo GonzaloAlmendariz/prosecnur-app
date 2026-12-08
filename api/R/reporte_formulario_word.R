@@ -878,7 +878,8 @@
   footer_par <- officer::fpar(
     officer::ftext("PULSO PUCP",
       prop = officer::fp_text(font.size = .std_cuestionario("tipografia", "minimo"), bold = TRUE, color = tinta, font.family = .std_cuestionario("tipografia", "fuente"))),
-    officer::ftext("     ·     Página ", prop = soft_fp),
+    # Sin punto medio entre la marca y el folio: los separa el espacio.
+    officer::ftext("\u2003\u2003Página ", prop = soft_fp),
     officer::run_word_field("PAGE", prop = soft_fp),
     # «Página N de M»: el total es otro campo de Word. Ojo al verificarlo — un
     # campo no se calcula hasta que el documento se abre o se convierte, asi que

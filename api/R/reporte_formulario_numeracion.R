@@ -120,7 +120,7 @@
     falla <- "sin preguntas que numerar"
   } else if (length(derivables) / total < .FORM_NUM_COBERTURA) {
     sin <- libres[vapply(der_u[libres], is.null, logical(1))]
-    falla <- sprintf("solo %d de %d preguntas siguen el esquema de su nombre (p. ej. `%s`)",
+    falla <- sprintf("solo %d de %d preguntas tienen un nombre con número, como p12 o A3_1 (no lo tiene, por ejemplo, \"%s\")",
                      length(derivables), total, nombres[unidades[[sin[1]]]$filas[1]])
   }
   if (!nzchar(falla)) {
@@ -138,7 +138,7 @@
       falla <- sprintf("mezcla prefijos (%s)", paste(fams, collapse = ", "))
     } else if (any(Ns >= 1000) || any(Ns > 3 * total)) {
       k <- derivables[which(Ns >= 1000 | Ns > 3 * total)[1]]
-      falla <- sprintf("`%s` daría el número %s, que no es plausible",
+      falla <- sprintf("\"%s\" daría el número %s, que no es plausible",
                        nombres[unidades[[k]]$filas[1]], der_u[[k]]$etiqueta)
     } else {
       ultimo <- list()
@@ -172,9 +172,11 @@
   }
 
   modo <- if (nzchar(falla)) "secuencial" else "derivado"
-  if (identical(modo, "secuencial") && total) {
+  # Sin ninguna pregunta con numero en su nombre no hay nada que avisar: el
+  # instrumento nunca quiso numerarse por nombre (hallazgo 12, "0 de 76").
+  if (identical(modo, "secuencial") && total && length(derivables)) {
     avisos <- c(avisos, sprintf(
-      "Numeración secuencial: no se usa la de los nombres de variable porque %s.", falla))
+      "Numeración secuencial (1, 2, 3...): no se usa la de los nombres de variable porque %s.", falla))
   }
 
   ultimo_num <- 0L; ultima_et <- ""; extra <- 0L
