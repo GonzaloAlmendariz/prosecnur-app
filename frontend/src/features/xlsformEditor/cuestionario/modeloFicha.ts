@@ -8,6 +8,7 @@
 // =============================================================================
 
 import { typeLabel } from "../parsing/parseType";
+import { aparienciaActiva, aparienciasDe } from "../canvas/ficha/modeloFicha";
 import type { OpcionDoc, PreguntaDoc } from "./modeloCuestionario";
 
 export type FichaPregunta = {
@@ -15,8 +16,12 @@ export type FichaPregunta = {
   variable: string;
   tipo: string;
   obligatoria: boolean;
-  /** «Aparece si …» en lenguaje llano; null si aparece siempre. */
+  /** "Aparece si" en lenguaje llano; null si no tiene condición propia. */
   condicion: string | null;
+  /** Condiciones de las secciones que la contienen: también deciden si aparece. */
+  heredadas: readonly { seccion: string; condicion: string }[];
+  /** Cómo se muestra en la plataforma (el nombre de la ficha del Constructor); null si el tipo se ve de una sola forma. */
+  apariencia: string | null;
   lista: { nombre: string; opciones: readonly OpcionDoc[] } | null;
   /** La restricción en una frase (un rango) o, si no se reconoce, la regla tal cual. */
   restriccion: { texto: string; tecnica: boolean } | null;
@@ -43,8 +48,18 @@ export function fichaDePregunta(pregunta: PreguntaDoc): FichaPregunta {
     tipo: typeLabel(nodo.typeInfo.base),
     obligatoria: nodo.required,
     condicion: pregunta.condicion,
+    heredadas: pregunta.heredadas,
+    apariencia: aparienciaDe(nodo.typeInfo.base, nodo.appearance),
     lista: listName ? { nombre: listName, opciones: pregunta.opciones } : null,
     restriccion,
     mensajeRestriccion: nodo.constraint_message?.trim() || null,
   };
+}
+
+/** Nombre de la apariencia activa ("Escala Likert", "Desplegable"); null si el tipo no tiene dónde elegir. */
+export function aparienciaDe(base: string, appearance: string): string | null {
+  const opciones = aparienciasDe(base);
+  if (!opciones) return null;
+  const activa = aparienciaActiva(base, appearance ?? "");
+  return opciones.find((o) => o.valor === activa)?.nombre ?? null;
 }

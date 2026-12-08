@@ -62,3 +62,12 @@ describe("etiqueta escrita en la fila", () => {
     expect(etiquetaEscrita({ columns: ["type", "name", "label::English (en)"], rows: [["text", "p1", "Name?"]] }, { rowIndex: 0, label: "Name?" })).toBe("Name?");
   });
 });
+
+describe("vacío de la condición (recorrido 2026-12-08)", () => {
+  test("con una condición heredada no dice que aparece siempre", async () => {
+    const { vacioDeCondicion } = await import("./ReglasFicha");
+    expect(vacioDeCondicion(false, true)).toBe("Sin condición propia: aparece cuando aparece su sección.");
+    expect(vacioDeCondicion(true, true)).toBe("Sin condición propia: aparece cuando aparece la sección que la contiene.");
+    expect(vacioDeCondicion(false, false)).toBe("Sin condición: aparece siempre.");
+  });
+});

@@ -29,8 +29,22 @@ export function FichaPregunta({ pregunta, onEditar }: { pregunta: PreguntaDoc; o
         <dd><code>{ficha.variable}</code></dd>
         <dt>Obligatoria</dt>
         <dd>{ficha.obligatoria ? "Sí" : "No"}</dd>
+        {ficha.apariencia ? (
+          <>
+            <dt>Apariencia</dt>
+            <dd>{ficha.apariencia}</dd>
+          </>
+        ) : null}
         <dt>Aparece</dt>
-        <dd>{ficha.condicion ? <>Si {ficha.condicion}</> : "Siempre"}</dd>
+        <dd>
+          {/* La condición de su sección también decide: "Siempre" solo si ni ella ni sus secciones tienen condición. */}
+          {ficha.condicion ? <>Si {ficha.condicion}</> : ficha.heredadas.length ? null : "Siempre"}
+          {ficha.heredadas.map((h, i) => (
+            <p key={i} className="pulso-xf-ficha-heredada">
+              {ficha.condicion || i > 0 ? "y si " : "Si "}{h.condicion} (condición de la sección "<Texto texto={h.seccion} />")
+            </p>
+          ))}
+        </dd>
         {ficha.lista && (
           <>
             <dt>Opciones</dt>

@@ -347,3 +347,7 @@
 @media (max-width: 1180px) {
   .pulso-xlsform-frame .xfe-arbol .pulso-outline-row:has(> .pulso-outline-riel) .pulso-outline-title { margin-right: 140px; }
 }
+
+/* La fila que se trae a la vista (al llegar con foco, al abrir el editor o con el teclado) queda entera bajo la
+ * cabecera fija de columnas "Pregunta" del riel, que mide unos 27 px (2026-12-08: quedaba tapada o cortada). */
+[data-outline-row] { scroll-margin-top: 36px; scroll-margin-bottom: 8px; }

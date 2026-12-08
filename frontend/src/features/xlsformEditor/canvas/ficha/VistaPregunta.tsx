@@ -10,6 +10,7 @@ import { aparienciaActiva, tieneOpciones } from "./modeloFicha";
 import { TablaDeLaPregunta } from "../../ordenTabla/TablaDeLaPregunta";
 import { TablaLugares } from "../../ordenTabla/TablaLugares";
 import { rotuloOpcion } from "../../ordenTabla/BloqueOrdenTabla";
+import { EscalaLikertVista } from "./EscalaLikertVista";
 
 /** Solo una lista muy larga (un país, un distrito) se corta; el resto se ve entero. */
 const TOPE = 40;
@@ -29,7 +30,14 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
   let cuerpo = null;
   if (tieneOpciones(base)) {
     if (!choices.length) cuerpo = <p className="xfh-vista__vacio">Sin opciones todavía.</p>;
-    else if (!imp && (apa === "minimal" || apa === "autocomplete")) {
+    // Escala Likert: en fila en los dos modos, como la ponen Probar y el PDF (2026-12-08).
+    else if (base === "select_one" && apa === "likert") {
+      cuerpo = (
+        <div className="xfh-vista__escala">
+          <EscalaLikertVista impreso={imp} puntos={choices.map((o) => ({ clave: String(o.rowIndex), codigo: o.name, etiqueta: o.label || o.name }))} />
+        </div>
+      );
+    } else if (!imp && (apa === "minimal" || apa === "autocomplete")) {
       cuerpo = <div className="xfh-vista__desplegable"><span>{apa === "autocomplete" ? "Busca una opción" : "Elige una opción"}</span><span aria-hidden="true">▾</span></div>;
     } else if (!imp && apa === "columns-pack") {
       cuerpo = <div className="xfh-vista__fila">{ops.map((o) => <span key={o.rowIndex}>{o.label || o.name}</span>)}</div>;

@@ -36,6 +36,15 @@ export type ReglasFichaProps = {
   onSeleccionarFila: (rowIndex: number) => void;
 };
 
+/**
+ * El vacío del armador de condiciones. Con una condición heredada a la vista, "aparece siempre" la contradecía
+ * (2026-12-08): sin condición propia aparece cuando aparece su sección.
+ */
+export function vacioDeCondicion(esSeccion: boolean, heredada: boolean): string {
+  if (heredada) return esSeccion ? "Sin condición propia: aparece cuando aparece la sección que la contiene." : "Sin condición propia: aparece cuando aparece su sección.";
+  return esSeccion ? "Sin condición: la sección aparece siempre." : "Sin condición: aparece siempre.";
+}
+
 const plano = (l: LecturaRegla) => (l.tecnica ? `${l.raw}` : textoDePiezas(l.piezas));
 
 export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObligatoria, onRequired, onRelevant, onMensajeObligatoria, onIr, onSeleccionarFila }: ReglasFichaProps) {
@@ -74,7 +83,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
     if (k === "oblig") {
       const on = m.oblig !== null;
       const lect = m.oblig && !m.oblig.siempre ? leer("required", m.oblig.raw) : null;
-      const resumen = lect ? <Lectura lectura={lect} corta /> : on ? "La encuesta no se puede finalizar sin esta respuesta." : "Se puede dejar en blanco.";
+      const resumen = lect ? <Lectura lectura={lect} corta /> : on ? "No se puede finalizar sin esta respuesta." : "Se puede dejar en blanco.";
       out.push(
         <FilaRegla
           key={k}
@@ -83,8 +92,9 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
           nombre="Obligatoria"
           estado={on ? "on" : "off"}
           resumen={resumen}
-          resumenPlano={lect ? plano(lect) : undefined}
+          resumenPlano={lect ? plano(lect) : typeof resumen === "string" ? resumen : undefined}
           abierta={onRequired || onMensajeObligatoria ? abierta === k : undefined}
+          rotuloDetalle={onRequired ? "Condición y mensaje" : "Mensaje"}
           onAlternar={onRequired || onMensajeObligatoria ? () => alternar(k) : undefined}
           control={
             <button
@@ -154,7 +164,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
                 targetNoun={esSec ? "esta sección" : "esta pregunta"}
                 techTerm="relevant"
                 chrome="bare"
-                vacio={esSec ? "Sin condición: la sección aparece siempre." : "Sin condición: aparece siempre."}
+                vacio={vacioDeCondicion(esSec, heredadas.length > 0)}
                 onChange={onRelevant}
               />
               </div>
