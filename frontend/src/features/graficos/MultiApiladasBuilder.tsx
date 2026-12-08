@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { nombreVisibleDeFuente } from "./baseDeReferencia";
 import { BarraExtraBloque } from "./BarraExtraBloque";
 import { categoriasDeEscala } from "./top2boxSeleccion";
 import type React from "react";
@@ -829,7 +830,7 @@ function VariableChoicePopover({
           <small>{selected ? parseVarRef(value ?? "").name : emptyHint}</small>
         </span>
         {selected && multi && (
-          <span className="pulso-gv2-variable-trigger-source">{selected.source}</span>
+          <span className="pulso-gv2-variable-trigger-source">{nombreVisibleDeFuente(selected.source)}</span>
         )}
         <ChevronDown size={14} className="pulso-gv2-variable-trigger-chevron" />
       </button>
