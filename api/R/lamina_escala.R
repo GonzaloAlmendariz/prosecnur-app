@@ -462,8 +462,8 @@
   ta <- .lam_escala_temas_aire(vapply(premisas, function(p) .lam_premisa_alto(p, wp), 0), vapply(premisas, function(p) length(p$filas), 0),
                                fila, g, gap + extra_gap, lapply(premisas, function(p) vapply(p$filas, function(fl) .lam_tiene_peq(.lam_escala_seg(espec, fl$i), WB), TRUE)),
                                piso_lab = vapply(premisas, function(p) max(vapply(p$filas, lab_alto, 0)), 0),
-                               extra = extra_alto + (if (llenar) max(0, .lam_escala_alto_llenar(y0) - tot) else 0),
-                               tope_entre = if (llenando) .std_comp("llenar", "aire_entre_temas_max") else .std_comp("escala", "aire_entre_temas_max"), repartir = llenando)
+                               extra = .lam_escala_extra_parejo(extra_alto + (if (llenar) max(0, .lam_escala_alto_llenar(y0) - tot) else 0), length(premisas), llenando),
+                               tope_entre = if (llenando && length(premisas) > 1L) Inf else if (llenando) .std_comp("llenar", "aire_entre_temas_max") else .std_comp("escala", "aire_entre_temas_max"), repartir = llenando)
   y <- y + ta$pad; tot <- ta$alto; altos <- vapply(seq_along(premisas), function(i) max(.lam_premisa_alto(premisas[[i]], wp), length(premisas[[i]]$filas) * ta$filas[i]), 0)
   for (i in seq_along(premisas)) {
     p <- premisas[[i]]; a <- altos[i]; wpp <- .lam_premisa_ancho_de(p, wp); hp <- .lam_alto_premisa_txt(p$texto, wpp); hn <- .lam_premisa_alto(p, wp); fila <- ta$filas[i]
