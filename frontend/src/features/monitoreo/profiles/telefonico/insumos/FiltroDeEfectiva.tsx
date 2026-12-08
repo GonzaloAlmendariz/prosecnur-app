@@ -24,6 +24,7 @@ import {
   preguntasDelFiltro,
   rotuloDeCondiciones,
   totalDelFiltro,
+  valorAlCambiarPregunta,
   valorPreferido,
   valoresDePregunta,
   type CondicionEnBorrador,
@@ -183,8 +184,7 @@ export function FiltroDeEfectiva({
                       ariaLabel={`Pregunta de la condición ${indice + 1}`}
                       onElegir={(variable) => {
                         const elegida = preguntaDe(preguntas, variable);
-                        const sigue = elegida?.choices.includes(condicion.value);
-                        cambiar(indice, { variable, value: sigue ? condicion.value : valorPreferido(elegida?.choices ?? []) });
+                        cambiar(indice, { variable, value: valorAlCambiarPregunta(elegida?.choices ?? [], condicion.value) });
                       }}
                     />
                   </div>

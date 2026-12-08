@@ -8,6 +8,7 @@ import {
   preguntasDelFiltro,
   rotuloDeCondiciones,
   totalDelFiltro,
+  valorAlCambiarPregunta,
   valorPreferido,
   valoresDePregunta,
 } from "./filtroDeEfectivaModel";
@@ -62,5 +63,16 @@ describe("filtroDeEfectivaModel", () => {
     expect(rotuloDeCondiciones(0)).toBe("Sin condiciones");
     expect(rotuloDeCondiciones(1)).toBe("1 condición");
     expect(rotuloDeCondiciones(2)).toBe("2 condiciones");
+  });
+});
+
+describe("valorAlCambiarPregunta", () => {
+  it("conserva el valor cuando la nueva pregunta lo escribe con otra caja o sin tilde", () => {
+    expect(valorAlCambiarPregunta(["no", "Sí"], "No")).toBe("no");
+    expect(valorAlCambiarPregunta(["Si", "No"], "Sí")).toBe("Si");
+  });
+  it("usa el valor preferido cuando la nueva pregunta no tiene el valor", () => {
+    expect(valorAlCambiarPregunta(["Sí", "No"], "Tal vez")).toBe("Sí");
+    expect(valorAlCambiarPregunta([], "No")).toBe("");
   });
 });
