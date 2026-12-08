@@ -334,25 +334,75 @@
   overflow-wrap: break-word;
 }
 
-/* Escala (appearance likert): en fila, el punto arriba y el rótulo debajo, como en la plataforma (E4). */
+/* Escala (appearance likert), 2026-12-08: columnas iguales, una por punto, con la línea que une los puntos detrás y
+   el rótulo centrado bajo cada uno; la misma gramática que la escala de la ficha (escalaLikert.css). Sin tarjeta por
+   opción: la fila se lee como una sola escala. */
 .pulso-xfsim-options.is-escala {
-  flex-direction: row;
-  gap: 4px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--xfsim-escala-n, 5), minmax(0, 1fr));
+  gap: 0;
+}
+
+.pulso-xfsim-options.is-escala::before {
+  content: "";
+  position: absolute;
+  /* Centro de la marca: 8px de relleno + 9px de media marca. */
+  top: 16px;
+  left: calc(100% / (2 * var(--xfsim-escala-n, 5)));
+  right: calc(100% / (2 * var(--xfsim-escala-n, 5)));
+  height: 2px;
+  border-radius: 999px;
+  background: var(--pulso-border);
+  pointer-events: none;
 }
 
 .pulso-xfsim-options.is-escala .pulso-xfsim-option {
-  flex: 1 1 0;
+  position: relative;
   min-width: 0;
   flex-direction: column;
+  align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  padding: 8px 4px;
+  gap: 8px;
+  padding: 8px 2px 10px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
   text-align: center;
 }
 
+.pulso-xfsim-options.is-escala .pulso-xfsim-option:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--pulso-surface-2);
+}
+
+.pulso-xfsim-options.is-escala .pulso-xfsim-option.is-selected {
+  border-color: transparent;
+  background: var(--pulso-primary-soft, var(--pulso-surface-2));
+}
+
+.pulso-xfsim-options.is-escala .pulso-xfsim-option-mark {
+  position: relative;
+  z-index: 1;
+  border-color: var(--pulso-border-strong);
+}
+
 .pulso-xfsim-options.is-escala .pulso-xfsim-option-label {
+  flex: 0 0 auto;
+  width: 100%;
   font-size: var(--pulso-type-caption-size);
-  line-height: 1.25;
+  line-height: 1.3;
+  color: var(--pulso-text-soft);
+  /* Se parte entre palabras, nunca dentro de una ("desacuerdo" entero), y sin dejar una palabra sola al final. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  text-wrap: pretty;
+}
+
+/* El elegido cambia de color, no de peso: en negrita el rótulo se parte distinto y la columna crece. */
+.pulso-xfsim-options.is-escala .pulso-xfsim-option.is-selected .pulso-xfsim-option-label {
+  color: var(--pulso-primary);
 }
 
 /* columns: varias columnas de opciones. */
@@ -452,33 +502,35 @@
   line-height: 1;
 }
 
-/* ── range: slider real con valor visible ──────────────────────────────── */
+/* ── range: deslizador con el tramo recorrido, los valores rotulados y el valor elegido (2026-12-08) ─────── */
 
 .pulso-xfsim-range {
+  --xfsim-rango-thumb: 18px;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 10px 0 0 21px;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 12px 0 0 21px;
   width: calc(100% - 21px);
-  max-width: 420px;
+  max-width: 520px;
+}
+
+.pulso-xfsim-range-pista {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /*
  * theme.css estiliza `input[type="range"]` y sus pseudo-elementos de forma
- * global: (0,1,1) para el elemento y (0,1,2) para track y thumb. Una clase
- * sola —(0,1,0) y (0,1,1)— pierde siempre, así que el slider del simulador se
- * veía con el disco sólido del tema y su riel en degradé, no con lo declarado
- * aquí. Todos los selectores de abajo se cualifican con el elemento para
- * sumar la clase por encima de la especificidad del tema; así ganan sin
- * depender del orden en que el bundle mezcle las hojas.
+ * global: (0,1,1) para el elemento y (0,1,2) para track y thumb. Todos los
+ * selectores de abajo se cualifican con el elemento para sumar la clase por
+ * encima de la especificidad del tema, sin depender del orden de las hojas.
  */
 input[type="range"].pulso-xfsim-range-input {
-  flex: 1;
+  display: block;
+  width: 100%;
   min-width: 0;
-  width: auto;
-  /* El alto del input es el área de arrastre; el riel fino lo pinta el track
-     para no dejar 5px de target al afinar el carril. */
-  height: 16px;
+  height: 22px;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -494,21 +546,24 @@ input[type="range"].pulso-xfsim-range-input {
 }
 
 input[type="range"].pulso-xfsim-range-input::-webkit-slider-runnable-track {
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
-  background: var(--pulso-surface-2);
-  border: 1px solid var(--pulso-border);
-  box-shadow: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  background: linear-gradient(
+    to right,
+    var(--pulso-primary) 0 var(--xfsim-rango-avance, 0%),
+    var(--pulso-surface-2) var(--xfsim-rango-avance, 0%) 100%
+  );
 }
 
 input[type="range"].pulso-xfsim-range-input::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
-  /* Centra el thumb sobre el carril: (5px - 16px) / 2. Neutraliza el
-     margin-top: -6px del tema, calculado para su riel de 6px. */
-  margin-top: -5.5px;
+  width: var(--xfsim-rango-thumb);
+  height: var(--xfsim-rango-thumb);
+  /* Centra el thumb sobre el riel: (6px - 18px) / 2. */
+  margin-top: -6px;
   border-radius: 50%;
   background: var(--pulso-surface);
   border: 2px solid var(--pulso-primary);
@@ -516,8 +571,12 @@ input[type="range"].pulso-xfsim-range-input::-webkit-slider-thumb {
   cursor: grab;
 }
 
-/* El tema agranda y ensombrece su thumb al arrastrar; aquí el gesto solo
-   cambia el cursor y afirma la sombra propia. */
+/* Sin respuesta, el punto se queda en el inicio en gris: no se confunde con haber elegido el primer valor. */
+input[type="range"].pulso-xfsim-range-input.is-empty::-webkit-slider-thumb {
+  border-color: var(--pulso-border-strong, var(--pulso-text-muted));
+  box-shadow: none;
+}
+
 input[type="range"].pulso-xfsim-range-input::-webkit-slider-thumb:active {
   transform: none;
   box-shadow: 0 2px 5px rgba(0, 36, 87, 0.28);
@@ -525,15 +584,25 @@ input[type="range"].pulso-xfsim-range-input::-webkit-slider-thumb:active {
 }
 
 input[type="range"].pulso-xfsim-range-input::-moz-range-track {
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
 }
 
+input[type="range"].pulso-xfsim-range-input::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--pulso-primary);
+}
+
+input[type="range"].pulso-xfsim-range-input.is-empty::-moz-range-progress {
+  background: transparent;
+}
+
 input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: var(--xfsim-rango-thumb);
+  height: var(--xfsim-rango-thumb);
   border-radius: 50%;
   background: var(--pulso-surface);
   border: 2px solid var(--pulso-primary);
@@ -541,19 +610,60 @@ input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
   cursor: grab;
 }
 
-.pulso-xfsim-range-input:focus-visible {
+input[type="range"].pulso-xfsim-range-input.is-empty::-moz-range-thumb {
+  border-color: var(--pulso-border-strong, var(--pulso-text-muted));
+  box-shadow: none;
+}
+
+/* El foco se marca en el punto, no con un marco alrededor de todo el riel. */
+input[type="range"].pulso-xfsim-range-input:focus,
+input[type="range"].pulso-xfsim-range-input:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  box-shadow: none;
+}
+
+input[type="range"].pulso-xfsim-range-input:focus-visible::-webkit-slider-thumb {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+input[type="range"].pulso-xfsim-range-input:focus-visible::-moz-range-thumb {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* Los rótulos van bajo el centro del punto en cada valor: el riel útil empieza y termina a media marca del borde. */
+.pulso-xfsim-range-marcas {
+  position: relative;
+  height: 16px;
+  margin: 4px calc(var(--xfsim-rango-thumb) / 2) 0;
+}
+
+.pulso-xfsim-range-marca {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 16px;
+  color: var(--pulso-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pulso-xfsim-range-marca.is-actual {
+  color: var(--pulso-primary);
+  font-weight: var(--pulso-weight-heavy);
 }
 
 .pulso-xfsim-range-value {
   flex-shrink: 0;
-  min-width: 34px;
+  min-width: 76px;
   text-align: center;
   font-size: 12px;
   font-weight: var(--pulso-weight-heavy);
   font-variant-numeric: tabular-nums;
-  padding: 3px 8px;
+  line-height: 20px;
+  padding: 1px 10px;
   border-radius: 999px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
@@ -561,6 +671,7 @@ input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
 }
 
 .pulso-xfsim-range-value.is-empty {
+  font-weight: var(--pulso-weight-regular, 400);
   color: var(--pulso-text-muted);
 }
 
@@ -753,10 +864,6 @@ input[type="range"].pulso-xfsim-range-input::-moz-range-thumb {
   line-height: 1.45;
 }
 
-/* Escala Likert (2026-12-08): el rótulo largo ("Ni satisfecho ni insatisfecho") se parte en líneas en vez de
-   cortarse; los botones heredan `nowrap` del kit. */
-.pulso-xfsim-options.is-escala .pulso-xfsim-option,
-.pulso-xfsim-options.is-escala .pulso-xfsim-option-label {
+.pulso-xfsim-options.is-escala .pulso-xfsim-option {
   white-space: normal;
-  text-wrap: balance;
 }
