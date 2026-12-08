@@ -144,3 +144,14 @@ test_that("el Word del cuestionario usa la escala en fila cuando el modelo la ma
   expect_true(any(vapply(filas, function(r) all(vapply(c("Muy en desacuerdo", "De acuerdo", "Muy de acuerdo"),
     function(t) grepl(t, r, fixed = TRUE), logical(1))), logical(1))))
 })
+
+test_that("appearance likert (la Escala Likert del editor) va en fila aunque sus rotulos no sean de acuerdo", {
+  sv <- data.frame(type = "select_one niv", name = "p1", label = "Nivel", appearance = "likert", stringsAsFactors = FALSE)
+  ch <- data.frame(list_name = "niv", name = as.character(1:4), label = c("Uno", "Dos", "Tres", "Cuatro"), stringsAsFactors = FALSE)
+  m <- formulario_pdf_build_model(sv, ch, list(form_title = "Likert"))
+  expect_true(isTRUE(.if_bloque(m, "p1")$escala))
+  m_off <- formulario_pdf_build_model(sv, ch, list(form_title = "Likert"), options = list(likert_horizontal = FALSE))
+  expect_false(isTRUE(.if_bloque(m_off, "p1")$escala))
+  sv$paper_layout <- "vertical"
+  expect_false(isTRUE(.if_bloque(formulario_pdf_build_model(sv, ch, list(form_title = "Likert")), "p1")$escala))
+})

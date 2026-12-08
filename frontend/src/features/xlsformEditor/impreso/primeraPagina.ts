@@ -60,11 +60,13 @@ export function esEscala(etiquetas: readonly string[]): boolean {
 }
 
 /** Lo que decide el motor por pregunta (`.form_pdf_escala_marcar`): "vertical" la deja en lista y "horizontal" la
- * pone en fila aunque las etiquetas no sean de una escala conocida. */
-export function escalaSegunLayout(layout: string | undefined, etiquetas: readonly string[]): boolean {
+ * pone en fila aunque las etiquetas no sean de una escala conocida; `appearance = likert` también. */
+export function escalaSegunLayout(layout: string | undefined, etiquetas: readonly string[], appearance = ""): boolean {
   const l = (layout ?? "").trim().toLowerCase();
   if (l === "vertical") return false;
-  if (l === "horizontal") return etiquetas.length >= 2 && etiquetas.length <= 11;
+  const enRango = etiquetas.length >= 2 && etiquetas.length <= 11;
+  // `appearance = likert` es la "Escala Likert" del editor: el motor la imprime en fila con cualquier rótulo.
+  if (l === "horizontal" || /\blikert\b/i.test(appearance)) return enRango;
   return esEscala(etiquetas);
 }
 
@@ -145,7 +147,7 @@ export function primeraPagina(
       opciones: lista.slice(0, TOPE_OPCIONES).map((o) => o.texto),
       codigos: lista.slice(0, TOPE_OPCIONES).map((o) => o.codigo),
       restantes: Math.max(0, lista.length - TOPE_OPCIONES),
-      escala: base === "select_one" && escalaSegunLayout(nodo.paperLayout, lista.map((o) => o.texto)),
+      escala: base === "select_one" && escalaSegunLayout(nodo.paperLayout, lista.map((o) => o.texto), nodo.appearance),
       conVariable: !esNota && etiquetaDerivada(nodo.name) !== (nodo.paperNumber || String(correlativo)),
     });
     seccionPendiente = undefined;

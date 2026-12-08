@@ -1068,6 +1068,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         logica$salidas[[.form_pdf_chr(survey$name[i])]] %||% ""),
       opening_condition = openings[i],
       layout = layout,
+      appearance = .form_pdf_clean_text(survey$appearance[i]),
       coded_list = coded_list,
       var_tag = num$tags[i],
       tabla_md = tabla_md,

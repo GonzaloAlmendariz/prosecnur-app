@@ -13,7 +13,8 @@
 #
 # Decide el modelo (`.form_pdf_escala_marcar`): la opcion de exportacion
 # `likert_horizontal` (por defecto TRUE) la activa para las escalas que reconoce
-# `.form_pdf_es_escala`; `paper_layout = "horizontal"` la fuerza en una pregunta
+# `.form_pdf_es_escala` o que declaran `appearance = likert`;
+# `paper_layout = "horizontal"` la fuerza en una pregunta
 # y `paper_layout = "vertical"` la impide.
 
 .FORM_ESCALA_MIN <- 3L
@@ -57,7 +58,11 @@
     con_formato <- any(vapply(b$options, function(o) .form_rt_tiene_formato(o$label_rt), logical(1)))
     if (con_salto || con_formato) next
     forzada <- identical(lay, "horizontal") && length(b$options) >= 2L && length(b$options) <= .FORM_ESCALA_MAX
-    if (forzada || (isTRUE(activa) && .form_pdf_es_escala(b$options))) blocks[[bi]]$escala <- TRUE
+    # `appearance = likert` (la "Escala Likert" del editor) declara la escala
+    # aunque sus rotulos no esten entre los que reconoce el patron.
+    likert <- grepl("\\blikert\\b", tolower(b$appearance %||% ""), perl = TRUE) &&
+      length(b$options) >= 2L && length(b$options) <= .FORM_ESCALA_MAX
+    if (forzada || (isTRUE(activa) && (likert || .form_pdf_es_escala(b$options)))) blocks[[bi]]$escala <- TRUE
   }
   blocks
 }
