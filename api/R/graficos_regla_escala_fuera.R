@@ -9,6 +9,8 @@
 # escala no se alinea con la de la mayoría (`.escala_arm_motivo`, graficos_escala_armonizada.R); el Panorama mide cada
 # pregunta por separado y no tiene esa restricción. La diferencia es de la lámina, no un error del universo: lo que
 # faltaba es que la nota lo dijera. El motivo ya viajaba como aviso; ahora también va en la nota, con el número.
+# Desde el 08-12 `ciclo` ya no es pregunta de escala (declarar ordinal una lista que no valora nada no la vuelve
+# escala, graficos_regla_escala.R); la nota sigue para cualquier pregunta de escala de verdad que la Escala deje fuera.
 
 # Los motivos de `.escala_arm_motivo` están escritos en plural ("tienen otro número de opciones…"); para una sola
 # pregunta, el verbo va en singular.
