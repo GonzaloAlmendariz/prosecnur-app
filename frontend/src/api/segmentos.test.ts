@@ -36,8 +36,8 @@ describe("normalizarSegmentos: lo que serializa Plumber (ADR 0107)", () => {
         etiqueta: "Edad",
         escala: [{ codigo: "1", etiqueta: "18 a 20 años" }, { codigo: "2", etiqueta: "21 años a más" }],
         por_base: {
-          "2024": { origen: "cruce_1", mapa: { "1": "1", "2": "2" }, estado: "definido", n_sin_mapa: 0, codigos_sin_mapa: [] },
-          "2026": { origen: "", mapa: {}, estado: "sin_origen", n_sin_mapa: 0, codigos_sin_mapa: [] },
+          "2024": { origen: "cruce_1", mapa: { "1": "1", "2": "2" }, estado: "definido", n_sin_mapa: 0, codigos_sin_mapa: [], adicionales: [] },
+          "2026": { origen: "", mapa: {}, estado: "sin_origen", n_sin_mapa: 0, codigos_sin_mapa: [], adicionales: [] },
         },
         fila_ref: "3",
         nota: "",
@@ -84,6 +84,46 @@ describe("normalizarSegmentos: lo que serializa Plumber (ADR 0107)", () => {
     expect(sexo.por_base["2024"].origen_ausente).toBeUndefined();
     expect(sexo.por_base["2026"]).toMatchObject({ estado: "incompleto", n_sin_mapa: 2, codigos_sin_mapa: ["2", "3"] });
     expect(sexo.por_base["2025"]).toMatchObject({ estado: "sin_origen", origen_ausente: true });
+  });
+
+  it("adicionales (R21): una suelta llega como objeto, en orden; sin origen o repetida, fuera; ausente, []", () => {
+    const d = normalizarSegmentos({
+      segmentos: [{
+        clave: "distrito",
+        escala: [{ codigo: "1", etiqueta: "Lima" }, { codigo: "2", etiqueta: "Callao" }],
+        por_base: {
+          "2024": {
+            origen: "distrito_lima",
+            mapa: { "1": "1" },
+            estado: "incompleto",
+            n_sin_mapa: [7],
+            codigos_sin_mapa: [],
+            // R serializa una lista de uno como objeto suelto.
+            adicionales: { origen: ["distrito_otro"], mapa: { "5": [2], "9": "NA" }, codigos_sin_mapa: [6, "7"], n_sin_mapa: ["7"] },
+          },
+          "2025": {
+            origen: "P1",
+            mapa: {},
+            adicionales: [
+              { origen: "P2", mapa: {}, codigos_sin_mapa: "3", n_sin_mapa: "NA" },
+              { mapa: { "1": "1" } },
+              { origen: "P2", mapa: { "1": "1" } },
+              { origen: "P3", mapa: [] },
+            ],
+          },
+          "2026": { origen: "P1", mapa: {} },
+        },
+      }],
+    });
+    const [distrito] = d.segmentos;
+    expect(distrito.por_base["2024"].adicionales).toEqual([
+      { origen: "distrito_otro", mapa: { "5": "2", "9": "" }, codigos_sin_mapa: ["6", "7"], n_sin_mapa: 7 },
+    ]);
+    expect(distrito.por_base["2025"].adicionales).toEqual([
+      { origen: "P2", mapa: {}, codigos_sin_mapa: ["3"], n_sin_mapa: 0 },
+      { origen: "P3", mapa: {}, codigos_sin_mapa: [], n_sin_mapa: 0 },
+    ]);
+    expect(distrito.por_base["2026"].adicionales).toEqual([]);
   });
 
   it("respeta `disponible: false` del backend (el estudio no aplica a equivalencias)", () => {
@@ -145,8 +185,17 @@ describe("guardarSegmento / quitarSegmento", () => {
       escala: [{ codigo: "1", etiqueta: "18 a 20 años" }],
       por_base: { "2024": { origen: "cruce_1", mapa: { "1": "1", "9": "" } } },
     });
+    await guardarSegmento({
+      clave: "distrito",
+      etiqueta: "Distrito",
+      escala: [{ codigo: "1", etiqueta: "Lima" }],
+      por_base: { "2024": { origen: "distrito_lima", mapa: { "1": "1" }, adicionales: [{ origen: "distrito_otro", mapa: { "5": "1" } }] } },
+    });
+    expect(JSON.parse(String(llamadas[1].init?.body)).por_base["2024"].adicionales).toEqual([
+      { origen: "distrito_otro", mapa: { "5": "1" } },
+    ]);
     await quitarSegmento("edad");
-    expect(llamadas[1].url).toContain("/api/carga/segmentos?clave=edad");
-    expect(llamadas[1].init?.method).toBe("DELETE");
+    expect(llamadas[2].url).toContain("/api/carga/segmentos?clave=edad");
+    expect(llamadas[2].init?.method).toBe("DELETE");
   });
 });

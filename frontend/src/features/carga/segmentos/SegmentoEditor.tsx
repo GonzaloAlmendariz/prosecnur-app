@@ -10,15 +10,18 @@ import type { Segmento, SegmentoADeclarar } from "../../../api/segmentos";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Copy, Plus, Save, Trash2, Wand2, X, Inbox } from "../../../vendor/lucide-react";
 import { etiquetaLegible } from "../preguntaEquivalenteModel";
-import { observadosListos, useCodigosObservadosPorBase } from "../useCodigosObservados";
+import { observadosListos, useCodigosObservadosPorPar, type ParDeLectura } from "../useCodigosObservados";
 import { BuscadorPreguntas } from "../variablesBase/SelectorPreguntas";
 import { SegmentoEnBase } from "./SegmentoEnBase";
+import { claveDeLectura } from "./segmentosAdicionalesModel";
 import {
+  ENTRADA_VACIA,
   PREFIJO_SEGMENTO,
   atajosPartirDe,
   borradorDesde,
   codigosDeEntrada,
   escalaDeBorrador,
+  guardadoDeAdicional,
   mapasPorEtiqueta,
   opcionesDeOrigen,
   reducirSegmento,
@@ -80,23 +83,41 @@ export function SegmentoEditor({
     return out;
   }, [bases, catalogo, propias, nombresSegmentos]);
 
-  // Los valores de cada origen se leen aquí, para todas las bases: cada sección
-  // los pinta y el editor los usa en "Emparejar todas" y en los atajos de "Partir de…".
-  const origenes = useMemo(
-    () => Object.fromEntries(bases.map((base) => [base, b.porBase[base]?.origen ?? ""])),
-    [bases, b.porBase],
-  );
-  const lecturas = useCodigosObservadosPorBase(origenes);
+  // Los valores de cada pregunta (el origen y las adicionales) se leen aquí,
+  // para todas las bases: cada sección los pinta y el editor los usa en
+  // "Emparejar todas" y en los atajos de "Partir de…".
+  const pares = useMemo(() => {
+    const out: Record<string, ParDeLectura> = {};
+    for (const base of bases) {
+      const e = b.porBase[base];
+      out[claveDeLectura(base)] = { base, variable: e?.origen ?? "" };
+      for (const a of e?.adicionales ?? []) out[claveDeLectura(base, a.clave)] = { base, variable: a.origen };
+    }
+    return out;
+  }, [bases, b.porBase]);
+  const lecturas = useCodigosObservadosPorPar(pares);
   const codigosPorBase: Record<string, CodigoDeOrigen[]> = {};
+  const codigosPorAdicional: Record<string, Record<string, CodigoDeOrigen[]>> = {};
   for (const base of bases) {
     const entrada = b.porBase[base];
     if (!entrada?.origen) continue;
-    const obs = observadosListos(lecturas[base]);
+    const obs = observadosListos(lecturas[claveDeLectura(base)]);
     // Una variable de texto no tiene códigos que emparejar ni copiar.
-    if (obs?.tipo === "texto") continue;
-    codigosPorBase[base] = codigosDeEntrada(opcionesPorBase[base] ?? null, entrada, inicial?.por_base[base], obs);
+    if (obs?.tipo !== "texto") {
+      codigosPorBase[base] = codigosDeEntrada(opcionesPorBase[base] ?? null, entrada, inicial?.por_base[base], obs);
+    }
+    for (const a of entrada.adicionales) {
+      if (!a.origen) continue;
+      const obsA = observadosListos(lecturas[claveDeLectura(base, a.clave)]);
+      if (obsA?.tipo === "texto") continue;
+      const guardadoA = guardadoDeAdicional(inicial?.por_base[base], a.origen);
+      codigosPorAdicional[base] = {
+        ...codigosPorAdicional[base],
+        [a.clave]: codigosDeEntrada(opcionesPorBase[base] ?? null, a, guardadoA, obsA),
+      };
+    }
   }
-  const emparejar = mapasPorEtiqueta(b, codigosPorBase, escala);
+  const emparejar = mapasPorEtiqueta(b, codigosPorBase, escala, codigosPorAdicional);
   const atajos = atajosPartirDe(bases, b.porBase, opcionesPorBase, codigosPorBase, etiquetaLegible);
 
   const partirDeAtajo = (a: AtajoPartirDe) => {
@@ -179,7 +200,7 @@ export function SegmentoEditor({
                 size="sm"
                 className="pulso-armon-btn"
                 title={textoEmparejarTodas(emparejar)}
-                onClick={() => despachar({ tipo: "aplicar-mapas", mapas: emparejar.mapas })}
+                onClick={() => despachar({ tipo: "aplicar-mapas", mapas: emparejar.mapas, adicionales: emparejar.adicionales })}
               >
                 <Wand2 size={13} aria-hidden="true" />
                 Emparejar todas por etiqueta
@@ -302,11 +323,14 @@ export function SegmentoEditor({
           anclaId={anclaDeBase(id, base)}
           opciones={opcionesPorBase[base] ?? null}
           catalogoError={catalogo.tipo === "error"}
-          entrada={b.porBase[base] ?? { origen: "", mapa: {}, marcados: [] }}
+          entrada={b.porBase[base] ?? ENTRADA_VACIA}
           guardado={inicial?.por_base[base]}
           escala={escala}
           despachar={despachar}
-          lectura={lecturas[base] ?? { tipo: "inactivo" }}
+          lectura={lecturas[claveDeLectura(base)] ?? { tipo: "inactivo" }}
+          lecturasAdicionales={Object.fromEntries(
+            (b.porBase[base]?.adicionales ?? []).map((a) => [a.clave, lecturas[claveDeLectura(base, a.clave)] ?? { tipo: "inactivo" }]),
+          )}
         />
       ))}
 

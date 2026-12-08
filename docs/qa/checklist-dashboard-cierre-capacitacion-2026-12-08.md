@@ -78,8 +78,8 @@ región de procedencia (códigos de departamento), y un tablero de 4 páginas co
 | R2 | Hecho (`911ce77b`): áreas con base chica al final y fuera de la cifra de escena |
 | R15 | Hecho: el buscador de "Comparar por" rotula como el de Datos (`48f43dfc`) |
 | R20 | Hecho (`911ce77b`) |
-| R21 | Bloqueado: juntar dos preguntas en un territorio es una capacidad nueva, no una corrección; pide decisión de diseño |
-| R23 | Hecho (`c9722b85`): mediana con la función de Analítica. Sin ponderar, Analítica no interpola y Gráficos sí (1, 2, 3, 4 da 2 y 2.5): alinear las dos es decisión aparte |
+| R21 | En curso. Decisión de Gonzalo (2026-12-08): el territorio repartido en dos preguntas se une en una variable de Procesamiento. Segmentos de cruce con preguntas adicionales por base (enmienda al ADR 0107; gana el primer valor con destino). Falta: segmentos en estudios de una sola base (hoy el panel exige varias bases) y la captura de la vista |
+| R23 | Hecho (`c9722b85`): mediana con la función de Analítica. Decisión de Gonzalo (2026-12-08): sin ponderar, la mediana par es el promedio de los dos centrales en Analítica, Dashboard y Gráficos (1, 2, 3, 4 da 2.5; `reporte_mediana_resumen.R`); con base ponderada sigue el cuantil ponderado |
 | Q13 | Hecho en tres de cuatro (`911ce77b`); el fantasma del arrastre sobre la barra no se reproduce a 1440 ni a 1024 |
 | S20 | Hecho (`911ce77b`) |
 | Distritos | Hecho (`a9b98bce`): 1,873 límites del IGN conectados |

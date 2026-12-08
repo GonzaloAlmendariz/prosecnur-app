@@ -441,7 +441,7 @@ test_that("contrato HTTP de /api/carga/segmentos: montado, payload del GET/POST 
   seg <- p$segmentos[[1]]
   expect_identical(names(seg), c("clave", "nombre", "etiqueta", "nota", "escala", "por_base", "fila_ref"))
   expect_identical(names(seg$por_base[["2026"]]),
-                   c("origen", "mapa", "estado", "n_sin_mapa", "codigos_sin_mapa"))
+                   c("origen", "mapa", "estado", "n_sin_mapa", "codigos_sin_mapa", "adicionales"))
   json <- jsonlite::toJSON(p, auto_unbox = TRUE, null = "null")
   back <- jsonlite::fromJSON(json, simplifyVector = FALSE)
   expect_identical(back$segmentos[[1]]$por_base[["2024"]]$mapa, setNames(list(), character(0)))

@@ -47,7 +47,7 @@ const segmento = (clave: string, estados: Record<string, "definido" | "sin_orige
   nombre: `cruce_${clave}`,
   etiqueta: clave,
   escala,
-  por_base: Object.fromEntries(Object.entries(estados).map(([b, estado]) => [b, { origen: "x", mapa: {}, estado, n_sin_mapa: 0, codigos_sin_mapa: [] }])),
+  por_base: Object.fromEntries(Object.entries(estados).map(([b, estado]) => [b, { origen: "x", mapa: {}, estado, n_sin_mapa: 0, codigos_sin_mapa: [], adicionales: [] }])),
   fila_ref: "",
 });
 
