@@ -179,7 +179,12 @@ describe("el alto real no se realimenta (B4)", () => {
     expect(regla(".tb-dona-marco")).toMatch(/var\(--tb-alto-min, 276px\)/);
     expect(regla(".tb-radar-marco")).toMatch(/var\(--tb-alto-min, 276px\)/);
     expect(hoja).toMatch(/--tb-paso-min:\s*calc\(\(var\(--tb-alto-min, 276px\) - 112px\)/);
-    expect(hoja).toMatch(/--tb-barra-rot-tamano:\s*clamp\(var\(--pulso-type-body-size\), calc\(var\(--tb-paso-min\) \* 0\.3\), 16px\)/);
+    // La letra de las barras, la múltiple y el ranking sale del alto declarado con seis filas de referencia, no del número
+    // de filas del bloque: dos bloques de distribución del mismo alto se escriben con la misma letra (2026-12-08).
+    expect(hoja).toMatch(/--tb-paso-letra:\s*calc\(\(var\(--tb-alto-min, 276px\) - 112px\) \/ 6\)/);
+    expect(hoja).toMatch(/--tb-barra-rot-tamano:\s*clamp\(var\(--pulso-type-body-size\), calc\(var\(--tb-paso-letra\) \* 0\.3\), 16px\)/);
+    expect(hoja).toMatch(/--tb-barra-cifra-tamano:\s*clamp\(var\(--pulso-type-body-size\), calc\(var\(--tb-paso-letra\) \* 0\.36\), 18px\)/);
+    expect(hoja).not.toMatch(/--tb-barra-(rot|cifra)-tamano:[^;]*--tb-(paso|paso-min)\)/);
     expect(hoja).not.toMatch(/min-height:[^;]*--tb-alto-px/);
     // Grosor de la barra y cifra, que no se parten: del real.
     expect(hoja).toMatch(/--tb-paso:\s*calc\(\(var\(--tb-alto-px, 276px\) - 112px\)/);

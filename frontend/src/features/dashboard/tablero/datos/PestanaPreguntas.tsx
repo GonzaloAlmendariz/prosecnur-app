@@ -11,14 +11,15 @@ import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { EmptyState } from "../../../../components/States";
-import { Filter, ListChecks, SearchX } from "../../../../vendor/lucide-react";
+import { BarChart3, Filter, ListChecks, SearchX } from "../../../../vendor/lucide-react";
 import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { IconoDeTipo } from "../editor/controles/IconoDeTipo";
-import { decidirEscala, excluirPregunta, LARGO_ROTULO, rotularPregunta } from "../modelo/operaciones";
+import { excluirPregunta, LARGO_ROTULO, rotularPregunta } from "../modelo/operaciones";
 import type { FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { rotuloCorto } from "../modelo/rotulos";
-import { preguntasDeLaLista, preguntasPorSeccion, propuestasDeEscala } from "./modeloDatos";
+import { listasDeEscala, preguntasPorSeccion } from "./modeloDatos";
+import { ListasDeEscala } from "./ListasDeEscala";
 import { TiraDeRespuestas } from "./TiraDeRespuestas";
 import { useFrecuencias } from "./useFrecuencias";
 import { useCapasVigentes } from "../estado/baseVigente";
@@ -92,10 +93,12 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
   );
   const incluidas = fuente.variables.filter((v) => !capas.excluidas.includes(v.variable)).length;
   // Distribución de cada pregunta de una opción en todo el estudio, tal como la publica R (un solo pedido).
-  const conLista = useMemo(() => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala") && v.opciones.length > 0).map((v) => v.variable), [fuente]);
-  const frecuencias = useFrecuencias(conLista, varias ? capas.base_datos : null);
-  // La app propone escalas por lista de opciones; el analista las confirma aquí (decisión del dueño).
-  const propuestas = useMemo(() => propuestasDeEscala(fuente), [fuente]);
+  // Las de varias opciones se piden con su medida: cada opción sobre los casos que respondieron.
+  const multiples = useMemo(() => fuente.variables.filter((v) => v.tipo === "multiple" && v.opciones.length > 0).map((v) => v.variable), [fuente]);
+  const conLista = useMemo(() => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala" || v.tipo === "multiple") && v.opciones.length > 0).map((v) => v.variable), [fuente]);
+  const frecuencias = useFrecuencias(conLista, varias ? capas.base_datos : null, multiples);
+  // La app propone escalas por lista de opciones; el analista las confirma aquí, una vez por lista (decisión del dueño).
+  const listas = useMemo(() => listasDeEscala(fuente, capas), [fuente, capas]);
   const esEscala = (v: VariableDeFuente) => !!v.lista && capas.escalas.confirmadas.includes(v.lista);
   // Una lista sin confirmar se muestra como pregunta de una opción: la escala la decide el analista.
   const tipoMostrado = (v: VariableDeFuente): VariableDeFuente["tipo"] => (esEscala(v) ? "escala" : v.tipo === "escala" ? "unica" : v.tipo);
@@ -117,7 +120,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     {
       id: "pregunta",
       encabezado: "Pregunta",
-      ancho: 350,
+      ancho: 300,
       celda: (f) => f.tipo === "seccion" ? (
         // Encabezado de sección, como en el prototipo: su nombre y cuántas de sus preguntas entran al tablero.
         <span className="tablero-datos-seccion">
@@ -134,19 +137,6 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
                 <Filter size={12} aria-hidden="true" />
                 Filtro
               </span>
-            ) : null}
-            {f.v.lista && (propuestas.has(f.v.lista) || esEscala(f.v)) ? (
-              <PulsoSwitch
-                size="sm"
-                className="tablero-datos-escala"
-                label="Es una escala"
-                description={preguntasDeLaLista(fuente, f.v.lista).length > 1 ? `Se aplica a las ${preguntasDeLaLista(fuente, f.v.lista).length} preguntas con estas opciones` : undefined}
-                checked={esEscala(f.v)}
-                onCheckedChange={(si) => {
-                  const lista = f.v.lista;
-                  if (lista) editarDocumento((d) => decidirEscala(d, capas.base_datos, lista, si ? "confirmada" : "descartada", preguntasDeLaLista(fuente, lista)));
-                }}
-              />
             ) : null}
           </span>
         </span>
@@ -173,8 +163,14 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     },
   ];
 
+  const confirmadas = listas.filter((l) => l.confirmada).length;
   return (
-    <Hoja>
+    <Hoja grupo="tablero/datos/preguntas">
+      {listas.length ? (
+        <SeccionDeHoja titulo="Escalas" icono={BarChart3} cuenta={`${confirmadas} de ${listas.length} confirmadas`}>
+          <ListasDeEscala listas={listas} fuente={fuente} base={capas.base_datos} />
+        </SeccionDeHoja>
+      ) : null}
       <SeccionDeHoja
         titulo="Preguntas del tablero"
         icono={ListChecks}

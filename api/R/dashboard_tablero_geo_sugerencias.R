@@ -5,7 +5,8 @@
 # PROPONE, para cada opción sin código, el ubigeo del INEI cuyo nombre coincide con
 # su rótulo en el nivel del mapa. La propuesta viaja en `territorio$sugeridas` de
 # `GET /geo` (y en el detalle del 409 cuando ninguna opción tiene código todavía) y
-# el analista la confirma con un clic; nunca se guarda sola.
+# el analista la confirma con un clic; nunca se guarda sola, salvo cuando el código de la
+# opción ya es el ubigeo propuesto (ver Reglas).
 #
 # Fuente de los nombres: el catálogo del INEI que ya usa el motor
 # (inst/catalogos/ubigeo_peru.csv.gz: 25 departamentos, 196 provincias y 1.890
@@ -20,7 +21,11 @@
 #   - Un nombre que el catálogo repite (Miraflores está en Lima, Arequipa, Huánuco y
 #     Yauyos) se propone solo si las demás opciones de la lista lo ubican: entre los
 #     candidatos queda uno solo en la provincia, o si no en el departamento, de las
-#     opciones con nombre único. Si no, queda sin propuesta.
+#     opciones con nombre único. Si no, queda sin propuesta. Antes que eso, si el código de la
+#     opción es uno de esos ubigeos (la opción "150122 Miraflores"), se propone ese.
+#   - Una opción cuyo código ya es el ubigeo que su nombre propone recibe una propuesta con
+#     `ubigeo == codigo`: Datos > Territorio la usa sin pedir confirmación, porque código y
+#     nombre dicen la misma área.
 #   - Lo que no es un área ("En el extranjero", "Otro") no se parece a ningún nombre y
 #     queda sin propuesta.
 
@@ -93,8 +98,11 @@
   unicos <- Filter(function(x) nrow(x) == 1L, candidatos)
   provincias <- unique(unlist(lapply(unicos, `[[`, "provincia")))
   departamentos <- unique(unlist(lapply(unicos, `[[`, "departamento")))
-  elegir <- function(x) {
+  elegir <- function(x, codigo) {
     if (nrow(x) == 1L) return(x)
+    # El código de la opción que ya es uno de los ubigeos con ese nombre lo decide: se cruza por identificador.
+    propio <- x[x$ubigeo == codigo, , drop = FALSE]
+    if (nrow(propio) == 1L) return(propio)
     if (nrow(x) < 2L) return(NULL)
     for (en in list(x[x$provincia %in% provincias, , drop = FALSE], x[x$departamento %in% departamentos, , drop = FALSE])) {
       if (nrow(en) == 1L) return(en)
@@ -103,7 +111,7 @@
   }
   out <- list()
   for (i in seq_along(opciones)) {
-    e <- elegir(candidatos[[i]])
+    e <- elegir(candidatos[[i]], as.character(opciones[[i]]$codigo %||% "")[1])
     if (is.null(e)) next
     out[[length(out) + 1L]] <- list(codigo = as.character(opciones[[i]]$codigo)[1], ubigeo = e$ubigeo[[1]], nombre = e$nombre[[1]])
   }

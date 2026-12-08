@@ -18,7 +18,7 @@
 #                          FALSE y va el aviso `multiple_no_suma_uno`. El nivel es el grupo.
 #                          La medida pedida se exige igual que sin segmento: una frecuencia
 #                          sobre una pregunta de respuesta múltiple (o al revés) falla.
-#   media, conteo          el tablero no los parte por un segmento: con `cruce` fallan con
+#   media, mediana, conteo el tablero no los parte por un segmento: con `cruce` fallan con
 #                          E_TABLERO_CONSULTA (`motivo` "medida_sin_segmento"). Se revisa en
 #                          cada consulta y no en el documento entero, para que los demás
 #                          bloques se sigan calculando (con `errores_por_bloque`).
@@ -26,7 +26,7 @@
 #                          `.tablero_partes_de_items` (dashboard_tablero_resolver_partes.R).
 
 .TABLERO_MEDIDAS_QUE_SE_CRUZAN <- c("frecuencia", "multiple")
-.TABLERO_MEDIDAS_SIN_SEGMENTO <- c("media", "conteo")
+.TABLERO_MEDIDAS_SIN_SEGMENTO <- c("media", "mediana", "conteo")
 
 #' Variable que parte la consulta en segmentos, o NULL
 #'
@@ -53,7 +53,7 @@
 .tablero_exigir_segmento <- function(fuente, q, bloque = NA_character_) {
   if (is.null(q) || is.null(q$cruce) || length(q$items %||% list())) return(invisible(TRUE))
   if (q$medida %in% .TABLERO_MEDIDAS_SIN_SEGMENTO) {
-    que <- if (identical(q$medida, "media")) "La media" else "El conteo de casos"
+    que <- switch(q$medida, media = "La media", mediana = "La mediana", "El conteo de casos")
     .tablero_consulta_error(
       sprintf("%s no se calcula por grupos en el tablero: la consulta la parte por %s y la cifra saldría sin partir. Quita esa pregunta o usa una pregunta de opciones.",
               que, .tablero_pregunta_en_aviso(fuente, q$cruce)),

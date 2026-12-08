@@ -103,6 +103,8 @@ test_that("los códigos especiales de Analítica no entran; uno sin configurar q
   expect_identical(e$code, "E_TABLERO_MEDIDA")
   expect_setequal(unlist(e$details$codigos), c("98", "99"))
   expect_identical(e$details$variable, "M4_employment")
+  # El mensaje nombra la pregunta por su texto, nunca por el nombre de la columna.
+  expect_false(grepl("M4_employment", conditionMessage(e), fixed = TRUE))
   # Configurados en Analítica, quedan fuera del promedio y de su base.
   cfg <- .analitica_config_get(sid)
   cfg$codebook$codigos_solo_si_presentes <- list(98L, 99L)

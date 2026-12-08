@@ -16,20 +16,24 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /**
- * Filas de la lista que pueden quedar fuera: las opciones y las de resumen (su separador sale con las de resumen) y, en
- * las barras divergentes, cada enunciado (ítem 16 del checklist del 2026-11-26).
+ * Filas de la lista que pueden quedar fuera: las opciones y las de resumen (su separador sale con las de resumen), en
+ * las barras divergentes cada enunciado (ítem 16 del checklist del 2026-11-26), en la escala apilada cada pregunta y en
+ * la tabla cada fila de su cuerpo (la lista es el `tbody`; la fila de la base, en el `tfoot`, queda siempre) y en el
+ * mapa de calor cada pregunta.
  */
-const FILAS = ":scope > .tb-barra, :scope > .tb-div-fila";
+const FILAS = ":scope > .tb-barra, :scope > .tb-div-fila, :scope > .tb-escala-fila, :scope > tr, :scope > .tb-calor-fila";
 
 /** El nombre de una fila: el texto de su rótulo, sin la base que pueda llevar al lado. */
 function nombreDeFila(f: HTMLElement): string {
-  const rotulo = f.querySelector<HTMLElement>(".tb-barra-rot, .tb-escala-rot");
+  const rotulo = f.querySelector<HTMLElement>(".tb-barra-rot, .tb-escala-rot, .tb-tabla-rot, .tb-calor-rot");
   if (!rotulo) return "";
   return [...rotulo.childNodes]
     .filter((n) => n.nodeType === 3)
     .map((n) => n.textContent ?? "")
     .join("")
-    .trim();
+    .trim()
+    // Un enunciado que termina en punto no deja "suficientes., La biblioteca" en la lista de la nota.
+    .replace(/[.:;,]+$/, "");
 }
 
 /**
@@ -49,6 +53,12 @@ export function cualesCaben(cuerpo: HTMLElement, quedan: number, nombres: readon
   const cabe = medida.scrollWidth <= ancho + 1;
   medida.remove();
   return cabe ? cuales : "";
+}
+
+/** Borde de abajo de una fila. Una fila sin caja propia (`display: contents`, la del mapa de calor) mide por sus celdas. */
+function fondoDeFila(f: HTMLElement): number {
+  if (f.getClientRects().length) return f.getBoundingClientRect().bottom;
+  return Math.max(0, ...[...f.children].map((c) => c.getBoundingClientRect().bottom));
 }
 
 /** Borde de abajo de lo que el marco deja ver, en píxeles de pantalla. */
@@ -94,7 +104,7 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
   const pieAbajo = () => (pie ?? cuerpo).getBoundingClientRect().bottom - rellenoDelPie;
   // Caben todas solo si la última fila y el pie entran: con la última a la vista, el pie con la base quedaba cortado
   // (propuesta de tablero del 2026-11-27, una lista de 10 opciones con un rótulo en dos líneas).
-  if (ultima.getBoundingClientRect().bottom <= fondo + 1 && pieAbajo() <= fondo + 1) return 0;
+  if (fondoDeFila(ultima) <= fondo + 1 && pieAbajo() <= fondo + 1) return 0;
   // Cuántas filas se ven: la mayor cantidad que entra, por búsqueda binaria. Cada prueba escribe una vez las marcas y
   // lee dos bordes (la última fila a la vista y el pie), así que el navegador rehace el diseño unas pocas veces y no
   // una por fila: con 43 filas eran 937 lecturas, cada una tras una escritura (editor lento, 2026-11-26).
@@ -108,7 +118,7 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
   };
   const entra = (vistas: number): boolean => {
     mostrar(vistas);
-    const filaAbajo = filas[vistas - 1].getBoundingClientRect().bottom;
+    const filaAbajo = fondoDeFila(filas[vistas - 1]);
     return filaAbajo <= fondo + 1 && pieAbajo() <= fondo + 1;
   };
   // Al menos una fila queda; con todas no entra (ya se vio arriba).

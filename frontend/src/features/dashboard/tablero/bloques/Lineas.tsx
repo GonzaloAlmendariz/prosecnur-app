@@ -24,7 +24,8 @@ import type { Bloque, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
 import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
-import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
+import { cifraDePartida, pieDeLaCifra } from "./cifraDePartida";
+import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
 import { columnasDelCalor, textoDeCelda } from "./MapaCalor";
 import { casosDelGrupo, encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
@@ -286,15 +287,15 @@ export function Lineas({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const lectura = r ? partesDe(bloque, r) : null;
-  const que = queSeCompara(bloque);
-  const partes = lectura?.estado === "partes" ? lectura.partes : [];
+  // Sin cifra elegida parte de la suma favorable en una escala, o de la primera opción (`cifraDePartida.ts`).
+  const { que, partes, partida } = cifraDePartida(bloque, lectura?.estado === "partes" ? lectura.partes : [], contexto);
   const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
   const bases = baseDePartes(
     partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
     formatoCasos,
     formatoEntero,
   );
-  const pie = [nombre ? `${nombre}${que?.tipo === "promedio" ? "" : ", en porcentaje"}` : "", bases ? `${bases}; cada punto, con la de su categoría` : ""].filter(Boolean).join(". ");
+  const pie = [pieDeLaCifra(nombre, que, partida), bases ? `${bases}; cada punto, con la de su categoría` : ""].filter(Boolean).join(". ");
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(
@@ -305,7 +306,7 @@ export function Lineas({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
           if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
           if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
           if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
-          return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
+          return <Grafico bloque={bloque} partes={partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
         },
         bloque,
         contexto.modo,

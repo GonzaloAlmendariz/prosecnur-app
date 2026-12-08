@@ -1265,22 +1265,6 @@
           {
             "codigo": "1",
             "etiqueta": "Hombre",
-            "base": 640,
-            "valor": 0.509375,
-            "estado_celda": "publicable",
-            "resto": null,
-            "diferencia": null,
-            "p": null,
-            "p_ajustado": null,
-            "veredicto": "no_significativa",
-            "direccion": "mayor",
-            "marca": null,
-            "motivo": null,
-            "motivo_texto": null
-          },
-          {
-            "codigo": "2",
-            "etiqueta": "Mujer",
             "base": null,
             "valor": null,
             "estado_celda": "suprimida",
@@ -1292,6 +1276,22 @@
             "direccion": null,
             "marca": null,
             "motivo": "suprimida",
+            "motivo_texto": null
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": 641,
+            "valor": 0.505460218408736,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
             "motivo_texto": null
           },
           {
@@ -1330,7 +1330,7 @@
           "origen": "propuesta"
         },
         "nota": [
-          "El único grupo comparado no se distingue del resto con esta muestra: 51 % (Hombre).",
+          "El único grupo comparado no se distingue del resto con esta muestra: 51 % (Mujer).",
           "Prueba z, p < 0.05 con corrección de Bonferroni."
         ],
         "motivo": null,
@@ -1364,20 +1364,6 @@
           {
             "codigo": "1",
             "etiqueta": "Hombre",
-            "base": 640,
-            "valor": 0.509375,
-            "estado_celda": "publicable",
-            "resto": null,
-            "diferencia": null,
-            "veredicto": "no_significativa",
-            "direccion": "mayor",
-            "marca": null,
-            "motivo": null,
-            "motivo_texto": null
-          },
-          {
-            "codigo": "2",
-            "etiqueta": "Mujer",
             "base": null,
             "valor": null,
             "estado_celda": "suprimida",
@@ -1387,6 +1373,20 @@
             "direccion": null,
             "marca": null,
             "motivo": "suprimida",
+            "motivo_texto": null
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": 641,
+            "valor": 0.505460218408736,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
             "motivo_texto": null
           },
           {
@@ -1414,7 +1414,7 @@
           }
         ],
         "lineas": [
-          "El único grupo comparado no se distingue del resto con esta muestra: 51 % (Hombre).",
+          "El único grupo comparado no se distingue del resto con esta muestra: 51 % (Mujer).",
           "Prueba z, p < 0.05 con corrección de Bonferroni."
         ]
       }

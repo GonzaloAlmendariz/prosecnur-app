@@ -24,6 +24,37 @@ export function fechaLarga(iso: string): string {
   return mes ? `${Number(m[3])} de ${mes} de ${m[1]}` : iso;
 }
 
+/** Día, mes (1 a 12) y año de una fecha AAAA-MM-DD válida; `null` si no lo es. */
+function partesDeFecha(iso: string | null | undefined): { dia: number; mes: number; anio: number } | null {
+  const m = typeof iso === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim()) : null;
+  if (!m) return null;
+  const anio = Number(m[1]);
+  const mes = Number(m[2]);
+  const dia = Number(m[3]);
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia ? { dia, mes, anio } : null;
+}
+
+/**
+ * Rango de dos fechas AAAA-MM-DD sin repetir lo que comparten: "3 al 21 de noviembre de 2026",
+ * "28 de octubre al 21 de noviembre de 2026", "28 de diciembre de 2026 al 5 de enero de 2027". Con una sola fecha
+ * válida, "desde el" o "hasta el"; sin ninguna, `null`.
+ */
+export function rangoDeFechas(inicio: string | null | undefined, fin: string | null | undefined): string | null {
+  const a = partesDeFecha(inicio);
+  const b = partesDeFecha(fin);
+  const larga = (p: { dia: number; mes: number; anio: number }) => `${p.dia} de ${MESES[p.mes - 1]} de ${p.anio}`;
+  if (a && b) {
+    if (a.anio === b.anio && a.mes === b.mes && a.dia === b.dia) return larga(a);
+    if (a.anio === b.anio && a.mes === b.mes) return `${a.dia} al ${larga(b)}`;
+    if (a.anio === b.anio) return `${a.dia} de ${MESES[a.mes - 1]} al ${larga(b)}`;
+    return `${larga(a)} al ${larga(b)}`;
+  }
+  if (a) return `desde el ${larga(a)}`;
+  if (b) return `hasta el ${larga(b)}`;
+  return null;
+}
+
 const TIPOS: Record<string, string> = {
   territorial: "Territorial",
   aulas: "En aulas",

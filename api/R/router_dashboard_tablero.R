@@ -23,7 +23,7 @@
 #   POST /api/dashboard/tablero/paquete   {formato?: "zip" | "html"}: lanza el job que arma el paquete descargable
 #                                         o el archivo HTML único (dashboard_tablero_publicar.R); sin cuerpo, zip
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
-#   GET  /api/dashboard/tablero/publicados  paquetes registrados en la sesión (dashboard_tablero_publicar.R)
+#   GET  /api/dashboard/tablero/publicados  paquetes de la sesión y de la carpeta del proyecto (dashboard_tablero_publicados_carpeta.R)
 #   GET  /api/dashboard/tablero/enlace/nombre?propuesto=  nombre del enlace con su sufijo, sin red
 #                                         (dashboard_tablero_enlace.R)
 #   POST /api/dashboard/tablero/enlace    {nombre, reemplazar}: lanza el job que publica el enlace en Cloudflare
@@ -221,10 +221,11 @@ mount_dashboard_tablero <- function(pr) {
       c(list(ok = TRUE), .tablero_publicar_resumen(session_header(req)))
     })) |>
 
-    # Lectura pura del registro de entregables de la sesión.
+    # Registro de entregables de la sesión más los publicados que siguen junto al proyecto
+    # (dashboard_tablero_publicados_carpeta.R). No marca el proyecto como modificado.
     plumber::pr_get("/api/dashboard/tablero/publicados", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
-      c(list(ok = TRUE), .tablero_publicados(session_get(session_header(req))))
+      c(list(ok = TRUE), .tablero_publicados_proyecto(session_header(req)))
     })) |>
 
     # Enlace público en Cloudflare (dashboard_tablero_enlace.R). El nombre se arma sin red.

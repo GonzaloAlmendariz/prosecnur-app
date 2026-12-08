@@ -46,7 +46,7 @@ const estado = (pagina: string, corte: { variable: string; codigo: string }[], c
 const mujer = [{ variable: "E2_sex", codigo: "2" }];
 const hombre = [{ variable: "E2_sex", codigo: "1" }];
 
-function servir(sinConteoDeHombre = false, casosPorEstado: unknown = undefined) {
+function servir(sinConteoDeHombre = false, casosPorEstado: unknown = undefined, campo: unknown = undefined) {
   const archivos: Record<string, unknown> = {
     "tablero.json": tablero,
     "datos/p1/todos.json": estado("p1", [], 1283),
@@ -63,6 +63,7 @@ function servir(sinConteoDeHombre = false, casosPorEstado: unknown = undefined) 
     resumen: {
       paginas: 2, bloques: 3, filtros: { variables: ["E2_sex"], cruzar_dos: false }, estados: 3, completos: 3, base_insuficiente: 0, sin_publicar: 0, casos: 1283,
       ...(casosPorEstado === undefined ? {} : { casos_por_estado: casosPorEstado }),
+      ...(campo === undefined ? {} : { campo }),
       categorias: [{ variable: "E2_sex", etiqueta: "Sexo", categorias: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }] }],
     },
     carpetas: [],
@@ -149,5 +150,25 @@ describe("casos con el filtro desde el índice (`casos_por_estado`, motor del 20
     ]);
     await abrir("?pagina=p2&filtro=E2_sex:2");
     expect(cabecera()).toBe("Filtro: Sexo, Mujer");
+  });
+});
+
+describe("periodo de campo junto a los casos (`resumen.campo`)", () => {
+  const campoEnCabecera = () => document.querySelector(".tb-env-campo")?.textContent ?? null;
+
+  it("con la ventana declarada, la cabecera dice el campo al lado de los casos", async () => {
+    servir(false, undefined, { inicio: "2026-11-03", fin: "2026-11-21" });
+    await abrir("?pagina=p2");
+    expect(cabecera()).toBe("1,283 casos en el estudio");
+    expect(campoEnCabecera()).toBe("Campo: 3 al 21 de noviembre de 2026");
+    expect(document.querySelector(".tb-env-meta")?.contains(document.querySelector(".tb-env-campo"))).toBe(true);
+  });
+
+  it("sin la clave en el índice, la cabecera no dice nada del campo", async () => {
+    servir();
+    await abrir("?pagina=p2");
+    expect(cabecera()).toBe("1,283 casos en el estudio");
+    expect(campoEnCabecera()).toBeNull();
+    expect(document.querySelector(".tb-env-meta")?.textContent).not.toContain("Campo");
   });
 });

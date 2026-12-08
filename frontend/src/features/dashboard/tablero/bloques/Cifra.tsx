@@ -39,6 +39,7 @@ import { conRespuestas, pesoDeCelda } from "./valorDeCelda";
 import { EstadoVacio } from "./estados";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { CAUSA_TOTAL_PROTEGIDO, celdaDeLaOpcion, etiquetaDeLaOpcion, nombreDeLaOpcion, opcionDeLaCifra, totalSinElFiltro, type OpcionDeLaCifra } from "./opcionDeLaCifra";
+import { esMedidaNumerica } from "../modelo/medidaNumerica";
 
 /**
  * ¿"La opción con más casos" no se puede saber? (QA E3, G1b). Elegir entre las
@@ -67,7 +68,7 @@ export const CAUSA_MAYOR_DESCONOCIDA = CAUSA_TOTAL_PROTEGIDO;
  * todas se publican y la mayor tiene respuestas; si no, ninguna.
  */
 export function celdaPorCodigo(r: Resultado, codigo: string | null, minimo: { suprimir: number } = { suprimir: 5 }): Celda | undefined {
-  if (r.medida === "conteo" || r.medida === "media" || r.medida === "promedio") return r.celdas[0];
+  if (r.medida === "conteo" || esMedidaNumerica(r.medida) || r.medida === "promedio") return r.celdas[0];
   if (codigo !== null) return r.celdas.find((c) => c.codigo === codigo) ?? r.grupos.find((g) => g.codigo === codigo);
   if (mayorDesconocida(r, minimo)) return undefined;
   // La de mayor valor publicado, el que se dibuja (`pesoDeCelda`), viajen o no los casos por opción.
@@ -142,7 +143,7 @@ export type VistaDeCifra =
   | { tipo: "conteo"; n: string; de: string; base: string }
   | { tipo: "sin"; titulo: string; causa: string };
 
-const esPromedio = (r: Resultado) => r.medida === "media" || r.medida === "promedio";
+const esPromedio = (r: Resultado) => esMedidaNumerica(r.medida) || r.medida === "promedio";
 
 /** Qué se escribe para una celda: la cifra, su conteo (base insuficiente) o su ausencia con la causa. */
 export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque, buscabaLaMayor = false, causaSinOpcion: string | null = null): VistaDeCifra {

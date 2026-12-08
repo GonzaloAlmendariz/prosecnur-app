@@ -23,10 +23,16 @@ export type Frecuencias =
 export const useLecturasPendientes = create<{ pendientes: number }>(() => ({ pendientes: 0 }));
 
 const SIN_PREGUNTAS: Frecuencias = { estado: "listo", resultados: {} };
+const SIN_MULTIPLES: readonly string[] = [];
 
-/** `base`: la base de las preguntas en un estudio con varias (contrato E3, 15.4); sin ella, la del tablero. */
-export function useFrecuencias(variables: readonly string[], base: string | null = null): Frecuencias {
+/**
+ * `base`: la base de las preguntas en un estudio con varias (contrato E3, 15.4); sin ella, la del tablero.
+ * `multiples`: las preguntas de varias opciones de `variables`, que se piden con su medida (`multiple`): cada opción
+ * sobre los casos que respondieron, como la biblioteca de Diseño.
+ */
+export function useFrecuencias(variables: readonly string[], base: string | null = null, multiples: readonly string[] = SIN_MULTIPLES): Frecuencias {
   const clave = useMemo(() => [...variables].sort().join("|"), [variables]);
+  const claveMultiples = useMemo(() => [...multiples].sort().join("|"), [multiples]);
   const [estado, setEstado] = useState<Frecuencias>(() => (clave ? { estado: "cargando" } : SIN_PREGUNTAS));
   const cargando = estado.estado === "cargando";
   // Antes de pintar: la vista nunca alcanza a declararse lista con esta lectura en curso.
@@ -43,7 +49,12 @@ export function useFrecuencias(variables: readonly string[], base: string | null
     }
     let vigente = true;
     setEstado({ estado: "cargando" });
-    apiTableroResolver({ consultas: Object.fromEntries(lista.map((v) => [v, base ? { ...consultaDeFrecuencia(v), base_datos: base } : consultaDeFrecuencia(v)])) })
+    const deVarias = new Set(claveMultiples ? claveMultiples.split("|") : []);
+    const consulta = (v: string) => {
+      const c = deVarias.has(v) ? { ...consultaDeFrecuencia(v), medida: "multiple" as const } : consultaDeFrecuencia(v);
+      return base ? { ...c, base_datos: base } : c;
+    };
+    apiTableroResolver({ consultas: Object.fromEntries(lista.map((v) => [v, consulta(v)])) })
       .then((r) => {
         if (vigente) setEstado({ estado: "listo", resultados: { ...r.consultas } });
       })
@@ -53,6 +64,6 @@ export function useFrecuencias(variables: readonly string[], base: string | null
     return () => {
       vigente = false;
     };
-  }, [clave, base]);
+  }, [clave, base, claveMultiples]);
   return estado;
 }

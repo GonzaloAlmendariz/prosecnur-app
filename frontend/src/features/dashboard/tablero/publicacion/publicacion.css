@@ -582,3 +582,9 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* En dos filas (escritorio compacto) las cuatro tarjetas de Contenido comparten alto: la fila de abajo, con la nota
+   del peso en dos líneas, medía 18 px más que la de arriba (C2). */
+.tablero-publicacion-paquete .pulso-cifras-tarjeta {
+  grid-auto-rows: 1fr;
+}

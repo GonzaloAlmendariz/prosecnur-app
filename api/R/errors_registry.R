@@ -1322,6 +1322,7 @@ errores_registrados <- function() {
     "E_TABLERO_PLANTILLA",                                   "dashboard_tablero_plantillas.R",    "400,409",
     "E_TABLERO_POSICION",                                    "dashboard_tablero_modelo.R",        "400",
     "E_TABLERO_RECORRIDO",                                   "dashboard_tablero_recorridos.R",    "409",
+    "E_TABLERO_RUTA_LARGA",                                  "dashboard_tablero_publicar_ruta.R", "409",
     "E_TABLERO_REVISION",                                    "dashboard_tablero_modelo.R",        "409",
     "E_TABLERO_SIN_BASE",                                    "dashboard_tablero_resolver.R",      "409",
     "E_TABLERO_SOLAPE",                                      "dashboard_tablero_modelo.R",        "400",

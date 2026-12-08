@@ -64,12 +64,12 @@ describe("clases de color del mapa", () => {
     expect(new Set(veinte.map((v) => claseDe(v, clases))).size).toBe(4);
   });
 
-  it("parejo: cinco clases contiguas que cubren todas las cifras, de la menor a la mayor", () => {
+  it("parejo: clases contiguas que cubren todas las cifras, de la menor a la mayor, una por cada dos áreas", () => {
     const valores = [0.159, 0.1613, 0.1637, 0.1684, 0.173, 0.1746];
     const clases = clasesDe(valores);
-    expect(clases).toHaveLength(5);
+    expect(clases).toHaveLength(3);
+    expect(clases[2].hasta).toBe(0.1746);
     expect(clases[0].desde).toBe(0.159);
-    expect(clases[4].hasta).toBe(0.1746);
     for (let i = 1; i < clases.length; i += 1) expect(clases[i].desde).toBeGreaterThan(clases[i - 1].hasta);
     expect(valores.every((v) => claseDe(v, clases) >= 0)).toBe(true);
   });
@@ -86,10 +86,9 @@ describe("clases de color del mapa", () => {
   });
 
   it("el promedio no tiene clase de ceros: un promedio de 0 es una cifra más", () => {
-    expect(clasesDe([0, 1.5, 3], 5, false)).toEqual([
-      { desde: 0, hasta: 0, tono: 1 },
-      { desde: 1.5, hasta: 1.5, tono: 3 },
-      { desde: 3, hasta: 3, tono: 5 },
+    expect(clasesDe([0, 1.5, 3, 4], 5, false)).toEqual([
+      { desde: 0, hasta: 1.5, tono: 1 },
+      { desde: 3, hasta: 4, tono: 5 },
     ]);
   });
 

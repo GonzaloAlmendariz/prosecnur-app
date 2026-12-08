@@ -29,7 +29,8 @@ TABLERO_HTML_ENTREGABLE <- "dashboard_tablero_html"
 TABLERO_HTML_UMBRAL_AVISO_BYTES <- 10L * 1024L * 1024L
 
 # Estimación antes de armar (contrato, 3.1 y 3.2), con el extremo alto de lo medido
-# en seis paquetes: de 0.91 a 1.53 kB por resultado de bloque; 2.2 kB por tarjeta de
+# en seis paquetes: 1.5 kB por resultado de un bloque sin consulta (los demás se estiman
+# por sus preguntas, opciones y grupos, dashboard_tablero_html_unico_resultados.R); 2.2 kB por tarjeta de
 # diferencias. Una comparación de escena se estima por sus partes y celdas
 # (`.tablero_paquete_comparar_bytes`, dashboard_tablero_paquete_comparar.R). Por archivo listado en el índice van 250 bytes: la línea del
 # índice mide de 115 a 150 y cada bloque incrustado suma unos 85 de etiqueta (medido
@@ -488,17 +489,21 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 #' Peso estimado del HTML único por partes (contrato, 3.2)
 #'
 #' `visor`: suma de los archivos instalados (los citados por la hoja, por 4/3).
-#' `cifras`: resultados de bloque por 1.5 kB, escenas y tarjetas por 2.5 kB, más
+#' `cifras`: resultados de bloque por sus preguntas, opciones y grupos (`resultados_bytes`; sin
+#' él, por 1.5 kB), escenas y tarjetas por 2.5 kB, más
 #' `tablero.json`, 250 bytes por archivo listado en el índice y los resultados de mapa,
 #' que se cuentan aparte en `resultados_mapa_bytes` (dashboard_tablero_html_unico_mapas.R). `imagenes`: el
 #' tamaño de cada imagen por 4/3. `mapas`: lo que traiga `mapas_bytes`. El nivel se
 #' compara solo aquí; el frontend lo lee y no vuelve a comparar.
 #' @keywords internal
 .tablero_html_unico_estimar <- function(visor, resultados, escenas, documento_bytes, archivos_indice,
-                                        imagenes_bytes, mapas_bytes, resultados_mapa_bytes = 0, comparar_bytes = 0) {
+                                        imagenes_bytes, mapas_bytes, resultados_mapa_bytes = 0, comparar_bytes = 0,
+                                        resultados_bytes = NULL) {
+  # `resultados_bytes`: el peso de los resultados por bloque (dashboard_tablero_html_unico_resultados.R);
+  # sin él, `resultados` por 1.5 kB.
   partes <- list(
     visor = .tablero_html_visor_bytes(visor),
-    cifras = resultados * TABLERO_HTML_BYTES_POR_RESULTADO + escenas * TABLERO_HTML_BYTES_POR_ESCENA +
+    cifras = (resultados_bytes %||% (resultados * TABLERO_HTML_BYTES_POR_RESULTADO)) + escenas * TABLERO_HTML_BYTES_POR_ESCENA +
       documento_bytes + archivos_indice * TABLERO_HTML_BYTES_POR_ARCHIVO_INDICE + as.numeric(resultados_mapa_bytes) +
       as.numeric(comparar_bytes),
     imagenes = sum(as.numeric(imagenes_bytes)) * 4 / 3,
@@ -516,15 +521,16 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 #' archivo ya no está no suma peso y se cuenta en `imagenes_sin_archivo`: el armado
 #' fallará con E_TABLERO_IMAGEN_NO_EXISTE.
 #' @keywords internal
-.tablero_html_unico_estimar_resumen <- function(s, documento, plan, categorias, activa, out, comparar = list()) {
-  resultados <- sum(vapply(plan$paginas, function(pg) sum(vapply(pg$archivos, function(a) length(a$ids), integer(1))),
-                           integer(1)))
+.tablero_html_unico_estimar_resumen <- function(s, documento, plan, categorias, activa, out, comparar = list(),
+                                                comparar_pagina = list()) {
   # Los mapas pesan por sus áreas y opciones, no como un bloque común (dashboard_tablero_html_unico_mapas.R).
   mapas <- .tablero_html_resultados_mapa(s, documento, plan, activa)
-  resultados <- resultados - mapas$n
   esc <- .tablero_paquete_escenas_plan(documento, categorias, activa)
-  resultados <- resultados + sum(vapply(esc, function(pl) sum(vapply(pl$archivos, function(a) length(a$ids), integer(1))),
-                                        integer(1)))
+  # Los demás resultados, por sus preguntas, opciones y grupos; más los archivos de "Comparar por"
+  # de cada página (dashboard_tablero_html_unico_resultados.R).
+  res <- .tablero_html_resultados_bytes(s, documento, plan, activa, esc)
+  resultados <- res$n
+  resultados_bytes <- res$bytes + .tablero_html_comparar_pagina_bytes(s, documento, comparar_pagina, activa)
   # Las tarjetas de diferencias, 2.5 kB cada una; las comparaciones, por parte y por celda
   # (`.tablero_paquete_comparar_bytes`, contrato comparar-guardar-publicar, 3.5).
   escenas <- length(.tablero_paquete_diferencias_rutas(documento))
@@ -548,7 +554,8 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
     }
   }))))
   r <- .tablero_html_unico_estimar(visor, resultados, escenas, doc_bytes, archivos_indice, tam[!is.na(tam)],
-                                   length(bases_mapa) * TABLERO_HTML_BYTES_GEO_POR_BASE, mapas$bytes, comparar_bytes)
+                                   length(bases_mapa) * TABLERO_HTML_BYTES_GEO_POR_BASE, mapas$bytes, comparar_bytes,
+                                   resultados_bytes = resultados_bytes)
   r$imagenes_sin_archivo <- sum(is.na(tam))
   r
 }

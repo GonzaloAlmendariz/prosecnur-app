@@ -19,7 +19,7 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const HOJAS = ["bloques.css", ...readdirSync(path.join(aqui, "comparado")).filter((f) => f.endsWith(".css")).map((f) => `comparado/${f}`)];
 
 /** Variables de medida: las que dependen de la celda, del bloque o de la escena, no del tema. */
-const DE_MEDIDA = /^--tb-(paso|paso-min|alto[a-z-]*|filas|cols|g|n|i|fila|separacion|barra-grosor[a-z-]*|barra-rot-tamano|barra-cifra-tamano|mapa-min|radar-[a-z]+|filacmp-cifra|ritmo-tope)$/;
+const DE_MEDIDA = /^--tb-(paso|paso-min|paso-letra|alto[a-z-]*|filas|cols|g|n|i|fila|separacion|barra-grosor[a-z-]*|barra-rot-tamano|barra-cifra-tamano|mapa-min|radar-[a-z]+|filacmp-cifra|ritmo-tope)$/;
 
 /** Las reglas más internas de una hoja (sin comentarios): selector y cuerpo. */
 function reglas(css: string): { selector: string; cuerpo: string }[] {

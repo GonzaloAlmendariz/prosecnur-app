@@ -521,7 +521,11 @@
   font-size: calc(21 * var(--lam-u));
 }
 
-/* Tres cifras */
+/* Tres cifras: la fila arranca en el borde del lugar (sin el margen negativo del tablero, que recortaba la primera). */
+.tb-lam-slot.is-tres .tb-cifras {
+  margin-left: 0;
+}
+
 .tb-lam-slot.is-tres .tb-cifras > .tb-cifra {
   padding: 4px calc(40 * var(--lam-u));
   gap: calc(10 * var(--lam-u));
@@ -540,7 +544,10 @@
 }
 
 .tb-lam .tb-lam-slot.is-tres .tb-cifra-rot {
-  font-size: calc(22 * var(--lam-u));
+  /* En una lámina la columna tiene alto de sobra: tres líneas antes de cortar, para que el rótulo diga qué es la cifra. */
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: calc(16 * var(--lam-u));
   line-height: 1.3;
   font-weight: var(--pulso-weight-semibold);
   color: var(--lam-tinta);
@@ -548,7 +555,7 @@
 }
 
 .tb-lam .tb-lam-slot.is-tres :is(.tb-cifra-base, .tb-cifra-causa, .tb-cifra-nota) {
-  font-size: calc(14 * var(--lam-u));
+  font-size: calc(12 * var(--lam-u));
   color: var(--lam-suave);
 }
 

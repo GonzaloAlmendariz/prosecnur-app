@@ -75,6 +75,10 @@
 }
 .tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::after { content: "y " attr(data-quedan) " más" attr(data-cuales); flex: none; margin-top: 4px; overflow: hidden; text-align: right; color: var(--tb-texto-suave); }
 .tb-celda .tb-quedan-medida { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+/* La escala apilada y la tabla dejan fuera sus filas igual, en la página y en el lienzo de Diseño (enmienda del
+   2026-11-26): nunca una fila a medias ni un borde desvanecido. La fila de la base de la tabla (`tfoot`) queda. */
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-escala, .tb-tabla > tbody, .tb-calor) > [data-fuera="si"] { display: none; }
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-escala, .tb-tabla-marco, .tb-calor)) { overflow: visible; min-height: auto; flex-shrink: 0; }
 /* Como en el lienzo, el cuerpo de unas barras no se desplaza ni se encoge: el marco del bloque recorta y la medida deja
    fuera las filas enteras que no entran, con la nota a la vista. Si la medida no corre, se ve hasta donde cabe. */
 .tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> :is(.tb-barras, .tb-div)) { overflow: visible; min-height: auto; flex-shrink: 0; }
@@ -363,6 +367,16 @@
 .tb-cifras { flex: none; display: grid; grid-template-columns: repeat(var(--tb-cols, auto-fit), minmax(min(132px, 100%), 1fr)); align-items: stretch; gap: 16px 0; min-width: 0; margin-left: -16px; overflow: clip; }
 .tb-cifras > .tb-cifra { padding: 2px 16px; box-shadow: -1px 0 0 var(--tb-borde); }
 .tb-cifras .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* Fila en una celda baja (`apretarSiNoCabe`, `FilaCifras.tsx`): el rótulo en una línea, entero en su `title`. */
+/* Va después de la regla de rótulos enteros de la página: la celda ya no crece (enmienda del 2026-11-26 al ADR 0151). */
+:is(.tb-celda, .tablero-celda-contenido) .tb-cifras[data-apretada="si"] > .tb-cifra .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+/* Y la base va al lado del número, no debajo: en una celda baja y angosta "Base: 612 casos con respuesta" en dos líneas
+   bajo la cifra no entraba. El rótulo va arriba, a todo el ancho; lo demás (notas, causa), debajo. */
+:is(.tb-celda, .tablero-celda-contenido) .tb-cifras[data-apretada="si"] > .tb-cifra { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 8px; row-gap: 2px; }
+:is(.tb-celda, .tablero-celda-contenido) .tb-cifras[data-apretada="si"] > .tb-cifra > :not(.tb-cifra-linea, .tb-cifra-num, .tb-cifra-base) { grid-column: 1 / -1; }
+:is(.tb-celda, .tablero-celda-contenido) .tb-cifras[data-apretada="si"] > .tb-cifra > .tb-cifra-base { padding-bottom: 0.3em; line-height: 1.25; }
+/* La causa de una cifra que el motor no calcula va donde iría el número, con el tono del texto que se lee. */
+.tb-cifras > .tb-cifra[data-estado="error"] .tb-cifra-causa { color: var(--tb-texto-suave); }
 .tb-cifra-nota { margin-top: 2px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-suave); }
 
 /* ------------------------------------------------------------------ escala */
@@ -521,6 +535,14 @@
 .tb-tabla tfoot td { font-weight: var(--pulso-weight-bold); border-bottom: 0; box-shadow: inset 0 1px 0 var(--tb-borde-fuerte); }
 .tb-tabla th:first-child,
 .tb-tabla td:first-child { padding-left: 0; }
+/* Las columnas de cifras (Casos, Porcentaje, Base) van al ancho de su contenido y el rótulo de fila toma lo que queda.
+   En un bloque angosto el rótulo cede hasta partirse dentro de una palabra larga; las cifras nunca se cortan (S20: en un
+   bloque de 227 px la columna Porcentaje quedaba fuera de la vista y la tabla se desplazaba). */
+.tb-tabla :is(th, td).is-num { width: 1%; }
+@container tbcuerpo (max-width: 340px) {
+  .tb-tabla tbody th { min-width: min(5em, 35cqw); overflow-wrap: anywhere; }
+  .tb-tabla :is(th, td).is-num { padding-inline: 6px 0; }
+}
 
 /* ------------------------------------------------------------------ bloques de E4 */
 .tb-bloque.sin-cabecera .tb-bloque-cuerpo { padding-top: 12px; }
@@ -654,6 +676,10 @@ polyline.tb-radar-serie { fill: none; }
 /* Los puntos son capas del ancho del dibujo desplazadas con translate: sin recorte, la última empujaba el
  * bloque a desbordar en horizontal. `clip` no crea un dueño de scroll y el margen deja ver la cifra final. */
 .tb-lineas-plot, .tb-dispersion-plot { position: relative; flex: 1 1 200px; min-height: 110px; max-height: 440px; margin: 16px 12px 0 32px; overflow: clip; overflow-clip-margin: 30px; }
+/* En una celda de filas fijas el dibujo cede al alto del cuerpo (sin la base de 200 px): con ella una celda de seis filas
+   desplazaba el cuerpo y las líneas bajas quedaban bajo el borde desvanecido. */
+:where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas, .tb-dispersion) { flex: 1 1 0; }
+:where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas-plot, .tb-dispersion-plot) { flex: 1 1 0; min-height: 80px; }
 .tb-lineas-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tb-lineas-guia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--tb-borde); }
 .tb-lineas-guia > small { position: absolute; right: calc(100% + 6px); top: -0.7em; white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
@@ -1171,8 +1197,12 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
      con el paso real, un rótulo más grande se partía en una línea más, agrandaba la fila y la fila agrandaba el
      rótulo. Con rótulos cortos (una línea, `data-rotulos`), crece con el paso real. */
   --tb-paso-min: calc((var(--tb-alto-min, 276px) - 112px) / var(--tb-filas, 6));
-  --tb-barra-rot-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-min) * 0.3), 16px);
-  --tb-barra-cifra-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso) * 0.36), 18px);
+  /* La letra sale del alto declarado con un paso de referencia de seis filas, no del número de filas del bloque (pedido
+     del 2026-12-08): un ranking de cinco opciones al lado de unas barras o una múltiple de siete del mismo alto se
+     escribía notoriamente más grande. Bloques de distribución del mismo alto, la misma letra. */
+  --tb-paso-letra: calc((var(--tb-alto-min, 276px) - 112px) / 6);
+  --tb-barra-rot-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-letra) * 0.3), 16px);
+  --tb-barra-cifra-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-letra) * 0.36), 18px);
   /* Paso máximo de una fila de barras, el mismo en todos los bloques: las filas se reparten el alto hasta 60 px cada
      una (no hasta los 88 px de antes, que las separaba demasiado) y, si aún sobra, los separadores del cuerpo reparten
      el sobrante arriba y abajo: el grupo queda centrado. El grosor de la barra no depende del paso. */
@@ -1185,8 +1215,8 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras {
     --tb-barra-grosor-max: 16px;
     --tb-ritmo-tope: 72px;
-    --tb-barra-rot-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-min) * 0.24), 14px);
-    --tb-barra-cifra-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso) * 0.3), 16px);
+    --tb-barra-rot-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-letra) * 0.24), 14px);
+    --tb-barra-cifra-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-letra) * 0.3), 16px);
   }
 }
 :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-rotulos="cortos"] { --tb-paso-min: var(--tb-paso); }
@@ -1268,8 +1298,10 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-dibujo { width: min(100cqw, 100cqh, 440px); }
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: min(100cqw, clamp(120px, calc(var(--tb-alto-min, 276px) - 120px), 440px)); }
 @container tbcuerpo (max-width: 460px) {
-  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(72px, 1fr) minmax(0, max-content); row-gap: 6px; }
-  :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: 72px; }
+  /* La leyenda guarda su alto y el anillo cede (hasta 48 px): con la fila de la leyenda en cero, en una celda más baja
+     que el mínimo de la dona la leyenda se montaba sobre la base del pie. */
+  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(48px, 1fr) max-content; row-gap: 6px; }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: 48px; }
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona-ley { gap: 3px; }
 }
 

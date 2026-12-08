@@ -97,6 +97,30 @@ describe("recorridos listos", () => {
     }
   });
 
+  it("el resumen ejecutivo no repite la fila de cifras en dos escenas seguidas", () => {
+    const pasos = listos[0].pasos;
+    for (let i = 1; i < pasos.length; i += 1) {
+      if (pasos[i].foco && pasos[i].maqueta !== "comparacion") expect(pasos[i].foco).not.toBe(pasos[i - 1].foco);
+    }
+    const cifra = pasos.find((p) => p.maqueta === "cifra");
+    expect(cifra?.foco).not.toBe("b_cifras");
+    // Con la fila de cifras como único bloque con cifra, el resumen no trae una escena de cifra.
+    const soloFila = { ...t, paginas: [{ ...t.paginas[0], bloques: t.paginas[0].bloques.filter((b) => b.tipo === "fila_cifras") }], recorridos: [] };
+    expect(recorridosListos(soloFila, datos)[0].pasos.map((p) => p.maqueta)).toEqual(["portada", "tres-cifras", "cierre"]);
+  });
+
+  it("el titular de una cifra usa el enunciado de la pregunta, nunca el nombre de la columna", () => {
+    const fila = bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items: [{ id: "i_mision", medida: "frecuencia", variables: ["conoce_mision"], codigo: "1" }] }, {}, "b_fila");
+    const t2 = { ...t, paginas: [{ ...t.paginas[0], bloques: [fila] }], recorridos: [] };
+    const paso = pasoNuevo("s", "cifra", { foco: "b_fila", pagina: t.paginas[0].id, item: "i_mision" });
+    const conEnunciado = { ...datos, enunciado: (v: string) => (v === "conoce_mision" ? "¿Conoce la misión de la universidad?" : undefined) };
+    const titular = titularDePartida(t2, paso, conEnunciado);
+    expect(titular).not.toContain("conoce_mision");
+    expect(titular).toMatch(/misión/);
+    // Sin enunciado en la fuente, el título del bloque y no el código.
+    expect(titularDePartida(t2, paso, datos)).not.toContain("conoce_mision");
+  });
+
   it("un tablero sin mapa no propone Territorio; sin páginas, ninguno", () => {
     const sinMapa = { ...t, paginas: t.paginas.map((p) => ({ ...p, bloques: p.bloques.filter((b) => b.tipo !== "mapa_cobertura") })), recorridos: [] };
     expect(recorridosListos(sinMapa, datos).map((l) => l.clave)).toEqual(["resumen", "secciones"]);

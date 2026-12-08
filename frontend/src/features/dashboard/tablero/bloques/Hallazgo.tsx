@@ -21,13 +21,15 @@ import { leerFormato } from "../modelo/formatoBloque";
 import type { Bloque } from "../modelo/tipos";
 import { BloqueMarco, codigoDelAspecto, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { avisoDeConteos } from "./causas";
-import { CifraQueCuenta } from "./animacion/CifraQueCuenta";
+import { CifraContada } from "./animacion/CifraQueCuenta";
+import { useCifraConSuBase } from "./animacion/useCifraQueCuenta";
 import { AVISO_FALTA_FIJAR, decimalesDeLaCifra, rotuloDeLaOpcion, vistaDeCelda } from "./Cifra";
 import { celdaDeLaOpcion, opcionDeLaCifra } from "./opcionDeLaCifra";
 import { baseDelTotal } from "./CifraSuelta";
 import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio } from "./estados";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { formatoDiferencia } from "../modelo/formato";
+import { esMedidaNumerica } from "../modelo/medidaNumerica";
 
 export const MARCA_DE_CIFRA = "{cifra}";
 
@@ -47,15 +49,17 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
   const vista = r ? vistaDeCelda(celda, r, decimalesDeLaCifra(bloque, r), contexto, false, opcion?.tipo === "sin_opcion" ? opcion.causa : null) : null;
   const faltaFijar = contexto.modo === "editor" && codigoDelAspecto(bloque) === null && (r?.medida === "frecuencia" || r?.medida === "multiple");
   const comparar = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, r.corte) && vista?.tipo === "cifra" && celda?.diferencia !== null && celda?.diferencia !== undefined;
-  const escala = r?.medida === "conteo" ? "conteo" : r?.medida === "promedio" || r?.medida === "media" ? "media" : "proporcion";
+  const escala = r?.medida === "conteo" ? "conteo" : r?.medida === "promedio" || esMedidaNumerica(r?.medida) ? "media" : "proporcion";
   const pie =
     vista && vista.tipo !== "sin"
       ? [vista.base, comparar && celda ? `${formatoDiferencia(celda.diferencia, escala, leerFormato(bloque.aspecto).decimales)} frente al total del estudio${baseDelTotal(r!)}` : ""]
           .filter(Boolean)
           .join(". ")
       : null;
+  // La cifra cuenta hacia su valor nuevo y la base del pie cambia en el cuadro en que llega (Q13).
+  const cuenta = useCifraConSuBase(vista?.tipo === "cifra" ? vista.valor : null, pie, contexto.movimientoReducido, vista?.tipo === "cifra" ? vista.formatear : undefined);
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={r && vista?.tipo === "conteo" ? avisoDeConteos(r) : faltaFijar ? AVISO_FALTA_FIJAR : null} pie={pie} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={r && vista?.tipo === "conteo" ? avisoDeConteos(r) : faltaFijar ? AVISO_FALTA_FIJAR : null} pie={cuenta.junto} avisos={r?.avisos}>
       {segunCarga(
         carga,
         () => {
@@ -63,7 +67,7 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
           if (vista.tipo === "sin") return <EstadoSinCifra titulo={vista.titulo} causa={vista.causa} />;
           const numero =
             vista.tipo === "cifra" ? (
-              <CifraQueCuenta valor={vista.valor} formato={vista.formatear} sinValor={vista.texto} reducido={contexto.movimientoReducido} />
+              <CifraContada valor={vista.valor} mostrado={cuenta.mostrado} formato={vista.formatear} sinValor={vista.texto} />
             ) : (
               `${vista.n} ${vista.de}`
             );

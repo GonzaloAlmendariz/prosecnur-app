@@ -45,7 +45,7 @@ export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones 
     { id: "acciones", encabezado: "Archivo", ancho: 150, celda: (p) => <AccionesArchivo archivo={p.archivo} compacta sinDescargar /> },
   ];
   return (
-    <Hoja className="tablero-publicacion-publicados">
+    <Hoja className="tablero-publicacion-publicados" grupo="tablero/publicacion/publicados">
       <SeccionDeHoja titulo="Enlaces públicos" icono={Globe2} cuenta={enlaces ? enlaces.enlaces.length : null}>
         <TablaDeEnlaces onAbrirConexiones={onAbrirConexiones} />
       </SeccionDeHoja>

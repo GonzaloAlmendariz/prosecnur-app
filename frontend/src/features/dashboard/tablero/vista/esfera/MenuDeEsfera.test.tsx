@@ -145,6 +145,13 @@ describe("menú de esfera", () => {
     act(() => root.render(<MenuDeEsfera apertura={{ ...APERTURA, ...p, caja, obstaculos: obst }} acciones={muchas} movimientoReducido alCerrar={vi.fn()} />));
     expect(host.querySelector(".tb-esf")?.classList.contains("is-lista")).toBe(true);
     expect(items().map((b) => b.dataset.esf)).toEqual(muchas.map((a) => a.id));
+    // Con la lista abierta avisa dónde quedó su panel (para correr la leyenda que tapa) y, al cerrarse, que ya no está.
+    const alPanel = vi.fn();
+    act(() => root.render(<MenuDeEsfera key="con-panel" apertura={{ ...APERTURA, ...p, caja, obstaculos: obst }} acciones={muchas} movimientoReducido alCerrar={vi.fn()} alPanel={alPanel} />));
+    const panel = host.querySelector<HTMLElement>(".tb-esf-panel");
+    expect(alPanel).toHaveBeenLastCalledWith(expect.objectContaining({ w: parseFloat(panel?.style.width ?? "0"), h: parseFloat(panel?.style.height ?? "0") }));
+    act(() => root.render(<div />));
+    expect(alPanel).toHaveBeenLastCalledWith(null);
     // En una sala baja no caben ni en lista: las últimas pasan a "Más", que abre el resto en el mismo sitio.
     const baja = { x: 0, y: 0, w: 1000, h: 260 };
     const tapan: Obstaculo[] = [{ x: 0, y: 0, w: 1000, h: 30, tipo: "control" }];

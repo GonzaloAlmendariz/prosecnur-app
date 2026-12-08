@@ -42,6 +42,8 @@ const DEFS: readonly DefDeBloque[] = [
   { id: "b_multiple", caso: caso("multiple", 5), posicion: { col: 6, fila: 13, ancho: 6, alto: 5 } },
   { id: "b_barras_6", caso: caso("barras", 6), posicion: { col: 0, fila: 18, ancho: 6, alto: 4 } },
   { id: "b_multiple_largo", caso: caso("multiple", 9, "largo"), posicion: { col: 6, fila: 18, ancho: 6, alto: 5 } },
+  // Una dona guardada con más opciones de las que dibuja: se ve en barras y lo dice en una frase.
+  { id: "b_dona_7", caso: caso("dona", 7), posicion: { col: 0, fila: 23, ancho: 4, alto: 6 } },
 ];
 
 const PIEZAS = new Map(DEFS.map((d) => [d.id, piezaDelArnes(d.caso)]));
@@ -127,6 +129,7 @@ export const ESCENAS_DEL_ARNES: readonly Escena[] = [
   escena("tres_barras", "Tres preguntas de barras en fila", con("tres-fila", [entrada("b_barras"), entrada("b_barras_6"), entrada("b_multiple")])),
   CLASE("separador", "Opinión por grupos"),
   escena("dos_lado", "Dos lecturas de la misma pregunta", con("dos-lado", [entrada("b_dona"), entrada("b_tabla")])),
+  escena("dona_siete", "Una dona con 7 opciones", con("dos-lado", [entrada("b_dona_7"), entrada("b_dona")])),
   escena("dos_sobre", "Una pregunta larga sobre otra partida por grupos", con("dos-sobre", [entrada("b_barras_largo"), entrada("b_calor")])),
   escena("dos_principal", "El territorio y la cifra principal", { ...con("dos-principal", [entrada("b_mapa"), entrada("b_cifra")]), division: 0.62 }),
   escena("tres_principal", "Tres miradas a la satisfacción", {

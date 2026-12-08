@@ -8,12 +8,17 @@
  *   y al cambiar pide solo los grupos de cifras que la caché de `useResultados` todavía no tiene.
  * Mientras tanto ocupa la misma caja 16:9 (C2), y hasta que la escena tiene sus cifras la cubre un esqueleto de
  * lámina (un titular y unas barras grises): sin él, la miniatura quedaba en blanco unos segundos y parecía vacía.
+ *
+ * El esqueleto no es para siempre (`escenas/esperaDeMiniaturas.ts`): si el escenario no tiene sus cifras a tiempo, la
+ * miniatura se monta igual; y si montada no llegan las suyas, la cubre un vacío con su causa dentro de la misma caja,
+ * hasta que llegan.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { Skeleton } from "../../../../components/Skeleton";
 import { Escenario } from "../escenas/Escenario";
+import { cubiertaDeMiniatura, ESPERA_POR_MINIATURA_MS, MINIATURA_SIN_CIFRAS, montaLaMiniatura, TOPE_DEL_ESQUELETO_MS } from "../escenas/esperaDeMiniaturas";
 import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Escena } from "../modelo/tipos";
 
@@ -28,6 +33,17 @@ export function useConRetardo<T>(valor: T, ms: number): T {
     return () => window.clearTimeout(t);
   }, [valor, ms, quieto]);
   return quieto;
+}
+
+/** Se vuelve `true` `ms` después de la primera vez que `activo` lo es, y no vuelve atrás. */
+export function useVencido(activo: boolean, ms: number): boolean {
+  const [vencido, setVencido] = useState(false);
+  useEffect(() => {
+    if (!activo || vencido) return undefined;
+    const t = window.setTimeout(() => setVencido(true), ms);
+    return () => window.clearTimeout(t);
+  }, [activo, vencido, ms]);
+  return vencido;
 }
 
 /** Se vuelve `true` la primera vez que el nodo entra en la vista de su contenedor con desplazamiento. */
@@ -64,14 +80,26 @@ export function MiniaturaDeEscena({ fuente, escena, indice, pedir }: MiniaturaDe
     const quieta = JSON.parse(firma) as Escena;
     return Array.from({ length: indice + 1 }, () => quieta);
   }, [firma, indice]);
+  const esperaVencida = useVencido(visto, ESPERA_POR_MINIATURA_MS);
   const montada = useRef(false);
-  if (visto && pedir) montada.current = true;
+  if (montaLaMiniatura({ vista: visto, pedir, esperaVencida })) montada.current = true;
+  const topeVencido = useVencido(montada.current, TOPE_DEL_ESQUELETO_MS);
   const [conCifras, setConCifras] = useState(false);
   const alListo = useCallback((listo: boolean) => setConCifras(listo), []);
+  const cubierta = cubiertaDeMiniatura({ vista: visto, pedir, esperaVencida, conCifras, topeVencido }, montada.current);
   return (
-    <span ref={caja} className="tablero-arm-mini" aria-busy={conCifras ? undefined : true}>
+    <span ref={caja} className="tablero-arm-mini" aria-busy={cubierta === "esqueleto" ? true : undefined}>
       {montada.current ? <Escenario fuente={fuente} escenas={lista} indice={indice} movimientoReducido quieto mini alListo={alListo} /> : null}
-      {conCifras ? null : <EsqueletoDeEscena />}
+      {cubierta === "esqueleto" ? <EsqueletoDeEscena /> : cubierta === "vacio" ? <MiniaturaSinCifras /> : null}
+    </span>
+  );
+}
+
+/** El vacío de una miniatura cuyas cifras no llegaron: una línea en el papel de la lámina, dentro de su caja. */
+export function MiniaturaSinCifras() {
+  return (
+    <span className="tablero-arm-mini-espera tablero-arm-mini-sin-cifras" role="status">
+      {MINIATURA_SIN_CIFRAS}
     </span>
   );
 }

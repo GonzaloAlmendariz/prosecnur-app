@@ -36,7 +36,7 @@
 # (`.tablero_equivalencias_sugeridas`, solo lectura); el documento guarda las
 # referencias explícitas (ADR 0103, "la matriz sugiere, el gráfico decide").
 
-TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
+TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media", "mediana")
 
 .tablero_comparar_error <- function(mensaje, ...) {
   stop_api(400, "E_TABLERO_COMPARAR_BASES", mensaje, details = list(...))
@@ -217,12 +217,12 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
 
 #' Exige que las preguntas comparadas tengan la misma lista de opciones (D4)
 #'
-#' Mismos códigos en todas las bases (el orden no cuenta). Una media compara
+#' Mismos códigos en todas las bases (el orden no cuenta). Una media o una mediana compara
 #' preguntas numéricas, que no tienen lista. Falla con
 #' E_TABLERO_COMPARAR_BASES y los códigos de cada base.
 #' @keywords internal
 .tablero_comparar_exigir_listas <- function(partes, fuentes, medida, bloque = NA_character_) {
-  if (identical(medida, "media")) return(invisible(TRUE))
+  if (medida %in% c("media", "mediana")) return(invisible(TRUE))
   codigos <- lapply(seq_along(partes), function(i) .tablero_comparar_codigos(fuentes[[i]], partes[[i]]$variable))
   sin_lista <- vapply(codigos, is.null, logical(1))
   if (any(sin_lista)) {
@@ -302,7 +302,7 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
     cruce = NA_character_,
     corte = corte %||% list(),
     ponderado = any(vapply(fuentes, function(f) isTRUE(f$ponderado), logical(1))),
-    escala = switch(consulta$medida, media = "media", promedio = "media", "proporcion"),
+    escala = switch(consulta$medida, media = , mediana = , promedio = "media", "proporcion"),
     orden_filas = "consulta",
     proporciones_suman_uno = NA,
     base = NA_integer_,

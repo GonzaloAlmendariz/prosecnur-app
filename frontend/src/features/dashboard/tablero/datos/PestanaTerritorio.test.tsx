@@ -66,7 +66,10 @@ describe("Datos > Territorio", () => {
     expect(host.textContent).toContain("Área: Ate");
     expect(host.textContent).not.toContain("ATE");
     expect(host.querySelector("datalist option")?.textContent).toBe("San Juan de Lurigancho");
-    expect(host.textContent).toContain("Sin área: falta su código");
+    expect(host.textContent).toContain("Falta el código de ubigeo de esta opción");
+    expect(host.textContent).not.toContain("Sin área: falta su código");
+    // El campo vacío muestra un ejemplo del nivel, no ceros.
+    expect(host.querySelector<HTMLInputElement>("input[aria-label='Código del área de San Juan de Lurigancho']")?.placeholder).toBe("Ej. 150101");
     expect(host.querySelectorAll("datalist option")).toHaveLength(1);
     const campo = host.querySelector<HTMLInputElement>("input[aria-label='Código del área de San Juan de Lurigancho']")!;
     const escribir = (v: string) => act(() => {
@@ -118,13 +121,14 @@ describe("Datos > Territorio", () => {
     expect(host.textContent).toContain("0 de 5 con área");
     expect(host.textContent).toContain("5 opciones sin área: Amazonas, Áncash, Callao y 2 más");
     expect(host.textContent).not.toContain("Ninguna");
-    // Cada fila dice su propuesta; nada se guarda hasta confirmarla.
-    expect(host.textContent).toContain("Código sugerido: 15");
-    expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toEqual([]);
+    // Lima ya trae como código su ubigeo (15): se usa sin pedirlo. Las demás dicen su propuesta y esperan la confirmación.
+    expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toEqual([{ codigo: "15", ubigeo: "15" }]);
+    expect(host.textContent).toContain("Código sugerido: 07");
     const usar = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Usar los códigos sugeridos"));
     expect(usar).toBeDefined();
     await act(async () => usar!.click());
-    expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toEqual([
+    const ambitos = useTableroStore.getState().documento?.territorio.default?.ambitos ?? [];
+    expect([...ambitos].sort((a, b) => a.ubigeo.localeCompare(b.ubigeo))).toEqual([
       { codigo: "1", ubigeo: "01" }, { codigo: "2", ubigeo: "02" }, { codigo: "7", ubigeo: "07" }, { codigo: "15", ubigeo: "15" },
     ]);
     // Con lo guardado el motor arma el mapa: el aviso nombra la que falta.
@@ -144,6 +148,37 @@ describe("Datos > Territorio", () => {
     expect(host.textContent).toContain("4 de 5 con área");
     expect(host.textContent).toContain("1 opción sin área: En el extranjero");
     expect([...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Usar los códigos sugeridos"))).toBe(false);
+  });
+
+  it("una lista de regiones parte en departamento y el área se nombra con el rótulo de la opción, con tildes", async () => {
+    const region: VariableDeFuente = {
+      ...distrito, variable: "region", etiqueta: "Región de procedencia", lista: "region",
+      territorial: { nivel: "departamento", coinciden: 3, opciones: 3 },
+      opciones: [{ codigo: "04", etiqueta: "Arequipa" }, { codigo: "03", etiqueta: "Apurímac" }, { codigo: "12", etiqueta: "Junín" }],
+    };
+    const conRegion: FuenteDelTablero = { ...fuente, variables: [region] };
+    poner({ ...tableroVacio(), revision: 1 });
+    geo.mockReturnValue(new Promise(() => undefined));
+    await act(async () => root.render(<PestanaTerritorio tablero={useTableroStore.getState().documento!} fuente={conRegion} />));
+    // Elegir la pregunta declara el territorio con el nivel que reconocen sus nombres, no por sus 3 opciones (distrito).
+    const disparador = host.querySelector<HTMLButtonElement>("button[aria-label='Pregunta territorial']")!;
+    await act(async () => disparador.click());
+    const opcion = [...document.querySelectorAll<HTMLElement>("[role='option']")].find((f) => f.textContent?.includes("Región"));
+    expect(opcion).toBeDefined();
+    await act(async () => opcion!.click());
+    expect(useTableroStore.getState().documento?.territorio.default).toMatchObject({ variable: "region", nivel: "departamento" });
+    // Con el mapa leído, el área de Apurímac se nombra como en el instrumento, no "Apurimac".
+    poner({ ...tableroVacio(), revision: 1, territorio: { default: { variable: "region", nivel: "departamento", ambitos: [{ codigo: "03", ubigeo: "03" }, { codigo: "12", ubigeo: "12" }] } } });
+    geo.mockResolvedValue({
+      nivel: "departamento", procedencia: null, vista: null, avisos: [],
+      areas: [{ ubigeo: "03", nombre: "APURIMAC", estudio: true, codigo: "03", contorno: "limite", centro: null, anillos: [] }, { ubigeo: "12", nombre: "JUNIN", estudio: true, codigo: "12", contorno: "limite", centro: null, anillos: [] }],
+      territorio: { variable: "region", nivel: "departamento", sugeridas: [], emparejadas: [{ codigo: "03", etiqueta: "Apurímac", ubigeo: "03" }, { codigo: "12", etiqueta: "Junín", ubigeo: "12" }], sin_area: [] },
+    });
+    await act(async () => root.render(<PestanaTerritorio tablero={useTableroStore.getState().documento!} fuente={conRegion} />));
+    await act(async () => undefined);
+    expect(host.textContent).toContain("Área: Apurímac");
+    expect(host.textContent).toContain("Área: Junín");
+    expect(host.textContent).not.toContain("Apurimac");
   });
 
   it("dice por qué el motor no puede armar el mapa", () => {

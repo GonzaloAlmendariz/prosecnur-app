@@ -79,7 +79,7 @@ const dibujo = (causaDeTamano: string, extra: Partial<Datos> = {}): Datos => ({ 
 /** La tabla. Los mínimos que no se escriben son los del catálogo; los escritos son los que la medición dio mayores. */
 const DATOS: Record<TipoBloque, Datos> = {
   cifra: lista("La cifra necesita más espacio.", { orientacion: "libre" }),
-  fila_cifras: lista("La fila de cifras necesita más ancho.", { topes: { cifras: { minimo: 2, maximo: 6, causa: "De 2 a 6 cifras en una fila." } } }),
+  fila_cifras: lista("La fila de cifras necesita más ancho.", { topes: { cifras: { minimo: 1, maximo: 6, causa: "Hasta 6 cifras en una fila." } } }),
   barras: lista("Las barras necesitan más espacio."),
   ranking: lista("El ranking necesita más espacio."),
   multiple: lista("Las barras necesitan más espacio."),

@@ -397,3 +397,18 @@
   white-space: nowrap;
   box-shadow: 0 6px 18px -8px color-mix(in srgb, black 55%, transparent);
 }
+
+/* Una leyenda que el panel de la lista tapaba se corre a un lado mientras está abierto (`leyendaAUnLado.ts`). */
+.tb-esf-ley-apartada {
+  transition: translate var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-pres[data-movimiento="reducido"] .tb-esf-ley-apartada {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-esf-ley-apartada {
+    transition: none;
+  }
+}

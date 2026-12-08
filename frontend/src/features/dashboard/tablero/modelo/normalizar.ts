@@ -47,6 +47,7 @@
  * Archivo puro: no importa React, `src/lib`, `src/api` ni `src/components`.
  */
 
+import { conRotuloDeOtrasRespuestas } from "./otrasRespuestas";
 import { normZonasDelResultado, normZonasDelTerritorio, type ZonasDelResultado } from "./zonas";
 import {
   CRITERIOS_DE_TRAMOS,
@@ -843,7 +844,7 @@ function normCompararBases(x: unknown, consulta: Omit<Consulta, "comparar_bases"
 
 /** `TABLERO_MAX_PARTES` y `TABLERO_COMPARAR_MEDIDAS` de R. */
 export const MAX_BASES_COMPARADAS = 12;
-export const MEDIDAS_QUE_COMPARAN_BASES = ["frecuencia", "multiple", "promedio", "media"] as const;
+export const MEDIDAS_QUE_COMPARAN_BASES = ["frecuencia", "multiple", "promedio", "media", "mediana"] as const;
 
 function normMinimo(x: unknown): MinimoCasos {
   const o = objeto(x, "minimo_casos");
@@ -1800,7 +1801,8 @@ export function normalizarResultado(x: unknown): Resultado | null {
     celdas,
     partes,
     // E3: aditivos; un resultado de E2 no los trae y se leen vacíos.
-    grupos: lista(o.grupos, "grupos", forma).map((c) => normCelda(c, avisos)),
+    // La agrupación residual se dibuja "Otras respuestas" aunque el tablero guarde "Otros" (`otrasRespuestas.ts`).
+    grupos: lista(o.grupos, "grupos", forma).map((c) => conRotuloDeOtrasRespuestas(normCelda(c, avisos))),
     total: esNulo(o.total) ? null : normalizarResultado(o.total),
     codigos: listaDeTextos(o.codigos),
     ...(comparadas.length ? { comparar_bases: comparadas } : {}),

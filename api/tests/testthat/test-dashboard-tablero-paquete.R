@@ -479,10 +479,11 @@ test_that("fila de cifras y escala se publican: cada parte es la del resolver en
     }
   }
   expect_gt(suprimidas, 0L)
-  # E2_sex = 3 tiene 2 casos: es el único estado sin cifras. Los otros tres
-  # publican en sus partes, aunque arriba ningún resultado traiga celdas.
-  expect_identical(p$indice$resumen$completos, 3L)
-  expect_identical(p$indice$resumen$sin_publicar, 1L)
+  # E2_sex = 3 tiene 2 casos y no publica cifras; E2_sex = 1 (640, el de menor base) tampoco, para que esos 2 no
+  # salgan restando del total (decisión A, dashboard_tablero_grupo_vecino.R). Los otros dos (sin filtro y
+  # E2_sex = 2) publican en sus partes, aunque arriba ningún resultado traiga celdas.
+  expect_identical(p$indice$resumen$completos, 2L)
+  expect_identical(p$indice$resumen$sin_publicar, 2L)
 })
 
 test_that("el saneado recorre las partes: ninguna fila sin código viaja con su rótulo dentro de una parte", {
