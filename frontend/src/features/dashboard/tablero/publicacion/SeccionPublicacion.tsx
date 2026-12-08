@@ -27,7 +27,8 @@ import { usePublicacionStore } from "./usePublicacionStore";
 import "../datos/datos.css";
 import "./publicacion.css";
 import { capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
-import { bloquesSinTerminar } from "../modelo/bloquesSinTerminar";
+import { bloquesSinTerminar, conBloquesSinCalcular } from "../modelo/bloquesSinTerminar";
+import { useBloquesSinCalcular } from "./useBloquesSinCalcular";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
 
 export type PestanaPublicacion = TableroPublicacionPestanaId;
@@ -100,11 +101,13 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   );
   const laminas = useMemo(() => (resumen ? laminasConAvisos(resumen.recorridos.cuerpo, tablero, rotulo) : []), [resumen, tablero, rotulo]);
 
-  // Los bloques que el lector vería sin sus cifras por estar a medio armar, por su título y su página.
+  // Los bloques que el lector vería sin sus cifras, por estar a medio armar o porque el motor no los puede calcular.
+  const sinCalcular = useBloquesSinCalcular(revision);
   const sinTerminar = useMemo(() => {
     const rotulos = capasPredeterminadas(tablero).rotulos;
-    return bloquesSinTerminar(tablero, (b) => tituloDelBloque(b, rotulos));
-  }, [tablero]);
+    const titulo = (b: Parameters<typeof tituloDelBloque>[0]) => tituloDelBloque(b, rotulos);
+    return conBloquesSinCalcular(bloquesSinTerminar(tablero, titulo), tablero, sinCalcular, titulo);
+  }, [tablero, sinCalcular]);
 
   let cuerpo;
   if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} onAbrirConexiones={abrirConexiones} />;

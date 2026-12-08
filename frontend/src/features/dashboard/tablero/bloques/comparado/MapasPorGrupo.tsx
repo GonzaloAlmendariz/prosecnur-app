@@ -199,7 +199,8 @@ export function clasesComunes(territorios: readonly TerritorioDelResultado[], in
       return v === null || areaChica(a, t, insuficiente) ? [] : [v];
     }),
   );
-  return clasesDelMapa(valores, 5, territorios[0]?.cifra?.tipo !== "promedio");
+  const promedio = territorios[0]?.cifra?.tipo === "promedio";
+  return clasesDelMapa(valores, 5, !promedio, promedio ? "promedio" : "porcentaje");
 }
 
 export function MapasPorGrupo({ bloque, contexto, listo, ancho, alto = 0 }: MapasPorGrupoProps) {

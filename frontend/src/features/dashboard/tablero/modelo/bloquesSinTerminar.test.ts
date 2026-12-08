@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoDeSinTerminar, bloquesSinTerminar, loQueFalta, tituloBreve } from "./bloquesSinTerminar";
+import { avisoDeSinTerminar, bloquesSinTerminar, conBloquesSinCalcular, loQueFalta, tituloBreve } from "./bloquesSinTerminar";
 import type { Bloque, Consulta, ObjetoLibre, Tablero, TipoBloque } from "./tipos";
 
 const consulta = (c: Partial<Consulta>): Consulta =>
@@ -29,7 +29,9 @@ describe("lo que le falta a un bloque", () => {
     expect(loQueFalta(bloque("cruce", { medida: "cruce", variables: ["P1"] }))).toBe("Sin segmento");
     expect(loQueFalta(bloque("lineas", { medida: "cruce", variables: ["P1", "P2"] }))).toBe("Sin eje");
     expect(loQueFalta(bloque("mapa_resultado", { medida: "cruce", variables: ["P1"] }))).toBe("Sin cifra elegida");
-    expect(loQueFalta(bloque("radar", { variables: ["P1", "P2", "P3"] }))).toBe("Sin cifra elegida");
+    // Radar, Líneas y Mapa de calor parten de una cifra sin elegir (`cifraDePartida`): no les falta.
+    expect(loQueFalta(bloque("radar", { variables: ["P1", "P2", "P3"] }))).toBeNull();
+    expect(loQueFalta(bloque("mapa_calor", { medida: "cruce", variables: ["P1", "P2"], cruce: "SEXO" }))).toBeNull();
   });
 
   it("completo no falta nada: con pregunta, con segmento, con opción o promedio, y un conteo sin pregunta", () => {
@@ -62,8 +64,10 @@ describe("lo que le falta a un bloque", () => {
     expect(
       loQueFalta(bloque("escala", { variables: [], panorama: { referencia: 60 }, comparar_bases: [{ base_datos: "a", variable: "P1", variables: ["P1", "P2"] }, { base_datos: "b", variable: "Q1", variables: ["Q1", "Q2"] }] })),
     ).toBeNull();
-    // Unas líneas de siempre siguen pidiendo su cifra.
-    expect(loQueFalta(bloque("lineas", { medida: "cruce", variables: ["P1"], cruce: "EDU" }))).toBe("Sin cifra elegida");
+    // Unas líneas de siempre ya no piden su cifra: parten de la suma favorable o de la primera opción (`cifraDePartida`).
+    expect(loQueFalta(bloque("lineas", { medida: "cruce", variables: ["P1"], cruce: "EDU" }))).toBeNull();
+    // Una dispersión sí la sigue pidiendo.
+    expect(loQueFalta(bloque("dispersion", { medida: "cruce", variables: ["P1", "P2"], cruce: "EDU" }))).toBe("Sin cifra elegida");
   });
 });
 
@@ -109,5 +113,17 @@ describe("aviso de bloques sin terminar", () => {
   it("el título se acorta entre palabras", () => {
     expect(tituloBreve("Sexo")).toBe("Sexo");
     expect(tituloBreve("La mayoría de las personas refugiadas pueden integrarse exitosamente", 30)).toBe("La mayoría de las personas…");
+  });
+});
+
+describe("bloques que el motor no calcula", () => {
+  it("se suman a la lista con su título y su página, sin repetir los que ya faltan", () => {
+    const t = { paginas: [{ id: "p1", nombre: "Resumen", bloques: [bloque("fila_cifras", { items: [] }, {}, "b1"), bloque("barras", { variables: ["P1"] }, {}, "b2")] }] } as unknown as Tablero;
+    const titulo = (b: Bloque) => `Bloque ${b.id}`;
+    const base = bloquesSinTerminar(t, titulo);
+    expect(base.map((b) => b.id)).toEqual(["b1"]);
+    const con = conBloquesSinCalcular(base, t, { b1: {}, b2: {}, b9: {} }, titulo);
+    expect(con.map((b) => [b.id, b.falta])).toEqual([["b1", "Sin cifras"], ["b2", "No se calcula"]]);
+    expect(avisoDeSinTerminar(con)?.titulo).toBe("2 bloques sin terminar");
   });
 });

@@ -20,6 +20,10 @@
   align-items: stretch;
 }
 .tb-columnas.is-histograma { column-gap: 2px; }
+/* En una celda de filas fijas el dibujo toma el alto que el cuerpo le da, sin piso propio: con el piso de 140 px una
+   celda de cuatro filas desplazaba el cuerpo, los rótulos de los tramos quedaban debajo y el borde desvanecido se comía
+   las columnas bajas. La pista cede; el rótulo de cada tramo y su cifra quedan a la vista. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-columnas { flex: 100 1 0; min-height: 72px; }
 .tb-columna { grid-row: span 2; display: grid; grid-template-rows: subgrid; min-width: 0; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-columna.is-atenuado { opacity: 0.45; }
 .tb-columna.is-residual { --tb-barra: var(--pulso-tablero-cat-residual); }

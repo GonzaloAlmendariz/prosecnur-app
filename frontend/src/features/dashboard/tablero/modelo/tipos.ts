@@ -690,6 +690,12 @@ export type Resultado = {
   salto?: SaltoDelResultado;
   /** Con `panorama` en la consulta (`dashboard_tablero_panorama.R`). */
   panorama?: PanoramaDelResultado;
+  /**
+   * Solo en una fila de cifras que el motor no pudo calcular entera (`errores_por_bloque`): la causa en llano de cada
+   * cifra que falló, por id de ítem, y el nombre de su pregunta (sin la parte del motor no llega su enunciado). Las demás
+   * llegan en `partes`, pedidas sin las que fallan (`estado/cifrasQueFallan.ts`). Lo pone la app, no el motor.
+   */
+  partes_sin_calcular?: Readonly<Record<string, { causa: string; etiqueta?: string }>>;
   /** Con `extremos` en la consulta (`dashboard_tablero_fortalezas.R`). */
   extremos?: ExtremosDelResultado;
   /** Con `lineas_nivel` en la consulta (`dashboard_tablero_lineas_nivel.R`). */

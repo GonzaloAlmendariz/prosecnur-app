@@ -280,7 +280,20 @@ const FIN_DE_PARTE = new Set([...CORTE, "para", "por", "sobre", "cuando", "como"
 export function partesQueDistinguen(entradas: readonly EntradaDeRotulo[], maximo = 5): Map<string, string> | null {
   const propias = entradas.filter((e) => !e.propio?.trim());
   if (propias.length < 2) return null;
-  const palabras = propias.map((e) => palabrasDelEnunciado(e.enunciado));
+  // `palabrasDelEnunciado` quita lo que va antes de dos puntos solo si lo que sigue tiene dos palabras o más: en una
+  // batería con partes de una y de dos palabras ("…la competencia: Finanzas." y "…: Estados financieros.") el tronco
+  // dejaba de ser común y el radar mostraba el enunciado entero en la mitad de sus ejes. Si así no hay tronco, se
+  // busca sobre las palabras tal cual.
+  return troncoQueDistingue(propias, propias.map((e) => palabrasDelEnunciado(e.enunciado)), maximo)
+    ?? troncoQueDistingue(propias, propias.map((e) => palabrasTalCual(e.enunciado)), maximo);
+}
+
+/** Las palabras del enunciado sin signos de pregunta ni la puntuación que las cierra, sin quitar ningún comienzo. */
+function palabrasTalCual(enunciado: string): string[] {
+  return enunciado.replace(/\s+/g, " ").replace(SIGNOS, "").trim().split(" ").filter(Boolean).map((p) => p.replace(/[.,;:]$/, ""));
+}
+
+function troncoQueDistingue(propias: readonly EntradaDeRotulo[], palabras: readonly string[][], maximo: number): Map<string, string> | null {
   const baja = (p: string) => p.toLocaleLowerCase("es");
   const menor = Math.min(...palabras.map((p) => p.length));
   let tronco = 0;

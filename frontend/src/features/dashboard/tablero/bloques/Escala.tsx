@@ -15,7 +15,8 @@
  * nada: escribe lo que R publicó con `modelo/formato.ts`.
  */
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
@@ -183,6 +184,9 @@ function resumen(partes: readonly ParteDeResultado[], contexto: ContextoDeBloque
 type Interaccion = { resaltado: Resaltado; puedeResaltar: boolean; marca: FilaProps["marca"] };
 
 function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; r: Resultado; contexto: ContextoDeBloque; interaccion: Interaccion }) {
+  // En una celda de filas fijas, las preguntas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   const lectura = partesDe(bloque, r);
   if (lectura.estado === "sin_partes") {
     return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
@@ -226,7 +230,7 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
           <span>Top Two Box</span>
         </p>
       ) : null}
-      <ol className={`tb-escala${extremo ? " con-total" : ttb ? " con-total con-ttb" : ""}`} style={{ "--tb-filas": partes.length } as CSSProperties} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+      <ol ref={lista} className={`tb-escala${extremo ? " con-total" : ttb ? " con-total con-ttb" : ""}`} style={{ "--tb-filas": partes.length } as CSSProperties} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
         {partes.map((p) => (
           <FilaDeEscala
             key={p.clave}

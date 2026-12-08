@@ -13,8 +13,10 @@
  * tabla equivalente (`TablaEquivalente`).
  */
 
+import { cifraDePartida, pieDeLaCifra, type Partida } from "./cifraDePartida";
 import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/formato";
@@ -28,7 +30,6 @@ import {
   escalaDelIndicador,
   nombreDelIndicador,
   posicionEnEscala,
-  queSeCompara,
   leyendaDeHuecos,
   segmentosDe,
   type EscalaDelIndicador,
@@ -46,9 +47,10 @@ import { LeyendaDelCalor } from "./LeyendaDelCalor";
  * Qué mide el mapa, para el pie: el porcentaje de la opción o agrupación comparada, o el promedio con su
  * escala, y la pregunta de las columnas si tiene rótulo (el nombre interno nunca se muestra).
  */
-export function medidaDelCalor(que: QueSeCompara, nombre: string, escala: EscalaDelIndicador, segmento: string | null): string {
+export function medidaDelCalor(que: QueSeCompara, nombre: string, escala: EscalaDelIndicador, segmento: string | null, partida: Partida = null): string {
   if (!que) return "";
-  const cifra = que.tipo === "promedio" ? `Promedio, en la escala de ${escala.min} a ${escala.max}` : nombre ? `Porcentaje de "${nombre}"` : "";
+  // Una cifra de partida (sin elegir en el panel) dice de dónde sale, como en el Radar y las Líneas.
+  const cifra = que.tipo === "promedio" ? `Promedio, en la escala de ${escala.min} a ${escala.max}` : partida ? pieDeLaCifra(nombre, que, partida) : nombre ? `Porcentaje de "${nombre}"` : "";
   if (!cifra) return "";
   return segmento ? `${cifra}, por ${segmento}` : cifra;
 }
@@ -108,6 +110,9 @@ type Cuerpo = {
 export const FILA_SIN_GRUPOS = "Sin partir por grupos";
 
 function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marca }: Cuerpo) {
+  // En una celda de filas fijas, las preguntas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  const lista = useRef<HTMLDivElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   const segmento = bloque.consulta?.cruce ?? null;
   const lector = contexto.modo === "lector";
   const columnas = columnasDelCalor(partes);
@@ -139,7 +144,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
   const claroDeLista = deLista ? (opcionConColor(contexto, variable, codigo)?.claro ?? false) : false;
   return (
     <>
-      <div className="tb-calor" style={{ "--tb-cols": columnas.length, ...(deLista ? { "--tb-calor-tono": deLista } : {}) } as CSSProperties} aria-hidden="true" data-qa-geometry-group="calor-filas" data-qa-geometry-contract="intrinsic">
+      <div ref={lista} className="tb-calor" style={{ "--tb-cols": columnas.length, ...(deLista ? { "--tb-calor-tono": deLista } : {}) } as CSSProperties} aria-hidden="true" data-qa-geometry-group="calor-filas" data-qa-geometry-contract="intrinsic">
         {/* La esquina de la rejilla está vacía a propósito: es suyo ese vacío. */}
         <span className="tb-calor-esquina" data-qa-geometry-capacity="owned" />
         {columnas.map((s) => (
@@ -232,12 +237,12 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const lectura = r ? partesDe(bloque, r) : null;
-  const que = queSeCompara(bloque);
-  const partes = lectura?.estado === "partes" ? lectura.partes : [];
+  // Sin cifra elegida parte de la suma favorable en una escala, o de la primera opción (`cifraDePartida.ts`).
+  const { que, partes, partida } = cifraDePartida(bloque, lectura?.estado === "partes" ? lectura.partes : [], contexto);
   const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
   const cruce = bloque.consulta?.cruce ?? null;
   const segmento = cruce ? (contexto.rotulos[cruce] ?? null) : null;
-  const medida = medidaDelCalor(que, nombre, escalaDelIndicador(partes.map((p) => p.resultado), que), segmento);
+  const medida = medidaDelCalor(que, nombre, escalaDelIndicador(partes.map((p) => p.resultado), que), segmento, partida);
   const bases = baseDePartes(
     partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
     formatoCasos,
@@ -249,7 +254,8 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
   // La misma definición con que `useResultados` decide no pedirla (`faltaEnLaConsulta`); sin pregunta lo dice
   // `segunCarga`.
   const enConsulta = faltaEnLaConsulta(bloque);
-  const falta = enConsulta === "pregunta" ? null : enConsulta === "segmento" ? "segmento" : !que ? "cifra" : null;
+  // Sin cifra elegida el bloque parte de una (`cifraDePartida`): solo falta si, ya con sus cifras, no hay ninguna que proponer.
+  const falta = enConsulta === "pregunta" ? null : enConsulta === "segmento" ? "segmento" : lectura?.estado === "partes" && !que ? "cifra" : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={falta ? null : pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {falta ? (
@@ -261,8 +267,8 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
             if (!res || !lectura || !que) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
             if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
             // Las columnas son los grupos de cada parte: si ninguna llegó partida, se dice en lugar de dibujar una rejilla vacía.
-            if (!columnasDelCalor(lectura.partes).length) return <EstadoVacio titulo="Mapa sin columnas" detalle="Las preguntas llegaron sin partir por grupos." />;
-            return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
+            if (!columnasDelCalor(partes).length) return <EstadoVacio titulo="Mapa sin columnas" detalle="Las preguntas llegaron sin partir por grupos." />;
+            return <Rejilla bloque={bloque} partes={partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
           },
           bloque,
           contexto.modo,
