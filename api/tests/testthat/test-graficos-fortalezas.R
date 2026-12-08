@@ -130,7 +130,8 @@ test_that("P39: el Word arma Fortalezas y alertas con el ancho de su página y l
   skip_if_not_installed("ggplot2")
   expect_equal(.fortalezas_ancho_rotulo(12.3), 2.3, tolerance = 0.01)
   ancho_word <- .std_word("pagina", "ancho_util")
-  expect_lt(.fortalezas_ancho_rotulo(ancho_word), 1.3)
+  expect_gt(.fortalezas_ancho_rotulo(ancho_word), 1.5)
+  expect_identical(.fortalezas_eje_min(12.3), -75)
   d <- data.frame(rotulo = paste("La formación desarrolla la competencia:", c("Estados financieros", "Costos y presupuestos",
                                  "Finanzas", "Visión empresarial", "Auditoría", "Tributación")),
                   valor = c(87, 78, 77, 77, 74, 72), orden = 1:6)

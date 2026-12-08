@@ -101,13 +101,21 @@ graficar_fortalezas <- function(
 
 #' Ancho del rótulo de cada columna, en pulgadas, para una figura de `ancho_in`
 #'
-#' El eje va de -75 a 112: el rótulo ocupa lo que queda a la izquierda del cero en cada una de las dos columnas, menos un
-#' respiro. En la lámina (12.3 in) da los 2.3 in de siempre; en el Word (6.3 in de página útil) da 1.1 in. Con 2.3 fijos,
-#' el Word cortaba los rótulos por la izquierda ("rrolla la competencia", P39).
+#' En la lámina (12.3 in) son los 2.3 in de siempre. En el Word (6.3 in de página útil) la mitad de cada columna, 1.6 in:
+#' con 2.3 fijos y el eje desde -75 el Word cortaba los rótulos por la izquierda ("rrolla la competencia", P39), y con el
+#' eje fijo y 1.1 in los enunciados de una batería quedaban todos en "La formación desarrolla la competencia:...".
 #' @keywords internal
 .fortalezas_ancho_rotulo <- function(ancho_in = 12.3) {
   a <- suppressWarnings(as.numeric(ancho_in)[1]); if (!is.finite(a) || a <= 0) a <- 12.3
-  min(2.3, max(0.8, a / 2 * 73 / 187 - 0.1))
+  min(2.3, 0.52 * a / 2)
+}
+
+#' Inicio del eje (a la izquierda del cero) para que el rótulo de `.fortalezas_ancho_rotulo` quepa en su columna
+#' @keywords internal
+.fortalezas_eje_min <- function(ancho_in = 12.3) {
+  a <- suppressWarnings(as.numeric(ancho_in)[1]); if (!is.finite(a) || a <= 0) a <- 12.3
+  frac <- min(0.7, (.fortalezas_ancho_rotulo(a) + 0.12) / (a / 2))
+  -max(75, 112 * frac / (1 - frac))
 }
 
 #' El dibujo de Fortalezas y alertas desde su espec, para una figura de `ancho_in` pulgadas
@@ -131,7 +139,7 @@ graficar_fortalezas <- function(
                        colour = .std_color("azul"), family = font_family) +
     ggplot2::facet_wrap(~columna, nrow = 1) +
     ggplot2::scale_fill_manual(values = colores) +
-    ggplot2::scale_x_continuous(limits = c(-75, 112), breaks = NULL, expand = c(0, 0)) +
+    ggplot2::scale_x_continuous(limits = c(.fortalezas_eje_min(ancho_in), 112), breaks = NULL, expand = c(0, 0)) +
     ggplot2::scale_y_continuous(breaks = NULL) +
     ggplot2::labs(title = titulo, subtitle = subtitulo, caption = NULL, x = NULL, y = NULL) +
     ggplot2::theme_minimal(base_family = font_family) +
