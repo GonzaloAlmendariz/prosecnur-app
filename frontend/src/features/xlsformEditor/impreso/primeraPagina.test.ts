@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import type { BuilderNode, BuilderStructure } from "../types";
-import { partirEnLineas, primeraPagina, textoImpreso } from "./primeraPagina";
+import { esEscala, partirEnLineas, primeraPagina, textoImpreso } from "./primeraPagina";
 
 function nodo(p: Partial<BuilderNode> & { base: string; listName?: string }): BuilderNode {
   return {
@@ -56,12 +56,24 @@ describe('primera página real de "Así queda" (L36)', () => {
       ["3", "Edad", "linea"],
     ]);
     expect(pagina.preguntas[0]!.opciones).toEqual(["Mujer", "Hombre"]);
-    expect(pagina.preguntas[2]!.opciones).toHaveLength(5);
-    expect(pagina.preguntas[2]!.restantes).toBe(2);
+    expect(pagina.preguntas[0]!.codigos).toEqual(["1", "2"]);
+    expect(pagina.preguntas[0]!.seccion).toBe("Datos");
+    expect(pagina.preguntas[1]!.seccion).toBeUndefined();
+    expect(pagina.preguntas[2]!.opciones).toHaveLength(6);
+    expect(pagina.preguntas[2]!.restantes).toBe(1);
   });
 
   it("sin estructura no inventa preguntas", () => {
     expect(primeraPagina(workbook, null).preguntas).toEqual([]);
+  });
+});
+
+describe("escalas Likert (pedido de Gonzalo, 2026-12-08)", () => {
+  it("reconoce acuerdo y satisfacción, no una lista de lugares", () => {
+    expect(esEscala(["Muy en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Muy de acuerdo"])).toBe(true);
+    expect(esEscala(["Muy insatisfecho", "Insatisfecho", "Satisfecho", "Muy satisfecho", "No sabe"])).toBe(true);
+    expect(esEscala(["Posta o centro de salud", "Hospital", "Clínica o consultorio privado"])).toBe(false);
+    expect(esEscala(["Sí", "No"])).toBe(false);
   });
 });
 

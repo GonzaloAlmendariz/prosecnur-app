@@ -210,10 +210,14 @@ describe("previa", () => {
 
 describe("layout impreso", () => {
   test("sólo lo que el motor respeta, y automático; un valor ajeno de la fila se conserva", () => {
-    expect(opcionesLayoutImpreso("wide").map((o) => o.valor)).toEqual(["", "full", "wide", "all_choices"]);
-    expect(opcionesLayoutImpreso(undefined)).toHaveLength(4);
+    expect(opcionesLayoutImpreso("full").map((o) => o.valor)).toEqual(["", "full", "all_choices", "horizontal", "vertical"]);
+    expect(opcionesLayoutImpreso(undefined)).toHaveLength(5);
+    // `wide` lo sigue respetando el motor: si la fila lo trae, se muestra con su nombre, sin el código.
+    expect(opcionesLayoutImpreso("wide").at(-1)).toEqual({ valor: "wide", rotulo: "A todo el ancho" });
     expect(opcionesLayoutImpreso("matrix").at(-1)).toEqual({ valor: "matrix", rotulo: "matrix (valor de la fila)" });
-    expect(opcionesLayoutImpreso("horizontal").at(-1)).toEqual({ valor: "horizontal", rotulo: "horizontal (valor de la fila)" });
+    // `horizontal` y `vertical` ya son opciones de la lista: no se repiten al final.
+    expect(opcionesLayoutImpreso("horizontal")).toHaveLength(5);
+    expect(opcionesLayoutImpreso("horizontal").find((o) => o.valor === "horizontal")?.rotulo).toBe("Opciones en fila");
   });
 });
 
