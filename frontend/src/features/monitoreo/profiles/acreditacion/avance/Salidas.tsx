@@ -153,7 +153,7 @@ export function Salidas({
           ...filaDelCierre(cierre),
           icono: FileCheck2,
           panel: <PanelDelCierre cierre={cierre} alCerrar={onCerrarCampo ? panel.abrir : undefined} />,
-          vista: { bajada: "lo que se revisa antes de cerrar", contenido: null },
+          vista: { bajada: "Revisión antes del cierre", contenido: null },
         }]}
         vistaPrevia={(
           <HojaDelCliente

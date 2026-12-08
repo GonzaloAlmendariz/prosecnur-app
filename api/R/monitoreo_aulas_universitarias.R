@@ -3058,7 +3058,7 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
           paste(vapply(utils::head(cruce$hallazgos, 3), monitoreo_aulas_cruce_texto, character(1)), collapse = " "),
           if (length(cruce$hallazgos) > 3L) {
             restantes <- length(cruce$hallazgos) - 3L
-            sprintf(" Y %d discrepancia%s mas.", restantes, if (restantes == 1L) "" else "s")
+            sprintf(" Y %d discrepancia%s más.", restantes, if (restantes == 1L) "" else "s")
           } else ""
         )
       } else if (cruce$comparaciones > 0L) {
