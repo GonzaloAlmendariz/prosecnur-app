@@ -1,6 +1,7 @@
 // Matriz del filtro por opción (E5): opción × pregunta que la habilita. Una celda marcada lleva el rango de respuestas
 // que la habilitan; elegirla abre la tira de respuestas, y volver a pulsarla la quita. «Fija» la muestra siempre.
-// Cada cambio se escribe con porOpcion.ts (columnas filter_* en choices y la expresión en choice_filter).
+// Cada cambio se escribe con porOpcion.ts: en la expresión (forma directa) o, si el filtro ya las usa, en sus columnas
+// filter_* de choices.
 
 import { useMemo, useState } from "react";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";

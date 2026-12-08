@@ -296,6 +296,27 @@
 .xcf-tira__op[aria-pressed="true"] { border-color: var(--xcf-acento-borde); background: var(--xcf-acento-suave); color: var(--pulso-text); }
 .xcf-tira__op:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
 
+/* Condición de una opción del filtro por opción: pregunta, "es" y sus respuestas (CondicionOpcion) */
+.xcf-cond-op { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.xcf-cond-op__pregunta { width: auto; min-width: 0; max-width: 240px; min-height: 26px; padding: 2px 6px; font-size: var(--pulso-type-caption-size); text-overflow: ellipsis; }
+.xcf-cond-op__es { flex: none; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xcf-cond-op__resps { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.xcf-cond-op__resps .xcf-tira__op { padding: 1px 9px; font-size: var(--pulso-type-caption-size); }
+.xcf-cond-op__resps .xcf-tira__op[aria-disabled="true"] { cursor: default; }
+.xcf-cond-op__mas { width: auto; min-height: 24px; padding: 1px 6px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xcf-cond-op__solo { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xcf-tira__op.is-cumple { border-color: var(--xcf-acento); background: var(--xcf-acento); color: var(--pulso-surface); }
+
+/* Paso "Detalle" del filtro por opción: una fila por opción con "Siempre" y su condición */
+.xcf-campo.is-ancho { max-width: none; }
+.xcf-po { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius); }
+.xcf-po__fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 7px 10px; }
+.xcf-po__fila + .xcf-po__fila { border-top: 1px solid var(--pulso-border); }
+.xcf-po__op { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.xcf-po__op > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xcf-po__op code { color: var(--pulso-text-muted); }
+.xcf-po__cond { grid-column: 1 / -1; min-width: 0; }
+
 .xcf-matriz__cuenta { flex: none; white-space: nowrap; }
 .xcf-codigo {
   margin: 0;

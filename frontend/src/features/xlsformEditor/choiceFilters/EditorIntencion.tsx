@@ -50,7 +50,7 @@ export function EditorIntencion({ analisis, workbook, candidatas, numericas, onG
   const [forma, setForma] = useState<FormaIntento>(formaActual);
   const [intentos, setIntentos] = useState<Partial<Record<FormaIntento, Intento>>>({});
   const raiz = useRef<HTMLDivElement>(null);
-  const intento = intentos[forma] ?? intentoInicial(forma, analisis, analisis.pregunta, workbook.choices);
+  const intento = intentos[forma] ?? intentoInicial(forma, analisis, analisis.pregunta, workbook.choices, analisis.lista);
   const cambia = forma !== formaActual;
   const resultado = escribir(workbook, analisis, intento);
   const mismaPorOpcion = !cambia && forma === "opcion";
@@ -77,7 +77,7 @@ export function EditorIntencion({ analisis, workbook, candidatas, numericas, onG
         <TarjetasIntencion valor={forma} onCambio={setForma} />
         {cambia ? <p className="xcf-aviso" role="status">Cambiar la forma reemplaza el filtro actual al guardar.</p> : null}
         {mismaPorOpcion
-          ? <p className="xcf-nota">Cada opción se asigna en la matriz. Para sumar una pregunta usa "Agregar pregunta" en la matriz.</p>
+          ? <p className="xcf-nota">La condición de cada opción se edita en "Opciones que se muestran".</p>
           : <ConfigIntento intento={intento} onCambio={(i) => setIntentos((p) => ({ ...p, [i.forma]: i }))} candidatas={candidatas} numericas={numericas} choices={workbook.choices}
             listaHija={analisis.lista} codigosDe={(m) => codigosDeRespuestas(workbook, m)} />}
       </div>
