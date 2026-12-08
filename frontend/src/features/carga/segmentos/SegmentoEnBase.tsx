@@ -72,14 +72,13 @@ export function SegmentoEnBase({
       adicional: a,
       codigos: codigosA,
       filas: filasDeCodigos(codigosA, a.mapa, escala),
-      // El GET no marca una adicional ausente; si falta en la data, su lectura lo dice.
-      ausente: false,
+      ausente: Boolean(guardadoA?.origen_ausente),
       lectura: lecturaA,
     };
   });
   const estado = estadoConAdicionales(
     estadoDeEntrada(origen, filas),
-    vistas.map((v) => estadoDeEntrada(v.adicional.origen, v.filas)),
+    vistas.map((v) => (v.ausente ? "incompleto" : estadoDeEntrada(v.adicional.origen, v.filas))),
   );
   const preguntas = origen ? preguntasEnLlano(entrada) : "";
 

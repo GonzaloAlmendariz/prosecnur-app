@@ -108,7 +108,7 @@ describe("normalizarSegmentos: lo que serializa Plumber (ADR 0107)", () => {
               { origen: "P2", mapa: {}, codigos_sin_mapa: "3", n_sin_mapa: "NA" },
               { mapa: { "1": "1" } },
               { origen: "P2", mapa: { "1": "1" } },
-              { origen: "P3", mapa: [] },
+              { origen: "P3", mapa: [], origen_ausente: [true] },
             ],
           },
           "2026": { origen: "P1", mapa: {} },
@@ -121,7 +121,8 @@ describe("normalizarSegmentos: lo que serializa Plumber (ADR 0107)", () => {
     ]);
     expect(distrito.por_base["2025"].adicionales).toEqual([
       { origen: "P2", mapa: {}, codigos_sin_mapa: ["3"], n_sin_mapa: 0 },
-      { origen: "P3", mapa: {}, codigos_sin_mapa: [], n_sin_mapa: 0 },
+      // La adicional que ya no está en la data conserva la marca del backend.
+      { origen: "P3", mapa: {}, codigos_sin_mapa: [], n_sin_mapa: 0, origen_ausente: true },
     ]);
     expect(distrito.por_base["2026"].adicionales).toEqual([]);
   });
