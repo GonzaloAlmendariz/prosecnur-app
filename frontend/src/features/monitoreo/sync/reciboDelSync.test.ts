@@ -45,6 +45,7 @@ describe("el recibo dice qué se trajo de cada fuente", () => {
     expect(reciboDeHojas({ n_rows: 2296 }, 2, ok).detalle).toBe("2 hojas de Sheets: 2,296 registros. Recalculado");
     expect(reciboDeRecalcular(ok)).toEqual({ tono: "exito", mensaje: "Tablero recalculado", detalle: "Sin traer nada" });
     expect(reciboDeRecalcular({ ok: false, mensaje: "E" }).tono).toBe("error");
+    expect(reciboDeRecalcular(ok, "fuentes")).toMatchObject({ tono: "aviso", mensaje: "Faltan leer las fuentes" });
     expect(reciboDeFallo("Sin token").tono).toBe("error");
   });
 });

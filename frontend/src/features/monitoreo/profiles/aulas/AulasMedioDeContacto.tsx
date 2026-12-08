@@ -38,7 +38,7 @@ export function AulasMedioDeContacto({ filas }: { filas: ReadonlyArray<Monitoreo
     <div className="aulas-medio">
       {/* Su propio rótulo: el panel contiene dos bloques y el título ya no
           nombra sólo a éste. */}
-      <p className="aulas-medio-titulo">Qué medio agenda mejor</p>
+      <p className="aulas-medio-titulo">Agendamiento por medio</p>
       {/* **Lo que este panel NO está mirando, dicho aquí y no en ningún sitio.**
 
           Las filas sin medio declarado salían del gráfico en silencio. La

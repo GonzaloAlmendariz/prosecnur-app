@@ -12,7 +12,7 @@ describe("ContactoAulas", () => {
       <ContactoAulas dashboard={{ agenda: [] } as unknown as MonitoreoAulasDashboard} cargando={false} vacioSinTablero={null} agenda={[]} />,
     );
     expect(html).toContain('data-audit-ready="monitoreo-aulas-control-contacto"');
-    for (const t of ["Cola de contacto", "Con qué medio", "Ritmo de agendación", "Monitoreo solo lee"]) expect(html).toContain(t);
+    for (const t of ["Cola de contacto", "Medio de contacto", "Ritmo de agendación", "Monitoreo solo lee"]) expect(html).toContain(t);
   });
 
   it("false mientras carga; su vacío sin tablero", () => {

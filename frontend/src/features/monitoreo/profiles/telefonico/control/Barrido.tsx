@@ -215,10 +215,10 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
       </div>
 
       <div className="mon-barrido-lateral">
-        <section className="mon-ctl-panel mon-barrido-status" aria-label="Status del cliente">
+        <section className="mon-ctl-panel mon-barrido-status" aria-label="Status en la hoja">
           {/* La explicación va una sola vez, en el subtítulo (y entera en su tooltip). */}
           <header className="mon-ctl-panel-cabecera" title="La hoja guarda un status por caso, el del último intento: no guarda cada llamada, su hora ni el número marcado.">
-            <b>Status del cliente</b>
+            <b>Status en la hoja</b>
             <span>del último intento</span>
           </header>
           <div className="mon-barrido-status-lista">

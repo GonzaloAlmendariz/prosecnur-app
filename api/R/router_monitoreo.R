@@ -1311,8 +1311,7 @@
     # build por request); ahora construye el proximo state payload via
     # cache-miss. snapshot$config queda intacto a proposito (fallback vigente).
     if (nzchar(.monitoreo_scalar(snapshot$generated_at, ""))) {
-      snapshot$generation_status <- "stale"
-      snapshot$pending_regeneration <- TRUE
+      snapshot <- .monitoreo_marcar_por_recalcular(snapshot, "configuracion") # monitoreo_recalcular.R
       session_set(sid, "monitoreo_snapshot", snapshot)
     }
   }
@@ -4677,8 +4676,7 @@ mount_monitoreo <- function(pr) {
       session_set(sid, "monitoreo_sources", sources)
       snapshot <- session_get(sid)$monitoreo_snapshot %||% NULL
       if (is.list(snapshot) && nzchar(.monitoreo_scalar(snapshot$generated_at, ""))) {
-        snapshot$generation_status <- "stale"
-        snapshot$pending_regeneration <- TRUE
+        snapshot <- .monitoreo_marcar_por_recalcular(snapshot, "fuentes") # monitoreo_recalcular.R
         session_set(sid, "monitoreo_snapshot", snapshot)
       }
       .monitoreo_invalidate_dashboard_caches(sid)
@@ -4733,8 +4731,7 @@ mount_monitoreo <- function(pr) {
       session_set(sid, "monitoreo_sources", sources)
       snapshot <- session_get(sid)$monitoreo_snapshot %||% NULL
       if (is.list(snapshot) && nzchar(.monitoreo_scalar(snapshot$generated_at, ""))) {
-        snapshot$generation_status <- "stale"
-        snapshot$pending_regeneration <- TRUE
+        snapshot <- .monitoreo_marcar_por_recalcular(snapshot, "fuentes") # monitoreo_recalcular.R
         session_set(sid, "monitoreo_snapshot", snapshot)
       }
       .monitoreo_invalidate_dashboard_caches(sid)

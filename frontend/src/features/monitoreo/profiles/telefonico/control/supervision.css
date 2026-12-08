@@ -357,11 +357,16 @@
 
 /* Datos de la ronda: se parten entre piezas, nunca dentro, y nunca fuera de
  * la tarjeta (el `button` global de theme.css trae `white-space: nowrap`). */
+/* El filete va a la izquierda de cada dato, a 7 px, dentro del hueco de
+ * 12 px. Cuando la línea se parte, el dato que abre la línea nueva deja su
+ * filete fuera de la caja y el recorte lo esconde: ninguna línea empieza con
+ * un separador («| 16/11/2026» abría la segunda línea a 1440). */
 .mon-sup-ronda-datos {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 6px;
+  gap: 0 12px;
   min-width: 0;
+  overflow: hidden;
   white-space: normal;
 }
 
@@ -369,7 +374,7 @@
   white-space: nowrap;
 }
 
-.mon-sup-ronda-datos > span + span::before {
+.mon-sup-ronda-datos > span::before {
   /* Filete vertical, no un punto medio: separa a la vista sin un glifo que
      se lea como puntuación (regla de la pasada de formato, 3 nov 2026). */
   content: "";
@@ -379,6 +384,7 @@
   vertical-align: -0.1em;
   background: var(--pulso-border-strong);
   margin-right: 6px;
+  margin-left: -7px;
 }
 
 .mon-sup-ronda em {
