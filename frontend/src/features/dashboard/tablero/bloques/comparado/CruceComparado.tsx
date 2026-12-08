@@ -13,7 +13,8 @@
  * `comparado.css`. No calcula ninguna cifra: cada porcentaje es el que publica el motor.
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useBarrasEnLaCelda } from "../BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/formato";
 import type { Celda, Resultado } from "../../modelo/tipos";
@@ -102,8 +103,11 @@ function Extra({ datos }: { datos: DatosComparados }) {
 }
 
 function Pegadas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosComparados; contexto: ContextoDeBloque; ia: Interaccion }) {
+  // En una celda de filas fijas, las respuestas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
-    <ol className="tb-agrupadas tb-comparado-pegadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
+    <ol ref={lista} className="tb-agrupadas tb-comparado-pegadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
       {datos.filas.map((f) => (
         <li key={`${f.codigo ?? "x"}-${f.etiqueta}`} className="tb-agrupada" data-ancla={f.codigo ?? undefined}>
           <span className="tb-agrupada-cab">
@@ -190,8 +194,11 @@ function FilaApilada({ nombre, base, chica, celdas, filas, contexto, ia, r, rTex
 
 function Apiladas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosComparados; contexto: ContextoDeBloque; ia: Interaccion }) {
   const comun = { filas: datos.filas, contexto, ia };
+  // Los grupos que no caben salen enteros, con "y N más"; el Total va primero y queda.
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
-    <ol className="tb-cruce tb-comparado-apiladas" style={{ "--tb-filas": datos.grupos.length + (datos.total ? 1 : 0) } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
+    <ol ref={lista} className="tb-cruce tb-comparado-apiladas" style={{ "--tb-filas": datos.grupos.length + (datos.total ? 1 : 0) } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
       {datos.total ? <FilaApilada {...comun} r={null} rTexto={datos.resultadoTotal ?? null} nombre="Total" base={datos.total.base} chica={false} celdas={datos.filas.map((f) => f.total)} clase="is-total" /> : null}
       {datos.grupos.map((s) => (
         <FilaApilada key={s.codigo} {...comun} r={r} rTexto={r} nombre={s.etiqueta} base={s.base} chica={s.chica} celdas={datos.filas.map((f) => celdaDe(r, f.codigo, s.codigo, f.etiqueta))} clase={atenuada(ia.resaltado, ia.segmento, s.codigo) ? "is-atenuado" : ""} />
