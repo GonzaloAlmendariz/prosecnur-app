@@ -256,7 +256,12 @@ monitoreo_client_snapshot_with_carga_universe <- function(snapshot, session_stat
   # hora de Lima (`.monitoreo_report_date_values`). Leer `kobo_fecha_iso` daba el
   # día UTC y corría al día siguiente toda entrevista enviada después de las 19:00.
   response_dates <- .mtpdf_parse_date(.monitoreo_report_date_values(responses))
-  if (length(response_dates) && any(!is.na(response_dates))) {
+  engine_daily <- .mtpdf_engine_meta_daily(model$daily)
+  if (!is.null(engine_daily)) {
+    # El motor ya trae por día las efectivas que cuentan para la meta (un envío
+    # por código y con caso en la base): la serie del PDF es la misma de la app.
+    model$daily <- engine_daily
+  } else if (length(response_dates) && any(!is.na(response_dates))) {
     daily_counts <- table(response_dates[!is.na(response_dates)])
     daily <- .mtpdf_df(model$daily %||% data.frame())
     daily_dates <- if ("Fecha" %in% names(daily)) .mtpdf_parse_date(daily$Fecha) else as.Date(character(0))
@@ -383,7 +388,8 @@ build_monitoreo_telefonico_report_model <- function(snapshot, cfg, include_targe
       not_swept = not_swept,
       phone_effective = phone_effective,
       phone_non_effective = phone_non_effective,
-      kobo_effective = last_value(c("Efectivas Kobo", "Efectivas"))
+      kobo_effective = last_value(c("Efectivas Kobo", "Efectivas")),
+      meta_effective = .mtpdf_meta_effective(daily_df)
     ),
     daily = daily_df,
     daily_quality = daily[c("invalid", "outside")],
@@ -405,6 +411,30 @@ build_monitoreo_telefonico_report_model <- function(snapshot, cfg, include_targe
     )
   )
   .mtpdf_reconcile_response_counts(model, data, cfg$monitoreo_profile %||% list())
+}
+
+# Serie diaria de efectivas que cuentan para la meta, tal como la trae el
+# bloque `avance_efectivo_dia` del motor: `Efectivas` ya es un envío por código
+# y `Fuera de la base` cuenta los códigos sin caso en el barrido. NULL cuando
+# la serie no trae las dos columnas (motor viejo o datos sin barrido).
+.mtpdf_engine_meta_daily <- function(daily) {
+  daily <- .mtpdf_df(daily %||% data.frame())
+  if (!nrow(daily) || !all(c("Efectivas", "Fuera de la base") %in% names(daily))) return(NULL)
+  efectivas <- suppressWarnings(as.numeric(as.character(daily[["Efectivas"]])))
+  fuera <- suppressWarnings(as.numeric(as.character(daily[["Fuera de la base"]])))
+  if (!any(is.finite(efectivas))) return(NULL)
+  fuera[!is.finite(fuera)] <- 0
+  cuentan <- pmax(0, efectivas - fuera)
+  cuentan[!is.finite(efectivas)] <- NA_real_
+  daily[["Efectivas"]] <- cuentan
+  daily[["Efectivas Kobo"]] <- cuentan
+  daily
+}
+
+.mtpdf_meta_effective <- function(daily) {
+  serie <- .mtpdf_engine_meta_daily(daily)
+  if (is.null(serie)) return(NA_real_)
+  sum(serie[["Efectivas"]], na.rm = TRUE)
 }
 
 .mtpdf_num <- function(x, default = 0) {
@@ -539,10 +569,16 @@ build_monitoreo_telefonico_report_model <- function(snapshot, cfg, include_targe
       if (length(idx)) real_responses <- .mtpdf_num(sources$Registros[idx[[1L]]], NA_real_)[[1L]]
     }
   }
-  # Cuando Carga dejó constancia de un universo efectivo, ese conteo representa
-  # respuestas incluidas. No se reduce por códigos de contacto repetidos: dos
-  # entrevistas válidas con el mismo código siguen siendo dos encuestas.
-  total_valid <- if (isTRUE(filter$applied) && is.finite(real_responses)) {
+  # El total del avance es el de la app: efectivas que cuentan para la meta, un
+  # envío por código y con caso en la base (checklist de cierre de Monitoreo,
+  # ítem 22). Un código repetido es la misma persona y un código fuera de la
+  # base no se puede atribuir hasta que se corrija. Sin esa cifra del motor
+  # (modelos viejos) se conserva la regla anterior: lo que Carga dejó como
+  # universo efectivo o las respuestas efectivas.
+  meta_effective <- .mtpdf_num(metrics$meta_effective %||% NA_real_, NA_real_)[[1L]]
+  total_valid <- if (is.finite(meta_effective)) {
+    meta_effective
+  } else if (isTRUE(filter$applied) && is.finite(real_responses)) {
     real_responses
   } else {
     .mtpdf_num(metrics$kobo_effective %||% NA_real_, NA_real_)[[1L]]
