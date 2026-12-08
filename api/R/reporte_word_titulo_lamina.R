@@ -4,8 +4,8 @@
 # salían solo con "Gráfico N° 7", mientras la lámina del PPT se titula "Gestión de la Unidad"; las figuras de una pregunta
 # sí llevan su enunciado. D-b (2026-10-22) había dejado sin título la figura única de una batería porque con el título de
 # la lámina salían varias figuras con el mismo rótulo. Aquí la figura toma el título de la lámina solo cuando es la única
-# figura que sale de ella: lámina con un solo gráfico y elemento que da una sola figura en el Word. El título declarado en
-# `word_titulo_figura` sigue mandando.
+# figura que sale de ella: lámina con un solo gráfico. Si el Word parte la batería en varias figuras, cada parte repite el
+# mismo título (ítem 30, Gonzalo 2026-12-08). El título declarado en `word_titulo_figura` sigue mandando.
 
 #' Marca cada gráfico de una lámina de un solo gráfico con el título de esa lámina (`.word_titulo_lamina`)
 #'
@@ -31,15 +31,19 @@
   plan
 }
 
-#' Si el elemento dio una sola figura sin título, la figura toma el de su lámina
+#' Las figuras sin título de un elemento toman el de su lámina
 #'
+#' Una batería que el Word parte en varias figuras repite en cada parte el mismo título, tal cual, sin "(1 de 2)"
+#' (Gonzalo, 2026-12-08, ítem 30 del checklist de Procesamiento).
 #' @param piezas Lista de `list(sub, titulo)` de `.word_multi_piezas_cortes()`.
 #' @param block_data Bloque del elemento (con `.word_titulo_lamina` si su lámina tiene un solo gráfico).
 #' @keywords internal
 .word_piezas_titulo_lamina <- function(piezas, block_data) {
   lam <- .word_rotulo_titulo(block_data$.word_titulo_lamina)
-  if (length(piezas) != 1L || !nzchar(lam)) return(piezas)
-  if (nzchar(.word_rotulo_titulo(piezas[[1]]$titulo))) return(piezas)   # ya tiene título: el declarado o su enunciado
-  piezas[[1]]$titulo <- lam
+  if (!length(piezas) || !nzchar(lam)) return(piezas)
+  for (k in seq_along(piezas)) {
+    if (nzchar(.word_rotulo_titulo(piezas[[k]]$titulo))) next   # ya tiene título: el declarado o su enunciado
+    piezas[[k]]$titulo <- lam
+  }
   piezas
 }
