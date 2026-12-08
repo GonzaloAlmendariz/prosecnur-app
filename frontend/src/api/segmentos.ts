@@ -31,6 +31,8 @@ export type AdicionalEnBase = {
   /** Códigos de esta pregunta que todavía no tienen destino en la escala. */
   codigos_sin_mapa: string[];
   n_sin_mapa: number;
+  /** La pregunta guardada ya no está en la data de la base. */
+  origen_ausente?: boolean;
 };
 
 /** De dónde sale el segmento en una base. */
@@ -143,6 +145,7 @@ function normalizarAdicionales(raw: unknown): AdicionalEnBase[] {
       mapa: normalizarMapa(fila.mapa),
       codigos_sin_mapa: textos(fila.codigos_sin_mapa),
       n_sin_mapa: enteroONulo(fila.n_sin_mapa) ?? 0,
+      ...(fila.origen_ausente !== undefined ? { origen_ausente: booleano(fila.origen_ausente) } : {}),
     });
   }
   return out;

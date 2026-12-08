@@ -209,7 +209,7 @@ const ENTERO = /^-?\d+$/;
 export type { CodigoDeOrigen };
 
 /** Lo guardado de una pregunta (el origen o una adicional) que sirve para conocer sus códigos. */
-export type GuardadoDePregunta = Pick<SegmentoEnBase, "origen" | "mapa" | "codigos_sin_mapa">;
+export type GuardadoDePregunta = Pick<SegmentoEnBase, "origen" | "mapa" | "codigos_sin_mapa" | "origen_ausente">;
 
 /** Lo guardado de una adicional de la base, si sigue siendo la misma pregunta. */
 export function guardadoDeAdicional(guardado: SegmentoEnBase | undefined, origen: string): GuardadoDePregunta | undefined {

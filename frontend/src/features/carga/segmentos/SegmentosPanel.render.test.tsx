@@ -219,6 +219,8 @@ describe("una base del editor con los valores observados", () => {
   });
 });
 
+type SegmentoEnBaseGuardadoDePrueba = NonNullable<Parameters<typeof SegmentoEnBaseVista>[0]["guardado"]>;
+
 describe("una base con el dato repartido en dos preguntas (R21)", () => {
   const escala = [{ codigo: "1", etiqueta: "Lima" }, { codigo: "2", etiqueta: "Callao" }];
   const opciones = [
@@ -226,19 +228,34 @@ describe("una base con el dato repartido en dos preguntas (R21)", () => {
     { name: "distrito_otro", label: "Distrito fuera de Lima", seccion: "", opciones: [{ codigo: "10", etiqueta: "Callao" }, { codigo: "11", etiqueta: "Ica" }] },
     { name: "P9", label: "Edad", seccion: "" },
   ];
-  const render = (adicionales: { clave: string; origen: string; mapa: Record<string, string>; marcados: string[] }[]) =>
+  const render = (
+    adicionales: { clave: string; origen: string; mapa: Record<string, string>; marcados: string[] }[],
+    guardado?: SegmentoEnBaseGuardadoDePrueba,
+  ) =>
     renderToStaticMarkup(createElement(SegmentoEnBaseVista, {
       base: "2024",
       anclaId: "a",
       opciones,
       catalogoError: false,
       entrada: { origen: "distrito_lima", mapa: { "1": "1", "2": "1" }, marcados: [], adicionales },
-      guardado: undefined,
+      guardado,
       escala,
       despachar: () => undefined,
       lectura: { tipo: "inactivo" },
       lecturasAdicionales: {},
     }));
+
+  it("una adicional guardada que ya no está en la data lo dice y deja la base por completar", () => {
+    const html = render(
+      [{ clave: "a1", origen: "distrito_otro", mapa: { "10": "2", "11": "2" }, marcados: [] }],
+      {
+        origen: "distrito_lima", mapa: { "1": "1", "2": "1" }, estado: "incompleto", n_sin_mapa: 0, codigos_sin_mapa: [],
+        adicionales: [{ origen: "distrito_otro", mapa: { "10": "2", "11": "2" }, codigos_sin_mapa: [], n_sin_mapa: 0, origen_ausente: true }],
+      },
+    );
+    expect(html).toContain("distrito_otro ya no está en 2024. Elige otra pregunta o quítala.");
+    expect(html).toContain(">Por completar<");
+  });
 
   it("con una sola pregunta ofrece agregar otra, sin la regla de precedencia", () => {
     const html = render([]);
