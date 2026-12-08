@@ -138,11 +138,15 @@
     available = base_meta$variables_extra_checksum %||% "",
     included = base_meta$variables_extra_incluidas %||% list()
   )
-  declaradas <- vapply(base_meta$variables_propias %||% list(), function(p) {
+  # Se fija la declaración entera y en su orden (nombre, etiqueta, tipo y
+  # opciones): cambiar el tipo o las opciones de una columna ya declarada también
+  # cambia el instrumento adaptado y la base entregada.
+  propias <- base_meta$variables_propias %||% list()
+  nombres <- vapply(propias, function(p) {
     as.character((p %||% list())[["name"]] %||% "")[1]
   }, character(1))
-  declaradas <- sort(unique(declaradas[!is.na(declaradas) & nzchar(declaradas)]))
-  if (length(declaradas)) pin$declared <- as.list(declaradas)
+  declaradas <- propias[!is.na(nombres) & nzchar(nombres)]
+  if (length(declaradas)) pin$declared <- unname(declaradas)
   .processing_release_hash(pin)
 }
 
