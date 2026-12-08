@@ -71,6 +71,10 @@ export function causaDelResultado(r: Resultado | null, minimo: MinimoCasos): str
   if (r.celdas.some((c) => c.estado === "error")) return ESTADO_DESCONOCIDO;
   // Sección 11 (modo aviso): base 0 llega con `celdas: []` y el aviso `sin_casos`, que el pie ya dice.
   if (sinCasos(r)) return "Ningún caso cumple el filtro elegido.";
+  // D7: la base de este filtro no es chica; se oculta porque, con ella, se despejaría otra categoría que sí lo es.
+  if (r.avisos.some((a) => a.codigo === "estado_protege_otro")) {
+    return `Se oculta para no revelar otra categoría de este filtro, que tiene menos de ${minimo.suprimir} casos.`;
+  }
   if (r.base === null) {
     return conFiltro(r)
       ? `Este filtro tiene menos de ${minimo.suprimir} casos.`
