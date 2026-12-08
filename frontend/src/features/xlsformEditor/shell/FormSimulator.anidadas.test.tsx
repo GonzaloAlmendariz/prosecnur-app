@@ -80,6 +80,8 @@ test("cada hogar tiene sus propios miembros y Siguiente recorre miembro por miem
 });
 
 test("lo obligatorio de una sección que solo se ve en otra vuelta de afuera cuenta al finalizar", () => {
+  // "Siguiente" ya no deja una obligatoria en blanco (2026-12-08): la pendiente aparece después de salir de la vuelta,
+  // cuando una respuesta posterior muestra la sección en la vuelta 1 y no en la 2.
   const conCondicion: XlsformEditorWorkbook = {
     ...wb,
     survey: {
@@ -87,21 +89,25 @@ test("lo obligatorio de una sección que solo se ve en otra vuelta de afuera cue
       rows: [
         ["begin_repeat", "hogar", "Hogar", "2", "", ""],
         ["integer", "orden", "Orden del hogar", "", "", ""],
-        ["begin_group", "extra", "Datos extra", "", "${orden} = 2", ""],
+        ["begin_group", "extra", "Datos extra", "", "${orden} = 2 and ${fin} != ''", ""],
         ["text", "dato", "Dato extra", "", "", "yes"],
         ["end_group", "extra", "", "", "", ""],
         ["end_repeat", "hogar", "", "", "", ""],
+        ["begin_group", "cierre", "Cierre", "", "", ""],
+        ["text", "fin", "Fin", "", "", ""],
+        ["end_group", "cierre", "", "", "", ""],
       ],
     },
   };
   act(() => root.render(<FormSimulator workbook={conCondicion} structure={parseBuilderStructure(conCondicion.survey)} />));
-  // Hogar 1 con orden 2: ve "Datos extra" y deja su dato obligatorio sin responder.
   escribir("Orden del hogar", "2");
   siguiente();
-  siguiente();
-  // Hogar 2 con orden 1: "Datos extra" no se ve aquí, pero lo del hogar 1 sigue pendiente.
   expect(vuelta()).toContain("2 de 2");
   escribir("Orden del hogar", "1");
+  siguiente();
+  expect(titulo()).toBe("Cierre");
+  escribir("Fin", "listo");
   act(() => [...host.querySelectorAll("button")].find((b) => /Finalizar/.test(b.textContent ?? ""))!.click());
   expect(host.textContent).toContain("Dato extra (1 de 2)");
+  expect(host.textContent).not.toContain("Dato extra (2 de 2)");
 });

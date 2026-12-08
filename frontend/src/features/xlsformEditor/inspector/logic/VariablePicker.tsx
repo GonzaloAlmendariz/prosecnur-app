@@ -109,6 +109,7 @@ export function VariablePicker({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
+        title={selectedVar ? `${selectedVar.label || selected} (${selected})` : undefined}
       >
         {isOrphan ? (
           <span className="pulso-logic-varpicker-icon" style={{ color: "var(--pulso-warn-fg)" }}>
@@ -128,7 +129,8 @@ export function VariablePicker({
               <strong>
                 {selectedVar?.label || (isOrphan ? "Pregunta no encontrada" : typeLabel(selectedVar?.baseType ?? "text"))}
               </strong>
-              <code>${selected}</code>
+              {/* El código solo cuando la pregunta ya no existe (es lo único que queda de ella); si existe, en el title. */}
+              {isOrphan || !selectedVar?.label ? <code>${selected}</code> : null}
             </>
           ) : (
             <span style={{ color: "var(--pulso-text-soft)" }}>{placeholder}</span>

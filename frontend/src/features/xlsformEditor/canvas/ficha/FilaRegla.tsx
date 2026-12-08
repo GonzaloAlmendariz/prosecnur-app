@@ -21,10 +21,12 @@ export type FilaReglaProps = {
   onAlternar?: () => void;
   /** Control propio a la derecha (el interruptor de la obligatoria): la fila deja de desplegarse. */
   control?: ReactNode;
+  /** Rótulo del botón que abre el detalle junto al control: dice qué se ajusta ahí (2026-12-08: decía "Opciones"). */
+  rotuloDetalle?: string;
   children?: ReactNode;
 };
 
-export function FilaRegla({ glifo, tono, nombre, estado, resumen, resumenPlano, abierta = false, onAlternar, control, children }: FilaReglaProps) {
+export function FilaRegla({ glifo, tono, nombre, estado, resumen, resumenPlano, abierta = false, onAlternar, control, rotuloDetalle = "Detalle", children }: FilaReglaProps) {
   const idDetalle = useId();
   const estilo = { "--xfh-c": tono } as CSSProperties;
   const partes = (
@@ -50,7 +52,7 @@ export function FilaRegla({ glifo, tono, nombre, estado, resumen, resumenPlano, 
                 aria-controls={abierta ? idDetalle : undefined}
                 onClick={onAlternar}
               >
-                Opciones
+                {rotuloDetalle}
               </button>
             ) : null}
             {control}

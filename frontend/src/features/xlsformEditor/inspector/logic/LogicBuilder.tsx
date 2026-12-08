@@ -160,7 +160,7 @@ export function LogicBuilder({
     }
 
     const emptyText = hasVariables
-      ? vacio ?? `Sin condición — ${targetNoun} siempre se muestra.`
+      ? vacio ?? `Sin condición: ${targetNoun} siempre se muestra.`
       : `Sin preguntas previas para armar una regla guiada. ${capitalizeFirst(targetNoun)} puede condicionarse con una fórmula XLSForm.`;
     return (
       <div className="pulso-logic-builder">

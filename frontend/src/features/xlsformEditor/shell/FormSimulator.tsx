@@ -18,8 +18,6 @@ import type { CSSProperties } from "react";
 import {
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   GitBranch,
   Pencil,
   QrCode,
@@ -40,9 +38,11 @@ import { evaluateRelevance } from "../logic";
 import { appearanceTokens, rangeParamsForNode } from "../canvas/previewInputs";
 import { TablaDeLoMarcado } from "../ordenTabla/TablaDeLoMarcado";
 import "../styles/xf-simulator.css";
-import { RecorridoPrueba, RespuestasPrueba } from "./simulador/PanelesPrueba";
+import { AccesosPaneles, RecorridoPrueba, RespuestasPrueba, type PanelPrueba } from "./simulador/PanelesPrueba";
+import { numerosDePreguntas } from "../canvas/ficha/modeloFicha";
 import { respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorrido";
-import { esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pendiente } from "./simulador/modeloFinalizar";
+import { avisoDeBloqueo, bloqueosDePagina, esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pendiente } from "./simulador/modeloFinalizar";
+import { PieDePrueba } from "./simulador/PieDePrueba";
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
 import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
 import { activasParaRuta, claveConteo, claveInstancia, contextoDePrueba, cuantasInstancias, exteriorActivo, instanciaActiva, repeticionDeSeccion, rutaActiva, rutasDe, tieneConteoFijo, vistaActiva, vistaDeRuta } from "./simulador/repeticionesPrueba";
@@ -148,6 +148,10 @@ export function FormSimulator({
   // E8: intentar finalizar marca las pendientes; con todo en regla la prueba queda finalizada.
   const [intentoFinalizar, setIntentoFinalizar] = useState(false);
   const [finalizada, setFinalizada] = useState(false);
+  // Hoja (página y vuelta) donde se intentó seguir con algo pendiente: ahí se marcan sus preguntas y se dice por qué.
+  const [intentoEn, setIntentoEn] = useState<string | null>(null);
+  // Bajo 1180 px el recorrido y las respuestas se abren sobre la hoja, de a uno.
+  const [panelAbierto, setPanelAbierto] = useState<PanelPrueba | null>(null);
   const hoja = useRef<HTMLDivElement>(null);
 
 
@@ -323,6 +327,7 @@ export function FormSimulator({
     setSemilla(semillaNueva());
     setPageIdx(0);
     setIntentoFinalizar(false);
+    setIntentoEn(null);
     setFinalizada(false);
   }, []);
 
@@ -333,10 +338,11 @@ export function FormSimulator({
   const esRespondible = (node: BuilderNode) => node.kind === "question" && node.name !== "" && ANSWERABLE_BASES.has(node.typeInfo.base);
   const secciones = seccionesDelRecorrido(pages, visiblePages, currentPage?.id ?? null, esRespondible,
     (node) => nodeState.get(node.rowIndex)?.visible ?? false, contexto);
-  const respondidas = respuestasDadas(pages, contexto, (lista) => choicesByList.get(lista) ?? []);
+  const numeros = useMemo(() => numerosDePreguntas(structure), [structure]);
+  const respondidas = respuestasDadas(pages, contexto, (lista) => choicesByList.get(lista) ?? [], (node) => String(numeros.get(node.rowIndex) ?? ""));
   const irAPreguntaEnPrueba = (name: string) => {
     const i = visiblePages.findIndex((page) => page.nodes.some((node) => node.name === name));
-    if (i >= 0) setPageIdx(i);
+    if (i >= 0) irASeccion(i);
   };
   // «Abrir en Probar» llega con la pregunta en el `foco`: se abre su página una vez. Si una condición la oculta,
   // la prueba arranca desde el inicio y un aviso dice por qué no aparece, hasta que las respuestas la muestran.
@@ -397,7 +403,33 @@ export function FormSimulator({
     if (repActual) setActivas((prev) => ({ ...prev, [claveActual]: k }));
     setPageIdx(pagina);
   };
+  // Lo que impide salir de esta hoja hacia adelante (Siguiente, la vuelta que sigue o una sección posterior).
+  const claveHoja = currentPage ? `${currentPage.id}#${rutaActual}` : "";
+  const bloqueos = bloqueosDePagina(currentPage, esRespondible, (node) => nodeState.get(node.rowIndex)?.visible ?? false, contexto,
+    (node) => esObligatoria(node, contexto));
+  const marcadasAlSeguir = new Set(intentoEn === claveHoja ? bloqueos.map((b) => b.rowIndex) : []);
+  /** El foco y la vista van a la pregunta, con su mensaje a la vista, en el cuadro siguiente al montar la hoja. */
+  const enfocarPregunta = (name: string) => window.requestAnimationFrame(() => {
+    const card = hoja.current?.ownerDocument.querySelector<HTMLElement>(`[data-pregunta-prueba="${CSS.escape(name)}"]`);
+    // Una lista larga no cabe: se ve desde su enunciado (bajo la cabecera fija de la sección) y no desde su mitad.
+    const alto = hoja.current?.parentElement?.clientHeight ?? 0;
+    card?.scrollIntoView({ block: card.offsetHeight > alto * 0.8 ? "start" : "center" });
+    card?.querySelector<HTMLElement>("input, textarea, select, button[role=radio], button[role=checkbox], button[aria-pressed]")?.focus({ preventScroll: true });
+  });
+  /** true si la hoja deja seguir; si no, marca lo pendiente y lleva a la primera pregunta con problema. */
+  const puedeSeguir = () => {
+    if (!bloqueos.length) return true;
+    setIntentoEn(claveHoja);
+    enfocarPregunta(bloqueos[0]!.name);
+    return false;
+  };
+  const irASeccion = (i: number) => {
+    if (i > clampedIdx && !puedeSeguir()) { setPanelAbierto(null); return; }
+    setPanelAbierto(null);
+    setPageIdx(i);
+  };
   const avanzar = () => {
+    if (!puedeSeguir()) return;
     if (pasoSiguiente) { setActivas((prev) => ({ ...prev, ...pasoSiguiente.activas })); setPageIdx(pasoSiguiente.pagina); }
     else setPageIdx(Math.min(clampedIdx + 1, visiblePages.length - 1));
   };
@@ -464,11 +496,7 @@ export function FormSimulator({
     if (inst) setActivas((prev) => ({ ...prev, ...inst }));
     setPageIdx(p.pagina);
     // La hoja se monta con la página nueva: el foco va al control de la pregunta en el siguiente cuadro.
-    window.requestAnimationFrame(() => {
-      const card = hoja.current?.ownerDocument.querySelector<HTMLElement>(`[data-pregunta-prueba="${CSS.escape(p.name)}"]`);
-      card?.scrollIntoView({ block: "center" });
-      card?.querySelector<HTMLElement>("input, select, button[role=radio], button[role=checkbox], button[aria-pressed]")?.focus({ preventScroll: true });
-    });
+    enfocarPregunta(p.name);
   };
   const finalizar = () => {
     setIntentoFinalizar(true);
@@ -497,6 +525,14 @@ export function FormSimulator({
           </div>
         </div>
         <div className="pulso-graph-header-right">
+          {currentPage ? (
+            <AccesosPaneles abierto={panelAbierto} respondidas={respondidas.length}
+              onAlternar={(panel) => {
+                setPanelAbierto((actual) => (actual === panel ? null : panel));
+                // El panel se abre arriba de la hoja: la vista sube a él.
+                hoja.current?.parentElement?.scrollTo({ top: 0 });
+              }} />
+          ) : null}
           <button type="button" className="pulso-xfsim-pill" onClick={reset}>
             <RotateCcw size={13} /> Reiniciar
           </button>
@@ -508,7 +544,7 @@ export function FormSimulator({
       </div>
 
       <div className="pulso-xfsim-main con-paneles" data-qa-geometry-group="xlsform/prueba-columnas" data-qa-geometry-contract="intrinsic">
-        {currentPage ? <RecorridoPrueba secciones={secciones} onIr={setPageIdx} /> : null}
+        {currentPage ? <RecorridoPrueba secciones={secciones} onIr={irASeccion} desplegado={panelAbierto === "recorrido"} /> : null}
         {currentPage ? (
           finalizada ? (
             <div className="pulso-xfsim-sheet">
@@ -570,7 +606,7 @@ export function FormSimulator({
                   onEdit={handleEdit}
                   lector={lector}
                   error={restriccionIncumplida(node, contexto[node.name], contexto)}
-                  marcarPendiente={intentoFinalizar && pendientesSet.has(node.rowIndex)}
+                  marcarPendiente={(intentoFinalizar && pendientesSet.has(node.rowIndex)) || marcadasAlSeguir.has(node.rowIndex)}
                   obligatoria={esObligatoria(node, contexto)}
                 />
               ))}
@@ -580,32 +616,16 @@ export function FormSimulator({
               <FaltantesPrueba pendientes={pendientes} lector={lector} onIr={irAPendiente} />
             ) : null}
 
-            <footer className="pulso-xfsim-nav">
-              <button
-                type="button"
-                className="pulso-xfsim-pill"
-                disabled={clampedIdx === 0 && !hayAnteriorInstancia}
-                onClick={retroceder}
-              >
-                <ChevronLeft size={14} /> Anterior
-              </button>
-              <span className="pulso-xfsim-nav-count">
-                {clampedIdx + 1} / {visiblePages.length}
-              </span>
-              {esUltima ? (
-                <button type="button" className="pulso-xfsim-pill is-primary" onClick={finalizar} data-accion="finalizar-prueba">
-                  <Check size={14} /> Finalizar
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="pulso-xfsim-pill is-primary"
-                  onClick={avanzar}
-                >
-                  Siguiente <ChevronRight size={14} />
-                </button>
-              )}
-            </footer>
+            <PieDePrueba
+              posicion={clampedIdx + 1}
+              total={visiblePages.length}
+              puedeVolver={clampedIdx > 0 || hayAnteriorInstancia}
+              esUltima={esUltima}
+              aviso={intentoEn === claveHoja ? avisoDeBloqueo(bloqueos) : ""}
+              onAnterior={retroceder}
+              onSiguiente={avanzar}
+              onFinalizar={finalizar}
+            />
           </div>
           )
         ) : (
@@ -614,7 +634,10 @@ export function FormSimulator({
             <span>Agrega preguntas en el constructor y vuelve a abrir esta vista.</span>
           </div>
         )}
-        {currentPage ? <RespuestasPrueba respuestas={respondidas} onIrPregunta={irAPreguntaEnPrueba} /> : null}
+        {currentPage ? (
+          <RespuestasPrueba respuestas={respondidas.map((r) => ({ ...r, enunciado: textoPreguntaPlano(r.enunciado, lector) }))}
+            onIrPregunta={irAPreguntaEnPrueba} desplegado={panelAbierto === "respuestas"} />
+        ) : null}
       </div>
     </div>
   );
