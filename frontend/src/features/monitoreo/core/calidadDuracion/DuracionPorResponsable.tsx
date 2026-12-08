@@ -112,7 +112,7 @@ export function DuracionPorResponsable({ modelo, rotulo, onAbrirCaso, accionDelC
                     <b>{nombreDe(fila.responsable)}</b>
                     <span>
                       {`${fmt(fila.conDuracion)} ${fila.conDuracion === 1 ? "envío válido" : "envíos válidos"}, ${fmt(fila.enColaBaja)} en el 10 % más corto`}
-                      {fila.menosDelUmbral ? <em>{`, ${fmt(fila.menosDelUmbral)} de menos de ${umbral}`}</em> : null}
+                      {fila.menosDelUmbral ? <>{", "}<em>{`${fmt(fila.menosDelUmbral)} de menos de ${umbral}`}</em></> : null}
                     </span>
                   </span>
                   <Puntos fila={fila} modelo={modelo} posicion={posicion} />

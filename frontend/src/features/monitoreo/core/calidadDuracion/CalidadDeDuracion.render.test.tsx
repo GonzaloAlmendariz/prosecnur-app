@@ -59,7 +59,7 @@ describe("CalidadDeDuracion", () => {
     const html = pintar(modelo());
     expect(html).toContain("Duración por operador");
     expect(html).toContain("Se resaltan el 10 % más corto del equipo (menos de 2 min) y los de menos de 5 min");
-    expect(html).toContain("5 envíos válidos, 1 en el 10 % más corto<em>, 2 de menos de 5 min</em>");
+    expect(html).toMatch(/5 envíos válidos, 1 en el 10 % más corto(<!-- -->)?, <em>2 de menos de 5 min<\/em>/);
     expect(html).toContain("4 envíos válidos, 0 en el 10 % más corto");
     expect(html).toContain("5 envíos válidos entre 1.3 y 13 min");
     // Bajo el umbral, alerta; el resto de los puntos sin color.
