@@ -2,7 +2,7 @@
 #
 # Lo que fija este archivo:
 #   1. La cartografía del repositorio por nivel: 25 departamentos, 196 provincias con el
-#      ubigeo del INEI y los 164 distritos de las áreas urbanas cubiertas.
+#      ubigeo del INEI y los 1,873 distritos del país (IMP en Lima y el Callao, IGN en los demás).
 #   2. Cada categoría se empareja con su área por el ubigeo declarado para su CÓDIGO:
 #      cambiar los rótulos no cambia nada. Lo que no empareja se lista con su motivo;
 #      un código o un ubigeo que no existen fallan.
@@ -58,7 +58,7 @@ source("setup-load-all.R")
 
 .tgeo_avisos <- function(r) vapply(r$avisos, `[[`, "", "codigo")
 
-test_that("la cartografía por nivel: 25 departamentos, 196 provincias del INEI y 164 distritos", {
+test_that("la cartografía por nivel: 25 departamentos, 196 provincias del INEI y 1,873 distritos", {
   dep <- .tablero_geo_catalogo("departamento")
   expect_length(dep, 25L)
   expect_true(all(grepl("^[0-9]{2}$", names(dep))))
@@ -66,9 +66,11 @@ test_that("la cartografía por nivel: 25 departamentos, 196 provincias del INEI 
   expect_length(prov, 196L)
   expect_setequal(names(prov), .tablero_geo_ubigeos_inei("provincia"))
   dis <- .tablero_geo_catalogo("distrito")
-  expect_length(dis, 164L)
+  expect_length(dis, 1873L)
   expect_true(all(grepl("^[0-9]{6}$", names(dis))))
-  expect_true(all(names(dis) %in% .tablero_geo_ubigeos_inei("distrito")))
+  # Un solo polígono del IGN no es un distrito del INEI: Mazamari - Pangoa, el área en litigio entre los dos
+  # distritos de Satipo. Se dibuja como contexto y ningún territorio la puede declarar.
+  expect_identical(setdiff(names(dis), .tablero_geo_ubigeos_inei("distrito")), "120699")
   # Cada área tiene anillos y un centro dentro de su caja.
   for (a in c(dep, prov[1:20], dis)) {
     expect_gt(length(a$anillos), 0L)
@@ -108,8 +110,9 @@ test_that("una categoría sin ubigeo y un ubigeo sin contorno se listan con su m
   av <- Filter(function(a) identical(a$codigo, "categorias_sin_area"), emp$avisos)
   expect_length(av, 1L)
   expect_true("smp" %in% unlist(av[[1]]$codigos))
-  # Un ubigeo real del INEI sin contorno en el repositorio (Chachapoyas, Amazonas).
-  amb <- .TGEO_AMBITOS; amb[[6]]$ubigeo <- "010101"
+  # Un ubigeo real del INEI sin contorno en el repositorio (Ahuayro, Chincheros, Apurímac: distrito creado
+  # después de la cartografía del IGN).
+  amb <- .TGEO_AMBITOS; amb[[6]]$ubigeo <- "030612"
   emp2 <- .tablero_geo_emparejar(fuente, .tgeo_territorio(amb))
   sp <- Filter(function(x) identical(x$motivo, "sin_poligono"), emp2$sin_area)
   expect_identical(vapply(sp, `[[`, "", "codigo"), "smp")
@@ -127,7 +130,9 @@ test_that("un código, un ubigeo o una cartografía que no existen fallan con E_
   e2 <- .tgeo_error(.tablero_geo_emparejar(fuente, .tgeo_territorio(amb)))
   expect_identical(e2$details$motivo, "ubigeo"); expect_identical(unlist(e2$details$ubigeos), "159999")
   # Ningún área con contorno: el mapa no se ofrece.
-  amb <- lapply(seq_along(.TGEO_AMBITOS), function(i) list(codigo = .TGEO_AMBITOS[[i]]$codigo, ubigeo = sprintf("01010%d", i)))
+  # Seis distritos del INEI creados después de la cartografía del IGN.
+  sin_contorno <- c("030612", "050413", "050512", "050513", "050514", "050515")
+  amb <- lapply(seq_along(.TGEO_AMBITOS), function(i) list(codigo = .TGEO_AMBITOS[[i]]$codigo, ubigeo = sin_contorno[[i]]))
   e3 <- .tgeo_error(.tablero_geo_emparejar(fuente, .tgeo_territorio(amb)))
   expect_identical(e3$status, 409); expect_identical(e3$details$motivo, "sin_cartografia")
   # Sin territorio declarado.
@@ -155,7 +160,8 @@ test_that("GET /geo: áreas del estudio y de contexto, simplificadas y con su pr
   r <- llamar()$json
   expect_true(r$ok)
   expect_identical(r$nivel, "distrito")
-  expect_identical(r$procedencia$licencia, "Sin licencia anotada")
+  # Los seis distritos son del IMP; la vista alcanza tres de Cañete y Huarochirí (Chilca, Antioquía, San Antonio), del IGN.
+  expect_identical(r$procedencia$licencia, "IMP: Sin licencia anotada; IGN: CC BY 3.0 IGO")
   est <- Filter(function(a) isTRUE(a$estudio), r$areas)
   expect_identical(vapply(est, `[[`, "", "ubigeo"), sort(vapply(.TGEO_AMBITOS, `[[`, "", "ubigeo")))
   expect_true(all(!is.na(vapply(est, `[[`, "", "codigo"))))

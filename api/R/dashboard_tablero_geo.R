@@ -10,8 +10,9 @@
 # api/inst/cartografia/LEEME.md):
 #   departamento  cartografia/peru_departamentos.geojson (25, Natural Earth, dominio público)
 #   provincia     cartografia/peru_provincias.geojson (196, IGN vía OCHA, CC BY 3.0 IGO)
-#   distrito      hojas_ruta/contornos/<dd>.json.gz (164 distritos de 19 departamentos: límites
-#                 del IMP en Lima y Callao, huella urbana INEI 2017 en las demás ciudades)
+#   distrito      los 1,873 distritos del país: límite del IMP en Lima Metropolitana y el Callao
+#                 (hojas_ruta/contornos) y del IGN vía OCHA en los demás (hojas_ruta/contornos_distritos;
+#                 dashboard_tablero_geo_distritos.R)
 # Un ubigeo sin geometría no se dibuja y se avisa; si ninguna categoría tiene
 # área, el mapa no se ofrece (E_TABLERO_TERRITORIO 409 con la causa).
 #
@@ -60,9 +61,10 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
                       fuente = "Natural Earth, Admin 1, escala 1:10m (v5.1.2)", licencia = "Dominio público"),
   provincia = list(archivo = "cartografia/peru_provincias.geojson",
                    fuente = "Instituto Geográfico Nacional (IGN) vía OCHA ROLAC", licencia = "CC BY 3.0 IGO"),
-  distrito = list(archivo = "hojas_ruta/contornos",
-                  fuente = "IMP PlanMet 2040 en Lima Metropolitana y el Callao; huella urbana de manzanas INEI 2017 en las demás ciudades",
-                  licencia = "Sin licencia anotada")
+  # Por distrito, la procedencia sale de las áreas que dibuja el mapa (`.tablero_geo_procedencia`).
+  distrito = list(archivo = "hojas_ruta/contornos_distritos",
+                  fuente = "Instituto Geográfico Nacional (IGN) vía OCHA, COD-AB Perú nivel 3; IMP PlanMet 2040 en Lima Metropolitana y el Callao",
+                  licencia = "CC BY 3.0 IGO (IGN); sin licencia anotada (IMP)")
 )
 
 # Margen alrededor de las áreas del estudio y finura de la simplificación (la
@@ -123,21 +125,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
                                                    .tablero_geo_anillos(f$geometry)))
 }
 
-.tablero_geo_leer_distritos <- function() {
-  dir <- .tablero_geo_inst(.TABLERO_GEO_FUENTES$distrito$archivo)
-  archivos <- sort(list.files(dir, pattern = "^[0-9]{2}\\.json\\.gz$", full.names = TRUE))
-  unlist(lapply(archivos, function(f) {
-    con <- gzfile(f, "rt", encoding = "UTF-8")
-    on.exit(close(con), add = TRUE)
-    g <- jsonlite::fromJSON(paste(readLines(con, warn = FALSE), collapse = "\n"), simplifyVector = FALSE)
-    lapply(g$distritos$features %||% list(), function(ft) {
-      p <- ft$properties
-      .tablero_geo_area(sprintf("%06d", as.integer(p$ubigeo)), p$distrito, .tablero_geo_anillos(ft$geometry),
-                        centro = suppressWarnings(as.numeric(c(p$label_lon %||% NA, p$label_lat %||% NA))),
-                        contorno = if (grepl("^Huella urbana", p$fuente %||% "")) "huella_urbana" else "limite")
-    })
-  }), recursive = FALSE)
-}
+# Distritos: límites del IMP y del IGN de todo el país (dashboard_tablero_geo_distritos.R).
 
 #' Áreas de la cartografía de un nivel, leídas una vez por sesión de R
 #' @return Lista con nombres (ubigeo) de áreas `{ubigeo, nombre, anillos, contorno, centro, caja}`.
@@ -326,9 +314,9 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   # Las del estudio primero, en el orden de las categorías; después el contexto, por ubigeo.
   orden <- order(!vapply(areas, `[[`, logical(1), "estudio"), vapply(areas, `[[`, "", "ubigeo"))
   areas <- areas[orden]
-  fuente_geo <- .TABLERO_GEO_FUENTES[[nivel]]
   list(nivel = nivel,
-       procedencia = list(fuente = fuente_geo$fuente, licencia = fuente_geo$licencia, archivo = fuente_geo$archivo),
+       # La de las áreas dibujadas (dashboard_tablero_geo_distritos.R).
+       procedencia = .tablero_geo_procedencia(nivel, catalogo[vapply(areas, `[[`, "", "ubigeo")]),
        vista = round(vista, decimales),
        areas = areas,
        territorio = c(list(variable = emp$variable, nivel = emp$nivel, emparejadas = emp$emparejadas, sin_area = emp$sin_area),

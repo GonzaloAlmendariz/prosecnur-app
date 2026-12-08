@@ -57,8 +57,22 @@ y departamento del INEI, para el mapa del tablero (`api/R/dashboard_tablero_geo.
 
 # Distritos
 
-El tablero no tiene un archivo propio de distritos: lee `api/inst/hojas_ruta/contornos/<departamento>.json.gz`, los
-164 distritos de 19 departamentos que usa Hojas de ruta. Cada distrito declara su origen en `fuente`: en Lima
-Metropolitana y el Callao es el límite del IMP (PlanMet 2040, sin licencia anotada); en las demás ciudades es la
-huella urbana (unión de manzanas INEI 2017), que no es un límite administrativo. Los 1,890 distritos del país no
-tienen geometría en el repositorio.
+El tablero no tiene un archivo propio de distritos: junta dos fuentes de `api/inst/hojas_ruta/`
+(`api/R/dashboard_tablero_geo_distritos.R`), cada distrito una sola vez y con su origen:
+
+- **Lima Metropolitana y el Callao:** el límite del IMP (PlanMet 2040, sin licencia anotada) de
+  `contornos/<departamento>.json.gz`, el mismo que usa Hojas de ruta.
+- **Los demás distritos:** el límite político del Instituto Geográfico Nacional (IGN) vía OCHA, COD-AB Perú nivel 3,
+  licencia CC BY 3.0 IGO, de `contornos_distritos/<departamento>.json.gz` (lo arma
+  `api/inst/hojas_ruta/build_contornos_distritos_peru.R`; 1,873 polígonos, simplificados a 100 m, 1.1 MB comprimidos y
+  4.8 MB de JSON). La huella urbana INEI 2017 de `contornos/` ya no se usa: el IGN trae esos distritos.
+
+La procedencia de un mapa nombra solo las fuentes de las áreas que dibuja. Dieciocho ubigeos del INEI, distritos creados
+después de la cartografía del IGN (por ejemplo 030612, Ahuayro), no tienen contorno: el mapa los lista sin polígono y
+avisa. Un polígono del IGN no es distrito del INEI (120699, Mazamari - Pangoa, área en litigio): se dibuja solo como
+contexto.
+
+Peso publicado: el paquete y el HTML único llevan en `recursos/geo.json` solo las áreas que tocan la vista del estudio,
+simplificadas a la escala de esa vista. Un estudio con distritos de todo el país dibuja los 1,873 en unos 1.4 MB (medido
+el 2026-12-08), bajo el umbral de aviso del HTML único (10 MB). La estimación previa del HTML único cuenta 100 kB por
+base con mapa (`TABLERO_HTML_BYTES_GEO_POR_BASE`), así que en ese caso extremo queda por debajo del peso real.

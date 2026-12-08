@@ -1127,6 +1127,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     # Sin contar indice.json ni indice.js, que no pueden declarar su propio tamaño.
     peso_total_bytes = sum(vapply(archivos, `[[`, integer(1), "bytes"))
   )
+  # Periodo de campo declarado del estudio; sin declarar no viaja (dashboard_tablero_paquete_campo.R).
+  indice$resumen$campo <- .tablero_paquete_campo(session_get(sid, required = FALSE))
   .tablero_paquete_json(indice, file.path(destino, "indice.json"))
   .tablero_paquete_escribir_js(destino, "indice.json")
 
