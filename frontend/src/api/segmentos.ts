@@ -66,8 +66,14 @@ export type Segmento = {
 };
 
 export type SegmentosEstado = {
-  /** Falso si el estudio no aplica a equivalencias, o si el backend no expone la ruta (404). */
+  /** Falso si el estudio no tiene bases cargadas, o si el backend no expone la ruta (404). */
   disponible: boolean;
+  /**
+   * El estudio tiene matriz de equivalencias (varias bases separadas) y el
+   * segmento escribe su fila en ella. Sin matriz (una base) sólo materializa la
+   * calculada. Ausente (payload anterior) se lee como `true`.
+   */
+  matriz?: boolean;
   bases: string[];
   segmentos: Segmento[];
 };
@@ -189,7 +195,9 @@ export function normalizarSegmentos(raw: unknown): SegmentosEstado {
     });
   // Sin el campo (payload viejo) se asume disponible: hay segmentos que leer.
   const disponible = root.disponible === undefined ? true : booleano(root.disponible);
-  return { disponible, bases: textos(root.bases), segmentos };
+  // Antes del campo `matriz`, el backend sólo servía segmentos con matriz.
+  const matriz = root.matriz === undefined ? true : booleano(root.matriz);
+  return { disponible, matriz, bases: textos(root.bases), segmentos };
 }
 
 // ---------------------------------------------------------------------------

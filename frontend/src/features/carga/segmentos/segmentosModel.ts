@@ -115,6 +115,29 @@ export function estadoCelda(entrada: SegmentoEnBase | undefined): EstadoCelda {
   return { tono: "ok", texto: "Definido", detalle: `desde ${preguntasEnLlano(entrada)}` };
 }
 
+/**
+ * Textos del panel que dependen de cuántas bases tiene el estudio y de si hay
+ * matriz de equivalencias. Con una base el segmento sólo crea su variable en
+ * ella (enmienda 2026-12-08 al ADR 0107): no se habla de bases ni de matriz.
+ */
+export function textosDeSegmentos(datos: Pick<SegmentosEstado, "bases" | "matriz"> | null) {
+  const unaBase = datos !== null && datos.bases.length <= 1;
+  const conMatriz = datos === null || datos.matriz !== false;
+  return {
+    descripcion: unaBase
+      ? "Variables de cruce que se arman con una o varias preguntas de la base."
+      : "Los cruces del estudio, con el mismo nombre y la misma escala en todas las bases.",
+    vacio: unaBase
+      ? "Declara la edad, el sexo o el distrito: de qué preguntas sale y a qué categoría va cada código."
+      : "Declara una vez la edad, el sexo o la facultad: cada base dice de qué variable sale y la app lo arma en todas.",
+    quitar: (nombre: string) =>
+      `¿Quitar "${nombre}" ${unaBase ? "de la base" : "de todas las bases"}${conMatriz ? " y de la matriz" : ""}?`,
+    editor: unaBase ? "Nombre y escala de la variable que se crea en la base." : "Se llama igual y usa la misma escala en todas las bases.",
+    nombre: unaBase ? "Nombre en la base" : "Nombre en todas las bases",
+    escala: unaBase ? "Las categorías en que se lee el segmento." : "Las categorías en que se lee el segmento en todas las bases.",
+  };
+}
+
 /** «2 segmentos · 1 base con algo por resolver». */
 export function resumenSegmentos(datos: SegmentosEstado): string {
   const n = datos.segmentos.length;

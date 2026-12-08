@@ -27,6 +27,7 @@ import {
   reducirSegmento,
   segmentoParaGuardar,
   textoEmparejarTodas,
+  textosDeSegmentos,
   validarSegmento,
   type AtajoPartirDe,
   type CodigoDeOrigen,
@@ -67,6 +68,7 @@ export function SegmentoEditor({
   onCancelar,
 }: SegmentoEditorProps) {
   const id = useId();
+  const textos = textosDeSegmentos({ bases: [...bases] });
   const [b, despachar] = useReducer(reducirSegmento, inicial, (s) => borradorDesde(s, bases));
   const [intento, setIntento] = useState(false);
   const [partirDe, setPartirDe] = useState<string | null>(null);
@@ -146,7 +148,7 @@ export function SegmentoEditor({
         className="pulso-armon-seccion"
         aria-labelledby={`${id}-titulo`} data-qa-geometry-member
         title={<span id={`${id}-titulo`}>{inicial ? `Editar "${inicial.nombre}"` : "Nuevo segmento"}</span>}
-        hint={<>Se llama igual y usa la misma escala en todas las bases.</>}
+        hint={<>{textos.editor}</>}
       >
         
         <div className="pulso-vb-campos">
@@ -159,7 +161,7 @@ export function SegmentoEditor({
             />
           </label>
           <label className="pulso-compuesto-campo">
-            <span>Nombre en todas las bases</span>
+            <span>{textos.nombre}</span>
             <span className="pulso-seg-nombre">
               <span className="pulso-seg-prefijo" aria-hidden="true">{PREFIJO_SEGMENTO}</span>
               <input
@@ -191,7 +193,7 @@ export function SegmentoEditor({
         aria-labelledby={`${id}-escala`} data-qa-geometry-member
         title={<span id={`${id}-escala`}>Escala estándar
               {escala.length > 0 && <small>{escala.length}</small>}</span>}
-        hint={<>Las categorías en que se lee el segmento en todas las bases.</>}
+        hint={<>{textos.escala}</>}
         actions={<>
 <span className="pulso-vb-subtitulo-acciones">
             {emparejar.codigos > 0 && (
@@ -320,6 +322,7 @@ export function SegmentoEditor({
         <SegmentoEnBase
           key={base}
           base={base}
+          rotuloBase={bases.length <= 1 ? "" : base}
           anclaId={anclaDeBase(id, base)}
           opciones={opcionesPorBase[base] ?? null}
           catalogoError={catalogo.tipo === "error"}

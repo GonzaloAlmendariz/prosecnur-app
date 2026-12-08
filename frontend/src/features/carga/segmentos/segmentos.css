@@ -198,15 +198,14 @@
   min-width: 0;
 }
 
+/* Mismos bordes que la pregunta de origen: se separa con una línea, sin recuadro que meta su contenido. */
 .pulso-seg-adicional {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
   min-width: 0;
-  padding: var(--pulso-space-3);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-bg);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
 }
 
 .pulso-seg-adicional-cabeza {
