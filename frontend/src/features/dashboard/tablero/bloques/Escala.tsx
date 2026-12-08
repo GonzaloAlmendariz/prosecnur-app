@@ -32,7 +32,10 @@ import { noSustantivasDe } from "./opcionesResiduales";
 import { conTopTwoBox, opcionesDeCeldas, topTwoBox } from "./topTwoBox";
 import { notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
-/** Ancho mínimo, en porcentaje, para escribir la cifra dentro del tramo. */
+/**
+ * Desde este porcentaje la cifra va dentro del tramo sin medir; uno más angosto la lleva solo si la pista medida dice
+ * que cabe (Q13: el tramo del final quedaba sin cifra en un bloque ancho donde cabía).
+ */
 const ANCHO_CON_CIFRA = 7;
 
 /** Opciones de la leyenda: las de la primera parte con celdas, en su orden. */
@@ -120,7 +123,8 @@ function FilaDeEscala({ nombre, corto, r, contexto, opciones: deLaLeyenda, colum
             return {
               clave: c.codigo ?? `x${i}`,
               proporcion: v,
-              cifra: v * 100 >= ANCHO_CON_CIFRA ? cifraConPorcentaje(formatoDecimal(v * 100, 0)) : null,
+              cifra: v > 0 ? cifraConPorcentaje(formatoDecimal(v * 100, 0)) : null,
+              siCabe: v * 100 < ANCHO_CON_CIFRA,
               claro: tonoDe(contexto, clave, c.codigo, i, opciones).claro,
               estilo: tonoDe(contexto, clave, c.codigo, i, opciones).estilo,
               titulo: v > 0 && c.valor !== null ? `${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,

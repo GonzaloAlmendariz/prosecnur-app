@@ -25,6 +25,11 @@ export type Tramo = {
    * angosto. Si no cabe con el espacio va pegada ("39%"); si tampoco cabe, no se escribe: nunca sin su "%".
    */
   cifra: string | null;
+  /**
+   * La cifra se escribe solo si la pista medida dice que cabe (un tramo angosto: Q13, el último tramo de una escala
+   * quedaba sin cifra aunque en un bloque ancho cabía). Sin medida no se escribe.
+   */
+  siCabe?: boolean;
   claro: boolean;
   estilo: CSSProperties;
   titulo: string | null;
@@ -85,8 +90,11 @@ export function cifraCabeEnTramo(anchoTramo: number, anchoTexto: number, margen 
  * que cambia cuando entran o salen grupos sin volver a montar el gráfico). La cifra oculta sigue en el título del
  * tramo y en la tabla equivalente.
  */
-function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[]): ReadonlyMap<number, FormaDeCifra> {
-  const [formas, setFormas] = useState<ReadonlyMap<number, FormaDeCifra>>(() => new Map());
+function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[], siCabe: readonly boolean[]): ReadonlyMap<number, FormaDeCifra> {
+  const [formas, setFormas] = useState<ReadonlyMap<number, FormaDeCifra>>(() => new Map(siCabe.flatMap((s, k) => (s ? [[k, "fuera" as const]] : []))));
+  const soloSiCabe = useRef(siCabe);
+  soloSiCabe.current = siCabe;
+  const firmaSiCabe = siCabe.join(",");
   // Los tramos del último pintado: el observador mide siempre contra ellos.
   const ultimos = useRef(lim);
   ultimos.current = lim;
@@ -104,7 +112,13 @@ function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifr
         // las de sus vecinos en el borde.
         const tramo = w * (l.hasta - l.desde);
         const c = cifras[k];
-        const forma = w > 0 && tramo <= 0 ? "fuera" : c ? formaQueCabe(tramo, ancho(c, ".tb-tramo-cifra-txt.is-larga"), ancho(c, ".tb-tramo-cifra-txt.is-corta")) : "larga";
+        // Un tramo que solo lleva cifra si cabe no la lleva sin pista medida.
+        const forma =
+          (w > 0 && tramo <= 0) || (soloSiCabe.current[k] && w <= 0)
+            ? "fuera"
+            : c
+              ? formaQueCabe(tramo, ancho(c, ".tb-tramo-cifra-txt.is-larga"), ancho(c, ".tb-tramo-cifra-txt.is-corta"))
+              : "larga";
         if (forma !== "larga") nuevo.set(k, forma);
       });
       setFormas((antes) => (antes.size === nuevo.size && [...nuevo].every(([k, f]) => antes.get(k) === f) ? antes : nuevo));
@@ -115,7 +129,7 @@ function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifr
     ro.observe(el);
     el.querySelectorAll(":scope > .tb-tramo-cifra > .tb-tramo-cifra-txt").forEach((t) => ro.observe(t));
     return () => ro.disconnect();
-  }, [pista, firma, textoDeCifras]);
+  }, [pista, firma, textoDeCifras, firmaSiCabe]);
   return formas;
 }
 
@@ -126,7 +140,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
   const lim = acumulados(tramos);
   const n = tramos.length;
   const pista = useRef<HTMLSpanElement | null>(null);
-  const formas = useFormasDeCifras(pista, tramos.map((t) => t.cifra ?? "").join("|"), lim);
+  const formas = useFormasDeCifras(pista, tramos.map((t) => t.cifra ?? "").join("|"), lim, tramos.map((t) => t.siCabe === true));
   // Claves únicas aunque dos tramos repitan su opción (un resultado de cruce leído como reparto, en la galería):
   // la segunda aparición lleva su posición.
   const vistas = new Set<string>();

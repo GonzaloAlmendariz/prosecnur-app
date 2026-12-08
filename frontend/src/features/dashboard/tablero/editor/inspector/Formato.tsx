@@ -58,7 +58,7 @@ export const AJUSTES_DE_BARRAS = ["Barras", "Forma", "Apiladas al 100 %", "Agrup
 /** Tipos con barras: orden, primeras, etiquetas y referencia tienen efecto. */
 export const CON_BARRAS = new Set(["barras", "multiple", "ranking"]);
 /** Tipos con decimales que se ven. */
-export const CON_DECIMALES = new Set(["cifra", "fila_cifras", "barras", "multiple", "ranking", "dona", "tabla"]);
+export const CON_DECIMALES = new Set(["cifra", "fila_cifras", "hallazgo", "barras", "multiple", "ranking", "dona", "tabla"]);
 
 /** ¿La cifra del bloque es un promedio? Sus umbrales y su referencia van en la unidad de la escala, no en %. */
 export function esDePromedio(b: Bloque): boolean {

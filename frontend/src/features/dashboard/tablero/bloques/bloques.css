@@ -535,6 +535,14 @@
 .tb-tabla tfoot td { font-weight: var(--pulso-weight-bold); border-bottom: 0; box-shadow: inset 0 1px 0 var(--tb-borde-fuerte); }
 .tb-tabla th:first-child,
 .tb-tabla td:first-child { padding-left: 0; }
+/* Las columnas de cifras (Casos, Porcentaje, Base) van al ancho de su contenido y el rótulo de fila toma lo que queda.
+   En un bloque angosto el rótulo cede hasta partirse dentro de una palabra larga; las cifras nunca se cortan (S20: en un
+   bloque de 227 px la columna Porcentaje quedaba fuera de la vista y la tabla se desplazaba). */
+.tb-tabla :is(th, td).is-num { width: 1%; }
+@container tbcuerpo (max-width: 340px) {
+  .tb-tabla tbody th { min-width: min(5em, 35cqw); overflow-wrap: anywhere; }
+  .tb-tabla :is(th, td).is-num { padding-inline: 6px 0; }
+}
 
 /* ------------------------------------------------------------------ bloques de E4 */
 .tb-bloque.sin-cabecera .tb-bloque-cuerpo { padding-top: 12px; }
