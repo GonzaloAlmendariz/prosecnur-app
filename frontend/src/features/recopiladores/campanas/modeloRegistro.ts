@@ -344,18 +344,22 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
     const exportados = estado.envios_detalle.filter((e) => e.last_export_at).length;
     const todos = estado.envios_detalle.length > 0 && exportados === estado.envios_detalle.length;
     // Los envíos van uno por línea con su estado; aquí, la salida y el tamaño.
-    const hechos = [`Sale por ${NOMBRE_DE_PLATAFORMA[estado.platform]}, con ${estado.bloques} ${estado.bloques === 1 ? "bloque" : "bloques"}`];
     const envios = estado.envios_detalle.map((e) => {
       const cuando = e.last_export_at ? fechaCorta(e.last_export_at) : null;
       return { label: e.label, exportado: Boolean(cuando), texto: cuando ? `exportado ${cuando}` : "pendiente" };
     });
+    // Revamp 2026-12-08: los envíos y los bloques como cifras, y los exportados como avance sobre los envíos.
+    const total = estado.envios_detalle.length;
     return {
-      cifras: [],
+      cifras: [
+        { valor: total, rotulo: total === 1 ? "envío" : "envíos" },
+        { valor: estado.bloques, rotulo: estado.bloques === 1 ? "bloque" : "bloques" },
+      ],
       envios,
       estado: todos ? "Exportada" : exportados ? "Exportada en parte" : "En preparación",
       tono: todos ? "listo" : "activo",
-      avance: null,
-      hechos,
+      avance: total > 0 ? { actual: exportados, total, rotulo: total === 1 ? "envío exportado" : "envíos exportados" } : null,
+      hechos: [`Sale por ${NOMBRE_DE_PLATAFORMA[estado.platform]}`],
     };
   }
   if (campana.tipo === "territorial") {

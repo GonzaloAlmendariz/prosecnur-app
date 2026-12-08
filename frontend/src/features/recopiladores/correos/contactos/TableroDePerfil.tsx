@@ -58,12 +58,12 @@ export function TableroDePerfil(p: Props) {
         </div>
       ) : p.vacio === "sin-candidatas" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">
-          <p>La lista no trae columnas con categorías (carrera, sexo, sede…) para describir el perfil.</p>
+          <p>La lista no trae columnas con categorías (como carrera, sexo o sede) para describir el perfil.</p>
           <PulsoButton variant="secondary" size="sm" onClick={p.onIrAImportar}>Importar otra lista</PulsoButton>
         </div>
       ) : p.vacio === "sin-variables" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">
-          <p>Elige qué columnas describen el perfil —carrera, sexo, sede…— para ver cómo se reparten los contactos.</p>
+          <p>Elige qué columnas describen el perfil (como carrera, sexo o sede) para ver cómo se reparten los contactos.</p>
           <PulsoButton variant="primary" size="sm" onClick={p.onElegirVariables}>Elegir variables de control</PulsoButton>
         </div>
       ) : p.vacio === "sin-base" ? (

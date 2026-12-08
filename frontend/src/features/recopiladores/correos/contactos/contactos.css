@@ -990,3 +990,14 @@ button.rec-contactos-dist-fila.is-on {
   margin: 0;
 }
 
+
+/* Revamp 2026-12-08: columna izquierda con cifras, aviso y perfil, sin hueco bajo las cifras. */
+.rec-contactos-izq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+.rec-contactos-izq > .rec-contactos-a-monitoreo {
+  margin: 0;
+}

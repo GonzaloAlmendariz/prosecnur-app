@@ -418,6 +418,7 @@ export function MaterialCampoShell() {
           campanasAcc={campanasAcc}
           onStateRefresh={onEscrito}
           exportados={exportadosDe(vista.campana)}
+          plataforma={vista.campana.estado?.tipo === "correo" ? vista.campana.estado.platform : null}
         />
         {dialogosComunes}
       </>

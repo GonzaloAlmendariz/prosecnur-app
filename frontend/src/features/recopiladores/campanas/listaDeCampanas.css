@@ -43,17 +43,21 @@
 
 /* — Grilla: mismo marco para 1, 2 o 20 (C2). Columnas de 330 px como mínimo:
    cuatro a 1440 y dos a 1024 — */
+/* Revamp 2026-12-08: `auto-fit` en vez de `auto-fill`. Con una o dos campañas la tarjeta toma el ancho y pasa a
+   tres columnas (container query de abajo); con tres o más, la grilla queda como antes. Antes una campaña sola
+   era una tarjeta de 440 px a la izquierda y el resto de la portada vacío. */
 .rec-lista-grilla {
   display: grid;
   gap: 14px;
   grid-auto-rows: 1fr;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .rec-lista-grilla > li {
+  container-type: inline-size;
   display: flex;
   min-width: 0;
 }
@@ -230,4 +234,120 @@
 
 .rec-tarjeta-campana-notas li {
   overflow-wrap: anywhere;
+}
+
+/* — Cifras del registro en grande y la barra de avance cuando hay denominador (revamp 2026-12-08) — */
+.rec-tarjeta-campana-cifras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rec-tarjeta-campana-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+}
+
+.rec-tarjeta-campana-numeros > div {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+
+.rec-tarjeta-campana-numeros dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-tarjeta-campana-numeros dd {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-kpi-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.rec-tarjeta-campana-avance {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rec-tarjeta-campana-avance-barra {
+  background: var(--pulso-surface-3);
+  border-radius: 999px;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+}
+
+.rec-tarjeta-campana-avance-barra > span {
+  background: var(--pulso-module-fieldkit);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
+.rec-tarjeta-campana-avance-texto {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* — Tarjeta ancha (una o dos campañas): quién es, cifras y estado en tres columnas; las etapas abajo — */
+@container (min-width: 760px) {
+  .rec-tarjeta-campana {
+    column-gap: 28px;
+    display: grid;
+    grid-template-areas:
+      "cabeza cifras pie"
+      "origen cifras pie"
+      "etapas etapas etapas";
+    grid-template-columns: minmax(260px, 1.15fr) minmax(220px, 1fr) minmax(220px, 0.9fr);
+    grid-template-rows: auto 1fr auto;
+    padding: 20px 22px 18px;
+    row-gap: 12px;
+  }
+
+  .rec-tarjeta-campana-cabeza { grid-area: cabeza; grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .rec-tarjeta-campana-icono { border-radius: 12px; height: 48px; width: 48px; }
+  .rec-tarjeta-campana-nombre { font-size: var(--pulso-type-title-size); }
+  .rec-tarjeta-campana-origen { align-self: start; grid-area: origen; }
+
+  .rec-tarjeta-campana-cifras {
+    align-self: center;
+    border-left: 1px solid var(--pulso-surface-3);
+    grid-area: cifras;
+    padding-left: 24px;
+  }
+
+  .rec-tarjeta-campana-numeros dd { font-size: var(--pulso-type-display-size); }
+
+  .rec-tarjeta-campana-pie {
+    align-self: center;
+    border-left: 1px solid var(--pulso-surface-3);
+    border-top: 0;
+    gap: 8px;
+    grid-area: pie;
+    margin-top: 0;
+    padding: 0 0 0 24px;
+  }
+
+  .rec-tarjeta-campana-notas { font-size: var(--pulso-type-body-size); gap: 4px; }
+
+  .rec-etapas {
+    --rec-etapa-min: 120px;
+    border-top: 1px solid var(--pulso-surface-3);
+    gap: 8px;
+    grid-area: etapas;
+    padding-top: 14px;
+  }
+
+  .rec-etapa::before { height: 6px; }
+  .rec-etapa-rotulo { font-size: var(--pulso-type-body-size); }
 }

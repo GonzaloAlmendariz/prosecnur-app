@@ -12,7 +12,7 @@ const MODO = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos?.
 export const SECCIONES_DEL_CORREO = MODO?.sections ?? [];
 
 export const PESTANAS_DEL_CORREO_POR_SECCION: Readonly<Record<SeccionCorreo, readonly string[]>> = {
-  origen: ["contactos", "reglas", "cruce"],
+  origen: ["contactos", "reglas"],
   material: ["editor"],
   revision: ["prueba", "aprobacion"],
   entrega: ["cronograma", "calendario", "audiencia", "traspaso"],

@@ -143,7 +143,7 @@ describe("contrato con el manifiesto de módulos", () => {
   test("el modo correo: el correo de una campaña (ADR 0112 §4) y el seguimiento de todas", () => {
     const correo = modulo?.modos?.find((m) => m.id === "correo");
     expect(correo?.sections.map((s) => [s.id, (s.tabs ?? []).map((t) => t.id)])).toEqual([
-      ["origen", ["contactos", "reglas", "cruce"]],
+      ["origen", ["contactos", "reglas"]],
       ["material", ["editor"]],
       ["revision", ["prueba", "aprobacion"]],
       ["entrega", ["cronograma", "calendario", "audiencia", "traspaso"]],
