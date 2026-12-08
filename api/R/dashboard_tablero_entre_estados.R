@@ -330,6 +330,9 @@
     .tablero_celdas(cr$codigos, cr$etiquetas, cr$pct, cr$n, cr$base, fin$estado)
   }
   res$grupos_finales <- fin$grupos
+  # Estado que la red no publica entero (dashboard_tablero_grupo_vecino.R); `red` dice si la decisión salió de ella.
+  res$estado_oculto <- isTRUE(fin$oculto)
+  res$red <- isTRUE(fin$red)
   if (isTRUE(fin$cerrado)) res <- .tablero_ee_cerrar(res, var)
   res
 }
@@ -400,6 +403,10 @@
 .tablero_proteger_media <- function(fuente, consulta, var, res, corte, minimo, filtros) {
   fin <- .tablero_estado_final(fuente, consulta, var, corte, minimo, filtros, NULL)
   if (isTRUE(fin$cerrado)) return(.tablero_ee_cerrar(res, var))
+  if (isTRUE(fin$oculto)) {
+    res$estado_oculto <- TRUE
+    return(res)
+  }
   if (!length(fin$estado) || !length(res$celdas)) return(res)
   estado <- fin$estado[[1]]
   if (identical(estado, res$celdas[[1]]$estado)) return(res)

@@ -15,6 +15,9 @@
 # = 1) es una sola, pida quien la pida.
 #
 # Cómo se decide cada celda:
+#   0. Estados que no se publican enteros (decisión A del dueño, dashboard_tablero_grupo_vecino.R): un estado de
+#      filtro oculto en todo el tablero, y el vecino de un estado con casos pero con menos de `suprimir`
+#      respuestas a la pregunta. Sus celdas y su base no se publican.
 #   1. Mínimo de casos y supresión complementaria dentro de cada estado (la de
 #      siempre; ninguna en el raíz, P11; ninguna en los estados exentos por P12,
 #      cuyas celdas ya son la base de otro estado y no se ocultan).
@@ -183,7 +186,7 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
   K <- red$K; S <- length(red$estados)
   n <- red$n; estado <- red$estado
   oculta <- estado == "suprimida"
-  base_pub <- red$base >= minimo$suprimir & !red$cerrado
+  base_pub <- red$base >= minimo$suprimir & !red$cerrado & !red$oculto
   media <- identical(red$tipo, "media")
   # Variables: celdas (K x S) y bases (S); y faltantes por línea si las categorías no suman al padre.
   nv <- K * S + S
@@ -461,6 +464,8 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
   red$cerrado <- rep(FALSE, S)
   red$estado <- .tablero_estado_celdas(red$n, rep(red$base, each = red$K), minimo)
   inicial <- red$estado
+  # Estados que no se publican enteros, antes de las reglas de celdas (dashboard_tablero_grupo_vecino.R).
+  red <- .tablero_red_estados_ocultos(red, fuente, filtros, minimo, contexto, var)
   inicio <- Sys.time()
   red$vueltas <- 0L; red$convergio <- FALSE
   pares <- vapply(estados, function(s) length(s) - length(contexto) == 2L, logical(1))
@@ -493,7 +498,8 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
   if (is.na(s)) return(NULL)
   i <- (s - 1L) * red$K + seq_len(red$K)
   list(s = s, claves = red$claves, n = red$n[i], base = red$base[[s]], estado = red$estado[i], protege = red$protege[i],
-       grupos = red$grupos[[s]], promedios = red$promedios[[s]], cerrado = red$cerrado[[s]])
+       grupos = red$grupos[[s]], promedios = red$promedios[[s]], cerrado = red$cerrado[[s]],
+       oculto = isTRUE(red$oculto[[s]]))
 }
 
 # Ejes de la red para una pregunta: los filtros declarados y los segmentos con que el
@@ -573,7 +579,7 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
     if (!is.null(pr)) pr$valor <- .tablero_red_valor_promedio(c0$crudo, estado, red$entran, minimo, var)
     return(list(crudo = c0$crudo, base = c0$base, avisos = c0$avisos, claves = c0$claves, n = c0$n,
                 estado = estado, protege = protege, grupos = st$grupos, promedios = pr,
-                cerrado = isTRUE(st$cerrado), red = TRUE))
+                cerrado = isTRUE(st$cerrado), oculto = isTRUE(st$oculto), red = TRUE))
   }
   cr <- c0$crudo
   estado <- rep("suprimida", length(c0$n)); protege <- rep(TRUE, length(c0$n)); cerrado <- FALSE
@@ -600,7 +606,8 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
   }
   list(crudo = cr, base = c0$base, avisos = c0$avisos, claves = c0$claves, n = c0$n, estado = estado, protege = protege,
        grupos = if (length(grupos_col)) list(columnas = grupos_col) else NULL,
-       promedios = if (length(promedios$claves)) promedios else NULL, cerrado = cerrado, red = TRUE)
+       promedios = if (length(promedios$claves)) promedios else NULL, cerrado = cerrado,
+       oculto = isTRUE(.tablero_red_estado(red, corte)$oculto), red = TRUE)
 }
 
 # Valor del promedio de una tabla (frecuencia o columna de un cruce), con sus
