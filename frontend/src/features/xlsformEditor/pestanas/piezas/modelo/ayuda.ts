@@ -653,7 +653,7 @@ const BASE: Partial<Record<ClavePieza, AyudaPieza>> = {
     ejemplo: { calculo: (ctx) => { const p = enRep(ctx, NUM)[0]; return p ? { k: "promedioV", pr: p.nombre } : null; } },
   },
   sorteo: {
-    descripcion: "Elige uno de los valores, todos con la misma probabilidad, según un número al azar. Ese número va en su propio cálculo, con \"un número al azar\" y \"calculado una sola vez\"; si se pone aquí mismo, cada fila sortea otro número.",
+    descripcion: "Elige uno de los valores, todos con la misma probabilidad, según un número al azar. Ese número va en su propio cálculo, con \"un número al azar\" y \"calculado una sola vez\"; si se pone aquí mismo, cada fila obtiene otro número.",
     ejemplo: { calculo: () => ({ k: "sorteo", a: azarFijo, items: [txt("A"), txt("B")] }) },
   },
   uuid: { descripcion: "Un código único para cada encuesta.", ejemplo: { calculo: () => ({ k: "uuid" }) } },

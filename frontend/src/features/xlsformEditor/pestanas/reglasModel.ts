@@ -4,6 +4,7 @@
 
 import { sugeridasSolas } from "./armador/opcionesSolasModelo";
 import type { BuilderNode, BuilderStructure } from "../types";
+import { lecturasDe } from "./probarVueltas";
 
 const NUMERICOS = new Set(["integer", "decimal", "range"]);
 const FECHAS = new Set(["date", "datetime", "time"]);
@@ -36,7 +37,7 @@ export function restriccionesDelFormulario(
     if (node.kind !== "question") continue;
     const constraint = node.constraint.trim();
     if (constraint) {
-      items.push({ node, estado: "con", usa: referenciasDe(constraint).filter((v) => v !== node.name), sinMensaje: !(node.constraint_message ?? "").trim() });
+      items.push({ node, estado: "con", usa: lecturasDe(constraint).filter((v) => v !== node.name), sinMensaje: !(node.constraint_message ?? "").trim() });
     } else if (NUMERICOS.has(node.typeInfo.base) || FECHAS.has(node.typeInfo.base)) {
       items.push({ node, estado: "sugerida", usa: [], sinMensaje: false });
     } else if (node.typeInfo.base === "select_multiple" && sugeridasSolas(opcionesDe(node.typeInfo.listName)).length) {
@@ -89,6 +90,6 @@ export function calculosDelFormulario(structure: BuilderStructure | null): Calcu
       if (otro.choiceFilter.includes(ref)) loUsan.push({ node: otro, columna: "choice_filter" });
     }
     const enPregunta = !(node.kind === "calculate" || node.typeInfo.base === "calculate");
-    return { node, usa: referenciasDe(node.calculation), loUsan, vacio: !node.calculation.trim(), enPregunta };
+    return { node, usa: lecturasDe(node.calculation), loUsan, vacio: !node.calculation.trim(), enPregunta };
   });
 }

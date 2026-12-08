@@ -185,3 +185,30 @@ describe("cascadas nuevas del banco (B7)", () => {
     expect(r.insertadas).toEqual(["distrito"]);
   });
 });
+
+describe("hallazgo 36: escalas de opinión en el banco", () => {
+  const etiquetas = (id: Parameters<typeof listasDeEntrada>[0]) => listasDeEntrada(id, DATOS)![0]!.opciones.map((o) => `${o.codigo}=${o.etiqueta}`);
+
+  it("frecuencia, importancia, calidad y probabilidad de cinco puntos, con códigos 1 a 5", () => {
+    expect(etiquetas("frecuencia")).toEqual(["1=Nunca", "2=Rara vez", "3=A veces", "4=Casi siempre", "5=Siempre"]);
+    expect(etiquetas("calidad")).toEqual(["1=Muy mala", "2=Mala", "3=Regular", "4=Buena", "5=Muy buena"]);
+    expect(etiquetas("importancia")).toHaveLength(5);
+    expect(etiquetas("probabilidad")[2]).toBe("3=Ni probable ni improbable");
+  });
+
+  it("el acuerdo de cuatro puntos no tiene punto medio", () => {
+    expect(etiquetas("acuerdo_4")).toEqual(["1=Totalmente en desacuerdo", "2=En desacuerdo", "3=De acuerdo", "4=Totalmente de acuerdo"]);
+  });
+
+  it("todas están en el banco, entre las respuestas y escalas", () => {
+    const ids = ENTRADAS_BANCO.filter((e) => e.grupo === "respuestas").map((e) => e.id);
+    expect(ids).toEqual(expect.arrayContaining(["frecuencia", "importancia", "calidad", "probabilidad", "acuerdo_4"]));
+  });
+
+  it("una escala igual a otra del formulario no se duplica", () => {
+    const conFrecuencia = wb(undefined, [["frec", "1", "Nunca"], ["frec", "2", "Rara vez"], ["frec", "3", "A veces"], ["frec", "4", "Casi siempre"], ["frec", "5", "Siempre"]]);
+    const r = agregarListas(conFrecuencia, listasDeEntrada("frecuencia", DATOS)!);
+    expect(r.listas).toEqual([{ propuesto: "frecuencia", nombre: "frec", reusada: true }]);
+    expect(r.workbook.choices.rows).toHaveLength(5);
+  });
+});

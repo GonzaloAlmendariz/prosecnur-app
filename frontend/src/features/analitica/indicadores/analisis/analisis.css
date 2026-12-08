@@ -14,9 +14,10 @@
 /* Las columnas se reparten el ancho de la mesa: la definición se lleva lo que sobra y nada sale de su fila. */
 .ind-matriz-fila {
   display: grid;
-  grid-template-columns:
+  /* Las columnas de lectura (semáforo, meta, línea de base) solo entran si algún indicador las usa (VistaMatriz.tsx). */
+  grid-template-columns: var(--ind-matriz-columnas,
     minmax(84px, 0.8fr) minmax(140px, 1.1fr) minmax(170px, 2.6fr) minmax(70px, 0.6fr)
-    minmax(88px, 0.9fr) minmax(60px, 0.5fr) minmax(72px, 0.6fr) 52px;
+    minmax(88px, 0.9fr) minmax(60px, 0.5fr) minmax(72px, 0.6fr) 52px);
   gap: var(--pulso-space-2);
   align-items: start;
   padding: var(--pulso-space-3) var(--pulso-space-4);

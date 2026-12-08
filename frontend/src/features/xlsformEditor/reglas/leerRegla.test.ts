@@ -155,7 +155,7 @@ describe("M4 · filtros de opciones", () => {
   const cascada = nodo("distrito", "select_one", "distritos");
   test("<columna> = ${pregunta} → coincide con la respuesta", () => {
     const l = leer("choice_filter", "filter_District= ${region}", cascada);
-    expect(textoDePiezas(l.piezas)).toBe("Muestra las opciones cuya columna filter_District coincide con la respuesta de Región");
+    expect(textoDePiezas(l.piezas)).toBe("Muestra las opciones con filter_District igual a la respuesta de Región");
     expect(l.lista).toBe("distritos");
     expect(l.depende).toEqual([{ name: "region", etiqueta: "Región" }]);
   });
@@ -163,10 +163,10 @@ describe("M4 · filtros de opciones", () => {
     expect(texto("choice_filter", "${region} = filter_District", cascada)).toBe(texto("choice_filter", "filter_District = ${region}", cascada));
   });
   test("selected(<columna>, ${pregunta}) → la columna incluye la respuesta (forma compacta)", () => {
-    expect(texto("choice_filter", "selected(filter_region, ${region})", cascada)).toBe("Muestra las opciones cuya columna filter_region incluye la respuesta de Región");
+    expect(texto("choice_filter", "selected(filter_region, ${region})", cascada)).toBe("Muestra las opciones con filter_region que incluye la respuesta de Región");
   });
   test("selected(${pregunta}, <columna>) → marcada en la pregunta", () => {
-    expect(texto("choice_filter", "selected(${gasto},filter_Spent)", cascada)).toBe("Muestra las opciones cuya columna filter_Spent está marcada en En qué gastó");
+    expect(texto("choice_filter", "selected(${gasto},filter_Spent)", cascada)).toBe("Muestra las opciones con filter_Spent entre las marcadas en En qué gastó");
   });
   test("selected(${pregunta}, name) → las opciones que se marcaron antes (concordancia)", () => {
     expect(texto("choice_filter", "selected(${gasto}, name)", cascada)).toBe("Muestra las opciones que se marcaron en En qué gastó");
@@ -175,9 +175,9 @@ describe("M4 · filtros de opciones", () => {
     expect(texto("choice_filter", "starts-with(name, ${region})", cascada)).toBe("Muestra las opciones cuyo código empieza con la respuesta de Región");
   });
   test("<columna> <= ${pregunta} y sus variantes se leen como comparación", () => {
-    expect(texto("choice_filter", "edad_min <= ${region}", cascada)).toBe("Muestra las opciones cuya columna edad_min es menor o igual que la respuesta de Región");
+    expect(texto("choice_filter", "edad_min <= ${region}", cascada)).toBe("Muestra las opciones con edad_min menor o igual que la respuesta de Región");
     expect(texto("choice_filter", "${region} >= edad_min", cascada)).toBe(texto("choice_filter", "edad_min <= ${region}", cascada));
-    expect(texto("choice_filter", "edad_min > 17", cascada)).toBe("Muestra las opciones cuya columna edad_min es mayor que 17");
+    expect(texto("choice_filter", "edad_min > 17", cascada)).toBe("Muestra las opciones con edad_min mayor que 17");
   });
   test("<columna> = literal", () => {
     expect(texto("choice_filter", "REF05CO= 'pp'", cascada)).toBe("Muestra siempre las mismas opciones: las marcadas con pp en la columna REF05CO");
@@ -187,8 +187,8 @@ describe("M4 · filtros de opciones", () => {
     expect(texto("choice_filter", "(${pais} = 'PER' and (name = '1' or name = '3'))", doc)).toBe("Muestra solo las opciones Sin documentos y Carné cuando País es Perú");
   });
   test("varias columnas contra la misma pregunta se agrupan; un or mixto se enumera", () => {
-    expect(texto("choice_filter", "f1 = ${region} or f2 = ${region}", cascada)).toBe("Muestra las opciones cuya columna f1 o f2 coincide con la respuesta de Región");
-    expect(texto("choice_filter", "f1 = ${region} or f2 = ${pais} or name = '0'", cascada)).toBe("Muestra las opciones cuya columna f1 coincide con Región, cuya columna f2 coincide con País o la opción 0");
+    expect(texto("choice_filter", "f1 = ${region} or f2 = ${region}", cascada)).toBe("Muestra las opciones con f1 o f2 igual a la respuesta de Región");
+    expect(texto("choice_filter", "f1 = ${region} or f2 = ${pais} or name = '0'", cascada)).toBe("Muestra las opciones con f1 igual a Región, con f2 igual a País o la opción 0");
   });
   test("una forma no reconocida es técnica pero trae lista y depende", () => {
     const l = leer("choice_filter", "contains(filtro, ${region})", cascada);

@@ -1,7 +1,7 @@
 // =============================================================================
 // canvas/paperLayout.ts — opciones del select «Layout impreso» (paper_layout)
 // =============================================================================
-// `paper_layout` era texto libre. El select ofrece sólo lo que el motor
+// `paper_layout` era texto libre. El select ofrece solo lo que el motor
 // respeta (reporte_formulario_pdf.R): `full`/`wide` imprimen la pregunta a todo
 // el ancho, `all_choices` fuerza la lista completa aunque pase el máximo de
 // opciones y `horizontal`/`vertical` deciden si las opciones van en fila (la

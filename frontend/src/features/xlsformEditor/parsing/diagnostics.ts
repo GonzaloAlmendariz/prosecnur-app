@@ -27,6 +27,7 @@ import type {
 import { rowToRecord } from "./sheetUtils";
 import { LECTURA_FILA_ROTA, esFilaRota } from "../reglas/motor/filaRota";
 import { parseExpressionLectura } from "../logic/parse";
+import { absolutizarRutas } from "../reglas/motor/rutas";
 
 /** Mismo patrón que el validador del servidor (`.xlsform_editor_name_is_valid`): el aviso sale igual con o sin él. */
 const NOMBRE_VALIDO = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -49,7 +50,7 @@ export function estadoLista(
   const base = node.typeInfo.base;
   if (/_from_file$/.test(base) && /^select_/.test(base)) return "dinamica";
   if (!SELECCION.test(base)) return "no-aplica";
-  // `select_one yn or_other`: la lista es `yn`; `or_other` sólo agrega la opción «Otro».
+  // `select_one yn or_other`: la lista es `yn`; `or_other` solo agrega la opción «Otro».
   const lista = node.typeInfo.listName.replace(/\s+or_other$/, "").trim();
   if (/^\$\{/.test(lista) || /search\(/.test(node.appearance ?? "")) return "dinamica";
   if (!lista) return "sin-lista";
@@ -218,7 +219,7 @@ export function buildDiagnostics(
       }
     }
     // Diagnostic INFO: pregunta requerida con relevant condicional.
-    // No es error — ODK sólo aplica `required` cuando `relevant` es
+    // No es error — ODK solo aplica `required` cuando `relevant` es
     // verdadero, así que la pregunta puede no ser obligatoria si la
     // condición no se cumple. Pero conviene avisarlo porque se
     // confunde con frecuencia: el autor cree que es siempre
@@ -418,13 +419,13 @@ export function buildDiagnostics(
  *
  * Lo que el servidor dice y el editor ya calcula (con la lectura correcta) sale de la lista local: así el conteo es
  * el mismo antes y después de que llegue la respuesta, y no se cuenta dos veces lo mismo con dos ids.
- *  - Listas (`select-no-list-*`, `select-missing-list-*`): el servidor sólo lee la lista en `type` (no la columna
+ *  - Listas (`select-no-list-*`, `select-missing-list-*`): el servidor solo lee la lista en `type` (no la columna
  *    `list_name`) y no conoce las listas dinámicas; manda la lectura local.
  *  - Nombres vacíos, inválidos, repetidos, cierres sueltos, secciones abiertas, form_id vacío y referencias a
  *    variables que no existen: los calcula el editor con el mismo criterio.
  *  - Referencias rotas en un filtro de opciones: el servidor toma las columnas de choices por variables.
  *  - «No se pudo interpretar» (`ast-unparseable-*`) no es un defecto del formulario: la expresión es válida para ODK,
- *    sólo el editor visual no la descompone. Pasa a informativo.
+ *    solo el editor visual no la descompone. Pasa a informativo.
  */
 export function fusionarDiagnosticos(
   locales: readonly BuilderDiagnostic[],
@@ -501,14 +502,14 @@ export function expresionesLeidas(index: XlsformIndex | null): Set<string> {
   const out = new Set<string>();
   for (const node of index?.structure.outline ?? []) {
     for (const [columna, de] of COLUMNAS_LEIDAS) {
-      const ast = parseExpressionLectura(de(node));
+      const ast = parseExpressionLectura(absolutizarRutas(de(node)));
       if (ast && ast.kind !== "raw") out.add(`${columna}:${node.rowIndex}`);
     }
   }
   return out;
 }
 
-/** `table-list` y `field-list` sólo tienen sentido en un grupo dentro de otro: no son un end_group olvidado. */
+/** `table-list` y `field-list` solo tienen sentido en un grupo dentro de otro: no son un end_group olvidado. */
 function anidadoAProposito(appearance: string | undefined): boolean {
   const tokens = (appearance ?? "").toLowerCase().split(/\s+/);
   return tokens.includes("table-list") || tokens.includes("field-list");

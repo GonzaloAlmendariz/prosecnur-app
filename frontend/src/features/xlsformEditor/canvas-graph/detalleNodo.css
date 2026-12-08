@@ -1,5 +1,5 @@
 /* Detalle del nodo en el Mapa de lógica — S6 (2026-10-17): la regla se lee en prosa, no en semi-código monoespaciado,
-   y las preguntas citadas usan todo el ancho del panel. Sólo tokens. */
+   y las preguntas citadas usan todo el ancho del panel. Solo tokens. */
 .pulso-graph-detail .xfg-lectura {
   margin: 0;
   font-size: var(--pulso-type-body-size);

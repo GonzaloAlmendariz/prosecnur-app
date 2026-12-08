@@ -116,3 +116,28 @@ test_that("el registro ofrece fortalezas y alertas con sus args", {
   expect_true(is.function(getExportedValue("prosecnurapp", "p_fortalezas")))
   expect_true(is.function(getExportedValue("prosecnurapp", "graficar_fortalezas")))
 })
+
+test_that("P38: con una sola base interna `default`, el pie dice encuestas y no el identificador", {
+  src <- .fo_fuentes()
+  una <- list(data_sources = list(default = src$data_sources$docentes), inst_sources = list(default = .fo_inst()))
+  d <- .fortalezas_datos(p_fortalezas(vars = "default$*", corte = c("4", "5"), n = 2), una)
+  expect_identical(d$publico, "encuestas")
+  expect_match(.fortalezas_nota_base(d$publico, d$filas$n), "^Base: 40 encuestas")
+  expect_false(grepl("default", .fortalezas_nota_base(d$publico, d$filas$n), ignore.case = TRUE))
+})
+
+test_that("P39: el Word arma Fortalezas y alertas con el ancho de su página y los rótulos caben", {
+  skip_if_not_installed("ggplot2")
+  expect_equal(.fortalezas_ancho_rotulo(12.3), 2.3, tolerance = 0.01)
+  ancho_word <- .std_word("pagina", "ancho_util")
+  expect_gt(.fortalezas_ancho_rotulo(ancho_word), 1.5)
+  expect_identical(.fortalezas_eje_min(12.3), -75)
+  d <- data.frame(rotulo = paste("La formación desarrolla la competencia:", c("Estados financieros", "Costos y presupuestos",
+                                 "Finanzas", "Visión empresarial", "Auditoría", "Tributación")),
+                  valor = c(87, 78, 77, 77, 74, 72), orden = 1:6)
+  p <- graficar_fortalezas(d, var_orden = "orden", n = 3)
+  g <- .word_grafico(p)
+  expect_identical(attr(g, "renderer"), "fortalezas")
+  rot <- unique(unlist(strsplit(ggplot2::layer_data(g, 3)$label, "\n")))
+  expect_true(all(vapply(rot, function(r) .lam_ancho_tinta(r, 9, FALSE), numeric(1)) <= .fortalezas_ancho_rotulo(ancho_word) + 0.25))
+})

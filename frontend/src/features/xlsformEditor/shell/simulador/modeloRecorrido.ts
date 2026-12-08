@@ -38,6 +38,8 @@ export function respuestasDadas(
   paginas: readonly Pagina[],
   respuestas: Readonly<Record<string, SimValue>>,
   opcionesDe: (lista: string) => readonly ChoiceItem[],
+  /** Número de la pregunta en el formulario (el de la ficha y el Cuestionario); nunca su código (2026-12-08). */
+  numeroDe: (n: BuilderNode) => string = (n) => n.paperNumber || "",
 ): RespuestaDada[] {
   const out: RespuestaDada[] = [];
   for (const p of paginas) for (const n of p.nodes) {
@@ -46,7 +48,7 @@ export function respuestasDadas(
     const ops = n.typeInfo.listName ? opcionesDe(n.typeInfo.listName) : [];
     const etiqueta = (c: string) => ops.find((o) => o.name === c)?.label || c;
     const texto = Array.isArray(v) ? v.map(etiqueta).join(", ") : ops.length ? etiqueta(v) : v;
-    out.push({ name: n.name, numero: n.paperNumber || n.name, enunciado: n.label || n.name, baseType: n.typeInfo.base, texto });
+    out.push({ name: n.name, numero: numeroDe(n), enunciado: n.label || n.name, baseType: n.typeInfo.base, texto });
   }
   return out;
 }

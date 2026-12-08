@@ -36,7 +36,7 @@
     ]
   },
   "instrumento_controles-sin-aplicar-por-base": {
-    "marcado": "fac8c41b786f5478a580c69d4765dd773065635277ae48ae4bdde58192009f75",
+    "marcado": "9d6305c613d8acf2f18a97c7c775938a0ec4e2671e63e68c13b4b902e706d4d5",
     "pedidos": "ddbbd87cd6fd28015789e805bae6b20389e4c1a6fbeab2b45695eac18fb8c17b"
   },
   "instrumento_dos-bases": {
@@ -54,11 +54,11 @@
     ]
   },
   "instrumento_error-de-estado": {
-    "marcado": "a0c21a7ab134ee7e5dc87b2ff34b1ee8286bc8a37ea5cce23db2fcae5f208342",
+    "marcado": "65f2094e135639c0b44e1d0e902baf979f6a3d84d2894cdcdb601b2d19e2ce3d",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_excluir-variable": {
-    "marcado": "570da062be6dc81907d297a536d1a60d15f99903fcae088874dfe142162aa50f",
+    "marcado": "3200ccc5da95b583a14f392a645f3606f890ca1200960df19614296dba37f128",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
@@ -72,7 +72,7 @@
     ]
   },
   "instrumento_panel-alias-cierra-en-hallazgos": {
-    "marcado": "4444fa8d3650ac8a21704745b97a21a6c307e89fd1f7d7487d40f0b17b06f6eb",
+    "marcado": "30d63b75449e57036692d31bd647f7076583c084b2d3611923ea1cfb1a623238",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_panel-por-clic": {
@@ -111,7 +111,7 @@
     "pedidos": "1812eea26243b7d621925a1c6d058c74f1a61e301f49761cde6d0e6b5b884912"
   },
   "instrumento_reponer-variable": {
-    "marcado": "570da062be6dc81907d297a536d1a60d15f99903fcae088874dfe142162aa50f",
+    "marcado": "3200ccc5da95b583a14f392a645f3606f890ca1200960df19614296dba37f128",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[]}"
@@ -126,32 +126,32 @@
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "reglas_audita": {
-    "marcado": "56b22131c123d7d10e129cf3a5598bc87c7e0a0d8cff02c71ae0ac8695fa5302",
+    "marcado": "9225b9796a0c1bd9cf2b6e55d829ac0ae58ea27c96423de4a3ded9c74048ab2f",
     "pedidos": "3014ac17de0099870bbf0db9f46d1f1b60cabaa89c6ad9829a4369262725c59d",
     "guardado": [
       "POST /api/validacion/v2/auditoria [base=default]\n"
     ]
   },
   "reglas_desactiva-con-motivo": {
-    "marcado": "3431c1af44d0210abcb944e64a34994b0e62350af66431ca40f4a065963d92a4",
+    "marcado": "ebbfd684c26e03210103c422089c1c0df2417fb11229361310a6ef02c4fa04c5",
     "pedidos": "6e4eb328f14877d5c15441f2e659c4ffdbdf1be26f7e042c8b21436fce09ea89",
     "guardado": [
       "PATCH /api/validacion/v2/instrumento/regla/R_REQ_EDAD/activa [base=default]\n{\"activa\":false,\"motivo\":\"Se revisa en el consolidado\"}"
     ]
   },
   "reglas_excluye-pregunta": {
-    "marcado": "570da062be6dc81907d297a536d1a60d15f99903fcae088874dfe142162aa50f",
+    "marcado": "3200ccc5da95b583a14f392a645f3606f890ca1200960df19614296dba37f128",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
     ]
   },
   "reglas_familia-saltos": {
-    "marcado": "f9961a938ebf3ee2a05ec5e6f3a3363d6b5c8136106a91cba214c031179e79be",
+    "marcado": "46026e0961ec46a0fa79e2b995311ebf2adfa886e871f57252eb88522522a41f",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "reglas_sin-evaluar-convierte": {
-    "marcado": "3284115a5420cc21301abd19dc7b4ba07142c31460acb213ae8d1605b2b7fe12",
+    "marcado": "6e72d0222d7c7c0b80a4654d29643fdfd21c707436f7839ecafae94fb79855f9",
     "pedidos": "90e471b0d7cfcb4967b4ceb4233299f7a5b20c6ae2ad2bcc728eb9109f781b5a"
   }
 }

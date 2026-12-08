@@ -1,0 +1,53 @@
+/* Escala Likert (EscalaLikertVista.tsx): columnas parejas, una por punto, con la línea que une los puntos detrás. El
+ * texto se parte por palabras y se lee entero; nunca elipsis. En el impreso, casillas del papel sin línea. */
+.xf-likert {
+  --xf-likert-marca: 16px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--xf-likert-n), minmax(0, 1fr));
+  gap: 0 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.xf-likert::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--xf-likert-marca) / 2 - 1px);
+  left: calc(100% / (2 * var(--xf-likert-n)));
+  right: calc(100% / (2 * var(--xf-likert-n)));
+  height: 2px;
+  border-radius: 999px;
+  background: var(--pulso-border);
+}
+.xf-likert__punto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+.xf-likert__marca {
+  flex: none;
+  width: var(--xf-likert-marca);
+  height: var(--xf-likert-marca);
+  box-sizing: border-box;
+  border: 1.5px solid var(--pulso-border-strong);
+  border-radius: 50%;
+  background: var(--pulso-surface);
+}
+.xf-likert__texto {
+  max-width: 100%;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.3;
+  color: var(--pulso-text);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.xf-likert__codigo { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+.xf-likert.is-imp { --xf-likert-marca: 13px; }
+.xf-likert.is-imp::before { display: none; }
+.xf-likert.is-imp .xf-likert__marca { border-color: var(--pulso-text); border-radius: 2px; }
+.xf-likert.is-imp .xf-likert__punto { gap: 4px; }

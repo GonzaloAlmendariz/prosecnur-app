@@ -36,6 +36,11 @@
   flex: 1 1 auto;
 }
 
+/* Sin lecturas, la columna y su tarjeta miden el aviso (C3): estiradas
+ * dejaban 480 px vacíos bajo "Sin lecturas registradas" a 1440x900. */
+.mon-ocu-ritmo-lateral:has(> .mon-ocu-lecturas.is-vacio) { align-self: start; }
+.mon-ocu-ritmo-lateral > .mon-ocu-lecturas.is-vacio { flex: 0 0 auto; }
+
 /* Celdas rotuladas. */
 .mon-ocu-celdas {
   display: grid;

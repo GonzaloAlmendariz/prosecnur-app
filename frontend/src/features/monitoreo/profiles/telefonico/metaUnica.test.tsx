@@ -216,13 +216,13 @@ describe("meta única: Avance, Cuotas", () => {
     expect(html).toContain("<b>Avance de la meta</b>");
     expect(html).toContain('aria-label="Listado"');
     expect(html).toContain("Faltan para la meta");
-    expect(html).toContain("De dónde sale la cifra");
+    expect(html).toContain("Origen de la cifra");
     expect(html).toContain("Sin llamar");
     expect(html.match(/role="row"/g)).toHaveLength(2);
     expect(html).not.toContain("<b>Total</b>");
     expect(html).not.toContain("Referenciales");
     expect(html).not.toContain("Listado por");
-    expect(html).not.toContain("cuánto falta por");
+    expect(html).not.toContain("Faltante por");
     expect(html).not.toContain("por meta única");
     expect(html).not.toContain(".meta_unica");
   });
@@ -232,7 +232,7 @@ describe("meta única: Avance, Cuotas", () => {
     expect(modelo.metaUnica).toBe(false);
     const html = enRuta("/monitoreo?seccion=avance&pestana=cuotas", <CuotasFaltanteDelCorte reports={CON_EJE} state={null} tarjetas={phoneQuotaCardsForDashboard} />);
     expect(html).not.toContain("es-meta-unica");
-    expect(html).toContain("cuánto falta por canal");
+    expect(html).toContain("Faltante por canal");
     expect(html).toContain("<b>Total</b>");
     expect(html).toContain("Referenciales");
     expect(html).toContain("Listado por canal");
@@ -277,7 +277,7 @@ describe("meta única: Control, Barrido", () => {
     expect(html).not.toContain("mon-barrido-matriz");
     expect(html).not.toContain("Listado por");
     expect(html).toContain("Embudo del barrido");
-    expect(html).toContain("Status del cliente");
+    expect(html).toContain("Status en la hoja");
   });
 
   it("con un eje real el listado por categoría sigue", () => {

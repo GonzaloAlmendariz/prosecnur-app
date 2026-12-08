@@ -209,8 +209,8 @@ function queTocaDe(config: EntradaDeSalidas["config"]): QueTocaPublicar {
     return {
       tipo: "hojas",
       sub: publicado
-        ? "las reglas de cada hoja; la próxima publicación deja aquí qué pasó con cada una"
-        : "las reglas de cada hoja; el libro aún no se publica desde la app",
+        ? "Reglas de cada hoja; la próxima publicación deja aquí qué pasó con cada una."
+        : "Reglas de cada hoja; el libro aún no se publica desde la app.",
       app: filas.filter((f) => f.tono !== "nunca"),
       equipo: filas.filter((f) => f.tono === "nunca"),
     };

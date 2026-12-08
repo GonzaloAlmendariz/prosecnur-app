@@ -15,7 +15,7 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
 /**
  * Modelo › Metas y muestra (territorial.md §3.5): qué hay que lograr. Meta por
- * distrito con su base, las dos fases y cómo se arma la muestra; a la derecha
+ * distrito con su base, las dos fases y el diseño de la muestra; a la derecha
  * el mapa de las manzanas de la ruta. Se lee aquí y se edita en Hojas de ruta.
  */
 function MetasTabImpl({
@@ -159,7 +159,7 @@ function MetasTabImpl({
           marco="kit"
           className="mon-mod-panel"
           aria-labelledby="mon-mod-arma"
-          titulo="Cómo se arma la muestra"
+          titulo="Diseño de la muestra"
           tituloId="mon-mod-arma"
         >
           <dl className="mon-mod-parametros" data-qa-geometry-group="territorial-modelo-parametros" data-qa-geometry-contract="equal">

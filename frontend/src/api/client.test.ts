@@ -194,6 +194,17 @@ describe("Carga review client", () => {
         n_pendientes: "1",
         reviewed: false,
       },
+      // Las cifras de `propias` salen de la lista, no de los conteos remotos.
+      propias: {
+        puede_declarar: true,
+        extra: [
+          { name: "auxiliar", label: "Auxiliar", tipo: "text", opciones: [], n_validos: "3", declarada: false, fill_pct: "25.5", n_fill: "3", kind: "con_datos" },
+          null,
+        ],
+        n_extra: "9",
+        n_declaradas: null,
+        n_por_incorporar: "0",
+      },
       // Un cliente defensivo no deja que un `ready` remoto incoherente oculte
       // incompatibilidad ni decisiones pendientes.
       ready: true,
@@ -266,6 +277,13 @@ describe("Carga review client", () => {
           incluida: false,
           decision: "pending",
         }],
+      });
+      expect(review.propias).toMatchObject({
+        puede_declarar: true,
+        n_extra: 1,
+        n_declaradas: 0,
+        n_por_incorporar: 1,
+        extra: [{ name: "auxiliar", label: "Auxiliar", declarada: false, fill_pct: 25.5, n_fill: 3, kind: "con_datos" }],
       });
       expect(review.ready).toBe(false);
     }

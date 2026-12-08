@@ -8,7 +8,7 @@
 // se ven (círculo, cuadrado, línea, recuadro), las notas, las matrices y la
 // lógica en contexto. El clic en una pregunta despliega su ficha de solo
 // lectura bajo ella (una a la vez; Enter/Espacio la abren, Escape la cierra);
-// la ficha abierta es el `foco` de la dirección. Al Constructor sólo se va con
+// la ficha abierta es el `foco` de la dirección. Al Constructor solo se va con
 // «Editar en Constructor» (ítem 50: un clic nunca saca de la pestaña).
 //
 // Un solo dueño de scroll: el documento. El índice queda fijo a la izquierda.
@@ -39,6 +39,8 @@ import { textoRango } from "../cuestionario/modeloFicha";
 import { alternarFicha } from "./detalleEnSitio";
 import { TypeIcon } from "../kit";
 import { typeLabel } from "../parsing/parseType";
+import { EscalaLikertVista } from "../canvas/ficha/EscalaLikertVista";
+import { disposicionOpciones } from "./simulador/disposicionOpciones";
 import "../cuestionario/cuestionario.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { alClicDeFilaQueReenvia } from "../../../components/filaQueReenvia";
@@ -100,6 +102,21 @@ function Marca({ forma }: { forma: "una" | "varias" }) {
 
 function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {
   const { forma, opciones, rango } = pregunta;
+  // Escala Likert: en fila, como en Probar y en el PDF (2026-12-08).
+  if (forma === "una" && opciones.length > 0 && disposicionOpciones(pregunta.nodo) === "escala") {
+    return (
+      <div className="pulso-xf-cue-escala">
+        <EscalaLikertVista
+          puntos={opciones.map((o, oi) => ({
+            clave: `${o.codigo}-${oi}`,
+            codigo: o.codigo,
+            etiqueta: <Markdown texto={o.etiqueta} />,
+            extra: o.habilita.length > 0 ? <span className="pulso-xf-cue-salto">→ {o.habilita.map((x) => `P${x}`).join(", ")}</span> : null,
+          }))}
+        />
+      </div>
+    );
+  }
   if ((forma === "una" || forma === "varias" || forma === "orden") && opciones.length > 0) {
     return (
       <ul className={`pulso-xf-cue-opciones${opciones.length > 6 ? " is-columnas" : ""}`}>
@@ -263,6 +280,7 @@ function Seccion({ seccion, marcarOpcionales: opcionales, fichas, registrar, onT
           {seccion.repite ? "Se repite, " : ""}{plural(seccion.preguntas, "pregunta", "preguntas")}
           {seccion.preguntas ? `, ${duracion(seccion.segundos)}` : ""}
         </span>
+        {seccion.condicion ? <p className="pulso-xf-cue-condicion is-seccion">La sección aparece si {seccion.condicion}</p> : null}
       </header>
       <div className="pulso-xf-cue-bloques" data-qa-geometry-group={`xlsform/cuestionario-${seccion.clave}`} data-qa-geometry-contract="intrinsic">
         {seccion.bloques.map((b, i) => {

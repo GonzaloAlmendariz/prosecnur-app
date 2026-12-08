@@ -1,5 +1,5 @@
 // Ventana de filas del Editor XLSForm (E10, 2026-10-20): con 893 filas × 27 columnas montar todas las celdas cuesta
-// cientos de ms por render. Sólo se montan las filas visibles más un margen; el resto se reemplaza por dos espaciadores
+// cientos de ms por render. Solo se montan las filas visibles más un margen; el resto se reemplaza por dos espaciadores
 // con la altura que ocuparían. Las alturas medidas mandan; las no medidas usan la estimada.
 
 export type Ventana = {

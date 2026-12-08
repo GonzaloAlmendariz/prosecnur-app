@@ -70,7 +70,7 @@
 .armador-ambito .dd:active { background:var(--pulso-surface-2); }
 .armador-ambito .dd[aria-expanded=true] { border-color:var(--pulso-module-editor); }
 .armador-ambito .dd[aria-expanded=true] svg { transform:rotate(180deg); }
-.armador-ambito .menu, .armador-ambito.menu { position:fixed;z-index:50;min-width:160px;max-width:320px;max-height:280px;overflow:auto;padding:var(--e1);border:1px solid var(--pulso-border);border-radius:10px;background:color-mix(in srgb, var(--pulso-surface) 92%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.12);backdrop-filter:blur(18px) saturate(1.12);box-shadow:var(--pulso-shadow-popover);transform-origin:top left;animation:pz-aparece var(--dur-r) var(--ease),pz-abre var(--dur-r) var(--resorte); }
+.armador-ambito .menu, .armador-ambito.menu { position:fixed;z-index:var(--pulso-z-flyout, 1400);min-width:160px;max-width:320px;max-height:280px;overflow:auto;padding:var(--e1);border:1px solid var(--pulso-border);border-radius:10px;background:color-mix(in srgb, var(--pulso-surface) 92%, transparent);-webkit-backdrop-filter:blur(18px) saturate(1.12);backdrop-filter:blur(18px) saturate(1.12);box-shadow:var(--pulso-shadow-popover);transform-origin:top left;animation:pz-aparece var(--dur-r) var(--ease),pz-abre var(--dur-r) var(--resorte); }
 @keyframes pz-aparece { from{opacity:0} }
 @keyframes pz-abre { from{transform:scale(.97)} }
 .armador-ambito .menu [role=option] { position:relative;display:flex;align-items:center;min-height:30px;padding:0 28px 0 9px;border-radius:7px;font-size:var(--pulso-type-body-size);cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
@@ -724,3 +724,7 @@
 .armador-ambito .lienzo .pz :is(button, .dd) { cursor:pointer; }
 /* "Exigir solo cuando" recibe una condición arrastrada, igual que los huecos de condición. */
 .armador-piezas.armador-piezas[data-arrastra=bool] .sombrero--fantasma, .armador-ambito .sombrero--fantasma.sobre { --relleno:var(--pulso-module-editor-soft);--trazo:var(--pulso-module-editor); }
+
+/* H27 (2026-12-08): "+ Agregar equivalencia" y "+ Una por cada opción" lado a lado; bajan una bajo otra si no caben. */
+.armador-ambito .pz--casos>.c__boca>.eqv__acciones { display:flex;flex-wrap:wrap;gap:8px;min-width:0; }
+.armador-ambito .eqv__acciones>.fantasma { flex:1 1 200px;margin:0!important;width:auto!important;min-height:44px; }

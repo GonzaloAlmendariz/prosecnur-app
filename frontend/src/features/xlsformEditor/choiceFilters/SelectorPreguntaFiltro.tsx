@@ -7,7 +7,8 @@ import { Search } from "../../../vendor/lucide-react";
 import { Sello } from "../kit";
 
 import { EstadoChip } from "../../../components/EstadoChip";
-export type PreguntaElegible = { name: string; titulo: string; baseType: string; tieneFiltro?: boolean };
+/** `lista`: la lista de opciones de una pregunta de selección. */
+export type PreguntaElegible = { name: string; titulo: string; baseType: string; lista?: string; tieneFiltro?: boolean };
 
 type Props = {
   preguntas: readonly PreguntaElegible[];

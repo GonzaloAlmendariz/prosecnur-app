@@ -11,7 +11,7 @@
 // - `renombrarLista`: cambia el nombre de una lista suelta.
 //
 // Los mapas de códigos de SurveyMonkey (`surveyMonkeyLogic.choice_code_maps`)
-// se resuelven por VARIABLE (`variable`), no por lista; su `list_name` es sólo
+// se resuelven por VARIABLE (`variable`), no por lista; su `list_name` es solo
 // metadato descriptivo y se actualiza para que no mienta tras la unificación.
 // Los `mappings` (código origen → código XLSForm) no cambian: las opciones de
 // las listas unificadas son idénticas por definición.
@@ -303,7 +303,7 @@ export function validarNombreLista(
   if (!NOMBRE_LISTA_VALIDO.test(limpio)) {
     return /^[0-9]/.test(limpio)
       ? "El nombre no puede empezar con un número."
-      : "Usa sólo letras sin tildes, números y guion bajo (sin espacios).";
+      : "Usa solo letras sin tildes, números y guion bajo (sin espacios).";
   }
   const propiasSet = new Set(propias);
   if (!propiasSet.has(limpio) && nombresDeListas(workbook).includes(limpio)) {

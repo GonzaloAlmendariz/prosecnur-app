@@ -277,7 +277,9 @@
   list(n = as.integer(length(columnas)), columnas = columnas)
 }
 
-.carga_review_payload <- function(sid, base_nombre = NULL) {
+# `con_propias = FALSE` lo usa el resumen de bases: las columnas propias no
+# entran en `ready` y leerlas cuesta otra lectura de la base.
+.carga_review_payload <- function(sid, base_nombre = NULL, con_propias = TRUE) {
   pair <- .carga_normalized_data_for_export(sid, base_nombre = base_nombre)
   s <- session_get(sid)
   scoped <- .carga_review_scope_state(s, pair$base_nombre)
@@ -293,6 +295,20 @@
     scoped$incluidas,
     scoped$revisadas
   )
+  # Columnas fuera del formulario por su declaración, como Carga > Variables
+  # (carga_review_propias.R). Es lo que pinta Revisión; `reconciliation` queda
+  # para el diálogo de variables extra.
+  propias <- if (isTRUE(con_propias)) {
+    # Si Variables no puede leer la base, Revisión no afirma nada de sus
+    # columnas (`propias` NULL) pero sigue publicando el resto.
+    tryCatch(
+      .carga_review_propias(sid, pair$base_nombre, extra_df, nrow(pair$data)),
+      api_error = function(e) {
+        message(sprintf("[carga_review] columnas propias sin leer: %s", conditionMessage(e)))
+        NULL
+      }
+    )
+  } else NULL
 
   # Procedencia: si la base se recolectó con más de una versión del formulario,
   # se avisa acá y no solo en Validación. En Validación la base ya está armada;
@@ -313,21 +329,23 @@
     compatibility = compatibility,
     choice_mapping = choice_mapping,
     reconciliation = reconciliation,
+    propias = propias,
     procedencia = procedencia,
     orden_editor = orden_editor,
     fuentes = fuentes,
     opciones_sin_leer = .carga_review_opciones_sin_leer(pair$data),
+    # Las columnas fuera del formulario no impiden seguir: una sin declarar
+    # queda fuera del análisis, que es lo que antes decidía "quedan fuera".
     ready = isTRUE(compatibility$ok) &&
       !isTRUE(choice_mapping$requires_confirmation) &&
-      !isTRUE(choice_mapping$pending) &&
-      identical(reconciliation$n_pendientes, 0L)
+      !isTRUE(choice_mapping$pending)
   )
 }
 
 .carga_review_set_reconciliation <- function(sid,
                                               base_nombre = NULL,
                                               incluidas = character()) {
-  current <- .carga_review_payload(sid, base_nombre = base_nombre)
+  current <- .carga_review_payload(sid, base_nombre = base_nombre, con_propias = FALSE)
   validas <- vapply(
     current$reconciliation$extra,
     `[[`,
@@ -411,10 +429,12 @@
   }
 
   scope <- if (nzchar(requested)) requested else NULL
-  current <- .carga_review_payload(sid, base_nombre = scope)
-  if (identical(current$choice_mapping$status, "confirmed")) return(current)
+  current <- .carga_review_payload(sid, base_nombre = scope, con_propias = FALSE)
+  if (identical(current$choice_mapping$status, "confirmed")) {
+    return(.carga_review_payload(sid, base_nombre = scope))
+  }
   maps <- current$choice_mapping$maps %||% list()
-  if (!length(maps)) return(current)
+  if (!length(maps)) return(.carga_review_payload(sid, base_nombre = scope))
 
   confirmed_at <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   mapping <- list(
@@ -455,9 +475,6 @@
       isTRUE(review$choice_mapping$pending)) {
     blockers <- c(blockers, "choice_mapping_pending")
   }
-  if (as.integer(review$reconciliation$n_pendientes %||% 0L) > 0L) {
-    blockers <- c(blockers, "extras_pending")
-  }
   unique(blockers)
 }
 
@@ -466,7 +483,7 @@
   primarias <- .carga_review_primary_base_names(s)
   items <- lapply(primarias, function(base_nombre) {
     review <- tryCatch(
-      .carga_review_payload(sid, base_nombre = base_nombre),
+      .carga_review_payload(sid, base_nombre = base_nombre, con_propias = FALSE),
       error = function(e) NULL
     )
     blockers <- if (is.null(review)) "pair_unavailable" else .carga_review_blockers(review)

@@ -130,12 +130,14 @@
   gap: var(--pulso-space-2) var(--pulso-space-3);
 }
 
+/* Las colas parten en dos filas cuando no caben (C4). Antes desplazaban en
+ * horizontal sin barra visible, con el borde desvanecido: a 1024 "No cuentan"
+ * salía cortado y "Anulados" quedaba fuera, sólo alcanzable con la rueda
+ * horizontal o el tabulador. */
 .mon-ban-segmentado {
   display: inline-flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: 2px;
   border: 1px solid var(--pulso-border);
   border-radius: 10px;
@@ -161,32 +163,6 @@
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.mon-ban-segmentado::-webkit-scrollbar {
-  display: none;
-}
-
-/* Quedan chips a la derecha (C4): el borde derecho se desvanece en 28 px mientras haya
- * contenido por ver y se apaga al llegar al final. Lo lleva la línea de tiempo del scroll
- * horizontal, sin JS: sin desborde la línea está inactiva y no hay máscara. */
-@property --mon-ban-fin {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@keyframes mon-ban-quedan-chips {
-  from { --mon-ban-fin: 28px; }
-  to { --mon-ban-fin: 0px; }
-}
-
-@supports (animation-timeline: scroll()) {
-  .mon-ban-segmentado {
-    mask-image: linear-gradient(to right, black calc(100% - var(--mon-ban-fin)), transparent);
-    animation: mon-ban-quedan-chips linear both;
-    animation-timeline: scroll(self inline);
-  }
-}
-
 .mon-ban-segmentado button:not(.is-active):hover {
   color: var(--pulso-text);
 }
@@ -208,12 +184,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* El conteo del filtro tiene su propia línea, reservada aunque esté vacía
- * (M7, 16/11): aparecía al filtrar y empujaba la tabla unos 20 px. */
+/* El conteo del filtro reserva su sitio aunque esté vacío (M7, 16/11): al
+ * filtrar ya no empuja la tabla. Va al cabo de la fila del rótulo, que tiene
+ * sitio de sobra, con base fija para que el corte de línea no dependa del
+ * texto; en su propia línea dejaba 40 px en blanco sobre la tabla cuando no
+ * había filtro, y al cabo del segmentado no cabía a 1440. */
 .mon-ban-conteo {
-  flex: 1 0 100%;
+  order: 1;
+  flex: 1 1 14rem;
   min-height: 1lh;
   line-height: 1.4;
+  text-align: right;
+}
+
+.mon-ban-cabecera > .mon-ban-segmentado {
+  order: 2;
 }
 
 /* El marco es el que desplaza: encaja por fila con un margen igual al alto de

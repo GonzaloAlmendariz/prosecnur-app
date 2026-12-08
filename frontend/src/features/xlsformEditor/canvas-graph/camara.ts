@@ -34,3 +34,27 @@ export function accionRueda(e: Pick<WheelEvent, "ctrlKey" | "metaKey" | "deltaMo
   const paso = Math.max(-PASO_MAXIMO_RUEDA, Math.min(PASO_MAXIMO_RUEDA, -pixeles * (conTecla ? 0.005 : 0.0015)));
   return { tipo: "zoom", factor: 1 + paso };
 }
+
+/** Zoom con el que una tarjeta se sigue leyendo. Al abrir, el mapa no baja de aquí (hallazgo 5, 2026-12-08: el
+ *  100 % mostraba dos tarjetas y media; "Ajustar" bajaba al 20 %, ilegible). */
+export const ZOOM_LEGIBLE = 0.6;
+
+export type CajaMapa = { x: number; y: number; ancho: number; alto: number };
+
+/**
+ * Cámara al abrir el Mapa: el mapa entero si entra sin bajar de `ZOOM_LEGIBLE` (y sin pasar del 100 %); si no, ese
+ * zoom mínimo legible con el comienzo del mapa (sus primeras secciones) a la izquierda. En el eje que entra, centrado.
+ * `margenSuperior` deja libre la barra flotante Mapa/Lista.
+ */
+export function encuadreInicial(caja: CajaMapa, vista: { ancho: number; alto: number }, margen = 32, margenSuperior = 72): Camara {
+  if (caja.ancho <= 0 || caja.alto <= 0 || vista.ancho <= 0 || vista.alto <= 0) return { zoom: 1, pan: { x: 0, y: 0 } };
+  const libreX = vista.ancho - 2 * margen;
+  const libreY = vista.alto - margen - margenSuperior;
+  const ajuste = Math.min(libreX / caja.ancho, libreY / caja.alto);
+  const zoom = Math.max(ZOOM_LEGIBLE, Math.min(1, ajuste));
+  const anchoZ = caja.ancho * zoom;
+  const altoZ = caja.alto * zoom;
+  const x = anchoZ <= libreX ? margen + (libreX - anchoZ) / 2 - caja.x * zoom : margen - caja.x * zoom;
+  const y = altoZ <= libreY ? margenSuperior + (libreY - altoZ) / 2 - caja.y * zoom : margenSuperior - caja.y * zoom;
+  return { zoom, pan: { x, y } };
+}

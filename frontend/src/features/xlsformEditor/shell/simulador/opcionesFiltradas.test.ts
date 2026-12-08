@@ -14,7 +14,7 @@ const wb: XlsformEditorWorkbook = {
       ["rank vias", "acude_orden", "Ordena las que marcaste", "selected(${acude}, name)", ""],
       ["select_one dep", "dep", "Departamento", "", ""],
       ["select_one prov", "prov", "Provincia", "dep = ${dep}", ""],
-      ["select_one prov", "rara", "Con una función", "starts-with(name, ${dep})", ""],
+      ["select_one prov", "rara", "Con una función", "contains(name, ${dep})", ""],
       ["select_one dep", "libre", "Sin filtro", "", ""],
     ],
   },

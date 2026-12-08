@@ -32,6 +32,8 @@ import {
 } from "../../territorialDuration";
 import { TerritorialOperationalAdjustmentsWorkspace } from "./TerritorialOperationalAdjustmentsWorkspace";
 import { copiarTexto } from "../../../../lib/portapapeles";
+import { horaDeCaso } from "./recorrido/modeloRecorrido";
+import { nombreDeDistrito, rotuloDeAplicador } from "./rotulos";
 
 type TerritorialValidationTab = "geolocalizacion" | "duracion";
 type TerritorialReviewTypeFilter = "all" | "record" | "gps" | "duration" | "ump" | "subsanacion";
@@ -174,9 +176,11 @@ function TerritorialReviewCasesWorkbenchImpl({
         {!showingOperationalAdjustments ? (
           <section className="mon-territorial-review-hero" aria-label="Resumen de registros consultables">
             <div>
-              <span>Después de Validación, {territorialPhaseLabel(reports.active_route_phase)}</span>
+              {/* Sin el párrafo que describía la tabla de abajo ni el antetítulo con el
+                  nombre de la etapa del motor ("Después de Validación"): la fase y el
+                  conteo bastan. */}
+              <span>Fase {territorialPhaseLabel(reports.active_route_phase)}</span>
               <strong>{formatMetric(summary.total)} registros del corte</strong>
-              <p>Una fila por respuesta, con identidad operativa, clasificación final de tiempo/GPS y acceso directo a las validaciones. Las alertas agregadas de UMP quedan visibles como filtro de cruce responsable.</p>
             </div>
             <div className="mon-territorial-review-metrics">
               <TerritorialReviewMetric icon={FileCheck2} label="Sin observación" value={summary.clean} tone="ready" />
@@ -215,11 +219,11 @@ function TerritorialReviewCasesWorkbenchImpl({
                   // enumeración completa se lee ahora en el nombre accesible, que no
                   // se recorta, y el campo dice lo justo.
                   aria-label="Buscar por UUID, UMP, distrito, manzana o encuestador"
-                  placeholder="Buscar UUID, UMP o encuestador…"
+                  placeholder="Buscar UUID, UMP o encuestador"
                 />
               </label>
-              <TerritorialReviewSelect label="Distrito" value={filters.district} options={options.districts} onChange={(district) => patchFilters({ district })} />
-              <TerritorialReviewSelect label="Responsable" value={filters.responsible} options={options.responsibles} onChange={(responsible) => patchFilters({ responsible })} />
+              <TerritorialReviewSelect label="Distrito" value={filters.district} options={options.districts} formatOption={(district) => (district ? nombreDeDistrito(district) : "Todos")} onChange={(district) => patchFilters({ district })} />
+              <TerritorialReviewSelect label="Responsable" value={filters.responsible} options={options.responsibles} formatOption={(responsible) => (responsible ? rotuloDeAplicador(responsible) : "Todos")} onChange={(responsible) => patchFilters({ responsible })} />
               <TerritorialReviewSelect label="UMP" value={filters.ump} options={options.umps} onChange={(ump) => patchFilters({ ump })} />
               <TerritorialReviewSelect
                 label="Estado"
@@ -272,18 +276,19 @@ function TerritorialReviewCasesWorkbenchImpl({
                           const durationBand = territorialDurationBand(row, durationConfig);
                           const gpsBand = territorialDistanceBand(row);
                           const hour = normalizeTerritorialHourLabel(row.hourValue);
-                          const hourLabel = hour && !isTerritorialMidnightLabel(hour) ? hour : "sin hora";
+                          // En 24 horas, como la Bandeja principal y la ficha del caso ("21:09", no "9:09pm").
+                          const hourLabel = hour && !isTerritorialMidnightLabel(hour) ? horaDeCaso(hour) || hour : "sin hora";
                           const durationLabel = durationBand.hasDuration ? formatDurationLabel(row.durationSeconds) : "No registrada";
                           const durationClass = durationBand.hasDuration ? durationBand.className : "is-duration-none";
                           const durationStatusLabel = durationBand.hasDuration ? durationBand.label : "No registrada";
                           return (
                             <tr key={row.id} data-response-id={row.responseId || undefined} className={`is-master-record is-${row.state}`}>
                               <td><strong>{row.dateValue ? formatInternalQueryDateAxisLabel(row.dateValue) : "S/D"}</strong><small>{row.rowIndex ? `fila ${formatMetric(row.rowIndex)}` : "respuesta"}</small></td>
-                              <td><strong>{hourLabel}</strong><small>hora reportada</small></td>
-                              <td><strong>{/^ump\b/i.test(row.ump) || row.ump === "S/D" ? row.ump : `UMP ${row.ump}`}</strong><small>{row.rawUmp ? `declarada ${row.rawUmp}` : "UMP del corte"}</small></td>
+                              <td><strong>{hourLabel}</strong></td>
+                              <td><strong>{/^ump\b/i.test(row.ump) || row.ump === "S/D" ? row.ump : `UMP ${row.ump}`}</strong>{row.rawUmp ? <small>declarada {row.rawUmp}</small> : null}</td>
                               <td><strong>{row.manzana}</strong><small>{row.manzanaHint}</small></td>
-                              <td><strong>{row.district}</strong><small>{row.districtHint}</small></td>
-                              <td><strong>{row.responsible}</strong><small>{row.responsibleHint}</small></td>
+                              <td><strong>{nombreDeDistrito(row.district)}</strong><small>{row.districtHint}</small></td>
+                              <td><strong>{rotuloDeAplicador(row.responsible)}</strong>{row.responsibleHint && !rotuloDeAplicador(row.responsible).startsWith(row.responsibleHint.replace(/^Código /, "")) ? <small>{row.responsibleHint}</small> : null}</td>
                               <td><span className="mon-territorial-review-demo is-sex">{territorialReviewSexLabel(row.sex)}</span></td>
                               <td><span className="mon-territorial-review-demo is-age">{row.age == null ? "S/D" : formatMetric(row.age)}</span></td>
                               <td><span className={`mon-territorial-review-observed is-duration ${durationClass}`}>{durationLabel}</span></td>

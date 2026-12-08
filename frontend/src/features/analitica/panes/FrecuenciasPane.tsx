@@ -156,7 +156,7 @@ export function FrecuenciasPane({ encabezado = encabezadoDelCatalogo("frecuencia
           onCambio={setFrec}
         />
       )}
-      archivo={<PanelDeArchivo nombre="Frecuencias" run={run} bloqueo={bloqueo} idDelMotivo={idDelMotivo} etiquetaDeBase={etiquetaDeBase} />}
+      archivo={<PanelDeArchivo nombre="Frecuencias" run={run} bloqueo={bloqueo} idDelMotivo={idDelMotivo} etiquetaDeBase={etiquetaDeBase} generado={sesion?.analitica_frecuencias_ok === true} />}
     />
   );
 }

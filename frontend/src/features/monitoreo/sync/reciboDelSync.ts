@@ -91,10 +91,19 @@ export function reciboDeHojas(resultado: unknown, cuantas: number, recalculo: { 
   return { tono: "exito", mensaje: "Actualizado", detalle: `${leidas}. Recalculado` };
 }
 
-export function reciboDeRecalcular(recalculo: { ok: true } | { ok: false; mensaje: string }): ReciboDelSync {
-  return recalculo.ok
-    ? { tono: "exito", mensaje: "Tablero recalculado", detalle: "Sin traer nada" }
-    : { tono: "error", mensaje: "No se pudo recalcular", detalle: recalculo.mensaje };
+export function reciboDeRecalcular(
+  recalculo: { ok: true } | { ok: false; mensaje: string },
+  motivo: "configuracion" | "fuentes" | "al_dia" = "configuracion",
+): ReciboDelSync {
+  if (!recalculo.ok) return { tono: "error", mensaje: "No se pudo recalcular", detalle: recalculo.mensaje };
+  if (motivo === "fuentes") {
+    return {
+      tono: "aviso",
+      mensaje: "Faltan leer las fuentes",
+      detalle: "Una fuente se agregó o cambió desde la última lectura: usa \"Traer lo nuevo\" para incluir sus respuestas.",
+    };
+  }
+  return { tono: "exito", mensaje: "Tablero recalculado", detalle: "Sin traer nada" };
 }
 
 export function reciboDeFallo(mensaje: string): ReciboDelSync {

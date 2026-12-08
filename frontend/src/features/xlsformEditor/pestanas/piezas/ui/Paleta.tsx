@@ -9,6 +9,7 @@ import { Ayuda, CLASE_VENTANA_AYUDA, ubicarAyuda } from "./Ayuda";
 import { TipoIcono } from "./Desplegable";
 import { sinTildes, tonoTipo } from "./opciones";
 import { Forma } from "./Pieza";
+import { esMetadato, typeLabelAutomatico } from "./paletaAutomaticos";
 
 const VISIBLES = 6;
 
@@ -40,11 +41,16 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
   const grupos = modelo.gruposDePaleta(ctx)
     .map((g) => ({ ...g, piezas: g.piezas.filter((k) => modelo.PIEZAS[k] && coincide(q, sinTildes(`${nombreDe(k)} ${modelo.PIEZAS[k].sinonimos}`))) }))
     .filter((g) => g.piezas.length > 0);
-  const preguntas = ctx.preguntas.filter((pr) => pr.nombre !== ctx.actual.nombre);
+  // Inicio, fin, dispositivo y usuario los registra el teléfono: van al final, en su grupo, con su nombre y no con el
+  // código (hallazgo 27, 2026-12-08: abrían la lista con start, end, deviceid y username).
+  const otras = ctx.preguntas.filter((pr) => pr.nombre !== ctx.actual.nombre);
+  const preguntas = otras.filter((pr) => !esMetadato(pr.tipo));
+  const automaticos = otras.filter((pr) => esMetadato(pr.tipo));
   const pregFiltradas = preguntas.filter((pr) => coincide(q, sinTildes(`${pr.enunciado} ${pr.nombre}`)));
+  const autoFiltrados = automaticos.filter((pr) => coincide(q, sinTildes(`${pr.enunciado} ${pr.nombre} ${typeLabelAutomatico(pr.tipo)} automatico`)));
   const verTodas = !!q || p.verPreguntas;
   const pregVisibles = verTodas ? pregFiltradas : pregFiltradas.slice(0, VISIBLES);
-  const total = grupos.reduce((a, g) => a + g.piezas.length, 0) + pregFiltradas.length;
+  const total = grupos.reduce((a, g) => a + g.piezas.length, 0) + pregFiltradas.length + autoFiltrados.length;
   // Si la búsqueda deja fuera la ficha cuya ayuda está abierta, la ayuda se cierra: no queda abierta sin ventana ni
   // vuelve a abrirse sola cuando la ficha reaparece.
   const ayudaVisible = !p.ayuda || grupos.some((g) => g.piezas.includes(p.ayuda as ClavePieza));
@@ -84,13 +90,16 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
     );
   };
 
-  const filaPregunta = (pr: PreguntaArmador) => (
-    <button key={pr.nombre} type="button" draggable className="preg-fila ficha-preg muestra-envio" style={{ "--t": tonoTipo(pr.tipo) } as CSSProperties}
-      data-pieza={`preg:${pr.nombre}`} title={`${pr.enunciado} (${pr.nombre})`} aria-label={`Pregunta: ${pr.enunciado || pr.nombre}`}
-      onClick={() => p.onPregunta(pr.nombre)}>
-      <TipoIcono tipo={pr.tipo} /><span>{pr.enunciado || pr.nombre}</span>
-    </button>
-  );
+  const filaPregunta = (pr: PreguntaArmador) => {
+    const rotulo = pr.enunciado || (esMetadato(pr.tipo) ? typeLabelAutomatico(pr.tipo) : pr.nombre);
+    return (
+      <button key={pr.nombre} type="button" draggable className="preg-fila ficha-preg muestra-envio" style={{ "--t": tonoTipo(pr.tipo) } as CSSProperties}
+        data-pieza={`preg:${pr.nombre}`} title={`${rotulo} (${pr.nombre})`} aria-label={`Pregunta: ${rotulo}`}
+        onClick={() => p.onPregunta(pr.nombre)}>
+        <TipoIcono tipo={pr.tipo} /><span>{rotulo}</span>
+      </button>
+    );
+  };
 
   return (
     <aside ref={ref} className={`paleta vidrio${p.papelera ? " papelera" : ""}`} aria-label="Bloques" data-paleta=""
@@ -116,6 +125,12 @@ export const Paleta = forwardRef<HTMLElement, Props>(function Paleta(p, ref) {
             {!q && preguntas.length > VISIBLES && (
               <button type="button" className="ver-mas" onClick={p.onVerPreguntas}>{p.verPreguntas ? "Ver menos" : `Ver las ${preguntas.length}`}</button>
             )}
+          </section>
+        )}
+        {autoFiltrados.length > 0 && (
+          <section className="c-pregunta" data-seccion="automaticos" aria-labelledby={`${base}-g-automaticos`} data-qa-geometry-member="">
+            <h3 id={`${base}-g-automaticos`}>Datos automáticos</h3>
+            <div className="piezas piezas--preg" data-qa-geometry-group="xlsform/armador-paleta/automaticos" data-qa-geometry-contract="intrinsic">{autoFiltrados.map(filaPregunta)}</div>
           </section>
         )}
         {q && total === 0 && <p className="sin-resultados">Ningún bloque coincide con la búsqueda.</p>}

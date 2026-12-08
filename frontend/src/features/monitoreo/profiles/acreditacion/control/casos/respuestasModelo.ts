@@ -35,6 +35,14 @@ function texto(valor: unknown) {
   return String(valor ?? "").trim();
 }
 
+/**
+ * El rótulo de la fuente llega del motor con puntos medios entre la plataforma, el público y el canal.
+ * En pantalla se separa con coma: el punto medio no se usa como separador.
+ */
+export function rotuloDeEncuesta(valor: unknown): string {
+  return texto(valor).split(/\s*[\u00B7\u2022]\s*/).filter(Boolean).join(", ");
+}
+
 function cuentaEnAvance(caso: MonitoreoInternalQueryCase) {
   const declarado = caso.counts_in_advance;
   if (typeof declarado === "boolean") return declarado;
@@ -51,7 +59,7 @@ export function respuestasDe(casos: readonly MonitoreoInternalQueryCase[]): Resp
       recibida: texto(caso.response_datetime || caso.date).slice(0, 10),
       publico: texto(caso.actor) || "Sin público",
       canal: texto(caso.channel) || "Sin canal",
-      encuesta: texto(caso.source_label),
+      encuesta: rotuloDeEncuesta(caso.source_label),
       estado: internalCaseResponseStateLabel(internalCaseResponseStateValue(caso)),
       cruce: comoCruzo(caso),
       cuenta: cuentaEnAvance(caso),

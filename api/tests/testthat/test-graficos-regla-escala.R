@@ -55,14 +55,38 @@ test_that("la batería cuenta por firma, una variable y su _recod una sola vez",
   expect_identical(.regla_escala_baterias(inst)[[.equiv_firma_escala(inst, "gedad")]], 1L)
 })
 
-test_that("una lista declarada ordinal entra sin batería; una declarada nominal sale aunque forme batería", {
+test_that("una lista declarada ordinal que valora entra sin batería; una declarada nominal sale aunque forme batería", {
   inst <- .re_inst()
-  inst$listas_ordinales_declaradas <- "l_grado"
+  inst$survey <- rbind(inst$survey, data.frame(name = "u1", type = "select_one l_util", label = "Utilidad del sílabo",
+                                               stringsAsFactors = FALSE))
+  inst$choices <- rbind(inst$choices, .re_ch("l_util", as.character(1:4), c("Nada útil", "Poco útil", "Útil", "Muy útil")))
+  inst$listas_ordinales_declaradas <- c("l_grado", "l_util")
   inst$listas_nominales <- "l_acuerdo"
   vs <- .regla_preguntas_de_base("docentes", character(0), .re_fuentes(inst))
-  expect_true("p4" %in% vs)
+  expect_true("u1" %in% vs)
   expect_false(any(paste0("b", 1:4) %in% vs))
   expect_false("gedad" %in% vs)
+})
+
+test_that("una lista ordinal que no valora nada no es de escala aunque el estudio la declare ordinal", {
+  # Decisión de Gonzalo (08-12): "Nivel curricular" (Quinto a Décimo ciclo) tiene orden y no mide acuerdo.
+  inst <- .re_inst()
+  inst$survey <- rbind(inst$survey, data.frame(name = "ciclo", type = "select_one l_ciclo", label = "Nivel curricular",
+                                               stringsAsFactors = FALSE))
+  inst$choices <- rbind(inst$choices, .re_ch("l_ciclo", as.character(5:10),
+                                             paste(c("Quinto", "Sexto", "Séptimo", "Octavo", "Noveno", "Décimo"), "ciclo")))
+  inst$listas_ordinales_declaradas <- c("l_grado", "l_ciclo")
+  vs <- .regla_preguntas_de_base("docentes", character(0), .re_fuentes(inst))
+  expect_false(any(c("ciclo", "p4") %in% vs))
+  expect_false(.regla_escala_por_lista(inst, "ciclo"))
+  expect_false(.regla_escala_lista_valora(inst, "l_grado"))
+  expect_true(.regla_escala_lista_valora(inst, "l_sat_a"))
+  # Una frecuencia y una escala numérica con extremos rotulados sí valoran.
+  inst$choices <- rbind(inst$choices,
+                        .re_ch("l_fr", as.character(1:5), c("Nunca", "Pocas veces", "A veces", "Casi siempre", "Siempre")),
+                        .re_ch("l_num", as.character(1:5), c("1 Muy insatisfecho", "2", "3", "4", "5 Muy satisfecho")))
+  expect_true(.regla_escala_lista_valora(inst, "l_fr"))
+  expect_true(.regla_escala_lista_valora(inst, "l_num"))
 })
 
 test_that("el mismo criterio rige en el panorama, las fortalezas, la regla y el emparejado", {

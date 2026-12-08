@@ -548,7 +548,7 @@
 }
 
 /* E20 editor-conjoint (2026-11-06): ningún <details> del editor muestra el triángulo nativo. Pedido de Gonzalo: «No me
-   gusta la idea de siempre tener un triángulo que expanda las cosas»; y, para los que alargarían la vista, «Quita sólo
+   gusta la idea de siempre tener un triángulo que expanda las cosas»; y, para los que alargarían la vista, «Quita solo
    el triángulo». El rótulo queda como enlace con verbo. :where() deja la especificidad en cero para que el estilo
    propio de cada resumen siga mandando. */
 :where(.pulso-xlsform-frame) summary { list-style: none; }

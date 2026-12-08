@@ -13,8 +13,8 @@ export const GUIONES: Record<TipoExperimento, Guion> = {
     titulo: "Elección por pares",
     pasos: [
       { titulo: "Atributos y niveles", texto: "Cada opción se describe con atributos, como el precio o el tamaño, y cada atributo toma un nivel, como S/ 20 o S/ 30.", termino: "atributos" },
-      { titulo: "Perfiles sorteados", texto: "En cada par, el nivel de cada atributo se sortea. Cada combinación de niveles es un perfil.", termino: "perfil" },
-      { titulo: "Elección", texto: "El encuestado elige uno de los dos perfiles. Responde varios pares, cada uno con otro sorteo." },
+      { titulo: "Perfiles al azar", texto: "En cada par, el nivel de cada atributo se elige al azar. Cada combinación de niveles es un perfil.", termino: "perfil" },
+      { titulo: "Elección", texto: "El encuestado elige uno de los dos perfiles. Responde varios pares, cada uno con otra selección aleatoria." },
       { titulo: "Elecciones por nivel", texto: "Con todas las elecciones se cuenta cuántas veces gana un perfil según su nivel: 64 % con S/ 20 y 36 % con S/ 30." },
       { titulo: "Estimación", texto: "Los demás atributos se reparten al azar entre los dos precios, así que la diferencia, 28 puntos, es el efecto del precio." },
     ],
@@ -23,7 +23,7 @@ export const GUIONES: Record<TipoExperimento, Guion> = {
     titulo: "Viñetas",
     pasos: [
       { titulo: "Un caso descrito", texto: "Una viñeta es un caso corto, por ejemplo una persona que pide un préstamo para su negocio.", termino: "viñeta" },
-      { titulo: "Datos sorteados", texto: "Algunos datos del caso cambian al azar entre encuestados: aquí, si quien pide es mujer u hombre." },
+      { titulo: "Datos al azar", texto: "Algunos datos del caso cambian al azar entre encuestados: aquí, si quien pide es mujer u hombre." },
       { titulo: "Calificación", texto: "Cada encuestado califica el caso que le tocó, de 1 a 10." },
       { titulo: "Promedio por nivel", texto: "Se promedia la calificación según el dato que tocó: 6.8 cuando pide una mujer y 6.1 cuando pide un hombre." },
       { titulo: "Estimación", texto: "El resto del caso es igual para todos, así que la diferencia, 0.7 puntos, es el efecto del sexo de quien pide." },
@@ -40,7 +40,7 @@ export const GUIONES: Record<TipoExperimento, Guion> = {
     ],
   },
   lista: {
-    titulo: "Lista",
+    titulo: "Experimento de lista",
     pasos: [
       { titulo: "Asignación al azar", texto: "Cada encuestado cae al azar en uno de dos grupos: control o tratamiento." },
       { titulo: "Una lista por grupo", texto: "Control ve cuatro afirmaciones. Tratamiento ve las mismas cuatro y una quinta, \"Ofrecí dinero a un funcionario\": la afirmación sensible, la conducta que se quiere medir.", termino: "afirmación sensible" },
@@ -63,10 +63,10 @@ export const GUIONES: Record<TipoExperimento, Guion> = {
     titulo: "Orden al azar",
     pasos: [
       { titulo: "Un bloque de preguntas", texto: "Tres preguntas que suelen ir juntas. Si siempre van en el mismo orden, la primera puede influir en las demás." },
-      { titulo: "Orden sorteado", texto: "Cada encuestado recibe las preguntas en un orden al azar. Las preguntas son las mismas." },
+      { titulo: "Orden al azar", texto: "Cada encuestado recibe las preguntas en un orden al azar. Las preguntas son las mismas." },
       { titulo: "Respuesta", texto: "Cada uno responde en el orden que le tocó." },
       { titulo: "Resultado por posición", texto: "Se compara una pregunta según dónde salió: 62 % de acuerdo cuando va primera y 54 % cuando va después." },
-      { titulo: "Estimación", texto: "La diferencia, 8 puntos, es el efecto del orden. Aunque no se analice, el sorteo reparte ese efecto entre todos." },
+      { titulo: "Estimación", texto: "La diferencia, 8 puntos, es el efecto del orden. Aunque no se analice, la selección aleatoria reparte ese efecto entre todos." },
     ],
   },
   tratamiento: {

@@ -1,6 +1,6 @@
 // Reglas de una pregunta, nota, cálculo o sección en la ficha (C15, I7, S8). Cada regla es una fila del mismo orden
 // que el riel (obligatoria, condición, restricción, cálculo, filtro) con la misma forma por marca. TODO lo que dice
-// sobre una regla sale del motor (leerRegla); aquí sólo se decide qué fila mostrar y a qué pestaña lleva.
+// sobre una regla sale del motor (leerRegla); aquí solo se decide qué fila mostrar y a qué pestaña lleva.
 
 import { useEffect, useState, type ReactNode } from "react";
 import { INFO_MARCA, marcasNodo, type MarcasNodo } from "../../kit";
@@ -26,7 +26,7 @@ export type ReglasFichaProps = {
   requiredRaw?: string;
   filas: readonly FilaVisible[];
   onObligatoria?: (si: boolean) => void;
-  /** Escribe la columna `required` (siempre, nunca o una condición): abre «Obligatoria sólo si…» (E19-1). */
+  /** Escribe la columna `required` (siempre, nunca o una condición): abre «Obligatoria solo si…» (E19-1). */
   onRequired?: (raw: string) => void;
   /** Escribe la condición propia (`relevant`) con el armador de condiciones, sin ir al Mapa de lógica (2026-12-02). */
   onRelevant?: (raw: string) => void;
@@ -35,6 +35,15 @@ export type ReglasFichaProps = {
   onIr: (pestana: EditorFormulariosPestanaId, foco: string | null) => void;
   onSeleccionarFila: (rowIndex: number) => void;
 };
+
+/**
+ * El vacío del armador de condiciones. Con una condición heredada a la vista, "aparece siempre" la contradecía
+ * (2026-12-08): sin condición propia aparece cuando aparece su sección.
+ */
+export function vacioDeCondicion(esSeccion: boolean, heredada: boolean): string {
+  if (heredada) return esSeccion ? "Sin condición propia: aparece cuando aparece la sección que la contiene." : "Sin condición propia: aparece cuando aparece su sección.";
+  return esSeccion ? "Sin condición: la sección aparece siempre." : "Sin condición: aparece siempre.";
+}
 
 const plano = (l: LecturaRegla) => (l.tecnica ? `${l.raw}` : textoDePiezas(l.piezas));
 
@@ -74,7 +83,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
     if (k === "oblig") {
       const on = m.oblig !== null;
       const lect = m.oblig && !m.oblig.siempre ? leer("required", m.oblig.raw) : null;
-      const resumen = lect ? <Lectura lectura={lect} corta /> : on ? "La encuesta no se puede finalizar sin esta respuesta." : "Se puede dejar en blanco.";
+      const resumen = lect ? <Lectura lectura={lect} corta /> : on ? "No se puede finalizar sin esta respuesta." : "Se puede dejar en blanco.";
       out.push(
         <FilaRegla
           key={k}
@@ -83,8 +92,9 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
           nombre="Obligatoria"
           estado={on ? "on" : "off"}
           resumen={resumen}
-          resumenPlano={lect ? plano(lect) : undefined}
+          resumenPlano={lect ? plano(lect) : typeof resumen === "string" ? resumen : undefined}
           abierta={onRequired || onMensajeObligatoria ? abierta === k : undefined}
+          rotuloDetalle={onRequired ? "Condición y mensaje" : "Mensaje"}
           onAlternar={onRequired || onMensajeObligatoria ? () => alternar(k) : undefined}
           control={
             <button
@@ -93,7 +103,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
               className="xfh-switch"
               aria-checked={lect ? "mixed" : on}
               aria-label="Obligatoria"
-              title={lect ? "Hoy es obligatoria sólo en algunos casos. Al tocar pasa a obligatoria siempre." : undefined}
+              title={lect ? "Hoy es obligatoria solo en algunos casos. Al tocar pasa a obligatoria siempre." : undefined}
               onClick={() => onObligatoria?.(lect ? true : !on)}
             >
               <span className="xfh-switch__pista" aria-hidden="true" />
@@ -154,7 +164,7 @@ export function ReglasFicha({ node, structure, scope, requiredRaw, filas, onObli
                 targetNoun={esSec ? "esta sección" : "esta pregunta"}
                 techTerm="relevant"
                 chrome="bare"
-                vacio={esSec ? "Sin condición: la sección aparece siempre." : "Sin condición: aparece siempre."}
+                vacio={vacioDeCondicion(esSec, heredadas.length > 0)}
                 onChange={onRelevant}
               />
               </div>
