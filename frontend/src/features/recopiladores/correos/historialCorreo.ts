@@ -138,6 +138,11 @@ export function atajoDeHistorial(event: EventoDeAtajo): "deshacer" | "rehacer" |
   return null;
 }
 
+/** Ctrl+S o Cmd+S, sin Shift ni Alt (Shift es "Guardar como"). */
+export function esAtajoDeGuardar(event: EventoDeAtajo): boolean {
+  return (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "s";
+}
+
 /** ¿El atajo global debe ceder? En un input o textarea manda su propio deshacer. */
 export function esCampoNativo(target: EventTarget | null): boolean {
   if (!target || typeof target !== "object") return false;

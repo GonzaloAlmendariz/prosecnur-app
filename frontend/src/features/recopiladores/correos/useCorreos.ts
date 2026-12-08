@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   MailApiError,
@@ -19,6 +19,7 @@ import {
   type MailTemplate,
 } from "../../../api/materialMail";
 import { errorLegible, type ErrorLegible } from "../../../components/entregables/generacionModelo";
+import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { camposNoDeclarados } from "./camposDeclarados";
 import { conDestinatarios, conPlantillaGuardada } from "./modeloCampanas";
 import { huellaDeEdicion } from "./modeloCorreo";
@@ -26,6 +27,20 @@ import { enviosParaGuardar, huellaDeEnvios, rotuloDeEnvio } from "./modeloEnvios
 import { NOTA_DEL_PROYECTO, envioElegido, hayCambios, hayQueGuardar, useCorreosStore, type EstadoCorreos } from "./store";
 
 const GUARDADA_INVALIDA = "E_COLLECTION_MAIL_TEMPLATE_STORED_INVALID";
+
+/** Espera sin cambios antes del guardado automático: la misma que el editor de PPT (`useGraficosAutosave`). */
+export const ESPERA_AUTOGUARDADO_MS = 2000;
+
+/** ¿El aviso es de un guardado anterior (su error o su nota)? El guardado automático solo reemplaza esos. */
+function esAvisoDeGuardado(aviso: EstadoCorreos["aviso"]): boolean {
+  if (!aviso) return false;
+  return aviso.texto === NOTA_DEL_PROYECTO || (aviso.tono === "error" && /guardar|guardó/.test(aviso.texto));
+}
+
+/** Lo que identifica un borrador para el guardado automático: si falló, no se reintenta hasta que cambie. */
+export function claveDeBorrador(st: Pick<EstadoCorreos, "campana" | "borrador" | "envios">): string {
+  return `${st.campana ?? ""}|${huellaDeEdicion(st.borrador)}|${huellaDeEnvios(st.envios)}`;
+}
 
 /** Exportar exige la revisión que la vista leyó; sin ella no se sabe qué se exporta. */
 export const AVISO_SIN_REVISION = "No se sabe qué versión del correo está guardada. Vuelve a cargar el correo antes de exportar.";
@@ -158,6 +173,13 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
   const turnoVista = useRef(0);
   const turnoRevision = useRef(0);
   const vivo = useRef(true);
+  const enVuelo = useRef<Promise<boolean> | null>(null);
+  // El borrador cuyo guardado automático falló (bloques o envíos por corregir): no se reintenta solo.
+  const [falloAutomatico, setFalloAutomatico] = useState<string | null>(null);
+  const clave = useCorreosStore(claveDeBorrador);
+  const conCambios = useCorreosStore(hayCambios);
+  const ocupado = useCorreosStore((st) => st.ocupado);
+  const conRevision = useCorreosStore((st) => st.stateRevision !== null);
 
   useEffect(() => {
     vivo.current = true;
@@ -252,14 +274,31 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     return () => window.clearTimeout(timer);
   }, [campana, carga, huella, huellaDelEnvio, plataforma, destinatariosHuella, refresco, revisar, s]);
 
-  /** Guarda el borrador. Devuelve `false` si no se pudo. */
-  const guardar = useCallback(async (): Promise<boolean> => {
+  /**
+   * Guarda el borrador. Devuelve `false` si no se pudo. Un guardado espera al que está en vuelo: dos PUT con la
+   * misma revisión chocarían (409). El automático no llena el aviso con bloques por corregir mientras se escribe:
+   * los marca en la lista y la barra ofrece "Guardar", que sí dice la causa.
+   */
+  const guardar = useCallback(async ({ automatico = false }: { automatico?: boolean } = {}): Promise<boolean> => {
+    while (enVuelo.current) await enVuelo.current.catch(() => false);
+    const operacion = guardarAhora(automatico);
+    enVuelo.current = operacion;
+    try {
+      return await operacion;
+    } finally {
+      if (enVuelo.current === operacion) enVuelo.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s, vigente]);
+
+  async function guardarAhora(automatico: boolean): Promise<boolean> {
     const st = s.getState();
     const id = st.campana;
     if (!id || !st.borrador || st.stateRevision === null) return false;
     if (!hayQueGuardar(st) && !st.builtin) return true;
     st.setOcupado("guardando");
-    st.setAviso(null);
+    // El automático no borra un aviso ajeno al guardado (una imagen rechazada, por ejemplo).
+    if (!automatico || esAvisoDeGuardado(st.aviso)) st.setAviso(null);
     // Plantilla y envíos viajan juntos: una sola subida de revisión (E1k).
     const enviados = st.envios;
     const enviada = st.borrador;
@@ -282,20 +321,22 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
       // F6: el estado lo dice la barra («Guardado»); aquí sólo lo que la barra no
       // dice: un aviso de fechas, o —la primera vez— por qué el proyecto sigue
       // «sin guardar» (el .pulso se guarda aparte).
+      const avisoActual = s.getState().aviso;
       s.getState().setAviso(fechas
         ? { tono: "info", texto: fechas }
         : !payload.noop && primeraVezQueSeGuarda()
           ? { tono: "info", texto: NOTA_DEL_PROYECTO }
+          : automatico && avisoActual && !esAvisoDeGuardado(avisoActual) ? avisoActual
           : null);
       return true;
     } catch (cause) {
       if (!vivo.current) return false;
       if (cause instanceof MailApiError && cause.code === "E_COLLECTION_MAIL_SEND_INVALID") {
         const detalle = cause.problems.map((p) => p.detail).filter(Boolean).join(" ");
-        s.getState().setAviso({ tono: "error", texto: `Hay envíos por corregir antes de guardar.${detalle ? ` ${detalle}` : ""}` });
+        if (!automatico) s.getState().setAviso({ tono: "error", texto: `Hay envíos por corregir antes de guardar.${detalle ? ` ${detalle}` : ""}` });
       } else if (cause instanceof MailApiError && cause.problems.length) {
         s.getState().setProblemas(cause.problems);
-        s.getState().setAviso({ tono: "error", texto: "Hay bloques por corregir antes de guardar: están marcados en la lista." });
+        if (!automatico) s.getState().setAviso({ tono: "error", texto: "Hay bloques por corregir antes de guardar: están marcados en la lista." });
       } else if (cause instanceof MailApiError && cause.code === "E_COLLECTION_STATE_STALE") {
         s.getState().setAviso({ tono: "error", texto: "Otro cambio del módulo se guardó antes. Vuelve a cargar el correo para no pisarlo." });
       } else {
@@ -305,7 +346,26 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
-  }, [s, vigente]);
+  }
+
+  // Guardado automático, como el editor de PPT: tras dos segundos sin cambios. Lo definitivo (el archivo .pulso)
+  // es Ctrl+S o Cmd+S, que guarda el proyecto y antes vacía este guardado pendiente.
+  useEffect(() => {
+    if (!campana || carga !== "lista" || !conCambios || ocupado || !conRevision) return;
+    if (falloAutomatico === clave) return;
+    const timer = window.setTimeout(() => {
+      const intento = claveDeBorrador(s.getState());
+      void guardar({ automatico: true }).then((ok) => {
+        if (vivo.current) setFalloAutomatico(ok ? null : intento);
+      });
+    }, ESPERA_AUTOGUARDADO_MS);
+    return () => window.clearTimeout(timer);
+  }, [campana, carga, clave, conCambios, conRevision, falloAutomatico, guardar, ocupado, s]);
+
+  // Guardar el proyecto (Ctrl+S o Cmd+S, o desde su nombre) no espera los dos segundos: guarda el correo antes.
+  useEffect(() => registerPendingFlush(async () => {
+    if (hayCambios(s.getState())) await guardar();
+  }), [guardar, s]);
 
   /**
    * Exporta el envío que se mira (lo GUARDADO: si hay cambios, se guardan antes) y devuelve el paquete. Si no
@@ -436,7 +496,17 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }, [s]);
 
-  return { cargar, guardar, exportar, htmlParaLaPlataforma, importar, mapear, olvidar, subirImagen };
+  const guardarAMano = useCallback(async () => {
+    const ok = await guardar();
+    if (ok && vivo.current) setFalloAutomatico(null);
+    return ok;
+  }, [guardar]);
+
+  return {
+    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, importar, mapear, olvidar, subirImagen,
+    /** El guardado automático de este borrador falló: la barra ofrece "Guardar" para ver la causa. */
+    autoguardadoFallido: falloAutomatico !== null && falloAutomatico === clave,
+  };
 }
 
 export type AccionesDeCorreos = ReturnType<typeof useCorreos>;
