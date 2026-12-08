@@ -2,6 +2,7 @@
 // pregunta que se lee, con su tipo y su enunciado, y una tabla de vueltas cuando la regla mira una repetición. Una
 // pregunta de opciones se prueba eligiendo la opción por su texto; las demás, escribiendo el valor.
 
+import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { TypeIcon } from "../kit";
 import type { Vuelta } from "./probarVueltas";
 
@@ -53,30 +54,29 @@ export function VueltasPrueba({ titulo, campos, vueltas, desde = 1, onCambio }: 
   desde?: number;
   onCambio: (vuelta: number, nombre: string, valor: string) => void;
 }) {
+  const filas = vueltas.map((v, i) => ({ i, v }));
+  const columnas: PulsoTableColumna<{ i: number; v: Vuelta }>[] = [
+    { id: "vuelta", encabezado: "Vuelta", ancho: 72, tipo: "cifra", celda: (f) => desde + f.i },
+    ...campos.map((c): PulsoTableColumna<{ i: number; v: Vuelta }> => ({
+      id: c.nombre,
+      encabezado: c.etiqueta || c.nombre,
+      ancho: FECHA_HORA.has(c.base) ? 220 : 180,
+      celda: (f) => (
+        <Valor p={c} valor={f.v[c.nombre] ?? ""} onCambio={(x) => onCambio(f.i, c.nombre, x)} nombreAccesible={`${c.etiqueta || c.nombre} en la vuelta ${desde + f.i}`} />
+      ),
+    })),
+  ];
   return (
     <div className="xfp-vueltas" data-qa-geometry-group="xlsform/probar-vueltas" data-qa-geometry-contract="intrinsic">
       <span className="xfp-vueltas__titulo">{titulo}</span>
       <div className="xfp-vueltas__tabla">
-        <table className="xfp-prueba">
-          <thead>
-            <tr>
-              <th scope="col">Vuelta</th>
-              {campos.map((c) => <th key={c.nombre} scope="col" title={c.etiqueta || c.nombre}>{c.etiqueta || c.nombre}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {vueltas.map((v, i) => (
-              <tr key={i}>
-                <th scope="row">{desde + i}</th>
-                {campos.map((c) => (
-                  <td key={c.nombre}>
-                    <Valor p={c} valor={v[c.nombre] ?? ""} onCambio={(x) => onCambio(i, c.nombre, x)} nombreAccesible={`${c.etiqueta || c.nombre} en la vuelta ${desde + i}`} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <PulsoTable
+          columnas={columnas}
+          filas={filas}
+          idDeFila={(f) => String(f.i)}
+          ariaLabel={titulo}
+          densidad="compacta"
+        />
       </div>
     </div>
   );
