@@ -8,7 +8,7 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { nombrePublico } from "../gruposPadron/modeloPadron";
 import { FranjaMazo } from "./FranjaMazo";
-import { publicoEnFrase, type IndicadorMazo } from "./modeloMazo";
+import { publicoEnFrase, soloLaBasePrincipal, type IndicadorMazo } from "./modeloMazo";
 
 type Props = Parameters<typeof FranjaMazo>[0] & {
   abierta: boolean;
@@ -21,9 +21,11 @@ export function ResumenFranja({ abierta, onAlternar, ...franja }: Props) {
   return (
     <div className={`pulso-f6-mazo-plegable${abierta ? " is-abierta" : ""}`}>
       <div className="pulso-f6-mazo-resumen">
-        <ul className="pulso-f6-mazo-resumen-publicos" aria-label="Públicos que entran">
-          {franja.publicos.map((b) => <li key={b} className="pulso-f6-mazo-resumen-chip">{nombrePublico(publicoEnFrase(b))}</li>)}
-        </ul>
+        {!soloLaBasePrincipal(franja.publicos) && (
+          <ul className="pulso-f6-mazo-resumen-publicos" aria-label="Públicos que entran">
+            {franja.publicos.map((b) => <li key={b} className="pulso-f6-mazo-resumen-chip">{nombrePublico(publicoEnFrase(b))}</li>)}
+          </ul>
+        )}
         <span className="pulso-f6-mazo-resumen-dato">{indicador ? indicador.etiqueta : "Sin indicador común"}</span>
         <span className="pulso-f6-mazo-resumen-dato">Referencia {formatoConteo(franja.referencia)}%</span>
         <PulsoButton variant="ghost" size="sm" className="pulso-f6-mazo-resumen-ajustar" onClick={onAlternar}

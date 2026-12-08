@@ -645,11 +645,15 @@
   background: var(--pulso-surface-2);
 }
 
+/* El nombre no se parte ("Seccio nes"): toma su ancho y el detalle se reparte el resto. */
 .pulso-plantillas-estructura-nombre {
+  flex: none;
   font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
 }
 
 .pulso-plantillas-estructura-detalle {
+  min-width: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   text-align: right;

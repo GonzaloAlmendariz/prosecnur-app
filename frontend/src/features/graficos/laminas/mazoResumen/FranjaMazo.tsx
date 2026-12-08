@@ -8,7 +8,7 @@ import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { AyudaGlobo } from "../AyudaGlobo";
 import { NumeroAcotado } from "../NumeroAcotado";
 import { ChipsPublicos } from "./ChipsPublicos";
-import type { IndicadorMazo } from "./modeloMazo";
+import { soloLaBasePrincipal, type IndicadorMazo } from "./modeloMazo";
 
 const ARG_REFERENCIA: ArgMetadata = {
   name: "referencia", label: "Referencia (%)", tipo_input: "number", grupo: "valores", min: 0, max: 100, step: 5,
@@ -30,13 +30,14 @@ export function FranjaMazo({ bases, publicos, indicadores, indicador, referencia
   const id = useId();
   return (
     <div className="pulso-f6-mazo-franja" data-qa-geometry-group="graficos/f6-mazo-franja" data-qa-geometry-contract="intrinsic">
-      <fieldset className="pulso-f6-mazo-campo is-publicos" data-qa-geometry-member>
+      {/* Con la sola base principal no hay públicos que elegir ni ordenar (P8). */}
+      {!soloLaBasePrincipal(bases) && <fieldset className="pulso-f6-mazo-campo is-publicos" data-qa-geometry-member>
         <legend className="pulso-f6-mazo-rotulo">
           Públicos
           <AyudaGlobo rotulo="Públicos" detalle="Los que entran y su orden, arrastrando cada uno por su asa: el de las filas del panorama y de la cobertura." />
         </legend>
         <ChipsPublicos bases={bases} publicos={publicos} onPublico={onPublico} onMoverPublico={onMoverPublico} />
-      </fieldset>
+      </fieldset>}
       <div className="pulso-f6-mazo-campo" data-qa-geometry-member>
         <span className="pulso-f6-mazo-rotulo" id={`${id}-indicador`}>
           Indicador

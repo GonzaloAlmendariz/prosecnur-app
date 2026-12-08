@@ -8,6 +8,7 @@
 // En el informe compartido (`consolidated`) la base activa no es la del informe y el preflight bloquea la ref suelta
 // (`unqualified_multisource_reference`, laminas/ordenCategorias.ts): ahí sí falta la base.
 
+import { etiquetaDeBase } from "../carga/pestanas/bases/basesModel";
 import { basesPorNombre } from "./fijarBase";
 import type { RelacionBases } from "./relacionBases";
 
@@ -67,5 +68,16 @@ export function contextoConBaseDeLamina(ctx: ContextoBaseRef, baseLamina: string
 
 /** Rótulo breve de una base para la pastilla: «Base default», «Base datos_crianza». */
 export function rotuloBase(base: string): string {
-  return `Base ${base}`;
+  const nombre = nombreVisibleDeFuente(base);
+  return /^base\b/i.test(nombre) ? nombre : `Base ${nombre}`;
+}
+
+/**
+ * El nombre de una base en una pastilla de Gráficos, el mismo que da Carga sin la ficha (`etiquetaDeBase`): la base
+ * principal de un estudio con varias es "Base principal" y un identificador se parte en palabras. Nunca `default`.
+ */
+export function nombreVisibleDeFuente(base: string | null | undefined): string {
+  const nombre = (base ?? "").trim();
+  if (!nombre) return "";
+  return etiquetaDeBase({ nombre, source_alias: null, source_title: null, repeat_group: null }, { variasBases: true });
 }
