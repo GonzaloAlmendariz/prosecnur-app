@@ -28,9 +28,9 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 export function detalleImportable(s: MailSectionsImportPeek["sections"][number]): string {
   const tipo = s.block.type === "__no_reconocido" ? "" : ROTULO_DE_BLOQUE[s.block.type];
   if (!s.importable) return "No se puede leer en esta versión";
-  if (s.already_here) return [tipo, "ya está en este estudio"].filter(Boolean).join(" · ");
+  if (s.already_here) return [tipo, "ya está en este estudio"].filter(Boolean).join(", ");
   const fotos = s.photos === 0 ? "" : s.photos_missing ? "le falta su foto" : s.photos === 1 ? "con su foto" : `con sus ${s.photos} fotos`;
-  return [tipo, fotos].filter(Boolean).join(" · ");
+  return [tipo, fotos].filter(Boolean).join(", ");
 }
 
 /** Resumen de una importación en una línea: «Se importaron 2 secciones de «X». 1 ya estaba.» */

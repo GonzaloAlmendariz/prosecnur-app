@@ -59,8 +59,8 @@ describe("usar una sección guardada", () => {
   });
 
   it("sugiere un nombre con el tipo y lo que dice, sin corchetes de relleno", () => {
-    expect(nombreSugerido(destacado)).toBe("Destacado · Sorteo de audífonos");
-    expect(nombreSugerido(bloqueNuevo("quote", "q"))).toBe("Cita · Escribe aquí lo que dice, entre una y tres líneas.");
+    expect(nombreSugerido(destacado)).toBe("Destacado: Sorteo de audífonos");
+    expect(nombreSugerido(bloqueNuevo("quote", "q"))).toBe("Cita: Escribe aquí lo que dice, entre una y tres líneas.");
     expect(nombreSugerido({ ...destacado, title: "x".repeat(200) } as MailBlock).length).toBeLessThanOrEqual(80);
   });
 });
@@ -81,7 +81,7 @@ describe("biblioteca y store", () => {
   it("la lista muestra cada sección con su tipo y su ✕; vacía, dice cómo guardar una", () => {
     const html = renderToStaticMarkup(<ListaDeMisSecciones secciones={[guardada]} cargando={false} error={null} onElegir={() => {}} onBorrar={() => {}} />);
     expect(html).toContain('data-guardada="sorteo"');
-    expect(html).toContain("Destacado · 24 oct");
+    expect(html).toContain("Destacado, 24 oct");
     expect(html).toContain("Borrar &quot;Sorteo de audífonos&quot; de Mis secciones");
     const vacia = renderToStaticMarkup(<ListaDeMisSecciones secciones={[]} cargando={false} error={null} onElegir={() => {}} onBorrar={() => {}} />);
     expect(vacia).toContain("Aún no hay.");

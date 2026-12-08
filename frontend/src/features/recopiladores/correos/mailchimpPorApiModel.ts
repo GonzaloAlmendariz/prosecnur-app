@@ -74,7 +74,7 @@ export function faltaParaElBorrador(remitente: Remitente, audiencia: string): st
 /** Texto del avance de un job: «Mailchimp: 1,500 de 45,078 · 3%». */
 export function textoDeAvance(progreso: { percent: number | null; message: string } | null, rotulo: string): string {
   if (!progreso) return `${rotulo}…`;
-  const pct = progreso.percent != null ? ` · ${Math.round(progreso.percent)}%` : "";
+  const pct = progreso.percent != null ? `, ${Math.round(progreso.percent)}%` : "";
   return `${progreso.message || rotulo}${pct}`;
 }
 

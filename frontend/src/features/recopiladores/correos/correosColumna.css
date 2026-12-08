@@ -102,3 +102,31 @@
     transition: none;
   }
 }
+
+/* Plegadas, las plantillas dicen cuál está en uso en su propia línea, entera
+   hasta donde alcanza la columna, y no apretada junto al rótulo. */
+.rec-mail-plegable {
+  align-items: center;
+  column-gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+
+.rec-mail-plegable .xfk-over {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.rec-mail-plegable-resumen {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.rec-mail-plegable-flecha {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

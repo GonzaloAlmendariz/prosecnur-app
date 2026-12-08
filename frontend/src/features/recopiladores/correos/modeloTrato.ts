@@ -52,7 +52,7 @@ export function respaldoEnElSaludo(block: Pick<MailGreetingBlock, "text" | "fall
  */
 export function lineaDelTrato(t: MailRecipientsTrato, trato: MailTrato): string | null {
   const partes = partesDelTrato(t, trato, (palabra) => palabra);
-  return partes ? partes.join(" · ") : null;
+  return partes ? partes.join(", ") : null;
 }
 
 /**

@@ -22,7 +22,7 @@ export function cleanKoboBaseUrl(value: unknown) {
 }
 
 export function koboProfileLabel(profile: ConnectionProfileState) {
-  return [profile.alias || "Kobo", profile.server_label || profile.base_url || ""].filter(Boolean).join(" · ");
+  return [profile.alias || "Kobo", profile.server_label || profile.base_url || ""].filter(Boolean).join(", ");
 }
 
 /**

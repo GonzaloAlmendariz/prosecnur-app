@@ -108,7 +108,7 @@ describe('panel "Estilo" (L4)', () => {
     for (const r of ["Fondo", "Borde", "Esquinas", "Espaciado", "Color del texto", "Quitar el estilo propio", "Marca", "Otro"]) {
       expect(html).toContain(r);
     }
-    expect(html).toMatch(/aria-checked="true"[^>]*title="Acento · #0b1f54"/);
+    expect(html).toMatch(/aria-checked="true"[^>]*title="Acento \(#0b1f54\)"/);
     expect(html).toMatch(/aria-checked="true"[^>]*title="Redondas: 16 px"/);
     expect(html).toContain("Se lee bien");
   });

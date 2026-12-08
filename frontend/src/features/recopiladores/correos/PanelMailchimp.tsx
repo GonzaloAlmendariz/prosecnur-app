@@ -108,8 +108,8 @@ export function PanelMailchimp({
   );
 
   return (
-    <div className="rec-exp-cuerpo" aria-label={`Para Mailchimp${envio ? ` · ${envio}` : ""}`}>
-      <span className="xfk-over">Para Mailchimp{envio ? ` · ${envio}` : ""}</span>
+    <div className="rec-exp-cuerpo" aria-label={`Para Mailchimp${envio ? `: ${envio}` : ""}`}>
+      <span className="xfk-over">Para Mailchimp{envio ? `: ${envio}` : ""}</span>
       <ul className="rec-exp-salidas" data-qa-geometry-group="material-campo/correo/salidas-mailchimp" data-qa-geometry-contract="intrinsic">
         {salida(plantilla, ocupado || bloqueaPlantilla, () => onExportar("plantilla"), <Upload size={14} aria-hidden />,
           "Sin datos personales")}

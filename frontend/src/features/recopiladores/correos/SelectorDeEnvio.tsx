@@ -57,7 +57,7 @@ export function SelectorDeEnvio({ envios, activo, onElegir, onAgregar, onGestion
                       <b>{rotuloDeEnvio(e)}</b>
                       <span>
                         {e.kind === "invitacion" ? "A todos" : `A: ${ROTULO_DE_AUDIENCIA[e.audience].toLocaleLowerCase("es-PE")}`}
-                        {marcaDeExportado(exportados[e.send_id]) ? ` · ${marcaDeExportado(exportados[e.send_id])}` : ""}
+                        {marcaDeExportado(exportados[e.send_id]) ? `, ${marcaDeExportado(exportados[e.send_id])}` : ""}
                       </span>
                     </span>
                   </button>

@@ -23,7 +23,7 @@ const MAXIMO = 80;
 /** El nombre que se sugiere: «Destacado · Sorteo de audífonos», recortado al tope. */
 export function nombreSugerido(block: MailBlock): string {
   const resumen = resumenDeBloque(block).replace(/[[\]{}]/g, "").trim();
-  const nombre = resumen ? `${rotuloDeBloque(block)} · ${resumen}` : rotuloDeBloque(block);
+  const nombre = resumen ? `${rotuloDeBloque(block)}: ${resumen}` : rotuloDeBloque(block);
   return nombre.length > MAXIMO ? `${nombre.slice(0, MAXIMO - 1).trimEnd()}…` : nombre;
 }
 

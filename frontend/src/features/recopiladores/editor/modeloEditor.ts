@@ -237,8 +237,8 @@ export function loLlena(block: CollectionMaterialBlock, fillsFrom?: readonly str
   const bindings = fillsFrom && fillsFrom.length ? [...fillsFrom] : bindingsDelBloque(block);
   if (!bindings.length) return "Texto fijo";
   const nombres = bindings.map(bindingLabel);
-  if (nombres.length <= 3) return nombres.join(" · ");
-  return `${nombres.slice(0, 3).join(" · ")} y ${nombres.length - 3} más`;
+  if (nombres.length <= 3) return nombres.join(", ");
+  return `${nombres.slice(0, 3).join(", ")} y ${nombres.length - 3} más`;
 }
 
 /** Qué pasa en el papel cuando el dato no llega. */
