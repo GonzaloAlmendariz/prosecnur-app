@@ -1,5 +1,11 @@
 # Checklist: revisión visual de Procesamiento, Gráficos e Informe (2026-12-08)
 
+Autoridad: Pedido de Gonzalo (2026-12-08); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-08
+
 Recorrido con `/ver-ui` de cada sección, pestaña, panel y diálogo de Procesamiento, a 1440x900, sobre el proyecto de práctica de la Sesión 3 (una base, 172 casos).
 
 | # | Hallazgo | Dónde vive | Estado |
@@ -30,7 +36,7 @@ Recorrido con `/ver-ui` de cada sección, pestaña, panel y diálogo de Procesam
 | P24 | La columna Códigos del Libro de códigos quedaba en 78 px | `analitica/libro/libro.css` | Hecho |
 | P25 | Resumen ejecutivo: 22 preguntas de escala en Panorama y 21 en Escala bajo 60% | `api/R/graficos_regla_escala_fuera.R` | Hecho: la diferencia es legítima (ADR 0135) y la nota ahora dice por qué la pregunta no cuenta |
 | P26 | Entrega: "3/7 sin estado" | `analitica/entrega/PestanaEntrega.tsx` | Hecho ("sin registro") |
-| P27 | "Sin guardar" después de Previsualizar | Revisado: Previsualizar no marca el proyecto | Sin cambio necesario |
+| P27 | "Sin guardar" después de Previsualizar | Comprobado en Gráficos: antes y después de Previsualizar no aparece "sin guardar" | Sin cambio necesario |
 | P28 | Miniaturas del lote sin dibujar en la tira | Eran miniaturas a medio generar al capturar; con el lote terminado se dibujan | Sin cambio necesario |
 | P29 | Explorar titulaba `sexo` e `id` con el código | `api/R/explorador_view_builders.R` | Hecho (un rótulo que difiere solo en mayúsculas es un rótulo) |
 | P30 | Las calculadas decían "Sin cuenta" en Carga > Variables | El motor no persiste el resumen de una calculada guardada en otra sesión | Bloqueado: publicarlo exige guardar el resumen en el estado del `.pulso` (cambio de contrato) |
