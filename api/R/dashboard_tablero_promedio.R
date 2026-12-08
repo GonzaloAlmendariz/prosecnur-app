@@ -90,14 +90,15 @@
   sospechosos <- intersect(entran, .tablero_promedio_no_sustantivos(fuente, var))
   if (length(sospechosos)) {
     .tablero_promedio_error(
-      sprintf("El promedio de '%s' incluiría el código %s, que parece una no respuesta y no está configurado como código especial en Analítica. Si es una respuesta como \"No sabe\", márcalo como código especial en Analítica.",
-              var, sospechosos[[1]]),
+      sprintf("El promedio de %s incluiría el código %s, que parece una no respuesta y no está configurado como código especial en Analítica. Si es una respuesta como \"No sabe\", márcalo como código especial en Analítica.",
+              .tablero_pregunta_en_aviso(fuente, var), sospechosos[[1]]),
       variable = var, medida = "promedio", codigos = as.list(sospechosos),
       especiales_configurados = as.list(especiales))
   }
   if (length(entran) < 2L) {
     .tablero_promedio_error(
-      sprintf("'%s' no tiene al menos dos opciones con código numérico fuera de los códigos especiales: no hay escala que promediar.", var),
+      sprintf("%s no tiene al menos dos opciones con código numérico fuera de los códigos especiales: no hay escala que promediar.",
+              sub("^e", "E", .tablero_pregunta_en_aviso(fuente, var))),
       variable = var, medida = "promedio", codigos = as.list(entran))
   }
   list(entran = entran[order(valores)], no_numericos = no_numericos, especiales = especiales)
