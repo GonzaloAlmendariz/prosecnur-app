@@ -632,7 +632,7 @@ denominador_validos <- function(data,
     SD      = round(sd_w, digits),
     Min     = round(min(x2), digits),
     P25     = round(wq(probs[1]), digits),
-    Mediana = round(wq(probs[2]), digits),
+    Mediana = round(.resumen_mediana(x2, w2, wq), digits),
     P75     = round(wq(probs[3]), digits),
     Max     = round(max(x2), digits)
   )
