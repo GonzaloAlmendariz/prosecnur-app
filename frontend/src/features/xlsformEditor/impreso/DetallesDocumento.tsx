@@ -25,6 +25,14 @@ import { InterruptorImpreso, TarjetaImpreso } from "./TarjetaImpreso";
 
 const MIN_MAX_OPCIONES = MIN_MAX_OPTIONS_PER_QUESTION;
 
+/** ""Enunciado (código)"", el mismo formato de ""Ajustar otra pregunta"". */
+export function rotuloPregunta(nombre: string, enunciado: string, largo = 60): string {
+  const texto = enunciado.replace(/\s+/g, " ").trim();
+  if (!texto) return nombre;
+  const corto = texto.length > largo ? `${texto.slice(0, largo - 1).trimEnd()}…` : texto;
+  return `${corto} (${nombre})`;
+}
+
 type Actualizar = (patch: Partial<PdfDialogState>) => void;
 
 type OpcionTarjeta<V> = { valor: V; icono: LucideIcon; titulo: string; detalle: string };
@@ -64,7 +72,7 @@ function Opciones<V extends string | number>({ etiqueta, valor, opciones, onEleg
 const COLUMNAS: readonly OpcionTarjeta<1 | 2 | "auto">[] = [
   { valor: 1, icono: Square, titulo: "Una columna", detalle: "Preguntas a lo ancho de la página." },
   { valor: 2, icono: Columns2, titulo: "Dos columnas", detalle: "Compacto, más preguntas por hoja." },
-  { valor: "auto", icono: LayoutTemplate, titulo: "Automáticas", detalle: "Una o dos según el tramo." },
+  { valor: "auto", icono: LayoutTemplate, titulo: "Automáticas", detalle: "Dos, y una donde una tabla no cabe." },
 ];
 
 const ANCHO_MATRICES: readonly OpcionTarjeta<"full" | "column">[] = [
@@ -95,7 +103,7 @@ export function DetalleFormato({ estado, actualizar, tituloDelFormulario }: {
         </PulsoField>
         <PulsoFieldRow geometryGroup="xlsform/impreso-portada">
           <PulsoField label="Institución">
-            <PulsoInput value={estado.institution} placeholder="Ej. Universidad Nacional de San Agustín"
+            <PulsoInput value={estado.institution} placeholder="Ej. Equipo de investigación de campo"
               onChange={(e) => actualizar({ institution: e.target.value })} />
           </PulsoField>
           <PulsoField label="Periodo">
@@ -164,7 +172,7 @@ export function DetalleLogica({ estado, actualizar, consentimiento, plano }: {
             >
               <option value="">Ninguna</option>
               {consentimiento.map((q) => (
-                <option key={q.name} value={q.name}>{q.name} — {plano(q.label)}</option>
+                <option key={q.name} value={q.name}>{rotuloPregunta(q.name, plano(q.label))}</option>
               ))}
             </select>
             <ChevronDown size={14} aria-hidden="true" className="pulso-xf-pdf-select-caret" />
@@ -197,6 +205,14 @@ export function DetalleContenido({ estado, actualizar }: { estado: PdfDialogStat
           titulo="Instrucciones al inicio"
           detalle='Banda "INSTRUCCIONES" si el formulario no trae introducción propia.'
           onCambiar={(v) => actualizar({ defaultIntro: v })}
+        />
+      </TarjetaImpreso>
+      <TarjetaImpreso id="imp-escalas" titulo="Escalas Likert" ayuda="Acuerdo, satisfacción, frecuencia y otras escalas de opinión.">
+        <InterruptorImpreso
+          activo={estado.likertHorizontal}
+          titulo="Escalas en fila"
+          detalle="Cada categoría en una celda, con su código debajo. Apagado, van en lista."
+          onCambiar={(v) => actualizar({ likertHorizontal: v })}
         />
       </TarjetaImpreso>
       <TarjetaImpreso id="imp-opciones" titulo="Opciones por pregunta" ayuda="Con más opciones, la pregunta sale con casilla de código.">

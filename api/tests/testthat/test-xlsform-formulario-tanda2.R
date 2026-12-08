@@ -943,10 +943,13 @@ test_that("metrica: el ancho medido es el ancho dibujado, en el dispositivo real
     cs <- casos[[k]]
     medidos[k] <- .form_pdf_medir_npc(cs$t, cs$fs, cs$f) * 559.2756
     if (identical(cs$f, "plain")) expect_equal(.form_pdf_ancho_npc(cs$t, cs$fs) * 559.2756, medidos[k], tolerance = 1e-6)
-    grid::grid.text(cs$t, x = 0.1, y = 0.8 - k * 0.1, just = c("left", "bottom"),
-                    gp = grid::gpar(fontsize = cs$fs, fontface = cs$f))
+    # Con el mismo camino de dibujo del motor: en Linux con Pango, glifos
+    # posicionados (reporte_formulario_glifos.R); en los demas, grid.text.
+    .form_pdf_grid_text(cs$t, x = 0.1, y = 0.8 - k * 0.1, just = c("left", "bottom"),
+                        gp = grid::gpar(fontsize = cs$fs, fontface = cs$f))
   }
   grDevices::dev.off()
+  .form_glifos_apagar()
   pal <- .t2_palabras_pdf(tmp)
   for (k in seq_along(casos)) {
     ws <- strsplit(casos[[k]]$t, " ")[[1]]

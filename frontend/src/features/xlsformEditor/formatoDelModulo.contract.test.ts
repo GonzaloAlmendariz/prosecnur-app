@@ -65,7 +65,6 @@ function medir(contar: (l: string) => number): Record<string, number> {
 
 /** Foto del 4 nov 2026 después de la tanda de `shell/`. Sólo baja. */
 const SNAPSHOT_P3: Record<string, number> = {
-  "impreso/MaquetaPagina.tsx": 1,
   "pestanas/armador/armadorModelo.ts": 1,
   "reglas/acnurEs.fixture.ts": 1,
 };

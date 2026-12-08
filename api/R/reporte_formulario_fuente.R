@@ -105,6 +105,8 @@
   .form_fuente_registrar()
   grDevices::cairo_pdf(file, width = 595.2756 / 72, height = 841.8898 / 72,
                        onefile = TRUE, family = .FORM_FUENTE_FAMILIA)
+  # Con Pango el texto va como glifos con su avance exacto (reporte_formulario_glifos.R).
+  .form_glifos_decidir()
 }
 
 # Region de dibujo de cada pagina: la MISMA que dejaba `pdf(paper = "a4")`
