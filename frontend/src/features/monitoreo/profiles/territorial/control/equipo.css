@@ -183,9 +183,10 @@
     min-width: 72px;
   }
 
-  .mon-eq-tabla-marco {
-    scroll-padding-top: calc(2 * 1.25 * var(--pulso-type-caption-size) + 17px);
-  }
+  /* El relleno de encaje sigue en los 36 px de la cabecera: las dos líneas
+   * (30 px) caben en el alto fijo que pone `tablasTerritoriales.css`. Con
+   * 46 px de relleno la fila encajaba 10 px bajo la cabecera y la anterior
+   * quedaba con 32 px tapados (medido a 1024x600). */
 
   .mon-eq-tabla .mon-eq-spark {
     width: 64px;

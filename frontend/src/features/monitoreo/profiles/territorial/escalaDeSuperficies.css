@@ -260,6 +260,13 @@
   border-radius: var(--pulso-radius-card);
 }
 
+/* El panel tiene alto fijo y su fila `auto` encogía los filtros a sus 34 px de
+ * mínimo cuando pasan a una columna (1180 px o menos): Distrito y Responsable
+ * quedaban encima de la tabla (C4). Cabecera y filtros miden su contenido. */
+.mon-stage--consultas .mon-territorial-review-panel {
+  grid-template-rows: max-content max-content auto auto minmax(auto, 1fr);
+}
+
 /* Los rótulos de métrica se recortaban —«Tiempo corto/muy corto», «52 corta ·
  * 3 muy corta»—. Los de dentro de la tabla no se tocan: envolver ahí
  * redistribuye columnas y eso es una decisión de layout, no de CSS. */
@@ -572,3 +579,38 @@
 .mon-duration-review-scroll .mon-duration-review-table th:nth-child(5) { width: 12%; }
 .mon-duration-review-scroll .mon-duration-review-table th:nth-child(6) { width: 13%; }
 .mon-duration-review-scroll .mon-duration-review-table th:nth-child(7) { width: 18%; }
+
+/* Reportes UMP: buscador, cuatro filtros y Excel. La grilla de cinco columnas
+ * dejaba Excel solo en una segunda fila y a 1024 el último filtro salía 1 px de
+ * la barra (C4). Con flex los filtros se reparten y bajan juntos. */
+@media (min-width: 981px) {
+  .mon-stage--ocurrencias .mon-field-occurrences-workspace-filters {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .mon-stage--ocurrencias .mon-field-occurrences-workspace-filters > .mon-field-occurrences-search {
+    flex: 2 1 240px;
+  }
+
+  .mon-stage--ocurrencias .mon-field-occurrences-workspace-filters > select {
+    flex: 1 1 172px;
+  }
+
+  .mon-stage--ocurrencias .mon-field-occurrences-workspace-filters > button {
+    flex: 0 0 auto;
+  }
+}
+
+/* Bandeja (GPS y Duración): a 1180 px o menos los filtros iban en una columna
+ * de 333 px de alto. En dos filas el buscador ocupa dos celdas y el resto se
+ * reparte. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .mon-stage--consultas .mon-territorial-review-filterbar {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
+  .mon-stage--consultas .mon-territorial-review-filterbar > .mon-query-search {
+    grid-column: span 2;
+  }
+}

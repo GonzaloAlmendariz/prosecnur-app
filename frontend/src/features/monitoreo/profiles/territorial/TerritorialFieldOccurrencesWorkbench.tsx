@@ -57,6 +57,7 @@ import { archivoCsv } from "../../../../components/entregables/archivoLocal";
 import { EntregaEnBloque } from "../../entregas/EntregaEnBloque";
 import { archivoAnidado } from "../../entregas/modeloEntrega";
 import { useEntrega } from "../../entregas/useEntrega";
+import { nombreDeDistrito, rotuloDeAplicador } from "./rotulos";
 
 type OccurrenceTab = "states" | "distritos" | "registro" | "ump" | "alerts" | "rhythm";
 type OccurrenceBusy = "" | "config" | "upload" | "inspect";
@@ -177,7 +178,7 @@ function formatPercentLabel(value: unknown) {
 function formatDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
 }
 
 function formatShortDate(value: string) {
@@ -274,8 +275,8 @@ function latestOccurrenceDateLabel(values: string[]) {
 
 function occurrenceAdvanceProgressLabel(row: Pick<OccurrenceRouteUmpRow, "advance_validas" | "advance_meta">) {
   return row.advance_meta > 0
-    ? `${formatMetric(row.advance_validas)}/${formatMetric(row.advance_meta)} validas`
-    : `${formatMetric(row.advance_validas)} validas`;
+    ? `${formatMetric(row.advance_validas)}/${formatMetric(row.advance_meta)} válidas`
+    : `${formatMetric(row.advance_validas)} válidas`;
 }
 
 function occurrenceRowsAdvanceContext(rows: OccurrenceRouteUmpRow[]) {
@@ -283,9 +284,9 @@ function occurrenceRowsAdvanceContext(rows: OccurrenceRouteUmpRow[]) {
   const meta = rows.reduce((sum, row) => sum + Math.max(0, row.advance_meta), 0);
   const latest = latestOccurrenceDateLabel(rows.map((row) => row.advance_last_activity));
   const progress = meta > 0
-    ? `${formatMetric(validas)}/${formatMetric(meta)} validas`
-    : `${formatMetric(validas)} validas`;
-  return latest ? `${progress}, ultimo ingreso ${latest}` : progress;
+    ? `${formatMetric(validas)}/${formatMetric(meta)} válidas`
+    : `${formatMetric(validas)} válidas`;
+  return latest ? `${progress}, último ingreso ${latest}` : progress;
 }
 
 function occurrenceBlockIsReplacement(block: OccurrenceRouteUmpRow["expected_blocks"][number]) {
@@ -357,8 +358,35 @@ function compactParts(parts: Array<string | number | boolean | null | undefined>
   return parts.map((part) => String(part ?? "").trim()).filter(Boolean).join(", ");
 }
 
+/**
+ * El estado de cuota de avance llega a veces como objeto serializado (el
+ * normalizador compartido lo toma de una columna `status` que en el ancla es
+ * el responsable): Alertas pintaba `{"codigo":"P103",...}` en la línea de la
+ * UMP. Un texto que es JSON no es un estado legible y no se muestra.
+ */
+/**
+ * La ruta como la escribe el motor ("SANTIAGO DE SURCO · Zona 00100 · Mz 0050 ·
+ * UMP 81") pasa a la forma de la app: el distrito con su nombre y las partes
+ * con coma, sin punto medio.
+ */
+function rotuloDeRuta(valor: string | null | undefined): string {
+  const partes = String(valor ?? "").split(/\s*\u00b7\s*/).map((parte) => parte.trim()).filter(Boolean);
+  return partes.map((parte, indice) => (indice === 0 && !/\d/.test(parte) ? nombreDeDistrito(parte) : parte)).join(", ");
+}
+
+/** El distrito con su nombre ("San Juan de Lurigancho"), o vacío. */
+function distritoLegible(valor: string | null | undefined): string {
+  const texto = String(valor ?? "").trim();
+  return texto ? nombreDeDistrito(texto) : "";
+}
+
+function estadoLegible(valor: string | null | undefined): string {
+  const texto = String(valor ?? "").trim();
+  return /^[[{]/.test(texto) ? "" : texto;
+}
+
 function occurrenceRecordCode(row: MonitoreoFieldOccurrenceDashboard["records"][number]) {
-  return String(row.codigo_pulso || row.row_id || "Sin codigo").trim();
+  return String(row.codigo_pulso || row.row_id || "Sin código").trim();
 }
 
 function occurrenceRecordStamp(row: MonitoreoFieldOccurrenceDashboard["records"][number]) {
@@ -390,13 +418,15 @@ function buildOccurrenceAlertReviewItems({
   highNonEffectiveRows: MonitoreoFieldOccurrenceDashboard["alerts"]["high_non_effective"];
 }): OccurrenceAlertReviewItem[] {
   const missingItems = missingRows.map((row) => {
+    const ruta = rotuloDeRuta(row.route_label);
+    const distrito = distritoLegible(row.distrito);
     const meta = compactParts([
-      row.distrito || "Sin distrito",
-      row.responsable || "Sin responsable",
-      row.route_label,
+      ruta.startsWith(distrito) && distrito ? "" : distrito || "Sin distrito",
+      row.responsable ? rotuloDeAplicador(row.responsable) : "Sin responsable",
+      ruta,
     ]);
     const detail = row.advance_started
-      ? compactParts([occurrenceAdvanceProgressLabel(row), row.advance_quota_status || "avance iniciado", row.advance_last_activity])
+      ? compactParts([occurrenceAdvanceProgressLabel(row), estadoLegible(row.advance_quota_status) || "avance iniciado", estadoLegible(row.advance_last_activity)])
       : "Sin avance territorial ni ocurrencia sincronizada";
     const title = `UMP ${row.ump || "S/D"}${row.manzana ? `, Mz ${row.manzana}` : ""}`;
     return {
@@ -413,8 +443,8 @@ function buildOccurrenceAlertReviewItems({
   const observationItems = observationRows.map((row, index) => {
     const code = occurrenceRecordCode(row);
     const meta = compactParts([occurrenceRecordStamp(row), row.responsable, occurrenceRecordPlace(row)]);
-    const detail = String(row.observaciones || "Observacion sin texto").trim();
-    const title = compactParts([code, row.route_label || (row.ump ? `UMP ${row.ump}` : "")]) || code;
+    const detail = String(row.observaciones || "Observación sin texto").trim();
+    const title = compactParts([code, rotuloDeRuta(row.route_label) || (row.ump ? `UMP ${row.ump}` : "")]) || code;
     return {
       id: `observation:${row.row_id || code}:${index}`,
       kind: "observations" as const,
@@ -445,7 +475,7 @@ function buildOccurrenceAlertReviewItems({
   const highNonEffectiveItems = highNonEffectiveRows.map((row, index) => {
     const code = occurrenceRecordCode(row);
     const rate = row.tasa_no_efectiva == null ? "S/D" : formatPercentLabel(row.tasa_no_efectiva * 100);
-    const title = compactParts([code, row.route_label || (row.ump ? `UMP ${row.ump}` : ""), row.distrito]) || code;
+    const title = compactParts([code, rotuloDeRuta(row.route_label) || (row.ump ? `UMP ${row.ump}` : ""), distritoLegible(row.distrito)]) || code;
     const detail = compactParts([
       `${formatMetric(row.no_efectivas)} no efectivas`,
       `${formatMetric(row.intentos)} intentos`,
@@ -1021,7 +1051,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
                   <input
                     value={alertSearch}
                     onChange={(event) => setAlertSearch(event.target.value)}
-                    placeholder="Buscar UMP, codigo, distrito, responsable o mensaje"
+                    placeholder="Buscar UMP, código, distrito, responsable o mensaje"
                   />
                 </label>
                 <select value={alertFilter} onChange={(event) => setAlertFilter(event.target.value as OccurrenceAlertFilter)} aria-label="Filtrar alertas de ocurrencias">
@@ -1197,7 +1227,7 @@ function OccurrenceRhythmWorkspace({
             <span><strong>{formatMetric(totalAttempts)}</strong><em>intentos</em></span>
             <span><strong>{formatMetric(rows.length)}</strong><em>dias con reporte</em></span>
             <span><strong>{peakDay ? formatMetric(peakDay.intentos || 0) : "0"}</strong><em>pico diario{peakDay ? `, ${peakDay.date_label || formatShortDate(peakDay.date)}` : ""}</em></span>
-            <span><strong>{latestDay?.date_label || "S/D"}</strong><em>ultimo dia</em></span>
+            <span><strong>{latestDay?.date_label || "S/D"}</strong><em>último día</em></span>
             {/* «formulario» y «última sincronización» eran configuración dentro de
                 una pestaña operativa; ahora viven en la barra de fuente, visible
                 en las cinco pestañas. */}
@@ -1263,8 +1293,8 @@ function OccurrenceDistrictMatrix({ rows }: { rows: OccurrenceDistrictSummary[] 
               data-qa-geometry-member
             >
               <div className="mon-field-occurrences-district-name">
-                <strong>{row.distrito || "Sin distrito"}</strong>
-                <span>{formatMetric(row.ump_reportadas)} reportadas, {formatMetric(row.ump_completas_sin_reporte ?? 0)} completas sin ocurrencias, {formatMetric(row.ump_incompletas_sin_reporte ?? 0)} incompletas, {formatMetric(validasSinReporte)} validas{ultimoIngresoSinReporte ? `, ultimo ingreso ${ultimoIngresoSinReporte}` : ""}</span>
+                <strong>{distritoLegible(row.distrito) || "Sin distrito"}</strong>
+                <span>{formatMetric(row.ump_reportadas)} reportadas, {formatMetric(row.ump_completas_sin_reporte ?? 0)} completas sin ocurrencias, {formatMetric(row.ump_incompletas_sin_reporte ?? 0)} incompletas, {formatMetric(validasSinReporte)} válidas{ultimoIngresoSinReporte ? `, último ingreso ${ultimoIngresoSinReporte}` : ""}</span>
               </div>
               <div className="mon-field-occurrences-district-coverage" aria-label="Cobertura UMP">
                 <span>
@@ -1284,7 +1314,7 @@ function OccurrenceDistrictMatrix({ rows }: { rows: OccurrenceDistrictSummary[] 
                 <span className="is-noneffective"><strong>{formatMetric(row.no_efectivas)}</strong><em>No efectivas</em></span>
                 <span className="is-complete-missing"><strong>{formatMetric(row.ump_completas_sin_reporte ?? 0)}</strong><em>Completas sin ocurrencias</em></span>
                 <span className="is-incomplete-missing"><strong>{formatMetric(row.ump_incompletas_sin_reporte ?? 0)}</strong><em>Incompletas sin ocurrencias</em></span>
-                <span className="is-advance-missing"><strong>{formatMetric(validasSinReporte)}</strong><em>Validas sin ocurrencias{ultimoIngresoSinReporte ? `, ${ultimoIngresoSinReporte}` : ""}</em></span>
+                <span className="is-advance-missing"><strong>{formatMetric(validasSinReporte)}</strong><em>Válidas sin ocurrencias{ultimoIngresoSinReporte ? `, ${ultimoIngresoSinReporte}` : ""}</em></span>
                 <span><strong>{rate}</strong><em>Tasa</em></span>
               </div>
               <div className="mon-field-occurrences-district-outcomes">
@@ -1393,8 +1423,8 @@ function buildOccurrenceRegisterRows(rows: OccurrenceRouteUmpRow[]) {
     const routeMeta = row.is_unreconciled
       ? row.route_match_message || "No cruza con la ruta activa"
       : replacementCount > 0
-        ? `${row.route_label || row.distrito || "Ruta activa"}, R cuenta como titular`
-        : row.route_label || row.distrito || "Ruta activa";
+        ? `${rotuloDeRuta(row.route_label) || distritoLegible(row.distrito) || "Ruta activa"}, R cuenta como titular`
+        : rotuloDeRuta(row.route_label) || distritoLegible(row.distrito) || "Ruta activa";
     const advanceLabel = occurrenceAdvanceProgressLabel(row);
     const sourceLabel = row.is_unreconciled
       ? "Por conciliar"
@@ -1537,12 +1567,12 @@ function OccurrenceRegisterWorkspace({ rows }: { rows: OccurrenceRouteUmpRow[] }
                 <em>{item.replacementCount > 0 ? `${formatMetric(item.replacementCount)} R bajo titular` : "asignado en ruta"}</em>
               </span>
               <span role="cell">
-                <strong>{item.row.distrito || "Sin distrito"}</strong>
+                <strong>{distritoLegible(item.row.distrito) || "Sin distrito"}</strong>
                 <em>{compactParts([item.row.zona ? `Zona ${item.row.zona}` : "", item.row.manzana ? `Mz ${item.row.manzana}` : ""]) || "Sin manzana"}</em>
               </span>
               <span role="cell">
                 <strong>{occurrenceAdvanceProgressLabel(item.row)}</strong>
-                <em>{item.row.advance_last_activity || item.row.advance_quota_status || "sin avance"}</em>
+                <em>{estadoLegible(item.row.advance_last_activity) || estadoLegible(item.row.advance_quota_status) || "sin avance"}</em>
               </span>
               <span role="cell">
                 <strong>{item.row.has_report ? item.registeredAt || "Con reporte" : "Sin reporte"}</strong>
@@ -1621,7 +1651,7 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
     if (!selectedRow) setDetailOpen(false);
   }, [selectedRow]);
   const coverageSummary = counts.sinConciliacion
-    ? `${formatMetric(counts.expected)} UMP titulares, ${formatMetric(counts.sinConciliacion)} sin conciliacion, ${formatMetric(filteredRows.length)} visibles`
+    ? `${formatMetric(counts.expected)} UMP titulares, ${formatMetric(counts.sinConciliacion)} sin conciliación, ${formatMetric(filteredRows.length)} visibles`
     : `${formatMetric(counts.expected)} UMP titulares, ${formatMetric(filteredRows.length)} visibles`;
 
   // El inspector cambiaba de lado según la paridad de la fila: abrir la UMP 22 lo
@@ -1644,7 +1674,7 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
               lidera con el resultado de la ocurrencia, que es su eje propio;
               el cumplimiento de entrega es el de la pestaña vecina. */}
           <strong>{formatMetric(counts.efectivas)} efectivas, {formatMetric(counts.noEfectivas)} no efectivas</strong>
-          <em>Mismo universo que Reporte UMP ({formatMetric(counts.expected)} titulares); acá manda qué pasó dentro de cada una, {formatMetric(counts.expectedBlocks)} manzanas activas</em>
+          <em>{formatMetric(counts.expected)} titulares, {formatMetric(counts.expectedBlocks)} manzanas activas</em>
         </div>
         {/* Diez indicadores con el mismo peso no jerarquizan nada. Se separan los
             que piden acción de los que solo dan contexto. */}
@@ -1652,8 +1682,8 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
           <span className="is-sin_reporte"><strong>{formatMetric(counts.sinReporte)}</strong><em>sin reporte</em></span>
           <span className="is-completa_sin_reporte"><strong>{formatMetric(counts.completasSinReporte)}</strong><em>completas sin ocurrencias</em></span>
           <span className="is-incompleta_sin_reporte"><strong>{formatMetric(counts.incompletasSinReporte)}</strong><em>incompletas sin ocurrencias</em></span>
-          <span className="is-iniciada_sin_reporte"><strong>{formatMetric(counts.validasSinReporte)}</strong><em>validas sin ocurrencias{counts.ultimaSinReporte ? `, ${counts.ultimaSinReporte}` : ""}</em></span>
-          <span className="is-revisar_cruce"><strong>{formatMetric(counts.sinConciliacion)}</strong><em>sin conciliacion</em></span>
+          <span className="is-iniciada_sin_reporte"><strong>{formatMetric(counts.validasSinReporte)}</strong><em>válidas sin ocurrencias{counts.ultimaSinReporte ? `, ${counts.ultimaSinReporte}` : ""}</em></span>
+          <span className="is-revisar_cruce"><strong>{formatMetric(counts.sinConciliacion)}</strong><em>sin conciliación</em></span>
         </div>
         <div className="mon-field-occurrences-workspace-stats is-context" aria-label="Contexto de cobertura UMP">
           <span className="is-total"><strong>{formatMetric(counts.expected)}</strong><em>UMP titulares</em></span>
@@ -1667,7 +1697,7 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
       <div className="mon-field-occurrences-workspace-filters" aria-label="Filtros de cobertura UMP">
         <label className="mon-field-occurrences-search">
           <Search size={14} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar UMP, manzana, distrito o responsable" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Buscar por UMP, manzana, distrito o responsable" placeholder="Buscar UMP o manzana" />
         </label>
         <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "todos" | OccurrenceUmpAttentionStatus)} aria-label="Filtrar por estado UMP">
           <option value="todos">Todos los estados</option>
@@ -1718,7 +1748,7 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
             </div>
             <em>Ordenadas por estado y resultado</em>
           </header>
-          <div className="mon-field-occurrences-ump-rows" role="listbox" aria-label="UMP esperadas y sin conciliacion">
+          <div className="mon-field-occurrences-ump-rows" role="listbox" aria-label="UMP esperadas y sin conciliación">
             {filteredRows.map((row) => (
               <OccurrenceUmpListRow key={row.id} row={row} selected={detailOpen && row.id === selectedRow?.id} onSelect={() => openDetail(row)} />
             ))}
@@ -1759,12 +1789,12 @@ function OccurrenceUmpListRow({
   const replacementCount = occurrenceRowAppliedReplacementCount(row);
   const hasReplacementFamily = !unexpectedUmp && replacementCount > 0;
   const advanceProgress = occurrenceAdvanceProgressLabel(row);
-  const title = unexpectedUmp ? "UMP sin conciliacion" : `UMP ${row.ump || "S/D"}${row.manzana ? `, Mz ${row.manzana}` : ""}`;
+  const title = unexpectedUmp ? "UMP sin conciliación" : `UMP ${row.ump || "S/D"}${row.manzana ? `, Mz ${row.manzana}` : ""}`;
   const identityLabel = unexpectedUmp
     ? `Declarada ${row.ump || "S/D"}, requiere cruce`
     : hasReplacementFamily
-      ? `${row.route_label || row.distrito || "Ruta esperada"}, reemplazo cuenta como titular`
-      : row.route_label || `${row.distrito || "Sin distrito"}${row.zona ? `, zona ${row.zona}` : ""}`;
+      ? `${rotuloDeRuta(row.route_label) || distritoLegible(row.distrito) || "Ruta esperada"}, reemplazo cuenta como titular`
+      : rotuloDeRuta(row.route_label) || `${distritoLegible(row.distrito) || "Sin distrito"}${row.zona ? `, zona ${row.zona}` : ""}`;
   const rate = row.tasa_no_efectiva == null ? "S/D" : formatPercentLabel(row.tasa_no_efectiva * 100);
   const resultLabel = unexpectedUmp
     ? "No vinculada a una UMP esperada"
@@ -1780,7 +1810,7 @@ function OccurrenceUmpListRow({
   const resultMeta = unexpectedUmp
     ? row.route_match_message || `La UMP declarada ${row.ump || "S/D"} queda fuera del marco hasta conciliarse.`
     : missingWithAdvance
-      ? `${advanceProgress}${row.advance_last_activity ? `, ultimo ingreso ${row.advance_last_activity}` : ""}`
+      ? `${advanceProgress}${row.advance_last_activity ? `, último ingreso ${row.advance_last_activity}` : ""}`
     : row.has_report
     ? `${formatMetric(row.efectivas)} efectivas, ${formatMetric(row.no_efectivas)} no efectivas, ${rate} no efectiva`
     : "Esperada en hoja de ruta";
@@ -1812,8 +1842,8 @@ function OccurrenceUmpListRow({
         </div>
       </div>
       <div className="mon-field-occurrences-ump-row-meta">
-        <span>{unexpectedUmp ? "UMP sin conciliacion" : row.distrito || "Sin distrito"}</span>
-        <span>{row.responsable || "Sin responsable"}</span>
+        <span>{unexpectedUmp ? "UMP sin conciliación" : distritoLegible(row.distrito) || "Sin distrito"}</span>
+        <span>{row.responsable ? rotuloDeAplicador(row.responsable) : "Sin responsable"}</span>
         {hasReplacementFamily ? <span>{formatMetric(replacementCount)} reemplazo{replacementCount === 1 ? "" : "s"} usado{replacementCount === 1 ? "" : "s"} como titular</span> : null}
         <span>{sourceMeta}</span>
       </div>
@@ -1848,13 +1878,13 @@ function OccurrenceUmpDetail({
     ? "Ya cumple la cuota de avance, pero falta el registro operativo de ocurrencias."
     : row.status === "incompleta_sin_reporte"
       ? "Ya registra avance válido, todavía no completa cuota y falta el registro operativo de ocurrencias."
-      : "Registra avance territorial valido, pero falta el registro operativo de ocurrencias.";
-  const title = unexpectedUmp ? "UMP sin conciliacion" : `UMP ${row.ump || "S/D"}${row.manzana ? `, Mz ${row.manzana}` : ""}`;
+      : "Registra avance territorial válido, pero falta el registro operativo de ocurrencias.";
+  const title = unexpectedUmp ? "UMP sin conciliación" : `UMP ${row.ump || "S/D"}${row.manzana ? `, Mz ${row.manzana}` : ""}`;
   const subtitle = unexpectedUmp
     ? `Declarada ${row.ump || "S/D"}, pendiente de cruce con ruta esperada`
-    : row.route_label || row.distrito || "Sin ruta asignada";
+    : rotuloDeRuta(row.route_label) || distritoLegible(row.distrito) || "Sin ruta asignada";
   const rate = row.tasa_no_efectiva == null ? "S/D" : formatPercentLabel(row.tasa_no_efectiva * 100);
-  const districtLabel = row.distrito || (unexpectedUmp ? "UMP sin conciliacion" : "Sin distrito");
+  const districtLabel = distritoLegible(row.distrito) || (unexpectedUmp ? "UMP sin conciliación" : "Sin distrito");
   const reasonLabels = row.attention_reasons.map((reason) => OCCURRENCE_REASON_LABELS[reason] ?? reason);
   const sourceRows = row.records.slice(0, 8);
   const sourceTotal = row.records.length;
@@ -1888,7 +1918,7 @@ function OccurrenceUmpDetail({
         <section className="mon-field-occurrences-detail-notice">
           <AlertTriangle size={14} />
           <div>
-            <strong>UMP declarada sin conciliacion</strong>
+            <strong>UMP declarada sin conciliación</strong>
             <span>{row.route_match_message || `La UMP declarada ${row.ump || "S/D"} no se incluye como UMP esperada hasta reconciliarse con la ruta activa.`}</span>
           </div>
         </section>
@@ -1899,7 +1929,7 @@ function OccurrenceUmpDetail({
           <Clock size={14} />
           <div>
             <strong>{missingNoticeTitle}</strong>
-            <span>{missingNoticeText} {advanceProgress}{row.advance_last_activity ? `, ultimo ingreso ${row.advance_last_activity}` : ""}.</span>
+            <span>{missingNoticeText} {advanceProgress}{row.advance_last_activity ? `, último ingreso ${row.advance_last_activity}` : ""}.</span>
           </div>
         </section>
       ) : null}
@@ -1928,7 +1958,7 @@ function OccurrenceUmpDetail({
         <OccurrenceDetailMetric label="intentos" value={formatMetric(row.intentos)} />
         <OccurrenceDetailMetric label="efectivas" value={formatMetric(row.efectivas)} tone="effective" />
         <OccurrenceDetailMetric label="no efectivas" value={formatMetric(row.no_efectivas)} tone="noneffective" />
-        <OccurrenceDetailMetric label="validas avance" value={occurrenceAdvanceProgressLabel(row)} />
+        <OccurrenceDetailMetric label="válidas avance" value={occurrenceAdvanceProgressLabel(row)} />
         <OccurrenceDetailMetric label="reportes fuente" value={formatMetric(sourceTotal)} />
         {replacementCount > 0 ? <OccurrenceDetailMetric label="reemplazos usados" value={formatMetric(replacementCount)} tone="replacement" /> : null}
         {activeBlockCount > 1 ? <OccurrenceDetailMetric label="manzanas activas" value={formatMetric(activeBlockCount)} /> : null}
@@ -1964,7 +1994,7 @@ function OccurrenceUmpDetail({
             <p><span>Horario</span><strong>{row.report_window_label}</strong></p>
             <p><span>Responsable</span><strong>{row.responsable || "Sin responsable"}</strong></p>
             <p><span>Distrito</span><strong>{districtLabel}</strong></p>
-            <p><span>Estado cuota avance</span><strong>{row.advance_quota_status || (row.advance_complete ? "Completa" : row.advance_started ? "Cuota pendiente" : "Sin avance")}</strong></p>
+            <p><span>Estado cuota avance</span><strong>{estadoLegible(row.advance_quota_status) || (row.advance_complete ? "Completa" : row.advance_started ? "Cuota pendiente" : "Sin avance")}</strong></p>
             <p><span>Tasa no efectiva</span><strong>{rate}</strong></p>
             <p><span>Ruta/cruce</span><strong>{row.route_match_message || row.route_match_status || (row.has_report ? "Reporte conciliado" : "Esperada en ruta")}</strong></p>
             <p><span>Fuente</span><strong>{row.source_row_ids.length ? `${formatMetric(row.source_row_ids.length)} filas Kobo` : "Sin filas fuente"}</strong></p>
