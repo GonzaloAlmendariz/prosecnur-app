@@ -96,20 +96,21 @@ describe("InspectorField asocia su rótulo al control", () => {
     expect(html).not.toContain("aria-label=");
   });
 
-  test("Layout impreso: castellano con el código, y un valor desconocido de la fila se conserva como opción", () => {
+  test("Layout impreso: castellano sin el código, y un valor desconocido de la fila se conserva como opción", () => {
     const html = renderToStaticMarkup(
-      <PaperSettingsBlock node={node({ paperLayout: "horizontal" })} onFieldChange={noop} />,
+      <PaperSettingsBlock node={node({ paperLayout: "matrix" })} onFieldChange={noop} />,
     );
     const select = /<select[^>]*>([\s\S]*?)<\/select>/.exec(html)?.[1] ?? "";
     const opciones = [...select.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]]);
     expect(opciones).toEqual([
       ["", "Automático"],
-      ["full", "Ancho completo (full)"],
-      ["wide", "Ancho (wide)"],
-      ["all_choices", "Todas las opciones (all_choices)"],
-      ["horizontal", "horizontal (valor de la fila)"],
+      ["full", "A todo el ancho"],
+      ["all_choices", "Todas las opciones"],
+      ["horizontal", "Opciones en fila"],
+      ["vertical", "Opciones en lista"],
+      ["matrix", "matrix (valor de la fila)"],
     ]);
-    expect(html).toMatch(/<option value="horizontal" selected="">/);
+    expect(html).toMatch(/<option value="matrix" selected="">/);
   });
 
   test("un editable con formato toma el rótulo por aria-labelledby y no por su placeholder", () => {

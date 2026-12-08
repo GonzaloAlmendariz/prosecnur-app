@@ -21,7 +21,7 @@
 //                            tipo de relación posible en este diseño).
 // =============================================================================
 
-import { accionRueda, zoomAnclado, type Camara } from "./camara";
+import { accionRueda, encuadreInicial, zoomAnclado, type Camara } from "./camara";
 import { conteoEnPalabras } from "./conteoEnPalabras";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -52,6 +52,7 @@ import { ConnectionConditionPicker } from "./ConnectionConditionPicker";
 import { combinarCondicion, quitarRama, reemplazarRama } from "./condicionConexion";
 import { GraphEdgeArrow, GraphEdgeMarkers } from "./GraphEdgeArrow";
 import { DetalleNodo, compactTitle, nodeDisplayName } from "./DetalleNodo";
+import { conteoDeRelaciones } from "./relacionesNodo";
 import { desplazamientoParaMostrar, seccionesQueContienen } from "./encuadreNodo";
 import "../styles/xfGraph";
 import { splitLogicalGroups, splitTopLevelLogical, stripOuterParens, summarizeSameVariableOptions, nameToRef, humanizeRelevantWithLabels } from "./logicaTexto";
@@ -68,21 +69,21 @@ const ZOOM_MIN = 0.1;
 
 export type LogicCanvasProps = {
   open: boolean;
-  /** Sólo el overlay (Carga) se cierra; embebido en una pestaña del editor no hay «Cerrar» (ítem 50). */
+  /** Solo el overlay (Carga) se cierra; embebido en una pestaña del editor no hay "Cerrar" (ítem 50). */
   onClose?: () => void;
   structure: BuilderStructure | null;
   catalogs: CatalogSummary[];
   readOnly?: boolean;
   title?: string;
   backLabel?: string;
-  /** «Editar en Constructor» del panel del nodo: la única salida del Mapa al Constructor. */
+  /** "Editar en Constructor" del panel del nodo: la única salida del Mapa al Constructor. */
   onEditarEnConstructor?: (rowIndex: number) => void;
   /** Escribe la expresión de visibilidad (`relevant`) cuando el usuario
    *  declara una nueva conexión via drag-arrow. */
   onSetRelevant?: (rowIndex: number, expression: string) => void;
-  /** Dentro de una pestaña del editor (2026-10-15): sin portal, sin «Volver» ni «Cerrar», y Esc no cierra. */
+  /** Dentro de una pestaña del editor (2026-10-15): sin portal, sin "Volver" ni "Cerrar", y Esc no cierra. */
   embebido?: boolean;
-  /** Acciones extra en la cabecera (p. ej. «Lógica de SurveyMonkey» en el editor). */
+  /** Acciones extra en la cabecera (p. ej. "Lógica de SurveyMonkey" en el editor). */
   acciones?: ReactNode;
   /** Fila a enfocar desde fuera (la lista de lógica de la pestaña): selecciona su nodo y lo encuadra. */
   seleccionFila?: number | null;
@@ -103,7 +104,7 @@ export function LogicCanvas({
   acciones,
 }: LogicCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  // Mapa o Lista (`?forma=lista`): sólo embebido en la pestaña Lógica. El overlay de Carga es siempre mapa.
+  // Mapa o Lista (`?forma=lista`): solo embebido en la pestaña Lógica. El overlay de Carga es siempre mapa.
   const [formaPedida, setForma] = useFormaLogica();
   const forma = embebido ? formaPedida : "mapa";
   const [zoom, setZoom] = useState(1);
@@ -142,7 +143,7 @@ export function LogicCanvas({
    *  etiqueta "si X = Y" cerca del centro del path. */
   const [hoveredEdgeIdx, setHoveredEdgeIdx] = useState<number | null>(null);
   /** Índice del edge clicado — aísla esa rama (todas las demás se
-   *  atenúan). El select de nodo ya NO atenúa: ahora sólo este lo hace,
+   *  atenúan). El select de nodo ya NO atenúa: ahora solo este lo hace,
    *  y el efecto se dispara únicamente al hacer click en una flecha,
    *  no al pasar el mouse. */
   const [selectedEdgeIdx, setSelectedEdgeIdx] = useState<number | null>(null);
@@ -214,7 +215,7 @@ export function LogicCanvas({
   /** Id del edge que acaba de aparecer — para reproducir la animación
    *  de pulse una sola vez. Limpiamos a los 600ms. */
   const [freshEdgeKey, setFreshEdgeKey] = useState<string | null>(null);
-  /** «Condición combinada con O/Y»: se dibuja sobre la arista nueva, donde entra a su destino (su tramo medio corre
+  /** "Condición combinada con O/Y": se dibuja sobre la arista nueva, donde entra a su destino (su tramo medio corre
    *  por el carril de arriba, bajo la barra flotante), no en el deck de arriba encima de otro nodo (E11b). */
   const [insignia, setInsignia] = useState<{ key: string; texto: string } | null>(null);
   /** La leyenda "Cómo leer las flechas" arranca colapsada (solo icono).
@@ -395,7 +396,34 @@ export function LogicCanvas({
     if (!open || !graph) return null;
     return layoutLogicGraph(graph, expandedSections, nodePositions);
   }, [open, graph, expandedSections, nodePositions]);
-  // Lo que se encuadra: el nodo elegido o, si vive en una subsección que el mapa muestra como una tarjeta (sólo hay
+  // Al abrir, el mapa entra a un zoom que se lee (camara.ts, hallazgo 5): una vez por apertura y solo sin `foco`,
+  // que tiene su propio encuadre.
+  const encuadrePendienteRef = useRef(true);
+  useEffect(() => {
+    if (open) encuadrePendienteRef.current = true;
+  }, [open]);
+  useEffect(() => {
+    if (!encuadrePendienteRef.current || !layout || forma !== "mapa" || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    encuadrePendienteRef.current = false;
+    if (selectedId) return;
+    // La caja de las tarjetas visibles, no la del layout: el layout reserva alto para las aristas y la fila quedaba a
+    // media altura (revisión visual, 2026-12-08).
+    const vis = layout.nodes.filter((n) => n.visible);
+    const caja = vis.length
+      ? (() => {
+          const x0 = Math.min(...vis.map((n) => n.x)), y0 = Math.min(...vis.map((n) => n.y));
+          return { x: x0, y: y0, ancho: Math.max(...vis.map((n) => n.x + n.width)) - x0, alto: Math.max(...vis.map((n) => n.y + n.height)) - y0 };
+        })()
+      : { x: 0, y: 0, ancho: layout.width, alto: layout.height };
+    const cam = encuadreInicial(caja, { ancho: rect.width, alto: rect.height });
+    setZoom(cam.zoom);
+    setPan(cam.pan);
+    // Solo cuando el layout existe por primera vez tras abrir; el resto de dependencias se lee a propósito del closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, forma]);
+  // Lo que se encuadra: el nodo elegido o, si vive en una subsección que el mapa muestra como una tarjeta (solo hay
   // dos niveles), la tarjeta visible más cercana que lo contiene.
   const objetivoEncuadre = useMemo(() => {
     if (!selectedId || !layout || !graph) return null;
@@ -448,7 +476,7 @@ export function LogicCanvas({
   /** Lookup para resolver `${X} = 'code'` → `'label legible'` usando
    *  el catálogo de la pregunta X. Memo para no recalcular en cada
    *  render. */
-  /** `${x}` dentro de las etiquetas que cita una lectura: «[Etiqueta corta]», nunca crudo (E11b). */
+  /** `${x}` dentro de las etiquetas que cita una lectura: "[Etiqueta corta]", nunca crudo (E11b). */
   const lectorRefs = useMemo<LectorReferencias>(() => {
     const etiquetas = new Map((structure?.outline ?? []).map((n) => [n.name, n.label] as const));
     return { etiquetaDe: (n) => etiquetas.get(n) };
@@ -536,18 +564,7 @@ export function LogicCanvas({
   // M3: reglas internas por sección (plegadas no se dibujan) y qué desplegar para verlas.
   const internas = useMemo(() => (graph ? reglasInternas(graph) : null), [graph]);
 
-  const relationCountById = useMemo(() => {
-    const m = new Map<string, number>();
-    if (!layout) return m;
-    for (const e of layout.edges) {
-      const s = e.resolvedSourceId;
-      const t = e.resolvedTargetId;
-      if (s === t) continue;
-      m.set(s, (m.get(s) ?? 0) + 1);
-      m.set(t, (m.get(t) ?? 0) + 1);
-    }
-    return m;
-  }, [layout]);
+  const relationCountById = useMemo(() => conteoDeRelaciones(layout?.edges ?? []), [layout]);
 
   // React registra `onWheel` como listener PASIVO: su preventDefault() no
   // hacía nada, así que el pellizco hacía zoom a la página entera y el
@@ -880,10 +897,13 @@ export function LogicCanvas({
                 <>{reglasLista} {reglasLista === 1 ? "regla" : "reglas"} en el formulario</>
               ) : (
                 <>
-                  {stats.visible} {stats.visible === 1 ? "nodo visible" : "nodos visibles"},{" "}
-                  {stats.edges} {stats.edges === 1 ? "conexión" : "conexiones"}
-                  {graph && graph.calculosOmitidos > 0 ? (
-                    <span title="No condicionan ninguna pregunta; se editan en Cálculos.">. Fuera del mapa: {graph.calculosOmitidos} {graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}</span>
+                  {stats.visible} {stats.visible === 1 ? "tarjeta" : "tarjetas"},{" "}
+                  {stats.edges} {stats.edges === 1 ? "relación" : "relaciones"}
+                  {graph && (graph.calculosOmitidos > 0 || graph.automaticosOmitidos > 0) ? (
+                    <span title="No condicionan ninguna pregunta: los cálculos se editan en Cálculos y los datos automáticos los llena el teléfono.">. Fuera del mapa: {[
+                      graph.calculosOmitidos > 0 ? `${graph.calculosOmitidos} ${graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}` : "",
+                      graph.automaticosOmitidos > 0 ? `${graph.automaticosOmitidos} ${graph.automaticosOmitidos === 1 ? "dato automático" : "datos automáticos"}` : "",
+                    ].filter(Boolean).join(" y ")}</span>
                   ) : null}
                 </>
               )}
@@ -956,8 +976,9 @@ export function LogicCanvas({
               type="button"
               className={`pulso-icon ${legendOpen ? "is-on" : ""}`}
               onClick={() => setLegendOpen((v) => !v)}
-              title="Cómo leer el mapa (?)"
-              aria-label="Cómo leer el mapa"
+              title="Leyenda del mapa (?)"
+              aria-expanded={legendOpen}
+              aria-label="Leyenda del mapa"
             >
               <Info size={14} />
             </button>
@@ -1366,17 +1387,18 @@ export function LogicCanvas({
             <p>
               Agrega preguntas o secciones y, cuando alguna use otra para
               mostrarse, validar, calcular o filtrar opciones, la conexión
-              aparecerá automáticamente acá. También puedes
-              <strong> arrastrar el círculo</strong> que aparece a la derecha
-              de cada card para crear una conexión nueva.
+              aparecerá aquí sola. También puedes
+              <strong> arrastrar el círculo</strong> a la derecha de una
+              pregunta hasta otra para crear una condición nueva.
             </p>
           </div>
         )}
 
         {/* Empty state alternativo: hay nodos pero no edges */}
+        {/* Mientras se arrastra una relación el aviso se aparta: tapaba la tarjeta de destino (H9, 2026-12-08). */}
         {layout &&
           layout.nodes.length > 0 &&
-          layout.edges.length === 0 && (
+          layout.edges.length === 0 && !edgeDraft && !connectPicker && (
             <div className="pulso-graph-empty pulso-graph-empty-no-edges">
               {internas && internas.total > 0 ? (
                 <>
@@ -1399,9 +1421,10 @@ export function LogicCanvas({
                 </>
               ) : (
                 <p>
-                  Este formulario aún no tiene relaciones lógicas dibujadas.
-                  Arrastra desde el círculo a la derecha de una card para crear
-                  la primera conexión.
+                  Este formulario aún no tiene condiciones entre preguntas.
+                  Despliega una sección y arrastra desde el círculo a la
+                  derecha de una pregunta hasta otra pregunta o sección para
+                  crear la primera.
                 </p>
               )}
             </div>
@@ -1575,30 +1598,32 @@ export function LogicCanvas({
               · Tipos de relación (color = condición distinta + estilo
                 de línea distingue var↔var de sec↔var).
               · Cómo leer las flechas (3 bullets explicativos). */}
-        {layout && layout.edges.length > 0 && (
+        {/* Un solo botón de ayuda: la "i" de la cabecera (hallazgo 7). La leyenda se abre bajo el indicador de zoom y
+            la barra flotante, sin taparlos. */}
+        {layout && legendOpen && (
           <aside
-            className={`pulso-graph-legend ${legendOpen ? "is-open" : "is-collapsed"}`}
-            aria-label="Leyenda de conexiones"
+            className="pulso-graph-legend is-open"
+            aria-label="Leyenda del mapa"
           >
             <button
               type="button"
               className="pulso-graph-legend-toggle"
-              onClick={() => setLegendOpen((v) => !v)}
-              aria-expanded={legendOpen}
-              title={legendOpen ? "Colapsar leyenda" : "Cómo leer el mapa"}
+              onClick={() => setLegendOpen(false)}
+              title="Cerrar (Esc)"
+              aria-label="Cerrar la leyenda"
             >
-              {legendOpen ? "×" : "?"}
+              <X size={12} />
             </button>
-            {legendOpen && (
+            {(
               <div className="pulso-graph-legend-body">
                 {/* === Cabecera con título y subtítulo === */}
                 <div className="pulso-graph-legend-head">
-                  <strong>Cómo se lee el mapa</strong>
+                  <strong>Leyenda del mapa</strong>
                   <p>
-                    Cada flecha es un <strong>salto lógico</strong>: una
-                    respuesta que abre u oculta otra pregunta o sección.
-                    Validaciones, cálculos y filtros viven en la carta de
-                    cada pregunta, no aquí.
+                    Cada flecha es una <strong>condición de apertura</strong>:
+                    una respuesta que muestra u oculta otra pregunta o
+                    sección. Las restricciones, los cálculos y los filtros de
+                    opciones están en sus pestañas.
                   </p>
                   {/* Demostrador de "mismo color = misma condición": dos
                       trazos del mismo color (una condición compartida) y
@@ -1612,8 +1637,9 @@ export function LogicCanvas({
                       </svg>
                     </span>
                     <span>
-                      Mismo <strong>color</strong> = misma condición. Dos
-                      preguntas con la misma condición comparten color y carril.
+                      Mismo <strong>color</strong>, misma condición: dos
+                      preguntas con la misma condición comparten color y
+                      recorrido.
                     </span>
                   </div>
                 </div>
@@ -1631,8 +1657,8 @@ export function LogicCanvas({
                       <Folder size={14} strokeWidth={2.2} />
                     </span>
                     <div>
-                      <strong>Habilita una sección</strong>
-                      <span>Una pregunta o sección abre/oculta un grupo entero</span>
+                      <strong>Abre una sección</strong>
+                      <span>Una respuesta muestra u oculta una sección entera</span>
                     </div>
                   </div>
                   <ul className="pulso-graph-legend-examples">
@@ -1649,7 +1675,7 @@ export function LogicCanvas({
                         />
                       </svg>
                       <span>
-                        Entra por <strong>arriba</strong> al header de la
+                        Entra por <strong>arriba</strong> a la tarjeta de la
                         sección
                       </span>
                     </li>
@@ -1666,7 +1692,7 @@ export function LogicCanvas({
                         />
                       </svg>
                       <span>
-                        Si el <em>top lane</em> está saturado, entra por
+                        Si arriba no hay lugar, entra por
                         <strong> abajo</strong>
                       </span>
                     </li>
@@ -1682,8 +1708,8 @@ export function LogicCanvas({
                         />
                       </svg>
                       <span>
-                        Una sola condición puede <strong>ramificar</strong>
-                        a varias secciones
+                        Una condición puede <strong>abrir varias</strong> secciones a
+                        la vez
                       </span>
                     </li>
                   </ul>
@@ -1702,8 +1728,8 @@ export function LogicCanvas({
                       <CircleDot size={14} strokeWidth={2.2} />
                     </span>
                     <div>
-                      <strong>Habilita una pregunta</strong>
-                      <span>El valor de una pregunta abre/oculta otra individualmente</span>
+                      <strong>Abre una pregunta</strong>
+                      <span>Una respuesta muestra u oculta otra pregunta</span>
                     </div>
                   </div>
                   <ul className="pulso-graph-legend-examples">
@@ -1737,8 +1763,8 @@ export function LogicCanvas({
                         />
                       </svg>
                       <span>
-                        Misma columna → entra por el <strong>carril
-                        lateral</strong>
+                        En la misma columna, entra por el
+                        <strong> costado</strong>
                       </span>
                     </li>
                     <li>
@@ -1754,8 +1780,8 @@ export function LogicCanvas({
                         />
                       </svg>
                       <span>
-                        Columnas vecinas → <strong>paso directo</strong> en
-                        el espacio entre cards
+                        Entre columnas vecinas, pasa por el
+                        <strong> espacio entre tarjetas</strong>
                       </span>
                     </li>
                   </ul>
@@ -1774,26 +1800,27 @@ export function LogicCanvas({
                       <Info size={14} strokeWidth={2.2} />
                     </span>
                     <div>
-                      <strong>Cómo interactuar</strong>
-                      <span>Atajos para explorar el mapa</span>
+                      <strong>Atajos</strong>
+                      <span>Ratón, teclado y panel táctil</span>
                     </div>
                   </div>
                   <ul className="pulso-graph-legend-tips">
                     <li>
-                      <kbd>Click</kbd> en una flecha → abre el panel con la
-                      condición narrada y opción de editar.
+                      <kbd>Clic</kbd> en una flecha: abre la condición en palabras
+                      y permite editarla.
                     </li>
                     <li>
-                      <kbd>Click</kbd> en una card → abre el detalle del
-                      nodo con sus dependencias.
+                      <kbd>Clic</kbd> en una tarjeta: abre la pregunta con lo
+                      que depende de ella.
                     </li>
                     <li>
-                      <kbd>Drag</kbd> el círculo de la derecha → crea una
-                      nueva relación.
+                      <kbd>Arrastrar</kbd> el círculo a la derecha de una
+                      pregunta: crea una condición nueva. Las preguntas se ven
+                      al desplegar su sección.
                     </li>
                     <li>
-                      <kbd>Two-finger drag</kbd> → desplazar el lienzo.
-                      <kbd>Pinch</kbd> → zoom.
+                      <kbd>Dos dedos</kbd> en el panel táctil: mueven el lienzo.
+                      <kbd>Pellizcar</kbd>: acerca o aleja.
                     </li>
                   </ul>
                 </div>
@@ -1806,6 +1833,7 @@ export function LogicCanvas({
           <DetalleNodo
             node={selectedNode}
             graph={graph}
+            aristas={layout?.edges ?? []}
             humanize={humanize}
             onElegir={setSelectedId}
             onCerrar={() => setSelectedId(null)}
@@ -2213,7 +2241,7 @@ export function LogicCanvas({
  *   O
  *   grupo 2: C
  *
- * No intenta ser un parser ODK completo; sólo separa `or`/`and` de
+ * No intenta ser un parser ODK completo; solo separa `or`/`and` de
  * primer nivel respetando paréntesis y comillas. Si la expresión es
  * rara, devuelve el texto entero como un solo grupo.
  */

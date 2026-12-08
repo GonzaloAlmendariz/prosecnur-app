@@ -1,4 +1,4 @@
-// Regla condicionada en la restricción (E19 paso 4 editor-conjoint, 2026-11-06): «Si ‹P› es …, sólo acepta …». En
+// Regla condicionada en la restricción (E19 paso 4 editor-conjoint, 2026-11-06): «Si ‹P› es …, solo acepta …». En
 // XLSForm es `if(<condición>, <regla>, true())`: fuera del caso, cualquier respuesta pasa. El editor ya la leía; aquí se
 // separa en condición y regla interior para que los demás armadores (formato, cuántas opciones, las que van solas…)
 // trabajen sobre la regla interior y el envoltorio se conserve al escribir.
@@ -21,7 +21,7 @@ export function leerCondicionada(constraint: string): { condicion: string; regla
   return { condicion: "", regla: raw };
 }
 
-/** La restricción con esta regla, sólo cuando se cumple la condición (sin condición, la regla tal cual). */
+/** La restricción con esta regla, solo cuando se cumple la condición (sin condición, la regla tal cual). */
 export function escribirCondicionada(regla: string, condicion: string): string {
   const r = regla.trim();
   const c = condicion.trim();

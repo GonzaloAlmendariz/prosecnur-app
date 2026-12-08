@@ -148,7 +148,7 @@ describe("Flujo, enlace, vinculación, paquete y Sheets", () => {
   it("el enlace de un aula lleva el código resaltado y el botón para probarlo", () => {
     const p = plan(3);
     const html = renderToStaticMarkup(<EnlaceDeAula plan={p} deployment={despliegue(p)} />);
-    expect(html).toContain("Así se ve el enlace de un aula");
+    expect(html).toContain("Vista previa del enlace de un aula");
     expect(html).toContain("<b>auu1</b>");
     expect(html).toContain("Probar el enlace");
     expect(html).toContain("CH 1, A1");

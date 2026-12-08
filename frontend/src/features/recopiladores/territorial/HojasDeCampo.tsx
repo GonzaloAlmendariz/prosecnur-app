@@ -36,7 +36,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
-import { FileText, Hash, ListOrdered, Printer, Table2 } from "../../../vendor/lucide-react";
+import { FileText, Hash, ListOrdered, Printer } from "../../../vendor/lucide-react";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { MaquetaDeConsolidados, MaquetaDeRuteo } from "./MaquetaDeHoja";
@@ -185,15 +185,13 @@ function ColumnasDeLaHoja({ pieza, f }: { pieza: PiezaPorUmp; f: Formatos }) {
   );
 }
 
-const PIEZAS: Record<PiezaPorUmp, { titulo: string; icono: typeof ListOrdered; texto: string }> = {
+const PIEZAS: Record<PiezaPorUmp, { titulo: string; texto: string }> = {
   ruteo: {
     titulo: "Hoja de ruteo",
-    icono: ListOrdered,
     texto: "Una por UMP, para anotar cada vivienda visitada: dirección, número, el código de resultado, y nombre, edad y sexo de quien responde. La cabecera sale con el distrito, la zona, la manzana, el rango de encuestas y el encuestador asignado.",
   },
   consolidados: {
     titulo: "Hoja de consolidados",
-    icono: Table2,
     texto: "Una por UMP, para cerrar el recorrido: cuántas visitas tuvo cada código, las no aplicadas, las efectivas y el total de intentos, y el registro de encuestados ya numerado con los cuestionarios de la UMP.",
   },
 };
@@ -204,7 +202,6 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
   const { formatos, error: errorFormatos, guardando, guardar } = f;
   const [elegida, setElegida] = useState(unidades.units[0]?.unit_id ?? "");
   const p = PIEZAS[pieza];
-  const Icono = p.icono;
   const gen = useGeneracion({ titulo: p.titulo, modulo: MODULO_MATERIAL, formato: "pdf", articulo: "la" });
   const generando = gen.estado.fase === "en_curso";
   const unidad = unidades.units.find((u) => u.unit_id === elegida) ?? unidades.units[0] ?? null;
@@ -234,8 +231,19 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
       </figure>
       <aside className="rec-terr-ficha-panel" aria-labelledby={`rec-terr-hoja-${pieza}`}>
         <div>
-          <h2 id={`rec-terr-hoja-${pieza}`}><Icono size={18} aria-hidden /> {p.titulo}</h2>
+          <h2 id={`rec-terr-hoja-${pieza}`}>Impresión de la hoja</h2>
           <p className="rec-terr-nota">{p.texto}</p>
+        </div>
+        <div className="rec-terr-campo">
+          <span aria-hidden>UMP</span>
+          <PulsoSelect
+            size="sm"
+            ariaLabel={`UMP de la ${p.titulo.toLocaleLowerCase("es-PE")}`}
+            value={elegida || undefined}
+            onValueChange={setElegida}
+            options={unidades.units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${rotuloZona(u.zona)}` : ""}` }))}
+          />
+          <PastillaDePaso indice={indice} total={totalUmp} onIr={ir} cosa="UMP" />
         </div>
         {pieza === "ruteo" ? (
           <GlidingRadioGroup
@@ -251,17 +259,6 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
           </GlidingRadioGroup>
         ) : null}
         <ColumnasDeLaHoja pieza={pieza} f={f} />
-        <div className="rec-terr-campo">
-          <span aria-hidden>UMP</span>
-          <PulsoSelect
-            size="sm"
-            ariaLabel={`UMP de la ${p.titulo.toLocaleLowerCase("es-PE")}`}
-            value={elegida || undefined}
-            onValueChange={setElegida}
-            options={unidades.units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${rotuloZona(u.zona)}` : ""}` }))}
-          />
-          <PastillaDePaso indice={indice} total={totalUmp} onIr={ir} cosa="UMP" />
-        </div>
         <div className="rec-terr-ficha-acciones">
           <PulsoButton variant="primary" disabled={!elegida || generando || unidades.stale} onClick={generar}>
             <Printer size={14} aria-hidden /> Generar el PDF

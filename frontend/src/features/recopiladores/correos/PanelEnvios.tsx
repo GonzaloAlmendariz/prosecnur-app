@@ -153,8 +153,8 @@ export function PanelEnvios({
                 <span className="rec-env-fila-textos">
                   <b>{e.label}</b>
                   <span>
-                    {fechaCorta(e.date) || "Sin fecha"} · {e.kind === "invitacion" ? "a todos" : ROTULO_DE_AUDIENCIA[e.audience].toLocaleLowerCase("es-PE")}
-                    {marcaDeExportado(exportados[e.send_id]) ? ` · ${marcaDeExportado(exportados[e.send_id])}` : ""}
+                    {fechaCorta(e.date) || "Sin fecha"}, {e.kind === "invitacion" ? "a todos" : ROTULO_DE_AUDIENCIA[e.audience].toLocaleLowerCase("es-PE")}
+                    {marcaDeExportado(exportados[e.send_id]) ? `, ${marcaDeExportado(exportados[e.send_id])}` : ""}
                   </span>
                 </span>
                 <span className="rec-env-fila-chips">

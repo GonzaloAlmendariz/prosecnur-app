@@ -24,6 +24,8 @@ import {
 } from "./modeloCalendarioDeEnvios";
 import "./calendarioDeEnvios.css";
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
+
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; cronograma: Cronograma };
 
 type Props = {
@@ -71,6 +73,10 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
   );
   const dia = elegido ?? (cal ? diaInicial(cal, hoy) : null);
   const delDia = cal?.semanas.flat().find((d) => d.fecha === dia) ?? null;
+  const propios = useMemo(
+    () => (cal ? cal.semanas.flat().flatMap((d) => d.envios).filter((e) => e.propio) : []),
+    [cal],
+  );
 
   const irAEnvios = (
     <PulsoButton variant="secondary" size="sm" onClick={() => navigate(hrefEnvios)}>
@@ -122,7 +128,7 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
                           className={["rec-calenv-dia", d.esHoy ? "is-hoy" : "", d.pasado ? "is-pasado" : "", d.finDeSemana ? "is-fin" : "", d.fecha === dia ? "is-elegido" : ""].filter(Boolean).join(" ")}
                           onClick={() => setElegido(d.fecha)}
                         >
-                          <span className="rec-calenv-numero">{d.dia === 1 || d === semana[0] ? `${d.dia}.${d.mes}` : d.dia}</span>
+                          <span className="rec-calenv-numero">{d.dia === 1 || d === semana[0] ? `${d.dia} ${MESES[d.mes - 1] ?? ""}` : d.dia}</span>
                           {d.envios.map((e) => (
                             <span key={`${e.campana}/${e.sendId}`} className="rec-calenv-envio" data-estado={e.estado ?? "otra"} title={e.propio ? e.label : `${e.campana}: ${e.label}`}>
                               {e.propio ? e.label : `${e.campana}: ${e.label}`}
@@ -161,6 +167,7 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
         ) : null}
       </Panel>
       {cal && cal.semanas.length && dia ? (
+        <div className="rec-calenv-columna">
         <Panel
           className="rec-calenv-detalle"
           title={<><Send size={16} aria-hidden /> {fechaCorta(dia)}</>}
@@ -174,6 +181,21 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
             <p className="rec-calenv-nota">Sin envíos de esta campaña ese día.</p>
           )}
         </Panel>
+        {/* Revamp 2026-12-08: los envíos de la campaña en orden, para saltar a su día sin buscarlo en la grilla. */}
+        <Panel className="rec-calenv-todos" title={<><CalendarDays size={16} aria-hidden /> Envíos de la campaña</>} data-qa-geometry-member>
+          <ol className="rec-calenv-lista">
+            {propios.map((e) => (
+              <li key={e.sendId}>
+                <button type="button" className={`rec-calenv-item${e.fecha === dia ? " is-elegido" : ""}`} onClick={() => setElegido(e.fecha)}>
+                  <span className="rec-calenv-item-nombre" title={e.label}>{e.label}</span>
+                  <span className="rec-calenv-item-fecha">{fechaCorta(e.fecha)}</span>
+                  {e.estado ? <EstadoChip label={ROTULO_DE_ESTADO[e.estado]} tone={TONO[e.estado]} /> : null}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+        </div>
       ) : null}
     </div>
   );

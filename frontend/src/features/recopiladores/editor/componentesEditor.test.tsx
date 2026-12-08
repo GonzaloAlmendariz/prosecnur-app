@@ -10,7 +10,7 @@ import { AjustesDelBloque } from "./AjustesDelBloque";
 import { BarraDelEditor } from "./BarraDelEditor";
 import { InspectorDeBloque } from "./InspectorDeBloque";
 import { notasDeLaCara, zonasPorBloque } from "./modeloEditor";
-import { OutlineDeCara } from "./OutlineDeCara";
+import { MenuDeBloquesDeFicha, OutlineDeCara } from "./OutlineDeCara";
 import { PANEL_EDITOR_BLOQUE } from "./panelesEditor";
 import { PliegoReal, type ZonaDelPliego } from "./PliegoReal";
 import { PREVIEW_CROQUIS_JSON, PREVIEW_FRENTE_JSON, TEMPLATE_FICHA_CAMPO } from "./preview.fixture";
@@ -105,7 +105,7 @@ describe("OutlineDeCara", () => {
   }).porBloque;
   const html = renderToStaticMarkup(
     <OutlineDeCara
-      titulo="Frente · Ficha de campo"
+      titulo="Ficha de campo, frente"
       blocks={FICHA.blocks}
       seleccion="qr"
       onSeleccionar={noop}
@@ -133,7 +133,12 @@ describe("OutlineDeCara", () => {
 
   it("añadir ofrece sólo lo que se puede sembrar", () => {
     expect(html).toContain('aria-label="Añadir bloque a esta cara"');
-    expect(html).toContain("Instrucciones");
+    const menu = renderToStaticMarkup(<MenuDeBloquesDeFicha tipos={["instructions"]} onElegir={noop} />);
+    expect(menu).toContain("Instrucciones");
+    expect(menu.match(/class="rec-ed-menu-bloque"/g)).toHaveLength(1);
+    // El "+" solo aparece cuando hay algo que sembrar.
+    const sinTipos = renderToStaticMarkup(<OutlineDeCara titulo="Croquis" blocks={FICHA.blocks} seleccion={null} onSeleccionar={noop} deLaUnidad={new Set()} notas={notas} tiposAgregables={[]} onAgregar={noop} />);
+    expect(sinTipos).not.toContain("Añadir bloque a esta cara");
   });
 });
 

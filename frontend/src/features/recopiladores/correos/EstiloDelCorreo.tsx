@@ -115,7 +115,7 @@ export function Muestras({
               role="radio"
               aria-checked={on}
               aria-label={`${nombreDe(c)} ${c}`}
-              title={`${nombreDe(c)} · ${c}`}
+              title={`${nombreDe(c)} (${c})`}
               className={`rec-estilo-muestra${on ? " is-on" : ""}`}
               style={vars}
               onClick={() => onElegir(c)}

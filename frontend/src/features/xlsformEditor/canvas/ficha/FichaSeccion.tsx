@@ -3,18 +3,18 @@
 
 import { useState } from "react";
 import { INFO_MARCA } from "../../kit";
-import { TituloLegible } from "../../kit/CuerpoPanelMarca";
-import { ContenidoSeccion } from "../ContenidoSeccion";
+import { ContenidoFicha } from "./ContenidoFicha";
 import { CuentaRepeticion } from "./CuentaRepeticion";
 import { AparienciaFicha } from "./AparienciaFicha";
 import { AvisosFicha } from "./AvisosFicha";
 import { CabeceraDesdeDatos } from "./CabeceraFicha";
 import { CampoCodigo } from "./CampoCodigo";
 import { FilaRegla } from "./FilaRegla";
-import { contenidoDeBloque, etiquetaEscrita, plural } from "./modeloFicha";
+import { etiquetaEscrita, piezasDeBloque, resumenDeContenido } from "./modeloFicha";
 import { calculosDeVuelta, escribirCalculosDeVuelta } from "./modeloRepeticion";
 import { crearDatoDeVuelta, escribirListado } from "./modeloListado";
 import { escribirVueltaPorLista } from "./modeloVueltaPorLista";
+import { resumenDeVueltas } from "./resumenVueltas";
 import { BloqueFicha, CampoTexto } from "./piezasFicha";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -26,11 +26,14 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
   // En una repetición, cuántas veces se repite es lo primero que se decide: la fila nace abierta (2026-12-07).
   const [repiteAbierta, setRepiteAbierta] = useState(node.kind === "repeat");
   const esRep = node.kind === "repeat";
-  const { preguntas, notas } = contenidoDeBloque(structure, node.rowIndex);
-  const posicion = [plural(preguntas, "pregunta", "preguntas"), notas ? plural(notas, "nota", "notas") : ""].filter(Boolean).join(" y ");
+  // Lo que contiene, contado por clase como su Contenido: "8 preguntas y 1 cálculo", "4 cálculos" (2026-12-08).
+  const posicion = resumenDeContenido(piezasDeBloque(structure, node.rowIndex));
   const titulo = (node.label ?? "").trim();
   const tecnico = !titulo || titulo === node.name;
   const cuenta = (node.repeat_count ?? "").trim();
+  // Cuántas veces, con el texto de la pregunta que da el número y no su código (2026-12-08: decía "Veces: n_miembros").
+  const vueltas = resumenDeVueltas(cuenta, structure);
+  const veces = vueltas ? `${vueltas.charAt(0).toUpperCase()}${vueltas.slice(1)}` : "Las veces que elija el encuestador";
   // Traer datos o filtrar el listado escribe cálculos antes de la repetición y corre su fila: la ficha sigue a la
   // misma repetición por su código, en vez de quedarse en la fila de antes (que pasa a ser otra pieza).
   const conLaMisma = (mutar: (draft: XlsformEditorWorkbook) => void) => {
@@ -76,7 +79,8 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
               tono={INFO_MARCA.repite.tono}
               nombre="Se repite"
               estado={esRep ? "on" : "off"}
-              resumen={esRep ? (cuenta ? <>Veces: <TituloLegible texto={cuenta} /></> : "Las veces que elija el encuestador") : "Una sola vez"}
+              resumen={esRep ? veces : "Una sola vez"}
+              resumenPlano={esRep ? veces : undefined}
               abierta={repiteAbierta}
               onAlternar={() => setRepiteAbierta((v) => !v)}
             >
@@ -116,7 +120,7 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
         </BloqueFicha>
       </section>
       <section className="xfh-caja xfh-contenido">
-        <ContenidoSeccion structure={structure} filaSeccion={node.rowIndex} onSelectRow={acciones.seleccionarFila} />
+        <ContenidoFicha structure={structure} filaSeccion={node.rowIndex} onSelectRow={acciones.seleccionarFila} />
       </section>
     </>
   );

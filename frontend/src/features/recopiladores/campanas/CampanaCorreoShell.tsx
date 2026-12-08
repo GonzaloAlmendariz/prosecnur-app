@@ -1,11 +1,12 @@
 // La campaña de correo abierta (ADR 0155 §1): Origen, Material, Revisión y Entrega, con sus pestañas en el rail
 // de la casa. El editor (identidad, destinatarios, plataforma, envíos, revisión e importar son sus paneles) es
 // Material › Editor; los contactos (ADR 0112 §4) son Origen › Contactos. Seguimiento, la última sección de la
-// barra, es del estudio entero y su dirección no lleva `campana`. La miga de la campaña vive en la barra de cada
-// pestaña (pedido de Gonzalo, 2026-10-20).
+// barra, es del estudio entero y su dirección no lleva `campana`.
 //
-// Una pestaña del prototipo que la app todavía no tiene se pinta como vacío propio con su causa
-// (`VacioDePestana`), sin inventar contenido (C5).
+// Revamp 2026-12-08 (decisiones de Gonzalo): la barra es `BarraDeCampana`, la misma de las otras campañas, con la
+// miga de la campaña a la izquierda en todas las secciones (antes bajaba a una segunda banda dentro de cada
+// pestaña). Entrega > Audiencia elige la audiencia de Mailchimp del estudio; "Cruce con otros estudios" salió del
+// riel hasta que exista. Cada pestaña abre con su cabecera (`CabeceraDeMaterial`), salvo el editor, que es lienzo.
 //
 // El editor sigue montado —oculto— mientras se miran otras pestañas: su borrador sin guardar vive en él y volver
 // al editor no lo relee del backend. Seguimiento y la lista de campañas sí lo desmontan: el borrador con cambios
@@ -16,13 +17,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
-import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
 import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { GitMerge, Archive } from "../../../vendor/lucide-react";
+import type { MailPlatform } from "../../../api/materialMail";
 import { AprobacionDelCliente } from "../correos/AprobacionDelCliente";
+import { AudienciaDeMailchimp } from "../correos/AudienciaDeMailchimp";
 import { ReglasDeDestinatarios } from "../correos/ReglasDeDestinatarios";
 import { ListaDePrueba } from "../correos/ListaDePrueba";
 import { CalendarioDeEnvios } from "../correos/CalendarioDeEnvios";
@@ -36,19 +37,13 @@ import type { AccionesDeCampanas } from "../correos/useCampanas";
 import { searchDeCampanas } from "./direccionDeCampanas";
 import { refDeCorreo } from "./modeloRegistro";
 import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
-import { useDensidadDelChrome } from "../useDensidadDelChrome";
-import { VacioDePestana, type DestinoDelVacioDePestana } from "../VacioDePestana";
+import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
+import { BarraDeCampana } from "./BarraDeCampana";
 import "../styles/recopiladores-shell.css";
 
 function railDe(seccion: SeccionCorreo): readonly ContextTabRailItem<string>[] {
   return (SECCIONES_DEL_CORREO.find((s) => s.id === seccion)?.tabs ?? []).map((tab) => ({ key: tab.id, label: tab.label, icon: tab.icon }));
 }
-
-/** Pestañas sin vista propia: su título, su ícono y la causa. Un destino lleva a donde hoy se hace lo mismo. */
-const SIN_VISTA: Readonly<Record<string, { icono: ReactNode; titulo: string; causa: string }>> = {
-  "origen/cruce": { icono: <GitMerge size={20} aria-hidden />, titulo: "Cruce con otros estudios", causa: "Sin vista propia: la app todavía no cruza los contactos con los de otros estudios." },
-  "entrega/audiencia": { icono: <Archive size={20} aria-hidden />, titulo: "Audiencia de Mailchimp", causa: "Sin vista propia todavía. La lista de Mailchimp se configura hoy en Seguimiento, en Quién respondió." },
-};
 
 type Props = {
   /** Id del registro (`correo.<campaign_id>`). */
@@ -59,9 +54,11 @@ type Props = {
   onStateRefresh: () => void | Promise<void>;
   /** Cuándo se exportó cada envío (`send_id` → ISO), del registro (F16). */
   exportados?: Readonly<Record<string, string>>;
+  /** Por dónde sale el correo, del registro; `null` si no lo publica. */
+  plataforma?: MailPlatform | null;
 };
 
-export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onStateRefresh, exportados }: Props) {
+export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onStateRefresh, exportados, plataforma = null }: Props) {
   const [cargandoEditor, setCargandoEditor] = useState(true);
   const [cargandoContactos, setCargandoContactos] = useState(true);
   const [cronogramaListo, setCronogramaListo] = useState(false);
@@ -70,6 +67,11 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   const [aprobacionLista, setAprobacionLista] = useState(false);
   const [pruebaLista, setPruebaLista] = useState(false);
   const [reglasListas, setReglasListas] = useState(false);
+  const [audienciaLista, setAudienciaLista] = useState(false);
+  // "Actualizar" de la barra vuelve a montar la pestaña a la vista: cada una relee lo suyo al montarse.
+  // El editor no se vuelve a montar: su borrador sin guardar vive en él.
+  const [vuelta, setVuelta] = useState(0);
+  const [actualizando, setActualizando] = useState(false);
   const direccion = useDireccion();
   const location = useLocation();
   const navigate = useNavigate();
@@ -84,7 +86,8 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
             : clave === "revision/aprobacion" ? aprobacionLista
               : clave === "revision/prueba" ? pruebaLista
                 : clave === "origen/reglas" ? reglasListas
-          : true;
+                  : clave === "entrega/audiencia" ? audienciaLista
+                    : true;
 
   const hrefA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => `${location.pathname}${searchDeCampanas(location.search, {
     modo: "correo",
@@ -98,14 +101,11 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   const irA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => navigate(hrefA(sec, pes, panel)), [hrefA, navigate]);
 
   const irAImportar = useCallback(() => irA("material", "editor", PANEL_CORREO_DESTINATARIOS.id), [irA]);
-  const densidadChrome = useDensidadDelChrome();
-
-  const destinoDe = useCallback((k: string): readonly DestinoDelVacioDePestana[] => {
-    if (k === "entrega/audiencia") {
-      return [{ label: "Abrir Seguimiento", href: `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO, pestana: "respondieron" })}` }];
-    }
-    return [];
-  }, [hrefA, location.pathname, location.search]);
+  const actualizar = useCallback(() => {
+    setActualizando(true);
+    setVuelta((v) => v + 1);
+    void Promise.resolve(onStateRefresh()).finally(() => setActualizando(false));
+  }, [onStateRefresh]);
 
   // Las secciones del modo correo, la misma barra que Seguimiento. Las cuatro primeras son de esta campaña;
   // "Seguimiento" es del estudio entero y su dirección no lleva `campana`.
@@ -126,7 +126,6 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   );
 
   const pestanas = useMemo(() => railDe(seccion), [seccion]);
-  const vacio = SIN_VISTA[clave];
   const grupo = { "data-qa-geometry-group": `material-campo/correo/${clave}`, "data-qa-geometry-contract": "intrinsic" } as const;
 
   return (
@@ -141,11 +140,12 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
       auditReady={listo ? `material-campo/correo/${seccion}/${pestana}` : false}
       className="rec-page"
       chrome={(
-        <ModuleCommandBar
-          densidad={densidadChrome}
-          modulo="material-campo"
+        <BarraDeCampana
+          cabecera={cabecera}
           secciones={secciones}
-          ariaLabel="Controles del correo"
+          onActualizar={actualizar}
+          actualizando={actualizando}
+          ariaLabel="Controles de la campaña de correo"
         />
       )}
     >
@@ -178,28 +178,27 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                 onCargando={setCargandoEditor}
                 onStateRefresh={onStateRefresh}
                 campanasAcc={campanasAcc}
-                cabecera={esEditor ? cabecera : null}
                 exportados={exportados}
               />
             </section>
             {!esEditor ? (
               <section
+                key={`${clave}/${vuelta}`}
                 id={`rec-correo-panel-${pestana}`}
                 className="rec-tab-panel"
                 role="tabpanel"
                 aria-labelledby={`rec-correo-tab-${pestana}`}
                 {...grupo}
               >
+                <CabeceraDeMaterial modo="correo" seccion={seccion} pestana={pestana} />
                 {clave === "origen/contactos" ? (
                   <ContactosVista
                     campaignId={refDeCorreo(campana)}
-                    cabecera={cabecera}
                     onCargando={setCargandoContactos}
                     onIrAImportar={irAImportar}
                   />
                 ) : (
                   <>
-                    {cabecera}
                     {clave === "entrega/cronograma" ? <CronogramaDeEnvios onListo={setCronogramaListo} /> : null}
                     {clave === "origen/reglas" ? (
                       <ReglasDeDestinatarios
@@ -224,7 +223,9 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                       />
                     ) : null}
                     {clave === "entrega/traspaso" ? <TraspasoCorreo onListo={setTraspasoListo} /> : null}
-                    {vacio ? <VacioDePestana icono={vacio.icono} titulo={vacio.titulo} causa={vacio.causa} destinos={destinoDe(clave)} /> : null}
+                    {clave === "entrega/audiencia" ? (
+                      <AudienciaDeMailchimp campaignId={refDeCorreo(campana) ?? campana} plataforma={plataforma} onListo={setAudienciaLista} />
+                    ) : null}
                   </>
                 )}
               </section>

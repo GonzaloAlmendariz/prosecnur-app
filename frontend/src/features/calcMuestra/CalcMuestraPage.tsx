@@ -2103,7 +2103,7 @@ export default function CalcMuestraPage() {
       scrollOwner="panels"
       density="compact"
       headerMode="sr-only"
-      title="Cálculo de muestra y marco muestral"
+      title="Cálculo de muestra"
       chrome={
         <div className={`cmv2-module-chrome ${desk === "sin_definir" ? "is-picker" : ""}`}>
           {/* La banda propia pasa al chrome compartido. Tenía su propio grid con

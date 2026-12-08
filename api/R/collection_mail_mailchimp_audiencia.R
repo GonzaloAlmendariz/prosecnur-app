@@ -168,11 +168,11 @@
   up <- .mc_members_upload(key, input$list_id, input$emails, input$merge, report = function(done, n) {
     report("upload", current = done, total = n, percent = round(5 + 75 * done / n), message = .mc_progress_label(done, n))
   })
-  report("tag", percent = 80, message = sprintf("Mailchimp: etiquetando «%s»...", input$tag))
+  report("tag", percent = 80, message = sprintf("Mailchimp: etiquetando \"%s\"...", input$tag))
   tag_id <- .mc_tag_id(key, input$list_id, input$tag)
   tg <- .mc_tag_emails(key, input$list_id, tag_id, input$emails, report = function(done, n) {
     report("tag", current = done, total = n, percent = round(80 + 19 * done / n),
-           message = sprintf("Etiqueta «%s»: %s", input$tag, .mc_progress_label(done, n)))
+           message = sprintf("Etiqueta \"%s\": %s", input$tag, .mc_progress_label(done, n)))
   })
   control <- .mreg_etiquetar_run(key, input$list_id, input$control, report)
   list(

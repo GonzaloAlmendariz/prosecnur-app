@@ -2469,7 +2469,7 @@
 }
 
 .home-connection-details > summary::after {
-  content: "Configurar...";
+  content: "Configurar";
   grid-column: 2;
   grid-row: 1 / span 2;
   min-height: 22px;
@@ -3022,8 +3022,11 @@
    entran sin scroll. */
 @media (max-height: 640px) {
   .home-mission { --home-gap: 10px; }
-  .home-mission-grid { grid-auto-rows: minmax(180px, 1fr); }
-  .home-mission-grid[data-density] .home-mc-card { min-height: 0; }
+  /* El piso de la fila es lo que pide su tarjeta más alta, no 180 fijos: con 180 la tarjeta de Formularios
+     (descripción de dos renglones) y la de Monitoreo cortaban su pie por la mitad (8 dic). Si las dos filas
+     no caben, desplaza .home-suite, que es el dueño del scroll. */
+  .home-mission-grid { grid-auto-rows: minmax(min-content, 1fr); min-height: min-content; }
+  .home-mission-grid[data-density] .home-mc-card { min-height: 180px; }
   .home-mission-grid .home-mc-enter { gap: 6px; padding: 10px 14px 9px; }
   .home-mission-grid .home-mc-tagline { display: none; }
   .home-mission-grid[data-density] .home-mc-head { min-height: max(28px, calc(var(--pulso-type-subtitle-size) * 1.25 + 23px)); }

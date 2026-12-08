@@ -2,8 +2,26 @@
 // (2026-10-17, S13 y pendiente del motor). Antes: un «Se calcula en el teléfono» genérico para choice-name, join y sum,
 // y `once(now())` como «2026-10-17T19:12:54.286Z».
 
-/** Funciones que sólo el teléfono puede resolver, con el porqué en palabras de quien diseña la encuesta. */
-const SOLO_EN_TELEFONO: { re: RegExp; porque: string }[] = [
+import type { Expr } from "../logic/ast";
+import { parseExpressionLectura } from "../logic/parse";
+
+/** ¿Hay un max() o min() de una sola entrada (las filas de una repetición)? Con varias entradas es el mayor o el menor
+ *  de esos valores y se evalúa aquí (H6). Si la fórmula no se deja leer, se mira el texto. */
+function maxMinDeRepeticion(expresion: string): boolean {
+  const e = parseExpressionLectura(expresion);
+  if (!e || e.kind === "raw") return /\b(max|min)\s*\(\s*[^,()]*\)/.test(expresion);
+  const hay = (x: Expr): boolean => {
+    if (x.kind === "call") return ((x.name === "max" || x.name === "min") && x.args.length === 1) || x.args.some(hay);
+    if (x.kind === "compare") return hay(x.left) || hay(x.right);
+    if (x.kind === "logical") return x.operands.some(hay);
+    if (x.kind === "not") return hay(x.operand);
+    return false;
+  };
+  return hay(e);
+}
+
+/** Funciones que solo el teléfono puede resolver, con el porqué en palabras de quien diseña la encuesta. */
+const SOLO_EN_TELEFONO: { re: RegExp | ((expresion: string) => boolean); porque: string }[] = [
   { re: /\bjr:choice-name\s*\(/, porque: "lee el texto de la opción elegida" },
   { re: /\bjoin\s*\(/, porque: "une las filas de una repetición" },
   { re: /\bsum\s*\(/, porque: "suma las filas de una repetición" },
@@ -14,13 +32,16 @@ const SOLO_EN_TELEFONO: { re: RegExp; porque: string }[] = [
   { re: /\binstance\s*\(/, porque: "lee una lista externa" },
   { re: /\brandom\s*\(/, porque: "sortea un número al azar" },
   { re: /\bselected-at\s*\(/, porque: "toma una opción marcada por su posición" },
-  { re: /\b(max|min)\s*\(/, porque: "compara las filas de una repetición" },
+  { re: maxMinDeRepeticion, porque: "compara las filas de una repetición" },
 ];
 
-/** Los porqués de que un cálculo sólo se resuelva en el teléfono, sin repetir y en orden; vacío si no hay ninguno. */
+/** Los porqués de que un cálculo solo se resuelva en el teléfono, sin repetir y en orden; vacío si no hay ninguno. */
 export function motivosEnTelefono(expresion: string): string[] {
   const vistos: string[] = [];
-  for (const { re, porque } of SOLO_EN_TELEFONO) if (re.test(expresion) && !vistos.includes(porque)) vistos.push(porque);
+  for (const { re, porque } of SOLO_EN_TELEFONO) {
+    const hay = typeof re === "function" ? re(expresion) : re.test(expresion);
+    if (hay && !vistos.includes(porque)) vistos.push(porque);
+  }
   return vistos;
 }
 

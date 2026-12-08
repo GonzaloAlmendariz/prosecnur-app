@@ -76,7 +76,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
           <h3 id="xfe-vi-vinetas">1. Viñetas</h3>
           <p className="xfe-conjoint__explica">
             Cada viñeta es una página con un escenario y una pregunta para calificarlo. Cada encuestado ve varias, con
-            los atributos sorteados en cada una.
+            los atributos elegidos al azar en cada una.
           </p>
           <PulsoFieldRow geometryGroup="xlsform/vinetas-numero" className="xfe-conjoint__numero">
             <PulsoField label="Viñetas por persona">
@@ -92,7 +92,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
 
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-vi-texto">
           <h3 id="xfe-vi-texto">2. Texto de la viñeta</h3>
-          <p className="xfe-conjoint__explica">Cada hueco entre llaves se llena con el nivel sorteado de su atributo.</p>
+          <p className="xfe-conjoint__explica">Cada hueco entre llaves se llena con el nivel que le tocó al azar a su atributo.</p>
           <PulsoFieldRow geometryGroup="xlsform/vinetas-texto" className="xfe-conjoint__columna">
             <PulsoField label="Escenario">
               <textarea ref={textoRef} className="pulso-input xfe-conjoint__texto" rows={4} value={d.texto} onChange={(e) => despachar({ tipo: "general", cambios: { texto: e.target.value } })} />
@@ -111,8 +111,8 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-vi-atributos">
           <h3 id="xfe-vi-atributos">3. Atributos</h3>
           <p className="xfe-conjoint__explica">
-            Cada viñeta sortea un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma probabilidad;
-            con pesos, el sorteo los respeta.
+            Cada viñeta toma al azar un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma
+            probabilidad; con pesos, la selección aleatoria los respeta.
           </p>
           <EditorAtributos atributos={d.atributos} despachar={despachar} />
         </section>
@@ -153,8 +153,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
       </div>
       <aside className="xfe-conjoint-lateral" aria-label="Viñeta de muestra y aplicar">
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-vi-muestra">
-          <h3 id="xfe-vi-muestra">Una viñeta de muestra</h3>
-          <p className="xfe-conjoint__explica">Así la verá el encuestado. Cada sorteo es otra entrevista.</p>
+          <h3 id="xfe-vi-muestra">Vista previa de una viñeta</h3>
           {muestra ? (
             <>
               <p className="xfe-conjoint__escenario" dangerouslySetInnerHTML={{ __html: muestra }} />
@@ -173,7 +172,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
             <p className="xfe-conjoint__vacio">La viñeta aparece cuando el diseño no tiene nada por corregir.</p>
           )}
           <button type="button" onClick={() => setSemilla(semillaNueva())} disabled={!muestra}>
-            <Shuffle size={13} /> Otro sorteo
+            <Shuffle size={13} /> Otro ejemplo
           </button>
         </section>
         <div className="xfe-conjoint-lateral__aplicar">

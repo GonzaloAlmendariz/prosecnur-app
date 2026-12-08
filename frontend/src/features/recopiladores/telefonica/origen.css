@@ -360,3 +360,35 @@
   .rec-tel-st-columna,
   .rec-tel-st-tarjeta { transition: none; }
 }
+
+/* Revamp 2026-12-08: la tarjeta del operador con sus casos del reparto, su carga y sus cuotas. */
+.rec-tel-op-tarjeta:has(.rec-tel-op-reparto) {
+  align-items: start;
+  grid-template-areas: "icono nombre menu" "icono reparto reparto";
+  grid-template-rows: auto 1fr;
+  padding: 12px 10px 12px 12px;
+  row-gap: 6px;
+}
+.rec-tel-op-tarjeta:has(.rec-tel-op-reparto) > .rec-tel-op-icono { grid-area: icono; }
+.rec-tel-op-tarjeta:has(.rec-tel-op-reparto) > .rec-tel-op-nombre { grid-area: nombre; align-self: center; }
+.rec-tel-op-tarjeta:has(.rec-tel-op-reparto) > .rec-tel-op-menu { grid-area: menu; }
+.rec-tel-op-reparto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-area: reparto;
+  min-width: 0;
+}
+.rec-tel-op-casos { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-tel-op-casos b { color: var(--pulso-text); font-size: var(--pulso-type-kpi-size); font-variant-numeric: tabular-nums; font-weight: var(--pulso-weight-heavy); margin-right: 2px; }
+.rec-tel-op-carga { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-tel-op-cuotas { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 2px 0 0; padding: 0; }
+.rec-tel-op-cuotas li {
+  background: var(--pulso-surface-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: 999px;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-micro-size);
+  font-variant-numeric: tabular-nums;
+  padding: 1px 8px;
+}

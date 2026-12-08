@@ -56,7 +56,7 @@
                      body = list(name = paste0(prefix, "-", img$export_name), file_data = jsonlite::base64_enc(raw)))
     url <- as.character(body$full_size_url %||% "")[1]
     if (is.na(url) || !nzchar(url)) {
-      stop_api(502, "E_MAILCHIMP_API", sprintf("Mailchimp no devolvió la dirección de la imagen «%s».", img$id))
+      stop_api(502, "E_MAILCHIMP_API", sprintf("Mailchimp no devolvió la dirección de la imagen \"%s\".", img$id))
     }
     html <- gsub(sprintf('src="%s"', img$export_name), sprintf('src="%s"', url), html, fixed = TRUE)
     uploaded <- uploaded + 1L
@@ -112,7 +112,7 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
   tag_id <- .mc_tag_id(key, list_id, tag, create = FALSE)
   if (is.null(tag_id)) {
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_AUDIENCE_TAG",
-             sprintf("La audiencia no tiene la etiqueta «%s»: carga primero la audiencia de la campaña.", tag))
+             sprintf("La audiencia no tiene la etiqueta \"%s\": carga primero la audiencia de la campaña.", tag))
   }
   # La excluida puede no existir aún (nadie respondió): se crea vacía y el
   # segmento no excluye a nadie, que es lo correcto.

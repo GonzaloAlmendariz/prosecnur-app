@@ -177,7 +177,7 @@ test_that("item 43: el orden es idioma por defecto, label plana y otro idioma de
   lab <- stats::setNames(vapply(q, function(b) sub(" \\[[^]]*\\]$", "", b$label), ""),
                          vapply(q, function(b) b$name, ""))
   expect_identical(unname(lab[c("a", "b", "c")]), c("Uno ES", "Dos plano", "Three"))
-  expect_true(any(grepl("otro idioma.*`c` \\(label::English \\(en\\)\\)", m$warnings)))
+  expect_true(any(grepl("otro idioma.* c \\(label::English \\(en\\)\\)", m$warnings)))
   # La ayuda en arabe no se imprime y se declara.
   expect_false(any(grepl("[؀-ۿ]", unlist(lapply(m$blocks, function(b) c(b$label, b$hint))))))
   expect_true(any(grepl("otra escritura.*intro2", m$warnings)))
@@ -525,7 +525,7 @@ test_that("una lista que no existe en choices se avisa y la pregunta queda como 
   m <- formulario_pdf_build_model(sv, ch, list(form_title = "Lista rota"))
   q <- Filter(function(b) identical(b$name, "p6"), m$blocks)[[1]]
   expect_true(isTRUE(q$coded_list))
-  expect_true(any(grepl("pide la lista `lista_inexistente`", m$warnings, fixed = TRUE)))
+  expect_true(any(grepl("usa la lista \"lista_inexistente\", que no está entre las listas", m$warnings, fixed = TRUE)))
 })
 
 test_that("una etiqueta [var] mas ancha que la linea se parte y no sale del marco", {

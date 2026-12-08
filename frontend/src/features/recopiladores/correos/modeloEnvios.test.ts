@@ -71,7 +71,7 @@ describe("modeloEnvios", () => {
   it("rótulos y fechas cortas", () => {
     expect(fechaCorta("2026-09-02")).toBe("02/09");
     expect(fechaCorta("2/9")).toBe("");
-    expect(rotuloDeEnvio(INV)).toBe("Invitación · 02/09");
+    expect(rotuloDeEnvio(INV)).toBe("Invitación (02/09)");
     expect(rotuloDeEnvio({ label: "Recordatorio 1" })).toBe("Recordatorio 1");
   });
 

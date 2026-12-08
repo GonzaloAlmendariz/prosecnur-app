@@ -98,7 +98,7 @@ export function friendlyWarmupMessage(raw: string | null | undefined, phase: Gat
     return "Monitoreo local";
   }
   if (/estado del editor xlsform/i.test(text)) {
-    return "Editor de formularios";
+    return "Formularios";
   }
   /* Los scopes del backend llegan como frases crudas y sin tildes ("Estado de
    * codificacion disponible.") y caían al fallback, que las mostraba tal cual

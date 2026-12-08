@@ -47,10 +47,10 @@ describe("lo que dice cada sección", () => {
   const p = normalizeMailSectionsImportPeek(peekCrudo);
   it("su tipo, sus fotos y por qué no se puede elegir", () => {
     expect(p.sections.map(detalleImportable)).toEqual([
-      "Destacado · con su foto",
-      "Pasos · ya está en este estudio",
+      "Destacado, con su foto",
+      "Pasos, ya está en este estudio",
       "No se puede leer en esta versión",
-      "Contacto · le falta su foto",
+      "Contacto, le falta su foto",
     ]);
   });
 

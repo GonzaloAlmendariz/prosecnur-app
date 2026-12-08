@@ -49,7 +49,7 @@
   value <- trimws(value)
   if (!grepl(.CMAIL_ENLACE_VARIABLE_RE, value)) {
     stop_api(422, "E_COLLECTION_MAIL_ENLACE_VARIABLE",
-             "La variable va como en SurveyMonkey: empieza con una letra y lleva solo letras, números o «_» (por ejemplo «t» o «id»).")
+             "La variable va como en SurveyMonkey: empieza con una letra y lleva solo letras, números o \"_\" (por ejemplo \"t\" o \"id\").")
   }
   value
 }
@@ -71,9 +71,9 @@
   if (!grepl("^https://[^/?#]+\\.[^/?#]+", value, ignore.case = TRUE)) {
     bad("El enlace debe empezar con https:// y tener un dominio.")
   }
-  if (grepl("#", value, fixed = TRUE)) bad("El enlace no puede llevar «#»: el token quedaría fuera de la consulta.")
+  if (grepl("#", value, fixed = TRUE)) bad("El enlace no puede llevar \"#\": el token quedaría fuera de la consulta.")
   if (grepl(sprintf("[?&]%s=", variable), value)) {
-    bad(sprintf("El enlace ya trae la variable «%s»: pega el enlace del recopilador tal como lo da SurveyMonkey; la app agrega la de cada persona.", variable))
+    bad(sprintf("El enlace ya trae la variable \"%s\": pega el enlace del recopilador tal como lo da SurveyMonkey; la app agrega la de cada persona.", variable))
   }
   if (grepl(.cmail_kobo_param_re(variable), value)) {
     bad(sprintf("El enlace ya trae el campo \"%s\": pega el enlace del formulario tal como lo da Kobo; la app agrega el de cada persona.", variable))

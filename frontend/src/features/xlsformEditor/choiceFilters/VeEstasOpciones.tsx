@@ -2,13 +2,14 @@
 // encuestado ve con las respuestas elegidas va resaltado y lo demás atenuado. Junto a cada opción se edita lo que
 // decide si aparece, según la forma del filtro:
 //   cascada: un interruptor la asigna a la respuesta elegida (la celda de su columna en choices);
-//   comparación numérica: su número; por opción: las respuestas que la habilitan; subconjunto fijo: si se muestra;
+//   comparación numérica: su número; por opción: la pregunta y las respuestas que la habilitan (CondicionOpcion);
+//   subconjunto fijo: si se muestra;
 //   y en todas las que lo admiten, "Siempre" (`or name = '…'` en la expresión).
-// Una expresión escrita a mano sólo se lee. Nunca se escribe el código, la lista ni el rótulo de una opción.
+// Una expresión escrita a mano solo se lee. Nunca se escribe el código, la lista ni el rótulo de una opción.
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../../api/multiIntegrado";
-import { SlidersHorizontal, Plus, Search } from "../../../vendor/lucide-react";
+import { SlidersHorizontal, Search } from "../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -18,6 +19,8 @@ import type { FraseFiltro } from "./fraseFiltro";
 import { opcionesVisibles, type AnalisisFiltro, type Entrada, type Respuestas } from "./modeloFiltros";
 import { algunaRespuesta, controlDe, notaCascada, numeroDeOpcion, ROTULO_NUMERO } from "./modeloZona";
 import { aplicarPorOpcion, asignacionesPorOpcion, type AsignacionOpcion } from "./porOpcion";
+import { condicionPorDefecto, type PreguntaHabilitadora } from "./candidatasFiltro";
+import { CondicionOpcion } from "./CondicionOpcion";
 
 type Props = {
   a: AnalisisFiltro;
@@ -29,6 +32,8 @@ type Props = {
   resaltadas: ReadonlySet<string>;
   frase: FraseFiltro | undefined;
   onWorkbook: ((wb: XlsformEditorWorkbook) => void) | null;
+  /** En un filtro por opción, las preguntas que pueden habilitar una opción, con sus respuestas. */
+  habilitadoras?: readonly PreguntaHabilitadora[];
 };
 
 const LISTA_LARGA = 12;
@@ -36,9 +41,7 @@ const TOPE = 300;
 
 const glifo = (base: string) => (base === "select_multiple" ? "xfz-glifo is-varias" : base === "rank" ? "xfz-glifo is-orden" : "xfz-glifo");
 
-const marcadaCon = (v: string | string[] | undefined, codigo: string) => (Array.isArray(v) ? v.includes(codigo) : v === codigo);
-
-export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resaltadas, frase, onWorkbook }: Props) {
+export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resaltadas, frase, onWorkbook, habilitadoras = [] }: Props) {
   const control = controlDe(a);
   const editable = !!workbook && !!onWorkbook;
   const [solo, setSolo] = useState(false);
@@ -61,7 +64,12 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
   };
 
   const q = busca.trim().toLowerCase();
-  const filas = a.opciones.filter((o) => (!solo || !ve || ve.has(o.codigo)) && (!q || `${o.codigo} ${o.etiqueta}`.toLowerCase().includes(q)));
+  // Al elegir una respuesta, lo que el encuestado ve sube al comienzo de la lista (Arequipa: sus 8 provincias antes que
+  // las de Amazonas). El orden se fija al cambiar de respuesta: asignar o quitar una opción no la mueve de lugar.
+  const [primero, setPrimero] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => { setPrimero(new Set(ve ?? [])); }, [foco, a.lista, JSON.stringify(respuestas)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ordenadas = primero.size ? [...a.opciones.filter((o) => primero.has(o.codigo)), ...a.opciones.filter((o) => !primero.has(o.codigo))] : a.opciones;
+  const filas = ordenadas.filter((o) => (!solo || !ve || ve.has(o.codigo)) && (!q || `${o.codigo} ${o.etiqueta}`.toLowerCase().includes(q)));
 
   const rotuloControl = control === "cascada" ? (etiquetaFoco ? `Con ${etiquetaFoco}` : "Con la respuesta")
     : control === "numero" && comparacion ? ROTULO_NUMERO[comparacion.operador]
@@ -76,8 +84,11 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
   const alternarSiempre = (codigo: string) => {
     if (!workbook) return;
     if (control === "opcion" && asign) {
+      // Apagar "Siempre" pone la opción con una condición, nunca la deja suelta: el filtro sigue dependiendo de las
+      // respuestas (H3). Sin preguntas que puedan habilitarla, deja de mostrarse.
       const fija = siempreDe(codigo);
-      aplicarAsign({ ...asign, [codigo]: fija ? { pregunta: "", valores: [], oculta: true } : { pregunta: "", valores: [] } });
+      const condicion = fija ? condicionPorDefecto(asign, habilitadoras, { preelegir: true }) : null;
+      aplicarAsign({ ...asign, [codigo]: fija ? condicion ?? { pregunta: "", valores: [], oculta: true } : { pregunta: "", valores: [] } });
     } else if (a.cascada) {
       escribir(alternarFijaCascada(workbook, a.fila, a.cascada, codigo));
     }
@@ -114,41 +125,13 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
     }
     if (control === "opcion" && asign) {
       const x = asign[codigo];
-      if (!x?.pregunta) {
-        // Una opción que no aparece nunca se vuelve a habilitar con la primera respuesta de la primera pregunta.
-        const p = a.porOpcion?.terminos[0]?.pregunta;
-        const primera = p ? entradaDe(p)?.respuestas?.[0] : undefined;
-        return (
-          <span className="xfz-cuando">
-            <span className="xfz-op__nota">{x?.oculta ? "no aparece nunca" : "no depende de las respuestas"}</span>
-            {editable && x?.oculta && p && primera ? (
-              <button type="button" className="xfz-cond is-mas" title={`Agregar ${primera.etiqueta}`} aria-label={`Agregar a ${etiqueta}: ${entradaDe(p)?.etiqueta ?? p}, ${primera.etiqueta}`}
-                onClick={() => aplicarAsign({ ...asign, [codigo]: { pregunta: p, valores: [primera.codigo] } })}>
-                <Plus size={11} aria-hidden="true" /> Agregar
-              </button>
-            ) : null}
-          </span>
-        );
-      }
-      const e = entradaDe(x.pregunta);
-      const etiquetaValor = (v: string) => e?.respuestas?.find((r) => r.codigo === v)?.etiqueta ?? v;
-      const siguiente = e?.respuestas?.find((r) => !x.valores.includes(r.codigo));
+      if (!x?.pregunta && !x?.oculta) return null;
       return (
         <span className="xfz-cuando">
-          {x.valores.map((v) => (
-            <button key={v} type="button" className={`xfz-cond${marcadaCon(respuestas[x.pregunta], v) ? " is-cumple" : ""}`} disabled={!editable}
-              title={`Quitar: ${e?.etiqueta ?? x.pregunta}, ${etiquetaValor(v)}`}
-              aria-label={`Quitar de ${etiqueta}: ${e?.etiqueta ?? x.pregunta}, ${etiquetaValor(v)}`}
-              onClick={() => aplicarAsign({ ...asign, [codigo]: { ...x, valores: x.valores.filter((y) => y !== v) } })}>
-              {e?.etiqueta ?? x.pregunta}: {etiquetaValor(v)}
-            </button>
-          ))}
-          {editable && siguiente ? (
-            <button type="button" className="xfz-cond is-mas" title={`Agregar ${siguiente.etiqueta}`} aria-label={`Agregar a ${etiqueta}: ${e?.etiqueta ?? x.pregunta}, ${siguiente.etiqueta}`}
-              onClick={() => aplicarAsign({ ...asign, [codigo]: { ...x, valores: [...x.valores, siguiente.codigo] } })}>
-              <Plus size={11} aria-hidden="true" /> Agregar
-            </button>
-          ) : null}
+          <CondicionOpcion opcion={etiqueta} asignacion={x} preguntas={habilitadoras} editable={editable}
+            respuestaActual={x?.pregunta ? respuestas[x.pregunta] : undefined}
+            onCambio={(nueva) => aplicarAsign({ ...asign, [codigo]: nueva })} />
+          {x?.oculta ? <span className="xfz-op__nota">no aparece nunca</span> : null}
         </span>
       );
     }

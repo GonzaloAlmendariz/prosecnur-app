@@ -78,7 +78,7 @@
 .cmail_reminder_audience_check <- function(send, n_valid = NULL) {
   if (identical(send$audience, "parcial")) {
     return(.cmail_check("reminder_audience", "error", 0L,
-      "En Mailchimp no se puede saber quién dejó la encuesta a medias: elige «sin_respuesta» o «ambos» y arma el segmento en Mailchimp."))
+      "En Mailchimp no se puede saber quién dejó la encuesta a medias: elige \"sin_respuesta\" o \"ambos\" y arma el segmento en Mailchimp."))
   }
   who <- if (is.null(n_valid)) "la audiencia de Mailchimp" else sprintf("audiencia.csv trae a los %d destinatarios", as.integer(n_valid))
   .cmail_check("reminder_audience", "warning", if (is.null(n_valid)) NULL else as.integer(n_valid),
@@ -424,7 +424,7 @@ collection_mail_preview <- function(sid, mode = "preview", recipient_index = NUL
                       else "Todos los nombres se separaron en apellidos y nombres."))
   } else if (n_unsplit > 0L) {
     push(.cmail_check("names_unsplit", "warning", as.integer(n_unsplit),
-                      sprintf("%d nombres traen una coma: el saludo usará la cadena entera. Si son «APELLIDOS, NOMBRES», cambia el formato del nombre.", n_unsplit)))
+                      sprintf("%d nombres traen una coma: el saludo usará la cadena entera. Si son \"APELLIDOS, NOMBRES\", cambia el formato del nombre.", n_unsplit)))
   }
   push <- .cmail_trato_checks(tpl, push, dialect, store, resolved, with_list = TRUE)
   c(list(checks = checks), base, list(store = store, resolved = resolved, tag_rows = tag_rows))
@@ -544,7 +544,7 @@ collection_mail_review <- function(sid, template = NULL, campaign_id = NULL, sco
       "   etiqueta automática (MMERGE7, MMERGE8…) y el correo sale sin esos datos: renómbrala al encabezado.",
       .cmail_leeme_trato_mc(tres)
     ) else "1. Este paquete trae solo la plantilla: la audiencia se importa aparte.",
-    sprintf("2. En Mailchimp, crea la plantilla con «Code your own» > «Import ZIP» y sube %s.", .CMAIL_IMPORT_ZIP_NAME),
+    sprintf("2. En Mailchimp, crea la plantilla con \"Code your own\" > \"Import ZIP\" y sube %s.", .CMAIL_IMPORT_ZIP_NAME),
     "   Mailchimp sube las imágenes a Content Studio y reescribe las rutas solo.",
     sprintf("   Dentro va un único HTML (%s) con las imágenes en la raíz.", html_name),
     if (length(hosted)) sprintf("   %d imágenes ya apuntan a su URL pública y no van en el ZIP.", length(hosted)),

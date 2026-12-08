@@ -142,7 +142,7 @@ export function parseOptionCondition(
 
 /**
  * Convierte una expresión `relevant` cruda en texto legible en
- * español. Antes era una limpieza mínima (sólo sacaba `${...}`) y
+ * español. Antes era una limpieza mínima (solo sacaba `${...}`) y
  * dejaba la sintaxis ODK; el resultado era cosas tipo
  * `selected(apoderado, '2') and edad != ''` que confundían al usuario.
  *

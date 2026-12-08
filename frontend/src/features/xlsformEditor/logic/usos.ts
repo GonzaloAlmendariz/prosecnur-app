@@ -1,6 +1,6 @@
 // Quién usa una variable (S1, 2026-10-17): toda fila que la nombra con `${x}`, en cualquier columna de expresión
 // (condición, restricción, cálculo, filtro, repeat_count) y en cualquier columna de TEXTO (etiqueta, ayuda, mensajes),
-// más las opciones de las listas cuya etiqueta la nombra. Antes sólo se miraban las cuatro columnas de expresión y
+// más las opciones de las listas cuya etiqueta la nombra. Antes solo se miraban las cuatro columnas de expresión y
 // `countryname` del ACNUR salía como «Ninguna pregunta lo lee» aunque lo muestran IDP01, REF10b y REF16 en su texto.
 
 import type { BuilderNode, BuilderStructure } from "../types";
@@ -20,7 +20,7 @@ export type ColumnaUso =
 export type UsoVariable = {
   node: BuilderNode;
   columna: ColumnaUso;
-  /** Sólo en «opcion»: la opción de la lista de `node` cuya etiqueta nombra la variable. */
+  /** Solo en «opcion»: la opción de la lista de `node` cuya etiqueta nombra la variable. */
   opcion?: { lista: string; valor: string; etiqueta: string };
 };
 

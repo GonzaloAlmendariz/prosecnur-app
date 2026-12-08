@@ -64,7 +64,8 @@ export function MatrizCascada({ a, choices, actual, resaltadas, editable, onMarc
           <h4>Opciones por respuesta</h4>
           <span className="xcf-matriz__sub">{madre?.etiqueta || c.madre}</span>
         </div>
-        {c.columna !== "name" ? <span className="xcf-nota">Columna <code>{c.columna}</code></span> : null}
+        {/* Hallazgo 19: en términos de la lista ("según el departamento de cada provincia"), no "Columna departamento". */}
+        {c.columna !== "name" ? <span className="xcf-nota">Según el <code>{c.columna}</code> de cada {a.lista}</span> : null}
       </div>
       {a.opciones.length > 12 || muchas ? (
         <div className="xcf-matriz__herr">

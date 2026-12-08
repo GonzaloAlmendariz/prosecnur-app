@@ -43,7 +43,7 @@ class ParserError extends Error {
  * armador por piezas (2026-12-03): los cálculos clásicos (índices, IMC, per cápita, menores del hogar) las usan y el
  * editor tiene que poder reescribirlas; `serialize.ts` las vuelve a imprimir en su forma original.
  *
- * Modo lectura (sólo para el motor que traduce reglas a frases, `reglas/motor/`): además acepta nombres sueltos de
+ * Modo lectura (solo para el motor que traduce reglas a frases, `reglas/motor/`): además acepta nombres sueltos de
  * columna fuera de un filtro, como los de un choice_filter (`call "@campo"` con el nombre como literal). Dentro del
  * filtro de una ruta los nombres sueltos se aceptan en los dos modos.
  */
@@ -428,7 +428,7 @@ export function parseExpression(input: string | null | undefined): Expr | null {
 }
 
 /**
- * Parseo en modo lectura (ver `ParserOptions`). Devuelve `raw` si ni así se deja estructurar. Sólo para leer.
+ * Parseo en modo lectura (ver `ParserOptions`). Devuelve `raw` si ni así se deja estructurar. Solo para leer.
  */
 export function parseExpressionLectura(input: string | null | undefined): Expr | null {
   const text = (input ?? "").trim();

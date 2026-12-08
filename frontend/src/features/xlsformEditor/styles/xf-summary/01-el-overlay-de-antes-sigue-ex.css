@@ -100,7 +100,7 @@
 }
 
 /* P2 (4 nov 2026): los dos bloques del Resumen son `Panel` del kit (sin relleno: la lista y la pila
-   van de borde a borde). La caja la pone el kit; aquí sólo la columna y la cabecera con su filete. */
+   van de borde a borde). La caja la pone el kit; aquí solo la columna y la cabecera con su filete. */
 .pulso-panel.pulso-xf-res-panel {
   display: flex;
   flex-direction: column;

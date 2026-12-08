@@ -26,12 +26,12 @@ import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
 import { campanaPorId, campanasArchivadas, campanasVisibles, cuentaDeCampanas } from "./modeloRegistro";
 import { agruparPorPublico, procedenciaDe } from "./rondasDelRegistro";
+import { SiluetaDeCampanas } from "./SiluetaDeCampanas";
 import { TarjetaDeCampana } from "./TarjetaDeCampana";
 import type { FuenteDelRegistro } from "./useRegistroDeCampanas";
 import "./campanas.css";
 import "./listaDeCampanas.css";
 import "../correos/correosIconos.css";
-import { LoadingBlock } from "../../../components/States";
 
 /** `alAbrir` deja lista la vista de destino antes de navegar (p. ej. el tipo preelegido del diálogo de nueva campaña). */
 export type AvisoDeLaLista = { tono: "ok" | "error"; texto: string; enlace?: { href: string; texto: string; alAbrir?: () => void } };
@@ -165,7 +165,7 @@ export function ListaDeCampanas({
             />
           </div>
         ) : !registro ? (
-          <LoadingBlock label="Leyendo las campañas" />
+          <SiluetaDeCampanas />
         ) : visibles.length ? (
           // ADR 0155 §1: la lista agrupa por estudio; en acreditación, dentro, un bloque por público (ADR 0125 §5).
           <section className="rec-lista-estudio" aria-label="Campañas del estudio" data-qa-geometry-group="material-campo/estudio" data-qa-geometry-contract="intrinsic">

@@ -2,7 +2,7 @@
 // shell/logicaExternaModel.ts — textos y reglas de «lógica hecha fuera»
 // =============================================================================
 // La segunda vía junto a «Revisar lógica»: el analista ya aplicó los saltos y
-// la limpieza en otro programa y sólo quiere el instrumento para cargar su base
+// la limpieza en otro programa y solo quiere el instrumento para cargar su base
 // limpia. Aquí viven los textos (una sola voz para tarjeta, cabecera y ventana
 // de lógica) y la validación del mini-diálogo. Sin estado ni React.
 // =============================================================================

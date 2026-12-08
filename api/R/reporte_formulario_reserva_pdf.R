@@ -34,7 +34,9 @@
        h = if (length(lines)) 0.005 + length(lines) * 0.0118 + 0.004 else 0)
 }
 
-.FORM_PDF_TIPOS_CAMPO <- c("text", "integer", "decimal", "date", "time", "datetime")
+# `barcode` y `acknowledge` (2026-12-08): salian con el enunciado suelto, sin el
+# recuadro de cabecera de las demas preguntas; en papel son un campo a llenar.
+.FORM_PDF_TIPOS_CAMPO <- c("text", "integer", "decimal", "date", "time", "datetime", "barcode", "acknowledge")
 
 # Geometria de una pregunta (o nota) a ancho `w`, en el mismo orden en que la
 # dibuja `.form_pdf_draw_question`.
@@ -81,8 +83,11 @@
     opts <- block$options %||% list()
     if (!length(opts)) 0 else {
       w_opt <- w - 0.012
+      eg <- if (isTRUE(block$escala)) .form_pdf_escala_geom(opts, w_opt) else NULL
       cm <- .form_pdf_options_code_mark(opts, identical(type, "select_multiple"))
-      if (.form_pdf_options_horizontal(opts, w_opt, cm$code_w)) {
+      if (!is.null(eg)) {
+        eg$h
+      } else if (.form_pdf_options_horizontal(opts, w_opt, cm$code_w)) {
         .FORM_PDF_OPCIONES_FILA_H
       } else {
         sum(vapply(opts, function(opt) .form_pdf_option_row_geom(opt, w_opt, cm$code_w, cm$mark_w, cm)$h,

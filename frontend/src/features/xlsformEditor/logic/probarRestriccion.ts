@@ -99,7 +99,7 @@ export function valoresDeEjemplo(node: BuilderNode, opciones: readonly string[] 
     } else {
       ["-1", "0", "5", "100"].forEach((v) => vals.add(v));
     }
-    // Un decimal sólo se prueba en preguntas decimales: en las enteras el teléfono ni deja escribirlo.
+    // Un decimal solo se prueba en preguntas decimales: en las enteras el teléfono ni deja escribirlo.
     if (base === "decimal") vals.add(`${(nums[0] ?? 1) + 0.5}`);
     return [...vals].slice(0, 7);
   }

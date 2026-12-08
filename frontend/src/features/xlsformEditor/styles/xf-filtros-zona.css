@@ -2,7 +2,7 @@
  * xf-filtros-zona.css — rediseño de «Filtros de opciones» (maqueta aprobada el 2026-11-19)
  * =============================================================================
  * Lista con grupos, cabecera de relación (de qué depende y qué filtra) y la zona «Qué ve el encuestado»: a la
- * izquierda las respuestas, a la derecha las opciones que quedan. Sólo tokens --pulso-* y el acento del módulo
+ * izquierda las respuestas, a la derecha las opciones que quedan. Solo tokens --pulso-* y el acento del módulo
  * (--xcf-acento, definido en xf-choice-filters.css). Movimiento: color y opacidad, sin layout. Prefijo: .xfz-*.
  * ========================================================================= */
 
@@ -80,7 +80,7 @@
 
 /* Ve estas opciones: opción, nota, control y "Siempre", en columnas que se alinean con la cabecera. */
 .xfz-ops__cab,
-.xfz-op { display: grid; grid-template-columns: 14px minmax(0, 1fr) minmax(0, auto) 150px 58px; align-items: center; gap: 10px; }
+.xfz-op { display: grid; grid-template-columns: 14px minmax(0, 1.6fr) minmax(0, 0.8fr) 104px 58px; align-items: center; gap: 10px; }
 .xfz-ops__cab.is-opcion, .xfz-ops.is-opcion .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 minmax(0, 1.4fr) 58px; }
 .xfz-ops__cab.is-numero, .xfz-ops.is-numero .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 150px; }
 .xfz-ops__cab.is-marcadas, .xfz-ops.is-marcadas .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 0 58px; }
@@ -97,7 +97,7 @@
 .xfz-op.is-nove .xfz-glifo { border-style: dashed; opacity: 0.6; }
 .xfz-op.is-resaltada { background: var(--pulso-warn-bg); border-color: var(--pulso-warn-border); }
 .xfz-op__ve { display: grid; place-items: center; }
-.xfz-op__t { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.xfz-op__t { min-width: 0; overflow-wrap: break-word; line-height: 1.35; }
 .xfz-op.is-ve .xfz-op__t { font-weight: var(--pulso-weight-semibold); }
 .xfz-op__t code { margin-left: 4px; font-weight: var(--pulso-weight-regular); color: var(--pulso-text-faint); }
 .xfz-op__nota { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

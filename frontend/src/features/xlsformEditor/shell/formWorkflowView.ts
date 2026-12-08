@@ -60,7 +60,7 @@ const RAICES_PUBLICO = ["estudiant", "docente", "administrativ", "egresad"] as c
 
 /**
  * Público sugerido por el título del formulario («… - Estudiantes» →
- * Estudiantes), sólo si existe en el catálogo del estudio y el título nombra
+ * Estudiantes), solo si existe en el catálogo del estudio y el título nombra
  * uno solo. Es una sugerencia que la persona acepta; nunca se asigna sola.
  */
 export function suggestAudienceFromTitle(

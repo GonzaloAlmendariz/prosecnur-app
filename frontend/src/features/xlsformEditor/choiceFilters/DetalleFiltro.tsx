@@ -100,7 +100,7 @@ export function DetalleFiltro({ id, a, frase, workbook, porNombre, candidatas, o
     };
   };
 
-  // En conflicto la columna del filtro no existe en la lista: no hay qué previsualizar, sólo qué corregir.
+  // En conflicto la columna del filtro no existe en la lista: no hay qué previsualizar, solo qué corregir.
   const conflicto = (() => {
     if (a.estado.clase === "conflicto") {
       const propias = choices.columns.filter((c) => !["list_name", "name"].includes(c) && !c.startsWith("label") && !c.startsWith("media"));
@@ -108,8 +108,8 @@ export function DetalleFiltro({ id, a, frase, workbook, porNombre, candidatas, o
         <div className="xcf-matriz">
           <div className="xcf-matriz__cab"><h4>{a.columnas.length ? "Columnas de la lista" : "Expresión"}</h4></div>
           {a.columnas.length ? (
-            <p className="xcf-nota">El filtro pide {a.columnas.map((c, i) => <span key={c}>{i ? ", " : ""}<code>{c}</code></span>)}. En choices hay {propias.length ? propias.slice(0, 12).map((c, i) => <span key={c}>{i ? ", " : ""}<code>{c}</code></span>) : "sólo name y label"}.</p>
-          ) : <p className="xcf-nota">La columna choice_filter repite el nombre de la pregunta.</p>}
+            <p className="xcf-nota">El filtro pide {a.columnas.map((c, i) => <span key={c}>{i ? ", " : ""}<code>{c}</code></span>)}. En choices hay {propias.length ? propias.slice(0, 12).map((c, i) => <span key={c}>{i ? ", " : ""}<code>{c}</code></span>) : "solo name y label"}.</p>
+          ) : <p className="xcf-nota">El filtro repite el nombre de la pregunta en lugar de una condición.</p>}
           <pre className="xcf-codigo">{a.expresion}</pre>
         </div>
       );

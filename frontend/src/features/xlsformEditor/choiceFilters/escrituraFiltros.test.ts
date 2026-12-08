@@ -104,10 +104,11 @@ describe("crear", () => {
     const s = parseBuilderStructure(w1.survey);
     expect(analizarFiltro({ structure: s, choices: w1.choices }, 5)?.cascada?.forma).toBe("marcada");
   });
-  it("por opción: pide dos preguntas y deja todas las opciones fijas para repartir", () => {
-    expect(intentoCompleto({ forma: "opcion", preguntas: ["P14"] })).toBe(false);
-    const w1 = escribirIntento(wb, 5, "forma", { forma: "opcion", preguntas: ["P14", "P15"] });
-    expect(filtro(w1, 5)).toBe("selected(filter_P14, ${P14}) or selected(filter_P15, ${P15}) or name = 'a' or name = 'b'");
+  it("por opción: pide una opción con condición y la escribe en la expresión, sin columnas nuevas (H3)", () => {
+    expect(intentoCompleto({ forma: "opcion", asignaciones: {} })).toBe(false);
+    const w1 = escribirIntento(wb, 5, "forma", { forma: "opcion", asignaciones: { b: { pregunta: "P14", valores: ["2"] } } });
+    expect(filtro(w1, 5)).toBe("name = 'a' or (name = 'b' and ${P14} = '2')");
+    expect(w1.choices.columns).toEqual(wb.choices.columns);
     const a = analizarFiltro({ structure: parseBuilderStructure(w1.survey), choices: w1.choices }, 5)!;
     expect(a.tipo).toBe("opcion");
   });
