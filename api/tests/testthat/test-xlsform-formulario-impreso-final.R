@@ -118,3 +118,29 @@ test_that("con filas del survey, una banda se mide por su grupo y no por lo que 
   out <- .form_pdf_quitar_secciones_vacias(b)
   expect_equal(vapply(out, function(x) x$title %||% x$name, ""), c("Datos", "q1", "obs"))
 })
+
+test_that("el Word imprime la escala en fila: una fila de categorias y otra de codigos", {
+  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
+  ops <- lapply(seq_len(5), function(k) list(code = as.character(k),
+    label = c("Muy en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Muy de acuerdo")[k]))
+  ft <- .form_word_escala_flextable(ops, usable = 6.5, enunciado = "1. Confia")
+  expect_false(is.null(ft))
+  expect_equal(nrow(ft$body$dataset), 2L)
+  expect_equal(unname(unlist(ft$body$dataset[2, ])), as.character(1:5))
+  # Si la palabra mas larga no cabe en su celda, no hay fila: vuelve a lista.
+  larga <- lapply(1:3, function(k) list(code = as.character(k), label = "Extraordinariamentesatisfactorio"))
+  expect_null(.form_word_escala_flextable(larga, usable = 1.2))
+})
+
+test_that("el Word del cuestionario usa la escala en fila cuando el modelo la marca", {
+  skip_if_not_installed("officer")
+  f <- .if_fixture()
+  out <- tempfile(fileext = ".docx")
+  m <- formulario_pdf_build_model(f$survey, f$choices, f$settings)
+  formulario_word_render(m, out)
+  xml <- paste(readLines(unz(out, "word/document.xml"), warn = FALSE), collapse = "")
+  # Las cinco categorias quedan en celdas de una misma fila de tabla.
+  filas <- regmatches(xml, gregexpr("<w:tr[ >].*?</w:tr>", xml, perl = TRUE))[[1]]
+  expect_true(any(vapply(filas, function(r) all(vapply(c("Muy en desacuerdo", "De acuerdo", "Muy de acuerdo"),
+    function(t) grepl(t, r, fixed = TRUE), logical(1))), logical(1))))
+})

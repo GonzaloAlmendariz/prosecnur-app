@@ -1260,7 +1260,14 @@ formulario_word_render <- function(model, output_file) {
         hint_rt <- .form_rt_campo(block, "hint")
         es_campo <- (block$type %||% "") %in%
           c("text", "integer", "decimal", "date", "time", "datetime")
-        ft <- if (length(opts)) {
+        # Escala Likert en fila, como en el PDF (reporte_formulario_escala_word.R).
+        ft_escala <- if (isTRUE(block$escala) && length(opts)) {
+          .form_word_escala_flextable(opts, usable = usable, enunciado = lbl, hint = hint,
+                                      enunciado_rt = lbl_rt, hint_rt = hint_rt)
+        }
+        ft <- if (!is.null(ft_escala)) {
+          ft_escala
+        } else if (length(opts)) {
           .form_word_options_flextable(opts, usable = usable, enunciado = lbl, hint = hint,
                                        enunciado_rt = lbl_rt, hint_rt = hint_rt)
         } else if (isTRUE(block$coded_list) || es_campo) {
