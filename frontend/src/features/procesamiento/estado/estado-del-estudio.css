@@ -457,6 +457,8 @@
   :root:root .pulso-estado-estudio-frame.pulso-page-frame--scroll-panels .pulso-page-frame-body.pulso-page-frame-body--fill {
     overflow-x: hidden;
     overflow-y: auto;
+    /* Aquí el cuerpo sí desplaza: recupera el canal que el fill base ya no reserva. */
+    scrollbar-gutter: stable;
   }
 
   .pulso-estado-estudio-frame .pulso-mesa-pestana-superficie {
