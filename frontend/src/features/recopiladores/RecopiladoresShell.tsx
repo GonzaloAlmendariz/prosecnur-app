@@ -198,8 +198,9 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
   // «sin deployment» es la palabra del motor para «los accesos todavía no están
   // preparados». En la barra de un módulo que usa quien sale a campo, no dice
   // nada.
+  // Mientras se lee el estado no se sabe si hay plan: "sin plan de recolección" sería falso (checklist 12-08, B4).
   const status = state?.deployment?.status
-    ?? (state?.plan ? "accesos sin preparar" : "sin plan de recolección");
+    ?? (state?.plan ? "accesos sin preparar" : loading ? "leyendo" : "sin plan de recolección");
 
   /**
    * Qué pasos del recorrido ya están dados.

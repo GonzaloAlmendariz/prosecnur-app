@@ -351,3 +351,21 @@
   .rec-etapa::before { height: 6px; }
   .rec-etapa-rotulo { font-size: var(--pulso-type-body-size); }
 }
+
+/* Silueta de la lista mientras se lee el registro (revamp 2026-12-08). */
+.rec-lista-silueta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+.rec-lista-silueta .rec-lista-grilla { margin: 0; padding: 0; list-style: none; }
+.rec-lista-silueta-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-height: 170px;
+  padding: var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}

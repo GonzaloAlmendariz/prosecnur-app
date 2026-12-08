@@ -72,7 +72,7 @@ export function DocumentoDelBarrido({ config, campaignId, onCambio }: Props) {
       {drive.hecho ? <ResultadoEnDrive resultado={drive.hecho} /> : null}
       <BarridoEnSheets campaignId={campaignId} sensibles={config.sensibles} construido={barrido.construido} onHecho={onCambio} />
       <div className="rec-tel-alterno">
-        <span>Sin Sheets:</span>
+        <span className="rec-tel-alterno-titulo">Sin Google Sheets, en Excel</span>
         <AccionBaseDeBarrido resumen={resumenBase} enCurso={genBase.estado.fase === "en_curso"} onGenerar={generarBase} />
         <PulsoButton variant="ghost" size="sm" disabled={enCurso} onClick={generar}>
           {`Plantilla vacía${casos ? ` (${fmt(casos)} filas)` : " (2,000 filas)"}`}
