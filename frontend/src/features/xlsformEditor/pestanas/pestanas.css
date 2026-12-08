@@ -1,4 +1,4 @@
-/* Pestañas de reglas (Restricciones, Cálculos) — revamp 2026-10-16. Sólo tokens. */
+/* Pestañas de reglas (Restricciones, Cálculos) — revamp 2026-10-16. Solo tokens. */
 
 .xfp-reglas {
   display: grid;
@@ -327,3 +327,26 @@
 .xfp-forma-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .xfp-forma { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .xfp-forma__rot { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); font-weight: 600; }
+
+/* H28 (2026-12-08): aviso con su acción a la vista, el texto y el botón en una fila que baja el botón si no cabe. */
+.xfp-aviso--accion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.xfp-aviso--accion > span { flex: 1 1 260px; min-width: 0; }
+
+/* H2/H4 (2026-12-08): valores de las otras preguntas y de las otras vueltas en "Probar valores" y "Probar con
+   respuestas". Las opciones se eligen por su texto. */
+.xfp-prueba__otras { border-bottom: 1px solid var(--pulso-border); }
+.xfp-vueltas { border-bottom: 1px solid var(--pulso-border); }
+.xfp-prueba__otras + .xfp-vueltas { border-top: 0; }
+.xfp-vueltas__titulo { display: block; padding: 10px 16px 2px; font-size: var(--pulso-type-caption-size); font-weight: 500; color: var(--pulso-text-faint); }
+.xfp-vueltas__tabla { overflow-x: auto; }
+.xfp-vueltas .xfp-prueba th[scope="row"] { width: 1%; font-weight: 500; color: var(--pulso-text-muted); background: transparent; border-bottom: 1px solid var(--pulso-border); }
+.xfp-vueltas .xfp-prueba td { padding: 5px 16px; }
+.xfp-vueltas .xfp-prueba td:last-child, .xfp-vueltas .xfp-prueba th:last-child { white-space: normal; }
+.xfp-entrada select,
+.xfp-vueltas input,
+.xfp-vueltas select { box-sizing: border-box; width: 100%; min-width: 96px; height: 28px; padding: 0 8px; border: 1px solid var(--pulso-border-strong); border-radius: 6px; background: var(--pulso-surface); font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.xfp-entrada select:focus-visible,
+.xfp-vueltas input:focus-visible,
+.xfp-vueltas select:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 0; }
+/* Una fecha con hora se lee entera: el campo de 140 px la cortaba en los segundos. */
+.xfp-entrada--ancha { grid-template-columns: minmax(0, 1fr) 200px; }

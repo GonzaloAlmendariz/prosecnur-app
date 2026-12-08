@@ -308,7 +308,7 @@ function ejemplo(sec: Nodo[]): string[] | null {
     out = [...new Set(out.flatMap((o) => trozo.flatMap((x) => largos.map((k) => o + x.repeat(k)))))];
     if (out.length > 3) return null;
   }
-  // Variantes que sólo difieren en los dígitos son una sola forma: (0[0-9]|1[0-9]):… → «99:99».
+  // Variantes que solo difieren en los dígitos son una sola forma: (0[0-9]|1[0-9]):""� "�� ""99:99"".
   if (out.length > 1) {
     const formas = [...new Set(out.map((x) => x.replace(/\d/g, "9")))];
     if (formas.length === 1) return formas;

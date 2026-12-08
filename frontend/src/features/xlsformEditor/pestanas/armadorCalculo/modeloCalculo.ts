@@ -246,7 +246,7 @@ export function filasAuxiliares(i: Intencion): { name: string; calculation: stri
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// De la fórmula a la intención (E17, 2026-11-06): abrir el armador sobre un cálculo ya escrito. Sólo se reconoce una
+// De la fórmula a la intención (E17, 2026-11-06): abrir el armador sobre un cálculo ya escrito. Solo se reconoce una
 // fórmula que el armador reproduce idéntica (misma estructura al volver a escribirla); cualquier otra se edita a mano.
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -402,7 +402,7 @@ export function deFormula(formula: string): Intencion | null {
   } else if (esLlamada(ast, "if")) i = segunOSorteoDe(ast);
   else i = tiempoDe(ast) ?? repeticionDe(ast) ?? operarDe(ast);
   if (!i) return null;
-  // Sólo si al volver a escribirla queda la misma estructura: el armador no cambia en silencio lo que no entiende.
+  // Solo si al volver a escribirla queda la misma estructura: el armador no cambia en silencio lo que no entiende.
   const vuelta = aFormula(i);
   return vuelta && JSON.stringify(parseExpressionLectura(vuelta)) === JSON.stringify(ast) ? i : null;
 }
