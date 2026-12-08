@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { CambiosDeRespuestas } from "../../api/estudio";
+import { declararColumnasBase, type ColumnaADeclarar } from "../../api/baseVariables";
 import type { DataPreview } from "./RespuestasResumen";
 import {
   apiCargaReview,
@@ -219,6 +220,16 @@ export default function CargaPage() {
     setCargaReview(review);
     if (isMultiBase) await loadReviewSummary();
     return reviewReconciliationInfo(review);
+  }
+
+  // Revisión incorpora con la declaración de Variables (ADR 0106): mismo POST y
+  // luego se relee la revisión, que cuenta por esa declaración.
+  async function onIncorporarColumnas(columnas: ColumnaADeclarar[]) {
+    const base = cargaReview?.base_nombre;
+    if (!base) throw new Error("Esta base no está en el estudio: sus columnas no se pueden incorporar.");
+    await declararColumnasBase(base, columnas);
+    await loadReconciliacion(false);
+    if (isMultiBase) await loadReviewSummary();
   }
 
   const onBringFieldWorkToProcessing = () => traerTrabajoDeCampo({
@@ -756,7 +767,7 @@ export default function CargaPage() {
       onRevisarMapeo={setChoiceMappingReview}
       onLecturaUniverso={marcarLecturaUniverso}
       onUniversoAplicado={alAplicarUniverso}
-      onGuardarColumnas={onSaveReconciliacion}
+      onIncorporarColumnas={onIncorporarColumnas}
       basesPrimarias={topologyBases.map((base) => base.nombre)}
       etiquetasDeBases={etiquetasDeLasBases(cargaBaseOptions)}
       baseElegida={selectedCargaBase}

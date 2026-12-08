@@ -159,6 +159,36 @@ test_that("cambiar una configuracion vuelve stale solo su release", {
   expect_equal(session_get(setup$sid)$estudio$active_base, active_before)
 })
 
+test_that("declarar una columna propia vuelve stale la release; sin declaradas el pin no cambia", {
+  setup <- .pr_test_setup()
+  on.exit(session_delete(setup$sid), add = TRUE)
+  base_meta <- session_get(setup$sid)$estudio$bases$administrativos
+  # Sin declaradas, el hash es el mismo de antes del pin (no vence aprobaciones viejas).
+  expect_identical(
+    .processing_release_extras_hash(base_meta),
+    .processing_release_hash(list(
+      available = base_meta$variables_extra_checksum,
+      included = base_meta$variables_extra_incluidas
+    ))
+  )
+  catalog <- processing_release_get(setup$sid)
+  for (entry in catalog$entries) {
+    processing_release_approve(setup$sid, entry$base, entry$input_fingerprint)
+  }
+  s <- session_get(setup$sid)
+  s$estudio$bases$administrativos$variables_propias <- list(
+    list(name = "id", label = "Identificador", tipo = "text", opciones = list())
+  )
+  .session_env[[setup$sid]] <- s
+
+  statuses <- stats::setNames(
+    vapply(processing_release_get(setup$sid)$entries, `[[`, character(1), "status"),
+    vapply(processing_release_get(setup$sid)$entries, `[[`, character(1), "base")
+  )
+  expect_equal(statuses[["administrativos"]], "stale")
+  expect_equal(statuses[["docentes"]], "approved")
+})
+
 test_that("un entregable analitico opcional no invalida la release", {
   setup <- .pr_test_setup()
   on.exit(session_delete(setup$sid), add = TRUE)
