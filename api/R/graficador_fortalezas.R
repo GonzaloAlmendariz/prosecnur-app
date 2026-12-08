@@ -91,6 +91,28 @@ graficar_fortalezas <- function(
   if (!is.data.frame(data) || !nrow(data)) stop("`data` debe ser un data frame con al menos una fila.", call. = FALSE)
   for (col in c(var_rotulo, var_valor)) if (!col %in% names(data)) stop("La columna `", col, "` no existe en `data`.", call. = FALSE)
   espec <- .espec_fortalezas(data, var_rotulo, var_valor, var_orden, n, publico, indicador, nota_base, valores_decimales, colores_grupos)
+  p <- .gg_fortalezas(espec, titulo = titulo, subtitulo = subtitulo, font_family = font_family)
+  attr(p, "pulso_espec") <- espec
+  # La base del público va al pie de la lámina, abajo a la izquierda (`note_outside`), no dentro del dibujo.
+  nota <- .lam_unir_base(espec$nota_base, nota_pie)
+  if (nzchar(nota)) attr(p, "note_outside") <- nota
+  p
+}
+
+#' Ancho del rótulo de cada columna, en pulgadas, para una figura de `ancho_in`
+#'
+#' El eje va de -75 a 112: el rótulo ocupa lo que queda a la izquierda del cero en cada una de las dos columnas, menos un
+#' respiro. En la lámina (12.3 in) da los 2.3 in de siempre; en el Word (6.3 in de página útil) da 1.1 in. Con 2.3 fijos,
+#' el Word cortaba los rótulos por la izquierda ("rrolla la competencia", P39).
+#' @keywords internal
+.fortalezas_ancho_rotulo <- function(ancho_in = 12.3) {
+  a <- suppressWarnings(as.numeric(ancho_in)[1]); if (!is.finite(a) || a <= 0) a <- 12.3
+  min(2.3, max(0.8, a / 2 * 73 / 187 - 0.1))
+}
+
+#' El dibujo de Fortalezas y alertas desde su espec, para una figura de `ancho_in` pulgadas
+#' @keywords internal
+.gg_fortalezas <- function(espec, ancho_in = 12.3, titulo = NULL, subtitulo = NULL, font_family = "Arial") {
   filas <- do.call(rbind, lapply(espec$columnas, function(cl) {
     if (!length(cl$rotulos)) return(NULL)
     data.frame(columna = cl$titulo, rotulo = cl$rotulos, valor = cl$valores, cifra = cl$cifras, color = cl$color,
@@ -99,7 +121,8 @@ graficar_fortalezas <- function(
   filas$columna <- factor(filas$columna, levels = unname(.FORTALEZAS_COLUMNAS))
   # El rótulo va a la izquierda del cero, partido en 2.3 in y hasta tres líneas con «…»: entero, un enunciado de 200
   # caracteres se salía por la izquierda del panel y se montaba sobre las barras y las cifras (Arte, 2026-11-07).
-  filas$rotulo <- .gg_rotulos_resumen(filas$rotulo, 2.3, 9, .gg_rotulos_max_lineas(max(filas$y), alto = 4.6, size = 9))
+  filas$rotulo <- .gg_rotulos_resumen(filas$rotulo, .fortalezas_ancho_rotulo(ancho_in), 9,
+                                      .gg_rotulos_max_lineas(max(filas$y), alto = 4.6, size = 9))
   colores <- stats::setNames(vapply(espec$columnas, `[[`, "", "color"), unname(.FORTALEZAS_COLUMNAS))
   p <- ggplot2::ggplot(filas, ggplot2::aes(y = .data$y)) +
     ggplot2::geom_col(ggplot2::aes(x = .data$valor, fill = .data$columna), orientation = "y", width = 0.62, show.legend = FALSE) +
@@ -115,9 +138,5 @@ graficar_fortalezas <- function(
     ggplot2::theme(panel.grid = ggplot2::element_blank(),
                    strip.text = ggplot2::element_text(face = "bold", colour = .std_color("azul"), size = 12, hjust = 0.5),
                    plot.background = ggplot2::element_rect(fill = NA, colour = NA))
-  attr(p, "pulso_espec") <- espec
-  # La base del público va al pie de la lámina, abajo a la izquierda (`note_outside`), no dentro del dibujo.
-  nota <- .lam_unir_base(espec$nota_base, nota_pie)
-  if (nzchar(nota)) attr(p, "note_outside") <- nota
   p
 }
