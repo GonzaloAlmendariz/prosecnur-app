@@ -276,7 +276,7 @@
       label_full <- .form_pdf_paper_text(df$label[i])
       if (!identical(label_safe, label_full)) {
         warnings <<- c(warnings, sprintf(
-          "Categoría conservada tal cual en la lista `%s`, código `%s`: \"%s\" (la limpieza de enunciados la habría dejado como \"%s\").",
+          "Categoría impresa tal cual en la lista \"%s\", código %s: \"%s\" (la limpieza de enunciados la habría dejado como \"%s\").",
           list_name, .form_pdf_chr(df$name[i]), label_safe, label_full
         ))
       }
@@ -307,7 +307,7 @@
   dropped <- nzchar(explicit) & !eligible
   if (any(dropped)) {
     warnings <- c(warnings, sprintf(
-      "Excluidas de la matriz `%s` filas que no son preguntas: %s.",
+      "Filas que no son preguntas y quedan fuera de la matriz \"%s\": %s.",
       paste(unique(explicit[dropped]), collapse = ", "),
       paste(survey$name[dropped], collapse = ", ")
     ))
@@ -569,7 +569,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     columns <- suppressWarnings(as.integer(columns_raw))
     if (is.na(columns) || !columns %in% c(1L, 2L)) {
       option_warnings <- c(option_warnings, sprintf(
-        "Opción `columns` no reconocida: se recibió \"%s\" y se usa 2 (valores válidos: 1, 2, \"auto\").",
+        "Número de columnas no reconocido (\"%s\"): el cuestionario sale a dos columnas.",
         .form_pdf_chr(columns_raw)))
       columns <- 2L
     }
@@ -617,7 +617,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   for (ln in names(choices_by_list)) {
     for (o in choices_by_list[[ln]]) {
       if (!nzchar(.form_pdf_clean_text_safe(o$label %||% ""))) {
-        categorias_mudas <- c(categorias_mudas, sprintf("`%s`, código `%s`", ln, .form_pdf_chr(o$code)))
+        categorias_mudas <- c(categorias_mudas, sprintf("lista \"%s\", código %s", ln, .form_pdf_chr(o$code)))
       }
     }
   }
@@ -678,6 +678,9 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
 
   blocks <- list()
   add_block <- function(block) {
+    # Fila del survey que abrio el bloque: con ella se sabe si una banda de
+    # seccion tiene algo impreso dentro de su grupo.
+    if (is.null(block$fila_survey)) block$fila_survey <- get0("i", inherits = TRUE, ifnotfound = NA_integer_)
     blocks[[length(blocks) + 1L]] <<- block
   }
 
@@ -738,6 +741,24 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   # esquina: enunciarlo en los dos sitios es duplicarlo.
   cur_subgroup <- ""
   sin_rotulo <- character(0)
+  # Profundidad de grupo de cada fila (la de su begin_group): una banda sin
+  # nada impreso debajo se quita al final (.form_pdf_quitar_secciones_vacias).
+  # Tambien la fila donde cierra cada grupo (sin cierre, el final del survey).
+  fin_grupo <- integer(nrow(survey))
+  profundidad_grupo <- local({
+    tb <- vapply(seq_len(nrow(survey)), function(k) .form_pdf_type_base(survey$type[k]), character(1))
+    d <- 0L; out <- integer(length(tb)); pila <- integer(0)
+    fin_grupo[] <<- length(tb)
+    for (k in seq_along(tb)) {
+      if (tb[k] %in% c("end_group", "end_repeat")) {
+        d <- max(0L, d - 1L)
+        if (length(pila)) { fin_grupo[pila[length(pila)]] <<- k; pila <- pila[-length(pila)] }
+      }
+      out[k] <- d
+      if (tb[k] %in% c("begin_group", "begin_repeat")) { d <- d + 1L; pila <- c(pila, k) }
+    }
+    out
+  })
   while (i <= nrow(survey)) {
     base <- .form_pdf_type_base(survey$type[i])
     if (identical(rol[i], "control")) {
@@ -806,7 +827,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         txt <- vapply(names(esp_r), function(cod) sprintf(
           "Si responde \"%s\", especifique: __________ [%s]", lbl_mat[[cod]] %||% cod, esp_r[[cod]]),
           character(1))
-        paste(c(if (nzchar(skip_r %||% "")) skip_r, txt), collapse = "  ·  ")
+        .form_pdf_unir_instrucciones(c(if (nzchar(skip_r %||% "")) skip_r, txt))
       }
       # Salto por-FILA de matriz (lenguaje "saltos"): si la fila es un filtro
       # (su opcion negativa dispara un salto), se enuncia inline "Si responde
@@ -830,7 +851,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
           instr_lc <- paste0(tolower(substring(instr, 1, 1)), substring(instr, 2))
           parts <- c(parts, sprintf("Si respondió \"%s\", %s", olbl, instr_lc))
         }
-        paste(c(if (nzchar(cond_r)) cond_r, parts), collapse = "  ·  ")
+        .form_pdf_unir_instrucciones(c(if (nzchar(cond_r)) cond_r, parts))
       }
       if (nzchar(tenor)) {
         # Con tenor: la matriz consume un solo numero X; titulo = "X. {tenor}",
@@ -918,7 +939,10 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         opening_condition = openings[i],
         repeatable = is_repeat,
         repeat_count = if (is_repeat) .form_pdf_clean_text(survey$repeat_count[i]) else "",
-        full_width = TRUE
+        full_width = TRUE,
+        profundidad = profundidad_grupo[i],
+        fila_survey = i,
+        fila_fin = fin_grupo[i]
       )
       # L36 · D-L36-2: un grupo que no dice nada (sin título, pista, salto ni
       # condición, y que no se repite) no dibuja banda. Los grupos de matriz que
@@ -952,7 +976,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         if (!is.null(ev)) {
           opt$especifique <- ev
           esp_txt <- sprintf("Especifique: __________ [%s]", ev)
-          opt$paper_skip <- if (nzchar(opt$paper_skip)) paste(esp_txt, opt$paper_skip, sep = "  \u00b7  ") else esp_txt
+          opt$paper_skip <- if (nzchar(opt$paper_skip)) .form_pdf_unir_instrucciones(c(esp_txt, opt$paper_skip)) else esp_txt
         }
         opt
       })
@@ -977,8 +1001,8 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     dinamica <- base %in% c("select_one", "select_multiple") && startsWith(list_name, "${")
     if (dinamica) {
       warnings <- c(warnings, sprintf(
-        "La pregunta `%s` toma sus opciones de otra respuesta (%s): se imprime como campo codificado.",
-        .form_pdf_chr(survey$name[i]), list_name))
+        "La pregunta %s toma sus opciones de otra respuesta (%s): se imprime con un recuadro para anotar el código.",
+        .form_pdf_pregunta_aviso(survey, i), gsub("^\\$\\{|\\}$", "", list_name)))
       opts <- list()
       coded_list <- TRUE
     }
@@ -987,8 +1011,8 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     # donde anotar la respuesta en vez de un enunciado sin donde responder.
     if (!dinamica && base %in% c("select_one", "select_multiple") && !length(opts)) {
       warnings <- c(warnings, sprintf(
-        "La pregunta `%s` pide la lista `%s`, que no existe en la hoja choices: se imprime como campo codificado.",
-        .form_pdf_chr(survey$name[i]), list_name))
+        "La pregunta %s usa la lista \"%s\", que no está entre las listas de opciones del formulario: se imprime con un recuadro para anotar el código.",
+        .form_pdf_pregunta_aviso(survey, i), list_name))
       coded_list <- TRUE
     }
     if (coded_list && length(esp_i)) {
@@ -1000,7 +1024,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       esp_hint <- vapply(names(esp_i), function(cod) sprintf(
         "Si responde \"%s\" (%s), especifique: __________ [%s]",
         lbl_cod[[cod]] %||% cod, cod, esp_i[[cod]]), character(1))
-      hint <- paste(c(if (nzchar(hint)) hint, esp_hint), collapse = "  ·  ")
+      hint <- .form_pdf_unir_instrucciones(c(if (nzchar(hint)) hint, esp_hint))
     }
     # Sin lista impresa, el campo codificado dice de que dependen sus opciones (2026-12-06).
     if (coded_list) {
@@ -1015,9 +1039,9 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     }
     if (coded_list && !dinamica) {
       warnings <- c(warnings, sprintf(
-        "La pregunta `%s` tiene %d opciones; se imprime como campo codificado. Use `paper_layout = 'all_choices'` para forzar la lista completa.",
-        .form_pdf_chr(survey$name[i]),
-        length(opts)
+        "La pregunta %s tiene %d opciones, más que el máximo de opciones impresas (%d): se imprime con un recuadro para anotar el código. Para imprimir la lista entera, en Papel por pregunta elige Layout impreso: Todas las opciones.",
+        .form_pdf_pregunta_aviso(survey, i),
+        length(opts), max_options_per_question
       ))
       opts <- list()
     }
@@ -1052,6 +1076,11 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     i <- i + 1L
   }
 
+  # Hallazgo 22 (2026-12-08): una seccion con solo calculos imprimia su banda
+  # pegada a la de la siguiente.
+  blocks <- .form_pdf_quitar_secciones_vacias(blocks)
+  # Escalas Likert en fila (reporte_formulario_escala_pdf.R).
+  blocks <- .form_pdf_escala_marcar(blocks, activa = !isFALSE(options$likert_horizontal))
   if (length(sin_rotulo)) warnings <- c(warnings, sprintf(
     "Preguntas sin rótulo en el instrumento (salen con su número y la variable, sin enunciado): %s.",
     paste(sin_rotulo, collapse = ", ")))
@@ -1108,6 +1137,9 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         for (bi in seq.int(tr$from, tr$to)) blocks[[bi]]$full_width <- TRUE
       }
     }
+    # Hallazgo 14 (2026-12-08): "Automáticas" salía idéntico a "Dos columnas"
+    # sin decir por qué. El aviso dice qué decidió el plan.
+    warnings <- c(warnings, .form_pdf_aviso_columnas_auto(blocks, column_plan))
   }
 
   list(
@@ -1178,7 +1210,8 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   if (!is.finite(w) || w <= 0) return(.form_pdf_wrap(text, 40L))
   gp0 <- grid::gpar(fontsize = fontsize, fontface = fontface, lineheight = 1.05)
   meas <- function(s) tryCatch(
-    grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = gp0)), "npc", valueOnly = TRUE),
+    if (.form_glifos_activos()) .form_glifos_ancho_npc(s, fontsize, fontface)
+    else grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = gp0)), "npc", valueOnly = TRUE),
     error = function(e) NA_real_)
   space_w <- meas(" ")
   if (!is.finite(space_w)) return(.form_pdf_wrap(text, max(12L, floor(w * 185))))
@@ -1342,14 +1375,15 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   # ultima linea). Mide el ancho real de cada palabra en npc. ---
   if (identical(align, "justify")) {
     wgt <- function(s) tryCatch(
-      grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = gp0)), "npc", valueOnly = TRUE),
+      if (.form_glifos_activos()) .form_glifos_ancho_npc(s, fontsize, fontface)
+      else grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = gp0)), "npc", valueOnly = TRUE),
       error = function(e) nchar(s, type = "width") * (w / max(1L, chars)))
     for (li in seq_along(lines)) {
       yy <- y - (li - 1L) * line_h
       words <- strsplit(lines[[li]], " +")[[1]]
       words <- words[nzchar(words)]
       if (li == length(lines) || length(words) <= 1L) {
-        grid::grid.text(lines[[li]], x = grid::unit(x, "npc"), y = grid::unit(yy, "npc"),
+        .form_pdf_grid_text(lines[[li]], x = grid::unit(x, "npc"), y = grid::unit(yy, "npc"),
                         just = c("left", "top"), gp = gp0)
         next
       }
@@ -1358,7 +1392,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       if (!is.finite(gap) || gap < 0) gap <- 0.004
       cx <- x
       for (k in seq_along(words)) {
-        grid::grid.text(words[[k]], x = grid::unit(cx, "npc"), y = grid::unit(yy, "npc"),
+        .form_pdf_grid_text(words[[k]], x = grid::unit(cx, "npc"), y = grid::unit(yy, "npc"),
                         just = c("left", "top"), gp = gp0)
         cx <- cx + ww[[k]] + gap
       }
@@ -1367,7 +1401,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   }
   just <- switch(align, center = c("center", "top"), right = c("right", "top"), c("left", "top"))
   tx <- switch(align, center = x + w / 2, right = x + w, x)
-  grid::grid.text(
+  .form_pdf_grid_text(
     paste(lines, collapse = "\n"),
     x = grid::unit(tx, "npc"),
     y = grid::unit(y, "npc"),
@@ -1401,7 +1435,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       return(invisible(TRUE))
     }
   }
-  grid::grid.text("PULSO PUCP", x = grid::unit(x, "npc"), y = grid::unit(y, "npc"),
+  .form_pdf_grid_text("PULSO PUCP", x = grid::unit(x, "npc"), y = grid::unit(y, "npc"),
                   just = c("left", "center"),
                   gp = grid::gpar(fontsize = 8.5, fontface = "bold", col = .form_pdf_tokens()$navy))
   invisible(FALSE)
@@ -1415,7 +1449,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
                    fontface = "bold", col = tk$navy, line_h = 0.012)
   }
   if (!identical(model$show_questionnaire_number, FALSE)) {
-    grid::grid.text("N.º de cuestionario", x = grid::unit(0.878, "npc"), y = grid::unit(0.938, "npc"),
+    .form_pdf_grid_text("N.º de cuestionario", x = grid::unit(0.878, "npc"), y = grid::unit(0.938, "npc"),
                     just = c("center", "center"), gp = grid::gpar(fontsize = 6.6, col = tk$soft))
     for (i in 0:3) .form_pdf_rect(0.826 + i * 0.026, 0.982, 0.026, 0.031, fill = "white", col = tk$ink, lwd = 0.7)
   }
@@ -1433,11 +1467,19 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   # que es lo correcto — NUNCA se inventa un total.
   folio <- if (is.na(total_pages)) as.character(page_no)
     else sprintf("%d de %d", page_no, total_pages)
-  grid::grid.text(folio, x = grid::unit(0.052, "npc"), y = grid::unit(0.034, "npc"),
-                  just = c("left", "center"), gp = grid::gpar(fontsize = 8, col = tk$soft))
-  .form_pdf_text(toupper(model$footer_title), 0.16, 0.039, 0.58, chars = 105,
-                 fontsize = 6.2, align = "center", col = tk$soft, line_h = 0.008)
-  grid::grid.text("PULSO PUCP", x = grid::unit(0.930, "npc"), y = grid::unit(0.034, "npc"),
+  # Folio, titulo y marca sobre la MISMA linea (0.034): el titulo iba con su
+  # borde de arriba en 0.039 y quedaba medio renglon por encima de los otros dos.
+  .form_pdf_grid_text(folio, x = grid::unit(0.052, "npc"), y = grid::unit(0.034, "npc"),
+                  just = c("left", "center"), gp = grid::gpar(fontsize = 7.2, col = tk$soft))
+  pie <- .form_pdf_wrap(toupper(model$footer_title), 105L)
+  if (length(pie) <= 1L) {
+    .form_pdf_grid_text(pie, x = grid::unit(0.16 + 0.29, "npc"), y = grid::unit(0.034, "npc"),
+                        just = c("center", "center"), gp = grid::gpar(fontsize = 6.4, col = tk$soft))
+  } else {
+    .form_pdf_text(toupper(model$footer_title), 0.16, 0.041, 0.58, chars = 105,
+                   fontsize = 6.2, align = "center", col = tk$soft, line_h = 0.008)
+  }
+  .form_pdf_grid_text("PULSO PUCP", x = grid::unit(0.930, "npc"), y = grid::unit(0.034, "npc"),
                   just = c("right", "center"),
                   gp = grid::gpar(fontsize = 6.6, fontface = "bold", col = tk$navy))
 }
@@ -1455,8 +1497,9 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   txt <- .form_pdf_clean_text_safe(txt %||% "")
   if (!nzchar(txt)) return(0)
   pt <- tryCatch(
-    grid::convertWidth(grid::grobWidth(grid::textGrob(txt, gp = grid::gpar(fontsize = fontsize))),
-                       "points", valueOnly = TRUE),
+    if (.form_glifos_activos()) .form_glifos_ancho_bp(txt, fontsize) * 72.27 / 72
+    else grid::convertWidth(grid::grobWidth(grid::textGrob(txt, gp = grid::gpar(fontsize = fontsize))),
+                            "points", valueOnly = TRUE),
     error = function(e) nchar(txt) * fontsize * 0.45)
   if (!is.finite(pt)) pt <- nchar(txt) * fontsize * 0.45
   pt / .FORM_PDF_REGION_PT
@@ -1552,7 +1595,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     y <- .form_pdf_rt_draw(lay, x, y, w, col = tk$ink, align = "center") - 0.005
   } else {
     lines <- .form_pdf_wrap_parejo(block$title, 46)
-    grid::grid.text(paste(lines, collapse = "\n"), x = grid::unit(cx, "npc"),
+    .form_pdf_grid_text(paste(lines, collapse = "\n"), x = grid::unit(cx, "npc"),
                     y = grid::unit(y, "npc"), just = c("center", "top"),
                     gp = grid::gpar(fontsize = 15, fontface = "bold", col = tk$ink, lineheight = 1.04))
     y <- y - length(lines) * 0.023 - 0.005
@@ -1592,7 +1635,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     for (k in rev(seq_along(opts))) {
       lbl <- .form_pdf_clean_text_safe(opts[[k]]$label %||% opts[[k]]$code %||% "")
       .form_pdf_rect(xx - caja, y, caja, caja, fill = "white", col = tk$ink, lwd = 0.7)
-      grid::grid.text(lbl, x = grid::unit(xx - caja - 0.006, "npc"),
+      .form_pdf_grid_text(lbl, x = grid::unit(xx - caja - 0.006, "npc"),
                       y = grid::unit(y - caja / 2, "npc"), just = c("right", "center"),
                       gp = grid::gpar(fontsize = 8.1, fontface = "bold", col = tk$ink))
       # El rotulo se dibuja a 0.006 a la IZQUIERDA de su casilla, asi que el
@@ -1743,7 +1786,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
 # Salto de opcion: texto italic navy sobrio (minimalismo del modelo, sin
 # roundrect ni flecha). `x` = borde izquierdo, `cy` = centro vertical.
 .form_pdf_draw_skip_chip <- function(skip, x, cy, chip_w, tk, chip_h = 0.016) {
-  grid::grid.text(skip, x = grid::unit(x + 0.004, "npc"), y = grid::unit(cy, "npc"),
+  .form_pdf_grid_text(skip, x = grid::unit(x + 0.004, "npc"), y = grid::unit(cy, "npc"),
                   just = c("left", "center"),
                   gp = grid::gpar(fontsize = 6.9, fontface = "italic", col = tk$navy))
 }
@@ -1778,7 +1821,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       # Sin etiqueta (la escala de una pregunta `range`) solo va el código: una celda vacía dejaba doble raya.
       if (nzchar(lbl)) {
         lw <- .form_pdf_ancho_npc(lbl, 7.9) + 0.008
-        grid::grid.text(lbl, x = grid::unit(xx + 0.004, "npc"),
+        .form_pdf_grid_text(lbl, x = grid::unit(xx + 0.004, "npc"),
                         y = grid::unit(y - h / 2, "npc"), just = c("left", "center"),
                         gp = grid::gpar(fontsize = 7.9, col = tk$ink))
         xx <- xx + lw
@@ -1786,7 +1829,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
                          y = grid::unit(c(y, y - h), "npc"),
                          gp = grid::gpar(col = tk$tbl_div, lwd = 0.5))
       }
-      grid::grid.text(.form_pdf_clean_text_safe(opt$code %||% ""),
+      .form_pdf_grid_text(.form_pdf_clean_text_safe(opt$code %||% ""),
                       x = grid::unit(xx + celda / 2, "npc"),
                       y = grid::unit(y - h / 2, "npc"), just = c("center", "center"),
                       gp = grid::gpar(fontsize = cm$code_fs, fontface = "bold", col = tk$ink))
@@ -1806,13 +1849,17 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     geom <- .form_pdf_option_row_geom(opt, w, code_w, mark_w, cm)
     h <- geom$h
     # Zebra sutil en filas pares (patron codebook).
-    if (idx %% 2L == 0L) .form_pdf_rect(x, y, w, h, fill = tk$tbl_zebra, col = NA, lwd = 0)
+    # La zebra arranca bajo la raya de la fila anterior: encima la tapaba y la
+    # lista quedaba con rayas de por medio (filas 1-2, 3-4 sin separar).
+    if (idx %% 2L == 0L) .form_pdf_rect(x, y - 0.0004, w, h - 0.0004, fill = tk$tbl_zebra, col = NA, lwd = 0)
     xx <- x
     if (mark_w > 0) {
-      # casilla de marca (checkbox) alineada con la primera linea
+      # Casilla de marca (checkbox) cuadrada, centrada en la primera linea. Antes
+      # media 0.011 npc por lado: en A4 eso es 6 x 9 pt, un rectangulo alto que
+      # pisaba la raya de la fila y la zebra de la siguiente le tapaba el borde.
       bx <- xx + 0.006
-      grid::grid.rect(x = grid::unit(bx + 0.006, "npc"), y = grid::unit(y - 0.0095, "npc"),
-                      width = grid::unit(0.011, "npc"), height = grid::unit(0.011, "npc"),
+      grid::grid.rect(x = grid::unit(bx + 0.006, "npc"), y = grid::unit(y - min(h, 0.0150) / 2, "npc"),
+                      width = grid::unit(6.2, "bigpts"), height = grid::unit(6.2, "bigpts"),
                       gp = grid::gpar(fill = tk$surface, col = tk$tbl_frame, lwd = 0.5))
       xx <- xx + mark_w
     }
@@ -1824,7 +1871,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         # En la linea base de la etiqueta (reporte_formulario_flujo_pdf.R).
         y_cod <- .form_pdf_codigo_y(y - 0.005, cm$code_fs)
         for (ti in seq_along(trozos)) {
-          grid::grid.text(trozos[[ti]], x = grid::unit(xx + code_w / 2, "npc"),
+          .form_pdf_grid_text(trozos[[ti]], x = grid::unit(xx + code_w / 2, "npc"),
                           y = grid::unit(y_cod - (ti - 1L) * 0.012, "npc"), just = c("centre", "top"),
                           gp = grid::gpar(fontsize = cm$code_fs, fontface = "bold", col = tk$navy))
         }
@@ -1900,8 +1947,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   # informativa sigue siendo texto corrido.
   tiene_cuerpo <- !is_note &&
     (isTRUE(block$coded_list) ||
-       (block$type %||% "") %in% c("select_one", "select_multiple",
-                                   "text", "integer", "decimal", "date", "time", "datetime"))
+       (block$type %||% "") %in% c("select_one", "select_multiple", .FORM_PDF_TIPOS_CAMPO))
   bx <- x + 0.006
   bw <- w - 0.012
   if (tiene_cuerpo) {
@@ -1963,9 +2009,11 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
                    chars = if (isTRUE(block$full_width)) 112 else 48,
                    fontsize = 7.5, fontface = "italic", col = tk$soft, line_h = 0.011)
     y <- y - 0.034
+  } else if (isTRUE(block$escala) && !is.null(eg <- .form_pdf_escala_geom(block$options, w - 0.012))) {
+    y <- .form_pdf_escala_dibujar(block$options, x + 0.006, y, w - 0.012, eg)
   } else if ((block$type %||% "") %in% c("select_one", "select_multiple")) {
     y <- .form_pdf_draw_options(block$options, x + 0.006, y, w - 0.012, multiple = identical(block$type, "select_multiple"))
-  } else if ((block$type %||% "") %in% c("text", "integer", "decimal", "date", "time", "datetime")) {
+  } else if ((block$type %||% "") %in% .FORM_PDF_TIPOS_CAMPO) {
     h <- if (identical(block$type, "text")) 0.034 else 0.025
     grid::grid.rect(x = grid::unit(x + 0.006 + (w - 0.012) / 2, "npc"), y = grid::unit(y - h / 2, "npc"),
                     width = grid::unit(w - 0.012, "npc"), height = grid::unit(h, "npc"),
@@ -2318,13 +2366,13 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     if (identical(geom$layout, "horizontal")) {
       hy <- y - header_h / 2
       for (k in seq_len(n_scale)) {
-        grid::grid.text(paste(geom$lineas[[k]], collapse = "\n"),
+        .form_pdf_grid_text(paste(geom$lineas[[k]], collapse = "\n"),
                         x = grid::unit(scale_x0 + (k - 0.5) * col_w, "npc"),
                         y = grid::unit(hy, "npc"), just = c("center", "center"),
                         gp = grid::gpar(fontsize = cat_fs, fontface = "bold", col = tk$navy, lineheight = 0.95))
       }
       if (has_special) {
-        grid::grid.text(paste(geom$lineas[[n_scale + 1L]], collapse = "\n"),
+        .form_pdf_grid_text(paste(geom$lineas[[n_scale + 1L]], collapse = "\n"),
                         x = grid::unit(scale_x0 + scale_w + col_w / 2, "npc"),
                         y = grid::unit(hy, "npc"), just = c("center", "center"),
                         gp = grid::gpar(fontsize = cat_fs, fontface = "bold", col = tk$soft, lineheight = 0.95))
@@ -2332,12 +2380,12 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     } else {
       y_hdr_bottom <- y - header_h + 0.006
       for (k in seq_len(n_scale)) {
-        grid::grid.text(cat_labels[k], x = grid::unit(scale_x0 + (k - 0.5) * col_w, "npc"),
+        .form_pdf_grid_text(cat_labels[k], x = grid::unit(scale_x0 + (k - 0.5) * col_w, "npc"),
                         y = grid::unit(y_hdr_bottom, "npc"), rot = 90, just = c("left", "center"),
                         gp = grid::gpar(fontsize = cat_fs, fontface = "bold", col = tk$navy))
       }
       if (has_special) {
-        grid::grid.text(sp_label, x = grid::unit(scale_x0 + scale_w + col_w / 2, "npc"),
+        .form_pdf_grid_text(sp_label, x = grid::unit(scale_x0 + scale_w + col_w / 2, "npc"),
                         y = grid::unit(y_hdr_bottom, "npc"), rot = 90, just = c("left", "center"),
                         gp = grid::gpar(fontsize = cat_fs, fontface = "bold", col = tk$soft))
       }
@@ -2361,19 +2409,19 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
                     width = grid::unit(inner, "npc"), height = grid::unit(header_h, "npc"),
                     gp = grid::gpar(fill = tk$tbl_header, col = NA))
     if (length(left_lines)) {
-      grid::grid.text(paste(left_lines, collapse = "\n"),
+      .form_pdf_grid_text(paste(left_lines, collapse = "\n"),
                       x = grid::unit(scale_x0 + left_n * col_w / 2, "npc"),
                       y = grid::unit(hy, "npc"), just = c("center", "center"),
                       gp = grid::gpar(fontsize = 6.2, fontface = "bold", col = tk$navy, lineheight = 0.95))
     }
     if (length(right_lines)) {
-      grid::grid.text(paste(right_lines, collapse = "\n"),
+      .form_pdf_grid_text(paste(right_lines, collapse = "\n"),
                       x = grid::unit(scale_x0 + left_n * col_w + right_n * col_w / 2, "npc"),
                       y = grid::unit(hy, "npc"), just = c("center", "center"),
                       gp = grid::gpar(fontsize = 6.2, fontface = "bold", col = tk$navy, lineheight = 0.95))
     }
     if (length(special_lines)) {
-      grid::grid.text(paste(special_lines, collapse = "\n"),
+      .form_pdf_grid_text(paste(special_lines, collapse = "\n"),
                       x = grid::unit(scale_x0 + scale_w + col_w / 2, "npc"),
                       y = grid::unit(hy, "npc"), just = c("center", "center"),
                       gp = grid::gpar(fontsize = 5.8, fontface = "bold", col = tk$soft, lineheight = 0.9))
@@ -2389,7 +2437,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   if (!is.null(esq$lay) && header_h > 0) {
     .form_pdf_rt_draw(esq$lay, x0 + 0.006, y_top_tbl - 0.006, label_w - 0.012, col = tk$ink)
   } else if (length(esq$lineas) && header_h > 0) {
-    grid::grid.text(paste(esq$lineas, collapse = "\n"),
+    .form_pdf_grid_text(paste(esq$lineas, collapse = "\n"),
                     x = grid::unit(x0 + 0.006, "npc"),
                     y = grid::unit(y_top_tbl - 0.006, "npc"),
                     just = c("left", "top"),
@@ -2419,7 +2467,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       # Alineado por ARRIBA con la etiqueta, no centrado en la caja de linea:
       # centrar deja el numero un par de puntos por debajo de su texto, porque el
       # centro visual de una cifra no es el centro de su caja.
-      grid::grid.text(num, x = grid::unit(x0 + 0.006 + .FORM_PDF_MATRIX_NUM_W / 2, "npc"),
+      .form_pdf_grid_text(num, x = grid::unit(x0 + 0.006 + .FORM_PDF_MATRIX_NUM_W / 2, "npc"),
                       y = grid::unit(y - 0.004, "npc"),
                       just = c("center", "top"),
                       gp = grid::gpar(fontsize = 7.3, col = tk$ink))
@@ -2431,7 +2479,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       .form_pdf_rt_draw(fg$lay, x0 + 0.006 + indent, y - 0.004, txt_w, col = tk$ink)
     }
     if (length(sk_lines)) {
-      grid::grid.text(paste(sk_lines, collapse = "\n"), x = grid::unit(x0 + 0.012, "npc"),
+      .form_pdf_grid_text(paste(sk_lines, collapse = "\n"), x = grid::unit(x0 + 0.012, "npc"),
                       y = grid::unit(y - 0.004 - n_lineas * 0.012 - 0.001, "npc"),
                       just = c("left", "top"),
                       gp = grid::gpar(fontsize = 6.6, fontface = "italic", col = tk$navy, lineheight = 0.95))
@@ -2442,13 +2490,13 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       cy <- y - 0.004 - n_lineas * 0.012 / 2
       xx <- scale_x0
       for (k in seq_len(n_scale)) {
-        grid::grid.text(.form_pdf_clean_text(scale[[k]]$code), x = grid::unit(xx + col_w / 2, "npc"),
+        .form_pdf_grid_text(.form_pdf_clean_text(scale[[k]]$code), x = grid::unit(xx + col_w / 2, "npc"),
                         y = grid::unit(cy, "npc"),
                         gp = grid::gpar(fontsize = code_fs, col = tk$ink))
         xx <- xx + col_w
       }
       if (has_special) {
-        grid::grid.text(.form_pdf_clean_text(special$code), x = grid::unit(xx + col_w / 2, "npc"),
+        .form_pdf_grid_text(.form_pdf_clean_text(special$code), x = grid::unit(xx + col_w / 2, "npc"),
                         y = grid::unit(cy, "npc"),
                         gp = grid::gpar(fontsize = code_fs, col = tk$soft))
       }
@@ -2696,13 +2744,14 @@ formulario_pdf_render <- function(model, output_file) {
   # `cairo_pdf()` con Liberation Sans Narrow embebida (reporte_formulario_fuente.R).
   cuenta <- tempfile(fileext = ".pdf")
   .form_fuente_dispositivo(cuenta)
-  total <- tryCatch(.recorrer(NA_integer_), finally = { grDevices::dev.off(); unlink(cuenta) })
+  total <- tryCatch(.recorrer(NA_integer_), finally = { grDevices::dev.off(); .form_glifos_apagar(); unlink(cuenta) })
 
   # Pasada 2: dibujar con el total ya conocido.
   .form_fuente_dispositivo(output_file)
-  on.exit(grDevices::dev.off(), add = TRUE)
+  on.exit({ grDevices::dev.off(); .form_glifos_apagar() }, add = TRUE)
   .recorrer(total)
   grDevices::dev.off()
+  .form_glifos_apagar()
   on.exit()
   # La fuente se comprueba EN EL ARTEFACTO: si cairo cayo a otra, falla con la causa.
   .form_fuente_verificar_pdf(output_file, .form_fuente_sin_glifo(.form_fuente_textos_modelo(model)))

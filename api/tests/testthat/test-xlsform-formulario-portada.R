@@ -25,8 +25,8 @@ test_that("las opciones arman el subtítulo y el bloque de control; vacías, no 
   solo_periodo <- .portada_cover(list(period = "  2026-2 "))
   expect_identical(solo_periodo$subtitle, "2026-2")
 
-  completa <- .portada_cover(list(institution = "Universidad de Arequipa", period = "2026-2", control_block = TRUE))
-  expect_identical(completa$subtitle, "Universidad de Arequipa · 2026-2")
+  completa <- .portada_cover(list(institution = "Equipo de campo", period = "2026-2", control_block = TRUE))
+  expect_identical(completa$subtitle, "Equipo de campo, 2026-2")
   expect_identical(completa$control, c("Encuestador", "Fecha", "Supervisor"))
   expect_length(.portada_cover(list(control_block = "false"))$control, 0L)
 })
@@ -35,12 +35,12 @@ test_that("el Word lleva el subtítulo y una casilla con línea por rótulo", {
   ins <- .portada_instrumento()
   out <- tempfile(fileext = ".docx")
   reporte_formulario_word(ins$survey, ins$choices, list(form_title = "Docentes"), output_file = out,
-                          options = list(institution = "Universidad de Arequipa", period = "2026-2", control_block = TRUE))
+                          options = list(institution = "Equipo de campo", period = "2026-2", control_block = TRUE))
   expect_docx_ooxml_valid(out)
   dir <- tempfile(); utils::unzip(out, files = "word/document.xml", exdir = dir)
   doc <- xml2::read_xml(file.path(dir, "word", "document.xml"))
   textos <- xml2::xml_text(xml2::xml_find_all(doc, "//w:p", xml2::xml_ns(doc)))
-  expect_true("Universidad de Arequipa · 2026-2" %in% textos)
+  expect_true("Equipo de campo, 2026-2" %in% textos)
   expect_true(all(c("Encuestador:", "Fecha:", "Supervisor:") %in% textos))
   # Tres casillas con borde inferior; los dos separadores, sin él.
   celdas <- xml2::xml_find_all(doc, "//w:tc[.//w:t[contains(., 'Encuestador:')]]/ancestor::w:tr[1]/w:tc", xml2::xml_ns(doc))
@@ -53,7 +53,7 @@ test_that("el Word lleva el subtítulo y una casilla con línea por rótulo", {
 })
 
 test_that("el PDF reserva para la portada lo mismo que dibuja", {
-  completa <- .portada_cover(list(institution = "UNSA", period = "2026-2", control_block = TRUE))
+  completa <- .portada_cover(list(institution = "Equipo de campo", period = "2026-2", control_block = TRUE))
   vacia <- .portada_cover(list())
   expect_equal(.form_pdf_block_height(completa, 0.8) - .form_pdf_block_height(vacia, 0.8), 0.016 + 0.030)
 
@@ -68,9 +68,9 @@ test_that("el PDF reserva para la portada lo mismo que dibuja", {
   ins <- .portada_instrumento()
   out <- tempfile(fileext = ".pdf")
   reporte_formulario_pdf(ins$survey, ins$choices, list(form_title = "Docentes"), output_file = out,
-                         options = list(institution = "UNSA", period = "2026-2", control_block = TRUE))
+                         options = list(institution = "Equipo de campo", period = "2026-2", control_block = TRUE))
   texto <- paste(pdftools::pdf_text(out), collapse = "\n")
-  expect_match(texto, "UNSA · 2026-2", fixed = TRUE)
+  expect_match(texto, "Equipo de campo, 2026-2", fixed = TRUE)
   expect_match(texto, "Supervisor:", fixed = TRUE)
 })
 
