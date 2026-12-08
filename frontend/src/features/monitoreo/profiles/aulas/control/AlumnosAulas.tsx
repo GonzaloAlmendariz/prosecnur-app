@@ -1,6 +1,8 @@
 import { memo, type ReactNode } from "react";
+import { Users } from "lucide-react";
 
 import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
+import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { AulasCrucePorCarrera } from "../AulasCrucePorCarrera";
 import { fmt, pctPerfil } from "../kpisDeAulas";
 import "../insumos/insumos.css";
@@ -43,8 +45,15 @@ function AlumnosAulasImpl({ dashboard, cargando, vacioSinTablero }: {
   if (cruce?.aplica === false) {
     return (
       <section className="aulas-ins aulas-ins--una" aria-label="Alumnos" data-audit-ready={readiness}>
-        <section className="aulas-ins-panel">
-          <p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">{cruce.motivo || "Este estudio no pide un código identificador: no hay alumnos que cruzar."}</p>
+        <section className="aulas-ins-panel" aria-label="Cruce por código de alumno">
+          <div data-qa-geometry-empty="legitimo">
+            <EstadoVacio
+              tamano="compacto"
+              icono={<Users size={16} />}
+              titulo="Sin código de alumno"
+              descripcion={cruce.motivo || "Este estudio no pide un código identificador: no hay alumnos que cruzar."}
+            />
+          </div>
         </section>
       </section>
     );

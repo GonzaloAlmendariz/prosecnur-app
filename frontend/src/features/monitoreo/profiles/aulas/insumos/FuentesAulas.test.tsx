@@ -54,7 +54,7 @@ describe("construirFuentes", () => {
   it("una fila por fuente: plan, respuestas y libro, con volumen, lectura y estado", () => {
     const m = construirFuentes(tablero(), config, fuentes);
     expect(m.filas.map((f) => f.clave)).toEqual(["plan", "fuente-kobo", "libro"]);
-    expect(m.filas[0]).toMatchObject({ fuente: "Plan del sorteo", volumen: "174 + 1,173 + 45", estado: { texto: "Importado", tono: "ok" } });
+    expect(m.filas[0]).toMatchObject({ fuente: "Plan de la selección", volumen: "174 + 1,173 + 45", estado: { texto: "Importado", tono: "ok" } });
     expect(m.filas[1]).toMatchObject({ volumen: "3,610 respuestas", lectura: "18 set, 16:42", estado: { texto: "Leída (incremental)" } });
     expect(m.filas[2]).toMatchObject({ volumen: "1,392 cursos-horario", estado: { texto: "Falta 1 hoja", tono: "riesgo" } });
     expect(m.cursosDelPlan).toBe(174 + 1173 + 45);
@@ -105,8 +105,8 @@ describe("FuentesAulas", () => {
     expect(html).toContain('data-audit-ready="monitoreo-aulas-insumos-fuentes"');
     expect(html).toContain('data-qa-geometry-group="aulas-insumos-fuentes"');
     expect(html).toContain("Fuentes del estudio");
-    expect(html).toContain("Recibo de la última lectura del libro");
-    expect(html).toContain("Cómo se une cada respuesta a su curso-horario");
+    expect(html).toContain("Última lectura del libro");
+    expect(html).toContain("Respuestas unidas a su curso-horario");
     expect(html).not.toMatch(/Publicar/);
     expect(readinessDeFuentes(true)).toBe("false");
   });

@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 
 import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
 import { AulasCadenaDeFiltros } from "../AulasCadenaDeFiltros";
+import { cadenaDeFiltros } from "../cadenaDeFiltros";
 import { AulasUmbralDeDuracion } from "../AulasUmbralDeDuracion";
 import { fmt } from "../kpisDeAulas";
 import type { ContextoDeInsumos } from "./contextoDeInsumos";
@@ -46,8 +47,13 @@ function ReglasAulasImpl({ dashboard, cargando, vacioSinTablero, contexto }: {
       data-qa-geometry-contract="intrinsic"
     >
       <div className="aulas-ins-columna" data-qa-geometry-member="efectiva" data-qa-geometry-group="aulas-insumos-reglas-efectiva" data-qa-geometry-contract="intrinsic">
-        <Panel id="aulas-ins-efectiva" titulo="Qué cuenta como encuesta efectiva" sub="se cumplen todas las condiciones">
-          <AulasCadenaDeFiltros bloque={dashboard.cadena_filtros} />
+        <Panel id="aulas-ins-efectiva" titulo="Encuesta efectiva" sub="se cumplen todas las condiciones">
+          {/* Sin filtros declarados la cadena y el editor decían lo mismo dos
+              veces; el editor ya dice el estado cero, así que la cadena sólo
+              entra cuando hay pasos que medir. */}
+          {cadenaDeFiltros(dashboard.cadena_filtros).pasos.length || !contexto.criterioDeEfectiva
+            ? <AulasCadenaDeFiltros bloque={dashboard.cadena_filtros} />
+            : null}
           {contexto.criterioDeEfectiva ?? (
             <p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">
               Sin variables en la base todavía: el criterio se declara cuando llegan las primeras respuestas.
@@ -94,7 +100,7 @@ function ReglasAulasImpl({ dashboard, cargando, vacioSinTablero, contexto }: {
       </div>
 
       <div className="aulas-ins-columna" data-qa-geometry-member="eje" data-qa-geometry-group="aulas-insumos-reglas-eje" data-qa-geometry-contract="intrinsic">
-        <Panel id="aulas-ins-eje" titulo="Eje de la cuota y cómo se mide" sub="de qué son los grupos y desde cuándo es campo">
+        <Panel id="aulas-ins-eje" titulo="Eje de la cuota" sub="grupos, medición e inicio del campo">
           {contexto.comoMide ?? (
             <p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">El eje se declara cuando el plan está importado.</p>
           )}
@@ -116,7 +122,7 @@ function ReglasAulasImpl({ dashboard, cargando, vacioSinTablero, contexto }: {
             <p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">El umbral se declara cuando el estudio se puede guardar.</p>
           )}
         </Panel>
-        <Panel id="aulas-ins-aplicado" titulo="Cuándo un curso-horario se da por aplicado">
+        <Panel id="aulas-ins-aplicado" titulo="Curso-horario aplicado">
           {contexto.criterioDeAula ?? (
             <p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">Sin plan importado todavía.</p>
           )}
