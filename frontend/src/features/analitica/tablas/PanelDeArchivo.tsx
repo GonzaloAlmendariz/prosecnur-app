@@ -3,8 +3,10 @@
 // y el motivo si no se puede todavía; al generar, el contenedor de entregables
 // del kit con el avance, el archivo listo y sus acciones, o el fallo.
 //
-// El estado es el de esta vista (`useReporteRun`): la app no guarda cuándo se
-// generó el archivo ni si quedó atrás de los ajustes, así que no lo dice.
+// Antes de generar en esta vista, el estado es el que publica el motor para la
+// base (`generado`): el mismo que dicen Entrega y Estado del estudio. Sin él,
+// al reabrir un proyecto con el Excel ya generado el panel decía "Por generar"
+// y Estado del estudio "Generado". La app no guarda cuándo se generó.
 
 import { Panel } from "../../../components/Panel";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -13,7 +15,7 @@ import { FolderOpen } from "../../../vendor/lucide-react";
 import { ArchivosPorBase } from "../PaneKit";
 import type { ReporteRunState } from "../useReporteRun";
 
-export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBase }: {
+export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBase, generado = false }: {
   /** El entregable en palabras: "Frecuencias", "Cruces". */
   nombre: string;
   run: Pick<ReporteRunState, "generacion" | "perBase">;
@@ -23,6 +25,8 @@ export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBa
   idDelMotivo: string;
   /** El nombre que ve el usuario de cada base, para los archivos por base. */
   etiquetaDeBase?: (base: string) => string;
+  /** El motor marca el archivo de esta base como generado (`analitica_frecuencias_ok`, `analitica_cruces_ok`). */
+  generado?: boolean;
 }) {
   const { estado, cerrar } = run.generacion;
   const porBase = run.perBase.length > 1 ? run.perBase : [];
@@ -40,7 +44,7 @@ export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBa
             <TileFormato formato="xlsx" />
             <div className="tablas-archivo-texto">
               <strong>{nombre}</strong>
-              {motivo ?? <span className="tablas-archivo-motivo">Por generar</span>}
+              {motivo ?? <span className="tablas-archivo-motivo">{generado ? "Generado" : "Por generar"}</span>}
             </div>
           </div>
         ) : (
