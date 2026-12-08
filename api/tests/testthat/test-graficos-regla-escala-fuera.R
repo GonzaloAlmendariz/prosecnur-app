@@ -4,27 +4,29 @@ source("setup-load-all.R")
 # "de 21 preguntas de escala". La de diferencia era `ciclo` (Quinto a Décimo ciclo), una lista declarada ordinal: es
 # pregunta de escala para las dos, pero la Escala dibuja sus filas con una sola leyenda y la deja fuera porque tiene otro
 # número de opciones que la escala de la mayoría. La diferencia es de la lámina; la nota tiene que decir por qué.
+# Desde el 08-12 `ciclo` no es de escala (decisión de Gonzalo: una lista ordinal que no valora nada no cuenta), así que el
+# caso se arma con una lista declarada ordinal que sí valora y tiene seis opciones: «Utilidad de la tutoría».
 
 .ef_inst <- function() list(
-  survey = data.frame(name = c(paste0("p", 1:4), "ciclo"), type = c(rep("select_one lk", 4), "select_one ciclo"),
-                      list_name = c(rep("lk", 4), "ciclo"),
-                      label = c("Reglamentos", "Biblioteca", "Salud", "Tutoría", "Nivel curricular"), stringsAsFactors = FALSE),
+  survey = data.frame(name = c(paste0("p", 1:4), "util"), type = c(rep("select_one lk", 4), "select_one lu"),
+                      list_name = c(rep("lk", 4), "lu"),
+                      label = c("Reglamentos", "Biblioteca", "Salud", "Tutoría", "Utilidad de la tutoría"), stringsAsFactors = FALSE),
   choices = rbind(
     data.frame(list_name = "lk", name = c("1", "2", "3", "4", "9"),
                label = c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo", "Sin información"),
                stringsAsFactors = FALSE),
-    data.frame(list_name = "ciclo", name = as.character(1:6),
-               label = c("Quinto ciclo", "Sexto ciclo", "Séptimo ciclo", "Octavo ciclo", "Noveno ciclo", "Décimo ciclo"),
+    data.frame(list_name = "lu", name = as.character(1:6),
+               label = c("Nada útil", "Muy poco útil", "Poco útil", "Algo útil", "Útil", "Muy útil"),
                stringsAsFactors = FALSE)),
   orders_list = NULL,
-  listas_ordinales_declaradas = "ciclo")
+  listas_ordinales_declaradas = "lu")
 
 .ef_fuentes <- function() {
   acuerdo <- c(18, 10, 16, 8)
   d <- as.data.frame(lapply(acuerdo, function(k) c(rep(c("3", "4"), length.out = k), rep(c("1", "2", "9"), length.out = 20 - k))),
                      stringsAsFactors = FALSE)
   names(d) <- paste0("p", 1:4)
-  d$ciclo <- rep(as.character(1:6), length.out = 20)
+  d$util <- rep(as.character(1:6), length.out = 20)
   list(data_sources = list(estudiantes = d), inst_sources = list(estudiantes = .ef_inst()))
 }
 
@@ -35,9 +37,9 @@ test_that("el panorama cuenta la lista ordinal y la escala no; la nota de la esc
   pan <- .regla_preguntas_de_elemento(p_panorama(vars = "estudiantes$*", corte = c("3", "4"), regla = list(tipo = "todas")), src)
   esc <- .regla_preguntas_de_elemento(p_barras_divergentes(vars = "estudiantes$*", regla = list(tipo = "bajo_umbral", umbral = 60)), src)
   expect_identical(pan$evaluacion$total, 5L)
-  expect_true("estudiantes$ciclo" %in% pan$vars)
+  expect_true("estudiantes$util" %in% pan$vars)
   expect_identical(esc$evaluacion$total, 4L)
-  expect_false("estudiantes$ciclo" %in% esc$evaluacion$candidatas$tema)
+  expect_false("estudiantes$util" %in% esc$evaluacion$candidatas$tema)
   expect_identical(esc$evaluacion$texto,
                    paste("Se muestran las 2 bajo 60%, de 4 preguntas de escala.", .EF_FRASE, "Ordenado por Top Two Box, de menor a mayor."))
   # El aviso de siempre sigue; la nota no reemplaza la frase de la regla, que la lámina reescribe si muestra menos.
