@@ -772,13 +772,13 @@ input.tablero-datos-rotulo.is-sugerido {
   min-width: 0;
 }
 
+/* El nombre de la pregunta se lee entero: parte en líneas (dos en las preguntas del estudio) y nunca se corta con puntos. */
 .tablero-datos-chica-pregunta > strong {
   min-width: 0;
-  overflow: hidden;
   color: var(--pulso-text);
   font-weight: var(--pulso-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .tablero-datos-chica-categorias > li > span:not(.tablero-datos-chica-barra) {

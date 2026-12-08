@@ -74,7 +74,7 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
               <li key={x.variable}>
                 <Panel variant="subtle" noPadding className="tablero-datos-chica" aria-label={x.pregunta}>
                 <span className="tablero-datos-chica-pregunta">
-                  <strong title={x.pregunta}>{x.pregunta}</strong>
+                  <strong>{x.pregunta}</strong>
                   {x.enLaBarra ? (
                     <span className="tablero-datos-filtro">
                       <Filter size={12} aria-hidden="true" />

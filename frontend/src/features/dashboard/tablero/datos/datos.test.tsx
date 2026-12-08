@@ -135,13 +135,13 @@ describe("sección Datos", () => {
 
   it("Otros se propone para las opciones con menos de 30 casos y los extremos solo se ofrecen en la escala", async () => {
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
-    expect(host.textContent).toContain('Une "No sabe" y "No responde" en "Otros"');
+    expect(host.textContent).toContain('Une "No sabe" y "No responde" en "Otras respuestas"');
     expect(host.textContent).not.toContain("se podría deducir");
     // Sin escalas confirmadas no hay extremos, y la pantalla lleva a Preguntas.
     expect(host.textContent).not.toContain("De acuerdo o totalmente de acuerdo");
     expect(host.textContent).toContain("Ir a Preguntas");
     act(() => interruptor("Situación laboral")?.click());
-    expect(useTableroStore.getState().documento?.agrupaciones.b?.M4).toEqual([{ id: "_otros", etiqueta: "Otros", codigos: ["98", "99"] }]);
+    expect(useTableroStore.getState().documento?.agrupaciones.b?.M4).toEqual([{ id: "_otros", etiqueta: "Otras respuestas", codigos: ["98", "99"] }]);
   });
 
   it("el analista confirma la escala en Preguntas: vale para la lista entera y habilita los extremos", async () => {

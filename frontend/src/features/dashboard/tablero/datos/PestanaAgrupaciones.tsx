@@ -22,6 +22,7 @@ import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { ErrorBlock, LoadingBlock } from "../../../../components/States";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { BarChart3, Combine, Layers, Plus, Trash2 } from "../../../../vendor/lucide-react";
+import { ETIQUETA_OTRAS_RESPUESTAS } from "../modelo/otrasRespuestas";
 import { conExtremos, ID_OTROS, idsDelTablero, LARGO_ETIQUETA_GRUPO, ponerAgrupaciones, problemasDeAgrupaciones } from "../modelo/operaciones";
 import type { Agrupacion, FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
@@ -55,14 +56,14 @@ function FilaOtros({ v, tablero, ocultas }: { v: VariableDeFuente; tablero: Tabl
   const capas = useCapasVigentes(tablero);
   const actuales = capas.agrupaciones[v.variable] ?? [];
   const otros = actuales.find((g) => g.id === ID_OTROS) ?? null;
-  const propuesta: Agrupacion = { id: ID_OTROS, etiqueta: "Otros", codigos: ocultas };
+  const propuesta: Agrupacion = { id: ID_OTROS, etiqueta: ETIQUETA_OTRAS_RESPUESTAS, codigos: ocultas };
   const problemas = otros ? [] : problemasDeAgrupaciones([...actuales, propuesta], v.opciones);
   return (
     <li className="tablero-hoja-renglon tablero-datos-agrupacion">
       <PulsoSwitch
         size="sm"
         label={nombreDe(v, capas)}
-        description={problemas.length ? problemas[0] : `Une ${comillas(etiquetasDe(v, otros?.codigos ?? ocultas))} en "Otros"`}
+        description={problemas.length ? problemas[0] : `Une ${comillas(etiquetasDe(v, otros?.codigos ?? ocultas))} en "${ETIQUETA_OTRAS_RESPUESTAS}"`}
         checked={otros !== null}
         disabled={!otros && problemas.length > 0}
         onCheckedChange={(si) => aplicar(capas.base_datos, v, si ? [...actuales, propuesta] : actuales.filter((g) => g.id !== ID_OTROS))}

@@ -44,10 +44,20 @@ export function formatoDecimal(x: number | null | undefined, decimales = 1): str
   return finito(x) ? conDecimalesFijos(decimales).format(x) : "";
 }
 
-/** Proporción de 0 a 1 escrita como porcentaje: 0.526 da "52.6 %". */
+/**
+ * Proporción de 0 a 1 escrita como porcentaje: 0.526 da "52.6 %". Una proporción mayor que cero que con esos decimales
+ * se escribiría en cero se escribe con su tope, como en el PPT: 0.0004 da "< 0.1 %" (con 0 decimales, "< 1 %"). El cero
+ * de verdad sigue siendo "0.0 %".
+ */
 export function formatoPorcentaje(proporcion: number | null | undefined, decimales = 1): string {
-  return finito(proporcion) ? `${formatoDecimal(proporcion * 100, decimales)}${ESPACIO_PORCENTAJE}%` : "";
+  if (!finito(proporcion)) return "";
+  const texto = formatoDecimal(proporcion * 100, decimales);
+  if (proporcion > 0 && texto === formatoDecimal(0, decimales)) return `<${ESPACIO_PORCENTAJE}${formatoDecimal(10 ** -conDecimales(decimales), decimales)}${ESPACIO_PORCENTAJE}%`;
+  return `${texto}${ESPACIO_PORCENTAJE}%`;
 }
+
+/** Los decimales que de verdad se escriben (`conDecimalesFijos` los acota entre 0 y 4). */
+const conDecimales = (d: number): number => Math.max(0, Math.min(4, Math.trunc(d)));
 
 /** Sustantivo concordado con el número: (1, "caso") da "caso"; (2, "caso") da "casos". */
 export function plural(n: number, singular: string, enPlural = `${singular}s`): string {

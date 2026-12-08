@@ -89,7 +89,7 @@ function conBases(tipo: TipoBloque, Propio: ComponentType<BloqueProps>): Compone
       const d = dibujoPorCapacidad(props);
       if (!d) return createElement(Propio, props);
       const Otro = d.tipo ? COMPONENTES[d.tipo] : undefined;
-      if (d.tipo && Otro) return createElement(Otro, { ...props, bloque: comoAlternativa(props.bloque, d.tipo, d.causa, props.contexto.modo === "editor") });
+      if (d.tipo && Otro) return createElement(Otro, { ...props, bloque: comoAlternativa(props.bloque, d.tipo, d.causa) });
       return createElement(BloqueSinCapacidad, { bloque: props.bloque, carga: props.carga, contexto: props.contexto, causa: d.causa ?? "" });
     };
     Envuelto.displayName = `ConBases(${tipo})`;

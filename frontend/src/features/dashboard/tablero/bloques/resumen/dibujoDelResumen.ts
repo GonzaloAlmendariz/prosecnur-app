@@ -77,5 +77,5 @@ export function dibujoDelResumen({ bloque, carga, contexto }: Pick<BloqueProps, 
   }
   const conIndicador = d.codigo && typeof bloque.aspecto.codigo !== "string" ? { ...bloque.aspecto, codigo: d.codigo } : bloque.aspecto;
   const sinBrecha: Bloque = { ...bloque, consulta: consultaSinBrecha(bloque.consulta), aspecto: conIndicador };
-  return { dibujo: "alternativa", bloque: comoAlternativa(sinBrecha, d.alternativa, d.causa, contexto.modo === "editor"), causa: d.causa };
+  return { dibujo: "alternativa", bloque: comoAlternativa(sinBrecha, d.alternativa, d.causa), causa: d.causa };
 }

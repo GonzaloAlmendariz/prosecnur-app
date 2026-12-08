@@ -80,6 +80,30 @@ describe("SelectorDePregunta", () => {
     expect(lista(), "elegir cierra la lista").toBeNull();
   });
 
+  it("\"Comparar por\" con más de 8 preguntas: el buscador es el de Datos > Preguntas (pregunta, tipo o sección, sin tildes)", () => {
+    const sin: OpcionDePregunta = { valor: "__sin", rotulo: "Sin comparar" };
+    const nueve = [sin, ...muchas.slice(0, 9)];
+    expect(nueve.length - 1).toBeGreaterThan(8);
+    act(() => root.render(<SelectorDePregunta boton="Elegir" ariaLabel="Comparar por" valor="__sin" opciones={nueve} alElegir={() => undefined} />));
+    act(() => disparador().click());
+    const campo = document.querySelector<HTMLInputElement>("input[role='combobox']");
+    expect(campo?.getAttribute("aria-label")).toBe("Buscar pregunta, tipo o sección");
+    expect(campo?.placeholder).toBe("Buscar pregunta, tipo o sección");
+    const buscar = (texto: string) => {
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(campo, texto);
+        campo?.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      return [...document.querySelectorAll("[role='option']")].map((f) => f.querySelector(".tablero-selpreg-rotulo")?.textContent);
+    };
+    // Por tipo, sin tilde: "numerica" encuentra la pregunta numérica.
+    expect(buscar("numerica")).toEqual(["¿Cuál es su edad?"]);
+    // Por sección.
+    expect(buscar("actitudes")).toHaveLength(2);
+    // Por el enunciado, sin tildes.
+    expect(buscar("pais debido")).toEqual(["Las personas refugiadas suelen huir de su país debido a violencia"]);
+  });
+
   it("las flechas saltan la opción apagada, Escape cierra y devuelve el foco al disparador", () => {
     const alElegir = vi.fn();
     act(() => root.render(<SelectorDePregunta ariaLabel="Pregunta" valor="a1" opciones={opciones} alElegir={alElegir} />));
