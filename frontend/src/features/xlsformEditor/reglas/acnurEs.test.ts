@@ -142,7 +142,7 @@ describe("S6/S7 · lecturas con etiquetas, no con códigos", () => {
   test('Lógica lee el filtro fijo como lo lee Filtros, no como "Regla técnica importada"', () => {
     expect(describeExpression("REF02CO= 'kk'", A.scope).summary).toBe("Muestra siempre las mismas opciones: las marcadas con kk en la columna REF02CO");
     expect(leerColumna("choice_filter", A.nodo("Spent_1st"), A.nodo("Spent_1st").choiceFilter, A.scope).summary)
-      .toBe("Muestra las opciones cuya columna filter_Spent está marcada en ¿En qué ha gastado el dinero recibido del ACNUR?");
+      .toBe("Muestra las opciones con filter_Spent entre las marcadas en ¿En qué ha gastado el dinero recibido del ACNUR?");
   });
 });
 

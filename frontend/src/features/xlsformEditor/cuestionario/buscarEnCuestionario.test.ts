@@ -5,10 +5,10 @@ import { buscarEnCuestionario } from "./buscarEnCuestionario";
 
 const preg = (name: string, label: string, numero: number) => ({
   tipo: "pregunta" as const,
-  pregunta: { nodo: { name, label } as BuilderNode, numero, forma: "texto" as const, opciones: [], condicion: null, rango: null },
+  pregunta: { nodo: { name, label } as BuilderNode, numero, forma: "texto" as const, opciones: [], condicion: null, heredadas: [], rango: null },
 });
 const sec = (clave: string, rotulo: string, bloques: SeccionDoc["bloques"]): SeccionDoc => ({
-  clave, name: clave, rotulo, fila: 1, sinTitulo: false, repite: false, preguntas: bloques.length, segundos: 0, conCondicion: 0, bloques,
+  clave, name: clave, rotulo, fila: 1, sinTitulo: false, repite: false, condicion: null, preguntas: bloques.length, segundos: 0, conCondicion: 0, bloques,
 });
 const doc = [sec("s1", "Datos del hogar", [preg("HH01", "Nombre del **jefe**", 1)]), sec("s6", "S6: Discapacidad", [preg("DIS01a", "¿Tiene dificultad?", 2)])];
 

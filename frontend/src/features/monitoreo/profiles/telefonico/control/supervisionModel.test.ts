@@ -70,7 +70,7 @@ describe("Control › Supervisión", () => {
 
   it("un corte sin los bloques no inventa un sorteo", () => {
     expect(construirSupervision(reportes({}))).toBeNull();
-    expect(pintar({ reports: reportes({}) })).toContain("actualiza para sortear");
+    expect(pintar({ reports: reportes({}) })).toContain("actualiza para seleccionar");
   });
 });
 

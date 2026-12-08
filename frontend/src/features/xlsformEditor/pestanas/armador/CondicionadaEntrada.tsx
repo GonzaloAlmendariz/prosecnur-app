@@ -1,4 +1,4 @@
-// «Cuándo se aplica» la regla de la respuesta (E19 paso 4 editor-conjoint, 2026-11-06): siempre, o sólo cuando se
+// ""Cuándo se aplica"" la regla de la respuesta (E19 paso 4 editor-conjoint, 2026-11-06): siempre, o solo cuando se
 // cumple una condición sobre otra respuesta. Escribe `if(<condición>, <regla>, true())` con el MISMO armador de
 // condiciones que «Cuándo aparece», así la frase con que se lee es la misma con que se arma. Tarjeta sin triángulo (E20).
 

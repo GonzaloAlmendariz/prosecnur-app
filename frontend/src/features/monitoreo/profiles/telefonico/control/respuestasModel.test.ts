@@ -163,7 +163,7 @@ describe("Control › Respuestas: las cortas tienen dueño (QA 2026-11-17)", () 
     expect(chipsDeCabecera({ seccion: "control", pestana: "respuestas" }, null, reports)).toEqual([
       "0 efectivas de 3 únicos por código",
       "2 duran menos de 5 min",
-      "2 de Hugo Quispe",
+      "2 cortas de Hugo Quispe",
     ]);
   });
 });

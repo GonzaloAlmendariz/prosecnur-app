@@ -93,7 +93,7 @@ export function FormPublicationStatus({
       : onPublish;
   const reasonId = `pulso-xf-publication-reason-${formId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
   // Los pasos (confirmar la lógica) no se listan: la etapa y la acción ya los
-  // nombran. Sólo los errores van en la lista roja.
+  // nombran. Solo los errores van en la lista roja.
   const errores = view.blockers.filter((blocker) => blocker.kind === "error");
   const StatusIcon = view.status === "published"
     ? CheckCircle2

@@ -1,6 +1,6 @@
 // Reconoce experimentos de lista ya escritos (checklist elección por pares C14, 2026-11-07): una pregunta de número
 // cuya restricción va de 0 a «J o J+1 según la asignación», con una asignación sorteada con `once(random())` y, en su
-// misma página, una nota por grupo con la lista de afirmaciones. Sólo es «fiel» si el diseño leído regenera lo mismo.
+// misma página, una nota por grupo con la lista de afirmaciones. Solo es «fiel» si el diseño leído regenera lo mismo.
 
 import { rowToRecord } from "../parsing/sheetUtils";
 import type { XlsformEditorWorkbook } from "../types";

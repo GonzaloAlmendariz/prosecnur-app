@@ -214,9 +214,16 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+.aulas-ag-linea.is-detalle > span:first-child {
+  min-width: 0;
+}
+
+/* "Citada el 22 ago" es una fecha: no se parte en dos líneas; cede la facultad. */
 .aulas-ag-linea.is-detalle > span:last-child {
+  flex: none;
   font-weight: var(--pulso-weight-semibold);
   text-align: right;
+  white-space: nowrap;
 }
 
 .aulas-ag-navegar {

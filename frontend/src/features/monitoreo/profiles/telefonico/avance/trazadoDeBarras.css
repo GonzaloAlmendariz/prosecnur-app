@@ -134,6 +134,9 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   text-shadow: 0 0 3px var(--pulso-surface), 0 0 3px var(--pulso-surface);
+  /* Una cifra no se parte: en columnas angostas (1024) «100» salía en dos
+   * renglones, «10» sobre «0». Centrada, desborda la columna por igual. */
+  white-space: nowrap;
 }
 
 .mon-trazado-columna.is-apagada .mon-trazado-cifra {

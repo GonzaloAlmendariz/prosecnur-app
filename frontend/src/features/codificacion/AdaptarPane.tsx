@@ -34,6 +34,7 @@ import type { EstadoDePestana } from "../../components/procesamiento/CabeceraDeP
 import type { CifraDePestana } from "../../components/procesamiento/CifrasDePestana";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { useBaseYaCodificada } from "./useBaseYaCodificada";
+import { useAplicadaEnElEstudio } from "./aplicar/useAplicadaEnElEstudio";
 
 type Props = {
   /** Base activa de codificación: los avisos de la última aplicación van por base. */
@@ -62,8 +63,10 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
   // el estado local se perdía (QA C5, Codificación, Aplicar).
   const clave = claveAplicar(sessionId, base);
   const yaCodificada = useBaseYaCodificada(base);
-  const iconoDePreguntas = <Database size={16} />;
   const entrada = useAplicarAvisosStore(selectAplicarEntrada(clave));
+  // Una aplicación anterior (otra sesión, el proyecto reabierto) también cuenta: la dice el estudio.
+  const aplicadaAntes = useAplicadaEnElEstudio(base, entrada.salida);
+  const iconoDePreguntas = <Database size={16} />;
   // El avance de cada pregunta ("Lista" o "Faltan N") se vuelve a leer con el plan.
   const aplicablesParents = plan ? resumenDelPlan(plan).aplicables.map((p) => p.parent) : [];
   const { listo: avancesListos, mapa: avances } = useAvanceParaAplicar(plan, aplicablesParents);
@@ -86,6 +89,8 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
         ? { tono: "listo", texto: "Aplicada" }
         : plan.respuestas_cambiaron === true
           ? { tono: "atencion", texto: "Desactualizada" }
+          : aplicadaAntes
+            ? { tono: "listo", texto: "Aplicada" }
           : nPorAplicar > 0
             ? { tono: "parcial", texto: "Por aplicar" }
             : { tono: "neutro", texto: "Sin códigos" };
@@ -104,7 +109,7 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
           {/* Los archivos para entregar no dependen del plan: el menú está desde que se abre la pestaña. */}
           <MenuDeArchivos base={base} />
           {plan ? (
-            <BotonAplicar clave={clave} nPreguntas={nPorAplicar} yaCodificada={Boolean(yaCodificada)} onPulsado={() => setPedidoDeFoco((n) => n + 1)} />
+            <BotonAplicar clave={clave} nPreguntas={nPorAplicar} yaCodificada={Boolean(yaCodificada)} aplicadaAntes={aplicadaAntes} onPulsado={() => setPedidoDeFoco((n) => n + 1)} />
           ) : null}
         </>
       )}

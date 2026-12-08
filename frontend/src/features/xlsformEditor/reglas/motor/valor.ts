@@ -7,6 +7,7 @@ import { cantidad, enumerar, oraciones, t, v, type Frase } from "./frase";
 import { literalLegible, numeroDe, textoDe } from "./valores";
 import { esBooleana, leerCondicion } from "./condicion";
 import { lapsoDe, leerLapso } from "./lapso";
+import { leerValorFiltrado } from "./repeticionFiltrada";
 
 const PALABRA_OPERADOR: Record<string, string> = { "+": "más", "-": "menos", "*": "por", div: "entre", mod: "módulo" };
 const ARITMETICA = new Set(Object.keys(PALABRA_OPERADOR));
@@ -144,6 +145,9 @@ function llamada(e: Extract<Expr, { kind: "call" }>, ctx: Contexto): Frase | nul
     return f ? [t(antes), ...f, ...(despues ? [t(despues)] : [])] : null;
   };
   if (ARITMETICA.has(e.name)) return aritmetica(e, ctx);
+  // Las vueltas de una repetición que cumplen una condición: lo escriben los bloques de repetición.
+  const filtrado = leerValorFiltrado(e, ctx);
+  if (filtrado) return filtrado;
   switch (e.name) {
     case "today":
       return [v("hoy")];

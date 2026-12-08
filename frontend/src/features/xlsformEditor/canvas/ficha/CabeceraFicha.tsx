@@ -1,7 +1,7 @@
 // Cabecera de la ficha (C11, C19, C20): el sello, el tipo (que se cambia aquí mismo, avisando si la lista queda sin
 // uso), dónde está la pieza, su código y las acciones: mover, duplicar, llevar a otra sección y eliminar.
 
-import { useRef, useState, type CSSProperties } from "react";
+import { Fragment, useRef, useState, type CSSProperties } from "react";
 import { esMetadato } from "../../kit/tiposPregunta";
 import { ArrowRightLeft, ChevronDown, CirclePlay, Copy } from "../../../../vendor/lucide-react";
 import { Sello, TIPOS_PREGUNTA, TONO_FAMILIA, tipoPregunta } from "../../kit";
@@ -11,9 +11,13 @@ import { etiquetaDeGrupo } from "../../logic";
 import type { DatosFicha } from "./tiposFicha";
 import { MenuFlotante } from "./MenuFlotante";
 import { BotonEliminarFicha } from "./BotonEliminarFicha";
-import { listaQueSePierde } from "./modeloFicha";
+import { aparienciaActiva, listaQueSePierde } from "./modeloFicha";
+import { cambiarALikert, quitarLikert } from "./cambiarALikert";
 import { baseVisible, cambiarTipoConOrden, cambioTocaOrden } from "../../ordenTabla/modeloOrdenTabla";
 import type { BuilderNode, BuilderStructure } from "../../types";
+
+/** "Escala Likert" en el menú del tipo: una selección única con la apariencia likert (pedido de Gonzalo, 2026-12-08). */
+export const LIKERT = "likert";
 
 /** Tipos a los que puede pasar una pregunta, nota o cálculo (las secciones cambian en «Se repite»). */
 const CAMBIABLES = TIPOS_PREGUNTA.filter((t) => t.grupo !== "metadato" && (t.grupo !== "estructura" || t.base === "note" || t.base === "calculate"));
@@ -44,10 +48,11 @@ export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo,
   const cerrar = () => setMenu(null);
   const pierde = pendiente ? listaQueSePierde(node, pendiente, usosDeLaLista) : null;
 
+  const esLikert = base === "select_one" && aparienciaActiva(base, node.appearance) === "likert";
   const elegirTipo = (nuevo: string) => {
     setMenu(null);
-    if (nuevo === base) return;
-    if (listaQueSePierde(node, nuevo, usosDeLaLista)) setPendiente(nuevo);
+    if (nuevo === LIKERT ? esLikert : nuevo === base && !esLikert) return;
+    if (listaQueSePierde(node, nuevo === LIKERT ? "select_one" : nuevo, usosDeLaLista)) setPendiente(nuevo);
     else onTipo?.(nuevo);
   };
 
@@ -67,16 +72,24 @@ export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo,
               title="Cambiar el tipo"
               onClick={() => setMenu((m) => (m === "tipo" ? null : "tipo"))}
             >
-              {tipo.nombre}
+              {esLikert ? "Escala Likert" : tipo.nombre}
               <ChevronDown size={12} aria-hidden="true" />
             </button>
             {menu === "tipo" ? (
               <MenuFlotante ancla={botonTipo} etiqueta="Cambiar el tipo" onCerrar={cerrar}>
                 {CAMBIABLES.map((t) => (
-                  <button key={t.base} type="button" role="menuitemradio" aria-checked={t.base === base} className="xfh-menu__item" onClick={() => elegirTipo(t.base)}>
-                    <Sello baseType={t.base} size={18} />
-                    <span>{t.nombre}</span>
-                  </button>
+                  <Fragment key={t.base}>
+                    <button type="button" role="menuitemradio" aria-checked={t.base === base && !esLikert} className="xfh-menu__item" onClick={() => elegirTipo(t.base)}>
+                      <Sello baseType={t.base} size={18} />
+                      <span>{t.nombre}</span>
+                    </button>
+                    {t.base === "select_one" ? (
+                      <button type="button" role="menuitemradio" aria-checked={esLikert} className="xfh-menu__item" onClick={() => elegirTipo(LIKERT)}>
+                        <Sello baseType="select_one" size={18} />
+                        <span>Escala Likert</span>
+                      </button>
+                    ) : null}
+                  </Fragment>
                 ))}
               </MenuFlotante>
             ) : null}
@@ -157,14 +170,16 @@ export function CabeceraDesdeDatos({ datos, posicion, conTipo }: { datos: DatosF
       destinos={destinos}
       onTipo={conTipo ? (nuevo) => {
         // Entrar o salir de "Ordenar opciones" (tabla de lugares) conserva la lista y escribe o borra `pulso_orden*`.
-        if (cambioTocaOrden(node, nuevo)) acciones.editarFormulario((d) => { cambiarTipoConOrden(d.survey, node.rowIndex, nuevo); });
+        if (nuevo === LIKERT) acciones.editarFormulario((d) => { cambiarALikert(d, node.rowIndex); });
+        else if (cambioTocaOrden(node, nuevo)) acciones.editarFormulario((d) => { cambiarTipoConOrden(d.survey, node.rowIndex, nuevo); });
+        else if (nuevo === "select_one" && node.typeInfo.base === "select_one") acciones.editarFormulario((d) => { quitarLikert(d, node.rowIndex); });
         else acciones.tipo(nuevo);
       } : undefined}
       onDuplicar={acciones.duplicar}
       onMoverASeccion={acciones.moverASeccion}
       onEliminar={acciones.eliminar}
       referencias={datos.survey ? referenciasRotasAlEliminar(datos.survey, structure, node.rowIndex) : 0}
-      onProbar={node.kind !== "question" || !node.name || node.typeInfo.base === "hidden" || esMetadato(node.typeInfo.base) ? undefined : () => acciones.irPestana("probar", node.name)}
+      onProbar={(node.kind !== "question" && node.kind !== "note") || !node.name || node.typeInfo.base === "hidden" || esMetadato(node.typeInfo.base) ? undefined : () => acciones.irPestana("probar", node.name)}
     />
   );
 }

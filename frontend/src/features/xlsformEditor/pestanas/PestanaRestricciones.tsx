@@ -18,6 +18,7 @@ import { EditorRestriccion } from "./EditorRestriccion";
 import { hayBorrador } from "./piezas/borradores";
 import { IconoCondicionada } from "./piezas/ui/IconoCondicionada";
 import { esRestriccionCondicionada } from "./restriccionCondicionada";
+import { miraVueltas } from "./probarRestriccionModelo";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 // Pestaña Restricciones (revamp 2026-10-16): todas las reglas de «qué acepta» del formulario
@@ -183,7 +184,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
               </div>
             ) : null}
           </PanelCard>
-          {actual.estado === "con" && !actual.rota ? <ProbarRestriccion key={actual.node.rowIndex} node={actual.node} etiquetaDe={etq} opciones={catalogs.find((c) => c.listName === actual.node.typeInfo.listName)?.items ?? []} /> : null}
+          {actual.estado === "con" && !actual.rota ? <ProbarRestriccion key={actual.node.rowIndex} node={actual.node} etiquetaDe={etq} structure={structure} catalogs={catalogs} opciones={catalogs.find((c) => c.listName === actual.node.typeInfo.listName)?.items ?? []} /> : null}
           <div className="xfp-fila2" data-qa-geometry-group="xlsform/restricciones-fila" data-qa-geometry-contract="intrinsic">
             <PanelCard title="Depende de" meta={actual.usa.length ? `${actual.usa.length} pregunta${actual.usa.length === 1 ? "" : "s"}` : undefined} fill>
               {actual.usa.length ? (
@@ -193,7 +194,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
                     return <QuestionToken key={v} baseType={n?.typeInfo.base ?? ""} label={n ? numero(n) : v} hint={n?.label ? etiquetaPlana(n.label, etq) : undefined} variable={v} />;
                   })}
                 </div>
-              ) : <p className="xfp-nota">{actual.rota ? "Ninguna." : "Sólo mira la propia respuesta."}</p>}
+              ) : <p className="xfp-nota">{actual.rota ? "Ninguna." : miraVueltas(actual.node.constraint) ? "Mira esta pregunta en todas las vueltas de la repetición." : "Solo mira la propia respuesta."}</p>}
             </PanelCard>
             <PanelCard title="Antes de aplicar" fill>
               <ul className="xfp-check" data-qa-geometry-group="xlsform/restricciones-checks" data-qa-geometry-contract="intrinsic">

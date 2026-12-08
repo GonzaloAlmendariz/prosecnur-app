@@ -24,6 +24,7 @@ import { ErrorBlock } from "../../../components/States";
 import { causaDelError, identificadorDelError } from "../../../components/errorPresentation";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { ChipSeleccion } from "../../../components/ChipSeleccion";
+import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Skeleton } from "../../../components/Skeleton";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { ContextoDeCaso, VariableDelCaso } from "../../../api/validacionAuditoria";
@@ -175,6 +176,11 @@ export function PanelCaso({
       )}
     >
       <div ref={cuerpo} className="pulso-hz-caso-cuerpo">
+        {/* P14 (2026-12-08): abierto sin caso (un enlace sin `foco`) el panel quedaba en blanco (C3). */}
+        {lectura.fase === "inactiva" ? (
+          <EstadoVacio tamano="normal" icono={<Table2 size={18} />} titulo="Sin caso elegido"
+            descripcion="Un caso se abre desde la tabla de casos de un hallazgo." />
+        ) : null}
         {lectura.fase === "cargando" ? (
           <>
             <CargaDeBloque label="Leyendo el caso" />

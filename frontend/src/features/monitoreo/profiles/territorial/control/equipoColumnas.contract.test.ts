@@ -72,7 +72,10 @@ describe("Equipo sin desborde horizontal, con y sin registro de coordinación ni
     expect(media).toMatch(/\.mon-eq-tabla \.mon-eq-spark\s*\{\s*width:\s*64px;/);
     // La cabecera parte en dos líneas como máximo y la fila que encaja al soltar el desplazamiento queda entera bajo ella.
     expect(media).toMatch(/th\.is-cortas\s*\{\s*min-width:\s*72px;/);
-    expect(media).toMatch(/scroll-padding-top:\s*calc\(2 \* 1\.25 \* var\(--pulso-type-caption-size\) \+ 17px\)/);
+    // El relleno de encaje es el alto de la cabecera, 36 px también con dos líneas (las fija `tablasTerritoriales.css`).
+    // Con 46 px la fila encajaba 10 px bajo la cabecera y la anterior quedaba 32 px tapada (ui-quick-check a 1024x600).
+    expect(media).not.toMatch(/scroll-padding-top/);
+    expect(css).toMatch(/\.mon-eq-tabla-marco\s*\{[^}]*scroll-padding-top:\s*36px;/);
   });
 
   it("bajo 620 px de tabla la última columna toma el aire de la primera", () => {

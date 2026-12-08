@@ -82,22 +82,23 @@ function ConciliacionTabImpl({
         antetitulo={<RotuloDePestana />}
         titulo="Códigos"
         tituloId="mon-con-codigos"
-        acciones={modelo.codigos.disponible ? (
-          <Cifras
-            items={[
-              ["En la base", modelo.codigos.enBase],
-              ["Reconocidos", modelo.codigos.reconocidos],
-              ["Sin reconocer", modelo.codigos.sinReconocerTotal],
-              ["Códigos conciliados", modelo.codigos.conciliados],
-              ["Casos conciliados", modelo.codigos.casosConciliados],
-            ]}
-          />
-        ) : null}
       >
         {!modelo.codigos.disponible ? (
           <p className="mon-con-base">El corte no trae el cruce de códigos con el padrón.</p>
         ) : (
           <>
+            {/* Las cifras van al cuerpo, a todo el ancho del panel, en los dos
+                paneles: en la ranura de acciones quedaban arriba a la derecha en
+                UMP y partidas en dos filas angostas bajo el título en Códigos. */}
+            <Cifras
+              items={[
+                ["En la base", modelo.codigos.enBase],
+                ["Reconocidos", modelo.codigos.reconocidos],
+                ["Sin reconocer", modelo.codigos.sinReconocerTotal],
+                ["Códigos conciliados", modelo.codigos.conciliados],
+                ["Casos conciliados", modelo.codigos.casosConciliados],
+              ]}
+            />
             <h4 className="mon-con-subtitulo">
               Sin reconocer
               {modelo.codigos.sinReconocerTotal > modelo.codigos.sinReconocer.length ? (
@@ -152,21 +153,19 @@ function ConciliacionTabImpl({
         data-qa-geometry-contract="intrinsic"
         titulo="UMP declarada"
         tituloId="mon-con-umps"
-        acciones={modelo.umps.disponible ? (
-          <Cifras
-            items={[
-              ["Valores", modelo.umps.valores],
-              ["Cruzan", modelo.umps.cruzan],
-              ["Conciliados", modelo.umps.conciliados],
-              ["Sin cruce", modelo.umps.sinCruce.length],
-            ]}
-          />
-        ) : null}
       >
         {!modelo.umps.disponible ? (
           <p className="mon-con-base">El corte no trae la UMP declarada por las respuestas.</p>
         ) : (
           <>
+            <Cifras
+              items={[
+                ["Valores", modelo.umps.valores],
+                ["Cruzan", modelo.umps.cruzan],
+                ["Conciliados", modelo.umps.conciliados],
+                ["Sin cruce", modelo.umps.sinCruce.length],
+              ]}
+            />
             <h4 className="mon-con-subtitulo">Sin cruce con la ruta</h4>
             {modelo.umps.sinCruce.length ? (
               <ul className="mon-con-pendientes">

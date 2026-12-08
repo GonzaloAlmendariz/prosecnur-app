@@ -62,10 +62,10 @@ test_that("en la lámina: el aire dentro del tema es menor que entre temas y el 
   expect_true(all(abs(dentro - .std_comp("escala", "aire_tema")) < 1e-3))
   expect_gt(entre, 3 * max(dentro))
   # Arriba: el rótulo de la columna queda 0,45 in sobre el inicio de la franja (zona de datos + 0,1); una lámina que ya
-  # llena su alto sólo baja lo poco que le sobra al centrarse (lamina_escala_llenar.R).
+  # llena su alto sólo baja su parte pareja del sobrante (ítem 14, `.lam_escala_extra_parejo`): un tercio con dos temas.
   rot <- f[f$nombre == "box:rotulo", ]
   expect_gte(rot$y, .std_geom("zona_datos_y0") + 0.1 - 0.45 - 1e-3)
-  expect_lt(rot$y, .std_geom("zona_datos_y0") + 0.1 - 0.45 + 0.1)
+  expect_lt(rot$y, .std_geom("zona_datos_y0") + 0.1 - 0.45 + 0.25)
   expect_lt(min(b$y), .std_geom("zona_datos_y0") + 0.1 + 0.4)
   # Nada sale de la franja de datos (la leyenda incluida) ni de la lámina.
   gr <- f[!grepl("lamina", f$nombre), ]   # sin el pie (base y folio) ni el título
@@ -92,4 +92,11 @@ test_that("la columna Top Two Box se acerca y la barra se alarga; el rótulo va 
   expect_identical(unique(f$texto[f$nombre == "box:rotulo"]), "TOP TWO BOX")
   # La especificación (la que leen el Word y la UI) conserva su rótulo.
   expect_identical(e$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX, "Top Two Box")
+})
+
+test_that("ítem 14: en la lámina llena el sobrante se reparte parejo entre arriba, los temas y abajo", {
+  expect_equal(.lam_escala_extra_parejo(3, 2L, TRUE), 1)    # dos temas: un hueco entre ellos de tres
+  expect_equal(.lam_escala_extra_parejo(5, 4L, TRUE), 3)    # cuatro temas: tres huecos entre ellos de cinco
+  expect_equal(.lam_escala_extra_parejo(3, 1L, TRUE), 3)    # un tema: lo reparten sus públicos, como antes
+  expect_equal(.lam_escala_extra_parejo(3, 2L, FALSE), 3)   # lámina que no llena: sin cambio
 })

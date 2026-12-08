@@ -18,7 +18,7 @@ function etiquetaCorta(fila: Pick<FilaConPapel, "label" | "name">, plano: Plano,
   return texto.length > largo ? `${texto.slice(0, largo - 1)}…` : texto;
 }
 
-/** «Etiqueta (código)»; si la etiqueta ya dice el código o no hay etiqueta, sólo una vez. */
+/** «Etiqueta (código)»; si la etiqueta ya dice el código o no hay etiqueta, solo una vez. */
 function rotuloOpcion(fila: Pick<FilaConPapel, "label" | "name">, plano: Plano): string {
   const etiqueta = etiquetaCorta(fila, plano, 60);
   if (etiqueta === fila.name || etiqueta.toLowerCase().includes(fila.name.toLowerCase())) return etiqueta;

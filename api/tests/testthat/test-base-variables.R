@@ -488,3 +488,19 @@ test_that("una columna de respuesta múltiple se declara select_multiple y se ab
                 api_error = function(e) e)
   expect_identical(e$code, "E_BASE_VARIABLE_ESCALA_VACIA")
 })
+
+test_that("la declaración gobierna la base de salida: la declarada entra y la no declarada no", {
+  skip_if_not_installed("haven")
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  .bv_add_base(sid, "2026", .bv_inst_2026(), .bv_xlsx_bytes(list(data = .bv_data_2026())), "data_2026.xlsx", "xlsx")
+  estudio_active_base_set(sid, "2026")
+  # `facultad` es texto libre por su forma: sin declararla, queda fuera como cualquier extra.
+  base_variables_declarar(sid, "2026", list(list(name = "facultad", label = "Facultad", tipo = "text")))
+  out <- .bv_call(mount_analitica, "POST", "/api/analitica/bases/csv", sid, body = list())
+  file_id <- out$file_id %||% (out$body %||% list())$file_id
+  path <- session_get(sid)$files[[file_id]]$path
+  cols <- names(utils::read.csv(path, nrows = 1L, check.names = FALSE))
+  expect_true("facultad" %in% cols)
+  expect_false(any(c("P12_R", "indice") %in% cols))
+})

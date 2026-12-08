@@ -95,10 +95,11 @@ export function AulasSexoYDescartes({
 
   return (
     <div className="aulas-sexo-descartes">
+      {/* Sin variable no hay nada que repartir, y el selector de arriba ya
+          dice qué falta: el bloque no se dibuja. */}
+      {variableDeSexo ? (
       <div className="aulas-sexo-valores" data-qa-geometry-group="aulas-sexo-valores" data-qa-geometry-contract="intrinsic">
-        {!variableDeSexo ? (
-          <em>Declara primero la variable que dice el sexo: sin ella no hay valores que repartir.</em>
-        ) : !valoresDeLaVariable.length ? (
+        {!valoresDeLaVariable.length ? (
           <em>La base todavía no trae valores en "{variableDeSexo}": sincroniza y vuelve.</em>
         ) : (
           <>
@@ -118,6 +119,7 @@ export function AulasSexoYDescartes({
           </>
         )}
       </div>
+      ) : null}
 
       <div className="aulas-descartes">
         <span className="aulas-descartes-rotulo"><Ban size={14} aria-hidden="true" /> Fuera del operativo</span>

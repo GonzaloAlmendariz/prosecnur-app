@@ -1,5 +1,5 @@
 // Índice de la Vista del cuestionario (E6, 2026-10-20): buscador de secciones y preguntas sobre la lista de secciones.
-// Con búsqueda, la lista queda sólo con las secciones que casan y debajo van las preguntas encontradas.
+// Con búsqueda, la lista queda solo con las secciones que casan y debajo van las preguntas encontradas.
 
 import { useMemo, useState } from "react";
 import { ListaPartes, type GrupoDePartes } from "../../../components/ListaPartes";

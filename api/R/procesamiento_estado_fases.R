@@ -265,7 +265,8 @@
                       sin_fecha = sin_registro))
   }
   .proc_fase("en_curso", "sin_registro_de_version",
-             "Hay archivos generados; la app no registra sobre qué versión de la base se generaron.",
+             # P17 (2026-12-08): la causa dice qué hacer, no lo que la app no sabe.
+             "Si la base cambia, hay que volver a generarlos.",
              sin_fecha = sin_registro)
 }
 

@@ -108,7 +108,7 @@ describe("como máximo N vueltas cumplen (C5)", () => {
     // La respuesta dentro de la vuelta se cita por su nombre: al abrirla vuelve como la respuesta.
     expect(r.vuelta).toEqual({ ...n, c: { k: "cmp", a: { k: "resp", propia: "parentesco" }, op: "=", b: { k: "txt", v: "1" } } });
     expect(aXlsform(r.vuelta, ctx).texto).toBe(r.texto);
-    expect(leerEnLlano(n, ctx)).toContain("como máximo 1 vueltas cumplen que");
+    expect(leerEnLlano(n, ctx)).toContain("como máximo 1 vuelta cumple que");
   });
   it("con otra pregunta de la vuelta", () => {
     igual("count(/data/miembros[edad_m >= 18]) <= 2", ctxR("nombre_m"));

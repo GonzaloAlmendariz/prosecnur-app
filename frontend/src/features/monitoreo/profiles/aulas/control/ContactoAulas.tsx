@@ -52,7 +52,7 @@ function ContactoAulasImpl({ dashboard, cargando, vacioSinTablero, agenda }: {
       <div className="aulas-ins-derecha" data-qa-geometry-member="derecha" data-qa-geometry-group="aulas-control-contacto-derecha" data-qa-geometry-contract="intrinsic">
         <section className="aulas-ins-panel" aria-labelledby="aulas-ct-medio" data-qa-geometry-member="medio">
           <header className="aulas-ins-cabecera">
-            <h3 id="aulas-ct-medio">Con qué medio</h3>
+            <h3 id="aulas-ct-medio">Medio de contacto</h3>
           </header>
           <AulasMedioDeContacto filas={agenda} />
         </section>

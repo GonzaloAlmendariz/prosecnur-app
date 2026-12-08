@@ -23,4 +23,10 @@ describe("recorrido de Probar formulario", () => {
     const r = respuestasDadas(paginas, { p1: "2", p2: "hola" }, () => [{ rowIndex: 0, name: "1", label: "Sí" }, { rowIndex: 1, name: "2", label: "No" }]);
     expect(r.map((x) => [x.name, x.texto])).toEqual([["p1", "No"], ["p2", "hola"]]);
   });
+  it("cada respuesta lleva el número de su pregunta y nunca el código (2026-12-08)", () => {
+    const sinNumero = respuestasDadas(paginas, { p2: "hola" }, () => []);
+    expect(sinNumero[0]?.numero).toBe("");
+    const conNumero = respuestasDadas(paginas, { p2: "hola" }, () => [], (n) => (n.name === "p2" ? "7" : ""));
+    expect(conNumero[0]?.numero).toBe("7");
+  });
 });

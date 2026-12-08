@@ -7,7 +7,7 @@ import { LECTURA_FILA_ROTA } from "../reglas/motor/filaRota";
 import { leerComparacion, type OperadorComparacion } from "./escrituraFiltros";
 import { esMarcadasAntes, opcionesVisibles, type AnalisisFiltro, type Entrada, type OpcionLista, type Respuestas } from "./modeloFiltros";
 
-/** Qué se edita junto a cada opción. "ninguno": una expresión escrita a mano, que sólo se lee. */
+/** Qué se edita junto a cada opción. "ninguno": una expresión escrita a mano, que solo se lee. */
 export type ControlZona = "cascada" | "marcadas" | "numero" | "opcion" | "fijo" | "ninguno";
 
 type Forma = Pick<AnalisisFiltro, "tipo" | "cascada" | "porOpcion" | "fijo" | "expresion">;

@@ -17,6 +17,7 @@ import { avisaTtbSinRespuestas } from "./laminas/ttbSinRespuestas";
 import { faltaEnLamina } from "./laminas/faltaLamina";
 import { cruceEnOtraBase, textoCruceEnOtraBase } from "./laminas/cruce/baseDelCruce";
 import { laBase, type RelacionBases } from "./relacionBases";
+import { PULSO_PUCP_COLORS, SUGERIDAS_PALETAS } from "./paletasSugeridas";
 import { baseImplicitaDe, basesPorNombre } from "./fijarBase";
 import { conteoBarrasMultiapiladas, excedeTope, laminasNecesarias, MAX_BARRAS_MULTIAPILADAS } from "./multiapiladas/topeBarras";
 import { formatoConteo } from "../../lib/formatoNumero";
@@ -661,11 +662,26 @@ function wordChartPresets(wPresets: Record<string, Record<string, unknown>>): Re
 // Likert de 5 puntos con azules, es aceptable (estilo institucional
 // donde la posición en la escala importa más que la categoría), pero
 // emitimos warning para que el analista lo revise a propósito.
+//
+// Una paleta que es una combinación del estándar (la que deja "Completar todos
+// los colores", por ejemplo la rampa "Pulso azules") no avisa: sus pasos se
+// distinguen por claridad y es la decisión de la casa. Antes completar los
+// colores dejaba cuatro avisos nuevos sobre lo que acababa de poner (P37).
+const COMBINACIONES_DEL_ESTANDAR: ReadonlyArray<ReadonlySet<string>> = Object.values(SUGERIDAS_PALETAS)
+  .flat()
+  .map((s) => new Set([...s.colors, PULSO_PUCP_COLORS.gris].map((c) => c.toUpperCase())));
+
+function esCombinacionDelEstandar(hexes: readonly string[]): boolean {
+  const propios = hexes.map((h) => h.toUpperCase());
+  return COMBINACIONES_DEL_ESTANDAR.some((combinacion) => propios.every((h) => combinacion.has(h)));
+}
+
 function isMonochromaticPalette(paleta: PaletaPorLista): boolean {
   const hexes = Object.values(paleta).filter(
     (c) => typeof c === "string" && /^#[0-9A-Fa-f]{6}$/.test(c),
   );
   if (hexes.length < 3) return false;
+  if (esCombinacionDelEstandar(hexes)) return false;
   const hues = hexes.map(hexToHue).filter((h): h is number => h !== null);
   if (hues.length < 3) return false;
   // Span circular de hues: distancia en grados entre el min y max,

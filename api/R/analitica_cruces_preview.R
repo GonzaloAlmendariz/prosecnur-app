@@ -95,6 +95,9 @@
   casos <- tb$casos %||% list()
   out <- list(
     variable = tb$var,
+    # P21 (2026-12-08): la misma regla que Frecuencias (.frecuencias_preview_tabla): la lista lee la recodificación
+    # con el código de su pregunta y el distintivo "recodificada".
+    variable_origen = if (grepl("_recod$", tb$var)) sub("_recod$", "", tb$var) else NA_character_,
     etiqueta = as.character(tb$etiqueta),
     tipo = if (identical(tb$tp, "sm")) "multiple" else "unica",
     denominador = if (identical(tb$tp, "sm")) "marcaron_alguna_opcion" else "validos_de_la_columna",

@@ -67,7 +67,7 @@ export function Avisos({
     <div className="mon-avisos" data-qa-geometry-group="telefonico-control-avisos" data-qa-geometry-contract="intrinsic">
       {/* La columna crece con su contenido y desplaza si no cabe: las filas no
         * reparten el alto del panel. Lo que sobra con pocas causas lo usa
-        * «Por dónde se corrige». */}
+        * «Destinos de la corrección». */}
       <div className="mon-avisos-columna">
       <section className="mon-ctl-panel mon-avisos-lista-panel" aria-label="Avisos por causa">
         {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
@@ -77,7 +77,7 @@ export function Avisos({
             <thead>
               <tr>
                 <th scope="col">Causa</th>
-                <th scope="col" className="is-num">Cuántos</th>
+                <th scope="col" className="is-num">Cantidad</th>
                 <th scope="col">Se corrige en</th>
               </tr>
             </thead>
@@ -120,8 +120,8 @@ export function Avisos({
         </div>
       </section>
       {destinos.length ? (
-        <section className="mon-ctl-panel mon-avisos-destinos" aria-label="Por dónde se corrige">
-          <header className="mon-ctl-panel-cabecera"><b>Por dónde se corrige</b></header>
+        <section className="mon-ctl-panel mon-avisos-destinos" aria-label="Destinos de la corrección">
+          <header className="mon-ctl-panel-cabecera"><b>Destinos de la corrección</b></header>
           <ul>
             {destinos.map((destino) => (
               <li key={destino.etiqueta}>
@@ -231,9 +231,9 @@ export function Avisos({
                 <NotaDelModo tono="neutro" className="mon-avisos-sin-casos">El corte no nombra los casos de este aviso: se revisan en {elegido.destino.etiqueta}.</NotaDelModo>
               )}
             </section>
-            {/* «Qué hacer» va pegado a la lista: sin hueco en medio. */}
-            <section className="mon-avisos-que-hacer" aria-label="Qué hacer">
-              <span className="mon-ctl-antetitulo">Qué hacer</span>
+            {/* «Acción» va pegada a la lista: sin hueco en medio. */}
+            <section className="mon-avisos-que-hacer" aria-label="Acción">
+              <span className="mon-ctl-antetitulo">Acción</span>
               {elegido.destino.direccion ? (
                 <>
                   <button

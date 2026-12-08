@@ -39,13 +39,17 @@ describe("CargaPage, una base: Revisión leída", () => {
     fijar("una-base_revision_dialogo-de-mapeo");
   });
 
-  // Antes las columnas fuera del formulario se decidían en un diálogo ("Revisar variables extra"); ahora en la
-  // mesa. Lo que se guarda es lo mismo: el POST de la reconciliación con la lista de columnas que entran.
-  escenario("una-base_revision_columnas-guardar", "con pendientes: decide en la mesa qué columnas entran y guarda", async () => {
+  // Un solo criterio, la declaración (ADR 0106; decisión de Gonzalo del 2026-12-08): la mesa incorpora con el
+  // mismo POST que Carga › Variables y la propuesta de la columna; ya no guarda la reconciliación legada.
+  escenario("una-base_revision_columnas-incorporar", "con pendientes: incorpora en la mesa con la declaración de Variables", async () => {
     await montar({
       estado: UNA_BASE_COMPLETA,
       pestana: "revision",
-      rutas: [...rutasDeRevision(true), ["POST", "/api/carga/review/reconciliation", revision(null, false)]],
+      rutas: [
+        ["GET", "/api/carga/review", revision("principal", true)],
+        ...rutasDeRevision(true),
+        ["POST", "/api/carga/base-variables/declarar", { base: "principal", ya_codificada: false, extras: [], calculadas: [], retiradas: [] }],
+      ],
     });
     const cuerpos: unknown[] = [];
     const delArnes = globalThis.fetch;
@@ -53,11 +57,13 @@ describe("CargaPage, una base: Revisión leída", () => {
       if (String(init?.method).toUpperCase() === "POST") cuerpos.push(JSON.parse(String(init?.body)));
       return delArnes(entrada, init);
     });
+    expect(document.body.textContent).toContain("1 por incorporar");
     await pulsar('button[role="switch"][aria-label="Incorporar obs_campo"]');
-    await pulsar("button.pulso-button--primary", "Guardar");
-    expect(cuerpos).toEqual([{ base_nombre: null, incluidas: ["obs_campo"] }]);
-    expect(pedidosHechos()).toContain("POST /api/carga/review/reconciliation");
-    fijar("una-base_revision_columnas-guardar");
+    await pulsar("button.pulso-button--primary", "Incorporar");
+    expect(cuerpos).toEqual([{ base: "principal", declarar: [{ name: "obs_campo", label: "obs_campo", tipo: "text" }] }]);
+    expect(pedidosHechos()).toContain("POST /api/carga/base-variables/declarar");
+    expect(pedidosHechos()).not.toContain("POST /api/carga/review/reconciliation");
+    fijar("una-base_revision_columnas-incorporar");
   });
 });
 

@@ -168,7 +168,7 @@ function GroupBlock({
     onChange({ ...tree, children: copy });
   };
   const addCondition = () => {
-    const cond = buildEmptyCondition(scope);
+    const cond = buildEmptyCondition(scope, tree);
     onChange({
       ...tree,
       children: [...tree.children, { kind: "leaf", condition: cond }],
@@ -568,6 +568,13 @@ function MultiSelectedPill({
 
 // -----------------------------------------------------------------------------
 
-function buildEmptyCondition(scope: LogicScope): FlatCondition {
-  return buildDefaultCondition(scope);
+function buildEmptyCondition(scope: LogicScope, tree?: LogicTree): FlatCondition {
+  return buildDefaultCondition(scope, tree ? variablesDelArbol(tree) : []);
+}
+
+/** Preguntas que ya usa el árbol: una condición nueva propone otra (H8). */
+function variablesDelArbol(tree: LogicTree): string[] {
+  if (tree.kind === "leaf") return tree.condition.variableName ? [tree.condition.variableName] : [];
+  if (tree.kind === "raw") return [];
+  return tree.children.flatMap(variablesDelArbol);
 }

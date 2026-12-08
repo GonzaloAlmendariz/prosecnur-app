@@ -3,7 +3,7 @@
 // las notas con tabla de dos perfiles, sigue sus `${…_txt}` hasta el sorteo y lee de las fórmulas el diseño (pares,
 // perfiles, atributos, niveles, pesos y condiciones). Conserva los nombres que tienen las filas.
 //
-// Sólo se declara «fiel» si el diseño leído vuelve a generar exactamente las mismas filas: así editarlo desde el panel
+// Solo se declara «fiel» si el diseño leído vuelve a generar exactamente las mismas filas: así editarlo desde el panel
 // no cambia nada que no se haya tocado.
 
 import { rowToRecord } from "../parsing/sheetUtils";
@@ -162,7 +162,7 @@ export const sufijoComun = (xs: string[]) => {
   return s.replace(/^[^A-Za-z0-9]+/, "");
 };
 
-/** Sólo lee la hoja survey: la ficha, que no tiene choices a mano, también lo puede llamar. */
+/** Solo lee la hoja survey: la ficha, que no tiene choices a mano, también lo puede llamar. */
 export function leerConjoint(wb: Pick<XlsformEditorWorkbook, "survey"> | null): LecturaConjoint | null {
   if (!wb) return null;
   const survey = wb.survey;
@@ -245,7 +245,7 @@ export function leerConjoint(wb: Pick<XlsformEditorWorkbook, "survey"> | null): 
     a.soloSi = { atributo: atributos[k]!.clave, noEs: a.soloSi.noEs };
   }
 
-  // Nombres: plantillas desde el par 1 y el 2 (o sólo el 1); los existentes se leen tal cual.
+  // Nombres: plantillas desde el par 1 y el 2 (o solo el 1); los existentes se leen tal cual.
   const n1 = (tipo: string, p: Perfil, k: number, t = 1) => nombreDe.get(clave(tipo, t, p, k));
   const plant = (tipo: string) => porVariable(n1(tipo, "A", 0)!, atributos[0]!.clave, n1(tipo, "A", 0, 2));
   const pAzar = plant("azar");

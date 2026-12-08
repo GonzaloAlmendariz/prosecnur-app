@@ -377,12 +377,8 @@
     "none_selected" =
       c(q(x$var), .vrf_t(if (negar) " incluye alguna de estas opciones: " else " no incluye ninguna de estas opciones: "),
         .vrf_lista_valores(x$values, x$var, ctx)),
-    "in_set" =
-      c(q(x$var), .vrf_t(if (negar) " no está entre " else " es "),
-        .vrf_lista_valores(x$values, x$var, ctx, conector = if (negar) " y " else " o ")),
-    "not_in_set" =
-      c(q(x$var), .vrf_t(if (negar) " es " else " no está entre "),
-        .vrf_lista_valores(x$values, x$var, ctx, conector = if (negar) " o " else " y ")),
+    "in_set" = .vrf_conjunto(x, ctx, excluye = isTRUE(negar)),
+    "not_in_set" = .vrf_conjunto(x, ctx, excluye = !isTRUE(negar)),
     "range_numeric" = .vrf_rango(x, ctx, negar, fecha = FALSE),
     "range_date" = .vrf_rango(x, ctx, negar, fecha = TRUE),
     "matches_regex" = {

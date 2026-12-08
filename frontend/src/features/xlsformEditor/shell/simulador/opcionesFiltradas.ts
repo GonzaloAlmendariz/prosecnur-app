@@ -19,7 +19,7 @@ export type FiltroDePrueba = {
   filtro: FiltroEvaluable;
 };
 
-/** Las preguntas cuyo filtro se sabe evaluar, en el orden del formulario. Sólo depende del formulario. */
+/** Las preguntas cuyo filtro se sabe evaluar, en el orden del formulario. Solo depende del formulario. */
 export function filtrosDePrueba(structure: BuilderStructure | null, choices: XlsformEditorSheet): FiltroDePrueba[] {
   if (!structure) return [];
   const porNombre = mapaPorNombre(structure);

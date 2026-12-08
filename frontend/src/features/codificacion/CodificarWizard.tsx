@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { marcadasParaCodificar } from "./marcadasParaCodificar";
 import { sinMarcadores } from "./sugerenciasModulo";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ClipboardList, Combine, List, MessageSquare } from "../../vendor/lucide-react";
@@ -120,12 +121,7 @@ export function CodificarWizard({ onBackToOrganizar, baseActual }: Props) {
     }
   }, [cargar, setActiveParent]);
 
-  const marcadas = useMemo(() => {
-    if (!data) return [];
-    return data
-      .filter((p) => p.marcada)
-      .sort((a, b) => (a.q_order ?? 999999) - (b.q_order ?? 999999));
-  }, [data]);
+  const marcadas = useMemo(() => (data ? marcadasParaCodificar(data) : []), [data]);
 
   const resolucion = resolverFocoCodificar(data ?? [], marcadas, foco);
   const activeParent = resolucion.tipo === "activa" ? resolucion.parent : null;

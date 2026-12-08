@@ -41,6 +41,7 @@ export function PanelDeCategorias({
   codes: readonly string[];
   opciones: readonly DataReviewOption[];
   /** La pregunta de la que salen los casos. */
+  /** Dónde se cuentan los casos cuando la lista la usan varias preguntas ("la primera pregunta"); nunca el código. */
   fuente: string | null;
   /** La lista no trae opciones en el formulario y por qué: sus categorías son valores sin etiqueta. */
   sinOpciones?: "campo" | "falta" | null;

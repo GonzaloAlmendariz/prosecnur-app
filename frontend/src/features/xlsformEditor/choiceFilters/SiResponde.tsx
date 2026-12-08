@@ -12,7 +12,7 @@ type Props = {
   entradas: readonly Entrada[];
   respuestas: Respuestas;
   onRespuesta: (nombre: string, valor: string | string[]) => void;
-  /** Por pregunta, cuántas opciones deja ver cada respuesta (sólo en la cascada). */
+  /** Por pregunta, cuántas opciones deja ver cada respuesta (solo en la cascada). */
   cuentas: ReadonlyMap<string, ReadonlyMap<string, number>>;
   /** La pregunta numérica con que se compara y los valores para probarla de un toque. */
   numero: { pregunta: string; atajos: readonly number[] } | null;

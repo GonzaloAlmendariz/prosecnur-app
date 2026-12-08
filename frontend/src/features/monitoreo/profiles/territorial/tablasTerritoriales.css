@@ -73,6 +73,24 @@
   background: var(--pulso-surface-2);
 }
 
+/* La primera cabecera fija (columna pegada a la izquierda, como en Equipo)
+ * repintaba el fondo de la superficie y la cabecera salía con un tramo blanco
+ * y el resto gris. Gana por especificidad a la regla sticky de cada pestaña. */
+.is-territorial-profile :is(
+  .mon-res-tabla,
+  .mon-falt-tabla,
+  .mon-umps-tabla,
+  .mon-ban-tabla,
+  .mon-ocu-tabla,
+  .mon-eq-tabla,
+  .mon-sen-tabla,
+  .mon-anu-tabla,
+  .mon-mod-tabla,
+  .mon-ins-tabla
+) thead th:first-child {
+  background: var(--pulso-surface-3);
+}
+
 /* Etiqueta de dato en chip (una categoría, un motivo, una mediana). El ESTADO de
    una fila ya no va aquí: es un `EstadoChip` del kit (P6 de la pasada de formato). */
 .mon-ter-chip {

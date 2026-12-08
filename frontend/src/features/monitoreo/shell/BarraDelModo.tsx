@@ -175,6 +175,16 @@ export function MenuDeActualizar({
   );
 }
 
+/**
+ * El corte con el año aparte ("16/11<span>/26</span> 18:30"): con la banda angosta cede el año, que el `title`
+ * conserva. Un corte con otra forma se pinta tal cual.
+ */
+export function CorteDeLaBarra({ corte }: { corte: string }) {
+  const partes = corte.match(/^(\d{2}\/\d{2})(\/\d{2}) (\d{2}:\d{2})$/);
+  if (!partes) return <>{corte}</>;
+  return <>{partes[1]}<span className="mon-modo-corte-anio">{partes[2]}</span> {partes[3]}</>;
+}
+
 function itemsDelMenu(lista: HTMLElement | null) {
   return lista ? Array.from(lista.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')) : [];
 }
@@ -244,9 +254,9 @@ export function HerramientasDelModo({
 
   return (
     <div className="mon-modo-herramientas">
-      <span className="mon-modo-stat" title="Fecha y hora del último corte">
+      <span className="mon-modo-stat is-corte" title={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
         <small>Corte</small>
-        <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte || "Sin corte"}</b>
+        <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
       </span>
       <span className="mon-modo-estado">
         <EstadoChip
@@ -264,7 +274,8 @@ export function HerramientasDelModo({
           onClick={barra.actualizar.onElegir}
         >
           {actualizando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
-          <span>{barra.actualizar.etiqueta}</span>
+          {/* Con la banda angosta queda el ícono y el rótulo pasa a ser sólo el nombre accesible. */}
+          <span className="mon-modo-actualizar-texto">{barra.actualizar.etiqueta}</span>
         </button>
         {otras.length ? (
           <>

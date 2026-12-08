@@ -78,9 +78,11 @@
 }
 
 /* Columnas fijas entre fuentes: las cifras de Campo y de ocurrencias quedan
- * alineadas aunque una traiga cuatro y la otra tres. */
+ * alineadas aunque una traiga cuatro y la otra tres. A 200 px la fecha de la
+ * última lectura ("16/11 18:10") cabe en una línea; con 160 px partía en dos a
+ * 1024 y a 1440 las tres tarjetas dejaban dos columnas vacías a la derecha. */
 .mon-con-fuente .pulso-cifras-tarjeta {
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
 
 .mon-con-fuente.es-discreta .pulso-cifra-tarjeta {

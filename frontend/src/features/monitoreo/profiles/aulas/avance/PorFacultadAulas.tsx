@@ -380,7 +380,7 @@ function LateralDeLaPestana({ lateral, etiquetaEje, enFoco }: { lateral: Lateral
         {franja.vacio ? <Nota vacio={franja.vacio} /> : null}
       </section>
       <section className="aulas-pf-panel aulas-pf-rinde" aria-labelledby="aulas-pf-rinde-titulo">
-        <Cabecera id="aulas-pf-rinde-titulo" titulo="Qué rindió cada tipo de curso-horario" sub="aulas ya aplicadas, por su procedencia" />
+        <Cabecera id="aulas-pf-rinde-titulo" titulo="Rendimiento por tipo de curso-horario" sub="aulas ya aplicadas, por su procedencia" />
         {rendimiento.vacio ? <Nota vacio={rendimiento.vacio} /> : (
           <table className="aulas-pf-tabla is-rinde" aria-labelledby="aulas-pf-rinde-titulo" data-qa-geometry-capacity="owned">
             <colgroup>

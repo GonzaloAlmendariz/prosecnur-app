@@ -57,11 +57,11 @@ export function resumenConforme({
  * Si el centro muestra el estado conforme con la comprobación elegida. Las que
  * no tienen un detalle propio (el formulario, las respuestas, las preguntas,
  * los códigos que coinciden, ninguna columna extra) no reemplazan el estado
- * conforme; las que sí lo tienen (columnas extra ya decididas, avisos de
+ * conforme; las que sí lo tienen (columnas extra ya incorporadas, avisos de
  * fuentes, declaraciones) abren su detalle como siempre.
  */
 export function centroConforme(elegida: ClaveDeComprobacion | null, revision: CargaReviewPayload | null): boolean {
   if (elegida === null) return true;
   if (elegida === "formulario" || elegida === "respuestas" || elegida === "columnas" || elegida === "codigos") return true;
-  return elegida === "extra" && (revision?.reconciliation.n_extra ?? 0) === 0;
+  return elegida === "extra" && revision?.propias?.n_extra === 0;
 }

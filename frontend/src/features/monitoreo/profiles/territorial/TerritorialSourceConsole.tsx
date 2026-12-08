@@ -112,7 +112,7 @@ function formatDate(value?: string | null) {
   if (!value) return "Sin fecha";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
 }
 
 function phaseLabel(phase: MonitoreoTerritorialPhase) {
@@ -1184,7 +1184,7 @@ function TerritorialSourceConsoleImpl({
             </header>
             <p>
               <span>{fmt(sourceReceivedCount)} respuestas locales, {sourceEffectiveCount == null ? "sin corte calculado" : `${fmt(sourceEffectiveCount)} efectivas`}, {fmt(alignedDistricts.length)} distritos cruzados</span>
-              <small>{activeAssetUid ? `${shortenMiddle(activeAssetUid, 48)}, ${activeVersion || "sin versión"}` : "Sin asset aplicado"}</small>
+              <small>{activeAssetUid ? `${shortenMiddle(activeAssetUid, 48)}, ${activeVersion || "sin versión"}` : "Sin formulario aplicado"}</small>
             </p>
             <div className={`mon-territorial-filter-config-state is-${validFilterValues.length && alignedDistricts.length ? "ready" : "warning"}`}>
               <span>{validFilterValues.length && alignedDistricts.length ? "Definido" : "Revisar"}</span>
@@ -1272,7 +1272,7 @@ function TerritorialSourceConsoleImpl({
               >
                 <option value="">Por definir</option>
                 {(sourceValidity?.options ?? []).map((option) => (
-                  <option key={option.value} value={option.value}>{option.label || option.value}{option.count != null ? `, ${fmt(option.count)}` : ""}</option>
+                  <option key={option.value} value={option.value}>{option.label || option.value}{option.count != null ? ` (${fmt(option.count)})` : ""}</option>
                 ))}
                 {!sourceValidity?.options?.length && variables.find((variable) => variable.name === mapping.platform_effective_var)?.values?.slice(0, 80).map((value) => (
                   <option key={value} value={value}>{value}</option>

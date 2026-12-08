@@ -162,7 +162,7 @@ export function RondasDeSupervision({
       {sinGuardar ? (
         <div className="mon-sup-migracion">
           <NotaDelModo tono="aviso">
-            <span title="Es el sorteo de antes, sobre todas las efectivas. Guárdala tal cual para numerar las siguientes.">
+            <span title="Es la selección aleatoria de antes, sobre todas las efectivas. Guárdala tal cual para numerar las siguientes.">
               La Ronda {n(sinGuardar.numero)} no está guardada
             </span>
           </NotaDelModo>

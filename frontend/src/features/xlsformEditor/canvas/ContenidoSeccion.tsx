@@ -1,5 +1,5 @@
 // Lo que hay dentro de una sección, en la vista de trabajo del Constructor (M4, 2026-10-17). Con una sección elegida,
-// la vista mostraba sólo «Dentro del bloque: 2 elementos» y dejaba unos 250 px vacíos debajo: la sección es un
+// la vista mostraba solo «Dentro del bloque: 2 elementos» y dejaba unos 250 px vacíos debajo: la sección es un
 // contenedor de preguntas y no se veía cuáles. Ahora cada elemento directo con su tipo, número, texto y marcas de
 // obligatoria y de condición; elegir uno lo abre en el Constructor.
 
@@ -46,7 +46,7 @@ export function ContenidoSeccion({ structure, filaSeccion, onSelectRow }: {
                   <span className="xfcs__num">{n.paperNumber || numero.get(n.rowIndex)}</span>
                   <span className="xfcs__txt" title={stripMarkdown(n.label || n.name)}>{stripMarkdown(n.label || n.name) || n.name}</span>
                   <span className="xfcs__marcas">
-                    {n.relevant.trim() ? <span className="xfcs__cond" title="Aparece sólo si se cumple su condición"><Eye size={12} aria-hidden="true" /></span> : null}
+                    {n.relevant.trim() ? <span className="xfcs__cond" title="Aparece solo si se cumple su condición"><Eye size={12} aria-hidden="true" /></span> : null}
                     {n.required ? <span className="xfcs__obl" title="Obligatoria">*</span> : null}
                   </span>
                 </button>
