@@ -75,3 +75,24 @@ qué segmento le falta a qué año, y cada comparativo exige elegir a mano la va
   carné del CONADIS (acuerdo con la OIGD del 9 y 13 de octubre). (`segmentos_notas_de_cruces`.)
 - **Origen calculado (2026-10-16).** El origen de un segmento puede ser una variable calculada de la base (ADR 0106),
   p. ej. una fórmula «2026 - P8» agrupada en rangos; no puede serlo otro segmento.
+
+## Enmienda 2026-12-08: varias preguntas de origen por base
+
+Decisión de Gonzalo (2026-12-08). Un territorio puede venir repartido en dos preguntas del formulario: el distrito de
+Lima en una (con la opción "Otro distrito") y los demás distritos en otra. El mapa del Dashboard necesita una sola
+variable, así que esa unión se declara en el segmento y no en el tablero.
+
+- **Entrada por base**: `{ origen, mapa, adicionales?: [{ origen, mapa }] }`. Cada pregunta adicional lleva su propio
+  mapa a la misma escala estándar y se valida como el origen: existe en la base y su mapa no sale de la escala. Una
+  pregunta no se repite dentro de la misma base, ni como origen ni como adicional (`E_SEGMENTO_ORIGEN_REPETIDO`, 422).
+  Sin `adicionales` el segmento es el de siempre; un `.pulso` anterior se lee igual.
+- **Valor por caso**: la calculada `cruce_<clave>` es una `recodificar` con `variables = [origen, adicional 1, ...]`,
+  `mapa` (el del origen) y `mapas_adicionales` alineados con las variables siguientes. Vale el primer valor
+  recodificado que no es NA recorriendo las preguntas en ese orden: si dos preguntas traen un código con destino, gana
+  la primera. Un código sin destino (fuera del mapa o llevado a sin dato) no tapa a la pregunta siguiente, que es lo
+  que deja pasar el distrito de la segunda pregunta cuando la primera marca "Otro distrito".
+- **Estado**: el `GET` devuelve por base `adicionales: [{ origen, mapa, codigos_sin_mapa, n_sin_mapa }]`. La base queda
+  `incompleto` si al origen o a una adicional le faltan códigos observados por declarar, y su `n_sin_mapa` suma los
+  casos de todas.
+- `recodificar` sigue exigiendo una sola variable cuando no trae `mapas_adicionales` del mismo largo.
+  (`segmentos_cruce_adicionales.R`, `base_variables_recodificar_varias.R`.)

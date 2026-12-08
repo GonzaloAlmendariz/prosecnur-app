@@ -19,6 +19,20 @@ export type EstadoSegmentoBase = "definido" | "sin_origen" | "incompleto";
 
 export type CategoriaSegmento = { codigo: string; etiqueta: string };
 
+/**
+ * Otra pregunta de la misma base que aporta valores al segmento (R21): un
+ * territorio repartido en `distrito_lima` y `distrito_otro`. Por caso cuenta el
+ * primer valor con destino, recorriendo el origen y luego las adicionales en
+ * orden.
+ */
+export type AdicionalEnBase = {
+  origen: string;
+  mapa: Record<string, string>;
+  /** Códigos de esta pregunta que todavía no tienen destino en la escala. */
+  codigos_sin_mapa: string[];
+  n_sin_mapa: number;
+};
+
 /** De dónde sale el segmento en una base. */
 export type SegmentoEnBase = {
   /** Variable de origen en la base; vacía si la base no la tiene. */
@@ -34,6 +48,8 @@ export type SegmentoEnBase = {
   codigos_sin_mapa: string[];
   /** El origen declarado ya no está en la data (con estado `sin_origen`). */
   origen_ausente?: boolean;
+  /** Preguntas adicionales, en el orden en que se leen; `[]` si no hay. */
+  adicionales: AdicionalEnBase[];
 };
 
 export type Segmento = {
@@ -108,6 +124,24 @@ function normalizarEscala(raw: unknown): CategoriaSegmento[] {
   return out;
 }
 
+/** Sin el campo (backend anterior) o con algo que no es lista: ninguna adicional. */
+function normalizarAdicionales(raw: unknown): AdicionalEnBase[] {
+  const vistos = new Set<string>();
+  const out: AdicionalEnBase[] = [];
+  for (const fila of lista(raw)) {
+    const origen = texto(fila.origen);
+    if (!origen || vistos.has(origen)) continue;
+    vistos.add(origen);
+    out.push({
+      origen,
+      mapa: normalizarMapa(fila.mapa),
+      codigos_sin_mapa: textos(fila.codigos_sin_mapa),
+      n_sin_mapa: enteroONulo(fila.n_sin_mapa) ?? 0,
+    });
+  }
+  return out;
+}
+
 function normalizarPorBase(raw: unknown): Record<string, SegmentoEnBase> {
   const out: Record<string, SegmentoEnBase> = {};
   for (const [base, valor] of Object.entries(registro(raw))) {
@@ -120,6 +154,7 @@ function normalizarPorBase(raw: unknown): Record<string, SegmentoEnBase> {
       estado: estadoSegmento(r.estado),
       n_sin_mapa: enteroONulo(r.n_sin_mapa) ?? 0,
       codigos_sin_mapa: textos(r.codigos_sin_mapa),
+      adicionales: normalizarAdicionales(r.adicionales),
     };
     if (r.origen_ausente !== undefined) entrada.origen_ausente = booleano(r.origen_ausente);
     out[nombre] = entrada;
@@ -168,8 +203,14 @@ export async function getSegmentos(): Promise<SegmentosEstado> {
   return normalizarSegmentos(await handle<unknown>(res));
 }
 
-/** Lo que se declara de un segmento en una base: su origen y el mapa a la escala (`""` = sin dato). */
-export type SegmentoEnBaseADeclarar = { origen: string; mapa: Record<string, string> };
+/** Una pregunta y el mapa de sus códigos a la escala (`""` = sin dato). */
+export type PreguntaADeclarar = { origen: string; mapa: Record<string, string> };
+
+/**
+ * Lo que se declara de un segmento en una base: su origen, su mapa y, si el
+ * dato se reparte en varias preguntas, las adicionales en orden (`[]` si no hay).
+ */
+export type SegmentoEnBaseADeclarar = PreguntaADeclarar & { adicionales?: PreguntaADeclarar[] };
 
 export type SegmentoADeclarar = {
   clave: string;

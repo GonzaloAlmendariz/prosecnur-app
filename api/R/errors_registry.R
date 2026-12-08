@@ -532,7 +532,9 @@ errores_registrados <- function() {
     "E_SEGMENTO_ESCALA_VACIA",                               "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_ESCALA_INVALIDA",                            "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_BASE_INEXISTENTE",                           "segmentos_cruce.R",                 "422",
-    "E_SEGMENTO_ORIGEN_INEXISTENTE",                         "segmentos_cruce.R",                 "422",
+    "E_SEGMENTO_ORIGEN_INEXISTENTE",                         "segmentos_cruce_adicionales.R",     "422",
+    # Pregunta repetida entre el origen y las adicionales de una base (enmienda 2026-12-08).
+    "E_SEGMENTO_ORIGEN_REPETIDO",                            "segmentos_cruce_adicionales.R",     "422",
     "E_SEGMENTO_MAPA_INVALIDO",                              "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_MAPA_FUERA_DE_ESCALA",                       "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_NOMBRE_OCUPADO",                             "segmentos_cruce.R",                 "409",
