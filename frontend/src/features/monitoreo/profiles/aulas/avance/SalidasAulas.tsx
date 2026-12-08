@@ -63,10 +63,10 @@ const ICONOS: Record<Salida["clave"], typeof FileText> = {
 
 /** A quién llega cada salida de cursos-horario. */
 const BAJADAS: Record<Salida["clave"], string> = {
-  libro: "lo que recibe el equipo",
-  pdf: "lo que recibe el cliente",
-  cliente: "lo que recibe el cliente",
-  excel: "lo que recibe el equipo",
+  libro: "Destino: equipo",
+  pdf: "Destino: cliente",
+  cliente: "Destino: cliente",
+  excel: "Destino: equipo",
 };
 
 /** El motor de reserva mientras la página no pasa el suyo: sin corte, ninguna acción se habilita. */
