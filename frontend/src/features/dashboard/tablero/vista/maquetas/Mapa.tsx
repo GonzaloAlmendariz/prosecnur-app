@@ -2,7 +2,8 @@
  * Mapa con hallazgo: el mapa a la izquierda y, a la derecha, el titular y la cifra del
  * propio mapa (prototipo aprobado, `MAQ.mapa`, `datoMapa`; `22-v14-rec2-*-mapa`). La
  * cifra es el área con la proporción más alta entre las que el motor publica (W3): se
- * elige, no se calcula. Sin un área publicada no se dibuja.
+ * elige, no se calcula. Un área de base pequeña no cuenta (R2: un área con 1 caso salía al 100 %); a igual cifra
+ * decide el código del área, nunca su rótulo. Sin un área publicada no se dibuja.
  */
 
 import { formatoPorcentaje } from "../../modelo/formato";
@@ -15,9 +16,9 @@ const NIVEL: Record<string, string> = { departamento: "departamento", provincia:
 export function datoDelMapa(r: Resultado | null, cobertura: boolean): { cifra: string; texto: string } | null {
   const t = r?.territorio;
   if (!t) return null;
-  const publicadas = t.areas.filter((a) => a.estado === "publicable" && a.valor !== null && a.etiqueta);
+  const publicadas = t.areas.filter((a) => a.estado === "publicable" && a.valor !== null && a.etiqueta && !a.base_pequena);
   if (!publicadas.length) return null;
-  const top = [...publicadas].sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0))[0];
+  const top = [...publicadas].sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0) || (a.ubigeo < b.ubigeo ? -1 : a.ubigeo > b.ubigeo ? 1 : 0))[0];
   const nivel = NIVEL[t.nivel] ?? "área";
   const cifra = formatoPorcentaje(top.valor);
   return cobertura

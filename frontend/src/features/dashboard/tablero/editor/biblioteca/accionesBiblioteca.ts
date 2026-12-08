@@ -14,6 +14,7 @@ import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
 import { agregarBloque, bloqueNuevo, declararTerritorio } from "../../modelo/operaciones";
 import { CATALOGO, CATALOGO_DE_RESUMENES, tamanoPermitido } from "../../modelo/catalogo";
+import { tamanoMinimoDelBloque } from "../../modelo/capacidadDeTipos";
 import { conEstilo, TAMANO_DE_SECCION } from "../../modelo/estiloDeBloque";
 import { lugarLibre } from "../../modelo/lugarDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
@@ -22,6 +23,18 @@ import type { Bloque, NivelTerritorio, Tablero, Territorio, TipoBloque, Variable
 import { bloqueConResumen, type EleccionDeResumen } from "../galeria/resumenes";
 import { textoDeLasQueNoEntran, type SeccionALaPagina } from "./modeloBiblioteca";
 import type { ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
+
+/**
+ * Tamaño con que entra un bloque nuevo (S20): el de partida, pero nunca menor que el mínimo en que su tipo se lee
+ * (`tamanoMinimoDelBloque`, la tabla de capacidad), que puede pedir más que el tope del tirador (`tamanoPermitido`).
+ */
+export function tamanoDeAlta(b: Pick<Bloque, "tipo" | "aspecto" | "posicion">): { ancho: number; alto: number } {
+  const m = tamanoMinimoDelBloque(b);
+  return tamanoPermitido(b.tipo, Math.max(b.posicion.ancho, m.ancho), Math.max(b.posicion.alto, m.alto));
+}
+
+/** El bloque con el tamaño de alta en su posición. */
+const conTamanoDeAlta = (b: Bloque): Bloque => ({ ...b, posicion: { ...b.posicion, ...tamanoDeAlta(b) } });
 
 /** El bloque que crea una pregunta, con id nuevo y su título (puro, para probarlo sin store). */
 export function bloqueParaPregunta(doc: Tablero, v: VariableDeFuente, territorio: Territorio | null = null): Bloque {
@@ -37,9 +50,9 @@ function agregar(paginaId: string, crear: (doc: Tablero, territorio: Territorio 
   if (!doc) return null;
   // El territorio es el de la base de la página donde cae el bloque.
   const pagina = doc.paginas.find((p) => p.id === paginaId) ?? null;
-  const bloque = crear(doc, territorioDePagina(doc, pagina, baseActiva));
+  const bloque = conTamanoDeAlta(crear(doc, territorioDePagina(doc, pagina, baseActiva)));
   // Soltado con el puntero cae en su celda; con un clic, en el primer hueco de la última fila de bloques.
-  const tamano = tamanoPermitido(bloque.tipo, bloque.posicion.ancho, bloque.posicion.alto);
+  const tamano = bloque.posicion;
   const lugar = destino ?? lugarLibre(pagina?.bloques ?? [], tamano);
   useTableroStore.getState().editar(agregarBloque(doc, paginaId, bloque, lugar));
   useSeleccionStore.getState().seleccionar(bloque.id);
@@ -62,8 +75,8 @@ export function conPreguntas(doc: Tablero, paginaId: string, preguntas: readonly
   const ids: string[] = [];
   let documento = doc;
   for (const v of preguntas) {
-    const bloque = bloqueParaPregunta(documento, v, territorio);
-    const tamano = tamanoPermitido(bloque.tipo, bloque.posicion.ancho, bloque.posicion.alto);
+    const bloque = conTamanoDeAlta(bloqueParaPregunta(documento, v, territorio));
+    const tamano = bloque.posicion;
     const bloques = documento.paginas.find((p) => p.id === paginaId)?.bloques ?? [];
     documento = agregarBloque(documento, paginaId, bloque, lugarLibre(bloques, tamano));
     ids.push(bloque.id);
@@ -93,7 +106,7 @@ export function anadirSeccion(paginaId: string, seccion: SeccionALaPagina): stri
 /** Tamaño con que nace el bloque de una pregunta: el de partida de su tipo. */
 export function tamanoDePregunta(v: VariableDeFuente, territorio: Territorio | null = null): { ancho: number; alto: number } {
   const { tipo } = bloqueDePregunta(v, territorio?.variable ?? null);
-  return tamanoPermitido(tipo, CATALOGO[tipo].ancho, CATALOGO[tipo].alto);
+  return tamanoDeAlta({ tipo, aspecto: {}, posicion: { col: 0, fila: 0, ancho: CATALOGO[tipo].ancho, alto: CATALOGO[tipo].alto } });
 }
 
 /**

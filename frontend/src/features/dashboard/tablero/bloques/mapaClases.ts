@@ -259,15 +259,26 @@ export const umbralDeBasePequena = (t: TerritorioDelResultado, insuficiente: num
  * menor; después las de base pequeña, también de mayor a menor; al final las que no tienen cifra, en su orden.
  */
 export function ordenDeLaLista(areas: readonly AreaDelResultado[], medida: MedidaDelMapa, t: TerritorioDelResultado, insuficiente: number): AreaDelResultado[] {
-  // La cifra del bloque llega ordenada por el motor (`orden`); los casos de cada área se ordenan aquí.
-  if (medida === "cifra" && areas.length && areas.every((a) => typeof a.orden === "number")) {
-    return areas.slice().sort((x, y) => (x.orden ?? 0) - (y.orden ?? 0));
-  }
   const grupo = (a: AreaDelResultado) => (valorDelArea(a, medida, t) === null ? 2 : esBasePequena(a, medida, t, insuficiente) ? 1 : 0);
+  // La cifra del bloque llega ordenada por el motor (`orden`); los casos de cada área se ordenan aquí. El orden del motor
+  // vale mientras respete los grupos que dibuja la lista: un área de base pequeña nunca va antes que una de base
+  // suficiente (R2, prueba con un estudio real del 2026-11-24). Si no los respeta, se ordena aquí.
+  if (medida === "cifra" && areas.length && areas.every((a) => typeof a.orden === "number")) {
+    const delMotor = areas.slice().sort((x, y) => (x.orden ?? 0) - (y.orden ?? 0));
+    if (delMotor.every((a, i) => i === 0 || grupo(delMotor[i - 1]) <= grupo(a))) return delMotor;
+  }
+  // A igual cifra, el código del área (ubigeo), nunca su rótulo; las que no tienen cifra, en su orden.
   return areas
     .map((a, i) => ({ a, i, g: grupo(a), v: valorDelArea(a, medida, t) ?? 0 }))
-    .sort((x, y) => x.g - y.g || (x.g === 2 ? x.i - y.i : y.v - x.v || x.i - y.i))
+    .sort((x, y) => x.g - y.g || (x.g === 2 ? x.i - y.i : y.v - x.v || porCodigo(x.a, y.a) || x.i - y.i))
     .map((x) => x.a);
+}
+
+/** Orden por el código del área (ubigeo) y, si coincide, por el código de la opción. */
+function porCodigo(x: AreaDelResultado, y: AreaDelResultado): number {
+  const a = `${x.ubigeo}|${x.codigo}`;
+  const b = `${y.ubigeo}|${y.codigo}`;
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
