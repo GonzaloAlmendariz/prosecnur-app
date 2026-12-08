@@ -13,6 +13,14 @@ import type { BuilderStructure } from "../types";
 export type PreguntaDePagina = {
   numero: string;
   texto: string;
+  /** Variable: el PDF la imprime entre corchetes al final del enunciado. */
+  nombre: string;
+  /** Banda de sección que el PDF dibuja antes de esta pregunta (la primera pregunta de cada sección). */
+  seccion?: string;
+  /** Código de cada opción dibujada, en el mismo orden que `opciones`. */
+  codigos: string[];
+  /** Escala de opinión (acuerdo, satisfacción…): con "Escalas en fila" se dibuja como el PDF, en una fila. */
+  escala: boolean;
   /** `circulo` para selección única, `cuadro` para múltiple, `linea` para respuesta escrita. */
   marca: "circulo" | "cuadro" | "linea";
   opciones: string[];
@@ -31,7 +39,23 @@ export const GRUPOS_DE_PLATAFORMA = new Set(["survey_monkey_metadata", "survey_m
 
 /** Más que esto no cabe en una página A4 ni a una columna angosta. */
 const TOPE_PREGUNTAS = 14;
-const TOPE_OPCIONES = 5;
+const TOPE_OPCIONES = 6;
+
+/** Lo que el motor del papel omite (api/R/reporte_formulario_campos.R): ubicación y capturas del teléfono. */
+const SIN_PAPEL = new Set(["geopoint", "geotrace", "geoshape", "image", "audio", "video", "file", "calculate", "hidden"]);
+
+/** Mismas palabras que reconoce el motor como escala (api/R/reporte_formulario_escala_pdf.R). */
+const PATRON_ESCALA = /(acuerdo|desacuerdo|satisf|insatisf|important|probable|improbable|\bmuy\b|\bnada\b|\bpoco\b|\balgo\b|bastante|\bmucho\b|\bnunca\b|siempre|a veces|casi|frecuen|\bbuen[oa]?\b|\bmal[oa]?\b|regular|excelente|pésim|deficiente|útil|seguro|insegur|confian|desconf|\bni\b.*\bni\b|totalmente|mejor|peor|igual|aceptable|adecuad|inadecuad)/u;
+const PATRON_ESPECIAL = /(no sabe|no responde|no aplica|ns\/nr|no precisa|prefiero no)/u;
+
+export function esEscala(etiquetas: readonly string[]): boolean {
+  if (etiquetas.length < 3 || etiquetas.length > 11) return false;
+  const labs = etiquetas.map((e) => e.toLowerCase().trim());
+  if (labs.some((l) => !l || l.length > 45)) return false;
+  const nucleo = labs.filter((l) => !PATRON_ESPECIAL.test(l));
+  if (nucleo.length < 3) return false;
+  return nucleo.filter((l) => PATRON_ESCALA.test(l)).length / nucleo.length >= 0.6;
+}
 
 export function tituloDelFormulario(workbook: Pick<XlsformEditorWorkbook, "settings">): string {
   const i = workbook.settings.columns.indexOf("form_title");
@@ -46,6 +70,8 @@ export function primeraPagina(
   let correlativo = 0;
   // Profundidad del grupo de plataforma abierto: todo lo que cuelga de él se salta.
   let omitidoDesde: number | null = null;
+  // La sección abierta que todavía no tiene pregunta impresa: su banda va antes de la primera.
+  let seccionPendiente: string | undefined;
   for (const nodo of structure?.outline ?? []) {
     if (preguntas.length >= TOPE_PREGUNTAS) break;
     if (omitidoDesde !== null && nodo.depth > omitidoDesde) continue;
@@ -54,25 +80,36 @@ export function primeraPagina(
       omitidoDesde = nodo.depth;
       continue;
     }
-    // Lo que no sale en papel: secciones (son títulos), cálculos, metadatos y cierres.
+    if (nodo.kind === "section" || nodo.kind === "repeat") {
+      const titulo = textoImpreso(nodo.paperLabel || nodo.label || "");
+      if (titulo) seccionPendiente = nodo.kind === "repeat" ? `${titulo} (repetible)` : titulo;
+      continue;
+    }
+    // Lo que no sale en papel: cálculos, metadatos, cierres, ubicación y capturas.
     if (nodo.kind !== "question" && nodo.kind !== "note") continue;
     const base = nodo.typeInfo.base;
-    if (esMetadato(base) || esCierre(base)) continue;
+    if (esMetadato(base) || esCierre(base) || SIN_PAPEL.has(base)) continue;
     if ((nodo.paperSkip ?? "").trim().toLowerCase() === "yes") continue;
     const texto = textoImpreso(nodo.paperLabel || nodo.label || nodo.name);
     if (!texto) continue;
     const esNota = nodo.kind === "note";
     if (!esNota) correlativo += 1;
-    const lista = nodo.typeInfo.listName
-      ? extractChoiceItems(workbook.choices, nodo.typeInfo.listName).map((o) => stripMarkdown(o.label || o.name).trim()).filter(Boolean)
-      : [];
+    const items = nodo.typeInfo.listName ? extractChoiceItems(workbook.choices, nodo.typeInfo.listName) : [];
+    const lista = items
+      .map((o) => ({ codigo: o.name, texto: stripMarkdown(o.label || o.name).trim() }))
+      .filter((o) => o.texto);
     preguntas.push({
       numero: esNota ? "" : (nodo.paperNumber || String(correlativo)),
       texto,
+      nombre: esNota ? "" : nodo.name,
+      ...(seccionPendiente ? { seccion: seccionPendiente } : {}),
       marca: base === "select_multiple" ? "cuadro" : lista.length > 0 ? "circulo" : "linea",
-      opciones: lista.slice(0, TOPE_OPCIONES),
+      opciones: lista.slice(0, TOPE_OPCIONES).map((o) => o.texto),
+      codigos: lista.slice(0, TOPE_OPCIONES).map((o) => o.codigo),
       restantes: Math.max(0, lista.length - TOPE_OPCIONES),
+      escala: base === "select_one" && esEscala(lista.map((o) => o.texto)),
     });
+    seccionPendiente = undefined;
   }
   return { titulo: tituloDelFormulario(workbook), preguntas };
 }

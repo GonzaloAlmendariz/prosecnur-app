@@ -13,18 +13,29 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 /** Etiqueta corta de las preguntas de una matriz: «primera» +N. */
 type Plano = (texto: string) => string;
 
-/** «1 — Nada útil», sin repetir el código que algunas escalas anotan al pie de la etiqueta («Nada útil<br>1»). */
+/** ""Nada útil (1)"", sin repetir el código que algunas escalas anotan al pie de la etiqueta (""Nada útil<br>1""). */
 function rotuloEscala(code: string, label: string, plano: Plano): string {
   const texto = plano(label).trim();
   const sinCodigo = texto === code ? "" : texto.endsWith(` ${code}`) ? texto.slice(0, -code.length - 1).trim() : texto;
-  return sinCodigo ? `${code} — ${sinCodigo}` : code;
+  return sinCodigo ? `${sinCodigo} (${code})` : code;
+}
+
+/**
+ * La escala de la candidata por sus categorías (""Sí / No"", ""Muy en desacuerdo a Muy de acuerdo""), no por el nombre
+ * interno de la lista (hallazgo 21 de la guía de ejemplos: "lista si_no").
+ */
+export function resumenEscala(c: Pick<MatrixCandidate, "scaleOptions" | "listName">, plano: Plano): string {
+  const etiquetas = c.scaleOptions.map((o) => plano(o.label).replace(/\s+/g, " ").trim() || o.code).filter(Boolean);
+  if (etiquetas.length === 0) return c.listName;
+  if (etiquetas.length <= 3) return etiquetas.join(" / ");
+  return `${etiquetas[0]} a ${etiquetas[etiquetas.length - 1]} (${etiquetas.length} categorías)`;
 }
 
 function resumenPreguntas(c: MatrixCandidate, plano: Plano): string {
   const primera = plano(c.questionLabels[0] ?? "") || c.memberNames[0] || "pregunta";
   const corta = primera.length > 48 ? `${primera.slice(0, 47)}…` : primera;
   const extra = c.count - 1;
-  return extra > 0 ? `"${corta}" +${extra}` : `"${corta}"`;
+  return extra > 0 ? `"${corta}" y ${extra} más` : `"${corta}"`;
 }
 
 function SelectMatriz({ id, etiqueta, valor, onCambiar, children }: {
@@ -66,8 +77,8 @@ function CandidataMatriz({ candidata, matrices, onCambiar, plano }: {
       >
         <span className="pulso-xf-pdf-matrix-badge" aria-hidden="true"><Grid3x3 size={16} /></span>
         <span className="pulso-xf-pdf-matrix-info">
-          <strong>{candidata.count} {candidata.count === 1 ? "pregunta" : "preguntas"}, lista {candidata.listName}</strong>
-          <em>{resumenPreguntas(candidata, plano)} ({candidata.sectionLabel})</em>
+          <strong>{candidata.count} {candidata.count === 1 ? "pregunta" : "preguntas"} de {plano(candidata.sectionLabel) || candidata.sectionLabel}</strong>
+          <em>{resumenEscala(candidata, plano)}: {resumenPreguntas(candidata, plano)}</em>
         </span>
         <span className="pulso-xf-pdf-matrix-toggle-label">¿Va como matriz?</span>
         <span className={`pulso-xf-pdf-switch${eleccion.enabled ? " is-on" : ""}`} aria-hidden="true">

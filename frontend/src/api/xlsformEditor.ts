@@ -957,6 +957,8 @@ export type XlsformPaperExportOptions = {
   max_options_per_question?: number;
   /** true = sin la banda «INSTRUCCIONES» por defecto cuando no hay intro en la hoja paper. */
   no_default_intro?: boolean;
+  /** false = las escalas Likert se imprimen en lista, no en fila (default true en el motor). */
+  likert_horizontal?: boolean;
 };
 
 /** Resultado de exportar el formulario a papel: `result_data` del job, con los campos del registro (ADR 0133). */
