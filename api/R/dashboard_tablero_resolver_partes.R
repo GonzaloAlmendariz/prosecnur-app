@@ -107,7 +107,7 @@ TABLERO_MAX_PARTES <- 12L
   lapply(consulta$items, function(it) {
     if (identical(it$medida, "cruce")) {
       .tablero_consulta_error(
-        sprintf("El ítem '%s' pide un cruce, que necesita un segmento: una cifra usa frecuencia, múltiple, media o conteo.", it$id),
+        sprintf("El ítem '%s' pide un cruce, que necesita un segmento: una cifra usa frecuencia, múltiple, media, mediana o conteo.", it$id),
         item = it$id, medida = it$medida)
     }
     n_vars <- length(it$variables)
@@ -251,7 +251,7 @@ TABLERO_MAX_PARTES <- 12L
     cruce = consulta$cruce %||% NA_character_,
     corte = corte,
     ponderado = isTRUE(fuente$ponderado),
-    escala = switch(consulta$medida, media = "media", promedio = "media", conteo = "conteo", "proporcion"),
+    escala = switch(consulta$medida, media = , mediana = , promedio = "media", conteo = "conteo", "proporcion"),
     orden_filas = "consulta",
     proporciones_suman_uno = NA,
     base = NA_integer_,

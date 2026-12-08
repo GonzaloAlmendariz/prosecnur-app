@@ -133,7 +133,16 @@ export function conEtiquetaDe(...listas: readonly (readonly ParteDeResultado[] |
 
 /** "Edad, promedio"; tras un signo de pregunta, "¿Cuántos años tiene? (promedio)", sin una coma después del signo. */
 export function conPromedio(pregunta: string): string {
-  return /[?!]$/.test(pregunta) ? `${pregunta} (promedio)` : `${pregunta.replace(/[.:;,]+$/, "")}, promedio`;
+  return conSuEstadistico(pregunta, "promedio");
+}
+
+/** "Horas de estudio, mediana"; tras un signo de pregunta, "¿Cuántas horas estudia? (mediana)". */
+export function conMediana(pregunta: string): string {
+  return conSuEstadistico(pregunta, "mediana");
+}
+
+function conSuEstadistico(pregunta: string, nombre: string): string {
+  return /[?!]$/.test(pregunta) ? `${pregunta} (${nombre})` : `${pregunta.replace(/[.:;,]+$/, "")}, ${nombre}`;
 }
 
 /** "¿Cuál es su sexo? Mujer" y "Confía en las normas: De acuerdo", sin dos signos seguidos. */
@@ -143,12 +152,13 @@ export function conSuOpcion(pregunta: string, opcion: string): string {
 
 /**
  * Rótulo de una cifra de la fila con el texto que entrega el motor (R4): "{etiqueta}: {etiqueta_opcion}", "{etiqueta},
- * promedio" en un promedio o media, o solo la pregunta. Sin un signo doble ("¿Cuál es su sexo? Mujer"). `null` si la
+ * promedio" en un promedio o media, "{etiqueta}, mediana" en una mediana, o solo la pregunta. Sin un signo doble ("¿Cuál es su sexo? Mujer"). `null` si la
  * parte no trae `etiqueta`: entonces se rotula como siempre. El rótulo propio del analista va antes (lo decide quien llama).
  */
 export function rotuloDeCifraDelMotor(parte: Pick<ParteDeResultado, "etiqueta" | "etiqueta_opcion"> | null | undefined, medida: string): string | null {
   const pregunta = parte?.etiqueta?.trim();
   if (!pregunta) return null;
+  if (medida === "mediana") return conMediana(pregunta);
   if (medida === "media" || medida === "promedio") return conPromedio(pregunta);
   const opcion = parte?.etiqueta_opcion?.trim();
   return opcion ? conSuOpcion(pregunta, opcion) : pregunta;

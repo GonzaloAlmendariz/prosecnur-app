@@ -88,7 +88,7 @@ TABLERO_CAUSAS_SIN_COMPARAR <- c("filtro", "estricta", "sin_grupos", "un_grupo",
   if (identical(b$tipo, "fila_cifras") && length(items)) {
     return(if (any(vapply(items, .tablero_item_por_cruce, logical(1)))) "items" else "grupos")
   }
-  if (b$tipo %in% c("cifra", "hallazgo") && isTRUE(q$medida %in% c("media", "conteo")) && sin_segmento &&
+  if (b$tipo %in% c("cifra", "hallazgo") && isTRUE(q$medida %in% c("media", "mediana", "conteo")) && sin_segmento &&
       length(q$variables) <= 1L && !length(items)) return("grupos")
   NULL
 }

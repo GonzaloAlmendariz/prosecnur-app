@@ -21,7 +21,7 @@ import { celdaPorCodigo, decimalesDeLaCifra, rotuloDePromedio } from "./Cifra";
 import { CifraSuelta } from "./CifraSuelta";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoPorCompletar, EstadoVacio, GuionSinCifra } from "./estados";
-import { conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem, unidadDeItem } from "./partes";
+import { conMediana, conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem, unidadDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
 import { cifrasQueCaben, columnasDeLaFila } from "./columnasDeLaFila";
 
@@ -44,6 +44,7 @@ export function rotuloDeItem(
   if (item.medida === "conteo" || !item.variables.length) return "Casos";
   const pregunta = nombreDePregunta(bloque, { clave: item.variables[0], etiqueta: parte?.etiqueta }, rotulos, enunciadoDeFuente);
   if (item.medida === "media") return conPromedio(pregunta);
+  if (item.medida === "mediana") return conMediana(pregunta);
   if (item.medida === "promedio") return r ? `${pregunta.replace(/[.:;,]+$/, "")}: ${rotuloDePromedio(r).toLocaleLowerCase("es")}` : conPromedio(pregunta);
   const celda = r ? celdaPorCodigo(r, item.codigo) : undefined;
   const opcion = r?.base === null ? null : celda?.etiqueta || parte?.etiqueta_opcion?.trim() || null;
