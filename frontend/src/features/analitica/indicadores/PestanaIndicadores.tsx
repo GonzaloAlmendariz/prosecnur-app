@@ -147,6 +147,7 @@ export function PestanaIndicadores() {
   );
 
   const elegido = panel.abierto && foco ? porId.get(foco) ?? null : null;
+  const primeroVisible = visibles.flatMap((g) => g.filas)[0]?.indicador ?? null;
   // Cada elección con el ratón: a lo angosto la mesa apila catálogo y ficha, y la ficha queda bajo la lista.
   const [pedidoDeFicha, setPedidoDeFicha] = useState(0);
   const mesa = useRef<HTMLDivElement>(null);
@@ -509,7 +510,18 @@ export function PestanaIndicadores() {
             />
           ) : (
             <PanelDeMesa zona="indicadores-ficha" titulo="Ficha">
-              <EstadoVacio tamano="normal" icono={<Gauge size={18} />} titulo="Sin indicador seleccionado" />
+              {/* P11 (2026-12-08): el vacío ofrece abrir el primero del catálogo en vez de quedar en blanco. */}
+              <EstadoVacio
+                tamano="normal"
+                icono={<Gauge size={18} />}
+                titulo="Sin indicador seleccionado"
+                descripcion={primeroVisible ? "La ficha muestra la definición, la cifra por corte y las láminas que lo usan." : undefined}
+                accion={primeroVisible ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={() => elegir(primeroVisible.id, "puntero")}>
+                    Abrir {primeroVisible.nombre}
+                  </PulsoButton>
+                ) : undefined}
+              />
             </PanelDeMesa>
           )}
         </div>

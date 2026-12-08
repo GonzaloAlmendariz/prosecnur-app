@@ -198,7 +198,9 @@ library(testthat)
     # emparejadas por pregunta.
     # `opciones_sin_leer` (ítem 20 del checklist de Validación 2026-11-12):
     # columnas de opción múltiple que no se pudieron leer; NULL si no hay.
-    c("base_nombre", "compatibility", "choice_mapping", "reconciliation",
+    # `propias` (decisión de Gonzalo del 2026-12-08): las columnas fuera del
+    # formulario por su declaración, lo mismo que lee Carga > Variables.
+    c("base_nombre", "compatibility", "choice_mapping", "reconciliation", "propias",
       "procedencia", "orden_editor", "fuentes", "opciones_sin_leer", "ready")
   )
   expect_setequal(
@@ -224,7 +226,7 @@ library(testthat)
   )
 }
 
-test_that("legacy sin estudio exige revisar extras y guardar decide todas", {
+test_that("legacy sin estudio: la reconciliación guarda todas y ya no gobierna ready", {
   sid <- session_create()
   on.exit(session_delete(sid), add = TRUE)
   .cr_store_pair(
@@ -249,7 +251,13 @@ test_that("legacy sin estudio exige revisar extras y guardar decide todas", {
   expect_equal(pending$reconciliation$n_pendientes, 2L)
   expect_false(isTRUE(pending$reconciliation$reviewed))
   expect_setequal(unname(.cr_decisions(pending)), rep("pending", 2L))
-  expect_false(isTRUE(pending$ready))
+  # Un solo criterio, la declaración: sin estudio no se puede declarar y las dos
+  # columnas quedan por incorporar, sin impedir seguir.
+  expect_false(isTRUE(pending$propias$puede_declarar))
+  expect_equal(pending$propias$n_extra, 2L)
+  expect_equal(pending$propias$n_por_incorporar, 2L)
+  expect_equal(pending$propias$n_declaradas, 0L)
+  expect_true(isTRUE(pending$ready))
 
   reviewed <- .carga_review_set_reconciliation(
     sid,
@@ -341,7 +349,45 @@ test_that("inclusión previa sigue include y las demás extras siguen pending", 
   expect_equal(payload$reconciliation$n_excluidas, 0L)
   expect_equal(payload$reconciliation$n_pendientes, 1L)
   expect_false(isTRUE(payload$reconciliation$reviewed))
-  expect_false(isTRUE(payload$ready))
+  # La inclusión legada no es una declaración: para Revisión las dos siguen por incorporar.
+  expect_equal(payload$propias$n_por_incorporar, 2L)
+  expect_equal(payload$propias$n_declaradas, 0L)
+  expect_true(isTRUE(payload$ready))
+})
+
+test_that("Revisión cuenta las columnas fuera del formulario por su declaración, igual que Variables", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  estudio_ensure(sid)
+  .cr_store_pair(sid, .cr_data(codigo = c("c1", "c2", "c3"), vacia = c(NA, NA, NA)), "A")
+  # La inclusión legada de `codigo` (lo que antes decía "1 incorporada") no cuenta.
+  .carga_review_set_reconciliation(sid, base_nombre = "A", incluidas = "codigo")
+
+  antes <- .carga_review_payload(sid, base_nombre = "A")
+  variables <- base_variables_consultar(sid, "A")$extras
+  nombres <- function(xs) vapply(xs, `[[`, character(1), "name")
+  expect_setequal(nombres(antes$propias$extra), nombres(variables))
+  expect_true(isTRUE(antes$propias$puede_declarar))
+  expect_equal(antes$propias$n_por_incorporar, 2L)
+  expect_equal(antes$propias$n_declaradas, 0L)
+  por_nombre <- stats::setNames(antes$propias$extra, nombres(antes$propias$extra))
+  expect_false(isTRUE(por_nombre$codigo$declarada))
+  expect_equal(por_nombre$codigo$n_fill, 3L)
+  expect_identical(por_nombre$vacia$kind, "vacia")
+  # Trae la propuesta de Variables: Revisión incorpora con el mismo POST.
+  expect_true(all(c("label", "tipo", "opciones") %in% names(por_nombre$codigo)))
+  expect_true(isTRUE(antes$ready))
+
+  base_variables_declarar(sid, "A", list(list(name = "codigo", label = "Código", tipo = "text")))
+  despues <- .carga_review_payload(sid, base_nombre = "A")
+  expect_equal(despues$propias$n_declaradas, 1L)
+  expect_equal(despues$propias$n_por_incorporar, 1L)
+  declaradas <- vapply(base_variables_consultar(sid, "A")$extras, function(e) isTRUE(e$declarada), logical(1))
+  expect_equal(sum(declaradas), despues$propias$n_declaradas)
+
+  # Ya no bloquea el resumen del estudio.
+  resumen <- .carga_review_summary_payload(sid)
+  expect_false("extras_pending" %in% unlist(lapply(resumen$bases, `[[`, "blockers")))
 })
 
 test_that("payload y decisión rechazan una base desconocida", {
@@ -572,7 +618,10 @@ test_that("summary agrega solo primarias y bloquea si una base sigue pendiente",
   on.exit(session_delete(sid), add = TRUE)
   estudio_ensure(sid)
   .cr_store_pair(sid, .cr_data(), "A")
+  # B trae una columna fuera del formulario sin declarar: avisa, no bloquea
+  # (decisión de Gonzalo del 2026-12-08). Lo que bloquea es C, sin `edad`.
   .cr_store_pair(sid, .cr_data(extra_b = c("x", "y", "z")), "B")
+  .cr_store_pair(sid, data.frame(id = c("r1", "r2", "r3"), stringsAsFactors = FALSE), "C")
   .cr_store_pair(sid, .cr_data(extra_repeat = c("u", "v", "w")), "rep_items")
   s <- session_get(sid)
   s$estudio$bases$rep_items$parent_base <- "A"
@@ -585,13 +634,13 @@ test_that("summary agrega solo primarias y bloquea si una base sigue pendiente",
     names(summary),
     c("bases", "n_bases", "n_ready", "n_blocked", "all_ready")
   )
-  expect_identical(summary$n_bases, 2L)
-  expect_identical(summary$n_ready, 1L)
+  expect_identical(summary$n_bases, 3L)
+  expect_identical(summary$n_ready, 2L)
   expect_identical(summary$n_blocked, 1L)
   expect_false(isTRUE(summary$all_ready))
   expect_setequal(
     vapply(summary$bases, `[[`, character(1), "base_nombre"),
-    c("A", "B")
+    c("A", "B", "C")
   )
   expect_true(all(vapply(summary$bases, function(item) {
     setequal(names(item), c("base_nombre", "ready", "blockers"))
@@ -601,8 +650,10 @@ test_that("summary agrega solo primarias y bloquea si una base sigue pendiente",
   ))
   expect_true(isTRUE(by_base$A$ready))
   expect_length(by_base$A$blockers, 0L)
-  expect_false(isTRUE(by_base$B$ready))
-  expect_gt(length(by_base$B$blockers), 0L)
+  expect_true(isTRUE(by_base$B$ready))
+  expect_false("extras_pending" %in% by_base$B$blockers)
+  expect_false(isTRUE(by_base$C$ready))
+  expect_true("incompatible" %in% by_base$C$blockers)
 })
 
 test_that("summary vacío nunca declara all_ready", {

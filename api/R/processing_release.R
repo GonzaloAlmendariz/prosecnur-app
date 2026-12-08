@@ -127,6 +127,29 @@
   list(code = code, message = message)
 }
 
+# Lo que entra a la base de salida además del instrumento: la reconciliación
+# legada (`variables_extra_incluidas`, que la exportación sigue respetando en
+# proyectos viejos) y las columnas que la base declaró (ADR 0106), que son el
+# criterio vigente. Declarar o quitar una columna cambia la base entregada, así
+# que vence la aprobación. Sin columnas declaradas el hash es el de siempre: una
+# aprobación guardada antes de este pin no se vence sola.
+.processing_release_extras_hash <- function(base_meta) {
+  pin <- list(
+    available = base_meta$variables_extra_checksum %||% "",
+    included = base_meta$variables_extra_incluidas %||% list()
+  )
+  # Se fija la declaración entera y en su orden (nombre, etiqueta, tipo y
+  # opciones): cambiar el tipo o las opciones de una columna ya declarada también
+  # cambia el instrumento adaptado y la base entregada.
+  propias <- base_meta$variables_propias %||% list()
+  nombres <- vapply(propias, function(p) {
+    as.character((p %||% list())[["name"]] %||% "")[1]
+  }, character(1))
+  declaradas <- propias[!is.na(nombres) & nzchar(nombres)]
+  if (length(declaradas)) pin$declared <- unname(declaradas)
+  .processing_release_hash(pin)
+}
+
 .processing_release_entry <- function(s, base_name) {
   base_meta <- ((s$estudio %||% list())$bases %||% list())[[base_name]] %||% list()
   entry_id <- .processing_release_scalar(base_meta$processing_intake_entry_id)
@@ -171,10 +194,7 @@
       n_rows = as.integer(base_meta$n_filas %||% 0L),
       weighting_sha256 = analytics$weighting_sha256
     ),
-    extras_sha256 = .processing_release_hash(list(
-      available = base_meta$variables_extra_checksum %||% "",
-      included = base_meta$variables_extra_incluidas %||% list()
-    )),
+    extras_sha256 = .processing_release_extras_hash(base_meta),
     provenance = provenance,
     provenance_sha256 = .processing_release_hash(provenance)
   )

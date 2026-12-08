@@ -151,3 +151,14 @@ test_that("lo que se entrega sin recodificar distingue lo deliberado del olvido"
   olvidos <- Filter(function(p) !isTRUE(p$deliberado), out)
   expect_true(all(vapply(olvidos, function(p) !nzchar(p$motivo), logical(1))))
 })
+
+test_that("el texto de un Otro emparejado no cuenta como pregunta aparte", {
+  rows <- list(
+    list(parent = "canales", text_col = "canales_otro"),
+    list(parent = "canales_otro", text_col = "canales_otro"),
+    list(parent = "comentario", text_col = ""),
+    list(parent = "edad")
+  )
+  expect_identical(.codif_textos_de_pareja(rows), "canales_otro")
+  expect_identical(.codif_textos_de_pareja(rows[3:4]), character(0))
+})

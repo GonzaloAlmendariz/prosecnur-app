@@ -364,7 +364,7 @@ export function destinoDeLaFranja(
   irAHallazgos: () => void,
 ): DestinoDeFranja {
   if (!hayAuditoria(catalogo)) return { rotulo: "Hallazgos", texto: "al auditar" };
-  if (datos.leyendoCola) return { rotulo: "Por decidir", texto: "en lectura" };
+  if (datos.leyendoCola) return { rotulo: "Por decidir", texto: "leyendo" }; // P23: "en lectura" se leía como un estado
   if (!datos.cola) return { rotulo: "Hallazgos", texto: "al auditar" };
   return { rotulo: "Por decidir", cifra: datos.cola.filter((i) => i.pending).length, onClick: irAHallazgos };
 }

@@ -104,7 +104,22 @@ p_panorama <- function(vars,
   }
   if (!length(filas)) stop_api(400, "E_RADAR_SIN_DATOS", "Ninguna pregunta del panorama tiene respuestas.")
   out <- do.call(rbind, filas)
-  out$publico <- factor(.radar_mb_capitalizar(out$publico), levels = unique(.radar_mb_capitalizar(out$publico)))
+  rotulos <- .panorama_rotulo_publico(out$publico, names(sources$data_sources %||% list()))
+  out$publico <- factor(rotulos, levels = unique(rotulos))
+  out
+}
+
+#' Rótulo de la fila de un público en el panorama
+#'
+#' La base interna `default` no se muestra por su identificador (P38: la fila decía "Default"): con una sola base es
+#' "Total", y en un estudio con varias, "Base principal", como en Carga y en el Dashboard
+#' (`.tablero_rotulo_base_derivado`). Las demás, con la primera letra en mayúscula, como siempre.
+#' @keywords internal
+.panorama_rotulo_publico <- function(publico, bases) {
+  publico <- as.character(publico)
+  es_default <- !is.na(publico) & tolower(trimws(publico)) == "default"
+  out <- .radar_mb_capitalizar(publico)
+  out[es_default] <- if (length(unique(bases)) > 1L) "Base principal" else "Total"
   out
 }
 

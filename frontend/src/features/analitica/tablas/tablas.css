@@ -3,7 +3,7 @@
  *
  * Composición: la cabecera de la pestaña (un contenedor con la receta de los
  * paneles) y, debajo, una mesa de tres columnas que llegan al pie: "Preguntas",
- * "Así sale en el archivo" y, apilados, "Ajustes del archivo" y "Archivo".
+ * "Vista previa del archivo" y, apilados, "Ajustes del archivo" y "Archivo".
  * Las dos columnas laterales miden lo mismo. Cada contenedor desplaza su
  * cuerpo (C4) y el alto libre queda dentro de él (C3).
  *
@@ -565,7 +565,7 @@
   flex: none;
 }
 
-/* ---------- Así sale en el archivo ---------- */
+/* ---------- Vista previa del archivo ---------- */
 
 .tablas-vista {
   display: flex;

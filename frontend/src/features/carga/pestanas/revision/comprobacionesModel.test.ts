@@ -1,23 +1,30 @@
 import { describe, expect, it } from "vitest";
-import type { CargaReviewPayload, CargaReviewReconciliationExtra } from "../../../../api/client";
+import type { CargaReviewPayload, CargaReviewPropia, CargaReviewPropias } from "../../../../api/client";
 import {
+  avisoDeColumnasSinDeclarar,
   cifrasDeRevision,
+  columnasAIncorporar,
+  columnasDelFiltro,
+  comprobacionDeColumnasPropias,
   comprobacionInicial,
   comprobacionesDeRevision,
-  conteoPorDecision,
+  conteoPorEstado,
   estadoDeRevision,
   filtroInicial,
-  hayCambiosPorGuardar,
-  incluidasAlGuardar,
-  marcadasIniciales,
   revisionConPendientes,
   rotuloConDato,
   type EntradaDeRevision,
 } from "./comprobacionesModel";
 
-const extra = (name: string, cambios: Partial<CargaReviewReconciliationExtra> = {}): CargaReviewReconciliationExtra => ({
-  name, fill_pct: 100, n_fill: 85, kind: "con_datos", incluida: false, decision: "pending", ...cambios,
+const propia = (name: string, cambios: Partial<CargaReviewPropia> = {}): CargaReviewPropia => ({
+  name, label: name, tipo: "text", opciones: [], n_validos: 85, declarada: false,
+  fill_pct: 100, n_fill: 85, kind: "con_datos", ...cambios,
 });
+
+function propias(columnas: CargaReviewPropia[], puede_declarar = true): CargaReviewPropias {
+  const n_declaradas = columnas.filter((c) => c.declarada).length;
+  return { puede_declarar, extra: columnas, n_extra: columnas.length, n_declaradas, n_por_incorporar: columnas.length - n_declaradas };
+}
 
 function revision(cambios: Partial<CargaReviewPayload> = {}): CargaReviewPayload {
   return {
@@ -26,6 +33,7 @@ function revision(cambios: Partial<CargaReviewPayload> = {}): CargaReviewPayload
     compatibility: { applied: true, ok: true, status: "ok", missing_columns: [], extra_columns: [], matched_columns: 34, expected_columns: 34, n_missing: 0, n_extra: 0, message: "" },
     choice_mapping: { status: "confirmed", pending: false, applied: false, requires_confirmation: false, n_questions: 0, maps: [] },
     reconciliation: { extra: [], n_extra: 0, n_incluidas: 0, n_excluidas: 0, n_pendientes: 0, reviewed: true },
+    propias: propias([]),
     procedencia: null,
     orden_editor: null,
     fuentes: null,
@@ -49,7 +57,7 @@ const entrada = (cambios: Partial<EntradaDeRevision> = {}): EntradaDeRevision =>
 
 const conPendientes = revision({
   ready: false,
-  reconciliation: { extra: [extra("sede"), extra("Custom Data 1", { kind: "vacia", fill_pct: 0, n_fill: 0 })], n_extra: 2, n_incluidas: 0, n_excluidas: 0, n_pendientes: 2, reviewed: false },
+  propias: propias([propia("sede"), propia("Custom Data 1", { kind: "vacia", fill_pct: 0, n_fill: 0, n_validos: 0 })]),
   choice_mapping: { status: "pending", pending: true, applied: true, requires_confirmation: true, n_questions: 1, maps: [] },
 });
 
@@ -66,7 +74,7 @@ describe("comprobaciones de Revisión", () => {
   it("con columnas y códigos por decidir: abre las columnas, cuenta lo que falta y pide decisión", () => {
     const lista = comprobacionesDeRevision(entrada({ revision: conPendientes }));
     const extraC = lista.find((c) => c.clave === "extra");
-    expect(extraC).toMatchObject({ tono: "aviso", pendientes: 2, detalle: "2 columnas por decidir" });
+    expect(extraC).toMatchObject({ tono: "aviso", pendientes: 2, detalle: "2 por incorporar" });
     expect(lista.find((c) => c.clave === "codigos")).toMatchObject({ tono: "aviso", pendientes: 1, detalle: "1 pregunta con códigos por confirmar" });
     expect(comprobacionInicial(lista)).toBe("extra");
     expect(cifrasDeRevision(lista)).toEqual({ conformes: 3, total: 5 });
@@ -74,7 +82,7 @@ describe("comprobaciones de Revisión", () => {
   });
 
   it("una base incompatible se abre antes que las decisiones y bloquea", () => {
-    const r = revision({ compatibility: { ...revision().compatibility, ok: false, n_missing: 3, matched_columns: 31 }, reconciliation: conPendientes.reconciliation });
+    const r = revision({ compatibility: { ...revision().compatibility, ok: false, n_missing: 3, matched_columns: 31 }, propias: conPendientes.propias });
     const lista = comprobacionesDeRevision(entrada({ revision: r }));
     expect(lista.find((c) => c.clave === "columnas")).toMatchObject({ tono: "error", detalle: "Faltan 3 columnas del formulario" });
     expect(comprobacionInicial(lista)).toBe("columnas");
@@ -100,42 +108,63 @@ describe("comprobaciones de Revisión", () => {
   });
 });
 
-describe("columnas fuera del formulario", () => {
-  const extras = [extra("a"), extra("b", { fill_pct: 40, n_fill: 34 }), extra("c", { decision: "exclude" })];
-
-  it("marca de inicio las incorporadas, deja sin marcar las excluidas y a las que falta decidir les aplica la regla del 50 %", () => {
-    // Ítem 34 (QA2, 2026-11-12): la excluida "c" venía marcada y una columna
-    // nueva con 97 % de dato venía sin marcar cuando ya había alguna incorporada.
-    expect(marcadasIniciales(extras)).toEqual(["a"]);
-    expect(marcadasIniciales([extra("fecha", { decision: "include", incluida: true }), extra("distrito_c", { fill_pct: 97 })])).toEqual(["fecha", "distrito_c"]);
-    expect(marcadasIniciales([extra("fecha", { fill_pct: 96.4 }), extra("obs", { fill_pct: 12 })])).toEqual(["fecha"]);
-    expect(marcadasIniciales([extra("fecha", { fill_pct: 96.4 }), extra("dni_supervisor", { fill_pct: 77.8, personal: { sospecha: true, causa: "Parece DNI: 8 dígitos en el 100 % de los casos con dato" } })])).toEqual(["fecha"]);
-    expect(marcadasIniciales([extra("a", { decision: "exclude" }), extra("b", { decision: "include", incluida: true })])).toEqual(["b"]);
+describe("columnas fuera del formulario: un solo criterio, la declaración", () => {
+  // Decisión de Gonzalo del 2026-12-08. `id` salía "1 incorporada, 0 fuera" en
+  // Revisión (reconciliación legada) y "Por incorporar" en Variables.
+  it("una columna sin declarar está por incorporar aunque la reconciliación legada la tenga incluida", () => {
+    const r = revision({
+      reconciliation: { extra: [{ name: "id", fill_pct: 100, n_fill: 85, kind: "con_datos", incluida: true, decision: "include" }], n_extra: 1, n_incluidas: 1, n_excluidas: 0, n_pendientes: 0, reviewed: true },
+      propias: propias([propia("id")]),
+    });
+    const c = comprobacionDeColumnasPropias(r);
+    expect(c).toMatchObject({ tono: "aviso", pendientes: 1, detalle: "1 por incorporar" });
+    expect(comprobacionInicial(comprobacionesDeRevision(entrada({ revision: r })))).toBe("extra");
   });
 
-  it("guarda la lista de las que entran en el orden del motor; las demás quedan fuera", () => {
-    expect(incluidasAlGuardar(extras, ["c", "a"])).toEqual(["a", "c"]);
-    expect(incluidasAlGuardar(extras, ["zz"])).toEqual([]);
+  it("todas declaradas: N incorporadas, conforme y sin pendientes", () => {
+    expect(comprobacionDeColumnasPropias(revision({ propias: propias([propia("id", { declarada: true })]) })))
+      .toEqual({ clave: "extra", titulo: "Columnas fuera del formulario", grupo: "comprobacion", detalle: "1 incorporada", tono: "ok" });
+    const dos = comprobacionDeColumnasPropias(revision({ propias: propias([propia("a", { declarada: true }), propia("b", { declarada: true })]) }));
+    expect(dos).toMatchObject({ detalle: "2 incorporadas", tono: "ok" });
+    expect(dos).not.toHaveProperty("pendientes");
   });
 
-  it("solo hay algo por guardar si queda una pendiente o la selección cambió", () => {
-    const decididas = [extra("a", { decision: "include", incluida: true }), extra("b", { decision: "exclude" })];
-    expect(hayCambiosPorGuardar(decididas, ["a"])).toBe(false);
-    expect(hayCambiosPorGuardar(decididas, ["a", "b"])).toBe(true);
-    expect(hayCambiosPorGuardar(extras, [])).toBe(true);
+  it("sin columnas fuera del formulario dice Ninguna; si el motor no las leyó no afirma nada", () => {
+    expect(comprobacionDeColumnasPropias(revision())).toMatchObject({ detalle: "Ninguna", tono: "ok" });
+    expect(comprobacionDeColumnasPropias(revision({ propias: null }))).toMatchObject({ detalle: "No se pudieron leer", tono: "aviso" });
   });
 
-  it("filtra por la decisión guardada y abre en lo que falta decidir", () => {
-    expect(conteoPorDecision(extras)).toEqual({ pendiente: 2, include: 0, exclude: 1, todas: 3 });
-    expect(filtroInicial(extras)).toBe("pendiente");
-    expect(filtroInicial([extra("x", { decision: "include" })])).toBe("todas");
+  it("con unas declaradas y otras no, cuenta las que faltan", () => {
+    const r = revision({ propias: propias([propia("a", { declarada: true }), propia("b"), propia("c")]) });
+    expect(comprobacionDeColumnasPropias(r)).toMatchObject({ detalle: "2 por incorporar", pendientes: 2, tono: "aviso" });
+  });
+
+  it("filtra por estado y abre en las que faltan incorporar", () => {
+    const cols = [propia("a"), propia("b", { declarada: true }), propia("c")];
+    expect(conteoPorEstado(cols)).toEqual({ "por-incorporar": 2, incorporadas: 1, todas: 3 });
+    expect(filtroInicial(cols)).toBe("por-incorporar");
+    expect(filtroInicial([propia("x", { declarada: true })])).toBe("todas");
+    expect(columnasDelFiltro(cols, "incorporadas").map((c) => c.name)).toEqual(["b"]);
+  });
+
+  it("incorpora las marcadas sin declarar, en el orden de la base y con la propuesta de Variables", () => {
+    const cols = [
+      propia("sede", { tipo: "select_one", label: "Sede", opciones: [{ codigo: "1", etiqueta: "1" }] }),
+      propia("ya", { declarada: true }),
+      propia("obs", { label: "Observación" }),
+    ];
+    expect(columnasAIncorporar(cols, ["obs", "ya", "sede", "zz"])).toEqual([
+      { name: "sede", label: "Sede", tipo: "select_one", opciones: [{ codigo: "1", etiqueta: "1" }] },
+      { name: "obs", label: "Observación", tipo: "text" },
+    ]);
+    expect(columnasAIncorporar(cols, [])).toEqual([]);
   });
 
   it("dice el dato con conteo y porcentaje juntos", () => {
-    expect(rotuloConDato(extra("a", { n_fill: 34, fill_pct: 40 }))).toBe("34 (40 %)");
-    expect(rotuloConDato(extra("a", { n_fill: 1, fill_pct: 0.4 }))).toBe("1 (menos de 1 %)");
-    expect(rotuloConDato(extra("a", { kind: "vacia", n_fill: 0, fill_pct: 0 }))).toBe("Vacía");
-    expect(rotuloConDato(extra("a", { n_fill: 999, fill_pct: 99.9 }))).toBe("999 (99 %)");
+    expect(rotuloConDato(propia("a", { n_fill: 34, fill_pct: 40 }))).toBe("34 (40 %)");
+    expect(rotuloConDato(propia("a", { n_fill: 1, fill_pct: 0.4 }))).toBe("1 (menos de 1 %)");
+    expect(rotuloConDato(propia("a", { kind: "vacia", n_fill: 0, fill_pct: 0 }))).toBe("Vacía");
+    expect(rotuloConDato(propia("a", { n_fill: 999, fill_pct: 99.9 }))).toBe("999 (99 %)");
   });
 });
 
@@ -179,5 +208,22 @@ describe("revisionConPendientes", () => {
     expect(revisionConPendientes(revision(), false)).toBe(false);
     expect(revisionConPendientes(revision(), true)).toBe(true);
     expect(revisionConPendientes(conPendientes, false)).toBe(true);
+  });
+});
+
+describe("aviso de columnas sin declarar junto al paso a Validación", () => {
+  it("sin columnas por declarar no hay aviso", () => {
+    expect(avisoDeColumnasSinDeclarar(null)).toBeNull();
+    expect(avisoDeColumnasSinDeclarar(propias([propia("id", { declarada: true })]))).toBeNull();
+  });
+  it("nombra la columna en singular", () => {
+    expect(avisoDeColumnasSinDeclarar(propias([propia("id", { declarada: true }), propia("obs")])))
+      .toBe("1 columna sin declarar (obs): se conserva en la base y no se analiza.");
+  });
+  it("nombra hasta tres y cuenta el resto", () => {
+    expect(avisoDeColumnasSinDeclarar(propias([propia("a"), propia("b"), propia("c")])))
+      .toBe("3 columnas sin declarar (a, b y c): se conservan en la base y no se analizan.");
+    expect(avisoDeColumnasSinDeclarar(propias([propia("a"), propia("b"), propia("c"), propia("d"), propia("e")])))
+      .toBe("5 columnas sin declarar (a, b y 3 más): se conservan en la base y no se analizan.");
   });
 });

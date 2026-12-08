@@ -12,6 +12,7 @@
 import type { GraficadorRef, Slide, SlideType, VarInfo } from "../../../../api/graficos";
 import type { ReglaPreguntas } from "../../../../api/graficosRegla";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { NOMBRE_BASE_UNICA } from "../../../carga/pestanas/bases/basesModel";
 import { payloadPorDefecto, SLIDE_LABELS } from "../../store";
 import { CORTE_EN_CADENA } from "../argsDatosGrafico";
 import { nombrePublico } from "../gruposPadron/modeloPadron";
@@ -89,11 +90,24 @@ const TARJETA = {
 
 /** Un público dentro de una frase: sin guiones bajos, como está escrito. */
 export function publicoEnFrase(base: string): string {
+  // La base principal no tiene nombre de público: su identificador (`default`) no se muestra (P8, 2026-12-08).
+  if (base === NOMBRE_BASE_UNICA) return "base principal";
   return base.replace(/[_-]+/g, " ").trim();
+}
+
+/** Un estudio de una sola base no tiene públicos que nombrar: "Default" se leía en la franja y en el subtítulo. */
+export function soloLaBasePrincipal(bases: readonly string[]): boolean {
+  return bases.length === 1 && bases[0] === NOMBRE_BASE_UNICA;
+}
+
+/** "de docentes y estudiantes" o, con la sola base principal, "del estudio". */
+export function dePublicos(bases: readonly string[]): string {
+  return soloLaBasePrincipal(bases) ? "del estudio" : `de ${unirPublicos(bases)}`;
 }
 
 /** «docentes», «docentes y estudiantes», «estudiantes, docentes y administrativos» (como están escritos). */
 export function unirPublicos(bases: readonly string[]): string {
+  if (soloLaBasePrincipal(bases)) return "";
   const nombres = bases.map(publicoEnFrase);
   if (nombres.length <= 1) return nombres[0] ?? "";
   return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
@@ -119,7 +133,8 @@ export function tipoLaminaDeTarjeta(p: Pick<PropuestaMazo, "tipo" | "claseTarjet
 
 /** El nombre accesible de una tarjeta: el de la lámina con sus públicos («Fortalezas y alertas, Docentes»). */
 export function nombreAccesible(p: Pick<PropuestaMazo, "nombre" | "publicos">): string {
-  return p.publicos.length ? `${p.nombre}, ${listaPublicos(p.publicos)}` : p.nombre;
+  const lista = listaPublicos(p.publicos);
+  return lista ? `${p.nombre}, ${lista}` : p.nombre;
 }
 
 // ---------------------------------------------------------------------------
@@ -128,7 +143,7 @@ export function nombreAccesible(p: Pick<PropuestaMazo, "nombre" | "publicos">): 
 
 /** La regla dicha en una línea, sin pedir nada al motor: «Las 13 de mayor diferencia, de docentes y estudiantes». */
 export function reglaEnPalabras(regla: ReglaPreguntas | null, publicos: readonly string[]): string {
-  const de = publicos.length ? `, de ${unirPublicos(publicos)}` : "";
+  const de = publicos.length && !soloLaBasePrincipal(publicos) ? `, ${dePublicos(publicos)}` : "";
   return `${regla ? reglaEnCorto(regla, publicos.length) : "Las preguntas declaradas"}${de}`;
 }
 
@@ -260,7 +275,7 @@ export function proponerMazo(e: EntradaMazo): PropuestaMazo[] {
     out.push(cerrar(e, {
       id: "cobertura", clase: "cobertura", tarjeta: cobertura.clave, t: cobertura,
       args: argsDeTarjeta(cobertura, estudio), publicosRegla: publicos,
-      palabras: `Casos, padrón, cobertura y meta de ${unirPublicos(publicos)}`,
+      palabras: `Casos, padrón, cobertura y meta ${dePublicos(publicos)}`,
     }));
   }
 

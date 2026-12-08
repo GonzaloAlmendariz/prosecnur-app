@@ -102,3 +102,16 @@ La app sólo analiza lo que declara el instrumento (XLSForm) de cada base. Medid
   reemplazar una conserva su lugar y no se borra una de la que otra depende.
 - **Libro de códigos.** Las preguntas sin lista (numéricas, texto, calculadas por fórmula) se documentan con su
   etiqueta y una línea de contenido (`reporte_codebook_sin_lista.R`).
+- **Un solo criterio en Carga › Revisión (2026-12-08).** Gonzalo: "Un solo criterio: la declaración". Una columna
+  como `id` salía "1 incorporada, 0 fuera" en Revisión, que contaba la reconciliación legada del
+  [ADR 0033](0033-reconciliacion-variables-data-xlsform.md) (`variables_extra_incluidas`), y "Por incorporar" en
+  Variables, que lee la declaración. Desde esta fecha Revisión cuenta por la declaración: el payload de
+  `GET /api/carga/review` trae `propias` (las mismas columnas y la misma propuesta que
+  `GET /api/carga/base-variables`, con el relleno y la sospecha de dato personal) y la comprobación dice
+  "N por incorporar" (aviso) mientras haya columnas sin declarar, "N incorporadas" cuando todas lo están y "Ninguna"
+  sin columnas fuera del formulario. "Incorporar" en la columna Decisión usa `POST /api/carga/base-variables/declarar`,
+  como Variables. Las columnas sin declarar ya no bloquean `ready` ni el resumen de bases (`extras_pending` sale): una
+  columna sin declarar queda fuera del análisis, que es lo que antes decía "quedan fuera". Compatibilidad: la
+  exportación de la base sigue respetando `variables_extra_incluidas` en proyectos viejos y el diálogo de variables
+  extra la sigue escribiendo; la aprobación de procesamiento suma al pin las columnas declaradas solo cuando hay alguna,
+  así que una aprobación guardada antes no se vence sola.

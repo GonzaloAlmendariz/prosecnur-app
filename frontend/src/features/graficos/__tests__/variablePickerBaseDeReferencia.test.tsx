@@ -72,10 +72,10 @@ async function pintar(value: string): Promise<string> {
 }
 
 describe("la pastilla del selector", () => {
-  test('en la base activa: pastilla neutra "Base default", sin alarma', async () => {
+  test('en la base activa: pastilla neutra "Base principal" (el nombre de Carga, no el identificador), sin alarma', async () => {
     const html = await pintar("B3_recod");
     expect(html).toContain('data-base-ref="activa"');
-    expect(html).toContain("Base default");
+    expect(html).toContain("Base principal");
     expect(html).toContain("Agrupación");
     expect(html).not.toMatch(/is-sin-base|is-otra-base|is-ninguna|Falta la base/);
   });
@@ -84,8 +84,8 @@ describe("la pastilla del selector", () => {
     const html = await pintar("C1_hijo");
     expect(html).toContain('data-base-ref="otra"');
     expect(html).toContain("Edad del hijo");
-    expect(html).toContain("No está en la base &quot;default&quot;. Está en la base &quot;datos_crianza&quot;.");
-    expect(html).toContain("Fijar en datos_crianza");
+    expect(html).toContain("No está en &quot;Base principal&quot;. Está en &quot;Datos crianza&quot;.");
+    expect(html).toContain("Fijar en Datos crianza");
   });
 
   test('en ninguna base: rojo "No está en ninguna base"', async () => {
@@ -110,7 +110,7 @@ describe("fijar en la otra base", () => {
     const root = createRoot(host);
     const onChange = vi.fn();
     act(() => root.render(createElement(MemoryRouter, null, createElement(VariablePicker, { value: "C1_hijo", onChange }))));
-    const boton = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Fijar en datos_crianza"));
+    const boton = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Fijar en Datos crianza"));
     expect(boton).toBeTruthy();
     act(() => boton?.click());
     expect(onChange).toHaveBeenCalledWith("datos_crianza$C1_hijo");
@@ -133,7 +133,7 @@ describe("ronda 19 (F3): la ref suelta de la cobertura se lee en la primera base
     const { default: VariablePicker } = await import("../VariablePicker");
     const html = renderToStaticMarkup(createElement(MemoryRouter, null,
       createElement(VariablePicker, { value: "A3", onChange: () => undefined, baseDeRefSuelta: "datos_crianza" })));
-    expect(html).toContain("Base datos_crianza");
-    expect(html).not.toContain("Base default");
+    expect(html).toContain("Base Datos crianza");
+    expect(html).not.toContain("Base principal");
   });
 });
