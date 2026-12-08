@@ -27,6 +27,20 @@ test_that("la serie del motor descuenta los códigos fuera de la base", {
   expect_equal(.mtpdf_meta_effective(.mtpdf_ef_model()$daily), 226)
 })
 
+test_that("si el motor no sumó Fuera de la base en Efectivas, el PDF no la resta", {
+  # Con un actor que cuenta su hoja, `suma_fuera` es FALSE: `Efectivas` ya no
+  # trae esas respuestas y restarlas las descontaba dos veces.
+  serie <- .mtpdf_engine_meta_daily(.mtpdf_ef_model()$daily, resta_fuera = FALSE)
+  expect_equal(serie$Efectivas, c(120, 108))
+  expect_equal(.mtpdf_meta_effective(.mtpdf_ef_model()$daily, resta_fuera = FALSE), 228)
+})
+
+test_that("el bloque del motor declara si sumó Fuera de la base", {
+  blocks <- list(list(id = "avance_efectivo_dia", rows = list(), suma_fuera = FALSE))
+  expect_false(.mtpdf_block_field(blocks, "avance_efectivo_dia", "suma_fuera", TRUE))
+  expect_true(.mtpdf_block_field(list(), "avance_efectivo_dia", "suma_fuera", TRUE))
+})
+
 test_that("sin la columna Fuera de la base no hay serie del motor", {
   daily <- data.frame(Fecha = as.Date("2026-11-09"), `Efectivas Kobo` = 5L, check.names = FALSE)
   expect_null(.mtpdf_engine_meta_daily(daily))
