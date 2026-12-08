@@ -95,6 +95,7 @@ export function ComoFunciona({ tipo }: { tipo: TipoExperimento }) {
       alto="contenido"
       title={GUIONES[tipo].titulo}
       subtitle="Cómo funciona"
+      closeLabel={`Cerrar la explicación de ${GUIONES[tipo].titulo}`}
       icon={<CirclePlay size={16} />}
       trigger={
         <button type="button" className="xfp-boton">

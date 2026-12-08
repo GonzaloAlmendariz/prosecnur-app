@@ -185,7 +185,8 @@ function tipoDe(expr: string, rota: boolean): { tipo: TipoFiltro; cascada: Lectu
   const nada = { cascada: null, porOpcion: null, fijo: null };
   if (rota) return { tipo: "expresion", ...nada };
   const po = leerPorOpcion(expr);
-  if (po && new Set(po.terminos.map((t) => t.pregunta)).size >= 2) return { tipo: "opcion", ...nada, porOpcion: po };
+  // Con columnas, una sola pregunta es la cascada; en la forma directa una basta (cada opción nombra su condición).
+  if (po && (po.directa || new Set(po.terminos.map((t) => t.pregunta)).size >= 2)) return { tipo: "opcion", ...nada, porOpcion: po };
   const c = leerCascada(expr);
   if (c) return { tipo: "cascada", ...nada, cascada: c };
   const f = leerFijo(expr);
@@ -215,7 +216,8 @@ export function soportada(e: Expr): boolean {
       return soportada(e.operand);
     case "call":
       if (campo(e) !== null) return true;
-      return e.name === "selected" && e.args.length === 2 && e.args.every(soportada);
+      // `starts-with(name, ${q})` lo escribe el propio editor ("Por inicio del código", H7).
+      return (e.name === "selected" || e.name === "starts-with") && e.args.length === 2 && e.args.every(soportada);
     default:
       return false;
   }
@@ -239,6 +241,12 @@ function valor(e: Expr, ctx: Contexto): Valor | null {
         const b = valor(e.args[1]!, ctx);
         if (a === null || b === null) return null;
         return fichas(a).includes(texto(b).trim());
+      }
+      if (e.name === "starts-with" && e.args.length === 2) {
+        const a = valor(e.args[0]!, ctx);
+        const b = valor(e.args[1]!, ctx);
+        if (a === null || b === null) return null;
+        return texto(a).trim().startsWith(texto(b).trim());
       }
       return null;
     }
@@ -514,7 +522,7 @@ export function analizarFiltro({ structure, choices }: EntradaModelo, fila: numb
         const codigosMadre = new Set(madre?.respuestas?.map((r) => r.codigo) ?? []);
         const huerfanos = [...new Set(nunca.flatMap((cod) => opciones.find((o) => o.codigo === cod)!.filas.map((f) => (choices.rows[f]?.[iC] ?? "").trim())))];
         const conValor = huerfanos.filter((v) => v && !codigosMadre.has(v));
-        // Sólo si TODAS las opciones ocultas tienen un código huérfano con arreglo seguro.
+        // Solo si TODAS las opciones ocultas tienen un código huérfano con arreglo seguro.
         if (conValor.length === huerfanos.length) {
           const cambios = arregloDeCodigos(conValor, madre);
           if (cambios) arreglo = { columna: c.columna, cambios };

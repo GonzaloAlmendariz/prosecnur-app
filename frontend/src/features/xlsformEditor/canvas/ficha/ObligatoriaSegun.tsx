@@ -1,5 +1,5 @@
-// «Obligatoria» en tres modos (E19-1 editor-conjoint, 2026-11-06): siempre, nunca o «sólo si …». El editor ya leía
-// `required` con una expresión («Obligatoria si ‹P› es Sí») pero sólo dejaba prenderla o apagarla. El modo «sólo si»
+// «Obligatoria» en tres modos (E19-1 editor-conjoint, 2026-11-06): siempre, nunca o «solo si …». El editor ya leía
+// `required` con una expresión («Obligatoria si ‹P› es Sí») pero solo dejaba prenderla o apagarla. El modo «solo si»
 // usa el MISMO armador de condiciones que «Cuándo aparece», así la frase con que se lee es la misma con que se arma.
 
 import { useState } from "react";
@@ -9,7 +9,7 @@ import type { LogicScope } from "../../logic";
 
 export type ModoObligatoria = "siempre" | "nunca" | "expresion";
 
-/** Valor de la columna `required` para un modo; la expresión sólo cuenta en «sólo si». */
+/** Valor de la columna `required` para un modo; la expresión solo cuenta en «solo si». */
 export function requiredDe(modo: ModoObligatoria, expresion: string): string {
   if (modo === "siempre") return "yes";
   if (modo === "nunca") return "";

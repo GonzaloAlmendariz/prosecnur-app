@@ -73,7 +73,7 @@ export function DisenoTratamiento({ prefijoSugerido, preguntas, existente, onIns
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-tc-grupos">
           <h3 id="xfe-tc-grupos">Grupos</h3>
           <p className="xfe-conjoint__explica">
-            A cada encuestado le toca un grupo al azar y ve solo lo de ese grupo. El grupo queda en la base, en {nombresTratamiento(d.prefijo).grupo}.
+            A cada encuestado le toca un grupo al azar y ve solo lo de ese grupo. El grupo que le tocó queda en la base.
           </p>
           <ol className="xfe-conjoint__versiones">
             {d.grupos.map((g, i) => (
@@ -163,7 +163,7 @@ export function DisenoTratamiento({ prefijoSugerido, preguntas, existente, onIns
             <p className="xfe-conjoint__vacio">El grupo aparece cuando el diseño no tiene nada por corregir.</p>
           )}
           <button type="button" onClick={() => setSemilla(semillaNueva())} disabled={!grupoMuestra}>
-            <Shuffle size={13} /> Otro sorteo
+            <Shuffle size={13} /> Otro ejemplo
           </button>
         </section>
         <div className="xfe-conjoint-lateral__aplicar">

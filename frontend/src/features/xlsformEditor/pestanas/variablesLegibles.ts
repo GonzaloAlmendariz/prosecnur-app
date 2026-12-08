@@ -1,4 +1,5 @@
 import { stripMarkdown } from "../helpers/markdown";
+import { rotuloDeReferencia } from "../helpers/markdownPregunta";
 import type { Pieza } from "../reglas/piezas";
 
 // Una sola forma de nombrar una variable en las pestañas de reglas: la etiqueta de la pregunta en texto plano o,
@@ -11,7 +12,8 @@ const REF = /\$\{\s*([^}\s]+)\s*\}/g;
 /** Texto plano de una etiqueta: sin markdown, y cada `${x}` dentro cambiado por la etiqueta de x (o x). */
 export function etiquetaPlana(texto: string, etiquetaDe?: EtiquetaDe): string {
   return stripMarkdown(texto)
-    .replace(REF, (_m, n: string) => stripMarkdown(etiquetaDe?.(n) ?? "").replace(REF, "$1").trim() || n)
+    // La referencia se lee igual que en la Estructura y en Probar: [Texto de la pregunta] (2026-12-08).
+    .replace(REF, (_m, n: string) => rotuloDeReferencia(n, etiquetaDe?.(n) ?? undefined))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -25,13 +27,24 @@ export function espacioAntes(previa: Pieza | undefined, pieza: Pieza): boolean {
   return true;
 }
 
-/** Una etiqueta más larga que esto (un enunciado entero) no se cita dentro de la frase: va el código, y el texto en el tooltip. */
+/** Una etiqueta más larga que esto (un enunciado entero) no se cita entera dentro de la frase: va su comienzo, cortado
+ *  en una palabra, y el texto completo en el tooltip. Antes iba el código, y una misma frase mezclaba etiquetas y
+ *  códigos ("¿Cuántas personas…? entre n_habitaciones", hallazgo 25 del 2026-12-08). */
 export const MAX_ETIQUETA_CITADA = 60;
 
-/** Cómo se nombra una pregunta u opción dentro de la frase: su etiqueta plana, o su código si no tiene o es un enunciado largo. */
+/** El comienzo de una etiqueta larga, cortado en una palabra; la etiqueta tal cual si cabe. */
+export function citaDeEtiqueta(plana: string, max = MAX_ETIQUETA_CITADA): string {
+  if (plana.length <= max) return plana;
+  const corte = plana.slice(0, max - 1);
+  const espacio = corte.lastIndexOf(" ");
+  return `${(espacio > max / 2 ? corte.slice(0, espacio) : corte).replace(/[\s,;:.¿¡(]+$/, "")}…`;
+}
+
+/** Cómo se nombra una pregunta u opción dentro de la frase: su etiqueta plana (su comienzo si es un enunciado largo), o
+ *  su código si no tiene etiqueta. */
 export function nombreCitado(etiqueta: string, codigo: string, etiquetaDe?: EtiquetaDe): string {
   const plana = etiquetaPlana(etiqueta, etiquetaDe);
-  return plana && plana.length <= MAX_ETIQUETA_CITADA ? plana : codigo;
+  return plana ? citaDeEtiqueta(plana) : codigo;
 }
 
 /** La frase en texto plano con las variables nombradas por su etiqueta. */

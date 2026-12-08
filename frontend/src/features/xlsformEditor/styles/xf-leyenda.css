@@ -1,5 +1,5 @@
 /* Leyenda de íconos del editor (botón «?» junto al aviso, 2026-11-01). El panel va en portal (Popover del kit), así
-   que sólo usa tokens globales `--pulso-*`, que sí llegan a document.body. */
+   que solo usa tokens globales `--pulso-*`, que sí llegan a document.body. */
 
 .xf-leyenda-boton {
   display: inline-grid;

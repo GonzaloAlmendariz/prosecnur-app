@@ -1,5 +1,6 @@
 import type { FlatCondition } from "./conditionAdapter";
-import type { LogicCatalog, LogicScope } from "./builderTypes";
+import type { LogicCatalog, LogicScope, LogicVariable } from "./builderTypes";
+import { esMetadato } from "../kit/tiposPregunta";
 import { defaultPredicate, type PredicateKind } from "./operators";
 
 export function defaultLiteralForPredicate(
@@ -54,8 +55,21 @@ export function valueForPredicateTransition(
   };
 }
 
-export function buildDefaultCondition(scope: LogicScope): FlatCondition {
-  const firstVar = scope.variables[0];
+/** Pregunta que se propone en una condición nueva (H8, 2026-12-08): nunca un dato automático como start, ni una nota,
+ *  y no una que la regla ya usa; si todas están usadas, la primera que sí se responde. */
+export function variablePropuesta(scope: LogicScope, usadas: Iterable<string> = []): LogicVariable | undefined {
+  const ya = new Set(usadas);
+  const respondibles = scope.variables.filter((v) => !esMetadato(v.baseType) && v.baseType !== "note");
+  return respondibles.find((v) => !ya.has(v.name)) ?? respondibles[0] ?? scope.variables[0];
+}
+
+/** Códigos que nombra una expresión (`${x}`), para no proponer otra vez la misma pregunta. */
+export function variablesNombradas(expresion: string): string[] {
+  return [...expresion.matchAll(/\$\{([^}\s]+)\}/g)].map((m) => m[1]!);
+}
+
+export function buildDefaultCondition(scope: LogicScope, usadas: Iterable<string> = []): FlatCondition {
+  const firstVar = variablePropuesta(scope, usadas);
   const baseType = firstVar?.baseType ?? "text";
   const predicate = defaultPredicate(baseType);
   const catalog = firstVar?.listName ? scope.catalogsByListName.get(firstVar.listName) : undefined;

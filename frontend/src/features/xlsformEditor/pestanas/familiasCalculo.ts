@@ -22,7 +22,7 @@ export function tituloFamilia(clave: string, nombres: readonly string[] = []): s
 export type Agrupado<T> = { tipo: "suelto"; item: T } | { tipo: "familia"; clave: string; items: T[] };
 
 /**
- * Agrupa en familias los elementos cuyo nombre sólo difiere en números o en la letra del perfil, cuando la familia
+ * Agrupa en familias los elementos cuyo nombre solo difiere en números o en la letra del perfil, cuando la familia
  * tiene al menos `minimo` miembros. Cada familia queda en el lugar de su primer miembro; el orden se respeta.
  */
 export function agruparEnFamilias<T>(items: readonly T[], nombre: (t: T) => string, minimo = 4): Agrupado<T>[] {

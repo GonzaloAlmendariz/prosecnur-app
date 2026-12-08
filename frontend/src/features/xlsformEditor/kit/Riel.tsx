@@ -10,7 +10,7 @@ import "./riel.css";
 
 // Riel fijo de marcas (identidad «Señales», 2026-10-17): cinco casillas en orden fijo (obligatoria, condición,
 // restricción, cálculo y filtro; cabecera OB · CO · RE · CA · FI).
-// Estilo A «Glifo limpio» (Gonzalo, 2026-10-20): la marca es sólo su glifo en el tono de la marca, sin fondo; la
+// Estilo A «Glifo limpio» (Gonzalo, 2026-10-20): la marca es solo su glifo en el tono de la marca, sin fondo; la
 // casilla vacía no se ve (sigue siendo botón: al pasar el puntero asoma el glifo en gris). Tocarla abre el panel con
 // lo que el motor sabe decir de esa regla.
 

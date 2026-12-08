@@ -88,7 +88,7 @@ function ListasOpcionesCuerpo({
   onWorkbookChange: (next: XlsformEditorWorkbook) => void;
   proyecto?: FormulariosDelProyecto;
 }) {
-  // Se monta sólo con el diálogo abierto: la carga de los otros formularios es perezosa.
+  // Se monta solo con el diálogo abierto: la carga de los otros formularios es perezosa.
   const control = useListasOpciones(workbook, onWorkbookChange);
   const hermanos = useFormulariosHermanos(proyecto);
   return <ListasOpcionesPanel workbook={workbook} control={control} hermanos={hermanos} />;

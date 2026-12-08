@@ -27,6 +27,7 @@
 // → mismo output.
 // =============================================================================
 
+import { esMetadato } from "../kit/tiposPregunta";
 import type { BuilderStructure, CatalogSummary, ChoiceItem } from "../types";
 import { resumenDeVueltas } from "../canvas/ficha/resumenVueltas";
 import { collectRefs, parseExpression } from "../logic";
@@ -184,6 +185,8 @@ export type LogicGraph = {
   /** Cálculos que no entran en ninguna condición de apertura: no se dibujan (serían tarjetas sueltas sin conexión;
    *  un conjoint trae 246) y se cuentan para decirlo en pantalla. Viven en la pestaña Cálculos. */
   calculosOmitidos: number;
+  /** Datos automáticos (start, end, deviceid…) que no condicionan nada: no ocupan el mapa (recorrido 2026-12-08). */
+  automaticosOmitidos: number;
 };
 
 /**
@@ -213,6 +216,7 @@ export function buildLogicGraph(
     if (ast) for (const r of collectRefs(ast)) citadosEnCondiciones.add(r);
   }
   let calculosOmitidos = 0;
+  let automaticosOmitidos = 0;
   // Un ranking escrito fila por fila es una sola tarjeta: su grilla y sus puestos no se dibujan, y lo que los cita
   // apunta a la tarjeta del ranking (ordenTabla/rankingExpandido).
   const rankingDeFila = new Map<number, number>();
@@ -227,6 +231,10 @@ export function buildLogicGraph(
     }
     if (node.kind === "calculate" && !node.relevant.trim() && !citadosEnCondiciones.has(node.name)) {
       calculosOmitidos += 1;
+      continue;
+    }
+    if (node.kind === "question" && esMetadato(node.typeInfo.base) && !node.relevant.trim() && !citadosEnCondiciones.has(node.name)) {
+      automaticosOmitidos += 1;
       continue;
     }
     const isSection = node.kind === "section" || node.kind === "repeat";
@@ -400,7 +408,7 @@ export function buildLogicGraph(
   };
   for (const root of rootNodes) inheritFrom([], root);
 
-  return { rootNodes, edges, byId, calculosOmitidos };
+  return { rootNodes, edges, byId, calculosOmitidos, automaticosOmitidos };
 }
 
 /** Desde cuántas preguntas de un mismo grupo una pregunta las condiciona con una sola arista hacia el grupo. */

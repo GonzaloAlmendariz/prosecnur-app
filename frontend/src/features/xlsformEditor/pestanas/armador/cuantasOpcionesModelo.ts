@@ -1,5 +1,5 @@
 // Cuántas opciones puede marcar en una selección múltiple, con número propio (checklist editor-conjoint, E19 paso 2,
-// 2026-11-06). El editor ya leía `count-selected(.) <= 3` como «Máximo 3 opciones», pero sólo dejaba crear el 3 fijo del
+// 2026-11-06). El editor ya leía `count-selected(.) <= 3` como ""Máximo 3 opciones"", pero solo dejaba crear el 3 fijo del
 // atajo. Aquí se lee y se escribe el límite —al menos N, máximo N, entre N y M, exactamente N— conservando lo demás que la
 // restricción exija (por ejemplo, las opciones que van solas).
 
@@ -87,7 +87,7 @@ export function reglaCuantas(l: LimiteCuantas): string[] {
 }
 
 /**
- * Une partes con «and». Sólo una parte cuyo nivel superior es un «or» va entre paréntesis para que el «and» no le
+ * Une partes con ""and"". Solo una parte cuyo nivel superior es un ""or"" va entre paréntesis para que el ""and"" no le
  * cambie el sentido; un «or» dentro de not(…) o de otro paréntesis ya está protegido.
  */
 export function unirConY(partes: readonly string[]): string {

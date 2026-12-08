@@ -12,6 +12,6 @@ export function TextoPregunta({ texto, lector = SIN_REFERENCIAS, como = "span", 
   className?: string;
 }) {
   const Tag = como;
-  // textoPreguntaHtml escapa el texto y sólo emite el subconjunto de marcas de XLSForm.
+  // textoPreguntaHtml escapa el texto y solo emite el subconjunto de marcas de XLSForm.
   return <Tag className={className} dangerouslySetInnerHTML={{ __html: textoPreguntaHtml(texto, lector) }} />;
 }

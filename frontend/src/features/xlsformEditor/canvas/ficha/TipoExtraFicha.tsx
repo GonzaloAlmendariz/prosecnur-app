@@ -28,6 +28,6 @@ export function TipoExtraFicha({ node, onTipo }: { node: BuilderNode; onTipo: (t
   return (
     <PulsoSwitch label="Opción Otro con especifique" checked={Boolean(orOther)}
       onCheckedChange={(si) => onTipo(buildType(base, listName, si))}
-      description={`Agrega "Otro" a la lista y una pregunta ${node.name}_other para escribirlo.`} />
+      description={<>Agrega "Otro" a la lista y <span title={`Código: ${node.name}_other`}>una pregunta para escribirlo</span>.</>} />
   );
 }

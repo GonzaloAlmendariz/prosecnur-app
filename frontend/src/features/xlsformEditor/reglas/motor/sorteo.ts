@@ -64,7 +64,7 @@ function cadena(e: Expr): { tramos: Tramo[]; ref: string; forma: "igual" | "peso
   if (ultimo === null || !ref || !forma || tramos.length < 1) return null;
   tramos.push({ valor: String(ultimo), corte: 1 });
   if (forma === "igual" && tramos.length !== k) return null;
-  // Con umbrales es un sorteo sólo si los cortes caen entre 0 y 1 y crecen (`${edad} < 30` no lo es).
+  // Con umbrales es un sorteo solo si los cortes caen entre 0 y 1 y crecen (`${edad} < 30` no lo es).
   if (forma === "pesos") {
     const cortes = tramos.slice(0, -1).map((tr) => tr.corte);
     if (cortes.some((c, i) => c <= 0 || c >= 1 || (i > 0 && c <= cortes[i - 1]!))) return null;

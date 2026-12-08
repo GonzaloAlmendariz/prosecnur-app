@@ -61,7 +61,7 @@ export type CampanaComplementariaPanelProps = {
   cancelarLabel?: string;
   /**
    * Salida del bloqueo (< 80 %): importar la encuesta como formulario propio.
-   * Sólo la puerta de la tarjeta la ofrece; dentro de la importación ya se está
+   * Solo la puerta de la tarjeta la ofrece; dentro de la importación ya se está
    * importando.
    */
   onImportarComoFormulario?: () => void;
@@ -94,7 +94,7 @@ export function CampanaComplementariaPanel({
   // Encuesta ya elegida: el selector se pliega a un resumen con «Cambiar» para
   // que la coincidencia quede justo debajo, sin desplazarse.
   const [elegida, setElegida] = useState<string | null>(null);
-  // Sólo la última comparación pedida puede pintar: elegir otra encuesta
+  // Solo la última comparación pedida puede pintar: elegir otra encuesta
   // mientras la anterior responde no debe dejar la vista de la vieja.
   const pedidoRef = useRef(0);
   // El control que se pulsó desaparece al plegar o desplegar el selector: el
@@ -125,7 +125,7 @@ export function CampanaComplementariaPanel({
 
   useEffect(() => {
     if (surveyIdInicial) void comparar(surveyIdInicial);
-    // Sólo al montar: la puerta de la importación ya trae la encuesta.
+    // Solo al montar: la puerta de la importación ya trae la encuesta.
   }, []);
 
   function compararEntrada() {

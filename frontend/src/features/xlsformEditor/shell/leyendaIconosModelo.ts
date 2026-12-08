@@ -26,11 +26,11 @@ export function gruposDeTipos(): GrupoLeyenda[] {
 /** Lo que significa cada marca del riel, en una línea que se entiende sin saber XLSForm. */
 const SIGNIFICADO_MARCA: Readonly<Record<ClaveMarca, string>> = {
   oblig: "Hay que responderla para seguir.",
-  cond: "Sólo aparece si se cumple una condición sobre otra respuesta.",
+  cond: "Solo aparece si se cumple una condición sobre otra respuesta.",
   hered: "Aparece según la condición de la sección que la contiene.",
-  regla: "Sólo acepta respuestas que cumplan una regla (un rango, un formato).",
+  regla: "Solo acepta respuestas que cumplan una regla (un rango, un formato).",
   calc: "Su valor sale de una fórmula; nadie la responde.",
-  filtro: "Muestra sólo algunas opciones según otra respuesta.",
+  filtro: "Muestra solo algunas opciones según otra respuesta.",
   repite: "Está dentro de una repetición: se responde una vez por cada registro.",
 };
 

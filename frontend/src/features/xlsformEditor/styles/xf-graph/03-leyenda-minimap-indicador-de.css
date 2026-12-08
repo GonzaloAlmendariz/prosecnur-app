@@ -136,7 +136,7 @@
 
 /* Avisos vacíos del mapa, centrados sin `translate`. theme.css declara también
    `.pulso-graph-empty { inset: 0 }` y, según el orden del bundle, ganaba sobre
-   el `left: 50%` de aquí: el aviso «sin relaciones» quedaba estirado a todo el
+   el `left: 50%` de aquí: el aviso "sin relaciones" quedaba estirado a todo el
    alto y corrido medio ancho a la izquierda, cortado. Con más especificidad y
    centrado por márgenes no depende del orden de carga. */
 .pulso-graph-body .pulso-graph-empty {
@@ -221,7 +221,7 @@
 /* El aviso queda por encima del lienzo: con una acción adentro, el SVG se tragaba el clic. */
 .pulso-graph-body .pulso-graph-empty.pulso-graph-empty-no-edges { z-index: 6; pointer-events: auto; }
 
-/* E11b: a 1024 el título va en una línea y los botones en una fila. «Expandir/Colapsar todo» quedan como íconos
+/* E11b: a 1024 el título va en una línea y los botones en una fila. "Expandir/Colapsar todo" quedan como íconos
  * (con nombre accesible) y el detalle abre bajo la barra flotante Mapa/Lista, sin que esta tape su cabecera. */
 .pulso-graph-overlay .pulso-graph-header-title strong,
 .pulso-graph-overlay .pulso-graph-header-title span {
@@ -255,4 +255,24 @@
    texto completo sigue en el detalle de la pieza (2026-12-02). */
 .pulso-graph-node-head .pulso-tarjeta-accionable__principal strong {
   text-overflow: ellipsis;
+}
+
+/* Hallazgo 7 (2026-12-08): la leyenda se abre desde la "i" de la cabecera, debajo del indicador de zoom y de la barra
+ * flotante Mapa/Lista; antes nacía abajo a la izquierda, crecía hacia arriba y los dos le tapaban el título. */
+.pulso-graph-overlay .pulso-graph-legend.is-open {
+  top: 64px;
+  bottom: auto;
+  left: 16px;
+  z-index: 36;
+  max-height: calc(100% - 80px);
+}
+.pulso-graph-overlay .pulso-graph-legend.is-open .pulso-graph-legend-toggle {
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.pulso-graph-overlay .pulso-graph-legend.is-open .pulso-graph-legend-head {
+  padding-right: 28px;
 }

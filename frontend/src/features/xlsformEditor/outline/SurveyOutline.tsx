@@ -25,6 +25,7 @@ import {
 import { Layers3, Settings2 } from "../../../vendor/lucide-react";
 import { EmptyState } from "../../../components/States";
 import type { BuilderNode, BuilderSelection, BuilderStructure } from "../types";
+import { textoPreguntaPlano } from "../helpers/markdownPregunta";
 import { CabeceraRiel } from "../kit/CabeceraRiel";
 import { tituloPlano } from "../kit/CuerpoPanelMarca";
 import { useContextoReglas } from "../kit/ContextoReglas";
@@ -89,7 +90,7 @@ export type SurveyOutlineProps = {
   avisosPorFila?: ReadonlyMap<number, { nivel: "error" | "warn"; titulo: string }[]>;
   /** Inserta una pieza en el lugar del «+». */
   onInsertar?: (destino: { despuesDeFila: number | null; seccionFila: number | null }, baseType: string) => void;
-  /** Mueve una fila cualquiera un lugar (Alt+↑ / Alt+↓). Sin esto, el teclado mueve sólo la fila elegida. */
+  /** Mueve una fila cualquiera un lugar (Alt+↑ / Alt+↓). Sin esto, el teclado mueve solo la fila elegida. */
   onMoverFila?: (rowIndex: number, direccion: "up" | "down") => void;
   /** Mover el cierre de la sección elegida («Incluir la siguiente» / «Sacar la última»). */
   limiteSeccion?: LimiteSeccion;
@@ -269,8 +270,8 @@ export function SurveyOutline({
     }
   }, [selectedRow, lineas, structure, fijarPlegada, rankings]);
 
-  // La fila elegida se trae a la vista sólo cuando cambia QUÉ pieza está elegida (o la movió el teclado). Un cambio
-  // del workbook que sólo la renumera (arrastrar otra fila por encima, insertar, guardar) no debe mover la lista:
+  // La fila elegida se trae a la vista solo cuando cambia QUÉ pieza está elegida (o la movió el teclado). Un cambio
+  // del workbook que solo la renumera (arrastrar otra fila por encima, insertar, guardar) no debe mover la lista:
   // antes cada cambio de `structure` la devolvía a la elegida y soltar lejos saltaba al inicio (B1).
   const claveElegida = selectedRow == null ? null : structure?.byRow.get(selectedRow)?.name || `f:${selectedRow}`;
   const claveVista = useRef<string | null>(null);
@@ -547,6 +548,20 @@ export function SurveyOutline({
   // Render
   // ---------------------------------------------------------------------------
 
+  // Un `${x}` en el texto se lee como en Probar y en la ficha: [Texto de x] (2026-12-08, recorrido visual).
+  const tituloConReferencias = useMemo(() => {
+    if (!structure) return tituloFijo;
+    const etiquetas = new Map(structure.outline.map((n) => [n.name, n.label] as const));
+    const porFila = new Map(structure.outline.map((n) => [n.rowIndex, n] as const));
+    return (fila: number) => {
+      const fijo = tituloFijo?.(fila);
+      if (fijo) return fijo;
+      const n = porFila.get(fila);
+      if (!n?.label || !n.label.includes("${")) return undefined;
+      return textoPreguntaPlano(n.label, { etiquetaDe: (name) => etiquetas.get(name) });
+    };
+  }, [structure, tituloFijo]);
+
   const valor = useMemo<ValorEstructura | null>(
     () =>
       structure
@@ -564,11 +579,11 @@ export function SurveyOutline({
             onInsertar: hayInsertar ? abrirInsertar : undefined,
             onAbrirPares,
             rotuloSorteo,
-            tituloFijo,
+            tituloFijo: tituloConReferencias,
             recienAgregadas,
           }
         : null,
-    [structure, selectedRow, enRecorrido, arrastre, filtrando, plegada, avisosPorFila, limiteSeccion, onElegir, onPlegar, hayInsertar, abrirInsertar, onAbrirPares, rotuloSorteo, tituloFijo, recienAgregadas],
+    [structure, selectedRow, enRecorrido, arrastre, filtrando, plegada, avisosPorFila, limiteSeccion, onElegir, onPlegar, hayInsertar, abrirInsertar, onAbrirPares, rotuloSorteo, tituloConReferencias, recienAgregadas],
   );
 
   const itemsMenu = useMemo(
