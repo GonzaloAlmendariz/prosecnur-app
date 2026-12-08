@@ -729,7 +729,7 @@ describe("tarjetas del Home en los demos", () => {
 
   it("territorial sin macro familia y sin muestra no dice trazable", () => {
     const overview = makeOverview();
-    overview.facts.calc = { ...overview.facts.calc, macro_familia: undefined, mode: "territorial", territories_count: 3 };
+    overview.facts.calc = { ...overview.facts.calc, macro_familia: "", mode: "territorial", territories_count: 3 };
     overview.protocol = { ...overview.protocol, sample_target_n: 0, sample_operational_n: 0 };
     const calc = view("calc-muestra", overview);
     expect(calc.sub).toBe("Completa el diseño muestral");
