@@ -436,6 +436,7 @@ reporte_enumeradores <- function(
   }
 
   invisible(output_file)
+}
 
 #' Aviso para la persona cuando la columna del enumerador no existe en ninguna base
 #'
@@ -472,9 +473,8 @@ enumeradores_aviso_columna_ausente <- function(data_sources, col_enumerador) {
     sprintf("en ninguna de las %d bases", length(data_sources))
   }
   sprintf(
-    "La columna del enumerador \"%s\" no existe %s. Elige otra en Diseñar → Enumeradores.",
+    "La columna del enumerador \"%s\" no existe %s.",
     col_enumerador,
     donde
   )
-}
 }

@@ -19,7 +19,6 @@ test_that("con una base sin la columna, el aviso habla de la base", {
 
   expect_type(aviso, "character")
   expect_match(aviso, "\"encuestador\" no existe en la base", fixed = TRUE)
-  expect_match(aviso, "Diseñar → Enumeradores", fixed = TRUE)
 })
 
 test_that("con varias bases sin la columna, el aviso dice cuántas son", {
