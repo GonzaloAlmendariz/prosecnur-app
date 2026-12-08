@@ -34,7 +34,7 @@
 .cmail_hermanas_partes <- function(partes) {
   p <- if (is.null(partes)) .CMAIL_HERMANAS_PARTES else unique(as.character(unlist(partes)))
   if (!length(p) || anyNA(p) || !all(p %in% .CMAIL_HERMANAS_PARTES)) {
-    stop_api(422, "E_COLLECTION_MAIL_HERMANAS_PARTES", "Las partes a aplicar son «cuerpo» y/o «envios».")
+    stop_api(422, "E_COLLECTION_MAIL_HERMANAS_PARTES", "Las partes a aplicar son \"cuerpo\" y/o \"envios\".")
   }
   p
 }

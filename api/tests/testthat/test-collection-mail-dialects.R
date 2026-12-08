@@ -326,9 +326,9 @@ test_that("sm_fallback cita cómo sale sin dato y que el respaldo se descarta; s
   sm <- .cmd_sm_campaign(sid)
   by <- .cmd_by(collection_mail_review(sid, campaign_id = sm$id))
   expect_identical(by$sm_fallback$status, "warning")
-  expect_match(by$sm_fallback$detail, "El saludo saldrá «Estimado(a) :»", fixed = TRUE)
-  expect_match(by$sm_fallback$detail, "el respaldo «Estimado(a) estudiante:» no se usa", fixed = TRUE)
-  expect_match(by$sm_fallback$detail, "{{carrera}} saldrá vacío; el respaldo «su carrera» no se usa.", fixed = TRUE)
+  expect_match(by$sm_fallback$detail, "El saludo saldrá \"Estimado(a) :\"", fixed = TRUE)
+  expect_match(by$sm_fallback$detail, "el respaldo \"Estimado(a) estudiante:\" no se usa", fixed = TRUE)
+  expect_match(by$sm_fallback$detail, "{{carrera}} saldrá vacío; el respaldo \"su carrera\" no se usa.", fixed = TRUE)
   expect_false("enlace" %in% unlist(by$sm_fallback$items))
   expect_null(by$sm_link_field_empty)
   # Un dato del contacto dentro de una URL (sin respaldo): aviso propio.

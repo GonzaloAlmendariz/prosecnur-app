@@ -117,7 +117,7 @@ test_that("Mailchimp: lista CP1252 M/F -> revisión con cifras, audiencia.csv co
   # Sin columna declarada: aviso, no error.
   r0 <- .cmt_by(collection_mail_review(sid, scope = "plantilla"))
   expect_identical(r0$greeting_trato$status, "warning")
-  expect_identical(r0$greeting_trato$detail, "El saludo dirá «Estimado(a)» a todos: declara la columna de sexo.")
+  expect_identical(r0$greeting_trato$detail, "El saludo dirá \"Estimado(a)\" a todos: declara la columna de sexo.")
   expect_identical(r0$greeting_trato$targets[[1]], list(block_id = "saludo", prop = "trato"))
 
   p <- collection_mail_template_put(sid, .cmt_with_column(t), .cmail_fx_rev(sid))
@@ -132,8 +132,8 @@ test_that("Mailchimp: lista CP1252 M/F -> revisión con cifras, audiencia.csv co
   expect_identical(r$greeting_trato$status, "warning")
   expect_identical(r$greeting_trato$value, 1L)
   expect_identical(r$greeting_trato$detail, paste0(
-    "1 de 6 destinatarios recibirán «Estimado(a)»: 1 sin dato y 0 con un valor que no se reconoce. ",
-    "«Estimado» a 3 y «Estimada» a 2 (la columna trae M y F: M se lee como masculino)."))
+    "1 de 6 destinatarios recibirán \"Estimado(a)\": 1 sin dato y 0 con un valor que no se reconoce. ",
+    "\"Estimado\" a 3 y \"Estimada\" a 2 (la columna trae M y F: M se lee como masculino)."))
 
   # «Ver como»: la persona 2 (Luis, M) y la 6 (Noel, sin dato).
   v2 <- collection_mail_preview(sid, recipient_index = 2L)
@@ -153,7 +153,7 @@ test_that("Mailchimp: lista CP1252 M/F -> revisión con cifras, audiencia.csv co
   expect_identical(aud$SALUDO, c("Estimada", "Estimado", "Estimado", "Estimado", "Estimada", "Estimado(a)"))
   expect_identical(aud$`First Name`, c("Ana Muñoz", "Luis Peña", "José Ríos", "Carlos Díaz", "Lucía Soto", "Noel Quispe"))
   leeme <- .cmt_read(file.path(dir, "LEEME.txt"))
-  expect_match(leeme, "La columna SALUDO trae el saludo de cada persona según la columna «Sexo»: «Estimado» 3, «Estimada» 2 y «Estimado(a)» 1 (1 sin dato, 0 con un valor que no se reconoce)", fixed = TRUE)
+  expect_match(leeme, "La columna SALUDO trae el saludo de cada persona según la columna \"Sexo\": \"Estimado\" 3, \"Estimada\" 2 y \"Estimado(a)\" 1 (1 sin dato, 0 con un valor que no se reconoce)", fixed = TRUE)
   man <- jsonlite::fromJSON(file.path(dir, "manifest.json"), simplifyVector = FALSE)
   expect_identical(man$trato$emitido, "merge_tag")
   expect_identical(man$trato$etiqueta, "*|SALUDO|*")
@@ -195,7 +195,7 @@ test_that("H/M: M se lee mujer; columna que no está en la lista -> error con de
   r2 <- collection_mail_review(sid)
   by <- .cmt_by(r2)
   expect_identical(by$greeting_trato$status, "error")
-  expect_identical(by$greeting_trato$detail, "La columna «Sexo» del saludo no está en la lista importada: elige la columna de sexo de esta lista.")
+  expect_identical(by$greeting_trato$detail, "La columna \"Sexo\" del saludo no está en la lista importada: elige la columna de sexo de esta lista.")
   expect_identical(by$greeting_trato$targets[[1]], list(block_id = "saludo", prop = "trato"))
   expect_false(r2$ready)
   expect_identical(.cmt_code(collection_mail_export(sid, .cmail_fx_rev(sid))), "E_COLLECTION_MAIL_REVIEW_BLOCKING")
@@ -226,7 +226,7 @@ test_that("SurveyMonkey: con la lista, contactos_surveymonkey.csv con CustomData
   expect_setequal(list.files(d0), c("conta-invitacion.html", "LEEME.txt", "manifest.json"))
   expect_match(.cmt_read(file.path(d0, "conta-invitacion.html")), "[CustomData3] [FirstName]:", fixed = TRUE)
   expect_match(.cmt_read(file.path(d0, "LEEME.txt")),
-               "Llena [CustomData3] en cada contacto del recopilador con «Estimado» o «Estimada» (y «Estimado(a)» si no se sabe).", fixed = TRUE)
+               "Llena [CustomData3] en cada contacto del recopilador con \"Estimado\" o \"Estimada\" (y \"Estimado(a)\" si no se sabe).", fixed = TRUE)
   expect_identical(.cmt_code(collection_mail_export(sid, .cmt_rev(sid), "conta", scope = "completo")), "E_COLLECTION_MAIL_PLATFORM")
 
   # Con lista: alcance completo por defecto y el CSV listo para el recopilador.
@@ -248,7 +248,7 @@ test_that("SurveyMonkey: con la lista, contactos_surveymonkey.csv con CustomData
   expect_identical(csv$Email[[1]], "ana@ejemplo.org")
   leeme <- .cmt_read(file.path(d1, "LEEME.txt"))
   expect_match(leeme, "Contactos: contactos_surveymonkey.csv trae a los 6 destinatarios de la lista (Email, FirstName, CustomData1, CustomData2, CustomData3).", fixed = TRUE)
-  expect_match(leeme, "«Estimado» 3, «Estimada» 2 y «Estimado(a)» 1", fixed = TRUE)
+  expect_match(leeme, "\"Estimado\" 3, \"Estimada\" 2 y \"Estimado(a)\" 1", fixed = TRUE)
   man <- jsonlite::fromJSON(file.path(d1, "manifest.json"), simplifyVector = FALSE)
   expect_identical(man$sensitivity, "personal_data")
   expect_identical(man$trato$etiqueta, "[CustomData3]")
@@ -305,7 +305,7 @@ test_that("revisión: un saludo sin la palabra del respaldo avisa que el trato n
   t$blocks[[1]]$fallback <- "Hola:"
   w <- .cmt_by(collection_mail_review(sid, template = t, scope = "plantilla"))$greeting_trato_word
   expect_identical(w$status, "warning")
-  expect_match(w$detail, "El saludo no contiene «Estimado(a)»", fixed = TRUE)
+  expect_match(w$detail, "El saludo no contiene \"Estimado(a)\"", fixed = TRUE)
 })
 
 test_that("HTTP: PUT mail-template conserva el trato y la revisión lo lee", {
@@ -324,7 +324,7 @@ test_that("HTTP: PUT mail-template conserva el trato y la revisión lo lee", {
   rv <- .cmail_fx_call(pr, sid, "POST", "/api/recopiladores/mail-template/review", .cmail_fx_json(list(scope = "plantilla")))
   gt <- Filter(function(c) identical(c$code, "greeting_trato"), rv$body$checks)[[1]]
   expect_identical(gt$status, "ok")
-  expect_match(gt$detail, "«Estimado» o «Querida» según la columna «Sexo»", fixed = TRUE)
+  expect_match(gt$detail, "\"Estimado\" o \"Querida\" según la columna \"Sexo\"", fixed = TRUE)
 })
 
 

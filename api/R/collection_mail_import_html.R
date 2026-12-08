@@ -268,7 +268,7 @@
       cond <- if (identical(op, "IF")) sprintf("Si %s", tag) else sprintf("Si NO %s", tag)
       .cmail_ih_report(ctx, "conditional_flattened",
         "La plantilla no tiene condicionales: la primera rama quedó para todos y la otra se descartó. Si la otra rama era para otro grupo, va en otro envío o en otra campaña.",
-        node, excerpt = sprintf("%s: «%s»%s", cond, plain(then), if (nzchar(other)) sprintf(" / si no: «%s»", plain(other)) else ""))
+        node, excerpt = sprintf("%s: \"%s\"%s", cond, plain(then), if (nzchar(other)) sprintf(" / si no: \"%s\"", plain(other)) else ""))
     }
     then
   }, ""))
@@ -378,7 +378,7 @@
     text <- gsub("&([A-Za-z#][A-Za-z0-9]*;)", "& \\1", text, perl = TRUE)
     if (!isTRUE(ctx$escaped_reported)) {
       ctx$escaped_reported <- TRUE
-      .cmail_ih_report(ctx, "text_escaped", "Un «<» o una entidad literal se separó con un espacio para que no se lea como HTML.", node)
+      .cmail_ih_report(ctx, "text_escaped", "Un \"<\" o una entidad literal se separó con un espacio para que no se lea como HTML.", node)
     }
   }
   text <- gsub("\u0001([a-z][a-z0-9_]*)\u0002", "{{\\1}}", text, perl = TRUE)
@@ -755,7 +755,7 @@
 
 .cmail_ih_alt_missing <- function(ctx, node, im, block_id) {
   .cmail_ih_report(ctx, "image_alt_missing",
-    sprintf("La imagen no tiene texto alternativo: quedó «%s»; escribe qué dice.", .CMAIL_ALT_MARKER),
+    sprintf("La imagen no tiene texto alternativo: quedó \"%s\"; escribe qué dice.", .CMAIL_ALT_MARKER),
     node, excerpt = ctx$images[[im$id]]$url %||% im$id, block_id = block_id)
 }
 
@@ -789,7 +789,7 @@
   if (identical(other, m[[3]])) return(NULL)
   tr <- list(modo = "por_sexo", masculino = paste0(m[[2]], "o"), femenino = paste0(m[[2]], "a"), respaldo = m[[1]])
   .cmail_ih_report(ctx, "greeting_trato_detected",
-    sprintf("El saludo «%s» quedó como trato por sexo: declara la columna de sexo de la lista para que diga «%s» o «%s»; mientras tanto dice «%s» a todos.",
+    sprintf("El saludo \"%s\" quedó como trato por sexo: declara la columna de sexo de la lista para que diga \"%s\" o \"%s\"; mientras tanto dice \"%s\" a todos.",
             tr$respaldo, tr$masculino, tr$femenino, tr$respaldo),
     excerpt = tr$respaldo, block_id = "saludo")
   tr
