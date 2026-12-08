@@ -10,7 +10,7 @@ export function itemAltaConjoint(abrirPanel: () => void): AddMenuItem {
   return {
     key: CLAVE_ALTA_CONJOINT,
     label: "Experimento de elección por pares",
-    hint: "Pares de perfiles con atributos sorteados y una pregunta de elección por par.",
+    hint: "Pares de perfiles con atributos al azar y una pregunta de elección por par.",
     icon: <FlaskConical size={16} />,
     action: abrirPanel,
     group: "logic",

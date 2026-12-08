@@ -65,8 +65,10 @@ function enMayusculas(texto: string): boolean {
 
 function frase(cifras: readonly CifraDeFuente[]): string {
   const por = (id: string) => cifras.find((cifra) => cifra.id === id)?.valor;
+  // Sin ficha leída el motor cuenta 0 preguntas y 0 opciones: la línea decía
+  // "0 preguntas, 0 opciones" junto a "Ficha leída —". Un cero no se escribe.
   const conteo = (valor: string | undefined, singular: string, plural: string) =>
-    valor && valor !== SIN_DATO ? `${valor} ${valor === "1" ? singular : plural}` : null;
+    valor && valor !== SIN_DATO && valor !== "0" ? `${valor} ${valor === "1" ? singular : plural}` : null;
   const desde = por("fase-desde");
   return enumerar([
     conteo(por("preguntas"), "pregunta", "preguntas"),

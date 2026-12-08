@@ -247,7 +247,7 @@ describe("franja de las reglas a los hallazgos", () => {
   it("mientras la cola se relee, ni cifras de hallazgos ni Por decidir 0", () => {
     const datos = { nCasosAuditados: 178, cola: [], leyendoCola: true };
     expect(gruposDeLaFranja(catalogo(), datos).map((g) => g.id)).toEqual(["reglas"]);
-    expect(destinoDeLaFranja(catalogo(), datos, () => undefined)).toEqual({ rotulo: "Por decidir", texto: "en lectura" });
+    expect(destinoDeLaFranja(catalogo(), datos, () => undefined)).toEqual({ rotulo: "Por decidir", texto: "leyendo" });
   });
 
   it("los avisos de una regla se reúnen por código; los generales van tal cual", () => {

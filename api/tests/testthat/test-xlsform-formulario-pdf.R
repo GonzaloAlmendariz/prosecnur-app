@@ -92,7 +92,7 @@ test_that("paper model skips metadata rows and collapses long catalogs", {
   expect_false(any(c("start", "end") %in% nombres))
   expect_true(isTRUE(question$coded_list))
   expect_length(question$options, 0L)
-  expect_match(paste(model$warnings, collapse = " "), "campo codificado")
+  expect_match(paste(model$warnings, collapse = " "), "recuadro para anotar el código", fixed = TRUE)
 })
 
 test_that("complex relevant generates a warning and PDF renders", {

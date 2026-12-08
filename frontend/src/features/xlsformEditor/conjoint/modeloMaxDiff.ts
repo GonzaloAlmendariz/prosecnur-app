@@ -307,8 +307,8 @@ export function maxDiffInicial(prefijo: string, lista = "", codigos: readonly st
     porPantalla,
     pantallas,
     versiones: 3,
-    textoMas: "¿Cuál es el **más** importante?",
-    textoMenos: "¿Cuál es el **menos** importante?",
+    textoMas: "¿Cuál es el más importante?",
+    textoMenos: "¿Cuál es el menos importante?",
     diseno: armarDiseno(cods, porPantalla, pantallas, 3, 1),
   };
 }

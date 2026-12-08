@@ -503,7 +503,7 @@
   border-top: 1px solid var(--pulso-border);
 }
 
-/* Metas (ronda 2): "Cómo se arma la muestra" mide lo que trae y el alto que
+/* Metas (ronda 2): "Diseño de la muestra" mide lo que trae y el alto que
  * sobra lo toma la tarjeta de meta por distrito. W13 (16 nov 2026): sin
  * repartirlo entre las filas, que se estiraban; la tabla mide lo suyo, la
  * base va pegada a ella y el sobrante queda debajo, dentro de la tarjeta. */
@@ -525,7 +525,7 @@
   }
 }
 
-/* Metas (ronda 3): «Cómo se arma la muestra» deja de ser prosa con «;» y
+/* Metas (ronda 3): "Diseño de la muestra" (antes "Cómo se arma la muestra") deja de ser prosa con ";" y
  * paréntesis. Cada parámetro es una celda con su rótulo corto arriba y el
  * valor debajo; la aclaración de un término va en el tooltip (punteado). */
 .mon-mod-parametros {

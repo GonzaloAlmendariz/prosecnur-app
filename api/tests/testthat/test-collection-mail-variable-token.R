@@ -110,13 +110,13 @@ test_that("veredicto: dice la causa y el arreglo en cada dirección", {
   expect_true(.mc_variable_verdict("t", c("t", "id"))$ok)
   ninguna <- .mc_variable_verdict("t", character(0))
   expect_false(ninguna$ok)
-  expect_match(ninguna$mensaje, "no tiene la variable «t»", fixed = TRUE)
-  expect_match(ninguna$mensaje, "agrégale una variable con el nombre «t»", fixed = TRUE)
+  expect_match(ninguna$mensaje, "no tiene la variable \"t\"", fixed = TRUE)
+  expect_match(ninguna$mensaje, "agrégale una variable con el nombre \"t\"", fixed = TRUE)
   otra <- .mc_variable_verdict("t", "id")
   expect_false(otra$ok)
-  expect_match(otra$mensaje, "usa la variable «id», no «t»", fixed = TRUE)
-  expect_match(otra$mensaje, "Escribe «id» en Contactos", fixed = TRUE)
-  expect_match(.mc_variable_verdict("t", c("id", "ref"))$mensaje, "las variables «id» y «ref»", fixed = TRUE)
+  expect_match(otra$mensaje, "usa la variable \"id\", no \"t\"", fixed = TRUE)
+  expect_match(otra$mensaje, "Escribe \"id\" en Contactos", fixed = TRUE)
+  expect_match(.mc_variable_verdict("t", c("id", "ref"))$mensaje, "las variables \"id\" y \"ref\"", fixed = TRUE)
 })
 
 test_that("chequeo: la encuesta recibe (o no) la variable de la campaña, sin leer respuestas", {
@@ -136,7 +136,7 @@ test_that("chequeo: sin enlaces generados, la variable de la campaña es `t`", {
   no <- collection_mail_mailchimp_check(sid, "egresados", survey_id = "1")
   expect_identical(no$variable, "t")
   expect_false(no$coincide)
-  expect_match(no$mensaje, "usa la variable «id», no «t»", fixed = TRUE)
+  expect_match(no$mensaje, "usa la variable \"id\", no \"t\"", fixed = TRUE)
 })
 
 test_that("sincronizar: si la encuesta no recibe la variable, se niega antes de leer respuestas", {
@@ -146,7 +146,7 @@ test_that("sincronizar: si la encuesta no recibe la variable, se niega antes de 
   e <- tryCatch(collection_mail_mailchimp_sync(sid, "egresados", survey_id = "1", list_id = "", dry_run = TRUE),
                 error = function(e) e)
   expect_identical(e$code, "E_COLLECTION_MAIL_SYNC_VARIABLE")
-  expect_match(conditionMessage(e), "Escribe «id» en Contactos", fixed = TRUE)
+  expect_match(conditionMessage(e), "Escribe \"id\" en Contactos", fixed = TRUE)
   expect_false(read$responses)
 })
 

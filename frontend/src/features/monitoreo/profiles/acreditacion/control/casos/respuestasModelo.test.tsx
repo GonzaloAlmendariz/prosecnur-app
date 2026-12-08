@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MonitoreoInternalQueries, MonitoreoInternalQueryCase } from "../../../../../../api/client";
-import { conteoDeFaceta, embudoDeRespuestas, filtrarRespuestas, respuestasDe } from "./respuestasModelo";
+import { conteoDeFaceta, embudoDeRespuestas, filtrarRespuestas, respuestasDe, rotuloDeEncuesta } from "./respuestasModelo";
 import { Respuestas } from "./Respuestas";
 
 function caso(id: string, estado: string, advancement: string, fecha: string, channel = "Correo"): MonitoreoInternalQueryCase {
@@ -47,5 +47,13 @@ describe("embudo de respuestas", () => {
   });
   it('una que "cuenta" sin cruzar no es efectiva', () => {
     expect(embudoDeRespuestas([r("Sin llave", true)]).efectivas).toBe(0);
+  });
+});
+
+describe("el rótulo de la encuesta no usa punto medio", () => {
+  it("separa con coma lo que el motor une con punto medio", () => {
+    expect(rotuloDeEncuesta("SurveyMonkey · Estudiantes · Web")).toBe("SurveyMonkey, Estudiantes, Web");
+    expect(respuestasDe(CASOS)[0]?.encuesta).toBe("SurveyMonkey, Egresados");
+    expect(rotuloDeEncuesta(null)).toBe("");
   });
 });

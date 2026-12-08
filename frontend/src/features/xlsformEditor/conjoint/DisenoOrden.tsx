@@ -1,5 +1,5 @@
 // Diseño del orden al azar de las opciones en la pestaña Experimentos (checklist elección por pares C16, 2026-11-07):
-// qué preguntas de selección barajan sus opciones. Avisa las que tienen «No sabe» u «Otro», que también se moverían.
+// qué preguntas de selección barajan sus opciones. Avisa las que tienen "No sabe" u "Otro", que también se moverían.
 // A la derecha, un orden de muestra de la primera elegida.
 
 import { useMemo, useState } from "react";
@@ -12,7 +12,7 @@ import "./panelConjoint.css";
 
 export type PreguntaSeleccion = { nombre: string; etiqueta: string; opciones: { codigo: string; etiqueta: string }[] };
 
-/** Baraja con una semilla (para que «Otro sorteo» cambie el orden y el mismo sorteo dé el mismo orden). */
+/** Baraja con una semilla (para que "Otro ejemplo" cambie el orden y el mismo sorteo dé el mismo orden). */
 function barajar<T>(xs: readonly T[], semilla: number): T[] {
   const out = [...xs];
   let s = semilla || 1;
@@ -45,8 +45,8 @@ export function DisenoOrden({ prefijoSugerido, preguntas, existente, onInsertar 
           <h3 id="xfe-or-preguntas">Preguntas con las opciones en orden al azar</h3>
           <p className="xfe-conjoint__explica">
             Cada encuestado ve las opciones en otro orden; así ninguna gana por ir primero. El orden que le tocó se puede
-            reconstruir con su semilla, que queda en la base. El orden de las preguntas no se puede sortear sin
-            duplicarlas.
+            reconstruir con su semilla, que queda en la base. El orden de las preguntas no se puede cambiar al
+            azar sin duplicarlas.
           </p>
           {preguntas.length ? (
             <ul className="xfe-conjoint__preguntas-orden">
@@ -92,7 +92,7 @@ export function DisenoOrden({ prefijoSugerido, preguntas, existente, onInsertar 
             <p className="xfe-conjoint__vacio">Elige una pregunta para ver un orden.</p>
           )}
           <button type="button" onClick={() => setSemilla(semillaNueva())} disabled={!elegida}>
-            <Shuffle size={13} /> Otro sorteo
+            <Shuffle size={13} /> Otro ejemplo
           </button>
         </section>
         <div className="xfe-conjoint-lateral__aplicar">

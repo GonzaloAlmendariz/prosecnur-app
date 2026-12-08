@@ -1,6 +1,5 @@
 .pulso-main:has(.mon-page) {
   max-width: none;
-  padding: 8px;
 }
 
 .mon-page .pulso-page-frame-body {
@@ -35300,7 +35299,6 @@ button.mon-territorial-ump-audit-scrim {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0) 240px),
     var(--pulso-bg);
-  padding: 8px;
 }
 
 .mon-page .pulso-page-frame-body {

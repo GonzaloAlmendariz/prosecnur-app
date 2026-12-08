@@ -25,17 +25,17 @@
     "",
     .cmail_leeme_send(send, subject),
     if (!is.null(send$collector_label)) c(sprintf("Recopilador: %s.", send$collector_label), ""),
-    "Requisito: el formato «HTML personalizado» de las invitaciones por correo es de los planes Enterprise.",
+    "Requisito: el formato \"HTML personalizado\" de las invitaciones por correo es de los planes Enterprise.",
     "",
     if (!reminder) c(
       "1. En SurveyMonkey abre la encuesta > Recopilar respuestas > Invitación por correo electrónico (el recopilador).",
-      "2. En Mensaje, elige el formato «HTML personalizado».",
+      "2. En Mensaje, elige el formato \"HTML personalizado\".",
       sprintf("3. Abre %s con un editor de texto, copia todo su contenido y pégalo en el mensaje.", html_name),
       "4. Escribe el asunto tal como figura arriba."
     ) else c(
       "1. En el mismo recopilador de la invitación, abre Seguimiento > Enviar recordatorio.",
-      sprintf("2. En «Enviar a» elige «%s».", .CMAIL_SM_AUDIENCE_SEND_TO[[send$audience %||% "sin_respuesta"]] %||% "No response"),
-      sprintf("3. Elige el formato «HTML personalizado» y pega el contenido de %s.", html_name),
+      sprintf("2. En \"Enviar a\" elige \"%s\".", .CMAIL_SM_AUDIENCE_SEND_TO[[send$audience %||% "sin_respuesta"]] %||% "No response"),
+      sprintf("3. Elige el formato \"HTML personalizado\" y pega el contenido de %s.", html_name),
       "4. Escribe el asunto tal como figura arriba."
     ),
     "5. Envía una prueba a tu propio correo antes de enviar o programar.",

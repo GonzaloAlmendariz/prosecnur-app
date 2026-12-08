@@ -74,7 +74,7 @@ export function faltaParaElBorrador(remitente: Remitente, audiencia: string): st
 /** Texto del avance de un job: «Mailchimp: 1,500 de 45,078 · 3%». */
 export function textoDeAvance(progreso: { percent: number | null; message: string } | null, rotulo: string): string {
   if (!progreso) return `${rotulo}…`;
-  const pct = progreso.percent != null ? ` · ${Math.round(progreso.percent)}%` : "";
+  const pct = progreso.percent != null ? `, ${Math.round(progreso.percent)}%` : "";
   return `${progreso.message || rotulo}${pct}`;
 }
 
@@ -135,6 +135,16 @@ export function leerEleccionMailchimp(campana: string | null): EleccionMailchimp
 
 export function guardarEleccionMailchimp(campana: string | null, e: EleccionMailchimp): void {
   if (campana) escribir(CLAVE_CAMPANA(campana), e);
+}
+
+/**
+ * La audiencia es una sola para el estudio, pero cada campaña recuerda su elección (el editor crea el borrador con
+ * ella). Cambiarla reescribe la audiencia en todas las campañas dadas y conserva la etiqueta de público de cada una.
+ */
+export function guardarAudienciaEnCampanas(campanas: readonly string[], list_id: string): void {
+  for (const id of new Set(campanas)) {
+    if (id) guardarEleccionMailchimp(id, { list_id, tag: leerEleccionMailchimp(id)?.tag ?? "" });
+  }
 }
 
 /**

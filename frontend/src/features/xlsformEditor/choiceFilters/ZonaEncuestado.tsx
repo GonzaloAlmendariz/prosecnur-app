@@ -14,6 +14,7 @@ import { MatrizPorOpcion } from "./MatrizPorOpcion";
 import type { AnalisisFiltro, Respuestas } from "./modeloFiltros";
 import { atajosNumero, controlDe, cuentaPorRespuesta } from "./modeloZona";
 import type { PreguntaElegible } from "./SelectorPreguntaFiltro";
+import { preguntasHabilitadoras } from "./candidatasFiltro";
 import { SiResponde } from "./SiResponde";
 import { VeEstasOpciones } from "./VeEstasOpciones";
 
@@ -56,6 +57,10 @@ export function ZonaEncuestado({ a, choices, workbook, porNombre, candidatas, re
     }
     return m;
   }, [control, madre, a, choices, respuestas]);
+  const habilitadoras = useMemo(
+    () => (control === "opcion" ? preguntasHabilitadoras(candidatas, a.entradas, choices) : []),
+    [control, candidatas, a.entradas, choices],
+  );
   const comparacion = control === "numero" ? leerComparacion(a.expresion) : null;
   const numero = comparacion ? { pregunta: comparacion.pregunta, atajos: atajosNumero(a, choices, comparacion.columna) } : null;
 
@@ -79,7 +84,8 @@ export function ZonaEncuestado({ a, choices, workbook, porNombre, candidatas, re
   ) : (
     <>
       <SiResponde entradas={a.entradas} respuestas={respuestas} onRespuesta={responder} cuentas={cuentas} numero={numero} destello={destello} />
-      <VeEstasOpciones a={a} choices={choices} workbook={workbook} respuestas={respuestas} foco={foco} resaltadas={resaltadas} frase={frase} onWorkbook={onWorkbook} />
+      <VeEstasOpciones a={a} choices={choices} workbook={workbook} respuestas={respuestas} foco={foco} resaltadas={resaltadas} frase={frase} onWorkbook={onWorkbook}
+        habilitadoras={habilitadoras} />
     </>
   );
 

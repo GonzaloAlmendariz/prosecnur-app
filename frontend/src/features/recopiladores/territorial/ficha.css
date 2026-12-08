@@ -170,3 +170,52 @@
 /* En el panel de la ficha la pastilla va a lo ancho, bajo el selector, con la posición al centro. */
 .rec-terr-ficha-panel .rec-terr-ficha-paso { align-self: stretch; }
 .rec-terr-ficha-panel .rec-terr-ficha-paso > span:not(.rec-terr-paso-apagado) { flex: 1 1 auto; }
+
+/* Segunda pasada (08-12): en el panel de la ficha las cifras se leen como una
+   lista, una por renglón (cifra a la izquierda, qué cuenta a la derecha), en vez
+   de tres baldosas que parten su rótulo en tres líneas. La prueba sigue a las
+   acciones, separada por una línea, y no queda empujada al fondo ni cortada. */
+.rec-terr-ficha-panel .rec-terr-alcance-cifras {
+  display: grid;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+
+.rec-terr-ficha-panel .rec-terr-alcance-cifras > div {
+  align-items: baseline;
+  background: transparent;
+  border-bottom: 1px solid var(--pulso-border);
+  border-radius: 0;
+  box-shadow: none;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding: 7px 0;
+}
+
+.rec-terr-ficha-panel .rec-terr-alcance-cifras dd {
+  font-size: var(--pulso-type-title-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  margin: 0;
+  text-align: right;
+}
+
+.rec-terr-ficha-panel .rec-terr-alcance-cifras dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-terr-ficha-prueba {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--pulso-border);
+  margin-top: var(--pulso-space-2);
+  padding: var(--pulso-space-4) 0 0;
+}
+
+.rec-terr-ficha-panel {
+  overflow-y: auto;
+}

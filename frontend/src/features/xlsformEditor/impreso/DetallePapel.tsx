@@ -9,6 +9,7 @@ import { PaperSettingsBlock } from "../canvas/PaperSettingsBlock";
 import { EditarEnConstructor } from "../shell/EditarEnConstructor";
 import type { BuilderNode } from "../types";
 import { rotuloAjustesPapel, type FilaConPapel } from "./modeloImpreso";
+import { rotuloPregunta } from "./DetallesDocumento";
 import { TarjetaImpreso } from "./TarjetaImpreso";
 
 type Plano = (texto: string) => string;
@@ -18,11 +19,9 @@ function etiquetaCorta(fila: Pick<FilaConPapel, "label" | "name">, plano: Plano,
   return texto.length > largo ? `${texto.slice(0, largo - 1)}…` : texto;
 }
 
-/** «Etiqueta (código)»; si la etiqueta ya dice el código o no hay etiqueta, sólo una vez. */
+/** ""Etiqueta (código)"" siempre, para que todas las opciones se lean igual (hallazgo 23). */
 function rotuloOpcion(fila: Pick<FilaConPapel, "label" | "name">, plano: Plano): string {
-  const etiqueta = etiquetaCorta(fila, plano, 60);
-  if (etiqueta === fila.name || etiqueta.toLowerCase().includes(fila.name.toLowerCase())) return etiqueta;
-  return `${etiqueta} (${fila.name})`;
+  return rotuloPregunta(fila.name, plano(fila.label));
 }
 
 export type DetallePapelProps = {
@@ -45,7 +44,7 @@ function OtraPregunta({ sinPapel, onAbrir, plano }: Pick<DetallePapelProps, "sin
     <div className="pulso-xf-imp-papel-otra">
       <label htmlFor={id}>Ajustar otra pregunta</label>
       <select id={id} value="" onChange={(e) => { if (e.target.value) onAbrir(Number(e.target.value)); }}>
-        <option value="">Elige una pregunta…</option>
+        <option value="">Elige una pregunta</option>
         {sinPapel.map((f) => (
           <option key={f.rowIndex} value={f.rowIndex}>{rotuloOpcion(f, plano)}</option>
         ))}

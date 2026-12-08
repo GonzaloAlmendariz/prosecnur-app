@@ -142,7 +142,7 @@ export function DisenoMaxDiff({ prefijoSugerido, listas, existente, onInsertar }
             <p className="xfe-conjoint__vacio">Las pantallas aparecen cuando el diseño no tiene nada por corregir.</p>
           )}
           <button type="button" onClick={() => setVersion(Math.floor(Math.random() * Math.max(1, d.versiones)))} disabled={problemas.length > 0}>
-            <Shuffle size={13} /> Otro sorteo
+            <Shuffle size={13} /> Otro ejemplo
           </button>
         </section>
         <div className="xfe-conjoint-lateral__aplicar">

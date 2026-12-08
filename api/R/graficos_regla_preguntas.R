@@ -336,6 +336,9 @@
   temas_serie <- ev$temas   # S6: todas las que elige la regla, en su orden (lamina_divergentes_serie.R)
   rc <- .regla_preguntas_recortar(ev, ind, el, regla, decimales = .regla_preguntas_decimales(el, preset)); ev <- rc$ev
   texto_base <- ev$texto   # la frase de la regla antes del pie de orden: la lámina la reescribe si muestra menos (P11)
+  # P25: la escala del resumen dice por qué no cuentan las preguntas de escala que no se alinean con su leyenda. Va
+  # después de `texto_base`, así sobrevive cuando la lámina reescribe la frase de la regla (graficos_regla_escala_fuera.R).
+  ev$texto <- .tope_espacio_unir(ev$texto, .regla_escala_fuera_texto(ind$fuera_por_escala)) %||% ev$texto
   # La escala del resumen: `bajo_umbral` y `mayor_sin_info` fijan el orden de las filas (graficos_regla_orden_escala.R).
   criterio <- .regla_escala_orden_fijado(el, regla)
   if (!is.null(criterio)) ev <- .regla_escala_ordenar(ev, ind$indicadores, criterio)

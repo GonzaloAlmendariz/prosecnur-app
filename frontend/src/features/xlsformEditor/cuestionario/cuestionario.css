@@ -2,7 +2,7 @@
    página que ocupa todo el ancho restante (2026-12-01: antes tenía un tope de 900 px y dejaba el resto de la
    pantalla vacía a anchos grandes). Un solo dueño de scroll: el documento (`.pulso-xf-cue`). */
 
-/* `position: relative` para que nada posicionado dentro del documento (p. ej. el rótulo sólo para lector de
+/* `position: relative` para que nada posicionado dentro del documento (p. ej. el rótulo solo para lector de
    pantalla de la matriz) tome como referencia la pestaña y la desborde. */
 .pulso-xf-cue {
   position: relative;
@@ -702,3 +702,16 @@
   color: var(--pulso-text);
   font: inherit;
 }
+
+/* ── Condición de la sección, escala Likert y condición heredada en la ficha (2026-12-08) ─────────────── */
+
+/* La condición de la sección va bajo su título, a todo el ancho de la banda. */
+.pulso-xf-cue-banda { flex-wrap: wrap; row-gap: 2px; }
+.pulso-xf-cue-banda > .pulso-xf-cue-condicion.is-seccion { flex-basis: 100%; margin: 0; }
+
+/* Escala Likert en fila, con la sangría de las opciones y un ancho de lectura (no se estira a todo el documento). */
+.pulso-xf-cue-escala { max-width: 640px; margin: var(--pulso-space-2) 0 0 32px; }
+.pulso-xf-cue-escala .pulso-xf-cue-salto { max-width: 100%; margin-top: 2px; }
+
+.pulso-xf-cue-ficha .pulso-xf-ficha-heredada { margin: 0; }
+.pulso-xf-cue-ficha .pulso-xf-ficha-heredada + .pulso-xf-ficha-heredada { margin-top: 2px; }

@@ -167,6 +167,10 @@ function Puntos({ fila, modelo, posicion }: { fila: ResponsableDeDuracion; model
   return (
     <span
       className="mon-cdur-puntos"
+      // C1: los puntos son variantes de un mismo marco (7 x 7 px) y se declaran `equal`; la línea del P10 no es
+      // miembro. Sin puntos no hay grupo: un grupo visible sin miembros es una laguna para el gate.
+      data-qa-geometry-group={fila.minutos.length ? "calidad-duracion/puntos" : undefined}
+      data-qa-geometry-contract={fila.minutos.length ? "equal" : undefined}
       role="img"
       aria-label={fila.minutos.length
         ? `${fmt(fila.minutos.length)} efectivas entre ${formatoDecimal(fila.minutos[0], 1)} y ${formatoDecimal(fila.minutos[fila.minutos.length - 1], 1)} min`
@@ -178,6 +182,7 @@ function Puntos({ fila, modelo, posicion }: { fila: ResponsableDeDuracion; model
           key={i}
           className={fila.clasesDePunto[i] === "alerta" ? "is-alerta" : fila.clasesDePunto[i] === "cola" ? "is-cola" : undefined}
           style={{ "--x": posicion(valor), "--y": `${((i * 7) % 5) * 2.5 - 5}px` } as CSSProperties}
+          data-qa-geometry-member=""
         />
       ))}
     </span>

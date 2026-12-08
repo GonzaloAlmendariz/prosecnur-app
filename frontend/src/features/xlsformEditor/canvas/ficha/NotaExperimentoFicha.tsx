@@ -1,6 +1,6 @@
 // Ficha de una nota que arma un experimento (checklist elección por pares C9 y C11, 2026-11-07): la tabla de un par o
 // el escenario de una viñeta. La escribe el diseño del experimento: aquí se ve como la verá el encuestado, con un
-// sorteo de ejemplo, y se edita en la pestaña Experimentos. El texto con las referencias queda abajo, sólo de lectura.
+// sorteo de ejemplo, y se edita en la pestaña Experimentos. El texto con las referencias queda abajo, solo de lectura.
 
 import { useMemo, useState } from "react";
 import { Shuffle } from "../../../../vendor/lucide-react";

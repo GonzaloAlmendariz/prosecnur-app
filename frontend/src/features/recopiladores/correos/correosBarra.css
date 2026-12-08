@@ -104,11 +104,14 @@
 }
 
 .rec-barra-sep {
-  color: var(--pulso-text-faint);
+  align-self: center;
+  background: var(--pulso-border);
   flex: none;
+  height: 16px;
+  width: 1px;
 }
 
-/* El envío se lee como parte del nombre: «Encuesta · Recordatorio 1 ▾». */
+/* El envío se lee como parte del nombre: "Encuesta", "Recordatorio 1". */
 .rec-mail-barra--fina .rec-env-selector {
   align-items: center;
   font-size: var(--pulso-type-body-size);

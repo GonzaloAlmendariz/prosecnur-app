@@ -120,8 +120,8 @@ export function Supervision({
         <EstadoVacio
           tamano="normal"
           icono={<ClipboardCheck size={22} />}
-          titulo="Sin efectivas para sortear"
-          descripcion={modelo ? "El corte no trae efectivas de la plataforma: la muestra de supervisión sale de ellas." : "El corte es anterior a la supervisión por operador; actualiza para sortear."}
+          titulo="Sin efectivas para seleccionar"
+          descripcion={modelo ? "El corte no trae efectivas de la plataforma: la muestra de supervisión sale de ellas." : "El corte es anterior a la supervisión por operador; actualiza para seleccionar."}
         />
       </section>
     );
@@ -229,7 +229,7 @@ export function Supervision({
           <div className="mon-sup-lista-cabeza" aria-hidden="true">
             <span>Operador</span>
             {/* La base del sorteo son los únicos por código de cada enumerador (la ronda lo declara). */}
-            <span>{dirigida ? <>Por sospecha y <b>al azar</b></> : <>Únicos y <b>sorteados</b></>}</span>
+            <span>{dirigida ? <>Por sospecha y <b>al azar</b></> : <>Únicos y <b>seleccionados</b></>}</span>
           </div>
           <ul className="mon-sup-lista">
             {dirigida ? repartoVisible.map((fila) => (
@@ -250,11 +250,11 @@ export function Supervision({
                   <span className="mon-sup-nombre-texto" title={fila.enumerador}>{operador(fila.enumerador)}</span>
                   {fila.minimo ? <em className="mon-sup-minimo" title="El caso existe por el mínimo de uno por operador">mínimo</em> : null}
                 </span>
-                <i className="mon-sup-barras" title={`${n(fila.efectivas)} únicos por código; ${n(fila.casos)} ${fila.casos === 1 ? "caso sorteado" : "casos sorteados"}`}>
+                <i className="mon-sup-barras" title={`${n(fila.efectivas)} únicos por código; ${n(fila.casos)} ${fila.casos === 1 ? "caso seleccionado" : "casos seleccionados"}`}>
                   <i className="is-efectivas" style={{ width: `${(fila.efectivas / maximo) * 100}%` }} />
                   <i className="is-casos" style={{ width: `${(fila.casos / maximo) * 100}%` }} />
                 </i>
-                <span className="mon-sup-cifras is-num" aria-label={`${n(fila.efectivas)} únicos por código, ${n(fila.casos)} sorteados`}>{n(fila.efectivas)} y <b>{n(fila.casos)}</b></span>
+                <span className="mon-sup-cifras is-num" aria-label={`${n(fila.efectivas)} únicos por código, ${n(fila.casos)} seleccionados`}>{n(fila.efectivas)} y <b>{n(fila.casos)}</b></span>
               </li>
             ))}
           </ul>
@@ -273,9 +273,9 @@ export function Supervision({
           ) : null}
       </div>
 
-      <section className="mon-ctl-panel mon-sup-casos" aria-label="Casos sorteados" data-qa-geometry-capacity="owned">
+      <section className="mon-ctl-panel mon-sup-casos" aria-label="Casos seleccionados" data-qa-geometry-capacity="owned">
         <header className="mon-ctl-panel-cabecera">
-          <b>Casos sorteados</b>
+          <b>Casos seleccionados</b>
           <span title="Para volver a llamar">{actual != null ? `Ronda ${n(actual)}, ` : ""}{n(casosDeRonda.length)} {casosDeRonda.length === 1 ? "caso" : "casos"}</span>
         </header>
         {rondaActual ? <p className="mon-sup-motivos-linea mon-sup-casos-motivos">{lineaDeMotivos(rondaActual.porMotivo, rondaActual.seleccion)}</p> : null}

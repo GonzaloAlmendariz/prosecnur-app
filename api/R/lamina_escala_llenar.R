@@ -87,3 +87,17 @@
 .lam_escala_centrar <- function(fin) {
   max(0, (.lam_piso_leyenda() - .std_comp("llenar", "aire_leyenda") - fin) / 2)
 }
+
+#' Parte del alto sobrante que va entre temas en la lámina que llena su alto (ítem 14, Gonzalo, 2026-12-08)
+#'
+#' "Grosor común pero el bloque bien centrado, para que no haya espacio muerto entre el título y el gráfico, pero tampoco
+#' entre la base y el gráfico". Con el grosor fijo (el común de las gemelas de la batería), el alto que sobra se reparte
+#' por partes iguales entre los huecos: arriba del bloque, entre cada par de temas y abajo. A los temas les toca
+#' `(n - 1) / (n + 1)`; el resto lo centra `.lam_escala_centrar()`. Antes el aire entre temas tenía tope (1 in) y todo
+#' lo demás quedaba arriba y abajo.
+#' @param extra Alto sobrante (in). @param n Temas del bloque. @param llenando ¿La lámina llena su alto?
+#' @keywords internal
+.lam_escala_extra_parejo <- function(extra, n, llenando) {
+  if (!isTRUE(llenando) || n < 2L || !is.finite(extra) || extra <= 0) return(extra)
+  extra * (n - 1L) / (n + 1L)
+}

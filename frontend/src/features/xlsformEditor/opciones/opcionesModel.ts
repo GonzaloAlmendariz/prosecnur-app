@@ -1,5 +1,5 @@
 // Modelo de la pestaña «Listas de opciones» (2026-10-16): el catálogo deja de ser un panel lateral. Cada lista se
-// nombra por lo que contiene («Sí, No»), no sólo por su código (`lst_p0003`), y se agrupa por lo que pide atención:
+// nombra por lo que contiene («Sí, No»), no solo por su código (`lst_p0003`), y se agrupa por lo que pide atención:
 // las repetidas (se pueden unificar), las que usa el formulario y las que nadie usa.
 
 import type { BuilderNode, BuilderStructure, CatalogSummary } from "../types";

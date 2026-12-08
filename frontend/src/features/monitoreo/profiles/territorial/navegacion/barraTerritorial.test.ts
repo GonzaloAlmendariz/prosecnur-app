@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insigniasDelModo, lecturaDelAvance } from "./barraTerritorial";
+import { estadoDelModo, insigniasDelModo, lecturaDelAvance } from "./barraTerritorial";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 
 describe("insignia de Avance territorial", () => {
@@ -16,5 +16,18 @@ describe("insignia de Avance territorial", () => {
 
   it("sin meta no publica avance", () => {
     expect(insigniasDelModo(lecturaDelAvance(null), null)).toEqual({});
+  });
+});
+
+describe("píldora de estado territorial", () => {
+  const base = { actualizando: false, cargando: false, hayEstado: true, pendienteDeRecalcular: false, error: "" };
+
+  it("un corte desactualizado no se anuncia Al día: es el mismo estado que bloquea Salidas", () => {
+    expect(estadoDelModo({ ...base, generationStatus: "stale" })).toMatchObject({ clave: "preparando", porRecalcular: true });
+    expect(estadoDelModo({ ...base, generationStatus: "partial" })).toMatchObject({ clave: "fallo" });
+  });
+
+  it("con el corte completo, Al día", () => {
+    expect(estadoDelModo({ ...base, generationStatus: "complete" })).toEqual({ clave: "al-dia" });
   });
 });

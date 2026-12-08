@@ -357,7 +357,7 @@ export function ListaDeMisSecciones({ secciones, cargando, error, onElegir, onBo
   return (
     <section className="rec-bib-grupo" aria-label="Mis secciones">
       <span className="rec-bib-grupo-cabeza">
-        <h4 className="rec-bib-grupo-titulo">Mis secciones · de este estudio</h4>
+        <h4 className="rec-bib-grupo-titulo">Mis secciones de este estudio</h4>
         {onImportar && !importando ? (
           <button ref={botonImportar} type="button" className="rec-bib-importar" onClick={() => { setResumen(null); setImportando(true); }}>Importar de otro estudio…</button>
         ) : null}
@@ -380,7 +380,7 @@ export function ListaDeMisSecciones({ secciones, cargando, error, onElegir, onBo
           {secciones.map((s) => {
             const tipo = s.block.type === "__no_reconocido" ? null : s.block.type;
             const Icono = tipo ? ICONO_DE_BLOQUE[tipo] : null;
-            const detalle = [tipo ? ROTULO_DE_BLOQUE[tipo] : "", fechaCorta(s.created_at)].filter(Boolean).join(" · ");
+            const detalle = [tipo ? ROTULO_DE_BLOQUE[tipo] : "", fechaCorta(s.created_at)].filter(Boolean).join(", ");
             return (
               <span key={s.section_id} className="rec-bib-guardada" data-qa-geometry-member>
                 <button type="button" className="rec-bib-tipo" data-guardada={s.section_id} title={`Insertar una copia de "${s.name}"`} onClick={() => onElegir(s)}>

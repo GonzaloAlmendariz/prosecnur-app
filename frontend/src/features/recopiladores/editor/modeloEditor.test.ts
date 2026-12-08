@@ -139,11 +139,11 @@ describe("de dónde sale el dato", () => {
 
   it("los renglones y la grilla miran los bindings de cada campo", () => {
     const registro = TEMPLATE_FICHA_CAMPO.pages[0].blocks[3];
-    expect(loLlena(registro)).toBe("Facultad · Aula o lugar");
+    expect(loLlena(registro)).toBe("Facultad, Aula o lugar");
     expect(procedencia(registro).llenaLaUnidad).toBe(true);
     expect(siFalta(registro)).toBe("Queda la raya para llenar a mano");
     expect(loLlena(block({ type: "field_grid", fields: ["unit.teacher", "unit.program", "unit.venue", "unit.schedule"] })))
-      .toBe("Docente · Escuela o programa · Aula o lugar y 1 más");
+      .toBe("Docente, Escuela o programa, Aula o lugar y 1 más");
   });
 
   it("qué pasa si falta", () => {

@@ -167,6 +167,24 @@ function pick(row: MonitoreoRow | Record<string, unknown> | null | undefined, ke
   return "";
 }
 
+/**
+ * Como `pick`, pero sólo acepta cadenas. Los bloques de ruta traen `status` o `estado` que a veces son objetos
+ * (el estado del bloque con su detalle): convertidos a texto daban "[object Object]" como estado de cuota.
+ */
+function pickString(row: MonitoreoRow | Record<string, unknown> | null | undefined, keys: string[]) {
+  if (!row) return "";
+  for (const key of keys) {
+    const value = stringOnly(row[key]);
+    if (value.toLocaleUpperCase("es-PE") === "NA") continue;
+    if (value) return value;
+  }
+  return "";
+}
+
+function stringOnly(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function blockUmp(row: MonitoreoRow) {
   const titularUmp = normalizeUmp(pick(row, [
     "titular_ump",
@@ -426,8 +444,9 @@ function makeRow(params: {
   const hasReport = summary?.has_report ?? Boolean(summary && reportes > 0);
   const advanceValidas = safeInt(summary?.avance_validas ?? pick(anchor, ["avance_validas", "validas_avance", "validas"]));
   const advanceMeta = safeInt(summary?.avance_meta ?? pick(anchor, ["avance_meta", "target", "meta", "entrevistas"]));
-  const advanceLastActivity = text(summary?.avance_ultimo_ingreso ?? pick(anchor, ["avance_ultimo_ingreso", "ultimo_ingreso_avance", "last_record", "ultima_actividad"]));
-  const advanceQuotaStatus = text(summary?.avance_estado_cuota ?? pick(anchor, ["avance_estado_cuota", "estado_cuota_avance", "estado_cuota", "status", "estado"]));
+  // Un valor de texto del resumen manda aunque venga vacío (como antes con `??`); lo que no es texto cae al bloque.
+  const advanceLastActivity = typeof summary?.avance_ultimo_ingreso === "string" ? summary.avance_ultimo_ingreso.trim() : pickString(anchor, ["avance_ultimo_ingreso", "ultimo_ingreso_avance", "last_record", "ultima_actividad"]);
+  const advanceQuotaStatus = typeof summary?.avance_estado_cuota === "string" ? summary.avance_estado_cuota.trim() : pickString(anchor, ["avance_estado_cuota", "estado_cuota_avance", "estado_cuota", "status", "estado"]);
   const advanceStarted = Boolean(summary?.avance_iniciada) || advanceValidas > 0;
   const advanceComplete = Boolean(summary?.avance_completa) || (advanceMeta > 0 && advanceValidas >= advanceMeta) || normalizeKey(advanceQuotaStatus) === "completa";
   const hasObservation = params.records.some((record) => text(record.observaciones));

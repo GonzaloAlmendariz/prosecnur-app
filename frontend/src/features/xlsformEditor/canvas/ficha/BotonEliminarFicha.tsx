@@ -9,7 +9,7 @@ export function BotonEliminarFicha({ onEliminar, referencias = 0, texto, classNa
   onEliminar: () => void;
   /** Otras filas que citan la pieza con `${x}`. */
   referencias?: number;
-  /** Texto del botón en reposo. Sin él, sólo el ícono. */
+  /** Texto del botón en reposo. Sin él, solo el ícono. */
   texto?: string;
   className?: string;
 }) {

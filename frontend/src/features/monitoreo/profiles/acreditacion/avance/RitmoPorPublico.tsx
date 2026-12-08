@@ -29,7 +29,7 @@ function Proyeccion({ item }: { item: RitmoDePublico }) {
 export function RitmoPorPublico({ publicos, clase }: { publicos: readonly RitmoDePublico[]; clase?: (publico: string) => string }) {
   if (!publicos.length) return null;
   return (
-    <section className="acr-av-panel acr-rp" aria-label="Ritmo por público">
+    <section className="acr-av-panel acr-rp-panel" aria-label="Ritmo por público">
       <header className="acr-av-panel-cabecera">
         <h3>Ritmo por público <span className="acr-av-tenue">{`Últimos 14 días y días a la meta al ritmo de ${publicos[0] ? ventana(publicos[0]) : "la última semana"}`}</span></h3>
       </header>

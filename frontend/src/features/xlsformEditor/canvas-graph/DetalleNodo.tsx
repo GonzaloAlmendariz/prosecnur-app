@@ -3,9 +3,9 @@
 // =============================================================================
 // El clic en un nodo del Mapa de lógica lo selecciona y abre este panel dentro
 // del lienzo (arriba a la derecha, sin tapar el minimapa): sus datos, la
-// visibilidad heredada y sus reglas entrantes («Depende de») y salientes
-// («Condiciona a»). Un clic en una regla elige ese otro nodo, sin salir del
-// Mapa. La única salida al Constructor es «Editar en Constructor», al pie
+// visibilidad heredada y sus reglas entrantes ("Depende de") y salientes
+// ("Condiciona a"). Un clic en una regla elige ese otro nodo, sin salir del
+// Mapa. La única salida al Constructor es "Editar en Constructor", al pie
 // (ítem 50). Extraído de `LogicCanvas.tsx`, que no debe crecer.
 // =============================================================================
 
@@ -13,6 +13,7 @@ import { CircleDot, Folder, X } from "../../../vendor/lucide-react";
 import { stripMarkdown } from "../helpers/markdown";
 import { EditarEnConstructor } from "../shell/EditarEnConstructor";
 import type { GraphNode, LogicGraph } from "./buildGraph";
+import { relacionesDelNodo, type AristaDelLienzo } from "./relacionesNodo";
 import "./detalleNodo.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
@@ -49,6 +50,7 @@ export function nodeDisplayName(node: GraphNode): string {
 export function DetalleNodo({
   node,
   graph,
+  aristas,
   humanize,
   onElegir,
   onCerrar,
@@ -56,16 +58,19 @@ export function DetalleNodo({
 }: {
   node: GraphNode;
   graph: LogicGraph | null;
+  /** Aristas del lienzo con sus extremos resueltos: una sección plegada responde por sus preguntas, como su chip. */
+  aristas?: readonly AristaDelLienzo[];
   humanize: (expr: string) => string;
   /** Elige otro nodo del Mapa (una regla entrante/saliente o una sección madre). */
   onElegir: (id: string) => void;
   onCerrar: () => void;
-  /** «Editar en Constructor». Sin él (Mapa de solo lectura de Carga), no hay salida. */
+  /** "Editar en Constructor". Sin él (Mapa de solo lectura de Carga), no hay salida. */
   onEditar?: (rowIndex: number) => void;
 }) {
-  // "Alimentadores" (lo que condiciona a este nodo) y "consumidores" (a quién afecta).
-  const incoming = (graph?.edges ?? []).filter((e) => e.target === node.id);
-  const outgoing = (graph?.edges ?? []).filter((e) => e.source === node.id);
+  // Lo que condiciona a esta tarjeta y a qué condiciona, con los mismos extremos que cuenta su chip "N relaciones".
+  const relaciones = relacionesDelNodo(node.id, aristas ?? (graph?.edges ?? []).map((edge) => ({ edge })));
+  const incoming = relaciones.entran.flatMap((id) => graph?.byId.get(id) ?? []);
+  const outgoing = relaciones.salen.flatMap((id) => graph?.byId.get(id) ?? []);
   const tituloId = `xf-graph-detalle-${node.id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
   // Dos secciones anidadas con la MISMA condición (S4 dentro de S2 en el ACNUR) se leen una sola vez.
   const heredadas = node.inheritedRelevant.filter(
@@ -140,13 +145,11 @@ export function DetalleNodo({
 
       {incoming.length > 0 && (
         <div className="pulso-graph-detail-block">
-          <span className="pulso-graph-detail-block-label">Depende de</span>
+          <span className="pulso-graph-detail-block-label">Depende de ({incoming.length})</span>
           <ul className="pulso-graph-detail-list xfg-lista">
-            {incoming.map((e, i) => {
-              const src = graph?.byId.get(e.source);
-              if (!src) return null;
+            {incoming.map((src) => {
               return (
-                <li key={i}>
+                <li key={src.id}>
                   <button
                     type="button"
                     className="xfg-link"
@@ -164,13 +167,11 @@ export function DetalleNodo({
 
       {outgoing.length > 0 && (
         <div className="pulso-graph-detail-block">
-          <span className="pulso-graph-detail-block-label">Condiciona a</span>
+          <span className="pulso-graph-detail-block-label">Condiciona a ({outgoing.length})</span>
           <ul className="pulso-graph-detail-list xfg-lista">
-            {outgoing.map((e, i) => {
-              const tgt = graph?.byId.get(e.target);
-              if (!tgt) return null;
+            {outgoing.map((tgt) => {
               return (
-                <li key={i}>
+                <li key={tgt.id}>
                   <button
                     type="button"
                     className="xfg-link"
@@ -187,7 +188,7 @@ export function DetalleNodo({
       )}
 
       {incoming.length === 0 && outgoing.length === 0 && node.inheritedRelevant.length === 0 && !node.relevantExpression && (
-        <EstadoVacio icono={<CircleDot size={14} />} titulo="Sin reglas" descripcion="Aparece siempre y no condiciona a otras preguntas." />
+        <EstadoVacio icono={<CircleDot size={14} />} titulo="Sin reglas" descripcion={node.kind === "section" ? "Aparece siempre y sus preguntas no condicionan a otras." : "Aparece siempre y no condiciona a otras preguntas."} />
       )}
 
       {onEditar && <EditarEnConstructor onEditar={() => onEditar(node.rowIndex)} describedBy={tituloId} />}

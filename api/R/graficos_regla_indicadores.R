@@ -291,13 +291,14 @@
     .escala_arm_forma(esc$etiquetas, esc$no_sustantivo, a$n_negativas, a$incluir_neutro)
   }
   forma_mayoria <- if (!is.na(firma)) forma_de(info[[match(firma, firmas)]]) else NULL
-  aptas <- integer(0)
+  aptas <- integer(0); fuera_por_escala <- character(0)
   for (i in seq_along(refs)) {
     x <- info[[i]]
     if (!is.null(x$motivo)) { motivos[[length(motivos) + 1L]] <- x$motivo; next }
     if (!identical(x$firma, firma)) {
       motivo <- .escala_arm_motivo(forma_mayoria, forma_de(x))
-      if (!is.null(motivo)) { motivos[[length(motivos) + 1L]] <- motivo; next }
+      # P25: es pregunta de escala (cuenta en el panorama), pero no se alinea con la leyenda: la nota lo dice.
+      if (!is.null(motivo)) { motivos[[length(motivos) + 1L]] <- motivo; fuera_por_escala <- c(fuera_por_escala, motivo); next }
     }
     aptas <- c(aptas, i)
   }
@@ -325,7 +326,7 @@
   }
   list(indicadores = .regla_preguntas_rbind(filas), refs_por_tema = refs_tema,
        avisos = c(.regla_preguntas_avisos(motivos), med$avisos), universo = "preguntas de escala", grupos_unidad = "públicos",
-       firma_leyenda = firma, n_sin_inf = med$n_sin_inf %||% 0L,
+       firma_leyenda = firma, n_sin_inf = med$n_sin_inf %||% 0L, fuera_por_escala = fuera_por_escala,
        sin_inf_por_tema = stats::setNames(lapply(refs[aptas], function(r) med$sin_inf_por_ref[[r]] %||% character(0)), original[aptas]))
 }
 

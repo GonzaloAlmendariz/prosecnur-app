@@ -4,6 +4,7 @@ import {
   normalizeMonitoreoSheetsSyncResult,
   type MonitoreoConfig,
 } from "../../../api/monitoreo";
+import { apiMonitoreoRecalcular, type MonitoreoRecalcularResultado } from "../../../api/monitoreoRecalcular";
 import { toast } from "../../../components/toasterStore";
 import { esperarJobDeSync } from "./esperarJobDeSync";
 import type { PeticionDeActualizar, PeticionDeTraer } from "./menuDeActualizar";
@@ -143,8 +144,18 @@ export async function ejecutarActualizacion(
   try {
     if (peticion.tipo === "recalcular") {
       reportar({ percent: 50, phase: "Recalculando", message: "Recalculando el tablero..." });
+      // El backend limpia "Por recalcular" si solo cambió la configuración;
+      // un cambio de fuentes sigue pidiendo una lectura (ítem 23).
+      let resultado: MonitoreoRecalcularResultado | null = null;
+      try {
+        resultado = await apiMonitoreoRecalcular();
+      } catch (e) {
+        const fallo = { ok: false as const, mensaje: (e as Error).message };
+        cerrar(reciboDeRecalcular(fallo), fallo);
+        return;
+      }
       const recalculo = await releer();
-      cerrar(reciboDeRecalcular(recalculo), recalculo);
+      cerrar(reciboDeRecalcular(recalculo, resultado.motivo), recalculo);
       return;
     }
     const traido = await lanzar(peticion, { config, reportar, cancelado });

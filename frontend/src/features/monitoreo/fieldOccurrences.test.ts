@@ -172,6 +172,38 @@ describe("buildOccurrenceRouteUmpRows", () => {
     expect(rows[0].responsable).toBe("P132 · Ejemplo Prueba Persona Veintitres");
   });
 
+  it("ignores object status fields when reading the quota status and last activity of a route block", () => {
+    const objeto = { clave: "pendiente", detalle: "Bloque sin visitar" } as unknown as string;
+    const rows = buildOccurrenceRouteUmpRows({
+      occurrences: dashboard({
+        config: {
+          ...dashboard().config,
+          route_choices: [routeChoice({ estado_cuota: objeto, status: objeto, estado: "Cuota pendiente", last_record: objeto, ultima_actividad: "9 Junio" })],
+        },
+        by_ump: [],
+        records: [],
+      }),
+    });
+
+    expect(rows[0].advance_quota_status).toBe("Cuota pendiente");
+    expect(rows[0].advance_last_activity).toBe("9 Junio");
+    expect(rows[0].search_text).not.toContain("[object object]");
+  });
+
+  it("does not turn an object status into text when the block has no other quota status", () => {
+    const objeto = { clave: "completa" } as unknown as string;
+    const rows = buildOccurrenceRouteUmpRows({
+      occurrences: dashboard({
+        config: { ...dashboard().config, route_choices: [routeChoice({ status: objeto, estado: objeto })] },
+        by_ump: [],
+        records: [],
+      }),
+    });
+
+    expect(rows[0].advance_quota_status).toBe("");
+    expect(rows[0].advance_complete).toBe(false);
+  });
+
   it("rolls replacement route blocks into the titular UMP for occurrence coverage", () => {
     const titularBlock = routeChoice({
       route_key: "m0143",

@@ -191,7 +191,7 @@ const MODULE_PROFILES: ModuleWarmupProfile[] = [
   },
   {
     key: "editor-xlsform",
-    title: "Editor de formularios",
+    title: "Formularios",
     moduleTo: "/editor-xlsform",
     frontend: ["editor_xlsform"],
     backend: ["project", "editor_xlsform"],

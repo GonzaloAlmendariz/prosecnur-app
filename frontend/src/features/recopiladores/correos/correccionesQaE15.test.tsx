@@ -91,7 +91,7 @@ describe("e15 #3 · el subtítulo de la lista no muestra tipo ni id", () => {
     // El texto de serie de un par nuevo se ve en la lista, pero no nombra la imagen en la Revisión.
     const deSerie: MailTwoImagesBlock = { ...PAR, alt_left: "Describe la imagen de la izquierda", alt_right: "Describe la imagen de la derecha" };
     const conSerie = { ...PLANTILLA, blocks: [deSerie] };
-    expect(resumenDeFila(conSerie, deSerie)).toBe("Describe la imagen de la izquierda · Describe la imagen de la derecha");
+    expect(resumenDeFila(conSerie, deSerie)).toBe("Describe la imagen de la izquierda, Describe la imagen de la derecha");
     expect(descripcionDeImagen(conSerie, "der-1")).toBe("");
     expect(fraseDeNitidez({ code: "image_width", status: "warning", items: [{ id: "der-1", block_id: "par", width: 60 }] }, deSerie, conSerie))
       .toBe('La imagen de la derecha de "Dos imágenes" es chica: súbela de al menos 120 px de ancho.');

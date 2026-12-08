@@ -71,7 +71,7 @@ describe("pestaña Experimentos", () => {
     expect(html).toContain("4 viñetas, 2 atributos");
     expect(html).toContain("Escenario");
     expect(html).toContain("Aplicar cambios");
-    expect(html).toContain("Un escenario con atributos sorteados; se califica");
+    expect(html).toContain("Un escenario con atributos al azar; se califica");
   });
 
   test("una pregunta con versiones al azar se lista por su código y abre su diseño (C12)", () => {

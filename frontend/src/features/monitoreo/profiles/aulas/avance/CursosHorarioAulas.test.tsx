@@ -55,7 +55,7 @@ describe("CursosHorarioAulas", () => {
     expect(html).toContain("Pocos elegibles para juzgar");
     expect(html).toContain("Por debajo de lo previsto");
     expect(html).toContain("Titulares");
-    expect(html).toContain("174 del sorteo");
+    expect(html).toContain("174 de la selección");
     expect(html).toContain("Reservas usadas de 1,173");
     expect(html).toContain("Extras usados de 45");
     expect(html).toContain("Cobertura de lo esperado");

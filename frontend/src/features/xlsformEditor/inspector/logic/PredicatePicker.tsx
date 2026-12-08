@@ -89,10 +89,8 @@ export function PredicatePicker({
             vive en el popover: compartir el ancho entre etiqueta y pista
             dejaba a las dos truncadas —"no incl…" sobre "La opci…"— en los
             53 px que le tocan a la columna. */}
+        {/* Sin el símbolo ("= es"): el criterio se nombra con palabras (2026-12-08); el símbolo queda en la lista. */}
         <span className="pulso-logic-predicate-current">
-          <span className="pulso-logic-predicate-mark" aria-hidden="true">
-            {currentMeta.mark}
-          </span>
           <span className="pulso-logic-predicate-copy">
             <strong>{current.label}</strong>
           </span>

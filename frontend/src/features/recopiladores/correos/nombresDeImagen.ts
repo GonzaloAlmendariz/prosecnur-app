@@ -131,7 +131,7 @@ export function resumenDeFila(template: Plantilla, block: MailBlock): string {
   const lado = (alt: string, id: string) => (altPendiente(alt) ? descripcionDeImagen(template, id) : alt.trim());
   if (block.type === "image") return block.decorative ? "" : lado(block.alt, block.image_ref);
   if (block.type === "two_images") {
-    return [lado(block.alt_left, block.left), lado(block.alt_right, block.right)].filter(Boolean).join(" · ");
+    return [lado(block.alt_left, block.left), lado(block.alt_right, block.right)].filter(Boolean).join(", ");
   }
   return resumenDeBloque(block);
 }

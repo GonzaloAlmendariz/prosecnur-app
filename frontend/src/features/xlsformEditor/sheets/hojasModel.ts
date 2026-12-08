@@ -63,15 +63,15 @@ export const COLUMN_HELP: Record<string, { label: string; detail: string; badge?
     detail: "Marca si la respuesta es necesaria cuando la pregunta está visible.",
   },
   relevant: {
-    label: "Lógica",
+    label: "Condición",
     detail: "Regla que decide cuándo aparece la pieza.",
   },
   constraint: {
-    label: "Validación",
+    label: "Restricción",
     detail: "Regla que controla si una respuesta es aceptable.",
   },
   constraint_message: {
-    label: "Mensaje de validación",
+    label: "Mensaje de restricción",
     detail: "Texto humano que aparece cuando la respuesta no cumple la regla.",
   },
   calculation: {
@@ -83,9 +83,41 @@ export const COLUMN_HELP: Record<string, { label: string; detail: string; badge?
     detail: "Reduce las opciones de un catálogo según una respuesta previa.",
   },
   appearance: {
-    label: "Presentación",
+    label: "Apariencia",
     detail: "Ajuste visual del formulario digital, como minimal, search o field-list.",
   },
+  required_message: {
+    label: "Mensaje de obligatoria",
+    detail: "Texto que aparece cuando falta una respuesta obligatoria.",
+  },
+  default: {
+    label: "Valor inicial",
+    detail: "Respuesta que la pregunta trae marcada al abrirse.",
+  },
+  parameters: {
+    label: "Parámetros",
+    detail: "Ajustes propios del tipo de pregunta, como el paso de un rango o la calidad de una foto.",
+  },
+  repeat_count: {
+    label: "Vueltas",
+    detail: "Cuántas veces se repite la sección; puede ser un número o una respuesta previa.",
+  },
+  pulso_oculto: {
+    label: "Campo oculto",
+    detail: "La pregunta no se muestra al encuestado; su valor se llena desde la plataforma o un cálculo.",
+  },
+  pulso_orden: { label: "Orden: método", detail: "Cómo se ordenan las opciones en la tabla de orden." },
+  pulso_orden_max: { label: "Orden: máximo de puestos", detail: "Cuántos puestos se pueden asignar como máximo." },
+  pulso_orden_otro: { label: "Orden: otro", detail: "Opción que abre un texto para especificar otra respuesta." },
+  pulso_orden_otro_texto: { label: "Orden: texto de otro", detail: "Rótulo del campo para especificar otra respuesta." },
+  pulso_orden_sola: { label: "Orden: opción exclusiva", detail: "Opción que, si se elige, no admite otras." },
+  pulso_orden_texto: { label: "Orden: enunciado", detail: "Texto que encabeza la tabla de orden." },
+  pulso_orden_trato: { label: "Orden: trato", detail: "Forma de dirigirse al encuestado en el enunciado." },
+  pulso_orden_msg_max: { label: "Orden: mensaje de máximo", detail: "Aviso cuando se asignan más puestos de los permitidos." },
+  pulso_orden_msg_sola: { label: "Orden: mensaje de exclusiva", detail: "Aviso cuando la opción exclusiva se combina con otras." },
+  pulso_orden_msg_repetido: { label: "Orden: mensaje de repetido", detail: "Aviso cuando dos opciones reciben el mismo puesto." },
+  pulso_orden_pie: { label: "Orden: nota al pie", detail: "Texto bajo la tabla de orden." },
+  pulso_orden_ayuda_papel: { label: "Orden: ayuda en papel", detail: "Instrucción que solo aparece en la versión impresa." },
   list_name: {
     label: "Catálogo",
     detail: "Lista reutilizable a la que pertenece una opción.",

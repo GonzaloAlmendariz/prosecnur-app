@@ -143,9 +143,9 @@ export function PorPublicoVista({
             versión anterior pintaba el universo entero y el 98 % «sin respuesta» dejaba
             los estados útiles en una astilla (E5, 30/10); lo que falta por responder ya
             lo dicen las columnas de la tabla. */}
-        <section className="acr-av-panel acr-pub-estados" aria-label="Cómo respondió cada público">
+        <section className="acr-av-panel acr-pub-estados" aria-label="Estados de respuesta por público">
           <header className="acr-av-panel-cabecera">
-            <h3>Cómo respondió cada público <span className="acr-av-tenue">De los que respondieron</span></h3>
+            <h3>Estados de respuesta por público <span className="acr-av-tenue">De los que respondieron</span></h3>
           </header>
           <ul className="acr-pub-estados-lista" data-qa-geometry-group="acreditacion-publicos-estados" data-qa-geometry-contract="equal" data-qa-geometry-capacity="owned">
             {filas.map((tarjeta) => {

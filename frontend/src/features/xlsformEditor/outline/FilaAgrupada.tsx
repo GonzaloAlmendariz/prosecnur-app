@@ -1,5 +1,5 @@
 // Cabeceras de un experimento de elección por pares en la Estructura (checklist elección por pares C5 y C7,
-// 2026-11-07). Sólo existen en la Estructura, no en el XLSForm:
+// 2026-11-07). Solo existen en la Estructura, no en el XLSForm:
 //   - «Experimento de elección por pares»: junta la introducción y los pares; va abierta de entrada;
 //   - «Sorteo del par N»: los cálculos que sortean los dos perfiles de un par; va plegada de entrada.
 // Clic pliega o despliega; «Diseño» abre el panel del experimento con el diseño leído del formulario.

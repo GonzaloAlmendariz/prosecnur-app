@@ -177,7 +177,7 @@ test_that("N1: una punta de no respuesta es Sin información por su rótulo; una
   # Los rótulos de no respuesta también se reconocen contiguos a la escala.
   expect_identical(f(c("a", "b", "c", "d", "e", "Prefiero no decir"), as.character(1:6)), c(rep(FALSE, 5), TRUE))
   # Ruta real 1-7 + 9: la lámina y la regla ven Sin información; el acuerdo no suma el 9.
-  src <- .dns_fuentes(c(as.character(1:7), "9"), c(paste("Nivel", 1:7), "Prefiero no responder"),
+  src <- .dns_fuentes(c(as.character(1:7), "9"), c(paste("Acuerdo", 1:7), "Prefiero no responder"),
                       list(a = c(2, 2, 2, 4, 4, 3, 3, 20)))
   e <- .dns_espec(src)
   expect_identical(e$categorias$lado[8], "sin_inf")

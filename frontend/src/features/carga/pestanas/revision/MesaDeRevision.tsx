@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { ArrowRightLeft, Inbox, ListChecks } from "../../../../vendor/lucide-react";
+import { AlertTriangle, ArrowRightLeft, Inbox, ListChecks } from "../../../../vendor/lucide-react";
+import type { ColumnaADeclarar } from "../../../../api/baseVariables";
 import type { CargaReviewPayload, CargaReviewSummaryPayload, ChoiceCodeMapReview } from "../../../../api/client";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { MesaDePestana } from "../../../../components/procesamiento/MesaDePestana";
@@ -17,13 +18,13 @@ import { CabeceraDeMesaDeCarga } from "./CabeceraDeMesaDeCarga";
 import { CodigosPorConfirmar } from "./CodigosPorConfirmar";
 import { ColumnasFueraDelFormulario } from "./ColumnasFueraDelFormulario";
 import {
+  avisoDeColumnasSinDeclarar,
   cifrasDeRevision,
   codigosPendientes,
   comprobacionInicial,
   comprobacionesDeRevision,
   estadoDeRevision,
   filtroInicial,
-  marcadasIniciales,
   pideDecision,
   type ClaveDeComprobacion,
   type FiltroDeColumnas,
@@ -56,8 +57,11 @@ export type MesaDeRevisionProps = {
   onLecturaUniverso: (base: string, leida: boolean) => void;
   onUniversoAplicado: () => void;
   onRevisarMapeo: (mapeo: ChoiceCodeMapReview) => void;
-  /** Guarda la decisión sobre las columnas fuera del formulario (el mismo POST que el diálogo de variables extra). */
-  onGuardarColumnas: (incluidas: string[]) => Promise<unknown>;
+  /**
+   * Incorpora columnas fuera del formulario a la base revisada: el mismo
+   * `POST /api/carga/base-variables/declarar` que Carga › Variables.
+   */
+  onIncorporarColumnas: (columnas: ColumnaADeclarar[]) => Promise<unknown>;
 };
 
 type EstadoDeColumnas = { firma: string; marcadas: string[]; filtro: FiltroDeColumnas };
@@ -75,7 +79,7 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
   const {
     revision, leyendo, ocupado, tieneFormulario, tieneRespuestas, mapeoPendiente, filas, varias,
     basesPrimarias, etiquetasDeBases, baseElegida, onCambiarBase, resumenDeBases, puedeContinuar, conDeclaraciones,
-    onLecturaUniverso, onUniversoAplicado, onRevisarMapeo, onGuardarColumnas,
+    onLecturaUniverso, onUniversoAplicado, onRevisarMapeo, onIncorporarColumnas,
   } = props;
   const idDetalle = useId();
   const conInsumos = varias ? basesPrimarias.length > 0 && tieneFormulario && tieneRespuestas : tieneFormulario && tieneRespuestas;
@@ -96,13 +100,13 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
   const comprobacion = comprobaciones.find((c) => c.clave === elegida) ?? null;
 
   // La selección de columnas vive mientras la revisión no cambie; otra lectura
-  // (otra base, o la decisión recién guardada) vuelve a la que dice el motor.
-  const extras = revision?.reconciliation.extra ?? [];
-  const firma = `${revision?.base_nombre ?? ""}|${extras.map((e) => `${e.name}:${e.decision}`).join(",")}`;
+  // (otra base, o las columnas recién incorporadas) empieza sin marcar, como Variables.
+  const extras = revision?.propias?.extra ?? [];
+  const firma = `${revision?.base_nombre ?? ""}|${extras.map((e) => `${e.name}:${e.declarada ? 1 : 0}`).join(",")}`;
   const [columnas, setColumnas] = useState<EstadoDeColumnas | null>(null);
   const vigente: EstadoDeColumnas = columnas && columnas.firma === firma
     ? columnas
-    : { firma, marcadas: marcadasIniciales(extras), filtro: filtroInicial(extras) };
+    : { firma, marcadas: [], filtro: filtroInicial(extras) };
   const [guardado, setGuardado] = useState<{ guardando: boolean; error: string }>({ guardando: false, error: "" });
 
   function marcar(nombre: string, entra: boolean) {
@@ -110,13 +114,14 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
     setColumnas({ ...vigente, marcadas: entra ? [...resto, nombre] : resto });
   }
 
-  async function guardar(incluidas: string[]) {
+  async function incorporar(aDeclarar: ColumnaADeclarar[]) {
+    if (aDeclarar.length === 0) return;
     setGuardado({ guardando: true, error: "" });
     try {
-      await onGuardarColumnas(incluidas);
+      await onIncorporarColumnas(aDeclarar);
       setGuardado({ guardando: false, error: "" });
     } catch (e) {
-      setGuardado({ guardando: false, error: (e as Error).message || "No se pudo guardar la decisión." });
+      setGuardado({ guardando: false, error: (e as Error).message || "No se pudieron incorporar las columnas." });
     }
   }
 
@@ -127,6 +132,8 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
   const centroEsConforme = conforme !== null && centroConforme(elegida, revision);
   // El paso siguiente va en el estado conforme cuando se ve; si no, en la cabecera.
   const irEnLaCabecera = puedeContinuar && !(centroEsConforme && conforme?.tipo === "conforme");
+  // Seguir no exige declarar cada columna (decisión de Gonzalo, 08-12): junto al paso se dice cuáles quedan fuera.
+  const avisoSinDeclarar = irEnLaCabecera && !leyendo ? avisoDeColumnasSinDeclarar(revision?.propias) : null;
   const cifras: CifraDePestana[] = [];
   if (conInsumos && !leyendo && revision) {
     cifras.push({
@@ -164,6 +171,12 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
           {varias ? (
             <SelectorDeBaseCarga bases={basesPrimarias} etiquetas={etiquetasDeBases} elegida={baseElegida} onCambiar={onCambiarBase} deshabilitado={ocupado} />
           ) : null}
+          {avisoSinDeclarar ? (
+            <p className="pulso-revision-aviso-sin-declarar" role="note" data-aviso-sin-declarar="">
+              <AlertTriangle size={14} aria-hidden="true" />
+              <span>{avisoSinDeclarar}</span>
+            </p>
+          ) : null}
           {irEnLaCabecera ? (
             <PulsoButtonEnlace variant="primary" size="md" nav href="/validacion">Ir a Validación</PulsoButtonEnlace>
           ) : null}
@@ -174,7 +187,7 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
 
   const mapeoRevisable = Boolean(revision?.choice_mapping.pending && revision.choice_mapping.maps.length > 0);
   // La columna Decisión existe solo si hay algo que decidir: las columnas fuera del formulario o los códigos.
-  const decideColumnas = elegida === "extra" && (revision?.reconciliation.n_extra ?? 0) > 0 && conInsumos && !leyendo;
+  const decideColumnas = elegida === "extra" && (revision?.propias?.n_extra ?? 0) > 0 && conInsumos && !leyendo;
   const decideCodigos = elegida === "codigos" && revision !== null && codigosPendientes({ revision, mapeoPendiente });
   // El marco no cambia al elegir otra comprobación: mientras la base tenga algo por decidir, la columna sigue.
   const conDecision = decideColumnas || decideCodigos || comprobaciones.some(pideDecision);
@@ -190,7 +203,7 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
         <PanelDeMesa
           zona="detalle"
           titulo={tituloCentro}
-          conteo={elegida === "extra" && revision ? revision.reconciliation.n_extra : undefined}
+          conteo={elegida === "extra" && revision?.propias ? revision.propias.n_extra : undefined}
           ocupado={leyendo && Boolean(revision)}
           etiquetaCuerpo={`Detalle: ${tituloCentro}`}
         >
@@ -223,6 +236,12 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
               /></div>
             ) : elegida === null ? (
               <div className="pulso-revision-pleno"><EstadoVacio tamano="normal" icono={<ListChecks size={18} />} titulo="Nada por decidir en esta base" /></div>
+            ) : elegida === "extra" && !revision.propias ? (
+              <div className="pulso-revision-pleno"><ErrorBlock
+                label="No se pudieron leer las columnas fuera del formulario"
+                causa="El servidor no pudo leer la base con su formulario, como en Variables."
+                queda="Las columnas incorporadas no cambiaron."
+              /></div>
             ) : elegida === "extra" ? (
               <ColumnasFueraDelFormulario
                 extras={extras}
@@ -263,10 +282,12 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
           <DecisionDeColumnas
             extras={extras}
             marcadas={vigente.marcadas}
+            base={revision?.base_nombre ?? null}
+            puedeDeclarar={Boolean(revision?.propias?.puede_declarar)}
             guardando={guardado.guardando}
             error={guardado.error}
             ocupado={ocupado}
-            onGuardar={(incluidas) => void guardar(incluidas)}
+            onIncorporar={(aDeclarar) => void incorporar(aDeclarar)}
           />
         ) : decideCodigos && revision ? (
           <PanelDeMesa

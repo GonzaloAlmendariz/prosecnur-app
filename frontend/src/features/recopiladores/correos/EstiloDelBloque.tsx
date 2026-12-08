@@ -92,7 +92,7 @@ export function EstiloDelBloque({ block, theme, deLaMarca = [], onEditar }: Prop
                 type="button"
                 role="radio"
                 aria-checked={on}
-                title={`${c.rotulo} · ${c.hex}`}
+                title={`${c.rotulo} (${c.hex})`}
                 className={`rec-caja-muestra${on ? " is-on" : ""}`}
                 onClick={() => cambiar({ bg: c.valor })}
               >

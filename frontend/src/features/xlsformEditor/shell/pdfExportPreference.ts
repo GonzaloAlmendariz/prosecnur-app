@@ -10,7 +10,7 @@
 
 import type { MatrixCandidate } from "../parsing/detectMatrixCandidates";
 import { scopeKey } from "../state/persistence";
-// Mismo criterio que Impreso: sólo listas cortas se sugieren como matriz.
+// Mismo criterio que Impreso: solo listas cortas se sugieren como matriz.
 import { candidatasSugeribles } from "../impreso/modeloImpreso";
 
 /**
@@ -22,7 +22,7 @@ import { candidatasSugeribles } from "../impreso/modeloImpreso";
  *
  * "auto" existía en el motor desde el reparto equilibrado pero no aquí, así que
  * no había forma de elegirlo sin teclear la opción a mano: una capacidad del
- * motor no está terminada mientras sólo se alcance por fuera del editor.
+ * motor no está terminada mientras solo se alcance por fuera del editor.
  */
 export type PdfColumns = 1 | 2 | "auto";
 export type PdfLogicLanguage = "saltos" | "condiciones";
@@ -164,6 +164,8 @@ export type PdfDialogState = {
   period: string;
   /** Bloque de control de la portada: encuestador, fecha y supervisor con línea para escribir. */
   controlBlock: boolean;
+  /** Escalas Likert (acuerdo, satisfacción, frecuencia) en una fila: categoría arriba y código debajo. */
+  likertHorizontal: boolean;
   /** Elecciones por matriz, indexadas por `matrixSignature`. */
   matrices: Record<string, PdfMatrixChoice>;
 };
@@ -179,6 +181,7 @@ export const DEFAULT_PDF_DIALOG_STATE: PdfDialogState = {
   institution: "",
   period: "",
   controlBlock: false,
+  likertHorizontal: true,
   matrices: {},
 };
 
@@ -207,7 +210,7 @@ export function matrixChoiceFor(
 }
 
 /** `options.matrix_groups` desde las elecciones por firma; las firmas que ya no
- *  corresponden a un candidato se ignoran. Sólo cuentan las candidatas que
+ *  corresponden a un candidato se ignoran. Solo cuentan las candidatas que
  *  Impreso sugiere (listas de 7 opciones o menos), venga de donde venga la
  *  exportación. */
 export function buildMatrixGroupsFromChoices(
@@ -236,7 +239,7 @@ export function parseMaxOptionsPerQuestion(value: unknown): number | null {
   return n;
 }
 
-/** Opciones de export-pdf/export-word. Las tres opciones nuevas del motor sólo
+/** Opciones de export-pdf/export-word. Las tres opciones nuevas del motor solo
  *  viajan cuando difieren de su default; una variable de consentimiento que ya
  *  no está entre las candidatas no se envía. */
 export function buildPaperExportOptions(
@@ -254,6 +257,7 @@ export function buildPaperExportOptions(
   no_default_intro?: boolean;
   show_header_title?: boolean;
   title?: string;
+  likert_horizontal?: boolean;
 } {
   const consent = state.consentVar.trim();
   const maxOptions = parseMaxOptionsPerQuestion(state.maxOptionsPerQuestion);
@@ -273,6 +277,7 @@ export function buildPaperExportOptions(
     ...(state.institution.trim() ? { institution: state.institution.trim() } : {}),
     ...(state.period.trim() ? { period: state.period.trim() } : {}),
     ...(state.controlBlock ? { control_block: true } : {}),
+    ...(state.likertHorizontal ? {} : { likert_horizontal: false }),
   };
 }
 
@@ -340,6 +345,7 @@ export function parsePdfDialogState(raw: string | null | undefined): PdfDialogSt
     institution: str(data.institution) ?? d.institution,
     period: str(data.period) ?? d.period,
     controlBlock: bool(data.controlBlock, d.controlBlock),
+    likertHorizontal: bool(data.likertHorizontal, d.likertHorizontal),
     matrices,
   };
 }

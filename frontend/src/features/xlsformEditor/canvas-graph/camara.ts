@@ -34,3 +34,31 @@ export function accionRueda(e: Pick<WheelEvent, "ctrlKey" | "metaKey" | "deltaMo
   const paso = Math.max(-PASO_MAXIMO_RUEDA, Math.min(PASO_MAXIMO_RUEDA, -pixeles * (conTecla ? 0.005 : 0.0015)));
   return { tipo: "zoom", factor: 1 + paso };
 }
+
+/** Zoom con el que una tarjeta se sigue leyendo. Al abrir, el mapa no baja de aquí (hallazgo 5, 2026-12-08: el
+ *  100 % mostraba dos tarjetas y media; "Ajustar" bajaba al 20 %, ilegible). */
+export const ZOOM_LEGIBLE = 0.6;
+
+export type CajaMapa = { x: number; y: number; ancho: number; alto: number };
+
+/** Por debajo de este zoom el texto de las tarjetas no se lee sin acercar: al abrir, el mapa se muestra entero solo si
+ *  cabe así; si no, se abre a tamaño de lectura y se recorre hacia la derecha (revisión visual, 2026-12-08). */
+export const ZOOM_LECTURA = 0.85;
+
+/**
+ * Cámara al abrir el Mapa: el mapa entero si entra sin bajar de `ZOOM_LECTURA` (y sin pasar del 100 %); si no, el
+ * mayor zoom hasta el 100 % con el que entra de alto (nunca bajo `ZOOM_LEGIBLE`), con el comienzo del mapa a la
+ * izquierda. En horizontal, centrado si entra; en vertical, arriba, bajo la barra flotante Mapa/Lista
+ * (`margenSuperior`): una fila de tarjetas a media altura dejaba vacía la mitad de arriba.
+ */
+export function encuadreInicial(caja: CajaMapa, vista: { ancho: number; alto: number }, margen = 32, margenSuperior = 72): Camara {
+  if (caja.ancho <= 0 || caja.alto <= 0 || vista.ancho <= 0 || vista.alto <= 0) return { zoom: 1, pan: { x: 0, y: 0 } };
+  const libreX = vista.ancho - 2 * margen;
+  const libreY = vista.alto - margen - margenSuperior;
+  const entero = Math.min(libreX / caja.ancho, libreY / caja.alto);
+  const zoom = entero >= ZOOM_LECTURA ? Math.min(1, entero) : Math.max(ZOOM_LEGIBLE, Math.min(1, libreY / caja.alto));
+  const anchoZ = caja.ancho * zoom;
+  const x = anchoZ <= libreX ? margen + (libreX - anchoZ) / 2 - caja.x * zoom : margen - caja.x * zoom;
+  const y = margenSuperior - caja.y * zoom;
+  return { zoom, pan: { x, y } };
+}

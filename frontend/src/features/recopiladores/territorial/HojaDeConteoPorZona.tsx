@@ -15,7 +15,7 @@ import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { Printer, Table2 } from "../../../vendor/lucide-react";
+import { Printer } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { MaquetaDeConteo } from "./MaquetaDeConteo";
 import { encuestadoresPorUnidad, nombreDeUnidad } from "./modeloCuotas";
@@ -81,7 +81,7 @@ export function HojaDeConteoPorZona({ campaignId, unidades, asignacion }: Props)
       </figure>
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-conteo-titulo" data-qa-geometry-group="material-campo/territorial/conteo/controles" data-qa-geometry-contract="intrinsic">
         <div>
-          <h2 id="rec-terr-conteo-titulo"><Table2 size={18} aria-hidden /> Hoja de conteo por zona</h2>
+          <h2 id="rec-terr-conteo-titulo">Impresión de la hoja</h2>
           <p className="rec-terr-nota">Cada celda es exigible: la zona se cierra solo cuando todas llegan a su cuota.</p>
         </div>
         <div className="rec-terr-campo">

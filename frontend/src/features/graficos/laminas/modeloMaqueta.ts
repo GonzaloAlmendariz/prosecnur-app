@@ -1,6 +1,7 @@
 // Qué dice la maqueta de cada ranura: el tipo de gráfico, la pregunta que muestra y, si cruza más de una, las bases
 // (actores). La geometría es la de la composición del tipo de lámina, la misma que dibuja el motor.
 
+import { nombreVisibleDeFuente } from "../baseDeReferencia";
 import type { GraficadorRef, Slide, VarInfo } from "../../../api/client";
 import { composicionDe, LAMINA_PULGADAS, numeroDeRanura } from "../iconos/composicion";
 import { cleanInferredVariableTitle } from "../slideAutoTitle";
@@ -204,7 +205,9 @@ function refsDe(v: unknown): string[] {
 }
 
 /** «estudiantes» → «Estudiantes»; «personal_admin» → «Personal admin». */
+/** El nombre visible de una base: el de Carga, nunca el identificador `default` (P38: "Default, todas las de escala"). */
 export function nombreBase(source: string): string {
+  if (source.trim().toLowerCase() === "default") return nombreVisibleDeFuente(source);
   const t = source.replace(/[_-]+/g, " ").trim();
   return t ? t[0].toLocaleUpperCase("es") + t.slice(1) : source;
 }

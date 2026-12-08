@@ -166,7 +166,7 @@ export function fechaCorta(iso: string | undefined): string {
 /** «Invitación · 02/09», o sólo el rótulo si no tiene fecha. */
 export function rotuloDeEnvio(envio: Pick<MailSend, "label" | "date">): string {
   const f = fechaCorta(envio.date);
-  return f ? `${envio.label} · ${f}` : envio.label;
+  return f ? `${envio.label} (${f})` : envio.label;
 }
 
 export type AvisoDeFecha = { sendId: string; detalle: string };

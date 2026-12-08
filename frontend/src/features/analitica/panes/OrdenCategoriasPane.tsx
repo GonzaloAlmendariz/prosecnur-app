@@ -149,7 +149,7 @@ export function OrdenCategoriasPane() {
           listName={elegida}
           codes={codes}
           opciones={opciones}
-          fuente={fuente}
+          fuente={fuente ? (preguntas.length > 1 ? "la primera pregunta" : null) : null}
           sinOpciones={sinOpciones}
           sinCoincidencias={catalogo.length > 0 && visibles.length === 0}
           hayOrdenPropio={!!guardado && guardado.length > 0}

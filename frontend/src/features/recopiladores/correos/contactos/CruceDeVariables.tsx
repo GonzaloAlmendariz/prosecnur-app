@@ -157,7 +157,7 @@ function TablaDelCruce({ cruce, vista, nombreA, nombreB }: {
               })}
               <td className="is-num rec-contactos-cruce-total">
                 {vista === "fila" ? formatoPorcentaje(totales.porFila[i] ? 1 : null) : formatoConteo(totales.porFila[i])}
-                {vista === "fila" ? <span className="rec-contactos-cruce-base"> · {formatoConteo(totales.porFila[i])}</span> : null}
+                {vista === "fila" ? <span className="rec-contactos-cruce-base">, {formatoConteo(totales.porFila[i])}</span> : null}
               </td>
             </tr>
           ))}
@@ -169,7 +169,7 @@ function TablaDelCruce({ cruce, vista, nombreA, nombreB }: {
               <td key={cruce.columnas[j]} className="is-num">{celda(n, totales.total)}</td>
             ))}
             <td className="is-num rec-contactos-cruce-total">
-              {vista === "fila" ? `${formatoPorcentaje(totales.total ? 1 : null)} · ${formatoConteo(totales.total)}` : formatoConteo(totales.total)}
+              {vista === "fila" ? `${formatoPorcentaje(totales.total ? 1 : null)}, ${formatoConteo(totales.total)}` : formatoConteo(totales.total)}
             </td>
           </tr>
         </tfoot>

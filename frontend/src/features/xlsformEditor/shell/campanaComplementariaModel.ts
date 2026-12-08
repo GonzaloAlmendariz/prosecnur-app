@@ -40,13 +40,13 @@ export function encuestaPrincipalDe(source: XlsformFormSource | null | undefined
   return id || null;
 }
 
-/** Sólo un formulario traducido de SurveyMonkey puede tener campañas. */
+/** Solo un formulario traducido de SurveyMonkey puede tener campañas. */
 export function admiteCampana(source: XlsformFormSource | null | undefined): boolean {
   return encuestaPrincipalDe(source) != null;
 }
 
 export function resumenCampanas(n: number): string {
-  if (n <= 0) return "Sólo la encuesta principal";
+  if (n <= 0) return "Solo la encuesta principal";
   return `Principal + ${n} ${n === 1 ? "campaña" : "campañas"}`;
 }
 

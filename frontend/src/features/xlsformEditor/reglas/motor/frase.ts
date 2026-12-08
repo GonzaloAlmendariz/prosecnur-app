@@ -36,7 +36,7 @@ function conMayuscula(texto: string): string {
 export function capitalizar(frase: Frase): Frase {
   const [primera, ...resto] = frase;
   if (!primera || primera.tipo === "pregunta" || primera.tipo === "opcion") return frase;
-  // Un valor sólo se capitaliza si es vocabulario del motor («hoy», «hace 30 días»), nunca un dato («none»).
+  // Un valor solo se capitaliza si es vocabulario del motor (""hoy"", ""hace 30 días""), nunca un dato (""none"").
   if (primera.tipo === "valor" && !/^(hoy|ahora|hace |dentro de )/.test(primera.texto)) return frase;
   return [{ tipo: primera.tipo, texto: conMayuscula(primera.texto) }, ...resto];
 }

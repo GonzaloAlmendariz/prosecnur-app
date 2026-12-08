@@ -3,7 +3,7 @@
 // Voz de superficie (dirección creativa v3): sin `snake_case`, sin inglés, con
 // un único par de conteos —preguntas de SurveyMonkey y campos del formulario—
 // en todo el diálogo (checklist 2026-10-14, U6 y U8). Lo técnico (huella de la
-// definición y versión del traductor) sólo aparece plegado y truncado.
+// definición y versión del traductor) solo aparece plegado y truncado.
 
 import type {
   SurveyMonkeyTokenInfo,

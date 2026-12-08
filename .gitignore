@@ -138,3 +138,7 @@ branding/catalogo-visual/data/
 # Residuos de testthat (fallos reproducibles de suites que se vuelven a correr); no se versionan.
 api/tests/testthat/_problems/
 api/tests/testthat/testthat-problems.rds
+
+# Salidas sueltas en la raíz (casos exportados, capturas de smoke)
+/tmp_*
+/*-smoke.png

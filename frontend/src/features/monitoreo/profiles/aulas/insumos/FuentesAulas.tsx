@@ -128,7 +128,7 @@ function FuentesAulasImpl({ dashboard, cargando, contexto }: {
 
         <section className="aulas-ins-panel" aria-labelledby="aulas-ins-recibo-titulo" data-qa-geometry-member="recibo">
           <header className="aulas-ins-cabecera">
-            <h3 id="aulas-ins-recibo-titulo">Recibo de la última lectura del libro</h3>
+            <h3 id="aulas-ins-recibo-titulo">Última lectura del libro</h3>
             {m.recibo?.importadoEn ? <span className="aulas-ins-sub">{m.recibo.importadoEn}</span> : null}
           </header>
           {m.recibo ? (
@@ -179,7 +179,7 @@ function FuentesAulasImpl({ dashboard, cargando, contexto }: {
 
         <section className="aulas-ins-panel" aria-labelledby="aulas-ins-union-titulo" data-qa-geometry-member="union">
           <header className="aulas-ins-cabecera">
-            <h3 id="aulas-ins-union-titulo">Cómo se une cada respuesta a su curso-horario</h3>
+            <h3 id="aulas-ins-union-titulo">Respuestas unidas a su curso-horario</h3>
           </header>
           {m.union ? (
             <>

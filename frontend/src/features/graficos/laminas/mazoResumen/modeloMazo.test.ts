@@ -346,3 +346,18 @@ describe("M4: el nombre accesible de la tarjeta lleva el público", () => {
     expect(nombreAccesible({ nombre: "Cierre con hallazgos", publicos: [] })).toBe("Cierre con hallazgos");
   });
 });
+
+describe("la sola base principal no se nombra (P8)", () => {
+  it("un estudio de una base no dice «default» en frases ni listas", async () => {
+    const m = await import("./modeloMazo");
+    expect(m.unirPublicos(["default"])).toBe("");
+    expect(m.listaPublicos(["default"])).toBe("");
+    expect(m.dePublicos(["default"])).toBe("del estudio");
+    expect(m.nombreAccesible({ nombre: "Cobertura", publicos: ["default"] })).toBe("Cobertura");
+  });
+  it("con varias bases la principal se llama «base principal»", async () => {
+    const m = await import("./modeloMazo");
+    expect(m.unirPublicos(["default", "docentes"])).toBe("base principal y docentes");
+    expect(m.dePublicos(["docentes"])).toBe("de docentes");
+  });
+});

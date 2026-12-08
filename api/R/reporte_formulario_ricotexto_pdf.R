@@ -12,6 +12,7 @@
 
 # Mide `s` en npc con el font efectivo. NA si no hay dispositivo abierto.
 .form_pdf_medir_npc <- function(s, fontsize, fontface = "plain") {
+  if (.form_glifos_activos()) return(tryCatch(.form_glifos_ancho_npc(s, fontsize, fontface), error = function(e) NA_real_))
   tryCatch(
     grid::convertWidth(grid::grobWidth(grid::textGrob(
       s, gp = grid::gpar(fontsize = fontsize, fontface = fontface, lineheight = 1.05))),
@@ -101,7 +102,7 @@
     }
     for (p in L$palabras) {
       for (f in p$frags) {
-        grid::grid.text(f$t, x = grid::unit(cx, "npc"), y = grid::unit(base, "npc"),
+        .form_pdf_grid_text(f$t, x = grid::unit(cx, "npc"), y = grid::unit(base, "npc"),
                         just = c("left", "bottom"),
                         gp = grid::gpar(fontsize = f$fs, fontface = .form_pdf_rt_cara(f$b, f$i), col = col))
         if (isTRUE(f$u)) {
