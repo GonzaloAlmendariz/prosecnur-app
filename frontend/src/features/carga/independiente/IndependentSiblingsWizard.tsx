@@ -194,7 +194,7 @@ function MonitoringProcessingSuggestionsCard({
           {status ? <Loader2 size={15} className="pulso-spin" /> : <GitMerge size={15} />}
         </span>
         <div>
-          <strong>Monitoreo detectó un procesamiento de acreditación</strong>
+          <strong>Monitoreo detectó un procesamiento multiactor</strong>
           <span>
             {status || suggestions?.message || "Fuentes listas para organizar por actor."}
           </span>

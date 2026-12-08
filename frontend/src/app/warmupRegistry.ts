@@ -419,7 +419,7 @@ async function warmupMonitoreoLocalData() {
     const { scopeDeAterrizaje } = await import("../features/monitoreo/profiles/acreditacion/sync/scopeDeAterrizaje");
     const scopes = [scopeDeAterrizaje(typeof window === "undefined" ? "" : window.location.search, family)];
     await withTimeout(
-      "Monitoreo acreditación",
+      "Monitoreo multiactor",
       settleAllLimited(scopes, async (reportScope) => {
         await api.apiMonitoreoState({ includeReports: true, reportScope, warmupCache: true }).catch(() => null);
       }, 1),
