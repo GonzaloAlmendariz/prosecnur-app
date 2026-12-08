@@ -20,8 +20,15 @@ export type CifraQueCuentaProps = {
   className?: string;
 };
 
-export function CifraQueCuenta({ valor, formato, etiqueta, sinValor = null, reducido, className }: CifraQueCuentaProps) {
-  const mostrado = useCifraQueCuenta(valor, reducido);
+export function CifraQueCuenta({ reducido, ...resto }: CifraQueCuentaProps) {
+  return <CifraContada {...resto} mostrado={useCifraQueCuenta(resto.valor, reducido)} />;
+}
+
+/**
+ * La cifra con el valor que ya cuenta quien la usa (`useCifraConSuBase`): así la cifra y su base salen de la misma
+ * cuenta y cambian en el mismo cuadro.
+ */
+export function CifraContada({ valor, mostrado, formato, etiqueta, sinValor = null, className }: Omit<CifraQueCuentaProps, "reducido"> & { mostrado: number | null }) {
   if (valor === null || mostrado === null) return <>{sinValor}</>;
   return (
     <span className={`tb-cifra-cuenta${className ? ` ${className}` : ""}`} aria-label={(etiqueta ?? formato)(valor)}>

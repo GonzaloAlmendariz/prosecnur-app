@@ -72,7 +72,7 @@ export const TIPOS_BLOQUE = [
 export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
 
 /** `TABLERO_MEDIDAS` de R más `promedio` (fila 16 del plan). */
-export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos"] as const;
+export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos", "mediana"] as const;
 export type Medida = (typeof MEDIDAS)[number];
 
 /** Forma con que el lector ve un filtro (fila 5 del plan). */
@@ -690,6 +690,12 @@ export type Resultado = {
   salto?: SaltoDelResultado;
   /** Con `panorama` en la consulta (`dashboard_tablero_panorama.R`). */
   panorama?: PanoramaDelResultado;
+  /**
+   * Solo en una fila de cifras que el motor no pudo calcular entera (`errores_por_bloque`): la causa en llano de cada
+   * cifra que falló, por id de ítem, y el nombre de su pregunta (sin la parte del motor no llega su enunciado). Las demás
+   * llegan en `partes`, pedidas sin las que fallan (`estado/cifrasQueFallan.ts`). Lo pone la app, no el motor.
+   */
+  partes_sin_calcular?: Readonly<Record<string, { causa: string; etiqueta?: string }>>;
   /** Con `extremos` en la consulta (`dashboard_tablero_fortalezas.R`). */
   extremos?: ExtremosDelResultado;
   /** Con `lineas_nivel` en la consulta (`dashboard_tablero_lineas_nivel.R`). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enunciadoComun, esEnunciado, rotuloCorto, rotuloCortoEntero, rotuloDePregunta, rotulosQueDistinguen, rotulosSinRepetir, titularDeEnunciado, tituloDePregunta, tituloDeVariasPreguntas } from "./rotulos";
+import { enunciadoComun, partesQueDistinguen, esEnunciado, rotuloCorto, rotuloCortoEntero, rotuloDePregunta, rotulosQueDistinguen, rotulosSinRepetir, titularDeEnunciado, tituloDePregunta, tituloDeVariasPreguntas } from "./rotulos";
 
 describe("rótulo corto de una pregunta", () => {
   it("enunciados reales de acnur_acg y acrconta", () => {
@@ -26,6 +26,26 @@ describe("rótulo corto de una pregunta", () => {
       expect(["de", "la", "y", "en", "los", "las", "el", "que", "su"]).not.toContain(r[r.length - 1].toLowerCase());
       expect(rotuloCorto(t)).not.toMatch(/[¿?]/);
     }
+  });
+
+  it("enunciados reales de una encuesta de servicio: sin punto final, sin palabra suelta y, si no hay recorte bueno, el enunciado", () => {
+    // Antes: "Unidad", "Tan satisfecho" y "Los espacios de estudio son suficientes." con su punto.
+    expect(rotuloCorto("La Unidad cuenta con servicios de tutoría académica.")).toBe("La Unidad cuenta con servicios de tutoría académica");
+    expect(rotuloCorto("En general, ¿qué tan satisfecho está con la atención en la Unidad?")).toBe("En general, ¿qué tan satisfecho está con la atención en la Unidad?");
+    expect(rotuloCorto("Los espacios de estudio son suficientes.")).toBe("Espacios de estudio");
+    expect(rotuloCorto("Los procesos administrativos de la Unidad son ágiles.")).toBe("Procesos administrativos");
+    expect(rotuloCorto("Los requisitos para trámites académicos son claros.")).toBe("Requisitos para trámites académicos");
+    expect(rotuloCorto("Edad (años).")).toBe("Edad (años)");
+    // Sin verbo que la corte, la oración va entera: el tope de palabras le quitaba lo que la distingue.
+    expect(rotuloCorto("La formación desarrolla la competencia: Tributación.")).toBe("La formación desarrolla la competencia: Tributación");
+    for (const t of ["La Unidad cuenta con servicios de tutoría académica.", "Los espacios de estudio son suficientes.", "La biblioteca cuenta con el material que necesito."]) {
+      expect(rotuloCorto(t)).not.toMatch(/\.$/);
+    }
+  });
+
+  it("una sola palabra que sí nombra la pregunta se queda", () => {
+    expect(rotuloCorto("¿Qué edad tiene usted?")).toBe("Edad");
+    expect(rotuloCorto("¿Cuántos hijos tiene usted?")).toBe("Hijos");
   });
 
   it("un rótulo ya corto queda igual", () => {
@@ -168,5 +188,13 @@ describe("título de partida de un bloque de varias preguntas (D5)", () => {
     expect(tituloDeVariasPreguntas([p("Nivel de confianza en la policía", "x"), p("Nivel de confianza en el municipio", "y")])).toBe("Nivel de confianza");
     expect(tituloDeVariasPreguntas([p("Confío", "x"), p("Los cargos", "y")])).toBeNull();
     expect(tituloDeVariasPreguntas([p("Sola", "x")])).toBeNull();
+  });
+});
+
+describe("la parte que distingue a cada pregunta de una batería", () => {
+  it("con partes de una y de dos palabras tras los dos puntos, todas pierden el tronco común", () => {
+    const nombres = ["Estados financieros", "Tributación", "Auditoría", "Finanzas", "Visión empresarial", "Costos y presupuestos"];
+    const entradas = nombres.map((x, i) => ({ clave: `c${i}`, enunciado: `La formación desarrolla la competencia: ${x}.` }));
+    expect([...(partesQueDistinguen(entradas) ?? new Map()).values()]).toEqual(nombres);
   });
 });

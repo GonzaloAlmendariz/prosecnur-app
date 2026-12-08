@@ -194,8 +194,8 @@ test_that("las cuentas del mapa traen el total de la base, los casos en el mapa 
   # El total es el conteo del bloque Cifra de casos y del paquete para ese estado.
   ctx <- .tablero_ctx(sid)
   expect_identical(cu$casos_total, .tablero_paquete_casos_del_corte(.tablero_ctx_fuente(ctx), list(), ctx$documento$minimo_casos))
-  # El mismo ubigeo sin contorno en la cartografía (Chachapoyas): la causa es otra.
-  amb <- .TGC_AMBITOS; amb[[6]]$ubigeo <- "010101"
+  # El mismo ubigeo sin contorno en la cartografía (Ahuayro, Apurímac): la causa es otra.
+  amb <- .TGC_AMBITOS; amb[[6]]$ubigeo <- "030612"
   .tgc_guardar(sid, .tgc_doc(ambitos = amb))
   cu <- .tgc_resolver(sid)$resultado$territorio$cuentas
   expect_identical(cu[c("casos_total", "casos_en_mapa", "casos_fuera")],

@@ -84,16 +84,19 @@
   display: none;
 }
 
+/* El aviso se lee entero: en una celda angosta pasa a dos líneas en vez de cortarse con puntos suspensivos ("La dona
+   necesita más es…"). Dos líneas caben en el alto que el bloque reserva al pie (la del botón más su aire). */
 .tablero-aviso-limite > span {
   min-width: 0;
   overflow: hidden;
-  padding: 2px var(--pulso-space-2);
+  padding: 1px var(--pulso-space-2);
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-warn-bg);
   box-shadow: inset 0 0 0 1px var(--pulso-warn-border);
   color: var(--pulso-warn-fg);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
 .tablero-aviso-limite > .pulso-button {

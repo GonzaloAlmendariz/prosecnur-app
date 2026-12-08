@@ -13,9 +13,11 @@ import { tonoCondicional, type FormatoDeBloque } from "../modelo/formatoBloque";
 import type { Celda, Resultado } from "../modelo/tipos";
 import { vistaDeCelda } from "./Cifra";
 import { GuionSinCifra } from "./estados";
-import { CifraQueCuenta } from "./animacion/CifraQueCuenta";
+import { CifraContada } from "./animacion/CifraQueCuenta";
+import { useCifraConSuBase } from "./animacion/useCifraQueCuenta";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { LineaReferencia } from "./marcas/LineaReferencia";
+import { esMedidaNumerica } from "../modelo/medidaNumerica";
 
 export type CifraSueltaProps = {
   celda: Celda | undefined;
@@ -52,7 +54,7 @@ export function baseDelTotal(r: Resultado): string {
 export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false, causaSinOpcion = null, unidad = null }: CifraSueltaProps) {
   const vista = vistaDeCelda(celda, r, decimales, contexto, buscabaLaMayor, causaSinOpcion);
   const unidadVisible = vista.tipo === "cifra" ? unidadDeLaCifra(vista.unidad, unidad) : "";
-  const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || r.medida === "media" ? "media" : "proporcion";
+  const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || esMedidaNumerica(r.medida) ? "media" : "proporcion";
   const publicada = vista.tipo === "cifra" && celda !== undefined;
   const dif = comparar && publicada && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, escala, decimales) : "";
   const sinTotal = comparar && publicada && celda.diferencia === null;
@@ -65,17 +67,22 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
           ? formatoDecimal(celda.valor_total, 2)
           : formatoEntero(celda.valor_total)
       : null;
+  const base = vista.tipo === "cifra" && vista.base
+    ? [vista.base, total ? `Total del estudio: ${total}${baseDelTotal(r)}` : "", sinTotal ? "Sin comparación: el total del estudio no se publica" : ""].filter(Boolean).join(". ")
+    : vista.tipo === "conteo" ? vista.base : "";
+  // La cifra cuenta hacia su valor nuevo y la base cambia en el cuadro en que llega (Q13).
+  const cuenta = useCifraConSuBase(vista.tipo === "cifra" ? vista.valor : null, base, contexto.movimientoReducido, vista.tipo === "cifra" ? vista.numero : undefined);
   return (
     <div className="tb-cifra" data-estado={vista.tipo} data-qa-geometry-member={enFila ? "" : undefined}>
       {vista.tipo === "cifra" ? (
         <span className="tb-cifra-linea">
           <b className="tb-cifra-num" data-tono={tono ?? undefined}>
-            <CifraQueCuenta
+            <CifraContada
               valor={vista.valor}
+              mostrado={cuenta.mostrado}
               formato={vista.numero}
               etiqueta={(n) => `${vista.numero(n)}${unidadVisible ? `${ESPACIO_PORCENTAJE}${unidadVisible}` : ""}`}
               sinValor={vista.numero(vista.valor)}
-              reducido={contexto.movimientoReducido}
             />
             {unidadVisible ? (
               <small className="tb-cifra-unidad" aria-hidden="true">
@@ -111,10 +118,8 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
           <span className="tb-cifra-base">{vista.titulo}</span>
           <span className="tb-cifra-causa">{vista.causa}</span>
         </>
-      ) : vista.base ? (
-        <span className="tb-cifra-base">
-          {[vista.base, total ? `Total del estudio: ${total}${baseDelTotal(r)}` : "", sinTotal ? "Sin comparación: el total del estudio no se publica" : ""].filter(Boolean).join(". ")}
-        </span>
+      ) : cuenta.junto ? (
+        <span className="tb-cifra-base">{cuenta.junto}</span>
       ) : null}
       {publicada && formato.referencia && vista.proporcion !== null ? (
         <span className="tb-cifra-nota">{`La línea marca ${formato.referencia.rotulo || "la referencia"}: ${formatoPorcentaje(formato.referencia.valor, decimales)}`}</span>

@@ -75,9 +75,11 @@ const interruptor = (nombre: string) =>
   [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((b) => (b.getAttribute("aria-label") ?? b.closest("label, div")?.textContent ?? "").includes(nombre));
 
 describe("sección Datos", () => {
-  it("cuatro pestañas reales, con su panel", () => {
+  it("pestañas reales en el riel de íconos, con su panel", () => {
     act(() => root.render(<Seccion pestana="preguntas" />));
-    expect([...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Preguntas", "Filtros", "Agrupaciones", "Cifras y bases", "Territorio"]);
+    // El riel es de íconos (ADR 0042): el nombre de cada pestaña va en su nombre accesible.
+    expect(host.querySelector(".pulso-context-tab-rail")).not.toBeNull();
+    expect([...host.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute("aria-label"))).toEqual(["Preguntas", "Filtros", "Agrupaciones", "Cifras y bases", "Territorio"]);
     expect(host.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe("tablero-datos-preguntas");
   });
 
@@ -133,20 +135,22 @@ describe("sección Datos", () => {
 
   it("Otros se propone para las opciones con menos de 30 casos y los extremos solo se ofrecen en la escala", async () => {
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
-    expect(host.textContent).toContain('Une "No sabe" y "No responde" en "Otros"');
+    expect(host.textContent).toContain('Une "No sabe" y "No responde" en "Otras respuestas"');
     expect(host.textContent).not.toContain("se podría deducir");
     // Sin escalas confirmadas no hay extremos, y la pantalla lleva a Preguntas.
     expect(host.textContent).not.toContain("De acuerdo o totalmente de acuerdo");
     expect(host.textContent).toContain("Ir a Preguntas");
     act(() => interruptor("Situación laboral")?.click());
-    expect(useTableroStore.getState().documento?.agrupaciones.b?.M4).toEqual([{ id: "_otros", etiqueta: "Otros", codigos: ["98", "99"] }]);
+    expect(useTableroStore.getState().documento?.agrupaciones.b?.M4).toEqual([{ id: "_otros", etiqueta: "Otras respuestas", codigos: ["98", "99"] }]);
   });
 
   it("el analista confirma la escala en Preguntas: vale para la lista entera y habilita los extremos", async () => {
     act(() => root.render(<Seccion pestana="preguntas" />));
-    const escalas = [...host.querySelectorAll(".tablero-datos-escala")];
-    expect(escalas).toHaveLength(2);
-    expect(host.textContent).toContain("Se aplica a las 2 preguntas con estas opciones");
+    // Una fila por lista de opciones, no una por pregunta: el interruptor no se repite en cada pregunta de la lista.
+    const escalas = [...host.querySelectorAll(".tablero-datos-escala-fila")];
+    expect(escalas).toHaveLength(1);
+    expect(escalas[0].textContent).toContain("2 preguntas");
+    expect(host.querySelectorAll(".tablero-datos-escala")).toHaveLength(0);
     act(() => escalas[0].querySelector<HTMLButtonElement>('[role="switch"]')?.click());
     expect(useTableroStore.getState().documento?.escalas).toEqual({ b: { confirmadas: ["acuerdo"], descartadas: [] } });
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
@@ -158,7 +162,9 @@ describe("sección Datos", () => {
     act(() => root.render(<Seccion pestana="minimo" />));
     expect(host.textContent).toContain("También en el tablero publicado.");
     expect(host.textContent).toContain("menos de 30 casos");
-    expect(host.textContent).toContain("Ejemplo: Otros (¿Cuál es su sexo?), 2 casos. Con ese filtro las cifras llevan la nota de base pequeña.");
+    expect(host.textContent).toContain("por ejemplo, Otros (¿Cuál es su sexo?) tiene 2 casos.");
+    // Cada categoría de base pequeña, con su pregunta y sus casos de R.
+    expect(host.querySelector(".tablero-datos-chica")?.textContent).toContain("2 casos");
     expect(host.textContent).not.toContain("Sin cifra");
     act(() => interruptor("Mostrar el número de casos de cada opción")?.click());
     expect(useTableroStore.getState().documento?.mostrar_casos).toBe(true);

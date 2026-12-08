@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { causaSinArea, nivelPorOpciones, nombreDeLugar, normalizarGeo, normalizarSugeridas, resumenDeOpcionesSinArea, sugeridasPorUsar, ubigeoValido, vistaDelEstudio } from "./geo";
+import { causaSinArea, nivelDePartida, nivelPorOpciones, nombreDeLugar, nombreDelArea, sugeridasQueSonSuCodigo, normalizarGeo, normalizarSugeridas, resumenDeOpcionesSinArea, sugeridasPorUsar, ubigeoValido, vistaDelEstudio } from "./geo";
 
 describe("mapa del tablero", () => {
   it("sin nivel la respuesta no se lee", () => {
@@ -46,6 +46,22 @@ describe("territorio de una pregunta real (D8)", () => {
     expect(nivelPorOpciones(25)).toBe("departamento");
     expect(nivelPorOpciones(43)).toBe("distrito");
     expect(nivelPorOpciones(6)).toBe("distrito");
+  });
+
+  it("el nivel de partida es el que reconocen los nombres de las opciones; sin él, por su número", () => {
+    const opciones = Array.from({ length: 11 }, (_, i) => ({ codigo: String(i), etiqueta: `R${i}` }));
+    expect(nivelDePartida({ opciones, territorial: { nivel: "departamento", coinciden: 11, opciones: 11 } })).toBe("departamento");
+    expect(nivelDePartida({ opciones })).toBe("distrito");
+    expect(nivelDePartida({ opciones, territorial: null })).toBe("distrito");
+  });
+
+  it("la falta de código se dice en llano y el área toma el rótulo de la opción si es el mismo lugar", () => {
+    expect(causaSinArea("sin_ubigeo")).toBe("Falta el código de ubigeo de esta opción");
+    expect(nombreDelArea("APURIMAC", "Apurímac")).toBe("Apurímac");
+    expect(nombreDelArea("JUNIN", " Junín ")).toBe("Junín");
+    expect(nombreDelArea("LIMA", "Lima Metropolitana")).toBe("Lima");
+    expect(nombreDelArea("SAN JUAN DE LURIGANCHO", null)).toBe("San Juan de Lurigancho");
+    expect(sugeridasQueSonSuCodigo([{ codigo: "04", ubigeo: "04", nombre: "AREQUIPA" }, { codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }])).toEqual([{ codigo: "04", ubigeo: "04", nombre: "AREQUIPA" }]);
   });
 
   it("el nombre de la cartografía se escribe como un lugar, no en mayúsculas", () => {

@@ -9,6 +9,8 @@ import {
   ejemplosDelMinimo,
   escalasConExtremos,
   filtrosCandidatos,
+  filtrosConBasePequena,
+  listasDeEscala,
   opcionesConPocosCasos,
   opcionesOcultas,
   preguntasPorSeccion,
@@ -158,5 +160,23 @@ describe("lecturas de la sección Datos", () => {
     const t = { rotulos: {}, cortes: { variables: ["edu"], cruzar_dos: false, formas: {} } };
     expect(ejemploDeBasePequena(fuente, t, 30)).toEqual({ pregunta: "Nivel educativo", categoria: "Primaria o menos", casos: 22 });
     expect(ejemploDeBasePequena(fuente, t, 2)).toBeNull();
+  });
+});
+
+describe("listas de escala y categorías de base pequeña", () => {
+  it("una lista propuesta se decide una vez para todas sus preguntas", () => {
+    const conPropuesta: FuenteDelTablero = { ...fuente, variables: fuente.variables.map((v) => (v.lista === "acuerdo" ? { ...v, escala_detectada: true } : v)) };
+    const sin = listasDeEscala(conPropuesta, { escalas: { confirmadas: [], descartadas: [] } });
+    expect(sin.map((l) => [l.lista, l.preguntas.map((v) => v.variable), l.confirmada])).toEqual([["acuerdo", ["A7", "A8"], false]]);
+    expect(sin[0].opciones[0]).toBe("Totalmente en desacuerdo");
+    expect(listasDeEscala(conPropuesta, { escalas: { confirmadas: ["acuerdo"], descartadas: [] } })[0].confirmada).toBe(true);
+  });
+
+  it("las categorías de base pequeña son las que R marca, con los filtros de la barra primero", () => {
+    const t = { ...tableroVacio(), rotulos: {} };
+    const r = filtrosConBasePequena(fuente, { rotulos: {}, cortes: { ...t.cortes, variables: ["sexo"] } });
+    expect(r.map((x) => [x.variable, x.enLaBarra, x.categorias.map((c) => [c.etiqueta, c.n])])).toEqual([["sexo", true, [["Otros", 2]]]]);
+    // "Primaria o menos" tiene 22 casos pero R no la marca: no se recalcula aquí.
+    expect(r.some((x) => x.variable === "edu")).toBe(false);
   });
 });

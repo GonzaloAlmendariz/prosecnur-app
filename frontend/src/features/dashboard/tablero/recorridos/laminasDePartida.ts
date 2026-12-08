@@ -28,6 +28,8 @@ export type DatosParaProponer = {
   categorias: (variable: string) => readonly { codigo: string; etiqueta: string }[];
   /** Sección del cuestionario de una pregunta, para agrupar por sección. */
   seccion: (variable: string) => string | null;
+  /** Enunciado de la pregunta en el instrumento: un titular nunca muestra el nombre de la columna. */
+  enunciado?: (variable: string) => string | undefined;
 };
 
 export function datosDeLaFuente(fuente: FuenteDelTablero | null): DatosParaProponer {
@@ -38,6 +40,7 @@ export function datosDeLaFuente(fuente: FuenteDelTablero | null): DatosParaPropo
         .filter((c) => c.n > 0 && !c.menos_del_minimo)
         .map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta ?? c.codigo })),
     seccion: (variable) => porVariable.get(variable)?.seccion_raiz?.etiqueta ?? null,
+    enunciado: (variable) => porVariable.get(variable)?.etiqueta?.trim() || undefined,
   };
 }
 
@@ -146,7 +149,9 @@ export function titularDePartida(t: Tablero, paso: Paso, datos: DatosParaPropone
     case "cifra": {
       // La cifra de una fila de cifras se titula con su propio rótulo, no con el de la fila.
       const item = x?.bloque.tipo === "fila_cifras" ? x.bloque.consulta?.items.find((it) => it.id === paso.item) : undefined;
-      const base = x && item ? rotuloDeItem(x.bloque, item, null, rotulos) : titulo;
+      const rotulo = x && item ? rotuloDeItem(x.bloque, item, null, rotulos, datos.enunciado) : titulo;
+      // Ni la consigna entera ni el nombre de la columna: el rótulo corto, o el título del bloque.
+      const base = item && item.variables.includes(rotulo) ? titulo : esEnunciado(rotulo) ? titularDeEnunciado(rotulo) : rotulo;
       return x ? `${base}${cats.length ? `: ${cats.join(" y ")}` : ""}` : "";
     }
     case "comparacion": {
@@ -248,7 +253,7 @@ export function recorridosListos(t: Tablero, datos: DatosParaProponer): Recorrid
   const grafico = (b: Bloque) => encaja("grafico", b);
   const listos: RecorridoListo[] = [];
 
-  // Resumen ejecutivo: portada, cifras clave, la cifra principal, un gráfico, su comparación, el territorio o un
+  // Resumen ejecutivo: portada, cifras clave, la cifra principal de otro bloque, un gráfico, su comparación, el territorio o un
   // segundo gráfico, el hallazgo y el cierre.
   {
     const pasos: Paso[] = [lamina("portada", null)];
@@ -257,7 +262,13 @@ export function recorridosListos(t: Tablero, datos: DatosParaProponer): Recorrid
     const principal = primero((b) => b.tipo === "escala") ?? primero(grafico);
     const segundo = primero((b) => grafico(b) && GRAFICOS_SIMPLES.has(b.tipo) && b.id !== principal?.bloque.id);
     const mapa = primero(esMapa);
-    if (cifras) pasos.push(lamina("tres-cifras", cifras), lamina("cifra", cifras));
+    // La cifra grande sale de otro bloque que la fila de cifras (y que el hallazgo de la cita y el gráfico principal): con el mismo
+    // bloque, la escena 3 repetiría la fila de la escena 2. Sin otro bloque con cifra, no va.
+    const cifraSola = cifras
+      ? primero((b) => ![cifras.bloque.id, hallazgo?.bloque.id, principal?.bloque.id].includes(b.id) && encaja("cifra", b) && !(b.tipo === "cifra" && b.consulta?.medida === "conteo") && b.tipo !== "fila_cifras")
+      : null;
+    if (cifras) pasos.push(lamina("tres-cifras", cifras));
+    if (cifraSola) pasos.push(lamina("cifra", cifraSola));
     if (principal) {
       pasos.push(lamina("grafico", principal));
       if (dosCategorias(t, datos, principal.bloque)) pasos.push(lamina("comparacion", principal, { comparar: "filtros" }));

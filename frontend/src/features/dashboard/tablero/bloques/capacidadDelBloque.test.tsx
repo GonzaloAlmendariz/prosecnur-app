@@ -47,12 +47,18 @@ describe("dona con más de 5 opciones", () => {
     const texto = host.textContent ?? "";
     for (const v of SEIS) expect(texto).toContain(formatoPorcentaje(v));
     expect(host.querySelectorAll(".tb-barra")).toHaveLength(SEIS.length);
-    // El lector no recibe explicaciones de autor.
-    expect(texto).not.toContain("Hasta 5 opciones");
   });
-  it("en el editor, el bloque dice en una frase por qué se ve en barras", () => {
-    const host = dibujar(dona(), frecuencia(SEIS), "editor");
-    expect(host.querySelector(".tb-bloque-sub")?.textContent).toBe("Hasta 5 opciones en una dona. Se muestra en barras.");
+  it.each(["editor", "lector", "lamina"] as const)("en %s el bloque dice en una sola frase que se ve en barras y por qué", (modo) => {
+    const host = dibujar(dona(), frecuencia(SEIS), modo);
+    expect(host.querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe("barras");
+    expect(host.querySelector(".tb-bloque-sub")?.textContent).toBe("Se muestra en barras: hasta 5 opciones en una dona.");
+  });
+  it("si la dona ya tenía subtítulo, la frase va después de él", () => {
+    const b = en(bloqueDePrueba("dona", { variables: ["P1"] }, { titulo: "Medio por el que se informa", subtitulo: "Respuesta única" }), 4, 6);
+    expect(dibujar(b, frecuencia(SEIS)).querySelector(".tb-bloque-sub")?.textContent).toBe("Respuesta única. Se muestra en barras: hasta 5 opciones en una dona.");
+  });
+  it("una dona que cabe no lleva la frase", () => {
+    expect(dibujar(dona(), frecuencia(CUATRO)).querySelector(".tb-bloque-sub")).toBeNull();
   });
   it("con 5 o menos sigue siendo una dona, en la página y en una lámina", () => {
     expect(dibujar(dona(), frecuencia(CUATRO)).querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe("dona");

@@ -132,12 +132,17 @@ test_that("en estricto una diferencia menor que suprimir no se escribe; en aviso
   otro <- Find(function(c) identical(c$codigo, "3"), sexo$celdas)
   expect_identical(otro$estado, "suprimida")
   expect_true(is.na(otro$n))
-  # Con 5 o más casos de diferencia (Ate excluida: 640 y 538) el aviso va también en estricto.
+  # Con 5 o más casos de diferencia (Ate excluida: 641 y 533) el aviso va también en estricto. Es el grupo 2: el 1
+  # (640) no se publica en estricto, porque con él saldrían restando los 2 casos del grupo 3 (decisión A,
+  # dashboard_tablero_grupo_vecino.R), y su cifra tampoco lleva el aviso.
   .tbc_cruces(sid, .TBC_ATE)
   .tbc_guardar(sid, .tbc_doc("estricta"))
-  b <- .tbc_aviso(.tbc_resolver(sid, list(medida = "frecuencia", variables = list("A1_leg"), filtro = .tbc_grupo("1"))))
+  b <- .tbc_aviso(.tbc_resolver(sid, list(medida = "frecuencia", variables = list("A1_leg"), filtro = .tbc_grupo("2"))))
   expect_length(b, 1L)
-  expect_identical(c(b[[1]]$base_analitica, b[[1]]$base_cruces), c(640L, 538L))
+  expect_identical(c(b[[1]]$base_analitica, b[[1]]$base_cruces), c(641L, 533L))
+  uno <- .tbc_resolver(sid, list(medida = "frecuencia", variables = list("A1_leg"), filtro = .tbc_grupo("1")))
+  expect_true(is.na(uno$base))
+  expect_length(.tbc_aviso(uno), 0L)
 })
 
 test_that("el aviso viaja en el paquete: claves en la lista cerrada y en el estado con filtro (acnur_acg)", {

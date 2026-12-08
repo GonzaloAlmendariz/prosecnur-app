@@ -21,14 +21,18 @@
 # `.tablero_resolver_consulta` con el modo del documento. Nivel: el registro de la
 # base (persona, o instancia en una hija de repeticiones); sin ponderar, con peso > 0.
 # En modo estricto, un estado de menos de `suprimir` casos viaja con `casos` null, igual
-# que en un bloque de conteo; en modo aviso, un estado sin ningún caso viaja con 0. Es un conteo por estado, como los que ya viajan: ningún
-# dato por persona.
+# que en un bloque de conteo, y también un estado que la protección oculta en todo el
+# tablero para que esos casos no salgan restando (decisión A, dashboard_tablero_grupo_vecino.R):
+# el conteo se resuelve con los filtros declarados del documento, como el bloque. En modo
+# aviso, un estado sin ningún caso viaja con 0. Es un conteo por estado, como los que ya
+# viajan: ningún dato por persona.
 
 #' Casos de una base con un corte, con la definición del bloque de conteo
+#' @param filtros Filtros declarados del documento (`documento$cortes`).
 #' @return Entero, o NA si la cifra no se publica.
 #' @keywords internal
-.tablero_paquete_casos_del_corte <- function(fuente, corte, minimo) {
-  r <- .tablero_resolver_consulta(fuente, list(medida = "conteo", variables = list()), corte, minimo)
+.tablero_paquete_casos_del_corte <- function(fuente, corte, minimo, filtros = NULL) {
+  r <- .tablero_resolver_consulta(fuente, list(medida = "conteo", variables = list()), corte, minimo, filtros = filtros)
   celda <- if (length(r$celdas)) r$celdas[[1]] else NULL
   # Modo aviso sin ningún caso: el bloque no tiene celda y lo dice con `sin_casos`; el conteo es 0.
   if (is.null(celda) && any(vapply(r$avisos %||% list(), function(a) identical(a$codigo, "sin_casos"), logical(1)))) {
@@ -55,7 +59,8 @@
       if (length(reparto$aplica) < length(corte)) {
         return(list(base_datos = unname(codigos[[b]]), casos = NA_integer_, motivo = "filtro_no_aplica"))
       }
-      list(base_datos = unname(codigos[[b]]), casos = .tablero_paquete_casos_del_corte(fuente, reparto$aplica, minimo))
+      list(base_datos = unname(codigos[[b]]), casos = .tablero_paquete_casos_del_corte(fuente, reparto$aplica, minimo,
+                                                                                    documento$cortes))
     })
     out <- list(estado = .tablero_paquete_nombre_estado(corte),
                 corte = lapply(corte, function(p) list(variable = p$variable, codigo = p$codigo)),

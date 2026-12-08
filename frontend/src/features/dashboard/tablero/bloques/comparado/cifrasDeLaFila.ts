@@ -18,6 +18,7 @@ import { columnasDelCalor } from "../MapaCalor";
 import type { GrupoComparado } from "./comparado";
 import type { ListoPorPartes } from "./formaPorPartes";
 import { claveDeGrupoEnFila } from "./porPartes";
+import { esMedidaNumerica } from "../../modelo/medidaNumerica";
 
 export type CifraDeLaFila = { c: Celda | undefined; r: Resultado };
 export type FilaDeItem = { item: ItemDeCifra; total: CifraDeLaFila | null; grupos: CifraDeLaFila[] };
@@ -34,7 +35,7 @@ const parteDe = (r: Resultado | null | undefined, clave: string): Resultado | nu
 /** La celda de un grupo en un ítem: la de su segmento en el cruce del ítem (C) o la de su propio resultado (F). */
 function celdaDelGrupo(r: Resultado, item: ItemDeCifra, codigo: string | null, segmento: string | null): Celda | undefined {
   const delSeg = (c: Celda) => c.segmento_codigo === segmento;
-  if (item.medida === "promedio" || item.medida === "media" || item.medida === "conteo") return r.celdas.find(delSeg) ?? (segmento === null ? r.celdas[0] : undefined);
+  if (item.medida === "promedio" || esMedidaNumerica(item.medida) || item.medida === "conteo") return r.celdas.find(delSeg) ?? (segmento === null ? r.celdas[0] : undefined);
   return r.celdas.find((c) => c.codigo === codigo && delSeg(c)) ?? r.grupos.find((c) => c.codigo === codigo && delSeg(c));
 }
 

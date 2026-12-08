@@ -21,7 +21,7 @@ import { FichaTecnica } from "./FichaTecnica";
 import { Hallazgo, partesDeLaFrase } from "./Hallazgo";
 import { Imagen } from "./Imagen";
 import { ladosDeCifrasFinales, Lineas, marcasDelEje } from "./Lineas";
-import { MapaCalor } from "./MapaCalor";
+import { MapaCalor, textoDeLoQueFalta } from "./MapaCalor";
 import { bloqueDePrueba, contextoDePrueba } from "./pruebaDeBloques";
 import { Radar, tramosDelContorno } from "./Radar";
 import { componenteDe, tieneVista } from "./registro";
@@ -120,11 +120,12 @@ describe("Mapa de calor", () => {
     pintar(MapaCalor, { ...varias("mapa_calor"), consulta: { ...varias("mapa_calor").consulta!, cruce: null } }, null, lector);
     expect(texto()).toContain("Mapa sin columnas");
     expect(texto()).toContain("El bloque no tiene la pregunta que forma las columnas.");
+    // Sin cifra elegida parte de la primera opción y lo dice en el pie (`cifraDePartida`): nunca un mapa vacío.
     const sinCifra = { ...varias("mapa_calor"), aspecto: { titulo: "Acuerdo por nivel" } };
     pintar(MapaCalor, sinCifra, dos, lector);
-    expect(texto()).toContain("Mapa sin cifra");
-    expect(texto()).toContain("El bloque no tiene elegida la cifra que se compara en cada celda.");
-    expect(host.querySelector(".tb-calor")).toBeNull();
+    expect(texto()).not.toContain("Mapa sin cifra");
+    expect(host.querySelector(".tb-calor")).not.toBeNull();
+    expect(texto()).toContain("Primera opción de la lista: Sí, en porcentaje");
     pintar(MapaCalor, varias("mapa_calor"), dos, lector);
     expect(host.querySelectorAll(".tb-calor-celda").length).toBe(6);
   });
@@ -161,12 +162,12 @@ describe("Mapa de calor", () => {
     expect([...(leyenda?.querySelectorAll("span") ?? [])].map((s) => s.textContent)).toEqual(["1", "5"]);
   });
 
-  it("sin cifra elegida lo dice y, en el editor, dónde se elige", () => {
+  it("sin cifra elegida parte de la primera opción y lo dice en el pie; sin ninguna opción, dice qué falta", () => {
     pintar(MapaCalor, { ...varias("mapa_calor"), aspecto: {} }, dos);
-    expect(texto()).toContain("Mapa sin cifra");
-    expect(texto()).not.toContain("en el panel");
-    pintar(MapaCalor, { ...varias("mapa_calor"), aspecto: {} }, dos, { ...ctx(), modo: "editor" });
-    expect(texto()).toContain("Elige en el panel la opción, la agrupación o el promedio que se compara.");
+    expect(texto()).toContain("Primera opción de la lista: Sí, en porcentaje, por Nivel educativo.");
+    expect(textoDeLoQueFalta("cifra", "lector").titulo).toBe("Mapa sin cifra");
+    expect(textoDeLoQueFalta("cifra", "lector").detalle).not.toContain("en el panel");
+    expect(textoDeLoQueFalta("cifra", "editor").detalle).toBe("Elige en el panel la opción, la agrupación o el promedio que se compara.");
   });
 });
 

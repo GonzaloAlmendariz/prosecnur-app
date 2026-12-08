@@ -12,7 +12,7 @@
  */
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Users } from "../../../../vendor/lucide-react";
+import { CalendarRange, Users } from "../../../../vendor/lucide-react";
 import { recortePorPalabras } from "./recortePorPalabras";
 import "./envoltura.css";
 
@@ -25,6 +25,8 @@ export type CabeceraDelTableroProps = {
   subtitulo?: string | null;
   /** "1,283 casos en el estudio" y, con un filtro, sus casos. `null` mientras no se sabe. */
   casos?: string | null;
+  /** "Campo: 3 al 21 de noviembre de 2026", junto a los casos. `null` si el estudio no declara su ventana de campo. */
+  campo?: string | null;
   logos?: readonly LogoDeLaCabecera[];
   acciones?: ReactNode;
   /** Bajo la franja del título. */
@@ -85,7 +87,7 @@ function TituloDelTablero({ titulo, nivel }: { titulo: string; nivel: 1 | 2 }) {
   );
 }
 
-export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = null, logos = [], acciones, debajo }: CabeceraDelTableroProps) {
+export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = null, campo = null, logos = [], acciones, debajo }: CabeceraDelTableroProps) {
   return (
     <header className="tb-env-cab">
       <div className="tb-env-cab-sup">
@@ -103,12 +105,20 @@ export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = nu
               {subtitulo}
             </p>
           ) : null}
-          {casos ? (
+          {casos || campo ? (
             <p className="tb-env-meta">
-              <span className="tb-env-casos">
-                <Users size={14} aria-hidden="true" />
-                <span>{casos}</span>
-              </span>
+              {casos ? (
+                <span className="tb-env-casos">
+                  <Users size={14} aria-hidden="true" />
+                  <span>{casos}</span>
+                </span>
+              ) : null}
+              {campo ? (
+                <span className="tb-env-campo">
+                  <CalendarRange size={14} aria-hidden="true" />
+                  <span>{campo}</span>
+                </span>
+              ) : null}
             </p>
           ) : null}
         </div>

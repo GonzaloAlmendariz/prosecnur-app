@@ -50,6 +50,12 @@ describe("cada escena del arnés se dibuja", () => {
     if (id === "sin_datos") expect(texto).toContain("El tablero publicado no trae las cifras de este gráfico.");
     else if (id === "no_encontrado") expect(texto).toContain("Bloque no encontrado");
     else expect(texto).not.toContain("Bloque no encontrado");
+    if (id === "dona_siete") {
+      // La dona de 7 opciones se ve en barras y la nota de la escena dice por qué; la de 5 sigue siendo dona y no la lleva.
+      const tipos = [...host.querySelectorAll(".tb-esc-bloque .tb-lam-bloque > .tb-bloque")].map((b) => b.getAttribute("data-tipo"));
+      expect(tipos).toEqual(["barras", "dona"]);
+      expect([...host.querySelectorAll(".tb-esc-nota")].map((n) => n.textContent)).toEqual(["Se muestra en barras: hasta 5 opciones en una dona."]);
+    }
     if (id === "comparar") {
       const tipos = [...host.querySelectorAll(".tb-esc-bloque .tb-lam-bloque")].map((b) => b.getAttribute("data-tipo"));
       expect(tipos).toEqual(["cruce", "mapa_calor"]);

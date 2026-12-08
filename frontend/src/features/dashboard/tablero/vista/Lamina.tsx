@@ -189,8 +189,11 @@ export function ajustarLamina(raiz: HTMLElement): void {
     n.style.removeProperty("font-size");
     const caja = n.closest<HTMLElement>(".tb-cifra, .tb-lam-portada-cifra");
     if (!caja) return;
+    // El ancho útil es el de la caja sin su relleno: con el relleno contado, la cifra pasaba el borde de su columna.
+    const estilo = getComputedStyle(caja);
+    const util = caja.clientWidth - (parseFloat(estilo.paddingLeft) || 0) - (parseFloat(estilo.paddingRight) || 0);
     let tam = parseFloat(getComputedStyle(n).fontSize) || 0;
-    for (let i = 0; i < 16 && tam > MIN_CIFRA && n.scrollWidth > caja.clientWidth + 1; i += 1) {
+    for (let i = 0; i < 16 && tam > MIN_CIFRA && n.scrollWidth > util + 1; i += 1) {
       tam *= 0.92;
       n.style.fontSize = `${tam}px`;
     }

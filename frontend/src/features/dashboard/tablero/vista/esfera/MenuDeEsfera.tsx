@@ -125,6 +125,11 @@ export type MenuDeEsferaProps = {
   miniatura?: (clave: string) => ReactNode;
   /** Cambia cuando cambió lo que las herramientas dicen (una casilla marcada): el nivel abierto se vuelve a leer. */
   version?: string;
+  /**
+   * Avisa dónde quedó el panel de la lista (en pantalla) cuando las herramientas van en lista, y `null` cuando ya no
+   * (otro nivel en arco, o se cerró): quien monta corre lo que el panel tapa (la leyenda, `leyendaAUnLado.ts`).
+   */
+  alPanel?: (panel: Caja | null) => void;
 };
 
 /** `corte`: el nivel es el resto de su nivel anterior desde ese lugar (lo abrió "Más"). */
@@ -188,7 +193,7 @@ function releer(pila: readonly Nivel[]): Nivel[] {
   return out;
 }
 
-export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar, miniatura, version }: MenuDeEsferaProps) {
+export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar, miniatura, version, alPanel }: MenuDeEsferaProps) {
   const reducido = movimientoReducido || (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const raizRef = useRef<HTMLDivElement | null>(null);
   const centroRef = useRef<HTMLButtonElement | null>(null);
@@ -495,6 +500,19 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   // --- Dibujo -------------------------------------------------------------------------------------------------------
 
   const enLista = esLista(colocacion);
+  // El panel de la lista, para quien corre lo que tapa; al cerrar o pasar a un arco, ya no hay panel.
+  const alPanelRef = useRef(alPanel);
+  alPanelRef.current = alPanel;
+  const panel = enLista && !cerrando ? colocacion.panel : null;
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+  // El panel se compara por su lugar, no por su identidad.
+  const clavePanel = panel ? `${panel.x}|${panel.y}|${panel.w}|${panel.h}` : "";
+  useLayoutEffect(() => {
+    if (!alPanelRef.current) return undefined;
+    alPanelRef.current(panelRef.current);
+    return () => alPanelRef.current?.(null);
+  }, [clavePanel]);
   const guia = useMemo(() => {
     // En lista no hay arco que trazar.
     if (enLista) return [];

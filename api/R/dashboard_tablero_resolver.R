@@ -1142,6 +1142,7 @@ TABLERO_TOPE_VARIABLES <- 2L
         universo = universo),
       multiple = .tablero_medida_frecuencia(fuente, data, var, TRUE, minimo, universo = universo),
       media = .tablero_medida_media(fuente, data, var, minimo),
+      mediana = .tablero_mediana_calcular(fuente, data, var, minimo, consulta, corte, filtros, modo),   # dashboard_tablero_mediana.R
       conteo = .tablero_medida_conteo(fuente, data, consulta, minimo),
       tramos = .tablero_medida_tramos(fuente, data, var, minimo, consulta$tramos)   # dashboard_tablero_histograma.R
     )
@@ -1156,6 +1157,8 @@ TABLERO_TOPE_VARIABLES <- 2L
   if (modo$estricta && length(corte) && identical(medida, "media")) {
     res <- .tablero_proteger_media(fuente, consulta, var, res, corte, minimo, filtros)
   }
+  # Estado de filtro que no se publica en todo el tablero (dashboard_tablero_grupo_vecino.R): su base va NA desde aquí.
+  if (modo$estricta) res <- .tablero_estado_oculto_marcar(res, fuente, corte, filtros, minimo)
   # Casos sin respuesta en la pregunta que parte el cruce (dashboard_tablero_sin_respuesta.R): se deciden una vez,
   # con la base ya protegida, y el aviso de grupos que no suman el total lee esa decisión
   # (dashboard_tablero_cruce_otra_base.R). Con la misma regla, los casos de `segmento_sin_columna`.
@@ -1165,7 +1168,7 @@ TABLERO_TOPE_VARIABLES <- 2L
     res$avisos <- .tablero_avisos_de_cruce_publicables(res$avisos, as.integer(res$base), modo)
     res$avisos <- c(res$avisos, .tablero_cruce_aviso_otra_base(fuente, var, corte, res$cuenta, modo, sin_respuesta))
   }
-  escala <- switch(medida, media = "media", promedio = "media", conteo = "conteo", "proporcion")
+  escala <- switch(medida, media = , mediana = , promedio = "media", conteo = "conteo", "proporcion")
   suman_uno <- switch(medida,
     frecuencia = TRUE, tramos = TRUE, multiple = FALSE, cruce = !isTRUE(res$multiple), NA)
   orden <- if (!is.null(consulta$cruce) && medida %in% c("cruce", "promedio")) paste0("cruces_", res$orden) else "cuestionario"
@@ -1182,7 +1185,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   # estado cerrado por la auditoría (`dos_variables_no_se_publica`) tampoco publica
   # nada, pero su causa no es la base: no lleva el aviso de base suprimida.
   cerrado <- any(vapply(avisos, function(a) identical(a$codigo, "dos_variables_no_se_publica"), logical(1)))
-  if (is.na(base) || base < minimo$suprimir) {
+  if ((is.na(base) || base < minimo$suprimir) && !isTRUE(res$estado_oculto)) {
     celdas <- list()
     if (!is.null(grupos)) grupos <- list()
     avisos <- Filter(function(a) !identical(a$codigo, "grupo_protege_opcion"), avisos)
@@ -1213,6 +1216,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   if (isTRUE(res$base_oculta)) out$base <- NA_integer_
   if (!is.null(sin_respuesta)) out[[TABLERO_SIN_RESPUESTA_CAMPO]] <- sin_respuesta
+  if (modo$estricta) out <- .tablero_estados_ocultos_resultado(out, res, fuente, medida, var, consulta$cruce, corte, filtros, minimo)
   out$avisos <- c(out$avisos, .tablero_base_de_cruces_aviso(fuente, consulta, corte, out, modo))   # dashboard_tablero_base_de_cruces.R
   .tablero_modo_resultado(out, modo)
 }

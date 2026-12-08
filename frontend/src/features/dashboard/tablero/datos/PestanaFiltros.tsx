@@ -110,7 +110,10 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
           {declarados.length ? (
             <BarraFiltros filtros={filtrosDeLaBarra(tablero, fuente, bases.predeterminada)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} minimo={tablero.minimo_casos.suprimir} proteccion={tablero.proteccion} />
           ) : (
-            <p className="tablero-hoja-vacio">Sin filtros: el lector ve todo el estudio.</p>
+            <div className="tablero-datos-barra-vacia">
+              <Filter size={15} aria-hidden="true" />
+              <span>Sin filtros: el lector ve todo el estudio.</span>
+            </div>
           )}
         </div>
       </SeccionDeHoja>
@@ -132,6 +135,12 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
                       disabled={deOtra}
                       onCheckedChange={(si) => editarDocumento((d) => declararFiltro(d, v.variable, si, base === bases.predeterminada ? null : base))}
                     />
+                    {/* Los casos de cada categoría (de R), uno junto al otro: se ve de un vistazo si alguna queda chica. */}
+                    <span className="tablero-datos-candidato-tira" aria-hidden="true">
+                      {v.categorias.filter((c) => c.n > 0).map((c, i) => (
+                        <i key={c.codigo} data-i={i % 6} data-chica={c.menos_del_minimo || undefined} style={{ flexGrow: c.n }} title={`${c.etiqueta ?? c.codigo}: ${formatoConteoDe(c.n, "caso")}`} />
+                      ))}
+                    </span>
                     <span className="tablero-datos-candidato-cuenta">{formatoConteoDe(conCasos, "categoría", "categorías")}</span>
                   </li>
                 );

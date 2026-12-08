@@ -34,7 +34,7 @@ import { CifrasPorGrupo } from "../bloques/comparado/CifrasPorGrupo";
 import { CruceComparado } from "../bloques/comparado/CruceComparado";
 import { PuntosPorGrupo } from "../bloques/comparado/PuntosPorGrupo";
 import type { Reparto } from "../bloques/comparado/reparto/reparto";
-import { tipoDibujado } from "../bloques/capacidadDelBloque";
+import { dibujoPorCapacidad, notaDeAlternativa, tipoDibujado } from "../bloques/capacidadDelBloque";
 import { comparaBases } from "../bloques/CompararBases";
 import { EstadoVacio } from "../bloques/estados";
 import { componenteDe } from "../bloques/registro";
@@ -240,6 +240,17 @@ export function tipoPorCapacidad(x: Pick<EntradaResuelta, "vista" | "original">,
   if (!vista || !original || carga.estado === "no_publicado" || comparaBases(vista)) return "";
   const tipo = tipoDibujado({ bloque: vista, carga: cargaDelTramo(carga, vista, original) });
   return tipo === vista.tipo ? "" : `:${tipo ?? "-"}`;
+}
+
+/**
+ * La frase de un gráfico sin comparar que se ve en su alternativa por un límite (una dona de 6 opciones, en barras). En
+ * la escena el encabezado del bloque no se ve (lo nombra el rótulo de la escena), así que la dice la nota de la escena.
+ */
+export function notaPorCapacidad(x: Pick<EntradaResuelta, "vista" | "original" | "comparado">, carga: CargaDeEscena): string | null {
+  const { vista, original } = x;
+  if (x.comparado || !vista || !original || carga.estado === "no_publicado" || comparaBases(vista)) return null;
+  const d = dibujoPorCapacidad({ bloque: vista, carga: cargaDelTramo(carga, vista, original) });
+  return d?.tipo && d.causa ? notaDeAlternativa(d.tipo, d.causa) : null;
 }
 
 function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): CargaDeBloque {
@@ -458,7 +469,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
         return notas.length ? { ...porPartes, notas } : porPartes;
       })()
     : null;
-  const notaVisible = nota ?? notaDeComparar ?? (sinDibujo ? decision.motivo : null);
+  const notaVisible = nota ?? notaDeComparar ?? (sinDibujo ? decision.motivo : null) ?? notaPorCapacidad(entrada, carga);
   const cabeza = rotulo || notaVisible || fichas ? (
     <span className="tb-esc-bloque-cab">
       {rotulo ? <span className="tb-esc-rot">{rotulo}</span> : null}

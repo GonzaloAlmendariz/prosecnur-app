@@ -359,6 +359,8 @@ export default function TableroModulo() {
   // página, y al pasar de uno al otro el marco se queda quieto (`navegacion/marco.css`).
   const recorridoAbierto = seccion === "recorridos" && documento && pestana !== PESTANA_RECORRIDO_NUEVO ? recorridoElegido(documento, pestana).recorrido : null;
   const enMarco = (seccion === "diseno" && pagina !== null && !vistaPrevia) || (!alcance.vistaPrevia && Boolean(recorridoAbierto?.pasos.length));
+  // Datos y Publicación llevan sus pestañas en el riel de íconos (`datos/MarcoDePestanas`): desplaza su panel, no la página.
+  const conRail = (seccion === "datos" || seccion === "publicacion") && carga === "listo" && documento !== null;
 
   const alerta = estadoDeGuardado === "conflicto" ? (
     <Alert
@@ -552,8 +554,8 @@ export default function TableroModulo() {
       title="Dashboard"
       headerMode="sr-only"
       layout="canvas"
-      scrollOwner={enMarco ? "panels" : "page"}
-      className={enMarco ? "tablero-modulo tablero-modulo--marco" : "tablero-modulo"}
+      scrollOwner={enMarco || conRail ? "panels" : "page"}
+      className={enMarco ? "tablero-modulo tablero-modulo--marco" : conRail ? "tablero-modulo tablero-modulo--rail" : "tablero-modulo"}
       resetScrollKey={`${seccion}/${pagina?.id ?? ""}`}
       auditReady={listo ? "tablero" : false}
       chrome={barraDelModulo({

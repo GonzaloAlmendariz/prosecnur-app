@@ -1,0 +1,60 @@
+/*
+ * Marco de Datos y Publicación: riel de íconos y panel (`MarcoDePestanas`). La geometría es la del riel de Material de
+ * campo y Monitoreo (ADR 0042): el riel de 56 px lo pone el kit (`pulso-context-tab-layout`); aquí solo el panel. El
+ * marco toma el alto del cuerpo y su panel es el único que desplaza.
+ */
+
+.tablero-marco-rail.pulso-adaptive-split {
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.tablero-marco-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* La cabecera queda fija arriba del panel y lo que desplaza es el cuerpo (como Monitoreo): el nombre de la pestaña y
+   la base que se configura siguen a la vista. */
+.tablero-marco-panel > .pulso-tab-heading {
+  flex: 0 0 auto;
+  padding: var(--pulso-space-3) var(--pulso-space-5);
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.tablero-marco-cuerpo.tablero-marco-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background: var(--pulso-surface-2);
+}
+
+/* El panel ya desplaza: el contenedor del kit no suma una segunda barra. */
+.tablero-marco-rail > .pulso-adaptive-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tablero-marco-rail > .pulso-adaptive-main > .tablero-marco-panel {
+  flex: 1 1 auto;
+}
+
+/* Bajo el alto mínimo del marco (1024x600) el cuerpo del módulo vuelve a desplazar (No Scroll Jail). */
+.tablero-modulo--rail .pulso-page-frame-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.tablero-modulo--rail .tablero-marco-rail.pulso-adaptive-split {
+  min-height: 360px;
+}

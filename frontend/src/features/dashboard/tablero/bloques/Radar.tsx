@@ -16,6 +16,7 @@
 
 import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { cifraDePartida, pieDeLaCifra } from "./cifraDePartida";
 import { useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
@@ -30,7 +31,6 @@ import {
   nombreAccesibleDelGrafico,
   nombreDelIndicador,
   posicionEnEscala,
-  queSeCompara,
   type EscalaDelIndicador,
   type QueSeCompara,
 } from "./indicador";
@@ -381,8 +381,8 @@ export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const lectura = r ? partesDe(bloque, r) : null;
-  const que = queSeCompara(bloque);
-  const partes = lectura?.estado === "partes" ? lectura.partes : [];
+  // Sin cifra elegida parte de la suma favorable en una escala, o de la primera opción (`cifraDePartida.ts`).
+  const { que, partes, partida } = cifraDePartida(bloque, lectura?.estado === "partes" ? lectura.partes : [], contexto);
   const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
   const conTotal = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, partes[0]?.resultado.corte ?? r.corte);
   const bases = baseDePartes(
@@ -390,7 +390,7 @@ export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
     formatoCasos,
     formatoEntero,
   );
-  const pie = [nombre ? `${nombre}${que?.tipo === "promedio" ? "" : ", en porcentaje"}` : "", bases].filter(Boolean).join(". ");
+  const pie = [pieDeLaCifra(nombre, que, partida), bases].filter(Boolean).join(". ");
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(
@@ -403,8 +403,8 @@ export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
           }
           if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
           // Con un cruce, el motor no publica cifra sin grupo: un contorno por grupo.
-          if (bloque.consulta?.cruce && columnasDelCalor(lectura.partes).length) return <DibujoPorGrupo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} />;
-          return <Dibujo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} marca={marca} />;
+          if (bloque.consulta?.cruce && columnasDelCalor(partes).length) return <DibujoPorGrupo bloque={bloque} partes={partes} que={que} contexto={contexto} />;
+          return <Dibujo bloque={bloque} partes={partes} que={que} contexto={contexto} conTotal={conTotal} marca={marca} />;
         },
         bloque,
         contexto.modo,

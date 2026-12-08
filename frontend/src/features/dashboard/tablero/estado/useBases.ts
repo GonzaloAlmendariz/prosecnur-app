@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef } from "react";
 import {
   baseDelFiltro,
   baseDePagina,
+  BASE_SIN_ESTUDIO,
   basePredeterminada,
   capasDe,
   fuenteDeBase,
@@ -49,6 +50,19 @@ export type BasesDelEstudio = {
   delMotor: Record<string, string>;
 };
 
+/** Rótulo de la base sin estudio: la clave interna ("default") nunca llega a la pantalla. */
+export const ROTULO_BASE_DEL_ESTUDIO = "Base del estudio";
+
+/**
+ * El rótulo que se muestra. Un estudio sin bases declaradas tiene una sola, con la clave interna `default`: si nadie
+ * le puso nombre (el motor devuelve la clave tal cual), se llama "Base del estudio".
+ */
+export function rotuloVisibleDeBase(rotulo: string, base: string): string {
+  const interno = (x: string) => x.trim().toLowerCase() === BASE_SIN_ESTUDIO;
+  if (interno(rotulo) || (interno(base) && rotulo === "Base")) return ROTULO_BASE_DEL_ESTUDIO;
+  return rotulo;
+}
+
 /** Puro: lo prueba `useBases.test.ts`. */
 export function basesDelEstudio(
   documento: Tablero | null,
@@ -59,7 +73,7 @@ export function basesDelEstudio(
   const activa = baseActivaDe({ baseActiva: estado.baseActiva, fuente });
   const predeterminada = documento ? basePredeterminada(documento, activa) : (activa ?? "");
   const varias = tieneVariasBases(fuente);
-  const rotulo = (base: string) => rotuloDeBase(documento, base, delMotor);
+  const rotulo = (base: string) => rotuloVisibleDeBase(rotuloDeBase(documento, base, delMotor), base);
   const delEstudio = (fuente?.bases_estudio ?? []).map((b): BaseListada => ({ base_datos: b.base_datos, rotulo: rotulo(b.base_datos), grano: b.grano, faltante: false }));
   const faltantes = estado.basesFaltantes
     .filter((b) => !delEstudio.some((x) => x.base_datos === b))

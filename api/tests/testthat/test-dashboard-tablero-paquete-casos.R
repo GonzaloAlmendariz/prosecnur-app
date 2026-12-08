@@ -70,7 +70,10 @@ test_that("en estricto un estado de menos de 'suprimir' casos viaja sin cifra, c
   cpe <- .tablero_paquete_leer(file.path(p$destino, "indice.json"))$resumen$casos_por_estado
   tres <- Filter(function(e) identical(e$estado, "E2_sex=3.json"), cpe)[[1]]
   expect_null(tres$casos)   # dos casos, menos de 5
-  expect_gt(Filter(function(e) identical(e$estado, "E2_sex=1.json"), cpe)[[1]]$casos, 5L)
+  # Con el total a la vista, el de menor base (640) se oculta además para que los 2 no salgan restando
+  # (decisión D7, dashboard_tablero_grupo_vecino.R); el de 641 se publica.
+  expect_null(Filter(function(e) identical(e$estado, "E2_sex=1.json"), cpe)[[1]]$casos)
+  expect_gt(Filter(function(e) identical(e$estado, "E2_sex=2.json"), cpe)[[1]]$casos, 5L)
 })
 
 test_that("el verificador del paquete exige los casos de cada estado (acnur_acg)", {

@@ -70,8 +70,9 @@ TABLERO_TIPOS_BLOQUE <- c("cifra", "fila_cifras", "barras", "multiple", "escala"
 
 # Medidas que admite el documento. `promedio` se calcula desde la etapa E3 del
 # plan; hasta entonces el documento la guarda pero el resolver
-# (dashboard_tablero_resolver.R) no la calcula.
-TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos")
+# (dashboard_tablero_resolver.R) no la calcula. `mediana`: la de una pregunta
+# numérica, con las reglas de la media (dashboard_tablero_mediana.R).
+TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos", "mediana")
 
 TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 

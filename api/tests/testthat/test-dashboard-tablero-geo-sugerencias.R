@@ -8,7 +8,9 @@
 #   3. Un nombre repetido en el catálogo solo se propone si el resto de la lista lo ubica.
 #   4. `GET /geo` trae las propuestas en `territorio.sugeridas` y, cuando ninguna opción
 #      tiene código todavía, en el detalle del 409.
-#   La propuesta nunca se guarda sola: la confirma el analista en Datos > Territorio.
+#   5. Un nombre repetido lo resuelve el código de la opción si es uno de sus ubigeos; una opción
+#      cuyo código ya es su ubigeo recibe esa misma propuesta (Datos > Territorio la usa sin pedirla).
+#   Las demás propuestas no se guardan solas: las confirma el analista en Datos > Territorio.
 
 source("setup-load-all.R")
 
@@ -71,4 +73,29 @@ test_that("GET /geo trae las propuestas; sin ningún código, el 409 las lleva e
   g <- .tablero_geo_mapa(fuente, uno)
   expect_false("ate" %in% vapply(g$territorio$sugeridas, `[[`, "", "codigo"))
   expect_true(length(g$territorio$sugeridas) >= 1L)
+})
+
+test_that("una lista de regiones cuyo código ya es el ubigeo: parte en departamento y la propuesta es su propio código", {
+  # Estudio sintético de servicio educativo (QA 2026-12-08): "Región de procedencia" con 11 opciones, código = ubigeo.
+  regiones <- list(c("04", "Arequipa"), c("21", "Puno"), c("08", "Cusco"), c("18", "Moquegua"), c("23", "Tacna"),
+                   c("15", "Lima"), c("03", "Apurímac"), c("05", "Ayacucho"), c("17", "Madre de Dios"),
+                   c("12", "Junín"), c("11", "Ica"))
+  opciones <- lapply(regiones, function(r) list(codigo = r[[1]], etiqueta = r[[2]]))
+  # 11 opciones no son 24 a 30, pero los nombres son de departamentos: el nivel no es distrito.
+  expect_identical(.tablero_fuente_territorial(opciones)$nivel, "departamento")
+  s <- .tablero_geo_sugerir_codigos(opciones, "departamento")
+  expect_length(s, 11L)
+  expect_identical(vapply(s, `[[`, "", "ubigeo"), vapply(s, `[[`, "", "codigo"))
+  # Apurímac y Junín, con tilde en el instrumento y sin ella en el INEI, tienen su propuesta.
+  expect_identical(vapply(Filter(function(x) x$codigo %in% c("03", "12"), s), `[[`, "", "ubigeo"), c("03", "12"))
+})
+
+test_that("un nombre repetido en el catálogo se resuelve por el código de la opción cuando es uno de sus ubigeos", {
+  # Miraflores está en Lima (150122), Arequipa (040110) y otras provincias: solo, sin código, no se propone.
+  solo <- .tablero_geo_sugerir_codigos(list(list(codigo = "m", etiqueta = "Miraflores")), "distrito")
+  expect_length(solo, 0L)
+  con_codigo <- .tablero_geo_sugerir_codigos(list(list(codigo = "040110", etiqueta = "Miraflores")), "distrito")
+  expect_identical(con_codigo[[1]]$ubigeo, "040110")
+  # Un código que no es ninguno de esos ubigeos no decide nada.
+  expect_length(.tablero_geo_sugerir_codigos(list(list(codigo = "999999", etiqueta = "Miraflores")), "distrito"), 0L)
 })

@@ -18,6 +18,7 @@
 
 import { TIPOS_MAPA, TIPOS_SIN_DATOS } from "./composiciones";
 import type { Bloque, Consulta, Filtro, ItemDeCifra, Medida } from "./tipos";
+import { esMedidaNumerica } from "./medidaNumerica";
 
 const MEDIDAS_COMPARABLES: readonly Medida[] = ["frecuencia", "multiple", "promedio"];
 
@@ -95,7 +96,7 @@ export function viaDeComparar(bloque: Pick<Bloque, "tipo" | "consulta">): ViaDeC
   if ((bloque.tipo === "cruce" || bloque.tipo === "mapa_calor") && q.cruce !== null && !q.items.length) return "paneles_o_sustitucion";
   if ((bloque.tipo === "lineas" || bloque.tipo === "dispersion") && q.cruce !== null && !q.items.length) return "grupos";
   if (bloque.tipo === "fila_cifras" && q.items.length) return q.items.some(itemPorCruce) ? "items" : "grupos";
-  if (TIPOS_DE_UNA_CIFRA.includes(bloque.tipo) && (q.medida === "media" || q.medida === "conteo") && q.cruce === null && q.variables.length <= 1 && !q.items.length) return "grupos";
+  if (TIPOS_DE_UNA_CIFRA.includes(bloque.tipo) && (esMedidaNumerica(q.medida) || q.medida === "conteo") && q.cruce === null && q.variables.length <= 1 && !q.items.length) return "grupos";
   return null;
 }
 

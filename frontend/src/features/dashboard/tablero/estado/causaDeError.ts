@@ -55,6 +55,7 @@ export function causaDeTerritorio(motivo: string | null, detalles: Record<string
 }
 
 const texto = (x: unknown): string | null => (typeof x === "string" && x.trim() ? x : Array.isArray(x) && typeof x[0] === "string" ? x[0] : null);
+const primerTexto = texto;
 
 /**
  * Causa de un error sobre las bases del tablero (contrato E3, 15.4, 15.5 y 15.7). Cada base se nombra con su
@@ -120,6 +121,15 @@ export function causaEnLlano(error: unknown, rotulo: (variable: string) => strin
     return { mensaje: causaDeTerritorio(motivo, detalles) ?? "El mapa no se puede armar con la pregunta territorial declarada.", enlace: A_TERRITORIO };
   }
   if (codigo === "E_TABLERO_CORTE") return { mensaje: "Esta cifra sumaría más de dos preguntas entre filtros y cruce." };
+  if (codigo === "E_TABLERO_MEDIDA" && /no respuesta/.test(texto)) {
+    // Un código que parece no respuesta (99, 98) sin declarar como especial: el promedio lo sumaría como un valor más. La
+    // pregunta la nombra el bloque (su título o el rótulo de la cifra): la causa dice solo el código y dónde se arregla.
+    const cod = primerTexto(detalleDe(error).detalles.codigos) ?? mensaje.match(/c[oó]digo (\d+)/i)?.[1] ?? null;
+    return {
+      mensaje: `${cod ? `El código ${cod}` : "Un código"} parece una no respuesta: márcalo como código especial en Analítica.`,
+      enlace: A_ANALITICA,
+    };
+  }
   if (codigo === "E_TABLERO_MEDIDA" && /promedio|escala/.test(texto)) {
     return { mensaje: "El promedio solo se calcula en una pregunta confirmada como escala en Datos.", enlace: A_PREGUNTAS };
   }

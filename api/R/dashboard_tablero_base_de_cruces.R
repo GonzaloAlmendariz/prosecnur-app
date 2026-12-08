@@ -85,7 +85,7 @@ TABLERO_AVISO_BASE_DE_CRUCES <- "base_de_cruces_distinta"
 #' @return Lista con cero o un aviso.
 #' @keywords internal
 .tablero_base_de_cruces_aviso <- function(fuente, consulta, corte, out, modo) {
-  if (!length(corte) || !consulta$medida %in% c("frecuencia", "multiple", "media", "conteo", "promedio")) return(list())
+  if (!length(corte) || !consulta$medida %in% c("frecuencia", "multiple", "media", "mediana", "conteo", "promedio")) return(list())
   if (identical(consulta$medida, "promedio") && !is.null(consulta$cruce)) return(list())
   base_a <- suppressWarnings(as.integer(out$base))
   if (length(base_a) != 1L || is.na(base_a)) return(list())

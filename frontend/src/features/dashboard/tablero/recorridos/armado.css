@@ -217,6 +217,15 @@
   pointer-events: none;
 }
 
+/* Sin cifras pasado el tope del esqueleto: el mismo papel, con la causa en una línea al centro. */
+.tablero-arm-mini-sin-cifras {
+  align-items: center;
+  justify-content: center;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-align: center;
+}
+
 .tablero-arm-esq-barras {
   display: flex;
   flex: 1 1 auto;

@@ -23,8 +23,8 @@
 #        dashboard_tablero_html_unico.R); status "done" con result_data
 #        {ok: true, formato, html, file_id, filename, size, carpeta, resumen, ...} o
 #        {ok: false, error: {code, status, message, details}} sin archivos.
-#   GET  /api/dashboard/tablero/publicados -> los paquetes registrados en la sesión
-#        (`.tablero_publicados`)
+#   GET  /api/dashboard/tablero/publicados -> los paquetes registrados en la sesión y los que
+#        siguen junto al proyecto (`.tablero_publicados_proyecto`, dashboard_tablero_publicados_carpeta.R)
 
 TABLERO_PUBLICAR_KIND <- "dashboard.tablero_paquete"
 # Kind del entregable registrado (catálogo de entregables_catalogo.R, ADR 0133).
@@ -132,9 +132,10 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   comparar <- .tablero_paquete_comparar_plan(ctx, documento)
   # Más los de `datos/_comparar/`, el "Comparar por" del lector en cada página
   # (dashboard_tablero_paquete_comparar_pagina.R), con el mismo plan que usa el armado.
+  comparar_pagina <- .tablero_paquete_comparar_pagina_plan(ctx, documento)
   archivos <- length(.tablero_paquete_plan_rutas(plan)) +
     length(.tablero_paquete_escenas_rutas(documento, categorias, activa, comparar)) +
-    length(.tablero_paquete_comparar_pagina_plan(ctx, documento))
+    length(comparar_pagina)
   out$archivos_de_datos <- as.integer(archivos)
   # Cada JSON que lee el visor (tablero, datos, geo y ficha del estudio) va también como .js.
   out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo) + as.integer(out$viaja$ficha))
@@ -145,7 +146,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   # El efecto se cuenta en la base predeterminada, con los filtros que se le aplican.
   out$efecto <- .tablero_publicar_efecto(fuente, .tablero_ctx_documento(ctx, fuente$base), plan$estados)
   out$omitidos <- plan$omitidos
-  out$html <- .tablero_html_unico_estimar_resumen(s, documento, plan, categorias, activa, out, comparar)
+  out$html <- .tablero_html_unico_estimar_resumen(s, documento, plan, categorias, activa, out, comparar, comparar_pagina)
   out
 }
 
@@ -291,6 +292,10 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
   } else {
     .export_filename(sid, TABLERO_PUBLICAR_ENTREGABLE, "zip", detalle = documento$identidad$titulo)
   }
+  # La copia junto al proyecto se mide antes de armar: una ruta larga falla aquí y no al final
+  # (dashboard_tablero_publicar_ruta.R).
+  .tablero_publicar_exigir_ruta_corta(s, if (identical(formato, "html")) TABLERO_HTML_ENTREGABLE else TABLERO_PUBLICAR_ENTREGABLE,
+                                      filename)
   carpeta <- file.path(s$dir, "downloads", paste0("tablero_", uuid::UUIDgenerate()))
   state_path <- job_save_rds(sid, "tablero_paquete_estado", s)
   runner <- tablero_paquete_job_runner
@@ -341,8 +346,9 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
 #' `peso_bytes` (del archivo), `disponible` y, leídos del `indice.json` del zip o del
 #' bloque `indice.json` del HTML (`.tablero_html_unico_indice`), `paginas`, `bloques` y
 #' `combinaciones` (estados de filtro del lector: sin filtro, cada categoría y
-#' cada par). `guardado_en`: la copia junto al proyecto, o null. Del más reciente
-#' al más antiguo.
+#' cada par). `guardado_en`: la copia junto al proyecto, o null. `origen`: "sesion" si se
+#' publicó en esta sesión, "carpeta" si se leyó de Entregables/Dashboard al volver a abrir el
+#' proyecto (dashboard_tablero_publicados_carpeta.R). Del más reciente al más antiguo.
 #'
 #' Un archivo que ya no está o no se puede leer se lista igual con `disponible:
 #' false` y sin las cifras del índice, y lleva el aviso `paquete_sin_archivo`.
@@ -359,11 +365,13 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
   publicados <- lapply(metas, function(m) {
     formato <- names(kinds)[match(m$kind, kinds)]
     ix <- if (identical(formato, "html")) .tablero_html_unico_indice(m$path) else .tablero_publicados_indice(m$path)
+    origen <- if (identical(m$origen, "carpeta")) "carpeta" else "sesion"
     if (is.null(ix)) {
+      donde <- if (identical(origen, "carpeta")) "en Entregables/Dashboard junto al proyecto" else "en la carpeta de la sesión"
       avisos[[length(avisos) + 1L]] <<- list(
         codigo = "paquete_sin_archivo", file_id = m$file_id, archivo = m$original_name,
-        mensaje = sprintf("%s '%s' ya no está en la carpeta de la sesión o no se puede leer: publícalo otra vez para descargarlo.",
-                          if (identical(formato, "html")) "El archivo" else "El paquete", m$original_name))
+        mensaje = sprintf("%s '%s' ya no está %s o no se puede leer: publícalo otra vez para descargarlo.",
+                          if (identical(formato, "html")) "El archivo" else "El paquete", m$original_name, donde))
     }
     resumen <- ix$resumen
     list(file_id = m$file_id, archivo = m$original_name, formato = formato, fecha = m$uploaded_at %||% NA_character_,
@@ -371,7 +379,7 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
          paginas = as.integer(resumen$paginas %||% NA_integer_),
          bloques = as.integer(resumen$bloques %||% NA_integer_),
          combinaciones = as.integer(resumen$estados %||% NA_integer_),
-         guardado_en = as.character(m$guardado_en %||% NA_character_))
+         guardado_en = as.character(m$guardado_en %||% NA_character_), origen = origen)
   })
   list(alcance = "sesion", publicados = publicados, avisos = avisos)
 }

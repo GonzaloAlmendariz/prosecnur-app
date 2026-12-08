@@ -555,10 +555,12 @@ test_that("la frecuencia de un filtro declarado con corte de otro filtro y cruza
   ref <- .tr_celdas(.tablero_resolver_consulta(fuente, bloques[[1]]$consulta, corte,
                                                minimo = list(suprimir = 1L, insuficiente = 1L)))
   expect_identical(ref$n, c(114L, 108L, 2L))
-  # Con cruzar_dos cada celda es la base del estado (sjm, sexo): solo se suprime la de 2.
-  expect_identical(unname(estados(TRUE)), c("publicable", "publicable", "suprimida"))
-  # Sin cruzar_dos la de 2 arrastra a la visible de menor n.
-  expect_identical(unname(estados(FALSE)), c("publicable", "suprimida", "suprimida"))
+  # Decisión A (dashboard_tablero_grupo_vecino.R): E2_sex = 3 tiene 2 casos en todo el estudio, así que Hombre
+  # (640, el de menor base) no se publica en todo el tablero, tampoco en sjm. Con cruzar_dos cada celda es la base
+  # del estado (sjm, sexo): se suprimen la de 2 y la de Hombre.
+  expect_identical(unname(estados(TRUE)), c("suprimida", "publicable", "suprimida"))
+  # Sin cruzar_dos, con Hombre y la de 2 ocultas, la resta deja dos incógnitas: no se oculta nada más.
+  expect_identical(unname(estados(FALSE)), c("suprimida", "publicable", "suprimida"))
 })
 
 test_that("casos límite de la frecuencia sin corte (acnur_acg)", {
@@ -1136,7 +1138,10 @@ test_that("la media de una numérica oculta con filtro no se despeja como total 
   expect_gte(sum(est == "suprimida"), 2L)
   otra <- names(est)[est == "suprimida" & names(est) != "3"][1]
   r1 <- .tablero_resolver_consulta(fuente, q, list(list(variable = "E2_sex", codigo = otra)), filtros = fil)
-  expect_true("media_protege_otro_estado" %in% vapply(r1$avisos, `[[`, "", "codigo"))
+  # Decisión A: la otra es Hombre, que no se publica en todo el tablero (dashboard_tablero_grupo_vecino.R).
+  expect_identical(otra, "1")
+  expect_true("estado_protege_otro" %in% vapply(r1$avisos, `[[`, "", "codigo"))
+  expect_true(is.na(r1$base))
   # Sin filtro declarado no hay familia: la media se publica como antes.
   expect_identical(.tablero_resolver_consulta(fuente, q, list(list(variable = "E2_sex", codigo = "1")))$celdas[[1]]$estado,
                    "publicable")
@@ -1175,7 +1180,7 @@ test_that("las familias de estados se guardan por sesión y se descartan con la 
   expect_identical(f2$memoria, f1$memoria)
   .tablero_resolver_consulta(f2, list(medida = "frecuencia", variables = list("A7_trust")),
                              list(list(variable = "M5_district", codigo = "sjl")), filtros = fil)
-  expect_true(all(grepl("^(universo|final|familia|red):", ls(f2$memoria))))
+  expect_true(all(grepl("^(universo|final|familia|red|estados_ocultos):", ls(f2$memoria))))
   # La familia del filtro se calculó una vez: el segundo estado no agrega otra.
   expect_gt(sum(grepl("^red:", guardadas)), 0L)
   expect_identical(sum(grepl("^red:", ls(f2$memoria))), sum(grepl("^red:", guardadas)))

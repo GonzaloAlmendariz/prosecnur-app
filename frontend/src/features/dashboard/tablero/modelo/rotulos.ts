@@ -49,15 +49,33 @@ export function esEnunciado(texto: string): boolean {
   return /[¿?]/.test(t) || t.split(/\s+/).length > 6;
 }
 
-/** Rótulo corto de un enunciado. Un texto que ya es corto queda igual. */
+/** El punto final de una oración no va en un rótulo ("Los espacios de estudio son suficientes."). */
+function sinPuntoFinal(t: string): string {
+  return t.replace(/(?<!\.)[.;:]+$/u, "").trim();
+}
+
+/** Palabras que solo gradúan lo que sigue: un rótulo que empieza por ellas no nombra nada ("Tan satisfecho"). */
+const GRADUADORES = new Set(["tan", "muy", "más", "menos", "bastante", "poco"]);
+
+/**
+ * Rótulo corto de un enunciado. Un texto que ya es corto queda igual, sin el punto final.
+ *
+ * Si el recorte no sirve, va el enunciado entero (sin el punto final): cuando queda una sola palabra antes del verbo y
+ * lo que nombra la pregunta viene después ("La Unidad cuenta con servicios de tutoría académica." daba "Unidad"), o
+ * cuando el recorte empieza por una palabra que solo gradúa ("¿qué tan satisfecho está…?" daba "Tan satisfecho").
+ */
 export function rotuloCorto(enunciado: string, maximo = PALABRAS_DEL_ROTULO): string {
-  const limpio = enunciado.replace(/\s+/g, " ").trim();
+  const limpio = sinPuntoFinal(enunciado.replace(/\s+/g, " ").trim());
   if (!limpio) return "";
-  if (!esEnunciado(limpio)) return limpio;
+  // Una oración con punto final y varias palabras ("Los espacios de estudio son suficientes.") también se recorta.
+  const oracion = /[.]\s*$/.test(enunciado.trim()) && limpio.split(" ").length >= 4;
+  if (!esEnunciado(limpio) && !oracion) return limpio;
   let t = limpio.replace(SIGNOS, "").trim();
   // Cláusula de entrada: lo que va antes de la primera coma o dos puntos, si después queda una pregunta.
   const m = /^[^,:]{3,60}[,:]\s*(.+)$/.exec(t);
   if (m && m[1].split(" ").length >= 2) t = m[1];
+  // Tras un interrogativo ("¿Cuánta confianza tiene…?") la palabra suelta es lo que se pregunta y sí nombra la pregunta.
+  const preguntaPorAlgo = ENTRADA.test(t);
   t = t.replace(ENTRADA, "").replace(OPINION, "").replace(ARTICULO, "").trim();
   const palabras = t.split(" ").filter(Boolean);
   // "Sabe qué es ACNUR": tras un interrogativo el verbo es parte de la pregunta y no corta.
@@ -65,8 +83,14 @@ export function rotuloCorto(enunciado: string, maximo = PALABRAS_DEL_ROTULO): st
   const corte = palabras.findIndex(
     (p, i) => i > 0 && CORTE.has(p.toLocaleLowerCase("es").replace(/[.,;:]$/, "")) && !interrogativo.test(palabras[i - 1]),
   );
+  // Una oración corta solo se recorta antes de su verbo ("Los espacios de estudio son suficientes."); sin un verbo que la
+  // corte va entera, porque el tope de palabras le quitaría lo que la distingue ("…la competencia: Tributación.").
+  if (oracion && !esEnunciado(limpio) && corte <= 0) return limpio;
   const hasta = palabras.slice(0, corte > 0 ? corte : palabras.length).slice(0, maximo).map((p) => p.replace(/[.,;:]$/, ""));
   const final = sinColgantes(hasta);
+  const sueltaAntesDelVerbo = !preguntaPorAlgo && final.length === 1 && corte === 1 && palabras.length - corte >= 3;
+  const graduada = final.length > 0 && GRADUADORES.has(final[0].toLocaleLowerCase("es"));
+  if (sueltaAntesDelVerbo || graduada) return limpio;
   return capitalizar(final.join(" ") || limpio.split(" ").slice(0, maximo).join(" "));
 }
 
@@ -280,7 +304,20 @@ const FIN_DE_PARTE = new Set([...CORTE, "para", "por", "sobre", "cuando", "como"
 export function partesQueDistinguen(entradas: readonly EntradaDeRotulo[], maximo = 5): Map<string, string> | null {
   const propias = entradas.filter((e) => !e.propio?.trim());
   if (propias.length < 2) return null;
-  const palabras = propias.map((e) => palabrasDelEnunciado(e.enunciado));
+  // `palabrasDelEnunciado` quita lo que va antes de dos puntos solo si lo que sigue tiene dos palabras o más: en una
+  // batería con partes de una y de dos palabras ("…la competencia: Finanzas." y "…: Estados financieros.") el tronco
+  // dejaba de ser común y el radar mostraba el enunciado entero en la mitad de sus ejes. Si así no hay tronco, se
+  // busca sobre las palabras tal cual.
+  return troncoQueDistingue(propias, propias.map((e) => palabrasDelEnunciado(e.enunciado)), maximo)
+    ?? troncoQueDistingue(propias, propias.map((e) => palabrasTalCual(e.enunciado)), maximo);
+}
+
+/** Las palabras del enunciado sin signos de pregunta ni la puntuación que las cierra, sin quitar ningún comienzo. */
+function palabrasTalCual(enunciado: string): string[] {
+  return enunciado.replace(/\s+/g, " ").replace(SIGNOS, "").trim().split(" ").filter(Boolean).map((p) => p.replace(/[.,;:]$/, ""));
+}
+
+function troncoQueDistingue(propias: readonly EntradaDeRotulo[], palabras: readonly string[][], maximo: number): Map<string, string> | null {
   const baja = (p: string) => p.toLocaleLowerCase("es");
   const menor = Math.min(...palabras.map((p) => p.length));
   let tronco = 0;

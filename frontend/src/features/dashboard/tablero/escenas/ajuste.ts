@@ -42,8 +42,20 @@ export const CEDE_LA_LETRA = 0.8;
 const ROTULOS_QUE_NO_SE_CORTAN = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-calor-rot, .tb-tabla-rot";
 
 /** ¿Algún rótulo de fila visible queda cortado en sus líneas? Mide por layout (alto de su caja frente a su contenido). */
-export function rotulosCortados(articulo: HTMLElement): boolean {
-  return [...articulo.querySelectorAll<HTMLElement>(ROTULOS_QUE_NO_SE_CORTAN)].some((r) => r.closest('[data-fuera="si"]') === null && r.scrollHeight > r.clientHeight + 1);
+export function rotulosCortados(articulo: HTMLElement, rotulos: string = ROTULOS_QUE_NO_SE_CORTAN): boolean {
+  return [...articulo.querySelectorAll<HTMLElement>(rotulos)].some((r) => r.closest('[data-fuera="si"]') === null && r.scrollHeight > r.clientHeight + 1);
+}
+
+/**
+ * Rótulos de barras (barras, ranking y múltiple) que no pasan a una línea si en ella quedan cortados (R20): con
+ * rótulos largos, todos terminaban en la misma frase con puntos suspensivos ("Considera que la atención…") y las filas
+ * no se distinguían. Antes de cortarlos a una línea, el bloque deja fuera las filas que no caben y dice cuáles.
+ */
+const ROTULOS_DE_BARRAS = ".tb-barra-rot";
+
+/** ¿El escalón deja cortado a una línea algún rótulo de barras? "si" conserva las líneas de `data-lineas`. */
+export function escalonCortaRotulos(escalon: string, articulo: HTMLElement): boolean {
+  return escalon !== "si" && rotulosCortados(articulo, ROTULOS_DE_BARRAS);
 }
 
 /** Rótulo de una fila, en cualquiera de sus formas. */
@@ -249,18 +261,29 @@ function repartirElAire(slot: HTMLElement, cabeConEste: () => boolean): void {
  */
 function dejarFueraLasMenos(slot: HTMLElement, cuerpo: HTMLElement): void {
   const prioridad = prioridadDe(slot);
+  const articulo = cuerpo.closest<HTMLElement>(".tb-bloque") ?? cuerpo;
   const salen = () => {
     dejarFueraLoQueNoCabe(cuerpo, prioridad);
     return Number(cuerpo.dataset.quedan ?? 0);
   };
   let mejor: { escalon: (typeof COMPACTOS)[number]; salen: number } | null = null;
+  let masApretado: (typeof COMPACTOS)[number] = COMPACTOS[0];
   for (const c of COMPACTOS) {
     slot.dataset.compacto = c;
     const n = salen();
+    // Un escalón que corta los rótulos de barras a una línea no compite (R20).
+    if (escalonCortaRotulos(c, articulo)) continue;
+    masApretado = c;
     if (!mejor || n < mejor.salen) mejor = { escalon: c, salen: n };
   }
   // Sin filas que dejar fuera (un mapa, una tabla que se recorta), lo más apretado es lo que más muestra.
-  if (!mejor?.salen) return;
+  if (!mejor?.salen) {
+    if (slot.dataset.compacto !== masApretado) {
+      slot.dataset.compacto = masApretado;
+      salen();
+    }
+    return;
+  }
   slot.dataset.compacto = mejor.escalon;
   salen();
   const filas = filasDe(cuerpo);
@@ -351,7 +374,8 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   // Antes de dejar filas fuera, se aprieta por escalones el aire entre filas y su alto (la letra sigue en la menor legible).
   for (const c of COMPACTOS) {
     slot.dataset.compacto = c;
-    if (entra(lugar, articulo, cuerpo)) {
+    // Los rótulos de barras no se cortan a una línea para que entren todas las filas (R20).
+    if (entra(lugar, articulo, cuerpo) && !escalonCortaRotulos(c, articulo)) {
       repartirElAire(slot, () => entra(lugar, articulo, cuerpo));
       return { zoom: min, lleno: false };
     }

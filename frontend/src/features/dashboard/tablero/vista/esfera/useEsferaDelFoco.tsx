@@ -13,7 +13,7 @@
  * otro con la esfera abierta: cada vez que la elección cambia, el menú vuelve a leer lo marcado (`version`).
  */
 
-import { useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { resolverEscena, type EntradaResuelta } from "../../escenas/entradas";
 import type { FormaDeComparar } from "../../escenas/formaComparada";
@@ -28,9 +28,10 @@ import type { OfertaDeForma } from "../fichas/modeloDeForma";
 import { motivoDelReparto } from "../fichas/repartoDeLaSala";
 import { SEGUNDO_TOQUE_MS } from "../gestos";
 import { accionesDeLaEsfera, CAUSA_CIFRAS_EN_CAMINO, CAUSA_SIN_MAYOR, mayorDelGrafico, type DiferenciasDeLaEsfera, type MayorDelGrafico, type RepartoDeLaEsfera } from "./accionesDeLaEsfera";
+import { apartarLeyendas } from "./leyendaAUnLado";
 import { cajaDeLaSala, cajaDelGrafico, lugarDe, obstaculosDeLaSala } from "./lugarEnLaSala";
 import { MenuDeEsfera } from "./MenuDeEsfera";
-import { despejado } from "./posicionDeLaEsfera";
+import { despejado, type Caja } from "./posicionDeLaEsfera";
 import type { AccionDeEsfera, AperturaDeEsfera, MotivoDeCierre } from "./tiposDeLaEsfera";
 
 export const TITULO_DE_LA_ESFERA = "Herramientas del gráfico";
@@ -250,6 +251,16 @@ export function useEsferaDelFoco({
     if ((motivo === "esc" || motivo === "esfera") && (o instanceof HTMLElement || o instanceof SVGElement) && o.isConnected) o.focus({ preventScroll: true });
   };
 
+  // Mientras la lista está abierta, la leyenda que su panel tapa se corre a un lado; al cerrarse, vuelve (opción c).
+  const devolverLeyendas = useRef<(() => void) | null>(null);
+  const alPanel = useCallback(
+    (panel: Caja | null) => {
+      devolverLeyendas.current?.();
+      devolverLeyendas.current = panel && sala ? apartarLeyendas(sala, panel) : null;
+    },
+    [sala],
+  );
+
   // Lo marcado en la esfera abierta: la forma y los grupos elegidos para su gráfico en este momento.
   const elegida = abierta?.clave ? control.current.fuente.formas?.elecciones[abierta.clave] : undefined;
   const version = elegida ? `${elegida.variable}|${elegida.forma ?? ""}|${elegida.grupos?.join(",") ?? ""}` : "";
@@ -265,6 +276,7 @@ export function useEsferaDelFoco({
             alCerrar={alCerrar}
             miniatura={(m) => <Miniatura forma={m as FormaDeComparar} />}
             version={version}
+            alPanel={alPanel}
           />,
           sala,
         )
