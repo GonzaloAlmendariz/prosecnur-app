@@ -15,7 +15,7 @@ describe("MonitoreoModeChoice", () => {
     expect(html).toContain("¿Qué tipo de estudio vas a monitorear?");
     expect(html).not.toContain("Declara el propósito de Monitoreo");
     expect(html).not.toContain("opciones específicas de");
-    expect(html).toContain("Acreditación institucional");
+    expect(html).toContain("Monitoreo multiactor");
     expect(html).not.toContain("aria-pressed");
   });
 

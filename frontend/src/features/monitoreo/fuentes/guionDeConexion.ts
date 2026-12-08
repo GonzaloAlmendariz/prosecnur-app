@@ -124,7 +124,7 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
   },
   acreditacion: {
     familia: "acreditacion",
-    modo: "Acreditación institucional",
+    modo: "Monitoreo multiactor",
     piezas: [
       {
         papel: "respuestas",

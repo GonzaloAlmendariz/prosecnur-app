@@ -975,7 +975,7 @@ function AcreditacionCanonicalModelWorkbench({
           overflowY: isPhoneModel && activeVisibleTab === "estrategias" ? "visible" : "auto",
           scrollbarGutter: "stable",
         } as CSSProperties}
-        aria-label="Modelo operativo canónico de acreditación"
+        aria-label="Modelo operativo multiactor"
       >
         <header className="pulso-panel-header">
           <div className="pulso-panel-heading">
@@ -988,7 +988,7 @@ function AcreditacionCanonicalModelWorkbench({
           </div>
         </header>
         {goalStatus ? <span className={`mon-acr-model-action-status is-${goalStatus.tone}`}>{goalStatus.message}</span> : null}
-        <div className="mon-acr-model-map" aria-label="Mapa operativo de acreditación">
+        <div className="mon-acr-model-map" aria-label="Mapa operativo multiactor">
           {isPhoneModel ? (
             <>
               <AcreditacionActorDashboardTile label="Variable rectora" value={phoneQuotaVariable ? phoneQuotaVariableLabel(phoneQuotaVariable) : "Pendiente"} hint={`${fmt(phoneQuotaEditorRows.length)} categorías`} tone={phoneQuotaVariable ? "ready" : "warning"} />
@@ -1543,11 +1543,11 @@ function AcreditacionModelWorkbench({
 
   return (
     <div className="mon-acr-model">
-      <section className="mon-acr-model-summary" aria-label="Resumen del modelo de acreditación">
+      <section className="mon-acr-model-summary" aria-label="Resumen del modelo multiactor">
         <div>
           <span>{acreditacion.modo_trabajo === "cierre_campo" ? "Cierre de campo" : "Seguimiento de campo"}</span>
           <strong>{acreditacion.estudio.titulo}</strong>
-          <p>{acreditacion.estudio.cliente || "Modelo operativo por actores, metas, intentos y brechas de acreditación."}</p>
+          <p>{acreditacion.estudio.cliente || "Modelo operativo por actores, metas, intentos y brechas."}</p>
         </div>
         <div className="mon-acr-model-summary__stats">
           <StatTile label="Actores" value={fmt(componentes.length)} tone={componentes.length ? "good" : "neutral"} />
@@ -1568,7 +1568,7 @@ function AcreditacionModelWorkbench({
       ) : null}
 
       <div className="mon-acr-model-grid">
-        <aside className="mon-acr-model-list" aria-label="Actores de acreditación">
+        <aside className="mon-acr-model-list" aria-label="Actores del estudio">
           <header>
             <span>Actores y meta</span>
             <strong>{fmt(cards.length)} tarjetas</strong>
@@ -1653,7 +1653,7 @@ function AcreditacionModelWorkbench({
                 {actionStatus ? <span className={`is-${actionStatus.tone}`}>{actionStatus.message}</span> : null}
               </div>
 
-              <section className="mon-acr-model-close" aria-label="Cierre de acreditación">
+              <section className="mon-acr-model-close" aria-label="Cierre del estudio">
                 <div>
                   <span>Cierre metodológico</span>
                   <input
@@ -6700,10 +6700,10 @@ function AcreditacionSourceStatusStrip({
     },
   ];
   return (
-    <section className={`mon-acr-source-status-strip${phoneContract ? " is-phone" : ""}`} aria-label="Estado de fuentes de acreditación">
+    <section className={`mon-acr-source-status-strip${phoneContract ? " is-phone" : ""}`} aria-label="Estado de fuentes multiactor">
       <header>
         <span>Fuentes</span>
-        <strong>{phoneContract ? "Paquete telefónico" : "Paquete de acreditación"}</strong>
+        <strong>{phoneContract ? "Paquete telefónico" : "Paquete multiactor"}</strong>
         <p>{fmt(packageTotalCount)} operativas, {fmt(packageActiveCount)} listas, corte {formatDate(reports.generated_at)}</p>
       </header>
       {/* En telefónico esta franja no lleva métricas.
@@ -6770,7 +6770,7 @@ function AcreditacionSourceBlueprint({
     <div className="mon-acr-fixed-source-head">
       <div className="mon-acr-fixed-source-title">
         <span><PlugZap size={13} /> Configuración fija</span>
-        <strong>Arquitectura de fuentes de acreditación</strong>
+        <strong>Arquitectura de fuentes multiactor</strong>
         <em>Sheets define universo y barrido; Kobo/SurveyMonkey aportan respuestas exactas por actor y canal.</em>
       </div>
       <div className="mon-acr-fixed-source-summary" aria-label="Resumen de paquete">
@@ -6784,7 +6784,7 @@ function AcreditacionSourceBlueprint({
           );
         })}
       </div>
-      <div className="mon-acr-source-blueprint" aria-label="Flujo de fuentes de acreditación">
+      <div className="mon-acr-source-blueprint" aria-label="Flujo de fuentes multiactor">
         {ACREDITACION_SOURCE_PRESETS.map((preset, index) => {
           const Icon = preset.icon;
           const presetSources = sourcesForPreset(sources, preset);
@@ -7419,7 +7419,7 @@ function AcreditacionSurveySourcePicker({
           <Search size={15} />
           <div>
             <strong>Busca respuestas SurveyMonkey</strong>
-            <span>Los resultados aparecerán aquí antes de agregarlos al paquete de acreditación.</span>
+            <span>Los resultados aparecerán aquí antes de agregarlos al paquete multiactor.</span>
           </div>
         </div>
       )}
@@ -8796,7 +8796,7 @@ function AcreditacionActiveSourcesView({
             titulo="Cobertura fija"
             bajada={<>{fmt(packageRows.length)} piezas</>}
           >
-            <DataTable rows={packageRows} empty="No hay cobertura de fuentes para acreditacion." preferredColumns={["Pieza", "Servicio", "Configuradas", "Activas", "Estado", "Ultimo sync"]} />
+            <DataTable rows={packageRows} empty="No hay cobertura de fuentes multiactor." preferredColumns={["Pieza", "Servicio", "Configuradas", "Activas", "Estado", "Ultimo sync"]} />
           </BloqueDeMonitoreo>
           <BloqueDeMonitoreo
             titulo="Fuentes configuradas"
@@ -14098,7 +14098,7 @@ function AcreditacionAdvanceStorage({
     `${segment.label}: ${fmt(segment.value)} casos, ${pct(segment.pct)} ${segment.hint}.${segment.detail ? ` ${segment.detail}` : ""}`
   );
   const actorUniverse = [...cards].filter((card) => card.universe > 0).sort((a, b) => b.universe - a.universe).slice(0, 4);
-  const storageAriaLabel = isPhoneScope ? "Base telefónica y estados de llamada" : "Universo y avance de acreditación";
+  const storageAriaLabel = isPhoneScope ? "Base telefónica y estados de llamada" : "Universo y avance multiactor";
   const storageHeading = isPhoneScope ? "Base telefónica" : "Universo de avance";
   const storageProgress = isPhoneScope ? `${pctFrom(phoneSwept, phoneUniverse)} barrido` : `${pctFrom(totals.effective, universe)} efectivas`;
   return (
@@ -16003,7 +16003,7 @@ function AcreditacionGsReportsPanel({ reports }: { reports: MonitoreoAcreditacio
           ))}
         </div>
       </div>
-      <GlidingTabList activeKey={activeSheet.id} className="mon-gs-report-tabs" role="tablist" aria-label="Pestañas de reporte de acreditación">
+      <GlidingTabList activeKey={activeSheet.id} className="mon-gs-report-tabs" role="tablist" aria-label="Pestañas de reporte multiactor">
         {sheets.map((sheet) => (
           <button
             key={sheet.id} id={`mon-gs-report-tab-${sheet.id}`}
@@ -16395,7 +16395,7 @@ function renderAcreditacionView(
     const isPhoneOutputs = isTelefonicoMonitoreoState(outputState);
     const motor = {
       family: isPhoneOutputs ? "telefonico" as const : "acreditacion" as const,
-      routeLabel: isPhoneOutputs ? "Monitoreo telefónico" : options.routeLabel ?? "Acreditación",
+      routeLabel: isPhoneOutputs ? "Monitoreo telefónico" : options.routeLabel ?? "Multiactor",
       defaultTitle: isPhoneOutputs ? "" : outputState?.config?.acreditacion?.estudio?.titulo || "reporte-monitoreo",
       config: outputState?.config,
       clientSheets: outputState?.publication?.client_last_sheets ?? null,
@@ -17040,7 +17040,7 @@ export function localTabsForTelefonicoView(
 export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: AcreditacionProfileMode }) {
   const isPhone = mode === "telefonico";
   const route = isPhone ? TELEFONICO_ROUTE : ACREDITACION_ROUTE;
-  const profileLabel = isPhone ? "Monitoreo telefónico" : "Acreditación";
+  const profileLabel = isPhone ? "Monitoreo telefónico" : "Multiactor";
   const [state, setState] = useState<MonitoreoState | null>(null);
   // La dirección pública (Insumos, Modelo, Control, Avance) se traduce a la
   // vista interna que se monta; sin dirección se aterriza en Avance › Cuotas.
@@ -17239,7 +17239,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
       const result = await apiMonitoreoCierre({ plan_refuerzo: planRefuerzo, aprobar_brechas: aprobarBrechas });
       clearScopeStateCache();
       setState(result.state);
-      setActionStatus({ tone: "success", message: "Cierre de acreditación actualizado." });
+      setActionStatus({ tone: "success", message: "Cierre del estudio actualizado." });
     } catch (e) {
       const message = (e as Error).message;
       setError(message);
@@ -17486,7 +17486,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
 
         <MonitoreoWorkbenchChrome
           seccionActiva={seccionActiva}
-          ariaLabel={`Mesa de trabajo de ${isPhone ? "monitoreo telefónico" : "acreditación"}: ${activeDef.label}`}
+          ariaLabel={`Mesa de trabajo ${isPhone ? "de monitoreo telefónico" : "multiactor"}: ${activeDef.label}`}
           className="is-acreditacion"
           contentRole="tabpanel"
           contentId={`monitoreo-${publica.seccion}-panel`}

@@ -229,7 +229,7 @@
   stop_api(
     409,
     "E_MONITOREO_PUBLIC_PROFILE",
-    "El reporte público de Monitoreo soporta acreditación y territorial."
+    "El reporte público de Monitoreo soporta multiactor y territorial."
   )
 }
 .monitoreo_public_collector_source_channel <- function(source) {

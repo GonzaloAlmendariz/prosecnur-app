@@ -582,7 +582,7 @@
   if (length(compact_scopes)) {
     started_at <- Sys.time()
     scopes <- compact_scopes
-    family_label <- if (identical(family, "telefonico")) "telefónico" else "de acreditacion"
+    family_label <- if (identical(family, "telefonico")) "telefónico" else "multiactor"
     if (is.function(progress)) {
       progress(
         phase = "running",
