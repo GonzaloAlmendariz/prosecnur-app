@@ -3,7 +3,7 @@
 // debajo, una mesa de tres columnas que llegan al pie.
 //
 //  - "Preguntas": la lista de las preguntas del archivo, con su buscador;
-//  - "Así sale en el archivo": la tabla de la pregunta elegida;
+//  - "Vista previa del archivo": la tabla de la pregunta elegida;
 //  - a la derecha, "Ajustes del archivo" y "Archivo", apilados.
 //
 // Cada contenedor desplaza su cuerpo y contiene su vacío (C3 y C4). El marco

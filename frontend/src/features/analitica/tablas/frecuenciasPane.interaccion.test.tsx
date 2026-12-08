@@ -19,7 +19,7 @@ import {
 
 type RespuestaDeVariables = { ok: true; variables: VariableInstrumento[]; grain: null };
 
-const sesion = { active_base: "Monitoreo territorial", analitica_fuente: "adaptados", n_bases: 1 };
+const sesion: Record<string, unknown> = { active_base: "Monitoreo territorial", analitica_fuente: "adaptados", n_bases: 1 };
 const api = {
   variables: vi.fn<() => Promise<RespuestaDeVariables>>(),
   preview: vi.fn<(entrada?: FrecuenciasPreviewEntrada) => Promise<FrecuenciasPreview>>(),
@@ -647,6 +647,18 @@ describe("Frecuencias: lo que cada control escribe y lo que se envía", () => {
     expect(archivo).toContain("Archivo");
     expect(archivo).toContain("Frecuencias");
     expect(archivo).toContain("Por generar");
+  });
+
+  it("con el Excel ya generado para la base, el panel Archivo lo dice como Entrega y Estado del estudio", async () => {
+    sesion.analitica_frecuencias_ok = true;
+    try {
+      await montar();
+      const archivo = host.querySelector(".tablas-panel--archivo")?.textContent ?? "";
+      expect(archivo).toContain("Generado");
+      expect(archivo).not.toContain("Por generar");
+    } finally {
+      delete sesion.analitica_frecuencias_ok;
+    }
   });
 
   it("el orden es un grupo de opciones del kit", async () => {
