@@ -716,7 +716,7 @@ split_sm_tokens <- function(x) {
     if (is.na(j)) NA_real_ else x2[j]
   }
 
-  q25 <- wq(probs[1]); q50 <- wq(probs[2]); q75 <- wq(probs[3])
+  q25 <- wq(probs[1]); q50 <- .resumen_mediana(x2, w2, wq); q75 <- wq(probs[3])
 
   tibble::tibble(
     estadistico = labs,
