@@ -1,5 +1,5 @@
 // Matriz del filtro por opción (E5): opción × pregunta que la habilita. Una celda marcada lleva el rango de respuestas
-// que la habilitan; elegirla abre la tira de respuestas, y volver a pulsarla la quita. «Fija» la muestra siempre.
+// que la habilitan (al marcarla, la primera respuesta o las de otra opción con la misma escala); elegirla abre la tira de respuestas, y volver a pulsarla la quita. «Fija» la muestra siempre.
 // Cada cambio se escribe con porOpcion.ts: en la expresión (forma directa) o, si el filtro ya las usa, en sus columnas
 // filter_* de choices.
 
@@ -69,9 +69,11 @@ export function MatrizPorOpcion({ a, workbook, porNombre, candidatas, resaltadas
       } else setElegida(codigo);
       return;
     }
-    // Arranca con las respuestas de otra opción cuya pregunta usa la misma escala; si no hay, con todas.
-    const hermana = Object.values(asign).find((x) => x.pregunta && x.pregunta !== p && x.valores.length && listaDe(x.pregunta) === listaDe(p));
-    const valores = hermana ? [...hermana.valores] : respuestasDe(p).map((r) => r.codigo);
+    // Arranca con las respuestas de otra opción cuya pregunta usa la misma escala; si no hay, con la primera respuesta.
+    // Con todas marcadas ("Sí" y "No") la opción no dependería de la respuesta (hallazgo del libro, F08, 2026-12-08).
+    const hermana = Object.values(asign).find((x) => x.pregunta && x.valores.length && listaDe(x.pregunta) === listaDe(p));
+    const primera = respuestasDe(p)[0]?.codigo;
+    const valores = hermana ? [...hermana.valores] : primera ? [primera] : [];
     aplicar({ ...asign, [codigo]: { pregunta: p, valores } });
     setElegida(codigo);
   };

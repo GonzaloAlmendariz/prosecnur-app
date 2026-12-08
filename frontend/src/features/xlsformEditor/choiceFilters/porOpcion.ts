@@ -231,14 +231,17 @@ export function aplicarPorOpcion(
   asignaciones: Record<string, AsignacionOpcion>,
   previa: LecturaPorOpcion | null,
 ): XlsformEditorWorkbook {
-  // Un filtro que ya guarda sus respuestas en columnas sigue así; uno nuevo o directo no toca choices.
-  const conColumnasPrevias = !!previa && !previa.directa && previa.terminos.length > 0;
-  if (!conColumnasPrevias) {
-    const expresion = expresionDirecta(opcionesDeLista(wb.choices, lista), asignaciones, (q) => esSeleccionMultiple(wb.survey, q));
-    return conExpresionEnFila(wb, filaPregunta, expresion);
-  }
+  // Un filtro que ya guarda sus respuestas en columnas sigue así mientras use dos preguntas o más; uno nuevo o directo
+  // no toca choices. Con una sola pregunta la forma con columnas se leería como cascada y la matriz perdería la otra
+  // (hallazgo del libro, F08, 2026-12-08): pasa a la forma directa y se vacían sus columnas en la lista.
   const orden = opcionesDeLista(wb.choices, lista);
   const usadas = [...new Set(orden.map((c) => asignaciones[c]?.pregunta).filter((q): q is string => Boolean(q)))];
+  const conColumnasPrevias = !!previa && !previa.directa && previa.terminos.length > 0;
+  if (!conColumnasPrevias || usadas.length < 2) {
+    const base = conColumnasPrevias ? sinColumnasDeLista(wb, lista, previa!.terminos.map((t) => t.columna)) : wb;
+    const expresion = expresionDirecta(orden, asignaciones, (q) => esSeleccionMultiple(wb.survey, q));
+    return conExpresionEnFila(base, filaPregunta, expresion);
+  }
   const nuevas = usadas.map((q) => columnaPara(q, previa));
   const limpiar = [...new Set([...(previa?.terminos.map((t) => t.columna) ?? []), ...nuevas])];
   const choices = conColumnas(wb.choices, nuevas);
@@ -279,6 +282,15 @@ export function aplicarPorOpcion(
     choices: { ...choices, rows: filas },
     survey: { ...survey, rows: filasSurvey },
   };
+}
+
+/** Vacía, en las filas de la lista, las columnas que usaba la forma con columnas (las columnas quedan). */
+function sinColumnasDeLista(wb: XlsformEditorWorkbook, lista: string, columnas: readonly string[]): XlsformEditorWorkbook {
+  const { iL } = indices(wb.choices);
+  const is = columnas.map((c) => wb.choices.columns.indexOf(c)).filter((i) => i >= 0);
+  if (iL < 0 || !is.length) return wb;
+  const rows = wb.choices.rows.map((r) => ((r[iL] ?? "").trim() === lista ? r.map((v, j) => (is.includes(j) ? "" : v)) : r));
+  return { ...wb, choices: { ...wb.choices, rows } };
 }
 
 /** Literal XPath: entre comillas simples, o dobles si el código trae un apóstrofo ("d'agua"). XPath 1.0 no escapa. */
