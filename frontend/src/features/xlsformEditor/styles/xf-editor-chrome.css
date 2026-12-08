@@ -553,10 +553,11 @@
   white-space: nowrap;
 }
 
-/* Mismo borde que el workbench de abajo: la clase vieja de la banda traía
-   `margin: 0 12px` y sin ella la barra sobresalía 12 px por cada lado. */
+/* La banda y el workbench caen sobre el margen de la app (--pulso-shell-gutter-x),
+   como en los demás módulos: sin margen propio. La clase vieja de la banda traía
+   `margin: 0 12px`; se anula para que no vuelva a sobresalir ni a meterse. */
 .pulso-xlsform-frame .pulso-xf-cmdbar.pulso-module-command-bar {
-  margin-inline: 12px;
+  margin-inline: 0;
 }
 
 /* ── Barra a la altura de los otros módulos (editor-conjoint, 2026-11-06) ─────
