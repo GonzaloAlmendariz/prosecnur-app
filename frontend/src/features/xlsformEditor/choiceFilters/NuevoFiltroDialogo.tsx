@@ -1,4 +1,4 @@
-// «Nuevo filtro» en tres pasos (E5, 2026-10-20): pregunta, forma y detalle. Si la pregunta ya tiene filtro ofrece
+// "Nuevo filtro" en tres pasos (E5, 2026-10-20): pregunta, forma y detalle. Si la pregunta ya tiene filtro ofrece
 // abrirlo y no deja seguir: nunca reemplaza un filtro en silencio (defecto alto de la sonda E56). Monta el Dialog del
 // kit (L1): foco atrapado, Escape, click fuera y foco de vuelta al disparador vienen de ahí.
 
@@ -18,7 +18,7 @@ export type { PreguntaDestino };
 type Props = {
   preguntas: readonly PreguntaDestino[];
   candidatasDe: (name: string) => PreguntaElegible[];
-  /** Preguntas numéricas anteriores a `name`, para el filtro «según un número». */
+  /** Preguntas numéricas anteriores a `name`, para el filtro "según un número". */
   numericasDe?: (name: string) => PreguntaElegible[];
   workbook: XlsformEditorWorkbook;
   onCrear: (wb: XlsformEditorWorkbook, pregunta: string) => void;
@@ -86,7 +86,7 @@ export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidat
                 etiqueta="Pregunta que filtra sus opciones" marcarConFiltro autoFocus />
               {yaTiene ? (
                 <div className="xcf-llamado" role="status">
-                  <span><code>{yaTiene.name}</code> ya tiene un filtro {yaTiene.tipoFiltro ? NOMBRE_TIPO[yaTiene.tipoFiltro].toLowerCase() : ""}. Uno nuevo lo reemplazaría.</span>
+                  <span><code>{yaTiene.name}</code> ya tiene un filtro{yaTiene.tipoFiltro ? ` (${NOMBRE_TIPO[yaTiene.tipoFiltro]})` : ""}. Cada pregunta tiene un solo filtro: para cambiarlo, ábrelo.</span>
                   <PulsoButton variant="secondary" size="sm" onClick={() => onAbrir(yaTiene.name)}>Abrir ese filtro</PulsoButton>
                 </div>
               ) : null}
