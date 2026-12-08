@@ -54,7 +54,7 @@ describe("PorFacultadAulas", () => {
     expect(html).toContain("Al cierre");
     expect(html).toContain("Llega con todo el plan, con margen");
     expect(html).toContain("Caídos sin relevo");
-    expect(html).toContain("Qué rindió cada tipo de curso-horario");
+    expect(html).toContain("Rendimiento por tipo de curso-horario");
     expect(html).toContain("52.6 %");
     expect(html).toContain("Consumo de la reserva");
     expect(html).toContain("0 de 1");

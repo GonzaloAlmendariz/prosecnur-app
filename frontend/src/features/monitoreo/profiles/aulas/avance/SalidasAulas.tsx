@@ -265,11 +265,11 @@ function QueTocaPublicarEnElLibro({ queToca }: { queToca: QueTocaPublicar }) {
   return (
     <section
       className="aulas-sl-que-toca"
-      aria-label="Qué toca Publicar en el libro"
+      aria-label="Publicación en el libro"
       data-qa-geometry-group="aulas-salidas-que-toca"
       data-qa-geometry-contract="intrinsic"
     >
-      <h4 className="aulas-sl-que-toca-titulo">Qué toca Publicar en el libro</h4>
+      <h4 className="aulas-sl-que-toca-titulo">Publicación en el libro</h4>
       {queToca.tipo === "hojas" ? <p className="aulas-sl-nota">{queToca.sub}</p> : null}
       <ListaDeHojas queToca={queToca} />
     </section>

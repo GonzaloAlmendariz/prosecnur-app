@@ -1,11 +1,14 @@
 import { memo, useState, type ReactNode } from "react";
-import { RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CalendarClock, RefreshCw } from "lucide-react";
 
 import type { MonitoreoAulasConfig, MonitoreoAulasDashboard, MonitoreoAulasSincronizacion } from "../../../../../api/monitoreo";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { ChipLugar } from "../AulasSistemaPabellon";
 import { fmt } from "../kpisDeAulas";
 import { EstadoChip } from "../../../../../components/EstadoChip";
+import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { HREF_APLICADORES } from "../navegacion/direccionAulas";
 import {
   construirDistribucion,
   HORA_FIN,
@@ -48,7 +51,17 @@ function DistribucionAulasImpl({ dashboard, cargando, vacioSinTablero, contexto 
   if (modelo.estado === "sin-reparto") {
     return (
       <section className="aulas-ins aulas-ins--una" aria-label="Distribución" data-audit-ready={readiness}>
-        <section className="aulas-ins-panel"><p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">{modelo.causa}</p></section>
+        <section className="aulas-ins-panel" aria-label="Reparto de citas">
+          <div data-qa-geometry-empty="legitimo">
+            <EstadoVacio
+              tamano="compacto"
+              icono={<CalendarClock size={16} />}
+              titulo="Sin reparto de citas"
+              descripcion={modelo.causa}
+              accion={<Link to={HREF_APLICADORES}>Abrir Aplicadores</Link>}
+            />
+          </div>
+        </section>
       </section>
     );
   }

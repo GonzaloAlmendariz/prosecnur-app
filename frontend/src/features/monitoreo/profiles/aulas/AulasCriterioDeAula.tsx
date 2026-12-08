@@ -60,7 +60,7 @@ export function AulasCriterioDeAula({ criterio, hayMetas, onGuardar }: {
         {declarado ? (
           <>
             Un curso-horario cumple con el <strong>{fmtPct(criterio!.alfa ?? 0)}</strong> de
-            lo que el diseño esperaba de ella.
+            lo que el diseño esperaba de él.
           </>
         ) : (
           <>
@@ -68,7 +68,7 @@ export function AulasCriterioDeAula({ criterio, hayMetas, onGuardar }: {
                 una vara que nadie eligió, que es justo lo que se viene a
                 corregir. */}
             Este estudio <strong>no ha declarado</strong> qué es un curso-horario válido:
-            lo que se ve abajo es el veredicto que el equipo escribió en su Excel.
+            mientras tanto vale el veredicto que el equipo escribió en su Excel.
           </>
         )}
         <button type="button" onClick={() => setAbierto((v) => !v)} className="aulas-criterio-boton">
