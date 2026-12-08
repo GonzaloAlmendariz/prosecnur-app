@@ -38,6 +38,12 @@ export type CifraSueltaProps = {
   causaSinOpcion?: string | null;
   /** Unidad que escribió el analista para un conteo o un promedio ("años", "encuestas"). Un porcentaje lleva "%". */
   unidad?: string | null;
+  /**
+   * Sin la barrita bajo la cifra: en la celda mínima de una cifra (3 filas) el rótulo, la cifra, la barrita y la base no
+   * entraban juntos y la base quedaba cortada (revisión de la guía, 2026-12-08). La cifra ya dice la proporción; con
+   * una línea de referencia la barrita queda, porque ella es la que la muestra.
+   */
+  sinMini?: boolean;
 };
 
 /** La unidad que va al lado de la cifra: la de la medida ("%") o, si no tiene, la que escribió el analista. */
@@ -51,7 +57,7 @@ export function baseDelTotal(r: Resultado): string {
   return b !== null && b !== undefined ? ` (${formatoCasos(b)})` : "";
 }
 
-export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false, causaSinOpcion = null, unidad = null }: CifraSueltaProps) {
+export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false, causaSinOpcion = null, unidad = null, sinMini = false }: CifraSueltaProps) {
   const vista = vistaDeCelda(celda, r, decimales, contexto, buscabaLaMayor, causaSinOpcion);
   const unidadVisible = vista.tipo === "cifra" ? unidadDeLaCifra(vista.unidad, unidad) : "";
   const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || esMedidaNumerica(r.medida) ? "media" : "proporcion";
@@ -102,7 +108,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
           <GuionSinCifra />
         </span>
       )}
-      {vista.tipo === "cifra" && vista.proporcion !== null ? (
+      {vista.tipo === "cifra" && vista.proporcion !== null && (!sinMini || formato.referencia) ? (
         <span className="tb-cifra-mini" aria-hidden="true">
           <RellenoAnimado proporcion={vista.proporcion} tono={tono} className="tb-cifra-mini-relleno" />
           {formato.referencia ? <LineaReferencia izquierda={formato.referencia.valor * 100} /> : null}
