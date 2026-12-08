@@ -325,7 +325,7 @@ export function Cuotas({
                       </td>
                       <td className={`is-num mon-metas-desvio${fila.desvio != null && Math.abs(fila.desvio) >= 5 ? " is-aviso" : ""}`}>
                         {/* Signo menos tipográfico, del ancho del más: con el guion la columna se desalineaba («-4» frente a «+3»). */}
-                        {fila.desvio == null ? "—" : fila.desvio > 0 ? `+${n(fila.desvio)}` : fila.desvio < 0 ? `\u2212${n(Math.abs(fila.desvio))}` : "0"}
+                        {fila.desvio == null ? "Sin dato" : fila.desvio > 0 ? `+${n(fila.desvio)}` : fila.desvio < 0 ? `\u2212${n(Math.abs(fila.desvio))}` : "0"}
                       </td>
                       <td>
                         <GlidingRadioGroup
