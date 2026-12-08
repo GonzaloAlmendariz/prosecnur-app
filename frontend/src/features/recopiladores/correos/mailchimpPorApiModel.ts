@@ -138,6 +138,16 @@ export function guardarEleccionMailchimp(campana: string | null, e: EleccionMail
 }
 
 /**
+ * La audiencia es una sola para el estudio, pero cada campaña recuerda su elección (el editor crea el borrador con
+ * ella). Cambiarla reescribe la audiencia en todas las campañas dadas y conserva la etiqueta de público de cada una.
+ */
+export function guardarAudienciaEnCampanas(campanas: readonly string[], list_id: string): void {
+  for (const id of new Set(campanas)) {
+    if (id) guardarEleccionMailchimp(id, { list_id, tag: leerEleccionMailchimp(id)?.tag ?? "" });
+  }
+}
+
+/**
  * Los pasos de la tarjeta Mailchimp según el envío: «quién ya respondió» solo
  * existe en un recordatorio (la invitación va a todos).
  */

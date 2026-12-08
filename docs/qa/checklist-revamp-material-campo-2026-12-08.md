@@ -1,7 +1,7 @@
 # Checklist: revamp visual de Material de campo
 
 Tipo: Checklist vivo
-Estado: Hecho, espera revisión de Gonzalo en PR 26
+Estado: En curso
 Fecha: 2026-12-08
 Autoridad: pedido de Gonzalo del 2026-12-08: "un profundo revamp visual [...] sobre todo me preocupa Material de
 campo, que aún se ve sumamente feo, vacío y poco imaginativo en la app cuando lo comparas con el editor de PPT,

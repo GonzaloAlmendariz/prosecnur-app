@@ -15,6 +15,7 @@ import { useEffect } from "react";
 import { apiGuardarConfigSeguimiento } from "../../../api/mailSeguimiento";
 import type { MailPlatform } from "../../../api/materialMail";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField } from "../../../components/PulsoField";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { LoadingBlock } from "../../../components/States";
@@ -24,7 +25,7 @@ import { AvisoDeConexiones } from "../seguimiento/piezas";
 import { useSeguimientoStore } from "../seguimiento/store";
 import { useOperacion } from "../seguimiento/useOperacion";
 import { NOMBRE_DE_PLATAFORMA } from "./dialectos";
-import { guardarEleccionMailchimp, leerEleccionMailchimp } from "./mailchimpPorApiModel";
+import { guardarAudienciaEnCampanas } from "./mailchimpPorApiModel";
 import "../seguimiento/seguimiento.css";
 
 type Props = {
@@ -38,6 +39,7 @@ export function AudienciaDeMailchimp({ campaignId, plataforma, onListo }: Props)
   const estado = useSeguimientoStore((s) => s.estado);
   const carga = useSeguimientoStore((s) => s.carga);
   const opciones = useSeguimientoStore((s) => s.opciones);
+  const errorCarga = useSeguimientoStore((s) => s.error);
   const guardado = useOperacion<void>();
 
   useEffect(() => {
@@ -63,7 +65,18 @@ export function AudienciaDeMailchimp({ campaignId, plataforma, onListo }: Props)
   }
 
   if (!estado) {
-    return carga === "error" ? null : <LoadingBlock label="Leyendo la audiencia del estudio" />;
+    if (carga !== "error") return <LoadingBlock label="Leyendo la audiencia del estudio" />;
+    return (
+      <section className="rec-seg-tarjeta" aria-label="Audiencia de Mailchimp" data-qa-geometry-capacity="owned">
+        <EstadoVacio
+          tamano="normal"
+          icono={<Archive size={18} />}
+          titulo="No se pudo leer la audiencia del estudio"
+          descripcion={errorCarga || "No se pudo leer el seguimiento."}
+          accion={<PulsoButton variant="secondary" size="sm" onClick={() => void useSeguimientoStore.getState().cargar()}>Reintentar</PulsoButton>}
+        />
+      </section>
+    );
   }
 
   const audiencias = opciones?.mailchimp.audiences ?? [];
@@ -93,9 +106,10 @@ export function AudienciaDeMailchimp({ campaignId, plataforma, onListo }: Props)
                 label: `${a.name}${a.member_count != null ? ` (${formatoConteo(a.member_count)} contactos)` : ""}`,
               }))}
               onValueChange={(list_id) => {
-                // La misma audiencia queda recordada para esta campaña en el editor (Envíos > Mailchimp) y en la
-                // Lista de prueba, que leen la elección de la campaña: así no hay dos audiencias distintas a la vista.
-                guardarEleccionMailchimp(campaignId, { list_id, tag: leerEleccionMailchimp(campaignId)?.tag ?? "" });
+                // La audiencia es del estudio, pero el editor (Envíos > Mailchimp) y la Lista de prueba leen la
+                // elección recordada de cada campaña, y con ella se crea el borrador. Se reescribe en todas las
+                // campañas de correo del estudio para que ninguna salga a la audiencia anterior.
+                guardarAudienciaEnCampanas([campaignId, ...estado.campanas.map((c) => c.campaign_id)], list_id);
                 void guardado.correr(async () => {
                   useSeguimientoStore.getState().aplicar(await apiGuardarConfigSeguimiento({ list_id }));
                 }, "No se pudo guardar la audiencia.");
