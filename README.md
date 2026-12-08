@@ -1,208 +1,166 @@
 # Prosecnur
 
-Aplicación local todo-en-uno: **motor analítico + REST API + frontend React**
-para que analistas no-programadores generen reportes de encuestas
-(XLSForm + data → codebook, frecuencias, cruces, PPT, Word). Corre en la
-máquina del analista, un solo usuario, sesión efímera.
+Prosecnur es una aplicación de escritorio para hacer estudios por encuesta de
+principio a fin: diseñar el cuestionario, calcular y seleccionar la muestra,
+preparar el material de campo, seguir el levantamiento, procesar la base y
+entregar reportes y tableros de resultados. Corre en la computadora de quien
+la usa, con un solo usuario, y guarda cada estudio en un archivo de proyecto
+`.pulso`.
 
-Arquitectura: **Plumber (R)** en `127.0.0.1:8787` sirve API REST + assets
-estáticos. **React + Vite + TypeScript** como SPA.
+La versión vigente está en el campo `Version` de
+[`api/DESCRIPTION`](api/DESCRIPTION), que es la fuente única de la versión
+(serie 0.11 al momento de escribir este documento). Las notas de cada versión
+están en [docs/versiones-app.md](docs/versiones-app.md) y en las
+[releases de GitHub](https://github.com/GonzaloAlmendariz/prosecnur-app/releases).
 
-La app principal es local. Algunas acciones iniciadas por el usuario pueden
-abrir conexiones salientes controladas, por ejemplo SurveyMonkey/Kobo o la
-publicación de un dashboard en Hugging Face como artefacto separado.
+## Módulos
 
-## Arquitectura y decisiones
+Cada estudio se abre en un inicio con una tarjeta por módulo. La identidad del
+estudio (nombre, código, cliente, objetivo y tipo de estudio) se declara una
+sola vez en la Ficha del estudio, y los módulos la leen de ahí. El tipo de
+estudio fija el modo con que se abren Cálculo de muestra, Hojas de ruta,
+Material de campo y Monitoreo.
 
-La guía canónica está en
-[docs/arquitectura-prosecnur.md](docs/arquitectura-prosecnur.md). Define a
-Prosecnur como monolito modular local con orientación microkernel, fija las
-características arquitectónicas críticas y documenta las fronteras entre núcleo
-y módulos metodológicos.
+| Módulo | Qué hace |
+| --- | --- |
+| Formularios | Construye cuestionarios desde cero, edita un XLSForm existente y convierte cuestionarios de SurveyMonkey a XLSForm. Incluye lógica de saltos y condiciones, diagnóstico del instrumento y exportación a Word y PDF. |
+| Cálculo de muestra | Arma y audita el marco muestral, calcula escenarios de tamaño (cuotas, estratos, conglomerados) y hace la selección aleatoria de estudiantes, cursos-horario o actores, con su reporte metodológico. |
+| Hojas de ruta | Muestreo territorial aleatorio sobre cartografía: zonas, manzanas y viviendas, cuotas y rutas por conglomerado, y validación de territorio por UBIGEO. |
+| Material de campo | Produce el material de cada unidad seleccionada: accesos trazables, fichas imprimibles con QR, paquetes para el reparto y las tablas de seguimiento en el Google Sheets del estudio. Registra qué recibió cada unidad. |
+| Monitoreo | Seguimiento del trabajo de campo: avance contra las metas, control del equipo y de la calidad, tiempos atípicos, muestra para supervisión telefónica y reportes de avance. Lee las respuestas de Kobo y SurveyMonkey. |
+| Procesamiento | Carga y normaliza una o varias bases contra el instrumento, valida y limpia, codifica preguntas abiertas, pondera y genera libro de códigos, frecuencias, cruces e indicadores. Su sección Gráficos arma reportes en PowerPoint y Word. |
+| Dashboard | Tablero interactivo de resultados: resumen por sección del cuestionario, cruces con filtros y base consultable, con logo, paleta y título propios. Se exporta como HTML autosuficiente. |
 
-Las decisiones estructurales se registran como ADRs en
+El registro canónico de módulos, modos, secciones y pestañas es
+[`frontend/src/lib/modules.ts`](frontend/src/lib/modules.ts).
+
+## Instalación
+
+### Para usar la app
+
+Descarga el instalador de la
+[última release](https://github.com/GonzaloAlmendariz/prosecnur-app/releases/latest):
+
+- macOS: `Prosecnur-<versión>-arm64.dmg` (Apple Silicon) o
+  `Prosecnur-<versión>.dmg` (Intel).
+- Windows: `Prosecnur-Setup.exe`, o `Prosecnur-Windows-self-contained.zip`
+  para instalar sin conexión.
+
+El instalador trae su propio R y las dependencias, así que no hace falta
+instalar nada más. La app revisa las releases nuevas y se actualiza sola.
+
+Los registros de la app quedan en `~/Library/Logs/Prosecnur/` (macOS) o
+`%LOCALAPPDATA%\Prosecnur\logs\` (Windows). El menú Ayuda, "Abrir carpeta de
+logs", los abre.
+
+### Para desarrollar
+
+Requisitos:
+
+- R 4.5.1 (la versión que usan el CI y el empaquetado; el paquete declara
+  compatibilidad desde R 4.2). Las dependencias exactas están en
+  [`api/renv.lock`](api/renv.lock).
+- Node 20 o superior con pnpm (`corepack enable` si no lo tienes).
+- Opcional: [Quarto](https://quarto.org) para el reporte de encuestadores en
+  PDF, y LibreOffice para la vista previa de láminas PPTX
+  ([docs/pptx-preview-renderer.md](docs/pptx-preview-renderer.md)).
+
+Instalación de dependencias:
+
+```bash
+make install-r         # paquetes R
+make install-frontend  # dependencias del frontend
+make install-desktop   # dependencias de Electron
+```
+
+Formas de correr la app:
+
+```bash
+make desktop-fast                        # Electron sobre el build actual (compila el front si cambió)
+make dev-api                             # solo la API R en 127.0.0.1:8787
+make dev-frontend                        # Vite en :5173 con proxy de /api
+make dev-pulso PULSO=/ruta/estudio.pulso # API y front con un proyecto ya abierto
+make build                               # compila el front en api/inst/www/
+```
+
+También puedes abrir `Prosecnur.app` (macOS) o `Prosecnur.bat` (Windows) desde
+la raíz del repo: verifican R, Node y pnpm, instalan los paquetes R la primera
+vez, recompilan el frontend si hay cambios y abren la ventana. `make help`
+lista todos los comandos, incluidos los de empaquetado.
+
+## Arquitectura
+
+```
+api/        Paquete R "prosecnurapp": API REST en Plumber y motores de análisis y entregables
+frontend/   React 18, Vite y TypeScript estricto (zustand, react-router)
+desktop/    Shell de Electron: ventana, menú, asociación de .pulso y actualizador
+launcher/   Arranque del backend (launch.R) e instalación de dependencias R
+packaging/  Instaladores de macOS (.dmg) y Windows (NSIS y bundle sin conexión)
+docs/       Arquitectura, ADR, gramática de layout y documentación por dominio
+branding/   Identidad visual, tokens y logos
+```
+
+- **Backend.** Plumber escucha en `127.0.0.1:8787`, sirve la API bajo `/api/*`
+  y los archivos estáticos del frontend. La sesión vive en memoria, con
+  archivos temporales por sesión. Las operaciones pesadas (exportar
+  PowerPoint o Word, cálculos de muestra) corren como trabajos en segundo
+  plano con progreso.
+- **Frontend.** Una SPA que se navega por direcciones enlazables: la ruta es
+  el módulo y la query el resto (`/monitoreo?modo=territorial&seccion=avance`).
+- **Escritorio.** Electron arranca el backend R, abre la ventana y maneja los
+  archivos `.pulso` del sistema operativo.
+- **Modo público.** Un build web de solo lectura reusa el mismo backend para
+  publicar dashboards ([docs/deploy-web.md](docs/deploy-web.md)).
+
+La guía canónica es [docs/arquitectura-prosecnur.md](docs/arquitectura-prosecnur.md)
+y las decisiones están registradas como ADR en
 [docs/adrs/README.md](docs/adrs/README.md).
 
-## Estado
+### Proyectos `.pulso`
 
-A partir de **v0.2** el motor analítico (antes paquete R externo
-`prosecnur`) vive dentro del paquete `prosecnurapp`. Un solo paquete, un
-solo monorepo. El paquete histórico `prosecnur` en `../prosecnur/` queda
-**read-only** como referencia — no se toca más.
+Un `.pulso` es un zip con un `manifest.json`, el estado del estudio y los
+archivos de entrada (XLSForm, bases, plantillas editadas). Se guarda de forma
+explícita con Cmd/Ctrl + S (Cmd/Ctrl + Shift + S para guardar como). Los
+entregables no viven dentro del proyecto: se exportan a la carpeta del
+proyecto. Las credenciales de SurveyMonkey, Kobo y Google Sheets se guardan
+fuera del `.pulso`, de modo que un proyecto se puede compartir sin ellas.
 
-Fases del producto:
-1. **Carga** (XLSForm + data) — listo.
-2. **Validación** de data — listo.
-3. **Codificación** de preguntas abiertas — listo.
-4. **Analítica** (frecuencias, cruces, bases, codebook, enumeradores) — listo.
-5. **Gráficos** (PPT + Word) — listo.
+### Conexiones externas
 
-La entrada única a arquitectura, decisiones, planes, QA y capacitación está en
-la [documentación de Prosecnur](docs/README.md).
+La app trabaja en local. Solo abre conexiones cuando el usuario lo pide:
+descargar respuestas de Kobo o SurveyMonkey, escribir en el Google Sheets del
+estudio o publicar un dashboard.
 
-## Requisitos
-
-- R 4.5.1 para desarrollo, CI y empaquetado reproducibles. El paquete declara
-  compatibilidad mínima con R ≥ 4.2.
-- Node ≥ 20 con pnpm (si no tienes pnpm: `corepack enable`)
-- (Opcional) [Quarto CLI](https://quarto.org) para el reporte de
-  enumeradores en PDF.
-
-La resolución completa de dependencias R vive en `api/renv.lock`. El launcher
-la restaura de forma exacta y falla si el runtime, una versión o un checksum no
-coinciden; `api/DESCRIPTION` conserva el contrato público del paquete, no
-reemplaza el lock.
-
-## Cómo abrir Prosecnur
-
-Un solo archivo por plataforma — doble click y listo:
-
-- **macOS**: `Prosecnur.app` (en la raíz del repo)
-- **Windows**: `Prosecnur.bat` (en la raíz del repo)
-
-El launcher se encarga automáticamente de:
-
-1. Verificar que R, Node y pnpm estén instalados (aborta con un mensaje
-   claro si falta algo).
-2. Instalar los paquetes R la primera vez (marca un sentinel para no
-   repetirlo en cada apertura).
-3. Compilar el frontend si hay cambios en `frontend/src/` más nuevos que
-   el build actual — **así cada apertura usa la última versión del
-   código sin pasos manuales**.
-4. Lanzar la ventana Electron.
-
-Logs en `~/Library/Logs/Prosecnur/` (macOS) o `%LOCALAPPDATA%\Prosecnur\logs\`
-(Windows). El menú **Ayuda → Abrir carpeta de logs** los abre directo.
-
-## Proyectos `.pulso` (workspace persistente)
-
-Cada análisis se puede guardar como un archivo binario `.pulso` que
-contiene el estado completo de la sesión: instrumento, data, plan de
-validación, reglas custom, codificación, y configuración de gráficos.
-
-- Doble click a un `.pulso` (o **Archivo → Abrir** desde la app) restaura
-  todo el estado.
-- **Cmd/Ctrl + S** guarda. **Cmd/Ctrl + Shift + S** guarda como.
-- **Autoguardado cada 5 minutos** si hay cambios pendientes.
-- **Entregables** (codebook, reporte HTML, plan, etc.) se guardan al
-  lado del `.pulso` con el nombre que tú elijas, validado.
-- **Modo efímero** sigue disponible: en el modal inicial, click
-  "Trabajar sin proyecto" → flujo clásico con descargas a `~/Downloads`.
-
-Los recientes (hasta 5) viven en
-`~/Library/Application Support/Prosecnur/recent-projects.json` (macOS) o
-`%APPDATA%/Prosecnur/recent-projects.json` (Windows).
-
-## Auditoria canonica
-
-Para diagnosticar regresiones sin mezclar sesiones, puertos o proyectos,
-Prosecnur trae un `.pulso` sintetico regenerable:
+## Pruebas y verificación
 
 ```bash
-make audit-reference-build
-make desktop-audit
-make audit-reference-smoke
+pnpm -C frontend typecheck                     # TypeScript
+make gate-front AREA=<área>                    # vitest del área y contratos transversales
+make gate-area AREA=<área>                     # testthat del área y contratos del backend
+Rscript -e 'pkgload::load_all("api"); testthat::test_file("api/tests/testthat/test-<X>.R")'
+make ui-quick-check                            # chequeo visual rápido con Playwright
 ```
 
-La corrida genera `outputs/audit-runs/<timestamp>/audit-run.json` con el
-`sid`, puerto, checksum y capturas asociadas. Ver
-[`docs/auditoria-canonica.md`](docs/auditoria-canonica.md).
+El CI ([`.github/workflows/quality.yml`](.github/workflows/quality.yml)) corre
+tres trabajos: frontend (typecheck, vitest, build y auditoría de
+dependencias), backend R (instalación desde `DESCRIPTION`, `R CMD INSTALL` y
+la suite testthat completa) y la sincronización de agentes.
 
-## Dos modos de arranque
+Para reproducir defectos sin datos reales, el repo trae un proyecto sintético
+de auditoría (`make audit-reference-build`, ver
+[docs/auditoria-canonica.md](docs/auditoria-canonica.md)) y proyectos de
+referencia anonimizados en `api/inst/reference_projects/`.
 
-El mismo `Prosecnur.app` / `Prosecnur.bat` funciona en dos modos según
-dónde vive el archivo:
+## Documentación
 
-| Modo | Cuándo | Qué hace |
-|------|--------|----------|
-| **DEV** | El archivo está en la raíz del repo (default) | Apunta al código en vivo; rebuilda el frontend si hay cambios |
-| **PACKAGED** | El archivo está dentro de `dist.nosync/Prosecnur/` tras `make package-local` | Usa un snapshot congelado copiado a `~/Library/Application Support/Prosecnur/` |
+- [Índice de la documentación](docs/README.md)
+- [Arquitectura](docs/arquitectura-prosecnur.md) y
+  [arquitectura multibase](docs/arquitectura-multi-base.md)
+- [Registro de ADR](docs/adrs/README.md)
+- [Gramática de layout](docs/ui-layout-grammar.md)
+- [Versiones](docs/versiones-app.md)
+- [Reglas de trabajo en el repo](CLAUDE.md) y [protocolo de reparación](docs/loops-reparacion.md)
 
-Para distribuir el paquete como carpeta entregable:
+## Licencia
 
-```bash
-make package-local
-# Genera dist.nosync/Prosecnur/ con todo adentro (macOS + Windows).
-```
-
-El output va a `dist.nosync/` (sufijo `.nosync` para que iCloud Drive
-no sincronice builds locales — evita copias fantasma "Prosecnur 2/3/4"
-por conflicto de sync si el repo vive dentro de iCloud).
-
-## Dev via CLI (alternativa a doble click)
-
-Útil si ya tienes una terminal abierta:
-
-```bash
-make install-r        # instalar paquetes R
-make install-frontend # pnpm install en frontend/
-make install-desktop  # pnpm install en desktop/
-
-make dev-api          # solo API R en :8787 (sin Electron)
-make dev-frontend     # Vite dev server en :5173 (proxy /api → VITE_API_PROXY_TARGET o PULSO_PORT)
-make build            # compilar frontend sin levantar Electron
-```
-
-La preview inline de slides PPTX necesita un renderizador headless
-detectable, normalmente LibreOffice/`soffice`. Ver
-[docs/pptx-preview-renderer.md](docs/pptx-preview-renderer.md).
-
-## Estructura
-
-```
-api/
-  DESCRIPTION                     Paquete R: prosecnurapp
-  NAMESPACE
-  R/
-    plumber_app.R, router_*.R     Capa REST (carga, validacion,
-                                  codificacion, analitica, graficos,
-                                  sistema, jobs)
-    session_store.R, io.R,
-    jobs.R, errors.R              Infraestructura interna
-
-    graficador_*.R                Motor (ex-prosecnur, desde v0.2)
-    reporte_*.R
-    validacion_*.R
-    codificacion_*.R
-    indicador_*.R
-    interactivo_*.R
-    helpers_bases.R,
-    graficos_metadata.R,
-    utils_internal.R, …           Utilidades compartidas
-  inst/
-    samples/                       Datasets de prueba (demos)
-    www/                           Build del frontend (make build)
-  tests/testthat/
-    test-*.R                       Tests de la capa REST
-    test-engine-*.R                Tests del motor (renombrados desde
-                                   el paquete original)
-frontend/                         React + Vite + TypeScript
-desktop/                          Shell Electron (main.cjs)
-launcher/
-  launch.R                        Entry point del backend R
-  install-r-deps.R                Instalador de paquetes R (auto al 1er arranque)
-Prosecnur.app/                    Launcher macOS (doble click)
-Prosecnur.bat                     Launcher Windows (doble click)
-packaging/
-  LEEME_PRIMERO.md                Doc que acompaña a dist.nosync/Prosecnur/
-docs/                             Arquitectura, referencia, flujos
-```
-
-## Nota sobre `PULSO_PROSECNUR_DEV` (deprecado)
-
-Hasta v0.1.x el launcher soportaba cargar un paquete `prosecnur` externo
-vía `PULSO_PROSECNUR_DEV=/ruta/al/prosecnur`. Desde **v0.2 ya no aplica**:
-el motor vive dentro de `prosecnurapp`. Si todavía tenés la variable
-exportada, el launcher te avisa con un `NOTE` y la ignora — podés
-desexportarla sin riesgo.
-
-## Flujo de uso
-
-1. **Fase 1 (Carga)**: subir XLSForm + data, o elegir un demo de prueba
-   (genérico / OPS / acreditación).
-2. **Fase 2 (Validación)**: correr reglas de consistencia y auditoría.
-3. **Fase 3 (Codificación)**: codificar preguntas abiertas por familias.
-4. **Fase 4 (Analítica)**: generar codebook, frecuencias, cruces,
-   enumeradores, bases (SAV/CSV/XLSX).
-5. **Fase 5 (Gráficos)**: construir un plan de slides con graficadores
-   (`p_slide_*` + `p_barras_*`, etc.), previsualizar y exportar a PPT/Word.
+Prosecnur se distribuye bajo la [licencia MIT](LICENSE).
