@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CargaReviewPayload, CargaReviewPropia, CargaReviewPropias } from "../../../../api/client";
 import {
+  avisoDeColumnasSinDeclarar,
   cifrasDeRevision,
   columnasAIncorporar,
   columnasDelFiltro,
@@ -207,5 +208,22 @@ describe("revisionConPendientes", () => {
     expect(revisionConPendientes(revision(), false)).toBe(false);
     expect(revisionConPendientes(revision(), true)).toBe(true);
     expect(revisionConPendientes(conPendientes, false)).toBe(true);
+  });
+});
+
+describe("aviso de columnas sin declarar junto al paso a Validación", () => {
+  it("sin columnas por declarar no hay aviso", () => {
+    expect(avisoDeColumnasSinDeclarar(null)).toBeNull();
+    expect(avisoDeColumnasSinDeclarar(propias([propia("id", { declarada: true })]))).toBeNull();
+  });
+  it("nombra la columna en singular", () => {
+    expect(avisoDeColumnasSinDeclarar(propias([propia("id", { declarada: true }), propia("obs")])))
+      .toBe("1 columna sin declarar (obs): se conserva en la base y no se analiza.");
+  });
+  it("nombra hasta tres y cuenta el resto", () => {
+    expect(avisoDeColumnasSinDeclarar(propias([propia("a"), propia("b"), propia("c")])))
+      .toBe("3 columnas sin declarar (a, b y c): se conservan en la base y no se analizan.");
+    expect(avisoDeColumnasSinDeclarar(propias([propia("a"), propia("b"), propia("c"), propia("d"), propia("e")])))
+      .toBe("5 columnas sin declarar (a, b y 3 más): se conservan en la base y no se analizan.");
   });
 });

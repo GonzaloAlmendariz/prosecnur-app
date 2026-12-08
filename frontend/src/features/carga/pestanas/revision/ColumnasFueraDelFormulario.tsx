@@ -69,7 +69,8 @@ export function ColumnasFueraDelFormulario({
     {
       id: "columna",
       encabezado: "Columna",
-      ancho: 220,
+      // Las cuatro suman 606 px: caben en el centro de la mesa a 1440 sin barra horizontal (P33).
+      ancho: 180,
       valor: (e) => e.name,
       celda: (e) => {
         const personal = avisoDatoPersonal(e);
@@ -89,7 +90,7 @@ export function ColumnasFueraDelFormulario({
     {
       id: "dato",
       encabezado: "Con dato",
-      ancho: 210,
+      ancho: 190,
       valor: (e) => e.n_fill,
       celda: (e) => (
         <span className="pulso-revision-dato">
@@ -103,7 +104,7 @@ export function ColumnasFueraDelFormulario({
     {
       id: "estado",
       encabezado: "Estado",
-      ancho: 150,
+      ancho: 140,
       valor: (e) => ROTULO_DE_ESTADO[estadoDeColumna(e)],
       celda: (e) => {
         const estado = estadoDeColumna(e);

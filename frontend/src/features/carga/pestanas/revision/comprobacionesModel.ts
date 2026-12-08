@@ -7,9 +7,11 @@ import type { ColumnaADeclarar } from "../../../../api/baseVariables";
 import type {
   CargaReviewPayload,
   CargaReviewPropia,
+  CargaReviewPropias,
   CargaReviewSummaryPayload,
 } from "../../../../api/client";
 import type { EstadoDePestana } from "../../../../components/procesamiento/CabeceraDePestana";
+import { enumerar } from "../../../../lib/enumerar";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { cargaReviewFuentesHallazgos } from "../../cargaReviewFuentesModel";
 import { textoPorcentajeConDato } from "../../reconciliacionModel";
@@ -267,6 +269,21 @@ export function comprobacionDeColumnasPropias(revision: CargaReviewPayload): Com
     };
   }
   return { ...base, detalle: plural(p.n_declaradas, "incorporada", "incorporadas"), tono: "ok" };
+}
+
+/**
+ * Aviso de las columnas sin declarar junto al paso a Validación (decisión de
+ * Gonzalo del 2026-12-08): no se exige decidir cada columna antes de seguir,
+ * pero se dice cuáles quedan fuera. Una columna sin declarar se conserva en la
+ * base y no se analiza (ADR 0106). Nombra hasta tres y cuenta el resto.
+ */
+export function avisoDeColumnasSinDeclarar(propias: CargaReviewPropias | null | undefined): string | null {
+  const faltan = (propias?.extra ?? []).filter((c) => !c.declarada).map((c) => c.name);
+  if (faltan.length === 0) return null;
+  const nombradas = faltan.length <= 3 ? faltan : [...faltan.slice(0, 2), `${formatoConteo(faltan.length - 2)} más`];
+  const sujeto = faltan.length === 1 ? "1 columna sin declarar" : `${formatoConteo(faltan.length)} columnas sin declarar`;
+  const verbo = faltan.length === 1 ? "se conserva en la base y no se analiza" : "se conservan en la base y no se analizan";
+  return `${sujeto} (${enumerar(nombradas)}): ${verbo}.`;
 }
 
 export type FiltroDeColumnas = "por-incorporar" | "incorporadas" | "todas";

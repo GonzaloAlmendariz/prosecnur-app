@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ArrowRightLeft, Inbox, ListChecks } from "../../../../vendor/lucide-react";
+import { AlertTriangle, ArrowRightLeft, Inbox, ListChecks } from "../../../../vendor/lucide-react";
 import type { ColumnaADeclarar } from "../../../../api/baseVariables";
 import type { CargaReviewPayload, CargaReviewSummaryPayload, ChoiceCodeMapReview } from "../../../../api/client";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -18,6 +18,7 @@ import { CabeceraDeMesaDeCarga } from "./CabeceraDeMesaDeCarga";
 import { CodigosPorConfirmar } from "./CodigosPorConfirmar";
 import { ColumnasFueraDelFormulario } from "./ColumnasFueraDelFormulario";
 import {
+  avisoDeColumnasSinDeclarar,
   cifrasDeRevision,
   codigosPendientes,
   comprobacionInicial,
@@ -131,6 +132,8 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
   const centroEsConforme = conforme !== null && centroConforme(elegida, revision);
   // El paso siguiente va en el estado conforme cuando se ve; si no, en la cabecera.
   const irEnLaCabecera = puedeContinuar && !(centroEsConforme && conforme?.tipo === "conforme");
+  // Seguir no exige declarar cada columna (decisión de Gonzalo, 08-12): junto al paso se dice cuáles quedan fuera.
+  const avisoSinDeclarar = irEnLaCabecera && !leyendo ? avisoDeColumnasSinDeclarar(revision?.propias) : null;
   const cifras: CifraDePestana[] = [];
   if (conInsumos && !leyendo && revision) {
     cifras.push({
@@ -167,6 +170,12 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
         <>
           {varias ? (
             <SelectorDeBaseCarga bases={basesPrimarias} etiquetas={etiquetasDeBases} elegida={baseElegida} onCambiar={onCambiarBase} deshabilitado={ocupado} />
+          ) : null}
+          {avisoSinDeclarar ? (
+            <p className="pulso-revision-aviso-sin-declarar" role="note" data-aviso-sin-declarar="">
+              <AlertTriangle size={14} aria-hidden="true" />
+              <span>{avisoSinDeclarar}</span>
+            </p>
           ) : null}
           {irEnLaCabecera ? (
             <PulsoButtonEnlace variant="primary" size="md" nav href="/validacion">Ir a Validación</PulsoButtonEnlace>
