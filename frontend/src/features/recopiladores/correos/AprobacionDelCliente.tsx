@@ -14,6 +14,7 @@ import {
   type AprobacionDelCorreo, type TipoDeHito,
 } from "../../../api/materialCorreoAprobacion";
 import { apiMailRevision } from "../../../api/materialMail";
+import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -108,6 +109,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   const a = lectura.aprobacion;
   return (
     <div className="rec-apr" data-qa-geometry-group="material-campo/correo/revision/aprobacion/paneles" data-qa-geometry-contract="intrinsic">
+      <div className="rec-apr-columna">
       <Panel
         className="rec-apr-historial"
         title={<><CheckCheck size={16} aria-hidden /> Aprobación del cliente</>}
@@ -179,6 +181,9 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         </div>
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </Panel>
+      </div>
+      {/* Revamp 2026-12-08: lo que el cliente aprueba, a la vista junto a su historial. */}
+      <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que se aprueba" />
     </div>
   );
 }

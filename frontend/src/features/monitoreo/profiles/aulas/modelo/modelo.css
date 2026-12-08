@@ -10,6 +10,13 @@
   font-size: var(--pulso-type-body-size);
 }
 
+/* La vista vive en una columna flex de alto acotado: sin esto la franja, que
+ * recorta con `overflow: hidden`, pierde su alto mínimo y se encoge a 0 px
+ * cuando la tabla de abajo es larga. El scroll es del workbench. */
+.aulas-mm > * {
+  flex-shrink: 0;
+}
+
 .aulas-mm-franja {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

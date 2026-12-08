@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { AulasPartesQueNoCuadran } from "./AulasPartesQueNoCuadran";
+import { AulasPartesQueNoCuadran, saldoDelParte } from "./AulasPartesQueNoCuadran";
 import type { MonitoreoRow } from "../../../../api/monitoreo";
 
 const fila = (p: Record<string, unknown>) => p as unknown as MonitoreoRow;
@@ -72,5 +72,12 @@ describe("los partes que no cuadran se leen como una resta", () => {
     expect(html).not.toContain("rechazo");
     expect(html).not.toContain("duplicado");
     expect(html).toContain("faltan 8");
+  });
+
+  it("el verbo concuerda con la cifra: falta 1, faltan 2, sobra 1", () => {
+    expect(saldoDelParte(true, 1)).toBe("falta 1");
+    expect(saldoDelParte(true, 2)).toBe("faltan 2");
+    expect(saldoDelParte(false, 1)).toBe("sobra 1");
+    expect(saldoDelParte(false, 3)).toBe("sobran 3");
   });
 });

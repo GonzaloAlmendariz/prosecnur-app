@@ -4,7 +4,7 @@
 // =============================================================================
 // U10 (QA final): tras «Crear borrador» desde el import, la cabecera decía «Sin
 // avisos» mientras la tarjeta del mismo formulario decía «Revisa la lógica». La
-// `publication` sólo se recargaba al volver a la biblioteca, así que el editor
+// `publication` solo se recargaba al volver a la biblioteca, así que el editor
 // leía un índice previo al formulario recién creado (o previo a la última
 // edición, que cambia el hash del borrador).
 //

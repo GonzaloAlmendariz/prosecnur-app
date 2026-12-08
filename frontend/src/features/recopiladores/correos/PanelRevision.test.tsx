@@ -57,7 +57,7 @@ describe("Revisión › lo que falla arriba, lo que está bien plegado (H8)", ()
   it("el encabezado cuenta lo que lista y cada falla lleva causa, arreglo y botón", () => {
     const html = renderToStaticMarkup(<PanelRevision revision={CON_FALLOS} cargando={false} onIrAlBloque={() => undefined} />);
     expect(html).toContain(resumenDeRevision(CON_FALLOS.errors, CON_FALLOS.warnings));
-    expect(resumenDeRevision(CON_FALLOS.errors, CON_FALLOS.warnings)).toBe("1 por corregir · 1 aviso");
+    expect(resumenDeRevision(CON_FALLOS.errors, CON_FALLOS.warnings)).toBe("1 por corregir, 1 aviso");
     expect(html.match(/rec-mail-rev-falla is-error/g)).toHaveLength(CON_FALLOS.errors);
     expect(html.match(/rec-mail-rev-falla is-warning/g)).toHaveLength(CON_FALLOS.warnings);
     // Una sola frase de causa; el botón «Elegir columna» es el arreglo del saludo.
@@ -167,8 +167,8 @@ describe('Revisión › "Logos repetidos" nombra y lleva a donde dice (e14)', ()
   it("los demás chequeos de imagen y de campo tampoco pintan ids ni llaves", () => {
     expect(textoDelItem("images_alt", "logo-cliente", PLANTILLA)).toBe("Contabilidad PUCP");
     expect(textoDelItem("images_public_url", "pulso", PLANTILLA)).toBe("Pulso PUCP");
-    expect(textoDelItem("image_weight", { id: "contabilidad-1200", size_bytes: 828071 }, PLANTILLA)).toBe("Contabilidad PUCP: encuesta de acreditación · 809 KB");
-    expect(textoDelItem("import_zip_weight", { id: "pulso", file: "pulso.png", size_bytes: 2048 }, PLANTILLA)).toBe("Pulso PUCP · 2 KB");
+    expect(textoDelItem("image_weight", { id: "contabilidad-1200", size_bytes: 828071 }, PLANTILLA)).toBe("Contabilidad PUCP: encuesta de acreditación (809 KB)");
+    expect(textoDelItem("import_zip_weight", { id: "pulso", file: "pulso.png", size_bytes: 2048 }, PLANTILLA)).toBe("Pulso PUCP (2 KB)");
     expect(textoDelItem("sm_fallback", "carrera", PLANTILLA)).toBe("Carrera");
     expect(textoDelItem("sm_fields_mapped", "nombre", PLANTILLA)).toBe("Nombre");
     expect(textoDelItem("sm_custom_limit", "trato", PLANTILLA)).toBe("Saludo según la persona");

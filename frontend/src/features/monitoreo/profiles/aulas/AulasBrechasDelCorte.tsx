@@ -147,7 +147,7 @@ function Fila({ b, onRelevo }: { b: BrechaDeCurso; onRelevo?: (codigo: string) =
         {/* La severidad en FORMA y no sólo en número: se barre la columna sin
             leer una cifra. La palabra viaja en el `title` para quien no
             distingue los tonos. */}
-        <span className="aulas-brc-severidad" title={PALABRA[b.severidad]} />
+        <span className="aulas-brc-severidad" role="img" aria-label={PALABRA[b.severidad]} title={PALABRA[b.severidad]} />
         <span className="aulas-brc-quien">
           <b>{b.codigo}</b>
           <em>

@@ -27,8 +27,8 @@ describe("grilla de orden", () => {
     const raw = [". <= count-selected(${p2})", ...FILAS.filter((f) => f !== "3").map((f) => `. != \${p2_l${f}}`)].join(" and ");
     const l = leerRegla("constraint", raw, nodo("p2_l3"), scope);
     expect(l.tecnica).toBe(false);
-    // En la pestaña, el enunciado largo de p2 se cita por su código.
-    expect(textoLegible(l.piezas)).toBe("No puede superar cuántas opciones marcó en p2 y no puede repetir la respuesta de otras 12 preguntas (de p2_l1 a p2_l88)");
+    // En la pestaña, el enunciado largo de p2 se cita por su comienzo, no por su código (hallazgo 25, 2026-12-08).
+    expect(textoLegible(l.piezas)).toBe("No puede superar cuántas opciones marcó en De los siguientes medios institucionales PUCP, ¿cuáles… y no puede repetir la respuesta de otras 12 preguntas (de p2_l1 a p2_l88)");
     expect(textoDePiezas(l.piezas)).not.toContain("<span");
   });
 

@@ -150,7 +150,7 @@ collection_mail_revision <- function(sid, campaign_ids, ejemplo = "femenino", ti
   if (!(ejemplo %in% names(.CMAIL_EJEMPLOS))) ejemplo <- "femenino"
   envio <- .cmail_one(envio) %||% "primero"
   if (!(envio %in% names(.CMAIL_REVISION_ENVIOS))) {
-    stop_api(422, "E_COLLECTION_MAIL_REVISION", "El envío es «primero», «recordatorio» o «ultimo».")
+    stop_api(422, "E_COLLECTION_MAIL_REVISION", "El envío es \"primero\", \"recordatorio\" o \"ultimo\".")
   }
   correos <- lapply(ids, function(id) .cmail_revision_correo(session, por_id[[id]], ejemplo, envio))
   titulo <- .cmail_one(titulo) %||% "Correos para revisar"

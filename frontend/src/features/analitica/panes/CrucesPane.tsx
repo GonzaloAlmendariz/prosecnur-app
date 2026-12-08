@@ -39,7 +39,8 @@ import { ALFA_CRUCES } from "./crucesSignificancia";
 
 const SIN_VARIABLES: VariableInstrumento[] = [];
 const leerVariables = async () => (await apiAnaliticaVariables({ conTablas: true })).variables; // ADR 0157: con los grupos que se repiten
-const codigoDeCruce = (t: { variable: string }) => t.variable;
+// P21: una recodificación se lee con el código de su pregunta y "recodificada", como en Frecuencias.
+const codigoDeCruce = (t: { variable: string; variable_origen?: string | null }) => t.variable_origen ?? t.variable;
 
 export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos }: {
   /** El título, el ícono y el lugar de la pestaña; sin él, los del catálogo. */
@@ -171,7 +172,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
           onExcluidas={setCruceVarExcluidas}
         />
       )}
-      archivo={<PanelDeArchivo nombre="Cruces" run={run} bloqueo={bloqueo} idDelMotivo={idDelMotivo} etiquetaDeBase={etiquetaDeBase} />}
+      archivo={<PanelDeArchivo nombre="Cruces" run={run} bloqueo={bloqueo} idDelMotivo={idDelMotivo} etiquetaDeBase={etiquetaDeBase} generado={sesion?.analitica_cruces_ok === true} />}
     />
   );
 }

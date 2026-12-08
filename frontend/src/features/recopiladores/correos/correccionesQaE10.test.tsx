@@ -77,8 +77,8 @@ describe("#11 · el saludo por sexo sin partes en cero ni paréntesis", () => {
   });
 
   it("la Revisión se queda con la primera frase del backend", () => {
-    const detail = "1 de 4 destinatarios recibirán «Estimado(a)»: 1 sin dato y 0 con un valor que no se reconoce. «Estimado» a 1 y «Estimada» a 2 (la columna trae M y F: M se lee como masculino).";
-    expect(causaDelChequeo({ code: "greeting_trato", status: "warning", detail })).toBe("1 de 4 destinatarios recibirán «Estimado(a)».");
+    const detail = "1 de 4 destinatarios recibirán \"Estimado(a)\": 1 sin dato y 0 con un valor que no se reconoce. \"Estimado\" a 1 y \"Estimada\" a 2 (la columna trae M y F: M se lee como masculino).";
+    expect(causaDelChequeo({ code: "greeting_trato", status: "warning", detail })).toBe("1 de 4 destinatarios recibirán \"Estimado(a)\".");
   });
 });
 

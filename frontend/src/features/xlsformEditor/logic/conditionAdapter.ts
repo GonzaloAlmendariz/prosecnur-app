@@ -157,9 +157,12 @@ function aplanar(expr: Expr): FlatCondition | null {
           value: { kind: "literal", raw: "" },
         };
       }
+      // Un código entre comillas (`${x} = '1'`) es la comparación "es" de una opción o un texto, y vuelve a escribirse
+      // con sus comillas (H16, 2026-12-08).
+      const esTexto = typeof expr.right.value === "string" && (expr.op === "=" || expr.op === "!=");
       return {
         variableName,
-        predicate: { kind: "compare", op: expr.op, label: opLabel(expr.op) },
+        predicate: { kind: "compare", op: expr.op, label: esTexto ? (expr.op === "=" ? "es" : "no es") : opLabel(expr.op) },
         value: { kind: "literal", raw: String(expr.right.value) },
       };
     }
@@ -264,11 +267,15 @@ export function expandCondition(cond: FlatCondition): Expr {
       },
     };
   }
+  // "es" y "no es" comparan con un código de opción o un texto: van entre comillas, `${x} = '1'`, como enseña la
+  // Sesión 1 (H16, 2026-12-08). "igual a" de un número sigue sin comillas.
+  const conCodigo = cond.predicate.kind === "compare" && (cond.predicate.label === "es" || cond.predicate.label === "no es")
+    && cond.value.kind === "literal" && cond.value.raw !== HOY;
   return {
     kind: "compare",
     op: cond.predicate.op,
     left: lhs,
-    right: valueExpr(cond.value),
+    right: conCodigo ? codigoExpr(cond.value) : valueExpr(cond.value),
   };
 }
 

@@ -12,7 +12,7 @@ export function reglaDirectaDe(modo: ModoRegla, node: BuilderNode): Record<strin
   return hoy ? { constraint: hoy.expression, constraint_message: hoy.message } : null;
 }
 
-/** Quitar un atajo borra su regla. El mensaje se va sólo si era uno sugerido (el del atajo); uno escrito a mano se queda. */
+/** Quitar un atajo borra su regla. El mensaje se va solo si era uno sugerido (el del atajo); uno escrito a mano se queda. */
 export function cambiosAlQuitarAtajo(mensaje: string, sugeridos: readonly string[]): Record<string, string> {
   const m = mensaje.trim();
   return m && sugeridos.includes(m) ? { constraint: "", constraint_message: "" } : { constraint: "" };

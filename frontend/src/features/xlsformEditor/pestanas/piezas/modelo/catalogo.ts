@@ -87,7 +87,7 @@ const FILAS: Record<ClavePieza, Fila> = {
   empiezaCon: ["c", "texto", ["$a", "empieza con", "$b"], RC],
   mayorDe: ["v", "operar", [], C, { lista: true, frase: { cabecera: "el mayor de", con: "y" } }],
   menorDe: ["v", "operar", [], C, { lista: true, frase: { cabecera: "el menor de", con: "y" } }],
-  maxVueltas: ["c", "repeticion", ["como máximo", "#n", "vueltas cumplen que", "?c"], R],
+  maxVueltas: ["c", "repeticion", ["como máximo", "#n", "%vueltas", "?c"], R],
   sumaDonde: ["v", "repeticion", ["la suma de", "@pr", "en las vueltas en que", "?c"], C],
   mayorDonde: ["v", "repeticion", ["el mayor valor de", "@pr", "en las vueltas en que", "?c"], C],
   menorDonde: ["v", "repeticion", ["el menor valor de", "@pr", "en las vueltas en que", "?c"], C],

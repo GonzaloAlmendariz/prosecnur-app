@@ -88,7 +88,7 @@ export function MapeoSurveyMonkey({
                   <option value={SIN_ETIQUETA}>Sin etiqueta</option>
                   {opciones.map((o) => {
                     const motivo = motivoSinEtiqueta(field, o);
-                    return <option key={o} value={o} disabled={Boolean(motivo)} title={motivo ?? undefined}>[{o}]{motivo ? " · no aplica" : ""}</option>;
+                    return <option key={o} value={o} disabled={Boolean(motivo)} title={motivo ?? undefined}>[{o}]{motivo ? " (no aplica)" : ""}</option>;
                   })}
                 </select>
               ) : (
@@ -160,8 +160,8 @@ export function PanelSurveyMonkey({
   };
 
   return (
-    <div className="rec-exp-cuerpo" aria-label={`Para SurveyMonkey · ${rotuloDeEnvio(envio)}`}>
-      <span className="xfk-over">Para SurveyMonkey · {rotuloDeEnvio(envio)}</span>
+    <div className="rec-exp-cuerpo" aria-label={`Para SurveyMonkey: ${rotuloDeEnvio(envio)}`}>
+      <span className="xfk-over">Para SurveyMonkey: {rotuloDeEnvio(envio)}</span>
       <ul className="rec-exp-salidas" data-qa-geometry-group="material-campo/correo/salidas-surveymonkey" data-qa-geometry-contract="intrinsic">
         <li data-qa-geometry-member>
           <button

@@ -117,3 +117,28 @@
 /* El gap de la grilla separa los paneles: su margen inferior global sobra aquí. */
 .rec-calenv > .pulso-panel { margin-bottom: 0; }
 .rec-calenv-detalle.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+
+/* Revamp 2026-12-08: el día elegido y, debajo, los envíos de la campaña en orden. */
+.rec-calenv-columna { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; }
+.rec-calenv-lista { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.rec-calenv-item {
+  all: unset;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--pulso-radius);
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  gap: var(--pulso-space-2);
+  grid-template-areas: "nombre estado" "fecha estado";
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 0;
+  padding: 6px 8px;
+  width: 100%;
+}
+.rec-calenv-item:hover { background: var(--pulso-surface-2); }
+.rec-calenv-item:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: 1px; }
+.rec-calenv-item.is-elegido { background: var(--pulso-module-fieldkit-soft); border-color: color-mix(in srgb, var(--pulso-module-fieldkit) 30%, transparent); }
+.rec-calenv-item-fecha { grid-area: fecha; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
+.rec-calenv-item-nombre { grid-area: nombre; color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-calenv-item > .pulso-estado-chip, .rec-calenv-item > :last-child:not(.rec-calenv-item-nombre):not(.rec-calenv-item-fecha) { grid-area: estado; }

@@ -97,7 +97,7 @@ export function FichaPorUmp({ unidades, hojas, asignacion = null }: { unidades: 
 
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-ficha-titulo">
         <div>
-          <h2 id="rec-terr-ficha-titulo">Ficha por UMP</h2>
+          <h2 id="rec-terr-ficha-titulo">Impresión de la ficha</h2>
           <p className="rec-terr-nota">A4 en blanco y negro, dos caras, una por titular y por reemplazo</p>
         </div>
         <div className="rec-terr-campo">

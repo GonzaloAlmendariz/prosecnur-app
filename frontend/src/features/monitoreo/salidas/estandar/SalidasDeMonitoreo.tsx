@@ -20,6 +20,7 @@ import {
   bajadaDeSalida,
   filaElegida,
   filasDeSalidas,
+  panelFueraDeLaVista,
   pestanasPublicadas,
   type FamiliaDeSalidas,
   type FilaDeSalida,
@@ -219,7 +220,10 @@ export function PortadaDeSalidas({
                 key={fila.clave}
                 fila={fila}
                 elegida={elegida === fila.clave}
-                alElegir={() => alElegir(String(fila.clave))}
+                alElegir={() => {
+                  alElegir(String(fila.clave));
+                  llevarElPanelALaVista();
+                }}
               />
             ))}
           </ul>
@@ -241,6 +245,17 @@ export function PortadaDeSalidas({
       </BloqueDeMonitoreo>
     </section>
   );
+}
+
+/** En una columna, el panel de la salida elegida baja a la vista después de pintarse con la salida nueva. */
+function llevarElPanelALaVista() {
+  if (typeof window === "undefined") return;
+  window.requestAnimationFrame(() => {
+    const panel = document.getElementById(ID_VISTA);
+    if (!panel || !panelFueraDeLaVista(panel.getBoundingClientRect().top, window.innerHeight)) return;
+    const reducido = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panel.scrollIntoView({ block: "start", behavior: reducido ? "auto" : "smooth" });
+  });
 }
 
 /**

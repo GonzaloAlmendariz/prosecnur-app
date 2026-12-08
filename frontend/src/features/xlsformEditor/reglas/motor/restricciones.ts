@@ -272,7 +272,7 @@ const esVacia = (o: Expr) =>
 
 /**
  * a or b como ALTERNATIVAS de lo que se acepta: «Mayor que 0 y hasta 98, o 99», «8 dígitos o vacía». «Solo acepta»
- * dentro de un «o» se contradice; va una vez al frente sólo si todas las alternativas lo llevaban.
+ * dentro de un ""o"" se contradice; va una vez al frente solo si todas las alternativas lo llevaban.
  */
 function alternativas(operands: Expr[], ctx: Contexto): Frase | null {
   const fs: Frase[] = [];
@@ -326,7 +326,7 @@ function agruparExclusiones(operands: Expr[], ctx: Contexto, raiz: boolean, usad
     } else if (clave.startsWith("actual:")) {
       f = [t(clave === "actual:ref" ? "no puede ser igual a" : "no acepta"), ...enumerar(vals as Frase[], "ni")];
     } else {
-      // El mismo código puede ser otra opción en cada lista: sólo se agrupa si se lee igual en todas.
+      // El mismo código puede ser otra opción en cada lista: solo se agrupa si se lee igual en todas.
       if (new Set((vals as Frase[]).map(textoPlano)).size > 1) continue;
       const sujetos = cs.map((c) => leerValor(c.left, ctx));
       if (sujetos.some((x) => !x)) continue;

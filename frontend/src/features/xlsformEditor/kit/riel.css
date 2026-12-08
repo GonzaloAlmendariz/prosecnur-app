@@ -1,9 +1,9 @@
-/* Riel de marcas y su panel (identidad «Señales», 2026-10-17). Portado de la propuesta aprobada; colores sólo con
+/* Riel de marcas y su panel (identidad «Señales», 2026-10-17). Portado de la propuesta aprobada; colores solo con
  * tokens. El tono de cada casilla y del panel llega en --xfk-c. */
 
 /* Estilo A «Glifo limpio» (Gonzalo, 2026-10-20): cinco columnas fijas de 22 px; la marca es su glifo de 13 px en el
  * tono de la marca, sin fondo; la casilla vacía no se ve pero sigue siendo botón; una línea tenue separa el riel del
- * título con 10 px de aire. El fondo aparece sólo al pasar el puntero o con el panel abierto. */
+ * título con 10 px de aire. El fondo aparece solo al pasar el puntero o con el panel abierto. */
 .xfk-riel {
   display: inline-grid; grid-template-columns: repeat(5, 24px); gap: 2px; flex: none; align-items: center;
   padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--pulso-border) 70%, transparent);

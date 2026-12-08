@@ -16,6 +16,11 @@ function n(valor: number) {
   return formatoConteo(valor);
 }
 
+/** «Barrido, pestaña Barrido»: lo que la fila no dice ya en su nombre. */
+function detalleDeFila(fila: { nombre: string; etiqueta: string; detalle: string }) {
+  return [fila.nombre !== fila.etiqueta ? fila.nombre : "", fila.detalle !== fila.etiqueta && fila.detalle !== fila.nombre ? fila.detalle : ""].filter(Boolean).join(", ");
+}
+
 /**
  * Insumos › Fuentes: qué se lee y de dónde. Arriba, las acciones de siempre
  * (traer de Sheets o Kobo, conectar una fuente) y la cadena del corte; luego
@@ -141,7 +146,8 @@ export function Fuentes({
                       />
                     )}
                     <small>
-                      {[fila.nombre !== fila.etiqueta ? fila.nombre : "", fila.detalle !== fila.etiqueta && fila.detalle !== fila.nombre ? fila.detalle : ""].filter(Boolean).join(", ")}
+                      {/* El detalle en su pieza: sin él, el enlace arranca al borde y no con sangría. */}
+                      {detalleDeFila(fila) ? <span>{detalleDeFila(fila)}</span> : null}
                       {guardando === fila.id
                         ? <em className="mon-fuentes-guardando">Guardando…</em>
                         : deMaterial && material.url

@@ -1,0 +1,35 @@
+/* Margen de la app: dónde empiezan la barra del módulo y su contenido.
+
+   Antes cada módulo lo ponía por su cuenta y la barra saltaba al cambiar de
+   módulo (Monitoreo a 8 px del borde, Procesamiento a 14 y pegada al header,
+   Dashboard y Material a 20, Formularios a 32). Ahora es uno solo y coincide
+   con el padding lateral del header, así que el logo, la barra y el contenido
+   caen sobre la misma vertical. Se achica con los mismos umbrales que el
+   header (≤1320 de ancho o el modo de layout compacto o bajo). Vive fuera de tokens.css porque ese archivo está congelado a
+   crecimiento. */
+
+:root {
+  --pulso-shell-gutter-x: 18px;
+  --pulso-shell-gutter-top: 12px;
+  --pulso-shell-gutter-bottom: 14px;
+  /* Distancia entre la banda de Procesamiento —que vive fuera de .pulso-main— y
+   * su contenido. Es la misma que separa la barra del cuerpo en un PageFrame. */
+  --pulso-shell-band-gap: var(--pulso-space-2);
+}
+
+/* Margen de la app en compacto: el mismo umbral que compacta el header, para
+ * que los dos sigan alineados. */
+@media (max-width: 1320px) {
+  :root {
+    --pulso-shell-gutter-x: var(--pulso-space-3);
+    --pulso-shell-gutter-top: var(--pulso-space-2);
+    --pulso-shell-gutter-bottom: 10px;
+  }
+}
+
+:root[data-pulso-layout-mode="compact"],
+:root[data-pulso-layout-mode="short"] {
+  --pulso-shell-gutter-x: var(--pulso-space-3);
+  --pulso-shell-gutter-top: var(--pulso-space-2);
+  --pulso-shell-gutter-bottom: 10px;
+}

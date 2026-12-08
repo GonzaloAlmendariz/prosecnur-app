@@ -28,6 +28,7 @@ import { baseVisible } from "../ordenTabla/modeloOrdenTabla";
 import { definicionRol } from "../ocultos/modeloOcultos";
 import { BotonInsertar, type AbrirInsertar } from "./BotonInsertar";
 import { PuntoAviso, type AvisoFila } from "./PuntoAviso";
+import { tituloPartible } from "./tituloPartible";
 
 export const ATAJOS_FILA = "Enter abre, Alt+↑ / Alt+↓ mueve, Insert o + agrega debajo";
 
@@ -102,7 +103,7 @@ export const OutlineRow = memo(function OutlineRow({
             {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
           </span>
           <span className="pulso-outline-text">
-            <strong className="pulso-outline-title">{titulo}</strong>
+            <strong className="pulso-outline-title">{tituloPartible(titulo)}</strong>
             {/* El código va en su propio grupo: si no cabe entero en la línea, salta a una segunda línea que el
                 subtítulo recorta. Se lee entero o no se ve, nunca un fragmento con «…». */}
             <span className="pulso-outline-subtitle pulso-outline-subtitle--codigo">

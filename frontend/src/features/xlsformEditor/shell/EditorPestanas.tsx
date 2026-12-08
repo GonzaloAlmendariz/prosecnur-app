@@ -5,7 +5,7 @@
 // (el mismo `ContextTabRail` de Procesamiento › Gráficos) y la pestaña activa a
 // la derecha. Reemplaza al toggle «Constructor | Hojas» y al popover «Más
 // vistas» de la banda de comandos (2026-10-15). La biblioteca de formularios no
-// lleva rail: este componente sólo se monta con un workbook.
+// lleva rail: este componente solo se monta con un workbook.
 // =============================================================================
 
 import { useEffect, type ReactNode } from "react";

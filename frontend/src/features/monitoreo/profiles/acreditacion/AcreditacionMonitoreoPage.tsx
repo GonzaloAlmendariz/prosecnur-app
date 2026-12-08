@@ -9131,7 +9131,7 @@ function acreditacionQueryAnswerCopy(
       tone: "partial",
       heading: "Estado de la base",
       title: `${formatCaseLabel(summary.total)} del universo ${scope}.`,
-      detail: `${fmt(summary.effective)} completas, ${fmt(summary.partial)} parciales, ${fmt(summary.refusal)} rechazos y ${fmt(summary.pending)} sin respuesta.`,
+      detail: `${fmt(summary.effective)} ${summary.effective === 1 ? "completa" : "completas"}, ${fmt(summary.partial)} ${summary.partial === 1 ? "parcial" : "parciales"}, ${fmt(summary.refusal)} ${summary.refusal === 1 ? "rechazo" : "rechazos"} y ${fmt(summary.pending)} sin respuesta.`,
     };
   }
   if (tab === "cruces") {

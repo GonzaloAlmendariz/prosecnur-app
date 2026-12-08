@@ -688,6 +688,8 @@ export type CrucesPreviewCruce = {
 
 export type CrucesPreviewTabla = {
   variable: string;
+  /** La pregunta que recodifica, si la tabla es de una recodificación (como en Frecuencias). */
+  variable_origen?: string | null;
   etiqueta: string;
   tipo: "unica" | "multiple";
   denominador: "validos_de_la_columna" | "marcaron_alguna_opcion" | null;
@@ -812,6 +814,7 @@ export function normalizarCrucesPreview(raw: unknown): CrucesPreview {
     const nota = texto(significancia.nota);
     return {
       variable,
+      variable_origen: texto(t.variable_origen),
       etiqueta: texto(t.etiqueta) ?? variable,
       tipo: exigido(deLista(["unica", "multiple"] as const, texto(t.tipo)), campo("tipo")),
       denominador: deLista(["validos_de_la_columna", "marcaron_alguna_opcion"] as const, texto(t.denominador)),

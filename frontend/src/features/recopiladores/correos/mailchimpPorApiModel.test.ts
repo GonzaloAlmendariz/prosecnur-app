@@ -14,6 +14,7 @@ import { ApiError } from "../../../api/core";
 import {
   etiquetaExcluida,
   faltaParaElBorrador,
+  guardarAudienciaEnCampanas,
   guardarEleccionMailchimp,
   guardarRemitente,
   leerEleccionMailchimp,
@@ -166,7 +167,7 @@ describe("textos de la tarjeta Mailchimp", () => {
 
   it("dice el avance del job", () => {
     expect(textoDeAvance(null, "Subiendo")).toBe("Subiendo…");
-    expect(textoDeAvance({ percent: 3.3, message: "Mailchimp: 1,500 de 45,078" }, "Subiendo")).toBe("Mailchimp: 1,500 de 45,078 · 3%");
+    expect(textoDeAvance({ percent: 3.3, message: "Mailchimp: 1,500 de 45,078" }, "Subiendo")).toBe("Mailchimp: 1,500 de 45,078, 3%");
   });
 
   it("los errores de conexión remiten a Configuración › Conexiones", () => {
@@ -188,6 +189,15 @@ describe("lo recordado en este equipo", () => {
     guardarEleccionMailchimp("c1", { list_id: "l1", tag: "Docentes" });
     expect(leerEleccionMailchimp("c1")).toEqual({ list_id: "l1", tag: "Docentes" });
     expect(leerEleccionMailchimp(null)).toBeNull();
+  });
+
+  it("la audiencia del estudio se reescribe en todas las campañas y conserva la etiqueta de cada una", () => {
+    guardarEleccionMailchimp("c1", { list_id: "vieja", tag: "Docentes" });
+    guardarEleccionMailchimp("c2", { list_id: "vieja", tag: "Estudiantes" });
+    guardarAudienciaEnCampanas(["c1", "c2", "c3", "c1", ""], "nueva");
+    expect(leerEleccionMailchimp("c1")).toEqual({ list_id: "nueva", tag: "Docentes" });
+    expect(leerEleccionMailchimp("c2")).toEqual({ list_id: "nueva", tag: "Estudiantes" });
+    expect(leerEleccionMailchimp("c3")).toEqual({ list_id: "nueva", tag: "" });
   });
 
   it("sin almacenamiento no revienta", () => {

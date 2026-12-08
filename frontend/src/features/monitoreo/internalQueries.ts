@@ -379,7 +379,7 @@ export function buildInternalExecutiveAnswer(
       tone: "effective" as const,
       label: "Respuesta ejecutiva",
       title: `${formatPlainNumber(summary.effective)} efectivas reales ${scope}.`,
-      detail: `${formatPlainNumber(summary.pending)} sin respuesta, ${formatPlainNumber(summary.partial)} parciales y ${formatPlainNumber(summary.refusal)} rechazos quedan separados del avance.`,
+      detail: `${formatPlainNumber(summary.pending)} sin respuesta, ${formatPlainNumber(summary.partial)} ${summary.partial === 1 ? "parcial" : "parciales"} y ${formatPlainNumber(summary.refusal)} ${summary.refusal === 1 ? "rechazo" : "rechazos"} quedan separados del avance.`,
     };
   }
   if (template.answerType === "crossing") {

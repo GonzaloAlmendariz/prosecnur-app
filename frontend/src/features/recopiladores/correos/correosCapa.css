@@ -726,6 +726,9 @@
   position: relative;
 }
 
+/* Todas las filas dejan el hueco de la manija, se muevan o no: los íconos quedan
+   en una sola columna y la lista no parece sangrada a medias. */
+.rec-mail-bloques .rec-mail-bloque,
 .rec-capa-lista-fila.is-movible > .rec-mail-bloque {
   padding-left: 22px;
 }

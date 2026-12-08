@@ -88,7 +88,7 @@ export function getFormPublicationView(
     const sigueDisponible = hasPublishedRevision
       ? `La revisión ${publication.latest_revision?.revision_no} sigue disponible para Procesamiento mientras tanto.`
       : null;
-    // Sólo pasos (confirmar la lógica): es obligatorio, pero no un error.
+    // Solo pasos (confirmar la lógica): es obligatorio, pero no un error.
     // Tono de aviso y una sola señal: la etapa «Lógica» dice qué, la acción
     // «Revisar lógica» dice cómo; no se repite como caja roja.
     if (errores.length === 0) {

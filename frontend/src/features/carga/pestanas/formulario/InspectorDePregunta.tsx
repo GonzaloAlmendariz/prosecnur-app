@@ -41,8 +41,10 @@ export function InspectorDePregunta({ pregunta, todas }: { pregunta: Pregunta | 
       >
         <div className="pulso-formulario-ficha" data-qa-geometry-group="carga/formulario-ficha" data-qa-geometry-contract="intrinsic" data-huecos-del-motor='"En los datos" (debieron responder, respondieron, textos distintos, codificación): la estructura no trae esas cuentas'>
           <dl className="pulso-formulario-dl">
+            <dt>Código</dt>
+            <dd><code>{pregunta.name}</code></dd>
             <dt>Tipo</dt>
-            <dd>{calculada ? "Calculada" : typeLabel(pregunta.tipo)}{pregunta.list_name ? <code> {pregunta.list_name}</code> : null}</dd>
+            <dd>{calculada ? "Calculada" : typeLabel(pregunta.tipo)}{pregunta.list_name ? <>, lista <code>{pregunta.list_name}</code></> : null}</dd>
             {calculada ? null : (
               <>
                 <dt>Obligatoria</dt>

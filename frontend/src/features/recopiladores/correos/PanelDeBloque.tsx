@@ -246,7 +246,7 @@ export function PanelDeBloque({
           <PropRow label="Tipo">{header.kind === "banner" ? "Banner" : "Franja de logos"}</PropRow>
           {header.kind === "logos" ? (
             <>
-              <PropRow label="Logos">{header.logo_ids.map((id) => nombreDeImagen(template, id)).join(" · ") || "ninguno"}</PropRow>
+              <PropRow label="Logos">{header.logo_ids.map((id) => nombreDeImagen(template, id)).join(", ") || "ninguno"}</PropRow>
               <PropRow label="Fondo">{header.background === "dark" ? "Oscuro, con el acento" : "Claro"}</PropRow>
             </>
           ) : (

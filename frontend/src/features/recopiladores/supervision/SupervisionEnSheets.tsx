@@ -38,7 +38,7 @@ export function SupervisionEnSheets({ campaignId, loteId }: { campaignId: string
       {hecho ? (
         <div className="rec-terr-nota" role="status">
           <ul className="rec-tel-lista">
-            {hecho.hojas.map((h) => <li key={h.hoja}>{h.hoja} · {ACCION[h.accion]}{h.accion === "sembrada" && h.filas ? ` (${h.filas.toLocaleString("es-PE")} ${h.filas === 1 ? "fila" : "filas"})` : ""}</li>)}
+            {hecho.hojas.map((h) => <li key={h.hoja}>{h.hoja}, {ACCION[h.accion]}{h.accion === "sembrada" && h.filas ? ` (${h.filas.toLocaleString("es-PE")} ${h.filas === 1 ? "fila" : "filas"})` : ""}</li>)}
           </ul>
           <a href={hecho.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} aria-hidden /> Abrir el Sheets</a>
         </div>

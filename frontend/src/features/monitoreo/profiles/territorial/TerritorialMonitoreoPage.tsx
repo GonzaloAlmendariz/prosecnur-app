@@ -1597,6 +1597,11 @@ export default function TerritorialMonitoreoPage() {
   );
   const lienzo = esPestanaPropia(direccion);
   const sinCabecera = llevaRotuloEnLaPestana(direccion);
+  // Las vistas que pintan su rótulo en su primera tarjeta (Salidas, Avance ›
+  // Distritos y Ritmo diario, Metas › Manzanas) traen sus tarjetas: dentro de
+  // la tarjeta de las vistas heredadas quedaba una dentro de otra, con el borde
+  // derecho 21 px más afuera que el de las demás pestañas.
+  const desnuda = lienzo || sinCabecera;
   // Mientras carga, la pestaña que tiene silueta la muestra con la forma final en vez del spinner.
   const esqueleto = esqueletoDePestana(direccion);
   const rotulo = useMemo(() => ({
@@ -1662,7 +1667,7 @@ export default function TerritorialMonitoreoPage() {
           ),
           indicadores: [],
           corte: corteCorto(state?.synced_at),
-          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), error }),
+          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
           actualizar: actualizarDelModo.actualizar,
           otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
         }}
@@ -1677,7 +1682,11 @@ export default function TerritorialMonitoreoPage() {
         isTerritorial
         hasReportStatus
         scrollResetKey={`${direccion.seccion}/${direccion.pestana}/${direccion.panel ?? ""}`}
-        sinCalidadDeCampo={lienzo}
+        // El bloque "Desempeño del trabajo de campo" sólo asomaba en Conciliación ›
+        // Sospechas espaciales (su vista interna es de la sección vieja `calidad`),
+        // ajeno a esa pestaña y pidiendo declarar quién recolecta con el código del
+        // aplicador ya mapeado en Insumos › Mapeo. Como Aulas, el modo no lo monta.
+        sinCalidadDeCampo
         mainClassName={sinCabecera ? "sin-cabecera" : undefined}
         rail={(
           <RailTerritorial
@@ -1697,7 +1706,7 @@ export default function TerritorialMonitoreoPage() {
         )}
         contentId={`monitoreo-${direccion.seccion}-panel`}
         contentRole="tabpanel"
-        contentClassName={lienzo ? "is-lienzo" : undefined}
+        contentClassName={desnuda ? "is-lienzo" : undefined}
         contentAriaLabelledBy={`monitoreo-${direccion.seccion}-tab-${direccion.pestana}`}
       >
           {error && (

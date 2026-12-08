@@ -119,7 +119,7 @@ describe('"Exportar ▾" por plataforma (F7)', () => {
         onExportar={noop}
       />,
     );
-    expect(html).toContain("Para SurveyMonkey · Recordatorio 1 · 08/09");
+    expect(html).toContain("Para SurveyMonkey: Recordatorio 1 (08/09)");
     expect(html).toContain("Copiar HTML para SurveyMonkey");
     expect(html.match(/rec-mail-salida-principal/g)).toHaveLength(1);
     expect(html).toContain("Paquete del envío");
@@ -149,7 +149,7 @@ describe('"Exportar ▾" por plataforma (F7)', () => {
     );
     // {{carrera}} sin etiqueta todavía; [SurveyLink] deshabilitado para {{web}}.
     expect(html).toContain("Etiqueta de SurveyMonkey para {{carrera}}");
-    expect(html).toMatch(/<option value="SurveyLink" disabled=""[^>]*>\[SurveyLink\] · no aplica/);
+    expect(html).toMatch(/<option value="SurveyLink" disabled=""[^>]*>\[SurveyLink\] \(no aplica\)/);
     // {{web}} es un enlace sin destino: se pregunta antes de mapearlo.
     expect(html).toContain("¿Este enlace es la encuesta?");
     expect(html).toContain("[FirstName]");
@@ -164,7 +164,7 @@ describe('"Exportar ▾" por plataforma (F7)', () => {
       <PanelMailchimp envio="Recordatorio 1" revision={null} ocupado={false} htmlActual={null}
         onExportar={noop} />,
     );
-    expect(html).toContain("Para Mailchimp · Recordatorio 1");
+    expect(html).toContain("Para Mailchimp: Recordatorio 1");
     expect(html).toContain("Plantilla para importar en Mailchimp");
     const personas = renderToStaticMarkup(
       <PanelDestinatarios template={PLANTILLA} destinatarios={null} persona={null} ocupado={false}
@@ -226,8 +226,8 @@ describe("panel de envíos", () => {
     );
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/envios"');
     expect(html.match(/data-qa-geometry-member/g)).toHaveLength(2);
-    expect(html).toContain("02/09 · a todos");
-    expect(html).toContain("Sin fecha · sin respuesta");
+    expect(html).toContain("02/09, a todos");
+    expect(html).toContain("Sin fecha, sin respuesta");
     expect(html).toContain("con apertura");
     // F6: un solo «sin guardar» en la vista, el de la barra; el envío dice que es nuevo.
     expect(html).not.toContain("sin guardar");
@@ -356,7 +356,7 @@ describe("importar un correo existente", () => {
   it('el informe: plataforma detectada, bloques, y "Ver" sólo donde hay bloque', () => {
     const html = renderToStaticMarkup(<InformeDeImportacion resultado={IMPORTADA} visto="__cabecera" sinUrl={0} onVer={noop} />);
     expect(html).toContain("<b>SurveyMonkey</b>");
-    expect(html).toContain("4 de SurveyMonkey · 0 de Mailchimp");
+    expect(html).toContain("4 de SurveyMonkey, 0 de Mailchimp");
     expect(html).toContain("Estilos descartados");
     expect(html).toContain("Imagen sin texto alternativo");
     expect(html).not.toContain("codigo_futuro");

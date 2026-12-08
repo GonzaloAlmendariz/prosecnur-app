@@ -96,8 +96,8 @@ export function PestanaEntrega({ fuente }: { fuente: ReactNode }) {
                 clave: "sin-estado",
                 valor: formatoConteo(cifras.sinEstado),
                 base: formatoConteo(cifras.total),
-                rotulo: "sin estado",
-                titulo: "Base final, script, formulario y comparativo: el motor no publica si están al día",
+                rotulo: "sin registro", // P26: "sin estado" no decía qué falta
+                titulo: "Base final, script, formulario y comparativo: la app no registra si ya se generaron ni si están al día",
               },
             ]}
           />

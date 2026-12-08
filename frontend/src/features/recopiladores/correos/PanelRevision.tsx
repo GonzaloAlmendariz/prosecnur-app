@@ -114,7 +114,7 @@ export function textoDelItem(code: string, item: MailCheckItem, template: Props[
     if (!id || !template) return null;
     const nombre = nombreDeImagen(template, id);
     const peso = typeof item === "string" ? NaN : Number(item.size_bytes);
-    return Number.isFinite(peso) && peso > 0 ? `${nombre} · ${kb(peso)}` : nombre;
+    return Number.isFinite(peso) && peso > 0 ? `${nombre} (${kb(peso)})` : nombre;
   }
   if (ITEMS_DE_CAMPO.has(code) && typeof item === "string") {
     return item === "trato" ? "Saludo según la persona" : nombreDelCampo(undefined, item, template?.fields);
@@ -253,7 +253,7 @@ function ChequeoEnOrden({ check }: { check: MailCheck }) {
       <CheckCircle2 size={13} aria-hidden className="rec-mail-rev-ok-icono" />
       <span className="rec-mail-rev-ok-rotulo">
         {rotuloDeChequeo(check)}
-        {detalle ? <span className="rec-mail-rev-ok-detalle"> · {detalle}</span> : null}
+        {detalle ? <span className="rec-mail-rev-ok-detalle">, {detalle}</span> : null}
       </span>
       {tecnica ? null : <span className="rec-mail-rev-ok-cifra" title={tituloDeChequeo(check)}>{cifra}</span>}
     </li>

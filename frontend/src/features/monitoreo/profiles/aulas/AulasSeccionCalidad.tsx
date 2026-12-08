@@ -243,7 +243,7 @@ export function AulasSeccionCalidad({
         data-qa-geometry-group="monitoring-aulas-table"
         data-qa-geometry-contract="intrinsic"
         titulo="Validación de cursos-horario"
-        bajada={<>{summary.label}, lo que deriva la app</>}
+        bajada={<>{summary.label}, calculadas por la app</>}
       >
         {/* Se queda: los controles los deriva el motor —el libro no trae hoja
             de validación—, así que no hay encabezado que copiar. */}
@@ -270,7 +270,7 @@ export function AulasSeccionCalidad({
         data-qa-geometry-contract="intrinsic"
         titulo="Base de control"
         bajada={<>{control.length
-          ? `${contar(control.length, "fila de la hoja", "filas de la hoja")}, ${columnasDeLaTabla(controlResumen)}, lo que calcula el equipo`
+          ? `${contar(control.length, "fila de la hoja", "filas de la hoja")}, ${columnasDeLaTabla(controlResumen)}, calculada por el equipo`
           : dashboard.libro ? "Hoja de control sin filas" : "Libro sin importar"}</>}
       >
         {/* El nombre de la hoja, tal cual, porque es a lo que el equipo va a

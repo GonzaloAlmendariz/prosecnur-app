@@ -46,11 +46,11 @@ describe("los dos paneles de calidad dicen de dónde sale cada uno", () => {
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
   it("el panel del motor dice que lo deriva la app", () => {
-    expect(calidad).toContain("lo que deriva la app");
+    expect(calidad).toContain("calculadas por la app");
   });
 
   it("y el del libro, que lo calcula el equipo", () => {
-    expect(calidad).toContain("lo que calcula el equipo");
+    expect(calidad).toContain("calculada por el equipo");
   });
 });
 

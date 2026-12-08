@@ -342,12 +342,10 @@
 
    `.mon-shell-fallback` es la segunda espera de Monitoreo (MonitoreoShell, ya
    con el chunk cargado y el estado aún en camino). El shell real quita el tope
-   de ancho y deja 8 px de padding (`.pulso-main:has(.mon-page)`); sin esta
-   regla el main pasaba de 8 a 20 px al soltar la espera y volvía a 8 al montar
-   `.mon-page`: dos saltos. */
+   de ancho (`.pulso-main:has(.mon-page)`) y usa el margen común de la app, así
+   que la espera hace lo mismo: sin tope de ancho y sin padding propio. */
 .pulso-main:has(.mon-shell-fallback) {
   max-width: none;
-  padding: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

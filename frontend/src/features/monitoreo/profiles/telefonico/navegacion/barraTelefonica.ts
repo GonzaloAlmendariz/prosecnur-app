@@ -12,6 +12,7 @@ import { origenDeEfectivas, sufijoDeOrigen, type OrigenDeEfectivas } from "../av
 import { useVariableDeCuotasElegida } from "../avance/variableElegida";
 import { filasDeBloque } from "./bloques";
 import { avanceContraMetas } from "../../../core/avanceContraMetas";
+import { partesDeLima } from "../../../core/barraComun";
 import { chipsDeInsistencia } from "../control/insistenciaModel";
 import { contarDesvios } from "../control/equipoModel";
 import { construirRespuestas, cortasPorOperador, duenoDeLasCortas } from "../control/respuestasModel";
@@ -210,11 +211,9 @@ function chipsDeBarrido(reports: MonitoreoAcreditacionReports | null, state?: Mo
   const total = valor("total telefonico");
   if (llamados != null && total != null) chips.push(`${fmt(llamados)} de ${fmt(total)} casos llamados`);
   const hoja = (state?.sources ?? []).find((fuente) => fuente.enabled && fuente.role === "barrido" && fuente.last_sync_at);
-  const fecha = hoja?.last_sync_at ? new Date(hoja.last_sync_at) : null;
-  if (fecha && !Number.isNaN(fecha.getTime())) {
-    const dos = (n: number) => String(n).padStart(2, "0");
-    chips.push(`Hoja leída el ${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)} a las ${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`);
-  }
+  // En hora de Lima, como el Corte de la barra: con el huso del equipo la misma lectura daba dos horas distintas.
+  const fecha = hoja?.last_sync_at ? partesDeLima(hoja.last_sync_at) : null;
+  if (fecha) chips.push(`Hoja leída el ${fecha.dia}/${fecha.mes} a las ${fecha.hora}:${fecha.minuto}`);
   return chips;
 }
 
@@ -234,7 +233,7 @@ function chipsDeRespuestas(reports: MonitoreoAcreditacionReports | null): string
   return [
     `${fmt(modelo.efectivas)} efectivas de ${fmt(modelo.unicas)} únicos por código`,
     ...(modelo.conteos.corta ? [`${fmt(modelo.conteos.corta)} duran menos de 5 min`] : []),
-    ...(dueno ? [`${fmt(dueno.casos)} de ${dueno.nombre}`] : []),
+    ...(dueno ? [`${fmt(dueno.casos)} ${dueno.casos === 1 ? "corta" : "cortas"} de ${dueno.nombre}`] : []),
   ];
 }
 
@@ -282,6 +281,7 @@ export function rotuloEnLaPestana(direccion: { seccion: string; pestana: string;
     "control/equipo",
     "control/discrepancias",
     "control/respuestas",
+    "control/calidad",
     "control/supervision",
     "control/avisos",
     "avance/cuotas",

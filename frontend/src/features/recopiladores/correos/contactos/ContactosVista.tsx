@@ -101,15 +101,17 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
       data-qa-geometry-contract="intrinsic"
       data-testid="contactos-vista"
     >
-      <header className="rec-contactos-barra rec-mail-barra--fina" aria-label="Barra de contactos">
-        <span className="rec-barra-izq">{cabecera}</span>
-        <span className="rec-barra-der">
-          <PulsoButton variant="ghost" size="sm" onClick={refrescar} disabled={leyendo || !campaignId}>
-            <RefreshCw size={14} className={leyendo ? "pulso-spin" : undefined} aria-hidden />
-            Actualizar
-          </PulsoButton>
-        </span>
-      </header>
+      {cabecera ? (
+        <header className="rec-contactos-barra rec-mail-barra--fina" aria-label="Barra de contactos">
+          <span className="rec-barra-izq">{cabecera}</span>
+          <span className="rec-barra-der">
+            <PulsoButton variant="ghost" size="sm" onClick={refrescar} disabled={leyendo || !campaignId}>
+              <RefreshCw size={14} className={leyendo ? "pulso-spin" : undefined} aria-hidden />
+              Actualizar
+            </PulsoButton>
+          </span>
+        </header>
+      ) : null}
 
       {!campaignId ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">
@@ -127,37 +129,39 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
         </div>
       ) : (
         <>
+          {/* Revamp 2026-12-08: las cifras, el aviso de Monitoreo y el perfil en la columna izquierda; el enlace a
+              la derecha. Antes el perfil quedaba debajo del enlace y dejaba un hueco bajo las cifras. */}
           <div className="rec-contactos-cabeza">
-            {resumen ? (
-              <ResumenContactos resumen={resumen} />
-            ) : listaError ? null : (
-              <CargaDeBloque label="Leyendo la lista…" />
-            )}
+            <div className="rec-contactos-izq">
+              {resumen ? (
+                <ResumenContactos resumen={resumen} />
+              ) : listaError ? null : (
+                <CargaDeBloque label="Leyendo la lista" />
+              )}
+              <p className="rec-contactos-a-monitoreo">
+                Quién respondió y cómo rinde cada envío se sigue en{" "}
+                <Link to={A_MONITOREO_CORREO}>Monitoreo › Control › Correo</Link>. Aquí queda para elegir a quién escribir o recordar.
+              </p>
+              <TableroDePerfil
+                perfil={perfil}
+                carga={perfilCarga}
+                error={perfilError}
+                vacio={vacio}
+                etiquetas={etiquetas}
+                conFiltros={conFiltros}
+                selector={selector}
+                onElegirVariables={panelVariables.abrir}
+                onIrAImportar={onIrAImportar}
+                onQuitarFiltros={limpiarFiltros}
+                onReintentar={refrescar}
+              />
+            </div>
             <EnlaceDeEncuesta
               efectivos={resumen?.efectivos ?? 0}
               conEnlace={resumen?.con_enlace ?? 0}
               onGenerar={() => { void acciones.generarEnlaces(); }}
             />
           </div>
-
-          <p className="rec-contactos-a-monitoreo">
-            Quién respondió y cómo rinde cada envío se sigue en{" "}
-            <Link to={A_MONITOREO_CORREO}>Monitoreo › Control › Correo</Link>. Aquí queda para elegir a quién escribir o recordar.
-          </p>
-
-          <TableroDePerfil
-            perfil={perfil}
-            carga={perfilCarga}
-            error={perfilError}
-            vacio={vacio}
-            etiquetas={etiquetas}
-            conFiltros={conFiltros}
-            selector={selector}
-            onElegirVariables={panelVariables.abrir}
-            onIrAImportar={onIrAImportar}
-            onQuitarFiltros={limpiarFiltros}
-            onReintentar={refrescar}
-          />
 
           {control.length > 0 && vacio === null ? (
             <CruceDeVariables

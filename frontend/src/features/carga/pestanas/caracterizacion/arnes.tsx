@@ -288,6 +288,14 @@ export function revision(baseNombre: string | null, conPendientes: boolean) {
           n_extra: 1, n_incluidas: 0, n_excluidas: 0, n_pendientes: 1, reviewed: false,
         }
       : { extra: [], n_extra: 0, n_incluidas: 0, n_excluidas: 0, n_pendientes: 0, reviewed: true },
+    // Columnas fuera del formulario por su declaración (ADR 0106), lo que cuenta Revisión.
+    propias: conPendientes
+      ? {
+          puede_declarar: baseNombre !== null,
+          extra: [{ name: "obs_campo", label: "obs_campo", tipo: "text", opciones: [], n_validos: 48, declarada: false, fill_pct: 40, n_fill: 48, kind: "con_datos" }],
+          n_extra: 1, n_declaradas: 0, n_por_incorporar: 1,
+        }
+      : { puede_declarar: baseNombre !== null, extra: [], n_extra: 0, n_declaradas: 0, n_por_incorporar: 0 },
     ready: !conPendientes,
   };
 }

@@ -371,7 +371,8 @@ export function origenDeLaRegla(regla: CrucesPreviewRegla): string | null {
 
 // ---------- Avisos ----------
 
-export type AvisoDeCruces = { clave: string; texto: string };
+/** `informativo`: dice algo del archivo que no es un problema (P20): va en el pie sin el triángulo de alerta. */
+export type AvisoDeCruces = { clave: string; texto: string; informativo?: boolean };
 
 /**
  * Los avisos que se dicen en otro lugar no se repiten: los de una hoja sin
@@ -471,6 +472,7 @@ export function avisosDeCruces(preview: CrucesPreview, etiquetaDe: (variable: st
       const numericas = preview.sin_tabla.filter((s) => s.motivo === "numerica").map((s) => etiquetaDe(s.variable));
       avisos.push({
         clave: codigo,
+        informativo: true,
         texto: numericas.length === 1
           ? `El archivo trae la tabla de la pregunta numérica ${lista(numericas)}, que la vista previa no muestra.`
           : `El archivo trae las tablas de ${formatoConteo(numericas.length)} preguntas numéricas que la vista previa no muestra: ${lista(numericas)}.`,

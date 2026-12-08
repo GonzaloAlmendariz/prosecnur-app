@@ -77,6 +77,14 @@ describe("Insumos › Conexiones, presentación", () => {
     expect(campo).toMatchObject({ traer: true, administrar: true, discreta: false, tono: "success", icono: "kobo" });
   });
 
+  it("sin ficha leída no escribe cero preguntas ni cero opciones", () => {
+    const sinFicha = construirTableroDeConexiones({
+      ...MODELO,
+      tarjetas: [{ ...CAMPO, cifras: CAMPO.cifras.map((c) => (c.id === "preguntas" || c.id === "opciones" ? { ...c, valor: "0" } : c)) }],
+    });
+    expect(sinFicha.fuentes[0].metadatos).toBe("fase desde 12/06 05:00");
+  });
+
   it("la fase que no corre no lleva acción principal y dice que no tiene fecha de inicio", () => {
     const piloto = tablero.fuentes[2];
     expect(piloto).toMatchObject({ traer: false, administrar: true, discreta: true, tono: "neutral", metadatos: "fase sin fecha de inicio" });

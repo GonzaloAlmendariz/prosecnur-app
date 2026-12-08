@@ -346,7 +346,7 @@
 }
 
 /* Público: opcional. Una fila rótulo + select; la sugerencia y los estados
-   del catálogo van debajo sólo cuando existen. */
+   del catálogo van debajo solo cuando existen. */
 .pulso-xf-home-card-actor {
   display: grid;
   gap: 6px;

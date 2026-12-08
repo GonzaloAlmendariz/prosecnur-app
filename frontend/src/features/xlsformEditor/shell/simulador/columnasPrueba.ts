@@ -36,7 +36,7 @@ export function esSoloLectura(node: Pick<BuilderNode, "read_only">, respuestas: 
 
 /** El aviso de una obligatoria sin responder: el de la columna `required_message` o el de Probar. */
 export function avisoObligatoria(node: Pick<BuilderNode, "required_message">): string {
-  return (node.required_message ?? "").trim() || "Falta esta respuesta para finalizar.";
+  return (node.required_message ?? "").trim() || "Esta pregunta es obligatoria.";
 }
 
 export type AparienciaFecha = "year" | "month-year" | null;

@@ -31,9 +31,12 @@ function idDePestana(seccion: SeccionTerritorial, pestana: string): string {
  * corta pestañas (`data-mas-arriba`, `data-mas-abajo`), que la hoja funde.
  */
 function useRailALaVista(seccion: SeccionTerritorial, pestana: string, cuantas: number) {
+  // `cuantas` también: Ocurrencias y Reportes UMP entran al rail cuando llega el
+  // estado, empujan dos puestos las de abajo y Conciliación quedaba fuera de la
+  // vista a 1024x600 aunque estuviera activa.
   useEffect(() => {
     document.getElementById(idDePestana(seccion, pestana))?.scrollIntoView(opcionesParaLlevarALaVista(movimientoReducido()));
-  }, [seccion, pestana]);
+  }, [seccion, pestana, cuantas]);
 
   useEffect(() => {
     const lista = document.getElementById(idDePestana(seccion, pestana))?.closest<HTMLElement>(".pulso-context-tab-list");

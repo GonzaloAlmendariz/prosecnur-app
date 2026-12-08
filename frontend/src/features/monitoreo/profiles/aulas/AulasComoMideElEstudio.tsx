@@ -95,7 +95,7 @@ export function AulasComoMideElEstudio({
   return (
     <div className="aulas-como-mide" data-qa-geometry-group="aulas-como-mide" data-qa-geometry-contract="intrinsic">
       <div className="aulas-como-mide-campo" data-qa-geometry-group="aulas-como-mide-campo-1" data-qa-geometry-contract="intrinsic">
-        <span className="aulas-como-mide-rotulo">Contra qué se mide la cuota</span>
+        <span className="aulas-como-mide-rotulo">Medición de la cuota</span>
         <p className="aulas-como-mide-nota">
           Decide de qué es cada grupo del avance. Con una dimensión que se
           resuelve por persona, el valor de cada respuesta sale de su código
@@ -121,7 +121,7 @@ export function AulasComoMideElEstudio({
               >
                 {puesta ? <Check size={13} aria-hidden="true" /> : null}
                 {d.etiqueta}
-                {veto ? <em>, sin padrón</em> : null}
+                {veto ? <em>(sin padrón)</em> : null}
               </button>
             );
           })}
@@ -166,7 +166,7 @@ export function AulasComoMideElEstudio({
       </div>
 
       <div className="aulas-como-mide-campo" data-qa-geometry-group="aulas-como-mide-campo-2" data-qa-geometry-contract="intrinsic">
-        <span className="aulas-como-mide-rotulo">Cómo se agrupa el resumen de Avance</span>
+        <span className="aulas-como-mide-rotulo">Agrupación del resumen de Avance</span>
         <p className="aulas-como-mide-nota">
           No es la cuota: es la tabla que cuenta cursos-horario planificados y
           aplicados. Un estudio que vive dentro de una facultad la deja en una
@@ -191,10 +191,10 @@ export function AulasComoMideElEstudio({
       </div>
 
       <div className="aulas-como-mide-campo" data-qa-geometry-group="aulas-como-mide-campo-3" data-qa-geometry-contract="intrinsic">
-        <span className="aulas-como-mide-rotulo">Desde cuándo esto es campo</span>
+        <span className="aulas-como-mide-rotulo">Inicio del campo</span>
         <p className="aulas-como-mide-nota">
-          Lo recogido antes de esa fecha es ensayo —capacitación, pruebas del
-          enlace— y sale por "Fuera del operativo". Hace falta porque los
+          Lo recogido antes de esa fecha es ensayo (capacitación, pruebas del
+          enlace) y sale por "Fuera del operativo". Hace falta porque los
           descartes de arriba casan valores del colector, y una prueba abierta
           con el enlace del formulario no trae ninguno.
         </p>

@@ -39,8 +39,9 @@ describe("subtituloDeLamina", () => {
     expect(subtituloDeLamina(p, "PROPÓSITOS DE LA UNIDAD")).toEqual({ texto: "Los docentes se mantienen actualizados", mas: 1 });
   });
 
-  it("si el título ya es la pregunta, el nombre de la variable", () => {
-    expect(subtituloDeLamina(p, "LOS DOCENTES SE MANTIENEN ACTUALIZADOS")).toEqual({ texto: "p12", mas: 1 });
+  it("si el título ya es la pregunta, nunca el nombre de la variable (P9): cuántas preguntas o nada", () => {
+    expect(subtituloDeLamina(p, "LOS DOCENTES SE MANTIENEN ACTUALIZADOS")).toEqual({ texto: "2 preguntas", mas: 0 });
+    expect(subtituloDeLamina(p.slice(0, 1), "LOS DOCENTES SE MANTIENEN ACTUALIZADOS")).toBeNull();
   });
 
   it("sin etiqueta, el nombre de la variable; sin preguntas, nada", () => {

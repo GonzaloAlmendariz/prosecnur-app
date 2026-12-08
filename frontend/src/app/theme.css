@@ -5,6 +5,7 @@
 @import "./tokens-formularios.css";
 @import "./tokens-publicos.css";
 @import "./tokens-proyecto.css";
+@import "./shell-gutter.css";
 
 @keyframes pulso-route-enter-kf {
   from {
@@ -2409,7 +2410,7 @@ a { color: var(--pulso-primary); }
   width: 100%;
   max-width: 1760px;
   margin: 0 auto;
-  padding: 1rem 1.25rem 1.125rem;
+  padding: var(--pulso-shell-gutter-top) var(--pulso-shell-gutter-x) var(--pulso-shell-gutter-bottom);
   display: flex;
 }
 
@@ -2417,7 +2418,8 @@ a { color: var(--pulso-primary); }
   --pulso-active-base-footer-reserve: 12px;
   position: relative;
   max-width: none;
-  padding: 0.5rem 0.625rem 0.625rem;
+  /* La banda va fuera de .pulso-main y ya ocupa el margen de arriba. */
+  padding: var(--pulso-shell-band-gap) var(--pulso-shell-gutter-x) var(--pulso-shell-gutter-bottom);
 }
 
 .pulso-main--home {
@@ -2448,7 +2450,7 @@ a { color: var(--pulso-primary); }
   --command-bar-accent-mix: 24%;
   position: relative;
   flex: 0 0 auto;
-  margin: 0 14px 6px;
+  margin: var(--pulso-shell-gutter-top) var(--pulso-shell-gutter-x) 0;
   z-index: 44;
 }
 
@@ -2746,10 +2748,6 @@ a { color: var(--pulso-primary); }
 }
 
 @media (max-width: 1120px) {
-  .pulso-processing-phase-row {
-    margin-inline: 10px;
-  }
-
   .pulso-multibase-reports-trigger span {
     display: none;
   }
@@ -2980,6 +2978,9 @@ a { color: var(--pulso-primary); }
 
 .pulso-page-frame-body--fill {
   overflow: hidden;
+  /* No desplaza: reservar el canal de la barra de scroll (Windows, 15 px) solo
+     corría el borde derecho del contenido respecto de la barra del módulo. */
+  scrollbar-gutter: auto;
   display: flex;
   flex-direction: column;
 }
@@ -3530,14 +3531,6 @@ a { color: var(--pulso-primary); }
 }
 
 @media (max-width: 1320px), (max-height: 720px) {
-  .pulso-main {
-    padding: 0.75rem 0.875rem 0.875rem;
-  }
-
-  .pulso-main--processing {
-    padding: 0.5rem;
-  }
-
   .pulso-page-frame {
     gap: var(--pulso-space-2);
   }
@@ -3839,16 +3832,6 @@ a { color: var(--pulso-primary); }
   --pulso-operational-min-media: 280px;
   --pulso-operational-min-list: 210px;
   --pulso-operational-min-dialog-body: 200px;
-}
-
-:root[data-pulso-layout-density="compact"] .pulso-main,
-:root[data-pulso-layout-density="short"] .pulso-main {
-  padding: 0.75rem 0.875rem 0.875rem;
-}
-
-:root[data-pulso-layout-density="compact"] .pulso-main--processing,
-:root[data-pulso-layout-density="short"] .pulso-main--processing {
-  padding: 0.5rem;
 }
 
 :root[data-pulso-layout-density="compact"] .pulso-page-frame,
@@ -5717,7 +5700,7 @@ a { color: var(--pulso-primary); }
   min-height: var(--pulso-operational-min-list);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto; /* P15: como Validación; "stable" dejaba 15 px de más a la derecha */
   padding: 14px;
 }
 
@@ -6147,14 +6130,6 @@ a { color: var(--pulso-primary); }
 }
 
 @media (max-width: 900px) {
-  .pulso-main {
-    padding: 0.75rem;
-  }
-
-  .pulso-main--processing {
-    padding: 0.5rem;
-  }
-
   .pulso-app-header {
     align-items: flex-start;
     gap: 8px 10px;
@@ -20737,13 +20712,12 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-xlsform-frame .pulso-page-frame-body {
   position: relative;
   z-index: 0;
-  padding: 9px 12px 14px;
+  padding: 9px 0 0;
 }
 
 .pulso-xlsform-frame .pulso-page-frame-chrome {
   position: relative;
   z-index: 1000;
-  padding-top: 10px;
 }
 
 .pulso-xlsform-history-controls {
@@ -22348,7 +22322,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 }
 
 .pulso-codificacion-panel-body {
-  padding: 16px;
+  padding: 14px;
 }
 
 .pulso-codificacion-organizar-toolbar {

@@ -1,4 +1,4 @@
-// Accesos › Canales: "Así se ve el enlace de un aula" (vista `aulas.accesos.canales` del prototipo v42).
+// Accesos › Canales: "Vista previa del enlace de un aula" (vista `aulas.accesos.canales` del prototipo v42).
 // Toma la primera titular del plan que ya tiene acceso y muestra su enlace con el código resaltado, su QR y el
 // campo que lleva el código. Sin accesos, o si el motor no daría enlace, la tarjeta dice la causa.
 
@@ -44,7 +44,7 @@ export function EnlaceDeAula({ plan, deployment }: Props) {
       className="rec-aul-enlace"
       data-qa-geometry-member
       data-qa-geometry-capacity="owned"
-      title={<><Eye size={16} aria-hidden /> Así se ve el enlace de un aula</>}
+      title={<><Eye size={16} aria-hidden /> Vista previa del enlace de un aula</>}
       actions={enlace?.url ? (
         <PulsoButtonEnlace variant="secondary" size="sm" href={enlace.url} target="_blank" rel="noreferrer">
           <Link2 size={14} aria-hidden /> Probar el enlace

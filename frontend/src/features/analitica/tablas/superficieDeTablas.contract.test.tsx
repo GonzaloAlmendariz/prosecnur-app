@@ -116,12 +116,12 @@ describe("marco de tres columnas", () => {
 
   it("C3 y C4: el cuerpo de cada contenedor es dueño del vacío y una región con nombre que se desplaza con el teclado", () => {
     const zona = (ocupado: boolean) => renderToStaticMarkup(createElement(PanelDeZona, {
-      zona: "tabla", titulo: "Así sale en el archivo", icono: null, ocupado, grupo: "analitica/x", pie: "nota al pie", children: "contenido",
+      zona: "tabla", titulo: "Vista previa del archivo", icono: null, ocupado, grupo: "analitica/x", pie: "nota al pie", children: "contenido",
     }));
     const html = zona(false);
     expect(html).toContain('data-qa-geometry-capacity="owned"');
     expect(html).toContain('data-qa-geometry-group="analitica/x"');
-    expect(html).toMatch(/role="region" aria-label="Así sale en el archivo" tabindex="0"/);
+    expect(html).toMatch(/role="region" aria-label="Vista previa del archivo" tabindex="0"/);
     expect(html).not.toContain("aria-busy");
     expect(zona(true)).toContain('aria-busy="true"');
     // La cabecera y el pie quedan fuera del cuerpo que se desplaza.

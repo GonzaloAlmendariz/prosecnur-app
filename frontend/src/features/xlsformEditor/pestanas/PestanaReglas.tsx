@@ -22,7 +22,7 @@ export type ReglaListaItem = {
   aviso?: boolean;
   /** Marca al final de la fila (p. ej. restricción condicionada); lleva su propio nombre accesible. */
   marca?: ReactNode;
-  /** Familia: la fila se pliega y despliega sus miembros (cálculos que sólo cambian de tarea o perfil). */
+  /** Familia: la fila se pliega y despliega sus miembros (cálculos que solo cambian de tarea o perfil). */
   miembros?: ReglaListaItem[];
 };
 

@@ -28,9 +28,12 @@ describe("Restricciones con el ACNUR", () => {
     expect(html).toContain("la regla usa comillas tipográficas");
     expect(html).not.toContain("sólo se evalúan en el teléfono");
   });
-  it("Spent_5th: con las demás vacías, ninguna opción pide corregir", () => {
+  // H4 (2026-12-08): las otras preguntas que la regla lee ya no se prueban vacías. Cada una arranca con su primera
+  // opción, así que solo esa pide corregir; las demás se aceptan.
+  it("Spent_5th: con las demás en su primera opción, solo esa pide corregir", () => {
     const html = pintar("Spent_5th");
-    expect(html).not.toContain("Pide corregir");
+    expect(html).toContain('aria-label="Valor de prueba para 4ta opción"');
+    expect(html.match(/Pide corregir/g)?.length).toBe(1);
     expect(html).toContain("Se acepta");
   });
 });

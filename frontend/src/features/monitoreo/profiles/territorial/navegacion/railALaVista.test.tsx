@@ -72,6 +72,19 @@ describe("el rail lleva la pestaña activa a la vista (W10)", () => {
     expect(llevadas.at(-1)?.id).toBe("monitoreo-control-tab-conciliacion");
   });
 
+  test("vuelve a llevarla cuando el estado suma pestañas al rail y la empuja hacia abajo", () => {
+    const conPestanas = (state: MonitoreoState | null) => act(() => {
+      root.render(
+        <RailTerritorial seccion="control" pestana="conciliacion" pestanas={pestanasDelRail("control", state, null)} corte="" onCambioPestana={() => undefined} />,
+      );
+    });
+    conPestanas(null);
+    const antes = llevadas.length;
+    conPestanas(CON_OCURRENCIAS);
+    expect(llevadas.length).toBe(antes + 1);
+    expect(llevadas.at(-1)?.id).toBe("monitoreo-control-tab-conciliacion");
+  });
+
   test("sin animación con movimiento reducido", () => {
     reducido = true;
     pintar("subsanaciones");

@@ -14,6 +14,8 @@ import {
   rotuloMinutos,
   siguienteOrden,
   type EntradaPendientes,
+  cifraCondicionales,
+  ROTULO_CONDICION_PROPIA,
 } from "./modeloResumen";
 
 function nodo(rowIndex: number, sectionId: string, base: string, extra: Partial<BuilderNode> = {}): BuilderNode {
@@ -215,6 +217,7 @@ describe("S14: cifras que cuadran y eje legible", () => {
     ];
     const r = resumirFormulario(estructura(outline, [seccion("s1", "Pag1", 0), seccion("s2", "Pag2", 1)]), catalogos);
     expect(r.condicionales).toBe(2);
+    expect(r.condicionHeredada).toBe(1);
     expect(r.segundosSinCondicion).toBe(20);
     expect(r.segundos).toBe(60);
   });
@@ -231,5 +234,37 @@ describe("duración como rango (S14)", () => {
   test("del piso al máximo, y un solo valor si coinciden", () => {
     expect(rangoMinutos(600, 1080)).toBe("10–18 min");
     expect(rangoMinutos(600, 600)).toBe("≈ 10 min");
+  });
+});
+
+describe("hallazgo 4: una palabra por número en las condiciones", () => {
+  // Como el hogar_qa: la sección s2 hereda "acepta = Sí" y s1 tiene una pregunta con condición propia.
+  const outline = [
+    { ...nodo(1, "root", "begin_group"), kind: "section" as const, relevant: "${p0} = '1'", name: "s2" },
+    nodo(2, "s1", "integer"),
+    nodo(3, "s1", "integer", { relevant: "${p2} > 1" }),
+    nodo(5, "s2", "integer"),
+    nodo(6, "s2", "integer"),
+    nodo(7, "s2", "integer", { relevant: "${p5} > 1" }),
+  ];
+  const r = resumirFormulario(estructura(outline, [seccion("s1", "Pag1", 0), seccion("s2", "Pag2", 1)]), catalogos);
+
+  test("la cifra de arriba es la suma de la columna de la tabla más las heredadas, y lo dice", () => {
+    const sumaColumna = r.filasSecciones.reduce((a, f) => a + f.conCondiciones, 0);
+    expect(sumaColumna).toBe(2);
+    expect(r.condicionales).toBe(sumaColumna + r.condicionHeredada);
+    const cifra = cifraCondicionales(r);
+    expect(cifra.valor).toBe("4");
+    expect(cifra.causa).toBe("2 con condición propia y 2 por su sección");
+  });
+
+  test("la cifra y la columna no usan la misma palabra", () => {
+    expect(cifraCondicionales(r).rotulo).not.toBe(ROTULO_CONDICION_PROPIA);
+    expect(cifraCondicionales(r).rotulo).not.toBe("Con condición");
+  });
+
+  test("sin heredadas, la causa no inventa una parte en cero", () => {
+    expect(cifraCondicionales({ condicionales: 3, conCondiciones: 3, condicionHeredada: 0 }).causa).toBe("3 con condición propia");
+    expect(cifraCondicionales({ condicionales: 0, conCondiciones: 0, condicionHeredada: 0 }).causa).toBeNull();
   });
 });

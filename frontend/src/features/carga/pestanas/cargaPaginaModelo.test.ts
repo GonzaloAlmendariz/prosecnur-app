@@ -21,6 +21,7 @@ function revision(extras: CargaReviewReconciliationExtra[]): CargaReviewPayload 
       n_pendientes: extras.filter((e) => e.decision === "pending").length,
       reviewed: !extras.some((e) => e.decision === "pending"),
     },
+    propias: null,
     procedencia: null,
     orden_editor: null,
     fuentes: null,

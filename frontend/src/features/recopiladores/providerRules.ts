@@ -7,12 +7,13 @@ import type {
   CollectionTarget,
 } from "../../api/recopiladores";
 
+// Lo que ve el usuario: el nombre del canal, no el del adaptador ("Aulas (compatibilidad)" era el id interno).
 export const COLLECTION_ADAPTER_LABELS: Record<CollectionAdapterId, string> = {
-  aulas_v1: "Aulas (compatibilidad)",
-  manual_links_v1: "Enlaces entregados manualmente",
-  kobo_existing_v1: "Kobo, asset existente",
-  surveymonkey_weblink_existing_v1: "SurveyMonkey, Web Link existente",
-  surveymonkey_recipient_existing_v1: "SurveyMonkey, recipients existentes",
+  aulas_v1: "Enlace por aula",
+  manual_links_v1: "Enlaces entregados a mano",
+  kobo_existing_v1: "Formulario de Kobo ya creado",
+  surveymonkey_weblink_existing_v1: "Enlace web de SurveyMonkey ya creado",
+  surveymonkey_recipient_existing_v1: "Destinatarios de SurveyMonkey ya cargados",
 };
 
 // `CollectionDeployment["status"]` es un union type cerrado de 4 valores
@@ -34,7 +35,7 @@ export function deploymentStatusLabel(status: string): string {
 // `access_kind` es un union type cerrado de 4 valores (api/recopiladores.ts).
 const ACCESS_KIND_LABELS: Record<CollectionAccessBinding["access_kind"], string> = {
   parameterized_link: "Enlace personalizado",
-  provider_collector: "Collector del proveedor",
+  provider_collector: "Recopilador de la plataforma",
   recipient_link: "Enlace de destinatario",
   manual_handoff: "Entrega manual",
 };

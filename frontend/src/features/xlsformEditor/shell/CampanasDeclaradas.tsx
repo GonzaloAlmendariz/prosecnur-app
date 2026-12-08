@@ -1,6 +1,6 @@
 // Campañas complementarias declaradas en la tarjeta de un formulario (ADR 0101).
 //
-// Sólo se pinta si hay alguna (C3: sin campañas no queda una caja vacía).
+// Solo se pinta si hay alguna (C3: sin campañas no queda una caja vacía).
 // «Quitar» pide confirmación aunque declarar de nuevo la recupere.
 //
 // C2: es un chip en la fila de métricas y el detalle se abre como popover

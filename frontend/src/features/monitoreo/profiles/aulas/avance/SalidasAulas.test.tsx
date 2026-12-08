@@ -43,7 +43,7 @@ describe("SalidasAulas", () => {
     expect(html).toContain('data-qa-geometry-member="vista"');
     expect(html).toContain('data-qa-geometry-group="aulas-salidas-que-toca"');
     for (const texto of ["Salidas del corte", "Libro del operativo", "Al día con el corte", "PDF de avance", "Sheets del cliente",
-      "Libro en Excel", "Qué toca Publicar en el libro", "Nunca se escribe", "Se reescribe", "Construir en Material", "Revisar cambios"]) {
+      "Libro en Excel", "Publicación en el libro", "Nunca se escribe", "Se reescribe", "Construir en Material", "Revisar cambios"]) {
       expect(html).toContain(texto);
     }
     // Ninguna fila lleva su botón: la acción vive en el panel de la elegida.

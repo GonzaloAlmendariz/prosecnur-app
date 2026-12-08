@@ -3,15 +3,19 @@
 // comprobaciones de la mesa, la cifra y el estado de la cabecera, y la decisión
 // sobre las columnas fuera del formulario. Lógica pura: la vista solo pinta.
 
+import type { ColumnaADeclarar } from "../../../../api/baseVariables";
 import type {
   CargaReviewPayload,
-  CargaReviewReconciliationExtra,
+  CargaReviewPropia,
+  CargaReviewPropias,
   CargaReviewSummaryPayload,
 } from "../../../../api/client";
 import type { EstadoDePestana } from "../../../../components/procesamiento/CabeceraDePestana";
+import { enumerar } from "../../../../lib/enumerar";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { cargaReviewFuentesHallazgos } from "../../cargaReviewFuentesModel";
-import { marcadaAlAbrir, textoPorcentajeConDato } from "../../reconciliacionModel";
+import { textoPorcentajeConDato } from "../../reconciliacionModel";
+import { BORRADOR_COLUMNAS_VACIO, columnasADeclarar } from "../../variablesBase/variablesBaseModel";
 
 export type TonoDeComprobacion = "ok" | "aviso" | "error" | "info" | "neutro";
 
@@ -104,19 +108,7 @@ export function comprobacionesDeRevision(entrada: EntradaDeRevision): Comprobaci
         grupo: "comprobacion",
       });
     }
-    const r = revision.reconciliation;
-    lista.push({
-      clave: "extra",
-      titulo: "Columnas fuera del formulario",
-      detalle: r.n_extra === 0
-        ? "Ninguna"
-        : r.n_pendientes > 0
-          ? `${plural(r.n_pendientes, "columna", "columnas")} por decidir`
-          : `${plural(r.n_incluidas, "incorporada", "incorporadas")}, ${formatoConteo(r.n_excluidas)} fuera`,
-      tono: r.n_pendientes > 0 ? "aviso" : "ok",
-      pendientes: r.n_pendientes > 0 ? r.n_pendientes : undefined,
-      grupo: "comprobacion",
-    });
+    lista.push(comprobacionDeColumnasPropias(revision));
     const mapeo = revision.choice_mapping;
     const pendiente = codigosPendientes(entrada);
     lista.push({
@@ -252,70 +244,86 @@ export function estadoDeRevision({
 }
 
 // ── Columnas fuera del formulario ────────────────────────────────────────────
+//
+// Un solo criterio, la declaración (ADR 0106; decisión de Gonzalo del
+// 2026-12-08): una columna está incorporada si la base la declaró, lo mismo que
+// dice Carga › Variables. La reconciliación legada (`reconciliation`) ya no se
+// cuenta aquí.
 
-export type FiltroDeColumnas = "pendiente" | "include" | "exclude" | "todas";
-
-export const ROTULO_DE_DECISION: Record<Exclude<FiltroDeColumnas, "todas">, string> = {
-  pendiente: "Por decidir",
-  include: "Incorporada",
-  exclude: "Fuera",
-};
-
-/** La decisión que guardó el motor; cualquier otro valor se lee como por decidir. */
-export function decisionDeColumna(extra: CargaReviewReconciliationExtra): Exclude<FiltroDeColumnas, "todas"> {
-  if (extra.decision === "include" || extra.incluida) return "include";
-  if (extra.decision === "exclude") return "exclude";
-  return "pendiente";
+/**
+ * "N por incorporar" (aviso) mientras haya columnas sin declarar, "N
+ * incorporadas" cuando todas lo están y "Ninguna" sin columnas fuera del
+ * formulario. Si el motor no pudo leerlas, no se afirma nada.
+ */
+export function comprobacionDeColumnasPropias(revision: CargaReviewPayload): Comprobacion {
+  const base = { clave: "extra" as const, titulo: "Columnas fuera del formulario", grupo: "comprobacion" as const };
+  const p = revision.propias;
+  if (!p) return { ...base, detalle: "No se pudieron leer", tono: "aviso" };
+  if (p.n_extra === 0) return { ...base, detalle: "Ninguna", tono: "ok" };
+  if (p.n_por_incorporar > 0) {
+    return {
+      ...base,
+      detalle: `${formatoConteo(p.n_por_incorporar)} por incorporar`,
+      tono: "aviso",
+      pendientes: p.n_por_incorporar,
+    };
+  }
+  return { ...base, detalle: plural(p.n_declaradas, "incorporada", "incorporadas"), tono: "ok" };
 }
 
-export function conteoPorDecision(extras: readonly CargaReviewReconciliationExtra[]): Record<FiltroDeColumnas, number> {
-  const conteo: Record<FiltroDeColumnas, number> = { pendiente: 0, include: 0, exclude: 0, todas: extras.length };
-  for (const e of extras) conteo[decisionDeColumna(e)] += 1;
+/**
+ * Aviso de las columnas sin declarar junto al paso a Validación (decisión de
+ * Gonzalo del 2026-12-08): no se exige decidir cada columna antes de seguir,
+ * pero se dice cuáles quedan fuera. Una columna sin declarar se conserva en la
+ * base y no se analiza (ADR 0106). Nombra hasta tres y cuenta el resto.
+ */
+export function avisoDeColumnasSinDeclarar(propias: CargaReviewPropias | null | undefined): string | null {
+  const faltan = (propias?.extra ?? []).filter((c) => !c.declarada).map((c) => c.name);
+  if (faltan.length === 0) return null;
+  const nombradas = faltan.length <= 3 ? faltan : [...faltan.slice(0, 2), `${formatoConteo(faltan.length - 2)} más`];
+  const sujeto = faltan.length === 1 ? "1 columna sin declarar" : `${formatoConteo(faltan.length)} columnas sin declarar`;
+  const verbo = faltan.length === 1 ? "se conserva en la base y no se analiza" : "se conservan en la base y no se analizan";
+  return `${sujeto} (${enumerar(nombradas)}): ${verbo}.`;
+}
+
+export type FiltroDeColumnas = "por-incorporar" | "incorporadas" | "todas";
+
+export const ROTULO_DE_ESTADO: Record<Exclude<FiltroDeColumnas, "todas">, string> = {
+  "por-incorporar": "Por incorporar",
+  incorporadas: "Incorporada",
+};
+
+export function estadoDeColumna(columna: Pick<CargaReviewPropia, "declarada">): Exclude<FiltroDeColumnas, "todas"> {
+  return columna.declarada ? "incorporadas" : "por-incorporar";
+}
+
+export function conteoPorEstado(columnas: readonly CargaReviewPropia[]): Record<FiltroDeColumnas, number> {
+  const conteo: Record<FiltroDeColumnas, number> = { "por-incorporar": 0, incorporadas: 0, todas: columnas.length };
+  for (const c of columnas) conteo[estadoDeColumna(c)] += 1;
   return conteo;
 }
 
-/** El filtro con que se abre la tabla: lo que falta decidir, si hay; si no, todas. */
-export function filtroInicial(extras: readonly CargaReviewReconciliationExtra[]): FiltroDeColumnas {
-  return extras.some((e) => decisionDeColumna(e) === "pendiente") ? "pendiente" : "todas";
+/** El filtro con que se abre la tabla: las que faltan incorporar, si hay; si no, todas. */
+export function filtroInicial(columnas: readonly CargaReviewPropia[]): FiltroDeColumnas {
+  return columnas.some((c) => !c.declarada) ? "por-incorporar" : "todas";
 }
 
-export function columnasDelFiltro(
-  extras: readonly CargaReviewReconciliationExtra[],
-  filtro: FiltroDeColumnas,
-): CargaReviewReconciliationExtra[] {
-  return filtro === "todas" ? [...extras] : extras.filter((e) => decisionDeColumna(e) === filtro);
+export function columnasDelFiltro(columnas: readonly CargaReviewPropia[], filtro: FiltroDeColumnas): CargaReviewPropia[] {
+  return filtro === "todas" ? [...columnas] : columnas.filter((c) => estadoDeColumna(c) === filtro);
 }
 
 /**
- * Las marcadas al abrir: las que se incorporaron; las excluidas, sin marcar; y
- * las que falta decidir, por la regla única `reconciliacionModel.marcadaAlAbrir`
- * (más de la mitad de casos con dato y sin sospecha de dato personal), la misma
- * del diálogo.
+ * Lo que se envía al incorporar: las marcadas que todavía no están declaradas,
+ * con la propuesta de Variables (`columnasADeclarar` sobre un borrador sin
+ * etiquetas editadas), en el orden de la base. Es el mismo
+ * `POST /api/carga/base-variables/declarar` que "Incorporar" en Variables.
  */
-export function marcadasIniciales(extras: readonly CargaReviewReconciliationExtra[]): string[] {
-  return extras.filter(marcadaAlAbrir).map((e) => e.name);
-}
-
-/**
- * Lo que se guarda: la lista de columnas que entran, en el orden del motor. El
- * motor guarda la decisión de todas a la vez (`.carga_review_set_reconciliation`
- * marca revisadas todas las columnas): las no marcadas quedan fuera.
- */
-export function incluidasAlGuardar(extras: readonly CargaReviewReconciliationExtra[], marcadas: readonly string[]): string[] {
-  const set = new Set(marcadas);
-  return extras.filter((e) => set.has(e.name)).map((e) => e.name);
-}
-
-/** Si guardar cambiaría algo: hay pendientes o la selección no es la guardada. */
-export function hayCambiosPorGuardar(extras: readonly CargaReviewReconciliationExtra[], marcadas: readonly string[]): boolean {
-  if (extras.some((e) => decisionDeColumna(e) === "pendiente")) return true;
-  const guardadas = extras.filter((e) => decisionDeColumna(e) === "include").map((e) => e.name).sort();
-  const elegidas = incluidasAlGuardar(extras, marcadas).sort();
-  return guardadas.length !== elegidas.length || guardadas.some((n, i) => n !== elegidas[i]);
+export function columnasAIncorporar(columnas: readonly CargaReviewPropia[], marcadas: readonly string[]): ColumnaADeclarar[] {
+  return columnasADeclarar(columnas, { ...BORRADOR_COLUMNAS_VACIO, marcadas });
 }
 
 /** El dato que trae la columna: "48 (40 %)" o "Vacía". */
-export function rotuloConDato(extra: CargaReviewReconciliationExtra): string {
-  if (extra.kind === "vacia" || extra.n_fill <= 0) return "Vacía";
-  return `${formatoConteo(extra.n_fill)} (${textoPorcentajeConDato(extra.fill_pct)} %)`;
+export function rotuloConDato(columna: Pick<CargaReviewPropia, "kind" | "n_fill" | "fill_pct">): string {
+  if (columna.kind === "vacia" || columna.n_fill <= 0) return "Vacía";
+  return `${formatoConteo(columna.n_fill)} (${textoPorcentajeConDato(columna.fill_pct)} %)`;
 }

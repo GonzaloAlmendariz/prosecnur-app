@@ -9,7 +9,7 @@ import { Cifra, Decimales, Puntos, Rango, TextoLibre } from "./Controles";
 import { Lista, Multiple, TipoIcono } from "./Desplegable";
 import { Casos, Equivalencias, Grupo, ListaValores } from "./Marcos";
 import { esCalculo, MarcaCalculo } from "./PanelCalculo";
-import { opcionesCampo, opcionesDeLista, opcionesDeNodo, opcionesPreguntas, preguntaDe, tonoTipo } from "./opciones";
+import { dentroDeVueltas, opcionesCampo, opcionesDeLista, opcionesDeNodo, opcionesPreguntas, preguntaDe, tonoTipo } from "./opciones";
 import { NotaEjemplo, Partes } from "./Partes";
 
 const forma2 = (f: Forma) => (f === "condicion" ? "bool" : "val");
@@ -84,6 +84,7 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
   const { clave, extra } = useClases(n, ruta);
   const valor = sp.forma === "valor";
   const restriccion = ctx.modo === "restriccion";
+  const enVueltas = restriccion && dentroDeVueltas(L.raices, ruta);
   const campo = (k: string): unknown => (n as unknown as Record<string, unknown>)[k];
   const elegirValor = (e: MouseEvent) => {
     if (!valor || L.soloLectura) return;
@@ -126,7 +127,7 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
   if (n.k === "preg" && n.id && esCalculo(preguntaDe(ctx, n.id)?.tipo)) {
     return marco(`${base} pz--calculo`, <>
       <MarcaCalculo nombre={n.id} modelo={modelo} inerte={L.soloLectura} />
-      <Lista ruta={ruta} campo="id" opciones={opcionesCampo("id", n, ctx)} valor={n.id} etiqueta="Pregunta" />
+      <Lista ruta={ruta} campo="id" opciones={opcionesCampo("id", n, ctx, enVueltas)} valor={n.id} etiqueta="Pregunta" />
     </>);
   }
   if (n.k === "redondear") {
@@ -147,7 +148,7 @@ function PiezaFrase({ nodo: n, ruta }: { nodo: Nodo; ruta: Ruta }) {
         if (k === "fmt") return <Fragment key={key}><Partes nodo={n} ruta={ruta} /><NotaEjemplo partes={n.partes ?? []} /></Fragment>;
         if (k === "ps") return <Multiple key={key} ruta={ruta} campo="ps" opciones={opcionesPreguntas(n, ctx)} valores={n.ps ?? []} etiqueta="Preguntas" union=", " />;
         if (k === "ops") return <Multiple key={key} ruta={ruta} campo="ops" opciones={opcionesDeNodo(n, ctx)} valores={n.ops ?? []} etiqueta="Opciones" union=" o " />;
-        return <Lista key={key} ruta={ruta} campo={k} opciones={opcionesCampo(k, n, ctx)} valor={campo(k) as string | null} etiqueta={ETIQUETA[k] ?? "Elegir"} />;
+        return <Lista key={key} ruta={ruta} campo={k} opciones={opcionesCampo(k, n, ctx, enVueltas)} valor={campo(k) as string | null} etiqueta={ETIQUETA[k] ?? "Elegir"} />;
       }
       default: return <span key={key}>{t === "decimales" && n.n === 1 ? "decimal" : t}</span>;
     }
@@ -180,6 +181,7 @@ function TextoDependiente({ nodo: n, k }: { nodo: Nodo; k: string }) {
   const { ctx } = useLienzo();
   if (k === "sola") return <span>{(n.ops?.length ?? 0) > 1 ? "no se marcan junto con otras" : "no se marca junto con otras"}</span>;
   if (k === "marca") return <span>{verboMarca(n)}</span>;
+  if (k === "vueltas") return <span>{n.n === 1 ? "vuelta cumple que" : "vueltas cumplen que"}</span>;
   if (k === "es") return <span>{preguntaDe(ctx, n.p1)?.tipo === "select_multiple" ? "incluye" : "es"}</span>;
   if (k === "rep") {
     const rep = preguntaDe(ctx, n.pr)?.repeticion;
