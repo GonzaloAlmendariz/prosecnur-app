@@ -50,7 +50,7 @@ describe("el trato del saludo (C8)", () => {
   });
 
   it("la línea de resultado dice cuántos reciben cada palabra", () => {
-    expect(lineaDelTrato(LISTA.trato!, SALUDO.trato!)).toBe("Estimado a 3 · Estimada a 2 · Estimado(a) a 1 sin dato");
+    expect(lineaDelTrato(LISTA.trato!, SALUDO.trato!)).toBe("Estimado a 3, Estimada a 2, Estimado(a) a 1 sin dato");
     expect(lineaDelTrato({ ...LISTA.trato!, presente: false }, SALUDO.trato!)).toBeNull();
   });
 
@@ -76,7 +76,7 @@ describe('"Saludo según la persona" en el inspector', () => {
     expect(html).toContain("Saludo según la persona");
     expect(html).toContain('<option value="sexo" selected="">sexo</option>');
     expect(html.match(/data-qa-geometry-member/g)).toHaveLength(3);
-    expect(html).toContain("Estimado a 3 · Estimada a 2 · Estimado(a) a 1 sin dato");
+    expect(html).toContain("Estimado a 3, Estimada a 2, Estimado(a) a 1 sin dato");
     expect(html).toContain("&quot;M&quot; se lee como masculino");
   });
 

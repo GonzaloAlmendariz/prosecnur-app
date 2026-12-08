@@ -101,7 +101,7 @@ export function BarraDelCorreo(p: Props) {
         <span className="rec-barra-plataforma" title={`Esta campaña sale por ${NOMBRE_DE_PLATAFORMA[p.plataforma]}`}>
           {NOMBRE_DE_PLATAFORMA[p.plataforma]}
         </span>
-        <span className="rec-barra-sep" aria-hidden>·</span>
+        <span className="rec-barra-sep" aria-hidden />
         <SelectorDeEnvio
           envios={p.envios}
           activo={p.envio}

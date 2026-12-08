@@ -76,7 +76,7 @@ export function DistribucionDeVariable({ variable: delCorte, base: baseDelCorte 
       <header className="rec-contactos-dist-cabecera">
         <h3 id={idTitulo} className="rec-contactos-dist-titulo">{variable.label}</h3>
         <span className="rec-contactos-dist-meta">
-          {formatoConteoDe(variable.categorias.length, "categoría")} · base {formatoConteo(base)}
+          {formatoConteoDe(variable.categorias.length, "categoría")}, base {formatoConteo(base)}
         </span>
       </header>
       <div

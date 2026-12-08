@@ -37,4 +37,21 @@ El problema común es la composición: una tarjeta chica a la izquierda de un ma
 | R1 | Cuotas > Revisión: las miniaturas de las hojas de conteo salen cortadas e ilegibles | `territorial/` (revisión por cuotas) | menor | ☑ miniaturas de 260 px como mínimo (antes 180): cuatro por fila a 1440 y se leen las celdas |
 | R2 | Cuotas y Manzanas > Material > Códigos: la tabla queda arriba y el marco vacío debajo | `territorial/` (códigos de resultado) | menor | ☑ revisado en captura: con los 10 códigos la tabla llena el marco a 1440x900; el hueco solo queda en 1710x1107 y no hay qué poner ahí, sin cambio |
 
+## Segunda pasada (08-12, 14:11)
+
+Pedido de Gonzalo: más orden, mejores márgenes y mejor estética; el editor HTML del correo es el estándar que los
+demás editores de Material deben alcanzar, y él mismo puede seguir mejorando.
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| S1 | La ficha de aulas listaba los bloques sin ícono, con filas de 52 px, un punto con leyenda y un selector "Añadir bloque…"; el correo usa ícono por tipo, rótulo y resumen, y un "+" en la cabecera | `editor/OutlineDeCara.tsx`, `editor/iconosDeBloque.ts`, `editor/editor.css` | ☑ misma gramática que el correo: ícono de 22 px, resumen o "Lo llena cada unidad"/"Texto fijo", alerta roja cuando el bloque tiene problema, "+" con menú de los tipos que se pueden sembrar; sin leyenda (la fila lo dice). Captura 1440, 1366 y 1024, y el menú abierto |
+| S2 | El rótulo de la cara decía "Frente · Ficha de campo" | `editor/EditorDeMaterial.tsx` | ☑ "Ficha de campo, frente" |
+| S3 | 41 separadores "·" pintables en 29 archivos del módulo (barra del correo, envíos, revisión, exportar, secciones guardadas) | `correos/*`, `editor/modeloEditor.ts`, `aulas/plantilla.ts`, `supervision/` | ☑ coma, dos puntos o paréntesis según el caso ("Invitación (10/12)", "Para Mailchimp: Recordatorio 1"); la barra usa una línea fina. El contrato `puntoMedio.contract.test.ts` queda en cero |
+| S4 | En la lista del correo los bloques fijos (asunto, cabecera, pie) y los movibles tenían sangrías distintas | `correos/correosCapa.css` | ☑ todas las filas dejan el hueco de la manija: los íconos quedan en una columna |
+| S5 | Plantillas reales, plegado, apretaba el nombre de la plantilla al lado del rótulo y lo cortaba | `correos/correosColumna.css` | ☑ el nombre va en su propia línea |
+| S6 | Los paneles de impresión del territorial repetían el nombre de la pestaña ("Ficha por UMP", "Hoja de zona"…) con ícono | `territorial/FichaPorUmp.tsx`, `CatalogoTerritorial.tsx`, `HojasDeCampo.tsx`, `HojaDeConteoPorZona.tsx` | ☑ todos se titulan "Impresión de la ficha" o "Impresión de la hoja" |
+| S7 | Ficha por UMP: tres baldosas partían su rótulo en tres líneas y el PDF de prueba quedaba empujado al fondo y cortado a 900 px | `territorial/ficha.css` | ☑ las cifras van como lista (cifra y qué cuenta) y la prueba sigue a las acciones, separada por una línea |
+| S8 | Ruteo y consolidados pedían las columnas antes de elegir la UMP; la ficha, al revés | `territorial/HojasDeCampo.tsx` | ☑ el mismo orden en todas: UMP, opciones de la hoja, generar |
+| S9 | Accesos > Canales: "Así se ve el enlace de un aula" y "Qué se puede hacer" | `aulas/EnlaceDeAula.tsx`, `AccessSection.tsx` | ☑ "Vista previa del enlace de un aula" y "Capacidad del canal" |
+
 Leyenda: ☐ pendiente, ◐ en curso, ☑ hecho y verificado con captura, ⛔ bloqueado por decisión.

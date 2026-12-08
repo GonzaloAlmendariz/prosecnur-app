@@ -57,7 +57,7 @@ function datosDePersona(template: MailTemplate, fields: Record<string, string>):
   return template.fields
     .map((f) => fields[f.key] ?? "")
     .filter((v) => v && !/^(https?:|mailto:)/i.test(v))
-    .join(" · ");
+    .join(", ");
 }
 
 function SelectorDeColumna({

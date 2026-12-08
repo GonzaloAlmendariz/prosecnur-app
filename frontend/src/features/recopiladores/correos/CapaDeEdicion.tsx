@@ -564,7 +564,7 @@ export function CapaDeEdicion({
               <button
                 type="button"
                 className={`rec-capa-zona-cuenta${cuenta.errores ? " is-error" : " is-aviso"}`}
-                title={`${textoDelPunto(cuenta)}: ${cuenta.chequeos.map((c) => rotuloDeChequeo(c)).join(" · ")}. Ver en Revisión`}
+                title={`${textoDelPunto(cuenta)}: ${cuenta.chequeos.map((c) => rotuloDeChequeo(c)).join(", ")}. Ver en Revisión`}
                 aria-label={`${textoDelPunto(cuenta)} en ${rotulo}. Ver en Revisión`}
                 onClick={() => onVerRevision?.(zona.id)}
               >
