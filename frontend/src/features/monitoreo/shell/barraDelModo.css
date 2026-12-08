@@ -248,25 +248,202 @@
   background: var(--pulso-surface-3);
 }
 
-/* Con la banda angosta (1024 × 600) ceden primero las insignias: un rótulo de
- * sección recortado a «C.» dice menos que una sección sin su cifra, y la cifra
- * sigue en la pestaña a la que lleva. */
-@media (max-width: 1180px) {
-  .mon-commandbar.is-barra-comun .pulso-phase-pill-metric,
-  .mon-commandbar.is-barra-comun .pulso-phase-pill-metric.has-base {
-    display: none;
-  }
+/* ── La ranura del selector del modo (Fase en Territorial) ───────────────────
+ * El botón llegaba con el relleno de `.mon-commandbar button` (monitoreo.css: 6 px
+ * arriba y abajo, 6 de separación) y medía 49 px: estiraba la banda a 59 contra
+ * los 52 del token. Aquí toma el alto de control de la banda y la misma pila
+ * rótulo sobre valor que los indicadores, con su borde de control. */
+.mon-commandbar.is-barra-comun .mon-modo-selector {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--pulso-space-2);
+  border-right: 1px solid var(--pulso-border);
 }
 
-/* Entre 1181 y 1365 cabe una sola lectura: la que trae su base («1,283/1,200»),
- * no el porcentaje solo (L20: ninguna cifra de avance sin su base). El
- * porcentaje queda en el `title` y en el nombre accesible, que lo llevan siempre. */
-@media (max-width: 1365px) {
+/* Abierto, el menú del selector salía recortado: la zona de contexto del patrón
+ * maestro recorta a 6 px de su caja (chrome.css) y la lista de fases mide 380 px
+ * bajo un botón de 32. Mientras el menú está abierto la zona deja ver lo que sale
+ * y el chrome sube de capa sobre la mesa, como con el menú de Actualizar. */
+.mon-commandbar.is-barra-comun .pulso-command-bar-zone[data-zone="contexto"]:has(.mon-modo-selector [role="menu"]) {
+  overflow: visible;
+}
+
+.mon-module-chrome.is-barra-comun:has(.mon-modo-selector [role="menu"]) {
+  position: relative;
+  z-index: var(--pulso-z-flyout);
+}
+
+/* Las opciones del menú del selector traen estilo propio (`data-estilo-propio`), pero la regla vieja
+ * `.mon-commandbar button` de monitoreo.css les ganaba: centradas, con borde y relleno de botón, la opción sin
+ * fecha ni marca ("Piloto") quedaba corrida al centro. Aquí recuperan su rejilla; el fondo de la activa y el de
+ * hover siguen siendo los del selector. */
+.mon-commandbar.is-barra-comun .mon-modo-selector [role="menu"] button[data-estilo-propio] {
+  display: grid;
+  align-items: start;
+  justify-content: stretch;
+  gap: var(--pulso-space-2);
+  min-height: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.mon-commandbar.is-barra-comun .mon-modo-selector [role="menu"] button[data-estilo-propio]:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text);
+  box-shadow: none;
+}
+
+/* Último del contexto: sin filete, que no separa nada. */
+.mon-commandbar.is-barra-comun .mon-modo-selector:last-child {
+  border-right: 0;
+}
+
+.mon-commandbar.is-barra-comun .mon-modo-selector > * {
+  margin: 0;
+}
+
+.mon-commandbar.is-barra-comun .mon-modo-selector button[aria-haspopup] {
+  min-height: 0;
+  height: var(--pulso-chrome-control-h);
+  margin: 0;
+  /* Rótulo y valor alineados a la izquierda, como los indicadores vecinos. */
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 0 var(--pulso-space-2);
+  border-radius: 8px;
+  line-height: 1.15;
+}
+
+/* ── Píldoras de sección: el mismo cuerpo en todos los anchos ───────────────
+ * Como el rail del kit en Procesamiento, la letra no baja con el ancho: lo que
+ * cede es el relleno, el mínimo de la píldora y, en la banda angosta, el
+ * porcentaje de Avance (queda su base, L20) y el texto de Actualizar.
+ *
+ * Control y Avance llevan insignia, que llega con el resumen del corte unos
+ * segundos después de la píldora. Su ancho mínimo reserva la insignia desde la
+ * primera pintura, así la barra no salta cuando llega (C2): el marco sale del
+ * rol de la sección y del ancho de la banda, no de que el dato ya esté. */
+.mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill,
+.mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill .pulso-phase-pill-text {
+  font-size: var(--pulso-type-subtitle-size);
+}
+
+.mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-control {
+  min-width: 118px;
+}
+
+.mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-avance {
+  min-width: 222px;
+}
+
+/* Banda media (sobremesa de 1366 o menos): el avance va con su base y sin el
+ * porcentaje, que queda en el `title` y en el nombre accesible. */
+@container mon-chrome (max-width: 1340px) {
   .mon-commandbar.is-barra-comun .pulso-phase-pill-metric.has-base .mon-pill-metric-valor {
     display: none;
   }
+
   .mon-commandbar.is-barra-comun .pulso-phase-pill-metric.has-base .mon-pill-metric-base {
     padding-left: 0;
     border-left: 0;
+  }
+
+  .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-avance {
+    min-width: 172px;
+  }
+}
+
+/* Banda angosta (1024 a 1180): la letra se queda en 13 px y las insignias a la
+ * vista. Ceden el mínimo de las píldoras y los rellenos de los lados; más abajo,
+ * el año del corte y el texto de Actualizar. El contexto no se recorta: su pista
+ * toma lo que mide su contenido ("Telefónico" salía cortado) y la de acciones,
+ * que tiene holgura, absorbe la diferencia (variable del patrón maestro). */
+.mon-module-chrome.is-barra-comun {
+  container: mon-chrome / inline-size;
+}
+
+@container mon-chrome (max-width: 1160px) {
+  .mon-commandbar.is-barra-comun {
+    --command-bar-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(min-content, 1fr);
+  }
+
+  .mon-commandbar.is-barra-comun .mon-section-rail .pulso-phase-pill-list {
+    width: auto;
+    grid-auto-columns: max-content;
+  }
+
+  .mon-commandbar.is-barra-comun .mon-section-rail .pulso-phase-pill-item {
+    flex: 0 0 auto;
+  }
+
+  .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill {
+    width: auto;
+    min-width: 0;
+    padding-inline: 8px !important;
+    font-size: var(--pulso-type-subtitle-size);
+  }
+
+  .mon-commandbar.is-barra-comun .mon-section-pill .pulso-phase-pill-label {
+    gap: 5px;
+  }
+
+  .mon-commandbar.is-barra-comun .mon-section-pill .pulso-phase-pill-label > span:last-child,
+  .mon-commandbar.is-barra-comun .mon-section-pill .pulso-phase-pill-text {
+    max-width: none;
+    font-size: var(--pulso-type-subtitle-size);
+  }
+
+  .mon-commandbar.is-barra-comun .pulso-phase-pill-metric {
+    margin-left: 0;
+    padding: 1px 6px;
+    font-size: var(--pulso-type-caption-size);
+  }
+
+  .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-control {
+    min-width: 100px;
+  }
+
+  /* La base más ancha medida (cursos-horario, "3,700 / 2,710") pide 164 px. */
+  .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-avance {
+    min-width: 166px;
+  }
+
+  .mon-commandbar.is-barra-comun .mon-path-context {
+    min-width: 0;
+    padding-inline: var(--pulso-space-1) var(--pulso-space-2);
+  }
+
+  .mon-modo-stat,
+  .mon-commandbar.is-barra-comun .mon-modo-selector {
+    padding-inline: var(--pulso-space-2);
+  }
+
+  .mon-modo-herramientas {
+    gap: var(--pulso-space-2);
+  }
+}
+
+@container mon-chrome (max-width: 1060px) {
+  .mon-modo-corte-anio {
+    display: none;
+  }
+
+  .mon-commandbar.is-barra-comun .mon-modo-actualizar-principal {
+    padding-inline: 9px;
+  }
+
+  /* Fuera de la vista pero en el nombre accesible del botón (sin `display: none`). */
+  .mon-commandbar.is-barra-comun .mon-modo-actualizar-texto {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

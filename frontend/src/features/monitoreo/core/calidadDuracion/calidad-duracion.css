@@ -596,9 +596,12 @@
   white-space: nowrap;
 }
 
+/* La fila es un botón y hereda `white-space: nowrap`: a 1024 el resumen ("52 efectivas, 23 en el 10 % más corto,
+ * 30 de menos de 5 min") salía de su columna y los puntos lo tapaban. Se parte dentro de su columna. */
 .mon-cdur-resp-nombre span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  white-space: normal;
 }
 
 .mon-cdur-resp-nombre em {

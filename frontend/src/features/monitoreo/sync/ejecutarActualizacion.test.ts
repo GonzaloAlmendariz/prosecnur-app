@@ -12,7 +12,9 @@ const monitoreo = vi.hoisted(() => ({
   normalizeMonitoreoSheetsSyncResult: vi.fn((data: unknown) => data),
 }));
 vi.mock("../../../api/jobs", () => jobs);
+const recalcular = vi.hoisted(() => ({ apiMonitoreoRecalcular: vi.fn() }));
 vi.mock("../../../api/monitoreo", () => monitoreo);
+vi.mock("../../../api/monitoreoRecalcular", () => recalcular);
 
 import { useToasterStore } from "../../../components/toasterStore";
 import { ejecutarActualizacion, type LanzadorDeActualizacion, type ProgresoDelStore } from "./ejecutarActualizacion";
@@ -115,12 +117,22 @@ describe("Actualizar con un job simulado", () => {
   });
 
   it("Recalcular no lanza ningún job", async () => {
+    recalcular.apiMonitoreoRecalcular.mockResolvedValue({ recalculado: true, motivo: "configuracion" });
     const store = storeSimulado();
     const recargar = vi.fn().mockResolvedValue(undefined);
     await ejecutarActualizacion({ tipo: "recalcular" }, { acciones: store.acciones, recargar });
     expect(monitoreo.apiMonitoreoSync).not.toHaveBeenCalled();
     expect(monitoreo.apiMonitoreoSheetsSyncAsync).not.toHaveBeenCalled();
+    expect(recalcular.apiMonitoreoRecalcular).toHaveBeenCalledTimes(1);
+    expect(recargar).toHaveBeenCalledTimes(1);
     expect(useToasterStore.getState().toasts[0]).toMatchObject({ mensaje: "Tablero recalculado" });
+  });
+
+  it("Recalcular con fuentes sin leer avisa que falta la lectura", async () => {
+    recalcular.apiMonitoreoRecalcular.mockResolvedValue({ recalculado: false, motivo: "fuentes" });
+    const store = storeSimulado();
+    await ejecutarActualizacion({ tipo: "recalcular" }, { acciones: store.acciones, recargar: vi.fn().mockResolvedValue(undefined) });
+    expect(useToasterStore.getState().toasts[0]).toMatchObject({ tono: "aviso", mensaje: "Faltan leer las fuentes" });
   });
 
   it("al salir del módulo el poll se corta sin recibo de fallo", async () => {
@@ -157,6 +169,7 @@ describe("Actualizar con un job simulado", () => {
   });
 
   it("Recalcular no pasa por el lanzamiento inyectado", async () => {
+    recalcular.apiMonitoreoRecalcular.mockResolvedValue({ recalculado: true, motivo: "configuracion" });
     const lanzar = vi.fn<LanzadorDeActualizacion>();
     const store = storeSimulado();
     await ejecutarActualizacion({ tipo: "recalcular" }, { acciones: store.acciones, recargar: vi.fn().mockResolvedValue(undefined), lanzar });

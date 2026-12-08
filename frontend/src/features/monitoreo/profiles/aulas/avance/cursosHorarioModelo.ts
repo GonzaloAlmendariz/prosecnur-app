@@ -363,7 +363,7 @@ function titularesDe(dashboard: MonitoreoAulasDashboard, foco: string): Titulare
   const extraUsado = (banco?.tramos ?? []).find((x) => x.clave === "utilizado")?.aulas ?? 0;
   return {
     tipo: "reparto",
-    sub: foco ? `${fmt(total)} del sorteo en ${facultadEnPalabras(foco)}` : `${fmt(total)} del sorteo`,
+    sub: foco ? `${fmt(total)} de la selección en ${facultadEnPalabras(foco)}` : `${fmt(total)} de la selección`,
     total,
     cifras,
     sinClasificar: titulares ? sinColocar(titulares) : 0,

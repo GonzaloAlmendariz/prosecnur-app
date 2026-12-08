@@ -24,7 +24,7 @@ export function AulasCadenaDeFiltros({ bloque }: { bloque: unknown }) {
           así que cuentan todas las respuestas que llegan.
         </p>
         <p className="mon-profile-muted">
-          Los filtros se declaran en Fuentes, junto al resto del mapeo de la base.
+          Los filtros se declaran en Insumos › Reglas.
         </p>
       </div>
     );

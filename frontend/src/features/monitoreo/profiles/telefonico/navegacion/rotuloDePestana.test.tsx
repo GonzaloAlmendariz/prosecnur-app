@@ -29,7 +29,7 @@ describe("rótulo de la pestaña", () => {
     const pestanas = [
       ["insumos", "fuentes"], ["insumos", "llave"], ["insumos", "estados"], ["modelo", "cuotas"],
       ["control", "barrido"], ["control", "insistencia"], ["control", "equipo"], ["control", "discrepancias"],
-      ["control", "respuestas"], ["control", "supervision"], ["control", "avisos"],
+      ["control", "respuestas"], ["control", "calidad"], ["control", "supervision"], ["control", "avisos"],
       ["avance", "cuotas"], ["avance", "ritmo"], ["avance", "entregas"],
     ];
     for (const [seccion, pestana] of pestanas) {

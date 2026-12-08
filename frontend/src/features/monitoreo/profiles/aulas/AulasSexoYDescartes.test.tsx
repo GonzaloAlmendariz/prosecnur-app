@@ -44,9 +44,10 @@ describe("AulasSexoYDescartes", () => {
     expect(html).toContain("&quot;3&quot; no cuenta en ningún sexo");
   });
 
-  it("sin variable de sexo declarada lo dice y no inventa valores", () => {
+  it("sin variable de sexo declarada no inventa valores ni repite lo que dice el selector", () => {
     const html = renderToStaticMarkup(<AulasSexoYDescartes {...base} variableDeSexo="" valoresDeLaVariable={[]} />);
-    expect(html).toContain("Declara primero la variable que dice el sexo");
+    expect(html).not.toContain("aulas-sexo-valores");
+    expect(html).toContain("Fuera del operativo");
     expect(html).not.toContain("Cuentan como mujeres");
   });
 

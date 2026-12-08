@@ -691,12 +691,12 @@
   border-left: 1px solid var(--pulso-border);
 }
 
+/* En caja normal, como los demás antetítulos del modo («Semana de inicio»,
+ * «Inicio del campo» encima): era el único trío en versalitas espaciadas. */
 .mon-calendario-lectura dt {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .mon-calendario-lectura dd {

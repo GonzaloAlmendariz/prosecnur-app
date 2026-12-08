@@ -854,9 +854,8 @@
   white-space: nowrap;
 }
 
-.mon-equipo-baldosa.is-efectiva {
-  box-shadow: inset 0 -3px 0 var(--pulso-resultado-efectiva);
-}
+/* Sin filete de acento bajo «Efectivas»: las tres baldosas son pares y la
+ * cifra se lee igual sin una franja que solo marcaba a una. */
 
 .mon-equipo .mon-equipo-cifras b.is-num {
   /* Alineada con su rótulo: `.mon-equipo .is-num` la llevaba a la derecha
@@ -1094,6 +1093,14 @@
     align-self: stretch;
   }
 
+  /* Bajo la tabla, la ficha toma el ancho y su alto natural: con `align-self:
+   * start` medía la mitad (443 de 895 px, la otra mitad en blanco) y
+   * desplazaba dentro de la pestaña, que ya desplaza (C3 y C4 a 1024). */
+  .mon-equipo-ficha {
+    align-self: stretch;
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 /* ---------- Respuestas ---------- */
@@ -1442,7 +1449,14 @@
   }
 
   .mon-respuestas-registro {
-    max-height: 520px;
+    max-height: 440px;
+  }
+
+  /* Apilado, el registro mide sus filas hasta 440 px, lo que cabe entero en
+   * los 455 del área de trabajo a 1024 x 600. Con base 0 la tabla quedaba en
+   * el mínimo de la tarjeta: 186 px, tres filas de 34 (C3). */
+  .mon-respuestas-registro .mon-ctl-tabla-marco {
+    flex: 0 1 auto;
   }
 
   .mon-respuestas-filtros {
@@ -1620,13 +1634,15 @@
 
 /* La fila elegida se marca con el fondo y un borde azul marino; el nivel va
  * en un punto junto al título, así los dos marcadores no compiten. */
+/* Un solo fondo en toda la fila, como en Equipo: con la causa en gris y el
+ * resto en celeste, la fila elegida se leía partida a la altura de la cifra. */
 .mon-avisos-tabla tbody tr.is-activo th,
 .mon-avisos-tabla tbody tr.is-activo td {
-  background: var(--pulso-info-bg);
+  background: color-mix(in srgb, var(--pulso-brand-navy) 9%, transparent);
 }
 
 .mon-avisos-tabla tbody tr.is-activo > th {
-  background: color-mix(in srgb, var(--pulso-brand-navy) 9%, transparent); font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-avisos .mon-avisos-causa {
@@ -1895,8 +1911,34 @@
     max-height: none;
   }
 
+  /* Apilado, la ficha del aviso va bajo la tabla de avisos y no al final:
+   * tras los 251 casos por revisar quedaba a 18,000 px del aviso elegido. */
+  .mon-avisos-columna {
+    display: contents;
+  }
+
+  .mon-avisos-lista-panel { order: 1; }
+  .mon-avisos-ficha { order: 2; }
+  .mon-avisos-destinos { order: 3; }
+  .mon-avisos-por-revisar { order: 4; }
+
+  /* La ficha y los casos por revisar se acotan como en ancho: la lista de
+   * casos del aviso y la tabla desplazan dentro, con su cabecera pegada. 440
+   * y no 520: a 1024 x 600 el área de trabajo mide 455 px y cada tarjeta se
+   * ve entera, con su cabecera, de una vez. */
+  .mon-avisos > .mon-avisos-ficha {
+    max-height: 440px;
+  }
+
   .mon-avisos-por-revisar {
     flex: none;
+    max-height: 440px;
+  }
+
+  .mon-avisos-por-revisar:not(.is-pocos) .mon-avisos-por-revisar-marco {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .mon-avisos-tabla th:nth-child(3) { width: 150px; }
@@ -2039,4 +2081,12 @@
   .mon-salvedades > .mon-query-detail {
     max-height: none;
   }
+}
+
+/* Control › Calidad: el rótulo de la pestaña en su barra, con el alto y el
+ * margen de las barras de Insistencia y Respuestas. */
+.mon-tel-calidad-rotulo {
+  flex: none;
+  align-items: center;
+  min-height: 56px;
 }

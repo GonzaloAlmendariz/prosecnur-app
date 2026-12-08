@@ -58,9 +58,9 @@ function pinta(sobre: Partial<Parameters<typeof AulasComoMideElEstudio>[0]> = {}
 describe("cómo mide este estudio", () => {
   it("enseña las tres declaraciones vigentes, con el motivo del eje", () => {
     const t = texto(pinta());
-    expect(t).toContain("Contra qué se mide la cuota");
-    expect(t).toContain("Cómo se agrupa el resumen de Avance");
-    expect(t).toContain("Desde cuándo esto es campo");
+    expect(t).toContain("Medición de la cuota");
+    expect(t).toContain("Agrupación del resumen de Avance");
+    expect(t).toContain("Inicio del campo");
     // El motivo viaja con el eje: quien lo eligió dijo por qué.
     expect(t).toContain("por nivel curricular");
   });
@@ -103,8 +103,8 @@ describe("cómo mide este estudio", () => {
     // persona publicaría el valor MODAL bajo un rótulo que promete el de cada
     // quien. El motor lo degrada; aquí ni se ofrece.
     const html = pinta();
-    const bloque = html.slice(html.indexOf("Cómo se agrupa"));
-    const soloAgrupacion = bloque.slice(0, bloque.indexOf("Desde cuándo"));
+    const bloque = html.slice(html.indexOf("Agrupación del resumen"));
+    const soloAgrupacion = bloque.slice(0, bloque.indexOf("Inicio del campo"));
     expect(soloAgrupacion).toContain("Facultad");
     expect(soloAgrupacion).toContain("Carrera");
     expect(soloAgrupacion).not.toContain("Nivel");
@@ -124,7 +124,7 @@ describe("cómo mide este estudio", () => {
   it("sin permiso de guardar se enseña y no se toca", () => {
     const html = pinta({ onGuardar: null });
     // Los tres controles quedan inertes; el panel sigue diciendo lo declarado.
-    expect(texto(html)).toContain("Contra qué se mide la cuota");
+    expect(texto(html)).toContain("Medición de la cuota");
     expect(html.match(/disabled/g)?.length ?? 0).toBeGreaterThanOrEqual(4);
   });
 });

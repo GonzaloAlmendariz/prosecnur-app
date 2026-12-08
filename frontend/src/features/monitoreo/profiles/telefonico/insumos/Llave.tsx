@@ -151,7 +151,7 @@ export function LlaveYFiltros({
           ) : null}
         </section>
 
-        <section className="mon-ctl-panel mon-llave-filtro" aria-label="Qué cuenta como efectiva">
+        <section className="mon-ctl-panel mon-llave-filtro" aria-label="Filtro de efectiva">
           {filtro}
           <ul className="mon-llave-fuera">
             {prueba ? <li>{prueba}</li> : null}

@@ -102,10 +102,10 @@ export function Estados({
           <table className="mon-ctl-tabla mon-estados-tabla">
             <thead>
               <tr>
-                <th scope="col">Valor del cliente</th>
+                <th scope="col">Valor en la hoja</th>
                 <th scope="col" className="is-num">Casos</th>
                 <th scope="col">Familia en los gráficos</th>
-                <th scope="col">Cómo lo cuenta el motor</th>
+                <th scope="col">Regla</th>
               </tr>
             </thead>
             <tbody>
@@ -162,13 +162,14 @@ export function Estados({
       </section>
 
       <div className="mon-insumos-lateral" data-qa-geometry-group="telefonico-insumos-estados-lateral" data-qa-geometry-contract="intrinsic">
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Status por reglas">
-          <header className="mon-ctl-panel-cabecera"><b>Status por reglas</b></header>
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Reglas de status">
           <div className="mon-insumos-fila">
-            <strong>Contar con el vocabulario del proyecto</strong>
-            <EstadoChip label={encendidas ? "Encendido" : "Apagado"} tone={encendidas ? "success" : "neutral"} />
+            <b>Reglas de status</b>
+            <EstadoChip label={encendidas ? "Encendidas" : "Apagadas"} tone={encendidas ? "success" : "neutral"} />
           </div>
-          <p title={encendidas ? undefined : "Se enciende por proyecto"}>{encendidas ? "Cada status con su regla" : "Vocabulario fijo del motor"}</p>
+          <p title={encendidas ? undefined : "Se encienden por proyecto"}>
+            {encendidas ? "Cada status se cuenta con la regla declarada en el proyecto." : "Los status se cuentan con el vocabulario fijo de la app."}
+          </p>
           {sinRegla.valores ? (
             <div className="mon-insumos-aviso">
               <strong>{n(sinRegla.valores)} {sinRegla.valores === 1 ? "valor" : "valores"} sin regla, {n(sinRegla.casos)} {sinRegla.casos === 1 ? "caso" : "casos"}</strong>

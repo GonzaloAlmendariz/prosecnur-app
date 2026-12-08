@@ -55,6 +55,7 @@ const GRUPOS_DE_CONTROL: Record<string, string> = {
   equipo: "Llamadas",
   discrepancias: "Casos",
   respuestas: "Casos",
+  calidad: "Casos",
   supervision: "Casos",
   avisos: "Casos",
 };
