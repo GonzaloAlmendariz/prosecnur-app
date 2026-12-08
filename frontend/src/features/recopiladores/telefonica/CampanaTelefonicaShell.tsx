@@ -17,6 +17,7 @@ import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
+import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
 import { AsignacionDeLaCampana, CasosTelefonicos, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
@@ -72,8 +73,10 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
       aria-busy={cargando}
     >
       <div className="rec-terr-seccion">
-        {/* Pasada de diseño (2 nov 2026): las cifras del barrido arriba, comunes a todas las pestañas. */}
-        {config ? (
+        <CabeceraDeMaterial modo="telefonica" seccion={seccion} pestana={pestana} />
+        {/* Pasada de diseño (2 nov 2026): las cifras del barrido arriba. Revamp 2026-12-08: solo en Origen y
+            Material, que es donde se arma el barrido; en Entrega y Supervisión repetían cifras ajenas a la pestaña. */}
+        {config && (seccion === "origen" || seccion === "material") ? (
           <CifrasEnTarjeta
             grupo="material-campo/telefonica/cifras"
             cifras={[

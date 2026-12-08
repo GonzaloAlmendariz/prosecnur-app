@@ -252,3 +252,8 @@
   .rec-page .pulso-cifra-tarjeta { padding: var(--pulso-space-3); }
   .rec-page .pulso-cifra-tarjeta dd { font-size: var(--pulso-type-title-size); }
 }
+
+/* La cabecera de cada pestaña de campaña (`CabeceraDeMaterial`, revamp 2026-12-08): separada de lo que encabeza. */
+.rec-cabecera-pestana {
+  margin-bottom: var(--pulso-space-3);
+}

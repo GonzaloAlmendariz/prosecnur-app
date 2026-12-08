@@ -1,0 +1,40 @@
+# Checklist: revamp visual de Material de campo
+
+Tipo: Checklist vivo
+Estado: En curso
+Fecha: 2026-12-08
+Autoridad: pedido de Gonzalo del 2026-12-08: "un profundo revamp visual [...] sobre todo me preocupa Material de
+campo, que aún se ve sumamente feo, vacío y poco imaginativo en la app cuando lo comparas con el editor de PPT,
+Monitoreo o el editor de formularios".
+
+Auditoría: 50 capturas reales a 1440x900 de las cinco formas de campaña (telefónica, correo, territorial por cuotas,
+territorial por manzanas y aulas), una por pestaña, con proyectos de práctica de la Sesión 2 y el proyecto de
+auditoría. Referencias de calidad: Monitoreo telefónico (barra con modo y corte, cabecera de pestaña con ícono) y el
+editor de formularios.
+
+Lectura general: aulas, territorial por cuotas y territorial por manzanas están densas y se ven bien. Lo que se ve
+pobre es la entrada al módulo (la lista de campañas), la telefónica, el correo hasta Entrega y los estados de carga.
+El problema común es la composición: una tarjeta chica a la izquierda de un marco ancho y el resto en blanco.
+
+| # | Hallazgo | Dónde vive | Gravedad | Estado |
+|---|---|---|---|---|
+| L1 | La lista de campañas, que es la portada del módulo, muestra una tarjeta de 440 px a la izquierda y el resto de la página vacío; con una sola campaña es lo primero que se ve y lo más pobre | `campanas/ListaDeCampanas.tsx`, `TarjetaDeCampana.tsx`, `listaDeCampanas.css` | **feo** | ☐ |
+| L2 | La tarjeta de la campaña territorial pinta Origen, Material, Revisión y Entrega en gris aunque la muestra está recibida y 98 de 100 titulares tienen encuestador (C5: el avance no dice la verdad) | `TarjetaDeCampana.tsx`, `resumenDelInicio.ts` | **engaña** | ☐ comprobar de dónde sale el avance por sección |
+| L3 | Mientras carga la lista solo se ve "Leyendo las campañas" en una página vacía | `ListaDeCampanas.tsx` | menor | ☐ |
+| B1 | El correo arma su barra distinto de las otras cuatro formas: en Origen, Material, Revisión y Entrega las secciones van solas en la barra y la miga de la campaña baja al contenido; en Seguimiento la miga sí va en la barra | `campanas/CampanaCorreoShell.tsx` (comentario: pedido de Gonzalo del 2026-10-20) | **incoherente** | ⛔ bloqueado: decide Gonzalo (contradice su pedido del 20-10) |
+| B2 | Pestañas que solo dicen "Sin vista propia": Origen > Cruce con otros estudios y Entrega > Audiencia de Mailchimp (esta manda a Seguimiento) | `CampanaCorreoShell.tsx` (`SIN_VISTA`), `correos/navegacionCorreo.ts` | **vacío** | ⛔ bloqueado: decide Gonzalo |
+| B3 | Las pestañas no dicen en qué sección y pestaña está uno: Monitoreo y Seguimiento abren con "Sección / Pestaña" e ícono, el resto de Material no | pestañas de `telefonica/`, `correos/`, `territorial/`, `aulas` | incoherente | ☐ coordinar con el hilo "Unificar la app entre módulos" (hay tres cabeceras distintas en la app) |
+| B4 | Los estados de carga dejan el marco en blanco: Manzanas > Origen ("Hojas de ruta leyendo") y Aulas > Origen ("Sin plan de recolección") | `territorial/`, `OrigenSection.tsx` | menor | ☐ |
+| T1 | Telefónica repite la franja de 4 cifras (Casos de muestra, Respaldo, Teléfonos por caso, Libro de barrido) en todas las pestañas de Origen | `telefonica/CampanaTelefonicaShell.tsx`, `SeccionesTelefonicas.tsx` | sobra | ☐ |
+| T2 | Origen > Operadores: cuatro chips y un campo de alta sobre una pantalla vacía | `telefonica/OperadoresTelefonicos.tsx` | **vacío** | ☐ tabla con carga y cuotas de cada operador |
+| T3 | Libro de barrido: la línea "Sin Sheets" se ve cruda y las filas esqueleto confunden | `telefonica/LibroDeBarrido.tsx` | menor | ☐ |
+| T4 | Supervisión > Cortes: un corte en una línea de tiempo y el resto vacío | `telefonica/CortesDeSupervision.tsx`, `CronogramaDeCortes.tsx` | **vacío** | ☐ |
+| C1 | Origen > Contactos: hueco grande bajo las cifras, al lado del panel de enlace | `correos/contactos/ContactosVista.tsx` | feo | ☐ |
+| C2 | Origen > Reglas: lista larga de formularios sin agrupar | `correos/ReglasDeDestinatarios.tsx` | menor | ☐ |
+| C3 | Revisión > Lista de prueba y Aprobación: tarjetas chicas arriba y el resto del marco vacío | `correos/ListaDePrueba.tsx`, `AprobacionDelCliente.tsx` | **vacío** | ☐ |
+| C4 | Entrega > Calendario: el calendario ocupa media pantalla, el día elegido sale vacío y las fechas mezclan "7.12" con "8" | `correos/CalendarioDeEnvios.tsx` | feo | ☐ |
+| C5 | Seguimiento: "Falta conectar Mailchimp. Falta conectar SurveyMonkey. Se arregla en Configuración › Conexiones." en texto rojo suelto, repetido en cada pestaña y sin botón | `seguimiento/piezas.tsx`, `modeloSeguimiento.ts` | feo | ☐ un aviso de conexión con su acción |
+| R1 | Cuotas > Revisión: las miniaturas de las hojas de conteo salen cortadas e ilegibles | `territorial/` (revisión por cuotas) | menor | ☐ |
+| R2 | Cuotas y Manzanas > Material > Códigos: la tabla queda arriba y el marco vacío debajo | `territorial/` (códigos de resultado) | menor | ☐ |
+
+Leyenda: ☐ pendiente, ◐ en curso, ☑ hecho y verificado con captura, ⛔ bloqueado por decisión.

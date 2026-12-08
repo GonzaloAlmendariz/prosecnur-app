@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CabeceraDeMaterial } from "./CabeceraDeMaterial";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiRecopiladoresState, type CollectionArtifactReceipt, type CollectionStatePayload } from "../../api/recopiladores";
@@ -260,8 +261,11 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       data-qa-geometry-group={`material-campo/aulas/${direction.seccion}/${direction.pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
+      {direction.seccion === "material" && direction.pestana === "editor" ? null : (
+        <CabeceraDeMaterial modo="aulas" seccion={direction.seccion} pestana={direction.pestana} />
+      )}
       {loading && !state ? (
-        <LoadingBlock label="Leyendo el estado del despliegue…" />
+        <LoadingBlock label="Leyendo el estado del despliegue" />
       ) : null}
       {sinCambios ? (
         <div

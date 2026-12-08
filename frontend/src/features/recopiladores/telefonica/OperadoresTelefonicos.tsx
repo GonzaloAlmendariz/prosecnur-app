@@ -5,16 +5,20 @@
 //
 // La lista es `responsables` de la configuración. Si viene sembrada del equipo de
 // Monitoreo, el primer cambio guardado la convierte en la lista propia de la campaña
-// (collection_campaigns_telefonica.R). La configuración no guarda el reparto por cuota,
-// así que la tarjeta no inventa casos ni cuotas.
+// (collection_campaigns_telefonica.R). La configuración no guarda el reparto por cuota:
+// revamp 2026-12-08, cada tarjeta lee el reparto de Entrega › Asignación
+// (`apiMaterialTelefonicaReparto`, el mismo que pinta esa pestaña) y muestra los casos
+// de cada operador, su carga y sus cuotas. Sin reparto disponible, la tarjeta dice la
+// causa una vez arriba y no inventa cifras.
 //
 // Contrato de Superficie: C1 `material-campo/telefonica/operadores` (equal): tarjetas
 // pares de un mismo alto (C2); sin operadores, el vacío va dentro del panel (C3).
 
 import * as Popover from "@radix-ui/react-popover";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import { apiMaterialTelefonicaReparto, type RepartoTelefonico } from "../../../api/materialTelefonicaReparto";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -37,6 +41,16 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
   const [nuevo, setNuevo] = useState("");
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
+  const [reparto, setReparto] = useState<RepartoTelefonico | null>(null);
+  const firma = lista.join("|");
+  useEffect(() => {
+    let vivo = true;
+    apiMaterialTelefonicaReparto(config.campaign_id)
+      .then((r) => { if (vivo) setReparto(r.reparto); })
+      .catch(() => { if (vivo) setReparto(null); });
+    return () => { vivo = false; };
+  }, [config.campaign_id, firma]);
+  const delOperador = new Map((reparto?.disponible ? reparto.por_operador : []).map((p) => [p.operador, p]));
 
   const aplicar = async (r: ResultadoDeLista): Promise<boolean> => {
     if ("error" in r) { setAviso(r.error); return false; }
@@ -61,6 +75,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
           ? "Lista del equipo de Monitoreo. Un cambio aquí la reemplaza por una lista propia de la campaña."
           : "Quiénes llaman. Sus nombres son las opciones de la columna Responsable del libro de barrido."}
       </p>
+      {reparto && !reparto.disponible && reparto.causa ? <p className="rec-terr-nota">Sin reparto de casos todavía: {reparto.causa}</p> : null}
       {lista.length ? (
         <ul className="rec-tel-op-tarjetas" data-qa-geometry-group="material-campo/telefonica/operadores" data-qa-geometry-contract="equal">
           {lista.map((nombre) => (
@@ -76,6 +91,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
               ) : (
                 <>
                   <strong className="rec-tel-op-nombre">{nombre}</strong>
+                  <RepartoDeLaTarjeta reparto={delOperador.get(nombre) ?? null} />
                   <MenuDeOperador
                     nombre={nombre}
                     deshabilitado={guardando}
@@ -98,6 +114,23 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
       </form>
       {aviso ? <p className="rec-terr-error" role="alert">{aviso}</p> : null}
     </Panel>
+  );
+}
+
+/** Los casos del operador en el reparto vigente, su carga y sus cuotas. Sin reparto, nada. */
+function RepartoDeLaTarjeta({ reparto }: { reparto: { total: number; carga: number; casos: Record<string, number> } | null }) {
+  if (!reparto) return null;
+  const cuotas = Object.entries(reparto.casos).filter(([, n]) => n > 0);
+  return (
+    <div className="rec-tel-op-reparto">
+      <span className="rec-tel-op-casos"><b>{fmt(reparto.total)}</b> {reparto.total === 1 ? "caso" : "casos"}</span>
+      <span className="rec-tel-op-carga">Carga {reparto.carga.toLocaleString("es-PE", { maximumFractionDigits: 1 })}</span>
+      {cuotas.length > 1 ? (
+        <ul className="rec-tel-op-cuotas" aria-label="Casos por cuota">
+          {cuotas.map(([cuota, n]) => <li key={cuota}>{cuota}: {fmt(n)}</li>)}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
