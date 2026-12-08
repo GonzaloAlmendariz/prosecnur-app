@@ -408,7 +408,16 @@ export function LogicCanvas({
     if (rect.width <= 0 || rect.height <= 0) return;
     encuadrePendienteRef.current = false;
     if (selectedId) return;
-    const cam = encuadreInicial({ x: 0, y: 0, ancho: layout.width, alto: layout.height }, { ancho: rect.width, alto: rect.height });
+    // La caja de las tarjetas visibles, no la del layout: el layout reserva alto para las aristas y la fila quedaba a
+    // media altura (revisión visual, 2026-12-08).
+    const vis = layout.nodes.filter((n) => n.visible);
+    const caja = vis.length
+      ? (() => {
+          const x0 = Math.min(...vis.map((n) => n.x)), y0 = Math.min(...vis.map((n) => n.y));
+          return { x: x0, y: y0, ancho: Math.max(...vis.map((n) => n.x + n.width)) - x0, alto: Math.max(...vis.map((n) => n.y + n.height)) - y0 };
+        })()
+      : { x: 0, y: 0, ancho: layout.width, alto: layout.height };
+    const cam = encuadreInicial(caja, { ancho: rect.width, alto: rect.height });
     setZoom(cam.zoom);
     setPan(cam.pan);
     // Solo cuando el layout existe por primera vez tras abrir; el resto de dependencias se lee a propósito del closure.
