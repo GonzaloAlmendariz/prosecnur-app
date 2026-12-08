@@ -60,6 +60,19 @@ export function valorPreferido(valores: readonly string[]): string {
 }
 
 /**
+ * Valor de una condición al cambiar de pregunta: si la nueva tiene el mismo valor escrito con otra caja o
+ * sin tilde ("No" y "no"), se conserva con la grafía de la nueva; si no lo tiene, va el valor preferido.
+ */
+export function valorAlCambiarPregunta(valores: readonly string[], actual: string): string {
+  const buscado = normalizeSourceMatch(actual);
+  if (buscado) {
+    const mismo = valores.find((valor) => normalizeSourceMatch(valor) === buscado);
+    if (mismo !== undefined) return mismo;
+  }
+  return valorPreferido(valores);
+}
+
+/**
  * Preguntas de la plataforma con valores: el filtro corre sobre sus respuestas y las columnas de las hojas
  * (Origen, Status, Fecha) no existen ahí. En el orden de las columnas, que es el del formulario.
  */
