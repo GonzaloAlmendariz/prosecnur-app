@@ -40,12 +40,12 @@ export function MenuDeBloquesDeFicha({
   onElegir: (type: CollectionBlockType) => void;
 }) {
   return (
-    <ul className="rec-ed-menu-bloques" role="menu" aria-label="Tipos de bloque">
+    <ul className="rec-ed-menu-bloques" aria-label="Tipos de bloque">
       {tipos.map((type) => {
         const Icono = iconoDeBloqueDeFicha(type);
         return (
-          <li key={type} role="none">
-            <button type="button" role="menuitem" className="rec-ed-menu-bloque" onClick={() => onElegir(type)}>
+          <li key={type}>
+            <button type="button" className="rec-ed-menu-bloque" onClick={() => onElegir(type)}>
               <span className="rec-ed-fila-icono"><Icono size={13} aria-hidden /></span>
               <span>{rotuloDeBloque(type)}</span>
             </button>
@@ -87,14 +87,14 @@ export function OutlineDeCara({
                 type="button"
                 className="rec-ed-icono-btn"
                 aria-label="Añadir bloque a esta cara"
-                title={agregando ? "Cerrar" : "Añadir un bloque"}
+                title="Añadir un bloque"
               >
                 {agregando ? <X size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
               </button>
             </Popover.Trigger>
             <Popover.Portal>
-              <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={12} className="rec-ed-menu-pop">
-                <span className="rec-ed-sobre">Añadir a esta cara</span>
+              <Popover.Content side="right" align="start" sideOffset={8} collisionPadding={12} className="rec-ed-menu-pop" aria-labelledby="rec-ed-menu-titulo">
+                <span id="rec-ed-menu-titulo" className="rec-ed-sobre">Añadir a esta cara</span>
                 <MenuDeBloquesDeFicha
                   tipos={tiposAgregables}
                   onElegir={(type) => { onAgregar(type); setAgregando(false); }}
@@ -138,7 +138,7 @@ export function OutlineDeCara({
                   </small>
                 </span>
                 {deEsta.problemas.length ? (
-                  <span className="rec-ed-fila-alerta"><AlertCircle size={14} aria-hidden /></span>
+                  <span className="rec-ed-fila-alerta"><AlertCircle size={14} aria-hidden /><span className="pulso-sr-only"> (con problema)</span></span>
                 ) : (
                   <span
                     className={`rec-ed-procedencia${deUnidad ? " is-unidad" : ""}`}

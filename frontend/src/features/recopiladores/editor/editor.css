@@ -479,19 +479,6 @@
   border-color: var(--pulso-module-fieldkit);
 }
 
-.rec-ed-leyenda {
-  color: var(--pulso-text-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: var(--pulso-type-body-size);
-  gap: 6px 14px;
-}
-
-.rec-ed-leyenda > span {
-  align-items: center;
-  display: inline-flex;
-  gap: 6px;
-}
 
 /* — Controles — */
 .rec-ed-control {
