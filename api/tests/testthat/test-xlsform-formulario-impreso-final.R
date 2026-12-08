@@ -155,3 +155,12 @@ test_that("appearance likert (la Escala Likert del editor) va en fila aunque sus
   sv$paper_layout <- "vertical"
   expect_false(isTRUE(.if_bloque(formulario_pdf_build_model(sv, ch, list(form_title = "Likert")), "p1")$escala))
 })
+
+test_that("en el Word la escala de un range reparte el ancho en celdas iguales y no se sale de su columna", {
+  skip_if_not_installed("flextable")
+  ops <- lapply(0:10, function(k) list(code = as.character(k), label = ""))
+  ft <- .form_word_options_flextable(ops, usable = 3.2, enunciado = "1. Nota")
+  anchos <- ft$body$colwidths
+  expect_equal(length(anchos), 11L)
+  expect_equal(unname(anchos), rep(3.2 / 11, 11), tolerance = 1e-6)
+})

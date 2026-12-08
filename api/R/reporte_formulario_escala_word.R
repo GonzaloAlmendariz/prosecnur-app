@@ -41,6 +41,9 @@
   for (j in ids) ft <- flextable::width(ft, j = j, width = celda_in)
   ft <- .form_word_opciones_rt(ft, opts, labels, ids)
   ft <- .form_word_cabecera_enunciado(ft, names(df), enunciado, hint, enunciado_rt, hint_rt)
-  ft <- .form_word_table_base(ft, names(df), no_split = TRUE)
+  # Como las demas tablas: en dos columnas `cantSplit` hace que LibreOffice
+  # descarte filas (se perdia la fila de codigos); ahi la mantiene junta
+  # `keepNext` (.form_word_table_base).
+  ft <- .form_word_table_base(ft, names(df), no_split = .form_word_tramo_is_full(usable))
   ft
 }
