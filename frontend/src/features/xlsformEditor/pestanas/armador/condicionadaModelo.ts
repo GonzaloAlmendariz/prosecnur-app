@@ -1,4 +1,4 @@
-// Regla condicionada en la restricción (E19 paso 4 editor-conjoint, 2026-11-06): ""Si """P""" es ""�, solo acepta ""�"". En
+// Regla condicionada en la restricción (E19 paso 4 editor-conjoint, 2026-11-06): «Si ‹P› es …, solo acepta …». En
 // XLSForm es `if(<condición>, <regla>, true())`: fuera del caso, cualquier respuesta pasa. El editor ya la leía; aquí se
 // separa en condición y regla interior para que los demás armadores (formato, cuántas opciones, las que van solas…)
 // trabajen sobre la regla interior y el envoltorio se conserve al escribir.
