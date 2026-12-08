@@ -20,6 +20,11 @@ export function hrefDeEnvios(campaignId: string): string {
   return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "material", pestana: "editor", panel: PANEL_CORREO_ENVIOS.id })}`;
 }
 
+/** Entrega > Audiencia de una campaña: donde se elige la audiencia de Mailchimp del estudio (decisión del 2026-12-08). */
+export function hrefDeAudiencia(campaignId: string): string {
+  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "entrega", pestana: "audiencia" })}`;
+}
+
 export function IrA({ href, children }: { href: string; children: ReactNode }) {
   const navegar = useNavigate();
   return (

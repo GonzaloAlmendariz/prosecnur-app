@@ -139,7 +139,7 @@ describe("resumen", () => {
     const tarjetas = tarjetasDeResumen({ ...RESUMEN, respondieron: 78 });
     expect(tarjetas.map((t) => t.id)).toEqual(["importados", "efectivos", "fuera", "enlace"]);
     expect(tarjetas[1].detalle).toBe("97.5% de 320 importados");
-    expect(tarjetas[2]).toMatchObject({ valor: "8", detalle: "3 sin correo · 2 con correo inválido · 3 repetidos", tono: "aviso" });
+    expect(tarjetas[2]).toMatchObject({ valor: "8", detalle: "3 sin correo, 2 con correo inválido, 3 repetidos", tono: "aviso" });
     expect(tarjetas[3].detalle).toBe("Todavía sin enlaces");
     expect(tarjetasDeResumen({ ...RESUMEN, con_enlace: 312 })[3].tono).toBe("exito");
   });

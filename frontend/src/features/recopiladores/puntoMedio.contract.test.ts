@@ -14,42 +14,13 @@ import { describe, expect, it } from "vitest";
  * No cuentan los comentarios ni la expresión que limpia el código de error de
  * `ApiError` («… · E_CODIGO»): no se pintan.
  *
- * Foto del 3 nov 2026: 61 en 34 archivos, casi todos del correo.
+ * Foto del 3 nov 2026: 61 en 34 archivos, casi todos del correo. Desde el 8 dic 2026: cero.
  */
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 
-const SNAPSHOT: Record<string, number> = {
-  "aulas/plantilla.ts": 1,
-  "correos/BarraDelCorreo.tsx": 1,
-  "correos/BibliotecaDeBloques.tsx": 2,
-  "correos/CapaDeEdicion.tsx": 1,
-  "correos/DialogoImportarHtml.tsx": 3,
-  "correos/EstiloDelBloque.tsx": 1,
-  "correos/EstiloDelCorreo.tsx": 1,
-  "correos/GuardarSeccion.tsx": 1,
-  "correos/ImportarSecciones.tsx": 2,
-  "correos/PanelDeBloque.tsx": 1,
-  "correos/PanelDestinatarios.tsx": 1,
-  "correos/PanelEnvios.tsx": 2,
-  "correos/PanelMailchimp.tsx": 2,
-  "correos/PanelRevision.tsx": 2,
-  "correos/PanelSurveyMonkey.tsx": 3,
-  "correos/PreguntaLogosDelBanner.tsx": 1,
-  "correos/SelectorDeEnvio.tsx": 1,
-  "correos/contactos/CruceDeVariables.tsx": 2,
-  "correos/contactos/DistribucionDeVariable.tsx": 1,
-  "correos/contactos/modeloContactos.ts": 1,
-  "correos/mailchimpPorApiModel.ts": 1,
-  "correos/modeloCampanas.ts": 1,
-  "correos/modeloCorreo.ts": 6,
-  "correos/modeloEnvios.ts": 1,
-  "correos/modeloTrato.ts": 1,
-  "correos/nombresDeImagen.ts": 1,
-  "editor/EditorDeMaterial.tsx": 1,
-  "editor/modeloEditor.ts": 2,
-  "supervision/SupervisionEnSheets.tsx": 1,
-};
+// 2026-12-08: el feature quedó en cero; cualquier "·" pintable es regresión.
+const SNAPSHOT: Record<string, number> = {};
 
 function archivos(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

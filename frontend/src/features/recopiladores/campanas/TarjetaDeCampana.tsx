@@ -11,6 +11,13 @@
 //
 // La tarjeta entera abre la campaña (`TarjetaAccionable`); el menú queda por
 // encima. Una archivada no se abre: se reabre desde su menú.
+//
+// Revamp 2026-12-08 ("feo, vacío y poco imaginativo"): la tarjeta pinta las cifras
+// que el registro ya publica (titulares, muestra, unidades) en grande, con la
+// barra de avance cuando hay denominador, y cuando la tarjeta es ancha (una o dos
+// campañas en la lista) se ordena en tres columnas: quién es, sus cifras y su
+// estado, con las etapas a todo el ancho abajo. El ancho lo mide la propia
+// tarjeta (container query), no la cuenta de campañas.
 
 import type { ElementType } from "react";
 
@@ -152,7 +159,11 @@ export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = n
   const Nombre: ElementType = nivel === 4 ? "h4" : "h3";
   const origen = origenDeTarjeta(campana);
   const { de, etapas } = etapasDeTarjeta(campana);
-  const notas = notasDeTarjeta(resumen);
+  const conAvance = Boolean(resumen.avance && resumen.avance.total > 0);
+  // El avance ya va en su barra y las cifras dicen lo que entró: no se repiten en el pie ni en el origen.
+  const notas = conAvance ? resumen.hechos : notasDeTarjeta(resumen);
+  // El correo dice si la lista está cargada, que no es una cifra; los demás repetirían sus cifras.
+  const datoDelOrigen = resumen.cifras.length && campana.tipo !== "correo" ? null : origen.dato;
   const estado = campana.archived ? "Archivada" : campana.fuera_del_estudio ? "Fuera del estudio" : resumen.estado;
   const tono: ChromeStatusTone = campana.archived || campana.fuera_del_estudio ? "neutral" : TONO_DEL_ESTADO[resumen.tono];
 
@@ -176,10 +187,35 @@ export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = n
         <MenuDeCampana campana={campana} acciones={acciones} onAccion={onAccion} subtitulo={subtitulo} className={TARJETA_SECUNDARIA} />
       </div>
 
+      {resumen.cifras.length || resumen.avance ? (
+        <div className="rec-tarjeta-campana-cifras">
+          {resumen.cifras.length ? (
+            <dl className="rec-tarjeta-campana-numeros">
+              {resumen.cifras.map((c) => (
+                <div key={c.rotulo}>
+                  <dt>{c.rotulo}</dt>
+                  <dd>{formatoConteo(c.valor)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {resumen.avance && conAvance ? (
+            <div className="rec-tarjeta-campana-avance">
+              <span className="rec-tarjeta-campana-avance-barra" aria-hidden>
+                <span style={{ width: `${Math.round((100 * resumen.avance.actual) / resumen.avance.total)}%` }} />
+              </span>
+              <span className="rec-tarjeta-campana-avance-texto">
+                {formatoConteo(resumen.avance.actual)} de {formatoConteo(resumen.avance.total)} {resumen.avance.rotulo}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <p className="rec-tarjeta-campana-origen">
         <Inbox size={14} aria-hidden />
         <span>{origen.rotulo}</span>
-        <b>{origen.dato}</b>
+        {datoDelOrigen ? <b>{datoDelOrigen}</b> : null}
       </p>
 
       {etapas.length ? (

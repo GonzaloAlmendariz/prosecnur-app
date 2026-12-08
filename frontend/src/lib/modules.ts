@@ -16,7 +16,6 @@ import {
   FileSpreadsheet,
   FileText,
   FlaskConical,
-  GitMerge,
   Link2,
   LayoutGrid,
   Layers,
@@ -773,7 +772,6 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "contactos", label: "Contactos", icon: Users, to: "/material-campo?modo=correo&seccion=origen&pestana=contactos", layoutPolicy: "viewport" },
               { id: "reglas", label: "Reglas", icon: ListChecks, to: "/material-campo?modo=correo&seccion=origen&pestana=reglas", layoutPolicy: "viewport" },
-              { id: "cruce", label: "Cruce con otros estudios", icon: GitMerge, to: "/material-campo?modo=correo&seccion=origen&pestana=cruce", layoutPolicy: "viewport" },
             ],
           },
           {

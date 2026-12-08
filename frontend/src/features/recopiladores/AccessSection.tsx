@@ -465,7 +465,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
       <Panel
         className="rec-access-result"
         data-qa-geometry-capacity="owned"
-        eyebrow={activeTab === "canales" ? "Qué se puede hacer" : "Vinculación"}
+        eyebrow={activeTab === "canales" ? "Capacidad del canal" : "Vinculación"}
         title={activeTab === "canales" ? "Comprobación del origen" : "Qué aula usa qué acceso"}
         actions={activeTab === "canales" ? undefined : (
           <div className="rec-result-actions">

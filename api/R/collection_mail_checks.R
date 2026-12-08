@@ -313,13 +313,13 @@
     if (!identical(b$type, "greeting")) next
     text <- .cmail_one(b$text) %||% ""
     if (!length(intersect(.cmail_tokens(text), keys))) next
-    line <- sprintf("El saludo saldrá «%s»", blank(text))
+    line <- sprintf("El saludo saldrá \"%s\"", blank(text))
     fb <- .cmail_greeting_fallback_escrito(b)
-    out <- c(out, paste0(line, if (!is.null(fb)) sprintf("; el respaldo «%s» no se usa.", .cmail_marks_strip(fb)) else "."))
+    out <- c(out, paste0(line, if (!is.null(fb)) sprintf("; el respaldo \"%s\" no se usa.", .cmail_marks_strip(fb)) else "."))
   }
   for (k in setdiff(keys, "nombre")) {
     fb <- fields[[k]]$fallback
-    out <- c(out, if (!is.null(fb) && nzchar(fb)) sprintf("{{%s}} saldrá vacío; el respaldo «%s» no se usa.", k, fb)
+    out <- c(out, if (!is.null(fb) && nzchar(fb)) sprintf("{{%s}} saldrá vacío; el respaldo \"%s\" no se usa.", k, fb)
                   else sprintf("{{%s}} saldrá vacío.", k))
   }
   if ("nombre" %in% keys && !any(grepl("^El saludo", out))) out <- c(out, "{{nombre}} saldrá vacío.")

@@ -1,0 +1,53 @@
+/* Vista previa del correo guardado (Revisión > Lista de prueba y Aprobación, revamp 2026-12-08).
+   El marco tiene alto propio: el correo se desplaza dentro y la página no crece con él (C2). */
+.rec-previa {
+  min-width: 0;
+}
+
+.rec-previa-marco {
+  background: color-mix(in srgb, var(--pulso-text) 4%, var(--pulso-surface-2));
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  display: flex;
+  height: clamp(360px, 62vh, 760px);
+  justify-content: center;
+  overflow: auto;
+  padding: 16px;
+}
+
+.rec-previa-hoja {
+  flex: none;
+  overflow: hidden;
+  position: relative;
+}
+
+.rec-previa-hoja iframe {
+  background: var(--pulso-surface);
+  border: 0;
+  box-shadow: var(--pulso-shadow-soft);
+  display: block;
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.rec-previa-estado {
+  align-items: center;
+  align-self: center;
+  color: var(--pulso-text-soft);
+  display: flex;
+  font-size: var(--pulso-type-body-size);
+  gap: var(--pulso-space-2);
+  margin: 0;
+}
+
+.rec-previa-estado.is-error {
+  color: var(--pulso-danger-fg);
+}
+
+.rec-previa-pie {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  margin: var(--pulso-space-2) 0 0;
+}

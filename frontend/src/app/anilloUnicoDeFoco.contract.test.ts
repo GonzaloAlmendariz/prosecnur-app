@@ -216,7 +216,7 @@ const HALOS_SOLOS_HEREDADOS: Record<string, number> = {
   "features/procesamiento/processingSheetViewer.css": 1,
   "features/recopiladores/correos/correosCampanas.css": 1,
   "features/recopiladores/correos/correosCapa.css": 2,
-  "features/recopiladores/editor/editor.css": 2,
+  "features/recopiladores/editor/editor.css": 1,
   "features/recopiladores/styles/access.css": 7,
   "features/recopiladores/styles/delivery.css": 1,
   "features/recopiladores/styles/origen.css": 1,
