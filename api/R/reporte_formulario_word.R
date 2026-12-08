@@ -555,6 +555,32 @@
   }, numeric(1))
   horizontal <- !has_skip && length(opts) >= 2L && sum(anchos) <= usable * 72
 
+  # Sin etiquetas (la escala de un `range`, 0 a 10): una celda por codigo, todas
+  # del mismo ancho y llenando la columna. Antes alternaba celdas de etiqueta
+  # vacias con las del codigo, de anchos dispares, y la tabla se salia de su
+  # columna.
+  # Como en el PDF (.form_pdf_options_horizontal), basta con que quepa cada
+  # codigo en su celda: medida con la columna del codigo, 0 a 10 caia en lista.
+  solo_codigos <- !has_skip && length(opts) >= 2L && !any(nzchar(trimws(labels)))
+  if (solo_codigos) {
+    horizontal <- sum(vapply(codes, .form_word_ancho_pt, numeric(1), size = cg_h$size) + 10) <= usable * 72
+  }
+  if (horizontal && solo_codigos) {
+    ids <- paste0("c", seq_along(codes))
+    df <- as.data.frame(as.list(stats::setNames(codes, ids)), stringsAsFactors = FALSE)
+    ft <- flextable::flextable(df)
+    if (!nzchar(.form_pdf_clean_text(enunciado %||% ""))) {
+      ft <- flextable::delete_part(ft, part = "header")
+    }
+    ft <- flextable::fontsize(ft, size = cg_h$size, part = "all")
+    for (j in ids) ft <- flextable::width(ft, j = j, width = usable / length(ids))
+    ft <- flextable::align(ft, align = "center", part = "body")
+    ft <- flextable::bold(ft, part = "body")
+    ft <- .form_word_cabecera_enunciado(ft, names(df), enunciado, hint, enunciado_rt, hint_rt)
+    ft <- .form_word_table_base(ft, names(df), no_split = .form_word_tramo_is_full(usable))
+    return(ft)
+  }
+
   if (horizontal) {
     vals <- character(0); ids <- character(0)
     for (i in seq_along(labels)) {
