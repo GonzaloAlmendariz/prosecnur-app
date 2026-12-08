@@ -42,3 +42,9 @@ Recorrido con `/ver-ui` de cada sección, pestaña, panel y diálogo de Procesam
 | P30 | Las calculadas decían "Sin cuenta" en Carga > Variables | El motor no persiste el resumen de una calculada guardada en otra sesión | Bloqueado: publicarlo exige guardar el resumen en el estado del `.pulso` (cambio de contrato) |
 | P31 | La categoría "SIN INF" aparece en los gráficos | Es el rótulo del código 99 en el formulario de la práctica | Se corrige en el material de la práctica, no en la app |
 | P32 | "Esta ranura recibe solo cifras" en Tipo de gráfico | Rótulo correcto del motivo por el que el tipo no cabe | Se mantiene |
+| P33 | Carga > Revisión: la columna Estado de las columnas fuera del formulario quedaba cortada en el borde | `carga/pestanas/revision/ColumnasFueraDelFormulario.tsx` (la tabla medía 676 px en un centro de 622) | Hecho: anchos que suman 606 px |
+| P34 | Guardar en el diálogo de columnas extra no las declaraba y Revisión seguía "1 por incorporar" | `carga/CargaPage.tsx` (`onSaveReconciliacion`) | Hecho |
+| P35 | Codificar mostraba un "Otro" emparejado y además marcado como pregunta aparte | `codificacion/marcadasParaCodificar.ts` + test | Hecho |
+| P36 | Aplicar avisaba "1 pregunta marcada sigue sin decidir" por ese mismo "Otro" | `api/R/codificacion_decisiones.R` (`.codif_textos_de_pareja`) + test | Hecho |
+| D1 | Decisión de Gonzalo (08-12): no se exige decidir cada columna antes de Validación | `carga/pestanas/revision/MesaDeRevision.tsx` (aviso junto a "Ir a Validación") + tests | Hecho |
+| D2 | Decisión de Gonzalo (08-12): una lista ordinal que no mide acuerdo, como "Nivel curricular", no es pregunta de escala en el Panorama | `api/R/graficos_regla_escala.R` (`.regla_escala_lista_valora`) + tests | Hecho |
