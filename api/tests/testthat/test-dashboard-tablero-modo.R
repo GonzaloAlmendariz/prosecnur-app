@@ -60,7 +60,7 @@ source("setup-load-all.R")
 .tmo_avisos <- function(r) vapply(r$avisos, `[[`, "", "codigo")
 
 .TMO_PROTECCION <- c("base_suprimida", "grupo_protege_opcion", "promedio_con_opcion_oculta",
-                     "media_protege_otro_estado", "dos_variables_no_se_publica")
+                     "media_protege_otro_estado", "dos_variables_no_se_publica", "estado_protege_otro")
 
 test_that("el documento trae proteccion 'aviso' y mostrar_casos false por defecto; otro valor falla", {
   d <- .tablero_normalizar(list())

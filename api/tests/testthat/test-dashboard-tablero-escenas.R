@@ -201,7 +201,7 @@ test_that("cada regla de guardado de una escena falla con su código", {
     grafico_sin_datos = list(function(d) { d$recorridos[[1]]$graficos[[1]]$tipo <- "texto"; d }, "E_TABLERO_TIPO_BLOQUE"),
     grafico_tipo_inexistente = list(function(d) { d$recorridos[[1]]$graficos[[1]]$tipo <- "torta3d"; d }, "E_TABLERO_TIPO_BLOQUE"),
     grafico_consulta_mal_formada = list(function(d) { d$recorridos[[1]]$graficos[[1]]$consulta$suma <- TRUE; d }, "E_TABLERO_CONSULTA"),
-    grafico_medida = list(function(d) { d$recorridos[[1]]$graficos[[1]]$consulta$medida <- "mediana"; d }, "E_TABLERO_MEDIDA"),
+    grafico_medida = list(function(d) { d$recorridos[[1]]$graficos[[1]]$consulta$medida <- "moda"; d }, "E_TABLERO_MEDIDA"),
     grafico_id_de_bloque = list(function(d) {
       d$recorridos[[1]]$graficos[[1]]$id <- "b_sexo"
       P(P(d, 5, function(p) { p$encuadre$bloques[[1]]$bloque <- "b_sexo"; p$elementos[[1]]$bloque <- "b_sexo"; p }),

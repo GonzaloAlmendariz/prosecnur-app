@@ -39,13 +39,11 @@
 # (`.tablero_casos_de_cruces_se_publican`): sin filtro salen restando bases que se publican por diseño. Si el cruce
 # no publica su base, o el total no publica la suya, el aviso no va.
 #
-# Lo que la decisión no cubre y queda como estaba (fila A1 del checklist del Dashboard): `base_grupos` suma también
-# la base de un grupo con menos casos que `suprimir`, que el cruce no publica (sus celdas van suprimidas y con ellas
-# su `denominador`). Con las bases de los demás grupos sale restando, y sale igual sin este aviso: la base del cruce
-# menos los casos sin respuesta menos los valores sin columna es la misma suma. Es el número de casos de una
-# respuesta concreta de la pregunta de los grupos. Ocultarlo pide supresión complementaria en la fila de bases
-# (ocultar la base de otro grupo y, con ella, todas sus cifras, porque de un porcentaje y sus casos sale su base),
-# y esa decisión de producto no está tomada.
+# Fila A1 del checklist del Dashboard: `base_grupos` suma también la base de un grupo con menos casos que
+# `suprimir`, que el cruce no publica (sus celdas van suprimidas y con ellas su `denominador`). Con las bases de los
+# demás grupos saldría restando, con o sin este aviso. Las decisiones D7 y A del dueño (2026-12-08) lo cierran en
+# el estricto: si queda un solo grupo oculto con casos, se oculta además el visible de menor base, con todas sus
+# cifras y en todo el tablero (dashboard_tablero_grupo_vecino.R). Con dos ocultos, `base_grupos` solo da su suma.
 
 TABLERO_AVISO_GRUPOS_OTRA_BASE <- "grupos_sobre_otra_base"
 

@@ -221,6 +221,11 @@
   } else as.integer(sum(vapply(celdas, `[[`, integer(1), "n")))
   list(
     base = base, base_tabla = t$base, base_oculta = protegido && is.null(segmento),
+    # Estados que no se publican (dashboard_tablero_grupo_vecino.R): el del promedio, si la red lo oculta entero, y
+    # fuera de la red la base de cada grupo, que no se publica.
+    estado_oculto = isTRUE(fin$oculto), red = isTRUE(fin$red),
+    bases_columna = if (is.null(segmento)) NULL else
+      stats::setNames(vapply(celdas, `[[`, integer(1), "n"), vapply(celdas, function(x) as.character(x$seg), "")),
     avisos = avisos, orden = t$orden, codigos = as.list(cods$entran),
     celdas = .tablero_celdas(rep("promedio", length(celdas)), rep("Promedio", length(celdas)),
                              vapply(celdas, `[[`, numeric(1), "valor"),

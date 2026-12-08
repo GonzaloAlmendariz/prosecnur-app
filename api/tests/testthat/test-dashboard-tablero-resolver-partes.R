@@ -342,6 +342,11 @@ test_that("Mujer en San Martín de Porres (un filtro, 222 casos) sale con su bas
     expect_false("dos_variables_no_se_publica" %in% avisos, info = info)
     mujer <- Filter(function(c) identical(c$codigo, "2"), p$celdas)
     expect_length(mujer, 1L)
-    expect_identical(mujer[[1]]$estado, "publicable", info = info)
+    # Decisión A (dashboard_tablero_grupo_vecino.R): Hombre no se publica en todo el tablero, tampoco en San Martín
+    # (110 casos). Ahí E2_sex = 3 publica 0, así que la cifra de Mujer (112) dejaría a Hombre en San Martín saliendo
+    # de 222 - 112 - 0: va sin cifra, con la base de la parte a la vista.
+    expect_identical(mujer[[1]]$estado, "suprimida", info = info)
+    otro <- Filter(function(c) identical(c$codigo, "3"), p$celdas)[[1]]
+    expect_identical(c(otro$estado, as.character(otro$n)), c("publicable", "0"), info = info)
   }
 })
