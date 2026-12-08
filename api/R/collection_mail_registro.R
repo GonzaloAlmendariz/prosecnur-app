@@ -92,7 +92,7 @@
   if (!is.null(template$registro)) {
     r <- .cmail_one(template$registro)
     if (is.null(r) || !(r %in% .CMAIL_REGISTROS)) {
-      p[[length(p) + 1L]] <- .cmail_problem("template.registro", "bad_registro", "El trato es «tu» o «usted».")
+      p[[length(p) + 1L]] <- .cmail_problem("template.registro", "bad_registro", "El trato es \"tu\" o \"usted\".")
     }
   }
   textos <- .cmail_registro_textos_de(template)
