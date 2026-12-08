@@ -116,3 +116,12 @@ test_that("el registro ofrece fortalezas y alertas con sus args", {
   expect_true(is.function(getExportedValue("prosecnurapp", "p_fortalezas")))
   expect_true(is.function(getExportedValue("prosecnurapp", "graficar_fortalezas")))
 })
+
+test_that("P38: con una sola base interna `default`, el pie dice encuestas y no el identificador", {
+  src <- .fo_fuentes()
+  una <- list(data_sources = list(default = src$data_sources$docentes), inst_sources = list(default = .fo_inst()))
+  d <- .fortalezas_datos(p_fortalezas(vars = "default$*", corte = c("4", "5"), n = 2), una)
+  expect_identical(d$publico, "encuestas")
+  expect_match(.fortalezas_nota_base(d$publico, d$filas$n), "^Base: 40 encuestas")
+  expect_false(grepl("default", .fortalezas_nota_base(d$publico, d$filas$n), ignore.case = TRUE))
+})
