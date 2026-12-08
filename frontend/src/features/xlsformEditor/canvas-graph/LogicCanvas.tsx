@@ -880,10 +880,13 @@ export function LogicCanvas({
                 <>{reglasLista} {reglasLista === 1 ? "regla" : "reglas"} en el formulario</>
               ) : (
                 <>
-                  {stats.visible} {stats.visible === 1 ? "nodo visible" : "nodos visibles"},{" "}
-                  {stats.edges} {stats.edges === 1 ? "conexión" : "conexiones"}
-                  {graph && graph.calculosOmitidos > 0 ? (
-                    <span title="No condicionan ninguna pregunta; se editan en Cálculos.">. Fuera del mapa: {graph.calculosOmitidos} {graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}</span>
+                  {stats.visible} {stats.visible === 1 ? "tarjeta" : "tarjetas"},{" "}
+                  {stats.edges} {stats.edges === 1 ? "relación" : "relaciones"}
+                  {graph && (graph.calculosOmitidos > 0 || graph.automaticosOmitidos > 0) ? (
+                    <span title="No condicionan ninguna pregunta: los cálculos se editan en Cálculos y los datos automáticos los llena el teléfono.">. Fuera del mapa: {[
+                      graph.calculosOmitidos > 0 ? `${graph.calculosOmitidos} ${graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}` : "",
+                      graph.automaticosOmitidos > 0 ? `${graph.automaticosOmitidos} ${graph.automaticosOmitidos === 1 ? "dato automático" : "datos automáticos"}` : "",
+                    ].filter(Boolean).join(" y ")}</span>
                   ) : null}
                 </>
               )}
@@ -1366,17 +1369,18 @@ export function LogicCanvas({
             <p>
               Agrega preguntas o secciones y, cuando alguna use otra para
               mostrarse, validar, calcular o filtrar opciones, la conexión
-              aparecerá automáticamente acá. También puedes
+              aparecerá aquí sola. También puedes
               <strong> arrastrar el círculo</strong> que aparece a la derecha
-              de cada card para crear una conexión nueva.
+              de cada tarjeta para crear una relación nueva.
             </p>
           </div>
         )}
 
         {/* Empty state alternativo: hay nodos pero no edges */}
+        {/* Mientras se arrastra una relación el aviso se aparta: tapaba la tarjeta de destino (H9, 2026-12-08). */}
         {layout &&
           layout.nodes.length > 0 &&
-          layout.edges.length === 0 && (
+          layout.edges.length === 0 && !edgeDraft && !connectPicker && (
             <div className="pulso-graph-empty pulso-graph-empty-no-edges">
               {internas && internas.total > 0 ? (
                 <>
@@ -1399,9 +1403,9 @@ export function LogicCanvas({
                 </>
               ) : (
                 <p>
-                  Este formulario aún no tiene relaciones lógicas dibujadas.
-                  Arrastra desde el círculo a la derecha de una card para crear
-                  la primera conexión.
+                  Este formulario aún no tiene condiciones entre preguntas.
+                  Arrastra desde el círculo a la derecha de una tarjeta hasta otra
+                  para crear la primera.
                 </p>
               )}
             </div>
@@ -1780,20 +1784,20 @@ export function LogicCanvas({
                   </div>
                   <ul className="pulso-graph-legend-tips">
                     <li>
-                      <kbd>Click</kbd> en una flecha → abre el panel con la
-                      condición narrada y opción de editar.
+                      <kbd>Clic</kbd> en una flecha: abre la condición en palabras
+                      y permite editarla.
                     </li>
                     <li>
-                      <kbd>Click</kbd> en una card → abre el detalle del
-                      nodo con sus dependencias.
+                      <kbd>Clic</kbd> en una tarjeta: abre la pregunta con lo
+                      que depende de ella.
                     </li>
                     <li>
-                      <kbd>Drag</kbd> el círculo de la derecha → crea una
-                      nueva relación.
+                      <kbd>Arrastrar</kbd> el círculo de la derecha: crea una
+                      relación nueva.
                     </li>
                     <li>
-                      <kbd>Two-finger drag</kbd> → desplazar el lienzo.
-                      <kbd>Pinch</kbd> → zoom.
+                      <kbd>Dos dedos</kbd> en el panel táctil: mueven el lienzo.
+                      <kbd>Pellizcar</kbd>: acerca o aleja.
                     </li>
                   </ul>
                 </div>

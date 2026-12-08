@@ -882,7 +882,7 @@ function QuestionControl({
     );
     if (multi && tokens.includes("minimal")) return <MultipleDesplegable marcadas={selectedValues.length}>{opciones}</MultipleDesplegable>;
     // Tabla de lugares: debajo de la selección, una fila por opción marcada (solo se dibuja).
-    return node.ordenTabla ? <>{opciones}<TablaDeLoMarcado config={node.ordenTabla} choices={todas} marcadas={selectedValues} /></> : opciones;
+    return node.ordenTabla ? <>{opciones}{selectedValues.length < 2 ? <p className="pulso-xfsim-rank-help">Marca las opciones; con dos o más aparece la tabla para darles su lugar.</p> : null}<TablaDeLoMarcado config={node.ordenTabla} choices={todas} marcadas={selectedValues} /></> : opciones;
   }
 
   if (base === "rank") {

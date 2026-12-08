@@ -36,7 +36,7 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
           <p className="xfx-panel__nada">Elige una celda para ver su fila completa.</p>
         )}
       </PanelCard>
-      <PanelCard title="Revisión del archivo" meta={`${errores} errores, ${avisos} avisos`} flush fill>
+      <PanelCard title="Revisión del archivo" meta={resumenRevision(errores, avisos, diagnosticos.length - errores - avisos)} flush fill>
         {diagnosticos.length === 0 ? (
           <p className="xfx-panel__nada">Sin problemas detectados.</p>
         ) : (
@@ -61,4 +61,12 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
       </PanelCard>
     </aside>
   );
+}
+
+/** "0 errores, 0 avisos" no cuadraba con una nota a la vista: se cuentan las tres clases, con número y concordancia. */
+export function resumenRevision(errores: number, avisos: number, notas: number): string {
+  const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
+  const partes = [n(errores, "error", "errores"), n(avisos, "aviso", "avisos")];
+  if (notas > 0) partes.push(n(notas, "nota", "notas"));
+  return partes.join(", ");
 }
