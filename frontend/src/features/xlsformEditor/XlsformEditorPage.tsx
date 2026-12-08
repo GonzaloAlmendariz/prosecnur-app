@@ -2569,7 +2569,7 @@ export default function XlsformEditorPage() {
 
   return (
     <PageFrame
-      title="Editor de formularios"
+      title="Formularios"
       lead="Constructor visual, hojas técnicas y exportación XLSForm en un mismo workbench."
       className="pulso-xlsform-frame"
       headerMode="sr-only"
