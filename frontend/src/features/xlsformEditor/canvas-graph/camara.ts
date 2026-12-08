@@ -41,20 +41,24 @@ export const ZOOM_LEGIBLE = 0.6;
 
 export type CajaMapa = { x: number; y: number; ancho: number; alto: number };
 
+/** Por debajo de este zoom el texto de las tarjetas no se lee sin acercar: al abrir, el mapa se muestra entero solo si
+ *  cabe así; si no, se abre a tamaño de lectura y se recorre hacia la derecha (revisión visual, 2026-12-08). */
+export const ZOOM_LECTURA = 0.85;
+
 /**
- * Cámara al abrir el Mapa: el mapa entero si entra sin bajar de `ZOOM_LEGIBLE` (y sin pasar del 100 %); si no, ese
- * zoom mínimo legible con el comienzo del mapa (sus primeras secciones) a la izquierda. En el eje que entra, centrado.
- * `margenSuperior` deja libre la barra flotante Mapa/Lista.
+ * Cámara al abrir el Mapa: el mapa entero si entra sin bajar de `ZOOM_LECTURA` (y sin pasar del 100 %); si no, el
+ * mayor zoom hasta el 100 % con el que entra de alto (nunca bajo `ZOOM_LEGIBLE`), con el comienzo del mapa a la
+ * izquierda. En horizontal, centrado si entra; en vertical, arriba, bajo la barra flotante Mapa/Lista
+ * (`margenSuperior`): una fila de tarjetas a media altura dejaba vacía la mitad de arriba.
  */
 export function encuadreInicial(caja: CajaMapa, vista: { ancho: number; alto: number }, margen = 32, margenSuperior = 72): Camara {
   if (caja.ancho <= 0 || caja.alto <= 0 || vista.ancho <= 0 || vista.alto <= 0) return { zoom: 1, pan: { x: 0, y: 0 } };
   const libreX = vista.ancho - 2 * margen;
   const libreY = vista.alto - margen - margenSuperior;
-  const ajuste = Math.min(libreX / caja.ancho, libreY / caja.alto);
-  const zoom = Math.max(ZOOM_LEGIBLE, Math.min(1, ajuste));
+  const entero = Math.min(libreX / caja.ancho, libreY / caja.alto);
+  const zoom = entero >= ZOOM_LECTURA ? Math.min(1, entero) : Math.max(ZOOM_LEGIBLE, Math.min(1, libreY / caja.alto));
   const anchoZ = caja.ancho * zoom;
-  const altoZ = caja.alto * zoom;
   const x = anchoZ <= libreX ? margen + (libreX - anchoZ) / 2 - caja.x * zoom : margen - caja.x * zoom;
-  const y = altoZ <= libreY ? margenSuperior + (libreY - altoZ) / 2 - caja.y * zoom : margenSuperior - caja.y * zoom;
+  const y = margenSuperior - caja.y * zoom;
   return { zoom, pan: { x, y } };
 }

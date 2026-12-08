@@ -51,6 +51,7 @@ import { opcionesEnOrden } from "./simulador/ordenAlAzar";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
+import { RangoPrueba } from "./simulador/RangoPrueba";
 import { aparienciaFecha, avisoObligatoria, esSoloLectura, respuestasPorDefecto } from "./simulador/columnasPrueba";
 import { CifraConMiles, FechaParcial, MultipleDesplegable } from "./simulador/ControlesColumnas";
 import { filtrosDeListado, listasConListados } from "./simulador/opcionesDeListado";
@@ -867,6 +868,7 @@ function QuestionControl({
     const opciones = (
       <div
         className={`pulso-xfsim-options${CLASE_DISPOSICION[disposicionOpciones(node)]}`}
+        style={{ "--xfsim-escala-n": items.length } as CSSProperties}
         role={multi ? "group" : "radiogroup"}
         aria-label={nombre}
       >
@@ -968,25 +970,16 @@ function QuestionControl({
 
   if (base === "range") {
     const { start, end, step } = rangeParamsForNode(node);
-    const current = typeof value === "string" && value !== "" ? value : "";
-    const sliderValue = current === "" ? start : Number(current);
     return (
-      <div className="pulso-xfsim-range">
-        <input
-          type="range"
-          className="pulso-xfsim-range-input"
-          min={start}
-          max={end}
-          step={step}
-          value={Number.isFinite(sliderValue) ? sliderValue : start}
-          disabled={disabled}
-          aria-label={nombre}
-          onChange={(event) => onAnswer(node.name, event.target.value)}
-        />
-        <output className={`pulso-xfsim-range-value${current === "" ? " is-empty" : ""}`}>
-          {current === "" ? "—" : current}
-        </output>
-      </div>
+      <RangoPrueba
+        start={start}
+        end={end}
+        step={step}
+        valor={typeof value === "string" ? value : ""}
+        nombre={nombre}
+        disabled={disabled}
+        onCambio={(v) => onAnswer(node.name, v)}
+      />
     );
   }
 
