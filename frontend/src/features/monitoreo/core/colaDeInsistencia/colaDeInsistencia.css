@@ -40,13 +40,13 @@
 /* Con rótulo (`antesDeLosFiltros`): rótulo y filtros son UNA tarjeta, la
  * primera de la pestaña (§2a-bis). Sin esto el rótulo de la pestaña flotaba
  * sobre el fondo, sin contenedor (QA final, Acreditación › Reintentos). */
+/* N45 de la auditoría: la cabecera lleva el rótulo y los filtros van en una
+ * fila propia debajo, separada por una línea, como en Bandeja y Avisos. */
 .mon-cola-barra {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--pulso-space-3);
-  min-height: 58px;
-  padding-left: var(--pulso-space-4);
+  flex-direction: column;
+  align-items: stretch;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
@@ -57,9 +57,13 @@
   flex: none;
 }
 
+.mon-cola-barra > :first-child:not(.mon-cola-filtros-marco) {
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-2);
+}
+
 .mon-cola-barra > .mon-cola-filtros-marco {
-  flex: 1 1 auto;
   min-width: 0;
+  border-top: 1px solid var(--pulso-border);
 }
 
 /* Dentro de la tarjeta común la barra no repite borde ni fondo. */
@@ -202,6 +206,24 @@
   box-shadow: var(--pulso-shadow-popover);
 }
 
+/* El menú toma el ancho de su contenido: con 240 px fijos y el rótulo sin cortes, el interruptor quedaba encima
+ * de "Ocultar las efectivas en la plataforma" (Sesión 4, lámina 66). Dentro del menú el rótulo puede partirse y
+ * el interruptor queda a la derecha. */
+.mon-cola-mas-lista {
+  width: max-content;
+  max-width: min(340px, calc(100vw - 32px));
+}
+
+.mon-cola-mas-lista > .mon-cola-interruptor {
+  justify-content: space-between;
+  white-space: normal;
+}
+
+.mon-cola-mas-lista > .mon-cola-interruptor > span[aria-hidden] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* En la barra ancha, las copias del menú no se pintan. */
 .mon-cola-mas-lista > [data-prioridad] {
   display: none;
@@ -289,6 +311,7 @@
   margin: 4px var(--pulso-space-3) var(--pulso-space-2);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* La lista desplaza con barra visible (también en macOS, donde la barra se
@@ -302,6 +325,7 @@
   margin: 0 var(--pulso-space-3) var(--pulso-space-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cola-responsables-lista {
@@ -407,6 +431,7 @@
   min-width: 0;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cola-responsable-barra {
@@ -546,7 +571,8 @@
  * Acreditación la cabecera va en versalitas y "Observación de la hoja" parte en
  * dos líneas, así que la fila de cabecera tiene alto fijo de 42 px y el relleno
  * del encaje es ese alto (con 28 px la fila elegida quedaba 14 px bajo ella al
- * cargar). Telefónico, con rótulos en caja normal, usa 28 px. */
+ * cargar). Telefónico usa el mismo alto: en caja normal el rótulo también parte
+ * en dos líneas a 1440. */
 .mon-cola-tabla-marco {
   --mon-cola-cabecera-alto: 42px;
   flex: 1 1 auto;
@@ -586,8 +612,8 @@
   z-index: 1;
   background: var(--pulso-header-row);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -599,8 +625,8 @@
 .mon-cola-tabla th:nth-child(5) { width: 112px; }
 /* «Observación de la hoja» parte línea si la columna del código crece. */
 .mon-cola-tabla thead th:nth-child(4) { white-space: normal; }
-.mon-cola-tabla th:nth-child(6) { width: 100px; }
-.mon-cola-tabla th:nth-child(7) { width: 104px; }
+.mon-cola-tabla th:nth-child(6) { width: 150px; }
+.mon-cola-tabla th:nth-child(7) { width: 84px; }
 
 .mon-cola-tabla tbody th {
   padding-left: var(--pulso-space-4);
@@ -616,7 +642,7 @@
   font: inherit;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 
@@ -709,19 +735,19 @@
   overflow-wrap: anywhere;
 }
 
-.mon-cola-fecha span,
-.mon-cola-fecha small {
-  display: block;
-  font-variant-numeric: tabular-nums;
+.mon-cola-fecha {
+  white-space: nowrap;
 }
 
-.mon-cola-fecha span {
-  white-space: nowrap;
+.mon-cola-fecha span,
+.mon-cola-fecha small {
+  font-variant-numeric: tabular-nums;
 }
 
 .mon-cola-fecha small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cola-kobo {
@@ -731,9 +757,13 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
+}
+
+.mon-cola-kobo-vacia {
+  color: var(--pulso-text-faint);
 }
 
 .mon-cola-kobo.is-efectiva {
@@ -794,6 +824,7 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   font-size: var(--pulso-type-kpi-size);
+  font-weight: var(--pulso-type-kpi-weight);
 }
 
 .mon-cola-ficha-chip {
@@ -846,7 +877,7 @@
 
 .mon-cola-dato dd {
   margin: 0;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   text-align: right;
 }
 
@@ -935,19 +966,6 @@
  * barra de filtros en dos o tres filas, el documento desplaza (dueño:
  * `.mon-workbench-content`) y la cola conserva una ventana de 15 filas. */
 @media (max-width: 1180px) {
-  /* Angosta: los filtros necesitan todo el ancho; el rótulo va arriba de
-   * ellos, en la misma tarjeta. */
-  .mon-cola-barra {
-    flex-wrap: wrap;
-    row-gap: 0;
-    padding-top: var(--pulso-space-2);
-  }
-
-  .mon-cola-barra > .mon-cola-filtros-marco {
-    flex-basis: 100%;
-    margin-left: calc(-1 * var(--pulso-space-4));
-  }
-
   .mon-cola {
     height: auto;
     min-height: 100%;
@@ -974,3 +992,31 @@
   }
 
 }
+
+/* Copiar la cola a la vista para el chat del equipo: a la derecha de la cabecera. */
+.mon-cola-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  height: 28px;
+  margin-left: auto;
+  padding: 0 var(--pulso-space-3);
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 8px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  cursor: pointer;
+}
+
+.mon-cola-copiar:hover { background: var(--pulso-surface-3); }
+
+.mon-cola-centro-cabecera .mon-cola-copia {
+  font-size: var(--pulso-type-caption-size);
+  font-style: normal;
+}
+
+.mon-cola-centro-cabecera .mon-cola-copia.is-exito { color: var(--pulso-success-fg); }
+.mon-cola-centro-cabecera .mon-cola-copia.is-error { color: var(--pulso-danger-fg); }

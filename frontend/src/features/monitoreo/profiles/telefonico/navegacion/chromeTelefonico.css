@@ -109,7 +109,7 @@
   display: block;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   /* En caja normal: en versalitas, a 10 px (el piso) «CORTE» no cabía en los
      40 px de la cápsula y se partía «Cort/e» (P1 de la pasada de formato). */
   white-space: nowrap;
@@ -175,7 +175,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   letter-spacing: -0.01em;
   line-height: 1.2;
   white-space: nowrap;
@@ -242,9 +242,9 @@ header.mon-tel-cabecera-rotulo > .mon-tel-rotulo {
 /* Rótulos en caja normal también donde el telefónico monta piezas compartidas con
  * Acreditación (cola de insistencia, hoja de salidas, regla de filtro de efectiva):
  * se acota al perfil para no tocar la otra vista. */
-.is-telefonico-profile .mon-cola-tabla-marco {
-  --mon-cola-cabecera-alto: 28px;
-}
+/* La cabecera de la cola mide 42 px también aquí: a 1440 "Observación de la
+ * hoja" parte en dos líneas (41.5 px) y con el encaje de 28 px la fila elegida
+ * quedaba 14 px bajo la cabecera al cargar Insistencia (medido 2026-12-09). */
 
 .is-telefonico-profile .mon-cola-antetitulo,
 .is-telefonico-profile .mon-cola-tabla thead th,

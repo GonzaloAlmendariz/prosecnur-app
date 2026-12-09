@@ -93,7 +93,7 @@
   flex: none;
   padding: 2px 6px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
 }
 .cmv2-umbral-campo input {

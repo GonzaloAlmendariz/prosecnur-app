@@ -40,6 +40,7 @@
 .tablero-barra-lienzo-sel > small {
   flex: 0 0 auto;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

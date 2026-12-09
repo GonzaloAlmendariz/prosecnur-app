@@ -7,7 +7,7 @@
   max-height: calc(100vh - 2 * var(--pulso-space-4));
   padding: 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   box-shadow: var(--pulso-shadow-popover);
@@ -46,7 +46,7 @@
 .mon-dlg-impacto {
   padding: var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
 }
 
@@ -78,7 +78,7 @@
 .mon-dlg-motivo textarea {
   padding: var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -90,7 +90,7 @@
 .mon-dlg-error {
   margin: 0;
   padding: var(--pulso-space-2) var(--pulso-space-3);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-danger-bg);
   color: var(--pulso-danger-fg);
   font-size: var(--pulso-type-body-size);
@@ -109,7 +109,7 @@
   height: 34px;
   padding: 0 var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;

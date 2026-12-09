@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../useMonitoreoDireccion";
-import { escalaDeIntentos, filtrarCola, responsablesPorAlerta, ROTULO_DE_CAUSA, type CasoDeCola, type ResponsableDeCola } from "./colaDeInsistenciaModel";
+import { escalaDeIntentos, filtrarCola, mensajeDeLaCola, responsablesPorAlerta, ROTULO_DE_CAUSA, type CasoDeCola, type ResponsableDeCola } from "./colaDeInsistenciaModel";
 import { useFiltrosDeCola } from "./colaDeInsistenciaStore";
 import { FichaDelCaso } from "./colaDeInsistencia/FichaDelCaso";
 import { FiltrosDeCola } from "./colaDeInsistencia/FiltrosDeCola";
@@ -10,9 +10,11 @@ import { ResponsablesDeCola } from "./colaDeInsistencia/ResponsablesDeCola";
 import { TablaDeCola, type ColumnasDeCola } from "./colaDeInsistencia/TablaDeCola";
 import "./colaDeInsistencia/colaDeInsistencia.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { copiarTexto } from "../../../lib/portapapeles";
+import { Clipboard } from "../../../vendor/lucide-react";
 
 /** La ficha del caso es un panel direccionable: `panel=caso&foco=<código>`. */
-export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Ficha del caso", clase: "inspector" };
+export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Ficha del caso", clase: "inspector", requiereElemento: true };
 
 function unicos(valores: readonly string[]) {
   return [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
@@ -65,6 +67,15 @@ export function ColaDeInsistencia({
   const elegido = (panel.abierto && foco ? casos.find((caso) => caso.codigo === foco) : null) ?? null;
   const enFicha = elegido ?? visibles[0] ?? null;
   const titulo = filtros.responsable ? `Cola de ${filtros.responsable}` : "Cola";
+  const [copia, setCopia] = useState<{ de: string; tono: "exito" | "error"; texto: string } | null>(null);
+  const copiarCola = async () => {
+    try {
+      await copiarTexto(mensajeDeLaCola(titulo, visibles, corte));
+      setCopia({ de: titulo, tono: "exito", texto: "Copiada" });
+    } catch {
+      setCopia({ de: titulo, tono: "error", texto: "No se pudo copiar" });
+    }
+  };
   const filtrosDeCola = (
     <FiltrosDeCola
       causas={causasDeLaCola}
@@ -93,6 +104,13 @@ export function ColaDeInsistencia({
           <header className="mon-cola-centro-cabecera">
             <b>{titulo}</b>
             <span>{escalaDeIntentos(visibles)}</span>
+            {/* La app no reparte casos: la cola filtrada por responsable se copia para mandársela. */}
+            {visibles.length ? (
+              <button type="button" className="mon-cola-copiar" onClick={() => { void copiarCola(); }} title="Un caso por línea, con sus intentos, el último resultado y su fecha">
+                <Clipboard size={14} aria-hidden="true" /> Copiar la cola
+              </button>
+            ) : null}
+            {copia && copia.de === titulo ? <em className={`mon-cola-copia is-${copia.tono}`} role="status">{copia.texto}</em> : null}
           </header>
           <TablaDeCola
             casos={visibles}

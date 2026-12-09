@@ -4,7 +4,7 @@ import { fmt, nombreDeDistrito } from "../rotulos";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { LIMA_DISTRICT_FEATURES } from "../TerritorialRouteCoverageAtlas";
 import { construirMapaDeZonas } from "./mapaDeZonasModelo";
-import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import { PesasReferenciales } from "../../../core/PesasReferenciales";
 import { tonoDeCalor } from "./tonoDeCalor";
 import {
@@ -134,6 +134,7 @@ function Matriz({ modelo }: { modelo: Modelo }) {
           </tr>
           <tr>{columnas.map(({ s, r }) => <th key={`${s}-${r}`} scope="col">{rotuloRango(r)}</th>)}</tr>
         </thead>
+        <ReservaDeSiluetas distritos={modelo.zonas.map((z) => z.nombre)}>
         <tbody>
           {modelo.zonas.map((zona) => {
             const falta = faltaDeZona(zona);
@@ -192,6 +193,7 @@ function Matriz({ modelo }: { modelo: Modelo }) {
             );
           })}
         </tbody>
+        </ReservaDeSiluetas>
         <tfoot>
           <tr>
             <th scope="row">

@@ -65,7 +65,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-md, 0 8px 24px rgb(0 0 0 / 0.08));
   max-width: 640px;
@@ -80,7 +80,7 @@
   gap: 10px;
   padding: 7px 10px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -118,7 +118,7 @@
 .cmv2-efexp-radio {
   margin-top: 14px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 4%, var(--pulso-surface));
   padding: 16px 18px 18px;
 }
@@ -221,7 +221,7 @@
   margin: 12px 0 0;
   padding: 9px 12px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.55;
   color: var(--pulso-text-soft);
