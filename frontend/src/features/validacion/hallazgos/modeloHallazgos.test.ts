@@ -170,7 +170,7 @@ describe("la cabecera", () => {
     expect(c.estado).toEqual({ tono: "parcial", texto: "Por decidir" });
     expect(c.cifras.map((x) => [x.valor, x.base ?? null, x.rotulo])).toEqual([
       ["2", "2", "hallazgos por decidir"],
-      ["3", "72", "casos con algún hallazgo"],
+      ["3", "72", "casos con hallazgo"],
       ["20", null, "reglas aplicadas"],
     ]);
     // H9: a 1024 (densidad compacta) "reglas aplicadas" se escondía tras "...".

@@ -31,7 +31,7 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 |---|---|---|---|
 | R1 | Gráficos no usa la cabecera de pestaña del resto del módulo | `graficos/` | Pendiente |
 | R2 | Gráficos: tres franjas antes del contenido | `graficos/laminas/BarraLaminas.tsx` | Pendiente (va con R1) |
-| R3 | Hallazgos a 1024: la tercera cifra queda bajo el segmentado | `validacion/hallazgos/` | Pendiente |
+| R3 | Hallazgos a 1024: la tercera cifra queda bajo el segmentado | `validacion/hallazgos/modeloHallazgos.ts`, `pestanas/cabeceraDeValidacion.ts` | Hecho: "casos con hallazgo" cabe entero a 1024 (captura de Hallazgos a 1024 revisada). El umbral de densidad del kit (`densidadPorAncho`, holgura de 220 px para el control) queda avisado al hilo de identidad |
 | R4 a R16, R21 | Pulido P2 y P3 | ver el informe | Pendiente |
 | R17 | Cuatro vacíos distintos para "falta cargar" | `procesamiento/ProcessingPrereqGate.tsx` (`VacioSinInsumos`), Validación, Codificación, Analítica y Gráficos | Hecho: un solo vacío del kit centrado en el panel, con la causa y "Ir a Carga" (en Gráficos con base cargada sin preparar, "Ir a Analítica") |
 | R18 | Gráficos vacío: Exportar sin rótulo y barra con "0 láminas" | `graficos/GraficosPage.tsx` | Hecho: sin datos preparados la barra del informe no se monta |

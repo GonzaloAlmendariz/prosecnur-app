@@ -369,9 +369,10 @@ export function cabeceraDeHallazgos(opciones: {
               clave: "casos-con-hallazgo",
               valor: formatoConteo(cifras.n_encuestados_con_hallazgos),
               base: formatoConteo(cifras.n_casos_evaluados),
-              rotulo: "casos con algún hallazgo",
+              rotulo: "casos con hallazgo",
               titulo: "Casos de la tabla principal con al menos un hallazgo, sobre los casos de la última auditoría.",
-              // Las tres cifras caben a 1024: el menú escondía "reglas aplicadas" tras "..." (H9).
+              // Las tres cifras caben a 1024: el menú escondía "reglas aplicadas" tras "..." (H9). El rótulo es corto
+              // porque a 1024 "casos con algún hallazgo" quedaba cortado bajo el segmentado (auditoría R3).
               rango: 1,
             }]
           : [];
