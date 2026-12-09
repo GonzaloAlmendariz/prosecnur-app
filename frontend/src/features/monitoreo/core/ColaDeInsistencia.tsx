@@ -14,7 +14,7 @@ import { copiarTexto } from "../../../lib/portapapeles";
 import { Clipboard } from "../../../vendor/lucide-react";
 
 /** La ficha del caso es un panel direccionable: `panel=caso&foco=<código>`. */
-export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Ficha del caso", clase: "inspector" };
+export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Ficha del caso", clase: "inspector", requiereElemento: true };
 
 function unicos(valores: readonly string[]) {
   return [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));

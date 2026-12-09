@@ -55,13 +55,10 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border-right: 1px solid color-mix(in srgb, var(--module-accent) 26%, var(--pulso-border));
-  /* El tinte se nota: el panel se abre igual desde los cuatro modos y el color
-     es lo que dice de cuál se está hablando. Al 9% no lo decía —medido en
-     pantalla, indistinguible del gris de fondo—. */
-  background:
-    linear-gradient(168deg, color-mix(in srgb, var(--module-accent) 13%, transparent), transparent 74%),
-    color-mix(in srgb, var(--module-accent) 4%, var(--pulso-bg));
+  border-right: 1px solid var(--pulso-border);
+  /* B15: la columna de pasos va en el gris de las columnas laterales de la app; el tono del módulo queda en el
+     distintivo de la cabecera y en el paso en curso, no en un fondo rosado entero. */
+  background: var(--pulso-surface-2);
   padding: 18px 20px;
   overflow-y: auto;
 }

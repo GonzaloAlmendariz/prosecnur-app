@@ -8,7 +8,7 @@ import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
  * como `panel=variable&foco=<variable>`. Sin elección, `variableDeCuotas` aplica su regla de siempre. Avance ›
  * Cuotas, Ritmo y la barra leen este mismo hook, así que cambian juntos.
  */
-export const PANEL_VARIABLE: PanelDeclarado = { id: "variable", label: "Variable de cuota", clase: "popover" };
+export const PANEL_VARIABLE: PanelDeclarado = { id: "variable", label: "Variable de cuota", clase: "popover", requiereElemento: true };
 
 export function useVariableDeCuotasElegida(): { elegida: string | null; elegir: (variable: string | null) => void } {
   const panel = usePanelDireccionable(PANEL_VARIABLE);
