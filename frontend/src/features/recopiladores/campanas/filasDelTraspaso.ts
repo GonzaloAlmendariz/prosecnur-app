@@ -196,7 +196,7 @@ export type LecturaDeRespuestas = readonly CampanaSeguimiento[] | null | "error"
 
 export type DatosDelTraspasoCorreo = { campanas: readonly EnviosDeCampana[]; seguimiento: LecturaDeRespuestas };
 
-const DONDE_CORREO = "Avance › Correo";
+const DONDE_CORREO = "Control › Correo";
 
 function filaDeContactos(seguimiento: LecturaDeRespuestas): FilaDelTraspaso {
   const base = { id: "contactos", que: "Contactos", como: "lee" as const, donde: DONDE_CORREO };
@@ -250,8 +250,8 @@ export function filasDelTraspasoCorreo(datos: DatosDelTraspasoCorreo): FilaDelTr
 // ---- Lo que Monitoreo conecta por su cuenta y a dónde lleva "Abrir Monitoreo" -----------------------------------
 
 export const PROPIO_TELEFONICO = "Las respuestas de la plataforma, en Insumos › Fuentes.";
-export const PROPIO_CORREO = "Los reportes de Mailchimp (rebotes, bajas y quejas), en Avance › Correo.";
+export const PROPIO_CORREO = "Los reportes de Mailchimp (rebotes, bajas y quejas), en Control › Correo.";
 export const PROPIO_TERRITORIAL = "El padrón de encuestadores, en Insumos › Padrón, y las respuestas de la plataforma, en Insumos › Conexiones.";
 
-export const A_MONITOREO_CORREO = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "avance", pestana: "correo" });
+export const A_MONITOREO_CORREO = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "control", pestana: "correo" });
 export const A_MONITOREO_TERRITORIAL = serializarDireccion({ modulo: "monitoreo", modo: "territorial", seccion: "insumos", pestana: "conexiones" });

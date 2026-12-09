@@ -25,6 +25,7 @@ export function TraspasoTelefonico({ config }: { config: ConfigTelefonica }) {
   const lectura: LecturaDeSupervision = sup.datos ?? (sup.cargando ? null : "error");
   return (
     <TraspasoAMonitoreo
+      modo="telefonico"
       filas={filasDelTraspasoTelefonico(config, lectura)}
       propio={PROPIO_TELEFONICO}
       accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_FUENTES_TELEFONICO)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
