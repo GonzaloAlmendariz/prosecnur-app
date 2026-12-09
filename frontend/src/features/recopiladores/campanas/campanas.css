@@ -884,9 +884,6 @@
 
 /* Checklist F18: debajo de los tipos, el camino a Hojas de ruta cuando el territorial espera el envío. */
 .rec-nueva-ir-hojas { margin: var(--pulso-space-2) 0 0; font-size: var(--pulso-type-body-size); }
-/* Un enlace a otro módulo, no un error: sin subrayado hasta pasar el cursor. */
-.rec-nueva-ir-hojas a { font-weight: 600; color: var(--pulso-module-routes); text-decoration: none; }
-.rec-nueva-ir-hojas a:hover { text-decoration: underline; }
 
 /* Revamp v5: el registro por público y ronda (acreditación). */
 .rec-campanas-publico {
