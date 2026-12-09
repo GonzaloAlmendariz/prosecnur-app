@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { MuestraDeCampo, TablaDeConexiones } from "./FuenteDeConexion";
 import type { FuenteDelTablero } from "./conexionesTablero";
@@ -44,7 +45,7 @@ describe("Conexiones declara sus cifras", () => {
 
   it("la muestra de campo declara las suyas", () => {
     const html = renderToStaticMarkup(
-      <MuestraDeCampo cifras={FUENTE.cifras} muestraEnviada={null} onAbrirHojas={() => {}} onReenviar={() => {}} />,
+      <MemoryRouter><MuestraDeCampo cifras={FUENTE.cifras} muestraEnviada={null} onAbrirHojas={() => {}} onReenviar={() => {}} /></MemoryRouter>,
     );
     expect(gruposDe(html)).toEqual(["territorial-conexiones-cifras-muestra"]);
   });

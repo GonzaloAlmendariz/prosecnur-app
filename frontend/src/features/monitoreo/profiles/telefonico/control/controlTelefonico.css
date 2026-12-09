@@ -242,7 +242,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-brand-navy);
+  background: var(--mon-dato);
 }
 
 .mon-barrido-pct span {
@@ -603,7 +603,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-brand-navy);
+  background: var(--mon-dato);
 }
 
 /* Doce columnas con "Menos de 5 min": hasta 1600 la barra de llamados cede
@@ -1157,7 +1157,7 @@
 /* Lo que se revisa son las cortas: el tramo «< 5 min» en ámbar. Una larga no
  * es un problema y va con el color de las demás. */
 .mon-respuestas-histograma .is-corta i {
-  background: var(--pulso-warn-fg);
+  background: var(--mon-estado-reintentable);
 }
 
 .mon-respuestas-reglas ul {
@@ -1333,7 +1333,7 @@
 }
 
 .mon-respuestas-barra i b.is-corta {
-  background: var(--pulso-warn-fg);
+  background: var(--mon-estado-reintentable);
 }
 
 .mon-respuestas-barra span {
