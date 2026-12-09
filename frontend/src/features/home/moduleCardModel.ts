@@ -795,7 +795,9 @@ export function buildModuleCardView(
       };
       const publicado = t.enlaces > 0;
       const conCambios = publicado && t.revision > t.revision_publicada;
-      const current = publicado ? 3 : t.bloques > 0 ? 2 : t.revision > 0 ? 1 : 0;
+      // Con cambios sin publicar, Publicación vuelve a quedar pendiente: el enlace
+      // muestra una revisión anterior a la que se está editando.
+      const current = publicado && !conCambios ? 3 : t.bloques > 0 ? 2 : t.revision > 0 ? 1 : 0;
       const state: ModuleStatusState =
         nodeState === "warning"
           ? "warning"
@@ -824,7 +826,9 @@ export function buildModuleCardView(
           label: "etapas",
           steps: progressSteps(["Datos", "Diseño", "Publicación"], current),
         },
-        sub: publicado
+        sub: conCambios
+          ? `Cambios sin publicar desde el ${formatCutDate(t.publicado_en)}`
+          : publicado
           ? `Publicado el ${formatCutDate(t.publicado_en)}`
           : t.bloques > 0
             ? "Falta publicar el tablero"
