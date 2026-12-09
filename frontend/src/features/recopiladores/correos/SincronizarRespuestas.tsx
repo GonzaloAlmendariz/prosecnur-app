@@ -24,6 +24,7 @@ import {
 } from "../../../api/mailchimpSync";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { useAbrirConfiguracion } from "../../home/useAbrirConfiguracion";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "./MailchimpAvance";
 import { mensajeDeError } from "./mailchimpPorApiModel";
@@ -43,6 +44,7 @@ type Props = {
 
 export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActualizado }: Props) {
   const ids = useId();
+  const abrirConfiguracion = useAbrirConfiguracion();
   const recordada = leerEleccion(campana);
   const [propias, setPropias] = useState<OpcionesDeSincronizacion | null>(null);
   const [cargando, setCargando] = useState(!incrustado);
@@ -144,7 +146,10 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
       ) : null}
 
       {!cargando && !kobo && sm && !sm.connected ? (
-        <p className="rec-mail-problema-linea" role="status">Falta la conexión con SurveyMonkey: agrégala en Configuración › Conexiones.</p>
+        <p className="rec-mail-problema-linea" role="status">
+          Falta la conexión con SurveyMonkey: sin ella no se sabe quién respondió.{" "}
+          <PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>Conectar SurveyMonkey</PulsoButton>
+        </p>
       ) : null}
 
       {!incrustado && !cargando && mc && !mcListo ? (
