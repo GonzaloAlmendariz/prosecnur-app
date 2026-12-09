@@ -30,7 +30,7 @@ import { CatalogoTerritorial, type PestanaDeCatalogo } from "./CatalogoTerritori
 import { EntregaTerritorial } from "./EntregaTerritorial";
 import { CodigosDeLaCampana } from "./TablaDeCodigos";
 import { CredencialesYCarta } from "./CredencialesYCarta";
-import { EsperaDeImpresos } from "./VistaImpresa";
+import { EsperaDeImpresos, olvidarSiCambiaElEnvio } from "./VistaImpresa";
 import { HojaDeConteoPorZona } from "./HojaDeConteoPorZona";
 import { MaterialDeUnaUmp } from "./MaterialDeUnaUmp";
 import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
@@ -133,6 +133,8 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
     }));
   }, [asignacion]);
   const enviadaEl = fechaDelEnvio(unidades?.enviado_at);
+  // Antes de que las vistas impresas pidan sus caras: tras un reenvío, las guardadas son de otra muestra.
+  if (unidades) olvidarSiCambiaElEnvio(unidades.enviado_at);
   // La asignación sólo se pasa ya leída: mientras se lee o si falla, las maquetas dejan encuestador y supervisores en blanco.
   const asignacionLeida = lecturaAsignacion === "lista" ? asignacion : null;
 
