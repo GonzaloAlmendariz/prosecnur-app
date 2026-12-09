@@ -71,6 +71,7 @@ import {
   type GatePhase,
   type WarmupDisplayStep,
 } from "./lobby/interpretarWarmup";
+import { causaDelError } from "../components/errorPresentation";
 import { ErrorDeApertura } from "./ErrorDeApertura";
 
 // Sólo desarrollo: `?qaLobby=<escenario>` simula `prosecnurApi.projects` para mirar el lobby sin Electron.
@@ -513,7 +514,8 @@ export default function BootGate({ loadSuite }: BootGateProps) {
         })
         .catch((err) => {
           if (mountedRef.current) {
-            setWarmupMessage(err instanceof Error ? err.message : String(err));
+            // Es el título de la pantalla de apertura: la causa en llano, sin el código.
+            setWarmupMessage(causaDelError(err instanceof Error ? err.message : String(err)));
           }
           return null;
         });

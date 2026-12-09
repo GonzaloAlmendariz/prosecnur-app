@@ -36,7 +36,31 @@ export type ProjectStatus = {
     guardado_bloqueado_motivo?: string | null;
     min_app_version?: string | null;
   };
+  /** Archivos que el proyecto declara y no están en disco (un `.pulso` incompleto). Ausente en backends viejos. */
+  archivos_faltantes?: unknown;
 };
+
+/** Los archivos que le faltan al proyecto abierto; vacío si no falta ninguno o el backend no lo dice. */
+export function archivosFaltantes(status: ProjectStatus): string[] {
+  const v = status.archivos_faltantes;
+  if (!Array.isArray(v)) return [];
+  return v.filter((x): x is string => typeof x === "string" && x.trim() !== "" && x !== "NA");
+}
+
+/** Rótulo del chip y detalle del aviso de archivos faltantes, con concordancia de número. */
+export function textoArchivosFaltantes(nombres: string[]): { chip: string; detalle: string } {
+  const n = nombres.length;
+  const lista = n <= 1 ? (nombres[0] ?? "") : `${nombres.slice(0, -1).join(", ")} y ${nombres[n - 1]}`;
+  return n === 1
+    ? {
+        chip: "falta 1 archivo",
+        detalle: `El proyecto no trae ${lista}. Las etapas que lo usan no van a funcionar hasta que lo vuelvas a subir.`,
+      }
+    : {
+        chip: `faltan ${n} archivos`,
+        detalle: `El proyecto no trae ${lista}. Las etapas que los usan no van a funcionar hasta que los vuelvas a subir.`,
+      };
+}
 
 /** El nombre que el chip enseña: el declarado o, sin declarar (o con un backend viejo), el del archivo. */
 export function nombreVisibleDelProyecto(status: ProjectStatus): string | null {

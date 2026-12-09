@@ -30,8 +30,7 @@
   # El libro se lee entero, con el lector de la carga: así las columnas son
   # exactamente las que tendrá la base (también las de encabezado vacío).
   if (ext %in% c("xlsx", "xls")) return(names(.read_data_any_path(meta$path, ext)))
-  names(utils::read.csv(meta$path, nrows = 1L, check.names = FALSE, colClasses = "character",
-                        fileEncoding = "UTF-8"))
+  names(.csv_leer_crudo(meta$path, nrows = 1L, check.names = FALSE))
 }
 
 #' Valida las parejas aceptadas y devuelve los nombres nuevos por posición.
@@ -90,8 +89,7 @@
   original <- .read_data_any_path(meta$path, ext)
   destino <- tempfile("emparejada_", fileext = if (ext == "csv") ".csv" else ".xlsx")
   if (ext == "csv") {
-    crudo <- utils::read.csv(meta$path, colClasses = "character", check.names = FALSE,
-                             na.strings = character(0), fileEncoding = "UTF-8")
+    crudo <- .csv_leer_crudo(meta$path, check.names = FALSE, na.strings = character(0))
     names(crudo) <- nuevos
     utils::write.csv(crudo, destino, row.names = FALSE, fileEncoding = "UTF-8")
     ext_out <- "csv"

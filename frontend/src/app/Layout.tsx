@@ -30,6 +30,7 @@ import { CasosQueCuentanEnBanda, EstadoDelEstudioEnBanda } from "../features/pro
 import { useMarcasDeBaseActiva } from "../features/procesamiento/banda/useMarcasDeBaseActiva";
 import { seccionDeRuta } from "../features/procesamiento/estado/queSigueModel";
 import { GuardaDelMotor } from "../features/procesamiento/sinMotor/SinMotor";
+import { AvisoSinMotor } from "../features/motor/AvisoSinMotor";
 import { MultibaseReportMenu } from "../features/graficos/MultibaseReportMenu";
 import { processingBaseScopePresentation } from "../features/procesamiento/baseScopeModel";
 import {
@@ -675,6 +676,9 @@ export default function Layout() {
         data-route-policy={policy}
       >
         <div className="pulso-main-inner">
+          {/* Procesamiento cambia su sección por su propia vista; el resto de los módulos
+              recibe una banda encima que no desmonta la vista (cambios en pantalla). */}
+          {!isProcessing && <AvisoSinMotor />}
           <div
             key={routeMotionKey}
             className="pulso-route-surface"
