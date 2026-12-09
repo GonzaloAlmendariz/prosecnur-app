@@ -797,6 +797,15 @@ button.cmv2-uni-flujo-etapa:focus-visible {
   letter-spacing: 0;
 }
 
+/* Valor de texto (Columnas, Declarado): mismo cuerpo que el rótulo apagado pero en color de texto. Con la
+   letra de cifra, "Código de usuario, Región" y "2026-11-17 09:45" pesaban más que el N de al lado. */
+.cmv2-uni-cifra[data-texto="true"] .cmv2-uni-cifra-valor {
+  padding-block: 4px;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: 0;
+}
+
 .cmv2-uni-cifra[data-sin-cifra="true"][data-hero="true"] {
   border-color: var(--cmv2-border);
   background: var(--cmv2-surface);

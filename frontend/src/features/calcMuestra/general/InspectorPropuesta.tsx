@@ -126,7 +126,7 @@ export function InspectorPropuesta({ estado, filas, activa, onActiva, onCambio }
               </div>
               <span className="cmg-insp-detalle">
                 {f.respuestaEsperada != null ? `Esperada ${fmtPorcentaje(f.respuestaEsperada)}` : "Sin respuesta esperada"}
-                {l.margen != null ? `, margen ± ${fmtPorcentaje(l.margen)}` : ""}
+                {l.margen != null ? `, margen ± ${(l.margen * 100).toFixed(1)} pp` : ""}
               </span>
             </li>
           ))}

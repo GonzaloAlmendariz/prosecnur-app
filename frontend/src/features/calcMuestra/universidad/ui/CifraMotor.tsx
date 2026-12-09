@@ -15,6 +15,7 @@ export function CifraMotor({
   hero,
   tono,
   monospace,
+  texto,
 }: {
   label: string;
   value: string;
@@ -24,6 +25,8 @@ export function CifraMotor({
   hero?: boolean;
   tono?: "ok" | "alerta";
   monospace?: boolean;
+  /** Valor de texto (columnas, una fecha): en la letra del cuerpo, no a 21 px junto a las cifras. */
+  texto?: boolean;
 }) {
   const cambiando = useValorSwap(value);
   // Sin cifra todavía («pendiente», «—»): no se pinta con la letra de la cifra.
@@ -38,6 +41,7 @@ export function CifraMotor({
       data-hero={hero || undefined}
       data-tono={tono}
       data-monospace={monospace || undefined}
+      data-texto={texto || undefined}
     >
       <span className="cmv2-uni-cifra-label">{label}</span>
       <span className="cmv2-uni-cifra-valor cmv2-uni-swap" data-cambiando={cambiando || undefined}>
