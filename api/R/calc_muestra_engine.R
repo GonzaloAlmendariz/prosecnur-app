@@ -2267,9 +2267,9 @@ calc_muestra_calcular_componente <- function(comp) {
     N_total <- as.integer(N_total + N_terr)
   }
 
-  precision_total <- calc_e_desde_n_muestra(
-    n = n_total, N = N_total, p = par$p, z = par$z, deff = par$deff
-  )
+  # Cada territorio se dimensiona con su propio margen: la muestra no es autoponderada y el
+  # margen del total es el estratificado (Cochran 5.6), no el de un MAS sobre ΣN.
+  precision_total <- .cm_margen_total_estratificado(distribucion_territorios)
 
   list(
     n_teorico                = as.integer(n_total),
