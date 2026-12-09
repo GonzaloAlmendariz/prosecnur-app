@@ -66,3 +66,15 @@
   --pulso-type-body-size: 12px;
   --pulso-type-kpi-size: 17px;
 }
+
+/* Énfasis y texto secundario sin clase (T25 de la auditoría estética, 9 dic 2026). El navegador da a b, strong y
+   th el 700 y a small el peso de su contenedor; medido, eran el 65 % del 13/700 y buena parte del 11.5/400 fuera
+   de rol. El énfasis dentro del cuerpo va en 600 y el texto chico en el peso de la nota. `:where` deja la
+   especificidad en cero: cualquier clase que declare su peso sigue ganando. */
+:where(b, strong, th) {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+:where(small) {
+  font-weight: var(--pulso-type-caption-weight);
+}
