@@ -23,7 +23,7 @@ function BotonVerPreguntas({ surveyId, titulo, onClick }: Omit<VerPreguntasProps
       className="pulso-carga-ver-preguntas"
       data-emparejamiento-abrir={surveyId}
       aria-haspopup="dialog"
-      aria-label={`Ver cómo se emparejaron las preguntas de ${titulo}`}
+      aria-label={`Ver el emparejado de preguntas de ${titulo}`}
       onClick={onClick}
     >
       <ListChecks size={12} aria-hidden="true" />

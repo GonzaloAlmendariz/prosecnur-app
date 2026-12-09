@@ -14,7 +14,7 @@
 .hr-dim-campo--codigo { flex: 0 1 150px; }
 .hr-dim-campo--corto { flex: 0 0 96px; }
 .hr-dim-campo .pulso-input { width: 100%; min-width: 0; }
-.hr-dim-tipo { align-self: center; margin-top: 18px; padding: 3px 9px; border-radius: 7px; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font-size: var(--pulso-type-caption-size); font-weight: 600; white-space: nowrap; }
+.hr-dim-tipo { align-self: center; margin-top: 18px; padding: 3px 9px; border-radius: var(--pulso-control-radius); background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font-size: var(--pulso-type-caption-size); font-weight: 600; white-space: nowrap; }
 .hr-dim-cab > .pulso-button--icon, .hr-dim-cab > button:last-child { align-self: flex-end; }
 
 /* Niveles: una fila por nivel con sus columnas según el tipo (nombre, código, edades, parte, quitar). */
@@ -57,7 +57,7 @@
 
 /* Sedes y ámbitos: la sede es una tarjeta interior; el ámbito, una franja suave dentro de ella. */
 .hr-dim-sede { display: flex; flex-direction: column; gap: 10px; padding: 11px 12px; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface); }
-.hr-dim-ambito { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 9px; background: var(--pulso-surface-2); }
+.hr-dim-ambito { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: var(--pulso-radius); background: var(--pulso-surface-2); }
 .hr-dim-distritos { display: grid; grid-template-columns: minmax(140px, 1fr) 96px; gap: 6px 10px; align-items: center; }
 .hr-dim-distrito, .hr-dim-centro { display: contents; }
 .hr-dim-distrito > span, .hr-dim-centro > span { min-width: 0; display: flex; align-items: center; }

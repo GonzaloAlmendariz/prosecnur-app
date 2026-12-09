@@ -26,7 +26,7 @@
 .mon-profile-page.is-aulas-flow .aulas-estado-pista {
   display: flex;
   height: 30px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   overflow: hidden;
   background: color-mix(in srgb, var(--pulso-bg) 60%, var(--pulso-surface));
 }

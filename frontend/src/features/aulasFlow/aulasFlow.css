@@ -11,7 +11,7 @@
   margin: 10px 0 0;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--aulas-flow-accent) 20%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--aulas-flow-accent-soft) 56%, transparent), transparent 58%),
     color-mix(in srgb, var(--pulso-surface) 92%, transparent);
@@ -56,7 +56,7 @@
 .aulas-flow-metrics small {
   color: var(--aulas-flow-accent);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.07em;
   line-height: 1.05;
   text-transform: uppercase;
@@ -65,7 +65,7 @@
 .aulas-flow-copy strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.12;
   overflow-wrap: normal;
   word-break: keep-all;
@@ -102,7 +102,7 @@
   min-height: 48px;
   padding: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-surface) 86%, #fff);
   color: var(--pulso-text-soft);
 }
@@ -140,8 +140,8 @@
 
 .aulas-flow-steps li strong {
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .aulas-flow-steps li small {
@@ -198,7 +198,7 @@
   min-width: 92px;
   padding: 6px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.76);
 }
 
@@ -239,11 +239,11 @@
   min-height: 30px;
   padding: 6px 10px;
   border: 1px solid var(--aulas-flow-accent-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--aulas-flow-accent);
   color: #fff;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-black);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -288,7 +288,7 @@
   gap: 6px;
   padding: 6px 8px;
   border: 1px solid color-mix(in srgb, var(--aulas-flow-accent-border) 54%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.74);
   color: var(--aulas-flow-accent);
 }

@@ -30,7 +30,7 @@
   inline-size: 100%;
   block-size: 12px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3, color-mix(in srgb, var(--pulso-surface-2) 82%, var(--pulso-border)));
 }
 
@@ -176,7 +176,7 @@
   flex: none;
   inline-size: 30px;
   block-size: 30px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .pulso-skeleton-vista-principal {

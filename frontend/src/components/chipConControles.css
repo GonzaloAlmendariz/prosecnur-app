@@ -61,6 +61,18 @@
   inset: min(0px, calc((var(--pulso-chip-control-diametro) - 24px) / 2));
 }
 
+/* El círculo mide 22 px; el clic se recibe en 24 (A16). */
+:where(.pulso-chip-control) {
+  position: relative;
+}
+
+.pulso-chip-control::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc(50% - 12px));
+  border-radius: inherit;
+}
+
 .pulso-chip-control:hover:not(:disabled) {
   border-color: var(--module-accent-border, var(--pulso-primary-border));
   background: var(--module-accent-soft, var(--pulso-primary-soft));

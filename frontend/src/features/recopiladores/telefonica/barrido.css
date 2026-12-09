@@ -157,6 +157,7 @@
 }
 .rec-tel-base-conteo {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
   overflow-wrap: anywhere;
 }
