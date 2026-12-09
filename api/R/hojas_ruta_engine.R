@@ -924,28 +924,40 @@ hojas_ruta_inei_age_simple <- function(required = FALSE) {
   fields <- unique(unlist(lapply(rows, names), use.names = FALSE))
   fields <- fields[nzchar(fields)]
   if (!length(fields)) return(data.frame())
-  out <- do.call(rbind, lapply(rows, function(row) {
-    row <- row %||% list()
-    values <- lapply(fields, function(field) {
-      value <- row[[field]]
-      if (is.null(value) || !length(value)) return(NA)
-      if (is.data.frame(value) || (is.list(value) && !is.atomic(value))) {
-        return(as.character(jsonlite::toJSON(
-          value,
-          dataframe = "rows",
-          auto_unbox = TRUE,
-          null = "null",
-          na = "null"
-        )))
-      }
-      if (length(value) > 1L) {
-        keep <- !is.na(value)
-        return(paste(as.character(value[keep]), collapse = ", "))
-      }
-      scalar <- value[[1]]
-      if (is.null(scalar) || !length(scalar) || is.na(scalar)) return(NA)
-      scalar
-    })
+  celda <- function(value) {
+    if (is.null(value) || !length(value)) return(NA)
+    if (is.data.frame(value) || (is.list(value) && !is.atomic(value))) {
+      return(as.character(jsonlite::toJSON(
+        value,
+        dataframe = "rows",
+        auto_unbox = TRUE,
+        null = "null",
+        na = "null"
+      )))
+    }
+    if (length(value) > 1L) {
+      keep <- !is.na(value)
+      return(paste(as.character(value[keep]), collapse = ", "))
+    }
+    scalar <- value[[1]]
+    if (is.null(scalar) || !length(scalar) || is.na(scalar)) return(NA)
+    scalar
+  }
+  # Columna por columna: armar un data.frame de una fila por fila y pegarlos con rbind tardaba segundos con las
+  # filas de una muestra territorial (medido 09-12: 6.5 s de cada lectura del estado de Monitoreo en demo_lima).
+  # `unlist` sube el tipo igual que rbind (lógico, entero, doble, texto). Una celda con clase (fecha, factor) no
+  # pasa por ahí: esas filas siguen por el camino de siempre.
+  columnas <- lapply(fields, function(field) lapply(rows, function(row) celda((row %||% list())[[field]])))
+  con_clase <- any(vapply(columnas, function(col) any(vapply(col, function(v) !is.null(attr(v, "class")), logical(1))), logical(1)))
+  if (!con_clase) {
+    out <- lapply(columnas, function(col) unlist(col, use.names = FALSE))
+    names(out) <- fields
+    out <- as.data.frame(out, stringsAsFactors = FALSE, check.names = FALSE)
+    rownames(out) <- NULL
+    return(out)
+  }
+  out <- do.call(rbind, lapply(seq_along(rows), function(i) {
+    values <- lapply(columnas, function(col) col[[i]])
     names(values) <- fields
     as.data.frame(values, stringsAsFactors = FALSE, check.names = FALSE)
   }))
