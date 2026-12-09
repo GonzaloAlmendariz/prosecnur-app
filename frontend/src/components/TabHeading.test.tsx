@@ -195,6 +195,9 @@ describe("TabHeading — lógica pura", () => {
   test("densidadPorAncho deja sitio al control", () => {
     expect(densidadPorAncho(1200, false)).toBe("normal");
     expect(densidadPorAncho(1000, true)).toBe("compact");
+    // Un control ancho (segmentado y botón, ~320 px) pide más sitio que los 220 px de base.
+    expect(densidadPorAncho(1200, true, 200)).toBe("normal");
+    expect(densidadPorAncho(1200, true, 320)).toBe("compact");
     expect(densidadPorAncho(700, false)).toBe("compact");
     expect(densidadPorAncho(600, false)).toBe("tight");
   });

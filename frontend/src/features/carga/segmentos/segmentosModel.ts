@@ -29,6 +29,17 @@ import { aFilasEditor } from "../equivalenciasEditorModel";
 import { etiquetaTolerante, etiquetasAmbiguas, indicePorEtiqueta } from "../etiquetaTolerante";
 import { PANEL_SEGMENTOS } from "../panelesCarga";
 import { nombreDesdeEtiqueta, type CategoriaBorrador } from "../variablesBase/variablesBaseModel";
+import {
+  adicionalesDesde,
+  adicionalesParaGuardar,
+  agregarAdicional,
+  conPregunta,
+  conTodosLosMapas,
+  erroresDeAdicionales,
+  origenDeAdicional,
+  preguntasEnLlano,
+  quitarAdicional,
+} from "./segmentosAdicionalesModel";
 
 // ---------------------------------------------------------------------------
 // Direcciones y readiness
@@ -99,9 +110,32 @@ export function estadoCelda(entrada: SegmentoEnBase | undefined): EstadoCelda {
     return { tono: "aviso", texto: "Falta el origen", detalle: `${entrada.origen} ya no está en la base` };
   }
   if (entrada.estado === "incompleto") {
-    return { tono: "aviso", texto: textoFaltanCasos(entrada.n_sin_mapa), detalle: `desde ${entrada.origen}` };
+    return { tono: "aviso", texto: textoFaltanCasos(entrada.n_sin_mapa), detalle: `desde ${preguntasEnLlano(entrada)}` };
   }
-  return { tono: "ok", texto: "Definido", detalle: `desde ${entrada.origen}` };
+  return { tono: "ok", texto: "Definido", detalle: `desde ${preguntasEnLlano(entrada)}` };
+}
+
+/**
+ * Textos del panel que dependen de cuántas bases tiene el estudio y de si hay
+ * matriz de equivalencias. Con una base el segmento sólo crea su variable en
+ * ella (enmienda 2026-12-08 al ADR 0107): no se habla de bases ni de matriz.
+ */
+export function textosDeSegmentos(datos: Pick<SegmentosEstado, "bases" | "matriz"> | null) {
+  const unaBase = datos !== null && datos.bases.length <= 1;
+  const conMatriz = datos === null || datos.matriz !== false;
+  return {
+    descripcion: unaBase
+      ? "Variables de cruce que se arman con una o varias preguntas de la base."
+      : "Los cruces del estudio, con el mismo nombre y la misma escala en todas las bases.",
+    vacio: unaBase
+      ? "Declara la edad, el sexo o el distrito: de qué preguntas sale y a qué categoría va cada código."
+      : "Declara una vez la edad, el sexo o la facultad: cada base dice de qué variable sale y la app lo arma en todas.",
+    quitar: (nombre: string) =>
+      `¿Quitar "${nombre}" ${unaBase ? "de la base" : "de todas las bases"}${conMatriz ? " y de la matriz" : ""}?`,
+    editor: unaBase ? "Nombre y escala de la variable que se crea en la base." : "Se llama igual y usa la misma escala en todas las bases.",
+    nombre: unaBase ? "Nombre en la base" : "Nombre en todas las bases",
+    escala: unaBase ? "Las categorías en que se lee el segmento." : "Las categorías en que se lee el segmento en todas las bases.",
+  };
 }
 
 /** «2 segmentos · 1 base con algo por resolver». */
@@ -174,6 +208,14 @@ const ENTERO = /^-?\d+$/;
 
 export type { CodigoDeOrigen };
 
+/** Lo guardado de una pregunta (el origen o una adicional) que sirve para conocer sus códigos. */
+export type GuardadoDePregunta = Pick<SegmentoEnBase, "origen" | "mapa" | "codigos_sin_mapa" | "origen_ausente">;
+
+/** Lo guardado de una adicional de la base, si sigue siendo la misma pregunta. */
+export function guardadoDeAdicional(guardado: SegmentoEnBase | undefined, origen: string): GuardadoDePregunta | undefined {
+  return origen ? guardado?.adicionales.find((a) => a.origen === origen) : undefined;
+}
+
 /**
  * Los códigos del origen en una base.
  *
@@ -187,7 +229,7 @@ export type { CodigoDeOrigen };
 export function codigosConocidos(
   opciones: readonly OpcionBase[],
   origen: string,
-  guardado: SegmentoEnBase | undefined,
+  guardado: GuardadoDePregunta | undefined,
   mapa: Readonly<Record<string, string>>,
   observados: CodigosObservados | null = null,
 ): CodigoDeOrigen[] {
@@ -212,8 +254,8 @@ export function codigosConocidos(
  */
 export function codigosDeEntrada(
   opciones: readonly VariableDeBase[] | null,
-  entrada: Pick<EntradaBorrador, "origen" | "mapa">,
-  guardado: SegmentoEnBase | undefined,
+  entrada: Pick<PreguntaBorrador, "origen" | "mapa">,
+  guardado: GuardadoDePregunta | undefined,
   observados: CodigosObservados | null,
 ): CodigoDeOrigen[] {
   if (!entrada.origen) return [];
@@ -388,11 +430,20 @@ export const TEXTO_ESTADO_BORRADOR: Record<EstadoBorradorBase, string> = {
 // Borrador del segmento
 // ---------------------------------------------------------------------------
 
-export type EntradaBorrador = {
+/** Una pregunta de la base y su mapa: el origen o una adicional. */
+export type PreguntaBorrador = {
   origen: string;
   /** `código de origen -> código de la escala`; `""` es sin dato explícito; ausente, sin mapa. */
   mapa: Record<string, string>;
   marcados: string[];
+};
+
+/** Otra pregunta de la base que aporta valores (R21); `clave` la identifica en el borrador. */
+export type AdicionalBorrador = PreguntaBorrador & { clave: string };
+
+export type EntradaBorrador = PreguntaBorrador & {
+  /** En el orden en que se leen: por caso cuenta el primer valor con destino. */
+  adicionales: AdicionalBorrador[];
 };
 
 export type BorradorSegmento = {
@@ -406,7 +457,7 @@ export type BorradorSegmento = {
   porBase: Record<string, EntradaBorrador>;
 };
 
-const ENTRADA_VACIA: EntradaBorrador = { origen: "", mapa: {}, marcados: [] };
+export const ENTRADA_VACIA: EntradaBorrador = { origen: "", mapa: {}, marcados: [], adicionales: [] };
 
 function entradaDe(b: BorradorSegmento, base: string): EntradaBorrador {
   return b.porBase[base] ?? ENTRADA_VACIA;
@@ -430,7 +481,9 @@ export function borradorDesde(s: Segmento | null, bases: readonly string[]): Bor
   for (const base of bases) {
     const e = s?.por_base[base];
     // Un origen que ya no está en la data se conserva: la persona lo ve y lo cambia.
-    porBase[base] = e?.origen ? { origen: e.origen, mapa: { ...e.mapa }, marcados: [] } : { ...ENTRADA_VACIA };
+    porBase[base] = e?.origen
+      ? { origen: e.origen, mapa: { ...e.mapa }, marcados: [], adicionales: adicionalesDesde(e.adicionales) }
+      : { ...ENTRADA_VACIA };
   }
   return {
     editando: Boolean(s),
@@ -453,13 +506,24 @@ export type AccionSegmento =
   /** Escala desde las opciones de una variable; si su base no tiene origen, lo toma con mapa identidad. */
   | { tipo: "partir-de"; opciones: readonly OpcionBase[]; base?: string; variable?: string }
   | { tipo: "origen"; base: string; variable: string }
-  /** `null` quita el destino (sin mapa); `""` es sin dato explícito. */
-  | { tipo: "destino"; base: string; codigos: readonly string[]; destino: DestinoCodigo }
-  | { tipo: "aplicar-mapa"; base: string; mapa: Readonly<Record<string, string>> }
-  /** Varios mapas a la vez, uno por base (`mapasPorEtiqueta`). No pisa: sólo suma. */
-  | { tipo: "aplicar-mapas"; mapas: Readonly<Record<string, Readonly<Record<string, string>>>> }
-  | { tipo: "marcar"; base: string; codigos: readonly string[]; marcado: boolean }
-  | { tipo: "limpiar-marcas"; base: string };
+  /** Preguntas adicionales de una base (R21). */
+  | { tipo: "adicional-agregar"; base: string }
+  | { tipo: "adicional-quitar"; base: string; adicional: string }
+  | { tipo: "adicional-origen"; base: string; adicional: string; variable: string }
+  /**
+   * Las acciones sobre el mapa van al origen de la base o, con `adicional`, a
+   * esa pregunta adicional. `null` quita el destino (sin mapa); `""` es sin dato explícito.
+   */
+  | { tipo: "destino"; base: string; adicional?: string; codigos: readonly string[]; destino: DestinoCodigo }
+  | { tipo: "aplicar-mapa"; base: string; adicional?: string; mapa: Readonly<Record<string, string>> }
+  /** Varios mapas a la vez (`mapasPorEtiqueta`): uno por base y, si hay, por adicional. No pisa: sólo suma. */
+  | {
+      tipo: "aplicar-mapas";
+      mapas: Readonly<Record<string, Readonly<Record<string, string>>>>;
+      adicionales?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
+    }
+  | { tipo: "marcar"; base: string; adicional?: string; codigos: readonly string[]; marcado: boolean }
+  | { tipo: "limpiar-marcas"; base: string; adicional?: string };
 
 function mapaSin(mapa: Readonly<Record<string, string>>, quitar: (destino: string) => boolean): Record<string, string> {
   return Object.fromEntries(Object.entries(mapa).filter(([, d]) => !quitar(d)));
@@ -484,15 +548,16 @@ export function reducirSegmento(b: BorradorSegmento, a: AccionSegmento): Borrado
       if (!previa) return b;
       const nuevo = a.valor.trim();
       // Lo que caía en el código viejo sigue cayendo en la misma categoría, en todas las bases.
-      const porBase: Record<string, EntradaBorrador> = {};
-      for (const [base, e] of Object.entries(b.porBase)) {
+      const renombrar = (viejo: Readonly<Record<string, string>>) => {
         const mapa: Record<string, string> = {};
-        for (const [origen, destino] of Object.entries(e.mapa)) {
+        for (const [origen, destino] of Object.entries(viejo)) {
           if (destino !== previa.codigo || destino === "") mapa[origen] = destino;
           else if (nuevo) mapa[origen] = nuevo;
         }
-        porBase[base] = { ...e, mapa };
-      }
+        return mapa;
+      };
+      const porBase: Record<string, EntradaBorrador> = {};
+      for (const [base, e] of Object.entries(b.porBase)) porBase[base] = conTodosLosMapas(e, renombrar);
       return { ...b, porBase, escala: b.escala.map((c) => (c.clave === a.clave ? { ...c, codigo: nuevo } : c)) };
     }
     case "categoria-etiqueta":
@@ -503,7 +568,7 @@ export function reducirSegmento(b: BorradorSegmento, a: AccionSegmento): Borrado
       const porBase = Object.fromEntries(
         Object.entries(b.porBase).map(([base, e]) => [
           base,
-          { ...e, mapa: mapaSin(e.mapa, (d) => d !== "" && d === quitada.codigo) },
+          conTodosLosMapas(e, (m) => mapaSin(m, (d) => d !== "" && d === quitada.codigo)),
         ]),
       );
       return { ...b, porBase, escala: b.escala.filter((c) => c.clave !== a.clave) };
@@ -513,7 +578,7 @@ export function reducirSegmento(b: BorradorSegmento, a: AccionSegmento): Borrado
       const codigos = new Set(escala.map((c) => c.codigo));
       // Las demás bases conservan lo asignado que sigue existiendo en la escala nueva.
       const porBase = Object.fromEntries(
-        Object.entries(b.porBase).map(([base, e]) => [base, { ...e, mapa: mapaSin(e.mapa, (d) => d !== "" && !codigos.has(d)) }]),
+        Object.entries(b.porBase).map(([base, e]) => [base, conTodosLosMapas(e, (m) => mapaSin(m, (d) => d !== "" && !codigos.has(d)))]),
       );
       const siguiente = { ...b, escala, porBase };
       const variable = a.variable ?? "";
@@ -525,39 +590,66 @@ export function reducirSegmento(b: BorradorSegmento, a: AccionSegmento): Borrado
       // Lo demás que ya tenía (un «sin dato», un código fuera de la lista) se conserva.
       const identidad = Object.fromEntries(escala.map((c) => [c.codigo, c.codigo]));
       return conEntrada(siguiente, a.base, (e) => ({
+        ...e,
         origen: variable,
         mapa: previo.origen ? { ...e.mapa, ...identidad } : identidad,
         marcados: [],
       }));
     }
     case "origen":
+      // Las adicionales se conservan: "Cambiar" el origen pasa por vaciarlo antes de elegir otro.
       return entradaDe(b, a.base).origen === a.variable
         ? b
-        : conEntrada(b, a.base, () => ({ origen: a.variable, mapa: {}, marcados: [] }));
+        : conEntrada(b, a.base, (e) => ({ ...e, origen: a.variable, mapa: {}, marcados: [] }));
+    case "adicional-agregar":
+      return conEntrada(b, a.base, agregarAdicional);
+    case "adicional-quitar":
+      return conEntrada(b, a.base, (e) => quitarAdicional(e, a.adicional));
+    case "adicional-origen":
+      return conEntrada(b, a.base, (e) => origenDeAdicional(e, a.adicional, a.variable));
     case "destino":
-      return conEntrada(b, a.base, (e) => {
-        const mapa = { ...e.mapa };
+      return conPreguntaDe(b, a.base, a.adicional, (p) => {
+        const mapa = { ...p.mapa };
         for (const c of a.codigos) {
           if (a.destino === null) delete mapa[c];
           else mapa[c] = a.destino;
         }
-        return { ...e, mapa, marcados: e.marcados.filter((c) => !a.codigos.includes(c)) };
+        return { ...p, mapa, marcados: p.marcados.filter((c) => !a.codigos.includes(c)) };
       });
     case "aplicar-mapa":
-      return conEntrada(b, a.base, (e) => ({ ...e, mapa: { ...e.mapa, ...a.mapa }, marcados: [] }));
-    case "aplicar-mapas":
-      return Object.entries(a.mapas).reduce(
+      return conPreguntaDe(b, a.base, a.adicional, (p) => ({ ...p, mapa: { ...p.mapa, ...a.mapa }, marcados: [] }));
+    case "aplicar-mapas": {
+      const conOrigenes = Object.entries(a.mapas).reduce(
         (acc, [base, mapa]) => (entradaDe(acc, base).origen ? reducirSegmento(acc, { tipo: "aplicar-mapa", base, mapa }) : acc),
         b,
       );
+      return Object.entries(a.adicionales ?? {}).reduce(
+        (acc, [base, porClave]) => Object.entries(porClave).reduce(
+          (acc2, [adicional, mapa]) => (entradaDe(acc2, base).adicionales.some((x) => x.clave === adicional && x.origen)
+            ? reducirSegmento(acc2, { tipo: "aplicar-mapa", base, adicional, mapa })
+            : acc2),
+          acc,
+        ),
+        conOrigenes,
+      );
+    }
     case "marcar":
-      return conEntrada(b, a.base, (e) => {
-        const sin = e.marcados.filter((c) => !a.codigos.includes(c));
-        return { ...e, marcados: a.marcado ? [...sin, ...a.codigos] : sin };
+      return conPreguntaDe(b, a.base, a.adicional, (p) => {
+        const sin = p.marcados.filter((c) => !a.codigos.includes(c));
+        return { ...p, marcados: a.marcado ? [...sin, ...a.codigos] : sin };
       });
     case "limpiar-marcas":
-      return conEntrada(b, a.base, (e) => ({ ...e, marcados: [] }));
+      return conPreguntaDe(b, a.base, a.adicional, (p) => ({ ...p, marcados: [] }));
   }
+}
+
+function conPreguntaDe(
+  b: BorradorSegmento,
+  base: string,
+  adicional: string | undefined,
+  cambio: (p: PreguntaBorrador) => PreguntaBorrador,
+): BorradorSegmento {
+  return conEntrada(b, base, (e) => conPregunta(e, adicional, cambio));
 }
 
 /** Escala del borrador tal como se envía (y como la leen la tabla y los selectores). */
@@ -595,8 +687,13 @@ export function mapaPorEtiqueta(
 export type EmparejarTodas = {
   /** `base -> mapa` sólo de las bases con algo que emparejar. */
   mapas: Record<string, Record<string, string>>;
+  /** `base -> clave de la adicional -> mapa`, sólo de las adicionales con algo que emparejar. */
+  adicionales: Record<string, Record<string, Record<string, string>>>;
   codigos: number;
+  /** Bases con algo que emparejar, en su origen o en una adicional. */
   bases: number;
+  /** La primera de esas bases, para nombrarla cuando es una sola. */
+  primera: string;
 };
 
 /**
@@ -607,8 +704,12 @@ export function mapasPorEtiqueta(
   b: Pick<BorradorSegmento, "porBase">,
   codigosPorBase: Readonly<Record<string, readonly OpcionBase[]>>,
   escala: readonly CategoriaSegmento[],
+  /** `base -> clave de la adicional -> códigos` de las preguntas adicionales. */
+  codigosPorAdicional: Readonly<Record<string, Readonly<Record<string, readonly OpcionBase[]>>>> = {},
 ): EmparejarTodas {
   const mapas: Record<string, Record<string, string>> = {};
+  const adicionales: Record<string, Record<string, Record<string, string>>> = {};
+  const conAlgo = new Set<string>();
   let codigos = 0;
   for (const [base, lista] of Object.entries(codigosPorBase)) {
     const e = b.porBase[base];
@@ -618,13 +719,28 @@ export function mapasPorEtiqueta(
     if (!n) continue;
     mapas[base] = mapa;
     codigos += n;
+    conAlgo.add(base);
   }
-  return { mapas, codigos, bases: Object.keys(mapas).length };
+  for (const [base, porClave] of Object.entries(codigosPorAdicional)) {
+    const e = b.porBase[base];
+    if (!e?.origen) continue;
+    for (const [clave, lista] of Object.entries(porClave)) {
+      const a = e.adicionales.find((x) => x.clave === clave);
+      if (!a?.origen) continue;
+      const mapa = mapaPorEtiqueta(lista, a.mapa, escala);
+      const n = Object.keys(mapa).length;
+      if (!n) continue;
+      adicionales[base] = { ...adicionales[base], [clave]: mapa };
+      codigos += n;
+      conAlgo.add(base);
+    }
+  }
+  return { mapas, adicionales, codigos, bases: conAlgo.size, primera: [...conAlgo][0] ?? "" };
 }
 
 /** El `title` del botón: qué hará, en llano. */
 export function textoEmparejarTodas(e: EmparejarTodas): string {
-  const en = e.bases === 1 ? `en ${Object.keys(e.mapas)[0]}` : `en ${formatoConteo(e.bases)} bases`;
+  const en = e.bases === 1 ? `en ${e.primera}` : `en ${formatoConteo(e.bases)} bases`;
   return `Lleva ${formatoConteoDe(e.codigos, "código sin mapa", "códigos sin mapa")} ${en} a la categoría con su misma etiqueta. No toca lo ya asignado.`;
 }
 
@@ -750,11 +866,12 @@ export function validarSegmento(b: BorradorSegmento, bases: readonly string[], c
   const conOrigen = bases.filter((base) => entradaDe(b, base).origen);
   if (conOrigen.length === 0) errores.push("Elige la variable de origen en al menos una base.");
   const validos = new Set(codigos.filter(Boolean));
-  for (const base of conOrigen) {
+  for (const base of bases) {
     const e = entradaDe(b, base);
-    if (!Object.values(e.mapa).some((d) => validos.has(d))) {
+    if (e.origen && !Object.values(e.mapa).some((d) => validos.has(d))) {
       errores.push(`En ${base}, asigna al menos un código de ${e.origen} a la escala.`);
     }
+    errores.push(...erroresDeAdicionales(base, e, validos));
   }
   return errores;
 }
@@ -770,6 +887,8 @@ export function segmentoParaGuardar(b: BorradorSegmento, bases: readonly string[
     por_base[base] = {
       origen: e.origen,
       mapa: Object.fromEntries(Object.entries(e.mapa).filter(([, d]) => d === "" || validos.has(d))),
+      // Siempre explícito: guardar reemplaza, y `[]` quita las que hubiera.
+      adicionales: adicionalesParaGuardar(e, validos),
     };
   }
   return { clave: b.clave, etiqueta: b.etiqueta.trim(), nota: b.nota.trim(), escala, por_base };

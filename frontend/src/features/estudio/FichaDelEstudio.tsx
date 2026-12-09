@@ -170,6 +170,13 @@ export default function FichaDelEstudio() {
               description={(enCalculo ? DISENO_EN_CALCULO.encendido : DISENO_EN_CALCULO.apagado)[opcion]}
             />
           ) : null}
+          {/* Los tipos territoriales no tienen interruptor y el diálogo se encogía 43 px al elegirlos: todo el
+              contenido saltaba (auditoría T19). La reserva ocupa el alto de un interruptor y no se ve ni se lee. */}
+          {opcion !== "aulas" && !tieneInterruptorDiseno(opcion) ? (
+            <div className="estudio-ficha__reserva" aria-hidden="true">
+              <PulsoSwitch checked={false} onCheckedChange={() => undefined} label={MARCO_DE_ALUMNOS.rotulo} description={MARCO_DE_ALUMNOS.sin} />
+            </div>
+          ) : null}
         </fieldset>
       </div>
     </Dialog>

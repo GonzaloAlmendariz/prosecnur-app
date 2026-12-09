@@ -79,6 +79,10 @@
    2026-11-26): nunca una fila a medias ni un borde desvanecido. La fila de la base de la tabla (`tfoot`) queda. */
 :is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-escala, .tb-tabla > tbody, .tb-calor) > [data-fuera="si"] { display: none; }
 :is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-escala, .tb-tabla-marco, .tb-calor)) { overflow: visible; min-height: auto; flex-shrink: 0; }
+/* El cruce (apilado y agrupado, también comparado) y la ficha técnica, igual (revisión de la guía, 2026-12-08): en su
+   celda mínima el cuerpo se desplazaba y la última fila quedaba desvanecida a media altura. */
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, dl.tb-ficha-tecnica, table.tb-ficha-tecnica > tbody, .tb-radar-valores) > [data-fuera="si"] { display: none; }
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, .tb-ficha-tecnica)) { overflow: visible; min-height: auto; flex-shrink: 0; }
 /* Como en el lienzo, el cuerpo de unas barras no se desplaza ni se encoge: el marco del bloque recorta y la medida deja
    fuera las filas enteras que no entran, con la nota a la vista. Si la medida no corre, se ve hasta donde cabe. */
 .tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> :is(.tb-barras, .tb-div)) { overflow: visible; min-height: auto; flex-shrink: 0; }
@@ -206,7 +210,7 @@
 .tb-bloque-cuerpo::after { order: 3; }
 .tb-bloque-cuerpo > .tb-leyenda-estados { order: 2; }
 .tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"], [data-tipo="ficha_tecnica"]) > .tb-bloque-cuerpo::before,
-.tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"], [data-tipo="ficha_tecnica"]) > .tb-bloque-cuerpo::after { content: none; }
+.tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"], [data-tipo="ficha_tecnica"]) > .tb-bloque-cuerpo:not([data-quedan])::after { content: none; }
 /* Celda demasiado chica para dibujar el gráfico de su tipo: el bloque lo dice en lugar de dibujarlo ilegible. */
 /* Celda demasiado angosta para dibujar el gráfico de su tipo: el bloque lo dice en lugar de dibujarlo ilegible. */
 .tb-bloque-cuerpo > .tb-bloque-chico { display: none; }
@@ -256,6 +260,10 @@
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra { align-self: stretch; align-items: flex-start; text-align: left; max-width: 100%; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea { justify-content: flex-start; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-rot { order: -1; margin-bottom: 2px; }
+/* En un bloque de 3 filas (`data-baja`, el de la cifra sin barrita) el enunciado va en una línea: con el título en dos
+   líneas, un enunciado de tres empujaba el número fuera de la vista (tanda 10, 2026-12-09). El texto entero queda en
+   el título emergente. Va con más peso que la regla de la página que deja partir los rótulos. */
+:is(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra[data-baja="si"] > .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
 /* La unidad ("%", "años") va al lado de la cifra, a menos de la mitad de su tamaño y en peso medio. */
 .tb-cifra-unidad { font-size: 0.44em; font-weight: var(--pulso-weight-medium); letter-spacing: 0; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.24), 26cqw), calc(var(--pulso-type-display-size) * 3.2)); }
@@ -366,6 +374,16 @@
    cada cifra; la primera de cada fila la pierde en el recorte. */
 .tb-cifras { flex: none; display: grid; grid-template-columns: repeat(var(--tb-cols, auto-fit), minmax(min(132px, 100%), 1fr)); align-items: stretch; gap: 16px 0; min-width: 0; margin-left: -16px; overflow: clip; }
 .tb-cifras > .tb-cifra { padding: 2px 16px; box-shadow: -1px 0 0 var(--tb-borde); }
+/* Las cifras de las filas que la celda no deja ver salen enteras, con "y N más" (`FilaCifras.tsx`, `marcarFuera`). */
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-cifras > .tb-cifra[data-fuera="si"] { display: none; }
+/* Fila apretada (`columnasEnLaFila`): hasta tres cifras en un teléfono o una celda angosta, en una fila, con el número
+   en el tamaño de las cifras de tarjeta y menos aire a los lados. */
+.tb-cifras[data-compacta="si"] { grid-template-columns: repeat(var(--tb-cols, 3), minmax(0, 1fr)); }
+.tb-cifras[data-compacta="si"] > .tb-cifra { padding: 2px 10px; }
+.tb-cifras[data-compacta="si"] .tb-cifra-num { font-size: var(--pulso-type-kpi-size); }
+/* Apretada y además baja: el número no se pone al lado de la base (no hay ancho), va arriba y la base debajo. */
+:is(.tb-celda, .tablero-celda-contenido) .tb-cifras[data-compacta="si"][data-apretada="si"] > .tb-cifra { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+.tb-cifras[data-compacta="si"] .tb-cifra-base { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-cifras .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* Fila en una celda baja (`apretarSiNoCabe`, `FilaCifras.tsx`): el rótulo en una línea, entero en su `title`. */
 /* Va después de la regla de rótulos enteros de la página: la celda ya no crece (enmienda del 2026-11-26 al ADR 0151). */
@@ -556,8 +574,14 @@
 .tb-agrupadas { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); gap: 12px 14px; }
 .tb-agrupada { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 4px; align-items: center; }
 .tb-agrupada-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* El cruce apilado deja el grupo al lado de su barra hasta 340 px: con el grupo encima, un cruce de 3 turnos en un bloque
+   de 4 columnas mostraba solo el primero (recorrido de la Sesión 5, ejercicio 12). Las agrupadas, con varias barras por
+   opción, pasan antes a una columna. */
 @container tbcuerpo (max-width: 420px) {
-  .tb-cruce, .tb-agrupadas { grid-template-columns: minmax(0, 1fr); }
+  .tb-agrupadas { grid-template-columns: minmax(0, 1fr); }
+}
+@container tbcuerpo (max-width: 340px) {
+  .tb-cruce { grid-template-columns: minmax(0, 1fr); }
   .tb-cruce-fila { row-gap: 4px; }
 }
 .tb-agrupada-barras { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -678,7 +702,13 @@ polyline.tb-radar-serie { fill: none; }
 .tb-lineas-plot, .tb-dispersion-plot { position: relative; flex: 1 1 200px; min-height: 110px; max-height: 440px; margin: 16px 12px 0 32px; overflow: clip; overflow-clip-margin: 30px; }
 /* En una celda de filas fijas el dibujo cede al alto del cuerpo (sin la base de 200 px): con ella una celda de seis filas
    desplazaba el cuerpo y las líneas bajas quedaban bajo el borde desvanecido. */
-:where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas, .tb-dispersion) { flex: 1 1 0; }
+:where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas, .tb-dispersion) { flex: 1 1 0; min-height: min-content; }
+/* El dibujo toma el alto que sobra; los separadores del cuerpo no crecen con él (revisión de la guía, 2026-12-08): se
+   repartían en tercios el alto libre, el dibujo quedaba en 80 px con una franja vacía encima y, con menos alto que su
+   contenido, el eje y la nota de los cuadrantes se montaban uno sobre otro. Pasado el tope del dibujo (440 px) el
+   conjunto se centra dentro de su caja (`justify-content: safe center`). */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-lineas, .tb-dispersion))::before,
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-lineas, .tb-dispersion))::after { flex-grow: 0; }
 :where(.tb-celda, .tablero-celda-contenido) :is(.tb-lineas-plot, .tb-dispersion-plot) { flex: 1 1 0; min-height: 80px; }
 .tb-lineas-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tb-lineas-guia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--tb-borde); }
@@ -696,6 +726,8 @@ polyline.tb-radar-serie { fill: none; }
 /* El nombre ocupa a lo más dos líneas; debajo, la base del grupo en una sola (con ellipsis, entera en el `title`). */
 .tb-lineas-x > span > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-weight: inherit; }
 .tb-lineas-x > span > small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+/* Columnas angostas (teléfono): la base se parte en dos líneas ("137" y "casos") en vez de cortarse con puntos. */
+@container tbcuerpo (max-width: 420px) { .tb-lineas-x > span > small { white-space: normal; text-overflow: clip; } }
 /* Con paso, cada nombre que se escribe ocupa las columnas hasta el siguiente y empieza en la marca de su punto (el
    centro de su columna): así ningún nombre sale del dibujo por la izquierda ni pierde su comienzo. */
 .tb-lineas-x[data-paso]:not([data-paso="1"]) { grid-auto-columns: 0; }
@@ -1144,6 +1176,9 @@ button.tb-mapa-otras:focus-visible { outline: var(--mov-foco); outline-offset: 2
    queda centrado: con pocas filas no queda una franja arriba y la caja vacía debajo (2026-11-25). */
 :where(.tb-celda, .tablero-celda-contenido) dl.tb-ficha-tecnica { flex: 1 1 auto; display: grid; grid-auto-rows: minmax(min-content, 56px); align-content: center; }
 :where(.tb-celda, .tablero-celda-contenido) dl.tb-ficha-tecnica > div { align-items: center; }
+/* Con datos fuera ("y N más", `BarrasEnLaCelda.ts`), las filas van a su alto: a 56 px cada una, en la celda mínima
+   (3 por 4) entraba un solo dato de cinco (revisión de la guía, 2026-12-08). */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo[data-quedan] > dl.tb-ficha-tecnica { grid-auto-rows: min-content; align-content: start; }
 .tb-ficha-linea { display: block; }
 .tb-ficha-linea + .tb-ficha-linea { margin-top: 4px; }
 .tb-ficha-detalle { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
@@ -1259,7 +1294,9 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 /* El cruce se lee desde arriba, como una tabla: estirado por un vecino de fila más alto, su cuerpo quedaba centrado con
    150 px en blanco arriba y abajo (prueba con un estudio real, D11). El aire que sobra queda debajo. */
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo::before,
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo::after { content: none; }
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo:not([data-quedan])::after { content: none; }
+/* Con filas fuera, el ::after es la nota "y N más" (`BarrasEnLaCelda.ts`): sin el :not, el cruce, la tabla y la ficha
+   técnica escondían filas en el lienzo sin decirlo (recorrido de la Sesión 5, ejercicio 12: Noche no salía). */
 :where(.tb-celda, .tablero-celda-contenido) .tb-cruce .tb-tramo-cifra { font-size: clamp(var(--pulso-type-caption-size), calc(var(--tb-paso) * 0.2), var(--pulso-type-body-size)); }
 /* La pista del cruce y de la batería comparada no vive dentro de `.tb-escala` y no tiene `--tb-paso`: sin el respaldo la
    declaración quedaba inválida, pisaba el mínimo de 22 px y la pista medía 0 px (regresión del 2026-11-25). */

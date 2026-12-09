@@ -52,7 +52,7 @@ const GRUPOS: Array<{ id: OrigenDeCandidato; titulo: string; pie: string }> = [
   {
     id: "cadena",
     titulo: "Su cadena",
-    pie: "El orden que fijó el sorteo. Es la guía: se sigue salvo que no sirva.",
+    pie: "El orden que fijó la selección aleatoria. Es la guía: se sigue salvo que no sirva.",
   },
   {
     id: "otra_cadena",
