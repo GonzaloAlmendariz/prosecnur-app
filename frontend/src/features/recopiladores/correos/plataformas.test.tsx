@@ -119,7 +119,7 @@ describe('"Exportar ▾" por plataforma (F7)', () => {
         onExportar={noop}
       />,
     );
-    expect(html).toContain("Para SurveyMonkey: Recordatorio 1 (08/09)");
+    expect(html).toContain("Para SurveyMonkey: Recordatorio 1 (8 set)");
     expect(html).toContain("Copiar HTML para SurveyMonkey");
     expect(html.match(/rec-mail-salida-principal/g)).toHaveLength(1);
     expect(html).toContain("Paquete del envío");
@@ -226,14 +226,14 @@ describe("panel de envíos", () => {
     );
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/envios"');
     expect(html.match(/data-qa-geometry-member/g)).toHaveLength(2);
-    expect(html).toContain("02/09, a todos");
+    expect(html).toContain("2 set, a todos");
     expect(html).toContain("Sin fecha, sin respuesta");
     expect(html).toContain("con apertura");
     // F6: un solo «sin guardar» en la vista, el de la barra; el envío dice que es nuevo.
     expect(html).not.toContain("sin guardar");
     expect(html).toContain(">nuevo<");
     // F16: la fila del envío dice cuándo se exportó.
-    expect(html).toContain("exportado 02/09");
+    expect(html).toContain("exportado 2 set");
     expect(html).toContain('aria-label="Quitar Recordatorio 1"');
     expect(html).not.toContain('aria-label="Quitar Invitación"');
     expect(html).toContain("Recopilador");

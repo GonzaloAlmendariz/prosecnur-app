@@ -143,6 +143,7 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
       </div>
     ) : null}
     <TraspasoAMonitoreo
+      modo="aulas"
       filas={filasDelTraspasoAulas({ plan, deployment, receipt, tablas })}
       propio={<>Las respuestas de <span>{plataformaDeRespuestas(deployment?.target.provider)}</span>, que traen el código del aula.</>}
       accion={(

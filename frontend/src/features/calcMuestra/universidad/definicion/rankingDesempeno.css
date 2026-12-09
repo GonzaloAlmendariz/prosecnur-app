@@ -38,7 +38,7 @@
 .cmv2-rankdes-fac {
   min-width: 0;
   border: 1px solid var(--cmv2-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--cmv2-border) 10%, transparent);
   /* Con 8 columnas la tabla puede exceder la media tarjeta: el desborde es
      HORIZONTAL y de la tarjeta (regla de la casa), nunca de la página. */

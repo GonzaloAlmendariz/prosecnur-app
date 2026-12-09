@@ -12,6 +12,7 @@ import {
   type MonitoreoTerritorialProductionAnnulmentsPayload,
 } from "../../../../api/client";
 import { EmptyState } from "../../../../components/States";
+import { pedirConfirmacion } from "../../../../components/ConfirmarAccion";
 
 type TerritorialProductionAnnulmentRequest = {
   phase?: MonitoreoTerritorialPhase;
@@ -155,7 +156,12 @@ function TerritorialProductionAnnulmentWorkspaceImpl({
     const targetLabel = mode === "response"
       ? (selectedCase?.label ?? responseId.trim())
       : `toda la producción de ${selectedResponsible?.label ?? "este responsable"}`;
-    const ok = window.confirm(`Anular ${targetLabel}? Esta acción no borra Kobo y puede revertirse.`);
+    const ok = await pedirConfirmacion({
+      titulo: "Anular la producción",
+      causa: `Se anula ${targetLabel}. No se borra nada en la plataforma y la anulación puede revertirse.`,
+      accion: "Anular",
+      icono: "quitar",
+    });
     if (!ok) return;
     setSaving(true);
     setLocalError("");

@@ -52,7 +52,7 @@ export function rotuloDeHoja(h: MonitoreoAulasHojaPublicada): string {
  */
 export function estadoEnElSheets(t: TablasConstruidas, tabla: "libro" | "distribucion"): { texto: string; tono: "ok" | "aviso" | "neutro" } {
   const x = t[tabla];
-  if (!x.destino) return { texto: "Todavía no hay un Sheets recordado.", tono: "neutro" };
+  if (!x.destino) return { texto: "Todavía no hay un Sheets enlazado.", tono: "neutro" };
   if (x.existe === null) return { texto: "No se pudo leer el Sheets ahora: no se sabe si las tablas están.", tono: "aviso" };
   if (tabla === "libro") {
     const faltan = t.libro.faltan;

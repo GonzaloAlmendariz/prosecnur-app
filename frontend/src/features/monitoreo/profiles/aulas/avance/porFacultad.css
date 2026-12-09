@@ -72,12 +72,13 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .aulas-pf-sub {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -205,8 +206,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   overflow-wrap: normal;
   white-space: nowrap;
 }
@@ -378,8 +377,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -428,9 +427,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
   line-height: 1.25;
-  text-transform: uppercase;
 }
 
 .aulas-pf-cifras dd {

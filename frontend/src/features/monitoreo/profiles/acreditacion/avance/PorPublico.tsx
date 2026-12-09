@@ -170,7 +170,9 @@ export function PorPublicoVista({
                   ) : <span className="acr-av-tenue">Nadie respondió todavía</span>}
                   <span className="acr-pub-estados-pct">
                     <b className="acr-av-num">{fmt(respondieron)}</b>
-                    <small className="acr-av-tenue acr-av-num">{porcentaje(respondieron, tarjeta.universe)} del universo</small>
+                    {/* N61 (auditoría, pasada 8): la barra es la composición de los que respondieron; el porcentaje del
+                        universo al lado hablaba de otra base. Se dice el conteo contra el universo, que ya está en la tabla. */}
+                    <small className="acr-av-tenue acr-av-num">{`respondieron de ${fmt(tarjeta.universe)}`}</small>
                   </span>
                 </li>
               );

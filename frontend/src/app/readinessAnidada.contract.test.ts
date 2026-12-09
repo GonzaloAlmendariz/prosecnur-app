@@ -132,7 +132,7 @@ const FALSE_TRANSITORIO: Record<string, string> = {
   "features/validacion/hallazgos/vistas/MatrizPorCaso.tsx":
     "Hallazgos por caso: sólo mientras lee GET /hallazgos/por-caso; con la lectura publica validacion-hallazgos-por-caso o vacio:sin-casos-con-hallazgos, y con su error vacio:por-caso-ilegible",
   "features/validacion/components/RolesDeclarados.tsx":
-    "panel \"Cómo se identifica un caso\": sólo mientras leen las sugerencias de roles y la lista de preguntas de la base (V-07); con la lista o con su error publica validacion-roles",
+    "panel \"Identificación del caso\": sólo mientras leen las sugerencias de roles y la lista de preguntas de la base (V-07); con la lista o con su error publica validacion-roles",
   "features/validacion/components/InstrumentoOperationalControls.tsx":
     "panel \"Controles del operativo\": sólo mientras lee la lista de preguntas de la base; con la lista o con su error publica validacion-operativo",
   "features/graficos/plantillas/PestanaPlantillas.tsx":
@@ -147,6 +147,10 @@ const FALSE_TRANSITORIO: Record<string, string> = {
     "lectura de GET /api/planner/modos (ADR 0122 P2): con los modos decide el aterrizaje y con el error publica vacio:planner-ilegible",
   "features/hojasRuta/mapa/HojasRutaMapaPage.tsx":
     "lectura de /api/hojas-ruta/state del lienzo (ADR 0114): con el estado o con el error de lectura publica hojas-ruta",
+  "features/recopiladores/territorial/MaquetaFicha.tsx":
+    "cara 2 de la ficha por UMP (M20): sólo mientras lee la cartografía del distrito (useGeometriaDistrito); con el mapa pinta MapaManzana sin marca y sin él publica vacio:mapa-sin-cartografia",
+  "features/recopiladores/territorial/MapaDeZona.tsx":
+    "plano de la hoja de zona (M20): sólo mientras lee la cartografía del distrito; con el mapa pinta el SVG sin marca y sin él publica vacio:mapa-sin-cartografia",
   "features/recopiladores/ConfirmarResembrado.tsx":
     "previsualización dry_run del resembrado: en error y con la previsualización cargada publica true",
   "components/CargaDeBloque.tsx":

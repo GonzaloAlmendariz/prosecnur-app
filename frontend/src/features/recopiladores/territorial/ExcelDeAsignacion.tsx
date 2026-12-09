@@ -59,7 +59,7 @@ export function ExcelDeAsignacion({ campaignId, deshabilitado, aplicar }: Props)
           <ContenedorEntregable estado={gen.estado} forma="anclada" alinear="inicio" onCerrar={gen.cerrar} />
         </span>
         <PulsoButton size="sm" variant="secondary" disabled={deshabilitado || ocupado !== ""} onClick={() => entrada.current?.click()}>
-          {ocupado === "leer" ? "Leyendo…" : "Subir Excel llenado"}
+          {ocupado === "leer" ? "Leyendo" : "Subir Excel llenado"}
         </PulsoButton>
         <input
           ref={entrada}
@@ -96,7 +96,7 @@ export function ExcelDeAsignacion({ campaignId, deshabilitado, aplicar }: Props)
           </ul>
           {lectura.otra_muestra ? (
             <p className="rec-asig-aviso" role="status">
-              <AlertTriangle size={14} aria-hidden /> Este Excel se generó con otra muestra enviada: sólo se leen las UMP que siguen en la actual.
+              <AlertTriangle size={14} aria-hidden /> Este Excel se generó con otra muestra enviada: solo se leen las UMP que siguen en la actual.
             </p>
           ) : null}
           {lectura.problemas.length ? (
@@ -141,7 +141,7 @@ export function ExcelDeAsignacion({ campaignId, deshabilitado, aplicar }: Props)
                 });
               }}
             >
-              {ocupado === "aplicar" ? "Guardando…" : "Aplicar y guardar"}
+              {ocupado === "aplicar" ? "Guardando" : "Aplicar y guardar"}
             </PulsoButton>
             <PulsoButton size="sm" variant="ghost" disabled={ocupado !== ""} onClick={() => setLectura(null)}>
               Descartar

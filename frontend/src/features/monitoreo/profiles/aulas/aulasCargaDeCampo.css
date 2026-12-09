@@ -158,7 +158,7 @@
 .aulas-carga-malla { border-collapse: separate; border-spacing: 2px; width: 100%; min-width: 960px; table-layout: fixed; }
 .aulas-carga-malla th {
   font-size: var(--pulso-type-micro-size); font-weight: 600; color: var(--pulso-text-faint);
-  text-transform: uppercase; letter-spacing: 0.06em; padding: 0 0 6px; white-space: nowrap;
+  padding: 0 0 6px; white-space: nowrap;
 }
 .aulas-carga-malla thead th:first-child { width: 112px; }
 /* La columna del total de la fila: cursos-horario distintos del día. */
@@ -285,7 +285,7 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
 .aulas-carga-detalle-titulo em { color: var(--pulso-text-faint); font-size: var(--pulso-type-caption-size); font-style: normal; }
 .aulas-carga-detalle-grupo h4 {
   margin: 0 0 4px; color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-eyebrow-size); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: var(--pulso-type-eyebrow-size); font-weight: 600;
 }
 /* Cada cita es una TARJETA compacta en una rejilla, no una línea corrida de
    puntos medios (dictado 2026-09-02: «una lista más jerarquizada y ordenada»).
@@ -543,7 +543,7 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
   flex-basis: 100%;
   min-height: 0;
   margin: 0 0 1px;
-  font-size: var(--pulso-type-micro-size); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: var(--pulso-type-micro-size); font-weight: 600;
   color: var(--pulso-text-faint);
 }
 .aulas-asigna-resorteo { display: inline-flex; align-items: center; gap: 8px; }
@@ -646,8 +646,6 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
   color: var(--pulso-surface);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 .aulas-asigna-dia.es-pasado { opacity: 0.6; }
 /* La entrada del día que toca en el rail: la hoja de despliegue en una
@@ -742,7 +740,6 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
 .aulas-asigna-tabla th, .aulas-asigna-tabla td { text-align: left; padding: 5px 12px 5px 0; }
 .aulas-asigna-tabla thead th {
   font-size: var(--pulso-type-micro-size); font-weight: 600; color: var(--pulso-text-faint);
-  text-transform: uppercase; letter-spacing: 0.06em;
   border-bottom: 1px solid var(--pulso-border);
 }
 .aulas-asigna-tabla tbody th {
@@ -775,7 +772,7 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
 }
 .aulas-asigna-equidad h4 {
   margin: 0;
-  font-size: var(--pulso-type-eyebrow-size); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: var(--pulso-type-eyebrow-size); font-weight: 600;
   color: var(--pulso-text-faint);
 }
 .aulas-asigna-nota { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); }
@@ -968,8 +965,6 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
   color: var(--pulso-surface);
   font-size: var(--pulso-type-micro-size);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 /* En la columna FECHA del calendario el sello va DEBAJO de la fecha (dictado
    2026-09-03: «esta parte se corta y no se ve bien, puede ir abajo; además no
@@ -1304,8 +1299,6 @@ span.aulas-carga-celda.es-deficit { background: color-mix(in srgb, var(--pulso-d
   margin: 0 0 8px;
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 .aulas-dos-sheets ul {
@@ -1428,8 +1421,6 @@ button.aulas-dispo-importar:disabled,
 .aulas-sincita-tabla thead th {
   border-top: 0;
   font-size: var(--pulso-type-eyebrow-size);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--pulso-text-faint);
 }
 .aulas-sincita-cod { font-weight: 600; color: var(--pulso-text); white-space: nowrap; }

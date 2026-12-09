@@ -35,7 +35,8 @@ export function DialogoDeFicha({ filas, descarga, onDescargar }: {
     <Dialog
       panel={PANEL_FICHA_VALIDACION}
       size="lg"
-      alto="fijo"
+      // B7: sin casos el diálogo mide su contenido; con casos, alto fijo para que la lista no lo haga saltar.
+      alto={filas.length ? "fijo" : "contenido"}
       title={ROTULO_LISTA_DE_FICHA}
       subtitle={`${formatoConteo(filas.length)} ${filas.length === 1 ? "caso" : "casos"}, por número de encuesta`}
       footer={(

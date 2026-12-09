@@ -213,7 +213,7 @@ export function VistaPreviaDelCorreo({ html, template, vista, cargando, error, c
       ) : (
         <div className="rec-mail-hoja rec-mail-hoja--vacia" style={{ width: ancho }}>
           {cargando ? <Loader2 size={18} className="pulso-spin" aria-hidden /> : null}
-          <span>{cargando ? "Armando el correo…" : "Sin vista previa todavía."}</span>
+          <span>{cargando ? "Armando el correo" : "Sin vista previa todavía."}</span>
         </div>
       )}
     </section>

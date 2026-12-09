@@ -13,7 +13,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   --k: 0.2;
   /* Una miniatura vive dentro de un botón, que en la app no parte sus textos ni los espacia como la lámina: sin esto, los
      nombres largos no pasaban a la segunda línea y pisaban sus barras. */

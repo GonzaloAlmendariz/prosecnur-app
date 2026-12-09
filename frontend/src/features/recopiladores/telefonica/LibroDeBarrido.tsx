@@ -20,7 +20,6 @@ import {
 } from "../../../api/materialTelefonica";
 import { GlidingTabList } from "../../../components/GlidingTabList";
 import { Panel } from "../../../components/Panel";
-import { Table2 } from "../../../vendor/lucide-react";
 import { ColumnasDelBarrido } from "./ColumnasDelBarrido";
 import { HojaBarrido } from "./HojaBarrido";
 import { HojaIncidencias } from "./HojaIncidencias";
@@ -116,7 +115,7 @@ export function LibroDeBarrido({ config, campaignId, onCambio, acciones, salidas
         className="rec-tel-tarjeta rec-tel-libro"
         data-entra="sube"
         data-qa-geometry-member
-        title={<><Table2 size={16} aria-hidden /> Libro de barrido</>}
+        aria-label="Libro de barrido"
         actions={acciones}
       >
         <p className="rec-terr-nota">

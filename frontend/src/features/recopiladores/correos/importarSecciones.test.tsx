@@ -1,4 +1,4 @@
-// «Importar de otro estudio…» (L9, ADR 0113): contrato del cliente, lo que dice
+// «Importar de otro estudio» (L9, ADR 0113): contrato del cliente, lo que dice
 // cada sección del otro estudio, el resumen y el store con la revisión encadenada.
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -64,9 +64,9 @@ describe("lo que dice cada sección", () => {
 });
 
 describe("panel y store", () => {
-  it('la lista ofrece "Importar de otro estudio…" sólo si sabe importar', () => {
+  it('la lista ofrece "Importar de otro estudio" sólo si sabe importar', () => {
     const con = renderToStaticMarkup(<ListaDeMisSecciones secciones={[]} cargando={false} error={null} onElegir={() => {}} onBorrar={() => {}} onImportar={async () => null} />);
-    expect(con).toContain("Importar de otro estudio…");
+    expect(con).toContain("Importar de otro estudio");
     const sin = renderToStaticMarkup(<ListaDeMisSecciones secciones={[]} cargando={false} error={null} onElegir={() => {}} onBorrar={() => {}} />);
     expect(sin).not.toContain("Importar de otro estudio");
   });

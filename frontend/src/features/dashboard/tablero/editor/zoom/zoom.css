@@ -11,8 +11,8 @@
 .tablero-zoom-valor {
   min-width: 4.5ch;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;

@@ -174,7 +174,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-module-monitoring);
 }
@@ -243,7 +243,7 @@
   margin-top: 0;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 74%, white);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(248, 250, 253, 0.7)),
     repeating-linear-gradient(90deg, rgba(15, 23, 42, 0.03) 0, rgba(15, 23, 42, 0.03) 1px, transparent 1px, transparent 42px);
@@ -289,7 +289,7 @@
   gap: 9px;
   color: var(--pulso-text);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, white);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   font-style: normal;
   font-weight: var(--pulso-weight-heavy);
@@ -320,7 +320,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--route-step-color, var(--pulso-module-monitoring)) 36%, var(--pulso-border));
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--route-step-color, var(--pulso-module-monitoring)) 12%, #fff 88%);
   color: color-mix(in srgb, var(--route-step-color, var(--pulso-module-monitoring)) 82%, #102033 18%);
   font-size: var(--pulso-type-micro-size);
@@ -898,7 +898,7 @@
   align-content: center;
   gap: 2px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   padding: 6px 7px;
@@ -937,7 +937,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   padding: 7px 8px;
 }
@@ -1051,14 +1051,14 @@
     min-height: 46px;
     grid-template-columns: 24px minmax(0, 1fr) auto;
     gap: 6px;
-    border-radius: 9px;
+    border-radius: var(--pulso-radius);
     padding: 6px;
   }
 
   .mon-rail-web-publish-trigger-icon {
     width: 24px;
     height: 24px;
-    border-radius: 7px;
+    border-radius: var(--pulso-control-radius);
   }
 
   .mon-rail-web-publish-trigger-icon svg,
@@ -1920,7 +1920,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-monitoring) 30%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.92)),
     var(--pulso-surface);
@@ -2132,7 +2132,7 @@
   gap: 2px 8px;
   align-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.68);
   padding: 8px;
 }
@@ -2350,7 +2350,7 @@
   align-content: center;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.72);
   padding: 8px;
 }
@@ -2389,7 +2389,7 @@
   align-content: start;
   gap: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   color: var(--pulso-text);
   cursor: pointer;
@@ -2905,7 +2905,7 @@
   justify-content: center;
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-danger-border) 58%, var(--pulso-border));
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #fff 82%, var(--pulso-danger-bg));
   color: var(--pulso-danger-fg);
   cursor: pointer;
@@ -3334,7 +3334,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-warn-border) 80%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, #fff 62%, var(--pulso-warn-bg) 38%);
 }
 
@@ -3465,7 +3465,7 @@
   display: grid;
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 80%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 48%, #fff 52%);
   padding: 8px;
 }
@@ -4174,7 +4174,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, transparent);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   padding: 5px;
   background: color-mix(in srgb, var(--pulso-surface-2) 70%, #fff 30%);
 }
@@ -4187,7 +4187,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -4259,7 +4259,7 @@
   justify-content: space-between;
   gap: 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-success-border) 28%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, rgba(14, 105, 69, 0.06), rgba(255, 255, 255, 0) 42%),
     #ffffff;
@@ -4369,7 +4369,7 @@
   align-items: stretch;
   gap: 10px;
   border: 1px solid color-mix(in srgb, var(--phone-advance-accent) 20%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--pulso-module-monitoring-soft) 52%, #fff 48%), rgba(255, 255, 255, 0.96) 52%),
     var(--pulso-surface);
@@ -4405,7 +4405,7 @@
   align-items: stretch;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--phone-rule-accent) 20%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(135deg, color-mix(in srgb, #e7f8fb 46%, #fff), rgba(255, 255, 255, 0.96) 46%),
     var(--pulso-surface);
@@ -4453,7 +4453,7 @@
   align-items: center;
   gap: 0 7px;
   border: 1px solid color-mix(in srgb, var(--phone-advance-command) 20%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--phone-advance-command) 7%, #fff), rgba(255, 255, 255, 0.88)),
     #fff;
@@ -4530,7 +4530,7 @@
   align-content: center;
   gap: 5px 8px;
   border: 1px solid color-mix(in srgb, var(--phone-decision-accent) 18%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--phone-decision-accent) 5%, #fff), rgba(255, 255, 255, 0.88)),
     var(--pulso-surface);
@@ -4859,7 +4859,7 @@
     "hint hint";
   gap: 4px 8px;
   border: 1px solid color-mix(in srgb, var(--advance-goal-accent) 22%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--advance-goal-accent) 6%, #fff), rgba(255, 255, 255, 0.78)),
     var(--pulso-surface);
@@ -5487,7 +5487,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--ump-status-color) 22%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 9px;
 }
@@ -5564,7 +5564,7 @@
   display: grid;
   gap: 3px;
   border: 1px solid color-mix(in srgb, var(--attention-color) 28%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 9px;
 }
@@ -5613,7 +5613,7 @@
   justify-content: space-between;
   gap: 14px;
   border: 1px solid color-mix(in srgb, var(--exec-land) 22%, var(--pulso-border));
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(248, 250, 252, 0.76)),
     color-mix(in srgb, var(--exec-land) 4%, #fff);
@@ -5685,7 +5685,7 @@
   display: grid;
   gap: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, #fff);
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.86)),
     #fff;
@@ -5891,7 +5891,7 @@
   gap: 2px 8px;
   align-items: center;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, #ffffff 78%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -6836,7 +6836,7 @@
   gap: 6px;
   margin-top: 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, transparent);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 70%, #fff 30%);
   padding: 5px;
 }
@@ -6849,7 +6849,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -6992,7 +6992,7 @@
   gap: 10px;
   align-items: center;
   border: 1px solid color-mix(in srgb, var(--spatial-tone) 20%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--spatial-tone) 5%, #fff), rgba(255, 255, 255, 0.92));
   padding: 10px;
@@ -7201,7 +7201,7 @@
   align-items: center;
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--geo-risk-color) 18%, var(--pulso-border));
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--geo-risk-color) 5%, #fff), rgba(255, 255, 255, 0.9)),
     #fff;
@@ -7334,7 +7334,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--geo-row-color) 12%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   cursor: pointer;
@@ -7660,7 +7660,7 @@
   display: grid;
   gap: 1px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   padding: 7px 9px;
 }
@@ -7771,7 +7771,7 @@
   width: 100%;
   min-height: 34px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
@@ -7788,7 +7788,7 @@
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -7814,7 +7814,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 8px;
 }
@@ -7847,7 +7847,7 @@
   align-items: center;
   gap: 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 8px;
 }
@@ -7875,7 +7875,7 @@
   align-items: center;
   gap: 10px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-warn-bg) 42%, #fff 58%);
   padding: 9px;
 }
@@ -8132,7 +8132,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   padding: 8px;
 }
@@ -8288,7 +8288,7 @@
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -8801,7 +8801,7 @@
   height: clamp(500px, 56vh, 760px);
   max-height: none;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.82);
   box-shadow:
     inset 0 -1px 0 color-mix(in srgb, var(--pulso-border-strong) 78%, transparent),
@@ -9180,7 +9180,7 @@
   align-content: center;
   gap: 2px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   padding: 6px 12px;
@@ -9464,7 +9464,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   padding: 7px 9px;
 }
@@ -9536,7 +9536,7 @@
   align-content: center;
   gap: 4px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   padding: 9px;
 }
@@ -9826,7 +9826,7 @@
   align-items: center;
   gap: 7px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.68);
   padding: 7px 9px;
   color: var(--pulso-text-soft);
@@ -9864,7 +9864,7 @@
   justify-content: space-between;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 76%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 86%, #f8fbff);
   padding: 7px 9px;
 }
@@ -9979,7 +9979,7 @@
   display: grid;
   gap: 7px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.84);
   padding: 8px 10px;
   color: var(--pulso-text-soft);
@@ -10180,7 +10180,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-border-strong) 72%, #fff);
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background: color-mix(in srgb, var(--pulso-surface) 96%, transparent);
   box-shadow: var(--pulso-shadow-high);
   padding: 14px;
@@ -10880,7 +10880,7 @@
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 6px;
   border: 1px solid color-mix(in srgb, var(--distance-color) 18%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--distance-color) 5%, #fff), rgba(255, 255, 255, 0.94)),
     #fff;
@@ -10937,7 +10937,7 @@
   width: 100%;
   height: var(--level);
   min-height: 9px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: linear-gradient(180deg, color-mix(in srgb, var(--distance-color) 76%, #fff), var(--distance-color));
   box-shadow: 0 5px 12px color-mix(in srgb, var(--distance-color) 18%, transparent);
 }
@@ -10980,7 +10980,7 @@
   align-content: center;
   gap: 3px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 74%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 253, 0.9)),
     #fff;
@@ -11028,7 +11028,7 @@
   display: grid;
   align-content: center;
   border: 1px solid color-mix(in srgb, var(--duration-color) 20%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--duration-color) 5%, #fff), rgba(255, 255, 255, 0.94)),
     #fff;
@@ -12349,7 +12349,7 @@
   overflow: hidden;
   height: 18px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 72%, #fff);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(244, 247, 251, 0.82)),
     var(--pulso-surface-2);
@@ -12359,7 +12359,7 @@
   display: block;
   height: 100%;
   min-width: 0;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: linear-gradient(90deg, #1c7c68, #1f8fa4);
 }
 
@@ -12517,7 +12517,7 @@
   align-items: center;
   gap: 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-warn-accent) 20%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-warn-bg) 28%, #fff);
   padding: 8px 9px;
 }
@@ -12756,7 +12756,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.76);
   padding: 10px;
 }
@@ -12813,7 +12813,7 @@
   display: grid;
   gap: 2px;
   border: 1px solid var(--territorial-query-color, var(--pulso-border-strong));
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 74%, #fff);
   padding: 7px 8px;
 }
@@ -12864,7 +12864,7 @@
   gap: 7px;
   min-height: 34px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   padding: 0 12px;
   color: var(--pulso-text-soft);
@@ -13075,7 +13075,7 @@
   gap: 18px;
   padding: 13px 16px;
   border: 1px solid color-mix(in srgb, var(--pulso-accent) 20%, var(--pulso-border));
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--pulso-accent) 8%, #fff), rgba(255, 255, 255, 0.96) 46%),
     rgba(255, 255, 255, 0.92);
@@ -13206,7 +13206,7 @@
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06);
 }
@@ -13403,7 +13403,7 @@
   min-height: 118px;
   padding: 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 15px;
+  border-radius: var(--pulso-radius-card);
   background: linear-gradient(180deg, #ffffff, #fbfdff);
   color: inherit;
   text-align: left;
@@ -13417,7 +13417,7 @@
   gap: 4px;
   padding: 8px 9px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
 }
 
 .mon-operational-adjustments__detail dl div.is-priority {
@@ -13902,7 +13902,7 @@
 
   .mon-operational-adjustments__detail footer button {
     min-height: 32px;
-    border-radius: 11px;
+    border-radius: var(--pulso-radius);
   }
 
   .mon-operational-adjustments__detail footer small {
@@ -14412,7 +14412,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 7px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.84);
   padding: 8px;
 }
@@ -14637,7 +14637,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-ump-audit-note {
   margin: 0;
   border: 1px dashed color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
@@ -14831,7 +14831,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 8px;
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #fff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.8);
   padding: 10px;
 }
@@ -14895,7 +14895,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 9px;
   align-items: start;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   padding: 11px;
 }
@@ -15002,7 +15002,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-field-occurrences-filters select {
   min-width: 150px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 8px 30px 8px 10px;
   color: var(--pulso-text);
@@ -15256,7 +15256,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, #0a6b8f 20%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, color-mix(in srgb, #0a6b8f 7%, transparent), transparent 54%),
     rgba(255, 255, 255, 0.84);
@@ -15498,7 +15498,7 @@ button.mon-territorial-ump-audit-scrim {
   grid-auto-flow: column;
   gap: 4px;
   border: 1px solid var(--pulso-border);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 82%, var(--pulso-surface-2));
   padding: 3px;
 }
@@ -15511,7 +15511,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 7px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -15656,7 +15656,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 3px;
   border: 1px solid color-mix(in srgb, var(--advance-day-kpi) 18%, var(--pulso-border));
   border-color: color-mix(in srgb, var(--advance-day-kpi) 60%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, #fff 86%, var(--pulso-surface-2));
   padding: 7px 8px;
 }
@@ -15789,7 +15789,7 @@ button.mon-territorial-ump-audit-scrim {
   height: var(--advance-lazy-chart-height, 176px);
   position: relative;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(37, 99, 235, 0.08), rgba(255, 255, 255, 0)),
     color-mix(in srgb, var(--pulso-surface-2) 86%, #fff);
@@ -15823,7 +15823,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: stretch;
   gap: 10px;
   border: 1px solid color-mix(in srgb, var(--phone-quota-lane-accent) 20%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(135deg, color-mix(in srgb, #e7f8fb 54%, #fff), rgba(255, 255, 255, 0.96) 54%),
     var(--pulso-surface);
@@ -16558,7 +16558,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 6px;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   padding: 4px 7px;
 }
@@ -16583,13 +16583,13 @@ button.mon-territorial-ump-audit-scrim {
 .mon-commandbar button,
 .mon-download-link,
 .mon-inline-action,
-.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, [data-estilo-propio]) {
+.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, .pulso-select-trigger, [data-estilo-propio]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: 32px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
   background: white;
   color: var(--pulso-text);
@@ -16608,7 +16608,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-commandbar button:not(.pulso-button):hover,
 .mon-download-link:hover,
 .mon-inline-action:hover,
-.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, [data-estilo-propio]):hover {
+.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, .pulso-select-trigger, [data-estilo-propio]):hover {
   border-color: var(--pulso-primary-border);
   color: var(--pulso-primary);
 }
@@ -16616,7 +16616,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-toolbar button:disabled,
 .mon-commandbar button:disabled,
 .mon-inline-action:disabled,
-.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, [data-estilo-propio]):disabled {
+.mon-page .pulso-panel button:not(.pulso-button, .pulso-switch, .pulso-select-trigger, [data-estilo-propio]):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -16696,7 +16696,7 @@ button.mon-territorial-ump-audit-scrim {
   max-width: 100%;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -16730,7 +16730,7 @@ button.mon-territorial-ump-audit-scrim {
   grid-template-columns: repeat(3, minmax(118px, 1fr));
   gap: 3px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 80%, #fff 20%);
   padding: 3px;
 }
@@ -16738,7 +16738,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-source-segment button {
   min-height: 28px;
   border-color: transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-subtitle-size);
@@ -16931,7 +16931,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 1px 7px;
   align-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -17228,7 +17228,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 9px;
   align-items: start;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   padding: 10px;
@@ -17260,7 +17260,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-acr-requirement-adjust {
   min-height: 26px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-micro-size);
   padding: 3px 8px;
   white-space: nowrap;
@@ -17312,7 +17312,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, transparent);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #fff 78%, var(--pulso-surface-2) 22%);
   font-style: normal;
   padding: 6px 7px;
@@ -17510,7 +17510,7 @@ button.mon-territorial-ump-audit-scrim {
   min-height: 0;
   overflow: auto;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
 }
 
@@ -17846,7 +17846,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 72%, #fff 28%);
   padding: 8px;
 }
@@ -17861,7 +17861,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-model-panel .mon-model-step > span {
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .mon-model-panel .mon-model-step strong {
@@ -17879,7 +17879,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-module-monitoring);
 }
@@ -19360,7 +19360,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 8px;
   align-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   padding: 8px;
   transition:
@@ -19397,7 +19397,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-sm-sample-wrap {
   overflow: auto;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: white;
 }
 
@@ -19905,7 +19905,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 8px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -20331,7 +20331,7 @@ button.mon-territorial-ump-audit-scrim {
   align-content: center;
   gap: 3px;
   border: 1px solid color-mix(in srgb, var(--reconciliation-accent) 14%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.82);
   padding: 7px 8px;
 }
@@ -20390,7 +20390,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 4px;
   border: 1px solid color-mix(in srgb, var(--rule-accent) 24%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--rule-accent) 12%, transparent) 0 3px, transparent 3px),
     rgba(255, 255, 255, 0.86);
@@ -20534,7 +20534,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 4px;
   border: 1px solid color-mix(in srgb, var(--rule-accent) 16%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.8);
   padding: 7px;
 }
@@ -20930,7 +20930,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 8px;
   align-items: center;
   border: 1px solid color-mix(in srgb, var(--case-accent) 18%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.86);
   padding: 8px;
 }
@@ -21121,7 +21121,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 8px;
   align-items: stretch;
   border: 1px solid color-mix(in srgb, var(--trace-accent) 20%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--trace-soft) 46%, transparent) 0 3px, transparent 3px),
     #fff;
@@ -21247,7 +21247,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-reconciliation-more {
   border: 1px dashed color-mix(in srgb, var(--reconciliation-accent) 28%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--reconciliation-soft) 44%, white 56%);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
@@ -21427,7 +21427,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--pulso-warn-accent) 22%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-warn-accent) 6%, #fff);
   padding: 7px 8px;
 }
@@ -21653,7 +21653,7 @@ button.mon-territorial-ump-audit-scrim {
     "candidates candidates";
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--phone-quota-editor-accent) 22%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--phone-quota-editor-accent) 6%, #fff), rgba(255, 255, 255, 0.9)),
     #fff;
@@ -21883,7 +21883,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 4px 7px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--phone-platform-accent) 22%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   padding: 8px;
 }
@@ -21957,7 +21957,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 7px;
   align-items: stretch;
   border: 1px solid color-mix(in srgb, var(--compare-evidence-accent) 16%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--compare-evidence-accent) 6%, transparent), transparent 58%),
     rgba(255, 255, 255, 0.84);
@@ -21988,7 +21988,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 5px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   padding: 7px 8px;
 }
@@ -22097,7 +22097,7 @@ button.mon-territorial-ump-audit-scrim {
   justify-items: end;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--attempt-row-accent) 18%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--attempt-row-accent) 6%, #fff);
   padding: 6px 8px;
 }
@@ -22291,7 +22291,7 @@ button.mon-territorial-ump-audit-scrim {
   justify-content: space-between;
   gap: 5px;
   border: 1px solid color-mix(in srgb, var(--attempt-bucket-color) 22%, var(--pulso-border));
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--attempt-bucket-color) 5%, #fff);
   padding: 5px 6px;
 }
@@ -22880,7 +22880,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 4px;
   border: 1px solid color-mix(in srgb, var(--phone-accent) 13%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.82);
   padding: 8px;
 }
@@ -23536,7 +23536,7 @@ button.mon-territorial-ump-audit-scrim {
   min-height: 76px;
   resize: vertical;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -23565,7 +23565,7 @@ button.mon-territorial-ump-audit-scrim {
   min-width: 220px;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 9px;
   font-size: var(--pulso-type-body-size);
 }
@@ -24090,7 +24090,7 @@ button.mon-territorial-ump-audit-scrim {
   width: 100%;
   min-height: 34px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -24106,7 +24106,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -24160,7 +24160,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   padding: 6px 8px;
@@ -24196,7 +24196,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 10px;
   min-height: 54px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   padding: 7px 8px;
@@ -24247,7 +24247,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-select-options p {
   margin: 0;
   border: 1px dashed var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
@@ -24271,7 +24271,7 @@ button.mon-territorial-ump-audit-scrim {
   align-content: center;
   gap: 4px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   padding: 10px 12px;
 }
@@ -24549,7 +24549,7 @@ button.mon-territorial-ump-audit-scrim {
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   cursor: pointer;
@@ -24576,7 +24576,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   padding: 7px 8px;
 }
@@ -24602,7 +24602,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-enumerator-status {
   margin: 0;
   border: 1px dashed var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   padding: 9px;
 }
@@ -24638,7 +24638,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text-soft);
   padding: 0 9px;
@@ -24662,7 +24662,7 @@ button.mon-territorial-ump-audit-scrim {
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   cursor: pointer;
@@ -24796,7 +24796,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 34%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 7px 8px;
 }
@@ -24853,7 +24853,7 @@ button.mon-territorial-ump-audit-scrim {
   min-width: 0;
   min-height: 34px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font: inherit;
@@ -25038,7 +25038,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 10px;
   align-items: center;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #fff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   box-shadow: var(--pulso-shadow-low);
   padding: 10px;
@@ -25141,7 +25141,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 76%, #fff);
   padding: 7px 8px;
 }
@@ -25623,7 +25623,7 @@ button.mon-territorial-ump-audit-scrim {
   justify-content: center;
   gap: 6px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -25663,7 +25663,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-route-summary-panel {
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, #fff);
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.88)),
     #fff;
@@ -25832,7 +25832,7 @@ button.mon-territorial-ump-audit-scrim {
   align-content: center;
   gap: 4px;
   border: 1px solid color-mix(in srgb, var(--pulso-warn-border) 52%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-warn-bg) 28%, #fff);
   padding: 9px 10px;
 }
@@ -25891,7 +25891,7 @@ button.mon-territorial-ump-audit-scrim {
   min-width: 0;
   min-height: 0;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, #fff);
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.88)),
     #fff;
@@ -25987,7 +25987,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-route-map-card {
   height: auto;
   min-height: 0;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.86)),
     #fff;
@@ -26012,7 +26012,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 6px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, #fff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.72);
   margin-top: 8px;
   padding: 7px 8px;
@@ -26269,7 +26269,7 @@ button.mon-territorial-ump-audit-scrim {
   --publication-accent: #0f7b55;
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--publication-accent) 22%, rgba(15, 61, 99, 0.14));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--publication-accent) 6%, #fff), rgba(255, 255, 255, 0.96)),
     #fff;
@@ -26379,7 +26379,7 @@ button.mon-territorial-ump-audit-scrim {
   min-width: 0;
   border: 1px solid rgba(15, 61, 99, 0.14);
   background: #fff;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   padding: 10px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.76);
 }
@@ -26720,7 +26720,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 8px;
   border: 1px solid rgba(15, 61, 99, 0.12);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   padding: 9px;
 }
@@ -27858,7 +27858,7 @@ button.mon-territorial-ump-audit-scrim {
   align-content: center;
   gap: 3px;
   border: 1px solid color-mix(in srgb, var(--query-command-accent) 13%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.82);
   color: var(--pulso-text);
   cursor: pointer;
@@ -28670,7 +28670,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 5px;
   align-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   padding: 8px 9px;
@@ -28786,7 +28786,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-assisted-assignment-prompt {
   margin: 0;
   border: 1px dashed color-mix(in srgb, #168a55 24%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, rgba(22, 138, 85, 0.08) 46%, #fff);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
@@ -28798,7 +28798,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-assisted-warnings span {
   margin: 0;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
@@ -28906,7 +28906,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -29089,7 +29089,7 @@ button.mon-territorial-ump-audit-scrim {
   gap: 2px;
   align-content: center;
   border: 1px solid color-mix(in srgb, var(--query-source-accent) 16%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   padding: 6px 7px;
 }
@@ -29149,7 +29149,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 4px;
   border: 1px solid color-mix(in srgb, var(--query-command-accent) 13%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.82);
   padding: 9px;
 }
@@ -29434,7 +29434,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-pending-risk-strip button {
   min-height: 32px;
   border: 1px solid color-mix(in srgb, #b97611 24%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: #8a5000;
   cursor: pointer;
@@ -30305,7 +30305,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 24%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, var(--pulso-primary-soft) 12%, #fff)),
     #fff;
@@ -30751,7 +30751,7 @@ button.mon-territorial-ump-audit-scrim {
   align-content: center;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, #fff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.82);
   padding: 10px;
 }
@@ -30819,7 +30819,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-territorial-select-trigger {
   min-height: 48px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   padding: 8px 10px;
 }
 
@@ -30970,7 +30970,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-field-occurrences-flow span {
   min-height: 48px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.86)),
     var(--pulso-surface-2);
@@ -31599,7 +31599,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.86)),
     #fff;
@@ -32148,7 +32148,7 @@ button.mon-territorial-ump-audit-scrim {
   min-width: 0;
   height: 34px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -32476,7 +32476,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-field-occurrences-detail-section > p {
   margin: 0;
   border: 1px solid color-mix(in srgb, var(--occurrence-status-color) 42%, var(--pulso-border));
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   padding: 8px 9px;
   white-space: normal;
@@ -32694,7 +32694,7 @@ button.mon-territorial-ump-audit-scrim {
   height: 34px;
   overflow: hidden;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -33238,7 +33238,7 @@ button.mon-territorial-ump-audit-scrim {
   width: 28px;
   height: 28px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-primary);
   padding: 6px;
@@ -33342,7 +33342,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 7px;
 }
@@ -34115,7 +34115,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 3px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 8px;
 }
@@ -34156,7 +34156,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text-soft);
   padding: 0 9px;
@@ -34271,7 +34271,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-operational-ump-table td code {
   border: 1px solid color-mix(in srgb, var(--pulso-border) 80%, #fff);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font-size: var(--pulso-type-micro-size);
@@ -34454,7 +34454,7 @@ button.mon-territorial-ump-audit-scrim {
   width: 28px;
   height: 28px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 34%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-primary-soft) 34%, #fff);
   color: var(--pulso-primary);
   padding: 6px;
@@ -34569,7 +34569,7 @@ button.mon-territorial-ump-audit-scrim {
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   cursor: pointer;
@@ -34597,7 +34597,7 @@ button.mon-territorial-ump-audit-scrim {
   grid-column: 1 / -1;
   margin: 0;
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-danger-bg);
   color: var(--pulso-danger-fg);
   font-size: var(--pulso-type-micro-size);
@@ -34672,7 +34672,7 @@ button.mon-territorial-ump-audit-scrim {
   display: grid;
   gap: 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, #fff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 10px;
 }
@@ -34768,7 +34768,7 @@ button.mon-territorial-ump-audit-scrim {
   min-width: 0;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font: inherit;
@@ -34800,7 +34800,7 @@ button.mon-territorial-ump-audit-scrim {
   min-width: 0;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   font: inherit;
@@ -34824,7 +34824,7 @@ button.mon-territorial-ump-audit-scrim {
   justify-content: center;
   gap: 5px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   cursor: pointer;
@@ -34863,7 +34863,7 @@ button.mon-territorial-ump-audit-scrim {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
   gap: 8px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   padding: 5px 6px 5px 9px;
 }
 
@@ -34888,7 +34888,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-territorial-reconciliation-batchactions button {
   min-height: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   font-size: var(--pulso-type-micro-size);
   padding: 0 10px;
 }
@@ -34946,7 +34946,7 @@ button.mon-territorial-ump-audit-scrim {
   width: 28px;
   height: 28px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-primary);
   padding: 6px;
@@ -34986,7 +34986,7 @@ button.mon-territorial-ump-audit-scrim {
 
 .mon-operational-ump-header .mon-operational-ump-kpis span {
   min-height: 38px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   padding: 6px 7px;
 }
 
@@ -35520,7 +35520,7 @@ button.mon-territorial-ump-audit-scrim {
   min-height: 52px;
   grid-template-columns: 28px minmax(0, 1fr) auto;
   border-color: color-mix(in srgb, var(--pulso-module-monitoring) 22%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.56)),
     color-mix(in srgb, var(--pulso-module-monitoring) 5%, #fff);
@@ -35540,14 +35540,14 @@ button.mon-territorial-ump-audit-scrim {
 }
 
 .mon-rail-phase-switch > div {
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 62%, #fff);
   padding: 3px;
 }
 
 .mon-rail-phase-switch button {
   min-height: 36px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   padding: 5px 7px;
 }
 
@@ -35576,7 +35576,7 @@ button.mon-territorial-ump-audit-scrim {
 .mon-workbench-head-icon {
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-module-monitoring) 7%, #fff);
 }
 
@@ -35907,7 +35907,7 @@ button.mon-territorial-ump-audit-scrim {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--aulas-kpi-accent) 12%, #fff);
   color: var(--aulas-kpi-accent);
 }
@@ -36044,7 +36044,7 @@ button.mon-territorial-ump-audit-scrim {
     "hint hint";
   gap: 2px 6px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 92%, var(--aulas-card-accent) 4%);
   padding: 8px;
 }
@@ -36103,7 +36103,7 @@ button.mon-territorial-ump-audit-scrim {
   grid-template-rows: 22px auto auto;
   gap: 2px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 92%, var(--aulas-step-accent) 4%);
   padding: 8px 24px 8px 8px;
 }
@@ -36122,7 +36122,7 @@ button.mon-territorial-ump-audit-scrim {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--aulas-step-accent) 12%, #fff);
   color: var(--aulas-step-accent);
 }
@@ -36232,7 +36232,7 @@ button.mon-territorial-ump-audit-scrim {
   grid-template-columns: 16px minmax(0, 1fr);
   gap: 2px 7px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface) 92%, var(--pulso-module-monitoring-soft) 8%);
   padding: 8px;
 }
@@ -36394,7 +36394,7 @@ button.mon-territorial-ump-audit-scrim {
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -36570,7 +36570,7 @@ button.mon-territorial-ump-audit-scrim {
   .mon-workbench-head-icon {
     width: 26px;
     height: 26px;
-    border-radius: 7px;
+    border-radius: var(--pulso-control-radius);
   }
 
   .mon-workbench-head-copy h2 {

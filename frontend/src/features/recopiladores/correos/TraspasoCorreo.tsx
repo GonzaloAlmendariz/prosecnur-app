@@ -37,6 +37,7 @@ export function TraspasoCorreo({ onListo }: Props) {
 
   return (
     <TraspasoAMonitoreo
+      modo="acreditacion"
       filas={filasDelTraspasoCorreo({ campanas: envios, seguimiento })}
       propio={PROPIO_CORREO}
       accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_CORREO)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
