@@ -63,8 +63,11 @@ export function ListaDePreguntas({ preguntas, activa, etiquetaDe, onElegir, avan
       {preguntas.map((p) => {
         const etiqueta = etiquetaDe(p);
         const arquetipo = arquetipoOf(p);
-        const resultante = tipoResultanteDeLista(p, arquetipo);
         const avance = avanceDe(p);
+        // La pregunta trae `n_codificadas` de cuando se leyó la lista; el avance es el de ahora. Sin esto,
+        // una abierta recién codificada seguía "Por definir" en la lista con el 100 % al lado.
+        const codificadas = Math.max(p.n_codificadas ?? 0, avance?.codificadas ?? 0);
+        const resultante = tipoResultanteDeLista({ ...p, n_codificadas: codificadas }, arquetipo);
         const esActiva = p.parent === activa;
         const detalleAvance = avance
           ? `${formatoConteo(avance.codificadas)} de ${formatoConteo(avance.total)} ${avance.total === 1 ? "respuesta" : "respuestas"} con código`

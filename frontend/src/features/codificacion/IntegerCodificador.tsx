@@ -30,6 +30,7 @@ import {
   valoresDeLaRegla,
   type TipoDeRango,
 } from "./codificar/rangosNumericos";
+import { DistribucionDeRangos } from "./codificar/DistribucionDeRangos";
 import "./codificar/numerica.css";
 
 type Props = {
@@ -234,6 +235,8 @@ export function IntegerCodificador({ parent, onAvance }: Props) {
           </ul>
         </section>
       ) : null}
+
+      <DistribucionDeRangos grupos={grupos} respuestas={respuestas} />
     </div>
   );
 }

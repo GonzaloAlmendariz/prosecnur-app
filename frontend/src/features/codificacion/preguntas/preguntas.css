@@ -522,12 +522,16 @@
 }
 
 .pulso-preg-estado-nota {
+  /* Dos renglones antes de cortar: "6 respuestas sin código" se leía "6 respuestas sin ...". */
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .pulso-preg-estado-nota[data-tono="aviso"] {
