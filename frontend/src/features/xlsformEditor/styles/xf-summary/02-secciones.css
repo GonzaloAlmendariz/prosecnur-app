@@ -333,7 +333,8 @@
 }
 
 .pulso-xf-res-tramo.is-pesada {
-  background: var(--xf-res-acento);
+  /* Más oscuro que el acento para que el texto blanco de 11.5 px llegue a 4.5 de contraste (el acento solo da 4.30). */
+  background: color-mix(in srgb, var(--xf-res-acento) 82%, var(--pulso-text));
   color: var(--pulso-surface);
 }
 

@@ -250,7 +250,7 @@
 .pulso-xlsform-frame .pulso-xfs-table-wrap {
   overflow: auto;
   border: 1px solid var(--xls-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: #ffffff;
   box-shadow: var(--pulso-shadow-low);
   /* DataSurface: la tabla es la única dueña de su scroll interno (x/y).

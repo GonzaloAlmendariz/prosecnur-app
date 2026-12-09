@@ -479,7 +479,8 @@
   padding: 2px 0;
   border: 0;
   background: transparent;
-  color: var(--pulso-primary);
+  /* El lila del módulo da 4.30 sobre blanco; mezclado con el texto llega a 4.5. */
+  color: color-mix(in srgb, var(--pulso-primary) 82%, var(--pulso-text));
   font: inherit;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);

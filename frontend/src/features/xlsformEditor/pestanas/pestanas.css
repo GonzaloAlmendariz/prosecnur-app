@@ -40,7 +40,7 @@
 .xfp-grupo {
   flex-shrink: 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-radius);
   overflow: hidden;
   background: var(--pulso-surface);
 }
