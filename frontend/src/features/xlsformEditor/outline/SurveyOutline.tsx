@@ -683,6 +683,9 @@ export function SurveyOutline({
                 <Settings2 size={14} />
               </span>
               <div className="pulso-outline-body">
+                <span className="pulso-outline-typeicon xfe-sello xfe-sello--ajustes" aria-hidden="true">
+                  <Settings2 size={12} />
+                </span>
                 <span className="pulso-outline-text">
                   <strong className="pulso-outline-title">Ajustes del formulario</strong>
                   <span className="pulso-outline-subtitle">Título, ID y versión</span>
