@@ -4,7 +4,7 @@
  * fila miden lo mismo (pasada fina de la auditoría estética, 09-12).
  */
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
@@ -69,7 +69,15 @@ function Tarjeta({ tarjeta, umbral }: { tarjeta: TarjetaDeBasePequena; umbral: n
 
 export function TarjetasDeBasePequena({ tarjetas, umbral }: { tarjetas: readonly TarjetaDeBasePequena[]; umbral: number }) {
   return (
-    <ul className="tablero-datos-chicas" aria-label="Categorías con base pequeña" data-qa-geometry-group="tablero/datos/chicas" data-qa-geometry-contract="intrinsic">
+    // Tres columnas como las cifras de "Efecto en el estudio", debajo: las tarjetas caen en las mismas líneas. Con una o
+    // dos, la mitad del ancho cada una (a lo ancho entero, las barras de una sola tarjeta quedaban lejos de su rótulo).
+    <ul
+      className="tablero-datos-chicas"
+      aria-label="Categorías con base pequeña"
+      data-qa-geometry-group="tablero/datos/chicas"
+      data-qa-geometry-contract="intrinsic"
+      style={{ "--tb-chicas-columnas": Math.max(2, Math.min(3, tarjetas.length)) } as CSSProperties}
+    >
       {tarjetas.map((t) => (
         <li key={t.clave}>
           <Tarjeta tarjeta={t} umbral={umbral} />
