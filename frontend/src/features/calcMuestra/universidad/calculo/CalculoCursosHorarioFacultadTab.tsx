@@ -25,6 +25,7 @@ import { FijasPendientesAviso } from "../aulas/FijasPendientesAviso";
 import { resumenFijaciones } from "../aulas/certificacionAcciones";
 import type { CalcMuestraEstrato } from "../../../../api/calcMuestra";
 import { claveFacultad } from "../../dominio/rangosNivel";
+import { formatearFechaLocal } from "../../general/modelo";
 
 export function CalculoCursosHorarioFacultadTab({
   componentes,
@@ -132,7 +133,7 @@ export function CalculoCursosHorarioFacultadTab({
               : "Los cursos-horario requeridos aparecen al recalcular la muestra"}
             hint={fijadasTotal > 0
               ? `Hay ${fijadasTotal} ${fijadasTotal === 1 ? "facultad" : "facultades"} con titulares fijados a mano, ${fijadasSuma} en total. Una fijación reemplaza al número que calcula la fórmula: ejecuta la propuesta en Cálculo › Propuestas para aplicarla, y vuelve a seleccionar.`
-              : "Confirma Alumnos por CH en Marco y ejecuta la propuesta. Esta vista no reconstruye estadísticas ni aulas en React."}
+              : "Confirma Alumnos por CH en Marco y ejecuta la propuesta en Cálculo › Propuestas."}
           />
         </Panel>
       </div>
@@ -242,7 +243,7 @@ export function CalculoCursosHorarioFacultadTab({
             </tbody>
           </table>
         </div>
-        <small className="cmv2-calc-diseno-nota">Marco firmado: {model.decision.frame_hash.slice(0, 12)}, confirmación {model.decision.confirmado_at}</small>
+        <small className="cmv2-calc-diseno-nota" title={`Firma del marco: ${model.decision.frame_hash}`}>Marco confirmado el {formatearFechaLocal(model.decision.confirmado_at)}</small>
       </Panel>
 
       {/* La certeza vivía aquí debajo. Se mudó a su pestaña propia al final de

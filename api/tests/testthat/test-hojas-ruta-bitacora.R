@@ -161,7 +161,9 @@ test_that("el anonimizador retira el texto libre y el gate de PII lo escanea", {
 
 test_that("cada acción del vocabulario tiene quien la emita", {
   fuentes <- paste(unlist(lapply(list.files(test_path("../../R"), pattern = "\\.R$", full.names = TRUE), readLines, warn = FALSE)), collapse = "\n")
-  for (a in setdiff(HOJAS_RUTA_BITACORA_ACCIONES, c("decision_cobertura", "nota"))) {
+  # `plan_supuestos` lo emitía el plan de campo de Hojas de ruta, retirado el 09-12-2026 (P2); se conserva en el
+  # vocabulario porque el informe del marco territorial lee las entradas que ya guardaron los proyectos.
+  for (a in setdiff(HOJAS_RUTA_BITACORA_ACCIONES, c("decision_cobertura", "nota", "plan_supuestos"))) {
     expect_true(grepl(sprintf("_intentar\\(sid, \"%s\"", a), fuentes), info = a)
   }
 })

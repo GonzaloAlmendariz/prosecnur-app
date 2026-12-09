@@ -6136,7 +6136,7 @@ reporte_ppt_plan <- function(
     overrides   <- el$overrides %||% list()
     title_arg <- overrides$titulo %||% overrides$title %||%
       preset_args$titulo %||% preset_args$title %||%
-      el$title_slide %||% el$titulo %||% NULL
+      (if (isTRUE(el$.word_render)) NULL else el$title_slide %||% el$titulo) %||% NULL   # el Word titula con su "Gráfico N°"
     subtitle_arg <- overrides$subtitulo %||% overrides$subtitle %||%
       preset_args$subtitulo %||% preset_args$subtitle %||% NULL
     note_arg <- overrides$nota_pie %||% overrides$caption %||%

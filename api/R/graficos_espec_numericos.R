@@ -17,9 +17,11 @@
 .cifra_mediana <- function(m, enteros) {
   vapply(m, function(x) {
     if (!is.finite(x)) return("")
-    if (isTRUE(enteros)) return(formatC(trunc(x), format = "d", big.mark = ","))
+    # Separador de miles desde cinco cifras: un año de cuatro cifras se lee "2021", no "2,021".
+    miles <- if (abs(x) >= 10000) "," else ""
+    if (isTRUE(enteros)) return(formatC(trunc(x), format = "d", big.mark = miles))
     x <- .pulso_round_half_up(x, 1)
-    formatC(x, format = "f", digits = if (abs(x - round(x)) < 1e-9) 0L else 1L, big.mark = ",")
+    formatC(x, format = "f", digits = if (abs(x - round(x)) < 1e-9) 0L else 1L, big.mark = miles)
   }, "", USE.NAMES = FALSE)
 }
 

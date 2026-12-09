@@ -148,7 +148,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   if (estructura) {
     // Portada, índice, separadores: su dibujo de estructura; el título sigue siendo editable con un clic.
     return (
-      <div className="pulso-f6-maqueta is-estructura" data-maqueta-tipo={slide.tipo}>
+      <div className="pulso-f6-maqueta is-estructura" data-maqueta-tipo={slide.tipo} aria-busy={dibujando || undefined}>
         {delFormato ? (
           <LaminaDeFormato f={formato} tipo={delFormato} className="pulso-f6-maqueta-del-formato" subtitulo={datosEstructura(slide, informe).subtitulo}
             textos={delFormato === "portada" ? { portada: lamina.titulo } : { seccion: lamina.titulo }} />
@@ -170,7 +170,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   return (
     // `data-maqueta-conteos`: la leyenda ya lista lo que el motor dibuja (CCSS-UI-3); el QA puede esperarlo.
     <div className="pulso-f6-maqueta is-con-formato" data-maqueta-tipo={slide.tipo} data-maqueta-conteos={conteosListos ? "listos" : "pendientes"}
-      data-formato={formato.id} style={varsMarco(formato)}>
+      data-formato={formato.id} style={varsMarco(formato)} aria-busy={dibujando || undefined}>
       <MarcoDelFormato f={formato} posicion={lamina.posicion} />
       <div className={`pulso-f6-maqueta-cabecera${formato.lamina.titulo.barra ? " is-con-barra" : ""}${formato.lamina.titulo.mayus ? " is-mayus" : ""}${logoArriba ? " is-con-logo" : ""}`}>
         {campos.has("antetitulo") && (

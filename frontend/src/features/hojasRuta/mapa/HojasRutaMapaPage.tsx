@@ -302,7 +302,10 @@ export default function HojasRutaMapaPage() {
   const rangosVista = rangosBorrador ?? rangosConfig;
   const matriz = useMemo(() => resumirMatriz(salidas?.population, rangosVista), [salidas, rangosVista]);
   const configMuestra = useMemo(() => (estado ? aplicarBorrador(estado.integrated_config, muestraBorrador) : null), [estado, muestraBorrador]);
-  const entradaTamano = useMemo(() => (configMuestra && estado ? entradaDesdeConfig(configMuestra, estado.territories) : null), [configMuestra, estado]);
+  const entradaTamano = useMemo(
+    () => (configMuestra && estado ? entradaDesdeConfig(configMuestra, estado.territories, salidas?.sample_size_preview?.district_rows) : null),
+    [configMuestra, estado, salidas],
+  );
   // ADR 0131 §1: con estrato provincia el reparto por distrito lo da R (EstratoMuestral.tsx).
   const estratoServidor = useMemo(() => normalizeHojasRutaEstratoMuestral(salidas?.sample_size_preview?.estrato_muestral), [salidas]);
   const disenoAtlas = useMemo(() => disenoDelAtlas(estratoServidor, atlas, salidas?.sample_size_preview?.district_rows), [estratoServidor, atlas, salidas]);
@@ -555,8 +558,13 @@ export default function HojasRutaMapaPage() {
     reemplazos: salidas?.sample ? salidas.sample.replacement_blocks.length : null,
   });
 
-  const cajaLima = useMemo(() => atlas.find((c) => c.codigo === LIMA)?.caja ?? null, [atlas]);
-  const caja = useMemo(() => unirCajas(contornos.filter((c) => confirmados.includes(c.ubigeo)).map((c) => c.caja)) ?? cajaLima, [contornos, confirmados, cajaLima]);
+  // Sin distritos confirmados se encuadran las ciudades del estudio y, sin ellas, el Perú; antes era siempre Lima
+  // (P6 de la evaluación del 09-12-2026, aprobada por Gonzalo).
+  const cajaSinDistritos = useMemo(
+    () => unirCajas(atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.caja)) ?? limites.pais[0]?.caja ?? atlas.find((c) => c.codigo === LIMA)?.caja ?? null,
+    [atlas, enEstudio],
+  );
+  const caja = useMemo(() => unirCajas(contornos.filter((c) => confirmados.includes(c.ubigeo)).map((c) => c.caja)) ?? cajaSinDistritos, [contornos, confirmados, cajaSinDistritos]);
   // Los contornos llegan por región: el encuadre se rehace con cada una que llega (visto en vivo: un estudio de
   // seis ciudades quedaba encuadrado en la primera región que respondió, Jaén).
   const contornosConfirmados = useMemo(() => contornos.filter((c) => confirmados.includes(c.ubigeo)).length, [contornos, confirmados]);

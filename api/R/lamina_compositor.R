@@ -71,6 +71,7 @@
   force(folio)
   .op_piso <- c(.grosor_piso_slot(espec$grosor_piso_cm), .lam_escala_ensanche_previa()); on.exit(options(.op_piso), add = TRUE)   # N1: piso del slot; ensanche justo
   .op_ley <- options(prosecnur.lam_filas_leyenda = .lam_escala_filas_leyenda(espec)); on.exit(options(.op_ley), add = TRUE)   # la leyenda de varias filas reserva su alto
+  .op_bajar <- options(prosecnur.lam_leyenda_bajar_in = espec$leyenda_bajar_in); on.exit(options(.op_bajar), add = TRUE)   # G8: "Mover leyenda" del slot
   # Un título de más de tres líneas baja la zona de datos antes de planear las partes (lamina_titulo_alto.R).
   .lam_con_titulo(c(titulo, .particion_titulo_cont(titulo)), {
   premisas <- .lam_escala_premisas(espec); if (!.lam_escala_modo_filas(espec)) .lam_escala_ensanche_fijar(premisas, espec)   # lamina_escala_ensanche_justo.R
@@ -237,6 +238,8 @@
   # G4: una lámina apaga la leyenda en el antetítulo con `meta$leyenda_antetitulo = FALSE` (lamina_antetitulo_leyenda.R).
   if (identical((slide$meta %||% list())$leyenda_antetitulo, FALSE)) { op <- options(prosecnur.lam_leyenda_antetitulo = FALSE); on.exit(options(op), add = TRUE) }
   if (.lam_dif_es(p)) return(.lam_dif_slide_1(doc, p, slide, titulo, antetitulo, layout, master, por_lamina, sin_base))   # lamina_resumen_diferencias.R
+  # Un título de dos líneas con subtítulo deja sin aire las cabeceras que suben sobre la zona (lamina_titulo_alto.R).
+  op_cab <- options(prosecnur.lam_desplazo_cabecera = .lam_cabecera_desplazo(.lam_texto_plano(titulo), .lam_texto_plano(subtitulo))); on.exit(options(op_cab), add = TRUE)
   slots <- slide$slots %||% list()
   como_texto <- function(x) if (inherits(x, "ppt_element_text")) x$text else if (is.character(x)) x else NULL
   base <- if (isTRUE(sin_base)) NULL else como_texto(slots$base)

@@ -159,7 +159,7 @@ describe("catálogo de la base", () => {
 
 describe("estado del panel", () => {
   it("una mutación reemplaza los datos y libera el ocupado", () => {
-    const datos = { base: "b", ya_codificada: false, extras: [], calculadas: [], retiradas: [], retiradas_pendientes: [], avisos: [] };
+    const datos = { base: "b", ya_codificada: false, extras: [], calculadas: [], retiradas: [], retiradas_pendientes: [], resumenes: {}, avisos: [] };
     let e = reducirEstado(ESTADO_INICIAL, { tipo: "leida", datos });
     e = reducirEstado(e, { tipo: "ocupado", ocupado: "codificada" });
     e = reducirEstado(e, { tipo: "datos", cambio: (d) => ({ ...d, ya_codificada: true }), mensaje: null });
@@ -167,6 +167,22 @@ describe("estado del panel", () => {
     expect(e.carga).toMatchObject({ tipo: "listo", datos: { ya_codificada: true } });
     e = reducirEstado(e, { tipo: "resumen", nombre: "x", resumen: { por_codigo: [], n_sin_dato: 0, n_total: 0 } });
     expect(Object.keys(reducirEstado(e, { tipo: "sin-resumen", nombre: "x" }).resumenes)).toEqual([]);
+  });
+
+  it("la lectura trae la cuenta de una calculada guardada en otra sesión", () => {
+    const resumen = { por_codigo: [{ codigo: "1", etiqueta: "Sí", n: 8 }], n_sin_dato: 2, n_total: 10 };
+    const datos = { base: "b", ya_codificada: false, extras: [], calculadas: [], retiradas: [], retiradas_pendientes: [], resumenes: { recurrio: resumen }, avisos: [] };
+    const e = reducirEstado(ESTADO_INICIAL, { tipo: "leida", datos });
+    expect(e.resumenes.recurrio).toEqual(resumen);
+  });
+});
+
+describe("normalizeBaseVariables con resumenes", () => {
+  it("lee el mapa por nombre y tolera la lista vacía de R", async () => {
+    const { normalizeBaseVariables } = await import("../../../api/baseVariables");
+    expect(normalizeBaseVariables({ resumenes: [] }).resumenes).toEqual({});
+    const r = normalizeBaseVariables({ resumenes: { x: { por_codigo: [{ codigo: 1, etiqueta: "Sí", n: 3 }], n_sin_dato: 1, n_total: 4 } } });
+    expect(r.resumenes.x).toMatchObject({ n_sin_dato: 1, n_total: 4, por_codigo: [{ codigo: "1", n: 3 }] });
   });
 });
 

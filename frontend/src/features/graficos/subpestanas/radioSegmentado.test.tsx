@@ -32,7 +32,8 @@ describe("RadioSegmentado", () => {
     expect(raiz).toContain("--pulso-gliding-indicator-bg: var(--pulso-surface)");
     expect(raiz).toContain("--pulso-gliding-indicator-shadow: none");
     expect(raiz).toContain("background: var(--pulso-surface-3)");
-    expect(raiz).toContain("--pulso-gliding-indicator-border: var(--pulso-text-faint)");
+    // R15 (2026-12-09): el filete más claro que cumple 3:1 (75 % de text-faint con border-strong da 3,2:1).
+    expect(raiz).toContain("--pulso-gliding-indicator-border: color-mix(in srgb, var(--pulso-text-faint) 75%, var(--pulso-border-strong))");
     expect(raiz).toContain("height: var(--pulso-control-height-sm)");
     expect(raiz).toContain("border-radius: var(--pulso-control-radius)");
   });

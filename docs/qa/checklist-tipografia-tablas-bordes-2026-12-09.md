@@ -111,3 +111,25 @@ Decisión tomada por criterio del coordinador el 09-12 a las 13:00 UTC, sobre la
 | A3, módulos | Dashboard (marco de Datos sin relleno: la tarjeta toca el borde del marco), Monitoreo aulas (90 por su propia regla), Procesamiento Analítica (ícono de 40) | hojas de PR 38, 42 y 41 | Pasado a cada hilo |
 | A3, Monitoreo | Telefónico, territorial y Multiactor usan `features/monitoreo/core/cabeceraDePestana`, no el kit | PR 42 | Pasado al hilo de Monitoreo |
 | A4 | Borde derecho del contenido en 1422, el de la barra de comandos. Hoy: Formularios 1367 y 1375, Material correo 1383, Dashboard 1386, Procesamiento 1392, Material 1398, Monitoreo 1400 | hojas de cada módulo | Pasado a cada hilo con su desvío |
+### Medición final sobre main (09-12, 315f0701, con PR 39, 42, 43 y 44)
+
+| Recorrido | Texto en rol |
+|---|---|
+| Material, correo | 89 % |
+| Material, telefónica | 89 % |
+| Material, territorial | 86 % |
+| Material, manzanas | 83 % |
+| Material, aulas | 90 % |
+| Monitoreo, telefónico | 92 % |
+| Monitoreo, territorial | 98 % |
+| Monitoreo, Multiactor | 93 % |
+| Monitoreo, cursos-horario | 89 % |
+| Formularios | 89 % |
+| Dashboard | 71 % (sus arreglos están en el PR 54, sin merge) |
+| Procesamiento | 65 % (T26 y pesos en la rama del hilo de Procesamiento, sin merge) |
+
+Todos los módulos ya unidos a main pasan la meta del 80 %. Dashboard y Procesamiento la alcanzan con sus PR abiertos; medidos unidos a esas ramas dieron 80 % o más sin las láminas. La tanda posterior a los merges no tiene reglas pendientes en hojas ya unidas.
+
+## Cierre
+
+Cada ítem A1 a A18 y B1 a B18 está hecho o con su dueño anotado. La cabecera única entró con el PR 59. Lo que queda abierto vive en otros frentes: cabecera propia de Monitoreo telefónico, territorial y Multiactor pasada al kit (hilo de Monitoreo), y Dashboard y Procesamiento con sus ramas.

@@ -127,7 +127,7 @@ export function MazoResumen({ posicion, cerrar }: Props) {
       subtitle={mazo.publicos.length && !soloLaBasePrincipal(mazo.publicos)
         ? `${formatoConteo(mazo.propuestas.length)} ${mazo.propuestas.length === 1 ? "lámina propuesta" : "láminas propuestas"} con ${unirPublicos(mazo.publicos)}`
         : "Láminas de resumen propuestas con los datos del estudio"}
-      icon={<Presentation size={16} aria-hidden="true" />}
+      // B3 (auditoría estética, 2026-12-09): sin recuadro de ícono; queda solo en los asistentes de varios pasos.
       returnFocusTo={retorno}
       className="pulso-f6-mazo"
       flush

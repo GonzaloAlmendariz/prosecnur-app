@@ -90,7 +90,9 @@
 
 .libro-tabla {
   /* P24 (2026-12-08): la variable cedía 176 px a un código corto y dejaba los códigos en 78 px, partidos en cuatro líneas. */
-  --libro-columnas: minmax(96px, 132px) minmax(0, 1.2fr) 84px minmax(0, 1.3fr) 64px;
+  /* R23 (2026-12-09): la pregunta toma más del ancho sobrante (1.6 contra 1.3 de los códigos) y se corta a tres
+     líneas; un texto largo partía la fila en 10 a 13 líneas con guiones. */
+  --libro-columnas: minmax(80px, 112px) minmax(0, 1.8fr) 84px minmax(0, 1.2fr) 56px;
   overflow: hidden;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius);
@@ -171,6 +173,15 @@
   overflow-wrap: break-word;
   hyphens: auto;
   hyphenate-limit-chars: 10 4 4;
+}
+
+/* R23: tres líneas; la pregunta entera va en el title de la celda y en Variables. */
+.libro-fila > .libro-pregunta {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 .libro-n {

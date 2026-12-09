@@ -37,11 +37,21 @@ export type TextoDelResembrado = {
   entra: string;
   /** Qué plan sale, con su cifra; vacío si no hay plan que reemplazar. */
   sale: string;
+  /** Lo mismo en filas para la tabla del diálogo: Entra y, si hay, Sale, con su selección y sus unidades. */
+  planes: FilaDelPlan[];
   /** Lo que se pierde, una línea por cosa. Vacío = nada que descartar. */
   descarta: string[];
   /** Lo que sobrevive, en rótulos humanos. */
   conserva: string[];
   confirmar: string;
+};
+
+export type FilaDelPlan = {
+  rotulo: "Entra" | "Sale";
+  /** Fecha de la selección aleatoria ("21 ago 2026, 16:09"), "La vigente" o "" si no se sabe. */
+  seleccion: string;
+  /** "2,400 unidades"; vacío si el backend no la dio. */
+  unidades: string;
 };
 
 const ROTULO_CONSERVADO: Readonly<Record<string, string>> = {
@@ -86,6 +96,15 @@ export function textoDelResembrado(
     ? `Sale el plan actual${delSorteo(descartado.plan_run_id)}: ${plural(descartado.unidades, "unidad", "unidades")}.`
     : "";
 
+  const planes: FilaDelPlan[] = [
+    propuesto
+      ? { rotulo: "Entra", seleccion: fechaDeCorrida(propuesto.plan_run_id) ?? "", unidades: plural(propuesto.unidades, "unidad", "unidades") }
+      : { rotulo: "Entra", seleccion: "La vigente", unidades: "" },
+  ];
+  if (sale && descartado) {
+    planes.push({ rotulo: "Sale", seleccion: fechaDeCorrida(descartado.plan_run_id) ?? "", unidades: plural(descartado.unidades, "unidad", "unidades") });
+  }
+
   const descarta: string[] = [];
   if (descartado) {
     const { fichas } = descartado;
@@ -117,6 +136,7 @@ export function textoDelResembrado(
     diferencias: propuesto?.diferencias ? `${lineaDelConteo(propuesto.diferencias)}.` : "",
     entra,
     sale,
+    planes,
     descarta,
     conserva: rotulosConservados(descartado?.conservado ?? []),
     confirmar: actualizar ? "Actualizar desde la fuente" : "Rehacer el plan",

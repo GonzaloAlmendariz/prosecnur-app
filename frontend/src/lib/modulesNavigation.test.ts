@@ -320,7 +320,7 @@ describe("manifiesto primario de navegación", () => {
         id: "territorial",
         sections: [
           { id: "origen", to: "/material-campo?modo=territorial&seccion=origen", tabs: ["/material-campo?modo=territorial&seccion=origen&pestana=manzanas", "/material-campo?modo=territorial&seccion=origen&pestana=zonas"] },
-          { id: "material", to: "/material-campo?modo=territorial&seccion=material", tabs: ["/material-campo?modo=territorial&seccion=material&pestana=ficha", "/material-campo?modo=territorial&seccion=material&pestana=zona", "/material-campo?modo=territorial&seccion=material&pestana=ruteo", "/material-campo?modo=territorial&seccion=material&pestana=consolidados", "/material-campo?modo=territorial&seccion=material&pestana=conteo", "/material-campo?modo=territorial&seccion=material&pestana=codigos"] },
+          { id: "material", to: "/material-campo?modo=territorial&seccion=material", tabs: ["/material-campo?modo=territorial&seccion=material&pestana=ficha", "/material-campo?modo=territorial&seccion=material&pestana=zona", "/material-campo?modo=territorial&seccion=material&pestana=ruteo", "/material-campo?modo=territorial&seccion=material&pestana=consolidados", "/material-campo?modo=territorial&seccion=material&pestana=conteo", "/material-campo?modo=territorial&seccion=material&pestana=codigos", "/material-campo?modo=territorial&seccion=material&pestana=credenciales"] },
           { id: "revision", to: "/material-campo?modo=territorial&seccion=revision", tabs: ["/material-campo?modo=territorial&seccion=revision&pestana=hojas"] },
           { id: "entrega", to: "/material-campo?modo=territorial&seccion=entrega", tabs: ["/material-campo?modo=territorial&seccion=entrega&pestana=paquetes", "/material-campo?modo=territorial&seccion=entrega&pestana=plan", "/material-campo?modo=territorial&seccion=entrega&pestana=traspaso"] },
         ],
@@ -460,7 +460,7 @@ describe("manifiesto primario de navegación", () => {
       "auditoria",
       "aulas-rerandomizacion",
     ]);
-    expect(TOTAL_PESTANAS_PROCESAMIENTO).toBe(29); // ADR 0144: Analítica de 13 a 10 y sale Matrices, 33 → 29 (2026-11-12). Gráficos «Plantillas» 32 → 33 (2026-11-11). F6.4 «Estilo del cliente» 29 → 30; A10 W-E «Estilo del informe» 30 → 31; «Word» 31 → 32; sale «PowerPoint» 32 → 31. E4-E7 R4 «Comparativos» 31 → 32.
+    expect(TOTAL_PESTANAS_PROCESAMIENTO).toBe(27); // D6 (2026-12-09): Tablas multibase y Base panel pasan a vistas de Comparativos, 29 → 27. ADR 0144: Analítica de 13 a 10 y sale Matrices, 33 → 29 (2026-11-12). Gráficos «Plantillas» 32 → 33 (2026-11-11). F6.4 «Estilo del cliente» 29 → 30; A10 W-E «Estilo del informe» 30 → 31; «Word» 31 → 32; sale «PowerPoint» 32 → 31. E4-E7 R4 «Comparativos» 31 → 32.
     expect(DASHBOARD_PESTANAS).toHaveLength(4);
 
     for (const [seccion, pestanas] of Object.entries(

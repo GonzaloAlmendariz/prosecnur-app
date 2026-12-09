@@ -5,6 +5,7 @@ import { CabeceraSeccion } from "./CabeceraSeccion";
 import "./casos.css";
 import { CASOS_POR_DEFECTO, fraseCasos, OPCIONES_CASOS, type CasosJunto } from "./casosJunto";
 import { ExcepcionesRegla } from "./ExcepcionesRegla";
+import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import type { Excepcion } from "./excepcionesPlan";
 
 export function SeccionCasos({ casos, onCambiar, excepciones = [] }: { casos: CasosJunto; onCambiar: (c: CasosJunto) => void; excepciones?: readonly Excepcion[] }) {
@@ -20,14 +21,11 @@ export function SeccionCasos({ casos, onCambiar, excepciones = [] }: { casos: Ca
         etiquetaVolver="Volver al valor por defecto de los casos"
         onVolver={() => onCambiar(CASOS_POR_DEFECTO)}
       />
-      <div className="pulso-f6-informe-casos" role="radiogroup" aria-labelledby={tituloId}>
-        {OPCIONES_CASOS.map((o) => (
-          <label key={o.valor} className={`pulso-f6-casos-opcion${casos.cuando === o.valor ? " is-activa" : ""}`}>
-            <input type="radio" className="pulso-sr-only" name={tituloId} value={o.valor}
-              checked={casos.cuando === o.valor} onChange={() => onCambiar({ ...casos, cuando: o.valor })} />
-            {o.rotulo}
-          </label>
-        ))}
+      {/* R28 (2026-12-09): el mismo segmentado que Redondeo y decimales; antes eran píldoras propias. */}
+      <div className="pulso-f6-informe-casos">
+        <RadioSegmentado etiqueta="Casos junto al porcentaje" valor={casos.cuando}
+          onCambiar={(cuando) => onCambiar({ ...casos, cuando })}
+          opciones={OPCIONES_CASOS.map((o) => ({ clave: o.valor, rotulo: o.rotulo }))} />
         {casos.cuando === "menos" && (
           <label htmlFor={umbralId} className="pulso-f6-informe-umbral">
             menos de

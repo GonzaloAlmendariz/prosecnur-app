@@ -35,7 +35,7 @@ export type MensajeVariablesBase = { tono: "ok" | "error"; texto: string; seccio
 export type EstadoVariablesBase = {
   carga: CargaVariablesBase;
   catalogo: CatalogoBase;
-  /** Resumen por código de las calculadas guardadas en esta sesión del panel. */
+  /** Resumen por código de cada calculada: el que publica la lectura, pisado por el de lo guardado después. */
   resumenes: Readonly<Record<string, ResumenCalculada>>;
   ocupado: Ocupado;
   mensaje: MensajeVariablesBase | null;
@@ -65,7 +65,8 @@ export function reducirEstado(e: EstadoVariablesBase, a: AccionEstado): EstadoVa
     case "leyendo":
       return ESTADO_INICIAL;
     case "leida":
-      return { ...e, carga: { tipo: "listo", datos: a.datos } };
+      // La lectura es la cuenta vigente: pisa la que quedó de un guardado anterior.
+      return { ...e, carga: { tipo: "listo", datos: a.datos }, resumenes: { ...e.resumenes, ...a.datos.resumenes } };
     case "fallo-lectura":
       return { ...e, carga: { tipo: "error", mensaje: a.mensaje } };
     case "catalogo":

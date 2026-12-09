@@ -1220,6 +1220,7 @@ errores_registrados <- function() {
     "E_SCRIPT_REPLICA_BASE_VACIA",                           "analitica_script_replica.R",        "422",
     "E_SCRIPT_REPLICA_FUGA_SANITIZACION",                    "analitica_script_replica.R",        "500",
     "E_SCRIPT_REPLICA_LLAVE_DUPLICADA",                      "analitica_script_replica.R",        "422",
+    "E_SCRIPT_REPLICA_LLAVE_INCOMPLETA",                     "analitica_script_replica.R",        "422",
     "E_SCRIPT_REPLICA_SIN_CRUDO",                            "analitica_script_replica.R",        "409",
     "E_SCRIPT_REPLICA_SIN_LLAVE",                            "analitica_script_replica.R",        "422",
     "E_SCRIPT_REPLICA_UNIVERSO_AUSENTE",                     "analitica_script_replica.R",        "422",

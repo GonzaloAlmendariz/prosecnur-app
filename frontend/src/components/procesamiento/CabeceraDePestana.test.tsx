@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { Inbox } from "../../vendor/lucide-react";
-import { CabeceraDePestana } from "./CabeceraDePestana";
+import { CabeceraDePestana, tiraDesborda } from "./CabeceraDePestana";
 import { repartirCifras, type CifraDePestana } from "./CifrasDePestana";
 
 const CIFRAS: CifraDePestana[] = [
@@ -125,5 +125,13 @@ describe("select entre las acciones de la cabecera (X12)", () => {
     expect(regla).toMatch(/max-inline-size: clamp\(11rem, 24cqi, 20rem\);/);
     const carga = fs.readFileSync(path.join(__dirname, "../../features/carga/pestanas/revision/marcoDeMesa.css"), "utf8");
     expect(carga).not.toMatch(/pulso-select-trigger\s*\{[^}]*max-inline-size:\s*1[14]rem/);
+  });
+});
+
+describe("R24: la tira de cifras no se monta sobre las acciones", () => {
+  test("una tira más angosta que su texto desborda y baja la densidad; con un píxel de redondeo no", () => {
+    expect(tiraDesborda({ scrollWidth: 291, clientWidth: 228 })).toBe(true);
+    expect(tiraDesborda({ scrollWidth: 229, clientWidth: 228 })).toBe(false);
+    expect(tiraDesborda({ scrollWidth: 200, clientWidth: 228 })).toBe(false);
   });
 });

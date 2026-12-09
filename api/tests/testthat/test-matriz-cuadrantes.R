@@ -130,3 +130,9 @@ test_that("con el corte cerca de un borde, los nombres de los cuadrantes y el r�
     }
   }
 })
+
+test_that("sin nombre de medida, cada eje de un público distinto se nombra por su público", {
+  expect_identical(.matriz_cuadrantes_publicos(list("estudiantes$g1", "docentes$g1")), list("Estudiantes", "Docentes"))
+  expect_null(.matriz_cuadrantes_publicos(list("estudiantes$g1", "estudiantes$g2")))   # misma base: el eje ya se distingue por la pregunta
+  expect_null(.matriz_cuadrantes_publicos(list("g1", "g2")))
+})

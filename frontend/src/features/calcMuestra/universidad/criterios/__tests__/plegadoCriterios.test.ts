@@ -85,6 +85,8 @@ describe("ningún criterio se queda sin obedecer", () => {
      * el guard mira el valor inicial y no sólo el nombre.
      */
     const culpables: string[] = [];
+    // Centinela: el barrido tiene que encontrar tarjetas; si las carpetas se mueven, saldría vacío y en verde.
+    expect(ZONAS.flatMap((zona) => fuentes(join(RAIZ, zona))).length).toBeGreaterThan(5);
     for (const zona of ZONAS) {
       for (const archivo of fuentes(join(RAIZ, zona))) {
         const src = readFileSync(archivo, "utf8");

@@ -213,7 +213,7 @@ export function nombreBase(source: string): string {
 }
 
 /** `etiquetas`: las categorías del Top Two Box que declara su bloque (`top2box_labels`), si las declara. */
-type Grupo = { titulo: string | null; refs: string[]; ttb?: boolean; etiquetas?: string[]; bloque: number; cruce: string | null };
+type Grupo = { titulo: string | null; refs: string[]; ttb?: boolean; etiquetas?: string[]; bloque: number; cruce: string | null; comodin?: boolean };
 
 /** Todas las preguntas (`var` o `base$var`) que dibuja un gráfico, en el orden en que salen. */
 export function preguntasDelGrafico(args: Record<string, unknown>): string[] {
@@ -273,9 +273,9 @@ function gruposDe(args: Record<string, unknown>, bloque = 0, lamina?: BarraExtra
   const refs = ["var", "vars", "variable", "variables"].flatMap((k) => refsDe(args[k]));
   // Las láminas de resumen eligen sus preguntas con una regla (ADR 0135 §2): sin lista declarada, la regla las elige.
   if (!refs.length && args.regla && typeof args.regla === "object" && !Array.isArray(args.regla)) {
-    return [{ titulo: "Preguntas que elige la regla", refs: [], bloque, cruce }];
+    return [{ titulo: PREGUNTAS_DE_LA_REGLA, refs: [], bloque, cruce }];
   }
-  const porNombre = new Map<string, { titulo: string | null; refs: string[] }>();
+  const porNombre = new Map<string, { titulo: string | null; refs: string[]; comodin: boolean }>();
   for (const r of refs) {
     const pr = parseVarRef(r);
     // `base$*` (todas las de escala de esa base) es un grupo por público, no una pregunta llamada «*» compartida.
@@ -285,10 +285,23 @@ function gruposDe(args: Record<string, unknown>, bloque = 0, lamina?: BarraExtra
     porNombre.set(clave, {
       titulo: comodin ? `${nombreBase(pr.source as string)}, todas las de escala` : null,
       refs: [...(previo?.refs ?? []), r],
+      comodin,
     });
   }
-  return [...porNombre.values()].map((g) => ({ titulo: g.titulo, refs: g.refs, bloque, cruce }));
+  return [...porNombre.values()].map((g) => ({ titulo: g.titulo, refs: g.refs, bloque, cruce, comodin: g.comodin }));
 }
+
+/** Las preguntas de una lámina de resumen sin lista declarada (ADR 0135 §2). */
+export const PREGUNTAS_DE_LA_REGLA = "Preguntas que elige la regla";
+
+/** ¿El rótulo nombra una selección (`base$*` o la regla de un resumen) y no una pregunta? */
+export function esRotuloDeSeleccion(texto: string | null | undefined): boolean {
+  const t = (texto ?? "").trim();
+  return t === TODAS_LAS_DE_ESCALA || t === PREGUNTAS_DE_LA_REGLA || t.endsWith(", todas las de escala");
+}
+
+/** El grupo `base$*` de un estudio de una sola base. */
+export const TODAS_LAS_DE_ESCALA = "Todas las preguntas de escala";
 
 export function ranurasDeMaqueta(slide: Pick<Slide, "tipo" | "payload">, variables: readonly VarLike[], presets: Presets = {}, colores?: ColoresMaqueta): RanuraMaqueta[] {
   const slots = SLIDE_GRAF_SLOTS[slide.tipo] ?? [];
@@ -296,13 +309,28 @@ export function ranurasDeMaqueta(slide: Pick<Slide, "tipo" | "payload">, variabl
   const comp = composicionDe(slide.tipo, slots, disposicionDe(slide));
   if (comp.fuente === "estructura") return [];
   const payload = (slide.payload ?? {}) as Record<string, unknown>;
+  // Las bases del estudio que se ven desde aquí: las de sus variables y las que nombra la propia lámina (`base$*`).
+  const basesVistas = new Set(variables.map((v) => v.source).filter((x): x is string => !!x));
+  for (const slot of slots) {
+    const g = payload[slot] as GraficadorRef | undefined;
+    const a = g && typeof g === "object" ? g.args : null;
+    if (!a) continue;
+    for (const r of preguntasDelGrafico(a as Record<string, unknown>)) {
+      const pr = parseVarRef(r);
+      if (pr.source) basesVistas.add(pr.source);
+    }
+  }
+  const unaBase = basesVistas.size <= 1;
   return comp.ranuras
     .filter((r) => r.tipo !== "texto")
     .map((r) => {
       const ref = r.slot ? (payload[r.slot] as GraficadorRef | undefined) : undefined;
       const args = (ref && typeof ref === "object" ? ref.args : null) ?? {};
       const lamina = leerTwoBox(ref?.graficador ?? "", args as Record<string, unknown>, presets)?.valor;
-      const grupos = gruposDe(args as Record<string, unknown>, 0, lamina).filter((g) => g.refs.length > 0 || g.titulo);
+      // Con una sola base en el estudio no hay público que nombrar: "Todas las preguntas de escala", no "Base principal, …".
+      const grupos = gruposDe(args as Record<string, unknown>, 0, lamina)
+        .filter((g) => g.refs.length > 0 || g.titulo)
+        .map((g) => (g.comodin && unaBase ? { ...g, titulo: TODAS_LAS_DE_ESCALA } : g));
       const refs = grupos.flatMap((g) => g.refs);
       const bases = [...new Set(refs.map((x) => parseVarRef(x).source).filter((s): s is string => !!s))];
       const primera = refs[0] ? parseVarRef(refs[0]) : null;

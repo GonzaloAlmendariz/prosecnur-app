@@ -38,6 +38,7 @@ test_that("POST /api/session crea sesion y GET /api/session/state refleja el vac
   expect_equal(as.numeric(st$json$n_bases), 0)
   expect_true(is.list(st$json$bases_nombres))
   expect_length(st$json$bases_nombres, 0)
+  expect_true(is.null(st$json$active_data_rows) || is.na(st$json$active_data_rows))
   # Resumen aditivo y read-only para decidir si Fuentes ofrece revisar
   # Monitoreo sin disparar endpoints de scan desde el montaje del frontend.
   expect_true("processing_intake_mode" %in% names(st$json))
@@ -79,4 +80,7 @@ test_that("subir una base minima por el flujo real de carga deja el estudio cons
   expect_true(isTRUE(st$json$has_estudio))
   expect_equal(as.numeric(st$json$n_bases), 1)
   expect_true("default" %in% unlist(st$json$bases_nombres))
+  # La banda de Procesamiento nombra los registros recibidos antes de la auditoría.
+  expect_equal(as.numeric(st$json$active_data_rows), as.numeric(base$data_preview$n_filas))
+  expect_gt(as.numeric(st$json$active_data_rows), 0)
 })

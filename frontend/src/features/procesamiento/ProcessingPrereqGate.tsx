@@ -1,63 +1,49 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, type LucideIcon } from "lucide-react";
+// Vacío de sección de Procesamiento: una sola forma para "falta un paso anterior" en Validación,
+// Codificación, Analítica y Gráficos (auditoría estética 09-12, R17). Es el vacío del kit centrado en el
+// panel, con la causa y el botón al paso que falta; antes cada sección dibujaba el suyo (tarjeta con tres
+// pasos, título suelto, vacío chico arriba). La causa se dice una sola vez: la sección no suma una banda
+// de aviso encima que repita lo mismo (R19).
 
-export type ProcessingPrereqStep = {
-  label: string;
-  detail: string;
-  Icon: LucideIcon;
+import { PulsoButtonEnlace } from "../../components/PulsoButton";
+import { EmptyState } from "../../components/States";
+import { BarChart2, Database } from "../../vendor/lucide-react";
+import "./processingPrereqGate.css";
+
+type Props = {
+  /** La causa, en sustantivo: "Faltan el formulario y las respuestas". */
+  titulo: string;
+  /** Qué se habilita cuando se resuelve, en una frase. */
+  detalle: string;
+  /** El paso que falta. */
+  destino: "carga" | "analitica";
 };
 
-type ProcessingPrereqGateProps = {
-  eyebrow: string;
-  title: string;
-  copy: string;
-  ctaLabel: string;
-  note: string;
-  steps: ProcessingPrereqStep[];
-};
+const DESTINO = {
+  carga: { to: "/carga", rotulo: "Ir a Carga", Icon: Database },
+  analitica: { to: "/analitica", rotulo: "Ir a Analítica", Icon: BarChart2 },
+} as const;
 
-export function ProcessingPrereqGate({
-  eyebrow,
-  title,
-  copy,
-  ctaLabel,
-  note,
-  steps,
-}: ProcessingPrereqGateProps) {
+export function ProcessingPrereqGate({ titulo, detalle, destino }: Props) {
+  const { to, rotulo, Icon } = DESTINO[destino];
   return (
-    <section className="pulso-processing-prereq" aria-label={title}>
-      <div className="pulso-processing-prereq-main">
-        <span className="pulso-processing-prereq-eyebrow">{eyebrow}</span>
-        <h2>{title}</h2>
-        <p>{copy}</p>
-        <div className="pulso-processing-prereq-actions">
-          <Link className="pulso-processing-prereq-cta" to="/carga">
-            <span>{ctaLabel}</span>
-            <ArrowRight size={15} />
-          </Link>
-          <span className="pulso-processing-prereq-note">
-            <CheckCircle2 size={14} />
-            {note}
-          </span>
-        </div>
-      </div>
+    <div className="pulso-processing-vacio" data-vacio-de-seccion={destino}>
+      <EmptyState
+        icon={<Icon size={18} aria-hidden="true" />}
+        title={titulo}
+        hint={detalle}
+        cta={<PulsoButtonEnlace variant="primary" size="md" nav href={to}>{rotulo}</PulsoButtonEnlace>}
+      />
+    </div>
+  );
+}
 
-      <div className="pulso-processing-prereq-steps" aria-label="Insumos requeridos">
-        {steps.map(({ label, detail, Icon }, index) => (
-          <div className="pulso-processing-prereq-step" key={label}>
-            <span className="pulso-processing-prereq-step-icon" aria-hidden="true">
-              <Icon size={17} />
-            </span>
-            <span className="pulso-processing-prereq-step-copy">
-              <strong>{label}</strong>
-              <small>{detail}</small>
-            </span>
-            <span className="pulso-processing-prereq-step-index" aria-hidden="true">
-              {index + 1}
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
+/** El vacío de una sección cuando todavía no hay formulario y respuestas. */
+export function VacioSinInsumos({ seccion }: { seccion: string }) {
+  return (
+    <ProcessingPrereqGate
+      titulo="Faltan el formulario y las respuestas"
+      detalle={`${seccion} se habilita cuando Carga tiene el formulario y las respuestas del estudio.`}
+      destino="carga"
+    />
   );
 }

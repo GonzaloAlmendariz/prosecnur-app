@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { NotaDelModo } from "../../../core/NotaDelModo";
-import { FileSpreadsheet, ListChecks } from "../../../../../vendor/lucide-react";
+import { ExternalLink, FileSpreadsheet, ListChecks } from "../../../../../vendor/lucide-react";
+import { PulsoButton, PulsoButtonEnlace } from "../../../../../components/PulsoButton";
+import { ListaDeConexiones, TarjetaDeConexion } from "../../../fuentes/TarjetaDeConexion";
 import type { MonitoreoAcreditacionReports, MonitoreoSource, MonitoreoState } from "../../../../../api/client";
 import { filasDeBloque } from "../navegacion/bloques";
 import { variablesConMeta } from "../segmentoDeCuotas";
@@ -66,8 +68,8 @@ export function Fuentes({
     [reports],
   );
   const columnas = useMemo(() => columnasQueSeLeen(contrato, state, variablesDeCuota), [contrato, state, variablesDeCuota]);
-  // Mismo aviso que la lista anterior: «Guardando…» mientras se guarda (en la
-  // fila y arriba) y «… actualizado.» al terminar.
+  // Mismo aviso que la lista anterior: "Guardando…" mientras se guarda (en la
+  // fila y arriba) y "… actualizado." al terminar.
   const [mensaje, setMensaje] = useState<{ tono: "info" | "exito" | "error"; texto: string; fuente: string } | null>(null);
   const guardando = mensaje?.tono === "info" ? mensaje.fuente : "";
   const activas = filas.filter((fila) => fila.activa);
@@ -88,101 +90,93 @@ export function Fuentes({
       {acciones}
       {cadena}
 
-      <section className="mon-ctl-panel mon-fuentes-lista" aria-label="Fuentes del proyecto">
-        <header className="mon-insumos-cabecera">
-          <strong>Fuentes del proyecto</strong>
-          <span>
-            {n(activas.length)} {activas.length === 1 ? "activa" : "activas"}
-            {filas.length > activas.length ? `, ${n(filas.length - activas.length)} sin usar en el corte` : ""}
-          </span>
-        </header>
+      <ListaDeConexiones
+        titulo="Fuentes del proyecto"
+        resumen={`${n(activas.length)} ${activas.length === 1 ? "activa" : "activas"}${filas.length > activas.length ? `, ${n(filas.length - activas.length)} sin usar en el corte` : ""}`}
+        className="mon-fuentes-lista"
+        vacio={filas.length ? undefined : (
+          <NotaDelModo tono="aviso" className="mon-fuentes-mensaje">Aún no hay fuentes conectadas. Conecta la hoja de barrido y la encuesta.</NotaDelModo>
+        )}
+      >
         {mensaje ? (
           <NotaDelModo estado className="mon-fuentes-mensaje" tono={mensaje.tono === "error" ? "error" : mensaje.tono === "exito" ? "exito" : "info"}>
             {mensaje.texto}
           </NotaDelModo>
         ) : null}
-        {filas.length ? (
-          <ul>
-            {filas.map((fila) => {
-              const fuente = fuentes.find((item) => item.id === fila.id);
-              const enlace = fuente ? enlaceDeFuente(fuente) : null;
-              const material = materialDeFuente(fuente);
-              const deMaterial = material.deMaterial;
-              const barridoDeMaterial = material.barridosDeMaterial[0];
-              return (
-                <li key={fila.id} className={fila.activa ? undefined : "is-apagada"}>
-                  <span className="mon-fuentes-icono" aria-hidden="true">
-                    {fila.unidad === "filas" ? <FileSpreadsheet size={15} /> : <ListChecks size={15} />}
-                  </span>
-                  <div className="mon-fuentes-nombre">
-                    <div>
-                      <b>{fila.papel}</b>
-                      <em>{fila.servicio}</em>
-                      {fila.activa ? null : <em>Apagada</em>}
-                      {deMaterial ? <em className="is-material">{LO_TOMA_DE_MATERIAL}</em> : null}
-                      {material.aviso ? <em className="is-aviso">{material.aviso}</em> : null}
-                    </div>
-                    {deMaterial ? (
-                      <span className="mon-fuentes-etiqueta">{fila.etiqueta}</span>
-                    ) : (
-                      <input
-                        defaultValue={fila.etiqueta}
-                        disabled={Boolean(guardando)}
-                        aria-label={`Nombre de ${fila.nombre}`}
-                        title="Nombre con el que la app muestra esta fuente"
-                        onBlur={(event) => {
-                          const campo = event.currentTarget;
-                          const nombre = campo.value.trim();
-                          if (!nombre || nombre === fila.etiqueta) {
-                            campo.value = fila.etiqueta;
-                            return;
-                          }
-                          void renombrar(fila.id, nombre, fila.etiqueta).catch(() => { campo.value = fila.etiqueta; });
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") event.currentTarget.blur();
-                          if (event.key === "Escape") {
-                            event.currentTarget.value = fila.etiqueta;
-                            event.currentTarget.blur();
-                          }
-                        }}
-                      />
-                    )}
-                    <small>
-                      {/* El detalle en su pieza: sin él, el enlace arranca al borde y no con sangría. */}
-                      {detalleDeFila(fila) ? <span>{detalleDeFila(fila)}</span> : null}
-                      {guardando === fila.id
-                        ? <em className="mon-fuentes-guardando">Guardando…</em>
-                        : deMaterial && material.url
-                          ? <a href={material.url} target="_blank" rel="noreferrer">Abrir en Drive</a>
-                        : enlace?.estado === "enlace"
-                          ? <a href={enlace.href} target="_blank" rel="noreferrer" title={enlace.titulo}>Abrir en {fila.servicio}</a>
-                          : null}
-                      {material.aviso && barridoDeMaterial
-                        ? <a href={barridoDeMaterial.url} target="_blank" rel="noreferrer">Abrir el barrido de Material</a>
-                        : null}
-                    </small>
-                  </div>
-                  <div className="mon-fuentes-volumen">
-                    {/* Sin conteo en la metadata de la fuente no se pinta un guion: la cifra del corte está en la cadena. */}
-                    {fila.volumen ? <strong className="is-num">{n(fila.volumen)} {fila.unidad}</strong> : null}
-                    <small>{fila.leida === "Sin sync" ? "sin leer" : fila.leida === "Inactiva" ? "no se lee" : `leída el ${fila.leida}`}</small>
-                  </div>
-                  {deMaterial ? (
-                    <span aria-hidden="true" />
-                  ) : (
-                    <button type="button" className="mon-insumos-boton" onClick={() => onCambiar(fila.id)}>
-                      Cambiar conexión
-                    </button>
+        {filas.map((fila) => {
+          const fuente = fuentes.find((item) => item.id === fila.id);
+          const enlace = fuente ? enlaceDeFuente(fuente) : null;
+          const material = materialDeFuente(fuente);
+          const deMaterial = material.deMaterial;
+          const barridoDeMaterial = material.barridosDeMaterial[0];
+          const sinLeer = fila.leida === "Sin sync";
+          const href = deMaterial && material.url ? material.url : enlace?.estado === "enlace" ? enlace.href : "";
+          return (
+            <TarjetaDeConexion
+              key={fila.id}
+              clave={fila.id}
+              icono={fila.unidad === "filas" ? FileSpreadsheet : ListChecks}
+              papel={fila.papel}
+              servicio={fila.servicio}
+              marcas={[
+                ...(deMaterial ? [{ texto: LO_TOMA_DE_MATERIAL, tono: "material" as const }] : []),
+                ...(material.aviso ? [{ texto: material.aviso, tono: "aviso" as const }] : []),
+              ]}
+              apagada={!fila.activa}
+              estado={!fila.activa
+                ? { texto: "Apagada", tono: "neutral" }
+                : sinLeer ? { texto: "Sin leer", tono: "warn" } : { texto: "Leída", tono: "success" }}
+              nombre={deMaterial ? fila.etiqueta : (
+                <input
+                  defaultValue={fila.etiqueta}
+                  disabled={Boolean(guardando)}
+                  aria-label={`Nombre de ${fila.nombre}`}
+                  title="Nombre con el que la app muestra esta fuente"
+                  onBlur={(event) => {
+                    const campo = event.currentTarget;
+                    const nombre = campo.value.trim();
+                    if (!nombre || nombre === fila.etiqueta) {
+                      campo.value = fila.etiqueta;
+                      return;
+                    }
+                    void renombrar(fila.id, nombre, fila.etiqueta).catch(() => { campo.value = fila.etiqueta; });
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.currentTarget.blur();
+                    if (event.key === "Escape") {
+                      event.currentTarget.value = fila.etiqueta;
+                      event.currentTarget.blur();
+                    }
+                  }}
+                />
+              )}
+              detalle={guardando === fila.id ? <em className="mon-fuentes-guardando">Guardando…</em> : detalleDeFila(fila) || null}
+              datos={[
+                // Sin contador de la fuente no se pinta la celda: la cadena de arriba ya da la cifra del corte.
+                ...(fila.volumen ? [{ rotulo: fila.unidad === "filas" ? "Filas" : "Envíos", valor: n(fila.volumen), cifra: true }] : []),
+                { rotulo: "Última lectura", valor: sinLeer ? "Sin leer" : fila.leida === "Inactiva" ? "No se lee" : fila.leida, tono: sinLeer && fila.activa ? "aviso" : undefined },
+              ]}
+              acciones={(
+                <>
+                  {material.aviso && barridoDeMaterial ? (
+                    <PulsoButtonEnlace variant="ghost" size="sm" href={barridoDeMaterial.url} target="_blank" rel="noreferrer">
+                      Abrir el barrido de Material <ExternalLink size={13} aria-hidden="true" />
+                    </PulsoButtonEnlace>
+                  ) : null}
+                  {href ? (
+                    <PulsoButtonEnlace variant="ghost" size="sm" href={href} target="_blank" rel="noreferrer" title={enlace?.estado === "enlace" ? enlace.titulo : undefined}>
+                      {deMaterial ? "Abrir en Drive" : `Abrir en ${fila.servicio}`} <ExternalLink size={13} aria-hidden="true" />
+                    </PulsoButtonEnlace>
+                  ) : null}
+                  {deMaterial ? null : (
+                    <PulsoButton variant="secondary" size="sm" onClick={() => onCambiar(fila.id)}>Cambiar conexión</PulsoButton>
                   )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <NotaDelModo tono="aviso" className="mon-fuentes-mensaje">Aún no hay fuentes conectadas. Conecta la hoja de barrido y la encuesta.</NotaDelModo>
-        )}
-      </section>
+                </>
+              )}
+            />
+          );
+        })}
+      </ListaDeConexiones>
 
       <ColumnasQueSeLeen esperadas={columnas} lecturaClave={String(state?.synced_at ?? "")} onMapeoCambiado={onMapeoCambiado} />
     </div>

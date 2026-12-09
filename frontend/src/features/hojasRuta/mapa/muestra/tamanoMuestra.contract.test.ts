@@ -5,7 +5,7 @@ import { calcularTamano, qnorm, repartirEnteros, type EntradaTamano, type ModoAs
 /**
  * Contrato: el espejo en TS da lo mismo que `hojas_ruta_sample_size_preview()`.
  *
- * `tamanoMuestra.golden.json` lo escribió el propio engine de R el 2026-10-29
+ * `tamanoMuestra.golden.json` lo escribió el propio engine de R el 2026-10-29 (margin_total_estimated rehecho el 2026-12-09 con el margen estratificado)
  * con tres escenarios sobre los seis distritos de acnur_acg:
  *   - acnur_real: el estudio tal cual (N por distrito 200, ±5 %/±10 %, sin piso);
  *   - calculadora_piso: la calculadora con el margen distrital como requisito,

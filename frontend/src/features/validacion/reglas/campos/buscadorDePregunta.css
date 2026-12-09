@@ -11,6 +11,15 @@
   width: 100%;
 }
 
+/* El kit vuelve caja de texto al primer hijo del disparador (dos renglones con
+   corte); aquí ese hijo es la fila punto, código y etiqueta, y sin flex el
+   código se pegaba a la etiqueta ("sexoSexo") y el punto no se veía. */
+.pulso-regla-buscador-disparador > .pulso-regla-pregunta-opcion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* Marca el origen del bloque que contiene a la lista fija (la ventana o un panel transformado). */
 .pulso-regla-buscador-origen {
   position: fixed;

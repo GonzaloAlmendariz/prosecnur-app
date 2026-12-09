@@ -33,28 +33,6 @@ export function computeFormMetrics(
   return { questions: m.fields, sections: m.sections };
 }
 
-/**
- * Formatea un timestamp de guardado a texto relativo en español
- * ("hace 3 min", "hace 2 d"). `now` es inyectable para tests.
- */
-export function formatRelativeSavedAt(ts: number, now: number = Date.now()): string {
-  const diffMs = now - ts;
-  if (diffMs < 0) return "hace un momento";
-  const sec = Math.floor(diffMs / 1000);
-  if (sec < 45) return "hace un momento";
-  const min = Math.floor(sec / 60);
-  if (min < 1) return "hace instantes";
-  if (min < 60) return `hace ${min} min`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `hace ${hr} h`;
-  const day = Math.floor(hr / 24);
-  if (day < 30) return `hace ${day} d`;
-  const month = Math.floor(day / 30);
-  if (month < 12) return `hace ${month} mes${month === 1 ? "" : "es"}`;
-  const year = Math.floor(day / 365);
-  return `hace ${year} año${year === 1 ? "" : "s"}`;
-}
-
 export type FormOrigin = "blank" | "xlsform" | "surveymonkey";
 
 /** Normaliza el `kind` del origen a uno de los tres tipos conocidos. */

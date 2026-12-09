@@ -36,53 +36,53 @@
     },
     "esperado": {
       "n_total_min": 392,
-      "n_district_floor": 624,
+      "n_district_floor": 608,
       "n_recommended": 392,
       "n_used": 1200,
-      "margin_total_estimated": 0.0282841980580463,
+      "margin_total_estimated": 0.0310459649374242,
       "contacts_suggested": 1334,
       "distritos": [
         {
           "ubigeo": "150103",
-          "poblacion": 552053,
+          "poblacion": 422579,
           "n_min_district": 104,
           "n_used": 200,
-          "margin_estimated": 0.0692827005590089
+          "margin_estimated": 0.0692788730858045
         },
         {
           "ubigeo": "150108",
-          "poblacion": 309779,
-          "n_min_district": 104,
+          "poblacion": 232700,
+          "n_min_district": 96,
           "n_used": 200,
-          "margin_estimated": 0.0692729301815465
+          "margin_estimated": 0.0692655548793418
         },
         {
           "ubigeo": "150117",
-          "poblacion": 323600,
-          "n_min_district": 104,
+          "poblacion": 245638,
+          "n_min_district": 96,
           "n_used": 200,
-          "margin_estimated": 0.0692738811025966
+          "margin_estimated": 0.0692671161777204
         },
         {
           "ubigeo": "150132",
-          "poblacion": 940818,
+          "poblacion": 742577,
           "n_min_district": 104,
           "n_used": 200,
-          "margin_estimated": 0.0692878622298459
+          "margin_estimated": 0.0692859055234669
         },
         {
           "ubigeo": "150133",
-          "poblacion": 343745,
+          "poblacion": 263905,
           "n_min_district": 104,
           "n_used": 200,
-          "margin_estimated": 0.069275130155448
+          "margin_estimated": 0.069269059852265
         },
         {
           "ubigeo": "150135",
-          "poblacion": 644856,
+          "poblacion": 484503,
           "n_min_district": 104,
           "n_used": 200,
-          "margin_estimated": 0.0692844982655155
+          "margin_estimated": 0.0692809589136833
         }
       ]
     }
@@ -120,50 +120,50 @@
       "n_district_floor": 960,
       "n_recommended": 960,
       "n_used": 960,
-      "margin_total_estimated": 0.0325042693793855,
+      "margin_total_estimated": 0.0356782097977689,
       "contacts_suggested": 1200,
       "distritos": [
         {
           "ubigeo": "150103",
-          "poblacion": 552053,
+          "poblacion": 422579,
           "n_min_district": 160,
           "n_used": 160,
-          "margin_estimated": 0.0796196654417166
+          "margin_estimated": 0.0796161513114406
         },
         {
           "ubigeo": "150108",
-          "poblacion": 309779,
+          "poblacion": 232700,
           "n_min_district": 160,
           "n_used": 160,
-          "margin_estimated": 0.0796106950110201
+          "margin_estimated": 0.0796039237280239
         },
         {
           "ubigeo": "150117",
-          "poblacion": 323600,
+          "poblacion": 245638,
           "n_min_district": 160,
           "n_used": 160,
-          "margin_estimated": 0.0796115680645149
+          "margin_estimated": 0.0796053571477854
         },
         {
           "ubigeo": "150132",
-          "poblacion": 940818,
+          "poblacion": 742577,
           "n_min_district": 160,
           "n_used": 160,
-          "margin_estimated": 0.0796244046049677
+          "margin_estimated": 0.0796226080560637
         },
         {
           "ubigeo": "150133",
-          "poblacion": 343745,
+          "poblacion": 263905,
           "n_min_district": 160,
           "n_used": 160,
-          "margin_estimated": 0.0796127148405162
+          "margin_estimated": 0.0796071416341578
         },
         {
           "ubigeo": "150135",
-          "poblacion": 644856,
+          "poblacion": 484503,
           "n_min_district": 160,
           "n_used": 160,
-          "margin_estimated": 0.0796213159892425
+          "margin_estimated": 0.0796180663744555
         }
       ]
     }
@@ -205,49 +205,49 @@
     "esperado": {
       "n_total_min": 672,
       "n_district_floor": 1152,
-      "n_recommended": 672,
+      "n_recommended": 848,
       "n_used": 960,
-      "margin_total_estimated": 0.0417332044991523,
+      "margin_total_estimated": 0.0466039047010304,
       "contacts_suggested": 1280,
       "distritos": [
         {
           "ubigeo": "150103",
-          "poblacion": 552053,
+          "poblacion": 422579,
           "n_min_district": 120,
           "n_used": 160,
           "margin_estimated": 0.102225056354146
         },
         {
           "ubigeo": "150108",
-          "poblacion": 309779,
+          "poblacion": 232700,
           "n_min_district": 120,
           "n_used": 160,
           "margin_estimated": 0.102225056354146
         },
         {
           "ubigeo": "150117",
-          "poblacion": 323600,
+          "poblacion": 245638,
           "n_min_district": 200,
           "n_used": 160,
           "margin_estimated": 0.131971980274908
         },
         {
           "ubigeo": "150132",
-          "poblacion": 940818,
+          "poblacion": 742577,
           "n_min_district": 472,
           "n_used": 160,
           "margin_estimated": 0.102225056354146
         },
         {
           "ubigeo": "150133",
-          "poblacion": 343745,
+          "poblacion": 263905,
           "n_min_district": 120,
           "n_used": 160,
           "margin_estimated": 0.102225056354146
         },
         {
           "ubigeo": "150135",
-          "poblacion": 644856,
+          "poblacion": 484503,
           "n_min_district": 120,
           "n_used": 160,
           "margin_estimated": 0.102225056354146
@@ -258,7 +258,14 @@
   {
     "nombre": "cpv2025_calculadora",
     "config": {
-      "territorios": ["150103", "150108", "150117", "150132", "150133", "150135"],
+      "territorios": [
+        "150103",
+        "150108",
+        "150117",
+        "150132",
+        "150133",
+        "150135"
+      ],
       "entrevistas_por_manzana": 8,
       "sample_size_mode": "calculator",
       "sample_size": {
@@ -278,54 +285,55 @@
     "esperado": {
       "n_total_min": 904,
       "n_district_floor": 888,
-      "n_recommended": 904,
-      "n_used": 904,
-      "margin_total_estimated": 0.0399117624456608,
-      "contacts_suggested": 1005,
+      "n_recommended": 1008,
+      "n_used": 1008,
+      "margin_total_estimated": 0.0399927566116653,
+      "contacts_suggested": 1120,
       "distritos": [
         {
           "ubigeo": "150103",
           "poblacion": 434445.63070488,
           "n_min_district": 152,
-          "n_used": 152,
-          "margin_estimated": 0.0973344196759411
+          "n_used": 176,
+          "margin_estimated": 0.090452360216456
         },
         {
           "ubigeo": "150108",
           "poblacion": 262591.829281465,
           "n_min_district": 144,
-          "n_used": 144,
-          "margin_estimated": 0.0999917557033999
+          "n_used": 160,
+          "margin_estimated": 0.0948576169728775
         },
         {
           "ubigeo": "150117",
           "poblacion": 256900.9793593,
           "n_min_district": 144,
-          "n_used": 144,
-          "margin_estimated": 0.0999911522529374
+          "n_used": 152,
+          "margin_estimated": 0.0973227246941207
         },
         {
           "ubigeo": "150132",
           "poblacion": 728656.928367603,
           "n_min_district": 152,
-          "n_used": 160,
-          "margin_estimated": 0.0948759952519224
+          "n_used": 184,
+          "margin_estimated": 0.0884708644067972
         },
         {
           "ubigeo": "150133",
           "poblacion": 283845.476767508,
           "n_min_district": 144,
-          "n_used": 144,
-          "margin_estimated": 0.0999937954482551
+          "n_used": 160,
+          "margin_estimated": 0.0948597686194237
         },
         {
           "ubigeo": "150135",
           "poblacion": 528603.544747294,
           "n_min_district": 152,
-          "n_used": 160,
-          "margin_estimated": 0.0948720767382296
+          "n_used": 176,
+          "margin_estimated": 0.0904556065137002
         }
       ]
     }
   }
 ]
+

@@ -28,7 +28,7 @@ const UNI = {
   n_total: 1283,
   filtros_aplicados: 1,
   tipo: "so" as const,
-  kpis: [kpi("Total casos", 642), kpi("Válidos", 600, "93.5% de la base"), kpi("Missing", "6.5%")],
+  kpis: [kpi("Total casos", 642), kpi("Válidos", 600, "93.5 % de la base"), kpi("Missing", "6.5 %")],
 };
 
 const DIST: ExploradorDist = {
@@ -202,7 +202,7 @@ describe("tira de cifras (E5)", () => {
   it("sin dist cae a las tarjetas del motor anterior", () => {
     const cifras = cifrasClave(UNI, null, null, resolverBase(UNI, null, null));
     expect(cifras.map((c) => c.rotulo)).toEqual(["Total casos", "Válidos", "Missing"]);
-    expect(cifras[1]).toEqual({ rotulo: "Válidos", valor: "600", nota: "93.5% de la base" });
+    expect(cifras[1]).toEqual({ rotulo: "Válidos", valor: "600", nota: "93.5 % de la base" });
   });
 });
 
@@ -220,7 +220,7 @@ describe("tabla de calor (E9)", () => {
     expect(m.filas[0].celdas.map((c) => c.marca)).toEqual(["arriba", "abajo"]);
     expect(m.filaTotal).toBeNull();
     expect(m.filas[0].celdas[0].peso).toBe(1);
-    expect(m.titulo).toBe("Cada columna suma 100%");
+    expect(m.titulo).toBe("Cada columna suma 100 %");
     expect(m.nota).toBeNull();
   });
 
@@ -251,7 +251,7 @@ describe("tabla de calor (E9)", () => {
     const d = desviaciones(modeloCalor(tabla, "columna", 200));
     expect(d).toHaveLength(3);
     expect(d[0].titulo).toBe('Ate: más "Dependiente"');
-    expect(d[0].detalle).toBe("60.0% frente a 50.0% del total, 10.0 puntos por encima.");
+    expect(d[0].detalle).toBe("60.0 % frente a 50.0 % del total, 10.0 puntos por encima.");
     expect(rangoColumnas(modeloCalor(tabla, "columna", 200))).toEqual({ min: 100, max: 100, de: "columna" });
   });
 });
@@ -275,7 +275,7 @@ describe("tabla de calor con una múltiple: denominadores en casos", () => {
     const m = modeloCalor(soSm, "columna", base, "so", "sm");
     expect(m.filas[1].total?.valor).toBeCloseTo((100 * 301) / 560, 6);
     expect(m.filas.reduce((t, f) => t + (f.total?.valor ?? 0), 0)).toBeCloseTo(100, 6);
-    expect(m.titulo).toBe("Cada columna suma 100%");
+    expect(m.titulo).toBe("Cada columna suma 100 %");
   });
 
   it("x única × y múltiple, por fila: ni el Total de la fila ni la esquina valen 100", () => {

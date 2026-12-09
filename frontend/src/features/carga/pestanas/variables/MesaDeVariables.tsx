@@ -140,7 +140,8 @@ export function MesaDeVariables({
       estado={conDatosPorIncorporar > 0 ? { tono: "parcial", texto: "Columnas por incorporar" } : null}
       cifras={cifrasDeCabecera}
       pendientes={HUECOS_DEL_MOTOR_VARIABLES}
-      acciones={(
+      // Sin base ni otra que elegir no hay acciones: la cabecera no dibuja el divisor vacío (R21).
+      acciones={datos || bases.length > 1 ? (
         <>
           <SelectorDeBaseCarga bases={bases} etiquetas={etiquetas} elegida={base ?? ""} onCambiar={onCambiarBase} deshabilitado={cambiandoBase} />
           {datos ? (
@@ -159,7 +160,7 @@ export function MesaDeVariables({
             </>
           ) : null}
         </>
-      )}
+      ) : undefined}
     />
   );
 
@@ -268,17 +269,20 @@ export function MesaDeVariables({
         >
           {cuerpoDeTabla}
         </PanelDeMesa>
-        <PilaDeMesa grupo="carga/variables">
-          {derecha}
-          {datos ? (
-            <CodificacionDeLaBase
-              yaCodificada={datos.ya_codificada}
-              ocupado={estado.ocupado === "codificada"}
-              error={estado.mensaje?.seccion === "codificada" && estado.mensaje.tono === "error" ? estado.mensaje.texto : ""}
-              onCambiar={(ya) => void marcarCodificada(ya)}
-            />
-          ) : null}
-        </PilaDeMesa>
+        {/* Sin base no hay ficha ni codificación de la base: la columna no se monta y la tabla toma el ancho (R21). */}
+        {datos || derecha ? (
+          <PilaDeMesa grupo="carga/variables">
+            {derecha}
+            {datos ? (
+              <CodificacionDeLaBase
+                yaCodificada={datos.ya_codificada}
+                ocupado={estado.ocupado === "codificada"}
+                error={estado.mensaje?.seccion === "codificada" && estado.mensaje.tono === "error" ? estado.mensaje.texto : ""}
+                onCambiar={(ya) => void marcarCodificada(ya)}
+              />
+            ) : null}
+          </PilaDeMesa>
+        ) : null}
       </MesaDePestana>
       {paneles}
     </div>

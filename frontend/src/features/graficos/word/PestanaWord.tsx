@@ -61,7 +61,6 @@ export default function PestanaWord() {
   return (
     <div className="pulso-f6-informe" data-audit-ready="graficos-word" data-qa-surface="graficos/f6-word" data-scope={scope}>
       <header className="pulso-f6-informe-barra">
-        <h2 className="pulso-f6-informe-titulo">Word</h2>
         <p className="pulso-f6-informe-ayuda" role="note">
           {paginasReales ? `A4, ${paginasReales} páginas en la última vista previa` : `A4, unas ${formatoConteo(paginas.length)} páginas`} y {nGraficos} {nGraficos === 1 ? "gráfico" : "gráficos"}
         </p>

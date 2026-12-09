@@ -41,6 +41,13 @@ describe("maqueta: qué muestra cada ranura", () => {
     expect(r.preguntas.map((q) => q.bases)).toEqual([["Docentes", "Estudiantes"], ["Egresados"]]);
   });
 
+  it("con una sola base en el estudio, `default$*` no nombra la base (la tira repetía \"Base principal\" en tres láminas)", () => {
+    const vars = [{ name: "p1", label: "Trato", source: "default" } as never];
+    const [pan] = ranurasDeMaqueta(slide({ graficador: "p_panorama", args: { vars: ["default$*"], regla: { tipo: "todas" } } }), vars);
+    expect(pan.preguntas.map((q) => q.titulo)).toEqual(["Todas las preguntas de escala"]);
+    expect(pan.pregunta).toBe("Todas las preguntas de escala");
+  });
+
   it("una sola base no se lista, y la pregunta sale de la etiqueta de la variable", () => {
     const [r] = ranurasDeMaqueta(slide({ graficador: "p_barras_categoricas", args: { var: "estudiantes$p1" } }),
       [{ name: "p1", label: "Sexo (Recodificada)", source: "estudiantes" } as never]);
