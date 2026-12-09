@@ -633,7 +633,9 @@
 }
 
 .mon-cola-tabla tbody th button {
-  min-height: 0;
+  /* Zona de clic de 24 px sin cambiar el alto de la fila (C1, pasada 8). */
+  min-height: 24px;
+  margin-block: min(0px, calc((1lh - 24px) / 2));
   padding: 0;
   white-space: nowrap;
   border: 0;
