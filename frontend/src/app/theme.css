@@ -287,7 +287,8 @@ button.pulso-secondary:hover:not(:disabled) {
 .pulso-button--lg {
   --pulso-button-height: var(--pulso-control-height-lg);
   padding-inline: var(--pulso-space-4);
-  font-size: 13px;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .pulso-button--primary {
@@ -6532,9 +6533,9 @@ h1.pulso-page-title {
 }
 
 .pulso-section-eyebrow {
-  font-size: 12px;
+  font-size: var(--pulso-type-eyebrow-size);
   color: var(--pulso-text-soft);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 /* Alerts */
@@ -6628,8 +6629,8 @@ h1.pulso-page-title {
   max-width: 100%;
 }
 .pulso-panel-title {
-  font-size: 14px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
   letter-spacing: 0;
   color: var(--pulso-text);
   margin: 0;
@@ -11466,8 +11467,8 @@ h1.pulso-page-title {
   border: 1px solid transparent;
   border-radius: 9px;
   background: transparent;
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1;
   color: var(--pulso-text-soft);
   box-shadow: none;
@@ -14432,8 +14433,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  font-size: 10px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.3px;
   color: var(--pulso-warn-fg);
   background: var(--pulso-warn-bg);
@@ -21386,8 +21387,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 
 .pulso-xlsform-frame .pulso-outline-title {
   display: block;
-  font-size: 12px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   line-height: 1.22;
   white-space: nowrap;
   overflow: hidden;
@@ -21397,7 +21398,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 
 .pulso-xlsform-frame .pulso-outline-subtitle {
   display: block;
-  font-size: 10.7px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.22;
   white-space: nowrap;
   overflow: hidden;

@@ -132,7 +132,7 @@
   flex: none;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }

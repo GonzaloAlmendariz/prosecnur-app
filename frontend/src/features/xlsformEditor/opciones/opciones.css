@@ -7,7 +7,7 @@
   min-height: var(--pulso-control-height-md); padding: 0 var(--pulso-space-3);
   border: 1px solid var(--pulso-border-strong); border-radius: var(--pulso-radius);
   background: var(--pulso-surface); color: var(--pulso-text);
-  font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); cursor: pointer;
+  font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-type-body-weight); cursor: pointer;
 }
 .xfo-nueva { width: 100%; }
 .xfo-nueva:hover, .xfo-unificar:hover { border-color: var(--pulso-primary); color: var(--pulso-primary); }
@@ -67,7 +67,7 @@
 .xfo-editor { display: flex; flex-direction: column; gap: 14px; }
 .xfo-editor__cab { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
 .xfo-editor__codigo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.xfo-editor__codigo span { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+.xfo-editor__codigo span { color: var(--pulso-text-muted); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); }
 .xfo-editor__codigo input,
 .xfo-editor__busca input,
 .xfo-fila input {

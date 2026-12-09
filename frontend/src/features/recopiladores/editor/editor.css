@@ -228,7 +228,7 @@
 
 .rec-ed-columna-cabecera > strong {
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .rec-ed-sobre {
@@ -429,7 +429,7 @@
 
 .rec-ed-fila-rotulo {
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

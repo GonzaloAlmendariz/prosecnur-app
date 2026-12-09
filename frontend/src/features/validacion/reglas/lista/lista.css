@@ -276,8 +276,8 @@
 
 .pulso-rl-regla-nombre {
   padding-inline-end: 48px;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.35;
 }
 
@@ -449,6 +449,7 @@
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Los dos sentidos miden lo mismo (C2): si uno baja a dos líneas, el otro
@@ -539,6 +540,7 @@ button.pulso-rl-sentido {
 .pulso-rl-hechos dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-rl-hechos dd {

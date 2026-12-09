@@ -407,6 +407,7 @@ button.pulso-ghost-nav:disabled {
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

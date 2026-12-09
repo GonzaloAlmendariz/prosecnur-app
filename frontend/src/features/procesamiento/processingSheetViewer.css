@@ -66,7 +66,7 @@
   align-items: center;
   flex: 0 0 auto;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   gap: 6px;
   line-height: 1.2;
   white-space: nowrap;
@@ -74,9 +74,9 @@
 
 .pulso-processing-sheet-title .pulso-processing-sheet-meta {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -114,8 +114,8 @@
   background: transparent;
   border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   height: 100%;
   padding: 0 10px;
   transition:
@@ -346,8 +346,8 @@
 
 .pulso-processing-sheet-table thead tr:first-child th button span {
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.18;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -356,8 +356,8 @@
 
 .pulso-processing-sheet-table thead tr:first-child th button small {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -367,9 +367,9 @@
 .pulso-processing-sheet-table thead tr:first-child th button em {
   border-radius: 999px;
   color: #fff;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-eyebrow-weight);
   height: 16px;
   justify-self: start;
   line-height: 16px;
@@ -465,14 +465,15 @@
 }
 
 .pulso-processing-sheet-table th.pulso-processing-sheet-rownum {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   padding: 6px;
   vertical-align: bottom;
 }
 
 .pulso-processing-sheet-table td.pulso-processing-sheet-rownum {
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   padding: 6px;
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text-faint) !important;
@@ -664,8 +665,8 @@
 
 .pulso-processing-sheet-pager-rotulo {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 

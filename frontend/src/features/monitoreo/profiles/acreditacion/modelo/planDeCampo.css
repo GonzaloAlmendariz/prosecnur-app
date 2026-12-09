@@ -37,13 +37,14 @@
 .acr-plan-comparacion dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .acr-plan-comparacion dd {
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .acr-plan-comparacion > div.is-alerta dd {

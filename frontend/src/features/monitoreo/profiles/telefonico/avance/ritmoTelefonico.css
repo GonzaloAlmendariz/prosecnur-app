@@ -62,7 +62,8 @@
 }
 
 .mon-cadencia-cabecera > strong {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* Desplegable para ver una cuota a la vez: a la derecha de la cabecera del gráfico. */

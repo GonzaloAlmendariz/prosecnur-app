@@ -470,7 +470,8 @@
 }
 
 .mon-metas-dia-columna > strong {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-metas-dia-columna > i {
@@ -485,6 +486,7 @@
 .mon-metas-dias li > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   white-space: nowrap;
 }
 

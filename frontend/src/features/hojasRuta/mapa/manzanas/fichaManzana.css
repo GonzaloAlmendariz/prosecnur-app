@@ -65,10 +65,10 @@
 .hr-mapa-manzana-via[data-rango="3"] { stroke-width: 5.5; stroke: color-mix(in srgb, var(--pulso-module-routes) 45%, var(--pulso-mapa-via-borde)); }
 .hr-mapa-manzana-esta { fill: var(--pulso-module-routes); stroke: var(--pulso-surface); stroke-width: 1.5; }
 .hr-mapa-manzana figcaption { display: flex; flex-direction: column; gap: 4px; }
-.hr-mapa-manzana figcaption > span { font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
+.hr-mapa-manzana figcaption > span { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); color: var(--pulso-text-soft); }
 .hr-mapa-manzana ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
 .hr-mapa-manzana li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
-.hr-mapa-manzana li small { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); }
+.hr-mapa-manzana li small { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; color: var(--pulso-text-soft); }
 @media (prefers-reduced-motion: no-preference) {
   .hr-mapa-manzana svg { animation: hr-ficha-mapa-entra var(--motion-dur-slow) var(--motion-ease-out) both; }
 }

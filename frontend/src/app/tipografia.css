@@ -3,7 +3,9 @@
  * Archivo propio: tokens.css y theme.css están congelados a crecimiento. Se
  * importa justo después de theme.css (AppSuite.tsx).
  *
- * Ocho roles, cada uno con su tamaño y su peso. El piso es 10 px: ningún rol
+ * Once roles, cada uno con su tamaño y su peso. Los ocho de L29 y, desde el 9 dic 2026 (mejoras finas A1, A5
+ * y A10 de la auditoría estética), el título de pestaña, el de tarjeta y el texto de control, que ya eran
+ * los valores de hecho de la cabecera del kit, del título de panel y de los botones. El piso es 10 px: ningún rol
  * baja de ahí, y el contrato tipografiaPorRol falla si alguno lo hace. Un
  * `font-size` nuevo se escribe con `var(--pulso-type-<rol>-size)`.
  */
@@ -30,6 +32,15 @@
   /* eyebrow y cabecera de tabla, en versalitas */
   --pulso-type-eyebrow-size: 11px;
   --pulso-type-eyebrow-weight: var(--pulso-weight-semibold);
+  /* título de pestaña (cabecera del kit): separa la pestaña de las tarjetas */
+  --pulso-type-tab-size: 18px;
+  --pulso-type-tab-weight: var(--pulso-weight-bold);
+  /* título de tarjeta; el bloque interno usa subtítulo */
+  --pulso-type-card-size: 14px;
+  --pulso-type-card-weight: var(--pulso-weight-bold);
+  /* texto de botones, selects, pastillas y segmentados (sigue al peso de los controles, que Windows sube a 600) */
+  --pulso-type-control-size: 12px;
+  --pulso-type-control-weight: var(--pulso-control-weight);
   /* chips, corte del rail — el piso */
   --pulso-type-micro-size: 10px;
   --pulso-type-micro-weight: var(--pulso-weight-bold);

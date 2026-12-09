@@ -86,8 +86,8 @@
 /* El rótulo sobre un control, en castellano normal: sin versalitas (ítem 39). */
 .vx-eyebrow {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -330,7 +330,7 @@
 .vx-cifra > strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-kpi-weight);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -339,6 +339,7 @@
 .vx-cifra > small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
   overflow-wrap: break-word;
 }
@@ -465,6 +466,7 @@
 .vx-barra-n {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -483,6 +485,7 @@
   background: transparent;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .vx-ver-mas {
@@ -1302,6 +1305,7 @@
 .vx-reglas-lista > li > div > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
 }
 .vx-calor-fila > div.is-col-total[role="presentation"] {
@@ -1362,8 +1366,8 @@
   background: var(--pulso-surface-3);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 .vx-tipo-chip[data-tono="so"] { background: var(--tipo-so-bg); box-shadow: inset 0 0 0 1px var(--tipo-so-border); color: var(--tipo-so-fg); }
@@ -1524,6 +1528,7 @@
 .vx-pregunta-fila > em {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1538,11 +1543,13 @@
 .vx-pregunta-codigo > span:not(.pulso-variable-repeat-scope) {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 .vx-pregunta-codigo > code {
   min-width: 0;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   overflow-wrap: anywhere;
 }
 .vx-pregunta-av {
@@ -1582,8 +1589,8 @@
   border-radius: var(--pulso-control-radius);
   background: var(--module-accent-soft, var(--pulso-primary-soft));
   color: var(--module-accent, var(--pulso-primary));
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 .vx-preg-cab-texto {
   display: flex;
@@ -1594,7 +1601,7 @@
 .vx-preg-cab-titulo {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.25;
   overflow-wrap: break-word;
 }
@@ -1638,6 +1645,7 @@
   padding: 0 var(--pulso-space-5) var(--pulso-space-5);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
 }
 .vx-nota strong {
@@ -1701,6 +1709,7 @@
 .vx-ficha-dl dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 .vx-ficha-dl dd {
   margin: 0;
@@ -1917,8 +1926,8 @@
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 /* La fila de una pregunta deja libre el buscador fijo al traerse a la vista. */

@@ -309,13 +309,15 @@
 
 .pulso-empty-state-title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   color: var(--pulso-text);
 }
 
 .pulso-empty-state-hint {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
 }
 
