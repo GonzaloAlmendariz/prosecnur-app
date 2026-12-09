@@ -237,6 +237,8 @@
   # G4: una lámina apaga la leyenda en el antetítulo con `meta$leyenda_antetitulo = FALSE` (lamina_antetitulo_leyenda.R).
   if (identical((slide$meta %||% list())$leyenda_antetitulo, FALSE)) { op <- options(prosecnur.lam_leyenda_antetitulo = FALSE); on.exit(options(op), add = TRUE) }
   if (.lam_dif_es(p)) return(.lam_dif_slide_1(doc, p, slide, titulo, antetitulo, layout, master, por_lamina, sin_base))   # lamina_resumen_diferencias.R
+  # Un título de dos líneas con subtítulo deja sin aire las cabeceras que suben sobre la zona (lamina_titulo_alto.R).
+  op_cab <- options(prosecnur.lam_desplazo_cabecera = .lam_cabecera_desplazo(.lam_texto_plano(titulo), .lam_texto_plano(subtitulo))); on.exit(options(op_cab), add = TRUE)
   slots <- slide$slots %||% list()
   como_texto <- function(x) if (inherits(x, "ppt_element_text")) x$text else if (is.character(x)) x else NULL
   base <- if (isTRUE(sin_base)) NULL else como_texto(slots$base)

@@ -971,7 +971,7 @@ graficar_histograma <- function(
     nota_pie = NULL,
     mostrar_resumen_grupos_subtitulo = FALSE,
     prefijo_resumen_grupos_subtitulo = NULL,
-    separador_resumen_grupos_subtitulo = " · ",
+    separador_resumen_grupos_subtitulo = ", ",
 
     mostrar_valores = TRUE,
     # Doctrina de la casa: en los modos de porcentaje la etiqueta lleva SOLO el
@@ -1292,8 +1292,8 @@ graficar_histograma <- function(
           " ",
           .pct_lab(n_grupo$w / total_grupo)
         )
-        sep_resumen <- as.character(separador_resumen_grupos_subtitulo %||% " · ")
-        if (!length(sep_resumen) || is.na(sep_resumen)) sep_resumen <- " · "
+        sep_resumen <- as.character(separador_resumen_grupos_subtitulo %||% ", ")
+        if (!length(sep_resumen) || is.na(sep_resumen)) sep_resumen <- ", "
         pref_resumen <- as.character(prefijo_resumen_grupos_subtitulo %||% "")
         if (!length(pref_resumen) || is.na(pref_resumen)) pref_resumen <- ""
         resumen_grupos_subtitulo <- paste0(pref_resumen, paste(partes, collapse = sep_resumen))
@@ -1403,7 +1403,7 @@ graficar_histograma <- function(
           top_data$.label_top <- if (identical(etiqueta_cima_formato, "dos_lineas")) {
             paste0(pct_n_label, "\n", conteos_grupo)
           } else {
-            paste0(pct_n_label, " · ", conteos_grupo)
+            paste0(pct_n_label, ", ", conteos_grupo)
           }
         } else {
           top_data$.label_top <- conteos_grupo

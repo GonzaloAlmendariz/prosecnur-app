@@ -140,6 +140,7 @@ graficos_consolidado_draft_set <- function(sid, config, expected_revision) {
 }
 
 .graficos_consolidado_sources <- function(sid, source_order = NULL) {
+  .graficos_migrar_indicadores_pendientes(sid)   # antes de leer la data (graficos_cifra_indicador.R)
   src <- list(
     data_sources = estudio_data_sources(sid),
     inst_sources = estudio_inst_sources(sid)

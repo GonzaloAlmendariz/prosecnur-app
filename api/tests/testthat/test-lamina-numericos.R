@@ -304,6 +304,8 @@ test_that("la mediana no entera de datos enteros se trunca en el texto como el r
   expect_identical(attr(.histograma_recetario(c(20, 21, 22), modo = "conteo"), "pulso_espec")$texto_mediana, "Mediana: 21")
   expect_identical(.cifra_mediana(-1.5, TRUE), "-1")                       # hacia cero, no «-2»
   expect_identical(.cifra_mediana(14.35, FALSE), "14.4")                   # datos decimales: no se trunca
+  expect_identical(.cifra_mediana(2021, TRUE), "2021")                     # un año no lleva separador de miles
+  expect_identical(.cifra_mediana(12500, TRUE), "12,500")                  # desde cinco cifras, sí
   b <- preparar_boxplot(rep("A", 4), c(20, 21, 24, 25))
   expect_true(b$enteros); expect_equal(b$grupos$mediana, 22.5)
   o <- .lam_laminas_boxplot(.nm_doc(), b, "Edad", folio = 81, unidad = "años")
