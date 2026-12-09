@@ -28,6 +28,17 @@ Estados: hecho, bloqueado (decisión de Gonzalo), derivado (lo cierra el hilo du
 | H20 | El formato de la base del cliente que descarga Material de campo no abría con openpyxl (relaciones de dibujo huérfanas). | `collection_telefonica_base_cliente.R` | hecho, test en `test-collection-telefonica-base-cliente.R` (rojo sin el arreglo). Su rango "A1" se corrige cuando entre el PR 43, sumando ahí la misma llamada |
 | H21 | El skill `dominio-prosecnur` listaba módulos retirados (Planner, Bitácora). | `.claude/skills/dominio-prosecnur/SKILL.md` | hecho, `sync-agentic-os --check` verde |
 
+## Estudio territorial (Encuesta de opinión pública, Lima Metropolitana)
+
+Proyecto sintético de la práctica de Material de campo (manzanas de demostración, 800 entrevistas en 100 manzanas). Las cifras cuadran entre módulos: el Home, Material de campo y Monitoreo dicen 100 titulares, 100 reemplazos, meta 800 y 498 que cuentan; la meta por distrito de Monitoreo es 8 por titular de Material (Lima 56, Ate 120, Comas 104); los estados de campo de Material (48 finalizadas, 19 en campo, 4 reemplazadas, 29 sin estado) calzan con las 48 completas, 23 en curso y 29 sin iniciar de Monitoreo.
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| T1 | Carga, al traer el trabajo de campo de Monitoreo, decía "No defendibles excluidas 21" junto a 448 y 50: la suma daba 519 de 517. El 21 es la cuenta de casos con GPS lejos, que están en observación y sí entran; los que quedan fuera son los 19 que Monitoreo marca como "No cuentan". | `carga_monitoreo_handoff.R`: excluidas = total menos procesables | hecho, test en `test-carga-monitoreo-handoff.R` con las cifras del recorrido |
+| T2 | La misma tarjeta nombraba estudios internos ("Corte territorial ACG", "Corte telefónico PDM") y usaba otras palabras que Monitoreo para lo mismo ("Validadas", "En revisión"). Ahora dice "Sin observación", "En observación" y "No cuentan", como el embudo de Monitoreo. | `CargaMonitoringDiscovery.tsx` | hecho, huellas de caracterización de Carga regeneradas (solo cambia el texto) |
+| T3 | La primera apertura del proyecto tarda unos 6 minutos en la nube (el precalentamiento de mapas corre 220 s). | apertura del proyecto | nota: medir en el Mac antes de tocarlo |
+| T4 | En Material de campo, cuando una titular está "Reemplazada", la fila de su reemplazo no muestra encuestador ni estado, aunque Monitoreo ya le hereda el encuestador de la titular (ADR 0149, regla 5). | tabla de Origen de la campaña territorial | derivado al hilo de campañas territoriales |
+
 Notas del recorrido:
 
 - Carga dice "Formulario cargado (XLSForm)" también cuando el formulario vino del editor. Menor; queda como nota.
