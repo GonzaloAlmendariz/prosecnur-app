@@ -305,7 +305,8 @@ collection_mail_campaign_create <- function(sid, expected_revision, name, actor 
   .cmail_campaign_assert_room(campaigns)
   ids <- vapply(campaigns, function(c) as.character(c$campaign_id), "")
   id <- .cmail_campaign_unique_id(.cmail_campaign_slug(name), ids)
-  base <- if (is.null(template)) presets[[preset]]() else {
+  # Desde una plantilla de partida, con los datos de la Ficha del estudio ya puestos (collection_mail_ficha.R).
+  base <- if (is.null(template)) .cmail_rellenar_desde_ficha(presets[[preset]](), .cmail_ficha_de_sesion(session)) else {
     if (is.list(template)) template$template_id <- id
     .cmail_template_or_stop(template)
   }

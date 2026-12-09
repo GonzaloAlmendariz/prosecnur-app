@@ -49,7 +49,9 @@ describe("centros poblados del distrito", () => {
     const html = renderToStaticMarkup(<PanelCentrosPoblados estado={{ centros: [c("0004", "LAS ANIMAS", "rural"), c("0001", "OLMOS", "urbana")], cargando: false, aviso: null }} />);
     expect(html).toContain("Centros poblados");
     expect(html).toContain("Censo 2017");
-    expect(html.indexOf("OLMOS")).toBeLessThan(html.indexOf("LAS ANIMAS"));
+    // Los nombres del censo se muestran como nombre propio ("Las Animas", no "LAS ANIMAS").
+    expect(html.indexOf("Olmos")).toBeLessThan(html.indexOf("Las Animas"));
+    expect(html).not.toContain("LAS ANIMAS");
     expect(html).toContain("Urbana");
     expect(html).toContain("Rural");
     const vacio = renderToStaticMarkup(<PanelCentrosPoblados estado={{ centros: [], cargando: false, aviso: "El distrito no figura en la capa de centros poblados del Censo 2017." }} />);

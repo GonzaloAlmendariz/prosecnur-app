@@ -18,8 +18,8 @@ a:where(.pulso-button) {
   max-width: 100%;
   border-style: solid;
   border-width: 1px;
-  font-size: 13px;
-  font-weight: var(--pulso-control-weight);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
@@ -158,10 +158,22 @@ a:where(.pulso-button) > svg {
   border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-button-accent);
-  font-size: 12px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   text-decoration: none;
   box-shadow: none;
+}
+
+/* Zona de clic de 24 px como mínimo (A16 de la auditoría estética): el enlace mide lo que su texto, el área que
+   recibe el clic no baja de 24. `:where` deja la posición sin especificidad para no pisar a quien lo posiciona. */
+:where(.pulso-button.pulso-button--link) {
+  position: relative;
+}
+
+.pulso-button.pulso-button--link::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc(50% - 12px));
 }
 
 .pulso-button.pulso-button--link:hover:not(:disabled, [aria-disabled="true"]) {

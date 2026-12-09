@@ -13,20 +13,20 @@
        images = list(), blocks = blocks)
 }
 
-test_that("invitacion_encuesta_v1: 8 textos de relleno (7 del cuerpo y la cabecera + el asunto), con sus frases y destinos", {
+test_that("invitacion_encuesta_v1: 9 textos de relleno (8 del cuerpo, la cabecera y el pie + el asunto), con sus frases y destinos", {
   ch <- .cmpp_check(.cmpp_t())
   expect_identical(ch$code, "placeholders_pending")
   expect_identical(ch$status, "error")
-  expect_identical(ch$value, 8L)
+  expect_identical(ch$value, 9L)
   expect_identical(unlist(ch$items), c(
     "[Nombre del estudio]", "[unidad solicitante]", "[15]", "[Unidad solicitante]",
     "[nombre del estudio]", "[objetivo del estudio]",
-    "[temas de la encuesta]", "[fecha límite]"
+    "[temas de la encuesta]", "[fecha límite]", "[población del estudio]"
   ))
-  expect_identical(ch$detail, "Quedan 8 textos entre corchetes por completar, como [Nombre del estudio].")
-  # Una entrada por lugar donde aparece: asunto, preheader, alt del logo de la cabecera y tres párrafos.
+  expect_identical(ch$detail, "Quedan 9 textos entre corchetes por completar, como [Nombre del estudio].")
+  # Una entrada por lugar donde aparece: asunto, preheader, alt del logo de la cabecera, tres párrafos y el pie.
   expect_identical(.cmpp_targets(ch), c("__sobre|subject", "__sobre|preheader", "__cabecera|",
-                                        "contexto|text", "motivo|text", "plazo|text"))
+                                        "contexto|text", "motivo|text", "plazo|text", "pie|text"))
 })
 
 test_that("las plantillas de casa también se marcan; items se corta en 10 pero value cuenta todas", {
@@ -121,7 +121,7 @@ test_that("revisión y export: el relleno bloquea en los dos dialectos y deja de
   r <- collection_mail_review(sid, campaign_id = id, scope = "plantilla")
   pp <- .cmpp_by(r)$placeholders_pending
   expect_identical(pp$status, "error")
-  expect_identical(pp$value, 8L)
+  expect_identical(pp$value, 9L)
   expect_false(r$ready)
   e <- tryCatch(collection_mail_export(sid, collection_mail_campaigns_get(sid)$state_revision, id, scope = "plantilla"), api_error = function(e) e)
   expect_identical(e$code, "E_COLLECTION_MAIL_REVIEW_BLOCKING")
@@ -132,7 +132,7 @@ test_that("revisión y export: el relleno bloquea en los dos dialectos y deja de
                                        platform = "surveymonkey")
   rs <- .cmpp_by(collection_mail_review(sid, campaign_id = s$campaign$campaign_id))
   expect_identical(rs$placeholders_pending$status, "error")
-  expect_identical(rs$placeholders_pending$value, 8L)
+  expect_identical(rs$placeholders_pending$value, 9L)
 
   .cmail_fx_completar(sid, id)
   r2 <- collection_mail_review(sid, campaign_id = id, scope = "plantilla")
@@ -153,7 +153,7 @@ test_that("HTTP: la revisión publica placeholders_pending con items y targets",
   expect_identical(rv$status, 200L, info = substr(rv$raw, 1, 500))
   pp <- Filter(function(x) identical(x$code, "placeholders_pending"), rv$body$checks)[[1]]
   expect_identical(pp$status, "error")
-  expect_identical(pp$value, 8L)
+  expect_identical(pp$value, 9L)
   expect_identical(pp$items[[8]], "[fecha límite]")
   expect_identical(pp$targets[[1]], list(block_id = "__sobre", prop = "subject"))
   expect_identical(pp$targets[[3]], list(block_id = "__cabecera"))

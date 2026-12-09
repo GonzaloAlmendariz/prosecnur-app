@@ -167,6 +167,10 @@ mount_proyecto <- function(pr) {
           result$session_id <- current_sid
           result$project_path <- loaded$project_path
         }
+      } else {
+        # La sesion desde la que se abrio queda atras: se libera si no tiene
+        # cambios sin guardar (project_pulso_sesion_anterior.R).
+        .pulso_programar_soltar_sesion(current_sid, result$session_id)
       }
       # Como load_pulso crea una sesión NUEVA con sid distinto, devolvemos
       # el sid en el header X-Pulso-Session para que el frontend (client.ts

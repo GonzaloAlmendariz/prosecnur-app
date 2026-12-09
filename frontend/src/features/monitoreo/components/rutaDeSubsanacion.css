@@ -28,7 +28,7 @@
   width: 100%;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   text-align: left;

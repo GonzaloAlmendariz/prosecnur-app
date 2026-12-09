@@ -31,6 +31,7 @@
 import { useMemo, type MouseEvent, type ReactNode } from "react";
 import { Layers, Lock, TriangleAlert } from "../../../vendor/lucide-react";
 import type { XlsformFormPublication } from "../../../api/client";
+import type { LlaveDelCaso } from "../../../api/xlsformEditor";
 import { campanasDeFuente } from "../../../api/xlsformCampanas";
 import { AddFormCard } from "./AddFormCard";
 import { CampanaComplementariaDialog } from "./CampanaComplementariaDialog";
@@ -63,6 +64,8 @@ export type FormsLibraryProps = {
   onImportSurveyMonkey: () => void;
   onDuplicate?: (id: string) => void;
   publications: Record<string, XlsformFormPublication>;
+  /** La llave del caso que declaró Material de campo: su ausencia cuenta como aviso, igual que en la cabecera. */
+  llaveDelCaso?: LlaveDelCaso | null;
   publishingFormId: string | null;
   confirmingLogicFormId: string | null;
   publicationErrors: Record<string, string>;
@@ -99,6 +102,7 @@ export function FormsLibrary({
   onImportSurveyMonkey,
   onDuplicate,
   publications,
+  llaveDelCaso = null,
   publishingFormId,
   confirmingLogicFormId,
   publicationErrors,
@@ -146,10 +150,10 @@ export function FormsLibrary({
   const avisosById = useMemo(() => {
     const map = new Map<string, ReturnType<typeof avisosDelFormulario>>();
     for (const entry of forms) {
-      map.set(entry.id, avisosDelFormulario(loadForm(scope, entry.id)?.workbook, publications[entry.id]?.warnings ?? []));
+      map.set(entry.id, avisosDelFormulario(loadForm(scope, entry.id)?.workbook, publications[entry.id]?.warnings ?? [], llaveDelCaso));
     }
     return map;
-  }, [forms, scope, publications]);
+  }, [forms, scope, publications, llaveDelCaso]);
 
   const slots = computeHomeSlots(forms.length);
   // `empty` ya no gobierna la composición: no hay hero ni diagrama que

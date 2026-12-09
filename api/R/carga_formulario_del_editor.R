@@ -19,7 +19,8 @@
 #' formulario que no se puede leer no queda como el último subido.
 #' @keywords internal
 .carga_procesar_instrumento <- function(sid, meta) {
-  inst <- .carga_sin_rastro_si_falla(sid, meta$file_id, leer_instrumento_xlsform(meta$path))
+  inst <- .carga_sin_rastro_si_falla(sid, meta$file_id,
+                                     .carga_instrumento_utilizable(leer_instrumento_xlsform(meta$path)))
   session_set(sid, "instrumento", inst)
   session_set(sid, "inst_limpieza", NULL)
   # Si ya hay data subida, esto auto-crea/refresca la base "default" del

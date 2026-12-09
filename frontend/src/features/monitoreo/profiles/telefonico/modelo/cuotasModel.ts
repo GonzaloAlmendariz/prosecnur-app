@@ -9,6 +9,7 @@
  */
 
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { enumerar } from "../../../../../lib/enumerar";
 import type { CaracterDeCuota } from "../../../core/caracterDeCuota";
 
 /**
@@ -97,14 +98,24 @@ export function validarMetas({
     out.push({ tono: "ok", texto: `Las categorías con meta existen en la hoja de ${variable.toLocaleLowerCase("es")}.` });
   }
   const conDesvio = filas.filter((fila) => fila.desvio != null);
-  const mas = [...conDesvio].sort((a, b) => (b.desvio ?? 0) - (a.desvio ?? 0))[0];
-  const menos = [...conDesvio].sort((a, b) => (a.desvio ?? 0) - (b.desvio ?? 0))[0];
+  // Los empates en el extremo se nombran todos ("Centro y Oriente 9 menos cada una"): nombrar uno solo
+  // hacía creer que el otro seguía el reparto (Sesión 4, ejercicio 2).
+  const maximo = Math.max(...conDesvio.map((fila) => fila.desvio ?? 0));
+  const minimo = Math.min(...conDesvio.map((fila) => fila.desvio ?? 0));
+  const deMas = conDesvio.filter((fila) => fila.desvio === maximo).map((fila) => fila.value);
+  const deMenos = conDesvio.filter((fila) => fila.desvio === minimo).map((fila) => fila.value);
+  const cadaUna = (n: number) => (n > 1 ? " cada una" : "");
   const partes = [
-    mas && (mas.desvio ?? 0) >= DESVIO_QUE_SE_SENALA ? `${mas.value} lleva ${fmt(mas.desvio ?? 0)} más` : "",
-    menos && (menos.desvio ?? 0) <= -DESVIO_QUE_SE_SENALA ? `${menos.value} ${fmt(Math.abs(menos.desvio ?? 0))} menos` : "",
+    conDesvio.length && maximo >= DESVIO_QUE_SE_SENALA
+      ? `${enumerar(deMas)} ${deMas.length > 1 ? "llevan" : "lleva"} ${fmt(maximo)} más${cadaUna(deMas.length)}`
+      : "",
+    conDesvio.length && minimo <= -DESVIO_QUE_SE_SENALA ? `${enumerar(deMenos)} ${fmt(Math.abs(minimo))} menos${cadaUna(deMenos.length)}` : "",
   ].filter(Boolean);
   if (partes.length) {
-    out.push({ tono: "aviso", texto: `${partes.join(" y ")} que un reparto proporcional al universo.` });
+    // Con un empate la frase ya lleva una "y" adentro: las dos partes van entre comas para que se lean.
+    const conEmpate = partes.length > 1 && (deMas.length > 1 || deMenos.length > 1);
+    const frase = conEmpate ? `${partes.join(", y ")},` : partes.join(" y ");
+    out.push({ tono: "aviso", texto: `${frase} que un reparto proporcional al universo.` });
   } else if (conDesvio.length > 1) {
     out.push({ tono: "ok", texto: "Las metas siguen el reparto proporcional al universo." });
   }

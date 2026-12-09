@@ -23,13 +23,15 @@
 
 .acr-cu-publico-cabecera strong {
   min-width: 0;
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   overflow-wrap: anywhere;
 }
 
 .acr-cu-publico-cabecera > span {
   margin-left: auto;
   font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   white-space: nowrap;
 }
 
@@ -44,6 +46,7 @@
   margin: 0;
   padding: 4px var(--pulso-space-2);
   font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 /* Las variables sin cuota se leen como acción: el + y el texto en el color suave. */

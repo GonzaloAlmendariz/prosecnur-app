@@ -26,6 +26,7 @@
 .rec-terr-cabeza p {
   margin: var(--pulso-space-1) 0 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -69,6 +70,7 @@
 .rec-terr-nota {
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
   color: var(--pulso-text-soft);
 }
@@ -116,8 +118,8 @@
 }
 
 .rec-terr-distrito h3 small {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -191,8 +193,8 @@
   gap: 4px;
   padding: var(--pulso-space-1) var(--pulso-space-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-decoration: none;
   border-radius: var(--pulso-radius-chip);
 }
@@ -262,8 +264,8 @@
 }
 
 .rec-terr-campo > span {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text-soft);
 }
 
@@ -293,6 +295,7 @@
 
 .rec-terr-cifras dt {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 
@@ -373,11 +376,13 @@
 }
 
 .rec-terr-filas strong {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .rec-terr-filas small {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 
@@ -536,7 +541,7 @@
   justify-self: start;
   gap: 2px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
   box-shadow: inset 0 0 0 1px var(--pulso-border);
 }
@@ -544,7 +549,7 @@
   min-height: 28px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   font: inherit;

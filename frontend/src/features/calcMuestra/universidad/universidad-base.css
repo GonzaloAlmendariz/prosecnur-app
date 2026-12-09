@@ -160,7 +160,7 @@
   margin-top: 5px;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.15;
 }
 
@@ -171,8 +171,8 @@
   display: block;
   margin-top: 5px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.35;
 }
 
@@ -205,8 +205,8 @@
   border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .cmv2-classroom-route-preview span.is-primary {
@@ -335,7 +335,7 @@
   margin-top: 4px;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.2;
 }
 
@@ -351,9 +351,9 @@
   display: block;
   margin-top: 4px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.35;
 }
 

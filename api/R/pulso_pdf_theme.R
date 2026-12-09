@@ -148,14 +148,28 @@ pulso_pdf_geo <- function(orientation = c("portrait", "landscape")) {
 #' uno. Un `$` sobre una lista devuelve `NULL` por un nombre inexistente, así que
 #' no hay error que ver. Con esta función el nombre se escribe UNA vez.
 #'
+#' Con `incrustar = TRUE` el PDF lleva las fuentes incrustadas (device cairo,
+#' familia "Helvetica": en macOS es Helvetica y en Linux Liberation Sans, de
+#' métricas iguales, así que la maqueta no se mueve). Es lo que pide una imprenta
+#' y lo que hace que la hoja se vea igual en cualquier visor; el device `pdf()`
+#' solo nombra Helvetica y deja que cada visor ponga la suya. Si R no tiene
+#' cairo, cae a `pdf()`.
+#'
 #' @param path ruta del PDF.
 #' @param geo salida de `pulso_pdf_geo()`.
+#' @param incrustar incrustar las fuentes (device cairo).
 #' @export
-pulso_pdf_abrir <- function(path, geo = pulso_pdf_geo(), onefile = TRUE) {
+pulso_pdf_abrir <- function(path, geo = pulso_pdf_geo(), onefile = TRUE,
+                            incrustar = FALSE) {
   w <- geo$page_w; h <- geo$page_h
   if (!is.numeric(w) || !is.numeric(h) || !length(w) || !length(h) ||
       !is.finite(w[[1L]]) || !is.finite(h[[1L]])) {
     stop("pulso_pdf_abrir(): la geometria no trae page_w/page_h numericos.")
+  }
+  if (isTRUE(incrustar) && isTRUE(capabilities("cairo"))) {
+    grDevices::cairo_pdf(path, width = w[[1L]], height = h[[1L]],
+                         onefile = onefile, family = "Helvetica")
+    return(invisible(path))
   }
   grDevices::pdf(path, width = w[[1L]], height = h[[1L]],
                  paper = "special", onefile = onefile)

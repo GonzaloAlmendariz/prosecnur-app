@@ -39,10 +39,11 @@ test_that("estructura: saludo por sexo, tres párrafos sin align, botón a la en
   expect_identical(g$trato$modo, "por_sexo")
   expect_null(g$trato$columna)
 
-  # Los párrafos siguen al estilo: ninguno fija align (ni el tema text_align).
+  # Los párrafos siguen al estilo: ninguno fija align; el tema los pone a la
+  # izquierda (decisión de Gonzalo, 2026-12-09).
   for (b in t$blocks[types == "paragraph"]) expect_null(b$align, label = b$block_id)
-  expect_null(t$theme$text_align)
-  expect_identical(names(t$theme), "accent")
+  expect_identical(t$theme$text_align, "left")
+  expect_identical(names(t$theme), c("accent", "text_align"))
   expect_identical(t$theme$accent, .CMAIL_DEFAULT_ACCENT)
   expect_match(.cmpe_block(t, "contexto")$text, "*estudio de opinión*", fixed = TRUE)
   expect_match(.cmpe_block(t, "motivo")$text, "**aproximadamente [15] minutos**", fixed = TRUE)

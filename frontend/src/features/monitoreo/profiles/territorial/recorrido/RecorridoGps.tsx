@@ -1,3 +1,4 @@
+import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapPin, Table2, Target } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -77,6 +78,7 @@ export function RecorridoGps({
   // ---------- Nivel ----------
   const accion = panelManzana.abierto ? leerFocoDeAccion(foco) : null;
   const filaDeAccion = accion ? umps.filas.find((fila) => fila.manzanaEnUso?.umpId === accion.umpId) ?? null : null;
+  useRetirarPanelSinElemento(panelManzana, { listo: umps.filas.length > 0, hayElemento: filaDeAccion != null });
   const numeros = useMemo(() => new Set(umps.filas.map((fila) => fila.ump)), [umps.filas]);
   const ubigeos = useMemo(() => distritos.map((distrito) => distrito.ubigeo), [distritos]);
   const nivel: NivelDelRecorrido = filaDeAccion ? { tipo: "ump", ump: filaDeAccion.ump } : nivelDesdeFoco(foco, numeros, ubigeos);

@@ -7,7 +7,7 @@ import {
 } from "react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight } from "../../vendor/lucide-react";
 import {
-  PROSECNUR_PRIMARY_ACTIVE_MODULES as MODULES,
+  PROSECNUR_PRIMARY_ACTIVE_MODULES,
   homeModuleVars,
   type ProsecnurModuleMeta as ModuleMeta,
 } from "../../lib/modules";
@@ -64,7 +64,14 @@ const DEFAULT_CINEMA_METRICS: CinemaMetrics = {
   density: "roomy",
 };
 
-export function ModuleCarousel({ picker }: { picker: ModulePicker }) {
+/** `modules`: los que se ofrecen; por defecto, los siete (el armado del proyecto pasa los del tipo de estudio). */
+export function ModuleCarousel({
+  picker,
+  modules: MODULES = PROSECNUR_PRIMARY_ACTIVE_MODULES,
+}: {
+  picker: ModulePicker;
+  modules?: readonly ModuleMeta[];
+}) {
   const [layoutPreset] = useLayoutPreset();
   const [focusIndex, setFocusIndex] = useState(0);
   const [motionDirection, setMotionDirection] = useState<ModuleMotionDirection>("forward");

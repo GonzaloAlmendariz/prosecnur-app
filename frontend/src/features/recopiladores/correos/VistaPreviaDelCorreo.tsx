@@ -12,6 +12,7 @@ import {
 import { esHex } from "./modeloEstilo";
 import { crearMedidorDeLaHoja } from "./medidaDeLaHoja";
 import { aplicarModoOscuro } from "./modoOscuro";
+import { aplicarSinImagenes } from "./sinImagenes";
 import { avisoDeVistaRetenida, camposNoDeclarados, rotuloDeClave } from "./camposDeclarados";
 import { envioElegido, useCorreosStore } from "./store";
 
@@ -58,6 +59,13 @@ export function paginaDeCampana(template: Pick<MailTemplate, "theme"> | null): s
   const color = esHex(template.theme.page_bg) ? template.theme.page_bg : template.theme.accent;
   return esHex(color) ? color : null;
 }
+
+const TITULO_DE_VISTA: Record<VistaDelCorreo, string> = {
+  escritorio: "de escritorio",
+  telefono: "de teléfono",
+  oscuro: "de modo oscuro",
+  "sin-imagenes": "sin imágenes",
+};
 
 /**
  * El correo tal como lo arma el backend, en un iframe aislado.
@@ -107,6 +115,7 @@ export function VistaPreviaDelCorreo({ html, template, vista, cargando, error, c
     if (!d || !templateRef.current) return;
     const paleta = vistaRef.current === "oscuro" ? paletaOscura() : undefined;
     if (paleta) aplicarModoOscuro(d, paleta);
+    if (vistaRef.current === "sin-imagenes") aplicarSinImagenes(d);
     medirLienzo.current();
     setDoc(d);
     setMedida((m) => m + 1);
@@ -191,7 +200,7 @@ export function VistaPreviaDelCorreo({ html, template, vista, cargando, error, c
             ref={marco}
             tabIndex={-1}
             aria-hidden={capa ? true : undefined}
-            title={`Correo en vista ${vista === "telefono" ? "de teléfono" : vista === "oscuro" ? "de modo oscuro" : "de escritorio"}`}
+            title={`Correo en vista ${TITULO_DE_VISTA[vista]}`}
             className="rec-mail-iframe"
             sandbox="allow-same-origin"
             srcDoc={srcDoc}

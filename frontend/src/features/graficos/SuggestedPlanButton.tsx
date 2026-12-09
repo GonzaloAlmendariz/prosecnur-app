@@ -48,6 +48,7 @@ import { clonePlanWithFreshIds, normalizeAcnurVisibleText } from "./armarDesde/c
 import { formatoConteo } from "../../lib/formatoNumero";
 import { CabeceraPanel } from "../../components/CabeceraPanel";
 import { PulsoButton } from "../../components/PulsoButton";
+import { textoSinMotor } from "../../api/motorDisponible";
 import { RadioSegmentado } from "./subpestanas/RadioSegmentado";
 
 type ComparisonMode = "paired_district" | "district" | "none";
@@ -199,7 +200,7 @@ export function SuggestedPlanButton() {
       // "Failed to fetch" (o timeouts de red) no significan un error del plan:
       // suelen ser una conexión que se cae mientras el backend aún trabaja.
       // Mostramos una guía accionable en vez del mensaje técnico crudo.
-      const isNetwork = /failed to fetch|networkerror|load failed|fetch|timeout|timed out|aborted/i.test(raw);
+      const isNetwork = textoSinMotor(raw) || /fetch|timeout|timed out|aborted/i.test(raw);
       setError(
         isNetwork
           ? 'No se pudo completar la generación (la conexión se interrumpió). Vuelve a intentar con "Actualizar propuesta".'

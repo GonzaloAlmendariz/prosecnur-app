@@ -941,8 +941,8 @@ mount_xlsform_editor <- function(pr) {
 
       sm <- tryCatch(
         surveymonkey_leer(meta$path),
-        api_error = function(e) stop(e),
         error = function(e) {
+          if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
           stop_api(
             400, "E_SAV_READ_FAILED",
             sprintf(
@@ -954,8 +954,8 @@ mount_xlsform_editor <- function(pr) {
       )
       out <- tryCatch(
         surveymonkey_xlsform(sm, lang = lang),
-        api_error = function(e) stop(e),
         error = function(e) {
+          if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
           stop_api(
             500, "E_SM_TRANSLATE_FAILED",
             sprintf("La traducción a XLSForm falló: %s", conditionMessage(e))
@@ -1219,7 +1219,9 @@ mount_xlsform_editor <- function(pr) {
         ok = TRUE,
         forms = .xlsform_forms_list(s),
         active_form_id = s$xlsform_active_form_id %||% NULL,
-        instrumento_del_estudio = .xlsform_instrumento_del_estudio(s)
+        instrumento_del_estudio = .xlsform_instrumento_del_estudio(s),
+        # La llave del caso que declaró Material de campo: el editor avisa si el cuestionario no la pregunta.
+        llave_del_caso = estudio_llave_del_caso(s)
       )
     })) |>
     plumber::pr_post("/api/xlsform-editor/import-instrumento-estudio", wrap_endpoint(function(req, res, ...) {

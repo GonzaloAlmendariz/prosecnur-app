@@ -21,7 +21,7 @@ import {
   Home,
 } from "lucide-react";
 import { Tooltip } from "../../components/Tooltip";
-import { motivoGuardadoBloqueado, nombreVisibleDelProyecto } from "../../api/client";
+import { archivosFaltantes, motivoGuardadoBloqueado, nombreVisibleDelProyecto, textoArchivosFaltantes } from "../../api/client";
 import { projectRelTime } from "./ProjectLifecycleDialog";
 import { normalizarMotivosSinGuardar, textoChipSinGuardar } from "./modeloMotivosSinGuardar";
 import type { UseProjectReturn } from "./useProject";
@@ -38,8 +38,12 @@ export default function ProjectIndicator({ project, onOpenProjectViewer, onReque
   const [viewerOpen, setViewerOpen] = useState(false);
   const [proyectosApi] = useState(() => apiDeProyectos());
   const { status } = project;
-  const refsPerdidas = project.refsPerdidas ?? [];
   const bloqueo = motivoGuardadoBloqueado(status);
+  // Un .pulso incompleto: el proyecto declara archivos que no trae.
+  const faltantes = archivosFaltantes(status);
+  const avisoFaltantes = faltantes.length ? textoArchivosFaltantes(faltantes) : null;
+  // Si al proyecto ya le faltan archivos, el aviso de "guardado sin" diría lo mismo dos veces.
+  const refsPerdidas = avisoFaltantes ? [] : (project.refsPerdidas ?? []);
   const projectPath = status.path ?? "";
   const textoSinGuardar = status.dirty ? textoChipSinGuardar(normalizarMotivosSinGuardar(status.dirty_reasons)) : undefined;
 
@@ -94,6 +98,12 @@ export default function ProjectIndicator({ project, onOpenProjectViewer, onReque
           <span className="pulso-project-chip-status is-dirty" title={bloqueo} aria-label={bloqueo}>
             <AlertTriangle size={10} />
             <span>sólo lectura</span>
+          </span>
+        )}
+        {avisoFaltantes && (
+          <span className="pulso-project-chip-status is-dirty" title={avisoFaltantes.detalle} aria-label={avisoFaltantes.detalle}>
+            <AlertTriangle size={10} />
+            <span>{avisoFaltantes.chip}</span>
           </span>
         )}
         {refsPerdidas.length > 0 && (

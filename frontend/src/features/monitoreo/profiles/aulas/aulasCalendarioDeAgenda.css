@@ -38,9 +38,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--aulas-min);
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .mon-profile-page.is-aulas-flow .aulas-calendario-tabla td {

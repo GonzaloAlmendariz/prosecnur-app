@@ -97,7 +97,7 @@ export function salidasDeLoQueFalta(
 }
 
 /** Chequeos cuyos `items` nombran imágenes por su id (el archivo del ZIP). */
-const ITEMS_DE_IMAGEN: ReadonlySet<string> = new Set(["logos_duplicados", "images_alt", "images_public_url", "image_weight", "import_zip_weight"]);
+const ITEMS_DE_IMAGEN: ReadonlySet<string> = new Set(["logos_duplicados", "logo_franja_oscura", "images_alt", "images_public_url", "image_weight", "import_zip_weight"]);
 /** Chequeos cuyos `items` nombran campos por su llave (`carrera`, `trato`). */
 const ITEMS_DE_CAMPO: ReadonlySet<string> = new Set(["sm_fields_mapped", "sm_fallback", "sm_link_field_empty", "sm_custom_limit"]);
 

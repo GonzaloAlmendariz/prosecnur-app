@@ -19,6 +19,7 @@ import { MarcarParaSupervisar } from "./MarcarParaSupervisar";
 import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { ChipSeleccion } from "../../../../../components/ChipSeleccion";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
@@ -130,16 +131,16 @@ export function Respuestas({
       <section className="mon-ctl-panel mon-respuestas-registro" aria-label="Registro de envíos válidos">
         <div className="mon-respuestas-filtros">
           <div className="mon-respuestas-chips" role="group" aria-label="Filtrar envíos válidos">
+            {/* N45: el chip del kit, con el conteo como cifra aparte y el activo en el tono suave del módulo, como los
+                filtros de Bandeja y Avisos; antes "Por revisar (34)" con el activo en negro. */}
             {CHIPS.map((chip) => (
-              <button
+              <ChipSeleccion
                 key={chip.id}
-                type="button"
-                className={`mon-respuestas-chip${filtro === chip.id ? " is-activo" : ""}`}
-                aria-pressed={filtro === chip.id}
-                onClick={() => setFiltro(chip.id)}
-              >
-                {chip.id === "repetida" ? rotuloDeRepetidas(modelo) : `${chip.etiqueta} (${n(cuenta(chip.id))})`}
-              </button>
+                etiqueta={chip.id === "repetida" ? rotuloDeRepetidas(modelo) : chip.etiqueta}
+                cifra={chip.id === "repetida" ? undefined : n(cuenta(chip.id))}
+                activo={filtro === chip.id}
+                onAlternar={() => setFiltro(chip.id)}
+              />
             ))}
           </div>
           <label className="mon-cola-buscar mon-respuestas-buscar">

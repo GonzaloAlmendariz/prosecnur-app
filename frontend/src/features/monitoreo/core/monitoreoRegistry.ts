@@ -128,8 +128,8 @@ export const MONITOREO_MODOS: MonitoreoModoDefinicion[] = [
   },
   {
     family: "aulas_universitarias",
-    label: "Monitoreo de cursos-horario",
-    shortLabel: "Cursos-horario",
+    label: "Monitoreo de aulas universitarias",
+    shortLabel: "Aulas universitarias",
     status: "active",
     icon: CalendarRange,
     eyebrow: "Disponible en v1",

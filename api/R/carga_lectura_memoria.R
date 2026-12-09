@@ -108,14 +108,15 @@
 
 .carga_leer_respuestas_sin_memoria <- function(path, ext, lector) {
   if (identical(lector, "alta")) return(.read_data_any_path(path, ext))
-  switch(
+  # Un archivo dañado es un 400 con la causa, no un error interno (carga_archivo_ilegible.R).
+  .carga_leer_o_avisar(ext, switch(
     ext,
     xlsx = suppressWarnings(.read_excel_data(path)),
     xls  = suppressWarnings(.read_excel_data(path)),
     csv  = .read_csv_data(path),
     sav  = haven::read_sav(path),
     stop_api(400, "E_UNSUPPORTED_EXT", sprintf("Extensión de datos no soportada: %s. Usa CSV, XLSX, XLS o SAV.", ext))
-  )
+  ))
 }
 
 #' Respuestas leídas del archivo, con memoria por contenido y lector.

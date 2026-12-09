@@ -112,7 +112,7 @@
 .mon-profile-page.is-aulas-flow .aulas-rye-carril {
   position: relative;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   /* **El fondo se VE.** La primera versión pedía `--pulso-surface-sunken`, que
      NO EXISTE: la variable no resolvía, el carril quedaba transparente sobre el
      panel y en pantalla eran dos rayitas flotando en el aire. Sin regla visible

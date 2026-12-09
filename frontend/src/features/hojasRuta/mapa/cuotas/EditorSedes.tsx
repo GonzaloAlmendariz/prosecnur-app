@@ -2,7 +2,10 @@ import type { AmbitoSede, SedeCuota } from "../../../../api/cuotasDimensiones";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
-import { Plus, Trash2 } from "../../../../vendor/lucide-react";
+import { useState } from "react";
+import { MapPin, Plus, Trash2 } from "../../../../vendor/lucide-react";
+import { CentrosDelCenso } from "./CentrosDelCenso";
+import { agregarCentros } from "./modeloCentrosDelCenso";
 import { Opciones } from "../muestra/controlesMuestra";
 import { conNombre, nuevoAmbito, type BorradorDimension, type Lugar } from "./modeloDimensiones";
 import { SelectorLugares } from "./SelectorLugares";
@@ -23,6 +26,7 @@ function EditorAmbito({ a, sede, zonas, estratoDe, deshabilitado: ed, onCambio, 
   const zonasSede = zonas.filter((z) => sede.zonas.includes(z.id));
   const elegidas = a.zonas ?? sede.zonas;
   const cps = a.centros_poblados ?? [];
+  const [delCenso, setDelCenso] = useState(false);
   const editarCp = (i: number, campo: "codigo" | "nombre", v: string) => onCambio({ ...a, centros_poblados: cps.map((c, j) => (j === i ? { ...c, [campo]: v } : c)) });
   return (
     <div className="hr-dim-ambito" role="group" aria-label={nombre}>
@@ -106,11 +110,22 @@ function EditorAmbito({ a, sede, zonas, estratoDe, deshabilitado: ed, onCambio, 
             <PulsoButton variant="ghost" size="sm" disabled={ed} onClick={() => onCambio({ ...a, centros_poblados: [...cps, { codigo: "", nombre: "" }] })}>
               <Plus size={14} aria-hidden /> Agregar centro poblado
             </PulsoButton>
+            <PulsoButton variant="ghost" size="sm" disabled={ed || delCenso} onClick={() => setDelCenso(true)}>
+              <MapPin size={14} aria-hidden /> Elegir del Censo 2017
+            </PulsoButton>
             <label className="hr-dim-campo hr-dim-campo--corto">
               <small>Tope por centro</small>
               <PulsoInput size="sm" numeric inputMode="numeric" value={a.tope_por_punto ?? ""} disabled={ed} onChange={(e) => onCambio({ ...a, tope_por_punto: entero(e.target.value) })} />
             </label>
           </div>
+          {delCenso && !ed ? (
+            <CentrosDelCenso
+              zonasSede={zonasSede}
+              yaEnArea={new Set(cps.map((c) => c.codigo.trim()))}
+              onAgregar={(elegidos) => onCambio({ ...a, centros_poblados: agregarCentros(cps, elegidos) })}
+              onCerrar={() => setDelCenso(false)}
+            />
+          ) : null}
         </>
       )}
     </div>

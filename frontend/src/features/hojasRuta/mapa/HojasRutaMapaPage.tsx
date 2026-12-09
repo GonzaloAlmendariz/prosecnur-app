@@ -576,7 +576,7 @@ export default function HojasRutaMapaPage() {
   const capaAdentro: CapaLienzo = capaDelLienzo(vista.capa);
   const enZonas = vista.capa === "zonas";
   // Capa "Centros poblados" (CPV 2017): se piden solo con la capa abierta.
-  const centrosAdentro = useCentrosPoblados(adentro && vista.capa === "centros" ? adentro : null);
+  const centrosAdentro = useCentrosPoblados(adentro && vista.capa === "centros" ? (vista.sinCiudad?.ubigeo ?? adentro) : null);
   const tinteZona = useTinteZona(vista.tonosZona);
   const callesSeccion = useCallesDeSeccion(distritos);
   const focoZona = resaltadoDistrito ?? encuadreDistrito;

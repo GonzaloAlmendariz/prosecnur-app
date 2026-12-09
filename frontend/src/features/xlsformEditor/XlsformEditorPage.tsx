@@ -45,6 +45,7 @@ import {
   apiXlsformFormsList,
   apiXlsformEditorImportInstrumentoEstudio,
   type InstrumentoDelEstudio,
+  type LlaveDelCaso,
   normalizeXlsformFormSource,
   type ChoiceCodeMap,
   type Hallazgo,
@@ -189,6 +190,7 @@ import { buildSuiteMetrics } from "./shell/editorMetrics";
 import { RestoreOfferBanner } from "./shell/RestoreOfferBanner";
 import { OfertaInstrumentoDelEstudio } from "./shell/OfertaInstrumentoDelEstudio";
 import { ofrecerInstrumentoDelEstudio } from "./shell/instrumentoDelEstudio";
+import { avisoLlaveDelCaso } from "./shell/llaveDelCaso";
 import { workbookDuplicado } from "./shell/duplicarFormulario";
 import { LogicaExternaDialogo, LogicaExternaDisparador } from "./shell/LogicaExterna";
 import { useLogicaExterna } from "./shell/useLogicaExterna";
@@ -275,6 +277,7 @@ export default function XlsformEditorPage() {
   const [libraryReady, setLibraryReady] = useState(false);
   // Hallazgo 12: el instrumento vinculado al estudio, que la biblioteca puede no traer todavía.
   const [instrumentoDelEstudio, setInstrumentoDelEstudio] = useState<InstrumentoDelEstudio | null>(null);
+  const [llaveDelCaso, setLlaveDelCaso] = useState<LlaveDelCaso | null>(null);
   const [abriendoInstrumento, setAbriendoInstrumento] = useState(false);
   // El índice del proyecto no se pudo leer. Distinto de "no hay formularios":
   // afirmar el vacío sin saberlo es la misma mentira que producía el hero de
@@ -461,6 +464,7 @@ export default function XlsformEditorPage() {
     }
     setForms(listForms(projectScope));
     setInstrumentoDelEstudio(backend.instrumento_del_estudio);
+    setLlaveDelCaso(backend.llave_del_caso);
     setPublicationUi((prev) => ({
       ...prev,
       byFormId: Object.fromEntries(
@@ -1155,10 +1159,12 @@ export default function XlsformEditorPage() {
   // Diagnostics locales (cliente): integridad estructural calculada al vuelo
   // a partir del index. Se complementan con los diagnostics remotos (R) que
   // viajan via /api/xlsform-editor/validate.
-  const localDiagnostics = useMemo(
-    () => buildDiagnostics(workbook, xlsformIndex),
-    [workbook, xlsformIndex]
-  );
+  const localDiagnostics = useMemo(() => {
+    const propios = buildDiagnostics(workbook, xlsformIndex);
+    // La llave del caso de Material de campo, si el cuestionario no la pregunta (shell/llaveDelCaso.ts).
+    const llaveAusente = avisoLlaveDelCaso(workbook, llaveDelCaso);
+    return llaveAusente ? [...propios, llaveAusente] : propios;
+  }, [workbook, xlsformIndex, llaveDelCaso]);
 
   // Diagnostics remotos (servidor R): balance estricto de begin/end, regex
   // de names, refs de catálogos, slug de form_id. Se invocan debounced ~1s
@@ -2699,6 +2705,7 @@ export default function XlsformEditorPage() {
           onRename={onRenameForm}
           onDuplicate={(id) => { void onDuplicateForm(id); }}
           publications={publicationUi.byFormId}
+          llaveDelCaso={llaveDelCaso}
           publishingFormId={publicationUi.publishingFormId}
           confirmingLogicFormId={publicationUi.confirmingLogicFormId}
           publicationErrors={publicationUi.errorsByFormId}

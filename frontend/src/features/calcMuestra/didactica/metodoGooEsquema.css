@@ -19,7 +19,7 @@
   width: 100%;
   aspect-ratio: 100 / 62;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface-raised);
 }
 
