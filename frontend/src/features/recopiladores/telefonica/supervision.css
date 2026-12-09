@@ -23,7 +23,8 @@
   gap: var(--pulso-space-2);
   color: var(--pulso-text-soft);
 }
-.rec-sup-fecha .pulso-input { width: 150px; }
+.rec-sup-fecha > span { white-space: nowrap; }
+.rec-sup-fecha .pulso-campo-fecha { width: 160px; }
 .rec-sup-aviso { flex-basis: 100%; margin: 0; }
 
 /* ---- Cronograma: un día por columna, una fila por corte -------------------------------------- */
