@@ -15,6 +15,7 @@ import {
 } from "../../../api/materialCorreoAprobacion";
 import { apiMailRevision } from "../../../api/materialMail";
 import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
+import { BandejaDeEntrada } from "./BandejaDeEntrada";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -208,6 +209,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         </div>
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </Panel>
+      <BandejaDeEntrada campaignId={campaignId} />
       </div>
       {/* Revamp 2026-12-08: lo que el cliente aprueba, a la vista junto a su historial. */}
       <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que se aprueba" />
