@@ -383,10 +383,10 @@ analitica_frecuencias_preview <- function(sid, variables = NULL,
       invokeRestart("muffleWarning")
     }
   )
-  res <- frecuencias_preview_tablas(
-    args, variables = variables, limite = limite,
-    excluidas = .as_chr_vec(cfg$variables_excluidas)
-  )
+  excluidas <- .as_chr_vec(cfg$variables_excluidas)
+  res <- .analitica_preview_memo(sid, "frecuencias", list(args, variables, limite, excluidas), function() {
+    frecuencias_preview_tablas(args, variables = variables, limite = limite, excluidas = excluidas)
+  })
   # ADR 0157: las preguntas del repeat pedidas desde la encuesta se calculan en su tabla.
   res <- analitica_frecuencias_preview_de_tablas(sid, f$base, res, variables, limite)
 

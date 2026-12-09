@@ -477,7 +477,9 @@ analitica_cruces_preview <- function(sid, variables = NULL, cruces = NULL,
       "El archivo se genera en modo dimensiones, que todavía no tiene vista previa.")
   } else {
     res <- withCallingHandlers(
-      .cruces_preview_tablas(p, base, variables = variables, cruces = cruces, limite = limite),
+      .analitica_preview_memo(sid, "cruces", list(p, base, variables, cruces, limite), function() {
+        .cruces_preview_tablas(p, base, variables = variables, cruces = cruces, limite = limite)
+      }),
       warning = motor
     )
     # ADR 0157: las preguntas del repeat pedidas desde la encuesta se calculan en su tabla.
