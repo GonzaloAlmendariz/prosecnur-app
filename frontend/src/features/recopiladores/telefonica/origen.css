@@ -140,36 +140,18 @@
 
 .rec-tel-st-asa-icono { color: var(--pulso-text-faint); }
 
-.rec-tel-st-asa {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--pulso-text-faint);
-  cursor: grab;
-  touch-action: none;
-}
 
 /* El asa y el cuerpo son botones planos dentro de la tarjeta: sin la sombra del botón base, que
    dibujaba un borde fantasma bajo el asa y bajo la definición. */
-.rec-tel-st-asa,
 .rec-tel-st-cuerpo,
-.rec-tel-st-asa:hover,
 .rec-tel-st-cuerpo:hover { box-shadow: none; }
 
-.rec-tel-st-asa:hover { color: var(--pulso-text); background: var(--pulso-surface-2); }
 /* La acción de la tarjeta es su cuerpo (abre la clase): el hover es del botón, no de la caja. */
 .rec-tel-st-cuerpo:hover { background: var(--pulso-surface-2); }
-.rec-tel-st-asa:focus-visible,
 .rec-tel-st-cuerpo:focus-visible {
   outline: 2px solid var(--pulso-module-fieldkit);
   outline-offset: 1px;
 }
-.rec-tel-st-asa:disabled { cursor: default; }
 
 .rec-tel-st-cuerpo {
   display: block;
