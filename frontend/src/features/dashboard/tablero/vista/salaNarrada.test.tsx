@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 const TITULARES = ["Portada", "El estudio en cifras", "", "Ficha técnica"];
-const tramos = () => [...host.querySelectorAll<HTMLButtonElement>(".tb-linea-tramo")];
+const tramos = () => [...host.querySelectorAll<HTMLButtonElement>(".tb-trayecto-tramo")];
 
 describe("línea de escenas", () => {
   it("un tramo por escena: los vistos, el actual y los que faltan; el nombre de cada uno dice número y titular", () => {
