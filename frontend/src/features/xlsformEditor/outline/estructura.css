@@ -115,7 +115,7 @@
 }
 /* Zona de clic de 24 px sin cambiar el alto de la fila: el relleno vertical se compensa con margen negativo. */
 .xfe-sec-cab__cuerpo { gap: 7px; padding-block: 3px; margin-block: -3px; }
-.pulso-xlsform-frame .xfe-sec-cab .xfe-sec-cab__titulo { flex: 1 1 auto; min-width: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; color: var(--pulso-text); }
+.pulso-xlsform-frame .xfe-sec-cab .xfe-sec-cab__titulo { flex: 1 1 auto; min-width: 0; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-type-subtitle-weight); color: var(--pulso-text); }
 .xfe-sec-cab__conteo {
   flex: none; min-width: 18px; text-align: right; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); font-variant-numeric: tabular-nums;
 }
@@ -216,12 +216,12 @@
 /* ── Vacíos y pie ───────────────────────────────────────────────────────── */
 .xfe-sin-resultados { margin: 0; padding: 18px 12px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); text-align: center; }
 .xfe-pie {
-  flex: none; margin: 0; padding: 6px 10px; border-top: 1px solid var(--pulso-border); font-size: var(--pulso-type-micro-size); line-height: 1.7;
+  flex: none; margin: 0; padding: 6px 10px; border-top: 1px solid var(--pulso-border); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); line-height: 1.7;
   color: var(--pulso-text-faint);
 }
 .xfe-pie kbd {
   display: inline-block; min-width: 14px; padding: 0 3px; margin: 0 1px; border: 1px solid var(--pulso-border); border-radius: 4px;
-  background: var(--pulso-surface); font-family: inherit; font-size: var(--pulso-type-micro-size); line-height: 14px; text-align: center; color: var(--pulso-text-soft);
+  background: var(--pulso-surface); font-family: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); line-height: 14px; text-align: center; color: var(--pulso-text-soft);
 }
 /* «Añadir pieza» de la barra: solo en pantallas bajas, donde la cabecera «Estructura» (que lo trae) se esconde. */
 .pulso-xlsform-frame .xfe-barra .xfe-barra__solo-bajo { display: none; }

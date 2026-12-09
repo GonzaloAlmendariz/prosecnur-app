@@ -515,7 +515,8 @@
 
 .pulso-outline-code {
   font-family: ui-monospace, monospace;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   background: rgba(0, 0, 0, 0.04);
   padding: 0 4px;
   border-radius: 3px;

@@ -37,7 +37,7 @@
 .xfh-cab__tipo {
   display: inline-flex; align-items: center; gap: 4px;
   margin: 0 0 0 -6px; padding: 2px 6px; border: 0; border-radius: 8px; background: transparent;
-  font: inherit; font-size: var(--pulso-type-eyebrow-size); font-weight: 700;
+  font: inherit; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight);
   /* El color del tipo, oscurecido para que el rótulo de 11 px llegue a 4.5 de contraste (el gris de los automáticos quedaba en 3.06), también sobre el tinte del hover. */
   color: color-mix(in srgb, var(--xfh-c, var(--pulso-text-soft)) 65%, var(--pulso-text)); cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out);

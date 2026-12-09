@@ -77,7 +77,7 @@
 .xfp-item:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: -2px; }
 /* Sin número de papel no se reserva columna (antes 40 px en blanco o un código cortado a 4 caracteres). */
 .xfp-item.sin-num { grid-template-columns: 14px minmax(0, 1fr); }
-.xfp-item__num { max-width: 56px; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xfp-item__num { max-width: 56px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; color: var(--pulso-text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfp-item__titulo .xfk-pop__var { font-size: var(--pulso-type-caption-size); }
 .xfp-item__txt { display: flex; flex-direction: column; min-width: 0; }
 .xfp-item__titulo { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
@@ -122,7 +122,7 @@
 .xfp-encabezado__ruta { grid-area: ruta; display: inline-flex; align-items: center; gap: 8px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 /* El código de la variable junto al tipo, como chip (antes entre paréntesis que el gap separaba o dejaba abiertos). */
 .xfp-encabezado__ruta .xfp-codigo { padding: 1px 6px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2); }
-.xfp-encabezado__titulo { grid-area: titulo; margin: 0; font-size: var(--pulso-type-title-size); font-weight: 600; letter-spacing: -0.01em; color: var(--pulso-text); overflow-wrap: anywhere; }
+.xfp-encabezado__titulo { grid-area: titulo; margin: 0; font-size: var(--pulso-type-card-size, 14px); font-weight: var(--pulso-type-card-weight, 700); letter-spacing: -0.01em; color: var(--pulso-text); overflow-wrap: anywhere; }
 .xfp-encabezado__accion { grid-area: accion; }
 
 .xfp-fila2 {
@@ -237,7 +237,7 @@
 .xfp-nuevo {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 32px; padding: 0 12px;
   border: 1px solid var(--pulso-border-strong); border-radius: var(--pulso-radius); background: var(--pulso-surface);
-  color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); cursor: pointer; box-shadow: none;
+  color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-type-body-weight); cursor: pointer; box-shadow: none;
 }
 .xfp-nuevo:hover { border-color: var(--pulso-primary); color: var(--pulso-primary); }
 .xfp-nuevo:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
@@ -246,7 +246,7 @@
 
 /* S12/S13 (2026-10-17): la regla se lee primero, con una sola insignia; el código va una vez, plegado. */
 .xfp-aviso { margin: 0; padding: 8px 12px; border: 1px solid var(--pulso-warn-border); border-radius: 8px; background: var(--pulso-warn-bg); font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
-.xfp-aviso code, .xfp-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfp-aviso code, .xfp-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-muted); }
 .xfp-lectura-regla { display: flex; flex-direction: column; gap: 10px; max-width: 880px; }
 .xfp-lectura { margin: 0; font-size: var(--pulso-type-body-size); line-height: 1.55; color: var(--pulso-text); }
 .xfp-def { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: var(--pulso-type-body-size); line-height: 1.5; }
@@ -254,13 +254,13 @@
 .xfp-def dd { margin: 0; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
 .xfp-codigo-xls { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 .xfp-codigo-xls { display: grid; gap: 4px; }
-.xfp-codigo-xls__rot { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfp-codigo-xls__rot { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-muted); }
 .xfp-codigo-xls code { display: block; margin-top: 0; padding: 8px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); line-height: 1.5; color: var(--pulso-text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .xfp-editor-regla { display: flex; flex-direction: column; gap: 12px; max-width: 880px; padding-top: 12px; border-top: 1px solid var(--pulso-border); }
 .xfp-boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px;
   border: 1px solid var(--pulso-border-strong); border-radius: var(--pulso-radius); background: var(--pulso-surface);
-  color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); cursor: pointer; box-shadow: none;
+  color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-type-body-weight); cursor: pointer; box-shadow: none;
 }
 .xfp-boton:hover:not(:disabled) { border-color: var(--pulso-primary); color: var(--pulso-primary); }
 .xfp-boton:disabled { opacity: 0.5; cursor: default; }

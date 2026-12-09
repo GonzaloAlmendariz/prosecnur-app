@@ -23,7 +23,7 @@
   font-size: var(--pulso-type-body-size);
 }
 
-.xcf code { font-family: var(--xcf-mono); font-size: var(--pulso-type-caption-size); }
+.xcf code { font-family: var(--xcf-mono); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 /* Botones propios de la vista (fila de la lista, celda, tarjeta de intención): sin la forma del botón global. */
 .xcf-item,
@@ -106,6 +106,7 @@
   border-radius: 999px;
   background: var(--pulso-surface);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-soft);
   white-space: nowrap;
