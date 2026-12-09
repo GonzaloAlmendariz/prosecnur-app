@@ -23,7 +23,7 @@ import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoPorCompletar, EstadoVacio, GuionSinCifra } from "./estados";
 import { conMediana, conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem, unidadDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
-import { columnasEnLaFila } from "./columnasDeLaFila";
+import { cifrasFuera, columnasEnLaFila } from "./columnasDeLaFila";
 
 /**
  * Rótulo bajo la cifra: el que escribió el analista, "Casos" en un conteo, o la pregunta y la opción. La pregunta se
@@ -121,6 +121,33 @@ function apretarSiNoCabe(fila: HTMLElement) {
 }
 
 /**
+ * Cuántas filas de cifras deja ver la celda: el alto del cuerpo entre el alto de una cifra. Solo en una celda de filas
+ * fijas (lienzo o página que se lee); en una lámina, una escena o pantalla completa, todas.
+ */
+function filasQueCaben(fila: HTMLElement): number {
+  const cuerpo = fila.closest<HTMLElement>(".tb-bloque-cuerpo");
+  const primera = fila.querySelector<HTMLElement>(":scope > .tb-cifra:not([data-fuera])");
+  if (!cuerpo || !primera || !fila.closest(".tablero-celda-contenido, .tb-celda") || cuerpo.clientHeight <= 0 || primera.offsetHeight <= 0) return Infinity;
+  if (typeof document !== "undefined" && document.fullscreenElement && document.fullscreenElement.contains(fila)) return Infinity;
+  const hueco = Number.parseFloat(getComputedStyle(fila).rowGap) || 0;
+  const otros = [...cuerpo.children].filter((c) => c !== fila && !c.contains(fila)).reduce((h, c) => h + (c as HTMLElement).offsetHeight, 0);
+  return Math.max(1, Math.floor((cuerpo.clientHeight - otros + hueco) / (primera.offsetHeight + hueco)));
+}
+
+/** Las cifras de las filas que no se ven salen enteras y el cuerpo dice cuántas (`data-quedan`, nota de `bloques.css`). */
+function marcarFuera(fila: HTMLElement, fuera: number) {
+  const cuerpo = fila.closest<HTMLElement>(".tb-bloque-cuerpo");
+  const cifras = [...fila.querySelectorAll<HTMLElement>(":scope > .tb-cifra")];
+  cifras.forEach((c, i) => {
+    if (fuera > 0 && i >= cifras.length - fuera) c.dataset.fuera = "si";
+    else c.removeAttribute("data-fuera");
+  });
+  if (!cuerpo) return;
+  if (fuera > 0) cuerpo.dataset.quedan = String(fuera);
+  else if (fila.querySelector(":scope > .tb-cifra")) cuerpo.removeAttribute("data-quedan");
+}
+
+/**
  * Columnas de la fila (`columnasDeLaFila`): todas en una fila si caben, si no filas parejas. Mide el ancho de la fila
  * al montar y cuando cambia; sin medida (antes del primer pintado), la rejilla reparte como siempre.
  */
@@ -132,11 +159,13 @@ function useColumnasParejas(n: number) {
     if (!el) return undefined;
     const medir = () => {
       const w = el.clientWidth;
-      const reparto = w > 0 ? columnasEnLaFila(n, w) : null;
+      const filas = filasQueCaben(el);
+      const reparto = w > 0 ? columnasEnLaFila(n, w, filas) : null;
       setColumnas(reparto ? reparto.columnas : null);
       if (reparto?.compacta) el.dataset.compacta = "si";
       else delete el.dataset.compacta;
       apretarSiNoCabe(el);
+      marcarFuera(el, reparto ? cifrasFuera(n, reparto.columnas, filasQueCaben(el)) : 0);
     };
     medir();
     if (typeof ResizeObserver === "undefined") return undefined;

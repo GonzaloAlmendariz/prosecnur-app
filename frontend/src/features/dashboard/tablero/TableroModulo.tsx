@@ -571,7 +571,9 @@ export default function TableroModulo() {
       chrome={barraDelModulo({
         titulo: documento ? documento.identidad.titulo : null,
         estado: estadoVisible,
-        tituloEditable: seccion === "diseno" && pagina !== null,
+        // El título se edita en sitio en las cuatro secciones: solo en Diseño llevaba lápiz, y en las otras tres no se
+        // veía cómo cambiarlo (auditoría, D20).
+        tituloEditable: seccion === "diseno" ? pagina !== null : documento !== null,
         conHistorial: (seccion === "diseno" && pagina !== null) || ((seccion === "datos" || seccion === "recorridos") && documento !== null),
         onReintentar: () => void useTableroStore.getState().guardarAhora(),
         onTitulo: titularTablero,
