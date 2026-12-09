@@ -449,6 +449,10 @@
 
 .cruces-chip-nombre {
   display: inline-flex;
+  /* El botón mide el alto del chip (28 px, zona de clic): la línea del nombre y su número va centrada en ese alto y
+     dentro de ella los dos comparten la línea base. Sin `wrap` + `align-content`, la línea quedaba pegada arriba. */
+  flex-wrap: wrap;
+  align-content: center;
   align-self: center;
   align-items: baseline;
   line-height: 1.2;
@@ -457,6 +461,8 @@
   padding: 0 2px;
   border: 0;
   background: none;
+  /* Sin el relieve del botón global: dibujaba una píldora fantasma dentro del chip. */
+  box-shadow: none;
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-eyebrow-size);
