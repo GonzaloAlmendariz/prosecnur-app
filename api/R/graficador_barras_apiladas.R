@@ -2915,6 +2915,9 @@ graficar_barras_apiladas <- function(
   if (!is.null(espec_escala)) espec_escala$filete_temas <- isTRUE(filete_temas)
   if (!is.null(espec_escala)) espec_escala$premisa_posicion <- .lam_premisa_posicion(list(premisa_posicion = premisa_posicion))
   if (!is.null(espec_escala) && is.numeric(grosor_piso_cm) && length(grosor_piso_cm) == 1L && is.finite(grosor_piso_cm)) espec_escala$grosor_piso_cm <- grosor_piso_cm
+  # G8: en la lámina nativa la leyenda de la escala baja lo que pida el analista ("Mover leyenda", en pulgadas).
+  if (!is.null(espec_escala) && is.numeric(leyenda_desplazamiento_in) && length(leyenda_desplazamiento_in) == 1L &&
+      is.finite(leyenda_desplazamiento_in) && leyenda_desplazamiento_in > 0) espec_escala$leyenda_bajar_in <- leyenda_desplazamiento_in
   if (isTRUE(mostrar_barra_extra) && barra_extra_preset %in% c("top2box", "top3box", "bottom2box") &&
       !is.null(espec_escala$box$unidades)) {
     i_esp <- match(cat_lvls, espec_escala$filas$id)
