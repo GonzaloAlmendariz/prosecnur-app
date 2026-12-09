@@ -8,7 +8,8 @@ description: Redacta y sincroniza las notas de una versión de Prosecnur en la a
 Convierte el historial técnico en cambios que una persona usuaria pueda
 reconocer. La misma versión se explica en tres superficies:
 
-1. `frontend/src/features/home/releaseNotes.ts` — Novedades dentro de la app;
+1. `frontend/src/features/home/releaseNotes.ts` — Novedades dentro de la app
+   (Ajustes, Novedades), escritas para quien usa la app;
 2. `docs/versiones-app.md` — mapa operativo e historial;
 3. `.github/RELEASE_NOTES.md` — cuerpo obligatorio de GitHub Release.
 
@@ -30,11 +31,11 @@ tres anteriores. No se da por cerrado un corte si una de las cinco diverge.
    Todo commit debe quedar mapeado o marcado explícitamente como interno
    (CI, dependencias, tooling o QA sin efecto visible). Reporta por separado
    tags sin notas y commits visibles sin highlight.
-5. Consolida por los ocho módulos canónicos: **Bitácora**, **Cálculo de
-   muestra**, **Formularios**, **Hojas de ruta**, **Recopiladores**,
-   **Monitoreo**, **Procesamiento** y **Dashboard**. **Enciclopedia** se redacta
-   aparte como utilidad global, no como noveno módulo. Dentro de Procesamiento
-   se puede precisar Carga, Validación, Codificación, Analítica o Gráficos.
+5. Consolida por área, con el nombre que la persona ve en la app (tipo
+   `AreaDeNota` de `releaseNotes.ts`): Inicio, Formularios, Material de campo,
+   Monitoreo, Procesamiento, Gráficos, Dashboard, Hojas de ruta, Cálculo de
+   muestra e Instalación. La pantalla agrupa los cambios por área en ese
+   orden, así que el texto no repite el área como prefijo.
 6. Escribe la entrada más reciente al inicio de `RELEASE_NOTES`, actualiza la
    fila y `Version actual` del documento, y deja el mismo contenido destilado
    en las notas de GitHub.
@@ -45,11 +46,32 @@ tres anteriores. No se da por cerrado un corte si una de las cinco diverge.
    node scripts/release-contract.mjs preview
    ```
 
+## Formato de la entrada en la app
+
+```ts
+{
+  version: "0.12.0",
+  date: "2026-12-20",
+  resumen: "Una oración con lo más importante de la versión.",
+  cambios: [
+    { area: "Formularios", texto: "Qué puedes hacer ahora, en presente." },
+    { area: "Monitoreo", texto: "Lo que dejó de fallar, dicho como funciona ahora.", tipo: "arreglo" },
+  ],
+}
+```
+
+Las notas de la app hablan a la persona que usa Prosecnur, no a quien lo
+programa. Lo técnico (archivos, PR, ADR, causas internas, cifras de pruebas)
+va a la fila de `docs/versiones-app.md` y a las notas de GitHub. El contrato
+`releaseNotes.contract.test.ts` falla con jerga, archivos, PR, ADR, rayas,
+"permite", más de 9 cambios o un texto de más de 240 caracteres.
+
 ## Estilo
 
-- 4–7 highlights, salvo hotfix deliberadamente pequeño; orden: novedades,
-  mejoras, correcciones.
-- Patrón: `Módulo: verbo en presente + beneficio`.
+- 3 a 7 cambios, salvo hotfix deliberadamente pequeño; un arreglo lleva
+  `tipo: "arreglo"`.
+- Patrón: verbo en presente + lo que la persona hace o ve, con el nombre de la
+  pantalla tal como aparece en la app.
 - Explica qué cambió y para qué sirve; omite archivos, funciones, SHAs,
   refactors, stack traces y herramientas internas.
 - Consolida series de commits; no los traduzcas uno por uno ni inventes efectos
@@ -58,7 +80,7 @@ tres anteriores. No se da por cerrado un corte si una de las cinco diverge.
   vergonzosos del defecto.
 - El nombre del corte en el documento sigue el patrón ya existente y resume el
   tema dominante.
-- Una idea por viñeta, y como mucho tres oraciones. Una viñeta con cuatro
+- Una idea por cambio, y como mucho dos oraciones. Una viñeta con cuatro
   cláusulas subordinadas no es exhaustiva: es un párrafo sin decidir qué
   importa. Pártela o recórtala.
 
