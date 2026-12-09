@@ -168,6 +168,12 @@
   min-width: 0;
 }
 
+/* El cuerpo del marco no desplaza (layout canvas: lo hacen los paneles de adentro). Reservar el canal de la barra
+   (Windows, 15 px) solo dejaba un borde derecho de 33 px contra 18 a la izquierda (auditoría estética, D5). */
+.tablero-modulo > .pulso-page-frame-body {
+  scrollbar-gutter: auto;
+}
+
 .tablero-construccion {
   display: grid;
   place-items: center;
