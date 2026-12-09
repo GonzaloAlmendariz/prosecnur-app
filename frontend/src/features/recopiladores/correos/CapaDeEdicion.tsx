@@ -112,7 +112,7 @@ function rotuloDeZona(zona: ZonaMedida, block: MailBlock | undefined): string {
 
 function descripcionDeZona(zona: ZonaMedida, block: MailBlock | undefined): string {
   if (zona.id === CABECERA) return "Logos o banner del estudio, siempre arriba.";
-  if (zona.id === APERTURA) return "Un párrafo que sólo lleva este envío.";
+  if (zona.id === APERTURA) return "Un párrafo que solo lleva este envío.";
   if (!block || isOpaqueMailBlock(block)) return "Se conserva tal cual.";
   return DESCRIPCION_DE_BLOQUE[block.type];
 }
@@ -164,7 +164,7 @@ function tipografiaDe(el: HTMLElement, escala: number): CSSProperties {
  * la vista previa. Cada zona que el render marca (`data-pulso-block`) es un
  * botón medido con `getBoundingClientRect()` × escala; se vuelve a medir en
  * cada carga del iframe, al cambiar de tamaño y al cambiar de vista. El
- * HTML que se exporta lo sigue escribiendo sólo el render: la capa nunca toca
+ * HTML que se exporta lo sigue escribiendo solo el render: la capa nunca toca
  * el documento salvo para ocultar el texto que se está editando.
  */
 export function CapaDeEdicion({
@@ -526,7 +526,7 @@ export function CapaDeEdicion({
         return (
           <div
             key={zona.id}
-            // La apertura es sólo de este envío: el marco lo dice aunque el chip no quepa.
+            // La apertura es solo de este envío: el marco lo dice aunque el chip no quepa.
             className={`rec-capa-zona-marco${zona.id === APERTURA ? " is-solo-del-envio" : ""}`}
             style={estiloDeZona(zona.rect)}
             data-qa-geometry-member

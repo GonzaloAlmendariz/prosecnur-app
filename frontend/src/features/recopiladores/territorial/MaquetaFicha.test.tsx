@@ -50,4 +50,12 @@ describe("MaquetaFicha", () => {
     expect(una).not.toContain("Mapa de la manzana");
     expect(renderToStaticMarkup(<MaquetaFicha unidad={unidad("titular")} cara={2} />)).not.toContain("A. Datos generales");
   });
+  it("mientras se lee la cartografía la cara 2 no se declara lista; sin ubigeo dice por qué no hay mapa (M20)", () => {
+    const leyendo = renderToStaticMarkup(<MaquetaFicha unidad={unidad("titular")} cara={2} />);
+    expect(leyendo).toContain("Cargando el mapa");
+    expect(leyendo).toContain('data-audit-ready="false"');
+    const sinUbigeo = renderToStaticMarkup(<MaquetaFicha unidad={{ ...unidad("titular"), ubigeo: "" }} cara={2} />);
+    expect(sinUbigeo).toContain("La UMP no trae ubigeo");
+    expect(sinUbigeo).toContain('data-audit-ready="vacio:mapa-sin-cartografia"');
+  });
 });

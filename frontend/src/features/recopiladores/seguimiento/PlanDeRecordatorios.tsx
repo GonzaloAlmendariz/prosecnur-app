@@ -8,6 +8,7 @@
 // backend y se muestran tal cual. La app no envía ni programa.
 
 import { useState } from "react";
+import { CampoFecha } from "../../../components/CampoFecha";
 
 import {
   apiBorradorDeGrupo,
@@ -183,11 +184,11 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
         <PulsoFieldRow geometryGroup="material-campo/correo/seguimiento/horarios/fechas" ariaLabel="Fecha de cada recordatorio" role="group">
           {h.rondas.map((r) => (
             <PulsoField key={r.ronda} label={r.etiqueta}>
-              <PulsoInput
-                type="date"
+              <CampoFecha
+                aria-label={`Fecha de ${r.etiqueta}`}
                 value={p.fechas[r.ronda] ?? ""}
                 disabled={guardado.corriendo}
-                onChange={(e) => setPropuesta({ ...p, fechas: { ...p.fechas, [r.ronda]: e.target.value } })}
+                onChange={(v) => setPropuesta({ ...p, fechas: { ...p.fechas, [r.ronda]: v } })}
               />
             </PulsoField>
           ))}

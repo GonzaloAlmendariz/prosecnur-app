@@ -158,7 +158,7 @@ export function BarraDelCorreo(p: Props) {
         {p.guardando ? (
           <span className="rec-mail-guardado is-guardando" role="status" title={NOTA_DEL_PROYECTO}>
             <Loader2 size={13} className="pulso-spin" aria-hidden />
-            Guardando…
+            Guardando
           </span>
         ) : p.porGuardar && p.autoguardadoFallido ? (
           <PulsoButton

@@ -33,7 +33,7 @@ export function accionesDeCampana(
       return [{ id: "reabrir", label: "Reabrir", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false }];
     }
     return [
-      { id: "renombrar", label: "Renombrar…", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false },
+      { id: "renombrar", label: "Renombrar", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false },
       { id: "ver-lote", label: "Ver el lote en Monitoreo", motivo: null, peligrosa: false },
       { id: "archivar", label: "Archivar", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false },
     ];
@@ -44,18 +44,18 @@ export function accionesDeCampana(
       return [{ id: "reabrir", label: "Reabrir", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false }];
     }
     return [
-      { id: "renombrar", label: "Renombrar…", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false },
+      { id: "renombrar", label: "Renombrar", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false },
       { id: "archivar", label: "Archivar", motivo: conRegistro ? null : SIN_REGISTRO, peligrosa: false },
     ];
   }
   if (campana.tipo === "correo") {
     const lleno = contexto.correos >= LIMITE_CAMPANAS;
     return [
-      { id: "renombrar", label: "Renombrar…", motivo: null, peligrosa: false },
+      { id: "renombrar", label: "Renombrar", motivo: null, peligrosa: false },
       { id: "duplicar", label: "Duplicar", motivo: lleno ? `Hasta ${LIMITE_CAMPANAS} campañas de correo por proyecto.` : null, peligrosa: false },
       // L16: lleva este correo a las campañas de los otros públicos.
-      { id: "hermanas", label: "Aplicar a las hermanas…", motivo: contexto.correos < 2 ? "No hay otras campañas de correo en el proyecto." : null, peligrosa: false },
-      { id: "borrar", label: "Borrar…", motivo: null, peligrosa: true },
+      { id: "hermanas", label: "Aplicar a las hermanas", motivo: contexto.correos < 2 ? "No hay otras campañas de correo en el proyecto." : null, peligrosa: false },
+      { id: "borrar", label: "Borrar", motivo: null, peligrosa: true },
     ];
   }
   return [];

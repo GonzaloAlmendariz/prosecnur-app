@@ -160,6 +160,14 @@ const MATERIAL_TAGLINE_POR_FAMILIA: Record<string, string> = {
   digital_general: "Lista de envío, correo y recordatorios",
 };
 
+/** La campaña que abre Material de campo según el tipo del estudio, cuando todavía no hay ninguna. */
+const CAMPANA_POR_FAMILIA: Record<string, string> = {
+  telefonico: "la campaña telefónica",
+  territorial: "la campaña territorial",
+  acreditacion: "la campaña de correo",
+  digital_general: "la campaña de correo",
+};
+
 export function taglineDeMaterial(familia: string | null | undefined): string | undefined {
   return familia ? MATERIAL_TAGLINE_POR_FAMILIA[familia] : undefined;
 }
@@ -706,9 +714,28 @@ export function buildModuleCardView(
           tagline,
         };
       }
+      const planDeAulas = facts.calc.mode === "aulas";
+      // Sin campañas, lo que sigue es el plan de aulas (titulares con enlace). Un estudio telefónico, territorial o
+      // por correo no tiene ese plan: decía "Espera la selección de la muestra", el paso de un plan de aulas.
+      const familia = facts.monitoreo?.family ?? "";
+      const esDeAulas = familia === "aulas_universitarias" || planDeAulas || (!familia && collectors.titulares > 0);
+      if (!esDeAulas) {
+        const campana = CAMPANA_POR_FAMILIA[familia] ?? "la primera campaña";
+        const estado: ModuleStatusState = nodeState === "warning" ? "warning" : "pending";
+        return {
+          state: estado,
+          statusLabel: estado === "warning" ? "Requiere atención" : "Por iniciar",
+          viz: { kind: "stat", value: "Sin campañas", label: "en el estudio" },
+          sub: `Falta crear ${campana}`,
+          facts: [],
+          action: moduleAction(module, estado === "warning" ? "Revisar material de campo" : "Crear la campaña"),
+          alert: nodeAlert,
+          summary,
+          tagline,
+        };
+      }
       const total = Math.max(0, collectors.titulares);
       const current = Math.max(0, collectors.with_link);
-      const planDeAulas = facts.calc.mode === "aulas";
       const state: ModuleStatusState = nodeState === "warning"
         ? "warning"
         : total === 0

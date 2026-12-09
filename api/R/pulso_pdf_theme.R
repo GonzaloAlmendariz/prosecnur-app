@@ -225,11 +225,40 @@ pulso_pdf_abrir <- function(path, geo = pulso_pdf_geo(), onefile = TRUE,
   list(ancho = ancho, alto = alto)
 }
 
+# El logo a su tamaño impreso (300 ppp), leído una vez por sesión de R. El PDF de R incrusta el raster en cada
+# página donde se dibuja: a 1255 px de ancho eran ~24 KB por página (4.7 MB en las 200 páginas de 100 fichas) para
+# un logo que se imprime de 3 cm. Se reduce promediando bloques enteros de píxeles, sin dependencias nuevas.
+.pulso_pdf_logo_cache <- new.env(parent = emptyenv())
+
+.pulso_pdf_reducir_raster <- function(img, ancho_px) {
+  f <- floor(dim(img)[2] / ancho_px)
+  if (!is.finite(f) || f < 2L) return(img)
+  h <- floor(dim(img)[1] / f); w <- floor(dim(img)[2] / f)
+  capas <- if (length(dim(img)) == 3L) dim(img)[3] else 1L
+  out <- array(0, dim = c(h, w, capas))
+  for (k in seq_len(capas)) {
+    m <- if (capas == 1L) img[seq_len(h * f), seq_len(w * f)] else img[seq_len(h * f), seq_len(w * f), k]
+    # Promedio por bloques f x f: primero filas, después columnas.
+    filas <- rowsum(m, rep(seq_len(h), each = f), reorder = FALSE) / f
+    out[, , k] <- t(rowsum(t(filas), rep(seq_len(w), each = f), reorder = FALSE)) / f
+  }
+  if (capas == 1L) out[, , 1L] else out
+}
+
+.pulso_pdf_logo_leido <- function(path, ancho_in) {
+  clave <- paste(path, round(ancho_in, 2))
+  if (!is.null(.pulso_pdf_logo_cache[[clave]])) return(.pulso_pdf_logo_cache[[clave]])
+  img <- tryCatch(png::readPNG(path), error = function(e) NULL)
+  if (!is.null(img)) img <- .pulso_pdf_reducir_raster(img, ceiling(ancho_in * 300))
+  .pulso_pdf_logo_cache[[clave]] <- img
+  img
+}
+
 .pulso_pdf_draw_logo <- function(x, y, width_npc = 0.135, geo = pulso_pdf_geo(),
                                  just = c("left", "center"), tokens = pulso_pdf_tokens()) {
   path <- .pulso_pdf_logo_path()
   if (!is.na(path) && requireNamespace("png", quietly = TRUE)) {
-    img <- tryCatch(png::readPNG(path), error = function(e) NULL)
+    img <- .pulso_pdf_logo_leido(path, width_npc * .pulso_pdf_logo_escala(path) * geo$page_w)
     if (!is.null(img)) {
       img_h <- dim(img)[1]; img_w <- dim(img)[2]
       width_npc <- width_npc * .pulso_pdf_logo_escala(path)

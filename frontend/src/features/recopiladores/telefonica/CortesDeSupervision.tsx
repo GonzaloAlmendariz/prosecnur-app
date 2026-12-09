@@ -8,11 +8,11 @@
 // shell); el vacío del cronograma vive dentro de su caja (C3).
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { CampoFecha } from "../../../components/CampoFecha";
 
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { PulsoInput } from "../../../components/PulsoInput";
 import { CalendarDays, Plus } from "../../../vendor/lucide-react";
 import { CronogramaDeCortes } from "./CronogramaDeCortes";
 import { DetalleDelCorte } from "./DetalleDelCorte";
@@ -21,8 +21,10 @@ import {
   estadoDelCorte,
   fechasPorDefecto,
   nombrarCortes,
+  sePuedeEditar,
   validarCorteNuevo,
 } from "./modeloCortes";
+import type { CorteDeSupervision } from "../../../api/materialTelefonicaSupervision";
 import type { DatosDeLaSupervision } from "./SupervisionTelefonica";
 
 type Props = {
@@ -55,37 +57,64 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
   const vigente = cortes.find((c) => c.id === elegido) ?? cortes.find((c) => c.id === corteInicial(cortes)) ?? null;
 
   const [abierto, setAbierto] = useState(false);
+  // null: el formulario crea un corte; con un id, cambia las fechas de ese corte.
+  const [editando, setEditando] = useState<string | null>(null);
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [aviso, setAviso] = useState("");
 
-  useEffect(() => { if (!abierto) setAviso(""); }, [abierto]);
+  useEffect(() => { if (!abierto) { setAviso(""); setEditando(null); } }, [abierto]);
 
   const abrir = () => {
     const f = fechasPorDefecto(datos?.cortes ?? [], hoyVigente);
     setDesde(f.desde);
     setHasta(f.hasta);
     setAviso("");
+    setEditando(null);
     setAbierto(true);
   };
+
+  const abrirEdicion = (id: string) => {
+    const k = datos?.cortes.find((c) => c.id === id);
+    if (!k) return;
+    setDesde(k.desde);
+    setHasta(k.hasta);
+    setAviso("");
+    setEditando(id);
+    setAbierto(true);
+  };
+
+  // El PUT lleva solo los cortes que planea Material: los que mandó Monitoreo no se guardan aquí.
+  const fechasDe = (lista: readonly CorteDeSupervision[]) =>
+    lista.filter((c) => c.origen !== "monitoreo").map(({ desde: d, hasta: h }) => ({ desde: d, hasta: h }));
 
   const crear = async (e: FormEvent) => {
     e.preventDefault();
     if (!datos) return;
-    const v = validarCorteNuevo(desde, hasta, datos.cortes);
+    // Al cambiar las fechas de un corte, se compara solo con los otros.
+    const otros = datos.cortes.filter((c) => c.id !== editando);
+    const v = validarCorteNuevo(desde, hasta, otros);
     if (!v.ok) {
       setAviso(v.aviso);
       return;
     }
     setAviso("");
-    const ok = await guardar({ cortes: [...datos.cortes.map(({ desde: d, hasta: h }) => ({ desde: d, hasta: h })), { desde: v.corte.desde, hasta: v.corte.hasta }] });
+    const ok = await guardar({ cortes: [...fechasDe(otros), { desde: v.corte.desde, hasta: v.corte.hasta }] });
     if (ok) {
       setElegido(v.corte.id);
       setAbierto(false);
     }
   };
 
+  const quitar = async (id: string) => {
+    if (!datos) return;
+    const ok = await guardar({ cortes: fechasDe(datos.cortes.filter((c) => c.id !== id)) });
+    if (ok) setElegido(null);
+  };
+
   const sinBackend = datos?.causa ?? null;
+  // Sin cortes todavía, el vacío lleva su botón y la explicación: no se repite arriba (M42).
+  const vacioConAccion = Boolean(datos) && !sinBackend && !cortes.length && !abierto;
 
   return (
     <>
@@ -93,49 +122,44 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
         className="rec-tel-tarjeta rec-sup-panel"
         data-entra="sube"
         data-qa-geometry-member
-        title={<><CalendarDays size={16} aria-hidden /> Cortes de supervisión</>}
-        actions={abierto ? null : (
+        aria-label="Cortes de supervisión"
+        actions={abierto || vacioConAccion ? null : (
           <PulsoButton variant="secondary" size="sm" disabled={!datos || Boolean(sinBackend) || guardando} onClick={abrir}>
             <Plus size={14} aria-hidden /> Nuevo corte
           </PulsoButton>
         )}
       >
-        <p className="rec-terr-nota">
-          Cada corte cubre las encuestas de unos días; aquí se definen sus fechas. Al cerrarse, Monitoreo elige los casos y aquí se
-          genera la base del supervisor.
-        </p>
+        {vacioConAccion ? null : (
+          <p className="rec-terr-nota">
+            Cada corte cubre las encuestas de unos días; aquí se definen sus fechas. Al cerrarse, Monitoreo elige los casos y aquí se
+            genera la base del supervisor.
+          </p>
+        )}
 
         {abierto ? (
           <form className="rec-sup-nuevo" onSubmit={(e) => { void crear(e); }} aria-labelledby={`${ids}-nuevo`} noValidate>
-            <b id={`${ids}-nuevo`}>Nuevo corte</b>
+            <b id={`${ids}-nuevo`}>{editando ? `Fechas del ${cortes.find((c) => c.id === editando)?.nombre ?? "corte"}` : "Nuevo corte"}</b>
             <label className="rec-sup-fecha">
               <span>Encuestas del</span>
-              <PulsoInput
-                size="sm"
-                type="date"
+              <CampoFecha
                 value={desde}
                 aria-label="Fecha inicial del corte"
-                aria-invalid={aviso ? true : undefined}
                 aria-describedby={aviso ? `${ids}-aviso` : undefined}
-                onChange={(e) => setDesde(e.target.value)}
+                onChange={setDesde}
                 disabled={guardando}
-                autoFocus
               />
             </label>
             <label className="rec-sup-fecha">
               <span>al</span>
-              <PulsoInput
-                size="sm"
-                type="date"
+              <CampoFecha
                 value={hasta}
                 aria-label="Fecha final del corte"
-                aria-invalid={aviso ? true : undefined}
                 aria-describedby={aviso ? `${ids}-aviso` : undefined}
-                onChange={(e) => setHasta(e.target.value)}
+                onChange={setHasta}
                 disabled={guardando}
               />
             </label>
-            <PulsoButton type="submit" variant="primary" size="sm" disabled={guardando}>Crear corte</PulsoButton>
+            <PulsoButton type="submit" variant="primary" size="sm" disabled={guardando}>{editando ? "Guardar fechas" : "Crear corte"}</PulsoButton>
             <PulsoButton type="button" variant="secondary" size="sm" disabled={guardando} onClick={() => setAbierto(false)}>Cancelar</PulsoButton>
             {aviso ? <p id={`${ids}-aviso`} className="rec-terr-error rec-sup-aviso" role="alert">{aviso}</p> : null}
           </form>
@@ -162,14 +186,30 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
               tamano="compacto"
               icono={<CalendarDays size={20} />}
               titulo="Sin cortes de supervisión"
-              descripcion={'Un corte se crea con "Nuevo corte" y las fechas de las encuestas que cubre.'}
+              descripcion="Cada corte cubre las encuestas de unos días. Al cerrarse, Monitoreo elige los casos y aquí se genera la base del supervisor."
+              accion={abierto ? undefined : (
+                <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={abrir}>
+                  <Plus size={14} aria-hidden /> Nuevo corte
+                </PulsoButton>
+              )}
             />
           </div>
         )}
       </Panel>
 
       {vigente && datos ? (
-        <DetalleDelCorte key={vigente.id} campaignId={campaignId} corte={vigente} estado={vigente.estadoVigente} libro={datos.libro} />
+        <DetalleDelCorte
+          key={vigente.id}
+          campaignId={campaignId}
+          corte={vigente}
+          estado={vigente.estadoVigente}
+          libro={datos.libro}
+          edicion={sePuedeEditar(vigente, vigente.estadoVigente) && !sinBackend ? {
+            ocupado: guardando,
+            onCambiarFechas: () => abrirEdicion(vigente.id),
+            onQuitar: () => { void quitar(vigente.id); },
+          } : null}
+        />
       ) : null}
     </>
   );

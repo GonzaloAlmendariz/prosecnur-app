@@ -36,7 +36,7 @@ import { fechaHoraLegible, semillaDeHoy } from "./modeloSeguimiento";
 import { BarraDeMedicion } from "./BarraDeMedicion";
 import { IrA, hrefDeContactos } from "./enlacesDeSeguimiento";
 import { ImportarAsignacion } from "./ImportarAsignacion";
-import { AvisoDeConexiones, Chip, Confirmar, Resultado, useConexiones } from "./piezas";
+import { Chip, Confirmar, Resultado, useConexiones } from "./piezas";
 import { ResultadoDeCanal } from "./ResultadoDeCanal";
 import { useSeguimientoStore } from "./store";
 import { cargarMedicion, useMedicionStore } from "./storeMedicion";
@@ -108,10 +108,9 @@ export function CorreoPersonal() {
       <BarraDeMedicion informe={leidas} />
       <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp">
         <header className="rec-seg-cabeza">
-          <h3 id="rec-seg-cp" className="rec-seg-titulo"><Contact size={16} aria-hidden /> Correo personal</h3>
+          <h3 id="rec-seg-cp" className="rec-seg-titulo"><Contact size={16} aria-hidden /> Destinatarios del correo personal</h3>
           <Chip>Opcional</Chip>
         </header>
-        <AvisoDeConexiones necesita={["mailchimp"]} />
         {sinColumnas ? (
           <EstadoVacio
             icono={<Contact size={18} />}

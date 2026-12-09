@@ -21,7 +21,7 @@
   align-items: flex-start;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-text);
   cursor: pointer;
   display: flex;
@@ -72,7 +72,7 @@
 /* — Miniaturas — */
 .rec-estilo-mini {
   align-self: stretch;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   display: flex;
   height: 64px;
   justify-content: center;
@@ -207,7 +207,7 @@
 .rec-estilo-ejemplo {
   align-items: center;
   background: var(--rec-estilo-fondo, var(--pulso-bg-deep));
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   display: flex;
   justify-content: center;
   padding: 10px;

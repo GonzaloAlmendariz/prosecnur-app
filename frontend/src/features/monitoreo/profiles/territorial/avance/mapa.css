@@ -52,7 +52,7 @@
   display: inline-flex;
   padding: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-3);
 }
 
@@ -60,7 +60,7 @@
   height: 28px;
   padding: 0 var(--pulso-space-3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   font: inherit;
@@ -87,7 +87,7 @@
   height: 30px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -109,7 +109,7 @@
   height: 30px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -364,7 +364,7 @@
   gap: var(--pulso-space-3);
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .mon-mapa-conteos dt {
@@ -494,7 +494,7 @@
   width: 100%;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;

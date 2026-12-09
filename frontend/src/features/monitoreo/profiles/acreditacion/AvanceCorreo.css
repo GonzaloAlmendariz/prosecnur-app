@@ -30,9 +30,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .mon-correo-tenue {
@@ -425,9 +423,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.05em;
   line-height: 1.2;
-  text-transform: uppercase;
   vertical-align: bottom;
   white-space: nowrap;
 }
@@ -1052,8 +1048,6 @@ button.mon-correo-ritmo {
   color: var(--publico-texto, var(--pulso-text-soft));
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-correo-detalle > header strong {

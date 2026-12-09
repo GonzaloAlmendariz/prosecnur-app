@@ -40,7 +40,7 @@
   min-height: 32px;
   padding: 0 var(--pulso-space-3);
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -67,7 +67,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   list-style: none;
 }
 
@@ -105,7 +105,7 @@
 .mon-fe .mon-filtro-preg-disparador {
   height: 32px;
   border-color: var(--pulso-border-strong);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   font-size: var(--pulso-type-body-size);
 }
 
@@ -114,7 +114,7 @@
   height: 32px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -187,7 +187,7 @@ select.mon-fe-valor:disabled {
   height: 32px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   cursor: pointer;

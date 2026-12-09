@@ -122,7 +122,32 @@ export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
       }),
     };
   }
-  return { de: "secciones", etapas: secciones.map((s) => ({ id: s.id, rotulo: s.label, cerrada: campana.secciones_cerradas ? campana.secciones_cerradas.includes(s.id) : null, detalle: "" })) };
+  const porEvidencia = evidenciaDeAulas(campana);
+  return {
+    de: "secciones",
+    etapas: secciones.map((s) => ({
+      id: s.id,
+      rotulo: s.label,
+      cerrada: campana.secciones_cerradas?.includes(s.id) || porEvidencia?.[s.id] === true
+        ? true
+        : campana.secciones_cerradas ? false : porEvidencia?.[s.id] ?? null,
+      detalle: "",
+    })),
+  };
+}
+
+/**
+ * Además de las secciones cerradas del registro, una campaña de aulas marca las etapas que su estado prueba (auditoría
+ * M11): Origen con la lista armada y Accesos con cada titular con enlace, la misma regla que el selector de
+ * secciones de la campaña abierta. Las demás quedan sin dato: no hay en el registro con qué afirmarlas.
+ */
+function evidenciaDeAulas(campana: CampanaMaterial): Record<string, boolean> | null {
+  const e = campana.estado;
+  if (e?.tipo !== "aulas") return null;
+  return {
+    origen: e.unidades > 0,
+    accesos: e.titulares > 0 && e.con_enlace >= e.titulares,
+  };
 }
 
 /** Lo que sigue, en líneas cortas: el avance con denominador y los hechos del resumen. */

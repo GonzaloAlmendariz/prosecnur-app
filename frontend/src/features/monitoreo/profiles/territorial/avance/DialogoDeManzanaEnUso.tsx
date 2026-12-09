@@ -21,7 +21,7 @@ import "../control/dialogo.css";
 import "./manzanaEnUso.css";
 
 /** `panel=manzana&foco=<acción>:<ump_id>`: declarar la sustitución o decidir sobre los casos de la otra manzana. */
-export const PANEL_MANZANA: PanelDeclarado = { id: "manzana", label: "Manzana en uso", clase: "dialogo" };
+export const PANEL_MANZANA: PanelDeclarado = { id: "manzana", label: "Manzana en uso", clase: "dialogo", requiereElemento: true };
 
 type Paso = { tipo: "editando" } | { tipo: "enviando" } | { tipo: "error"; mensaje: string };
 
