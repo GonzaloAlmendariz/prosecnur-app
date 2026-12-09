@@ -17,8 +17,8 @@
   margin: 0 0 var(--pulso-space-2);
   padding-inline: var(--pulso-space-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .entrega-filas {
@@ -101,6 +101,7 @@
 .entrega-texto > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .entrega-texto > .entrega-causa {

@@ -38,20 +38,20 @@ export function controlDeCoordinacion(asig: AsignacionPlanificada | null): Contr
       supervision: sup,
       tituloRendimiento: e.intentosDeclarados == null
         ? "Sin intentos declarados por coordinación"
-        : `${fmt(e.efectivasKobo)} efectivas en Kobo sobre ${fmt(e.intentosDeclarados)} intentos declarados`,
+        : `${fmt(e.efectivasKobo)} efectivas en la plataforma sobre ${fmt(e.intentosDeclarados)} intentos declarados`,
     });
   }
   const r = asig.resumen;
   const partes = [
     `Coordinación declara ${fmt(r.conRegistroCoordinacion)} UMP`,
-    r.coordinacionDistinta ? `${fmt(r.coordinacionDistinta)} no cuadran con Kobo` : "todas cuadran con Kobo",
+    r.coordinacionDistinta ? `${fmt(r.coordinacionDistinta)} no cuadran con la plataforma` : "todas cuadran con la plataforma",
   ];
   if (r.supervisionAprobadas != null || r.supervisionNoAprobadas != null) {
     partes.push(`supervisión ${fmt(r.supervisionAprobadas ?? 0)} aprobadas y ${fmt(r.supervisionNoAprobadas ?? 0)} no aprobadas`);
   }
   return {
     porCodigo,
-    resumen: `${partes.join(", ")}. El avance oficial es Kobo validado; lo declarado no se suma.`,
+    resumen: `${partes.join(", ")}. El avance oficial es la plataforma validada; lo declarado no se suma.`,
     hayAlerta: r.coordinacionDistinta > 0,
   };
 }
@@ -84,7 +84,7 @@ export function reportePorRegion(asig: AsignacionPlanificada | null): FilaDeRegi
     rendimiento: r.intentosDeclarados ? pctEntero(r.efectivasKobo, r.intentosDeclarados) : "—",
     tituloRendimiento: r.intentosDeclarados == null
       ? "Sin intentos declarados por coordinación"
-      : `${fmt(r.efectivasKobo)} efectivas en Kobo sobre ${fmt(r.intentosDeclarados)} intentos declarados`,
+      : `${fmt(r.efectivasKobo)} efectivas en la plataforma sobre ${fmt(r.intentosDeclarados)} intentos declarados`,
     supervision: r.supervisionAprobadas == null && r.supervisionNoAprobadas == null
       ? "—"
       : `${fmt(r.supervisionAprobadas ?? 0)} / ${fmt(r.supervisionNoAprobadas ?? 0)}`,

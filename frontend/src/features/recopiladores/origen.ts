@@ -1,7 +1,7 @@
 // Unidades › Origen (E1e): de dónde sale la lista y qué cambió en la fuente.
 //
 // Puro: recibe la respuesta de `GET /api/recopiladores/origen` y devuelve lo que
-// se pinta. La pestaña no decide qué decir; sólo lo dibuja. Así cada frase se
+// se pinta. La pestaña no decide qué decir; solo lo dibuja. Así cada frase se
 // prueba sin montar React.
 //
 // Material de campo no decide las unidades: las recibe de otro módulo y las
@@ -15,6 +15,7 @@ import type {
 } from "../../api/recopiladores";
 import { fechaDeCorrida } from "./fechaDeCorrida";
 import { enumerar } from "../../lib/enumerar";
+import { fechaConAnio, fechaCorta } from "../../lib/formatoFecha";
 
 export const DIRECCION_ORIGEN = "/material-campo?modo=aulas&seccion=origen&pestana=fuente";
 export const DIRECCION_LISTA = "/material-campo?modo=aulas&seccion=origen&pestana=cursos";
@@ -35,8 +36,8 @@ function plural(valor: number, uno: string, varios: string): string {
 }
 
 /**
- * La fecha del sorteo, corta: `sel_aulas_20260815…` → «15/8/2026». Sin año
- * cuando la frase ya lo tiene claro («del 1/8»). Un id sin fecha no inventa una.
+ * La fecha del sorteo, corta: `sel_aulas_20260815…` → "15 ago 2026". Sin año
+ * cuando la frase ya lo tiene claro ("del 1 ago"). Un id sin fecha no inventa una.
  */
 export function fechaDelSorteo(runId: string | null | undefined, conAnio = true): string {
   // Acepta el sello del run (`…20260815093000…`), la `fecha` del backend
@@ -48,7 +49,8 @@ export function fechaDelSorteo(runId: string | null | undefined, conAnio = true)
   const mi = Number(mes);
   const di = Number(dia);
   if (mi < 1 || mi > 12 || di < 1 || di > 31) return "";
-  return conAnio ? `${di}/${mi}/${anio}` : `${di}/${mi}`;
+  const iso = `${anio}-${mes}-${dia}`;
+  return conAnio ? fechaConAnio(iso) : fechaCorta(iso, new Date(Number(anio), 0, 1));
 }
 
 /** `sha256:a3f2…19ce` → «a3f2…ce». Lo justo para comparar dos a ojo. */
@@ -87,7 +89,7 @@ export function detalleDeLaFuente(origen: CollectionOrigen): string {
   const partes: string[] = [];
   if (origen.fuente.unidades !== null) partes.push(plural(origen.fuente.unidades, "unidad", "unidades"));
   const fecha = fechaDelSorteo(origen.fuente.fecha || origen.fuente.run_id);
-  if (fecha) partes.push(`sorteo del ${fecha}`);
+  if (fecha) partes.push(`selección aleatoria del ${fecha}`);
   partes.push("la lista no se edita aquí");
   return enumerar(partes);
 }
@@ -162,22 +164,17 @@ export function vigenciaDelOrigen(origen: CollectionOrigen): VigenciaDelOrigen {
       etiqueta: "Vigente",
       titulo: "Al día con la fuente",
       frases: origen.solo_corrida
-        ? ["La lista coincide con la huella de la fuente.", "Hay un sorteo más reciente con las mismas unidades."]
+        ? ["La lista coincide con la huella de la fuente.", "Hay una selección aleatoria más reciente con las mismas unidades."]
         : ["La lista coincide con la huella de la fuente."],
     };
   }
 
   const frases: string[] = [];
   if (origen.solo_corrida) {
-    frases.push("Hay un sorteo más reciente con las mismas unidades.");
-  } else {
-    if (resumen.altas) frases.push(`${plural(resumen.altas, "unidad entra", "unidades entran")} a la lista.`);
-    if (resumen.bajas) frases.push(`${plural(resumen.bajas, "unidad sale", "unidades salen")} de la lista.`);
-    if (resumen.campos) {
-      frases.push(resumen.campos === 1 ? "1 dato cambió en la fuente." : `${n(resumen.campos)} datos cambiaron en la fuente.`);
-    }
-    if (resumen.roles) frases.push(`${plural(resumen.roles, "unidad cambia", "unidades cambian")} de rol.`);
+    frases.push("Hay una selección aleatoria más reciente con las mismas unidades.");
   }
+  // Cuántas unidades entran, salen o cambian lo dice una sola vez el filtro de
+  // la lista de diferencias; aquí van solo las consecuencias.
   // Una ficha por unidad: lo que se desactualiza son las unidades AFECTADAS
   // con ficha, no los juegos generados (`afectadas.fichas` cuenta juegos) ni
   // todas las fichas del plan (`fichas_cobertura`).
@@ -196,7 +193,7 @@ export function vigenciaDelOrigen(origen: CollectionOrigen): VigenciaDelOrigen {
 // ---------------------------------------------------------------------------
 
 export type AccionActualizar = {
-  /** Primario sólo si hay algo que actualizar. */
+  /** Primario solo si hay algo que actualizar. */
   primaria: boolean;
   deshabilitada: boolean;
   /** Por qué no se puede, cuando no se puede. */
@@ -263,7 +260,7 @@ export function huellaYVigencia(origen: CollectionOrigen): { huella: string; cua
       ? fechaDelSorteo(origen.sorteo_vigente.generado_at) : "");
   return {
     huella: huellaCorta(origen.fingerprint_plan ?? origen.plan.huella_registrada),
-    cuando: fecha ? `sorteo del ${fecha}` : "",
+    cuando: fecha ? `selección aleatoria del ${fecha}` : "",
   };
 }
 
@@ -376,10 +373,10 @@ export function opcionesDeFiltro(origen: CollectionOrigen): OpcionDeFiltro[] {
   const r = origen.resumen;
   return [
     { value: "todas", label: "Todas", count: r.altas + r.bajas + r.campos + r.roles },
-    { value: "altas", label: "Altas", count: r.altas },
-    { value: "bajas", label: "Bajas", count: r.bajas },
-    { value: "cambios", label: "Cambios", count: r.campos },
-    { value: "roles", label: "Roles", count: r.roles },
+    { value: "altas", label: "Entran", count: r.altas },
+    { value: "bajas", label: "Salen", count: r.bajas },
+    { value: "cambios", label: "Cambian", count: r.campos },
+    { value: "roles", label: "Rol", count: r.roles },
   ];
 }
 
@@ -406,9 +403,9 @@ const VACIO_DEL_FILTRO: Readonly<Record<FiltroDeDiferencias, string>> = {
   roles: "Ninguna unidad cambió de rol.",
 };
 
-/** El vacío de la lista: dice por qué está vacía, no sólo que lo está. */
+/** El vacío de la lista: dice por qué está vacía, no solo que lo está. */
 export function vacioDeLaLista(origen: CollectionOrigen, filtro: FiltroDeDiferencias): string {
-  if (filtro === "todas" && origen.solo_corrida) return "Las unidades son las mismas; sólo cambió la corrida.";
+  if (filtro === "todas" && origen.solo_corrida) return "Las unidades son las mismas; solo cambió la corrida.";
   return VACIO_DEL_FILTRO[filtro];
 }
 
@@ -420,10 +417,10 @@ export function vacioDeLaLista(origen: CollectionOrigen, filtro: FiltroDeDiferen
  * Una línea en el resumen del plan que manda a Origen. Dos lecturas, una
  * decisión: `source_vigente` (del `/state`) dice si el plan es de OTRO sorteo;
  * el origen (por huella) dice si la fuente cambió aunque el sorteo sea el
- * mismo. Antes sólo leía lo primero y un aula cambiada en la misma corrida no
+ * mismo. Antes solo leía lo primero y un aula cambiada en la misma corrida no
  * avisaba aquí mientras Origen decía «La fuente cambió».
  *
- * `null` = nada que avisar. Sin origen leído todavía, sólo cuenta el sorteo.
+ * `null` = nada que avisar. Sin origen leído todavía, solo cuenta el sorteo.
  */
 /**
  * El plan coincide con la selección vigente (revamp v5): verde por conformidad, no por
@@ -446,7 +443,7 @@ export function avisoDeLaLista(
     // Mismo formato que el «Origen · sorteo del …» de esa tarjeta, con hora.
     const fecha = fechaDeCorrida(sourceVigente.selection_run_id);
     return {
-      texto: fecha ? `La selección vigente es de otro sorteo (del ${fecha}).` : "La selección vigente es de otro sorteo.",
+      texto: fecha ? `La selección aleatoria vigente es otra (del ${fecha}).` : "La selección aleatoria vigente es otra.",
       enlace,
     };
   }

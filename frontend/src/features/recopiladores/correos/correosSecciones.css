@@ -24,7 +24,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: inline-flex;
@@ -53,7 +53,7 @@
   align-items: center;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   cursor: pointer;
   display: flex;
@@ -97,7 +97,7 @@
   align-items: center;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-text);
   cursor: pointer;
   display: flex;
@@ -165,7 +165,7 @@
 .rec-capa-cambiar {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: var(--pulso-shadow-popover);
   display: grid;
   gap: 8px;
@@ -195,7 +195,7 @@
 .rec-sec-guardar-campo input {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   padding: 7px 9px;

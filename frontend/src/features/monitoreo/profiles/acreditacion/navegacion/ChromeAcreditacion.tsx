@@ -13,7 +13,8 @@ function definicionDe(seccion: SeccionAcreditacion) {
 }
 
 /**
- * Rail de acreditación (G2): a toda altura, solo íconos, con el corte al pie.
+ * Rail de acreditación (G2): a toda altura, solo íconos. El corte lo dice la
+ * barra del modo (N7).
  * En Control, una línea separa el grupo Contacto (si el estudio lo declara)
  * del grupo Casos.
  */
@@ -21,13 +22,11 @@ export function RailAcreditacion({
   seccion,
   pestana,
   pestanas,
-  corte,
   onCambioPestana,
 }: {
   seccion: SeccionAcreditacion;
   pestana: string;
   pestanas: readonly MonitoreoWorkbenchRailTab[];
-  corte: string;
   onCambioPestana: (pestana: string) => void;
 }) {
   const definicion = definicionDe(seccion);
@@ -43,8 +42,6 @@ export function RailAcreditacion({
       localTabs={pestanas}
       routeSectionLabel={definicion.label}
       routeShortLabel={definicion.label}
-      statusAriaLabel="Corte del monitoreo"
-      statusItems={[{ label: "Corte", value: corte || "Sin actualización", ready: Boolean(corte) }]}
       onCambioPestana={(key) => onCambioPestana(key)}
     />
   );
@@ -108,7 +105,8 @@ export function rotuloDeAcreditacion({
     valor: item.interna,
   }));
   return {
-    antetitulo: `${antetituloDePestana(seccion, pestana)} › ${nombreDePestana(seccion, pestana)}`,
+    antetitulo: antetituloDePestana(seccion, pestana),
+    titulo: nombreDePestana(seccion, pestana),
     chips,
     control: opciones.length > 1 ? (
       <SelectorDeSubvistas

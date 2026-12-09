@@ -166,7 +166,7 @@ describe("textos de la tarjeta Mailchimp", () => {
   });
 
   it("dice el avance del job", () => {
-    expect(textoDeAvance(null, "Subiendo")).toBe("Subiendo…");
+    expect(textoDeAvance(null, "Subiendo")).toBe("Subiendo");
     expect(textoDeAvance({ percent: 3.3, message: "Mailchimp: 1,500 de 45,078" }, "Subiendo")).toBe("Mailchimp: 1,500 de 45,078, 3%");
   });
 

@@ -92,7 +92,7 @@
 /* Variante fila: listas densas, sin borde propio ni sombra; la lista pone los filetes. */
 .pulso-tarjeta-accionable--fila {
   border-color: transparent;
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius);
   background: transparent;
 }
 

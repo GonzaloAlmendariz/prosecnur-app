@@ -12,7 +12,7 @@
 .rec-bib-importar {
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-module-fieldkit);
   cursor: pointer;
@@ -39,7 +39,7 @@
 .rec-sec-importar {
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   display: grid;
   gap: 8px;
   padding: 10px 12px;
@@ -71,7 +71,7 @@
   align-items: flex-start;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: inherit;
   cursor: pointer;
@@ -129,7 +129,7 @@
 .rec-sec-importar-ruta input {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   min-width: 0;

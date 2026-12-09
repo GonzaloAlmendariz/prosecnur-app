@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { Alert } from "../../../../../components/Alert";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -18,6 +20,7 @@ import {
   celdasSinVariable,
   cifraOSinVariable,
   columnasDeAvance,
+  encabezadoDeMatriz,
   conteo,
   destinoDeFicha,
   perfilMasAtrasado,
@@ -71,7 +74,8 @@ export function AvanceCuotasDeclaradas({
           </ul>
         </Alert>
       ) : null}
-      <div className="mon-pz-cuerpo mon-cd-cuerpo">
+      {/* N50: con más de seis celdas la matriz no entra junto al lateral; toma el ancho y el lateral va debajo. */}
+      <div className={`mon-pz-cuerpo mon-cd-cuerpo${columnasDeAvance(modelo).length > 6 ? " is-ancha" : ""}`}>
         <Matriz modelo={modelo} />
         <div className="mon-cd-lateral" data-qa-geometry-group="territorial-cuotas-lateral" data-qa-geometry-contract="intrinsic">
           <FaltanPorPerfil modelo={modelo} />
@@ -135,7 +139,7 @@ function Banda({ modelo }: { modelo: CuotasDeclaradas }) {
           </>
         ) : <strong className="is-texto">{sinVariable ? "Sin variable" : "Ninguno"}</strong>}
       </div>
-      <div className={`mon-pz-tile${fuera || sinCelda ? " is-aviso" : ""}`}>
+      <div className="mon-pz-tile">
         <small>Fuera de la cuota</small>
         <strong>{fmt(fuera + sinCelda)}<span> {fuera + sinCelda === 1 ? "encuesta" : "encuestas"}</span></strong>
         <span className="mon-pz-nota">
@@ -166,7 +170,10 @@ function NombreDeUnidad({ u }: { u: UnidadDeAvance }) {
 
 /** Logrado frente a la cuota: unidad (zona o sede) por celda del catálogo, con su total. */
 function Matriz({ modelo }: { modelo: CuotasDeclaradas }) {
-  const columnas = columnasDeAvance(modelo);
+  const encabezado = encabezadoDeMatriz(columnasDeAvance(modelo), modelo.dimensiones);
+  const columnas = encabezado.columnas;
+  const filasDeEncabezado = encabezado.filas.length;
+  const grupo = (id: string) => (encabezado.inicios.has(id) && columnas[0]?.id !== id ? "is-grupo" : undefined);
   const totales = columnas.map((c) => ({ ...c, ...totalDeColumna(modelo, c.id) }));
   const conSedes = modelo.unidades.some((u) => u.tipo === "sede");
   return (
@@ -187,13 +194,31 @@ function Matriz({ modelo }: { modelo: CuotasDeclaradas }) {
       )}
     >
       <div className="mon-pz-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Matriz de cuotas, con desplazamiento">
-        <table className="mon-pz-tabla mon-cd-tabla">
+        <table className="mon-pz-tabla mon-cd-tabla" style={{ "--mon-cd-columnas": columnas.length } as CSSProperties}>
+          <colgroup>
+            <col className="mon-cd-col-zona" />
+            {columnas.map((c) => <col key={c.id} />)}
+            <col className="mon-cd-col-avance" />
+          </colgroup>
           <thead>
-            <tr>
-              <th scope="col" className="mon-pz-zona-col">{conSedes ? "Sede o zona" : "Zona"}</th>
-              {columnas.map((c) => <th key={c.id} scope="col">{c.rotulo}</th>)}
-              <th scope="col" className="mon-pz-avance-col">Avance</th>
-            </tr>
+            {encabezado.filas.map((fila, i) => (
+              <tr key={i} className={i === filasDeEncabezado - 1 ? "mon-cd-encabezado-hoja" : undefined}>
+                {i === 0 ? <th scope="col" rowSpan={filasDeEncabezado} className="mon-pz-zona-col">{conSedes ? "Sede o zona" : "Zona"}</th> : null}
+                {fila.map((h) => (
+                  <th
+                    key={h.clave}
+                    scope={h.span > 1 ? "colgroup" : "col"}
+                    colSpan={h.span > 1 ? h.span : undefined}
+                    rowSpan={h.rowSpan > 1 ? h.rowSpan : undefined}
+                    title={h.titulo !== h.rotulo ? h.titulo : undefined}
+                    className={h.abreGrupo && !/^g0(-|$)/.test(h.clave) ? "mon-cd-encabezado is-grupo" : "mon-cd-encabezado"}
+                  >
+                    <span>{h.rotulo}</span>
+                  </th>
+                ))}
+                {i === 0 ? <th scope="col" rowSpan={filasDeEncabezado} className="mon-pz-avance-col">Avance</th> : null}
+              </tr>
+            ))}
           </thead>
           <tbody>
             {modelo.unidades.map((u) => (
@@ -201,10 +226,10 @@ function Matriz({ modelo }: { modelo: CuotasDeclaradas }) {
                 <th scope="row"><NombreDeUnidad u={u} /></th>
                 {columnas.map((col) => {
                   const c = celdaEn(u, col.id);
-                  if (!c) return <td key={col.id} className="mon-pz-vacia">No rige</td>;
+                  if (!c) return <td key={col.id} className={grupo(col.id) ? "mon-pz-vacia is-grupo" : "mon-pz-vacia"}>No rige</td>;
                   if (c.efectivas == null) {
                     return (
-                      <td key={col.id}>
+                      <td key={col.id} className={grupo(col.id)}>
                         <span className="mon-pz-celda mon-cd-sin-variable" title={`${u.nombre}, ${c.rotulo}: meta ${fmt(c.meta)}, ${SIN_VARIABLE} en la base`}>
                           <b>{SIN_VARIABLE}</b>
                           <small>meta {fmt(c.caracter === "referencial" ? c.referencia : c.meta)}</small>
@@ -214,7 +239,7 @@ function Matriz({ modelo }: { modelo: CuotasDeclaradas }) {
                   }
                   if (c.caracter === "referencial") {
                     return (
-                      <td key={col.id}>
+                      <td key={col.id} className={grupo(col.id)}>
                         <span className="mon-pz-celda is-referencial" title={`${u.nombre}, ${c.rotulo}: ${fmt(c.efectivas)} efectivas; referencia ${fmt(c.referencia ?? 0)}`}>
                           <b>{fmt(c.efectivas)}</b>
                           <small>ref. {fmt(c.referencia ?? 0)}</small>
@@ -224,17 +249,16 @@ function Matriz({ modelo }: { modelo: CuotasDeclaradas }) {
                   }
                   const falta = c.falta ?? 0;
                   const tono = tonoDeCalor(c.efectivas, c.meta);
-                  const nota = falta > 0 ? `faltan ${fmt(falta)}` : (c.excedente ?? 0) > 0 ? `+${fmt(c.excedente)}` : "completa";
+                  const nota = falta > 0 ? `faltan ${fmt(falta)}` : (c.excedente ?? 0) > 0 ? `${fmt(c.excedente)} de más` : "completa";
                   return (
-                    <td key={col.id}>
+                    <td key={col.id} className={grupo(col.id)}>
                       <span
                         className={`mon-pz-celda is-${tono.tinta}${falta > 0 ? " is-falta" : ""}`}
                         style={falta > 0 ? undefined : { background: tono.fondo }}
-                        title={`${u.nombre}, ${c.rotulo}: ${fmt(c.efectivas)} de ${fmt(c.meta)} encuestas${c.enObservacion ? ` (${fmt(c.enObservacion)} en observación)` : ""}`}
+                        title={`${u.nombre}, ${c.rotulo}: ${fmt(c.efectivas)} de ${fmt(c.meta)} encuestas, ${nota}${c.enObservacion ? ` (${fmt(c.enObservacion)} en observación)` : ""}`}
                       >
                         <b>{fmt(c.efectivas)}</b>
                         <small>de {fmt(c.meta)}</small>
-                        <em>{nota}</em>
                       </span>
                     </td>
                   );
@@ -258,12 +282,12 @@ function Matriz({ modelo }: { modelo: CuotasDeclaradas }) {
               </th>
               {totales.map((t) => {
                 if (t.efectivas == null) {
-                  return <td key={t.id}><span className="mon-pz-total" title={`Meta ${fmt(t.meta)}; ${SIN_VARIABLE}`}><b>{SIN_VARIABLE}</b><small>meta {fmt(t.meta)}</small></span></td>;
+                  return <td key={t.id} className={grupo(t.id)}><span className="mon-pz-total" title={`Meta ${fmt(t.meta)}; ${SIN_VARIABLE}`}><b>{SIN_VARIABLE}</b><small>meta {fmt(t.meta)}</small></span></td>;
                 }
                 const p = pct(t.efectivas, t.meta);
                 const bajo = !t.referencial && t.efectivas < t.meta;
                 return (
-                  <td key={t.id}>
+                  <td key={t.id} className={grupo(t.id)}>
                     <span className={`mon-pz-total${bajo ? " is-falta" : ""}${t.referencial ? " is-referencial" : ""}`} title={`${fmt(t.efectivas)} de ${fmt(t.meta)}`}>
                       <b>{t.referencial ? fmt(t.efectivas) : `${p} %`}</b>
                       <small>{t.referencial ? `ref. ${fmt(t.meta)}` : `${fmt(t.efectivas)}/${fmt(t.meta)}`}</small>

@@ -43,6 +43,8 @@
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
+/* Casilla cuadrada (selección múltiple), distinta del círculo de la única: con 8 px sobre 18 o 20 px se leía
+   redonda. */
 .pulso-xfsim-grilla-celda.is-multi {
   border-radius: 5px;
 }
@@ -52,8 +54,7 @@
 }
 
 .pulso-xfsim-grilla-celda:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 .pulso-xfsim-grilla-celda.is-selected {
@@ -84,7 +85,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
   font-weight: var(--pulso-weight-semibold);

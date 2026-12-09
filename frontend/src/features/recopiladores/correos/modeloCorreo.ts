@@ -12,6 +12,7 @@ import {
   type MailCheckItem,
   type MailCheckItemValue,
   type MailField,
+  type MailGreetingBlock,
   type MailHeader,
   type MailProblem,
   type MailRecipientView,
@@ -101,11 +102,14 @@ export const SOBRE = "__sobre";
 export const CABECERA = "__cabecera";
 export type Seleccion = string;
 
-/** Plantillas reales: de qué estudio salió cada una. */
+/**
+ * Plantillas reales: de qué clase de estudio salió cada una. Se dice el tipo de estudio y no la institución ni el
+ * cliente: la app no nombra instituciones concretas y estos rótulos se ven en las capacitaciones.
+ */
 const ORIGEN_DE_PRESET: Record<string, string> = {
-  invitacion_encuesta_v1: "Acreditación PUCP 2026",
-  recuperacion_estudiantes_v1: "CCSS Perfil 2026",
-  invitacion_capacitacion_v1: "UNSA Hostigamiento 2026",
+  invitacion_encuesta_v1: "un estudio de acreditación",
+  recuperacion_estudiantes_v1: "un estudio de perfil del estudiante",
+  invitacion_capacitacion_v1: "una capacitación sobre hostigamiento",
 };
 
 export function origenDePreset(presetId: string): string | null {
@@ -117,11 +121,40 @@ export function textoPlano(text: string): string {
   return sinEnfasis(text).replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Con saludo por sexo la lista no muestra la palabra de respaldo ("Estimado(a)"),
+ * que solo recibe quien no tiene dato: muestra las dos que recibe la mayoría.
+ */
+function saludoSegunTrato(block: MailGreetingBlock): string {
+  const t = block.trato;
+  if (t?.modo !== "por_sexo" || !t.respaldo || !block.text.includes(t.respaldo)) return block.text;
+  return block.text.replace(t.respaldo, `${t.masculino} o ${t.femenino}`);
+}
+
+const NOMBRE_RE = /\{\{\s*nombre\s*\}\}/g;
+
+/**
+ * Lo que recibe quien no tiene nombre cuando "Si falta el nombre" queda vacío:
+ * el saludo sin el campo. Espejo de `.cmail_greeting_sin_nombre()` (R), que es
+ * quien decide al renderizar; aquí solo se muestra en la caja vacía.
+ */
+export function saludoSinNombre(text: string): string | null {
+  if (!/\{\{\s*nombre\s*\}\}/.test(text)) return null;
+  let x = text.replace(/(\*{1,3})\s*\{\{\s*nombre\s*\}\}\s*\1/g, "").replace(NOMBRE_RE, "");
+  x = x.replace(/\s+/g, " ").replace(/ ([,.:;!?])/g, "$1").replace(/[,;]+([,.:;!?])/g, "$1").replace(/([¡¿(]) /g, "$1");
+  const sinInicio = x.replace(/^[\s,.:;]+/, "");
+  const recortado = sinInicio !== x;
+  x = sinInicio.trim();
+  if (!/[\p{L}\p{N}]/u.test(x)) return null;
+  return recortado ? x.charAt(0).toLocaleUpperCase("es") + x.slice(1) : x;
+}
+
 /** Lo primero que dice el bloque, para reconocerlo en la lista. */
 export function resumenDeBloque(block: MailBlock): string {
   if (isOpaqueMailBlock(block)) return block.original_type;
   switch (block.type) {
     case "greeting":
+      return textoPlano(saludoSegunTrato(block));
     case "heading":
     case "paragraph":
     case "button":
@@ -839,6 +872,7 @@ export const ROTULO_DE_CHEQUEO: Record<string, string> = {
   reminder_audience: "A quién va el recordatorio",
   send_subject_repeated: "Asunto distinto en cada envío",
   contraction: '"Del" y "al"',
+  link_text: "Enlaces que dicen adónde llevan",
   // Saludo por sexo (C8).
   greeting_trato: "Saludo según la persona",
   greeting_trato_word: "Palabra del saludo",
@@ -1052,12 +1086,13 @@ export function resumenDeRevision(errors: number, warnings: number): string {
 
 // ---- vista previa -------------------------------------------------------------
 
-export type VistaDelCorreo = "escritorio" | "telefono" | "oscuro";
+export type VistaDelCorreo = "escritorio" | "telefono" | "oscuro" | "sin-imagenes";
 
 export const ANCHO_DE_VISTA: Record<VistaDelCorreo, number> = {
   escritorio: 648,
   telefono: 375,
   oscuro: 648,
+  "sin-imagenes": 648,
 };
 
 /** Colores del modo oscuro simulado; salen de los tokens del documento. */

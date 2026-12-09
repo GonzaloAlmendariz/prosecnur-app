@@ -33,7 +33,7 @@
   padding: 3px 4px;
   overflow: visible;
   border-color: color-mix(in srgb, var(--pulso-success-border) 72%, var(--pulso-border));
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background: color-mix(in srgb, var(--pulso-success-bg) 60%, var(--pulso-surface));
   box-shadow: none;
 }

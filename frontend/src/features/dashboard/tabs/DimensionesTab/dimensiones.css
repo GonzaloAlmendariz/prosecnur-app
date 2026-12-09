@@ -807,7 +807,7 @@
   appearance: none;
   background: transparent;
   border: 1px solid var(--dash-borde);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--dash-texto-suave);
   cursor: pointer;
   display: inline-flex;
@@ -880,7 +880,7 @@
 /* Switch row — para toggles inline con label largo (ej. "Mostrar promedio total"). */
 .dashboard-scope .dash-switch-row {
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   display: flex;
   font-size: 12px;
@@ -903,7 +903,7 @@
   appearance: none;
   background: var(--dash-superficie);
   border: 1px solid var(--dash-borde);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: var(--dash-shadow-sm);
   color: var(--dash-texto-suave);
   cursor: pointer;
@@ -976,7 +976,7 @@
 }
 .dashboard-scope .dash-dim-stacked-block {
   border: 1px solid var(--dash-borde);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   padding: 16px 18px;
   background: var(--dash-superficie);
   box-shadow: var(--dash-shadow-sm);

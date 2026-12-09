@@ -161,8 +161,8 @@ export function AulasOperationsPanel({
         : hayPlan
           ? `${filasDelPlan} del libro, sin corrida de cálculo`
           : esperando
-            ? `${fmt(esperando)} cursos-horario sorteados sin traer`
-            : "el cálculo de muestra todavía no sorteó aulas",
+            ? `${fmt(esperando)} cursos-horario seleccionados sin traer`
+            : "el cálculo de muestra todavía no seleccionó aulas",
       ready: imported,
     },
     {

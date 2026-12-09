@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../../components/Dialog";
+import { PasosDeDialogo, estadosPorIndice } from "../../../components/PasosDeDialogo";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { escribirIntento, intentoCompleto, type FormaIntento, type Intento } from "./escrituraFiltros";
 import { codigosDeRespuestas } from "./cascada";
@@ -28,7 +29,11 @@ type Props = {
   preguntaInicial?: string | null;
 };
 
-const PASOS = ["Pregunta", "Forma", "Detalle"] as const;
+const PASOS_FILTRO = [
+  { id: "pregunta", rotulo: "Pregunta" },
+  { id: "forma", rotulo: "Forma" },
+  { id: "detalle", rotulo: "Detalle" },
+] as const;
 
 export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidatasDe, numericasDe, workbook, onCrear, onAbrir, onCerrar }: Props) {
   // Una pregunta que llega elegida (desde Listas) y aún no tiene filtro salta al paso del detalle, en cascada.
@@ -62,15 +67,7 @@ export function NuevoFiltroDialogo({ preguntas, preguntaInicial = null, candidat
       size="md"
       title="Nuevo filtro"
       className="xcf-dialogo-kit"
-      stepper={(
-        <ol className="xcf-pasos" aria-label="Pasos">
-          {PASOS.map((p, i) => (
-            <li key={p} className={paso === i + 1 ? "is-actual" : paso > i + 1 ? "is-hecho" : undefined} aria-current={paso === i + 1 ? "step" : undefined}>
-              {i + 1}. {p}
-            </li>
-          ))}
-        </ol>
-      )}
+      stepper={<PasosDeDialogo pasos={PASOS_FILTRO} estados={estadosPorIndice(PASOS_FILTRO, PASOS_FILTRO[paso - 1].id)} etiqueta="Pasos del filtro" />}
       footer={(
         <>
           <PulsoButton variant="secondary" size="md" onClick={paso === 1 ? onCerrar : () => setPaso(paso - 1)}>{paso === 1 ? "Cancelar" : "Atrás"}</PulsoButton>

@@ -33,10 +33,10 @@ export const PANEL_OPERATIVO_VALIDACION: PanelDeclarado = {
   clase: "sideover",
 };
 
-/** Cómo se identifica un caso y el criterio de caso válido, hasta que pasen a Carga › Variables (V1, D-F7b). */
+/** Identificación del caso y el criterio de caso válido, hasta que pasen a Carga › Variables (V1, D-F7b). */
 export const PANEL_ROLES_VALIDACION: PanelDeclarado = {
   id: "roles",
-  label: "Cómo se identifica un caso",
+  label: "Identificación del caso",
   clase: "sideover",
 };
 

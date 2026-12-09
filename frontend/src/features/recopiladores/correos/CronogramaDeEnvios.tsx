@@ -18,6 +18,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteoDe } from "../../../lib/formatoNumero";
 import { AlertTriangle, CalendarDays, Download, Table2 } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { hoyIso } from "../telefonica/modeloCortes";
 import { CalendarioAcademico } from "./CalendarioAcademico";
 import { fechasConEvento, nombresEnFecha } from "./modeloCalendario";
 import { alcancesUsados, columnasDeLaActividad, indiceDeDias, ROTULO_DE_ALCANCE, tramosDeSemanas } from "./modeloCronograma";
@@ -77,7 +78,7 @@ export function CronogramaDeEnvios({ onListo }: Props) {
   );
 }
 
-function Contenido({ cronograma }: { cronograma: Cronograma }) {
+function Contenido({ cronograma, hoy = hoyIso() }: { cronograma: Cronograma; hoy?: string }) {
   const { resumen } = cronograma;
   if (!cronograma.dias.length) {
     const sinFecha = resumen.envios > 0;
@@ -113,17 +114,19 @@ function Contenido({ cronograma }: { cronograma: Cronograma }) {
         ].join(", ")}
       </p>
       <div className="rec-env-grilla" style={estilo} role="group" aria-label="Cronograma de envíos">
-        <div className="rec-env-fila rec-env-semanas" aria-hidden data-qa-geometry-exento="cabecera de semanas">
-          <span />
+        {/* Cabecera como la de Supervisión › Cortes (auditoría M12): la esquina vacía no se pinta, el mes va
+            en el rótulo de la semana y hoy lleva su marca. */}
+        <div className="rec-cro-fila rec-env-semanas" aria-hidden data-qa-geometry-exento="cabecera de semanas">
+          <span className="rec-env-esquina" />
           {semanas.map((s) => (
             <span key={s.rotulo} style={{ gridColumn: `${s.inicio + 2} / span ${s.largo}` }}>{s.rotulo}</span>
           ))}
         </div>
-        <div className="rec-env-fila rec-env-dias" aria-hidden data-qa-geometry-exento="cabecera de días">
-          <span />
+        <div className="rec-cro-fila rec-env-dias" aria-hidden data-qa-geometry-exento="cabecera de días">
+          <span className="rec-env-esquina" />
           {cronograma.dias.map((d) => (
-            <span key={d.fecha} className={[d.fin_de_semana ? "is-fin" : "", conEvento.has(d.fecha) ? "is-evento" : ""].filter(Boolean).join(" ")} title={conEvento.has(d.fecha) ? `${d.fecha}, ${nombresEnFecha(d.fecha, eventos)}` : d.fecha}>
-              <span>{d.cambia_mes ? d.mes : ""}</span>
+            <span key={d.fecha} className={claseDelDia(d, conEvento, hoy)} title={conEvento.has(d.fecha) ? `${d.fecha}, ${nombresEnFecha(d.fecha, eventos)}` : d.fecha}>
+              {d.fecha === hoy ? <b>Hoy</b> : null}
               <span>{d.letra}</span>
               <span>{d.dia}</span>
             </span>
@@ -132,19 +135,19 @@ function Contenido({ cronograma }: { cronograma: Cronograma }) {
         <div className="rec-env-fases" data-qa-geometry-group="material-campo/correo/entrega/cronograma/fases" data-qa-geometry-contract="intrinsic">
         {cronograma.fases.map((fase) => (
           <div key={fase.numero} className="rec-env-fase" role="group" aria-label={fase.titulo} data-qa-geometry-member>
-            <div className="rec-env-fila rec-env-titulo"><b>{fase.titulo}</b></div>
+            <div className="rec-cro-fila rec-env-titulo"><b>{fase.titulo}</b></div>
             <div data-qa-geometry-group={`material-campo/correo/entrega/cronograma/${fase.numero}`} data-qa-geometry-contract="equal">
               {fase.actividades.map((a) => {
                 const columnas = columnasDeLaActividad(a, indice);
                 return (
-                  <div key={a.codigo} className="rec-env-fila rec-env-actividad" data-qa-geometry-member>
+                  <div key={a.codigo} className="rec-cro-fila rec-env-actividad" data-qa-geometry-member>
                     <span className="rec-env-nombre">
                       <b>{a.codigo} {a.label}</b>
                       <span>{a.destinatarios}</span>
                     </span>
                     <span className="rec-env-celdas" aria-hidden data-qa-geometry-exento="celdas de día">
                       {cronograma.dias.map((d, i) => (
-                        <span key={d.fecha} className={["rec-env-dia", d.fin_de_semana ? "is-fin" : "", conEvento.has(d.fecha) ? "is-evento" : ""].filter(Boolean).join(" ")} style={{ gridColumn: i + 2 }} />
+                        <span key={d.fecha} className={`rec-env-dia ${claseDelDia(d, conEvento, hoy)}`.trim()} style={{ gridColumn: i + 2 }} />
                       ))}
                     </span>
                     {columnas.map((i) => (
@@ -168,14 +171,20 @@ function Contenido({ cronograma }: { cronograma: Cronograma }) {
         ))}
         </div>
       </div>
-      {leyenda.length ? (
+      {leyenda.length || conEvento.size ? (
         <ul className="rec-env-leyenda" aria-label="Alcance de cada envío">
           {leyenda.map((t) => (
             <li key={t}><span className="rec-env-muestra" data-alcance={t} aria-hidden />{ROTULO_DE_ALCANCE[t]}</li>
           ))}
+          {conEvento.size ? <li><span className="rec-env-muestra rec-env-muestra-evento" aria-hidden />Fecha del calendario académico</li> : null}
         </ul>
       ) : null}
       {avisos.map((t) => <p key={t} className="rec-env-aviso">{t}</p>)}
     </>
   );
+}
+
+/** Fin de semana, fecha del calendario académico y hoy: la misma clase en la cabecera y en cada fila. */
+function claseDelDia(d: { fecha: string; fin_de_semana: boolean }, conEvento: ReadonlySet<string>, hoy: string): string {
+  return [d.fin_de_semana ? "is-fin" : "", conEvento.has(d.fecha) ? "is-evento" : "", d.fecha === hoy ? "is-hoy" : ""].filter(Boolean).join(" ");
 }

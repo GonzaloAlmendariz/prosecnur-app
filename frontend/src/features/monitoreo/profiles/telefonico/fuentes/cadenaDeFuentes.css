@@ -100,7 +100,7 @@
 
 .mon-tel-cadena-titulo strong {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.18;
   color: var(--pulso-text);
 }

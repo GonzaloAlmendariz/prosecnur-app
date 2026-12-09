@@ -240,7 +240,7 @@ export function ColumnaDeBloques({
                   <Miniatura html={miniaturas[preset.preset_id]} titulo={preset.title} />
                   <span className="rec-mail-preset-texto">
                     <b>{preset.title}</b>
-                    {origen ? <span>{origen}</span> : null}
+                    {origen ? <span>De {origen}</span> : null}
                   </span>
                 </button>
               </li>

@@ -10,7 +10,7 @@
   --pulso-gliding-active-color: var(--pulso-text);
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   display: grid;
   gap: 2px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -20,7 +20,7 @@
 .rec-caja-vista {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   font: inherit;
@@ -69,7 +69,7 @@
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: flex;
@@ -96,7 +96,7 @@
 .rec-caja-punto,
 .rec-caja-otro input[type="color"] {
   border: 1px solid color-mix(in srgb, var(--pulso-text) 16%, transparent);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: block;
   height: 30px;
   width: 30px;
@@ -157,7 +157,7 @@
 }
 
 .rec-caja-mini--corners-redondas {
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
 }
 
 .rec-caja-mini--spacing-compacto {

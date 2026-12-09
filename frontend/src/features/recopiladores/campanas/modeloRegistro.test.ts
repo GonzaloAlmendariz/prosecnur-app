@@ -143,7 +143,7 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     const base = REGISTRO.campaigns[0];
     const r = resumenDeTarjeta({ ...base, estado: { ...(base.estado as Extract<typeof base.estado, { tipo: "aulas" }>), plan_desfasado: true } });
     expect(r.tono).toBe("aviso");
-    expect(r.hechos).toContain("El plan no es el del sorteo vigente");
+    expect(r.hechos).toContain("El plan no es el de la selección aleatoria vigente");
   });
 
   it("correo: plataforma, envíos, bloques y qué envío ya salió (ADR 0111 §8)", () => {
@@ -153,7 +153,7 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     expect(r.cifras).toEqual([{ valor: 2, rotulo: "envíos" }, { valor: 7, rotulo: "bloques" }]);
     expect(r.avance).toEqual({ actual: 1, total: 2, rotulo: "envíos exportados" });
     expect(r.envios).toEqual([
-      { label: "Invitación", exportado: true, texto: "exportado 02/09" },
+      { label: "Invitación", exportado: true, texto: "exportado 2 set" },
       { label: "Recordatorio 1", exportado: false, texto: "pendiente" },
     ]);
   });
@@ -180,7 +180,7 @@ describe("derivación temporal (mientras no exista GET campaigns)", () => {
     payload.state = {
       ...payload.state,
       plan: (payload as unknown as { plan: CollectionStatePayload["state"]["plan"] }).plan,
-      deployment: { status: "prepared", bindings: [{ unit_id: "u1" }, { unit_id: "u3" }] } as unknown as CollectionStatePayload["state"]["deployment"],
+      deployment: { status: "prepared", bindings: [{ unit_id: "u1", status: "ready", access_ref: "https://kf.example/x" }, { unit_id: "u3", status: "ready", access_ref: "https://kf.example/x" }] } as unknown as CollectionStatePayload["state"]["deployment"],
     };
     const r = registroDerivado({ estado: payload, correos: [correo("a")], revisionDeCorreos: null });
     expect(r.campaigns.map((c) => c.id)).toEqual(["aulas.principal", "correo.a"]);

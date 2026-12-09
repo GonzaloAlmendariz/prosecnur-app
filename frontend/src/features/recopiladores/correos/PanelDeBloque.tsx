@@ -36,6 +36,7 @@ import { SaludoSegunLaPersona } from "./SaludoSegunLaPersona";
 import {
   CABECERA,
   ROTULO_DE_PROP,
+  saludoSinNombre,
   SOBRE,
   conTexto,
   descripcionDeBloque,
@@ -473,6 +474,8 @@ export function PanelDeBloque({
           key={`${block.block_id}-${prop}`}
           label={ROTULO_DE_PROP[prop]}
           valor={textoDe(block, prop)}
+          // Vacío, el respaldo sale del saludo sin el nombre: se muestra cuál.
+          placeholder={prop === "fallback" && block.type === "greeting" ? saludoSinNombre(block.text) ?? undefined : undefined}
           ayuda={AYUDA_DE_PROP[prop]}
           problemas={problemasDe(propios, prop)}
           onCambio={(valor) => editar((b) => conTexto(b, prop, valor), `${block.block_id}.${prop}`)}

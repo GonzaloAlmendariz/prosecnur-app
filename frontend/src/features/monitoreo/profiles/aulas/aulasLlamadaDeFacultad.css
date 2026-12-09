@@ -12,7 +12,7 @@
   padding: 11px 14px;
   border: 1px solid var(--pulso-border);
   border-color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 60%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 5%, transparent);
 }
 
@@ -31,7 +31,7 @@
   flex: 0 0 auto;
   padding: 7px 14px;
   border: 1px solid var(--module-accent, var(--pulso-primary));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--module-accent, var(--pulso-primary));
   color: var(--pulso-surface);
   font: inherit;

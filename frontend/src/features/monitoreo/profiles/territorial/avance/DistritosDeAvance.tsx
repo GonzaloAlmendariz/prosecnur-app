@@ -8,7 +8,7 @@ import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { fmt, pct } from "../rotulos";
-import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import { estaAtrasado, textoDelUmbral, umbralDeAtraso, type UmbralDeAtraso } from "./atrasoDeAvance";
 import {
   construirDistritos,
@@ -68,6 +68,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
   // Las ciudades abiertas: el detalle por distrito se pliega (con 12 ciudades y 53 distritos, el atraso se lee por ciudad).
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(() => new Set());
   const total = modelo.filas.length;
+  const nombresDeDistritos = useMemo(() => modelo.filas.map((f) => f.nombre), [modelo.filas]);
   const titulo = modelo.ciudades ? TITULO_POR_CIUDAD : TITULO_DE_DISTRITOS;
   // El color de alerta va en los atrasados frente al avance del propio estudio (atrasoDeAvance.ts).
   const umbral = umbralDeAtraso(modelo.suma.cuentan, modelo.suma.meta);
@@ -97,6 +98,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
     >
       {total ? (
         <div className="mon-res-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Avance por distrito, con desplazamiento">
+          <ReservaDeSiluetas distritos={nombresDeDistritos}>
           <table className={`mon-res-tabla mon-dis-tabla${modelo.ciudades ? " is-por-ciudad" : ""}`} aria-label={titulo}>
             <thead>
               <tr>
@@ -138,6 +140,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
               </tr>
             </tfoot>
           </table>
+          </ReservaDeSiluetas>
         </div>
       ) : (
         <div data-qa-geometry-empty="legitimo">

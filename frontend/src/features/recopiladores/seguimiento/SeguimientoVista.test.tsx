@@ -73,6 +73,10 @@ const OPCIONES = normalizeOpciones({
   mailchimp: { connected: true, audiences: [{ id: "abc123", name: "Acreditación", member_count: 45078 }] },
   surveymonkey: { connected: true, surveys: [{ id: "123456", title: "Egresados 2026", response_count: 900 }] },
 });
+const SIN_MAILCHIMP = normalizeOpciones({
+  mailchimp: { connected: false, audiences: [] },
+  surveymonkey: { connected: true, surveys: [] },
+});
 
 function pintar(nodo: React.ReactNode, e: EstadoSeguimiento | null) {
   useSeguimientoStore.setState({ estado: e, carga: e ? "lista" : "cargando", opciones: OPCIONES, error: "", errorOpciones: "" });
@@ -392,6 +396,26 @@ describe("Flujo de respuesta", () => {
     expect(texto(pintar(<FlujoDeRespuesta />, estado(2)))).toContain("Leyendo la medición de envíos");
   });
 
+  it("sin Mailchimp conectado, un solo vacío con la causa y Abrir Conexiones (auditoría M13)", () => {
+    conMedicion(medicion(0));
+    useSeguimientoStore.setState({ estado: estado(2), carga: "lista", opciones: SIN_MAILCHIMP, error: "", errorOpciones: "" });
+    const html = renderToStaticMarkup(<MemoryRouter><FlujoDeRespuesta /></MemoryRouter>);
+    const t = texto(html);
+    expect(t).toContain("Falta conectar Mailchimp");
+    expect(t).toContain("Abrir Conexiones");
+    expect(t).not.toContain("Todavía no hay series");
+    expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(1);
+  });
+
+  it("sin campañas de correo, la cabecera no pone el aviso de conexión sobre el vacío (pasada 3)", () => {
+    useSeguimientoStore.setState({ estado: estado(0), carga: "lista", opciones: SIN_MAILCHIMP, error: "", errorOpciones: "" });
+    const t = texto(renderToStaticMarkup(<MemoryRouter><CabeceraDeSeguimiento pestana="respondieron" titulo="T" icono={Clock} /></MemoryRouter>));
+    expect(t).not.toContain("Falta conectar Mailchimp");
+    useSeguimientoStore.setState({ estado: estado(2) });
+    const con = texto(renderToStaticMarkup(<MemoryRouter><CabeceraDeSeguimiento pestana="respondieron" titulo="T" icono={Clock} /></MemoryRouter>));
+    expect(con).toContain("Falta conectar Mailchimp");
+  });
+
   it.each([1, 12])("con %i campañas: la tabla con su Switch, las diez más recientes y lo leído", (n) => {
     conMedicion(medicion(n), resultados(1));
     useMedicionStore.setState({ elegidas: ["mc1"] });
@@ -474,7 +498,7 @@ describe("la sección entera", () => {
     expect(html).toContain('data-audit-ready="material-campo/correo/seguimiento/horarios"');
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios"');
     // El rail es de íconos: el nombre de cada pestaña va en su nombre accesible.
-    expect(html).toMatch(/role="tab"[^>]*aria-label="Quién respondió/);
+    expect(html).toMatch(/role="tab"[^>]*aria-label="Respuestas/);
     expect(html.match(/role="tab"/g)?.length).toBe(4);
     // Flujo de respuesta va antes de la prueba de horarios.
     expect(html.indexOf('aria-label="Flujo de respuesta')).toBeLessThan(html.indexOf('aria-label="Prueba de horarios'));
@@ -508,6 +532,20 @@ describe("la sección entera", () => {
     expect(con).toContain('data-audit-ready="material-campo/correo/seguimiento/flujo"');
   });
 
+  it("las otras secciones vuelven a la campaña de la que se vino, cada una a su primera pestaña", () => {
+    useSeguimientoStore.setState({ estado: estado(1), carga: "lista", opciones: OPCIONES, error: "", errorOpciones: "" });
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={["/material-campo?modo=correo&campana=correo.a&seccion=seguimiento&pestana=respondieron"]}>
+        <SeguimientoShell pestana="respondieron" />
+      </MemoryRouter>,
+    );
+    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.a&amp;seccion=origen&amp;pestana=contactos"');
+    expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.a&amp;seccion=entrega&amp;pestana=cronograma"');
+    // Sin campaña de origen, a la lista de campañas, no a un editor cualquiera.
+    const sin = pintar(<SeguimientoShell pestana="respondieron" />, estado(1));
+    expect(sin).not.toContain('href="/material-campo?modo=correo"');
+  });
+
   it("sin el estado todavía, no se declara lista", () => {
     const html = pintar(<SeguimientoShell pestana="respondieron" />, null);
     expect(html).not.toContain('data-audit-ready="material-campo/correo/seguimiento/respondieron"');
@@ -533,7 +571,7 @@ describe("cabecera con una asignación importada", () => {
     return { ...e, campanas: e.campanas.map((c) => ({ ...c, segundo_correo: { ...c.segundo_correo, personal: 0, control: 0, cargados: 0, rechazados: 0 } })) };
   };
   const cabecera = (pestana: "horarios" | "correo-personal") =>
-    texto(pintar(<CabeceraDeSeguimiento pestana={pestana} titulo="T" detalle="D" icono={Clock} />, sinAsignarEnApp()));
+    texto(pintar(<CabeceraDeSeguimiento pestana={pestana} titulo="T" icono={Clock} />, sinAsignarEnApp()));
 
   it("Prueba de horarios cuenta a quienes la asignación importada deja en la prueba", () => {
     conMedicion(medicion(3, { resumen: { ...importada, campanas_leidas: 3, completas: 784, referidas: 3, por_leer: 0 } }));
