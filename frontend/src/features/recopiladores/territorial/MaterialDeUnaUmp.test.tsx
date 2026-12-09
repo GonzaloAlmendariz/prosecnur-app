@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Revisión › Material de una UMP (etapa 9): las cuatro miniaturas de la UMP elegida, con encuestador y supervisores
- * del Plan de campo, y los PDF de prueba y del lote con las salidas existentes.
+ * Revisión › Material de una UMP (etapa 9): las cuatro miniaturas de la UMP elegida, que desde el 09-12 son las caras
+ * del PDF real (vista impresa, con encuestador y supervisores del Plan de campo), y los PDF de prueba y del lote.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -13,7 +13,9 @@ import { normalizarAsignacionTerritorial, normalizarUnidadesTerritoriales } from
 const red = vi.hoisted(() => ({
   papel: vi.fn(async () => ({ file_id: "p", filename: "Hoja.pdf", umps: 1, paginas: 2 })),
   ficha: vi.fn(async () => ({ file_id: "f", filename: "Ficha.pdf", formato: "pdf" })),
+  vista: vi.fn(async (p: { pieza: string; unidad: string; cara: number }) => ({ ...p, caras: 2, anchoPt: 595, altoPt: 842, imagen: "data:image/png;base64,AA==" })),
 }));
+vi.mock("../../../api/vistaImpresa", async (original) => ({ ...(await original<typeof import("../../../api/vistaImpresa")>()), apiVistaImpresa: red.vista }));
 vi.mock("../../../api/materialTerritorial", async (original) => ({
   ...(await original<typeof import("../../../api/materialTerritorial")>()),
   apiMaterialTerritorialPapel: red.papel,
@@ -49,13 +51,13 @@ afterEach(() => { act(() => root.unmount()); host.remove(); });
 const boton = (texto: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === texto);
 
 describe("Material de una UMP", () => {
-  it("dibuja la ficha (cara 1 y 2), la hoja de ruteo y la de consolidados, con el Plan de campo", async () => {
+  it("dibuja la ficha (cara 1 y 2), la hoja de ruteo y la de consolidados como salen impresas", async () => {
     await act(async () => { root.render(<MemoryRouter><MaterialDeUnaUmp campaignId="territorial.principal" unidades={UNIDADES} asignacion={ASIGNACION} hrefPaquetes="/p" /></MemoryRouter>); });
     const pies = [...host.querySelectorAll(".rec-terr-miniatura-pie")].map((p) => p.textContent?.trim());
     expect(pies).toEqual(["Ficha, cara 1", "Ficha, cara 2", "Hoja de ruteo", "Hoja de consolidados"]);
-    expect(host.textContent).toContain("Ana (P1)");
-    expect(host.textContent).toContain("Rosa");
-    expect(host.textContent).toContain("Luis");
+    const pedidas = red.vista.mock.calls.map(([p]) => `${p.pieza}:${p.unidad}:${p.cara}`);
+    expect(pedidas).toEqual(expect.arrayContaining(["ficha:m1:1", "ficha:m1:2", "ruteo:m1:1", "consolidados:m1:1"]));
+    expect(host.querySelectorAll(".rec-vi-papel img")).toHaveLength(4);
   });
 
   it("PDF de prueba pide las tres piezas de la UMP; PDF del lote, las hojas de las titulares", async () => {
