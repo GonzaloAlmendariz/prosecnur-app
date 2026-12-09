@@ -75,3 +75,36 @@ describe("Control › Correo", () => {
     expect(papelesQueInforman(lista[1])).toHaveLength(1);
   });
 });
+
+describe("Control › Correo con el plan de Material de campo", () => {
+  const delPlan = (id: string, at: string, orden: number, rotulo: string, grupo: string, c: ReturnType<typeof cifras>): MonitoreoMailchimpEnvio => ({
+    ...envio(id, `Campaña ${id}`, at, orden, "Piloto", c), campana: "cm1", send_id: orden === 1 ? "invitacion" : "recordatorio-1", rotulo, grupo,
+  });
+  const conGrupos = [
+    delPlan("inv", "2026-10-21T18:00:00Z", 1, "Invitación", "", cifras(7, 7, 2, 2)),
+    delPlan("ga", "2026-10-23T13:00:00Z", 2, "Último aviso", "A", cifras(3, 2, 1, 1)),
+    delPlan("gb", "2026-10-23T20:00:00Z", 2, "Último aviso", "B", cifras(2, 1, 0, 0)),
+  ];
+
+  it("los dos grupos de la prueba de horarios ocupan una sola columna y suman sus cifras", () => {
+    const secuencia = secuenciaDeEnvios(publicos, conGrupos);
+    const fila = secuencia.filas.find((f) => f.publico.actor === "Piloto");
+    expect(fila?.celdas.map((celda) => celda?.entregados ?? null)).toEqual([7, 5, null]);
+    expect(fila?.celdas[1]?.campaignIds).toEqual(["ga", "gb"]);
+  });
+
+  it("cada campaña lleva el rótulo del plan con su grupo", () => {
+    const lista = campanas(publicos, conGrupos);
+    expect(lista.map((c) => c.papeles[0]?.rotulo)).toEqual(["Invitación", "Último aviso, grupo A", "Último aviso, grupo B"]);
+    expect(lista[2].papeles[0]).toMatchObject({ posicion: 2, recordatorioDe: "Campaña inv" });
+  });
+
+  it("la vista titula cada embudo con el envío del plan, no con el orden de salida", () => {
+    const html = renderToStaticMarkup(
+      <CorreoVista estado={{ ...estado, envios: conGrupos }} audiencias={[]} foco="Piloto" lectura={null} onElegirPublico={() => {}} onLeer={() => {}} onCambiarAudiencia={() => {}} />,
+    );
+    expect(html).toContain("Último aviso, grupo A");
+    expect(html).toContain("Último aviso, grupo B");
+    expect(html).not.toContain("Recordatorio 2");
+  });
+});
