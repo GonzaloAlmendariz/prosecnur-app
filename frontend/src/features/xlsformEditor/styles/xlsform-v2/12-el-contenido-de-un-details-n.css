@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -153,7 +153,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -272,7 +272,7 @@
   align-items: center;
   min-height: 24px;
   padding: 0 8px;
-  border-radius: 7px;
+  border-radius: 8px;
   white-space: nowrap;
   font-size: var(--pulso-type-caption-size);
 }
@@ -557,7 +557,7 @@
   cursor: pointer;
   width: max-content;
   max-width: 100%;
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-weight: var(--pulso-weight-semibold);
 }
 :where(.pulso-xlsform-frame) :where(summary):hover { text-decoration: underline; text-underline-offset: 2px; }

@@ -9,6 +9,19 @@ import type { Vuelta } from "./probarVueltas";
 /** Tipos cuyo valor de prueba es una fecha con hora (`2026-12-08T10:00:00`): su campo es más ancho para verse entero. */
 const FECHA_HORA = new Set(["start", "end", "datetime"]);
 
+const FORMA_LOCAL = {
+  date: /^\d{4}-\d{2}-\d{2}$/,
+  "datetime-local": /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/,
+  time: /^\d{2}:\d{2}(:\d{2})?$/,
+} as const;
+
+/** El campo de fecha del sistema que corresponde al tipo, si el valor está en su forma local (o vacío). */
+export function tipoDeCampoFecha(base: string, valor: string): keyof typeof FORMA_LOCAL | null {
+  const tipo = base === "date" || base === "today" ? "date" : FECHA_HORA.has(base) ? "datetime-local" : base === "time" ? "time" : null;
+  if (!tipo) return null;
+  return valor === "" || FORMA_LOCAL[tipo].test(valor) ? tipo : null;
+}
+
 export type PreguntaPrueba = { nombre: string; base: string; etiqueta: string; opciones: readonly { name: string; label: string }[] };
 
 function Valor({ p, valor, onCambio, nombreAccesible }: { p: PreguntaPrueba; valor: string; onCambio: (v: string) => void; nombreAccesible: string }) {
@@ -19,6 +32,13 @@ function Valor({ p, valor, onCambio, nombreAccesible }: { p: PreguntaPrueba; val
         {p.opciones.map((o) => <option key={o.name} value={o.name}>{o.label || o.name}</option>)}
       </select>
     );
+  }
+  // Auditoría estética F11 (2026-12-09): una fecha de prueba se veía en ISO ("2026-12-09T01:47:28"). Con el valor en la
+  // forma local que guarda el teléfono, el campo es de fecha del sistema: se lee en el idioma del equipo y trae su
+  // calendario. El valor técnico queda al pasar el puntero. Un valor escrito a mano en otra forma sigue en texto.
+  const tipoFecha = tipoDeCampoFecha(p.base, valor);
+  if (tipoFecha) {
+    return <input type={tipoFecha} step={tipoFecha === "date" ? undefined : 1} value={valor} title={valor || undefined} onChange={(e) => onCambio(e.target.value)} aria-label={nombreAccesible} />;
   }
   const numerico = ["integer", "decimal", "range"].includes(p.base);
   return <input value={valor} inputMode={numerico ? "decimal" : undefined} onChange={(e) => onCambio(e.target.value)} aria-label={nombreAccesible} spellCheck={false} autoComplete="off" />;

@@ -121,7 +121,9 @@ export function primeraPagina(
       continue;
     }
     if (nodo.kind === "section" || nodo.kind === "repeat") {
-      const titulo = textoImpreso(nodo.paperLabel || nodo.label || "");
+      // El índice rotula con su código una sección sin título; el papel no le pone banda (igual que el motor del PDF).
+      const sinTitulo = nodo.label === nodo.name || /^Elemento \d+$/.test(nodo.label);
+      const titulo = textoImpreso(nodo.paperLabel || (sinTitulo ? "" : nodo.label));
       if (titulo) seccionPendiente = nodo.kind === "repeat" ? `${titulo} (repetible)` : titulo;
       continue;
     }
@@ -194,6 +196,8 @@ export function textoImpreso(label: string): string {
       return `Tabla: ${columnas.join(", ")} (${b.filas.length} ${b.filas.length === 1 ? "fila" : "filas"})`;
     })
     .join(" ")
+    // Como el motor del papel (`.form_pdf_paper_text`): una referencia `${x}` se imprime como línea para escribir.
+    .replace(/\$\{[^}]+\}/g, "__________")
     .replace(/\s+/g, " ")
     .trim();
 }

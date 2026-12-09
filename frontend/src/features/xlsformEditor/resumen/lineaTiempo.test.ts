@@ -8,5 +8,6 @@ describe("rótulo del tramo", () => {
     expect(rotuloCabe(0.15, 848, "A1_bateria")).toBe(true);
     expect(rotuloCabe(0.2, 848, "Sección D. Preguntas sobre mecanismos")).toBe(false);
     expect(rotuloCabe(0.5, 0, "A1")).toBe(false);
+    expect(rotuloCabe(0.24, 1236, "SATISFACCIÓN CON LOA SERVICIOS MUNICIPALES")).toBe(false);
   });
 });

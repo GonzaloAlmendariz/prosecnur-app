@@ -50,7 +50,7 @@ export function UnificarListas({ grupo, actual, propuesto, onUnificar }: Props) 
         </div>
       ) : (
         <button type="button" className="xfo-unificar" disabled={!limpio} onClick={() => setConfirmando(true)}>
-          Unificar {grupo.listas.length} listas…
+          Unificar {grupo.listas.length} listas
         </button>
       )}
       {motivo ? <p className="xfo-nota is-aviso" role="status">{motivo}</p> : null}

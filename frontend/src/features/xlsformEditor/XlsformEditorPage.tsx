@@ -1,4 +1,6 @@
 import { esMetadato } from "./kit/tiposPregunta";
+import { useElegidaTrasDeshacer } from "./state/useElegidaTrasDeshacer";
+import { pedirFocoAlCrear, pedirFocoEnEstructura } from "./canvas/ficha/focoAlCrear";
 import { ProveedorReglas } from "./kit";
 import { alcanceDeLectura } from "./kit/alcanceLectura";
 import {
@@ -52,6 +54,8 @@ import {
 } from "../../api/client";
 import type { XlsformPaperExportOptions } from "../../api/xlsformEditor";
 import { useExportacionImpresa, useExportacionXlsform } from "./entregas/useExportaciones";
+import { useCerrarAlCambiarPestana } from "./entregas/useCerrarAlCambiarPestana";
+import { avisoCodigoEnCitas, renombrarCodigoEnCitas } from "./opciones/renombrarCodigo";
 import { useProjectShell } from "../project/ProjectShell";
 import { ImportSurveyMonkeyDialog } from "./shell/ImportSurveyMonkeyDialog";
 import { MatrizPulsoDialog } from "./shell/MatrizPulsoDialog";
@@ -167,7 +171,8 @@ import { contextoResumen } from "./resumen/contextoResumen";
 import { PestanaImpreso } from "./impreso/PestanaImpreso";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { FOCO_NUEVO_PARES, FOCO_PARES, FOCO_VINETAS, focoLista, focoRespaldo, focoVersiones, PestanaExperimentos } from "./pestanas/PestanaExperimentos";
-import { conEjemploParaPapel } from "./cuestionario/ejemploSorteo";
+import { paraPapel } from "./cuestionario/versionesEnPapel";
+import { cabeceraDePestanaLista } from "./shell/cabeceraDePestanaLista";
 import { itemAltaConjoint } from "./conjoint/altaConjoint";
 import { leerConjoint } from "./conjoint/leerConjoint";
 import { leerVinetas } from "./conjoint/leerVinetas";
@@ -314,6 +319,7 @@ export default function XlsformEditorPage() {
   }, [hayWorkbook, activeFormId, requestedFormId, location.pathname, location.search, navigate]);
 
   const [selection, setSelection] = useState<BuilderSelection | null>(null);
+  const recordarElegida = useRef<() => void>(() => {});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("Todavía no hay un formulario abierto.");
@@ -330,6 +336,7 @@ export default function XlsformEditorPage() {
    *  workbook, así que un cambio en una se ve en la otra. */
   const pestanaEditor = usePestanaEditor();
   const { pestana, ir: irPestana, irAPregunta, fijarFoco } = pestanaEditor; // ítem 50: una ficha abierta es el `foco`, sin apilar historial
+  useCerrarAlCambiarPestana(pestana, exportacionXlsform.enCurso, cerrarExportXlsform);
   const fijarFocoEnSitio = useCallback((valor: string | null) => fijarFoco(valor, { replace: true }), [fijarFoco]);
   /** Editor de listas (ContextLens de catálogos): panel direccionable. */
   const catalogosPanel = usePanelDireccionable(PANEL_CATALOGOS);
@@ -920,10 +927,10 @@ export default function XlsformEditorPage() {
       // Undo/redo — respetan typing targets.
       if (isTypingTarget(event.target)) return;
       if (key === "z" && !event.shiftKey) {
-        event.preventDefault();
+        event.preventDefault(); pedirFocoEnEstructura(); recordarElegida.current(); // la fila enfocada puede desmontarse
         dispatch({ type: "UNDO" });
       } else if ((key === "z" && event.shiftKey) || key === "y") {
-        event.preventDefault();
+        event.preventDefault(); pedirFocoEnEstructura(); recordarElegida.current();
         dispatch({ type: "REDO" });
       }
     }
@@ -936,6 +943,7 @@ export default function XlsformEditorPage() {
     [workbook]
   );
   const structure = xlsformIndex?.structure ?? null;
+  recordarElegida.current = useElegidaTrasDeshacer(structure, selection, setSelection);
   // Experimento de elección por pares ya escrito (C5): Estructura pliega el sorteo de cada par y lo abre en el panel.
   const lecturaPares = useMemo(() => leerConjoint(workbook), [workbook]);
   const lecturaVinetas = useMemo(() => leerVinetas(workbook), [workbook]);
@@ -946,9 +954,9 @@ export default function XlsformEditorPage() {
   // Cálculos del sorteo de cada experimento: se pliegan en Estructura con su rótulo (C5, C10, C12, C14).
   const sorteoUnico = useMemo(() => {
     const m = new Map<number, string>();
-    lecturasVersiones.forEach((l) => l.calculos.forEach((f) => m.set(f, "Sorteo de la versión")));
-    lecturasLista.forEach((l) => l.filas.slice(0, 2).forEach((f) => m.set(f, "Sorteo del grupo")));
-    lecturasRespaldo.forEach((l) => l.sorteo.forEach((f) => m.set(f, "Sorteo del respaldo")));
+    lecturasVersiones.forEach((l) => l.calculos.forEach((f) => m.set(f, "Asignación de la versión")));
+    lecturasLista.forEach((l) => l.filas.slice(0, 2).forEach((f) => m.set(f, "Asignación del grupo")));
+    lecturasRespaldo.forEach((l) => l.sorteo.forEach((f) => m.set(f, "Asignación del respaldo")));
     return m;
   }, [lecturasVersiones, lecturasLista, lecturasRespaldo]);
   const tareaDeSorteo = useMemo(
@@ -958,7 +966,7 @@ export default function XlsformEditorPage() {
     [lecturaPares, lecturaVinetas, sorteoUnico],
   );
   const rotuloSorteo = useCallback(
-    (fila: number, n: number) => sorteoUnico.get(fila) ?? (lecturaVinetas?.sorteo.has(fila) ? `Sorteo de la viñeta ${n}` : `Sorteo del par ${n}`),
+    (fila: number, n: number) => sorteoUnico.get(fila) ?? (lecturaVinetas?.sorteo.has(fila) ? `Asignación de la viñeta ${n}` : `Asignación del par ${n}`),
     [lecturaVinetas, sorteoUnico],
   );
   // La tabla de un par y el escenario de una viñeta se nombran por lo que son, no por su texto con referencias (C11).
@@ -1228,9 +1236,21 @@ export default function XlsformEditorPage() {
     if (catalogosPanel.abierto || listasPanel.abierto) irPestana("opciones", { replace: true });
   }, [catalogosPanel.abierto, listasPanel.abierto, irPestana]);
   const escalasRepetidas = useMemo(() => contarEscalasRepetidas(workbook), [workbook]);
+  // Cabecera de las pestañas de lista y detalle (auditoría estética F1, 2026-12-09): las de página completa la dibujan
+  // ellas mismas porque llevan sus controles (Mapa, Probar, Vista, Resumen, Filtros, Versión impresa).
+  const cabeceraDePagina = useMemo(
+    () => cabeceraDePestanaLista(pestana, escalasRepetidas),
+    [pestana, escalasRepetidas],
+  );
   const suiteMetrics = useMemo(
     () => buildSuiteMetrics(structure, readyCatalogsCount, diagnostics),
     [structure, readyCatalogsCount, diagnostics],
+  );
+  // Lo que la cabecera anuncia, calculado una vez: Editor XLSForm, Cuestionario y Resumen leen el mismo estado.
+  const publicacionActiva = activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null;
+  const estadoCabecera = useMemo(
+    () => deriveEditorHeaderStatus(diagnostics, publicacionActiva, source, { vacio: suiteMetrics.fields === 0 }),
+    [diagnostics, publicacionActiva, source, suiteMetrics.fields],
   );
   const movement = selection?.kind === "survey"
     ? getSiblingRows(structure, selection.rowIndex)
@@ -1886,8 +1906,8 @@ export default function XlsformEditorPage() {
   ) {
     if (!workbook) return;
     resetMessages();
-    // El papel lleva cada par de conjoint con un sorteo de ejemplo (E8c).
-    const exportableWorkbook = conEjemploParaPapel({ ...workbook, diagnostico: null });
+    // El papel lleva las versiones de cada experimento al azar y cada par de conjoint con un sorteo de ejemplo (E8c).
+    const exportableWorkbook = paraPapel({ ...workbook, diagnostico: null });
     const isWord = format === "word";
     const exportFn = isWord ? apiXlsformEditorExportWord : apiXlsformEditorExportPdf;
     const filename = isWord
@@ -2023,6 +2043,9 @@ export default function XlsformEditorPage() {
   }
 
   // Editor XLSForm: celdas, filas y columnas en bruto (state/manejadoresHojas.ts).
+  function avisarCodigoEnCitas(cambiadas: number, viejo: string, nuevo: string) {
+    toasts.push({ kind: "info", ...avisoCodigoEnCitas(cambiadas, viejo, nuevo) });
+  }
   const { sheetsUpdateCell, sheetsUpdateCells, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
     updateWorkbook,
     (cambiadas, anterior, nuevo) =>
@@ -2031,6 +2054,7 @@ export default function XlsformEditorPage() {
         title: "Referencias actualizadas",
         detail: `${cambiadas} ${cambiadas === 1 ? "celda" : "celdas"} con \${${anterior}} → \${${nuevo}}.`,
       }),
+    avisarCodigoEnCitas,
   );
 
   function updateQuestionType(rowIndex: number, nextBaseType: string) {
@@ -2135,6 +2159,8 @@ export default function XlsformEditorPage() {
     afterRowIndex?: number | null,
     reuseListName?: string,
     indiceFijo?: number,
+    /** Celdas con las que nace la fila (el texto de un ejemplo de Cálculos): van en la misma escritura. */
+    celdas?: Record<string, string>,
   ): string | null {
     if (!workbook) return null;
     // "Ordenar opciones" nace como tabla de lugares: selección múltiple con `pulso_orden = tabla` (ordenTabla/).
@@ -2183,9 +2209,12 @@ export default function XlsformEditorPage() {
         appearance: "",
         ...(orden ? CELDAS_ALTA_ORDEN : {}),
         ...(nextBaseType === "range" ? { parameters: PARAMETROS_ESCALA } : {}),
+        ...celdas,
       });
     });
     if (isSelect) setCatalogFocus(listName);
+    // La ficha abre con el cursor en el texto, que nace vacío (un cálculo abre en su fórmula; un oculto no tiene texto).
+    if (nextBaseType !== "calculate" && nextBaseType !== "hidden" && !celdas?.label) pedirFocoAlCrear(nextName);
     setSelection({ kind: "survey", rowIndex: insertionIndex });
     return nextName;
   }
@@ -2240,6 +2269,8 @@ export default function XlsformEditorPage() {
       });
       insertRecord(draft.survey, insertionIndex + 1, { type: base === "begin_repeat" ? "end_repeat" : "end_group" });
     });
+    // La ficha abre con el título seleccionado: lo primero que se hace con una sección nueva es nombrarla.
+    pedirFocoAlCrear(nextName);
     setSelection({ kind: "survey", rowIndex: insertionIndex });
   }
 
@@ -2441,6 +2472,9 @@ export default function XlsformEditorPage() {
 
   function updateChoiceFields(rowIndex: number, next: { label: string; name: string }) {
     updateWorkbook((draft) => {
+      const viejo = getCell(draft.choices, rowIndex, "name");
+      const citas = renombrarCodigoEnCitas(draft, getCell(draft.choices, rowIndex, "list_name").trim(), viejo, next.name, rowIndex);
+      if (citas > 0) queueMicrotask(() => avisarCodigoEnCitas(citas, viejo, next.name));
       setCell(draft.choices, rowIndex, "label", next.label);
       setCell(draft.choices, rowIndex, "name", next.name);
     });
@@ -2501,11 +2535,10 @@ export default function XlsformEditorPage() {
   const logicScope = useMemo<LogicScope>(() => {
     const variables: LogicVariable[] = (structure?.outline ?? [])
       .filter(
-        (entry) =>
-          entry.name &&
-          selectedNode?.rowIndex !== entry.rowIndex &&
-          entry.kind !== "section" &&
-          entry.kind !== "repeat",
+        // Todas las variables: este alcance lo usan las pestañas (Hojas, Mapa de lógica, Restricciones, Cálculos), no la
+        // ficha del Constructor. Antes quitaba la pregunta elegida en el Constructor y, con `start` elegida, Cálculos
+        // leía "los minutos entre start y Fin".
+        (entry) => entry.name && entry.kind !== "section" && entry.kind !== "repeat",
       )
       .map((entry) => ({
         rowIndex: entry.rowIndex,
@@ -2522,7 +2555,7 @@ export default function XlsformEditorPage() {
       });
     }
     return { variables: conVariablesDeOrden(variables, structure, catalogsByListName), catalogsByListName, allowCurrent: false };
-  }, [selectedNode?.rowIndex, structure, catalogs]);
+  }, [structure, catalogs]);
   const alcanceLectura = useMemo(() => alcanceDeLectura(structure, catalogs), [structure, catalogs]);
   // Helper local — construye el icono del menú "+" reusando el mismo
   // mapping (iconForType + paletteForType) que el outline. Así el usuario
@@ -2598,8 +2631,8 @@ export default function XlsformEditorPage() {
           lastSavedAt={lastSavedAt}
           canUndo={canUndo}
           canRedo={canRedo}
-          onUndo={() => dispatch({ type: "UNDO" })}
-          onRedo={() => dispatch({ type: "REDO" })}
+          onUndo={() => { recordarElegida.current(); dispatch({ type: "UNDO" }); }}
+          onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
           publication={activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null}
           selection={selection}
@@ -2724,7 +2757,7 @@ export default function XlsformEditorPage() {
                   header → popover floating al click.
                 - Índice → CollapsibleSection abajo, no en columna lateral. */}
 
-          <EditorPestanas pestana={pestana} onCambiar={(destino) => irPestana(destino)} listasRepetidas={escalasRepetidas}>
+          <EditorPestanas pestana={pestana} onCambiar={(destino) => irPestana(destino)} listasRepetidas={escalasRepetidas} cabecera={cabeceraDePagina}>
             {(pestana === "constructor" || pestana === "hojas") && (
                 <EditorSmImportNotice
                   formId={activeFormId}
@@ -2738,7 +2771,7 @@ export default function XlsformEditorPage() {
                 workbook={workbook}
                 scope={logicScope}
                 structure={structure}
-                diagnostics={diagnostics}
+                diagnostics={estadoCabecera.revision}
                 onUpdateCell={sheetsUpdateCell}
                 onUpdateCells={(hoja, cambios, omitidas) => {
                   sheetsUpdateCells(hoja, cambios);
@@ -2876,7 +2909,7 @@ export default function XlsformEditorPage() {
                       obligatoria: (si) => selectedNode && toggleRequired(selectedNode.rowIndex, si),
                       asignarLista: (lista) => selectedNode && assignCatalogToQuestion(selectedNode.rowIndex, lista),
                       ...accionesNuevasFicha({ structure, workbook, selection, updateWorkbook, seleccionar: selectBuilderFocus, irALista: (l) => pestanaEditor.irConFoco("opciones", l) }),
-                      eliminar: deleteCurrentSelection,
+                      eliminar: () => { pedirFocoEnEstructura(); deleteCurrentSelection(); },
                       seleccionarFila: (rowIndex) => selectBuilderFocus({ kind: "survey", rowIndex }),
                       // Sin filtro, "Crear en Filtros de opciones" abre "Nuevo filtro" con la pregunta elegida (B9).
                       irPestana: (p, foco) => (p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),
@@ -2893,7 +2926,8 @@ export default function XlsformEditorPage() {
               <VistaCuestionario
                 workbook={workbook}
                 structure={structure}
-                logicaPendiente={deriveEditorHeaderStatus(diagnostics, activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null, source).logicStepPending}
+                logicaPendiente={estadoCabecera.logicStepPending}
+                onIrAlConstructor={() => pestanaEditor.ir("constructor")}
                 onRevisarLogica={activeFormId ? () => { void openFormLogicReview(activeFormId); } : undefined}
                 abierta={pestanaEditor.foco}
                 onAbrir={fijarFocoEnSitio}
@@ -2914,6 +2948,7 @@ export default function XlsformEditorPage() {
                 structure={structure}
                 catalogs={catalogs}
                 onEditarEnConstructor={irAFila}
+                onIrAlConstructor={() => pestanaEditor.ir("constructor")}
                 acciones={source?.kind === "surveymonkey" || smLogicRules.length > 0 || smVisualLogicRules.length > 0 ? (
                   <button
                     type="button"
@@ -2931,15 +2966,9 @@ export default function XlsformEditorPage() {
                   // El canvas declara/edita/elimina relaciones de visibilidad
                   // (relevant). Una expresión vacía ELIMINA la condición (el
                   // elemento pasa a mostrarse siempre); una no vacía la crea/edita.
+                  // El aviso lo da el mapa junto a la acción ("Conexión creada", "Condición quitada"). Aquí se decidía
+                  // por la expresión y, al quitar una rama de una condición compuesta, decía "Conexión creada" (2026-12-09).
                   updateSurveyField(rowIndex, "relevant", expression);
-                  const cleared = expression.trim() === "";
-                  toasts.push({
-                    kind: "success",
-                    title: cleared ? "Relación eliminada" : "Conexión creada",
-                    detail: cleared
-                      ? "Se quitó la condición de visibilidad; el elemento se mostrará siempre."
-                      : "Se muestra solo cuando se cumple la condición elegida.",
-                  });
                 }}
               />
             </div>
@@ -2951,7 +2980,7 @@ export default function XlsformEditorPage() {
             )}
             {pestana === "calculos" && (
               <PestanaCalculos structure={structure} survey={workbook?.survey ?? null} scope={logicScope} seleccionada={pestanaEditor.foco} onSeleccionar={fijarFocoEnSitio} onEditar={irAFila} onCampo={updateSurveyField} catalogs={catalogs} raizFormulario={settingsRecord?.name} onIrCon={pestanaEditor.irConFoco}
-                onNuevo={workbook ? (despues) => { const nombre = addQuestion("calculate", null, undefined, despues != null && structure ? indiceInsercion(structure, { despuesDeFila: despues, seccionFila: null }, workbook.survey.rows.length) : indiceAlFinal(workbook)); if (nombre) fijarFocoEnSitio(nombre); } : undefined}
+                onNuevo={workbook ? (despues, celdas) => { const nombre = addQuestion("calculate", null, undefined, despues != null && structure ? indiceInsercion(structure, { despuesDeFila: despues, seccionFila: null }, workbook.survey.rows.length) : indiceAlFinal(workbook), celdas); if (nombre) fijarFocoEnSitio(nombre); return nombre; } : undefined}
                 onMover={structure ? (fila, despues) => updateWorkbook((d) => { const filas = moverDespuesDe(d.survey.rows, structure, fila, despues); if (filas) d.survey.rows = filas; }) : undefined}
                 onArmar={(fila, formula, aux) => { let motivo: string | null = null; updateWorkbook((d) => { const r = aplicarArmado(d, fila, formula, aux); if (!r.ok) motivo = r.motivo; }); return motivo; }} />
             )}
@@ -2995,6 +3024,7 @@ export default function XlsformEditorPage() {
                 structure={structure}
                 pregunta={pestanaEditor.foco}
                 onEditRow={irAFila}
+                onIrAlConstructor={() => pestanaEditor.ir("constructor")}
               />
             )}
             {pestana === "resumen" && (
@@ -3007,7 +3037,7 @@ export default function XlsformEditorPage() {
                 seccionAbierta={pestanaEditor.foco}
                 onSeccionAbierta={fijarFocoEnSitio}
                 contexto={contextoResumen(
-                  deriveEditorHeaderStatus(diagnostics, activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null, source),
+                  estadoCabecera,
                   {
                     formId: activeFormId,
                     escalasRepetidas,

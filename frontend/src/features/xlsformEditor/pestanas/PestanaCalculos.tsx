@@ -1,10 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Pencil, Plus } from "../../../vendor/lucide-react";
 import { enriquecerAlcance, type LogicScope } from "../logic";
 import { repeticionDirecta } from "../logic/repeticiones";
 import { DONDE_SE_USA, indiceDeUsos } from "../logic/usos";
 import { leerRegla } from "../reglas/leerRegla";
 import { EditorFormula } from "./EditorFormula";
+import { nombresDelFormulario } from "../kit/formulaAlEscribir";
 import { stripMarkdown } from "../helpers/markdown";
 import type { BuilderStructure, XlsformEditorSheet } from "../types";
 import { CampoCodigo } from "../canvas/ficha/CampoCodigo";
@@ -33,6 +34,7 @@ import { contextoDesdeFormulario } from "./piezas/contextoFormulario";
 import { modelo } from "./piezas/modelo";
 
 import { EstadoChip } from "../../../components/EstadoChip";
+import { EstadoVacio } from "../../../components/EstadoVacio";
 // Pestaña Cálculos (revamp 2026-10-16): cada `calculate` del formulario con su fórmula leída
 // en español, de qué respuestas sale y quién lo usa después.
 
@@ -48,7 +50,7 @@ export type PestanaCalculosProps = {
    * M5: crea un cálculo y lo deja abierto aquí (cada pestaña deja crear lo que muestra). H28: recibe la fila después de
    * la cual va (la del cálculo que se está viendo); null, al final del formulario. Ver `ubicacionCalculo.ts`.
    */
-  onNuevo?: (despuesDeFila: number | null) => void;
+  onNuevo?: (despuesDeFila: number | null, celdas?: Record<string, string>) => string | null | void;
   /** H28: mueve la fila del cálculo justo después de `despuesDeFila`. Sin él, el aviso dice dónde moverlo a mano. */
   onMover?: (rowIndex: number, despuesDeFila: number) => void;
   /** E19-3: escribe lo que arma el armador por intención (fórmula y filas auxiliares); devuelve el motivo si no pudo. */
@@ -116,8 +118,15 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const clave = actual?.node.rowIndex ?? -1;
   const [claveEditor, setClaveEditor] = useState(clave);
   // El borrador de la fórmula vive aquí: lo evalúa «Probar con respuestas» y el catálogo inserta en él.
-  const [borrador, setBorrador] = useState<{ fila: number; texto: string } | null>(null);
+  // `aplicado`: lo último que este editor guardó al escribir. Si la fórmula guardada cambia a otra cosa (Deshacer,
+  // otra pestaña), el borrador se suelta; si no, volvería a guardarse tras la pausa y desharía el Deshacer.
+  const [borrador, setBorrador] = useState<{ fila: number; texto: string; aplicado?: string } | null>(null);
   const guardada = actual?.node.calculation ?? "";
+  const [guardadaVista, setGuardadaVista] = useState(guardada);
+  if (guardadaVista !== guardada) {
+    setGuardadaVista(guardada);
+    if (borrador && guardada.trim() !== (borrador.aplicado ?? borrador.texto.trim())) setBorrador(null);
+  }
   // E17: una fórmula que el armador sabe reescribir idéntica se edita también con él.
   const intencionGuardada = useMemo(() => (guardada.trim() ? deFormula(guardada) : null), [guardada]);
   // Armado de la fórmula (flujos 2026-12-07): con bloques, guiado por intención o escrita. Abre con bloques salvo que
@@ -130,6 +139,18 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const [forma, setForma] = useState<FormaCalculo>(inicialForma);
   const opcionesForma = opcionesFormaCalculo(!!onArmar);
   if (claveEditor !== clave) { setClaveEditor(clave); setEditando(conBorrador(actual)); setBorrador(null); setForma(inicialForma()); }
+  // F20 de la auditoría: "Usar este ejemplo" crea el cálculo y lo abre con la fórmula del ejemplo escrita, para cambiar
+  // sus variables por las del formulario. La fórmula queda como borrador: se guarda al escribir, como cualquier otra.
+  const [semilla, setSemilla] = useState<Ejemplo & { nombre: string } | null>(null);
+  if (semilla && actual && actual.node.name === semilla.nombre && claveEditor === clave && !(borrador && borrador.fila === clave)) {
+    setEditando(true);
+    setForma("expresion");
+    setBorrador({ fila: clave, texto: semilla.formula });
+  }
+  // La etiqueta nace con la fila (una sola escritura): escribirla después pisaba la fila recién creada.
+  const usarEjemplo = onNuevo
+    ? (e: Ejemplo) => { const nombre = onNuevo(null, { label: e.titulo }); if (nombre) setSemilla({ ...e, nombre }); }
+    : undefined;
   // "Abrir en Cálculos" desde una restricción deja dicho de dónde se vino: el botón vuelve a esa pregunta.
   const origen = useBorradores((s) => s.origen);
   const volverA = onIrCon && origen && actual && origen.calculo === actual.node.name ? origen : null;
@@ -139,8 +160,16 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const texto = borrador && borrador.fila === clave ? borrador.texto : guardada;
   const formulaPrueba = editorAbierto ? texto : guardada;
   const usaPrueba = useMemo(() => lecturasDe(formulaPrueba).filter((v) => v !== actual?.node.name), [formulaPrueba, actual?.node.name]);
+  const nombres = useMemo(() => nombresDelFormulario(structure), [structure]);
   const campoRef = useRef<HTMLTextAreaElement | null>(null);
   const cursorPendiente = useRef<number | null>(null);
+  useEffect(() => {
+    if (!semilla || !actual || actual.node.name !== semilla.nombre) return;
+    setSemilla(null);
+    // El campo de la fórmula queda a la vista y con el cursor al final, listo para cambiar las variables.
+    const campo = campoRef.current;
+    if (campo) { campo.scrollIntoView({ block: "center" }); campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); }
+  }, [semilla, actual]);
   useLayoutEffect(() => {
     const c = cursorPendiente.current;
     if (c === null || !campoRef.current) return;
@@ -169,15 +198,22 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
 
   return (
     <PestanaReglas
-      titulo="Cálculos"
+      titulo="Lista de cálculos"
       marca="calc"
       total={`${items.length} cálculo${items.length === 1 ? "" : "s"}${enPreguntas ? `, ${enPreguntas} en preguntas` : ""}`}
       aviso={focoPerdido}
       grupos={grupos}
       seleccionada={actual?.node.name ?? null}
       onSeleccionar={onSeleccionar}
-      vacio={<>Este formulario todavía no tiene cálculos.{nuevo ? <NuevoCalculo onNuevo={nuevo} /> : null}</>}
-      vacioDetalle={<CalculosVacio />}
+      vacio={(
+        <EstadoVacio
+          tamano="normal"
+          icono={<TypeIcon baseType="calculate" size={18} />}
+          titulo="Sin cálculos"
+          accion={nuevo ? <NuevoCalculo onNuevo={nuevo} /> : undefined}
+        />
+      )}
+      vacioDetalle={<CalculosVacio onUsar={usarEjemplo} />}
       lateral={editorAbierto && forma !== "expresion" ? undefined : <CatalogoFunciones scope={scope} onInsertar={actual ? insertar : undefined} />}
       pie={nuevo ? <NuevoCalculo onNuevo={nuevo} /> : undefined}
     >
@@ -289,8 +325,11 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                       valor={guardada}
                       texto={texto}
                       campoRef={campoRef}
-                      onTexto={(t) => setBorrador({ fila: clave, texto: t })}
-                      onGuardar={(v) => { onCampo(actual.node.rowIndex, "calculation", v); setBorrador(null); setEditando(false); }}
+                      // Escribir abre el editor para quedarse: un cálculo nuevo deja de estar vacío al guardarse y,
+                      // sin esto, el campo se cerraba en la primera pausa.
+                      onTexto={(t) => { setEditando(true); setBorrador((b) => ({ fila: clave, texto: t, aplicado: b?.fila === clave ? b.aplicado : undefined })); }}
+                      nombres={nombres}
+                      onGuardar={(v) => { setEditando(true); setBorrador((b) => (b && b.fila === clave ? { ...b, aplicado: v } : b)); onCampo(actual.node.rowIndex, "calculation", v); }}
                     />
                   </>
                 )}
@@ -368,7 +407,9 @@ function NuevoCalculo({ onNuevo }: { onNuevo: () => void }) {
   );
 }
 
-const EJEMPLOS = [
+type Ejemplo = { titulo: string; formula: string; lee: string };
+
+const EJEMPLOS: Ejemplo[] = [
   { titulo: "Tramo de edad", formula: "if(${edad} < 25, '18 a 24', '25 o más')", lee: "Agrupa la edad en tramos para cruzar resultados." },
   { titulo: "Índice promedio", formula: "round((${p8_1} + ${p8_2} + ${p8_3}) div 3, 1)", lee: "Resume una tabla de satisfacción en un solo número." },
   { titulo: "Cuántas marcó", formula: "count-selected(${servicios})", lee: "Cuenta las opciones elegidas en una pregunta múltiple." },
@@ -377,25 +418,31 @@ const EJEMPLOS = [
   { titulo: "Duración", formula: "decimal-date-time(${fin}) - decimal-date-time(${inicio})", lee: "Mide cuánto tardó la entrevista." },
 ];
 
-function CalculosVacio() {
+/**
+ * Sin cálculos (F20 de la auditoría, 2026-12-09): la pestaña era una página de enseñanza y el vacío una línea a la
+ * izquierda. Ahora el vacío son los ejemplos: cada uno crea el cálculo con su fórmula, y lo que es un cálculo cabe en
+ * una línea.
+ */
+function CalculosVacio({ onUsar }: { onUsar?: (e: Ejemplo) => void }) {
   return (
     <>
       <div className="xfp-encabezado">
         <span className="xfp-encabezado__ruta"><TypeIcon baseType="calculate" boxed /> Cálculos</span>
         <h2 className="xfp-encabezado__titulo">Este formulario todavía no tiene cálculos</h2>
+        <p className="xfp-encabezado__nota">Un cálculo se obtiene de otras respuestas, no se pregunta: queda como variable en la base y puede decidir qué preguntas aparecen.</p>
       </div>
-      <PanelCard title="Qué es un cálculo" flush>
-        <ReadsAs label="Función">Se obtiene de otras respuestas, no se pregunta. Queda como variable en la base y puede decidir qué preguntas aparecen.</ReadsAs>
-        <ReadsAs label="En XLSForm">Una fila de tipo <span className="xfk-mono">calculate</span> con su fórmula en la columna <span className="xfk-mono">calculation</span>.</ReadsAs>
-        <ReadsAs label="Cómo crearlo">Con Nuevo cálculo, en la lista de la izquierda: queda al final del formulario y se abre aquí para ponerle código, etiqueta y fórmula. En el Constructor puedes ubicarlo donde lo necesites.</ReadsAs>
-      </PanelCard>
-      <PanelCard title="Cálculos frecuentes en encuestas" meta="ejemplos" fill flush>
+      <PanelCard title="Cálculos frecuentes en encuestas" meta={`${EJEMPLOS.length} ejemplos`} fill flush>
         <ul className="xfp-ejemplos">
           {EJEMPLOS.map((e) => (
-            <li key={e.titulo}>
+            <li key={e.titulo} className={onUsar ? "con-accion" : undefined}>
               <span className="xfp-ejemplos__titulo">{e.titulo}</span>
               <span className="xfp-ejemplos__lee">{e.lee}</span>
               <code className="xfp-ejemplos__formula">{e.formula}</code>
+              {onUsar ? (
+                <button type="button" className="xfp-ejemplos__usar" onClick={() => onUsar(e)} aria-label={`Usar el ejemplo "${e.titulo}"`}>
+                  <Plus size={14} aria-hidden="true" /> Usar este ejemplo
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>

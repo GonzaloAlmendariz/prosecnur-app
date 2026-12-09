@@ -13,7 +13,7 @@
 .xfot-vars {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 16px;
   margin: 0; padding: 10px 12px; list-style: none;
-  border: 1px solid var(--pulso-border); border-radius: 11px; background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface);
 }
 .xfot-vars li { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: 10px; align-items: baseline; min-width: 0; font-size: var(--pulso-type-body-size); }
 .xfot-vars code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); color: var(--pulso-text); }
@@ -28,7 +28,7 @@
 .xfot-tabla { display: grid; gap: 8px; min-width: 0; margin: 4px 0 0; }
 .xfot-tabla.is-sangria { margin-left: 32px; }
 .xfot-tabla__ins { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); overflow-wrap: anywhere; }
-.xfot-tabla__marco { max-width: 100%; overflow-x: auto; border: 1px solid var(--pulso-border); border-radius: 11px; background: var(--pulso-surface); }
+.xfot-tabla__marco { max-width: 100%; overflow-x: auto; border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface); }
 .xfot-tabla__rejilla { display: grid; min-width: max-content; }
 .xfot-tabla__fila {
   display: grid; grid-template-columns: minmax(160px, 1fr) repeat(var(--xfot-lugares), 48px); align-items: center;
