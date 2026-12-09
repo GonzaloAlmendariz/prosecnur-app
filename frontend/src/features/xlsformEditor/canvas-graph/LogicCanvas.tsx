@@ -1381,8 +1381,8 @@ export function LogicCanvas({
                   cx="42"
                   cy="42"
                   r="6"
-                  fill="rgba(15, 118, 110, 0.15)"
-                  stroke="#0f766e"
+                  fill="color-mix(in srgb, var(--pulso-module-editor) 15%, transparent)"
+                  stroke="var(--pulso-module-editor)"
                   strokeWidth="1.5"
                 />
                 <path
@@ -1534,7 +1534,7 @@ export function LogicCanvas({
                     width={Math.max(2, n.width * scale)}
                     height={Math.max(2, n.height * scale)}
                     rx={1.5}
-                    fill={isSec ? "rgba(15, 118, 110, 0.32)" : "rgba(36, 87, 214, 0.30)"}
+                    fill={isSec ? "color-mix(in srgb, var(--pulso-module-editor) 32%, transparent)" : "rgba(36, 87, 214, 0.30)"}
                   />
                 );
               })}
@@ -1662,8 +1662,8 @@ export function LogicCanvas({
                     <span
                       className="pulso-graph-legend-icon-box"
                       style={{
-                        background: "rgba(15, 118, 110, 0.10)",
-                        color: "#0f766e",
+                        background: "color-mix(in srgb, var(--pulso-module-editor) 10%, transparent)",
+                        color: "var(--pulso-module-editor)",
                       }}
                     >
                       <Folder size={14} strokeWidth={2.2} />
