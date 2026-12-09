@@ -16,7 +16,10 @@
 .hr-atlas-ciudad > span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .hr-atlas-ciudad strong { font-size: var(--pulso-type-subtitle-size); font-weight: 650; }
 /* Z16: "habitantes" sin abreviar; si no cabe en una línea, pasa a la segunda en lugar de cortarse. */
-.hr-atlas-ciudad small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+.hr-atlas-ciudad small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; white-space: normal; line-height: 1.3; overflow-wrap: break-word; }
+/* Gonzalo, 2026-12-09 ("además se sale"): "Lima Metropolitana y Callao, 9 M habitantes" heredaba nowrap y salía de la
+   fila elegida; ahora pasa a la segunda línea en todos los anchos, y el nombre tampoco desborda. */
+.hr-atlas-ciudad strong { min-width: 0; overflow-wrap: break-word; }
 .hr-atlas-ciudad em { font-style: normal; font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-module-routes); }
 .hr-atlas-ciudad > svg:last-child { color: var(--pulso-text-soft); }
 .hr-atlas-ciudad--otra { grid-template-columns: auto minmax(0, 1fr); padding: 6px 8px; }
