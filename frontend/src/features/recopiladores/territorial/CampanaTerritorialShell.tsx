@@ -210,6 +210,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       ) : null}
       {!cargando && seccion === "origen" && pestana === "manzanas" ? (
         <UnidadesTerritoriales
+          campaignId={campana.id}
           unidades={unidades}
           sinFuente={sinFuente}
           foco={direccion?.foco ?? null}
@@ -219,6 +220,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           hrefSinFoco={hrefDe("origen", "manzanas")}
           supuestos={supuestos}
           encuestadorDe={lecturaAsignacion === "lista" ? encuestadorDe : null}
+          lecturaEncuestador={lecturaAsignacion}
           estadoDeCampo={estadoDeCampo}
         />
       ) : null}

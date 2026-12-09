@@ -3,8 +3,8 @@
 //
 // - Ficha por UMP: qué dice cada cara y una prueba sobre una UMP elegida o
 //   sobre una manzana al azar (`ficha-ump`, `random-pdf`).
-// - Hoja de zona: qué trae y cuántas salen; no tiene vista previa propia en el
-//   backend, se genera dentro del ZIP de Paquetes.
+// - Hoja de zona: qué trae y cuántas salen, con la página real de la zona elegida
+//   (vista impresa, 09-12); se entrega dentro del ZIP de Paquetes.
 //
 // Contrato de Superficie: cada pieza es una tarjeta con título y su propio
 // vacío (C1/C3); el scroll es del panel de la sección (C4).
@@ -22,7 +22,7 @@ import { conNivel } from "../../../lib/navegacion/direccion";
 import { FileText } from "../../../vendor/lucide-react";
 import { PastillaDePaso } from "./PastillaDePaso";
 import { FichaPorUmp } from "./FichaPorUmp";
-import { MaquetaDeZona } from "./MaquetaDeHoja";
+import { VistaImpresa } from "./VistaImpresa";
 import "./ficha.css";
 import { HojaDePapel } from "./HojasDeCampo";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
@@ -47,7 +47,7 @@ type Props = {
   asignacion?: AsignacionTerritorial | null;
 };
 
-function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
+function HojaDeZona({ campaignId, unidades }: { campaignId: string; unidades: UnidadesTerritoriales }) {
   const location = useLocation();
   const navigate = useNavigate();
   // Las zonas en el orden en que llegan, con sus UMP: la maqueta dibuja la elegida.
@@ -80,16 +80,18 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
   // Pasada de diseño (2 nov 2026): el esquema de Fichas, con la hoja de la zona elegida en maqueta.
   return (
     <div className="rec-terr-ficha" data-qa-geometry-member>
-      <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned">
-        <div key={zona?.clave ?? "vacia"} className="rec-terr-ficha-lamina">
-          {zona ? <MaquetaDeZona unidades={zona.units} zona={zona.zona} /> : null}
-        </div>
-        <figcaption>{zona ? `${nombreDistrito(zona.distrito)}, zona ${zona.zona ? rotuloZona(zona.zona) : "sin código"}, estructura de la hoja` : ""}</figcaption>
-      </figure>
+      {zona?.units[0] ? (
+        <VistaImpresa
+          campaignId={campaignId}
+          pieza="zona"
+          unidad={zona.units[0].unit_id}
+          rotulo={`${nombreDistrito(zona.distrito)}, zona ${zona.zona ? rotuloZona(zona.zona) : "sin código"}`}
+        />
+      ) : null}
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-hoja-zona">
         <div>
           <h2 id="rec-terr-hoja-zona">Impresión de la hoja</h2>
-          <p className="rec-terr-nota">Una página apaisada por zona. Sale dentro del ZIP del paquete, sin vista previa suelta.</p>
+          <p className="rec-terr-nota">Una página apaisada por zona, con todas sus rutas en el mapa. Se imprime dentro del paquete de campo.</p>
         </div>
         <dl className="rec-terr-cifras">
           <div><dt>Hojas de zona</dt><dd>{formatoConteo(zonas.length)}</dd></div>
@@ -141,11 +143,11 @@ export function CatalogoTerritorial({ pestana, campaignId, unidades, hojas, asig
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
       <div className="rec-terr-tarjetas" data-qa-geometry-group={`material-campo/territorial/catalogo-${pestana}`} data-qa-geometry-contract="intrinsic">
         {/* En cuotas estas pestañas no existen: el shell las lleva a la Hoja de conteo por zona (ajustarAlEnvio). */}
-        {pestana === "zonas" && unidades.kind !== "cuotas" ? <HojaDeZona unidades={unidades} /> : null}
+        {pestana === "zonas" && unidades.kind !== "cuotas" ? <HojaDeZona campaignId={campaignId} unidades={unidades} /> : null}
         {(pestana === "fichas" || pestana === "ruteo" || pestana === "consolidados") && unidades.kind !== "cuotas" && !unidades.units.length ? (
           <EstadoVacio icono={<FileText size={18} />} titulo="La muestra enviada no trae UMP" descripcion="Vuelve a enviarla desde Hojas de ruta." />
         ) : null}
-        {pestana === "fichas" && unidades.kind !== "cuotas" && unidades.units.length ? <FichaPorUmp unidades={unidades} hojas={hojas} asignacion={asignacion} /> : null}
+        {pestana === "fichas" && unidades.kind !== "cuotas" && unidades.units.length ? <FichaPorUmp campaignId={campaignId} unidades={unidades} hojas={hojas} asignacion={asignacion} /> : null}
         {(pestana === "ruteo" || pestana === "consolidados") && unidades.kind !== "cuotas" && unidades.units.length ? (
           <HojaDePapel key={pestana} pieza={pestana} campaignId={campaignId} unidades={unidades} />
         ) : null}
