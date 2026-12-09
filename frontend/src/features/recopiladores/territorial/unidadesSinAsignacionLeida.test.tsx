@@ -27,11 +27,12 @@ let root: Root;
 beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
-function pintar(encuestadorDe: ReadonlyMap<string, string> | null, estadoDeCampo?: ReadonlyMap<string, string>) {
+function pintar(encuestadorDe: ReadonlyMap<string, string> | null, estadoDeCampo?: ReadonlyMap<string, string>, lectura: "leyendo" | "lista" | "fallo" = "leyendo") {
   act(() => {
     root.render(
       <MemoryRouter>
         <UnidadesTerritoriales
+          campaignId="territorial.principal"
           unidades={UNIDADES}
           sinFuente={null}
           foco={null}
@@ -40,6 +41,7 @@ function pintar(encuestadorDe: ReadonlyMap<string, string> | null, estadoDeCampo
           hrefDeReemplazo={(f) => `/r/${f}`}
           hrefSinFoco="/"
           encuestadorDe={encuestadorDe}
+          lecturaEncuestador={encuestadorDe ? "lista" : lectura}
           estadoDeCampo={estadoDeCampo}
         />
       </MemoryRouter>,
@@ -54,6 +56,14 @@ describe("Unidades con la asignación sin leer", () => {
     expect(texto).toContain("UMP 1");
     expect(texto).not.toContain("Sin asignar");
     expect(texto).not.toMatch(/Sin encuestador\s*2/);
+    // T4 (09-12): la celda dice que se está leyendo, en vez de quedar en blanco.
+    expect(host.querySelectorAll('[aria-label="Leyendo la asignación"]').length).toBeGreaterThan(0);
+  });
+
+  it("si la lectura falló, la celda lo dice", () => {
+    const texto = pintar(null, undefined, "fallo");
+    expect(texto).toContain("Sin leer");
+    expect(texto).not.toContain("Sin asignar");
   });
 
   it("ya leída, cuenta y rotula", () => {

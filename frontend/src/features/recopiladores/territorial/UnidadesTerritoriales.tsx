@@ -33,11 +33,11 @@ import { useAnchoDe } from "./useAnchoDe";
 
 import { HREF_REENVIO } from "./rutasTerritoriales";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
-import { parejaDeUnidad } from "./MaquetaFicha";
 
 export { HREF_REENVIO };
 
 type Props = {
+  campaignId: string;
   unidades: Unidades | null;
   /** El mensaje del 409 cuando la foto ya no está. */
   sinFuente: string | null;
@@ -55,6 +55,8 @@ type Props = {
    * entonces no se cuenta "Sin encuestador" ni se escribe "Sin asignar" (un cero falso al abrir el proyecto).
    */
   encuestadorDe?: ReadonlyMap<string, string> | null;
+  /** Cómo va la lectura de la asignación: con `encuestadorDe` en null, la celda dice si se está leyendo o si falló. */
+  lecturaEncuestador?: LecturaDeAsignacion;
   /** C7: el Estado que declaró campo en el Excel, por UMP; vacío si nadie declaró nada (la columna no sale). */
   estadoDeCampo?: ReadonlyMap<string, string>;
 };
@@ -95,6 +97,8 @@ export function VacioSinFuente({ mensaje }: { mensaje: string | null }) {
 
 const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"));
 
+export type LecturaDeAsignacion = "leyendo" | "lista" | "fallo";
+
 type FilaTabla = { u: UnidadTerritorial; estado: EstadoUnidad | undefined; encuestador: string | null; enCampo: string | null };
 
 /** Ancho que piden las columnas completas: bajo esto (1024 px con el inspector abierto) va el juego compacto. */
@@ -102,14 +106,18 @@ const ANCHO_COLUMNAS_COMPLETAS = 920;
 /** Las que quedan en compacto: zona, manzana y la hoja de la UMP elegida están en el inspector. */
 const COMPACTAS: Record<string, number> = { ump: 84, encuestas: 96, viviendas: 84, encuestador: 160, campo: 110, observacion: 110 };
 
-function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolean, compactas = false, asignacionLeida = true, conEstadoDeCampo = false): PulsoTableColumna<FilaTabla>[] {
+function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolean, compactas = false, asignacionLeida = true, conEstadoDeCampo = false, lectura: LecturaDeAsignacion = "lista"): PulsoTableColumna<FilaTabla>[] {
   const columnas: PulsoTableColumna<FilaTabla>[] = [
     { id: "ump", encabezado: "UMP", ancho: 110, celda: ({ u }) => <span className={`rec-terr-ump-codigo is-${u.role}`}>{u.label}</span> },
     { id: "zona", encabezado: "Zona", ancho: 90, celda: ({ u }) => (u.zona ? rotuloZona(u.zona) : "—") },
     { id: "manzana", encabezado: "Manzana", ancho: 100, celda: ({ u }) => u.manzana || "—" },
     { id: "encuestas", encabezado: "Encuestas", ancho: 110, tipo: "cifra", celda: ({ u }) => (u.rango_inicio !== null && u.rango_fin !== null ? `${u.rango_inicio} a ${u.rango_fin}` : "—") },
     { id: "viviendas", encabezado: "Viviendas", ancho: 100, tipo: "cifra", celda: ({ u }) => fmt(u.viviendas) },
-    { id: "encuestador", encabezado: "Encuestador", ancho: 170, celda: ({ u, encuestador }) => (u.role === "titular" && asignacionLeida ? (encuestador ?? <span className="rec-terr-sin-asignar">Sin asignar</span>) : null) },
+    { id: "encuestador", encabezado: "Encuestador", ancho: 170, celda: ({ u, encuestador }) => (u.role !== "titular" ? null
+      : asignacionLeida ? (encuestador ?? <span className="rec-terr-sin-asignar">Sin asignar</span>)
+      // T4 (09-12): mientras se lee la asignación la celda lo dice; en blanco parecía que nadie la llevaba.
+      : lectura === "fallo" ? <span className="rec-terr-sin-asignar">Sin leer</span>
+      : <span className="rec-terr-leyendo" aria-label="Leyendo la asignación"><i aria-hidden /></span>) },
     // C7: lo que declaró campo en el Excel (no es avance; el avance lo mide Monitoreo).
     { id: "campo", encabezado: "Estado en campo", ancho: 130, celda: ({ enCampo }) => (enCampo ? <span className="rec-terr-estado-campo">{enCampo}</span> : null) },
     { id: "observacion", encabezado: "Observación", ancho: 140, celda: ({ estado }) => {
@@ -126,7 +134,7 @@ function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolea
   return compactas ? vistas.filter((c) => c.id in COMPACTAS).map((c) => ({ ...c, ancho: COMPACTAS[c.id] })) : vistas;
 }
 
-export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, hrefDeHoja, hrefDeReemplazo, hrefSinFoco, supuestos, encuestadorDe: encuestadorLeido = SIN_ENCUESTADOR, estadoDeCampo = SIN_ENCUESTADOR }: Props) {
+export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, hrefDeFoco, hrefDeHoja, hrefDeReemplazo, hrefSinFoco, supuestos, encuestadorDe: encuestadorLeido = SIN_ENCUESTADOR, lecturaEncuestador = "lista", estadoDeCampo = SIN_ENCUESTADOR }: Props) {
   const asignacionLeida = encuestadorLeido !== null;
   const encuestadorDe = encuestadorLeido ?? SIN_ENCUESTADOR;
   const [busqueda, setBusqueda] = useState("");
@@ -141,7 +149,7 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
   const [anchoLista, medirLista] = useAnchoDe();
   const compactas = anchoLista !== null && anchoLista < ANCHO_COLUMNAS_COMPLETAS;
   const conEstadoDeCampo = estadoDeCampo.size > 0;
-  const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion, compactas, asignacionLeida, conEstadoDeCampo), [hrefDeHoja, conObservacion, compactas, asignacionLeida, conEstadoDeCampo]);
+  const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion, compactas, asignacionLeida, conEstadoDeCampo, lecturaEncuestador), [hrefDeHoja, conObservacion, compactas, asignacionLeida, conEstadoDeCampo, lecturaEncuestador]);
   // M7: el orden de la lista (todas las UMP, titular y sus reemplazos) para pasar de hoja en hoja.
   const orden = useMemo(() => agruparUnidades(units).flatMap((g) => [...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => u.unit_id)), [units]);
   const iFoco = foco ? orden.indexOf(foco) : -1;
@@ -258,12 +266,12 @@ export function UnidadesTerritoriales({ unidades, sinFuente, foco, hrefDeFoco, h
       </div>
 
       <DialogoHojaUmp
+        campaignId={campaignId}
         unidad={enfocada}
         stale={unidades.stale}
         hrefAnterior={vecinas.anterior ? hrefDeHoja(vecinas.anterior) : null}
         hrefSiguiente={vecinas.siguiente ? hrefDeHoja(vecinas.siguiente) : null}
         motivo={enfocada ? revision.porUnidad.get(enfocada.unit_id)?.motivo ?? null : null}
-        pareja={enfocada ? parejaDeUnidad(units, enfocada) : null}
       />
     </div>
   );
