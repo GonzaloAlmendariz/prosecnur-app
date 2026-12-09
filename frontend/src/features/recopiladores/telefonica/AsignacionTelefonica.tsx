@@ -47,6 +47,9 @@ import {
   quitarOperador,
 } from "./modeloAsignacion";
 import { OperadoresPorCuota } from "./OperadoresPorCuota";
+import { apiGuionTelefonico, type GuionTelefonico } from "../../../api/materialTelefonicaGuion";
+import { useNombreOficial } from "../../home/useNombreOficial";
+import { ImpresionDelGuion } from "../impreso/ImpresionDelGuion";
 import { RepartoPorCuota } from "./RepartoPorCuota";
 import "./asignacion.css";
 
@@ -146,6 +149,23 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
   const campaignId = config.campaign_id;
   const { datos, vigente, guardando, error, pedir } = useAsignacionTelefonica(campaignId, config.revision, onCambio);
   const gen = useGeneracion({ titulo: "Base de barrido", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "la" });
+  const estudio = useNombreOficial()?.trim() ?? "";
+  // Fichas de operador: se lee el guion guardado (o el de partida) y se imprime una hoja por operador con casos.
+  const [guionParaFichas, setGuionParaFichas] = useState<GuionTelefonico | null>(null);
+  const [leyendoGuion, setLeyendoGuion] = useState(false);
+  const [errorFichas, setErrorFichas] = useState("");
+  const imprimirFichas = useCallback(async () => {
+    setLeyendoGuion(true);
+    setErrorFichas("");
+    try {
+      setGuionParaFichas(await apiGuionTelefonico(campaignId));
+    } catch (e: unknown) {
+      setErrorFichas(mensaje(e, "No se pudo leer el guion de llamada."));
+    } finally {
+      setLeyendoGuion(false);
+    }
+  }, [campaignId]);
+  const terminarFichas = useCallback(() => setGuionParaFichas(null), []);
 
   if (config.responsables.length === 0) {
     return (
@@ -196,6 +216,7 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
         onVariable={(v) => aplicar(cambiarVariable(vigente, v))}
       />
       {error ? <p className="rec-terr-error rec-tel-asg-bloque" role="alert">{error}</p> : null}
+      {errorFichas ? <p className="rec-terr-error rec-tel-asg-bloque" role="alert">{errorFichas}</p> : null}
       <div className="rec-tel-asg-par rec-tel-asg-bloque" data-entra="sube">
         <RepartoPorCuota
           disponible={reparto.disponible}
@@ -211,8 +232,25 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
           onSortear={() => pedir(otraSemilla(vigente))}
           onAsignar={() => { void gen.ejecutar(() => apiMaterialTelefonicaBaseBarrido(campaignId)); }}
           salida={<ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />}
+          onImprimirFichas={() => { void imprimirFichas(); }}
+          imprimiendo={leyendoGuion || guionParaFichas !== null}
         />
       </div>
+      {guionParaFichas ? (
+        <ImpresionDelGuion
+          campana={guionParaFichas.campana}
+          estudio={estudio}
+          borrador={guionParaFichas}
+          config={config}
+          variableDeCuota={vigente.variable_cuota}
+          operadores={reparto.por_operador.filter((p) => p.total > 0).map((p) => ({
+            nombre: p.operador,
+            casos: p.total,
+            cuotas: columnas.map((q) => ({ valor: q, casos: p.casos[q] ?? 0 })),
+          }))}
+          alTerminar={terminarFichas}
+        />
+      ) : null}
     </>
   );
 }

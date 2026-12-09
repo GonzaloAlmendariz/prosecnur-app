@@ -18,7 +18,7 @@ describe("Telefónica: Origen, Material, Entrega y Supervisión (ADR 0155 §1 y 
   it("el manifiesto declara las secciones y pestañas del prototipo, con sus rótulos", () => {
     expect(SECCIONES_TELEFONICAS.map((s) => ({ id: s.id, label: s.label, tabs: (s.tabs ?? []).map((t) => [t.id, t.label]) }))).toEqual([
       { id: "origen", label: "Origen", tabs: [["casos", "Casos"], ["estados", "Status del barrido"], ["operadores", "Operadores"]] },
-      { id: "material", label: "Material", tabs: [["plantilla", "Libro de barrido"]] },
+      { id: "material", label: "Material", tabs: [["plantilla", "Libro de barrido"], ["guion", "Guion de llamada"]] },
       { id: "entrega", label: "Entrega", tabs: [["asignacion", "Asignación a operadores"], ["traspaso", "Traspaso a Monitoreo"]] },
       { id: "supervision", label: "Supervisión", tabs: [["cortes", "Cortes de supervisión"], ["columnas", "Base del supervisor"]] },
     ]);

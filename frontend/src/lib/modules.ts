@@ -14,6 +14,7 @@ import {
   DatabaseZap,
   Eye,
   FileSpreadsheet,
+  ScrollText,
   FileText,
   FlaskConical,
   Link2,
@@ -699,6 +700,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             layoutPolicy: "viewport",
             tabs: [
               { id: "plantilla", label: "Libro de barrido", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=material&pestana=plantilla", layoutPolicy: "viewport" },
+              { id: "guion", label: "Guion de llamada", icon: ScrollText, to: "/material-campo?modo=telefonica&seccion=material&pestana=guion", layoutPolicy: "viewport" },
             ],
           },
           {
