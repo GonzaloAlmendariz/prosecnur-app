@@ -4,7 +4,8 @@
 
 import { useId, useMemo } from "react";
 import { PulsoSelect, type PulsoSelectOption } from "../../../components/PulsoSelect";
-import { TriangleAlert } from "../../../vendor/lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, TriangleAlert } from "../../../vendor/lucide-react";
 import { TypeIcon } from "../kit";
 import { TituloLegible, corto } from "../kit/CuerpoPanelMarca";
 import { DONDE_SE_USA, usosDeVariable } from "../logic/usos";
@@ -71,6 +72,14 @@ export function FichaOculto({ datos }: { datos: DatosFicha }) {
             </ul>
         ) : null}
       </BloqueFicha>
+      {def?.loEscribe ? (
+        <BloqueFicha titulo="Quién lo llena">
+          <p className="xfo-lo-escribe">
+            {def.loEscribe.texto}{" "}
+            <Link to={def.loEscribe.ruta} className="xfo-lo-escribe__enlace">Abrir {def.loEscribe.modulo} <ArrowUpRight size={12} aria-hidden="true" /></Link>
+          </p>
+        </BloqueFicha>
+      ) : null}
       <BloqueFicha titulo="Dónde se usa">
         {usos.length ? (
           <ul className="xfh-usos" aria-label="Dónde se usa" data-qa-geometry-group="xlsform/ficha-usos" data-qa-geometry-contract="intrinsic">

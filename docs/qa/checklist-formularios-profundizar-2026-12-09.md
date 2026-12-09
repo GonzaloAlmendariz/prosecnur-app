@@ -30,3 +30,5 @@ práctica, y la decisión de Gonzalo sobre cómo se guardan las fórmulas (2026-
 | 15 | Espacio de formularios: "Sin avisos (1 nota)" en ámbar y "recién" suelto al pie | FormCard.tsx, formCardMetrics.ts | hecho: solo notas va en gris; "Editado hace un momento" |
 | 16 | Selector de formularios: "1 de 6" sin decir qué cuenta | shell/FormSwitcher.tsx | hecho: "1 de 6 posibles", con el tope en el tooltip |
 | 17 | Carga de Procesamiento nombra el módulo "Editor" y "Editor XLSForm"; "Corregir en Editor" no lleva al formulario | features/carga/ProcessingIntakePanel.tsx | derivado al hilo de Procesamiento (archivo suyo) |
+| 18 | Campos ocultos: la ficha no decía quién escribe el valor ni llevaba al módulo que lo hace | ocultos/modeloOcultos.ts (`loEscribe`), FichaOculto.tsx | hecho: bloque "Quién lo llena" con enlace a Material de campo (token, público, unidad) |
+| 19 | Estructura: un campo oculto sin etiqueta se titulaba con su código (`t`) | outline/OutlineRow.tsx (`tituloDe`) | hecho: título con el nombre del rol y "Campo oculto" al lado del código |

@@ -38,6 +38,8 @@ export function tituloDe(node: BuilderNode): string {
   // Un dato automático sin etiqueta se nombra por su tipo ("Inicio", "Fin", "Dispositivo") y su código va al lado,
   // como en cualquier pregunta; antes el título era `start` y el tipo repetía "Inicio (automático)" (2026-12-09).
   if ((!etiqueta || etiqueta === node.name) && node.kind === "question" && esMetadato(node.typeInfo.base)) return nombreAutomatico(node.typeInfo.base);
+  // Igual con un campo oculto con rol: se lee "Código del enlace personal" y su código `t` va al lado.
+  if ((!etiqueta || etiqueta === node.name) && node.rolOculto) return definicionRol(node.rolOculto).nombre;
   return etiqueta || node.name || `fila_${node.rowIndex + 1}`;
 }
 
@@ -113,7 +115,7 @@ export const OutlineRow = memo(function OutlineRow({
                 subtítulo recorta. Se lee entero o no se ve, nunca un fragmento con «…». */}
             <span className="pulso-outline-subtitle pulso-outline-subtitle--codigo">
               <span className="pulso-outline-kind">
-                {node.rolOculto ? definicionRol(node.rolOculto).nombre : node.kind === "question" ? (esMetadato(node.typeInfo.base) ? "Automático" : typeLabel(baseVisible(node))) : previewKindLabel(node)}
+                {node.rolOculto ? (titulo === definicionRol(node.rolOculto).nombre ? "Campo oculto" : definicionRol(node.rolOculto).nombre) : node.kind === "question" ? (esMetadato(node.typeInfo.base) ? "Automático" : typeLabel(baseVisible(node))) : previewKindLabel(node)}
               </span>
               {node.name && node.name !== titulo ? (
                 <span className="pulso-outline-codewrap">

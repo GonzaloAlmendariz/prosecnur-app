@@ -2,6 +2,7 @@
 // adivina el rol, un token o un público que se crea dentro de una sección o repetido, un público sin los valores que
 // el formulario compara, una ficha que no avisa que el enlace no llega y una duración que no usa inicio y fin.
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { ProveedorReglas } from "../kit";
 import { alcanceDeLectura } from "../kit/alcanceLectura";
@@ -81,10 +82,12 @@ describe("ficha del oculto", () => {
     const idx = buildXlsformIndex(w);
     const node = idx.structure.outline.find((n) => n.name === name)!;
     return renderToStaticMarkup(
+      <MemoryRouter>
       <ProveedorReglas structure={idx.structure} scope={alcanceDeLectura(idx.structure, idx.catalogs)} survey={w.survey}>
         <FichaConstructor workbook={w} structure={idx.structure} selection={{ kind: "survey", rowIndex: node.rowIndex }} node={node}
           settingsRecord={null} choices={[]} catalogs={idx.catalogs} usosPorLista={new Map()} diagnostics={[]} acciones={acciones} />
-      </ProveedorReglas>,
+      </ProveedorReglas>
+      </MemoryRouter>,
     );
   };
   const conRol = (fila: number, rol: string) => {
@@ -105,6 +108,8 @@ describe("ficha del oculto", () => {
     const html = ficha(conRol(3, "token"), "t");
     expect(html).toContain("El enlace no llega a este campo");
     expect(html).toContain("Sacar de la sección");
+    expect(html).toContain("Abrir Material de campo");
+    expect(html).toContain('href="/material-campo"');
   });
 
   it("el público lista los valores que el formulario compara", () => {
