@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MuestraDeCampo, TablaDeConexiones } from "./FuenteDeConexion";
 import type { FuenteDelTablero } from "./conexionesTablero";
+import { MemoryRouter } from "react-router-dom";
 
 // M10, C1 en Insumos › Conexiones: las tarjetas de cifras de cada fuente y de
 // la muestra de campo son pares y el runner las marcaba `geometry-undeclared`
@@ -44,7 +45,7 @@ describe("Conexiones declara sus cifras", () => {
 
   it("la muestra de campo declara las suyas", () => {
     const html = renderToStaticMarkup(
-      <MuestraDeCampo cifras={FUENTE.cifras} muestraEnviada={null} onAbrirHojas={() => {}} onReenviar={() => {}} />,
+      <MemoryRouter><MuestraDeCampo cifras={FUENTE.cifras} muestraEnviada={null} onReenviar={() => {}} /></MemoryRouter>,
     );
     expect(gruposDe(html)).toEqual(["territorial-conexiones-cifras-muestra"]);
   });

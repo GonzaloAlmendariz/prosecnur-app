@@ -47,6 +47,9 @@ import {
   quitarOperador,
 } from "./modeloAsignacion";
 import { OperadoresPorCuota } from "./OperadoresPorCuota";
+import { useNombreOficial } from "../../home/useNombreOficial";
+import { ImpresionDelGuion } from "../impreso/ImpresionDelGuion";
+import { useFichasDeOperador } from "../impreso/useFichasDeOperador";
 import { RepartoPorCuota } from "./RepartoPorCuota";
 import "./asignacion.css";
 
@@ -146,6 +149,9 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
   const campaignId = config.campaign_id;
   const { datos, vigente, guardando, error, pedir } = useAsignacionTelefonica(campaignId, config.revision, onCambio);
   const gen = useGeneracion({ titulo: "Base de barrido", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "la" });
+  const estudio = useNombreOficial()?.trim() ?? "";
+  // Fichas de operador: se lee el guion guardado (o el de partida) y se imprime una hoja por operador con casos.
+  const fichas = useFichasDeOperador(campaignId);
 
   if (config.responsables.length === 0) {
     return (
@@ -196,6 +202,7 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
         onVariable={(v) => aplicar(cambiarVariable(vigente, v))}
       />
       {error ? <p className="rec-terr-error rec-tel-asg-bloque" role="alert">{error}</p> : null}
+      {fichas.error ? <p className="rec-terr-error rec-tel-asg-bloque" role="alert">{fichas.error}</p> : null}
       <div className="rec-tel-asg-par rec-tel-asg-bloque" data-entra="sube">
         <RepartoPorCuota
           disponible={reparto.disponible}
@@ -211,8 +218,25 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
           onSortear={() => pedir(otraSemilla(vigente))}
           onAsignar={() => { void gen.ejecutar(() => apiMaterialTelefonicaBaseBarrido(campaignId)); }}
           salida={<ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />}
+          onImprimirFichas={() => { void fichas.imprimir(); }}
+          imprimiendo={fichas.ocupado}
         />
       </div>
+      {fichas.guion ? (
+        <ImpresionDelGuion
+          campana={fichas.guion.campana}
+          estudio={estudio}
+          borrador={fichas.guion}
+          config={config}
+          variableDeCuota={vigente.variable_cuota}
+          operadores={reparto.por_operador.filter((p) => p.total > 0).map((p) => ({
+            nombre: p.operador,
+            casos: p.total,
+            cuotas: columnas.map((q) => ({ valor: q, casos: p.casos[q] ?? 0 })),
+          }))}
+          alTerminar={fichas.terminar}
+        />
+      ) : null}
     </>
   );
 }

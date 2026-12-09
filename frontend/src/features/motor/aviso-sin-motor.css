@@ -1,0 +1,41 @@
+/* Banda común "sin motor" (AvisoSinMotor.tsx): encima de la vista, sin taparla
+   ni desmontarla. Ocupa el ancho del marco del módulo y se pega arriba al hacer
+   scroll para que la causa siga a la vista. */
+
+.pulso-aviso-sin-motor {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  margin: 0 0 var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-warn-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
+.pulso-aviso-sin-motor-icono {
+  flex: 0 0 auto;
+  color: var(--pulso-warn-accent);
+}
+
+.pulso-aviso-sin-motor-texto {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-aviso-sin-motor-espera {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}

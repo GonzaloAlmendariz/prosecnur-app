@@ -9,6 +9,8 @@
 //   - Legado (productores aún sin migrar, ej. bootClient / MonitoreoPage):
 //     "[E_CODE] mensaje" — se normaliza al orden del contrato.
 
+import { textoSinMotor } from "../api/motorDisponible";
+
 export type SplitErrorDetail = {
   message: string;
   code: string | null;
@@ -54,7 +56,7 @@ export const CAUSA_ERROR_INTERNO = "Es un error inesperado de la app, no de tus 
 
 export function causaDelError(detail: string): string {
   const { message, code } = splitErrorDetail(detail);
-  if (/failed to fetch|networkerror|load failed|network request failed/i.test(message)) return CAUSA_SIN_MOTOR;
+  if (textoSinMotor(message)) return CAUSA_SIN_MOTOR;
   if (code === "E_INTERNAL") return CAUSA_ERROR_INTERNO;
   return message;
 }

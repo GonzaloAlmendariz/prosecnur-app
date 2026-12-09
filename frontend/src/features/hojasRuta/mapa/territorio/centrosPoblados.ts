@@ -4,6 +4,7 @@ import type { Caja } from "../lienzo/camara";
 import { proyectarLonLat } from "../lienzo/camara";
 import type { CajaOcupada } from "../lienzo/capas";
 import type { UtilLienzo } from "../lienzo/LienzoMapa";
+import { nombreDistrito } from "../nombres";
 
 /**
  * Capa "Centros poblados" de la vista de distrito: las localidades del Censo 2017 (urbanas y rurales) con su código,
@@ -66,8 +67,17 @@ export function ordenarCentros<T extends Pick<CentroPoblado, "area" | "codccpp">
 }
 
 const seTocan = (a: CajaOcupada, b: CajaOcupada) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-/** Con más puntos que esto en pantalla los nombres se tapan: solo se rotula el señalado. */
-const MAX_ROTULOS = 70;
+/** Tope de rótulos en pantalla: con más, el mapa se vuelve ilegible aunque no se pisen. */
+const MAX_ROTULOS = 60;
+
+/** El nombre del censo ("CAPILLA DE ÑAUPE") como se escribe ("Capilla de Ñaupe"), como los nombres de distrito. */
+export const nombreDelCentro = (c: Pick<CentroPoblado, "nombre" | "codccpp">): string =>
+  c.nombre
+    ? nombreDistrito(c.nombre)
+        // "Túpac Amaru II", no "Ii"; y la mayúscula tras un paréntesis: "Bello Horizonte (Las Palmas)".
+        .replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, (m) => m.toUpperCase())
+        .replace(/\((\p{L})/gu, (_, l: string) => `(${l.toLocaleUpperCase("es-PE")}`)
+    : c.codccpp;
 
 /**
  * Dibuja los centros poblados en pantalla, con tamaño fijo a cualquier zoom: el urbano como cuadrado y el rural como
@@ -105,14 +115,16 @@ export function dibujarCentrosPoblados(
   ctx.textAlign = "left"; // el lienzo puede venir con "center" de otra capa
   const pintadas: CajaOcupada[] = [];
   const orden = [...enPantalla].sort((a, b) => Number(b.c.idccpp === senalado) - Number(a.c.idccpp === senalado) || Number(b.c.area === "urbana") - Number(a.c.area === "urbana"));
-  const rotularTodos = enPantalla.length <= MAX_ROTULOS;
+  // Con muchos puntos se rotulan los que caben sin pisarse (urbanos primero), hasta el tope; nunca ninguno.
   for (const { c, x, y } of orden) {
     const activo = c.idccpp === senalado;
-    if (!activo && !rotularTodos) break;
-    const texto = c.nombre || c.codccpp;
+    if (!activo && pintadas.length >= MAX_ROTULOS) break;
+    const texto = nombreDelCentro(c);
     const w = ctx.measureText(texto).width + 4;
     // El señalado lleva un anillo de 12 px: su nombre va fuera del anillo.
-    const dx = activo ? 18 : 10;
+    // Si el nombre se sale por la derecha del mapa, va a la izquierda del punto.
+    const izquierda = x + (activo ? 18 : 10) + w > u.tamano.w - 8;
+    const dx = izquierda ? -((activo ? 18 : 10) + w - 4) : activo ? 18 : 10;
     const caja = { x: x + dx - 2, y: y - 8, w, h: 16 };
     if (y < reserva.arriba || y > Math.min(u.tamano.h - reserva.abajo, u.libreAbajo ?? Infinity)) continue;
     if (!activo && (pintadas.some((p) => seTocan(p, caja)) || ocupadas.some((p) => seTocan(p, caja)))) continue;

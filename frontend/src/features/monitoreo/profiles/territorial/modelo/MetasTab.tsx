@@ -17,6 +17,7 @@ import { MetasDeCuotasDeclaradas } from "./ModeloCuotasDeclaradas";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./modelo.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 
 /**
  * Modelo › Metas y muestra (territorial.md §3.5): qué hay que lograr. Meta por
@@ -74,7 +75,7 @@ function MetasTabImpl({
             titulo="Sin muestra de Hojas de ruta"
             descripcion="La meta y las UMP salen de la muestra que se arma en Hojas de ruta."
             accion={
-              <button type="button" className="mon-mod-boton" onClick={abrirHojasDeRuta}>Abrir Hojas de ruta</button>
+              <AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" />
             }
           />
         </div>

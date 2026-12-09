@@ -15,6 +15,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { AvisoDeMuestraEnviada, origenDeLaMuestra } from "./AvisoDeMuestraEnviada";
 import type { CifraDeFuente } from "./conexionesModel";
 import type { FuenteDelTablero, IconoDeFuente, TiraDeLecturas } from "./conexionesTablero";
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 
 const ICONO: Record<IconoDeFuente, typeof Database> = { kobo: Database, ocurrencias: ClipboardList, hoja: FileSpreadsheet };
 
@@ -166,12 +167,10 @@ export function TablaDeConexiones({
 export function MuestraDeCampo({
   cifras,
   muestraEnviada,
-  onAbrirHojas,
   onReenviar,
 }: {
   cifras: readonly CifraDeFuente[];
   muestraEnviada: MuestraEnviada | null;
-  onAbrirHojas: () => void;
   onReenviar: () => void;
 }) {
   return (
@@ -184,7 +183,7 @@ export function MuestraDeCampo({
     >
       <CifrasEnTarjeta cifras={cifrasQueCuentan(cifras)} grupo="territorial-conexiones-cifras-muestra" />
       <AvisoDeMuestraEnviada muestra={muestraEnviada} onAbrirHojas={onReenviar} />
-      <PulsoButton variant="secondary" size="sm" nav className="mon-con-abrir" onClick={onAbrirHojas}>Abrir Hojas de ruta</PulsoButton>
+      <AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" className="mon-con-abrir" />
     </Panel>
   );
 }

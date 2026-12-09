@@ -128,8 +128,8 @@
     .read_data_any_path(path, "sav"),
     # Un api_error del lector (p.ej. E_NO_HAVEN) se re-señala tal cual; sólo los
     # errores crudos de lectura se traducen a la superficie de la escotilla.
-    api_error = function(e) stop(e),
     error = function(e) {
+      if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
       .acsav_error(422, "E_ACREDITACION_SAV_FILE_UNREADABLE",
                    sprintf("No se pudo leer el .sav del público '%s' como tabla.", base_key))
     }

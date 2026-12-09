@@ -28,6 +28,7 @@ import {
 } from "./manzanasDeMetasModel";
 import "./modelo.css";
 import "./manzanasDeMetas.css";
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 
 const TODOS = "todos";
 
@@ -96,7 +97,7 @@ function ManzanasDeMetasImpl({ reports: recibido, state, phase }: Props) {
             icono={<MapIcon size={18} />}
             titulo="Sin manzanas en la ruta"
             descripcion="Las UMP salen de la muestra que se arma en Hojas de ruta."
-            accion={<button type="button" className="mon-mod-boton" onClick={() => navigate("/hojas-ruta?seccion=muestra")}>Abrir Hojas de ruta</button>}
+            accion={<AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" />}
           />
         </div>
       </section>

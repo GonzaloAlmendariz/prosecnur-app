@@ -609,9 +609,18 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
 
 # Sin texto propio (decisión 2026-10-21: «quítala»): el pie lleva solo lo que
 # exige la plataforma, la dirección y la baja, que el render pone siempre.
-.cmail_footer_default <- function() {
-  list(block_id = "pie", type = "footer_legal")
+.cmail_footer_default <- function(motivo = NULL) {
+  if (is.null(motivo)) return(list(block_id = "pie", type = "footer_legal"))
+  list(block_id = "pie", type = "footer_legal", text = motivo)
 }
+
+# Por qué la persona recibe el correo, en el pie, encima de la dirección y la
+# baja que pone la plataforma. Ayuda a que no se marque como correo no deseado.
+.CMAIL_MOTIVO_ENCUESTA <- paste(
+  "Recibe este correo porque forma parte de [población del estudio], el grupo invitado a responder esta encuesta.",
+  "Su dirección se usa solo para enviarle la invitación y los recordatorios."
+)
+.CMAIL_MOTIVO_CAPACITACION <- "Recibe este correo porque forma parte del equipo de campo de [nombre del estudio]."
 
 # Las tres plantillas de partida son genéricas: no nombran un estudio, un
 # cliente ni un público. Lo que cada estudio pone va entre corchetes
@@ -631,8 +640,8 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     title = "Recordatorio",
     revision = 1L,
     subject = "Recordatorio: [nombre del estudio]",
-    preheader = "Todavía puede responder la encuesta. Toma unos [15] minutos.",
-    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    preheader = "Todavía puede responder hasta el [fecha límite]. La encuesta toma unos [15] minutos.",
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT, text_align = "left"),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "dark"),
     images = list(
       `logo-cliente` = list(alt = "[Unidad solicitante]"),
@@ -659,7 +668,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
       list(block_id = "consultas", type = "paragraph",
            text = "Para cualquier consulta sobre el estudio, puede responder a este correo."),
       .cmail_signature_pulso(),
-      .cmail_footer_default()
+      .cmail_footer_default(.CMAIL_MOTIVO_ENCUESTA)
     )
   )
 }
@@ -676,7 +685,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     revision = 1L,
     subject = "Invitación a la capacitación del equipo de campo. [Nombre del estudio]",
     preheader = "Sesiones virtuales para preparar el trabajo de campo. Confirme su asistencia respondiendo este correo.",
-    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT, text_align = "left"),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "light"),
     images = list(
       `logo-cliente` = list(alt = "[Institución socia]"),
@@ -708,7 +717,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
       list(block_id = "confirmacion", type = "paragraph",
            text = "Le agradeceremos **confirmar su asistencia** respondiendo a este correo."),
       .cmail_signature_pulso(),
-      .cmail_footer_default()
+      .cmail_footer_default(.CMAIL_MOTIVO_CAPACITACION)
     )
   )
 }
@@ -716,8 +725,9 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
 # Invitación a responder una encuesta, la más común. Cabecera clara de logos
 # (sin banner: el preset no trae imagen), saludo, tres párrafos (quién y para
 # qué, cuánto toma, hasta cuándo), botón, "Importante" y firma. Trato de usted.
-# Sin `align`: los párrafos siguen al estilo (justificado en sobrio); sin
-# colores propios: el acento por defecto.
+# Texto a la izquierda (decisión de Gonzalo, 2026-12-09: la app de Gmail con
+# cuentas que no son de Gmail borra la regla que en el teléfono quita el
+# justificado y abre huecos); sin colores propios: el acento por defecto.
 .cmail_preset_invitacion_encuesta <- function() {
   list(
     schema = COLLECTION_MAIL_TEMPLATE_SCHEMA,
@@ -727,7 +737,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     revision = 1L,
     subject = "[Nombre del estudio]: le invitamos a responder la encuesta",
     preheader = "Su opinión es importante para [unidad solicitante]. La encuesta toma unos [15] minutos.",
-    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT, text_align = "left"),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "light"),
     images = list(
       `logo-cliente` = list(alt = "[Unidad solicitante]"),
@@ -755,7 +765,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
            name = "PULSO PUCP",
            lines = list("Instituto de Analítica Social e Inteligencia Estratégica"),
            url = "https://pulso.pucp.edu.pe/"),
-      .cmail_footer_default()
+      .cmail_footer_default(.CMAIL_MOTIVO_ENCUESTA)
     )
   )
 }
