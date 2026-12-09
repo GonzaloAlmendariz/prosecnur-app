@@ -268,6 +268,14 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
     return telefonica ? aTelefonica(telefonica, entrada) : aLaLista(entrada, "");
   }
 
+  // La supervisión vive dentro de una campaña (`campana=supervision.<lote>`): una dirección que llega solo con
+  // el modo (un enlace de la guía, el puente de navegación) abre la del estudio si hay una sola, igual que los
+  // demás tipos. Va antes de aulas: "columnas" y "entrega" se leerían como secciones de aulas.
+  if (limpio(entrada.modo) === "supervision") {
+    const supervision = laUnicaDe(registro, "supervision");
+    return supervision ? aSupervision(supervision, entrada) : aLaLista(entrada, "");
+  }
+
   if (limpio(entrada.modo) === "aulas" || nombraAlgoDeAulas(entrada)) {
     const aulas = laUnicaDe(registro, "aulas");
     return aulas ? aAulas(aulas, entrada) : aLaLista(entrada, "");
