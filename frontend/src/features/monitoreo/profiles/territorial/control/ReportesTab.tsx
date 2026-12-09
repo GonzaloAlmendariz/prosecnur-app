@@ -6,7 +6,7 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import { construirReportes, textoDeDiferencia, type BaldosaDeUmp } from "./reportesModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./ocurrencias.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
@@ -69,7 +69,7 @@ function ReportesTabImpl({
           ) : null}</>}
       >
         <div className="mon-rep-reticula" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-reportes-distritos" data-qa-geometry-contract="intrinsic">
-          {modelo.distritos.map((bloque) => (
+          <ReservaDeSiluetas distritos={modelo.distritos.map((b) => b.distrito)}>{modelo.distritos.map((bloque) => (
             <section key={bloque.distrito} className="mon-rep-distrito" aria-label={bloque.distrito}>
               <h4 className="mon-ocu-subtitulo mon-ter-con-silueta"><SiluetaDeDistrito distrito={bloque.distrito} lado={22} />{bloque.distrito}</h4>
               <ul className="mon-rep-baldosas">
@@ -88,7 +88,7 @@ function ReportesTabImpl({
                 ))}
               </ul>
             </section>
-          ))}
+          ))}</ReservaDeSiluetas>
         </div>
         <span className="mon-ocu-leyenda">
           <span className="is-sin-parte">Sin parte</span>

@@ -8,7 +8,7 @@ import { fmt } from "../rotulos";
 import { construirSenales, CORTES_POR_DEFECTO, type CortesDeDuracion, type FilaDeEncuestador, type FilaDeSenales, type Histograma } from "./senalesModel";
 import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./senales.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
@@ -192,6 +192,7 @@ function MatrizPorDistrito({ modelo }: { modelo: ReturnType<typeof construirSena
               {columnas.map(([clave, rotulo]) => <th key={clave} scope="col" className="is-num">{rotuloDeColumna(clave, rotulo, modelo.cortes)}</th>)}
             </tr>
           </thead>
+          <ReservaDeSiluetas distritos={porEncuestador ? [] : modelo.distritos.map((f) => f.distrito)}>
           <tbody>
             {porEncuestador
               ? modelo.encuestadores.map((fila) => (
@@ -207,6 +208,7 @@ function MatrizPorDistrito({ modelo }: { modelo: ReturnType<typeof construirSena
                 </tr>
               ))}
           </tbody>
+          </ReservaDeSiluetas>
           {porEncuestador ? null : (
             <tfoot>
               <tr>

@@ -41,7 +41,36 @@
   background: var(--pulso-surface-2);
 }
 
-.mon-cd-tabla thead th { white-space: normal; line-height: 1.2; }
+/* Encabezado en niveles, uno por dimensión (N27, N37): Hombre arriba, condición y ámbito debajo. Cada celda
+   tiene 74 px como mínimo y la tabla se desplaza dentro de su tarjeta antes que montar los rótulos. */
+.mon-cd-tabla { min-width: calc(var(--mon-cd-ancho-zona) + 84px + var(--mon-cd-columnas, 4) * 78px); --mon-cd-ancho-zona: 200px; }
+.mon-cd-tabla col.mon-cd-col-zona { width: var(--mon-cd-ancho-zona); }
+.mon-cd-tabla col.mon-cd-col-avance { width: 84px; }
+
+.mon-cd-tabla thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
+.mon-cd-tabla thead th.mon-cd-encabezado {
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  text-wrap: balance;
+}
+.mon-cd-tabla thead tr.mon-cd-encabezado-hoja th.mon-cd-encabezado,
+.mon-cd-tabla thead th.mon-cd-encabezado[rowspan] {
+  border-bottom-color: var(--pulso-border-strong);
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-regular);
+}
+.mon-cd-tabla thead th.mon-cd-encabezado > span { display: block; }
+/* La columna de la sede o zona queda fija al desplazar la matriz a lo ancho. */
+.mon-cd-tabla thead th.mon-pz-zona-col,
+.mon-cd-tabla tbody th,
+.mon-cd-tabla tfoot th { position: sticky; left: 0; z-index: 1; background: var(--pulso-surface); box-shadow: -4px 0 0 var(--pulso-surface); }
+.mon-cd-tabla .is-grupo { border-left: 1px solid var(--pulso-border); padding-left: 6px; }
+
+@media (max-width: 1360px) {
+  .mon-cd-tabla { --mon-cd-ancho-zona: 168px; }
+}
 
 /* ---------- Faltan por perfil ---------- */
 .mon-cd-grupos {
