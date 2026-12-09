@@ -164,6 +164,15 @@
 .xfp-ejemplos__titulo { grid-area: titulo; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-text); }
 .xfp-ejemplos__lee { grid-area: lee; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 .xfp-ejemplos__formula { grid-area: formula; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); overflow-wrap: anywhere; }
+.xfp-ejemplos li.con-accion { grid-template-columns: 160px minmax(0, 1fr) auto; grid-template-areas: "titulo lee usar" "titulo formula usar"; align-items: center; }
+.xfp-ejemplos__usar {
+  grid-area: usar; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; white-space: nowrap;
+  border: 1px solid var(--pulso-border-strong); border-radius: var(--pulso-radius); background: var(--pulso-surface);
+  color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); cursor: pointer;
+}
+.xfp-ejemplos__usar:hover { border-color: var(--pulso-primary); color: var(--pulso-primary); }
+.xfp-ejemplos__usar:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+.xfp-encabezado__nota { grid-column: 1 / -1; margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 
 /* El editor de la regla vive dentro de un contenedor: sus bloques internos no repiten caja. */
 .xfp-editor .xfk-card__body { display: flex; flex-direction: column; gap: 12px; }
@@ -232,7 +241,7 @@
 }
 .xfp-nuevo:hover { border-color: var(--pulso-primary); color: var(--pulso-primary); }
 .xfp-nuevo:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
-.xfp-reglas__vacio .xfp-nuevo { margin-top: 10px; border-color: var(--pulso-primary); background: var(--pulso-primary); color: var(--pulso-surface); }
+.xfp-reglas__vacio .xfp-nuevo { border-color: var(--pulso-primary); background: var(--pulso-primary); color: var(--pulso-surface); }
 .xfp-reglas__vacio .xfp-nuevo:hover { color: var(--pulso-surface); filter: brightness(1.05); }
 
 /* S12/S13 (2026-10-17): la regla se lee primero, con una sola insignia; el código va una vez, plegado. */

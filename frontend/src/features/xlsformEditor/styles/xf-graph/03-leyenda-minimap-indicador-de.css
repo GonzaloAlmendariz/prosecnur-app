@@ -275,3 +275,10 @@
 .pulso-graph-overlay .pulso-graph-legend.is-open .pulso-graph-legend-head {
   padding-right: 28px;
 }
+
+/* Vacío del mapa con el componente del kit (F17): centrado en el lienzo, sin tapar el clic de nada. */
+.pulso-graph-body .pulso-graph-vacio {
+  position: absolute; inset: 0; margin: auto; width: min(440px, calc(100% - 48px)); height: fit-content;
+  pointer-events: none; z-index: 2;
+}
+.pulso-graph-vacio .pulso-estado-vacio { background: var(--pulso-surface); pointer-events: auto; }

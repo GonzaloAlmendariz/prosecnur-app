@@ -7,6 +7,9 @@ import { columnaDeIdComillas } from "../parsing/comillas";
 // Panel derecho del Editor XLSForm (revamp E7, 2026-10-16): la fila elegida columna por columna (solo las que
 // tienen algo, con el nombre XLSForm y su ayuda) y la revisión del archivo, con los avisos de esa fila primero.
 
+/** La lista se corta aquí para no alargar el panel; lo que queda fuera se cuenta al pie. */
+const TOPE_LISTA = 40;
+
 export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: {
   hoja: XlsformEditorSheet;
   celda: CeldaElegida | null;
@@ -36,12 +39,12 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
           <p className="xfx-panel__nada">Elige una celda para ver su fila completa.</p>
         )}
       </PanelCard>
-      <PanelCard title="Revisión del archivo" meta={resumenRevision(errores, avisos, diagnosticos.length - errores - avisos)} flush fill>
+      <PanelCard title="Revisión del formulario" meta={resumenRevision(errores, avisos, diagnosticos.length - errores - avisos)} flush fill>
         {diagnosticos.length === 0 ? (
           <p className="xfx-panel__nada">Sin problemas detectados.</p>
         ) : (
           <ul className="xfx-diag" data-qa-geometry-group="xlsform/hojas-diagnostico" data-qa-geometry-contract="intrinsic">
-            {[...deLaFila, ...resto].slice(0, 40).map((d) => (
+            {[...deLaFila, ...resto].slice(0, TOPE_LISTA).map((d) => (
               <li key={d.id} className={`is-${d.level}${deLaFila.includes(d) ? " is-fila" : ""}`}>
                 <span className="xfx-diag__marca" aria-hidden="true" />
                 <span className="xfx-diag__txt">
@@ -56,6 +59,9 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
                 </span>
               </li>
             ))}
+            {diagnosticos.length > TOPE_LISTA ? (
+              <li className="xfx-diag__mas">Y {diagnosticos.length - TOPE_LISTA} más. Al corregir estos aparecen los siguientes.</li>
+            ) : null}
           </ul>
         )}
       </PanelCard>

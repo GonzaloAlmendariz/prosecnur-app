@@ -67,6 +67,7 @@ import { stripMarkdown } from "../helpers/markdown";
 import { CabeceraDePestana } from "./CabeceraDePestana";
 import { useResponderSeccion } from "./simulador/useResponderSeccion";
 import { opcionesQueAbren } from "./simulador/respuestaDeEjemplo";
+import { IrAlConstructor } from "./IrAlConstructor";
 
 export type FormSimulatorProps = {
   workbook: XlsformEditorWorkbook;
@@ -75,6 +76,8 @@ export type FormSimulatorProps = {
   onEditRow?: (rowIndex: number) => void;
   /** Pregunta que se abre a la vista (el `foco` de la dirección, como lo pide «Abrir en Probar» de Filtros). */
   pregunta?: string | null;
+  /** Sin preguntas, el vacío lleva al Constructor (F17 de la auditoría). */
+  onIrAlConstructor?: () => void;
 };
 
 // -----------------------------------------------------------------------------
@@ -146,6 +149,7 @@ export function FormSimulator({
   structure,
   onEditRow,
   pregunta = null,
+  onIrAlConstructor,
 }: FormSimulatorProps) {
   const [answers, setAnswers] = useState<Record<string, SimValue>>({});
   // El sorteo de `once(random())` vale lo que dura la prueba; «Reiniciar» pide otra semilla.
@@ -693,7 +697,8 @@ export function FormSimulator({
               tamano="normal"
               icono={<CirclePlay size={20} aria-hidden="true" />}
               titulo="El formulario todavía no tiene preguntas"
-              descripcion="Agrega la primera en el Constructor para probarlo aquí."
+              descripcion="Se agregan en el Constructor y se prueban aquí."
+              accion={onIrAlConstructor ? <IrAlConstructor onClick={onIrAlConstructor} /> : undefined}
             />
           </div>
         )}

@@ -33,6 +33,7 @@ import {
   CircleDot,
   Edit3,
   Folder,
+  GitBranch,
   Info,
   Maximize2,
   Pencil,
@@ -41,6 +42,8 @@ import {
   ZoomOut,
   X,
 } from "lucide-react";
+import { EstadoVacio } from "../../../components/EstadoVacio";
+import { IrAlConstructor } from "../shell/IrAlConstructor";
 import type { BuilderStructure, CatalogSummary } from "../types";
 import { buildLogicGraph } from "./buildGraph";
 import type { GraphNode } from "./buildGraph";
@@ -88,6 +91,8 @@ export type LogicCanvasProps = {
   acciones?: ReactNode;
   /** Fila a enfocar desde fuera (la lista de lógica de la pestaña): selecciona su nodo y lo encuadra. */
   seleccionFila?: number | null;
+  /** Sin nada que mapear, el vacío lleva al Constructor, donde se agrega lo primero (F17 de la auditoría). */
+  onIrAlConstructor?: () => void;
 };
 
 export function LogicCanvas({
@@ -103,6 +108,7 @@ export function LogicCanvas({
   embebido = false,
   seleccionFila = null,
   acciones,
+  onIrAlConstructor,
 }: LogicCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   // Mapa o Lista (`?forma=lista`): solo embebido en la pestaña Lógica. El overlay de Carga es siempre mapa.
@@ -1365,44 +1371,17 @@ export function LogicCanvas({
           </div>
         )}
 
+        {/* El vacío del kit, como en las demás pestañas (F17 y F19 de la auditoría, 2026-12-09). Antes era una tarjeta
+            propia con dibujo, título con punto final y un párrafo de cinco líneas. */}
         {layout && layout.nodes.length === 0 && (
-          <div className="pulso-graph-empty">
-            <div className="pulso-graph-empty-icon" aria-hidden="true">
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                <circle
-                  cx="14"
-                  cy="14"
-                  r="6"
-                  fill="rgba(36, 87, 214, 0.15)"
-                  stroke="var(--pulso-primary)"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="42"
-                  cy="42"
-                  r="6"
-                  fill="color-mix(in srgb, var(--pulso-module-editor) 15%, transparent)"
-                  stroke="var(--pulso-module-editor)"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M 18 18 L 28 28 L 28 36 L 38 38"
-                  fill="none"
-                  stroke="var(--pulso-text-soft)"
-                  strokeWidth="1.6"
-                  strokeDasharray="4 3"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <strong>Todavía no hay nada que mapear.</strong>
-            <p>
-              Agrega preguntas o secciones y, cuando alguna use otra para
-              mostrarse, validar, calcular o filtrar opciones, la conexión
-              aparecerá aquí sola. También puedes arrastrar el círculo a la
-              derecha de una pregunta hasta otra para crear una condición
-              nueva.
-            </p>
+          <div className="pulso-graph-vacio">
+            <EstadoVacio
+              tamano="normal"
+              icono={<GitBranch size={20} aria-hidden="true" />}
+              titulo="Todavía no hay nada que mapear"
+              descripcion="Las conexiones aparecen cuando una pregunta usa otra para mostrarse, validar, calcular o filtrar opciones."
+              accion={onIrAlConstructor ? <IrAlConstructor onClick={onIrAlConstructor} /> : undefined}
+            />
           </div>
         )}
 

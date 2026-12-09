@@ -107,7 +107,6 @@ export const OutlineRow = memo(function OutlineRow({
         >
           <span className="pulso-outline-typeicon xfe-sello">
             <TypeIcon baseType={baseVisible(node)} size={14} />
-            {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
           </span>
           <span className="pulso-outline-text">
             <strong className="pulso-outline-title">{tituloPartible(titulo)}</strong>
@@ -124,6 +123,7 @@ export const OutlineRow = memo(function OutlineRow({
               ) : null}
             </span>
           </span>
+          {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
         </div>
 
 

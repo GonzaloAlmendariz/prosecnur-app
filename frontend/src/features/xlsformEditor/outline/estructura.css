@@ -207,12 +207,10 @@
 .xfe-arbol.is-arrastrando .xfe-mas { display: none; }
 
 /* ── Aviso en la fila (C22) ─────────────────────────────────────────────── */
-.xfe-aviso {
-  position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 999px;
-  box-shadow: 0 0 0 1.5px var(--xls-sidebar, var(--pulso-surface));
-}
-.xfe-aviso.is-error { background: var(--pulso-danger-fg); }
-.xfe-aviso.is-warn { background: var(--pulso-warn-accent); }
+/* Ícono en su propia columna al final de la fila (F15 de la auditoría, 2026-12-09). */
+.xfe-aviso { display: grid; place-items: center; flex: none; width: 18px; height: 18px; }
+.xfe-aviso.is-error { color: var(--pulso-danger-fg); }
+.xfe-aviso.is-warn { color: var(--pulso-warn-fg); }
 
 /* ── Vacíos y pie ───────────────────────────────────────────────────────── */
 .xfe-sin-resultados { margin: 0; padding: 18px 12px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); text-align: center; }

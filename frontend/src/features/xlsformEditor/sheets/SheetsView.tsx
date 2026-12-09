@@ -24,7 +24,8 @@
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, Table2 } from "lucide-react";
+import { PulsoButton } from "../../../components/PulsoButton";
 import type { XlsformEditorWorkbook } from "../types";
 import "../styles/xf-sheets.css";
 import { GlidingTabList } from "../../../components/GlidingTabList";
@@ -58,7 +59,7 @@ export type SheetsViewProps = {
   scope?: LogicScope;
   /** Estructura del survey: da el nodo de la fila elegida (lectura de constraint). */
   structure?: BuilderStructure | null;
-  /** Revisión del archivo (los mismos avisos del encabezado del editor). */
+  /** Revisión del formulario (los mismos avisos del encabezado del editor). */
   diagnostics?: BuilderDiagnostic[];
   onUpdateCell: (
     sheetName: TabKey,
@@ -313,7 +314,15 @@ export function SheetsView({
             {sheet.columns.length === 0 ? (
               <EstadoVacio icono={<Plus size={14} />} titulo="Sin columnas" descripcion="Agrega una arriba." />
             ) : sheet.rows.length === 0 ? (
-              <EstadoVacio icono={<Plus size={14} />} titulo="Hoja vacía" descripcion="Agrega una fila arriba." />
+              <EstadoVacio
+                icono={<Table2 size={14} />}
+                titulo="Hoja vacía"
+                accion={(
+                  <PulsoButton variant="secondary" size="sm" onClick={handleAddRow}>
+                    <Plus size={13} aria-hidden="true" /> Agregar fila
+                  </PulsoButton>
+                )}
+              />
             ) : (
               <TablaHoja
                 hoja={sheet}

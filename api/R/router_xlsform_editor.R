@@ -453,6 +453,11 @@
   out
 }
 
+# Nombre de un bloque como lo dice el editor: "una sección" y "una repetición", no begin_group ni end_repeat.
+.xlsform_editor_bloque_nombre <- function(tipo) {
+  if (grepl("repeat", tipo, fixed = TRUE)) "una repetición" else "una sección"
+}
+
 .xlsform_editor_name_is_valid <- function(value) {
   v <- as.character(value)[1]
   if (is.na(v) || !nzchar(v)) return(FALSE)
@@ -516,7 +521,7 @@ xlsform_editor_validate <- function(survey, choices, settings) {
         id = paste0("name-empty-", i - 1L),
         level = "error",
         title = "Pregunta sin nombre interno",
-        detail = "Cada pregunta necesita un identificador. Asignalo desde el inspector.",
+        detail = "Cada pregunta necesita un nombre interno. Se asigna en su ficha.",
         row_index = i - 1L
       )
       next
@@ -542,8 +547,8 @@ xlsform_editor_validate <- function(survey, choices, settings) {
       diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
         id = paste0("name-duplicate-", nm),
         level = "error",
-        title = sprintf("Nombre duplicado: \"%s\"", nm),
-        detail = sprintf("El identificador \"%s\" se usa en %d filas. Cada pregunta debe tener un nombre único.", nm, length(idxs)),
+        title = sprintf("Nombre interno repetido: \"%s\"", nm),
+        detail = sprintf("\"%s\" se usa en %d filas. Cada pregunta necesita un nombre interno propio.", nm, length(idxs)),
         row_index = idxs[1] - 1L
       )
     }
@@ -572,16 +577,16 @@ xlsform_editor_validate <- function(survey, choices, settings) {
         diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
           id = paste0("select-no-list-", i - 1L),
           level = "error",
-          title = "Pregunta de selección sin catálogo",
-          detail = "Asigna un catálogo desde el inspector para que la pregunta tenga opciones.",
+          title = "La pregunta no tiene lista asignada",
+          detail = "Asigna una lista de opciones en su ficha para que la pregunta tenga opciones.",
           row_index = i - 1L
         )
       } else if (!(list_ref %in% list_names)) {
         diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
           id = paste0("select-missing-list-", i - 1L, "-", list_ref),
           level = "error",
-          title = sprintf("Catálogo \"%s\" no existe", list_ref),
-          detail = "La pregunta referencia un catálogo que no está definido en la hoja choices.",
+          title = sprintf("La lista \"%s\" no existe", list_ref),
+          detail = "La pregunta usa una lista que no está en Listas de opciones.",
           row_index = i - 1L,
           catalog_name = list_ref
         )
@@ -603,8 +608,8 @@ xlsform_editor_validate <- function(survey, choices, settings) {
         diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
           id = paste0("orphan-end-", i - 1L),
           level = "error",
-          title = sprintf("\"%s\" sin apertura previa", base),
-          detail = "Esta fila cierra un bloque pero no hay un begin_* correspondiente arriba.",
+          title = sprintf("Cierre de %s sin apertura", if (base == "end_repeat") "repetición" else "sección"),
+          detail = "Esta fila cierra una sección o una repetición, pero arriba no se abrió ninguna.",
           row_index = i - 1L
         )
       } else {
@@ -616,8 +621,8 @@ xlsform_editor_validate <- function(survey, choices, settings) {
           diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
             id = paste0("mismatch-end-", i - 1L),
             level = "error",
-            title = "Cierre cruzado de bloque",
-            detail = sprintf("Un \"%s\" abrió pero llegó \"%s\" antes de cerrarlo.", top_kind, base),
+            title = "Cierre cruzado de sección",
+            detail = sprintf("Se abrió %s y la fila que la cierra es de %s.", .xlsform_editor_bloque_nombre(top_kind), .xlsform_editor_bloque_nombre(base)),
             row_index = top_row
           )
         }
@@ -628,8 +633,8 @@ xlsform_editor_validate <- function(survey, choices, settings) {
     diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
       id = paste0("unclosed-", stack_row[k]),
       level = "error",
-      title = sprintf("\"%s\" sin cierre", stack_kind[k]),
-      detail = "Este bloque no tiene su end_* correspondiente. El XLSForm no se exportará bien.",
+      title = sprintf("%s sin cierre", if (stack_kind[k] == "begin_repeat") "Repetición" else "Sección"),
+      detail = "Falta la fila que la cierra; sin ella el formulario no se exporta bien.",
       row_index = stack_row[k]
     )
   }
@@ -643,14 +648,14 @@ xlsform_editor_validate <- function(survey, choices, settings) {
     diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
       id = "settings-form-id-empty",
       level = "error",
-      title = "Formulario sin ID",
-      detail = "Define un form_id en la pestaña de configuración. Es obligatorio para publicar."
+      title = "Falta el ID interno del formulario",
+      detail = "Se define en Ajustes del formulario. Es obligatorio para publicar."
     )
   } else if (!.xlsform_editor_form_id_is_valid(form_id_val)) {
     diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
       id = "settings-form-id-invalid",
       level = "error",
-      title = sprintf("form_id \"%s\" inválido", form_id_val),
+      title = sprintf("ID interno inválido: \"%s\"", form_id_val),
       detail = "Usa solo letras, números, guion y guion bajo. Debe empezar con letra o _."
     )
   }
@@ -680,10 +685,10 @@ xlsform_editor_validate <- function(survey, choices, settings) {
   valid_names <- valid_names[nzchar(valid_names)]
 
   fields <- list(
-    list(col = "relevant", context = "relevant", title = "Visibilidad"),
+    list(col = "relevant", context = "relevant", title = "Condición"),
     list(col = "constraint", context = "constraint", title = "Validación"),
-    list(col = "calculation", context = "calculate", title = "Fórmula"),
-    list(col = "choice_filter", context = "choice_filter", title = "Filtro de catálogo")
+    list(col = "calculation", context = "calculate", title = "Cálculo"),
+    list(col = "choice_filter", context = "choice_filter", title = "Filtro de opciones")
   )
 
   for (field in fields) {
@@ -716,7 +721,7 @@ xlsform_editor_validate <- function(survey, choices, settings) {
           level = "warn",
           title = sprintf("%s no se pudo interpretar", field$title),
           detail = sprintf(
-            "La expresión \"%s\" no encaja en la sintaxis ODK estándar. Pulso la conserva al exportar pero el editor visual no la podrá editar.",
+            "La expresión \"%s\" no se pudo leer. Se conserva al exportar, pero no se puede editar con el armador.",
             substr(raw, 1L, 80L)
           ),
           row_index = i - 1L
@@ -730,9 +735,9 @@ xlsform_editor_validate <- function(survey, choices, settings) {
         out[[length(out) + 1]] <- .xlsform_editor_diag(
           id = sprintf("ast-missing-ref-%s-%d-%s", field$col, i - 1L, ref),
           level = "warn",
-          title = sprintf("Referencia a variable inexistente: \"%s\"", ref),
+          title = sprintf("La lógica usa \"%s\", pero esa variable no existe", ref),
           detail = sprintf(
-            "El campo \"%s\" usa ${%s} pero esa pregunta no existe en el formulario.",
+            "%s usa ${%s}, pero esa pregunta no está en el formulario.",
             field$title, ref
           ),
           row_index = i - 1L

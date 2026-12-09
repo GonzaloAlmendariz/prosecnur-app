@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import type { XlsformFormPublication } from "../../../api/xlsformEditor";
 import type { BuilderDiagnostic } from "../types";
 import { deriveEditorHeaderStatus } from "./editorHeaderStatus";
@@ -140,5 +140,50 @@ describe("deriveEditorHeaderStatus con la lógica hecha fuera", () => {
     const status = deriveEditorHeaderStatus([warn], publication([]), declarada);
     expect(status.label).toBe("1 aviso");
     expect(status.logicaExterna).not.toBeNull();
+  });
+});
+
+describe("una sola revisión del formulario (F13 y F14 de la auditoría)", () => {
+  const bloqueo = (id: string, rowIndex: number) =>
+    ({ id, title: id, detail: "d", rowIndex }) as XlsformFormPublication["blockers"][number];
+  const locales = [
+    { id: "duplicate-name-sexo_m", level: "error", rowIndex: 4, title: "repetido", detail: "" },
+    { id: "catalog-empty-6", level: "error", rowIndex: 6, title: "lista vacía", detail: "" },
+    { id: "unmatched-end-9", level: "warn", rowIndex: 9, title: "cierre suelto", detail: "" },
+  ] as BuilderDiagnostic[];
+
+  test("las correcciones que repiten un diagnóstico local no se listan ni se cuentan dos veces", () => {
+    const status = deriveEditorHeaderStatus(locales, publication([
+      bloqueo("name-duplicate-sexo_m", 4),
+      bloqueo("select-missing-list-6-lista_que_no_existe", 6),
+      bloqueo("orphan-end-9", 9),
+    ]));
+    expect(status.publicationErrors).toEqual([]);
+    expect(status.revision).toHaveLength(3);
+    // El cierre suelto que el servidor bloquea sube a error: la cabecera y la lista dicen 3.
+    expect(status.label).toBe("3 errores");
+    expect(status.revision.filter((d) => d.level === "error")).toHaveLength(3);
+  });
+
+  test("una corrección sin par local se suma al mismo número de la cabecera y entra a la lista", () => {
+    const status = deriveEditorHeaderStatus(locales.slice(0, 2), publication([bloqueo("mismatch-end-11", 11)]));
+    expect(status.publicationErrors.map((b) => b.id)).toEqual(["mismatch-end-11"]);
+    expect(status.label).toBe("3 errores");
+    expect(status.revision.filter((d) => d.level === "error")).toHaveLength(3);
+  });
+});
+
+describe("formulario recién creado (F18 de la auditoría)", () => {
+  const sinId = { id: "settings-id", level: "error", title: "Falta el ID", detail: "" } as BuilderDiagnostic;
+  test("sin preguntas y con solo los ajustes pendientes, la cabecera queda neutra", () => {
+    const status = deriveEditorHeaderStatus([sinId], null, null, { vacio: true });
+    expect(status.tone).toBe("neutral");
+    expect(status.label).toBe("Formulario vacío");
+    expect(status.revision).toHaveLength(1);
+  });
+  test("con preguntas, o con otro error, vuelve el rojo", () => {
+    expect(deriveEditorHeaderStatus([sinId], null, null, { vacio: false }).label).toBe("1 error");
+    const otro = { id: "unclosed-3", level: "error", title: "Sección sin cierre", detail: "" } as BuilderDiagnostic;
+    expect(deriveEditorHeaderStatus([sinId, otro], null, null, { vacio: true }).label).toBe("2 errores");
   });
 });
