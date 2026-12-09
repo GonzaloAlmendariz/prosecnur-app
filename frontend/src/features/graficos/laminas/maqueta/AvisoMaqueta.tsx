@@ -35,8 +35,8 @@ export function AvisoMaqueta({ onPrevisualizar, prepOk = true, falta = null, dib
     return (
       <p className="pulso-f6-maqueta-aviso" role="status" data-qa="aviso-maqueta" data-qa-dibujando=""
         data-qa-geometry-group="graficos/f6-maqueta-aviso" data-qa-geometry-contract="intrinsic">
-        <span className="pulso-f6-maqueta-aviso-linea">Esta es la maqueta.</span>{" "}
-        <span className="pulso-f6-maqueta-aviso-linea">La lámina se está dibujando.</span>
+        {/* R14 (2026-12-09): una nota corta; el lienzo lleva aria-busy mientras tanto (MaquetaLamina). */}
+        <span className="pulso-f6-maqueta-aviso-linea">Dibujando la lámina</span>
       </p>
     );
   }
