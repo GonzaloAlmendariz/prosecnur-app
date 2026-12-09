@@ -65,8 +65,8 @@
   transform: scale(var(--mov-press, 0.97));
 }
 .pulso-xlsform-frame .pulso-xfs-tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .pulso-xlsform-frame .pulso-xfs-tab:hover:not(.is-active) {
@@ -80,7 +80,8 @@
   box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
 }
 .pulso-xlsform-frame .pulso-xfs-tab .pulso-xf-tech {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 .pulso-xlsform-frame .pulso-xfs-tab.is-active .pulso-xf-tech {
   color: rgba(255, 255, 255, 0.72);
@@ -97,7 +98,7 @@
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
   font-variant-numeric: tabular-nums;
 }
 .pulso-xlsform-frame .pulso-xfs-tab.is-active .pulso-xfs-tab-count {
@@ -146,8 +147,7 @@
   cursor: not-allowed;
 }
 .pulso-xlsform-frame .pulso-xfs-pill:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 @media (hover: hover) and (pointer: fine) {
   .pulso-xlsform-frame .pulso-xfs-pill:hover:not(:disabled) {
@@ -183,9 +183,9 @@
 }
 .pulso-xlsform-frame .pulso-xfs-newcol-input {
   min-height: 30px;
-  /* El placeholder «Columna nueva (ej. label::English)» mide 235 px en
-     monoespaciada: con 230 de caja y 26 de relleno se cortaba. */
-  width: 268px;
+  /* El placeholder es "Columna nueva" (el ejemplo va en la ayuda); a 268 px el botón de columnas de papel bajaba a
+     otra línea (auditoría estética F8). */
+  width: 180px;
   max-width: 100%;
   padding: 4px 13px;
   border: 1px solid var(--xls-border);
@@ -203,9 +203,8 @@
   color: var(--pulso-text-muted, #9aa4b2);
 }
 .pulso-xlsform-frame .pulso-xfs-newcol-input:focus {
-  outline: none;
   border-color: var(--pulso-primary);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 .pulso-xlsform-frame .pulso-xfs-meta {
@@ -226,7 +225,7 @@
   font: inherit;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-medium);
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
@@ -252,7 +251,7 @@
 .pulso-xlsform-frame .pulso-xfs-table-wrap {
   overflow: auto;
   border: 1px solid var(--xls-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: #ffffff;
   box-shadow: var(--pulso-shadow-low);
   /* DataSurface: la tabla es la única dueña de su scroll interno (x/y).
@@ -290,8 +289,8 @@
    en español vive en el title del th). */
 .pulso-xlsform-frame .pulso-xfs-colcode {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: 0.01em;
   color: var(--pulso-text-soft);
 }
@@ -402,8 +401,7 @@
   cursor: not-allowed;
 }
 .pulso-xlsform-frame .pulso-xfs-iconbtn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 @media (hover: hover) and (pointer: fine) {
   .pulso-xlsform-frame .pulso-xfs-iconbtn:hover:not(:disabled) {
@@ -444,7 +442,7 @@
   min-width: 110px;
   padding: 5px 8px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--pulso-text);
   font-family: ui-sans-serif, system-ui, sans-serif;
@@ -495,7 +493,7 @@
   min-width: 150px;
   padding: 2px 4px 2px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--pulso-surface);
 }
 .pulso-xlsform-frame .pulso-xfs-type-chip svg {

@@ -44,6 +44,8 @@ import { disposicionOpciones } from "./simulador/disposicionOpciones";
 import "../cuestionario/cuestionario.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { alClicDeFilaQueReenvia } from "../../../components/filaQueReenvia";
+import { CabeceraDePestana, chipConteo } from "./CabeceraDePestana";
+import { IrAlConstructor } from "./IrAlConstructor";
 
 export type VistaCuestionarioProps = {
   workbook: XlsformEditorWorkbook;
@@ -58,6 +60,8 @@ export type VistaCuestionarioProps = {
   onEditar: (name: string) => void;
   /** Escribe el título de una sección sin título legible (su etiqueta). */
   onTitular?: (fila: number, texto: string) => void;
+  /** Sin preguntas, el vacío lleva al Constructor (F17 de la auditoría). */
+  onIrAlConstructor?: () => void;
 };
 
 /** Lo que cada pregunta necesita para abrir, cerrar y editar su ficha. */
@@ -100,8 +104,14 @@ function Marca({ forma }: { forma: "una" | "varias" }) {
   return <span className={`pulso-xf-cue-marca is-${forma}`} aria-hidden="true" />;
 }
 
+/** Más opciones que esto se recortan en la vista; se muestran las primeras `MUESTRA_OPCIONES_VISTA`. */
+// F9: los 25 departamentos ocupaban media pantalla; pasadas 16 se ven las primeras 12 (tres filas de cuatro).
+const TOPE_OPCIONES_VISTA = 16;
+const MUESTRA_OPCIONES_VISTA = 12;
+
 function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {
   const { forma, opciones, rango } = pregunta;
+  const [verTodas, setVerTodas] = useState(false);
   // Escala Likert: en fila, como en Probar y en el PDF (2026-12-08).
   if (forma === "una" && opciones.length > 0 && disposicionOpciones(pregunta.nodo) === "escala") {
     return (
@@ -118,9 +128,17 @@ function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {
     );
   }
   if ((forma === "una" || forma === "varias" || forma === "orden") && opciones.length > 0) {
+    // Una lista larga (provincias, distritos) no llena la vista: se ven las primeras y un botón muestra el resto. Con filtro de
+    // opciones se dice de qué respuesta dependen, porque el encuestado nunca ve la lista entera.
+    const larga = opciones.length > TOPE_OPCIONES_VISTA;
+    const visibles = larga && !verTodas ? opciones.slice(0, MUESTRA_OPCIONES_VISTA) : opciones;
     return (
+      <>
+      {pregunta.filtradaPor ? (
+        <p className="pulso-xf-cue-filtro">Se muestran las que corresponden a la respuesta de <strong>{pregunta.filtradaPor}</strong>.</p>
+      ) : null}
       <ul className={`pulso-xf-cue-opciones${opciones.length > 6 ? " is-columnas" : ""}`}>
-        {opciones.map((o, oi) => (
+        {visibles.map((o, oi) => (
           <li key={`${o.codigo}-${oi}`}>
             {forma === "orden" ? <span className="pulso-xf-cue-marca is-orden" aria-hidden="true" /> : <Marca forma={forma} />}
             <Markdown texto={o.etiqueta} />
@@ -130,6 +148,12 @@ function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {
           </li>
         ))}
       </ul>
+      {larga ? (
+        <button type="button" className="pulso-xf-cue-mas" aria-expanded={verTodas} onClick={(e) => { e.stopPropagation(); setVerTodas((v) => !v); }}>
+          {verTodas ? `Ver solo las primeras ${MUESTRA_OPCIONES_VISTA}` : `Ver las ${opciones.length} opciones (${opciones.length - MUESTRA_OPCIONES_VISTA} más)`}
+        </button>
+      ) : null}
+      </>
     );
   }
   if (forma === "una" || forma === "varias") {
@@ -300,7 +324,7 @@ function Seccion({ seccion, marcarOpcionales: opcionales, fichas, registrar, onT
   );
 }
 
-export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevisarLogica, abierta, onAbrir, onEditar, onTitular }: VistaCuestionarioProps) {
+export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevisarLogica, abierta, onAbrir, onEditar, onTitular, onIrAlConstructor }: VistaCuestionarioProps) {
   const catalogos = useMemo(() => buildCatalogs(workbook.choices), [workbook]);
   const resumen = useMemo(() => resumirFormulario(structure, catalogos), [structure, catalogos]);
   const secciones = useMemo(
@@ -400,18 +424,15 @@ export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevi
       aria-label="Vista del cuestionario"
       data-audit-ready="xlsform-cuestionario"
     >
-      <header className="pulso-graph-header">
-        <div className="pulso-graph-header-left">
-          <div className="pulso-graph-header-title">
-            <strong>Vista del cuestionario</strong>
-            <span>
-              {plural(resumen.preguntas, "pregunta", "preguntas")}, {plural(resumen.secciones, "sección", "secciones")}
-              {resumen.preguntas ? `, ≈ ${minutos(resumen.segundos)} min` : ""}
-              {sinTitulo > 0 && onTitular ? `, ${plural(sinTitulo, "sección sin título", "secciones sin título")}` : ""}
-            </span>
-          </div>
-        </div>
-      </header>
+      <CabeceraDePestana
+        pestana="cuestionario"
+        chips={[
+          chipConteo("preguntas", resumen.preguntas, "pregunta", "preguntas", { rank: 1 }),
+          chipConteo("secciones", resumen.secciones, "sección", "secciones"),
+          ...(resumen.preguntas ? [{ id: "minutos", valor: `≈ ${minutos(resumen.segundos)}`, label: "min" }] : []),
+          ...(sinTitulo > 0 && onTitular ? [chipConteo("sin-titulo", sinTitulo, "sección sin título", "secciones sin título", { tono: "warn" as const })] : []),
+        ]}
+      />
 
       <div className="pulso-xf-cue" ref={documento} data-qa-scroll-owner="cuestionario">
         {secciones.length === 0 ? (
@@ -419,7 +440,8 @@ export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevi
             tamano="normal"
             icono={<FileText size={18} />}
             titulo="El cuestionario todavía no tiene preguntas"
-            descripcion="Agrega la primera en el Constructor."
+            descripcion="Se agregan en el Constructor."
+            accion={onIrAlConstructor ? <IrAlConstructor onClick={onIrAlConstructor} /> : undefined}
           />
         ) : (
           <div className="pulso-xf-cue-rejilla">
