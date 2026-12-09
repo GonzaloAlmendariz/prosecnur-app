@@ -68,6 +68,8 @@ export function construirConexiones(
   reports: MonitoreoTerritorialDashboard | null | undefined,
   activa: MonitoreoTerritorialPhase,
   cortes: { avance?: MonitoreoTerritorialDashboard | null; consultas?: MonitoreoTerritorialDashboard | null } = {},
+  /** Envío por cuotas (N30): sin UMP titulares ni reemplazos. */
+  porCuotas = false,
 ): ModeloConexiones {
   // El corte de la fuente trae la ficha (preguntas, opciones) pero no la
   // muestra ni los partes: la meta y la ruta salen del corte de avance y los
@@ -159,8 +161,10 @@ export function construirConexiones(
     muestra: [
       { id: "meta", rotulo: "Meta", valor: texto(n(conMeta?.advance?.meta)) },
       { id: "distritos", rotulo: "Distritos", valor: texto(n(ruta?.district_count)) },
-      { id: "ump-titulares", rotulo: "UMP titulares", valor: texto(n(ruta?.route_count)) },
-      { id: "reemplazos", rotulo: "Reemplazos", valor: texto(n(ruta?.replacement_count)) },
+      ...(porCuotas ? [] : [
+        { id: "ump-titulares", rotulo: "UMP titulares", valor: texto(n(ruta?.route_count)) },
+        { id: "reemplazos", rotulo: "Reemplazos", valor: texto(n(ruta?.replacement_count)) },
+      ]),
     ],
   };
 }

@@ -117,7 +117,7 @@ export default function MonitoreoShell() {
     };
   }, [state, puedeAbrir]);
 
-  const chooseMode = async (mode: MonitoreoModoDefinicion) => {
+  const chooseMode = async (mode: MonitoreoModoDefinicion, derivado = false) => {
     if (!state || busyFamily) return;
     setBusyFamily(mode.family);
     setError("");
@@ -132,7 +132,7 @@ export default function MonitoreoShell() {
           route_selected: true,
           locked_at: new Date().toISOString(),
         },
-      });
+      }, { derivado });
       setState(result.state);
     } catch (e: unknown) {
       setError((e as Error).message);
@@ -149,7 +149,8 @@ export default function MonitoreoShell() {
   useEffect(() => {
     if (!state || aterrizaje.tipo !== "alinear" || busyFamily || autoAlineado.current) return;
     autoAlineado.current = true;
-    void chooseMode(aterrizaje.modo);
+    // Alinear con la Ficha no es una edición: abrir el proyecto no lo deja sin guardar (T8).
+    void chooseMode(aterrizaje.modo, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, aterrizaje.tipo]);
 

@@ -73,6 +73,4 @@
 .mon-profile-page.is-aulas-flow .aulas-avdia-mes {
   fill: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }

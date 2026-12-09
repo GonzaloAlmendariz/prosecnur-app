@@ -135,7 +135,7 @@ describe("avanceCuota", () => {
     expect(vista.filas.find((f) => f.facultad === "Derecho")?.carril).toBe(100);
   });
 
-  test("sin aulas en el plan se lee como hueco del sorteo, no como retraso", () => {
+  test("sin aulas en el plan se lee como hueco de la selección, no como retraso", () => {
     const vista = avanceCuota(bloque({
       facultades: [facultad({
         facultad: "Teología", faculty_key: "teologia", cuota: 60,
@@ -145,12 +145,12 @@ describe("avanceCuota", () => {
     const hueco = vista.filas[0];
     // «faltan» diría que el equipo va lento; aquí no hay aulas de las que
     // recoger, y mandar gente a insistir no arregla un sorteo sin aulas.
-    expect(hueco.lectura).toBe("sin cursos-horario sorteados");
+    expect(hueco.lectura).toBe("sin cursos-horario seleccionados");
     expect(hueco.lectura).not.toContain("faltan");
     // La brecha estructural sigue contada —son 60 de la cuota que el plan no
     // puede dar— y la explicación larga dice de quién es el hueco.
     expect(hueco.cifra).toBe("60");
-    expect(hueco.titulo).toContain("sorteo");
+    expect(hueco.titulo).toContain("selección aleatoria");
     expect(hueco.titulo).toContain("no retraso");
   });
 
