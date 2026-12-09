@@ -547,6 +547,46 @@
   }
 }
 
+/* La cabecera mide su propio ancho, no el de la ventana: en la Vista previa de tableta y teléfono (768 y 390 px dentro
+   de la app) la ventana es de escritorio y las reglas por @media no se enteran. Hasta 900 px las acciones quedan en su
+   ícono, con el nombre para el lector de pantalla, y el título conserva el ancho. */
+@container tbenvcab (max-width: 900px) {
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
+    min-width: var(--pulso-control-height-accion);
+    padding: 0 var(--pulso-space-2);
+  }
+
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > .tb-lector-boton-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* En un teléfono el título va solo en su fila, a todo el ancho; los logos y las acciones arriba, en la misma línea. */
+@container tbenvcab (max-width: 560px) {
+  .tb-env-cab-sup {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .tb-env-acciones {
+    order: -1;
+    margin-left: auto;
+    padding-top: 0;
+  }
+
+  .tb-env-logos {
+    order: -2;
+  }
+
+  .tb-env-textos {
+    flex: 1 1 100%;
+  }
+}
+
 /* Cabecera compacta para ventanas bajas (1024x600 y 1366x768; prueba real, R18): todo en una fila. Logos chicos, el
    título en una línea recortado por palabras (`CabeceraDelTablero`), el subtítulo y los casos en una línea bajo él, y
    las acciones en sus íconos con su nombre accesible y su `title`. La entrada a los recorridos ya va al final de la fila
