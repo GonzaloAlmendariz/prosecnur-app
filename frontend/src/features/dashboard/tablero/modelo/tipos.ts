@@ -1197,6 +1197,8 @@ export type PaquetePublicado = {
   guardado_en: string | null;
   /** `sesion`: armado en esta sesión; `carpeta`: leído de Entregables/Dashboard al volver a abrir. */
   origen: "sesion" | "carpeta";
+  /** Título del tablero dentro del archivo; `null` si no se lee. */
+  titulo: string | null;
   /** Revisión del tablero con que se armó; `null` si no se lee. */
   revision: number | null;
   /** El tablero tiene una revisión posterior a la del archivo. */
