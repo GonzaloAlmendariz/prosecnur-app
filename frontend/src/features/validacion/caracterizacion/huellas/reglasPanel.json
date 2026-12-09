@@ -22,7 +22,7 @@
     "pedidos": "ffd2f6914b50381fda507b47b1b73ea6d4a7dfd914e1081a531d2692949b49a2"
   },
   "reglas-panel_guardar-y-auditar": {
-    "marcado": "10a9d09b4f69d5335bc9ee53c3cb586f501b629eaf7ce5fbc20cc06ac659bc03",
+    "marcado": "1336e5b4de35e7bf81882b8ae12e37760c700d5ef08437556192004430a82a36",
     "pedidos": "653c50c66ba75deae62c0e44184c614f9df0147ad9044e4229a6236b73b5cae1",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_001 [base=default]\n{\"id\":\"RC_001\",\"activa\":true,\"nombre\":\"Edad entre 16 y 25\",\"tipo\":\"rango_num\",\"variables\":[\"edad\"],\"params\":{\"min\":\"16\",\"max\":\"25\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"error\",\"hallazgo_kind\":\"inconsistencia_usuario\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}",

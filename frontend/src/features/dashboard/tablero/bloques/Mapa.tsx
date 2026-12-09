@@ -54,7 +54,7 @@ import { TablaEquivalente } from "./Tabla";
 import { useReordenFilas } from "./animacion/useReordenFilas";
 import { claseDe, colorDeTono, esBasePequena, ordenDeLaLista, PRIMERAS_DEL_MAPA, umbralDeBasePequena, type ClaseDelMapa } from "./mapaClases";
 import { areasDiminutas, anchoDelDibujo, piezasAlRecuadro, BLANCO_PX, dentroDeLaZona, enElRecuadro, FILA_COMPACTA_PX, FILA_MINIMA_PX, filasQueCaben, LISTA_COMPACTA_PX, LISTA_MINIMA_PX, listaAlLado, OTRAS_PX, razonDeLaVista, recuadroDeAmpliacion, SEPARACION_PX, TAPA_MAXIMA, type Caja, type Recuadro } from "./mapaEncuadre";
-import { clasesDelTerritorio, hayContexto, Leyenda, notaSinArea, rotuloDeLaMedida, sinEscalaDeColor, textoDelArea } from "./MapaLeyenda";
+import { clasesDelTerritorio, hayContexto, Leyenda, notaDeBasePequenaDelPie, notaSinArea, rotuloDeLaMedida, sinEscalaDeColor, textoDelArea } from "./MapaLeyenda";
 import { RecuadroDelMapa } from "./MapaRecuadro";
 import { MapaZonas } from "./MapaZonas";
 import { TEXTO_AREA_EXCLUIDA } from "./causas";
@@ -65,7 +65,6 @@ import {
   cuentasDelTerritorio,
   enCasos,
   nombreDelArea,
-  notaDeBasePequena,
   puestoDelArea,
   textoDeAreas,
   textoDeLaLista,
@@ -884,7 +883,8 @@ function MapaPorAreas({ bloque, carga, contexto, resaltado, alResaltar }: Bloque
           : `${pregunta}, sobre la base de cada ${nombre}`,
         suman,
         // En la cobertura todas las áreas comparten la base de la tabla: la nota de base pequeña del resultado basta.
-        notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), umbralDeBasePequena(t, contexto.minimo.insuficiente)),
+        // Con más de tres áreas el pie solo las contaría, y la leyenda ya las cuenta junto a su trama: no se repite.
+        notaDeBasePequenaDelPie(t, vigente, r?.base, contexto.minimo.insuficiente),
         notaSinArea(t, contexto.geo),
       ]
         .filter(Boolean)
@@ -896,7 +896,7 @@ function MapaPorAreas({ bloque, carga, contexto, resaltado, alResaltar }: Bloque
   // El título de partida nombra lo que el mapa muestra: los casos de cada área o su porcentaje de la muestra.
   const tituloDePartida = t && t.cifra?.tipo === "cobertura" ? (enCasos(vigente, t) ? "Casos" : "Distribución de la muestra") : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
       {segunCarga(
         carga,
         (res) => {

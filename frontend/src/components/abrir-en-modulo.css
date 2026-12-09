@@ -1,0 +1,8 @@
+/* AbrirEnModulo.tsx — salto a otro módulo: el ícono del destino en su tono. */
+
+.pulso-abrir-en-modulo:not(.pulso-button--primary) .pulso-abrir-en-modulo-icono {
+  color: var(--pulso-abrir-tono, currentColor);
+}
+.pulso-abrir-en-modulo.pulso-button--primary .pulso-abrir-en-modulo-icono {
+  color: currentColor;
+}

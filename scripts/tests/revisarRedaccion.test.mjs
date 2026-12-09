@@ -101,3 +101,9 @@ test('marca "Así se lee", los rótulos "Cómo se …" y el relleno "tal como ir
   assert.deepEqual(reglas('Logica.tsx', '<Tarjeta titulo="Instrucciones impresas" ayuda="13 instrucciones" />'), [])
   assert.deepEqual(reglas('Logica.tsx', '<Tarjeta titulo="Formato de la lógica" />'), [])
 })
+
+test('marca "sorteo" en texto visible, no en identificadores', () => {
+  assert.deepEqual(reglas('Ficha.ts', 'diseno: "Sin sorteo: las cuotas se fijan antes del campo."'), ['sorteo'])
+  assert.deepEqual(reglas('Aulas.tsx', '<span>186 cursos-horario sorteados</span>'), ['sorteo'])
+  assert.deepEqual(reglas('modelo.ts', 'const sorteo = calcularSorteo(marco, "semilla")'), [])
+})

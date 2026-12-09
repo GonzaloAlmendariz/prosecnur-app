@@ -8,7 +8,7 @@
   "description": "Estado del estudio de acreditación de Contabilidad en el momento de la entrega del 14-08-2026, con las cuatro bases (docentes, estudiantes, egresados, administrativos), su codificación aplicada, las equivalencias entre públicos y el plan de mazo con el que se generó el informe que el cliente aprobó. Es el fixture de referencia para el motor de PPT: las disposiciones, el recetario de geometría y la guía de canvas se construyen y se verifican contra él.",
   "anonimizado": true,
   "origen_basename": "v4_Conta 14-08 equivalencias.pulso",
-  "project_sha256": "8bdd409a1ea770d0525005727b819e9897e4ff4d2d28e0bbb25f2d88d9971471",
+  "project_sha256": "4cb67b1ad2a024ebb5ed9e022dacdb5cdcbe65598fe744c7317b490e7dae8977",
   "cobertura": {
     "diseno_estudio": false,
     "calc_muestra": false,
@@ -45,6 +45,6 @@
     "pii_encontrada_donde_no_se_esperaba": "Las plantillas de codificación conservaban los correos en sus columnas de respuesta abierta (`p2`, `p3`, `p4`): 633 reemplazos en seis tablas. El .pulso de origen ya tenía la data anonimizada, así que el hallazgo estaba solo en las plantillas.",
     "inconsistencia_de_origen": "En estudiantes la escala se etiqueta «Totalmente en Desacuerdo» (mayúscula intermedia) y en docentes y egresados «Totalmente en desacuerdo». Viene del estudio real y se conserva a propósito: es un caso legítimo para probar que el motor no asume etiquetas idénticas entre bases.",
     "hueco_del_gate_de_pii": "REPARADO en esta misma tanda. El gate saltaba entera toda columna que él clasificaba como PII (`pulso_anonimizar_proyecto.R`), y por eso un correo auténtico inyectado en `email_address` devolvía «sin PII detectable». Ahora esas columnas SÍ se escanean para el patrón de correo —el seudónimo se reconoce por su dominio `.example.test`— y se siguen saltando solo para DNI y celular, cuyo seudónimo preserva la forma (8 y 9 dígitos) y es indistinguible del dato real.",
-    "riesgo_de_dominio_real_en_seudonimos": "REPARADO. Los seudónimos ahora cierran bajo el TLD reservado: `alguien@pucp.edu.pe.example.test`. Conservan el dominio de origen como prefijo, así que las reglas que segmentan por dominio se siguen ejercitando, pero ya no pueden coincidir con una dirección real. PENDIENTE: `hsvg2026` y `acrconta` siguen con seudónimos de dominio real (136.284 y 519 correos) y hay que regenerarlos con PROSECNUR_ANON_SALT."
+    "riesgo_de_dominio_real_en_seudonimos": "REPARADO (9 dic 2026). Los seudónimos cierran bajo un dominio neutro del TLD reservado (`alguien@dominio-1a2b.example.test`): el mismo dominio de origen da la misma etiqueta, pero la etiqueta no dice cuál era. pulso_sanear_restos() sanea además las cuatro bases .sav de files/ (correos, nombres, códigos, celulares e IP que el gate no abría), los catálogos de valores de Monitoreo y los nombres de archivo con el nombre de la institución. El mismo saneamiento se aplicó a acrconta, hsvg2026, acnur_pdm y acnur_acg."
   }
 }

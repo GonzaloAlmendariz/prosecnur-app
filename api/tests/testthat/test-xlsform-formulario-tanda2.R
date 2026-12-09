@@ -129,14 +129,14 @@
        settings = data.frame(form_title = "acnur_pdm", stringsAsFactors = FALSE))
 }
 
-# Instrumento de acrconta (Acreditacion Contabilidad PUCP Estudiantes) desde su
-# proyecto de referencia.
+# Instrumento de estudiantes de acrconta desde su proyecto de referencia (el
+# archivo se llama instrumento_estudiantes.xlsx desde el saneamiento del 9 dic).
 .t2_acrconta <- function() {
   pulso <- system.file("reference_projects", "acrconta", "acrconta.pulso", package = "prosecnurapp")
   if (!nzchar(pulso)) pulso <- testthat::test_path("..", "..", "inst", "reference_projects", "acrconta", "acrconta.pulso")
   testthat::skip_if_not(file.exists(pulso), "proyecto de referencia acrconta ausente")
   dentro <- utils::unzip(pulso, list = TRUE)$Name
-  xlsx <- grep("Acreditacion_Contabilidad_PUCP_Estudiantes.*\\.xlsx$", dentro, value = TRUE)[1]
+  xlsx <- grep("instrumento_estudiantes\\.xlsx$", dentro, value = TRUE)[1]
   d <- tempfile("t2_acr_")
   utils::unzip(pulso, files = xlsx, exdir = d)
   p <- file.path(d, xlsx)
