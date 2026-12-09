@@ -410,7 +410,8 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-regla__mas { all: unset; display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); cursor: pointer; }
 .xfh-regla__mas:hover { color: var(--pulso-text); }
 .xfh-regla__mas:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; border-radius: 4px; }
-.xfh-regla.is-abierta .xfh-regla__mas { color: var(--xfh-c); font-weight: var(--pulso-weight-semibold); }
+/* Abierto se marca con peso, no con el tono de la regla: en Obligatoria el tono es rojo y "Condición y mensaje" parecía un error. */
+.xfh-regla.is-abierta .xfh-regla__mas { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
 
 /* El armador de condiciones dentro de la ficha (Obligatoria solo si…) mide ~500 px: pregunta en la primera línea y
    criterio + valor en la segunda, como en el Mapa de lógica. En una sola línea el criterio se partía sílaba a sílaba
