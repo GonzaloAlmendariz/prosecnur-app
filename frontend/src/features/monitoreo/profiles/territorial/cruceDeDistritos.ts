@@ -29,14 +29,14 @@ export function cruceDeDistritos(alineados: number, total: number, fmt: (n: numb
   if (total <= 0) {
     return {
       valor: "Sin distritos",
-      pista: "Todavía no hay distritos que cruzar entre Hojas de Ruta y Kobo",
+      pista: "Todavía no hay distritos que cruzar entre Hojas de ruta y la plataforma",
       tono: "warning",
     };
   }
   const cuadran = alineados >= total;
   return {
     valor: `${fmt(alineados)} de ${fmt(total)}`,
-    pista: cuadran ? "Hojas de Ruta y Kobo coinciden" : "Revisar cobertura territorial",
+    pista: cuadran ? "Hojas de ruta y la plataforma coinciden" : "Revisar cobertura territorial",
     tono: cuadran ? "ready" : "warning",
   };
 }

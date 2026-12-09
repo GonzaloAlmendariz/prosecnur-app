@@ -95,7 +95,7 @@ function EquipoTabImpl({
                 <th scope="col">Encuestador</th>
                 {conExcepcion ? <th scope="col" className="is-estado">Estado</th> : null}
                 <th scope="col" className="is-num">Recibidas</th>
-                <th scope="col" className="is-num" title="Efectivas de Kobo que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
+                <th scope="col" className="is-num" title="Efectivas de la plataforma que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
                 {porCuotas ? null : <th scope="col" className="is-num">UMP</th>}
                 <th scope="col" className="is-distritos">Distritos</th>
                 {conGpsObservado ? <th scope="col">GPS observado</th> : null}
@@ -104,8 +104,8 @@ function EquipoTabImpl({
                 <th scope="col" className="is-num" title="Cada respuesta una vez, por su motivo principal, como en la bandeja">Casos en observación</th>
                 {coordinacion ? (
                   <>
-                    <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</th>
-                    <th scope="col" className="is-num is-coordinacion" title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</th>
+                    <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas que declara coordinación en su registro; no se suman a la plataforma">Declaradas</th>
+                    <th scope="col" className="is-num is-coordinacion" title="UMP donde lo declarado no coincide con la plataforma validada">No cuadran</th>
                     <th scope="col" className="is-num is-coordinacion is-coordinacion-secundaria" title="Efectivas en sus UMP planificadas sobre los intentos que declara coordinación">Rendimiento</th>
                     <th scope="col" className="is-coordinacion is-coordinacion-secundaria" title="Supervisión: aprobadas / no aprobadas">Supervisión</th>
                   </>
@@ -279,8 +279,8 @@ function InspectorDeCodigo({
             <h4 id="mon-eq-coordinacion" className="mon-eq-subtitulo">Registro de coordinación</h4>
             {coordinacion ? (
               <dl className="mon-eq-cifras is-coordinacion">
-                <div><dt title="Efectivas que declara coordinación en su registro; no se suman a Kobo">Declaradas</dt><dd>{coordinacion.declaradas}</dd></div>
-                <div><dt title="UMP donde lo declarado no coincide con Kobo validado">No cuadran</dt><dd className={coordinacion.noCuadran ? "mon-eq-no-cuadra" : undefined}>{fmt(coordinacion.noCuadran)}</dd></div>
+                <div><dt title="Efectivas que declara coordinación en su registro; no se suman a la plataforma">Declaradas</dt><dd>{coordinacion.declaradas}</dd></div>
+                <div><dt title="UMP donde lo declarado no coincide con la plataforma validada">No cuadran</dt><dd className={coordinacion.noCuadran ? "mon-eq-no-cuadra" : undefined}>{fmt(coordinacion.noCuadran)}</dd></div>
                 <div><dt title={coordinacion.tituloRendimiento}>Rendimiento</dt><dd>{coordinacion.rendimiento}</dd></div>
                 <div><dt title="Supervisión: aprobadas / no aprobadas">Supervisión</dt><dd>{coordinacion.supervision}</dd></div>
               </dl>

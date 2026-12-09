@@ -158,3 +158,20 @@ export function fechaYHoraDeLima(raw: unknown): string {
 export function detalleDeCeldas(celdas: readonly { texto: string; falta: number }[]): string {
   return celdas.map((item) => `${item.texto} (${fmt(item.falta)})`).join(", ");
 }
+
+/**
+ * La falta de una UMP por variable de cuota: "Sexo: hombre (4), mujer (4). Edad: 18 a 24 años (1)". Sexo y edad
+ * reparten la misma cuota; juntas en una sola lista sumaban el doble de lo que falta y parecían celdas cruzadas.
+ */
+export function detalleDeVariables(
+  variables: readonly { nombre: string; celdas: readonly { clave: string; falta: number }[] }[],
+): string {
+  return variables
+    .map((variable) => {
+      const conFalta = variable.celdas.filter((celda) => celda.falta > 0);
+      if (!conFalta.length) return "";
+      return `${variable.nombre}: ${detalleDeCeldas(conFalta.map((celda) => ({ texto: celdaEnFrase(celda.clave), falta: celda.falta })))}`;
+    })
+    .filter(Boolean)
+    .join(". ");
+}

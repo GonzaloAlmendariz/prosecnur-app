@@ -57,7 +57,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* La base del histograma lleva el mismo tipo que la bajada de los bloques de

@@ -132,6 +132,8 @@ Recorrido completo de los cuatro modos con `ui-quick-check` a 1440x900 (y aulas 
 | 117 | N59: cuotas, Modelo > Metas, cifras de la derecha a 8 px del borde | `territorial/modelo/modelo.css` | Hecho | Última columna con el mismo margen de 16 px que la primera. |
 | 118 | N60: tarjetas de Faltante con radio 12 | `territorial/avance/faltante.css` | Hecho | `--pulso-radius-card` (14). |
 | 119 | Codemod de roles tipográficos del módulo (roles-por-modulo/monitoreo.txt) | 30 hojas de Monitoreo | Hecho | 121 reglas pasadas a su rol; 12 selectores sin encontrar porque la rama ya los había cambiado. Capturas de Insistencia, Equipo, Cuotas y Llave sin roturas; gate de Monitoreo verde. |
+| 120 | Evaluación funcional: territorial decía "Kobo" donde el dato puede venir de cualquier plataforma (Cruce con coordinación, Equipo, cruce de distritos, asignación planificada, Discrepancias) | `territorial/avance`, `territorial/control`, catálogo de navegación | Hecho | Pasa a "plataforma" (regla de Redacción). Conexiones sigue diciendo Kobo porque ahí es el conector. Tests de territorial y navegación verdes. |
+| 121 | Evaluación funcional: Faltante listaba sexo y edad en una sola lista ("hombre (4), mujer (4), 18 a 24 años (1)…"), que sumaba el doble de lo que falta | `rotulos.ts` (`detalleDeVariables`), `FaltantePorUmp.tsx` | Hecho | Ahora "Sexo: hombre (4), mujer (4). Edad: 18 a 24 años (1), …". Captura de Avance › Faltante en demo_lima revisada. Además, senales.css:60 y salidasDeMonitoreo.css:204 alineados con PR 44 para que el merge salga limpio. |
 
 ## Pendientes heredados (2026-10-28)
 
