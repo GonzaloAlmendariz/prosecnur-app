@@ -17186,8 +17186,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .home-cinema-poster-tagline {
   max-width: 100%;
   color: var(--pulso-text-soft);
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.32;
   text-align: center;
   text-wrap: balance;
@@ -17272,8 +17272,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 10px 22px color-mix(in srgb, var(--home-mod-accent, var(--pulso-primary)) 20%, transparent);
-  font-size: 13px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   cursor: pointer;
   transition:
     transform var(--motion-dur-press) var(--motion-ease-out),

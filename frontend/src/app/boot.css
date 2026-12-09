@@ -766,13 +766,14 @@ input {
 
 .boot-empty strong {
   color: var(--pulso-text);
-  font-size: 13.5px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .boot-empty span {
   max-width: 30ch;
-  font-size: 12.5px;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   line-height: 1.45;
 }
 
@@ -1003,8 +1004,8 @@ input {
 }
 
 .boot-action-card-hint {
-  font-size: 12.5px;
-  font-weight: var(--pulso-weight-regular);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   color: var(--pulso-text-soft);
   line-height: 1.4;
 }
