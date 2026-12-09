@@ -200,7 +200,7 @@ export function CurvaAcumulada({
   // proyección) se pisaban: la meta va al extremo derecho bajo su línea, la
   // cifra final bajo su punto y la proyección hacia donde haya lugar.
   const cercaDeLaMeta = meta > 0 && Math.abs(yAcum(final) - yAcum(meta)) < 22;
-  const metaAbajo = cercaDeLaMeta && yAcum(meta) + 18 < arriba + h;
+  const metaAbajoSiVaALaDerecha = cercaDeLaMeta && yAcum(meta) + 18 < arriba + h;
   const finalAbajo = cercaDeLaMeta && yAcum(final) > yAcum(meta) + 2;
   const textoProyeccion = tramo
     ? tramo.alcanzaLaMeta
@@ -212,7 +212,12 @@ export function CurvaAcumulada({
   const cabeALaIzquierda = xFinProyeccion - 8 - textoProyeccion.length * 7 >= izquierda;
   // El rótulo de la proyección va sobre la línea de meta, cerca de su fin: si
   // ese fin cae en la mitad izquierda, "Meta" se pasa al extremo derecho.
-  const metaALaDerecha = cercaDeLaMeta || (tramo != null && xFinProyeccion < izquierda + w / 2);
+  // Pero si la proyección termina en ese extremo, su línea y su hito cruzaban "Meta": entonces la meta va al inicio,
+  // donde la curva todavía está abajo (Gonzalo, 09-12).
+  const anchoDeMeta = `Meta ${fmt(meta)}`.length * 7;
+  const proyeccionEnElExtremo = tramo != null && xFinProyeccion > izquierda + w - anchoDeMeta - 16;
+  const metaALaDerecha = !proyeccionEnElExtremo && (cercaDeLaMeta || (tramo != null && xFinProyeccion < izquierda + w / 2));
+  const metaAbajo = metaALaDerecha && metaAbajoSiVaALaDerecha;
   return (
     <div ref={ref} className="acr-av-grafico" role="img" aria-label={`Efectivas acumuladas: ${fmt(final)}${meta > 0 ? ` de una meta de ${fmt(meta)}` : ""}${tramo?.alcanzaLaMeta ? `; al ritmo actual la meta llega en ${fmt(tramo.dias)} días` : ""}`}>
       {listo ? (
