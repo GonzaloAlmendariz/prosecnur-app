@@ -30,7 +30,7 @@ const rel = (f: string) => path.relative(aqui, f).split(path.sep).join("/");
 
 /** Foto del 4 nov 2026. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
-  "analitica-v2.css": 26,
+  "analitica-v2.css": 25,
   "cifrasPestana.css": 1,
   "panes/ComparativosPane.css": 9,
   "panes/PesoPorColumna.css": 2,

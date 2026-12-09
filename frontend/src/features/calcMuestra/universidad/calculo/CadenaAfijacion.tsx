@@ -18,7 +18,7 @@
  * descuadre del "Total" documentado en las cifras canónicas).
  */
 import type { CalcMuestraComponente } from "../../../../api/client";
-import { fmtInt, fmtPct, fmtSignedInt } from "../../sharedCore";
+import { fmtInt, fmtPct, fmtPp, fmtSignedInt } from "../../sharedCore";
 import { FlujoVertical, type FlujoEtapa } from "../ui";
 import { metaPorSexo } from "./metaPorSexoModel";
 
@@ -61,7 +61,7 @@ export function CadenaAfijacion({
       label: "② Redondeo de diseño",
       valor: fmtInt(nObjetivo),
       detalle: esCifraDiseno
-        ? `cifra fijada, error real ${fmtPct(precision)}`
+        ? `cifra fijada, error real ${fmtPp(precision)}`
         : "coincide con la fórmula",
       estado: "ready",
     },

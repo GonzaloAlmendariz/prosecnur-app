@@ -38,3 +38,16 @@ describe("botones del aterrizaje", () => {
     expect(html.match(/disabled=""/g)?.length).toBe(2);
   });
 });
+
+describe("aterrizaje de un estudio territorial por cuotas", () => {
+  it("lleva a Hojas de ruta con el botón principal y a la Ficha con el secundario", async () => {
+    const { MemoryRouter } = await import("react-router-dom");
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <AterrizajeDelPlanner decision={{ tipo: "cuotas-en-hojas" }} perdidas={[]} confirmando={false} onEmpezar={nada} onPedirCambio={nada} onCancelar={nada} onConfirmar={nada} />
+      </MemoryRouter>,
+    );
+    expect(html).toMatch(/pulso-button--primary[^>]*>Abrir Hojas de ruta/);
+    expect(html).toMatch(/pulso-button--secondary[^>]*>Ver la ficha del estudio/);
+  });
+});

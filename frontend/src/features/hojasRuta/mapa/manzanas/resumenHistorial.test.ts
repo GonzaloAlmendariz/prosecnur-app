@@ -8,6 +8,10 @@ describe("resumen del historial de ruteos", () => {
     expect(resumenHistorial(3, true)).toBe("3 selecciones, una en uso");
     expect(resumenHistorial(2, false)).toBe("2 selecciones, ninguna en uso");
   });
+
+  it("con una muestra vigente fuera del historial no dice que no hay selecciones", () => {
+    expect(resumenHistorial(0, false, true)).toBe("Sin selecciones anteriores");
+  });
 });
 
 describe("etiquetaRuteo", () => {

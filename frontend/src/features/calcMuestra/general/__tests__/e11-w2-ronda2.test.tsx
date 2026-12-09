@@ -91,20 +91,20 @@ describe('V17 · el chip "Sin marco" pasa 4.5:1 a 11 px', () => {
 });
 
 describe("V15 · el pie de la meta baja por piezas, no por palabras", () => {
-  it('MAS: "Respuesta" y "margen ±5.0 %", cada pieza corta; la frase entera queda para el lector', () => {
+  it('MAS: "Respuesta" y "margen ±5.0 pp", cada pieza corta; la frase entera queda para el lector', () => {
     const campo = campoMetaDelActor(docentes());
     expect(campo.tipo).toBe("respuesta");
     if (campo.tipo !== "respuesta") return;
-    expect(campo.piezas).toEqual(["Respuesta", "margen ±5.0 %"]);
-    expect(campo.detalle).toBe("Respuesta esperada, margen ±5.0 %");
+    expect(campo.piezas).toEqual(["Respuesta", "margen ±5.0 pp"]);
+    expect(campo.detalle).toBe("Respuesta esperada, margen ±5.0 pp");
     for (const pieza of campo.piezas) expect(pieza.length).toBeLessThanOrEqual(14);
   });
 
   it("con sobremuestra real siguen siendo dos piezas y el detalle la nombra", () => {
     const campo = campoMetaDelActor(docentes({ oversample_pct: 0.5 }));
     if (campo.tipo !== "respuesta") throw new Error("esperaba respuesta");
-    expect(campo.piezas).toEqual(["Respuesta", "±5.0 %, +50.0 %"]);
-    expect(campo.detalle).toBe("Respuesta esperada, margen ±5.0 %, sobremuestra 50.0 %");
+    expect(campo.piezas).toEqual(["Respuesta", "±5.0 pp, +50.0 %"]);
+    expect(campo.detalle).toBe("Respuesta esperada, margen ±5.0 pp, sobremuestra 50.0 %");
   });
 
   it("conglomerados, conveniencia y cuota también en piezas cortas", () => {
@@ -121,10 +121,10 @@ describe("V15 · el pie de la meta baja por piezas, no por palabras", () => {
 
   it("la tabla pinta piezas sin partir y deja la frase entera en título y texto accesible", () => {
     const html = actores([docentes({ oversample_pct: 0.5 })]);
-    expect(html).toContain('<small class="cmg-meta-pie" title="Respuesta esperada, margen ±5.0 %, sobremuestra 50.0 %">');
-    expect(html).toContain('<span class="cmg-sr-only">Respuesta esperada, margen ±5.0 %, sobremuestra 50.0 %</span>');
+    expect(html).toContain('<small class="cmg-meta-pie" title="Respuesta esperada, margen ±5.0 pp, sobremuestra 50.0 %">');
+    expect(html).toContain('<span class="cmg-sr-only">Respuesta esperada, margen ±5.0 pp, sobremuestra 50.0 %</span>');
     expect(html).toContain('<span class="cmg-meta-pieza" aria-hidden="true">Respuesta</span>');
-    expect(html).toContain('<span class="cmg-meta-pieza" aria-hidden="true">±5.0 %, +50.0 %</span>');
+    expect(html).toContain('<span class="cmg-meta-pieza" aria-hidden="true">±5.0 pp, +50.0 %</span>');
     expect(css).toMatch(/\.cmg-tabla-actores \.cmg-meta-pieza \{\s*white-space: nowrap;/);
     expect(css).not.toMatch(/\.cmg-tabla-actores td\.cmg-num \.cmv2-target-stack small \{\s*white-space: normal;/);
     // Meta ya no repite el resultado del cálculo: la meta y la población están en la misma fila.

@@ -67,6 +67,9 @@ export function MargenCurva({ margenPara, nUsado, objetivo, porRuta, onElegirN, 
       <input
         type="range"
         className="hr-margen-curva-deslizador"
+        // El riel cubre sólo el área del dibujo (de IZQ a W - 6): a todo el ancho, el pulgar quedaba
+        // 30 px a la izquierda del punto de la curva para el mismo N. Los 8 px son medio pulgar nativo.
+        style={{ marginLeft: `calc(${((IZQ / W) * 100).toFixed(3)}% - 8px)`, width: `calc(${(((W - IZQ - 6) / W) * 100).toFixed(3)}% + 16px)` }}
         min={alMultiplo(x0, porRuta)}
         max={alMultiplo(x1, porRuta)}
         step={porRuta}

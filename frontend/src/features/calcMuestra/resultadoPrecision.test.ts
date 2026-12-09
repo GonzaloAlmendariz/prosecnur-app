@@ -30,7 +30,7 @@ describe("presentResultadoPrecision", () => {
         coberturaObjetivo: 0.8,
       }),
     ).toEqual({
-      value: "5.0 %",
+      value: "5.0 pp",
       note: null,
     });
   });

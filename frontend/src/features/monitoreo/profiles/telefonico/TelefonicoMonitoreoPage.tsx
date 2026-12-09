@@ -17193,6 +17193,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           nRows={state?.n_rows ?? 0}
           hasSnapshot={Boolean(state?.has_snapshot)}
           syncing={loading || sourceSyncing}
+          leyendoCampo={sourceSyncing}
           viewMetrics={resumenModo ? insigniasDelModo(resumenModo) : undefined}
           barraDelModo={{
             indicadores: resumenModo ? indicadoresDelModo(resumenModo) : [],

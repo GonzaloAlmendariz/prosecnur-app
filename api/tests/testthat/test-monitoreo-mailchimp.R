@@ -386,3 +386,38 @@ test_that("la lectura en paralelo de Mailchimp sale con timeout y connecttimeout
   expect_length(aplicados, 2L)
   expect_true(all(vapply(aplicados, function(x) identical(x$timeout, 60L) && identical(x$connecttimeout, 15L), logical(1))))
 })
+
+test_that("con el registro de Material de campo, los grupos de un recordatorio son un envío y la prueba no cuenta", {
+  llamadas <- new.env(); llamadas$paths <- character(0)
+  local_mocked_bindings(.mc_http = .mcmt_http(llamadas), .mc_sleep = function(...) invisible(NULL))
+  snap <- .mcm_leer(.mcmt_key, "L1")
+  # La prueba de horarios partió el recordatorio: c2 es el grupo A y c3 el grupo B, que sale más tarde.
+  snap$envios$c3 <- utils::modifyList(snap$envios$c2, list(campaign_id = "c3", enviado_at = "2026-10-30T20:00:00+00:00"))
+  c3 <- snap$personas[snap$personas$campaign_id == "c2", , drop = FALSE]
+  c3$campaign_id <- "c3"
+  # Y una lista de prueba del equipo, a la misma audiencia.
+  p1 <- c3[1, , drop = FALSE]; p1$campaign_id <- "p1"
+  snap$personas <- rbind(snap$personas, c3, p1)
+  snap$envios$p1 <- utils::modifyList(snap$envios$c1, list(campaign_id = "p1", enviado_at = "2026-10-26T13:00:00+00:00"))
+
+  # Sin registro (envíos armados a mano), el grupo B pasaba por un recordatorio más y la prueba por la invitación.
+  sin <- monitoreo_mailchimp_modelo(snap, .mcmt_rollup())
+  expect_identical(vapply(sin$envios, function(e) e$orden, 1L), 1:4)
+
+  reg <- list(
+    c1 = list(campaign_id = "cm1", send_id = "invitacion", kind = "invitacion", label = "Invitación", posicion = 1L, uso = "envio", grupo = ""),
+    c2 = list(campaign_id = "cm1", send_id = "recordatorio-1", kind = "recordatorio", label = "Último aviso", posicion = 2L, uso = "grupo", grupo = "A"),
+    c3 = list(campaign_id = "cm1", send_id = "recordatorio-1", kind = "recordatorio", label = "Último aviso", posicion = 2L, uso = "grupo", grupo = "B"),
+    p1 = list(campaign_id = "cm1", send_id = "invitacion", kind = "invitacion", label = "Invitación", posicion = 1L, uso = "prueba", grupo = "")
+  )
+  m <- monitoreo_mailchimp_modelo(snap, .mcmt_rollup(), registro = reg)
+  ids <- vapply(m$envios, function(e) e$campaign_id, "")
+  expect_identical(ids, c("c1", "c2", "c3"))
+  expect_identical(vapply(m$envios, function(e) e$orden, 1L), c(1L, 2L, 2L))
+  expect_identical(vapply(m$envios, function(e) e$tipo, ""), c("invitacion", "recordatorio", "recordatorio"))
+  expect_identical(vapply(m$envios, function(e) e$rotulo, ""), c("Invitación", "Último aviso", "Último aviso"))
+  expect_identical(vapply(m$envios, function(e) e$grupo, ""), c("", "A", "B"))
+  expect_identical(m$envios[[2]]$send_id, "recordatorio-1")
+  # El público recibió dos envíos del plan, no tres.
+  expect_identical(m$publicos[[1]]$envios, 2L)
+})

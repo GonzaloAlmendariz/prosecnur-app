@@ -300,6 +300,45 @@ test_that("borrador del recordatorio: static_is del público y static_not de «R
   expect_identical(vapply(conds2, `[[`, 1L, "value"), c(41L, 7L))
 })
 
+test_that("cada borrador queda atado a su envío del plan; el registro dice rótulo, posición, grupo y prueba", {
+  sid <- .mca_session(); on.exit(session_delete(sid), add = TRUE)
+  invisible(utils::capture.output(.mca_add_reminder(sid)))
+  srv <- .mca_server()
+  local_mocked_bindings(.connections_token_require = .mca_tokens, .mc_http = srv$http, .mc_sleep = function(...) NULL)
+  collection_mail_mailchimp_campaign_draft(sid, send_id = "recordatorio-1", list_id = "lst1",
+                                           from_name = "PULSO", reply_to = "pulso@ejemplo.org", uso = "grupo", grupo = "B")
+  reg <- .mc_envios_registro(session_get(sid))
+  expect_named(reg, "c0ffee")
+  r <- reg[["c0ffee"]]
+  expect_identical(r$send_id, "recordatorio-1")
+  expect_identical(r$kind, "recordatorio")
+  expect_identical(r$label, "Recordatorio 1")
+  expect_identical(r$posicion, 2L)
+  expect_identical(r$uso, "grupo")
+  expect_identical(r$grupo, "B")
+  expect_identical(r$campana, "Recuperación de estudiantes")
+
+  # Lo que ya guardaban los proyectos anteriores (borradores de la ruta y plan de horarios) también cuenta.
+  s <- session_get(sid)
+  cid <- s$mail_seguimiento$envios_mc[["c0ffee"]]$campaign_id
+  cfg <- .mseg_get(sid)
+  cfg$envios_mc <- NULL
+  cfg$ruta <- stats::setNames(list(list(borradores = list(invitacion = list(mailchimp_campaign_id = "inv01")))), cid)
+  cfg$horario <- list(plan = list(list(ronda = 1L, campaign_id = cid, grupo = "A", mailchimp_id = "hA01")))
+  .mseg_put(sid, cfg)
+  reg <- .mc_envios_registro(session_get(sid))
+  expect_identical(reg[["inv01"]]$posicion, 1L)
+  expect_identical(reg[["inv01"]]$kind, "invitacion")
+  expect_identical(reg[["hA01"]]$send_id, "recordatorio-1")
+  expect_identical(reg[["hA01"]]$grupo, "A")
+
+  # La lista de prueba se registra como prueba; el registro viaja sin correos.
+  .mc_envios_registrar(sid, "prb01", list(campaign_id = cid), list(send_id = "invitacion", kind = "invitacion", label = "Invitación"),
+                       uso = "prueba")
+  expect_identical(.mc_envios_registro(session_get(sid))[["prb01"]]$uso, "prueba")
+  expect_false(any(grepl("@", unlist(session_get(sid)$mail_seguimiento$envios_mc), fixed = TRUE)))
+})
+
 test_that("borrador: revisión con errores, entrada inválida o público sin cargar bloquean antes de crear", {
   sid <- .mca_session(); on.exit(session_delete(sid), add = TRUE)
   srv <- .mca_server(segments = list())

@@ -389,7 +389,7 @@ collection_mail_prueba_horario_borrador <- function(sid, campaign_id, ronda, gru
   sufijo <- sprintf(", grupo %s%s", grupo, if (is.na(t)) "" else sprintf(" (%s)", .mph_hora_txt(t)))
   out <- collection_mail_mailchimp_campaign_draft(sid, campaign_id, recs[[ronda]]$send_id, cfg$list_id, from_name, reply_to,
                                                   exclude_tag = cfg$tag, group_tag = h$etiquetas[[grupo]],
-                                                  title_suffix = sufijo)
+                                                  title_suffix = sufijo, uso = "grupo", grupo = grupo)
   # Se guarda el id en el plan para leer después la hora real del envío.
   h <- .mph_cfg(.mseg_get(sid))
   hit <- FALSE

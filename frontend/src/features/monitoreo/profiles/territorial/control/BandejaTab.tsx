@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from "react";
 import { Ban, Inbox, X } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
@@ -37,6 +38,7 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
 import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 type Vista = "bandeja" | "umps" | "manzanas" | "no-cuentan" | "anulados";
+const VISTAS: readonly Vista[] = ["bandeja", "umps", "manzanas", "no-cuentan", "anulados"];
 
 /** El nombre entero de la columna, el mismo del inspector; el encabezado dice "Distancia". */
 const COLUMNA_DISTANCIA = "Distancia a la manzana de su UMP";
@@ -119,6 +121,15 @@ function BandejaTabImpl({
     );
   }
 
+  // N52: por cuotas no hay UMP; la cola de UMP iniciadas incompletas no se ofrece.
+  const opcionesDeVista: { clave: Vista; rotulo: string; n: number }[] = [
+    { clave: "bandeja", rotulo: "Casos en observación", n: modelo.casosEnObservacion },
+    ...(porCuotas ? [] : [{ clave: "umps" as const, rotulo: "UMP iniciadas incompletas", n: modelo.umpsIncompletas.length }]),
+    ...(modelo.consultasDeManzana.length ? [{ clave: "manzanas" as const, rotulo: "Manzana por decidir", n: modelo.consultasDeManzana.length }] : []),
+    ...(noCuentan.disponible ? [{ clave: "no-cuentan" as const, rotulo: "No cuentan", n: noCuentan.casos.length }] : []),
+    { clave: "anulados", rotulo: "Anulados", n: modelo.anulaciones.respuestas },
+  ];
+
   return (
     <section
       className={`mon-ban${elegido ? " con-inspector" : ""}`}
@@ -164,30 +175,21 @@ function BandejaTabImpl({
         <header className="mon-ban-cabecera">
           <RotuloDePestana />
           <h3 id="mon-ban-titulo" className="pulso-sr-only">Casos de la bandeja</h3>
-          <span className="mon-ban-segmentado" role="group" aria-label="Qué casos ver">
-            <button type="button" aria-pressed={vista === "bandeja"} className={vista === "bandeja" ? "is-active" : ""} onClick={() => setVista("bandeja")}>
-              Casos en observación <b>{fmt(modelo.casosEnObservacion)}</b>
-            </button>
-            {/* N52: por cuotas no hay UMP; la cola de UMP iniciadas incompletas no se ofrece. */}
-            {porCuotas ? null : (
-              <button type="button" aria-pressed={vista === "umps"} className={vista === "umps" ? "is-active" : ""} onClick={() => setVista("umps")}>
-                UMP iniciadas incompletas <b>{fmt(modelo.umpsIncompletas.length)}</b>
+          {/* Segmentado del kit: el propio partía en dos filas a 1024 y su pastilla no era la del resto de la app. */}
+          <GlidingTabList
+            activeKey={vista}
+            mode="tabs"
+            className="pulso-segmentado is-compacto mon-ban-segmentado"
+            role="radiogroup"
+            aria-label="Colas de la bandeja"
+            onRovingKeyChange={(key) => { if (VISTAS.includes(key as Vista)) setVista(key as Vista); }}
+          >
+            {opcionesDeVista.map((o) => (
+              <button key={o.clave} type="button" role="radio" data-gliding-key={o.clave} aria-checked={vista === o.clave} onClick={() => setVista(o.clave)}>
+                {o.rotulo} <b>{fmt(o.n)}</b>
               </button>
-            )}
-            {modelo.consultasDeManzana.length ? (
-              <button type="button" aria-pressed={vista === "manzanas"} className={vista === "manzanas" ? "is-active" : ""} onClick={() => setVista("manzanas")}>
-                Manzana por decidir <b>{fmt(modelo.consultasDeManzana.length)}</b>
-              </button>
-            ) : null}
-            {noCuentan.disponible ? (
-              <button type="button" aria-pressed={vista === "no-cuentan"} className={vista === "no-cuentan" ? "is-active" : ""} onClick={() => setVista("no-cuentan")}>
-                No cuentan <b>{fmt(noCuentan.casos.length)}</b>
-              </button>
-            ) : null}
-            <button type="button" aria-pressed={vista === "anulados"} className={vista === "anulados" ? "is-active" : ""} onClick={() => setVista("anulados")}>
-              Anulados <b>{fmt(modelo.anulaciones.respuestas)}</b>
-            </button>
-          </span>
+            ))}
+          </GlidingTabList>
           {/* La línea del conteo reserva su alto siempre (M7): al filtrar ya no empuja la tabla. */}
           <span className="mon-ban-base mon-ban-conteo" role="status">
             {vista === "bandeja" && (motivo || distrito)

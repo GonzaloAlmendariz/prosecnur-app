@@ -139,10 +139,21 @@
 #' `case_rollup` de Monitoreo. Puro.
 #' @keywords internal
 monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), umbrales = .MCM_UMBRALES,
-                                       control_tokens = character(0)) {
+                                       control_tokens = character(0), registro = list()) {
   universo <- .mcm_universo(case_rollup)
   control_llaves <- setdiff(.mcm_llave(control_tokens), "")
   envios <- snapshot$envios %||% list()
+  # Las campañas de la lista de prueba (collection_mail_mailchimp_envios.R) son
+  # del equipo, no del campo: no son un envío ni sus destinatarios cuentan.
+  registro <- if (is.list(registro)) registro else list()
+  de_prueba <- names(Filter(function(r) identical(r$uso, "prueba"), registro))
+  if (length(de_prueba)) {
+    envios <- envios[setdiff(names(envios), de_prueba)]
+    for (k in c("personas", "bajas", "quejas")) {
+      df <- snapshot[[k]]
+      if (is.data.frame(df) && "campaign_id" %in% names(df)) snapshot[[k]] <- df[!(df$campaign_id %in% de_prueba), , drop = FALSE]
+    }
+  }
   # Sólo las personas del universo con token: una fila sin `codigo:` deja la
   # llave vacía, y un destinatario sin token no puede heredar su actor.
   con_token <- universo[nzchar(universo$llave), , drop = FALSE]
@@ -196,9 +207,13 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
       cifras$quejas <- .mcm_int(e$quejas)
       cifras$clics <- .mcm_int(e$clics_unicos)
     }
+    plan <- registro[[id]]
     envios_out[[length(envios_out) + 1L]] <- c(
       list(campaign_id = id, titulo = .mcm_chr(e$titulo), asunto = .mcm_chr(e$asunto), enviado_at = .mcm_chr(e$enviado_at),
-           etiqueta = .mcm_chr(e$etiqueta), tipo = .mcm_chr(e$tipo, "invitacion"), orden = 0L, actor = actor),
+           etiqueta = .mcm_chr(e$etiqueta), tipo = .mcm_chr(e$tipo, "invitacion"), orden = 0L, actor = actor,
+           # Envío del plan de Material de campo al que pertenece (vacío si se armó a mano en Mailchimp).
+           campana = .mcm_chr(plan$campaign_id), send_id = .mcm_chr(plan$send_id), rotulo = .mcm_chr(plan$label),
+           grupo = .mcm_chr(plan$grupo)),
       utils::modifyList(cifras, list(tasa_apertura = .mcm_tasa(.mcm_int(e$aperturas_sin_proxy), cifras$entregados))),
       list(aperturas_sin_proxy = .mcm_int(e$aperturas_sin_proxy), por_actor = por_actor)
     )
@@ -206,14 +221,30 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
   # Orden por público: invitación, recordatorio 1, 2… El tipo sale del orden y
   # no del segmento: un recordatorio armado a mano en Mailchimp puede no excluir
   # «Respondió» (así pasó en el piloto del 21/10).
+  # Con el registro de Material de campo manda el plan: los dos grupos de la
+  # prueba de horarios y un segundo borrador del mismo envío ocupan el mismo
+  # lugar, y el tipo y el rótulo son los del envío. Sin registro (campaña
+  # armada a mano), cuenta el orden por fecha.
   vistos <- list()
+  llaves <- list()
   for (i in seq_along(envios_out)) {
+    e <- envios_out[[i]]
+    plan <- registro[[e$campaign_id]]
     # Prefijo en la llave: un envío sin destinatarios leídos tiene actor vacío y
     # `vistos[[""]]` no se puede leer.
-    a <- paste0("actor:", envios_out[[i]]$actor)
-    vistos[[a]] <- (vistos[[a]] %||% 0L) + 1L
-    envios_out[[i]]$orden <- vistos[[a]]
-    envios_out[[i]]$tipo <- if (vistos[[a]] == 1L) "invitacion" else "recordatorio"
+    a <- paste0("actor:", e$actor)
+    llave <- if (nzchar(e$send_id)) paste(e$campana, e$send_id) else e$campaign_id
+    previa <- llaves[[a]][[llave]]
+    if (is.null(previa)) {
+      vistos[[a]] <- (vistos[[a]] %||% 0L) + 1L
+      previa <- vistos[[a]]
+      if (is.null(llaves[[a]])) llaves[[a]] <- list()
+      llaves[[a]][[llave]] <- previa
+    }
+    pos <- suppressWarnings(as.integer(plan$posicion %||% NA_integer_))
+    envios_out[[i]]$orden <- if (!is.na(pos) && pos >= 1L) pos else previa
+    envios_out[[i]]$tipo <- if (!is.null(plan) && nzchar(.mcm_chr(plan$kind))) .mcm_chr(plan$kind)
+                            else if (envios_out[[i]]$orden == 1L) "invitacion" else "recordatorio"
   }
 
   # Correos inválidos: rebote duro en algún envío o `cleaned` en la audiencia.
@@ -257,7 +288,9 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
       actor = a, universo = nrow(u), invitados = length(unique(pa$llave[nzchar(pa$llave)])),
       invalidos = n_invalidos, alcanzable = alcanzable, efectivas = efectivas,
       tasa_universo = .mcm_tasa(efectivas, nrow(u)), tasa_alcanzable = .mcm_tasa(efectivas, alcanzable),
-      bajas = sum(bajas$actor == a), quejas = sum(quejas$actor == a), envios = length(suyos),
+      bajas = sum(bajas$actor == a), quejas = sum(quejas$actor == a),
+      # Los dos grupos de un recordatorio son un solo envío del plan.
+      envios = length(unique(vapply(suyos, function(e) as.integer(e$orden), integer(1)))),
       ultimo = ultimo, ritmo = ritmo$ritmo, ritmo_motivo = ritmo$motivo,
       control = .mcm_control(u, control_llaves)
     )

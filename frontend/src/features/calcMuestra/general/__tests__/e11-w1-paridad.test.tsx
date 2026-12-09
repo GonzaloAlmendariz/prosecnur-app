@@ -150,7 +150,7 @@ describe('V1 · banda "Diseño vigente"', () => {
     expect(base.map((c) => c.clave)).toEqual(["N", "estratos", "n", "campo", "margen", "tecnica"]);
     expect(base.find((c) => c.clave === "N")?.value).toBe("3,721");
     expect(base.find((c) => c.clave === "estratos")?.value).toBe("3");
-    expect(base.find((c) => c.clave === "margen")).toMatchObject({ value: "±4.7 %", tono: "ok" });
+    expect(base.find((c) => c.clave === "margen")).toMatchObject({ value: "±4.7 pp", tono: "ok" });
     const sel = cifrasDisenoGeneral({ comp: CALCULADO, marco: MARCO, corrida: corrida(), seccion: "seleccion" });
     expect(sel.find((c) => c.clave === "semilla")?.value).toBe("20260924");
     expect(sel.find((c) => c.clave === "sorteo")?.value).toBe("533 + 15");

@@ -345,7 +345,7 @@ export function pendientesParaPublicar(e: EntradaPendientes): Pendiente[] {
           estado: errores > 0 ? "error" : "aviso",
           titulo: [errores ? plural(errores, "error", "errores") : "", avisos ? plural(avisos, "aviso", "avisos") : ""]
             .filter(Boolean).join(" y "),
-          detalle: errores > 0 ? "Un error impide publicar la revisión." : "No impiden publicar, pero conviene mirarlos.",
+          detalle: errores > 0 ? (errores === 1 ? "El error impide publicar la revisión." : "Los errores impiden publicar la revisión.") : avisos === 1 ? "No impide publicar, pero conviene mirarlo." : "No impiden publicar, pero conviene mirarlos.",
           ...irAlPrimero,
         }
       : correcciones > 0
@@ -409,7 +409,9 @@ export function porUrgencia(items: readonly Pendiente[]): Pendiente[] {
 /** Cuántas filas de "Qué falta" piden algo: las que no están listas y llevan adónde resolverlo. Es el número del
  *  contador, contado sobre las mismas filas que se pintan. */
 export function tareasPendientes(items: readonly Pendiente[]): number {
-  return items.filter((i) => i.estado !== "listo" && i.accion).length;
+  // Un error o un aviso cuenta aunque no tenga a dónde ir (el formulario vacío): si no, la chapa decía "1 tarea"
+  // junto a una fila roja que no sumaba.
+  return items.filter((i) => i.estado === "error" || i.estado === "aviso" || (i.estado !== "listo" && i.accion)).length;
 }
 
 /** Adónde lleva "Ir al primero": el primer error en el orden del formulario (o el primer aviso si no hay errores).

@@ -243,7 +243,7 @@ export function MuestraEstructura({ config, resultado: r, bloqueado, estratoServ
             <small>
               {/* Sin N el distrito lo dice: "0 rutas, mín. 96, —" se leía como un resultado. */}
               {f.nUsado === 0 ? <span data-aviso>Sin N asignado</span> : <>{f.nUsado % ruta ? `${fmt(f.nUsado)} entr.` : `${fmt(f.nUsado / ruta)} rutas`}, <span data-aviso={(f.margen ?? 0) > f.margenObjetivo + 1e-9 || undefined}>{pct(f.margen)}</span></>}, mín. {fmt(f.nMinimo)}
-              {porDistrito && f.nUsado % ruta ? <span data-error>, no es múltiplo de {ruta}</span> : null}
+              {porDistrito && f.nUsado % ruta ? <span data-error>, <span className="hr-sin-corte">no es múltiplo de {ruta}</span></span> : null}
             </small>
           </li>
           )),

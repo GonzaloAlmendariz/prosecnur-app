@@ -58,20 +58,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 1px;
+  gap: 3px;
   padding: 0 var(--pulso-space-1);
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   cursor: text;
 }
+/* Al ancho del número: con 3.6ch fijos y alineado a la derecha, "5.2" quedaba lejos del ± ("±  5.2%")
+   y "10.4" pegado. El % va separado por un espacio, como en el resto de la app ("5.2 %"). */
 .cmg-campo-margen > input {
   inline-size: 3.6ch;
+  field-sizing: content;
+  min-inline-size: 2ch;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: right;
+  text-align: center;
 }
 .cmg-campo-margen > input:focus {
   outline: none;
