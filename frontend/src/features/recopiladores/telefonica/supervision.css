@@ -284,3 +284,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   align-items: start;
 }
+
+/* Cambiar las fechas o quitar un corte que todavía no se usa. */
+.rec-sup-editar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin-bottom: var(--pulso-space-2);
+}

@@ -29,7 +29,7 @@ import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoTable, PULSO_TABLE_ALTO_FILA, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
-import { Activity, ExternalLink, FileSpreadsheet, ShieldCheck, UploadCloud } from "../../../vendor/lucide-react";
+import { Activity, CalendarDays, ExternalLink, FileSpreadsheet, ShieldCheck, Trash2, UploadCloud } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import {
   rotuloDelEstado,
@@ -63,14 +63,19 @@ function mensaje(e: unknown, porDefecto: string): string {
   return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
 }
 
+/** Cambiar las fechas o quitar el corte: solo mientras Monitoreo no eligió sus casos ni se generó su base. */
+export type EdicionDelCorte = { ocupado: boolean; onCambiarFechas: () => void; onQuitar: () => void };
+
 type Props = {
   campaignId: string;
   corte: CorteConNombre;
   estado: EstadoDeCorte;
   libro: DondeVaLaBase;
+  edicion?: EdicionDelCorte | null;
 };
 
-export function DetalleDelCorte({ campaignId, corte, estado, libro }: Props) {
+export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = null }: Props) {
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false);
   const navigate = useNavigate();
   const hrefMonitoreo = useHref(A_MONITOREO_SUPERVISION);
   const [casos, setCasos] = useState<CasosDelCorte | null>(null);
@@ -173,6 +178,28 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro }: Props) {
         </dl>
 
         <div className="rec-sup-casos" data-qa-geometry-member>
+          {edicion ? (
+            <div className="rec-sup-editar" role="group" aria-label={`Fechas del ${corte.nombre}`}>
+              {confirmarQuitar ? (
+                <>
+                  <span className="rec-terr-nota">Se quita el {corte.nombre} y sus fechas quedan libres.</span>
+                  <PulsoButton variant="danger" confirm size="sm" disabled={edicion.ocupado} onClick={() => { setConfirmarQuitar(false); edicion.onQuitar(); }}>
+                    <Trash2 size={14} aria-hidden /> Quitar
+                  </PulsoButton>
+                  <PulsoButton variant="secondary" size="sm" onClick={() => setConfirmarQuitar(false)}>Cancelar</PulsoButton>
+                </>
+              ) : (
+                <>
+                  <PulsoButton variant="secondary" size="sm" disabled={edicion.ocupado} onClick={edicion.onCambiarFechas}>
+                    <CalendarDays size={14} aria-hidden /> Cambiar fechas
+                  </PulsoButton>
+                  <PulsoButton variant="ghost" size="sm" disabled={edicion.ocupado} onClick={() => setConfirmarQuitar(true)}>
+                    <Trash2 size={14} aria-hidden /> Quitar el corte
+                  </PulsoButton>
+                </>
+              )}
+            </div>
+          ) : null}
           {conCasos ? (
             <>
               {errorCasos ? <p className="rec-terr-error" role="alert">{errorCasos}</p> : null}

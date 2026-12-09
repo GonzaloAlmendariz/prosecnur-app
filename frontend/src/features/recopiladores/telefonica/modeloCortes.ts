@@ -157,6 +157,14 @@ export function estadosDeLaLeyenda(presentes: readonly EstadoDeCorte[]): EstadoD
   return ORDEN_DE_ESTADOS.filter((e) => e !== "subida" || presentes.includes("subida"));
 }
 
+/**
+ * Las fechas de un corte se cambian, o el corte se quita, mientras Monitoreo no eligió sus casos ni se generó su base:
+ * es la misma regla que aplica el backend (E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO).
+ */
+export function sePuedeEditar(corte: Pick<CorteDeSupervision, "casos" | "generada">, estado: EstadoDeCorte): boolean {
+  return (estado === "proximo" || estado === "en_curso" || estado === "esperando") && corte.casos === null && !corte.generada;
+}
+
 /** Con casos elegidos, la base se puede generar. */
 export function sePuedeGenerar(corte: CorteDeSupervision, estado: EstadoDeCorte): boolean {
   return (estado === "lista" || estado === "generada" || estado === "subida") && (corte.casos ?? 0) > 0;

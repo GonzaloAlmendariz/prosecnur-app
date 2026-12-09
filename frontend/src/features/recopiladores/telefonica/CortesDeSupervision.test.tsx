@@ -194,6 +194,38 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(llamadas.some((l) => l.metodo === "PUT")).toBe(false);
   });
 
+  it("un corte sin casos ni base cambia de fechas o se quita; uno ya elegido por Monitoreo no ofrece nada", async () => {
+    simularBackend(lecturaNormal);
+    await montar();
+    // Abre el Corte II, lista para generar: no se toca.
+    expect([...document.querySelectorAll("button")].some((b) => b.textContent?.trim() === "Cambiar fechas")).toBe(false);
+
+    await act(async () => { contenedor.querySelectorAll<HTMLButtonElement>(".rec-sup-crono-fila")[2].click(); });
+    await esperar();
+    await act(async () => { boton("Cambiar fechas").click(); });
+    expect(contenedor.querySelector<HTMLInputElement>('input[aria-label="Fecha inicial del corte"]')?.value).toBe("2026-11-30");
+    await escribir("Fecha final del corte", "2026-12-03");
+    await act(async () => { boton("Guardar fechas").click(); });
+    await esperar();
+    const put = llamadas.filter((l) => l.metodo === "PUT").at(-1);
+    expect((put?.cuerpo as { cortes: unknown[] }).cortes).toEqual([
+      { desde: "2026-11-23", hasta: "2026-11-25" },
+      { desde: "2026-11-26", hasta: "2026-11-28" },
+      { desde: "2026-11-30", hasta: "2026-12-03" },
+    ]);
+
+    await act(async () => { contenedor.querySelectorAll<HTMLButtonElement>(".rec-sup-crono-fila")[2].click(); });
+    await esperar();
+    await act(async () => { boton("Quitar el corte").click(); });
+    await act(async () => { boton("Quitar").click(); });
+    await esperar();
+    const quitar = llamadas.filter((l) => l.metodo === "PUT").at(-1);
+    expect((quitar?.cuerpo as { cortes: unknown[] }).cortes).toEqual([
+      { desde: "2026-11-23", hasta: "2026-11-25" },
+      { desde: "2026-11-26", hasta: "2026-11-28" },
+    ]);
+  });
+
   it("elegir otra fila abre su detalle; sin casos dice qué hará Monitoreo", async () => {
     simularBackend(lecturaNormal);
     await montar();
