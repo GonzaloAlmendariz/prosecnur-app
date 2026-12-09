@@ -44,7 +44,7 @@ import { disposicionOpciones } from "./simulador/disposicionOpciones";
 import "../cuestionario/cuestionario.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { alClicDeFilaQueReenvia } from "../../../components/filaQueReenvia";
-import { CabeceraDePestana } from "./CabeceraDePestana";
+import { CabeceraDePestana, chipConteo } from "./CabeceraDePestana";
 
 export type VistaCuestionarioProps = {
   workbook: XlsformEditorWorkbook;
@@ -422,7 +422,12 @@ export function VistaCuestionario({ workbook, structure, logicaPendiente, onRevi
     >
       <CabeceraDePestana
         pestana="cuestionario"
-        detalle={`${plural(resumen.preguntas, "pregunta", "preguntas")}, ${plural(resumen.secciones, "sección", "secciones")}${resumen.preguntas ? `, ≈ ${minutos(resumen.segundos)} min` : ""}${sinTitulo > 0 && onTitular ? `, ${plural(sinTitulo, "sección sin título", "secciones sin título")}` : ""}`}
+        chips={[
+          chipConteo("preguntas", resumen.preguntas, "pregunta", "preguntas", { rank: 1 }),
+          chipConteo("secciones", resumen.secciones, "sección", "secciones"),
+          ...(resumen.preguntas ? [{ id: "minutos", valor: `≈ ${minutos(resumen.segundos)}`, label: "min" }] : []),
+          ...(sinTitulo > 0 && onTitular ? [chipConteo("sin-titulo", sinTitulo, "sección sin título", "secciones sin título", { tono: "warn" as const })] : []),
+        ]}
       />
 
       <div className="pulso-xf-cue" ref={documento} data-qa-scroll-owner="cuestionario">

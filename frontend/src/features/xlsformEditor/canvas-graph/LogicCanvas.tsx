@@ -62,7 +62,7 @@ import { useFormaLogica } from "./formaLogica";
 import { VistaListaLogica } from "./VistaListaLogica";
 import { listaLogica } from "./listaLogicaModel";
 import { lecturaPlana, type LectorReferencias } from "../helpers/markdownPregunta";
-import { CabeceraDePestana } from "../shell/CabeceraDePestana";
+import { CabeceraDePestana, chipConteo } from "../shell/CabeceraDePestana";
 
 /** Zoom mínimo. "Ajustar a la pantalla" debe poder mostrar el mapa entero aunque una sección desplegada lo alargue
  *  (el formulario de medios llega a 47 bloques en una columna, que al 30 % se salía por abajo). */
@@ -885,6 +885,14 @@ export function LogicCanvas({
   ].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1") : "";
   // La cabecera de la pestaña (TabHeading del kit) lleva las cifras del mapa como detalle y los controles a la derecha.
   const detalleMapa = `${forma === "lista" ? `${reglasLista} ${reglasLista === 1 ? "regla" : "reglas"} en el formulario` : `${stats.visible} ${stats.visible === 1 ? "tarjeta" : "tarjetas"}, ${stats.edges} ${stats.edges === 1 ? "relación" : "relaciones"}${fueraDelMapa ? `. Fuera del mapa: ${fueraDelMapa}` : ""}`}${readOnly ? " (solo lectura)" : ""}`;
+  const omitidos = graph ? graph.calculosOmitidos + graph.automaticosOmitidos + graph.ocultosOmitidos : 0;
+  const chipsMapa = forma === "lista"
+    ? [chipConteo("reglas", reglasLista, "regla", "reglas", { rank: 1 })]
+    : [
+        chipConteo("tarjetas", stats.visible, "tarjeta", "tarjetas", { rank: 1 }),
+        chipConteo("relaciones", stats.edges, "relación", "relaciones"),
+        ...(omitidos ? [chipConteo("fuera", omitidos, "fuera del mapa", "fuera del mapa", { rank: 3 as const })] : []),
+      ];
   const derechaMapa = (
     <>
         {acciones}
@@ -981,7 +989,7 @@ export function LogicCanvas({
       {embebido ? (
         <CabeceraDePestana
           pestana="logica"
-          detalle={detalleMapa}
+          chips={chipsMapa}
           control={<div className="pulso-graph-header-right">{derechaMapa}</div>}
         />
       ) : (

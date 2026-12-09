@@ -518,7 +518,7 @@ export function FormSimulator({
     >
       <CabeceraDePestana
         pestana="probar"
-        detalle={`${answeredCount} de ${visibleQuestions.length} ${visibleQuestions.length === 1 ? "respondida" : "respondidas"}`}
+        chips={[{ id: "respondidas", valor: answeredCount, base: visibleQuestions.length, label: "respondidas", rank: 1 }]}
         control={<div className="pulso-graph-header-right">
           {currentPage ? (
             <AccesosPaneles abierto={panelAbierto} respondidas={respondidas.length}

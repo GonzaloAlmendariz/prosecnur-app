@@ -24,7 +24,7 @@ import { preguntasElegibles } from "./candidatasFiltro";
 import { NuevoFiltro } from "./NuevoFiltro";
 import { SugerenciasCascada } from "./SugerenciasCascada";
 import { aplicarSugerencia, sugerirCascadas } from "./sugerenciasCascada";
-import { CabeceraDePestana } from "../shell/CabeceraDePestana";
+import { CabeceraDePestana, chipConteo } from "../shell/CabeceraDePestana";
 import "../kit/riel.css";
 import "../styles/xf-choice-filters.css";
 import "../styles/xf-filtros-zona.css";
@@ -90,7 +90,10 @@ export function ChoiceFiltersView({
     <div className="pulso-xcf-overlay is-embebido xcf" role="region" aria-label="Filtros de opciones del formulario" data-audit-ready={ready ? "true" : "false"}>
       <CabeceraDePestana
         pestana="filtros"
-        detalle={`${filtros.length === 1 ? "1 pregunta filtra sus opciones" : `${filtros.length} preguntas filtran sus opciones`}${porRevisar ? `, ${porRevisar} por revisar` : ""}`}
+        chips={[
+          chipConteo("filtros", filtros.length, "pregunta filtrada", "preguntas filtradas", { rank: 1 }),
+          ...(porRevisar ? [chipConteo("revisar", porRevisar, "por revisar", "por revisar", { tono: "warn" as const, rank: 1 as const })] : []),
+        ]}
         control={puedeEditar && model && workbook ? (
           <NuevoFiltro preguntas={model.destinos} candidatasDe={model.candidatasDe} numericasDe={model.numericasDe} workbook={workbook} onAbrir={(n) => { setEditando(null); onSeleccionar(n); }}
             onCrear={(wb, n) => { escribir(wb); setEditando(null); onSeleccionar(n); }} />

@@ -33,7 +33,7 @@ import { etiquetaGuardado, formatSaveStatus, plural } from "./editorMetrics";
 import { ExportMenu, type ExportMenuProps } from "./ExportMenu";
 import { LeyendaIconos } from "./LeyendaIconos";
 import { FormSwitcher, type FormSwitcherProps } from "./FormSwitcher";
-import { PESTANAS_EDITOR, type EditorFormulariosPestanaId } from "./pestanaEditor";
+import type { EditorFormulariosPestanaId } from "./pestanaEditor";
 import "../styles/xf-editor-chrome.css";
 
 export type EditorCommandBarProps = {
@@ -147,7 +147,8 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
           </span>
         </>
       )}
-      secciones={<PestanaActiva pestana={props.pestana} />}
+      // Sin pastilla de la pestaña activa (auditoría estética F3, 2026-12-09): cada pestaña abre con su cabecera
+      // (CabeceraDePestana) y la pastilla cambiaba de ancho y movía las cifras entre pestañas.
       herramientas={(
         <>
           <DiagnosticsBadge
@@ -172,18 +173,5 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
         </>
       )}
     />
-  );
-}
-
-/** El nombre de la pestaña activa del rail, con su ícono y su descripción en el `title`. */
-function PestanaActiva({ pestana }: { pestana: EditorFormulariosPestanaId }) {
-  const activa = PESTANAS_EDITOR.find((p) => p.key === pestana);
-  if (!activa) return null;
-  const Icono = activa.icon;
-  return (
-    <span className="pulso-xf-cmd-pestana" title={activa.description} aria-live="polite">
-      <Icono size={14} strokeWidth={2.2} aria-hidden="true" />
-      <span>{activa.label}</span>
-    </span>
   );
 }

@@ -183,7 +183,7 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
   return (
     <div className="xfo" data-audit-ready="xlsform-opciones">
       <PestanaReglas
-        titulo="Listas de opciones"
+        titulo="Listas"
         total={totalListas(p.catalogs)}
         grupos={grupos}
         seleccionada={banco.abierto ? null : actual?.listName ?? null}

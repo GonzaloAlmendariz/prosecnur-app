@@ -538,21 +538,6 @@
   overflow: visible;
 }
 
-/* El nombre de la pestaña activa del rail, al centro de la banda. */
-.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-cmd-pestana {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-  color: var(--module-accent, var(--pulso-primary));
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 /* La banda y el workbench caen sobre el margen de la app (--pulso-shell-gutter-x),
    como en los demás módulos: sin margen propio. La clase vieja de la banda traía
    `margin: 0 12px`; se anula para que no vuelva a sobresalir ni a meterse. */
@@ -650,17 +635,6 @@
 .pulso-xlsform-frame .pulso-xf-cmd-state .pulso-xlsform-history-button + .pulso-xlsform-history-button { border-left: 1px solid var(--pulso-border); }
 .pulso-xlsform-frame .pulso-xf-cmd-state .pulso-xlsform-history-button:hover:not(:disabled) { background: var(--pulso-surface-2); color: var(--pulso-text); }
 .pulso-xlsform-frame .pulso-xf-cmd-state .pulso-xlsform-history-button:disabled { opacity: 0.4; }
-
-/* La pestaña activa, como la píldora elegida del riel de secciones de los otros módulos. */
-.pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xf-cmd-pestana {
-  min-height: 30px;
-  padding: 0 14px;
-  background: var(--module-accent, var(--pulso-primary));
-  color: var(--pulso-surface);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pulso-surface) 22%, transparent), var(--pulso-shadow-low);
-}
 
 /* Avisos, leyenda, agregar y exportar: 28 px, radio 8, fondo blanco y borde fino. */
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-diagnostics-badge[class*="tone-"],
