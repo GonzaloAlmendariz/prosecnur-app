@@ -1,4 +1,5 @@
-# Base con dos filas de encabezado (casos limite, 2026-12-09).
+# Base con dos filas de encabezado (casos limite, 2026-12-09). Solo se mira al
+# subir una base (read_data_preview), no al releer una ya guardada.
 #
 # La exportacion de SurveyMonkey a Excel o CSV pone el enunciado en la primera
 # fila y en la segunda el rotulo de cada columna: "Response" (o "Respuesta")
@@ -11,7 +12,7 @@
 
 .CARGA_ROTULOS_SEGUNDA_FILA <- c(
   "response", "open-ended response", "respuesta", "respuesta abierta",
-  "respuesta de texto abierto", "other (please specify)", "otro (especifique)"
+  "respuesta de texto abierto"
 )
 
 #' TRUE si la primera fila de datos es la segunda fila de encabezado de una
@@ -25,8 +26,15 @@
   }, character(1))
   marcas <- sum(fila %in% .CARGA_ROTULOS_SEGUNDA_FILA)
   if (marcas == 0L) return(FALSE)
-  primera <- tolower(trimws(names(df)[1]))
-  marcas >= 2L || primera %in% c("respondent id", "id del encuestado", "id de encuestado")
+  # Ademas de la marca, una senal de estructura que una base comun no tiene:
+  # la fila es de rotulos y no de un encuestado (su primera celda, el ID, va
+  # vacia), o hay columnas sin encabezado con rotulo en esa fila (las opciones
+  # de una pregunta de varias respuestas).
+  sin_id <- !nzchar(fila[1])
+  nombres <- names(df)
+  sin_encabezado <- is.na(nombres) | !nzchar(trimws(nombres)) | grepl("^\\.\\.\\.[0-9]+$|^X[0-9]*$|^V[0-9]+$", nombres)
+  opciones_sueltas <- any(sin_encabezado & nzchar(fila))
+  sin_id || opciones_sueltas
 }
 
 #' Responde 400 si la base trae la segunda fila de encabezado de SurveyMonkey.

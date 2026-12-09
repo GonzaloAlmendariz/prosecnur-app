@@ -79,9 +79,10 @@
 }
 
 # Lineas del titulo en la cabecera de cada pagina: caben cuatro sobre la regla
-# (0.922) y una quinta la cruzaba. La portada lo trae entero; aqui se corta.
+# (0.922) y una quinta la cruzaba. La portada lo trae entero; aqui se corta
+# en la cuarta linea, sin puntos suspensivos (regla de redaccion).
 .form_pdf_cabecera_lineas <- function(titulo, max_lineas = 4L) {
   cab <- .form_pdf_wrap(toupper(.form_pdf_chr(titulo)), 62)
   if (length(cab) <= max_lineas) return(cab)
-  c(cab[seq_len(max_lineas - 1L)], paste0(sub("\\s*\\S*$", "", cab[max_lineas]), " …"))
+  cab[seq_len(max_lineas)]
 }

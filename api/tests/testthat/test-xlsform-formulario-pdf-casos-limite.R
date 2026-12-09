@@ -65,6 +65,6 @@ test_that("el título de la cabecera no pasa de cuatro líneas", {
   largo <- paste(rep("Título larguísimo del formulario", 8), collapse = " ")
   cab <- .form_pdf_cabecera_lineas(largo)
   expect_length(cab, 4L)
-  expect_match(cab[4], " …$")
+  expect_false(any(grepl("…", cab, fixed = TRUE)))
   expect_identical(.form_pdf_cabecera_lineas("Encuesta corta"), "ENCUESTA CORTA")
 })

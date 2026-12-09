@@ -43,7 +43,8 @@
   cols <- names(data)
   nuevo <- vapply(cols, .dn_sin_ruta_de_grupos, character(1), grupos = grupos, preguntas = preguntas,
                   USE.NAMES = FALSE)
-  ok <- !is.na(nuevo) & !(nuevo %in% cols)
+  # Una columna que ya es una pregunta (un nombre con punto) se queda como esta.
+  ok <- !is.na(nuevo) & !(nuevo %in% cols) & !(cols %in% preguntas)
   repetidos <- nuevo[ok][duplicated(nuevo[ok])]
   ok <- ok & !(nuevo %in% repetidos)
   if (!any(ok)) return(sin_cambio)

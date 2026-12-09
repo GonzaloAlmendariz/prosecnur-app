@@ -34,10 +34,8 @@
 .carga_leer_o_avisar <- function(ext, lectura) {
   # Un solo manejador: con dos, el `stop(e)` del de api_error lo atrapaba el de error
   # (tryCatch anida sus manejadores) y el mensaje propio del lector se perdía.
-  # La segunda fila de encabezado de SurveyMonkey se rechaza con su causa
-  # (carga_doble_encabezado.R).
   tryCatch(
-    .carga_sin_doble_encabezado(lectura),
+    lectura,
     error = function(e) {
       if (inherits(e, "api_error")) stop(e)
       message(sprintf("[prosecnur-app] E_DATA_ILEGIBLE (%s): %s", ext %||% "?", conditionMessage(e)))
