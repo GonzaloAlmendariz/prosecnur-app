@@ -17,6 +17,8 @@ const VETADAS: Array<[RegExp, string]> = [
   [/·/, "punto medio"],
   [/\bpermite\b|\bposibilita\b/i, "\"permite\""],
   [/[«»]/, "comillas angulares"],
+  [/\bestrena|\bnace\b|^Llegan? |\bllegan? (?:el|la|los|las|un|una)\b/i, "giro publicitario"],
+  [/listas? para usar|al instante|te lleva|de un vistazo|por fin|sin complicaciones/i, "fórmula de relleno"],
 ];
 
 describe("Novedades para la persona usuaria", () => {
@@ -25,11 +27,9 @@ describe("Novedades para la persona usuaria", () => {
     expect(fechas).toEqual([...fechas].sort().reverse());
   });
 
-  it("cada versión trae fecha, una oración de resumen y entre 1 y 9 cambios", () => {
+  it("cada versión trae fecha y entre 1 y 9 cambios", () => {
     for (const nota of RELEASE_NOTES) {
       expect(nota.date, nota.version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(nota.resumen.length, nota.version).toBeGreaterThan(10);
-      expect(nota.resumen.length, nota.version).toBeLessThanOrEqual(140);
       expect(nota.cambios.length, nota.version).toBeGreaterThanOrEqual(1);
       expect(nota.cambios.length, nota.version).toBeLessThanOrEqual(9);
     }
@@ -50,7 +50,7 @@ describe("Novedades para la persona usuaria", () => {
   it("no usa nombres internos, archivos ni jerga de desarrollo", () => {
     const hallazgos: string[] = [];
     for (const nota of RELEASE_NOTES) {
-      for (const texto of [nota.resumen, ...nota.cambios.map((cambio) => cambio.texto)]) {
+      for (const texto of nota.cambios.map((cambio) => cambio.texto)) {
         for (const [patron, motivo] of VETADAS) {
           if (patron.test(texto)) hallazgos.push(`${nota.version} (${motivo}): ${texto}`);
         }
@@ -60,6 +60,8 @@ describe("Novedades para la persona usuaria", () => {
   });
 
   it("el caso vetado se detecta (el contrato no está verde por ausencia)", () => {
+    const relleno = "Llega el tablero nuevo, que se actualiza al instante.";
+    expect(VETADAS.filter(([patron]) => patron.test(relleno)).map(([, motivo]) => motivo)).toEqual(["giro publicitario", "fórmula de relleno"]);
     const malo = "Gráficos: el backend devuelve null en reporte_plan.R (ADR 0065) — PR 12.";
     const motivos = VETADAS.filter(([patron]) => patron.test(malo)).map(([, motivo]) => motivo);
     expect(motivos).toEqual(expect.arrayContaining(["ADR", "PR", "nombre de archivo", "jerga técnica", "valor de programación", "raya"]));

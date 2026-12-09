@@ -530,7 +530,10 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       setHfMessage({ kind: "error", text: "La prueba de Hugging Face funciona en la app de escritorio." });
       return;
     }
-    if (!hfToken.trim() && !hfSelectedTokenId) {
+    // Sin elección explícita se prueba la clave que la ficha muestra en uso: la
+    // primera guardada que no pide volver a autorizarse.
+    const idAProbar = hfSelectedTokenId || hfSettings.saved_tokens.find((item) => !item.requires_reauth)?.id || "";
+    if (!hfToken.trim() && !idAProbar) {
       setHfMessage({ kind: "error", text: "Pega una clave o elige una guardada para probarla." });
       return;
     }
@@ -538,7 +541,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     setHfMessage(null);
     try {
       const result = await window.prosecnurApi.checkHfToken({
-        id: hfSelectedTokenId || undefined,
+        id: idAProbar || undefined,
         hf_token: hfToken.trim() || undefined,
       });
       if (result.ok) {
@@ -633,7 +636,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       Icon: Monitor,
       meta: porcentajeDeTamano(tamano),
       title: "Pantalla",
-      description: "Cómo se ve Prosecnur en este equipo.",
+      description: "",
     },
     {
       id: "notes",
@@ -642,7 +645,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       Icon: ScrollText,
       meta: latestNote ? latestNote.version : "",
       title: "Novedades",
-      description: "Lo nuevo y lo que se arregló en cada versión, de la más reciente a la más antigua.",
+      description: "",
     },
     {
       id: "credits",
@@ -651,7 +654,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       Icon: Info,
       meta: "",
       title: "Acerca de Prosecnur",
-      description: "La versión que tienes instalada y quién hizo la app.",
+      description: "",
     },
   ];
   const activeSection = sections.find((section) => section.id === activeTab) ?? sections[0];
@@ -733,7 +736,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
           <header className="home-settings-main-head ajustes-cabecera">
             <div className="home-settings-main-copy">
               <h4>{activeSection.title}</h4>
-              <p>{activeSection.description}</p>
+              {activeSection.description ? <p>{activeSection.description}</p> : null}
             </div>
             <BotonCerrar className="home-settings-close" onClick={onClose} aria-label="Cerrar Ajustes" atajo="Esc" />
           </header>
