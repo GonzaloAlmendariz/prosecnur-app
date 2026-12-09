@@ -63,6 +63,7 @@ import {
   gruposDelCatalogo,
   nivelDelEstudio,
   usosConDestino,
+  type UsoQueCuenta,
   type VistaDeIndicadores,
 } from "./modeloDeIndicadores";
 import { hayCambios, useIndicadoresStore, type CifraLeida } from "./store";
@@ -133,7 +134,7 @@ export function PestanaIndicadores() {
     return out;
   }, [inds, cifras]);
   const usos = useMemo(() => {
-    const out = new Map<string, string[] | null>();
+    const out = new Map<string, UsoQueCuenta[] | null>();
     for (const ind of inds) {
       const u = usosLeidos[ind.id];
       out.set(ind.id, u ? usosConDestino(u, inds) : null);
