@@ -439,3 +439,19 @@ test_that("libro aparte: si el traslado a la carpeta falla, el documento ya qued
   expect_true(any(vapply(llamadas, function(l) identical(l$method, "PATCH") && grepl("addParents=CARPETA1", l$url, fixed = TRUE), TRUE)))
   expect_null(.mts_config(session_get(sid), .tsup_tel)$traslado_pendiente)
 })
+
+test_that("los días entre dos cortes que ninguno cubre se avisan; cortes seguidos no avisan", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_false(any(grepl("no entran en ningún corte", unlist(g$avisos))))
+  # Rojo sin el aviso: entre el 25 y el 29 de noviembre quedan tres días sin corte, y entre el 1 y el 3 de diciembre, uno.
+  sid2 <- .tsup_sesion(); on.exit(session_delete(sid2), add = TRUE)
+  .tsup_put(sid2, list(.tsup_corte("2026-11-23", "2026-11-25"), .tsup_corte("2026-11-29", "2026-12-01"),
+                       .tsup_corte("2026-12-03", "2026-12-04"), .tsup_corte("2026-12-10", "2026-12-11")), rev = 0L)
+  g2 <- collection_telefonica_supervision_get(sid2, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(unlist(g2$avisos), c(
+    "Las encuestas del 26 al 28 nov no entran en ningún corte: quedan entre el Corte I y el Corte II.",
+    "Las encuestas del 2 dic no entran en ningún corte: quedan entre el Corte II y el Corte III.",
+    "Las encuestas del 5 al 9 dic no entran en ningún corte: quedan entre el Corte III y el Corte IV."))
+})

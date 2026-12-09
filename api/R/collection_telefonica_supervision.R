@@ -98,6 +98,26 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
   if (is.null(lote)) "esperando_monitoreo" else "lista"
 }
 
+# Días entre dos cortes seguidos que no cubre ninguno: las encuestas de esos días no se supervisan. Solo entre
+# cortes (antes del primero y después del último no se sabe dónde empieza ni termina el campo).
+.mts_avisos_huecos <- function(cortes) {
+  out <- list()
+  for (i in seq_len(max(0L, length(cortes) - 1L))) {
+    fin <- as.Date(cortes[[i]]$hasta); ini <- as.Date(cortes[[i + 1L]]$desde)
+    if (ini - fin <= 1) next
+    d1 <- fin + 1L; d2 <- ini - 1L
+    mes <- function(d) c("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic")[as.integer(format(d, "%m"))]
+    dia <- function(d) as.integer(format(d, "%d"))
+    # Como formatoFecha del front: "2 dic", "26 al 28 nov", "30 nov al 2 dic".
+    dias <- if (d1 == d2) sprintf("del %d %s", dia(d1), mes(d1))
+            else if (identical(mes(d1), mes(d2))) sprintf("del %d al %d %s", dia(d1), dia(d2), mes(d2))
+            else sprintf("del %d %s al %d %s", dia(d1), mes(d1), dia(d2), mes(d2))
+    out[[length(out) + 1L]] <- sprintf("Las encuestas %s no entran en ningún corte: quedan entre el %s y el %s.",
+                                       dias, .mts_nombre(i), .mts_nombre(i + 1L))
+  }
+  out
+}
+
 .mts_publica <- function(s, campaign_id, cfg, hoy = Sys.Date()) {
   hoy <- as.Date(hoy)
   cortes <- lapply(seq_along(cfg$cortes), function(i) {
@@ -115,6 +135,7 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
     list(sprintf("%d %s guardado sin fechas válidas no se muestra.", cfg$descartados,
                  if (cfg$descartados == 1L) "corte" else "cortes"))
   } else list()
+  avisos <- c(avisos, .mts_avisos_huecos(cfg$cortes))
   list(ok = TRUE, campaign_id = campaign_id, schema = MATERIAL_TELEFONICA_SUPERVISION_SCHEMA, revision = cfg$revision,
        hoy = format(hoy), cortes = cortes, libro = cfg$libro, formulario = cfg$formulario, encuesta = cfg$encuesta,
        spreadsheet_id = if (nzchar(cfg$spreadsheet_id)) cfg$spreadsheet_id else NA,
