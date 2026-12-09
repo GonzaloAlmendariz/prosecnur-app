@@ -65,7 +65,10 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
             id: "unidades",
             rotulo: unidadRotulo,
             valor: formatoConteo(filas.length),
-            nota: sedes && zonas ? `${plural(sedes, "sede", "sedes")} y ${plural(zonas, "zona", "zonas")}, una hoja de conteo cada una` : "una hoja de conteo cada una",
+            // Con fichas, la hoja de conteo es por ficha (Generar todas), no por unidad.
+            nota: sedes && zonas
+              ? `${plural(sedes, "sede", "sedes")} y ${plural(zonas, "zona", "zonas")}${fichas.length ? "" : ", una hoja de conteo cada una"}`
+              : fichas.length ? "donde se reparten las fichas" : "una hoja de conteo cada una",
           },
           ...(fichas.length ? [{
             id: "fichas",
@@ -88,9 +91,12 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
               <span className="rec-terr-pieza-texto">
                 <strong>Hojas de conteo</strong>
                 <small>
-                  {filas.length
-                    ? `Una por ${sedes && zonas ? "sede o zona" : sedes ? "sede" : "zona"}, con su cuota por celda: ${filas.map(nombreDeUnidad).join(", ")}`
-                    : "El envío no trae unidades de cuota."}
+                  {!filas.length
+                    ? "El envío no trae unidades de cuota."
+                    : fichas.length
+                      // Lo que sale de verdad: una hoja por ficha, con su encuestador y su cuota, y al dorso el mapa.
+                      ? `Una por ficha, a dos caras (la cuota de la ficha y el mapa de su zona), con su encuestador: ${plural(fichas.length, "ficha", "fichas")} de ${filas.map(nombreDeUnidad).join(", ")}`
+                      : `Una por ${sedes && zonas ? "sede o zona" : sedes ? "sede" : "zona"}, con su cuota por celda: ${filas.map(nombreDeUnidad).join(", ")}`}
                 </small>
               </span>
               <span className="rec-terr-pieza-formato">PDF</span>
