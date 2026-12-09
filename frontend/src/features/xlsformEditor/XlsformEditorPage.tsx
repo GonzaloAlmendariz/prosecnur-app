@@ -184,6 +184,7 @@ import { leerOrden } from "./conjoint/modeloOrden";
 import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
 import { EditorCommandBar } from "./shell/EditorCommandBar";
 import { EditorSmImportNotice } from "./shell/EditorSmImportNotice";
+import { usePublicacionAlDia } from "./shell/usePublicacionAlDia";
 import { useActivePublicationRefresh } from "./shell/useActivePublicationRefresh";
 import { contarEscalasRepetidas, useListasOpcionesPanel } from "./listas";
 import { buildSuiteMetrics } from "./shell/editorMetrics";
@@ -1254,9 +1255,10 @@ export default function XlsformEditorPage() {
   );
   // Lo que la cabecera anuncia, calculado una vez: Editor XLSForm, Cuestionario y Resumen leen el mismo estado.
   const publicacionActiva = activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null;
+  const revisionAlDia = usePublicacionAlDia(workbook, publicacionActiva, !dirty);
   const estadoCabecera = useMemo(
-    () => deriveEditorHeaderStatus(diagnostics, publicacionActiva, source, { vacio: suiteMetrics.fields === 0 }),
-    [diagnostics, publicacionActiva, source, suiteMetrics.fields],
+    () => deriveEditorHeaderStatus(diagnostics, publicacionActiva, source, { vacio: suiteMetrics.fields === 0, revisionAlDia }),
+    [diagnostics, publicacionActiva, source, suiteMetrics.fields, revisionAlDia],
   );
   const movement = selection?.kind === "survey"
     ? getSiblingRows(structure, selection.rowIndex)
@@ -2641,6 +2643,7 @@ export default function XlsformEditorPage() {
           onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
           publication={activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null}
+          revisionAlDia={revisionAlDia}
           selection={selection}
           onSelectRow={irAFila}
           onFocusCatalog={(name) => {
