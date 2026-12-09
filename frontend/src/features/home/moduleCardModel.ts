@@ -1,3 +1,4 @@
+import { haceCuanto } from "../../lib/tiempoRelativo";
 import type { DisenoEstudioSourceState, ProjectOverview } from "../../api/client";
 import type { ProsecnurModuleMeta } from "../../lib/modules";
 import { resumenDelInicio } from "../recopiladores/campanas/resumenDelInicio";
@@ -117,18 +118,10 @@ function pluralLabel(count: number, plural: string): string {
 }
 
 export function formatSavedAt(iso: string, now?: number): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const minutes = Math.round(((now ?? Date.now()) - date.getTime()) / 60000);
-  if (minutes < 1) return "guardado ahora";
-  if (minutes < 60) return `guardado hace ${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `guardado hace ${hours} h`;
-  const days = Math.round(hours / 24);
-  if (days === 1) return "guardado ayer";
-  if (days < 30) return `guardado hace ${days} días`;
-  return `guardado el ${date.toLocaleDateString("es-PE", { day: "2-digit", month: "short" })}`;
+  const cuanto = haceCuanto(iso, now);
+  if (!cuanto) return "";
+  // "guardado hace 9 h", "guardado ayer", "guardado el 6 dic": la misma cuenta que el chip del proyecto.
+  return /^\d/.test(cuanto) ? `guardado el ${cuanto}` : `guardado ${cuanto}`;
 }
 
 function capitalize(value: string): string {
