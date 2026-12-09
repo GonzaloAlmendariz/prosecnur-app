@@ -164,6 +164,18 @@ a:where(.pulso-button) > svg {
   box-shadow: none;
 }
 
+/* Zona de clic de 24 px como mínimo (A16 de la auditoría estética): el enlace mide lo que su texto, el área que
+   recibe el clic no baja de 24. `:where` deja la posición sin especificidad para no pisar a quien lo posiciona. */
+:where(.pulso-button.pulso-button--link) {
+  position: relative;
+}
+
+.pulso-button.pulso-button--link::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc(50% - 12px));
+}
+
 .pulso-button.pulso-button--link:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--pulso-button-accent-border);
   background: var(--pulso-button-accent-soft);

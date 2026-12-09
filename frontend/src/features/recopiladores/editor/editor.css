@@ -141,6 +141,17 @@
   transform: none;
 }
 
+/* Zona de clic de 24 px aunque el texto mida 18 (A16). */
+:where(.rec-ed-enlace) {
+  position: relative;
+}
+
+.rec-ed-enlace::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc(50% - 12px));
+}
+
 .rec-ed-enlace:focus-visible {
   border-radius: 3px;
   box-shadow: none;
