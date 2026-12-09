@@ -1,10 +1,11 @@
 import { AdaptiveSplitView } from "../../components/AdaptiveSplitView";
 import { ContextTabRail, type ContextTabRailItem } from "../../components/ContextTabRail";
+import { CabeceraDePestana } from "../../components/procesamiento/CabeceraDePestana";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
-import { TabHeading } from "../../components/TabHeading";
 import { Skeleton, SkeletonVista, type SkeletonVistaVariante } from "../../components/Skeleton";
 import { ErrorBlock } from "../../components/States";
+import { TabHeading } from "../../components/TabHeading";
 import type { ReactNode } from "react";
 import { ClipboardList, Loader2, RefreshCw, type LucideIcon } from "../../vendor/lucide-react";
 import {
@@ -117,7 +118,7 @@ export function CargaHidratando({
         )}
         <div className="pulso-carga-scrollarea">
           {leyendo ? (
-            <div className="pulso-carga-hidratando-cuerpo">
+            <div className={`pulso-carga-hidratando-cuerpo${pestana === "bases" ? " pulso-carga-hidratando-cuerpo--bases" : ""}`}>
               {pestana === "bases" ? null : (
                 <EstadoDeLectura texto={texto} segundos={segundos} />
               )}
@@ -164,8 +165,8 @@ function EstadoDeLectura({ texto, segundos }: { texto: string; segundos: number 
 }
 
 /**
- * Silueta de Bases con la forma de la pestaña hidratada: la cabecera en su
- * panel con el lugar de las cifras y de "Agregar base", la franja de la
+ * Silueta de Bases con la forma de la pestaña hidratada: la cabecera común de
+ * Carga con el lugar de "Agregar base", la franja de la
  * relación (que dice qué se está leyendo) y las dos columnas, la colección con
  * tres filas del alto de las reales y el inspector. Al llegar los datos el
  * marco no cambia (C2). Sin cifras: durante la lectura no hay dato que dar.
@@ -173,22 +174,17 @@ function EstadoDeLectura({ texto, segundos }: { texto: string; segundos: number 
 export function SiluetaFuentes({ titulo, icono, estado }: { titulo: string; icono: LucideIcon; estado: ReactNode }) {
   return (
     <div className="pulso-bases pulso-bases--silueta" data-carga-silueta="bases">
-      <Panel noPadding className="pulso-bases-cabecera" aria-hidden="true">
-        <TabHeading
-          eyebrow="Carga"
+      {/* La cabecera común de Carga (CabeceraDePestana), la misma que Bases monta al hidratar: sin cifras durante la
+          lectura y con el lugar de "Agregar base". */}
+      <div aria-hidden="true">
+        <CabeceraDePestana
+          seccion="Carga"
           titulo={titulo}
           icono={icono}
-          control={(
-            <div className="pulso-bases-cabecera-control">
-              <Skeleton forma="texto" ancho={64} alto={30} />
-              <Skeleton forma="texto" ancho={84} alto={30} />
-              <div className="pulso-bases-cabecera-accion">
-                <Skeleton forma="texto" ancho={118} alto={28} />
-              </div>
-            </div>
-          )}
+          acciones={<Skeleton forma="texto" ancho={118} alto={28} />}
+          className="pulso-carga-cabecera-kit"
         />
-      </Panel>
+      </div>
       <Panel noPadding className="pulso-bases-barra">
         <div className="pulso-bases-relacion">{estado}</div>
       </Panel>
