@@ -47,6 +47,11 @@ test_that("la ruta no se quita si el tramo no es un grupo, si choca con una colu
   # Dos columnas que quedarían como `edad`: no se toca ninguna.
   r <- .dn_quitar_ruta_de_grupos(data.frame(`datos/edad` = 1, `hijos/edad` = 2, check.names = FALSE), s)
   expect_identical(names(r$data), c("datos/edad", "hijos/edad"))
+  # Una columna que ya es una pregunta del formulario (nombre con punto) no se toca.
+  s2 <- rbind(s, data.frame(type = "integer", name = "datos.edad3", label = "x"),
+              data.frame(type = "integer", name = "edad3", label = "y"))
+  r <- .dn_quitar_ruta_de_grupos(data.frame(datos.edad3 = 1), s2)
+  expect_identical(names(r$data), "datos.edad3")
   # La hoja no es una pregunta del formulario: no se toca.
   r <- .dn_quitar_ruta_de_grupos(data.frame(`datos/nada` = 1, check.names = FALSE), s)
   expect_identical(names(r$data), "datos/nada")
@@ -57,12 +62,23 @@ test_that("la segunda fila de encabezado de SurveyMonkey se rechaza con su causa
                   Colores = c("Rojo", "Rojo", NA), `...4` = c("Azul", NA, "Azul"),
                   check.names = FALSE, stringsAsFactors = FALSE)
   expect_true(.carga_tiene_doble_encabezado(d))
-  err <- tryCatch(.carga_leer_o_avisar("xlsx", d), api_error = function(e) e)
+  err <- tryCatch(.carga_sin_doble_encabezado(d), api_error = function(e) e)
   expect_s3_class(err, "api_error")
   expect_identical(err$code, "E_DATA_ILEGIBLE")
   expect_match(conditionMessage(err), "dos filas de encabezado")
   # Una base normal, aunque alguien responda "Respuesta" en un texto, pasa.
   normal <- data.frame(id = 1:2, comentario = c("Respuesta", "otra"), stringsAsFactors = FALSE)
   expect_false(.carga_tiene_doble_encabezado(normal))
-  expect_identical(.carga_leer_o_avisar("csv", normal), normal)
+  expect_identical(.carga_sin_doble_encabezado(normal), normal)
+  # Base exportada con rótulos: el primer encuestado eligió "Otro (especifique)" en
+  # dos preguntas y escribió "Respuesta" en dos abiertas. Es una base comun.
+  etiquetas <- data.frame(id = 1:3, p5 = c("Otro (especifique)", "Sí", "No"),
+                          p7 = c("Otro (especifique)", "A", "B"),
+                          a1 = c("Respuesta", "x", "y"), a2 = c("respuesta abierta", "z", "w"),
+                          stringsAsFactors = FALSE)
+  expect_false(.carga_tiene_doble_encabezado(etiquetas))
+  # Al releer una base ya guardada no se mira: solo al subirla.
+  f <- tempfile(fileext = ".csv"); on.exit(unlink(f), add = TRUE)
+  utils::write.csv(d, f, row.names = FALSE, na = "")
+  expect_s3_class(.read_data_any_path(f, "csv"), "data.frame")
 })
