@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Material › Hoja de conteo por zona (etapa 10): "En columnas" ofrece las dimensiones reales de la cuota, la hoja
- * muestra Cuota, Marcas y Logradas, y los PDF piden `dim_columnas` sólo cuando hay de dónde elegir.
+ * Material › Hoja de conteo por zona (etapa 10): "En columnas" ofrece las dimensiones reales de la cuota, la vista
+ * impresa pide la hoja con esa dimensión, y los PDF piden `dim_columnas` sólo cuando hay de dónde elegir.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,6 +12,8 @@ import { normalizarUnidadesTerritoriales, type CuotaDeCelda, type UnidadesTerrit
 
 const papel = vi.hoisted(() => vi.fn(async () => ({ file_id: "f", filename: "Conteo.pdf", umps: 1, paginas: 1 })));
 vi.mock("../../../api/materialTerritorial", async (original) => ({ ...(await original<typeof import("../../../api/materialTerritorial")>()), apiMaterialTerritorialPapel: papel }));
+const vista = vi.hoisted(() => vi.fn(async (p: { pieza: string; unidad: string; cara: number }) => ({ ...p, caras: 2, anchoPt: 595, altoPt: 842, imagen: "data:image/png;base64,AA==" })));
+vi.mock("../../../api/vistaImpresa", async (original) => ({ ...(await original<typeof import("../../../api/vistaImpresa")>()), apiVistaImpresa: vista }));
 
 const { HojaDeConteoPorZona, rotuloDelPdfDeTodas } = await import("./HojaDeConteoPorZona");
 
@@ -36,27 +38,26 @@ const UNIDADES = {
 
 let host: HTMLDivElement;
 let root: Root;
-beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); papel.mockClear(); });
+beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); papel.mockClear(); vista.mockClear(); });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 const boton = (texto: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === texto);
 
 describe("Hoja de conteo por zona", () => {
-  it("ofrece Sexo y Edad en columnas, con Cuota, Marcas y Logradas, y el texto de la celda exigible", () => {
-    act(() => root.render(<HojaDeConteoPorZona campaignId="territorial.principal" unidades={UNIDADES} asignacion={null} />));
-    const opciones = [...host.querySelectorAll('[role="radio"]')].map((r) => r.textContent?.trim());
+  it("ofrece Sexo y Edad en columnas, pide la hoja impresa con esa dimensión y dice que la celda es exigible", async () => {
+    await act(async () => root.render(<HojaDeConteoPorZona campaignId="territorial.principal" unidades={UNIDADES} asignacion={null} />));
+    const opciones = [...host.querySelectorAll('[aria-labelledby="rec-terr-conteo-columnas"] [role="radio"]')].map((r) => r.textContent?.trim());
     expect(opciones).toEqual(["Sexo", "Edad"]);
-    const cabeceras = [...host.querySelectorAll(".rec-terr-conteo-cab")].map((th) => th.textContent?.trim());
-    expect(cabeceras).toEqual(expect.arrayContaining(["Hombre", "Mujer", "Cuota", "Marcas", "Logradas"]));
+    expect(vista).toHaveBeenLastCalledWith(expect.objectContaining({ pieza: "conteo", unidad: "Z01", cara: 1, dimColumnas: "sexo" }));
     expect(host.textContent).toContain("Cada celda es exigible: la zona se cierra solo cuando todas llegan a su cuota.");
     expect(boton("PDF de las 2 sedes")).toBeTruthy();
   });
 
   it("con Edad en columnas, el PDF de prueba y el de todas piden dim_columnas edad", async () => {
     act(() => root.render(<HojaDeConteoPorZona campaignId="territorial.principal" unidades={UNIDADES} asignacion={null} />));
-    const edad = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((r) => r.textContent?.trim() === "Edad");
-    act(() => { edad?.click(); });
-    expect([...host.querySelectorAll(".rec-terr-conteo-cab")].map((th) => th.textContent?.trim())).toEqual(expect.arrayContaining(["18 a 29", "30 a 44"]));
+    const edad = [...host.querySelectorAll<HTMLButtonElement>('[aria-labelledby="rec-terr-conteo-columnas"] [role="radio"]')].find((r) => r.textContent?.trim() === "Edad");
+    await act(async () => { edad?.click(); });
+    expect(vista).toHaveBeenLastCalledWith(expect.objectContaining({ pieza: "conteo", unidad: "Z01", dimColumnas: "edad" }));
     await act(async () => { boton("PDF de prueba")?.click(); });
     expect(papel).toHaveBeenLastCalledWith("territorial.principal", "conteo", { unidad: "Z01", dim_columnas: "edad" });
   });

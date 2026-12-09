@@ -30,7 +30,27 @@ export type UmpDelTablero = {
   encuestador: string | null;
   /** Código del encuestador asignado, para resaltar sus UMP al elegirlo. */
   codigo: string | null;
+  /** Estado que campo declaró en el Excel de asignación; `null` si no declaró ninguno. */
+  enCampo: EstadoEnCampo | null;
 };
+
+/** Los estados del Excel de asignación (`.MTX_ESTADOS` en collection_territorial_excel.R), en orden de avance. */
+export const ESTADOS_EN_CAMPO = [
+  { id: "pendiente", rotulo: "Pendiente" },
+  { id: "en-campo", rotulo: "En campo" },
+  { id: "finalizada", rotulo: "Finalizada" },
+  { id: "reemplazada", rotulo: "Reemplazada" },
+  { id: "anulada", rotulo: "Anulada" },
+] as const;
+
+export type EstadoEnCampo = (typeof ESTADOS_EN_CAMPO)[number]["id"];
+
+const POR_ROTULO = new Map<string, EstadoEnCampo>(ESTADOS_EN_CAMPO.map((e) => [e.rotulo.toLocaleLowerCase("es-PE"), e.id]));
+
+/** Lee el estado declarado; un rótulo fuera de la lista no se adivina (la celda de Origen lo muestra tal cual). */
+export function estadoEnCampo(rotulo: string | undefined): EstadoEnCampo | null {
+  return rotulo ? POR_ROTULO.get(rotulo.trim().toLocaleLowerCase("es-PE")) ?? null : null;
+}
 
 export type DistritoDelTablero = {
   distrito: string;
@@ -44,6 +64,8 @@ export type TableroDeEntrega = {
   asignadas: number;
   distritos: DistritoDelTablero[];
   equipo: PersonaDelEquipo[];
+  /** UMP por estado declarado por campo; vacío si campo no subió el Excel con estados. */
+  enCampo: Partial<Record<EstadoEnCampo, number>>;
 };
 
 /** Tono estable por código: el mismo encuestador, el mismo color en toda la vista. */
@@ -65,6 +87,7 @@ const porNumero = new Intl.Collator("es-PE", { numeric: true, sensitivity: "base
 export function armarTablero(
   unidades: UnidadesTerritoriales | null,
   asignacion: AsignacionTerritorial | null,
+  estadoDeCampo: ReadonlyMap<string, string> = new Map(),
 ): TableroDeEntrega {
   const titulares = (unidades?.units ?? []).filter((u) => u.role === "titular");
   const nombres = new Map((asignacion?.equipo ?? []).map((e) => [e.codigo, e.nombre]));
@@ -74,7 +97,10 @@ export function armarTablero(
 
   const cuenta = new Map<string, number>();
   const porDistrito = new Map<string, UmpDelTablero[]>();
+  const enCampo: Partial<Record<EstadoEnCampo, number>> = {};
   for (const u of titulares) {
+    const estado = estadoEnCampo(estadoDeCampo.get(u.unit_id));
+    if (estado) enCampo[estado] = (enCampo[estado] ?? 0) + 1;
     const codigo = codigoDe.get(u.unit_id) ?? null;
     if (codigo) cuenta.set(codigo, (cuenta.get(codigo) ?? 0) + 1);
     const ump: UmpDelTablero = {
@@ -83,6 +109,7 @@ export function armarTablero(
       tono: codigo ? tonoDeCodigo(codigo) : null,
       encuestador: codigo ? (nombres.get(codigo) || codigo) : null,
       codigo,
+      enCampo: estado,
     };
     const clave = u.distrito || "Sin distrito";
     porDistrito.set(clave, [...(porDistrito.get(clave) ?? []), ump]);
@@ -109,5 +136,5 @@ export function armarTablero(
     .sort((a, b) => b.asignadas - a.asignadas || porNumero.compare(a.nombre, b.nombre));
 
   const asignadas = distritos.reduce((n, d) => n + d.asignadas, 0);
-  return { total: titulares.length, asignadas, distritos, equipo };
+  return { total: titulares.length, asignadas, distritos, equipo, enCampo };
 }

@@ -8,6 +8,7 @@
 // intrinsic); la barra apilada no reserva alto vacío.
 
 import { useState } from "react";
+import { CampoFechaHora } from "../../../components/CampoFechaHora";
 
 import type { CampanaCatalogo, PruebaDeCanal, ViaDeEntrada } from "../../../api/mailMedicion";
 import { apiGuardarCorreoPersonal } from "../../../api/mailSeguimiento";
@@ -15,7 +16,6 @@ import { ChipSeleccion } from "../../../components/ChipSeleccion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
-import { PulsoInput } from "../../../components/PulsoInput";
 import { LoadingBlock } from "../../../components/States";
 import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import { BarChart3, Loader2, RefreshCw } from "../../../vendor/lucide-react";
@@ -58,10 +58,10 @@ export function ResultadoDeCanal() {
     if (valor !== desdeAsignacion) useSeguimientoStore.getState().aplicar(await apiGuardarCorreoPersonal({ desde: valor }));
     setDesde(null);
   }, "No se pudo guardar.");
-  const confirmarDesde = () => {
-    if (desde === null) return;
-    const v = aProgramado(desde);
-    if ((desde && !v) || v === canal.desde) { setDesde(null); return; }
+  const confirmarDesde = (valor: string | null = desde) => {
+    if (valor === null) return;
+    const v = aProgramado(valor);
+    if ((valor && !v) || v === canal.desde) { setDesde(null); return; }
     void guardarDesde(v);
   };
   const alternarCampana = (id: string, on: boolean) => op.correr(async () => {
@@ -88,7 +88,7 @@ export function ResultadoDeCanal() {
       </header>
       <PulsoFieldRow geometryGroup="material-campo/correo/seguimiento/correo-personal/canal" ariaLabel="Prueba de canal" role="group">
         <PulsoField label="Primer envío al correo personal" error={!desde || aProgramado(desde) ? undefined : "Fecha y hora completas."}>
-          <PulsoInput type="datetime-local" value={desde ?? canal.desde} disabled={op.corriendo} onChange={(e) => setDesde(e.target.value)} onBlur={confirmarDesde} />
+          <CampoFechaHora aria-label="Primer envío al correo personal" value={desde ?? canal.desde} disabled={op.corriendo} onChange={setDesde} onConfirmar={confirmarDesde} />
         </PulsoField>
       </PulsoFieldRow>
       {!canal.desde && desdeAsignacion ? (

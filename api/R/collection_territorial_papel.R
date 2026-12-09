@@ -398,8 +398,14 @@
 # Tabla con la forma de las hojas reales: encabezado navy con el rótulo en blanco (o en la banda clara para
 # las columnas que no son totales), columna del número sombreada y numerada, y reglas finas. `notas` agrega
 # una segunda línea bajo el rótulo, como el "(1)" de cada código del consolidado. Devuelve la y inferior.
+# ¿La fila `i` cierra un grupo de `guia`? Se cuenta por el número impreso de la fila (la cara 2 sigue la cuenta).
+.mtp_primera_es_guia <- function(primera, i, guia) {
+  n <- suppressWarnings(as.integer(if (!is.null(primera) && i <= length(primera)) primera[[i]] else i))
+  !is.na(n) && n %% guia == 0L
+}
+
 .mtp_grilla <- function(cols, anchos, x0, y, cab_h, fila_h, n_filas, tk, geo, primera = NULL,
-                        oscuras = rep(TRUE, length(cols)), notas = NULL, pt = 6.8) {
+                        oscuras = rep(TRUE, length(cols)), notas = NULL, pt = 6.8, guia = 0L) {
   w <- sum(anchos); xs <- x0 + c(0, cumsum(anchos)); pesos <- pulso_pdf_pesos()
   lh <- .mtp_py(pt * 1.12, geo)
   for (c in seq_along(cols)) {
@@ -425,7 +431,12 @@
     if (!is.null(primera) && i <= length(primera)) {
       .hojas_ruta_hd_txt_at(as.character(primera[[i]]), x0 + anchos[[1]] / 2, yi - fila_h / 2, pt, tk$navy, "bold", just = c("center", "center"))
     }
-    if (i < n_filas) grid::grid.lines(x = c(x0, x0 + w), y = rep(yi - fila_h, 2), gp = grid::gpar(col = tk$tbl_div, lwd = pesos$fila))
+    # `guia`: cada tantas filas la línea va más marcada, para no saltarse un renglón al escribir a mano (09-12, I2).
+    if (i < n_filas) {
+      marcada <- guia > 0L && .mtp_primera_es_guia(primera, i, guia)
+      grid::grid.lines(x = c(x0, x0 + w), y = rep(yi - fila_h, 2),
+                       gp = grid::gpar(col = if (marcada) tk$tbl_frame else tk$tbl_div, lwd = if (marcada) pesos$columna else pesos$fila))
+    }
   }
   y2 <- y1 - n_filas * fila_h
   for (c in seq_along(xs)[-c(1L, length(xs))]) {
@@ -458,9 +469,13 @@
 }
 
 # Pie de las hojas impresas: el estudio y la pieza, como en las reales ("Hoja de ruteo, cara 1 de 2").
+# El logo mide 22 mm de ancho en vertical y en apaisada (09-12, I1): con el ancho relativo a la página salía de
+# 40 mm en la hoja de consolidados y pisaba la regla del pie.
+.MTP_LOGO_MM <- 22
 .mtp_pie <- function(ctx, pieza, paginas, tk, ty, geo) {
   rot <- .mtp_pie_rotulo(ctx$estudio, pieza)
-  pulso_pdf_footer(paginas, rot, tokens = tk, ty = ty, geo = geo, pagina = FALSE)
+  pulso_pdf_footer(paginas, rot, tokens = tk, ty = ty, geo = geo, pagina = FALSE,
+                   logo_npc = (.MTP_LOGO_MM / 25.4) / geo$page_w)
 }
 
 # Bajo la tabla hasta aquí: la regla del pie va en 0.066.
@@ -510,7 +525,7 @@
       }
       cab_h <- .mtp_py(26, geo)
       n <- max(1L, floor((y - cab_h - .MTP_PISO) / fila_h))
-      .mtp_grilla(cols, anchos, margen, y, cab_h, fila_h, n, tk, geo, primera = n0 + seq_len(n))
+      .mtp_grilla(cols, anchos, margen, y, cab_h, fila_h, n, tk, geo, primera = n0 + seq_len(n), guia = 5L)
       n0 <- n0 + n
       .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d", cara, f$caras_ruteo), paginas, tk, ty, geo)
     }

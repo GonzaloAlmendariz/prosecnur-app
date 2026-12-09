@@ -24,6 +24,8 @@ import { cambioDeRotulos, conPropioNuevo, conUso, listaConY, proximoCodigoPropio
 import "./revisionTerritorial.css";
 
 const TIPO: Record<FilaDeCodigo["tipo"], string> = { fijo: "Fijo", editable: "Editable", propio: "Propio" };
+/** Cómo cuenta Monitoreo cada resultado (`grupo` del formato): sólo el 8 es efectiva y el 99 saca la manzana. */
+const CUENTA: Record<FilaDeCodigo["grupo"], string> = { efectiva: "Efectiva", no_aplicada: "No aplicada", manzana: "Manzana no elegible" };
 const NOTA_FIJOS = "rec-terr-codigos-fijos";
 
 type Props = { f: ReturnType<typeof useFormatos> };
@@ -71,6 +73,12 @@ export function TablaDeCodigos({ f }: Props) {
       ) : c.rotulo),
     },
     {
+      id: "cuenta",
+      encabezado: "En Monitoreo",
+      ancho: 170,
+      celda: (c) => <span className={`rec-terr-codigo-cuenta es-${c.grupo}`}><i aria-hidden />{CUENTA[c.grupo]}</span>,
+    },
+    {
       id: "tipo",
       encabezado: "Tipo",
       ancho: 120,
@@ -107,6 +115,17 @@ export function TablaDeCodigos({ f }: Props) {
         </PulsoButton>
       )}
     >
+      <ul className="rec-terr-codigos-resumen" aria-label="Códigos en uso por cómo los cuenta Monitoreo">
+        {(["efectiva", "no_aplicada", "manzana"] as const).map((g) => {
+          const enUso = filas.filter((c) => c.grupo === g && c.se_usa);
+          return enUso.length ? (
+            <li key={g} className={`es-${g}`}>
+              <strong>{CUENTA[g]}</strong>
+              <span>{enUso.map((c) => c.codigo).join(", ")}</span>
+            </li>
+          ) : null;
+        })}
+      </ul>
       <PulsoTable columnas={columnas} filas={filas} idDeFila={(c) => c.codigo} ariaLabel="Códigos de resultado del estudio" densidad="compacta" altoMaximo={100000} />
       <div className="rec-terr-codigos-pie">
         <PulsoInput

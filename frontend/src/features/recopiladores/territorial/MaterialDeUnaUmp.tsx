@@ -1,6 +1,6 @@
 // Revisión › Material de una UMP (prototipo v42, `territorial.revision.hojas`): todo lo que lleva el encuestador
-// para una UMP, en miniatura: la ficha (cara 1 y cara 2), la hoja de ruteo y la de consolidados. Son las mismas
-// maquetas de Material, con el encuestador y los supervisores del Plan de campo; la hoja real es el PDF.
+// para una UMP, en miniatura: la ficha (cara 1 y cara 2), la hoja de ruteo y la de consolidados. Desde el 09-12 son
+// las páginas reales del PDF (vista impresa), con el encuestador y los supervisores del Plan de campo.
 //
 // "PDF de prueba" genera las tres piezas de la UMP elegida (la ficha con `ficha-ump` y las dos hojas con `papel`).
 // "PDF del lote" genera las hojas de ruteo y de consolidados de todas las titulares; las fichas de todas las UMP
@@ -23,13 +23,10 @@ import { Eye, Printer } from "../../../vendor/lucide-react";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { versionDeAsignacion } from "./FichaPorUmp";
 import { useFormatos } from "./HojasDeCampo";
-import { MaquetaDeConsolidados, MaquetaDeRuteo } from "./MaquetaDeHoja";
-import { MaquetaFicha, parejaDeUnidad } from "./MaquetaFicha";
-import { MiniaturaA4 } from "./MiniaturaA4";
-import { personalDeFicha } from "./modeloSupervisores";
+import { VistaImpresa } from "./VistaImpresa";
 import { PastillaDePaso } from "./PastillaDePaso";
-import "./maquetaDeHoja.css";
 import "./revisionTerritorial.css";
 
 type Props = {
@@ -56,7 +53,6 @@ export function MaterialDeUnaUmp({ campaignId, unidades, asignacion, hrefPaquete
   const totalUmp = units.length;
 
   if (!unidad) return null;
-  const personal = personalDeFicha(asignacion, unidad);
   const prueba = () => {
     void ficha.ejecutar(() => apiHojasRutaFichaUmp(unidad.unit_id, "pdf"), { titulo: `Ficha de ${unidad.label}` });
     void ruteo.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "ruteo", { unidad: unidad.unit_id }), { titulo: `Hoja de ruteo de ${unidad.label}` });
@@ -66,20 +62,13 @@ export function MaterialDeUnaUmp({ campaignId, unidades, asignacion, hrefPaquete
     void ruteo.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "ruteo", { alcance: "titulares" }), { titulo: "Hojas de ruteo de las titulares" });
     void consolidados.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "consolidados", { alcance: "titulares" }), { titulo: "Hojas de consolidados de las titulares" });
   };
-  // Las hojas de ruteo y de consolidados son tablas anchas: se dibujan a 900 px para que ninguna cabecera se parta.
+  const versionFicha = versionDeAsignacion(asignacion);
+  const versionHojas = `${formatos?.revision ?? "sin-formatos"}|${versionFicha}`;
   const piezas = [
-    { id: "cara-1", rotulo: "Ficha, cara 1", hoja: <MaquetaFicha unidad={unidad} pareja={parejaDeUnidad(units, unidad)} campaignId={campaignId} personal={personal} cara={1} /> },
-    { id: "cara-2", rotulo: "Ficha, cara 2", hoja: <MaquetaFicha unidad={unidad} campaignId={campaignId} cara={2} /> },
-    {
-      id: "ruteo",
-      rotulo: "Hoja de ruteo",
-      hoja: <MaquetaDeRuteo unidad={unidad} caras={1} encuestador={personal ? personal.encuestador || null : undefined} extras={formatos?.extras_ruteo ?? []} criterio={formatos?.columna_criterio ?? ""} />,
-    },
-    {
-      id: "consolidados",
-      rotulo: "Hoja de consolidados",
-      hoja: <MaquetaDeConsolidados unidad={unidad} extras={formatos?.extras_consolidado ?? []} criterio={formatos?.columna_criterio ?? ""} codigos={formatos?.codigos} />,
-    },
+    { id: "cara-1", rotulo: "Ficha, cara 1", pieza: "ficha" as const, cara: 1, version: versionFicha },
+    { id: "cara-2", rotulo: "Ficha, cara 2", pieza: "ficha" as const, cara: 2, version: versionFicha },
+    { id: "ruteo", rotulo: "Hoja de ruteo", pieza: "ruteo" as const, cara: 1, version: versionHojas },
+    { id: "consolidados", rotulo: "Hoja de consolidados", pieza: "consolidados" as const, cara: 1, version: versionHojas },
   ];
 
   return (
@@ -121,7 +110,9 @@ export function MaterialDeUnaUmp({ campaignId, unidades, asignacion, hrefPaquete
       >
         {piezas.map((p) => (
           <li key={p.id} className="rec-terr-miniatura-tarjeta">
-            <MiniaturaA4 lienzo={p.id === "ruteo" || p.id === "consolidados" ? 900 : 720}>{p.hoja}</MiniaturaA4>
+            <div className="rec-terr-miniatura-marco">
+              <VistaImpresa campaignId={campaignId} pieza={p.pieza} unidad={unidad.unit_id} rotulo={unidad.label} version={p.version} caraFija={p.cara} miniatura />
+            </div>
             <span className="rec-terr-miniatura-pie"><strong>{p.rotulo}</strong></span>
           </li>
         ))}

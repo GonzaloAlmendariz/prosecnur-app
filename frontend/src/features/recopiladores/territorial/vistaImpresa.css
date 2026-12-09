@@ -1,0 +1,165 @@
+/* Vista impresa: la hoja real sobre una mesa (checklist campañas territorial y aulas 2026-12-09, T1). */
+
+.rec-vi {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-3);
+  overflow: hidden;
+}
+
+.rec-vi-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-height: 48px;
+  padding: 8px var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface);
+}
+.rec-vi-rotulo {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 700;
+  color: var(--pulso-text-soft);
+  margin-right: auto;
+}
+.rec-vi-cara-unica {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+.rec-vi-caras { min-width: 0; }
+.rec-vi-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 8px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  cursor: pointer;
+}
+.rec-vi-zoom:hover { border-color: var(--pulso-border-strong); color: var(--pulso-text); }
+.rec-vi-zoom:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: 2px; }
+
+/* La mesa: el papel centrado con aire alrededor, como sobre un escritorio. Es dueña de su scroll a tamaño real. */
+.rec-vi-mesa {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 28px;
+  overflow: auto;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--pulso-text-faint) 22%, transparent) 1px, transparent 0) 0 0 / 18px 18px,
+    var(--pulso-surface-3);
+}
+
+/* El papel: A4 a su proporción, vertical o apaisado, con sombra de hoja suelta. */
+.rec-vi-papel {
+  position: relative;
+  flex: none;
+  width: min(100%, 760px);
+  aspect-ratio: 595 / 842;
+  background: var(--pulso-surface);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--pulso-text) 8%, transparent),
+    0 2px 4px color-mix(in srgb, var(--pulso-text) 6%, transparent),
+    0 14px 32px -8px color-mix(in srgb, var(--pulso-text) 22%, transparent);
+  overflow: hidden;
+}
+.rec-vi-papel.es-apaisada { aspect-ratio: 842 / 595; width: min(100%, 1080px); }
+.rec-vi-mesa.es-real .rec-vi-papel { width: 794px; }
+.rec-vi-mesa.es-real .rec-vi-papel.es-apaisada { width: 1123px; }
+.rec-vi-papel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+@keyframes rec-vi-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-vi-papel img { animation: rec-vi-entra 200ms ease-out both; }
+}
+
+/* Silueta mientras se dibuja: título, una línea y dos bloques, con el aviso de lo que tarda. */
+.rec-vi-silueta {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4%;
+  padding: 7% 7%;
+}
+/* Las piezas son el skeleton del kit (`.pulso-skeleton`, el único brillo permitido): aquí solo su tamaño. */
+.rec-vi-silueta > .rec-vi-silueta-titulo { inline-size: 46%; block-size: 5%; border-radius: 3px; }
+.rec-vi-silueta > .rec-vi-silueta-linea { inline-size: 30%; block-size: 2.4%; border-radius: 3px; }
+.rec-vi-silueta > .rec-vi-silueta-bloque { inline-size: 100%; block-size: 16%; border-radius: 3px; }
+.rec-vi-silueta > .rec-vi-silueta-bloque.es-alto { block-size: 34%; }
+.rec-vi-espera {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-soft);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+  white-space: nowrap;
+}
+
+.rec-vi-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pulso-space-3);
+  padding: 10%;
+  text-align: center;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size, 14px);
+}
+.rec-vi-error p { margin: 0; }
+
+/* Miniatura (Revisión): sólo el papel, del ancho de su celda. */
+.rec-vi--miniatura {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.rec-vi--miniatura .rec-vi-papel { width: 100%; }
+.rec-vi--miniatura .rec-vi-papel.es-apaisada { width: 100%; }
+
+/* Marco común de las miniaturas de Revisión: todas del mismo alto (A4 vertical); una hoja apaisada se centra en él. */
+.rec-terr-miniatura-marco {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 210 / 297;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--pulso-surface-3);
+}
+.rec-terr-miniatura-marco .rec-vi--miniatura { width: 100%; }
+.rec-terr-miniatura-marco .rec-vi-papel {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--pulso-text) 8%, transparent),
+    0 6px 14px -6px color-mix(in srgb, var(--pulso-text) 24%, transparent);
+}
