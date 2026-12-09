@@ -37,3 +37,15 @@ test_that("la cobertura no muestra la base interna `default` por su identificado
   expect_identical(.cobertura_rotulo_publico("default"), "Casos")
   expect_identical(.cobertura_rotulo_publico(c("default", "docentes")), c("Base principal", "Docentes"))
 })
+
+test_that("la cobertura con la base default conserva universo y meta guardados con su clave", {
+  u <- .cobertura_renombrar_claves(c(Default = 600, Otra = 10), c("default", "otra"))
+  expect_equal(names(u), c("Base principal", "Otra"))
+  u1 <- .cobertura_renombrar_claves(list(Default = 600), "default")
+  expect_equal(names(u1), "Casos")
+  expect_null(.cobertura_renombrar_claves(NULL, "default"))
+  e <- .espec_cobertura(publicos = .cobertura_rotulo_publico("default"), casos = 480,
+                        universos = .cobertura_renombrar_claves(c(Default = 600), "default"))
+  expect_equal(e$publicos$padron, 600)
+  expect_equal(e$publicos$tasa, 80)
+})
