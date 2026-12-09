@@ -43,6 +43,8 @@ export type PestanaPaqueteProps = {
   sinTerminar?: readonly BloqueSinTerminar[];
   /** Abre Configuración, Conexiones. */
   onAbrirConexiones?: () => void;
+  /** Abre Diseño en la página del bloque, con el bloque elegido y a la vista. */
+  onVerBloque?: (paginaId: string, bloqueId: string) => void;
 };
 
 /** Lo que viaja además de páginas y bloques. */
@@ -101,7 +103,7 @@ function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
   );
 }
 
-export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], onAbrirConexiones }: PestanaPaqueteProps) {
+export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], onAbrirConexiones, onVerBloque }: PestanaPaqueteProps) {
   const previsto = falloPrevisto(resumen);
   const pendientes = avisoDeSinTerminar(sinTerminar);
   // Sin páginas o sin bloques no hay contenido que describir: la pestaña dice qué falta y dónde se arma.
@@ -186,7 +188,14 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             <Alert kind="warn">{causaDelFallo(previsto, "", resumen).causa}</Alert>
           ) : null}
           {pendientes ? (
-            <Alert kind="warn">
+            <Alert
+              kind="warn"
+              acciones={onVerBloque && sinTerminar[0] ? (
+                <PulsoButton variant="link" size="sm" nav onClick={() => onVerBloque(sinTerminar[0].paginaId, sinTerminar[0].id)}>
+                  {sinTerminar.length === 1 ? "Verlo en Diseño" : "Ver el primero en Diseño"}
+                </PulsoButton>
+              ) : undefined}
+            >
               <strong>{pendientes.titulo}</strong>
               {`: ${pendientes.detalle}.`}
             </Alert>
