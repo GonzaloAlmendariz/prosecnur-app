@@ -58,7 +58,8 @@
 /* Alto fijo: 230 opciones o 2 ocupan lo mismo. A 720 px de alto (20 vh = 144 px) caben el resto del panel, la
    frase elegida y la lectura sin desplazarse (D4, capacitación 2026-12-03). */
 .xfc-opciones {
-  flex-shrink: 0; height: clamp(104px, 20vh, 208px); margin: 0; padding: 3px; list-style: none;
+  /* Alto por el total de opciones (no por las filtradas: al buscar no salta): 29 px por fila, con tope. */
+  flex-shrink: 0; height: min(calc(var(--xfc-filas, 7) * 29px + 8px), clamp(104px, 20vh, 208px)); margin: 0; padding: 3px; list-style: none;
   overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface-2);
 }
 .xfc-opcion {
