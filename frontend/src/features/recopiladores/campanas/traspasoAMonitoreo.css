@@ -219,3 +219,4 @@
     width: 1px;
   }
 }
+.rec-traspaso > .pulso-panel-header > .pulso-panel-heading:empty { display: none; }
