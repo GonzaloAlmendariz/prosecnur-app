@@ -11,6 +11,7 @@ import {
 import {
   buildModuleCardView,
   cifraRepiteInsignia,
+  taglineDeMaterial,
   type ModuleCardView,
   type ProcState,
 } from "./moduleCardModel";
@@ -863,5 +864,14 @@ describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
     const cambiado = view("dashboard", conTablero({ ...publicado, revision: 11 }));
     expect(cambiado).toMatchObject({ state: "active", statusLabel: "Cambios sin publicar" });
     expect(cambiado.sub).toMatch(/^Publicado el /);
+  });
+});
+
+describe("descripción de Material según el tipo de estudio (auditoría T14)", () => {
+  it("cada familia tiene su descripción y sin familia vale la del manifiesto", () => {
+    expect(taglineDeMaterial("telefonico")).toBe("Listado de contactos y guion de llamada");
+    expect(taglineDeMaterial("aulas_universitarias")).toBe("Fichas con QR, accesos y paquetes");
+    expect(taglineDeMaterial("")).toBeUndefined();
+    expect(taglineDeMaterial("otra")).toBeUndefined();
   });
 });

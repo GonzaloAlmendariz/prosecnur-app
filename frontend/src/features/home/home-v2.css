@@ -1324,7 +1324,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
+  /* Las filas crecen con la ventana (decisión del 5 nov): la cifra va al centro óptico del espacio libre y no
+     deja ~150 px vacíos debajo de ella (auditoría T13). */
+  justify-content: center;
   gap: 5px;
   flex: 1;
   width: 100%;
@@ -1393,7 +1395,7 @@
 /* Cuando la cifra no dice nada útil, la frase toma el rol primario sin
    cambiar la estructura del bloque. */
 /* M1: anclada arriba como las demás (en column-reverse, "arriba" es flex-end). */
-.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: flex-end; }
+.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: center; }
 .home-mc-viz.is-activity .home-mc-stat-sub {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
