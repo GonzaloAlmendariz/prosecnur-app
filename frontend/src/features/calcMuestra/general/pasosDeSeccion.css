@@ -75,6 +75,33 @@
   background: var(--pulso-success-fg);
 }
 
+/* Con `onElegir` el paso es un botón que abre su pestaña: ocupa la celda entera. */
+.cmg-paso-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cmg-paso-boton:hover {
+  background: var(--pulso-surface-2);
+}
+
+.cmg-paso-boton:focus-visible {
+  outline: 2px solid var(--cmv2-accent);
+  outline-offset: 1px;
+}
+
 @media (max-width: 1100px) {
   .cmg-pasos .cmg-paso {
     font-size: var(--pulso-type-caption-size);
