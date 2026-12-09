@@ -137,3 +137,34 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
 }
+
+/* M54: el plan que entra y el que sale, en filas rotuladas con la selección y las unidades en columnas. */
+.rec-resembrar-planes {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-resembrar-planes th,
+.rec-resembrar-planes td {
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+  text-align: left;
+}
+
+.rec-resembrar-planes thead th {
+  padding-top: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+}
+
+.rec-resembrar-planes tbody th {
+  width: 5rem;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-resembrar-planes td:last-child { text-align: right; }
+.rec-resembrar-planes thead th:last-child { text-align: right; }
+
+.rec-resembrar-planes tr[data-rotulo="Sale"] { color: var(--pulso-text-soft); }

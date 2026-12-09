@@ -19,7 +19,10 @@ Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `t
 | I2 | Hoja de ruteo: guía cada cinco filas para escribir a mano sin saltarse renglón | `api/R/collection_territorial_papel.R` | hecho: línea marcada cada 5 filas; render revisado |
 | I3 | Hoja de conteo: cabecera de dos pisos (nivel en una banda que abarca sus tres columnas) | `api/R/collection_territorial_papel_conteo.R` | hecho: render revisado |
 | A1 | Aulas › Tipos de ficha: dos de las tres miniaturas salen en blanco | `catalogo/` | verificado sin defecto: las tres miniaturas se dibujan; el blanco era la espera de la primera lectura (captura de Aulas › Material › Tipos) |
-| A2 | Aulas › Plantillas del equipo: tres tarjetas sueltas sobre una página vacía | `PlantillasDelEquipo.tsx` | pendiente |
+| A2 | Aulas › Plantillas del equipo: tres tarjetas sueltas sobre una página vacía | `PlantillasDelEquipo.tsx`, `aulas/VistaDePlantilla.tsx`, `api/R/collection_aulas_plantilla_vista.R` | hecho: cada plantilla tiene "Vista previa" con sus hojas como en la planilla (letras de columna, números de fila), leída del mismo libro que la descarga; capturas a 1440 y 1024 revisadas |
+| A3 | Aulas, diálogo "¿Actualizar desde la fuente?": dos frases casi iguales para el plan que entra y el que sale (auditoría, M54 de la pasada 8) | `ConfirmarResembrado.tsx`, `resembrado.ts` | hecho: tabla con filas "Entra" y "Sale", selección aleatoria y unidades en columnas; captura revisada |
+| A4 | Aulas, Accesos › Vinculación: campos con forma de píldora (auditoría, M52 de la pasada 7) | `AccessSection.tsx` | verificado sin defecto: en la captura de hoy los campos ya salen con el borde del kit |
+| A5 | Aulas, Origen › Diferencias: columnas "Antes" y "Ahora" vacías (auditoría, M53 de la pasada 7) | `OrigenDiferencias.tsx` | verificado sin defecto: ya se muestran solo cuando alguna fila cambia (`conCambios`) |
 
 ## Bloqueados
 
@@ -27,3 +30,5 @@ Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `t
   `MiniaturaA4.tsx` y sus CSS) ya no se usan en la territorial. No se borran en este frente: los citan tres contratos
   (`conteosConMiles.contract.test.ts`, `columnasDeRuteo.test.ts`, `panelesHermanosAlRas.contract.test.ts`) y el
   borrado de archivos pide confirmación (gate 3 de CLAUDE.md). Comprobado con `grep -rn Maqueta frontend/src`.
+- El "Abrir Monitoreo" de Entrega › Traspaso territorial (`EntregaTerritorial.tsx`) pasa a `components/AbrirEnModulo.tsx`
+  cuando ese componente llegue a la base: vive en el PR 40 y esta rama no lo tiene (`ls frontend/src/components/AbrirEnModulo*`).
