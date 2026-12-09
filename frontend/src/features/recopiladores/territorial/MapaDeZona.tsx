@@ -53,11 +53,19 @@ export function encuadreDeZona(
 }
 
 export function MapaDeZona({ ubigeo, zona, titulares, reemplazos }: { ubigeo: string; zona: string; titulares: readonly UnidadTerritorial[]; reemplazos: readonly UnidadTerritorial[] }) {
-  const { piezas } = useGeometriaDistrito(ubigeo || null);
+  const { piezas, cargando, error } = useGeometriaDistrito(ubigeo || null);
   const vista = useMemo(() => (piezas ? encuadreDeZona(piezas.manzanas, titulares, reemplazos, zona) : null), [piezas, titulares, reemplazos, zona]);
   if (!vista) {
     return (
-      <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona">
+      // Mientras llega la cartografía la vista no es juzgable (auditoría M20); sin ella, la causa en vez de un plano vacío.
+      <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona" aria-busy={cargando} data-audit-ready={cargando ? "false" : "vacio:mapa-sin-cartografia"}>
+        {cargando ? (
+          <span className="rec-maqueta-plano-nota" role="status"><span className="rec-maqueta-trama-nota">Cargando el mapa</span></span>
+        ) : (
+          <span className="rec-maqueta-plano-nota"><span className="rec-maqueta-trama-nota">
+            {!ubigeo ? "La zona no trae ubigeo: el mapa se dibuja a mano" : piezas ? "Las manzanas de la zona no están en la cartografía" : error?.replace(/\.$/, "") ?? "Este distrito no tiene manzanas en la cartografía"}
+          </span></span>
+        )}
         {titulares.map((u) => <span key={u.unit_id} className="rec-maqueta-pin">{insigniaTitular(u.label)}</span>)}
         {reemplazos.map((u) => <span key={u.unit_id} className="rec-maqueta-pin is-reemplazo">{insigniaReemplazo(u.label)}</span>)}
       </section>

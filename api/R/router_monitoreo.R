@@ -1297,7 +1297,10 @@
   )
 }
 
-.monitoreo_store_config <- function(sid, cfg, rebuild_dashboard = TRUE) {
+# `derivado = TRUE`: la config sale de lo ya guardado (el modo que fija la
+# Ficha del estudio al abrir Monitoreo), así que no marca el proyecto sin guardar.
+.monitoreo_store_config <- function(sid, cfg, rebuild_dashboard = TRUE, derivado = FALSE) {
+  session_set <- if (isTRUE(derivado)) session_set_cache else session_set
   s <- session_get(sid)
   snapshot <- s$monitoreo_snapshot %||% NULL
   raw_data <- if (!is.null(snapshot) && is.data.frame(snapshot$data)) snapshot$data else data.frame()
@@ -4745,7 +4748,7 @@ mount_monitoreo <- function(pr) {
       data <- if (!is.null(snapshot) && is.data.frame(snapshot$data)) snapshot$data else data.frame()
       data <- .monitoreo_apply_source_metadata_to_data(data, monitoreo_normalize_sources(s$monitoreo_sources %||% list()))
       cfg <- .monitoreo_request_config(parsed$config %||% parsed, s$monitoreo_config %||% list(), data)
-      cfg <- .monitoreo_store_config(sid, cfg)
+      cfg <- .monitoreo_store_config(sid, cfg, derivado = isTRUE(parsed$derivado))
       list(ok = TRUE, config = cfg, state = .monitoreo_state_payload(sid))
     })) |>
     # ── Elenco de actores ────────────────────────────────────────────────────

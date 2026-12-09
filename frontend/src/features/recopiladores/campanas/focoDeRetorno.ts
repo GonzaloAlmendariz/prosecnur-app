@@ -81,3 +81,21 @@ export function useFocoDeRetorno(abierto: boolean, respaldos: readonly string[] 
     probar();
   }, []);
 }
+
+const CONTROLES = 'input:not([type="hidden"]), select, textarea, button, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Para `onOpenAutoFocus`: el foco entra en el primer control del cuerpo, no en
+ * la X de la cabecera (auditoría estética, B2). Sin controles en el cuerpo se
+ * deja el comportamiento de Radix.
+ */
+export function enfocarPrimerControl(e: Event): void {
+  const raiz = e.target instanceof HTMLElement ? e.target : null;
+  if (!raiz) return;
+  const primero = [...raiz.querySelectorAll<HTMLElement>(CONTROLES)].find(
+    (el) => !el.closest("header") && !el.matches(":disabled") && !el.closest("fieldset:disabled"),
+  );
+  if (!primero) return;
+  e.preventDefault();
+  primero.focus({ preventScroll: true });
+}

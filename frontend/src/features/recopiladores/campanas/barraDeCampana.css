@@ -30,8 +30,20 @@
   justify-content: center;
 }
 
-/* En dos filas el nombre cede antes que el chip de origen: se recorta con elipsis y el nombre entero
-   queda en el `title` de la cabecera. */
-.rec-barra-campana[data-filas="2"] .rec-campana-cabecera-nombre {
+/* Antes de partir la barra en dos filas, la cabecera cede ancho (T7 de la auditoría, 09-12): primero el
+   subtítulo (actor o asunto) y después el nombre, con elipsis; el nombre entero queda en el `title`. A 1024 el
+   correo pasaba a dos filas por 2 px de su cabecera. */
+.rec-barra-campana [data-zone="contexto"] > .rec-campana-cabecera {
+  max-width: 100%;
+  /* La zona de toque del menú "···" (::before con inset -3px) sobresalía 3 px y la medida lo leía como
+     desborde: el margen la deja dentro. */
+  padding-inline-end: 4px;
+}
+
+.rec-barra-campana .rec-campana-cabecera-sub {
+  flex-shrink: 4;
+}
+
+.rec-barra-campana .rec-campana-cabecera .rec-campana-cabecera-nombre {
   flex-shrink: 1;
 }

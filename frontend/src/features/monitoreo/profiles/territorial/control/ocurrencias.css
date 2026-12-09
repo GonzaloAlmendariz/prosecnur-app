@@ -461,15 +461,125 @@
 }
 
 .mon-rep-chips button {
+  min-width: 40px;
   height: 26px;
   padding: 0 var(--pulso-space-2);
-  border: 1px dashed var(--pulso-warn-accent);
+  border: 1px solid var(--pulso-border-strong);
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-body-size);
   cursor: pointer;
+}
+
+.mon-rep-chips button.is-sin-parte {
+  border: 1px dashed var(--pulso-warn-accent);
+}
+
+.mon-rep-chips button:hover {
+  background: var(--pulso-surface-2);
+}
+
+/* Buscador del lateral (N36), con la geometría del buscador de las colas. */
+.mon-rep-buscar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text-faint);
+}
+
+.mon-rep-buscar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  outline: none;
+}
+
+.mon-rep-buscar:focus-within {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 1px;
+}
+
+/* Sin parte por distrito: una fila por distrito con su conteo, que se abre. */
+.mon-rep-grupos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-rep-grupos > li {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.mon-rep-grupos > li:last-child {
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.mon-rep-grupos > li > .mon-rep-chips {
+  padding: 0 0 var(--pulso-space-2) 22px;
+}
+
+.mon-rep-grupo-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  width: 100%;
+  min-height: 34px;
+  padding: 0 var(--pulso-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mon-rep-grupo-cabecera:hover {
+  background: var(--pulso-surface-2);
+}
+
+.mon-rep-grupo-cabecera:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: -2px;
+}
+
+.mon-rep-grupo-flecha {
+  flex: none;
+  color: var(--pulso-text-faint);
+  transition: transform var(--motion-dur-fast) ease;
+}
+
+.is-abierto > .mon-rep-grupo-cabecera .mon-rep-grupo-flecha {
+  transform: rotate(90deg);
+}
+
+.mon-rep-grupo-nombre {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-rep-grupo-cifra {
+  flex: none;
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 .mon-rep-aviso {
@@ -612,6 +722,17 @@
 .mon-rep-baldosa {
   height: 100%;
   min-height: 40px;
+}
+
+/* A escala nacional la retícula desplaza igual: repartir el alto solo estira
+ * las baldosas de la tarjeta vecina de una que parte en dos filas (N36). */
+.mon-rep-reticula.is-escala {
+  grid-auto-rows: auto;
+}
+
+.mon-rep-reticula.is-escala .mon-rep-baldosas {
+  flex: 0 0 auto;
+  grid-auto-rows: 40px;
 }
 
 .mon-rep-reticula-panel > .mon-ocu-leyenda {

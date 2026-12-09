@@ -271,7 +271,7 @@
   background: transparent;
   color: var(--pulso-brand-navy);
   font: inherit;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
 }
 

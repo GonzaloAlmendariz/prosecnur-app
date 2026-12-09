@@ -16,6 +16,7 @@ import { notaDeLaPlantillaDeDisponibilidad } from "../entregasDeAulas";
 import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { useEntregaConNota } from "../../../entregas/useEntregaConNota";
 import "./insumos.css";
+import { pedirConfirmacion } from "../../../../../components/ConfirmarAccion";
 
 const DIAS = Object.keys(ROTULO_DIA) as Array<keyof typeof ROTULO_DIA>;
 
@@ -74,9 +75,14 @@ function AplicadoresAulasImpl({ dashboard, cargando, vacioSinTablero, contexto }
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = "";
-              if (f && window.confirm("Importar reemplaza la disponibilidad entera de todos los aplicadores. ¿Continuar?")) {
-                contexto.importarDisponibilidad?.(f);
-              }
+              if (!f) return;
+              void pedirConfirmacion({
+                titulo: "Importar la disponibilidad",
+                causa: "El archivo reemplaza la disponibilidad entera de todos los aplicadores.",
+                accion: "Importar",
+                icono: "reemplazar",
+                tono: "aviso",
+              }).then((si) => { if (si) contexto.importarDisponibilidad?.(f); });
             }}
           />
           <button type="button" className="pulso-button pulso-button--secondary pulso-button--sm" onClick={() => archivo.current?.click()} disabled={contexto.ocupado}>

@@ -2011,13 +2011,21 @@
   padding-right: 10px;
 }
 
-.mon-acr-source-status-strip > header span,
-.mon-acr-source-status-metrics em {
+.mon-acr-source-status-strip > header span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-black);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* El rótulo de la cifra en las cápsulas de Fuentes: caption en caja normal, sin
+ * versalitas ni cursiva, como las cápsulas de los otros tres perfiles. */
+.mon-acr-source-status-metrics em {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-style: normal;
+  font-weight: var(--pulso-weight-medium);
 }
 
 .mon-acr-source-status-strip > header strong {

@@ -202,7 +202,7 @@
 
 .acr-in-fuente-nombre small {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .acr-pr-grupo button.acr-in-fuente.is-inactiva {
@@ -344,6 +344,7 @@
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
 }
 
@@ -365,11 +366,9 @@
   gap: 6px;
 }
 
+/* El servicio del padrón es un nombre, no un código: texto llano. La caja gris
+   queda solo para nombres de columna (Llave de cruce), un único trato (N21). */
 .acr-in-servicio {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.5;
+  font-size: var(--pulso-type-body-size);
 }

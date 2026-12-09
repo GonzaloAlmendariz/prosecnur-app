@@ -1,3 +1,4 @@
+import { CampoFecha } from "../../../../components/CampoFecha";
 import { useMemo, useState } from "react";
 import { CalendarRange, Check, Plus, Trash2 } from "../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -113,18 +114,16 @@ export default function AulasTramosDelOperativo({
                   {estado?.vigente ? <span className="aulas-tramos-marca">en curso</span> : null}
                 </td>
                 <td>
-                  <input
-                    type="date" value={t.desde}
+                  <CampoFecha
+                    value={t.desde}
                     aria-label={`Primer día del tramo ${i + 1}`}
-                    onChange={(e) => editar(i, "desde", e.target.value)}
-                  />
+                    onChange={(valor) => editar(i, "desde", valor)} />
                 </td>
                 <td>
-                  <input
-                    type="date" value={t.hasta}
+                  <CampoFecha
+                    value={t.hasta}
                     aria-label={`Último día del tramo ${i + 1}`}
-                    onChange={(e) => editar(i, "hasta", e.target.value)}
-                  />
+                    onChange={(valor) => editar(i, "hasta", valor)} />
                 </td>
                 {/* Un guion cuando el rango que se está tecleando todavía no
                     existe en el backend: un cero ahí se leería como «este tramo

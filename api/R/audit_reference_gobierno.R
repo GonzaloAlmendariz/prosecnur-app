@@ -183,7 +183,9 @@ AUDIT_REFERENCE_GOBIERNO_AT <- "2026-08-16T12:00:00Z"
       # Sin `prefill` el enlace abre la encuesta sin identificar su unidad y la
       # respuesta llega huerfana; el validador lo rechaza por eso.
       prefill = list(unidad = unit_id, ola = "M1"),
-      target = list(url = sprintf("https://ejemplo.local/encuesta?u=%s", unit_id))
+      # La direccion del formulario va en `access_ref`, que es de donde el motor
+      # arma el enlace; sin ella el acceso no cuenta como listo (auditoria M43).
+      access_ref = "https://ejemplo.local/encuesta"
     )
   })
 
@@ -200,7 +202,8 @@ AUDIT_REFERENCE_GOBIERNO_AT <- "2026-08-16T12:00:00Z"
     # V1 exige exactamente esto: el fixture no puede declararse capaz de
     # escribir contra un proveedor remoto.
     capabilities = list(remote_write = list(observed = FALSE, source = "disabled_v1")),
-    sensitivity = list(access_urls = "reference"),
+    # "operational": el enlace de cada aula se muestra y va en su QR.
+    sensitivity = list(access_urls = "operational"),
     bindings = bindings
   )
 
