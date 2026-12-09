@@ -15,7 +15,7 @@ import { ReglasFicha } from "./ReglasFicha";
 import { OtrasColumnasFicha } from "./OtrasColumnasFicha";
 import { TipoExtraFicha } from "./TipoExtraFicha";
 import { EspecifiqueOtro } from "./EspecifiqueOtro";
-import { opcionOtro } from "./especifiqueOtro";
+import { opcionOtro } from "./especifiqueOtroModelo";
 import { preguntasDeListado } from "./OpcionesDeListado";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
