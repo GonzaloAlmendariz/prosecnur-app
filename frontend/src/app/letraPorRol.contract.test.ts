@@ -43,15 +43,6 @@ const MODULOS = ["features/home", "features/dashboard", "features/xlsformEditor"
 const LITERAL = /font-size\s*:\s*\d+(?:\.\d+)?px/g;
 
 const SNAPSHOT_LITERALES: Record<string, number> = {
-  "features/dashboard/customize/customize.css": 30,
-  "features/dashboard/shared/fullscreen.css": 4,
-  "features/dashboard/tabs/BaseDatosTab/baseDatos.css": 14,
-  "features/dashboard/tabs/DimensionesTab/dimensiones.css": 19,
-  "features/dashboard/tabs/DimensionesTab/foda.css": 39,
-  "features/dashboard/tabs/DimensionesTab/indicador-assembly.css": 8,
-  "features/dashboard/tabs/DimensionesTab/matriz_unidades.css": 9,
-  "features/dashboard/tabs/RelacionTab/relacion.css": 7,
-  "features/dashboard/theme/tokens.css": 77,
   "features/graficos/estilo/estilo.css": 2,
   "features/graficos/graficadorPicker.css": 5,
   "features/graficos/v2/styles/editor-v2.css": 2,

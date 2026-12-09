@@ -45,8 +45,6 @@ const PRIMITIVA_RADIX = ["components/Dialog.tsx", "components/Sideover.tsx"];
  */
 const SNAPSHOT_DIALOGOS: Record<string, number> = {
   "features/carga/PreguntaCombobox.tsx": 1,
-  "features/dashboard/shared/FullscreenWrapper.tsx": 1,
-  "features/dashboard/tabs/DimensionesTab/index.tsx": 1,
   "features/graficos/ArgField.tsx": 1,
   "features/graficos/ExportarInformeMenu.tsx": 1,
   "features/graficos/GraficosHeader.tsx": 3,

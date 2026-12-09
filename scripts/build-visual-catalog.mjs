@@ -750,35 +750,7 @@ const DECLARED_VISUAL_SURFACES = [
     "SVG generado a partir de listas, bloques, subíndices e índices definidos en el wizard.",
     "frontend/src/features/analitica/dimensiones/shared/DiagramaArbol.tsx",
   ),
-  surface(
-    "dashboard",
-    "tablero",
-    "Resumen / Relaciones",
-    "Gráficos Plotly del dashboard",
-    "Gráficos por pregunta, cruces, filtros, iteración, pantalla completa y exportación como imagen.",
-    "frontend/src/features/dashboard/shared/PlotlyChart.tsx",
-  ),
-  surface(
-    "dashboard",
-    "tablero",
-    "Dimensiones",
-    "Visuales de dimensiones",
-    "Heatmap, barras, radar, FODA, matriz, dispersión e indicador ensamblado con SVG/Plotly.",
-    "frontend/src/features/dashboard/tabs/DimensionesTab/index.tsx",
-  ),
-  {
-    ...surface(
-      "dashboard",
-      "tablero",
-      "Varias pestañas / contexto dinámico",
-      "Pestañas del manifiesto del dashboard",
-      "Cada pestaña habilitada por el manifiesto se materializa como navegación y contenido; el conjunto depende de la configuración publicada.",
-      "frontend/src/features/dashboard/DashboardPage.tsx",
-    ),
-    provider: "manifest.tabs y config.tabs_enabled",
-    renderedWhen: "Cuando el manifiesto contiene una pestaña habilitada.",
-    states: ["habilitada", "deshabilitada", "activa", "inactiva"],
-  },
+  // Las superficies del tablero anterior (Resumen, Relaciones, Dimensiones) salieron con él el 2026-12-09.
   {
     ...surface(
       "formularios",

@@ -265,39 +265,8 @@ const SELECTORS_WITHOUT_PANELS: readonly SelectorCase[] = [
   // (`CalcMuestraContextSidebar`, clase `cmv2-section-local-tabs`) dejó de
   // existir. La semántica la pone el rail compartido y la prueba
   // `ContextTabRail.test.tsx`.
-  {
-    name: "A03 BaseDatosTab · códigos/etiquetas",
-    file: "features/dashboard/tabs/BaseDatosTab/index.tsx",
-    rootMarker: "activeKey={baseDatos.modo}",
-    semantics: "radio",
-  },
-  {
-    name: "A04 DimensionesTab · general/indicadores",
-    file: "features/dashboard/tabs/DimensionesTab/index.tsx",
-    rootMarker: 'className="dash-source-segments" activeKey={modo}',
-    semantics: "radio",
-  },
-  {
-    name: "A05 DimensionesTab · tipo de visualización",
-    file: "features/dashboard/tabs/DimensionesTab/index.tsx",
-    rootMarker: 'className="dash-dim-vis-segmented"',
-    itemMarker: "dash-dim-vis-segment ",
-    semantics: "radio",
-  },
-  {
-    name: "A06 DimensionesTab · FODA lectura/datos",
-    file: "features/dashboard/tabs/DimensionesTab/index.tsx",
-    rootMarker: 'className="dash-foda-view-switch"',
-    semantics: "radio",
-  },
-  {
-    name: "A07 DimensionesTab · foco/animación",
-    file: "features/dashboard/tabs/DimensionesTab/index.tsx",
-    rootMarker: 'className="dash-foda-lectura-dots"',
-    // stopIdx identifica un único cuadrante en foco; no son acciones
-    // independientes que puedan quedar presionadas simultáneamente.
-    semantics: "radio",
-  },
+  // A03 a A07 (BaseDatosTab y DimensionesTab) RETIRADAS: el tablero anterior del Dashboard salió el 2026-12-09
+  // por decisión de Gonzalo; el tablero nuevo vive en `features/dashboard/tablero/`.
   {
     name: "A08 GraficosHeader · timeline/canvas",
     file: "features/graficos/GraficosHeader.tsx",
