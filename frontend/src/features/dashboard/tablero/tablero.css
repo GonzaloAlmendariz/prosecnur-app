@@ -679,10 +679,6 @@
 /* En una ventana angosta la barra no cabe con los rótulos: Biblioteca y Grabar paso quedan en su ícono (con su
  * nombre accesible) para que las secciones y Vista previa no se recorten. */
 @media (max-width: 1180px) {
-  .tablero-barra-textos {
-    max-width: 13rem;
-  }
-
   .tablero-barra-rotulo {
     position: absolute;
     width: 1px;
