@@ -18,7 +18,9 @@ describe("mezclarPublicados", () => {
   it("al volver a abrir, lista lo que sigue en la carpeta aunque la sesión no armó nada", () => {
     const r = mezclarPublicados([], lista([delMotor()]));
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ id: "f1", titulo: "", formato: "zip", paginas: 4, combinaciones: 22, disponible: true });
+    expect(r[0]).toMatchObject({ id: "f1", titulo: "", formato: "zip", paginas: 4, disponible: true });
+    // El motor cuenta 22 estados, con la vista sin filtro: son 21 combinaciones de filtros, como en Paquete.
+    expect(r[0].combinaciones).toBe(21);
     expect(r[0].archivo).toMatchObject({ fileId: "f1", formato: "zip", tamano: 800000, guardadoEn: "/p/Entregables/Dashboard/x.zip" });
   });
 

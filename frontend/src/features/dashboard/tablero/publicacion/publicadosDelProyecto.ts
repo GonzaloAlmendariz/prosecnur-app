@@ -32,7 +32,9 @@ function desdeElMotor(p: PaquetePublicado, previo: Publicado | undefined): Publi
     fecha: p.fecha || previo?.fecha || "",
     paginas: p.paginas ?? previo?.paginas ?? 0,
     bloques: p.bloques ?? previo?.bloques ?? 0,
-    combinaciones: p.combinaciones ?? previo?.combinaciones ?? 0,
+    // El motor cuenta los estados del paquete, con la vista sin filtro; Paquete y el diálogo cuentan las
+    // combinaciones de filtros, sin ella (`combinacionesDeFiltros`). La tabla decía 24 donde Paquete decía 23.
+    combinaciones: p.combinaciones !== null ? Math.max(0, p.combinaciones - 1) : (previo?.combinaciones ?? 0),
     formato: p.formato,
     disponible: p.disponible,
     desactualizado: p.desactualizado,
