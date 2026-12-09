@@ -133,23 +133,24 @@
 .mon-cadencia-leyenda i.is-acumulado {
   height: 2px;
   border-radius: 0;
-  background: var(--pulso-module-monitoring);
+  background: var(--mon-dato);
 }
 
-/* Un color por actor con la paleta de públicos del estándar: la rampa de
- * azules confundía Actualidad con Post-pandemia (Gonzalo, 2026-10-27). */
-.mon-cadencia .is-serie-0 { background: var(--pulso-publico-1); }
-.mon-cadencia .is-serie-1 { background: var(--pulso-publico-2); }
-.mon-cadencia .is-serie-2 { background: var(--pulso-publico-3); }
-.mon-cadencia .is-serie-3 { background: var(--pulso-publico-4); }
-.mon-cadencia .is-serie-4 { background: var(--pulso-publico-5); }
-.mon-cadencia .is-serie-5 { background: var(--pulso-publico-6); }
+/* Un color por serie (región o actor) con las categorías de datos comunes a la
+ * app (decisión de Gonzalo, 9 dic 2026: los datos van en un solo azul, no en
+ * la paleta de públicos ni en el tono del módulo). La sexta cae en el resto. */
+.mon-cadencia .is-serie-0 { background: var(--pulso-data-cat-1); }
+.mon-cadencia .is-serie-1 { background: var(--pulso-data-cat-2); }
+.mon-cadencia .is-serie-2 { background: var(--pulso-data-cat-3); }
+.mon-cadencia .is-serie-3 { background: var(--pulso-data-cat-4); }
+.mon-cadencia .is-serie-4 { background: var(--pulso-data-cat-5); }
+.mon-cadencia .is-serie-5 { background: var(--pulso-data-resto); }
 
-.mon-cadencia .is-efectiva { background: var(--pulso-success-fg); }
-.mon-cadencia .is-parcial { background: color-mix(in srgb, var(--pulso-success-fg) 45%, var(--pulso-surface)); }
-.mon-cadencia .is-rechazo { background: var(--pulso-warn-fg); }
-.mon-cadencia .is-reintentable { background: var(--pulso-warn-accent); }
-.mon-cadencia .is-terminal { background: var(--pulso-text-faint); }
+.mon-cadencia .is-efectiva { background: var(--mon-estado-efectiva); }
+.mon-cadencia .is-parcial { background: var(--mon-estado-parcial); }
+.mon-cadencia .is-rechazo { background: var(--mon-estado-rechazo); }
+.mon-cadencia .is-reintentable { background: var(--mon-estado-reintentable); }
+.mon-cadencia .is-terminal { background: var(--mon-estado-terminal); }
 
 .mon-cadencia-nota {
   margin: var(--pulso-space-2) 0 0;

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Database, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ChevronDown, ClipboardList, Database, ExternalLink, ListChecks, Loader2, UsersRound, type LucideIcon } from "../../../../../vendor/lucide-react";
+import { PulsoButton, PulsoButtonEnlace } from "../../../../../components/PulsoButton";
+import type { ChromeStatusTone } from "../../../../../components/ModuleCommandBar";
+import { ListaDeConexiones, TarjetaDeConexion, type DatoDeConexion } from "../../../fuentes/TarjetaDeConexion";
 import { Alert } from "../../../../../components/Alert";
 import { Switch } from "../../../../../components/Switch";
 import { apiMonitoreoCollectorsConfig, type MonitoreoInternalQueryTotal, type MonitoreoLinkCollector, type MonitoreoSource, type MonitoreoState } from "../../../../../api/client";
@@ -11,14 +14,13 @@ import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
 import type { AcreditacionCollectorRow } from "../AcreditacionSourcesModel";
 import { canalDeFuente } from "./publicosModelo";
 import { useEstadoDeCuotas } from "./useEstadoDeCuotas";
-import { firmaDeRecopiladores, fuentesPorPublico, recopiladoresDeLaFuente, type FuenteDelMaestro } from "./fuentesModelo";
+import { firmaDeRecopiladores, fuentesPorPublico, recopiladoresDeLaFuente, type FuenteDelMaestro, type RecopiladorDelDetalle } from "./fuentesModelo";
 import "../avance/avance.css";
 import "../control/casos/porResolver.css";
 import "../control/casos/personas.css";
 import "./insumos.css";
 import { RepartoDeLaFuente } from "./RepartoDeLaFuente";
 import { VacioDeBloque } from "../piezas/AvisoDeTarjeta";
-import { GrupoDeLista } from "../piezas/GrupoDeLista";
 
 type PropsDeVista = {
   sources: readonly MonitoreoSource[];
@@ -39,28 +41,94 @@ type PropsDeVista = {
   reparto?: (elegida: FuenteDelMaestro) => ReactNode;
 };
 
-function Dato({ rotulo, children }: { rotulo: string; children: ReactNode }) {
-  return <div className="acr-pr-dato"><dt>{rotulo}</dt><dd>{children}</dd></div>;
+const ICONO_DE_PAPEL: Record<FuenteDelMaestro["papel"], LucideIcon> = { padron: UsersRound, respuestas: ListChecks, barrido: ClipboardList };
+
+function estadoDeFuente(item: FuenteDelMaestro): { texto: string; tono: ChromeStatusTone } {
+  if (!item.activa) return { texto: "Apagada", tono: "neutral" };
+  if (!item.ultimaLectura) return { texto: "Sin leer", tono: "warn" };
+  return { texto: "Leída", tono: "success" };
 }
 
-function Cabecera({ elegida }: { elegida: FuenteDelMaestro }) {
-  const { fuente } = elegida;
-  const enlace = enlaceDeFuente(fuente);
+function datosDeFuente(item: FuenteDelMaestro): DatoDeConexion[] {
+  const { fuente } = item;
+  const datos: DatoDeConexion[] = [
+    { rotulo: item.papel === "padron" ? "Personas" : "Filas leídas", valor: item.filas == null ? "Sin contar" : fmt(item.filas), cifra: item.filas != null },
+    { rotulo: "Última lectura", valor: item.ultimaLectura ? corteCorto(item.ultimaLectura) : "Sin leer", tono: item.ultimaLectura ? undefined : "aviso" },
+  ];
+  if (item.papel === "respuestas") {
+    datos.push({ rotulo: "Canal base", valor: canalDeFuente(fuente) });
+    datos.push({ rotulo: "Llave de la respuesta", valor: fuente.declared_person_code_label || fuente.declared_person_code_var || "La detecta el motor" });
+  }
+  return datos;
+}
+
+function TablaDeRecopiladores({ recopiladores, onIncluir, guardando }: { recopiladores: RecopiladorDelDetalle[]; onIncluir: PropsDeVista["onIncluir"]; guardando: boolean }) {
   return (
-    <dl className="acr-pr-datos acr-in-datos-fuente">
-      <Dato rotulo="Servicio">{elegida.servicio}</Dato>
-      <Dato rotulo="Público">{elegida.publico}</Dato>
-      <Dato rotulo="Papel">{elegida.papelRotulo}</Dato>
-      {elegida.papel === "respuestas" ? <Dato rotulo="Canal base">{canalDeFuente(fuente)}</Dato> : null}
-      {elegida.papel === "respuestas" ? <Dato rotulo="Llave de la respuesta">{fuente.declared_person_code_label || fuente.declared_person_code_var || "La detecta el motor"}</Dato> : null}
-      <Dato rotulo="Filas leídas"><span className="acr-av-num">{elegida.filas == null ? "—" : fmt(elegida.filas)}</span></Dato>
-      <Dato rotulo="Última lectura">{elegida.ultimaLectura ? corteCorto(elegida.ultimaLectura) : "Sin leer"}</Dato>
-      <Dato rotulo="En su servicio">
-        {enlace.estado === "enlace"
-          ? <a href={enlace.href} target="_blank" rel="noreferrer" title={enlace.titulo} className="acr-in-enlace">{enlace.texto} <ExternalLink size={12} aria-hidden="true" /></a>
-          : <span className="acr-av-tenue">{enlace.mensaje}</span>}
-      </Dato>
-    </dl>
+    <div className="acr-pr-cola-marco acr-in-recopiladores" data-qa-geometry-capacity="owned">
+      <table className="acr-pub-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Recopilador</th>
+            <th scope="col">Tipo</th>
+            <th scope="col" className="is-num">Respuestas</th>
+            <th scope="col" className="is-num">Efectivas</th>
+            <th scope="col">Canal</th>
+            <th scope="col">Incluir</th>
+          </tr>
+        </thead>
+        <tbody>
+          {recopiladores.map((item) => (
+            <tr key={item.fila.key} className={item.incluido ? undefined : "is-excluida"}>
+              <th scope="row">{item.nombre}</th>
+              <td>{item.tipo}</td>
+              <td className="is-num" title={item.ambiguo ? "Otra encuesta tiene un recopilador con el mismo nombre; el cruce no los distingue." : undefined}>{item.respuestas == null ? "—" : fmt(item.respuestas)}</td>
+              <td className="is-num">{item.efectivas == null ? "—" : fmt(item.efectivas)}</td>
+              <td>{item.canal}</td>
+              <td>
+                <Switch checked={item.incluido} onToggle={() => onIncluir(item.fila, !item.incluido)} ariaLabel={`Incluir ${item.nombre}`} disabled={guardando} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Lo que se abre bajo la tarjeta elegida: reparto del padrón, recopiladores y su guardado. */
+function DetalleDeFuente({ elegida, recopiladores, totales, onIncluir, onGuardar, pendientes, guardando, mensaje, reparto }: {
+  elegida: FuenteDelMaestro;
+  recopiladores: RecopiladorDelDetalle[];
+  totales: PropsDeVista["totales"];
+  onIncluir: PropsDeVista["onIncluir"];
+  onGuardar: () => void;
+  pendientes: boolean;
+  guardando: boolean;
+  mensaje: PropsDeVista["mensaje"];
+  reparto: PropsDeVista["reparto"];
+}) {
+  const conRecopiladores = elegida.fuente.kind === "surveymonkey";
+  const repartoDeLaFuente = reparto ? reparto(elegida) : null;
+  if (!conRecopiladores && !repartoDeLaFuente && !mensaje) return null;
+  return (
+    <div className="acr-in-detalle">
+      {repartoDeLaFuente}
+      {mensaje ? <Alert kind={mensaje.tono === "error" ? "error" : "info"}>{mensaje.texto}</Alert> : null}
+      {conRecopiladores && recopiladores.length ? (
+        <section className="acr-in-detalle-bloque" aria-label={`Recopiladores de ${elegida.nombre}`}>
+          <header className="acr-in-detalle-cabecera">
+            <strong>Recopiladores <span className="acr-av-tenue acr-av-num">{fmt(recopiladores.length)}</span></strong>
+            <PulsoButton variant="primary" size="sm" onClick={onGuardar} disabled={guardando || !pendientes}>
+              {guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />} Guardar
+            </PulsoButton>
+          </header>
+          {totales ? null : <Alert kind="info">Las respuestas y efectivas de cada recopilador llegan con el corte de Control.</Alert>}
+          <TablaDeRecopiladores recopiladores={recopiladores} onIncluir={onIncluir} guardando={guardando} />
+        </section>
+      ) : conRecopiladores ? (
+        <Alert kind="warn">Faltan los nombres de los recopiladores: actualiza la fuente para traerlos de SurveyMonkey.</Alert>
+      ) : null}
+    </div>
   );
 }
 
@@ -69,7 +137,6 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
   const todas = grupos.flatMap((grupo) => grupo.fuentes);
   const elegida = todas.find((item) => item.id === foco) ?? todas[0] ?? null;
   const recopiladores = elegida && elegida.papel === "respuestas" ? recopiladoresDeLaFuente(elegida.fuente, borrador, totales, sources) : [];
-  const conRecopiladores = elegida?.fuente.kind === "surveymonkey";
   if (!todas.length) {
     return (
       <div className="acr-in-fuentes" data-vacio="legitimo">
@@ -81,95 +148,80 @@ export function FuentesVista({ sources, borrador, totales, foco, onElegir, onInc
       </div>
     );
   }
+  const leidas = todas.filter((item) => item.activa && item.ultimaLectura).length;
   return (
     <div className="acr-in-fuentes">
-      <div className="acr-ps is-fuentes" data-qa-geometry-group="acreditacion-insumos-fuentes" data-qa-geometry-contract="intrinsic">
-        <nav className="acr-av-panel acr-pr-filtros" aria-label="Fuentes del estudio">
-          <header className="acr-av-panel-cabecera"><h3>Fuentes <span className="acr-av-tenue acr-av-num">{fmt(todas.length)}</span></h3></header>
-          <div className="acr-pr-filtros-cuerpo" data-qa-geometry-capacity="owned">
-            {grupos.map((grupo) => (
-              <GrupoDeLista key={grupo.publico} rotulo={grupo.publico}>
-                <ul>
-                  {grupo.fuentes.map((item) => (
-                    <li key={item.id}>
-                      <button type="button" className={`acr-in-fuente${elegida?.id === item.id ? " is-activo" : ""}${item.activa ? "" : " is-inactiva"}`} aria-pressed={elegida?.id === item.id} onClick={() => onElegir(item.id)}>
-                        <span className="acr-in-fuente-nombre">
-                          <span>{item.nombre}</span>
-                          <span className="acr-in-fuente-meta">
-                            <small>{item.servicio}</small>
-                            <small>{item.papelRotulo}</small>
-                            {item.activa ? null : <small className="is-apagada">Desactivada</small>}
-                          </span>
-                        </span>
-                        <b className="acr-av-num">{item.filas == null ? "—" : fmt(item.filas)}</b>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </GrupoDeLista>
-            ))}
-          </div>
-        </nav>
-        {elegida ? (
-          <section className="acr-av-panel acr-ps-tabla" aria-label={`Fuente ${elegida.nombre}`} data-qa-geometry-capacity="owned">
-            <header className="acr-av-panel-cabecera">
-              <h3>{elegida.nombre}</h3>
-              {conRecopiladores ? (
-                <button type="button" className="acr-av-boton is-primario" onClick={onGuardar} disabled={guardando || !pendientes}>
-                  {guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />} Guardar
-                </button>
-              ) : null}
-            </header>
-            <div className="acr-ct-cuerpo"><Cabecera elegida={elegida} /></div>
-            {reparto ? reparto(elegida) : null}
-            {mensaje ? <div className="acr-ct-cuerpo"><Alert kind={mensaje.tono === "error" ? "error" : "info"}>{mensaje.texto}</Alert></div> : null}
-            {conRecopiladores && recopiladores.length ? (
-              <>
-                {totales ? null : <div className="acr-ct-cuerpo"><Alert kind="info">Las respuestas y efectivas de cada recopilador llegan con el corte de Control.</Alert></div>}
-                <div className="acr-pr-cola-marco" data-qa-geometry-capacity="owned">
-                  <table className="acr-pub-tabla">
-                    <thead>
-                      <tr>
-                        <th scope="col">Recopilador</th>
-                        <th scope="col">Tipo</th>
-                        <th scope="col" className="is-num">Respuestas</th>
-                        <th scope="col" className="is-num">Efectivas</th>
-                        <th scope="col">Canal</th>
-                        <th scope="col">Incluir</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recopiladores.map((item) => (
-                        <tr key={item.fila.key} className={item.incluido ? undefined : "is-excluida"}>
-                          <th scope="row">{item.nombre}</th>
-                          <td>{item.tipo}</td>
-                          <td className="is-num" title={item.ambiguo ? "Otra encuesta tiene un recopilador con el mismo nombre; el cruce no los distingue." : undefined}>{item.respuestas == null ? "—" : fmt(item.respuestas)}</td>
-                          <td className="is-num">{item.efectivas == null ? "—" : fmt(item.efectivas)}</td>
-                          <td>{item.canal}</td>
-                          <td>
-                            <Switch checked={item.incluido} onToggle={() => onIncluir(item.fila, !item.incluido)} ariaLabel={`Incluir ${item.nombre}`} disabled={guardando} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            ) : conRecopiladores ? (
-              <div className="acr-ct-cuerpo"><Alert kind="warn">Faltan los nombres de los recopiladores: actualiza la fuente para traerlos de SurveyMonkey.</Alert></div>
-            ) : null}
+      <ListaDeConexiones
+        titulo="Fuentes"
+        ariaLabel="Fuentes del estudio"
+        className="acr-in-conexiones"
+        resumen={`${conteo(todas.length, "fuente", "fuentes")} en ${conteo(grupos.length, "público", "públicos")}, ${conteo(leidas, "leída", "leídas")}`}
+      >
+        {grupos.map((grupo) => (
+          <section key={grupo.publico} className="acr-in-grupo" aria-label={`Fuentes de ${grupo.publico}`}>
+            <h4 className="acr-in-grupo-rotulo">{grupo.publico} <span className="acr-av-num">{fmt(grupo.fuentes.length)}</span></h4>
+            {grupo.fuentes.map((item) => {
+              const esLaElegida = elegida?.id === item.id;
+              const enlace = enlaceDeFuente(item.fuente);
+              return (
+                <TarjetaDeConexion
+                  key={item.id}
+                  clave={item.id}
+                  icono={ICONO_DE_PAPEL[item.papel]}
+                  papel={item.papelRotulo}
+                  servicio={item.servicio}
+                  nombre={item.nombre}
+                  estado={estadoDeFuente(item)}
+                  datos={datosDeFuente(item)}
+                  apagada={!item.activa}
+                  elegida={esLaElegida}
+                  acciones={(
+                    <>
+                      {enlace.estado === "enlace" ? (
+                        <PulsoButtonEnlace variant="ghost" size="sm" href={enlace.href} target="_blank" rel="noreferrer" title={enlace.titulo}>
+                          <ExternalLink size={14} aria-hidden="true" /> Abrir en {item.servicio}
+                        </PulsoButtonEnlace>
+                      ) : null}
+                      {esLaElegida ? null : (
+                        <PulsoButton variant="secondary" size="sm" aria-expanded={false} onClick={() => onElegir(item.id)}>
+                          <ChevronDown size={14} aria-hidden="true" /> Ver detalle
+                        </PulsoButton>
+                      )}
+                    </>
+                  )}
+                >
+                  {esLaElegida ? (
+                    <DetalleDeFuente
+                      elegida={item}
+                      recopiladores={recopiladores}
+                      totales={totales}
+                      onIncluir={onIncluir}
+                      onGuardar={onGuardar}
+                      pendientes={pendientes}
+                      guardando={guardando}
+                      mensaje={mensaje}
+                      reparto={reparto}
+                    />
+                  ) : null}
+                </TarjetaDeConexion>
+              );
+            })}
           </section>
-        ) : null}
-      </div>
+        ))}
+      </ListaDeConexiones>
       {declaracion ? <section className="acr-av-panel acr-in-declaracion" aria-label="Declaración de las encuestas">{declaracion}</section> : null}
     </div>
   );
 }
 
+function conteo(n: number, uno: string, varios: string): string {
+  return `${fmt(n)} ${n === 1 ? uno : varios}`;
+}
+
 /**
- * Insumos › Fuentes (ficha I2): fuentes agrupadas por público a la izquierda y,
- * a la derecha, la fuente elegida (`foco=<fuente>`) con sus recopiladores, sus
- * cifras del cruce y el switch «Incluir». Se guarda con el mismo contrato de
+ * Insumos › Fuentes (ficha I2): una tarjeta por fuente, agrupadas por público;
+ * la elegida (`foco=<fuente>`) abre debajo su reparto, sus recopiladores con las
+ * cifras del cruce y el switch "Incluir". Se guarda con el mismo contrato de
  * siempre (`apiMonitoreoCollectorsConfig`); la declaración de cada encuesta
  * sigue debajo.
  */
