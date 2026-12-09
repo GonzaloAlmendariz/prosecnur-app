@@ -86,6 +86,14 @@
 .xfz-ops__cab.is-marcadas, .xfz-ops.is-marcadas .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 0 58px; }
 .xfz-ops__cab.is-fijo, .xfz-ops.is-fijo .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 90px; }
 .xfz-ops__cab.is-ninguno, .xfz-ops.is-ninguno .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 0 0; }
+/* Columna angosta (riel abierto o ventana chica): la nota baja bajo el nombre para que el nombre no se parta letra por letra. */
+.xfz-ve { container: xfz-ve / inline-size; }
+@container xfz-ve (max-width: 480px) {
+  .xfz-ops__cab.is-cascada, .xfz-ops.is-cascada .xfz-op { grid-template-columns: 14px minmax(0, 1fr) 76px 52px; row-gap: 2px; }
+  .xfz-ops__cab.is-cascada span:nth-child(3) { display: none; }
+  .xfz-ops.is-cascada .xfz-op__nota { grid-column: 2; grid-row: 2; }
+  .xfz-ops.is-cascada .xfz-op__nota:empty { display: none; }
+}
 .xfz-ops__cab { padding: 0 10px 2px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
 .xfz-ops__cab span:nth-child(n+4) { text-align: center; }
 .xfz-ops__cab.is-opcion span:nth-child(4) { text-align: left; }
