@@ -18,6 +18,7 @@ import type { CSSProperties } from "react";
 import {
   Check,
   ChevronDown,
+  CirclePlay,
   GitBranch,
   Pencil,
   QrCode,
@@ -32,6 +33,7 @@ import type {
 } from "../types";
 import { buildCatalogs } from "../parsing/buildIndex";
 import { slug, typeLabel } from "../parsing/parseType";
+import { EstadoVacio } from "../../../components/EstadoVacio";
 import { iconForType } from "../helpers/icons";
 import { paletteForType } from "../helpers/paletteForType";
 import { TechTerm } from "../helpers/TechTerm";
@@ -588,9 +590,11 @@ export function FormSimulator({
               </span>
             </>
           ) : null}
-          <button type="button" className="pulso-xfsim-pill" onClick={() => { deEjemplo.limpiar(); reset(); }}>
-            <RotateCcw size={13} /> Reiniciar
-          </button>
+          {currentPage ? (
+            <button type="button" className="pulso-xfsim-pill" onClick={() => { deEjemplo.limpiar(); reset(); }}>
+              <RotateCcw size={13} /> Reiniciar
+            </button>
+          ) : null}
         </div>}
       />
 
@@ -685,8 +689,12 @@ export function FormSimulator({
           )
         ) : (
           <div className="pulso-xfsim-empty">
-            <strong>No hay preguntas para simular</strong>
-            <span>Agrega preguntas en el constructor y vuelve a abrir esta vista.</span>
+            <EstadoVacio
+              tamano="normal"
+              icono={<CirclePlay size={20} aria-hidden="true" />}
+              titulo="El formulario todavía no tiene preguntas"
+              descripcion="Agrega la primera en el Constructor para probarlo aquí."
+            />
           </div>
         )}
         {currentPage ? (
