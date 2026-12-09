@@ -21,9 +21,7 @@ import { Panel } from "../../../components/Panel";
 import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { PulsoInput } from "../../../components/PulsoInput";
-import { TabHeading } from "../../../components/TabHeading";
 import { toast } from "../../../components/toasterStore";
-import { PROCESAMIENTO_PESTANAS } from "../../../lib/navegacion/catalogos/procesamiento";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import { useAlternaAlCambiar } from "../../../components/useAlternaAlCambiar";
@@ -76,7 +74,6 @@ const FILTROS: Array<{ clave: FiltroPreguntas; rotulo: string }> = [
   { clave: "fuera", rotulo: "Fuera" },
 ];
 
-const ICONO_PESTANA = PROCESAMIENTO_PESTANAS.graficos.find((p) => p.key === "plantillas")?.icon ?? ListChecks;
 
 const mensajeDeError = (e: unknown) => {
   const raw = (e as Error)?.message || "";
@@ -320,8 +317,6 @@ export default function PestanaPlantillas() {
       data-audit-ready={esperandoFicha ? "false" : carga.fase === "error" ? "vacio:error" : "graficos-plantillas"}
       data-qa-surface="graficos/plantillas"
     >
-      <TabHeading eyebrow="Gráficos" titulo="Plantillas" icono={ICONO_PESTANA} compacta className="pulso-plantillas-cabecera" />
-
       <div className="pulso-plantillas-cuerpo" data-qa-scroll-owner="plantillas">
         <div className="pulso-plantillas-columnas" data-qa-geometry-group="graficos/plantillas-columnas" data-qa-geometry-contract="intrinsic">
           <MenuPlantillas

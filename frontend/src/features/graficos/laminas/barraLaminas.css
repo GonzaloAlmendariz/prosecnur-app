@@ -407,3 +407,28 @@
   outline: var(--mov-foco);
   outline-offset: 2px;
 }
+
+/* R1 y R2 (2026-12-09): la barra del informe vive en las acciones de la cabecera de pestaña (CabeceraDePestana). Sin
+   marco propio: el marco es la tarjeta de la cabecera. El informe y su formato ceden antes que Exportar. */
+.pulso-f6-cabecera .pulso-f6-barra {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.pulso-f6-cabecera .pulso-f6-barra-id {
+  flex: 0 1 auto;
+}
+
+.pulso-f6-cabecera .pulso-f6-barra-titulo {
+  max-width: 260px;
+  font-size: var(--pulso-type-body-size);
+}
+
+@container pulso-f6-barra (max-width: 1180px) {
+  .pulso-f6-cabecera .pulso-f6-barra-titulo {
+    display: none;
+  }
+}
