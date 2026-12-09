@@ -89,7 +89,7 @@
   padding-left: 5px;
   border-left: 1px solid color-mix(in srgb, var(--pulso-text-muted) 40%, transparent);
   color: var(--pulso-text-muted);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .mon-modo-herramientas {

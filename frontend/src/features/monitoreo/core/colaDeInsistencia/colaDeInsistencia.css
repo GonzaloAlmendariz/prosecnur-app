@@ -431,6 +431,7 @@
   min-width: 0;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cola-responsable-barra {
