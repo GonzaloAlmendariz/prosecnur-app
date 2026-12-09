@@ -259,13 +259,13 @@
 }
 
 .mon-falt-boton.is-primario {
-  border-color: var(--pulso-brand-navy);
-  background: var(--pulso-brand-navy);
+  border-color: var(--pulso-button-accent);
+  background: var(--pulso-button-accent);
   color: var(--pulso-surface);
 }
 
 .mon-falt-boton.is-primario:hover {
-  background: color-mix(in srgb, var(--pulso-brand-navy) 88%, var(--pulso-text));
+  background: color-mix(in srgb, var(--pulso-button-accent) 88%, var(--pulso-text));
 }
 
 .mon-falt-boton:focus-visible,

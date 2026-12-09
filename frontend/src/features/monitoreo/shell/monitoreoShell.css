@@ -1627,3 +1627,12 @@
   color: #fff;
   stroke: currentColor;
 }
+
+/* Margen derecho igual al izquierdo (T5 de identidad, 2026-12-09). El canal
+   reservado de `scrollbar-gutter: stable` sumaba 15 px a los 7 de relleno aunque
+   la pestaña no tuviera scroll, y las tarjetas no llegaban al borde de la barra
+   del modo. Sin canal reservado, la barra de scroll ocupa su sitio solo cuando
+   existe; en macOS es superpuesta y no ocupa nada. */
+.mon-workbench > .mon-workbench-main > .mon-workbench-content {
+  scrollbar-gutter: auto;
+}

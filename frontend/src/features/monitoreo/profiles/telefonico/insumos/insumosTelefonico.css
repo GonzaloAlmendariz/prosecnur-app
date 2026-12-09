@@ -75,8 +75,8 @@
 }
 
 .mon-insumos-boton.is-primario:not(:disabled) {
-  border-color: var(--pulso-brand-navy);
-  background: var(--pulso-brand-navy);
+  border-color: var(--pulso-button-accent);
+  background: var(--pulso-button-accent);
   color: var(--pulso-surface);
 }
 
