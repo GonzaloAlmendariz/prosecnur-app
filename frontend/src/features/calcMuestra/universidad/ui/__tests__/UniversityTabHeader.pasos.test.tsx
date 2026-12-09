@@ -45,3 +45,30 @@ describe("UniversityTabHeader con pasos", () => {
     expect(html).not.toContain("cmg-pasos");
   });
 });
+
+describe("pasos de Selección y Entrega de aulas (D17)", () => {
+  const SELECCION = CALC_MUESTRA_UNIVERSIDAD_PESTANAS.aulas.map((tab) => ({
+    ...tab,
+    status: tab.id === "objetivo" ? ("ready" as const) : ("pending" as const),
+  }));
+  const ENTREGA = CALC_MUESTRA_UNIVERSIDAD_PESTANAS.salidas.map((tab) => ({ ...tab, status: "pending" as const }));
+
+  it("Selección tiene los cinco pasos de la maqueta y Simulación cae en Método", () => {
+    const pasos = pasosDeAulas("aulas", "laboratorio", SELECCION);
+    expect(pasos.map((p) => p.rotulo)).toEqual(["Objetivo", "Método", "Sorteo", "Revisión", "Reemplazos"]);
+    expect(pasos.find((p) => p.actual)?.rotulo).toBe("Método");
+    expect(pasos[0].hecho).toBe(true);
+  });
+
+  it("Relato, Sustento técnico y la rerandomización no llevan indicador", () => {
+    for (const id of ["aulas-relato", "auditoria", "aulas-rerandomizacion"]) {
+      expect(pasosDeAulas("aulas", id, SELECCION)).toEqual([]);
+    }
+  });
+
+  it("en Entrega cada pestaña es su paso", () => {
+    const pasos = pasosDeAulas("salidas", "salidas-guia", ENTREGA);
+    expect(pasos).toHaveLength(ENTREGA.length);
+    expect(pasos.find((p) => p.actual)?.rotulo).toBe("Cierre");
+  });
+});
