@@ -42,6 +42,8 @@ export type EnvioDeLaRuta = {
   kind: string;
   label: string;
   date: string;
+  /** Destinatarios declarados en el editor: `todos` en la invitación; en un recordatorio, `sin_respuesta`, `parcial` o `ambos`. */
+  audience: string;
   revision: RevisionDelEnvio | null;
   borrador: BorradorRegistrado | null;
 };
@@ -223,6 +225,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       kind: str(e.kind),
       label: str(e.label),
       date: str(e.date),
+      audience: str(e.audience) || (str(e.kind) === "recordatorio" ? "sin_respuesta" : "todos"),
       revision: normalizarRevision(e.revision),
       borrador: normalizarBorrador(e.borrador),
     })),

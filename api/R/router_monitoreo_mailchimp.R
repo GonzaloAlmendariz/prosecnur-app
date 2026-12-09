@@ -51,7 +51,9 @@ monitoreo_mailchimp_estado <- function(sid) {
   }
   # El grupo de control de Material se lee como segmento propio (collection_mail_reglas.R).
   control <- collection_mail_reglas_tokens_control(session_get(sid))
-  c(base, monitoreo_mailchimp_modelo(snap, rollup, control_tokens = control))
+  # Qué envío del plan de Material de campo es cada campaña (collection_mail_mailchimp_envios.R).
+  registro <- .mc_envios_registro(session_get(sid))
+  c(base, monitoreo_mailchimp_modelo(snap, rollup, control_tokens = control, registro = registro))
 }
 
 monitoreo_mailchimp_audiencias <- function(sid) {

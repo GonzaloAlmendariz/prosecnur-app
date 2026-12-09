@@ -8,11 +8,13 @@
  */
 
 import type { MonitoreoMailchimpEnvio, MonitoreoMailchimpPublico } from "../../../../../../api/monitoreoMailchimp";
-import { tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
+import { rotuloDelEnvio, tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
 
 export type CeldaDeEnvio = {
   posicion: number;
   campaignId: string;
+  /** Campañas de Mailchimp de la celda: más de una cuando la prueba de horarios partió el envío en dos grupos. */
+  campaignIds: string[];
   titulo: string;
   fecha: string;
   entregados: number | null;
@@ -29,23 +31,42 @@ export type Secuencia = { columnas: number; filas: FilaDeSecuencia[] };
 /** Columnas mínimas: la invitación y el siguiente envío, aunque no haya salido. */
 export const COLUMNAS_MINIMAS = 2;
 
+const sumar = (a: number | null, b: number | null) => (a == null || b == null ? null : a + b);
+
 export function celdasDelPublico(envios: readonly MonitoreoMailchimpEnvio[], publico: string): CeldaDeEnvio[] {
   const tramos = tramosDelPublico(envios, publico);
   const usadas = new Set<number>();
-  return tramos.map((tramo, indice) => {
-    const propia = tramo.envio.actor === publico && tramo.envio.orden != null && tramo.envio.orden >= 1 ? tramo.envio.orden : null;
+  // Las campañas de un mismo envío del plan (grupos A y B, o un segundo borrador) van en una sola celda.
+  const porEnvio = new Map<string, CeldaDeEnvio>();
+  const celdas: CeldaDeEnvio[] = [];
+  tramos.forEach((tramo, indice) => {
+    const e = tramo.envio;
+    const llave = e.send_id ? `${e.campana ?? ""}::${e.send_id}` : "";
+    const misma = llave ? porEnvio.get(llave) : undefined;
+    if (misma) {
+      misma.campaignIds.push(e.campaign_id);
+      misma.entregados = sumar(misma.entregados, tramo.cifras.entregados);
+      misma.respuestas = sumar(misma.respuestas, tramo.cifras.respuestas);
+      if (e.rotulo) misma.titulo = e.rotulo;
+      return;
+    }
+    const propia = e.actor === publico && e.orden != null && e.orden >= 1 ? e.orden : null;
     let posicion = propia ?? indice + 1;
     while (usadas.has(posicion)) posicion += 1;
     usadas.add(posicion);
-    return {
+    const celda: CeldaDeEnvio = {
       posicion,
-      campaignId: tramo.envio.campaign_id,
-      titulo: tramo.envio.titulo || tramo.envio.etiqueta || tramo.envio.campaign_id,
-      fecha: tramo.envio.enviado_at,
+      campaignId: e.campaign_id,
+      campaignIds: [e.campaign_id],
+      titulo: (e.grupo && e.rotulo) || e.titulo || e.etiqueta || e.campaign_id,
+      fecha: e.enviado_at,
       entregados: tramo.cifras.entregados,
       respuestas: tramo.cifras.respuestas,
     };
-  }).sort((a, b) => a.posicion - b.posicion);
+    if (llave) porEnvio.set(llave, celda);
+    celdas.push(celda);
+  });
+  return celdas.sort((a, b) => a.posicion - b.posicion);
 }
 
 export function secuenciaDeEnvios(publicos: readonly MonitoreoMailchimpPublico[], envios: readonly MonitoreoMailchimpEnvio[]): Secuencia {
@@ -105,14 +126,14 @@ export function campanas(publicos: readonly MonitoreoMailchimpPublico[], envios:
     .map((envio) => {
       const papeles: PapelEnPublico[] = [];
       for (const [publico, celdas] of series) {
-        const celda = celdas.find((item) => item.campaignId === envio.campaign_id);
+        const celda = celdas.find((item) => item.campaignIds.includes(envio.campaign_id));
         if (!celda) continue;
         const invitacion = celdas.find((item) => item.posicion === 1);
         papeles.push({
           publico,
           posicion: celda.posicion,
-          rotulo: celda.posicion <= 1 ? "Invitación" : `Recordatorio ${celda.posicion - 1}`,
-          recordatorioDe: celda.posicion > 1 && invitacion && invitacion.campaignId !== envio.campaign_id ? invitacion.titulo : null,
+          rotulo: rotuloDelEnvio(envio, celda.posicion),
+          recordatorioDe: celda.posicion > 1 && invitacion && !invitacion.campaignIds.includes(envio.campaign_id) ? invitacion.titulo : null,
         });
       }
       return {

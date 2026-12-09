@@ -6,7 +6,7 @@ import { useFocoMonitoreo } from "../../../../useMonitoreoDireccion";
 import { corteCorto } from "../../../../core/barraComun";
 import { AvanceCorreoVista } from "../../AvanceCorreoVista";
 import { fechaCorta } from "../../avanceCorreoMatriz";
-import { tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
+import { posicionesDeTramos, rotuloDelEnvio, tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
 import { cifra, faseCorreo, marcaReadiness, motivoInvalido, nombreAudiencia, porcentaje, RITMO, type AvanceDeLectura } from "../../avanceCorreoModelo";
 import { archivoCsv } from "../../../../../../components/entregables/archivoLocal";
 import { EntregaEnBloque } from "../../../../entregas/EntregaEnBloque";
@@ -56,6 +56,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
   const maxTasa = Math.max(0.0001, ...tasas.map((item) => item.tasa ?? 0));
   const elegido = secuencia.filas.find((fila) => fila.publico.actor === foco)?.publico ?? secuencia.filas[0]?.publico ?? null;
   const tramos = elegido ? tramosDelPublico(estado.envios, elegido.actor) : [];
+  const posiciones = elegido ? posicionesDeTramos(tramos, elegido.actor) : [];
   const respuestasAtribuidas = estado.envios.reduce((suma, envio) => suma + (envio.respuestas ?? 0), 0);
   const titulos = new Map(estado.envios.map((envio) => [envio.campaign_id, envio.titulo || envio.campaign_id]));
   const invalidos = estado.invalidos.total ?? estado.invalidos.filas.length;
@@ -136,7 +137,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
                   const sinApple = c.aperturas_sin_proxy;
                   return (
                     <article key={tramo.envio.campaign_id} className="acr-co-embudo">
-                      <h4>{indice === 0 ? "Invitación" : `Recordatorio ${indice}`} <span className="acr-av-tenue">{`${fechaCorta(tramo.envio.enviado_at)}, ${cifra(c.enviados)} enviados`}</span></h4>
+                      <h4>{rotuloDelEnvio(tramo.envio, posiciones[indice] ?? indice + 1)} <span className="acr-av-tenue">{`${fechaCorta(tramo.envio.enviado_at)}, ${cifra(c.enviados)} enviados`}</span></h4>
                       <ul>
                         <Paso rotulo="Entregados" valor={c.entregados} base={c.entregados} />
                         <Paso
