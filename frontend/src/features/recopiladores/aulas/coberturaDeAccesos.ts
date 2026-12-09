@@ -21,3 +21,26 @@ export function estadoDelAcceso(binding: Pick<CollectionAccessBinding, "status" 
 export function unidadesConAcceso(deployment: Pick<CollectionDeployment, "bindings"> | null | undefined): Set<string> {
   return new Set((deployment?.bindings ?? []).filter(tieneAcceso).map((b) => b.unit_id));
 }
+
+/**
+ * Enlaces que comparten dos aulas o más: las respuestas de esas aulas llegan juntas y no se pueden separar por aula.
+ * Compara la dirección sin espacios ni barra final, y solo entre accesos que cuentan (`tieneAcceso`). Ordenado por
+ * cuántas aulas lo comparten, de más a menos.
+ */
+export function accesosCompartidos(
+  deployment: Pick<CollectionDeployment, "bindings"> | null | undefined,
+): { access_ref: string; unit_ids: string[] }[] {
+  const porEnlace = new Map<string, { access_ref: string; unit_ids: Set<string> }>();
+  for (const b of deployment?.bindings ?? []) {
+    if (!tieneAcceso(b)) continue;
+    const ref = (b.access_ref as string).trim();
+    const clave = ref.replace(/\/+$/, "");
+    const grupo = porEnlace.get(clave) ?? { access_ref: ref, unit_ids: new Set<string>() };
+    grupo.unit_ids.add(b.unit_id);
+    porEnlace.set(clave, grupo);
+  }
+  return [...porEnlace.values()]
+    .filter((g) => g.unit_ids.size > 1)
+    .map((g) => ({ access_ref: g.access_ref, unit_ids: [...g.unit_ids].sort() }))
+    .sort((a, b) => b.unit_ids.length - a.unit_ids.length || a.access_ref.localeCompare(b.access_ref));
+}

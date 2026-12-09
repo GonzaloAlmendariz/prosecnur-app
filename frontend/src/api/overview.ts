@@ -78,6 +78,10 @@ export type ProjectOverviewFacts = {
     actors_done?: number;
     lagging_actor?: string;
     lagging_pct?: number;
+    /** Lo que falta para las metas por grupo, sin compensar entre grupos. Solo cuando todos tienen meta. */
+    faltan?: number;
+    /** Casos por revisar con la definición de la insignia de Control. */
+    por_revisar?: number;
   };
   calc: {
     macro_familia: string;

@@ -119,10 +119,13 @@
 
 /* El lugar en Monitoreo es un enlace: lleva a la pestaña que lee el insumo. */
 .rec-traspaso-ir {
+  font-weight: var(--pulso-type-caption-weight);
   align-items: center;
   align-self: flex-start;
   display: inline-flex;
   gap: 3px;
+  /* Zona de clic de 24 px de alto como mínimo (auditoría, pasada 8). */
+  min-height: 24px;
   text-decoration: underline;
   text-decoration-color: var(--pulso-border-strong);
   text-underline-offset: 3px;

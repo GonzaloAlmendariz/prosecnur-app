@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -185,7 +186,7 @@ describe("H25 — el recibo sólo se firma si hubo traspaso", () => {
   it("con traspaso, dice que el seguimiento sigue en Monitoreo y lleva allá si el shell sabe ir (R10)", () => {
     const deployment: CollectionDeployment = { ...BASE_DEPLOYMENT, status: "handed_off", handoff: RECIBO };
     const conIr = renderToStaticMarkup(
-      <DeliverySection payload={payloadWithDeployment(deployment)} latestArtifact={null} onState={() => undefined} onIr={() => undefined} />,
+      <MemoryRouter><DeliverySection payload={payloadWithDeployment(deployment)} latestArtifact={null} onState={() => undefined} onIr={() => undefined} /></MemoryRouter>,
     );
     // Revamp v5: sin el remate «Material termina aquí»; el enlace dice a dónde va la entrega.
     expect(conIr).toContain("Monitoreo la trae en Insumos › Fuentes");

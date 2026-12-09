@@ -3,7 +3,7 @@
 // importan del barrel ./client; este módulo no cambia el contrato.
 
 import type { RepeatGrain } from "../lib/repeatIdentity";
-import { notificarFallo, notificarRespuesta } from "./motorDisponible";
+import { esFalloDeRed, notificarFallo, notificarRespuesta, SinRespuestaDelMotor } from "./motorDisponible";
 
 export type { RepeatGrain } from "../lib/repeatIdentity";
 
@@ -52,7 +52,8 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
     return res;
   } catch (e) {
     notificarFallo(e);
-    throw e;
+    // El mensaje del navegador ("Failed to fetch") no le dice nada a quien usa la app.
+    throw esFalloDeRed(e) ? new SinRespuestaDelMotor(e) : e;
   }
 }
 
@@ -152,7 +153,7 @@ export async function handle<T>(res: Response): Promise<T> {
       }
     }
     const code = body?.error?.code ?? body?.code ?? `HTTP_${res.status}`;
-    const fallbackMessage = raw.trim() || res.statusText || `HTTP ${res.status}`;
+    const fallbackMessage = mensajeSinCuerpoLegible(res.status, raw);
     const message = (body?.error?.message ?? body?.message ?? fallbackMessage)
       + summarizeProblems(body?.error?.details);
     // E_NO_SESSION: el backend no reconoce el sid que tenemos en
@@ -166,7 +167,39 @@ export async function handle<T>(res: Response): Promise<T> {
     }
     throw new ApiError(code, message);
   }
-  return res.json();
+  // Una respuesta 200 que no es JSON (la página del SPA cuando la ruta no existe, un proxy que
+  // contesta HTML) reventaba con el SyntaxError del navegador ("Unexpected token '<'") en el panel.
+  // Los dobles de prueba de `Response` a veces solo traen `json()`.
+  if (typeof res.text !== "function") return res.json();
+  const texto = await res.text();
+  if (!texto.trim()) return null as T;
+  try {
+    return JSON.parse(texto) as T;
+  } catch {
+    throw new ApiError(
+      "E_RESPUESTA_ILEGIBLE",
+      "El motor respondió algo que la app no pudo leer. Reintenta; si se repite, cierra la app y ábrela de nuevo.",
+    );
+  }
+}
+
+/**
+ * El mensaje de un error cuyo cuerpo no es el JSON del motor. Un texto corto y de una línea
+ * (el motor a veces responde así) se muestra tal cual; una página HTML, un volcado largo o
+ * un cuerpo vacío se cambian por la causa según el estado HTTP.
+ */
+export function mensajeSinCuerpoLegible(status: number, raw: string): string {
+  const texto = raw.trim();
+  const legible = texto.length > 0
+    && texto.length <= 200
+    && !texto.includes("\n")
+    && !/^\s*</.test(texto)
+    && !/<\/?(html|body|head|pre|!doctype)/i.test(texto);
+  if (legible) return texto;
+  if (status === 404) return "La app pidió algo que el motor no tiene. Recarga la vista; si se repite, la versión del motor y la de la pantalla no coinciden.";
+  if (status === 413) return "El archivo es demasiado grande para subirlo.";
+  if (status >= 500) return "El motor de la app no pudo responder a este pedido. Reintenta; si se repite, cierra la app y ábrela de nuevo.";
+  return `El motor rechazó el pedido (HTTP ${status}).`;
 }
 
 export async function apiHealth() {
@@ -276,6 +309,12 @@ export type SessionState = {
    * en modo multibase, que es justo donde este enlace no hace falta explicar.
    */
   instrument_revision_binding?: string | null;
+  /**
+   * Revisión que usa la base activa y la última publicada de su formulario. Sin
+   * enlace el backend manda `null` o un objeto vacío: se lee con
+   * `vigenciaDeRevision` (features/carga/InstrumentRevisionBindingNotice.tsx).
+   */
+  instrument_revision_vigencia?: { revision_no?: number; ultima_no?: number; al_dia?: boolean } | null;
 };
 
 export type AnaliticaFuenteFile = {

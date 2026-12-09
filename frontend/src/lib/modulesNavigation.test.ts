@@ -285,7 +285,7 @@ describe("manifiesto primario de navegación", () => {
       },
       {
         id: "aulas",
-        label: "Cursos-horario",
+        label: "Aulas universitarias",
         sections: [
           // Esqueleto común desde el revamp (`docs/qa/revamp-monitoreo/aulas.md` §1).
           { id: "insumos", label: "Insumos", to: "/monitoreo?seccion=insumos", layoutPolicy: "viewport" },
@@ -319,7 +319,7 @@ describe("manifiesto primario de navegación", () => {
         id: "territorial",
         sections: [
           { id: "origen", to: "/material-campo?modo=territorial&seccion=origen", tabs: ["/material-campo?modo=territorial&seccion=origen&pestana=manzanas", "/material-campo?modo=territorial&seccion=origen&pestana=zonas"] },
-          { id: "material", to: "/material-campo?modo=territorial&seccion=material", tabs: ["/material-campo?modo=territorial&seccion=material&pestana=ficha", "/material-campo?modo=territorial&seccion=material&pestana=zona", "/material-campo?modo=territorial&seccion=material&pestana=ruteo", "/material-campo?modo=territorial&seccion=material&pestana=consolidados", "/material-campo?modo=territorial&seccion=material&pestana=conteo", "/material-campo?modo=territorial&seccion=material&pestana=codigos"] },
+          { id: "material", to: "/material-campo?modo=territorial&seccion=material", tabs: ["/material-campo?modo=territorial&seccion=material&pestana=ficha", "/material-campo?modo=territorial&seccion=material&pestana=zona", "/material-campo?modo=territorial&seccion=material&pestana=ruteo", "/material-campo?modo=territorial&seccion=material&pestana=consolidados", "/material-campo?modo=territorial&seccion=material&pestana=conteo", "/material-campo?modo=territorial&seccion=material&pestana=codigos", "/material-campo?modo=territorial&seccion=material&pestana=credenciales"] },
           { id: "revision", to: "/material-campo?modo=territorial&seccion=revision", tabs: ["/material-campo?modo=territorial&seccion=revision&pestana=hojas"] },
           { id: "entrega", to: "/material-campo?modo=territorial&seccion=entrega", tabs: ["/material-campo?modo=territorial&seccion=entrega&pestana=paquetes", "/material-campo?modo=territorial&seccion=entrega&pestana=plan", "/material-campo?modo=territorial&seccion=entrega&pestana=traspaso"] },
         ],
@@ -329,7 +329,7 @@ describe("manifiesto primario de navegación", () => {
         id: "telefonica",
         sections: [
           { id: "origen", to: "/material-campo?modo=telefonica&seccion=origen", tabs: ["/material-campo?modo=telefonica&seccion=origen&pestana=casos", "/material-campo?modo=telefonica&seccion=origen&pestana=estados", "/material-campo?modo=telefonica&seccion=origen&pestana=operadores"] },
-          { id: "material", to: "/material-campo?modo=telefonica&seccion=material", tabs: ["/material-campo?modo=telefonica&seccion=material&pestana=plantilla"] },
+          { id: "material", to: "/material-campo?modo=telefonica&seccion=material", tabs: ["/material-campo?modo=telefonica&seccion=material&pestana=plantilla", "/material-campo?modo=telefonica&seccion=material&pestana=guion"] },
           { id: "entrega", to: "/material-campo?modo=telefonica&seccion=entrega", tabs: ["/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso"] },
           { id: "supervision", to: "/material-campo?modo=telefonica&seccion=supervision", tabs: ["/material-campo?modo=telefonica&seccion=supervision&pestana=cortes", "/material-campo?modo=telefonica&seccion=supervision&pestana=columnas"] },
         ],

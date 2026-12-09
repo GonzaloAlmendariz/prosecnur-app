@@ -137,3 +137,6 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
 }
+
+/* M54: el plan que entra y el que sale (PulsoTable compacta); la fila que sale, en el tono secundario. */
+.rec-resembrar-planes { min-width: 0; }

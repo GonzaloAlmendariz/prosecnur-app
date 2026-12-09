@@ -1183,8 +1183,8 @@ monitoreo_aulas_publicar_libro_en_sesion <- function(sid, cfg = NULL, destino = 
       ya_existe_asignacion = .malp_hoja_asignacion() %in% .malp_titulos_remotos(destino)
     ),
     # Un api_error del propio publicador conserva su código; solo los
-    # errores crudos del motor/HTTP se visten de E_GOOGLE_SHEETS.
-    api_error = function(e) stop(e),
+    # errores crudos del motor/HTTP se visten de E_GOOGLE_SHEETS
+    # (.monitoreo_sheets_stop deja pasar los api_error).
     error = .monitoreo_sheets_stop
   )
   # **El sello de la publicación.** La app no guardaba en ningún sitio que había

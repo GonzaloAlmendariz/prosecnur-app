@@ -1,5 +1,5 @@
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import { memo, useMemo, useState, type CSSProperties } from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronDown, Map as MapIcon, Search, SearchX } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { PulsoInput } from "../../../../../components/PulsoInput";
@@ -61,7 +61,6 @@ function Insignia({ miembro }: { miembro: { insignia: string; esReemplazo: boole
 
 function ManzanasDeMetasImpl({ reports: recibido, state, phase }: Props) {
   const reports = corteDeRuta(recibido, state, phase);
-  const navigate = useNavigate();
   const [foco, escribirFoco] = useFocoMonitoreo();
   const bloques = useMemo(() => bloquesDeLaRuta(reports), [reports]);
   const filas = useMemo(() => filasDeUmp(bloques), [bloques]);
@@ -96,7 +95,7 @@ function ManzanasDeMetasImpl({ reports: recibido, state, phase }: Props) {
             icono={<MapIcon size={18} />}
             titulo="Sin manzanas en la ruta"
             descripcion="Las UMP salen de la muestra que se arma en Hojas de ruta."
-            accion={<button type="button" className="mon-mod-boton" onClick={() => navigate("/hojas-ruta?seccion=muestra")}>Abrir Hojas de ruta</button>}
+            accion={<AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" vista="la muestra" />}
           />
         </div>
       </section>

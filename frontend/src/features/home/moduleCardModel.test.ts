@@ -600,12 +600,11 @@ describe("la tarjeta no gasta sus ranuras repitiendo el mismo dato", () => {
 });
 
 describe("el vocabulario de la tarjeta es el de la app", () => {
-  it('Monitoreo de aulas se llama "Cursos-horario", como en todo el módulo', () => {
-    // El diccionario decía «Aulas» mientras la barra del módulo, el selector de
-    // propósito y las tarjetas del plan dicen «Cursos-horario». Dos nombres
-    // para la misma cosa obligan a averiguar si son dos cosas.
+  it('el tipo de Monitoreo de aulas se llama "Aulas universitarias", como en la Ficha', () => {
+    // Un nombre por tipo de estudio, el de la Ficha (decisión de Gonzalo,
+    // 2026-12-09). "Cursos-horario" queda para la unidad que se sigue.
     const tipo = (view("monitoreo").facts ?? []).find((f) => f.label === "tipo");
-    expect(tipo?.value).toBe("Cursos-horario");
+    expect(tipo?.value).toBe("Aulas universitarias");
   });
 });
 

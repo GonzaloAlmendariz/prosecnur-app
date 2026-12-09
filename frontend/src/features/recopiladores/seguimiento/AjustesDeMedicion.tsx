@@ -7,6 +7,7 @@
 // Contrato de Superficie: `.../flujo/ajustes` (PulsoFieldRow, equal).
 
 import { useState } from "react";
+import { CampoFechaHora } from "../../../components/CampoFechaHora";
 
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
@@ -50,10 +51,10 @@ export function AjustesDeMedicion() {
   const guardar = useMedicionStore.getState().guardar;
   const valorCorte = corte ?? estado.corte;
   const corteValido = !valorCorte || Boolean(aProgramado(valorCorte));
-  const guardarCorte = () => {
-    if (corte === null) return;
-    const v = aProgramado(corte);
-    if ((corte && !v) || v === estado.corte) { setCorte(null); return; }
+  const guardarCorte = (valor: string | null = corte) => {
+    if (valor === null) return;
+    const v = aProgramado(valor);
+    if ((valor && !v) || v === estado.corte) { setCorte(null); return; }
     void guardar({ corte: v }).then(() => setCorte(null));
   };
   const valorEncuestas = encuestas ?? estado.encuestas.join(", ");
@@ -75,7 +76,7 @@ export function AjustesDeMedicion() {
     <div id={ID_AJUSTES} className="rec-seg-tarjeta rec-med-ajustes" role="group" aria-label="Ajustes de la lectura" {...panel.props}>
       <PulsoFieldRow geometryGroup="material-campo/correo/seguimiento/flujo/ajustes" ariaLabel="Ajustes de la lectura" role="group">
         <PulsoField label="Corte" hint="Vacío: ahora." error={corteValido ? undefined : "Fecha y hora completas."}>
-          <PulsoInput type="datetime-local" value={valorCorte} onChange={(e) => setCorte(e.target.value)} onBlur={guardarCorte} />
+          <CampoFechaHora aria-label="Corte" value={valorCorte} onChange={setCorte} onConfirmar={guardarCorte} />
         </PulsoField>
         <PulsoField label="Encuestas de SurveyMonkey" hint="Números de encuesta, separados por coma.">
           <PulsoInput

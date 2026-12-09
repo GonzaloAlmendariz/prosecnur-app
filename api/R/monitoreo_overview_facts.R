@@ -92,7 +92,7 @@ monitoreo_territorial_overview_facts <- function(dashboard) {
 .MONITOREO_OVERVIEW_EFECTIVIDAD_KEYS <- c(
   "efectivas", "universo", "parciales", "sin_respuesta", "meta",
   "avance_pct", "avance_universo_pct", "actores", "actores_cumplidos",
-  "rezagado", "rezagado_pct", "inconsistencias"
+  "rezagado", "rezagado_pct", "faltan", "inconsistencias"
 )
 
 # Suma una columna de un tabular que puede venir orientado por columna
@@ -161,6 +161,7 @@ monitoreo_efectividad_overview_facts <- function(dashboard, goals = NULL) {
     actores_cumplidos = as.integer(.monitoreo_overview_actors_done(actors, goals)),
     rezagado = .monitoreo_scalar(rezagado$actor, ""),
     rezagado_pct = if (is.finite(rezagado$pct)) round(100 * rezagado$pct, 1) else -1,
+    faltan = .monitoreo_overview_faltan(actors, goals),
     inconsistencias = as.integer(.monitoreo_num((dashboard$kpis %||% list())$inconsistencies, 0))
   )
 }
@@ -216,6 +217,23 @@ monitoreo_efectividad_overview_facts <- function(dashboard, goals = NULL) {
   worst
 }
 
+# Lo que falta para las metas por público, sumado sin compensar: el excedente de
+# un público no cubre a otro. Con Egresados en 157 de 108 y Estudiantes en 2 de
+# 126, meta menos efectivas decía 99 y faltaban 148. NULL si algún público no
+# tiene meta: sin ella no hay cifra que sumar y el Home dice solo la base.
+.monitoreo_overview_faltan <- function(actors, goals = NULL) {
+  rows <- Filter(is.list, .monitoreo_overview_actor_rows(actors))
+  if (!length(rows)) return(NULL)
+  faltas <- vapply(rows, function(row) {
+    meta <- .monitoreo_num(row$Meta, NA_real_)
+    if (!is.finite(meta) || meta <= 0) meta <- .monitoreo_overview_actor_goal(row$Actor, goals)
+    if (!is.finite(meta) || meta <= 0) return(NA_real_)
+    max(0, meta - .monitoreo_num(row$Efectivas, 0))
+  }, numeric(1))
+  if (anyNA(faltas)) return(NULL)
+  as.integer(sum(faltas))
+}
+
 .monitoreo_overview_actors_done <- function(actors, goals = NULL) {
   rows <- .monitoreo_overview_actor_rows(actors)
   sum(vapply(rows, function(row) {
@@ -229,15 +247,30 @@ monitoreo_efectividad_overview_facts <- function(dashboard, goals = NULL) {
 # `aulas_universitarias_reports`; el espejo solo garantiza frescura (mismas
 # llaves que ya consumia el home, sin cambiar su semantica).
 .MONITOREO_OVERVIEW_AULAS_KEYS <- c(
-  "respuestas_total", "respuestas_validas", "avance_pct", "quota_cells_pending", "brechas"
+  "respuestas_total", "respuestas_validas", "avance_pct", "quota_cells_pending", "brechas",
+  "meta", "aulas_aplicadas"
 )
 
 monitoreo_aulas_overview_facts <- function(dashboard) {
   if (!is.list(dashboard)) return(NULL)
-  kpis <- (dashboard$aulas_universitarias_reports %||% list())$kpis %||% NULL
+  reports <- dashboard$aulas_universitarias_reports %||% list()
+  kpis <- reports$kpis %||% NULL
   if (!is.list(kpis) || !length(kpis)) return(NULL)
   facts <- kpis[.MONITOREO_OVERVIEW_AULAS_KEYS]
   names(facts) <- .MONITOREO_OVERVIEW_AULAS_KEYS
+  # **El avance y la meta, los mismos que dice Monitoreo.** Los kpis del
+  # tablero no traen ni el uno ni la otra: el avance de la cabecera de
+  # Monitoreo es `avance_cuota$total` (válidas sobre la cuota del diseño o la
+  # meta del plan). Sin copiarlo, el Home decía "sin avance" con Monitoreo en
+  # 25 % (8 de 32).
+  total <- (reports$avance_cuota %||% list())$total %||% list()
+  cuota <- .monitoreo_num(total$cuota, NA_real_)
+  if (is.null(facts$meta) && is.finite(cuota) && cuota > 0) facts$meta <- cuota
+  pct <- .monitoreo_num(total$avance_pct, NA_real_)
+  if (is.null(facts$avance_pct) && is.finite(pct)) facts$avance_pct <- pct
+  if (is.null(facts$respuestas_validas) && !is.null(total$respuestas_validas)) {
+    facts$respuestas_validas <- total$respuestas_validas
+  }
   if (all(vapply(facts, is.null, logical(1)))) return(NULL)
   facts
 }

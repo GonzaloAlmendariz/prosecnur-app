@@ -42,7 +42,7 @@ const pintar = (fuentes: MonitoreoSource[]) => renderToStaticMarkup(
 );
 
 /** El `<li>` de una fuente, por su nombre visible. */
-const filaDe = (html: string, nombre: string) => html.split("<li").find((li) => li.includes(nombre)) ?? "";
+const filaDe = (html: string, nombre: string) => html.split("<article").find((li) => li.includes(nombre)) ?? "";
 
 describe("materialDeFuente (normalización defensiva)", () => {
   it("lee la fuente virtual como la serializa R", () => {

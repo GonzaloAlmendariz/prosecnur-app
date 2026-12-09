@@ -107,4 +107,9 @@ monitoreo_fuente_material_resolver <- function(s, fuentes = monitoreo_normalize_
 #' Es lo que usan el estado (`sources` de la respuesta) y los dos sincronizadores; las demás lecturas de
 #' `monitoreo_sources` siguen viendo sólo lo guardado.
 #' @keywords internal
-monitoreo_fuentes_con_material <- function(s) monitoreo_fuente_material_resolver(s)$fuentes
+monitoreo_fuentes_con_material <- function(s) {
+  fuentes <- monitoreo_fuente_material_resolver(s)$fuentes
+  # + el universo desde la base del cliente (monitoreo_universo_desde_material.R).
+  universo <- tryCatch(monitoreo_universo_material_fuente(s, fuentes), error = function(e) NULL)
+  if (is.null(universo)) fuentes else c(fuentes, list(universo))
+}

@@ -5,26 +5,26 @@
 // para todas las campañas de correo, y así se dice.
 //
 // Contrato de Superficie:
-// - C1: `material-campo/correo/entrega/audiencia` (intrinsic): la elección y, debajo, cómo entra esta campaña.
+// - C1: `material-campo/correo/entrega/audiencia` (intrinsic): la elección y, debajo, los campos y etiquetas que
+//   la carga sube (CamposDeLaAudiencia; las cifras de contactos viven en Origen › Contactos).
 // - C3: sin conexión, el aviso con "Abrir Conexiones" vive dentro de la tarjeta; una campaña que no sale por
 //   Mailchimp lo dice con su causa, sin pintar una audiencia que no usa.
-// - C5: las cifras salen del estado del seguimiento (`personas`, `con_enlace`), con su base.
 
 import { useEffect } from "react";
 
 import { apiGuardarConfigSeguimiento } from "../../../api/mailSeguimiento";
 import type { MailPlatform } from "../../../api/materialMail";
-import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField } from "../../../components/PulsoField";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { LoadingBlock } from "../../../components/States";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { Archive, Users } from "../../../vendor/lucide-react";
+import { Archive } from "../../../vendor/lucide-react";
 import { AvisoDeConexiones } from "../seguimiento/piezas";
 import { useSeguimientoStore } from "../seguimiento/store";
 import { useOperacion } from "../seguimiento/useOperacion";
+import { CamposDeLaAudiencia } from "./CamposDeLaAudiencia";
 import { NOMBRE_DE_PLATAFORMA } from "./dialectos";
 import { guardarAudienciaEnCampanas } from "./mailchimpPorApiModel";
 import "../seguimiento/seguimiento.css";
@@ -82,7 +82,6 @@ export function AudienciaDeMailchimp({ campaignId, plataforma, onListo }: Props)
 
   const audiencias = opciones?.mailchimp.audiences ?? [];
   const elegida = audiencias.find((a) => a.id === estado.config.list_id) ?? null;
-  const esta = estado.campanas.find((c) => c.campaign_id === campaignId) ?? null;
   const otras = estado.campanas.filter((c) => c.campaign_id !== campaignId).length;
 
   return (
@@ -124,37 +123,7 @@ export function AudienciaDeMailchimp({ campaignId, plataforma, onListo }: Props)
         ) : null}
       </section>
 
-      <section className="rec-seg-tarjeta" aria-labelledby="rec-audiencia-campana">
-        <header className="rec-seg-cabeza">
-          <h3 id="rec-audiencia-campana" className="rec-seg-titulo"><Users size={16} aria-hidden /> Esta campaña en la audiencia</h3>
-        </header>
-        {esta && esta.contactos ? (
-          <CifrasEnTarjeta
-            grupo="material-campo/correo/entrega/audiencia/campana"
-            cifras={[
-              {
-                id: "personas",
-                rotulo: "Personas en la lista",
-                valor: formatoConteo(esta.personas),
-                nota: esta.publico ? `Público: ${esta.publico}` : "Sin público",
-              },
-              {
-                id: "enlace",
-                rotulo: "Con enlace personal",
-                valor: formatoConteo(esta.con_enlace),
-                de: esta.personas,
-                tono: esta.personas > 0 && esta.con_enlace >= esta.personas ? "listo" : undefined,
-              },
-            ]}
-          />
-        ) : (
-          <EstadoVacio
-            icono={<Users size={18} />}
-            titulo="Esta campaña todavía no tiene contactos"
-            descripcion="La lista se importa en Origen > Contactos."
-          />
-        )}
-      </section>
+      <CamposDeLaAudiencia campaignId={campaignId} />
     </div>
   );
 }

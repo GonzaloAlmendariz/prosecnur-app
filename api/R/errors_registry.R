@@ -277,6 +277,9 @@ errores_registrados <- function() {
     "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO",      "collection_telefonica_supervision.R", "409",
     "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_NO_EXISTE",   "collection_telefonica_supervision.R", "404",
     "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",     "collection_telefonica_supervision.R", "409",
+    # Guion de llamada de la campaña telefónica.
+    "E_COLLECTION_TELEFONICA_GUION_STALE",                   "collection_telefonica_guion.R",     "409",
+    "E_COLLECTION_TELEFONICA_GUION_INVALIDO",                "collection_telefonica_guion.R",     "422",
     # Campaña telefónica (P10, etapa 4).
     "E_COLLECTION_CAMPAIGN_TELEFONICA_UNICA",                "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_STALE",                  "collection_campaigns_telefonica.R", "409",
@@ -657,6 +660,7 @@ errores_registrados <- function() {
     "E_CONNECTION_PROVIDER",                                 "router_connections.R",              "400",
     "E_COPY_FAIL",                                           "reporte_calc_muestra.R",            "500",
     "E_COPY_FAILED",                                         "router_proyecto.R",                 "500",
+    "E_DATA_ILEGIBLE",                                       "carga_csv_lectura.R",               "400",
     "E_DATA_XLSFORM_INCOMPATIBLE",                           "router_carga.R",                    "400",
     "E_DELIVERY_NO_TITULAR_BLOCKS",                          "hojas_ruta_engine.R",               "indirecto",
     "E_DEMO_MISSING",                                        "router_sistema.R",                  "404",
@@ -1094,7 +1098,8 @@ errores_registrados <- function() {
     "E_PULSO_NOT_FOUND",                                     "project_pulso.R",                   "404",
     "E_PULSO_READ_FAILED",                                   "project_pulso.R",                   "400",
     "E_PULSO_VERSION_SUPERIOR",                              "pulso_version_minima.R",            "409",
-    "E_PULSO_ZIP_FAILED",                                    "project_pulso.R",                   "500",
+    "E_PULSO_WRITE_FAILED",                                  "project_pulso_guardado_seguro.R",   "409",
+    "E_PULSO_ZIP_FAILED",                                    "project_pulso_guardado_seguro.R",   "500",
     "E_QUARTO_OLD",                                          "reporte_calc_muestra.R",            "500",
     "E_RADAR_SIN_CORTE",                                     "graficos_radar_multibase.R",        "400",
     "E_RADAR_SIN_DATOS",                                     "graficos_radar_multibase.R",        "400",

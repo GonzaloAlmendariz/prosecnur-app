@@ -20,7 +20,7 @@ export const SECCIONES_TERRITORIALES = MODO?.sections ?? [];
 /** Todas las pestañas de cada sección, de las dos variantes, en el orden del manifiesto. */
 export const PESTANAS_TERRITORIALES: Readonly<Record<SeccionTerritorial, readonly string[]>> = {
   origen: ["manzanas", "zonas"],
-  material: ["ficha", "zona", "ruteo", "consolidados", "conteo", "codigos"],
+  material: ["ficha", "zona", "ruteo", "consolidados", "conteo", "codigos", "credenciales"],
   revision: ["hojas"],
   entrega: ["paquetes", "plan", "traspaso"],
 };

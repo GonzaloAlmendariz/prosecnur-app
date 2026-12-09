@@ -1,0 +1,22 @@
+/* CampoFechaHora: el día (CampoFecha) y la hora (PulsoInput) en una fila, a la misma altura del campo del kit. */
+
+.pulso-campo-fecha-hora {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pulso-campo-fecha-hora > .pulso-campo-fecha {
+  flex: 1 1 150px;
+  min-width: 140px;
+}
+
+.pulso-campo-fecha-hora .pulso-campo-fecha-hora-hora {
+  flex: none;
+  width: 72px;
+  border-radius: var(--pulso-control-radius);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

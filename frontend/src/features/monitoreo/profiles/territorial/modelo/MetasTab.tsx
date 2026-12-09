@@ -1,6 +1,6 @@
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import { memo, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { ExternalLink, Map as MapIcon } from "lucide-react";
+import { Map as MapIcon } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { LoadingBlock } from "../../../../../components/States";
@@ -42,8 +42,6 @@ function MetasTabImpl({
   const ciudades = useMemo(() => ciudadesDeLaMuestra(modelo.bloques), [modelo.bloques]);
   const [ciudadPedida, escribirCiudad] = useCiudad();
   const ciudad = ciudades.length > 1 ? ciudadElegida(ciudades, ciudadPedida) : null;
-  const navigate = useNavigate();
-  const abrirHojasDeRuta = () => navigate("/hojas-ruta?seccion=muestra");
   const conViviendas = modelo.total.viviendas != null;
 
   // Sin el corte de ruta todavía no se sabe si hay muestra: decir «Sin
@@ -74,7 +72,7 @@ function MetasTabImpl({
             titulo="Sin muestra de Hojas de ruta"
             descripcion="La meta y las UMP salen de la muestra que se arma en Hojas de ruta."
             accion={
-              <button type="button" className="mon-mod-boton" onClick={abrirHojasDeRuta}>Abrir Hojas de ruta</button>
+              <AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" vista="la muestra" />
             }
           />
         </div>
@@ -98,10 +96,7 @@ function MetasTabImpl({
           antetitulo={<RotuloDePestana />}
           titulo="Meta por distrito"
           tituloId="mon-mod-meta"
-          acciones={<button type="button" className="mon-mod-boton" onClick={abrirHojasDeRuta}>
-            <ExternalLink size={14} aria-hidden="true" />
-            Editar en Hojas de ruta
-          </button>}
+          acciones={<AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" vista="la muestra" />}
         >
           <div className="mon-mod-tabla-marco" tabIndex={0} aria-label="Meta por distrito, con desplazamiento">
             <table className="mon-mod-tabla">

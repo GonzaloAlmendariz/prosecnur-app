@@ -113,6 +113,25 @@ test_that("un envío en un día del calendario académico se avisa con su campa�
   expect_false("envio_en_calendario" %in% vapply(m2$avisos, `[[`, "", "code"))
 })
 
+test_that("un recordatorio antes de la invitación y dos envíos el mismo día se avisan; el orden normal no", {
+  # El orden de .crono_campanas() es el normal: invitación primero y un envío por día.
+  codigos <- function(m) vapply(m$avisos, `[[`, "", "code")
+  m <- .cmail_crono_modelo(.crono_campanas())
+  expect_false(any(c("recordatorio_antes_de_invitacion", "envios_mismo_dia") %in% codigos(m)))
+  cps <- .crono_campanas()
+  cps[[1]]$sends[[2]]$date <- "2026-10-27"   # Recordatorio 1 de Pregrado, dos días antes de la invitación
+  cps[[2]]$sends[[2]]$date <- "2026-10-29"   # Recordatorio 1 de Docentes, el mismo día que su invitación
+  m <- .cmail_crono_modelo(cps)
+  antes <- Filter(function(a) identical(a$code, "recordatorio_antes_de_invitacion"), m$avisos)
+  expect_length(antes, 1L)
+  expect_identical(antes[[1]]$campaign_id, "pregrado")
+  expect_identical(antes[[1]]$detail, "Recordatorio 1 de \"Pregrado\" cae el 27 oct, antes de la invitación (29 oct).")
+  juntos <- Filter(function(a) identical(a$code, "envios_mismo_dia"), m$avisos)
+  expect_length(juntos, 1L)
+  expect_identical(unlist(juntos[[1]]$send_ids), c("invitacion", "recordatorio-1"))
+  expect_identical(juntos[[1]]$detail, "2 envíos de \"Docentes\" caen el mismo día, el 29 oct: Invitación y Recordatorio 1.")
+})
+
 test_that("una audiencia guardada que el cronograma no conoce falla con su causa", {
   camp <- .crono_campanas()
   camp[[1]]$sends[[2]]$audience <- "respondieron"

@@ -16,7 +16,9 @@ import { alcanceDeUmp, type AlcanceDeUmp } from "./modeloAlcanceUmp";
 import type { EstadoUnidad } from "./revisionUnidades";
 import { HREF_REENVIO } from "./rutasTerritoriales";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
+import type { EncuestadorDeFila } from "./reemplazoHeredado";
 import "./unidades.css";
+import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 
 type Props = {
   unidad: UnidadTerritorial;
@@ -24,7 +26,8 @@ type Props = {
   /** En un reemplazo, la titular a la que sustituye. */
   titular?: UnidadTerritorial | null;
   estado: EstadoUnidad | undefined;
-  encuestador: string | null;
+  /** Encuestador de la UMP; en un reemplazo sin asignación propia, el de su titular (ADR 0149, regla 5). */
+  encuestador: EncuestadorDeFila;
   hrefCerrar: string;
   hrefFicha: string;
   hrefReemplazo: string;
@@ -66,7 +69,8 @@ export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encue
         <dl className="rec-terr-inspector-datos">
           <dt>Zona y manzana</dt><dd>{[unidad.zona ? rotuloZona(unidad.zona) : "", unidad.manzana].filter(Boolean).join(", ") || "sin dato"}</dd>
           <dt>Numeración</dt><dd>{numeracion}</dd>
-          {unidad.role === "titular" ? <><dt>Encuestador</dt><dd>{encuestador ?? "Sin asignar"}</dd></> : null}
+          {unidad.role === "titular" ? <><dt>Encuestador</dt><dd>{encuestador?.texto ?? "Sin asignar"}</dd></>
+            : encuestador ? <><dt>Encuestador</dt><dd>{encuestador.texto}{encuestador.heredado ? " (de la titular)" : ""}</dd></> : null}
         </dl>
         {reemplazos.length ? (
           <section className="rec-terr-inspector-reemplazo" aria-label="Su reemplazo">
@@ -87,7 +91,7 @@ export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encue
         ) : null}
         <span className="rec-terr-inspector-secundarias">
           <Link className="pulso-button pulso-button--secondary pulso-button--sm" to={hrefFicha}>Abrir la ficha</Link>
-          <Link className="pulso-button pulso-button--ghost pulso-button--sm" to={HREF_REENVIO}>Ver en Hojas de ruta</Link>
+          <AbrirEnModulo modulo="hojas-ruta" ruta={HREF_REENVIO} />
         </span>
       </footer>
     </aside>

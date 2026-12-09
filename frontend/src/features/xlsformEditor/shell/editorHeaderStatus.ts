@@ -73,7 +73,7 @@ export function deriveEditorHeaderStatus(
   publication: XlsformFormPublication | null | undefined,
   source?: XlsformFormSource | null,
   /** Sin preguntas todavía: lo que falta de los ajustes no se anuncia en rojo (F18 de la auditoría, 2026-12-09). */
-  opciones: { vacio?: boolean } = {},
+  opciones: { vacio?: boolean; revisionAlDia?: boolean } = {},
 ): EditorHeaderStatus {
   const view = publication ? getFormPublicationView(publication) : null;
   const blockers = view?.blockers ?? [];
@@ -83,7 +83,8 @@ export function deriveEditorHeaderStatus(
   // Las correcciones de la publicación son los mismos diagnósticos del servidor que la validación en vivo, con sus
   // ids ("name-duplicate-x", "select-missing-list-3-y"): pasan por la misma fusión que el editor ya usa con esa
   // validación, así "Nombre duplicado" y "El nombre interno está repetido" no se listan dos veces.
-  const remotos: BuilderDiagnostic[] = blockers
+  // Una revisión anterior a la última edición no anuncia correcciones: el error sale si sigue tras guardar (ítem 82).
+  const remotos: BuilderDiagnostic[] = opciones.revisionAlDia === false ? [] : blockers
     .filter((b) => b.kind === "error")
     .map((b) => ({ id: b.id, level: "error", title: b.title, detail: b.detail, rowIndex: b.rowIndex }));
   const revision = fusionarDiagnosticos(diagnostics, remotos, undefined, { bloqueos: true });
