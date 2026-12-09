@@ -641,7 +641,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     revision = 1L,
     subject = "Recordatorio: [nombre del estudio]",
     preheader = "Todavía puede responder hasta el [fecha límite]. La encuesta toma unos [15] minutos.",
-    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT, text_align = "left"),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "dark"),
     images = list(
       `logo-cliente` = list(alt = "[Unidad solicitante]"),
@@ -685,7 +685,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     revision = 1L,
     subject = "Invitación a la capacitación del equipo de campo. [Nombre del estudio]",
     preheader = "Sesiones virtuales para preparar el trabajo de campo. Confirme su asistencia respondiendo este correo.",
-    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT, text_align = "left"),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "light"),
     images = list(
       `logo-cliente` = list(alt = "[Institución socia]"),
@@ -725,8 +725,9 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
 # Invitación a responder una encuesta, la más común. Cabecera clara de logos
 # (sin banner: el preset no trae imagen), saludo, tres párrafos (quién y para
 # qué, cuánto toma, hasta cuándo), botón, "Importante" y firma. Trato de usted.
-# Sin `align`: los párrafos siguen al estilo (justificado en sobrio); sin
-# colores propios: el acento por defecto.
+# Texto a la izquierda (decisión de Gonzalo, 2026-12-09: la app de Gmail con
+# cuentas que no son de Gmail borra la regla que en el teléfono quita el
+# justificado y abre huecos); sin colores propios: el acento por defecto.
 .cmail_preset_invitacion_encuesta <- function() {
   list(
     schema = COLLECTION_MAIL_TEMPLATE_SCHEMA,
@@ -736,7 +737,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     revision = 1L,
     subject = "[Nombre del estudio]: le invitamos a responder la encuesta",
     preheader = "Su opinión es importante para [unidad solicitante]. La encuesta toma unos [15] minutos.",
-    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT, text_align = "left"),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "light"),
     images = list(
       `logo-cliente` = list(alt = "[Unidad solicitante]"),
