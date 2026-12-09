@@ -161,6 +161,37 @@
   background: transparent;
 }
 
+/* F10 (2026-12-09): la tesela, el antetítulo y el título miden como la cabecera común de pestaña
+   (components/procesamiento/mesa-procesamiento.css). Antes el título iba a 16 px y la tesela a 36: al pasar de
+   Variables a Frecuencias el nombre de la pestaña cambiaba de tamaño. */
+.tablas-cabecera .pulso-tab-heading-icon {
+  inline-size: 40px;
+  block-size: 40px;
+  margin-inline-end: var(--pulso-space-1);
+  border: 0;
+  border-radius: 12px;
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablas-cabecera .pulso-tab-heading-eyebrow {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablas-cabecera .pulso-tab-heading-title {
+  margin-block-start: 2px;
+}
+
+.tablas-cabecera .pulso-tab-heading-title h2 {
+  overflow: visible;
+  font-size: calc(var(--pulso-type-title-size) + 2px);
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
 /* El título no cede ancho: lo que aprieta es la tira de cifras. */
 .tablas-cabecera .pulso-tab-heading-copy {
   flex: 0 0 auto;
