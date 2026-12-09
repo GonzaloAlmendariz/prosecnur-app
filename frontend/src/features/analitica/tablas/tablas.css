@@ -78,8 +78,7 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--pulso-space-3);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  /* R32: tamaño y peso del título del kit (rol de tarjeta), como el resto de Procesamiento. */
   white-space: nowrap;
 }
 

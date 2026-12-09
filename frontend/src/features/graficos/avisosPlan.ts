@@ -111,6 +111,13 @@ export function toastAvisosPlan(avisos: readonly string[]): { mensaje: string; d
 }
 
 /** Monta el toast recordatorio mientras Gráficos está abierto y los avisos no se vieron; se quita al salir. */
+/**
+ * Los avisos ya anunciados (pasada 5 de la auditoría, R22): al cambiar de pestaña dentro de Gráficos el anfitrión se
+ * vuelve a montar y el toast salía otra vez en Informe. Se anuncia una vez por lista de avisos; el panel Avisos los
+ * sigue teniendo.
+ */
+const anunciados = new WeakSet<object>();
+
 export function useAnuncioAvisosPlan(abrirAvisos?: () => void): void {
   const avisos = useAvisosPlanSesion();
   const visto = useAvisosPlan((s) => s.visto);
@@ -120,7 +127,8 @@ export function useAnuncioAvisosPlan(abrirAvisos?: () => void): void {
   abrir.current = abrirAvisos;
   const conAccion = Boolean(abrirAvisos);
   useEffect(() => {
-    if (!avisos.length || visto) return;
+    if (!avisos.length || visto || anunciados.has(avisos)) return;
+    anunciados.add(avisos);
     const { mensaje, detalle, duracion } = toastAvisosPlan(avisos);
     const accion = conAccion ? { label: "Ver en Avisos", onSelect: () => abrir.current?.() } : undefined;
     const id = toast.aviso(mensaje, { detalle, duracion, accion });
