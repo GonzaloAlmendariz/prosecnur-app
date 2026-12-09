@@ -55,6 +55,15 @@ export function etiquetaDeEstado(estado: EstadoDelModo): string {
   }
 }
 
+/**
+ * "Al día" sin ningún corte no dice nada: al lado ya se lee "Sin corte" y el
+ * chip verde lo contradecía (cursos-horario sin leer, auditoría estética 09-12).
+ * Los demás estados (actualizando, falló, preparando) se ven siempre.
+ */
+export function estadoVisible(estado: EstadoDelModo, corte: string, cargando: boolean): boolean {
+  return !(estado.clave === "al-dia" && !corte && !cargando);
+}
+
 /** El paso que publica el job manda sobre el estado que calculó la raíz. */
 export function estadoConProgreso(estado: EstadoDelModo, progreso?: ProgresoDeLaBarra | null): EstadoDelModo {
   if (estado.clave !== "actualizando" || !progreso) return estado;
@@ -258,13 +267,15 @@ export function HerramientasDelModo({
         <small>Corte</small>
         <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
       </span>
-      <span className="mon-modo-estado">
-        <EstadoChip
-          label={etiquetaDeEstado(estado)}
-          tone={TONO_DE_ESTADO[estado.clave]}
-          detail={(estado.clave === "fallo" || estado.clave === "preparando") && estado.detalle ? estado.detalle : undefined}
-        />
-      </span>
+      {estadoVisible(estado, barra.corte, Boolean(cargando)) ? (
+        <span className="mon-modo-estado">
+          <EstadoChip
+            label={etiquetaDeEstado(estado)}
+            tone={TONO_DE_ESTADO[estado.clave]}
+            detail={(estado.clave === "fallo" || estado.clave === "preparando") && estado.detalle ? estado.detalle : undefined}
+          />
+        </span>
+      ) : null}
       <span className="mon-modo-actualizar" ref={raiz}>
         <button
           type="button"

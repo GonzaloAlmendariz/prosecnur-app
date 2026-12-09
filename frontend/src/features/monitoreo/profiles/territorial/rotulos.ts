@@ -149,3 +149,12 @@ export function fechaYHoraDeLima(raw: unknown): string {
   const dos = (valor: number) => String(valor).padStart(2, "0");
   return `${dos(lima.getUTCDate())}/${dos(lima.getUTCMonth() + 1)} ${dos(lima.getUTCHours())}:${dos(lima.getUTCMinutes())}`;
 }
+
+/**
+ * "hombre (4), mujer (4), 18 a 24 años (1)": la falta de cada celda, en el
+ * orden de la tabla. La usan Faltante y Subsanaciones con un solo chip de
+ * total al lado (N16, 09-12).
+ */
+export function detalleDeCeldas(celdas: readonly { texto: string; falta: number }[]): string {
+  return celdas.map((item) => `${item.texto} (${fmt(item.falta)})`).join(", ");
+}

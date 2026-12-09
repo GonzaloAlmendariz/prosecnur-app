@@ -43,12 +43,13 @@
   font-weight: var(--pulso-weight-medium);
 }
 
+/* Rótulo de bloque en frase, como en Telefónico y Territorial (auditoría
+ * estética N2, 09-12): las versalitas espaciadas hacían ver a Multiactor como
+ * otra app. */
 .acr-av-antetitulo {
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Paneles. */
@@ -343,8 +344,6 @@
 .acr-av-eje-titulo {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* La segunda línea del eje de fechas: el mes, sólo donde empieza. */
@@ -925,8 +924,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2056,8 +2053,6 @@ ul.acr-sa-puntos:not(.acr-sa-cuerpo) {
   color: var(--publico-texto);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .acr-vc-grupo-nombre strong {

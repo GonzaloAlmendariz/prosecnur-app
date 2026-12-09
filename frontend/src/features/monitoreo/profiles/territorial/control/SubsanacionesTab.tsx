@@ -5,7 +5,7 @@ import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import type { MonitoreoTerritorialDashboard, MonitoreoTerritorialOperationalAdjustment, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
-import { diaYMes, fmt } from "../rotulos";
+import { detalleDeCeldas, diaYMes, fmt } from "../rotulos";
 import { MapaDeMovimientos, type MovimientoEnfocado } from "./MapaDeMovimientos";
 import { ajusteParaAplicar, construirSubsanaciones, lugarDelPaquete, type PaqueteSugerido } from "./subsanacionesModel";
 import { useRechazos } from "./useRechazos";
@@ -153,8 +153,10 @@ function SubsanacionesTabImpl({
                 </div>
                 <span className="mon-sub-chips">
                   <EstadoChip label={item.elegible ? "Con excedente compatible" : "Bloqueada"} tone={item.elegible ? "info" : "warn"} />
-                  {item.celdas.map((celda) => <span key={celda.texto} className="mon-sub-chip">Falta {fmt(celda.falta)}: {celda.texto}</span>)}
+                  {/* El total en un chip y las celdas en texto (N16, 09-12): seis a ocho chips ámbar por fila eran un muro. */}
+                  <span className="mon-sub-chip">{item.falta === 1 ? "Falta" : "Faltan"} {fmt(item.falta)} en {fmt(item.celdas.length)} {item.celdas.length === 1 ? "celda" : "celdas"}</span>
                 </span>
+                <span className="mon-sub-celdas">{detalleDeCeldas(item.celdas)}</span>
               </li>
             ))}
           </ul>
