@@ -84,7 +84,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
               : <div><small>Peor distrito</small><strong data-aviso={excedidos > 0 || undefined}>{pct(peor)}</strong></div>}
             <div><small>Contactos</small><strong>{fmt(r.contactos)}</strong></div>
           </div>
-          {ruta > 1 && s.design_effect <= 1 ? <p className="hr-mapa-nota hr-muestra-mas">Margen bajo muestreo aleatorio simple: no incluye el conglomerado de {ruta} entrevistas por ruta.</p> : null}
+          {ruta > 1 && s.design_effect <= 1 ? <p className="hr-mapa-nota hr-muestra-mas">Margen con efecto de diseño 1: no incluye el conglomerado de {ruta} entrevistas por ruta.</p> : null}
           {!r.multiploDeRuta ? <p className="hr-mapa-aviso">El N no es múltiplo de {ruta} entrevistas por ruta</p> : null}
           {avisos.filter((a) => a.level !== "info").map((a) => (
             <p key={a.code} className="hr-mapa-aviso">{textoDeAviso(a)}</p>

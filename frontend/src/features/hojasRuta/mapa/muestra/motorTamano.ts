@@ -103,8 +103,8 @@ export function repartirPorModo(poblacion: readonly number[], n: number, modo: M
 }
 
 /**
- * Margen total que daría otro N con los mismos supuestos (brecha B34): la misma
- * fórmula de `margenCon` sobre la población total, para comparar alternativas.
+ * Margen total que daría otro N con los mismos supuestos (brecha B34): el mismo
+ * cálculo de `calcularTamano`, con el reparto entre distritos que tendría ese N.
  */
 export function margenTotalParaN(e: EntradaTamano, n: number): number | null {
   return calcularTamano({ ...e, modo: "external_total", nTotal: n, nPorDistrito: {} }).margenTotal;
@@ -163,6 +163,25 @@ export function calcularTamano(e: EntradaTamano): ResultadoTamano {
     usados = repartirPorModo(ds.map((d) => d.poblacion), nUsado, P.asignacion, pisos);
   }
 
+  // Margen total con el reparto real (Cochran 5.6), igual que `hojas_ruta_margen_total()` en R: con piso,
+  // reparto igualitario o N por distrito la muestra no es autoponderada y la fórmula simple lo subestimaba.
+  // e = √(Σ W_h² · e_h²), donde e_h es el margen del distrito. Un distrito con población y sin entrevistas deja
+  // el total sin estimar.
+  function margenTotalEstratificado(): number | null {
+    if (ds.length <= 1) return margenCon(poblacionTotal, nUsado, deffDe());
+    if (poblacionTotal <= 0 || usados.reduce((a, b) => a + b, 0) <= 0) return null;
+    let v = 0;
+    for (let i = 0; i < ds.length; i += 1) {
+      const N = ds[i].poblacion;
+      if (N <= 0) continue;
+      const m = margenCon(N, usados[i], deffDe(ds[i].ubigeo));
+      if (m == null) return null;
+      const w = N / poblacionTotal;
+      v += w * w * m * m;
+    }
+    return Math.sqrt(v);
+  }
+
   return {
     z,
     poblacionTotal,
@@ -171,7 +190,7 @@ export function calcularTamano(e: EntradaTamano): ResultadoTamano {
     nRecomendado,
     nUsado,
     multiploDeRuta,
-    margenTotal: margenCon(poblacionTotal, nUsado, deffDe()),
+    margenTotal: margenTotalEstratificado(),
     contactos: Math.ceil(nUsado / P.respuesta),
     filas: ds.map((d, i) => ({ ubigeo: d.ubigeo, distrito: d.distrito, poblacion: d.poblacion, nMinimo: minimos[i], nUsado: usados[i], margen: margenCon(d.poblacion, usados[i], deffDe(d.ubigeo)), margenObjetivo: margenDe(d.ubigeo), deff: deffDe(d.ubigeo) })),
   };
