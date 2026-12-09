@@ -14,7 +14,6 @@
 # timeout y connecttimeout en su constructor, y su test de módulo lo verifica.
 .transporte_archivos_con_handle <- function() {
   c(
-    "dashboard_publish.R",     # Hugging Face      -> test-dashboard-publish-http.R
     "hojas_ruta_http.R",       # ArcGIS (manzanas) -> test-hojas-ruta-http.R
     "kobo_api.R",              # KoboToolbox       -> test-monitoreo-sync-incremental.R
     "monitoreo_google_http.R", # Google/Sheets     -> test-monitoreo-google-http.R

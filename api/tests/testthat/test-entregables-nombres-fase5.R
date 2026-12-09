@@ -312,30 +312,6 @@ test_that("reporte decisional de Hojas de ruta: el job registra el archivo y res
   expect_true(all(cat$guardar[cat$kind %in% c("reporte_calc_muestra", "reporte_muestra_territorial")]))
 })
 
-test_that("Dashboard › Base de datos responde el registro, no bytes; sin datos no registra nada", {
-  fx <- .f5b_guardada()
-  local_mocked_bindings(.dashboard_base_datos_descargar = function(s, modo, variables, formato) {
-    p <- tempfile(fileext = ".xlsx"); .f5b_escribir(p); list(path = p, formato = "xlsx")
-  })
-  resp <- .bv_call(mount_dashboard, "POST", "/api/dashboard/base-datos/descargar", fx$sid, list(formato = "xlsx"))
-  .f5b_contrato(resp, fx, "Dashboard", "Base de datos del dashboard",
-                .f5_patron("HSVG2026_Base_de_datos_del_dashboard", "xlsx"))
-  expect_identical(resp$formato, "xlsx")
-
-  local_mocked_bindings(.dashboard_base_datos_descargar = function(...) {
-    list(path = tempfile(), formato = "csv", vacio = TRUE, motivo = "Elige al menos una variable para descargar la base.")
-  })
-  antes <- length(session_get(fx$sid)$files)
-  res <- plumber:::PlumberResponse$new()
-  ep <- .bv_endpoint(mount_dashboard, "POST", "/api/dashboard/base-datos/descargar")
-  err <- ep$getFunc()(req = .bv_req(fx$sid, list(formato = "csv")), res = res)
-  expect_equal(res$status, 409)
-  expect_identical(err$error$code, "E_NO_DATA")
-  expect_identical(length(session_get(fx$sid)$files), antes)
-  # Sigue prohibida en modo público.
-  expect_false("POST /api/dashboard/base-datos/descargar" %in% PUBLIC_MODE_WHITELIST)
-})
-
 test_that("Diferencias de integración responde el registro, no bytes", {
   fx <- .f5b_guardada()
   local_mocked_bindings(.mi_decisions_docx = function(audit, decisions, out_path) .f5b_escribir(out_path))

@@ -40,22 +40,6 @@ test_that(".resolver_paleta_var casa colores por código aunque haya un grupo si
   expect_identical(unname(pal[["No"]]), "#aa0000")
 })
 
-test_that("el dashboard de dimensiones reconoce un select_one tras un grupo sin name", {
-  # Un solo valor observado: sólo es filtrable si se lee su tipo select_one.
-  s <- list(
-    analitica_dim_ok = TRUE,
-    rp_dim = data.frame(p1 = rep("1", 5), stringsAsFactors = FALSE),
-    rp_inst = list(survey = .survey_con_grupo_sin_nombre())
-  )
-  local_mocked_bindings(
-    .dashboard_visible_secciones = function(s, secs = NULL) list(A = "p1"),
-    .dashboard_var_label_override = function(s, v) NULL
-  )
-  out <- .dashboard_dim_secciones_vars(s)
-  expect_length(out$secciones, 1L)
-  expect_identical(out$secciones[[1]]$vars[[1]]$name, "p1")
-})
-
 test_that(".dim_build_context ofrece como filtro un select_one tras un grupo sin name", {
   dat <- data.frame(
     q1 = c("5", "4", "5", "4", "5", "4"),

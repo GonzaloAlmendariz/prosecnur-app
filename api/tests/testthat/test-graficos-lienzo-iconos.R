@@ -11,7 +11,7 @@
 }
 
 test_that("cada exists('.dim_*') de los consumidores resuelve en el paquete", {
-  consumidores <- c("reporte_plan_ppt.R", "graficador_radar.R", "dashboard_dimensiones.R")
+  consumidores <- c("reporte_plan_ppt.R", "graficador_radar.R")
   nombres <- unique(unlist(lapply(consumidores, .lienzo_iconos_exists_dim)))
 
   esperados <- c(

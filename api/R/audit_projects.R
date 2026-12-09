@@ -435,24 +435,9 @@ audit_project_catalog <- function() {
     stop("Proyecto canonico sin base disponible para Dashboard.", call. = FALSE)
   }
   base <- bases[[base_name]]
-  .dashboard_import_source(
-    sid,
-    list(xlsform_file_id = base$xlsform_file_id, data_file_id = base$data_file_id),
-    keep_curacion = TRUE
-  )
-  dash_cfg <- .dashboard_default_config()
-  dash_cfg$titulo <- meta$title
-  dash_cfg$subtitulo <- subtitle %||% sprintf(
+  .audit_sembrar_tablero(sid, meta$title, subtitle %||% sprintf(
     "Proyecto sintetico %s para auditoria canonica",
     meta$family
-  )
-  dash_cfg$tabs_enabled <- list(resumen = TRUE, relaciones = TRUE, base_datos = TRUE, dimensiones = TRUE)
-  session_set(sid, "dashboard_config", .dashboard_config_with_defaults(dash_cfg))
-  session_set(sid, "dashboard_curacion", list(
-    confirmed = TRUE,
-    exclude_sections = list(),
-    exclude_vars = list(),
-    saved_at = .audit_project_now()
   ))
   invisible(TRUE)
 }
@@ -1140,19 +1125,9 @@ audit_project_catalog <- function() {
   s <- session_get(sid)
   first_base <- s$estudio$bases[[base_names[[1]]]]
   tryCatch(
-    .dashboard_import_source(
-      sid,
-      list(xlsform_file_id = first_base$xlsform_file_id, data_file_id = first_base$data_file_id),
-      keep_curacion = TRUE
-    ),
+    .audit_sembrar_tablero(sid, meta$title, "Proyecto sintetico multibase para auditoria general"),
     error = function(e) NULL
   )
-  dash_cfg <- .dashboard_default_config()
-  dash_cfg$titulo <- meta$title
-  dash_cfg$subtitulo <- "Proyecto sintetico multibase para auditoria general"
-  dash_cfg$tabs_enabled <- list(resumen = TRUE, relaciones = TRUE, base_datos = TRUE, dimensiones = TRUE)
-  session_set(sid, "dashboard_config", .dashboard_config_with_defaults(dash_cfg))
-  session_set(sid, "dashboard_curacion", list(confirmed = TRUE, exclude_sections = list(), exclude_vars = list(), saved_at = .audit_project_now()))
   .graficos_config_set(sid, .audit_project_graficos_config(sid, base_names))
   .graficos_status_set(sid, "graficos_ppt_ok", FALSE)
   .graficos_status_set(sid, "graficos_word_ok", FALSE)
@@ -1240,7 +1215,6 @@ audit_project_catalog <- function() {
   s <- session_get(sid)
   base_name <- (s$estudio %||% list())$active_base %||% names((s$estudio %||% list())$bases %||% list())[[1]] %||% "barrido_telefonico"
   s$rp_data <- fixture$data
-  s$dashboard_rp_data <- fixture$data
   if (nzchar(base_name)) {
     s$rp_data_sources[[base_name]] <- fixture$data
     if (!is.null(s$estudio$bases[[base_name]])) {

@@ -32,7 +32,7 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 | Publicación | Paquete zip y HTML único | Final | |
 | Publicación | Enlace público (Cloudflare) | Bloqueado | Falta la prueba real con la cuenta y el token de Gonzalo; probado con respuestas simuladas |
 | Publicación | Publicados | Mejorada (E5) | |
-| Módulo | Tablero anterior (`DashboardPage`, `tabs/`) | Retirado en la app (D1) | El motor, en un paso propio |
+| Módulo | Tablero anterior (`DashboardPage`, `tabs/`) | Retirado en la app y en el motor (D1, ADR 0158) | Un `.pulso` viejo abre y hereda título y logo |
 
 ## Mejoras aplicadas
 
@@ -55,7 +55,7 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 
 | # | Pregunta | Opciones | Estado |
 |---|---|---|---|
-| D1 | Retirar el tablero anterior | Decidido por Gonzalo el 2026-12-09: "Retirarlo" | Hecho en la app: 50 archivos de `features/dashboard/` fuera, cliente `api/dashboard.ts` de 1,436 a 482 líneas (queda Codificación), modo público sin rama del Dashboard, enmienda en ADR 0151. Motor bloqueado: `router_dashboard.R` y los `dashboard_*.R` sin `tablero` los siguen llamando la precarga (`project_warmup.R`), el guardado del `.pulso` (`dashboard_rp_*` en `project_pulso.R`), la portada (`project_overview.R`), la auditoría (`audit_reference`) y el modo público (`router_sistema.R`); además `dashboard_publish.R` también publica artefactos de Monitoreo. Retirarlo pide un paso propio con su ADR, que se deja para después del cierre del 2026-12-09 |
+| D1 | Retirar el tablero anterior | Decidido por Gonzalo el 2026-12-09: "Retirarlo" | Hecho en la app: 50 archivos de `features/dashboard/` fuera, cliente `api/dashboard.ts` de 1,436 a 482 líneas (queda Codificación), modo público sin rama del Dashboard, enmienda en ADR 0151. Motor bloqueado: `router_dashboard.R` y los `dashboard_*.R` sin `tablero` los siguen llamando la precarga (`project_warmup.R`), el guardado del `.pulso` (`dashboard_rp_*` en `project_pulso.R`), la portada (`project_overview.R`), la auditoría (`audit_reference`) y el modo público (`router_sistema.R`); además `dashboard_publish.R` también publica artefactos de Monitoreo. El motor se retiró el mismo día por decisión de Gonzalo (15:13 UTC, "Retirarlo hoy con ADR"): ADR 0158; precarga, `.pulso`, portada, auditoría y modo público migrados; contrato del `.pulso` viejo en `test-dashboard-anterior-pulso-viejo.R` |
 | A1 | Aviso de bases distintas con un grupo de menos de 5 casos | La base de ese grupo se suma en el aviso y se puede despejar restando; o se suprime en el aviso como en el cruce | Bloqueado: viene del checklist de la reforma, sin decidir |
 
 ## Estado al cierre (2026-12-09, pedido de cierre de Gonzalo)
@@ -64,6 +64,6 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 |---|---|
 | E1-E6 | Hechos |
 | L1-L6 | Hechos |
-| D1 | Hecho en la app; el motor queda bloqueado (motivo en la tabla de decisiones) |
+| D1 | Hecho en la app y en el motor (ADR 0158) |
 | A1 | Hecho (decisión de Gonzalo del 09-12) |
 | Cloudflare | Bloqueado: la prueba real de un enlace público necesita la cuenta y el token de Gonzalo |

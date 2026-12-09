@@ -15,6 +15,17 @@ source("setup-load-all.R")
   paste0("data:image/png;base64,", jsonlite::base64_enc(raw))
 }
 
+# La configuración por defecto que guardaba el tablero anterior (su motor se retiró, ADR 0158): un .pulso
+# viejo la trae así.
+.th_config_anterior <- function() {
+  list(titulo = "Dashboard", subtitulo = "", logo_data_uri = NULL, logo_alt = "", logo_height_px = 36L,
+       paleta_id = NULL, paletas_listas = list(), color_primario_override = NULL, notas = "",
+       semaforo_modo = "cortes", semaforo_red_color = "#D84B55", semaforo_amber_color = "#E0B44C",
+       semaforo_green_color = "#3A9A5B", semaforo_red_max = 60L, semaforo_amber_max = 80L,
+       radar_min = 0L, radar_max = 100L, radar_gridshape = "linear", radar_modo = "uno",
+       tabs_enabled = list(resumen = TRUE, relaciones = TRUE, base_datos = TRUE, dimensiones = TRUE))
+}
+
 .th_sesion <- function(config, envir = parent.frame()) {
   sid <- session_create()
   withr::defer(session_delete(sid), envir = envir)
@@ -25,7 +36,7 @@ source("setup-load-all.R")
 }
 
 test_that("hereda título y logo, cita el logo por su file_id y no marca el proyecto", {
-  sid <- .th_sesion(c(.dashboard_default_config()[setdiff(names(.dashboard_default_config()), c("titulo", "logo_data_uri", "logo_alt"))],
+  sid <- .th_sesion(c(.th_config_anterior()[setdiff(names(.th_config_anterior()), c("titulo", "logo_data_uri", "logo_alt"))],
                       list(titulo = "Encuesta de egresados 2026", logo_data_uri = .th_png(), logo_alt = "Logo del cliente",
                            subtitulo = "No se hereda")))
   expect_true(.tablero_heredar_anterior(sid))
@@ -54,7 +65,7 @@ test_that("una sola vez: con el tablero nuevo ya en la sesión no vuelve a hered
 })
 
 test_that("sin nada que heredar no escribe el documento", {
-  sid <- .th_sesion(.dashboard_default_config())   # título por defecto y sin logo
+  sid <- .th_sesion(.th_config_anterior())   # título por defecto y sin logo
   expect_false(.tablero_heredar_anterior(sid))
   expect_null(session_get(sid)$dashboard_tablero)
   sid2 <- session_create()
@@ -81,7 +92,7 @@ test_that("GET /api/dashboard/tablero hereda al abrir un proyecto de referencia 
   sid <- suppressMessages(load_pulso(file.path(copia, "ref.pulso")))$session_id
   withr::defer(session_delete(sid))
   # El proyecto de referencia como lo dejó el tablero anterior: con su configuración y sin el documento nuevo.
-  session_set(sid, "dashboard_config", modifyList(.dashboard_default_config(),
+  session_set(sid, "dashboard_config", modifyList(.th_config_anterior(),
     list(titulo = "Resultados ACG", logo_data_uri = .th_png(), logo_alt = "")))
   session_set_cache(sid, "dashboard_tablero", NULL)
   session_set_cache(sid, "project_dirty", FALSE)

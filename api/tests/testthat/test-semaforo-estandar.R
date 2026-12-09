@@ -4,11 +4,9 @@ source("setup-load-all.R")
 # que el analista configura en Analítica › Dimensiones es el del estándar, y el boxplot, la media y rango y el comparativo
 # Top Two Box lo leen de ahí.
 
-test_that("los defaults de Dimensiones y del dashboard son el semáforo del estándar", {
+test_that("los defaults de Dimensiones son el semáforo del estándar", {
   s <- .std_semaforo()
   expect_identical(toupper(unname(unlist(.dimensiones_default_config()$semaforo$colores)[c("rojo", "ambar", "verde")])), toupper(unname(s)))
-  d <- .dashboard_default_config()
-  expect_identical(toupper(c(d$semaforo_red_color, d$semaforo_amber_color, d$semaforo_green_color)), toupper(unname(s)))
 })
 
 test_that("boxplot, media y rango y el comparativo Top Two Box pintan con el semáforo del estándar", {
