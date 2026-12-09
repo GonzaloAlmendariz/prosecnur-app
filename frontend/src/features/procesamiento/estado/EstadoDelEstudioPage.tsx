@@ -19,6 +19,7 @@ import { PanelQueSigue } from "./PanelQueSigue";
 import { porHacer, type TareaPorHacer } from "./porHacerModel";
 import { queSigue, RUTA_DE_SECCION } from "./queSigueModel";
 import { useEstudioDeProcesamiento } from "./useEstudioDeProcesamiento";
+import { useProjectModulesOpcional } from "../../project/ProjectModulesContext";
 import "./estado-del-estudio.css";
 
 // Estado del estudio: lo que muestra `/procesamiento` desde la etapa P2 del ADR
@@ -37,6 +38,7 @@ import "./estado-del-estudio.css";
 export default function EstadoDelEstudioPage() {
   const { state } = useSession();
   const navigate = useNavigate();
+  const modulos = useProjectModulesOpcional();
   const { lectura, catalogoDeAprobaciones, recargar, activandoA, errorDeActivar, activar } = useEstudioDeProcesamiento();
   const [yendo, setYendo] = useState<string | null>(null);
 
@@ -112,6 +114,9 @@ export default function EstadoDelEstudioPage() {
             yendo={yendo}
             onIr={(tarea) => void ir(tarea)}
             onAbrir={(to) => navigate(to)}
+            siguienteModulo={sigue?.completo && modulos?.isAdded("dashboard")
+              ? { modulo: "dashboard", detalle: "El informe y los indicadores están listos para el tablero." }
+              : null}
           />
           <PanelCambios cambios={lectura.fase === "error" ? [] : cambios} />
         </PilaDeMesa>

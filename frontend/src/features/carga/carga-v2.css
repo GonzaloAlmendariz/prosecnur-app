@@ -1409,7 +1409,7 @@
 }
 
 .pulso-carga-frame .pulso-processing-intake-conflict button,
-.pulso-carga-frame .pulso-processing-intake-guided button,
+.pulso-carga-frame .pulso-processing-intake-guided button:not(.pulso-abrir-en-modulo),
 .pulso-carga-frame .pulso-processing-intake-suggestions button,
 .pulso-carga-frame .pulso-processing-intake-actions button {
   display: inline-flex;
@@ -1487,17 +1487,6 @@
   gap: 8px;
 }
 
-.pulso-carga-frame .pulso-processing-intake-editor-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  color: var(--pulso-primary);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
-  text-decoration: none;
-}
-
 .pulso-carga-frame .pulso-processing-intake-guided button.is-primary {
   flex: 0 0 auto;
   border-color: var(--pulso-primary);
@@ -1537,11 +1526,6 @@
 }
 
 .pulso-carga-frame .pulso-processing-intake-guided-result li span { flex: 1; }
-.pulso-carga-frame .pulso-processing-intake-guided-result a {
-  color: inherit;
-  font-weight: var(--pulso-weight-bold);
-  text-decoration: none;
-}
 
 .pulso-carga-frame .pulso-processing-intake-suggestions {
   display: flex;
@@ -1691,15 +1675,8 @@
   white-space: nowrap;
 }
 
-.pulso-carga-frame .pulso-processing-intake-row-meta > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.pulso-carga-frame .pulso-processing-intake-row-meta > .pulso-abrir-en-modulo {
   margin-left: auto;
-  color: var(--pulso-primary);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
-  text-decoration: none;
 }
 
 .pulso-carga-frame .pulso-processing-intake-technical {
@@ -2522,12 +2499,11 @@
   }
   .pulso-carga-frame .pulso-processing-intake-guided { align-items: stretch; flex-direction: column; }
   .pulso-carga-frame .pulso-processing-intake-guided-actions { align-items: stretch; flex-direction: column; }
-  .pulso-carga-frame .pulso-processing-intake-editor-link { justify-content: center; }
   .pulso-carga-frame .pulso-processing-intake-guided button { width: 100%; }
   .pulso-carga-frame .pulso-processing-intake-fields { grid-template-columns: 1fr; }
   .pulso-carga-frame .pulso-processing-intake-revision-field { grid-column: auto; }
   .pulso-carga-frame .pulso-processing-intake-row-meta { flex-wrap: wrap; }
-  .pulso-carga-frame .pulso-processing-intake-row-meta > a { margin-left: 0; }
+  .pulso-carga-frame .pulso-processing-intake-row-meta > .pulso-abrir-en-modulo { margin-left: 0; }
   .pulso-carga-frame .pulso-processing-intake-actions { flex-wrap: wrap; }
   .pulso-carga-frame .pulso-processing-intake-action-guidance { flex-basis: 100%; }
   .pulso-carga-frame .pulso-processing-intake-actions button { flex: 1 1 140px; }

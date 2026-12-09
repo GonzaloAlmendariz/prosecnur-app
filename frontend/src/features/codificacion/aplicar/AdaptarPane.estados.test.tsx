@@ -287,6 +287,8 @@ describe("AdaptarPane: el resultado de una aplicación no mueve el marco", () =>
     const seccion = marcoIgual();
     const hijosAntes = Array.from(seccion.children).filter((h) => !h.hasAttribute("data-audit-ready")).map((h) => h.className.split(" ")[0]);
     expect(hijosAntes).toEqual(["pulso-cabecera-pestana", "pulso-franja-recorrido", "pulso-aplicar-mesa"]);
+    // Sin aplicar, la cabecera no ofrece el paso siguiente.
+    expect(host.querySelector('[data-testid="codificacion-ir-a-analitica"]')).toBeNull();
 
     const clave = claveAplicar("sid-1", "egresados");
     await act(async () => {
@@ -310,6 +312,10 @@ describe("AdaptarPane: el resultado de una aplicación no mueve el marco", () =>
     expect(host.querySelectorAll('[data-testid="codificacion-adaptar-resumen"]')).toHaveLength(1);
     // El pie sigue y el botón vuelve a estar disponible.
     expect(aplicar()?.disabled).toBe(false);
+    // Aplicada: el paso que sigue es Analítica, en la cabecera, como Cierre lleva a Codificación.
+    const siguiente = host.querySelector<HTMLAnchorElement>('[data-testid="codificacion-ir-a-analitica"]');
+    expect(siguiente?.getAttribute("href")).toBe("/analitica");
+    expect(siguiente?.closest(".pulso-cabecera-pestana")).not.toBeNull();
   });
 });
 

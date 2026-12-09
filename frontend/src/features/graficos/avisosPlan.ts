@@ -7,7 +7,7 @@
 //   no se cerraba y tapaba las últimas miniaturas de la tira e interceptaba sus clics). Fuera de Gráficos no hay toast.
 //   Se dan por vistos al cerrarse ese toast (a mano o por tiempo) o al abrir el panel de Avisos; los avisos no se borran.
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { getSession } from "../../api/core";
 import { fijarSumideroAvisosConfig } from "../../api/graficosAvisosConfig";
@@ -99,24 +99,53 @@ const VACIO: string[] = [];
 /** Recordatorio: más que el aviso estándar (6 s) porque trae una segunda línea que hay que leer. */
 export const DURACION_TOAST_AVISOS_PLAN = 10_000;
 
-/** Título y opciones del toast; puro para fijar en test que se cierra solo y que remite al panel de Avisos. */
+/** Título y opciones del toast; puro para fijar en test que se cierra solo y que remite al panel de Avisos.
+ *  R22 (2026-12-09): el toast ya no copia el primer aviso (un párrafo de siete líneas con nombres de láminas): dice
+ *  cuántos son y lleva a Avisos, donde está el detalle. */
 export function toastAvisosPlan(avisos: readonly string[]): { mensaje: string; detalle: string; duracion: number } {
   return {
     mensaje: avisos.length === 1 ? "El plan de gráficos cambió al abrirlo" : `El plan de gráficos cambió al abrirlo (${formatoConteo(avisos.length)} avisos)`,
-    detalle: `${avisos[0]}${avisos.length > 1 ? " …" : ""} Detalle en Láminas › Avisos.`,
+    detalle: "El detalle está en Láminas, panel Avisos.",
     duracion: DURACION_TOAST_AVISOS_PLAN,
   };
 }
 
+/**
+ * El toast vivo (pasada 5 de la auditoría, R22): al cambiar de pestaña dentro de Gráficos el anfitrión se desmonta y se
+ * vuelve a montar en el mismo paso, y el toast se cerraba y salía otro igual. El cierre se aplaza un turno: si el
+ * anfitrión vuelve a montarse con la misma lista, recoge el toast que sigue abierto en vez de crear otro. StrictMode
+ * hace lo mismo en desarrollo. Al salir de Gráficos el cierre sí ocurre y los avisos siguen sin ver.
+ */
+let vivo: { avisos: readonly string[]; id: string; cierre: ReturnType<typeof setTimeout> | null } | null = null;
+
 /** Monta el toast recordatorio mientras Gráficos está abierto y los avisos no se vieron; se quita al salir. */
-export function useAnuncioAvisosPlan(): void {
+export function useAnuncioAvisosPlan(abrirAvisos?: () => void): void {
   const avisos = useAvisosPlanSesion();
   const visto = useAvisosPlan((s) => s.visto);
   const marcarVisto = useAvisosPlan((s) => s.marcarVisto);
+  // La acción cambia con cada dirección; el toast no se rehace por eso: lee la última.
+  const abrir = useRef(abrirAvisos);
+  abrir.current = abrirAvisos;
+  const conAccion = Boolean(abrirAvisos);
   useEffect(() => {
     if (!avisos.length || visto) return;
-    const { mensaje, detalle, duracion } = toastAvisosPlan(avisos);
-    const id = toast.aviso(mensaje, { detalle, duracion });
+    const sigueAbierto = (id: string) => useToasterStore.getState().toasts.some((t) => t.id === id);
+    let actual: NonNullable<typeof vivo>;
+    if (vivo && vivo.avisos === avisos && sigueAbierto(vivo.id)) {
+      if (vivo.cierre) clearTimeout(vivo.cierre);
+      vivo.cierre = null;
+      actual = vivo;
+    } else {
+      if (vivo) {
+        if (vivo.cierre) clearTimeout(vivo.cierre);
+        toast.cerrar(vivo.id);
+      }
+      const { mensaje, detalle, duracion } = toastAvisosPlan(avisos);
+      const accion = conAccion ? { label: "Ver en Avisos", onSelect: () => abrir.current?.() } : undefined;
+      actual = { avisos, id: toast.aviso(mensaje, { detalle, duracion, accion }), cierre: null };
+      vivo = actual;
+    }
+    const id = actual.id;
     let propio = false;
     // Si el usuario lo cierra (o se cierra solo), queda visto; si lo quitamos al salir de Gráficos, no. Abrir Avisos lo
     // marca visto y este efecto, al re-correr, lo cierra.
@@ -126,9 +155,12 @@ export function useAnuncioAvisosPlan(): void {
     return () => {
       propio = true;
       soltar();
-      toast.cerrar(id);
+      actual.cierre = setTimeout(() => {
+        if (vivo === actual) vivo = null;
+        toast.cerrar(id);
+      }, 0);
     };
-  }, [avisos, visto, marcarVisto]);
+  }, [avisos, visto, marcarVisto, conAccion]);
 }
 
 fijarSumideroAvisosConfig((sid, avisos) => useAvisosPlan.getState().recibir(sid, avisos));

@@ -41,7 +41,7 @@
 }
 .xfe-barra__fila { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .xfe-buscar {
-  display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; height: 30px; padding: 0 8px;
+  display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; height: var(--pulso-control-height-md); padding: 0 8px;
   border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); color: var(--pulso-text-faint);
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -55,7 +55,7 @@
 }
 .xfe-buscar input::placeholder { color: var(--pulso-text-faint); }
 .pulso-xlsform-frame select.xfe-filtro {
-  flex: 0 1 104px; min-width: 70px; max-width: 124px; height: 28px; padding: 0 22px 0 8px; border: 1px solid var(--pulso-border);
+  flex: 0 1 104px; min-width: 70px; max-width: 124px; box-sizing: border-box; height: var(--pulso-control-height-md); padding: 0 22px 0 8px; border: 1px solid var(--pulso-border);
   border-radius: 8px; background-color: var(--pulso-surface); color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); text-overflow: ellipsis;
 }
 .pulso-xlsform-frame select.xfe-filtro[data-activo="true"] {

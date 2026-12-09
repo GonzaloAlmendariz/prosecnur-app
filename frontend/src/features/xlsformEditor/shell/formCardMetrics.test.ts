@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   computeFormMetrics,
-  formatRelativeSavedAt,
   normalizeOrigin,
   originLabel,
 } from "./formCardMetrics";
@@ -68,28 +67,6 @@ describe("computeFormMetrics", () => {
   });
 });
 
-describe("formatRelativeSavedAt", () => {
-  const now = 1_000_000_000_000;
-  test("recién para diferencias menores a 45s", () => {
-    expect(formatRelativeSavedAt(now - 10_000, now)).toBe("hace un momento");
-  });
-  test("minutos", () => {
-    expect(formatRelativeSavedAt(now - 5 * 60_000, now)).toBe("hace 5 min");
-  });
-  test("horas", () => {
-    expect(formatRelativeSavedAt(now - 3 * 3_600_000, now)).toBe("hace 3 h");
-  });
-  test("días", () => {
-    expect(formatRelativeSavedAt(now - 2 * 86_400_000, now)).toBe("hace 2 d");
-  });
-  test("meses en singular y plural", () => {
-    expect(formatRelativeSavedAt(now - 31 * 86_400_000, now)).toBe("hace 1 mes");
-    expect(formatRelativeSavedAt(now - 70 * 86_400_000, now)).toBe("hace 2 meses");
-  });
-  test("timestamp futuro cae a recién", () => {
-    expect(formatRelativeSavedAt(now + 5_000, now)).toBe("hace un momento");
-  });
-});
 
 describe("normalizeOrigin / originLabel", () => {
   test("normaliza kinds conocidos", () => {

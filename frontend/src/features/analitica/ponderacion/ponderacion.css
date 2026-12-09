@@ -122,6 +122,22 @@
   display: none;
 }
 
+/* R11 (2026-12-09): con la ponderación apagada el recorrido va en gris. */
+.pond-pasos[data-apagada] .pond-paso {
+  color: var(--pulso-text-faint);
+  font-weight: var(--pulso-weight-medium);
+  opacity: 0.6;
+}
+
+.pond-pasos[data-apagada] .pond-paso::after {
+  background: var(--pulso-border);
+}
+
+.pond-pasos[data-apagada] .pond-paso-marca {
+  color: var(--pulso-text-faint);
+  border-color: var(--pulso-border);
+}
+
 .pond-paso-marca {
   display: grid;
   flex: none;
@@ -169,9 +185,11 @@
   padding: var(--pulso-space-5);
 }
 
-/* Sin metas que mostrar, la caja del estado va al centro del alto libre del panel; si no sobra alto, arriba. */
+/* R11 (2026-12-09): sin metas que mostrar, la caja del estado ocupa el cuerpo entero del panel y
+   centra su contenido; no deja una franja en blanco encima. */
 .pond-panel-cuerpo--vacio > .pulso-estado-vacio {
-  margin-block: auto;
+  flex: 1 1 auto;
+  justify-content: center;
 }
 
 .pond-texto {

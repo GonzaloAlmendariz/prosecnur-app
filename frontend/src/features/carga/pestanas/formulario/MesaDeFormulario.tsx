@@ -106,10 +106,12 @@ export function MesaDeFormulario({
     })();
 
   const c = estructura ? cifrasDeFormulario(estructura) : null;
+  const sinSecciones = c !== null && c.secciones === 0;
   const cifras: CifraDePestana[] = c
     ? [
         { clave: "preguntas", valor: formatoConteo(c.preguntas), rotulo: c.preguntas === 1 ? "pregunta" : "preguntas", rango: 1 },
-        { clave: "secciones", valor: formatoConteo(c.secciones), rotulo: c.secciones === 1 ? "sección" : "secciones" },
+        // Un formulario sin secciones no muestra "0 secciones" (auditoría R12).
+        ...(c.secciones > 0 ? [{ clave: "secciones", valor: formatoConteo(c.secciones), rotulo: c.secciones === 1 ? "sección" : "secciones" }] : []),
         { clave: "condicion", valor: formatoConteo(c.conCondicion), base: formatoConteo(c.preguntas), rotulo: "con condición" },
         ...(c.calculadas > 0 ? [{ clave: "calculadas", valor: formatoConteo(c.calculadas), rotulo: c.calculadas === 1 ? "cálculo" : "cálculos", rango: 3 as const }] : []),
       ]
@@ -138,7 +140,9 @@ export function MesaDeFormulario({
 
   return (
     <div className="pulso-carga-mesa-kit pulso-formulario" data-carga-surface="structure">
-      <MesaDePestana grupo="carga/formulario" columnas={3} cabecera={cabecera}>
+      <MesaDePestana grupo="carga/formulario" columnas={sinSecciones ? 2 : 3} cabecera={cabecera}>
+        {/* Sin secciones la columna solo diría "Sin sección": la mesa queda en preguntas e inspector (R12). */}
+        {sinSecciones ? null : (
         <PanelDeMesa zona="secciones" titulo="Secciones" conteo={estructura ? secciones.length : undefined}>
           {estructura ? (
             <ListaDeSecciones
@@ -154,9 +158,10 @@ export function MesaDeFormulario({
             <EstadoVacio tamano="compacto" icono={<LayoutList size={15} />} titulo="Sin secciones" />
           )}
         </PanelDeMesa>
+        )}
         <PanelDeMesa
           zona="preguntas"
-          titulo={estructura ? nombreSeccion : "Preguntas"}
+          titulo={estructura && !sinSecciones ? nombreSeccion : "Preguntas"}
           etiquetaCuerpo="Preguntas de la sección"
         >
           {estructura ? (

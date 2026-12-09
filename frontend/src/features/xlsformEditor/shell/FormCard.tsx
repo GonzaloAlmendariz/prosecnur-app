@@ -39,7 +39,6 @@ import { FormPublicationStatus } from "./InstrumentRevisionStatus";
 import { LogicaExternaDeshacer, LogicaExternaDisparador } from "./LogicaExterna";
 import type { AccionesLogicaExterna } from "./useLogicaExterna";
 import {
-  formatRelativeSavedAt,
   normalizeOrigin,
   originLabel,
   type FormCardMetrics,
@@ -47,6 +46,7 @@ import {
 } from "./formCardMetrics";
 import { getFormWorkflowView, instrumentActorLabel, suggestAudienceFromTitle } from "./formWorkflowView";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { haceCuanto } from "../../../lib/tiempoRelativo";
 
 export type ActorCatalogStatus = "loading" | "ready" | "empty" | "error";
 
@@ -542,7 +542,7 @@ export function FormCard({
             )}
             <div className="pulso-xf-home-card-foot">
               <span className="pulso-xf-home-card-saved">
-                <Clock size={12} /> Editado {formatRelativeSavedAt(entry.savedAt)}
+                <Clock size={12} /> Editado {haceCuanto(new Date(entry.savedAt).toISOString())}
               </span>
               <button
                 type="button"

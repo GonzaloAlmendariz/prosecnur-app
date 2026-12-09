@@ -4307,7 +4307,7 @@ hojas_ruta_sample_size_preview <- function(config = list()) {
   total_population <- sum(district_frame$poblacion, na.rm = TRUE)
   route_size <- .hojas_ruta_route_size(cfg)
 
-  district_pop <- as.numeric(district_frame$poblacion)
+  district_pop <- hojas_ruta_poblacion_objetivo(cfg, frame, district_frame) # la de las cuotas (09-12-2026)
   district_ubigeos <- as.character(district_frame$ubigeo)
   district_pop <- hojas_ruta_reparto_base_poblacion(district_ubigeos, district_pop, params) # ADR 0131 §2
   total_population <- sum(district_pop, na.rm = TRUE)
@@ -4328,11 +4328,8 @@ hojas_ruta_sample_size_preview <- function(config = list()) {
   n_district_min <- as.integer(ceiling(pmax(1L, n_district_min_raw) / route_size) * route_size)
   n_district_floor <- as.integer(sum(n_district_min))
   enforce_floor <- isTRUE(params$enforce_district_floor)
-  n_recommended <- if (enforce_floor) {
-    as.integer(max(n_total_min, n_district_floor))
-  } else {
-    as.integer(n_total_min)
-  }
+  n_recommended <- hojas_ruta_n_cumple_margen(if (enforce_floor) max(n_total_min, n_district_floor) else n_total_min,
+    cfg, district_pop, district_ubigeos, n_district_min, route_size, params) # P1, 09-12-2026
   n_recommended_route <- as.integer(n_recommended)
 
   alloc_mode <- params$allocation_mode %||% "proportional"
@@ -4375,7 +4372,7 @@ hojas_ruta_sample_size_preview <- function(config = list()) {
   used_by_district <- hojas_ruta_estrato_preview_rutas(district_ubigeos, n_used, cfg, route_status$ok) %||% used_by_district # ADR 0131 §1
   used_by_district[is.na(used_by_district) | used_by_district < 0L] <- 0L
 
-  margin_total <- .hojas_ruta_margin_error(total_population, n_used, params)
+  margin_total <- hojas_ruta_margen_total(cfg, district_pop, used_by_district, district_ubigeos, total_population, n_used, params)
   if (!is.na(margin_total) && margin_total > params$margin_total + 1e-9) {
     alerts[[length(alerts) + 1L]] <- list(
       level = "warn",
@@ -5478,7 +5475,7 @@ hojas_ruta_sample_preview_integrado <- function(config = list()) {
   replacement_blocks_df <- replacement_assignment$blocks
   replacement_blocks_df <- .hojas_ruta_apply_replacement_route_ranges(replacement_blocks_df, blocks_df)
   replacement_blocks_df <- .hojas_ruta_order_replacements(replacement_blocks_df)
-  pim <- hojas_ruta_pi_muestra(blocks_df, replacement_blocks_df, frame, cfg) # ADR 0131 §5: π y estrato
+  pim <- hojas_ruta_pi_muestra(blocks_df, replacement_blocks_df, frame, cfg, cells) # ADR 0131 §5: π y estrato
   blocks_df <- pim$blocks; replacement_blocks_df <- pim$replacements; alerts <- c(alerts, replacement_assignment$alerts, pim$alerts)
   if (unassigned_total > 0L) {
     alerts[[length(alerts) + 1L]] <- list(

@@ -6,7 +6,6 @@
  * - bloque: el informe de diseño muestral (job del motor que sigue el kit);
  * - anclada: el Excel de la matriz poblacional (del motor) y el CSV de la vista
  *   (archivo local del kit), bajo el menú «Descargar» del cajón;
- * - fila: la hoja del día de una jornada, en su celda del plan.
  *
  * Lo que vigila es lo que pidió Gonzalo: el disparador sólo se deshabilita (sin
  * spinner ni cambio de rótulo), lo único que se mueve es la línea del
@@ -49,7 +48,6 @@ const { ApiError } = await import("../../../../api/core");
 const { useBandejaEntregables } = await import("../../../../components/entregables/bandejaStore");
 const { fechaDelNombre } = await import("../../../../components/entregables/archivoLocal");
 const { InformeDiseno } = await import("../seleccion/InformeDiseno");
-const { HojaDelDia } = await import("../seleccion/HojaDelDia");
 const { PoblacionCajon } = await import("../poblacion/PoblacionCajon");
 const { useLienzoHojasRuta } = await import("../store");
 
@@ -215,36 +213,5 @@ describe("anclada: el CSV de esta vista, armado en el front", () => {
     expect(lista?.parentElement?.classList.contains("hr-entrega-anclaje")).toBe(true);
     sinResaltadoNiSpinner(lista as HTMLElement);
     expect(espia.descargar).toHaveBeenCalledWith(expect.any(String), nombre);
-  });
-});
-
-describe("fila: la hoja del día de una jornada", () => {
-  it("la celda conserva su botón deshabilitado y el contenedor queda debajo, en la misma celda", async () => {
-    const d = diferida();
-    const generar = vi.fn(() => d.promesa);
-    await act(async () => { root.render(<HojaDelDia jornada="J03" generar={generar} />); });
-    await act(async () => { boton("Hoja del día de la jornada J03").click(); });
-
-    const disparador = boton("Hoja del día de la jornada J03");
-    expect(disparador.disabled).toBe(true);
-    expect(disparador.textContent?.trim()).toBe("Hoja del día");
-    const celda = disparador.closest(".hr-entrega-celda");
-    expect(celda?.querySelector<HTMLElement>("[data-entregable-forma='fila']")?.dataset.entregableFase).toBe("en_curso");
-
-    await act(async () => { d.resolver({ ok: true, file_id: "h1", filename: "HSVG2026_Hoja_del_dia_J03_10_11_26.pdf" }); await d.promesa; });
-    const lista = celda?.querySelector<HTMLElement>("[data-entregable-forma='fila']");
-    expect(lista?.dataset.entregableFase).toBe("lista");
-    sinResaltadoNiSpinner(lista as HTMLElement);
-    expect(espia.descargar).toHaveBeenCalledWith("/api/files/h1/download", "HSVG2026_Hoja_del_dia_J03_10_11_26.pdf");
-  });
-
-  it("el error queda en la misma fila, con Reintentar", async () => {
-    const generar = vi.fn(() => Promise.reject(new ApiError("E_NOT_FOUND", "La jornada J09 no existe en el plan de campo con estos supuestos.")));
-    await act(async () => { root.render(<HojaDelDia jornada="J09" generar={generar} />); });
-    await act(async () => { boton("Hoja del día de la jornada J09").click(); });
-    const fallo = contenedor("fila");
-    expect(fallo?.dataset.entregableFase).toBe("fallo");
-    expect(fallo?.textContent).toContain("La jornada J09 no existe");
-    expect(fallo?.querySelector("button[aria-label='Reintentar']")).not.toBeNull();
   });
 });

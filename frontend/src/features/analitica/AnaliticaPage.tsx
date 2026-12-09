@@ -3,15 +3,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { PARAMS_DIRECCION } from "../../lib/navegacion/direccion";
 import { toast } from "../../components/toasterStore";
 import { pestanaPedidaNoDisponible } from "./pestanaNoDisponible";
-import {
-  BarChart2,
-  Database,
-  FileSpreadsheet,
-} from "lucide-react";
 import { apiAnaliticaPreparar } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
 import { Alert } from "../../components/Alert";
-import { CargaDeBloque } from "../../components/CargaDeBloque";
+import { LoadingBlock } from "../../components/States";
 import { PageFrame } from "../../components/PageFrame";
 import { ChromeSlotPortal } from "../../app/ModuleChromeSlots";
 import { ChromeBaseSelector } from "../../components/ChromeBaseSelector";
@@ -28,15 +23,13 @@ import { FrecuenciasPane } from "./panes/FrecuenciasPane";
 import { CrucesPane } from "./panes/CrucesPane";
 import { OrdenCategoriasPane } from "./panes/OrdenCategoriasPane";
 import { DataReviewPane } from "./panes/DataReviewPane";
-import { MultibaseTablasPane } from "./panes/MultibaseTablasPane";
-import { PanelBasePane } from "./panes/PanelBasePane";
 import { PonderacionPane } from "./panes/PonderacionPane";
-import { ComparativosPane } from "./panes/ComparativosPane";
+import { PestanaComparativos } from "./comparativos/PestanaComparativos";
 import { comparativosDisponibles } from "./panes/comparativosModel";
 import { PestanaEntrega } from "./entrega/PestanaEntrega";
 import { PestanaIndicadores } from "./indicadores/PestanaIndicadores";
 import { pestanaPedidaAnalitica, PESTANA_ANALITICA_POR_DEFECTO } from "./pestanaAnalitica";
-import { ProcessingPrereqGate } from "../procesamiento/ProcessingPrereqGate";
+import { VacioSinInsumos } from "../procesamiento/ProcessingPrereqGate";
 import { ProcessingReleasePanel } from "./ProcessingReleasePanel";
 import { PanelVariablesExcluidas } from "./PanelVariablesExcluidas";
 import { PanelUniverso } from "./PanelUniverso";
@@ -129,9 +122,10 @@ export default function AnaliticaPage() {
       sp.set(PARAMS_DIRECCION.foco, pedido.foco);
     } else if (pedido.pestana) {
       sp.set(PARAMS_DIRECCION.pestana, pedido.pestana);
+      if (pedido.panel) sp.set(PARAMS_DIRECCION.panel, pedido.panel);
     }
     navigate({ pathname: location.pathname, search: `?${sp}` }, { replace: true });
-  }, [pedido.foco, pedido.renombrada, pedido.pestana, location.pathname, location.search, navigate]);
+  }, [pedido.foco, pedido.renombrada, pedido.pestana, pedido.panel, location.pathname, location.search, navigate]);
   const activeMeta = reportes.find((r) => r.key === active) ?? reportes[0] ?? REPORTES[0];
   // Frecuencias, Cruces y Ponderación dibujan su propia cabecera, con sus cifras
   // y su acción (prototipo del rediseño): la página no pinta la suya y les pasa
@@ -218,11 +212,6 @@ export default function AnaliticaPage() {
       // capturara la sección como lista mientras la pestaña todavía se resuelve.
       // Vive en el tabpanel, sobre la const `auditReady`, que además distingue
       // la pestaña activa y cede el turno a las que publican su propia marca.
-      notices={sesionLeida && !prereqOk ? (
-        <Alert kind="warn">
-          Necesitas cargar el XLSForm y la base de datos en <strong>1. Carga</strong> antes de analizar.
-        </Alert>
-      ) : undefined}
     >
       {/* Selector de base en la banda del shell. Todas las secciones de
           Procesamiento lo llevan menos Carga, que en su lugar tiene el control de
@@ -252,35 +241,12 @@ export default function AnaliticaPage() {
           data-audit-ready={auditReady}
           data-cabecera-propia={propia && prereqOk ? "" : undefined}
         >
-          {/* Las cargas publican su marca en falso (CargaDeBloque): mientras se leen el
+          {/* Las cargas publican su marca en falso: mientras se leen el
               proyecto, la preparación o la config, ninguna otra marca da la vista por lista. */}
           {!sesionLeida ? (
-            <CargaDeBloque label="Leyendo el proyecto" />
+            <div data-audit-ready="false"><LoadingBlock label="Leyendo el proyecto" /></div>
           ) : !prereqOk ? (
-            <ProcessingPrereqGate
-              eyebrow="Antes de analizar"
-              title="Carga los insumos del estudio"
-              copy="Analítica necesita el instrumento y la base para preparar tablas, frecuencias, cruces y libros de códigos."
-              ctaLabel="Ir a Carga"
-              note="La preparación se ejecuta automáticamente al entrar."
-              steps={[
-                {
-                  label: "Formulario",
-                  detail: "Estructura, etiquetas y tipos de pregunta.",
-                  Icon: FileSpreadsheet,
-                },
-                {
-                  label: "Base de datos",
-                  detail: "Respuestas listas para lectura y tabulación.",
-                  Icon: Database,
-                },
-                {
-                  label: "Reportes",
-                  detail: "Después se habilitan tablas, cruces y frecuencias.",
-                  Icon: BarChart2,
-                },
-              ]}
-            />
+            <VacioSinInsumos seccion="Analítica" />
           ) : (
             <>
               {/* Las pestañas que no dibujan la suya llevan la cabecera común del kit
@@ -293,18 +259,25 @@ export default function AnaliticaPage() {
               {independentSiblings ? <ProcessingReleasePanel activeBase={state?.active_base} /> : null}
 
               <div className="pulso-analitica-panel-body">
+                {/* La primera carga de la sección, con el panel todavía vacío, va centrada como en Validación;
+                    la carga en línea queda para un bloque dentro de una vista ya pintada. La marca `false` retiene
+                    la readiness. */}
                 {prepBusy ? (
-                  <CargaDeBloque label="Preparando datos" />
+                  <div data-audit-ready="false"><LoadingBlock label="Preparando datos" /></div>
                 ) : prepOk && !configHidratada ? (
-                  <CargaDeBloque label="Cargando la configuración de Analítica" />
+                  <div data-audit-ready="false"><LoadingBlock label="Cargando la configuración de Analítica" /></div>
                 ) : prepOk ? (
                   <>
                     {active === "datos"        && <DataReviewPane fuente={fuente} />}
                     {active === "ponderacion"  && <PonderacionPane datos={fuente} />}
                     {active === "frecuencias"  && <FrecuenciasPane encabezado={encabezado} datos={fuente} />}
-                    {active === "multibase"    && <MultibaseTablasPane />}
-                    {active === "comparativos" && <ComparativosPane />}
-                    {active === "panel"        && <PanelBasePane />}
+                    {active === "comparativos" && (
+                      <PestanaComparativos
+                        serie={comparativosDisponibles(nBasesPrincipalesDeEstado(state))}
+                        tablasMultibase={Boolean(state?.analitica_multibase_available) && !independentSiblings}
+                        fuente={fuente}
+                      />
+                    )}
                     {active === "entrega"      && <PestanaEntrega fuente={fuente} />}
                     {active === "cruces"       && <CrucesPane encabezado={encabezado} datos={fuente} />}
                     {active === "orden"        && <OrdenCategoriasPane />}

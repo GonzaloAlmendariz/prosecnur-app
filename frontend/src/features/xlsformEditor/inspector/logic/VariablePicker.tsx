@@ -21,6 +21,7 @@ import { paletteForType, paletteSoftForType } from "../../helpers/paletteForType
 import { typeLabel } from "../../parsing/parseType";
 import type { LogicVariable } from "../../logic";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { textoPreguntaPlano } from "../../helpers/markdownPregunta";
 
 export type VariablePickerProps = {
   /** Variables disponibles para elegir. */
@@ -66,6 +67,13 @@ export function VariablePicker({
     };
   }, [open]);
 
+  // El texto de la pregunta se lee como en el resto del editor: `${nombre_m}` sale como "[Primer nombre del miembro]".
+  const rotulo = useMemo(() => {
+    const etiquetas = new Map(variables.map((v) => [v.name, v.label]));
+    const lector = { etiquetaDe: (n: string) => etiquetas.get(n) };
+    return (v: LogicVariable) => (v.label ? textoPreguntaPlano(v.label, lector) : "");
+  }, [variables]);
+
   const selectedVar = useMemo(
     () => variables.find((v) => v.name === selected) ?? null,
     [variables, selected],
@@ -109,7 +117,7 @@ export function VariablePicker({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={selectedVar ? `${selectedVar.label || selected} (${selected})` : undefined}
+        title={selectedVar ? `${rotulo(selectedVar) || selected} (${selected})` : undefined}
       >
         {isOrphan ? (
           <span className="pulso-logic-varpicker-icon" style={{ color: "var(--pulso-warn-fg)" }}>
@@ -127,7 +135,7 @@ export function VariablePicker({
           {selected ? (
             <>
               <strong>
-                {selectedVar?.label || (isOrphan ? "Pregunta no encontrada" : typeLabel(selectedVar?.baseType ?? "text"))}
+                {(selectedVar && rotulo(selectedVar)) || (isOrphan ? "Pregunta no encontrada" : typeLabel(selectedVar?.baseType ?? "text"))}
               </strong>
               {/* El código solo cuando la pregunta ya no existe (es lo único que queda de ella); si existe, en el title. */}
               {isOrphan || !selectedVar?.label ? <code>${selected}</code> : null}
@@ -186,7 +194,7 @@ export function VariablePicker({
                       </span>
                       <span className="pulso-logic-varpicker-itemtext">
                         <em>
-                          {variable.label || typeLabel(variable.baseType)}
+                          {rotulo(variable) || typeLabel(variable.baseType)}
                         </em>
                         <code>${variable.name}</code> ({typeLabel(variable.baseType)})
                       </span>

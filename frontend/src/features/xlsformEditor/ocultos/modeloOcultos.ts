@@ -5,6 +5,7 @@
 
 import { rowToRecord } from "../parsing/sheetUtils";
 import type { BuilderNode, BuilderStructure, XlsformEditorSheet } from "../types";
+import type { ProsecnurModuleSlug } from "../../../lib/modules";
 
 export const COLUMNA_OCULTO = "pulso_oculto";
 
@@ -20,7 +21,7 @@ export type DefinicionRol = {
   /** Una línea para el menú "Añadir pieza", que corta lo que pase de dos renglones. */
   resumen: string;
   /** Qué módulo escribe el valor, cuando lo escribe otro módulo del estudio (2026-12-09). */
-  loEscribe?: { texto: string; modulo: string; ruta: string };
+  loEscribe?: { texto: string; modulo: ProsecnurModuleSlug; ruta: string };
   /** Solo puede haber uno por formulario. */
   unico: boolean;
   /** Lo llena el enlace: dentro de una sección la ruta cambia y el enlace no llega. */
@@ -34,7 +35,7 @@ export const ROLES_OCULTO: readonly DefinicionRol[] = [
     codigo: "t",
     explicacion: "Lo llena el enlace personal de cada correo. Con él se sabe quién respondió y se le marca como \"Respondió\".",
     resumen: "Lo llena el enlace personal de cada correo.",
-    loEscribe: { texto: "Lo escriben los enlaces personales de las campañas de correo.", modulo: "Material de campo", ruta: "/material-campo" },
+    loEscribe: { texto: "Lo escriben los enlaces personales de las campañas de correo.", modulo: "material-campo", ruta: "/material-campo" },
     unico: true,
     desdeEnlace: true,
   },
@@ -44,7 +45,7 @@ export const ROLES_OCULTO: readonly DefinicionRol[] = [
     codigo: "publico",
     explicacion: "Lo llena el enlace de cada público (por ejemplo estudiantes o docentes). Sirve para mostrar a cada público sus preguntas y para separar los resultados.",
     resumen: "Lo llena el enlace de cada público.",
-    loEscribe: { texto: "Lo escriben los enlaces de cada público que se reparten en campo.", modulo: "Material de campo", ruta: "/material-campo" },
+    loEscribe: { texto: "Lo escriben los enlaces de cada público que se reparten en campo.", modulo: "material-campo", ruta: "/material-campo" },
     unico: true,
     desdeEnlace: true,
   },
@@ -63,7 +64,7 @@ export const ROLES_OCULTO: readonly DefinicionRol[] = [
     codigo: "id_unidad",
     explicacion: "Lo llena el enlace o la precarga con el código del caso, el aula o la vivienda. Sirve para cruzar la respuesta con el marco.",
     resumen: "El código del caso, del aula o de la vivienda.",
-    loEscribe: { texto: "Lo escriben los enlaces y códigos QR de cada unidad.", modulo: "Material de campo", ruta: "/material-campo" },
+    loEscribe: { texto: "Lo escriben los enlaces y códigos QR de cada unidad.", modulo: "material-campo", ruta: "/material-campo" },
     unico: false,
     desdeEnlace: true,
   },

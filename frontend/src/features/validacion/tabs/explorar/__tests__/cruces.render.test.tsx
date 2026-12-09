@@ -108,7 +108,7 @@ describe("única × múltiple en puntos enfrentados (E8b, E8c)", () => {
     act(() => root.render(<CruceEnfrentados datos={enfrentados(soSm, "so", "sm", 560)!} />));
     expect(host.querySelectorAll(".vx-svg-fila-destacada")).toHaveLength(1);
     expect(host.querySelector(".vx-svg-categoria.is-fuerte")?.textContent).toBe("Amigos o familiares");
-    expect(Array.from(host.querySelectorAll("text.vx-svg-valor")).map((t) => t.textContent)).toEqual(["13%", "22%"]);
+    expect(Array.from(host.querySelectorAll("text.vx-svg-valor")).map((t) => t.textContent)).toEqual(["13 %", "22 %"]);
     expect(host.textContent).toContain('"Otro" (1 caso) no se dibuja');
   });
 });

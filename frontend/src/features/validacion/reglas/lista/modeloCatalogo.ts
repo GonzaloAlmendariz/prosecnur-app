@@ -364,7 +364,9 @@ export function destinoDeLaFranja(
   irAHallazgos: () => void,
 ): DestinoDeFranja {
   if (!hayAuditoria(catalogo)) return { rotulo: "Hallazgos", texto: "al auditar" };
-  if (datos.leyendoCola) return { rotulo: "Por decidir", texto: "leyendo" }; // P23: "en lectura" se leía como un estado
+  // Mientras se lee la cola no hay cifra que dar: el destino sigue llevando a Hallazgos, sin una palabra en el
+  // lugar del número ("leyendo" en negrita se leía como un valor, auditoría R7; antes P23 con "en lectura").
+  if (datos.leyendoCola) return { rotulo: "Hallazgos", onClick: irAHallazgos };
   if (!datos.cola) return { rotulo: "Hallazgos", texto: "al auditar" };
   return { rotulo: "Por decidir", cifra: datos.cola.filter((i) => i.pending).length, onClick: irAHallazgos };
 }

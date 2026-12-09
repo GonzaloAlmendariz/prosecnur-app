@@ -44,7 +44,9 @@
 
 #' Estado de las variables propias de una base (contrato GET del ADR 0106).
 #' @keywords internal
-base_variables_consultar <- function(sid, base) {
+#' @param con_resumenes `FALSE` cuando solo se necesitan las columnas (Revisión):
+#'   ahorra materializar las calculadas.
+base_variables_consultar <- function(sid, base, con_resumenes = TRUE) {
   s <- session_get(sid)
   nombre <- .base_variables_base(s, base)
   meta <- s$estudio$bases[[nombre]]
@@ -57,9 +59,26 @@ base_variables_consultar <- function(sid, base) {
     ya_codificada = isTRUE(meta[["ya_codificada"]]),
     extras = extras,
     calculadas = meta[["variables_calculadas"]] %||% list(),
+    resumenes = if (isTRUE(con_resumenes)) .base_variables_resumenes(par$data, meta) else NULL,
     retiradas = as.list(.base_variables_retiradas_nombres(meta)),
     retiradas_pendientes = lapply(pendientes, function(r) .origen_externo_chr(r[["variable"]]))
   )
+}
+
+# Cuántos casos caen en cada código de cada calculada, por nombre. El resumen se
+# deriva de la data y de la regla guardada, así que no viaja en el `.pulso`: se
+# recalcula al leer, y una calculada guardada en otra sesión trae su cuenta.
+.base_variables_resumenes <- function(data, meta) {
+  calcs <- (meta %||% list())[["variables_calculadas"]] %||% list()
+  if (!length(calcs) || !is.data.frame(data)) return(structure(list(), names = character(0)))
+  datos <- base_variables_materializar(data, meta)
+  out <- list()
+  for (cv in calcs) {
+    nombre <- .origen_externo_chr(cv[["nombre"]])
+    if (!nzchar(nombre) || is.null(datos[[nombre]])) next
+    out[[nombre]] <- base_variables_resumen_calculada(datos[[nombre]], cv)
+  }
+  if (!length(out)) structure(list(), names = character(0)) else out
 }
 
 # Normaliza una columna a declarar contra lo que la base trae.

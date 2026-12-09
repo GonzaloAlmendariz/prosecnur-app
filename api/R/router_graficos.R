@@ -852,6 +852,7 @@
 }
 
 .graficos_processing_sources <- function(sid) {
+  .graficos_migrar_indicadores_pendientes(sid)   # antes de leer la data (graficos_cifra_indicador.R)
   normalize_sources <- function(src) {
     if (exists(".bases_normalize_source_contexts", mode = "function")) {
       .bases_normalize_source_contexts(src$data_sources, src$inst_sources)

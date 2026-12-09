@@ -174,3 +174,12 @@
     transition: none !important;
   }
 }
+
+/* Sin puntero que pase por encima (pantalla táctil, capturas de la guía) el asa de la tira se ve siempre: el texto del
+   respaldo arranca después de ella en vez de quedar tapado ("cepción del servicio"). */
+@media not ((hover: hover) and (pointer: fine)) {
+  .pulso-f6-tira-item .pulso-f6-miniatura-respaldo,
+  .pulso-f6-tira-item .pulso-f6-miniatura-ficha {
+    padding-left: 27px;
+  }
+}

@@ -13,6 +13,12 @@
   padding-block-start: var(--pulso-space-3);
 }
 
+/* En Bases la silueta empieza con la cabecera común, que va pegada arriba como la real: sin el aire del renglón de
+   lectura (13 px de salto al hidratar, medido el 2026-12-09). */
+.pulso-carga-hidratando-cuerpo--bases {
+  padding-block-start: 0;
+}
+
 .pulso-carga-hidratando-estado {
   display: inline-flex;
   align-items: center;

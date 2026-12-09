@@ -233,3 +233,31 @@ describe("ficha", () => {
     expect(corteInicial([], [], [])).toBeNull();
   });
 });
+
+describe("nombresDeBateria", () => {
+  it("el enunciado común con dos puntos va una sola vez", async () => {
+    const { nombresDeBateria } = await import("./modeloDeIndicadores");
+    expect(nombresDeBateria([
+      { etiqueta: "La formación desarrolla la competencia: Finanzas" },
+      { etiqueta: "La formación desarrolla la competencia: Auditoría", nota: "invertida" },
+    ])).toBe("La formación desarrolla la competencia: Finanzas; Auditoría, invertida");
+  });
+
+  it("sin enunciado común las etiquetas van enteras", async () => {
+    const { nombresDeBateria } = await import("./modeloDeIndicadores");
+    expect(nombresDeBateria([{ etiqueta: "Sexo" }, { etiqueta: "Edad: años" }])).toBe("Sexo; Edad: años");
+    expect(nombresDeBateria([{ etiqueta: "Nota: uno" }])).toBe("Nota: uno");
+  });
+});
+
+describe("usosConDestino", () => {
+  it("las láminas llevan a Gráficos y el tablero al Dashboard; lo demás no lleva a ningún lado", async () => {
+    const { usosConDestino } = await import("./modeloDeIndicadores");
+    const usos = { indicadores: [], dimensiones: [], calculadas: ["edad_tramos"], graficos: 3, tablero: 1, analisis: 0 };
+    expect(usosConDestino(usos, [])).toEqual([
+      { texto: "Variable calculada edad_tramos", destino: null },
+      { texto: "3 citas en láminas", destino: "/graficos?pestana=laminas" },
+      { texto: "1 bloque del tablero", destino: "/tablero" },
+    ]);
+  });
+});

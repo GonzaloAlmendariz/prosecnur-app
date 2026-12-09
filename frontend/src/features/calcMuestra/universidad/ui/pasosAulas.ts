@@ -5,13 +5,17 @@ import type { CalcMuestraSidebarTab } from "../universidadTabs";
 export type PasoAulas = { id: string; rotulo: string; pestanas: readonly string[] };
 
 /**
- * Los pasos de Datos y Marco de aulas (D17). Agrupan pestañas: Lecturas reúne
- * Población, Cursos-horario y Cobertura. Explorador e Histórico no son pasos:
+ * Los pasos de Datos, Marco y Selección de aulas (D17). Agrupan pestañas: Lecturas
+ * reúne Población, Cursos-horario y Cobertura. Explorador e Histórico no son pasos:
  * describen la base o el estudio anterior y no se cierran.
  *
- * Cálculo no figura aquí: allí cada pestaña es su propio paso.
+ * Selección sigue los cinco pasos de la maqueta (Objetivo, Método, Sorteo, Revisión,
+ * Reemplazos). Relato, Sustento técnico y "¿Esta selección u otra?" no son pasos:
+ * cuentan o auditan una selección ya hecha.
+ *
+ * Cálculo y Entrega no figuran aquí: allí cada pestaña es su propio paso.
  */
-export const PASOS_AULAS: Readonly<Record<"definicion" | "marco", readonly PasoAulas[]>> = {
+export const PASOS_AULAS: Readonly<Record<"definicion" | "marco" | "aulas", readonly PasoAulas[]>> = {
   definicion: [
     { id: "estudio", rotulo: "Estudio", pestanas: ["def-estudio"] },
     { id: "fuentes", rotulo: "Fuentes", pestanas: ["def-bases"] },
@@ -24,14 +28,21 @@ export const PASOS_AULAS: Readonly<Record<"definicion" | "marco", readonly PasoA
     { id: "alumnos-ch", rotulo: "Alumnos por CH", pestanas: ["marco-alumnos-ch"] },
     { id: "lecturas", rotulo: "Lecturas", pestanas: ["marco-poblacion", "marco-aulas", "marco-cobertura"] },
   ],
+  aulas: [
+    { id: "objetivo", rotulo: "Objetivo", pestanas: ["objetivo"] },
+    { id: "metodo", rotulo: "Método", pestanas: ["metodo", "laboratorio"] },
+    { id: "sorteo", rotulo: "Sorteo", pestanas: ["seleccion"] },
+    { id: "revision", rotulo: "Revisión", pestanas: ["solidez", "perfil"] },
+    { id: "reemplazos", rotulo: "Reemplazos", pestanas: ["reemplazos"] },
+  ],
 };
 
 function pasosDeLaSeccion(
   seccion: string,
   tabs: readonly Pick<CalcMuestraSidebarTab, "id" | "label">[],
 ): readonly PasoAulas[] {
-  if (seccion === "definicion" || seccion === "marco") return PASOS_AULAS[seccion];
-  if (seccion === "calculo") return tabs.map((tab) => ({ id: tab.id, rotulo: tab.label, pestanas: [tab.id] }));
+  if (seccion === "definicion" || seccion === "marco" || seccion === "aulas") return PASOS_AULAS[seccion];
+  if (seccion === "calculo" || seccion === "salidas") return tabs.map((tab) => ({ id: tab.id, rotulo: tab.label, pestanas: [tab.id] }));
   return [];
 }
 
@@ -39,8 +50,8 @@ function pasosDeLaSeccion(
  * El indicador de pasos de la pestaña activa. Un paso está hecho cuando no es
  * el actual y todas sus pestañas están listas, con el estado que ya calculó
  * `universitySidebarTabs` (no se recalcula aquí). Devuelve `[]` cuando la
- * pestaña activa no pertenece a ningún paso (Explorador, Histórico) y en
- * Selección y Entrega.
+ * pestaña activa no pertenece a ningún paso (Explorador, Histórico, Relato,
+ * Sustento técnico, "¿Esta selección u otra?").
  */
 export function pasosDeAulas(
   seccion: string,

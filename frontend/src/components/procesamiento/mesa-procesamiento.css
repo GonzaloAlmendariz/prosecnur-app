@@ -32,8 +32,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, max-content) auto minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "tesela antetitulo antetitulo . cifras acciones"
-    "tesela titulo estado . cifras acciones";
+    "tesela antetitulo antetitulo centro cifras acciones"
+    "tesela titulo estado centro cifras acciones";
   column-gap: var(--pulso-space-3);
   row-gap: 2px;
   align-items: center;
@@ -98,8 +98,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -126,6 +126,15 @@
 
 .pulso-cabecera-pestana .pulso-cifras-pestana-zona {
   grid-area: cifras;
+}
+
+/* R30: el hueco entre el título y las cifras, cuando la pestaña lo ocupa. */
+.pulso-cabecera-pestana-centro {
+  grid-area: centro;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-inline: var(--pulso-space-3);
 }
 
 /* Las acciones, separadas de las cifras por un divisor. */
@@ -218,7 +227,7 @@
 .pulso-cifra-pestana-base {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 /* El tono pinta el número, no un punto aparte (R13). La base ("/178") sigue tenue. */
@@ -363,14 +372,14 @@
   margin-inline-start: auto;
 }
 
+/* R32 (auditoría estética, pasada 4): el título de la tarjeta usa el del kit (`.pulso-panel-title`, el rol de
+   tarjeta), no el de pestaña: 16/700 competía con el título de la cabecera. */
 .pulso-panel-de-mesa .pulso-panel-title {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--pulso-space-2);
   min-width: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
   line-height: 1.25;
 }
 
@@ -407,8 +416,8 @@
   border-radius: var(--pulso-radius-chip);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 

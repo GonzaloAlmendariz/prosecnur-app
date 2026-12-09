@@ -1,8 +1,8 @@
-// Cabecera de Carga › Bases (prototipo "carga-bases"): un panel con la pestaña
-// a la izquierda (TabHeading del kit, con el rótulo y el ícono del riel) y, a la
-// derecha, las cifras como número sobre su rótulo, separadas por filetes, y al
-// final "Agregar base". Misma geometría que la cabecera de Frecuencias y Cruces
-// (`analitica/tablas/CifrasDeCabecera`); se unificarán en el kit común.
+// Cabecera de Carga › Bases: la misma cabecera de pestaña que Revisión, Variables
+// y el resto de Procesamiento (CabeceraDeMesaDeCarga sobre el kit), con las
+// cifras como número sobre su rótulo y "Agregar base" al extremo derecho.
+// F1 (2026-12-09): antes era un TabHeading propio con título de 16 px y su
+// propia tira de cifras; ahora mide y se escribe como las demás pestañas.
 //
 // Sin palabra de estado junto al título: decía si todas las bases tienen
 // formulario y respuestas, lo que ya dicen el riel y el estado de cada fila.
@@ -10,14 +10,12 @@
 // decisiones pendientes" no existe como dato por base.
 
 import type { ReactNode } from "react";
-import { Panel } from "../../../../components/Panel";
-import { TabHeading } from "../../../../components/TabHeading";
+import type { CifraDePestana } from "../../../../components/procesamiento/CifrasDePestana";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { cargaWorkspaceItems } from "../../CargaWorkspaceModel";
+import { CabeceraDeMesaDeCarga } from "../revision/CabeceraDeMesaDeCarga";
 import type { CifrasDeLaColeccion } from "./basesModel";
-import { useCabeceraDeCarga } from "./contextoDeCabecera";
 
-export type CifraDeBases = { clave: string; valor: string; rotulo: string };
+export type CifraDeBases = CifraDePestana;
 
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
 
@@ -44,25 +42,6 @@ export function cifrasDeCabecera(cifras: CifrasDeLaColeccion, varias: boolean): 
   return lista;
 }
 
-/** La tira de cifras: número arriba, lo que cuenta debajo. */
-export function CifrasDeBases({ cifras }: { cifras: readonly CifraDeBases[] }) {
-  return (
-    <dl
-      className="pulso-bases-cifras"
-      aria-label="Cifras de las bases"
-      data-qa-geometry-group="carga/bases-cifras"
-      data-qa-geometry-contract="intrinsic"
-    >
-      {cifras.map((c) => (
-        <div key={c.clave} className="pulso-bases-cifra-cabecera">
-          <dt>{c.rotulo}</dt>
-          <dd>{c.valor}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export function CabeceraDeBases({
   cifras,
   varias,
@@ -73,23 +52,12 @@ export function CabeceraDeBases({
   /** "Agregar base"; sin bases no hay acción en la cabecera: los orígenes son la pantalla. */
   accion: ReactNode;
 }) {
-  const cabecera = useCabeceraDeCarga();
-  if (!cabecera) return null;
-  const item = cargaWorkspaceItems(cabecera.contexto).find((i) => i.key === "bases");
-  if (!item) return null;
   return (
-    <Panel noPadding className="pulso-bases-cabecera">
-      <TabHeading
-        eyebrow="Carga"
-        titulo={item.label}
-        icono={item.icon}
-        control={(
-          <div className="pulso-bases-cabecera-control">
-            <CifrasDeBases cifras={cifrasDeCabecera(cifras, varias)} />
-            {accion ? <div className="pulso-bases-cabecera-accion">{accion}</div> : null}
-          </div>
-        )}
-      />
-    </Panel>
+    <CabeceraDeMesaDeCarga
+      pestana="bases"
+      titulo="Bases"
+      cifras={cifrasDeCabecera(cifras, varias)}
+      acciones={accion ?? undefined}
+    />
   );
 }

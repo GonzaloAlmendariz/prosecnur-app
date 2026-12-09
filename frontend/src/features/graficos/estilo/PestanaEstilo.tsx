@@ -69,8 +69,6 @@ import { MarcaModificado } from "./SelloProcedencia";
 import { TarjetaLogo } from "./TarjetaLogo";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { RotateCcw } from "../../../vendor/lucide-react";
-import { TabHeading } from "../../../components/TabHeading";
-import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 import { useColoresPendientes } from "./ColoresPendientesAviso";
 import { laminasConColoresPendientes } from "./coloresPendientes";
 import "./estilo.css";
@@ -90,7 +88,6 @@ const SUB_IDENTIDAD: readonly Subpestana<ClavePieza>[] = [
   { key: "iconos", label: "Íconos propios" },
 ];
 const ID_PANEL = "f6-id-detalle";
-const PESTANA_IDENTIDAD = PESTANAS_GRAFICOS.find((p) => p.key === "identidad") ?? PESTANAS_GRAFICOS[0];
 
 export default function PestanaEstilo() {
   const [sub, setSub] = useSubpestana(SUB_IDENTIDAD);
@@ -197,22 +194,17 @@ export default function PestanaEstilo() {
       {/* ID1 del rediseño (2026-10-14): el ámbito va en la cabecera y rige todas las piezas. En el compartido no aplica
           (su PPT es por base: el ámbito no aplica). */}
       {/* G7 (hallazgo 25): la cabecera del kit, compacta como la de Carga, Analítica, Reglas y Plantillas. */}
-      <div className="pulso-f6-estilo-cabecera">
-        <TabHeading
-          variante="compacta"
-          eyebrow="Gráficos"
-          titulo={PESTANA_IDENTIDAD.label}
-          icono={PESTANA_IDENTIDAD.icon}
-          control={scope !== "consolidated" ? (
-            <div className="pulso-f6-estilo-ambito">
-              <RadioSegmentado etiqueta="Dónde se guarda el formato" valor={ambito}
-                onCambiar={(nuevo) => { if (nuevo !== ambito) cambiar((e) => conAmbito(e, nuevo)); }}
-                opciones={ESTILO_AMBITOS.map((id) => ({ clave: id, rotulo: id === "proyecto" ? "Todo el estudio" : ETIQUETA_AMBITO[id].titulo }))} />
-              <span className="pulso-f6-estilo-sub" title={ETIQUETA_AMBITO[ambito].explicacion}>{subtitulo}</span>
-            </div>
-          ) : undefined}
-        />
-      </div>
+      {/* R1 (2026-12-09): el nombre de la pestaña va en la cabecera del módulo; aquí queda el ámbito del formato. */}
+      {scope !== "consolidated" ? (
+        <div className="pulso-f6-estilo-cabecera">
+          <div className="pulso-f6-estilo-ambito">
+            <RadioSegmentado etiqueta="Dónde se guarda el formato" valor={ambito}
+              onCambiar={(nuevo) => { if (nuevo !== ambito) cambiar((e) => conAmbito(e, nuevo)); }}
+              opciones={ESTILO_AMBITOS.map((id) => ({ clave: id, rotulo: id === "proyecto" ? "Todo el estudio" : ETIQUETA_AMBITO[id].titulo }))} />
+            <span className="pulso-f6-estilo-sub" title={ETIQUETA_AMBITO[ambito].explicacion}>{subtitulo}</span>
+          </div>
+        </div>
+      ) : null}
       <div className="pulso-f6-estilo-cuerpo" data-qa-scroll-owner="estilo">
         {/* Revamp del formato (fase 1, escena 2): la tarjeta del formato vigente y la lista de formatos; debajo, sus
             piezas dibujadas y las piezas editables. */}
