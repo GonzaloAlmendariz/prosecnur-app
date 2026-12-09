@@ -417,7 +417,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
             v1— y se dice como se dice: quien prepara una salida a campo necesita
             saber que esto no le va a tocar el formulario, no leer «escritura
             hacia el proveedor». */}
-        <p className="rec-policy-note"><ShieldCheck size={13} /> Esta pantalla sólo lee: no crea ni cambia nada en la plataforma.</p>
+        <p className="rec-policy-note"><ShieldCheck size={13} /> Esta pantalla solo lee: no crea ni cambia nada en la plataforma.</p>
       </Panel>
 
       <Panel
