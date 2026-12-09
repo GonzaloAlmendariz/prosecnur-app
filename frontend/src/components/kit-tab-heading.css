@@ -73,13 +73,15 @@
   line-height: 1.2;
 }
 
-/* 1 · Tile: el mismo ícono que la pestaña activa del rail, con el acento. */
+/* 1 · Tile: el mismo ícono que la pestaña activa del rail, con el acento.
+   36 px como la variante de sección y la cabecera de Monitoreo (auditoría fina
+   A3: un ícono y una sangría, el texto a 12 px del ícono por el gap). */
 .pulso-tab-heading-icon {
   flex: none;
   display: grid;
   place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 36px;
+  block-size: 36px;
   box-sizing: border-box;
   border-radius: var(--pulso-radius);
   border: 1px solid var(--pulso-tab-heading-accent-border);
