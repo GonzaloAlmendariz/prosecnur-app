@@ -36,7 +36,7 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
   const ruta = config.entrevistas_por_manzana;
   const cambiar = (b: BorradorMuestra) => setMuestraBorrador({ ...muestraBorrador, ...b, sample_size: { ...muestraBorrador?.sample_size, ...b.sample_size } });
   const cambiarS = (x: Partial<HojasRutaSampleSizeConfig>) => cambiar({ sample_size: x });
-  const pasosN = pasosDelN({ z: r.z, p: s.expected_proportion, margenTotal: s.margin_total, deff: s.design_effect, fpc: s.apply_fpc, poblacion: r.poblacionTotal, porRuta: ruta, piso: Boolean(s.enforce_district_floor), margenDistrito: s.margin_district, sumaMinimos: r.sumaMinimos });
+  const pasosN = pasosDelN({ z: r.z, p: s.expected_proportion, margenTotal: s.margin_total, deff: s.design_effect, fpc: s.apply_fpc, poblacion: r.poblacionTotal, porRuta: ruta, piso: Boolean(s.enforce_district_floor), margenDistrito: s.margin_district, sumaMinimos: r.sumaMinimos, nRecomendado: r.nRecomendado });
   const alternativas = [
     ["N en uso", r.nUsado],
     ["Mínimo por margen total", r.nTotalMinimo],
@@ -121,11 +121,11 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
                 ? "Escrito a mano."
                 : s.design_effect_fuente === "legado"
                   ? "Heredado de la versión anterior del estudio: no se sabe de dónde salió."
-                  : "Por declarar: elige un valor o tráelo de un estudio previo."}
+                  : "Por declarar: elige un valor."}
           </p>
           <IccPanel config={config} deshabilitado={ed} onAplicar={(ss) => cambiar({ sample_size: ss })} />
           <div className="hr-muestra-guia">
-            <small>Sin un estudio previo, una guía: con {ruta} entrevistas por ruta, DEFF ≈ 1 + ({ruta} − 1) × ICC</small>
+            <small>Guía: con {ruta} entrevistas por ruta, DEFF ≈ 1 + ({ruta} − 1) × ICC</small>
             <div className="hr-mapa-chips">
               {[0.02, 0.05, 0.1].map((icc) => (
                 <button key={icc} type="button" className="hr-mapa-zona" disabled={ed} onClick={() => cambiarS({ design_effect: deffPorIcc(ruta, icc), design_effect_fuente: "manual", icc_aplicado: null })}>

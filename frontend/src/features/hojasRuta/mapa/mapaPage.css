@@ -458,18 +458,9 @@
 .hr-semillas-lista small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-semillas-lista b { color: var(--pulso-text); }
 
-/* Plan de campo (U14) */
-.hr-plan-jornadas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.hr-plan-jornadas li { display: grid; grid-template-columns: 10px 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: var(--pulso-surface-2); font-size: var(--pulso-type-caption-size); }
-.hr-plan-jornadas strong { font-variant-numeric: tabular-nums; }
-.hr-plan-jornadas span { color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 
 /* Bitácora (U17) */
 .hr-me-decision { display: flex; flex-direction: column; gap: 6px; }
-
-/* Vista previa de la hoja y hoja del día (U15) */
-.hr-plan-hoja { border: 0; background: transparent; color: var(--pulso-module-routes); font: inherit; font-size: var(--pulso-type-caption-size); font-weight: 700; cursor: pointer; white-space: nowrap; }
-.hr-plan-hoja:disabled { color: var(--pulso-text-soft); cursor: default; }
 
 /* Error de Salidas con su camino de salida (U17: decisión de cobertura). */
 div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -511,10 +502,6 @@ div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-sta
 .hr-graf-leyenda b { margin-left: auto; color: var(--pulso-text); font-variant-numeric: tabular-nums; }
 .hr-graf-nota { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); line-height: 1.4; color: var(--pulso-text-soft); }
 
-/* Plan por día y encuestador (B20) */
-.hr-plan-dia { display: flex; flex-direction: column; gap: 4px; }
-.hr-plan-dia h4 { margin: 4px 0 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
-.hr-plan-enc { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
 /* Filas de ruta como en el artefacto (brecha B42, .hm-fila): insignia numerada por
    estado, "Zona, Mz" con los reemplazos en pips y las viviendas a la derecha. */

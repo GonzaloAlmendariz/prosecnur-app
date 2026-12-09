@@ -11,8 +11,11 @@
 #   - `pi`: la probabilidad de inclusión de la manzana, con la misma fórmula y la
 #     misma medida del sorteo (`.hojas_ruta_sorteo_medida`):
 #       · estrato distrito: n_d · MOS_i / MOS_d con certezas por iteración;
-#       · cuota por zona: lo mismo dentro de la zona, CONDICIONAL a las rutas que
-#         recibió la zona (regla `..._zona_condicional`);
+#       · cuota por zona: lo mismo dentro de la zona, con la mezcla exacta de
+#         π(⌊x_z⌋) y π(⌈x_z⌉), donde x_z son las rutas que la zona recibe en
+#         promedio (regla `..._zona`). Hasta el 09-12-2026 era la π condicional a
+#         las rutas que la zona sacó en el redondeo aleatorio, y con x_z < 1 eso
+#         daba π cuatro veces mayor (zona con x_z = 0.25: 0.05 en vez de 0.0125);
 #       · estrato provincia: la mezcla exacta de π(⌊e_d⌋) y π(⌈e_d⌉)
 #         (`hojas_ruta_estrato_pi`), que suma n_h en el estrato;
 #   - `pi_regla`: cuál de las tres;
@@ -31,13 +34,30 @@
   paste0(pre, ambito)
 }
 
+#' Rutas que la zona recibe en promedio con la cuota por zona: x_z = R_d · P_z / ΣP, el mismo reparto de
+#' `.hojas_ruta_cuota_zona_rutas` (R_d son las rutas del distrito y P_z la población de la zona en la cuota).
+#' NA si la zona no está en las celdas.
+.hojas_ruta_pim_rutas_esperadas_zona <- function(cells, ubigeo, route_size, zona) {
+  cells <- as.data.frame(cells, stringsAsFactors = FALSE)
+  sel <- as.character(cells$ubigeo) == ubigeo
+  if (!any(sel) || route_size <= 0L) return(NA_real_)
+  zonas <- sub("^[^-]+-", "", as.character(cells$territorio[sel]))
+  pob <- suppressWarnings(as.numeric(cells$poblacion[sel]))
+  pob[!is.finite(pob) | pob < 0] <- 0
+  cuota <- suppressWarnings(as.numeric(cells$cuota[sel]))
+  rutas <- sum(cuota, na.rm = TRUE) / route_size
+  if (sum(pob) <= 0 || !(zona %in% zonas)) return(NA_real_)
+  rutas * sum(pob[zonas == zona]) / sum(pob)
+}
+
 #' Agrega `estrato`, `pi` y `pi_regla` a las titulares y `estrato`, `pi`,
 #' `pi_fuente` a los reemplazos.
 #'
 #' @param blocks_df,replacement_blocks_df Titulares y reemplazos sorteados.
 #' @param frame Marco sobre el que se sorteó (ya filtrado al marco elegible).
+#' @param cells Celdas de la cuota (para las rutas esperadas de cada zona con cuota por zona).
 #' @return list(blocks, replacements, alerts).
-hojas_ruta_pi_muestra <- function(blocks_df, replacement_blocks_df, frame, cfg) {
+hojas_ruta_pi_muestra <- function(blocks_df, replacement_blocks_df, frame, cfg, cells = NULL) {
   alerts <- list()
   if (!is.data.frame(blocks_df) || !nrow(blocks_df)) {
     return(list(blocks = blocks_df, replacements = replacement_blocks_df, alerts = alerts))
@@ -65,7 +85,7 @@ hojas_ruta_pi_muestra <- function(blocks_df, replacement_blocks_df, frame, cfg) 
       blocks_df$distrito_condicion <- asignacion$condicion_distrito[ia]
     }
   }
-  blocks_df$pi_regla <- .hojas_ruta_pim_regla(cfg, if (modo_estrato) "estrato" else if (por_zona) "zona_condicional" else "distrito")
+  blocks_df$pi_regla <- .hojas_ruta_pim_regla(cfg, if (modo_estrato) "estrato" else if (por_zona && !is.null(cells)) "zona" else if (por_zona) "zona_condicional" else "distrito")
 
   for (u in unique(ub)) {
     district_frame <- frame[as.character(frame$ubigeo) == u, , drop = FALSE]
@@ -80,6 +100,9 @@ hojas_ruta_pi_muestra <- function(blocks_df, replacement_blocks_df, frame, cfg) 
       pi <- if (modo_estrato) {
         a <- asignacion[match(u, asignacion$ubigeo), , drop = FALSE]
         if ("pi_d_lo" %in% names(a)) hojas_ruta_distritos_pi(m, a) else hojas_ruta_ciudades_pi(m, a$pi_ciudad, a$n_lo, a$n_hi, a$f_n, a$share)
+      } else if (por_zona && !is.null(cells)) {
+        x_z <- .hojas_ruta_pim_rutas_esperadas_zona(cells, u, route_size, as.character(df$zona[[1]]))
+        if (is.na(x_z)) .hojas_ruta_sorteo_pi(m, length(en_muestra)) else hojas_ruta_estrato_pi(m, x_z)
       } else {
         .hojas_ruta_sorteo_pi(m, length(en_muestra))
       }
