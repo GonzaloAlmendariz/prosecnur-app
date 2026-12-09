@@ -15,6 +15,7 @@
 // `null` y una lista vacía como `{}`.
 
 import { ApiError, apiFetch, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 import { apiUpload } from "./estudio";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 
@@ -344,9 +345,8 @@ export function normalizarConfigTelefonica(valor: unknown): ConfigTelefonica {
 
 export async function apiMaterialTelefonicaConfig(campaignId: string): Promise<ConfigTelefonica> {
   const qs = new URLSearchParams({ id: campaignId });
-  return normalizarConfigTelefonica(
-    await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/telefonica/config?${qs.toString()}`, { headers: headers() })),
-  );
+  const ruta = `/api/recopiladores/campaigns/telefonica/config?${qs.toString()}`;
+  return normalizarConfigTelefonica(await lecturaCompartida(ruta, async () => handle<unknown>(await apiFetch(ruta, { headers: headers() }))));
 }
 
 export async function apiMaterialTelefonicaGuardarConfig(campaignId: string, cambio: CambioTelefonico, expectedRevision: number): Promise<ConfigTelefonica> {

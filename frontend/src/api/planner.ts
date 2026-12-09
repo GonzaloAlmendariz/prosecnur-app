@@ -6,6 +6,7 @@
 // `E_PLANNER_DESACTUALIZADO` si cambió).
 
 import { apiFetch, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 
 export const PLANNER_TIPOS_PERFIL = ["territorial", "aulas", "telefonico", "acreditacion"] as const;
 export type PlannerTipoPerfil = (typeof PLANNER_TIPOS_PERFIL)[number];
@@ -233,7 +234,7 @@ export function normalizarPlannerEstado(raw: unknown): PlannerEstado {
 }
 
 export async function apiPlannerEstado(): Promise<PlannerEstado> {
-  return normalizarPlannerEstado(await handle<unknown>(await apiFetch("/api/planner", { headers: headers() })));
+  return normalizarPlannerEstado(await lecturaCompartida("planner", async () => handle<unknown>(await apiFetch("/api/planner", { headers: headers() }))));
 }
 
 export async function apiPlannerDeclarar(seccion: PlannerSeccion, valor: unknown, expectedRevision: number): Promise<PlannerEstado> {
