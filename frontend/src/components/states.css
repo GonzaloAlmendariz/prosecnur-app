@@ -277,7 +277,7 @@
   padding: 18px 14px;
   min-height: 140px;
   border: 1px dashed var(--pulso-border);
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 
