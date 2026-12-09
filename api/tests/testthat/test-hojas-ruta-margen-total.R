@@ -76,3 +76,23 @@ test_that("la π de la cuota por zona usa las rutas que la zona recibe en promed
   expect_equal(hojas_ruta_estrato_pi(m, x), rep(0.0125, 20))
   expect_true(is.na(.hojas_ruta_pim_rutas_esperadas_zona(celdas, "150101", 6L, "999")))
 })
+
+test_that("con reparto igualitario el N calculado sube hasta cumplir el margen total (P1, 09-12-2026)", {
+  cfg <- hojas_ruta_integrada_normalize_config(list(
+    territorios = list("150132", "150142", "150103", "150101"),
+    sample_size_mode = "calculator", entrevistas_por_manzana = 8L,
+    sample_size = list(allocation_mode = "uniform", margin_total = 0.04)
+  ))
+  skip_if(!nrow(hojas_ruta_inei_frame(cfg$frame_source)), "Sin marco empaquetado")
+  tam <- hojas_ruta_sample_size_preview(cfg)
+  expect_lte(tam$margin_total_estimated, 0.04 + 1e-9)
+  expect_false(any(vapply(tam$alerts, function(a) identical(a$code, "W_TOTAL_MARGIN_HIGH"), logical(1))))
+  # Una ruta menos ya no cumple: el N es el mínimo que cumple.
+  filas <- if (is.data.frame(tam$district_rows)) tam$district_rows else do.call(rbind, lapply(tam$district_rows, as.data.frame))
+  menos <- hojas_ruta_n_cumple_margen(tam$n_used - 8L, cfg, filas$poblacion, filas$ubigeo, filas$n_min_district, 8L, cfg$sample_size)
+  expect_equal(menos, tam$n_used)
+  # Con estrato provincia rige la fórmula simple y el N no se toca.
+  cfg_e <- cfg
+  cfg_e$sample_size$estrato <- "provincia"
+  expect_equal(hojas_ruta_n_cumple_margen(8L, cfg_e, c(1e5, 1e5), c("A", "B"), c(8L, 8L), 8L, cfg$sample_size), 8L)
+})

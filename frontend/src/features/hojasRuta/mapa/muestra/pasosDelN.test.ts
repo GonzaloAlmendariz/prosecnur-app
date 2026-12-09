@@ -22,8 +22,10 @@ describe("¿De dónde sale este N? (P7 de la paridad)", () => {
 
   test("con la garantía por distrito, manda la suma de mínimos y se dice", () => {
     const r = calcularTamano({ distritos, parametros: { ...P, piso: true }, modo: "calculator", nTotal: 0, nPorDistrito: {}, porRuta: 8 });
-    const { n, pasos } = pasosDelN({ z: r.z, p: P.p, margenTotal: P.margenTotal, deff: P.deff, fpc: true, poblacion: r.poblacionTotal, porRuta: 8, piso: true, margenDistrito: P.margenDistrito, sumaMinimos: r.sumaMinimos });
+    const { n, pasos } = pasosDelN({ z: r.z, p: P.p, margenTotal: P.margenTotal, deff: P.deff, fpc: true, poblacion: r.poblacionTotal, porRuta: 8, piso: true, margenDistrito: P.margenDistrito, sumaMinimos: r.sumaMinimos, nRecomendado: r.nRecomendado });
     expect(n).toBe(r.nRecomendado);
     if (r.sumaMinimos > r.nTotalMinimo) expect(pasos.at(-1)?.manda).toBe(true);
+    // P1: con piso el reparto deja de ser proporcional y el N puede subir por el margen total; se dice.
+    if (r.subidoPorMargen) expect(pasos.at(-1)?.titulo).toBe("Margen total con el reparto");
   });
 });

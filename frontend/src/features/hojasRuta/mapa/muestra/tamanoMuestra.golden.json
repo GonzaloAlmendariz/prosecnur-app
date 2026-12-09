@@ -205,7 +205,7 @@
     "esperado": {
       "n_total_min": 672,
       "n_district_floor": 1152,
-      "n_recommended": 672,
+      "n_recommended": 848,
       "n_used": 960,
       "margin_total_estimated": 0.0466039047010304,
       "contacts_suggested": 1280,
@@ -285,52 +285,52 @@
     "esperado": {
       "n_total_min": 904,
       "n_district_floor": 888,
-      "n_recommended": 904,
-      "n_used": 904,
-      "margin_total_estimated": 0.042486599251318,
-      "contacts_suggested": 1005,
+      "n_recommended": 1008,
+      "n_used": 1008,
+      "margin_total_estimated": 0.0399927566116653,
+      "contacts_suggested": 1120,
       "distritos": [
         {
           "ubigeo": "150103",
           "poblacion": 434445.63070488,
           "n_min_district": 152,
-          "n_used": 152,
-          "margin_estimated": 0.0973344196759411
+          "n_used": 176,
+          "margin_estimated": 0.090452360216456
         },
         {
           "ubigeo": "150108",
           "poblacion": 262591.829281465,
           "n_min_district": 144,
-          "n_used": 144,
-          "margin_estimated": 0.0999917557034
+          "n_used": 160,
+          "margin_estimated": 0.0948576169728775
         },
         {
           "ubigeo": "150117",
           "poblacion": 256900.9793593,
           "n_min_district": 144,
-          "n_used": 144,
-          "margin_estimated": 0.0999911522529374
+          "n_used": 152,
+          "margin_estimated": 0.0973227246941207
         },
         {
           "ubigeo": "150132",
           "poblacion": 728656.928367603,
           "n_min_district": 152,
-          "n_used": 160,
-          "margin_estimated": 0.0948759952519224
+          "n_used": 184,
+          "margin_estimated": 0.0884708644067972
         },
         {
           "ubigeo": "150133",
           "poblacion": 283845.476767508,
           "n_min_district": 144,
-          "n_used": 144,
-          "margin_estimated": 0.0999937954482551
+          "n_used": 160,
+          "margin_estimated": 0.0948597686194237
         },
         {
           "ubigeo": "150135",
           "poblacion": 528603.544747294,
           "n_min_district": 152,
-          "n_used": 160,
-          "margin_estimated": 0.0948720767382296
+          "n_used": 176,
+          "margin_estimated": 0.0904556065137002
         }
       ]
     }

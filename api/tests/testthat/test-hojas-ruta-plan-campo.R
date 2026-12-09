@@ -62,18 +62,8 @@ test_that("es determinista y los supuestos se acotan", {
   expect_identical(s$costo_por_km, 0)
 })
 
-test_that("HTTP: el plan pide una muestra, está montado y no guarda nada", {
-  expect_true(grepl("mount_hojas_ruta_plan_campo(pr)", paste(deparse(body(build_plumber_app)), collapse = " "), fixed = TRUE))
-  pr <- mount_hojas_ruta_plan_campo(plumber::pr())
-  ep <- Find(function(e) identical(e$verbs, "POST"), unlist(pr$endpoints, recursive = FALSE))
-  sid <- session_create()
-  on.exit(session_delete(sid), add = TRUE)
-  llamar <- function(body) ep$getFunc()(
-    req = list(HTTP_X_PULSO_SESSION = sid, bodyRaw = charToRaw(enc2utf8(jsonlite::toJSON(body, auto_unbox = TRUE, null = "null")))),
-    res = plumber:::PlumberResponse$new()
-  )
-  sin <- llamar(list(supuestos = list()))
-  expect_identical(sin$error$code %||% sin$code %||% "", "E_NO_SAMPLE")
+test_that("Hojas de ruta ya no monta el plan de campo (P2, 09-12-2026): lo sirve Material de campo", {
+  expect_false(grepl("mount_hojas_ruta_plan_campo", paste(deparse(body(build_plumber_app)), collapse = " "), fixed = TRUE))
 })
 
 test_that("los supuestos del plan sobreviven a la normalización del ui_state", {

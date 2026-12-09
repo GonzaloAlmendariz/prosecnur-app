@@ -127,8 +127,21 @@ function normalizeSessionExcepciones(
   return out;
 }
 
+/**
+ * Semilla de un estudio de aulas nuevo (P5 de la evaluación del 09-12-2026, aprobada por Gonzalo): antes todo
+ * proyecto nacía con la misma semilla fija. Se sortea una vez por sesión y queda en la config al primer guardado;
+ * la selección la registra en `selection.seed`. Una config que ya existe sin semilla conserva la de siempre, para
+ * que sus corridas sigan siendo reproducibles.
+ */
+const SEMILLA_ESTUDIO_NUEVO = (() => {
+  const buf = new Uint32Array(1);
+  globalThis.crypto?.getRandomValues?.(buf);
+  return (buf[0] % 2147483646) + 1 || DEFAULT_UNIVERSITY_AULAS_CONFIG.semilla;
+})();
+
 export function normalizeUniversityAulasConfig(config?: CalcMuestraWorkspace["aulas_config"] | null): CalcMuestraWorkspaceAulasConfig {
   const raw: Partial<CalcMuestraWorkspaceAulasConfig> = config ?? {};
+  const semillaPorDefecto = config == null || Object.keys(config).length === 0 ? SEMILLA_ESTUDIO_NUEVO : DEFAULT_UNIVERSITY_AULAS_CONFIG.semilla;
   const {
     n_aulas: rawTarget,
     alumnos_por_ch_decision: rawAlumnosPorChDecision,
@@ -216,7 +229,7 @@ export function normalizeUniversityAulasConfig(config?: CalcMuestraWorkspace["au
     pps_weight: Math.max(0, safeNumber(raw.pps_weight, DEFAULT_UNIVERSITY_AULAS_CONFIG.pps_weight)),
     coverage_weight: Math.max(0, safeNumber(raw.coverage_weight, DEFAULT_UNIVERSITY_AULAS_CONFIG.coverage_weight)),
     monte_carlo_n: Math.max(0, Math.round(safeNumber(raw.monte_carlo_n, DEFAULT_UNIVERSITY_AULAS_CONFIG.monte_carlo_n))),
-    semilla: Math.round(safeNumber(raw.semilla, DEFAULT_UNIVERSITY_AULAS_CONFIG.semilla)),
+    semilla: Math.round(safeNumber(raw.semilla, semillaPorDefecto)),
     objective: raw.objective ?? DEFAULT_UNIVERSITY_AULAS_OBJECTIVE,
     notas_metodologicas: raw.notas_metodologicas ?? DEFAULT_UNIVERSITY_AULAS_CONFIG.notas_metodologicas,
   };

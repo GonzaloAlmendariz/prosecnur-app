@@ -1742,13 +1742,6 @@ export function normalizarPlanCampo(raw: unknown): HojasRutaPlanCampo {
   };
 }
 
-/** Arma el plan sobre la muestra guardada; no guarda nada. */
-export async function apiHojasRutaPlanCampo(supuestos: HojasRutaPlanSupuestos): Promise<HojasRutaPlanCampo> {
-  return normalizarPlanCampo(
-    await handle<unknown>(await apiFetch("/api/hojas-ruta/plan-campo", { method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify({ supuestos }) })),
-  );
-}
-
 // ---------- Bitácora de decisiones (U17) ----------
 
 export type HojasRutaBitacoraEntrada = { id: number; fecha: string; fase: string; accion: string; resumen: string; detalle: Record<string, unknown> };
@@ -1864,14 +1857,6 @@ export async function apiHojasRutaFichaUmp(idManzana: string, formato: "png" | "
   return normalizarArchivo(
     await handle<unknown>(await apiFetch("/api/hojas-ruta/ficha-ump", { method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify({ id_manzana: idManzana, formato }) })),
     formato,
-  );
-}
-
-/** La hoja del día de una jornada del plan de campo, en PDF. */
-export async function apiHojasRutaHojaDia(jornada: string, supuestos?: HojasRutaPlanSupuestos) {
-  return normalizarArchivo(
-    await handle<unknown>(await apiFetch("/api/hojas-ruta/hoja-dia", { method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify({ jornada, ...(supuestos ? { supuestos } : {}) }) })),
-    "pdf",
   );
 }
 

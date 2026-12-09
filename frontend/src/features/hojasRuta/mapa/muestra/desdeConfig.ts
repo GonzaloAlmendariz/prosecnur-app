@@ -60,6 +60,8 @@ export function entradaDesdeConfig(
     nTotal: config.n_objetivo,
     nPorDistrito: config.n_por_distrito ?? {},
     porRuta: config.entrevistas_por_manzana,
+    // Igual que `hojas_ruta_estrato_vigente()`: estrato provincia y N que no se escribe por distrito.
+    estratoVigente: (s.estrato ?? "distrito") !== "distrito" && config.sample_size_mode !== "external_district",
     parametros: {
       confianza: s.confidence_level,
       margenTotal: s.margin_total,

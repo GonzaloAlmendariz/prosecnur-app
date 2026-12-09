@@ -361,9 +361,6 @@ test_that("Matriz poblacional y hojas del día traen size y los campos del regis
   .f5b_contrato(pob, fx, "Hojas de ruta", "Matriz poblacional", .f5_patron("HSVG2026_Matriz_poblacional", "xlsx"))
   expect_identical(pob$n_cells, 2L)
 
-  dia <- .bv_call(mount_hojas_ruta_vista_previa, "POST", "/api/hojas-ruta/hoja-dia", fx$sid, list(jornada = "J03"))
-  .f5b_contrato(dia, fx, "Material de campo", "Hoja del día", .f5_patron("HSVG2026_Hoja_del_dia_J03_Brena", "pdf"))
-
   fx2 <- .f5b_guardada()
   envio <- .bv_call(mount_recopiladores, "POST", "/api/recopiladores/campaigns/territorial/hoja-dia", fx2$sid,
                     list(id = "terr-1", jornada = "J03"))
