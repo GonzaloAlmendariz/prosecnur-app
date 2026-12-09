@@ -1,5 +1,5 @@
 // Territorial › Paquetes en una muestra por cuotas (ADR 0125 §2, ADR 0147). El paquete por distrito, el Excel
-// operativo y los reemplazos puntuales se arman con UMP sorteadas: un envío por cuotas no las trae, así que
+// operativo y los reemplazos puntuales se arman con UMP de selección aleatoria: un envío por cuotas no las trae, así que
 // aquí no se pintan apagados ni se pide a Hojas de ruta "cuotas, manzanas" que no aplican. Lo que campo lleva en
 // cuotas es la hoja de conteo de cada sede o zona (el mismo endpoint que Zonas) y sus fichas.
 //
@@ -79,7 +79,7 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
         <Panel
           data-qa-geometry-member
           title={<><Archive size={16} aria-hidden /> Para campo</>}
-          hint="El paquete por distrito, el Excel operativo y los reemplazos puntuales se arman con UMP sorteadas: en una muestra por cuotas no aplican."
+          hint="El paquete por distrito, el Excel operativo y los reemplazos puntuales se arman con UMP de selección aleatoria: en una muestra por cuotas no aplican."
         >
           <ul className="rec-terr-piezas-lista" data-qa-geometry-group="material-campo/territorial/paquetes-cuotas/piezas" data-qa-geometry-contract="intrinsic">
             <li className="rec-terr-pieza">

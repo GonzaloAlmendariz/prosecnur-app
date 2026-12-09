@@ -254,7 +254,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
             dato: enviadaEl ?? undefined,
             aviso: unidades.stale,
             detalle: unidades.stale
-              ? "Hojas de ruta volvió a sortear: reenvía la muestra antes de imprimir o asignar"
+              ? "Hojas de ruta rehízo la selección aleatoria: reenvía la muestra antes de imprimir o asignar"
               : unidades.kind === "cuotas" && unidades.declarado
                 ? resumenDelEnvio(unidades)
               : unidades.kind === "cuotas"

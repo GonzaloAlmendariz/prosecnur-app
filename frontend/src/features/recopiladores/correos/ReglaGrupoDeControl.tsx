@@ -33,8 +33,8 @@ export function momentoDelSorteo(iso: string): string {
 /** Estado del grupo en una línea: lo que falta, en orden. */
 export function estadoDelGrupo(c: ReglasDeCampana["control"]): { label: string; tone: "success" | "warn" | "neutral" } {
   if (!c.activo) return { label: "No se aplica", tone: "neutral" };
-  if (!c.sorteado_en) return { label: "Falta sortear", tone: "warn" };
-  if (c.desfasado) return { label: "Volver a sortear", tone: "warn" };
+  if (!c.sorteado_en) return { label: "Falta elegir el grupo", tone: "warn" };
+  if (c.desfasado) return { label: "Elegir el grupo de nuevo", tone: "warn" };
   if (!c.etiquetado_en || c.etiquetado_en < c.sorteado_en) return { label: "Falta cargar la audiencia", tone: "warn" };
   return { label: "Marcado en Mailchimp", tone: "success" };
 }
@@ -64,7 +64,7 @@ export function ReglaGrupoDeControl({ reglas, ocupado, onGuardar, onSortear }: P
       <p className="rec-reg-nota">
         {sinLista
           ? "Se activa cuando la campaña tiene su lista de contactos."
-          : "Una parte sorteada que no recibe ningún envío, para comparar su tasa de respuesta en Monitoreo. Sigue contando en el avance del público."}
+          : "Una parte elegida al azar que no recibe ningún envío, para comparar su tasa de respuesta en Monitoreo. Sigue contando en el avance del público."}
       </p>
       {c.activo ? (
         <div className="rec-reg-cuerpo">
@@ -86,13 +86,13 @@ export function ReglaGrupoDeControl({ reglas, ocupado, onGuardar, onSortear }: P
                 : `${formatoConteoDe(c.previstas, "persona")} de ${formatoConteo(c.en_sorteo)}`}
             </span>
             <PulsoButton variant={sorteado ? "secondary" : "primary"} size="sm" disabled={ocupado || c.en_sorteo < 2} onClick={() => onSortear(sorteado)}>
-              {sorteado ? "Volver a sortear" : "Sortear"}
+              {sorteado ? "Elegir de nuevo" : "Elegir al azar"}
             </PulsoButton>
           </div>
           <p className="rec-reg-nota">
             {sorteado
-              ? `Semilla ${c.semilla ?? ""}, sorteo del ${momentoDelSorteo(c.sorteado_en)}: con la misma semilla sale el mismo grupo. En Mailchimp lleva la etiqueta "${c.etiqueta}".`
-              : "Entran al sorteo las personas de la lista, sin las que siempre reciben. El porcentaje se fija al sortear."}
+              ? `Semilla ${c.semilla ?? ""}, elegido el ${momentoDelSorteo(c.sorteado_en)}: con la misma semilla sale el mismo grupo. En Mailchimp lleva la etiqueta "${c.etiqueta}".`
+              : "Entran a la selección aleatoria las personas de la lista, sin las que siempre reciben. El porcentaje se fija al elegir."}
           </p>
           {estado.label === "Falta cargar la audiencia" ? (
             <p className="rec-reg-aviso" role="status">
