@@ -655,8 +655,9 @@ div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-sta
 .hr-entrega-estado > .pulso-estado-chip { align-self: flex-start; margin-bottom: 2px; } /* P6: el estado del envío es EstadoChip */
 .hr-entrega[data-estado="desactualizado"] .hr-entrega-estado { background: var(--pulso-warn-soft, var(--pulso-surface-2)); }
 .hr-entrega[data-estado="desactualizado"] .hr-entrega-estado strong { color: var(--pulso-warn-fg); }
-.hr-entrega-enlace { align-self: center; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-module-routes); text-decoration: none; }
-.hr-entrega-enlace:hover { text-decoration: underline; }
+/* El enlace a Material es un botón secundario del kit, en la otra celda de la grilla: como texto suelto
+   partía en dos líneas ("Abrir en Material de / campo") junto al botón Reenviar. */
+.hr-entrega-enlace { min-width: 0; white-space: nowrap; }
 
 /* ADR 0131 §2: supuestos de la base 2025 por distrito; el nombre arriba y las cifras debajo, sin recortar. */
 .hr-muestra-base25 { margin: 0; }
@@ -688,3 +689,4 @@ div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-sta
 /* Un aviso de la ficha de Selección con su salida ("Ir al marco elegible") debajo: el párrafo sin márgenes propios. */
 div.hr-mapa-aviso > p, div.hr-mapa-nota > p { margin: 0; }
 div.hr-mapa-aviso > .hr-sel-accion { margin-top: 6px; }
+.hr-sin-corte { white-space: nowrap; }
