@@ -42,6 +42,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
 import { DEFINICION_DE_STATUS_MAX } from "../../../api/materialTelefonica";
+import { AsaDeArrastre } from "../../../components/AsaDeArrastre";
 import { GripVertical, Plus } from "../../../vendor/lucide-react";
 import {
   agruparPorClase,
@@ -321,17 +322,13 @@ function TarjetaDeStatus({ status, abierto, rechazado, causa, onAbrir, onDescart
   }, [abierto]);
   return (
     <li ref={setNodeRef} data-qa-geometry-member className={`rec-tel-st-tarjeta${isDragging ? " is-arrastrando" : ""}${abierto ? " is-abierta" : ""}`}>
-      <button
-        type="button"
+      <AsaDeArrastre
         ref={setActivatorNodeRef}
-        className="rec-tel-st-asa"
         aria-label={`Mover ${status.status} a otra clase`}
         title="Se arrastra a otra clase"
         {...attributes}
         {...listeners}
-      >
-        <GripVertical size={13} aria-hidden />
-      </button>
+      />
       {abierto ? (
         <EdicionDeStatus
           status={status}
