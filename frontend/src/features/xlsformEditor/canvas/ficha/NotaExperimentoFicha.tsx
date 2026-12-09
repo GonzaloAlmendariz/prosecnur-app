@@ -36,7 +36,7 @@ export function NotaExperimentoFicha({ node, structure, titulo, onEditarDiseno }
       <div className="xfh-tabla-par__pie">
         <span>Una asignación de ejemplo; cada entrevista hace la suya al azar.</span>
         <button type="button" className="xfh-boton" onClick={() => setSemilla(semillaNueva())}>
-          <Shuffle size={13} aria-hidden="true" /> Otro sorteo
+          <Shuffle size={13} aria-hidden="true" /> Otro ejemplo
         </button>
       </div>
       <div className="xfp-codigo-xls">
