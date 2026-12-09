@@ -247,3 +247,7 @@
     print-color-adjust: exact;
   }
 }
+
+.rec-imp-whatsapp {
+  white-space: pre-line;
+}
