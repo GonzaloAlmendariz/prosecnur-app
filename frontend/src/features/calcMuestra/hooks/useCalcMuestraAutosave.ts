@@ -86,7 +86,11 @@ export function useCalcMuestraAutosave(onState?: (state: CalcMuestraState) => vo
           hydrate(s.estudio);
           onState?.(s);
         })
-        .catch(() => undefined);
+        .catch((e: unknown) => {
+          // Releer tras cambiar de sesión es un refresco: si falla, la vista conserva el estudio que ya tenía y
+          // el próximo guardado o la próxima lectura lo corrige. Queda en consola para diagnosticar.
+          console.warn("[calc-muestra] no se pudo releer el estado tras el cambio de sesión:", e);
+        });
     };
     window.addEventListener("pulso:session-changed", onSessionChange);
     return () => window.removeEventListener("pulso:session-changed", onSessionChange);

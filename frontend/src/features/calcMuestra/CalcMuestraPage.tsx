@@ -1011,7 +1011,10 @@ export default function CalcMuestraPage() {
           );
         }
       })
-      .catch(() => undefined)
+      .catch((e: unknown) => {
+        // Sin el estado de aulas la mesa se ve vacía: se dice por qué en vez de parecer un estudio sin datos.
+        if (alive) setMsg({ kind: "error", text: `No se pudo leer el estado del cálculo: ${e instanceof Error ? e.message : "error desconocido"}.` });
+      })
       .finally(() => {
         if (alive) setAulasStateChecked(true);
       });
