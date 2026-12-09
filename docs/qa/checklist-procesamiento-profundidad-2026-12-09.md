@@ -87,9 +87,9 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | R27 | "Reemplazar las 67 láminas" es un botón neutro | graficos/plantillas/ConfirmarReemplazo.tsx | Hecho: contorno de peligro del kit y diálogo de confirmación ("Las 67 láminas del informe actual se borran…"); la principal sigue siendo "Crear informe aparte". Prueba en PestanaPlantillas.adelanto.test.tsx |
 | R28 | Dos selectores distintos en Reglas | graficos/estiloInforme/SeccionCasos.tsx | Hecho: "Casos junto al porcentaje" usa el RadioSegmentado de Redondeo; se borraron las píldoras propias |
 | R29 | Dos vacíos en Cruces sin variables | analitica/cruces/crucesModelo.ts, tablas/ListaDePreguntas.tsx | Hecho: un solo vacío en el centro con la cuenta ("Hay 85 variables disponibles para cruzar") y el selector; la lista deja una línea sin recuadro |
-| B1 | Cierre único del kit en agregar-base, atajos, paletas, nuevo-filtro, patron, excluidas, biblioteca-graficadores | paneles de Procesamiento | Pendiente |
-| B3, B4 | Una cabecera y un pie de diálogo | paneles de Procesamiento | Pendiente |
-| B5 | Tres anchos de panel lateral | paneles de Procesamiento | Pendiente |
-| B9 | "Lógica SurveyMonkey" pegado arriba y a todo el alto | carga/ | Pendiente |
+| B1 | Cierre único del kit en agregar-base, atajos, paletas, nuevo-filtro, patron, excluidas, biblioteca-graficadores | paneles de Procesamiento | Bloqueado: el cierre único y el foco son del kit que trae el PR 44 (hilo de tipografía), abierto sin mergear al 09-12 06:25 UTC (`gh api pulls/44`: state open). Ese hilo aplica su lista de roles a estas hojas cuando el PR 44 entre a main |
+| B3, B4 | Una cabecera y un pie de diálogo | paneles de Procesamiento | Bloqueado por el mismo motivo que B1: la cabecera y el pie del Dialog del kit están en el PR 44 |
+| B5 | Tres anchos de panel lateral | paneles de Procesamiento | Bloqueado: los tamaños sm/md/lg del Sideover están en el PR 44; al entrar a main se asignan avisos, diferencias, caso, excluidas y emparejamiento |
+| B9 | "Lógica SurveyMonkey" pegado arriba y a todo el alto | xlsformEditor/shell/SurveyMonkeyLogicPopup.tsx | Derivado: el panel `logica-surveymonkey` es del editor de formularios (panelesEditor.ts), no de Carga. Avisado al hilo de Formularios (PR 43) el 09-12 |
 
 B6, B7, B8, B10 y B11 en Procesamiento los hizo el hilo de tipografía (PR 44).
