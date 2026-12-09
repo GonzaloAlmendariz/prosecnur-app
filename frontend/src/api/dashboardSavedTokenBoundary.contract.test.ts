@@ -139,7 +139,10 @@ describe("frontera de tokens HF guardados", () => {
   });
 
   test("ningún consumidor frontend puede volver a pedir el token guardado", () => {
-    const offenders = productionTypeScriptFiles(srcRoot)
+    const fuentes = productionTypeScriptFiles(srcRoot);
+    // Centinela: si el barrido deja de encontrar archivos, el guard pasaría en verde sin mirar nada.
+    expect(fuentes.length).toBeGreaterThan(500);
+    const offenders = fuentes
       .filter((file) => /\bgetHfToken\b/.test(fs.readFileSync(file, "utf8")))
       .map((file) => path.relative(repoRoot, file).split(path.sep).join("/"));
 
