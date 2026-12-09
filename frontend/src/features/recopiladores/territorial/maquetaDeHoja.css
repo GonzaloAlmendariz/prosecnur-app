@@ -85,6 +85,9 @@
     repeating-linear-gradient(0deg, transparent 0 28px, color-mix(in srgb, var(--pulso-border) 60%, transparent) 28px 29px),
     repeating-linear-gradient(90deg, transparent 0 28px, color-mix(in srgb, var(--pulso-border) 60%, transparent) 28px 29px);
 }
+/* El rótulo de carga o de la causa va en su propia fila, sobre los pines, sin taparlos (auditoría M20). */
+.rec-maqueta-plano-nota { flex: 0 0 100%; display: flex; justify-content: center; }
+.rec-maqueta-plano-nota > .rec-maqueta-trama-nota { position: static; transform: none; }
 /* Con la cartografía: el SVG ocupa el plano, sin la trama. */
 /* La hoja de zona llena el escenario: el plano y la tabla de rutas toman el alto que deja la cabecera. */
 .rec-maqueta--zona .rec-maqueta-cara > .rec-maqueta-zona { flex: 1 1 auto; }
