@@ -88,7 +88,7 @@ describe("representatividad efectiva", () => {
     const vista = representatividadEfectiva(bloque({
       distribution: [fila({ planned_prop: 0.25, effective_prop: 0.25 })],
     }));
-    expect(vista.vacio).toContain("conserva la composición del sorteo");
+    expect(vista.vacio).toContain("conserva la composición de la selección");
     expect(vista.vacio).toContain("1 estratos");
   });
 
@@ -104,7 +104,7 @@ describe("representatividad efectiva", () => {
 
   test("sin bloque el vacío nombra su causa y no revienta", () => {
     const vista = representatividadEfectiva(undefined);
-    expect(vista.vacio).toContain("plan del sorteo");
+    expect(vista.vacio).toContain("plan de la selección");
     expect(vista.desvios).toEqual([]);
   });
 

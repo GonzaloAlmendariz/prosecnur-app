@@ -180,7 +180,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
               );
             })}
           </ul>
-          <p className="mon-mapa-base">En un envío por cuotas no hay manzanas sorteadas, por eso el mapa muestra casos y zonas en lugar de UMP.</p>
+          <p className="mon-mapa-base">En un envío por cuotas no hay manzanas seleccionadas, por eso el mapa muestra casos y zonas en lugar de UMP.</p>
         </aside>
       </div>
     </section>

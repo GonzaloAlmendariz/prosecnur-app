@@ -20,7 +20,7 @@ describe("el aviso del libro lee la fusión", () => {
       fusion: { actualizadas: 0, nuevas: 190, intactas: 190 },
     });
     expect(r.texto).toContain("Ninguno de los 190 cursos-horario del libro estaba en el plan");
-    expect(r.texto).toContain("es de otro sorteo");
+    expect(r.texto).toContain("es de otra selección");
     expect(r.tono).toBe("atencion");
   });
 
@@ -30,7 +30,7 @@ describe("el aviso del libro lee la fusión", () => {
       fusion: { actualizadas: 188, nuevas: 2, intactas: 0 },
     });
     expect(r.texto).toContain("188 cursos-horario del plan se actualizaron y 2 no estaban en él");
-    expect(r.texto).not.toContain("otro sorteo");
+    expect(r.texto).not.toContain("otra selección");
     expect(r.tono).toBe("ok");
   });
 
@@ -41,7 +41,7 @@ describe("el aviso del libro lee la fusión", () => {
       ...base,
       fusion: { actualizadas: 0, nuevas: 190, intactas: 0 },
     });
-    expect(r.texto).not.toContain("otro sorteo");
+    expect(r.texto).not.toContain("otra selección");
     expect(r.tono).toBe("ok");
   });
 

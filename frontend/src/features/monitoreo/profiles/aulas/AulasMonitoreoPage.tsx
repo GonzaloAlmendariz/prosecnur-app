@@ -2231,14 +2231,7 @@ export default function AulasMonitoreoPage() {
           routeLabel="Cursos-horario"
           routeSectionLabel="Cursos-horario, sección"
           routeShortLabel="Cursos-horario"
-          statusAriaLabel="Última actualización del monitoreo"
-          statusItems={[{
-            label: "Última actualización",
-            // Mientras se lee el proyecto no se sabe si hubo actualización: «Sin
-            // actualización» en ese tramo afirmaba algo que nadie había leído.
-            value: state?.synced_at || (loading && !state ? "Leyendo el proyecto…" : "Sin actualización"),
-            ready: Boolean(state?.synced_at),
-          }]}
+          // Sin pie de corte: la barra del modo ya dice "Corte" (N7 y N26, 09-12).
           onCambioPestana={(key) => irAPestanaPublica(direccion.seccion, key)}
         />
         )}
