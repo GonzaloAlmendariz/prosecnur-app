@@ -2,6 +2,7 @@
 // del equipo de aulas. El backend vive en api/R/collection_aulas_material.R:
 //   GET  campaigns/aulas/entrega     recibo sellado y unidades entregadas (lectura pura)
 //   POST campaigns/aulas/plantilla   {pieza: libro | disponibilidad} → file_id
+//   GET  campaigns/aulas/plantilla/vista?pieza=…   hojas con sus primeras filas (vista previa)
 import { apiFetch, handle, headers } from "./core";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 
@@ -59,4 +60,35 @@ export async function apiMaterialAulasPlantilla(pieza: PiezaDelEquipo): Promise<
   );
   const o = esRegistro(r) ? r : {};
   return { ...camposDeEntregable(o), file_id: texto(o.file_id), filename: texto(o.filename) };
+}
+
+/** Una hoja de la plantilla tal como se ve: las primeras filas y columnas, y cuántas trae. */
+export type HojaDePlantilla = { nombre: string; filas: string[][]; totalFilas: number; totalColumnas: number };
+export type VistaDePlantilla = { archivo: string; hojas: HojaDePlantilla[] };
+
+const entero = (v: unknown): number => {
+  const x = escalar(v);
+  return typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.round(x)) : 0;
+};
+
+export function normalizarVistaDePlantilla(valor: unknown): VistaDePlantilla {
+  const o = esRegistro(valor) ? valor : {};
+  const hojas = (Array.isArray(o.hojas) ? o.hojas : []).filter(esRegistro).map((h) => {
+    const filas = (Array.isArray(h.filas) ? h.filas : []).map((f) =>
+      (Array.isArray(f) ? f : []).map((c) => {
+        const x = escalar(c);
+        return typeof x === "string" ? x : typeof x === "number" ? String(x) : "";
+      }),
+    );
+    return { nombre: texto(h.nombre), filas, totalFilas: entero(h.total_filas), totalColumnas: entero(h.total_columnas) };
+  });
+  return { archivo: texto(o.archivo), hojas };
+}
+
+/** Vista previa de una plantilla del equipo: la misma que la descarga, leída en el motor. */
+export async function apiMaterialAulasPlantillaVista(pieza: PiezaDelEquipo): Promise<VistaDePlantilla> {
+  const q = new URLSearchParams({ pieza });
+  return normalizarVistaDePlantilla(
+    await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/aulas/plantilla/vista?${q}`, { headers: headers() })),
+  );
 }
