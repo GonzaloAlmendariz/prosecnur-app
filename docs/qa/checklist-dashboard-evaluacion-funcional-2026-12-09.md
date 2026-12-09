@@ -23,7 +23,7 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 | Datos | Preguntas: en el tablero, rótulo propio, escala | Final | |
 | Datos | Agrupaciones de opciones | Final | |
 | Datos | Filtros del lector, uno o dos cruzados | Final | Cortes declarados por diseño (ADR 0151 §7) |
-| Datos | Cifras y bases: mínimo de 5 y 30, supresión | Final | Queda A1 por decidir (abajo) |
+| Datos | Cifras y bases: mínimo de 5 y 30, supresión | Final | A1 decidido y hecho (abajo) |
 | Datos | Territorio y zonas | Final | |
 | Diseño | Plantillas | Mejorada (E1 a E4) | |
 | Diseño | Biblioteca, galería de tipos, lienzo, inspector | Final | Tandas 1 a 10 |
@@ -65,5 +65,5 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 | E1-E6 | Hechos |
 | L1-L6 | Hechos |
 | D1 | Hecho en la app; el motor queda bloqueado (motivo en la tabla de decisiones) |
-| A1 | Bloqueado: decisión de Gonzalo sin tomar |
+| A1 | Hecho (decisión de Gonzalo del 09-12) |
 | Cloudflare | Bloqueado: la prueba real de un enlace público necesita la cuenta y el token de Gonzalo |
