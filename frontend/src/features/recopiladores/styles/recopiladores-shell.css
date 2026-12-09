@@ -98,14 +98,6 @@
   width: min(100%, 520px);
 }
 
-/* Los destinos de una pestaña sin vista propia (VacioDePestana): uno junto al otro, y debajo si no caben. */
-.rec-vacio-destinos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pulso-space-2);
-  justify-content: center;
-}
-
 /* Vara V3: el motor dijo que la mutación no cambió nada. Es un aviso, no un
    error —guardar dos veces lo mismo es legítimo— así que va en tono ámbar y
    sin ocupar el alto de un estado vacío. */
