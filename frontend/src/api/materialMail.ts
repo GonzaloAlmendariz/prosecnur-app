@@ -44,6 +44,7 @@
 // navegador. Lo que llega vive en memoria mientras la vista existe.
 
 import { ApiError, apiFetch, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
 import { MAIL_GUARDADO_TYPES, MAIL_SECTION_TYPES, normalizeMailSection, type MailGuardado, type MailSectionBlock } from "./materialMailSecciones";
 
@@ -1920,7 +1921,8 @@ export async function apiMailCampaignDelete(input: {
 }
 
 export async function apiMailTemplate(campaignId?: string | null): Promise<MailTemplatePayload> {
-  return normalizeMailTemplatePayload(await handleMail(await apiFetch(conCampana(`${BASE}/mail-template`, campaignId), { headers: headers() })));
+  const ruta = conCampana(`${BASE}/mail-template`, campaignId);
+  return normalizeMailTemplatePayload(await lecturaCompartida(ruta, async () => handleMail(await apiFetch(ruta, { headers: headers() }))));
 }
 
 /**
@@ -2015,7 +2017,8 @@ export async function apiMailRecipientsImport(
 }
 
 export async function apiMailRecipients(campaignId?: string | null): Promise<MailRecipients> {
-  return normalizeMailRecipients(await handleMail(await apiFetch(conCampana(`${BASE}/mail-recipients`, campaignId), { headers: headers() })));
+  const ruta = conCampana(`${BASE}/mail-recipients`, campaignId);
+  return normalizeMailRecipients(await lecturaCompartida(ruta, async () => handleMail(await apiFetch(ruta, { headers: headers() }))));
 }
 
 export async function apiMailRecipientsMapping(mapping: MailRecipientsMapping, campaignId?: string | null): Promise<MailRecipients> {
