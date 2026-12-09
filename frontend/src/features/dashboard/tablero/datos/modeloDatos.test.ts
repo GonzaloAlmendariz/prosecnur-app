@@ -172,6 +172,20 @@ describe("listas de escala y categorías de base pequeña", () => {
     expect(listasDeEscala(conPropuesta, { escalas: { confirmadas: ["acuerdo"], descartadas: [] } })[0].confirmada).toBe(true);
   });
 
+  it("una opción fuera de la escala no es su punto más alto: va aparte", () => {
+    const conSinInf: FuenteDelTablero = {
+      ...fuente,
+      variables: fuente.variables.map((v) =>
+        v.lista === "acuerdo"
+          ? { ...v, escala_detectada: true, opciones: [...v.opciones.map((o) => ({ ...o, no_sustantiva: false })), { codigo: "99", etiqueta: "SIN INF", no_sustantiva: true }] }
+          : v,
+      ),
+    };
+    const [l] = listasDeEscala(conSinInf, { escalas: { confirmadas: [], descartadas: [] } });
+    expect(l.opciones).not.toContain("SIN INF");
+    expect(l.fuera).toEqual(["SIN INF"]);
+  });
+
   it("las categorías de base pequeña son las que R marca, con los filtros de la barra primero", () => {
     const t = { ...tableroVacio(), rotulos: {} };
     const r = filtrosConBasePequena(fuente, { rotulos: {}, cortes: { ...t.cortes, variables: ["sexo"] } });
