@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { haceCuanto } from "./tiempoRelativo";
+import { fechaDelDia, haceCuanto } from "./tiempoRelativo";
 
 const ahora = new Date(2026, 11, 9, 10, 0).getTime(); // mié 9 dic 2026, 10:00 local
 const antes = (ms: number) => new Date(ahora - ms).toISOString();
@@ -19,5 +19,13 @@ describe("haceCuanto", () => {
   it("deja vacío lo que no se puede leer", () => {
     expect(haceCuanto(null, ahora)).toBe("");
     expect(haceCuanto("no es fecha", ahora)).toBe("");
+  });
+});
+
+describe("fechaDelDia", () => {
+  it("escribe el día y el mes, y el año solo si no es el actual", () => {
+    expect(fechaDelDia(new Date(2026, 11, 6, 15, 0).toISOString(), ahora)).toBe("6 dic");
+    expect(fechaDelDia(new Date(2025, 8, 30, 15, 0).toISOString(), ahora)).toBe("30 set 2025");
+    expect(fechaDelDia("no es fecha", ahora)).toBe("");
   });
 });
