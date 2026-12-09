@@ -55,7 +55,7 @@ const SNAPSHOT_LITERALES: Record<string, number> = {
   "features/graficos/estilo/estilo.css": 2,
   "features/graficos/graficadorPicker.css": 5,
   "features/graficos/v2/styles/editor-v2.css": 2,
-  "features/home/home-v2.css": 2,
+  "features/home/home-v2.css": 1,
   "features/xlsformEditor/impreso/impreso.css": 16,
   "features/xlsformEditor/kit/riel.css": 1,
   "features/xlsformEditor/pestanas/armador/armador.css": 2,
