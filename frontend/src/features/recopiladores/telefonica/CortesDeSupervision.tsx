@@ -86,6 +86,8 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
   };
 
   const sinBackend = datos?.causa ?? null;
+  // Sin cortes todavía, el vacío lleva su botón y la explicación: no se repite arriba (M42).
+  const vacioConAccion = Boolean(datos) && !sinBackend && !cortes.length && !abierto;
 
   return (
     <>
@@ -94,16 +96,18 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
         data-entra="sube"
         data-qa-geometry-member
         aria-label="Cortes de supervisión"
-        actions={abierto ? null : (
+        actions={abierto || vacioConAccion ? null : (
           <PulsoButton variant="secondary" size="sm" disabled={!datos || Boolean(sinBackend) || guardando} onClick={abrir}>
             <Plus size={14} aria-hidden /> Nuevo corte
           </PulsoButton>
         )}
       >
-        <p className="rec-terr-nota">
-          Cada corte cubre las encuestas de unos días; aquí se definen sus fechas. Al cerrarse, Monitoreo elige los casos y aquí se
-          genera la base del supervisor.
-        </p>
+        {vacioConAccion ? null : (
+          <p className="rec-terr-nota">
+            Cada corte cubre las encuestas de unos días; aquí se definen sus fechas. Al cerrarse, Monitoreo elige los casos y aquí se
+            genera la base del supervisor.
+          </p>
+        )}
 
         {abierto ? (
           <form className="rec-sup-nuevo" onSubmit={(e) => { void crear(e); }} aria-labelledby={`${ids}-nuevo`} noValidate>
@@ -162,7 +166,12 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
               tamano="compacto"
               icono={<CalendarDays size={20} />}
               titulo="Sin cortes de supervisión"
-              descripcion={'Un corte se crea con "Nuevo corte" y las fechas de las encuestas que cubre.'}
+              descripcion="Cada corte cubre las encuestas de unos días. Al cerrarse, Monitoreo elige los casos y aquí se genera la base del supervisor."
+              accion={abierto ? undefined : (
+                <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={abrir}>
+                  <Plus size={14} aria-hidden /> Nuevo corte
+                </PulsoButton>
+              )}
             />
           </div>
         )}
