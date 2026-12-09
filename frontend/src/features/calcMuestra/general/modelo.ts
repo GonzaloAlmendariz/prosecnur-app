@@ -20,7 +20,7 @@ import {
   type CalcMuestraGeneralMetodo,
   type CalcMuestraGeneralUnidad,
 } from "../../../api/calcMuestraGeneral";
-import { fmtDec, fmtInt, fmtPct } from "../sharedCore";
+import { fmtDec, fmtInt, fmtPct, fmtPp } from "../sharedCore";
 import { tecnicaLabel } from "./catalogos";
 import { proponerColumnas } from "./propuestaColumnas";
 
@@ -565,7 +565,7 @@ export function campoMetaDelActor(comp: Pick<CalcMuestraComponente, "tecnica" | 
     };
   }
   if (TECNICAS_DE_RESPUESTA.has(comp.tecnica)) {
-    const margen = Number.isFinite(p.e) && p.e > 0 ? fmtPct(p.e) : "";
+    const margen = Number.isFinite(p.e) && p.e > 0 ? fmtPp(p.e) : "";
     const extra = Number.isFinite(p.oversample_pct) && p.oversample_pct > 0 ? fmtPct(p.oversample_pct) : "";
     const cifras = margen && extra ? `±${margen}, +${extra}` : margen ? `margen ±${margen}` : extra ? `+${extra}` : "";
     return {

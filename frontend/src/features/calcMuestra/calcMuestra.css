@@ -108,7 +108,7 @@
  * Era el layout de cuando el selector de estudio tenía dos elementos; ahora las
  * zonas las da el componente y el default las iguala. Solo queda el ancho. */
 .cmv2-commandbar.is-picker {
-  max-width: 1120px;
+  max-width: none;
 }
 
 .cmv2-section-rail {
@@ -4178,7 +4178,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
+  width: 100%;
   max-width: 720px;
+  margin: var(--pulso-space-6) auto 0;
   padding: var(--pulso-space-5);
 }
 

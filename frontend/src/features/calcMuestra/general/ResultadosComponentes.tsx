@@ -9,7 +9,7 @@ import { SwapValor } from "../universidad/calculo/calculoUi";
 import { AvisoModulo } from "../universidad/shared/AvisoModulo";
 import { ajusteDeResultado, veredictoResultados, type VeredictoResultados } from "./bandaDisenoModelo";
 import { productoLabel, tecnicaCalculadaLabel, tecnicaProducto } from "./catalogos";
-import { avisosDelResultado, precisionEnPalabras } from "./modeloParametros";
+import { avisosDelResultado, precisionEnPalabras, tipoIndicadorDe } from "./modeloParametros";
 import { filasDesdeActores, filasDesdeResultado } from "./repartoEstratos";
 import { RepartoEstratosGrafico } from "./RepartoEstratosGrafico";
 import { hayResultado, vacioDeResultados, type ModoMesa } from "./secciones";
@@ -126,6 +126,7 @@ export function ResultadosComponentes({
                     naturaleza: comp.naturaleza,
                     precisionAlcanzada: r?.precision_alcanzada,
                     coberturaObjetivo: r?.cobertura_objetivo,
+                    relativa: tipoIndicadorDe(comp.parametros) === "media",
                   });
                   const ajuste = ajusteDeResultado(comp, modo);
                   return (

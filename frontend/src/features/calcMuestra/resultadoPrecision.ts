@@ -1,10 +1,12 @@
 import type { CalcMuestraNaturaleza } from "../../api/client";
-import { fmtPct } from "./sharedCore";
+import { fmtPct, fmtPp } from "./sharedCore";
 
 type ResultadoPrecisionInput = {
   naturaleza: CalcMuestraNaturaleza;
   precisionAlcanzada: unknown;
   coberturaObjetivo: unknown;
+  /** Margen relativo a una media: se lee en %, no en puntos porcentuales. */
+  relativa?: boolean;
 };
 
 export type ResultadoPrecisionPresentation = {
@@ -22,6 +24,7 @@ export function presentResultadoPrecision({
   naturaleza,
   precisionAlcanzada,
   coberturaObjetivo,
+  relativa = false,
 }: ResultadoPrecisionInput): ResultadoPrecisionPresentation {
   if (naturaleza === "no_prob") {
     return {
@@ -36,7 +39,7 @@ export function presentResultadoPrecision({
     : precision ?? finiteNumber(coberturaObjetivo);
 
   return {
-    value: value == null ? "—" : fmtPct(value),
+    value: value == null ? "—" : precision != null && !relativa ? fmtPp(value) : fmtPct(value),
     note: null,
   };
 }

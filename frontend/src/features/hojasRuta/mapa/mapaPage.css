@@ -143,7 +143,9 @@
 .hr-mapa-zona b { flex: none; font-size: var(--pulso-type-caption-size); font-weight: 500; color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-mapa-zona:hover:not(:disabled) { background: var(--pulso-surface-2); }
 .hr-mapa-zona[data-estado="parte"] { border-color: var(--pulso-module-routes-border); }
-.hr-mapa-zona[data-estado="todo"], .hr-mapa-zona[aria-pressed="true"] { border-color: transparent; background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); }
+/* La elegida conserva su borde de 1 px (en el tono del módulo): con borde transparente se leía más chica que las demás
+   (Gonzalo, 2026-12-09). Alcanza a las fichas de margen, de k, de zona y a la guía de ICC. */
+.hr-mapa-zona[data-estado="todo"], .hr-mapa-zona[aria-pressed="true"] { border-color: var(--pulso-module-routes-border); background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); }
 .hr-mapa-zona[data-estado="todo"] b, .hr-mapa-zona[aria-pressed="true"] b { color: var(--pulso-module-routes); }
 .hr-mapa-zona:focus-visible { outline: 2px solid var(--pulso-module-routes-border); outline-offset: 1px; }
 .hr-mapa-zona:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -435,7 +437,9 @@
 
 /* No respuesta e ICC (U12d, ADR 0116) */
 .hr-muestra-mas { color: var(--pulso-warn-fg); }
-.hr-muestra-visitas { font-size: var(--pulso-type-kpi-size); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Visitas por ruta es una cifra calculada en la fila de campos: caja de solo lectura del alto del campo vecino
+   ("Viviendas ocupadas"), para que la fila quede alineada (Gonzalo, 2026-12-09). */
+.hr-muestra-visitas { box-sizing: border-box; display: flex; align-items: center; height: 32px; padding: 0 9px; border-radius: 8px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); font-size: var(--pulso-type-subtitle-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
 .hr-icc { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--pulso-surface-2); }
 .hr-icc-cab { display: flex; align-items: center; justify-content: space-between; }
 .hr-icc-cab small { font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
@@ -585,8 +589,9 @@ div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-sta
 .hr-muestra-escenarios li strong { font-size: var(--pulso-type-body-size); }
 .hr-muestra-escenarios li small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-muestra-escenarios li small.hr-muestra-escenario-actual { font-weight: 700; color: var(--pulso-module-routes); }
-.hr-muestra-deff .hr-mapa-zona { display: inline-flex; align-items: baseline; gap: 5px; }
-.hr-muestra-deff .hr-mapa-zona b { font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
+/* DEFF en el segmentado de "Lógica del N": rótulo y valor en la misma línea, el valor en cifra tabular más tenue. */
+.hr-muestra-deff.pulso-gliding-tab-list > button > span { white-space: nowrap; }
+.hr-muestra-deff.pulso-gliding-tab-list > button b { margin-left: 3px; font-size: var(--pulso-type-caption-size); font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.8; }
 .hr-muestra-atajos { margin-top: -4px; }
 .hr-muestra-alts span { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-me-cifras span { display: block; font-size: var(--pulso-type-micro-size); color: var(--pulso-text-soft); line-height: 1.25; }
@@ -655,8 +660,9 @@ div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-sta
 .hr-entrega-estado > .pulso-estado-chip { align-self: flex-start; margin-bottom: 2px; } /* P6: el estado del envío es EstadoChip */
 .hr-entrega[data-estado="desactualizado"] .hr-entrega-estado { background: var(--pulso-warn-soft, var(--pulso-surface-2)); }
 .hr-entrega[data-estado="desactualizado"] .hr-entrega-estado strong { color: var(--pulso-warn-fg); }
-.hr-entrega-enlace { align-self: center; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-module-routes); text-decoration: none; }
-.hr-entrega-enlace:hover { text-decoration: underline; }
+/* El enlace a Material es un botón secundario del kit, en la otra celda de la grilla: como texto suelto
+   partía en dos líneas ("Abrir en Material de / campo") junto al botón Reenviar. */
+.hr-entrega-enlace { min-width: 0; white-space: nowrap; }
 
 /* ADR 0131 §2: supuestos de la base 2025 por distrito; el nombre arriba y las cifras debajo, sin recortar. */
 .hr-muestra-base25 { margin: 0; }
@@ -688,3 +694,4 @@ div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-sta
 /* Un aviso de la ficha de Selección con su salida ("Ir al marco elegible") debajo: el párrafo sin márgenes propios. */
 div.hr-mapa-aviso > p, div.hr-mapa-nota > p { margin: 0; }
 div.hr-mapa-aviso > .hr-sel-accion { margin-top: 6px; }
+.hr-sin-corte { white-space: nowrap; }

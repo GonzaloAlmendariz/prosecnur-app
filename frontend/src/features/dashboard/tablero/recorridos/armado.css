@@ -1241,6 +1241,24 @@
     display: none;
   }
 
+  /* En el guion angosto el titular ocupa también la columna del número y llega a dos renglones: con uno solo, a 1024
+     quedaba "Percepción ..." en 83 px. Los dos renglones se reservan siempre, así todas las tarjetas miden lo mismo (C2). */
+  .tablero-arm-guion-item {
+    grid-template-areas:
+      "num mini"
+      "texto texto";
+  }
+
+  .tablero-arm-guion-texto b {
+    display: -webkit-box;
+    min-height: calc(2 * 1.35em);
+    white-space: normal;
+    overflow-wrap: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
   /* Con el panel angosto, el nombre más largo de una composición ("Comparación") cabe entero en su ficha. */
   .tablero-arm-opcion.is-esquema {
     padding-inline: 6px;

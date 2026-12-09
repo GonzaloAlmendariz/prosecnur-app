@@ -138,9 +138,9 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'margen de error (e)',
     llano:
-      'El "más o menos" de tu resultado. Con e = ±2.5 %, si obtienes 30 %, el valor real de la población está muy probablemente entre 27.5 % y 32.5 %. Mientras más chico lo quieras, más encuestas necesitas.',
+      'El "más o menos" de tu resultado, en puntos porcentuales (pp). Con e = ±2.5 pp, si obtienes 30 %, el valor real de la población está muy probablemente entre 27.5 % y 32.5 %. Mientras más chico lo quieras, más encuestas necesitas.',
     tecnico:
-      'Semiamplitud del intervalo de confianza para una proporción. Los estudios de referencia usaron entre ±2.5 % y ±5 % según la representatividad buscada; con n = 2,500 sobre N = 22,037 el margen efectivo retrocalculado fue ±2.39 %.',
+      'Semiamplitud del intervalo de confianza para una proporción. Los estudios de referencia usaron entre ±2.5 pp y ±5 pp según la representatividad buscada; con n = 2,500 sobre N = 22,037 el margen efectivo retrocalculado fue ±2.39 pp.',
     fuenteId: 'metodologia-2025',
   },
   {

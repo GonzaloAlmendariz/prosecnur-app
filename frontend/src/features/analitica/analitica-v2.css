@@ -162,30 +162,6 @@ label.analitica-control-card:active {
   display: none;
 }
 
-.analitica-segmented button:hover:not(:disabled):not(.is-on),
-.analitica-segmented button:focus-visible:not(.is-on) {
-  border-color: color-mix(in srgb, var(--pulso-module-processing-border) 58%, #fff 42%);
-  background: rgba(255, 255, 255, 0.84);
-  color: var(--pulso-module-processing);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.76),
-    0 4px 10px color-mix(in srgb, var(--pulso-module-processing) 9%, transparent);
-}
-
-.analitica-segmented button:active:not(:disabled) {
-  transform: scale(var(--mov-press, 0.97));
-}
-
-.analitica-segmented button.is-on {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--pulso-module-processing) 92%, #fff 8%), var(--pulso-module-processing));
-  border-color: color-mix(in srgb, var(--pulso-module-processing) 82%, #fff 18%);
-  color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 6px 14px color-mix(in srgb, var(--pulso-module-processing) 20%, transparent);
-}
-
 .analitica-picker-actions,
 .analitica-picker-edit-row {
   display: flex;
@@ -706,36 +682,61 @@ label.analitica-control-card:active {
   border-radius: 999px;
 }
 
-/* ── 2. Segmented → pills gv2 (activo = azul primario) ─────────────────── */
+/* ── 2. Segmentado con la piel del kit (`pulso-segmentado`) ─────────────
+   Barrida de Procesamiento (9 dic 2026): había dos pieles más (píldoras con la elegida rellena de primario, y el
+   pase del cursor con una ficha blanca sin filete). Ahora pista hundida con su filete, la elegida en ficha blanca con
+   filete y sombra baja y el texto en el acento; el pase del cursor sólo oscurece el texto, sin caja propia. */
 
-.pulso-analitica-frame .analitica-segmented {
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--pulso-primary-border);
-  border-radius: 999px;
-  background: var(--pulso-surface-2);
-  box-shadow: var(--pulso-shadow-low);
+div.analitica-segmented,
+.pulso-analitica-frame div.analitica-segmented {
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-3);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-.pulso-analitica-frame .analitica-segmented button {
-  min-height: 30px;
-  border-radius: 999px;
-  font-weight: var(--pulso-weight-semibold);
+div.analitica-segmented > .pulso-gliding-tab-indicator {
+  display: none;
 }
 
-.pulso-analitica-frame .analitica-segmented button:hover:not(:disabled):not(.is-on),
-.pulso-analitica-frame .analitica-segmented button:focus-visible:not(.is-on) {
+div.analitica-segmented > button,
+.pulso-analitica-frame div.analitica-segmented > button {
+  min-height: calc(var(--pulso-control-height-sm) - 4px);
+  min-width: 0;
+  padding: 0 var(--pulso-space-3);
+  border: 0;
+  border-radius: calc(var(--pulso-control-radius) - 2px);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.2;
+}
+
+div.analitica-segmented > button:hover:not(:disabled):not(.is-on),
+.pulso-analitica-frame div.analitica-segmented > button:hover:not(:disabled):not(.is-on) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text);
+}
+
+div.analitica-segmented > button:active:not(:disabled) {
+  transform: none;
+}
+
+div.analitica-segmented > button.is-on,
+.pulso-analitica-frame div.analitica-segmented > button.is-on {
   border-color: transparent;
   background: var(--pulso-surface);
-  color: var(--pulso-primary);
-  box-shadow: none;
-}
-
-.pulso-analitica-frame .analitica-segmented button.is-on {
-  border-color: var(--pulso-primary);
-  background: var(--pulso-primary);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
+  color: var(--module-accent, var(--pulso-module-processing));
+  font-weight: var(--pulso-weight-semibold);
+  box-shadow: var(--pulso-shadow-low), inset 0 0 0 1px var(--pulso-border);
 }
 
 /* ── 3. Popovers y menús con entrada origin-aware (nunca scale(0)) ─────── */

@@ -102,7 +102,7 @@
 .hr-ajustes-formula dd small { font-weight: 500; color: var(--pulso-text-soft); }
 .hr-margen-curva-caja { display: flex; flex-direction: column; gap: 4px; max-width: 360px; }
 .hr-margen-curva[data-interactiva] { cursor: crosshair; }
-.hr-margen-curva-deslizador { width: 100%; accent-color: var(--pulso-module-routes); }
+.hr-margen-curva-deslizador { width: 100%; margin-right: 0; accent-color: var(--pulso-module-routes); }
 /* Los rangos de edad dentro de la ventana: su cabecera de columna pierde el padding de columna. */
 .hr-ajustes-rangos .hr-mapa-cab { padding: 0; }
 .hr-ajustes-rangos .hr-mapa-ins-cuerpo { padding: 0; overflow: visible; }

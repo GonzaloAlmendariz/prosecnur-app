@@ -51,9 +51,13 @@ export function PropuestaTraspaso({
         />
       </div>
       <div className="cmv2-inline-actions cmg-propuesta-acciones">
-        <button type="button" className="cmv2-ghost" onClick={onCerrar}>
-          <CheckCircle2 size={14} aria-hidden="true" /> {cerrada ? "Propuesta cerrada" : "Marcar propuesta cerrada"}
-        </button>
+        {/* Cerrada, el chip de la cabecera ya lo dice: el botón "Propuesta cerrada" repetía el estado y
+            pulsarlo no hacía nada (onCerrar vuelve a fijar el mismo modo). */}
+        {cerrada ? null : (
+          <button type="button" className="cmv2-ghost" onClick={onCerrar}>
+            <CheckCircle2 size={14} aria-hidden="true" /> Marcar propuesta cerrada
+          </button>
+        )}
         <button
           type="button"
           className="cmv2-ghost"

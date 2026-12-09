@@ -71,18 +71,22 @@
        platform = .cmail_platform_of(pick$campaign))
 }
 
-# Recordatorio en Mailchimp (revisión metodológica E1jkl): la app no sabe quién
-# respondió, así que audiencia.csv trae la población entera; el filtro se hace a
-# mano en Mailchimp (un segmento). «parcial» no tiene sentido ahí: Mailchimp no
+# Recordatorio en Mailchimp (revisión metodológica E1jkl): audiencia.csv trae
+# la población entera. El borrador que crea Envío por Mailchimp
+# (collection_mail_mailchimp_borrador.R) ya excluye la etiqueta "Respondió", que
+# pone Seguimiento › Respuestas; si el recordatorio se arma a mano, el segmento
+# hay que hacerlo en Mailchimp. "parcial" no tiene sentido ahí: Mailchimp no
 # sabe quién dejó la encuesta a medias.
 .cmail_reminder_audience_check <- function(send, n_valid = NULL) {
   if (identical(send$audience, "parcial")) {
     return(.cmail_check("reminder_audience", "error", 0L,
-      "En Mailchimp no se puede saber quién dejó la encuesta a medias: elige \"sin_respuesta\" o \"ambos\" y arma el segmento en Mailchimp."))
+      "En Mailchimp no se puede saber quién dejó la encuesta a medias: elige \"Sin respuesta\" o \"Sin respuesta y parcial\" como destinatarios del recordatorio."))
   }
-  who <- if (is.null(n_valid)) "la audiencia de Mailchimp" else sprintf("audiencia.csv trae a los %d destinatarios", as.integer(n_valid))
+  who <- if (is.null(n_valid)) "" else sprintf(" y audiencia.csv trae a los %d destinatarios", as.integer(n_valid))
   .cmail_check("reminder_audience", "warning", if (is.null(n_valid)) NULL else as.integer(n_valid),
-               sprintf("Es un recordatorio y %s: la app no cruza con las respuestas. Excluye en Mailchimp, con un segmento, a quienes ya respondieron; si el enlace no es de un solo uso, deduplica luego en la base.", who))
+               sprintf(paste0("Es un recordatorio%s. El borrador de Entrega › Envío por Mailchimp deja fuera a quien tiene la etiqueta \"%s\": ",
+                             "actualiza Seguimiento › Respuestas justo antes de pulsar Send. Si armas el envío a mano en Mailchimp, excluye esa etiqueta con un segmento."),
+                       who, .MC_TAG_DEFAULT))
 }
 
 # Cómo se aplicó la audiencia del envío (manifest `send.audience_applied`).

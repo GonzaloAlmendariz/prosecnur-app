@@ -61,6 +61,15 @@ export function fmtPct(value: number | null | undefined) {
   return `${pct.toFixed(1)} %`;
 }
 
+/**
+ * Margen de error de una proporción en puntos porcentuales: 0.025 a "2.5 pp". Es la misma unidad que Hojas de ruta;
+ * un margen relativo a una media sigue en % porque es una fracción de la media, no una diferencia de porcentajes.
+ */
+export function fmtPp(value: number | null | undefined, digits = 1) {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${(value * 100).toFixed(digits)} pp`;
+}
+
 /** Decimales con convención es-PE (miles con coma, decimales con punto): 4,659.5 · 12.48. */
 export function fmtDec(value: number | null | undefined, digits = 1) {
   if (value == null || !Number.isFinite(value)) return "—";

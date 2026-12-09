@@ -300,7 +300,7 @@ export function ManzanasEstructura({ muestra, historial, territorios, nFinal, co
         {filas.length ? null : (
           <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay manzanas seleccionadas" descripcion="Selecciónalas desde el panel de la derecha." />
         )}
-        <GrupoMuestra titulo="Historial de ruteos" resumen={resumenHistorial(historial.length, historial.some(vigente))} abierto={!muestra}>
+        <GrupoMuestra titulo="Historial de ruteos" resumen={resumenHistorial(historial.length, historial.some(vigente), Boolean(muestra))} abierto={!muestra}>
         <section className="hr-muestra-grupo" aria-label="Historial de ruteos">
           {historial.length ? (
             <ul className="hr-sorteo-historial">

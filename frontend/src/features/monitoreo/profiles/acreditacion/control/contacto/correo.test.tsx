@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { MonitoreoMailchimpEnvio, MonitoreoMailchimpEstado, MonitoreoMailchimpPublico } from "../../../../../../api/monitoreoMailchimp";
 import { campanas, csvDeInvalidos, secuenciaDeEnvios, tasasPorPublico, aperturaAutomatica, papelesQueInforman } from "./correoModelo";
 import { CorreoVista } from "./Correo";
+import { rendimientoPorEnvio } from "./rendimientoPorEnvioModelo";
+import { tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
 
 const cifras = (entregados: number, abrieron: number, clics: number, respuestas: number) => ({
   enviados: entregados, entregados, rebotes_duros: 0, rebotes_blandos: 0, aperturas: abrieron, aperturas_sin_proxy: abrieron,
@@ -73,5 +75,78 @@ describe("Control › Correo", () => {
     const lista = campanas(publicos, envios);
     expect(papelesQueInforman(lista[0])).toEqual([]);
     expect(papelesQueInforman(lista[1])).toHaveLength(1);
+  });
+});
+
+describe("Control › Correo con el plan de Material de campo", () => {
+  const delPlan = (id: string, at: string, orden: number, rotulo: string, grupo: string, c: ReturnType<typeof cifras>): MonitoreoMailchimpEnvio => ({
+    ...envio(id, `Campaña ${id}`, at, orden, "Piloto", c), campana: "cm1", send_id: orden === 1 ? "invitacion" : "recordatorio-1", rotulo, grupo,
+  });
+  const conGrupos = [
+    delPlan("inv", "2026-10-21T18:00:00Z", 1, "Invitación", "", cifras(7, 7, 2, 2)),
+    delPlan("ga", "2026-10-23T13:00:00Z", 2, "Último aviso", "A", cifras(3, 2, 1, 1)),
+    delPlan("gb", "2026-10-23T20:00:00Z", 2, "Último aviso", "B", cifras(2, 1, 0, 0)),
+  ];
+
+  it("los dos grupos de la prueba de horarios ocupan una sola columna y suman sus cifras", () => {
+    const secuencia = secuenciaDeEnvios(publicos, conGrupos);
+    const fila = secuencia.filas.find((f) => f.publico.actor === "Piloto");
+    expect(fila?.celdas.map((celda) => celda?.entregados ?? null)).toEqual([7, 5, null]);
+    expect(fila?.celdas[1]?.campaignIds).toEqual(["ga", "gb"]);
+  });
+
+  it("un público minoritario cuenta los grupos como un envío y no deja huecos", () => {
+    const mixto = (e: MonitoreoMailchimpEnvio): MonitoreoMailchimpEnvio => ({ ...e, actor: "Pregrado", por_actor: [{ ...cifras(1, 1, 0, 0), actor: "Pregrado" }, { ...cifras(1, 0, 0, 0), actor: "Piloto" }] });
+    const r2 = { ...delPlan("r2", "2026-10-26T13:00:00Z", 3, "Recordatorio 2", "", cifras(2, 1, 0, 0)), send_id: "recordatorio-2" };
+    const lista = [...conGrupos, r2].map(mixto);
+    const fila = secuenciaDeEnvios(publicos, lista).filas.find((f) => f.publico.actor === "Piloto");
+    expect(fila?.celdas.map((celda) => celda?.posicion ?? null)).toEqual([1, 2, 3, null]);
+  });
+
+  it("cada campaña lleva el rótulo del plan con su grupo", () => {
+    const lista = campanas(publicos, conGrupos);
+    expect(lista.map((c) => c.papeles[0]?.rotulo)).toEqual(["Invitación", "Último aviso, grupo A", "Último aviso, grupo B"]);
+    expect(lista[2].papeles[0]).toMatchObject({ posicion: 2, recordatorioDe: "Campaña inv" });
+  });
+
+  it("la vista titula cada envío con el del plan, no con el orden de salida", () => {
+    const html = renderToStaticMarkup(
+      <CorreoVista estado={{ ...estado, envios: conGrupos }} audiencias={[]} foco="Piloto" lectura={null} onElegirPublico={() => {}} onLeer={() => {}} onCambiarAudiencia={() => {}} />,
+    );
+    expect(html).toContain("<strong>Último aviso</strong>");
+    expect(html).toContain("Piloto: último aviso, grupo A de");
+    expect(html).toContain("Los recordatorios sumaron 1 respuesta ");
+    expect(html).not.toContain("Recordatorio 2");
+  });
+
+  it("el rendimiento por envío suma los grupos en una fila y reparte la base alcanzable", () => {
+    const piloto = publico("Piloto", 10, { efectivas: 4, envios: 2 });
+    const r = rendimientoPorEnvio(tramosDelPublico(conGrupos, piloto.actor), piloto);
+    expect(r.filas.map((f) => [f.rotulo, f.recibieron, f.abrieron, f.clic, f.respondieron, f.grupos.join("")])).toEqual([
+      ["Invitación", 7, 7, 2, 2, ""],
+      ["Último aviso", 5, 3, 1, 1, "AB"],
+    ]);
+    expect(r.base).toBe(10);
+    expect(r.aportes.map((t) => [t.tipo, t.valor, t.tono])).toEqual([["envio", 2, 0], ["envio", 1, 1], ["sin_envio", 1, 0], ["sin_respuesta", 6, 0]]);
+    expect(r.aportes.reduce((s, t) => s + t.proporcion, 0)).toBeCloseTo(1);
+    expect(r.deRecordatorios).toEqual({ respuestas: 1, parte: 1 / 3 });
+  });
+
+  it("una cifra que falta en un grupo deja la suma sin dato, y sin base no hay barra de aportes", () => {
+    const sinClic = conGrupos.map((e) => (e.grupo === "B" ? { ...e, clics: null } : e));
+    const r = rendimientoPorEnvio(tramosDelPublico(sinClic, "Piloto"), publico("Piloto", 0));
+    expect(r.filas[1].clic).toBeNull();
+    expect(r.base).toBeNull();
+    expect(r.aportes).toEqual([]);
+  });
+
+  it("la vista dibuja un sobre y una fila por envío del plan", () => {
+    const html = renderToStaticMarkup(
+      <CorreoVista estado={{ ...estado, envios: conGrupos }} audiencias={[]} foco="Piloto" lectura={null} onElegirPublico={() => {}} onLeer={() => {}} onCambiarAudiencia={() => {}} />,
+    );
+    expect(html.match(/class="acr-re-fila"/g)).toHaveLength(2);
+    expect(html.match(/acr-re-sobre is-envio-/g)).toHaveLength(2);
+    expect(html).toContain("grupos A y B");
+    expect(html).toContain("Aporte de cada envío a la base alcanzable de 7");
   });
 });

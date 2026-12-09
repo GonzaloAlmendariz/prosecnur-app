@@ -221,7 +221,7 @@ export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
           {lectura.fase === "lista" && !lectura.estado.disponible ? (
             <EstadoVacio icono={<List size={18} />} titulo="Sin base del cliente" descripcion={lectura.estado.causa} />
           ) : null}
-          {base ? <CasosLeidos base={base} declarados={{ muestra: config.muestra, respaldo: config.backup }} /> : null}
+          {base ? <CasosLeidos base={base} declarados={{ muestra: config.muestra, respaldo: config.backup, telefonos: config.telefonos }} /> : null}
         </Panel>
       </div>
 
@@ -273,7 +273,7 @@ function Columnas({ nombres }: { nombres: readonly string[] }) {
  * Lo que se leyó del Excel. Muestra y respaldo ya están en la fila de cifras de la pestaña (lo declarado);
  * aquí solo aparecen cuando el Excel trae otra cantidad, con lo declarado al lado.
  */
-function CasosLeidos({ base, declarados }: { base: Base; declarados: { muestra: number; respaldo: number } }) {
+function CasosLeidos({ base, declarados }: { base: Base; declarados: { muestra: number; respaldo: number; telefonos: number } }) {
   const otraMuestra = declarados.muestra > 0 && base.muestra !== declarados.muestra;
   const otroRespaldo = declarados.muestra > 0 && base.respaldo !== declarados.respaldo;
   return (
@@ -281,7 +281,10 @@ function CasosLeidos({ base, declarados }: { base: Base; declarados: { muestra: 
       {otraMuestra ? <><dt>Casos de muestra</dt><dd className="is-cifra">{`${fmt(base.muestra)} (se declararon ${fmt(declarados.muestra)})`}</dd></> : null}
       {otroRespaldo ? <><dt>Respaldo</dt><dd className="is-cifra">{`${fmt(base.respaldo)} (se declararon ${fmt(declarados.respaldo)})`}</dd></> : null}
       <dt>Llave del caso</dt><dd>{base.llave || "Sin llave"}</dd>
-      <dt>Teléfonos por caso</dt><dd>{textoDeTelefonos(base.telefonos)}</dd>
+      {/* Lo declarado arriba y lo leído aquí no se contradicen en silencio: si cambió después de subir el Excel, se dice. */}
+      <dt>Teléfonos por caso</dt><dd>{base.telefonos !== declarados.telefonos && declarados.telefonos > 0
+        ? `${textoDeTelefonos(base.telefonos)} (se declararon ${fmt(declarados.telefonos)})`
+        : textoDeTelefonos(base.telefonos)}</dd>
       <dt>Estratos</dt><dd><Columnas nombres={base.estratos} /></dd>
       <dt>Otras columnas</dt><dd><Columnas nombres={base.otras_columnas} /></dd>
     </dl>
