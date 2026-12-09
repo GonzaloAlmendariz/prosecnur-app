@@ -22,11 +22,15 @@ import { apiMaterialTelefonicaReparto, type RepartoTelefonico } from "../../../a
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
-import { MoreHorizontal, Plus, Users } from "../../../vendor/lucide-react";
+import { MoreHorizontal, Plus, Printer, Users } from "../../../vendor/lucide-react";
+import { useNombreOficial } from "../../home/useNombreOficial";
+import { ImpresionDelGuion } from "../impreso/ImpresionDelGuion";
+import { useFichasDeOperador } from "../impreso/useFichasDeOperador";
 import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLista } from "./modeloOrigen";
 import "../campanas/campanas.css";
 import "../campanas/movimiento.css";
 import "./origen.css";
+import { parteDelTotal, rotuloDeCarga } from "./cargaDelOperador";
 
 type Props = {
   config: ConfigTelefonica;
@@ -51,6 +55,10 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
     return () => { vivo = false; };
   }, [config.campaign_id, firma]);
   const delOperador = new Map((reparto?.disponible ? reparto.por_operador : []).map((p) => [p.operador, p]));
+  const totalDeCasos = [...delOperador.values()].reduce((n, p) => n + p.total, 0);
+  const fichas = useFichasDeOperador(config.campaign_id);
+  const estudio = useNombreOficial()?.trim() ?? "";
+  const cuotas = reparto?.cuotas.map((q) => q.valor) ?? [];
 
   const aplicar = async (r: ResultadoDeLista): Promise<boolean> => {
     if ("error" in r) { setAviso(r.error); return false; }
@@ -68,7 +76,13 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
       className="rec-tel-tarjeta rec-tel-operadores-panel"
       data-entra="sube"
       data-qa-geometry-member
-      title={<><Users size={16} aria-hidden /> Operadores <small className="rec-tel-op-total">{lista.length ? fmt(lista.length) : null}</small></>}
+      aria-label="Operadores"
+      actions={totalDeCasos > 0 ? (
+        <PulsoButton variant="secondary" size="sm" disabled={fichas.ocupado} onClick={() => { void fichas.imprimir(); }}
+          ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los Status">
+          <Printer size={14} aria-hidden /> Imprimir fichas
+        </PulsoButton>
+      ) : undefined}
     >
       <p className="rec-terr-nota">
         {config.responsables_del_padron
@@ -91,7 +105,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
               ) : (
                 <>
                   <strong className="rec-tel-op-nombre">{nombre}</strong>
-                  <RepartoDeLaTarjeta reparto={delOperador.get(nombre) ?? null} />
+                  <RepartoDeLaTarjeta reparto={delOperador.get(nombre) ?? null} totalDeCasos={totalDeCasos} />
                   <MenuDeOperador
                     nombre={nombre}
                     deshabilitado={guardando}
@@ -113,19 +127,44 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
         </PulsoButton>
       </form>
       {aviso ? <p className="rec-terr-error" role="alert">{aviso}</p> : null}
+      {fichas.error ? <p className="rec-terr-error" role="alert">{fichas.error}</p> : null}
+      {fichas.guion ? (
+        <ImpresionDelGuion
+          campana={fichas.guion.campana}
+          estudio={estudio}
+          borrador={fichas.guion}
+          config={config}
+          operadores={[...delOperador.values()].filter((p) => p.total > 0).map((p) => ({
+            nombre: p.operador,
+            casos: p.total,
+            cuotas: cuotas.map((q) => ({ valor: q, casos: p.casos[q] ?? 0 })),
+          }))}
+          alTerminar={fichas.terminar}
+        />
+      ) : null}
     </Panel>
   );
 }
 
 /** Los casos del operador en el reparto vigente, su carga y sus cuotas. Sin reparto, nada. */
-function RepartoDeLaTarjeta({ reparto }: { reparto: { total: number; carga: number; casos: Record<string, number> } | null }) {
+function RepartoDeLaTarjeta({ reparto, totalDeCasos }: { reparto: { total: number; carga: number; casos: Record<string, number> } | null; totalDeCasos: number }) {
   if (!reparto) return null;
   const cuotas = Object.entries(reparto.casos).filter(([, n]) => n > 0);
+  const parte = parteDelTotal(reparto.total, totalDeCasos);
   return (
     <div className="rec-tel-op-reparto">
       <span className="rec-tel-op-casos"><b>{fmt(reparto.total)}</b> {reparto.total === 1 ? "caso" : "casos"}</span>
-      <span className="rec-tel-op-carga">Carga {reparto.carga.toLocaleString("es-PE", { maximumFractionDigits: 1 })}</span>
-      {cuotas.length > 1 ? (
+      {parte ? (
+        <span className="rec-tel-op-parte" title={`${fmt(reparto.total)} de ${fmt(totalDeCasos)} casos repartidos`}>
+          <span className="rec-tel-op-parte-barra" aria-hidden><span style={{ width: `${Math.min(100, parte.pct)}%` }} /></span>
+          {parte.texto}
+        </span>
+      ) : null}
+      <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0); se cambia en Entrega › Asignación">
+        {rotuloDeCarga(reparto.carga)}
+      </span>
+      {/* Auditoría M18: todas las tarjetas llevan sus cuotas, también la que atiende una sola. */}
+      {cuotas.length ? (
         <ul className="rec-tel-op-cuotas" aria-label="Casos por cuota">
           {cuotas.map(([cuota, n]) => <li key={cuota}>{cuota}: {fmt(n)}</li>)}
         </ul>

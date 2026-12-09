@@ -1,0 +1,253 @@
+/* Impresos de Material de campo en A4 vertical (guion y fichas de operador de la telefónica, prueba del correo para
+   aprobación). Fuera de la pantalla mientras se arma; al imprimir es lo único que se ve. Solo tokens de app/ para color; medidas de papel en mm y pt. */
+
+.rec-impresion {
+  position: absolute;
+  left: -30000px;
+  top: 0;
+  width: 182mm;
+  color: var(--pulso-text);
+  font-family: inherit;
+}
+
+.rec-imp-hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 6mm;
+  padding: 0;
+}
+
+.rec-imp-cabeza {
+  display: block;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+  background: none;
+  padding-bottom: 4mm;
+  border-bottom: 2pt solid var(--pulso-brand-navy);
+}
+
+.rec-imp-antetitulo {
+  margin: 0;
+  color: var(--pulso-module-fieldkit);
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rec-imp-titulo {
+  margin: 1mm 0 0;
+  color: var(--pulso-brand-navy);
+  font-size: 20pt;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.rec-imp-sub {
+  margin: 1mm 0 0;
+  color: var(--pulso-text-soft);
+  font-size: 10pt;
+}
+
+.rec-imp-h2 {
+  margin: 0 0 2mm;
+  color: var(--pulso-brand-navy);
+  font-size: 12pt;
+  font-weight: 700;
+}
+
+.rec-imp-pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5mm;
+}
+
+.rec-imp-paso {
+  display: grid;
+  grid-template-columns: 8mm 1fr;
+  gap: 3mm;
+  break-inside: avoid;
+}
+
+.rec-imp-num {
+  display: inline-grid;
+  place-items: center;
+  width: 7mm;
+  height: 7mm;
+  border-radius: 50%;
+  background: var(--pulso-brand-navy);
+  color: var(--pulso-surface);
+  font-size: 9pt;
+  font-weight: 700;
+}
+
+.rec-imp-paso-titulo {
+  margin: 0.5mm 0 1mm;
+  color: var(--pulso-text-soft);
+  font-size: 9pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rec-imp-paso-texto {
+  margin: 0;
+  font-size: 12pt;
+  line-height: 1.45;
+}
+
+.rec-impresion .rec-guion-dato {
+  padding: 0 0.6mm;
+  border-radius: 1mm;
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+  font-weight: 700;
+}
+
+.rec-impresion .rec-guion-dato.is-hueco {
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
+.rec-imp-bloque {
+  break-inside: avoid-page;
+}
+
+.rec-imp-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+
+.rec-imp-tabla th {
+  padding: 1.5mm 2mm;
+  border-bottom: 1pt solid var(--pulso-brand-navy);
+  color: var(--pulso-brand-navy);
+  text-align: left;
+  font-weight: 700;
+}
+
+.rec-imp-tabla td {
+  padding: 1.5mm 2mm;
+  border-bottom: 0.5pt solid var(--pulso-border);
+  vertical-align: top;
+  line-height: 1.35;
+}
+
+.rec-imp-tabla tr {
+  break-inside: avoid;
+}
+
+.rec-imp-tabla .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-imp-codigo {
+  width: 12mm;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-imp-status td:last-child,
+.rec-imp-status th:last-child {
+  white-space: nowrap;
+}
+
+.rec-imp-status tr.is-efectiva td:last-child { color: var(--pulso-success-fg); }
+.rec-imp-status tr.is-rechazo td:last-child { color: var(--pulso-danger-fg); }
+.rec-imp-status tr.is-invalido td:last-child { color: var(--pulso-warn-fg); }
+
+.rec-imp-resumen {
+  display: grid;
+  grid-template-columns: 45mm 1fr;
+  gap: 6mm;
+  align-items: start;
+}
+
+.rec-imp-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  padding: 4mm;
+  border: 0.75pt solid var(--pulso-border);
+  border-radius: 2mm;
+  color: var(--pulso-text-soft);
+  font-size: 9.5pt;
+}
+
+.rec-imp-cifra-num {
+  color: var(--pulso-brand-navy);
+  font-size: 26pt;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.rec-imp-nota {
+  margin: 0;
+  padding: 3mm 4mm;
+  border-left: 1.5pt solid var(--pulso-module-fieldkit);
+  background: var(--pulso-surface-2);
+  font-size: 10pt;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rec-imp-pie {
+  display: block;
+  background: none;
+  padding-left: 0;
+  padding-right: 0;
+  margin-top: auto;
+  padding-top: 3mm;
+  border-top: 0.5pt solid var(--pulso-border);
+  color: var(--pulso-text-muted);
+  font-size: 8.5pt;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body.rec-imprimiendo > :not(.rec-impresion) {
+    display: none !important;
+  }
+
+  html:has(body.rec-imprimiendo),
+  body.rec-imprimiendo {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+
+  body.rec-imprimiendo .rec-impresion {
+    position: static;
+    left: 0;
+    width: auto;
+  }
+
+  body.rec-imprimiendo .rec-imp-hoja {
+    break-after: page;
+  }
+
+  body.rec-imprimiendo .rec-imp-hoja:last-child {
+    break-after: auto;
+  }
+
+  .rec-impresion,
+  .rec-impresion * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+.rec-imp-whatsapp {
+  white-space: pre-line;
+}

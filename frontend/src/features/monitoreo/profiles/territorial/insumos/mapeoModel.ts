@@ -117,10 +117,12 @@ export function construirMapeo(
   mapeo: MonitoreoTerritorialMapeo | null | undefined,
   state: MonitoreoState | null | undefined,
   reports: MonitoreoTerritorialDashboard | null | undefined,
+  /** Roles que no aplican al estudio (N30: UMP en un envío por cuotas): no se listan ni cuentan como pendientes. */
+  noAplican: ReadonlySet<string> = new Set(),
 ): ModeloMapeo {
   const calculada = mapeo ? duracionCalculada(mapeo, state, reports) : null;
   const roles = mapeo
-    ? mapeo.variables.map((variable) => {
+    ? mapeo.variables.filter((variable) => !noAplican.has(variable.campo)).map((variable) => {
       if (variable.campo === "duration_var" && !variable.resuelta && calculada) {
         return { campo: variable.campo, rol: variable.etiqueta, columna: calculada.join(" y "), columnas: calculada, estado: "calculada" as const, rotuloDeEstado: ROTULO_DE_ESTADO.calculada };
       }

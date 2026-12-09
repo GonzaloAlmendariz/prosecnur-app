@@ -105,7 +105,7 @@ export function estadoPorRol(
     {
       clave: "titulares",
       etiqueta: "Titulares",
-      nota: "el trabajo que el sorteo pide hacer",
+      nota: "el trabajo que pide la selección",
       total: n(t.total),
       tramos: ([
         { clave: "aplicado", etiqueta: "Aplicados", tono: "efectiva",

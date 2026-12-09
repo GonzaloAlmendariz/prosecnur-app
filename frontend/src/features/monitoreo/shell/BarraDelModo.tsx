@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from "react";
+import type { LecturaDelCampo } from "../../../api/monitoreoLecturas";
+import { CorteConLecturas } from "./LecturasDelCorte";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import "./barraDelModo.css";
@@ -53,6 +55,15 @@ export function etiquetaDeEstado(estado: EstadoDelModo): string {
     case "preparando":
       return estado.porRecalcular ? "Por recalcular" : "Preparando";
   }
+}
+
+/**
+ * "Al día" sin ningún corte no dice nada: al lado ya se lee "Sin corte" y el
+ * chip verde lo contradecía (cursos-horario sin leer, auditoría estética 09-12).
+ * Los demás estados (actualizando, falló, preparando) se ven siempre.
+ */
+export function estadoVisible(estado: EstadoDelModo, corte: string, cargando: boolean): boolean {
+  return !(estado.clave === "al-dia" && !corte && !cargando);
 }
 
 /** El paso que publica el job manda sobre el estado que calculó la raíz. */
@@ -194,9 +205,12 @@ export function HerramientasDelModo({
   ocupado,
   progreso = null,
   cargando = false,
+  lecturas,
 }: {
   barra: BarraDelModo;
   ocupado: boolean;
+  /** Historial de lecturas del modo; con él, Corte abre la lista. Sin él, Corte es solo un dato. */
+  lecturas?: { lista: readonly LecturaDelCampo[]; modo: string };
   /** El proyecto todavía se lee: CORTE no dice «Sin corte» (L21). */
   cargando?: boolean;
   /** Avance del job en curso (store de sync del perfil). */
@@ -254,17 +268,26 @@ export function HerramientasDelModo({
 
   return (
     <div className="mon-modo-herramientas">
-      <span className="mon-modo-stat is-corte" title={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
-        <small>Corte</small>
-        <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
-      </span>
-      <span className="mon-modo-estado">
-        <EstadoChip
-          label={etiquetaDeEstado(estado)}
-          tone={TONO_DE_ESTADO[estado.clave]}
-          detail={(estado.clave === "fallo" || estado.clave === "preparando") && estado.detalle ? estado.detalle : undefined}
-        />
-      </span>
+      {lecturas ? (
+        <CorteConLecturas lecturas={lecturas.lista} modo={lecturas.modo} titulo={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
+          <small>Corte</small>
+          <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
+        </CorteConLecturas>
+      ) : (
+        <span className="mon-modo-stat is-corte" title={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
+          <small>Corte</small>
+          <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
+        </span>
+      )}
+      {estadoVisible(estado, barra.corte, Boolean(cargando)) ? (
+        <span className="mon-modo-estado">
+          <EstadoChip
+            label={etiquetaDeEstado(estado)}
+            tone={TONO_DE_ESTADO[estado.clave]}
+            detail={(estado.clave === "fallo" || estado.clave === "preparando") && estado.detalle ? estado.detalle : undefined}
+          />
+        </span>
+      ) : null}
       <span className="mon-modo-actualizar" ref={raiz}>
         <button
           type="button"
@@ -287,7 +310,7 @@ export function HerramientasDelModo({
               aria-haspopup="menu"
               aria-expanded={abierto}
               aria-controls={abierto ? menuId : undefined}
-              disabled={ocupado}
+              disabled={ocupado || otras.every((accion) => accion.disabled)}
               onClick={() => setAbierto((valor) => !valor)}
             >
               <ChevronDown size={14} aria-hidden="true" />

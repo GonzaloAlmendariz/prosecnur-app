@@ -12,20 +12,10 @@ import "../../avance/avance.css";
 import "./contacto.css";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { PestanaSinContenido, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
+import { TarjetaDeEmbudo } from "../../../../core/TarjetaDeEmbudo";
 
 function porcentaje(parte: number, total: number) {
   return total > 0 ? pctConEspacio((parte / total) * 100) : "—";
-}
-
-function FilaDelEmbudo({ etiqueta, valor, base, clase }: { etiqueta: string; valor: number; base: number; clase: string }) {
-  return (
-    <li className="acr-ct-embudo-fila" data-qa-geometry-member>
-      <span>{etiqueta}</span>
-      <span className="acr-av-pista is-alta"><i className={clase} style={{ width: `${base > 0 ? Math.min(100, (valor / base) * 100) : 0}%` }} /></span>
-      <b className="acr-av-num">{fmt(valor)}</b>
-      <span className="acr-av-tenue acr-av-num">{valor === base ? "" : porcentaje(valor, base)}</span>
-    </li>
-  );
 }
 
 /** Por qué la esquina «sin efectiva × sin completa» no lleva cifra (C5). */
@@ -72,15 +62,39 @@ export function BarridoVista({ modelo, tarjetas, fuentes }: PropsDeVista) {
     <div className="acr-ct" data-qa-geometry-group="acreditacion-control-barrido" data-qa-geometry-contract="intrinsic">
       <div className="acr-ct-izquierda">
         <section className="acr-av-panel" aria-label="Del padrón al cruce">
-          <CabeceraDeTarjeta primera><h3>Del padrón al cruce</h3></CabeceraDeTarjeta>
-          <ol className="acr-ct-embudo" data-qa-geometry-group="acreditacion-barrido-embudo" data-qa-geometry-contract="equal">
-            <FilaDelEmbudo etiqueta="Padrón telefónico" valor={modelo.padron} base={modelo.padron} clase="is-universo" />
-            <FilaDelEmbudo etiqueta="Barridos" valor={modelo.barridos} base={modelo.padron} clase="is-respondieron" />
-            <FilaDelEmbudo etiqueta="Efectivos al teléfono" valor={modelo.efectivosAlTelefono} base={modelo.padron} clase="is-canal" />
-            {modelo.conciliadas != null
-              ? <FilaDelEmbudo etiqueta="Conciliados con la plataforma" valor={modelo.conciliadas} base={modelo.padron} clase="is-efectiva" />
-              : null}
-          </ol>
+          <CabeceraDeTarjeta primera className="acr-ct-cabecera-embudo"><span className="pulso-sr-only">Del padrón al cruce</span></CabeceraDeTarjeta>
+          <div className="mon-embudo" data-qa-geometry-group="acreditacion-barrido-embudo" data-qa-geometry-contract="equal">
+            <TarjetaDeEmbudo
+              rotulo="Padrón telefónico"
+              valor={modelo.padron}
+              base={modelo.padron}
+              tramos={[{ clave: "llamados", valor: modelo.barridos }, { clave: "sin-llamar", valor: Math.max(0, modelo.padron - modelo.barridos) }]}
+              nota={`${fmt(modelo.barridos)} barridos y ${fmt(Math.max(0, modelo.padron - modelo.barridos))} sin barrer`}
+            />
+            <TarjetaDeEmbudo
+              rotulo="Barridos"
+              valor={modelo.barridos}
+              base={modelo.padron}
+              tramos={[{ clave: "llamados", valor: modelo.barridos }]}
+              nota={`${porcentaje(modelo.barridos, modelo.padron)} del padrón`}
+            />
+            <TarjetaDeEmbudo
+              rotulo="Efectivos al teléfono"
+              valor={modelo.efectivosAlTelefono}
+              base={modelo.barridos}
+              tramos={[{ clave: "efectiva", valor: modelo.efectivosAlTelefono }]}
+              nota={`${porcentaje(modelo.efectivosAlTelefono, modelo.barridos)} de los barridos`}
+            />
+            {modelo.conciliadas != null ? (
+              <TarjetaDeEmbudo
+                rotulo="Conciliados con la plataforma"
+                valor={modelo.conciliadas}
+                base={modelo.efectivosAlTelefono}
+                tramos={[{ clave: "conciliados", valor: modelo.conciliadas }]}
+                nota={`${porcentaje(modelo.conciliadas, modelo.efectivosAlTelefono)} de los efectivos`}
+              />
+            ) : null}
+          </div>
         </section>
         <div className="acr-ct-fila">
           <section className="acr-av-panel acr-ct-diario" aria-label="Casos por fecha de su último intento">

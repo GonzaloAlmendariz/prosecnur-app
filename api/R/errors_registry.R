@@ -264,6 +264,7 @@ errores_registrados <- function() {
     # Campaña de supervisión del telefónico (ADR 0125 anexo A3).
     "E_COLLECTION_SUPERVISION_SIN_LOTE",                     "collection_campaigns_supervision.R", "409",
     "E_COLLECTION_SUPERVISION_UNICA",                        "collection_campaigns_supervision.R", "409",
+    "E_COLLECTION_SUPERVISION_RETIRADA",                     "collection_campaigns.R",            "409",
     "E_COLLECTION_SUPERVISION_COLUMNAS_STALE",               "collection_supervision_base.R",     "409",
     "E_COLLECTION_SUPERVISION_COLUMNAS_INVALIDAS",           "collection_supervision_base.R",     "422",
     "E_COLLECTION_SUPERVISION_SHEETS_SIN_BARRIDO",           "collection_supervision_sheets.R",   "409",
@@ -276,6 +277,9 @@ errores_registrados <- function() {
     "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO",      "collection_telefonica_supervision.R", "409",
     "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_NO_EXISTE",   "collection_telefonica_supervision.R", "404",
     "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",     "collection_telefonica_supervision.R", "409",
+    # Guion de llamada de la campaña telefónica.
+    "E_COLLECTION_TELEFONICA_GUION_STALE",                   "collection_telefonica_guion.R",     "409",
+    "E_COLLECTION_TELEFONICA_GUION_INVALIDO",                "collection_telefonica_guion.R",     "422",
     # Campaña telefónica (P10, etapa 4).
     "E_COLLECTION_CAMPAIGN_TELEFONICA_UNICA",                "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_STALE",                  "collection_campaigns_telefonica.R", "409",
@@ -890,6 +894,9 @@ errores_registrados <- function() {
     "E_MONITOREO_POOL_NOT_FOUND",                            "monitoreo_acreditacion_pool_asignable.R", "404",
     "E_MONITOREO_NOTE_REQUIRED",                             "router_monitoreo.R",                "400",
     "E_MONITOREO_SUPERVISION_AGREGADO",                      "monitoreo_supervision_dirigida.R",  "400",
+    "E_MONITOREO_LECTURA_CIFRA",                             "monitoreo_lecturas.R",              "400",
+    "E_MONITOREO_MAPEO_DATO",                                "monitoreo_mapeo_columnas.R",        "400",
+    "E_MONITOREO_MAPEO_FUENTE",                              "monitoreo_mapeo_columnas.R",        "404",
     "E_MONITOREO_SUPERVISION_EN_MATERIAL",                   "monitoreo_supervision_rondas.R",    "409",
     "E_MONITOREO_SUPERVISION_HOJA",                          "monitoreo_supervision_rondas.R",    "409",
     "E_MONITOREO_SUPERVISION_MARCADO_AUSENTE",               "monitoreo_supervision_dirigida.R",  "409",

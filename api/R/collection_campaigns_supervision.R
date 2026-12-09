@@ -15,6 +15,8 @@
 .MCAMP_SUPERVISION_SIN_TELEFONICA <- "Primero crea la campaña telefónica: la supervisión sale de su barrido"
 .MCAMP_SUPERVISION_SIN_LOTES <- "Monitoreo todavía no armó un lote de supervisión"
 .MCAMP_SUPERVISION_VIENE_DE <- "telefonica.principal"
+.MCAMP_SUPERVISION_RETIRADA <- paste("La supervisión ya no se crea como campaña: los cortes que manda Monitoreo se arman en la",
+                                     "sección Supervisión de la campaña telefónica.")
 
 # Las tres columnas que lee Monitoreo, con nombre fijo, y el catálogo del Veredicto (ADR 0125 A3; revisable
 # por Gonzalo: el catálogo es la propuesta de la coordinación del 2 nov 2026).
@@ -64,21 +66,13 @@ MATERIAL_SUPERVISION_LECTURA <- c(
        estado = .mcamp_supervision_estado(s, e))
 }
 
-# Disponible mientras haya un lote de Monitoreo sin su campaña; `lotes_libres` dice cuáles.
+# Retirada como tipo (ADR 0155 §1, decisión de Gonzalo 2026-12-09): nunca disponible en "Nueva campaña".
 .mcamp_supervision_tipo <- function(s, telefonica_hit, supervision_hits) {
-  if (is.null(telefonica_hit)) return(list(tipo = "supervision", disponible = FALSE, motivo = .MCAMP_SUPERVISION_SIN_TELEFONICA))
-  lotes <- .msup_lotes(s)
-  if (!length(lotes)) return(list(tipo = "supervision", disponible = FALSE, motivo = .MCAMP_SUPERVISION_SIN_LOTES))
-  tomados <- vapply(supervision_hits, function(h) .mcamp_supervision_lote_id(h$entry), "")
-  libres <- Filter(function(l) !l$lote_id %in% tomados, lotes)
-  if (!length(libres)) {
-    return(list(tipo = "supervision", disponible = FALSE, motivo = "Cada lote de Monitoreo ya tiene su campaña de supervisión."))
-  }
-  list(tipo = "supervision", disponible = TRUE,
-       lotes_libres = lapply(libres, function(l) list(lote_id = l$lote_id, creado_en = l$creado_en, criterio = l$criterio,
-                                                     casos = length(l$casos))))
+  list(tipo = "supervision", disponible = FALSE, motivo = .MCAMP_SUPERVISION_RETIRADA)
 }
 
+# Crea la entrada de una campaña por lote. Ya no la alcanza la API (collection_campaign_create responde
+# E_COLLECTION_SUPERVISION_RETIRADA); queda para los proyectos de antes y sus pruebas.
 .mcamp_supervision_create <- function(sid, name, lote, extras, expected_registry_revision) {
   s <- session_get(sid)
   l <- .mcamp_list(s)

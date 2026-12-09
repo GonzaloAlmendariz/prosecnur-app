@@ -16,6 +16,7 @@ import { ArchivosSueltos } from "../../../entregas/ArchivosSueltos";
 import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { archivosDeLaRevisionOperativa } from "../../archivosDeSalidas";
 import { formatBytes, preflightDetail, preflightHeading, preflightIssues } from "../../motorDeSalidasModelo";
+import { ID_CAMPO_DESTINO } from "../../EnsayoPublicacionDialog";
 import { InterruptorDeMetas } from "./AccionesDelPdf";
 import type { MotorDeSalidas } from "./useMotorDeSalidas";
 
@@ -42,8 +43,9 @@ export function AccionDelSheets({ motor }: { motor: MotorDeSalidas }) {
           description="Sin esta confirmación el Sheets interno no se publica."
         />
       ) : null}
-      <PulsoField label="Spreadsheet destino">
+      <PulsoField label="Hoja de cálculo de destino">
         <PulsoInput
+          id={ID_CAMPO_DESTINO}
           size="sm"
           value={motor.activeTarget}
           placeholder="https://docs.google.com/spreadsheets/d/..."

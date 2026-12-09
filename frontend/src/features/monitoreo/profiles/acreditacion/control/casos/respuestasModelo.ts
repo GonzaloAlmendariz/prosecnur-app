@@ -50,9 +50,49 @@ function cuentaEnAvance(caso: MonitoreoInternalQueryCase) {
   return String(caso.advancement) === "effective";
 }
 
+/** ¿La fila es una respuesta que llegó? Las personas del padrón sin respuesta quedan fuera. */
+export function esRespuestaRecibida(caso: MonitoreoInternalQueryCase): boolean {
+  return internalCaseResponseStateValue(caso) !== "pending" && Boolean(caso.response_id || caso.response_datetime);
+}
+
+/** ¿La respuesta cruzó con las bases (por llave, barrido o a mano)? La misma cuenta del embudo de Avance. */
+export function respuestaCruza(caso: MonitoreoInternalQueryCase): boolean {
+  return /^cruz[oó]/i.test(comoCruzo(caso));
+}
+
+/**
+ * Los enlaces del diagrama de Control › Cruce contados sobre las mismas respuestas que el embudo de Avance y
+ * Control › Respuestas. El flujo que publica el motor se arma con otra lista y daba otro total (472 frente a 488
+ * en el proyecto de referencia multiactor), con la misma palabra "respuestas" en las dos superficies.
+ */
+export function enlacesDeRespuestas(casos: readonly MonitoreoInternalQueryCase[]): Array<{ source: string; target: string; value: number }> {
+  const conteo = new Map<string, { source: string; target: string; value: number }>();
+  const sumar = (source: string, target: string) => {
+    const clave = `${source}\u0000${target}`;
+    const actual = conteo.get(clave);
+    if (actual) actual.value += 1;
+    else conteo.set(clave, { source, target, value: 1 });
+  };
+  for (const caso of casos) {
+    if (!esRespuestaRecibida(caso)) continue;
+    const origen = respuestaCruza(caso) ? "En base" : "Fuera de base";
+    const canal = texto(caso.channel) || "Sin canal";
+    const plataforma = texto(caso.platform_state) || "Sin estado";
+    // El resultado sigue la misma regla que el embudo (`cuentaEnAvance`): una repetida que el motor rotula
+    // "Incluido en avance" pero no cuenta queda en el universo, no como efectiva.
+    const decision = cuentaEnAvance(caso) && respuestaCruza(caso)
+      ? "Incluido en avance"
+      : /^excluid/i.test(texto(caso.decision)) ? "Excluido del avance" : "En el universo, no cuenta";
+    sumar(origen, canal);
+    sumar(canal, plataforma);
+    sumar(plataforma, decision);
+  }
+  return [...conteo.values()].sort((a, b) => b.value - a.value || a.source.localeCompare(b.source) || a.target.localeCompare(b.target));
+}
+
 export function respuestasDe(casos: readonly MonitoreoInternalQueryCase[]): Respuesta[] {
   return casos
-    .filter((caso) => internalCaseResponseStateValue(caso) !== "pending" && (caso.response_id || caso.response_datetime))
+    .filter(esRespuestaRecibida)
     .map((caso, indice) => ({
       clave: `${texto(caso.response_id) || indice}-${indice}`,
       id: texto(caso.response_id) || "Sin identificador",

@@ -19,6 +19,7 @@ import type { CampanaMaterial, RegistroDeCampanas, TipoDeCampana } from "../../.
 import { TiposDeCampana } from "./DialogoNuevaCampana";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
+import { TabHeading } from "../../../components/TabHeading";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { Activity, AlertTriangle, Layers, Plus, RefreshCw } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
@@ -116,29 +117,33 @@ export function ListaDeCampanas({
       {/* Cabecera, grilla (o vacío) y archivadas: secciones independientes apiladas. */}
       <div className="rec-campanas rec-lista" data-qa-geometry-group="material-campo/lista" data-qa-geometry-contract="intrinsic">
         {/* Un solo encabezado de página: qué es y la acción que la llena. */}
+        {/* Cabecera de pestaña del kit, como las campañas abiertas (auditoría M11 y M46): el título con la letra de
+            las demás cabeceras, la línea de qué es y las acciones a la derecha. */}
         <header className="rec-campanas-cabeza">
-          {/* Título y acción en la misma fila, alineados; la línea de qué es va debajo. */}
-          <div className="rec-campanas-cabeza-fila">
-            {/* El h1 lo pone PageFrame (sr-only) con el mismo título: este no se repite al lector. */}
-            <p className="rec-campanas-titulo" aria-hidden>Campañas</p>
-            {/* D8 (checklist visual 2/11): sin campañas el primario es el del vacío; aquí queda secundario, en su sitio. */}
-            <span className="rec-campanas-cabeza-acciones">
-              {hrefSeguimiento ? (
-                <PulsoButtonEnlace
-                  variant="secondary"
-                  size="sm"
-                  href={hrefSeguimiento}
-                  onClick={(e) => { e.preventDefault(); navegar(hrefSeguimiento); }}
-                >
-                  <Activity size={14} aria-hidden /> Seguimiento de correos
-                </PulsoButtonEnlace>
-              ) : null}
-              <PulsoButton variant={registro && !visibles.length ? "secondary" : "primary"} size="sm" onClick={() => onNueva()} disabled={!registro} data-retorno="nueva-campana">
-                <Plus size={14} aria-hidden /> Nueva campaña
-              </PulsoButton>
-            </span>
-          </div>
-          <p className="rec-campanas-lead">Cada campaña arma el material de un operativo y se lo entrega a Monitoreo. El avance del campo se ve en Monitoreo.</p>
+          <TabHeading
+            eyebrow="Material de campo"
+            titulo="Campañas"
+            icono={Layers}
+            detalle="Cada campaña arma el material de un operativo y se lo entrega a Monitoreo. El avance del campo se ve en Monitoreo."
+            control={(
+              <span className="rec-campanas-cabeza-acciones">
+                {hrefSeguimiento ? (
+                  <PulsoButtonEnlace
+                    variant="secondary"
+                    size="sm"
+                    href={hrefSeguimiento}
+                    onClick={(e) => { e.preventDefault(); navegar(hrefSeguimiento); }}
+                  >
+                    <Activity size={14} aria-hidden /> Seguimiento de correos
+                  </PulsoButtonEnlace>
+                ) : null}
+                {/* D8 (checklist visual 2/11): sin campañas el primario es el del vacío; aquí queda secundario. */}
+                <PulsoButton variant={registro && !visibles.length ? "secondary" : "primary"} size="sm" onClick={() => onNueva()} disabled={!registro} data-retorno="nueva-campana">
+                  <Plus size={14} aria-hidden /> Nueva campaña
+                </PulsoButton>
+              </span>
+            )}
+          />
           {registro && fuente === "derivada" ? (
             <p className="rec-campanas-nota" role="status">
               {cuentaDeCampanas(visibles.length)} leídas de lo que el proyecto ya tiene: esta versión del backend no registra campañas.

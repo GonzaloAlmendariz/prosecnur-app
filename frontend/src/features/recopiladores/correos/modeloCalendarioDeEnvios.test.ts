@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarCronogramaDeEnvios } from "../../../api/materialCorreoCronograma";
-import { calendarioDeLaCampana, diaInicial, fechaCorta } from "./modeloCalendarioDeEnvios";
+import { calendarioDeLaCampana, cuantoFalta, diaInicial, fechaCorta } from "./modeloCalendarioDeEnvios";
 
 const cronograma = normalizarCronogramaDeEnvios({
   fases: [
@@ -22,6 +22,19 @@ const cronograma = normalizarCronogramaDeEnvios({
 });
 
 describe("calendarioDeLaCampana", () => {
+  it("marca en cada día las fechas del calendario académico que lo cubren", () => {
+    const conFeriado = normalizarCronogramaDeEnvios({
+      fases: [{ numero: 1, campaign_id: "mail-a", nombre: "Estudiantes", actividades: [{ codigo: "1.1", send_id: "invitacion", kind: "invitacion", label: "Invitación", fecha: "2026-12-10" }] }],
+      calendario_academico: { disponible: true, eventos: [{ id: "f", nombre: "Feriado de la Inmaculada Concepción", desde: "2026-12-08", hasta: "2026-12-08" }, { id: "e", nombre: "Exámenes", desde: "2026-12-14", hasta: "2026-12-15" }] },
+    });
+    const dias = calendarioDeLaCampana(conFeriado, "mail-a", { verOtras: false, hoy: "2026-12-09" }).semanas.flat();
+    const eventos = (f: string) => dias.find((d) => d.fecha === f)?.eventos;
+    expect(eventos("2026-12-08")).toEqual(["Feriado de la Inmaculada Concepción"]);
+    expect(eventos("2026-12-09")).toEqual([]);
+    expect(eventos("2026-12-15")).toEqual(["Exámenes"]);
+    expect(eventos("2026-12-16")).toEqual([]);
+  });
+
   it("da a cada envío propio su estado con lo que la app sabe", () => {
     const cal = calendarioDeLaCampana(cronograma, "mail-a", { exportados: { invitacion: "2026-11-30T14:33:00" }, verOtras: false, hoy: "2026-12-04" });
     expect(cal.propios.map((e) => [e.sendId, e.estado])).toEqual([
@@ -32,11 +45,11 @@ describe("calendarioDeLaCampana", () => {
     expect(cal.sinFecha.map((e) => e.sendId)).toEqual(["recordatorio-3"]);
   });
 
-  it("arma semanas completas de lunes a domingo y marca hoy", () => {
+  it("arma al menos cinco semanas de lunes a domingo y marca hoy", () => {
     const cal = calendarioDeLaCampana(cronograma, "mail-a", { verOtras: false, hoy: "2026-12-04" });
     expect(cal.semanas.every((s) => s.length === 7)).toBe(true);
     expect(cal.semanas[0][0].fecha).toBe("2026-11-30");
-    expect(cal.semanas[cal.semanas.length - 1][6].fecha).toBe("2026-12-13");
+    expect(cal.semanas[cal.semanas.length - 1][6].fecha).toBe("2027-01-03");
     expect(cal.semanas.flat().filter((d) => d.esHoy).map((d) => d.fecha)).toEqual(["2026-12-04"]);
   });
 
@@ -61,6 +74,17 @@ describe("calendarioDeLaCampana", () => {
     const cal = calendarioDeLaCampana(cronograma, "mail-a", { verOtras: false, hoy: "2026-12-04" });
     expect(diaInicial(cal, "2026-12-04")).toBe("2026-12-07");
     expect(diaInicial(cal, "2026-12-20")).toBe("2026-12-07");
-    expect(fechaCorta("2026-12-03")).toBe("ju 3.12");
+    expect(fechaCorta("2026-12-03")).toBe("jue 3 dic");
+  });
+});
+
+describe("cuantoFalta", () => {
+  it("dice hoy, mañana, ayer o los días que faltan o pasaron", () => {
+    expect(cuantoFalta("2026-12-09", "2026-12-09")).toBe("hoy");
+    expect(cuantoFalta("2026-12-10", "2026-12-09")).toBe("mañana");
+    expect(cuantoFalta("2026-12-08", "2026-12-09")).toBe("ayer");
+    expect(cuantoFalta("2026-12-17", "2026-12-09")).toBe("en 8 días");
+    expect(cuantoFalta("2026-12-01", "2026-12-09")).toBe("hace 8 días");
+    expect(cuantoFalta("x", "2026-12-09")).toBe("");
   });
 });

@@ -26,6 +26,16 @@ const REGISTRO = normalizarRegistroDeCampanas({
 });
 
 describe("campaña de supervisión", () => {
+  it("una dirección con el modo y sin campaña abre la única supervisión; sin ninguna, la lista", () => {
+    const r = resolverVistaDeCampanas({ modo: "supervision", seccion: "entrega" }, REGISTRO);
+    expect(r.vista.vista).toBe("campana");
+    expect(r.reescribir).toEqual({ modo: "supervision", campana: "supervision.ronda-1", seccion: "entrega", pestana: "base" });
+    const vacio = { ...REGISTRO, campaigns: [] };
+    expect(resolverVistaDeCampanas({ modo: "supervision", seccion: "columnas" }, vacio).vista.vista).toBe("lista");
+    const dos = { ...REGISTRO, campaigns: [REGISTRO.campaigns[0], { ...REGISTRO.campaigns[0], id: "supervision.ronda-2" }] };
+    expect(resolverVistaDeCampanas({ modo: "supervision" }, dos).vista.vista).toBe("lista");
+  });
+
   it("el registro la lee con su estado y los lotes libres", () => {
     const c = REGISTRO.campaigns[0];
     expect(c.tipo).toBe("supervision");
@@ -64,7 +74,8 @@ describe("campaña de supervisión", () => {
     expect(html).toContain("Permitir");
     const sin = renderToStaticMarkup(<MemoryRouter><EntregaSupervision campaignId="supervision.ronda-1" columnas={COLUMNAS} casos={0} sinLote /></MemoryRouter>);
     expect(sin).toContain("Monitoreo ya no tiene este lote");
-    expect(sin).toContain("seccion=control");
+    expect(sin).toContain('data-modulo-destino="monitoreo"');
+    expect(sin).toContain("Abrir Supervisión en Monitoreo");
   });
 });
 

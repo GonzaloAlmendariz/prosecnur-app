@@ -120,6 +120,11 @@ if (AUDIT_LAUNCH.cdpPort) {
   app.commandLine.appendSwitch("remote-debugging-port", AUDIT_LAUNCH.cdpPort);
 }
 
+// Idioma de la ventana fijo en español del Perú, sea cual sea el del sistema. Los campos nativos de fecha y hora
+// ("12/08/2026, 10:28 PM" en un Mac en inglés), el orden de `localeCompare` sin locale (la ñ va después de la n) y
+// `Intl` sin locale salen así en el formato del estudio. Tiene que ir antes de `ready`.
+app.commandLine.appendSwitch("lang", "es-PE");
+
 // Token aleatorio por arranque. Lo pasamos al backend R vía env var
 // PULSO_SHUTDOWN_TOKEN. El endpoint /api/system/shutdown exige el mismo
 // token en el header X-Pulso-Shutdown-Token cuando la env var está

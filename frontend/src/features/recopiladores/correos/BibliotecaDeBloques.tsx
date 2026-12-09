@@ -12,6 +12,7 @@ import { useMisSecciones } from "./misSeccionesStore";
 import { useCabezaSinLugar } from "./topeDeLaBarra";
 import "./correosBiblioteca.css";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import { fechaCorta } from "../../../lib/formatoFecha";
 
 /** Tipo MIME del arrastre: lo lee la capa para saber qué bloque se suelta. */
 export const ARRASTRE_DE_BLOQUE = "application/x-pulso-bloque";
@@ -319,11 +320,6 @@ type Props = {
   onCerrar: () => void;
 };
 
-/** «24 oct» de una fecha ISO; vacío si no se lee. */
-function fechaCorta(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("es-PE", { day: "numeric", month: "short" }).replace(".", "");
-}
 
 /** Las secciones guardadas del estudio, primero en la biblioteca (lee el store). */
 function MisSecciones({ onElegir }: { onElegir: (seccion: MailSavedSection) => void }) {
@@ -359,7 +355,7 @@ export function ListaDeMisSecciones({ secciones, cargando, error, onElegir, onBo
       <span className="rec-bib-grupo-cabeza">
         <h4 className="rec-bib-grupo-titulo">Mis secciones de este estudio</h4>
         {onImportar && !importando ? (
-          <button ref={botonImportar} type="button" className="rec-bib-importar" onClick={() => { setResumen(null); setImportando(true); }}>Importar de otro estudio…</button>
+          <button ref={botonImportar} type="button" className="rec-bib-importar" onClick={() => { setResumen(null); setImportando(true); }}>Importar de otro estudio</button>
         ) : null}
       </span>
       {onImportar && importando ? (
@@ -370,7 +366,7 @@ export function ListaDeMisSecciones({ secciones, cargando, error, onElegir, onBo
         />
       ) : null}
       {resumen ? <p className="rec-bib-importado" role="status">{resumen}</p> : null}
-      {cargando && !secciones.length ? <CargaDeBloque label="Leyendo las secciones del estudio…" /> : null}
+      {cargando && !secciones.length ? <CargaDeBloque label="Leyendo las secciones del estudio" /> : null}
       {!cargando && !secciones.length ? (
         <p className="rec-bib-vacio">Aún no hay. Elige una sección del correo y usa "Guardar" en su barra: queda aquí para los otros correos de este estudio.</p>
       ) : null}

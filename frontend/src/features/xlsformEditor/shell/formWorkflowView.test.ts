@@ -131,7 +131,7 @@ describe("getFormWorkflowView", () => {
       }],
     }), actors, "docentes_acreditacion");
 
-    expect(view.processing.label).toBe('En uso por "default"');
+    expect(view.processing.label).toBe("En uso por la base del estudio");
     expect(view.processing.tone).toBe("success");
   });
 

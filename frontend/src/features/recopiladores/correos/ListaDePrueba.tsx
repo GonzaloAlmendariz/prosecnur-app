@@ -9,6 +9,8 @@
 // causa; C4, el formulario de agregar y la acción quedan a la vista bajo la tabla.
 
 import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
+import { BandejaDeEntrada } from "./BandejaDeEntrada";
+import "./aprobacionDelCliente.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -24,7 +26,7 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
-import { AlertTriangle, FlaskConical, Plus, Send, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Plus, Send, X } from "../../../vendor/lucide-react";
 import { fechaDelHito } from "./AprobacionDelCliente";
 import { leerEleccionMailchimp, leerRemitente } from "./mailchimpPorApiModel";
 import { leerEleccion } from "./sincronizacionModel";
@@ -112,17 +114,17 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
   }), "No se pudo preparar la prueba en Mailchimp.");
 
   const columnas: PulsoTableColumna<PersonaDePrueba>[] = [
-    { id: "nombre", encabezado: "Persona", ancho: 170, celda: (p) => p.nombre, valor: (p) => p.nombre },
-    { id: "equipo", encabezado: "Equipo", ancho: 90, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
-    { id: "correo", encabezado: "Correo", ancho: 210, celda: (p) => p.correo, valor: (p) => p.correo },
+    { id: "nombre", encabezado: "Persona", ancho: 165, celda: (p) => p.nombre, valor: (p) => p.nombre },
+    { id: "equipo", encabezado: "Equipo", ancho: 60, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
+    { id: "correo", encabezado: "Correo", ancho: 225, celda: (p) => p.correo, valor: (p) => p.correo },
     {
-      id: "incluida", encabezado: "Recibe", ancho: 80,
+      id: "incluida", encabezado: "Recibe", ancho: 64,
       celda: (p) => <PulsoSwitch size="sm" checked={p.incluida} disabled={ocupado} onCheckedChange={(v) => { void incluir(p.id, v); }} ariaLabel={`${p.nombre} recibe la prueba`} />,
     },
     {
-      id: "quitar", encabezado: "Quitar", ancho: 64,
+      id: "quitar", encabezado: "Quitar", ancho: 56,
       celda: (p) => (
-        <PulsoButton variant="ghost" size="sm" disabled={ocupado} aria-label={`Quitar a ${p.nombre} de la lista`} title="Quitar de la lista" onClick={() => { void quitar(p.id); }}>
+        <PulsoButton className="rec-pru-quitar" variant="ghost" size="sm" disabled={ocupado} aria-label={`Quitar a ${p.nombre} de la lista`} title="Quitar de la lista" onClick={() => { void quitar(p.id); }}>
           <X size={14} aria-hidden />
         </PulsoButton>
       ),
@@ -131,9 +133,10 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
 
   return (
     <div className="rec-pru-mesa">
+    <div className="rec-apr-columna">
     <Panel
       className="rec-pru"
-      title={<><FlaskConical size={16} aria-hidden /> Lista de prueba</>}
+      aria-label="Lista de prueba"
       actions={<EstadoChip label={`${formatoConteo(l.incluidas)} de ${formatoConteoDe(l.personas.length, "persona")} en esta campaña`} tone="neutral" />}
       data-qa-geometry-group="material-campo/correo/revision/prueba"
       data-qa-geometry-contract="intrinsic"
@@ -186,6 +189,8 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
       ) : null}
       {falla ? <p className="rec-pru-falla" role="alert">{falla}</p> : null}
     </Panel>
+    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} />
+    </div>
     {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. */}
     <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que recibe la lista" />
     </div>

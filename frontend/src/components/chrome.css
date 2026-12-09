@@ -164,8 +164,8 @@
 
 .pulso-chrome-indicator-value {
   color: var(--pulso-text);
-  font-size: 13px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.1;
 }
 

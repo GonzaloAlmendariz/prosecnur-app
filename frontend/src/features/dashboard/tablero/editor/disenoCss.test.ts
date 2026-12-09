@@ -85,8 +85,14 @@ describe("controles de Diseño", () => {
     expect(tablero).toContain('.tablero-menu-opcion[aria-disabled="true"] {');
   });
 
-  it("la pestaña que no está abierta responde al puntero con su filete", () => {
-    expect(regla(pestanas, "  .tablero-pestana:not(.is-activa):hover {")).toMatch(/color: var\(--pulso-text\);\s*box-shadow: inset 0 -2px 0/);
+  it("la pestaña que no está abierta responde al puntero con un fondo claro, sin filete", () => {
+    expect(regla(pestanas, "  .tablero-pestana:not(.is-activa):hover {")).toMatch(/color: var\(--pulso-text\);\s*background: color-mix/);
+  });
+
+  it("las pestañas de página se ven como el segmentado del kit: pastilla blanca sobre carril gris (D3)", () => {
+    expect(regla(pestanas, ".tablero-pestanas {")).toMatch(/background: var\(--pulso-surface-3\)/);
+    expect(regla(pestanas, ".tablero-pestanas.pulso-gliding-tab-list {")).toMatch(/--pulso-gliding-indicator-bg: var\(--pulso-surface\)/);
+    expect(pestanas).not.toMatch(/inset 0 -2px 0/);
   });
 
   it("la elegida de la galería lleva el acento pleno en el borde y en el filete", () => {

@@ -128,7 +128,7 @@ type Props = {
  * Lo que sale para SurveyMonkey, dentro de «Exportar ▾» de la barra (F7): la
  * acción principal (copiar el HTML), el paquete de respaldo y dónde se pega;
  * el ZIP listo queda en el contenedor de «Exportar». Lo que falta corregir lo dice la cuenta de la pestaña
- * Revisión: aquí sólo se nombra por qué no se puede todavía.
+ * Revisión: aquí solo se nombra por qué no se puede todavía.
  */
 export function PanelSurveyMonkey({
   envio,
@@ -239,7 +239,7 @@ export function DestinatariosEnSurveyMonkey() {
   return (
     <p className="rec-mail-ayuda rec-sm-lista-opcional" role="note">
       <Inbox size={14} aria-hidden /> Opcional: carga la lista si quieres el archivo de contactos con el saludo listo para el
-      recopilador. La app no la envía; vive sólo en esta sesión.
+      recopilador. La app no la envía; se guarda con el proyecto.
     </p>
   );
 }

@@ -405,7 +405,7 @@ collection_mail_medicion_leer_submit <- function(sid, todas = FALSE) {
   cfg <- .mseg_get(sid)
   m <- .mmed_cfg(cfg)
   list_id <- .mseg_chr(cfg$list_id)
-  if (!nzchar(list_id)) stop_api(409, "E_MAIL_MEDICION_SIN_AUDIENCIA", "Elige la audiencia de Mailchimp en Quién respondió.")
+  if (!nzchar(list_id)) stop_api(409, "E_MAIL_MEDICION_SIN_AUDIENCIA", "Elige la audiencia de Mailchimp en Entrega, pestaña Audiencia.")
   key <- .connections_token_require("mailchimp", sid)
   store <- .mmed_store_load(session)
   ref <- .mmed_referidas(m)

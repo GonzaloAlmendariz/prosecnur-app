@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * La barra de la campaña abierta (ADR 0155 §1): una sola barra para aulas, territorial, telefónica y
- * supervisión. Migas y origen a la izquierda, secciones al centro, estado y Actualizar a la derecha; dos
- * filas solo cuando la fila no alcanza.
+ * supervisión. Migas a la izquierda, secciones al centro y Actualizar a la derecha (decisión de Gonzalo,
+ * 09-12: el origen y el estado van en la cabecera de la pestaña); dos filas solo cuando la fila no alcanza.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -39,9 +39,7 @@ function pintar(props: Partial<BarraDeCampanaProps> = {}) {
       <MemoryRouter>
         <BarraDeCampana
           cabecera={<nav aria-label="Campaña abierta"><a href="/material-campo">Campañas</a></nav>}
-          origen={{ origen: "hojas", dato: "15/11/2026", detalle: "4 zonas y 800 entrevistas" }}
           secciones={SECCIONES}
-          estado={[{ id: "territorial-entrega", label: "Fichas asignadas 96 de 100", tone: "warn" }]}
           onActualizar={() => undefined}
           ariaLabel="Controles de la campaña territorial"
           {...props}
@@ -54,7 +52,7 @@ function pintar(props: Partial<BarraDeCampanaProps> = {}) {
 const cuadro = () => act(() => new Promise<void>((listo) => { requestAnimationFrame(() => listo()); }));
 
 describe("BarraDeCampana", () => {
-  it("es la barra de módulo de la app con migas, origen, secciones, estado y Actualizar", () => {
+  it("es la barra de módulo de la app con migas, secciones y Actualizar, sin chips de origen ni estado", () => {
     pintar();
     const barra = host.querySelector('[role="toolbar"]');
     expect(barra?.getAttribute("aria-label")).toBe("Controles de la campaña territorial");
@@ -63,16 +61,14 @@ describe("BarraDeCampana", () => {
 
     const contexto = barra?.querySelector('[data-zone="contexto"]');
     expect(contexto?.querySelector('nav[aria-label="Campaña abierta"]')).not.toBeNull();
-    const chip = contexto?.querySelector(".rec-entrada");
-    expect(chip?.getAttribute("aria-label")).toBe("Entra de Hojas de ruta: 4 zonas y 800 entrevistas");
-    expect(chip?.textContent).toContain("15/11/2026");
+    expect(barra?.querySelector(".rec-entrada")).toBeNull();
 
     const secciones = barra?.querySelector('[data-zone="secciones"] nav');
     expect(secciones?.getAttribute("aria-label")).toBe("Secciones de la campaña territorial");
     expect(secciones?.querySelector('[aria-current="page"]')?.textContent).toContain("Zonas");
 
     const acciones = barra?.querySelector('[data-zone="acciones"]');
-    expect(acciones?.querySelector('[role="group"][aria-label="Estado"]')?.textContent).toContain("Fichas asignadas 96 de 100");
+    expect(barra?.querySelector('[role="group"][aria-label="Estado"]')).toBeNull();
     // Con ancho compacto queda solo el ícono; el nombre accesible se conserva.
     const actualizar = acciones?.querySelector("button");
     expect(actualizar?.getAttribute("aria-label") ?? actualizar?.textContent).toContain("Actualizar");
@@ -89,12 +85,6 @@ describe("BarraDeCampana", () => {
     expect(boton()?.disabled).toBe(true);
   });
 
-  it("sin origen ni estado no reserva su sitio", () => {
-    pintar({ origen: null, estado: [] });
-    expect(host.querySelector(".rec-entrada")).toBeNull();
-    expect(host.querySelector('[role="group"][aria-label="Estado"]')).toBeNull();
-  });
-
   it("pasa a dos filas solo cuando las secciones no caben en una", async () => {
     pintar();
     const envoltura = host.querySelector(".rec-barra-campana");
@@ -105,13 +95,13 @@ describe("BarraDeCampana", () => {
     expect(pildoras).not.toBeNull();
     Object.defineProperty(pildoras, "scrollWidth", { configurable: true, value: 480 });
     Object.defineProperty(pildoras, "clientWidth", { configurable: true, value: 320 });
-    pintar({ estado: [{ id: "territorial-entrega", label: "Fichas asignadas 97 de 100", tone: "warn" }] });
+    pintar({ actualizando: true });
     await cuadro();
     expect(envoltura?.getAttribute("data-filas")).toBe("2");
 
     // Vuelve a caber: regresa a una fila.
     Object.defineProperty(pildoras, "scrollWidth", { configurable: true, value: 320 });
-    pintar({ estado: [{ id: "territorial-entrega", label: "Fichas asignadas 98 de 100", tone: "warn" }] });
+    pintar({ actualizando: false });
     await cuadro();
     expect(envoltura?.getAttribute("data-filas")).toBe("1");
   });

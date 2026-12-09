@@ -353,7 +353,8 @@ export function normalizeFormLibraryEntry(value: unknown): FormLibraryEntry | nu
  * El instrumento vinculado al estudio (el XLSForm de su base), que el editor puede abrir como un
  * formulario más (auditoría visual del 4 nov 2026, hallazgo 12).
  */
-export type InstrumentoDelEstudio = { file_id: string; nombre: string; base: string; n_questions: number };
+/** `form_id`: el formulario de la biblioteca del que sale, cuando la base está ligada a una de sus revisiones. */
+export type InstrumentoDelEstudio = { file_id: string; nombre: string; base: string; n_questions: number; form_id?: string | null };
 
 export function normalizarInstrumentoDelEstudio(value: unknown): InstrumentoDelEstudio | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -366,7 +367,19 @@ export function normalizarInstrumentoDelEstudio(value: unknown): InstrumentoDelE
     nombre: typeof r.nombre === "string" ? r.nombre : "",
     base: typeof r.base === "string" ? r.base : "",
     n_questions: Number.isFinite(n) && n > 0 ? Math.round(n) : 0,
+    form_id: typeof r.form_id === "string" && r.form_id ? r.form_id : null,
   };
+}
+
+/** La llave del caso que declaró Material de campo (estudio_llave_del_caso.R): columna de la base y pregunta sugerida. */
+export type LlaveDelCaso = { nombre: string; campo: string };
+
+export function normalizarLlaveDelCaso(value: unknown): LlaveDelCaso | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const nombre = typeof r.nombre === "string" ? r.nombre.trim() : "";
+  if (!nombre) return null;
+  return { nombre, campo: typeof r.campo === "string" ? r.campo : "" };
 }
 
 /** Abre el instrumento del estudio con la misma forma que `/import`. */
@@ -386,6 +399,7 @@ export async function apiXlsformFormsList(): Promise<{
   forms: FormLibraryEntry[];
   active_form_id: string | null;
   instrumento_del_estudio: InstrumentoDelEstudio | null;
+  llave_del_caso: LlaveDelCaso | null;
 }> {
   const raw = await handle<unknown>(
     await apiFetch("/api/xlsform-editor/forms", { method: "GET", headers: headers() }),
@@ -399,6 +413,7 @@ export async function apiXlsformFormsList(): Promise<{
     forms,
     active_form_id: typeof r.active_form_id === "string" ? r.active_form_id : null,
     instrumento_del_estudio: normalizarInstrumentoDelEstudio(r.instrumento_del_estudio),
+    llave_del_caso: normalizarLlaveDelCaso(r.llave_del_caso),
   };
 }
 

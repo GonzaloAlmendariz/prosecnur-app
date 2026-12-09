@@ -141,6 +141,17 @@
   transform: none;
 }
 
+/* Zona de clic de 24 px aunque el texto mida 18 (A16). */
+:where(.rec-ed-enlace) {
+  position: relative;
+}
+
+.rec-ed-enlace::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc(50% - 12px));
+}
+
 .rec-ed-enlace:focus-visible {
   border-radius: 3px;
   box-shadow: none;
@@ -228,7 +239,7 @@
 
 .rec-ed-columna-cabecera > strong {
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .rec-ed-sobre {
@@ -270,7 +281,7 @@
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   box-shadow: none;
   color: var(--pulso-text);
   display: grid;
@@ -301,7 +312,7 @@
 .rec-ed-fila-icono {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   display: grid;
   height: 22px;
@@ -337,7 +348,7 @@
   align-items: center;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -392,7 +403,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-text);
   cursor: pointer;
@@ -429,7 +440,7 @@
 
 .rec-ed-fila-rotulo {
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

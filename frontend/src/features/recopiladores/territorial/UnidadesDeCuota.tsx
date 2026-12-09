@@ -145,15 +145,13 @@ export function UnidadesDeCuota({ campaignId, unidades, foco = null, onFoco, asi
   return (
     <div className="rec-terr-seccion" data-qa-geometry-group="material-campo/territorial/cuotas-declaradas" data-qa-geometry-contract="intrinsic">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
-      <header className="rec-terr-cabeza">
-        <span>
-          <h2>{tituloDeUnidades(filas)}</h2>
-          <p>
-            {resumenDelEnvio(unidades)}
-            {`, ${ROTULO_DE_FASE[unidades.fase].toLocaleLowerCase("es-PE")}`}
-            {cuando ? `, enviada el ${cuando}` : ""}
-          </p>
-        </span>
+      <header className="rec-terr-cabeza rec-terr-cabeza--linea">
+        <p>
+          {resumenDelEnvio(unidades)}
+          {`, ${ROTULO_DE_FASE[unidades.fase].toLocaleLowerCase("es-PE")}`}
+          {cuando ? `, enviada el ${cuando}.` : "."}
+          {catalogo ? ` ${catalogo}` : ""}
+        </p>
         <PulsoButton
           variant="secondary"
           size="sm"
@@ -163,7 +161,6 @@ export function UnidadesDeCuota({ campaignId, unidades, foco = null, onFoco, asi
           <Printer size={14} aria-hidden /> Hojas de conteo de todas
         </PulsoButton>
       </header>
-      {catalogo ? <p className="rec-terr-cuota-catalogo">{catalogo}</p> : null}
       <AvisosDelEnvio avisos={unidades.avisos} />
       <ContenedorEntregable estado={todas.estado} forma="bloque" onCerrar={todas.cerrar} />
       {onFoco && filas.length ? (

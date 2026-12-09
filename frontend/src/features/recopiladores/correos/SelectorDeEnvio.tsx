@@ -76,7 +76,7 @@ export function SelectorDeEnvio({ envios, activo, onElegir, onAgregar, onGestion
               <Plus size={14} aria-hidden /> Recordatorio
             </button>
             <button type="button" className="rec-env-menu-accion" onClick={() => { setAbierto(false); onGestionar(); }}>
-              <Send size={14} aria-hidden /> Envíos de la campaña…
+              <Send size={14} aria-hidden /> Envíos de la campaña
             </button>
           </div>
         </Popover.Content>
