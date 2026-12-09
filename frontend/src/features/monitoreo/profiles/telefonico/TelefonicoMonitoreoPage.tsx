@@ -1,3 +1,4 @@
+import { CampoFecha } from "../../../../components/CampoFecha";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { tonoDeCruce, tonoDeLectura, tonoDeRespuesta } from "../../core/tonosDeCaso";
@@ -1315,22 +1316,18 @@ function AcreditacionFieldSchedulePanel({
         </label>
         <label>
           <span>Fecha campo inicio</span>
-          <input
-            type="date"
+          <CampoFecha
             value={draft.startDate}
             disabled={saving}
-            onChange={(event) => patchDraft({ startDate: event.currentTarget.value })}
-          />
+            onChange={(valor) => patchDraft({ startDate: valor })} />
         </label>
         <label>
           <span>Fecha campo fin</span>
-          <input
-            type="date"
+          <CampoFecha
             min={draft.startDate || undefined}
             value={draft.endDate}
             disabled={saving}
-            onChange={(event) => patchDraft({ endDate: event.currentTarget.value })}
-          />
+            onChange={(valor) => patchDraft({ endDate: valor })} />
         </label>
         <label>
           <span>Día de reporte de avance</span>
@@ -2655,28 +2652,24 @@ function AcreditacionModelConfigWorkbench({
                     <div className="mon-calendar-date-editor mon-calendar-phase-wide">
                       <label>
                         <span>Fecha campo inicio</span>
-                        <input
-                          type="date"
+                        <CampoFecha
                           value={phase.start_date ?? ""}
-                          onChange={(event) => {
-                            const startDate = event.target.value;
+                          onChange={(valor) => {
+                            const startDate = valor;
                             const endDate = startDate && phase.end_date && phase.end_date < startDate ? startDate : (phase.end_date || startDate);
                             updatePhase(index, { ...phase, start_date: startDate, end_date: endDate });
-                          }}
-                        />
+                          }} />
                       </label>
                       <label>
                         <span>Fecha campo fin</span>
-                        <input
-                          type="date"
+                        <CampoFecha
                           min={phase.start_date || undefined}
                           value={phase.end_date ?? ""}
-                          onChange={(event) => {
-                            const rawEndDate = event.target.value;
+                          onChange={(valor) => {
+                            const rawEndDate = valor;
                             const endDate = rawEndDate && phase.start_date && rawEndDate < phase.start_date ? phase.start_date : rawEndDate;
                             updatePhase(index, { ...phase, end_date: endDate });
-                          }}
-                        />
+                          }} />
                       </label>
                       <div className="mon-calendar-date-quick" aria-label={`Atajos de fecha para ${phase.stratum || `fase ${index + 1}`}`}>
                         <button type="button" onClick={() => setPhaseDuration(index, 1)} disabled={!phase.start_date}>1 día</button>
@@ -2752,11 +2745,9 @@ function AcreditacionModelConfigWorkbench({
                               </label>
                               <label>
                                 <span>Fecha fija</span>
-                                <input
-                                  type="date"
+                                <CampoFecha
                                   value={exception.date ?? ""}
-                                  onChange={(event) => updateReportException(index, exceptionIndex, { date: event.target.value })}
-                                />
+                                  onChange={(valor) => updateReportException(index, exceptionIndex, { date: valor })} />
                               </label>
                               <label className="mon-calendar-report-exception-note">
                                 <span>Motivo</span>
@@ -9134,6 +9125,9 @@ function AcreditacionSourcesWorkbench({
           if (!fuente) return;
           const result = await apiMonitoreoSource(sourcePayloadFromExisting(fuente, { label }));
           onStateChange?.(result.state);
+        }}
+        onMapeoCambiado={async () => {
+          onStateChange?.(await apiMonitoreoState({ includeReports: true, force: true }));
         }}
       />
     );
