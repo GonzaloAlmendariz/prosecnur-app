@@ -24,15 +24,26 @@ export function SupervisionEnSheets({ campaignId, loteId }: { campaignId: string
       .finally(() => setOcupado(false));
   };
   return (
-    <article className="rec-terr-tarjeta" data-qa-geometry-member>
-      <h3><FileSpreadsheet size={15} aria-hidden /> En su propio Sheets</h3>
-      <p className="rec-terr-nota">
-        Crea la pestaña "Supervisión {loteId}" en un Sheets aparte del barrido, que ven sólo los supervisores. Nombre y teléfono
-        llegan por fórmula desde el barrido, sin copiarse; la primera vez, abre la pestaña "Acceso al barrido" y pulsa "Permitir
-        acceso". Monitoreo lee de aquí el veredicto. Si la pestaña ya existe, no se toca.
-      </p>
+    <section className="rec-sup-salida" data-qa-geometry-member aria-labelledby="rec-sup-salida-sheets">
+      <h4 id="rec-sup-salida-sheets"><FileSpreadsheet size={14} aria-hidden /> En su propio Sheets</h4>
+      <ol className="rec-sup-pasos">
+        <li>Un Sheets aparte del barrido, que ven sólo los supervisores.</li>
+        <li>{`"Construir" crea la pestaña "Supervisión ${loteId}"; si ya existe, no se toca.`}</li>
+        <li>La primera vez, en la pestaña "Acceso al barrido", pulsa "Permitir acceso": nombre y teléfono llegan por fórmula.</li>
+      </ol>
+      <label className="rec-sup-campo">
+        <span>Enlace del Sheets</span>
+        <PulsoInput
+          size="sm"
+          placeholder="https://docs.google.com/spreadsheets/d/1AbC/edit"
+          value={enlace}
+          onChange={(e) => setEnlace(e.target.value)}
+          disabled={ocupado}
+          invalid={Boolean(error)}
+        />
+      </label>
+      <p className="rec-terr-nota">Vacío, se usa el último Sheets de supervisión.</p>
       <div className="rec-terr-fila">
-        <PulsoInput aria-label="Enlace del Sheets de supervisión" placeholder="Vacío: el que ya está recordado" value={enlace} onChange={(e) => setEnlace(e.target.value)} disabled={ocupado} />
         <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={construir}>{ocupado ? "Construyendo" : "Construir en el Sheets"}</PulsoButton>
       </div>
       {hecho ? (
@@ -44,6 +55,6 @@ export function SupervisionEnSheets({ campaignId, loteId }: { campaignId: string
         </div>
       ) : null}
       {error ? <p className="rec-terr-error" role="alert">{error}</p> : null}
-    </article>
+    </section>
   );
 }
