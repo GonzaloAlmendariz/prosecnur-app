@@ -34,10 +34,10 @@ describe("la base de barrido con la selección de Cálculo", () => {
   });
 
   it("sin selección, la acción queda deshabilitada con la causa", () => {
-    const resumen = normalizarResumenBaseDeBarrido({ disponible: false, motivo: "Falta la selección de Cálculo de muestra: corre la selección antes de armar la base de barrido." });
+    const resumen = normalizarResumenBaseDeBarrido({ disponible: false, motivo: "Faltan los casos del barrido: sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra." });
     const html = renderToStaticMarkup(<AccionBaseDeBarrido resumen={resumen} enCurso={false} onGenerar={() => undefined} />);
     expect(html).toContain("disabled");
-    expect(html).toContain("Falta la selección de Cálculo de muestra");
+    expect(html).toContain("Faltan los casos del barrido");
     expect(html).toContain('data-estado="bloqueada"');
   });
 
