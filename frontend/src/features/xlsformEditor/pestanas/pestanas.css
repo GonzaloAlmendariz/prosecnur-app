@@ -294,6 +294,7 @@
 .xfp-prueba__veredicto.is-rechaza { color: var(--pulso-danger-fg); }
 .xfp-telefono__opciones { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfp-telefono__opciones li { display: flex; align-items: center; gap: 8px; }
+.xfp-telefono__opciones li.xfp-telefono__mas { padding-left: 22px; color: var(--pulso-text-faint); }
 .xfp-telefono__radio, .xfp-telefono__casilla { flex: none; width: 14px; height: 14px; border: 1.5px solid var(--pulso-border-strong); background: var(--pulso-surface); }
 .xfp-telefono__radio { border-radius: 50%; }
 .xfp-telefono__casilla { border-radius: 3px; }
