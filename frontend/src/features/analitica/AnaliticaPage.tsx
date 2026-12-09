@@ -11,7 +11,7 @@ import {
 import { apiAnaliticaPreparar } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
 import { Alert } from "../../components/Alert";
-import { CargaDeBloque } from "../../components/CargaDeBloque";
+import { LoadingBlock } from "../../components/States";
 import { PageFrame } from "../../components/PageFrame";
 import { ChromeSlotPortal } from "../../app/ModuleChromeSlots";
 import { ChromeBaseSelector } from "../../components/ChromeBaseSelector";
@@ -252,10 +252,10 @@ export default function AnaliticaPage() {
           data-audit-ready={auditReady}
           data-cabecera-propia={propia && prereqOk ? "" : undefined}
         >
-          {/* Las cargas publican su marca en falso (CargaDeBloque): mientras se leen el
+          {/* Las cargas publican su marca en falso: mientras se leen el
               proyecto, la preparación o la config, ninguna otra marca da la vista por lista. */}
           {!sesionLeida ? (
-            <CargaDeBloque label="Leyendo el proyecto" />
+            <div data-audit-ready="false"><LoadingBlock label="Leyendo el proyecto" /></div>
           ) : !prereqOk ? (
             <ProcessingPrereqGate
               eyebrow="Antes de analizar"
@@ -293,10 +293,13 @@ export default function AnaliticaPage() {
               {independentSiblings ? <ProcessingReleasePanel activeBase={state?.active_base} /> : null}
 
               <div className="pulso-analitica-panel-body">
+                {/* La primera carga de la sección, con el panel todavía vacío, va centrada como en Validación;
+                    la carga en línea queda para un bloque dentro de una vista ya pintada. La marca `false` retiene
+                    la readiness. */}
                 {prepBusy ? (
-                  <CargaDeBloque label="Preparando datos" />
+                  <div data-audit-ready="false"><LoadingBlock label="Preparando datos" /></div>
                 ) : prepOk && !configHidratada ? (
-                  <CargaDeBloque label="Cargando la configuración de Analítica" />
+                  <div data-audit-ready="false"><LoadingBlock label="Cargando la configuración de Analítica" /></div>
                 ) : prepOk ? (
                   <>
                     {active === "datos"        && <DataReviewPane fuente={fuente} />}
