@@ -12,7 +12,7 @@ import {
   type SeccionInterna,
   type VistaInterna,
 } from "./direccionAcreditacion";
-import { disponibilidad, pestanasDelRail, tieneCampanaDeCorreo } from "./modeloDelRail";
+import { correoDelEstudio, disponibilidad, pestanasDelRail, tieneCampanaDeCorreo } from "./modeloDelRail";
 import { useResumenDelCorte } from "./resumenDelCorte";
 
 /**
@@ -30,13 +30,11 @@ function useAudienciaDeCorreo(): boolean | null {
       .then((estado) => Boolean(estado.list_id))
       .catch(() => null);
     const campana = apiMaterialCampanas()
-      .then((registro) => registro ? tieneCampanaDeCorreo(registro.campaigns) : false)
+      // `null`: un backend que todavía no publica el registro. No se sabe; no es "sin campaña".
+      .then((registro) => registro ? tieneCampanaDeCorreo(registro.campaigns) : null)
       .catch(() => null);
     void Promise.all([audiencia, campana]).then(([deMailchimp, deMaterial]) => {
-      // Sin respuesta de ninguna de las dos no se sabe: la pestaña se sigue
-      // ofreciendo y su vista dice qué falta.
-      if (!vivo || (deMailchimp == null && deMaterial == null)) return;
-      setTiene(Boolean(deMailchimp) || Boolean(deMaterial));
+      if (vivo) setTiene(correoDelEstudio(deMailchimp, deMaterial));
     });
     return () => { vivo = false; };
   }, []);
