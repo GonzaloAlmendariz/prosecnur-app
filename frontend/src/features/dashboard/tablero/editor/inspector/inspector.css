@@ -192,6 +192,12 @@
   padding-block: var(--pulso-space-1);
 }
 
+/* El enlace a Frecuencias se alinea con el nombre de la pregunta, no al centro de la casilla. */
+.tablero-rol-extra .tablero-insp-frecuencias {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+
 /* --- Secciones ----------------------------------------------------------------- */
 
 .tablero-insp-sec + .tablero-insp-sec {

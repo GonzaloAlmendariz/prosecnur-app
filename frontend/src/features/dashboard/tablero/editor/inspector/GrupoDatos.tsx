@@ -9,6 +9,7 @@
  * (`TOPE_DE_PREGUNTAS`, `TOPE_DE_CIFRAS`).
  */
 
+import { VerEnFrecuencias } from "./VerEnFrecuencias";
 import { useEffect } from "react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PulsoField } from "../../../../../components/PulsoField";
@@ -141,6 +142,7 @@ function PreguntaUnica({ bloque, tablero, fuente, carga, contexto }: GrupoDatosP
       )}
     >
       {extras}
+      {elegida && actual ? <VerEnFrecuencias variable={actual} /> : null}
     </Casilla>
   );
 }
