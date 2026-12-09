@@ -11,7 +11,7 @@
 # El PDF de cada pedido se guarda en la sesión con su clave, para que pasar de una cara a otra no lo vuelva a
 # dibujar; la clave lleva la revisión de los formatos y una huella de la asignación, que cambian lo impreso.
 
-.MTVI_PIEZAS <- c("ficha", "zona", "ruteo", "consolidados", "conteo")
+.MTVI_PIEZAS <- c("ficha", "zona", "ruteo", "consolidados", "conteo", "credenciales", "carta")
 .MTVI_DPI <- 110
 
 .mtvi_cache_dir <- function(sid) {
@@ -95,11 +95,13 @@ collection_territorial_vista_impresa <- function(sid, campaign_id = NULL, pieza 
                                                  dim_columnas = NULL) {
   pieza <- .mtp_txt(pieza)
   if (!pieza %in% .MTVI_PIEZAS) {
-    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La pieza pedida no existe: es ficha, zona, ruteo, consolidados o conteo.",
+    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La pieza pedida no existe: es ficha, zona, ruteo, consolidados, conteo, credenciales o carta.",
              details = list(pieza = pieza))
   }
   unidad <- .mtp_txt(unidad)
-  if (!nzchar(unidad)) stop_api(400, "E_BAD_REQUEST", "Falta la unidad de la vista.")
+  # Credenciales y carta van por persona (su código), y sin código traen al equipo entero.
+  por_persona <- pieza %in% .MTC_PIEZAS
+  if (!nzchar(unidad) && !por_persona) stop_api(400, "E_BAD_REQUEST", "Falta la unidad de la vista.")
   cara <- suppressWarnings(as.integer(.mtp_txt(cara)))
   if (is.na(cara) || cara < 1L) cara <- 1L
   dim_columnas <- .mtp_txt(dim_columnas)
@@ -115,6 +117,7 @@ collection_territorial_vista_impresa <- function(sid, campaign_id = NULL, pieza 
     total_conocido <- switch(pieza,
       ficha = .mtvi_ficha_pdf(sid, unidad, cara, tmp),
       zona = .mtvi_zona_pdf(sid, unidad, tmp),
+      credenciales = , carta = { .mtc_escribir(sid, cid, pieza, tmp, codigo = unidad); NA_integer_ },
       .mtvi_papel_pdf(sid, cid, pieza, unidad, dim_columnas, tmp))
     file.copy(tmp, pdf, overwrite = TRUE)
     unlink(tmp)

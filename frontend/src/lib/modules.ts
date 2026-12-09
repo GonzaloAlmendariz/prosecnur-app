@@ -21,6 +21,7 @@ import {
   Layers,
   LayoutTemplate,
   Mail,
+  ContactRound,
   ListChecks,
   ListOrdered,
   MapPinned,
@@ -643,6 +644,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
               { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=material&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"] },
               { id: "conteo", label: "Hoja de conteo por zona", icon: Table2, to: "/material-campo?modo=territorial&seccion=material&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
               { id: "codigos", label: "Códigos de resultado", icon: ListChecks, to: "/material-campo?modo=territorial&seccion=material&pestana=codigos", layoutPolicy: "viewport" },
+              { id: "credenciales", label: "Credenciales y carta", icon: ContactRound, to: "/material-campo?modo=territorial&seccion=material&pestana=credenciales", layoutPolicy: "viewport" },
             ],
           },
           {

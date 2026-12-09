@@ -3,7 +3,7 @@
 
 import { apiFetch, handle, headers } from "./core";
 
-export type PiezaImpresa = "ficha" | "zona" | "ruteo" | "consolidados" | "conteo";
+export type PiezaImpresa = "ficha" | "zona" | "ruteo" | "consolidados" | "conteo" | "credenciales" | "carta";
 
 export type CaraImpresa = {
   pieza: PiezaImpresa;

@@ -12,7 +12,7 @@ describe("Territorial: Origen, Material, Revisión y Entrega (ADR 0155 §1)", ()
   it("con envío por UMP, las secciones y pestañas del prototipo con sus rótulos", () => {
     expect(rotulos("ump")).toEqual([
       { id: "origen", label: "Origen", tabs: [["manzanas", "Origen de la muestra"]] },
-      { id: "material", label: "Material", tabs: [["ficha", "Ficha por UMP"], ["zona", "Hoja de zona"], ["ruteo", "Hoja de ruteo"], ["consolidados", "Hoja de consolidados"], ["codigos", "Códigos de resultado"]] },
+      { id: "material", label: "Material", tabs: [["ficha", "Ficha por UMP"], ["zona", "Hoja de zona"], ["ruteo", "Hoja de ruteo"], ["consolidados", "Hoja de consolidados"], ["codigos", "Códigos de resultado"], ["credenciales", "Credenciales y carta"]] },
       { id: "revision", label: "Revisión", tabs: [["hojas", "Material de una UMP"]] },
       { id: "entrega", label: "Entrega", tabs: [["paquetes", "Paquetes"], ["plan", "Plan de campo"], ["traspaso", "Traspaso a Monitoreo"]] },
     ]);
@@ -21,7 +21,7 @@ describe("Territorial: Origen, Material, Revisión y Entrega (ADR 0155 §1)", ()
   it("con envío por cuotas, las del prototipo por cuotas", () => {
     expect(rotulos("cuotas")).toEqual([
       { id: "origen", label: "Origen", tabs: [["zonas", "Zonas y cuotas"]] },
-      { id: "material", label: "Material", tabs: [["conteo", "Hoja de conteo por zona"], ["codigos", "Códigos de resultado"]] },
+      { id: "material", label: "Material", tabs: [["conteo", "Hoja de conteo por zona"], ["codigos", "Códigos de resultado"], ["credenciales", "Credenciales y carta"]] },
       { id: "revision", label: "Revisión", tabs: [["hojas", "Hojas de conteo"]] },
       { id: "entrega", label: "Entrega", tabs: [["plan", "Encuestador por zona"], ["traspaso", "Traspaso a Monitoreo"]] },
     ]);
