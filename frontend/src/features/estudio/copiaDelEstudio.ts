@@ -2,6 +2,7 @@
 // para el modo que ese tipo fija en los demás módulos (ADR 0124).
 
 import type { PlannerOrigen, PlannerPerfil, PlannerTipoPerfil } from "../../api/planner";
+import { fechaDelDia } from "../../lib/tiempoRelativo";
 
 export const ETIQUETA_PERFIL: Record<PlannerTipoPerfil, string> = {
   territorial: "Territorial presencial",
@@ -20,8 +21,8 @@ export type OpcionTipo = "territorial:ump_aleatoria" | "territorial:conveniencia
 
 /** `diseno`: la ayuda bajo el tipo. Telefónico y Multiactor no la llevan: lo dice su interruptor. */
 export const OPCIONES_TIPO: readonly { valor: OpcionTipo; rotulo: string; diseno?: string }[] = [
-  { valor: "territorial:ump_aleatoria", rotulo: "Territorial aleatorio", diseno: "La muestra se sortea en Hojas de ruta, por manzanas." },
-  { valor: "territorial:conveniencia", rotulo: "Territorial por cuotas", diseno: "Sin sorteo: las cuotas se fijan antes del campo." },
+  { valor: "territorial:ump_aleatoria", rotulo: "Territorial aleatorio", diseno: "La selección aleatoria de manzanas se hace en Hojas de ruta." },
+  { valor: "territorial:conveniencia", rotulo: "Territorial por cuotas", diseno: "Sin selección aleatoria: las cuotas se fijan antes del campo." },
   { valor: "aulas", rotulo: "Aulas universitarias", diseno: "La muestra se diseña en Cálculo de muestra." },
   { valor: "telefonico", rotulo: "Telefónico" },
   { valor: "acreditacion", rotulo: "Multiactor" },
@@ -33,8 +34,8 @@ export const OPCIONES_TIPO: readonly { valor: OpcionTipo; rotulo: string; diseno
  */
 export const MARCO_DE_ALUMNOS = {
   rotulo: "Con marco de alumnos",
-  con: "Se sabe quién es cada alumno: sus variables y metas salen del marco. Las fichas QR van igual a los cursos-horario sorteados.",
-  sin: "Anónimo. Las fichas QR van a los cursos-horario sorteados.",
+  con: "Se sabe quién es cada alumno: sus variables y metas salen del marco. Las fichas QR van igual a los cursos-horario seleccionados.",
+  sin: "Anónimo. Las fichas QR van a los cursos-horario seleccionados.",
 } as const;
 
 /**
@@ -104,8 +105,6 @@ export function perfilDeOpcion(
 
 export function textoOrigen(origen: PlannerOrigen, declaradoEn?: string) {
   if (origen === "vacio") return "Sin declarar todavía";
-  const fecha = declaradoEn ? new Date(declaradoEn) : null;
-  return fecha && !Number.isNaN(fecha.getTime())
-    ? `Declarado el ${fecha.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" })}`
-    : "Declarado";
+  const dia = fechaDelDia(declaradoEn);
+  return dia ? `Declarado el ${dia}` : "Declarado";
 }

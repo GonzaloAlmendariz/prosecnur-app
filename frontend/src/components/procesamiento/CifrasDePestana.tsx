@@ -37,7 +37,10 @@ export type CifraDePestana = {
   rango?: TabHeadingChipRank;
 };
 
-/** El número y su base van juntos en una pieza: "18/178", sin el aire que separa el punto de estado. */
+/**
+ * El número y su base van juntos en una pieza: "18/178". El tono pinta el número; antes iba un punto suelto
+ * después de la cifra ("0/4 •") que se leía como un carácter más (auditoría de Procesamiento, R13).
+ */
 function Numero({ cifra }: { cifra: CifraDePestana }) {
   return (
     <span className="pulso-cifra-pestana-numero">
@@ -54,7 +57,6 @@ function Cifra({ cifra }: { cifra: CifraDePestana }) {
       <dt>{cifra.rotulo}</dt>
       <dd>
         {cifra.enlace ? <Link to={cifra.enlace}><Numero cifra={cifra} /></Link> : <Numero cifra={cifra} />}
-        {tono !== "neutral" ? <span className="pulso-cifra-pestana-punto" aria-hidden="true" /> : null}
       </dd>
     </div>
   );

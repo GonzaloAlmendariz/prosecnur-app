@@ -344,7 +344,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   const principal = conCifraPrincipalActiva(bloque) && situacion === "publicable" && contexto.modo !== "lamina" ? cifraPrincipalDe(r, noSustantivas, formato.decimales) : null;
   const pie = carga.estado === "listo" && r ? [textoDeBase(r), ...notasDeBarras(r, formato, comparar && situacion === "publicable", filasPie, contexto.totalEnElPie)].filter(Boolean).join(". ") : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={pie} avisos={r?.avisos} flotante={detalle} principal={principal ? <CifraPrincipal datos={principal} /> : null}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} aviso={aviso} pie={pie} avisos={r?.avisos} flotante={detalle} principal={principal ? <CifraPrincipal datos={principal} /> : null}>
       {segunCarga(
         carga,
         (res) => {
