@@ -13,7 +13,7 @@
 .hr-vias-fila[aria-pressed="true"] { background: var(--pulso-module-routes-soft); }
 .hr-vias-fila[aria-pressed="true"] > span { font-weight: 650; }
 .hr-vias-fila:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: -2px; }
-.hr-vias-mas { all: unset; box-sizing: border-box; align-self: flex-start; margin-left: 4px; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: var(--pulso-type-caption-size); font-weight: 650; color: var(--pulso-module-routes); }
+.hr-vias-mas { all: unset; box-sizing: border-box; align-self: flex-start; margin-left: 4px; padding: 4px 6px; border-radius: var(--pulso-control-radius); cursor: pointer; font-size: var(--pulso-type-caption-size); font-weight: 650; color: var(--pulso-module-routes); }
 .hr-vias-mas:hover { background: var(--pulso-module-routes-soft); }
 .hr-vias-mas:focus-visible { outline: 2px solid var(--pulso-module-routes-border); outline-offset: 1px; }
 

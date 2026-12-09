@@ -80,7 +80,6 @@ const SNAPSHOT_DIALOGOS: Record<string, number> = {
   "features/xlsformEditor/kit/PanelMarca.tsx": 1,
   "features/xlsformEditor/shell/AddElementMenu.tsx": 1,
   "features/xlsformEditor/shell/MatrizPulsoDialog.tsx": 1,
-  "features/xlsformEditor/shell/SurveyMonkeyLogicPopup.tsx": 1,
 };
 
 const ROLE_DIALOG = /role=(?:"dialog"|'dialog'|\{\s*["']dialog["']\s*\})/g;

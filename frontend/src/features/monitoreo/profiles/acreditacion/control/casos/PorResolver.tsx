@@ -21,7 +21,7 @@ import "../../paletaPublicos.css";
 import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
 
 /** El caso elegido es un panel direccionable: `panel=caso&foco=<response_id>`. */
-export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Caso por resolver", clase: "inspector" };
+export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Caso por resolver", clase: "inspector", requiereElemento: true };
 
 const GRUPOS: Array<{ grupo: GrupoDeCaso; titulo: string }> = [
   { grupo: "espera", titulo: "Esperan decisión" },

@@ -116,7 +116,7 @@
 .mon-profile-page.is-aulas-flow .aulas-brc-cuando {
   display: inline-block;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--brc-meta);
@@ -174,7 +174,7 @@
   font-size: var(--brc-meta);
   font-weight: 600;
   padding: 5px 11px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 34%, transparent);
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 9%, transparent);
   color: var(--module-accent, var(--pulso-primary));

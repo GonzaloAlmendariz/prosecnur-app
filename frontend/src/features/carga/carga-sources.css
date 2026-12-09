@@ -53,7 +53,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--module-accent, var(--pulso-primary));
   background: var(--pulso-surface);
 }
@@ -158,7 +158,7 @@
   min-height: 42px;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   cursor: pointer;
 }
@@ -247,7 +247,7 @@
 .pulso-carga-monitoring-source {
   padding: 7px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
 }
 
@@ -275,7 +275,7 @@
   gap: 12px;
   padding: 7px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   font-size: var(--pulso-type-caption-size);
 }
@@ -299,7 +299,7 @@
 
 .pulso-carga-monitoring-counts div {
   padding: 7px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
 }
 
@@ -324,7 +324,7 @@
   gap: 6px;
   padding: 7px 9px;
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-danger-bg);
   font-size: var(--pulso-type-body-size);
 }

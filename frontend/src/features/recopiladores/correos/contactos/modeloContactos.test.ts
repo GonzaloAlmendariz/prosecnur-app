@@ -48,13 +48,13 @@ const CARRERA: VariableDelPerfil = {
 
 describe("cifras", () => {
   it('el porcentaje sale en es-PE, con punto decimal, y sin base es "—"', () => {
-    expect(formatoPorcentaje(proporcion(1, 3))).toBe("33.3%");
-    expect(formatoPorcentaje(proporcion(1234, 1000))).toBe("123.4%");
+    expect(formatoPorcentaje(proporcion(1, 3))).toBe("33.3 %");
+    expect(formatoPorcentaje(proporcion(1234, 1000))).toBe("123.4 %");
     expect(formatoPorcentaje(proporcion(5, 0))).toBe("—");
-    // Un decimal siempre: en una columna, «33.0%» al lado de «33.3%», nunca «33%».
-    expect(formatoPorcentaje(0.33)).toBe("33.0%");
-    expect(formatoPorcentaje(1)).toBe("100.0%");
-    expect(formatoPorcentaje(0)).toBe("0.0%");
+    // Un decimal siempre: en una columna, "33.0 %" al lado de "33.3 %", nunca "33 %".
+    expect(formatoPorcentaje(0.33)).toBe("33.0 %");
+    expect(formatoPorcentaje(1)).toBe("100.0 %");
+    expect(formatoPorcentaje(0)).toBe("0.0 %");
   });
 
   it("la tasa es de quienes respondieron entre los efectivos de la categoría; sin lectura, null", () => {
@@ -138,7 +138,7 @@ describe("resumen", () => {
   it('cuatro tarjetas de la lista; "Respondieron" es avance y vive en Monitoreo (R8)', () => {
     const tarjetas = tarjetasDeResumen({ ...RESUMEN, respondieron: 78 });
     expect(tarjetas.map((t) => t.id)).toEqual(["importados", "efectivos", "fuera", "enlace"]);
-    expect(tarjetas[1].detalle).toBe("97.5% de 320 importados");
+    expect(tarjetas[1].detalle).toBe("97.5 % de 320 importados");
     expect(tarjetas[2]).toMatchObject({ valor: "8", detalle: "3 sin correo, 2 con correo inválido, 3 repetidos", tono: "aviso" });
     expect(tarjetas[3].detalle).toBe("Todavía sin enlaces");
     expect(tarjetasDeResumen({ ...RESUMEN, con_enlace: 312 })[3].tono).toBe("exito");
@@ -147,7 +147,7 @@ describe("resumen", () => {
   it('"A medias" se suma como quinta tarjeta solo cuando ya se leyó quién respondió', () => {
     expect(tarjetasDeResumen(RESUMEN).map((t) => t.id)).not.toContain("a-medias");
     const quinta = tarjetasDeResumen({ ...RESUMEN, respondieron: 40, a_medias: 12 })[4];
-    expect(quinta).toMatchObject({ id: "a-medias", titulo: "A medias", valor: "12", detalle: "3.8% de 312 efectivos" });
+    expect(quinta).toMatchObject({ id: "a-medias", titulo: "A medias", valor: "12", detalle: "3.8 % de 312 efectivos" });
     expect(tarjetasDeResumen({ ...RESUMEN, respondieron: 0, a_medias: 0 })[4].valor).toBe("0");
   });
 

@@ -178,7 +178,7 @@
   min-width: 0;
   padding: var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 

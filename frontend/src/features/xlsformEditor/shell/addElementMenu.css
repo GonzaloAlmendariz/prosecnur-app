@@ -81,3 +81,8 @@
 .xfe-alta .pulso-add-element-menu-searchbox .pulso-add-element-menu-search {
   height: 100%; min-height: 0; padding: 0 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none;
 }
+
+/* La pieza que añade Enter mientras se escribe en el buscador. */
+.xfe-alta .pulso-add-element-menu-item.xfe-alta__item[data-enter] { background: var(--pulso-primary-soft); }
+/* Con las flechas manda la pieza enfocada: la sugerida deja de marcarse para no ver dos a la vez. */
+.xfe-alta .xfe-alta__columnas:has(.xfe-alta__item:focus) .xfe-alta__item[data-enter]:not(:focus) { background: transparent; }

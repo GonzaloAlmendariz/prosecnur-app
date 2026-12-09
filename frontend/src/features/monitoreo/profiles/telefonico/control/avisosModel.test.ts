@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAcreditacionReports } from "../../../../../api/client";
-import { casosPorRevisar, construirAvisos, destinoDeAviso, detalleDeEmpate, porDestino, sinPrefijoDeCodigo } from "./avisosModel";
+import { casosPorRevisar, construirAvisos, destinoDeAviso, detalleDeEmpate, mensajeDelAviso, porDestino, sinPrefijoDeCodigo } from "./avisosModel";
 
 function reportes(alertas: Array<Record<string, unknown>>, telefonico: Record<string, Array<Record<string, unknown>>> = {}): MonitoreoAcreditacionReports {
   return {
@@ -48,7 +48,7 @@ describe("Control › Avisos del telefónico", () => {
 
   it("lo que se corrige en la hoja del equipo no lleva enlace", () => {
     expect(destinoDeAviso("fecha irregular", "other")).toEqual({ etiqueta: "Hoja del equipo", direccion: null });
-    expect(destinoDeAviso("duracion_muy_larga", "short_duration").direccion).toEqual({ seccion: "control", pestana: "respuestas" });
+    expect(destinoDeAviso("duracion_muy_larga", "short_duration").direccion).toEqual({ seccion: "control", pestana: "calidad" });
   });
 
   it("tres alertas por caso de dos responsables cuentan casos y nombran sus CodPulso", () => {
@@ -228,5 +228,25 @@ describe('una sola cifra para "Efectivo sin Kobo"', () => {
     expect(avisos.some((aviso) => aviso.codigo === "efectivo_telefonico_sin_kobo")).toBe(false);
     // La de «por iniciar» trae «sin Kobo» en su detalle y no se borra: el borrado es por código.
     expect(avisos.some((aviso) => /por iniciar/i.test(aviso.codigo))).toBe(true);
+  });
+});
+
+describe("mensajeDelAviso", () => {
+  it("agrupa los casos por responsable, con fecha y nota, y deja Sin asignar al final", () => {
+    const texto = mensajeDelAviso({
+      titulo: "Casos asignados sin barrer hace 2 días o más",
+      afectados: [
+        { codigo: "TEL0183", responsable: "Carla Mendoza", fecha: "2026-11-09", nota: "7 días sin barrer" },
+        { codigo: "TEL0200", responsable: "", fecha: "", nota: "" },
+        { codigo: "TEL0181", responsable: "Carla Mendoza", fecha: "09/11/2026", nota: "7 días sin barrer" },
+        { codigo: "TEL0300", responsable: "Bruno Salazar", fecha: "2026-11-10", nota: "" },
+      ],
+    }, "16/11");
+    expect(texto).toBe([
+      "Casos asignados sin barrer hace 2 días o más (corte del 16/11)",
+      "Bruno Salazar (1)\n- TEL0300: 10/11",
+      "Carla Mendoza (2)\n- TEL0183: 09/11, 7 días sin barrer\n- TEL0181: 09/11, 7 días sin barrer",
+      "Sin asignar (1)\n- TEL0200",
+    ].join("\n\n"));
   });
 });

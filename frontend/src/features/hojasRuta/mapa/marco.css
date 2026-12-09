@@ -24,7 +24,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 6px;
-    border-radius: 16px;
+    border-radius: var(--pulso-radius-panel);
     /* El rail (superficie prioritaria) tiene ancho garantizado para sus 5
        etapas; el contexto se acota y hace scroll interno si no alcanza. */
     grid-template-columns: minmax(0, 272px) minmax(0, 1fr) minmax(0, max-content);

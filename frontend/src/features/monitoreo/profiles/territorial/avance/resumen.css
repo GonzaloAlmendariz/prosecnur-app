@@ -308,8 +308,8 @@
 
 .mon-res-pie dt {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .mon-res-pie dd {
@@ -511,8 +511,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: left;
   white-space: nowrap;
 }
@@ -536,7 +536,7 @@
   border-top: 1px solid var(--pulso-border);
   border-bottom: 0;
   background: var(--pulso-surface-2);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-res-tabla th:first-child,
@@ -611,7 +611,8 @@
   flex-wrap: wrap;
   gap: 2px var(--pulso-space-2);
   margin-top: 2px;
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.25;
   white-space: normal;
 }
@@ -678,10 +679,17 @@
     min-height: auto;
   }
 
+  /* Las dos tarjetas de la primera fila miden lo mismo: con `start`, la cifra
+   * terminaba 58 px antes que el embudo y dejaba un hueco debajo (hallazgo 28).
+   * La cifra se centra en el alto que gana. */
   .mon-res-izquierda {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    align-items: stretch;
+  }
+
+  .mon-res-cifra-panel > .mon-res-cifra {
+    flex: 1 1 auto;
   }
 
   .mon-res-izquierda > :last-child:nth-child(odd) {
@@ -707,8 +715,8 @@
   grid-column: 1 / -1;
   margin-bottom: var(--pulso-space-1);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -728,9 +736,9 @@
   position: absolute;
   right: 0;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--pulso-weight-regular);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1;
   transform: translateY(-50%);
 }
@@ -830,6 +838,16 @@
  * el color de alerta en su barra y en su porcentaje; el resto conserva el navy. La clave se declara en la nota. */
 .mon-res-tabla tr.is-atrasado .mon-res-avance-barra i { background: var(--pulso-danger-fg); }
 .mon-res-tabla tr.is-atrasado td.is-avance { color: var(--pulso-danger-fg); font-weight: var(--pulso-weight-semibold); }
+
+.mon-res-tabla tr.is-sin-iniciar td.is-avance { color: var(--pulso-text-faint); }
+
+/* N38: la bajada de Distritos lleva la clave de atraso y el desglose del total en una línea. */
+.mon-res-desglose {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--pulso-space-4);
+}
 
 .mon-res-atraso-clave > span::before {
   content: "";

@@ -6,6 +6,7 @@ import { useTamano } from "../../avance/graficosDeAvance";
 import { COLUMNAS, conteoPor, dibujarFlujo, esSinRespuesta, flujoDeRespuestas, type EnlaceDeFlujo } from "./flujoDeCruce";
 import "../../avance/avance.css";
 import "./cruce.css";
+import { enlacesDeRespuestas, esRespuestaRecibida } from "./respuestasModelo";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { PestanaSinContenido, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 
@@ -17,13 +18,18 @@ const ROTULO_DE_LLAVE: Record<string, string> = {
   "Llave usada": "Llave configurada",
 };
 
-function Lista({ titulo, filas }: { titulo: string; filas: Array<{ rotulo: string; casos: number }> }) {
+/** "1 persona", "2 personas". */
+function cuantas(n: number, unidad: string) {
+  return `${fmt(n)} ${n === 1 ? unidad.replace(/s$/, "") : unidad}`;
+}
+
+function Lista({ titulo, filas, unidad }: { titulo: string; filas: Array<{ rotulo: string; casos: number }>; unidad: string }) {
   const maximo = Math.max(1, ...filas.map((fila) => fila.casos));
   const total = filas.reduce((suma, fila) => suma + fila.casos, 0);
   return (
     <section className="acr-av-panel acr-cr-lista-tarjeta" aria-label={titulo}>
       <header className="acr-av-panel-cabecera">
-        <h3>{titulo}{filas.length ? <span className="acr-av-tenue">{`${fmt(total)} casos`}</span> : null}</h3>
+        <h3>{titulo}{filas.length ? <span className="acr-av-tenue">{cuantas(total, unidad)}</span> : null}</h3>
       </header>
       {filas.length ? (
         <div className="acr-cr-lista">
@@ -47,7 +53,9 @@ function Lista({ titulo, filas }: { titulo: string; filas: Array<{ rotulo: strin
  * tres tarjetas con una barra al 100 % cada una). Esas van juntas en una ficha
  * «Cómo se cruzó»; sólo las que reparten casos llevan su tarjeta con barras.
  */
-function LecturasDelCruce({ lecturas }: { lecturas: ReadonlyArray<{ titulo: string; filas: Array<{ rotulo: string; casos: number }> }> }) {
+// Las lecturas de la derecha van persona por persona (`case_rollup`): el diagrama cuenta respuestas, y una persona
+// con dos respuestas suma una vez aquí y dos allá. La unidad lo dice.
+function LecturasDelCruce({ lecturas, unidad }: { lecturas: ReadonlyArray<{ titulo: string; filas: Array<{ rotulo: string; casos: number }> }>; unidad: string }) {
   const unicas = lecturas.filter((lectura) => lectura.filas.length === 1);
   const resto = lecturas.filter((lectura) => lectura.filas.length !== 1);
   return (
@@ -59,13 +67,13 @@ function LecturasDelCruce({ lecturas }: { lecturas: ReadonlyArray<{ titulo: stri
             {unicas.map((lectura) => (
               <div key={lectura.titulo}>
                 <dt>{lectura.titulo}</dt>
-                <dd><span>{lectura.filas[0].rotulo}</span><b className="acr-av-num">{`${fmt(lectura.filas[0].casos)} casos`}</b></dd>
+                <dd><span>{lectura.filas[0].rotulo}</span><b className="acr-av-num">{cuantas(lectura.filas[0].casos, unidad)}</b></dd>
               </div>
             ))}
           </dl>
         </section>
       ) : null}
-      {resto.map((lectura) => <Lista key={lectura.titulo} titulo={lectura.titulo} filas={lectura.filas} />)}
+      {resto.map((lectura) => <Lista key={lectura.titulo} titulo={lectura.titulo} filas={lectura.filas} unidad={unidad} />)}
     </>
   );
 }
@@ -116,7 +124,15 @@ function Diagrama({ enlaces }: { enlaces: readonly EnlaceDeFlujo[] }) {
  */
 export function Cruce({ consultas }: { consultas: MonitoreoInternalQueries }) {
   // Sólo las respuestas: el padrón que aún no respondió se dice aparte (ver flujoDeRespuestas).
-  const { enlaces, sinRespuesta } = useMemo(() => flujoDeRespuestas(consultas.flow?.links ?? []), [consultas.flow?.links]);
+  // Con los casos del corte, el diagrama cuenta las mismas respuestas que el embudo de Avance y Control › Respuestas;
+  // el flujo del motor queda para cortes viejos que no traen los casos.
+  const { enlaces, sinRespuesta } = useMemo(() => {
+    const casos = consultas.cases ?? [];
+    if (casos.some(esRespuestaRecibida)) {
+      return { enlaces: enlacesDeRespuestas(casos), sinRespuesta: casos.filter((caso) => esSinRespuesta(caso)).length };
+    }
+    return flujoDeRespuestas(consultas.flow?.links ?? []);
+  }, [consultas.cases, consultas.flow?.links]);
   const personas = useMemo(
     () => (consultas.case_rollup?.length ? consultas.case_rollup : consultas.cases).filter((caso) => !esSinRespuesta(caso)),
     [consultas.case_rollup, consultas.cases],
@@ -163,7 +179,7 @@ export function Cruce({ consultas }: { consultas: MonitoreoInternalQueries }) {
         </div>
       </section>
       <aside className="acr-cr-derecha acr-cr-pila" aria-label="Llave y estrategia">
-        <LecturasDelCruce lecturas={[
+        <LecturasDelCruce unidad={consultas.case_rollup?.length ? "personas" : "respuestas"} lecturas={[
           { titulo: "Llave usada", filas: llave },
           { titulo: "Cruce con el padrón", filas: cruce },
           { titulo: "Estrategia por canal", filas: estrategia },

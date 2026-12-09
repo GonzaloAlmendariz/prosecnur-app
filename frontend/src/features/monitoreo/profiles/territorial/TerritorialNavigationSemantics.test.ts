@@ -8,11 +8,11 @@ const chrome = leer("navegacion/ChromeTerritorial.tsx");
 const selector = leer("navegacion/SelectorDeFase.tsx");
 
 describe("Territorial: navegación del esqueleto común", () => {
-  it("el rail es el de Monitoreo, con el corte al pie y sin el rail heredado", () => {
+  it("el rail es el de Monitoreo, sin el corte al pie (lo dice la barra, N7) y sin el rail heredado", () => {
     expect(source).toContain("<RailTerritorial");
     expect(source).not.toContain("<ContextTabRail");
     expect(chrome).toContain("<MonitoreoWorkbenchRail");
-    expect(chrome).toContain('label: "Corte"');
+    expect(chrome).not.toContain('label: "Corte"');
     // MonitoreoWorkbenchChrome ya emite la clase canónica; repetirla desde la
     // página territorial mezclaba responsabilidades y hacía más frágil el layout.
     expect(source).not.toContain('className="pulso-context-tab-layout"');

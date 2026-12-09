@@ -11,7 +11,7 @@
   gap: 9px;
   padding: 7px 11px;
   border: 1px solid color-mix(in srgb, var(--cmv2-accent-border) 72%, transparent);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 72%, transparent);
   margin-bottom: 12px;
 }
@@ -22,7 +22,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--cmv2-accent);
   background: var(--cmv2-surface);
   border: 1px solid color-mix(in srgb, var(--cmv2-accent-border) 72%, transparent);
@@ -93,7 +93,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.02em;
   border: 1px solid color-mix(in srgb, var(--pulso-success-border, var(--cmv2-accent-border)) 78%, transparent);
   color: var(--pulso-success-fg, var(--cmv2-accent));
@@ -136,7 +136,7 @@
 /* --- Respaldo metodológico plegable ------------------------------------------ */
 .cmv2-did-respaldo {
   border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
   margin-top: 12px;
 }
@@ -173,14 +173,14 @@
 
 .cmv2-did-respaldo > summary:focus-visible {
   outline: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--cmv2-accent) 45%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .cmv2-did-respaldo > summary:hover {
     background-color: color-mix(in srgb, var(--cmv2-accent-soft) 55%, transparent);
-    border-radius: 12px;
+    border-radius: var(--pulso-radius);
   }
 
   .cmv2-did-respaldo[open] > summary:hover {
@@ -249,7 +249,7 @@
   gap: 4px;
   padding: 8px 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -374,7 +374,7 @@
 .cmv2-did-segment {
   display: inline-flex;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-control-bg);
   padding: 2px;
   gap: 2px;
@@ -383,7 +383,7 @@
 .cmv2-did-segment button {
   border: none;
   background: transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 10px;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
@@ -440,7 +440,7 @@
 
 .cmv2-did-kpi {
   border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
   padding: 9px 11px;
   display: grid;
@@ -562,7 +562,7 @@
   align-items: center;
   gap: 8px;
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--pulso-success-border, var(--cmv2-accent-border));
   background: var(--pulso-success-bg, var(--cmv2-accent-soft));
   font-size: var(--pulso-type-body-size);
@@ -581,7 +581,7 @@
 /* --- Contenedores compartidos --------------------------------------------------------- */
 .cmv2-did-chart {
   border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
   padding: 8px;
 }
@@ -591,6 +591,7 @@
   max-width: 760px;
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-muted);
 }

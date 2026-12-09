@@ -1157,7 +1157,7 @@ formulario_word_render <- function(model, output_file) {
 
     if (identical(kind, "cover")) {
       if (isTRUE(folio)) {
-        doc <- .form_word_par(doc, "N.º de encuesta", size = .std_cuestionario("tipografia", "minimo"),
+        doc <- .form_word_par(doc, "N.º de cuestionario", size = .std_cuestionario("tipografia", "minimo"),
                               color = .std_cuestionario("colores", "tinta"), align = "right", space_after = 1)
         doc <- flextable::body_add_flextable(doc, .form_word_casillas_folio(), align = "right")
       }

@@ -42,14 +42,12 @@ export function datosDeRonda(ronda: FilaDeRonda): string[] {
       `${sospecha ? n(sospecha) : "Ninguno"} por sospecha y ${n(m.aleatorio)} al azar`,
       ...(ronda.porcentaje != null ? [`${porcentajeDeRonda(ronda.porcentaje)} de ${n(ronda.universo)} efectivas nuevas`] : []),
       ...(ronda.generadaEl ? [fecha(ronda.generadaEl)] : []),
-      ...(ronda.semilla != null ? [`semilla ${ronda.semilla}`] : []),
     ];
   }
   return [
     `${n(ronda.casos)} casos${ronda.agregados ? ` (${n(ronda.agregados)} a mano)` : ""}`,
     ronda.porcentaje != null ? `${pctConEspacio(ronda.porcentaje)} de ${n(ronda.universo)} únicos por código` : `de ${n(ronda.universo)} únicos por código`,
     ...(ronda.generadaEl ? [fecha(ronda.generadaEl)] : []),
-    ...(ronda.semilla != null ? [`semilla ${ronda.semilla}`] : []),
   ];
 }
 
@@ -178,8 +176,15 @@ export function RondasDeSupervision({
       {rondas.length ? (
         <ul className="mon-sup-lista-rondas">
           {rondas.map((ronda) => (
-            <li key={ronda.numero} className={ronda.numero === actual ? "is-activa" : undefined}>
-              <button type="button" className="mon-sup-ronda" aria-pressed={ronda.numero === actual} onClick={() => onElegir(ronda.numero)}>
+            <li key={ronda.numero} className={rondas.length > 1 && ronda.numero === actual ? "is-activa" : undefined}>
+              <button
+                type="button"
+                className="mon-sup-ronda"
+                aria-pressed={ronda.numero === actual}
+                // N47: la semilla repite la selección aleatoria; es un detalle, no un dato de la tarjeta.
+                title={ronda.semilla != null ? `Semilla de la selección aleatoria: ${ronda.semilla}` : undefined}
+                onClick={() => onElegir(ronda.numero)}
+              >
                 <strong>Ronda {n(ronda.numero)}{ronda.guardada ? "" : " sin guardar"}</strong>
                 {/* Cada dato en su pieza: la línea se parte ENTRE datos y no se
                   * sale de la tarjeta (Gonzalo, 2026-10-27: «semilla 2026…»

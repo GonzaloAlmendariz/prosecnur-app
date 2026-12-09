@@ -64,7 +64,8 @@ describe("getFormWorkflowView", () => {
       expect(view.audience?.label).toBe("Opcional");
       expect(view.audience?.tone).toBe("neutral");
       expect(view.audience?.detail).not.toMatch(/antes de publicar/i);
-      expect(view.processing.label).toBe("Aún no disponible");
+      expect(view.processing.label).toBe("Sin publicar");
+      expect(view.processing.enlace).toBeUndefined();
       expect([
         view.logic.label,
         view.logic.detail,

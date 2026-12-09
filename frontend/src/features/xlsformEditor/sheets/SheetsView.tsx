@@ -24,9 +24,9 @@
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, Table2 } from "lucide-react";
+import { PulsoButton } from "../../../components/PulsoButton";
 import type { XlsformEditorWorkbook } from "../types";
-import { TechTerm } from "../helpers/TechTerm";
 import "../styles/xf-sheets.css";
 import { GlidingTabList } from "../../../components/GlidingTabList";
 import { SHEET_PANEL_ID, TAB_HELP, isEmptyColumn, isCollapsiblePdfColumn, hojaDesdeFoco, focoDeHoja, ordenarConFijas, columnasFijas } from "./hojasModel";
@@ -59,7 +59,7 @@ export type SheetsViewProps = {
   scope?: LogicScope;
   /** Estructura del survey: da el nodo de la fila elegida (lectura de constraint). */
   structure?: BuilderStructure | null;
-  /** Revisión del archivo (los mismos avisos del encabezado del editor). */
+  /** Revisión del formulario (los mismos avisos del encabezado del editor). */
   diagnostics?: BuilderDiagnostic[];
   onUpdateCell: (
     sheetName: TabKey,
@@ -215,10 +215,11 @@ export function SheetsView({
               data-gliding-key={tab}
               className={`pulso-xfs-tab${activeTab === tab ? " is-active" : ""}`}
               onClick={() => setActiveTab(tab)}
-              title={tabHelp.detail}
+              // Auditoría estética F8 (2026-12-09): el código de la hoja ("survey") iba en monoespaciada dentro de
+              // la pestaña; queda en la ayuda al pasar el puntero.
+              title={`${tabHelp.detail} Hoja "${tabHelp.code}" del archivo.`}
             >
               {tabHelp.label}
-              <TechTerm t={tabHelp.code} title={tabHelp.detail} />
               <span className="pulso-xfs-tab-count">
                 {workbook[tab]?.rows.length ?? 0}
               </span>
@@ -231,7 +232,7 @@ export function SheetsView({
         <button
           type="button"
           onClick={handleAddRow}
-          className="pulso-xfs-pill pulso-xfs-pill--primary"
+          className="pulso-xfs-pill"
           title={`Agregar fila a ${TAB_HELP[activeTab].label}`}
         >
           <Plus size={13} /> Fila
@@ -263,15 +264,10 @@ export function SheetsView({
             <Plus size={13} /> Columna
           </button>
         </div>
-        <span className="pulso-xfs-meta">
-          {visibleColumns.length}{" "}
-          {visibleColumns.length === 1 ? "columna" : "columnas"},{" "}
-          {sheet.rows.length} {sheet.rows.length === 1 ? "fila" : "filas"}
-        </span>
         {collapsiblePdfColumns.length > 0 && (showAdvancedColumns || hiddenPdfCount > 0) && (
           <button
             type="button"
-            className="pulso-xfs-meta-toggle"
+            className={`pulso-xfs-pill${showAdvancedColumns ? " is-on" : ""}`}
             onClick={() => setShowAdvancedColumns((value) => !value)}
             aria-pressed={showAdvancedColumns}
           >
@@ -280,6 +276,11 @@ export function SheetsView({
               : `Mostrar ${hiddenPdfCount} ${hiddenPdfCount === 1 ? "columna" : "columnas"} de papel`}
           </button>
         )}
+        <span className="pulso-xfs-meta">
+          {visibleColumns.length}{" "}
+          {visibleColumns.length === 1 ? "columna" : "columnas"},{" "}
+          {sheet.rows.length} {sheet.rows.length === 1 ? "fila" : "filas"}
+        </span>
       </div>
       </div>
 
@@ -311,9 +312,21 @@ export function SheetsView({
             ref={contenedor}
           >
             {sheet.columns.length === 0 ? (
-              <EstadoVacio icono={<Plus size={14} />} titulo="Sin columnas" descripcion="Agrega una arriba." />
+              <EstadoVacio tamano="normal" icono={<Plus size={16} />} titulo="Sin columnas" descripcion="Agrega una arriba, en Columna nueva." />
             ) : sheet.rows.length === 0 ? (
-              <EstadoVacio icono={<Plus size={14} />} titulo="Hoja vacía" descripcion="Agrega una fila arriba." />
+              // F17 de la auditoría (2026-12-09): la tabla entera está vacía, así que va el vacío centrado del kit, como en
+              // el Constructor y en Filtros, y no la fila compacta de un bloque.
+              <EstadoVacio
+                tamano="normal"
+                icono={<Table2 size={16} />}
+                titulo="Hoja vacía"
+                descripcion="Agrega la primera fila."
+                accion={(
+                  <PulsoButton variant="secondary" size="sm" onClick={handleAddRow}>
+                    <Plus size={13} aria-hidden="true" /> Agregar fila
+                  </PulsoButton>
+                )}
+              />
             ) : (
               <TablaHoja
                 hoja={sheet}

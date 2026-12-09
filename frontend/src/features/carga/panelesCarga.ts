@@ -12,7 +12,7 @@ import { PANEL_VARIABLES_BASE } from "./variablesBase/variablesBaseModel";
  */
 export const PANEL_EMPAREJAMIENTO_FUENTE: PanelDeclarado = {
   id: "emparejamiento",
-  label: "Cómo se emparejaron las preguntas",
+  label: "Emparejado de preguntas",
   clase: "sideover",
 };
 

@@ -1,26 +1,17 @@
-import { useMemo } from "react";
-import { CheckCircle2 } from "../../../../../vendor/lucide-react";
+import { useMemo, useState } from "react";
+import { CheckCircle2, Clipboard } from "../../../../../vendor/lucide-react";
+import { copiarTexto } from "../../../../../lib/portapapeles";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import type { MonitoreoAcreditacionReports } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
-import { casosPorRevisar, construirAvisos, porDestino, type Aviso, type NivelDeAviso } from "./avisosModel";
+import { casosPorRevisar, construirAvisos, fechaDiaMes, mensajeDelAviso, porDestino, type Aviso, type NivelDeAviso } from "./avisosModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
 const NIVEL: Record<NivelDeAviso, string> = { alta: "Alta", media: "Media", baja: "Baja" };
-
-/** «23/10», venga la fecha como 2026-10-23 o como 23/10/2026. */
-function fechaCortaDeAviso(fecha: string) {
-  if (!fecha) return "";
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha);
-  if (iso) return `${iso[3]}/${iso[2]}`;
-  const dma = /^(\d{1,2})\/(\d{1,2})\/\d{2,4}/.exec(fecha);
-  if (dma) return `${dma[1].padStart(2, "0")}/${dma[2].padStart(2, "0")}`;
-  return fecha;
-}
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
@@ -48,6 +39,15 @@ export function Avisos({
   const [foco, escribirFoco] = useFocoMonitoreo();
   const elegido: Aviso | null = modelo.avisos.find((aviso) => aviso.id === foco) ?? modelo.avisos[0] ?? null;
   const hayRotulo = useHayRotulo();
+  const [copia, setCopia] = useState<{ aviso: string; tono: "exito" | "error"; texto: string } | null>(null);
+  const copiarAviso = async (aviso: Aviso) => {
+    try {
+      await copiarTexto(mensajeDelAviso(aviso, corte ? fechaDiaMes(corte) : ""));
+      setCopia({ aviso: aviso.id, tono: "exito", texto: "Lista copiada: pégala en el chat del equipo." });
+    } catch {
+      setCopia({ aviso: aviso.id, tono: "error", texto: "No se pudo copiar la lista." });
+    }
+  };
 
   if (!modelo.avisos.length && !modelo.sinAsignar) {
     return (
@@ -213,7 +213,7 @@ export function Avisos({
                     <li key={`${caso.codigo}-${i}`}>
                       <b>{caso.codigo}</b>
                       <span>{caso.responsable || "Sin asignar"}</span>
-                      <span className="is-num mon-avisos-fecha">{fechaCortaDeAviso(caso.fecha)}</span>
+                      <span className="is-num mon-avisos-fecha">{fechaDiaMes(caso.fecha)}</span>
                       <small>{caso.nota}</small>
                     </li>
                   ))}
@@ -234,6 +234,13 @@ export function Avisos({
             {/* «Acción» va pegada a la lista: sin hueco en medio. */}
             <section className="mon-avisos-que-hacer" aria-label="Acción">
               <span className="mon-ctl-antetitulo">Acción</span>
+              {/* La app no escribe en la hoja: con los casos nombrados, se copian para el chat del equipo. */}
+              {elegido.afectados.length ? (
+                <button type="button" className="mon-avisos-ir mon-avisos-copiar" onClick={() => { void copiarAviso(elegido); }}>
+                  <Clipboard size={14} aria-hidden="true" /> Copiar para el equipo
+                </button>
+              ) : null}
+              {copia && copia.aviso === elegido.id ? <p className={`mon-avisos-copia is-${copia.tono}`} role="status">{copia.texto}</p> : null}
               {elegido.destino.direccion ? (
                 <>
                   <button

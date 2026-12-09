@@ -137,7 +137,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
       </p>
 
       {cargando ? (
-        <p className="rec-sync-estado"><Loader2 size={14} className="pulso-spin" aria-hidden /> Revisando las conexiones…</p>
+        <p className="rec-sync-estado"><Loader2 size={14} className="pulso-spin" aria-hidden /> Revisando las conexiones</p>
       ) : null}
 
       {!cargando && !kobo && sm && !sm.connected ? (

@@ -24,7 +24,7 @@
   min-width: 0;
   appearance: none;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: none;
   padding: 2px 4px;
   margin: 0 -4px;

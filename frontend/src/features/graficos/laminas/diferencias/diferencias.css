@@ -384,6 +384,12 @@
     transform 140ms var(--motion-ease-out);
 }
 
+/* B10: el popover recibe el foco por código al abrirse para que el lector lo anuncie; no es un control, así que no
+   dibuja el anillo de foco (se leía como un borde azul que ningún otro popover tiene). */
+.pulso-sig-porque:focus-visible {
+  outline: none;
+}
+
 @starting-style {
   .pulso-sig-porque {
     opacity: 0;

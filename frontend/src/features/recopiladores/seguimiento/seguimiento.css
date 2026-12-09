@@ -81,6 +81,7 @@
 .rec-seg-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
   margin: 0;
 }
@@ -93,8 +94,8 @@
 
 .rec-seg-dato dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .rec-seg-dato dd {
@@ -771,39 +772,21 @@
   max-width: 72ch;
 }
 
-.rec-audiencia-datos {
-  display: grid;
-  gap: var(--pulso-space-3);
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  margin: 0;
-}
-
-.rec-audiencia-datos > div {
-  background: var(--pulso-surface-2);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-}
-
-.rec-audiencia-datos dt {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
-}
-
-.rec-audiencia-datos dd {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--pulso-weight-semibold);
-  margin: 0;
-}
-
 .rec-seg-aviso-conexion {
   min-width: 0;
+}
+
+/* Una pestaña que sin conexión no tiene nada que mostrar: el vacío ocupa el panel y se centra (C3). */
+/* El vacío de conexión va en su tarjeta arriba, como el de "sin campañas" de Quién respondió (pasada 3): antes
+   flotaba centrado en el alto de la página. */
+.rec-seg-vacio-conexion {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
 }
 
 .rec-seg-audiencia {

@@ -1,0 +1,9 @@
+/* Avance sin corte (N4): el vacío del kit, con su propio marco, centrado en
+ * la pestaña. El contenedor no pinta borde: serían dos marcos. */
+.aulas-sin-corte {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  place-items: center;
+  padding: var(--pulso-space-6) var(--pulso-space-4);
+}

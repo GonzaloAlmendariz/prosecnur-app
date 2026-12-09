@@ -25,7 +25,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 9px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 
@@ -46,7 +46,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--module-accent, var(--pulso-primary));
   color: var(--pulso-surface);
   font-size: var(--aulas-txt);
