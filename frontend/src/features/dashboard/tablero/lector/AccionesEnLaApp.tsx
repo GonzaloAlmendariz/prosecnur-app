@@ -10,6 +10,7 @@
  * `BotonPantallaCompleta`) son los mismos que usará el visor.
  */
 
+import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { urlImagenTablero } from "../../../../api/dashboardTablero";
 import { descargarLocal } from "../../../../components/entregables/entregaArchivo";
@@ -21,13 +22,16 @@ import { PANEL_VISTAS_TABLERO } from "../../panelesDashboard";
 import { useLectorStore } from "../estado/useLectorStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import type { FiltroActivo } from "../modelo/contratoVista";
-import type { Filtro, Pagina, Tablero, Vista } from "../modelo/tipos";
+import type { Bloque, Filtro, Pagina, Tablero, Vista } from "../modelo/tipos";
 import { AccionesDelTablero } from "../envoltura/AccionesDelTablero";
 import { BotonImagen } from "./publicado/BotonImagen";
 import { pieDeLaImagen } from "./publicado/ExportarImagen";
 import { useLogosDeLaImagen } from "./logosDeLaImagen";
 import { BotonPantallaCompleta } from "./publicado/PantallaCompleta";
 import { nombreSugerido, vistaNueva, VistasGuardadas } from "./publicado/VistasGuardadas";
+import { BuscarEnElTablero, conBuscar } from "../envoltura/BuscarEnElTablero";
+import { tituloDelBloque } from "../bloques/BloqueMarco";
+import { rotulosDelBloque } from "../modelo/bases";
 
 export type AccionesEnLaAppProps = {
   tablero: Tablero;
@@ -69,8 +73,11 @@ export function AccionesEnLaApp({ tablero, pagina, filtro, rotulo, categoria, ca
   const editar = (siguiente: Tablero) => useTableroStore.getState().editar(siguiente);
   const documento = () => useTableroStore.getState().documento;
 
+  const tituloDe = useCallback((p: Pagina, b: Bloque) => tituloDelBloque(b, rotulosDelBloque(tablero, p, b)), [tablero]);
+
   return (
     <AccionesDelTablero
+      buscar={conBuscar(tablero.paginas) ? <BuscarEnElTablero paginas={tablero.paginas} tituloDe={tituloDe} abrirPagina={(id) => navigate(`${pathname}${busquedaDe(id, filtro)}`)} /> : undefined}
       vistas={
         <VistasGuardadas
           vistas={tablero.vistas}

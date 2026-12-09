@@ -1324,7 +1324,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
+  /* Las filas crecen con la ventana (decisión del 5 nov): la cifra va al centro óptico del espacio libre y no
+     deja ~150 px vacíos debajo de ella (auditoría T13). */
+  justify-content: center;
   gap: 5px;
   flex: 1;
   width: 100%;
@@ -1393,7 +1395,7 @@
 /* Cuando la cifra no dice nada útil, la frase toma el rol primario sin
    cambiar la estructura del bloque. */
 /* M1: anclada arriba como las demás (en column-reverse, "arriba" es flex-end). */
-.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: flex-end; }
+.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: center; }
 .home-mc-viz.is-activity .home-mc-stat-sub {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -2359,12 +2361,12 @@
   border-color: color-mix(in srgb, var(--pulso-primary-border) 72%, var(--pulso-border));
 }
 
+/* Sin clave no es un error: la mayoría de los equipos usa una o dos fuentes.
+   El vacío se lee neutro; el estado ya lo dice el chip de la tarjeta. */
 .home-connection-empty {
-  color: var(--pulso-text);
-  background:
-    linear-gradient(180deg, rgba(255, 244, 224, 0.58), rgba(255, 255, 255, 0.9)),
-    var(--pulso-surface);
-  border-color: color-mix(in srgb, var(--pulso-warn-border) 72%, var(--pulso-border));
+  color: var(--pulso-text-soft);
+  background: var(--pulso-surface-2);
+  border-color: var(--pulso-border);
 }
 
 .home-connection-current span,
@@ -2399,14 +2401,8 @@
 }
 
 .home-connection-empty strong {
-  color: var(--pulso-warn-fg);
-}
-
-.home-connection-empty span {
-  color: var(--pulso-warn-fg);
-}
-
-.home-connection-empty strong {
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-medium);
   white-space: normal;
 }
 

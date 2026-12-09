@@ -56,6 +56,14 @@
   }
 }
 
+/* La marca se ve de 16 px pero se pulsa en 24 (pasada fina A16): el anillo invisible suma 4 px por lado. */
+.tablero-celda-escenas::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+
 .tablero-celda-escenas:focus-visible {
   outline: var(--mov-foco);
   outline-offset: 2px;

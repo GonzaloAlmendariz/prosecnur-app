@@ -87,7 +87,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
   // El título de partida nombra lo que la lista muestra: los casos de cada área o su porcentaje de la muestra.
   const tituloDePartida = t && t.cifra?.tipo === "cobertura" ? (enCasos("cifra", t) ? "Casos" : "Distribución de la muestra") : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
       {segunCarga(
         carga,
         (res) => {

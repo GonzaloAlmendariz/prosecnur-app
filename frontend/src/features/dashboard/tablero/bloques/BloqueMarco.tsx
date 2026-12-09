@@ -12,18 +12,20 @@
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { CATALOGO, nombreDelTipoDeBloque } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ListasDePreguntas, ModoDeVista } from "../modelo/contratoVista";
-import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
+import { corteDelBloque, notaDeFiltros, notaDelFiltroPropio, opcionDelFiltroPropio, type CorteDelBloque } from "../modelo/corteDeBloque";
 import { colorDelBloque, estiloDelBloque } from "../modelo/estiloDeBloque";
 import { leerFormato, ordenDePartida, type FormatoDeBloque } from "../modelo/formatoBloque";
 import { esEnunciado, rotuloCorto, tituloDeBateria, tituloDePregunta } from "../modelo/rotulos";
 import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } from "../modelo/tipos";
 import { avisosParaElModo, baseYAvisos } from "./causas";
-import { enunciadoGuardado } from "./partes";
+import { AVISO_SIN_SU_FILTRO, enunciadoGuardado } from "./partes";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { CuerpoDelBloque } from "./CuerpoDelBloque";
 import { cuentaDeFilas, useDesplazamiento } from "./desplazamiento";
 import { useCortePorPalabra } from "./cortePorPalabra";
 import { BotonImagen } from "../lector/publicado/BotonImagen";
+import { BotonDatos } from "../lector/publicado/BotonDatos";
+import { tieneDatos } from "../lector/publicado/datosDelBloque";
 import { pieDeLaImagen } from "../lector/publicado/ExportarImagen";
 import { BotonPantallaCompleta } from "../lector/publicado/PantallaCompleta";
 import { leerPermisos } from "../lector/publicado/permisosDelLector";
@@ -179,6 +181,8 @@ export function corteDesdeContexto(bloque: Bloque, contexto: ContextoDeBloque): 
 export type BloqueMarcoProps = {
   bloque: Bloque;
   contexto: ContextoDeBloque;
+  /** El resultado que dibuja el bloque: lo que baja "Datos del bloque" en el lector. */
+  datos?: Resultado | null;
   /** Aviso junto al título (base insuficiente). */
   aviso?: string | null;
   /** Base y notas del pie, ya escritas. */
@@ -249,10 +253,15 @@ function filtrosEnPalabras(bloque: Bloque, contexto: ContextoDeBloque, corte: Co
  * Imagen y pantalla completa del bloque, solo en el lector y en bloques con cifras, y solo las que el analista
  * deja al lector (grupo Lector del inspector, `permisosDelLector.ts`). Fuera de la imagen exportada.
  */
-function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: Bloque; contexto: ContextoDeBloque; corte: CorteDelBloque; titulo: string; pie: string }) {
+function AccionesDelBloque({ bloque, contexto, corte, titulo, pie, datos }: { bloque: Bloque; contexto: ContextoDeBloque; corte: CorteDelBloque; titulo: string; pie: string; datos?: Resultado | null }) {
   const permisos = leerPermisos(bloque.interaccion);
   const entregar = permisos.imagen ? contexto.entregarImagen : undefined;
-  if (!entregar && !permisos.pantalla) return null;
+  const conDatos = permisos.datos && contexto.entregarImagen && tieneDatos(datos) ? datos : null;
+  if (!entregar && !conDatos && !permisos.pantalla) return null;
+  const pieConFiltros = () => {
+    const f = filtrosEnPalabras(bloque, contexto, corte);
+    return pieDeLaImagen({ filtros: f.filtros, filtroFijo: f.fijo, base: pie || null });
+  };
   return (
     <div className="tb-bloque-acciones" data-exportar="no">
       {entregar ? (
@@ -260,18 +269,16 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: B
           rotulo="Imagen del bloque"
           objetivo={celdaDelBloque}
           entregar={entregar}
-          encabezado={() => {
-            const f = filtrosEnPalabras(bloque, contexto, corte);
-            return { titulo, pie: pieDeLaImagen({ filtros: f.filtros, filtroFijo: f.fijo, base: pie || null }) };
-          }}
+          encabezado={() => ({ titulo, pie: pieConFiltros() })}
         />
       ) : null}
+      {conDatos && contexto.entregarImagen ? <BotonDatos resultado={conDatos} entregar={contexto.entregarImagen} encabezado={() => ({ titulo, pie: pieConFiltros() })} /> : null}
       {permisos.pantalla ? <BotonPantallaCompleta objetivo={celdaDelBloque} /> : null}
     </div>
   );
 }
 
-export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
+export function BloqueMarco({ bloque, contexto, datos, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos, contexto.listas);
   const sinNombrePropio = !tituloPropioDelBloque(bloque) && (bloque.consulta?.variables ?? []).length !== 1;
@@ -285,6 +292,10 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
     (v) => rotuloCortoDe(bloque, contexto, v),
     (v, c) => etiquetaDeCategoria(contexto, v, c),
   );
+  // Un filtro sobre la propia pregunta no parte el bloque: muestra todas sus opciones y marca la filtrada, y el pie lo
+  // dice para que su base no parezca un error al lado de la del filtro. Una escala o una fila ya lo dicen por su aviso.
+  const marcada = contexto.modo === "lector" ? opcionDelFiltroPropio(bloque, contexto.filtro) : null;
+  const notaPropia = marcada && !(avisos ?? []).some((a) => a.codigo === AVISO_SIN_SU_FILTRO) ? notaDelFiltroPropio(etiquetaDeCategoria(contexto, marcada.variable, marcada.codigo)) : null;
   const [base, ...deAvisos] = baseYAvisos(pie, avisosParaElModo(avisos ?? [], contexto.modo), { variable: (v) => contexto.rotulosDeFiltros?.[v] ?? rotuloCortoDe(bloque, contexto, v), base: contexto.base?.rotulo });
   // Una lámina no se desplaza. En el lienzo el contenido es inerte: se ve que sigue, pero solo el lector lo recorre.
   const marco = useRef<HTMLElement | null>(null);
@@ -293,7 +304,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
   const { desplaza, filas } = useDesplazamiento(caja, contexto.modo !== "lamina", contexto.modo === "lector", titulo);
   // Cuando la lista se desplaza, el pie dice cuántas filas tiene: lo que no se ve no queda sin anunciar.
   const cuenta = desplaza && contexto.modo === "lector" ? cuentaDeFilas(bloque.tipo, filas) : null;
-  const textoPie = unirNotas(pie ? [base, cuenta, nota, ...deAvisos] : [nota, base, cuenta, ...deAvisos]);
+  const textoPie = unirNotas(pie ? [base, cuenta, notaPropia, nota, ...deAvisos] : [nota, notaPropia, base, cuenta, ...deAvisos]);
   const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
   const conAcciones = contexto.modo === "lector" && CATALOGO[bloque.tipo].conConsulta && !sinCabecera;
   return (
@@ -319,7 +330,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
           </h3>
           {subtitulo ? <p className="tb-bloque-sub">{subtitulo}</p> : null}
         </div>
-        {conAcciones ? <AccionesDelBloque bloque={bloque} contexto={contexto} corte={corte} titulo={titulo} pie={textoPie} /> : null}
+        {conAcciones ? <AccionesDelBloque bloque={bloque} contexto={contexto} corte={corte} titulo={titulo} pie={textoPie} datos={datos} /> : null}
         {ficha || aviso ? (
           <div className="tb-bloque-fichas">
             {ficha ? <span className="tb-bloque-corte">{ficha}</span> : null}
@@ -337,7 +348,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
           // Aditivo para la escena de un recorrido: si todos sus bloques comparten la base, el pie del bloque no la
           // repite y muestra solo las demás notas (`escenas/escenario.css`). En el tablero no cambia nada.
           data-base={pie && base ? unirNotas([base]) : undefined}
-          data-resto={pie && base ? unirNotas([cuenta, nota, ...deAvisos]) : undefined}
+          data-resto={pie && base ? unirNotas([cuenta, notaPropia, nota, ...deAvisos]) : undefined}
         >
           <span className="tb-bloque-base" title={textoPie}>{textoPie}</span>
         </footer>
