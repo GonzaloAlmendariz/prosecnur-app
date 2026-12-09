@@ -86,7 +86,7 @@
 
 .pulso-xfpi-search:focus-within {
   border-color: var(--pulso-primary-border);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* Área con scroll interno acotado + fade masks arriba/abajo. */
@@ -207,7 +207,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px dashed var(--pulso-border);
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--pulso-surface);
 }
 
@@ -300,7 +300,7 @@
   flex-shrink: 0;
   width: 19px;
   height: 19px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1.5px solid var(--pulso-primary);
   font-size: 10.5px;
   font-weight: var(--pulso-weight-heavy);

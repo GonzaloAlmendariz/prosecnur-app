@@ -145,7 +145,7 @@ describe("Acreditación: claves sin rótulo", () => {
         const html = pintar(
           <>
             <CabeceraAcreditacion seccion={seccion} pestana={pestana} activa={activa} onElegirVista={() => undefined} />
-            <RailAcreditacion seccion={seccion} pestana={pestana} pestanas={pestanas} corte="2026-07-23T18:09:00" onCambioPestana={() => undefined} />
+            <RailAcreditacion seccion={seccion} pestana={pestana} pestanas={pestanas} onCambioPestana={() => undefined} />
           </>,
         );
         expect(clavesCrudas(html), `${seccion}/${pestana}`).toEqual([]);

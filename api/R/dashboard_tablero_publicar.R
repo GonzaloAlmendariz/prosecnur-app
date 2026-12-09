@@ -348,7 +348,9 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
 #' `combinaciones` (estados de filtro del lector: sin filtro, cada categoría y
 #' cada par). `guardado_en`: la copia junto al proyecto, o null. `origen`: "sesion" si se
 #' publicó en esta sesión, "carpeta" si se leyó de Entregables/Dashboard al volver a abrir el
-#' proyecto (dashboard_tablero_publicados_carpeta.R). Del más reciente al más antiguo.
+#' proyecto (dashboard_tablero_publicados_carpeta.R). `revision`: la del documento con que se armó
+#' (`NA` si no se lee); `desactualizado`: el tablero tiene una revisión posterior. Del más reciente al
+#' más antiguo.
 #'
 #' Un archivo que ya no está o no se puede leer se lista igual con `disponible:
 #' false` y sin las cifras del índice, y lleva el aviso `paquete_sin_archivo`.
@@ -362,6 +364,7 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
   fechas <- vapply(metas, function(m) as.character(m$uploaded_at %||% ""), character(1))
   metas <- metas[order(fechas, seq_along(metas), decreasing = TRUE)]
   avisos <- list()
+  vigente <- suppressWarnings(as.integer(.tablero_leer(s)$revision %||% NA_integer_))
   publicados <- lapply(metas, function(m) {
     formato <- names(kinds)[match(m$kind, kinds)]
     ix <- if (identical(formato, "html")) .tablero_html_unico_indice(m$path) else .tablero_publicados_indice(m$path)
@@ -374,12 +377,15 @@ tablero_paquete_job_runner <- function(sid, state_path, carpeta, result_path, pr
                           if (identical(formato, "html")) "El archivo" else "El paquete", m$original_name, donde))
     }
     resumen <- ix$resumen
+    revision <- .tablero_publicado_revision(m$path, formato)
     list(file_id = m$file_id, archivo = m$original_name, formato = formato, fecha = m$uploaded_at %||% NA_character_,
          peso_bytes = as.integer(m$size %||% NA_integer_), disponible = !is.null(ix),
          paginas = as.integer(resumen$paginas %||% NA_integer_),
          bloques = as.integer(resumen$bloques %||% NA_integer_),
          combinaciones = as.integer(resumen$estados %||% NA_integer_),
-         guardado_en = as.character(m$guardado_en %||% NA_character_), origen = origen)
+         guardado_en = as.character(m$guardado_en %||% NA_character_), origen = origen,
+         revision = revision,   # dashboard_tablero_publicados_revision.R
+         desactualizado = .tablero_publicado_desactualizado(revision, vigente))
   })
   list(alcance = "sesion", publicados = publicados, avisos = avisos)
 }

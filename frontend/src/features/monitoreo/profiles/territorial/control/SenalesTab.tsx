@@ -8,9 +8,10 @@ import { fmt } from "../rotulos";
 import { construirSenales, CORTES_POR_DEFECTO, type CortesDeDuracion, type FilaDeEncuestador, type FilaDeSenales, type Histograma } from "./senalesModel";
 import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./senales.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 /**
  * Control › Calidad (antes Señales; territorial.md §3.7 y checklist-calidad-duracion-2026-11-19): la distancia del
@@ -24,6 +25,10 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
     ? { umbral: calidad.umbralSegundos, muyCorta: calidad.muyCortaSegundos, apartar: calidad.apartarSegundos }
     : CORTES_POR_DEFECTO), [calidad]);
   const modelo = useMemo(() => construirSenales(reports, cortes), [reports, cortes]);
+  const porCuotas = useEnvioPorCuotas();
+  // N31: sin ningún GPS cruzable, diez tramos en cero no dicen nada. La distancia queda en una línea con su causa y la
+  // duración toma el ancho.
+  const sinDistancia = modelo.disponible && modelo.distancia.base === 0;
 
   if (!modelo.disponible) {
     return (
@@ -49,26 +54,50 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
       data-qa-geometry-group="territorial-senales"
       data-qa-geometry-contract="intrinsic"
     >
-      <div className="mon-sen-histogramas" data-qa-geometry-member="histogramas" data-qa-geometry-group="territorial-senales-histogramas" data-qa-geometry-contract="equal">
-        <PanelDeHistograma
-          id="distancia"
-          encabezado={<RotuloDePestana />}
-          titulo="Distancia del GPS a la manzana"
-          base={`${fmt(modelo.distancia.base)} que cuentan con GPS cruzable`}
-          criterio="En observación desde 150 m"
-          mediana={modelo.distancia.mediana != null ? `Mediana ${fmt(Math.round(modelo.distancia.mediana))} m` : "Sin mediana"}
-          histograma={modelo.distancia}
-        />
-        <PanelDeHistograma
-          id="duracion"
-          titulo="Duración del formulario"
-          base={`${fmt(modelo.duracion.base)} con duración de hasta ${corteEnTexto(cortes.apartar)}`}
-          criterio={`Se revisan las de menos de ${corteEnTexto(cortes.umbral)}`}
-          mediana={modelo.duracion.mediana != null ? `Mediana ${formatoDecimal(modelo.duracion.mediana, 1)} min` : "Sin mediana"}
-          histograma={modelo.duracion}
-        />
-      </div>
-      <MatrizPorDistrito modelo={modelo} />
+      {sinDistancia ? (
+        <div className="mon-sen-histogramas is-sin-distancia" data-qa-geometry-member="histogramas" data-qa-geometry-group="territorial-senales-histogramas" data-qa-geometry-contract="intrinsic">
+          <section className="mon-sen-panel is-linea" aria-labelledby="mon-sen-distancia">
+            <header className="mon-sen-cabecera">
+              <RotuloDePestana />
+              <h3 id="mon-sen-distancia">Distancia del GPS a la manzana</h3>
+              <span className="mon-sen-sin-distancia">
+                {porCuotas
+                  ? "No se mide: el envío por cuotas no tiene manzanas."
+                  : "No se mide: ningún envío del corte trae GPS que cruce con su manzana."}
+              </span>
+            </header>
+          </section>
+          <PanelDeHistograma
+            id="duracion"
+            titulo="Duración del formulario"
+            base={`${fmt(modelo.duracion.base)} con duración de hasta ${corteEnTexto(cortes.apartar)}`}
+            criterio={`Se revisan las de menos de ${corteEnTexto(cortes.umbral)}`}
+            mediana={modelo.duracion.mediana != null ? `Mediana ${formatoDecimal(modelo.duracion.mediana, 1)} min` : "Sin mediana"}
+            histograma={modelo.duracion}
+          />
+        </div>
+      ) : (
+        <div className="mon-sen-histogramas" data-qa-geometry-member="histogramas" data-qa-geometry-group="territorial-senales-histogramas" data-qa-geometry-contract="equal">
+          <PanelDeHistograma
+            id="distancia"
+            encabezado={<RotuloDePestana />}
+            titulo="Distancia del GPS a la manzana"
+            base={`${fmt(modelo.distancia.base)} que cuentan con GPS cruzable`}
+            criterio="En observación desde 150 m"
+            mediana={modelo.distancia.mediana != null ? `Mediana ${fmt(Math.round(modelo.distancia.mediana))} m` : "Sin mediana"}
+            histograma={modelo.distancia}
+          />
+          <PanelDeHistograma
+            id="duracion"
+            titulo="Duración del formulario"
+            base={`${fmt(modelo.duracion.base)} con duración de hasta ${corteEnTexto(cortes.apartar)}`}
+            criterio={`Se revisan las de menos de ${corteEnTexto(cortes.umbral)}`}
+            mediana={modelo.duracion.mediana != null ? `Mediana ${formatoDecimal(modelo.duracion.mediana, 1)} min` : "Sin mediana"}
+            histograma={modelo.duracion}
+          />
+        </div>
+      )}
+      <MatrizPorDistrito modelo={modelo} sinDistancia={sinDistancia} />
     </section>
   );
 }
@@ -154,9 +183,13 @@ function NombreDeEncuestador({ fila }: { fila: FilaDeEncuestador }) {
   );
 }
 
-function MatrizPorDistrito({ modelo }: { modelo: ReturnType<typeof construirSenales> }) {
+const COLUMNAS_DE_DISTANCIA: ReadonlySet<keyof FilaDeSenales> = new Set(["enManzana", "hasta150", "de150a300", "mas300", "sinCruce"]);
+
+function MatrizPorDistrito({ modelo, sinDistancia }: { modelo: ReturnType<typeof construirSenales>; sinDistancia: boolean }) {
   const [corte, setCorte] = useState<Corte>("encuestador");
-  const columnas = COLUMNAS.filter(([clave]) => clave !== "sinCruce" || modelo.total.sinCruce > 0);
+  // Sin distancia medible, las columnas de tramos de GPS irían en cero en todas las filas (N31): quedan casos, sin GPS
+  // y duración.
+  const columnas = COLUMNAS.filter(([clave]) => (sinDistancia ? !COLUMNAS_DE_DISTANCIA.has(clave) : clave !== "sinCruce" || modelo.total.sinCruce > 0));
   const porEncuestador = corte === "encuestador";
   const titulo = porEncuestador ? "Señales por encuestador" : "Señales por distrito";
   return (
@@ -185,13 +218,14 @@ function MatrizPorDistrito({ modelo }: { modelo: ReturnType<typeof construirSena
       }
     >
       <div className="mon-sen-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label={`${titulo}, con desplazamiento`}>
-        <table className="mon-sen-tabla">
+        <table className={`mon-sen-tabla${sinDistancia ? " is-pocas" : ""}`}>
           <thead>
             <tr>
               <th scope="col">{porEncuestador ? "Encuestador" : "Distrito"}</th>
               {columnas.map(([clave, rotulo]) => <th key={clave} scope="col" className="is-num">{rotuloDeColumna(clave, rotulo, modelo.cortes)}</th>)}
             </tr>
           </thead>
+          <ReservaDeSiluetas distritos={porEncuestador ? [] : modelo.distritos.map((f) => f.distrito)}>
           <tbody>
             {porEncuestador
               ? modelo.encuestadores.map((fila) => (
@@ -207,6 +241,7 @@ function MatrizPorDistrito({ modelo }: { modelo: ReturnType<typeof construirSena
                 </tr>
               ))}
           </tbody>
+          </ReservaDeSiluetas>
           {porEncuestador ? null : (
             <tfoot>
               <tr>

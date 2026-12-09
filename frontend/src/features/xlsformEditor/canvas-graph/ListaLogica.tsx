@@ -5,7 +5,7 @@ import { stripMarkdown } from "../helpers/markdown";
 import { lecturaPlana, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { Segmented, TypeIcon } from "../kit";
 import { describeExpression, leerColumna } from "../canvas/reglasHumanas";
-import { dividirPorLogica, focoEnLista, listaLogica, type TipoRegla } from "./listaLogicaModel";
+import { dividirPorLogica, focoEnLista, listaLogica, rotuloReglaRota, variablesQueNoExisten, type TipoRegla } from "./listaLogicaModel";
 import "./listaLogica.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { GitBranch } from "../../../vendor/lucide-react";
@@ -44,6 +44,7 @@ export function ListaLogica({ structure, scope: scopeBase, seleccionada, onSelec
     const etiquetas = new Map((structure?.outline ?? []).map((n) => [n.name, n.label] as const));
     return { etiquetaDe: (n) => etiquetas.get(n) };
   }, [structure]);
+  const nombres = useMemo(() => new Set((structure?.outline ?? []).map((n) => n.name).filter(Boolean)), [structure]);
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const verSeccion = filtro !== "pregunta";
   const verPregunta = filtro !== "seccion";
@@ -125,26 +126,31 @@ export function ListaLogica({ structure, scope: scopeBase, seleccionada, onSelec
                 ) : null}
                 {items.length ? (
                   <div className={verSeccion && s.regla ? "xfl-items is-heredan" : "xfl-items"}>
-                    {items.map((it) => (
-                      <button
-                        key={it.node.rowIndex}
-                        type="button"
-                        className={seleccionada === it.node.name ? "xfl-item is-on" : "xfl-item"}
-                        aria-current={seleccionada === it.node.name ? "true" : undefined}
-                        onClick={() => onSeleccionar(it.node.name)}
-                      >
-                        <TypeIcon baseType={it.node.typeInfo.base} size={13} />
-                        <span className="xfl-item__txt">
-                          <span className="xfl-item__titulo">{textoPreguntaPlano(it.node.label || it.node.name, lector) || it.node.name}</span>
-                          <span className="xfl-item__lee">
-                            {lecturaPlana((it.node.relevant
-                              ? leerColumna("relevant", it.node, it.node.relevant, scope)
-                              : leerColumna("choice_filter", it.node, it.node.choiceFilter, scope)).summary, lector)}
+                    {items.map((it) => {
+                      const faltan = variablesQueNoExisten(`${it.node.relevant ?? ""} ${it.node.choiceFilter ?? ""}`, nombres);
+                      const clase = `xfl-item${seleccionada === it.node.name ? " is-on" : ""}${faltan.length ? " is-rota" : ""}`;
+                      return (
+                        <button
+                          key={it.node.rowIndex}
+                          type="button"
+                          className={clase}
+                          aria-current={seleccionada === it.node.name ? "true" : undefined}
+                          onClick={() => onSeleccionar(it.node.name)}
+                        >
+                          <TypeIcon baseType={it.node.typeInfo.base} size={13} />
+                          <span className="xfl-item__txt">
+                            <span className="xfl-item__titulo">{textoPreguntaPlano(it.node.label || it.node.name, lector) || it.node.name}</span>
+                            {faltan.length ? <span className="xfl-item__rota">{rotuloReglaRota(faltan)}</span> : null}
+                            <span className="xfl-item__lee">
+                              {lecturaPlana((it.node.relevant
+                                ? leerColumna("relevant", it.node, it.node.relevant, scope)
+                                : leerColumna("choice_filter", it.node, it.node.choiceFilter, scope)).summary, lector)}
+                            </span>
                           </span>
-                        </span>
-                        <span className="xfl-item__tipos">{it.tipos.map((t) => <IconoRegla key={t} tipo={t} />)}</span>
-                      </button>
-                    ))}
+                          <span className="xfl-item__tipos">{it.tipos.map((t) => <IconoRegla key={t} tipo={t} />)}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : null}
               </section>

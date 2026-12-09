@@ -160,7 +160,7 @@ function CapaPorQue({ slideId, cerrarPanel, panelProps }: { slideId: string; cer
       className="pulso-sig-porque"
       style={estilo}
       tabIndex={-1}
-      aria-label={par ? `Por qué se marca: ${par.fila}` : "Por qué se marca"}
+      aria-label={par ? `Motivo de la marca: ${par.fila}` : "Motivo de la marca"}
       data-audit-ready={datos || carga?.estado === "error" ? "graficos-diferencias-lamina" : "false"}
       data-qa-surface="graficos/diferencias-lamina"
       data-qa-geometry-group="graficos/diferencias-lamina"

@@ -1,3 +1,4 @@
+import { CampoFecha } from "../../../../components/CampoFecha";
 import { enumerar } from "../../../../lib/enumerar";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { useEffect, useState } from "react";
@@ -111,19 +112,15 @@ function RangoDeDespliegue({ rango, onDeclarar }: {
   return (
     <div className="aulas-asigna-rango">
       <span className="aulas-asigna-rango-rotulo">Repartir solo del</span>
-      <input
-        type="date"
+      <CampoFecha
         value={desde}
-        onChange={(e) => setDesde(e.target.value)}
-        aria-label="Primer día del rango de despliegue"
-      />
+        onChange={(valor) => setDesde(valor)}
+        aria-label="Primer día del rango de despliegue" />
       <span className="aulas-asigna-rango-rotulo">al</span>
-      <input
-        type="date"
+      <CampoFecha
         value={hasta}
-        onChange={(e) => setHasta(e.target.value)}
-        aria-label="Último día del rango de despliegue"
-      />
+        onChange={(valor) => setHasta(valor)}
+        aria-label="Último día del rango de despliegue" />
       <button
         type="button"
         className="aulas-asigna-rango-boton"
@@ -523,7 +520,7 @@ export function AulasAsignacionDeAplicadores({
                   type="button"
                   className="aulas-asigna-rango-boton"
                   disabled={sorteando}
-                  title="Otro sorteo con las mismas reglas: rota quién gana los empates; la equidad y lo fijado a mano no cambian"
+                  title="Otro reparto con las mismas reglas: rota quién gana los empates; la equidad y lo fijado a mano no cambian"
                   onClick={() => {
                     void (async () => {
                       setSorteando(true);
@@ -535,10 +532,10 @@ export function AulasAsignacionDeAplicadores({
                     })();
                   }}
                 >
-                  {sorteando ? "Sorteando…" : "Resortear"}
+                  {sorteando ? "Repartiendo…" : "Repartir de nuevo"}
                 </button>
                 {reparto.semilla > 0 ? (
-                  <em>sorteo n.º {fmt(reparto.semilla + 1)}</em>
+                  <em>reparto n.º {fmt(reparto.semilla + 1)}</em>
                 ) : null}
               </span>
             ) : null}

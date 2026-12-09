@@ -28,12 +28,13 @@ const ARREGLO: Readonly<Record<string, string>> = {
   images_public_url: "Ponle a la imagen su dirección web (https): SurveyMonkey no la lleva dentro.",
   sm_fields_mapped: 'Elige su etiqueta en Personas, en "Para SurveyMonkey".',
   sm_fallback: "Asegura que todos tengan el dato en Contactos de SurveyMonkey.",
-  sm_custom_limit: "Usa sólo [CustomData1] a [CustomData6] si el plan no es Team o Enterprise.",
+  sm_custom_limit: "Usa solo [CustomData1] a [CustomData6] si el plan no es Team o Enterprise.",
   sm_link_field_empty: "Revisa que cada contacto tenga su enlace en SurveyMonkey.",
   sm_destination_mismatch: 'Responde en Personas › "Para SurveyMonkey" si el enlace es la encuesta.',
   send_dates: "Pon cada recordatorio después del envío anterior, en Envíos.",
   reminder_audience: "Elige a quién va el recordatorio en Envíos.",
   send_subject_repeated: "Cambia el asunto de este envío en Envíos.",
+  link_text: 'Escribe en el enlace lo que abre ("Responder la encuesta", "Ver el calendario"), no "aquí" ni la dirección; describe la imagen con enlace.',
   contraction: 'Escribe "del" o "al". Si sale de un dato de la campaña, quita el artículo del valor o del texto.',
   greeting_trato: 'Elige la columna de sexo de la lista en "Saludo según la persona".',
   greeting_trato_word: 'Escribe en el saludo la palabra de respaldo, o cámbiala en "Saludo según la persona".',
@@ -52,7 +53,7 @@ export function comoArreglar(code: string): string | null {
 }
 
 /**
- * Chequeos cuyo botón ya es el arreglo («Elegir columna»): una línea más
+ * Chequeos cuyo botón ya es el arreglo ("Elegir columna"): una línea más
  * repetiría la causa con otras palabras.
  */
 const ARREGLO_EN_EL_BOTON: ReadonlySet<string> = new Set(["greeting_trato"]);
@@ -82,11 +83,11 @@ export function causaDelChequeo(check: { code: string; status: string; detail: s
     case "tags_have_columns":
       return "A algunos campos les falta su columna de la lista.";
     case "greeting_trato": {
-      // #11: «1 de 6 destinatarios recibirán «Estimado(a)»: 1 sin dato y 0 con…
-      // (la columna trae…).» → sólo la primera frase, sin ceros ni paréntesis.
+      // #11: "1 de 6 destinatarios recibirán "Estimado(a)": 1 sin dato y 0 con…
+      // (la columna trae…)." → solo la primera frase, sin ceros ni paréntesis.
       const reparto = check.detail.match(/^(\d+ de \d+ destinatarios? recibir[áa]n? (?:"[^"]*"|«[^»]*»)):/);
       if (reparto) return `${reparto[1]}.`;
-      // «El saludo dirá «Estimado(a)» a todos: declara la columna de sexo.» → sólo la causa.
+      // "El saludo dirá "Estimado(a)" a todos: declara la columna de sexo." → solo la causa.
       const causa = check.detail.replace(/:\s*declara.*$/i, ".").trim();
       return causa || null;
     }
@@ -128,7 +129,7 @@ export function pestanaDelChequeo(check: { code: string; status: string }): Pest
 const DEL_SOBRE: ReadonlySet<string> = new Set(["subject", "preheader"]);
 
 /**
- * A dónde lleva «Ir al bloque»: el primer bloque que el backend señala; el
+ * A dónde lleva "Ir al bloque": el primer bloque que el backend señala; el
  * asunto y la vista previa, al sobre. `null` si el chequeo no tiene lugar en
  * el correo (la lista de destinatarios, el peso del paquete).
  */

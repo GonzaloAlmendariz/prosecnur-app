@@ -61,7 +61,9 @@ export function paletteForType(baseType: string): string {
     // Estructura
     case "begin_group":
     case "end_group":
-      return CATEGORICAL_PALETTE_10[1]; // teal
+      // Auditoría estética F5 (2026-12-09): la sección iba en verde azulado, el tono de Procesamiento, dentro de un
+      // módulo lila. La estructura del formulario lleva el tono del módulo.
+      return "var(--pulso-module-editor)";
 
     case "begin_repeat":
     case "end_repeat":
@@ -102,6 +104,7 @@ export function paletteSoftForType(baseType: string): string {
   if (baseType === "begin_repeat" || baseType === "end_repeat") {
     return "var(--pulso-repeat-bg)";
   }
+  if (baseType === "begin_group" || baseType === "end_group") return "var(--pulso-module-editor-soft)";
   const c = paletteForType(baseType);
   if (c.startsWith("var(")) return "var(--pulso-surface-2)";
   return rgbaFromHex(c, 0.1);

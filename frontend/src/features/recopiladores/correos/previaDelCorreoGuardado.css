@@ -9,7 +9,8 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius);
   display: flex;
-  height: clamp(360px, 62vh, 760px);
+  /* Deja sitio a la cabecera de la pestaña y al pie: a 900 px de alto el pie cabe en pantalla. */
+  height: clamp(360px, calc(100vh - 360px), 760px);
   justify-content: center;
   overflow: auto;
   padding: 16px;
@@ -49,5 +50,6 @@
 .rec-previa-pie {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   margin: var(--pulso-space-2) 0 0;
 }

@@ -38,8 +38,9 @@
   color: var(--pulso-text);
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  /* Título de tarjeta por rol (L29: el módulo no escribe letra en px; el 14 px del kit lo resuelve el frente de tipografía). */
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-heavy);
   gap: var(--pulso-space-2);
   line-height: 1.3;
   margin: 0;
@@ -148,81 +149,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
 }
 
-.rec-contactos-resumen {
-  display: grid;
-  gap: var(--pulso-space-3);
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  /* Las cuatro iguales entre sí y de alto intrínseco: si envuelven, cada fila
-     mide lo que la cifra más alta, nunca lo que el vecino de la cabeza. */
-  align-content: start;
-  grid-auto-rows: 1fr;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.rec-contactos-cifra {
-  background: var(--pulso-surface);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  display: grid;
-  gap: 4px;
-  grid-template-rows: auto auto 1fr;
-  min-height: 112px;
-  min-width: 0;
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-  position: relative;
-}
-
-.rec-contactos-cifra::before {
-  background: var(--pulso-border-strong);
-  border-radius: var(--pulso-radius-chip);
-  content: "";
-  height: 3px;
-  left: var(--pulso-space-4);
-  position: absolute;
-  top: 0;
-  width: 28px;
-}
-
-.rec-contactos-cifra.is-acento::before {
-  background: var(--pulso-module-fieldkit);
-}
-
-.rec-contactos-cifra.is-aviso::before {
-  background: var(--pulso-warn-border);
-}
-
-.rec-contactos-cifra.is-exito::before {
-  background: var(--pulso-success-border);
-}
-
-.rec-contactos-cifra-titulo {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.rec-contactos-cifra-valor {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-kpi-size);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-}
-
-.rec-contactos-cifra-detalle {
-  align-self: end;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-}
+.rec-contactos-resumen { min-width: 0; }
 
 .rec-contactos-enlace {
   background: var(--pulso-surface);
-  border: 1px solid var(--pulso-module-fieldkit-border);
+  border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   display: flex;
   flex-direction: column;
@@ -686,9 +617,10 @@ button.rec-contactos-dist-fila.is-on {
 
 .rec-contactos-tabla thead th {
   background: var(--pulso-surface-2);
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  /* Como la cabecera de tabla del kit (`kit-table.css`): las demás tablas del módulo la usan. */
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   /* El rótulo ya llega humanizado («Año de egreso»): sin versalitas. */
   letter-spacing: normal;
   text-transform: none;
@@ -788,18 +720,6 @@ button.rec-contactos-dist-fila.is-on {
 .rec-contactos-buscar > input {
   padding-left: 30px;
   width: 260px;
-}
-
-.rec-contactos-interruptor {
-  align-items: center;
-  color: var(--pulso-text-soft);
-  display: inline-flex;
-  font-size: var(--pulso-type-body-size);
-  gap: var(--pulso-space-2);
-}
-
-.rec-contactos-interruptor > label {
-  cursor: pointer;
 }
 
 /* El correo queda pegado a la izquierda al desplazar la lista en horizontal. */
@@ -966,13 +886,6 @@ button.rec-contactos-dist-fila.is-on {
     gap: var(--pulso-space-3);
   }
 
-  .rec-contactos-cifra {
-    min-height: 96px;
-  }
-
-  .rec-contactos-cifra-valor {
-    font-size: var(--pulso-type-kpi-size);
-  }
 }
 
 /* Los interruptores de Contactos llevan el musgo del módulo (también dentro del
@@ -987,6 +900,7 @@ button.rec-contactos-dist-fila.is-on {
 .rec-contactos-a-monitoreo {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   margin: 0;
 }
 

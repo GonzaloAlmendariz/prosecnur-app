@@ -11,7 +11,7 @@
 // propio. Se mueve arrastrando la cabecera, nunca sale de la ventana y la lista larga tiene alto fijo.
 // =============================================================================
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, GripVertical, Search, X } from "../../../vendor/lucide-react";
 import { compactTitle, nodeDisplayName } from "./DetalleNodo";
@@ -23,10 +23,13 @@ import {
   posicionInicialCondicion,
   type Caja,
 } from "./posicionCondicion";
-import { aceptaVarias, claseDeOrigen, expresionDeCondicion, operadoresDe, pideSegundoValor, pideValor, type OperadorConexion } from "./condicionConexion";
+import { aceptaVarias, claseDeOrigen, expresionDeCondicion, operadoresDe, operadorInicial, pideSegundoValor, pideValor, type OperadorConexion } from "./condicionConexion";
 import "./condicionPanel.css";
 
 type Operator = OperadorConexion;
+
+const POCAS_OPCIONES = 6;
+const FILAS_VISIBLES = 7;
 type Combiner = "and" | "or";
 
 export type ConnectionConditionPickerProps = {
@@ -78,7 +81,7 @@ export function ConnectionConditionPicker({
   const ref = useRef<HTMLDivElement | null>(null);
   const tituloId = useId();
   const listaId = useId();
-  const [op, setOp] = useState<Operator>("exists");
+  const [op, setOp] = useState<Operator>(() => operadorInicial(claseDeOrigen(source.baseType), !!sourceCatalog));
   const [value, setValue] = useState("");
   /** Con "incluye…" y "no incluye…" se marcan varias: "marca esta o esta o esta" (Gonzalo, 2026-12-03). */
   const [values, setValues] = useState<string[]>([]);
@@ -109,6 +112,9 @@ export function ConnectionConditionPicker({
       (it) => (it.label ?? "").toLowerCase().includes(q) || (it.name ?? "").toLowerCase().includes(q),
     );
   }, [sourceCatalog, query]);
+  // Con pocas opciones (Sí/No) no hace falta buscador, y la lista mide lo que sus filas: el panel queda bajo y no tapa
+  // la barra del editor (recorrido del capítulo 01, 2026-12-09).
+  const conBuscador = (sourceCatalog?.itemCount ?? 0) > POCAS_OPCIONES;
   const elegido = sourceCatalog?.items.find((it) => it.name === value) ?? null;
   const elegidos = varias ? (sourceCatalog?.items ?? []).filter((it) => values.includes(it.name)) : elegido ? [elegido] : [];
   const marcada = (name: string) => (varias ? values.includes(name) : value === name);
@@ -206,6 +212,22 @@ export function ConnectionConditionPicker({
     onConfirm(buildExpression(), hasExisting ? combiner : undefined);
   };
 
+  // Flechas y Enter: en el buscador o, sin buscador (pocas opciones), en la lista misma.
+  const teclaLista = (e: { key: string; preventDefault: () => void }) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActivo((i) => Math.min(i + 1, filteredItems.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActivo((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter" || (e.key === " " && !conBuscador)) {
+      e.preventDefault();
+      const it = filteredItems[activo];
+      if (it && (varias || it.name !== value)) elegir(it.name);
+      else if (canConfirm) handleConfirm();
+    }
+  };
+
   const elegir = (name: string) => {
     if (varias) setValues((vs) => (vs.includes(name) ? vs.filter((v) => v !== name) : [...vs, name]));
     else setValue(name);
@@ -284,6 +306,7 @@ export function ConnectionConditionPicker({
 
             {needsValue && sourceCatalog ? (
               <div className="xfc-valor">
+                {conBuscador ? (
                 <label className="xfc-buscar">
                   <Search size={13} aria-hidden="true" />
                   <input
@@ -295,20 +318,7 @@ export function ConnectionConditionPicker({
                       setQuery(e.target.value);
                       setActivo(0);
                     }}
-                    onKeyDown={(e) => {
-                      if (e.key === "ArrowDown") {
-                        e.preventDefault();
-                        setActivo((i) => Math.min(i + 1, filteredItems.length - 1));
-                      } else if (e.key === "ArrowUp") {
-                        e.preventDefault();
-                        setActivo((i) => Math.max(i - 1, 0));
-                      } else if (e.key === "Enter") {
-                        e.preventDefault();
-                        const it = filteredItems[activo];
-                        if (it && (varias || it.name !== value)) elegir(it.name);
-                        else if (canConfirm) handleConfirm();
-                      }
-                    }}
+                    onKeyDown={teclaLista}
                     spellCheck={false}
                     role="combobox"
                     aria-label="Buscar opción"
@@ -317,7 +327,9 @@ export function ConnectionConditionPicker({
                     aria-activedescendant={filteredItems[activo] ? `${listaId}-${activo}` : undefined}
                   />
                 </label>
-                <ul id={listaId} className="xfc-opciones" role="listbox" aria-multiselectable={varias || undefined} aria-label={`Opciones de ${sourceCatalog.listName}`}>
+                ) : null}
+                <ul id={listaId} className="xfc-opciones" style={{ "--xfc-filas": Math.min(sourceCatalog.itemCount, FILAS_VISIBLES) } as CSSProperties} role="listbox" tabIndex={conBuscador ? undefined : 0} onKeyDown={conBuscador ? undefined : teclaLista}
+                  aria-activedescendant={!conBuscador && filteredItems[activo] ? `${listaId}-${activo}` : undefined} aria-multiselectable={varias || undefined} aria-label={`Opciones de ${sourceCatalog.listName}`}>
                   {filteredItems.length === 0 ? (
                     <li className="xfc-opciones__vacio">Sin coincidencias</li>
                   ) : (

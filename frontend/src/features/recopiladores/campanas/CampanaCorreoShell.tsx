@@ -119,7 +119,9 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
         id: s.id,
         label: s.label,
         href: s.id === SECCION_SEGUIMIENTO
-          ? `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO })}`
+          // Seguimiento es del estudio entero, pero se lleva la campaña de la que se viene: así las otras
+          // secciones vuelven a ella y no a la lista.
+          ? `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", campana, seccion: SECCION_SEGUIMIENTO })}`
           : `${location.pathname}${searchDeCampanas(location.search, { modo: "correo", campana, seccion: s.id, pestana: PESTANAS_DEL_CORREO_POR_SECCION[s.id as SeccionCorreo][0] })}`,
       }))}
     />

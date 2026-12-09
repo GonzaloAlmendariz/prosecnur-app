@@ -22,6 +22,24 @@ describe("ubicarRotulos", () => {
   });
 });
 
+describe("ubicarRotulos con callarSiChoca", () => {
+  it("calla el segundo nombre cuando todos sus candidatos pisan al primero", () => {
+    const rotulos = ubicarRotulos([
+      { clave: "a", texto: "Los Olivos", candidatos: [{ x: 100, y: 100 }] },
+      { clave: "b", texto: "Independencia", candidatos: [{ x: 104, y: 102 }, { x: 98, y: 96 }] },
+    ], [], { callarSiChoca: true });
+    expect(rotulos.map((rotulo) => rotulo.clave)).toEqual(["a"]);
+  });
+
+  it("lo deja si alguno de sus candidatos está libre", () => {
+    const rotulos = ubicarRotulos([
+      { clave: "a", texto: "San Miguel", candidatos: [{ x: 100, y: 100 }] },
+      { clave: "b", texto: "Pueblo Libre", candidatos: [{ x: 104, y: 102 }, { x: 104, y: 180 }] },
+    ], [], { callarSiChoca: true });
+    expect(rotulos[1]).toMatchObject({ clave: "b", y: 180 });
+  });
+});
+
 describe("cajaProyectada", () => {
   it("recorre un MultiPolygon", () => {
     const caja = cajaProyectada([[[[0, 0], [2, 0], [2, 3]]], [[[5, 1], [6, 1]]]], (lon, lat) => ({ x: lon * 10, y: lat * 10 }));

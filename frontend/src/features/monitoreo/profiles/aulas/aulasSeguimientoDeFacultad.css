@@ -38,7 +38,7 @@
   position: relative;
   display: block;
   height: 16px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
   overflow: hidden;
 }

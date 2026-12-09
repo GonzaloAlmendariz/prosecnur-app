@@ -19,7 +19,7 @@
   min-width: 110px;
   padding: 9px 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
 }
 
@@ -78,21 +78,23 @@
   margin: 10px 0 0;
   padding: 9px 12px;
   border: 1px solid var(--module-accent-border, var(--pulso-primary-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 46%, var(--pulso-surface));
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-soft);
 }
 
 .cmv2-muop-ir {
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 9px;
   background: var(--pulso-surface);
   color: var(--module-accent, var(--pulso-primary));
   font: inherit;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   cursor: pointer;
 }
 

@@ -58,7 +58,6 @@ const pintar = (pestana: string) => act(() => {
       seccion="control"
       pestana={pestana}
       pestanas={pestanasDelRail("control", CON_OCURRENCIAS, null)}
-      corte="16/11 10:00"
       onCambioPestana={() => undefined}
     />,
   );
@@ -75,7 +74,7 @@ describe("el rail lleva la pestaña activa a la vista (W10)", () => {
   test("vuelve a llevarla cuando el estado suma pestañas al rail y la empuja hacia abajo", () => {
     const conPestanas = (state: MonitoreoState | null) => act(() => {
       root.render(
-        <RailTerritorial seccion="control" pestana="conciliacion" pestanas={pestanasDelRail("control", state, null)} corte="" onCambioPestana={() => undefined} />,
+        <RailTerritorial seccion="control" pestana="conciliacion" pestanas={pestanasDelRail("control", state, null)} onCambioPestana={() => undefined} />,
       );
     });
     conPestanas(null);

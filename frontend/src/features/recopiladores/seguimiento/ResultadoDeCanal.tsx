@@ -20,7 +20,7 @@ import { LoadingBlock } from "../../../components/States";
 import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import { BarChart3, Loader2, RefreshCw } from "../../../vendor/lucide-react";
 import { campanasDesde, kDeN, textoIntervalo, textoP, tramosDeVia } from "./modeloMedicion";
-import { aProgramado, fechaHoraLegible, formatoPct, formatoPuntos } from "./modeloSeguimiento";
+import { aProgramado, fechaHoraLegible, formatoPct, formatoPuntos, corteLegible } from "./modeloSeguimiento";
 import { aFilaDeComparacion } from "./ResultadosPorRecordatorio";
 import { TablaDeComparacion } from "./TablaDeComparacion";
 import { useSeguimientoStore } from "./store";
@@ -80,7 +80,7 @@ export function ResultadoDeCanal() {
       <header className="rec-seg-cabeza">
         <h3 id="rec-med-canal" className="rec-seg-titulo"><BarChart3 size={16} aria-hidden /> Resultado</h3>
         <span className="rec-seg-acciones">
-          {r?.corte_txt ? <span className="rec-seg-nota">Corte: {r.corte_txt}</span> : null}
+          {corteLegible(r) ? <span className="rec-seg-nota">Corte: {corteLegible(r)}</span> : null}
           <PulsoButton variant="ghost" size="sm" disabled={leyendo} onClick={() => void useMedicionStore.getState().cargarResultados()}>
             {leyendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <RefreshCw size={14} aria-hidden />} Actualizar resultados
           </PulsoButton>

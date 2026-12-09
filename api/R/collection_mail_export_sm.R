@@ -21,7 +21,7 @@
   rows <- vapply(used, function(k) sprintf("   {{%s}} (%s) -> [%s]", k, fields[[k]]$label %||% k, fields[[k]]$sm %||% "sin etiqueta"), "")
   reminder <- identical(send$kind, "recordatorio")
   c(
-    "Correo para SurveyMonkey — cómo usar este paquete",
+    "Correo para SurveyMonkey: instrucciones de envío",
     "",
     .cmail_leeme_send(send, subject),
     if (!is.null(send$collector_label)) c(sprintf("Recopilador: %s.", send$collector_label), ""),

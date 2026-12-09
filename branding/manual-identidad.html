@@ -2646,6 +2646,25 @@ body{background:var(--bk-canvas);color:var(--bk-ink);font-family:var(--bk-font);
         <p class="d-src">Fuente: api/R/explorador_view_builders.R · colorRampPalette(c("#dbe8ff", "#7aa2f8", "#2457d6", "#002457"))</p>
       </div>
 
+      <!-- 2b · Color de datos y de estados (decisión del 9 dic 2026) -->
+      <div class="bb-card" id="datos-color">
+        <h3 class="bb-h3">Color de datos y de estados</h3>
+        <p class="bb-spec">Un azul de datos en toda la app. El tono del módulo es para la interfaz: pestañas, botones, acentos. Los datos no lo usan. Tokens en <code class="bb-code">frontend/src/app/tokens-datos.css</code>.</p>
+        <table class="d-tabla-datos" style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr><th style="text-align:left;padding:6px 8px">Uso</th><th style="text-align:left;padding:6px 8px">Color</th><th style="text-align:left;padding:6px 8px">Token</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:6px 8px">Una serie</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#002457;vertical-align:middle"></span> #002457</td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-serie</code></td></tr>
+            <tr><td style="padding:6px 8px">Valor destacado de la serie</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#2457d6;vertical-align:middle"></span> #2457d6</td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-serie-destacada</code></td></tr>
+            <tr><td style="padding:6px 8px">Avance contra meta: lo que falta</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#d8e0ef;vertical-align:middle"></span> #d8e0ef</td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-resto</code></td></tr>
+            <tr><td style="padding:6px 8px">Categorías sin orden, en este orden fijo</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#002457;vertical-align:middle"></span> <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#2457d6;vertical-align:middle"></span> <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#4f7ce7;vertical-align:middle"></span> <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#7aa2f8;vertical-align:middle"></span> <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#aac4fb;vertical-align:middle"></span></td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-cat-1</code> a <code class="bb-code">-5</code></td></tr>
+            <tr><td style="padding:6px 8px">Estado: efectiva o conforme</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#16a34a;vertical-align:middle"></span> #16a34a</td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-estado-efectiva</code></td></tr>
+            <tr><td style="padding:6px 8px">Estado: pendiente o reintentable</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#d97706;vertical-align:middle"></span> #d97706</td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-estado-pendiente</code></td></tr>
+            <tr><td style="padding:6px 8px">Estado: terminal</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#94a3b8;vertical-align:middle"></span> #94a3b8</td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-estado-terminal</code></td></tr>
+            <tr><td style="padding:6px 8px">Estado: rechazo o error</td><td style="padding:6px 8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#9f1239;vertical-align:middle"></span> #9f1239</td><td style="padding:6px 8px"><code class="bb-code">--pulso-data-estado-rechazo</code></td></tr>
+          </tbody>
+        </table>
+        <p class="d-rule"><strong>La misma magnitud, el mismo color.</strong> Una cifra que aparece en Barrido, Respuestas y Ritmo lleva el azul de datos en las tres. Una región o una categoría lleva el mismo color en todas las pestañas del módulo, o ninguna lo lleva.</p>
+      </div>
       <!-- 3 · Anatomía de un gráfico -->
       <div class="bb-card">
         <h3 class="bb-h3">Anatomía de un gráfico Prosecnur</h3>

@@ -126,7 +126,7 @@ describe("cifras que cuentan (M2)", () => {
   test.each([
     ["control/AnulacionesTab.tsx", /<CifraQueCuenta as="b" valor=\{modelo\.casosFuera\}/],
     ["control/OcurrenciasTab.tsx", /<dd><CifraQueCuenta valor=\{modelo\.intentos\}[\s\S]*valor=\{modelo\.efectivas\}[\s\S]*valor=\{modelo\.tasa\}[\s\S]*valor=\{modelo\.noEfectivas\}/],
-    ["insumos/FuenteDeConexion.tsx", /valor: <CifraQueCuenta valor=\{cifra\.valor\} \/>[\s\S]*cifrasQueCuentan\(fuente\.cifras\)[\s\S]*cifrasQueCuentan\(cifras\)/],
+    ["insumos/FuenteDeConexion.tsx", /valor: <CifraQueCuenta valor=\{cifra\.valor\} \/>[\s\S]*<CifraQueCuenta valor=\{principal\.valor\} \/>[\s\S]*cifrasQueCuentan\(cifras\)/],
   ])("%s", (archivo, patron) => {
     expect(leer(archivo)).toMatch(patron);
   });

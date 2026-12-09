@@ -138,6 +138,8 @@ export function PanelCaso({
       open={abierto}
       onOpenChange={(a) => { if (!a) onCerrar(); }}
       className="pulso-hz-caso"
+      // B7: sin caso elegido el panel mide su aviso, no la ventana entera.
+      alto={lectura.fase === "inactiva" ? "contenido" : "ventana"}
       title={cabecera.titulo ?? (
         <span className="pulso-hz-caso-titulo-cargando">
           <span className="pulso-sr-only">Leyendo el caso</span>
@@ -171,7 +173,6 @@ export function PanelCaso({
             <Table2 size={14} aria-hidden="true" />
             Ver en Respuestas
           </PulsoButton>
-          <PulsoButton variant="secondary" size="lg" onClick={onCerrar}>Cerrar</PulsoButton>
         </>
       )}
     >

@@ -8,7 +8,7 @@
 .pulso-sinrecod-fila {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
 }

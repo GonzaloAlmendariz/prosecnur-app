@@ -10,7 +10,7 @@
 }
 
 .xfk-casilla {
-  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px;
   background: transparent; color: var(--xfk-c); cursor: pointer;
   transition: background-color 0.14s ease;
 }
@@ -50,7 +50,7 @@
  * 1 + 10 + 5 × 22 + 4 × 2 = 129 px; las flechas quedan a 7 + 129 + 8 = 144 px. Contrato: rielFlechas.contract.test.ts. */
 .pulso-xlsform-frame .pulso-outline-row.is-active > .pulso-outline-actions {
   position: absolute; top: 50%; right: 6px; z-index: 3; display: inline-flex; gap: 2px; margin: 0; padding: 2px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: linear-gradient(var(--xls-sidebar-selected, var(--pulso-primary-soft)), var(--xls-sidebar-selected, var(--pulso-primary-soft))), var(--pulso-surface);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 16%, transparent);
   transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity var(--motion-dur-fast, 0.12s) ease;
@@ -59,7 +59,7 @@
 .pulso-xlsform-frame .pulso-outline-row.is-active:hover > .pulso-outline-actions,
 .pulso-xlsform-frame .pulso-outline-row.is-active:focus-within > .pulso-outline-actions { opacity: 1; pointer-events: auto; }
 .pulso-xlsform-frame .pulso-outline-row.is-active > .pulso-outline-actions button.pulso-icon {
-  box-sizing: border-box; width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0; border-radius: 5px;
+  box-sizing: border-box; width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0; border-radius: 8px;
 }
 .pulso-xlsform-frame .pulso-outline-row.is-active > .pulso-outline-actions button.pulso-icon svg { width: 12px; height: 12px; }
 
@@ -94,13 +94,13 @@
   position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center;
   padding: 14px 14px 10px; border-bottom: 1px solid var(--pulso-border);
 }
-.xfk-pop__icono { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: color-mix(in srgb, var(--xfk-c) 15%, transparent); }
+.xfk-pop__icono { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--xfk-c) 15%, transparent); }
 .xfk-pop__icono .xfk-marca { --xfk-occ: color-mix(in srgb, var(--xfk-c) 15%, var(--pulso-surface)); }
 .xfk-pop__titulos { display: grid; min-width: 0; }
 .xfk-pop__tipo { display: block; font-size: var(--pulso-type-eyebrow-size); font-weight: 700; color: var(--xfk-c); }
 .xfk-pop__preg { display: block; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfk-pop__x {
-  width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: var(--pulso-text-faint);
+  width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--pulso-text-faint);
   /* L29, excepción declarada: glifo «×» del botón cerrar: es un ícono, no texto. */
   font-size: 18px; line-height: 1; cursor: pointer;
 }
@@ -123,7 +123,7 @@
   background: color-mix(in srgb, var(--pulso-text) 5%, transparent);
 }
 .xfk-pop__ref {
-  display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; padding: 0 6px; margin: 1px 0; border-radius: 6px;
+  display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; padding: 0 6px; margin: 1px 0; border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-text) 6%, transparent); color: var(--pulso-text); font-weight: 600; font-size: var(--pulso-type-subtitle-size);
   line-height: 1.6; vertical-align: baseline; overflow-wrap: anywhere;
 }

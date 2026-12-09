@@ -8,7 +8,7 @@
 .pulso-teq-explica-desc { margin: 0; color: var(--pulso-text); }
 .pulso-teq-explica-linea { margin: 0; color: var(--pulso-text-soft); }
 .pulso-teq-explica-linea strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.pulso-teq-boceto { width: 56px; height: 42px; padding: 4px; box-sizing: border-box; border-radius: 6px; background: var(--pulso-surface); border: 1px solid var(--pulso-border); }
+.pulso-teq-boceto { width: 56px; height: 42px; padding: 4px; box-sizing: border-box; border-radius: var(--pulso-control-radius); background: var(--pulso-surface); border: 1px solid var(--pulso-border); }
 .pulso-teq-boceto .is-guia { fill: none; stroke: var(--pulso-border-strong); stroke-width: 1; }
 .pulso-teq-boceto .is-serie-1 { fill: color-mix(in srgb, var(--pulso-primary) 14%, transparent); stroke: var(--pulso-primary); stroke-width: 1.5; }
 .pulso-teq-boceto .is-serie-2 { fill: color-mix(in srgb, var(--pulso-accent-violet) 14%, transparent); stroke: var(--pulso-accent-violet); stroke-width: 1.5; }

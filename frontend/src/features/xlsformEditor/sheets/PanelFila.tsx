@@ -7,6 +7,9 @@ import { columnaDeIdComillas } from "../parsing/comillas";
 // Panel derecho del Editor XLSForm (revamp E7, 2026-10-16): la fila elegida columna por columna (solo las que
 // tienen algo, con el nombre XLSForm y su ayuda) y la revisión del archivo, con los avisos de esa fila primero.
 
+/** La lista se corta aquí para no alargar el panel; lo que queda fuera se cuenta al pie. */
+const TOPE_LISTA = 40;
+
 export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: {
   hoja: XlsformEditorSheet;
   celda: CeldaElegida | null;
@@ -21,6 +24,10 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
   const resto = diagnosticos.filter((d) => !deLaFila.includes(d));
   const errores = diagnosticos.filter((d) => d.level === "error").length;
   const avisos = diagnosticos.filter((d) => d.level === "warn").length;
+  // F18 de la auditoría (2026-12-09): un formulario sin preguntas abría aquí con "2 errores, 1 aviso" mientras la
+  // cabecera decía "Formulario vacío". Con la misma regla de la cabecera (sin preguntas y solo faltan los ajustes),
+  // la revisión dice lo mismo y lista lo que falta en neutro.
+  const vacio = esFormularioVacio(diagnosticos);
   return (
     <aside className="xfx-panel" aria-label="Fila elegida y revisión">
       <PanelCard title={celda ? `Fila ${celda.fila + 1}` : "Fila"} meta={celda ? `${llenas.length} columnas con datos` : undefined} flush>
@@ -36,13 +43,13 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
           <p className="xfx-panel__nada">Elige una celda para ver su fila completa.</p>
         )}
       </PanelCard>
-      <PanelCard title="Revisión del archivo" meta={resumenRevision(errores, avisos, diagnosticos.length - errores - avisos)} flush fill>
+      <PanelCard title="Revisión del formulario" meta={vacio ? "Formulario vacío" : resumenRevision(errores, avisos, diagnosticos.length - errores - avisos)} flush fill>
         {diagnosticos.length === 0 ? (
           <p className="xfx-panel__nada">Sin problemas detectados.</p>
         ) : (
           <ul className="xfx-diag" data-qa-geometry-group="xlsform/hojas-diagnostico" data-qa-geometry-contract="intrinsic">
-            {[...deLaFila, ...resto].slice(0, 40).map((d) => (
-              <li key={d.id} className={`is-${d.level}${deLaFila.includes(d) ? " is-fila" : ""}`}>
+            {[...deLaFila, ...resto].slice(0, TOPE_LISTA).map((d) => (
+              <li key={d.id} className={`is-${vacio ? "info" : d.level}${deLaFila.includes(d) ? " is-fila" : ""}`}>
                 <span className="xfx-diag__marca" aria-hidden="true" />
                 <span className="xfx-diag__txt">
                   <span className="xfx-diag__tit">{d.title}</span>
@@ -51,11 +58,14 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
                     <button type="button" className="xfx-diag__fix" onClick={() => onArreglar(d)}>Cambiar por comillas rectas</button>
                   ) : null}
                   {typeof d.rowIndex === "number" ? (
-                    <button type="button" className="xfx-diag__ir" onClick={() => onIrAFila(d.rowIndex!)}>survey, fila {d.rowIndex + 1}</button>
+                    <button type="button" className="xfx-diag__ir" onClick={() => onIrAFila(d.rowIndex!)}>Preguntas, fila {d.rowIndex + 1}</button>
                   ) : null}
                 </span>
               </li>
             ))}
+            {diagnosticos.length > TOPE_LISTA ? (
+              <li className="xfx-diag__mas">Y {diagnosticos.length - TOPE_LISTA} más. Al corregir estos aparecen los siguientes.</li>
+            ) : null}
           </ul>
         )}
       </PanelCard>
@@ -69,4 +79,10 @@ export function resumenRevision(errores: number, avisos: number, notas: number):
   const partes = [n(errores, "error", "errores"), n(avisos, "aviso", "avisos")];
   if (notas > 0) partes.push(n(notas, "nota", "notas"));
   return partes.join(", ");
+}
+
+/** Sin preguntas y con solo los ajustes pendientes: la misma regla que deja neutra la cabecera (editorHeaderStatus). */
+export function esFormularioVacio(diagnosticos: readonly BuilderDiagnostic[]): boolean {
+  return diagnosticos.some((d) => d.id === "no_substantive_questions")
+    && diagnosticos.every((d) => d.level !== "error" || d.id.startsWith("settings-") || d.id === "no_substantive_questions");
 }

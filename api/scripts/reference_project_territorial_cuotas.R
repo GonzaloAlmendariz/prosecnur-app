@@ -384,9 +384,10 @@ tc_monitoreo <- function(sid, casos, equipo) {
   t$gps_var <- "_geolocation"
   t$platform_effective_var <- "consent"
   t$platform_effective_values <- as.list("1")
+  # La clave en mayúsculas sin tildes con chartr: iconv ASCII//TRANSLIT deja "R'IMAC" en macOS (N28).
   t$district_crosswalk <- lapply(names(c(TC_LIMA, TC_CUSCO, `150101` = "Lima")), function(u) {
     nm <- c(TC_LIMA, TC_CUSCO, `150101` = "Lima")[[u]]
-    list(kobo_code = u, kobo_label = nm, ubigeo = u, distrito = toupper(iconv(nm, to = "ASCII//TRANSLIT")))
+    list(kobo_code = u, kobo_label = nm, ubigeo = u, distrito = toupper(chartr("ÁÉÍÓÚÜÑáéíóúüñ", "AEIOUUNaeiouun", nm)))
   })
   t$enumerator_roster <- list(code_format = "PXXX", assignments = lapply(seq_len(nrow(equipo)), function(i) list(
     codigo_pulso = equipo$codigo[[i]], nombre = equipo$nombre[[i]])))
