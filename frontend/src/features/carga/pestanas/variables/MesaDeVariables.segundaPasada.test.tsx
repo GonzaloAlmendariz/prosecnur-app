@@ -22,7 +22,7 @@ vi.mock("../../../../api/codigosObservados", async (original) => ({
 const columna = (name: string, n_validos: number) => ({ name, label: name, tipo: "decimal" as const, opciones: [], n_validos, declarada: false });
 
 function datos(extras: BaseVariables["extras"]): BaseVariables {
-  return { base: "default", ya_codificada: false, extras, calculadas: [], retiradas: [], retiradas_pendientes: [], avisos: [] };
+  return { base: "default", ya_codificada: false, extras, calculadas: [], retiradas: [], retiradas_pendientes: [], resumenes: {}, avisos: [] };
 }
 
 function control(d: BaseVariables): ControlVariablesBase {

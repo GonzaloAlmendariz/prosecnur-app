@@ -8,7 +8,7 @@
 //    están incorporadas) y las calculadas con su regla.
 //  - No publica el archivo ni la clave de una columna anexada, el total de
 //    casos de la base, el total de columnas, las preguntas del formulario, los
-//    roles de la base ni el resumen de una calculada guardada en otra sesión.
+//    roles de la base. El resumen de cada calculada sí llega (`resumenes`).
 //    Esos huecos van declarados en `HUECOS_DEL_MOTOR_VARIABLES` y no se
 //    recalculan con otra fuente.
 
@@ -49,7 +49,7 @@ const ORDEN_GRUPOS: readonly GrupoDeVariables[] = ["pendientes", "incorporadas",
 export const HUECOS_DEL_MOTOR_VARIABLES =
   'Del prototipo, el motor no publica en GET /api/carga/base-variables: el grupo "Anexadas desde otro archivo" con su archivo y su clave (extras[].anexada), '
   + 'la barra de "Con dato" sobre el total de casos (n_casos), las cifras "variables en la base" y "del formulario" (n_columnas, n_del_formulario), '
-  + 'los "Roles de la base" (roles.identidad, roles.recopilador, roles.fecha) y la distribución de una calculada guardada antes (calculadas[].resumen).';
+  + 'y los "Roles de la base" (roles.identidad, roles.recopilador, roles.fecha).';
 
 export function claveDeColumna(name: string): string {
   return `columna:${name}`;
