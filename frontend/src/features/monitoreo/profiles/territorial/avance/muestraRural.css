@@ -1,0 +1,12 @@
+/* Avance › Faltante: muestra rural por centro poblado (ADR 0158 §9). Toma la geometría del tope por centro, con
+   las columnas compartidas por todas las filas del distrito para que las barras queden alineadas. */
+.mon-rural-centros {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(48px, 1fr) auto auto;
+  gap: 4px var(--pulso-space-2);
+  align-items: center;
+}
+.mon-rural-centros li { display: contents; }
+.mon-rural-centros li.is-completo .mon-cd-centro-estado { color: var(--pulso-success-fg); }
+.mon-rural-centros li.is-completo .mon-pz-barra > i { background: var(--pulso-success-fg); }
+.mon-rural-reemplazo { grid-column: 1 / -1; margin-top: -2px; padding-left: var(--pulso-space-3); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }

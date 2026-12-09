@@ -82,7 +82,9 @@ export function DimensionesDeCuota({ version }: { version: string }) {
       </BloqueDeMonitoreo>
     );
   }
-  if (!lectura.mapeo.declarado || !filas.length) return null;
+  // Sin dimensiones declaradas queda la columna operativa que aplique (el centro poblado de la muestra rural, ADR 0158 §9).
+  if (!filas.length || (!lectura.mapeo.declarado && !filas.some((f) => f.tipo === "operativa"))) return null;
+  const titulo = lectura.mapeo.declarado ? "Dimensiones de cuota" : "Columna del centro poblado";
 
   const pendientes = pendientesDeMapeo(filas);
   const opciones = lectura.mapeo.columnas.map(opcionDeColumna);
@@ -93,7 +95,7 @@ export function DimensionesDeCuota({ version }: { version: string }) {
       aria-labelledby="mon-ins-dimensiones"
       data-qa-geometry-group="territorial-insumos-mapeo-dimensiones-bloque"
       data-qa-geometry-contract="intrinsic"
-      titulo="Dimensiones de cuota"
+      titulo={titulo}
       tituloId="mon-ins-dimensiones"
       bajada={pendientes ? `${fmt(pendientes)} sin columna` : "Todas con su columna"}
       acciones={(
