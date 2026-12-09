@@ -1,0 +1,21 @@
+# Checklist: Formularios, mejoras de fondo (2026-12-09)
+
+Autoridad: Pedido de Gonzalo (2026-12-09); solo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-09
+
+Origen: recorrido de las 12 pestañas del editor a 1440x1000, 1280x720 y 1024x600 con la encuesta de hogares de la
+práctica, y la decisión de Gonzalo sobre cómo se guardan las fórmulas (2026-12-09: "Ambas se aplican al escribir").
+
+## Tanda 1
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| 1 | Cálculos pedía "Guardar fórmula" y Restricciones aplicaba al salir del campo o con "Aplicar" | kit/formulaAlEscribir.ts, pestanas/EditorFormula.tsx, canvas/constructor/ValidacionPaneles.tsx | hecho: las dos se guardan al escribir (pausa de 0.7 s, al salir del campo o con Ctrl+Enter); una expresión incompleta o con un `${x}` que no existe no se guarda y dice la causa; Escape vuelve a la guardada |
+| 2 | La vista previa de la Versión impresa mostraba `${nombre_m}` crudo | impreso/primeraPagina.ts | hecho: sale como línea para escribir, igual que el PDF |
+| 3 | Cálculos leía "los minutos entre start y end" | reglas/motor/contexto.ts, pestanas/ProbarCalculo.tsx, ProbarRestriccion.tsx | hecho: "entre Inicio y Fin"; también en Probar con respuestas |
+| 4 | Las pestañas de reglas perdían la pregunta elegida en el Constructor: con `start` elegida, su lectura salía con el código | XlsformEditorPage.tsx (alcance de las pestañas) | hecho: el alcance de las pestañas tiene todas las variables |
+| 5 | Resumen: "Versión impresa sin vista previa" cortado por el botón "Abrir Versión impresa" | resumen/modeloResumen.ts | hecho: el botón dice "Abrir" |
+| 6 | Vista del cuestionario: Provincia mostraba sus 196 opciones y no decía que dependen de Departamento | shell/VistaCuestionario.tsx, cuestionario/modeloCuestionario.ts | hecho: listas de más de 30 muestran 12 y "Ver las 196 opciones (184 más)"; con filtro, "Se muestran las que corresponden a la respuesta de Departamento" |

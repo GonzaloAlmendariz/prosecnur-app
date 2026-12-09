@@ -64,6 +64,11 @@ export function esMetadato(base: string): boolean {
   return tipoPregunta(base).familia === "metadato";
 }
 
+/** "Inicio", "Fin", "Dispositivo": cómo se nombra un dato automático sin etiqueta, sin la marca "(automático)". */
+export function nombreAutomatico(base: string): string {
+  return tipoPregunta(base).nombre.replace(/\s*\(automático\)\s*$/, "");
+}
+
 export const TONO_FAMILIA: Record<FamiliaTipo, string> = {
   opciones: "var(--pulso-tipo-opciones)",
   texto: "var(--pulso-tipo-texto)",

@@ -5,6 +5,7 @@ import type { Expr, LogicScope } from "../../logic";
 import { stripMarkdown } from "../../helpers/markdown";
 import type { ColumnaRegla, Pieza } from "../piezas";
 import { normalizarMayusculas } from "./etiquetas";
+import { esMetadato, nombreAutomatico } from "../../kit/tiposPregunta";
 
 export type Clase = "fecha" | "hora" | "numero" | "texto" | "una" | "varias" | "otra";
 
@@ -53,10 +54,14 @@ function etiquetaCruda(name: string, ctx: Contexto, profundidad = 0): string {
       const heredada = etiquetaCruda(otra, ctx, profundidad + 1);
       if (heredada !== otra) return heredada;
     }
+    // Un dato automático sin etiqueta (start, end, deviceid…) se nombra por su tipo, como en la paleta de bloques:
+    // "los minutos entre Inicio y Fin", no "entre start y end".
+    if ((!propia || propia === name) && esMetadato(v.baseType)) return nombreAutomatico(v.baseType);
     return propia || name;
   }
   return name;
 }
+
 
 /**
  * Pieza de un GRUPO o repetición en una posición que pide uno (`indexed-repeat(x, ${grupo}, …)`, `count(${grupo})`),

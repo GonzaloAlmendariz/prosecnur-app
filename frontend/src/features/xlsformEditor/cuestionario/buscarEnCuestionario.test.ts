@@ -5,7 +5,7 @@ import { buscarEnCuestionario } from "./buscarEnCuestionario";
 
 const preg = (name: string, label: string, numero: number) => ({
   tipo: "pregunta" as const,
-  pregunta: { nodo: { name, label } as BuilderNode, numero, forma: "texto" as const, opciones: [], condicion: null, heredadas: [], rango: null },
+  pregunta: { nodo: { name, label } as BuilderNode, numero, forma: "texto" as const, opciones: [], condicion: null, heredadas: [], rango: null, filtradaPor: null },
 });
 const sec = (clave: string, rotulo: string, bloques: SeccionDoc["bloques"]): SeccionDoc => ({
   clave, name: clave, rotulo, fila: 1, sinTitulo: false, repite: false, condicion: null, preguntas: bloques.length, segundos: 0, conCondicion: 0, bloques,

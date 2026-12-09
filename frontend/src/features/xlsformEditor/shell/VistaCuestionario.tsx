@@ -100,8 +100,13 @@ function Marca({ forma }: { forma: "una" | "varias" }) {
   return <span className={`pulso-xf-cue-marca is-${forma}`} aria-hidden="true" />;
 }
 
+/** Más opciones que esto se recortan en la vista; se muestran las primeras `MUESTRA_OPCIONES_VISTA`. */
+const TOPE_OPCIONES_VISTA = 30;
+const MUESTRA_OPCIONES_VISTA = 12;
+
 function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {
   const { forma, opciones, rango } = pregunta;
+  const [verTodas, setVerTodas] = useState(false);
   // Escala Likert: en fila, como en Probar y en el PDF (2026-12-08).
   if (forma === "una" && opciones.length > 0 && disposicionOpciones(pregunta.nodo) === "escala") {
     return (
@@ -118,9 +123,17 @@ function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {
     );
   }
   if ((forma === "una" || forma === "varias" || forma === "orden") && opciones.length > 0) {
+    // Una lista larga (provincias, distritos) no llena la vista: se ven las primeras y un botón muestra el resto. Con filtro de
+    // opciones se dice de qué respuesta dependen, porque el encuestado nunca ve la lista entera.
+    const larga = opciones.length > TOPE_OPCIONES_VISTA;
+    const visibles = larga && !verTodas ? opciones.slice(0, MUESTRA_OPCIONES_VISTA) : opciones;
     return (
+      <>
+      {pregunta.filtradaPor ? (
+        <p className="pulso-xf-cue-filtro">Se muestran las que corresponden a la respuesta de <strong>{pregunta.filtradaPor}</strong>.</p>
+      ) : null}
       <ul className={`pulso-xf-cue-opciones${opciones.length > 6 ? " is-columnas" : ""}`}>
-        {opciones.map((o, oi) => (
+        {visibles.map((o, oi) => (
           <li key={`${o.codigo}-${oi}`}>
             {forma === "orden" ? <span className="pulso-xf-cue-marca is-orden" aria-hidden="true" /> : <Marca forma={forma} />}
             <Markdown texto={o.etiqueta} />
@@ -130,6 +143,12 @@ function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {
           </li>
         ))}
       </ul>
+      {larga ? (
+        <button type="button" className="pulso-xf-cue-mas" aria-expanded={verTodas} onClick={(e) => { e.stopPropagation(); setVerTodas((v) => !v); }}>
+          {verTodas ? `Ver solo las primeras ${MUESTRA_OPCIONES_VISTA}` : `Ver las ${opciones.length} opciones (${opciones.length - MUESTRA_OPCIONES_VISTA} más)`}
+        </button>
+      ) : null}
+      </>
     );
   }
   if (forma === "una" || forma === "varias") {

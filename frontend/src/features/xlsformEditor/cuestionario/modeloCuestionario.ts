@@ -64,6 +64,8 @@ export type PreguntaDoc = {
   heredadas: { seccion: string; condicion: string }[];
   /** Rango de un número, leído de la restricción (`. >= 1 and . <= 120`). */
   rango: { min: string | null; max: string | null } | null;
+  /** Pregunta de la que depende el filtro de opciones (`choice_filter`), por su etiqueta; null sin filtro. */
+  filtradaPor: string | null;
 };
 
 export type BloqueDoc =
@@ -270,6 +272,7 @@ export function armarDocumento(
       condicion: nodo.relevant.trim() ? leerCondicion(nodo.relevant, refs) : null,
       heredadas: heredadasDe(nodo),
       rango: forma === "numero" ? rangoDe(nodo.constraint) : null,
+      filtradaPor: filtradaPor(nodo.choiceFilter, (x) => etiquetaDeNombre.get(x)),
     };
   };
 
@@ -329,4 +332,13 @@ export function armarDocumento(
 /** Si casi todas son obligatorias, se marcan las opcionales (lo raro es lo que se señala). */
 export function marcarOpcionales(preguntas: number, obligatorias: number): boolean {
   return preguntas > 0 && obligatorias / preguntas > 0.5;
+}
+
+/** La primera pregunta que cita el filtro de opciones, por su etiqueta en texto plano (o su código). */
+export function filtradaPor(choiceFilter: string | undefined, etiquetaDe: (name: string) => string | undefined): string | null {
+  const m = (choiceFilter ?? "").match(/\$\{\s*([^}\s]+)\s*\}/);
+  if (!m) return null;
+  const nombre = m[1]!;
+  const etiqueta = conReferenciasLegibles(etiquetaDe(nombre) ?? "", etiquetaDe).replace(/[*_`]/g, "").trim();
+  return etiqueta || nombre;
 }

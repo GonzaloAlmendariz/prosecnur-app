@@ -267,7 +267,10 @@
 .xfp-formula__rot { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 .xfp-formula__campo { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid var(--pulso-border-strong); border-radius: 6px; background: var(--pulso-surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); line-height: 1.5; color: var(--pulso-text); resize: vertical; }
 .xfp-formula__campo:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 0; }
-.xfp-formula__pie { display: flex; justify-content: flex-end; gap: 8px; }
+.xfp-formula__campo[aria-invalid="true"] { border-color: var(--pulso-danger-fg); }
+/* Estado de la fórmula que se guarda al escribir: una línea, en rojo cuando está incompleta. */
+.xfp-formula__estado { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfp-formula__estado.is-error { color: var(--pulso-danger-fg); }
 /* «Editar en Constructor» en la cabecera: sin el borde superior que trae para ir al pie de una ficha. */
 .xfp-encabezado__accion .pulso-xf-editar-pie { padding-top: 0; border-top: 0; }
 
@@ -287,13 +290,10 @@
 .xfp-telefono__casilla { border-radius: 3px; }
 .xfp-telefono__opciones li.is-marcada .xfp-telefono__radio, .xfp-telefono__opciones li.is-marcada .xfp-telefono__casilla { border-color: var(--pulso-primary); box-shadow: inset 0 0 0 3px var(--pulso-surface); background: var(--pulso-primary); }
 
-/* «Escribir la regla a mano» (E3): el borrador se aplica con un botón o al salir del campo. */
-.pulso-focus-custom-validation-pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.pulso-focus-custom-validation-aplicar {
-  height: 28px; padding: 0 12px; border: 1px solid var(--pulso-primary); border-radius: var(--pulso-radius);
-  background: var(--pulso-primary); color: var(--pulso-surface); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); cursor: pointer;
-}
-.pulso-focus-custom-validation-aplicar:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+/* "Escribir la regla a mano" (E3): se guarda al escribir; una línea dice si quedó guardada o por qué no. */
+.pulso-focus-custom-validation textarea[aria-invalid="true"] { border-color: var(--pulso-danger-fg); }
+.pulso-focus-custom-validation-estado { margin: 6px 0 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.pulso-focus-custom-validation-estado.is-error { color: var(--pulso-danger-fg); }
 .pulso-focus-aviso-mensaje { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 .pulso-focus-aviso-mensaje button {
   padding: 2px 8px; border: 1px solid var(--pulso-border-strong); border-radius: var(--pulso-radius); background: var(--pulso-surface);

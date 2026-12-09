@@ -194,6 +194,8 @@ export function textoImpreso(label: string): string {
       return `Tabla: ${columnas.join(", ")} (${b.filas.length} ${b.filas.length === 1 ? "fila" : "filas"})`;
     })
     .join(" ")
+    // Como el motor del papel (`.form_pdf_paper_text`): una referencia `${x}` se imprime como línea para escribir.
+    .replace(/\$\{[^}]+\}/g, "__________")
     .replace(/\s+/g, " ")
     .trim();
 }
