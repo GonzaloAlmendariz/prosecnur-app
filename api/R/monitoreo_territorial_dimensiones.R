@@ -13,7 +13,8 @@
 # dimensiones categóricas, la fase guarda dos columnas operativas con clave reservada (empiezan con "_", que una
 # clave de dimensión normalizada no produce al escribirse a mano y que Hojas de ruta no usa):
 #   - `_ficha`: el número de ficha de cada encuesta (avance por ficha, §6);
-#   - `_centro_poblado`: el centro poblado de cada encuesta (consumo del tope por centro, §11).
+#   - `_centro_poblado`: el centro poblado de cada encuesta (consumo del tope por centro, §11; avance de la muestra
+#     rural, ADR 0158 §9).
 # Renombrar una columna en la base no deja desactualizado el envío: sólo cambia este mapeo.
 
 MONITOREO_TERRITORIAL_DIMENSIONES_SCHEMA <- "monitoreo_territorial_dimensiones_v1"
@@ -107,9 +108,10 @@ monitoreo_territorial_dimensiones_aplicar <- function(actual, cambios, canon) {
 #' @param tcfg la configuración territorial (sexo y edad).
 #' @param data la base de la fase (para resolver columnas); vacía si no hay.
 #' @param instrumento el esquema del formulario (`.monitoreo_kobo_schema_for_phase`), para la etiqueta.
+#' @param hay_rural el proyecto tiene muestra rural guardada (ADR 0158): el centro poblado también aplica.
 #' @keywords internal
 monitoreo_territorial_dimensiones_payload <- function(canon, mapeo = list(), tcfg = list(), data = data.frame(),
-                                                      instrumento = NULL, fase = "") {
+                                                      instrumento = NULL, fase = "", hay_rural = FALSE) {
   declarado <- is.list(canon) && isTRUE(canon$declarado)
   dims <- if (is.list(canon)) canon$dimensiones %||% list() else list()
   fila <- function(clave, etiqueta, tipo, niveles, fuente, columna) {
@@ -129,7 +131,7 @@ monitoreo_territorial_dimensiones_payload <- function(canon, mapeo = list(), tcf
   }, TRUE))
   especiales <- lapply(.MTDIM_ESPECIALES, function(e) {
     out <- fila(e$clave, e$etiqueta, "operativa", list(), "mapeo", .mtdim_columna(mapeo[[e$clave]]))
-    out$aplica <- switch(e$clave, `_ficha` = hay_fichas, `_centro_poblado` = hay_areas, FALSE)
+    out$aplica <- switch(e$clave, `_ficha` = hay_fichas, `_centro_poblado` = hay_areas || isTRUE(hay_rural), FALSE)
     out
   })
   list(
@@ -161,7 +163,8 @@ monitoreo_territorial_dimensiones_payload <- function(canon, mapeo = list(), tcf
 monitoreo_territorial_dimensiones_get <- function(sid, fase = NULL) {
   ctx <- .mtdim_contexto(sid, fase)
   monitoreo_territorial_dimensiones_payload(.mtdim_canon(ctx$s, ctx$fase), monitoreo_territorial_dimensiones_fase(ctx$s, ctx$fase),
-                                            ctx$cfg$territorial %||% list(), ctx$data, ctx$instrumento, ctx$fase)
+                                            ctx$cfg$territorial %||% list(), ctx$data, ctx$instrumento, ctx$fase,
+                                            hay_rural = length(.hrr_todo(ctx$s)$distritos) > 0L)
 }
 
 #' POST: guarda el mapeo de la fase (sólo esa fase; la otra no se toca) y marca el proyecto modificado.

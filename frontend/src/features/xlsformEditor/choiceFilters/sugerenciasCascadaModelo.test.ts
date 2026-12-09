@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { buildXlsformIndex } from "../parsing/buildIndex";
 import { asignacionesActuales } from "./cascada";
-import { aplicarSugerencia, sugerirCascadas } from "./sugerenciasCascada";
+import { aplicarSugerencia, sugerirCascadas } from "./sugerenciasCascadaModelo";
 
 const wb = (extra: string[][] = []): XlsformEditorWorkbook => ({
   survey: {
