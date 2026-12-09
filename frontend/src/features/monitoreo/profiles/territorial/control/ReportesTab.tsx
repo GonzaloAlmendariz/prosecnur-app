@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { ClipboardList, TriangleAlert } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
@@ -9,6 +9,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./ocurrencias.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { SinParteLateral } from "./SinParteLateral";
 
 /**
  * Control › Reportes UMP (territorial.md §3.10): una retícula de baldosas por
@@ -28,6 +29,11 @@ function ReportesTabImpl({
   const [foco, escribirFoco] = useFocoMonitoreo();
   const todas = useMemo(() => modelo.distritos.flatMap((bloque) => bloque.baldosas), [modelo.distritos]);
   const elegida = todas.find((baldosa) => baldosa.ump === String(foco ?? "").replace(/^UMP\s*/i, "")) ?? null;
+  // Elegida desde el lateral (buscador o Sin parte), la baldosa puede estar fuera de la vista de la retícula.
+  useEffect(() => {
+    if (!elegida) return;
+    document.querySelector(".mon-rep-baldosa.is-elegida")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [elegida?.ump]);
 
   if (!modelo.disponible) {
     return (
@@ -68,7 +74,7 @@ function ReportesTabImpl({
             </span>
           ) : null}</>}
       >
-        <div className="mon-rep-reticula" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-reportes-distritos" data-qa-geometry-contract="intrinsic">
+        <div className={`mon-rep-reticula${modelo.distritos.length > 12 ? " is-escala" : ""}`} data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-reportes-distritos" data-qa-geometry-contract="intrinsic">
           <ReservaDeSiluetas distritos={modelo.distritos.map((b) => b.distrito)}>{modelo.distritos.map((bloque) => (
             <section key={bloque.distrito} className="mon-rep-distrito" aria-label={bloque.distrito}>
               <h4 className="mon-ocu-subtitulo mon-ter-con-silueta"><SiluetaDeDistrito distrito={bloque.distrito} lado={22} />{bloque.distrito}</h4>
@@ -114,16 +120,7 @@ function ReportesTabImpl({
         ) : (
           <p className="mon-ocu-base" title="Su parte frente a lo recibido">Elige una UMP</p>
         )}
-        <section aria-labelledby="mon-rep-sin-parte">
-          <h4 id="mon-rep-sin-parte" className="mon-ocu-subtitulo">Sin parte <span className="mon-ter-cuenta">{fmt(modelo.sinParte.length)}</span></h4>
-          {modelo.sinParte.length ? (
-            <ul className="mon-rep-chips">
-              {modelo.sinParte.map((ump) => <li key={ump}><button type="button" onClick={() => escribirFoco(ump)}>{ump}</button></li>)}
-            </ul>
-          ) : (
-            <p className="mon-ocu-base">Todas las UMP tienen su parte.</p>
-          )}
-        </section>
+        <SinParteLateral distritos={modelo.distritos} totalSinParte={modelo.sinParte.length} onElegir={(ump) => escribirFoco(ump)} />
         {modelo.fueraDeRuta.length ? (
           <p className="mon-rep-aviso" title="Tiene parte de ocurrencias pero su UMP no está en la ruta de Hojas de ruta">
             <TriangleAlert size={14} aria-hidden="true" />
