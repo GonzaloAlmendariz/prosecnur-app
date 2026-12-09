@@ -1,7 +1,7 @@
-// Aviso y botón de "Otro, especifique" en la ficha de una selección (2026-12-09). Ver especifiqueOtro.ts.
+// Aviso y botón de "Otro, especifique" en la ficha de una selección (2026-12-09). Ver especifiqueOtroModelo.ts.
 
 import { BotonIr } from "./piezasFicha";
-import { opcionOtro, yaTieneEspecifique, agregarEspecifique } from "./especifiqueOtro";
+import { opcionOtro, yaTieneEspecifique, agregarEspecifique } from "./especifiqueOtroModelo";
 import type { BuilderNode, CatalogSummary, XlsformEditorSheet, XlsformEditorWorkbook } from "../../types";
 
 type Props = {
