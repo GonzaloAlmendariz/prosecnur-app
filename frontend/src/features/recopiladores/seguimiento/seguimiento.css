@@ -776,13 +776,16 @@
 }
 
 /* Una pestaña que sin conexión no tiene nada que mostrar: el vacío ocupa el panel y se centra (C3). */
+/* El vacío de conexión va en su tarjeta arriba, como el de "sin campañas" de Quién respondió (pasada 3): antes
+   flotaba centrado en el alto de la página. */
 .rec-seg-vacio-conexion {
   display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  min-height: 320px;
-  padding: var(--pulso-space-6) var(--pulso-space-4);
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
 }
 
 .rec-seg-audiencia {

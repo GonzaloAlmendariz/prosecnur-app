@@ -37,6 +37,9 @@ export function CabeceraDeSeguimiento({ pestana, titulo, icono }: {
   const conexiones = useConexiones();
   // Sin Mailchimp las cifras saldrían todas "Sin leer": no se pintan hasta conectar (auditoría M13).
   const sinMailchimp = conexiones.leidas && !conexiones.mailchimp;
+  // Sin campañas de correo el primer paso es crearlas: la pestaña muestra ese vacío solo, sin el aviso de conexión
+  // encima (pasada 3 de la auditoría: aviso ámbar y vacío juntos).
+  const sinCampanas = Boolean(estado) && !estado?.campanas.length;
   const necesita: ("mailchimp" | "surveymonkey")[] = pestana === "respondieron" && estado && necesitaSurveyMonkey(estado.campanas)
     ? ["mailchimp", "surveymonkey"] : ["mailchimp"];
 
@@ -125,7 +128,7 @@ export function CabeceraDeSeguimiento({ pestana, titulo, icono }: {
       <TabHeading eyebrow="Seguimiento" titulo={titulo} icono={icono} />
       {cifras.length && !sinMailchimp ? <CifrasEnTarjeta cifras={cifras} grupo={`material-campo/correo/seguimiento/${pestana}/cifras`} /> : null}
       {/* El aviso de conexiones, una vez y en el mismo sitio en todas las pestañas; Flujo lo pinta como su vacío. */}
-      {pestana === "flujo" ? null : <AvisoDeConexiones necesita={necesita} />}
+      {pestana === "flujo" || sinCampanas ? null : <AvisoDeConexiones necesita={necesita} />}
     </>
   );
 }

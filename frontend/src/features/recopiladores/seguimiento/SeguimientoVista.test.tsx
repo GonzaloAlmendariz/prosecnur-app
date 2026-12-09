@@ -407,6 +407,15 @@ describe("Flujo de respuesta", () => {
     expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(1);
   });
 
+  it("sin campañas de correo, la cabecera no pone el aviso de conexión sobre el vacío (pasada 3)", () => {
+    useSeguimientoStore.setState({ estado: estado(0), carga: "lista", opciones: SIN_MAILCHIMP, error: "", errorOpciones: "" });
+    const t = texto(renderToStaticMarkup(<MemoryRouter><CabeceraDeSeguimiento pestana="respondieron" titulo="T" icono={Clock} /></MemoryRouter>));
+    expect(t).not.toContain("Falta conectar Mailchimp");
+    useSeguimientoStore.setState({ estado: estado(2) });
+    const con = texto(renderToStaticMarkup(<MemoryRouter><CabeceraDeSeguimiento pestana="respondieron" titulo="T" icono={Clock} /></MemoryRouter>));
+    expect(con).toContain("Falta conectar Mailchimp");
+  });
+
   it.each([1, 12])("con %i campañas: la tabla con su Switch, las diez más recientes y lo leído", (n) => {
     conMedicion(medicion(n), resultados(1));
     useMedicionStore.setState({ elegidas: ["mc1"] });

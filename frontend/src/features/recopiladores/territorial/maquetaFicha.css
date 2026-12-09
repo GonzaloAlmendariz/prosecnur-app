@@ -44,7 +44,7 @@
   flex: none;
   padding: 4px 10px;
   border: 1px solid var(--pulso-text);
-  border-radius: 8px;
+  border-radius: var(--pulso-radius);
   text-align: center;
 }
 
@@ -53,7 +53,7 @@
 .rec-maqueta-bloque {
   padding: var(--pulso-space-2);
   border: 1px dashed var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-radius);
 }
 
 .rec-maqueta-bloque h4 {
@@ -91,13 +91,13 @@
 .rec-maqueta-mapa { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-height: 220px; }
 /* El mapa real ocupa el alto que deja la Cara 1; la manzana va en el color del módulo, no en el de Hojas de ruta. */
 .rec-maqueta-mapa > .hr-mapa-manzana { flex: 1 1 auto; margin-top: var(--pulso-space-2); min-height: 0; }
-.rec-maqueta-mapa > .hr-mapa-manzana svg { flex: 1 1 auto; height: auto; min-height: 180px; border-radius: 8px; }
+.rec-maqueta-mapa > .hr-mapa-manzana svg { flex: 1 1 auto; height: auto; min-height: 180px; border-radius: var(--pulso-radius); }
 .rec-maqueta-mapa .hr-mapa-manzana-esta { fill: var(--pulso-module-fieldkit); }
 .rec-maqueta-trama {
   position: relative;
   flex: 1 1 auto;
   margin-top: var(--pulso-space-2);
-  border-radius: 6px;
+  border-radius: var(--pulso-radius);
   background-color: var(--pulso-surface-2);
   background-image:
     linear-gradient(var(--pulso-border) 1px, transparent 1px),
@@ -140,7 +140,7 @@
 .rec-maqueta-cuotas { display: flex; flex-direction: column; gap: var(--pulso-space-2); margin-top: var(--pulso-space-2); }
 /* C crece con el recuadro del esquema del recorrido: la manzana al centro, como en la ficha impresa. */
 .rec-maqueta-seleccion.con-esquema { flex: 1 1 auto; display: flex; flex-direction: column; }
-.rec-maqueta-esquema { position: relative; flex: 1 1 auto; min-height: 90px; margin-top: var(--pulso-space-2); border: 1px dashed var(--pulso-border-strong); border-radius: 6px; background: var(--pulso-surface-2); }
+.rec-maqueta-esquema { position: relative; flex: 1 1 auto; min-height: 90px; margin-top: var(--pulso-space-2); border: 1px dashed var(--pulso-border-strong); border-radius: var(--pulso-radius); background: var(--pulso-surface-2); }
 .rec-maqueta-esquema > i { position: absolute; inset: 30% 38%; border: 2px solid var(--pulso-text-soft); border-radius: 3px; background: var(--pulso-surface); }
 .rec-maqueta-cuota-fila { flex: none; display: grid; grid-template-rows: auto 40px; border: 1px solid var(--pulso-border); border-radius: 4px; overflow: hidden; }
 .rec-maqueta-cuota-fila > b, .rec-maqueta-cuota-fila > span { display: grid; place-items: center; padding: 3px 4px; border-right: 1px solid var(--pulso-border); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
