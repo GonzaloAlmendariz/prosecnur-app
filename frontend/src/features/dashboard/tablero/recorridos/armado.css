@@ -710,7 +710,7 @@
   margin: 0;
   padding: var(--pulso-space-2);
   border: 0;
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-soft);
