@@ -63,7 +63,7 @@ export function PonderacionPane({ datos }: {
           onAlternar={() => setPonderacion({ enabled: !pond.enabled })}
         />
       )}
-      franja={<PasosDePonderacion pasos={pasosDePonderacion(pond, lectura)} />}
+      franja={<PasosDePonderacion pasos={pasosDePonderacion(pond, lectura)} apagada={!pond.enabled} />}
     >
       <PanelMuestraPoblacion
         variables={variables}

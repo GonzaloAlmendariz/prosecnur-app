@@ -364,6 +364,83 @@
   margin: 0;
 }
 
+/* R9 (2026-12-09): el pie en dos grupos. A la izquierda el estado en texto (casos que cuentan y
+   datos listos), sin chips ni íconos; a la derecha la versión de la base como segmentado del módulo
+   (fondo hundido y la elegida en relieve) y el menú "Plantilla". */
+.datos-pie .pulso-universo {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.datos-pie .pulso-universo .pulso-estado-chip {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+}
+
+.datos-pie .pulso-universo .pulso-estado-chip[data-tone="warn"] {
+  color: var(--pulso-warn-fg);
+}
+
+.datos-pie .pulso-universo .pulso-estado-chip-punto {
+  display: none;
+}
+
+.datos-pie-fuente .pulso-analitica-source-icon,
+.datos-pie-fuente .pulso-analitica-source-option-icon,
+.datos-pie-fuente .pulso-analitica-source-option > svg,
+.datos-pie-fuente .pulso-analitica-source-option-copy > span {
+  display: none;
+}
+
+.datos-pie-fuente .pulso-analitica-source-status {
+  flex: none;
+  min-width: 0;
+}
+
+.datos-pie-fuente .pulso-analitica-sourcebar .pulso-analitica-source-copy strong {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+}
+
+.datos-pie-fuente .pulso-analitica-sourcebar.has-error .pulso-analitica-source-copy strong {
+  color: var(--pulso-danger-fg);
+}
+
+.datos-pie-fuente .pulso-analitica-source-switch {
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-3);
+}
+
+.datos-pie-fuente .pulso-analitica-source-option {
+  min-height: 28px;
+  padding: 0 var(--pulso-space-3);
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--pulso-text-muted);
+}
+
+.datos-pie-fuente .pulso-analitica-source-option-copy strong {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.datos-pie-fuente .pulso-analitica-source-option.is-active {
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-low);
+  color: var(--pulso-text);
+}
+
 /* ---------- Inspector ---------- */
 
 .datos-inspector {

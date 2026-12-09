@@ -14,13 +14,18 @@ const ESTADO_EN_PALABRAS: Record<PasoDePonderacion["estado"], string> = {
   "no-aplica": "no aplica",
 };
 
-export function PasosDePonderacion({ pasos }: { pasos: readonly PasoDePonderacion[] }) {
+export function PasosDePonderacion({ pasos, apagada = false }: {
+  pasos: readonly PasoDePonderacion[];
+  /** Con la ponderación apagada los pasos van en gris (R11): no hay recorrido en curso. */
+  apagada?: boolean;
+}) {
   return (
     <Panel noPadding className="pond-pasos-panel" data-entra="sube">
       {/* C1: los pasos miden lo que su rótulo; la línea que los une se queda con el resto. */}
       <ol
         className="pond-pasos"
         aria-label="Recorrido de la ponderación"
+        data-apagada={apagada ? "" : undefined}
         data-qa-geometry-group="analitica/ponderacion-pasos"
         data-qa-geometry-contract="intrinsic"
       >

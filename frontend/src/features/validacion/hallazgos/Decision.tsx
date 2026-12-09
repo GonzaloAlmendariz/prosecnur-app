@@ -130,6 +130,7 @@ export function Decision({
   }, [clave]);
   const faltaMotivo = !!causaNoGuardar && !form.rationale.trim();
   const necesitaPregunta = actionNeedsVariable(form.action_type) && variables.length > 1;
+  const opcionElegida = opciones.find((o) => o.clave === elegida) ?? null;
   const alcanceOpciones = [
     { valor: "todos", rotulo: alcance.todos },
     { valor: "marcados", rotulo: alcance.marcados },
@@ -228,7 +229,7 @@ export function Decision({
             getOptionProps={(o, { checked, index }) => ({
               className: ["pulso-hz-opcion", checked ? "is-on" : ""].filter(Boolean).join(" "),
               disabled: !!o.deshabilitada,
-              // Lo que la opción no dice a la vista (hallazgos.css: solo la elegida lleva su descripción).
+              // Lo que la opción no dice a la vista: la explicación de la elegida va bajo la lista (R4).
               title: o.deshabilitada ?? ([o.detalle, o.situacion].filter(Boolean).join(" ") || undefined),
               "aria-keyshortcuts": index < 9 ? String(index + 1) : undefined,
             })}
@@ -241,13 +242,18 @@ export function Decision({
                     {o.titulo}
                     {o.prevista ? <em className="pulso-hz-previsto" title="Tratamiento previsto en la regla">Previsto</em> : null}
                   </span>
-                  <small>{o.deshabilitada ?? o.detalle}</small>
-                  {o.situacion && !o.deshabilitada ? <small className="pulso-hz-opcion-situacion">{o.situacion}</small> : null}
+                  {o.deshabilitada ? <small>{o.deshabilitada}</small> : null}
                 </span>
                 {index < 9 && !o.deshabilitada ? <kbd className="pulso-hz-opcion-tecla" aria-hidden="true">{index + 1}</kbd> : null}
               </>
             )}
           </GlidingRadioGroup>
+          {opcionElegida && !opcionElegida.deshabilitada && (opcionElegida.detalle || opcionElegida.situacion) ? (
+            <p className="pulso-hz-opcion-explica" aria-live="polite">
+              {opcionElegida.detalle ? <span>{opcionElegida.detalle}</span> : null}
+              {opcionElegida.situacion ? <span className="pulso-hz-opcion-situacion">{opcionElegida.situacion}</span> : null}
+            </p>
+          ) : null}
           {necesitaPregunta ? (
             <label className="pulso-hz-campo">
               <span>Pregunta</span>
