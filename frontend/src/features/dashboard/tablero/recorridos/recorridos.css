@@ -163,30 +163,32 @@
 }
 
 .tablero-rec-blanco {
-  display: flex;
-  align-items: center;
-  gap: var(--pulso-space-4);
-  margin-top: var(--pulso-space-4);
   border-style: dashed;
+}
+
+/* La vista del recorrido en blanco es una lámina vacía del tamaño de una portada, con el signo más al centro. */
+.tablero-rec-blanco-vista {
+  place-items: stretch;
+}
+
+.tablero-rec-blanco-lamina {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border: 1px dashed var(--pulso-border-strong, var(--pulso-border));
+  border-radius: 4px;
+  background: var(--pulso-surface);
 }
 
 .tablero-rec-blanco-icono {
   display: inline-grid;
-  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: var(--pulso-space-4) 0 var(--pulso-space-4) var(--pulso-space-4);
   border-radius: 50%;
-  background: var(--pulso-surface-2);
+  background: var(--pulso-surface);
+  box-shadow: 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-soft);
-}
-
-.tablero-rec-blanco-textos {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
 }
 
 /* --- Segunda oleada: patrón, impresión, anotaciones, Grabar paso y exploración ----------- */
