@@ -23,7 +23,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Check, FileCode2, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
-import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDeLosRecorridos, textoDelPeso, textoDelTiempo, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
+import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDeLosRecorridos, textoDelArmado, textoDelPeso, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
 import { RecorridosAPublicar } from "./RecorridosAPublicar";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
@@ -139,7 +139,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
         ]),
     sinBase
       ? { id: "peso", rotulo: "Peso de los datos", valor: VALOR_SIN_BASE_FIJADA, nota: NOTA_SIN_BASE_FIJADA }
-      : { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: `Se arma en ${textoDelTiempo(resumen.segundos_estimados).toLowerCase()}` },
+      : { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: textoDelArmado(resumen.segundos_estimados) },
   ];
   // Un bloque se omite en varios archivos (uno por combinación): se cuentan bloques, no archivos.
   const omitidos = new Set(resumen.omitidos.map((o) => `${o.pagina}/${o.bloque}`)).size;
