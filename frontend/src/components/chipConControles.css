@@ -50,6 +50,15 @@
   box-shadow: none;
   color: var(--module-accent, var(--pulso-primary));
   line-height: 0;
+  position: relative;
+}
+
+/* Zona de clic de 24 px como mínimo (auditoría, pasada 8, C6): el círculo
+ * mide 23 en el chip de 28 y no cambia; responde el borde de alrededor. */
+.pulso-chip-control::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((var(--pulso-chip-control-diametro) - 24px) / 2));
 }
 
 /* El círculo mide 22 px; el clic se recibe en 24 (A16). */
