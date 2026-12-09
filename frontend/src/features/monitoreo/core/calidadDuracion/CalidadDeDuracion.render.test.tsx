@@ -136,7 +136,7 @@ describe("CalidadDeDuracion", () => {
     expect(html).toContain("Mediana del equipo");
     // 45 s frente a 1.2 min (72 s): bajo el 70 %, se marca.
     expect(html).toContain('class="mon-cdur-ficha-tiempo is-corto">45 s');
-    expect(html).toContain("Envío 2026-11-09");
+    expect(html).toContain("Envío 09/11/2026");
     expect(html).toContain("Tiempo por sección frente al equipo, mediana sobre 2 envíos válidos con auditoría");
     // 0.8 frente a 1.2 min: 33 % más rápido, se marca en ámbar; sin porcentajes a la vista.
     expect(html).toContain('class="is-num is-rapido">0.8 min');

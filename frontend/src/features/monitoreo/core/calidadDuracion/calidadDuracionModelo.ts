@@ -193,6 +193,18 @@ function puntosDe(valor: unknown): { minutos: number[]; clasesDePunto: Array<"al
   return { minutos, clasesDePunto };
 }
 
+/**
+ * La fecha del envío como la escribe el resto de Monitoreo: "09/11" en la
+ * tabla y "09/11/2026" en la ficha (la base la trae en ISO, "2026-11-09", que
+ * se sigue usando para ordenar). Lo que no es una fecha ISO se deja tal cual.
+ */
+export function fechaDelEnvio(fecha: string, conAnio = false): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(fecha.trim());
+  if (!m) return fecha;
+  const dia = conAnio ? `${m[3]}/${m[2]}/${m[1]}` : `${m[3]}/${m[2]}`;
+  return m[4] ? `${dia} ${m[4]}:${m[5]}` : dia;
+}
+
 function caso(fila: Fila): CasoDeDuracion {
   return {
     caso: texto(fila.Caso),
