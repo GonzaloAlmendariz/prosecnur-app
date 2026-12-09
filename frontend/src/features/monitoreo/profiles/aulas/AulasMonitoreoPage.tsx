@@ -1099,6 +1099,8 @@ export default function AulasMonitoreoPage() {
   );
   const [loading, setLoading] = useState(true);
   const [mutating, setMutating] = useState(false);
+  // Solo Actualizar (syncField) lee el campo; `busy` también cubre recargar el estado y las demás acciones.
+  const [leyendoCampo, setLeyendoCampo] = useState(false);
   // Los AVISOS no son errores y por eso no comparten estado con ellos. Importar
   // un libro al que le falta una hoja es una importación que FUNCIONÓ, y decirlo
   // en rojo la lee como un fallo. Además `loadView` limpia `error` cuando la
@@ -1816,6 +1818,7 @@ export default function AulasMonitoreoPage() {
   const reciboSync = useReciboDeActualizar();
   const syncField = useCallback(async (leer = true) => {
     setMutating(true);
+    setLeyendoCampo(true);
     setError("");
     reciboSync.empezar(dashboardFromState(state), leer);
     try {
@@ -1889,6 +1892,7 @@ export default function AulasMonitoreoPage() {
       setError((e as Error).message);
     } finally {
       setMutating(false);
+      setLeyendoCampo(false);
     }
   }, [activeSources, state, esperarSyncDeFuentes, reciboSync]);
 
@@ -2098,6 +2102,8 @@ export default function AulasMonitoreoPage() {
         nRows={state?.n_rows ?? 0}
         hasSnapshot={Boolean(state?.has_snapshot)}
         syncing={busy}
+        leyendoCampo={leyendoCampo}
+        cargando={loading && !state}
         // L38: un solo «Actualizar ▾» en la barra común, como los otros tres
         // perfiles. El viejo «Avance» (A26b: nunca trajo datos) y «Recalcular
         // sin leer» viven en su menú (`barraDeAulas.ts`).
