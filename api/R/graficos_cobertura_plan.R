@@ -81,6 +81,17 @@ p_cobertura <- function(bases = NULL,
   out
 }
 
+#' Universos y metas guardados con la clave de la base (`Default`) pasan al rótulo público, para que el cruce
+#' por clave de graficar_cobertura los siga encontrando.
+#' @keywords internal
+.cobertura_renombrar_claves <- function(x, bases) {
+  if (is.null(x) || is.null(names(x))) return(x)
+  rot <- .cobertura_rotulo_publico(bases)
+  i <- match(.contraste_clave(names(x)), .contraste_clave(bases))
+  names(x)[!is.na(i)] <- rot[i[!is.na(i)]]
+  x
+}
+
 #' Casos de cada base: sus filas tras los filtros de la lámina, sin ponderar
 #' @keywords internal
 .cobertura_casos <- function(bases, data_sources, filtros = list()) {
@@ -111,7 +122,8 @@ p_cobertura <- function(bases = NULL,
                       stringsAsFactors = FALSE)
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("cobertura")
   args <- utils::modifyList(
-    list(data = datos, universos = el$universos, metas = el$metas, extras = el$extras, titulo = el$title_slide %||% NULL),
+    list(data = datos, universos = .cobertura_renombrar_claves(el$universos, bases),
+         metas = .cobertura_renombrar_claves(el$metas, bases), extras = el$extras, titulo = el$title_slide %||% NULL),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )
   args <- .keep_formals(graficar_cobertura, args, contexto = "graficar_cobertura")
