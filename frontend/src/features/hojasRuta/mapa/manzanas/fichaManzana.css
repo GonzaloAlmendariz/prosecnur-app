@@ -56,7 +56,7 @@
 
 /* Mapa propio de una manzana (MapaManzana.tsx): la manzana protagonista, sus vecinas tenues y las calles por jerarquía. */
 .hr-mapa-manzana { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.hr-mapa-manzana svg { display: block; width: 100%; height: 200px; border-radius: 12px; background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
+.hr-mapa-manzana svg { display: block; width: 100%; height: 200px; border-radius: var(--pulso-radius); background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); }
 .hr-mapa-manzana path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .hr-mapa-manzana-vecinas { fill: var(--pulso-surface); stroke: var(--pulso-border); stroke-width: 0.8; }
 .hr-mapa-manzana-via { fill: none; stroke: var(--pulso-mapa-via-borde); }

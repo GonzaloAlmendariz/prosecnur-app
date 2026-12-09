@@ -13,37 +13,58 @@ coinciden con un rol de `app/tipografia.css`, y tarjetas con radio de token (10,
 |---|---|---|---|
 | A1 | Título de pestaña único (18/700) | `components/kit-tab-heading.css` | Lo hace el hilo de identidad (PR 40) |
 | A2 | Antetítulo de cabecera en 11/600 | `components/kit-tab-heading.css` | Lo hace el hilo de identidad (PR 40) |
-| A3 | Alto y sangría de la cabecera de pestaña | `components/kit-tab-heading.css` | Pendiente: espera el merge del PR 40 |
-| A4 | Un solo borde derecho del contenido | módulos | Pendiente |
-| A5 | Título de tarjeta en dos niveles | kit y módulos | Pendiente |
-| A6 | Cabecera de tabla en el rol antetítulo | `components/kit-table.css` y tablas propias | Pendiente |
-| A7 | Fila de tabla de 36 o 48 px | kit y módulos | Pendiente |
-| A8 | Nota usada como cuerpo pasa a cuerpo | módulos | Pendiente |
-| A9 | Nada por debajo de 10 px ni entre 10 y 11 | módulos | Pendiente |
-| A10 | 12 y 12.5 px repartidos en la escala | módulos | Pendiente |
-| A11 | Pesos 650 y pares sueltos fuera | módulos | Pendiente |
-| A12 | Radios de tarjeta 14, 16 y 10 | módulos | Pendiente |
-| A13 | Radios de botón 8, 10 y 999 | módulos | Pendiente |
-| A14 | Altos de campo 28 y 36 | módulos | Pendiente |
-| A15 | Interruptor único | kit | Pendiente |
-| A16 | Zona de clic mínima de 24 px | todos | Pendiente |
-| A17 | Contraste mínimo 4.5 | tokens y módulos | Lila de Formularios: hilo de identidad (PR 40). Resto pendiente |
-| A18 | Relleno de tarjeta 16 y 12 | módulos | Pendiente |
+| A3 | Alto y sangría de la cabecera de pestaña | `components/kit-tab-heading.css` | Bloqueado: la cabecera la reescribe el PR 40 (hilo de identidad); se hace tras su merge |
+| A4 | Un solo borde derecho del contenido | módulos | Bloqueado: la diferencia de 15 px en Material (1383 contra 1398) es la barra de scroll vertical de `.rec-tab-panel`; el canal de scroll lo cambia el PR 40. Se vuelve a medir tras su merge |
+| A5 | Título de tarjeta en dos niveles | kit y módulos | Hecho en el kit: roles nuevos "tarjeta" 14/700 y subtítulo 13/600 para el bloque interno; `.pulso-panel-title` pasa a tarjeta. Las hojas de los PR 38, 39, 41, 42 y 43 se pasan tras sus merges (listas en la auditoría) |
+| A6 | Cabecera de tabla en el rol antetítulo | `components/kit-table.css` y tablas propias | Kit ya en 11/600 y 32 px. Tablas propias fuera de PR abiertos pasadas a 11/600; las de Monitoreo (10/700) y Material viven en los PR 42 y 39: tras sus merges |
+| A7 | Fila de tabla de 36 o 48 px | kit y módulos | Kit ya usa `--pulso-density-row` (36, 30 compacta). Las tablas propias de alto distinto viven en hojas de los PR de módulo; pendiente tras sus merges |
+| A8 | Nota usada como cuerpo pasa a cuerpo | módulos | Hecho fuera de los PR abiertos (11.5/400 a 11.5/500 o 13/400 según el contexto medido); resto tras merges |
+| A9 | Nada por debajo de 10 px ni entre 10 y 11 | módulos | Hecho fuera de los PR abiertos. Se deja la ficha de pregunta de `components/procesamiento` (0.92 em): escala con la línea que la contiene a propósito |
+| A10 | 12 y 12.5 px repartidos en la escala | módulos | Hecho: 12 es el rol "control" (botones, selects, segmentados); 12.5 pasa a control o cuerpo |
+| A11 | Pesos 650 y pares sueltos fuera | módulos | Hecho fuera de los PR abiertos; resto tras merges |
+| A12 | Radios de tarjeta 14, 16 y 10 | módulos | Hecho en 125 hojas. Quedan: maquetas impresas de Material (PR 39), el tema propio del Dashboard publicado (`--tb-radio`, a propósito) y theme.css, lobby, module-dock, entregables y kit-skeleton tras el PR 40 |
+| A13 | Radios de botón 8, 10 y 999 | módulos | Hecho: 5, 6 y 7 px pasan a `--pulso-control-radius` (8) |
+| A14 | Altos de campo 28 y 36 | módulos | Pendiente tras merges: los altos de 30, 31 y 32 px viven en Formularios y Monitoreo (PR 43 y 42) |
+| A15 | Interruptor único | kit | Hecho: 36 por 20 con zona de clic de 28 px; el de Analítica se pasa tras el PR 41 |
+| A16 | Zona de clic mínima de 24 px | todos | Hecho en el enlace del kit, el control del chip, el código de caso de Discrepancias y el enlace del editor de fichas (pseudo-elemento, sin mover el dibujo). Asas de arrastre y botones de los PR abiertos tras sus merges |
+| A17 | Contraste mínimo 4.5 | tokens y módulos | Hecho: `--pulso-text-faint` #5f6a7b y `--pulso-accent-steel` #416eb2. Lila de Formularios en el PR 40. El verde de Material y el azul del Dashboard solo bajan de 4.5 sobre su propio tinte: son colores de módulo y no se tocan |
+| A18 | Relleno de tarjeta 16 y 12 | módulos | Pendiente tras merges: 16/18 está en Material (PR 39) y 12/14 en Formularios (PR 43) |
 | B1 | Un solo botón de cierre | `components/Dialog.tsx` | Hecho: la "X en círculo" era la X del kit con el anillo de foco, porque el foco caía en ella al abrir (B2) |
 | B2 | Foco inicial al primer campo, no a la X | `components/Dialog.tsx` | Hecho, con prueba (`Dialog.focoInicial.test.tsx`) |
 | B3 | Una cabecera de diálogo | `components/Dialog.tsx` | Hecho: recuadro de ícono solo con pasos o en tono aviso o peligro. Decisión consultada a Gonzalo |
-| B4 | Pie común | kit y módulos | Pendiente |
-| B5 | Paneles laterales de 360, 480 y 720 | `components/Sideover.tsx` | Kit hecho (480 por defecto, `size` sm y lg). Paneles propios pendientes |
+| B4 | Pie común | kit y módulos | El kit ya lo da (`footer` y `footerHint`). Los diálogos de Procesamiento los adopta su hilo; un diálogo que solo informa queda sin pie |
+| B5 | Paneles laterales de 360, 480 y 720 | `components/Sideover.tsx` | Kit hecho (480 por defecto, `size` sm y lg). Los paneles propios son de Procesamiento: los adopta su hilo |
 | B6 | Un indicador de pasos | `components/PasosDeDialogo.tsx` | Hecho en Anexar columnas, Nuevo filtro y Conectar fuente |
-| B7 | Diálogo del alto de su contenido | módulos | Pendiente |
-| B8 | Título enfocado sin contorno | Carga, emparejamiento | Pendiente |
-| B9 | Margen común de "Lógica SurveyMonkey" | Carga | Pendiente |
-| B10 | Popover del kit en "Diferencias de esta lámina" | Gráficos | Pendiente |
-| B11 | Títulos de panel en sustantivo | módulos | Pendiente |
-| B12 | Primario del diálogo con el tono del módulo | Monitoreo | Del hilo de Monitoreo |
-| B13 | Confirmación destructiva común | kit | Pendiente |
-| B14 | Cierre en "Campañas hermanas" | Material | Pendiente |
+| B7 | Diálogo del alto de su contenido | módulos | Hecho en Actualizar la fuente, Ficha de cierre y Caso |
+| B8 | Título enfocado sin contorno | Carga, emparejamiento | Hecho |
+| B9 | Margen común de "Lógica SurveyMonkey" | Carga | Lo hace el hilo de Procesamiento |
+| B10 | Popover del kit en "Diferencias de esta lámina" | Gráficos | Hecho: sin el doble contorno de foco |
+| B11 | Títulos de panel en sustantivo | módulos | Hecho: "Emparejado de preguntas", "Identificación del caso", "Funcionamiento del experimento", "Motivo de la marca" |
+| B12 | Primario del diálogo con el tono del módulo | Monitoreo | Hecho por el hilo de Monitoreo (PR 42) |
+| B13 | Confirmación destructiva común | kit | Pendiente tras merges: los dos diálogos (borrar campaña y rehacer plan) viven en los PR 39 y 42 |
+| B14 | Cierre en "Campañas hermanas" | Material | Hecho por el hilo de Material (PR 39) |
 | B15 | Pasos y foco de "Conectar fuente" | Monitoreo | Hecho: indicador del kit, X del kit y anillo de foco común separado del campo |
-| B16 | "Revisar la publicación cliente" | Monitoreo | Pendiente |
-| B17 | Direcciones de panel que no abren nada | Material y Monitoreo | De los hilos de Material y Monitoreo |
-| B18 | Interruptores de "Variables de los contactos" | Material | Pendiente |
+| B16 | "Revisar la publicación cliente" | Monitoreo | Hecho por el hilo de Monitoreo (PR 42) |
+| B17 | Direcciones de panel que no abren nada | Material y Monitoreo | Hecho en Monitoreo (PR 42); Material en su hilo |
+| B18 | Interruptores de "Variables de los contactos" | Material | Hecho por el hilo de Material (PR 39) |
+
+## Medición antes y después
+
+Main 59fa3845 contra la rama del PR 44 (commit 7684a2e7), mismos proyectos de práctica y referencia, 1440x900. Los once roles cuentan en las dos columnas.
+
+| Recorrido | Texto en rol, antes | Después | Tarjetas con radio de token, antes | Después |
+|---|---|---|---|---|
+| Dashboard | 30 % | 40 % | 72 % | 82 % |
+| Material, correo | 50 % | 60 % | 100 % | 100 % |
+| Material, telefónica | 37 % | 54 % | 94 % | 94 % |
+| Material, territorial | 29 % | 43 % | 83 % | 91 % |
+| Material, manzanas | 45 % | 62 % | 71 % | 70 % |
+| Material, aulas | 44 % | 61 % | 100 % | 100 % |
+| Monitoreo, telefónico | 49 % | 67 % | 92 % | 93 % |
+| Monitoreo, territorial | 54 % | 81 % | 89 % | 90 % |
+| Monitoreo, Multiactor | 46 % | 64 % | 86 % | 86 % |
+| Monitoreo, cursos-horario | 19 % | 60 % | 78 % | 95 % |
+| Procesamiento | 42 % | 62 % | 86 % | 86 % |
+| Formularios | 47 % | 63 % | 74 % | 74 % |
+
+La meta (80 % y 95 %) no se alcanza solo con este PR: 355 reglas fuera de rol viven en hojas de los PR 38, 39, 41, 42 y 43, y se aplican tras sus merges con la misma herramienta. Las tarjetas que quedan fuera de token son las maquetas impresas de Material, el tema del Dashboard publicado y filas de lista sin borde que la medición cuenta como tarjeta.
