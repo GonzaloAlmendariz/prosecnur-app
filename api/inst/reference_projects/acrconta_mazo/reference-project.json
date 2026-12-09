@@ -8,7 +8,7 @@
   "description": "Estado del estudio de acreditación de Contabilidad en el momento de la entrega del 14-08-2026, con las cuatro bases (docentes, estudiantes, egresados, administrativos), su codificación aplicada, las equivalencias entre públicos y el plan de mazo con el que se generó el informe que el cliente aprobó. Es el fixture de referencia para el motor de PPT: las disposiciones, el recetario de geometría y la guía de canvas se construyen y se verifican contra él.",
   "anonimizado": true,
   "origen_basename": "v4_Conta 14-08 equivalencias.pulso",
-  "project_sha256": "aa8a623a51bd9188d481b9904dc63ff76422c1e05444bb43d01b9110c809ec3e",
+  "project_sha256": "4cb67b1ad2a024ebb5ed9e022dacdb5cdcbe65598fe744c7317b490e7dae8977",
   "cobertura": {
     "diseno_estudio": false,
     "calc_muestra": false,

@@ -39,6 +39,7 @@
   correos <- new.env(parent = emptyenv())
   ips <- new.env(parent = emptyenv())
   nombres <- new.env(parent = emptyenv())
+  documentos <- new.env(parent = emptyenv())
   # Valor original -> reemplazo de lo que cambió la pasada por columnas, para
   # llevar el mismo cambio a las copias literales del valor en el estado.
   cambios <- new.env(parent = emptyenv())
@@ -63,6 +64,12 @@
       # TEST-NET-2 (RFC 5737): direcciones reservadas para documentación.
       out <- sprintf("198.51.100.%d", ((n - 1L) %% 254L) + 1L)
       ips[[x]] <- out
+      out
+    },
+    documento = function(x) {
+      if (!is.null(documentos[[x]])) return(documentos[[x]])
+      out <- sprintf("1%08d", length(ls(documentos)) + 1L)
+      documentos[[x]] <- out
       out
     },
     nombre = function(x) {
@@ -103,8 +110,24 @@
       for (k in seq_along(nuevo)) assign(x[v][[k]], nuevo[[k]], envir = mapeo$cambios)
       x[v] <- nuevo
     } else if (tipo == "documento") {
-      for (o in unique(x[v][nchar(x[v]) >= 6L])) assign(o, "[documento]", envir = mapeo$cambios)
-      x[v] <- "[documento]"
+      # Solo lo que tiene forma de documento: cinco dígitos seguidos o más y sin
+      # espacios. Una base apilada mezcla en la misma columna códigos con edades o
+      # con "Masculino", y llevar esos valores al mapa de cambios reescribía las
+      # etiquetas de las listas del instrumento.
+      d <- v & grepl("^[A-Za-z]{0,3}[0-9][0-9A-Za-z-]{4,}$", x) & grepl("[0-9]{5}", x)
+      # Un código solo de dígitos sigue siendo un número (la pregunta suele ser
+      # integer): 9 dígitos que empiezan en 1, que el gate no confunde con un DNI
+      # (8) ni con un celular (9 que empieza en 9). Distintos códigos siguen
+      # siendo distintos.
+      num <- d & grepl("^[0-9]+$", x)
+      if (any(num)) {
+        nuevo <- vapply(x[num], mapeo$documento, character(1))
+        for (k in seq_along(nuevo)) assign(x[num][[k]], nuevo[[k]], envir = mapeo$cambios)
+        x[num] <- nuevo
+      }
+      otros <- d & !num
+      for (o in unique(x[otros])) assign(o, "[documento]", envir = mapeo$cambios)
+      x[otros] <- "[documento]"
     } else if (tipo == "telefono") {
       # Marca y no número sintético: en una columna de nombre neutro el gate no
       # puede distinguir un celular inventado de uno real.
