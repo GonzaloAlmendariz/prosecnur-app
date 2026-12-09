@@ -12,7 +12,7 @@ export function SeccionPantalla() {
         className="ajustes-grupo"
         aria-labelledby="ajustes-tamano"
         title={<span id="ajustes-tamano">Tamaño de la interfaz</span>}
-        hint="Agranda o achica textos, botones y tablas en toda la app. Úsalo si la letra se ve chica o si en una pantalla pequeña no cabe lo que necesitas."
+        hint="Textos, botones y tablas de toda la app."
       >
         <GlidingRadioGroup
           value={tamano}
@@ -32,8 +32,8 @@ export function SeccionPantalla() {
         </GlidingRadioGroup>
         <p className="ajustes-nota">
           {escritorio
-            ? "El cambio se ve de inmediato y se recuerda en este equipo, en todos los proyectos. También puedes usar Ver, Acercar y Alejar en el menú."
-            : "El cambio se ve de inmediato y se recuerda en este navegador."}
+            ? "Rige para todos los proyectos en este equipo. En el menú Ver están también Acercar y Alejar."
+            : "Rige solo en este navegador."}
         </p>
       </Panel>
     </div>

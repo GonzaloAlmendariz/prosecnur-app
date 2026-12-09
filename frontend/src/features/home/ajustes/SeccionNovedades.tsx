@@ -39,9 +39,8 @@ function Version({ nota, actual }: { nota: ReleaseNote; actual: boolean }) {
       <header className="ajustes-version-cabecera">
         <h4 id={`ajustes-version-${nota.version}`}>Versión {nota.version}</h4>
         <span className="ajustes-version-fecha">{fechaLarga(nota.date)}</span>
-        {actual ? <span className="ajustes-version-actual">La que usas</span> : null}
+        {actual ? <span className="ajustes-version-actual">Instalada</span> : null}
       </header>
-      <p className="ajustes-version-resumen">{nota.resumen}</p>
       <div className="ajustes-version-areas">
         {cambiosPorArea(nota.cambios).map((grupo) => (
           <div key={grupo.area} className="ajustes-version-area" style={{ ["--ajustes-area-tono" as string]: TONO_DE_AREA[grupo.area] }}>

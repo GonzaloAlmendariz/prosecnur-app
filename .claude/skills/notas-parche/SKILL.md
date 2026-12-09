@@ -52,7 +52,6 @@ tres anteriores. No se da por cerrado un corte si una de las cinco diverge.
 {
   version: "0.12.0",
   date: "2026-12-20",
-  resumen: "Una oración con lo más importante de la versión.",
   cambios: [
     { area: "Formularios", texto: "Qué puedes hacer ahora, en presente." },
     { area: "Monitoreo", texto: "Lo que dejó de fallar, dicho como funciona ahora.", tipo: "arreglo" },

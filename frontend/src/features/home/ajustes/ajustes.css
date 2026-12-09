@@ -297,15 +297,8 @@
   font-weight: var(--pulso-weight-bold);
 }
 
-.ajustes-version-resumen {
-  margin: var(--pulso-space-2) 0 var(--pulso-space-4);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.5;
-  max-width: 72ch;
-}
-
 .ajustes-version-areas {
+  margin-top: var(--pulso-space-3);
   display: grid;
   gap: var(--pulso-space-4);
 }
