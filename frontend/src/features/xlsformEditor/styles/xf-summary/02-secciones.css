@@ -392,10 +392,6 @@
     overflow-y: auto;
   }
 
-  .pulso-xf-res-cifras {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .pulso-xf-res-cuerpo {
     flex: 0 0 auto;
   }
