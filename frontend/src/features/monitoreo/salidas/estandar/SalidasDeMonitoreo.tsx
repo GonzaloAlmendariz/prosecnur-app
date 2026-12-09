@@ -143,6 +143,7 @@ export function useAccionesDeSalidas(entrada: EntradaDelMotor, audiencia: Output
       onAplicar={() => { void motor.aplicarEnsayo(); }}
       onReintentar={() => { void motor.revisarSheets(); }}
       onElegirDestino={motor.elegirDestino}
+      onIrALaCausa={motor.irALaCausa}
     />
   );
   return { motor, accionDe, dialogo };

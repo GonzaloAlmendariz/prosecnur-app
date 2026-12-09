@@ -141,7 +141,7 @@ export function MonitoreoOutputsWorkbench(props: MonitoreoOutputsWorkbenchProps)
     canGenerateEvidencePack, canUploadOperationalPackage, canUploadOperationalDrift, canReviewOperationalPackage,
     canGenerateProcessingPackage, reviewPreflight, generateEvidencePack, uploadOperationalPackage,
     uploadOperationalDrift, reviewOperationalPackage, generatePdf, generateProductionPdf, generateProcessingPackage,
-    ensayo, revisarSheets, abrirRevision, elegirDestino, aplicarEnsayo, publishRunning, publishProgress, publishButtonLabel,
+    ensayo, revisarSheets, abrirRevision, elegirDestino, irALaCausa, aplicarEnsayo, publishRunning, publishProgress, publishButtonLabel,
     estadoDelSheets,
   } = useMotorDeSalidas(props);
 
@@ -444,6 +444,7 @@ export function MonitoreoOutputsWorkbench(props: MonitoreoOutputsWorkbenchProps)
               onAplicar={() => { void aplicarEnsayo(); }}
               onReintentar={() => { void revisarSheets(); }}
               onElegirDestino={elegirDestino}
+              onIrALaCausa={irALaCausa}
             />
             <div className={`mon-outputs-status is-${activeStatus.kind}`} role="status" aria-live="polite">
               <span>{estadoDelSheets}</span>

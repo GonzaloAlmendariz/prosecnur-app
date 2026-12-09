@@ -80,9 +80,13 @@
   color: var(--pulso-surface);
 }
 
+/* N34: apagado como el del kit (fondo gris y texto tenue), no el primario a media opacidad que parecía un rosado. */
 .mon-ins-boton:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 1;
+  border-color: var(--pulso-border);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-faint);
 }
 
 .mon-ins-derecha {

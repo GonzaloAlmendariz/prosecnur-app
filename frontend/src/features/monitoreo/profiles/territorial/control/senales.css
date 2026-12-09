@@ -15,6 +15,20 @@
   gap: var(--pulso-space-3);
 }
 
+/* N31: sin distancia medible, una franja con la causa arriba y la duración a todo el ancho. */
+.mon-sen-histogramas.is-sin-distancia {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mon-sen-panel.is-linea .mon-sen-cabecera {
+  align-items: center;
+}
+
+.mon-sen-sin-distancia {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
 .mon-sen-panel {
   display: flex;
   flex-direction: column;
@@ -338,4 +352,9 @@
 .mon-sen-corte.pulso-gliding-tab-list > button:focus-visible {
   outline: 2px solid var(--pulso-brand-navy);
   outline-offset: 2px;
+}
+
+/* N31: con cuatro cifras la tabla no las reparte a todo el ancho; el nombre toma el resto. */
+.mon-sen-tabla.is-pocas thead th.is-num {
+  width: 150px;
 }
