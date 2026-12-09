@@ -2,7 +2,7 @@
 
 .rec-apr {
   display: grid;
-  grid-template-columns: minmax(340px, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--pulso-space-3);
   align-items: start;
 }
@@ -115,3 +115,7 @@
 .rec-apr-paso-texto b { color: var(--pulso-text); font-weight: 600; }
 .rec-apr-paso-texto span { color: var(--pulso-text-soft); }
 .rec-apr-paso[data-estado="pendiente"] .rec-apr-paso-texto b { color: var(--pulso-text-soft); font-weight: 500; }
+
+/* Quitar un hito es secundario: gris, y rojo solo al pasar el cursor (igual que en Lista de prueba). */
+.rec-apr-quitar.pulso-button { color: var(--pulso-text-soft); }
+.rec-apr-quitar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }

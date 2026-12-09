@@ -19,7 +19,6 @@ import { apiSeguimiento, type HorarioSeguimiento } from "../../../api/mailSeguim
 import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import { ListChecks } from "../../../vendor/lucide-react";
 import { fechaDelHito } from "./AprobacionDelCliente";
@@ -46,12 +45,7 @@ type Props = {
   onListo?: (listo: boolean) => void;
 };
 
-type FilaDeExclusion = { id: string; motivo: string; personas: number };
-
-const COLUMNAS: PulsoTableColumna<FilaDeExclusion>[] = [
-  { id: "motivo", encabezado: "Motivo", ancho: 320, celda: (f) => f.motivo, valor: (f) => f.motivo },
-  { id: "personas", encabezado: "Filas", ancho: 110, tipo: "cifra", celda: (f) => formatoConteo(f.personas), valor: (f) => f.personas },
-];
+type Exclusion = { id: string; motivo: string; personas: number };
 
 export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios, onListo }: Props) {
   const navigate = useNavigate();
@@ -95,10 +89,10 @@ export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios,
 
   if (!datos) return <p className="rec-reg-nota" role="status">Leyendo las reglas</p>;
   const r = datos.resumen;
-  const filas: FilaDeExclusion[] = r ? [
+  const exclusiones: Exclusion[] = r ? [
     { id: "sin_correo", motivo: "Sin correo", personas: r.sin_correo },
     { id: "correo_invalido", motivo: "Correo inválido", personas: r.correo_invalido },
-    { id: "repetidos", motivo: "Correo repetido en otra fila de la lista", personas: r.repetidos },
+    { id: "repetidos", motivo: "Repetido en otra fila", personas: r.repetidos },
   ] : [];
   const h = datos.horario;
   const enHorario = Boolean(h && h.campanas.includes(campaignId));
@@ -120,7 +114,13 @@ export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios,
         </div>
         {datos.cargados && r ? (
           <>
-            <PulsoTable ariaLabel="Filas de la lista que quedan fuera del envío" densidad="compacta" columnas={COLUMNAS} filas={filas} idDeFila={(f) => f.id} />
+            <ul className="rec-reg-exclusiones" aria-label="Filas de la lista que quedan fuera del envío">
+              {exclusiones.map((x) => (
+                <li key={x.id}>
+                  <EstadoChip label={`${x.motivo}: ${formatoConteo(x.personas)}`} tone={x.personas > 0 ? "warn" : "neutral"} />
+                </li>
+              ))}
+            </ul>
             {enControl > 0 ? (
               <p className="rec-reg-nota">Sin las {formatoConteoDe(enControl, "persona")} del grupo de control, que no reciben ningún envío.</p>
             ) : null}

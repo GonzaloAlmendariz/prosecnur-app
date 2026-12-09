@@ -11,6 +11,7 @@ import { EstadoChip } from "../../../components/EstadoChip";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { fechaConHora } from "../../../lib/formatoFecha";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 
 type Props = {
@@ -24,10 +25,8 @@ const OPCIONES = PORCENTAJES_DE_CONTROL.map((p) => ({ value: String(p), label: `
 
 /** Fecha y hora local de un ISO UTC: "6.12.2026 a las 07:53". */
 export function momentoDelSorteo(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()} a las ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  // El formato único de la app ("dom 6 dic, 10:17"); antes "6.12.2026 a las 10:17".
+  return fechaConHora(iso);
 }
 
 /** Estado del grupo en una línea: lo que falta, en orden. */
