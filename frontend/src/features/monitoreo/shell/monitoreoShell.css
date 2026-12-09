@@ -1669,4 +1669,6 @@
   --mon-estado-terminal: var(--pulso-text-faint);
   --mon-estado-rechazo: var(--pulso-resultado-rechazo);
   --mon-estado-sin-llamar: var(--pulso-border-strong);
+  /* N48: una serie de conteo, un solo azul de datos en todo el perfil. */
+  --mon-dato: var(--pulso-brand-navy);
 }
