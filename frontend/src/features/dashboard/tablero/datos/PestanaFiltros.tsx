@@ -7,6 +7,7 @@
  * elegir.
  */
 
+import { EmptyState } from "../../../../components/States";
 import { useState } from "react";
 
 import { Alert } from "../../../../components/Alert";
@@ -176,7 +177,12 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
               {declarados.map((v, i) => <FiltroDeclarado key={v.variable} v={v} tablero={tablero} fuente={fuente} posicion={i} total={declarados.length} />)}
             </ol>
           ) : (
-            <p className="tablero-hoja-vacio">Ningún filtro declarado.</p>
+            <EmptyState
+              variant="inline"
+              icon={<Filter size={20} aria-hidden="true" />}
+              title="Ningún filtro declarado"
+              hint="Enciende una pregunta de la lista para ofrecerla como filtro al lector."
+            />
           )}
         </SeccionDeHoja>
       </ColumnasDeHoja>

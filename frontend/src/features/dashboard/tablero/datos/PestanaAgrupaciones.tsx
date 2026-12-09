@@ -19,7 +19,7 @@ import { ChipSeleccion } from "../../../../components/ChipSeleccion";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
-import { ErrorBlock, LoadingBlock } from "../../../../components/States";
+import { EmptyState, ErrorBlock, LoadingBlock } from "../../../../components/States";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { BarChart3, Combine, Layers, Plus, Trash2 } from "../../../../vendor/lucide-react";
 import { ETIQUETA_OTRAS_RESPUESTAS } from "../modelo/otrasRespuestas";
@@ -256,14 +256,13 @@ export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { table
               {escalas.map((e) => <FilaExtremos key={e.clave} escala={e} tablero={tablero} />)}
             </ul>
           ) : (
-            <div className="tablero-datos-vacio">
-              <p className="tablero-hoja-vacio">
-                {confirmadas.size
-                  ? "Los extremos se suman en escalas de 3 a 7 puntos."
-                  : "Ninguna escala confirmada."}
-              </p>
-              <PulsoButton variant="secondary" size="sm" nav onClick={onIrAPreguntas}>Ir a Preguntas</PulsoButton>
-            </div>
+            <EmptyState
+              variant="inline"
+              icon={<BarChart3 size={20} aria-hidden="true" />}
+              title={confirmadas.size ? "Ninguna escala de 3 a 7 puntos" : "Ninguna escala confirmada"}
+              hint={confirmadas.size ? "Los extremos se suman en escalas de 3 a 7 puntos." : "Las escalas se confirman en Preguntas."}
+              cta={<PulsoButton variant="secondary" size="sm" nav onClick={onIrAPreguntas}>Ir a Preguntas</PulsoButton>}
+            />
           )}
         </SeccionDeHoja>
       </ColumnasDeHoja>

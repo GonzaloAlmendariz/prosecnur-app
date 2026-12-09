@@ -757,15 +757,43 @@ input.tablero-datos-rotulo.is-sugerido {
 /* --- Cifras y bases: categorías de base pequeña, por pregunta ---------------------------------------------------- */
 
 .tablero-datos-chicas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  /* Cada tarjeta mide lo que su pregunta tiene: una de una categoría no se estira al alto de la vecina. */
-  align-items: start;
-  gap: var(--pulso-space-3);
+  /* Columnas de lectura y no rejilla (auditoría estética D1): cada tarjeta mide lo que su pregunta tiene y la siguiente
+     sube a ocupar el hueco, sin filas con media tarjeta vacía. */
+  columns: 3 300px;
+  column-gap: var(--pulso-space-3);
   font-size: var(--pulso-type-body-size);
   margin: var(--pulso-space-3) 0 0;
   padding: 0;
   list-style: none;
+}
+
+.tablero-datos-chicas > li {
+  break-inside: avoid;
+  margin-bottom: var(--pulso-space-3);
+}
+
+.tablero-datos-chica-cuenta {
+  flex: 0 0 auto;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-datos-chica-mas.pulso-button {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+
+/* En la tarjeta de una categoría repetida el nombre de la fila es la pregunta, con su marca de filtro al lado. */
+.tablero-datos-chica[data-tipo="categoria"] .tablero-datos-categoria-nombre {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--pulso-space-2);
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  text-wrap: pretty;
 }
 
 .tablero-datos-chica.pulso-panel {
