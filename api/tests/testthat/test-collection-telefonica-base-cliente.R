@@ -369,6 +369,17 @@ test_that("el formato trae las columnas que pide el barrido, sin filas, y se reg
                               sep.names = " ")
   expect_identical(names(hoja), unlist(f$columnas))
   expect_identical(nrow(hoja), 0L)
+  # openpyxl sigue cada relación interna: una que apunta a un dibujo que no existe deja el archivo sin abrir.
+  ruta <- session_get(sid)$files[[f$file_id]]$path
+  entradas <- zip::zip_list(ruta)$filename
+  dir <- tempfile("tbc_rels_"); zip::unzip(ruta, exdir = dir); on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  destinos <- unlist(lapply(entradas[grepl("^xl/worksheets/_rels/", entradas)], function(rel) {
+    xml <- paste(readLines(file.path(dir, rel), warn = FALSE), collapse = "")
+    sub(".*Target=\"\\.\\./([^\"]+)\".*", "xl/\\1", regmatches(xml, gregexpr("<Relationship\\b[^>]*/>", xml))[[1]])
+  }))
+  expect_true(all(destinos %in% entradas))
+  hoja1 <- paste(readLines(file.path(dir, "xl/worksheets/sheet1.xml"), warn = FALSE), collapse = "")
+  expect_false(grepl("<dimension ref=\"A1\"/>", hoja1, fixed = TRUE))
 })
 
 test_that("HTTP: las cinco rutas con el serializador de producción", {

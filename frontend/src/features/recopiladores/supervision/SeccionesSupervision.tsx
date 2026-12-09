@@ -19,6 +19,7 @@ import { ListChecks, PhoneCall, Search, ShieldCheck, Table2 } from "../../../ven
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { SupervisionEnSheets } from "./SupervisionEnSheets";
 import "./supervision.css";
+import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 
 /** Dónde Monitoreo arma los lotes de supervisión. */
 const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
@@ -105,14 +106,13 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
 
 /** Sin formulario no hay preguntas que repreguntar: el vacío del kit con el camino a Formularios. */
 function SinFormulario() {
-  const navigate = useNavigate();
   return (
     <EstadoVacio
       tamano="compacto"
       icono={<ListChecks size={18} />}
       titulo="Sin formulario cargado"
       descripcion="Las preguntas que se repreguntan salen del formulario del estudio."
-      accion={<PulsoButton variant="secondary" size="sm" onClick={() => navigate(A_FORMULARIOS)}>Abrir Formularios</PulsoButton>}
+      accion={<AbrirEnModulo modulo="editor-xlsform" ruta={A_FORMULARIOS} />}
     />
   );
 }
@@ -134,7 +134,7 @@ export function EntregaSupervision({ campaignId, columnas, casos, sinLote, loteI
         icono={<ShieldCheck size={22} />}
         titulo="Monitoreo ya no tiene este lote"
         descripcion="La base se arma con el lote vigente. Si Monitoreo lo rehízo, crea la campaña del lote nuevo."
-        accion={<Link className="rec-terr-enlace" to={A_MONITOREO_SUPERVISION}>Ir a Monitoreo</Link>}
+        accion={<AbrirEnModulo modulo="monitoreo" ruta={A_MONITOREO_SUPERVISION} vista="Supervisión" />}
       />
     );
   }

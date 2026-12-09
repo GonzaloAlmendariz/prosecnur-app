@@ -37,6 +37,9 @@ hojas_ruta_centros_poblados <- function(ubigeo, area = NULL) {
     source = "INEI, Censos Nacionales 2017",
     source_layer = "CPV2017_CENTROS_POBLADOS"
   )
+  # Contorno comun del IGN (120699 "MAZAMARI - PANGOA"): sus centros son los de los distritos que junta.
+  juntos <- .HOJAS_RUTA_CONTORNO_COMUN[[ubigeo]]
+  if (length(juntos)) return(.hojas_ruta_centros_poblados_comun(ubigeo, juntos, area))
   path <- file.path(.hojas_ruta_centros_poblados_dir(), sprintf("%s.geojson.gz", ubigeo))
   if (!grepl("^[0-9]{6}$", ubigeo) || !file.exists(path)) {
     return(list(
@@ -90,4 +93,26 @@ hojas_ruta_centro_poblado <- function(idccpp) {
   fila <- r$centros[r$centros$idccpp == idccpp, , drop = FALSE]
   if (!nrow(fila)) return(NULL)
   as.list(fila[1L, , drop = FALSE])
+}
+
+# Los centros de un contorno comun del IGN: la union de los distritos del censo que junta, con un aviso que lo dice.
+.hojas_ruta_centros_poblados_comun <- function(ubigeo, juntos, area) {
+  partes <- lapply(juntos, hojas_ruta_centros_poblados, area = area)
+  partes <- Filter(function(p) isTRUE(p$ok), partes)
+  centros <- if (length(partes)) do.call(rbind, lapply(partes, `[[`, "centros")) else .hojas_ruta_centros_poblados_vacio()
+  rownames(centros) <- NULL
+  nombres <- vapply(partes, `[[`, "", "distrito")
+  list(
+    ok = length(partes) > 0L, ubigeo = ubigeo,
+    departamento = if (length(partes)) partes[[1]]$departamento else "",
+    provincia = if (length(partes)) partes[[1]]$provincia else "",
+    distrito = paste(nombres, collapse = " - "),
+    count = nrow(centros), centros = centros,
+    source = list(id = "cpv2017-centros-poblados", source = "INEI, Censos Nacionales 2017", source_layer = "CPV2017_CENTROS_POBLADOS"),
+    alerts = list(list(
+      level = "info", code = "I_CENTROS_POBLADOS_CONTORNO_COMUN",
+      message = sprintf("El IGN publica %s con un solo contorno; la lista junta los centros poblados de los %d distritos del censo.",
+                        paste(nombres, collapse = " y "), length(nombres))
+    ))
+  )
 }

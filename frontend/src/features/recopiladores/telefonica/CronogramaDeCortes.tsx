@@ -57,7 +57,7 @@ export function CronogramaDeCortes({ dias, cortes, seleccionado, onSeleccionar }
               >
                 <span className="rec-sup-crono-nombre">
                   <b>{c.nombre}</b>
-                  <span>{c.casos === null ? "sin casos aún" : formatoConteoDe(c.casos, "caso")}</span>
+                  <span>{c.casos === null ? "sin casos aún" : formatoConteoDe(c.casos, "caso")}{c.origen === "monitoreo" ? ", de Monitoreo" : ""}</span>
                 </span>
                 {/* Las celdas de día son el dibujo de la grilla, no superficies: van en una caja `contents` exenta del runner. */}
                 <span className="rec-sup-crono-dias" aria-hidden data-qa-geometry-exento="celdas de día del cronograma">

@@ -108,10 +108,19 @@
   revision <- int0(facts$revision)
   efectivas <- monitoreo_territorial_efectivas_de_kpis(facts)
   validada <- as.integer(max(0L, efectivas - revision))
-  no_defendible <- int0(facts$geo_no_defendible %||% facts$no_defendible)
   total_rows <- int0(facts$total_respuestas %||%
     (if (is.data.frame(snapshot$data)) nrow(snapshot$data) else 0L))
   processable <- efectivas
+  # Las que quedan fuera son las que no cuentan en Monitoreo: el total menos las
+  # efectivas. `geo_no_defendible` es otra cifra (casos con GPS lejos), y desde la
+  # cuenta única esos casos están en observación y SÍ entran: mostrarla como
+  # "excluidas" contaba 21 fuera cuando Monitoreo dejaba 19 (recorrido entre
+  # módulos, 2026-12-09). Sin total se conserva la cifra declarada.
+  no_defendible <- if (total_rows > 0L) {
+    as.integer(max(0L, total_rows - processable))
+  } else {
+    int0(facts$no_validas %||% facts$geo_no_defendible %||% facts$no_defendible)
+  }
   counts <- list(
     processable = as.integer(processable),
     validada = as.integer(validada),

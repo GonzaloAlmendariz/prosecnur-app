@@ -324,6 +324,8 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
   # que no perdemos datos, solo silencio. Lectura y normalización con memoria
   # por archivo y formulario (carga_lectura_memoria.R).
   df <- .carga_leer_respuestas(path, ext, "vista_previa")
+  # Solo al subir: la segunda fila de encabezado de SurveyMonkey (carga_doble_encabezado.R).
+  .carga_sin_doble_encabezado(df)
   normalized_info <- NULL
   compatibility_info <- .carga_compatibility_payload(df, NULL)
   if (!is.null(instrumento)) {
@@ -506,13 +508,13 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
 # es no-op (esperar a que ambos estén listos).
 .read_data_any_path <- function(path, ext) {
   ext <- tolower(ext %||% tools::file_ext(path))
-  if (ext %in% c("xlsx", "xls")) return(suppressWarnings(.read_excel_data(path)))
-  if (ext == "csv") return(.read_csv_data(path, fileEncoding = "UTF-8"))
+  if (ext %in% c("xlsx", "xls")) return(.carga_leer_o_avisar(ext, suppressWarnings(.read_excel_data(path))))
+  if (ext == "csv") return(.read_csv_data(path))
   if (ext == "sav") {
     if (!requireNamespace("haven", quietly = TRUE)) {
       stop_api(500, "E_NO_HAVEN", "haven no está disponible para leer .sav")
     }
-    return(haven::read_sav(path))
+    return(.carga_leer_o_avisar(ext, haven::read_sav(path)))
   }
   stop_api(400, "E_UNSUPPORTED_EXT", sprintf("Extensión de datos no soportada: %s. Usa CSV, XLSX, XLS o SAV.", ext))
 }

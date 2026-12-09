@@ -31,7 +31,8 @@
 #' `stringsAsFactors`, que fija).
 #' @keywords internal
 .read_csv_data <- function(path, ...) {
-  df <- utils::read.csv(path, colClasses = "character", stringsAsFactors = FALSE, ...)
+  # Codificación, separador, BOM, archivo vacío y comillas sin cerrar: carga_csv_lectura.R.
+  df <- .csv_leer_crudo(path, colClasses = "character", stringsAsFactors = FALSE, ...)
   for (nm in names(df)) {
     x <- df[[nm]]
     if (.columna_con_cero_inicial(x)) next
