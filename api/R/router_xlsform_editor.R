@@ -621,9 +621,11 @@ xlsform_editor_validate <- function(survey, choices, settings) {
           diagnostics[[length(diagnostics) + 1]] <- .xlsform_editor_diag(
             id = paste0("mismatch-end-", i - 1L),
             level = "error",
-            title = "Cierre cruzado de sección",
-            detail = sprintf("Se abrió %s y la fila que la cierra es de %s.", .xlsform_editor_bloque_nombre(top_kind), .xlsform_editor_bloque_nombre(base)),
-            row_index = top_row
+            title = "Cierre que no corresponde",
+            # La fila que se corrige es la que cierra mal; la apertura va en el texto (auditoría F16, 2026-12-09).
+            detail = sprintf("Esta fila cierra %s, pero lo último que se abrió es %s (fila %d).",
+              .xlsform_editor_bloque_nombre(base), .xlsform_editor_bloque_nombre(top_kind), top_row + 1L),
+            row_index = i - 1L
           )
         }
       }

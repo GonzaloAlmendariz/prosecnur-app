@@ -69,3 +69,20 @@ test_that("los avisos del validador usan las palabras del editor", {
   expect_true("La lista \"no_hay\" no existe" %in% t)
   expect_true("Repetición sin cierre" %in% t)
 })
+
+test_that("un cierre que no corresponde marca la fila que cierra, no la apertura", {
+  wb <- list(
+    survey = list(columns = list("type", "name", "label"), rows = list(
+      list("begin_repeat", "miembros", "Miembros"),
+      list("text", "nombre", "Nombre"),
+      list("end_group", "", ""),
+      list("end_repeat", "", "")
+    )),
+    choices = list(columns = list("list_name", "name", "label"), rows = list()),
+    settings = list(columns = list("form_title", "form_id"), rows = list(list("Prueba", "prueba")))
+  )
+  d <- Filter(function(x) identical(x$title, "Cierre que no corresponde"), .xlsform_editor_validate_workbook(wb))
+  expect_length(d, 1L)
+  expect_identical(d[[1]]$rowIndex, 2L)
+  expect_match(d[[1]]$detail, "cierra una sección, pero lo último que se abrió es una repetición (fila 1)", fixed = TRUE)
+})
