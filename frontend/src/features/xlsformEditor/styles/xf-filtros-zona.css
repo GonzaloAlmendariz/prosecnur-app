@@ -94,7 +94,7 @@
   .xfz-ops.is-cascada .xfz-op__nota { grid-column: 2; grid-row: 2; }
   .xfz-ops.is-cascada .xfz-op__nota:empty { display: none; }
 }
-.xfz-ops__cab { padding: 0 10px 2px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfz-ops__cab { padding: 0 10px 2px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-muted); }
 .xfz-ops__cab span:nth-child(n+4) { text-align: center; }
 .xfz-ops__cab.is-opcion span:nth-child(4) { text-align: left; }
 .xfz-ops { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }

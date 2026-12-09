@@ -121,7 +121,9 @@ export function primeraPagina(
       continue;
     }
     if (nodo.kind === "section" || nodo.kind === "repeat") {
-      const titulo = textoImpreso(nodo.paperLabel || nodo.label || "");
+      // El índice rotula con su código una sección sin título; el papel no le pone banda (igual que el motor del PDF).
+      const sinTitulo = nodo.label === nodo.name || /^Elemento \d+$/.test(nodo.label);
+      const titulo = textoImpreso(nodo.paperLabel || (sinTitulo ? "" : nodo.label));
       if (titulo) seccionPendiente = nodo.kind === "repeat" ? `${titulo} (repetible)` : titulo;
       continue;
     }

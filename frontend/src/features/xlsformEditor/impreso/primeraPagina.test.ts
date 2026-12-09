@@ -35,6 +35,17 @@ describe('primera página real de "Así queda" (L36)', () => {
     expect(primeraPagina(workbook, structure).preguntas.map((p) => [p.numero, p.texto])).toEqual([["1", "Edad"]]);
   });
 
+  it("una sección sin título no lleva banda con su código, como en el PDF", () => {
+    const structure = {
+      outline: [
+        // El índice rotula con el código la sección que no tiene título.
+        nodo({ base: "begin_group", kind: "section", name: "rs_politica1", label: "rs_politica1", depth: 0 }),
+        nodo({ base: "integer", label: "Edad", depth: 1 }),
+      ],
+    } as unknown as BuilderStructure;
+    expect(primeraPagina(workbook, structure).preguntas[0]!.seccion).toBeUndefined();
+  });
+
   it("lleva el título y las preguntas imprimibles con su número y sus opciones", () => {
     const structure = {
       outline: [

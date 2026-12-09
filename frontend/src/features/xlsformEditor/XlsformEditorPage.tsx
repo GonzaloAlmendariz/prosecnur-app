@@ -54,6 +54,8 @@ import {
 } from "../../api/client";
 import type { XlsformPaperExportOptions } from "../../api/xlsformEditor";
 import { useExportacionImpresa, useExportacionXlsform } from "./entregas/useExportaciones";
+import { useCerrarAlCambiarPestana } from "./entregas/useCerrarAlCambiarPestana";
+import { avisoCodigoEnCitas, renombrarCodigoEnCitas } from "./opciones/renombrarCodigo";
 import { useProjectShell } from "../project/ProjectShell";
 import { ImportSurveyMonkeyDialog } from "./shell/ImportSurveyMonkeyDialog";
 import { MatrizPulsoDialog } from "./shell/MatrizPulsoDialog";
@@ -334,6 +336,7 @@ export default function XlsformEditorPage() {
    *  workbook, así que un cambio en una se ve en la otra. */
   const pestanaEditor = usePestanaEditor();
   const { pestana, ir: irPestana, irAPregunta, fijarFoco } = pestanaEditor; // ítem 50: una ficha abierta es el `foco`, sin apilar historial
+  useCerrarAlCambiarPestana(pestana, exportacionXlsform.enCurso, cerrarExportXlsform);
   const fijarFocoEnSitio = useCallback((valor: string | null) => fijarFoco(valor, { replace: true }), [fijarFoco]);
   /** Editor de listas (ContextLens de catálogos): panel direccionable. */
   const catalogosPanel = usePanelDireccionable(PANEL_CATALOGOS);
@@ -2040,6 +2043,9 @@ export default function XlsformEditorPage() {
   }
 
   // Editor XLSForm: celdas, filas y columnas en bruto (state/manejadoresHojas.ts).
+  function avisarCodigoEnCitas(cambiadas: number, viejo: string, nuevo: string) {
+    toasts.push({ kind: "info", ...avisoCodigoEnCitas(cambiadas, viejo, nuevo) });
+  }
   const { sheetsUpdateCell, sheetsUpdateCells, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
     updateWorkbook,
     (cambiadas, anterior, nuevo) =>
@@ -2048,6 +2054,7 @@ export default function XlsformEditorPage() {
         title: "Referencias actualizadas",
         detail: `${cambiadas} ${cambiadas === 1 ? "celda" : "celdas"} con \${${anterior}} → \${${nuevo}}.`,
       }),
+    avisarCodigoEnCitas,
   );
 
   function updateQuestionType(rowIndex: number, nextBaseType: string) {
@@ -2465,6 +2472,9 @@ export default function XlsformEditorPage() {
 
   function updateChoiceFields(rowIndex: number, next: { label: string; name: string }) {
     updateWorkbook((draft) => {
+      const viejo = getCell(draft.choices, rowIndex, "name");
+      const citas = renombrarCodigoEnCitas(draft, getCell(draft.choices, rowIndex, "list_name").trim(), viejo, next.name, rowIndex);
+      if (citas > 0) queueMicrotask(() => avisarCodigoEnCitas(citas, viejo, next.name));
       setCell(draft.choices, rowIndex, "label", next.label);
       setCell(draft.choices, rowIndex, "name", next.name);
     });
