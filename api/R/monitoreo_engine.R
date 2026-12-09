@@ -4265,6 +4265,8 @@ monitoreo_normalize_sources <- function(sources = list()) {
       actor_var = .monitoreo_source_actor_var(src),
       actor_map = as.list(.monitoreo_source_actor_map(src)), actor_por_padron = .monitoreo_source_actor_por_padron(src),
       dimension_vars = src$dimension_vars %||% src$dimensionVars %||% list(),
+      # Columna elegida a mano por dato del telefónico; ver monitoreo_mapeo_columnas.R.
+      column_map = monitoreo_mapeo_de_fuente(src),
       declared_person_code_var = .monitoreo_scalar(
         src$declared_person_code_var %||%
           src$declaredPersonCodeVar %||%
@@ -4305,6 +4307,9 @@ monitoreo_upsert_source <- function(sources, source) {
   src <- incoming[[1]]
   ids <- vapply(current, `[[`, character(1), "id")
   idx <- match(src$id, ids)
+  # El mapeo de columnas lo escribe su propio endpoint; un guardado de la fuente
+  # que no lo trae no lo borra.
+  if (!is.na(idx) && !length(src$column_map) && length(current[[idx]]$column_map)) src$column_map <- current[[idx]]$column_map
   if (is.na(idx)) current[[length(current) + 1L]] <- src else current[[idx]] <- src
   current
 }
@@ -4382,6 +4387,7 @@ monitoreo_upsert_source <- function(sources, source) {
   # Una dimension declarada como VARIABLE pisa la constante que acabamos de
   # difundir: `dim_actor` pasa a valer lo que dice su columna, fila a fila.
   data <- monitoreo_apply_source_dimension_vars(data, source)
+  data <- monitoreo_aplicar_mapeo_columnas(data, source)
   data <- .monitoreo_restore_variable_labels(data, variable_labels)
   .monitoreo_set_source_variable_labels(data, source$id, variable_labels)
 }
