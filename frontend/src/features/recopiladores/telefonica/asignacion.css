@@ -24,7 +24,8 @@
 /* Con espacio, la carga a la izquierda (sus filas son cortas) y el reparto, que tiene una columna por
    cuota, a la derecha con más ancho. */
 @media (min-width: 1180px) {
-  .rec-tel-asg-par { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); }
+  /* Lado a lado, las dos tarjetas cierran a la misma altura (pasada fina: terminaban en 780 y 802). */
+  .rec-tel-asg-par { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); align-items: stretch; }
 }
 
 /* ---- Operadores por cuota -------------------------------------------------------------------------- */

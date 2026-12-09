@@ -1,9 +1,13 @@
 .rec-page {
   --rec-accent: var(--pulso-primary);
-  /* Los interruptores encendidos llevan el verde del módulo, no el azul de la app. */
+  color: var(--pulso-text);
+}
+/* Los interruptores encendidos llevan el verde del módulo, no el azul de la app; también en los diálogos del
+   módulo, que se montan fuera de la página (portal) y quedaban con el azul. */
+.rec-page,
+:where([role="dialog"][class*="rec-"]) {
   --pulso-switch-accent: var(--pulso-module-fieldkit);
   --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-fieldkit) 18%, transparent);
-  color: var(--pulso-text);
 }
 
 /* `.rec-section-selector` ya sólo aporta el `min-width: 0` que necesita dentro
