@@ -36,6 +36,7 @@ import {
   renombrarImagen,
   repartirProblemas,
   resumenDeBloque,
+  saludoSinNombre,
   slugDeImagen,
   textoDe,
   usarBanner,
@@ -74,6 +75,25 @@ describe("resúmenes y etiquetas", () => {
   test("el resumen de un bloque quita la negrita", () => {
     expect(resumenDeBloque(plantilla().blocks[1])).toBe("Pulso PUCP, por encargo de la Facultad, …");
     expect(resumenDeBloque(plantilla().blocks[3])).toBe("Importante:");
+  });
+
+  test("con saludo por sexo, la lista muestra las dos palabras y no la de respaldo", () => {
+    const palabras = { masculino: "Estimado", femenino: "Estimada", respaldo: "Estimado(a)" };
+    const saludo = { block_id: "s", type: "greeting" as const, text: "Estimado(a) {{nombre}}:" };
+    expect(resumenDeBloque({ ...saludo, trato: { modo: "por_sexo", columna: "Sexo", ...palabras } }))
+      .toBe('Estimado o Estimada {{nombre}}:');
+    expect(resumenDeBloque({ ...saludo, trato: { modo: "fijo", ...palabras } })).toBe('Estimado(a) {{nombre}}:');
+    expect(resumenDeBloque(saludo)).toBe('Estimado(a) {{nombre}}:');
+  });
+
+  test("saludoSinNombre da lo mismo que el respaldo automático de R", () => {
+    // Casos copiados de `.cmail_greeting_sin_nombre()` (collection_mail_saludo.R).
+    expect(saludoSinNombre("Estimado(a) {{nombre}}:")).toBe("Estimado(a):");
+    expect(saludoSinNombre("{{nombre}}, gracias por su tiempo")).toBe("Gracias por su tiempo");
+    expect(saludoSinNombre("Hola, **{{nombre}}**:")).toBe("Hola:");
+    expect(saludoSinNombre("¡Hola {{ nombre }}!")).toBe("¡Hola!");
+    expect(saludoSinNombre("{{nombre}}")).toBeNull();
+    expect(saludoSinNombre("Hola")).toBeNull();
   });
 
   test("{{nombre}} va siempre a FNAME y cada campo a su etiqueta", () => {
