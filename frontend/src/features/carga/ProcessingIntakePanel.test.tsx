@@ -47,7 +47,7 @@ describe("contrato accesible del plan multiactor", () => {
     expect(source).toMatch(/No hay revisiones publicadas/iu);
   });
 
-  it("ofrece abrir el Editor desde la guía cuando aún no hay formularios publicados", () => {
+  it("ofrece abrir Formularios desde la guía cuando aún no hay formularios publicados", () => {
     const guidedStart = source.indexOf(
       '<div className="pulso-processing-intake-guided"',
     );
@@ -58,7 +58,7 @@ describe("contrato accesible del plan multiactor", () => {
 
     expect(guidedBlock).toContain("revisions.length === 0");
     expect(guidedBlock).toContain('<Link to="/editor-xlsform"');
-    expect(guidedBlock).toMatch(/(?:Abrir|Publicar)[^<]*Editor/iu);
+    expect(guidedBlock).toMatch(/(?:Abrir|Publicar)[^<]*Formularios/iu);
     expect(source).toMatch(/Si el instrumento ya existe[^.]*confirma su lógica[^.]*publícalo/iu);
   });
 
