@@ -140,7 +140,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary-soft, rgba(0, 36, 87, 0.08));
   color: var(--pulso-primary, #002457);
 }
@@ -189,7 +189,7 @@
 }
 
 .rpc-date {
-  color: var(--pulso-text-faint, #657082);
+  color: var(--pulso-text-faint, #5f6a7b);
   font-size: 11px;
   font-weight: var(--pulso-weight-semibold);
   line-height: 1.3;

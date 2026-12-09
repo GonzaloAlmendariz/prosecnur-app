@@ -467,7 +467,7 @@
   gap: var(--cmv2-space-2);
   padding: 5px 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-surface);
   font-size: var(--pulso-type-caption-size);
 }
@@ -1175,7 +1175,7 @@
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--cmv2-accent-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-accent-soft);
   font-size: var(--pulso-type-micro-size);
   line-height: 1.5;
@@ -1210,7 +1210,7 @@
   gap: 10px;
   margin-top: var(--cmv2-space-2);
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 

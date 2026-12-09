@@ -179,7 +179,7 @@
   height: 32px;
   padding: 0 var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -226,7 +226,7 @@
   height: 24px;
   padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-module-monitoring);
   font: inherit;
@@ -248,7 +248,7 @@
   max-width: 220px;
   padding: 0 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;

@@ -125,7 +125,7 @@
   left: 50%;
   margin-bottom: 4px;
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   transform: translateX(-50%);
   color: var(--pulso-text);

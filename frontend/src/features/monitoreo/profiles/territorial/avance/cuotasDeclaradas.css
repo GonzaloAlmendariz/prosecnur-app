@@ -73,7 +73,7 @@
   gap: var(--pulso-space-2);
   align-items: baseline;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
 }
@@ -143,7 +143,7 @@
   min-width: 0;
   padding: 3px 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   font-variant-numeric: tabular-nums;
 }
 

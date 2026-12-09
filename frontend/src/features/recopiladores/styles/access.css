@@ -267,7 +267,7 @@
   align-items: center;
   background: var(--pulso-bg);
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -312,7 +312,7 @@
   align-items: center;
   background: none;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-muted);
   cursor: pointer;
   display: inline-flex;

@@ -15,7 +15,7 @@
   align-items: center;
   padding: 7px 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   min-width: 0;
 }
@@ -114,7 +114,7 @@
   margin: 2px 0 0;
   padding: 6px 10px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-warn-bg) 30%, var(--pulso-surface));
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text);
@@ -231,7 +231,7 @@
 
 .cmv2-tasafac-ir {
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 9px;
   background: var(--pulso-surface);
   color: var(--module-accent, var(--pulso-primary));
@@ -274,7 +274,7 @@
   margin: 0;
   padding: 11px 13px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-soft, var(--pulso-surface));
 }
 

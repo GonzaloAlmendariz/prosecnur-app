@@ -226,7 +226,7 @@
   min-inline-size: 2.4em;
   padding: 1px 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-variant-numeric: tabular-nums;

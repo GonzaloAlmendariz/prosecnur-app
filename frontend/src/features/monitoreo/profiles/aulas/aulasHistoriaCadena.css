@@ -27,7 +27,7 @@
 .mon-profile-page.is-aulas-flow .aulas-cadenas-matiz {
   margin: 0;
   padding: 8px 11px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--pulso-warn-fg);
   background: color-mix(in srgb, var(--pulso-warn-fg) 6%, transparent);
   font-size: var(--aulas-min);
@@ -138,7 +138,7 @@
   gap: 2px;
   padding: 8px 11px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 .mon-profile-page.is-aulas-flow .aulas-cadena-eslabon b {

@@ -118,7 +118,7 @@
 .cmv2-consist-barra {
   display: block;
   height: 22px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   overflow: hidden;
 }
@@ -126,7 +126,7 @@
 .cmv2-consist-barra i {
   display: block;
   height: 100%;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-accent);
 }
 

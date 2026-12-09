@@ -169,7 +169,7 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-surface);
   background: var(--cmv2-accent);
 }

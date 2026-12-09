@@ -12,7 +12,7 @@
   gap: 16px;
   padding: 16px;
   border: 1px solid color-mix(in srgb, var(--module-accent, var(--pulso-module-monitoring)) 18%, var(--pulso-border));
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--module-accent, var(--pulso-module-monitoring)) 8%, transparent), transparent 58%),
     var(--pulso-surface);
@@ -93,7 +93,7 @@
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--pulso-border);
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
   box-shadow: 0 16px 42px rgba(15, 23, 42, 0.05);
 }
@@ -356,7 +356,7 @@
   align-items: flex-start;
   padding: 10px 12px;
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   color: var(--pulso-danger-strong, #9f1239);
   background: var(--pulso-danger-soft, #fff1f2);
 }
@@ -410,7 +410,7 @@
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-module-processing);
   background: rgba(255, 255, 255, 0.76);
 }
@@ -506,7 +506,7 @@
 .mon-outputs-diagnostics {
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--module-accent, var(--pulso-module-monitoring)) 16%, var(--pulso-border));
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--module-accent, var(--pulso-module-monitoring)) 4%, #fff), rgba(248, 250, 252, 0.84)),
     var(--pulso-surface-soft, #f8fafc);
@@ -767,7 +767,7 @@
   min-height: 34px;
   padding: 8px 11px;
   border: 1px solid var(--pulso-border);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-text);
   background: var(--pulso-surface);
   font-size: 0.78rem;

@@ -249,7 +249,7 @@
 
 .mon-cadencia-celda {
   border: 2px solid var(--pulso-surface);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   text-align: center;
 }
 

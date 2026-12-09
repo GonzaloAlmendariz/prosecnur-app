@@ -112,7 +112,7 @@
 
 .pulso-processing-sheet-mode button {
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-bold);
@@ -401,7 +401,7 @@
   appearance: none;
   background: #fff;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 76%, transparent);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   height: 24px;
@@ -725,9 +725,9 @@
   height: 22px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
-  color: var(--pulso-text-faint, #657082);
+  color: var(--pulso-text-faint, #5f6a7b);
   cursor: pointer;
   transition: background var(--motion-dur-fast, 160ms) ease, color var(--motion-dur-fast, 160ms) ease,
     border-color var(--motion-dur-fast, 160ms) ease;
@@ -772,7 +772,7 @@
   gap: 6px;
   padding: 6px 9px;
   border: 1px solid var(--pulso-border, #e2e7f0);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2, #fafbff);
   color: var(--pulso-text-soft, #474f5b);
 }
@@ -825,7 +825,7 @@
   height: 16px;
   flex: 0 0 auto;
   border: 1px solid var(--pulso-border-strong, #cbd5e4);
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface, #fff);
   color: #fff;
 }
@@ -843,13 +843,13 @@
   flex: 0 0 auto;
   font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;
-  color: var(--pulso-text-faint, #657082);
+  color: var(--pulso-text-faint, #5f6a7b);
 }
 .pulso-sheet-filter-empty {
   margin: 0;
   padding: 10px 8px;
   font-size: var(--pulso-type-body-size);
-  color: var(--pulso-text-faint, #657082);
+  color: var(--pulso-text-faint, #5f6a7b);
   text-align: center;
 }
 .pulso-sheet-filter-range {
@@ -881,7 +881,7 @@
 .pulso-sheet-filter-hint {
   margin: 0;
   font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-faint, #657082);
+  color: var(--pulso-text-faint, #5f6a7b);
 }
 .pulso-sheet-filter-footer {
   display: flex;
@@ -891,7 +891,7 @@
   padding-top: 6px;
   border-top: 1px solid var(--pulso-border, #e2e7f0);
   font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-faint, #657082);
+  color: var(--pulso-text-faint, #5f6a7b);
 }
 .pulso-sheet-filter-footer button {
   border: none;
@@ -901,7 +901,7 @@
   font-size: var(--pulso-type-caption-size);
   cursor: pointer;
   padding: 2px 4px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 .pulso-sheet-filter-footer button:hover { background: color-mix(in srgb, var(--module-accent, #0f766e) 12%, transparent); }
 

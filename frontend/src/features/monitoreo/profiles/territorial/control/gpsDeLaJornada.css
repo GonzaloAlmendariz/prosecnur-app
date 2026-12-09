@@ -9,7 +9,7 @@
   max-width: min(420px, 100%);
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;

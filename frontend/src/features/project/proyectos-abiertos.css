@@ -149,7 +149,7 @@
   z-index: 1300;
   width: min(420px, calc(100vw - 24px));
   padding: 8px;
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-high);
   transform-origin: var(--radix-popover-content-transform-origin);
@@ -379,7 +379,7 @@ button.proy-entrar:active { transform: scale(var(--mov-press)); }
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text-faint);
   cursor: pointer;

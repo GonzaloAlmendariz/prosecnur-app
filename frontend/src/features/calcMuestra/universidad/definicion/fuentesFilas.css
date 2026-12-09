@@ -109,7 +109,7 @@
 .cmv2-fuente-fila-elegir:focus-visible {
   outline: var(--mov-foco);
   outline-offset: 4px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .cmv2-fuente-chips {

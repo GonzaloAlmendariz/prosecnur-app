@@ -756,7 +756,7 @@
   align-items: center;
   gap: 12px;
   padding: 5px 8px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   transition: background var(--motion-dur-fast) var(--motion-ease-out);
 }
 .cmv2-expb-categorias li:hover { background: var(--pulso-surface-2); }

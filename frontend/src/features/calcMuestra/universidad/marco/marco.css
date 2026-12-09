@@ -264,7 +264,7 @@
   color: var(--pulso-danger-fg, var(--cmv2-accent));
   background: color-mix(in srgb, var(--cmv2-surface) 82%, transparent);
   padding: 1px 5px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 
 /* Mejora propia (jerarquía): hairline entre el chart y su leyenda para que
@@ -283,7 +283,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 2px 6px;
   margin: -2px -6px;
 }
@@ -1769,7 +1769,7 @@
   gap: 10px;
   min-height: 32px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 .cmv2-aulas-finales-row[data-off] { opacity: 0.5; }
 .cmv2-aulas-finales-main { min-width: 0; display: grid; gap: 1px; }
@@ -2273,7 +2273,7 @@
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
   padding: 2px 4px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
 }
 .cmv2-ch-sexo-depth button:hover { background: var(--cmv2-accent-soft); }
 
@@ -2303,7 +2303,7 @@
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
   padding: 2px 4px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
 }
 .cmv2-aulas-finales-depth button:hover { background: var(--cmv2-accent-soft); }
 

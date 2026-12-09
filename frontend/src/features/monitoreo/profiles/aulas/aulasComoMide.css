@@ -58,7 +58,7 @@
   margin-top: 4px;
   padding: 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   font-size: var(--pulso-type-body-size);
   line-height: 1.45;
@@ -77,7 +77,7 @@
   font: inherit;
   font-size: var(--pulso-type-body-size);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text);

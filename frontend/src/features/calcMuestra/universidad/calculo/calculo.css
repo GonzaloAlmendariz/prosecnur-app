@@ -339,7 +339,7 @@
   width: 26px;
   height: 26px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-surface-tint);
   padding: 0;
   color: var(--cmv2-accent);
@@ -990,7 +990,7 @@
 .cmv2-segment {
   display: inline-flex;
   padding: 2px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--cmv2-border, var(--pulso-border));
   background: var(--cmv2-surface-tint, var(--pulso-surface-2));
 }
@@ -998,7 +998,7 @@
 .cmv2-segment button {
   padding: 4px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);

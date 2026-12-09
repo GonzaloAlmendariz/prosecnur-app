@@ -38,7 +38,7 @@
 .hr-ficha-barra[data-esta] { background: var(--pulso-module-routes); }
 .hr-ficha-mediana { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--pulso-text-soft); pointer-events: none; }
 .hr-ficha-mediana > em { position: absolute; right: 0; bottom: 2px; padding: 0 4px; border-radius: 4px; background: var(--pulso-surface); font-style: normal; font-size: var(--pulso-type-micro-size); font-weight: 600; color: var(--pulso-text-soft); }
-.hr-ficha-esta { position: absolute; transform: translate(-50%, -4px); padding: 1px 6px; border-radius: 6px; background: var(--pulso-module-routes); font-size: var(--pulso-type-micro-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-surface); pointer-events: none; white-space: nowrap; }
+.hr-ficha-esta { position: absolute; transform: translate(-50%, -4px); padding: 1px 6px; border-radius: var(--pulso-control-radius); background: var(--pulso-module-routes); font-size: var(--pulso-type-micro-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-surface); pointer-events: none; white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) {
   .hr-ficha-barra { transition: background-color var(--motion-dur-press) var(--motion-ease-out); }
 }

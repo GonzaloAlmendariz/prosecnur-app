@@ -413,7 +413,7 @@
   font-size: var(--pulso-type-caption-size);
   padding: 3px 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
 }
