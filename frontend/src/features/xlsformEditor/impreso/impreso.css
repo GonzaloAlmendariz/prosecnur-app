@@ -658,6 +658,24 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* Pasada fina 2026-12-09: a tres por fila la descripción, sangrada bajo el título, partía en tres o cuatro renglones
+   de dos palabras. El ícono va junto al título y la descripción toma el ancho entero de la tarjeta. */
+.pulso-xf-imp .pulso-xf-pdf-cards--tres .pulso-xf-pdf-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 4px;
+  align-items: center;
+}
+
+.pulso-xf-imp .pulso-xf-pdf-cards--tres .pulso-xf-pdf-card-text {
+  display: contents;
+}
+
+.pulso-xf-imp .pulso-xf-pdf-cards--tres .pulso-xf-pdf-card-text em {
+  grid-column: 1 / -1;
+}
+
 /* 480: con la previa más ancha (F6), a 1280 el detalle mide ~430 y "Automáticas" se partía en dos. */
 @container (max-width: 480px) {
   .pulso-xf-imp .pulso-xf-pdf-cards--tres {

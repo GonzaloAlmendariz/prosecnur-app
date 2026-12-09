@@ -46,9 +46,9 @@
 
 .pulso-xf-res-tabla {
   table-layout: fixed;
-  /* Suma de columnas: Sección 164 + peso 64 + 64 + 76 + 60 + 56 + tipo 92 = 576 px. En la tarjeta de 1440 (584 px útiles)
-     cabe sin desplazamiento; en una más angosta la tabla se desplaza dentro de su marco, único dueño del scroll. */
-  min-width: 576px;
+  /* Suma de columnas: Sección 164 + peso 64 + 88 + 104 + 76 + 80 + tipo 92 = 668 px. En una tarjeta más angosta la tabla
+     se desplaza dentro de su marco, único dueño del scroll. */
+  min-width: 668px;
 }
 
 .pulso-xf-res-tabla th.is-seccion {
@@ -57,21 +57,21 @@
 }
 
 .pulso-xf-res-tabla .is-num {
-  width: 64px;
+  width: 88px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .pulso-xf-res-tabla .is-col-minutos {
-  width: 56px;
+  width: 80px;
 }
 
 .pulso-xf-res-tabla .is-col-obligatorias {
-  width: 76px;
+  width: 104px;
 }
 
 .pulso-xf-res-tabla .is-col-condicion {
-  width: 60px;
+  width: 76px;
 }
 
 .pulso-xf-res-tabla thead th.is-peso {
@@ -92,15 +92,19 @@
 }
 
 .pulso-xf-res-tabla th.is-num .pulso-xf-res-orden {
+  /* Texto corrido y no flex: el ícono de orden sigue a la última palabra en su misma línea ("Condición / propia ↕")
+     en vez de caer solo a un renglón propio. */
+  display: block;
   padding-inline: 4px;
-  flex-wrap: wrap;
   text-align: right;
   line-height: 1.25;
   white-space: normal;
 }
 
 .pulso-xf-res-tabla th.is-num .pulso-xf-res-orden svg {
-  flex: none;
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -2px;
 }
 
 .pulso-xf-res-tabla td.is-tipo {

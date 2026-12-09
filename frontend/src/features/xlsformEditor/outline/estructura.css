@@ -88,6 +88,12 @@
 /* El margen derecho de -4 px corre la cabecera: 12 px (8 de la fila + 4) dejan sus glifos sobre las columnas. */
 .xfe-arbol > .xfk-riel-cab { padding-right: 12px; }
 .xfe-sello { position: relative; }
+/* Pasada fina 2026-12-09: Ajustes del formulario no tenía sello y su título quedaba corrido a la izquierda de la
+ * columna de títulos. Lleva un sello neutro del mismo tamaño que los de tipo, sin tono de familia. */
+.xfe-sello--ajustes {
+  box-sizing: border-box; border: 1px solid var(--pulso-border); border-radius: 5px;
+  background: var(--pulso-surface-2); color: var(--pulso-text-muted);
+}
 
 /* El asa aparece al pasar por la fila (propuesta): en reposo la lista es texto. */
 .pulso-xlsform-frame .xfe-arbol .pulso-outline-grip:not(.is-decor) { opacity: 0; width: 16px; }
