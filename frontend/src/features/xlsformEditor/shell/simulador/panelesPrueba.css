@@ -46,6 +46,14 @@
   background: var(--pulso-surface); color: var(--pulso-text-muted); font: inherit; font-size: var(--pulso-type-caption-size); cursor: pointer; box-shadow: none; min-height: 0;
 }
 .xfsp-resp__ir:hover { border-color: var(--pulso-primary); color: var(--pulso-primary); }
+/* Los cálculos van después de lo respondido, separados por una línea: se leen, no se responden. */
+.xfsp-calculos { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--pulso-border); }
+.xfsp-calculos__tit {
+  display: flex; justify-content: space-between; margin: 0 8px 4px; font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-muted);
+}
+.xfsp-calculos__tit span { font-weight: 400; font-variant-numeric: tabular-nums; }
+.xfsp-resp.is-calculo { grid-template-areas: "preg" "valor"; grid-template-columns: minmax(0, 1fr); }
 .xfsp-nota { margin: 0; color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); line-height: 1.5; }
 
 /* La hoja de prueba en el centro con las dos columnas a los lados; bajo 1180 px, solo la hoja como antes. */

@@ -2,6 +2,13 @@
 .xfl-logica { display: grid; grid-template-columns: clamp(240px, 24vw, 320px) minmax(0, 1fr); min-height: 0; height: 100%; }
 .xfl-logica.is-oculta { display: contents; }
 .xfl-logica > .pulso-graph-overlay.is-embebido { min-width: 0; }
+/* Auditoría F21 (2026-12-09): la cabecera de la pestaña corre a todo el ancho, sobre la lista y el mapa, como en las
+   otras once pestañas. El marco del mapa se disuelve en la grilla (sus dos hijos son la cabecera y el lienzo). */
+.xfl-logica:not(.is-oculta) { grid-template-rows: auto minmax(0, 1fr); }
+.xfl-logica:not(.is-oculta) > .pulso-graph-overlay.is-embebido { display: contents; }
+.xfl-logica:not(.is-oculta) > .pulso-graph-overlay.is-embebido > .pulso-xf-cabecera-pestana { grid-column: 1 / -1; grid-row: 1; }
+.xfl-logica:not(.is-oculta) > .xfl-lista { grid-column: 1; grid-row: 2; }
+.xfl-logica:not(.is-oculta) > .pulso-graph-overlay.is-embebido > .pulso-graph-body { grid-column: -2; grid-row: 2; min-width: 0; min-height: 0; user-select: none; }
 .xfl-lista { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--pulso-border); background: var(--pulso-surface-2); }
 .xfl-lista__head { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-bottom: 1px solid var(--pulso-border); background: var(--pulso-surface); }
 .xfl-lista__tit { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-text); }
