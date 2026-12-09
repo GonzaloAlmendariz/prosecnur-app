@@ -1,879 +1,651 @@
-// Notas de versión de Prosecnur — ubicación canónica.
+// Novedades de Prosecnur: lo que ve la persona usuaria en Ajustes, Novedades.
 //
-// Se muestran en Configuración → Novedades (GlobalSettingsDialog); el BootGate
-// chooser reusa el mismo diálogo vía ChooserSettings. La entrada más reciente va PRIMERO.
+// Cada versión se escribe para quien usa la app, no para quien la programa:
+// qué puede hacer ahora y qué dejó de fallar, nombrando las pantallas como las
+// ve. Nada de archivos, funciones, PR, ADR, motores ni nombres internos. El
+// detalle técnico de cada corte vive en docs/versiones-app.md y en las notas de
+// GitHub. El contrato `releaseNotes.contract.test.ts` vigila el formato y las
+// palabras vetadas; el skill /notas-parche explica cómo redactar una versión.
+//
+// La versión más reciente va PRIMERO (scripts/release-contract.mjs la lee).
+
+/** Dónde ocurre el cambio, con el nombre que la persona ve en la app. */
+export type AreaDeNota =
+  | "Formularios"
+  | "Material de campo"
+  | "Monitoreo"
+  | "Procesamiento"
+  | "Gráficos"
+  | "Dashboard"
+  | "Hojas de ruta"
+  | "Cálculo de muestra"
+  | "Inicio"
+  | "Instalación";
+
+/** Orden fijo de las áreas dentro de una versión: el del recorrido de un estudio. */
+export const ORDEN_DE_AREAS: readonly AreaDeNota[] = [
+  "Inicio",
+  "Formularios",
+  "Material de campo",
+  "Monitoreo",
+  "Procesamiento",
+  "Gráficos",
+  "Dashboard",
+  "Hojas de ruta",
+  "Cálculo de muestra",
+  "Instalación",
+];
+
+export type CambioDeVersion = {
+  area: AreaDeNota;
+  /** Una idea, en presente y con el nombre de la pantalla. Como mucho dos oraciones. */
+  texto: string;
+  /** `arreglo` cuando lo que cambia es que algo dejó de fallar. */
+  tipo?: "arreglo";
+};
 
 export type ReleaseNote = {
   version: string;
+  /** AAAA-MM-DD */
   date: string;
-  highlights: string[];
+  /** Una oración con lo más importante de la versión. */
+  resumen: string;
+  cambios: CambioDeVersion[];
 };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "0.11.3",
     date: "2026-12-07",
-    highlights: [
-      "Formularios: Restricciones y Cálculos se arman con bloques. \"Con bloques\" es la forma con la que abren, y \"Armado\" ofrece además la regla o el cálculo guiado y la expresión XLSForm. Los bloques se arrastran y se sueltan en su hueco, y suman \"unir textos\", \"el promedio entre vueltas\" y \"uno al azar entre varios valores\".",
-      "Formularios: el \"+\" de la Estructura trae bloques listos: departamento, provincia y distrito; provincia y distrito de Lima; región y país; el listado de personas del hogar y una sección por cada persona con su nombre y edad. Una repetición puede dar una vuelta por cada opción de una lista o solo por las filas del listado que cumplen una condición.",
-      "Formularios: \"Probar esta pregunta\" lleva a Probar en esa pregunta; una sección se abre con un clic; los filtros dejan fuera las opciones ya marcadas o filtran por el inicio del código, y Probar recorre repeticiones anidadas y evalúa más funciones.",
-      "Monitoreo: la duración de cada encuesta de Kobo se mide con su registro de auditoría, por encuestador y por sección. Avance rotula \"Por recalcular\" un corte con cambios sin recalcular, y el PDF de avance de aulas mide el avance contra lo cubierto de la cuota.",
-      "Material de campo: el correo tiene \"Siempre reciben\" y grupo de control con su propio sorteo, y la hoja de conteo territorial funciona por zona o sede.",
-      "Gráficos e Indicadores: láminas nuevas de barras, tabla y cuadrantes de indicadores, y la cifra destacada se elige de un indicador. La portada, el separador de sección y el pie se eligen en Identidad y viajan con \"Guardar como formato\". El margen de error usa el n efectivo de Kish y la plantilla ACNUR incluye las selecciones múltiples del grupo que se repite.",
-      "Procesamiento: Validación ofrece vaciar la respuesta de un salto respondido sin corresponder y Codificación reconoce \"Otro(a)\", \"Otro/a\" e \"indique\" como la opción Otro. Un indicador al 0 %, al 100 % o con diseño declarado no publica margen de error, y el pie dice por qué.",
-      "Instalación en macOS: Prosecnur usa su propio R 4.5 junto al R que ya esté instalado, sin cambiar la versión por defecto. El primer arranque ya no se detiene en una Mac con R 4.6 o sin XQuartz.",
+    resumen: "Restricciones y cálculos se arman con bloques, y la Estructura trae preguntas listas para usar.",
+    cambios: [
+      { area: "Formularios", texto: "Las restricciones y los cálculos se arman con bloques que se arrastran a su lugar. Si prefieres, sigues teniendo la regla guiada o la expresión escrita." },
+      { area: "Formularios", texto: "El botón \"+\" de la Estructura trae bloques listos: departamento, provincia y distrito, región y país, y el listado de personas del hogar con una sección por persona." },
+      { area: "Formularios", texto: "Una sección que se repite puede dar una vuelta por cada opción de una lista, o solo por las personas del listado que cumplen una condición." },
+      { area: "Formularios", texto: "\"Probar esta pregunta\" te lleva directo a esa pregunta en Probar, que ahora también recorre secciones repetidas dentro de otras." },
+      { area: "Material de campo", texto: "En el correo puedes fijar contactos que siempre reciben el envío y separar un grupo de control elegido al azar." },
+      { area: "Monitoreo", texto: "La duración de cada encuesta de Kobo se mide con su registro de tiempos, por encuestador y por sección." },
+      { area: "Gráficos", texto: "Hay láminas nuevas de indicadores en barras, tabla y cuadrantes. La portada, el separador y el pie se eligen en Identidad y se guardan con el formato." },
+      { area: "Procesamiento", texto: "Un indicador al 0 % o al 100 % ya no publica margen de error, y el pie de la lámina explica por qué." },
+      { area: "Instalación", texto: "En macOS, el primer arranque funciona aunque la Mac tenga otra versión de R o no tenga XQuartz.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.11.2",
     date: "2026-12-04",
-    highlights: [
-      "Formularios: en el armador de Restricciones y Cálculos cada pieza entra vacía. \"La respuesta\", el operador, los números y las cantidades se ponen uno por uno, el número se teclea en su campo y la regla se escribe recién cuando está completa.",
-      "Formularios: un cálculo usado en una restricción se marca como \"cálculo\". Al abrirlo muestra su fórmula y lleva a Cálculos, y \"Volver a la restricción\" regresa con lo armado intacto.",
-      "Formularios: las piezas de opciones de Restricciones nombran la respuesta: \"en la respuesta, Ninguno no se marca junto con otras\" y \"en la respuesta se marcan como máximo 3 opciones\". La paleta queda fija al bajar y el selector de varias opciones resume a partir de la tercera elegida.",
+    resumen: "El armador de restricciones y cálculos se completa pieza por pieza.",
+    cambios: [
+      { area: "Formularios", texto: "Cada pieza del armador entra vacía y la completas paso a paso: la respuesta, el operador y el número. La regla se escribe recién cuando está completa." },
+      { area: "Formularios", texto: "Un cálculo que usas dentro de una restricción se marca como cálculo. Desde ahí puedes abrirlo y volver a la restricción sin perder lo armado." },
+      { area: "Formularios", texto: "Las piezas de opciones se leen como frases, por ejemplo \"Ninguno no se marca junto con otras\" o \"se marcan como máximo 3 opciones\"." },
     ],
   },
   {
     version: "0.11.1",
     date: "2026-12-03",
-    highlights: [
-      "Formularios: Restricciones y Cálculos se arman con piezas en un lienzo. Las condiciones son hexágonos, los valores son píldoras y los requisitos se apilan como bloques; cada pieza entra solo en un hueco de su forma, la regla se lee como una frase y se prueba con una respuesta antes de guardarla.",
-      "Formularios: las reglas que ya tenía el formulario se abren como piezas, y \"Editar como texto\" queda para quien prefiera escribirlas. La paleta trae una ayuda con un ejemplo animado por pieza, y los índices de \"al menos una\" o \"al menos N\" se arman con equivalencias.",
-      "Formularios: el banco de listas trae Sí o no, Sí, no o no sabe, escalas de acuerdo y de satisfacción, países y los departamentos, provincias y distritos del Perú con su ubigeo. Desde la ficha arma la cascada departamento, provincia y distrito, y reutiliza una lista igual que ya exista.",
-      "Formularios: cuántas veces se repite una sección y los datos de una vuelta se arman desde la ficha, sin escribir funciones. Listas de opciones filtra una lista según otra respuesta, las condiciones suman \"está entre\" y una conexión del Mapa acepta varias opciones.",
-      "Hojas de ruta: la cartografía trae los contornos de todos los distritos del país, los centros poblados del censo 2017 y las áreas verdes de Lima y Callao. Territorio abre un distrito que no está entre las ciudades del atlas.",
-      "Procesamiento: Validación, Frecuencias y Cruces leen las preguntas del grupo que se repite desde su encuesta, y la base de una lámina filtrada por servicio se cuenta con sus filtros. Indicadores mide la consistencia interna de los puntajes de escala.",
-      "Material de campo: el correo suma calendario de envíos, lista de prueba, aprobación del cliente y reglas de destinatarios. En papel, la pregunta de rango se numera y muestra su escala de inicio a fin.",
+    resumen: "Las reglas del formulario se arman con piezas, y llega un banco de listas listas para usar.",
+    cambios: [
+      { area: "Formularios", texto: "Restricciones y cálculos se arman con piezas en un lienzo y se leen como una frase. Antes de guardar puedes probarlos con una respuesta." },
+      { area: "Formularios", texto: "El banco de listas trae Sí o no, escalas de acuerdo y de satisfacción, países y los departamentos, provincias y distritos del Perú con su ubigeo." },
+      { area: "Formularios", texto: "Cuántas veces se repite una sección se define desde su ficha, sin escribir funciones, y una lista de opciones puede filtrarse según otra respuesta." },
+      { area: "Hojas de ruta", texto: "El mapa trae los contornos de todos los distritos del país, los centros poblados del censo 2017 y las áreas verdes de Lima y Callao." },
+      { area: "Procesamiento", texto: "Validación, frecuencias y cruces leen las preguntas de una sección repetida desde su encuesta, y los indicadores muestran la consistencia de las escalas." },
+      { area: "Material de campo", texto: "El correo suma calendario de envíos, lista de prueba, aprobación del cliente y reglas sobre quién recibe cada envío." },
     ],
   },
   {
     version: "0.11.0",
     date: "2026-12-03",
-    highlights: [
-      "Dashboard: el módulo se rehízo desde cero. El tablero junta varias bases, dibuja mapas hasta distrito, ofrece \"Comparar por\" junto a los filtros del lector y se arma en recorridos por escenas con el gráfico en foco. Se publica como carpeta, zip o un solo archivo HTML que se abre sin servidor.",
-      "Procesamiento: un grupo que se repite, como los servicios recibidos, es una tabla de su encuesta y no otra base. Sus preguntas se codifican, se tabulan, se cruzan y se grafican desde la encuesta, cada servicio con su propia base, y excluir a un encuestado saca también sus registros.",
-      "Analítica: la pestaña Indicadores reúne índices y dimensiones con su valor por caso, un resumen ponderado con cuartiles y análisis que se guardan en el proyecto. Reemplaza al asistente de Dimensiones y a las variables calculadas de Carga.",
-      "Gráficos: el formato del informe, ACNUR o estándar, se ve en Plantillas, en el lienzo y en el selector, y decide el texto y el lugar de la base en el PPT y en el Word. Los textos de la pantalla quedan en forma impersonal.",
-      "Formularios: los experimentos de tratamiento y control y MaxDiff se arman en el editor y salen también en papel. Un ranking escrito fila por fila se lee y se edita como una sola pregunta, los campos ocultos y de auditoría tienen su ficha, y Hojas se recorre con el teclado y recibe un rango pegado desde Excel.",
-      "Material de campo: la campaña telefónica reparte casos por cuota, organiza rondas y cortes de supervisión, y crea en Drive el libro de barrido que Monitoreo toma. El juego territorial suma supervisores y hoja de conteo, y el correo arma su cronograma de envíos con el calendario académico.",
-      "Monitoreo: Acreditación mide el avance por segmento del marco en la pantalla, el PDF y el Excel, y Actualizar vuelve a leer las hojas del universo que cambiaron. El telefónico admite meta única y marca las entrevistas más cortas que el umbral; el territorial une el recorrido por GPS con la UMP y declara la manzana que reemplaza a su titular.",
-      "Escritorio: la app abre varios proyectos a la vez desde un lobby, cada uno con su propio backend. El instalador de macOS vuelve a abrir: macOS avisa que no pudo verificar la app y se abre desde Ajustes del Sistema, Privacidad y seguridad, \"Abrir de todos modos\".",
+    resumen: "Dashboard nuevo, varios proyectos abiertos a la vez y secciones repetidas tratadas como parte de su encuesta.",
+    cambios: [
+      { area: "Dashboard", texto: "El Dashboard se rehízo: junta varias bases, dibuja mapas hasta distrito y se arma en recorridos por escenas. Se comparte como carpeta, zip o un solo archivo que se abre sin internet." },
+      { area: "Procesamiento", texto: "Una sección repetida, como los servicios recibidos, se codifica, se tabula y se grafica desde su encuesta. Si excluyes a una persona, también salen sus servicios." },
+      { area: "Procesamiento", texto: "La pestaña Indicadores reúne índices y dimensiones con su valor por caso y un resumen ponderado, y guarda los análisis en el proyecto." },
+      { area: "Formularios", texto: "Los experimentos de tratamiento y control y las preguntas de máxima diferencia se arman en el editor y salen también en papel." },
+      { area: "Material de campo", texto: "La campaña telefónica reparte los casos por cuota y por rondas, y crea en Drive la hoja de llamadas que Monitoreo lee." },
+      { area: "Monitoreo", texto: "Acreditación mide el avance por segmento en pantalla, en PDF y en Excel. El telefónico marca las entrevistas más cortas de lo esperado." },
+      { area: "Inicio", texto: "Puedes tener varios proyectos abiertos a la vez y pasar de uno a otro desde la pantalla de inicio." },
     ],
   },
   {
     version: "0.10.0",
     date: "2026-11-13",
-    highlights: [
-      "Procesamiento: Carga, Validación, Codificación, Analítica y Gráficos siguen el mismo recorrido con la misma cabecera, y cada fase dice su estado por base y la causa cuando una base quedó desactualizada. Carga empareja con el formulario una base que trae el texto de las preguntas como encabezado.",
-      "Validación: \"Sugeridas al mirar la base\" propone las reglas que antes se escribían a mano: baterías con la misma respuesta, fechas que deben cuadrar, hora de fin antes que la de inicio, teléfonos repetidos y lugares fuera del catálogo de ubigeos del INEI. Los cruces que dependen del significado de las preguntas los sigue escribiendo el analista.",
-      "Validación: el editor de reglas trae \"Duplicar\", el operador \"es una de\", la regla de lugar contra el catálogo de ubigeos y la del valor distinto al habitual en su grupo. Una sección que no correspondía responderse da un solo hallazgo, y cada hallazgo dice qué pasó, qué revisar y qué decidir.",
-      "Validación: un caso puede quedar \"Revisar con la ficha física\", y Cierre arma la lista de esos casos por número de encuesta para quien digita, descargable en CSV. La corrección de un lugar propone el distrito del catálogo y el analista lo confirma.",
-      "Gráficos: la pestaña Plantillas arma el informe con el estilo ACNUR, con portada, índice y separadores, y las recodificadas salen con sus rótulos. Si el proyecto ya tiene un informe armado, Plantillas lo dice y ofrece crear uno aparte en vez de reemplazarlo.",
-      "Hojas de ruta: Ajustes del diseño reúne recorrido, reemplazos, fase y piloto. Con varias ciudades, cada distrito va bajo su ciudad con su subtotal, y el mapa de Selección muestra solo las rutas por revisar o las que coinciden con la búsqueda.",
-      "Correcciones: las decisiones de limpieza se conservan al codificar la base, y Validación ya no pierde una regla a medio escribir al abrir el proyecto.",
+    resumen: "Procesamiento sigue un solo recorrido y Validación propone las reglas por ti.",
+    cambios: [
+      { area: "Procesamiento", texto: "Carga, Validación, Codificación, Analítica y Gráficos comparten la misma cabecera, y cada fase dice en qué estado está cada base y por qué." },
+      { area: "Procesamiento", texto: "Validación sugiere reglas al mirar la base: respuestas iguales en toda una batería, fechas que no cuadran, teléfonos repetidos y lugares que no existen en el catálogo del INEI." },
+      { area: "Procesamiento", texto: "Un caso puede quedar marcado para revisar con la ficha física, y al cerrar se descarga la lista para quien digita." },
+      { area: "Gráficos", texto: "Plantillas arma el informe completo con estilo ACNUR: portada, índice y separadores." },
+      { area: "Hojas de ruta", texto: "Con varias ciudades, cada distrito aparece bajo su ciudad con su subtotal." },
+      { area: "Procesamiento", texto: "Las decisiones de limpieza se conservan al codificar, y una regla a medio escribir ya no se pierde al abrir el proyecto.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.9.6",
     date: "2026-10-27",
-    highlights: [
-      'Monitoreo telefónico: Control › Barrido › No barridos dice qué operador tiene casos asignados sin ningún intento y desde hace cuántos días, en aviso desde los 2 y grave desde los 4. Cada operador trae su lista de casos con código y cuota, y "Copiar para el equipo" arma el mensaje. El atraso también llega a Avisos y a la ficha del operador en Equipo.',
-      'Monitoreo telefónico: la hoja de barrido se lee igual con la muestra y el backup en columnas propias que en las mismas columnas, y reconoce sola la columna que dice "Muestra" o "Backup" aunque no se llame "Origen". Ningún caso se pierde: un origen vacío o mal escrito se conserva y se cuenta.',
-      "Monitoreo telefónico: Avance › Cuotas, Respuestas, Supervisión, Modelo y Discrepancias se ven igual en la app instalada que en desarrollo, sin rótulos partidos letra por letra ni textos fuera de su tarjeta. Ritmo y el faltante diario pintan cada actor con un color propio, y la ficha del operador en Equipo ordena sus cifras en bloques.",
-      "Material de campo: la variable del enlace personal se declara por campaña (t, id u otra) y la app avisa si la encuesta de SurveyMonkey no la recibe, en vez de marcar a todos como pendientes. La sección Destacado centra su texto y su botón, que puede ser grande y de color propio.",
-      'Gráficos: el Word rotula cada figura "Gráfico N° NN" en cursiva y alinea las barras de todas las figuras de un capítulo en la misma columna. En figuras de un solo público el nombre va a la izquierda, y los rótulos de líneas y puntos se leen completos.',
-      "Gráficos: la torta de lámina completa sale nativa con líneas guía, la cifra de un cruce de tres o más grupos no baja del tamaño legible y las respuestas no sustantivas nunca suman al Top ni al Bottom Two Box. El PowerPoint lleva las notas del orador de cada lámina y la app, el motor y el catálogo usan una sola paleta.",
-      'Correcciones: abrir el gráfico que depende de un Sí/No ya no congela la app, y un proyecto sólo se marca "sin guardar" tras un cambio real. La sugerencia de continuidad de Validación ya no lee el identificador global de Kobo como secuencia.',
+    resumen: "El monitoreo telefónico avisa qué operador tiene casos sin llamar.",
+    cambios: [
+      { area: "Monitoreo", texto: "En el telefónico, la vista de casos sin barrer dice qué operador tiene casos sin ningún intento y desde hace cuántos días. \"Copiar para el equipo\" arma el mensaje." },
+      { area: "Monitoreo", texto: "La hoja de llamadas se lee igual con la muestra y la reserva en columnas separadas o juntas, y ningún caso se pierde por un origen mal escrito." },
+      { area: "Material de campo", texto: "Cada campaña de correo declara cómo se llama la variable de su enlace personal, y la app avisa si la encuesta no la recibe." },
+      { area: "Gráficos", texto: "El Word numera cada figura y alinea las barras de un capítulo en la misma columna. El PowerPoint lleva las notas del orador." },
+      { area: "Gráficos", texto: "Abrir un gráfico que depende de una pregunta Sí o No ya no congela la app.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.9.5",
     date: "2026-10-25",
-    highlights: [
-      'Monitoreo: Telefónico, Acreditación y Territorial se actualizan con un solo "Actualizar ▾", que indica el paso en curso (N de M) y al terminar deja un recibo con lo que trajo. Si ya hay una actualización en marcha, la nueva se une a ella en vez de repetirla.',
-      'Monitoreo: al abrir un proyecto, la pantalla de carga muestra el tiempo transcurrido, lo que falta según la apertura anterior y cada fase con su duración. La insignia de Avance y la tarjeta del Home dicen sobre qué base cuentan y marcan "Actualizando" mientras la cifra se recalcula.',
-      'Monitoreo telefónico: Supervisión guarda, numera y publica sus rondas en la hoja, y avisa si una pestaña "Ronda N" se borró. La hoja con bloques Muestra y Backup lado a lado se lee caso por caso, y el catálogo de Kobo ordena los formularios del más reciente al más antiguo, con búsqueda.',
-      "Monitoreo de acreditación y territorial: Resumen se lee igual con 4 que con 10 públicos y Por cuota rellena sus barras. El mapa de la muestra pinta solo los reemplazos en uso, y Faltante por UMP y Metas leen el corte de avance vigente.",
-      'Material de campo: el correo suma las secciones Destacado, Pasos, Fecha límite, Beneficios, Cita, Preguntas frecuentes, Contacto e "Imagen + texto". Cada bloque lleva estilo propio y sus fotos se recortan a 1:1, 4:3, 2:1 o 16:9. "Mis secciones" se guardan en el estudio y se importan de otro .pulso con sus fotos.',
-      'Codificación: el panel "Palabras" de una pregunta abierta une equivalencias (alumnos y estudiantes), excluye términos y fija frases, y ese diccionario viaja en el proyecto. La sugerencia propone el módulo del formulario de cada comentario y lo parte en subtemas cuando uno se lleva más de la mitad. Renombrar un grupo después de adaptar llega a los gráficos sin recodificar.',
-      "Gráficos: un comentario abierto sale como nube que cuenta personas, como lámina de temas por sección del formulario con los subtemas bajo su módulo, y como lámina de citas que el analista aprueba, recorta o marca con [sic].",
-      "Gráficos: el PowerPoint dibuja nativas la dona de lámina completa, el dumbbell, el lollipop, las divergentes, la tabla de calor con Top Two Box y la serie por niveles. Las opciones no sustantivas van en gris al final, cada panel lleva su base, la grilla de seis lleva sus separadores y los rótulos largos de las barras se parten en hasta tres líneas.",
-      "Correcciones: Gráficos ya no se cierra cuando la validación trae un solo aviso y la multiapilada con campos vacíos se dibuja. Una ficha técnica sin filas se avisa antes de exportar, y el aviso de una lámina que no se dibuja dice por qué.",
+    resumen: "Monitoreo se actualiza con un solo botón y el correo suma nuevas secciones.",
+    cambios: [
+      { area: "Monitoreo", texto: "Telefónico, Acreditación y Territorial se actualizan con un solo botón \"Actualizar\", que muestra el paso en curso y al final dice qué trajo." },
+      { area: "Inicio", texto: "Al abrir un proyecto ves cuánto tiempo lleva, cuánto falta según la última vez y en qué paso va." },
+      { area: "Material de campo", texto: "El correo suma secciones de destacado, pasos, fecha límite, beneficios, preguntas frecuentes y contacto. Tus secciones se guardan en el estudio y se llevan a otro proyecto." },
+      { area: "Procesamiento", texto: "En Codificación, el panel de palabras une sinónimos, excluye términos y fija frases, y sugiere temas y subtemas para cada comentario." },
+      { area: "Gráficos", texto: "Un comentario abierto sale como nube de palabras, como lámina de temas o como lámina de citas que apruebas una por una." },
     ],
   },
   {
     version: "0.9.4",
     date: "2026-10-23",
-    highlights: [
-      "Monitoreo telefónico: el perfil se recorre en Insumos, Modelo, Control y Avance, y abre en Avance › Cuotas con lo que falta en cada cuota. Control reúne la cola de insistencia caso por caso, el barrido de la hoja, la carga de cada operador, las respuestas y los avisos agrupados por causa.",
-      "Monitoreo telefónico: Avance › Ritmo dibuja la serie diaria y el acumulado con un eje para cada uno, y Avance › Entregas muestra la vista del PDF del cliente junto a las demás salidas. Insumos declara si cada caso viene de la muestra titular o de la reserva y marca los reemplazos.",
-      'Monitoreo telefónico: Discrepancias cruza Kobo con la hoja en los dos sentidos, con responsable, CodPulso y proGres, y avisa al equipo. Cada caso se decide como "Cuenta" o "No cuenta" y la decisión queda registrada; mientras no se decide, la efectiva cuenta.',
-      "Monitoreo telefónico: Supervisión sortea los casos a revisar por enumerador, al menos uno de cada uno, y las equivalencias unen a quien figura con otro nombre en Kobo y en la hoja. Cuando la cuenta de Kobo es compartida, el enumerador se lee de la pregunta del formulario. Avisos lista los efectivos de la hoja que no tienen envío en Kobo. El control de duración revisa las encuestas demasiado cortas; las largas quedan como dato.",
-      "Monitoreo telefónico: un estudio con código proGres, como el RMS de ACNUR, cruza por ese código sin declararlo, avisa cuando casi ningún caso cruza o un filtro no encuentra su columna, y puede leer el Status con reglas. Cada caso se muestra con su propio código aunque la hoja no traiga CodPulso.",
-      "Monitoreo de acreditación: Avance › Correo trae de Mailchimp los envíos del estudio y los mide por público, sin contar los correos inválidos. Avance › Cuotas mide las metas por categoría de la base, y el cruce responde con 45 mil contactos.",
-      "Material de campo: Recopiladores pasa a llamarse Material de campo y se organiza por campañas de aulas o de correo. El catálogo muestra cada tipo de material con su miniatura real y el editor de fichas trabaja sobre la página impresa, frente y dorso.",
-      "Material de campo: el correo se compone por bloques sobre el correo mismo, en estilo sobrio o de campaña, con piezas gráficas, logos y el saludo Estimado o Estimada según la persona. La Revisión dice qué falla y cómo arreglarlo, y no deja exportar mientras queden textos entre corchetes.",
-      "Material de campo: la pestaña Contactos guarda los contactos de cada campaña en el proyecto, genera el enlace personal a la encuesta y registra quién respondió. Con Mailchimp conectado, los envíos se crean como borradores y el recordatorio sabe quién ya respondió; la app nunca envía.",
-      'Gráficos: una lámina del PowerPoint lleva hasta seis barras sin partirse en "(cont.)", y escalas y preguntas Sí/No comparten lámina con el porcentaje dentro de la barra. "Barra extra" reúne Top Two Box, Bottom Two Box y Conteos en un solo control; los planes anteriores se convierten con un aviso por lámina.',
-      "Gráficos: el radar entre públicos exige al menos cinco criterios y, con menos, se dibuja en líneas y puntos. La forma, el eje y la tabla de datos se eligen en la tarjeta del gráfico, y los residuales en gris pasan a ser una opción apagada.",
-      'Gráficos: el Word sigue el orden de categorías, el título de cada figura y la agrupación del PowerPoint, conserva las categorías con casos, incluye "Cómo leer" y puede llevar la tabla del radar como tabla de Word.',
-      "Formularios: las listas de opciones y los filtros de opciones tienen pestaña propia, con la vista de lo que ve el encuestado. El Constructor coloca cada pregunta donde se suelta, muestra la maqueta de cada tipo, y Restricciones arma patrones de formato sin escribir la expresión.",
-      "Analítica: las tablas cruzadas de 80 variables bajan de 528 s a 42 s y un comparativo de 10 preguntas de 362 s a 12 s. La base en SPSS y Excel guarda las selecciones múltiples como No/Sí y las recodificadas junto a su variable original, y la ficha técnica sale como entregable aparte.",
-      'Correcciones: cambiar "Qué casos cuentan" rehace la base preparada antes de exportar, y el comparativo toma la base de la medición dueña de cada pregunta aunque otro año use el mismo código.',
+    resumen: "El monitoreo telefónico se reorganiza y Material de campo nace con campañas de aulas y de correo.",
+    cambios: [
+      { area: "Monitoreo", texto: "El telefónico se recorre en Insumos, Modelo, Control y Avance, y abre en lo que falta para cada cuota." },
+      { area: "Monitoreo", texto: "Discrepancias compara Kobo con la hoja de llamadas en los dos sentidos, y cada caso se decide como \"Cuenta\" o \"No cuenta\"." },
+      { area: "Material de campo", texto: "El módulo se organiza por campañas de aulas o de correo. El correo se compone por bloques y no se exporta mientras queden textos por completar." },
+      { area: "Material de campo", texto: "Contactos guarda la lista de cada campaña, genera el enlace personal a la encuesta y registra quién respondió. Con Mailchimp conectado, los envíos quedan como borradores." },
+      { area: "Formularios", texto: "Las listas de opciones y sus filtros tienen pestaña propia, con la vista de lo que verá la persona encuestada." },
+      { area: "Procesamiento", texto: "Las tablas cruzadas grandes y los comparativos tardan una fracción de lo que tardaban, de minutos a segundos." },
     ],
   },
   {
     version: "0.9.3",
     date: "2026-10-16",
-    highlights: [
-      'Carga: cada base declara sus variables propias. Incorpora columnas que vienen fuera del formulario, crea variables calculadas ("alguna", "recodificar" o una fórmula) y anexa columnas de otro archivo unidas por identificador.',
-      "Carga: una base cargada desde archivo recibe la versión nueva de sus respuestas y conserva su formulario, sus variables y los códigos confirmados. La tarjeta dice qué cambió y lleva a Adaptación si había codificación.",
-      "Carga: la matriz de equivalencias se arma en la app fila por fila, con indicadores compuestos, armonización de una escala que se aplica a las preguntas que la comparten y asignación de códigos en masa.",
-      "Carga: los segmentos de cruce se declaran una vez y se arman en cada base desde la variable que esa base trae, con rangos en línea y nota al pie. Las variables calculadas y de cruce quedan junto a su variable original en la base, el libro y las tablas.",
-      'Analítica: "Qué casos cuentan" define el universo de cada base, por ejemplo la selección aleatoria de una muestra, y tablas, base, libro de códigos y gráficos trabajan con ese N. El encabezado dice cuántos casos cuentan y con qué condición.',
-      "Analítica: Comparativos traen los segmentos del estudio como cruces y leen la ponderación de todas las bases. El libro de códigos documenta las preguntas sin lista de respuestas y sugiere los códigos especiales del estudio en vez de imponer 96 a 99.",
-      'Codificación: cada aviso de Adaptación trae su salida (abrir la pregunta en Codificar, registrar por qué no se codifica o dejar sus textos en "Otro"), y avisa cuando la base cambió después de la última adaptación.',
-      'Gráficos: el Informe muestra maquetas de cada lámina, la pestaña Word se organiza en Portada, Documento, Capítulos, Gráficos y Cierre, y "Previsualizar" abre el Word real.',
-      "Gráficos: las líneas visuales propias se guardan y se reutilizan, Identidad lleva logos y letra del cliente, y el redondeo se declara por informe con excepciones por gráfico.",
-      "Formularios: el editor suma las pestañas Restricciones y Cálculos, que prueban cada regla con valores de ejemplo, y las reglas se leen en español. El impreso reproduce el instrumento con su fuente embebida.",
-      "Correcciones: la base SAV se exporta y se vuelve a abrir con sus fechas y etiquetas, los gráficos usan el mismo N que las tablas, y un Word de más de un millón de caracteres ya no sale dañado.",
+    resumen: "Cada base declara sus propias variables y define qué casos cuentan.",
+    cambios: [
+      { area: "Procesamiento", texto: "En Carga, cada base suma columnas que vienen fuera del formulario, variables calculadas y columnas de otro archivo unidas por identificador." },
+      { area: "Procesamiento", texto: "\"Qué casos cuentan\" define con qué personas trabaja cada base, y tablas, libro de códigos y gráficos usan ese mismo total." },
+      { area: "Procesamiento", texto: "Una base cargada desde archivo recibe la versión nueva de sus respuestas sin perder su formulario ni los códigos confirmados." },
+      { area: "Formularios", texto: "El editor suma las pestañas Restricciones y Cálculos, que prueban cada regla con valores de ejemplo y la leen en español." },
+      { area: "Gráficos", texto: "La pestaña Word se organiza en portada, documento, capítulos, gráficos y cierre, y \"Previsualizar\" abre el Word real." },
+      { area: "Procesamiento", texto: "La base en SPSS se exporta y se vuelve a abrir con sus fechas y etiquetas.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.9.1",
     date: "2026-10-14",
-    highlights: [
-      'Formularios: una encuesta de SurveyMonkey se traduce con los títulos reales de sus páginas y "SIN INF" con su código 99, y el resumen dice lo que no entra al formulario, como la variable personalizada o la imagen de portada.',
-      "Formularios: una campaña complementaria, como la versión por correo de la misma encuesta, se declara dentro del formulario principal en vez de importarse como otro formulario.",
-      'Formularios: "Listas de opciones" unifica las escalas repetidas con un nombre legible, muestra código y etiqueta en columnas separadas y sugiere el nombre que ya usan los otros formularios del proyecto.',
-      "Formularios: el público deja de ser obligatorio para publicar, y un formulario cuya lógica y limpieza se hicieron en SPSS u otro programa se declara así y se publica sin revisar la lógica en la app.",
-      "Carga: la base nace del formulario publicado. Sus respuestas llegan de SurveyMonkey, de un .sav o de un Excel, se recodifican por etiqueta y la base queda ligada a esa revisión desde el inicio.",
-      'Carga: antes de crear la base se ve cuántas preguntas calzan, qué códigos cambian y qué respuestas usan opciones que el formulario no tiene. "Ver armonización" lo vuelve a mostrar después y "Comparar fuentes" contrasta dos bases del mismo formulario.',
-      "Carga: una base preparada fuera de la plataforma declara los casos y las variables que se retiraron, y las columnas creadas en la limpieza entran con su nombre.",
-      "Carga: la matriz de equivalencias declara qué pregunta de un público equivale a cuál de otro y, fila por fila, cómo se armoniza entre mediciones; las láminas se arman en Gráficos.",
-      'Analítica: "Comparativos" genera el comparativo entre mediciones armonizadas, con los años en columnas o en filas, y frecuencias y cruces llevan notas al pie configurables.',
-      'Codificación: "Agrupar categorías" crea una variable nueva juntando códigos, rangos de años y textos de "Otro", sin tocar la original.',
-      'Gráficos: nacen "Pregunta filtro y subpregunta", con la subpregunta sobre la base de quienes la habilitan, y "Diferencias significativas entre públicos", con la prueba entre cada par.',
-      "Gráficos: llegan la matriz de cuadrantes, la brecha entre dos grupos de una misma base, la barra dicotómica, la tabla y la nube de palabras con su ranking, como piezas editables del recetario.",
-      "Gráficos: el separador y el objetivo ofrecen las versiones del recetario, y la base va una sola vez cuando los gráficos de una lámina comparten público y número de casos.",
-      "Gráficos: el ranking con puntos acepta preguntas de opción múltiple, y una tabla de una o dos preguntas ya no sale vacía.",
+    resumen: "La base nace del formulario publicado y llegan nuevas láminas de comparación.",
+    cambios: [
+      { area: "Formularios", texto: "Una encuesta de SurveyMonkey se trae con los títulos reales de sus páginas, y el resumen dice qué no pudo entrar al formulario." },
+      { area: "Formularios", texto: "Listas de opciones unifica las escalas repetidas y sugiere el nombre que ya usan los otros formularios del proyecto." },
+      { area: "Procesamiento", texto: "Antes de crear una base ves cuántas preguntas calzan con el formulario y qué respuestas usan opciones que el formulario no tiene." },
+      { area: "Procesamiento", texto: "\"Agrupar categorías\" crea una variable nueva juntando códigos, rangos o textos de \"Otro\", sin tocar la original." },
+      { area: "Gráficos", texto: "Llegan las láminas de pregunta filtro con subpregunta, diferencias significativas entre públicos, cuadrantes, brecha entre grupos y nube de palabras." },
     ],
   },
   {
     version: "0.9.0",
     date: "2026-10-12",
-    highlights: [
-      "Monitoreo de aulas: la agendación se mide día a día con los reemplazos, complementos y refuerzos dentro, y el Resumen dice qué fracción va agendada en cada facultad.",
-      'Monitoreo de aulas: el Sheets de los aplicadores se crea desde la app con una pestaña por semana, y "Traer respuestas" retira de los días siguientes las aulas ya aplicadas.',
-      "Monitoreo de aulas: las aulas de refuerzo se reparten entre las facultades que las necesitan, y agendar un refuerzo queda registrado como refuerzo y no como reemplazo.",
-      "Monitoreo de aulas: el PDF de avance para el cliente informa las metas por nivel, y cada respuesta se atribuye a su aula leyendo el código del QR o el que tipeó el aplicador.",
-      "Recopiladores: la ficha QR sale en PDF guardada en la carpeta del operativo, con el croquis del campus y el pabellón del curso resaltado al reverso.",
-      "Cálculo de muestra: la entrega del sorteo trae su memoria de cálculo y la forma de estimar la varianza, y el universo de cursos-horario sale de la base sin armar un marco aparte.",
-      'Formularios: el PDF del instrumento presenta cada pregunta como una tabla, lleva la rejilla de listas y matrices, y numera "Página N de M" con las páginas reales.',
-      "Carga: las bases de un estudio se agregan cuando hacen falta, desde SurveyMonkey, Kobo, archivos o Monitoreo, sin fijar antes cuántas serán.",
-      "Carga: un mismo actor que respondió por dos vías, como QR en aula y correo, queda en una sola base. Antes de unirlas se ve qué preguntas calzan, y las que solo trae la segunda encuesta se suman a la base.",
-      'Carga: las equivalencias propuestas siguen el orden del cuestionario, sin el "Otro" ni el consentimiento, y el mazo armado desde la matriz se titula con sus preguntas.',
-      "Gráficos: el PowerPoint sale del motor nativo en todas las láminas del recetario, de la portada y el índice a escalas, histogramas y el mapa de distrito, y cada pieza se edita en PowerPoint.",
-      'Gráficos: el Word exportado es el documento completo del informe, con portada y logos, índices, "Cómo leer", capítulos con apertura y contraportada.',
-      'Gráficos: "Casos junto al porcentaje" escribe "43 % (12)" cuando un grupo es chico, siempre o nunca, según el ajuste del informe, en el PowerPoint y en el Word.',
-      'Gráficos: cada lámina se edita sobre una maqueta que muestra sus preguntas, las bases de cada una y sus colores al instante; "Ver cómo queda" dibuja la lámina real.',
-      "Gráficos: Identidad reúne logos, letra, íconos y los colores de las respuestas. Las paletas llevan nombre, se eligen desde cada gráfico y no se exporta con respuestas sin color.",
-      "Gráficos: el texto de la base se arma escribiendo palabras, sin códigos, y cada base lleva la suya cuando el informe cruza varios públicos.",
+    resumen: "El monitoreo de aulas mide la agenda día a día y el informe sale completo en PowerPoint y Word.",
+    cambios: [
+      { area: "Monitoreo", texto: "En aulas, la agenda se mide día a día con reemplazos y refuerzos, y el resumen dice qué parte va agendada en cada facultad." },
+      { area: "Monitoreo", texto: "La hoja de los aplicadores se crea desde la app con una pestaña por semana, y \"Traer respuestas\" quita de los días siguientes las aulas ya aplicadas." },
+      { area: "Material de campo", texto: "La ficha con QR sale en PDF con el croquis del campus y el pabellón del curso resaltado al reverso." },
+      { area: "Gráficos", texto: "Todas las láminas del PowerPoint se pueden editar dentro de PowerPoint, y el Word sale como documento completo con portada, índices y capítulos." },
+      { area: "Gráficos", texto: "Identidad reúne logos, letra, íconos y los colores de las respuestas, y cada lámina se edita sobre una maqueta que se actualiza al instante." },
+      { area: "Procesamiento", texto: "Una misma persona que respondió por dos vías, como QR en aula y correo, queda en una sola base." },
     ],
   },
   {
     version: "0.8.0",
     date: "2026-08-24",
-    highlights: [
-      "Tu proyecto guarda solo lo que decidiste, no una copia de los valores de fábrica. Al actualizar la app, las mejoras de estilo llegan a los proyectos que ya tenías; lo que elegiste a mano se conserva.",
-      "Cálculo de muestra: cada facultad se dimensiona con su propio rendimiento en vez de un promedio único, y la selección se certifica en alumnos garantizados por facultad, con las cuotas de hombre y mujer a la vista.",
-      "Cálculo de muestra: puedes comparar la selección nueva contra lo que el estudio anterior aplicó de verdad, facultad por facultad.",
-      "Cálculo de muestra: construir el marco ya no congela la app. Los cálculos largos avisan lo que van a tardar, siguen corriendo si te vas a otra vista y los retomas al volver.",
-      "Cálculo de muestra: una facultad puede quedar exenta de un criterio general, y cada ficha dice qué criterios rigen solo ahí.",
-      "Cálculo de muestra: el Relato cuenta la selección escena por escena, del marco al sorteo, así que puedes defenderla mostrando el proceso y no solo la tabla final.",
-      "Monitoreo de aulas: el avance se mide contra la cuota del diseño. Antes se medía contra la suma de metas por aula, que es más alta, y el porcentaje se quedaba corto aunque la cuota estuviera cubierta.",
-      "Monitoreo de aulas: la agenda se recorre día por día y por facultad, y el acumulado dice cuándo llegas a la meta. Cada sexo proyecta cuándo alcanza su propia cuota.",
-      "Monitoreo de aulas: el libro operativo del equipo entra como fuente y se lee también desde una pestaña de Google Sheets. Los descuadres del parte de campo se ven al escribirlos, no al importar.",
-      "Monitoreo de aulas: el banco de aulas extra dice si alcanza para cubrir lo que falta, no solo cuántas tiene, y un reemplazo se activa desde el registro de campo.",
-      "Recopiladores: la ficha de campo trae lo que el aplicador necesita para saber que está en el aula correcta, y el paquete se reparte por facultad y por rol en vez de salir como un PDF combinado.",
-      "Gráficos: el Top 2 Box se declara marcando las categorías que suman, en vez de deducirse del orden de la escala. Si la escala no iba de peor a mejor, antes sumaba las dos columnas equivocadas sin avisar.",
-      "Gráficos: el estilo de acreditación se enciende desde la interfaz, con la paleta anclada a cada categoría y los cortes del semáforo editables.",
-      "Gráficos: cinco tipos nuevos en el catálogo (serie temporal, divergentes, dumbbell, lollipop y puntos comparativos), y las barras marcan las diferencias significativas.",
-      "Gráficos: buscador de ajustes en la base visual y en cada lámina, y el orden de las barras se reordena arrastrando.",
-      "Gráficos: los arreglos que el motor aplica solo ahora se avisan. Antes corregía en silencio y la lámina salía distinta de lo pedido.",
-      "PowerPoint: las tablas salen nativas del programa, editables como cualquier tabla, y el texto usa el azul de la marca en todos los gráficos.",
-      "Limpieza: la base depurada se promueve y llega al entregable. Antes quedaba como descarga recomendada y los casos que excluías podían reaparecer en el informe final.",
-      "Validación: apagar una regla o dejar una variable fuera de la auditoría pide un motivo, y el informe metodológico dice qué no cubre el plan.",
-      'Codificación: "no categorizar" se registra como decisión con su motivo, así que ya no se confunde con un olvido.',
-      "Formularios: una base queda ligada a la revisión publicada de su instrumento en cualquier vía de carga.",
+    resumen: "Los proyectos guardan solo tus decisiones y la muestra se dimensiona por facultad.",
+    cambios: [
+      { area: "Inicio", texto: "Tu proyecto guarda solo lo que decidiste. Al actualizar la app, las mejoras de estilo llegan a tus proyectos y lo que elegiste a mano se conserva." },
+      { area: "Cálculo de muestra", texto: "Cada facultad se dimensiona con su propio rendimiento, y puedes comparar la selección nueva con lo que el estudio anterior aplicó." },
+      { area: "Cálculo de muestra", texto: "Los cálculos largos avisan cuánto van a tardar y siguen corriendo si te vas a otra pantalla." },
+      { area: "Monitoreo", texto: "En aulas, el avance se mide contra la cuota del diseño, y la agenda dice cuándo llegas a la meta." },
+      { area: "Gráficos", texto: "El Top 2 Box se arma marcando las categorías que suman, y llegan cinco tipos de gráfico nuevos." },
+      { area: "Procesamiento", texto: "La base depurada llega al informe final y los casos que excluiste ya no reaparecen.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.7.1",
     date: "2026-08-05",
-    highlights: [
-      "Cálculo de muestra › Histórico: la pestaña se recorre por desglose. Seis vistas que se ofrecen solo si hay datos para responderlas: el embudo, por facultad, por criterio, semana a semana, titulares y reemplazos, y cómo se dimensionó. Antes era una pila de 2.800 píxeles donde las comparaciones que importan quedaban a media pantalla de distancia.",
-      "Cálculo de muestra › Histórico: el embudo declara todo lo que pierde en cada paso. Un peldaño bajaba de 4.425 a 3.303 y la leyenda explicaba solo 335 de esas 1.122 personas; ahora se nombran las dos mermas y el tramo de quienes respondieron sin aparecer en el conteo del aula, así que las cifras cierran.",
-      "Cálculo de muestra › Histórico: una fila por curso-horario titular con la historia de su cadena. Cada columna es un escalón: verde con la cifra de encuestas y la efectividad del aula, ámbar con la letra del motivo por el que se cayó, gris para los suplentes que nunca hizo falta contactar. Agrupada por facultad y ordenada por lo que costó.",
-      "Cálculo de muestra › Histórico: semana a semana con sus cifras absolutas. Cada semana declara a cuántos alcanzaba, cuántos faltaron, cuántos ya habían contestado y cuántas encuestas salieron, y cada porcentaje lleva al lado las dos cantidades que lo producen.",
-      "Cálculo de muestra › Histórico: la composición del marco por criterio, cruzada con facultad. Cada barra reparte las aulas de una facultad entre las categorías del criterio, con la paleta categórica del sistema y un separador entre tramos.",
-      "Cálculo de muestra › Histórico: cumplimiento de cuota por facultad y sexo. Es cumplimiento y no efectividad —el denominador es la cuota del diseño, no una población—, así que puede pasar del 100 %. Con esto queda a la vista qué facultad no llegó y por qué hubo que ponderarla.",
-      'Cálculo de muestra › Histórico: "Cómo se dimensionó" recorre de la población entera a la base con la que se analizó, con los casos recortados y dónde hizo falta ponderar. Antes era una lista de parámetros sueltos que terminaba en las aulas.',
-      "Cálculo de muestra: la base histórica declara su propio diseño. El formato es un libro de tres hojas —referencia por curso-horario, diseño con las cifras del estudio y cuotas por facultad— y es el mismo para leer y para publicar.",
-      "Cálculo de muestra: los tramos de tamaño salen de los grupos que declara el estudio en Marco. Si no los usa, la dimensión no se dibuja en vez de imponer una escala del motor.",
-      "Cálculo de muestra › Selección: nueva pestaña con el perfil de la muestra. De qué está hecha, facultad por facultad: cuántas aulas y cuántos elegibles, y qué tipo de cursos-horario le tocó a cada una, con el marco vigente como referencia.",
-      "Cálculo de muestra: los gráficos tienen su propio hover. El del navegador tardaba casi un segundo, se pintaba con la tipografía del sistema y aplanaba en una línea un dato con título y cuatro cifras.",
-      "Cálculo de muestra › Explorador de bases: describe las bases tal como se leyeron, por facultad y no solo en total, dibuja hasta cuarenta categorías con la cola desplegable y traduce también los valores que calcula el marco.",
-      "Cálculo de muestra: el histórico se lee en un proyecto que no declara grupos de tamaño. El backend devolvía el dato entero y el cliente lo descartaba en silencio, así que la pestaña quedaba en blanco sin decir por qué.",
-      "Cálculo de muestra: un campo ausente viaja como nulo y no como objeto vacío. Un estudio sin diseño previo declarado mandaba diecisiete campos que el cliente no sabía leer, y eso invalidaba toda la lectura.",
-      "Cálculo de muestra › Explorador de bases: da salida cuando la población no viaja en el proyecto guardado, en vez de mandar a buscar un problema que no existe.",
-      'Carga › Equivalencias: nueva pestaña donde el estudio declara qué pregunta de un público es la misma que la de otro. Comparar públicos dependía de recordar que la variable `p13_1` de docentes es la `p11_1` de estudiantes, y el error no daba ninguna señal: en el mazo medido, un grupo comparaba "¿Conoce…?" de docentes contra "¿Ha utilizado…?" de estudiantes, 90 % contra 31 %. Las etiquetas de la matriz aterrizan en la configuración de cada base.',
-      "Carga › Equivalencias: el emparejamiento se hace en pantalla. Una fila por pregunta con los públicos en paralelo, propuestas por etiqueta, escala y orden de aparición que se ven como propuestas y se confirman de un clic, y el Excel queda como import y export. Una propuesta sin confirmar no se guarda, y una variable no puede estar en dos filas.",
-      "Carga › Equivalencias: la plantilla empieza por lo que hay que decidir —sección, etiqueta estándar y una columna por público— y deja detrás el plan del informe. Antes emitía una fila por variable de cada base, 300 en el estudio medido, y alinearlas exigía cortar y pegar hasta que los códigos calzaran.",
-      "Analítica: las etiquetas curadas pertenecen a su base y no al estudio. En un estudio de bases separadas los overrides se aplican por nombre de variable, así que una etiqueta escrita mirando una base se aplicaba a las demás, donde ese nombre designa otra pregunta: con diez etiquetas editadas salían seis variables mal rotuladas en estudiantes y nueve en administrativos. Gráficos usa las mismas etiquetas por base.",
-      'Gráficos › Equivalencias: el radar compara públicos. Un eje por tema y una línea por base del estudio, con un indicador que declaras tú —"Sí", o la suma de "De acuerdo" y "Totalmente de acuerdo"—. Ninguno de los radares del motor podía tener una serie por fuente: cruzaban por una variable dentro de una base.',
-      "Gráficos › Equivalencias: el estilo del radar se declara por bloque. Comparativo, silueta, auditoría o limpio, porque una batería de perfil se presenta con líneas y una de diagnóstico con la grilla a la vista, y las dos conviven en el mismo mazo.",
-      "Gráficos: el radar arranca el eje en la mitad alta. Un indicador de acuerdo vive entre 90 % y 98 %, y de 0 a 100 las tres series se dibujan una encima de otra. Si un tema cae por debajo del piso, el motor lo baja solo y lo dice.",
-      'Gráficos: la forma la decide cuántos actores hay. Con un solo público el eje es la pregunta y el actor se dice una vez en el pie; el canal lateral del tema existe para separar dos dimensiones, y repetir "Administrativos" en las siete barras no informa nada.',
-      "Gráficos: el top-two-box sale encendido cuando la escala lo admite. La columna extra ya salía de fábrica, pero con 3 pt de tamaño, sin título y sin color: ocupaba el sitio y no decía nada.",
-      'Gráficos: la escala de acuerdo va de rojo a verde pasando por un durazno, y una dicotomía usa dos tonos del mismo azul. El azul marino en el extremo positivo es el color de la marca y no el de "lo mejor"; el rojo contra azul marcaba una de las dos opciones como mala.',
-      "Gráficos: la lámina usa el alto que tiene. El lienzo se armaba con 3,56 pulgadas para un hueco de 6 y el 41 % quedaba en blanco, con la leyenda cobrando un fijo de 0,75 para dibujar una línea de texto. Una barra sigue midiendo lo mismo en toda la presentación (ADR 0065).",
-      "Gráficos: los títulos de bloque dejan de escribirse unos encima de otros. Con enunciados completos como nombre de tema, tres bloques seguidos se apilaban y la columna izquierda quedaba ilegible.",
-      'Gráficos › Equivalencias: la lámina se titula con su sección cuando la matriz no declara enunciado. El relleno automático usaba el rótulo de la primera variable, que nombra un tema y no la diapositiva: tres láminas seguidas salían "Servicio de salud" siendo cosas distintas.',
-      "Gráficos › Equivalencias: los nombres de columna de la tabla se editan con una caja por base, y el editor ya no ofrece un radar que el mazo va a rechazar por nombres de tema largos.",
-      "Gráficos: nueve láminas salían sin nota de base. El camino de escalas mixtas exigía referencias de varias fuentes para emitirla; en un informe de encuesta la base no es opcional.",
-      'Gráficos: un gráfico cuyo indicador principal es el porcentaje muestra solo el porcentaje. El conteo pegado a la cifra —"45% (9)"— pasa a ser opción apagada de fábrica: la nota de Base ya declara el N de la lámina, así que repetirlo en cada barra competía con la cifra que importa.',
-      'Gráficos › Indicador numérico: la tarjeta dice qué estadístico muestra. La métrica viajaba declarada de tres formas distintas —"N" en el constructor, "mean" en la interfaz y `mean()` cableado en el motor—, así que el valor por defecto declarado nunca fue el efectivo. Ninguna cifra existente cambia.',
-      "Gráficos: una barra corta vuelve a existir en la lámina. El umbral que decide si la etiqueta va dentro o fuera comparaba contra una escala de proporciones, la etiqueta externa heredaba el color interno —blanca sobre blanca— y, ya visible, chocaba con el N de encima.",
-      "Gráficos: el eje de categóricas habla en porcentajes, no en proporciones crudas, y el título del eje del histograma deja de escribirse encima de sus propias marcas.",
-      'Gráficos › Histograma: los intervalos no inventan cortes que no existen. Sobre una variable entera, pedir un número de tramos producía rangos como "19-22,5" y al redondear repetía el límite.',
-      'Gráficos › Equivalencias: "la misma escala" se define una sola vez. La matriz normalizaba la etiqueta —minúsculas y espacios colapsados, porque la caja de una opción es un accidente de transcripción del cuestionario— y Gráficos usaba la etiqueta cruda, así que el mazo derivado agrupaba dos variables en un bloque y el validador acto seguido declaraba que no comparten escala: 30 errores sobre 44 láminas que bloqueaban el export de un mazo que el motor renderiza sin tocar nada. La etiqueta que se lee sigue siendo la del cuestionario.',
-      "Gráficos › Word: el documento alcanza la paridad editorial de la presentación. Las etiquetas y la leyenda se calibran al ancho real del Word en vez de heredar el lienzo de la diapositiva —una barra sola dejaba seis pulgadas de vacío y baja a 2,96—, el título, el gráfico y la nota de Base viajan juntos sin partirse de página, el panel multiactor escala con cuántos actores hay y la columna extra que la lámina pedía deja de apagarse al exportar.",
+    resumen: "El histórico de la muestra se recorre por vistas y los públicos se comparan pregunta por pregunta.",
+    cambios: [
+      { area: "Cálculo de muestra", texto: "Histórico se recorre en seis vistas: el embudo, por facultad, por criterio, semana a semana, titulares y reemplazos, y cómo se dimensionó." },
+      { area: "Cálculo de muestra", texto: "Selección suma el perfil de la muestra: cuántas aulas y personas elegibles tiene cada facultad." },
+      { area: "Procesamiento", texto: "Equivalencias declara qué pregunta de un público es la misma que la de otro, para compararlos sin errores." },
+      { area: "Gráficos", texto: "El radar compara públicos con una línea por base, y la lámina usa todo el alto disponible." },
+      { area: "Gráficos", texto: "El Word queda a la par del PowerPoint: título, gráfico y base viajan juntos sin partirse de página." },
+      { area: "Procesamiento", texto: "Las etiquetas que editas pertenecen a su base y ya no cambian preguntas de otra base con el mismo nombre.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.7.0",
     date: "2026-08-04",
-    highlights: [
-      "Gráficos: el índice del reporte se arma por secciones. Cada sección lleva su título, sus subtemas y un ícono elegido de un catálogo de diez; antes eran cuatro cajas de texto con nombres internos y los focos salían con íconos fijos.",
-      "Gráficos: el selector de paletas entiende los estudios de varias bases. Dice en qué bases vive cada lista, agrupa las listas con las mismas opciones y aplica una paleta a todo el grupo de una vez, con vuelta atrás; los colores elegidos llegan idénticos al reporte.",
-      "Gráficos: comparar públicos por tema funciona con todas las bases del estudio. Escalas iguales escritas con mayúsculas distintas, o con una categoría residual de más, se leen como una sola serie, con leyenda única y el Top 2 calculado sobre las categorías reales.",
-      "Gráficos: la Base de cada lámina vive en la esquina inferior izquierda del slide. El caption dentro del gráfico queda como opción, las láminas con varios gráficos suman las bases de todos los actores y la leyenda ya no pisa el texto de Base.",
-      "Gráficos: el export termina aunque el plan tenga láminas a medio armar. Una lámina sin gráfico sale con su título y el lienzo vacío, y mezclar tipos de lámina ya no rompe la lectura del plan.",
-      'Gráficos: las barras salen bien puestas por defecto. Una apilada de una sola fila es una banda con cuerpo y centrada, los porcentajes chicos viven dentro de su segmento sin flechas de desborde, y la lámina automática de "Otros" se enciende solo si se pide.',
-      "Formularios: duplicar o guardar un proyecto conserva los instrumentos del editor y el plan de gráficos. El guardado espera los cambios de los últimos segundos, y una carga fallida ya no deja un plan vacío en su lugar.",
+    resumen: "El índice del informe se arma por secciones y los colores funcionan con varias bases.",
+    cambios: [
+      { area: "Gráficos", texto: "El índice del informe se arma por secciones, cada una con su título, sus subtemas y un ícono." },
+      { area: "Gráficos", texto: "El selector de paletas dice en qué bases vive cada lista y aplica una paleta a todas las listas iguales de una vez." },
+      { area: "Gráficos", texto: "La base de cada lámina va en la esquina inferior izquierda, y la exportación termina aunque haya láminas a medio armar." },
+      { area: "Formularios", texto: "Duplicar o guardar un proyecto conserva los formularios del editor y el plan de gráficos.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.6.3",
     date: "2026-08-03",
-    highlights: [
-      'Carga: un estudio que organiza varias bases lo sigue haciendo al reabrirlo. La declaración vivía mientras la pantalla estaba montada y se perdía al cerrar el proyecto, así que Fuentes volvía a mostrar "Plan pendiente de activar" y desaparecía el camino a las bases siguientes. Los proyectos anteriores abren como hasta ahora.',
-      'Carga: la mesa de bases separadas deja siempre un carril libre para la siguiente base. Al reabrir un proyecto la única base ocupaba el único carril y no quedaba dónde subir otra; la salida era subir "Entradas previstas", y no estaba a la vista. El tope lo sigue poniendo el estudio.',
-      'Formularios: el panel que arma la fórmula de una variable calculada cabe en el ancho que tiene. Las filas de condición pedían más espacio del disponible, el control del valor quedaba cortado contra el borde y el nombre técnico de la pregunta se leía "$_".',
-      'Formularios: una variable que resume muchas preguntas se lee sin repetirlas. Los grupos que comparan la misma pregunta la enuncian una vez y listan sus criterios debajo, la fórmula "si… entonces… si no" aparece como tres pasos, y una franja arriba dice cuántas condiciones hay y qué valores devuelve. Un índice de 21 preguntas baja un 22 % de alto.',
-      "Cálculo de muestra: cada criterio de curso-horario enseña sobre qué decide. Densidad, caja y cuantiles sobre una escala común a todas las categorías del criterio, con sus cursos-horario totales, los elegibles, los alumnos únicos y la asistencia previa cuando el marco la trae. Antes se elegía contra una cifra suelta.",
-      "Cálculo de muestra: el recorrido se sigue criterio a criterio. Antes de cada uno dice cuántos cursos-horario llegan y qué porcentaje del universo son; al final, con cuántos te quedas. Había una sola línea a media lista que anunciaba el resultado final en mitad del camino.",
-      "Cálculo de muestra: confirmar un criterio actualiza el recorrido sin reconstruir la población. El botón de calcular queda para lo que de verdad toca las dos dimensiones, y el aviso dice cuál de las dos se quedó atrás en vez de pedir un recálculo entero. Al abrir un proyecto guardado hace falta reconstruir una vez: el recálculo por criterio necesita el marco de esta sesión.",
-      'Cálculo de muestra: "Descartar" devuelve el criterio a su valor confirmado. Solo lo hacía con las categorías; el rango de niveles, el mínimo por facultad, la tasa y las exclusiones apagaban el aviso y dejaban el cambio puesto, así que el borrador seguía sucio y se descubría al recalcular.',
-      "Cálculo de muestra: la composición del curso-horario dice qué cuesta cada porcentaje. El deslizador anuncia cuántos cursos-horario descarta en esa posición y con qué porcentaje del total te quedas, y su distribución se lee sobre 0–100 % porque describe la composición, no el número de alumnos. Sus tres reglas comparten la tarjeta estándar del resto de criterios.",
-      "Cálculo de muestra: las categorías con más cursos-horario van primero, en todas las superficies que las listan. Salían en el orden de la columna de origen, así que la categoría que se lleva la mitad del marco podía quedar quinta. El orden lo fijan los cursos-horario que la categoría tiene, no los que siguen incluidos, para que la lista no se reordene bajo el cursor al conmutar.",
-      "Cálculo de muestra: el nivel del curso se acota con un rango de dos manijas. Eran dos listas desplegables que en un marco real ofrecían 852 opciones cada una. Además, los criterios se pliegan uno a uno o todos a la vez, y la tabla de criterios por facultad se recorre con teclado.",
+    resumen: "Los criterios de la muestra muestran qué cuesta cada decisión.",
+    cambios: [
+      { area: "Cálculo de muestra", texto: "Cada criterio muestra sobre qué datos decide y cuántos cursos-horario quedan antes y después de aplicarlo." },
+      { area: "Cálculo de muestra", texto: "\"Descartar\" devuelve cualquier criterio a su valor confirmado, y el nivel del curso se elige con un rango de dos manijas." },
+      { area: "Procesamiento", texto: "Un estudio con varias bases las conserva organizadas al reabrirlo y siempre deja lugar para subir la siguiente.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.6.2",
     date: "2026-08-01",
-    highlights: [
-      "Monitoreo telefónico: una hoja de barrido que trae varios actores en una sola columna vuelve a repartir el universo entre ellos. Antes no atribuía las filas a ninguno y los dos actores quedaban en universo 0.",
-      'Monitoreo telefónico: el botón Avance vuelve a leer las hojas de Google. Se caían del refresco, así que el barrido quedaba sin actualizar y el estudio entero se mostraba sin base, con universo 0 y brechas "S/M", igual que uno recién conectado.',
-      'Monitoreo telefónico: las metas de cuota se escriben completas y se confirman al final. Cada tecla guardaba y recalculaba, de modo que teclear "80" dejaba sedimentado el "8" del camino y borrar el campo lo devolvía a 0. Ahora los cambios se acumulan en un borrador, una franja dice cuántos esperan confirmación, y el recálculo ocurre una sola vez. Descartar vuelve a lo guardado.',
-      "Monitoreo telefónico: el equipo se cuenta por personas y no por asignaciones, tanto en los estados por encuestador como en las tarjetas de producción. Quien cubría dos componentes aparecía dos veces, así que un equipo de cuatro se reportaba como ocho y una carga pareja de 46, 46, 45 y 46 se leía como 40 y 6. Los porcentajes se recalculan sobre los totales de cada persona, no se promedian entre sus filas.",
-      "Fuentes: el catálogo de formularios de Kobo consulta el servidor de la cuenta conectada. Con una cuenta en servidor propio el token viajaba al servidor público y volvía un error de credenciales, cuando lo que estaba mal era la dirección.",
+    resumen: "El monitoreo telefónico cuenta bien al equipo y las metas se confirman al final.",
+    cambios: [
+      { area: "Monitoreo", texto: "Las metas de cuota se escriben completas y se confirman al final, en vez de recalcular con cada tecla." },
+      { area: "Monitoreo", texto: "El equipo se cuenta por personas: quien cubre dos componentes ya no aparece dos veces.", tipo: "arreglo" },
+      { area: "Monitoreo", texto: "\"Avance\" vuelve a leer las hojas de Google, y una hoja con varios actores en una columna se reparte bien entre ellos.", tipo: "arreglo" },
+      { area: "Procesamiento", texto: "Con una cuenta de Kobo en servidor propio, el catálogo de formularios consulta el servidor correcto.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.6.1",
     date: "2026-08-01",
-    highlights: [
-      'Monitoreo: un estudio recién abierto conecta sus fuentes desde el primer día. La pantalla de Fuentes exigía un corte ya sincronizado, y el corte sale justamente de sincronizar: un proyecto nuevo veía "0/3, Sin corte" y un panel vacío en el lugar del botón de conectar. Las pantallas sin datos traen ahora la cifra de este proyecto y la puerta a donde se resuelve.',
-      "Editor de formularios: un nombre de formulario o una ruta de exportación sin espacios deja de salirse de su caja. El conmutador recorta el nombre largo y lo muestra completo al posar el cursor, y el detalle del aviso quiebra la ruta dentro de la ventana.",
+    resumen: "Un estudio recién abierto puede conectar sus fuentes de Monitoreo desde el primer día.",
+    cambios: [
+      { area: "Monitoreo", texto: "Fuentes muestra el botón para conectar aunque el estudio todavía no tenga datos.", tipo: "arreglo" },
+      { area: "Formularios", texto: "Un nombre de formulario largo ya no se sale de su caja.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.6.0",
     date: "2026-07-31",
-    highlights: [
-      "Bitácora: el estudio se dibuja en un lienzo espacial. Colocas nodos, los conectas y despliegas sus ramas sin salir del lienzo, con deshacer y rehacer. Los nodos apuntan a piezas reales de la app, a hitos o a entradas de la bitácora, y el mapa completo se exporta e importa.",
-      "Bitácora: el cronograma del estudio se arma por fases dentro de la app, y un centro de avisos reúne las alertas sin interrumpir el trabajo.",
-      "Navegación: toda vista tiene dirección propia y se comparte. Cada pantalla, panel y pestaña queda descrita en la barra de direcciones, así que un enlace lleva exactamente a donde estabas. Al abrir un proyecto aterrizas en su propio inicio, nunca en una pantalla heredada de otro estudio.",
-      "Monitoreo territorial: declaras a mano qué columna de tu base corresponde a cada variable, en la primera pestaña de UMPs. Antes se adivinaba sola y podía errar en silencio, eligiendo una columna vacía o una parecida pero distinta, con cifras creíbles y equivocadas como resultado. Cada variable muestra ahora su porcentaje de datos y un ejemplo real.",
-      "Monitoreo: las fuentes se ordenan por la pregunta que responden (qué se recoge, con qué actores y por dónde entra) y no por el servicio técnico de origen. El ritmo diario muestra en qué terminó cada llamada, el embudo se lee en Avance y un caso completo que no cruza aparece primero, porque es lo que hay que rescatar.",
-      "Recopiladores: módulo nuevo para preparar la salida a campo, con plan de recolección, accesos, materiales, entrega y ficha de encuestador con código QR.",
-      "Cálculo de muestra: el Marco separa el total de elegibles del promedio por curso-horario y nombra cada cifra por lo que es. Antes podían leerse como conteo de personas.",
-      "Rendimiento: la app abre más rápido, porque las comprobaciones de arranque y los proyectos recientes se resuelven en paralelo. Monitoreo conserva sus reportes dentro del proyecto en vez de recalcularlos y cancela las consultas al cambiar de pantalla. Importar desde SurveyMonkey o Kobo ya no congela la interfaz.",
-      "Legibilidad: los nombres de distrito, responsable y base dejan de recortarse. El texto de Monitoreo telefónico recupera sus tildes, las barras de insistencia vuelven a sumar 100%, un avance sin meta declarada deja de mostrarse como 0% y los errores de Kobo que puedes resolver tú se explican como tales.",
+    resumen: "Cada pantalla tiene su propia dirección y nace Material de campo.",
+    cambios: [
+      { area: "Inicio", texto: "Cada pantalla, panel y pestaña tiene su propio enlace, así que compartirlo lleva exactamente a donde estabas. Al abrir un proyecto llegas a su inicio." },
+      { area: "Material de campo", texto: "Módulo nuevo para preparar la salida a campo: plan de recolección, accesos, materiales, entrega y ficha de encuestador con QR." },
+      { area: "Monitoreo", texto: "En el territorial declaras qué columna de tu base corresponde a cada variable, con su porcentaje de datos y un ejemplo." },
+      { area: "Cálculo de muestra", texto: "El marco separa el total de elegibles del promedio por curso-horario y nombra cada cifra por lo que es." },
+      { area: "Inicio", texto: "La app abre más rápido." },
     ],
   },
   {
     version: "0.5.19",
     date: "2026-07-24",
-    highlights: [
-      'Gráficos (crítico): el reporte PPT de estudios con varias bases (madre y grupos repetibles) vuelve a generarse. Todas las láminas fallaban con un error de "current_code". Ahora sale completo, con cada servicio graficado por separado y las láminas de la madre sobre su total. Si una lámina no encuentra los datos de un filtro, queda en blanco en vez de tumbar el reporte.',
-      "Codificación (crítico): aplicar la codificación de una base en un estudio multibase ya no borra su catálogo de grupos. Antes la base quedaba marcada como codificada pero perdía todas sus definiciones editables. Complementa el arreglo de la 0.5.18, que cubría el mismo problema al volver a limpiar.",
-      "Codificación: en preguntas de selección múltiple asignas una misma respuesta a varias categorías a la vez. Cada respuesta muestra sus categorías como etiquetas de color, y el menú deja marcar varias sin cerrarse.",
-      "Codificación: tras aplicar, la pantalla muestra solo las preguntas reales del instrumento. Antes ofrecía las variables recodificadas como si fueran preguntas por codificar.",
-      'Libro de códigos (crítico): vuelve a generarse en PDF cuando alguna variable no trae etiqueta. Antes fallaba con "subscript out of bounds".',
-      "Entregables: las recodificaciones se resaltan por tipo (opción única, selección múltiple o rangos numéricos) en el libro de códigos, el instrumento y la base exportada, con un interruptor para activarlo.",
-      'Reportes ACNUR: las etiquetas de categoría se alinean a la derecha, pegadas a sus barras, y la línea de base queda más limpia ("Base: 427 de 430 (99.3%)"). El logo PULSO acompaña al de ACNUR también en las láminas de sección, y el informe grafica solo preguntas del instrumento, dejando fuera campos de control como el consentimiento. El libro de códigos aplica el mismo criterio.',
+    resumen: "Vuelven el informe de estudios con varias bases y el libro de códigos.",
+    cambios: [
+      { area: "Procesamiento", texto: "En Codificación, una respuesta de opción múltiple puede ir a varias categorías a la vez." },
+      { area: "Procesamiento", texto: "Las recodificaciones se resaltan por tipo en el libro de códigos, el instrumento y la base exportada." },
+      { area: "Gráficos", texto: "El PowerPoint de un estudio con secciones repetidas vuelve a generarse completo, con cada servicio por separado.", tipo: "arreglo" },
+      { area: "Procesamiento", texto: "El libro de códigos se genera aunque alguna variable no tenga etiqueta, y aplicar la codificación ya no borra los grupos.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.5.18",
     date: "2026-07-22",
-    highlights: [
-      "Codificación: volver a limpiar o ajustar una base ya codificada conserva tu trabajo. Antes, re-finalizar la limpieza eliminaba en silencio todo el catálogo de grupos; ahora solo queda marcada para volver a aplicarse con un clic, con las definiciones intactas.",
+    resumen: "Volver a limpiar una base codificada conserva tu trabajo.",
+    cambios: [
+      { area: "Procesamiento", texto: "Volver a limpiar una base ya codificada conserva sus grupos; solo queda marcada para aplicarse otra vez con un clic.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.5.17",
     date: "2026-07-22",
-    highlights: [
-      "Gráficos: el reporte de estudios con grupos repetibles (por ejemplo, varios servicios atendidos por una misma persona) vuelve a generarse cuando las bases están codificadas, y cada servicio se grafica con sus respuestas recodificadas.",
-      "Procesamiento: cada base usa su propia versión de los datos, codificada si ya la aplicaste y original si no. Las recodificaciones de una base se reflejan en los reportes sin necesidad de codificar todas las del estudio.",
+    resumen: "Cada base usa su propia versión de los datos.",
+    cambios: [
+      { area: "Procesamiento", texto: "Cada base usa su versión codificada si ya la aplicaste, sin esperar a que todas las bases del estudio estén codificadas." },
+      { area: "Gráficos", texto: "El informe de estudios con secciones repetidas vuelve a generarse con las respuestas recodificadas.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.5.16",
     date: "2026-07-22",
-    highlights: [
-      "Editor de formularios: abres los instrumentos guardados en el proyecto desde una instalación nueva, otra computadora o una sesión sin caché local.",
-      "Editor de formularios: recupera instrumentos que no incluyen la hoja opcional de diagnóstico, sin obligarte a importarlos de nuevo.",
-      "Editor de formularios: distingue una publicación bloqueada de la posibilidad de abrir y seguir editando el instrumento.",
-      "Editor de formularios: muestra la primera observación que impide publicar y cuántas quedan pendientes.",
+    resumen: "Los formularios guardados se abren en cualquier computadora.",
+    cambios: [
+      { area: "Formularios", texto: "Los formularios guardados en el proyecto se abren desde otra computadora o una instalación nueva." },
+      { area: "Formularios", texto: "Al publicar, el editor muestra la primera observación que lo impide y cuántas quedan." },
     ],
   },
   {
     version: "0.5.15",
     date: "2026-07-22",
-    highlights: [
-      "Gráficos: los grupos repetibles se abren por servicio, con una sección por servicio, titulada con su nombre y con su propia base de respuestas. Antes se mezclaban en un solo gráfico.",
-      "Gráficos: avisa cuando hay recodificaciones definidas sin aplicar, o desfasadas del catálogo, así el reporte no muestra las categorías originales por error.",
-      "Gráficos: el informe consolidado guarda su avance solo y comparte el mismo alcance entre variables, cobertura y vista previa. El plan sugerido se genera más rápido.",
-      "Carga: estrena el ingreso multiactor de acreditación con un catálogo de actores del estudio, y la importación de bases SAV con revisión de la normalización antes de incorporarlas.",
-      "Editor de formularios: registra el origen SurveyMonkey de cada formulario y asigna actores, para trazar de dónde viene cada instrumento.",
-      "Reportes PPT: las barras Sí/No se ven más llenas y equilibradas, y las láminas de sección se diferencian con tipografía y un acento propio. Se renueva el acceso a los planes predeterminados junto con el diálogo de estilo global.",
-      "Correcciones: el informe de gráficos incluye todas las bases del estudio y no solo la del grupo repetible. Validación mantiene consistentes las preguntas de opción múltiple al reconstruir la base, y abrir pantallas de solo lectura deja de marcar el proyecto como editado.",
+    resumen: "Las secciones repetidas se grafican por servicio.",
+    cambios: [
+      { area: "Gráficos", texto: "Cada servicio de una sección repetida se grafica en su propia sección del informe, con su propia base." },
+      { area: "Gráficos", texto: "La app avisa si hay recodificaciones sin aplicar antes de que el informe muestre categorías equivocadas." },
+      { area: "Procesamiento", texto: "Carga suma el ingreso de varios actores para acreditación y la importación de archivos de SPSS con revisión previa." },
     ],
   },
   {
     version: "0.5.14",
     date: "2026-07-21",
-    highlights: [
-      "Editor de formularios: publicas revisiones del cuestionario que quedan fijas y confirman su lógica, así el resto del flujo sabe qué versión del instrumento se acreditó. Cada formulario muestra su estado de publicación y se abre desde un enlace.",
-      "Carga y Procesamiento: estrenan el flujo de acreditación de formularios. Promueve por lote los registros efectivos ya reconciliados desde Monitoreo y da a cada base su propio ingreso a Procesamiento, con una aprobación metodológica antes de habilitarla.",
-      "Analítica y Validación: alinean solas sus fuentes y reglas con la revisión del formulario acreditado, así el análisis y los controles trabajan sobre el instrumento correcto.",
-      "Gráficos: estrena el informe consolidado multibase, que reúne en un documento las bases hermanas aprobadas con leyendas que identifican a cada actor, y suma un resumen de respondientes por variable.",
-      "Validación: el reporte metodológico territorial muestra el embudo de filtrado de válidos, cuadra el universo por una llave común y detalla los registros válidos con más claridad.",
-      "Correcciones: Validación reconoce las opciones Sí/No sin importar mayúsculas ni el prefijo del grupo, y Limpieza exporta a Excel las tablas del motor de decisiones sin fallar.",
+    resumen: "Los formularios se publican en revisiones fijas.",
+    cambios: [
+      { area: "Formularios", texto: "Publicas revisiones del cuestionario que quedan fijas, y el resto de la app sabe con qué versión se trabajó." },
+      { area: "Procesamiento", texto: "Los registros efectivos de Monitoreo pasan a Procesamiento por lote, con una aprobación antes de analizar." },
+      { area: "Gráficos", texto: "El informe consolidado reúne varias bases en un documento, con una leyenda para cada actor." },
     ],
   },
   {
     version: "0.5.13",
     date: "2026-07-20",
-    highlights: [
-      "Codificación: asignas un mismo texto a varias categorías en una sola revisión, también en estudios multibase y grupos repetibles.",
-      "Gráficos y reportes: personalizas el título de portada para ACNUR, y la ficha técnica gana una cabecera más clara y mayor detalle territorial.",
-      "Codificación: relacionas preguntas desde un selector, sin arrastrarlas, con una edición de relaciones más clara y accesible.",
-      "Navegación: recorres las pestañas deslizantes con las flechas, Inicio y Fin, para trabajar desde el teclado.",
-      "Cálculo de muestra: compara cada distribución con una escala propia y evita cruces incorrectos entre valores homónimos de distintos tipos de sesión.",
+    resumen: "Codificación asigna un texto a varias categorías.",
+    cambios: [
+      { area: "Procesamiento", texto: "En Codificación asignas un mismo texto a varias categorías en una sola revisión." },
+      { area: "Gráficos", texto: "La portada ACNUR lleva el título que elijas y la ficha técnica suma detalle territorial." },
+      { area: "Inicio", texto: "Las pestañas se recorren con las flechas del teclado." },
     ],
   },
   {
     version: "0.5.12",
     date: "2026-07-17",
-    highlights: [
-      "Apariencia: Prosecnur estrena su identidad visual definitiva, con isotipo canónico, familia de logos y un lenguaje visual unificado en toda la app. El ícono oficial aparece en el Dock, la barra de tareas y el instalador.",
-      "Apariencia: los módulos comparten un mismo marco, con banda de indicadores canónica, interruptores uniformes y acentos de color propios de cada módulo. El panel de pestañas de tercer nivel se muestra siempre compacto, con la pestaña activa resaltada.",
-      'Cálculo de muestra: el diseño del marco se reorganiza "todo por facultad", un embudo que va de lo general a lo particular donde cada facultad decide sus propios criterios. Incluye una radiografía de estudiantes elegibles y aulas sobrevivientes, detalle por tipo de sesión (rango, mediana y media) y selección manual de los cursos-horario finales.',
-      'Editor de formularios: estrena la vista "Filtros de opciones", con un diagrama de las relaciones entre listas, y exporta el XLSForm ya depurado. Las matrices de una sola pregunta se incluyen en el PDF cuando tú lo decides.',
-      "Entregables: suma la ficha técnica territorial ACNUR en dos láminas, el reporte del formulario en PDF y Word fiel al modelo 2026, y un libro relacional que reúne la base madre y sus grupos repetibles en un solo Excel.",
-      "Procesamiento: aplica la codificación por base en estudios multibase y prioriza las etiquetas del instrumento en las salidas de Analítica. En Gráficos, los colores que eliges por serie se conservan con exactitud en la vista previa y en la exportación.",
-      "Monitoreo y Carga: el avance telefónico cuenta respuestas efectivas en lugar de contactos, el corte para el cliente aplica las correcciones y exclusiones registradas en Carga, y el filtro de universo suma reglas de exclusión que quedan documentadas en el reporte metodológico.",
+    resumen: "Prosecnur estrena su identidad visual.",
+    cambios: [
+      { area: "Inicio", texto: "Prosecnur estrena logo, ícono y un mismo lenguaje visual en todos los módulos, cada uno con su color." },
+      { area: "Cálculo de muestra", texto: "El diseño del marco se organiza por facultad, y cada facultad decide sus propios criterios." },
+      { area: "Formularios", texto: "La vista de filtros de opciones dibuja las relaciones entre listas." },
+      { area: "Gráficos", texto: "Llegan la ficha técnica territorial ACNUR y un Excel que reúne la base principal con sus secciones repetidas." },
     ],
   },
   {
     version: "0.5.11",
     date: "2026-07-15",
-    highlights: [
-      "Carga: marcas a mano qué registros pertenecen al universo real del estudio, dejando fuera pruebas y piloto. El filtro se materializa por base y las tablas repeat lo heredan solas.",
-      "Validación: genera un reporte metodológico completo del plan aplicado, con qué evalúa cada regla, sobre qué universo y con qué resultado, listo para anexar al informe del estudio.",
-      "Validación: suma controles operacionales sobre las reglas del instrumento, con manejo explícito de duplicados y rangos de fecha con zona horaria.",
-      "Monitoreo: agrega el PDF de avance telefónico para el cliente, con resumen del campo, ritmo diario y estado de cuotas.",
-      "Editor de formularios: exporta el cuestionario a Word con la misma composición del PDF, y el hub de formularios muestra conteos reales de preguntas y secciones.",
-      "Cálculo de muestra: nuevo método estadístico para estudiantes por aula con límite inferior conservador (bootstrap al 95%), seleccionable desde la pestaña de cursos-horario.",
-      "Formulario en PDF: las matrices ganan legibilidad, con etiquetas más anchas, escalas sin rotar cuando caben y filas más compactas.",
+    resumen: "Marcas a mano el universo real del estudio y Validación arma su reporte metodológico.",
+    cambios: [
+      { area: "Procesamiento", texto: "En Carga marcas qué registros son del estudio y dejas fuera las pruebas y el piloto." },
+      { area: "Procesamiento", texto: "Validación genera un reporte metodológico con qué revisa cada regla, sobre quiénes y con qué resultado." },
+      { area: "Monitoreo", texto: "Llega el PDF de avance telefónico para el cliente." },
+      { area: "Formularios", texto: "El cuestionario se exporta a Word con la misma composición que el PDF." },
     ],
   },
   {
     version: "0.5.10",
     date: "2026-07-15",
-    highlights: [
-      "Cálculo de muestra: las categorías se muestran tal cual vienen en tu base, sin reetiquetados automáticos.",
-      "Cálculo de muestra: la pestaña Variables separa las columnas del estudiante de las del curso-horario, cada una bajo su propia hoja.",
-      "Cálculo de muestra: el mapeo de columnas ofrece todos los encabezados disponibles de cada hoja, incluido el tipo de docente.",
-      "Inicio: cada tarjeta de módulo muestra en qué punto vas y qué sigue, con las métricas y el acceso directo más relevantes.",
+    resumen: "Las tarjetas del inicio dicen en qué punto vas.",
+    cambios: [
+      { area: "Inicio", texto: "Cada tarjeta de módulo muestra en qué punto vas y qué sigue." },
+      { area: "Cálculo de muestra", texto: "Las categorías se muestran tal como vienen en tu base, y Variables separa las columnas del estudiante de las del curso-horario." },
     ],
   },
   {
     version: "0.5.9",
     date: "2026-07-14",
-    highlights: [
-      "Cálculo de muestra: rediseña la sección de Cálculo con Diseño, parámetros por facultad y cursos-horario por facultad, más una vista de Cobertura con dos gráficos por facultad.",
-      "Cálculo de muestra: en Datos puedes mapear las columnas a mano, ver tarjetas por tipo y trabajar hasta dos escenarios de muestra.",
-      "Editor de formularios: el editor de texto de las preguntas suma color y encabezados, y el Mapa de lógica se renueva por completo — eliminar relaciones desde el visor, conexiones dibujadas en arco, minimapa para orientarte, contador de relaciones por sección y una leyenda mucho más clara.",
-      "Cálculo de muestra: los criterios de elegibilidad traen una selección canónica por defecto, se reconcilian solos al remapear y muestran un inventario de valores únicos en Datos → Consistencia.",
-      "Cálculo de muestra: los cálculos largos ahora se pueden cancelar y muestran su estado, con el tiempo del sorteo final acotado.",
-      "Cálculo de muestra: corrige la distribución por sexo con estudiantes únicos, el tipo de docente jerárquico y el mapeo de columnas de curso-horario; el aviso de reconstruir aparece solo cuando hay un cambio real.",
-      "Procesamiento: la reconstrucción de preguntas de opción múltiple conserva todas las alternativas y reconoce correctamente las columnas marcadas con Sí/No.",
+    resumen: "El cálculo de la muestra se ordena por facultad y el mapa de lógica se renueva.",
+    cambios: [
+      { area: "Cálculo de muestra", texto: "Cálculo se ordena en diseño, parámetros por facultad y cobertura, y puedes trabajar dos escenarios a la vez." },
+      { area: "Cálculo de muestra", texto: "Los cálculos largos se pueden cancelar." },
+      { area: "Formularios", texto: "El mapa de lógica se renueva: conexiones en arco, minimapa y relaciones que se borran desde el mapa." },
     ],
   },
   {
     version: "0.5.8",
     date: "2026-07-13",
-    highlights: [
-      "Procesamiento: carga archivos XLSX con varias hojas y las organiza automáticamente en bases relacionadas por grupo repetible.",
-      "Analítica: hereda el peso de diseño de la base principal a cada grupo repetible, sin necesidad de ponderar hoja por hoja.",
-      "Validación: muestra los conteos por servicio o grupo repetible en un indicador segmentado, para ubicar de un vistazo dónde están los casos.",
-      "Cálculo de muestra: mantiene el resumen del diseño siempre visible mientras ajustas los criterios de selección, con confirmación explícita para cada cambio, y hace del mínimo elegible el criterio autoritativo sin filtros redundantes.",
-      "Cálculo de muestra: unifica el vocabulario a \"curso-horario\" en todo el recorrido, en monitoreo y en recopiladores, para no confundirlo con el aula física.",
-      "Apariencia: las pestañas de toda la aplicación cambian con un indicador animado más fluido.",
-      "Instalación Windows: evita reinstalar el motor estadístico en cada arranque y elimina los diálogos de error duplicados.",
+    resumen: "Un Excel con varias hojas se carga como bases relacionadas.",
+    cambios: [
+      { area: "Procesamiento", texto: "Un Excel con varias hojas se carga como bases relacionadas, y cada sección repetida hereda el peso de la base principal." },
+      { area: "Instalación", texto: "En Windows, la app ya no reinstala sus componentes en cada arranque.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.5.7",
     date: "2026-07-13",
-    highlights: [
-      "Instalación Windows: permite elegir la carpeta donde instalar Prosecnur y conserva esa elección al actualizar.",
-      "Instalación Windows: verifica que la ruta seleccionada tenga permisos de escritura antes de copiar archivos.",
-      "Instalación Windows: reintenta de forma segura la recuperación del motor estadístico cuando una instalación previa quedó incompleta.",
+    resumen: "En Windows eliges dónde instalar Prosecnur.",
+    cambios: [
+      { area: "Instalación", texto: "En Windows eliges la carpeta de instalación y se conserva al actualizar." },
+      { area: "Instalación", texto: "Si una instalación anterior quedó incompleta, la app la repara sola.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.5.6",
     date: "2026-07-13",
-    highlights: [
-      "Inicio: renueva el panel de control y el carrusel de módulos para que cada proyecto muestre sus accesos y avances con mayor claridad.",
-      "Procesamiento: hace visible la estructura de grupos repetibles desde Carga, Validación y Analítica, con rosters relacionales que permiten explorar cada base sin perder contexto.",
-      "Analítica: conserva etiquetas y el orden del instrumento con más fidelidad, mejora los entregables de grupos repetibles y evita columnas duplicadas o vacías en las bases exportadas.",
-      "Validación: incorpora controles de coherencia entre la base principal y sus grupos repetibles, y distingue claramente la base activa al revisar reglas.",
-      "Editor de formularios: transforma el mapa de lógica y el lienzo en una experiencia más legible, con búsquedas para listas extensas, relaciones diferenciadas y edición de secciones más directa.",
-      "Cálculo de muestra: organiza los criterios por categoría y convierte el marco de aulas en un recorrido más trazable, con embudos y decisiones de diseño fáciles de explicar.",
+    resumen: "Las secciones repetidas se ven en toda la app.",
+    cambios: [
+      { area: "Procesamiento", texto: "Carga, Validación y Analítica muestran cómo se relaciona la base principal con sus secciones repetidas." },
+      { area: "Formularios", texto: "El mapa de lógica es más legible y las listas largas tienen buscador." },
     ],
   },
   {
     version: "0.5.5",
     date: "2026-07-10",
-    highlights: [
-      "Inicio: cada proyecto abre en su propio panel de control que resume el avance y la madurez de cada módulo, y el selector de proyectos estrena una presentación unificada más clara y adaptable a la pantalla.",
-      "Bitácora: estrena un módulo único que reúne el diseño del estudio y el cronograma, con altas y bajas de actividades y hora en el calendario.",
-      "Analítica: suma ponderación con pesos de diseño y raking, con una vista previa que diagnostica el efecto sobre la muestra antes de aplicarla.",
-      "Analítica: genera el libro de códigos en PDF de la base final —incluida la base panel— en el orden del formulario y con la orientación código o etiqueta que elijas.",
-      "Analítica: permite fijar el orden de las categorías ordinales y lo propaga a frecuencias, cruces, tablas y PPT, con un catálogo de listas y controles por fila.",
-      "Analítica: exporta un script de replicación (.R) que reconstruye la base final de forma reproducible.",
-      "Procesamiento: soporta formularios con grupos repetibles de punta a punta —ingesta, validación, analítica y entregables.",
-      "Carga: trae el trabajo de campo validado desde Monitoreo a Procesamiento en un paso claro, reemplazando la base cruda en su sitio.",
-      "Monitoreo: el inicio refleja el avance territorial vivo, el revamp de aulas ordena los indicadores en una banda de KPIs y los enlaces directos abren la sección correcta.",
-      "Validación: recupera la pregunta madre de los select_multiple para no marcar falsos positivos, y reconoce validación y plan por base en estudios multibase.",
-      "Apariencia: recalibra los controles al UI Kit de macOS y alinea Fichas QR, Cálculo de muestra y otras vistas al lenguaje visual de la suite.",
+    resumen: "Cada proyecto abre en su propio panel de avance y llega la ponderación.",
+    cambios: [
+      { area: "Inicio", texto: "Cada proyecto abre en un panel que resume el avance de cada módulo." },
+      { area: "Procesamiento", texto: "Analítica pondera con pesos de diseño o por ajuste a totales, con una vista previa del efecto antes de aplicar." },
+      { area: "Procesamiento", texto: "El libro de códigos sale en PDF en el orden del formulario, y el orden de las categorías se respeta en tablas y gráficos." },
+      { area: "Procesamiento", texto: "Los formularios con secciones repetidas funcionan de la carga al informe." },
     ],
   },
   {
     version: "0.5.4",
     date: "2026-07-09",
-    highlights: [
-      "Cálculo de muestra: reconstruye Muestra de aulas como un recorrido didáctico que explica cada fórmula y decisión del diseño paso a paso.",
-      "Cálculo de muestra: corre los cálculos grandes en segundo plano con progreso visible, historial de corridas y un paquete de defensa listo para sustentar el diseño.",
-      "Cálculo de muestra: evalúa la salud del diseño — censo, cobertura, balance y precisión — y señala los riesgos por severidad.",
-      "Reportes PDF: estrena la estética institucional Pulso en los avances de campo, el libro de códigos a dos columnas con índice y el formulario en papel.",
-      "Monitoreo: exporta las UMP con ocurrencias a Excel con filtros listos y asigna el responsable correcto incluso cuando hubo reemplazos.",
-      "Validación: avisa cuando una regla apunta a datos que no calzan con la base, antes de generar falsos positivos.",
-      "Carga: reconoce las bases que llegan desde Monitoreo y muestra las etiquetas en español de los formularios Kobo.",
+    resumen: "La muestra de aulas se explica paso a paso y los PDF estrenan el estilo Pulso.",
+    cambios: [
+      { area: "Cálculo de muestra", texto: "Muestra de aulas explica cada fórmula y cada decisión del diseño paso a paso, y arma un paquete para sustentarlo." },
+      { area: "Monitoreo", texto: "Los PDF de avance, el libro de códigos y el formulario en papel estrenan el estilo Pulso." },
+      { area: "Procesamiento", texto: "Validación avisa cuando una regla apunta a datos que no existen en la base." },
     ],
   },
   {
     version: "0.5.3",
     date: "2026-07-07",
-    highlights: [
-      "Editor de formularios: suma asistentes guiados para saltos, filtros de opciones, validaciones, cálculos y mensajes de campo, sin escribir sintaxis técnica.",
-      "Editor de formularios: refuerza el lienzo de lógica, el catálogo de opciones y la restauración del autoguardado.",
-      "Monitoreo: agrega la mesa de reconciliación territorial con cola de UMP, ajustes operativos con historial y lentes de revisión.",
-      "Procesamiento: compacta la navegación en rieles de íconos y pule las mesas de trabajo de Carga, Validación, Codificación y Analítica.",
-      "Gráficos: amplía el selector de modelos, unifica la barra superior y estabiliza la vista previa al cambiar de lámina.",
-      "Apariencia: moderniza Home, Carga, Cálculo de muestra, Validación, Codificación y Analítica con el nuevo lenguaje visual de la suite.",
+    resumen: "El editor de formularios suma asistentes guiados.",
+    cambios: [
+      { area: "Formularios", texto: "Saltos, filtros de opciones, validaciones y cálculos se arman con asistentes, sin escribir la expresión." },
+      { area: "Monitoreo", texto: "El territorial suma una vista para conciliar cada unidad de muestreo con su historial de ajustes." },
     ],
   },
   {
     version: "0.5.2",
     date: "2026-07-03",
-    highlights: [
-      "Gráficos: estrena la biblioteca de modelos de láminas, calibrada con la plantilla PPT real del estudio.",
-      "Gráficos: genera la vista previa de láminas localmente, lista para funcionar en la app instalada.",
-      "Gráficos: aclara la suite de estilo global — presets, modos por espacio y placeholders dinámicos — con vocabulario más simple.",
-      "Gráficos: compacta la barra superior, el inspector y el timeline para aprovechar mejor la pantalla.",
-      "Gráficos: guía la recuperación de modelos pendientes y muestra la salud del plan antes de exportar.",
+    resumen: "Gráficos estrena su biblioteca de modelos de lámina.",
+    cambios: [
+      { area: "Gráficos", texto: "La biblioteca de modelos de lámina parte de la plantilla real del estudio, y la vista previa funciona en la app instalada." },
+      { area: "Gráficos", texto: "Antes de exportar ves qué láminas están incompletas." },
     ],
   },
   {
     version: "0.5.1",
     date: "2026-07-02",
-    highlights: [
-      "Procesamiento: procesa estudios de acreditación con varios actores, cada uno con su propia base Kobo.",
-      "Carga: importa bases hermanas independientes desde Kobo dentro del mismo proyecto.",
-      "Procesamiento: sugiere los siguientes pasos del pipeline según el diseño del estudio.",
-      "Monitoreo: adapta el seguimiento a estudios de acreditación y encuestas telefónicas con perfiles dedicados.",
-      "Gráficos: mide la cobertura del plan de láminas para detectar variables aún sin graficar.",
-      "Procesamiento: agrega un visor de hojas para revisar la base procesada sin salir de la app.",
+    resumen: "Llegan los estudios de acreditación con varios actores.",
+    cambios: [
+      { area: "Procesamiento", texto: "Un estudio de acreditación procesa varios actores, cada uno con su base de Kobo." },
+      { area: "Monitoreo", texto: "Acreditación y encuestas telefónicas tienen su propia vista de seguimiento." },
+      { area: "Gráficos", texto: "La app dice qué variables siguen sin graficar." },
     ],
   },
   {
     version: "0.5.0",
     date: "2026-06-30",
-    highlights: [
-      "Arranque: acelera la apertura de proyectos con precarga en caliente y una pantalla de inicio que muestra el progreso real.",
-      "Plan de trabajo: mantiene el cronograma del estudio sincronizado con el avance del proyecto.",
-      "Monitoreo: prepara las salidas publicables con indicadores de disponibilidad más confiables y paneles por canal mejor distribuidos.",
-      "Calidad: suma proyectos de auditoría reproducibles que respaldan cada versión con evidencia visual.",
+    resumen: "Los proyectos abren más rápido.",
+    cambios: [
+      { area: "Inicio", texto: "Los proyectos abren más rápido y la pantalla de carga muestra el avance real." },
     ],
   },
   {
     version: "0.4.0",
     date: "2026-06-22",
-    highlights: [
-      "Cálculo de muestra: amplía el flujo de marcos, aulas, acreditación y escenarios con persistencia más robusta.",
-      "Carga: suma entradas directas desde plataformas, mejor soporte para ZIP/SAV y controles de fuentes multibase.",
-      "Codificación y reportes: incorpora importación Excel de categorizaciones y ficha técnica metodológica exportable.",
-      "Dashboard, Analítica, Gráficos y Hojas de ruta: consolida mejoras visuales y operativas acumuladas para el nuevo corte.",
-      "Monitoreo: este corte mantiene fuera los últimos cambios en desarrollo del módulo.",
+    resumen: "Más fuentes de datos en Carga y la ficha técnica exportable.",
+    cambios: [
+      { area: "Procesamiento", texto: "Carga trae datos directo de las plataformas y lee mejor los archivos de SPSS y los zip." },
+      { area: "Procesamiento", texto: "Codificación importa categorías desde Excel, y la ficha técnica se exporta." },
     ],
   },
   {
     version: "3.4.2",
     date: "2026-06-18",
-    highlights: [
-      "Monitoreo: consolida el centro operativo territorial para revisar el avance, las incidencias y las decisiones de campo en un solo recorrido.",
-      "Monitoreo: refuerza los reportes publicables con controles de salida antes de compartirlos.",
-      "Carga: hace más clara la revisión de fuentes y bases vinculadas al proyecto.",
-      "Apariencia: adapta las vistas principales a pantallas compactas y reduce desplazamientos innecesarios.",
+    resumen: "Monitoreo territorial reúne avance, incidencias y decisiones.",
+    cambios: [
+      { area: "Monitoreo", texto: "El territorial reúne en un solo recorrido el avance, las incidencias y las decisiones de campo." },
+      { area: "Inicio", texto: "Las pantallas principales se adaptan mejor a ventanas pequeñas." },
     ],
   },
   {
     version: "3.4.1",
     date: "2026-06-17",
-    highlights: [
-      "Monitoreo: agrega una auditoría territorial por UMP que distingue la asignación declarada de la reconciliada.",
-      "Monitoreo: reconstruye las distribuciones de cuota cuando faltan filas de auditoría, para conservar una lectura completa del campo.",
-      "Monitoreo: muestra el avance por recopilador en estudios de acreditación.",
-      "Carga: permite revisar con mayor detalle los archivos SurveyMonkey recibidos como ZIP SAV antes de incorporarlos.",
+    resumen: "Monitoreo territorial distingue lo asignado de lo conciliado.",
+    cambios: [
+      { area: "Monitoreo", texto: "La revisión territorial distingue la asignación declarada de la conciliada, y acreditación muestra el avance por persona." },
     ],
   },
   {
     version: "3.4.0",
     date: "2026-06-17",
-    highlights: [
-      "Monitoreo: publica reportes agregados como páginas de consulta de solo lectura.",
-      "Carga: importa levantamientos SurveyMonkey sin conexión desde libros de trabajo y paquetes ZIP SAV.",
-      "Codificación: exporta e importa la configuración de categorías en un archivo reutilizable.",
-      "Validación: permite excluir variables que no corresponden al control de calidad del estudio.",
-      "Monitoreo: mejora la lectura territorial de los casos y el seguimiento operativo del campo.",
+    resumen: "Los reportes de Monitoreo se publican como páginas de consulta.",
+    cambios: [
+      { area: "Monitoreo", texto: "Los reportes de avance se publican como páginas que el cliente consulta sin poder editar." },
+      { area: "Procesamiento", texto: "Las respuestas de SurveyMonkey se cargan desde archivos, sin conexión." },
+      { area: "Procesamiento", texto: "Las categorías de Codificación se exportan e importan entre proyectos." },
     ],
   },
   {
     version: "3.3.4",
     date: "2026-06-11",
-    highlights: [
-      "Carga: mantiene la actualizacion incremental SurveyMonkey por fuente principal y campanas/canales persistidos.",
-      "Consentimiento: conserva el conteo de registros validos bajo pregunta y opcion aprobatoria.",
-      "Monitoreo: ajusta la nomenclatura territorial a registros validos, no validos y casos por revisar.",
-      "Monitoreo: pule visualmente los indicadores GPS, duracion y resumen territorial.",
-      "Deploy: estabiliza el empaquetado macOS local sin firma/notarizacion automatica.",
+    resumen: "Monitoreo territorial nombra los registros como válidos, no válidos o por revisar.",
+    cambios: [
+      { area: "Monitoreo", texto: "El territorial clasifica los registros en válidos, no válidos y por revisar." },
     ],
   },
   {
     version: "3.3.3",
     date: "2026-06-11",
-    highlights: [
-      "Carga: actualiza respuestas SurveyMonkey de bases ya trabajadas sin reemplazar datos locales y reporta registros validos nuevos.",
-      "SurveyMonkey multibase: permite agregar campanas/canales a una base existente, persistirlas y refrescarlas junto con la fuente principal.",
-      "Consentimiento: muestra la pregunta y opcion aprobatoria que definen los registros validos en Carga/Bases.",
-      "Codificacion: conserva el avance y relanza la reaplicacion cuando entran respuestas nuevas.",
-      "Monitoreo: incorpora Google Sheets como superficie operativa controlada para publicar salidas Prosecnur sin modificar la hoja viva de campo.",
-      "Monitoreo: refuerza taxonomia de estados, consultas internas, fuentes multiples y documentacion arquitectonica del centro operativo.",
+    resumen: "Las respuestas de SurveyMonkey se actualizan sin perder lo trabajado.",
+    cambios: [
+      { area: "Procesamiento", texto: "Carga trae las respuestas nuevas de SurveyMonkey sin reemplazar lo que ya trabajaste, y la codificación se vuelve a aplicar sola." },
+      { area: "Monitoreo", texto: "Monitoreo publica sus salidas en Google Sheets sin tocar la hoja de campo." },
     ],
   },
   {
     version: "3.3.2",
     date: "2026-06-09",
-    highlights: [
-      "Codificación: conserva mejor las recodificaciones y el avance al volver al proyecto.",
-      "Analítica: limpia las opciones “Otro” en frecuencias y reportes para presentar resultados más claros.",
-      "Gráficos: ordena paletas y categorías según el instrumento y permite decidir cómo mostrar los ceros en barras agrupadas.",
-      "Carga: conserva las etiquetas originales al incorporar respuestas desde SurveyMonkey.",
-      "Reportes: mejora la composición de gráficos en las salidas de PowerPoint y Word.",
+    resumen: "Codificación conserva tu avance al volver al proyecto.",
+    cambios: [
+      { area: "Procesamiento", texto: "Codificación conserva las recodificaciones al volver al proyecto, y las opciones \"Otro\" se presentan limpias en las tablas." },
+      { area: "Gráficos", texto: "Paletas y categorías siguen el orden del cuestionario." },
     ],
   },
   {
     version: "3.3.1",
     date: "2026-06-05",
-    highlights: [
-      "Graficos: muestra el selector de iconos en Contenido para los slides con icono y toma los PNG subidos en Configuracion global.",
-      "Graficos: evita que etiquetas o titulos guardados como objetos vacios rompan la pantalla al volver a /graficos.",
-      "Graficos: estabiliza titulos automaticos y manuales para que el titulo del grafico se mantenga en preview, PPT y Word.",
-      "Editor visual: corrige la X del canvas dinamico para que no compita con separadores ni cambie de icono al hacer click.",
-      "Paletas: aplica colores por lista en preview/export y muestra listas de todas las fuentes en proyectos multibase.",
-      "Word/PPT: refuerza presets, leyendas y composicion de graficos apilados, agrupados, numericos, pie, radar y reportes Word.",
-      "Analitica multibase: mejora la seleccion y recuperacion de bases procesadas para reducir estados incompletos.",
+    resumen: "Los títulos de los gráficos se mantienen en la vista previa, el PowerPoint y el Word.",
+    cambios: [
+      { area: "Gráficos", texto: "El título de cada gráfico se mantiene igual en la vista previa, el PowerPoint y el Word, y los íconos se eligen al armar la lámina." },
     ],
   },
   {
     version: "0.3.3",
     date: "2026-06-05",
-    highlights: [
-      "Gráficos: genera títulos automáticos más útiles y conserva los títulos elegidos al volver al plan.",
-      "Gráficos: ordena paletas y categorías de acuerdo con el instrumento para mantener consistencia entre láminas.",
-      "Gráficos: permite controlar la presencia de categorías con valor cero en las barras agrupadas.",
-      "Reportes: mejora la composición de barras apiladas, agrupadas y numéricas en PowerPoint y Word.",
-      "Analítica: recupera con mayor estabilidad las bases procesadas en proyectos multibase.",
+    resumen: "Gráficos propone mejores títulos y ordena las categorías como el cuestionario.",
+    cambios: [
+      { area: "Gráficos", texto: "Los títulos automáticos son más útiles y los que escribiste se conservan." },
+      { area: "Gráficos", texto: "Decides si las categorías en cero aparecen en las barras agrupadas." },
     ],
   },
   {
     version: "0.3.2",
     date: "2026-06-04",
-    highlights: [
-      "Hojas de ruta: corrige el layout del PDF integrado para que la tabla de recorrido no se corte ni choque con el pie de pagina.",
-      "Revision final: evita que las tablas anchas atrapen el scroll vertical cuando se revisan titulares y reemplazos.",
-      "Inspector de zonas: estabiliza las tarjetas de zonas para que viviendas, personas, estado y accion no se superpongan.",
+    resumen: "El PDF de hojas de ruta ya no corta la tabla de recorrido.",
+    cambios: [
+      { area: "Hojas de ruta", texto: "El PDF ya no corta la tabla de recorrido ni la monta sobre el pie de página.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.3.1",
     date: "2026-06-04",
-    highlights: [
-      "Carga multibase: aplica la logica XLSForm de una base plantilla a hermanas compatibles, incluyendo relevant, constraint, required, choice_filter y calculation.",
-      "SurveyMonkey multibase: importa hermanas independientes desde una o varias campañas, con estrategia de recoleccion y exclusiones de validacion por fuente.",
-      "Validacion: enmascara reglas por fila/fuente para evitar falsos positivos cuando preguntas administrativas no aplican a fuentes autoadministradas.",
-      "Hojas de ruta: separa fases piloto y campo real, refuerza el resumen de fuentes/configuracion y conserva snapshots mas trazables.",
-      "Drilldown y visualizacion: mejora la inspeccion de reglas, el panel de detalle y el render Plotly para flujos de validacion mas exigentes.",
-      "Graficos: recupera fuentes procesadas validas cuando el cache queda incompleto y evita que listas invalidas lleguen al motor de reportes.",
-      "Reportes Word/PPT: usa etiquetas XLSForm como titulos por defecto y limpia sufijos de variables recodificadas en el indice Word.",
-      "Documentacion y pruebas: agrega ADR 0009, actualiza arquitectura multibase y suma cobertura R/React para los nuevos contratos.",
+    resumen: "Varias bases hermanas comparten la lógica del formulario.",
+    cambios: [
+      { area: "Procesamiento", texto: "La lógica del formulario de una base se aplica a sus bases hermanas, y SurveyMonkey importa varias campañas a la vez." },
+      { area: "Hojas de ruta", texto: "Piloto y campo real se preparan por separado." },
     ],
   },
   {
     version: "0.3.0",
     date: "2026-06-02",
-    highlights: [
-      "Arquitectura canonica: guia principal y ADRs para app local, formato .pulso, secretos fuera del proyecto, modulos por dominio, integraciones salientes y auditoria reproducible.",
-      "Auditoria canonica: nuevo proyecto .pulso sintetico, comandos Make y smoke de Electron para diagnosticar regresiones con capturas, sid, puerto y checksum aislados.",
-      "Conexiones: Configuracion centraliza SurveyMonkey, Kobo y Google Sheets, guarda credenciales fuera del .pulso, soporta perfiles SurveyMonkey y solo expone mascaras al frontend.",
-      "Multibase y monitoreo: mejor importacion de familias SurveyMonkey, bases hermanas independientes, sincronizacion de fuentes, seleccion de base activa y motores mas defensivos.",
-      "Home y shell: nuevo deck de modulos, Ajustes con notas/creditos/conexiones, catalogo de modulos compartido y estados de proyecto mas claros.",
-      "Calidad del release: mas pruebas frontend/R para cliente API, carga multibase, codificacion, analitica, persistencia .pulso, secretos y auditoria.",
+    resumen: "Las cuentas de SurveyMonkey, Kobo y Google se conectan una vez en Ajustes.",
+    cambios: [
+      { area: "Inicio", texto: "Ajustes reúne las conexiones con SurveyMonkey, Kobo y Google Sheets. Las claves quedan en tu equipo, nunca dentro del proyecto." },
+      { area: "Inicio", texto: "El inicio presenta los módulos en tarjetas y dice en qué estado está el proyecto." },
     ],
   },
   {
     version: "0.2.9",
     date: "2026-05-27",
-    highlights: [
-      "Validación: agrega un recorrido guiado para definir y revisar transformaciones de limpieza.",
-      "Validación: fortalece las reglas personalizadas y muestra con mayor claridad cómo se aplican al instrumento.",
-      "Editor de formularios: estrena un espacio de trabajo enfocado para editar preguntas y secciones con menos distracciones.",
-      "Editor de formularios: conserva con mayor fidelidad los cambios y el punto de trabajo al reabrir el proyecto.",
-      "Carga y Gráficos: pulen la revisión de datos y los controles de configuración para reducir errores antes de procesar o exportar.",
+    resumen: "Validación guía la limpieza de datos.",
+    cambios: [
+      { area: "Procesamiento", texto: "Validación guía paso a paso la definición de transformaciones de limpieza." },
+      { area: "Formularios", texto: "El editor conserva tus cambios y el punto donde estabas al reabrir el proyecto." },
     ],
   },
   {
     version: "0.2.8",
     date: "2026-05-25",
-    highlights: [
-      "Gráficos: estrena un configurador avanzado con una estructura más clara para cada tipo de lámina.",
-      "Gráficos: agrega un editor visual de composición para ajustar el contenido dentro de la lámina.",
-      "Gráficos: propone paletas y mejora el selector de color para mantener una identidad consistente.",
-      "Gráficos: ordena la importación y exportación de configuraciones por secciones y valida mejor los valores numéricos.",
-      "Procesamiento: moderniza Carga, Validación, Codificación y Analítica con una navegación más compacta y aprovechamiento completo de la pantalla.",
-      "Codificación: evita que los grupos de respuestas queden cortados durante la revisión.",
+    resumen: "Gráficos estrena un editor visual de láminas.",
+    cambios: [
+      { area: "Gráficos", texto: "Un editor visual ajusta el contenido dentro de la lámina y propone paletas." },
     ],
   },
   {
     version: "0.2.7",
     date: "2026-05-22",
-    highlights: [
-      "Cálculo de muestra: estrena el módulo para diseñar muestras, comparar escenarios y generar reportes metodológicos.",
-      "Enciclopedia: agrega fichas y catálogos de metodologías y tipos de estudio como apoyo para definir el diseño.",
-      "Analítica: incorpora una revisión tabular de la base para inspeccionar los datos antes del análisis.",
-      "Monitoreo: amplía el seguimiento del campo y su conexión con las fuentes del proyecto.",
-      "Hojas de ruta: mejora la preparación territorial y los reportes de recorrido.",
-      "Editor de formularios: refuerza la importación desde SurveyMonkey y los asistentes de reglas del instrumento.",
+    resumen: "Nace Cálculo de muestra.",
+    cambios: [
+      { area: "Cálculo de muestra", texto: "Módulo nuevo para diseñar la muestra, comparar escenarios y generar el reporte metodológico." },
     ],
   },
   {
     version: "0.2.6",
     date: "2026-05-15",
-    highlights: [
-      "Actualización: muestra el contenido más reciente inmediatamente después de instalar una nueva versión.",
-      "Actualización: evita que la aplicación reutilice pantallas de una versión anterior guardadas localmente.",
-      "Escritorio: aplica la recarga segura tanto en Windows como en macOS.",
-      "Arranque: abre la versión recién instalada sin exigir una limpieza manual de archivos temporales.",
+    resumen: "Al actualizar ves la versión nueva de inmediato.",
+    cambios: [
+      { area: "Instalación", texto: "Después de actualizar, la app abre la versión nueva sin mostrar pantallas de la anterior.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.2.5",
     date: "2026-05-15",
-    highlights: [
-      "Hojas de ruta: incorpora el marco oficial INEI 2017 con cartografía y nivel socioeconómico para preparar el trabajo territorial.",
-      "Hojas de ruta: mejora el flujo operativo, la revisión de mapas y la organización de los recorridos.",
-      "Monitoreo: agrega un tablero digital de campo compatible con fuentes Kobo y SurveyMonkey.",
-      "Carga: valida que la base de datos corresponda al formulario antes de incorporarla al proyecto.",
-      "Gráficos: reconstruye correctamente los íconos al exportar las láminas.",
+    resumen: "Hojas de ruta incorpora el marco oficial del INEI.",
+    cambios: [
+      { area: "Hojas de ruta", texto: "Incorpora el marco del censo 2017 con cartografía y nivel socioeconómico." },
+      { area: "Monitoreo", texto: "Llega el tablero de campo con datos de Kobo y SurveyMonkey." },
+      { area: "Procesamiento", texto: "Carga revisa que la base corresponda al formulario antes de incorporarla." },
     ],
   },
   {
     version: "0.2.4",
     date: "2026-05-10",
-    highlights: [
-      "Hojas de ruta: amplía la cartografía de calles y mejora la construcción de recorridos en Lima y Callao.",
-      "Hojas de ruta: refuerza los filtros y la generación de salidas para equipos de campo.",
-      "Editor de formularios: estrena un lienzo dedicado para editar preguntas, secciones y listas de opciones.",
-      "Editor de formularios: agrega edición enriquecida, lógica visual y ayudas guiadas dentro del mismo espacio de trabajo.",
-      "Inicio: unifica la navegación del proyecto y presenta con mayor claridad sus módulos y salidas.",
+    resumen: "El editor de formularios estrena su lienzo.",
+    cambios: [
+      { area: "Formularios", texto: "Un lienzo propio para editar preguntas, secciones y listas de opciones, con ayudas guiadas." },
+      { area: "Hojas de ruta", texto: "Más calles en el mapa de Lima y Callao." },
     ],
   },
   {
     version: "0.2.3",
     date: "2026-05-06",
-    highlights: [
-      "Instalación Windows: cierra de forma segura la aplicación antes de reinstalar una versión.",
-      "Desinstalación Windows: libera el ejecutable antes de retirarlo para completar el proceso sin bloqueos.",
-      "Actualización Windows: evita que una instancia abierta interrumpa el reemplazo de archivos.",
-      "Escritorio: reduce la necesidad de cerrar procesos manualmente al mantener o retirar Prosecnur.",
+    resumen: "Reinstalar en Windows ya no se traba.",
+    cambios: [
+      { area: "Instalación", texto: "En Windows, instalar, actualizar o desinstalar ya no se detiene porque la app esté abierta.", tipo: "arreglo" },
     ],
   },
   {
     version: "0.2.2",
     date: "2026-05-06",
-    highlights: [
-      "Escritorio: captura los errores inesperados y muestra un mensaje que se puede copiar para solicitar soporte.",
-      "Actualización: carga el actualizador de forma segura para que un fallo aislado no impida abrir la aplicación.",
-      "Instalación Windows: incluye correctamente las dependencias necesarias dentro del paquete.",
-      "Escritorio: estabiliza el arranque y el mantenimiento de la versión instalada en Windows y macOS.",
+    resumen: "Los errores inesperados muestran un mensaje para pedir ayuda.",
+    cambios: [
+      { area: "Instalación", texto: "Ante un error inesperado, la app muestra un mensaje que puedes copiar para pedir ayuda." },
     ],
   },
   {
     version: "0.2.1",
     date: "2026-05-06",
-    highlights: [
-      "Instalación Windows: estrena un paquete autosuficiente con el motor estadístico incluido.",
-      "Escritorio: asocia los archivos `.pulso` con Prosecnur para abrir proyectos directamente.",
-      "Actualización: incorpora la descarga de nuevas versiones desde la aplicación instalada.",
-      "Instalación macOS: agrega una imagen DMG con la identidad de Prosecnur.",
-      "Hojas de ruta: incorpora el flujo cartográfico para preparar recorridos territoriales.",
-      "Analítica y Gráficos: consolida mejoras de revisión y presentación en el primer corte instalable.",
-    ],
-  },
-  {
-    version: "0.14",
-    date: "2026-05-03",
-    highlights: [
-      "Nuevo módulo Hojas de ruta: valida columnas de campo, arma cuotas por UMP, previsualiza mapas faltantes y genera un ZIP con PDFs listos para impresión.",
-      "Editor XLSForm + SurveyMonkey: importación API-only más fiel, matrices y opciones “Otro” mejor interpretadas, lógica avanzada aplicable al formulario actual y nuevo asistente visual de saltos.",
-      "Gráficos: inspector V2 reorganizado, controles visuales para colores por serie y criterios, presets Word sin JSON crudo, auto-layout/canvas más estable y leyendas configurables arriba/abajo/lados.",
-      "Analítica: frecuencias y cruces ganan opciones para ocultar títulos/secciones, mejor manejo de categorías y select_multiple, filtros nombrados más robustos y UI de configuración más clara.",
-      "Carga y normalización: aliases q→p, padding de opciones y reconstrucción de select_multiple se muestran en la vista previa; columnas extra quedan identificadas.",
-      "Codificación y validación: textos abiertos independientes se pueden recodificar, la base adaptada alimenta Analítica automáticamente y las reglas/preview toleran mejor labels, fechas, regex y expresiones select_multiple.",
-    ],
-  },
-  {
-    version: "0.13",
-    date: "2026-05-02",
-    highlights: [
-      "Independencia entre proyectos: fix de fuga de estado al cambiar de .pulso (Dashboard/Analítica/Gráficos/Wizard de Dimensiones se resetean al cambiar sid).",
-      "StartModal rediseñado: solo Nuevo proyecto + Abrir proyecto + lista de Recientes con papelera (no borra el archivo, solo lo quita de la lista).",
-      "Modo navegador desbloqueado: abrir/crear .pulso por path manual sin Electron.",
-      "Editor de XLSForms: el export se guarda automáticamente en la carpeta del proyecto en vez de ~/Downloads.",
-      "Home: grid de módulos 3×2 con sexto slot reservado.",
-      "Fix Limpieza y normalización: el endpoint ya no se cae con E_INTERNAL al serializar evaluacion_final.",
-      "Fix Codificación: preview de respuestas con un solo elemento ya no rompe la UI.",
-      "Fix bootstrap: la app adopta el .pulso preload aunque jsonlite serialice NULL como `{}`.",
-    ],
-  },
-  {
-    version: "0.12",
-    date: "2026-04-28",
-    highlights: [
-      "Dashboard exporta como HTML autosuficiente con WebR (R en el navegador, sin servidor).",
-      "Bridge WebR para modo standalone: cómputo R nativo dentro del .html exportado.",
-    ],
-  },
-  {
-    version: "0.11",
-    date: "2026-04-28",
-    highlights: [
-      "Dashboard: vista previa, paleta UI, recodificación por variable, override de vars.",
-      "Revamp UX: toolbar afuera del canvas, marca con múltiples logos, sidebar Dimensiones rediseñado.",
-      "Vista FODA Lectura como modo pedagógico.",
-      "Avances en analítica/dimensiones, gráficos v2 y router del proyecto en R API.",
-    ],
-  },
-  {
-    version: "0.10",
-    date: "2026-04-27",
-    highlights: [
-      "Dashboard fullscreen transversal, con skeleton de filtros y tests del semáforo.",
-      "Barras h/v/facet, radar polygonal con modos/animado, FODA polish.",
-      "Semáforo configurable, leyendas centradas, IterStepper, % fuera de barra.",
-      "Chip rectangular al final de cada barra, FODA legacy preservado.",
-      "Plotly como un solo chunk compartido (~4.6 MB) entre features.",
-      "SessionChip resiliente a sessionId no-string + setter defensivo.",
-    ],
-  },
-  {
-    version: "0.9",
-    date: "2026-04-26",
-    highlights: [
-      "Dashboard /tablero independiente, con paletas y reglas de diseño Emil aplicadas.",
-      "Pestañas Relaciones y Base de datos con persistencia en el .pulso.",
-      "Pestaña Dimensiones con heatmap semáforo, radar y barras.",
-      "FODA scatter flotante + barras ordenadas con chip semáforo.",
-      "Pasada de fidelidad al legacy reporte_interactivo.",
-      "Curaduría preservada al reabrir un .pulso.",
-    ],
-  },
-  {
-    version: "0.8",
-    date: "2026-04-21",
-    highlights: [
-      "Home rediseñado como menú de módulos — Prosecnur como suite multi-propósito.",
-      "Notas de versión integradas con historial colapsable.",
-      "Confirmación al cerrar la app para no perder progreso.",
-    ],
-  },
-  {
-    version: "0.7",
-    date: "2026-04-20",
-    highlights: [
-      "Sistema de diseño unificado: tokens de status, primitivos compartidos, sin hex hardcoded en Fases 3/4/5.",
-      "Color picker integrado en presets con paletas del estudio.",
-      "Textos en negrita con multi-select de chips.",
-      "Hot-reload del engine R sin reiniciar el proceso.",
-    ],
-  },
-  {
-    version: "0.6",
-    date: "2026-04-18",
-    highlights: [
-      "Overrides defaults persistentes simétricos a presets defaults.",
-      "DefaultsModal accesible desde el engranaje de Configuración global.",
+    resumen: "Primera versión instalable de Prosecnur.",
+    cambios: [
+      { area: "Instalación", texto: "Prosecnur se instala en Windows y macOS con todo lo que necesita, y se actualiza desde la propia app." },
+      { area: "Instalación", texto: "Los archivos .pulso se abren con doble clic." },
     ],
   },
 ];
