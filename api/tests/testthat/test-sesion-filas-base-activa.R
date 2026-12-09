@@ -15,3 +15,11 @@ test_that("sin n_filas de la base activa cuenta rp_data, y sin datos devuelve NA
   expect_identical(.sesion_filas_base_activa(NULL, list(), ""), NA_integer_)
   expect_identical(.sesion_filas_base_activa(NULL, list(a = list(n_filas = NULL)), "a"), NA_integer_)
 })
+
+test_that("la base leída en memoria manda sobre un n_filas viejo", {
+  rp <- data.frame(x = seq_len(52))
+  bases <- list(estudiantes = list(nombre = "estudiantes", n_filas = 172L))
+  fuentes <- list(docentes = rp, estudiantes = data.frame(x = seq_len(180)))
+  expect_identical(.sesion_filas_base_activa(rp, bases, "estudiantes", fuentes), 180L)
+  expect_identical(.sesion_filas_base_activa(rp, bases, "estudiantes", list(docentes = rp)), 172L)
+})
