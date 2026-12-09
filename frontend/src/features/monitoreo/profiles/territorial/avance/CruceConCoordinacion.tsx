@@ -15,22 +15,22 @@ export function CruceConCoordinacion({ modelo, ump }: { modelo: Modelo; ump: str
     );
   }
   return (
-    <section className="mon-falt-coord" aria-label={`UMP ${ump}: declarado por coordinación contra Kobo`}>
+    <section className="mon-falt-coord" aria-label={`UMP ${ump}: declarado por coordinación contra la plataforma`}>
       <header>
         <h5>Declarado por coordinación</h5>
         <EstadoChip
-          label={modelo.noCuadran ? `${fmt(modelo.noCuadran)} ${modelo.noCuadran === 1 ? "celda no cuadra" : "celdas no cuadran"}` : "Cuadra con Kobo"}
+          label={modelo.noCuadran ? `${fmt(modelo.noCuadran)} ${modelo.noCuadran === 1 ? "celda no cuadra" : "celdas no cuadran"}` : "Cuadra con la plataforma"}
           tone={modelo.noCuadran ? "warn" : "success"}
         />
       </header>
       <div className="mon-falt-coord-marginales">
         {modelo.marginales.map((m) => (
-          <table key={m.variable} className="mon-falt-cruce" aria-label={`${m.variable}: coordinación contra Kobo`}>
+          <table key={m.variable} className="mon-falt-cruce" aria-label={`${m.variable}: coordinación contra la plataforma`}>
             <thead>
               <tr>
                 <th scope="col">{m.variable}</th>
                 <th scope="col">Coordinación</th>
-                <th scope="col">Kobo</th>
+                <th scope="col">Plataforma</th>
                 <th scope="col">Diferencia</th>
               </tr>
             </thead>
@@ -51,7 +51,7 @@ export function CruceConCoordinacion({ modelo, ump }: { modelo: Modelo; ump: str
         ))}
       </div>
       <p className="mon-falt-coord-pie">
-        Kobo cuenta las efectivas de la manzana en uso, en observación incluidas (la misma base del avance, sin las subsanaciones). Lo declarado no se suma al avance: si no cuadra, se revisa en el Excel o en Kobo.
+        La plataforma cuenta las efectivas de la manzana en uso, en observación incluidas (la misma base del avance, sin las subsanaciones). Lo declarado no se suma al avance: si no cuadra, se revisa en el Excel o en la plataforma.
       </p>
     </section>
   );

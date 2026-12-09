@@ -7,7 +7,7 @@ import { EstadoChip } from "../../../../../components/EstadoChip";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { Switch } from "../../../../../components/Switch";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
-import { detalleDeCeldas, fmt, fmtConSigno } from "../rotulos";
+import { detalleDeVariables, fmt, fmtConSigno } from "../rotulos";
 import {
   construirFaltante,
   cubreComun,
@@ -265,7 +265,7 @@ function FaltaDeLaTarjeta({ fila }: { fila: FilaDeUmp }) {
   // Un solo chip ámbar con el total y el detalle en texto (N16, 09-12): entre
   // seis y ocho chips por tarjeta volvían la lista un muro de ámbar.
   const detalle = fila.faltaPorCelda.length ? (
-    <span className="mon-falt-celdas">{detalleDeCeldas(fila.faltaPorCelda)}</span>
+    <span className="mon-falt-celdas">{detalleDeVariables(fila.variables)}</span>
   ) : null;
   if (!deLaUmp) {
     return (

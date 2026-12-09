@@ -168,7 +168,7 @@ export const MONITOREO_PESTANAS = {
       pestana("telefonico", "control", "barrido", "Barrido", "Cómo rinde la hoja", PhoneCall),
       pestana("telefonico", "control", "insistencia", "Insistencia", "A quién se sigue llamando", Repeat),
       pestana("telefonico", "control", "equipo", "Equipo", "Cómo rinde cada responsable", ContactRound),
-      pestana("telefonico", "control", "discrepancias", "Discrepancias", "Si Kobo y la hoja dicen lo mismo", GitCompareArrows),
+      pestana("telefonico", "control", "discrepancias", "Discrepancias", "Si la plataforma y la hoja dicen lo mismo", GitCompareArrows),
       pestana("telefonico", "control", "respuestas", "Respuestas", "Qué envío es efectiva", ListChecks),
       pestana("telefonico", "control", "calidad", "Calidad", "Si hay entrevistas demasiado cortas", ShieldAlert),
       pestana("telefonico", "control", "supervision", "Supervisión", "Qué efectivas se vuelven a llamar", ClipboardCheck),
