@@ -4,6 +4,7 @@ import type { CollectionDeployment, CollectionPlan } from "../../../api/recopila
 import { codigoOperativoDe } from "../codigoOperativo";
 import { enlaceDeAcceso } from "./enlaceDeAcceso";
 import type { HojaXlsx } from "./libroXlsx";
+import { estadoDelAcceso } from "./coberturaDeAccesos";
 
 export type FilaDeVinculacion = {
   accessId: string;
@@ -36,7 +37,7 @@ export function filasDeVinculacion(
       codigo: e.codigo || (typeof b.provider_collector_id === "string" ? b.provider_collector_id : ""),
       url: e.url,
       causa: e.causa,
-      estado: b.status,
+      estado: estadoDelAcceso(b),
     };
   });
 }

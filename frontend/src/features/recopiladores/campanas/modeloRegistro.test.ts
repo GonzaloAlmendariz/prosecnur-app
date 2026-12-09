@@ -180,7 +180,7 @@ describe("derivación temporal (mientras no exista GET campaigns)", () => {
     payload.state = {
       ...payload.state,
       plan: (payload as unknown as { plan: CollectionStatePayload["state"]["plan"] }).plan,
-      deployment: { status: "prepared", bindings: [{ unit_id: "u1" }, { unit_id: "u3" }] } as unknown as CollectionStatePayload["state"]["deployment"],
+      deployment: { status: "prepared", bindings: [{ unit_id: "u1", status: "ready", access_ref: "https://kf.example/x" }, { unit_id: "u3", status: "ready", access_ref: "https://kf.example/x" }] } as unknown as CollectionStatePayload["state"]["deployment"],
     };
     const r = registroDerivado({ estado: payload, correos: [correo("a")], revisionDeCorreos: null });
     expect(r.campaigns.map((c) => c.id)).toEqual(["aulas.principal", "correo.a"]);

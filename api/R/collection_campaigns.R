@@ -102,7 +102,7 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   titular <- .mcamp_campo_texto(units, "role") == "titular"
   base <- if (any(titular)) ids[titular] else ids
   bindings <- if (is.list(deployment)) deployment$bindings %||% list() else list()
-  ready <- .mcamp_campo_texto(bindings, "status") == "ready"
+  ready <- vapply(bindings, function(b) is.list(b) && .collection_binding_con_acceso(b), logical(1))
   con_acceso <- .mcamp_campo_texto(bindings, "unit_id")[ready]
   list(
     unidades = length(units),

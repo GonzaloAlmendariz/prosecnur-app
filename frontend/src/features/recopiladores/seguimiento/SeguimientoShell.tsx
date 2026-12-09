@@ -48,7 +48,7 @@ const RAIL: readonly ContextTabRailItem<PestanaDeSeguimiento>[] = (SECCION?.tabs
 }));
 
 const COPIA: Record<PestanaDeSeguimiento, { title: string; lead: string }> = {
-  respondieron: { title: "Quién respondió", lead: "Encuestas completas por campaña de Mailchimp." },
+  respondieron: { title: "Respuestas", lead: "Encuestas completas por campaña de Mailchimp." },
   flujo: { title: "Flujo de respuesta", lead: "Completas por hora desde cada envío, por serie de campañas." },
   horarios: { title: "Prueba de horarios", lead: "Grupo A contra grupo B, con recordatorios a horas distintas." },
   "correo-personal": { title: "Correo personal", lead: "Un segundo correo para una parte de quienes no responden." },

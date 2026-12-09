@@ -334,7 +334,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
         <Panel
           className="rec-package-card"
           eyebrow="Fichas"
-          title={<><Archive size={18} aria-hidden /> La ficha de estos accesos</>}
+          title={<><Archive size={18} aria-hidden /> Ficha del lote</>}
         >
           <dl>
             {/* El nombre del catálogo, no el id interno («template-ficha-aplicacion-a4-v1»). */}

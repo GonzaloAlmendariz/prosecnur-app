@@ -38,8 +38,8 @@
   color: var(--pulso-text);
   display: flex;
   flex-wrap: wrap;
-  /* El título de tarjeta del kit (`.pulso-panel-title`), como las demás tarjetas del módulo. */
-  font-size: 14px;
+  /* Título de tarjeta por rol (L29: el módulo no escribe letra en px; el 14 px del kit lo resuelve el frente de tipografía). */
+  font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-heavy);
   gap: var(--pulso-space-2);
   line-height: 1.3;

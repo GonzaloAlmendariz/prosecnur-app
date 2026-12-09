@@ -217,6 +217,13 @@
   color: var(--pulso-success-fg);
 }
 
+/* Sin enlace (o bloqueado): ámbar, como el aviso de la tabla; nunca el verde de "Listo" (M43). */
+.rec-state.is-missing,
+.rec-state.is-blocked {
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+}
+
 @media (max-width: 900px) {
   .rec-access-layout,
   .rec-package-layout,

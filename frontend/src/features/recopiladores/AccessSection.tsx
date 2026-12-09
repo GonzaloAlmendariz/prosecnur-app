@@ -40,6 +40,7 @@ import { EnlaceDeAula } from "./aulas/EnlaceDeAula";
 import { filasDeVinculacion } from "./aulas/accesosDeVinculacion";
 import { BotonExcelDeAccesos, CuerpoDeVinculacion, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
 import { TableScroll } from "./TableScroll";
+import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
 
 type Props = {
   payload: CollectionStatePayload | null;
@@ -208,7 +209,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
   const aulasDelPlan = titularesDelPlan(payload?.state.plan);
   // Pasada de diseño (2 nov 2026): las aulas titulares, por su código, para las cifras y las fichas.
   const titulares = (plan?.units ?? []).filter((u) => (u.role ?? "").toLowerCase().replace(/[ -]+/g, "_") === "titular");
-  const conEnlace = new Set((candidate?.bindings ?? []).map((b) => b.unit_id));
+  const conEnlace = unidadesConAcceso(candidate);
   const conAcceso = titulares.filter((u) => conEnlace.has(u.unit_id)).length;
   // Vinculación con el enlace que va en cada QR (prototipo v42): curso-horario, código, enlace y QR.
   const filasVinculacion = useMemo(() => filasDeVinculacion(plan, candidate), [plan, candidate]);
@@ -423,7 +424,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         className="rec-access-result"
         data-qa-geometry-capacity="owned"
         eyebrow={activeTab === "canales" ? "Capacidad del canal" : "Vinculación"}
-        title={activeTab === "canales" ? "Comprobación del origen" : "Qué aula usa qué acceso"}
+        title={activeTab === "canales" ? "Comprobación del origen" : "Accesos por aula"}
         actions={activeTab === "canales" ? undefined : (
           <div className="rec-result-actions">
             <BotonExcelDeAccesos filas={filasVinculacion} />

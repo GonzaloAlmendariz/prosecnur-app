@@ -149,7 +149,7 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
             <MapaManzana manzana={manzana} vecinas={piezas.manzanas} vias={piezas.vias} />
           ) : (
             // Mientras llega la cartografía la vista no es juzgable (auditoría M20): el QA esperaba un recuadro vacío.
-            <span className="rec-maqueta-trama" aria-busy={cargando} role={cargando ? "status" : undefined} data-audit-ready={cargando ? "false" : undefined}>
+            <span className="rec-maqueta-trama" aria-busy={cargando} role={cargando ? "status" : undefined} data-audit-ready={cargando ? "false" : "vacio:mapa-sin-cartografia"}>
               {cargando ? (
                 <span className="rec-maqueta-trama-nota">Cargando el mapa</span>
               ) : (

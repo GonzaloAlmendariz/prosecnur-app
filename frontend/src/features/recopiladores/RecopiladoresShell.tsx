@@ -33,6 +33,7 @@ import { TIPO_DE_UNIDAD } from "./tipoDeUnidad";
 import { useProjectModules } from "../project/ProjectModulesContext";
 import "./styles/recopiladores-shell.css";
 import { LoadingBlock } from "../../components/States";
+import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
 
 const MODULE = PROSECNUR_MODULES.find((item) => item.slug === "material-campo")!;
 /** El juego de secciones del modo aulas (ADR 0111 §3): la campaña de aulas abierta. */
@@ -218,7 +219,14 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
    */
   const pasosHechos: Record<RecopiladoresSeccion, boolean> = {
     origen: Boolean(state?.plan?.units?.length),
-    accesos: Boolean(state?.deployment?.bindings?.length),
+    // Hecha cuando cada aula de la base tiene acceso, con la misma comprobación que la fila y Canales (M43).
+    accesos: (() => {
+      const unidades = state?.plan?.units ?? [];
+      const titulares = unidades.filter((u) => (u.role ?? "") === "titular");
+      const base = titulares.length ? titulares : unidades;
+      const con = unidadesConAcceso(state?.deployment);
+      return base.length > 0 && base.every((u) => con.has(u.unit_id));
+    })(),
     // Un material renderizado deja su recibo: es la prueba de que existe algo
     // que llevar, no de que se haya elegido una plantilla. Material y Revisión
     // comparten esa prueba hasta que el material tenga la suya (ADR 0108, E1).
