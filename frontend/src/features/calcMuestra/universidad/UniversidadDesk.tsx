@@ -90,7 +90,7 @@ import type { MotorEfectivo } from "../motor/usePerfilEfectivo";
 import { useMotorStore } from "../store";
 import { TabCobertura } from "../motor/pestanas/TabCobertura";
 import { UniversityTabHeader } from "./ui/UniversityTabHeader";
-import { pasosDeAulas } from "./ui/pasosAulas";
+import { pasosDeAulas, pestanaDelPaso } from "./ui/pasosAulas";
 import { universityFrameSourceBindings } from "./shared/categorias";
 import { CambiarTipoEstudio } from "../general/CambiarTipoEstudio";
 
@@ -760,6 +760,10 @@ export function UniversidadDesk({
       pestanaN={localTabs.indexOf(activeTabMeta) + 1}
       pestanaDe={localTabs.length}
       pasos={pasosDeAulas(selectedSection, activeTabMeta.id, localTabs)}
+      onElegirPaso={(pasoId) => {
+        const destino = pestanaDelPaso(selectedSection, pasoId, localTabs);
+        if (destino && destino !== activeTabMeta.id) onNavigate(selectedSection, destino);
+      }}
     />
   ) : null;
 
