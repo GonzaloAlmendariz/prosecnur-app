@@ -96,7 +96,7 @@
 .lam_barras_ancho_x_encabezado <- function(x, sub = NULL, titulo = NULL) {
   if (is.null(sub) || !nzchar(sub %||% "")) return(x)
   # Misma cuenta que `.lam_titulo`: el subtítulo baja lo que miden las líneas de más del título.
-  pt <- .std_pt("titulo"); g_ <- .std_geom
+  pt <- .lam_titulo_pt(titulo); g_ <- .std_geom
   baja <- (max(1L, .lam_lineas_tinta(trimws(as.character(titulo %||% "")[1]), 10.4, pt, TRUE)) - 1L) * pt * 1.2 / 72
   y_sub <- g_("titulo_y") + 0.55 + baja; y_enc <- g_("zona_datos_y0") - 0.25
   if (y_sub + 0.32 <= y_enc || y_enc + 0.26 <= y_sub) return(x)   # no comparten franja

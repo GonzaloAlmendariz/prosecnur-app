@@ -72,7 +72,8 @@ export function CronogramaDeEnvios({ onListo }: Props) {
         </div>
       ) : null}
       {cronograma ? <Contenido cronograma={cronograma} /> : null}
-      {cronograma ? <CalendarioAcademico calendario={cronograma.calendario_academico} onGuardado={(c) => { if (c) setLectura({ fase: "lista", cronograma: { ...cronograma, calendario_academico: c } }); else void leer(); }} /> : null}
+      {/* Tras guardar se relee el cronograma entero: los avisos ("Falta el calendario", "cae en un feriado") salen de ahí. */}
+      {cronograma ? <CalendarioAcademico calendario={cronograma.calendario_academico} onGuardado={(c) => { if (c) setLectura({ fase: "lista", cronograma: { ...cronograma, calendario_academico: c } }); void leer(); }} /> : null}
       <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
     </Panel>
   );

@@ -44,7 +44,7 @@ test_that("audit reference builds a portable .pulso and reopens in fresh session
   expect_equal(s$estudio$nombre, AUDIT_REFERENCE_NAME)
   expect_true(AUDIT_REFERENCE_BASE %in% names(s$estudio$bases))
   expect_true(AUDIT_REFERENCE_PANEL_BASE %in% names(s$estudio$bases))
-  # El Dashboard es el tablero (ADR 0158 retiró el anterior): sembrado con la plantilla Panorama.
+  # El Dashboard es el tablero (ADR 0159 retiró el anterior): sembrado con la plantilla Panorama.
   expect_null(s$dashboard_source)
   expect_null(s$dashboard_config)
   tablero <- .tablero_leer(s)

@@ -162,9 +162,12 @@
 }
 
 /* Un botón dentro de una celda (el código, el operador, la causa) no impone
- * el alto de control de la casa a la fila: la fila mide su línea (L29). */
+ * el alto de control de la casa a la fila: la fila mide su línea (L29). Su
+ * zona de clic sí llega a 24 px: el margen negativo la extiende sobre el
+ * relleno de la celda sin cambiar el alto de la fila (C1, pasada 8). */
 .mon-ctl-tabla tbody :is(th, td) > button {
-  min-height: 0;
+  min-height: 24px;
+  margin-block: min(0px, calc((1lh - 24px) / 2));
 }
 
 .mon-ctl-tabla tbody th,
@@ -1603,7 +1606,9 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  min-height: 0;
+  min-height: 24px;
+  margin-block: min(0px, calc((1lh - 24px) / 2));
+  align-content: center;
 }
 
 .mon-avisos-causa {

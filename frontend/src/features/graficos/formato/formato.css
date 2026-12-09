@@ -34,8 +34,8 @@
 .pulso-formato-pieza figcaption {
   margin-top: var(--pulso-space-1);
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-caption-weight);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .pulso-formato-datos {
@@ -48,6 +48,7 @@
   border-top: 1px solid var(--pulso-border);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-formato-dato {

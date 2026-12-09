@@ -98,7 +98,7 @@ test_that("proyectos canonicos generan .pulso portables con centinelas y fuentes
     expect_true(length(s$audit_project$sentinels) > 0L, info = slug)
     expect_true(length(s$audit_project$coverage) > 0L, info = slug)
     expect_true(isTRUE(s$audit_project$coverage$dashboard), info = slug)
-    # El Dashboard es el tablero (ADR 0158 retiró el anterior), sembrado con la plantilla Panorama.
+    # El Dashboard es el tablero (ADR 0159 retiró el anterior), sembrado con la plantilla Panorama.
     expect_null(s$dashboard_config, info = slug)
     tablero <- .tablero_leer(s)
     expect_equal(tablero$identidad$titulo, s$audit_project$title, info = slug)
@@ -278,7 +278,7 @@ test_that("proyectos canonicos generan .pulso portables con centinelas y fuentes
       expect_true("Rechazo" %in% s$monitoreo_snapshot$data$estado)
       expect_true("link_personalizado" %in% names(s$monitoreo_snapshot$data))
       expect_equal(s$monitoreo_snapshot$dashboard$acreditacion_reports$report_scope, "phone_summary")
-      # La base del barrido sintético (antes se leía por la fuente del tablero anterior, ADR 0158).
+      # La base del barrido sintético (antes se leía por la fuente del tablero anterior, ADR 0159).
       barrido <- .audit_project_phone_fixture(list(title = s$audit_project$title))$data
       expect_true(all(c(".source_role", "distrito", "grupo", "dim_actor", "responsable") %in% names(barrido)))
       expect_equal(sum(as.character(barrido$.source_role %||% "") == "barrido"), 48L)

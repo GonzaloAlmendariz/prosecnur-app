@@ -23,6 +23,7 @@ import {
 import { buscarBloque } from "../modelo/maquetas";
 import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
+import { EsquemaDeClase } from "./EsquemaDeClase";
 import { EsquemaDeComposicion } from "./EsquemaDeComposicion";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { dosCategorias } from "./laminasDePartida";
@@ -39,9 +40,10 @@ export function GrupoComposicion({ nombreDe }: { nombreDe: (id: string) => strin
   if (e.clase !== null) {
     return (
       <GrupoDelPanel grupo="composicion" titulo="Composición" icono={LayoutGrid} resumen={NOMBRES_DE_CLASE[e.clase]}>
-        <div className="tablero-arm-clases" role="group" aria-label="Tipo de escena">
+        <div className="tablero-arm-clases" role="group" aria-label="Tipo de escena" data-qa-geometry-group="tablero/armado-clases" data-qa-geometry-contract="equal">
           {CLASES_ESCENA.map((k) => (
-            <button key={k} type="button" className="tablero-arm-opcion" aria-pressed={e.clase === k} onClick={() => a.editar((x) => ponerClase(x, k))}>
+            <button key={k} type="button" className="tablero-arm-opcion is-esquema" aria-pressed={e.clase === k} onClick={() => a.editar((x) => ponerClase(x, k))} data-qa-geometry-member>
+              <EsquemaDeClase clase={k} />
               <span>{NOMBRES_DE_CLASE[k]}</span>
             </button>
           ))}

@@ -1,4 +1,4 @@
-# Un .pulso guardado con el tablero anterior sigue abriendo (ADR 0158, que retira su motor).
+# Un .pulso guardado con el tablero anterior sigue abriendo (ADR 0159, que retira su motor).
 #
 # El tablero anterior guardaba su configuración (`dashboard_config`), su fuente (`dashboard_source`, con los
 # file_id del instrumento y la base), su curación (`dashboard_curacion`) y, en .pulso más viejos, cachés y un

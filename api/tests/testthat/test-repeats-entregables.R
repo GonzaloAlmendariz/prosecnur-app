@@ -3,7 +3,7 @@
 #   (a) el export/preview de una base HIJA no fuga las llaves técnicas de repeat
 #       (`_index`/`_parent_index`/`_parent_table_name`/`_submission__id`) pero SÍ
 #       conserva las columnas heredadas de la madre (attr repeat_inherited),
-#   (b) las secciones del tablero anterior: se fueron con su motor (ADR 0158),
+#   (b) las secciones del tablero anterior: se fueron con su motor (ADR 0159),
 #   (c) el PDF de formulario marca la sección `begin_repeat` como repetible,
 #   (d) la ficha técnica refleja el grano de instancia (N=instancias) de la hija.
 

@@ -18,8 +18,9 @@
   background: none;
   color: var(--pulso-primary);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--pulso-type-eyebrow-weight);
   cursor: pointer;
+  font-size: var(--pulso-type-eyebrow-size);
 }
 .pulso-universo-cambiar:hover { text-decoration: underline; }
 

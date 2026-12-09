@@ -61,7 +61,7 @@ export function GrupoElementos({ nombreDe }: { nombreDe: (id: string) => string 
     if (cambio && id) useRecorridosStore.getState().elegirEnEscena({ paso: a.paso.id, tipo: "elemento", clave: id });
   };
   return (
-    <GrupoDelPanel grupo="elementos" titulo="Elementos" icono={Layers} resumen={e.elementos.length ? String(e.elementos.length) : undefined}>
+    <GrupoDelPanel grupo="elementos" titulo="Elementos" icono={Layers} resumen={e.elementos.length ? `${e.elementos.length} ${e.elementos.length === 1 ? "elemento" : "elementos"}` : "Sin elementos"}>
       {e.elementos.length ? (
         <ul className="tablero-arm-lista" data-qa-geometry-group="tablero/armado-elementos" data-qa-geometry-contract="intrinsic">
           {e.elementos.map((el) => (

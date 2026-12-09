@@ -850,7 +850,7 @@
       module = "Dashboard",
       run = function(sid, remaining_ms) {
         # El tablero (ADR 0151) calcula sus bloques al abrirlo; no tiene caché que calentar. El paso
-        # que re-importaba la fuente del tablero anterior se fue con su motor (ADR 0158).
+        # que re-importaba la fuente del tablero anterior se fue con su motor (ADR 0159).
         .project_warmup_ready("El tablero se calcula al abrirlo.")
       }
     ),

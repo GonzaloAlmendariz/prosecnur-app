@@ -15,7 +15,7 @@ source("setup-load-all.R")
   paste0("data:image/png;base64,", jsonlite::base64_enc(raw))
 }
 
-# La configuración por defecto que guardaba el tablero anterior (su motor se retiró, ADR 0158): un .pulso
+# La configuración por defecto que guardaba el tablero anterior (su motor se retiró, ADR 0159): un .pulso
 # viejo la trae así.
 .th_config_anterior <- function() {
   list(titulo = "Dashboard", subtitulo = "", logo_data_uri = NULL, logo_alt = "", logo_height_px = 36L,

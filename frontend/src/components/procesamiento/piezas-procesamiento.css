@@ -372,8 +372,8 @@
   flex-wrap: wrap;
   gap: var(--pulso-space-2);
   min-inline-size: 0;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text-soft);
 }
 
@@ -467,6 +467,7 @@
   font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
   color: var(--pulso-text-soft);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-pie-efecto-linea[data-sin-cifra] {

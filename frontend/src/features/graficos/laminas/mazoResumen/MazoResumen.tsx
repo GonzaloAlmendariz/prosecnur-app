@@ -19,7 +19,7 @@ import { ResumenFranja } from "./ResumenFranja";
 import { useMazoResumenUi } from "./mazoResumenStore";
 import { deshacerInsercion } from "./deshacerMazo";
 import { EdicionReglaMazo } from "./EdicionReglaMazo";
-import { mensajeInsertadas, rotuloInsertar, soloLaBasePrincipal, unirPublicos } from "./modeloMazo";
+import { idsParaElegirTodas, mensajeInsertadas, rotuloInsertar, soloLaBasePrincipal, unirPublicos } from "./modeloMazo";
 import { PANEL_RESUMEN_EJECUTIVO } from "./panelResumen";
 import { SeleccionMazo } from "./SeleccionMazo";
 import { ListaTarjetasMazo } from "./ListaTarjetasMazo";
@@ -65,6 +65,7 @@ export function MazoResumen({ posicion, cerrar }: Props) {
   const n = mazo.elegidas.length;
   const sinEscala = mazo.publicos.length > 0 && mazo.publicos.every((b) => (mazo.escalas[b] ?? 0) === 0);
   const pidenDivide = mazo.elegidas.filter((p) => p.falta).length;
+  const completas = idsParaElegirTodas(mazo.propuestas);
 
   const insertar = () => {
     const plan = usePlanStore.getState();
@@ -101,8 +102,9 @@ export function MazoResumen({ posicion, cerrar }: Props) {
     <EstadoVacio icono={<Presentation size={16} aria-hidden="true" />} titulo="Este registro no ofrece láminas de resumen" />
   ) : (
     <>
-    <SeleccionMazo elegidas={n} total={mazo.propuestas.length}
-      onTodas={() => ui.elegirTodas(mazo.propuestas.map((p) => p.id))} onNinguna={ui.elegirNinguna} />
+    <SeleccionMazo elegidas={n} total={mazo.propuestas.length} completas={completas.length}
+      todasElegidas={completas.every((id) => ui.elegidas[id])}
+      onTodas={() => ui.elegirTodas([...completas, ...mazo.elegidas.filter((p) => p.falta).map((p) => p.id)])} onNinguna={ui.elegirNinguna} />
     <ListaTarjetasMazo
       propuestas={mazo.propuestas}
       elegidas={ui.elegidas}

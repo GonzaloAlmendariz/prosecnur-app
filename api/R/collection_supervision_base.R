@@ -78,7 +78,8 @@ MATERIAL_SUPERVISION_CONFIG_SCHEMA <- "material_supervision_config/v1"
   x <- s$material_supervision_config
   if (!is.list(x) || !identical(.mtf_txt(x$schema), MATERIAL_SUPERVISION_CONFIG_SCHEMA)) return(NULL)
   c <- (x$por_campana %||% list())[[campaign_id]]
-  if (!is.list(c)) return(NULL)
+  # Una entrada con solo el documento o la marca del Excel no es una elección de columnas: rigen las por defecto.
+  if (!is.list(c) || !any(c("barrido", "resultados") %in% names(c))) return(NULL)
   list(barrido = .mbp_textos(c$barrido), resultados = .mbp_textos(c$resultados),
        revision = max(0L, suppressWarnings(as.integer(.mtf_txt(c$revision))), na.rm = TRUE))
 }
@@ -135,7 +136,7 @@ collection_supervision_columnas_put <- function(sid, campaign_id = NULL, barrido
   # El documento de supervisión (collection_supervision_sheets.R) se conserva al cambiar columnas.
   x$por_campana[[actual$campaign_id]] <- c(list(barrido = as.list(b), resultados = as.list(r), revision = actual$revision + 1L,
                                                 updated_at = .collection_now_iso()),
-                                           previo[intersect(c("spreadsheet_id", "construida_en"), names(previo))])
+                                           previo[intersect(c("spreadsheet_id", "construida_en", "excel_en"), names(previo))])
   session_set(sid, "material_supervision_config", x)
   collection_supervision_columnas_get(sid, actual$campaign_id)
 }
@@ -169,6 +170,7 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
                           control = c(campaign_id = hit$entry$id, lote_id = lote_id, viene_de = .MCAMP_SUPERVISION_VIENE_DE))
   path <- tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  .msup_marcar_excel(sid, hit$entry$id)
   lote_txt <- gsub("[-_]+", " ", as.character(lote_id))
   meta <- .register_output_file(sid, "supervision_base", path,
                                 detalle = paste0(toupper(substr(lote_txt, 1L, 1L)), substr(lote_txt, 2L, nchar(lote_txt))))
@@ -253,4 +255,18 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
                                                 valor = c(unname(control), format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))),
                       colNames = FALSE)
   wb
+}
+
+# La base del lote salió en Excel: Monitoreo no lee ese archivo y lo avisa en Supervisión mientras la campaña no tenga
+# su Sheets (monitoreo_supervision_base_excel.R).
+.msup_marcar_excel <- function(sid, campaign_id) {
+  x <- session_get(sid)$material_supervision_config
+  if (!is.list(x) || !identical(.mtf_txt(x$schema), MATERIAL_SUPERVISION_CONFIG_SCHEMA)) {
+    x <- list(schema = MATERIAL_SUPERVISION_CONFIG_SCHEMA, por_campana = list())
+  }
+  actual <- x$por_campana[[campaign_id]] %||% list()
+  actual$excel_en <- .collection_now_iso()
+  x$por_campana[[campaign_id]] <- actual
+  session_set(sid, "material_supervision_config", x)
+  invisible(TRUE)
 }

@@ -1,0 +1,12 @@
+/* Muestra rural del distrito (MuestraRuralDistrito.tsx, ADR 0158). */
+.hr-rural { gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--pulso-border); }
+.hr-rural-campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.hr-rural-campo { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: var(--pulso-type-micro-size); font-weight: 700; color: var(--pulso-text-soft); }
+.hr-rural-campo input { height: 30px; font-variant-numeric: tabular-nums; }
+.hr-rural-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.hr-rural-error { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-danger-fg); }
+.hr-rural-cierto { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: var(--pulso-type-micro-size); font-style: normal; font-weight: 700; color: var(--pulso-module-routes); background: var(--pulso-module-routes-soft); }
+.hr-rural-avisos { margin: 0; padding-left: 16px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--pulso-text-soft); }
+@container (max-width: 300px) { .hr-rural-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hr-rural-fila { display: grid; grid-template-columns: var(--hr-pcapa-columnas); align-items: center; gap: 10px; min-height: 28px; padding: 4px 8px; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.hr-rural-fila > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

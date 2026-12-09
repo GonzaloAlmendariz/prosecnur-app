@@ -317,9 +317,10 @@
   /* El botón de la fila no parte renglones; la pregunta sí. */
   white-space: normal;
   overflow-wrap: break-word;
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   line-height: 1.2;
   color: var(--pulso-text-soft);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .pulso-f6-lamina-partes {

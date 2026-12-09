@@ -324,7 +324,7 @@ describe("protección y teclado", () => {
     await pulsar(boton("Más"));
     const items = [...document.querySelectorAll<HTMLElement>(".tb-sala-mas [data-nav]")];
     // La pantalla en negro y dónde van los controles pasaron al engranaje de ajustes (indicación del dueño, 2026-11-25).
-    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Automática"]);
+    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Automática", "Puntero láser", "Reflector"]);
     expect(items.filter((x) => x.getAttribute("aria-disabled")).map((x) => x.querySelector(".tb-sala-causa")?.textContent)).toEqual(["Solo con la escena completa.", "Solo en el guion."]);
     expect(document.activeElement).toBe(items[0]);
     await tecla("Escape", items[0]);

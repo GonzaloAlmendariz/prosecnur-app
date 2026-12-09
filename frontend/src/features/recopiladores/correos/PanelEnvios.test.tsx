@@ -13,7 +13,7 @@ import type { CampoConCampos } from "./CampoConCampos";
 import { domDePrueba } from "./domDePrueba.test-util";
 import { agregarRecordatorio, conApertura, editarEnvio } from "./modeloEnvios";
 import { textoDeFecha } from "../../../components/CampoFecha";
-import { EJEMPLO_DE_APERTURA, PanelEnvios, ayudaDeVacio } from "./PanelEnvios";
+import { EJEMPLO_DE_APERTURA, PanelEnvios, ayudaDeVacio, fechaHumana } from "./PanelEnvios";
 import { htmlDelTexto, textoDelDom, type OpcionesDeTexto } from "./serializarTexto";
 import { avisosDeRecordatorio } from "./sincronizacionModel";
 
@@ -167,14 +167,31 @@ describe("avisosGmail sigue leyendo el opening del contrato", () => {
   });
 });
 
-describe("la fecha del envío usa el campo de fecha del kit", () => {
-  it("el panel muestra la fecha como el resto de la app y nunca dd/mm/aaaa", () => {
+describe("la fecha del envío se lee como se dice (es-PE)", () => {
+  const HOY = new Date(2026, 9, 22);
+
+  it('"viernes 30 de octubre", con el año sólo si es otro', () => {
+    expect(fechaHumana("2026-10-30", HOY)).toBe("viernes 30 de octubre");
+    expect(fechaHumana("2026-09-02", HOY)).toBe("miércoles 2 de setiembre");
+    expect(fechaHumana("2027-01-01", HOY)).toBe("viernes 1 de enero de 2027");
+    expect(fechaHumana("2026-02-30", HOY)).toBe("");
+    expect(fechaHumana(undefined, HOY)).toBe("");
+    expect(fechaHumana("30/10/2026", HOY)).toBe("");
+  });
+
+  it("el panel muestra la fecha con el CampoFecha del kit y nunca dd/mm/aaaa", () => {
     const { envios, recordatorio } = conRecordatorio(APERTURA);
     const html = pintar(envios, recordatorio, "mailchimp");
     expect(html).toContain(textoDeFecha("2026-10-30"));
     expect(html).not.toMatch(/\d{2}\/\d{2}\/\d{4}|dd\/mm/i);
-    // Sin el input nativo, que se dibuja con el idioma del sistema.
+    // El botón se nombra con su rótulo y su valor, y el calendario es el de la app: no queda input nativo.
+    expect(html).toContain(`aria-label="Fecha prevista: ${textoDeFecha("2026-10-30")}"`);
     expect(html).not.toMatch(/type="date"/);
+  });
+
+  it("sin fecha, el botón invita a elegirla", () => {
+    const { envios } = agregarRecordatorio([mailSendInvitation()]);
+    expect(pintar(envios, envios[0], "mailchimp")).toContain("Elegir fecha");
   });
 });
 
