@@ -137,7 +137,7 @@ export function ImportarSecciones({ onImportar, onListo, onCerrar }: Props) {
         {sobran ? <p className="rec-mail-problemas" role="alert">Caben {peek.room} más en este estudio.</p> : null}
         <span className="rec-sec-agregar">
           <PulsoButton type="submit" variant="primary" size="sm" disabled={!elegidas.size || sobran || ocupado !== null}>
-            {ocupado === "importando" ? "Importando…" : elegidas.size ? `Importar ${plural(elegidas.size, "sección", "secciones")}` : "Importar"}
+            {ocupado === "importando" ? "Importando" : elegidas.size ? `Importar ${plural(elegidas.size, "sección", "secciones")}` : "Importar"}
           </PulsoButton>
           <PulsoButton type="button" variant="ghost" size="sm" onClick={() => setVista(null)}>Elegir otro</PulsoButton>
           <PulsoButton type="button" variant="ghost" size="sm" onClick={onCerrar}>Cancelar</PulsoButton>
@@ -167,7 +167,7 @@ export function ImportarSecciones({ onImportar, onListo, onCerrar }: Props) {
       {escritorio ? (
         <span className="rec-sec-agregar">
           <PulsoButton type="button" variant="secondary" size="sm" disabled={ocupado !== null} onClick={() => { void buscar(); }}>
-            <FolderOpen size={13} aria-hidden /> {ocupado === "leyendo" ? "Leyendo…" : "Buscar otro .pulso…"}
+            <FolderOpen size={13} aria-hidden /> {ocupado === "leyendo" ? "Leyendo" : "Buscar otro .pulso"}
           </PulsoButton>
           <PulsoButton type="button" variant="ghost" size="sm" onClick={onCerrar}>Cancelar</PulsoButton>
         </span>
@@ -177,7 +177,7 @@ export function ImportarSecciones({ onImportar, onListo, onCerrar }: Props) {
           <input id={`${id}-ruta`} type="text" value={ruta} placeholder="/ruta/al/estudio.pulso" onChange={(e) => setRuta(e.target.value)} />
           <span className="rec-sec-agregar">
             <PulsoButton type="submit" variant="primary" size="sm" disabled={!ruta.trim() || ocupado !== null}>
-              {ocupado === "leyendo" ? "Leyendo…" : "Leer"}
+              {ocupado === "leyendo" ? "Leyendo" : "Leer"}
             </PulsoButton>
             <PulsoButton type="button" variant="ghost" size="sm" onClick={onCerrar}>Cancelar</PulsoButton>
           </span>

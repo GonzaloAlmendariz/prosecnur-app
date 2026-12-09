@@ -235,7 +235,7 @@ function tablaDe(dashboard: MonitoreoAulasDashboard, foco: string): TablaDeCurso
     if (foco && !delFoco.length) {
       return {
         tipo: "vacio",
-        vacio: { clase: "legitimo", causa: `El sorteo no dejó cursos-horario en ${facultadEnPalabras(foco)}.` },
+        vacio: { clase: "legitimo", causa: `La selección no dejó cursos-horario en ${facultadEnPalabras(foco)}.` },
       };
     }
     const espera = pendientes > 0
@@ -282,7 +282,7 @@ function usadosDe(usados: number, total: number, que: "reservas" | "extras") {
       rotulo: que === "reservas" ? "Reservas usadas" : "Extras usados",
       valor: "—",
       titulo: que === "reservas"
-        ? "El sorteo no dejó reservas de cadena aquí."
+        ? "La selección no dejó reservas de cadena aquí."
         : "El sorteo no dejó banco de extras aquí.",
     };
   }
@@ -301,7 +301,7 @@ function titularesDe(dashboard: MonitoreoAulasDashboard, foco: string): Titulare
     return {
       tipo: "vacio",
       vacio: foco
-        ? { clase: "legitimo", causa: `El sorteo no dejó cursos-horario en ${facultadEnPalabras(foco)}.` }
+        ? { clase: "legitimo", causa: `La selección no dejó cursos-horario en ${facultadEnPalabras(foco)}.` }
         : {
           clase: "desconexion",
           causa: "Este tablero se calculó con una versión anterior, que todavía no reparte los cursos-horario por rol. Actualiza para recalcularlo.",

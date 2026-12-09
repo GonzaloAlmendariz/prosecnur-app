@@ -78,7 +78,7 @@ export function SaludoSegunLaPersona({ block, destinatarios, plataforma, problem
                 aria-invalid={fueraDeLista ? true : undefined}
                 onChange={(e) => cambiar({ columna: e.target.value || null })}
               >
-                <option value="">Elige la columna…</option>
+                <option value="">Elige la columna</option>
                 {fueraDeLista ? <option value={trato.columna}>{trato.columna} (no está en esta lista)</option> : null}
                 {columnas.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>

@@ -44,7 +44,7 @@
   display: flex;
   gap: 2px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   overflow: hidden;
   min-width: 0;
 }
@@ -119,7 +119,7 @@
   min-width: 0;
   padding: 9px 12px 10px 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   overflow: hidden;
 }

@@ -106,8 +106,50 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
 # Un anillo o una línea de la geometría compacta (vector x, y alternado) como matriz n×2.
 .mtpm_matriz <- function(v) matrix(as.numeric(unlist(v)), ncol = 2L, byrow = TRUE)
 
-# Dibuja el mapa dentro del viewport ya abierto. Devuelve los rótulos de vías dibujados.
-.mtpm_dibujar_mapa <- function(geometria, w_in, h_in, tk) {
+# Adelgaza lo proyectado a la resolución del papel: cada punto se lleva a una grilla de `paso_mm` milímetros y se
+# quitan los repetidos seguidos. Lo que cabe en menos de un paso no se distingue impreso y solo engordaba el PDF
+# (un distrito de 5,000 manzanas pesaba ~300 KB por página y tardaba ~1.3 s en dibujarse). Un anillo que queda con
+# menos de 3 puntos (o una línea con menos de 2) desaparece: medía menos de un paso.
+.mtpm_adelgazar <- function(lst, w_in, h_in, paso_mm = 0.1, minimo = 3L) {
+  sx <- w_in * 25.4 / paso_mm; sy <- h_in * 25.4 / paso_mm
+  out <- lapply(lst, function(p) {
+    qx <- round(p$x * sx); qy <- round(p$y * sy)
+    n <- length(qx)
+    if (n < 2L) return(NULL)
+    keep <- c(TRUE, qx[-1L] != qx[-n] | qy[-1L] != qy[-n])
+    if (sum(keep) < minimo) return(NULL)
+    list(x = qx[keep] / sx, y = qy[keep] / sy)
+  })
+  Filter(Negate(is.null), out)
+}
+
+# Todas las manzanas en UN trazado: el PDF escribe un solo relleno y un solo borde en vez de miles de polígonos
+# con su estado gráfico cada uno. Las manzanas no se pisan, así que la regla par-impar las rellena igual.
+.mtpm_trama <- function(anillos, fill, col, lwd) {
+  if (!length(anillos)) return(invisible(FALSE))
+  largo <- vapply(anillos, function(p) length(p$x), integer(1))
+  grid::grid.path(x = unlist(lapply(anillos, `[[`, "x"), use.names = FALSE), y = unlist(lapply(anillos, `[[`, "y"), use.names = FALSE),
+                  id = rep.int(seq_along(anillos), largo), rule = "evenodd", default.units = "npc",
+                  gp = grid::gpar(fill = fill, col = col, lwd = lwd))
+  invisible(TRUE)
+}
+
+# Dibuja el mapa dentro del viewport ya abierto. Devuelve los rótulos de vías dibujados. Las capas (proyección,
+# adelgazado y rótulos) son iguales en todas las fichas de un distrito: con `cache` se calculan una vez por PDF.
+.mtpm_dibujar_mapa <- function(geometria, w_in, h_in, tk, cache = NULL, clave = NULL) {
+  capas <- NULL
+  if (!is.null(cache) && !is.null(clave)) {
+    clave <- sprintf("capas|%s|%.4f|%.4f", clave, w_in, h_in)
+    capas <- cache[[clave]]
+    if (is.null(capas)) { capas <- .mtpm_capas_mapa(geometria, w_in, h_in); assign(clave, capas, envir = cache) }
+  } else {
+    capas <- .mtpm_capas_mapa(geometria, w_in, h_in)
+  }
+  .mtpm_pintar_mapa(capas, tk)
+}
+
+# Todo lo que el mapa necesita para pintarse, ya proyectado a npc del recuadro.
+.mtpm_capas_mapa <- function(geometria, w_in, h_in) {
   anillos <- lapply(unlist(lapply(geometria$manzanas, `[[`, 5L), recursive = FALSE), .mtpm_matriz)
   bbox <- .mtpm_bbox(geometria)
   project <- .mtpm_proyeccion(bbox, w_in, h_in)
@@ -115,33 +157,21 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
   # Distritos vecinos en gris, para ubicar el borde; sólo los que asoman en el recuadro (los de toda la región
   # pesaban la mitad del PDF) y adelgazados como las manzanas.
   vecinos <- Filter(function(r) .mtpm_en_vista(r, vista), geometria$vecinos %||% list())
-  if (length(vecinos)) {
-    .hojas_ruta_mapa_poligonos(.hojas_ruta_mapa_anillos(list(list(rings = vecinos)), project)$p, fill = "#fafafa", col = "#b9b9b9", lwd = 0.5)
-  }
-  if (length(geometria$contorno)) .hojas_ruta_mapa_poligonos(lapply(geometria$contorno, project), fill = "#ffffff", col = NA, lwd = 0)
+  capas <- list(vecinos = if (length(vecinos)) .mtpm_adelgazar(.hojas_ruta_mapa_anillos(list(list(rings = vecinos)), project)$p,
+                                                                  w_in, h_in, paso_mm = 0.2),
+                fondo = lapply(geometria$contorno %||% list(), project))
   # Manzanas tenues: dan la trama sin competir con lo que marca el encuestador.
-  an <- .hojas_ruta_mapa_anillos(list(list(rings = anillos)), project)
-  .hojas_ruta_mapa_poligonos(an$p, fill = "#efefef", col = "#cdcdcd", lwd = 0.15)
+  capas$manzanas <- .mtpm_adelgazar(.hojas_ruta_mapa_anillos(list(list(rings = anillos)), project)$p, w_in, h_in)
   # Vías: jirones finos, avenidas y troncales más gruesas; los nombres sólo de las dos últimas.
   vias <- lapply(geometria$vias %||% list(), function(v) { v[[3]] <- Filter(function(l) .mtpm_en_vista(.mtpm_matriz(l), vista), v[[3]]); v })
   vias <- Filter(function(v) length(v[[3]]) > 0L, vias)
-  for (rango in 1:3) {
+  capas$vias <- lapply(1:3, function(rango) {
     capa <- Filter(function(v) as.integer(v[[1]]) == rango, vias)
     lineas <- lapply(unlist(lapply(capa, `[[`, 3L), recursive = FALSE), function(l) project(.mtpm_matriz(l)))
-    if (!length(lineas)) next
-    largo <- vapply(lineas, function(p) length(p$x), integer(1))
-    grid::grid.polyline(x = unlist(lapply(lineas, `[[`, "x")), y = unlist(lapply(lineas, `[[`, "y")), id = rep.int(seq_along(lineas), largo),
-                        default.units = "npc",
-                        gp = grid::gpar(col = c("#b3b3b3", "#8c8c8c", "#6f6f6f")[rango], lwd = c(0.45, 1.0, 1.6)[rango], lineend = "round"))
-  }
+    .mtpm_adelgazar(lineas, w_in, h_in, minimo = 2L)
+  })
   contorno <- lapply(geometria$contorno, function(r) project(.hojas_ruta_chaikin_smooth(r, iters = 1L, closed = TRUE)))
-  if (length(contorno)) {
-    # Fuera del distrito todo queda velado: se ve dónde termina, pero no compite con lo que se recorre.
-    grid::grid.path(x = c(0, 1, 1, 0, unlist(lapply(contorno, `[[`, "x"))), y = c(0, 0, 1, 1, unlist(lapply(contorno, `[[`, "y"))),
-                    id = rep.int(seq_len(length(contorno) + 1L), c(4L, vapply(contorno, function(p) length(p$x), integer(1)))),
-                    rule = "evenodd", default.units = "npc", gp = grid::gpar(fill = grDevices::rgb(1, 1, 1, 0.62), col = NA))
-    .hojas_ruta_mapa_poligonos(contorno, fill = NA, col = tk$navy, lwd = 1.6)
-  }
+  capas$contorno <- contorno
   # Rótulos con el selector de los PDF de Hojas de ruta: rango 3 como troncal y 2 como avenida, y sólo el tramo
   # que cae dentro del distrito (las vías vecinas se dibujan, no se nombran).
   nombradas <- Filter(function(v) as.integer(v[[1]]) >= 2L && length(v[[2]]) == 1L && nzchar(as.character(v[[2]])), vias)
@@ -166,7 +196,32 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
   }, nombradas, mats)
   candidatas <- Filter(function(cn) length(cn$lines) > 0L, candidatas)
   rotulos <- .hojas_ruta_pdf_street_label_candidates_map(candidatas, project, max_labels = 90L, viewport_aspect = w_in / h_in)
-  rotulos <- .mtpm_sin_choques(rotulos, w_in, h_in)
+  capas$rotulos <- .mtpm_sin_choques(rotulos, w_in, h_in)
+  capas
+}
+
+.mtpm_pintar_mapa <- function(capas, tk) {
+  if (length(capas$vecinos)) .mtpm_trama(capas$vecinos, fill = "#fafafa", col = "#b9b9b9", lwd = 0.5)
+  if (length(capas$fondo)) .hojas_ruta_mapa_poligonos(capas$fondo, fill = "#ffffff", col = NA, lwd = 0)
+  .mtpm_trama(capas$manzanas, fill = "#efefef", col = "#cdcdcd", lwd = 0.15)
+  # Vías: jirones finos, avenidas y troncales más gruesas.
+  for (rango in 1:3) {
+    lineas <- capas$vias[[rango]]
+    if (!length(lineas)) next
+    largo <- vapply(lineas, function(p) length(p$x), integer(1))
+    grid::grid.polyline(x = unlist(lapply(lineas, `[[`, "x")), y = unlist(lapply(lineas, `[[`, "y")), id = rep.int(seq_along(lineas), largo),
+                        default.units = "npc",
+                        gp = grid::gpar(col = c("#b3b3b3", "#8c8c8c", "#6f6f6f")[rango], lwd = c(0.45, 1.0, 1.6)[rango], lineend = "round"))
+  }
+  contorno <- capas$contorno
+  if (length(contorno)) {
+    # Fuera del distrito todo queda velado: se ve dónde termina, pero no compite con lo que se recorre.
+    grid::grid.path(x = c(0, 1, 1, 0, unlist(lapply(contorno, `[[`, "x"))), y = c(0, 0, 1, 1, unlist(lapply(contorno, `[[`, "y"))),
+                    id = rep.int(seq_len(length(contorno) + 1L), c(4L, vapply(contorno, function(p) length(p$x), integer(1)))),
+                    rule = "evenodd", default.units = "npc", gp = grid::gpar(fill = grDevices::rgb(1, 1, 1, 0.62), col = NA))
+    .hojas_ruta_mapa_poligonos(contorno, fill = NA, col = tk$navy, lwd = 1.6)
+  }
+  rotulos <- capas$rotulos
   if (length(rotulos)) {
     .hojas_ruta_mapa_textos(vapply(rotulos, function(l) as.character(l$name), ""), vapply(rotulos, `[[`, 0, "x"), vapply(rotulos, `[[`, 0, "y"),
                             rot = vapply(rotulos, function(l) as.numeric(l$angle), 0),
@@ -269,7 +324,7 @@ collection_territorial_papel_mapa_modelo <- function(nombre, geometria) {
     h <- h_in / geo$page_h; y_bot <- y_top - h
     grid::pushViewport(grid::viewport(x = margen, y = y_bot, width = ancho, height = h, just = c("left", "bottom"), clip = "on"))
     grid::grid.rect(gp = grid::gpar(fill = "#fbfbfb", col = NA))
-    .mtpm_dibujar_mapa(geometria, w_in, h_in, tk)
+    .mtpm_dibujar_mapa(geometria, w_in, h_in, tk, cache = cache, clave = ubigeo)
     grid::popViewport()
     grid::grid.rect(x = margen, y = y_bot, width = ancho, height = h, just = c("left", "bottom"),
                     gp = grid::gpar(fill = NA, col = tk$tbl_frame, lwd = 0.8))

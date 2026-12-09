@@ -10,7 +10,7 @@
   "sintetico": true,
   "generador": "api/scripts/reference_project_territorial_cuotas.R",
   "semilla": 20261115,
-  "project_sha256": "7fe4a8779998efebcfead311d082ac5e4837058bc1c893976efdbdae790f6bb0",
+  "project_sha256": "8db5338f9135dfa1883d16009d22207214975231f9650dc48c300c9a40358e08",
   "cobertura": {
     "diseno_estudio": false,
     "calc_muestra": false,

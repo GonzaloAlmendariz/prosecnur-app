@@ -112,7 +112,7 @@ const PROVIDERS: ProviderMeta[] = [
   {
     provider: "kobo",
     title: "KoboToolbox",
-    subtitle: "Servidores de captura, assets y respuestas de campo.",
+    subtitle: "Servidores de captura, formularios y respuestas de campo.",
     Icon: ServerCog,
     credentialKind: "token",
     inputLabel: "Nueva clave de API",
@@ -684,7 +684,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     const username = hfUsername.trim();
     const token = hfToken.trim();
     if (!token) {
-      setHfMessage({ kind: "error", text: "Pega un token write de Hugging Face." });
+      setHfMessage({ kind: "error", text: "Pega un token de escritura de Hugging Face." });
       return;
     }
     setHfBusy("save");
@@ -816,12 +816,12 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     {
       id: "appearance",
       label: "Apariencia",
-      hint: "Densidad y railes",
+      hint: "Espaciado",
       Icon: MonitorCog,
       meta: layoutMeta.label,
       title: "Apariencia",
       description:
-        "Elige el perfil de escritorio que guía densidad, railes y toolbars. El tamaño de la ventana no cambia; Prosecnur ajusta su gramática interna.",
+        "Cuánto espacio usan las barras, los márgenes y las columnas. No cambia el tamaño de la ventana.",
     },
     {
       id: "connections",
@@ -831,7 +831,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       meta: `${configuredCount}/${PROVIDERS.length + 1}`,
       title: "Conexiones",
       description:
-        "Credenciales de las herramientas externas que Prosecnur usa fuera de cada proyecto. El archivo .pulso guarda fuentes y snapshots; las claves se quedan en este equipo.",
+        "Las claves de las plataformas externas se guardan en este equipo, nunca dentro del archivo .pulso.",
     },
     {
       id: "notes",
@@ -1173,8 +1173,7 @@ function HuggingFaceConnectionCard({
           </div>
         ) : (
           <div className="home-connection-empty">
-            <span>Pendiente</span>
-            <strong>Conecta un token write para publicar Spaces.</strong>
+            <strong>Conecta un token de escritura para publicar en Hugging Face.</strong>
           </div>
         )}
         {effectiveDefaultNamespace ? (
@@ -1451,7 +1450,6 @@ function ConnectionCard({
         </div>
       ) : (
         <div className="home-connection-empty">
-          <span>Pendiente</span>
           <strong>{meta.emptyHelp}</strong>
         </div>
       )}
@@ -1492,7 +1490,7 @@ function ConnectionCard({
             </div>
             <p>
               {isKobo
-                ? "Cada perfil fija servidor y clave. Prosecnur usa solo el perfil activo al leer assets y respuestas."
+                ? "Cada perfil fija servidor y clave. Prosecnur usa solo el perfil activo al leer formularios y respuestas."
                 : "Prosecnur usa solo el perfil activo. Si necesitas otra clave, actívala antes de importar."}
             </p>
           </div>

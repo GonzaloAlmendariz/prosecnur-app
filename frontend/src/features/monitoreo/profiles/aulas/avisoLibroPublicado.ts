@@ -195,7 +195,7 @@ export function fraseDeAdopcion(ad: AdopcionDeLaDistribucion | null | undefined)
   if (ad.ok) {
     const n = Number(ad.adoptadas ?? 0);
     return {
-      texto: `Se adoptó lo que el coordinador dejó escrito en ${dondeSeAdoptó(ad)}: ${cuenta(n, "asignación", "asignaciones")}, que el sorteo ya no mueve.`,
+      texto: `Se adoptó lo que el coordinador dejó escrito en ${dondeSeAdoptó(ad)}: ${cuenta(n, "asignación", "asignaciones")}, que el reparto ya no mueve.`,
       tono: "ok",
     };
   }

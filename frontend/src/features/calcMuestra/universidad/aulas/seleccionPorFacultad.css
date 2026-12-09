@@ -72,7 +72,7 @@
   align-items: center;
   padding: 6px 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   text-align: left;
   cursor: pointer;
@@ -94,7 +94,7 @@
   justify-content: center;
   width: 24px;
   height: 20px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
   background: color-mix(in srgb, var(--pulso-text-muted) 12%, transparent);

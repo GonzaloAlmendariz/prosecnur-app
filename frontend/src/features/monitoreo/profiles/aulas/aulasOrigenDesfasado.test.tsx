@@ -15,7 +15,7 @@ describe("AulasOrigenDesfasado", () => {
       selection_run_id: "sel_aulas_20260821160928_bf10d14c",
       desfasado: true,
     });
-    expect(html).toContain("otra corrida del sorteo");
+    expect(html).toContain("otra corrida de la selección");
     expect(html).toContain("1 de agosto");
     expect(html).toContain("21 de agosto");
     // Dice qué hacer, no sólo que algo pasa.
@@ -30,7 +30,7 @@ describe("AulasOrigenDesfasado", () => {
 
   it("un id sin fecha legible no rompe el aviso", () => {
     const html = render({ plan_run_id: "raro", selection_run_id: "otro", desfasado: true });
-    expect(html).toContain("otra corrida del sorteo");
+    expect(html).toContain("otra corrida de la selección");
     expect(html).not.toContain("Invalid");
     expect(html).not.toContain("(del )");
   });

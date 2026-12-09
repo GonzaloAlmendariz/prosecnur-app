@@ -218,6 +218,8 @@ test_that("export: ZIP fuera del .pulso con plantilla, audiencia e imágenes; ar
   leeme <- readLines(file.path(ex, "LEEME.txt"), encoding = "UTF-8", warn = FALSE)
   expect_true(any(grepl("Import ZIP", leeme, fixed = TRUE)))
   expect_false(any(grepl("IMAGEN_", leeme, fixed = TRUE)))
+  # Título sin raya, como pide la casa.
+  expect_identical(leeme[[1]], "Correo para Mailchimp: instrucciones de importación")
   man <- jsonlite::fromJSON(file.path(ex, "manifest.json"), simplifyVector = FALSE)
   expect_identical(man$audience, "client")
   expect_false(isTRUE(man$secrets_included))
@@ -239,4 +241,11 @@ test_that("preview con destinatario importado y fuera de rango", {
   expect_identical(syn$recipient$source, "synthetic")
   collection_mail_recipients_delete(sid)
   expect_false(collection_mail_recipients_get(sid)$loaded)
+})
+
+test_that("la fecha prevista del LEEME sale en el formato de Perú", {
+  expect_identical(.cmail_leeme_fecha("2026-12-10"), "10/12/2026")
+  expect_identical(.cmail_leeme_fecha("sin fecha"), "sin fecha")
+  linea <- grep("^Fecha prevista", .cmail_leeme_send(list(label = "Invitación", date = "2026-12-10", audience = "todos"), "Asunto"), value = TRUE)
+  expect_identical(linea, "Fecha prevista: 10/12/2026 (solo planificación: el envío se programa en la plataforma).")
 })

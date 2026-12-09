@@ -18,6 +18,7 @@ import {
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./conciliacion.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 type Aviso = { tono: "ok" | "error"; texto: string } | null;
 
@@ -41,6 +42,7 @@ function ConciliacionTabImpl({
   onEspacial: () => void;
 }) {
   const modelo = useMemo(() => construirConciliacion(reports, state), [reports, state]);
+  const porCuotas = useEnvioPorCuotas();
   const [elecciones, setElecciones] = useState<Record<string, string>>({});
   const [enCurso, setEnCurso] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
@@ -70,7 +72,7 @@ function ConciliacionTabImpl({
     >
       {aviso ? <p className={`mon-con-aviso is-${aviso.tono}`} role={aviso.tono === "error" ? "alert" : "status"}>{aviso.texto}</p> : null}
 
-      <div className="mon-con-paneles" data-qa-geometry-group="territorial-conciliacion" data-qa-geometry-contract="equal">
+      <div className={porCuotas ? "mon-con-paneles is-uno" : "mon-con-paneles"} data-qa-geometry-group="territorial-conciliacion" data-qa-geometry-contract="equal">
 
       <BloqueDeMonitoreo
         marco="kit"
@@ -144,6 +146,8 @@ function ConciliacionTabImpl({
         )}
       </BloqueDeMonitoreo>
 
+      {/* N30: en un envío por cuotas no hay UMP que conciliar; los códigos toman el ancho. */}
+      {porCuotas ? null : (
       <BloqueDeMonitoreo
         marco="kit"
         className="mon-con-panel"
@@ -204,6 +208,7 @@ function ConciliacionTabImpl({
           </>
         )}
       </BloqueDeMonitoreo>
+      )}
       </div>
 
       <footer className="mon-con-pie">

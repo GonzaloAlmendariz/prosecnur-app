@@ -125,7 +125,7 @@ export function FichaPorUmp({ unidades, hojas, asignacion = null }: { unidades: 
             <Printer size={14} aria-hidden /> Generar el PDF
           </PulsoButton>
           <PulsoButton variant="secondary" disabled={!elegida || generandoPdf || cargandoVista || unidades.stale || Boolean(png)} onClick={verPng}>
-            {cargandoVista ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null} {cargandoVista ? "Generando la vista…" : "Ver la ficha real"}
+            {cargandoVista ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null} {cargandoVista ? "Generando la vista" : "Ver la ficha real"}
           </PulsoButton>
         </div>
         <ContenedorEntregable estado={pdf.estado} forma="bloque" onCerrar={pdf.cerrar} />
@@ -140,7 +140,7 @@ export function FichaPorUmp({ unidades, hojas, asignacion = null }: { unidades: 
             getOptionValue={(o) => o[0]}
             onValueChange={setPreferencia}
             className="rec-terr-opciones"
-            aria-label="Qué manzana sortear para la prueba"
+            aria-label="Manzana de la prueba"
             getOptionProps={(o) => ({ disabled: generandoPrueba, title: o[2] })}
           >
             {(o) => <span>{o[1]}</span>}

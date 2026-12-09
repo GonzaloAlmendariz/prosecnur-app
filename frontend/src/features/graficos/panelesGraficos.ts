@@ -116,7 +116,7 @@ export const PANEL_DIFERENCIAS_REGLA: PanelDeclarado = {
  */
 export const PANEL_DIFERENCIAS_LAMINA: PanelDeclarado = {
   id: "diferencias-lamina",
-  label: "Por qué se marca",
+  label: "Motivo de la marca",
   clase: "popover",
 };
 

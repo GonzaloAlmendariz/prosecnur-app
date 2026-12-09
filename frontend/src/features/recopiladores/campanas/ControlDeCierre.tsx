@@ -1,8 +1,6 @@
-// Cierre de la sección activa de una campaña (lo marca el analista, no el sistema). Vive en la zona de
-// contexto de la barra de la campaña, junto a su menú; la lista de campañas pinta el check con este dato.
-
-import { PulsoButton } from "../../../components/PulsoButton";
-import { Check } from "../../../vendor/lucide-react";
+// Cierre de la sección activa de una campaña (lo marca el analista, no el sistema). Desde el 09-12 va como
+// primera opción del menú de la campaña abierta (MenuDeCampana), no como botón suelto en la barra; la lista
+// de campañas pinta el check con este dato.
 
 export type ControlDeCierreProps = {
   /** Rótulo de la sección activa. */
@@ -12,18 +10,7 @@ export type ControlDeCierreProps = {
   onAlternar: () => void;
 };
 
-export function ControlDeCierre({ seccion, cerrada, ocupado = false, onAlternar }: ControlDeCierreProps) {
-  return (
-    <PulsoButton
-      variant="ghost"
-      size="sm"
-      disabled={ocupado}
-      aria-pressed={cerrada}
-      ayuda={cerrada ? `Reabrir ${seccion}` : `Marcar ${seccion} como cerrada`}
-      onClick={onAlternar}
-    >
-      {cerrada ? null : <Check size={14} aria-hidden />}
-      {cerrada ? "Reabrir" : "Marcar como cerrada"}
-    </PulsoButton>
-  );
+/** "Marcar Origen como cerrada" o "Reabrir Origen". */
+export function rotuloDeCierre({ seccion, cerrada }: Pick<ControlDeCierreProps, "seccion" | "cerrada">): string {
+  return cerrada ? `Reabrir ${seccion}` : `Marcar ${seccion} como cerrada`;
 }

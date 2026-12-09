@@ -89,10 +89,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-hoja-zona">
         <div>
           <h2 id="rec-terr-hoja-zona">Impresión de la hoja</h2>
-          <p className="rec-terr-nota">
-            Una página apaisada por zona con todas sus rutas sobre el mismo mapa: titulares numeradas, reemplazos con
-            borde discontinuo e insignia "R", y al lado la tabla de rutas.
-          </p>
+          <p className="rec-terr-nota">Una página apaisada por zona. Sale dentro del ZIP del paquete, sin vista previa suelta.</p>
         </div>
         <dl className="rec-terr-cifras">
           <div><dt>Hojas de zona</dt><dd>{formatoConteo(zonas.length)}</dd></div>
@@ -123,7 +120,6 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
             </ul>
           </section>
         ) : null}
-        <p className="rec-terr-nota">No tiene vista previa suelta: sale dentro del ZIP del paquete.</p>
         <div className="rec-terr-ficha-acciones">
           <PulsoButton variant="secondary" onClick={() => navigate(aPaquetes)}>Ir a Paquetes</PulsoButton>
         </div>

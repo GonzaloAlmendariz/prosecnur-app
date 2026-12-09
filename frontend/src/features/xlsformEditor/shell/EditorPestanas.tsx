@@ -18,11 +18,13 @@ import "../styles/xf-pestanas.css";
 export const ID_PANEL_PESTANA_EDITOR = "xf-pestana-panel";
 export const idPestanaEditor = (key: EditorFormulariosPestanaId) => `xf-pestana-${key}`;
 
-export function EditorPestanas({ pestana, onCambiar, listasRepetidas = 0, children }: {
+export function EditorPestanas({ pestana, onCambiar, listasRepetidas = 0, cabecera, children }: {
   pestana: EditorFormulariosPestanaId;
   onCambiar: (pestana: EditorFormulariosPestanaId) => void;
   /** Escalas repetidas: el aviso viaja en la pestaña Listas de opciones (antes era un botón propio en la banda). */
   listasRepetidas?: number;
+  /** La cabecera de las pestañas que no la dibujan ellas mismas (CabeceraDePestana). */
+  cabecera?: ReactNode;
   children: ReactNode;
 }) {
   const aviso = estadoListasRepetidas(listasRepetidas);
@@ -59,6 +61,7 @@ export function EditorPestanas({ pestana, onCambiar, listasRepetidas = 0, childr
         aria-labelledby={idPestanaEditor(pestana)}
         data-pestana={pestana}
       >
+        {cabecera}
         {children}
       </div>
     </AdaptiveSplitView>

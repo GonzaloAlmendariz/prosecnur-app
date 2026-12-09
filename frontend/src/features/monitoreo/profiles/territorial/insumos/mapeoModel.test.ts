@@ -116,4 +116,12 @@ describe("Insumos › Mapeo y filtro", () => {
   it("sin el mapeo del motor los roles quedan sin dato, no vacíos", () => {
     expect(construirMapeo(null, STATE, REPORTS).roles).toBeNull();
   });
+
+  // N30: en un envío por cuotas el rol de UMP no aplica. Rojo antes: salía "Columna ausente" en ámbar y contaba como pendiente.
+  it("un rol que no aplica al estudio no se lista ni cuenta como pendiente", () => {
+    const todos = construirMapeo(MAPEO, STATE, REPORTS);
+    const sinEdad = construirMapeo(MAPEO, STATE, REPORTS, new Set(["age_var"]));
+    expect(sinEdad.roles?.map((r) => r.campo)).not.toContain("age_var");
+    expect(sinEdad.pendientes).toBe(todos.pendientes - 1);
+  });
 });

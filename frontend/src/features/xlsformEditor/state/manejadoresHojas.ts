@@ -4,6 +4,7 @@
 import type { XlsformEditorWorkbook } from "../types";
 import { PAPER_COLUMNS } from "../types";
 import { columnaProtegida } from "../sheets/hojasModel";
+import { renombrarCodigoEnCitas } from "../opciones/renombrarCodigo";
 import {
   deleteColumn,
   deleteRow,
@@ -28,6 +29,7 @@ const NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 export function crearManejadoresHojas(
   updateWorkbook: (mutar: (draft: XlsformEditorWorkbook) => void) => void,
   avisarReferencias: (cambiadas: number, anterior: string, nuevo: string) => void,
+  avisarCodigos: (cambiadas: number, anterior: string, nuevo: string) => void = () => {},
 ) {
   function escribirCelda(draft: XlsformEditorWorkbook, sheetName: EditableSheetKey, rowIndex: number, columnName: string, value: string) {
     // Si es la columna `name` de survey, también propagamos referencias (mismo refactor que en
@@ -40,6 +42,12 @@ export function crearManejadoresHojas(
           + replaceVarReferences(draft.choices, oldName, newName, [...CHOICES_COLUMNS_WITH_VAR_REFS]);
         if (cellsChanged > 0) queueMicrotask(() => avisarReferencias(cellsChanged, oldName, newName));
       }
+    }
+    // El código de una opción: las condiciones que lo citan lo siguen (opciones/renombrarCodigo.ts).
+    if (sheetName === "choices" && columnName === "name") {
+      const viejo = getCell(draft.choices, rowIndex, "name");
+      const citas = renombrarCodigoEnCitas(draft, getCell(draft.choices, rowIndex, "list_name").trim(), viejo, value, rowIndex);
+      if (citas > 0) queueMicrotask(() => avisarCodigos(citas, viejo, value));
     }
     setCell(editableSheet(draft, sheetName), rowIndex, columnName, value);
   }

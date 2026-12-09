@@ -10,7 +10,12 @@ export type FormWorkflowStage = {
   label: string;
   tone: FormWorkflowTone;
   detail: string;
+  /** Adónde lleva la etapa cuando ya hay algo que ver allí (Procesamiento, con una revisión publicada). */
+  enlace?: string;
 };
+
+/** Carga de Procesamiento, pestaña Bases: donde una base se liga a la revisión publicada (2026-12-09). */
+export const ENLACE_CARGA_BASES = "/carga?pestana=bases";
 
 /**
  * `assign_audience` sigue en el tipo porque `FormPublicationStatus` lo sabe
@@ -175,7 +180,7 @@ export function getFormWorkflowView(
   let processing: FormWorkflowStage;
   if (!hasAvailableRevision) {
     processing = {
-      label: "Aún no disponible",
+      label: "Sin publicar",
       tone: "neutral",
       detail: "Procesamiento se habilita cuando publiques la primera revisión.",
     };
@@ -210,6 +215,8 @@ export function getFormWorkflowView(
       detail: "El borrador actual no reemplaza la revisión que ya está disponible.",
     };
   }
+
+  if (hasAvailableRevision) processing = { ...processing, enlace: ENLACE_CARGA_BASES };
 
   const primaryAction: FormWorkflowPrimaryAction = logicNeedsReview
     ? "review_logic"

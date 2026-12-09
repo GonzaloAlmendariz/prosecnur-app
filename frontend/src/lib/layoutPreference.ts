@@ -38,7 +38,7 @@ export const LAYOUT_PRESET_OPTIONS: LayoutPresetOption[] = [
     size: "1710x1107",
     density: "comfortable",
     mode: "desktop",
-    description: "Más aire y columnas estables para escritorio amplio.",
+    description: "Más aire entre bloques y columnas anchas.",
   },
   {
     value: "portable",
@@ -46,7 +46,7 @@ export const LAYOUT_PRESET_OPTIONS: LayoutPresetOption[] = [
     size: "1440x1000",
     density: "balanced",
     mode: "desktop",
-    description: "Densidad media para portátiles con altura cómoda.",
+    description: "Espaciado intermedio.",
   },
   {
     value: "portable-compact",
@@ -54,7 +54,7 @@ export const LAYOUT_PRESET_OPTIONS: LayoutPresetOption[] = [
     size: "1366x768",
     density: "compact",
     mode: "compact",
-    description: "Compacta shell, toolbars y rails sin apilar el workbench.",
+    description: "Barras y márgenes más bajos; las columnas siguen lado a lado.",
   },
   {
     value: "compact",
@@ -62,7 +62,7 @@ export const LAYOUT_PRESET_OPTIONS: LayoutPresetOption[] = [
     size: "1280x720",
     density: "compact",
     mode: "compact",
-    description: "Prioriza trabajo principal y reduce padding global.",
+    description: "Menos margen alrededor para dejar más espacio al contenido.",
   },
   {
     value: "short",
@@ -70,7 +70,7 @@ export const LAYOUT_PRESET_OPTIONS: LayoutPresetOption[] = [
     size: "1024x600",
     density: "short",
     mode: "short",
-    description: "Apila rails y preserva el panel principal en poco alto.",
+    description: "Las columnas laterales pasan arriba para que el contenido principal quepa en poco alto.",
   },
 ];
 

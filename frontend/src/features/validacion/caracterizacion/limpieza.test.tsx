@@ -174,7 +174,7 @@ describe("Validación, Hallazgos: cola y decisión (rebanada V3)", () => {
     expect(direccionActual()).toBe("/validacion?pestana=hallazgos&foco=c-001&panel=caso");
     expect(hay('[role="dialog"]', "Caso c-001")).toBe(true);
     expect(hay('[role="dialog"] .pulso-hz-respuestas', "Edad en años cumplidos")).toBe(true);
-    await pulsar('[role="dialog"] button', "Cerrar");
+    await pulsar('[role="dialog"] button[aria-label^="Cerrar"]');
     expect(direccionActual()).toBe("/validacion?pestana=hallazgos&foco=R_REQ_EDAD");
     fijar("hallazgos_caso-por-direccion");
   });

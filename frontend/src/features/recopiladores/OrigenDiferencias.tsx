@@ -29,6 +29,7 @@ type Props = {
 export function OrigenDiferencias({ origen, filtro, onFiltro }: Props) {
   const sinPlan = origen.estado === "sin_plan";
   const filas = filasDeDiferencias(origen, filtro);
+  const conCambios = filas.some((f) => f.tipo !== "alta" && f.tipo !== "baja");
   const truncado = avisoDeTruncado(origen, filtro);
   const opciones = opcionesDeFiltro(origen).map((o) => ({
     value: o.value,
@@ -78,11 +79,13 @@ export function OrigenDiferencias({ origen, filtro, onFiltro }: Props) {
           <table className="rec-origen-tabla">
             <thead>
               <tr>
-                <th scope="col">Qué pasa</th>
+                <th scope="col">Diferencia</th>
                 <th scope="col">Unidad</th>
                 <th scope="col">Detalle</th>
-                <th scope="col">Antes</th>
-                <th scope="col">Ahora</th>
+                {/* Antes y Ahora solo cuando alguna fila cambia: con todas en Entra o Sale quedaban vacías
+                    (auditoría, pasada 7, M53). */}
+                {conCambios ? <th scope="col">Antes</th> : null}
+                {conCambios ? <th scope="col">Ahora</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -92,7 +95,7 @@ export function OrigenDiferencias({ origen, filtro, onFiltro }: Props) {
                   <td className="rec-origen-codigo">{fila.codigo}</td>
                   {fila.tipo === "alta" || fila.tipo === "baja" ? (
                     // Entra o sale entera: no hay antes ni ahora, el detalle ocupa el ancho.
-                    <td className="rec-origen-que" colSpan={3}>{fila.que || "—"}</td>
+                    <td className="rec-origen-que" colSpan={conCambios ? 3 : 1}>{fila.que || "—"}</td>
                   ) : (
                     <>
                       <td className="rec-origen-que">{fila.que || "—"}</td>

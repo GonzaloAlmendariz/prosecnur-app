@@ -1,4 +1,5 @@
 import type { CollectionUnit } from "../../api/recopiladores";
+import type { OperativoAgrupado } from "../../lib/cadenaOperativa";
 
 /**
  * La forma del operativo: cuántas visitas, cuánto respaldo y de qué hondura.
@@ -70,5 +71,23 @@ export function formaDelOperativo(unidades: CollectionUnit[]): FormaDelOperativo
     minReservas: hondura.length ? Math.min(...hondura) : 0,
     maxReservas: hondura.length ? Math.max(...hondura) : 0,
     sinReserva: hondura.filter((n) => n === 0).length + titularesSinCadena,
+  };
+}
+
+/**
+ * La misma forma, contada sobre las cadenas que ya armó la tabla del plan (`agruparEnCadenas`). Esa agrupación
+ * reconoce la cadena por la secuencia, por `replacement_for` o por el código ("R 1.1" es de la 1); contar aparte
+ * solo con la secuencia decía "4 cursos-horario sin ninguna reserva" en un plan cuya tabla mostraba una reserva
+ * en cada fila. Panel y tabla salen ahora de la misma agrupación.
+ */
+export function formaDesdeCadenas<T>(operativo: OperativoAgrupado<T>): FormaDelOperativo {
+  const hondura = operativo.cadenas.map((c) => c.reservas.length);
+  return {
+    titulares: operativo.cadenas.length,
+    reservas: hondura.reduce((a, b) => a + b, 0) + operativo.huerfanas.length,
+    banco: operativo.banco.length,
+    minReservas: hondura.length ? Math.min(...hondura) : 0,
+    maxReservas: hondura.length ? Math.max(...hondura) : 0,
+    sinReserva: hondura.filter((n) => n === 0).length,
   };
 }

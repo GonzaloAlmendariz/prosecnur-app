@@ -20,7 +20,7 @@
   height: 28px;
   padding: 0 10px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--module-accent, var(--pulso-primary));
   color: var(--pulso-surface);
   font-size: var(--pulso-type-caption-size);

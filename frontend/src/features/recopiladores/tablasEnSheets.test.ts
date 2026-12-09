@@ -39,7 +39,7 @@ describe("construir las tablas en Sheets desde Material (R13)", () => {
 describe("lo que hay hoy en el Sheets (Monitoreo comprueba, ADR 0125)", () => {
   const t = (libro: unknown, distribucion: unknown = {}) => normalizarTablasConstruidas({ libro, distribucion });
   it("sin destino no hay Sheets; con destino ilegible no se afirma que falte nada", () => {
-    expect(estadoEnElSheets(t({}), "libro").texto).toBe("Todavía no hay un Sheets recordado.");
+    expect(estadoEnElSheets(t({}), "libro").texto).toBe("Todavía no hay un Sheets enlazado.");
     const ilegible = estadoEnElSheets(t({ destino: "x", existe: null, faltan: ["Base de control"] }), "libro");
     expect(ilegible.texto).toContain("no se sabe");
     expect(ilegible.texto).not.toContain("Base de control");

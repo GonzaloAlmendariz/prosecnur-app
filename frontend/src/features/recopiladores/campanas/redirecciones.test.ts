@@ -156,6 +156,22 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     });
   });
 
+  it("cada panel pedido abre donde vive o se suelta (B17)", () => {
+    // Un panel del inspector del editor pedido desde Origen abre Material › Editor con ese panel.
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "origen", pestana: "contactos", panel: "correo-identidad" }).reescribir).toEqual({
+      modo: "correo", campana: "correo.egresados", seccion: "material", pestana: "editor", panel: "correo-identidad",
+    });
+    // "Nueva campaña" dentro de una campaña: se abre sobre la lista.
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "origen", panel: "nueva-campana" })).toEqual({
+      vista: "lista", campana: null, reescribir: { panel: "nueva-campana" },
+    });
+    // En una campaña de aulas no se montan los paneles del correo; los suyos se conservan.
+    expect(ir({ modo: "aulas", campana: "aulas.principal", seccion: "unidades", pestana: "lista", panel: "correo-hermanas" }).reescribir).toEqual({
+      modo: "aulas", campana: "aulas.principal", seccion: "unidades", pestana: "lista",
+    });
+    expect(ir({ modo: "aulas", campana: "aulas.principal", seccion: "unidades", pestana: "lista", panel: "campana-renombrar" }).reescribir).toBeNull();
+  });
+
   it("la lista conserva sólo sus paneles", () => {
     expect(ir({ panel: "nueva-campana" }).reescribir).toBeNull();
     expect(ir({ panel: "campana-renombrar", foco: "correo.egresados" }).reescribir).toBeNull();

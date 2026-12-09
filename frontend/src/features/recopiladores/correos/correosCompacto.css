@@ -131,6 +131,8 @@
        izquierda, con su línea cruzando el rótulo. */
     .rec-mail .rec-mail-col--inspector .rec-mail-tabs.rec-mail-tabs--secciones {
       position: relative;
+      /* Sin esto, el `top: 36px` del bloque sticky de arriba desplaza las pestañas 36 px sobre el contenido. */
+      top: auto;
     }
   }
 }

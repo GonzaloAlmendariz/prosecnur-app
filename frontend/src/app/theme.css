@@ -186,7 +186,7 @@ button {
   background:
     linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--pulso-surface-2) 74%, #fff 26%) 100%);
   color: var(--pulso-text);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   font-weight: var(--pulso-control-weight);
   line-height: 1.2;
@@ -287,7 +287,8 @@ button.pulso-secondary:hover:not(:disabled) {
 .pulso-button--lg {
   --pulso-button-height: var(--pulso-control-height-lg);
   padding-inline: var(--pulso-space-4);
-  font-size: 13px;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .pulso-button--primary {
@@ -374,7 +375,7 @@ input, textarea, select {
   font-family: inherit;
   color: var(--pulso-text);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, var(--pulso-border-strong));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
   background:
     linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--pulso-surface-2) 72%, #fff 28%) 100%);
@@ -648,7 +649,7 @@ a { color: var(--pulso-primary); }
   min-width: 0;
   padding: 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 72%, #fff 28%);
-  border-radius: 21px;
+  border-radius: var(--pulso-radius-lens);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.78)),
     color-mix(in srgb, var(--pulso-surface) 92%, var(--pulso-primary-soft) 8%);
@@ -661,7 +662,7 @@ a { color: var(--pulso-primary); }
 .pulso-nav-cluster .pulso-brand-link {
   min-height: 40px;
   padding: 6px 12px 6px 7px;
-  border-radius: 15px;
+  border-radius: var(--pulso-radius-card);
 }
 
 .pulso-module-switcher {
@@ -672,7 +673,7 @@ a { color: var(--pulso-primary); }
   min-height: 38px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 17px;
+  border-radius: var(--pulso-radius-panel);
   background: transparent;
   color: var(--pulso-text-soft);
   box-shadow: none;
@@ -706,7 +707,7 @@ a { color: var(--pulso-primary); }
   margin: 0;
   padding: 3px;
   list-style: none;
-  border-radius: 15px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(245, 248, 252, 0.56)),
     rgba(255, 255, 255, 0.42);
@@ -742,7 +743,7 @@ a { color: var(--pulso-primary); }
   width: 36px;
   height: 36px;
   flex: 0 0 36px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   border: 1px solid transparent;
   background: transparent;
   color: var(--module-accent);
@@ -763,7 +764,7 @@ a { color: var(--pulso-primary); }
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.86), transparent 56%),
     linear-gradient(315deg, color-mix(in srgb, var(--module-accent-soft) 82%, #fff 18%), transparent 70%);
@@ -797,7 +798,7 @@ a { color: var(--pulso-primary); }
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   transition:
     background var(--motion-dur-fast) var(--motion-ease-out),
     box-shadow var(--motion-dur-fast) var(--motion-ease-out),
@@ -817,7 +818,7 @@ a { color: var(--pulso-primary); }
   width: max-content;
   max-width: 150px;
   padding: 5px 8px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(15, 23, 42, 0.92);
   color: white;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
@@ -981,7 +982,7 @@ a { color: var(--pulso-primary); }
   gap: 10px;
   min-height: 38px;
   padding: 5px 9px 5px 6px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   text-decoration: none;
   color: var(--pulso-primary);
   transition:
@@ -1057,7 +1058,7 @@ a { color: var(--pulso-primary); }
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--pulso-border);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 253, 0.74)),
@@ -1121,7 +1122,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   gap: 6px;
   padding: 4px 8px 4px 9px;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   font-size: 11px;
   font-weight: var(--pulso-weight-bold);
   line-height: 1;
@@ -1248,7 +1249,7 @@ a { color: var(--pulso-primary); }
   width: min(680px, 100%);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 68%, var(--pulso-border-strong));
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 249, 253, 0.96)),
     var(--pulso-surface);
@@ -1277,7 +1278,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   box-shadow:
@@ -1406,7 +1407,7 @@ a { color: var(--pulso-primary); }
   gap: 9px 12px;
   align-items: center;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, var(--pulso-border-strong));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   padding: 12px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(247, 249, 253, 0.78)),
@@ -1443,7 +1444,7 @@ a { color: var(--pulso-primary); }
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 0 9px;
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
@@ -1488,7 +1489,7 @@ a { color: var(--pulso-primary); }
 
 .pulso-project-confirm-notice {
   border: 1px solid var(--pulso-success-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   padding: 9px 10px;
   background: var(--pulso-success-bg);
   font-size: 12px;
@@ -1498,7 +1499,7 @@ a { color: var(--pulso-primary); }
 
 .pulso-project-confirm-error {
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   padding: 9px 10px;
   background: var(--pulso-danger-bg);
   font-size: 12px;
@@ -1544,7 +1545,7 @@ a { color: var(--pulso-primary); }
   justify-content: center;
   gap: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   padding: 0 14px;
   background: var(--pulso-surface);
   color: var(--pulso-text);
@@ -1700,7 +1701,7 @@ a { color: var(--pulso-primary); }
   gap: 5px;
   padding: 7px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, var(--pulso-primary-border) 18%);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 250, 253, 0.9)),
     var(--pulso-material-bg-chrome);
@@ -1739,7 +1740,7 @@ a { color: var(--pulso-primary); }
   min-height: 40px;
   padding: 6px 7px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, var(--pulso-primary-border) 12%);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 253, 0.92));
   color: var(--pulso-text);
@@ -1777,7 +1778,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 55%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
 }
@@ -1827,7 +1828,7 @@ a { color: var(--pulso-primary); }
   overflow: auto;
   padding: 6px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 76%, var(--pulso-border-strong));
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 249, 253, 0.94)),
     var(--pulso-surface);
@@ -1913,7 +1914,7 @@ a { color: var(--pulso-primary); }
   width: min(214px, calc(clamp(196px, 17vw, 238px) - 12px), calc(100vw - 40px));
   gap: 5px;
   padding: 7px;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
 }
 .pulso-main--processing .pulso-sibling-switcher-top {
   font-size: 10px;
@@ -1923,12 +1924,12 @@ a { color: var(--pulso-primary); }
   gap: 7px;
   min-height: 38px;
   padding: 6px 7px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
 }
 .pulso-main--processing .pulso-sibling-trigger-icon {
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
 }
 .pulso-main--processing .pulso-sibling-trigger-copy strong {
   display: block;
@@ -1966,7 +1967,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   padding: 7px var(--pulso-space-2);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text);
   text-align: left;
@@ -2180,8 +2181,8 @@ a { color: var(--pulso-primary); }
   color: var(--pulso-text);
   text-decoration: none;
   border-radius: 9999px;
-  font-size: 12.5px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -2523,7 +2524,7 @@ a { color: var(--pulso-primary); }
   gap: 8px;
   padding: 11px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 42%, var(--pulso-border));
-  border-radius: 15px;
+  border-radius: var(--pulso-radius-card);
   background: rgba(255, 255, 255, 0.98);
   box-shadow: var(--pulso-shadow-popover);
   backdrop-filter: blur(18px) saturate(1.12);
@@ -2546,7 +2547,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-module-processing-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-module-processing-soft);
   color: var(--pulso-module-processing);
 }
@@ -2578,7 +2579,7 @@ a { color: var(--pulso-primary); }
   white-space: normal; /* el `button` base es nowrap: la descripción desbordaba 14 px del menú */
   padding: 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   cursor: pointer;
 }
@@ -2602,7 +2603,7 @@ a { color: var(--pulso-primary); }
   gap: 7px;
   padding: 8px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
 }
 
@@ -2665,7 +2666,7 @@ a { color: var(--pulso-primary); }
 .pulso-multibase-reports-error {
   padding: 8px 9px;
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-danger-bg);
   color: var(--pulso-danger-fg);
   font-size: 10.5px;
@@ -3006,6 +3007,9 @@ a { color: var(--pulso-primary); }
 .pulso-page-frame--scroll-panels .pulso-page-frame-body {
   overflow: hidden;
   padding-right: 0;
+  /* Desplazan los paneles, no el cuerpo: con barras clásicas (Windows) el canal
+     reservado corría 15 px el borde derecho respecto de la barra del módulo. */
+  scrollbar-gutter: auto;
 }
 
 .pulso-page-frame--scroll-panels .pulso-page-frame-body > :is(
@@ -3101,7 +3105,7 @@ a { color: var(--pulso-primary); }
   max-width: 100%;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
   overflow-x: auto;
@@ -3154,7 +3158,7 @@ a { color: var(--pulso-primary); }
   gap: 10px;
   padding: 8px 14px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text);
   cursor: pointer;
@@ -3206,7 +3210,7 @@ a { color: var(--pulso-primary); }
 .pulso-step-icon {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4235,7 +4239,7 @@ a { color: var(--pulso-primary); }
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: white;
   box-shadow: var(--pulso-shadow-low);
 }
@@ -4259,7 +4263,7 @@ a { color: var(--pulso-primary); }
   align-items: start;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 .pulso-hierarchy-row .pulso-icon {
@@ -4278,7 +4282,7 @@ a { color: var(--pulso-primary); }
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: white;
   box-shadow: var(--pulso-shadow-low);
 }
@@ -4348,7 +4352,7 @@ a { color: var(--pulso-primary); }
   white-space: nowrap;
   padding: 6px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 .pulso-regla-setting-status {
@@ -4415,7 +4419,7 @@ a { color: var(--pulso-primary); }
   min-width: 0;
   padding: 14px 14px 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-validacion-border) 58%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), #ffffff 42%),
     color-mix(in srgb, var(--pulso-validacion-soft) 20%, #ffffff);
@@ -4470,7 +4474,7 @@ a { color: var(--pulso-primary); }
   gap: 12px;
   padding: 16px 18px 18px;
   border: 1px solid var(--pulso-validacion-kpi-border);
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(
       180deg,
@@ -4586,7 +4590,7 @@ a { color: var(--pulso-primary); }
     min-height: 100px;
     gap: 7px;
     padding: 10px 12px;
-    border-radius: 13px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .pulso-validacion-kpi-card-head {
@@ -4644,7 +4648,7 @@ a { color: var(--pulso-primary); }
   gap: 14px;
   padding: clamp(16px, 2vw, 22px);
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 44%, var(--pulso-border));
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, var(--pulso-primary-soft) 17%, #ffffff));
   box-shadow: 0 18px 44px rgba(15, 23, 42, 0.075);
@@ -4658,7 +4662,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 42%, var(--pulso-border));
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background: rgba(255, 255, 255, 0.82);
 }
 
@@ -4675,7 +4679,7 @@ a { color: var(--pulso-primary); }
 .pulso-validacion-explorar-loading-icon {
   width: 42px;
   height: 42px;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
 }
 
 .pulso-validacion-explorar-loading-steps {
@@ -4697,7 +4701,7 @@ a { color: var(--pulso-primary); }
   row-gap: 2px;
   padding: 11px 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 34%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: rgba(255, 255, 255, 0.72);
 }
 
@@ -4705,7 +4709,7 @@ a { color: var(--pulso-primary); }
   grid-area: icon;
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-validacion-explorar-loading-step strong,
@@ -4735,7 +4739,7 @@ a { color: var(--pulso-primary); }
 .pulso-validacion-explorar-loading-preview {
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 30%, var(--pulso-border));
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background: rgba(255, 255, 255, 0.66);
 }
 
@@ -4767,14 +4771,14 @@ a { color: var(--pulso-primary); }
   min-height: 42px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 24%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.72);
 }
 
 .pulso-validacion-explorar-loading-row span {
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-validacion-explorar-loading-preview {
@@ -4792,7 +4796,7 @@ a { color: var(--pulso-primary); }
 
 .pulso-validacion-explorar-loading-metrics i {
   min-height: 58px;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 24%, var(--pulso-border));
   background: rgba(255, 255, 255, 0.72);
 }
@@ -4804,7 +4808,7 @@ a { color: var(--pulso-primary); }
   padding: 22px;
   align-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 26%, var(--pulso-border));
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background: rgba(255, 255, 255, 0.72);
 }
 
@@ -4835,7 +4839,7 @@ a { color: var(--pulso-primary); }
   gap: 6px;
   padding: 5px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: 11.5px;
@@ -4874,7 +4878,7 @@ a { color: var(--pulso-primary); }
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(247, 250, 253, 0.84)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 18%, #fff);
@@ -4889,7 +4893,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
 }
@@ -4922,7 +4926,7 @@ a { color: var(--pulso-primary); }
   gap: 1px;
   padding: 5px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.84);
   color: var(--pulso-text-soft);
   font-size: 10.5px;
@@ -4944,7 +4948,7 @@ a { color: var(--pulso-primary); }
   gap: 7px;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.86)),
     color-mix(in srgb, var(--pulso-surface) 88%, transparent);
@@ -4993,7 +4997,7 @@ a { color: var(--pulso-primary); }
   gap: 10px;
   padding: 7px 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 44%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 253, 0.9)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 16%, #fff);
@@ -5102,7 +5106,7 @@ a { color: var(--pulso-primary); }
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: #fff;
   overflow: hidden;
 }
@@ -5123,7 +5127,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
 }
@@ -5175,7 +5179,7 @@ a { color: var(--pulso-primary); }
   gap: 9px;
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.72)),
     #fff;
@@ -5213,7 +5217,7 @@ a { color: var(--pulso-primary); }
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(238, 247, 244, 0.82)),
     var(--pulso-primary-soft);
@@ -5241,7 +5245,7 @@ a { color: var(--pulso-primary); }
   gap: 9px;
   padding: 8px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 253, 0.7)),
     #fff;
@@ -5258,7 +5262,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   padding: 3px 7px;
@@ -5315,7 +5319,7 @@ a { color: var(--pulso-primary); }
   gap: 10px;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.72)),
     color-mix(in srgb, var(--pulso-surface-2) 58%, #fff);
@@ -5335,7 +5339,7 @@ a { color: var(--pulso-primary); }
   min-width: 0;
   overflow: auto;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, #fff);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: #fff;
 }
 .pulso-codificacion-matrix-dictionary-table {
@@ -5368,7 +5372,7 @@ a { color: var(--pulso-primary); }
   min-width: 24px;
   justify-content: center;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   padding: 2px 6px;
@@ -5417,7 +5421,7 @@ a { color: var(--pulso-primary); }
   flex-wrap: wrap;
   padding: 9px 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 64%, #fff);
   color: var(--pulso-text-soft);
   font-size: 11px;
@@ -5482,7 +5486,7 @@ a { color: var(--pulso-primary); }
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-high);
 }
@@ -5509,7 +5513,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
 }
@@ -5529,7 +5533,7 @@ a { color: var(--pulso-primary); }
   gap: 12px;
   padding: 12px;
   border: 1px dashed var(--pulso-primary-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-primary-soft) 36%, #fff 64%);
 }
 .pulso-codificacion-import-picker strong,
@@ -5549,7 +5553,7 @@ a { color: var(--pulso-primary); }
   gap: 7px;
   padding: 8px 10px;
   border: 1px solid var(--pulso-success-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
   font-size: 12px;
@@ -5598,7 +5602,7 @@ a { color: var(--pulso-primary); }
   min-height: var(--pulso-operational-min-list);
   overflow: auto;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: #fff;
 }
 .pulso-codificacion-import-table {
@@ -5719,7 +5723,7 @@ a { color: var(--pulso-primary); }
   margin: -2px 0 14px;
   padding: 7px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(247, 250, 253, 0.86)),
     color-mix(in srgb, var(--pulso-surface) 88%, transparent);
@@ -5843,7 +5847,7 @@ a { color: var(--pulso-primary); }
   overflow-y: auto;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: color-mix(in srgb, var(--pulso-surface-2) 72%, white);
 }
 .pulso-codificacion-wizard-count {
@@ -5867,7 +5871,7 @@ a { color: var(--pulso-primary); }
   overflow: hidden;
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   cursor: pointer;
   transition:
@@ -5905,7 +5909,7 @@ a { color: var(--pulso-primary); }
   font-weight: var(--pulso-weight-heavy);
   line-height: 1.15;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 2px 6px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5975,7 +5979,7 @@ a { color: var(--pulso-primary); }
   flex-direction: column;
   gap: 10px;
   border: 1px solid var(--pulso-success-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: color-mix(in srgb, var(--pulso-success-bg) 78%, white);
 }
 .pulso-codificacion-wizard-main {
@@ -5985,7 +5989,7 @@ a { color: var(--pulso-primary); }
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   box-shadow: var(--pulso-shadow-low);
 }
@@ -5998,7 +6002,7 @@ a { color: var(--pulso-primary); }
 .pulso-codificacion-type-avatar {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6019,7 +6023,7 @@ a { color: var(--pulso-primary); }
   font-weight: var(--pulso-weight-bold);
   padding: 2px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 .pulso-codificacion-coder-type {
   padding: 2px 8px;
@@ -6057,7 +6061,7 @@ a { color: var(--pulso-primary); }
   flex-wrap: wrap;
   padding: 16px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   box-shadow: var(--pulso-shadow-low);
 }
@@ -6068,7 +6072,7 @@ a { color: var(--pulso-primary); }
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 54%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 253, 0.9)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 18%, #fff);
@@ -6083,7 +6087,7 @@ a { color: var(--pulso-primary); }
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-success-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-success-soft);
   color: var(--pulso-success-fg);
 }
@@ -6125,7 +6129,7 @@ a { color: var(--pulso-primary); }
   flex-wrap: wrap;
   padding: 14px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 
@@ -6250,7 +6254,7 @@ a { color: var(--pulso-primary); }
   .pulso-codificacion-import-dialog {
     width: 100%;
     max-height: calc(100dvh - 20px);
-    border-radius: 12px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .pulso-codificacion-import-head {
@@ -6323,7 +6327,7 @@ a { color: var(--pulso-primary); }
 
   .pulso-codificacion-organizar-toolbar {
     align-items: stretch;
-    border-radius: 14px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .pulso-codificacion-search {
@@ -6532,15 +6536,15 @@ h1.pulso-page-title {
 }
 
 .pulso-section-eyebrow {
-  font-size: 12px;
+  font-size: var(--pulso-type-eyebrow-size);
   color: var(--pulso-text-soft);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 /* Alerts */
 .pulso-alert {
   padding: 11px 14px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   font-size: 13px;
   line-height: 1.48;
   display: flex;
@@ -6628,8 +6632,8 @@ h1.pulso-page-title {
   max-width: 100%;
 }
 .pulso-panel-title {
-  font-size: 14px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
   letter-spacing: 0;
   color: var(--pulso-text);
   margin: 0;
@@ -6698,7 +6702,7 @@ h1.pulso-page-title {
   gap: 3px;
   padding: 3px;
   border: 1px solid color-mix(in srgb, var(--module-accent-border, var(--pulso-module-processing-border)) 52%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(247, 251, 250, 0.72)),
     color-mix(in srgb, var(--module-accent-soft, var(--pulso-module-processing-soft)) 28%, var(--pulso-surface-2));
@@ -6714,7 +6718,7 @@ h1.pulso-page-title {
   min-height: 30px;
   padding: 5px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   display: inline-flex;
@@ -6761,7 +6765,7 @@ h1.pulso-page-title {
 .pulso-sm-multibase-icon {
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6775,7 +6779,7 @@ h1.pulso-page-title {
   align-items: center;
   gap: 8px;
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -6825,7 +6829,7 @@ h1.pulso-page-title {
 .pulso-sm-extra-source input {
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: 12px;
@@ -6876,7 +6880,7 @@ h1.pulso-page-title {
   gap: 9px;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 .pulso-sm-list-caption {
@@ -6891,7 +6895,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
   font-size: 11px;
@@ -6907,7 +6911,7 @@ h1.pulso-page-title {
   min-height: 76px;
   padding: 11px 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   text-align: left;
   cursor: pointer;
@@ -7019,7 +7023,7 @@ h1.pulso-page-title {
   margin-top: 12px;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 76%, var(--pulso-border) 24%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(246, 249, 253, 0.88)),
     var(--pulso-surface);
@@ -7047,7 +7051,7 @@ h1.pulso-page-title {
   flex: 0 0 30px;
   line-height: 0;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-primary);
   background: var(--pulso-primary-soft);
 }
@@ -7127,7 +7131,7 @@ h1.pulso-page-title {
   display: grid;
   gap: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255,255,255,0.78);
   padding: 8px 9px;
 }
@@ -7226,7 +7230,7 @@ h1.pulso-page-title {
   margin-top: 8px;
   padding: 10px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 251, 235, 0.78), rgba(255, 255, 255, 0.96)),
     var(--pulso-surface);
@@ -7253,7 +7257,7 @@ h1.pulso-page-title {
   flex: 0 0 30px;
   line-height: 0;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-warn-fg);
   background: var(--pulso-warn-bg);
 }
@@ -7282,7 +7286,7 @@ h1.pulso-page-title {
   margin-top: 12px;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 253, 0.84)),
     var(--pulso-surface-2);
@@ -7328,7 +7332,7 @@ h1.pulso-page-title {
   min-height: 72px;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
 }
@@ -7406,7 +7410,7 @@ h1.pulso-page-title {
   gap: 5px;
   padding: 10px 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .pulso-sm-workbook-summary small {
@@ -7444,7 +7448,7 @@ h1.pulso-page-title {
   margin-top: 1px;
   padding: 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-warn-border) 62%, var(--pulso-border) 38%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, rgba(255, 251, 235, 0.62), rgba(255, 255, 255, 0.96)),
     #fff;
@@ -7461,7 +7465,7 @@ h1.pulso-page-title {
   gap: 6px;
   padding: 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .pulso-sm-sav-issue-card.is-warning {
@@ -7510,7 +7514,7 @@ h1.pulso-page-title {
   gap: 7px;
   padding: 6px 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 42%, var(--pulso-border) 58%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
 }
 .pulso-sm-sav-variable-item span {
@@ -7540,7 +7544,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 64%, var(--pulso-border) 36%);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-primary-soft) 64%, #fff);
   color: var(--pulso-text-soft);
   font-size: 11px;
@@ -7614,7 +7618,7 @@ h1.pulso-page-title {
   height: 24px;
   min-height: 24px;
   padding: 0;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   background: transparent;
   border-color: transparent;
@@ -7691,7 +7695,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 50%, var(--pulso-border) 50%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, #fff 88%, var(--pulso-primary-soft)), #fff),
     var(--pulso-surface);
@@ -7743,7 +7747,7 @@ h1.pulso-page-title {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 54%, var(--pulso-border) 46%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.78);
 }
 .pulso-sm-source-table-head,
@@ -7814,7 +7818,7 @@ h1.pulso-page-title {
   gap: 6px;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-primary);
   font-size: 10.5px;
@@ -7833,7 +7837,7 @@ h1.pulso-page-title {
   gap: 6px;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #fff 92%, var(--pulso-primary-soft));
   color: var(--pulso-primary);
   font-size: 10.5px;
@@ -7855,7 +7859,7 @@ h1.pulso-page-title {
   margin-top: 7px;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-soft);
 }
@@ -7888,7 +7892,7 @@ h1.pulso-page-title {
   gap: 6px;
   padding: 7px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
 }
 .pulso-sm-decision-signature.is-empty {
@@ -7906,7 +7910,7 @@ h1.pulso-page-title {
   align-content: center;
   padding: 5px 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .pulso-sm-decision-metric b {
@@ -7940,7 +7944,7 @@ h1.pulso-page-title {
   gap: 7px;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #fff 96%, var(--pulso-surface-2));
 }
 .pulso-sm-source-audit-head,
@@ -7965,7 +7969,7 @@ h1.pulso-page-title {
   display: grid;
   overflow-x: auto;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .pulso-sm-case-audit-table {
@@ -8134,7 +8138,7 @@ h1.pulso-page-title {
   min-height: 30px;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: 10.5px;
@@ -8153,7 +8157,7 @@ h1.pulso-page-title {
   max-width: 100%;
   padding: 4px 8px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   cursor: pointer;
@@ -8176,7 +8180,7 @@ h1.pulso-page-title {
   gap: 7px;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #fff 95%, var(--pulso-surface-2));
 }
 .pulso-sm-collector-picks-head {
@@ -8214,7 +8218,7 @@ h1.pulso-page-title {
   min-height: 36px;
   padding: 6px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   cursor: pointer;
 }
@@ -8245,7 +8249,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #fff 96%, var(--pulso-surface-2));
 }
 .pulso-sm-rule-section-head,
@@ -8303,7 +8307,7 @@ h1.pulso-page-title {
   min-height: 31px;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 .pulso-sm-decision-impact {
@@ -8313,7 +8317,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 10px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--pulso-primary-soft) 55%, #fff), #fff);
 }
@@ -8346,7 +8350,7 @@ h1.pulso-page-title {
   align-items: flex-start;
   gap: 7px;
   padding: 8px 9px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: 11px;
   font-weight: var(--pulso-weight-bold);
   line-height: 1.35;
@@ -8388,7 +8392,7 @@ h1.pulso-page-title {
   min-height: 32px;
   padding: 6px 10px;
   border-color: color-mix(in srgb, var(--sm-decision-accent-border) 70%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, var(--sm-decision-accent-soft) 42%, #fff 58%));
   color: var(--sm-decision-accent);
@@ -8402,7 +8406,7 @@ h1.pulso-page-title {
   gap: 12px;
   padding: 12px;
   border-color: color-mix(in srgb, var(--sm-decision-accent-border) 44%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), color-mix(in srgb, var(--sm-decision-accent-soft) 7%, #fff 93%));
   box-shadow:
@@ -8429,20 +8433,20 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px;
   border-color: color-mix(in srgb, var(--sm-decision-accent-border) 52%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 76%, #fff);
 }
 .pulso-sm-decision-metric {
   min-height: 50px;
   padding: 7px 8px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.66);
 }
 .pulso-sm-source-audit,
 .pulso-sm-case-audit,
 .pulso-sm-collector-picks,
 .pulso-sm-rule-section {
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
@@ -8506,7 +8510,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 76%, #fff);
 }
 .pulso-sm-case-filters strong {
@@ -8524,7 +8528,7 @@ h1.pulso-page-title {
   max-height: min(310px, 34vh);
   padding: 5px;
   overflow: auto;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 70%, #fff);
 }
 .pulso-sm-case-audit-head,
@@ -8563,7 +8567,7 @@ h1.pulso-page-title {
   min-height: 30px;
   padding: 5px 10px;
   border-color: var(--sm-decision-accent-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--sm-decision-accent-soft) 70%, #fff);
   color: var(--sm-decision-accent);
   transition:
@@ -8594,7 +8598,7 @@ h1.pulso-page-title {
   margin-top: 7px;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-soft);
 }
@@ -8603,7 +8607,7 @@ h1.pulso-page-title {
   gap: 6px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, var(--pulso-primary-border) 18%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .pulso-sm-existing-collector-title {
@@ -8675,7 +8679,7 @@ h1.pulso-page-title {
   min-height: 34px;
   padding: 0 8px;
   border: 1px solid var(--sm-channel-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--sm-channel-bg);
   color: var(--sm-channel-accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
@@ -8686,7 +8690,7 @@ h1.pulso-page-title {
   gap: 3px 6px;
   padding: 7px 8px;
   border: 1px solid color-mix(in srgb, #ddd6fe 76%, var(--pulso-border) 24%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #faf5ff;
   color: var(--pulso-text);
   font-size: 10.5px;
@@ -8731,7 +8735,7 @@ h1.pulso-page-title {
   width: min(720px, calc(100vw - 360px));
   padding: 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, var(--pulso-primary-border) 22%);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.98);
   box-shadow: 0 18px 44px rgba(15, 23, 42, 0.16);
 }
@@ -8746,7 +8750,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text-soft);
   font-size: 11px;
@@ -8760,7 +8764,7 @@ h1.pulso-page-title {
   margin-bottom: 10px;
   padding: 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.86)),
     var(--pulso-surface-2);
@@ -8793,7 +8797,7 @@ h1.pulso-page-title {
   margin-top: 10px;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-success-border) 72%, var(--pulso-border) 28%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(236, 253, 245, 0.78), rgba(255, 255, 255, 0.94)),
     #fff;
@@ -8829,7 +8833,7 @@ h1.pulso-page-title {
   min-width: 0;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
 }
 .pulso-sm-logic-sync-row strong,
@@ -8863,7 +8867,7 @@ h1.pulso-page-title {
 }
 .pulso-sm-empty {
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px dashed var(--pulso-border);
   color: var(--pulso-text-soft);
   background: var(--pulso-surface-2);
@@ -8876,7 +8880,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 
@@ -8898,7 +8902,7 @@ h1.pulso-page-title {
   align-items: center;
   min-width: 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.82);
   color: var(--pulso-text);
   font-size: 11.5px;
@@ -8943,7 +8947,7 @@ h1.pulso-page-title {
   gap: 8px;
   align-items: center;
   padding: 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: 12px;
 }
 .pulso-sm-audit-table {
@@ -8958,7 +8962,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .pulso-multibase-study-shell {
@@ -8977,7 +8981,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--carga-accent-border) 68%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(248, 252, 250, 0.76)),
     color-mix(in srgb, var(--carga-accent-soft) 20%, var(--pulso-surface));
@@ -8999,7 +9003,7 @@ h1.pulso-page-title {
 .pulso-multibase-study-icon {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
 }
 .pulso-multibase-study-note {
   color: var(--pulso-text-soft);
@@ -9028,7 +9032,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   font-size: 11px;
   font-weight: var(--pulso-weight-bold);
@@ -9105,7 +9109,7 @@ h1.pulso-page-title {
   padding: 11px 13px 11px 12px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--pulso-success-border) 46%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--pulso-success-bg) 46%, #fff 54%) 0 52px, rgba(255, 255, 255, 0.96) 52px),
     #fff;
@@ -9174,7 +9178,7 @@ h1.pulso-page-title {
   margin: 0 0 14px;
   padding: 14px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   box-shadow: var(--pulso-shadow-low);
 }
@@ -9203,7 +9207,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-success-border) 76%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-success-bg) 78%, #fff);
 }
 .pulso-integrated-history-summary-main {
@@ -9263,7 +9267,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.82);
 }
 .pulso-integrated-history-file small {
@@ -9285,7 +9289,7 @@ h1.pulso-page-title {
   gap: 7px;
   padding: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 82%, #fff);
 }
 .pulso-integrated-history-block-head {
@@ -9308,7 +9312,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 8px 9px;
   border: 1px solid rgba(0, 36, 87, 0.08);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
 }
 .pulso-integrated-origin-card small {
@@ -9326,7 +9330,7 @@ h1.pulso-page-title {
   gap: 7px;
   padding: 9px;
   border: 1px solid rgba(0, 36, 87, 0.08);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.88);
 }
 .pulso-integrated-wording-group-head {
@@ -9348,7 +9352,7 @@ h1.pulso-page-title {
   align-items: start;
   padding: 9px;
   border: 1px solid rgba(0, 36, 87, 0.08);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.88);
 }
 .pulso-integrated-variant-source {
@@ -9379,7 +9383,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 7px 8px;
   border: 1px solid rgba(0, 36, 87, 0.08);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
 }
 .pulso-integrated-history-row small {
@@ -9418,7 +9422,7 @@ h1.pulso-page-title {
   min-width: 0;
   padding: 5px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: 11px;
@@ -9437,7 +9441,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 7px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 .pulso-integrated-diff {
@@ -9447,7 +9451,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .pulso-integrated-wording-grid {
@@ -9540,7 +9544,7 @@ h1.pulso-page-title {
   gap: 14px;
   padding: 18px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   overflow: hidden;
   box-shadow: var(--pulso-shadow-low);
@@ -9561,7 +9565,7 @@ h1.pulso-page-title {
 .pulso-upload-card-icon {
   width: 38px;
   height: 38px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   display: inline-flex;
@@ -9607,7 +9611,7 @@ h1.pulso-page-title {
 .pulso-upload-dropzone {
   min-height: 72px;
   padding: 13px 14px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 2px dashed var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
@@ -9634,7 +9638,7 @@ h1.pulso-page-title {
   --platform-soft: var(--module-accent-soft, var(--pulso-module-processing-soft, var(--pulso-primary-soft)));
   --platform-border: var(--module-accent-border, var(--pulso-module-processing-border, var(--pulso-primary-border)));
   border: 1px solid color-mix(in srgb, var(--platform-border) 54%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 251, 250, 0.92)),
     var(--pulso-surface);
@@ -9743,7 +9747,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 7px;
   border: 1px solid color-mix(in srgb, var(--platform-border) 38%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.8)),
     color-mix(in srgb, var(--platform-soft) 18%, var(--pulso-surface-2));
@@ -9759,7 +9763,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 6px 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
   transition:
@@ -9776,7 +9780,7 @@ h1.pulso-page-title {
   min-height: 54px;
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   display: grid;
@@ -9811,7 +9815,7 @@ h1.pulso-page-title {
 
 .pulso-data-review-card {
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, #cfd7e6);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   padding: 12px;
   display: grid;
@@ -9823,7 +9827,7 @@ h1.pulso-page-title {
 
 .pulso-data-review-section {
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   padding: 9px;
   display: grid;
@@ -9903,7 +9907,7 @@ h1.pulso-page-title {
   justify-content: center;
   gap: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 80%, #cfd7e6);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: linear-gradient(180deg, #fff, #fbfdff);
   color: var(--pulso-text);
   font-size: 11px;
@@ -9982,7 +9986,7 @@ h1.pulso-page-title {
   box-sizing: border-box;
   padding: 7px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: 12px;
@@ -10002,7 +10006,7 @@ h1.pulso-page-title {
   width: 100%;
   min-height: 42px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   cursor: pointer;
@@ -10031,7 +10035,7 @@ h1.pulso-page-title {
 .pulso-data-review-options-panel {
   margin-top: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   padding: 10px;
 }
@@ -10076,7 +10080,7 @@ h1.pulso-page-title {
 .pulso-continue-cta {
   margin-top: 20px;
   padding: 14px 16px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-success-bg) 72%, white);
   border: 1px solid var(--pulso-success-border);
   display: flex;
@@ -10087,7 +10091,7 @@ h1.pulso-page-title {
 .pulso-continue-cta-icon {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-success-fg);
   display: inline-flex;
@@ -10117,7 +10121,7 @@ h1.pulso-page-title {
   font-size: 12px;
   font-weight: var(--pulso-weight-semibold);
   padding: 7px 13px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -10424,7 +10428,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-primary);
 }
@@ -10858,7 +10862,7 @@ h1.pulso-page-title {
   min-height: 42px;
   gap: 0;
   padding: 5px;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   transition:
     border-color var(--motion-dur-fast) ease,
     transform var(--motion-dur-press) var(--motion-ease-out),
@@ -10883,7 +10887,7 @@ h1.pulso-page-title {
   max-width: 260px;
   padding: 7px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 52%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 250, 253, 0.96)),
     var(--pulso-surface);
@@ -10988,7 +10992,7 @@ h1.pulso-page-title {
   justify-items: center;
   gap: 0;
   padding: 0;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-sibling-switcher.is-compact:hover .pulso-sibling-trigger,
@@ -11000,13 +11004,13 @@ h1.pulso-page-title {
   justify-items: center;
   gap: 0;
   padding: 0;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-sibling-switcher.is-compact .pulso-sibling-trigger-icon {
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   border: 2px solid transparent;
   background:
     linear-gradient(180deg, #fff, color-mix(in srgb, var(--pulso-module-processing-soft) 42%, #fff)) padding-box,
@@ -11110,7 +11114,7 @@ h1.pulso-page-title {
   min-height: clamp(420px, calc(100vh - 286px), 720px);
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   box-shadow: none;
 }
 .pulso-analitica-panel-body > .pulso-panel > :last-child {
@@ -11139,7 +11143,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 6px 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 44%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 252, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -11154,7 +11158,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 54%, #fff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.95), color-mix(in srgb, var(--pulso-module-processing-soft) 35%, #fff)),
     var(--pulso-surface);
@@ -11219,7 +11223,7 @@ h1.pulso-page-title {
 .pulso-data-review-workbench > .pulso-loading-block {
   flex: 1 1 auto;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 46%, var(--pulso-border) 54%);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.9), color-mix(in srgb, var(--pulso-module-processing-soft) 26%, #fff 74%)),
     var(--pulso-surface);
@@ -11236,7 +11240,7 @@ h1.pulso-page-title {
   align-items: center;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 38%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 251, 250, 0.76)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 18%, var(--pulso-surface));
@@ -11333,7 +11337,7 @@ h1.pulso-page-title {
 .analitica-collapsible {
   overflow: hidden;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 .analitica-collapsible-trigger {
@@ -11395,7 +11399,7 @@ h1.pulso-page-title {
   gap: 6px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 250, 0.76)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 16%, var(--pulso-surface));
@@ -11444,7 +11448,7 @@ h1.pulso-page-title {
   overflow-x: auto;
   padding: 3px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 54%, var(--pulso-border) 46%);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(245, 251, 250, 0.72)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 34%, var(--pulso-surface) 66%);
@@ -11464,10 +11468,10 @@ h1.pulso-page-title {
   padding: 0 11px;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: transparent;
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1;
   color: var(--pulso-text-soft);
   box-shadow: none;
@@ -11508,7 +11512,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 48%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -11523,7 +11527,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 68%, #fff 32%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 56%, #ffffff));
   color: var(--pulso-module-processing);
@@ -11569,7 +11573,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(248, 250, 253, 0.94), rgba(255, 255, 255, 0.82));
 }
@@ -11600,7 +11604,7 @@ h1.pulso-page-title {
   min-height: 32px;
   padding: 6px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: 12px;
@@ -11622,7 +11626,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 66%, var(--pulso-border) 34%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--pulso-module-processing-soft) 36%, #fff 64%), #fff);
 }
@@ -11635,7 +11639,7 @@ h1.pulso-page-title {
   min-height: 58px;
   padding: 8px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #fff 22%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #fff 88%, var(--pulso-module-processing-soft) 12%);
 }
 .analitica-panel-contract-icon {
@@ -11644,7 +11648,7 @@ h1.pulso-page-title {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-module-processing);
   background: var(--pulso-module-processing-soft);
 }
@@ -11675,7 +11679,7 @@ h1.pulso-page-title {
   max-width: 100%;
   overflow: auto;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: #fff;
 }
 .analitica-panel-table {
@@ -11728,7 +11732,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 11px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 80%, #fff 20%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--pulso-surface-2) 72%, #fff 28%) 100%);
 }
@@ -11761,7 +11765,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text-soft);
 }
@@ -11787,7 +11791,7 @@ h1.pulso-page-title {
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .analitica-panel-format-head {
@@ -11825,7 +11829,7 @@ h1.pulso-page-title {
   min-height: 30px;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text);
   font-size: 12px;
@@ -11854,7 +11858,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 48%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -11869,7 +11873,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 68%, #fff 32%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 56%, #ffffff));
   color: var(--pulso-module-processing);
@@ -11920,7 +11924,7 @@ h1.pulso-page-title {
   min-height: 44px;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 34%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
   color: var(--pulso-text-soft);
   font-size: 10px;
@@ -11948,7 +11952,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 36%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 250, 0.72));
   color: var(--pulso-text-soft);
@@ -11963,7 +11967,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 36%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 250, 0.74)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 12%, var(--pulso-surface));
@@ -12010,7 +12014,7 @@ h1.pulso-page-title {
   column-gap: 8px;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 30%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.72);
 }
 .analitica-bases-guide-options strong {
@@ -12034,7 +12038,7 @@ h1.pulso-page-title {
   gap: 9px;
   padding: 9px 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 30%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 250, 0.74)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 10%, var(--pulso-surface));
@@ -12100,7 +12104,7 @@ h1.pulso-page-title {
   gap: 12px;
   padding: 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 32%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 252, 251, 0.84));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
@@ -12123,7 +12127,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 42%, #fff 58%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 54%, #ffffff));
   color: var(--pulso-module-processing);
@@ -12158,13 +12162,13 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 28%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 250, 0.76));
 }
 .analitica-bases-file-note code {
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-module-processing-soft) 62%, #ffffff);
   color: var(--pulso-module-processing);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
@@ -12217,7 +12221,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 32%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.78));
 }
@@ -12235,7 +12239,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #ffffff);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.74);
 }
 .analitica-bases-unified-proof strong {
@@ -12281,7 +12285,7 @@ h1.pulso-page-title {
   gap: 9px;
   padding: 9px 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.9);
   cursor: pointer;
   transition:
@@ -12326,7 +12330,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 48%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -12341,7 +12345,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 68%, #fff 32%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 56%, #ffffff));
   color: var(--pulso-module-processing);
@@ -12392,7 +12396,7 @@ h1.pulso-page-title {
   min-height: 44px;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 34%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
   color: var(--pulso-text-soft);
   font-size: 10px;
@@ -12430,7 +12434,7 @@ h1.pulso-page-title {
   min-height: 28px;
   padding: 4px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -12461,7 +12465,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 48%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -12476,7 +12480,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 68%, #fff 32%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 56%, #ffffff));
   color: var(--pulso-module-processing);
@@ -12527,7 +12531,7 @@ h1.pulso-page-title {
   min-height: 44px;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 34%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
   color: var(--pulso-text-soft);
   font-size: 10px;
@@ -12585,7 +12589,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 48%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -12600,7 +12604,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 68%, #fff 32%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 56%, #ffffff));
   color: var(--pulso-module-processing);
@@ -12651,7 +12655,7 @@ h1.pulso-page-title {
   min-height: 44px;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 34%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
   color: var(--pulso-text-soft);
   font-size: 10px;
@@ -12697,7 +12701,7 @@ h1.pulso-page-title {
   overflow-x: auto;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 34%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 252, 251, 0.84));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
@@ -12714,7 +12718,7 @@ h1.pulso-page-title {
 .analitica-dimensiones-table-scroll {
   overflow-x: auto;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 .analitica-dimensiones-table {
   width: 100%;
@@ -12828,7 +12832,7 @@ h1.pulso-page-title {
   gap: 12px;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 42%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.76)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 18%, #fff);
@@ -12855,7 +12859,7 @@ h1.pulso-page-title {
 .analitica-dimensiones-guide-icon {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 .analitica-dimensiones-guide-head span,
 .analitica-dimensiones-guide-result span {
@@ -12888,13 +12892,13 @@ h1.pulso-page-title {
   gap: 9px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #fff 22%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.72);
 }
 .analitica-dimensiones-guide-step-icon {
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
 }
 .analitica-dimensiones-guide-steps strong {
   color: var(--pulso-text);
@@ -12913,7 +12917,7 @@ h1.pulso-page-title {
   gap: 3px;
   padding: 10px 11px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 50%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-module-processing-soft) 26%, #fff 74%);
 }
 @media (max-width: 1220px) {
@@ -13120,7 +13124,7 @@ h1.pulso-page-title {
 
   .analitica-dimensiones-template-grid .analitica-plantilla-card {
     min-height: 132px;
-    border-radius: 10px;
+    border-radius: var(--pulso-radius);
   }
 
   .analitica-dimensiones-template-grid .analitica-plantilla-card-accent {
@@ -13195,7 +13199,7 @@ h1.pulso-page-title {
     align-items: center;
     gap: 6px 8px;
     padding: 8px;
-    border-radius: 10px;
+    border-radius: var(--pulso-radius);
   }
 
   .analitica-dimensiones-guide-head {
@@ -13205,7 +13209,7 @@ h1.pulso-page-title {
   .analitica-dimensiones-guide-icon {
     width: 24px;
     height: 24px;
-    border-radius: 8px;
+    border-radius: var(--pulso-control-radius);
   }
 
   .analitica-dimensiones-guide-steps {
@@ -13216,7 +13220,7 @@ h1.pulso-page-title {
   .analitica-dimensiones-guide-steps li {
     gap: 5px;
     padding: 6px;
-    border-radius: 8px;
+    border-radius: var(--pulso-control-radius);
   }
 
   .analitica-dimensiones-guide-step-icon {
@@ -13256,7 +13260,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 48%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -13271,7 +13275,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 68%, #fff 32%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 56%, #ffffff));
   color: var(--pulso-module-processing);
@@ -13322,7 +13326,7 @@ h1.pulso-page-title {
   min-height: 44px;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 34%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(255, 255, 255, 0.86);
   color: var(--pulso-text-soft);
   font-size: 10px;
@@ -13351,7 +13355,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 36%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 250, 0.72));
   color: var(--pulso-text-soft);
@@ -13374,7 +13378,7 @@ h1.pulso-page-title {
   gap: 7px;
   padding: 6px 11px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -13398,7 +13402,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 11px 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #fff, color-mix(in srgb, var(--pulso-surface-2) 58%, #fff 42%));
 }
@@ -13466,7 +13470,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 11px 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #fff, color-mix(in srgb, var(--pulso-surface-2) 40%, #fff 60%));
 }
@@ -13490,7 +13494,7 @@ h1.pulso-page-title {
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 48%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 251, 250, 0.82)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 20%, var(--pulso-surface));
@@ -13505,7 +13509,7 @@ h1.pulso-page-title {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 68%, #fff 32%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 56%, #ffffff));
   color: var(--pulso-module-processing);
@@ -13563,7 +13567,7 @@ h1.pulso-page-title {
   grid-template-columns: 28px minmax(160px, 1fr) minmax(260px, auto);
   gap: 8px;
   padding: 7px 9px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.86),
     0 5px 14px color-mix(in srgb, var(--pulso-module-processing) 5%, transparent);
@@ -13581,7 +13585,7 @@ h1.pulso-page-title {
 ) {
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-main--processing :is(
@@ -13740,7 +13744,7 @@ h1.pulso-page-title {
 .pulso-main--processing .analitica-report-note {
   align-items: center;
   padding: 6px 8px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   font-size: 10.5px;
   line-height: 1.32;
 }
@@ -13797,7 +13801,7 @@ h1.pulso-page-title {
   gap: 12px;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 34%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 251, 250, 0.76)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 16%, #ffffff);
@@ -13820,7 +13824,7 @@ h1.pulso-page-title {
   gap: 9px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #ffffff);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.72);
 }
 .analitica-ficha-loading-grid {
@@ -13845,7 +13849,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(248, 250, 253, 0.94), rgba(255, 255, 255, 0.82));
 }
@@ -13875,7 +13879,7 @@ h1.pulso-page-title {
   gap: 8px;
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 .analitica-exclusion-actions .pulso-secondary {
@@ -13923,7 +13927,7 @@ h1.pulso-page-title {
   flex-direction: column;
   gap: 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 .analitica-per-base-title {
@@ -14095,7 +14099,7 @@ button.pulso-ghost:hover:not(:disabled) {
 button.pulso-icon {
   padding: 4px 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   display: inline-flex;
   align-items: center;
@@ -14151,7 +14155,7 @@ button.pulso-icon-danger:hover:not(:disabled) {
   align-items: center;
   gap: 4px;
   padding: 6px 8px 6px 4px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   border: 1px solid transparent;
   transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
@@ -14237,7 +14241,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-outline-body:focus-visible {
   outline: var(--mov-foco, 2px solid var(--pulso-primary));
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .pulso-outline-typeicon {
@@ -14362,7 +14366,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: flex-start;
   gap: 10px;
   padding: 10px 10px 10px 8px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   border: 1px solid transparent;
   transition: background 120ms ease, border-color 120ms ease;
@@ -14375,7 +14379,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 4px;
   background: white;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
@@ -14389,7 +14393,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: white;
   border: 1px solid var(--pulso-border);
   border-color: color-mix(in srgb, var(--card-accent, var(--pulso-primary)) 60%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
   animation: pulso-canvas-card-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -14432,8 +14436,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  font-size: 10px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.3px;
   color: var(--pulso-warn-fg);
   background: var(--pulso-warn-bg);
@@ -14514,7 +14518,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: white;
 }
 .pulso-canvas-choice-mark {
@@ -14568,7 +14572,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 8px 10px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   font-size: 11px;
 }
@@ -14606,7 +14610,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-question-map-search {
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   color: var(--pulso-text);
   font-size: 13px;
@@ -14635,7 +14639,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   font-size: 12px;
@@ -14680,7 +14684,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   justify-content: center;
   width: 16px;
   height: 16px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-repeat-bg);
   border: 1px solid var(--pulso-repeat-border);
   color: var(--pulso-repeat-accent);
@@ -14704,7 +14708,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   min-height: 28px;
   padding: 5px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   font-size: 11px;
@@ -14724,7 +14728,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
   border-color: color-mix(in srgb, var(--question-accent, var(--pulso-primary)) 60%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
   transition: border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -14762,7 +14766,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: start;
 }
 .pulso-question-detail > .pulso-canvas-card {
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   padding: 18px 20px 16px;
 }
 .pulso-question-detail-panel {
@@ -14772,7 +14776,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 14px 16px;
   background: white;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 .pulso-question-detail-title {
   display: inline-flex;
@@ -14821,7 +14825,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   color: var(--pulso-text);
   background: white;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 7px;
 }
 
@@ -14838,7 +14842,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   padding: 12px 14px;
   border: 1.5px dashed var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   cursor: not-allowed;
 }
@@ -14859,7 +14863,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 12px 16px;
   background: var(--pulso-surface);
   border: 1.5px dashed var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   font-size: 13px;
   font-weight: var(--pulso-weight-semibold);
   cursor: not-allowed;
@@ -14873,7 +14877,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 10px 14px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   font-size: 13px;
 }
 .pulso-canvas-previewbox {
@@ -14883,7 +14887,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 12px 14px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 .pulso-canvas-previewbox-icon {
   display: inline-flex;
@@ -14903,7 +14907,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 14px 16px;
   background: white;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
 }
 .pulso-canvas-logic-header {
   display: flex;
@@ -14927,7 +14931,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 10px;
   align-items: flex-start;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
 }
@@ -14937,7 +14941,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   border: 1px solid var(--pulso-border);
   color: var(--pulso-primary);
@@ -14956,7 +14960,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
 }
@@ -15044,7 +15048,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 6px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 10px 12px;
 }
 .pulso-inspector-logic-readout pre {
@@ -15063,7 +15067,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 4px;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 4px 8px;
   font-size: 11px;
   color: var(--pulso-text-soft);
@@ -15086,7 +15090,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   cursor: pointer;
   font-size: 13px;
@@ -15115,7 +15119,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   z-index: 30;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
   display: flex;
   flex-direction: column;
@@ -15135,7 +15139,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   padding: 7px 9px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   cursor: pointer;
   font-size: 12px;
@@ -15162,7 +15166,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 10px;
   padding: 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 .pulso-catalogchip-assigned.is-empty {
@@ -15174,7 +15178,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-catalogchip-icon {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -15209,7 +15213,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 4px;
   padding: 5px 9px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary);
   color: white;
   border: none;
@@ -15227,7 +15231,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   border: 1px solid var(--pulso-border);
@@ -15245,7 +15249,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: 100%;
   padding: 10px 12px;
   border: 1px dashed var(--pulso-primary);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary-bg, rgba(36, 87, 214, 0.06));
   color: var(--pulso-primary);
   font-size: 12.5px;
@@ -15268,7 +15272,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   z-index: 30;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
   display: flex;
   flex-direction: column;
@@ -15281,7 +15285,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 3px;
   padding: 3px 7px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   border: 1px solid var(--pulso-border);
   color: var(--pulso-primary);
@@ -15300,7 +15304,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   width: 100%;
   padding: 7px 9px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -15342,7 +15346,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   flex-shrink: 0;
@@ -15385,7 +15389,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 5px;
   padding: 6px 11px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary);
   color: white;
   font-size: 11.5px;
@@ -15417,7 +15421,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 4px;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 8px;
   font-size: 11px;
   color: var(--pulso-text-soft);
@@ -15440,7 +15444,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 16%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 253, 0.86)),
     color-mix(in srgb, var(--pulso-primary) 4%, #ffffff);
@@ -15469,7 +15473,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: flex-start;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 14%, var(--pulso-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.78);
   color: #253149;
   text-align: left;
@@ -15484,7 +15488,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-self: flex-start;
   padding: 2px 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 14%, var(--pulso-border));
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-primary) 6%, #ffffff);
   color: color-mix(in srgb, var(--pulso-primary) 74%, #253149);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -15513,7 +15517,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-warn-border, rgba(217, 119, 6, 0.3));
 }
@@ -15539,7 +15543,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   min-width: 0;
 }
@@ -15578,7 +15582,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: transparent;
   border: 1px solid transparent;
   color: var(--pulso-text-soft);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   flex-shrink: 0;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -15617,7 +15621,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: 100%;
   padding: 5px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   cursor: pointer;
   font-size: 12px;
@@ -15653,7 +15657,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   color: #64748b;
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 14%, var(--pulso-border));
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   padding: 1px 4px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -15674,7 +15678,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   z-index: 30;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
   display: flex;
   flex-direction: column;
@@ -15709,7 +15713,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   font-size: 12px;
   font-weight: var(--pulso-weight-bold);
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text);
@@ -15744,7 +15748,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   overflow: auto;
   padding: 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 22%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, #ffffff 96%, var(--pulso-primary) 2%);
   box-shadow: 0 18px 44px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08);
 }
@@ -15759,7 +15763,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
 }
@@ -15793,7 +15797,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: transparent;
   color: var(--pulso-primary);
   border: 1px dashed var(--pulso-primary);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   font-size: 11px;
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
@@ -15827,7 +15831,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   border: 1px dashed var(--pulso-border);
 }
@@ -15841,7 +15845,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex-direction: column;
   gap: 3px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
   background: white;
   cursor: pointer;
@@ -15872,7 +15876,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 5px 9px;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   font-size: 11px;
   cursor: pointer;
@@ -15891,7 +15895,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   margin-bottom: 10px;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 14%, var(--xls-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 253, 0.82)),
     color-mix(in srgb, var(--pulso-primary) 4%, #ffffff);
@@ -15912,7 +15916,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -15954,7 +15958,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: flex-start;
   padding: 9px;
   border: 1px solid var(--xls-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #ffffff;
   color: var(--pulso-text);
   text-align: left;
@@ -15996,7 +16000,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   justify-self: start;
   padding: 3px 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-primary) 6%, #ffffff);
   color: var(--pulso-primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -16017,7 +16021,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   min-height: 31px;
   padding: 6px 8px;
   border: 1px solid var(--xls-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #ffffff;
   color: var(--pulso-text);
   font-size: 11px;
@@ -16043,7 +16047,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 4px 8px;
   background: transparent;
   border: 1px solid var(--pulso-primary);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-primary);
   font-size: 11px;
   font-weight: var(--pulso-weight-semibold);
@@ -16060,7 +16064,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   z-index: 30;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
   width: 240px;
   max-height: 280px;
@@ -16081,7 +16085,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 6px 8px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   text-align: left;
   gap: 1px;
@@ -16160,7 +16164,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 5px 10px;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   font-size: 12px;
   font-weight: var(--pulso-weight-semibold);
@@ -16249,10 +16253,10 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 4px 10px;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease;
 }
@@ -16281,7 +16285,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: 288px;
   background: white;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   padding: 14px 14px 12px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
   display: flex;
@@ -16377,7 +16381,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: stretch;
   width: 100%;
   padding: 10px;
-  border-radius: 19px;
+  border-radius: var(--pulso-radius-panel);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 72%, #fff 28%);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(246, 249, 253, 0.68)),
@@ -16421,7 +16425,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 15px;
   padding: 15px 18px;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 252, 255, 0.91)),
     var(--pulso-surface);
@@ -16458,7 +16462,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .home-proj-icon {
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #fff, var(--pulso-surface-2));
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, var(--pulso-border-strong));
@@ -16566,7 +16570,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 6px;
   padding: 9px 14px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   font-size: 13px;
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
@@ -16654,7 +16658,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex-direction: column;
   gap: 9px;
   padding: 13px 15px;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(249, 251, 255, 0.82)),
     var(--pulso-surface);
@@ -16723,7 +16727,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: 100%;
   height: 100%;
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 72%, #fff 28%);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), color-mix(in srgb, var(--pulso-surface-2) 82%, #fff 18%));
@@ -16819,7 +16823,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   min-height: 0;
   align-content: stretch;
   padding: 18px 20px 16px;
-  border-radius: 22px;
+  border-radius: var(--pulso-radius-lens);
   border: 1px solid color-mix(in srgb, var(--home-mod-accent-border, var(--pulso-border)) 38%, var(--pulso-border));
   background:
     radial-gradient(circle at 19% 15%, color-mix(in srgb, var(--home-mod-accent-soft, var(--pulso-primary-soft)) 64%, transparent) 0 20%, transparent 47%),
@@ -16873,7 +16877,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   flex-shrink: 0;
   padding: 4px;
-  border-radius: 15px;
+  border-radius: var(--pulso-radius-card);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, #fff 22%);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(246, 249, 253, 0.76));
@@ -16885,7 +16889,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .home-cinema-arrow {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   padding: 0;
   border: 1px solid transparent;
   background: transparent;
@@ -16922,7 +16926,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex: 1 1 auto;
   height: 100%;
   min-height: 0;
-  border-radius: 20px;
+  border-radius: var(--pulso-radius-lens);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16970,7 +16974,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   justify-items: center;
   gap: 12px;
   padding: 26px;
-  border-radius: 20px;
+  border-radius: var(--pulso-radius-lens);
   border: 1px solid color-mix(in srgb, var(--home-mod-accent-border, var(--pulso-border)) 70%, #fff 30%);
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--home-mod-accent-soft, var(--pulso-primary-soft)) 78%, #fff 22%) 0%, rgba(255, 255, 255, 0.96) 36%, #fff 100%),
@@ -17040,7 +17044,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   overflow: hidden;
   width: 58px;
   height: 58px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -17142,7 +17146,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   min-height: 36px;
   padding: 7px 11px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   border: 1px solid color-mix(in srgb, var(--home-mod-accent-border, var(--pulso-border)) 42%, #fff 58%);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.86), color-mix(in srgb, var(--home-mod-accent-soft, var(--pulso-surface-2)) 32%, #fff 68%));
@@ -17185,8 +17189,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .home-cinema-poster-tagline {
   max-width: 100%;
   color: var(--pulso-text-soft);
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.32;
   text-align: center;
   text-wrap: balance;
@@ -17218,13 +17222,13 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .home-cinema[data-density="compact"] .home-cinema-card-icon {
   width: 46px;
   height: 46px;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
 }
 
 .home-cinema[data-density="compact"] .home-cinema-card.is-focused .home-cinema-card-icon {
   width: 62px;
   height: 62px;
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 .home-cinema-card-tagline {
@@ -17263,7 +17267,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 8px;
   padding: 11px 15px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   border: 1px solid color-mix(in srgb, var(--home-mod-accent, var(--pulso-primary)) 76%, #fff 24%);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--home-mod-accent, var(--pulso-primary)) 88%, #fff 12%), var(--home-mod-accent, var(--pulso-primary)));
@@ -17271,8 +17275,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 10px 22px color-mix(in srgb, var(--home-mod-accent, var(--pulso-primary)) 20%, transparent);
-  font-size: 13px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   cursor: pointer;
   transition:
     transform var(--motion-dur-press) var(--motion-ease-out),
@@ -17300,7 +17304,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   row-gap: 4px;
   min-width: 0;
   padding: 4px;
-  border-radius: 15px;
+  border-radius: var(--pulso-radius-card);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 70%, #fff 30%);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(247, 249, 253, 0.7)),
@@ -17323,7 +17327,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 5px;
   min-height: 27px;
   padding: 4px 7px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid transparent;
   background: transparent;
   color: var(--pulso-text-soft);
@@ -17531,7 +17535,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: 100%;
   min-height: 132px;
   padding: 22px 24px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(135deg, var(--home-mod-accent-soft, rgba(0, 36, 87, 0.05)) 0%, rgba(255, 255, 255, 0.86) 34%, #fff 100%),
     var(--pulso-surface);
@@ -17583,14 +17587,14 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   min-height: 68px;
   padding: 12px 14px;
   gap: 10px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   box-shadow: none;
 }
 
 .home-soon-modules .home-tile-icon-wrap {
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
 }
 
 .home-soon-modules .home-tile-title {
@@ -17629,7 +17633,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .home-tile-icon-wrap {
   width: 56px;
   height: 56px;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--home-mod-accent-soft, var(--pulso-surface-2)) 84%, #fff 16%), #fff);
   border: 1px solid var(--home-mod-accent-border, var(--pulso-border));
@@ -17921,7 +17925,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: min(880px, 100%);
   max-height: min(560px, calc(100dvh - 64px));
   background: #fff;
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   box-shadow:
     0 32px 80px rgba(0, 0, 0, 0.28),
     0 8px 24px rgba(0, 0, 0, 0.18);
@@ -17935,7 +17939,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   right: 14px;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
   background: white;
   color: var(--pulso-text-soft);
@@ -18045,7 +18049,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 11px 18px;
   font-size: 14px;
   font-weight: var(--pulso-weight-bold);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--home-mod-accent, var(--pulso-primary));
   color: white;
   border: 1px solid var(--home-mod-accent, var(--pulso-primary));
@@ -18089,7 +18093,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   border: 1px dashed var(--pulso-border);
   color: var(--pulso-text-soft);
@@ -18149,7 +18153,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-detail-icon-wrap {
     width: 120px;
     height: 120px;
-    border-radius: 22px;
+    border-radius: var(--pulso-radius-lens);
   }
   .home-detail-right {
     padding: 24px 24px 20px;
@@ -18225,7 +18229,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 5px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -18244,7 +18248,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 5px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -18279,7 +18283,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-tile-icon-wrap {
     width: 64px;
     height: 64px;
-    border-radius: 14px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-tile-title {
@@ -18308,13 +18312,13 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
     gap: 14px;
     min-height: 78px;
     padding: 16px 18px;
-    border-radius: 12px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-proj-icon {
     width: 44px;
     height: 44px;
-    border-radius: 11px;
+    border-radius: var(--pulso-radius);
   }
 
   .home-proj-name {
@@ -18334,7 +18338,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
     gap: 8px;
     min-height: 78px;
     padding: 14px 16px;
-    border-radius: 12px;
+    border-radius: var(--pulso-radius);
   }
 
   .home-recent-item {
@@ -18390,7 +18394,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-cinema {
     gap: 9px;
     padding: 12px 14px;
-    border-radius: 18px;
+    border-radius: var(--pulso-radius-panel);
   }
 
   .home-cinema-titleblock {
@@ -18416,13 +18420,13 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 
   .home-cinema-controls {
     padding: 3px;
-    border-radius: 13px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-cinema-arrow {
     width: 27px;
     height: 27px;
-    border-radius: 9px;
+    border-radius: var(--pulso-radius);
   }
 
   .home-cinema-deck {
@@ -18432,13 +18436,13 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-cinema-card {
     gap: 7px;
     padding: 17px;
-    border-radius: 17px;
+    border-radius: var(--pulso-radius-panel);
   }
 
   .home-cinema-card-icon {
     width: 48px;
     height: 48px;
-    border-radius: 13px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-cinema-card-title {
@@ -18457,14 +18461,14 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-cinema-panel {
     gap: 7px;
     padding: 14px;
-    border-radius: 17px;
+    border-radius: var(--pulso-radius-panel);
     min-height: 268px;
   }
 
   .home-cinema-panel-icon {
     width: 44px;
     height: 44px;
-    border-radius: 13px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-cinema-panel h3 {
@@ -18489,14 +18493,14 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 
   .home-cinema-cta {
     padding: 9px 12px;
-    border-radius: 9px;
+    border-radius: var(--pulso-radius);
     font-size: 12px;
   }
 
   .home-cinema-strip {
     gap: 5px;
     padding: 3px;
-    border-radius: 13px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-cinema-dot {
@@ -18521,7 +18525,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-tile-icon-wrap {
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: var(--pulso-radius);
   }
 
   .home-tile-title {
@@ -18601,7 +18605,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-projbar {
     gap: 8px;
     padding: 8px;
-    border-radius: 15px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-projbar.has-recents {
@@ -18622,7 +18626,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-proj-icon {
     width: 34px;
     height: 34px;
-    border-radius: 10px;
+    border-radius: var(--pulso-radius);
   }
 
   .home-proj-name {
@@ -18654,7 +18658,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-cinema {
     gap: 6px;
     padding: 10px 12px 8px;
-    border-radius: 17px;
+    border-radius: var(--pulso-radius-panel);
     overflow: visible;
   }
 
@@ -18700,14 +18704,14 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
     min-height: min(var(--home-card-min-height, 220px), 220px);
     padding: 13px;
     gap: 6px;
-    border-radius: 16px;
+    border-radius: var(--pulso-radius-panel);
   }
 
   .home-cinema-card.is-focused .home-cinema-card-icon,
   .home-cinema[data-density="compact"] .home-cinema-card.is-focused .home-cinema-card-icon {
     width: 54px;
     height: 54px;
-    border-radius: 16px;
+    border-radius: var(--pulso-radius-panel);
   }
 
   .home-cinema-card.is-focused .home-cinema-card-icon svg {
@@ -18726,14 +18730,14 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
     min-height: 0;
     gap: 6px;
     padding: 12px;
-    border-radius: 16px;
+    border-radius: var(--pulso-radius-panel);
     overflow-y: auto;
   }
 
   .home-cinema-panel-icon {
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-cinema-panel h3 {
@@ -18775,7 +18779,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
     min-height: 31px;
     padding: 2px;
     gap: 4px;
-    border-radius: 12px;
+    border-radius: var(--pulso-radius);
   }
 
   .home-cinema-dot {
@@ -18842,7 +18846,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   :root[data-pulso-layout-preset="large"] .home-cinema-panel-icon {
     width: 64px;
     height: 64px;
-    border-radius: 19px;
+    border-radius: var(--pulso-radius-panel);
   }
 
   :root[data-pulso-layout-preset="large"] .home-cinema-panel-blurb {
@@ -18923,7 +18927,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   .home-cinema-panel-icon {
     width: 68px;
     height: 68px;
-    border-radius: 20px;
+    border-radius: var(--pulso-radius-lens);
   }
 
   .home-cinema-panel-blurb {
@@ -18960,7 +18964,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 :root[data-pulso-layout-preset="portable-compact"] .home-projbar,
 :root[data-pulso-layout-preset="compact"] .home-projbar {
   padding: 8px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 :root[data-pulso-layout-preset="portable-compact"] .home-projbar.has-recents,
@@ -18976,7 +18980,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 
 :root[data-pulso-layout-preset="short"] .home-projbar {
   padding: 8px;
-  border-radius: 15px;
+  border-radius: var(--pulso-radius-card);
 }
 
 :root[data-pulso-layout-preset="short"] .home-projbar.has-recents {
@@ -19035,7 +19039,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   border: 1px solid var(--pulso-primary);
   box-shadow: var(--pulso-shadow-soft);
@@ -19094,7 +19098,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   bottom: 18px;
   background: white;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   padding: 9px 12px;
   box-shadow: var(--pulso-shadow-low);
   font-size: 11px;
@@ -19136,7 +19140,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 6px;
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.11);
   backdrop-filter: blur(18px) saturate(150%);
   user-select: none;
@@ -19149,9 +19153,9 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 6px 10px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-semibold);
+  border-radius: var(--pulso-control-radius);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   color: var(--pulso-text-soft);
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
@@ -19207,7 +19211,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   height: 22px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   font-size: 13px;
   font-weight: var(--pulso-weight-bold);
@@ -19355,7 +19359,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 11px;
   padding: 11px 12px;
   background: var(--pulso-surface);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   border: 1px solid var(--pulso-border);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   min-width: 0;
@@ -19367,7 +19371,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-graph-edge-panel-card-icon {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(36, 87, 214, 0.09);
   box-shadow: inset 0 0 0 1px rgba(36, 87, 214, 0.14);
   color: var(--pulso-primary);
@@ -19424,7 +19428,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   flex-direction: column;
   gap: 10px;
   padding: 13px;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   border: 1px solid rgba(36, 87, 214, 0.14);
   background: rgba(36, 87, 214, 0.035);
 }
@@ -19513,7 +19517,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: flex-start;
   gap: 8px;
   padding: 9px 11px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -19644,7 +19648,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: flex-start;
   gap: 8px;
   padding: 8px 9px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: white;
   border: 1px solid rgba(36, 87, 214, 0.10);
   font-size: 12.3px;
@@ -19681,7 +19685,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: var(--pulso-primary);
   color: white;
   border: none;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
   transition: background 140ms ease, transform 100ms ease, box-shadow 140ms ease;
@@ -19708,7 +19712,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-graph-edge-panel-confirm-text {
   padding: 10px 12px;
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-danger-bg);
   color: var(--pulso-danger-fg);
   font-size: 12px;
@@ -19746,7 +19750,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 10px;
   margin-top: 8px;
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
   font-size: 11px;
@@ -19759,7 +19763,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: center;
   justify-content: center;
   padding: 5px 7px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
   background: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -19802,7 +19806,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-graph-legend-icon-box {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -19835,7 +19839,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   width: 48px;
   height: 22px;
   padding: 5px 6px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff 18%);
   background:
     radial-gradient(circle at 6px 6px, rgba(15, 23, 42, 0.04) 1px, transparent 1px) 0 0 / 10px 10px,
@@ -19860,7 +19864,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   border: 1px solid color-mix(in srgb, var(--pulso-border) 88%, #0000 12%);
   border-bottom-width: 2px;
   border-bottom-color: color-mix(in srgb, var(--pulso-border) 60%, #94a3b8 40%);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   box-shadow: 0 1px 1px rgba(15, 23, 42, 0.06);
   margin-right: 3px;
@@ -19911,7 +19915,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: rgba(15, 23, 42, 0.92);
   color: white;
   padding: 8px 16px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   font-size: 12.5px;
   font-weight: var(--pulso-weight-semibold);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.20);
@@ -19995,7 +19999,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-graph-detail-avatar {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20156,7 +20160,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   white-space: pre-wrap;
   word-break: break-word;
   cursor: text;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 2px 4px;
   margin: -2px -4px;
   transition: background 120ms ease, box-shadow 120ms ease;
@@ -20212,7 +20216,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 6px 12px;
   border: 1px solid var(--pulso-border);
   background: white;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   font-size: 13px;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -20232,7 +20236,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 6px;
   background: white;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 12px 28px rgba(0, 36, 87, 0.15);
   display: flex;
   flex-direction: column;
@@ -20257,7 +20261,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 8px 10px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   text-align: left;
   transition: background 120ms ease;
@@ -20326,7 +20330,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   padding: 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: rgba(0, 36, 87, 0.018);
   position: relative;
 }
@@ -20347,7 +20351,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 3px;
   flex-shrink: 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   overflow: hidden;
   background: color-mix(in srgb, var(--pulso-surface-2) 70%, #ffffff 30%);
   align-self: flex-start;
@@ -20363,7 +20367,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   color: var(--pulso-text-soft);
   cursor: pointer;
   min-width: 54px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 .pulso-logic-tree-connector button.is-on {
   background: var(--pulso-primary);
@@ -20421,7 +20425,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   padding: 4px 8px;
   border: 1px dashed var(--pulso-border);
   background: transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   font-size: 11px;
   font-weight: var(--pulso-weight-bold);
   color: var(--pulso-text-soft);
@@ -20447,7 +20451,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   row-gap: 8px;
   padding: 10px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-primary-soft) 28%, #ffffff 72%);
   font-size: 12px;
 }
@@ -20548,7 +20552,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: linear-gradient(180deg, #fbfdff 0%, #f5f9fc 100%);
 }
 
@@ -20589,7 +20593,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 4px;
   padding: 3px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   color: var(--pulso-text);
   font-size: 11.5px;
@@ -20805,8 +20809,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: var(--xls-toolbar-strong);
   border-color: var(--xls-border);
   box-shadow: var(--xls-shadow-hairline);
-  font-size: 12px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   white-space: nowrap;
 }
 
@@ -20930,7 +20934,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   min-height: 0;
   overflow: auto;
   border: 1px solid var(--xls-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--xls-content);
   box-shadow: var(--xls-shadow-hairline);
 }
@@ -20942,7 +20946,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 4px;
   padding: 10px;
   border: 1px solid var(--xls-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--xls-content-soft);
 }
 
@@ -20976,7 +20980,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 9px;
   padding: 11px;
   border: 1px solid color-mix(in srgb, var(--xls-border-strong) 64%, #ffffff 36%);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(247, 250, 252, 0.86)),
     var(--xls-content-soft);
@@ -21017,7 +21021,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 6px;
   padding: 6px 9px;
   border: 1px solid var(--xls-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #ffffff;
   color: #334155;
   font-size: 12px;
@@ -21076,7 +21080,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   display: block;
   margin-top: 4px;
   padding: 5px 6px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: rgba(15, 23, 42, 0.06);
   color: var(--pulso-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -21092,7 +21096,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 12px;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 24%, var(--xls-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-primary) 6%, #ffffff);
 }
 
@@ -21105,7 +21109,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-focus-custom-validation {
   padding: 10px;
   border: 1px solid var(--xls-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--xls-content-soft) 72%, #ffffff 28%);
 }
 
@@ -21116,7 +21120,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 10px;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 13%, var(--xls-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 253, 0.78)),
     color-mix(in srgb, var(--xls-content-soft) 70%, #ffffff 30%);
@@ -21176,7 +21180,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   gap: 8px;
   padding: 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 14%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 253, 0.78)),
     color-mix(in srgb, var(--pulso-primary) 4%, #ffffff);
@@ -21223,7 +21227,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   align-items: flex-start;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 16%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.82);
   color: #253149;
   text-align: left;
@@ -21265,7 +21269,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   max-width: 100%;
   padding: 3px 5px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-primary) 6%, #ffffff);
   color: color-mix(in srgb, var(--pulso-primary) 78%, #253149);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -21291,7 +21295,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   min-height: 32px;
   padding: 6px 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 20%, var(--xls-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
   font-size: 11px;
@@ -21334,7 +21338,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-xlsform-frame .pulso-outline-row {
   min-height: 42px;
   padding: 5px 7px 5px 3px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   transition:
     background-color var(--motion-dur-fast) var(--motion-ease-out),
@@ -21386,8 +21390,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 
 .pulso-xlsform-frame .pulso-outline-title {
   display: block;
-  font-size: 12px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   line-height: 1.22;
   white-space: nowrap;
   overflow: hidden;
@@ -21397,7 +21401,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 
 .pulso-xlsform-frame .pulso-outline-subtitle {
   display: block;
-  font-size: 10.7px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.22;
   white-space: nowrap;
   overflow: hidden;
@@ -21434,7 +21439,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
 .pulso-xlsform-frame .pulso-outline-grip {
   width: 20px;
   height: 30px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .pulso-xlsform-frame .pulso-outline-actions {
@@ -21484,7 +21489,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 .pulso-xlsform-frame .pulso-canvas-card {
   border: 1px solid var(--xls-border);
   border-color: color-mix(in srgb, var(--card-accent, var(--pulso-primary)) 72%, var(--xls-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--card-accent-soft, transparent) 46%, transparent), transparent 96px),
     var(--xls-content);
@@ -21577,7 +21582,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   padding: 12px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 46%, var(--xls-border, var(--pulso-border)));
-  border-radius: 17px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), color-mix(in srgb, var(--pulso-primary-soft) 10%, #ffffff)),
     var(--pulso-surface);
@@ -21605,7 +21610,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   display: inline-grid;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 56%, var(--xls-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-primary-soft) 54%, #ffffff));
   color: var(--pulso-primary);
@@ -21628,7 +21633,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   display: inline-grid;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 78%, transparent);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: rgba(255, 255, 255, 0.76);
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -21651,7 +21656,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 7px;
   padding: 0 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary-border) 34%, var(--xls-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 253, 0.88)),
     #ffffff;
@@ -21697,7 +21702,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   align-items: start;
   gap: 8px;
   padding: 9px;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   border: 1px solid color-mix(in srgb, var(--pulso-border) 74%, transparent);
   background: rgba(255, 255, 255, 0.68);
   min-width: 0;
@@ -21759,7 +21764,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 .pulso-xlsform-frame .pulso-md-field {
   border-color: var(--xls-border);
   background: var(--xls-content-soft);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-xlsform-frame .pulso-inspector-field-label,
@@ -21933,7 +21938,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   width: 36px;
   height: 36px;
   flex-basis: 36px;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   border-color: color-mix(in srgb, var(--pulso-primary-border) 64%, var(--pulso-border));
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-primary-soft) 58%, #ffffff));
@@ -22002,7 +22007,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.86)) !important;
   color: var(--pulso-text) !important;
-  font-weight: var(--pulso-weight-heavy) !important;
+  font-weight: var(--pulso-type-control-weight) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.82),
     0 5px 14px rgba(15, 23, 42, 0.035) !important;
@@ -22055,7 +22060,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
     width: 28px;
     height: 28px;
     flex-basis: 28px;
-    border-radius: 10px;
+    border-radius: var(--pulso-radius);
   }
 
   .pulso-analitica-source-copy {
@@ -22140,7 +22145,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 4px;
   flex: 0 1 auto;
   flex-wrap: nowrap;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
   border-color: color-mix(in srgb, var(--pulso-success-border) 72%, var(--pulso-border));
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--pulso-success-bg) 86%, #ffffff), rgba(255, 255, 255, 0.94));
@@ -22161,7 +22166,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   width: 26px;
   height: 26px;
   flex-basis: 26px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-success-fg);
   border-color: color-mix(in srgb, var(--pulso-success-border) 78%, var(--pulso-border));
   background: color-mix(in srgb, var(--pulso-success-bg) 72%, #ffffff);
@@ -22217,7 +22222,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   min-height: 28px !important;
   padding: 4px 8px !important;
   border-radius: 999px !important;
-  font-size: 10.6px !important;
+  font-size: var(--pulso-type-control-size) !important;
   box-shadow: none !important;
 }
 
@@ -22242,7 +22247,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 5px;
   padding: 7px;
   border: 1px solid color-mix(in srgb, var(--pulso-success-border) 58%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-success-bg) 32%, #ffffff));
   box-shadow:
@@ -22327,7 +22332,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 
 .pulso-codificacion-organizar-toolbar {
   margin-bottom: 14px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--pulso-module-processing-soft) 18%, #ffffff));
 }
@@ -22339,7 +22344,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 16px;
   padding: clamp(16px, 2vw, 24px);
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 52%, var(--pulso-border));
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, var(--pulso-module-processing-soft) 18%, #ffffff));
   box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
@@ -22353,7 +22358,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 14px;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 44%, var(--pulso-border));
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background: rgba(255, 255, 255, 0.82);
 }
 
@@ -22371,7 +22376,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 .pulso-codificacion-loading-icon {
   width: 42px;
   height: 42px;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
 }
 
 .pulso-codificacion-loading-copy {
@@ -22408,7 +22413,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   row-gap: 2px;
   padding: 11px 12px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 38%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: rgba(255, 255, 255, 0.72);
 }
 
@@ -22427,7 +22432,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 10px;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 32%, var(--pulso-border));
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background: rgba(255, 255, 255, 0.62);
 }
 
@@ -22437,7 +22442,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   min-height: 104px;
   padding: 13px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 30%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: rgba(255, 255, 255, 0.78);
 }
 
@@ -22473,7 +22478,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   margin-bottom: 0;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing-border) 54%, var(--pulso-border));
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(248, 250, 253, 0.78)),
     color-mix(in srgb, var(--pulso-module-processing-soft) 22%, #ffffff);
@@ -22566,7 +22571,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 .pulso-app-header:has(.pulso-phase-rail) .pulso-nav-cluster {
   gap: 5px;
   padding: 4px;
-  border-radius: 17px;
+  border-radius: var(--pulso-radius-panel);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.84),
     0 7px 18px rgba(15, 23, 42, 0.055);
@@ -22575,7 +22580,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 .pulso-app-header:has(.pulso-phase-rail) .pulso-nav-cluster .pulso-brand-link {
   min-height: 34px;
   padding: 5px 10px 5px 6px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-app-header:has(.pulso-phase-rail) .pulso-brand-mark {
@@ -22598,14 +22603,14 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
 .pulso-app-header:has(.pulso-phase-rail) .pulso-module-dock {
   max-width: none;
   padding: 2px;
-  border-radius: 13px;
+  border-radius: var(--pulso-radius-card);
 }
 
 .pulso-app-header:has(.pulso-phase-rail) .pulso-module-tile {
   width: 31px;
   height: 31px;
   flex-basis: 31px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-app-header:has(.pulso-phase-rail) .pulso-module-tile-icon svg {
@@ -22733,7 +22738,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 16px;
   padding: 18px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing) 24%, var(--pulso-border));
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.97), color-mix(in srgb, var(--pulso-module-processing-soft) 18%, #ffffff)),
     var(--pulso-surface);
@@ -22792,7 +22797,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 8px;
   padding: 8px 14px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing) 82%, #061a3d);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--pulso-module-processing) 88%, #ffffff), var(--pulso-module-processing));
   color: #ffffff;
@@ -22841,7 +22846,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing) 18%, var(--pulso-border));
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.86), color-mix(in srgb, var(--pulso-module-processing-soft) 20%, #ffffff));
 }
@@ -22852,7 +22857,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   display: inline-grid;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--pulso-module-processing) 30%, var(--pulso-border));
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-module-processing-soft) 70%, #ffffff);
   color: color-mix(in srgb, var(--pulso-module-processing) 90%, #061a3d);
   line-height: 0;
