@@ -172,14 +172,9 @@ export function vigenciaDelOrigen(origen: CollectionOrigen): VigenciaDelOrigen {
   const frases: string[] = [];
   if (origen.solo_corrida) {
     frases.push("Hay una selección aleatoria más reciente con las mismas unidades.");
-  } else {
-    if (resumen.altas) frases.push(`${plural(resumen.altas, "unidad entra", "unidades entran")} a la lista.`);
-    if (resumen.bajas) frases.push(`${plural(resumen.bajas, "unidad sale", "unidades salen")} de la lista.`);
-    if (resumen.campos) {
-      frases.push(resumen.campos === 1 ? "1 dato cambió en la fuente." : `${n(resumen.campos)} datos cambiaron en la fuente.`);
-    }
-    if (resumen.roles) frases.push(`${plural(resumen.roles, "unidad cambia", "unidades cambian")} de rol.`);
   }
+  // Cuántas unidades entran, salen o cambian lo dice una sola vez el filtro de
+  // la lista de diferencias; aquí van solo las consecuencias.
   // Una ficha por unidad: lo que se desactualiza son las unidades AFECTADAS
   // con ficha, no los juegos generados (`afectadas.fichas` cuenta juegos) ni
   // todas las fichas del plan (`fichas_cobertura`).
@@ -378,10 +373,10 @@ export function opcionesDeFiltro(origen: CollectionOrigen): OpcionDeFiltro[] {
   const r = origen.resumen;
   return [
     { value: "todas", label: "Todas", count: r.altas + r.bajas + r.campos + r.roles },
-    { value: "altas", label: "Altas", count: r.altas },
-    { value: "bajas", label: "Bajas", count: r.bajas },
-    { value: "cambios", label: "Cambios", count: r.campos },
-    { value: "roles", label: "Roles", count: r.roles },
+    { value: "altas", label: "Entran", count: r.altas },
+    { value: "bajas", label: "Salen", count: r.bajas },
+    { value: "cambios", label: "Cambian", count: r.campos },
+    { value: "roles", label: "Rol", count: r.roles },
   ];
 }
 
