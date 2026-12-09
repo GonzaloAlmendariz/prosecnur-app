@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { apiMaterialAulasPlantillaVista, type PiezaDelEquipo, type VistaDePlantilla as Vista } from "../../../api/materialAulasEntrega";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
+import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import "./vistaDePlantilla.css";
 
 /** "A", "B", …, "Z", "AA": la letra de la columna en la planilla. */
@@ -23,6 +24,20 @@ export function letraDeColumna(indice: number): string {
     n = Math.floor((n - 1) / 26);
   }
   return out;
+}
+
+type FilaDeHoja = { r: number; celdas: string[] };
+
+/** Las columnas de la planilla: el número de fila y una por letra. La primera fila (cabecera o título) va en negrita. */
+function columnasDeHoja(n: number): PulsoTableColumna<FilaDeHoja>[] {
+  const numero: PulsoTableColumna<FilaDeHoja> = { id: "fila", encabezado: "", ancho: 44, tipo: "cifra", celda: (f) => <span className="rec-vp-num">{f.r + 1}</span> };
+  return [numero, ...Array.from({ length: n }, (_, c): PulsoTableColumna<FilaDeHoja> => ({
+    id: `c${c}`,
+    encabezado: letraDeColumna(c),
+    ancho: 160,
+    celda: (f) => (f.r === 0 ? <strong>{f.celdas[c] ?? ""}</strong> : f.celdas[c] ?? ""),
+    valor: (f) => f.celdas[c] ?? "",
+  }))];
 }
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
@@ -88,7 +103,7 @@ export function VistaDePlantilla({ pieza, version }: Props) {
         )}
         {vista?.archivo ? <span className="rec-vp-archivo" title={vista.archivo}>{vista.archivo}</span> : null}
       </div>
-      <div className="rec-vp-hoja" role="region" aria-label={actual ? `Hoja ${actual.nombre}` : "Hoja de la plantilla"} tabIndex={0}>
+      <div className="rec-vp-hoja">
         {error ? (
           <p className="rec-vp-aviso rec-vp-aviso--error" role="alert">{error}</p>
         ) : !vista ? (
@@ -96,25 +111,14 @@ export function VistaDePlantilla({ pieza, version }: Props) {
         ) : !actual || !actual.filas.length ? (
           <p className="rec-vp-aviso">Esta hoja sale en blanco.</p>
         ) : (
-          <table className="rec-vp-grilla">
-            <thead>
-              <tr>
-                <th scope="col" className="rec-vp-esquina" aria-label="Fila" />
-                {Array.from({ length: columnas }, (_, c) => <th key={c} scope="col">{letraDeColumna(c)}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {actual.filas.map((fila, r) => (
-                <tr key={r} data-primera={r === 0 || undefined}>
-                  <th scope="row">{r + 1}</th>
-                  {Array.from({ length: columnas }, (_, c) => {
-                    const v = fila[c] ?? "";
-                    return <td key={c} title={v.length > 20 ? v : undefined}>{v}</td>;
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <PulsoTable
+            ariaLabel={`Hoja ${actual.nombre}`}
+            densidad="compacta"
+            altoMaximo={420}
+            columnas={columnasDeHoja(columnas)}
+            filas={actual.filas.map((celdas, r) => ({ r, celdas }))}
+            idDeFila={(f) => String(f.r)}
+          />
         )}
       </div>
       {actual && actual.filas.length ? (

@@ -77,13 +77,7 @@
   white-space: nowrap;
 }
 
-.rec-vp-hoja {
-  max-height: 420px;
-  overflow: auto;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-surface);
-}
+.rec-vp-hoja { min-width: 0; }
 
 .rec-vp-hoja:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: 2px; }
 
@@ -98,55 +92,7 @@
 
 .rec-vp-aviso--error { color: var(--pulso-danger-fg); }
 
-.rec-vp-grilla {
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: var(--pulso-type-caption-size);
-  font-variant-numeric: tabular-nums;
-}
-
-.rec-vp-grilla th,
-.rec-vp-grilla td {
-  max-width: 22ch;
-  overflow: hidden;
-  padding: 4px var(--pulso-space-2);
-  border-right: 1px solid var(--pulso-border);
-  border-bottom: 1px solid var(--pulso-border);
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rec-vp-grilla td { min-width: 9ch; color: var(--pulso-text); }
-
-/* Letras de columna y números de fila: el marco de la planilla, fijo al desplazarse. */
-.rec-vp-grilla thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-soft);
-  font-weight: var(--pulso-type-caption-weight);
-  text-align: center;
-}
-
-.rec-vp-grilla tbody th {
-  position: sticky;
-  left: 0;
-  min-width: 4ch;
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-soft);
-  font-weight: var(--pulso-type-caption-weight);
-  text-align: right;
-}
-
-.rec-vp-grilla .rec-vp-esquina { left: 0; z-index: 2; }
-
-/* La primera fila de cada hoja es su cabecera o su título. */
-.rec-vp-grilla tr[data-primera] td {
-  background: var(--pulso-surface-3);
-  font-weight: var(--pulso-type-subtitle-weight);
-}
+.rec-vp-num { color: var(--pulso-text-soft); }
 
 .rec-vp-alcance {
   margin: 0;
