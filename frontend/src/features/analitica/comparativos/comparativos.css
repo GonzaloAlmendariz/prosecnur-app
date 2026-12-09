@@ -163,8 +163,14 @@
 }
 
 .comparativos-pregunta b {
+  /* R23 (2026-12-09): tres líneas como en Variables; la pregunta entera en el title. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
   font-weight: var(--pulso-weight-semibold);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .comparativos-pregunta:focus-visible {

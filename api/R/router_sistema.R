@@ -694,7 +694,11 @@ mount_sistema <- function(pr) {
         # Registros de la base activa tal como está en la sesión (sin limpieza):
         # la banda de Procesamiento los nombra antes de que exista la cadena de
         # casos del cierre. NA si la base todavía no se leyó.
-        active_data_rows = if (is.data.frame(s$rp_data)) as.integer(nrow(s$rp_data)) else NA_integer_,
+        # Registros de la base activa (sesion_filas_base_activa.R).
+        active_data_rows = .sesion_filas_base_activa(
+          s$rp_data, bases,
+          if (is.null(s$estudio)) "" else as.character(estudio_active_base(sid) %||% "")
+        ),
         # Enlace de la base activa con la revisión publicada del Editor. Va en
         # el estado de sesión —y no solo en `/api/estudio`— porque la página de
         # Carga únicamente consulta el estudio en modo multibase, que es
