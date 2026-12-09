@@ -22,6 +22,9 @@ import { SupervisionEnSheets } from "./SupervisionEnSheets";
 /** Dónde Monitoreo arma los lotes de supervisión. */
 const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
 
+/** Donde se arma o se carga el formulario del estudio, de donde salen las variables que se repreguntan. */
+const A_FORMULARIOS = serializarDireccion({ modulo: "editor-xlsform" });
+
 type Elegidas = { barrido: string[]; resultados: string[] };
 
 function alternar(lista: string[], valor: string, on: boolean): string[] {
@@ -78,7 +81,12 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
             ))}
             {!variables.length ? <p className="rec-terr-nota">Ninguna variable coincide con "{busqueda}".</p> : null}
           </>
-        ) : <p className="rec-terr-nota">El proyecto no tiene un formulario cargado: sin él no hay variables que repreguntar.</p>}
+        ) : (
+          <p className="rec-terr-nota">
+            El proyecto no tiene un formulario cargado: sin él no hay variables que repreguntar.{" "}
+            <Link to={A_FORMULARIOS}>Abrir Formularios</Link>
+          </p>
+        )}
       </article>
 
       <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-group="material-campo/supervision/tarjeta-3" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
