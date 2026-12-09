@@ -114,13 +114,28 @@
   }
 }
 
-/* La cabecera del kit (TabHeading) en las pestañas de página completa: el mismo alto que la burbuja del riel,
-   para que el ícono del riel y el de la cabecera queden en la misma línea. */
+/* La cabecera del kit (TabHeading) en las pestañas de página completa no se encoge. Su alto lo fija solo el kit,
+   igual en todos los módulos. */
 .pulso-xf-pestana .is-embebido > .pulso-xf-cabecera-pestana,
 .pulso-xf-pestana > .pulso-xf-cabecera-pestana,
 .pulso-xf-pestana .pulso-xf-imp > .pulso-xf-cabecera-pestana {
-  min-height: calc(var(--pulso-nav-item-height) + 2 * var(--pulso-rail-bubble-offset));
   flex-shrink: 0;
+}
+
+/* Borde derecho común de la app: el contenido termina 24 px dentro del marco (23 px más su borde de 1 px). Cada
+   pestaña aplica el mismo relleno a su columna de la derecha, sea cual sea su estructura. */
+.pulso-xlsform-frame {
+  --xf-relleno-derecho: 23px;
+}
+.pulso-xlsform-frame .pulso-xf-pestana .xfh-cuerpo,
+.pulso-xlsform-frame .pulso-xf-pestana .xfp-reglas > :last-child,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xf-res,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xfsim-main,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xfs-view,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xf-imp-cuerpo,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xf-cue-rejilla,
+.pulso-xlsform-frame .pulso-xf-pestana .xcf-sugerencias {
+  padding-right: var(--xf-relleno-derecho);
 }
 
 /* Auditoría estética F4 (2026-12-09): en Filtros el interruptor encendido salía azul marino (primario de la app) y en
