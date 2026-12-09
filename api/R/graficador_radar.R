@@ -1295,7 +1295,7 @@ graficar_radar <- function(
                                                                        keywidth  = grid::unit(legend_key_cm, "cm"),
                                                                        keyheight = grid::unit(legend_key_cm, "cm")) else "none"
         )
-      leg_grob <- cowplot::get_legend(p_for_legend)
+      leg_grob <- .pulso_leyenda_grob(p_for_legend)
     }
 
     h_panel_in <- if (!is.null(canvas_h_panel_in) && is.finite(canvas_h_panel_in) && canvas_h_panel_in > 0) {

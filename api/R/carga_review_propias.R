@@ -44,7 +44,7 @@
   columnas <- if (con_base) {
     # La misma lectura que `GET /api/carga/base-variables`: si Variables no puede
     # leer la base, Revisión tampoco afirma nada sobre sus columnas.
-    base_variables_consultar(sid, base)$extras
+    base_variables_consultar(sid, base, con_resumenes = FALSE)$extras
   } else {
     .carga_review_propias_sin_base(extra_df)
   }

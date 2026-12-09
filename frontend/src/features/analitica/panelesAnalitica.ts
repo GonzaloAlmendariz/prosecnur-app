@@ -100,6 +100,23 @@ export const PANEL_ANALISIS_INDICADORES: PanelDeclarado = {
   clase: "inspector",
 };
 
+/**
+ * Analítica › Comparativos, vistas Tablas multibase y Base panel (D6, ADR 0142). Como en Indicadores, la vista se
+ * dirige como el panel que ocupa la mesa: `?panel=tablas-multibase` y `?panel=base-panel`; sin panel de vista, la
+ * serie de mediciones (o la primera vista que el estudio ofrece).
+ */
+export const PANEL_TABLAS_MULTIBASE: PanelDeclarado = {
+  id: "tablas-multibase",
+  label: "Tablas multibase",
+  clase: "inspector",
+};
+
+export const PANEL_BASE_PANEL: PanelDeclarado = {
+  id: "base-panel",
+  label: "Base panel",
+  clase: "inspector",
+};
+
 export const PANELES_ANALITICA = [
   PANEL_VARIABLES_EXCLUIDAS,
   PANEL_UNIVERSO,
@@ -111,4 +128,6 @@ export const PANELES_ANALITICA = [
   PANEL_COMPARATIVO_CRUCES,
   PANEL_COMPARATIVO_NOTAS,
   PANEL_COMPARATIVO_RESUMEN,
+  PANEL_TABLAS_MULTIBASE,
+  PANEL_BASE_PANEL,
 ] as const satisfies readonly PanelDeclarado[];

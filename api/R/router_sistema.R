@@ -691,6 +691,15 @@ mount_sistema <- function(pr) {
         # ADR 0157: encuestas del estudio, sin las tablas de sus repeats.
         n_bases_principales = length(estudio_bases_principales(bases)),
         bases_nombres = as.list(names(bases)),
+        # Registros de la base activa tal como está en la sesión (sin limpieza):
+        # la banda de Procesamiento los nombra antes de que exista la cadena de
+        # casos del cierre. NA si la base todavía no se leyó.
+        # Registros de la base activa (sesion_filas_base_activa.R).
+        active_data_rows = .sesion_filas_base_activa(
+          s$rp_data, bases,
+          if (is.null(s$estudio)) "" else as.character(estudio_active_base(sid) %||% ""),
+          s$rp_data_sources
+        ),
         # Enlace de la base activa con la revisión publicada del Editor. Va en
         # el estado de sesión —y no solo en `/api/estudio`— porque la página de
         # Carga únicamente consulta el estudio en modo multibase, que es

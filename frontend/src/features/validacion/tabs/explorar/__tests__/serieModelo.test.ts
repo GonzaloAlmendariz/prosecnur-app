@@ -57,8 +57,8 @@ describe("serie por fecha del cruce (E8j, E8k, E8l, E8i)", () => {
     }));
     expect(html.match(/class="vx-multiple( is-mayor)?"/g)?.length).toBe(2);
     expect(html).toContain("vx-multiple is-mayor");
-    expect(html).toContain(">80%<");
-    expect(html).toContain(">40%<");
+    expect(html).toContain(">80 %<");
+    expect(html).toContain(">40 %<");
     expect(html.match(/class="vx-svg-dia-chico"/g)?.length).toBe(2);
     expect(html).toContain("Día con menos de 30 casos");
   });

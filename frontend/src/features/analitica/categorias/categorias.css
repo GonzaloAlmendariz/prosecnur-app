@@ -16,6 +16,7 @@
   max-inline-size: 200px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -114,6 +115,16 @@
   gap: var(--pulso-space-1) var(--pulso-space-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+}
+
+.categorias-lista-codigo {
+  overflow: hidden;
+  color: var(--pulso-text-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--pulso-type-micro-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .categorias-marca {
@@ -225,6 +236,7 @@
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -260,7 +272,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-data-seq-4);
+  background: var(--pulso-data-serie);
 }
 
 .categorias-categoria[data-especial] .categorias-barra > i {
@@ -270,6 +282,7 @@
 .categorias-casos {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -280,8 +293,8 @@
   grid-column: 1 / -1;
   padding: var(--pulso-space-3) var(--pulso-space-2) 0;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 /* ---------- Lectura de la lista ---------- */
@@ -323,6 +336,7 @@
 .categorias-interruptores .analitica-control-copy {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -347,8 +361,8 @@
 .categorias-subtitulo {
   margin: 0;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .categorias-fichas {
@@ -424,6 +438,7 @@
   max-inline-size: 120px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   overflow-wrap: anywhere;
 }
 

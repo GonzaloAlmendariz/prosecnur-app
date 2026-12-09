@@ -7,30 +7,6 @@
   gap: var(--pulso-space-2);
 }
 
-.pulso-f6-casos-opcion {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  border: 1px solid var(--pulso-border);
-  border-radius: 999px;
-  background: var(--pulso-surface);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  cursor: pointer;
-}
-
-.pulso-f6-casos-opcion.is-activa {
-  border-color: var(--module-accent);
-  background: var(--module-accent-soft);
-  color: var(--module-accent);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-f6-casos-opcion:has(input:focus-visible) {
-  outline: var(--pulso-nav-focus-outline-width) solid var(--module-accent);
-  outline-offset: 2px;
-}
-
 .pulso-f6-informe-umbral {
   display: inline-flex;
   align-items: center;

@@ -62,7 +62,8 @@ import {
   filtrarGrupos,
   gruposDelCatalogo,
   nivelDelEstudio,
-  usosQueCuentan,
+  usosConDestino,
+  type UsoQueCuenta,
   type VistaDeIndicadores,
 } from "./modeloDeIndicadores";
 import { hayCambios, useIndicadoresStore, type CifraLeida } from "./store";
@@ -133,10 +134,10 @@ export function PestanaIndicadores() {
     return out;
   }, [inds, cifras]);
   const usos = useMemo(() => {
-    const out = new Map<string, string[] | null>();
+    const out = new Map<string, UsoQueCuenta[] | null>();
     for (const ind of inds) {
       const u = usosLeidos[ind.id];
-      out.set(ind.id, u ? usosQueCuentan(u, inds) : null);
+      out.set(ind.id, u ? usosConDestino(u, inds) : null);
     }
     return out;
   }, [inds, usosLeidos]);
@@ -155,6 +156,15 @@ export function PestanaIndicadores() {
     navigate({ pathname: location.pathname, search: searchConPanel(conNivel(location.search, "foco", id), PANEL_FICHA_INDICADOR) }, { replace: true });
     if (origen === "puntero") setPedidoDeFicha((n) => n + 1);
   };
+  // Auditoría R10: con catálogo y sin indicador en la dirección, la pestaña abre el primero en lugar de una
+  // ficha vacía. Una sola vez por montaje: si el usuario cierra la ficha, queda cerrada.
+  const abrioElPrimero = useRef(false);
+  useEffect(() => {
+    if (abrioElPrimero.current || !primeroVisible) return;
+    abrioElPrimero.current = true;
+    if (!foco && !panel.abierto) elegir(primeroVisible.id, "teclado");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [primeroVisible]);
   useEffect(() => {
     if (pedidoDeFicha === 0) return;
     const catalogo = mesa.current?.querySelector<HTMLElement>(".pulso-panel-de-mesa--indicadores-catalogo");

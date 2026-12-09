@@ -25,7 +25,7 @@ const BASES = ["2024", "2025", "2026"];
 
 const vars = (base: string, extra: Partial<BaseVariables> = {}): Lectura<BaseVariables> => ({
   tipo: "listo",
-  datos: { base, ya_codificada: false, extras: [], calculadas: [], retiradas: [], retiradas_pendientes: [], avisos: [], ...extra },
+  datos: { base, ya_codificada: false, extras: [], calculadas: [], retiradas: [], retiradas_pendientes: [], resumenes: {}, avisos: [], ...extra },
 });
 
 const columna = (name: string, declarada = false) => ({

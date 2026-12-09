@@ -5,13 +5,14 @@
 // ofrece volver a ella mientras sea legible. La lectura desde la plataforma no
 // tiene vista previa en el motor: el panel lo dice y no la simula.
 
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { conNivel } from "../../../lib/navegacion/direccion";
 import { ActualizarFuenteContenido } from "./ActualizarFuenteContenido";
 import type { BaseDeLaColeccion, ColeccionDeBases } from "../pestanas/bases/basesModel";
 import type { EstudioPayload } from "../../../api/estudio";
 import { panelAbiertoEn } from "../../../lib/navegacion/paneles";
 import { PANEL_ACTUALIZAR_FUENTE } from "../panelesCarga";
-import { modoDeActualizacion } from "./actualizarFuenteModel";
+import { filaDelEnlace, modoDeActualizacion } from "./actualizarFuenteModel";
 import "./actualizarFuente.css";
 
 export function modoDeLaFila(fila: BaseDeLaColeccion) {
@@ -28,10 +29,11 @@ export function ActualizarFuente({ coleccion, ocupado, onCambio }: {
   ocupado: boolean;
   onCambio: (payload: EstudioPayload) => Promise<void>;
 }) {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  const navigate = useNavigate();
   const abierto = panelAbiertoEn(search, PANEL_ACTUALIZAR_FUENTE);
   const foco = new URLSearchParams(search).get("foco") ?? "";
-  const fila = coleccion.bases.find((b) => b.nombre === foco) ?? null;
+  const fila = filaDelEnlace(coleccion.bases, foco);
   // La clave reinicia el recorrido cada vez que se abre o cambia de base.
   return (
     <ActualizarFuenteContenido
@@ -40,6 +42,9 @@ export function ActualizarFuente({ coleccion, ocupado, onCambio }: {
       modo={fila ? modoDeLaFila(fila) : null}
       ocupado={ocupado}
       onCambio={onCambio}
+      alternativas={coleccion.bases.filter((b) => modoDeLaFila(b) !== null)}
+      onElegirBase={(nombre) => navigate({ pathname, search: conNivel(search, "foco", nombre) })}
+      onIrAlDetalle={(nombre) => navigate({ pathname, search: conNivel(conNivel(search, "panel", null), "foco", nombre) })}
     />
   );
 }

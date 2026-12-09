@@ -56,12 +56,12 @@ describe("escala ordinal de 5 opciones", () => {
   test("con Porcentaje, el resumen y los tramos dicen el porcentaje", () => {
     act(() => root.render(<DistribucionBarras dist={DIST} sinRespuesta={null} valor="porcentaje" />));
     expect(resumen()).toEqual([
-      "35.5%Nada o poco interesado/a",
-      "46.3%Neutral",
-      "18.2%Bastante o muy interesado/a",
+      "35.5 %Nada o poco interesado/a",
+      "46.3 %Neutral",
+      "18.2 %Bastante o muy interesado/a",
     ]);
-    expect(tramos()).toEqual(["14%", "21%", "46%", "13%", ""]);
-    expect(leyenda()[4]).toBe("Muy interesado/a6%");
+    expect(tramos()).toEqual(["14 %", "21 %", "46 %", "13 %", ""]);
+    expect(leyenda()[4]).toBe("Muy interesado/a6 %");
     expect(leyenda()[3]).toBe("Bastante interesado/a");
   });
 });
@@ -95,7 +95,7 @@ describe("piezas", () => {
 
   test("la cifra del resumen sigue a la lectura", () => {
     expect(cifraDelResumen({ n: 354, pct: 35.5 }, "casos")).toEqual({ fuerte: "354", aparte: "(35.5 %)" });
-    expect(cifraDelResumen({ n: 354, pct: 35.5 }, "porcentaje")).toEqual({ fuerte: "35.5%", aparte: null });
+    expect(cifraDelResumen({ n: 354, pct: 35.5 }, "porcentaje")).toEqual({ fuerte: "35.5 %", aparte: null });
     expect(cabeEnElTramo("55", 5.5)).toBe(false);
     expect(cabeEnElTramo("127", 12.7)).toBe(true);
   });

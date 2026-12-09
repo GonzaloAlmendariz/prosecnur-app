@@ -125,11 +125,11 @@ describe("PestanaEstiloInforme · markup", () => {
   });
 
 
-  it("G6: cabecera del kit con una sola línea de ámbito", () => {
+  it("G6 y R1: una sola línea de ámbito, sin título propio (el nombre va en la cabecera del módulo)", () => {
     const html = pintar();
-    // TabHeading compacta, con el nombre de la pestaña del rail; sin la barra propia de antes.
-    expect(html).toMatch(/class="pulso-tab-heading"[^>]*data-variante="compacta"/);
-    expect(html).toContain("<h2>Reglas</h2>");
+    expect(html).not.toContain('class="pulso-tab-heading"');
+    expect(html).not.toContain("<h2>Reglas</h2>");
+    expect(html).toContain('class="pulso-f6-reglas-cabecera"');
     expect(html).not.toContain("pulso-f6-informe-barra");
     // El ámbito sale una vez; las frases que lo repetían no salen.
     expect(html.split(AMBITO_INFORME)).toHaveLength(2);

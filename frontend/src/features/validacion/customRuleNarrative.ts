@@ -21,6 +21,7 @@ import { papelesDeParams } from "./reglas/modeloCombinacion";
 import { APOYO_MIN_POR_DEFECTO, N_MIN_POR_DEFECTO, preguntasDeModa } from "./reglas/modeloModa";
 import { preguntasDeOpuestos, tramoDeOpuestos } from "./reglas/modeloOpuestos";
 import { PAPELES_DE_CATALOGO } from "../../api/catalogoUbigeo";
+import { VALORES_ESPECIALES } from "../analitica/panes/ordenCategoriasModel";
 import {
   ademasDeBateria,
   condicionesDeParams,
@@ -494,8 +495,18 @@ export function fraseDeReglaPropia(regla: ReglaParaFrase, leer: LeerValor = leer
       break;
     }
     case "fuera_catalogo": {
-      const n = paramList(p.valores).length;
-      if (!v1 || !n) return null;
+      // La regla sembrada admite además los códigos especiales (90, 94 a 99):
+      // contarlos como valores decía "10 valores" de una pregunta con 3 opciones.
+      const valores = paramList(p.valores);
+      const especiales = valores.filter((c) => (VALORES_ESPECIALES as readonly string[]).includes(c));
+      const propios = valores.length - especiales.length;
+      if (!v1 || !valores.length) return null;
+      if (propios > 0 && especiales.length > 0) {
+        f.pregunta(v1).texto(" tiene un valor que no está entre sus ").valor(String(propios))
+          .texto(propios === 1 ? " valor permitido ni es un código especial." : " valores permitidos ni es un código especial.");
+        break;
+      }
+      const n = valores.length;
       f.pregunta(v1).texto(" tiene un valor fuera de la lista permitida (").valor(String(n)).texto(n === 1 ? " valor)." : " valores).");
       break;
     }

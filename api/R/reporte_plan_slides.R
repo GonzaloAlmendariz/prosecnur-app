@@ -2312,6 +2312,7 @@ p_barras_multiapiladas <- function(
     mostrar_respuestas = NULL,
     filete_temas = NULL,
     grosor_piso_cm = NULL, premisa_posicion = NULL,
+    leyenda_bajar_in = NULL,
     invertir_barras = NULL,
     mostrar_significancia = NULL, significancia_alpha = NULL,   # U11: sólo los lee el modo `cruce`
     word_multiapiladas = NULL,
@@ -2419,6 +2420,8 @@ p_barras_multiapiladas <- function(
   overrides <- .ppt_slot_override(overrides, "mostrar_respuestas", mostrar_respuestas, "bool")
   overrides <- .ppt_slot_override(overrides, "filete_temas", filete_temas, "bool")   # N2
   overrides <- .ppt_slot_override(overrides, "grosor_piso_cm", grosor_piso_cm, "numero", min = 0)   # N1
+  # G8 (Gonzalo, 2026-12-09): la escala que no cabe conserva su grosor; el analista baja la leyenda lo que haga falta.
+  overrides <- .ppt_slot_override(overrides, "leyenda_desplazamiento_in", leyenda_bajar_in, "numero", min = 0)
   overrides <- .ppt_slot_override(overrides, "premisa_posicion", premisa_posicion, "opcion", opciones = c("auto", "arriba", "izquierda"))   # v7.25, ítem 4
   overrides <- .ppt_slot_override(overrides, "invertir_barras", invertir_barras, "bool"); overrides <- .barra_extra_en_overrides(overrides, barra_extra)   # O7c; la barra extra del nivel manda sobre la heredada
   overrides <- .ppt_slot_override(overrides, "mostrar_significancia", mostrar_significancia, "bool")   # U11

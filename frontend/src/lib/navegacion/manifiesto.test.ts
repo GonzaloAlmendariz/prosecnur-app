@@ -131,7 +131,7 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClave("monitoreo/telefonico/consultas/subsanacion")).toBeNull();
   });
 
-  it("expone las 32 pestañas de Muestra, 29 de Procesamiento y 11 de Dashboard", () => {
+  it("expone las 32 pestañas de Muestra, 27 de Procesamiento y 11 de Dashboard", () => {
     const muestra = nodosDe("calc-muestra").filter(
       (nodo) =>
         nodo.nivel === "pestana"
@@ -163,7 +163,10 @@ describe("manifiesto de navegación", () => {
     // Plantillas de Gráficos (2026-11-11, c32077943). 32 → 33.
     // ADR 0144 (2026-11-12): Analítica pasa de 13 a 10; Base final, Bases e instrumentos, Libro de códigos y Ficha
     // técnica se leen como alias de Entrega, y Matrices de Codificación como alias de Codificar. 33 → 29.
-    expect(procesamiento).toHaveLength(29);
+    // D6 (ADR 0142, 2026-12-09): Tablas multibase y Base panel pasan a vistas de Comparativos. 29 → 27.
+    expect(procesamiento).toHaveLength(27);
+    expect(nodoPorClave("procesamiento/analitica/multibase")).toBeNull();
+    expect(nodoPorClave("procesamiento/analitica/panel")).toBeNull();
     expect(nodoPorClave("procesamiento/codificacion/matrices")).toBeNull();
     expect(nodoPorClave("procesamiento/analitica/entrega")).not.toBeNull();
     for (const vieja of ["base-final", "codebook", "bases", "ficha"]) {

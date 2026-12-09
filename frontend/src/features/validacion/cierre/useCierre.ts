@@ -9,6 +9,7 @@
  * Reemplaza, solo en Cierre, a `limpieza/useMesaDeLimpieza`: esa mesa además
  * elegía un hallazgo y leía sus casos, que en Cierre no se ven.
  */
+import { avisarCambioDelEstudio } from "../../../lib/avisoDeCambioDelEstudio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiV2Limpieza, apiV2LimpiezaRevertirPromocion } from "../../../api/validacion";
 import { apiAuditoriaEstado, normalizarCifrasHallazgos, type AuditoriaEstado } from "../../../api/validacionAuditoria";
@@ -71,6 +72,8 @@ export function useCierre() {
     if (await cierreLimpieza.finalizar()) {
       setAviso({ tono: "info", texto: "La base quedó cerrada." });
       await leer({ quieta: true });
+      // La banda ("N de M casos en la base limpia") y las tarjetas del proyecto releen.
+      avisarCambioDelEstudio("validacion-cierre");
     }
   }, [cierreLimpieza, leer]);
 
@@ -81,6 +84,7 @@ export function useCierre() {
       await apiV2LimpiezaRevertirPromocion(baseNombre);
       setAviso({ tono: "info", texto: "La base del estudio volvió a la base cargada." });
       await leer({ quieta: true });
+      avisarCambioDelEstudio("validacion-reabrir");
     } catch (e) {
       setAviso({ tono: "error", texto: errorLegible(e).causa });
     } finally {

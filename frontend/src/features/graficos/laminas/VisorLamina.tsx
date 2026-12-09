@@ -30,6 +30,7 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { IconoTipo } from "../iconos/IconoTipo";
 import type { PreviewFormas, Slide } from "../../../api/graficos";
 import { MaquetaLamina } from "./MaquetaLamina";
+import { DeshacerEnBarra } from "./DeshacerEnBarra";
 import { MarcasDelLienzo } from "../formato/MarcasDelLienzo";
 import { CapaPiezaFormato } from "../formato/CapaPiezaFormato";
 import { useFormatoVigente } from "../formato/useFormatos";
@@ -202,6 +203,7 @@ export function VisorLamina({
             Lámina
           </PulsoButton>
         </BotonConTecla>
+        <DeshacerEnBarra />
         <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} titulo={lamina.tipoLabel} className="pulso-f6-visor-tipo" />
         <p className="pulso-f6-visor-pos" aria-live="polite">
           <strong><span className="pulso-f6-rotulo-angosto">Lámina </span>{lamina.posicion} de {total}</strong>
