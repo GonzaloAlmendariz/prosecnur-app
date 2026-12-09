@@ -382,6 +382,31 @@
 .rec-tel-op-casos { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 .rec-tel-op-casos b { color: var(--pulso-text); font-size: var(--pulso-type-kpi-size); font-variant-numeric: tabular-nums; font-weight: var(--pulso-weight-heavy); margin-right: 2px; }
 .rec-tel-op-carga { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+/* La parte de los casos del operador: una barra fina con el porcentaje al lado. */
+.rec-tel-op-parte {
+  align-items: center;
+  color: var(--pulso-text-muted);
+  display: flex;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  gap: 8px;
+  align-self: stretch;
+  white-space: nowrap;
+}
+.rec-tel-op-parte-barra {
+  min-width: 48px;
+  background: var(--pulso-surface-2);
+  border-radius: 999px;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+}
+.rec-tel-op-parte-barra > span {
+  background: var(--pulso-module-fieldkit);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
 .rec-tel-op-cuotas { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 2px 0 0; padding: 0; }
 .rec-tel-op-cuotas li {
   background: var(--pulso-surface-2);
