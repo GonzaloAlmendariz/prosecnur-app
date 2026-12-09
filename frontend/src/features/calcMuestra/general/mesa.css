@@ -716,7 +716,7 @@
   gap: var(--cmv2-space-3);
   min-height: 28px;
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 
 @media (hover: hover) and (pointer: fine) {

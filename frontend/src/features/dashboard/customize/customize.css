@@ -283,7 +283,7 @@
   align-items: center;
   background: #fff;
   border: 1px solid var(--dash-borde);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--dash-texto-suave);
   display: inline-flex;
   height: 32px;
@@ -304,7 +304,7 @@
   appearance: none;
   background: #fff;
   border: 1px solid var(--dash-borde);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--dash-texto-suave);
   cursor: pointer;
   display: inline-flex;
@@ -543,7 +543,7 @@
 
 .dashboard-scope .dash-customize-color-field input[type="color"]::-webkit-color-swatch {
   border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .dashboard-scope .dash-customize-color-field input[type="color"]:disabled {
@@ -561,7 +561,7 @@
 .dashboard-scope .dash-customize-foda-preview span {
   align-items: center;
   border: 1px solid rgba(15, 23, 42, 0.1);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: var(--dash-shadow-xs);
   display: inline-flex;
   height: 34px;
@@ -644,7 +644,7 @@
   background:
     linear-gradient(45deg, transparent 49%, rgba(0,0,0,0.04) 49%, rgba(0,0,0,0.04) 51%, transparent 51%) 0 0 / 12px 12px,
     #ffffff;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   display: flex;
   height: 72px;
   justify-content: center;
@@ -977,7 +977,7 @@
   appearance: none;
   background: transparent;
   border: 1px solid var(--dash-borde);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   height: 32px;
   padding: 2px;

@@ -22,7 +22,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--cmv2-accent);
   background: var(--cmv2-surface);
   border: 1px solid color-mix(in srgb, var(--cmv2-accent-border) 72%, transparent);
@@ -374,7 +374,7 @@
 .cmv2-did-segment {
   display: inline-flex;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-control-bg);
   padding: 2px;
   gap: 2px;
@@ -383,7 +383,7 @@
 .cmv2-did-segment button {
   border: none;
   background: transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 10px;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);

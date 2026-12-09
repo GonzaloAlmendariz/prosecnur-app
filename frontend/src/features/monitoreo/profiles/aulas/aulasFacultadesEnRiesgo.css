@@ -42,7 +42,7 @@
   font-weight: var(--pulso-weight-semibold);
   text-align: center;
   padding: 2px 0;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
 }
 .mon-profile-page.is-aulas-flow .es-corta .aulas-riesgo-marca { color: var(--pulso-danger-fg); }

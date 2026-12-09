@@ -128,7 +128,7 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-accent-soft);
   color: var(--cmv2-accent-fg);
 }
@@ -498,7 +498,7 @@
   line-height: 1.45;
   color: var(--pulso-text-muted);
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 55%, transparent);
 }
 .cmv2-crit-match strong { color: var(--cmv2-accent-fg); }
@@ -740,7 +740,7 @@
   gap: 4px;
   font-size: var(--pulso-type-caption-size);
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 50%, transparent);
 }
 .cmv2-crit-exc-item[data-propio="true"] {
@@ -773,7 +773,7 @@
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
   padding: 2px 4px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
 }
 .cmv2-crit-exc-ajustar:hover { background: var(--cmv2-accent-soft); }
 .cmv2-crit-exc-fac { font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
@@ -963,7 +963,7 @@
 
 .cmv2-crit-item[data-checked="true"] {
   border-color: color-mix(in srgb, var(--cmv2-accent) 24%, var(--cmv2-border));
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 46%, var(--pulso-surface));
 }
 
@@ -1078,7 +1078,7 @@
   height: 24px;
   padding: 0;
   border: 1px solid var(--cmv2-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-muted);
   cursor: pointer;
@@ -1684,7 +1684,7 @@
   gap: 10px;
   min-height: 28px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 .cmv2-crit-tsf-tipo[data-checked="true"] {
   background: color-mix(in srgb, var(--cmv2-accent-soft) 45%, transparent);
@@ -1957,7 +1957,7 @@
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-medium);
   padding: 3px 10px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
 }
 .cmv2-crit-capa-btn:hover { color: var(--pulso-text); }
@@ -2277,7 +2277,7 @@
   font-size: var(--pulso-type-caption-size);
   padding: 3px 6px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
 }

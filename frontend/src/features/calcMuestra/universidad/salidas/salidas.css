@@ -584,7 +584,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--pulso-border) 16%, transparent);
   color: var(--pulso-text-muted);
   transition:
@@ -949,7 +949,7 @@
   margin-top: 12px;
   padding: 11px 13px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2, var(--pulso-surface));
 }
 
@@ -976,7 +976,7 @@
   margin-top: 12px;
   padding: 11px 13px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2, var(--pulso-surface));
 }
 

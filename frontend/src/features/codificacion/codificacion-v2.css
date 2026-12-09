@@ -104,7 +104,7 @@
   min-width: 0;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: #fff;
   color: var(--pulso-text);
   padding: 5px 8px;
@@ -298,7 +298,7 @@ button.pulso-ghost-nav {
   border: 1px solid transparent;
   color: var(--pulso-text);
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   transition: background var(--motion-dur-press) var(--motion-ease-out), border-color var(--motion-dur-press) var(--motion-ease-out), color var(--motion-dur-press) var(--motion-ease-out);
 }
@@ -958,7 +958,7 @@ button.pulso-ghost-nav:disabled {
   width: 52px;
   height: 28px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--pulso-type-subtitle-size);
@@ -984,7 +984,7 @@ button.pulso-ghost-nav:disabled {
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);
@@ -1373,7 +1373,7 @@ button.pulso-ghost-nav:disabled {
   max-width: 160px;
   padding: 2px 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

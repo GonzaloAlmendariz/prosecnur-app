@@ -298,14 +298,14 @@
   display: block;
   height: 10px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
 }
 
 .mon-sal-hoja-ritmo li > i > i {
   display: block;
   height: 100%;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-brand-navy);
 }
 

@@ -63,7 +63,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 9px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
 }
@@ -85,7 +85,7 @@
 }
 .mon-profile-page.is-aulas-flow .aulas-eleccion-paso button {
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   font-size: var(--aulas-txt);
@@ -98,7 +98,7 @@
   padding: 3px 4px;
   text-align: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font-size: var(--aulas-txt);
@@ -126,7 +126,7 @@
 
 .mon-profile-page.is-aulas-flow .aulas-eleccion-puesto {
   display: grid; place-items: center;
-  width: 20px; height: 20px; border-radius: 6px;
+  width: 20px; height: 20px; border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--aulas-min);
@@ -176,7 +176,7 @@
 .mon-profile-page.is-aulas-flow .aulas-eleccion-accion button {
   padding: 3px 6px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   font-size: var(--aulas-min);

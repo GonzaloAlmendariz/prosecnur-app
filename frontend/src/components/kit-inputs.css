@@ -37,23 +37,33 @@
   cursor: not-allowed;
 }
 
-/* Chica 30×17, para filas densas. */
+/* Chica 36×20 (A15 de las mejoras finas, 9 dic 2026): antes medía 30×17 y convivía con otros tres tamaños (34×20,
+   24 de alto, 44×24). Es el interruptor de filas, paneles y popovers; la perilla mide 16. */
 .pulso-switch.pulso-switch--sm {
-  width: 30px;
-  min-width: 30px;
-  height: 17px;
-  min-height: 17px;
+  width: 36px;
+  min-width: 36px;
+  height: 20px;
+  min-height: 20px;
 }
 
 .pulso-switch.pulso-switch--sm .pulso-switch-thumb {
   top: 1px;
   left: 1px;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
 }
 
 .pulso-switch.pulso-switch--sm[aria-checked="true"] .pulso-switch-thumb {
-  transform: translateX(13px);
+  transform: translateX(16px);
+}
+
+/* Zona de clic de 28 px de alto aunque la pista mida 20 o 24 (A16): un pseudo-elemento transparente que no ocupa
+   flujo. */
+.pulso-switch::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+  min-height: 28px;
 }
 
 /* La perilla llega con un resorte: solo cambia la curva y la duración de su transform (la regla base está en
@@ -70,13 +80,13 @@
   gap: 9px;
   min-width: 0;
   flex: 0 0 auto;
-  font-size: 12.5px;
+  font-size: var(--pulso-type-body-size);
   color: var(--pulso-text);
 }
 
 .pulso-switch-field.is-sm {
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--pulso-type-control-size);
 }
 
 .pulso-switch-field.is-described {
@@ -100,9 +110,15 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* La etiqueta chica es un control: 12 con el peso de los controles. */
+.pulso-switch-field.is-sm .pulso-switch-field-label {
+  font-weight: var(--pulso-type-control-weight);
+}
+
 .pulso-switch-field-description {
-  color: var(--pulso-text-faint);
-  font-size: 11px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -412,7 +428,7 @@
   gap: 8px;
   min-height: 30px;
   padding: 0 28px 0 9px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   font-size: 12.5px;
   cursor: pointer;

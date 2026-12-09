@@ -56,7 +56,7 @@
 .hr-atlas-punto[data-forma="distrito"][data-en-estudio] { background: color-mix(in srgb, var(--pulso-module-routes) 34%, var(--pulso-surface)); box-shadow: inset 0 0 0 1.3px color-mix(in srgb, var(--pulso-module-routes) 80%, var(--pulso-surface)); }
 
 /* Atlas por niveles: volver del departamento o de la ciudad enfocada a todo el Perú. */
-.hr-atlas-volver { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 6px; padding: 4px 6px; border-radius: 6px; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-module-routes); cursor: pointer; }
+.hr-atlas-volver { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 6px; padding: 4px 6px; border-radius: var(--pulso-control-radius); font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-module-routes); cursor: pointer; }
 .hr-atlas-volver:hover { background: var(--pulso-surface-2); }
 .hr-atlas-volver:focus-visible { outline: 2px solid var(--pulso-module-routes-border); outline-offset: 1px; }
 /* Miga del atlas: cada nivel superior es un botón para volver a él. */

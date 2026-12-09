@@ -790,7 +790,7 @@
 
 .cmv2-plot-card .dash-plotly-chart {
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .cmv2-native-bars,
@@ -2216,7 +2216,7 @@
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: currentColor;
   opacity: 0.6;
@@ -4010,7 +4010,7 @@
 }
 
 .cmv2-frame .cmv2-metric {
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
 }
 
 .cmv2-frame .cmv2-compact-field span {

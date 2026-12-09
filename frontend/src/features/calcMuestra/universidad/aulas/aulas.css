@@ -416,7 +416,7 @@
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-control-bg);
 }
 
@@ -424,7 +424,7 @@
   min-height: 30px;
   padding: 4px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-subtitle-size);
@@ -921,7 +921,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
   text-align: left;
   cursor: pointer;
@@ -951,7 +951,7 @@
   align-self: center;
   padding: 2px 6px;
   border: 1px solid var(--cmv2-accent-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 70%, #fff);
   color: var(--cmv2-accent-fg);
   font-variant-numeric: tabular-nums;

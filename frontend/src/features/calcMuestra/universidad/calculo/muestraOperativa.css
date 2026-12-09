@@ -87,7 +87,7 @@
 
 .cmv2-muop-ir {
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 9px;
   background: var(--pulso-surface);
   color: var(--module-accent, var(--pulso-primary));

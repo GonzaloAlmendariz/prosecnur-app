@@ -359,7 +359,7 @@
   width: 46px;
   height: 40px;
   border: 1.5px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);

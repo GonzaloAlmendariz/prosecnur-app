@@ -366,7 +366,7 @@
   margin-inline-end: 6px;
   padding: 0 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);

@@ -270,7 +270,7 @@
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   box-shadow: none;
   color: var(--pulso-text);
   display: grid;
@@ -301,7 +301,7 @@
 .rec-ed-fila-icono {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   display: grid;
   height: 22px;
@@ -337,7 +337,7 @@
   align-items: center;
   background: transparent;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-text-soft);
   cursor: pointer;

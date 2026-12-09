@@ -24,7 +24,7 @@
    * contraste que no alcanza el piso. */
   --pulso-text: #17212f;
   --pulso-text-soft: #474f5b;
-  --pulso-text-faint: #657082;
+  --pulso-text-faint: #5f6a7b;
   /* Texto atenuado canónico: alias de text-soft. Se usa en ~377 sitios
    * (theme.css, editor XLSForm, calc-muestra, monitoreo…) sin fallback.
    * Antes solo existía scopeado en .mon-page, así que fuera de Monitoreo
@@ -442,7 +442,7 @@
   --pulso-accent-amber: #d97706;
   --pulso-accent-violet: #7c3aed;
   --pulso-accent-sky: #38bdf8;
-  --pulso-accent-steel: #4f7cbf;
+  --pulso-accent-steel: #416eb2; /* A17: 4.23 → 5.12 sobre blanco */
 
   /* Shadow específica para el panel ContextLens (deslizable desde derecha). */
   --pulso-shadow-lens: 0 20px 60px rgba(15, 23, 42, 0.18),

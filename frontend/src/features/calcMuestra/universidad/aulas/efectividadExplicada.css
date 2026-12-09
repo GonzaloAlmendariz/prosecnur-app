@@ -80,7 +80,7 @@
   gap: 10px;
   padding: 7px 10px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   text-align: left;
   cursor: pointer;

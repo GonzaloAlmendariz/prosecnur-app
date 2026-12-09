@@ -357,7 +357,7 @@
 .mon-ban-tabla tbody th button {
   padding: 2px 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-brand-navy);
   font: inherit;

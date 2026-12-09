@@ -60,7 +60,7 @@
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--mon-pista-tono, var(--pulso-brand-navy));
   color: var(--pulso-surface);
   font: inherit;
