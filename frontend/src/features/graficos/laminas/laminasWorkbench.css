@@ -18,7 +18,9 @@
    is-inspector-abierto son estables para el hook de re-encaje. */
 .pulso-f6-laminas {
   --pulso-inspector-ancho: clamp(400px, 30vw, 440px);
-  --pulso-estructura-ancho: 280px;
+  /* F6 (2026-12-09): la Estructura crece con la ventana (302 px a 1440, 340 a 1710) para que los títulos de lámina se
+     corten menos; hasta 1333 px de ventana queda en 280. */
+  --pulso-estructura-ancho: clamp(280px, 21vw, 340px);
   position: relative;
   flex: 1;
   min-height: 0;
