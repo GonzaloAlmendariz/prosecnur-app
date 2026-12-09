@@ -139,7 +139,9 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
   barras <- character(0)
   for (v in variables) {
     if (length(barras) >= .TABLERO_PANORAMA_BARRAS[[2]]) break
-    if (!v$variable %in% filtros && .tablero_panorama_sirve_barras(v)) barras <- c(barras, v$variable)
+    if (!v$variable %in% filtros && (v$bateria %||% 1L) < .TABLERO_PANORAMA_BATERIA && .tablero_panorama_sirve_barras(v)) {
+      barras <- c(barras, v$variable)
+    }
   }
   list(filtros = filtros, barras = barras)
 }
@@ -166,6 +168,15 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
       list(col = (k %% 2L) * 6L, fila = 2L + (k %/% 2L) * 4L, ancho = 6L, alto = 4L),
       list(medida = "frecuencia", variables = list(barras[[i]])),
       titulo = .tablero_enunciado(fuente, barras[[i]]))
+  }
+  # La primera batería del cuestionario, junta en un bloque Escala bajo las barras.
+  bateria <- .tablero_plantilla_bateria_principal(Filter(function(v) !v$variable %in% filtros, variables))
+  if (length(bateria)) {
+    b <- .tablero_plantilla_bloque_escala(bateria, "escala_1", .tablero_titulo_de_bateria(
+      Filter(function(v) v$variable %in% bateria, variables), 1L))
+    b$posicion$col <- 0L
+    b$posicion$fila <- 2L + ceiling(length(barras) / 2) * 4L
+    bloques[[length(bloques) + 1L]] <- b
   }
 
   avisos <- list()
@@ -277,6 +288,10 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
   variables <- variables %||% .tablero_fuente_resumen(fuente, minimo)$variables
   sin_casos <- vapply(Filter(Negate(.tablero_plantilla_con_casos), variables), `[[`, "", "variable")
   variables <- Filter(.tablero_plantilla_con_casos, variables)
+  una_sola <- vapply(Filter(.tablero_plantilla_una_respuesta, variables), `[[`, "", "variable")
+  variables <- Filter(Negate(.tablero_plantilla_una_respuesta), variables)
+  # Los mismos filtros de partida que Panorama, para que el lector pueda filtrar cada página.
+  filtros <- .tablero_plantilla_elegir(variables, minimo)$filtros
   if (!length(variables)) {
     return(.tablero_plantilla_no_aplica("preguntas",
       "El instrumento no tiene preguntas de opciones ni numéricas con casos en la base."))
@@ -335,7 +350,14 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
                         if (length(sin_casos) == 1L) "entra" else "entran"),
       variables = as.list(sin_casos))
   }
-  list(documento = .tablero_plantilla_documento(paginas, list(), minimo), avisos = avisos)
+  if (length(una_sola)) {
+    avisos[[length(avisos) + 1L]] <- list(codigo = "preguntas_una_respuesta",
+      mensaje = sprintf("%s una sola respuesta en toda la base y no %s en la plantilla.",
+                        if (length(una_sola) == 1L) "1 pregunta tiene" else sprintf("%d preguntas tienen", length(una_sola)),
+                        if (length(una_sola) == 1L) "entra" else "entran"),
+      variables = as.list(una_sola))
+  }
+  list(documento = .tablero_plantilla_documento(paginas, as.list(filtros), minimo), avisos = avisos)
 }
 
 # --- Comparaciones ----------------------------------------------------------------------
@@ -451,6 +473,9 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
 # Arma una plantilla desde la fuente (sin sesión): `list(documento, avisos)` o
 # `list(no_aplica)`.
 .tablero_plantilla_armar <- function(clave, fuente, minimo, variables = NULL, comprobar_cruces = TRUE) {
+  if (!is.null(fuente)) {
+    variables <- .tablero_plantilla_sin_originales(variables %||% .tablero_fuente_resumen(fuente, minimo)$variables)
+  }
   out <- switch(clave,
     blanco = list(documento = .tablero_plantilla_blanco(), avisos = list()),
     panorama = .tablero_plantilla_panorama(fuente, minimo, variables),
