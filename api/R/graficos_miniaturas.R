@@ -167,6 +167,7 @@
   # G2: un índice sin capítulos escritos los toma de los separadores del plan; el mini-plan no los tiene y caía a la
   # lámina antigua de cinco focos, distinta de la que exporta.
   slide <- .preview_con_capitulos(slide, comun$plan_slides)
+  slide <- .preview_con_numero_seccion(slide, comun$plan_slides)   # todo separador salía "CAPÍTULO 1"
   # K2: el folio real de la lámina en el plan (o el que mande el cliente); el mini-plan la numeraba «1».
   folio <- .preview_folio(comun$plan_slides, slide$id, folio_pedido)
   avisos_previos <- character(0)
