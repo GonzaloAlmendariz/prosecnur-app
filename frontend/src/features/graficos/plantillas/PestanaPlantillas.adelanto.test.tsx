@@ -84,7 +84,7 @@ const boton = (texto: string) => Array.from(host.querySelectorAll("button")).fin
 /** R27: reemplazar pide confirmación; el diálogo vive fuera del host. */
 async function reemplazar() {
   await act(async () => { boton("Reemplazar las 52 láminas")?.click(); });
-  await act(async () => { document.querySelector<HTMLButtonElement>('[data-testid="plantillas-reemplazar-confirmar"]')?.click(); });
+  await act(async () => { Array.from(document.querySelectorAll<HTMLButtonElement>(".plantillas-confirmar-reemplazo button")).find((b) => b.textContent?.trim() === "Reemplazar")?.click(); });
 }
 
 describe("pestaña Plantillas: adelanto antes de generar", () => {

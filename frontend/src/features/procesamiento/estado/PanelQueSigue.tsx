@@ -1,9 +1,11 @@
+import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Skeleton } from "../../../components/Skeleton";
 import { CheckCircle2, ListChecks } from "../../../vendor/lucide-react";
+import type { ProsecnurModuleSlug } from "../../../lib/modules";
 import type { TareaPorHacer } from "./porHacerModel";
 import type { PasoSiguiente } from "./queSigueModel";
 
@@ -20,7 +22,7 @@ export type PanelQueSigueProps = {
    * Con Procesamiento al día, el módulo que sigue en el proyecto (el Dashboard, si el proyecto lo usa):
    * el informe y los indicadores ya están para publicarse en el tablero.
    */
-  siguienteModulo?: { to: string; accion: string; detalle: string } | null;
+  siguienteModulo?: { modulo: ProsecnurModuleSlug; detalle: string } | null;
 };
 
 /**
@@ -59,9 +61,7 @@ export function PanelQueSigue({ tareas, paso, yendo, onIr, onAbrir, siguienteMod
                     </PulsoButton>
                   ) : null}
                   {siguienteModulo ? (
-                    <PulsoButton variant="primary" size="sm" nav onClick={() => onAbrir(siguienteModulo.to)}>
-                      {siguienteModulo.accion}
-                    </PulsoButton>
+                    <AbrirEnModulo modulo={siguienteModulo.modulo} variant="primary" />
                   ) : null}
                 </span>
               ) : undefined
