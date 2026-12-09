@@ -1245,7 +1245,7 @@
     synced_at = snapshot$synced_at %||% "",
     generated_at = snapshot$generated_at %||% snapshot$synced_at %||% "",
     generation_version = snapshot$generation_version %||% "",
-    generation_status = snapshot$generation_status %||% if (nrow(display_data) > 0L) "stale" else "",
+    generation_status = .monitoreo_estado_de_generacion(snapshot, nrow(display_data)), # monitoreo_recalcular.R
     source_metadata = if (isTRUE(include_snapshot_artifacts)) snapshot$source_metadata %||% NULL else NULL,
     reports = if (isTRUE(include_snapshot_artifacts)) .monitoreo_reports_para_cliente(snapshot$reports, family) else NULL,
     chart_models = if (isTRUE(include_snapshot_artifacts)) snapshot$chart_models %||% NULL else NULL,

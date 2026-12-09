@@ -34,7 +34,7 @@ const ROTULO: Record<EstadoDeCaso, string> = { cuenta: "Cuentan", observacion: "
 export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; validacion: MonitoreoTerritorialDashboard | null }) {
   const ubigeos = useMemo(() => cuotas.zonas.map((z) => z.idZona), [cuotas.zonas]);
   const mapa = useMemo(() => construirMapaDeZonas(LIMA_DISTRICT_FEATURES, ubigeos, ANCHO, ALTO, 0.04), [ubigeos]);
-  const datos = useMemo(() => construirCasosDelMapa(validacion?.response_audit, ubigeos), [validacion, ubigeos]);
+  const datos = useMemo(() => construirCasosDelMapa(validacion?.response_audit, cuotas.zonas), [validacion, cuotas.zonas]);
   const proyeccion = useMemo(() => (mapa ? { project: mapa.proyectar, hasGeometry: true } : SIN_PROYECCION), [mapa]);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const tamano = useTamanoDeSvg(svgRef, mapa);
@@ -161,6 +161,8 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
             ) : null}
           </div>
           <h3 className="mon-mapa-subtitulo">Casos por zona</h3>
+          {/* Las dos cifras sin cabecera solo se explicaban con el `title`. */}
+          <div className="mon-mc-zonas-cabecera" aria-hidden="true"><span>Zona</span><span>Con GPS</span><span>Obs.</span></div>
           <ul className="mon-mc-zonas">
             <ReservaDeSiluetas distritos={datos.porZona.map((z) => avancePorZona.get(z.ubigeo)?.nombre ?? z.ubigeo)}>{datos.porZona.map((z) => {
               const zona = avancePorZona.get(z.ubigeo);

@@ -56,4 +56,14 @@ describe("construirAgenda (Ctl1)", () => {
     expect(readinessDeAgenda(construirAgenda(null, "2026-10-01"), false)).toBe("vacio:sin-tablero");
     expect(readinessDeAgenda(m, false)).toBe("monitoreo-aulas-control-agenda");
   });
+
+  it("una cita posterior al corte no se pinta vencida (la franja cuenta contra el corte)", () => {
+    const conCorte = { ...dash, course_status_rol_y_estado: { ...dash.course_status_rol_y_estado, vencida_al: "2026-09-30" } } as MonitoreoAulasDashboard;
+    const m = construirAgenda(conCorte, "2026-10-02");
+    if (m.estado !== "listo" || "vacio" in m.semana) throw new Error("sin semana");
+    const jueves = m.semana.dias[3].citas;
+    expect(jueves.map((c) => [c.estado, c.texto])).toEqual([["por-aplicar", "Después del corte"], ["por-aplicar", "Después del corte"]]);
+    expect(m.semana.dias[2].citas[0]).toMatchObject({ codigo: "CH 144", estado: "por-aplicar" });
+    expect(construirAgenda(dash, "2026-10-02").estado === "listo").toBe(true);
+  });
 });
