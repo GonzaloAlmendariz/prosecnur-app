@@ -279,7 +279,19 @@ input.tablero-datos-buscador {
 .tablero-datos-uniones > .tablero-datos-nueva {
   grid-column: 2;
   grid-row: 1 / span 2;
-  max-width: 520px;
+  max-width: 640px;
+}
+
+.tablero-datos-nueva-fila {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-nueva-fila > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 @media (max-width: 1100px) {
