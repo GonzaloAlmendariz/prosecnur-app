@@ -53,6 +53,7 @@ import { useSmSugerenciasLogica } from "./useSmSugerenciasLogica";
 import type { SmSurveyMeta } from "./SmSurveyPicker";
 import "../styles/xf-surveymonkey-dialog.css";
 import "../styles/xfSmImport";
+import { pedirConfirmacion } from "../../../components/ConfirmarAccion";
 
 // Modal de importación SurveyMonkey. El flujo usa solo la API:
 //   1. Conecta el token y elige la encuesta.
@@ -380,7 +381,7 @@ export function ImportSurveyMonkeyDialog({
     }
   }
 
-  const requestClose = useCallback(() => {
+  const requestClose = useCallback(async () => {
     const hasProgress = Boolean(
       smFetchedSurveyId
       || smSurveyId.trim()
@@ -388,7 +389,12 @@ export function ImportSurveyMonkeyDialog({
       || wizardRules.length > 0
       || visualRules.length > 0,
     );
-    if (!hasProgress || window.confirm("¿Cerrar y descartar lo configurado?")) {
+    if (!hasProgress || await pedirConfirmacion({
+      titulo: "Cerrar la importación",
+      causa: "Se descarta lo que configuraste de la encuesta de SurveyMonkey.",
+      accion: "Cerrar y descartar",
+      icono: "descartar",
+    })) {
       onCancel();
     }
   }, [onCancel, pages.length, smFetchedSurveyId, smSurveyId, visualRules.length, wizardRules.length]);

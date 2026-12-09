@@ -18,6 +18,7 @@
 import type { FlatCondition, LogicCatalog, LogicVariable } from "../../logic";
 import { VariablePicker } from "./VariablePicker";
 import { HOY } from "../../logic/conditionAdapter";
+import { CampoFecha } from "../../../../components/CampoFecha";
 
 export type ValueInputProps = {
   /** Tipo base de la variable del lhs (determina el control). */
@@ -176,12 +177,12 @@ function LiteralControl({
         {esHoy ? (
           <span className="pulso-logic-valueinput-hoy" title="La fecha del día de la entrevista">Hoy</span>
         ) : (
-          <input
-            type="date"
+          <CampoFecha
             className="pulso-logic-valueinput-date"
             value={raw}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={onChange}
             disabled={disabled}
+            aria-label="Fecha"
           />
         )}
         <button

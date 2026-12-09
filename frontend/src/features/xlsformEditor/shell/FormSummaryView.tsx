@@ -38,6 +38,9 @@ import { claveSeccion, preguntasDeSeccion } from "../resumen/preguntasDeSeccion"
 import { usePreviaImpreso } from "../impreso/storePrevia";
 import { alternarFicha } from "./detalleEnSitio";
 import { enfocarFilaDelConstructor } from "../resumen/enfocarFila";
+// Las barras y los tramos usan los colores de datos (--pulso-data-*), que viven en tokens-datos.css y no entran con
+// el arranque: sin este import, entrar directo a Formularios dejaba las barras sin color.
+import "../../../app/tokens-datos.css";
 // Hoja del Resumen partida en dos (revamp EM); el orden de estos imports es el de la cascada.
 import "../styles/xf-summary/01-el-overlay-de-antes-sigue-ex.css";
 import "../styles/xf-summary/02-secciones.css";
