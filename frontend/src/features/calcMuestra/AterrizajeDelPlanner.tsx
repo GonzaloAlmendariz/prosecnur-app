@@ -8,6 +8,7 @@ import type { ActiveDesk } from "./sharedCore";
 import { TIPOS_DE_ESTUDIO } from "./SelectorTipo";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
+import { useNavigate } from "react-router-dom";
 
 /**
  * Aterrizaje de Cálculo de muestra según el Planner (ADR 0122, fase P2).
@@ -99,7 +100,7 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, reinicia
         hint="Un estudio territorial por cuotas no tiene selección aleatoria: el tamaño y las cuotas por zona se definen en Hojas de ruta."
         data-audit-ready="vacio:muestra-por-cuotas"
       >
-        <EnlaceFichaDelEstudio>Ver la ficha del estudio</EnlaceFichaDelEstudio>
+        <AccionesCuotas />
       </Panel>
     );
   }
@@ -176,4 +177,33 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, reinicia
       )}
     </Panel>
   );
+}
+
+/**
+ * Las acciones del aterrizaje por cuotas: el destino real (Hojas de ruta) como botón principal y la
+ * Ficha como secundaria, con la misma geometría que la entrega territorial aleatoria. Antes sólo había
+ * un enlace subrayado a la Ficha, y para ir a donde la tarjeta manda había que buscar el módulo arriba.
+ */
+function AccionesCuotas() {
+  const navigate = useNavigate();
+  return (
+    <div className="cmv2-aterrizaje-acciones">
+      <PulsoButton variant="primary" onClick={() => navigate("/hojas-ruta")}>Abrir Hojas de ruta</PulsoButton>
+      <EnlaceFichaDelEstudio className="pulso-button pulso-button--secondary pulso-button--md">Ver la ficha del estudio</EnlaceFichaDelEstudio>
+    </div>
+  );
+}
+
+/** Lo que dice el indicador de la barra mientras no hay modo: el mismo motivo que la tarjeta, no un selector que ya no existe. */
+export function indicadorDelAterrizaje(decision: DecisionDeAterrizaje): string {
+  switch (decision.tipo) {
+    case "cargando": return "Leyendo el tipo del estudio";
+    case "error": return "No se pudo leer el tipo del estudio";
+    case "sin-perfil": return "Falta declarar el tipo en la Ficha del estudio";
+    case "cuotas-en-hojas": return "Territorial por cuotas, sin selección aleatoria";
+    case "del-cliente": return "La muestra la entrega el cliente";
+    case "empezar": return `${decision.titulo}, por empezar`;
+    case "cambiar": return `La Ficha pide "${decision.titulo}"`;
+    case "al-dia": return "Escenario al día con la Ficha";
+  }
 }

@@ -159,10 +159,10 @@
   z-index: -1;
 }
 
+/* El nombre de la facultad se parte en dos renglones antes que cortarse con "…" (la columna mide ~120 px). */
 .rec-facultades-nombre {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .rec-facultades-n,

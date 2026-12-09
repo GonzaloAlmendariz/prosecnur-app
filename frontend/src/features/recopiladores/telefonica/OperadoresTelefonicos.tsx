@@ -89,7 +89,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
           ? "Lista del equipo de Monitoreo. Un cambio aquí la reemplaza por una lista propia de la campaña."
           : "Quiénes llaman. Sus nombres son las opciones de la columna Responsable del libro de barrido."}
       </p>
-      {reparto && !reparto.disponible && reparto.causa ? <p className="rec-terr-nota">Sin reparto de casos todavía: {reparto.causa}</p> : null}
+      {reparto && !reparto.disponible && reparto.causa ? <p className="rec-terr-nota">Sin reparto de casos todavía. {reparto.causa}</p> : null}
       {lista.length ? (
         <ul className="rec-tel-op-tarjetas" data-qa-geometry-group="material-campo/telefonica/operadores" data-qa-geometry-contract="equal">
           {lista.map((nombre) => (

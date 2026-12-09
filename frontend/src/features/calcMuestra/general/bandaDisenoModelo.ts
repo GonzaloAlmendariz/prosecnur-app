@@ -14,7 +14,7 @@ import {
 } from "../../../api/calcMuestraGeneral";
 import { criterioSalida } from "../criterioSalida";
 import { presentResultadoPrecision } from "../resultadoPrecision";
-import { fmtInt, fmtPct, safeNumber } from "../sharedCore";
+import { fmtInt, fmtPct, fmtPp, safeNumber } from "../sharedCore";
 import { tecnicaDelActor } from "./actores";
 import { productoLabel, tecnicaCalculadaLabel, tecnicaProducto } from "./catalogos";
 import {
@@ -26,7 +26,7 @@ import {
   modalidadDeTecnica,
   nDesfasado,
 } from "./modelo";
-import { precisionEnPalabras } from "./modeloParametros";
+import { precisionEnPalabras, tipoIndicadorDe } from "./modeloParametros";
 import { hayResultado, type ModoMesa } from "./secciones";
 import { CLAVE_SIN_ESTRATO } from "./tituloCorrida";
 
@@ -411,6 +411,7 @@ export function margenComparado(comp: CalcMuestraComponente): {
     naturaleza: comp.naturaleza,
     precisionAlcanzada: r?.precision_alcanzada,
     coberturaObjetivo: r?.cobertura_objetivo,
+    relativa: tipoIndicadorDe(comp.parametros) === "media",
   });
   const valor = r ? precisionEnPalabras(comp, precision.value) : "—";
   const pedido = safeNumber(comp.parametros?.e, NaN);
@@ -418,7 +419,7 @@ export function margenComparado(comp: CalcMuestraComponente): {
   const comparable = comp.naturaleza === "prob" && Number.isFinite(pedido) && Number.isFinite(alcanzado) && pedido > 0;
   return {
     alcanzado: valor !== "—" && !valor.startsWith("±") ? `±${valor}` : valor,
-    pedido: Number.isFinite(pedido) ? `±${fmtPct(pedido)}` : null,
+    pedido: Number.isFinite(pedido) ? `±${tipoIndicadorDe(comp.parametros) === "media" ? fmtPct(pedido) : fmtPp(pedido)}` : null,
     cumple: comparable ? alcanzado <= pedido * (1 + 1e-6) : null,
   };
 }
@@ -757,7 +758,7 @@ export function ajusteDeResultado(
     const e = safeNumber(comp.parametros?.e, NaN);
     return {
       texto: Number.isFinite(tasa) ? `Respuesta esperada ${fmtPct(tasa)}` : "Respuesta esperada —",
-      nota: Number.isFinite(e) && e > 0 ? `margen ±${fmtPct(e)}` : null,
+      nota: Number.isFinite(e) && e > 0 ? `margen ±${fmtPp(e)}` : null,
     };
   }
   return { texto: criterioSalida(comp), nota: null };

@@ -339,7 +339,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
   transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-base) var(--motion-ease-out);
 }
 .xfh-apa[aria-checked="true"] .xfh-apa__check { opacity: 1; transform: none; }
-.xfh-apa b { padding-inline: 4px; font-size: var(--pulso-type-subtitle-size); font-weight: 600; }
+.xfh-apa b { padding-inline: 4px; white-space: normal; overflow-wrap: break-word; font-size: var(--pulso-type-subtitle-size); font-weight: 600; }
 .xfh-apa small { padding-inline: 4px; font-size: var(--pulso-type-body-size); line-height: 1.4; color: var(--pulso-text-faint); white-space: normal; overflow-wrap: anywhere; }
 .xfh-nota-imp {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;

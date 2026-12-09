@@ -74,12 +74,17 @@
 #' @param group_tag etiqueta del grupo de la prueba de horarios (opcional): el
 #'   segmento exige también esa etiqueta.
 #' @param title_suffix se agrega al título de la campaña en Mailchimp (", grupo A").
+#' @param uso qué es la campaña para Monitoreo: "envio", "grupo" (prueba de
+#'   horarios) o "prueba" (lista de prueba). Queda en el registro de
+#'   collection_mail_mailchimp_envios.R.
+#' @param grupo grupo de la prueba de horarios ("A" o "B"), con `uso = "grupo"`.
 #' @return list(ok, mailchimp_campaign_id, web_id, edit_url, recipient_count,
 #'   subject, title, images_uploaded). Sin correos.
 #' @keywords internal
 collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, send_id = NULL, list_id,
                                                      from_name, reply_to, tag = NULL, exclude_tag = NULL,
-                                                     group_tag = NULL, title_suffix = NULL, registrar = FALSE) {
+                                                     group_tag = NULL, title_suffix = NULL, registrar = FALSE,
+                                                     uso = "envio", grupo = NULL) {
   session <- session_get(sid)
   list_id <- .mc_text_arg(list_id)
   from_name <- .mc_text_arg(from_name)
@@ -164,5 +169,7 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
   # El borrador de un envío (no el de una lista de prueba ni el de un grupo de horario) queda en el proyecto
   # para el recorrido de Envío por Mailchimp (collection_mail_mailchimp_ruta.R).
   if (isTRUE(registrar)) .mruta_registrar_borrador(sid, campaign$campaign_id, send$send_id, out, list_id)
+  # Toda campaña creada queda atada a su envío del plan, para que Monitoreo la nombre igual.
+  .mc_envios_registrar(sid, mc_id, campaign, send, uso = uso, grupo = grupo)
   out
 }

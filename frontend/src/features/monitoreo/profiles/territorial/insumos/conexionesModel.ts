@@ -91,6 +91,7 @@ export function construirConexiones(
     const esActiva = fase === activa;
     const estado = ESTADO[String(item?.status ?? "source_not_applied")] ?? { texto: item?.message || "Estado sin rótulo", tono: "aviso" as const };
     const respuestas = n(item?.local_rows);
+    const sinFormulario = !(item?.asset_name || fuente?.survey_title || fuente?.label);
     const cifras = [
       { id: "respuestas", rotulo: "Respuestas", valor: texto(respuestas) },
       // Lo que se envió antes del inicio de la fase no entra al avance: si hay,
@@ -109,7 +110,9 @@ export function construirConexiones(
       titulo: `Kobo de ${NOMBRE_DE_FASE[fase]}`,
       fase,
       activa: esActiva,
-      estado: esActiva ? estado.texto : `Fase no activa, ${estado.texto.toLowerCase()}`,
+      // Sin formulario, la tarjeta ya lo dice en el título: el chip "Fase no activa, sin formulario conectado"
+      // partía en dos líneas (auditoría de Monitoreo, 09-12).
+      estado: esActiva ? estado.texto : sinFormulario ? "Fase no activa" : `Fase no activa, ${estado.texto.toLowerCase()}`,
       tono: esActiva ? estado.tono : "inactiva",
       formulario: item?.asset_name || fuente?.survey_title || fuente?.label || "Sin formulario",
       cifras,

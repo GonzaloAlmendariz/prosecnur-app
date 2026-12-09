@@ -123,7 +123,8 @@ export function TablaSecciones({ filas, kindDe, abierta, onAlternar, resaltada, 
       }
     >
       {filas.length === 0 ? (
-        <EstadoVacio icono={<ChevronRight size={14} />} titulo="El formulario no tiene secciones" descripcion="Todas sus preguntas van en un solo bloque." />
+        // Sin filas no hay ni secciones ni preguntas sueltas (esas van en la fila "Fuera de toda sección").
+        <EstadoVacio icono={<ChevronRight size={14} />} titulo="El formulario todavía no tiene preguntas" descripcion="Se agregan en el Constructor." />
       ) : (
         <div className="pulso-xf-res-tabla-marco" ref={marcoDeLaTabla} data-qa-scroll-owner="resumen-secciones" tabIndex={0} aria-label="Tabla de secciones">
           <table className="pulso-xf-res-tabla">
