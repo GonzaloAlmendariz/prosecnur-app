@@ -38,7 +38,7 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: "calculate", base: "calculate", label: "Cálculo", hint: "Valor calculado con una fórmula.", group: "logic" },
   { key: "hidden", base: "hidden", label: "Campo oculto", hint: "Valor que no ve quien responde.", group: "logic" },
   // Ocultos con rol (2026-12-02, ocultos/modeloOcultos.ts): van al comienzo y fuera de secciones, con su ficha.
-  ...ROLES_OCULTO.map((r): TipoInsertable => ({ key: claveAltaOculto(r.rol), base: claveAltaOculto(r.rol), label: r.nombre, hint: r.explicacion.split(". ")[0]!.replace(/\.$/, "") + ".", group: "logic" })),
+  ...ROLES_OCULTO.map((r): TipoInsertable => ({ key: claveAltaOculto(r.rol), base: claveAltaOculto(r.rol), label: r.nombre, hint: r.resumen, group: "logic" })),
   { key: "section", base: "begin_group", label: "Sección", hint: "Grupo de preguntas con inicio y cierre.", group: "logic" },
   { key: "repeat", base: "begin_repeat", label: "Repetición", hint: "Preguntas que se repiten por cada registro.", group: "logic" },
   // Campos de auditoría (2026-12-01; nombre del 2026-12-02): los llena el teléfono, van al comienzo y no se imprimen (state/metadatos.ts).

@@ -17,6 +17,8 @@ export type DefinicionRol = {
   codigo: string;
   /** Qué lo llena y para qué sirve, en una frase. */
   explicacion: string;
+  /** Una línea para el menú "Añadir pieza", que corta lo que pase de dos renglones. */
+  resumen: string;
   /** Solo puede haber uno por formulario. */
   unico: boolean;
   /** Lo llena el enlace: dentro de una sección la ruta cambia y el enlace no llega. */
@@ -29,6 +31,7 @@ export const ROLES_OCULTO: readonly DefinicionRol[] = [
     nombre: "Código del enlace personal",
     codigo: "t",
     explicacion: "Lo llena el enlace personal de cada correo. Con él se sabe quién respondió y se le marca como \"Respondió\".",
+    resumen: "Lo llena el enlace personal de cada correo.",
     unico: true,
     desdeEnlace: true,
   },
@@ -37,6 +40,7 @@ export const ROLES_OCULTO: readonly DefinicionRol[] = [
     nombre: "Público del enlace",
     codigo: "publico",
     explicacion: "Lo llena el enlace de cada público (por ejemplo estudiantes o docentes). Sirve para mostrar a cada público sus preguntas y para separar los resultados.",
+    resumen: "Lo llena el enlace de cada público.",
     unico: true,
     desdeEnlace: true,
   },
@@ -45,6 +49,7 @@ export const ROLES_OCULTO: readonly DefinicionRol[] = [
     nombre: "Valor fijo",
     codigo: "valor_fijo",
     explicacion: "Guarda el mismo valor en todas las respuestas, como la ola, la versión o la sede.",
+    resumen: "El mismo valor en todas las respuestas.",
     unico: false,
     desdeEnlace: false,
   },
@@ -53,6 +58,7 @@ export const ROLES_OCULTO: readonly DefinicionRol[] = [
     nombre: "Identificador de la unidad",
     codigo: "id_unidad",
     explicacion: "Lo llena el enlace o la precarga con el código del caso, el aula o la vivienda. Sirve para cruzar la respuesta con el marco.",
+    resumen: "El código del caso, del aula o de la vivienda.",
     unico: false,
     desdeEnlace: true,
   },
