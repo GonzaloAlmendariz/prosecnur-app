@@ -329,7 +329,7 @@ session_schema <- function() {
     "analitica_rp_data_sources",   "literal", "cache_stripped", "router_analitica.R", "session_set", "strip condicional multibase",
     "analitica_rp_inst_sources",   "literal", "cache_stripped", "router_analitica.R", "session_set", "strip condicional multibase",
     "analitica_base_derivada",     "literal", "persistible",    "analitica_base_derivada.R", "session_set", "base derivada elegida en Analítica (D6, ADR 0142)",
-    "analitica_panel_derivada_memo", "literal", "cache_stripped", "analitica_base_derivada.R", "session_set_cache", "strip condicional multibase; memo de la base panel",
+    "analitica_panel_derivada_memo", "literal", "cache_stripped", "analitica_base_derivada.R", "session_set", "strip condicional multibase; memo de la base panel",
     "analitica_codebook_ok",       "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_frecuencias_ok",    "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_cruces_ok",         "literal", "persistible",    "router_analitica.R", "session_set", "",
