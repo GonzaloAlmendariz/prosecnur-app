@@ -319,7 +319,7 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
       ? "aviso"
       : entregada ? "listo" : "activo";
     // Las unidades van como cifra; aquí sólo lo que la cifra no dice.
-    const hechos = estado.plan_desfasado ? ["El plan no es el del sorteo vigente"] : [];
+    const hechos = estado.plan_desfasado ? ["El plan no es el de la selección aleatoria vigente"] : [];
     // Titulares y con enlace sólo con titulares de verdad: un 0 por defecto
     // del motor no es una cifra (y «0 con enlace» sobre él sería falso).
     const cifras = [

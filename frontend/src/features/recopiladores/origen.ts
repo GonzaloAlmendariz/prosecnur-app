@@ -89,7 +89,7 @@ export function detalleDeLaFuente(origen: CollectionOrigen): string {
   const partes: string[] = [];
   if (origen.fuente.unidades !== null) partes.push(plural(origen.fuente.unidades, "unidad", "unidades"));
   const fecha = fechaDelSorteo(origen.fuente.fecha || origen.fuente.run_id);
-  if (fecha) partes.push(`sorteo del ${fecha}`);
+  if (fecha) partes.push(`selección aleatoria del ${fecha}`);
   partes.push("la lista no se edita aquí");
   return enumerar(partes);
 }
@@ -164,14 +164,14 @@ export function vigenciaDelOrigen(origen: CollectionOrigen): VigenciaDelOrigen {
       etiqueta: "Vigente",
       titulo: "Al día con la fuente",
       frases: origen.solo_corrida
-        ? ["La lista coincide con la huella de la fuente.", "Hay un sorteo más reciente con las mismas unidades."]
+        ? ["La lista coincide con la huella de la fuente.", "Hay una selección aleatoria más reciente con las mismas unidades."]
         : ["La lista coincide con la huella de la fuente."],
     };
   }
 
   const frases: string[] = [];
   if (origen.solo_corrida) {
-    frases.push("Hay un sorteo más reciente con las mismas unidades.");
+    frases.push("Hay una selección aleatoria más reciente con las mismas unidades.");
   } else {
     if (resumen.altas) frases.push(`${plural(resumen.altas, "unidad entra", "unidades entran")} a la lista.`);
     if (resumen.bajas) frases.push(`${plural(resumen.bajas, "unidad sale", "unidades salen")} de la lista.`);
@@ -265,7 +265,7 @@ export function huellaYVigencia(origen: CollectionOrigen): { huella: string; cua
       ? fechaDelSorteo(origen.sorteo_vigente.generado_at) : "");
   return {
     huella: huellaCorta(origen.fingerprint_plan ?? origen.plan.huella_registrada),
-    cuando: fecha ? `sorteo del ${fecha}` : "",
+    cuando: fecha ? `selección aleatoria del ${fecha}` : "",
   };
 }
 
@@ -448,7 +448,7 @@ export function avisoDeLaLista(
     // Mismo formato que el «Origen · sorteo del …» de esa tarjeta, con hora.
     const fecha = fechaDeCorrida(sourceVigente.selection_run_id);
     return {
-      texto: fecha ? `La selección vigente es de otro sorteo (del ${fecha}).` : "La selección vigente es de otro sorteo.",
+      texto: fecha ? `La selección aleatoria vigente es otra (del ${fecha}).` : "La selección aleatoria vigente es otra.",
       enlace,
     };
   }

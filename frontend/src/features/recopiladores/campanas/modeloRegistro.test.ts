@@ -143,7 +143,7 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     const base = REGISTRO.campaigns[0];
     const r = resumenDeTarjeta({ ...base, estado: { ...(base.estado as Extract<typeof base.estado, { tipo: "aulas" }>), plan_desfasado: true } });
     expect(r.tono).toBe("aviso");
-    expect(r.hechos).toContain("El plan no es el del sorteo vigente");
+    expect(r.hechos).toContain("El plan no es el de la selección aleatoria vigente");
   });
 
   it("correo: plataforma, envíos, bloques y qué envío ya salió (ADR 0111 §8)", () => {

@@ -21,15 +21,18 @@ territorial por manzanas y aulas), una por pestaña, con los proyectos de la pr�
 | F4 | El correo decía que Monitoreo lo lee en "Avance › Correo", y el botón "Abrir Monitoreo" iba ahí: esa pestaña no existe (Correo está en Control) | `campanas/filasDelTraspaso.ts` | ☑ "Control › Correo" en las filas, el pie y el botón; el contrato pone en rojo un rótulo que no exista en Monitoreo |
 | F5 | Base del supervisor sin formulario: "El proyecto no tiene un formulario cargado" sin camino para cargarlo | `supervision/SeccionesSupervision.tsx` | ☑ enlace "Abrir Formularios" |
 | F6 | Calendario de envíos con días de dos letras ("lu", "ma") y cortes con "do 06-12" | `correos/modeloCalendarioDeEnvios.ts`, `telefonica/modeloCortes.ts` | ☑ "lun", "mar", "mié" en los dos calendarios |
-| X1 | Monitoreo de acreditación esconde Control › Correo cuando el estudio no declara públicos con canal correo, aunque Material tenga una campaña de correo con contactos; el enlace desde Material cae en "Por resolver" sin decir por qué | Monitoreo (`catalogos/monitoreo.ts`, pestaña condicional) | derivado al hilo de Monitoreo (09-12) |
+| X1 | Monitoreo de acreditación esconde Control › Correo cuando el estudio no declara públicos con canal correo, aunque Material tenga una campaña de correo con contactos; el enlace desde Material cae en "Por resolver" sin decir por qué | Monitoreo (`catalogos/monitoreo.ts`, pestaña condicional) | ☑ arreglado en la rama de Monitoreo (commit b24381fb): la pestaña existe con audiencia de Mailchimp o con una campaña de correo no archivada |
 
-## Por revisar en la tanda 2
+## Tanda 2
 
 | # | Hallazgo | Dónde vive | Estado |
 |---|---|---|---|
-| P1 | Fichas del lote: ocho miniaturas en una fila (prototipo aprobado) y medio marco vacío debajo a 1440x900 | `aulas/FichasDelLote.tsx`, `piezasDeAulas.css` | ☐ |
-| P2 | Operadores: "Carga 2" y "Carga 1" no dicen qué significan (proporción de casos dentro de la cuota) | `telefonica/OperadoresTelefonicos.tsx` | ☐ |
-| P3 | Aprobación del cliente: los hitos son una lista; el panel izquierdo queda vacío bajo dos tarjetas | `correos/AprobacionDelCliente.tsx` | ☐ |
-| P4 | Manzanas: Hoja de ruteo en blanco mientras lee Hojas de ruta | `territorial/HojasDeCampo.tsx` | ☐ revisar sin recarga de por medio |
+| P1 | Fichas del lote: ocho miniaturas en una fila (prototipo aprobado) y medio marco vacío debajo; la ficha elegida solo se notaba por el borde | `aulas/FichasDelLote.tsx`, `aulas/FichaElegida.tsx`, `aulas/modeloFichasDelLote.ts` | ☑ la fila de ocho se mantiene; debajo, la ficha elegida a 150 dpi con rol, curso, facultad, docente y la titular a la que reemplaza; anterior y siguiente recorren la lista filtrada y cambian de página. "Imagen de esta ficha" pasa al detalle |
+| P2 | Operadores: "Carga 2" y "Carga 1" no dicen qué significan (proporción de casos dentro de la cuota) | `telefonica/OperadoresTelefonicos.tsx`, `telefonica/cargaDelOperador.ts` | ☑ "Carga doble", "Carga normal", "Media carga" con el significado en el título; barra con la parte del total ("18 % de los casos") |
+| P3 | Aprobación del cliente: los hitos son una lista sin orden; el tipo del formulario siempre arrancaba en "HTML enviado" | `correos/AprobacionDelCliente.tsx`, `correos/pasosDeLaAprobacion.ts` | ☑ tres pasos (HTML al cliente, Correo de prueba, Aprobado) con fecha y estado; una observación posterior deja pendiente la aprobación; el formulario preselecciona el siguiente hito |
+| P4 | Manzanas: Hoja de ruteo en blanco mientras lee Hojas de ruta | `territorial/HojasDeCampo.tsx` | ☑ no se reproduce: el blanco de la captura anterior fue una recarga del servidor de desarrollo a mitad de la lectura. Captura de `territorial_manzanas_practica` con la hoja completa |
+| I1 | Aulas › Material › Tipos sin cabecera de pestaña (hilo de identidad) | `RecopiladoresShell.tsx` | ☑ cabecera como en el correo; el editor queda sin cabecera porque es lienzo, igual que el editor del correo |
+| I2 | Aulas › Origen decía "sorteo del 16/8/2026"; la regla de redacción pide "selección aleatoria" (hilo de identidad) | `origen.ts`, `PlanSection.tsx`, `resembrado.ts`, `campanas/modeloRegistro.ts`, `correos/ReglasDeDestinatarios.tsx` | ☑ "selección aleatoria del 16 ago 2026" en Origen, el plan, el aviso de desfase y Rehacer el plan; el reparto de horarios del correo dice "asignado al azar". "Sorteo" queda solo en la Biblioteca de bloques, donde es el sorteo de un premio |
+| I3 | Fichas del lote: miniaturas con el indicador de carga cuando la vista ya declara `data-audit-ready` (hilo de identidad) | `aulas/FichasDelLote.tsx` | ☑ es el contrato declarado en el archivo: la vista está lista con los marcos; cada miniatura lleva su `data-estado` y la rejilla `aria-busy`. Una captura de guía espera `aria-busy=false` |
 
 Leyenda: ☐ pendiente, ◐ en curso, ☑ hecho y verificado con captura, ⛔ bloqueado por decisión.
