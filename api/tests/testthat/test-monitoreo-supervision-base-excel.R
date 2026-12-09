@@ -21,7 +21,10 @@
 test_that("la base de un lote en Excel queda anotada y Supervisión lo avisa en la ronda guardada", {
   sid <- .msbet_sesion(); on.exit(session_delete(sid), add = TRUE)
   expect_length(.msbe_bases_excel(session_get(sid)), 0L)
+  por_defecto <- collection_supervision_columnas_get(sid, "supervision.ronda-2")$elegidas
   collection_supervision_excel(sid, "supervision.ronda-2")
+  # La marca del Excel no cuenta como elección de columnas: siguen las por defecto.
+  expect_identical(collection_supervision_columnas_get(sid, "supervision.ronda-2")$elegidas, por_defecto)
   excel <- .msbe_bases_excel(session_get(sid))
   expect_identical(names(excel), "ronda-2")
   # Cambiar columnas no borra la marca.
