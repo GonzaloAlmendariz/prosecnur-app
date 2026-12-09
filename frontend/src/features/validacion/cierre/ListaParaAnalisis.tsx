@@ -1,5 +1,5 @@
 /**
- * "Lista para análisis" de Cierre (prototipo `pp-v-lista` y `pp-deps`): el
+ * "Condiciones para el análisis" de Cierre (prototipo `pp-v-lista` y `pp-deps`): el
  * sello que dice qué base rige para Codificación y Analítica y, debajo, si la
  * auditoría está al día y si quedan hallazgos por decidir. Absorbe la tarjeta
  * de promoción (`components/PromocionBase.tsx`): el bloqueo y la falta de
@@ -11,7 +11,7 @@
  */
 import { AlertTriangle, Check, FileCheck2, Undo2 } from "../../../vendor/lucide-react";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
-import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import type { PuntoDeLista, Sello } from "./modeloCierre";
 
 export function ListaParaAnalisis({ sello, puntos, onIrAHallazgos, onVerFicha }: {
@@ -27,7 +27,7 @@ export function ListaParaAnalisis({ sello, puntos, onIrAHallazgos, onVerFicha }:
       ? <AlertTriangle size={18} />
       : sello.reabierta ? <Undo2 size={18} /> : <FileCheck2 size={18} />;
   return (
-    <PanelDeMesa zona="lista" titulo="Lista para análisis">
+    <PanelDeMesa zona="lista" titulo="Condiciones para el análisis">
       <div className="pulso-ci-sello" data-tono={sello.tono}>
         <span className="pulso-ci-sello-icono" aria-hidden="true">{icono}</span>
         <div>
@@ -52,6 +52,12 @@ export function ListaParaAnalisis({ sello, puntos, onIrAHallazgos, onVerFicha }:
           </li>
         ))}
       </ul>
+      {/* Con la base cerrada el paso que sigue es Codificación, como Revisión lleva a Validación. */}
+      {sello.tono === "ok" ? (
+        <div className="pulso-ci-siguiente">
+          <PulsoButtonEnlace variant="primary" size="md" nav href="/codificacion">Ir a Codificación</PulsoButtonEnlace>
+        </div>
+      ) : null}
     </PanelDeMesa>
   );
 }

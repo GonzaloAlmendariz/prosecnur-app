@@ -295,6 +295,12 @@ button.pulso-ci-nombre:focus-visible {
   color: var(--pulso-danger-fg);
 }
 
+.pulso-ci-siguiente {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--pulso-space-5) var(--pulso-space-4);
+}
+
 .pulso-ci-puntos {
   margin: 0;
   padding: var(--pulso-space-1) var(--pulso-space-5) var(--pulso-space-3);

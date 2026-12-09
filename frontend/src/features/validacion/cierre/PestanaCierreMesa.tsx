@@ -85,7 +85,7 @@ export function PestanaCierreMesa() {
           <CargaDeBloque label="Leyendo el cierre de la base" />
         </PanelDeMesa>
         <PilaDeMesa grupo={GRUPO}>
-          <PanelDeMesa zona="lista" titulo="Lista para análisis" ocupado>{null}</PanelDeMesa>
+          <PanelDeMesa zona="lista" titulo="Condiciones para el análisis" ocupado>{null}</PanelDeMesa>
           <PanelDeMesa zona="archivos" titulo="Archivos" ocupado>{null}</PanelDeMesa>
         </PilaDeMesa>
       </MesaDePestana>

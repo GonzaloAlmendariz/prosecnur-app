@@ -379,6 +379,8 @@
 }
 
 .pulso-variables-dl dt {
+  /* Un rótulo largo ("Etiqueta en el informe") no se pega a su valor. */
+  padding-right: var(--pulso-space-3);
   color: var(--pulso-text-soft);
 }
 

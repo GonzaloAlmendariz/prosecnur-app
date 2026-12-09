@@ -10,6 +10,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { apiV2Limpieza } from "../../../api/validacion";
 import { normalizarCierre } from "../../../api/validacionCierre";
 import { CifraQueCuenta } from "../../../components/CifraQueCuenta";
+import { EVENTO_CAMBIO_DEL_ESTUDIO } from "../../../lib/avisoDeCambioDelEstudio";
 import { useSession } from "../../../lib/SessionContext";
 import { LayoutGrid } from "../../../vendor/lucide-react";
 import { casosQueCuentan, type CasosQueCuentan } from "./casosQueCuentanModel";
@@ -37,9 +38,12 @@ function useCasosQueCuentan(habilitado: boolean): Lectura {
     const releer = () => setVersion((v) => v + 1);
     window.addEventListener("pulso:active-base-changed", releer);
     window.addEventListener("pulso:session-changed", releer);
+    // Cerrar o reabrir la base cambia "quedarían en" por "en la base limpia" sin cambiar de sección.
+    window.addEventListener(EVENTO_CAMBIO_DEL_ESTUDIO, releer);
     return () => {
       window.removeEventListener("pulso:active-base-changed", releer);
       window.removeEventListener("pulso:session-changed", releer);
+      window.removeEventListener(EVENTO_CAMBIO_DEL_ESTUDIO, releer);
     };
   }, []);
 

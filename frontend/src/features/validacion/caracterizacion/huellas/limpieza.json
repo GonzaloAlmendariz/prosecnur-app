@@ -90,7 +90,7 @@
     ]
   },
   "limpieza_base-promovida": {
-    "marcado": "13b9e36d29ff61ae54b9557c02f5d2374d58abfaacbe7d65c1d481ac325bb14e",
+    "marcado": "5eb545b9a07633597d9616c129e866e2e7cc3032dbbad18f4be0e9ac12e10635",
     "pedidos": "6a67e0ee5f7b7a68437a0d681b2db8f376691966f7ef80868b89bd919bba0fcc"
   },
   "limpieza_borrador-sin-casos": {
@@ -101,7 +101,7 @@
     ]
   },
   "limpieza_cierre-genera-paquete-y-cierra": {
-    "marcado": "bc6a4e6415151217482d558c83e6ab7bf41d23b79b187e1d957ce8f8fb662e3f",
+    "marcado": "48e5f41b3e12214ab99d53e4b869dd5942f0b41975703607658f146d91bcb93a",
     "pedidos": "4b2a7c9391a9430f9965ac472f72c545a2bd5604e683bfb6a18433e0a7c86735",
     "guardado": [
       "POST /api/validacion/v2/report/methodology/bundle [base=default]\n",
@@ -187,7 +187,7 @@
     ]
   },
   "limpieza_hallazgos-lista-lleva-a-cierre": {
-    "marcado": "32cd1be00b27f45dbe34bf3e1dc48e54cb05e69bc0bb68804976b3977a4ff7ca",
+    "marcado": "b1dff9f67e5dd4508de080ba68974686db05142070d16a70864abb2c168d8516",
     "pedidos": "108d9f98f4faa1f52d82281f3d97fa88718477b44627e62ef32aac822bdd3f03",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
@@ -201,7 +201,7 @@
     ]
   },
   "limpieza_revierte-promocion": {
-    "marcado": "2b772c591b50402496d7787c122733c5716c98ed305026a5319e7dcfabb62211",
+    "marcado": "cee6e2defa14e34e3c3a65cf41412b19c29f0c7ae9698ddd011a253176aee05e",
     "pedidos": "a8d3a7c17b8ed5ce0840f6985689eb27065ad5d90dacaf2661aa6fca59839f53",
     "guardado": [
       "POST /api/validacion/v2/limpieza/revertir-promocion [base=default]\n"
