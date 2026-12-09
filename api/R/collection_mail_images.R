@@ -188,7 +188,9 @@
   # Las fotos de los Destacados, recortadas a su proporción (collection_mail_recorte.R).
   out <- .cmail_crop_apply(template, out)
   # Los logos de la franja oscura, en blanco (collection_mail_logo_blanco.R).
-  .cmail_logo_white_apply(template, out)
+  out <- .cmail_logo_white_apply(template, out)
+  # Los de la franja clara con fondo transparente, aplanados para el modo oscuro (collection_mail_logo_fondo.R).
+  .cmail_logo_fondo_apply(template, out)
 }
 
 .cmail_image_placeholder <- function(id) {
