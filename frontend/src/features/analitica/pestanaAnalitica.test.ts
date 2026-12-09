@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { PROCESAMIENTO_PESTANAS } from "../../lib/navegacion/catalogos/procesamiento";
-import { ALIAS_PESTANAS_ANALITICA, PESTANAS_ANALITICA_RENOMBRADAS, pestanaPedidaAnalitica } from "./pestanaAnalitica";
+import { ALIAS_PESTANAS_ANALITICA, PESTANAS_ANALITICA_RENOMBRADAS,
+  PESTANAS_ANALITICA_COMO_VISTA, pestanaPedidaAnalitica } from "./pestanaAnalitica";
 
 describe("pestanaPedidaAnalitica (ADR 0144)", () => {
   it("abre Entrega con su entregable cuando la dirección trae una clave retirada", () => {
@@ -34,6 +35,16 @@ describe("pestanaPedidaAnalitica (ADR 0144)", () => {
     for (const [vieja, nueva] of Object.entries(PESTANAS_ANALITICA_RENOMBRADAS)) {
       expect(vigentes.has(vieja), vieja).toBe(false);
       expect(vigentes.has(nueva), nueva).toBe(true);
+    }
+  });
+
+  it("abre Comparativos con su vista cuando la dirección pide Tablas multibase o Base panel (D6)", () => {
+    expect(pestanaPedidaAnalitica("?pestana=multibase")).toEqual({ pestana: "comparativos", foco: null, renombrada: true, panel: "tablas-multibase" });
+    expect(pestanaPedidaAnalitica("?pestana=panel")).toEqual({ pestana: "comparativos", foco: null, renombrada: true, panel: "base-panel" });
+    const vigentes = new Set<string>(PROCESAMIENTO_PESTANAS.analitica.map((tab) => tab.key));
+    for (const [vieja, destino] of Object.entries(PESTANAS_ANALITICA_COMO_VISTA)) {
+      expect(vigentes.has(vieja), vieja).toBe(false);
+      expect(vigentes.has(destino.pestana), destino.pestana).toBe(true);
     }
   });
 });

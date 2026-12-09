@@ -23,10 +23,8 @@ import { FrecuenciasPane } from "./panes/FrecuenciasPane";
 import { CrucesPane } from "./panes/CrucesPane";
 import { OrdenCategoriasPane } from "./panes/OrdenCategoriasPane";
 import { DataReviewPane } from "./panes/DataReviewPane";
-import { MultibaseTablasPane } from "./panes/MultibaseTablasPane";
-import { PanelBasePane } from "./panes/PanelBasePane";
 import { PonderacionPane } from "./panes/PonderacionPane";
-import { ComparativosPane } from "./panes/ComparativosPane";
+import { PestanaComparativos } from "./comparativos/PestanaComparativos";
 import { comparativosDisponibles } from "./panes/comparativosModel";
 import { PestanaEntrega } from "./entrega/PestanaEntrega";
 import { PestanaIndicadores } from "./indicadores/PestanaIndicadores";
@@ -124,9 +122,10 @@ export default function AnaliticaPage() {
       sp.set(PARAMS_DIRECCION.foco, pedido.foco);
     } else if (pedido.pestana) {
       sp.set(PARAMS_DIRECCION.pestana, pedido.pestana);
+      if (pedido.panel) sp.set(PARAMS_DIRECCION.panel, pedido.panel);
     }
     navigate({ pathname: location.pathname, search: `?${sp}` }, { replace: true });
-  }, [pedido.foco, pedido.renombrada, pedido.pestana, location.pathname, location.search, navigate]);
+  }, [pedido.foco, pedido.renombrada, pedido.pestana, pedido.panel, location.pathname, location.search, navigate]);
   const activeMeta = reportes.find((r) => r.key === active) ?? reportes[0] ?? REPORTES[0];
   // Frecuencias, Cruces y Ponderación dibujan su propia cabecera, con sus cifras
   // y su acción (prototipo del rediseño): la página no pinta la suya y les pasa
@@ -272,9 +271,13 @@ export default function AnaliticaPage() {
                     {active === "datos"        && <DataReviewPane fuente={fuente} />}
                     {active === "ponderacion"  && <PonderacionPane datos={fuente} />}
                     {active === "frecuencias"  && <FrecuenciasPane encabezado={encabezado} datos={fuente} />}
-                    {active === "multibase"    && <MultibaseTablasPane />}
-                    {active === "comparativos" && <ComparativosPane />}
-                    {active === "panel"        && <PanelBasePane />}
+                    {active === "comparativos" && (
+                      <PestanaComparativos
+                        serie={comparativosDisponibles(nBasesPrincipalesDeEstado(state))}
+                        tablasMultibase={Boolean(state?.analitica_multibase_available) && !independentSiblings}
+                        fuente={fuente}
+                      />
+                    )}
                     {active === "entrega"      && <PestanaEntrega fuente={fuente} />}
                     {active === "cruces"       && <CrucesPane encabezado={encabezado} datos={fuente} />}
                     {active === "orden"        && <OrdenCategoriasPane />}

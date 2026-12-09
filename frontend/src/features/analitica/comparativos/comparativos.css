@@ -470,3 +470,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---- Vistas Tablas multibase y Base panel (D6) -------------------------------
+   Llevan la cabecera común de Analítica dentro del cuerpo de la pestaña: el
+   cuerpo ya da el margen, así que la cabecera no suma el suyo. */
+.comparativos-vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.comparativos-vista > .pulso-analitica-panel-head.analitica-cabecera-comun {
+  padding: 0;
+}
