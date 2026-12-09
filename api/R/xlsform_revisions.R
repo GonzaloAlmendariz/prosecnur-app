@@ -318,10 +318,10 @@
     blockers[[length(blockers) + 1L]] <- list(
       id = "no_substantive_questions",
       level = "error",
-      title = "Instrumento sin preguntas sustantivas",
+      title = "El formulario no tiene preguntas",
       detail = paste0(
-        "Agrega al menos una pregunta antes de publicar; grupos, metadata, ",
-        "notas, cálculos y campos ocultos no cuentan como preguntas."
+        "Agrega al menos una pregunta antes de publicar. Secciones, notas, cálculos, ",
+        "campos ocultos y datos automáticos no cuentan como preguntas."
       )
     )
   }
@@ -502,6 +502,7 @@
     }
     openxlsx::saveWorkbook(wb, tmp, overwrite = TRUE)
     xlsx_quitar_relaciones_huerfanas(tmp)
+    xlsx_corregir_dimension(tmp)
   }, error = function(e) {
     stop_api(
       500,

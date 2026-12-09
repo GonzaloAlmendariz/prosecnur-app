@@ -55,14 +55,24 @@ export function TablaHoja(props: TablaHojaProps) {
       cuadro = 0;
       setVista((v) => (v.top === el.scrollTop && v.alto === el.clientHeight ? v : { top: el.scrollTop, alto: el.clientHeight }));
       el.toggleAttribute("data-desplazada-h", el.scrollLeft > 0);
+      // F22 de la auditoría (2026-12-09): si quedan columnas a la derecha, el borde lo dice con una sombra (la dibuja
+      // .xfx-tabla, que es quien no desplaza). Se miden las barras de desplazamiento para no taparlas.
+      const masDerecha = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      el.toggleAttribute("data-mas-derecha", masDerecha);
+      const marco = el.parentElement;
+      if (marco && masDerecha) {
+        marco.style.setProperty("--xfx-sombra-alto", `${el.clientHeight}px`);
+        marco.style.setProperty("--xfx-sombra-der", `${el.offsetWidth - el.clientWidth}px`);
+        marco.style.setProperty("--xfx-sombra-abajo", `${el.offsetHeight - el.clientHeight}px`);
+      }
     };
     const alDesplazar = () => { if (!cuadro) cuadro = requestAnimationFrame(leer); };
     leer();
     el.addEventListener("scroll", alDesplazar, { passive: true });
     const obs = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(alDesplazar);
     obs?.observe(el);
-    return () => { el.removeEventListener("scroll", alDesplazar); obs?.disconnect(); if (cuadro) cancelAnimationFrame(cuadro); };
-  }, [contenedor, hojaClave]);
+    return () => { el.removeEventListener("scroll", alDesplazar); obs?.disconnect(); if (cuadro) cancelAnimationFrame(cuadro); el.removeAttribute("data-mas-derecha"); };
+  }, [contenedor, hojaClave, columnas]);
 
   const total = hoja.rows.length;
   const offsets = offsetsDeFilas(total, alturas.current, ALTURA_ESTIMADA);
@@ -288,8 +298,8 @@ function ColumnHeader({ columnName, onQuitar }: { columnName: string; onQuitar?:
     <span className={`pulso-xfs-colhead${help?.badge ? " is-extension" : ""}`}>
       <span className="pulso-xfs-colcode">{columnName}</span>
       {help?.badge && <em className="pulso-xfs-col-badge">{help.badge}</em>}
-      {help ? <span className="xfx-colayuda">{help.label}</span> : null}
       {onQuitar ? <BotonQuitarColumna columna={columnName} onQuitar={onQuitar} /> : null}
+      {help ? <span className="xfx-colayuda">{help.label}</span> : null}
     </span>
   );
 }

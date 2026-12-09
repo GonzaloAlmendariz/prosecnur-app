@@ -119,7 +119,7 @@ export function MenuFormularios({
     <div className="pulso-more-views-menu pulso-xf-form-switcher-menu" role="menu">
       <span className="pulso-more-views-eyebrow pulso-xf-form-switcher-eyebrow">
         <span>Formularios del proyecto</span>
-        {maxForms ? <span className="pulso-xf-form-switcher-cuenta">{forms.length} de {maxForms}</span> : null}
+        {maxForms ? <span className="pulso-xf-form-switcher-cuenta" title={`El proyecto admite hasta ${maxForms} formularios.`}>{forms.length} de {maxForms} posibles</span> : null}
       </span>
       {forms.length === 0 && (
         <EstadoVacio icono={<FileSpreadsheet size={14} />} titulo="Todavía no hay otros formularios en este proyecto" />

@@ -161,3 +161,14 @@ describe("baterías table-list en el documento", () => {
     expect(doc.find((d) => d.name === "suelta")?.sinTitulo).toBe(true);
   });
 });
+
+describe("filtro de opciones en la vista", () => {
+  test("dice de qué pregunta dependen las opciones, por su etiqueta", async () => {
+    const { filtradaPor } = await import("./modeloCuestionario");
+    const etq = (n: string) => (n === "departamento" ? "**Departamento**" : undefined);
+    expect(filtradaPor("dep = ${departamento}", etq)).toBe("Departamento");
+    expect(filtradaPor("dep = ${otro}", etq)).toBe("otro");
+    expect(filtradaPor("grupo = 'a'", etq)).toBeNull();
+    expect(filtradaPor("", etq)).toBeNull();
+  });
+});
