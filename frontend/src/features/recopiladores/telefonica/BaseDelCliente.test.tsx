@@ -122,6 +122,20 @@ describe("Telefónica › Base del cliente", () => {
     expect(texto).toContain("Mostrando 2 de 1,401 filas del Excel, tal como entran al libro de barrido.");
   });
 
+  it("sin casos declarados, el primer paso es declararlos y lleva a la llave", async () => {
+    simularBackend(() => new Response(JSON.stringify({ error: "404 - Resource Not Found" }), { status: 404 }));
+    const editar = vi.fn();
+    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 0 }} ronda={2} onEditar={editar} /></MemoryRouter>); });
+    await esperar();
+    const primero = contenedor.querySelector(".rec-tel-paso");
+    expect(primero?.textContent).toContain("Declarar los casos");
+    act(() => boton("Declarar").click());
+    expect(editar).toHaveBeenCalledTimes(1);
+    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 60, backup: 20 }} ronda={2} onEditar={editar} /></MemoryRouter>); });
+    await esperar();
+    expect(contenedor.querySelector(".rec-tel-paso")?.textContent).toContain('60 de muestra y 20 de respaldo, llave "Código de usuario"');
+  });
+
   it("quitar la base pide confirmación antes del DELETE", async () => {
     simularBackend(() => json(RESUMEN));
     await montar();
