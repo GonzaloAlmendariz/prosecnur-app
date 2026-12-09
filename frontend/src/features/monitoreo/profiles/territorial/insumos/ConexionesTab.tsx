@@ -4,6 +4,7 @@ import { PlugZap } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { construirConexiones } from "./conexionesModel";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 import { construirTableroDeConexiones } from "./conexionesTablero";
 import { MuestraDeCampo, TablaDeConexiones } from "./FuenteDeConexion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -42,7 +43,8 @@ function ConexionesTabImpl({
   onTraerTodo?: () => void;
   onAdministrar: () => void;
 }) {
-  const modelo = useMemo(() => construirConexiones(state, reports, phase, { avance, consultas }), [avance, consultas, phase, reports, state]);
+  const porCuotas = useEnvioPorCuotas();
+  const modelo = useMemo(() => construirConexiones(state, reports, phase, { avance, consultas }, porCuotas), [avance, consultas, phase, porCuotas, reports, state]);
   const tablero = useMemo(() => construirTableroDeConexiones(modelo), [modelo]);
   const navigate = useNavigate();
   const muestraEnviada = useMuestraEnviada(`${phase}:${reports?.generated_at ?? ""}`);

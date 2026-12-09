@@ -15,6 +15,7 @@ import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./equipo.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 /**
  * Control › Equipo (territorial.md §3.8): una fila por código de aplicador con
@@ -34,6 +35,7 @@ function EquipoTabImpl({
   onStateChange?: (state: MonitoreoState) => void;
 }) {
   const modelo = useMemo(() => construirEquipo(consultas, validacion), [consultas, validacion]);
+  const porCuotas = useEnvioPorCuotas();
   // 2h: el registro del coordinador, al lado de Kobo y nunca sumado.
   const asignacion = useAsignacionPlanificada(phase);
   const coordinacion = useMemo(() => controlDeCoordinacion(asignacion), [asignacion]);
@@ -92,7 +94,7 @@ function EquipoTabImpl({
                 {conExcepcion ? <th scope="col" className="is-estado">Estado</th> : null}
                 <th scope="col" className="is-num">Recibidas</th>
                 <th scope="col" className="is-num" title="Efectivas de Kobo que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
-                <th scope="col" className="is-num">UMP</th>
+                {porCuotas ? null : <th scope="col" className="is-num">UMP</th>}
                 <th scope="col" className="is-distritos">Distritos</th>
                 <th scope="col">GPS observado</th>
                 <th scope="col" className="is-num is-cortas">Menos de 5{"\u00a0"}min</th>
@@ -129,7 +131,7 @@ function EquipoTabImpl({
                   {conExcepcion ? <td className="is-estado">{estadoDeExcepcion(fila)}</td> : null}
                   <td className="is-num">{fmt(fila.recibidas)}</td>
                   <td className="is-num">{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</td>
-                  <td className="is-num">{fmt(fila.umps)}</td>
+                  {porCuotas ? null : <td className="is-num">{fmt(fila.umps)}</td>}
                   <td className="is-distritos" title={distritos.titulo || undefined}>{distritos.texto}</td>
                   <td>{fila.gpsObservado ? <BarraDeProporcion casos={fila.gpsObservado.casos} base={fila.gpsObservado.base} texto={fila.gpsObservado.texto} /> : "—"}</td>
                   <td className="is-num">{fila.cortas == null ? "—" : fmt(fila.cortas)}</td>
@@ -216,6 +218,7 @@ function InspectorDeCodigo({
   onUmp: (ump: string) => void;
   onAnular: () => void;
 }) {
+  const porCuotas = useEnvioPorCuotas();
   return (
     <aside className="mon-eq-panel mon-eq-inspector" aria-labelledby="mon-eq-inspector-titulo" data-qa-geometry-member="inspector" data-entra="lado">
       <div key={fila.clave} className="mon-eq-inspector-cuerpo" data-entra="aparece">
@@ -230,7 +233,7 @@ function InspectorDeCodigo({
         </header>
         <dl className="mon-eq-cifras">
           <div><dt>Cuentan</dt><dd>{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</dd></div>
-          <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>
+          {porCuotas ? null : <div><dt>UMP</dt><dd>{fmt(fila.umps)}</dd></div>}
           <div><dt>Casos en observación</dt><dd>{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</dd></div>
         </dl>
         {fila.porDia ? (

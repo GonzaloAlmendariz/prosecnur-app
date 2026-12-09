@@ -477,30 +477,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Reglas en Cuotas (ronda 2): comparten fila con las variables y dejaban
- * 145 px vacíos al pie. Cada regla es su tarjeta y las dos se reparten el
- * alto, con la pregunta arriba y el valor debajo; desde M8, en todos los anchos. */
-.mon-mod-cuotas .mon-mod-reglas {
-  flex: 1 1 auto;
-  grid-auto-rows: minmax(0, 1fr);
-  gap: var(--pulso-space-3);
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-}
-
+/* Reglas en Cuotas (N42 de la auditoría estética): eran dos tarjetas altas para una frase y un "No" cada una.
+ * Ahora son filas de 36 px en una lista, la regla a la izquierda y el valor a la derecha, como en Metas. */
 .mon-mod-cuotas .mon-mod-reglas div {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--pulso-space-2);
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-  border: 1px solid var(--pulso-border);
-  border-radius: 10px;
-}
-
-.mon-mod-cuotas .mon-mod-reglas div:first-child {
-  border-top: 1px solid var(--pulso-border);
+  min-height: 36px;
 }
 
 /* Metas (ronda 2): "Diseño de la muestra" mide lo que trae y el alto que
@@ -604,3 +584,34 @@
     white-space: normal;
   }
 }
+
+/* ---------- Modelo con cuotas declaradas (N29) ---------- */
+.mon-mod-celdas tbody td { height: auto; }
+
+.mon-mod-meta-celda {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: var(--pulso-space-2) 0;
+  border-radius: 8px;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  align-items: center;
+}
+
+.mon-mod-meta-celda small { color: var(--pulso-text-soft); font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-regular); }
+.mon-mod-meta-celda.is-referencial { border: 1px dashed var(--pulso-border-strong); background: transparent; }
+.mon-mod-meta-celda.is-total { background: transparent; color: var(--pulso-text-soft); }
+.mon-mod-celdas { height: auto; }
+
+/* Con cuotas declaradas la columna de definición es una sola tarjeta: va a lo ancho. */
+.mon-mod-declaradas > .mon-mod-izquierda {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mon-mod-declaradas .mon-mod-tabla { height: auto; }

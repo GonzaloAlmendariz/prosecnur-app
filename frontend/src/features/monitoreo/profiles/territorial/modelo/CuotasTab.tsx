@@ -7,6 +7,8 @@ import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import { construirCuotas } from "./cuotasModel";
+import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
+import { CuotasDeModeloDeclaradas } from "./ModeloCuotasDeclaradas";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./modelo.css";
@@ -38,7 +40,11 @@ function CuotasTabImpl({
   avance: MonitoreoTerritorialDashboard | null;
 }) {
   const modelo = useMemo(() => construirCuotas(reports, state, avance), [avance, reports, state]);
+  const declaradas = useMemo(() => normalizarCuotasDeclaradas(avance?.cuotas ?? reports?.cuotas), [avance, reports]);
   const [, escribirFoco] = useFocoMonitoreo();
+
+  // Envío por cuotas declaradas (N29): sin plantilla por UMP; las celdas y su meta salen del corte de avance.
+  if (!modelo.disponible && declaradas) return <CuotasDeModeloDeclaradas modelo={declaradas} />;
 
   if (!modelo.disponible) {
     return (

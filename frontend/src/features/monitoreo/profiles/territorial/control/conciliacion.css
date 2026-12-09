@@ -314,3 +314,8 @@
 .mon-con-asignado.is-fuera-del-corte {
   color: var(--pulso-text-soft);
 }
+
+/* Envío por cuotas (N30): sin UMP declarada, Códigos va solo y a lo ancho. */
+.mon-con-paneles.is-uno {
+  grid-template-columns: minmax(0, 1fr);
+}

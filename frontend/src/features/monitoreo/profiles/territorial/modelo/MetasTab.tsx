@@ -9,6 +9,8 @@ import { opcionesDeFase } from "../navegacion/fase";
 import { fmt } from "../rotulos";
 import { MapaDeLaMuestra } from "./MapaDeLaMuestra";
 import { construirMetas } from "./metasModel";
+import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
+import { MetasDeCuotasDeclaradas } from "./ModeloCuotasDeclaradas";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./modelo.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
@@ -31,6 +33,7 @@ function MetasTabImpl({
   phase: MonitoreoTerritorialPhase;
 }) {
   const modelo = useMemo(() => construirMetas(reports), [reports]);
+  const declaradas = useMemo(() => normalizarCuotasDeclaradas(avance?.cuotas ?? reports?.cuotas), [avance, reports]);
   const fases = useMemo(() => opcionesDeFase(state, phase, modelo.total.meta || null), [modelo.total.meta, phase, state]);
   const navigate = useNavigate();
   const abrirHojasDeRuta = () => navigate("/hojas-ruta?seccion=muestra");
@@ -49,6 +52,9 @@ function MetasTabImpl({
       </section>
     );
   }
+
+  // Envío por cuotas declaradas (N29): no hay muestra de manzanas; la meta es la de cada sede o zona.
+  if (!modelo.disponible && declaradas) return <MetasDeCuotasDeclaradas modelo={declaradas} />;
 
   if (!modelo.disponible) {
     return (
