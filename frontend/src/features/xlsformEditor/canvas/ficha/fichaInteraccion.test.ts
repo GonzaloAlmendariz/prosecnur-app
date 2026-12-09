@@ -52,9 +52,28 @@ describe("Crear lista nueva", () => {
   test("si la pregunta ya cita una lista sin filas, la crea con ESE nombre y no inventa otro (E11b)", () => {
     const libro = wb();
     setCell(libro.survey, 0, "type", "select_multiple lista_pregunta_358");
+    setCell(libro.survey, 0, "name", "pregunta_358");
     expect(crearListaEnPregunta(libro, 0)).toBe("lista_pregunta_358");
     expect(getCell(libro.survey, 0, "type")).toBe("select_multiple lista_pregunta_358");
     expect(buildXlsformIndex(libro).catalogs.find((c) => c.listName === "lista_pregunta_358")?.items.length).toBe(1);
+  });
+  test("si el código cambió después de crear la pregunta, la lista provisional toma el código de ahora", () => {
+    const libro = wb();
+    setCell(libro.survey, 0, "type", "select_multiple lista_pregunta_9");
+    setCell(libro.survey, 0, "name", "artefactos");
+    expect(crearListaEnPregunta(libro, 0)).toBe("lista_artefactos");
+    expect(getCell(libro.survey, 0, "type")).toBe("select_multiple lista_artefactos");
+  });
+  test("una lista citada con nombre elegido por alguien conserva su nombre", () => {
+    const libro = wb();
+    setCell(libro.survey, 0, "type", "select_one lista_sexo");
+    expect(crearListaEnPregunta(libro, 0)).toBe("lista_sexo");
+  });
+  test("la lista provisional que otra pregunta también cita conserva su nombre", () => {
+    const libro = wb();
+    setCell(libro.survey, 0, "type", "select_one lista_pregunta_9");
+    setCell(libro.survey, 1, "type", "select_one lista_pregunta_9");
+    expect(crearListaEnPregunta(libro, 0)).toBe("lista_pregunta_9");
   });
   test("una pregunta que no es de selección no recibe lista", () => {
     const libro = wb();
@@ -87,7 +106,7 @@ describe("menú de alta por familias", () => {
     expect(familiaDeAlta("hidden")).toBe("oculto");
     expect(familiaDeAlta("oculto:token")).toBe("oculto");
     const grupos = agruparAlta(itemsInsertar(() => undefined));
-    expect(grupos.map((g) => g.nombre)).toEqual(["Bloques listos", "Texto y números", "Opciones", "Fecha y lugar", "Multimedia", "Estructura", "Cálculo y nota", "Campos ocultos", "Campos de auditoría"]);
+    expect(grupos.map((g) => g.nombre)).toEqual(["Opciones", "Texto y números", "Bloques listos", "Fecha y lugar", "Multimedia", "Estructura", "Cálculo y nota", "Campos ocultos", "Campos de auditoría"]);
     expect(grupos.reduce((n, g) => n + g.items.length, 0)).toBe(itemsInsertar(() => undefined).length);
   });
 });

@@ -21,7 +21,7 @@
   padding: 8px 10px;
   background: rgba(247, 175, 0, 0.08);
   border: 1px solid rgba(247, 175, 0, 0.3);
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-warn-fg, #8a5a00);
 }
@@ -135,7 +135,7 @@
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: 8px;
   transition: background 120ms ease;
 }
 
@@ -236,7 +236,7 @@
   gap: 6px;
   padding: 5px 6px;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 20%, var(--xls-border));
-  border-radius: 7px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 6%, #ffffff);
   color: var(--pulso-primary);
   cursor: pointer;
@@ -286,7 +286,7 @@
   padding: 4px 10px;
   border: 1px dashed var(--pulso-border);
   background: transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-soft);
   cursor: pointer;
