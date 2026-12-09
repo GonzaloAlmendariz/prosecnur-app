@@ -1,5 +1,9 @@
-// Punto de aviso sobre el sello de una fila de la Estructura (C22, 2026-10-17). Discreto: el detalle va en el
-// tooltip y en el nombre accesible. Rojo si hay algún error, ámbar si solo hay advertencias.
+// Aviso de una fila de la Estructura (C22, 2026-10-17). Desde la auditoría F15 (2026-12-09) es un ícono en su propia
+// columna, al final del texto: el punto de 7 px sobre el ícono de tipo no se distinguía. El detalle va en el tooltip y
+// en el nombre accesible, y la ficha de la pregunta lo explica arriba. Rojo si hay algún error, ámbar si solo hay
+// advertencias.
+
+import { AlertTriangle, CircleAlert } from "../../../vendor/lucide-react";
 
 /** Aviso de una fila tal como lo arma la página desde los diagnósticos (contrato con la ficha: no cambiar). */
 export type AvisoFila = { nivel: "error" | "warn"; titulo: string };
@@ -12,5 +16,10 @@ export function resumenAvisos(avisos: readonly AvisoFila[]): { nivel: AvisoFila[
 
 export function PuntoAviso({ avisos }: { avisos: readonly AvisoFila[] }) {
   const { nivel, texto } = resumenAvisos(avisos);
-  return <span className={`xfe-aviso is-${nivel}`} role="img" aria-label={texto} title={texto} data-aviso={nivel} />;
+  const Icono = nivel === "error" ? CircleAlert : AlertTriangle;
+  return (
+    <span className={`xfe-aviso is-${nivel}`} role="img" aria-label={texto} title={texto} data-aviso={nivel}>
+      <Icono size={14} strokeWidth={2.2} aria-hidden="true" />
+    </span>
+  );
 }

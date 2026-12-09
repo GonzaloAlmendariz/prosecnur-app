@@ -592,7 +592,45 @@
     confirmed = isTRUE(cur$confirmed),
     published = !is.null(deploy) && .diseno_has_content(deploy),
     published_at = .diseno_scalar((deploy %||% list())$published_at, ""),
-    rows_count = as.integer(.diseno_num(src$n_filas, 0))
+    rows_count = as.integer(.diseno_num(src$n_filas, 0)),
+    # El Dashboard de hoy es el tablero (ADR 0151): lo que la tarjeta del Home cuenta.
+    tablero = tryCatch(.overview_tablero_facts(s), error = function(e) .overview_tablero_vacio())
+  )
+}
+
+.overview_tablero_vacio <- function() {
+  list(revision = 0L, paginas = 0L, bloques = 0L, recorridos = 0L, filtros = 0L,
+       enlaces = 0L, publicado_en = "", revision_publicada = 0L)
+}
+
+# Resumen del tablero para el Home: páginas, bloques, recorridos, filtros del lector y
+# enlaces publicados. Lectura sin validar (como `.tablero_exige_capacidad`): un
+# documento de otra forma no debe tumbar el Home.
+.overview_tablero_facts <- function(s) {
+  t <- s[["dashboard_tablero"]]
+  if (!is.list(t)) t <- list()
+  paginas <- t$paginas %||% list()
+  if (!is.list(paginas)) paginas <- list()
+  bloques <- sum(vapply(paginas, function(p) {
+    b <- if (is.list(p)) p$bloques else NULL
+    if (is.list(b)) length(b) else 0L
+  }, integer(1)))
+  recorridos <- t$recorridos %||% list()
+  filtros <- (t$cortes %||% list())$variables %||% list()
+  enlaces <- .tablero_enlaces_leer(s)
+  fechas <- unlist(lapply(enlaces, function(e) .diseno_scalar(e$publicado_en, "")), use.names = FALSE)
+  fechas <- sort(fechas[nzchar(fechas)], decreasing = TRUE)
+  revs <- vapply(enlaces, function(e) as.integer(.diseno_num(e$revision_publicada, 0)), integer(1))
+  list(
+    revision = as.integer(.diseno_num(t$revision, 0)),
+    paginas = length(paginas),
+    bloques = as.integer(bloques),
+    recorridos = if (is.list(recorridos)) length(recorridos) else 0L,
+    filtros = if (is.list(filtros) || is.character(filtros)) length(filtros) else 0L,
+    enlaces = length(enlaces),
+    publicado_en = if (length(fechas)) fechas[[1]] else "",
+    # La revisión más nueva que salió en un enlace: si el tablero va por otra, hay cambios sin publicar.
+    revision_publicada = if (length(revs)) max(revs) else 0L
   )
 }
 
@@ -683,7 +721,8 @@
                               bases_con_analitica = 0L)),
     dashboard = safe(.overview_dashboard_facts(s),
                      list(sections_count = 0L, excluded_vars_count = 0L, confirmed = FALSE,
-                          published = FALSE, published_at = "", rows_count = 0L))
+                          published = FALSE, published_at = "", rows_count = 0L,
+                          tablero = .overview_tablero_vacio()))
   )
 }
 

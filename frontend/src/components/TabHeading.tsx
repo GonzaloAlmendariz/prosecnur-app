@@ -173,9 +173,11 @@ export function repartirChips(
 }
 
 /** Umbrales sobre el ancho de la cabecera completa (px). */
-export function densidadPorAncho(ancho: number, conControl: boolean): TabHeadingDensidad {
-  // El control de sección ocupa la pista que de otro modo usarían los chips.
-  const holgura = conControl ? 220 : 0;
+export function densidadPorAncho(ancho: number, conControl: boolean, anchoControl?: number): TabHeadingDensidad {
+  // El control de sección ocupa la pista que de otro modo usarían los chips. Se descuenta lo que mide de verdad
+  // cuando se conoce: en Hallazgos el segmentado más "Volver a auditar" miden ~320 px y los 220 fijos dejaban
+  // la cabecera en "compact" con la segunda cifra cortada a 1024 (auditoría de Procesamiento, R3).
+  const holgura = conControl ? Math.max(220, anchoControl ?? 0) : 0;
   if (ancho >= 960 + holgura) return "normal";
   if (ancho >= 680 + holgura) return "compact";
   return "tight";
@@ -201,10 +203,17 @@ function useDensidadPorAncho(
     if (forzada) return undefined;
     const nodo = ref.current;
     if (!nodo || typeof ResizeObserver === "undefined") return undefined;
-    const medir = () => setMedida(densidadPorAncho(nodo.getBoundingClientRect().width, conControl));
+    const medir = () => {
+      const control = conControl ? nodo.querySelector<HTMLElement>(":scope > .pulso-tab-heading-control") : null;
+      // scrollWidth: el ancho que pide el contenido del control, aunque su pista lo esté apretando.
+      const anchoControl = control ? control.scrollWidth : undefined;
+      setMedida(densidadPorAncho(nodo.getBoundingClientRect().width, conControl, anchoControl));
+    };
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(nodo);
+    const control = conControl ? nodo.querySelector<HTMLElement>(":scope > .pulso-tab-heading-control") : null;
+    if (control) observador.observe(control);
     return () => observador.disconnect();
   }, [ref, conControl, forzada]);
   return forzada ?? medida;

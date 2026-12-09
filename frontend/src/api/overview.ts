@@ -148,6 +148,17 @@ export type ProjectOverviewFacts = {
     published: boolean;
     published_at: string;
     rows_count: number;
+    /** El tablero (ADR 0151), que es lo que el módulo arma hoy. Opcional: un backend anterior no lo trae. */
+    tablero?: {
+      revision: number;
+      paginas: number;
+      bloques: number;
+      recorridos: number;
+      filtros: number;
+      enlaces: number;
+      publicado_en: string;
+      revision_publicada: number;
+    };
   };
 };
 

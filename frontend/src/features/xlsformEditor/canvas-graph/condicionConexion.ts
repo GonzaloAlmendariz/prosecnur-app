@@ -57,6 +57,18 @@ export function operadoresDe(clase: ClaseOrigen): readonly { op: OperadorConexio
   return [...base, { op: "equals", texto: "es igual a…" }, { op: "not_equals", texto: "es distinto de…" }];
 }
 
+/**
+ * El operador marcado al abrir el panel (2026-12-09, recorrido del capítulo 01): desde una selección con lista, casi
+ * siempre la rama va con una respuesta ("es Sí"), así que abre en "es igual a" (o "incluye" en múltiple) con las
+ * opciones a la vista. Antes abría en "tiene un valor" y un clic en "Crear conexión" dejaba una rama que se cumple
+ * con cualquier respuesta, también con "No".
+ */
+export function operadorInicial(clase: ClaseOrigen, conLista: boolean): OperadorConexion {
+  if (conLista && clase === "una") return "equals";
+  if (conLista && clase === "varias") return "includes";
+  return "exists";
+}
+
 export const pideValor = (op: OperadorConexion) => op !== "exists" && op !== "missing";
 export const pideSegundoValor = (op: OperadorConexion) => op === "between";
 
