@@ -46,6 +46,8 @@
 .mon-rgps-num.mon-gpsj-tramo-revision { background: var(--pulso-warn-accent); }
 .mon-gpsj-muestra.is-lejos,
 .mon-rgps-num.mon-gpsj-tramo-lejos { background: var(--pulso-danger-fg); }
+.mon-gpsj-muestra.is-sin-medir,
+.mon-rgps-num.mon-gpsj-tramo-sin-medir { background: var(--pulso-brand-navy); }
 .mon-gpsj-muestra.is-sin-gps,
 .mon-rgps-num.mon-gpsj-tramo-sin-gps { background: var(--pulso-text-faint); }
 
@@ -56,6 +58,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--pulso-space-2);
   margin: 0;
+}
+
+/* Por cuotas son tres cifras (formularios, con y sin GPS): en una fila, sin el hueco de la cuarta celda. */
+.mon-gpsj-kpis:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 /* La cifra arriba y su rótulo debajo; en el árbol, el rótulo va primero. */

@@ -14,6 +14,7 @@ import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrit
 import "./subsanaciones.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 type Aviso = { tono: "ok" | "error"; texto: string } | null;
 
@@ -43,6 +44,7 @@ function SubsanacionesTabImpl({
   const { rechazos, rechazar } = useRechazos(phase);
   const modelo = useMemo(() => construirSubsanaciones(reports, rechazos), [rechazos, reports]);
   const [foco] = useFocoMonitoreo();
+  const porCuotas = useEnvioPorCuotas();
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [enCurso, setEnCurso] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
@@ -76,6 +78,23 @@ function SubsanacionesTabImpl({
             icono={<Scale size={18} />}
             titulo="Este corte no trae las subsanaciones"
             descripcion={<span title="El corte de Consultas es el que calcula las subsanaciones">"Actualizar" pide el corte de Consultas</span>}
+          />
+        </div>
+      </section>
+    );
+  }
+
+  // N52: por cuotas no hay UMP entre las que mover casos; sin nada que mostrar, la pestaña lo dice una vez.
+  if (porCuotas && !modelo.umps.length && !modelo.sugerencias.length && !modelo.historial.length) {
+    return (
+      <section className="mon-sub mon-sub--vacio" data-audit-ready="vacio:subsanaciones-sin-ump" aria-label="Subsanaciones">
+        <div className="mon-sub-panel">
+          <RotuloDePestana />
+          <EstadoVacio
+            tamano="normal"
+            icono={<Scale size={18} />}
+            titulo="Sin subsanaciones en un envío por cuotas"
+            descripcion="Una subsanación mueve casos de una UMP con excedente a otra vecina con déficit; el envío por cuotas no tiene UMP."
           />
         </div>
       </section>

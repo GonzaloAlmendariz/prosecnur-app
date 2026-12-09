@@ -36,6 +36,8 @@ function EquipoTabImpl({
 }) {
   const modelo = useMemo(() => construirEquipo(consultas, validacion), [consultas, validacion]);
   const porCuotas = useEnvioPorCuotas();
+  // N54: sin distancia medible (por cuotas, o un corte que no la trae) la columna era una raya en todas las filas.
+  const conGpsObservado = modelo.filas.some((fila) => fila.gpsObservado != null);
   // 2h: el registro del coordinador, al lado de Kobo y nunca sumado.
   const asignacion = useAsignacionPlanificada(phase);
   const coordinacion = useMemo(() => controlDeCoordinacion(asignacion), [asignacion]);
@@ -96,7 +98,7 @@ function EquipoTabImpl({
                 <th scope="col" className="is-num" title="Efectivas de Kobo que no se anularon, en observación incluidas, por quien las envió: la base del avance">Cuentan</th>
                 {porCuotas ? null : <th scope="col" className="is-num">UMP</th>}
                 <th scope="col" className="is-distritos">Distritos</th>
-                <th scope="col">GPS observado</th>
+                {conGpsObservado ? <th scope="col">GPS observado</th> : null}
                 <th scope="col" className="is-num is-cortas">Menos de 5{"\u00a0"}min</th>
                 <th scope="col" className="is-por-dia">Cuentan por día</th>
                 <th scope="col" className="is-num" title="Cada respuesta una vez, por su motivo principal, como en la bandeja">Casos en observación</th>
@@ -133,7 +135,7 @@ function EquipoTabImpl({
                   <td className="is-num">{fila.cuentan == null ? "—" : fmt(fila.cuentan)}</td>
                   {porCuotas ? null : <td className="is-num">{fmt(fila.umps)}</td>}
                   <td className="is-distritos" title={distritos.titulo || undefined}>{distritos.texto}</td>
-                  <td>{fila.gpsObservado ? <BarraDeProporcion casos={fila.gpsObservado.casos} base={fila.gpsObservado.base} texto={fila.gpsObservado.texto} /> : "—"}</td>
+                  {conGpsObservado ? <td>{fila.gpsObservado ? <BarraDeProporcion casos={fila.gpsObservado.casos} base={fila.gpsObservado.base} texto={fila.gpsObservado.texto} /> : "—"}</td> : null}
                   <td className="is-num">{fila.cortas == null ? "—" : fmt(fila.cortas)}</td>
                   <td className="is-por-dia">{fila.porDia ? <Sparkline valores={fila.porDia} codigo={fila.codigo} /> : "—"}</td>
                   <td className="is-num">{fila.enObservacion == null ? "—" : fmt(fila.enObservacion)}</td>
