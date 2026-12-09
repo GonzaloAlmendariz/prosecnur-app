@@ -62,7 +62,10 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
   const unidadVisible = vista.tipo === "cifra" ? unidadDeLaCifra(vista.unidad, unidad) : "";
   const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || esMedidaNumerica(r.medida) ? "media" : "proporcion";
   const publicada = vista.tipo === "cifra" && celda !== undefined;
-  const dif = comparar && publicada && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, escala, decimales) : "";
+  // Un conteo con filtro siempre es menor que el del estudio: la diferencia en casos no dice nada y su parte del total sí
+  // ("20.4 % del total"). Las demás medidas dicen su diferencia ("-15.0 puntos frente al total").
+  const parteDelTotal = escala === "conteo" && comparar && publicada && celda.valor !== null && celda.valor_total ? `${formatoPorcentaje(celda.valor / celda.valor_total, 1)} del total` : "";
+  const dif = parteDelTotal || (comparar && publicada && celda.diferencia !== null ? `${formatoDiferencia(celda.diferencia, escala, decimales)} frente al total` : "");
   const sinTotal = comparar && publicada && celda.diferencia === null;
   const tono = vista.tipo === "cifra" ? tonoCondicional(celda?.valor ?? null, formato.condicional) : null;
   const total =
@@ -70,7 +73,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
       ? escala === "proporcion"
         ? formatoPorcentaje(celda.valor_total, decimales)
         : escala === "media"
-          ? formatoDecimal(celda.valor_total, 2)
+          ? formatoDecimal(celda.valor_total, decimales)
           : formatoEntero(celda.valor_total)
       : null;
   const base = vista.tipo === "cifra" && vista.base
@@ -96,7 +99,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
               </small>
             ) : null}
           </b>
-          {dif ? <span className="tb-cifra-dif">{`${dif} frente al total`}</span> : null}
+          {dif ? <span className="tb-cifra-dif">{dif}</span> : null}
         </span>
       ) : vista.tipo === "conteo" ? (
         <b className="tb-cifra-num is-conteo">
