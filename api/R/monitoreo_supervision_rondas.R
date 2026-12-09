@@ -184,6 +184,10 @@
   rondas <- .monitoreo_supervision_rondas_normalizar((s %||% list())[["monitoreo_supervision_rondas"]])
   perfil <- cfg$monitoreo_profile %||% list()
   perfil$supervision_rondas <- if (length(rondas)) rondas else NULL
+  # Las rondas con base solo en Excel (monitoreo_supervision_base_excel.R): entran al token del reporte, así que
+  # generar la base en Sheets o en Excel rehace el aviso.
+  excel <- if (length(rondas)) .msbe_bases_excel(s) else list()
+  perfil$supervision_bases_excel <- if (length(excel)) excel else NULL
   cfg$monitoreo_profile <- perfil
   cfg
 }
@@ -194,6 +198,9 @@
 .monitoreo_profile_supervision_rondas <- function(out, profile) {
   rondas <- .monitoreo_supervision_rondas_normalizar(profile[["supervision_rondas"]])
   if (length(rondas)) out[["supervision_rondas"]] <- rondas
+  if (is.list(profile[["supervision_bases_excel"]]) && length(profile[["supervision_bases_excel"]])) {
+    out[["supervision_bases_excel"]] <- profile[["supervision_bases_excel"]]
+  }
   out
 }
 
@@ -240,11 +247,14 @@
   }))
 }
 
-#' Bloque `supervision_avisos`: Ronda · Aviso. Hoy, rondas publicadas cuya
-#' pestaña se borró de la hoja de supervisión.
+#' Bloque `supervision_avisos`: Ronda y Aviso. Rondas publicadas cuya pestaña
+#' se borró de la hoja de supervisión, y rondas guardadas cuya base salió solo
+#' en Excel (`bases_excel`, de .msbe_bases_excel()).
 #' @noRd
-.monitoreo_supervision_avisos_df <- function(rondas) {
+.monitoreo_supervision_avisos_df <- function(rondas, bases_excel = list()) {
   filas <- Filter(Negate(is.null), lapply(rondas, function(r) {
+    excel <- if (isTRUE(r$guardada)) .msbe_aviso(r$numero, bases_excel) else NULL
+    if (!is.null(excel)) return(data.frame(Ronda = as.integer(r$numero), Aviso = excel, stringsAsFactors = FALSE))
     if (!is.list(r$resultados) || !identical(r$resultados$estado, "pestana_borrada")) return(NULL)
     data.frame(Ronda = as.integer(r$numero), Aviso = sprintf(
       "La Ronda %d se publicó en «%s», pero esa pestaña ya no está en la hoja de supervisión: sus resultados no se pueden leer.",

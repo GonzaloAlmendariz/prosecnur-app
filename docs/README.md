@@ -173,6 +173,7 @@ arquitectura canónica.
 - [Checklist del estudio de láminas de síntesis](qa/checklist-estudio-laminas-sintesis-2026-11-07.md): selector por intención, reglas de preguntas, láminas de resumen y mazo del resumen ejecutivo, con su estado.
 - [Checklist del isotipo «Trenza»](qa/checklist-isotipo-trenza-2026-11-07.md): el paso del isotipo nuevo a vector y a la app (ADR 0132), con lo hecho y lo pendiente (manual de identidad, build empaquetado, QA con proyecto).
 - [Checklist de cierre del revamp de Monitoreo](qa/checklist-cierre-revamp-monitoreo-2026-12-06.md): hallazgos del recorrido de los cuatro modos y pendientes heredados, con su estado.
+- [Checklist de Monitoreo, ítems 137 a 139](qa/checklist-monitoreo-control-2026-12-09.md): zonas de clic en Control, aviso de base en Excel en Supervisión y avance por semana en el PDF.
 - [Checklist del revamp visual de Material de campo](qa/checklist-revamp-material-campo-2026-12-08.md): hallazgos del recorrido de las cinco formas de campaña, la segunda pasada y su estado.
 - [Checklist del flujo entre módulos](qa/checklist-flujo-entre-modulos-2026-12-09.md): recorrido de estudios telefónico, territorial, de aulas y multiactor de la Ficha al Dashboard, con lo arreglado, lo derivado y lo que decide Gonzalo.
 - [Checklist de Material de campo en profundidad](qa/checklist-material-campo-profundidad-2026-12-09.md): mejoras de funciones, estética e identidad del módulo y la validación de los flujos de la guía, con su estado.
