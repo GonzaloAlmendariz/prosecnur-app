@@ -336,6 +336,7 @@ session_schema <- function() {
     "analitica_dim_ok",            "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_multibase_ok",      "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_panel_ok",          "literal", "persistible",    "router_analitica.R", "session_set", "",
+    "analitica_preview_memo",      "literal", "cache_stripped", "analitica_preview_memo.R", "session_set", "vistas previas de Frecuencias y Cruces",
     "analitica_panel_preview",     "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_ficha_tecnica_ok",  "literal", "persistible",    "router_analitica.R", "session_set", "",
     "analitica_bases_data_ok",     "literal", "persistible",    "router_analitica.R", "session_set", "",
