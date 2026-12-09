@@ -1457,20 +1457,23 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
   gap: 2px;
 }
 
-/* ---------- C-09: con bases, los orígenes en una fila compacta ---------- */
+/* ---------- C-09 y R5 (2026-12-09): con bases, los orígenes en una fila bajo la última base ---------- */
 
 .pulso-bases-agregar-desde:not([data-grandes]) {
-  /* El sitio de la siguiente base: ocupa el alto que sobra del panel (con
-     muchas bases la lista desborda y vuelve a su alto propio) y centra su
-     contenido en ambos ejes. */
-  flex: 1 1 auto;
-  flex-direction: column;
-  flex-wrap: nowrap;
+  /* Una fila pegada a la lista, sin recuadro: el panel crece con las bases y no
+     reserva un hueco punteado para la siguiente. */
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-  text-align: center;
+  justify-content: flex-start;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  margin-top: var(--pulso-space-2);
+  padding: var(--pulso-space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--pulso-border);
+  border-radius: 0;
+  background: transparent;
 }
 
 .pulso-bases-agregar-desde:not([data-grandes]) .pulso-bases-agregar-desde-titulo {
@@ -1479,14 +1482,10 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
 
 .pulso-bases-agregar-desde:not([data-grandes]) .pulso-bases-origenes-vista {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   max-width: 100%;
-}
-
-.pulso-bases-lista:has(> .pulso-bases-agregar-desde:not([data-grandes])) {
-  flex: 1 1 auto;
 }
 
 .pulso-bases-lista > .pulso-bases-coleccion {

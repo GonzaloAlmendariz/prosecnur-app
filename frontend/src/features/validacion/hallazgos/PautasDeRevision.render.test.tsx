@@ -46,7 +46,7 @@ describe("pautas de revisión del hallazgo (ítem 27)", () => {
     expect(host.innerHTML).toBe("");
   });
 
-  test("cada opción de la Decisión lleva su situación debajo del efecto", () => {
+  test("la situación de la opción elegida va bajo la lista y cada opción la lleva en su título (R4)", () => {
     const opciones = opcionesDeTratamiento({ vista: "rango", etiquetaPregunta: "Edad", prevista: null, seleccionMultiple: false, fueraDeLista: false, especial: null })
       .map((o) => ({ ...o, situacion: situacionDeOpcion(pautas, o) ?? undefined }));
     act(() => root.render(
@@ -79,10 +79,10 @@ describe("pautas de revisión del hallazgo (ítem 27)", () => {
       />,
     ));
     const situaciones = [...host.querySelectorAll(".pulso-hz-opcion-situacion")].map((s) => s.textContent);
-    expect(situaciones).toEqual(opciones.map((o) => o.situacion));
-    expect(situaciones[0]).toBe("Si el valor es real y el resto del caso lo respalda.");
-    // La situación queda dentro del radio: su nombre accesible la incluye.
-    const radio = host.querySelector(".pulso-hz-opcion");
-    expect(radio?.textContent).toContain("Si el valor es real");
+    expect(situaciones).toEqual(["Si el valor es real y el resto del caso lo respalda."]);
+    // Las opciones van en una línea; la situación de cada una queda en su título.
+    const radios = [...host.querySelectorAll(".pulso-hz-opcion")];
+    expect(radios.map((r) => r.getAttribute("title"))).toEqual(opciones.map((o) => [o.detalle, o.situacion].filter(Boolean).join(" ")));
+    expect(radios[0]?.querySelector("small")).toBeNull();
   });
 });
