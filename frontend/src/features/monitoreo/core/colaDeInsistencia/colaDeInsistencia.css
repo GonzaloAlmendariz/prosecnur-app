@@ -546,7 +546,8 @@
  * Acreditación la cabecera va en versalitas y "Observación de la hoja" parte en
  * dos líneas, así que la fila de cabecera tiene alto fijo de 42 px y el relleno
  * del encaje es ese alto (con 28 px la fila elegida quedaba 14 px bajo ella al
- * cargar). Telefónico, con rótulos en caja normal, usa 28 px. */
+ * cargar). Telefónico usa el mismo alto: en caja normal el rótulo también parte
+ * en dos líneas a 1440. */
 .mon-cola-tabla-marco {
   --mon-cola-cabecera-alto: 42px;
   flex: 1 1 auto;
@@ -974,3 +975,31 @@
   }
 
 }
+
+/* Copiar la cola a la vista para el chat del equipo: a la derecha de la cabecera. */
+.mon-cola-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  height: 28px;
+  margin-left: auto;
+  padding: 0 var(--pulso-space-3);
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 8px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  cursor: pointer;
+}
+
+.mon-cola-copiar:hover { background: var(--pulso-surface-3); }
+
+.mon-cola-centro-cabecera .mon-cola-copia {
+  font-size: var(--pulso-type-caption-size);
+  font-style: normal;
+}
+
+.mon-cola-centro-cabecera .mon-cola-copia.is-exito { color: var(--pulso-success-fg); }
+.mon-cola-centro-cabecera .mon-cola-copia.is-error { color: var(--pulso-danger-fg); }
