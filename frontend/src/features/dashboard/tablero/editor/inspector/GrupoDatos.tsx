@@ -9,6 +9,8 @@
  * (`TOPE_DE_PREGUNTAS`, `TOPE_DE_CIFRAS`).
  */
 
+import { VerEnFrecuencias } from "./VerEnFrecuencias";
+import { comparaDePartida } from "../../modelo/compararDePartida";
 import { useEffect } from "react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PulsoField } from "../../../../../components/PulsoField";
@@ -141,6 +143,7 @@ function PreguntaUnica({ bloque, tablero, fuente, carga, contexto }: GrupoDatosP
       )}
     >
       {extras}
+      {elegida && actual ? <VerEnFrecuencias variable={actual} /> : null}
     </Casilla>
   );
 }
@@ -213,7 +216,7 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
   const r = carga.estado === "listo" ? carga.resultado : null;
   const candidatas = [...fuente.values()].filter((v) => !capas.excluidas.includes(v.variable));
   const escribir = (siguientes: ItemDeCifra[], aspecto = bloque.aspecto) => {
-    const consulta = bloque.consulta ?? { medida: "conteo" as const, variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null };
+    const consulta = bloque.consulta ?? { medida: "conteo" as const, variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: comparaDePartida(bloque.tipo), base_datos: null };
     parcharBloque(bloque.id, { consulta: { ...consulta, medida: "conteo", variables: [], items: siguientes }, aspecto });
   };
   return (

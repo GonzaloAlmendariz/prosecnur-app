@@ -24,6 +24,10 @@
   padding: var(--pulso-space-3) var(--pulso-space-5);
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
+  /* Reserva el mismo canal de barra que el cuerpo: el chip de la derecha cae en la vertical de las tarjetas (pasada
+     fina de la auditoría estética, 09-12). Con barras superpuestas el canal mide 0 en los dos. */
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 .tablero-marco-cuerpo.tablero-marco-cuerpo {
@@ -38,11 +42,12 @@
 }
 
 /* El panel ya desplaza: el contenedor del kit no suma una segunda barra. */
-.tablero-marco-rail > .pulso-adaptive-main {
+.tablero-marco-rail > .pulso-adaptive-main.tablero-marco-panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 .tablero-marco-rail > .pulso-adaptive-main > .tablero-marco-panel {

@@ -83,9 +83,9 @@ describe("sección Datos", () => {
     expect(host.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe("tablero-datos-preguntas");
   });
 
-  it("las preguntas van bajo el encabezado de su sección con su cuenta, y el rótulo parte del sugerido", () => {
+  it("un estudio sin secciones no lleva la fila de sección, y el rótulo parte del sugerido", () => {
     act(() => root.render(<Seccion pestana="preguntas" />));
-    expect(host.querySelector(".tablero-datos-seccion")?.textContent).toBe("Preguntas sin sección4 de 4");
+    expect(host.querySelector(".tablero-datos-seccion")).toBeNull();
     const campo = host.querySelector<HTMLInputElement>('input[aria-label="Rótulo de ¿Cuál es su sexo?"]')!;
     expect(campo.classList.contains("is-sugerido")).toBe(true);
     expect(campo.value).not.toBe("");

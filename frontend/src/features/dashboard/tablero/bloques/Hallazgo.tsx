@@ -59,7 +59,7 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
   // La cifra cuenta hacia su valor nuevo y la base del pie cambia en el cuadro en que llega (Q13).
   const cuenta = useCifraConSuBase(vista?.tipo === "cifra" ? vista.valor : null, pie, contexto.movimientoReducido, vista?.tipo === "cifra" ? vista.formatear : undefined);
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={r && vista?.tipo === "conteo" ? avisoDeConteos(r) : faltaFijar ? AVISO_FALTA_FIJAR : null} pie={cuenta.junto} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} aviso={r && vista?.tipo === "conteo" ? avisoDeConteos(r) : faltaFijar ? AVISO_FALTA_FIJAR : null} pie={cuenta.junto} avisos={r?.avisos}>
       {segunCarga(
         carga,
         () => {
