@@ -522,3 +522,41 @@
 .xfz-zona__cuerpo.is-matriz { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
 .xfz-zona__cuerpo.is-matriz > .xcf-matriz { flex: 1 1 0; min-height: 0; }
 .xfz-zona__cuerpo.is-matriz .xcf-matriz__marco { flex: 1 1 0; min-height: 160px; max-height: none; }
+
+/* ── Filtros sugeridos (2026-12-09): cascadas que el formulario trae sin declarar ── */
+.xcf-sugerencias {
+  flex: none;
+  padding: var(--pulso-space-3) 18px;
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-2);
+}
+.xcf-sugerencias h3 {
+  margin: 0 0 var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.xcf-sugerencias ul {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xcf-sugerencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  padding: 10px 14px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface);
+}
+.xcf-sugerencia__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.xcf-sugerencia__texto strong { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.xcf-sugerencia__texto span { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); line-height: 1.4; }
