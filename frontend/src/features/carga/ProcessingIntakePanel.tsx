@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   CheckCircle2,
-  ExternalLink,
   FileSpreadsheet,
   Loader2,
   Plus,
@@ -37,6 +35,7 @@ import {
   type ProcessingIntakeGuidedPlan,
 } from "./processingIntakeModel";
 
+import { AbrirEnModulo } from "../../components/AbrirEnModulo";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { pedirConfirmacionDeCarga, type ConfirmacionDeCarga } from "./pestanas/ConfirmarAccionDeCarga";
 import { LoadingBlock } from "../../components/States";
@@ -353,9 +352,7 @@ export function ProcessingIntakePanel({ sessionId, suggestions = [], onPlanSaved
         </div>
         <div className="pulso-processing-intake-guided-actions">
           {revisions.length === 0 && (
-            <Link to="/editor-xlsform" className="pulso-processing-intake-editor-link">
-              Abrir Formularios <ExternalLink size={12} aria-hidden="true" />
-            </Link>
+            <AbrirEnModulo modulo="editor-xlsform" />
           )}
           <button
             type="button"
@@ -385,9 +382,8 @@ export function ProcessingIntakePanel({ sessionId, suggestions = [], onPlanSaved
                     : link.detail}
                 </span>
                 {link.status !== "ready" && (
-                  <Link to={link.revision?.form_id ? `/editor-xlsform?form_id=${encodeURIComponent(link.revision.form_id)}` : "/editor-xlsform"}>
-                    Corregir en Formularios <ExternalLink size={11} aria-hidden="true" />
-                  </Link>
+                  <AbrirEnModulo modulo="editor-xlsform" variant="link" vista={link.revision?.form_id ? "el formulario" : undefined}
+                    ruta={link.revision?.form_id ? `/editor-xlsform?form_id=${encodeURIComponent(link.revision.form_id)}` : undefined} />
                 )}
               </li>
             ))}
@@ -514,11 +510,10 @@ export function ProcessingIntakePanel({ sessionId, suggestions = [], onPlanSaved
                   <span className="pulso-processing-intake-reason">{resolved.blocking_reasons[0].message}</span>
                 )}
                 {formId ? (
-                  <Link to={`/editor-xlsform?form_id=${encodeURIComponent(formId)}`}>
-                    Abrir en Formularios <ExternalLink size={12} aria-hidden="true" />
-                  </Link>
+                  <AbrirEnModulo modulo="editor-xlsform" variant="link" vista="el formulario"
+                    ruta={`/editor-xlsform?form_id=${encodeURIComponent(formId)}`} />
                 ) : (
-                  <Link to="/editor-xlsform">Publicar en Formularios <ExternalLink size={12} aria-hidden="true" /></Link>
+                  <AbrirEnModulo modulo="editor-xlsform" variant="link" />
                 )}
                 <details className="pulso-processing-intake-technical">
                   <summary>Detalles técnicos</summary>
@@ -552,7 +547,7 @@ export function ProcessingIntakePanel({ sessionId, suggestions = [], onPlanSaved
           descripcion={revisions.length > 0
             ? "Agrega un público y elige el formulario que le corresponde."
             : "Si el instrumento ya existe, confirma su lógica y publícalo desde Formularios."}
-          accion={revisions.length === 0 ? <Link to="/editor-xlsform">Ir a Formularios</Link> : undefined}
+          accion={revisions.length === 0 ? <AbrirEnModulo modulo="editor-xlsform" /> : undefined}
         />
       )}
 

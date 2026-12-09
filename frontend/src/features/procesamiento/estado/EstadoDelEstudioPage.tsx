@@ -115,7 +115,7 @@ export default function EstadoDelEstudioPage() {
             onIr={(tarea) => void ir(tarea)}
             onAbrir={(to) => navigate(to)}
             siguienteModulo={sigue?.completo && modulos?.isAdded("dashboard")
-              ? { to: "/tablero", accion: "Ir al Dashboard", detalle: "El informe y los indicadores están listos para el tablero." }
+              ? { modulo: "dashboard", detalle: "El informe y los indicadores están listos para el tablero." }
               : null}
           />
           <PanelCambios cambios={lectura.fase === "error" ? [] : cambios} />

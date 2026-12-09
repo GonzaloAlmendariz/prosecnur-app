@@ -8,7 +8,7 @@
  * casos por día) y la lista de variables, que ya era su propio dueño. */
 
 /* ── Tono por tipo de variable ─────────────────────────────────────────── */
-.vx-tipo-so { --vx-tono: var(--pulso-accent-steel); --vx-dato: var(--module-accent, var(--pulso-primary)); }
+.vx-tipo-so { --vx-tono: var(--pulso-accent-steel); --vx-dato: var(--pulso-data-serie); }
 .vx-tipo-sm { --vx-tono: var(--pulso-accent-violet); --vx-dato: var(--pulso-accent-violet); }
 .vx-tipo-num { --vx-tono: var(--pulso-accent-amber); --vx-dato: var(--pulso-accent-amber); }
 .vx-tipo-fecha { --vx-tono: var(--pulso-accent-cyan); --vx-dato: var(--pulso-accent-cyan); }
@@ -20,7 +20,7 @@
  * va en navy y el resto en un apoyo gris azulado (estándar del motor de Gráficos).
  * Todo sale de tokens con color-mix; en oscuro el navy se aclara para leerse. */
 .vx-grafico {
-  --vx-mayor: var(--pulso-brand-navy);
+  --vx-mayor: var(--pulso-data-serie);
   --vx-resto: color-mix(in srgb, var(--pulso-brand-navy) 44%, var(--pulso-surface));
   --vx-claro: color-mix(in srgb, var(--pulso-accent-steel) 28%, var(--pulso-surface));
   --vx-resid: color-mix(in srgb, var(--pulso-text-faint) 57%, var(--pulso-surface));
@@ -448,12 +448,12 @@
   border-radius: 5px;
   background: var(--pulso-surface-3);
 }
-/* Todas las barras del mismo color, como el prototipo: el orden ya dice cuál es la mayor. */
+/* Todas las barras del mismo color, el azul de datos (R16, tokens-datos.css): el orden ya dice cuál es la mayor. */
 .vx-relleno {
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: var(--pulso-data-seq-4);
+  background: var(--pulso-data-serie);
 }
 .vx-barra-pct {
   color: var(--pulso-text);

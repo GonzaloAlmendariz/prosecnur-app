@@ -1,9 +1,8 @@
 // R27 (auditoría con cuatro bases, 2026-12-09): "Reemplazar las N láminas" borra el informe actual. Es la acción
-// destructiva de Plantillas: va con el contorno de peligro del kit y pide confirmación en un diálogo; la principal
+// destructiva de Plantillas: va con el contorno de peligro del kit y pide confirmación con el diálogo común del kit (`pedirConfirmacion`, B13); la principal
 // sigue siendo "Crear informe aparte". El toast que sigue al reemplazo lo deja deshacer (deshacerReemplazo.ts).
 
-import { useState } from "react";
-import { Dialog } from "../../../components/Dialog";
+import { pedirConfirmacion } from "../../../components/ConfirmarAccion";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { Loader2, RefreshCw } from "../../../vendor/lucide-react";
@@ -27,37 +26,22 @@ export function BotonReemplazar({ laminas, plantilla, creando, disabled, title, 
   title?: string;
   onConfirmar: () => Promise<void>;
 }) {
-  const [abierto, setAbierto] = useState(false);
   const rotulo = rotuloReemplazo(laminas);
+  const pedir = async () => {
+    const confirmada = await pedirConfirmacion({
+      titulo: rotulo,
+      causa: textoConfirmarReemplazo(laminas, plantilla),
+      accion: "Reemplazar",
+      icono: "reemplazar",
+      className: "plantillas-confirmar-reemplazo",
+    });
+    if (confirmada) await onConfirmar();
+  };
   return (
-    <>
-      <PulsoButton variant="danger" onClick={() => setAbierto(true)} disabled={disabled} title={title}
-        data-testid="plantillas-reemplazar">
-        {creando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
-        {rotulo}
-      </PulsoButton>
-      <Dialog
-        open={abierto}
-        onOpenChange={(v) => { if (!v && !creando) setAbierto(false); }}
-        size="sm"
-        tono="peligro"
-        icon={<RefreshCw size={16} />}
-        title={rotulo}
-        dismissible={!creando}
-        closeOnOutside={false}
-        footer={(
-          <>
-            <PulsoButton variant="ghost" size="sm" disabled={creando} onClick={() => setAbierto(false)}>Cancelar</PulsoButton>
-            <PulsoButton variant="danger" confirm size="sm" disabled={creando} data-testid="plantillas-reemplazar-confirmar"
-              onClick={() => { void onConfirmar().finally(() => setAbierto(false)); }}>
-              {creando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
-              {creando ? "Reemplazando" : "Reemplazar"}
-            </PulsoButton>
-          </>
-        )}
-      >
-        <p>{textoConfirmarReemplazo(laminas, plantilla)}</p>
-      </Dialog>
-    </>
+    <PulsoButton variant="danger" onClick={() => { void pedir(); }} disabled={disabled || creando} title={title}
+      data-testid="plantillas-reemplazar">
+      {creando ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
+      {creando ? "Reemplazando" : rotulo}
+    </PulsoButton>
   );
 }

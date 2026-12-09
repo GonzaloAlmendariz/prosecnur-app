@@ -272,7 +272,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-data-seq-4);
+  background: var(--pulso-data-serie);
 }
 
 .categorias-categoria[data-especial] .categorias-barra > i {

@@ -57,8 +57,8 @@ describe("contrato accesible del plan multiactor", () => {
     const guidedBlock = source.slice(guidedStart, guidedEnd);
 
     expect(guidedBlock).toContain("revisions.length === 0");
-    expect(guidedBlock).toContain('<Link to="/editor-xlsform"');
-    expect(guidedBlock).toMatch(/(?:Abrir|Publicar)[^<]*Formularios/iu);
+    // El salto es el del kit (AbrirEnModulo): dice "Abrir Formularios" con el ícono del módulo.
+    expect(guidedBlock).toContain('<AbrirEnModulo modulo="editor-xlsform"');
     expect(source).toMatch(/Si el instrumento ya existe[^.]*confirma su lógica[^.]*publícalo/iu);
   });
 
