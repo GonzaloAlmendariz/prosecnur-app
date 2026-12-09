@@ -152,7 +152,8 @@ export function Fuentes({
               )}
               detalle={guardando === fila.id ? <em className="mon-fuentes-guardando">Guardando…</em> : detalleDeFila(fila) || null}
               datos={[
-                { rotulo: fila.unidad === "filas" ? "Filas" : "Envíos", valor: fila.volumen ? n(fila.volumen) : "Sin contar", cifra: Boolean(fila.volumen) },
+                // Sin contador de la fuente no se pinta la celda: la cadena de arriba ya da la cifra del corte.
+                ...(fila.volumen ? [{ rotulo: fila.unidad === "filas" ? "Filas" : "Envíos", valor: n(fila.volumen), cifra: true }] : []),
                 { rotulo: "Última lectura", valor: sinLeer ? "Sin leer" : fila.leida === "Inactiva" ? "No se lee" : fila.leida, tono: sinLeer && fila.activa ? "aviso" : undefined },
               ]}
               acciones={(
