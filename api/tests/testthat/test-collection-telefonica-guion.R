@@ -70,4 +70,11 @@ test_that("restaurar vuelve al guion de partida y el PUT de la configuración no
   r <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 1L, restaurar = TRUE)
   expect_false(r$propio)
   expect_identical(r$pasos[[1]]$titulo, "Presentación")
+  # La revisión sigue subiendo: una pestaña que leyó antes de restaurar no guarda encima.
+  expect_identical(r$revision, 2L)
+  expect_identical(.tg_code(collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 0L, pasos = list(list(titulo = "Vieja", texto = "x")))),
+                   "E_COLLECTION_TELEFONICA_GUION_STALE")
+  otra <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 2L, pasos = list(list(titulo = "Dos", texto = "Hola")))
+  expect_true(otra$propio)
+  expect_identical(otra$revision, 3L)
 })

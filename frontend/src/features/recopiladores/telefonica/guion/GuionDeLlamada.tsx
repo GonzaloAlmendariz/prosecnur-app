@@ -92,12 +92,24 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
   const sucio = guion ? !mismoGuion(borrador, { pasos: guion.pasos, objeciones: guion.objeciones }) : false;
   const estado: SaveState = guardando ? "saving" : error && guion ? "error" : sucio ? "dirty" : recienGuardado ? "saved" : "idle";
 
+  // El borrador vigente al volver la respuesta: lo escrito mientras el guardado viajaba no se pierde.
+  const borradorVigente = useRef(borrador);
+  borradorVigente.current = borrador;
+
   const guardar = useCallback(async (restaurar = false) => {
     if (!guion) return;
+    const enviado = borrador;
     setGuardando(true);
     setError("");
     try {
-      adoptar(await apiGuardarGuionTelefonico(campaignId, restaurar ? { restaurar: true } : borrador, guion.revision));
+      const g = await apiGuardarGuionTelefonico(campaignId, restaurar ? { restaurar: true } : enviado, guion.revision);
+      if (!restaurar && !mismoGuion(borradorVigente.current, enviado)) {
+        // Se siguió editando durante el guardado: se toma la revisión nueva y se conserva lo escrito después.
+        setGuion(g);
+        setRecienGuardado(false);
+        return;
+      }
+      adoptar(g);
       setRecienGuardado(true);
     } catch (e: unknown) {
       setError(mensaje(e, "No se pudo guardar el guion."));

@@ -125,13 +125,16 @@
 
 .mtg_publico <- function(s, hit) {
   g <- .mtg_guardado(s, hit$entry$id)
-  base <- if (is.null(g)) .mtg_guion_defecto() else g
+  # Restaurar deja un registro sin pasos (`restaurado`) para que la revisión siga subiendo: así una pestaña que
+  # leyó una revisión anterior recibe el 409 y no pisa lo guardado después.
+  propio <- !is.null(g) && !isTRUE(g$restaurado)
+  base <- if (propio) g else .mtg_guion_defecto()
   list(
     campaign_id = hit$entry$id,
     campana = .mtf_txt(hit$entry$name),
-    propio = !is.null(g),
+    propio = propio,
     revision = .mtg_entero(g$revision, 0L),
-    actualizado_en = if (is.null(g)) NULL else .mtf_txt(g$actualizado_en),
+    actualizado_en = if (propio) .mtf_txt(g$actualizado_en) else NULL,
     campos = as.list(.MTG_CAMPOS),
     pasos = base$pasos %||% list(),
     objeciones = base$objeciones %||% list()
@@ -162,11 +165,11 @@ collection_telefonica_guion_put <- function(sid, campaign_id = NULL, expected_re
   todos <- s[["material_telefonica_guion"]]
   if (!is.list(todos)) todos <- list()
   if (isTRUE(as.logical(.mtf_txt(restaurar)))) {
-    todos[[id]] <- NULL
-    session_set(sid, "material_telefonica_guion", if (length(todos)) todos else list())
+    todos[[id]] <- list(restaurado = TRUE, revision = revision + 1L, actualizado_en = .collection_now_iso())
+    session_set(sid, "material_telefonica_guion", todos)
     return(.mtg_publico(session_get(sid), hit))
   }
-  base <- if (is.null(actual)) .mtg_guion_defecto() else actual
+  base <- if (is.null(actual) || isTRUE(actual$restaurado)) .mtg_guion_defecto() else actual
   v <- .mtg_validar(if (is.null(pasos)) base$pasos else pasos, if (is.null(objeciones)) base$objeciones else objeciones)
   if (length(v$problemas)) {
     stop_api(422, "E_COLLECTION_TELEFONICA_GUION_INVALIDO", v$problemas[[1L]]$mensaje, details = list(problemas = v$problemas))
