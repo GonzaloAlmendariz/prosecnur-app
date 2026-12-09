@@ -51,3 +51,9 @@ La auditoría la hizo el frente de revisión estética de todos los módulos; su
 | D15 | Tarjetas de Contenido en Paquete con media tarjeta vacía | `components/CifrasEnTarjeta` (kit) | Derivado al frente de identidad: el componente es del kit y el alto igual por fila es su regla |
 | D8 | Agrupaciones: el nombre de la unión arriba de las opciones y "Crear la unión" suelto debajo | `datos/PestanaAgrupaciones.tsx`, `datos/datos.css` | Hecho: primero las opciones y después el nombre con "Crear la unión" en la misma fila. Los acentos que faltaban en "Une Apurimac, Junin" ya salen bien con la práctica actual (las opciones de la fuente traen "Apurímac"). El chip de SIN INF sin fondo se mantiene: marca la opción fuera de la escala, como en Preguntas |
 | D13 | El inspector cortaba un ajuste en su borde inferior ("Combinar dos filtros") sin decir que seguía | `editor/inspector/inspector.css` | Hecho: degradado de 16 px al pie mientras quede contenido abajo; se apaga al llegar al fondo, ligado al scroll |
+
+## Tanda 4: Publicación, Presentar y 1024
+
+| Ítem | Qué | Dónde vive | Estado |
+|---|---|---|---|
+| P1 | En Destino, "Archivo HTML único" sin salida no mostraba estado, a diferencia de las otras filas | `publicacion/PestanaPaquete.tsx` (FilaDelHtml) | Hecho: chip neutro "No disponible" con la causa en el título |

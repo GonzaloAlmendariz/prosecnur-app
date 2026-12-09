@@ -90,7 +90,9 @@ function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
         <strong>Archivo HTML único</strong>
         <small>{causa ?? (html && !cifrasSinBaseFijada(resumen) ? `Junto al proyecto, unos ${textoDelPeso(html.peso_estimado_bytes)}` : "Junto al proyecto")}</small>
       </span>
-      {causa || !html ? null : html.nivel === "aviso" ? (
+      {causa ? (
+        <EstadoChip label="No disponible" tone="neutral" detail={causa} />
+      ) : !html ? null : html.nivel === "aviso" ? (
         <EstadoChip label={textoDelUmbral(html.umbral_aviso_bytes)} tone="warn" />
       ) : (
         <EstadoChip label="Disponible" tone="success" />
