@@ -53,6 +53,8 @@ monitoreo_aulas_brecha_celda <- function(target, observed = 0, redondear = FALSE
 #' @param celdas lista de celdas de sexo, cada una `list(target, observed)`;
 #'   se consideran sólo las que traen `target` finito; un `observed` ausente
 #'   observa 0. Sin celdas útiles, la brecha es el neto `cuota − conseguidas`.
+#'   Las conseguidas que no caen en ninguna celda se descuentan de la suma de
+#'   faltas, sin bajar del neto.
 #' @param redondear_celda techo por celda antes de sumar.
 #' @return número no negativo, o `NA` sin cuota.
 #' @keywords internal
@@ -67,7 +69,17 @@ monitoreo_aulas_brecha_facultad <- function(cuota, conseguidas, celdas = list(),
     monitoreo_aulas_brecha_celda(c$target %||% NA, c$observed %||% 0,
                                  redondear = redondear_celda)
   }, numeric(1))
-  faltas <- faltas[is.finite(faltas)]
-  if (length(faltas)) return(sum(faltas))
-  max(0, cuota - conseguidas)
+  neto <- max(0, cuota - conseguidas)
+  utiles <- is.finite(faltas)
+  if (!any(utiles)) return(neto)
+  # Las conseguidas que no caen en ninguna celda (efectivas sin sexo) siguen
+  # siendo de la facultad: pueden cubrir cualquier celda, así que se descuentan
+  # de la suma de faltas. Nunca se baja del neto: lo que falta a la facultad
+  # entera no lo tapa un reparto por celdas.
+  observadas <- vapply(celdas[utiles], function(c) {
+    o <- suppressWarnings(as.numeric(c$observed %||% 0))[1]
+    if (is.finite(o)) o else 0
+  }, numeric(1))
+  sin_celda <- max(0, conseguidas - sum(observadas))
+  max(neto, sum(faltas[utiles]) - sin_celda)
 }
