@@ -46,12 +46,18 @@ import { RejillaDeEscenas } from "./RejillaDeEscenas";
 import { partesDeLaLamina } from "./Lamina";
 import { usePresentacion } from "./usePresentacion";
 import { BarraDeSala } from "./BarraDeSala";
+import { CierreDelRecorrido } from "./CierreDelRecorrido";
+import { LineaDeEscenas } from "./LineaDeEscenas";
+import { NarracionDeSala } from "./NarracionDeSala";
+import { PunteroDeSala } from "./PunteroDeSala";
+import { punteroSiguiente, useNarracionDeSala, type PunteroDeSala as ModoDePuntero } from "./preferenciasDeSala";
 import { bloqueDeLaClave, type PaginaBajoLaSala } from "./salaDesdeLaPagina";
 import { cajaDesdePantalla, FONDO_DE_LA_SALA_MS, RETIRO_DEL_FONDO, volarHaciaFuera, type VueloDesdeFuera } from "../escenas/vueloDeFoco";
 import { DURACION_DE_VUELO_MS } from "../escenas/vuelo";
 import { ContextoDeTema, useTemaDeSala } from "./temaDeSala";
 import "./presentacion.css";
 import "./sala.css";
+import "./salaNarrada.css";
 
 /** Cómo se dibuja una lámina: en la presentación con la parte de la construcción que se ve, o en miniatura. */
 export type OpcionesDeDibujo = { hasta?: number; mini?: boolean };
@@ -199,6 +205,9 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   // Sin la sala en vivo (el tablero publicado): el menú "Más" y la pantalla en negro son de Presentar.
   const [mas, setMas] = useState(false);
   const [negro, setNegro] = useState(false);
+  // La narración bajo la escena (S) se recuerda en el navegador; el puntero (L) vale mientras dure la sala.
+  const [narracion, ponerNarracion] = useNarracionDeSala();
+  const [puntero, setPuntero] = useState<ModoDePuntero>("apagado");
   // La escena a la vista tiene todas sus cifras y su tarjeta (o su causa): la reproducción automática cuenta desde ahí.
   const [lista, setLista] = useState(false);
   // Se espera una respuesta del motor: la barra no se aparta mientras tanto.
@@ -384,6 +393,26 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
   }, [conEscenas, enApp]);
+  // Narración (S) y puntero (L): en la app y en el tablero publicado, también fuera del guion.
+  const narracionRef = useRef(narracion);
+  narracionRef.current = narracion;
+  useEffect(() => {
+    if (!conEscenas) return undefined;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || capas.current.mas) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+      if (e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        ponerNarracion(!narracionRef.current);
+      } else if (e.key === "l" || e.key === "L") {
+        e.preventDefault();
+        setPuntero(punteroSiguiente);
+      }
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [conEscenas, ponerNarracion]);
   // Con la pantalla en negro, cualquier tecla o toque la devuelve y no hace nada más (como en la sala en vivo).
   useEffect(() => {
     if (!negro) return undefined;
@@ -422,6 +451,8 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   const efectiva = pres.sentido === 0 ? "fundido" : transicion;
   const progreso = total ? (pres.indice + 1) / total : 0;
   const autoTexto = pres.enPausa ? "En pausa" : "Automática";
+  // Sin ningún párrafo de lectura en el recorrido no hay qué narrar: la franja no ocupa lugar.
+  const hayNarracion = useMemo(() => (escenas ?? []).some((e) => e.lectura.trim() !== ""), [escenas]);
   const mandos: MandosDePresentar = {
     indice: pres.indice,
     total,
@@ -445,21 +476,33 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     explorar: alExplorar ? () => alExplorar(pres.indice) : null,
     terminar: () => alSalir(pres.indice),
     espera: pres.espera,
+    narracion: narracion && hayNarracion,
+    alternarNarracion: () => ponerNarracion(!narracion),
+    sinNarracion: !hayNarracion,
+    puntero,
+    ponerPuntero: setPuntero,
   };
+  const titulares = useMemo(() => recorrido.pasos.map((p, i) => escenas?.[i]?.titular ?? p.titular), [recorrido.pasos, escenas]);
+  const llenando = pres.automatica && !pres.enPausa && !retenida && !movimientoReducido && !pres.fin;
+  const conNarracion = conEscenas && narracion && hayNarracion && !expositor;
 
   return (
     <ContextoDeTema.Provider value={tema}>
     <section
       ref={montarSala}
-      className={`tb-pres${enApp ? " con-sala" : ""}${expositor ? " is-expositor" : ""}${quieto && !esperando && !enVivo ? " is-quieto" : ""}`}
+      className={`tb-pres${enApp ? " con-sala" : ""}${expositor ? " is-expositor" : ""}${quieto && !esperando && !enVivo ? " is-quieto" : ""}${conNarracion ? " con-narracion" : ""}${puntero !== "apagado" ? " con-puntero" : ""}`}
       aria-label={`Presentación: ${recorrido.nombre}`}
       aria-roledescription="presentación"
       tabIndex={-1}
       data-movimiento={movimientoReducido ? "reducido" : undefined}
     >
-      <div className="tb-pres-progreso" aria-hidden="true">
-        <i style={{ transform: `scaleX(${progreso})` }} />
-      </div>
+      {conEscenas ? (
+        <LineaDeEscenas titulares={titulares} indice={pres.indice} fin={pres.fin} llenado={llenando ? pres.espera() : null} alElegir={pres.ir} />
+      ) : (
+        <div className="tb-pres-progreso" aria-hidden="true">
+          <i style={{ transform: `scaleX(${progreso})` }} />
+        </div>
+      )}
       <div className="tb-pres-cuerpo">
         <div ref={caja} className="tb-pres-caja" data-transicion={escenas ? "escenas" : efectiva} data-sentido={pres.sentido}>
           {fuente && escenas ? (
@@ -492,6 +535,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
               fuente={fuente}
               escenas={escenas}
               actual={pres.indice}
+              nombre={recorrido.nombre}
               alElegir={(i) => {
                 setRejilla(false);
                 pres.ir(i);
@@ -514,27 +558,16 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
             </div>
           ) : null}
           {pres.fin ? (
-            <div className="tb-pres-final" role="status">
-              <b>Fin del recorrido</b>
-              <span>{`${recorrido.nombre}, ${total} ${total === 1 ? unidad : `${unidad}s`}`}</span>
-              {enApp ? <div ref={setRanuraFinal} className="tb-pres-final-extra" /> : null}
-              <div className="tb-pres-final-acciones">
-                <button type="button" className="tb-pres-b is-texto" onClick={pres.volverAlInicio}>
-                  <Undo2 size={15} aria-hidden="true" />
-                  Volver al inicio
-                </button>
-                {alExplorar ? (
-                  <button type="button" className="tb-pres-b is-texto" onClick={() => alExplorar(pres.indice)}>
-                    <MousePointer2 size={15} aria-hidden="true" />
-                    Explorar el tablero
-                  </button>
-                ) : null}
-                <button type="button" className="tb-pres-b is-texto" onClick={() => alSalir(pres.indice)}>
-                  <X size={15} aria-hidden="true" />
-                  Terminar
-                </button>
-              </div>
-            </div>
+            <CierreDelRecorrido
+              nombre={recorrido.nombre}
+              titulares={titulares}
+              unidad={unidad}
+              alIr={pres.ir}
+              alInicio={pres.volverAlInicio}
+              alExplorar={alExplorar ? () => alExplorar(pres.indice) : undefined}
+              alTerminar={() => alSalir(pres.indice)}
+              extra={enApp ? <div ref={setRanuraFinal} className="tb-pres-final-extra" /> : undefined}
+            />
           ) : null}
         </div>
         {expositor && notaDe ? (
@@ -543,6 +576,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
             total={total}
             nota={notaDe(pres.indice)}
             unidad={unidad}
+            narracion={escenas?.[pres.indice]?.lectura ?? ""}
             siguiente={
               pres.indice >= total - 1
                 ? null
@@ -559,6 +593,8 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
           <BarraDeSala mandos={mandos} alNegro={() => setNegro(true)} mas={mas} alMas={setMas} />
         </div>
       ) : null}
+      {conNarracion ? <NarracionDeSala texto={enVivo || pres.fin || rejilla ? "" : escenas?.[pres.indice]?.lectura ?? ""} clave={pres.indice} /> : null}
+      {puntero !== "apagado" && !negro ? <PunteroDeSala modo={puntero} /> : null}
       {negro && !enApp ? <div className="tb-pres-negro" role="status" aria-label="Pantalla en negro" /> : null}
       {enApp || conEscenas ? null : (
       <div ref={barra} className="tb-pres-ctl" role="toolbar" aria-label="Controles de la presentación">
@@ -638,6 +674,10 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
               <dd>Escenas</dd>
               <dt><kbd>M</kbd></dt>
               <dd>Mapa del tablero</dd>
+              <dt><kbd>S</kbd></dt>
+              <dd>Narración</dd>
+              <dt><kbd>L</kbd></dt>
+              <dd>Puntero láser y reflector</dd>
             </>
           ) : null}
           {notaDe ? (

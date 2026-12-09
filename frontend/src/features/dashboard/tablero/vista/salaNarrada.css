@@ -1,0 +1,553 @@
+/* Sala de Presentar: línea de escenas, narración, puntero y cierre del recorrido. Superficie publicada: solo tokens de
+ * app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css. Movimiento solo con transform y opacity. */
+
+/* --- Línea de escenas ------------------------------------------------------------------ */
+
+.tb-pres-progreso.tb-linea {
+  height: auto;
+  padding: 0 var(--pulso-space-8);
+  background: none;
+  /* La zona que despierta la línea es más alta que la línea: no hay que apuntarle a 3 px. */
+  padding-block: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.tb-linea-tramos {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tb-linea-tramos > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tb-linea-tramo {
+  display: block;
+  width: 100%;
+  height: 16px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  background-image: none;
+  box-shadow: none;
+  cursor: pointer;
+  position: relative;
+}
+
+/* El tramo: una pista tenue y su relleno. */
+.tb-linea-tramo::before,
+.tb-linea-tramo > i {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 4px;
+  border-radius: 2px;
+  transition: transform var(--motion-dur-base) var(--motion-ease-out), opacity var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-linea-tramo::before {
+  background: color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+}
+
+.tb-linea-tramo > i {
+  transform-origin: 0 50%;
+  background: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+}
+
+.tb-linea-tramo[data-estado="falta"] > i {
+  transform: scaleX(0);
+}
+
+.tb-linea-tramo[data-estado="vista"] > i {
+  opacity: 0.55;
+}
+
+.tb-linea-tramo[data-estado="actual"] > i {
+  background: var(--pulso-surface);
+}
+
+@keyframes tb-linea-llena {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.tb-linea-tramo > i.is-llenando {
+  animation: tb-linea-llena linear both;
+  transition: none;
+}
+
+/* Al acercar el puntero, toda la línea engorda y el tramo señalado se enciende. */
+.tb-linea:hover .tb-linea-tramo::before,
+.tb-linea:hover .tb-linea-tramo > i,
+.tb-linea:focus-within .tb-linea-tramo::before,
+.tb-linea:focus-within .tb-linea-tramo > i {
+  top: 4px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.tb-linea-tramo:hover::before,
+.tb-linea-tramo:focus-visible::before {
+  background: color-mix(in srgb, var(--pulso-surface) 34%, transparent);
+}
+
+.tb-linea-tramo:focus-visible {
+  outline: 2px solid var(--pulso-surface);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tb-linea-rotulo {
+  position: absolute;
+  top: calc(100% - var(--pulso-space-2));
+  z-index: 6;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  max-width: min(420px, 60vw);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--tb-sala-radio-control);
+  transform: translateX(-50%);
+  background: var(--tb-sala-fondo);
+  box-shadow: inset 0 0 0 1px var(--tb-sala-filete), var(--tb-sala-sombra);
+  font-size: var(--pulso-type-subtitle-size);
+  color: var(--pulso-surface);
+  pointer-events: none;
+  animation: tb-pres-fundido 120ms linear both;
+}
+
+.tb-linea-rotulo[data-lado="inicio"] {
+  transform: translateX(-12%);
+}
+
+.tb-linea-rotulo[data-lado="fin"] {
+  transform: translateX(-88%);
+}
+
+.tb-linea-rotulo > b {
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--pulso-surface) 60%, transparent);
+}
+
+.tb-linea-rotulo > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Con el puntero quieto la línea se queda, tenue: dice por dónde va el recorrido sin pedir atención. */
+.tb-pres.is-quieto .tb-linea {
+  opacity: 0.6;
+}
+
+.tb-linea {
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out);
+}
+
+/* La línea ocupa el borde superior: la escena baja lo justo para no tocarla. */
+.tb-pres:has(.tb-linea) .tb-pres-cuerpo {
+  padding-top: calc(var(--pulso-space-7) + var(--pulso-space-2));
+}
+
+/* --- Narración -------------------------------------------------------------------------- */
+
+.tb-pres.con-narracion .tb-pres-cuerpo {
+  padding-bottom: 176px;
+}
+
+.tb-narra {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  z-index: 2;
+  width: min(980px, calc(100% - 2 * var(--pulso-space-8)));
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@keyframes tb-narra-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.tb-narra-texto {
+  margin: 0;
+  max-height: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  text-align: center;
+  text-wrap: balance;
+  font-size: calc(var(--pulso-type-title-size) * 1.15);
+  line-height: 1.4;
+  font-weight: var(--pulso-weight-medium);
+  color: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+  animation: tb-narra-entra 420ms var(--motion-ease-out) 180ms both;
+}
+
+/* --- Puntero ----------------------------------------------------------------------------- */
+
+.tb-pres.con-puntero,
+.tb-pres.con-puntero * {
+  cursor: none;
+}
+
+/* Sobre los controles el cursor vuelve: hay que poder apuntarles. */
+.tb-pres.con-puntero :is(.tb-pres-ctl, .tb-linea, .tb-menu, .tb-esf, .tb-pres-rejilla, .tb-pres-final),
+.tb-pres.con-puntero :is(.tb-pres-ctl, .tb-linea, .tb-menu, .tb-esf, .tb-pres-rejilla, .tb-pres-final) * {
+  cursor: auto;
+}
+
+.tb-pres.con-puntero :is(.tb-pres-ctl, .tb-linea, .tb-menu, .tb-esf, .tb-pres-rejilla, .tb-pres-final) :is(button, a) {
+  cursor: pointer;
+}
+
+.tb-puntero {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.tb-puntero[data-visto] {
+  opacity: 1;
+}
+
+.tb-puntero-punto,
+.tb-puntero-estela {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  transform: translate(var(--tb-puntero-x, -100px), var(--tb-puntero-y, -100px)) translate(-50%, -50%);
+}
+
+.tb-puntero-punto {
+  width: 12px;
+  height: 12px;
+  background: var(--pulso-danger-solid);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--pulso-surface) 85%, transparent),
+    0 0 14px 4px color-mix(in srgb, var(--pulso-danger-solid) 70%, transparent);
+}
+
+/* La estela llega un instante después que el punto: deja ver hacia dónde se movió. */
+.tb-puntero-estela {
+  width: 34px;
+  height: 34px;
+  background: color-mix(in srgb, var(--pulso-danger-solid) 22%, transparent);
+  transition: transform 180ms var(--motion-ease-out);
+}
+
+.tb-puntero-reflector {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 170px at var(--tb-puntero-x, 50%) var(--tb-puntero-y, 50%),
+    transparent 0,
+    transparent 150px,
+    color-mix(in srgb, black 68%, transparent) 170px
+  );
+  animation: tb-pres-fundido 200ms linear both;
+}
+
+/* --- Cierre del recorrido ------------------------------------------------------------- */
+
+.tb-pres-final:has(.tb-cierre) {
+  justify-content: center;
+  padding: var(--pulso-space-8);
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.tb-cierre {
+  width: min(1040px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--pulso-space-8);
+  align-items: center;
+}
+
+.tb-cierre-cab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+@keyframes tb-cierre-sube {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.tb-cierre-cab > * {
+  animation: tb-cierre-sube 460ms var(--motion-ease-out) both;
+}
+
+.tb-cierre-cab > :nth-child(2) { animation-duration: 520ms; }
+.tb-cierre-cab > :nth-child(3) { animation-duration: 600ms; }
+
+.tb-pres-final .tb-cierre-cab > b {
+  font-size: calc(var(--pulso-type-display-size) * 1.5);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.tb-cierre .tb-pres-final-acciones {
+  flex-wrap: wrap;
+  margin-top: var(--pulso-space-5);
+}
+
+.tb-cierre .tb-pres-b.is-texto {
+  padding: 0 var(--pulso-space-4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 22%, transparent);
+}
+
+.tb-cierre .tb-pres-b.tb-cierre-principal {
+  background: var(--pulso-surface);
+  color: var(--pulso-brand-navy);
+  box-shadow: none;
+}
+
+.tb-cierre .tb-pres-b.tb-cierre-principal:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pulso-surface) 88%, transparent);
+}
+
+.tb-cierre-indice {
+  min-width: 0;
+  padding-left: var(--pulso-space-8);
+  border-left: 1px solid color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+  animation: tb-cierre-sube 640ms var(--motion-ease-out) both;
+}
+
+.tb-pres-final .tb-cierre-rotulo {
+  display: block;
+  margin-bottom: var(--pulso-space-3);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: color-mix(in srgb, var(--pulso-surface) 55%, transparent);
+}
+
+.tb-cierre-indice > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(56vh, 520px);
+  overflow-y: auto;
+}
+
+.tb-cierre-escena {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-3);
+  border: 0;
+  border-radius: var(--tb-sala-radio-control);
+  background: none;
+  background-image: none;
+  box-shadow: none;
+  font: inherit;
+  text-align: left;
+  color: var(--pulso-surface);
+  cursor: pointer;
+  transition: background-color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-cierre-escena:hover {
+  background: color-mix(in srgb, var(--pulso-surface) 10%, transparent);
+}
+
+.tb-cierre-escena:focus-visible {
+  outline: 2px solid var(--pulso-surface);
+  outline-offset: -2px;
+}
+
+.tb-pres-final .tb-cierre-escena > b {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--pulso-surface) 50%, transparent);
+}
+
+.tb-pres-final .tb-cierre-escena > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-surface);
+}
+
+@media (max-width: 900px) {
+  .tb-cierre {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pulso-space-6);
+  }
+
+  .tb-cierre-indice {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+.tb-pres[data-movimiento="reducido"] :is(.tb-narra-texto, .tb-cierre-cab > *, .tb-cierre-indice, .tb-linea-rotulo, .tb-puntero-reflector),
+.tb-pres[data-movimiento="reducido"] .tb-linea-tramo > i {
+  animation: none !important;
+  transition: none;
+}
+
+.tb-pres[data-movimiento="reducido"] .tb-puntero-estela {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-pres :is(.tb-narra-texto, .tb-cierre-cab > *, .tb-cierre-indice, .tb-linea-rotulo, .tb-puntero-reflector),
+  .tb-pres .tb-linea-tramo > i {
+    animation: none !important;
+    transition: none;
+  }
+
+  .tb-pres .tb-puntero-estela {
+    display: none;
+  }
+}
+
+/* --- Rejilla de escenas ------------------------------------------------------------------ */
+
+.tb-pres-rejilla:has(.tb-pres-rejilla-cab) {
+  display: flex;
+  flex-direction: column;
+  padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-5);
+}
+
+.tb-pres-rejilla-cab {
+  flex: none;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto var(--pulso-space-5);
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+}
+
+.tb-pres-rejilla-cab > b {
+  font-size: var(--pulso-type-display-size);
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.01em;
+  color: var(--pulso-surface);
+}
+
+.tb-pres-rejilla-cab > span {
+  font-size: var(--pulso-type-subtitle-size);
+  color: color-mix(in srgb, var(--pulso-surface) 60%, transparent);
+}
+
+.tb-pres-rejilla:has(.tb-pres-rejilla-cab) .tb-pres-rejilla-lista {
+  width: 100%;
+}
+
+/* Con pocas escenas las miniaturas crecen: cuatro por fila en vez de cinco o seis chicas con media sala vacía. */
+.tb-pres-rejilla[data-pocas] .tb-pres-rejilla-lista {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
+  gap: var(--pulso-space-5) var(--pulso-space-4);
+}
+
+.tb-pres-rejilla[data-pocas] .tb-pres-rejilla-pie {
+  font-size: var(--pulso-type-subtitle-size);
+}
+
+/* Las miniaturas entran una tras otra, apenas: la rejilla se arma, no aparece de golpe. */
+@keyframes tb-rejilla-entra {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.tb-pres-rejilla-lista > li {
+  animation: tb-rejilla-entra 360ms var(--motion-ease-out) both;
+}
+
+.tb-pres-rejilla-lista > li:nth-child(2) { animation-duration: 400ms; }
+.tb-pres-rejilla-lista > li:nth-child(3) { animation-duration: 440ms; }
+.tb-pres-rejilla-lista > li:nth-child(4) { animation-duration: 480ms; }
+.tb-pres-rejilla-lista > li:nth-child(n + 5) { animation-duration: 520ms; }
+
+.tb-pres-rejilla-escena .tb-pres-rejilla-mini {
+  transition:
+    box-shadow var(--motion-dur-press) var(--motion-ease-out),
+    transform var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-pres-rejilla-escena:hover .tb-pres-rejilla-mini {
+  transform: translateY(-2px);
+}
+
+.tb-pres[data-movimiento="reducido"] .tb-pres-rejilla-lista > li {
+  animation: none;
+}
+
+.tb-pres[data-movimiento="reducido"] .tb-pres-rejilla-escena:hover .tb-pres-rejilla-mini {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-pres .tb-pres-rejilla-lista > li {
+    animation: none;
+  }
+
+  .tb-pres .tb-pres-rejilla-escena:hover .tb-pres-rejilla-mini {
+    transform: none;
+  }
+}
+
+/* --- Vista del expositor ----------------------------------------------------------------- */
+
+/* Cuatro datos en dos columnas: el tiempo total y el de la escena, por dónde va y la hora. */
+.tb-expo-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-3) var(--pulso-space-5);
+}
+
+.tb-expo-datos .tb-pres-dato {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-1);
+}
+
+.tb-expo-datos .tb-pres-dato b {
+  font-size: calc(var(--pulso-type-kpi-size) * 0.8);
+  line-height: 1.1;
+}
+
+.tb-expo-narra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid color-mix(in srgb, var(--pulso-surface) 12%, transparent);
+}
+
+.tb-expo-narra p {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--pulso-surface) 72%, transparent);
+}
