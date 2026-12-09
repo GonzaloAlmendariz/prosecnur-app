@@ -128,6 +128,9 @@ test_that("HTML de correo compatible: tablas de 600 px, botón bulletproof, alt 
   sid <- .cmail_fx_session(); on.exit(session_delete(sid), add = TRUE)
   for (builder in list(.cmail_preset_recuperacion, .cmail_preset_invitacion)) {
     t <- .cmail_template_normalize(builder())
+    # El justificado (y su regla) es el defecto del render; las plantillas de
+    # partida declaran "left" desde 2026-12-09.
+    t$theme$text_align <- NULL
     images <- .cmail_images_resolve(session_get(sid), t)
     mc <- collection_mail_render(t, "mailchimp", images = images)
     pv <- collection_mail_render(t, "preview", values = .cmail_synthetic_values(t), images = images)

@@ -535,7 +535,9 @@ leer_instrumento_xlsform <- function(path){
     })
   }
   survey_raw  <- suppressWarnings(readxl::read_excel(path, sheet = "survey"))
-  choices_raw <- suppressWarnings(readxl::read_excel(path, sheet = "choices"))
+  # Un formulario sin preguntas de opciones puede no traer la hoja "choices" (XLSForm lo admite).
+  choices_raw <- if ("choices" %in% hojas) suppressWarnings(readxl::read_excel(path, sheet = "choices")) else
+    tibble::tibble(list_name = character(0), name = character(0), label = character(0))
   # Tabla de lugares: puestos analizables y filas auxiliares como notas (carga_orden_tabla.R).
   survey_raw  <- carga_orden_tabla_survey(survey_raw)
 
@@ -544,7 +546,8 @@ leer_instrumento_xlsform <- function(path){
   choices <- choices_raw
 
   # columnas base en survey
-  if (!"name" %in% names(survey)) stop("La hoja 'survey' debe tener columna 'name'.")
+  if (!"name" %in% names(survey)) stop_api(400, "E_XLSFORM_SURVEY_INVALIDO",
+    "La hoja \"survey\" no tiene la columna \"name\", que da el nombre de cada pregunta.")
   if (!"type" %in% names(survey)) survey$type <- NA_character_
 
   # auxiliares mínimas
@@ -560,8 +563,10 @@ leer_instrumento_xlsform <- function(path){
   survey$label_spanish_es <- if (!is.na(s_es_col)) as.character(survey[[s_es_col]]) else NA_character_
 
   # columnas base en choices
-  if (!"list_name" %in% names(choices)) stop("La hoja 'choices' debe tener 'list_name'.")
-  if (!"name" %in% names(choices))     stop("La hoja 'choices' debe tener 'name' (código).")
+  if (!"list_name" %in% names(choices)) stop_api(400, "E_XLSFORM_SURVEY_INVALIDO",
+    "La hoja \"choices\" no tiene la columna \"list_name\", que dice a qué lista pertenece cada opción.")
+  if (!"name" %in% names(choices)) stop_api(400, "E_XLSFORM_SURVEY_INVALIDO",
+    "La hoja \"choices\" no tiene la columna \"name\", que da el código de cada opción.")
 
   choices$list_norm <- .norm_list_name(choices$list_name)
   choices$choice_code <- as.character(choices$name)

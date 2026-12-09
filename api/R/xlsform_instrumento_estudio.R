@@ -24,8 +24,25 @@
       file_id = fid,
       nombre = as.character(meta$original_name %||% "")[1],
       base = base,
-      n_questions = as.integer(conteos$questions_count %||% 0L)
+      n_questions = as.integer(conteos$questions_count %||% 0L),
+      # El formulario de la biblioteca del que sale, si la base está ligada a una de sus revisiones: con él el
+      # editor sabe que ya lo tiene, sin comparar nombres de archivo (recorrido entre módulos, 2026-12-09).
+      form_id = .xlsform_instrumento_form_id(s, bases[[base]]$instrument_revision_id)
     ))
+  }
+  NULL
+}
+
+#' El formulario de la biblioteca dueño de una revisión publicada, o `NULL`.
+#' @keywords internal
+.xlsform_instrumento_form_id <- function(s, revision_id) {
+  rid <- as.character(revision_id %||% "")[1]
+  if (is.na(rid) || !nzchar(rid)) return(NULL)
+  for (rev in s$instrument_revisions %||% list()) {
+    if (identical(as.character(rev$revision_id %||% "")[1], rid)) {
+      fid <- as.character(rev$form_id %||% "")[1]
+      return(if (is.na(fid) || !nzchar(fid)) NULL else fid)
+    }
   }
   NULL
 }

@@ -9,6 +9,8 @@
 // causa; C4, el formulario de agregar y la acción quedan a la vista bajo la tabla.
 
 import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
+import { BandejaDeEntrada } from "./BandejaDeEntrada";
+import "./aprobacionDelCliente.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -131,6 +133,7 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
 
   return (
     <div className="rec-pru-mesa">
+    <div className="rec-apr-columna">
     <Panel
       className="rec-pru"
       aria-label="Lista de prueba"
@@ -186,6 +189,8 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
       ) : null}
       {falla ? <p className="rec-pru-falla" role="alert">{falla}</p> : null}
     </Panel>
+    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} />
+    </div>
     {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. */}
     <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que recibe la lista" />
     </div>

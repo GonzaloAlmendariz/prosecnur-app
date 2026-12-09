@@ -46,6 +46,7 @@ const ARREGLO: Readonly<Record<string, string>> = {
   piezas_contrast: "Elige para la pieza un color que resalte sobre el fondo, en Bloque › Color.",
   icon_text_sm_icon: "Pon en el bloque la dirección web (https) del ícono; si no, el texto sale solo, sin ícono.",
   logos_duplicados: "Quita la franja de logos o marca que el banner no los trae.",
+  logo_franja_oscura: 'Elige "Logos en blanco" o la franja "Claro" en Identidad, o sube la versión del logo para fondo oscuro.',
 };
 
 export function comoArreglar(code: string): string | null {

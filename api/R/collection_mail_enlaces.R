@@ -49,6 +49,9 @@
       for (l in .cmail_links(as.character(txt))) if (.cmail_link_label_vacio(l$label)) add(id, "entries", "enlace")
     }
     if (identical(type, "button") && .cmail_link_label_vacio(.cmail_one(b$text))) add(id, "text", "boton")
+    # Las secciones con llamado (feature, deadline) pintan `button_text` como botón enlazado.
+    bt <- .cmail_one(b$button_text)
+    if (!is.null(bt) && nzchar(trimws(bt)) && .cmail_link_label_vacio(bt)) add(id, "button_text", "boton")
     if (identical(type, "image")) {
       url <- .cmail_one(b$url)
       alt <- if (isTRUE(unlist(b$decorative))) "" else .cmail_one(b$alt) %||% ""

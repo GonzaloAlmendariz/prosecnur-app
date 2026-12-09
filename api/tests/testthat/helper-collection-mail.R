@@ -193,8 +193,18 @@
   html <- sub("</table></div></body></html>", "</table></body></html>", html, fixed = TRUE)
   html <- gsub('<(h[23]) style="margin:0;font-size:[0-9]+px;line-height:[0-9]+px;font-weight:bold;"(.*?)</\\1>',
                '<p style="margin:0;font-weight:bold;"\\2</p>', html, perl = TRUE)
-  gsub('<h2 (style="margin:0;font-family:[^"]*font-size:22px;line-height:28px;font-weight:bold;[^"]*")(.*?)</h2>',
-       "<p \\1\\2</p>", html, perl = TRUE)
+  html <- gsub('<h2 (style="margin:0;font-family:[^"]*font-size:22px;line-height:28px;font-weight:bold;[^"]*")(.*?)</h2>',
+               "<p \\1\\2</p>", html, perl = TRUE)
+  .cmail_fx_logos_fijos(html)
+}
+
+# Los logos de la cabecera ceden sin media query (width:100% con su max-width,
+# para Gmail con cuentas que no son de Gmail); antes llevaban ancho y alto fijos
+# en el estilo y la regla de teléfono ponía el tope. Se deshace para la huella.
+.cmail_fx_logos_fijos <- function(html) {
+  html <- gsub('(<img class="cmail-logo"[^>]*? width="([0-9]+)" height="([0-9]+)"[^>]*?style="[^"]*?)width:100%;max-width:[0-9]+px;height:auto;',
+               "\\1width:\\2px;height:\\3px;", html, perl = TRUE)
+  sub(".cmail-logo{height:auto !important;}", ".cmail-logo{max-width:100% !important;height:auto !important;}", html, fixed = TRUE)
 }
 
 # Las huellas también son de antes de que la firma fuera una sola fila (recorrido

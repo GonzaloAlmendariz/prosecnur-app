@@ -11,9 +11,12 @@ import type { LibraryEntry } from "../state/persistence";
 
 export function ofrecerInstrumentoDelEstudio(
   instrumento: InstrumentoDelEstudio | null,
-  forms: readonly Pick<LibraryEntry, "source" | "nQuestions">[],
+  forms: readonly (Pick<LibraryEntry, "source" | "nQuestions"> & { id?: string })[],
 ): boolean {
   if (!instrumento || instrumento.n_questions <= 0) return false;
+  // La base está ligada a una revisión de un formulario de la biblioteca: ya está aquí, se llame como se llame su
+  // archivo (Carga lo guarda con el nombre del formulario) y cuente lo que cuente (recorrido entre módulos, 2026-12-09).
+  if (instrumento.form_id && forms.some((f) => f.id === instrumento.form_id)) return false;
   const nombre = instrumento.nombre.trim().toLowerCase();
   const yaEsta = forms.some((f) => {
     const origen = f.source?.original_name;

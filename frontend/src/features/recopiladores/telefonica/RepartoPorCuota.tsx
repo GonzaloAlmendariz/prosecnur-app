@@ -18,7 +18,7 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { RefreshCw, Table2, Users } from "../../../vendor/lucide-react";
+import { Printer, RefreshCw, Table2, Users } from "../../../vendor/lucide-react";
 import { redondearCarga, type FilaDelReparto } from "./modeloAsignacion";
 
 type Props = {
@@ -38,9 +38,12 @@ type Props = {
   onAsignar: () => void;
   /** El resultado de "Asignar" (el contenedor de la descarga). */
   salida?: ReactNode;
+  /** Imprime una ficha por operador (sus casos, el guion y el catálogo de Status). */
+  onImprimirFichas?: () => void;
+  imprimiendo?: boolean;
 };
 
-export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, guardando, bloqueoDeAsignar, asignando, cargaDe, onCarga, onSortear, onAsignar, salida }: Props) {
+export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, guardando, bloqueoDeAsignar, asignando, cargaDe, onCarga, onSortear, onAsignar, salida, onImprimirFichas, imprimiendo = false }: Props) {
   const columnas: PulsoTableColumna<FilaDelReparto>[] = [
     { id: "operador", encabezado: "Operador", ancho: 168, celda: (f) => f.operador, valor: (f) => f.operador },
     {
@@ -78,6 +81,17 @@ export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, gua
           >
             <RefreshCw size={14} aria-hidden /> Nueva asignación aleatoria
           </PulsoButton>
+          {onImprimirFichas ? (
+            <PulsoButton
+              variant="secondary"
+              size="sm"
+              disabled={!disponible || imprimiendo || !filas.some((f) => f.total > 0)}
+              ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los Status"
+              onClick={onImprimirFichas}
+            >
+              <Printer size={14} aria-hidden /> Imprimir fichas
+            </PulsoButton>
+          ) : null}
           <PulsoButton
             variant="primary"
             size="sm"

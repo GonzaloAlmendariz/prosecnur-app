@@ -41,6 +41,7 @@ TRANSVERSALES <- c(
   "test-descargas-entrega.R",                   # un Content-Disposition a mano o un entregable escrito relativo al cwd
   "test-entregables-catalogo.R",                # un kind registrado en cualquier módulo sin entrada en el catálogo (ADR 0133)
   "test-ceros-izq-portable.R",                  # un sprintf("%0Ns") que en Linux y Windows rellena con espacios
+  "test-errors-api-error-reemision.R",         # un tryCatch(api_error = stop, error = h) que pierde el código del error
   "test-analitica-config-lectura.R"             # un s$analitica_config en cualquier archivo, que por coincidencia parcial lee el contenedor por base
 )
 

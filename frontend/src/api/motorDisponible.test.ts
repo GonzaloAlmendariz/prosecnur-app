@@ -4,6 +4,8 @@ import { apiFetch } from "./core";
 import {
   esFalloDeRed,
   leerEstadoDelMotor,
+  MENSAJE_SIN_MOTOR,
+  SinRespuestaDelMotor,
   notificarFallo,
   notificarRespuesta,
   reiniciarEstadoDelMotor,
@@ -64,10 +66,23 @@ describe("el estado avisa solo cuando cambia", () => {
 });
 
 describe("apiFetch publica el estado", () => {
-  test("un fetch que rechaza por red deja el motor sin respuesta y relanza el error", async () => {
+  test("un fetch que rechaza por red deja el motor sin respuesta y relanza el error en llano", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
-    await expect(apiFetch("/api/system/health")).rejects.toThrow("Failed to fetch");
+    const error = await apiFetch("/api/system/health").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SinRespuestaDelMotor);
+    // Sigue siendo TypeError: quien distinguía "no respondió" por tipo no cambia.
+    expect(error).toBeInstanceOf(TypeError);
+    expect((error as Error).message).toBe(MENSAJE_SIN_MOTOR);
+    expect((error as Error).message).not.toMatch(/fetch/i);
+    expect(esFalloDeRed(error)).toBe(true);
     expect(leerEstadoDelMotor().sinRespuesta).toBe(true);
+  });
+
+  test("un AbortError pedido por la app pasa tal cual", async () => {
+    const abort = new DOMException("The operation was aborted.", "AbortError");
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(abort)));
+    await expect(apiFetch("/api/system/health")).rejects.toBe(abort);
+    expect(leerEstadoDelMotor().sinRespuesta).toBe(false);
   });
 
   test("la respuesta siguiente lo devuelve a disponible", async () => {
