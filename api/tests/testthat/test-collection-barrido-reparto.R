@@ -184,7 +184,7 @@ test_that("sin selección de Cálculo, el reparto no está disponible y dice la 
   sid <- .mbr_sesion_campana(); on.exit(session_delete(sid), add = TRUE)
   g <- collection_telefonica_config_get(sid)
   expect_false(g$reparto$disponible)
-  expect_match(g$reparto$causa, "Falta la selección de Cálculo de muestra")
+  expect_match(g$reparto$causa, "sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra")
   expect_identical(g$reparto$cuotas, list())
   expect_identical(g$reparto$sin_asignar, 0L)
 })

@@ -278,7 +278,7 @@ test_that("sin selección de Cálculo, error E_COLLECTION_BARRIDO_SIN_SELECCION 
   expect_identical(.mbb_codigo(collection_telefonica_base_barrido(sid)), "E_COLLECTION_BARRIDO_SIN_SELECCION")
   res <- collection_telefonica_base_barrido_resumen(sid)
   expect_false(res$disponible)
-  expect_match(res$motivo, "Falta la selección de Cálculo de muestra")
+  expect_match(res$motivo, "sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra")
 })
 
 test_that("una columna de teléfono que el marco no tiene es error con la columna faltante", {
