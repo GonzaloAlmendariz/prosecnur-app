@@ -730,6 +730,18 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-escala-opciones > li[data-paso="4"] { border-top-color: var(--pulso-data-seq-4); }
 .tablero-datos-escala-opciones > li[data-paso="5"] { border-top-color: var(--pulso-data-seq-5); }
 
+/* Una opción fuera de la escala ("Sin información"): sin tono de posición, con un respiro antes. */
+.tablero-datos-escala-opciones > li[data-fuera] {
+  margin-left: var(--pulso-space-2);
+  border-top-color: var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-chip);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-datos-escala-opciones > li:not([data-fuera]):has(+ li[data-fuera]) {
+  border-radius: 0 var(--pulso-radius-chip) var(--pulso-radius-chip) 0;
+}
+
 .tablero-datos-escala-fila[data-confirmada="false"] .tablero-datos-escala-opciones > li {
   border-top-color: var(--pulso-border-strong);
   color: var(--pulso-text-muted);

@@ -98,7 +98,11 @@ export function propuestasDeEscala(fuente: FuenteDelTablero): Map<string, string
 }
 
 /** Una lista de opciones que la app propone como escala o que el analista ya confirmó: se decide una vez por lista. */
-export type ListaDeEscala = { lista: string; opciones: string[]; preguntas: VariableDeFuente[]; confirmada: boolean };
+/**
+ * Una lista de opciones que se puede confirmar como escala: sus puntos (`opciones`, en orden) y, aparte, las opciones
+ * que quedan fuera de la escala ("No sabe", "Sin información"; `no_sustantiva` de la fuente), que no son un punto más.
+ */
+export type ListaDeEscala = { lista: string; opciones: string[]; fuera: string[]; preguntas: VariableDeFuente[]; confirmada: boolean };
 
 /**
  * Las listas que se pueden confirmar como escala, en el orden de su primera pregunta: las que la app propone y las
@@ -112,7 +116,14 @@ export function listasDeEscala(fuente: FuenteDelTablero, tablero: Pick<CapasDeBa
     if (!v.lista || (!propuestas.has(v.lista) && !confirmadas.has(v.lista))) continue;
     const previa = porLista.get(v.lista);
     if (previa) previa.preguntas.push(v);
-    else porLista.set(v.lista, { lista: v.lista, opciones: v.opciones.map((o) => o.etiqueta), preguntas: [v], confirmada: confirmadas.has(v.lista) });
+    else
+      porLista.set(v.lista, {
+        lista: v.lista,
+        opciones: v.opciones.filter((o) => o.no_sustantiva !== true).map((o) => o.etiqueta),
+        fuera: v.opciones.filter((o) => o.no_sustantiva === true).map((o) => o.etiqueta),
+        preguntas: [v],
+        confirmada: confirmadas.has(v.lista),
+      });
   }
   return [...porLista.values()];
 }
