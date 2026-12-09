@@ -181,7 +181,6 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
             <p className="tablero-hoja-vacio">{`${nombreDe(v, capas)} no tiene uniones.`}</p>
           )}
           <div className="tablero-datos-nueva">
-            <PulsoInput size="sm" aria-label="Nombre de la unión" placeholder="Nombre de la unión" value={nombre} maxLength={LARGO_ETIQUETA_GRUPO} onChange={(e) => setNombre(e.target.value)} />
             {/* Elegir opciones de una lista no es encender un estado: van como fichas de selección del kit. */}
             <ul className="tablero-datos-union" aria-label="Opciones de la unión" data-qa-geometry-group="tablero/datos/union" data-qa-geometry-contract="intrinsic">
               {v.opciones.map((o) => {
@@ -200,11 +199,15 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
                 );
               })}
             </ul>
+            {/* Primero las opciones, después el nombre con su botón en la misma fila (auditoría estética D8). */}
+            <div className="tablero-datos-nueva-fila">
+              <PulsoInput size="sm" aria-label="Nombre de la unión" placeholder="Nombre de la unión" value={nombre} maxLength={LARGO_ETIQUETA_GRUPO} onChange={(e) => setNombre(e.target.value)} />
+              <PulsoButton variant="secondary" size="sm" disabled={!nombre.trim() || elegidas.length < 2} onClick={crear}>
+                <Plus size={14} aria-hidden="true" />
+                Crear la unión
+              </PulsoButton>
+            </div>
             {problemas.length ? <Alert kind="error">{problemas.join(" ")}</Alert> : null}
-            <PulsoButton variant="secondary" size="sm" disabled={!nombre.trim() || elegidas.length < 2} onClick={crear}>
-              <Plus size={14} aria-hidden="true" />
-              Crear la unión
-            </PulsoButton>
           </div>
         </>
       ) : null}
