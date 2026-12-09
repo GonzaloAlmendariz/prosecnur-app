@@ -361,6 +361,8 @@ export type FrecuenciasPreviewFila = {
   /** Proporción de 0 a 1 sobre el total de la tabla, sin redondear. */
   pct: number | null;
   especial: boolean;
+  /** El rótulo no es ninguna opción de la lista de respuestas: el archivo escribe el valor crudo (un "4" en Sexo). */
+  fuera_de_lista: boolean;
 };
 
 export type FrecuenciasPreviewDenominador = "respondieron" | "marcaron_alguna_opcion" | "casos_validos";
@@ -526,6 +528,7 @@ export function normalizarFrecuenciasPreview(raw: unknown): FrecuenciasPreview {
           n: exigido(numero(fila.n), `${campo("filas")}[${k}].n`),
           pct: numero(fila.pct),
           especial: logico(fila.especial),
+          fuera_de_lista: logico(fila.fuera_de_lista),
         };
       }),
       total: { n: numero(total.n), pct: numero(total.pct) },

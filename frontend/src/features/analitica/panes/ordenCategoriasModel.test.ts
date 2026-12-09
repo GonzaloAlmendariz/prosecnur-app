@@ -101,6 +101,7 @@ describe("derivarCatalogoListas", () => {
       tieneOverride: true,
       ordinalAuto: false,
       ordinalEfectivo: false,
+      primeraPregunta: "p1",
     });
     expect(catalogo[1]).toEqual({
       listName: "acuerdo",
@@ -109,6 +110,7 @@ describe("derivarCatalogoListas", () => {
       tieneOverride: false,
       ordinalAuto: false,
       ordinalEfectivo: false,
+      primeraPregunta: "p3",
     });
   });
 
@@ -123,7 +125,7 @@ describe("derivarCatalogoListas", () => {
     const catalogo = derivarCatalogoListas(variables, dataReview, {});
 
     expect(catalogo).toEqual([
-      { listName: "canales", nVariables: 2, nCategorias: 3, tieneOverride: false, ordinalAuto: false, ordinalEfectivo: false },
+      { listName: "canales", nVariables: 2, nCategorias: 3, tieneOverride: false, ordinalAuto: false, ordinalEfectivo: false, primeraPregunta: "a1" },
     ]);
   });
 

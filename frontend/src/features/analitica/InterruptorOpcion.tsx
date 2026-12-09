@@ -49,7 +49,8 @@ export function InterruptorOpcion({
         onToggle={onToggle}
         ariaLabel={titulo}
         disabled={disabled}
-        className="analitica-interruptor"
+        // F5 (2026-12-09): el tamaño chico del kit (30 por 17), el mismo de PulsoSwitch sm en el resto del módulo.
+        className="analitica-interruptor pulso-switch--sm"
       />
       <span className="analitica-interruptor-texto">
         <span className="analitica-control-title">{titulo}</span>

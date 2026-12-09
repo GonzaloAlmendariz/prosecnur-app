@@ -231,6 +231,11 @@ export function ProjectModulesProvider({ children }: { children: ReactNode }) {
   return <ProjectModulesContext.Provider value={value}>{children}</ProjectModulesContext.Provider>;
 }
 
+/** Igual que `useProjectModules`, pero sin proveedor devuelve `null` (vistas que también se montan sueltas). */
+export function useProjectModulesOpcional(): ProjectModulesValue | null {
+  return useContext(ProjectModulesContext);
+}
+
 export function useProjectModules(): ProjectModulesValue {
   const ctx = useContext(ProjectModulesContext);
   if (!ctx) {

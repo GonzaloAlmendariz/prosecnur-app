@@ -32,6 +32,10 @@
   margin-left: var(--pulso-space-1);
 }
 
+.pulso-banda-casos-recibidos {
+  margin-left: var(--pulso-space-1);
+}
+
 /* La ranura vacía no ocupa lugar: si fuera un hueco de ancho cero, el gap de la zona (6 px, o
  * 4 px en la banda apretada) se sumaba antes de la cifra y su margen cambiaba con el ancho. */
 .pulso-processing-phase-row .pulso-chrome-slot:empty {

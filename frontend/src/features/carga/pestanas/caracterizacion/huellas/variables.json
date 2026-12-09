@@ -1,34 +1,34 @@
 {
   "madre-e-hija_variables_panel-viejo": {
-    "marcado": "d3b115d4daec3f4acc82e599c29fe06939d5fec8adae6602e4b51cb98362080d",
+    "marcado": "d1b7f0ab7030d17705f8cfa92dfc96fd67bc656a46290145eaee1071274228e9",
     "pedidos": "58d1f0814e0c3a865129f10411f94123a64a9773935967c6b3669edb8805e495"
   },
   "una-base_con-insumos_variables": {
-    "marcado": "e9c04a1875bf45fb675ec388aebd0f864847066a7546b77419694d5bd873a733",
+    "marcado": "7a2cb0301e45960ac9b9c0649cb7246f03e24ca859098f21e3860de6f72beb1a",
     "pedidos": "304de4cd18f5c295c5f5441ddfbfdc24b82cdcefba312ca587969d1bd363965f"
   },
   "una-base_sin-archivos_variables": {
-    "marcado": "0043d62489cd14a0da1ff6eda5163d7e97d3ffc4f726f2e193f6e07f925a571f",
+    "marcado": "225c79237292d743d299a19677a2410cd512b29d183b7450783a21bfd311920f",
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "una-base_variables_sin-catalogo": {
-    "marcado": "e9c04a1875bf45fb675ec388aebd0f864847066a7546b77419694d5bd873a733",
+    "marcado": "7a2cb0301e45960ac9b9c0649cb7246f03e24ca859098f21e3860de6f72beb1a",
     "pedidos": "304de4cd18f5c295c5f5441ddfbfdc24b82cdcefba312ca587969d1bd363965f"
   },
   "varias_integradas_variables": {
-    "marcado": "7e010efe8113d6c05de2f7c840e1d056b2bca6b53723481939d838e1fd3b901e",
+    "marcado": "e075170b1991ab8a4b7ca4374ecfe083313afbea73792f6cfcadcc088bb921fc",
     "pedidos": "e7b148153b1b00d9b6565dd71dd291147f8e1f04040ef72034507760ebb4aad6"
   },
   "varias_separadas_variables": {
-    "marcado": "bfc57db6ef657246ea95d51a00a510a929e6af317eeca0292216f9ee8e72a4bc",
+    "marcado": "d92e151a8f23b6cef9758eacd8996fa712e44ad8cfe4bb57bc100400653dffab",
     "pedidos": "bed741b08c43edf65a1b2c6d707f3ff2bee951dd88623ef607d22e3902e27e7e"
   },
   "varias_separadas_variables_foco": {
-    "marcado": "a2a52bb4b3655077230adabff3b6c33836a00b86ee61d54063ed4a158db1c0ec",
+    "marcado": "6c6fc3307c484dab3ee1e3a6aff1327ae96fd451c49228c5d581526385a0f8cc",
     "pedidos": "788782a9290896b9bac8c07c27bca0055b96b9b239041225602f6fb93c9b029b"
   },
   "varias_sin-bases_variables": {
-    "marcado": "1b303c7d8675d5c52e788d644fda1dfcf8bab6665e6b4a3a181ce5376e94527d",
+    "marcado": "371da573241aee6883ba2b66625f73f0f362876dc89312a08b2e09a05ef8fc88",
     "pedidos": "e9754bc7cac83a6ea533e75848c07045e30d55af0583029d16964cc459054d23"
   }
 }

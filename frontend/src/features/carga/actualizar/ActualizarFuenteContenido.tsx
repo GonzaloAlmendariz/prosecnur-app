@@ -49,11 +49,16 @@ function pasoDe(estado: Estado): PasoDeActualizacion {
   return "elegir";
 }
 
-export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
+export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alternativas = [], onElegirBase, onIrAlDetalle }: {
   fila: BaseDeLaColeccion | null;
   modo: ModoDeActualizacion | null;
   ocupado: boolean;
   onCambio: (payload: EstudioPayload) => Promise<void>;
+  /** B7: las bases que reciben una versión nueva, para cuando el enlace no nombra ninguna. */
+  alternativas?: readonly BaseDeLaColeccion[];
+  onElegirBase?: (nombre: string) => void;
+  /** Cierra el panel con el detalle de la base abierto, donde está "Cambiar la fuente" (B7). */
+  onIrAlDetalle?: (nombre: string) => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ fase: "elegir" });
   const { cerrar } = usePanelDireccionable(PANEL_ACTUALIZAR_FUENTE);
@@ -128,11 +133,33 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
   let pie: ReactNode;
   let hint: ReactNode | undefined = null;
 
-  if (!fila || !modo) {
+  if (!fila && alternativas.length > 0 && onElegirBase) {
+    // B7 (auditoría estética, 2026-12-09): el enlace sin base abría un panel de alto completo con un solo aviso. Ahora
+    // ofrece las bases que pueden actualizarse y el panel mide su contenido.
+    cuerpo = (
+      <div className="pulso-actualizar-elegir-base">
+        <p>Elige la base que recibe la versión nueva.</p>
+        <ul role="list">
+          {alternativas.map((b) => (
+            <li key={b.nombre}>
+              <PulsoButton variant="secondary" onClick={() => onElegirBase(b.nombre)}>
+                <RefreshCw size={14} aria-hidden="true" />{b.etiqueta}
+              </PulsoButton>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+    pie = null;
+  } else if (!fila || !modo) {
     cuerpo = (
       <Alert kind="warn">{avisoSinActualizacion(fila)}</Alert>
     );
-    pie = null;
+    pie = fila && !fila.enEstudio && onIrAlDetalle ? (
+      <PulsoButton variant="primary" size="lg" onClick={() => onIrAlDetalle(fila.nombre)}>
+        Ir a "Cambiar la fuente"
+      </PulsoButton>
+    ) : null;
   } else if (modo === "plataforma") {
     cuerpo = (
       <Alert kind="warn">

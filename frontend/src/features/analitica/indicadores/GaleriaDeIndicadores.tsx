@@ -9,11 +9,11 @@ import { PulsoField } from "../../../components/PulsoField";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { AccionPrincipal, TarjetaAccionable } from "../../../components/TarjetaAccionable";
-import { Plus } from "../../../vendor/lucide-react";
 import type { AtajoDelBorrador } from "./borrador";
 import { nombreDeDimension } from "./borradorAlDocumento";
 import { NOMBRE_DE_TIPO } from "./modeloDeIndicadores";
 import { PANEL_NUEVO_INDICADOR } from "../panelesAnalitica";
+import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 
 /** El glifo de cada tipo, en la tesela de su tarjeta y del constructor. */
 export const GLIFO_DE_TIPO: Readonly<Record<TipoIndicador, string>> = {
@@ -52,12 +52,15 @@ export function GaleriaDeIndicadores({ dims, dimension, nivel, onDimension, onCr
   onDimension: (id: string | null) => void;
   onCrear: (tipo: TipoIndicador, atajo: AtajoDelBorrador | null) => void;
 }) {
+  const { cerrar } = usePanelDireccionable(PANEL_NUEVO_INDICADOR);
   return (
     <Dialog
       panel={PANEL_NUEVO_INDICADOR}
       size="lg"
       title="Nuevo indicador"
-      icon={<Plus size={16} aria-hidden="true" />}
+      // B4 (auditoría estética, 2026-12-09): el pie común de los diálogos (ayuda de teclado y Cancelar); elegir una
+      // tarjeta sigue siendo la acción.
+      footer={<PulsoButton variant="ghost" size="sm" onClick={cerrar}>Cancelar</PulsoButton>}
       closeLabel="Cerrar la galería de indicadores"
       bodyClassName="ind-galeria-cuerpo"
     >

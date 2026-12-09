@@ -23,6 +23,12 @@
   }
 }
 
+/* Alto por contenido (B7): un aviso sin recorrido no hereda la ventana entera ni un pie vacío. */
+.pulso-sideover.pulso-actualizar.pulso-sideover--contenido {
+  bottom: auto;
+  max-height: calc(100dvh - 2 * var(--pulso-space-3));
+}
+
 .pulso-actualizar .pulso-dialog__foot {
   flex-wrap: nowrap;
 }
@@ -399,4 +405,24 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   font-variant-numeric: tabular-nums;
+}
+
+/* B7: sin base en el enlace, la lista de bases que reciben una versión nueva. */
+.pulso-actualizar-elegir-base {
+  display: grid;
+  gap: var(--pulso-space-3);
+}
+
+.pulso-actualizar-elegir-base p {
+  margin: 0;
+  color: var(--pulso-text-soft);
+}
+
+.pulso-actualizar-elegir-base ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

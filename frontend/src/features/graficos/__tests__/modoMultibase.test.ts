@@ -50,7 +50,7 @@ describe("modo multibase del plan de gráficos", () => {
   test("la barra de Láminas le pasa el alcance del informe", () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const source = fs.readFileSync(path.join(dir, "..", "laminas", "BarraLaminas.tsx"), "utf8");
-    expect(source).toContain("const reportScope = useGraficosReportScope(useLocation().search)");
+    expect(source).toContain("const reportScope = useGraficosReportScope(location.search)");
     // ADR 0157: el conteo de bases es el de encuestas (`nBasesPrincipalesDeEstado(state)`), una llamada dentro de los argumentos.
     expect(source).toMatch(/modoMultibaseDelPlan\(state\?\.estudio_processing_mode, nBasesPrincipalesDeEstado\(state\), state\?\.active_base, reportScope\)/);
   });

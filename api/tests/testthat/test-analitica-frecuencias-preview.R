@@ -559,6 +559,23 @@ test_that("dos opciones con el mismo rótulo: el archivo las suma y la fila qued
   expect_equal(fila[[1]]$n, sum(args$data$peso[args$data$voto %in% c("1", "2")]))
 })
 
+test_that("un valor que no está en la lista de respuestas sale marcado fuera de la lista; el resto no", {
+  args <- .fp_args_sinteticos(orden = "original")
+  res <- frecuencias_preview_tablas(args, variables = c("voto", "acuerdo", "hijos"))
+  voto <- res$tablas[[1]]
+  marca <- vapply(voto$filas, function(f) isTRUE(f$fuera_de_lista), logical(1))
+  names(marca) <- vapply(voto$filas, function(f) f$etiqueta, character(1))
+  # El "7" del dato no es ninguna opción de l_voto (1 a 4, 98 y 99).
+  expect_true(marca[["7"]])
+  expect_identical(sum(marca), 1L)
+  # El 99 es código especial: tiene su propio tratamiento y no se marca.
+  expect_false(any(vapply(Filter(function(f) isTRUE(f$especial), voto$filas), function(f) isTRUE(f$fuera_de_lista), logical(1))))
+  # Sin fila fuera de la lista en una pregunta limpia, ni en una numérica, que no tiene lista.
+  for (t in res$tablas[-1]) {
+    expect_false(any(vapply(t$filas, function(f) isTRUE(f$fuera_de_lista), logical(1))), info = t$variable)
+  }
+})
+
 test_that("si el archivo no tendría tablas, lo dice y no falla", {
   args <- .fp_args_sinteticos()
   args$secciones <- list("Hogar" = "no_esta")

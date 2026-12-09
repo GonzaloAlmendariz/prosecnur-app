@@ -8,9 +8,7 @@ import {
   FileCheck2,
   FileText,
   Gauge,
-  GitBranch,
   GitCompare,
-  GitMerge,
   Grid3X3,
   Inbox,
   Layers,
@@ -143,7 +141,8 @@ export const PROCESAMIENTO_PESTANAS = {
   // ADR 0144 (2026-11-12): el riel sigue al prototipo en tres grupos. Datos y Orden de categorías cambian de rótulo
   // (Variables y Categorías) y conservan su slug. Base final, Bases e instrumentos, Libro de códigos y Ficha técnica
   // pasan a Entrega; sus claves se leen como alias en `features/analitica/pestanaAnalitica.ts` y no se escriben.
-  // Tablas multibase y Base panel son transitorias hasta que Comparativos absorba su función (D6).
+  // D6 (ADR 0142, 2026-12-09): Tablas multibase y Base panel son vistas de Comparativos. Sus claves (`multibase`,
+  // `panel`) se leen como alias en `features/analitica/pestanaAnalitica.ts` y no se escriben.
   analitica: [
     pestana("analitica", "datos", "Variables", "Etiquetas, secciones y qué entra", ClipboardList),
     pestana("analitica", "orden", "Categorías", "Orden de las respuestas y códigos especiales", ListOrdered, { readinessPropia: true }),
@@ -154,15 +153,14 @@ export const PROCESAMIENTO_PESTANAS = {
     pestana("analitica", "ponderacion", "Ponderación", "Representar a la población", Scale),
     pestana("analitica", "frecuencias", "Frecuencias", "Distribución de respuestas", BarChart2, { grupo: "tablas" }),
     pestana("analitica", "cruces", "Cruces", "Comparaciones 2D", Grid3X3, { grupo: "tablas" }),
-    // Contrato E4-E7, R4: la serie de mediciones armonizada en Carga › Equivalencias. Sólo en estudios con dos o
-    // más bases. La pestaña lee la matriz aparte del `preparar`, así que publica su propia readiness.
-    pestana("analitica", "comparativos", "Comparativos", "La serie de mediciones armonizada", GitCompare, {
+    // Contrato E4-E7, R4: la serie de mediciones armonizada en Carga › Equivalencias, las tablas multibase y la base
+    // panel (D6). Con dos o más bases, o con una base integrada que trae la llave de origen. La pestaña lee aparte del
+    // `preparar`, así que publica su propia readiness.
+    pestana("analitica", "comparativos", "Comparativos", "Serie de mediciones, tablas multibase y base panel", GitCompare, {
       disponibilidad: "condicional",
       readinessPropia: true,
       grupo: "tablas",
     }),
-    pestana("analitica", "multibase", "Tablas multibase", "Comparación entre bases", GitBranch, { disponibilidad: "condicional", grupo: "tablas" }),
-    pestana("analitica", "panel", "Base panel", "Personas y mediciones", GitMerge, { disponibilidad: "condicional", grupo: "tablas" }),
     pestana("analitica", "entrega", "Entrega", "Base final, documentación y tablas", Package, { grupo: "entrega" }),
   ],
   // Rediseño 2026-10-14 (D1): Láminas y Word van primero, uno detrás del otro, y luego lo demás. Las claves viejas
@@ -189,10 +187,10 @@ export type AnaliticaTabId = typeof PROCESAMIENTO_PESTANAS.analitica[number]["ke
 export type GraficosTabId = typeof PROCESAMIENTO_PESTANAS.graficos[number]["key"];
 
 /**
- * Cada pestaña condicional de Analítica tiene su propio predicado. Tablas
- * multibase necesita la base integrada con llave de origen. Comparativos
- * necesita una serie (dos o más bases): la falta de preguntas armonizadas no la
- * oculta, la explica en su propio vacío (C3), porque ahí se dice qué hacer.
+ * La única pestaña condicional de Analítica es Comparativos (D6). Se ofrece con
+ * una serie (dos o más bases), que trae la vista de la serie y la base panel, o
+ * con la base integrada con llave de origen, que trae las tablas multibase. La
+ * falta de preguntas armonizadas no la oculta: la explica en su propio vacío (C3).
  */
 export function pestanasAnaliticaDisponibles({
   multibaseDisponible,
@@ -203,11 +201,10 @@ export function pestanasAnaliticaDisponibles({
   basesHermanasIndependientes: boolean;
   comparativosDisponibles: boolean;
 }) {
+  const tablasMultibase = multibaseDisponible && !basesHermanasIndependientes;
   return PROCESAMIENTO_PESTANAS.analitica.filter((tab) => {
     if (tab.disponibilidad !== "condicional") return true;
-    // Base panel pide dos o más mediciones, como Comparativos (`.analitica_panel_info`, ADR 0144).
-    if (tab.id === "comparativos" || tab.id === "panel") return comparativosDisponibles;
-    return multibaseDisponible && !basesHermanasIndependientes;
+    return comparativosDisponibles || tablasMultibase;
   });
 }
 

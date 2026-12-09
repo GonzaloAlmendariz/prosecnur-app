@@ -81,6 +81,11 @@ async function montar() {
 
 const filaDelMenu = (id: string) => host.querySelector<HTMLButtonElement>(`[data-plantilla="${id}"] button`);
 const boton = (texto: string) => Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.trim() === texto);
+/** R27: reemplazar pide confirmación; el diálogo vive fuera del host. */
+async function reemplazar() {
+  await act(async () => { boton("Reemplazar las 52 láminas")?.click(); });
+  await act(async () => { Array.from(document.querySelectorAll<HTMLButtonElement>(".plantillas-confirmar-reemplazo button")).find((b) => b.textContent?.trim() === "Reemplazar")?.click(); });
+}
 
 describe("pestaña Plantillas: adelanto antes de generar", () => {
   it("elegir una plantilla muestra su adelanto sin leer el cuestionario ni crear láminas", async () => {
@@ -186,7 +191,7 @@ describe("pestaña Plantillas: un informe armado no se reemplaza en silencio", (
   it("tras reemplazar, el toast deshace con el historial del plan y vuelven las 52 láminas", async () => {
     usePlanStore.setState({ aplicarPlanSugerido: aplicarReal });
     await montar();
-    await act(async () => { boton("Reemplazar las 52 láminas")?.click(); });
+    await reemplazar();
     await act(async () => { await Promise.resolve(); });
     expect(usePlanStore.getState().plan.slides).toHaveLength(1);
     const [aviso] = useToasterStore.getState().toasts;
@@ -201,7 +206,7 @@ describe("pestaña Plantillas: un informe armado no se reemplaza en silencio", (
   it("si el informe cambió después del reemplazo, Deshacer no quita esa edición: avisa", async () => {
     usePlanStore.setState({ aplicarPlanSugerido: aplicarReal });
     await montar();
-    await act(async () => { boton("Reemplazar las 52 láminas")?.click(); });
+    await reemplazar();
     await act(async () => { await Promise.resolve(); });
     const [aviso] = useToasterStore.getState().toasts;
     act(() => usePlanStore.getState().removeSlide(usePlanStore.getState().plan.slides[0].id));
@@ -210,9 +215,19 @@ describe("pestaña Plantillas: un informe armado no se reemplaza en silencio", (
     expect(useToasterStore.getState().toasts[0]?.mensaje).toBe("No se deshizo el reemplazo");
   });
 
+  it("R27: reemplazar es la acción de peligro y no borra nada hasta confirmar", async () => {
+    await montar();
+    const disparador = boton("Reemplazar las 52 láminas");
+    expect(disparador?.className).toMatch(/pulso-button--danger/);
+    expect(boton("Crear informe aparte")?.className).toMatch(/pulso-button--primary/);
+    await act(async () => { disparador?.click(); });
+    expect(document.body.textContent).toContain("Las 52 láminas del informe actual se borran");
+    expect(usePlanStore.getState().aplicarPlanSugerido).not.toHaveBeenCalled();
+  });
+
   it("reemplazar sigue disponible y aplica el plan de la plantilla", async () => {
     await montar();
-    await act(async () => { boton("Reemplazar las 52 láminas")?.click(); });
+    await reemplazar();
     await act(async () => { await Promise.resolve(); });
     expect(usePlanStore.getState().aplicarPlanSugerido).toHaveBeenCalledTimes(1);
     expect(api.ppt).not.toHaveBeenCalled();

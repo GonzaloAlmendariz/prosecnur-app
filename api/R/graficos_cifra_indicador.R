@@ -16,6 +16,28 @@
   is.character(ref) && length(ref) == 1L && !is.na(ref) && grepl("(^|\\$)ind:[A-Za-z0-9_-]+$", ref)
 }
 
+#' Migra a indicadores un proyecto que aún no lo hizo, antes de armar las fuentes del informe
+#'
+#' Un proyecto con Dimensiones de antes del ADR 0153 migra la primera vez que se abre su ficha de indicadores
+#' (`indicadores_consultar`). Si el informe se exporta sin pasar por ahí, cada lámina que cite "ind:<id>" salía con
+#' "Indicador retirado" aunque el indicador existiera en Dimensiones. Solo corre cuando el informe cita un indicador, y
+#' va antes de leer la data: la migración declara las columnas calculadas (`ind_<id>`) que la fuente tiene que traer.
+#' @keywords internal
+.graficos_migrar_indicadores_pendientes <- function(sid) {
+  s <- session_get(sid, required = FALSE)
+  if (is.null(s)) return(invisible(FALSE))
+  if (!identical(tryCatch(.indicadores_leer(s)$revision, error = function(e) NA_integer_), 0L)) return(invisible(FALSE))
+  # Solo si el informe cita un indicador: abrir Gráficos no migra por su cuenta un proyecto que no los usa.
+  cita <- any(grepl("(^|\\$)ind:[A-Za-z0-9_-]+", unlist((s$graficos_config %||% list())$plan$slides %||% list(), use.names = FALSE)))
+  if (!cita) return(invisible(FALSE))
+  r <- tryCatch(indicadores_migrar(sid), error = function(e) e)
+  if (inherits(r, "error")) {
+    message(sprintf("[graficos_cifra_indicador] la migración de Dimensiones a indicadores no se hizo: %s", conditionMessage(r)))
+    return(invisible(FALSE))
+  }
+  invisible(isTRUE(r$migrado))
+}
+
 #' Deja en cada instrumento de las fuentes de Gráficos los indicadores de su base, listos para el render
 #'
 #' @param sid sesión.

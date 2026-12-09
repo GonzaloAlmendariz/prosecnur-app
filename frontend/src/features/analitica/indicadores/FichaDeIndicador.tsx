@@ -4,6 +4,7 @@
 // quién lo usa. "Editar" abre el constructor (F2.2); al pie, Duplicar y Borrar.
 
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import type { CeldaDeIndicador, Indicador, ResumenDeIndicador } from "../../../api/indicadores";
 import { BotonCerrar } from "../../../components/BotonCerrar";
@@ -27,6 +28,7 @@ import {
   pesosDePreguntas,
   referenciaConUnidad,
   type EtiquetasDeBase,
+  type UsoQueCuenta,
 } from "./modeloDeIndicadores";
 import type { CifraLeida } from "./store";
 import type { CorteDisponible } from "./useEtiquetasDeLaBase";
@@ -174,8 +176,8 @@ export function FichaDeIndicador({
   dimension: string | null;
   porId: ReadonlyMap<string, Indicador>;
   leida: CifraLeida | undefined;
-  /** Los usos ya redactados; `null` mientras no se leen. */
-  usos: string[] | null;
+  /** Los usos ya redactados, con su destino si se ven en otro lugar; `null` mientras no se leen. */
+  usos: UsoQueCuenta[] | null;
   avisos: string[];
   etiquetas: EtiquetasDeBase;
   cortes: readonly CorteDisponible[];
@@ -273,7 +275,11 @@ export function FichaDeIndicador({
             <Skeleton ancho="60%" />
           ) : usos.length ? (
             <ul className="ind-usos">
-              {usos.map((u, k) => <li key={`${u}-${k}`}>{u}</li>)}
+              {usos.map((u, k) => (
+                <li key={`${u.texto}-${k}`}>
+                  {u.destino ? <Link to={u.destino} className="ind-uso-enlace">{u.texto}</Link> : u.texto}
+                </li>
+              ))}
             </ul>
           ) : (
             <p className="ind-tenue">Todavía no se usa en láminas ni en el tablero.</p>
@@ -282,7 +288,7 @@ export function FichaDeIndicador({
 
         {acciones ? (
           <AccionesDeLaFicha
-            usos={usos}
+            usos={usos ? usos.map((u) => u.texto) : null}
             bloqueos={acciones.bloqueos}
             confirmando={acciones.confirmando}
             ocupado={acciones.ocupado}

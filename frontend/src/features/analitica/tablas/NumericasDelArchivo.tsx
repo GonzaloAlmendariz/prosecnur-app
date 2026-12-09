@@ -65,8 +65,8 @@ export function NumericasDelArchivo({ numericas, variables, onAgregar, onQuitar 
       ) : null}
 
       {!eligiendo && sugeridas.length > 0 ? (
-        <div className="tablas-sugeridas" role="group" aria-label="Variables numéricas del formulario">
-          <span className="tablas-sugeridas-rotulo">Del formulario</span>
+        <div className="tablas-sugeridas" role="group" aria-label="Variables numéricas sugeridas">
+          <span className="tablas-sugeridas-rotulo">Sugeridas</span>
           {sugeridas.map((v) => (
             <PulsoButton
               key={v.name}

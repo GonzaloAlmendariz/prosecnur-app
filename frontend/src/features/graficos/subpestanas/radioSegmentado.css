@@ -4,8 +4,10 @@
    R9-4 (contraste): el riel va en surface-3 y el pulgar lleva el filete text-faint (4,6:1 sobre el riel): el blanco sobre
    surface-2 daba 1,03:1 y el filete border-strong 1,43:1, por debajo del 3:1 no textual. */
 .pulso-f6-segmento.pulso-gliding-tab-list {
+  /* R15 (2026-12-09): el filete del pulgar se aclara al mínimo que pide R9-4 (3,2:1 sobre surface-3, antes 4,6:1 con
+     text-faint), para que la elegida no lleve un borde casi negro; sigue sin sombra (D4). */
   --pulso-gliding-indicator-bg: var(--pulso-surface);
-  --pulso-gliding-indicator-border: var(--pulso-text-faint);
+  --pulso-gliding-indicator-border: color-mix(in srgb, var(--pulso-text-faint) 75%, var(--pulso-border-strong));
   --pulso-gliding-indicator-shadow: none;
   --pulso-f6-segmento-holgura: 2px;
   box-sizing: border-box;

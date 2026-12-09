@@ -40,7 +40,7 @@ export function CabeceraDePonderacion({ pond, lectura, preview, onAlternar }: {
             checked={pond.enabled}
             onToggle={onAlternar}
             ariaLabel={ROTULO_USAR_PESOS}
-            className="analitica-interruptor"
+            className="analitica-interruptor pulso-switch--sm"
           />
           <span className="analitica-control-title pond-usar-pesos-largo" aria-hidden="true">{ROTULO_USAR_PESOS}</span>
           <span className="analitica-control-title pond-usar-pesos-corto" aria-hidden="true">Usar pesos</span>

@@ -226,7 +226,7 @@ function PanelOpcion({
     <div className={`vx-multiple${mayor ? " is-mayor" : ""}`}>
       <div className="vx-multiple-t">
         {serie || "Sin categoría"}
-        <span>{fmtPct(pct).replace(/\.\d%$/, "%")} en el periodo</span>
+        <span>{fmtPct(pct).replace(/\.\d %$/, " %")} en el periodo</span>
       </div>
       <div ref={ref} className="vx-svg-caja">
         <svg className="vx-svg" width={W} height={H + 2} viewBox={`0 0 ${W} ${H + 2}`} role="img" aria-label={`${serie}: % que la marca cada día, de 0 a ${fmtN(tope)}%`}>
@@ -234,7 +234,7 @@ function PanelOpcion({
             <rect key={f} className="vx-svg-dia-chico" x={X(f) - paso / 2} y={Y(tope)} width={paso} height={Y(0) - Y(tope)} />
           ))}
           <line className="vx-svg-rejilla" x1={0} x2={W} y1={Y(tope)} y2={Y(tope)} />
-          <text className="vx-svg-marca" x={W} y={Y(tope) - 4} textAnchor="end">{`${fmtN(tope)}%`}</text>
+          <text className="vx-svg-marca" x={W} y={Y(tope) - 4} textAnchor="end">{`${fmtN(tope)} %`}</text>
           <line className="vx-svg-rejilla" x1={0} x2={W} y1={Y(tope / 2)} y2={Y(tope / 2)} />
           <line className="vx-svg-eje" x1={0} x2={W} y1={Y(0)} y2={Y(0)} />
           <polygon className="vx-svg-area" points={`0,${Y(0)} ${linea} ${X(p[p.length - 1]?.fecha ?? fechas[0])},${Y(0)}`} />

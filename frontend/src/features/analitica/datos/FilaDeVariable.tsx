@@ -72,7 +72,7 @@ export function FilaDeVariable(props: FilaDeVariableProps) {
           checked={incluida}
           disabled={bloqueada}
           ariaLabel={bloqueada ? `${variable.name}: su sección está oculta` : `Incluir ${variable.name} en los entregables`}
-          className="analitica-interruptor"
+          className="analitica-interruptor pulso-switch--sm"
           onToggle={() => props.onIncluir(variable.name)}
         />
       </span>
@@ -91,7 +91,8 @@ export function FilaDeVariable(props: FilaDeVariableProps) {
         </button>
       </span>
       <span role="cell" className="datos-celda-etiqueta">
-        <b>{etiqueta || variable.name}</b>
+        {/* R23: la etiqueta larga se corta a tres líneas; entera en el title y en el inspector de la variable. */}
+        <b title={etiqueta || variable.name}>{etiqueta || variable.name}</b>
         {notas.length > 0 ? (
           <span className="datos-notas">
             {notas.map((n) => <span key={n.clave} className="datos-nota" data-tono={n.tono}>{n.texto}</span>)}

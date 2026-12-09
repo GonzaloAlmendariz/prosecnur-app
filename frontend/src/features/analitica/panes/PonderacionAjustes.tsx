@@ -173,7 +173,7 @@ export function PonderacionAjustes({
                 {recorte ? <small>Ningún peso queda por encima de {cap} veces la media ni por debajo de 1/{cap} de ella.</small> : null}
               </span>
               <Switch
-                className="analitica-interruptor"
+                className="analitica-interruptor pulso-switch--sm"
                 checked={recorte}
                 ariaLabel="Recortar pesos extremos"
                 onToggle={() => onTrim(recorte ? null : { cap: TOPE_DEFECTO })}
@@ -208,7 +208,7 @@ export function PonderacionAjustes({
                 </small>
               </span>
               <Switch
-                className="analitica-interruptor"
+                className="analitica-interruptor pulso-switch--sm"
                 checked={recalibrar}
                 ariaLabel="Recalibrar después del recorte"
                 onToggle={() => onTrim({ recalibrar: !recalibrar })}

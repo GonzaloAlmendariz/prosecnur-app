@@ -132,7 +132,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
             || (Boolean(preview?.recortado) && variables.datos === null && variables.fase !== "error")}
           sinLeer={vista.hoja.fase === "error"}
           // Sin variables de cruce no hay tablas: el vacío dice eso y cuántas hay para elegir (H6).
-          vacio={vacioDePreguntasDeCruces(cruces.cruces_vars.length, cruzables.length)}
+          vacio={vacioDePreguntasDeCruces(cruces.cruces_vars.length, variables.fase === "lista" ? cruzables.length : undefined)}
           onElegir={elegir}
           pie={hayPreguntasFuera(resumen, secciones.length, excluidas.length)
             ? <PieDePreguntas resumen={resumen} seccionesDeclaradas={secciones.length} excluidas={excluidas.length} />
@@ -143,7 +143,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
         <VistaPreviaDeCruces
           vista={vista}
           elegida={elegida}
-          cruzables={cruzables}
+          cruzables={cruzables} cruzablesLeidas={variables.fase === "lista"}
           resumen={resumen}
           etiquetaDe={etiquetaDe}
           etiquetaDeBase={etiquetaDeBase}

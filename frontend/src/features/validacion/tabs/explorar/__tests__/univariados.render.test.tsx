@@ -93,13 +93,13 @@ test('una escala de 7 con "No sabe" y un código fuera de lista: los dos cierran
   const leyenda = Array.from(host.querySelectorAll(".vx-div .vx-leyenda > span")).map((x) => x.textContent);
   expect(leyenda).toHaveLength(10);
   // La cifra que no entra en su tramo va junto a su opción en la leyenda (ítem 39).
-  expect(leyenda.slice(-3)).toEqual(["No sabe", "Sin información3%", "772%"]);
+  expect(leyenda.slice(-3)).toEqual(["No sabe8 %", "Sin información3 %", "772 %"]);
   // Cada lado se nombra con todas las opciones que suma (ítem 39); el centro, "Neutral".
   const resumen = Array.from(host.querySelectorAll(".vx-div-resumen > span")).map((x) => x.textContent);
   expect(resumen).toEqual([
-    "24.3%Muy en desacuerdo, bastante en desacuerdo o en desacuerdo",
-    "19.4%Neutral",
-    "43.7%De acuerdo, bastante de acuerdo o muy de acuerdo",
+    "24.3 %Muy en desacuerdo, bastante en desacuerdo o en desacuerdo",
+    "19.4 %Neutral",
+    "43.7 %De acuerdo, bastante de acuerdo o muy de acuerdo",
   ]);
 });
 
@@ -107,10 +107,10 @@ test("una escala de 0 a 10 (11 puntos) y una de 4 sin centro se dibujan enteras"
   const once = escala(Array.from({ length: 11 }, (_, i) => String(i)), [3, 2, 4, 5, 6, 20, 10, 15, 15, 10, 10]);
   act(() => root.render(<DistribucionBarras dist={once} sinRespuesta={null} />));
   expect(host.querySelectorAll(".vx-div-barra > .vx-div-seg")).toHaveLength(11);
-  expect(Array.from(host.querySelectorAll(".vx-div-resumen > span")).map((x) => x.textContent?.replace(/^[\d.]+%/, ""))).toEqual(["0 a 4", "5", "6 a 10"]);
+  expect(Array.from(host.querySelectorAll(".vx-div-resumen > span")).map((x) => x.textContent?.replace(/^[\d.]+ %/, ""))).toEqual(["0 a 4", "5", "6 a 10"]);
   const cuatro = escala(["Nada", "Poco", "Algo", "Mucho"], [10, 20, 30, 40]);
   act(() => root.render(<DistribucionBarras dist={cuatro} sinRespuesta={null} />));
   const resumen = Array.from(host.querySelectorAll(".vx-div-resumen > span")).map((x) => x.textContent);
-  expect(resumen).toEqual(["30.0%Nada o poco", "70.0%Algo o mucho"]);
+  expect(resumen).toEqual(["30.0 %Nada o poco", "70.0 %Algo o mucho"]);
   expect(host.querySelector(".vx-div-resumen .is-alta")).toBeTruthy();
 });

@@ -8,7 +8,7 @@
 import { teclaMod } from "../../../lib/teclado";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, Archive, FileJson, Layers3, MoreHorizontal, Palette, Redo2, RotateCcw, Scale, Undo2 } from "../../../vendor/lucide-react";
+import { Archive, FileJson, Layers3, MoreHorizontal, Palette, Redo2, RotateCcw, Scale, Undo2 } from "../../../vendor/lucide-react";
 import { SaveStatusIndicator, type SaveState } from "../../../components/SaveStatusIndicator";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
@@ -25,7 +25,13 @@ import { useCompartirPlan } from "../compartir/useCompartirPlan";
 import { ConfirmacionVaciar } from "../compartir/ConfirmacionVaciar";
 import { itemVaciarMenu, type ItemVaciarMenu } from "../compartir/vaciarPlan";
 import { useVaciarPlan } from "../compartir/useVaciarPlan";
-import { PlanCoverageBadge } from "../PlanCoverageBadge";
+import { usePlanCoverage } from "../usePlanCoverage";
+import { CabeceraDePestana, type EstadoDePestana } from "../../../components/procesamiento/CabeceraDePestana";
+import type { CifraDePestana } from "../../../components/procesamiento/CifrasDePestana";
+import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
+import type { GraficosTabId } from "../../../lib/navegacion/catalogos/procesamiento";
+import { conNivel } from "../../../lib/navegacion/direccion";
+import { searchConPanel } from "../../../lib/navegacion/paneles";
 import { useGraficosReportScope } from "../reportScope";
 import { usePlanStore } from "../store";
 import { SuggestedPlanButton } from "../SuggestedPlanButton";
@@ -48,6 +54,8 @@ type Props = Omit<ExportarInformeMenuProps, "canExportFinal"> & {
   canExport: boolean;
   /** Sin uso en la barra desde C14: ningún ítem del menú ⋯ manda fuera de Láminas. Queda por compatibilidad del llamador. */
   onIrEditorAnterior?: () => void;
+  /** La pestaña activa: su nombre e ícono van en la cabecera (R1). */
+  pestana: GraficosTabId;
 };
 
 const MOD = teclaMod();
@@ -55,9 +63,11 @@ const MOD = teclaMod();
 /** Qué dice «Aplicado» (H10): el informe está en el proyecto abierto; el archivo se guarda desde el proyecto. */
 const TITULO_APLICADO = "Los cambios del informe ya están en el proyecto abierto. Para llevarlos al archivo, el proyecto se guarda desde su nombre, arriba a la derecha.";
 
-export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...exportar }: Props) {
+export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, ...exportar }: Props) {
   const { state } = useSession();
-  const reportScope = useGraficosReportScope(useLocation().search);
+  const location = useLocation();
+  const reportScope = useGraficosReportScope(location.search);
+  const cobertura = usePlanCoverage();
   const slides = usePlanStore((s) => s.plan.slides);
   const dirty = usePlanStore((s) => s.dirty);
   const hydrated = usePlanStore((s) => s.hydrated);
@@ -67,7 +77,6 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
   const redo = usePlanStore((s) => s.redo);
   const resumenes = useLaminasUi((s) => s.resumenes);
   const validator = usePlanValidator();
-  const avisosPanel = usePanelDireccionable(PANEL_AVISOS_INFORME);
   const planPortatilPanel = usePanelDireccionable(PANEL_PLAN_PORTATIL);
   const seccionesJsonPanel = usePanelDireccionable(PANEL_SECCIONES_JSON);
   const diferenciasPanel = usePanelDireccionable(PANEL_DIFERENCIAS_INFORME);
@@ -94,81 +103,103 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
   const sinColor = useColoresPendientes().pendientes.length > 0;
   const chip = chipAvisos({ nLaminas: slides.length, nAvisos: totalAvisos(grupos) + (sinColor ? 1 : 0), nBloquean: grupos.bloquean.length + (sinColor ? 1 : 0) });
 
+  // R1 y R2 (2026-12-09): la barra del informe es la cabecera de pestaña del módulo (CabeceraDePestana, la de Carga a
+  // Analítica): la pestaña en el título, "Aplicado" como estado, láminas, avisos y cobertura como cifras, y el informe,
+  // su formato y Exportar como acciones. Deshacer y rehacer bajan a la barra de la lámina (y siguen en el menú ⋯).
+  const meta = PESTANAS_GRAFICOS.find((p) => p.key === pestana) ?? PESTANAS_GRAFICOS[0];
+  const estado: EstadoDePestana | null = enConflicto
+    ? { tono: "bloqueado", texto: "En conflicto" }
+    : !hydrated ? null : dirty ? { tono: "parcial", texto: "Aplicando" } : { tono: "listo", texto: "Aplicado" };
+  const cifras: CifraDePestana[] = [
+    {
+      clave: "laminas",
+      valor: formatoConteo(slides.length),
+      rotulo: slides.length === 1 ? "lámina" : "láminas",
+      titulo: rotuloLaminasYPartes(ids, resumenes),
+      rango: 1,
+    },
+  ];
+  if (chip.visible) {
+    cifras.push({
+      clave: "avisos",
+      valor: formatoConteo(chip.n),
+      rotulo: chip.n === 1 ? "aviso" : "avisos",
+      tono: chip.tono === "quieto" ? "ok" : "alerta",
+      titulo: chip.titulo,
+      enlace: { search: searchConPanel(location.search, PANEL_AVISOS_INFORME) },
+    });
+  }
+  const resumenCobertura = cobertura.coverage?.summary;
+  if (resumenCobertura && !cobertura.error) {
+    cifras.push({
+      clave: "cobertura",
+      valor: formatoConteo(resumenCobertura.included_graphable),
+      base: formatoConteo(resumenCobertura.graphable_variables),
+      rotulo: "variables con gráfico",
+      tono: resumenCobertura.unused_graphable === 0 ? "ok" : "alerta",
+      titulo: "Lo que entra al informe se decide en Plantillas",
+      enlace: { search: conNivel(location.search, "pestana", "plantillas") },
+      rango: 3,
+    });
+  }
+
   return (
     <div className="pulso-f6-barra-host">
-    <div className="pulso-f6-barra" role="toolbar" aria-label="Informe">
-      <div className="pulso-f6-barra-id">
-        <TituloBarra titulo={titulo} />
-        {modo.visible && (
-          <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
-            <Layers3 size={13} aria-hidden="true" />
-            {modo.etiqueta}
-            <span className="pulso-sr-only">: {modo.explicacion}</span>
+      <CabeceraDePestana
+        className="pulso-f6-cabecera"
+        seccion="Gráficos"
+        titulo={meta.label}
+        icono={meta.icon}
+        estado={estado}
+        cifras={cifras}
+        ariaCifras="Cifras del informe"
+        // R30 (2026-12-09): el informe (nombre, alcance y formato) va en el hueco libre de la cabecera y no entre las
+        // acciones, donde se cortaba con espacio de sobra a su izquierda.
+        centro={(
+          <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Nombre y formato del informe">
+            <TituloBarra titulo={titulo} />
+            {modo.visible && (
+              <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
+                <Layers3 size={13} aria-hidden="true" />
+                {modo.etiqueta}
+                <span className="pulso-sr-only">: {modo.explicacion}</span>
+              </span>
+            )}
+            <EstiloEnBarra />
           </span>
         )}
-        <EstiloEnBarra />
-        <span className="pulso-f6-barra-meta pulso-f6-barra-ancho">{rotuloLaminasYPartes(ids, resumenes)}</span>
-        {enConflicto ? (
-          <span role="group" aria-label="Conflicto del informe compartido" className="pulso-f6-barra-grupo">
-            <SaveStatusIndicator state="error" />
-            <span className="pulso-sr-only">{MENSAJE_CONFLICTO_BORRADOR}</span>
-            <PulsoButton variant="secondary" title={MENSAJE_CONFLICTO_BORRADOR}
-              disabled={recargando} onClick={() => { void recargarBorradorCompartido(); }}>
-              {ACCION_RECARGAR_BORRADOR}
-            </PulsoButton>
-          </span>
-        ) : (
-          // H10: «Guardado» aquí y «sin guardar» en el proyecto se leían como contradicción. Esta marca dice si el
-          // informe ya llegó al proyecto abierto; si el archivo está guardado lo dice sólo el chip del proyecto.
-          <span className="pulso-f6-barra-ancho" title={TITULO_APLICADO}>
-            <EstadoAplicado estado={!hydrated ? "loading" : dirty ? "dirty" : "saved"} />
-            <span className="pulso-sr-only">{TITULO_APLICADO}</span>
-          </span>
+        acciones={(
+          <div className="pulso-f6-barra" role="toolbar" aria-label="Acciones del informe">
+            {enConflicto ? (
+              <span role="group" aria-label="Conflicto del informe compartido" className="pulso-f6-barra-grupo">
+                <SaveStatusIndicator state="error" />
+                <span className="pulso-sr-only">{MENSAJE_CONFLICTO_BORRADOR}</span>
+                <PulsoButton variant="secondary" title={MENSAJE_CONFLICTO_BORRADOR}
+                  disabled={recargando} onClick={() => { void recargarBorradorCompartido(); }}>
+                  {ACCION_RECARGAR_BORRADOR}
+                </PulsoButton>
+              </span>
+            ) : (
+              <span className="pulso-sr-only" role="status">{estado?.texto === "Aplicado" ? TITULO_APLICADO : estado?.texto ?? ""}</span>
+            )}
+            <SuggestedPlanButton />
+            <ExportarInformeMenu {...exportar} canExportFinal={canExport && validator.canExport}
+              motivoSinExportar={motivoSinExportar({ padrePermite: canExport, errores: validator.errors.length, laminas: slides.length })} />
+            <MenuMas
+              undo={{ disabled: past === 0, run: undo }}
+              redo={{ disabled: future === 0, run: redo }}
+              compartir={itemsCompartirMenu(compartir.disponibilidad).map((it) => ({
+                ...it,
+                abrir: it.clave === "plan-portatil" ? planPortatilPanel.abrir : seccionesJsonPanel.abrir,
+              }))}
+              vaciar={{ ...itemVaciarMenu(vaciar.disponibilidad), abrir: vaciar.pedir }}
+              onIrEstilo={() => irA("pestana", "identidad")}
+              onDiferencias={diferenciasPanel.abrir}
+              disparadorRef={masRef}
+            />
+          </div>
         )}
-      </div>
-
-      <div className="pulso-f6-barra-acciones">
-        <span className="pulso-f6-barra-ancho pulso-f6-barra-grupo">
-          <PulsoButton variant="icon" tone="quiet" onClick={undo} disabled={past === 0}
-            aria-label="Deshacer" title={past === 0 ? "Nada que deshacer" : `Deshacer (${MOD}+Z)`}>
-            <Undo2 aria-hidden="true" />
-          </PulsoButton>
-          <PulsoButton variant="icon" tone="quiet" onClick={redo} disabled={future === 0}
-            aria-label="Rehacer" title={future === 0 ? "Nada que rehacer" : `Rehacer (${MOD}+Shift+Z)`}>
-            <Redo2 aria-hidden="true" />
-          </PulsoButton>
-        </span>
-        {chip.visible && (
-          <PulsoButton
-            variant="secondary"
-            className={`pulso-f6-barra-chip pulso-f6-barra-avisos is-${chip.tono}`}
-            data-tono={tonoDelChipAvisos(chip.tono)}
-            aria-expanded={avisosPanel.abierto}
-            onClick={avisosPanel.alternar}
-            title={chip.titulo}
-          >
-            {chip.tono !== "quieto" && <AlertTriangle aria-hidden="true" />}
-            {chip.texto}
-          </PulsoButton>
-        )}
-        <span className="pulso-f6-barra-cobertura"><PlanCoverageBadge conNombre /></span>
-        <SuggestedPlanButton />
-        <ExportarInformeMenu {...exportar} canExportFinal={canExport && validator.canExport}
-          motivoSinExportar={motivoSinExportar({ padrePermite: canExport, errores: validator.errors.length, laminas: slides.length })} />
-        <MenuMas
-          undo={{ disabled: past === 0, run: undo }}
-          redo={{ disabled: future === 0, run: redo }}
-          compartir={itemsCompartirMenu(compartir.disponibilidad).map((it) => ({
-            ...it,
-            abrir: it.clave === "plan-portatil" ? planPortatilPanel.abrir : seccionesJsonPanel.abrir,
-          }))}
-          vaciar={{ ...itemVaciarMenu(vaciar.disponibilidad), abrir: vaciar.pedir }}
-          onIrEstilo={() => irA("pestana", "identidad")}
-          onDiferencias={diferenciasPanel.abrir}
-          disparadorRef={masRef}
-        />
-      </div>
-    </div>
+      />
     {vaciar.pendiente && <ConfirmacionVaciar control={vaciar} retornoRef={masRef} />}
     <span role="status" className="pulso-sr-only">{vaciar.mensaje}</span>
     <DialogoCompartir
@@ -239,6 +270,8 @@ export function tonoDelChipAvisos(tono: ChipAvisos["tono"]): "warn" | "neutral" 
 export type ChipAvisos = {
   /** Con el informe vacío y nada que avisar no hay chip: un informe sin láminas es el estado inicial, no un aviso. */
   visible: boolean;
+  /** Cuántos avisos: la cifra de la cabecera (R1). */
+  n: number;
   texto: string;
   /** `bloquea` (algo impide exportar; tono de advertencia, G11), `avisa` (hay que revisar algo) o `quieto` (sin avisos, sin triángulo). */
   tono: "bloquea" | "avisa" | "quieto";
@@ -247,12 +280,12 @@ export type ChipAvisos = {
 
 /** Qué dice el botón de avisos de la barra (G2 de la segunda pasada: "1 aviso" en rojo sobre un informe vacío). */
 export function chipAvisos({ nLaminas, nAvisos, nBloquean }: { nLaminas: number; nAvisos: number; nBloquean: number }): ChipAvisos {
-  if (nAvisos === 0) return { visible: nLaminas > 0, texto: "Sin avisos", tono: "quieto", titulo: "Avisos del informe" };
+  if (nAvisos === 0) return { visible: nLaminas > 0, n: 0, texto: "Sin avisos", tono: "quieto", titulo: "Avisos del informe" };
   const texto = nAvisos === 1 ? "1 aviso" : `${formatoConteo(nAvisos)} avisos`;
   if (nBloquean > 0) {
-    return { visible: true, texto, tono: "bloquea", titulo: nBloquean === 1 ? "1 bloquea la exportación" : `${formatoConteo(nBloquean)} bloquean la exportación` };
+    return { visible: true, n: nAvisos, texto, tono: "bloquea", titulo: nBloquean === 1 ? "1 bloquea la exportación" : `${formatoConteo(nBloquean)} bloquean la exportación` };
   }
-  return { visible: true, texto, tono: "avisa", titulo: "Avisos del informe" };
+  return { visible: true, n: nAvisos, texto, tono: "avisa", titulo: "Avisos del informe" };
 }
 
 type AccionCompartirMenu = ItemCompartirMenu & { abrir: () => void };
