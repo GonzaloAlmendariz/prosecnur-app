@@ -119,3 +119,13 @@
   --pulso-switch-accent: var(--pulso-module-editor);
   --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-editor) 18%, transparent);
 }
+
+/* Riel en tres grupos (auditoría estética F2, 2026-12-09): armar, reglas y revisión, separados por una línea corta
+ * centrada, la misma de Procesamiento › Carga. */
+.pulso-xf-pestanas .pulso-context-tab-group {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 50%;
+  margin-block: var(--pulso-space-1);
+  border-top: 1px solid var(--pulso-border);
+}
