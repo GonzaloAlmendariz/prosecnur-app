@@ -11,13 +11,15 @@
 
 import { forwardRef, useEffect, useMemo, useRef } from "react";
 
-import type { AsignacionTerritorial, FichaDeCuotas, UnidadesTerritoriales, ZonaDeCuotas } from "../../../api/materialTerritorial";
+import type { AsignacionTerritorial, CentroPobladoDeCampana, FichaDeCuotas, UnidadesTerritoriales, ZonaDeCuotas } from "../../../api/materialTerritorial";
 import { apiMaterialTerritorialPapel } from "../../../api/materialTerritorial";
 import { formatoConteo, SIN_CIFRA } from "../../../lib/formatoNumero";
 import { Printer } from "../../../vendor/lucide-react";
 import { GenerarEnFila } from "../entregas/GenerarEnFila";
 import { areaDeFicha, destinoDeFicha, encuestadoresPorUnidad, nombreDeUnidad, rangoDeFicha } from "./modeloCuotas";
 import { fichasDeUnidad, matrizDeCuota } from "./modeloMatrizDeCuota";
+import { centrosDeUnidad } from "./modeloCentrosPoblados";
+import { CentrosPobladosDeCuota } from "./CentrosPobladosDeCuota";
 import "./cuotaPorUnidad.css";
 
 const claveDe = (u: Pick<ZonaDeCuotas, "tipo_unidad" | "id_zona">) => `${u.tipo_unidad}-${u.id_zona}`;
@@ -71,7 +73,9 @@ export function CuotaPorUnidad({ campaignId, unidades, foco, onFoco, asignacion 
         campaignId={campaignId}
         unidad={elegida}
         fichas={fichasDeUnidad(elegida, unidades.fichas)}
+        centros={centrosDeUnidad(unidades.centros_poblados, elegida)}
         quienDe={asignacion ? quienDe : null}
+        quienDeFicha={asignacion ? (id: string) => quien.get(id) ?? SIN_QUIEN : null}
         bloqueada={unidades.stale}
       />
     </div>
@@ -119,11 +123,14 @@ type DetalleProps = {
   campaignId: string;
   unidad: ZonaDeCuotas;
   fichas: FichaDeCuotas[];
+  /** Los centros poblados del área de la sede (ítem 7 de distritos rurales); vacío en una zona. */
+  centros: readonly CentroPobladoDeCampana[];
   quienDe: ((f: FichaDeCuotas) => readonly string[]) | null;
+  quienDeFicha: ((id: string) => readonly string[]) | null;
   bloqueada: boolean;
 };
 
-const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDeUnidad({ campaignId, unidad, fichas, quienDe, bloqueada }, ref) {
+const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDeUnidad({ campaignId, unidad, fichas, centros, quienDe, quienDeFicha, bloqueada }, ref) {
   const m = useMemo(() => matrizDeCuota(unidad), [unidad]);
   const mayor = Math.max(1, ...m.filas.flatMap((f) => f.celdas.map((n) => n ?? 0)));
   const nombre = nombreDeUnidad(unidad);
@@ -212,6 +219,7 @@ const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDe
           </ol>
         </div>
       ) : null}
+      <CentrosPobladosDeCuota centros={centros} quienDe={quienDeFicha} />
     </section>
   );
 });

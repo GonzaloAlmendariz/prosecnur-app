@@ -117,7 +117,7 @@ export function useVistaDistrito(e: Entrada): VistaDistrito {
 
   const ciudadVista = ciudadAbierta ?? ciudadEnfocada;
   const contorno = useMemo(() => {
-    if (sinCiudad) return ciudadVista ? null : (delDepartamento?.find((c) => c.ubigeo === sinCiudad.ubigeo) ?? null);
+    if (sinCiudad) return ciudadVista ? null : (delDepartamento?.find((c) => c.ubigeo === (sinCiudad.contorno ?? sinCiudad.ubigeo)) ?? null);
     return distrito && ciudadVista ? (e.contornos.find((c) => c.ubigeo === distrito && ciudadDeUbigeo(c.ubigeo) === ciudadVista) ?? null) : null;
   }, [distrito, ciudadVista, e.contornos, sinCiudad, delDepartamento]);
   const geoCiudad = useGeometriaDistrito(contorno && !sinCiudad ? contorno.ubigeo : null);

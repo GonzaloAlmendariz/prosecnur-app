@@ -37,6 +37,7 @@ import {
 } from "./modeloCuotas";
 import { AvisoDesactualizada } from "./UnidadesTerritoriales";
 import { CuotaPorUnidad } from "./CuotaPorUnidad";
+import { CentrosPobladosDeCuota } from "./CentrosPobladosDeCuota";
 import "./cuotasDeclaradas.css";
 
 /** Los avisos del lector canónico del envío, tal como los escribe el motor (con su causa). */
@@ -182,6 +183,7 @@ export function UnidadesDeCuota({ campaignId, unidades, foco = null, onFoco, asi
             />
           </div>
           {unidades.fichas.length ? <TablaDeFichas fichas={unidades.fichas} unidades={unidades} /> : null}
+          <CentrosPobladosDeCuota centros={unidades.centros_poblados} quienDe={null} />
         </>
       )}
     </div>

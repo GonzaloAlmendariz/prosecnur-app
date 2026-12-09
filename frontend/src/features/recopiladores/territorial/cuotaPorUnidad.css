@@ -187,3 +187,13 @@
   .rec-cpu-lista { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
   .rec-cpu-lista > li { flex: 0 0 200px; }
 }
+
+/* Centros poblados del área de la sede (ítem 7 de distritos rurales). */
+.rec-cpu-centros { margin-top: 4px; }
+.rec-cpu-centros-quien { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+.rec-cpu-centro-nombre { font-weight: 600; color: var(--pulso-text); }
+.rec-cpu-centro-distrito[data-sin-censo] { color: var(--pulso-warn-fg); }
+.rec-cpu-centro-codigo,
+.rec-cpu-centro-coord { font-variant-numeric: tabular-nums; user-select: all; }
+.rec-cpu-centro-falta { color: var(--pulso-warn-fg); font-weight: 600; }
+.rec-cpu-centros-pie { display: flex; flex-wrap: wrap; gap: 8px; }

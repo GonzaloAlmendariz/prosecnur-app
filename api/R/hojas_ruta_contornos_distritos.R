@@ -36,6 +36,34 @@ hojas_ruta_indice_distritos_peru <- function() {
       list(ubigeo = p$ubigeo, distrito = p$distrito, provincia = p$provincia, departamento = p$departamento)
     })
   }), recursive = FALSE)
+  filas <- .hojas_ruta_indice_con_contorno_comun(filas)
   .hojas_ruta_indice_distritos_cache$filas <- filas
   filas
+}
+
+# Distritos que el IGN publica con un solo contorno: el CPV 2017 los trae por separado y la capa de limites los
+# junta en un codigo terminado en 99 (limite sin definir entre ellos). Mazamari (120604) y Pangoa (120606), en
+# Satipo, van juntos en 120699 "MAZAMARI - PANGOA". Cada uno entra al indice con su ubigeo y el contorno comun.
+.HOJAS_RUTA_CONTORNO_COMUN <- list(`120699` = c("120604", "120606"))
+
+.hojas_ruta_indice_con_contorno_comun <- function(filas) {
+  ubigeos <- vapply(filas, function(f) as.character(f$ubigeo %||% ""), "")
+  extra <- list()
+  for (comun in names(.HOJAS_RUTA_CONTORNO_COMUN)) {
+    i <- match(comun, ubigeos)
+    if (is.na(i)) next
+    base <- filas[[i]]
+    filas[[i]]$contorno_comun <- as.list(.HOJAS_RUTA_CONTORNO_COMUN[[comun]])
+    for (ub in .HOJAS_RUTA_CONTORNO_COMUN[[comun]]) {
+      if (ub %in% ubigeos) next
+      cp <- hojas_ruta_centros_poblados(ub)
+      extra[[length(extra) + 1L]] <- list(
+        ubigeo = ub,
+        distrito = if (nzchar(cp$distrito)) cp$distrito else ub,
+        provincia = base$provincia, departamento = base$departamento,
+        contorno = comun, contorno_nombre = base$distrito
+      )
+    }
+  }
+  c(filas, extra)
 }
