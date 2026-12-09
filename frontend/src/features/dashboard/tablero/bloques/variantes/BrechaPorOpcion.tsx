@@ -6,7 +6,8 @@
  * la distancia es geometría del dibujo.
  */
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useBarrasEnLaCelda } from "../BarrasEnLaCelda";
 import type { ContextoDeBloque } from "../../modelo/contratoVista";
 import { formatoPorcentaje } from "../../modelo/formato";
 import type { Celda, Resultado } from "../../modelo/tipos";
@@ -27,9 +28,12 @@ type Props = {
 
 const publicada = (c: Celda | undefined): c is Celda & { valor: number } => !!c && c.estado === "publicable" && c.valor !== null;
 
-export function BrechaPorOpcion({ r, i: ia, segmentos, tono, categoria }: Props) {
+export function BrechaPorOpcion({ r, contexto, i: ia, segmentos, tono, categoria }: Props) {
+  // En una celda de filas fijas, las opciones que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
-    <ol className="tb-brecha-op" data-qa-geometry-group="cruce-brecha" data-qa-geometry-contract="intrinsic">
+    <ol ref={lista} className="tb-brecha-op" data-qa-geometry-group="cruce-brecha" data-qa-geometry-contract="intrinsic">
       {opcionesDe(r).map((o) => {
         const puntos = segmentos
           .map((s, j) => ({ s, j, c: r.celdas.find((x) => x.codigo === o.codigo && x.segmento_codigo === s.codigo) }))

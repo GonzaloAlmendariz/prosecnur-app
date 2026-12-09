@@ -16,6 +16,7 @@ const enBase = (extra: Partial<SegmentoEnBase> = {}): SegmentoEnBase => ({
   estado: "definido",
   n_sin_mapa: 0,
   codigos_sin_mapa: [],
+  adicionales: [],
   ...extra,
 });
 
@@ -116,9 +117,28 @@ describe("Segmentos de cruce", () => {
     expect(html).toContain("Ver todos los segmentos");
   });
 
-  it("estudio sin bases separadas y error de lectura", () => {
+  it("estudio de una base sin matriz: no habla de varias bases ni de la matriz", () => {
+    const unaBase = (segmentos: Segmento[]): Partial<EstadoSegmentos> => ({
+      lectura: { tipo: "listo", datos: { disponible: true, matriz: false, bases: ["default"], segmentos } },
+    });
+    const vacio = cuerpo(unaBase([]));
+    expect(vacio).toContain("Nuevo segmento");
+    expect(vacio).toContain("de qué preguntas sale");
+    expect(vacio).not.toContain("cada base");
+    const distrito: Segmento = { ...edad, clave: "distrito", nombre: "cruce_distrito", etiqueta: "Distrito",
+      por_base: { default: enBase() }, fila_ref: "" };
+    const tabla = cuerpo(unaBase([distrito]));
+    expect(tabla).toContain("cruce_distrito");
+    expect(tabla).toContain("1 segmento en la base");
+    expect(tabla).not.toMatch(/matriz|todas las bases/);
+    const editor = cuerpo(unaBase([distrito]), "distrito");
+    expect(editor).toContain("Nombre en la base");
+    expect(editor).not.toMatch(/matriz|todas las bases/);
+  });
+
+  it("estudio sin respuestas cargadas y error de lectura", () => {
     expect(cuerpo({ lectura: { tipo: "listo", datos: { disponible: false, bases: [], segmentos: [] } } }))
-      .toContain("Este estudio no tiene bases separadas");
+      .toContain("Todavía no hay respuestas cargadas");
     const html = cuerpo({ lectura: { tipo: "error", mensaje: "Sin conexión · E_INTERNAL" } });
     expect(html).toContain("No se pudieron leer los segmentos de cruce");
     expect(html).toContain("E_INTERNAL");
@@ -138,7 +158,7 @@ describe("una base del editor con los valores observados", () => {
       anclaId: "a",
       opciones: [{ name: "P1", label: "Edad", seccion: "" }],
       catalogoError: false,
-      entrada: { origen: "P1", mapa, marcados: [] },
+      entrada: { origen: "P1", mapa, marcados: [], adicionales: [] },
       guardado: undefined,
       escala: edad.escala,
       despachar: () => undefined,
@@ -196,5 +216,83 @@ describe("una base del editor con los valores observados", () => {
     const html = render({ tipo: "error", mensaje: "No existe la variable · E_CODIGOS_VARIABLE_NOT_FOUND" });
     expect(html).toContain("No se pudieron leer los valores de P1");
     expect(html).not.toContain(">Casos<");
+  });
+});
+
+type SegmentoEnBaseGuardadoDePrueba = NonNullable<Parameters<typeof SegmentoEnBaseVista>[0]["guardado"]>;
+
+describe("una base con el dato repartido en dos preguntas (R21)", () => {
+  const escala = [{ codigo: "1", etiqueta: "Lima" }, { codigo: "2", etiqueta: "Callao" }];
+  const opciones = [
+    { name: "distrito_lima", label: "Distrito en Lima", seccion: "", opciones: [{ codigo: "1", etiqueta: "Lima" }, { codigo: "2", etiqueta: "San Isidro" }] },
+    { name: "distrito_otro", label: "Distrito fuera de Lima", seccion: "", opciones: [{ codigo: "10", etiqueta: "Callao" }, { codigo: "11", etiqueta: "Ica" }] },
+    { name: "P9", label: "Edad", seccion: "" },
+  ];
+  const render = (
+    adicionales: { clave: string; origen: string; mapa: Record<string, string>; marcados: string[] }[],
+    guardado?: SegmentoEnBaseGuardadoDePrueba,
+  ) =>
+    renderToStaticMarkup(createElement(SegmentoEnBaseVista, {
+      base: "2024",
+      anclaId: "a",
+      opciones,
+      catalogoError: false,
+      entrada: { origen: "distrito_lima", mapa: { "1": "1", "2": "1" }, marcados: [], adicionales },
+      guardado,
+      escala,
+      despachar: () => undefined,
+      lectura: { tipo: "inactivo" },
+      lecturasAdicionales: {},
+    }));
+
+  it("una adicional guardada que ya no está en la data lo dice y deja la base por completar", () => {
+    const html = render(
+      [{ clave: "a1", origen: "distrito_otro", mapa: { "10": "2", "11": "2" }, marcados: [] }],
+      {
+        origen: "distrito_lima", mapa: { "1": "1", "2": "1" }, estado: "incompleto", n_sin_mapa: 0, codigos_sin_mapa: [],
+        adicionales: [{ origen: "distrito_otro", mapa: { "10": "2", "11": "2" }, codigos_sin_mapa: [], n_sin_mapa: 0, origen_ausente: true }],
+      },
+    );
+    expect(html).toContain("distrito_otro ya no está en 2024. Elige otra pregunta o quítala.");
+    expect(html).toContain(">Por completar<");
+  });
+
+  it("con una sola pregunta ofrece agregar otra, sin la regla de precedencia", () => {
+    const html = render([]);
+    expect(html).toContain("Agregar otra pregunta");
+    expect(html).not.toContain("Pregunta adicional");
+    expect(html).not.toContain("cuenta la primera");
+    expect(html).toContain(">Definido<");
+  });
+
+  it("con dos: la adicional con su pregunta, su propio mapa y Quitar; la regla una vez", () => {
+    const html = render([{ clave: "a1", origen: "distrito_otro", mapa: { "10": "2" }, marcados: [] }]);
+    expect(html).toContain("distrito_lima y distrito_otro");
+    expect(html).toContain("Pregunta adicional");
+    expect(html).toContain('aria-label="Quitar pregunta adicional de 2024"');
+    expect(html).toContain(">Quitar<");
+    expect(html).toContain("Si un caso responde las dos, cuenta la primera.");
+    expect((html.match(/cuenta la primera/g) ?? []).length).toBe(1);
+    // Dos tablas, cada una con nombres que dicen de qué pregunta son.
+    expect((html.match(/<table/g) ?? []).length).toBe(2);
+    expect(html).toContain("Códigos de distrito_otro en 2024");
+    expect(html).toContain('aria-label="Categoría estándar de 10 en distrito_otro"');
+    expect(html).toContain('aria-label="Categoría estándar de 1 en distrito_lima"');
+    // La adicional tiene un código sin mapa (Ica): la base queda por completar.
+    expect(html).toContain("1 de 2 códigos asignados, 1 sin mapa");
+    expect(html).toContain(">Por completar<");
+    // Queda P9 libre: se puede seguir agregando.
+    expect(html).toContain("Agregar otra pregunta");
+    // El origen no se ofrece otra vez para la adicional.
+    expect(html).not.toContain("Elegir Distrito en Lima");
+  });
+
+  it("una adicional recién agregada pide su pregunta y no pinta mapa", () => {
+    const html = render([{ clave: "a1", origen: "", mapa: {}, marcados: [] }]);
+    expect(html).toContain(">Buscar la pregunta adicional en 2024<");
+    expect((html.match(/<table/g) ?? []).length).toBe(1);
+    // Mientras espera su pregunta, no se apila otra vacía.
+    expect(html).not.toContain("Agregar otra pregunta");
+    expect(html).toContain(">Por completar<");
   });
 });

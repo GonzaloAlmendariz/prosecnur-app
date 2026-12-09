@@ -66,11 +66,13 @@ const escena = (q.get("escena") ?? "").split(",").filter((l): l is LugarDeEscena
 const cantidad = Math.max(0, Math.round(Number(q.get("cantidad")) || 0)) || null;
 const series = Math.max(0, Math.round(Number(q.get("series")) || 0)) || null;
 const crudo = q.get("crudo") === "1";
+/** `?variante=columnas`: la variante del tipo (`modelo/varianteDeBloque.ts`); una que no es del tipo se ignora. */
+const variante = q.get("variante");
 /** `?modo=editor`: el bloque como lo ve quien arma (la frase de por qué se muestra en su alternativa). */
 const modo: ModoDeVista = q.get("modo") === "editor" ? "editor" : "lector";
-const medida = { cantidad, series, crudo };
+const medida = { cantidad, series, crudo, variante };
 /** El contenido en la clave: con cantidades propias, las lleva escritas ("medio:n9s4"). */
-const contenidoEnClave = `${contenido.clave}${cantidad || series ? `:n${cantidad ?? ""}s${series ?? ""}` : ""}${crudo ? ":crudo" : ""}`;
+const contenidoEnClave = `${contenido.clave}${cantidad || series ? `:n${cantidad ?? ""}s${series ?? ""}` : ""}${crudo ? ":crudo" : ""}${variante ? `:${variante}` : ""}`;
 
 const claveDe = (lugar: string, tamano: string) => [forma, contenidoEnClave, lugar, tamano, tema, pagina, reparto ?? ""].join("|");
 
@@ -87,14 +89,15 @@ function Figura({ titulo, ancho, children }: { titulo: string; ancho: number; ch
 function EnRejilla({ cols, filas }: { cols: number; filas: number }) {
   const w = Math.round(anchoEnPx(cols, pagina));
   const h = altoEnPx(filas);
+  const d = dibujoDe({ forma, contenido, modo, ancho: w, alto: h, reparto, celda: { ancho: cols, alto: filas }, ...medida });
   return (
-    <Figura titulo={`${cols} por ${filas} (${w} por ${h} px)`} ancho={w}>
+    <Figura titulo={`${cols} por ${filas} (${w} por ${h} px)${d.regla === "no" ? `. Fuera de la regla: ${d.motivo ?? ""}` : ""}`} ancho={w}>
       <div className="arnes-recorte" style={{ width: w, minHeight: h }}>
         <i className="arnes-declarado" style={{ width: w, height: h }} />
         <div className="tb-pagina" data-columnas={12} data-modo="lector" data-movimiento="reducido" style={{ width: pagina }}>
           <div className="tb-rejilla" style={{ "--tb-columnas": 12 } as CSSProperties}>
-            <div className="tb-celda" style={{ gridColumn: `1 / span ${cols}`, gridRow: `1 / span ${filas}` }} data-arnes-clave={claveDe("rejilla", `${cols}x${filas}`)} data-arnes-ancho={w} data-arnes-alto={h}>
-              {dibujoDe({ forma, contenido, modo, ancho: w, alto: h, reparto, celda: { ancho: cols, alto: filas }, ...medida }).nodo}
+            <div className="tb-celda" style={{ gridColumn: `1 / span ${cols}`, gridRow: `1 / span ${filas}` }} data-arnes-clave={claveDe("rejilla", `${cols}x${filas}`)} data-arnes-regla={d.regla ?? undefined} data-arnes-ancho={w} data-arnes-alto={h}>
+              {d.nodo}
             </div>
           </div>
         </div>

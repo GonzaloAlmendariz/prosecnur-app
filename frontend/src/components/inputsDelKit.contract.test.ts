@@ -76,7 +76,8 @@ const SNAPSHOT_CASILLAS: Record<string, number> = {
   "features/analitica/panes/ComparativosLista.tsx": 2,
   "features/carga/ArmonizacionFilaEditor.tsx": 1,
   // L6: las 3 casillas de BasesPanel se fueron con el asistente independiente y su auditoría.
-  "features/carga/segmentos/SegmentoEnBase.tsx": 1,
+  // R21: la casilla de marcar se movió con la tabla del mapa a MapaDeCodigosSegmento.
+  "features/carga/segmentos/MapaDeCodigosSegmento.tsx": 1,
   "features/codificacion/PalabrasPanel.tsx": 1,
   "features/codificacion/RespuestasCodificador.tsx": 1,
   "features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 4,

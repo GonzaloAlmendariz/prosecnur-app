@@ -598,6 +598,8 @@ denominador_validos <- function(data,
   x <- suppressWarnings(as.numeric(x))
   w <- suppressWarnings(as.numeric(w))
   mask <- as.logical(mask)
+  # Ponderada o no se decide sobre la base entera, no sobre el grupo (`.resumen_mediana`).
+  ponderado <- .resumen_base_ponderada(w)
 
   idx <- mask & is.finite(x) & !is.na(x) & is.finite(w) & !is.na(w) & w > 0
   if (!any(idx)) {
@@ -632,7 +634,7 @@ denominador_validos <- function(data,
     SD      = round(sd_w, digits),
     Min     = round(min(x2), digits),
     P25     = round(wq(probs[1]), digits),
-    Mediana = round(wq(probs[2]), digits),
+    Mediana = round(.resumen_mediana(x2, ponderado, wq), digits),
     P75     = round(wq(probs[3]), digits),
     Max     = round(max(x2), digits)
   )

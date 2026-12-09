@@ -5,9 +5,8 @@
 # dashboard_tablero_resolver.R). Aquí no se calcula ningún cuantil.
 #   - Con peso (la columna `peso` de la base): el primer valor, en orden, cuyo peso acumulado alcanza la mitad del peso
 #     total (`.resumen_numerico_w()`); cuentan los casos con valor finito y peso mayor que 0.
-#   - Sin peso, la misma regla con peso 1: con un número par de casos es el menor de los dos centrales, sin interpolar.
-#     Las láminas de Gráficos sin peso interpolan (`stats::quantile`, tipo 7; graficos_estadisticos_ponderados.R): con
-#     4 casos 1, 2, 3, 4 el tablero y Analítica dan 2 y la lámina da 2.5. Esa diferencia es anterior a este archivo.
+#   - Sin peso (todos los pesos valen 1): la mediana usual; con un número par de casos, el promedio de los dos centrales
+#     (`.resumen_mediana()`, reporte_mediana_resumen.R). Con 4 casos 1, 2, 3, 4 dan 2.5 el tablero, Analítica y Gráficos.
 #   - Redondeo: un decimal, como la media y el resumen de Analítica.
 #
 # Base y denominador: los casos válidos de la pregunta en el corte, los mismos de la media (fila "Casos válidos").
