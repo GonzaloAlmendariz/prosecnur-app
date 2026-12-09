@@ -128,7 +128,7 @@ export function cabeceraDeHallazgos(data: LimpiezaSummary | null): CabeceraDeDat
           clave: "casos-con-hallazgo",
           valor: formatoConteo(cifras.n_encuestados_con_hallazgos),
           base: formatoConteo(cifras.n_casos_evaluados),
-          rotulo: "casos con algún hallazgo",
+          rotulo: "casos con hallazgo",
           titulo: "Casos de la tabla principal con al menos un hallazgo, sobre los casos de la última auditoría.",
           rango: 1,
         }]

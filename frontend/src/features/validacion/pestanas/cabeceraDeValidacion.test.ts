@@ -53,11 +53,11 @@ describe("cabecera de Hallazgos", () => {
     expect(c.cifras).toEqual([]);
   });
 
-  it("con hallazgos por decidir: casos con algún hallazgo sobre los casos auditados y reglas aplicadas", () => {
+  it("con hallazgos por decidir: casos con hallazgo sobre los casos auditados y reglas aplicadas", () => {
     const c = cabeceraDeHallazgos(limpieza({ pendientes: 5, cifras_hallazgos: CIFRAS }));
     expect(c.estado).toEqual({ tono: "parcial", texto: "Por decidir" });
     expect(c.cifras.map((x) => [x.valor, x.base ?? null, x.rotulo])).toEqual([
-      ["18", "178", "casos con algún hallazgo"],
+      ["18", "178", "casos con hallazgo"],
       ["97", null, "reglas aplicadas"],
     ]);
   });
