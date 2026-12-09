@@ -55,3 +55,14 @@ test_that("guardar la configuración marca el corte y Recalcular lo limpia", {
   expect_true(monitoreo_recalcular_sesion(sid)$recalculado)
   expect_false(isTRUE(session_get(sid)$monitoreo_snapshot$pending_regeneration))
 })
+
+test_that("un corte reabierto sin estado guardado no se lee como por recalcular", {
+  # El .pulso no guarda generation_status: al abrir, la barra decía "Por
+  # recalcular" y Recalcular no lo limpiaba (no había nada pendiente).
+  reabierto <- list(generated_at = "2026-10-25T12:00:00Z", data = data.frame(x = 1))
+  expect_identical(.monitoreo_estado_de_generacion(reabierto, 1L), "complete")
+  expect_identical(.monitoreo_estado_de_generacion(list(data = data.frame(x = 1)), 1L), "stale")
+  expect_identical(.monitoreo_estado_de_generacion(list(), 0L), "")
+  marcado <- .monitoreo_marcar_por_recalcular(reabierto, "configuracion")
+  expect_identical(.monitoreo_estado_de_generacion(marcado, 1L), "stale")
+})
