@@ -1399,9 +1399,9 @@ export function LogicCanvas({
             <p>
               Agrega preguntas o secciones y, cuando alguna use otra para
               mostrarse, validar, calcular o filtrar opciones, la conexión
-              aparecerá aquí sola. También puedes
-              <strong> arrastrar el círculo</strong> a la derecha de una
-              pregunta hasta otra para crear una condición nueva.
+              aparecerá aquí sola. También puedes arrastrar el círculo a la
+              derecha de una pregunta hasta otra para crear una condición
+              nueva.
             </p>
           </div>
         )}
