@@ -496,10 +496,19 @@ export function avisosDeCruces(preview: CrucesPreview, etiquetaDe: (variable: st
 export type CausaDelVacio = { titulo: string; descripcion: string; agregarVariable: boolean };
 
 /** Por qué la hoja no tiene tablas, y si lo que falta es una variable a cruzar. */
-export function causaDelVacio(preview: CrucesPreview, resumen: ResumenSecciones): CausaDelVacio {
+export function causaDelVacio(preview: CrucesPreview, resumen: ResumenSecciones, cruzables?: number): CausaDelVacio {
   const aviso = (codigo: string) => preview.avisos.find((a) => a.codigo === codigo)?.mensaje ?? null;
   const sinVariables = aviso("sin_variables_de_cruce");
-  if (sinVariables) return { titulo: "Sin variables de cruce", descripcion: sinVariables, agregarVariable: true };
+  if (sinVariables) {
+    // R29 (2026-12-09): es el único vacío de la vista; dice cuántas variables hay para elegir (antes lo decía la lista).
+    if (cruzables === 0) {
+      return { titulo: "Sin variables para cruzar", descripcion: "El formulario no trae preguntas de opción única o múltiple.", agregarVariable: false };
+    }
+    const descripcion = cruzables === undefined
+      ? sinVariables
+      : `Las tablas salen al elegir una. ${cruzables === 1 ? "Hay 1 variable disponible" : `Hay ${formatoConteoDe(cruzables, "variable disponible", "variables disponibles")}`} para cruzar.`;
+    return { titulo: "Sin variables de cruce", descripcion, agregarVariable: true };
+  }
   const sinBase = aviso("base_sin_variables_de_cruce");
   if (sinBase) return { titulo: "Sin tablas de esta base", descripcion: sinBase, agregarVariable: false };
   const dimensiones = aviso("modo_dimensiones");
@@ -634,21 +643,20 @@ export function seccionesDeCruces(tablas: readonly CrucesPreviewTabla[]) {
   return seccionesDeLaHoja(tablas);
 }
 
-export type VacioDePreguntas = { titulo: string; descripcion: string };
+export type VacioDePreguntas = { titulo: string; descripcion: string; forma?: "nota" };
 
 /**
  * El vacío de la lista de preguntas de Cruces cuando no hay tablas porque no se
- * eligió ninguna variable de cruce (H6, segunda pasada): el archivo sí tiene
- * preguntas, lo que falta es con qué cruzarlas, y se dice cuántas variables hay
- * para elegir. Con variables de cruce elegidas, `null`: rige el vacío de la lista.
+ * eligió ninguna variable de cruce (H6, segunda pasada). Desde R29 (2026-12-09)
+ * el vacío con su recuadro y el botón vive solo en el centro (`causaDelVacio`);
+ * la lista queda con una línea de texto, sin recuadro. Con variables de cruce
+ * elegidas, `null`: rige el vacío de la lista.
  */
 export function vacioDePreguntasDeCruces(variablesACruzar: number, cruzables: number): VacioDePreguntas | null {
   if (variablesACruzar > 0) return null;
-  if (cruzables === 0) {
-    return { titulo: "Sin variables para cruzar", descripcion: "El formulario no trae preguntas de opción única o múltiple." };
-  }
   return {
-    titulo: "Aún no hay variables de cruce",
-    descripcion: `${formatoConteoDe(cruzables, "variable disponible", "variables disponibles")} para cruzar.`,
+    titulo: "",
+    descripcion: cruzables === 0 ? "Sin preguntas que cruzar." : "Las preguntas aparecen al elegir una variable de cruce.",
+    forma: "nota",
   };
 }

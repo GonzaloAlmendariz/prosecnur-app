@@ -79,7 +79,7 @@ export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etique
   const fallo = hoja.fase === "error" ? hoja : null;
   const leyendo = !fallo && preview === null;
   const vacia = !fallo && preview !== null && preview.tablas.length === 0;
-  const vacio = vacia && preview ? causaDelVacio(preview, resumen) : null;
+  const vacio = vacia && preview ? causaDelVacio(preview, resumen, cruzables.length) : null;
   // La pregunta pedida aparte que no tiene tabla: por qué. Un foco que la perdió por un ajuste se suelta sin aviso.
   const sinTabla = elegida && !tabla && aparteDatos && !vista.focoPerdido ? sinTablaDeLaElegida(aparteDatos, elegida, etiquetaDe) : null;
   const leyendoLaElegida = !fallo && !leyendo && !vacia && !tabla && !sinTabla && vista.elegida?.fase === "leyendo";
