@@ -56,7 +56,7 @@ function CasosConBase({ datos, config }: { datos: Datos; config: ConfigTelefonic
   return (
     <div className="rec-tel-casos" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-bloques" data-qa-geometry-contract="intrinsic">
       <RondasTelefonicas config={config} vista={vista} onElegir={elegir} onNueva={() => { void datos.recargar(); }} />
-      <BaseDelCliente config={config} ronda={vista} onEditar={() => document.getElementById(idLlave)?.focus()} />
+      <BaseDelCliente config={config} ronda={vista} onEditar={() => document.getElementById(idLlave)?.focus()} alSubir={() => { void datos.recargar(); }} />
       <div className="rec-terr-tarjetas rec-tel-pares" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-config" data-qa-geometry-contract="equal">
         <ConfiguracionDeCasos datos={datos} idLlave={idLlave} />
       </div>

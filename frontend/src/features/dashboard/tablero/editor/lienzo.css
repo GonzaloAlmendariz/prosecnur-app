@@ -153,7 +153,7 @@
 /* Barras que la celda recorta (`bloques/BarrasEnLaCelda.ts`): las filas que no caben salen enteras y el cuerpo dice
    cuántas y cuáles, como la escena ("y 2 más: No sabe, Prefiere no responder"). La nota toma el lugar del separador de
    abajo del cuerpo (`bloques.css`); el de arriba deja de empujar, para que las filas no bajen. */
-.tablero-celda-contenido .tb-barras > [data-fuera="si"] {
+.tablero-celda-contenido :is(.tb-barras, .tb-div) > [data-fuera="si"] {
   display: none;
 }
 

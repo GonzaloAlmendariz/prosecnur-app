@@ -264,6 +264,7 @@ errores_registrados <- function() {
     # Campaña de supervisión del telefónico (ADR 0125 anexo A3).
     "E_COLLECTION_SUPERVISION_SIN_LOTE",                     "collection_campaigns_supervision.R", "409",
     "E_COLLECTION_SUPERVISION_UNICA",                        "collection_campaigns_supervision.R", "409",
+    "E_COLLECTION_SUPERVISION_RETIRADA",                     "collection_campaigns.R",            "409",
     "E_COLLECTION_SUPERVISION_COLUMNAS_STALE",               "collection_supervision_base.R",     "409",
     "E_COLLECTION_SUPERVISION_COLUMNAS_INVALIDAS",           "collection_supervision_base.R",     "422",
     "E_COLLECTION_SUPERVISION_SHEETS_SIN_BARRIDO",           "collection_supervision_sheets.R",   "409",
@@ -532,11 +533,14 @@ errores_registrados <- function() {
     "E_SEGMENTO_ESCALA_VACIA",                               "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_ESCALA_INVALIDA",                            "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_BASE_INEXISTENTE",                           "segmentos_cruce.R",                 "422",
-    "E_SEGMENTO_ORIGEN_INEXISTENTE",                         "segmentos_cruce.R",                 "422",
+    "E_SEGMENTO_ORIGEN_INEXISTENTE",                         "segmentos_cruce_adicionales.R",     "422",
+    # Pregunta repetida entre el origen y las adicionales de una base (enmienda 2026-12-08).
+    "E_SEGMENTO_ORIGEN_REPETIDO",                            "segmentos_cruce_adicionales.R",     "422",
     "E_SEGMENTO_MAPA_INVALIDO",                              "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_MAPA_FUERA_DE_ESCALA",                       "segmentos_cruce.R",                 "422",
     "E_SEGMENTO_NOMBRE_OCUPADO",                             "segmentos_cruce.R",                 "409",
     "E_SEGMENTO_NO_ENCONTRADO",                              "segmentos_cruce.R",                 "404",
+    "E_SEGMENTO_SIN_BASES",                                  "segmentos_cruce.R",                 "409",
     "E_PONDERACION_COLUMNA_SIN_NOMBRE",                      "ponderacion_analitica.R",           "400",
     "E_PONDERACION_COLUMNA_INEXISTENTE",                     "ponderacion_analitica.R",           "422",
     "E_PONDERACION_PESO_BASE_INEXISTENTE",                   "ponderacion_engine.R",              "422",

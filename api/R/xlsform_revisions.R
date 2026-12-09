@@ -346,8 +346,8 @@
       level = "warn",
       title = "Actor fuera del catálogo",
       detail = paste0(
-        "El público asignado ya no pertenece a las fuentes activas de ",
-        "acreditación en Monitoreo."
+        "El público asignado ya no pertenece a las fuentes activas del ",
+        "monitoreo multiactor."
       )
     )
   }

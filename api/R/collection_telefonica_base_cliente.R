@@ -320,7 +320,20 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
   saveRDS(store, path)
   rondas[[r$indice]]$base <- .mtbc_metadata(resumen)
   .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
-  c(list(ok = TRUE, disponible = TRUE), resumen)
+  declarados <- .mtbc_declarar_desde_base(sid, hit$entry$id, cfg, resumen)
+  c(list(ok = TRUE, disponible = TRUE, declarados_desde_base = declarados), resumen)
+}
+
+# Sin casos declarados, la base del cliente los declara: la campaña decía "Casos de muestra 0, Respaldo 0" con una
+# base de 200 y 40 (flujo entre módulos, 09-12). Lo que el analista ya declaró no se pisa: la diferencia se muestra.
+.mtbc_declarar_desde_base <- function(sid, campaign_id, cfg, resumen) {
+  muestra <- as.integer(resumen$muestra %||% 0L); respaldo <- as.integer(resumen$respaldo %||% 0L)
+  if ((cfg$muestra + cfg$backup) > 0L || (muestra + respaldo) == 0L) return(FALSE)
+  # Si la configuración no admite esos casos (otra regla de la plantilla), se queda como estaba: la base ya se guardó.
+  tryCatch({
+    collection_telefonica_config_put(sid, campaign_id, muestra = muestra, backup = respaldo)
+    TRUE
+  }, api_error = function(e) FALSE)
 }
 
 # Lo que va al estado: conteos, nombres de columna, archivo, huella y fecha. Nada de las filas.
