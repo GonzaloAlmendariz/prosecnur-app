@@ -20,7 +20,7 @@
   margin: 0;
   overflow: visible;
   border-color: var(--pulso-border);
-  border-radius: var(--pulso-radius-panel);
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
 }
@@ -52,11 +52,11 @@
 
 .pulso-cabecera-pestana .pulso-tab-heading-icon {
   grid-area: tesela;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 36px;
+  block-size: 36px;
   margin-inline-end: var(--pulso-space-1);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--module-accent-soft, var(--pulso-primary-soft));
   color: var(--module-accent, var(--pulso-primary));
 }
@@ -668,4 +668,31 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
+}
+
+/* ---------- Borde derecho del contenido (identidad, A4) ----------
+   La regla común: el contenido termina 24 px dentro del marco, en el borde de
+   la barra de comandos. En Procesamiento el desplazamiento vive dentro del
+   marco, con la canaleta estable: con la barra del sistema (15 px en Windows
+   y Linux, 0 en macOS con barras superpuestas) el borde cambiaba según el
+   equipo y quedaba en 1392 a 1440 de ancho. Una barra propia de 9 px, igual en
+   todos los equipos, deja el contenido a 24 px del marco (9 + 14 de relleno + 1
+   de borde). */
+.pulso-main--processing .pulso-adaptive-main::-webkit-scrollbar {
+  inline-size: 9px;
+  width: 9px;
+}
+
+.pulso-main--processing .pulso-adaptive-main::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pulso-main--processing .pulso-adaptive-main::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-border-strong, var(--pulso-border)) padding-box;
+}
+
+.pulso-main--processing .pulso-adaptive-main::-webkit-scrollbar-thumb:hover {
+  background: var(--pulso-text-faint) padding-box;
 }
