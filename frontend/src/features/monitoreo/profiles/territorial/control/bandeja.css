@@ -401,6 +401,10 @@
   font-size: var(--pulso-type-body-size);
 }
 
+.mon-ban-vacio {
+  margin: var(--pulso-space-4);
+}
+
 /* Inspector del caso. Entra deslizando 24 px desde su borde (data-entra="lado",
  * 280 ms, la curva del sideover de Faltante); al cambiar de caso su cuerpo se
  * funde en 160 ms (M4). */

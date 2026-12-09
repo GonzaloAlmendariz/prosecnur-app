@@ -243,7 +243,15 @@ function BandejaTabImpl({
               </tbody>
             </table>
           ) : (
-            <p className="mon-ban-sin-casos">Sin casos en esta cola.</p>
+            // N33/N53: el vacío del kit, centrado en el panel, como Anulaciones e Historial.
+            <EstadoVacio
+              tamano="normal"
+              className="mon-ban-vacio"
+              icono={<Inbox size={18} />}
+              titulo={motivo || distrito ? "Sin casos con este filtro" : "Sin casos en observación"}
+              descripcion={motivo || distrito ? "Ningún caso en observación tiene ese motivo o distrito." : "Ninguna encuesta del corte quedó en observación por GPS, duración ni registro."}
+              accion={motivo || distrito ? <PulsoButton variant="secondary" size="sm" onClick={() => filtrar(null, null)}>Quitar el filtro</PulsoButton> : undefined}
+            />
           )}
         </div>
       </section>
@@ -381,7 +389,7 @@ function TablaDeConsultasDeManzana({
 
 /** Las UMP que empezaron y siguen bajo su meta: no son casos, van aparte. */
 function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
-  if (!umps.length) return <p className="mon-ban-sin-casos">Ninguna UMP iniciada quedó incompleta.</p>;
+  if (!umps.length) return <EstadoVacio tamano="normal" className="mon-ban-vacio" icono={<Inbox size={18} />} titulo="Sin UMP incompletas" descripcion="Ninguna UMP iniciada quedó incompleta en el corte." />;
   return (
     <table className="mon-ban-tabla">
       <thead>
