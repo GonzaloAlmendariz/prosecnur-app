@@ -588,3 +588,9 @@
   grid-column: 1;
   grid-row: 1 / span 2;
 }
+
+/* "UMP 12" y las cifras de las celdas en el rol subtítulo (13/600). */
+.mon-sub-ump :where(b, strong),
+.mon-sub-celdas :where(b, strong) {
+  font-weight: var(--pulso-weight-semibold);
+}

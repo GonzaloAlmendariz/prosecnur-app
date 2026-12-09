@@ -57,7 +57,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* La base del histograma lleva el mismo tipo que la bajada de los bloques de
@@ -218,7 +218,7 @@
   bottom: 0;
   border-top: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-sen-tabla th:first-child,
@@ -308,11 +308,11 @@
 }
 .mon-sen-tabla tbody td.is-lejos {
   color: var(--pulso-danger-fg);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 .mon-sen-tabla tbody td.is-revision {
   color: var(--pulso-warn-fg);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Agrupar por encuestador o por distrito: el mismo segmentado que Avance › Faltante. */
@@ -357,4 +357,10 @@
 /* N31: con cuatro cifras la tabla no las reparte a todo el ancho; el nombre toma el resto. */
 .mon-sen-tabla.is-pocas thead th.is-num {
   width: 150px;
+}
+
+/* Las cifras en negrita de la pestaña van en el rol subtítulo (13/600), no
+ * en el 700 que el navegador da a <b> (pasada 5 de la auditoría). */
+.mon-sen :where(b, strong) {
+  font-weight: var(--pulso-weight-semibold);
 }

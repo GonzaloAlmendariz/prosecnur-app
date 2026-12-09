@@ -361,7 +361,7 @@
 
 .mon-falt-calor-celda b {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-falt-calor-celda small {
@@ -564,7 +564,7 @@
 
 .mon-falt-tabla td.is-falta {
   color: var(--pulso-module-monitoring);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* La falta de la manzana en uso bajo la de la UMP ("4 en el reemplazo"), en tinta tenue. */
