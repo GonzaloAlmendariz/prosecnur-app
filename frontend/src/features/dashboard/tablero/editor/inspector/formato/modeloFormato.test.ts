@@ -61,4 +61,11 @@ describe("posición y tamaño escritos", () => {
     const min = tamanoMinimo("mapa_cobertura");
     expect(posicionPedida("mapa_cobertura", { col: 0, fila: 0, ancho: 7, alto: 10 }, { ancho: 1, alto: 1 })).toMatchObject({ ancho: min.ancho, alto: min.alto });
   });
+
+  it("no baja del alto que pide la forma: columnas 4 filas, agrupadas y comparar bases 5", () => {
+    const actual = { col: 0, fila: 0, ancho: 6, alto: 8 };
+    expect(posicionPedida("barras", actual, { alto: 1 }, { variante: "columnas" }).alto).toBe(4);
+    expect(posicionPedida("cruce", actual, { alto: 1 }, { modo_cruce: "agrupadas" }).alto).toBe(5);
+    expect(posicionPedida("barras", actual, { alto: 1 }, {}, { comparar_bases: [{ base_datos: "b2", variable: "p1" }] }).alto).toBe(5);
+  });
 });
