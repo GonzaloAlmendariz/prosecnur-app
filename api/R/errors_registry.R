@@ -1063,7 +1063,6 @@ errores_registrados <- function() {
     "E_PANEL_NEEDS_WAVES",                                   "router_analitica.R",                "409",
     "E_PANEL_NO_DISPONIBLE",                                 "analitica_base_derivada.R",         "409",
     "E_PANEL_SALIDA_RETIRADA",                               "analitica_panel.R",                 "410",
-    "E_PATH_OUTSIDE_PROJECT",                                "dashboard_source.R",                "400",
     "E_PDF_EXPORT_FAILED",                                   "router_xlsform_editor.R",           "500",
     "E_PERFIL_NO_TELEFONICO",                                "monitoreo_telefonico_report_pdf.R", "409",
     "E_PLANNER_DESACTUALIZADO",                              "planner_modelo.R",                  "409",
