@@ -27,6 +27,7 @@ export type DecisionDeAterrizaje =
   | { tipo: "cargando" }
   | { tipo: "error"; mensaje: string }
   | { tipo: "sin-perfil" }
+  | { tipo: "cuotas-en-hojas" }
   | { tipo: "del-cliente"; perfiles: PlannerTipoPerfil[] }
   | { tipo: "empezar"; desk: ActiveDesk; titulo: string }
   | { tipo: "cambiar"; desk: ActiveDesk; titulo: string; actual: string }
@@ -45,9 +46,11 @@ export function decidirAterrizaje(
   if (!modos) return error ? { tipo: "error", mensaje: error } : { tipo: "cargando" };
   const desk = deskDeModo(modos.calc.modo) as ActiveDesk | null;
   if (!desk) {
-    return modos.calc.delCliente.length
-      ? { tipo: "del-cliente", perfiles: modos.calc.delCliente }
-      : { tipo: "sin-perfil" };
+    if (modos.calc.delCliente.length) return { tipo: "del-cliente", perfiles: modos.calc.delCliente };
+    // Territorial por cuotas: el tipo SÍ está declarado, pero no hay selección aleatoria que calcular
+    // (planner_modos.R devuelve calc.modo = NULL). Decir "no declara su tipo" sería falso.
+    if (modos.hojasRuta.modo === "cuotas") return { tipo: "cuotas-en-hojas" };
+    return { tipo: "sin-perfil" };
   }
   if (!hayEscenario) return { tipo: "empezar", desk, titulo: tituloDe(desk) };
   if (desk === currentDesk) return { tipo: "al-dia", desk };
@@ -85,6 +88,20 @@ export function AterrizajeDelPlanner({ decision, perdidas, confirmando, reinicia
   }
   if (decision.tipo === "sin-perfil") {
     return <PerfilNoDeclarado detalle="Cálculo de muestra abre en el modo que fija el tipo del estudio." />;
+  }
+  if (decision.tipo === "cuotas-en-hojas") {
+    return (
+      <Panel
+        className="cmv2-aterrizaje"
+        role="status"
+        aria-labelledby="cmv2-aterrizaje-titulo"
+        title={<span id="cmv2-aterrizaje-titulo">Las cuotas se fijan en Hojas de ruta</span>}
+        hint="Un estudio territorial por cuotas no tiene selección aleatoria: el tamaño y las cuotas por zona se definen en Hojas de ruta."
+        data-audit-ready="vacio:muestra-por-cuotas"
+      >
+        <EnlaceFichaDelEstudio>Ver la ficha del estudio</EnlaceFichaDelEstudio>
+      </Panel>
+    );
   }
   if (decision.tipo === "del-cliente") {
     return (
