@@ -46,59 +46,6 @@
   transform: none;
 }
 
-/* — Aviso con «Deshacer» — */
-.rec-guia-toast {
-  align-items: center;
-  background: var(--pulso-text);
-  border-radius: var(--pulso-radius-panel);
-  bottom: var(--pulso-space-6);
-  box-shadow: var(--pulso-shadow-high);
-  color: var(--pulso-surface);
-  display: flex;
-  font-size: var(--pulso-type-body-size);
-  gap: var(--pulso-space-2);
-  left: 50%;
-  padding: 6px 6px 6px 14px;
-  position: fixed;
-  transform: translateX(-50%);
-  z-index: var(--pulso-z-flyout);
-  animation: rec-guia-entra var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.rec-guia-toast-accion,
-.rec-guia-toast-cerrar {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  color: var(--pulso-surface);
-  font-size: var(--pulso-type-body-size);
-  gap: 4px;
-  min-height: 28px;
-  padding: 0 8px;
-  transform: none;
-}
-
-.rec-guia-toast-accion {
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.rec-guia-toast-accion:hover,
-.rec-guia-toast-cerrar:hover {
-  background: color-mix(in srgb, var(--pulso-surface) 14%, transparent);
-}
-
-.rec-guia-toast :focus-visible {
-  outline: 2px solid var(--pulso-surface);
-  outline-offset: 1px;
-}
-
-@keyframes rec-guia-entra {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 6px);
-  }
-}
-
 /* — Zonas: se ve que el correo se toca al entrar en él — */
 .rec-capa:hover .rec-capa-zona:not(.is-elegida):not(.is-editando) {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-module-fieldkit) 22%, transparent);
@@ -175,10 +122,4 @@
 
 .rec-mail-campos-ejemplo {
   margin-top: -2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rec-guia-toast {
-    animation: none;
-  }
 }
