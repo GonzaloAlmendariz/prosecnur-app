@@ -131,8 +131,41 @@ test_that("los contornos distritales del pais cubren los distritos de los centro
 
 test_that("el indice nacional de distritos trae nombre, provincia y departamento de cada uno", {
   idx <- hojas_ruta_indice_distritos_peru()
-  expect_length(idx, 1873L)
+  # 1,873 contornos del IGN más Mazamari y Pangoa, que van con el contorno común 120699.
+  expect_length(idx, 1875L)
   olmos <- Filter(function(x) identical(x$ubigeo, "140308"), idx)[[1]]
   expect_equal(olmos$distrito, "OLMOS")
   expect_equal(olmos$departamento, "LAMBAYEQUE")
+})
+
+test_that("Satipo: Mazamari y Pangoa entran al indice con su ubigeo y el contorno comun 120699", {
+  idx <- hojas_ruta_indice_distritos_peru()
+  de <- function(u) Filter(function(x) identical(x$ubigeo, u), idx)
+  for (u in c("120604", "120606")) {
+    d <- de(u)
+    expect_length(d, 1L)
+    expect_identical(d[[1]]$contorno, "120699")
+    expect_identical(d[[1]]$contorno_nombre, "MAZAMARI - PANGOA")
+    expect_identical(d[[1]]$provincia, "SATIPO")
+  }
+  expect_identical(de("120604")[[1]]$distrito, "MAZAMARI")
+  expect_identical(de("120606")[[1]]$distrito, "PANGOA")
+  expect_identical(unlist(de("120699")[[1]]$contorno_comun), c("120604", "120606"))
+  # Ningun otro distrito del indice queda sin contorno ni capa de centros poblados.
+  cp <- names(jsonlite::read_json(hojas_ruta_centros_poblados_manifest_path())$counts_by_district)
+  ub <- vapply(idx, function(x) x$ubigeo, "")
+  expect_length(setdiff(cp, ub), 0L)
+})
+
+test_that("los centros del contorno comun 120699 son los de Mazamari y Pangoa juntos, con un aviso", {
+  m <- hojas_ruta_centros_poblados("120604")
+  p <- hojas_ruta_centros_poblados("120606")
+  j <- hojas_ruta_centros_poblados("120699")
+  expect_true(j$ok)
+  expect_equal(j$count, m$count + p$count)
+  expect_setequal(j$centros$idccpp, c(m$centros$idccpp, p$centros$idccpp))
+  expect_identical(j$distrito, "MAZAMARI - PANGOA")
+  expect_identical(j$alerts[[1]]$code, "I_CENTROS_POBLADOS_CONTORNO_COMUN")
+  expect_equal(nrow(hojas_ruta_centros_poblados("120699", area = "urbana")$centros),
+               sum(m$centros$area == "urbana") + sum(p$centros$area == "urbana"))
 })
