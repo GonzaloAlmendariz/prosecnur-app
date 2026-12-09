@@ -28,6 +28,12 @@
   margin-left: 104px;
 }
 
+/* La página que lleva el panel mide su propio ancho (Vista previa de tableta y teléfono dentro de la app, y el visor
+   en un teléfono): con 560 px o menos, la franja de 104 px le quitaba a cada tarjeta un cuarto del ancho. */
+:has(> .tb-panel-filtros:not([data-sin-riel])) {
+  container: tbpagina / inline-size;
+}
+
 /* --- Franja cerrada ----------------------------------------------------------------- */
 
 /* Una pieza del sistema de las tarjetas: superficie, radio de tarjeta y sombra baja; su tope es el de la primera fila. */
@@ -229,6 +235,41 @@
   box-shadow: var(--pulso-shadow-low);
 }
 .tb-panel-filtros[data-sin-riel] .tb-panel-filtros-resaltado { left: auto; right: 0; }
+
+/* --- Página angosta ---------------------------------------------------------------- */
+
+/* El botón Filtros pasa a una fila propia sobre la primera tarjeta, con el embudo, el nombre y la cifra en línea, y la
+   rejilla vuelve a todo el ancho. Deja de ser fijo: en un teléfono se queda arriba y no tapa las tarjetas al bajar. El
+   panel abierto se despliega desde el botón, como en la franja. */
+@container tbpagina (max-width: 560px) {
+  .tb-panel-filtros:not([data-sin-riel]) {
+    position: relative;
+    top: auto;
+    height: auto;
+    margin-bottom: var(--tb-panel-hueco);
+  }
+
+  .tb-panel-filtros:not([data-sin-riel]) ~ :is(.tablero-diseno-lienzo, .visor-pagina) {
+    margin-left: 0;
+  }
+
+  .tb-panel-filtros-riel {
+    position: static;
+    width: auto;
+    padding-left: var(--tb-panel-borde);
+  }
+
+  .tb-panel-filtros-disparador {
+    flex-direction: row;
+    width: auto;
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .tb-panel-filtros-cuenta {
+    margin-top: 0;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tb-panel-filtros-hoja,

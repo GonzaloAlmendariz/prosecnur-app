@@ -9,7 +9,8 @@
 #     se reusa `.equiv_deriv_valor`.
 #   - `recodificar`: una variable y un `mapa` `codigo_origen -> codigo_destino`
 #     a una `escala` nueva (varios códigos a uno). Un código sin destino en el
-#     mapa queda NA: lo que no se declaró no se inventa.
+#     mapa queda NA: lo que no se declaró no se inventa. Con `mapas_adicionales`
+#     parte de varias preguntas (base_variables_recodificar_varias.R).
 #   - `formula`: una expresión aritmética sobre columnas de la base
 #     (base_variables_formula.R). Da un número, no una escala: entra al
 #     instrumento como `decimal`.
@@ -100,13 +101,7 @@ base_variables_calcular <- function(df, cv) {
   } else if (regla %in% INDICADORES_CASO_REGLAS) {
     indicadores_caso_valor(df, cv)
   } else if (identical(regla, "recodificar")) {
-    mapa <- cv[["mapa"]] %||% list()
-    destino <- stats::setNames(
-      vapply(mapa, function(d) .origen_externo_chr(d), character(1)),
-      .codif_agrupar_codigo_chr(names(mapa))
-    )
-    x <- .codif_agrupar_codigo_chr(df[[vars[[1]]]])
-    unname(destino[x])
+    .base_variables_recodificar_valor(df, vars, cv)   # base_variables_recodificar_varias.R
   } else {
     rep(NA_character_, n)
   }
@@ -252,29 +247,16 @@ base_variables_validar_calculada <- function(cv, columnas, ocupados,
     }
     out$codigos <- as.list(codigos)
   } else {
-    if (length(vars) != 1L) {
-      stop_api(422, "E_BASE_VARIABLE_REGLA_INCOMPLETA", sprintf(
-        "«%s» (recodificar) parte de una sola variable; trae %d.", nombre, length(vars)))
-    }
+    # Varias variables sólo con `mapas_adicionales` (base_variables_recodificar_varias.R).
+    .base_variables_recodificar_cuantas(cv, vars, nombre)
     if (!length(escala)) {
       stop_api(422, "E_BASE_VARIABLE_ESCALA_VACIA",
                sprintf("«%s» (recodificar) necesita la escala nueva: al menos un código con su etiqueta.", nombre))
     }
-    mapa <- cv[["mapa"]] %||% list()
-    origen <- trimws(names(mapa) %||% character(0))
-    if (!length(mapa) || !is.list(mapa) || any(!nzchar(origen))) {
-      stop_api(422, "E_BASE_VARIABLE_REGLA_INCOMPLETA", sprintf(
-        "«%s» (recodificar) necesita el mapa { código de origen: código de la escala }.", nombre))
-    }
-    destinos <- vapply(mapa, function(d) .origen_externo_chr(d), character(1))
     cods <- vapply(escala, function(o) o$codigo, character(1))
-    fuera <- unique(destinos[!(destinos %in% cods)])
-    if (length(fuera)) {
-      stop_api(422, "E_BASE_VARIABLE_MAPA_INVALIDO", sprintf(
-        "El mapa de «%s» lleva a %s, que no están en su escala.",
-        nombre, paste(sprintf("«%s»", fuera), collapse = ", ")), list(fuera = as.list(fuera)))
-    }
-    out$mapa <- as.list(stats::setNames(destinos, origen))
+    adicionales <- .base_variables_recodificar_adicionales(cv, vars, cods, nombre)
+    out$mapa <- .base_variables_recodificar_mapa(cv[["mapa"]], cods, nombre)
+    if (!is.null(adicionales)) out$mapas_adicionales <- adicionales
   }
   out$escala <- escala
   out

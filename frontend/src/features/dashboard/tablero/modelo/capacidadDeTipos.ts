@@ -18,6 +18,18 @@
  *     px; con 9 filas el de resultado aún sobresalía hasta 14 px y el de cobertura ya no.
  *   - Escala, un alto que crece con las preguntas (`altoMinimoDeTipo`): con 5 preguntas en 4 por 3 y en 6 por 3 crecía
  *     hasta unas 3 veces su celda.
+ * - Revisión de la guía del Dashboard (2026-12-08, arnés `arnes/barrido.html`, página de 1340 px). En su mínimo, un
+ *   bloque muestra su contenido entero o deja filas enteras fuera con "y N más"; si ni una fila con su nota y su base
+ *   entra, el mínimo sube:
+ *   - Cifra, 3 filas: en 2 (84 px) no entran el rótulo, la cifra y la base bajo el título ("37.1" partido).
+ *   - Hallazgo, 4 filas: en 2 la cifra no se ve; en 3 el rótulo de la opción y la frase quedaban fuera.
+ *   - Ranking, 4 filas: en 3 la primera fila, con su número y su barra, y la nota "y N más" dejaban la base cortada.
+ *   - Escala, 4 filas: con una sola pregunta, la leyenda de las respuestas, la fila y su Top Two Box no entraban en 3;
+ *     en 4 columnas pide 5 (`ALTO_DE_ESCALA`).
+ *   - Radar, 7 filas: en 6 el dibujo (240 px como mínimo) dejaba la tabla de cifras cortada.
+ *   - Líneas, 6 filas: en 5 la leyenda, el dibujo (80 px como mínimo) y los nombres del eje no entraban y el eje quedaba
+ *     bajo el borde desvanecido.
+ *   - Barras en columnas, cruce en barras agrupadas y barras que comparan bases: ver `altoMinimoDeForma`.
  * - Dona, 5 opciones: indicación directa del dueño.
  * - Radar, de 3 a 8 preguntas: con 9 los ejes dejan de llevar su nombre y pasan a un número que hay que buscar en la
  *   lista; con menos de 3 no hay polígono.
@@ -78,24 +90,24 @@ const dibujo = (causaDeTamano: string, extra: Partial<Datos> = {}): Datos => ({ 
 
 /** La tabla. Los mínimos que no se escriben son los del catálogo; los escritos son los que la medición dio mayores. */
 const DATOS: Record<TipoBloque, Datos> = {
-  cifra: lista("La cifra necesita más espacio.", { orientacion: "libre" }),
+  cifra: lista("La cifra necesita más espacio.", { orientacion: "libre", minAlto: 3 }),
   fila_cifras: lista("La fila de cifras necesita más ancho.", { topes: { cifras: { minimo: 1, maximo: 6, causa: "Hasta 6 cifras en una fila." } } }),
   barras: lista("Las barras necesitan más espacio."),
-  ranking: lista("El ranking necesita más espacio."),
+  ranking: lista("El ranking necesita más espacio.", { minAlto: 4 }),
   multiple: lista("Las barras necesitan más espacio."),
-  escala: lista("La escala necesita más ancho.", { topes: { opciones: { maximo: 7, causa: "Hasta 7 respuestas en una escala apilada." } }, siExcede: "tabla" }),
+  escala: lista("La escala necesita más espacio.", { minAlto: 4, topes: { opciones: { maximo: 7, causa: "Hasta 7 respuestas en una escala apilada." } }, siExcede: "tabla" }),
   dona: dibujo("La dona necesita más espacio.", { minAlto: 6, topes: { opciones: { maximo: 5, causa: "Hasta 5 opciones en una dona." } }, siExcede: "barras", siNoCabe: "barras" }),
   cruce: lista("El cruce necesita más ancho.", { topes: { opciones: { maximo: 7, causa: "Hasta 7 respuestas en un cruce apilado." } }, siExcede: "tabla" }),
   mapa_calor: lista("El mapa de calor necesita más ancho.", { topes: { grupos: { maximo: 12, causa: "Hasta 12 grupos en un mapa de calor." } }, siExcede: "tabla" }),
-  radar: dibujo("El radar necesita más espacio.", { topes: { preguntas: { minimo: 3, maximo: 8, causa: "De 3 a 8 preguntas en un radar." } }, siExcede: "escala", siNoCabe: "escala" }),
-  lineas: dibujo("Las líneas necesitan más ancho.", { minAncho: 5, orientacion: "horizontal", topes: { series: { maximo: 6, causa: "Hasta 6 series en un gráfico de líneas." }, grupos: { maximo: 12, causa: "Hasta 12 puntos por serie." } }, siExcede: "mapa_calor" }),
+  radar: dibujo("El radar necesita más espacio.", { minAlto: 7, topes: { preguntas: { minimo: 3, maximo: 8, causa: "De 3 a 8 preguntas en un radar." } }, siExcede: "escala", siNoCabe: "escala" }),
+  lineas: dibujo("Las líneas necesitan más ancho.", { minAncho: 5, minAlto: 6, orientacion: "horizontal", topes: { series: { maximo: 6, causa: "Hasta 6 series en un gráfico de líneas." }, grupos: { maximo: 12, causa: "Hasta 12 puntos por serie." } }, siExcede: "mapa_calor" }),
   dispersion: dibujo("La dispersión necesita más espacio."),
   histograma: lista("El histograma necesita más espacio.", { orientacion: "libre" }),
   mapa_cobertura: dibujo("El mapa necesita más espacio.", { minAncho: 5, minAlto: 9, orientacion: "libre", siNoCabe: "areas" }),
   mapa_resultado: dibujo("El mapa necesita más espacio.", { minAncho: 5, minAlto: 10, orientacion: "libre", siNoCabe: "areas" }),
   areas: lista("La lista de áreas necesita más espacio."),
   texto: lista("El texto necesita más espacio.", { orientacion: "libre" }),
-  hallazgo: lista("El hallazgo necesita más espacio.", { orientacion: "libre" }),
+  hallazgo: lista("El hallazgo necesita más espacio.", { orientacion: "libre", minAlto: 4 }),
   imagen: lista("La imagen necesita más espacio.", { orientacion: "libre" }),
   tabla: lista("La tabla necesita más ancho."),
   ficha_tecnica: lista("La ficha técnica necesita más espacio."),
@@ -131,10 +143,33 @@ export function tamanoMinimo(tipo: TipoBloque): Celda {
   return { ancho: CAPACIDAD[tipo].minAncho, alto: CAPACIDAD[tipo].minAlto };
 }
 
-/** El mínimo de un bloque: el de su tipo, salvo un título de sección, que cabe en una fila (`TAMANO_DE_SECCION`). */
-export function tamanoMinimoDelBloque(bloque: Pick<Bloque, "tipo" | "aspecto">): Celda {
+/** Lo que el mínimo de un bloque lee de él: su tipo, su aspecto (variante, modo del cruce) y si compara bases. */
+export type BloqueConForma = Pick<Bloque, "tipo" | "aspecto"> & { consulta?: Pick<NonNullable<Bloque["consulta"]>, "comparar_bases"> | null };
+
+/**
+ * Alto mínimo, en filas, de la forma que dibuja el bloque cuando pide más que su tipo; `null` si no pide más. Medido en
+ * la revisión de la guía del Dashboard (2026-12-08, arnés `arnes/barrido.html`, 3 grupos, página de 1340 px):
+ * - Barras en columnas (`variante`), 4 filas: en 3 las columnas quedaban de 2 a 6 px, desvanecidas y sin su rótulo.
+ * - Cruce en barras agrupadas (`modo_cruce`) y barras que comparan bases (se dibujan agrupadas, una barra por base),
+ *   5 filas: en 4 la primera opción con una barra por grupo, la nota "y N más" y la base no entraban.
+ */
+export function altoMinimoDeForma(bloque: BloqueConForma): number | null {
+  if (bloque.tipo === "barras" && (bloque.consulta?.comparar_bases?.length ?? 0) > 0) return ALTO_DE_AGRUPADAS;
+  if (bloque.tipo === "barras" && bloque.aspecto.variante === "columnas") return ALTO_DE_COLUMNAS;
+  if (bloque.tipo === "cruce" && bloque.aspecto.modo_cruce === "agrupadas") return ALTO_DE_AGRUPADAS;
+  return null;
+}
+const ALTO_DE_COLUMNAS = 4;
+const ALTO_DE_AGRUPADAS = 5;
+
+/**
+ * El mínimo de un bloque: el de su tipo, con el alto que pide su forma (`altoMinimoDeForma`), salvo un título de
+ * sección, que cabe en una fila (`TAMANO_DE_SECCION`).
+ */
+export function tamanoMinimoDelBloque(bloque: BloqueConForma): Celda {
   const m = tamanoMinimo(bloque.tipo);
-  return esTituloDeSeccion(bloque) ? { ...m, alto: TAMANO_DE_SECCION.alto } : m;
+  if (esTituloDeSeccion(bloque)) return { ...m, alto: TAMANO_DE_SECCION.alto };
+  return { ...m, alto: Math.max(m.alto, altoMinimoDeForma(bloque) ?? 0) };
 }
 
 /** ¿Las cantidades entran en los topes del tipo? El primero que falla, en el orden de `DIMENSIONES`. */
@@ -283,7 +318,9 @@ export function veredictoDeResumen(resumen: Resumen, celda: Celda | null, cantid
  *   columnas). 5 preguntas: 222 px.
  */
 export const ALTO_DE_ESCALA = {
-  angosta: { porPregunta: 34, resto: 130 },
+  // 150 px de resto desde la revisión de la guía (2026-12-08): con la columna del Top Two Box y la leyenda en tres
+  // líneas, una sola pregunta en 4 columnas no entraba en 4 filas (180 px) y la base quedaba fuera.
+  angosta: { porPregunta: 34, resto: 150 },
   ancha: { porPregunta: 22, resto: 112 },
   /** Columnas desde las que el rótulo de cada pregunta va a la izquierda de su barra. */
   columnasAnchas: 6,

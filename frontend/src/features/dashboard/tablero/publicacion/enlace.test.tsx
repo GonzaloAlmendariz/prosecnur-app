@@ -262,6 +262,17 @@ describe("Publicados, enlaces públicos", () => {
     expect(abrir).toHaveBeenCalled();
   });
 
+  it("sin credencial y sin enlaces, un solo vacío con la causa y Abrir Conexiones, sin la banda", () => {
+    act(() => usePublicacionStore.setState({ cargaDeEnlaces: "listo", enlaces: { cuenta: null, enlaces: [], avisos: [{ codigo: "sin_credencial", mensaje: null, code: null }] } }));
+    const abrir = vi.fn();
+    montar(<TablaDeEnlaces onAbrirConexiones={abrir} />);
+    expect(todo()).toContain("Ningún enlace público");
+    expect(todo()).toContain("Para publicar un enlace falta conectar Cloudflare en Configuración, Conexiones.");
+    expect(document.querySelector(".tablero-publicacion-enlaces .pulso-alert, .tablero-publicacion-enlaces [role=alert]")).toBeNull();
+    act(() => boton("Abrir Conexiones")?.click());
+    expect(abrir).toHaveBeenCalled();
+  });
+
   it("cuenta no disponible: su causa y Reintentar", () => {
     vi.mocked(api.apiTableroEnlaces).mockResolvedValue({ cuenta: null, enlaces: [], avisos: [] });
     act(() => usePublicacionStore.setState({ cargaDeEnlaces: "listo", enlaces: { cuenta: null, enlaces: [], avisos: [{ codigo: "cuenta_no_disponible", mensaje: "No hubo respuesta de Cloudflare", code: "E_CLOUDFLARE_RED" }] } }));

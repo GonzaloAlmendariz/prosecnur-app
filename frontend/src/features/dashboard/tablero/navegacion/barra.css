@@ -95,14 +95,15 @@
     display: none;
   }
 
-  /* El título cede antes que "Presentar": con una cuenta de dos cifras, el botón se salía 5 px por el borde. */
+  /* El título cede antes que "Presentar" (con una cuenta de dos cifras el botón se salía 5 px por el borde), pero
+   * solo lo que falta: sin tope fijo, a 1024 entra entero si la barra tiene sitio y se acorta cuando no lo tiene. */
   .tablero-barra .tablero-barra-documento {
     gap: var(--pulso-space-2);
   }
 
   .tablero-barra .tablero-barra-textos {
     min-width: 9rem;
-    max-width: 11rem;
+    max-width: none;
   }
 }
 

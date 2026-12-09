@@ -41,9 +41,9 @@
   /* Acentos por módulo — copia literal de theme.css (que aún no cargó en el
      chunk de entrada) para que las luces de módulo del chooser resuelvan.
      Mantener sincronizado con theme.css / lib/modules.ts. */
-  --pulso-module-editor: #7172c1;
-  --pulso-module-editor-soft: rgba(113, 114, 193, 0.13);
-  --pulso-module-editor-border: rgba(113, 114, 193, 0.32);
+  --pulso-module-editor: #6c6dbf;
+  --pulso-module-editor-soft: rgba(108, 109, 191, 0.13);
+  --pulso-module-editor-border: rgba(108, 109, 191, 0.32);
   --pulso-module-processing: #0f766e;
   --pulso-module-processing-soft: rgba(15, 118, 110, 0.13);
   --pulso-module-processing-border: rgba(15, 118, 110, 0.3);
@@ -286,12 +286,41 @@ input {
 }
 
 .boot-error {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
   border: 1px solid var(--pulso-danger-border);
   background: var(--pulso-danger-bg);
   color: var(--pulso-danger-fg);
   border-radius: 10px;
   padding: 12px 14px;
   font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.boot-error-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+
+.boot-error-causa { font-weight: 600; }
+
+.boot-error-detalle { color: var(--pulso-text-soft); }
+
+.boot-error-ruta {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  color: var(--pulso-text);
+}
+
+.boot-error-codigo {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  opacity: 0.75;
 }
 
 .boot-path-field {

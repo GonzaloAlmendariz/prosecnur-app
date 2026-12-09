@@ -262,7 +262,7 @@ mount_equivalencias <- function(pr) {
       # porque son cientos de entradas (300 en el estudio medido) y el estado se
       # pide en cada montaje de la pestana.
       sid <- session_header(req)
-      .equiv_requiere_disponible(sid)
+      # Sin matriz también: el editor de segmentos de un estudio de una base lo lee (ADR 0107).
       inst_por_base <- .equiv_inst_por_base(sid)
       out <- lapply(inst_por_base, function(inst) {
         vars <- .equiv_variables_de_base(inst)

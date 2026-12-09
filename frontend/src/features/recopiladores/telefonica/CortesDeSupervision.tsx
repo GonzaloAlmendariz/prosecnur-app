@@ -8,11 +8,11 @@
 // shell); el vacío del cronograma vive dentro de su caja (C3).
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { CampoFecha } from "../../../components/CampoFecha";
 
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { PulsoInput } from "../../../components/PulsoInput";
 import { CalendarDays, Plus } from "../../../vendor/lucide-react";
 import { CronogramaDeCortes } from "./CronogramaDeCortes";
 import { DetalleDelCorte } from "./DetalleDelCorte";
@@ -24,6 +24,7 @@ import {
   sePuedeEditar,
   validarCorteNuevo,
 } from "./modeloCortes";
+import type { CorteDeSupervision } from "../../../api/materialTelefonicaSupervision";
 import type { DatosDeLaSupervision } from "./SupervisionTelefonica";
 
 type Props = {
@@ -83,7 +84,9 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
     setAbierto(true);
   };
 
-  const fechasDe = (lista: readonly { desde: string; hasta: string }[]) => lista.map(({ desde: d, hasta: h }) => ({ desde: d, hasta: h }));
+  // El PUT lleva solo los cortes que planea Material: los que mandó Monitoreo no se guardan aquí.
+  const fechasDe = (lista: readonly CorteDeSupervision[]) =>
+    lista.filter((c) => c.origen !== "monitoreo").map(({ desde: d, hasta: h }) => ({ desde: d, hasta: h }));
 
   const crear = async (e: FormEvent) => {
     e.preventDefault();
@@ -138,28 +141,21 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
             <b id={`${ids}-nuevo`}>{editando ? `Fechas del ${cortes.find((c) => c.id === editando)?.nombre ?? "corte"}` : "Nuevo corte"}</b>
             <label className="rec-sup-fecha">
               <span>Encuestas del</span>
-              <PulsoInput
-                size="sm"
-                type="date"
+              <CampoFecha
                 value={desde}
                 aria-label="Fecha inicial del corte"
-                aria-invalid={aviso ? true : undefined}
                 aria-describedby={aviso ? `${ids}-aviso` : undefined}
-                onChange={(e) => setDesde(e.target.value)}
+                onChange={setDesde}
                 disabled={guardando}
-                autoFocus
               />
             </label>
             <label className="rec-sup-fecha">
               <span>al</span>
-              <PulsoInput
-                size="sm"
-                type="date"
+              <CampoFecha
                 value={hasta}
                 aria-label="Fecha final del corte"
-                aria-invalid={aviso ? true : undefined}
                 aria-describedby={aviso ? `${ids}-aviso` : undefined}
-                onChange={(e) => setHasta(e.target.value)}
+                onChange={setHasta}
                 disabled={guardando}
               />
             </label>

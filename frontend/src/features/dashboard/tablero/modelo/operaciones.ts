@@ -17,9 +17,10 @@
  * Archivo puro: sin React, sin `src/lib`, `src/api` ni `src/components`.
  */
 
+import { conCompararDePartida } from "./compararDePartida";
 import { capasDe, conCapa } from "./bases";
 import { filtrosParaComparar } from "./filtrosParaComparar";
-import { tamanoMinimo, tamanoMinimoDelBloque } from "./capacidadDeTipos";
+import { altoMinimoDeForma, tamanoMinimo, tamanoMinimoDelBloque } from "./capacidadDeTipos";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
 import { aspectoDePartida } from "./estiloDeBloque";
 import { apartar, filasOcupadas, ordenDeLectura } from "./rejilla";
@@ -333,7 +334,7 @@ export function bloqueNuevo(t: Pick<Tablero, "paginas">, tipo: TipoBloque, consu
     id: idNuevo("b", idsDelTablero(t), azar),
     tipo,
     posicion: { col: 0, fila: 0, ancho: c.ancho, alto: c.alto },
-    consulta: c.conConsulta ? consulta : null,
+    consulta: c.conConsulta ? conCompararDePartida(tipo, consulta) : null,
     aspecto: aspectoDePartida(tipo),
     interaccion: {},
     animacion: {},
@@ -434,6 +435,18 @@ export function tamanoAlCambiarDeTipo(p: Posicion, tipo: TipoBloque): Posicion {
   const c = CATALOGO[tipo];
   const ancho = Math.min(COLS, Math.max(p.ancho, c.ancho, minimo.ancho));
   return { ...p, col: Math.min(p.col, COLS - ancho), ancho, alto: Math.max(p.alto, c.alto, minimo.alto) };
+}
+
+/**
+ * El bloque con el alto que pide su forma (`altoMinimoDeForma`: columnas, barras agrupadas, barras que comparan bases),
+ * si el que tiene no le alcanza; los vecinos de abajo se apartan. Elegir la forma en el inspector no deja el bloque
+ * por debajo de su mínimo (revisión de la guía, 2026-12-08).
+ */
+export function conAltoDeSuForma(t: Tablero, bloqueId: string): Tablero {
+  const b = paginaDelBloque(t, bloqueId).bloques.find((x) => x.id === bloqueId);
+  const alto = b ? altoMinimoDeForma(b) : null;
+  if (!b || alto === null || b.posicion.alto >= alto) return t;
+  return actualizarBloque(t, bloqueId, { posicion: { ...b.posicion, alto } });
 }
 
 /**

@@ -218,7 +218,8 @@ function HomeFooter({
       <div className="home-footer-attr">
         <span>Prosecnur{version && version !== "…" ? ` ${versionLegible(version)}` : ""}</span>
         <span className="home-footer-sep" aria-hidden="true" />
-        <span>Hecho para el {PULSO_FULL_NAME}</span>
+        {/* El nombre completo no cabía a 1024 y se cortaba con puntos suspensivos (auditoría T18): va la sigla y el nombre en el título. */}
+        <span title={PULSO_FULL_NAME}>Hecho para el PULSO PUCP</span>
         <div style={{ flex: 1 }} />
         {/* 6 nov 2026 (Gonzalo: «es mejor que sea un pop up cuando Ficha de estudio tenga como un lunar
             amarillo» y «¿el aviso no puede estar dentro del popup?»): sin nombre oficial, el botón lleva un lunar

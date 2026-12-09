@@ -22,8 +22,8 @@
 
 .tablero-datos-cuenta {
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -118,26 +118,21 @@ input.tablero-datos-buscador {
 /* El nombre a la izquierda y la forma con las flechas siempre arriba a la derecha: un nombre largo parte en su
    columna y no empuja los controles a otra línea. */
 .tablero-datos-filtro-cab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-filtro-titulo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--pulso-space-2) var(--pulso-space-3);
+  gap: var(--pulso-space-3);
 }
 
-/* Con la columna angosta, los controles van bajo el nombre en todos los filtros: lo decide el ancho de la lista y no
-   el de la ventana, porque el riel de pestañas y las dos columnas de la hoja le quitan ancho a cualquier tamaño. */
-.tablero-datos-declarados {
-  container-type: inline-size;
-}
-
-@container (max-width: 560px) {
-  .tablero-datos-filtro-cab {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tablero-datos-filtro-acciones {
-    justify-self: start;
-  }
+.tablero-datos-filtro-orden {
+  display: inline-flex;
+  gap: 2px;
 }
 
 .tablero-datos-filtro-nombre strong {
@@ -157,18 +152,19 @@ input.tablero-datos-buscador {
 .tablero-datos-grupo small {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-filtro-acciones {
-  display: inline-flex;
-  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2) var(--pulso-space-4);
 }
 
 .tablero-datos-categorias {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   align-items: start;
   gap: var(--pulso-space-1) var(--pulso-space-4);
   margin-top: var(--pulso-space-2);
@@ -178,7 +174,8 @@ input.tablero-datos-buscador {
   display: grid;
   /* El nombre se lleva el ancho que sobra y va en una línea: todos los renglones miden lo mismo y los filetes
      quedan a la misma altura. Uno que no cabe se corta con puntos y va entero en `title`. */
-  grid-template-columns: minmax(0, 1fr) minmax(40px, 22%) auto;
+  /* Los casos van en una columna de ancho fijo: las barras de las dos columnas caen en la misma vertical (D7). */
+  grid-template-columns: minmax(0, 1fr) minmax(36px, 16%) 4.75rem;
   align-items: center;
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-1) 0;
@@ -211,6 +208,7 @@ input.tablero-datos-buscador {
 
 .tablero-datos-categoria-casos {
   flex: 0 0 auto;
+  text-align: right;
   font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -221,7 +219,7 @@ input.tablero-datos-buscador {
 
 .tablero-datos-categoria.is-chica .tablero-datos-categoria-casos {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-body-weight);
+  font-weight: var(--pulso-type-caption-weight);
   white-space: normal;
 }
 
@@ -238,6 +236,14 @@ input.tablero-datos-buscador {
 }
 
 .tablero-datos-extremos-textos {
+  display: flex;
+  flex-direction: column;
+  /* Cada extremo (nombre y lo que suma) es un par; entre pares, aire para que no se lea como una sola lista. */
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.tablero-datos-extremo {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -258,6 +264,7 @@ input.tablero-datos-buscador {
   background: var(--pulso-surface-2);
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-opcion[data-lado="favorable"] {
@@ -282,7 +289,19 @@ input.tablero-datos-buscador {
 .tablero-datos-uniones > .tablero-datos-nueva {
   grid-column: 2;
   grid-row: 1 / span 2;
-  max-width: 520px;
+  max-width: 640px;
+}
+
+.tablero-datos-nueva-fila {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-nueva-fila > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 @media (max-width: 1100px) {
@@ -372,6 +391,7 @@ input.tablero-datos-buscador {
   flex: none;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -468,6 +488,7 @@ input.tablero-datos-buscador {
 .tablero-datos-tira-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Encabezado de sección dentro de la tabla de preguntas. */
@@ -543,13 +564,75 @@ input.tablero-datos-rotulo.is-sugerido {
 }
 
 /* La procedencia de la cartografía va separada de la última área, no pegada a su línea. */
-.tablero-territorio-areas ~ .tablero-datos-nota {
+.tablero-territorio-areas ~ .tablero-datos-nota,
+.tablero-territorio-cuerpo ~ .tablero-datos-nota {
   margin-top: var(--pulso-space-3);
+}
+
+/* La lista y la vista previa del mapa, lado a lado (D2): la lista no pasa de 640 px y el mapa toma el resto. */
+.tablero-territorio-cuerpo[data-con-vista="si"] {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(240px, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-6);
+}
+
+@media (max-width: 1100px) {
+  .tablero-territorio-cuerpo[data-con-vista="si"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tablero-territorio-vista {
+  position: sticky;
+  top: var(--pulso-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-3);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+
+.tablero-territorio-vista > svg {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+}
+
+.tablero-territorio-vista > figcaption {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-territorio-vista-area {
+  stroke: var(--pulso-surface);
+  stroke-width: 0.8;
+  transition: fill var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-territorio-vista-area[data-estado="contexto"] {
+  fill: var(--pulso-surface-3);
+}
+
+.tablero-territorio-vista-area[data-estado="estudio"] {
+  fill: var(--pulso-tablero-seq-2);
+}
+
+.tablero-territorio-vista-area[data-marcada="si"] {
+  fill: var(--pulso-tablero-seq-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-territorio-vista-area {
+    transition: none;
+  }
 }
 
 .tablero-territorio-area {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) 120px minmax(200px, 1.4fr);
+  grid-template-columns: minmax(160px, 1fr) 120px minmax(160px, 1fr);
   align-items: center;
   gap: var(--pulso-space-3);
   min-height: 44px;
@@ -559,12 +642,13 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-territorio-opcion {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .tablero-territorio-estado {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-territorio-estado[data-tono="bien"] {
@@ -716,9 +800,13 @@ input.tablero-datos-rotulo.is-sugerido {
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* A 1024 un rótulo largo ("Totalmente en desacuerdo") pasa a dos líneas en vez de cortarse con puntos suspensivos. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .tablero-datos-escala-opciones > li:first-child { border-radius: var(--pulso-radius-chip) 0 0 var(--pulso-radius-chip); }
@@ -730,6 +818,18 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-escala-opciones > li[data-paso="4"] { border-top-color: var(--pulso-data-seq-4); }
 .tablero-datos-escala-opciones > li[data-paso="5"] { border-top-color: var(--pulso-data-seq-5); }
 
+/* Una opción fuera de la escala ("Sin información"): sin tono de posición, con un respiro antes. */
+.tablero-datos-escala-opciones > li[data-fuera] {
+  margin-left: var(--pulso-space-2);
+  border-top-color: var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-chip);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-datos-escala-opciones > li:not([data-fuera]):has(+ li[data-fuera]) {
+  border-radius: 0 var(--pulso-radius-chip) var(--pulso-radius-chip) 0;
+}
+
 .tablero-datos-escala-fila[data-confirmada="false"] .tablero-datos-escala-opciones > li {
   border-top-color: var(--pulso-border-strong);
   color: var(--pulso-text-muted);
@@ -738,6 +838,7 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-escala-cuenta {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -745,15 +846,45 @@ input.tablero-datos-rotulo.is-sugerido {
 /* --- Cifras y bases: categorías de base pequeña, por pregunta ---------------------------------------------------- */
 
 .tablero-datos-chicas {
+  /* Rejilla de alto parejo (pasada fina de la auditoría estética, 09-12): cada tarjeta muestra hasta cinco filas y
+     despliega el resto, así las de una fila miden lo mismo y el enlace "Ver las N" cae a la misma altura. */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  /* Cada tarjeta mide lo que su pregunta tiene: una de una categoría no se estira al alto de la vecina. */
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-items: stretch;
   gap: var(--pulso-space-3);
   font-size: var(--pulso-type-body-size);
   margin: var(--pulso-space-3) 0 0;
   padding: 0;
   list-style: none;
+}
+
+.tablero-datos-chicas > li {
+  min-width: 0;
+}
+
+.tablero-datos-chica-cuenta {
+  flex: 0 0 auto;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-datos-chica-mas.pulso-button {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-inline: 0;
+}
+
+/* En la tarjeta de una categoría repetida el nombre de la fila es la pregunta, con su marca de filtro al lado. */
+.tablero-datos-chica[data-tipo="categoria"] .tablero-datos-categoria-nombre {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--pulso-space-2);
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  text-wrap: pretty;
 }
 
 .tablero-datos-chica.pulso-panel {
@@ -781,13 +912,16 @@ input.tablero-datos-rotulo.is-sugerido {
   text-wrap: pretty;
 }
 
-.tablero-datos-chica-categorias > li > span:not(.tablero-datos-chica-barra) {
+.tablero-datos-chica-categorias > li > .tablero-datos-categoria-casos {
   font-size: var(--pulso-type-caption-size);
+  /* Rol "caption" entero (11.5/500): con el semibold heredado quedaba en 11.5/600, fuera de rol (auditoría, D17). */
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-chica-pregunta > .tablero-datos-filtro {
   flex: 0 0 auto;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-chica-categorias {
@@ -866,4 +1000,33 @@ input.tablero-datos-rotulo.is-sugerido {
 /* El aviso de categorías chicas se separa de la lista de filtros que explica. */
 .tablero-datos-filtros .pulso-alert + .tablero-datos-declarados {
   margin-top: var(--pulso-space-3);
+}
+
+/* --- Pasada fina A8 (auditoría estética, 09-12) ------------------------------------------------------------------
+   La nota corta (cuentas, estado, marca de filtro, línea de apoyo) va en el rol nota, 11.5/500; el nombre de una
+   categoría en las listas de base pequeña se lee como cuerpo, 13/400. */
+.tablero-datos-tira-nota,
+.tablero-datos-candidato-cuenta,
+.tablero-datos-escala-cuenta,
+.tablero-datos-escala-opciones > li,
+.tablero-territorio-estado,
+.tablero-datos-chica-cuenta,
+.tablero-datos-filtro,
+.tablero-datos-filtro-nombre small,
+.tablero-datos-extremos-textos small,
+.tablero-datos-grupo small,
+.tablero-datos-opcion {
+  font-weight: var(--pulso-type-caption-weight);
+}
+
+.tablero-datos-chica-categorias > li > .tablero-datos-categoria-nombre {
+  font-size: var(--pulso-type-body-size);
+}
+
+/* El interruptor de "En el tablero" no lleva etiqueta al lado: su zona de clic cubre la celda (96 por 38 px) sin cambiar
+   el tamaño que se ve. Antes solo se acertaba sobre la pista de 36 por 20 (auditoría, D18). */
+.tablero-datos-interruptor::before {
+  content: "";
+  position: absolute;
+  inset: -9px -30px;
 }

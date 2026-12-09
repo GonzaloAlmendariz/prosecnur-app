@@ -291,7 +291,7 @@ export const ModuleStatusCard = forwardRef<
                   )}
                 </span>
               ) : (
-                <span className="home-mc-tagline">{module.tagline}</span>
+                <span className="home-mc-tagline">{view.tagline ?? module.tagline}</span>
               )}
             </span>
           </span>
