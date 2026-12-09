@@ -98,12 +98,16 @@ export function CifraDeBarra({ x, y, texto, letra, className = "acr-av-eje is-ci
   return <text className={className} style={{ fontSize: letra.letra }} x={x} y={y} textAnchor="middle">{texto}</text>;
 }
 
-/** La línea del cierre previsto, de arriba abajo del área del gráfico, con su fecha al pie del lado que tenga sitio. */
+/**
+ * La línea del cierre previsto, de arriba abajo del área del gráfico. `x` es el FINAL del día del cierre (el borde
+ * derecho de su columna): la línea pasa entre barras y no cruza la del último día ni su cifra. La fecha va encima del
+ * área, sobre el arranque de la línea, del lado que tenga sitio: al pie se montaba sobre las barras (Gonzalo, 09-12).
+ */
 export function MarcaDeCierre({ x, arriba, abajo, fecha, alLado }: { x: number; arriba: number; abajo: number; fecha: string; alLado: "izquierda" | "derecha" }) {
   return (
     <g>
-      <line className="acr-av-cierre" x1={x} x2={x} y1={arriba} y2={abajo} />
-      <text className="acr-av-meta-texto" x={x + (alLado === "izquierda" ? -6 : 6)} y={abajo - 6} textAnchor={alLado === "izquierda" ? "end" : "start"}>{`Cierre previsto ${fechaCorta(fecha)}`}</text>
+      <line className="acr-av-cierre" x1={x} x2={x} y1={arriba - 12} y2={abajo} />
+      <text className="acr-av-meta-texto" x={x + (alLado === "izquierda" ? -5 : 5)} y={arriba - 3} textAnchor={alLado === "izquierda" ? "end" : "start"}>{`Cierre previsto ${fechaCorta(fecha)}`}</text>
     </g>
   );
 }
@@ -543,7 +547,7 @@ export function BarrasApiladas({
             );
           })}
           {eje.indiceDelCierre !== null && cierre ? (
-            <MarcaDeCierre x={izquierda + eje.indiceDelCierre * paso + paso / 2} arriba={arriba} abajo={y(0)} fecha={cierre} alLado={eje.indiceDelCierre > n / 2 ? "izquierda" : "derecha"} />
+            <MarcaDeCierre x={izquierda + (eje.indiceDelCierre + 1) * paso} arriba={arriba} abajo={y(0)} fecha={cierre} alLado={eje.indiceDelCierre > n / 2 ? "izquierda" : "derecha"} />
           ) : null}
           <EjeDeFechas fechas={eje.fechas} paso={paso} x={(indice) => izquierda + indice * paso + paso / 2} alto={alto} />
         </svg>
