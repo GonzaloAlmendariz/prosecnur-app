@@ -1185,3 +1185,16 @@
   padding: 0;
   list-style: none;
 }
+
+/* Auditoría R8: en la lista de preguntas el tipo lo dice la etiqueta de color del bloque; el bloque va en
+   blanco para que la pantalla no quede en tres colores (lila, amarillo y el tono del módulo). El fondo
+   queda para la fila elegida. */
+.pulso-preg-fila .pulso-bloque-pregunta {
+  border-color: var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.pulso-preg-fila[data-seleccionada] .pulso-bloque-pregunta {
+  border-color: color-mix(in srgb, var(--preg-acento) 30%, var(--pulso-border));
+  background: color-mix(in srgb, var(--preg-acento) 3%, var(--pulso-surface));
+}
