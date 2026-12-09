@@ -206,6 +206,7 @@ export function ConfirmarResembrado({
             </Dialog.Close>
             <PulsoButton
               variant="danger"
+              confirm
               size="sm"
               disabled={!previa || rehaciendo}
               onClick={() => { if (previa) void confirmar(previa); }}

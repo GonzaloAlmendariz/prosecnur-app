@@ -123,11 +123,13 @@ export function OrigenVista({ origen, filtro, onFiltro, onActualizar, dialogoAbi
             <span className="rec-origen-suave">{detalleDeLaFuente(origen)}</span>
           </div>
           <div className="rec-origen-fuente-estado">
-            {/* Con la fuente cambiada, el sello no repite el aviso del panel Conexión (M44): queda la marca sola. */}
-            <span className="rec-origen-sello" data-tono={vigencia.tono} title={vigencia.tono === "cambio" ? vigencia.etiqueta : undefined}>
-              {vigencia.tono === "al-dia" ? <CheckCircle2 size={14} aria-hidden /> : null}
-              {vigencia.tono === "cambio" ? <AlertTriangle size={14} aria-label={vigencia.etiqueta} /> : vigencia.etiqueta}
-            </span>
+            {/* Con la fuente cambiada no hay sello: el aviso va una vez, junto a "Actualizar desde la fuente" (M44). */}
+            {vigencia.tono === "cambio" ? null : (
+              <span className="rec-origen-sello" data-tono={vigencia.tono}>
+                {vigencia.tono === "al-dia" ? <CheckCircle2 size={14} aria-hidden /> : null}
+                {vigencia.etiqueta}
+              </span>
+            )}
             {modulo ? (
               <Link className="pulso-button pulso-button--secondary pulso-button--sm rec-origen-boton" to={modulo.to}>
                 {modulo.label}

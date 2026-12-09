@@ -432,6 +432,17 @@
   gap: 6px;
 }
 
+.rec-origen-aviso-pie {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.rec-origen-aviso-pie svg { flex: none; }
+
 .rec-origen-motivo {
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-body-size);

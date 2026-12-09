@@ -86,7 +86,7 @@ export function Confirmar({ texto, accion, ocupado, onConfirmar, onCancelar }: {
       <p>{texto}</p>
       <span className="rec-seg-acciones">
         <PulsoButton variant="secondary" size="sm" onClick={onCancelar} disabled={ocupado}>Cancelar</PulsoButton>
-        <PulsoButton variant="danger" size="sm" onClick={onConfirmar} disabled={ocupado}>{accion}</PulsoButton>
+        <PulsoButton variant="danger" confirm size="sm" onClick={onConfirmar} disabled={ocupado}>{accion}</PulsoButton>
       </span>
     </div>
   );
