@@ -15,6 +15,7 @@ import { useArmado } from "./armado";
 import { CampoLargo } from "./CampoLargo";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { segundosDe } from "./modeloDelArmado";
+import { textoDeDuracion } from "./resumenDelRecorrido";
 
 export function GrupoMovimiento() {
   const a = useArmado();
@@ -24,7 +25,7 @@ export function GrupoMovimiento() {
   const llegada = m.llegada ?? (e.clase ? "fundido" : "viaje");
   const porPartes = m.por_partes !== false;
   return (
-    <GrupoDelPanel grupo="movimiento" titulo="Movimiento" icono={ArrowRight} resumen={llegada === "viaje" ? "Viaje" : "Fundido"}>
+    <GrupoDelPanel grupo="movimiento" titulo="Movimiento" icono={ArrowRight} resumen={[llegada === "viaje" ? "Viaje" : "Fundido", m.segundos === null ? null : textoDeDuracion(m.segundos)].filter(Boolean).join(", ")}>
       <PulsoField label="Llegada" group>
         <Segmentado valor={llegada} opciones={[["viaje", "Viaje"], ["fundido", "Fundido"]] as const} alCambiar={(v) => a.editar((x) => ponerMovimiento(x, { llegada: v }))} etiqueta="Llegada a la escena" />
       </PulsoField>
@@ -55,7 +56,7 @@ export function GrupoNota() {
   const a = useArmado();
   const e = a.escena;
   return (
-    <GrupoDelPanel grupo="nota" titulo="Nota del expositor" icono={FileText} resumen={e.nota.trim() ? "Con nota" : undefined}>
+    <GrupoDelPanel grupo="nota" titulo="Nota del expositor" icono={FileText} resumen={e.nota.trim() ? "Con nota" : "Sin nota"}>
       <CampoLargo key={`n-${e.id}`} rotulo="Nota" valor={e.nota} filas={3} filasMaximas={10} largoMaximo={4000} ayuda="No se publica." alCambiar={(nota) => a.editar((x) => ponerTexto(x, { nota }))} />
     </GrupoDelPanel>
   );

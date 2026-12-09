@@ -311,19 +311,20 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
             fila={pestanas}
             alElegir={(id) => ir({ pestana: recorrido.id, foco: id })}
             alMover={(id, hacia) => moverEscenaA(recorrido.id, id, hacia)}
-            alDuplicar={() => {
-              const id = copiarEscena(recorrido.id, paso.id);
-              if (id) ir({ pestana: recorrido.id, foco: id });
+            alDuplicar={(id) => {
+              const copia = copiarEscena(recorrido.id, id);
+              if (copia) ir({ pestana: recorrido.id, foco: copia });
             }}
-            alBorrar={() => {
-              const id = quitarEscena(recorrido.id, paso.id, indice + 1);
-              ir({ pestana: recorrido.id, foco: id });
+            alBorrar={(id) => {
+              const queda = quitarEscena(recorrido.id, id, recorrido.pasos.findIndex((x) => x.id === id) + 1);
+              // Borrada otra escena desde su tarjeta, la elegida sigue siendo la misma.
+              if (id === paso.id) ir({ pestana: recorrido.id, foco: queda });
             }}
             alNueva={() => {
               const id = escenaNueva(recorrido.id, paso.id, titularDe);
               if (id) ir({ pestana: recorrido.id, foco: id });
             }}
-            alPresentar={() => ir({ pestana: recorrido.id, foco: paso.id, presentar: true })}
+            alPresentar={(como) => ir({ pestana: recorrido.id, foco: como === "inicio" ? (recorrido.pasos[0]?.id ?? paso.id) : paso.id, presentar: true, expositor: como === "expositor" })}
             alExplorar={() => explorar(indice, "editor")}
           />
         ) : null}
