@@ -330,7 +330,7 @@ describe("manifiesto primario de navegación", () => {
         id: "telefonica",
         sections: [
           { id: "origen", to: "/material-campo?modo=telefonica&seccion=origen", tabs: ["/material-campo?modo=telefonica&seccion=origen&pestana=casos", "/material-campo?modo=telefonica&seccion=origen&pestana=estados", "/material-campo?modo=telefonica&seccion=origen&pestana=operadores"] },
-          { id: "material", to: "/material-campo?modo=telefonica&seccion=material", tabs: ["/material-campo?modo=telefonica&seccion=material&pestana=plantilla"] },
+          { id: "material", to: "/material-campo?modo=telefonica&seccion=material", tabs: ["/material-campo?modo=telefonica&seccion=material&pestana=plantilla", "/material-campo?modo=telefonica&seccion=material&pestana=guion"] },
           { id: "entrega", to: "/material-campo?modo=telefonica&seccion=entrega", tabs: ["/material-campo?modo=telefonica&seccion=entrega&pestana=asignacion", "/material-campo?modo=telefonica&seccion=entrega&pestana=traspaso"] },
           { id: "supervision", to: "/material-campo?modo=telefonica&seccion=supervision", tabs: ["/material-campo?modo=telefonica&seccion=supervision&pestana=cortes", "/material-campo?modo=telefonica&seccion=supervision&pestana=columnas"] },
         ],

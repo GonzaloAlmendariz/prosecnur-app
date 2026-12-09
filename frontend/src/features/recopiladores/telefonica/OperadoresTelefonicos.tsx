@@ -22,7 +22,10 @@ import { apiMaterialTelefonicaReparto, type RepartoTelefonico } from "../../../a
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
-import { MoreHorizontal, Plus, Users } from "../../../vendor/lucide-react";
+import { MoreHorizontal, Plus, Printer, Users } from "../../../vendor/lucide-react";
+import { useNombreOficial } from "../../home/useNombreOficial";
+import { ImpresionDelGuion } from "../impreso/ImpresionDelGuion";
+import { useFichasDeOperador } from "../impreso/useFichasDeOperador";
 import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLista } from "./modeloOrigen";
 import "../campanas/campanas.css";
 import "../campanas/movimiento.css";
@@ -53,6 +56,9 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
   }, [config.campaign_id, firma]);
   const delOperador = new Map((reparto?.disponible ? reparto.por_operador : []).map((p) => [p.operador, p]));
   const totalDeCasos = [...delOperador.values()].reduce((n, p) => n + p.total, 0);
+  const fichas = useFichasDeOperador(config.campaign_id);
+  const estudio = useNombreOficial()?.trim() ?? "";
+  const cuotas = reparto?.cuotas.map((q) => q.valor) ?? [];
 
   const aplicar = async (r: ResultadoDeLista): Promise<boolean> => {
     if ("error" in r) { setAviso(r.error); return false; }
@@ -71,6 +77,12 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
       data-entra="sube"
       data-qa-geometry-member
       aria-label="Operadores"
+      actions={totalDeCasos > 0 ? (
+        <PulsoButton variant="secondary" size="sm" disabled={fichas.ocupado} onClick={() => { void fichas.imprimir(); }}
+          ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los Status">
+          <Printer size={14} aria-hidden /> Imprimir fichas
+        </PulsoButton>
+      ) : undefined}
     >
       <p className="rec-terr-nota">
         {config.responsables_del_padron
@@ -115,6 +127,21 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
         </PulsoButton>
       </form>
       {aviso ? <p className="rec-terr-error" role="alert">{aviso}</p> : null}
+      {fichas.error ? <p className="rec-terr-error" role="alert">{fichas.error}</p> : null}
+      {fichas.guion ? (
+        <ImpresionDelGuion
+          campana={fichas.guion.campana}
+          estudio={estudio}
+          borrador={fichas.guion}
+          config={config}
+          operadores={[...delOperador.values()].filter((p) => p.total > 0).map((p) => ({
+            nombre: p.operador,
+            casos: p.total,
+            cuotas: cuotas.map((q) => ({ valor: q, casos: p.casos[q] ?? 0 })),
+          }))}
+          alTerminar={fichas.terminar}
+        />
+      ) : null}
     </Panel>
   );
 }

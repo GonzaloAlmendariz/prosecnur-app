@@ -803,3 +803,25 @@
   color: var(--pulso-text);
   font-weight: var(--pulso-weight-semibold);
 }
+
+/* Campos y etiquetas que sube la carga (CamposDeLaAudiencia). */
+.rec-audiencia-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.rec-audiencia-etiquetas-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+}
+
+.rec-audiencia-codigo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--pulso-type-caption-size);
+  letter-spacing: 0;
+  color: var(--pulso-text);
+}

@@ -277,6 +277,9 @@ errores_registrados <- function() {
     "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO",      "collection_telefonica_supervision.R", "409",
     "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_NO_EXISTE",   "collection_telefonica_supervision.R", "404",
     "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",     "collection_telefonica_supervision.R", "409",
+    # Guion de llamada de la campaña telefónica.
+    "E_COLLECTION_TELEFONICA_GUION_STALE",                   "collection_telefonica_guion.R",     "409",
+    "E_COLLECTION_TELEFONICA_GUION_INVALIDO",                "collection_telefonica_guion.R",     "422",
     # Campaña telefónica (P10, etapa 4).
     "E_COLLECTION_CAMPAIGN_TELEFONICA_UNICA",                "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_STALE",                  "collection_campaigns_telefonica.R", "409",

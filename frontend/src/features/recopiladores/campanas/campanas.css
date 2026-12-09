@@ -485,6 +485,8 @@
   flex: none;
   font-size: var(--pulso-type-body-size);
   gap: 4px;
+  /* Zona de clic de 24 px de alto como mínimo (auditoría, pasada 8). */
+  min-height: 24px;
   padding: 3px 6px;
   text-decoration: none;
 }
