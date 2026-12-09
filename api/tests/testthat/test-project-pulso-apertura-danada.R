@@ -74,3 +74,48 @@ test_that("el proyecto abierto sin archivos de antes sigue sin avisos", {
                           b = list(path = NULL, kind = "xlsform")))
   expect_identical(.pulso_archivos_faltantes(s2), c("datos.xlsx", "xlsform"))
 })
+
+# --- Guardar cuando el destino no deja escribir -------------------------------
+
+.pad_sesion_abierta <- function(envir = parent.frame()) {
+  r <- suppressMessages(load_pulso(.pad_ref()))
+  withr::defer(session_delete(r$session_id), envir = envir)
+  r$session_id
+}
+
+test_that("un archivo bloqueado no se da por guardado: 409, sigue sin guardar y el anterior no cambia", {
+  sid <- .pad_sesion_abierta()
+  destino <- withr::local_tempfile(fileext = ".pulso")
+  build_pulso(sid, destino)
+  antes <- unname(tools::md5sum(destino))
+  session_set(sid, "extra_key", "cambio sin guardar")
+  expect_true(isTRUE(session_get(sid)$project_dirty))
+
+  local_mocked_bindings(.pulso_renombrar = function(de, a) FALSE, .pulso_copiar_encima = function(de, a) FALSE)
+  e <- tryCatch({ build_pulso(sid, destino); NULL }, error = function(e) e)
+  expect_s3_class(e, "api_error")
+  expect_identical(e$status, 409)
+  expect_identical(e$code, "E_PULSO_WRITE_FAILED")
+  expect_true(isTRUE(session_get(sid)$project_dirty))
+  expect_identical(unname(tools::md5sum(destino)), antes)
+  expect_false(file.exists(paste0(destino, ".tmp")))
+})
+
+test_that("si el rename falla pero se puede copiar encima, se guarda", {
+  sid <- .pad_sesion_abierta()
+  destino <- withr::local_tempfile(fileext = ".pulso")
+  local_mocked_bindings(.pulso_renombrar = function(de, a) FALSE)
+  expect_true(isTRUE(build_pulso(sid, destino)$ok))
+  expect_true(file.exists(destino))
+  expect_false(file.exists(paste0(destino, ".tmp")))
+  expect_false(isTRUE(session_get(sid)$project_dirty))
+})
+
+test_that("una carpeta donde no se puede escribir da la causa en llano", {
+  skip_on_os("windows")
+  sid <- .pad_sesion_abierta()
+  e <- tryCatch({ suppressMessages(build_pulso(sid, "/proc/no_se_puede.pulso")); NULL }, error = function(e) e)
+  expect_identical(e$code, "E_PULSO_ZIP_FAILED")
+  expect_false(grepl("zip.c|Cannot open", conditionMessage(e)))
+  expect_match(conditionMessage(e), "sigue sin guardar")
+})

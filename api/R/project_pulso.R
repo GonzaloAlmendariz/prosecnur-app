@@ -2698,14 +2698,10 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   tryCatch({
     entries <- list.files(".", recursive = TRUE, all.files = FALSE)
     zip::zip(tmp_out, files = entries)
-  }, error = function(e) {
-    unlink(tmp_out, force = TRUE)
-    stop_api(500, "E_PULSO_ZIP_FAILED",
-             sprintf("No se pudo crear el .pulso: %s", conditionMessage(e)))
-  })
+  }, error = function(e) .pulso_error_al_escribir(e, tmp_out))   # project_pulso_guardado_seguro.R
   setwd(old_wd)
-  # Rename atómico
-  file.rename(tmp_out, dest_path)
+  # Rename atómico; si falla (archivo bloqueado), 409 y la sesión sigue sin guardar.
+  .pulso_reemplazar_destino(tmp_out, dest_path)
 
   # Actualizar estado en la sesión
   now_iso <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
