@@ -106,16 +106,19 @@ export function diagnosticosCodigosInexistentes(index: XlsformIndex): BuilderDia
           id,
           level: "warn",
           rowIndex: node.rowIndex,
+          lista: h.lista,
           title: `"${h.codigo}" no es una opción de "${h.etiqueta}"`,
           detail: `${nombre} usa ${h.lectura}, que ${h.siempre ? "se cumple siempre" : "no se cumple nunca"}: "${h.codigo}" no está en la lista ${h.lista}.`,
         });
         return;
       }
       // Una fila que compara varias preguntas con códigos ajenos (una batería copiada de otra lista) da un solo aviso.
+      const listas = [...new Set(hallazgos.map((h) => h.lista))];
       salida.push({
         id,
         level: "warn",
         rowIndex: node.rowIndex,
+        ...(listas.length === 1 ? { lista: listas[0] } : {}),
         title: `${hallazgos.length} comparaciones con códigos que no están en su lista`,
         detail: `${nombre} usa ${hallazgos.map((h) => h.lectura).join(", ")}. Ninguno de esos códigos está en la lista de su pregunta (${[...new Set(hallazgos.map((h) => h.lista))].join(", ")}), así que esas comparaciones dan lo mismo se responda lo que se responda.`,
       });

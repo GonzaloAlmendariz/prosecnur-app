@@ -45,7 +45,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
     <>
       <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={posicion} conTipo />
-        <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base)} />
+        <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base)} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
         {node.typeInfo.base === "rank" ? (
           <AvisoOrdenArrastre fila={node.rowIndex} structure={structure} survey={survey} catalogs={catalogs} onEditar={acciones.editarFormulario} onSeleccionar={acciones.seleccionarFila} />
         ) : null}
