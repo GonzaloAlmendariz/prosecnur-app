@@ -35,7 +35,8 @@ export function pasosDeLaAprobacion(eventos: readonly HitoDeAprobacion[]): PasoD
   });
 }
 
-/** El hito que conviene anotar ahora: el primer paso sin hacer, o "aprobado" si están todos. */
-export function siguienteHito(eventos: readonly HitoDeAprobacion[]): PasoDeAprobacion["tipo"] {
-  return pasosDeLaAprobacion(eventos).find((p) => p.estado === "siguiente")?.tipo ?? "aprobado";
+/** El hito que conviene anotar ahora: el primer paso sin hacer; con el correo aprobado, lo que puede venir es una
+ *  observación del cliente. */
+export function siguienteHito(eventos: readonly HitoDeAprobacion[]): TipoDeHito {
+  return pasosDeLaAprobacion(eventos).find((p) => p.estado === "siguiente")?.tipo ?? "observado";
 }

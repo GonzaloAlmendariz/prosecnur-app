@@ -22,5 +22,7 @@ describe("los pasos de la aprobación", () => {
     const eventos = [h("html_enviado", "2026-12-01T10:00"), h("prueba_cliente", "2026-12-02T10:00"), h("aprobado", "2026-12-03T10:00"), h("observado", "2026-12-04T10:00")];
     expect(pasosDeLaAprobacion(eventos).map((p) => p.estado)).toEqual(["hecho", "hecho", "siguiente"]);
     expect(pasosDeLaAprobacion([...eventos, h("aprobado", "2026-12-05T10:00")]).map((p) => p.estado)).toEqual(["hecho", "hecho", "hecho"]);
+    expect(siguienteHito(eventos)).toBe("aprobado");
+    expect(siguienteHito([...eventos, h("aprobado", "2026-12-05T10:00")])).toBe("observado");
   });
 });
