@@ -29,7 +29,7 @@ import type { BuilderDiagnostic, BuilderSelection } from "../types";
 import { formatSource, formatSourceLong } from "../parsing/parseType";
 import { DiagnosticsBadge, type LogicaExternaCabecera } from "./DiagnosticsPopover";
 import { deriveEditorHeaderStatus } from "./editorHeaderStatus";
-import { formatSaveStatus, plural } from "./editorMetrics";
+import { etiquetaGuardado, formatSaveStatus, plural } from "./editorMetrics";
 import { ExportMenu, type ExportMenuProps } from "./ExportMenu";
 import { LeyendaIconos } from "./LeyendaIconos";
 import { FormSwitcher, type FormSwitcherProps } from "./FormSwitcher";
@@ -118,7 +118,7 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             </span>
             <span className={`pulso-xf-status is-${saveTone}`} title={saveLabel}>
               <span className="pulso-xf-status-dot" aria-hidden="true" />
-              <span className={dirty ? undefined : "pulso-xf-cmd-label"}>{saveLabel}</span>
+              <span className={dirty ? undefined : "pulso-xf-cmd-label"}>{etiquetaGuardado(dirty)}</span>
             </span>
             {(canUndo || canRedo) && (
               <span className="pulso-xlsform-history-controls">

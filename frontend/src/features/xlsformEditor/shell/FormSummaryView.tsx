@@ -16,6 +16,7 @@
 // "Qué falta", que ya dicen adónde llevan. Una pestaña no se cierra.
 // =============================================================================
 
+import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { useCallback, useMemo, useState } from "react";
 import type { BuilderDiagnostic, BuilderStructure, XlsformEditorWorkbook } from "../types";
 import { buildCatalogs } from "../parsing/buildIndex";
@@ -199,16 +200,10 @@ export function FormSummaryView({
       </header>
 
       <div className="pulso-xf-res" data-qa-scroll-owner="resumen">
-        <section className="pulso-xf-res-cifras" aria-label="El formulario en cifras"
-          data-qa-geometry-group="xlsform/resumen-cifras" data-qa-geometry-contract="equal">
-          {cifras.map((c) => (
-            <article key={c.clave} className={`pulso-xf-res-cifra is-${c.clave}`} data-qa-geometry-member="">
-              <span className="pulso-xf-res-cifra-rotulo">{c.rotulo}</span>
-              <strong className="pulso-xf-res-cifra-valor">{c.valor}</strong>
-              <span className="pulso-xf-res-cifra-detalle" title={c.detalle}>{c.detalle}</span>
-            </article>
-          ))}
-        </section>
+        {/* Las cifras del kit (2026-12-09, revisión transversal): las mismas tarjetas que Dashboard y Material. */}
+        <div className="pulso-xf-res-cifras" aria-label="El formulario en cifras">
+          <CifrasEnTarjeta grupo="xlsform/resumen-cifras" cifras={cifras.map((c) => ({ id: c.clave, rotulo: c.rotulo, valor: c.valor, nota: c.detalle }))} />
+        </div>
 
         <LineaTiempo
           filas={resumen.filasSecciones}
