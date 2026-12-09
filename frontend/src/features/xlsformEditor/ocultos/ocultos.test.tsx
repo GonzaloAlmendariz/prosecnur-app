@@ -112,6 +112,15 @@ describe("ficha del oculto", () => {
     expect(html).toContain('href="/material-campo"');
   });
 
+  it("un token con otro código avisa que cada campaña debe usar ese nombre en el enlace personal", () => {
+    expect(ficha(conRol(3, "token"), "t")).not.toContain("oculto-token-codigo");
+    const w = conRol(3, "token");
+    w.survey.rows[3][1] = "ref";
+    const html = ficha(w, "ref");
+    expect(html).toContain("oculto-token-codigo");
+    expect(html).toContain("<code>ref</code>");
+  });
+
   it("el público lista los valores que el formulario compara", () => {
     const html = ficha(conRol(1, "publico"), "publico");
     expect(html).toContain("docentes");

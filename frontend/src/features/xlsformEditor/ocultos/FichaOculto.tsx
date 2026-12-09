@@ -19,6 +19,8 @@ import { COLUMNA_OCULTO, ROLES_OCULTO, definicionRol, estaEnSeccion, rolDeFila, 
 import "./ocultos.css";
 
 const SIN_ROL = "__sin_rol";
+/** Nombre del campo que el enlace personal de Material de campo usa si la campaña no dice otro (modeloContactos.validarVariable). */
+const CODIGO_ENLACE_POR_DEFECTO = "t";
 
 export function FichaOculto({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, catalogs, avisos, acciones } = datos;
@@ -78,6 +80,11 @@ export function FichaOculto({ datos }: { datos: DatosFicha }) {
             {def.loEscribe.texto}{" "}
             <Link to={def.loEscribe.ruta} className="xfo-lo-escribe__enlace">Abrir {def.loEscribe.modulo} <ArrowUpRight size={12} aria-hidden="true" /></Link>
           </p>
+          {rol === "token" && node.name && node.name !== CODIGO_ENLACE_POR_DEFECTO ? (
+            <p className="xfo-lo-escribe xfo-lo-escribe--nota" data-qa="oculto-token-codigo">
+              El enlace personal escribe por defecto en un campo llamado <code>{CODIGO_ENLACE_POR_DEFECTO}</code>. Con el código <code>{node.name}</code>, cada campaña de correo debe usar ese mismo nombre en Contactos, Enlace personal.
+            </p>
+          ) : null}
         </BloqueFicha>
       ) : null}
       <BloqueFicha titulo="Dónde se usa">
