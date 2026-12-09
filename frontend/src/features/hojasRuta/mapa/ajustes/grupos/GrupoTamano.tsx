@@ -107,9 +107,11 @@ export function GrupoTamano({ config, resultado: r, bloqueado, guardando, margen
           <div className="hr-muestra-campo">
             <small>Efecto de diseño (DEFF)</small>
             {/* Gonzalo, 2026-12-09: las fichas de DEFF salían disparejas (la elegida sin borde). Es una elección entre
-                cuatro valores: va con el mismo segmentado que "Lógica del N". */}
+                cuatro valores: va con el mismo segmentado que "Lógica del N". Solo se marca una opción declarada a mano: un
+                DEFF sin declarar, heredado o de un ICC no aparece elegido, y pulsar la opción del mismo número lo declara
+                (el grupo no avisa si el valor no cambia). */}
             <GlidingRadioGroup
-              value={s.design_effect}
+              value={s.design_effect_fuente === "manual" ? s.design_effect : Number.NaN}
               options={DEFF_TIPICOS}
               getOptionValue={(o) => o[0]}
               onValueChange={(v) => cambiarS({ design_effect: v, design_effect_fuente: "manual", icc_aplicado: null })}
