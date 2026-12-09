@@ -182,7 +182,7 @@
   min-width: 0;
 }
 .pulso-xlsform-frame .pulso-xfs-newcol-input {
-  min-height: 30px;
+  min-height: var(--pulso-control-height-md);
   /* El placeholder es "Columna nueva" (el ejemplo va en la ayuda); a 268 px el botón de columnas de papel bajaba a
      otra línea (auditoría estética F8). */
   width: 180px;
