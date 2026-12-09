@@ -45,11 +45,17 @@ export function especificadores(fuente: string): string[] {
 }
 
 const PROHIBIDAS = ["api/", "lib/", "components/"] as const;
+/**
+ * Única pieza de lib/ que viaja: `lib/teclado.ts` no importa nada y es donde vive el «⌘» de cada sistema
+ * (contrato `lib/teclado.contract.test.ts`). El lector la usa para rotular sus atajos igual que la app.
+ */
+const LIB_PUBLICABLE = ["lib/teclado"];
 
 function motivoProhibido(desde: string, spec: string): string | null {
   if (spec === "zustand" || spec.startsWith("zustand/")) return "store (zustand)";
   if (!spec.startsWith(".")) return null;
   const destino = path.posix.normalize(path.posix.join(path.posix.dirname(desde), spec));
+  if (LIB_PUBLICABLE.includes(destino.replace(/\.tsx?$/, ""))) return null;
   const carpeta = PROHIBIDAS.find((p) => destino.startsWith(p));
   if (carpeta) return `src/${carpeta.slice(0, -1)}`;
   if (destino.startsWith("features/dashboard/tablero/estado/") || /(?:^|\/)(?:\w*Store|store)(?:\.tsx?)?$/.test(destino)) return "store";
@@ -63,6 +69,7 @@ export function motivoDelVisor(desde: string, spec: string): string | null {
   if (!spec.startsWith(".")) return null;
   const destino = path.posix.normalize(path.posix.join(path.posix.dirname(desde), spec));
   if (destino.startsWith("visor-tablero/")) return null;
+  if (LIB_PUBLICABLE.includes(destino.replace(/\.tsx?$/, ""))) return null;
   if (destino.startsWith("features/")) return FEATURES_PERMITIDAS.some((p) => destino.startsWith(p)) ? null : "features fuera de la superficie publicada";
   if (destino.startsWith("app/")) return HOJAS_PERMITIDAS.includes(destino) ? null : "app/ fuera de las hojas de tokens";
   if (destino.startsWith("vendor/")) return null;
@@ -86,6 +93,7 @@ describe("visor sin la app", () => {
     const casos: [string, string | null][] = [
       ["../api/core", "src/api"],
       ["../lib/formatoNumero", "src/lib"],
+      ["../lib/teclado", null],
       ["../components/Panel", "src/components"],
       ["../features/dashboard/tablero/estado/useTableroStore", "store"],
       ["../features/dashboard/tablero/editor/EditorDiseno", "features fuera de la superficie publicada"],

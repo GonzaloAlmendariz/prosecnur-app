@@ -36,8 +36,8 @@ export const NOMBRE_CAMPANA_TELEFONICA = "Barrido telefónico";
 
 /** ADR 0125 A4: en acreditación, «Solo indicando que es de acreditación» (Gonzalo). */
 export const NOMBRE_DE_ACREDITACION: Readonly<Partial<Record<TipoDeCampana, string>>> = {
-  telefonica: "Acreditación telefónica",
-  aulas: "Acreditación en aulas",
+  telefonica: "Multiactor telefónico",
+  aulas: "Multiactor en aulas",
 };
 
 /** Cómo se dice cada fase de Hojas de ruta a quien elige la foto. */

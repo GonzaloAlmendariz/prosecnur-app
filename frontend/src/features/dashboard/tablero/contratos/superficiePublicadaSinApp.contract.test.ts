@@ -18,6 +18,11 @@ import { SUPERFICIE_PUBLICADA } from "../superficiePublicada";
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const PROHIBIDAS = ["api/", "lib/", "components/"] as const;
+/**
+ * Única pieza de lib/ que viaja: `lib/teclado.ts` no importa nada y es donde vive el «⌘» de cada sistema
+ * (contrato `lib/teclado.contract.test.ts`). El lector la usa para rotular sus atajos igual que la app.
+ */
+const LIB_PUBLICABLE = ["lib/teclado"];
 
 /** Especificadores de import, export-from, import dinámico e import de efecto. */
 export function especificadores(fuente: string): string[] {
@@ -35,6 +40,7 @@ export function motivoProhibido(desde: string, spec: string): string | null {
   if (spec === "zustand" || spec.startsWith("zustand/")) return "store (zustand)";
   if (!spec.startsWith(".")) return null;
   const destino = path.posix.normalize(path.posix.join(path.posix.dirname(desde), spec));
+  if (LIB_PUBLICABLE.includes(destino.replace(/\.tsx?$/, ""))) return null;
   const carpeta = PROHIBIDAS.find((p) => destino.startsWith(p));
   if (carpeta) return `src/${carpeta.slice(0, -1)}`;
   if (destino.startsWith("features/dashboard/tablero/estado/") || /(?:^|\/)(?:\w*Store|store)(?:\.tsx?)?$/.test(destino)) {
@@ -66,10 +72,11 @@ describe("superficie publicada sin la app", () => {
       'import "../../../../lib/efecto";',
       'import { CATALOGO } from "../modelo/catalogo";',
       'import { motion } from "motion/react";',
+      'import { nombreDeAtajo } from "../../../../lib/teclado";',
     ].join("\n");
     const motivos = especificadores(fuente).map((s) => motivoProhibido(desde, s) ?? "permitido");
     expect(motivos.sort()).toEqual(
-      ["src/components", "src/api", "src/lib", "store", "store (zustand)", "src/lib", "permitido", "permitido"].sort(),
+      ["src/components", "src/api", "src/lib", "store", "store (zustand)", "src/lib", "permitido", "permitido", "permitido"].sort(),
     );
   });
 

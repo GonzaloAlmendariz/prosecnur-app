@@ -19,7 +19,7 @@ import { PulsoField } from "../../../../../components/PulsoField";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
-import { ArrowLeftRight, Palette, RotateCcw } from "../../../../../vendor/lucide-react";
+import { ArrowLeftRight, RotateCcw } from "../../../../../vendor/lucide-react";
 import { PANEL_PALETAS } from "../../../panelesDashboard";
 import {
   coloresDeLista,
@@ -82,7 +82,7 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
   const alcanceTexto = lista ? textoDelAlcance(listas, lista, alcance) : null;
 
   return (
-    <Dialog panel={PANEL_PALETAS} size="lg" alto="fijo" title="Colores por lista" icon={<Palette size={18} aria-hidden="true" />}>
+    <Dialog panel={PANEL_PALETAS} size="lg" alto="fijo" title="Colores por lista">
       {!lista ? (
         <p className="tablero-colores-vacio">El estudio no tiene listas de opciones con dos o más opciones.</p>
       ) : (

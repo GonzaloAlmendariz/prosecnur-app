@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { verEnLaPagina } from "./recorridos/verEnLaPagina";
 
 import { Alert } from "../../../components/Alert";
 import { PageFrame } from "../../../components/PageFrame";
@@ -49,7 +50,8 @@ import { casosDelEstudioEnLaFuente, casosDelFiltro, textoDeCasosEnLaCabecera } f
 import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
 import { useSalaDeLaVistaPrevia } from "./lector/SalaDeLaVistaPrevia";
-import { VistaPrevia } from "./lector/VistaPrevia";
+import { filtrosDeLaBarra, VistaPrevia } from "./lector/VistaPrevia";
+import { fichasDeFiltros, FichasDeFiltros } from "./envoltura/FichasDeFiltros";
 import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
@@ -436,6 +438,7 @@ export default function TableroModulo() {
         pestana={pestanaPublicacion(pestana)}
         onPestana={(id) => irA("pestana", id, { replace: true })}
         onIrA={(s) => irA("seccion", s)}
+        onVerBloque={(paginaId, bloqueId) => verEnLaPagina(navigate, paginaId, bloqueId)}
       />
     ) : carga === "error" ? (
       <ErrorBlock label="No se pudo abrir el tablero" causa={errorDeCarga ?? "No se pudo leer el tablero."} />
@@ -483,6 +486,13 @@ export default function TableroModulo() {
             titulo={documento.identidad.titulo.trim() || pagina.nombre}
             subtitulo={documento.identidad.subtitulo || null}
             casos={casosDeLaCabecera}
+            filtros={(
+              <FichasDeFiltros
+                fichas={fichasDeFiltros(filtrosDeLaBarra(documento, fuente), filtro)}
+                alQuitar={(v) => alcance.ponerFiltro(filtro.filter((f) => f.variable !== v))}
+                alQuitarTodos={() => alcance.ponerFiltro([])}
+              />
+            )}
             logos={documento.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}
             acciones={(
               <AccionesEnLaApp
@@ -561,7 +571,9 @@ export default function TableroModulo() {
       chrome={barraDelModulo({
         titulo: documento ? documento.identidad.titulo : null,
         estado: estadoVisible,
-        tituloEditable: seccion === "diseno" && pagina !== null,
+        // El título se edita en sitio en las cuatro secciones: solo en Diseño llevaba lápiz, y en las otras tres no se
+        // veía cómo cambiarlo (auditoría, D20).
+        tituloEditable: seccion === "diseno" ? pagina !== null : documento !== null,
         conHistorial: (seccion === "diseno" && pagina !== null) || ((seccion === "datos" || seccion === "recorridos") && documento !== null),
         onReintentar: () => void useTableroStore.getState().guardarAhora(),
         onTitulo: titularTablero,

@@ -21,6 +21,7 @@ import type { Resultado, TerritorioDelResultado } from "../modelo/tipos";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { useReordenFilas } from "./animacion/useReordenFilas";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import { atenuada, resaltada, useDetalleDelBloque } from "./detalleDelBloque";
 import { EstadoPorCompletar, EstadoVacio } from "./estados";
 import { areaTieneCodigo, celdaDelArea, codigosDelArea, cuentasDelTerritorio, enCasos, nombreDelArea, notaDeBasePequena, puestoDelArea, textoDeAreas, textoDelArea as textoDelAreaPublicada, valorDelArea } from "./territorio";
@@ -71,6 +72,10 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
   const filas = t ? ordenDeLaLista(t.areas, "cifra", t, contexto.minimo.insuficiente) : [];
   const nodos = useRef(new Map<string, HTMLElement>());
   useReordenFilas(nodos, filas.map((a) => a.codigo), contexto.movimientoReducido);
+  // En una celda de filas fijas, las áreas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  // Se activa con las filas a la vista: la lista se monta cuando llegan las cifras.
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina" && filas.length > 0);
   // Un porcentaje se dibuja sobre 100; los casos, contra el área con más casos.
   const maximo = !t ? 0 : enCasos("cifra", t) ? Math.max(0, ...filas.map((a) => valorDelArea(a, "cifra", t) ?? 0)) : 1;
   const nombre = t ? NOMBRE_DEL_NIVEL[t.nivel].toLowerCase() : "área";
@@ -82,7 +87,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
   // El título de partida nombra lo que la lista muestra: los casos de cada área o su porcentaje de la muestra.
   const tituloDePartida = t && t.cifra?.tipo === "cobertura" ? (enCasos("cifra", t) ? "Casos" : "Distribución de la muestra") : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
       {segunCarga(
         carga,
         (res) => {
@@ -91,7 +96,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
           // Con el filtro del lector sobre la pregunta territorial, su área queda marcada y las demás atenuadas.
           const elegido = codigoElegido(contexto.filtro, t.variable);
           return (
-            <ol className="tb-barras is-ranking tb-areas" aria-label={`Áreas de mayor a menor, ${textoDeAreas(cuentasDelTerritorio(t).areas_dibujadas)}`} data-filas={filas.length} style={{ "--tb-filas": filas.length } as CSSProperties} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+            <ol ref={lista} className="tb-barras is-ranking tb-areas" aria-label={`Áreas de mayor a menor, ${textoDeAreas(cuentasDelTerritorio(t).areas_dibujadas)}`} data-filas={filas.length} style={{ "--tb-filas": filas.length } as CSSProperties} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
               {filas.map((a, i) => {
                 const v = valorDelArea(a, "cifra", t);
                 const { celda, resultado } = celdaDelArea(a, "cifra", t, res);

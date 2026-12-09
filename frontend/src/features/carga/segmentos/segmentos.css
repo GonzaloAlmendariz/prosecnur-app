@@ -7,7 +7,8 @@
  * Geometría (Contrato de Superficie):
  * - C1: grupo `carga/segmentos` (intrínseco); en la lista, un miembro (la
  *   tabla segmento × base); en el editor, el segmento, la escala y una sección
- *   por base.
+ *   por base. Dentro de una base, las preguntas adicionales son su propio grupo
+ *   intrínseco, `carga/segmentos/adicionales`.
  * - C2: 0 o 20 segmentos, 1 o 6 bases, no mueven el marco: la tabla crece hacia
  *   abajo y, si no cabe a lo ancho, su marco es dueño del eje horizontal.
  * - C3: cada sección pinta su vacío dentro de su caja.
@@ -183,6 +184,58 @@
 
 .pulso-seg-unidad {
   min-width: 4ch;
+}
+
+/* --- Preguntas adicionales de una base (R21) ---------------------------------
+ * Una caja por adicional dentro de la sección de la base, con el mismo borde y
+ * fondo que "Partir de…" pero neutro: es otra pregunta del mismo segmento, no
+ * una ayuda. Su mapa reusa la barra, la tabla y los rangos del origen. */
+
+.pulso-seg-adicionales {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+/* Mismos bordes que la pregunta de origen: se separa con una línea, sin recuadro que meta su contenido. */
+.pulso-seg-adicional {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-seg-adicional-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-seg-adicional-titulo {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-seg-adicional-titulo small {
+  margin-left: var(--pulso-space-1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 400;
+  color: var(--pulso-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.pulso-seg-adicional-agregar {
+  display: flex;
+  justify-content: flex-start;
 }
 
 /* El pie se pega al borde inferior del dueño de scroll (sobre su padding). */

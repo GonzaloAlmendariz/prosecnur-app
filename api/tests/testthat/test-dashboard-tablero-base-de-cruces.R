@@ -76,6 +76,11 @@ test_that("con Ate excluida en Cruces, la cifra de un grupo avisa con su base y 
     d <- .tablero_fuente(sid)$data
     fuera <- sum(as.character(d$M5_district) == "ate" & as.character(d$E2_sex) == cod & !is.na(d$E1_age))
     expect_identical(am[[1]]$base_analitica - am[[1]]$base_cruces, as.integer(fuera), info = cod)
+    # Mediana: la misma base que la media (antes el contador no la conocía y devolvía NULL).
+    md <- .tbc_resolver(sid, list(medida = "mediana", variables = list("E1_age"), filtro = .tbc_grupo(cod)))
+    amd <- .tbc_aviso(md)
+    expect_length(amd, 1L)
+    expect_identical(amd[[1]]$base_cruces, am[[1]]$base_cruces, info = cod)
     # Conteo de casos del grupo, por la vía del lector (corte) y no del filtro fijo.
     k <- .tbc_resolver(sid, list(medida = "conteo", variables = list()), list(.tbc_grupo(cod)))
     ak <- .tbc_aviso(k)

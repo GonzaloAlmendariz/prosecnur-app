@@ -8,7 +8,7 @@
   "description": "Diseño muestral de aulas a escala real: marco de 29 mil estudiantes y 5 mil cursos-horario, con criterios, particularidades y auditorías.",
   "anonimizado": true,
   "origen_basename": "HSTVG26.pulso",
-  "project_sha256": "17bb5857fcdfc8a238711acbf46bb3577b3c1dccb852ec0a32d95c10aab2cddf",
+  "project_sha256": "ec5ed00c44b558f046b08857cd8eca8f0552063166965ff7f423ecf021021280",
   "cobertura": {
     "diseno_estudio": false,
     "calc_muestra": true,

@@ -715,7 +715,7 @@ test_that("modelos de publicacion separan Sheets cliente y Sheets interno", {
   expect_true(all(c("Source", "Concept", "Existing logic/function/component", "Publication model field", "Sheets cliente", "Sheets interno") %in% names(extraction_map)))
   expect_false("Space cliente" %in% names(extraction_map))
   expect_true(any(extraction_map$Source == "Monitoreo app"))
-  expect_true(any(extraction_map$Source == "Code.gs acreditación"))
+  expect_true(any(extraction_map$Source == "Code.gs multiactor"))
   expect_false(grepl(.monitoreo_publish_qa_secret_pattern(), extraction_text, ignore.case = TRUE, perl = TRUE))
 })
 

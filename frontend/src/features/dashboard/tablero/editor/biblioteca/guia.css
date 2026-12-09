@@ -63,8 +63,8 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-regular);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -96,8 +96,9 @@
 /* La acción de mapa de una pregunta territorial: un enlace del kit, alineado con el texto de la tarjeta. */
 .pulso-button.tablero-bib-mapa {
   align-self: flex-start;
-  min-height: 22px;
-  margin-top: 2px;
+  /* Zona de clic de 24 px (pasada fina A16); el margen negativo conserva el renglón que ocupaba con 22. */
+  min-height: 24px;
+  margin-block: 1px -1px;
   margin-inline-start: calc(-1 * var(--pulso-space-2));
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-medium);
