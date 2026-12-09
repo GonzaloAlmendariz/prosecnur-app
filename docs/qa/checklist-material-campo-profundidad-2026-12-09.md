@@ -101,6 +101,8 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | M29 | Rótulos editables de los códigos fijos: cubierto por M22 ("Siempre" en lugar del interruptor apagado); el rótulo sigue editable a propósito, porque es el texto que ve el encuestador | sin cambio | ☑ decidido |
 | M31 | Lista del equipo en Encuestador por zona: sombra al pie cuando hay más nombres debajo, en vez de cortar sin aviso. Los colores de cada persona ya salen de tokens (acento y tonos de módulo), no se tocan | `territorial/tableroEntrega.css` | ☑ captura |
 | F6 | Tarjetas de operador con el radio de tarjeta del kit (tenían 12 px) | `telefonica/origen.css` | ☑ tests |
+| M30 | Zonas y cuotas: tres niveles de texto antes del contenido. Ahora la cabecera de la pestaña es el único título y debajo va una sola línea con el envío y el catálogo de la cuota. La esquina de cada tarjeta dice siempre el tipo ("Zona" o "Sede") y el código de la zona pasa al detalle ("Zona 150110, 200 entrevistas en 25 fichas") | `territorial/UnidadesDeCuota.tsx`, `territorial/CuotaPorUnidad.tsx`, `territorial/cuotasDeclaradas.css` | ☑ captura en la práctica resuelta |
+| M32 | Direcciones del modo que "muestran la pestaña por defecto": se comprobó que la app ya lleva una pestaña de la otra variante a su equivalente y corrige la URL (`material/ruteo` abre `material/conteo`, `origen/manzanas` abre `origen/zonas`). El recorrido de la auditoría pedía las 16 pestañas del manifiesto sin mirar `variantes`, que el manifiesto ya declara por pestaña | sin cambio en la app (`navegacionTerritorial.ts`) | ☑ comprobado leyendo `location.search` tras navegar |
 
 ## Guía (capítulo 02 y Sesión 2)
 

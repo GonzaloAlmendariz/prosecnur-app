@@ -1,10 +1,16 @@
 /* Territorial por cuotas con dimensiones declaradas (UnidadesDeCuota.tsx, ZonasAsignadas.tsx). Tono Musgo del
    módulo; el panel de la sección es el único dueño del scroll. */
 
-.rec-terr-cuota-catalogo {
+/* Una sola línea de resumen bajo la cabecera de la pestaña: el título ya lo da la cabecera. */
+.rec-terr-cabeza.rec-terr-cabeza--linea {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.rec-terr-cabeza--linea p {
   margin: 0;
-  font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-soft);
+  max-width: 88ch;
+  line-height: 1.5;
 }
 
 .rec-terr-cuota-avisos {
