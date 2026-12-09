@@ -121,3 +121,11 @@ Pasada 4 de la auditoría (09-12 07:28 UTC):
 | R22b | El aviso de colores de Gráficos reaparece al cambiar de pestaña (pasada 5 de la auditoría) | graficos/avisosPlan.ts, avisosPlanToast.test.tsx | Hecho: el cierre del toast se aplaza un turno y un remontaje inmediato recoge el mismo toast. La primera versión (WeakSet) lo ocultaba en StrictMode y al volver a Gráficos; el verificador lo vio y quedó cubierto por 3 tests que fallan con ella |
 | B7b | "Actualizar la fuente" en un estudio de una base: decía "El enlace no nombra una base", a toda altura y con un pie vacío (pasada 5) | carga/actualizar/ActualizarFuente.tsx, ActualizarFuenteContenido.tsx, actualizarFuenteModel.ts, actualizarFuente.css | Hecho: con una sola base el panel la toma (`filaDelEnlace`, 3 tests), mide lo que trae y ofrece "Ir a Cambiar la fuente", que cierra el panel con el detalle de la base abierto; un enlace que nombra una base inexistente no cae en la única. Visto en la práctica de la Sesión 3. En la barra de Gráficos, los dos grupos dejan de llamarse igual ("Nombre y formato del informe" y "Acciones del informe") |
 
+### Ejercicios de la Sesión 3 recorridos como participante (09-12)
+
+| Ítem | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| E1 | "Ir a Gráficos" (Entrega) e "Ir a Analítica" (Aplicar) mostraban dos flechas: el botón `nav` ya dibuja la suya | analitica/entrega/PestanaEntrega.tsx, codificacion/AdaptarPane.tsx | Hecho; contrato `components/navSinFlechaDoble.contract.test.ts` (transversal en gate-front) |
+| E2 | Ejercicio 12 decía "Entrega muestra los cuatro como generados"; la app marca 3 de 7 porque la base final no lleva estado (ADR 0144, E2) | generador de la Sesión 3 (contenido.py) y capítulo 03 | Hecho en el texto; la app no cambia |
+| E3 | Los otros 15 "Para comprobarlo" coinciden con la práctica resuelta (capturas S_ de la recaptura del 09-12) | generador | Comprobado |
+
