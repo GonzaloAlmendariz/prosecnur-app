@@ -47,7 +47,7 @@
   grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) 34px;
   align-items: center; gap: 10px;
   padding: 2px 6px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
 }
 /* El hover de fila entera: un lavado apenas presente que sigue al puntero —
    la mitad del «más profesional» es que la fila responda como pieza. */
@@ -70,7 +70,7 @@
   position: relative;
   display: block;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-bg) 65%, var(--pulso-surface));
   outline-offset: 1px;
   /* Dictado: «me permite hacer click cuando no debería poder interactuar».
@@ -81,7 +81,7 @@
 .mon-profile-page.is-aulas-flow .aulas-sexfac-pista:focus-visible { outline: 2px solid var(--pulso-module-monitoring); }
 .mon-profile-page.is-aulas-flow .aulas-sexfac-tramos {
   position: absolute; inset: 0;
-  display: flex; border-radius: 5px; overflow: hidden;
+  display: flex; border-radius: var(--pulso-control-radius); overflow: hidden;
 }
 .mon-profile-page.is-aulas-flow .aulas-sexfac-tramos i { height: 100%; }
 

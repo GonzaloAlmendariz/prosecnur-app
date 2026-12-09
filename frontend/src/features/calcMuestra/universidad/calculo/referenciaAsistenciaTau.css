@@ -4,7 +4,7 @@
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--cmv2-border, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface-tint, var(--pulso-surface-2));
 }
 
@@ -109,7 +109,7 @@
   margin: 0;
   padding: 7px 9px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-micro-size);

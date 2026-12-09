@@ -168,7 +168,7 @@
 .dashboard-scope .dash-matriz-card {
   align-items: center;
   border: 1px solid rgba(255, 255, 255, 0.34);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.25) inset,
     0 7px 14px rgba(15, 23, 42, 0.12);
@@ -264,7 +264,7 @@
 
 .dashboard-scope .dash-matriz-score {
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: #fff;
   display: inline-flex;
   font-size: 13px;

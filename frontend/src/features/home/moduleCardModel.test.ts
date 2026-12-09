@@ -367,6 +367,18 @@ describe("moduleCardModel", () => {
     expect(card.sub).toBe("2 campañas: campo telefónico y supervisión");
   });
 
+  it("un estudio telefónico sin campañas pide crear la campaña y no habla de la muestra de aulas", () => {
+    const overview = makeOverview();
+    overview.facts.monitoreo = { ...overview.facts.monitoreo, family: "telefonico" };
+    overview.facts.calc = { ...overview.facts.calc, mode: "telefonico" };
+    overview.facts["material-campo"] = { ...overview.facts["material-campo"], total: 0, titulares: 0, with_link: 0, without_link: 0 };
+    const card = view("material-campo", normalizeProjectOverview(overview));
+    expect(card.sub).toBe("Falta crear la campaña telefónica");
+    expect(card.viz).toMatchObject({ kind: "stat", value: "Sin campañas" });
+    expect(card.facts.map((f) => f.label)).not.toContain("unidades en el plan");
+    expect(card.action.label).toBe("Crear la campaña");
+  });
+
   it("sin `campaigns` la tarjeta de Material de campo sigue como antes", () => {
     const card = view("material-campo", normalizeProjectOverview(makeOverview()));
     expect(card.facts.map((f) => f.label)).toContain("unidades en el plan");

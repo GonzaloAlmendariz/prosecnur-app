@@ -13,7 +13,7 @@ import { describe, expect, test } from "vitest";
 
 const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "tipografia.css"), "utf8");
 
-const ROLES = ["display", "kpi", "title", "subtitle", "body", "caption", "eyebrow", "micro"] as const;
+const ROLES = ["display", "kpi", "tab", "title", "card", "subtitle", "body", "control", "caption", "eyebrow", "micro"] as const;
 
 function tamanos(texto: string): Array<[string, number]> {
   return [...texto.matchAll(/--pulso-type-([a-z]+)-size:\s*([\d.]+)px/g)].map(([, rol, px]) => [rol, Number(px)]);

@@ -81,14 +81,14 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: transparent;
   cursor: pointer;
   transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .estudio-color__opcion .pulso-isotipo {
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 2px 6px rgba(0, 36, 87, 0.12);
 }
 

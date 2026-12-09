@@ -141,12 +141,10 @@ export function TablaDeConexiones({
 export function MuestraDeCampo({
   cifras,
   muestraEnviada,
-  onAbrirHojas,
   onReenviar,
 }: {
   cifras: readonly CifraDeFuente[];
   muestraEnviada: MuestraEnviada | null;
-  onAbrirHojas: () => void;
   onReenviar: () => void;
 }) {
   return (

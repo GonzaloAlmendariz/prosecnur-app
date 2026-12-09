@@ -46,7 +46,7 @@ describe("Conexiones declara sus cifras", () => {
 
   it("la muestra de campo declara las suyas", () => {
     const html = renderToStaticMarkup(
-      <MemoryRouter><MuestraDeCampo cifras={FUENTE.cifras} muestraEnviada={null} onAbrirHojas={() => {}} onReenviar={() => {}} /></MemoryRouter>,
+      <MemoryRouter><MuestraDeCampo cifras={FUENTE.cifras} muestraEnviada={null} onReenviar={() => {}} /></MemoryRouter>,
     );
     expect(gruposDe(html)).toEqual(["territorial-conexiones-cifras-muestra"]);
   });
