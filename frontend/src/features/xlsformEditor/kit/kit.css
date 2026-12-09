@@ -107,7 +107,7 @@
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .xfk-seg--md .xfk-seg__opt { height: 24px; }
-.xfk-seg--sm .xfk-seg__opt { height: 22px; font-size: var(--pulso-type-body-size); padding: 0 8px; }
+.xfk-seg--sm .xfk-seg__opt { height: 24px; font-size: var(--pulso-type-body-size); padding: 0 8px; }
 .xfk-seg__opt.is-on { background: var(--pulso-surface); color: var(--pulso-text); box-shadow: var(--pulso-shadow-low); }
 /* El fondo de la opción activa lo pinta el indicador del kit, que se desliza; selector compuesto para no empatar con theme.css. */
 .xfk-seg.pulso-gliding-tab-list {

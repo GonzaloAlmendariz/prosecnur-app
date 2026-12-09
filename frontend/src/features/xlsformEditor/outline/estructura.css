@@ -198,6 +198,8 @@
 }
 .pulso-xlsform-frame .xfe-mas:hover { background: var(--pulso-primary); color: var(--pulso-surface); }
 .xfe-mas:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+/* El círculo mide 18 px; la zona de clic, 26 (mejoras finas A16, 2026-12-09). */
+.pulso-xlsform-frame .xfe-mas::before { content: ""; position: absolute; inset: -4px; border-radius: 999px; }
 .xfe-seccion__pie > .xfe-mas { bottom: -7px; }
 .xfe-arbol.is-arrastrando .xfe-mas { display: none; }
 
