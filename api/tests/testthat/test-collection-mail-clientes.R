@@ -123,3 +123,32 @@ test_that("link_text avisa de un enlace que dice aquí o muestra la dirección, 
   d$blocks[[length(d$blocks)]]$button_text <- "Responder antes del cierre"
   expect_identical(.cmail_link_text_check(d)$status, "ok")
 })
+
+test_that("logo_franja_oscura avisa de un logo oscuro transparente sobre la franja oscura con logos a color", {
+  imgs <- list(`logo-cliente` = .cmcl_img("logo-cliente", .cmcl_png()),
+               pulso = .cmcl_img("pulso", .cmcl_png(tinta = c(1, 1, 1))))
+  t <- .cmcl_tpl("dark")
+  ch <- .cmail_logo_franja_check(t, imgs)
+  expect_identical(ch$code, "logo_franja_oscura")
+  expect_identical(ch$status, "warning")
+  expect_identical(ch$value, 1L)
+  expect_identical(unlist(ch$items), "logo-cliente")
+  expect_identical(ch$targets[[1]]$block_id, "__cabecera")
+  # Con "Logos en blanco", con franja clara o sin transparencia, no avisa.
+  blanco <- t; blanco$header$logo_tone <- "blanco"
+  expect_null(.cmail_logo_franja_check(blanco, imgs))
+  expect_null(.cmail_logo_franja_check(.cmcl_tpl("light"), imgs))
+  expect_null(.cmail_logo_franja_check(t, list(`logo-cliente` = .cmcl_img("logo-cliente", .cmcl_png(alfa = FALSE)))))
+  # Sobre una franja de color propio clara se lee la tinta oscura y se pierde la blanca.
+  propio <- t; propio$header$color <- "#9fc2ff"
+  expect_identical(unlist(.cmail_logo_franja_check(propio, imgs)$items), "pulso")
+})
+
+test_that("link_text también se revisa con SurveyMonkey", {
+  t <- .cmail_template_normalize(.cmail_preset_recuperacion())
+  t$blocks <- append(t$blocks, list(list(block_id = "p1", type = "paragraph", text = "Vea [aquí](https://ejemplo.org).")))
+  r <- .cmail_review_checks(list(), t, list(campaign_id = "c1", platform = "surveymonkey"), scope = "plantilla")
+  codes <- vapply(r$checks, `[[`, "", "code")
+  expect_true("link_text" %in% codes)
+  expect_identical(r$checks[[which(codes == "link_text")]]$status, "warning")
+})
