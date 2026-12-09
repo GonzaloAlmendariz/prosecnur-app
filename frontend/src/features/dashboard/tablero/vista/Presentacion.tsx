@@ -396,13 +396,16 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   // Narración (S) y puntero (L): en la app y en el tablero publicado, también fuera del guion.
   const narracionRef = useRef(narracion);
   narracionRef.current = narracion;
+  const hayNarracionRef = useRef(false);
   useEffect(() => {
     if (!conEscenas) return undefined;
     const alTeclear = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || capas.current.mas) return;
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || capas.current.mas || capas.current.atajos) return;
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
       if (e.key === "s" || e.key === "S") {
+        // Sin párrafos de lectura no hay qué prender: la tecla no cambia la preferencia a ciegas.
+        if (!hayNarracionRef.current) return;
         e.preventDefault();
         ponerNarracion(!narracionRef.current);
       } else if (e.key === "l" || e.key === "L") {
@@ -484,6 +487,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   };
   const titulares = useMemo(() => recorrido.pasos.map((p, i) => escenas?.[i]?.titular ?? p.titular), [recorrido.pasos, escenas]);
   const llenando = pres.automatica && !pres.enPausa && !retenida && !movimientoReducido && !pres.fin;
+  hayNarracionRef.current = hayNarracion;
   const conNarracion = conEscenas && narracion && hayNarracion && !expositor;
 
   return (
