@@ -28,10 +28,11 @@ export function CierreDelRecorrido({ nombre, titulares, unidad, alIr, alInicio, 
   const total = titulares.length;
   const Unidades = unidad === "escena" ? "Escenas" : "Láminas";
   return (
-    <div className="tb-pres-final" role="status">
+    <div className="tb-pres-final">
       <div className="tb-cierre">
         <div className="tb-cierre-cab">
-          <b>Fin del recorrido</b>
+          {/* Solo el anuncio es la región viva: la lista de escenas no se lee entera al llegar al fin. */}
+          <b role="status">Fin del recorrido</b>
           <span>{`${nombre}, ${total} ${total === 1 ? unidad : `${unidad}s`}`}</span>
           <div className="tb-pres-final-acciones">
             <button type="button" className="tb-pres-b is-texto tb-cierre-principal" onClick={alInicio}>
