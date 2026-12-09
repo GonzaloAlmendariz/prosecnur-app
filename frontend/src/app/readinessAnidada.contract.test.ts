@@ -130,7 +130,7 @@ const FALSE_TRANSITORIO: Record<string, string> = {
   "features/validacion/hallazgos/vistas/MatrizPorCaso.tsx":
     "Hallazgos por caso: sólo mientras lee GET /hallazgos/por-caso; con la lectura publica validacion-hallazgos-por-caso o vacio:sin-casos-con-hallazgos, y con su error vacio:por-caso-ilegible",
   "features/validacion/components/RolesDeclarados.tsx":
-    "panel \"Cómo se identifica un caso\": sólo mientras leen las sugerencias de roles y la lista de preguntas de la base (V-07); con la lista o con su error publica validacion-roles",
+    "panel \"Identificación del caso\": sólo mientras leen las sugerencias de roles y la lista de preguntas de la base (V-07); con la lista o con su error publica validacion-roles",
   "features/validacion/components/InstrumentoOperationalControls.tsx":
     "panel \"Controles del operativo\": sólo mientras lee la lista de preguntas de la base; con la lista o con su error publica validacion-operativo",
   "features/graficos/plantillas/PestanaPlantillas.tsx":

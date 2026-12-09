@@ -678,3 +678,10 @@
     transition: none;
   }
 }
+
+/* B8: el título recibe el foco por código al abrir el panel (se lee qué es antes de llegar a los controles). No es
+   un control: sin anillo, que se leía como un recuadro alrededor del título. */
+.pulso-emparejamiento [data-emparejamiento-titulo]:focus,
+.pulso-emparejamiento [data-emparejamiento-titulo]:focus-visible {
+  outline: none;
+}
