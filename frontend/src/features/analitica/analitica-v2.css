@@ -2249,9 +2249,6 @@ label.analitica-control-card > input[type="checkbox"] ~ .analitica-control-icon 
 /* Opciones que quedan puestas: interruptor con el tono del módulo (piel por
  * tokens del Switch, sin reimplementarlo) y el texto al lado. */
 .analitica-interruptor {
-  --pulso-switch-w: 34px;
-  --pulso-switch-h: 20px;
-  --pulso-switch-knob-size: 14px;
   --pulso-switch-accent: var(--module-accent, var(--pulso-primary));
   flex: 0 0 auto;
   margin-top: 1px;

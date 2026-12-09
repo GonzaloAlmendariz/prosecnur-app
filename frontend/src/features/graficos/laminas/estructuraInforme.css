@@ -269,7 +269,8 @@
 .pulso-f6-lamina-pos {
   font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;
-  color: var(--pulso-text-faint);
+  /* F8 (2026-12-09): texto de 11.5 px con text-faint daba 4.18:1; va en text-soft. */
+  color: var(--pulso-text-soft);
   text-align: right;
 }
 
@@ -294,6 +295,8 @@
 }
 
 .pulso-f6-lamina-titulo {
+  /* F6 (2026-12-09): la fila mide 52 px fijos (arrastre y réplica), así que el título queda en un renglón; el texto
+     completo va en el title de la fila (EstructuraInforme.tsx). */
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -315,7 +318,7 @@
   overflow-wrap: break-word;
   font-size: var(--pulso-type-caption-size);
   line-height: 1.2;
-  color: var(--pulso-text-faint);
+  color: var(--pulso-text-soft);
 }
 
 .pulso-f6-lamina-partes {
