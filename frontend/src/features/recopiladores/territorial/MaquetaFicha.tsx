@@ -64,9 +64,16 @@ function DatoDelPlan({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
+/** Por qué la cara 2 no trae el mapa: sin ubigeo, sin manzanas en el distrito o sin esta manzana en la cartografía. */
+function causaSinMapa(unidad: UnidadTerritorial, hayPiezas: boolean, error: string | null): string {
+  if (!unidad.ubigeo) return "La UMP no trae ubigeo: el mapa se dibuja a mano";
+  if (!hayPiezas) return error?.replace(/\.$/, "") ?? "Este distrito no tiene manzanas en la cartografía";
+  return "Esta manzana no está en la cartografía del distrito";
+}
+
 export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TERRITORIAL, personal = null, cara }: Props) {
   const cuota = useCuotaDeHoja(campaignId, unidad.unit_id);
-  const { piezas, cargando } = useGeometriaDistrito(unidad.ubigeo || null);
+  const { piezas, cargando, error } = useGeometriaDistrito(unidad.ubigeo || null);
   // La UMP se cruza con la cartografía por su código de manzana (unit_id), no por zona y manzana sueltas.
   const manzana = piezas?.manzanas.find((m) => m.id === unidad.unit_id) ?? null;
   const encuestas = unidad.rango_inicio !== null && unidad.rango_fin !== null ? `${unidad.rango_inicio} a ${unidad.rango_fin}` : "—";
@@ -141,8 +148,13 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
           {manzana && piezas ? (
             <MapaManzana manzana={manzana} vecinas={piezas.manzanas} vias={piezas.vias} />
           ) : (
-            <span className="rec-maqueta-trama" aria-busy={cargando} role={cargando ? "status" : undefined}>
-              {cargando ? <span className="rec-maqueta-trama-nota">Cargando el mapa</span> : <i aria-hidden />}
+            // Mientras llega la cartografía la vista no es juzgable (auditoría M20): el QA esperaba un recuadro vacío.
+            <span className="rec-maqueta-trama" aria-busy={cargando} role={cargando ? "status" : undefined} data-audit-ready={cargando ? "false" : undefined}>
+              {cargando ? (
+                <span className="rec-maqueta-trama-nota">Cargando el mapa</span>
+              ) : (
+                <span className="rec-maqueta-trama-nota">{causaSinMapa(unidad, piezas !== null, error)}</span>
+              )}
             </span>
           )}
         </section>
