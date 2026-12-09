@@ -75,10 +75,10 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     sid <- Sys.getenv("PULSO_BOOTSTRAP_SID", "")
     s <- if (nzchar(sid)) session_get(sid, required = FALSE) else NULL
     kind <- as.character(s$public_artifact$kind %||% "dashboard")[1]
+    # El modo público solo sirve artefactos de Monitoreo: el tablero anterior se retiró (ADR 0159) y el de hoy
+    # se publica como paquete (ADR 0151), sin backend.
     if (identical(kind, "monitoreo")) {
       pr <- mount_monitoreo(pr)
-    } else {
-      pr <- mount_dashboard(pr)
     }
   } else {
     pr <- mount_jobs(pr)
@@ -206,7 +206,6 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_graficos_inventario(pr)   # ADR 0135: qué tiene el estudio para cada tipo de gráfico
     pr <- mount_graficos_cobertura_categorias(pr)   # ADR 0140: categorías de una variable por base, para el universo
     pr <- mount_graficos_rotulos(pr)   # ADR 0141: ranking y guardado de los rótulos cortos del mazo
-    pr <- mount_dashboard(pr)
     pr <- mount_dashboard_tablero(pr)   # ADR 0151: tablero por bloques; fuera del modo público
   }
 

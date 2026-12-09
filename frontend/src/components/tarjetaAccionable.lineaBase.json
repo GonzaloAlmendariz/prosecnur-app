@@ -2,7 +2,6 @@
   "R1": {
     "features/calcMuestra/universidad/marco/AulasFinalesCard.tsx": 5,
     "features/calcMuestra/universidad/marco/FacultadDecisionBloque.tsx": 8,
-    "features/dashboard/tabs/BaseDatosTab/index.tsx": 3,
     "features/graficos/IconosEditor.tsx": 1,
     "features/xlsformEditor/kit/SelectorPregunta.tsx": 1
   },
@@ -11,7 +10,6 @@
     "features/calcMuestra/universidad/aulas/ClassroomSelectionPanels.tsx": 1,
     "features/calcMuestra/universidad/marco/AulasFinalesCard.tsx": 1,
     "features/calcMuestra/universidad/marco/FacultadDecisionBloque.tsx": 4,
-    "features/dashboard/tabs/BaseDatosTab/index.tsx": 1,
     "features/hojasRuta/mapa/muestra/MargenCurva.tsx": 1,
     "features/home/GlobalSettingsDialog.tsx": 1,
     "features/monitoreo/profiles/territorial/TerritorialOccurrencesSourceBar.tsx": 1,
@@ -42,9 +40,6 @@
     "features/carga/pestanas/variables/TablaDeVariables.tsx": 3,
     "features/codificacion/preguntas/FilaUnidad.tsx": 1,
     "features/codificacion/preguntas/LazoUnidad.tsx": 1,
-    "features/dashboard/tabs/DimensionesTab/MatrizUnidadesView.tsx": 1,
-    "features/dashboard/tabs/DimensionesTab/index.tsx": 4,
-    "features/dashboard/tabs/ResumenTab/FiltrosMultiRow.tsx": 1,
     "features/graficos/ArgField.tsx": 1,
     "features/graficos/LineaFijadaRecetario.tsx": 1,
     "features/graficos/VariablePicker.tsx": 1,

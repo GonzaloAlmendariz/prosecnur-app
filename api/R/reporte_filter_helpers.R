@@ -45,9 +45,7 @@
 #   `lenient` existe porque el dashboard NO debe romper cuando un filtro apunta
 #   a una var que ya no esta en data tras un cambio de curacion (deliberado,
 #   post-curacion). El formato dashboard [{var, valores}] activa lenient de
-#   forma automatica; `.dashboard_apply_filtros` (dashboard_pane.R) es el
-#   espejo legacy de ese modo y el destino es que delegue aqui con
-#   mode = "lenient".
+#   forma automatica.
 #
 #   Excepcion comun a ambos modos: una fila de regla del editor visual
 #   ({variable, op, value}) con variable o value vacios es no-op SILENCIOSO —

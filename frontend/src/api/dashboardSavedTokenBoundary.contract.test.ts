@@ -139,59 +139,16 @@ describe("frontera de tokens HF guardados", () => {
   });
 
   test("ningún consumidor frontend puede volver a pedir el token guardado", () => {
-    const offenders = productionTypeScriptFiles(srcRoot)
+    const fuentes = productionTypeScriptFiles(srcRoot);
+    // Centinela: si el barrido deja de encontrar archivos, el guard pasaría en verde sin mirar nada.
+    expect(fuentes.length).toBeGreaterThan(500);
+    const offenders = fuentes
       .filter((file) => /\bgetHfToken\b/.test(fs.readFileSync(file, "utf8")))
       .map((file) => path.relative(repoRoot, file).split(path.sep).join("/"));
 
     expect(offenders).toEqual([]);
   });
 
-  test("la publicación con token seleccionado usa session_id y token_id del broker", () => {
-    const relativePath =
-      "frontend/src/features/dashboard/publish/DashboardPublishDialog.tsx";
-    const sourceFile = parseTypes(relativePath);
-    const brokerCalls: ts.CallExpression[] = [];
-
-    visit(sourceFile, (node) => {
-      if (
-        ts.isCallExpression(node) &&
-        ts.isPropertyAccessExpression(node.expression) &&
-        node.expression.name.text === "publishDashboardWithSavedToken"
-      ) {
-        brokerCalls.push(node);
-      }
-    });
-
-    expect(
-      brokerCalls.length,
-      `${relativePath} debe enviar tokens guardados por el broker Electron`,
-    ).toBeGreaterThan(0);
-
-    const payload = brokerCalls[0].arguments[0];
-    expect(ts.isObjectLiteralExpression(payload)).toBe(true);
-    const properties = (payload as ts.ObjectLiteralExpression).properties
-      .filter(ts.isPropertyAssignment);
-    const names = properties.map((property) => property.name.getText(sourceFile));
-
-    expect(names).toEqual(
-      expect.arrayContaining([
-        "session_id",
-        "token_id",
-        "hf_username",
-        "space_name",
-      ]),
-    );
-    expect(names).not.toEqual(
-      expect.arrayContaining(["url", "path", "headers", "hf_token"]),
-    );
-
-    const tokenId = properties.find(
-      (property) => property.name.getText(sourceFile) === "token_id",
-    );
-    expect(tokenId?.initializer.getText(sourceFile)).toContain("selectedTokenId");
-
-    const source = sourceFile.getFullText();
-    expect(source).not.toMatch(/\bresolveHfTokenForPublish\b/);
-    expect(source).not.toMatch(/saved\??\.hf_token\b/);
-  });
+  // "La publicación con token seleccionado usa session_id y token_id del broker" salió con el diálogo de publicación
+  // del tablero anterior (retirado el 2026-12-09): ya no hay consumidor de publishDashboardWithSavedToken en el frontend.
 });

@@ -916,22 +916,7 @@ audit_reference_write_inputs <- function(dir = audit_reference_dir()) {
   }
   session_set(sid, "xlsform_state", .audit_reference_xlsform_editor_state(paths))
 
-  .dashboard_import_source(
-    sid,
-    list(xlsform_file_id = xmeta$file_id, data_file_id = dmeta$file_id),
-    keep_curacion = TRUE
-  )
-  dash_cfg <- .dashboard_default_config()
-  dash_cfg$titulo <- AUDIT_REFERENCE_NAME
-  dash_cfg$subtitulo <- "Proyecto sintetico para revision y auditoria"
-  dash_cfg$tabs_enabled <- list(resumen = TRUE, relaciones = TRUE, base_datos = TRUE, dimensiones = TRUE)
-  session_set(sid, "dashboard_config", .dashboard_config_with_defaults(dash_cfg))
-  session_set(sid, "dashboard_curacion", list(
-    confirmed = TRUE,
-    exclude_sections = list(),
-    exclude_vars = list(),
-    saved_at = .audit_reference_now()
-  ))
+  .audit_sembrar_tablero(sid, AUDIT_REFERENCE_NAME, "Proyecto sintetico para revision y auditoria")
 
   dim_out <- .dimensiones_construir(rp_data, rp_inst, .audit_reference_dimensiones_config())
   session_set(sid, "rp_dim", dim_out$data_dim)

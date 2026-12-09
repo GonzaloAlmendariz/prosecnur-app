@@ -59,6 +59,7 @@
   min-width: 0;
   text-align: center;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight, var(--pulso-weight-medium));
   line-height: 1.25;
   color: var(--tb-texto-suave);
   overflow-wrap: anywhere;

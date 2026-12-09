@@ -1,14 +1,12 @@
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
 import { LoadingBlock } from "../components/States";
 import { apiPublicArtifact, type PublicArtifactDescriptor } from "../api/client";
-import { lazyWithReload } from "../lib/lazyWithReload";
 import MonitoreoPublicReportPage from "../features/monitoreo/public/MonitoreoPublicReportPage";
 
-const DashboardPage = lazyWithReload(
-  () => import("../features/dashboard/DashboardPage"),
-  "DashboardPage",
-);
+// El modo público solo sirve el informe de Monitoreo. El tablero anterior del Dashboard, que se publicaba aquí, se
+// retiró el 2026-12-09 (decisión de Gonzalo): el tablero se publica como paquete, sin servidor (ADR 0151).
+const SIN_TABLERO = "Este tablero se publicó con una versión anterior de la app. Para verlo, publícalo otra vez desde Dashboard, Publicación.";
 
 export default function PublicArtifactApp() {
   const [artifact, setArtifact] = useState<PublicArtifactDescriptor | null>(null);
@@ -49,8 +47,8 @@ export default function PublicArtifactApp() {
   }
 
   return (
-    <Suspense fallback={<LoadingBlock label="Cargando el dashboard…" />}>
-      <DashboardPage publicMode />
-    </Suspense>
+    <div className="pulso-public-artifact-error">
+      <Alert kind="info">{SIN_TABLERO}</Alert>
+    </div>
   );
 }

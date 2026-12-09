@@ -40,8 +40,6 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/calcMuestra/universidad/shared/graficos/graficos.css": 1,
     "features/calcMuestra/universidad/ui/ui.css": 1,
     "features/carga/carga-v2.css": 3,
-    "features/dashboard/tabs/DimensionesTab/dimensiones.css": 2,
-    "features/dashboard/tabs/DimensionesTab/foda.css": 2,
     "features/graficos/laminas/maqueta/fichaRanura.css": 2,
     "features/graficos/v2/styles/editor-v2.css": 2,
     "features/recopiladores/correos/correosBarra.css": 1,
@@ -75,14 +73,9 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/carga/fuentes/formularioPublicado.css": 1,
     "features/carga/plataforma/importador-plataforma.css": 2,
     "features/codificacion/AdaptarAplicacion.css": 1,
-    "features/dashboard/customize/customize.css": 1,
     // 23 nov 2026: la señal de espera de responder en vivo (una línea que recorre el borde del gráfico mientras el
     // motor calcula, como un spinner; con movimiento reducido queda quieta).
     "features/dashboard/tablero/escenas/escenario.css": 1,
-    "features/dashboard/tabs/DimensionesTab/dimensiones.css": 1,
-    "features/dashboard/tabs/DimensionesTab/foda.css": 1,
-    "features/dashboard/tabs/DimensionesTab/indicador-assembly.css": 1,
-    "features/dashboard/theme/tokens.css": 1,
     "features/graficos/laminas/visorLamina.css": 1,
     "features/graficos/v2/styles/editor-v2.css": 1,
     "features/xlsformEditor/impreso/impreso.css": 1,
@@ -105,7 +98,6 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/calcMuestra/universidad/marco/marco.css": 6,
     "features/calcMuestra/universidad/ui/ui.css": 5,
     // EXCEPCIÓN con motivo: artefacto publicado, pendiente de la decisión D2 (GOAL L16-Dashboard); no se toca sin ella.
-    "features/dashboard/tabs/DimensionesTab/dimensiones.css": 20,
     "features/home/home-v2.css": 2,
     "features/validacion/validacion-v2.css": 3,
     "features/xlsformEditor/styles/xf-graph/02-mini-map.css": 1,

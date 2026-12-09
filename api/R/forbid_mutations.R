@@ -26,30 +26,6 @@ PUBLIC_MODE_WHITELIST <- c(
   "GET /api/session/state",
   # Descriptor de artefacto publico
   "GET /api/public/artifact",
-  # Dashboard read-only
-  "GET /api/dashboard/manifest",
-  "GET /api/dashboard/source",
-  "GET /api/dashboard/paletas-listas",
-  "GET /api/dashboard/secciones",
-  "GET /api/dashboard/config",
-  "GET /api/dashboard/all-vars",
-  "GET /api/dashboard/recod-vars",
-  "GET /api/dashboard/curacion",
-  "GET /api/dashboard/base-datos",
-  "GET /api/dashboard/base-datos/diccionario",
-  "GET /api/dashboard/dimensiones/catalogo",
-  "GET /api/dashboard/dimensiones/secciones-vars",
-  "GET /api/dashboard/dimensiones/iconos-defaults",
-  # Dashboard cómputo (POST con body, no mutan estado)
-  "POST /api/dashboard/categorias-var",
-  "POST /api/dashboard/resumen/seccion",
-  "POST /api/dashboard/resumen/kpis",
-  "POST /api/dashboard/relacion/cross",
-  "POST /api/dashboard/base-datos/data",
-  "POST /api/dashboard/dimensiones/payload",
-  "POST /api/dashboard/dimensiones/categorias-var",
-  "POST /api/dashboard/dimensiones/foda",
-  "POST /api/dashboard/dimensiones/matriz_unidades",
   # Monitoreo publico agregado. No expone sync, Sheets/Kobo, export,
   # PDF, respuestas individuales, GPS puntual ni consultas internas.
   "GET /api/monitoreo/public-report"

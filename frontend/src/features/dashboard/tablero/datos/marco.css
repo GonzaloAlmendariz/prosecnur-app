@@ -19,25 +19,26 @@
 
 /* La cabecera queda fija arriba del panel y lo que desplaza es el cuerpo (como Monitoreo): el nombre de la pestaña y
    la base que se configura siguen a la vista. */
+/* La cabecera es la tarjeta común del kit (`kit-tab-heading.css`): sin borde ni fondo propios, con el aire del marco
+   alrededor para que no toque sus bordes. */
 .tablero-marco-panel > .pulso-tab-heading {
   flex: 0 0 auto;
-  padding: var(--pulso-space-3) var(--pulso-space-5);
-  border-bottom: 1px solid var(--pulso-border);
-  background: var(--pulso-surface);
-  /* Reserva el mismo canal de barra que el cuerpo: el chip de la derecha cae en la vertical de las tarjetas (pasada
-     fina de la auditoría estética, 09-12). Con barras superpuestas el canal mide 0 en los dos. */
+  padding: var(--pulso-space-3) var(--pulso-space-6) var(--pulso-space-3) var(--pulso-space-5);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
   overflow: hidden;
-  scrollbar-gutter: stable;
 }
 
+/* Borde derecho común (A4): el contenido termina 24 px dentro del marco. Sin canal reservado para la barra: con
+   barras superpuestas (macOS) el canal medía 0 y con barras clásicas sumaba 15 px a los 20 del relleno. */
 .tablero-marco-cuerpo.tablero-marco-cuerpo {
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+  padding: var(--pulso-space-4) var(--pulso-space-6) var(--pulso-space-5) var(--pulso-space-5);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   background: var(--pulso-surface-2);
 }
 

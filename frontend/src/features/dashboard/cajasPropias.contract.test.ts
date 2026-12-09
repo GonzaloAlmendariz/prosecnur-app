@@ -11,8 +11,7 @@ import { esDeLaSuperficiePublicada } from "./tablero/superficiePublicada";
  * Cuenta, por hoja, las reglas que dibujan una caja (borde sólido, radio y padding en la misma regla)
  * y sólo deja que bajen. Los grupos de ajustes del editor de personalización (`SettingBlock`) son Panel; el conteo sigue en 84
  * porque su caja tenía el borde en una regla y el relleno en otra, y el detector sólo ve las que traen los tres juntos.
- * El resto es el tablero publicado (`tabs/`, `theme/tokens.css`), con el tema que ve el cliente, y las tarjetas de
- * opción del editor: se quedan (`docs/qa/formato-dashboard-2026-11-04.md`).
+ * El tablero anterior (`tabs/`, `theme/tokens.css`, `customize/`) salió el 2026-12-09 con sus cajas.
  * La superficie publicada del tablero nuevo (`tablero/superficiePublicada.ts`, ADR 0151 §11) no puede importar
  * `components/Panel` y queda fuera del conteo; las hojas del editor del tablero siguen dentro.
  */
@@ -34,15 +33,6 @@ const publicada = (f: string) => esDeLaSuperficiePublicada(path.relative(SRC, f)
 
 /** Foto del 4 nov 2026. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
-  "customize/customize.css": 21,
-  "shared/fullscreen.css": 2,
-  "tabs/BaseDatosTab/baseDatos.css": 5,
-  "tabs/DimensionesTab/dimensiones.css": 9,
-  "tabs/DimensionesTab/foda.css": 10,
-  "tabs/DimensionesTab/indicador-assembly.css": 2,
-  "tabs/DimensionesTab/matriz_unidades.css": 3,
-  "tabs/RelacionTab/relacion.css": 1,
-  "theme/tokens.css": 37,
 };
 
 describe("cajas propias del Dashboard (P2)", () => {

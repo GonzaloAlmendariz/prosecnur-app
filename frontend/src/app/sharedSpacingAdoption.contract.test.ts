@@ -15,7 +15,6 @@ const states = readCss(path.resolve(appDir, "../components/states.css"));
 const repeatIdentity = readCss(path.resolve(appDir, "../components/repeat-identity.css"));
 const toaster = readCss(path.resolve(appDir, "../components/toaster.css"));
 const basesInspector = readCss(path.resolve(appDir, "../components/bases-inspector.css"));
-const dashboardTokens = readCss(path.resolve(appDir, "../features/dashboard/theme/tokens.css"));
 
 function declarationBlocksFor(source: string, selector: string): string[] {
   const matches = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((match) =>
@@ -91,7 +90,6 @@ describe("adopción de spacing en el kit compartido", () => {
     ["bases-inspector", basesInspector, ".pulso-bases-inspector-grid dt", "gap: var(--pulso-space-1)"],
     ["bases-inspector", basesInspector, ".pulso-bases-inspector-trigger.is-selector", "gap: var(--pulso-space-2)"],
     ["bases-inspector", basesInspector, ".pulso-bases-inspector-item[data-seleccionable] .pulso-bases-inspector-item-head", "padding: 2px var(--pulso-space-1)"],
-    ["dashboard", dashboardTokens, ".dashboard-scope .dash-cardbox", "padding: var(--pulso-space-3, 12px)"],
   ])("%s · %s consume la escala canónica sin cambiar su valor", (_file, source, selector, declaration) => {
     expect(
       declarationBlocksFor(source, selector).some((block) => hasExactDeclaration(block, declaration)),

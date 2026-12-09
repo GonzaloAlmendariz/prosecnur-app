@@ -13,6 +13,8 @@
 #   6. La tarjeta de diferencias no lo repite (ya trae `total_sobre_otra_base`) y sus números son los del aviso.
 #   7. Viaja en el paquete publicado: sus claves están en la lista cerrada.
 #   8. En modo estricto, una base menor que `suprimir` no se escribe en el aviso.
+#   10. A1 (Gonzalo, 2026-12-09): en el estricto, con un grupo de 1 a `suprimir - 1` casos, el aviso no escribe la
+#       suma de los grupos ni los números que la despejan; en modo aviso no cambia.
 
 source("setup-load-all.R")
 
@@ -259,4 +261,46 @@ test_that("varias bases: el total del aviso es el de la base del bloque, no el d
   a <- .tco_aviso_de(f, "p1", cuenta, minimo)
   expect_length(a, 1L)
   expect_identical(a[[1]]$base_total, base_de(f))
+})
+
+# --- 10. A1: un grupo con menos de 5 casos ------------------------------------------------------------------
+
+test_that("A1: en estricto, con un grupo de menos de 5 casos, el aviso no escribe la suma de los grupos ni lo que la despeja (acnur_acg, sexo)", {
+  sid <- .tco_abrir()
+  .tco_cruces(sid, ate = TRUE)
+  .tco_guardar(sid)
+  ctx <- .tablero_ctx(sid)
+  f <- .tablero_ctx_fuente(ctx)
+  cero <- list(suprimir = 0L, insuficiente = 0L)
+  cuenta <- .tablero_medida_cruce(f, list(), "M4_employment", "E2_sex", cero)$cuenta
+  expect_equal(sum(cuenta$bases_grupos), cuenta$base_grupos)
+  # En acnur_acg, sexo tiene un grupo de 2 casos (538, 533 y 2): el caso real de A1. Para comparar, los mismos
+  # casos sin ese grupo chico (el de 2 sumado a otro): la suma no cambia, el aviso sí.
+  expect_true(any(cuenta$bases_grupos > 0 & cuenta$bases_grupos < 5))
+  chica <- cuenta
+  cuenta$bases_grupos <- c(cuenta$base_grupos - 600, 600)
+  cinco <- list(suprimir = 5L, insuficiente = 30L)
+
+  con <- .tco_aviso_de(f, "M4_employment", cuenta, cinco)
+  expect_length(con, 1L)
+  expect_identical(con[[1]]$base_grupos, as.integer(cuenta$base_grupos))
+  expect_match(con[[1]]$mensaje, paste0("Los grupos suman ", .tablero_aviso_casos(cuenta$base_grupos)), fixed = TRUE)
+
+  sin <- .tco_aviso_de(f, "M4_employment", chica, cinco)
+  expect_length(sin, 1L)
+  expect_null(sin[[1]]$base_grupos)
+  expect_identical(sin[[1]]$base_total, con[[1]]$base_total)
+  msj <- sin[[1]]$mensaje
+  expect_match(msj, "^Los grupos no suman el total")
+  expect_match(msj, "un grupo tiene muy pocos casos", fixed = TRUE)
+  # Ni la suma de los grupos ni los casos que Cruces quita.
+  quitados <- con[[1]]$base_total - cuenta$base_cruce
+  expect_gt(quitados, 0L)
+  expect_false(grepl(.tablero_aviso_cifra(cuenta$base_grupos), msj, fixed = TRUE))
+  expect_false(grepl(.tablero_aviso_casos(quitados), msj, fixed = TRUE))
+
+  # En modo aviso las bases de los grupos se publican siempre: el aviso no cambia.
+  aviso <- .tco_aviso_de(f, "M4_employment", chica, cero)
+  expect_identical(aviso[[1]]$base_grupos, as.integer(cuenta$base_grupos))
+  expect_identical(aviso[[1]]$mensaje, .tco_aviso_de(f, "M4_employment", cuenta, cero)[[1]]$mensaje)
 })

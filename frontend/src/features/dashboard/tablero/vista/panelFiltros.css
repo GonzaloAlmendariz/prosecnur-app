@@ -253,10 +253,17 @@
     margin-left: 0;
   }
 
+  /* Alineado con el borde de las tarjetas: con el borde de la franja quedaba 16 px adentro de la columna. */
   .tb-panel-filtros-riel {
     position: static;
     width: auto;
-    padding-left: var(--tb-panel-borde);
+    padding-left: 0;
+  }
+
+  /* El panel abierto sale del mismo borde que el botón y ocupa el ancho de las tarjetas. */
+  .tb-panel-filtros:not([data-sin-riel]) .tb-panel-filtros-hoja {
+    left: 0;
+    width: 100%;
   }
 
   .tb-panel-filtros-disparador {

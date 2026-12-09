@@ -5,7 +5,7 @@
 # (ADR 0137, fase 2). Los consumen, detrás de `exists()`:
 #   - `.blank_canvas()` de `reporte_plan_ppt.R`: el lienzo en blanco de todos los
 #     gráficos (`.dim_blank_canvas`, `.dim_wrap_debug_canvas`);
-#   - `graficador_radar.R` (`p_radar`) y `dashboard_dimensiones.R`: los íconos
+#   - `graficador_radar.R` (`p_radar`): los íconos
 #     de los ejes y su leyenda.
 # `test-graficos-lienzo-iconos.R` falla si alguno de estos `exists()` deja de
 # resolver, porque entonces caerían en silencio a su respaldo.

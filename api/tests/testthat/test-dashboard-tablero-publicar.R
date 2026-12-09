@@ -265,7 +265,7 @@ test_that("GET /publicados lista los paquetes registrados en la sesión, del má
   pub <- r$json$publicados
   expect_identical(vapply(pub, `[[`, "", "file_id"), c(segundo$publico$file_id, primero$publico$file_id))
   expect_identical(names(pub[[1]]), c("file_id", "archivo", "formato", "fecha", "peso_bytes", "disponible", "paginas",
-                                      "bloques", "combinaciones", "guardado_en", "origen", "revision", "desactualizado"))
+                                      "bloques", "combinaciones", "guardado_en", "origen", "titulo", "revision", "desactualizado"))
   expect_identical(vapply(pub, `[[`, "", "origen"), c("sesion", "sesion"))
   expect_identical(vapply(pub, `[[`, "", "formato"), c("zip", "zip"))
   meta <- session_get(sid)$files[[primero$publico$file_id]]

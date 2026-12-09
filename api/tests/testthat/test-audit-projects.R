@@ -98,12 +98,11 @@ test_that("proyectos canonicos generan .pulso portables con centinelas y fuentes
     expect_true(length(s$audit_project$sentinels) > 0L, info = slug)
     expect_true(length(s$audit_project$coverage) > 0L, info = slug)
     expect_true(isTRUE(s$audit_project$coverage$dashboard), info = slug)
-    expect_true(is.list(s$dashboard_source), info = slug)
-    expect_true(isTRUE(s$dashboard_source$ready), info = slug)
-    expect_true(as.integer(s$dashboard_source$n_filas %||% 0L) > 0L, info = slug)
-    expect_true(is.list(s$dashboard_config), info = slug)
-    expect_equal(s$dashboard_config$titulo, s$audit_project$title, info = slug)
-    expect_true(isTRUE(s$dashboard_curacion$confirmed), info = slug)
+    # El Dashboard es el tablero (ADR 0159 retiró el anterior), sembrado con la plantilla Panorama.
+    expect_null(s$dashboard_config, info = slug)
+    tablero <- .tablero_leer(s)
+    expect_equal(tablero$identidad$titulo, s$audit_project$title, info = slug)
+    expect_gte(length(tablero$paginas), 1L)
     expect_true(isTRUE(s$audit_project_sheets$simulated), info = slug)
     expect_true(isTRUE(s$audit_project_sheets$no_credentials), info = slug)
     expect_gt(length(s$audit_project_sheets$sources), 0L)
@@ -260,7 +259,7 @@ test_that("proyectos canonicos generan .pulso portables con centinelas y fuentes
     if (identical(slug, "procesamiento_multibase")) {
       expect_equal(length(s$estudio$bases), 3L)
       expect_true(isTRUE(s$analitica_panel_ok))
-      expect_true(is.list(s$dashboard_config))
+      expect_gte(length(.tablero_leer(s)$paginas), 1L)
       expect_true(is.list(s$codif_por_base$surveymonkey_api))
       expect_true(isTRUE(s$audit_project$coverage$dashboard))
       graph_cfg <- .graficos_config_get(load_a$session_id, s)
@@ -279,17 +278,14 @@ test_that("proyectos canonicos generan .pulso portables con centinelas y fuentes
       expect_true("Rechazo" %in% s$monitoreo_snapshot$data$estado)
       expect_true("link_personalizado" %in% names(s$monitoreo_snapshot$data))
       expect_equal(s$monitoreo_snapshot$dashboard$acreditacion_reports$report_scope, "phone_summary")
-      # La fuente del dashboard se reconstruye en el warmup o al leerla, no al
-      # abrir el proyecto: `s` se capturó antes y no la trae. Pedimos el estado
-      # fresco por el mismo hook que usa la capa de lectura. Si la fuente no
-      # fuera reconstruible, `dashboard_rp_data` seguiría vacío y esto falla.
-      s <- .dashboard_fuente_lazy(s)
-      expect_true(all(c(".source_role", "distrito", "grupo", "dim_actor", "responsable") %in% names(s$dashboard_rp_data)))
-      expect_equal(sum(as.character(s$dashboard_rp_data$.source_role %||% "") == "barrido"), 48L)
+      # La base del barrido sintético (antes se leía por la fuente del tablero anterior, ADR 0159).
+      barrido <- .audit_project_phone_fixture(list(title = s$audit_project$title))$data
+      expect_true(all(c(".source_role", "distrito", "grupo", "dim_actor", "responsable") %in% names(barrido)))
+      expect_equal(sum(as.character(barrido$.source_role %||% "") == "barrido"), 48L)
       expect_true(all(c("distrito", "grupo", "dim_actor") %in% s$monitoreo_config$control_vars))
 
       phone_reports <- monitoreo_acreditacion_reportes(
-        s$dashboard_rp_data,
+        barrido,
         s$monitoreo_config,
         report_scope = "phone_summary"
       )

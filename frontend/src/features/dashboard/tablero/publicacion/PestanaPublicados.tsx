@@ -12,7 +12,6 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { EmptyState } from "../../../../components/States";
 import { EstadoChip } from "../../../../components/EstadoChip";
-import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Archive, Globe2, Package } from "../../../../vendor/lucide-react";
 import type { FormatoDelPaquete } from "../modelo/tipos";
 import { fechaDePublicacion } from "./fechaDePublicacion";
@@ -45,7 +44,7 @@ export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones 
     },
     { id: "fecha", encabezado: "Publicado", ancho: 170, celda: (p) => fechaDePublicacion(p.fecha), valor: (p) => p.fecha },
     { id: "formato", encabezado: "Formato", ancho: 120, celda: (p) => rotuloDelFormato(p.formato), valor: (p) => rotuloDelFormato(p.formato) },
-    { id: "contenido", encabezado: "Contenido", ancho: 230, celda: (p) => `${plural(p.paginas, "página")}, ${formatoConteo(p.combinaciones)} combinaciones` },
+    { id: "contenido", encabezado: "Contenido", ancho: 230, celda: (p) => `${plural(p.paginas, "página")}, ${plural(p.combinaciones, "combinación de filtros", "combinaciones de filtros")}` },
     { id: "peso", encabezado: "Peso", ancho: 100, tipo: "cifra", celda: (p) => (p.archivo.tamano ? textoDelPeso(p.archivo.tamano) : ""), valor: (p) => p.archivo.tamano ?? 0 },
     { id: "acciones", encabezado: "Archivo", ancho: 150, celda: (p) => <AccionesArchivo archivo={p.archivo} compacta sinDescargar /> },
   ];
