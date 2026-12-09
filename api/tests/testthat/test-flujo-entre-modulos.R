@@ -52,3 +52,23 @@ test_that("la base sabe si usa la última revisión publicada de su formulario",
   expect_null(.instrument_revision_vigencia(s, list()))
   expect_null(.instrument_revision_vigencia(s, list(instrument_revision_id = "no-existe")))
 })
+
+test_that("el Home publica lo que falta por público sin compensar el excedente de otro", {
+  actores <- data.frame(Actor = c("Egresados", "Estudiantes", "Docentes", "Administrativos"),
+                        Universo = c(270, 180, 53, 16), Meta = c(108, 126, 38, 15),
+                        Efectivas = c(157, 2, 14, 15), stringsAsFactors = FALSE)
+  dash <- list(acreditacion_reports = list(client_report = list(actors = actores)), kpis = list(target = 287))
+  k <- monitoreo_efectividad_overview_facts(dash)
+  expect_identical(k$efectivas, 188L)
+  expect_identical(k$meta, 287L)
+  # 287 - 188 = 99 compensa los 49 de más de Egresados; por público faltan 124 + 24 = 148.
+  expect_identical(k$faltan, 148L)
+
+  # Un público sin meta: no hay cifra que sumar.
+  actores$Meta[2] <- NA
+  expect_null(monitoreo_efectividad_overview_facts(dash <- list(
+    acreditacion_reports = list(client_report = list(actors = actores)), kpis = list(target = 287)))$faltan)
+  # Con la meta en la configuración del público, sí.
+  goals <- list(list(meta = 126, filters = list(actor = "Estudiantes")))
+  expect_identical(monitoreo_efectividad_overview_facts(dash, goals)$faltan, 148L)
+})
