@@ -178,6 +178,8 @@
   background: currentColor;
 }
 .rec-aul-nodo h3 { margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); }
+.rec-aul-nodo h3:has(.rec-aul-nodo-marca) { display: flex; align-items: center; gap: 6px; }
+.rec-aul-nodo-marca { flex: none; color: var(--pulso-warn-fg); }
 .rec-aul-nodo-pie {
   display: flex;
   align-items: flex-start;

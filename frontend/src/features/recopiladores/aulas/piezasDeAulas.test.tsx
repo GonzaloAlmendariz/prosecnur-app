@@ -154,7 +154,10 @@ describe("Flujo, enlace, vinculación, paquete y Sheets", () => {
     expect(html).toContain("Material de campo");
     expect(html).toContain("Insumos › Fuentes");
     expect(html).toContain("Entran");
-    expect(html).toContain("La lista no está al día con la fuente");
+    // La causa la dice el panel Conexión (M44): la cadena sólo marca el desfase, sin repetir la frase.
+    expect(html).not.toContain("La lista no está al día con la fuente");
+    expect(html).not.toContain("La fuente cambió después de armar la lista");
+    expect(html).toContain("rec-aul-nodo-marca");
     const alDia = renderToStaticMarkup(<FlujoDelOrigen origen={origenAlDia()} payload={null} />);
     expect(alDia).not.toContain("Entran");
     expect(alDia).toContain("Al día con la fuente");

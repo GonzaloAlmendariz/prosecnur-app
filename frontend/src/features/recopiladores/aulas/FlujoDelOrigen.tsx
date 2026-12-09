@@ -14,6 +14,7 @@ import { Panel } from "../../../components/Panel";
 import { AlertTriangle, CheckCircle2, Database } from "../../../vendor/lucide-react";
 import { fechaDelSorteo, huellaCorta, nombreDelModulo, vigenciaDelOrigen } from "../origen";
 import "./piezasDeAulas.css";
+import { unidadesConAcceso } from "./coberturaDeAccesos";
 
 const miles = (n: number) => n.toLocaleString("es-PE");
 
@@ -31,7 +32,11 @@ function Nodo({ modulo, nombre, titulo, lineas, pie, tono }: {
   return (
     <li className="rec-aul-nodo" data-modulo={modulo} data-qa-geometry-member>
       <span className="rec-aul-nodo-modulo">{nombre}</span>
-      <h3>{titulo}</h3>
+      <h3>
+        {titulo}
+        {/* Sin pie, el aviso queda en una marca junto al título: la causa la dice el panel Conexión (M44). */}
+        {tono === "aviso" && !pie ? <AlertTriangle size={14} className="rec-aul-nodo-marca" aria-label="Desfasada respecto de la fuente" /> : null}
+      </h3>
       <dl className="rec-aul-kv">
         {lineas.map((l) => <div key={l.rotulo}><dt>{l.rotulo}</dt><dd>{l.valor}</dd></div>)}
       </dl>
@@ -73,9 +78,11 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
   const cobertura = origen.resumen.fichas_cobertura;
   const cambio = origen.estado === "cambio";
 
+  // La causa y su acción se dicen una vez, en el panel Conexión (auditoría M44): la cadena sólo marca dónde está el
+  // desfase. Rehacer la selección aleatoria sí se nombra aquí, porque es un hecho de la fuente con fecha.
   const pieFuente = origen.sorteo_vigente?.desfasado
     ? (resorteo ? `Se rehízo la selección aleatoria el ${resorteo}` : "Se rehízo la selección aleatoria")
-    : cambio ? "La fuente cambió después de armar la lista" : undefined;
+    : undefined;
 
   const estadoRecibo = !recibo
     ? "Sin entregar"
@@ -102,7 +109,7 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
             { rotulo: "Huella", valor: <Huella valor={origen.fingerprint_actual} /> },
           ]}
           pie={pieFuente}
-          tono={pieFuente ? "aviso" : undefined}
+          tono={pieFuente || cambio ? "aviso" : undefined}
         />
         <Arco texto="siembra" tono={cambio ? "aviso" : undefined} />
         <Nodo
@@ -115,11 +122,12 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
             { rotulo: "Huella guardada", valor: <Huella valor={origen.fingerprint_plan ?? origen.plan.huella_registrada} /> },
             {
               rotulo: "Accesos",
-              valor: deployment ? `${miles(deployment.coverage.units_with_access)} de ${miles(deployment.coverage.units_total)}` : "Sin preparar",
+              // Con la comprobación de la fila de Vinculación (M43), no con la cobertura guardada.
+              valor: deployment ? `${miles(Math.min(unidadesConAcceso(deployment).size, deployment.coverage.units_total))} de ${miles(deployment.coverage.units_total)}` : "Sin preparar",
             },
             { rotulo: "Fichas", valor: origen.plan.existe ? `${miles(cobertura.unidades_cubiertas)} de ${miles(origen.plan.unidades)}` : "Sin plan" },
           ]}
-          pie={vigencia.tono === "al-dia" ? "Al día con la fuente" : vigencia.tono === "cambio" ? "La lista no está al día con la fuente" : vigencia.titulo}
+          pie={vigencia.tono === "al-dia" ? "Al día con la fuente" : vigencia.tono === "cambio" ? undefined : vigencia.titulo}
           tono={vigencia.tono === "al-dia" ? "listo" : vigencia.tono === "cambio" ? "aviso" : undefined}
         />
         <Arco texto="entrega con recibo" />
