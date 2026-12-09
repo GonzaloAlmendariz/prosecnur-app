@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 const montar = async () => {
-  await act(async () => { raiz.render(<ConexionCloudflare />); });
+  await act(async () => { raiz.render(<ConexionCloudflare abiertaInicial />); });
   await act(async () => { await Promise.resolve(); });
 };
 const boton = (texto: string) => [...nodo.querySelectorAll("button")].find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined;
@@ -60,7 +60,7 @@ const escribir = (input: HTMLInputElement, valor: string) => {
 };
 
 describe("tarjeta Cloudflare de Conexiones", () => {
-  it("vacía: los dos campos, la ayuda del token y Probar conexión apagado", async () => {
+  it("vacía: los dos campos, la ayuda del token y sin Probar ni Quitar mientras no hay token", async () => {
     backend({ "GET /api/connections/cloudflare/token": { provider: "cloudflare", has_token: false, masked_token: "", account_id: {}, subdominio: {} } });
     await montar();
     const texto = nodo.textContent ?? "";
@@ -68,8 +68,9 @@ describe("tarjeta Cloudflare de Conexiones", () => {
     expect(texto).toContain("Token de API");
     expect(texto).toContain("Identificador de cuenta");
     expect(texto).toContain("En Cloudflare: Mi perfil, Tokens de API, Crear token. Permiso: Cuenta, Workers Scripts, Editar.");
-    expect(texto).toContain("Sin token");
-    expect(boton("Probar conexión")?.disabled).toBe(true);
+    expect(texto).toContain("Sin conectar");
+    expect(boton("Probar conexión")).toBeUndefined();
+    expect(boton("Quitar")).toBeUndefined();
     expect(boton("Guardar")?.disabled).toBe(true);
     const [token] = nodo.querySelectorAll("input");
     expect(token.type).toBe("password");
@@ -112,11 +113,21 @@ describe("tarjeta Cloudflare de Conexiones", () => {
     expect(token.value).toBe("");
     expect(nodo.innerHTML).not.toContain(TOKEN_FALSO);
     expect(nodo.textContent).toContain("Cloudflare responde. Los enlaces quedarán en equipo.workers.dev.");
-    expect(nodo.textContent).toContain("Token guardado en este equipo, probado");
+    expect(nodo.textContent).toContain("Conectada y probada");
     expect(JSON.stringify(guardado)).not.toContain(TOKEN_FALSO);
     expect(JSON.stringify(usePublicacionStore.getState())).not.toContain(TOKEN_FALSO);
     expect(aviso).toHaveBeenCalled();
     window.removeEventListener(EVENTO_CONEXION_CLOUDFLARE, aviso);
+  });
+
+  it("cerrada, la ficha solo dice el estado y ofrece Conectar", async () => {
+    backend({ "GET /api/connections/cloudflare/token": { has_token: false, masked_token: "" } });
+    await act(async () => { raiz.render(<ConexionCloudflare />); });
+    await act(async () => { await Promise.resolve(); });
+    expect(nodo.querySelectorAll("input")).toHaveLength(0);
+    expect(boton("Conectar")).toBeDefined();
+    await act(async () => { boton("Conectar")?.click(); });
+    expect(nodo.querySelectorAll("input")).toHaveLength(2);
   });
 
   it("Probar conexión rechazado dice la causa de Cloudflare", async () => {
@@ -127,6 +138,6 @@ describe("tarjeta Cloudflare de Conexiones", () => {
     await montar();
     await act(async () => { boton("Probar conexión")?.click(); });
     expect(nodo.textContent).toContain("Cloudflare rechazó el token");
-    expect(nodo.textContent).toContain("no responde");
+    expect(nodo.textContent).toContain("No responde");
   });
 });
