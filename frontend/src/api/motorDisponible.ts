@@ -33,7 +33,32 @@ function publicar(siguiente: EstadoDelMotor) {
   for (const oyente of oyentes) oyente();
 }
 
+/** Lo que el usuario lee cuando un pedido no llega al motor. */
+export const MENSAJE_SIN_MOTOR =
+  "El motor de la app no respondió. Reintenta en unos segundos; si se repite, cierra la app y ábrela de nuevo.";
+
+/**
+ * El fallo de red que `apiFetch` lanza en lugar del TypeError del navegador.
+ * Sigue siendo un TypeError (quien distinguía "no respondió" por tipo sigue
+ * funcionando), pero su mensaje es la causa en llano: antes cada panel que
+ * mostraba `e.message` pintaba "Failed to fetch".
+ */
+export class SinRespuestaDelMotor extends TypeError {
+  readonly original: unknown;
+  constructor(original: unknown) {
+    super(MENSAJE_SIN_MOTOR);
+    this.name = "SinRespuestaDelMotor";
+    this.original = original;
+  }
+}
+
+/** El texto de un error dice que el motor no respondió (del navegador o el nuestro). */
+export function textoSinMotor(texto: string): boolean {
+  return /failed to fetch|networkerror|load failed|network request failed|motor de la app no respondió/i.test(texto);
+}
+
 export function esFalloDeRed(e: unknown): boolean {
+  if (e instanceof SinRespuestaDelMotor) return true;
   if (!(e instanceof TypeError)) return false;
   return /failed to fetch|networkerror|load failed|network request failed/i.test(e.message);
 }
