@@ -79,13 +79,15 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).not.toContain("Sin nombre en la Ficha del estudio");
   });
 
-  it("las etapas de aulas son sus secciones, sin check: el registro no dice cuál está cerrada", () => {
+  it("las etapas de aulas son sus secciones; sin cierres en el registro marcan lo que el estado prueba (M11)", () => {
     const html = lista(LLENO);
     const aulas = html.slice(html.indexOf('data-campana="aulas.principal"'), html.indexOf('data-campana="correo.egresados"'));
     expect(aulas).toContain('aria-label="Secciones"');
     for (const seccion of ["Origen", "Accesos", "Material", "Revisión", "Entrega"]) expect(aulas).toContain(seccion);
-    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(5);
-    expect(aulas).not.toContain("is-cerrada");
+    // 2,468 unidades: Origen está; 120 de 175 titulares con enlace: Accesos no. Las demás, sin dato.
+    expect(aulas).toMatch(/class="rec-etapa is-cerrada" data-cierre="cerrada"[^>]*title="Origen"/);
+    expect(aulas).toMatch(/class="rec-etapa" data-cierre="abierta"[^>]*title="Accesos"/);
+    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(3);
   });
 
   it("en correo cada envío es una etapa; la exportada se cierra con check", () => {

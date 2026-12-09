@@ -6,8 +6,9 @@
 
 /* La lista usa el ancho completo, como el prototipo: cuatro columnas a 1440 y
    dos a 1024. Pisa el ancho máximo y el margen de `.rec-campanas` (campanas.css). */
+/* Sin margen lateral propio: la lista llega a los mismos bordes que la barra de una campaña abierta (M46). */
 .rec-campanas.rec-lista {
-  padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-7);
+  padding: var(--pulso-space-4) 0 var(--pulso-space-7);
   width: 100%;
 }
 
@@ -368,4 +369,11 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
+}
+
+/* La cabecera de la lista va en tarjeta, como la barra de una campaña abierta (M11). */
+.rec-campanas-cabeza > .pulso-tab-heading {
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-panel);
 }
