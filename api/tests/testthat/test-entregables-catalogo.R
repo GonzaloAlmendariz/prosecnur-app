@@ -191,6 +191,11 @@ test_that("las vistas previas y miniaturas se registran con guardar = FALSE", {
   }
 })
 
+test_that("el PDF de prueba de manzanas se guarda en Entregables como el resto del material", {
+  tabla <- .cat_tabla()
+  expect_true(isTRUE(tabla$guardar[tabla$kind == "hojas_ruta_random_pdf"]))
+})
+
 test_that("todo kind literal pasado a un registrador en api/R tiene entrada en el catálogo", {
   en_api <- .cat_kinds_en_api()
   tabla <- .cat_tabla()

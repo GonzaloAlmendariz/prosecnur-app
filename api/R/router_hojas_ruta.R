@@ -871,7 +871,7 @@ mount_hojas_ruta <- function(pr) {
       summary <- hojas_ruta_generar_pdf_aleatorio_integrado(cfg, out_path)
       meta <- .register_output_file(sid, "hojas_ruta_random_pdf", out_path,
         detalle = .hojas_ruta_vp_detalle_manzana(summary$distrito, summary$zona, summary$manzana %||% summary$id_manzana))
-      list(
+      entregable_respuesta(list(
         ok = TRUE,
         file_id = meta$file_id,
         filename = meta$original_name,
@@ -888,7 +888,7 @@ mount_hojas_ruta <- function(pr) {
         frame_version = summary$frame_version %||% NA_character_,
         random_preference = summary$random_preference %||% "balanced",
         alerts = summary$alerts %||% list()
-      )
+      ), meta)
     })) |>
     plumber::pr_get("/api/hojas-ruta/block-map", wrap_endpoint(function(req, res, ubigeo = NULL, limit = "1200", refresh = "0", allow_online = "0") {
       session_header(req)
