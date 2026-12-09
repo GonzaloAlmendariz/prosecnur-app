@@ -47,6 +47,33 @@ export function tramosDelPublico(envios: readonly MonitoreoMailchimpEnvio[], pub
     .filter((t): t is TramoDeEnvio => t !== null);
 }
 
+/**
+ * Posición de cada tramo en la serie del público. Si la campaña de Mailchimp es un envío del plan de Material de
+ * campo, manda su lugar en el plan (`orden`): los dos grupos de la prueba de horarios y un segundo borrador del
+ * mismo envío comparten posición. Si no, cuenta el orden de salida.
+ */
+export function posicionesDeTramos(tramos: readonly TramoDeEnvio[], publico: string): number[] {
+  const vistas = new Map<string, number>();
+  let ultima = 0;
+  return tramos.map((t) => {
+    const e = t.envio;
+    const llave = e.send_id ? `${e.campana ?? ""}::${e.send_id}` : `mc::${e.campaign_id}`;
+    const previa = vistas.get(llave);
+    if (previa != null) return previa;
+    const delPlan = e.send_id && (!publico || e.actor === publico) && e.orden != null && e.orden >= 1 ? e.orden : null;
+    const posicion = delPlan ?? ultima + 1;
+    ultima = Math.max(ultima, posicion);
+    vistas.set(llave, posicion);
+    return posicion;
+  });
+}
+
+/** Rótulo de un envío: el del plan de Material de campo (con su grupo) o, sin plan, el de su posición. */
+export function rotuloDelEnvio(envio: Pick<MonitoreoMailchimpEnvio, "rotulo" | "grupo">, posicion: number): string {
+  const base = envio.rotulo || rotuloDeTramo(posicion);
+  return envio.grupo ? `${base}, grupo ${envio.grupo}` : base;
+}
+
 /** «Invitación», «Recordatorio 1»… por la posición del envío en la serie del público. */
 export function rotuloDeTramo(posicion: number): string {
   return posicion <= 1 ? "Invitación" : `Recordatorio ${posicion - 1}`;
@@ -180,11 +207,13 @@ export type PuntoDeSerie = {
 
 /** Respuestas atribuidas por envío del público, en orden de salida. */
 export function serieDeRespuestas(envios: readonly MonitoreoMailchimpEnvio[], publico: string): PuntoDeSerie[] {
-  return tramosDelPublico(envios, publico).map((t, i) => ({
+  const tramos = tramosDelPublico(envios, publico);
+  const posiciones = posicionesDeTramos(tramos, publico);
+  return tramos.map((t, i) => ({
     campaign_id: t.envio.campaign_id,
-    posicion: i + 1,
-    rotulo: rotuloDeTramo(i + 1),
-    rotuloCorto: rotuloCortoDeTramo(i + 1),
+    posicion: posiciones[i],
+    rotulo: rotuloDelEnvio(t.envio, posiciones[i]),
+    rotuloCorto: `${rotuloCortoDeTramo(posiciones[i])}${t.envio.grupo ? ` ${t.envio.grupo}` : ""}`,
     fecha: t.envio.enviado_at,
     respuestas: t.cifras.respuestas,
   }));
