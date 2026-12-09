@@ -12,6 +12,7 @@ import { install as installLogSink, note as logNote } from "../lib/logSink";
 import { lazyWithReload } from "../lib/lazyWithReload";
 import { isPublicMode } from "../lib/runtime";
 import { useApplyLayoutPreset } from "../lib/layoutPreference";
+import { useAplicarTamanoInterfaz } from "../features/home/ajustes/tamanoInterfaz";
 import { CargaDeModulo } from "../components/CargaDeModulo";
 import { ProveedorDeTooltips } from "../components/Tooltip";
 
@@ -97,6 +98,7 @@ const MonitoreoShell = lazyWithReload(
 
 export default function App() {
   useApplyLayoutPreset();
+  useAplicarTamanoInterfaz();
 
   useEffect(() => {
     logNote("App montado", "info");

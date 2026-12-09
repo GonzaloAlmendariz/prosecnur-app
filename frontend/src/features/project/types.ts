@@ -224,6 +224,11 @@ export type ProsecnurApi = {
   onAppCloseRequest?: (callback: () => void) => () => void;
   confirmAppClose?: () => Promise<boolean>;
   setAppCloseGuardReady?: (ready: boolean) => void;
+  // Ajustes, Pantalla (desktop/preferencias.cjs). Opcional: un shell anterior no lo expone.
+  tamanoInterfaz?: {
+    leer: () => Promise<{ factor: number; guardado: number }>;
+    fijar: (factor: number) => Promise<{ factor: number }>;
+  };
   // Descargas sin diálogo (ADR 0133, fase 3). Opcionales: un shell anterior no
   // las expone. Usar los envoltorios de `lib/escritorio.ts`.
   mostrarEnCarpeta?: (ruta: string) => Promise<{ ok: true } | { ok: false; motivo?: string }>;
