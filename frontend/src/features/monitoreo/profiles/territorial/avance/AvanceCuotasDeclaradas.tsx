@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Alert } from "../../../../../components/Alert";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
@@ -51,8 +51,11 @@ const pct = (a: number | null, b: number) => (a != null && b > 0 ? Math.round((1
 export function AvanceCuotasDeclaradas({
   modelo: crudo,
   variasPersonas,
+  pie,
 }: {
   modelo: CuotasDeclaradas;
+  /** Bloque al pie de la vista (la muestra rural por centro poblado, ADR 0158 §9). */
+  pie?: ReactNode;
   /** ADR 0149 §6: por ficha, la frase de quienes llegaron cuando hubo más de una persona. */
   variasPersonas?: ReadonlyMap<string, string>;
 }) {
@@ -84,6 +87,7 @@ export function AvanceCuotasDeclaradas({
       </div>
       {modelo.fichas ? <Fichas fichas={modelo.fichas} modelo={modelo} variasPersonas={variasPersonas} /> : null}
       {modelo.topes.length ? <Topes topes={modelo.topes} /> : null}
+      {pie}
     </section>
   );
 }

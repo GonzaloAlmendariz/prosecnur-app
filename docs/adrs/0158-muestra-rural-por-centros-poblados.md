@@ -1,7 +1,7 @@
 # ADR 0158: Muestra rural por centros poblados en dos etapas
 
 Estado: Aceptado en su núcleo (§1 a §4); los parámetros por defecto (§3, §5) y la integración con Material y
-Monitoreo (§8) quedan como propuesta del hilo, revisables.
+Monitoreo (§8, §9) quedan como propuesta del hilo, revisables.
 
 Fecha: 2026-12-09
 
@@ -102,14 +102,28 @@ del centro poblado.
   Monitoreo lleva el avance por centro poblado.
 - Cuando una corrida usa este modo, el proyecto pide la capacidad `hojas_ruta_muestra_rural/v1`.
 
+### 9. Avance en Monitoreo
+
+- Monitoreo lee la muestra rural guardada en el proyecto (`hojas_ruta_muestra_rural`), igual que Material de campo.
+  No hay un envío aparte: la muestra ya es una foto fija que solo cambia cuando se vuelve a calcular en Hojas de ruta
+  con su semilla, y un tercer tipo de envío dejaría dos copias que pueden separarse sin aviso.
+- Cada encuesta dice su centro en la columna `_centro_poblado` del mapeo de dimensiones de Monitoreo (ADR 0147 §8),
+  con el código del Censo 2017. Se cruza por código, nunca por nombre.
+- La base es la del avance territorial: encuesta efectiva, sin anuladas y dentro del filtro de edad del estudio.
+- Por centro elegido: meta = sus encuestas; efectivas = las del centro (o de los centros agrupados con él) más las de
+  su reemplazo, que lleva las mismas encuestas; falta = meta menos efectivas, sin compensar entre centros. Se avisa
+  cuando un centro tiene encuestas en el elegido y en su reemplazo, y cuando hay encuestas en centros del distrito
+  que no son elegidos ni reemplazos.
+- Sin la columna atada no hay cifras (no se cuentan como 0).
+
 ## Consecuencias
 
 - El motor de selección es un archivo nuevo, `api/R/hojas_ruta_muestra_rural.R`, con su test; no crece ningún archivo
   congelado.
 - La tabla del directorio entra al repo con su script y su fuente. Su cobertura frente a la capa se publica en el
   manifiesto de la tabla (centros cruzados, sin fila, con población 0).
-- La pantalla del modo rural en Hojas de ruta, el envío y la lectura en Material y Monitoreo quedan para pasos
-  siguientes del checklist de la Fase 2.
+- La pantalla del modo rural en Hojas de ruta, la lectura en Material (Fase 2) y el avance en Monitoreo (§9) viven en
+  archivos propios; los archivos congelados de Monitoreo solo cambian una línea cada uno.
 
 ## Cumplimiento
 

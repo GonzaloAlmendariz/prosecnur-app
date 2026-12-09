@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import { fmt, nombreDeDistrito } from "../rotulos";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
@@ -452,7 +452,7 @@ function Reparto({ zonas }: { zonas: Zona[] }) {
  * (las en observación incluidas): indicadores arriba, la matriz a la izquierda
  * y, a la derecha, dónde y en qué celdas falta.
  */
-export function AvancePorZona({ modelo: crudo, nombres }: { modelo: Modelo; nombres?: ReadonlyMap<string, string> }) {
+export function AvancePorZona({ modelo: crudo, nombres, pie }: { modelo: Modelo; nombres?: ReadonlyMap<string, string>; pie?: ReactNode }) {
   // El nombre del distrito, el mismo de Resumen y Distritos (con su tilde), y no
   // el rótulo en mayúsculas de la zona.
   const modelo = { ...crudo, zonas: crudo.zonas.map((z) => ({ ...z, nombre: nombreDeDistrito(nombres?.get(z.idZona) ?? z.nombre) })) };
@@ -474,6 +474,7 @@ export function AvancePorZona({ modelo: crudo, nombres }: { modelo: Modelo; nomb
       </div>
       {conReferencial(modelo) ? <MetasYReferenciales modelo={modelo} /> : null}
       <Reparto zonas={modelo.zonas} />
+      {pie}
     </section>
   );
 }
