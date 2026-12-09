@@ -84,7 +84,7 @@
 /* El resumen admite dos líneas: varias filas repiten el mismo arranque y con una sola se leían idénticas. */
 .xfp-item__resumen { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .xfp-item__titulo { font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
-.xfp-item__resumen { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfp-item__resumen { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-muted); }
 .xfp-item__resumen.is-aviso { color: var(--pulso-accent-amber); }
 /* Familias de cálculos (E10 editor-conjoint): una fila plegable por fórmula repetida en tareas y perfiles. */
 .xfp-grupo__nota { margin: 0; padding: 0 10px 6px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); line-height: 1.4; }
@@ -217,7 +217,7 @@
 .xfp-catalogo__busca input:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 0; }
 .xfp-catalogo__lista { padding: 6px 8px 10px; }
 .xfp-catalogo__grupo { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 4px; }
-.xfp-catalogo__gtit { flex-basis: 100%; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); }
+.xfp-catalogo__gtit { flex-basis: 100%; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-faint); }
 .xfp-fn { all: unset; cursor: pointer; padding: 3px 7px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
 .xfp-fn code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfp-fn:hover { background: var(--pulso-surface-2); }

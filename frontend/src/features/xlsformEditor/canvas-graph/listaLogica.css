@@ -23,7 +23,7 @@
 .xfl-sec__nombre { font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-text); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .xfl-sec__titulo { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 6px 0; }
 .xfl-sec__repite { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xfl-sec__n { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); white-space: nowrap; }
+.xfl-sec__n { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-faint); white-space: nowrap; }
 .xfl-sec__nada { margin: 0; padding: 9px 12px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 
 .xfl-toda { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-bottom: 1px solid var(--pulso-border); background: var(--module-accent-soft, var(--pulso-primary-soft)); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }

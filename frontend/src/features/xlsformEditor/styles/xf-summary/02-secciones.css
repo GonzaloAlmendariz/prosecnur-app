@@ -200,6 +200,7 @@
   width: 38px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   text-align: right;
   vertical-align: middle;

@@ -1,5 +1,6 @@
 import { esMetadato } from "./kit/tiposPregunta";
-import { pedirFocoAlCrear } from "./canvas/ficha/focoAlCrear";
+import { useElegidaTrasDeshacer } from "./state/useElegidaTrasDeshacer";
+import { pedirFocoAlCrear, pedirFocoEnEstructura } from "./canvas/ficha/focoAlCrear";
 import { ProveedorReglas } from "./kit";
 import { alcanceDeLectura } from "./kit/alcanceLectura";
 import {
@@ -316,6 +317,7 @@ export default function XlsformEditorPage() {
   }, [hayWorkbook, activeFormId, requestedFormId, location.pathname, location.search, navigate]);
 
   const [selection, setSelection] = useState<BuilderSelection | null>(null);
+  const recordarElegida = useRef<() => void>(() => {});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("Todavía no hay un formulario abierto.");
@@ -922,10 +924,10 @@ export default function XlsformEditorPage() {
       // Undo/redo — respetan typing targets.
       if (isTypingTarget(event.target)) return;
       if (key === "z" && !event.shiftKey) {
-        event.preventDefault();
+        event.preventDefault(); pedirFocoEnEstructura(); recordarElegida.current(); // la fila enfocada puede desmontarse
         dispatch({ type: "UNDO" });
       } else if ((key === "z" && event.shiftKey) || key === "y") {
-        event.preventDefault();
+        event.preventDefault(); pedirFocoEnEstructura(); recordarElegida.current();
         dispatch({ type: "REDO" });
       }
     }
@@ -938,6 +940,7 @@ export default function XlsformEditorPage() {
     [workbook]
   );
   const structure = xlsformIndex?.structure ?? null;
+  recordarElegida.current = useElegidaTrasDeshacer(structure, selection, setSelection);
   // Experimento de elección por pares ya escrito (C5): Estructura pliega el sorteo de cada par y lo abre en el panel.
   const lecturaPares = useMemo(() => leerConjoint(workbook), [workbook]);
   const lecturaVinetas = useMemo(() => leerVinetas(workbook), [workbook]);
@@ -2618,8 +2621,8 @@ export default function XlsformEditorPage() {
           lastSavedAt={lastSavedAt}
           canUndo={canUndo}
           canRedo={canRedo}
-          onUndo={() => dispatch({ type: "UNDO" })}
-          onRedo={() => dispatch({ type: "REDO" })}
+          onUndo={() => { recordarElegida.current(); dispatch({ type: "UNDO" }); }}
+          onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
           publication={activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null}
           selection={selection}
@@ -2896,7 +2899,7 @@ export default function XlsformEditorPage() {
                       obligatoria: (si) => selectedNode && toggleRequired(selectedNode.rowIndex, si),
                       asignarLista: (lista) => selectedNode && assignCatalogToQuestion(selectedNode.rowIndex, lista),
                       ...accionesNuevasFicha({ structure, workbook, selection, updateWorkbook, seleccionar: selectBuilderFocus, irALista: (l) => pestanaEditor.irConFoco("opciones", l) }),
-                      eliminar: deleteCurrentSelection,
+                      eliminar: () => { pedirFocoEnEstructura(); deleteCurrentSelection(); },
                       seleccionarFila: (rowIndex) => selectBuilderFocus({ kind: "survey", rowIndex }),
                       // Sin filtro, "Crear en Filtros de opciones" abre "Nuevo filtro" con la pregunta elegida (B9).
                       irPestana: (p, foco) => (p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),

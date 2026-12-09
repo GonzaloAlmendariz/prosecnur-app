@@ -10,6 +10,7 @@ import type { BuilderSelection, BuilderStructure, XlsformEditorWorkbook } from "
 import { nombreListaNueva } from "./modeloFicha";
 import { usarEnPregunta, type DatosBanco, type IdBanco } from "../../banco/modeloBanco";
 import { pedirFocoListaNueva } from "../../opciones/focoListaNueva";
+import { pedirFocoEnEstructura } from "./focoAlCrear";
 
 /**
  * «Crear lista nueva» desde la ficha (2026-10-20): antes solo escribía el nombre en el `type` sin crear la lista en
@@ -83,13 +84,17 @@ export function accionesNuevasFicha({ structure, workbook, selection, updateWork
       if (!structure || fila == null) return;
       let nueva: number | null = null;
       updateWorkbook((draft) => { nueva = duplicarFila(draft, structure, fila).rowIndex; });
-      if (nueva != null) seleccionar({ kind: "survey", rowIndex: nueva });
+      if (nueva != null) {
+        pedirFocoEnEstructura();
+        seleccionar({ kind: "survey", rowIndex: nueva });
+      }
     },
     moverASeccion: (seccionFila: number | null) => {
       if (!structure || !workbook || fila == null) return;
       const plan = planMoverASeccion(structure, fila, seccionFila, workbook.survey.rows.length);
       if (!plan) return;
       updateWorkbook((draft) => applyRowMove(draft.survey, plan));
+      pedirFocoEnEstructura();
       seleccionar({ kind: "survey", rowIndex: plan.newStart });
     },
     alternarRepeticion: () => {

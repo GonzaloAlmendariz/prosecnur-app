@@ -15,6 +15,24 @@ export function tomarFocoAlCrear(nombre: string): boolean {
   return true;
 }
 
+// Duplicar, eliminar o llevar a otra sección desde la ficha desmonta el botón pulsado y el foco caía al cuerpo de la
+// página: las flechas dejaban de recorrer la Estructura. La ficha lo pide y la Estructura pone el foco en la fila
+// elegida, solo si el foco quedó perdido. El pedido vale un segundo: uno que no se usó no mueve el foco más tarde.
+let focoEstructura = 0;
+
+export function pedirFocoEnEstructura(): void {
+  focoEstructura = Date.now();
+}
+
+export function hayFocoEnEstructuraPedido(): boolean {
+  return focoEstructura > 0 && Date.now() - focoEstructura < 1000;
+}
+
+/** Cumple el pedido: deja de valer. */
+export function tomarFocoEnEstructura(): void {
+  focoEstructura = 0;
+}
+
 /** Pone el cursor en el primer texto con formato dentro de `caja`. */
 export function enfocarTexto(caja: HTMLElement | null): void {
   caja?.querySelector<HTMLElement>(".pulso-md-editor")?.focus();

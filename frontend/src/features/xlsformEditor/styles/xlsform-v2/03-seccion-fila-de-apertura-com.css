@@ -21,7 +21,7 @@
 }
 
 .pulso-diagnostics-badge-label {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-diagnostics-popover-list {
