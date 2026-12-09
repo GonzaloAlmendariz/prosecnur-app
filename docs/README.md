@@ -209,6 +209,8 @@ arquitectura canónica.
   roles de texto, radios de token, contraste, zonas de clic y diálogos del kit, con la medición antes y después.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
+- [Checklist de la muestra rural, fase 2](qa/checklist-muestra-rural-fase2-2026-12-09.md):
+  la muestra rural por centros poblados del ADR 0158, la población del Censo 2017 y lo que falta.
 - [Checklist de la duración activa con el registro de auditoría](qa/checklist-duracion-activa-auditoria-2026-12-04.md):
   la duración sin pausas y el tiempo por sección para las encuestas de Kobo que llevan la fila `audit`.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):

@@ -76,7 +76,7 @@ HOJAS_RUTA_ALGORITMO_RURAL <- "pps_centros_poblados_dos_etapas_v1"
 }
 
 #' Junta cada centro con menos de `minimo` viviendas con el más cercano de su
-#' distrito (sin coordenadas, con el siguiente de la lista) hasta pasar el mínimo.
+#' distrito y estrato (sin coordenadas, con el siguiente de la lista) hasta pasar el mínimo.
 #'
 #' @return data.frame de UPM: upm, centros (lista), ubigeo, estrato, mos, viviendas, lat, lon.
 .hrr_agrupar <- function(df, minimo) {
@@ -91,7 +91,7 @@ HOJAS_RUTA_ALGORITMO_RURAL <- "pps_centros_poblados_dos_etapas_v1"
     chicas <- which(!is.na(viv) & viv < minimo)
     if (!length(chicas)) break
     i <- chicas[order(viv[chicas])][1]
-    hermanas <- setdiff(which(vapply(upms, function(u) identical(u$ubigeo, upms[[i]]$ubigeo), logical(1))), i)
+    hermanas <- setdiff(which(vapply(upms, function(u) identical(u$ubigeo, upms[[i]]$ubigeo) && identical(u$estrato, upms[[i]]$estrato), logical(1))), i)
     if (!length(hermanas)) {
       upms[[i]]$viviendas <- NA_real_  # sola en su distrito: no se junta, sale con aviso
       upms[[i]]$sola <- TRUE
