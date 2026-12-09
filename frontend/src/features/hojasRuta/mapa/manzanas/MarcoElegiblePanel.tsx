@@ -54,7 +54,9 @@ export function MarcoElegiblePanel({ marco, vista, cargando, deshabilitado, onCa
       .then((d) => {
         if (vivo && d.vigente != null && d.exigida.length) setDecidido(`decisión vigente para este marco (entrada ${d.vigente} del registro de decisiones).`);
       })
-      .catch(() => undefined);
+      // Sólo completa una frase del aviso de cobertura: si falla, el aviso sale sin ella y el sorteo vuelve a
+      // exigir la decisión en el servidor. Queda en consola para diagnosticar.
+      .catch((e: unknown) => console.warn("[hojas-ruta] decisión de cobertura no disponible:", e));
     return () => {
       vivo = false;
     };
