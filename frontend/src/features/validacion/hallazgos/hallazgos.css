@@ -2730,3 +2730,14 @@ button.pulso-hz-sentido:hover {
     display: none;
   }
 }
+
+/* Zona de clic (auditoría, pasada 8): la casilla se ve de 16 px y se pulsa en 24. */
+.pulso-hz-marca {
+  position: relative;
+}
+
+.pulso-hz-marca::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}

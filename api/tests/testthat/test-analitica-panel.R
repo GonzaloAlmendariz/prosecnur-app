@@ -274,31 +274,13 @@ test_that("paquete panel genera cruces configurados por sexo, NSE y distrito", {
   expect_true(any(cruces_distrito$Variable.de.cruce == "Distrito"))
   expect_true(any(cruces_distrito$Categoría.de.cruce == "Lima"))
 
-  out_codebook <- tempfile(fileext = ".xlsx")
-  .panel_export_write(built, out_codebook, options = list(formato = "libro_codigos"), ficha_tecnica = FALSE)
-  expect_true(file.exists(out_codebook))
-  expect_true("Codebook" %in% openxlsx::getSheetNames(out_codebook))
-  codebook_export <- openxlsx::read.xlsx(out_codebook, sheet = "Codebook", colNames = FALSE)
-  expect_true(any(codebook_export$X1 == "p1_med1", na.rm = TRUE))
-  expect_true(any(as.matrix(codebook_export) == "p1_med2", na.rm = TRUE))
-  expect_true(any(codebook_export$X1 == "Atributos estándar", na.rm = TRUE))
-  expect_true(any(codebook_export$X3 == "Pregunta sustantiva (Primera medición)", na.rm = TRUE))
-  expect_true(any(as.matrix(codebook_export) == "Pregunta sustantiva (Segunda medición)", na.rm = TRUE))
-
-  out_freq <- tempfile(fileext = ".xlsx")
-  .panel_export_write(built, out_freq, options = list(formato = "frecuencias"), ficha_tecnica = FALSE)
-  expect_true(file.exists(out_freq))
-  expect_true("Frecuencias" %in% openxlsx::getSheetNames(out_freq))
-
-  out_cross <- tempfile(fileext = ".xlsx")
-  .panel_export_write(built, out_cross, options = list(formato = "cruces"), ficha_tecnica = FALSE)
-  expect_true(file.exists(out_cross))
-  expect_equal(openxlsx::getSheetNames(out_cross), "Cruces")
-  cross_export <- openxlsx::read.xlsx(out_cross, sheet = "Cruces", colNames = FALSE)
-  # El banner de hoja "CRUCES" se removio; la primera celda es el titulo de seccion.
-  expect_false(any(cross_export == "CRUCES", na.rm = TRUE))
-  expect_identical(cross_export$X1[[1]], "GENERAL")
-  expect_false(any(cross_export == "SIN DATA", na.rm = TRUE))
+  # C5 (decisión de Gonzalo, 9-12): libro, frecuencias y cruces del panel se retiraron; salen de Analítica con la
+  # base panel como base derivada. Pedirlos avisa con su código, ya no cae en el paquete.
+  for (f in c("libro_codigos", "libro_codigos_pdf", "frecuencias", "cruces")) {
+    err <- tryCatch(.panel_export_options(list(formato = f)), error = function(e) e)
+    expect_s3_class(err, "error")
+    expect_match(conditionMessage(err), "Analítica", fixed = TRUE)
+  }
 
   out_audit <- tempfile(fileext = ".xlsx")
   .panel_export_write(built, out_audit, options = list(formato = "auditoria"), ficha_tecnica = FALSE)

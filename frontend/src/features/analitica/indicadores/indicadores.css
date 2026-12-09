@@ -722,3 +722,14 @@
     transition: none;
   }
 }
+
+/* Zona de clic (auditoría, pasada 8): el nombre mide 16 px de alto; su zona crece hasta 24 sin mover la fila. */
+.ind-fila-boton {
+  position: relative;
+}
+
+.ind-fila-boton::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}

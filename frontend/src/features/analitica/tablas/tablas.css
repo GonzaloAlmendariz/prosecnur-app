@@ -1349,3 +1349,14 @@
 .tablas-preguntas-nota {
   margin-inline: var(--pulso-space-4);
 }
+
+/* Zona de clic (auditoría, pasada 8): los enlaces del pie de preguntas miden 14 px de alto; su zona llega a 24. */
+.tablas-preguntas-pie a {
+  position: relative;
+}
+
+.tablas-preguntas-pie a::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}

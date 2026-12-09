@@ -407,3 +407,14 @@
   --pulso-ficha-borde: var(--pulso-border-strong);
   --pulso-ficha-texto: var(--pulso-text-soft);
 }
+
+/* Zona de clic (auditoría, pasada 8): "Abrir" mide 27 x 14; su zona llega a 24 de alto. */
+.libro-deps-ir {
+  position: relative;
+}
+
+.libro-deps-ir::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
