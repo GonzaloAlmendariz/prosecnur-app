@@ -26,7 +26,7 @@ describe("normalizador de la vista previa de Frecuencias", () => {
     expect(p.casos.con_peso).toBe(1283);
     const medios = p.tablas.find((t) => t.variable === "D1_information");
     expect(medios?.tipo).toBe("multiple");
-    expect(medios?.filas[0]).toEqual({ codigo: "1", etiqueta: medios?.filas[0].etiqueta, n: 375.321909613887, pct: 0.653210851377324, especial: false });
+    expect(medios?.filas[0]).toEqual({ codigo: "1", etiqueta: medios?.filas[0].etiqueta, n: 375.321909613887, pct: 0.653210851377324, especial: false, fuera_de_lista: false });
     expect(medios?.total).toEqual({ n: 574.580028519893, pct: 1 });
     // La base, en casos sin ponderar; sin `ponderado`.
     expect(medios?.base).toEqual({ n: 560, de: 1283, denominador: "marcaron_alguna_opcion" });

@@ -302,8 +302,8 @@ describe("Frecuencias: la lista y la tabla de la pregunta elegida", () => {
     const control = {
       ...r.tablas[1], variable: "test_real", variable_origen: null, etiqueta: "¿Entrevista real o prueba?",
       filas: [
-        { codigo: "1", etiqueta: "Entrevista real", n: 413, pct: 1, especial: false },
-        { codigo: "2", etiqueta: "Prueba", n: 0, pct: 0, especial: false },
+        { codigo: "1", etiqueta: "Entrevista real", n: 413, pct: 1, especial: false, fuera_de_lista: false },
+        { codigo: "2", etiqueta: "Prueba", n: 0, pct: 0, especial: false, fuera_de_lista: false },
       ],
     };
     api.preview.mockImplementation(async () => ({ ...r, tablas: [control, ...r.tablas] }));

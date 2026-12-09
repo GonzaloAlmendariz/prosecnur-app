@@ -781,6 +781,22 @@
   color: var(--pulso-text-soft);
 }
 
+/* Un valor fuera de la lista de respuestas: chip ámbar junto al rótulo (pendiente que se resuelve en Validación). */
+.tablas-fuera-de-lista {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--pulso-space-2);
+  padding: 0 var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 18px;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
 /* La barra es el porcentaje de la fila, tal como llega, en la secuencia de datos. */
 .tablas-barra-celda {
   min-width: 0;
