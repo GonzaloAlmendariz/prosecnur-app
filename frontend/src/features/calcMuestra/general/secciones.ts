@@ -25,7 +25,7 @@ const ENCABEZADOS: Record<ModoMesa, Record<string, EncabezadoDeSeccion>> = {
   acreditacion: {
     actores: { titulo: "Actores", linea: "Los públicos del estudio, con su nombre y su canal." },
     marco: { titulo: "Marco", linea: "La base de cada público y quién se invita." },
-    meta: { titulo: "Meta", linea: "Las encuestas de cada público, con su margen de error." },
+    meta: { titulo: "Meta", linea: "Las encuestas de cada público, con su margen de error en puntos porcentuales (pp)." },
     contexto: { titulo: "Contexto", linea: "Datos del estudio que van al reporte." },
     seleccion: { titulo: "Selección", linea: "Marco y selección aleatoria de cada actor, con probabilidad de selección (π) y peso." },
     resultados: { titulo: "Resultados", linea: "Meta y n de cada actor." },

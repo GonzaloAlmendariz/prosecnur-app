@@ -57,7 +57,7 @@ describe("L4 · el margen que no alcanza se dice en Método", () => {
   });
 
   it("sin causa redactada, dice las dos cifras", () => {
-    expect(avisoMargenGeneral(comp(0.0335))).toBe("El n no alcanza el margen pedido: ±3.4 % frente a ±3.0 %.");
+    expect(avisoMargenGeneral(comp(0.0335))).toBe("El n no alcanza el margen pedido: ±3.4 pp frente a ±3.0 pp.");
     expect(avisoMargenGeneral(comp(0.0299))).toBeNull();
   });
 

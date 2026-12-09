@@ -16,7 +16,7 @@
 import { AlertTriangle, CheckCircle2, FileCheck2, ShieldAlert } from "lucide-react";
 import type { CalcMuestraWorkspace } from "../../../../api/client";
 import { calcEPreview } from "../../didactica/motorPreview";
-import { fmtInt, fmtPct, fmtRatio, safeNumber } from "../../sharedCore";
+import { fmtInt, fmtPct, fmtPp, fmtRatio, safeNumber } from "../../sharedCore";
 import { classroomRowNumber, classroomRowText } from "../shared/format";
 import { saludDesdeModel } from "../shared/salud";
 import { CifraFila, CifraMotor, FlujoVertical, type FlujoEtapa } from "../ui";
@@ -217,7 +217,7 @@ export function SalidasCierreTab({
           />
           <CifraMotor
             label="Margen real alcanzado"
-            value={Number.isFinite(precision) ? `±${fmtPct(precision)}` : "pendiente"}
+            value={Number.isFinite(precision) ? `±${fmtPp(precision)}` : "pendiente"}
             detalle={precisionCensal
               ? "el n cubre todo el marco del escenario elegido"
               : aulasScenario === "e2" && !precisionEsMotor

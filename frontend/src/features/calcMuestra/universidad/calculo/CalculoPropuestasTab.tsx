@@ -16,7 +16,7 @@ import type {
 import { Popover } from "../../../../components/Popover";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { calcEPreview } from "../../didactica/motorPreview";
-import { fmtInt, fmtPct, fmtSignedInt, roundUpTo, safeNumber } from "../../sharedCore";
+import { fmtInt, fmtPct, fmtPp, fmtSignedInt, roundUpTo, safeNumber } from "../../sharedCore";
 import { ESCENARIOS_OPINION, UNIVERSITY_FACULTY_COMPONENT_ID } from "../shared/constants";
 import { esCenso } from "../shared/salud";
 import {
@@ -162,7 +162,7 @@ export function EscenarioCard({
             { symbol: "N", termino: "marco muestral", value: fmtInt(comp.marco.marco_validado) },
             { symbol: "z", termino: "nivel de confianza", value: fmtNum(params.z, 2) },
             { symbol: "p", termino: "p (proporción", value: porFacultad ? "por facultad" : fmtNum(params.p, 2) },
-            { symbol: "e", termino: "margen de error", value: porFacultad ? "por facultad" : `±${fmtNum(params.e * 100, 1)} %` },
+            { symbol: "e", termino: "margen de error", value: porFacultad ? "por facultad" : `±${fmtNum(params.e * 100, 1)} pp` },
             { symbol: "deff", termino: "deff", value: fmtNum(params.deff, 2) },
           ]}
         />
@@ -247,7 +247,7 @@ export function EscenarioCard({
             // que no cambia nada no lo detecta ningún test—.
             : precision == null
               ? `Ajuste sobre la fórmula: ${fmtSignedInt(extra)}.`
-              : `Ajuste sobre la fórmula: ${fmtSignedInt(extra)}, precisión estimada con este n: ${fmtPct(precision)}.`}
+              : `Ajuste sobre la fórmula: ${fmtSignedInt(extra)}, precisión estimada con este n: ±${fmtPp(precision)}.`}
       </div>
     </article>
   );
@@ -286,7 +286,7 @@ export function CalculoPropuestasTab({
   const paramsElegidos: Array<{ label: string; value: string; nota?: string }> = [
     { label: "z", value: fmtNum(g.z, 2) },
     { label: "p", value: fmtNum(g.p, 2) },
-    { label: "e", value: `±${fmtNum(g.e * 100, 1)} %` },
+    { label: "e", value: `±${fmtNum(g.e * 100, 1)} pp` },
     { label: "deff", value: fmtNum(g.deff, 2) },
     // La tasa de efectividad se nombra, no se escribe en griego: es la única
     // de estas cifras que NO sale del diseño que el usuario acaba de fijar,
