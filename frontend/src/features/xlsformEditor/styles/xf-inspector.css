@@ -10,7 +10,7 @@
   padding: 6px 12px;
   border: 1px solid var(--pulso-warn-fg, #aa7300);
   background: white;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: var(--pulso-type-subtitle-size);
   color: var(--pulso-warn-fg, #aa7300);
   font-weight: var(--pulso-weight-semibold);
@@ -486,7 +486,7 @@ input.pulso-xfi-mono.is-invalid {
 
 /* Chip de variable teñido por el tipo de la pregunta referenciada. */
 .pulso-inspector.pulso-xfi .pulso-logic-varpicker-trigger {
-  border-radius: 9px;
+  border-radius: 8px;
   transition:
     border-color var(--motion-dur-fast) var(--motion-ease-out),
     background-color var(--motion-dur-fast) var(--motion-ease-out),

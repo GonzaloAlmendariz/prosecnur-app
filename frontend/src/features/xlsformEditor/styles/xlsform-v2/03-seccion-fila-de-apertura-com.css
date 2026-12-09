@@ -191,7 +191,7 @@
   padding: 3px 8px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
@@ -216,7 +216,7 @@
   color: var(--pulso-text);
   background: var(--pulso-primary-soft);
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .pulso-canvas-breadcrumb-sep {
@@ -247,7 +247,7 @@
 .pulso-typepicker-trigger-icon {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -309,7 +309,7 @@
 .pulso-typepicker-item-icon {
   width: 20px;
   height: 20px;
-  border-radius: 5px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

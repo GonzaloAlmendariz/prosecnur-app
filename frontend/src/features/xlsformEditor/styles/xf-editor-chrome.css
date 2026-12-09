@@ -576,7 +576,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, var(--pulso-surface));
   color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
@@ -596,7 +596,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--pulso-text-soft);
   transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms ease;
 }

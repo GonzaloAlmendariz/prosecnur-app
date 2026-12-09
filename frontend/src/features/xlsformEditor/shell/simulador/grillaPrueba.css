@@ -44,7 +44,7 @@
 }
 
 .pulso-xfsim-grilla-celda.is-multi {
-  border-radius: 5px;
+  border-radius: 8px;
 }
 
 .pulso-xfsim-grilla-celda:hover {
@@ -84,7 +84,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
   font-weight: var(--pulso-weight-semibold);

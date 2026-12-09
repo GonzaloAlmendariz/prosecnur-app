@@ -115,7 +115,7 @@
   text-overflow: ellipsis;
   line-height: 22px;
   color: var(--pulso-text-muted);
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   font-size: var(--pulso-type-micro-size);
@@ -257,7 +257,7 @@
 .xfe-conjoint__escenario { margin: 0; padding: 12px; border-radius: 10px; background: var(--pulso-surface-2); line-height: 1.5; }
 .xfe-conjoint__pregunta-muestra { margin: 0; font-weight: var(--pulso-weight-semibold); }
 .xfe-conjoint__puntos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
-.xfe-conjoint__puntos li { display: grid; place-items: center; height: 28px; border: 1px solid var(--pulso-border); border-radius: 6px; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
+.xfe-conjoint__puntos li { display: grid; place-items: center; height: 28px; border: 1px solid var(--pulso-border); border-radius: 8px; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
 .xfe-conjoint__extremos { display: flex; justify-content: space-between; gap: 8px; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 
 .xfe-conjoint__numero { display: grid; grid-template-columns: 180px; }
@@ -293,8 +293,8 @@
 .xfe-tc-grupo__fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .xfe-tc-grupo__fila > .pulso-field { flex: none; }
 .xfe-tc-grupo__preguntas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.xfe-tc-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 8px; border: 1px solid var(--pulso-border); border-radius: 7px; background: var(--pulso-surface); }
-.xfe-tc-chip button { all: unset; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; cursor: pointer; color: var(--pulso-text-muted); }
+.xfe-tc-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 8px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); }
+.xfe-tc-chip button { all: unset; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 8px; cursor: pointer; color: var(--pulso-text-muted); }
 .xfe-tc-chip button:hover { background: var(--pulso-surface-3); color: var(--pulso-text); }
 .xfe-tc-muestra__preguntas { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); }
 
