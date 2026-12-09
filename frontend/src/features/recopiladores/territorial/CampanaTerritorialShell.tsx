@@ -149,7 +149,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
 
   const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, envio)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
   const pestanas = pestanasDeLaSeccion(seccion, envio);
-  const conRail = pestanas.length > 1;
+  const conRail = pestanas.length > 0;
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
   const cargando = carga === "cargando";

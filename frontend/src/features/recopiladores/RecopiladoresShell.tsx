@@ -187,7 +187,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
 
   const activeMeta = SECCIONES_AULAS.find((section) => section.id === direction.seccion);
   const tabs = activeMeta?.tabs ?? [];
-  const conRail = tabs.length > 1;
+  const conRail = tabs.length > 0;
   const railItems: readonly ContextTabRailItem<RecopiladoresPestana>[] = tabs.map((tab) => ({
     key: tab.id as RecopiladoresPestana,
     label: tab.label,

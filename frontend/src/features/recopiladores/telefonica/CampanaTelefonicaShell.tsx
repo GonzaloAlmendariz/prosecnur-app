@@ -1,6 +1,7 @@
 // La campaña telefónica abierta (P10, ADR 0155 §1 y §2): Origen, Material, Entrega y Supervisión sobre la
 // configuración del barrido. Mismo cromo que la territorial: secciones en la SectionPillbar y, si una
-// sección tiene dos o más pestañas, el rail de la casa.
+// sección, el rail de la casa aunque tenga una sola pestaña (así el marco y los márgenes no cambian de una
+// sección a otra, como en el correo).
 //
 // Contrato de Superficie: el panel activo es `material-campo/telefonica/<sección>/<pestaña>`
 // (equal en Origen › Casos, intrinsic en las demás; también en Supervisión) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
@@ -54,7 +55,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
   const irAPestana = useCallback((p: string) => navigate(hrefDe(seccion, p)), [hrefDe, navigate, seccion]);
 
   const pestanas = SECCIONES_TELEFONICAS.find((s) => s.id === seccion)?.tabs ?? [];
-  const conRail = pestanas.length > 1;
+  const conRail = pestanas.length > 0;
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
   const esCasos = seccion === "origen" && pestana === "casos";
