@@ -42,7 +42,8 @@
 #' @param hojas hojas del libro leído; la primera es la que se leyó.
 #' @return lista con `message` y `details`.
 #' @keywords internal
-.carga_aviso_no_calza <- function(compat, instrumento = NULL, columnas_base = NULL, hojas = character(0)) {
+.carga_aviso_no_calza <- function(compat, instrumento = NULL, columnas_base = NULL, hojas = character(0),
+                                  fila_encabezados = NA_integer_) {
   esperadas <- as.integer(compat$expected_columns %||% 0L)
   faltantes <- as.character(unlist(compat$missing_columns %||% character(0)))
   faltan <- length(faltantes)
@@ -78,7 +79,13 @@
 
   columnas_texto <- if (is.null(columnas_base)) extra else columnas_base
   n_por_rotulo <- .carga_no_calza_por_texto(columnas_texto, instrumento)
-  hacer <- if (n_por_rotulo > 0L && n_por_rotulo >= 0.5 * faltan) {
+  fila_encabezados <- suppressWarnings(as.integer(fila_encabezados %||% NA_integer_)[1])
+  hacer <- if (!is.na(fila_encabezados) && fila_encabezados > 1L) {
+    # carga_fila_encabezados.R: los nombres están más abajo, debajo de un título.
+    sprintf(paste(" Los nombres de las preguntas están en la fila %d %s, no en la primera:",
+                  "quita las filas de arriba (títulos o notas) y vuelve a subir la base."),
+            fila_encabezados, if (length(hojas)) "de la hoja" else "del archivo")
+  } else if (n_por_rotulo > 0L && n_por_rotulo >= 0.5 * faltan) {
     sprintf(paste(" %d de %d %s de la base %s con el texto de una pregunta del formulario: empareja la base",
                   "por el texto de las preguntas o renombra sus encabezados con los nombres de las preguntas",
                   "del formulario."),
@@ -100,7 +107,8 @@
       n_por_rotulo = n_por_rotulo,
       ejemplos_formulario = as.list(utils::head(faltantes, .CARGA_NO_CALZA_EJEMPLOS)),
       ejemplos_base = as.list(ejemplos_base),
-      hoja_leida = if (length(hojas)) hojas[[1]] else NULL
+      hoja_leida = if (length(hojas)) hojas[[1]] else NULL,
+      fila_encabezados = if (!is.na(fila_encabezados) && fila_encabezados > 1L) fila_encabezados else NULL
     )
   )
 }
