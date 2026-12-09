@@ -81,6 +81,7 @@
       "security.cjs",
       "hf-publish-broker.cjs",
       "descargas.cjs",
+      "preferencias.cjs",
       "project-hosts.cjs",
       "preload.cjs",
       "auto-updater.cjs",

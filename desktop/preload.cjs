@@ -143,6 +143,13 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
 
   confirmAppClose: () => ipcRenderer.invoke("app:confirmClose"),
 
+  // Ajustes, Pantalla: tamaño de la interfaz de toda la ventana, guardado en el
+  // equipo y aplicado por main.cjs a cada proyecto (preferencias.cjs).
+  tamanoInterfaz: {
+    leer: () => ipcRenderer.invoke("ventana:tamano"),
+    fijar: (factor) => ipcRenderer.invoke("ventana:fijarTamano", { factor: Number(factor) }),
+  },
+
   setAppCloseGuardReady: (ready) => {
     ipcRenderer.send("app:closeGuardReady", Boolean(ready));
   }
