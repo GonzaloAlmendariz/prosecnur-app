@@ -105,7 +105,7 @@
 .xfsp-fin { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; text-align: center; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
 .xfsp-fin svg { color: var(--pulso-success-fg); }
 .xfsp-fin strong { color: var(--pulso-text); font-size: var(--pulso-type-title-size); }
-.xfsp-fin div { display: flex; gap: 8px; margin-top: 8px; }
+.xfsp-fin div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
 
 /* Una pregunta que se trae a la vista queda bajo la cabecera fija de la sección, no debajo de ella. */
 .pulso-xfsim-card { scroll-margin-top: 64px; }

@@ -31,7 +31,7 @@ import type {
   XlsformEditorWorkbook,
 } from "../types";
 import { buildCatalogs } from "../parsing/buildIndex";
-import { typeLabel } from "../parsing/parseType";
+import { slug, typeLabel } from "../parsing/parseType";
 import { iconForType } from "../helpers/icons";
 import { paletteForType } from "../helpers/paletteForType";
 import { TechTerm } from "../helpers/TechTerm";
@@ -46,6 +46,8 @@ import { avisoDeBloqueo, bloqueosDePagina, esObligatoria, pendientesParaFinaliza
 import { PieDePrueba } from "./simulador/PieDePrueba";
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
 import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
+import { respuestasDePruebaCsv } from "./simulador/respuestasCsv";
+import { descargarLocal } from "../../../components/entregables/entregaArchivo";
 import { activasParaRuta, claveConteo, claveInstancia, contextoDePrueba, cuantasInstancias, exteriorActivo, instanciaActiva, repeticionDeSeccion, rutaActiva, rutasDe, tieneConteoFijo, vistaActiva, vistaDeRuta } from "./simulador/repeticionesPrueba";
 import { pasoDeVuelta, rotuloDeVuelta, seccionVisibleEn, sinRespuestasDeVuelta } from "./simulador/recorridoInstancias";
 import { opcionesEnOrden } from "./simulador/ordenAlAzar";
@@ -325,6 +327,17 @@ export function FormSimulator({
       (respuestas) => calcularValores(structure?.outline ?? [], respuestas, semilla)));
   }, [filtros, workbook, structure, semilla, nodoDe, repDeSeccion, ctx, activas]);
 
+  // Al finalizar: las respuestas de la prueba en CSV, con los cálculos y una columna por vuelta de cada repetición.
+  const descargarRespuestas = useCallback(() => {
+    // Lo que la condición deja oculto sale en blanco, como en la exportación de la plataforma.
+    const valores = { ...(ctx.valores as Record<string, SimValue>) };
+    (structure?.outline ?? []).forEach((node) => {
+      if (node.name && nodeState.get(node.rowIndex)?.visible === false) delete valores[node.name];
+    });
+    const csv = respuestasDePruebaCsv(structure?.outline ?? [], valores);
+    descargarLocal(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${slug(formTitle, "formulario")}_respuestas_de_prueba.csv`);
+  }, [structure, ctx, formTitle, nodeState]);
+
   // "Responder la sección": una respuesta de ejemplo para cada pregunta visible sin responder de la sección abierta.
   const pendienteDeEjemplo = useCallback((node: BuilderNode) =>
     node.kind === "question" && node.name !== "" && ANSWERABLE_BASES.has(node.typeInfo.base)
@@ -560,14 +573,19 @@ export function FormSimulator({
           ) : null}
           {currentPage && !finalizada ? (
             <>
-              <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderSeccion} disabled={deEjemplo.activo}
-                title="Responde con valores de ejemplo las preguntas visibles sin responder de esta sección">
-                <Wand2 size={13} /> Responder la sección
-              </button>
-              <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderTodo} disabled={deEjemplo.activo}
-                title="Responde con valores de ejemplo sección por sección hasta la última o hasta una que no deje seguir">
-                Responder todo
-              </button>
+              <span className="pulso-xfsim-responder" role="group" aria-label="Responder con valores de ejemplo">
+                <span className="pulso-xfsim-responder__rotulo" aria-hidden="true" title="Responder con valores de ejemplo"><Wand2 size={13} /><span> Responder</span></span>
+                <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderSeccion} disabled={deEjemplo.activo}
+                  aria-label="Responder la sección"
+                  title="Responde con valores de ejemplo las preguntas visibles sin responder de esta sección">
+                  La sección
+                </button>
+                <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderTodo} disabled={deEjemplo.activo}
+                  aria-label="Responder todo"
+                  title="Responde con valores de ejemplo sección por sección hasta la última o hasta una que no deje seguir">
+                  Todo
+                </button>
+              </span>
             </>
           ) : null}
           <button type="button" className="pulso-xfsim-pill" onClick={() => { deEjemplo.limpiar(); reset(); }}>
@@ -585,7 +603,7 @@ export function FormSimulator({
         {currentPage ? (
           finalizada ? (
             <div className="pulso-xfsim-sheet">
-              <PruebaFinalizada respondidas={answeredCount} onVolver={() => setFinalizada(false)} onReiniciar={reset} />
+              <PruebaFinalizada respondidas={answeredCount} onVolver={() => setFinalizada(false)} onReiniciar={reset} onDescargar={descargarRespuestas} />
             </div>
           ) : (
           <div className="pulso-xfsim-sheet" key={`${currentPage.id}#${rutaActual}`} ref={hoja}>
