@@ -1,7 +1,8 @@
 // Ficha de una sección o repetición (C14): su título, su condición (vale para todas sus preguntas), si se repite y
 // cómo se muestra en la plataforma. Debajo, lo que contiene.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { enfocarYSeleccionar, tomarFocoAlCrear } from "./focoAlCrear";
 import { INFO_MARCA } from "../../kit";
 import { ContenidoFicha } from "./ContenidoFicha";
 import { CuentaRepeticion } from "./CuentaRepeticion";
@@ -26,6 +27,10 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
   // En una repetición, cuántas veces se repite es lo primero que se decide: la fila nace abierta (2026-12-07).
   const [repiteAbierta, setRepiteAbierta] = useState(node.kind === "repeat");
   const esRep = node.kind === "repeat";
+  const caja = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (tomarFocoAlCrear(node.name)) enfocarYSeleccionar(caja.current);
+  }, [node.name]);
   // Lo que contiene, contado por clase como su Contenido: "8 preguntas y 1 cálculo", "4 cálculos" (2026-12-08).
   const posicion = resumenDeContenido(piezasDeBloque(structure, node.rowIndex));
   const titulo = (node.label ?? "").trim();
@@ -46,7 +51,7 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
   };
   return (
     <>
-      <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
+      <section ref={caja} className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={posicion} conTipo={false} />
         <AvisosFicha avisos={avisos} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
         <BloqueFicha titulo="Título">
@@ -56,6 +61,7 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
             onCambio={(v) => acciones.campo("label", v)}
             multilinea
             grande
+            enterConfirma
             placeholder="Ej. Datos de la vivienda"
             ayuda={tecnico ? "El título actual es técnico: el encuestado lo verá tal cual." : undefined}
           />

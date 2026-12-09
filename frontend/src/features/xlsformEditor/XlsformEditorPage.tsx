@@ -2259,6 +2259,8 @@ export default function XlsformEditorPage() {
       });
       insertRecord(draft.survey, insertionIndex + 1, { type: base === "begin_repeat" ? "end_repeat" : "end_group" });
     });
+    // La ficha abre con el título seleccionado: lo primero que se hace con una sección nueva es nombrarla.
+    pedirFocoAlCrear(nextName);
     setSelection({ kind: "survey", rowIndex: insertionIndex });
   }
 

@@ -16,6 +16,7 @@ import { columnasExtra, conValorExtra, valorExtra } from "./columnasExtra";
 import { EditorLista } from "./EditorLista";
 import { useListasOpciones } from "../listas/useListasOpciones";
 import { gruposDeListas, nombreDeOrigen, nombreLegible, origenDeLista, usosDeLista, usosPorLista } from "./opcionesModel";
+import { tomarFocoListaNueva } from "./focoListaNueva";
 import { agregarOpcion, crearLista, moverOpcion, nombreUnificadoCorto, totalListas } from "./edicionOpciones";
 import { UnificarListas } from "./UnificarListas";
 import { useAnchoCompacto } from "./useAnchoCompacto";
@@ -68,6 +69,12 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
   const [enfocar, setEnfocar] = useState<{ rowIndex: number; campo: "etiqueta" | "asa" } | null>(null);
   const [anuncio, setAnuncio] = useState("");
   const enfocado = useCallback(() => setEnfocar(null), []);
+  // Lista recién creada desde la ficha de una pregunta: el cursor va al texto de su primera opción.
+  const primeraOpcion = actual?.items[0]?.rowIndex;
+  useEffect(() => {
+    if (!actual || primeraOpcion == null) return;
+    if (tomarFocoListaNueva(actual.listName)) setEnfocar({ rowIndex: primeraOpcion, campo: "etiqueta" });
+  }, [actual?.listName, primeraOpcion]); // eslint-disable-line react-hooks/exhaustive-deps -- `actual` cambia de identidad en cada render
   const { workbook, onWorkbookChange } = p;
   const compacto = useAnchoCompacto();
   // El banco ocupa el lugar de la lista abierta. Elegir una lista (del riel o del banco) lo cierra y la abre; las dos

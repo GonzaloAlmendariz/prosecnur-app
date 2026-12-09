@@ -43,8 +43,10 @@
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
+/* Casilla cuadrada (selección múltiple), distinta del círculo de la única: con 8 px sobre 18 o 20 px se leía
+   redonda. */
 .pulso-xfsim-grilla-celda.is-multi {
-  border-radius: 8px;
+  border-radius: 5px;
 }
 
 .pulso-xfsim-grilla-celda:hover {

@@ -9,6 +9,7 @@ import { alternarRepeticion, duplicarFila, planMoverASeccion } from "../../state
 import type { BuilderSelection, BuilderStructure, XlsformEditorWorkbook } from "../../types";
 import { nombreListaNueva } from "./modeloFicha";
 import { usarEnPregunta, type DatosBanco, type IdBanco } from "../../banco/modeloBanco";
+import { pedirFocoListaNueva } from "../../opciones/focoListaNueva";
 
 /**
  * «Crear lista nueva» desde la ficha (2026-10-20): antes solo escribía el nombre en el `type` sin crear la lista en
@@ -23,15 +24,27 @@ export function crearListaEnPregunta(draft: XlsformEditorWorkbook, fila: number)
   // La pregunta ya cita una lista que todavía no tiene filas (`lista_pregunta_358`): se crea con ESE nombre, no con
   // uno inventado que dejaría la cita huérfana (E11b).
   const citada = (tipo.listName ?? "").trim();
+  const codigo = getCell(draft.survey, fila, "name").trim();
+  const citasDeOtras = draft.survey.rows.filter((_, i) => i !== fila && parseType(getCell(draft.survey, i, "type")).listName === citada).length;
+  // El nombre provisional nace del código de la pregunta (`lista_pregunta_9`). Si el código cambió después
+  // (`artefactos`) y nadie más cita esa lista vacía, la lista toma el código de ahora (Sesión 1, ejercicio 2). Solo
+  // con la forma que da el editor: un nombre elegido por alguien (`lista_sexo`) se respeta.
+  const provisionalViejo = /^lista_pregunta_\d+(_\d+)?$/.test(citada) && citada !== `lista_${codigo}` && citasDeOtras === 0 && /^[A-Za-z_][\w.-]*$/.test(codigo);
   let nombre: string;
-  if (citada && !enChoices.has(citada) && !citada.startsWith("${")) {
+  if (citada && !enChoices.has(citada) && !citada.startsWith("${") && provisionalViejo) {
+    const ocupados = new Set(enChoices);
+    draft.survey.rows.forEach((_, i) => { if (i !== fila) { const l = parseType(getCell(draft.survey, i, "type")).listName; if (l) ocupados.add(l); } });
+    nombre = `lista_${codigo}`;
+    for (let n = 2; ocupados.has(nombre); n += 1) nombre = `lista_${codigo}_${n}`;
+  } else if (citada && !enChoices.has(citada) && !citada.startsWith("${")) {
     nombre = citada;
   } else {
     const ocupados = new Set(enChoices);
     draft.survey.rows.forEach((_, i) => { const l = parseType(getCell(draft.survey, i, "type")).listName; if (l) ocupados.add(l); });
     nombre = nombreListaNueva(getCell(draft.survey, fila, "name"), ocupados);
   }
-  insertRecord(draft.choices, draft.choices.rows.length, { list_name: nombre, name: "1", label: "Opción 1" });
+  // La primera opción nace sin texto, como en "Nueva lista": la pestaña Listas abre con el cursor en ella.
+  insertRecord(draft.choices, draft.choices.rows.length, { list_name: nombre, name: "1", label: "" });
   setCell(draft.survey, fila, "type", buildType(tipo.base, nombre, tipo.orOther));
   return nombre;
 }
@@ -51,7 +64,10 @@ export function accionesNuevasFicha({ structure, workbook, selection, updateWork
       if (fila == null) return;
       let nombre: string | null = null;
       updateWorkbook((draft) => { nombre = crearListaEnPregunta(draft, fila); });
-      if (nombre) irALista(nombre);
+      if (nombre) {
+        pedirFocoListaNueva(nombre);
+        irALista(nombre);
+      }
     },
     usarDelBanco: (id: IdBanco, datos: DatosBanco): boolean => {
       if (fila == null || !workbook) return false;
