@@ -426,6 +426,8 @@
   ), meta)
 }
 .monitoreo_sheets_stop <- function(e) {
+  # Un api_error (token vencido, permiso, hoja ausente) sigue con su código y su estado.
+  if (inherits(e, "api_error")) stop(e)
   stop_api(400, "E_GOOGLE_SHEETS", conditionMessage(e))
 }
 .monitoreo_sheets_source_from_body <- function(parsed) {

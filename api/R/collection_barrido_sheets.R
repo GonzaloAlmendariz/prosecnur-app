@@ -217,7 +217,8 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   nombres <- .mbs_nombres(hit$entry$id)
   pestanas <- .mbs_pestanas(p, nombres)
 
-  google <- function(expr) tryCatch(expr, api_error = function(e) stop(e), error = function(e) {
+  google <- function(expr) tryCatch(expr, error = function(e) {
+    if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
     stop_api(502, "E_COLLECTION_BARRIDO_SHEETS_GOOGLE",
              sprintf("Google Sheets no respondió como se esperaba: %s", conditionMessage(e)))
   })
