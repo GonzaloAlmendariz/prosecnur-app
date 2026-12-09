@@ -93,7 +93,7 @@ export function EntregaCuotas({ envio: envioDelEstado, distritos, nObjetivo, fas
           <PulsoButton variant={estado === "al-dia" ? "secondary" : "primary"} disabled={!listo || ocupado} onClick={() => void enviar()}>
             <Send size={14} aria-hidden /> {ocupado ? "Enviando…" : estado === "nunca" ? "Enviar a Material" : "Reenviar a Material"}
           </PulsoButton>
-          {deCuotas ? <Link className="hr-entrega-enlace" to={HREF_CAMPANA_TERRITORIAL}>Abrir en Material de campo</Link> : null}
+          {deCuotas ? <Link className="pulso-button pulso-button--secondary pulso-button--md hr-entrega-enlace" to={HREF_CAMPANA_TERRITORIAL}>Abrir en Material</Link> : null}
         </div>
       </section>
       {vista && vista.unidades.length ? (
