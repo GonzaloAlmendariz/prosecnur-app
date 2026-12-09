@@ -167,6 +167,8 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
               <dd>{formatoConteo(m.marcado)}, entran siempre</dd>
             </>
           ) : null}
+          <dt>Quién lo definió</dt>
+          <dd>{corte.origen === "monitoreo" ? "Lo mandó Monitoreo con sus casos ya elegidos" : "Material, con sus fechas"}</dd>
           <dt>Dónde va la base</dt>
           <dd>{libro === "dentro" ? "Dentro del libro de la ronda" : "En un libro aparte"}</dd>
           {corte.generada ? (
