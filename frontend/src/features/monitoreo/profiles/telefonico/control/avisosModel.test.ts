@@ -48,7 +48,7 @@ describe("Control › Avisos del telefónico", () => {
 
   it("lo que se corrige en la hoja del equipo no lleva enlace", () => {
     expect(destinoDeAviso("fecha irregular", "other")).toEqual({ etiqueta: "Hoja del equipo", direccion: null });
-    expect(destinoDeAviso("duracion_muy_larga", "short_duration").direccion).toEqual({ seccion: "control", pestana: "respuestas" });
+    expect(destinoDeAviso("duracion_muy_larga", "short_duration").direccion).toEqual({ seccion: "control", pestana: "calidad" });
   });
 
   it("tres alertas por caso de dos responsables cuentan casos y nombran sus CodPulso", () => {

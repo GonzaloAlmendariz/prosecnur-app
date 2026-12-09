@@ -207,7 +207,7 @@ export function Supervision({
                 <EstadoVacio
                   icono={<ClipboardCheck size={15} />}
                   titulo="Sin casos marcados"
-                  descripcion="Se marcan desde la ficha del caso en Respuestas o en Discrepancias."
+                  descripcion="Se marcan desde la ficha del caso en Respuestas, Calidad o Discrepancias."
                 />
               ) : marcados.error ? null : <CargaDeBloque label="Leyendo los marcados" />}
             </div>

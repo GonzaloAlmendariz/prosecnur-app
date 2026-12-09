@@ -234,7 +234,7 @@ export function Calendario({
               <dl className="mon-calendario-datos">
                 <div><dt>Efectivas en la serie</dt><dd className="is-num">{n(campo.total)}</dd></div>
                 <div><dt>Días con efectivas</dt><dd className="is-num">{n(campo.diasConEfectivas)}</dd></div>
-                {campo.pico ? <div><dt>Mejor día</dt><dd className="is-num">{n(campo.pico.casos)} el {campo.pico.etiqueta}</dd></div> : null}
+                {campo.pico ? <div><dt>Mejor día</dt><dd className="is-num">{n(campo.pico.casos)} {campo.pico.etiqueta}</dd></div> : null}
                 {campo.sinFecha ? <div><dt>Efectivas sin fecha</dt><dd className="is-num">{n(campo.sinFecha)}</dd></div> : null}
                 <div><dt>La hoja registra hasta</dt><dd className="is-num">{campo.hojaHasta ?? "—"}</dd></div>
               </dl>
