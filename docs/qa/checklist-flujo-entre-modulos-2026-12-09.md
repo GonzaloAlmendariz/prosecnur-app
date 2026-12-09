@@ -63,7 +63,7 @@ Monitoreo reporta 4 públicos con meta 287 y 188 efectivas; la base de Procesami
 | # | Hallazgo | Dónde vive | Estado |
 |---|---|---|---|
 | M1 | El Home decía "188 de 287 efectivas" sin decir cuánto falta: la cifra "faltan" sin compensar entre públicos ya la sabía leer la tarjeta, pero nadie la publicaba. Con Egresados en 157 de 108, meta menos efectivas daría 99 cuando faltan 148. | `monitoreo_overview_facts.R` (`.monitoreo_overview_faltan`) y `project_overview.R` | hecho, test en `test-flujo-entre-modulos.R` con las cifras del recorrido |
-| M2 | El tipo se llama "Aulas universitarias" en la Ficha y "Cursos-horario" en la tarjeta de Monitoreo del Home y en el modo de Monitoreo; "Multiactor" coincide en los tres. | `copiaDelEstudio.ts`, `moduleCardModel.ts`, `modules.ts` | bloqueado: propuesta para Gonzalo (un nombre por tipo, como el de un nombre por módulo del 08-12) |
+| M2 | El tipo se llama "Aulas universitarias" en la Ficha y "Cursos-horario" en la tarjeta de Monitoreo del Home y en el modo de Monitoreo; "Multiactor" coincide en los tres. | `copiaDelEstudio.ts`, `moduleCardModel.ts`, `modules.ts` | hecho: Gonzalo eligió "Aulas universitarias" (09-12). Cambian el modo de Monitoreo, la tarjeta del Home y el registro de familias; "Cursos-horario" queda donde nombra la unidad |
 
 Notas del recorrido:
 
