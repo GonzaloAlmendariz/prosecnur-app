@@ -2,9 +2,12 @@
 // territorial, telefónica y supervisión.
 //
 // Es la barra de módulo de la app (`ModuleCommandBar`), no un chrome propio:
-// - a la izquierda, las migas (volver a Campañas, tipo, nombre y menú) y el chip de origen con su cifra;
+// - a la izquierda, las migas (volver a Campañas, tipo, nombre y menú, que lleva "Marcar como cerrada");
 // - al centro, las secciones (`SectionPillbar`, navegación de ruta con `aria-current`), que arma el shell;
-// - a la derecha, el estado de lo que se entrega a Monitoreo y "Actualizar".
+// - a la derecha, "Actualizar".
+//
+// Decisión de Gonzalo (09-12, auditoría M1): el chip de origen y el estado de lo que se entrega a
+// Monitoreo ya no van aquí; van en la cabecera de la primera pestaña de cada sección (`CabeceraDeMaterial`).
 //
 // Es una fila. Solo si no cabe (las secciones tendrían que desplazarse o la barra se saldría de su caja)
 // las secciones bajan a una segunda fila a todo el ancho, como `ajustaBarra` en el prototipo. La medida
@@ -13,26 +16,21 @@
 
 import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 
-import { ModuleCommandBar, type ChromeStatusChip } from "../../../components/ModuleCommandBar";
+import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
 import { RefreshCw } from "../../../vendor/lucide-react";
 import { useDensidadDelChrome } from "../useDensidadDelChrome";
-import { ChipDeEntrada, type ChipDeEntradaProps } from "./ChipDeEntrada";
 import { necesitaDosFilas, type MedidaDeCaja } from "./filasDeLaBarra";
 import "./barraDeCampana.css";
 
 export type BarraDeCampanaProps = {
   /** Volver a la lista, tipo, nombre y menú de la campaña (`CabeceraDeCampana`, la arma MaterialCampoShell). */
   cabecera?: ReactNode;
-  /** De dónde entra la campaña y su cifra. Sin origen conocido, no se pinta. */
-  origen?: ChipDeEntradaProps | null;
   /**
    * Las secciones del tipo de campaña: un `<SectionPillbar modulo="material-campo">` con su dirección
    * canónica. Lo arma cada shell porque cada tipo marca de forma distinta lo que falta (pendientes,
    * lista, rótulos por variante).
    */
   secciones: ReactNode;
-  /** Lo que Monitoreo lee de esta campaña. Vacío: la barra no reserva su sitio. */
-  estado?: readonly ChromeStatusChip[];
   onActualizar: () => void;
   actualizando?: boolean;
   /** Nombre de la barra (toolbar) para el lector de pantalla. */
@@ -60,9 +58,7 @@ function ajustarFilas(nodo: HTMLElement): boolean {
 
 export function BarraDeCampana({
   cabecera = null,
-  origen = null,
   secciones,
-  estado = [],
   onActualizar,
   actualizando = false,
   ariaLabel,
@@ -93,7 +89,7 @@ export function BarraDeCampana({
     };
   }, [pedirAjuste]);
 
-  // Y al cambiar el contenido: llega la cifra del origen, cambia el estado o una sección suma pendientes.
+  // Y al cambiar el contenido: cambia el nombre o una sección suma pendientes.
   useLayoutEffect(() => { pedirAjuste(); });
 
   return (
@@ -101,12 +97,7 @@ export function BarraDeCampana({
       <ModuleCommandBar
         densidad={densidad}
         modulo="material-campo"
-        contexto={(
-          <>
-            {cabecera}
-            {origen ? <ChipDeEntrada {...origen} /> : null}
-          </>
-        )}
+        contexto={cabecera}
         secciones={secciones}
         acciones={[{
           id: "refresh",
@@ -117,8 +108,6 @@ export function BarraDeCampana({
           rank: 2,
           busy: actualizando,
         }]}
-        slotDeEstado
-        estado={estado}
         ariaLabel={ariaLabel}
       />
     </div>

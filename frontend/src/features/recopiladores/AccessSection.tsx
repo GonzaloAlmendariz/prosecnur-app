@@ -315,12 +315,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
 
   return (
     <div className="rec-access-pagina">
-    <CifrasDeAccesos
-      aulas={aulasDelPlan}
-      conAcceso={conAcceso}
-      canal={COLLECTION_ADAPTER_LABELS[adapterId] ?? adapterId}
-      estado={currentDeployment?.status ?? null}
-    />
+    {activeTab === "canales" ? <CifrasDeAccesos aulas={aulasDelPlan} conAcceso={conAcceso} /> : null}
     <div className="rec-access-layout">
       <Panel
         className="rec-target-panel"

@@ -240,12 +240,6 @@
   display: none;
 }
 
-/* Banda de cifras (CifrasEnTarjeta) dentro del módulo. Un valor en palabras ("Sin construir") no compite con las
-   cifras: lleva el tamaño de título con peso semibold y conserva el color de su tono. */
-.rec-page .pulso-cifra-tarjeta .rec-cifra-estado {
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
-}
 /* Entre 900 y 1100 px las cuatro tarjetas van en una sola fila, compactas; por debajo de 900 se admite 2 por 2. */
 @media (min-width: 900px) and (max-width: 1100px) {
   .rec-page .pulso-cifras-tarjeta { grid-template-columns: repeat(var(--pulso-cifras-columnas, 4), minmax(0, 1fr)); }

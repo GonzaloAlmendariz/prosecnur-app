@@ -428,6 +428,7 @@
   font: inherit;
   font-size: var(--pulso-type-body-size);
   gap: 1px;
+  justify-content: start;
   justify-items: start;
   min-height: 32px;
   padding: 6px 10px;
@@ -447,6 +448,20 @@
 .rec-campana-menu-item:disabled {
   color: var(--pulso-text-faint);
   cursor: not-allowed;
+}
+
+/* Cerrar o reabrir la sección va primero y se separa de las acciones sobre la campaña entera. */
+.rec-campana-menu-cierre:not(:last-child) {
+  margin-bottom: 4px;
+  position: relative;
+}
+
+.rec-campana-menu-cierre:not(:last-child)::after {
+  border-bottom: 1px solid var(--pulso-border);
+  bottom: -3px;
+  content: "";
+  inset-inline: 6px;
+  position: absolute;
 }
 
 .rec-campana-menu-item small {

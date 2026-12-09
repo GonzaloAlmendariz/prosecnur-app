@@ -6,6 +6,8 @@
 // Contrato de Superficie: el panel activo es `material-campo/telefonica/<sección>/<pestaña>`
 // (equal en Origen › Casos, intrinsic en las demás; también en Supervisión) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
 
+import type { ChipDeEntradaProps } from "../campanas/ChipDeEntrada";
+import type { ChromeStatusChip } from "../../../components/ModuleCommandBar";
 import { useCallback, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -64,6 +66,20 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
   const esSupervision = seccion === "supervision";
   const listo = (Boolean(config) || Boolean(datos.error)) && (!esSupervision || supervisionLista);
 
+  // Origen y entrega de la campaña: van en la cabecera de la primera pestaña de cada sección (09-12).
+  const origenDeCampana: ChipDeEntradaProps | null = campana.relacion?.ronda ? {
+            origen: "monitoreo",
+            rotulo: "Ronda",
+            dato: String(campana.relacion.ronda),
+            detalle: `Ronda ${campana.relacion.ronda}${campana.relacion.publico ? ` de ${campana.relacion.publico}` : ""} del Modelo de Monitoreo${campana.relacion.viene_de ? ", viene de la ronda anterior" : ", primera ronda"}`,
+          } : { origen: "monitoreo", rotulo: "Modelo de Monitoreo", detalle: "Las rondas y las cuotas las define el Modelo de Monitoreo" };
+  const entregaDeCampana: ChromeStatusChip[] = config ? [{
+            id: "telefonica-entrega",
+            label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Libro de barrido sin generar",
+            tone: config.barrido.conectado_en_monitoreo ? "success" : config.barrido.construido ? "warn" : "neutral",
+            detail: "Lo que Monitoreo lee de esta campaña: el Sheets del barrido, conectado en Insumos › Fuentes",
+          }] : [];
+
   const panel = (
     <section
       key={seccion}
@@ -74,22 +90,16 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
       aria-busy={cargando}
     >
       <div className="rec-terr-seccion">
-        <CabeceraDeMaterial modo="telefonica" seccion={seccion} pestana={pestana} />
-        {/* Pasada de diseño (2 nov 2026): las cifras del barrido arriba. Revamp 2026-12-08: solo en Origen y
-            Material, que es donde se arma el barrido; en Entrega y Supervisión repetían cifras ajenas a la pestaña. */}
-        {config && (seccion === "origen" || seccion === "material") ? (
+        <CabeceraDeMaterial modo="telefonica" seccion={seccion} pestana={pestana} origen={origenDeCampana} entrega={entregaDeCampana} />
+        {/* Las cifras del barrido, una vez: en la primera pestaña de Origen y de Material (auditoría M4, 09-12).
+            Solo números; el estado del libro de barrido va como chip en la cabecera. */}
+        {config && (seccion === "origen" || seccion === "material") && pestana === PESTANAS_TELEFONICAS[seccion][0] ? (
           <CifrasEnTarjeta
             grupo="material-campo/telefonica/cifras"
             cifras={[
               { id: "muestra", rotulo: "Casos de muestra", valor: formatoConteo(config.muestra), nota: "los que entrega el cliente" },
               { id: "backup", rotulo: "Respaldo", valor: formatoConteo(config.backup), nota: "para reponer los que no contestan" },
               { id: "telefonos", rotulo: "Teléfonos por caso", valor: formatoConteo(config.telefonos), nota: `llave "${config.llave}"` },
-              {
-                id: "documento", rotulo: "Libro de barrido",
-                valor: <span className="rec-cifra-estado">{config.barrido.conectado_en_monitoreo ? "Conectado" : config.barrido.construido ? "En Drive" : "Sin generar"}</span>,
-                nota: config.barrido.conectado_en_monitoreo ? "Monitoreo ya lo lee" : config.barrido.construido ? "falta conectarlo en Monitoreo" : "se genera y sube a Drive en Material",
-                tono: config.barrido.conectado_en_monitoreo ? "listo" : "aviso",
-              },
             ]}
           />
         ) : null}
@@ -127,12 +137,6 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
       chrome={(
         <BarraDeCampana
           cabecera={cabecera}
-          origen={campana.relacion?.ronda ? {
-            origen: "monitoreo",
-            rotulo: "Ronda",
-            dato: String(campana.relacion.ronda),
-            detalle: `Ronda ${campana.relacion.ronda}${campana.relacion.publico ? ` de ${campana.relacion.publico}` : ""} del Modelo de Monitoreo${campana.relacion.viene_de ? ", viene de la ronda anterior" : ", primera ronda"}`,
-          } : { origen: "monitoreo", rotulo: "Modelo de Monitoreo", detalle: "Las rondas y las cuotas las define el Modelo de Monitoreo" }}
           secciones={(
             <SectionPillbar
               modulo="material-campo"
@@ -152,12 +156,6 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           )}
           onActualizar={() => { void recargar(); }}
           actualizando={cargando}
-          estado={config ? [{
-            id: "telefonica-entrega",
-            label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Libro de barrido sin generar",
-            tone: config.barrido.conectado_en_monitoreo ? "success" : config.barrido.construido ? "warn" : "neutral",
-            detail: "Lo que Monitoreo lee de esta campaña: el Sheets del barrido, conectado en Insumos › Fuentes",
-          }] : []}
           ariaLabel="Controles de la campaña telefónica"
         />
       )}

@@ -133,7 +133,7 @@ export function ConfirmarBorrarCampana({ panel, campana, onBorrar, onCancelar }:
             </PulsoButton>
             {campana && fase.paso === "aviso" ? (
               <PulsoButton variant="danger" size="sm" onClick={() => dispatch({ type: "continuar" })}>
-                <Trash2 size={14} aria-hidden /> Borrar…
+                <Trash2 size={14} aria-hidden /> Borrar
               </PulsoButton>
             ) : null}
             {campana && fase.paso !== "aviso" ? (

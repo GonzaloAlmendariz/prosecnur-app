@@ -41,10 +41,15 @@ export function CuotaPorUnidad({ campaignId, unidades, foco, onFoco, asignacion 
   const filas = unidades.unidades_cuota;
   const elegida = filas.find((u) => claveDe(u) === foco) ?? filas[0] ?? null;
   const detalle = useRef<HTMLElement>(null);
-  const primera = useRef(true);
+  // La cámara va al detalle sólo cuando el usuario elige otra zona, no al montar. Se compara con la zona
+  // anterior y no con una bandera de "primera vez": en desarrollo el efecto corre dos veces al montar y la
+  // bandera dejaba pasar la segunda, que bajaba el panel 160 px y escondía la cabecera de la pestaña.
+  const zonaAnterior = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    // La cámara va al detalle sólo cuando el usuario elige, no al montar.
-    if (primera.current) { primera.current = false; return; }
+    const zona = elegida?.id_zona ?? null;
+    const antes = zonaAnterior.current;
+    zonaAnterior.current = zona;
+    if (antes === undefined || antes === null || antes === zona) return;
     detalle.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [elegida?.id_zona]);
   if (!elegida) return null;
