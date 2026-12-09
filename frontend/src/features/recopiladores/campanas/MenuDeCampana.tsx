@@ -9,6 +9,7 @@ import type { CampanaMaterial } from "../../../api/materialCampanas";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { MoreHorizontal } from "../../../vendor/lucide-react";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
+import { rotuloDeCierre, type ControlDeCierreProps } from "./ControlDeCierre";
 import { rotuloDelMenu } from "./nombreUnico";
 import "./movimiento.css";
 
@@ -19,11 +20,13 @@ type Props = {
   className?: string;
   /** Lo que distingue a la campaña (actor o asunto): va en el nombre accesible del menú. */
   subtitulo?: string;
+  /** En la campaña abierta: cerrar o reabrir la sección activa, primera opción del menú. */
+  cierre?: ControlDeCierreProps | null;
 };
 
-export function MenuDeCampana({ campana, acciones, onAccion, className, subtitulo = "" }: Props) {
+export function MenuDeCampana({ campana, acciones, onAccion, className, subtitulo = "", cierre = null }: Props) {
   const [abierto, setAbierto] = useState(false);
-  if (!acciones.length) return null;
+  if (!acciones.length && !cierre) return null;
   const rotulo = rotuloDelMenu(campana, subtitulo);
   return (
     <Popover.Root open={abierto} onOpenChange={setAbierto}>
@@ -42,6 +45,20 @@ export function MenuDeCampana({ campana, acciones, onAccion, className, subtitul
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="rec-campana-menu" align="end" sideOffset={6} collisionPadding={12} aria-label={rotulo}>
+          {cierre ? (
+            <button
+              type="button"
+              className="rec-campana-menu-item rec-campana-menu-cierre"
+              disabled={cierre.ocupado}
+              aria-pressed={cierre.cerrada}
+              onClick={() => {
+                setAbierto(false);
+                cierre.onAlternar();
+              }}
+            >
+              {rotuloDeCierre(cierre)}
+            </button>
+          ) : null}
           {acciones.map((accion) => (
             <button
               key={accion.id}

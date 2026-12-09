@@ -29,7 +29,8 @@
   background: var(--pulso-surface-2);
   border-bottom: 1px solid var(--pulso-border);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: center;
 }
 
@@ -51,15 +52,33 @@
 .rec-calenv-semana:first-of-type > .rec-calenv-dia { border-top: 0; }
 .rec-calenv-dia:hover { background: var(--pulso-surface-2); }
 .rec-calenv-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 55%, var(--pulso-surface)); }
+/* Una fecha del calendario académico (feriado, exámenes) lleva el tinte de aviso, como en el Cronograma. */
+.rec-calenv-dia.is-evento { background: color-mix(in srgb, var(--pulso-warn-bg) 80%, transparent); }
+.rec-calenv-muestra.is-evento { background: color-mix(in srgb, var(--pulso-warn-bg) 80%, transparent); border-color: transparent; border-radius: 2px; }
+.rec-calenv-evento {
+  display: block;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-micro-size);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .rec-calenv-dia.is-pasado .rec-calenv-numero { color: var(--pulso-text-faint); }
 .rec-calenv-dia.is-elegido { background: var(--pulso-module-fieldkit-soft); }
-.rec-calenv-dia.is-hoy { box-shadow: inset 0 0 0 2px var(--pulso-module-fieldkit); }
+/* Hoy: el número en un círculo del tono del módulo, sin marco en la celda (M17). */
+.rec-calenv-dia.is-hoy .rec-calenv-numero {
+  align-self: flex-start;
+  background: var(--pulso-module-fieldkit);
+  border-radius: var(--pulso-radius-chip);
+  color: var(--pulso-surface);
+  padding: 0 7px;
+}
 .rec-calenv-dia:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: -2px; }
 
 .rec-calenv-numero {
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -74,7 +93,7 @@
   padding: 2px 6px;
   border-radius: 6px;
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -139,6 +158,6 @@
 .rec-calenv-item:hover { background: var(--pulso-surface-2); }
 .rec-calenv-item:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: 1px; }
 .rec-calenv-item.is-elegido { background: var(--pulso-module-fieldkit-soft); border-color: color-mix(in srgb, var(--pulso-module-fieldkit) 30%, transparent); }
-.rec-calenv-item-fecha { grid-area: fecha; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
+.rec-calenv-item-fecha { grid-area: fecha; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; }
 .rec-calenv-item-nombre { grid-area: nombre; color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec-calenv-item > .pulso-estado-chip, .rec-calenv-item > :last-child:not(.rec-calenv-item-nombre):not(.rec-calenv-item-fecha) { grid-area: estado; }

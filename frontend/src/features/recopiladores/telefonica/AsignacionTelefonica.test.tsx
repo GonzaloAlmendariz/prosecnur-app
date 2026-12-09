@@ -120,8 +120,8 @@ describe("Telefónica › Asignación a operadores", () => {
     await pintar();
     const tabla = contenedor.querySelector("table");
     const fila = (o: string) => [...(tabla?.querySelectorAll("tbody tr") ?? [])].find((tr) => tr.textContent?.includes(o));
-    expect([...(fila("Ana Flores")?.querySelectorAll("td") ?? [])].map((td) => td.textContent)).toEqual(["Ana Flores", "1.0", "7", "0", "7"]);
-    expect([...(fila("Luis Paz")?.querySelectorAll("td") ?? [])].map((td) => td.textContent)).toEqual(["Luis Paz", "1.0", "3", "0", "3"]);
+    expect([...(fila("Ana Flores")?.querySelectorAll("td") ?? [])].map((td) => td.textContent)).toEqual(["Ana Flores", "", "7", "0", "7"]);
+    expect([...(fila("Luis Paz")?.querySelectorAll("td") ?? [])].map((td) => td.textContent)).toEqual(["Luis Paz", "", "3", "0", "3"]);
     expect(contenedor.textContent).toContain("Norte: sin operadores marcados; sus casos quedan sin asignar.");
     expect(contenedor.textContent).toContain("Semilla 20261201");
     expect(boton("Asignar")?.disabled).toBe(false);
@@ -142,24 +142,38 @@ describe("Telefónica › Asignación a operadores", () => {
     expect(puts.at(-1)?.asignacion.operadores_por_cuota).toEqual({ Lima: ["Ana Flores"] });
   });
 
-  it("cambiar la carga manda carga al soltar el deslizador", async () => {
+  it("la carga se escribe en su columna del reparto y se guarda al confirmar, redondeada", async () => {
     await pintar();
-    const deslizador = contenedor.querySelector<HTMLInputElement>('input[aria-label="Carga de Rosa Quispe"]');
-    expect(deslizador).not.toBeNull();
-    if (!deslizador) return;
+    const campo = contenedor.querySelector<HTMLInputElement>('table input[aria-label="Carga de Rosa Quispe"]');
+    expect(campo).not.toBeNull();
+    if (!campo) return;
+    expect(campo.value).toBe("1.0");
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(deslizador, "0.5");
-      deslizador.dispatchEvent(new Event("input", { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(campo, "0.54");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(puts).toHaveLength(0);
-    await act(async () => { deslizador.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, key: "ArrowLeft" })); });
+    await act(async () => { campo.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })); });
     expect(puts).toHaveLength(1);
     expect(puts[0].asignacion.carga).toEqual({ "Ana Flores": 1, "Luis Paz": 1, "Rosa Quispe": 0.5 });
+    expect(contenedor.querySelector('input[type="range"]')).toBeNull();
+  });
+
+  it("con la carga igual a la guardada, salir del campo no guarda", async () => {
+    await pintar();
+    const campo = contenedor.querySelector<HTMLInputElement>('input[aria-label="Carga de Ana Flores"]');
+    if (!campo) throw new Error("sin campo");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(campo, "1");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => { campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+    expect(puts).toHaveLength(0);
   });
 
   it("volver a sortear cambia la semilla y nada más", async () => {
     await pintar();
-    await act(async () => { boton("Volver a sortear")?.click(); });
+    await act(async () => { boton("Nueva asignación aleatoria")?.click(); });
     expect(puts).toHaveLength(1);
     expect(puts[0].asignacion).toEqual({ ...ASIGNACION, semilla: 20261202 });
   });
@@ -168,7 +182,7 @@ describe("Telefónica › Asignación a operadores", () => {
     await pintar();
     retener = true;
     await arrastrar("Rosa Quispe", "Norte");
-    await act(async () => { boton("Volver a sortear")?.click(); });
+    await act(async () => { boton("Nueva asignación aleatoria")?.click(); });
     await act(async () => { boton("Quitar a Luis Paz de Lima")?.click(); });
     expect(puts).toHaveLength(1);
     // Mientras viaja, la vista ya muestra lo pedido.

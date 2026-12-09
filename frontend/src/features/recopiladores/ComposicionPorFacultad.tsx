@@ -49,7 +49,7 @@ export function ComposicionPorFacultad({ unidades }: { unidades: CollectionUnit[
     >
       <p className="rec-facultades-lead">
         {c.filas.length} facultades, {miles(c.elegibles)} alumnos elegibles y
-        {" "}{respaldo.toLocaleString("es-PE", { maximumFractionDigits: 1 })} reservas por aula
+        {" "}{respaldo.toLocaleString("es-PE", { maximumFractionDigits: 1 })} {respaldo === 1 ? "reserva" : "reservas"} por aula
       </p>
       <p className="rec-facultades-cabecera" aria-hidden>
         <span>aulas</span><span>elegibles</span>

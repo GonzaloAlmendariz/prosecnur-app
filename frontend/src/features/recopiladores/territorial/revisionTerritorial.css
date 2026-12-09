@@ -64,6 +64,7 @@
   border-top: 1px solid var(--pulso-border-strong);
   border-left: 1px solid var(--pulso-border-strong);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text);
 }
@@ -77,16 +78,17 @@
   border-bottom: 1px solid var(--pulso-border-strong);
   text-align: center;
 }
-.rec-terr-conteo-cab { background: var(--pulso-surface-2); font-weight: 700; }
+.rec-terr-conteo-cab { background: var(--pulso-surface-2); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); }
 .rec-terr-conteo-cab.es-filas { grid-row: span 2; justify-content: flex-start; text-align: left; }
 .rec-terr-conteo-cab.es-grupo { grid-column: span 3; }
-.rec-terr-conteo-cab.es-parte { background: var(--pulso-surface); font-weight: 600; color: var(--pulso-text-soft); }
-.rec-terr-conteo-rejilla > .rec-terr-conteo-fila { justify-content: flex-start; text-align: left; font-weight: 600; }
+.rec-terr-conteo-cab.es-parte { background: var(--pulso-surface); color: var(--pulso-text-soft); }
+.rec-terr-conteo-rejilla > .rec-terr-conteo-fila { justify-content: flex-start; text-align: left; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); }
 .rec-terr-conteo-celda.es-cuota { font-weight: 700; }
 
 /* Códigos de resultado: tabla de ancho completo; el pie agrega un resultado propio. */
 .rec-terr-codigo-tipo { display: inline-flex; align-items: center; gap: 4px; }
 .rec-terr-codigo-tipo svg { color: var(--pulso-text-soft); }
+.rec-terr-codigo-siempre { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
 .rec-terr-codigos-pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
 .rec-terr-codigos-pie .rec-terr-codigos-nuevo { flex: 0 1 380px; min-width: 220px; }
 .rec-terr-miniatura-lienzo .rec-terr-conteo-marco { overflow: hidden; }

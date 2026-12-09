@@ -1,29 +1,32 @@
-// Las cifras de la lista, arriba del tablero. Cuatro tarjetas pares: mismo
-// marco pase lo que pase con sus cifras (C2, grupo `equal`).
+// Las cifras de la lista, arriba del tablero, con las tarjetas de cifra del kit: el mismo
+// dibujo que Seguimiento y las demás campañas (C2, grupo `equal`).
 
 import type { ResumenDeContactos } from "../../../../api/mailContactos";
-import { tarjetasDeResumen } from "./modeloContactos";
+import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../components/CifrasEnTarjeta";
+import { tarjetasDeResumen, type TarjetaDeResumen } from "./modeloContactos";
 
 type Props = {
   resumen: ResumenDeContactos;
 };
 
+const TONO: Record<TarjetaDeResumen["tono"], CifraEnTarjeta["tono"]> = {
+  neutro: undefined,
+  acento: undefined,
+  aviso: "aviso",
+  exito: "listo",
+};
+
 export function ResumenContactos({ resumen }: Props) {
-  const tarjetas = tarjetasDeResumen(resumen);
+  const cifras: CifraEnTarjeta[] = tarjetasDeResumen(resumen).map((t) => ({
+    id: t.id,
+    rotulo: t.titulo,
+    valor: t.valor,
+    nota: t.detalle,
+    tono: TONO[t.tono],
+  }));
   return (
-    <ul
-      className="rec-contactos-resumen"
-      aria-label="Resumen de la lista"
-      data-qa-geometry-group="material-campo/correo/contactos/resumen"
-      data-qa-geometry-contract="equal"
-    >
-      {tarjetas.map((t) => (
-        <li key={t.id} className={`rec-contactos-cifra is-${t.tono}`} data-testid={`contactos-cifra-${t.id}`}>
-          <span className="rec-contactos-cifra-titulo">{t.titulo}</span>
-          <strong className="rec-contactos-cifra-valor">{t.valor}</strong>
-          <span className="rec-contactos-cifra-detalle">{t.detalle}</span>
-        </li>
-      ))}
-    </ul>
+    <section className="rec-contactos-resumen" aria-label="Resumen de la lista">
+      <CifrasEnTarjeta cifras={cifras} grupo="material-campo/correo/contactos/resumen" />
+    </section>
   );
 }

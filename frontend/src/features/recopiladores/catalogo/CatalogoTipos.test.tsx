@@ -111,7 +111,7 @@ describe("CatalogoTipos", () => {
       <CatalogoTipos payload={null} onStateRefresh={async () => {}} />,
     );
     // La carga es la del kit (LoadingBlock): caja propia con su alto y role=status.
-    expect(html).toContain("Leyendo el catálogo…");
+    expect(html).toContain("Leyendo el catálogo");
     expect(html).toContain('class="pulso-loading-block');
     expect(html).toContain('role="status"');
   });

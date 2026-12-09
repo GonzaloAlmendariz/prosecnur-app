@@ -42,7 +42,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
 import { DEFINICION_DE_STATUS_MAX } from "../../../api/materialTelefonica";
-import { GripVertical, ListChecks, Plus } from "../../../vendor/lucide-react";
+import { GripVertical, Plus } from "../../../vendor/lucide-react";
 import {
   agruparPorClase,
   aplicarOperaciones,
@@ -175,7 +175,7 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
       className="rec-tel-tarjeta rec-tel-status-panel"
       data-entra="sube"
       data-qa-geometry-member
-      title={<><ListChecks size={16} aria-hidden /> Status del barrido</>}
+      aria-label="Status del barrido"
       actions={porCompletar ? (
         <PulsoButton
           variant="secondary"

@@ -150,7 +150,6 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
                 etiquetas={etiquetas}
                 conFiltros={conFiltros}
                 selector={selector}
-                onElegirVariables={panelVariables.abrir}
                 onIrAImportar={onIrAImportar}
                 onQuitarFiltros={limpiarFiltros}
                 onReintentar={refrescar}

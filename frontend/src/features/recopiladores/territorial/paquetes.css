@@ -171,3 +171,11 @@
 @media (prefers-reduced-motion: reduce) {
   .rec-terr-sugeridas .rec-terr-chip, .rec-terr-paquetes .rec-terr-filas li { transition: none; }
 }
+
+/* M37: la lista de titulares avisa con una sombra al pie que sigue abajo (como la lista del equipo en el Plan de
+   campo); la capa "local" viaja con el contenido y la tapa al llegar al final. */
+.rec-terr-paquetes-secundaria .rec-terr-puntuales-lista {
+  background:
+    linear-gradient(to top, var(--pulso-surface) 45%, transparent) center bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--pulso-text) 16%, transparent), transparent) center bottom / 100% 12px no-repeat scroll;
+}

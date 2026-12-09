@@ -29,7 +29,7 @@
   margin: 0;
   padding: var(--pulso-space-2);
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
@@ -49,7 +49,7 @@
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
 }
 .rec-asig-lectura p { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
