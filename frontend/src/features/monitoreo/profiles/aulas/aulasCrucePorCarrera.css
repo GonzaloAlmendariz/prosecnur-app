@@ -35,8 +35,6 @@
 }
 .aulas-cxc-cab {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
   padding-bottom: 5px;
   border-bottom: 1px solid var(--pulso-border);
@@ -258,8 +256,6 @@
   white-space: nowrap;
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 .aulas-cxc-tabla tbody td {

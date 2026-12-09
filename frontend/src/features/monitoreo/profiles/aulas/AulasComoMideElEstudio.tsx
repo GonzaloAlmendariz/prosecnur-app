@@ -97,9 +97,7 @@ export function AulasComoMideElEstudio({
       <div className="aulas-como-mide-campo" data-qa-geometry-group="aulas-como-mide-campo-1" data-qa-geometry-contract="intrinsic">
         <span className="aulas-como-mide-rotulo">Medición de la cuota</span>
         <p className="aulas-como-mide-nota">
-          Decide de qué es cada grupo del avance. Con una dimensión que se
-          resuelve por persona, el valor de cada respuesta sale de su código
-          cruzado contra el padrón, no del curso-horario donde se recogió.
+          Con una dimensión por persona, el valor sale del padrón y no del curso-horario.
         </p>
         <div className="aulas-como-mide-chips">
           {dimensiones.length === 0 ? (
@@ -168,9 +166,7 @@ export function AulasComoMideElEstudio({
       <div className="aulas-como-mide-campo" data-qa-geometry-group="aulas-como-mide-campo-2" data-qa-geometry-contract="intrinsic">
         <span className="aulas-como-mide-rotulo">Agrupación del resumen de Avance</span>
         <p className="aulas-como-mide-nota">
-          No es la cuota: es la tabla que cuenta cursos-horario planificados y
-          aplicados. Un estudio que vive dentro de una facultad la deja en una
-          sola fila, y por carrera dice dónde está el trabajo.
+          Filas de la tabla de cursos-horario planificados y aplicados en Avance › Resumen.
         </p>
         <div className="aulas-como-mide-chips">
           {agrupables.map((d) => (
@@ -193,10 +189,7 @@ export function AulasComoMideElEstudio({
       <div className="aulas-como-mide-campo" data-qa-geometry-group="aulas-como-mide-campo-3" data-qa-geometry-contract="intrinsic">
         <span className="aulas-como-mide-rotulo">Inicio del campo</span>
         <p className="aulas-como-mide-nota">
-          Lo recogido antes de esa fecha es ensayo (capacitación, pruebas del
-          enlace) y sale por "Fuera del operativo". Hace falta porque los
-          descartes de arriba casan valores del colector, y una prueba abierta
-          con el enlace del formulario no trae ninguno.
+          Lo recogido antes de esta fecha cuenta como ensayo y sale por "Fuera del operativo".
         </p>
         <div className="aulas-como-mide-fecha">
           <input

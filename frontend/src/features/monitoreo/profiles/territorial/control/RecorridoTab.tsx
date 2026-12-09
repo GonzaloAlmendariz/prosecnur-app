@@ -308,7 +308,7 @@ function RecorridoTabImpl({
             </span>
             {avisoDelFoco ? <EstadoChip label={avisoDelFoco} tone="warn" /> : null}
           </header>
-          <div className="mon-rgps-marco" data-qa-geometry-capacity="owned">
+          <div className="mon-rgps-marco" data-qa-geometry-capacity="owned" aria-busy={esperando || undefined}>
             <MapaDeLaJornada
               ariaLabel={`GPS de la jornada de ${aplicador.aplicador} el ${jornada.rotulo}: ${fmt(resumen.formularios)} ${resumen.formularios === 1 ? "formulario" : "formularios"}, ${fmt(resumen.lejos)} a más de 150 m de la manzana de su UMP`}
               formularios={formularios}
