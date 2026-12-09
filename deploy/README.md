@@ -1,5 +1,10 @@
 # Deploy web del Dashboard
 
+> Retirado el 2026-12-09 (ADR 0159): el tablero anterior, el botón Deploy y
+> `api/scripts/publicacion_preparar.R` ya no existen. El Dashboard se publica
+> como paquete estático (ADR 0151). Lo que sigue queda como referencia del
+> runtime público, que solo sirve artefactos de Monitoreo ya publicados.
+
 Documentación operativa para publicar el Dashboard de un proyecto a la
 web. La app de Prosecnur (local, Electron) tiene un botón **Deploy**
 (Fase 4 del plan) que automatiza este flujo, pero los archivos de acá

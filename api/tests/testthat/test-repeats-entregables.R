@@ -3,8 +3,7 @@
 #   (a) el export/preview de una base HIJA no fuga las llaves técnicas de repeat
 #       (`_index`/`_parent_index`/`_parent_table_name`/`_submission__id`) pero SÍ
 #       conserva las columnas heredadas de la madre (attr repeat_inherited),
-#   (b) las secciones del dashboard sobre la MADRE excluyen las preguntas del
-#       repeat (fantasmas) y una base HIJA no rompe el dashboard,
+#   (b) las secciones del tablero anterior: se fueron con su motor (ADR 0159),
 #   (c) el PDF de formulario marca la sección `begin_repeat` como repetible,
 #   (d) la ficha técnica refleja el grano de instancia (N=instancias) de la hija.
 
@@ -172,7 +171,7 @@ test_that("(a) el export SAV de la hija no fuga llaves técnicas pero sí las he
   expect_true("sexo" %in% names(sav))
 })
 
-# --- (b) Dashboard: fantasmas fuera de la madre, hija no rompe ----------------
+# --- Base MADRE con un repeat (la usan las secciones de abajo) ---------------
 
 # MADRE: caracterización top-level + begin_repeat con la pregunta del roster.
 .re_madre_inst <- function() {
@@ -190,33 +189,6 @@ test_that("(a) el export SAV de la hija no fuga llaves técnicas pero sí las he
   data.frame(sexo = c("1", "2", "1"), edad = c("30", "40", "25"),
              stringsAsFactors = FALSE, check.names = FALSE)
 }
-
-test_that("(b) las secciones del dashboard de la MADRE excluyen la pregunta del repeat", {
-  secs <- .dashboard_build_secciones(.re_madre_inst(), .re_madre_df())
-  all_vars <- unlist(secs, use.names = FALSE)
-  expect_false("srv_claridad" %in% all_vars)  # fantasma: no debe aparecer
-  expect_true("sexo" %in% all_vars)
-  expect_true("edad" %in% all_vars)
-})
-
-test_that("(b) una base HIJA repeat no rompe el dashboard y lista sus preguntas top-level", {
-  # El instrumento hijo envuelve las preguntas en begin_group (no begin_repeat):
-  # repeat_depth = 0, así que NO son fantasmas y sí deben listarse.
-  child_inst <- list(survey = data.frame(
-    type = c("begin_group", "text", "text", "end_group"),
-    name = c("rep_servicios", "srv_claridad", "sexo", "rep_servicios"),
-    label = c("Servicios", "Claridad del servicio", "Sexo", ""),
-    stringsAsFactors = FALSE, check.names = FALSE
-  ))
-  child_df <- .re_child_df()
-  # No debe romper sobre una base hija (degradación con gracia).
-  secs <- .dashboard_build_secciones(child_inst, child_df)
-  all_vars <- unlist(secs, use.names = FALSE)
-  expect_true("srv_claridad" %in% all_vars)
-  expect_true("sexo" %in% all_vars)
-  # Las llaves técnicas nunca entran a las secciones (no son preguntas).
-  expect_false(any(c("_index", "_parent_index") %in% all_vars))
-})
 
 # --- (c) PDF de formulario: sección repeat marcada como repetible -------------
 

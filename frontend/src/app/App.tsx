@@ -18,9 +18,8 @@ import { ProveedorDeTooltips } from "../components/Tooltip";
 // Dashboard — code-split para no arrastrar plotly al bundle principal.
 // Su payload solo se carga cuando el usuario entra a /tablero. La ruta
 // se mantiene como `/tablero` por compatibilidad de URLs.
-// La ruta de admin monta el wrapper que resuelve `?pestana=`; el artefacto
-// público monta `DashboardPage` directo desde `PublicArtifactApp`, fuera del
-// Router. El code-split se mantiene: plotly no entra al bundle principal.
+// La ruta monta el wrapper que resuelve `?pestana=`. El tablero anterior
+// (`DashboardPage`) se retiró: el tablero publicado vive en su propio visor.
 const DashboardRuta = lazyWithReload(
   () => import("../features/dashboard/DashboardRuta"),
   "DashboardRuta",

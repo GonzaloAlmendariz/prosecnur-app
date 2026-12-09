@@ -325,7 +325,12 @@ describe("Texto, Ficha técnica, Filtro e Imagen", () => {
     expect(pie()).toBe("Estudio completo.");
     pintar(FichaTecnica, b, ficha, ctx({ modo: "editor", filtro: [{ variable: "M3_edu", codigo: "1" }] }));
     expect(texto()).toContain("Falta declarar en la Ficha del estudio el universo.");
-    expect(pie()).toBe("Estudio completo, sin el filtro Nivel educativo.");
+    expect(pie()).toBe("Estudio completo, sin el filtro de Nivel educativo.");
+    // La pregunta del filtro sin rótulo propio toma el nombre de la barra; sin ninguno, no inventa "otra pregunta".
+    pintar(FichaTecnica, b, ficha, ctx({ modo: "lector", filtro: [{ variable: "sexo", codigo: "1" }], rotulosDeFiltros: { sexo: "Sexo" } }));
+    expect(pie()).toBe("Estudio completo, sin el filtro de Sexo.");
+    pintar(FichaTecnica, b, ficha, ctx({ modo: "lector", filtro: [{ variable: "sexo", codigo: "1" }] }));
+    expect(pie()).toBe("Estudio completo, sin el filtro activo.");
     // Un nombre técnico de base no se muestra; sin ficha, lo dice sin inventar.
     const tecnica = normalizarResultado({ medida: "ficha", escala: "ficha", celdas: [], avisos: [], corte: [], ficha: { casos: null, base: "base_1", ponderado: false, faltan: [] } });
     pintar(FichaTecnica, b, tecnica);

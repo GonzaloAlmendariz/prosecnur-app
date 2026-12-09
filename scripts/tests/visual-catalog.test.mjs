@@ -442,10 +442,6 @@ test("expande tuplas, records, factories y arrays de controles críticos", () =>
 test("clasifica roles dinámicos con todas sus variantes semánticas", () => {
   for (const [file, tag] of [
     [
-      "frontend/src/features/dashboard/tabs/DimensionesTab/IndicadorAssembly.tsx",
-      "g",
-    ],
-    [
       "frontend/src/features/monitoreo/profiles/territorial/TerritorialValidationGeoWorkbench.tsx",
       "g",
     ],
@@ -599,20 +595,6 @@ test("cubre tabs y paneles representativos de Procesamiento y Dashboard", () => 
       "Reglas del formulario",
       "Criterios de revisión",
       "Cierre de base",
-    ],
-  );
-  assertExactLabels(
-    "frontend/src/features/dashboard/customize/DashboardCustomizeDialog.tsx",
-    "PANELS",
-    [
-      "Marca",
-      "Pestañas",
-      "FODA",
-      "Matriz",
-      "Íconos",
-      "Gráficos",
-      "Semáforo",
-      "Dimensiones",
     ],
   );
 });
@@ -805,31 +787,6 @@ test("registra superficies dinámicas que el JSX no puede enumerar completo", ()
     assert.equal(template.section, "constructor");
     assert.equal(template.tab, "Varias pestañas / contexto dinámico");
     assert.match(template.attributes.provider, /dangerouslySetInnerHTML/);
-  }
-});
-
-test("atribuye los componentes internos del Dashboard a su pestaña probada", () => {
-  const tabDirectories = {
-    ResumenTab: "Resumen",
-    BaseDatosTab: "Base de datos",
-    DimensionesTab: "Dimensiones",
-  };
-  for (const [directory, expectedTab] of Object.entries(tabDirectories)) {
-    const prefix = `frontend/src/features/dashboard/tabs/${directory}/`;
-    const rows = catalog.entries.filter((entry) =>
-      entry.source.file.startsWith(prefix),
-    );
-    assert.ok(rows.length > 0, prefix);
-    assert.ok(
-      rows.every(
-        (entry) =>
-          entry.module === "dashboard" &&
-          entry.section === "tablero" &&
-          entry.tab === expectedTab &&
-          entry.contextScope === "pestaña-exacta",
-      ),
-      `${directory} contiene contexto transversal o incorrecto`,
-    );
   }
 });
 

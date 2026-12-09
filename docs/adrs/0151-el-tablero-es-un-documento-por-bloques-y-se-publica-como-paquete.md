@@ -587,3 +587,20 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   Se corrige junto con la publicación del paquete.
 - La construcción del editor y de los bloques dentro de la app espera la aprobación del prototipo por Gonzalo. El motor
   (secciones 2, 3, 5, 6 y 7) no depende de esa aprobación.
+
+## Enmienda del 2026-12-09: retiro del tablero anterior
+
+Decisión de Gonzalo (2026-12-09, "Retirarlo"): el tablero anterior de cuatro pestañas (Resumen, Relaciones, Base de
+datos, Dimensiones) sale de la app. Cierra la decisión posterior que dejaba abierta la sección 13 y el ítem D10 del
+checklist de la reforma.
+
+- Se borran `DashboardPage`, `tabs/`, `customize/`, `publish/`, `curation/`, `header/`, `source/`, `theme/`,
+  `palettes/`, `shared/`, su store y su cliente de API. La ruta de admin ya montaba solo el tablero nuevo desde el
+  2026-11-27.
+- `PublicArtifactApp` deja de montar el Dashboard: un artefacto público que no es de Monitoreo muestra que se publicó
+  con una versión anterior y que se vuelve a publicar desde Dashboard, Publicación. El informe público de Monitoreo no
+  cambia.
+- El backend del tablero anterior (`router_dashboard.R`, `dashboard_*.R` sin `tablero`) queda por ahora: la
+  precarga del proyecto (`project_warmup.R`), el guardado del `.pulso` (`project_pulso.R`), la portada
+  (`project_overview.R`) y la auditoría de referencia todavía lo llaman. Se retira en un paso propio, con esas
+  dependencias resueltas.

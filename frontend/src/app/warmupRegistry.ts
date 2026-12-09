@@ -480,12 +480,8 @@ async function warmupGraficosLocalData() {
 }
 
 async function warmupDashboardLocalData() {
-  const api = await import("../api/client");
-  return Promise.allSettled([
-    api.apiDashboardManifest(),
-    api.apiDashboardSourceGet(),
-    api.apiDashboardConfigGet(),
-  ]);
+  const api = await import("../api/dashboardTablero");
+  return Promise.allSettled([api.apiTableroLeerConBase(), api.apiTableroFuente()]);
 }
 
 export const WARMUP_MODULES: WarmupModuleEntry[] = [
@@ -572,7 +568,7 @@ export const WARMUP_MODULES: WarmupModuleEntry[] = [
   {
     id: "dashboard",
     label: "Dashboard",
-    load: () => import("../features/dashboard/DashboardPage"),
+    load: () => import("../features/dashboard/tablero/TableroModulo"),
   },
   {
     id: "dashboard_datos",
@@ -592,10 +588,7 @@ export const WARMUP_MODULES: WarmupModuleEntry[] = [
   {
     id: "html_to_image",
     label: "Exportación visual",
-    load: () => Promise.all([
-      import("html-to-image"),
-      import("../features/dashboard/shared/FullscreenWrapper"),
-    ]),
+    load: () => import("html-to-image"),
   },
 ];
 

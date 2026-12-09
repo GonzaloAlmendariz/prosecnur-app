@@ -4,7 +4,7 @@
  * proyecto la pestaña quedaba vacía aunque los archivos estuvieran en la carpeta.
  *
  * El motor manda en el orden, la disponibilidad y si el tablero cambió después de armar el archivo; lo que solo
- * sabe la sesión (título con que se armó, enlace, peso del HTML) se conserva por identificador de archivo.
+ * sabe la sesión (enlace, peso del HTML) se conserva por identificador de archivo.
  */
 
 import type { ListaDePublicados, PaquetePublicado } from "../modelo/tipos";
@@ -19,7 +19,7 @@ function desdeElMotor(p: PaquetePublicado, previo: Publicado | undefined): Publi
   return {
     ...(previo ?? {}),
     id: p.file_id,
-    titulo: previo?.titulo ?? "",
+    titulo: previo?.titulo || p.titulo || "",
     archivo: {
       ...(previo?.archivo ?? {}),
       fileId: p.file_id,
@@ -32,7 +32,9 @@ function desdeElMotor(p: PaquetePublicado, previo: Publicado | undefined): Publi
     fecha: p.fecha || previo?.fecha || "",
     paginas: p.paginas ?? previo?.paginas ?? 0,
     bloques: p.bloques ?? previo?.bloques ?? 0,
-    combinaciones: p.combinaciones ?? previo?.combinaciones ?? 0,
+    // El motor cuenta los estados del paquete, con la vista sin filtro; Paquete y el diálogo cuentan las
+    // combinaciones de filtros, sin ella (`combinacionesDeFiltros`). La tabla decía 24 donde Paquete decía 23.
+    combinaciones: p.combinaciones !== null ? Math.max(0, p.combinaciones - 1) : (previo?.combinaciones ?? 0),
     formato: p.formato,
     disponible: p.disponible,
     desactualizado: p.desactualizado,

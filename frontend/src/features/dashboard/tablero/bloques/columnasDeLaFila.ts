@@ -27,14 +27,15 @@ export function columnasDeLaFila(n: number, cabe: number): number {
 export const ANCHO_COMPACTO_DE_CIFRA = 100;
 
 /**
- * Columnas de la fila para un ancho en px y si van apretadas. Cuando `columnasDeLaFila` dejaría una cifra por fila
- * (hasta tres cifras que no entran a 132 px), la caja del bloque no crece con ellas y las de abajo se cortaban: en un
- * teléfono, "El estudio en cifras" mostraba solo la primera. Si entran a 100 px, van todas en una fila, apretadas.
+ * Columnas de la fila para un ancho en px y si van apretadas. Cuando `columnasDeLaFila` deja una cifra por fila (hasta
+ * tres cifras que no entran a 132 px), van una debajo de otra con el rótulo entero si la celda las deja ver todas: en
+ * un teléfono la página les da ese alto (`altoEnUnaColumna`). Si no caben, en una fila, apretadas, siempre que entren a
+ * 100 px; antes iban apretadas siempre y el rótulo quedaba en "¿Conoce la..." (recorrido del lector, 2026-12-09).
  */
 export function columnasEnLaFila(n: number, ancho: number, filasQueCaben = Infinity): { columnas: number; compacta: boolean } {
   const columnas = columnasDeLaFila(n, cifrasQueCaben(ancho));
   const entranApretadas = n > 1 && Math.floor(ancho / ANCHO_COMPACTO_DE_CIFRA) >= n;
-  if (columnas === 1 && n <= 3 && entranApretadas) return { columnas: n, compacta: true };
+  if (columnas === 1 && n <= 3 && entranApretadas && n > filasQueCaben) return { columnas: n, compacta: true };
   // En varias filas que la celda no deja ver (una fila de 6 cifras en un bloque de 6 por 3 mostraba 3 y escondía el
   // resto sin aviso, tanda 10 del 2026-12-09): todas en una fila apretada, si entran a 100 px.
   if (Math.ceil(n / columnas) > filasQueCaben && entranApretadas) return { columnas: n, compacta: true };
@@ -48,4 +49,16 @@ export function columnasEnLaFila(n: number, ancho: number, filasQueCaben = Infin
 export function cifrasFuera(n: number, columnas: number, filasQueCaben: number): number {
   if (!Number.isFinite(filasQueCaben)) return 0;
   return Math.max(0, n - Math.max(1, Math.floor(filasQueCaben)) * Math.max(1, columnas));
+}
+
+/** Filas de rejilla por cifra cuando van una debajo de otra en una columna (rótulo de hasta dos líneas, número y base). */
+export const FILAS_POR_CIFRA_APILADA = 2;
+
+/**
+ * Alto en filas de rejilla de una fila de `n` cifras en una columna (teléfono): la cabecera del bloque y las cifras una
+ * debajo de otra, con su rótulo entero. Con más de tres van de dos en dos, como en `columnasDeLaFila(n, 2)`.
+ */
+export function altoDeCifrasEnUnaColumna(n: number): number {
+  const filas = n <= 3 ? Math.max(1, n) : Math.ceil(n / columnasDeLaFila(n, 2));
+  return 2 + filas * FILAS_POR_CIFRA_APILADA;
 }

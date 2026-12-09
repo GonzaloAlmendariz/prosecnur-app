@@ -58,96 +58,6 @@ monitoreo_space_test_model <- function(family = "accreditation_monitoring", audi
   )
 }
 
-test_that("snapshot publico de monitoreo guarda solo metadata y payload agregado", {
-  sid <- session_create()
-  on.exit(session_delete(sid), add = TRUE)
-  session_set(sid, "estudio", list(nombre = "Demo ACNUR", bases = list()))
-  session_set(sid, "monitoreo_sources", list(list(id = "fuente-viva", kind = "kobo", label = "Kobo vivo")))
-  session_set(sid, "monitoreo_config", list(sentinel = "config-viva"))
-  session_set(sid, "monitoreo_snapshot", list(
-    data = data.frame(response_id = c("live-1", "live-2"), stringsAsFactors = FALSE),
-    synced_at = "2026-06-18T12:00:00Z"
-  ))
-  session_set(sid, "hojas_ruta_workspace_outputs", list(sample = list(status = "progreso-vivo")))
-
-  payload <- list(monitoreo_report = list(
-    ok = TRUE,
-    generated_at = "2026-06-16T00:00:00Z",
-    synced_at = "2026-06-16T00:00:00Z",
-    profile = list(family = "acreditacion"),
-    accreditation = list(actors = list(), daily_general = list(), sources = list())
-  ))
-  snap <- .dashboard_publish_snapshot(
-    sid,
-    "Demo ACNUR",
-    public_artifact = list(
-      kind = "monitoreo",
-      module = "monitoreo",
-      title = "Demo ACNUR",
-      public_scope = "aggregate",
-      audience = "client",
-      profile_family = "acreditacion",
-      report_scope = "client_report"
-    ),
-    public_payload = payload
-  )
-  stage <- tempfile("pulso_public_test_")
-  dir.create(stage, recursive = TRUE, showWarnings = FALSE)
-  on.exit(unlink(c(stage, snap$path), recursive = TRUE, force = TRUE), add = TRUE)
-  zip::unzip(snap$path, files = "state.rds", exdir = stage)
-  saved <- readRDS(file.path(stage, "state.rds"))
-
-  expect_equal(saved$public_artifact$kind, "monitoreo")
-  expect_equal(saved$public_artifact$public_scope, "aggregate")
-  expect_equal(saved$public_artifact$audience, "client")
-  expect_true(isTRUE(saved$public_artifact_payload$monitoreo_report$ok))
-  expect_equal(length(saved$files), 0L)
-  expect_null(saved$monitoreo_snapshot)
-  expect_null(saved$monitoreo_sources)
-  live <- session_get(sid)
-  expect_null(live$public_artifact)
-  expect_null(live$public_artifact_payload)
-  expect_equal(live$monitoreo_sources[[1]]$id, "fuente-viva")
-  expect_equal(live$monitoreo_config$sentinel, "config-viva")
-  expect_equal(live$monitoreo_snapshot$data$response_id, c("live-1", "live-2"))
-  expect_equal(live$hojas_ruta_workspace_outputs$sample$status, "progreso-vivo")
-})
-
-test_that("staging HF de monitoreo queda deshabilitado", {
-  sid <- session_create()
-  on.exit(session_delete(sid), add = TRUE)
-  session_set(sid, "estudio", list(nombre = "Demo ACNUR", bases = list()))
-
-  err <- expect_error(
-    .dashboard_publish_prepare_space(
-      sid = sid,
-      repo_id = "pulso/demo-monitoreo",
-      space_name = "demo-monitoreo",
-      artifact = list(
-        kind = "monitoreo",
-        module = "monitoreo",
-        title = "Demo ACNUR",
-        public_scope = "aggregate",
-        profile_family = "territorial",
-        report_scope = "advance_summary"
-      ),
-      public_payload = list(monitoreo_report = list(ok = TRUE, publication_model = list()))
-    ),
-    class = "api_error"
-  )
-
-  expect_equal(err$status, 410)
-  expect_equal(err$code, "E_MONITOREO_HF_DISABLED")
-  expect_match(err$message, "Google Sheets")
-})
-
-test_that("publicador HF ya no registra modelos Space de monitoreo en Git LFS", {
-  patterns <- .hf_lfs_track_patterns()
-  expect_equal(.dashboard_publish_artifact_sdk(list(kind = "dashboard")), "docker")
-  expect_true("data/*.pulso" %in% patterns)
-  expect_false(any(grepl("api/inst/www/space", patterns, fixed = TRUE)))
-})
-
 test_that("reporte publico de monitoreo prefiere payload embebido", {
   sid <- session_create()
   on.exit(session_delete(sid), add = TRUE)
@@ -215,20 +125,6 @@ test_that("builder interno de monitoreo conserva datos operativos completos", {
   expect_true(grepl("PHONE-SENTINEL-INTERNO|pii-interno@example\\.test|RID-INTERNAL-1|-12\\.456789|-77\\.654321", json))
 })
 
-test_that("publicacion HF de monitoreo responde como deshabilitada", {
-  sid <- session_create()
-  on.exit(session_delete(sid), add = TRUE)
-
-  err <- expect_error(
-    monitoreo_publish_space(sid, "pulso", "hf_abc", "demo-monitoreo"),
-    class = "api_error"
-  )
-
-  expect_equal(err$status, 410)
-  expect_equal(err$code, "E_MONITOREO_HF_DISABLED")
-  expect_match(err$message, "Google Sheets")
-})
-
 test_that("publicacion interna de monitoreo en Sheets exige confirmacion manual", {
   expect_silent(.monitoreo_require_internal_publication_confirmation("client", list(), channel = "publicacion Sheets"))
   expect_silent(.monitoreo_require_internal_publication_confirmation("internal", list(confirmed_full_data = TRUE), channel = "publicacion Sheets"))
@@ -249,6 +145,9 @@ test_that("modo publico permite solo descriptor y reporte agregado de monitoreo"
 
   expect_true(public_request_allowed("GET", "/api/public/artifact"))
   expect_true(public_request_allowed("GET", "/api/monitoreo/public-report"))
+  # El tablero anterior se retiró (ADR 0159): sus rutas ya no pasan.
+  expect_false(public_request_allowed("GET", "/api/dashboard/manifest"))
+  expect_false(public_request_allowed("POST", "/api/dashboard/resumen/kpis"))
   expect_false(public_request_allowed("POST", "/api/monitoreo/sync"))
   expect_false(public_request_allowed("POST", "/api/monitoreo/publication/xlsx"))
   expect_false(public_request_allowed("POST", "/api/monitoreo/publication/sheets"))

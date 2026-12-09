@@ -21,8 +21,8 @@
 #   - s$codif_por_base[[*]]$inst  — cache del XLSForm parseado
 #   - s$codif_por_base[[*]]$data  — cache del dataframe crudo
 #   - s$estudio$bases[[*]]$validacion$explorador_cache — hashes de views
-#   - s$dashboard_rp_inst / s$dashboard_rp_data — caches del dashboard,
-#       derivables de s$dashboard_source$(xlsform|data)_file_id
+#   - s$dashboard_rp_inst / s$dashboard_rp_data — caches del tablero anterior
+#       (ADR 0159 retiró su motor); un .pulso viejo puede traerlos
 # Excepción deliberada:
 #   - s$monitoreo_territorial_map_cache — cache compacta de geometría de ruta
 #     y GPS clasificado por fase. Viaja en el .pulso para evitar recomputar
@@ -534,10 +534,7 @@
       }
     }
   }
-  # Dashboard: el rp_inst y rp_data son tibbles gordos derivables del par
-  # XLSForm + data referenciado en s$dashboard_source. Se re-importan tras
-  # el load en el paso "dashboard" del warmup o lazy en el primer uso
-  # (dashboard_fuente_warm.R); en modo público, inline en el load.
+  # Caches del tablero anterior (ADR 0159 retiró su motor): un estado viejo puede traerlos y no se guardan.
   # `.session_state_clear` y no `s$x <- NULL`: borrar el nombre deja que un `$`
   # posterior caiga por partial matching en un hermano con el mismo prefijo.
   # Medido en acnur_pdm: sin el nombre, `s$monitoreo_dashboard_cache_token`
@@ -665,12 +662,8 @@
   # Hojas de ruta: los PDFs/ZIP son entregables regenerables desde
   # hojas_ruta_config + marco INEI local; no forman parte del .pulso.
   s$hojas_ruta_ok <- NULL
-  # Dashboard ctx: contiene CLOSURES (`label_var`, `label_idx`, `label_sub`,
-  # `label_ind`, `label_data`) que capturan `.dim_nm_get` en su environment.
-  # Al deserializar en otro proceso R (ej. deploy en HF Space), esas
-  # closures fallan con "could not find function .dim_nm_get". Lo
-  # invalidamos: la próxima llamada a .dashboard_dim_ctx() lo reconstruye
-  # con el namespace activo, donde sí existe.
+  # Contexto del tablero anterior (ADR 0159 retiró su motor): traía closures que no
+  # sobreviven en otro proceso. No se guarda.
   s$dashboard_dim_ctx <- NULL
   .pulso_sanitize_graficos_consolidado_state(s)
 }
@@ -689,14 +682,6 @@
   s
 }
 
-# Delegado de compatibilidad: la reconstrucción de `dashboard_rp_inst` /
-# `dashboard_rp_data` vive en dashboard_fuente_warm.R desde que dejó de
-# correr inline en load_pulso (costaba 1-5 s por apertura re-importando
-# XLSForm + data). Hoy solo el modo público la invoca en el load; el flujo
-# normal la paga en el warmup o como fallback lazy en el primer uso.
-.dashboard_rebuild_after_load <- function(sid) {
-  .dashboard_fuente_rebuild(sid, context = "load")
-}
 
 .pulso_restore_active_stage_flags_after_load <- function(sid) {
   s <- session_get(sid, required = FALSE)
@@ -1937,15 +1922,6 @@
     }
   }
 
-  if (!is.null(s$dashboard_rp_data) && !is.null(s$dashboard_rp_inst)) {
-    new_dash <- normalize_pair(s$dashboard_rp_data, s$dashboard_rp_inst)
-    if (!is.null(new_dash)) {
-      s$dashboard_rp_data <- new_dash$data
-      s$dashboard_rp_inst <- new_dash$inst
-      changed <- TRUE
-    }
-  }
-
   if (!changed) return(invisible(NULL))
 
   # Solo un cambio en las fuentes que consume Validación invalida su
@@ -2826,11 +2802,7 @@ load_pulso <- function(src_path) {
   s_saved$project_last_saved_at <- as.character(
     manifest$saved_at %||% format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   )
-  # Invalidar ctx del dashboard: contiene closures (`label_var`, etc.)
-  # que capturan `.dim_nm_get` en su environment original. En otro
-  # proceso R esas closures fallan; reconstruir lazy en próxima llamada.
-  # Compat con .pulso viejos que persistían el ctx antes de que
-  # `_strip_caches` lo invalidara.
+  # Un .pulso viejo pudo guardar el contexto del tablero anterior (closures de otro proceso): se descarta.
   s_saved$dashboard_dim_ctx <- NULL
   .session_env[[new_sid]] <- s_saved
   .pulso_version_al_abrir(new_sid, manifest, s_saved)   # ADR 0122 §7: candado y aviso, en memoria
@@ -2857,18 +2829,9 @@ load_pulso <- function(src_path) {
     ))
   }
 
-  # 7) Los caches del dashboard (rp_inst / rp_data) YA NO se reconstruyen
-  #    inline: re-importar XLSForm + data costaba 1-5 s en cada apertura con
-  #    dashboard configurado. La reconstrucción corre como paso del warmup
-  #    (/api/project/warmup, durante la pantalla de preparación) y, si nadie
-  #    llama warmup (cliente viejo, headless), como fallback lazy en el
-  #    primer uso del dashboard — ver dashboard_fuente_warm.R.
-  #    Excepción: en modo público (HF Space) el load ocurre UNA vez al boot
-  #    del server sin usuario esperando, y el primer visitante no debe pagar
-  #    el costo; ahí se mantiene el rebuild inline.
-  if (isTRUE(is_public_mode())) {
-    .dashboard_rebuild_after_load(new_sid)
-  }
+  # 7) La fuente del tablero anterior (`dashboard_source`, `dashboard_config`, `dashboard_curacion`) viaja
+  #    tal cual y no se lee: su motor se retiró (ADR 0159). El tablero de hoy hereda de ella el título y el
+  #    logo (dashboard_tablero_heredar_anterior.R).
   # Migración multi-formulario del editor XLSForm: proyectos viejos traen solo
   # `xlsform_state` (mono-formulario). Sembramos la colección `xlsform_forms`
   # con esa única entrada como activa, en runtime, sin pérdida de datos. Es

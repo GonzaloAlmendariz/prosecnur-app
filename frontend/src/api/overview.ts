@@ -142,13 +142,7 @@ export type ProjectOverviewFacts = {
     bases_con_analitica: number;
   };
   dashboard: {
-    sections_count: number;
-    excluded_vars_count: number;
-    confirmed: boolean;
-    published: boolean;
-    published_at: string;
-    rows_count: number;
-    /** El tablero (ADR 0151), que es lo que el módulo arma hoy. Opcional: un backend anterior no lo trae. */
+    /** El tablero (ADR 0151), lo único que la tarjeta cuenta. Opcional: un backend anterior no lo trae. */
     tablero?: {
       revision: number;
       paginas: number;

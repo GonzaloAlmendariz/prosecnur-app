@@ -44,8 +44,13 @@ test_that("audit reference builds a portable .pulso and reopens in fresh session
   expect_equal(s$estudio$nombre, AUDIT_REFERENCE_NAME)
   expect_true(AUDIT_REFERENCE_BASE %in% names(s$estudio$bases))
   expect_true(AUDIT_REFERENCE_PANEL_BASE %in% names(s$estudio$bases))
-  expect_true(is.list(s$dashboard_source))
-  expect_true(isTRUE(s$dashboard_source$ready))
+  # El Dashboard es el tablero (ADR 0159 retiró el anterior): sembrado con la plantilla Panorama.
+  expect_null(s$dashboard_source)
+  expect_null(s$dashboard_config)
+  tablero <- .tablero_leer(s)
+  expect_identical(tablero$identidad$titulo, AUDIT_REFERENCE_NAME)
+  expect_gte(length(tablero$paginas), 1L)
+  expect_gte(length(tablero$paginas[[1]]$bloques), 1L)
   expect_true(isTRUE(s$analitica_dim_ok))
   expect_s3_class(s$rp_dim, "data.frame")
   expect_true(any(grepl("^idx_", names(s$rp_dim))))
@@ -53,17 +58,9 @@ test_that("audit reference builds a portable .pulso and reopens in fresh session
   expect_true(isTRUE(panel_info$available))
   expect_equal(panel_info$key, "response_id")
   expect_gte(panel_info$n_bases, 2L)
-  dash_manifest <- .dashboard_manifest(s)
-  dim_tab <- Filter(function(tab) identical(tab$id, "dimensiones"), dash_manifest$tabs)[[1]]
-  expect_true(isTRUE(dim_tab$available))
   expect_true(is.list(s$xlsform_state))
   expect_equal(s$xlsform_state$source$kind, "xlsform")
   expect_gt(length(s$xlsform_state$workbook$survey$rows), 20L)
-  # Ver nota en test-audit-projects.R: la fuente del dashboard es lazy desde
-  # que se movió al warmup, así que hay que pedir el estado fresco en vez de
-  # asumir que `s` la trae desde el open.
-  s <- .dashboard_fuente_lazy(s)
-  expect_s3_class(s$dashboard_rp_data, "data.frame")
   expect_true(is.list(s$codif_por_base[[AUDIT_REFERENCE_BASE]]))
   expect_true("comentario_open" %in% names(s$codif_por_base[[AUDIT_REFERENCE_BASE]]$grupos_recod))
   graf_cfg <- .graficos_config_get(load_a$session_id)

@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CLASSROOM_LAB_TABS } from "../../../features/calcMuestra/universidad/shared/constants";
 import { CARGA_WORKSPACE_TABS } from "../../../features/carga/CargaWorkspaceModel";
-import {
-  DEFAULT_TABS_ENABLED,
-} from "../../../features/dashboard/store";
 import { PROSECNUR_MODULES } from "../../modules";
 import {
   CALC_MUESTRA_UNIVERSIDAD_PESTANAS,
   TOTAL_PESTANAS_CALC_MUESTRA_UNIVERSIDAD,
 } from "./calcMuestra";
-import { DASHBOARD_PESTANAS, TABLERO_PESTANAS_DATOS, TABLERO_PESTANAS_PUBLICACION } from "./dashboard";
+import { TABLERO_PESTANAS_DATOS, TABLERO_PESTANAS_PUBLICACION } from "./dashboard";
 import {
   PROCESAMIENTO_PESTANAS,
   TOTAL_PESTANAS_PROCESAMIENTO,
@@ -154,24 +151,6 @@ describe("catálogos canónicos de pestañas", () => {
     ]);
   });
 
-  it("fija las cuatro pestañas de Dashboard, cada una con su dirección", () => {
-    expect(firma(DASHBOARD_PESTANAS)).toEqual([
-      "resumen:Resumen",
-      "relaciones:Relaciones",
-      "base_datos:Base de datos",
-      "dimensiones:Dimensiones",
-    ]);
-    // Publicadas desde 2026-08-15: antes la pestaña activa vivía en el store y
-    // `/tablero?pestana=relaciones` no abría nada.
-    expect(DASHBOARD_PESTANAS.map((tab) => tab.to)).toEqual([
-      "/tablero?pestana=resumen",
-      "/tablero?pestana=relaciones",
-      "/tablero?pestana=base_datos",
-      "/tablero?pestana=dimensiones",
-    ]);
-    expect(DASHBOARD_PESTANAS.every((tab) => tab.direccionPublicada)).toBe(true);
-  });
-
   it("mantiene ids, claves y direcciones públicas coherentes", () => {
     const auditables: Array<{
       seccion: string;
@@ -214,10 +193,6 @@ describe("catálogos canónicos de pestañas", () => {
           expect(tab.to).toBe(`/${seccion}?pestana=${tab.id}`);
         }
       }
-    }
-    for (const tab of DASHBOARD_PESTANAS) {
-      expect(tab.id).toBe(tab.key);
-      auditables.push({ seccion: "dashboard", ...tab });
     }
 
     expect(
@@ -285,17 +260,9 @@ describe("catálogos canónicos de pestañas", () => {
         pestanas,
       );
     }
-    // El catálogo del tablero anterior sigue para el artefacto ya publicado, pero ninguna sección lo lista (ítem 13).
-    expect(dashboard?.sections.some((item) => item.tabs === DASHBOARD_PESTANAS)).toBe(false);
     expect(dashboard?.sections.find((item) => item.id === "datos")?.tabs).toBe(TABLERO_PESTANAS_DATOS);
     expect(dashboard?.sections.find((item) => item.id === "publicacion")?.tabs).toBe(TABLERO_PESTANAS_PUBLICACION);
     expect(CARGA_WORKSPACE_TABS).toBe(PROCESAMIENTO_PESTANAS.carga);
     expect(CLASSROOM_LAB_TABS).toBe(CALC_MUESTRA_UNIVERSIDAD_PESTANAS.aulas);
-    expect(DEFAULT_TABS_ENABLED).toEqual({
-      resumen: true,
-      relaciones: true,
-      base_datos: true,
-      dimensiones: true,
-    });
   });
 });

@@ -191,6 +191,8 @@ test_that("un zip o un HTML armado antes del último cambio del tablero se lista
   for (p in pub) {
     expect_identical(p$revision, as.integer(rev), info = p$formato)
     expect_false(p$desactualizado, info = p$formato)
+    # El título sale del archivo: un paquete leído de la carpeta no queda solo con su nombre.
+    expect_identical(p$titulo, "Resultados ola 1", info = p$formato)
   }
   # El analista cambia el tablero: los dos publicados quedan atrás.
   doc <- .tablero_leer(session_get(sid)); doc$identidad$titulo <- "Otro título"
@@ -198,5 +200,6 @@ test_that("un zip o un HTML armado antes del último cambio del tablero se lista
   for (p in .tpk_get_publicados(sid)$json$publicados) expect_true(p$desactualizado, info = p$formato)
   # Un archivo que no se lee no se declara desactualizado.
   expect_identical(.tablero_publicado_revision(tempfile(), "zip"), NA_integer_)
+  expect_identical(.tablero_publicado_documento(tempfile(), "zip")$titulo, NA_character_)
   expect_false(.tablero_publicado_desactualizado(NA_integer_, 5L))
 })

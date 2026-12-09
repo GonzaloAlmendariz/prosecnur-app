@@ -301,9 +301,11 @@ test_that("en protección estricta el aviso del cruce escribe el número de su c
   a <- a[[1]]
   expect_identical(a$sin_respuesta, n)
   expect_true(n %in% .tsr_numeros(a$mensaje))
-  # El mensaje y las cifras son los del modo aviso.
-  expect_identical(a[c("mensaje", "base_total", "base_grupos", "sin_respuesta")],
-                   a0[[1]][c("mensaje", "base_total", "base_grupos", "sin_respuesta")])
+  # Las cifras son las del modo aviso, salvo la suma de los grupos: con este mínimo todos los grupos quedan por
+  # debajo de `suprimir` y el aviso no la escribe (A1, decisión de Gonzalo del 2026-12-09).
+  expect_identical(a[c("base_total", "sin_respuesta")], a0[[1]][c("base_total", "sin_respuesta")])
+  expect_null(a$base_grupos)
+  expect_match(a$mensaje, "^Los grupos no suman el total")
   ejemplos <- Sys.getenv("TABLERO_EJEMPLOS")
   if (nzchar(ejemplos)) {
     writeLines(jsonlite::toJSON(list(sin_respuesta_en_cruce = r[[TABLERO_SIN_RESPUESTA_CAMPO]], avisos = r$avisos, base = r$base),
