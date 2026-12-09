@@ -839,6 +839,7 @@ export const ROTULO_DE_CHEQUEO: Record<string, string> = {
   reminder_audience: "A quién va el recordatorio",
   send_subject_repeated: "Asunto distinto en cada envío",
   contraction: '"Del" y "al"',
+  link_text: "Enlaces que dicen adónde llevan",
   // Saludo por sexo (C8).
   greeting_trato: "Saludo según la persona",
   greeting_trato_word: "Palabra del saludo",
@@ -1052,12 +1053,13 @@ export function resumenDeRevision(errors: number, warnings: number): string {
 
 // ---- vista previa -------------------------------------------------------------
 
-export type VistaDelCorreo = "escritorio" | "telefono" | "oscuro";
+export type VistaDelCorreo = "escritorio" | "telefono" | "oscuro" | "sin-imagenes";
 
 export const ANCHO_DE_VISTA: Record<VistaDelCorreo, number> = {
   escritorio: 648,
   telefono: 375,
   oscuro: 648,
+  "sin-imagenes": 648,
 };
 
 /** Colores del modo oscuro simulado; salen de los tokens del documento. */
