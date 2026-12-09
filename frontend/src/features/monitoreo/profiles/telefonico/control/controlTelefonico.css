@@ -313,7 +313,7 @@
   height: calc(var(--alto) * 0.78);
   min-height: 3px;
   border-radius: 4px 4px 0 0;
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 .mon-barrido-columnas .is-otra i {
@@ -367,7 +367,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 /* Alto natural: la lista mide lo que pide y, si no cabe, desplaza dentro. */
@@ -1146,7 +1146,7 @@
 }
 
 .mon-respuestas-histograma i {
-  background: var(--pulso-brand-navy);
+  background: var(--mon-dato);
 }
 
 /* Lo que se revisa son las cortas: el tramo «< 5 min» en ámbar. Una larga no
@@ -1324,7 +1324,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 .mon-respuestas-barra i b.is-corta {

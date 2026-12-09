@@ -84,6 +84,10 @@ Recorrido completo de los cuatro modos con `ui-quick-check` a 1440x900 (y aulas 
 | 69 | B17, paneles con dirección que no abren nada sin elemento elegido (variable, caso, anular, manzana) | `core/panelSinElemento.ts` (nuevo), `variableElegida.ts`, `BandejaTab.tsx`, `EquipoTab.tsx`, `RecorridoGps.tsx` | Hecho | Con los datos cargados y sin elemento, el panel se retira de la dirección |
 | 70 | Columna Coordinación de la tabla de UMP parte "Sustituir por el reemplazo" en dos líneas a 1440 | `territorial/recorrido/recorrido.css` | Hecho | Acción principal sin corte de línea y columna de 224 px en el panel angosto |
 | 71 | B13, confirmaciones de borrado distintas | `correo-campana-borrar` y `rehacer-plan` | No es de Monitoreo | Ambas son de Material de campo; queda para ese hilo o el de tipografía |
+| 72 | N44, la misma acción con estilos distintos | `telefonico/control/Discrepancias.tsx`, `MarcarParaSupervisar.tsx`, `supervision.css` | Hecho | "Copiar para el equipo" es secundaria con borde en Avisos, No barridos y Discrepancias; "Marcar para supervisar" es la principal de la ficha en el tono del módulo en Calidad y Discrepancias (`data-estilo-propio`); el "Marcado" de fila usa el mismo tono |
+| 73 | N48, barras de conteo en tres azules | `shell/monitoreoShell.css` (`--mon-dato`), `controlTelefonico.css`, `insumosTelefonico.css` | Hecho | Una serie, un azul de datos en Barrido, Respuestas y Estados; las categorías de Ritmo por región siguen con su rampa |
+| 74 | N46, fecha en dos líneas y "Sin efectiva" en las 405 filas de Insistencia | `core/colaDeInsistencia/TablaDeCola.tsx`, `colaDeInsistencia.css` | Hecho | "09/11, hace 7 días" en una línea; la columna Plataforma marca solo la efectiva (raya en las demás, con su `title`) |
+| 75 | N47, semilla en la tarjeta de la ronda | `telefonico/control/RondasDeSupervision.tsx` | Hecho | La semilla va al `title` de la tarjeta ("Semilla de la selección aleatoria"); la tarjeta dice casos, porcentaje y fecha |
 
 ## Pendientes heredados (2026-10-28)
 

@@ -600,8 +600,8 @@
 .mon-cola-tabla th:nth-child(5) { width: 112px; }
 /* «Observación de la hoja» parte línea si la columna del código crece. */
 .mon-cola-tabla thead th:nth-child(4) { white-space: normal; }
-.mon-cola-tabla th:nth-child(6) { width: 100px; }
-.mon-cola-tabla th:nth-child(7) { width: 104px; }
+.mon-cola-tabla th:nth-child(6) { width: 150px; }
+.mon-cola-tabla th:nth-child(7) { width: 84px; }
 
 .mon-cola-tabla tbody th {
   padding-left: var(--pulso-space-4);
@@ -710,14 +710,13 @@
   overflow-wrap: anywhere;
 }
 
-.mon-cola-fecha span,
-.mon-cola-fecha small {
-  display: block;
-  font-variant-numeric: tabular-nums;
+.mon-cola-fecha {
+  white-space: nowrap;
 }
 
-.mon-cola-fecha span {
-  white-space: nowrap;
+.mon-cola-fecha span,
+.mon-cola-fecha small {
+  font-variant-numeric: tabular-nums;
 }
 
 .mon-cola-fecha small {
@@ -735,6 +734,10 @@
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
+}
+
+.mon-cola-kobo-vacia {
+  color: var(--pulso-text-faint);
 }
 
 .mon-cola-kobo.is-efectiva {

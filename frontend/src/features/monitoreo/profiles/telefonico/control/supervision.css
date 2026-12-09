@@ -731,8 +731,8 @@
 }
 
 .mon-sup-marcar.is-compacto.is-marcado {
-  border-color: var(--pulso-brand-navy);
-  color: var(--pulso-brand-navy);
+  border-color: var(--pulso-button-accent);
+  color: var(--pulso-button-accent);
   font-weight: var(--pulso-weight-semibold);
 }
 

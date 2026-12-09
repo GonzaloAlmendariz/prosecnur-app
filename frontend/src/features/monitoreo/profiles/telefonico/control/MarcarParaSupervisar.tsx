@@ -74,6 +74,8 @@ export function MarcarParaSupervisar({ codigo, compacto = false }: { codigo: str
       <button
         type="button"
         className={`mon-insumos-boton${marcado ? "" : " is-primario"}`}
+        // N44: la principal de la ficha del caso, igual en Calidad y en Discrepancias (sin la caja genérica del panel).
+        data-estilo-propio=""
         aria-pressed={Boolean(marcado)}
         disabled={ocupado}
         onClick={pulsar}

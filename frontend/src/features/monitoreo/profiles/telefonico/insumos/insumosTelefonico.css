@@ -268,7 +268,7 @@
 }
 
 .mon-estados-casos > i > i {
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 /* El color de la familia va en una muestra redonda a la izquierda del selector. */
