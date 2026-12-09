@@ -332,6 +332,9 @@ describe("vacío de la lista de preguntas de Cruces (H6, segunda pasada)", () =>
   it("R29: sin variables de cruce la lista deja una línea, sin recuadro; el vacío con la cuenta va en el centro", () => {
     expect(vacioDePreguntasDeCruces(0, 171)).toEqual({ titulo: "", descripcion: "Las preguntas aparecen al elegir una variable de cruce.", forma: "nota" });
     expect(vacioDePreguntasDeCruces(0, 0)?.descripcion).toBe("Sin preguntas que cruzar.");
+    // Sin la lista leída no se afirma que el formulario no traiga variables (primera visita con el motor ocupado).
+    expect(vacioDePreguntasDeCruces(0, undefined)?.descripcion).toBe("Las preguntas aparecen al elegir una variable de cruce.");
+    expect(causaDelVacio(respuestaSinVariablesDeCruce(), { modo: "instrumento" }, undefined).titulo).toBe("Sin variables de cruce");
     const sinVariables = respuestaSinVariablesDeCruce();
     expect(causaDelVacio(sinVariables, { modo: "instrumento" }, 171)).toEqual({
       titulo: "Sin variables de cruce",

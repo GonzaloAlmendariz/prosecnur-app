@@ -652,8 +652,11 @@ export type VacioDePreguntas = { titulo: string; descripcion: string; forma?: "n
  * la lista queda con una línea de texto, sin recuadro. Con variables de cruce
  * elegidas, `null`: rige el vacío de la lista.
  */
-export function vacioDePreguntasDeCruces(variablesACruzar: number, cruzables: number): VacioDePreguntas | null {
+export function vacioDePreguntasDeCruces(variablesACruzar: number, cruzables: number | undefined): VacioDePreguntas | null {
   if (variablesACruzar > 0) return null;
+  // Sin la lista de variables leída (o con su lectura fallida) no se afirma que no haya ninguna: la primera visita tras
+  // abrir un estudio de 4 bases decía "Sin preguntas que cruzar" mientras el motor estaba ocupado.
+  if (cruzables === undefined) return { titulo: "", descripcion: "Las preguntas aparecen al elegir una variable de cruce.", forma: "nota" };
   return {
     titulo: "",
     descripcion: cruzables === 0 ? "Sin preguntas que cruzar." : "Las preguntas aparecen al elegir una variable de cruce.",
