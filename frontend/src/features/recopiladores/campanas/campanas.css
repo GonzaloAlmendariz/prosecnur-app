@@ -485,6 +485,8 @@
   flex: none;
   font-size: var(--pulso-type-body-size);
   gap: 4px;
+  min-height: 24px;
+  box-sizing: border-box;
   padding: 3px 6px;
   text-decoration: none;
 }
