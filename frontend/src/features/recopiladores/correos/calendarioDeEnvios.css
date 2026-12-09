@@ -53,7 +53,14 @@
 .rec-calenv-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 55%, var(--pulso-surface)); }
 .rec-calenv-dia.is-pasado .rec-calenv-numero { color: var(--pulso-text-faint); }
 .rec-calenv-dia.is-elegido { background: var(--pulso-module-fieldkit-soft); }
-.rec-calenv-dia.is-hoy { box-shadow: inset 0 0 0 2px var(--pulso-module-fieldkit); }
+/* Hoy: el número en un círculo del tono del módulo, sin marco en la celda (M17). */
+.rec-calenv-dia.is-hoy .rec-calenv-numero {
+  align-self: flex-start;
+  background: var(--pulso-module-fieldkit);
+  border-radius: var(--pulso-radius-chip);
+  color: var(--pulso-surface);
+  padding: 0 7px;
+}
 .rec-calenv-dia:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: -2px; }
 
 .rec-calenv-numero {

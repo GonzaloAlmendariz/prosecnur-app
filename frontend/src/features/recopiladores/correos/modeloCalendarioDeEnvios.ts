@@ -119,8 +119,13 @@ export function calendarioDeLaCampana(
     const desdeEnvios = fechas[0];
     const hastaEnvios = fechas[fechas.length - 1];
     const cerca = hoy >= sumarDias(desdeEnvios, -28) && hoy <= sumarDias(hastaEnvios, 28);
+    // Al menos cinco semanas, lo que ocupa un mes (auditoría M17): con dos semanas de envíos la grilla dejaba media
+    // pantalla vacía. Se alarga hacia adelante, donde están los envíos que faltan.
     const desde = lunesDe(cerca && hoy < desdeEnvios ? hoy : desdeEnvios);
-    const hasta = sumarDias(lunesDe(cerca && hoy > hastaEnvios ? hoy : hastaEnvios), 6);
+    const hasta = maxFecha(
+      sumarDias(lunesDe(cerca && hoy > hastaEnvios ? hoy : hastaEnvios), 6),
+      sumarDias(desde, 7 * SEMANAS_MINIMAS - 1),
+    );
     const porFecha = new Map<string, EnvioDelCalendario[]>();
     for (const e of todos) porFecha.set(e.fecha, [...(porFecha.get(e.fecha) ?? []), e]);
     let semana: DiaDelCalendario[] = [];
@@ -143,6 +148,10 @@ export function calendarioDeLaCampana(
 }
 
 /** El día que se abre al entrar: hoy si tiene un envío propio; si no, el próximo envío propio; si no, el último. */
+const SEMANAS_MINIMAS = 5;
+
+const maxFecha = (a: string, b: string) => (a > b ? a : b);
+
 export function diaInicial(cal: CalendarioDeLaCampana, hoy: string): string | null {
   if (!cal.propios.length) return null;
   const fechas = cal.propios.map((e) => e.fecha).sort();
