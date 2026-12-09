@@ -261,7 +261,7 @@
 .mon-sal-hoja-tabla tfoot th,
 .mon-sal-hoja-tabla tfoot td {
   border-bottom: 0;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-sal-hoja-tabla tbody .is-num,

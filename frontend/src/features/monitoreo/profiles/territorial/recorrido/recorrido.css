@@ -620,12 +620,14 @@
 .mon-rgps-fila-distrito {
   grid-template-columns: minmax(0, 1fr) minmax(56px, 90px) auto;
   align-items: center;
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* El texto ocupa lo que sobra y salta de línea; la cuota va a la derecha y nunca se desplaza. */
 .mon-rgps-fila-ump {
   grid-template-columns: 26px minmax(0, 1fr) max-content;
   align-items: start;
+  font-weight: var(--pulso-weight-regular);
 }
 
 .mon-rgps-fila-ump > .mon-rgps-num {
@@ -642,6 +644,7 @@
 .mon-rgps-casos button {
   grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) auto;
   align-items: center;
+  font-weight: var(--pulso-weight-regular);
 }
 
 .mon-rgps-caso-fila {
@@ -1089,4 +1092,11 @@
 .mon-rgps-cuotas-barra {
   display: flex;
   justify-content: flex-end;
+}
+
+/* El nombre de la fila (UMP, caso) va en semibold, el rol de subtítulo: la
+ * negrita del navegador para <b> lo dejaba en 700 (N57 de la auditoría estética). */
+.mon-rgps-fila-ump b,
+.mon-rgps-casos button b {
+  font-weight: var(--pulso-weight-semibold);
 }

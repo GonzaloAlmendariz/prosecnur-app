@@ -147,12 +147,20 @@
 .mon-mod-tabla tfoot td {
   border-top: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-mod-tabla th:first-child,
 .mon-mod-tabla td:first-child {
   padding-left: var(--pulso-space-4);
+}
+
+/* La última columna guarda el mismo margen que la primera: las cifras de la
+ * derecha quedaban a 8 px del borde de la tarjeta y el texto de la izquierda a
+ * 16 (N59 de la auditoría estética). */
+.mon-mod-tabla th:last-child,
+.mon-mod-tabla td:last-child {
+  padding-right: var(--pulso-space-4);
 }
 
 .mon-mod-tabla .is-num {

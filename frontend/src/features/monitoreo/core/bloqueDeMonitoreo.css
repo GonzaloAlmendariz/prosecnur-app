@@ -81,7 +81,7 @@
 
 .mon-bloque--kit .pulso-panel-title {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* El antetítulo es el rótulo de la pestaña (§2a-bis), que trae su propia tipografía: el `eyebrow` del

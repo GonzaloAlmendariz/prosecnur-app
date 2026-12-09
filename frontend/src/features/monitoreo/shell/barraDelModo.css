@@ -127,7 +127,8 @@
   color: var(--pulso-surface);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  /* Rol de control, 13/600 (T28 de la auditoría estética). */
+  font-weight: var(--pulso-type-subtitle-weight);
   cursor: pointer;
 }
 

@@ -55,7 +55,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   white-space: nowrap;
 }
 
@@ -136,8 +136,8 @@
   border-top: 0;
   background: var(--pulso-header-row);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -169,7 +169,7 @@
 
 .mon-ctl-tabla tbody th,
 .mon-ctl-tabla tfoot th {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-ctl-tabla tr.is-total th {
@@ -304,7 +304,8 @@
 }
 
 .mon-barrido-columnas b {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-barrido-columnas i {
@@ -323,6 +324,7 @@
 .mon-barrido-columnas em {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-style: normal;
   white-space: nowrap;
 }
@@ -532,7 +534,7 @@
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   text-align: left;
   cursor: pointer;
 }
@@ -755,7 +757,8 @@
 
 .mon-equipo-ficha-titulo b {
   overflow-wrap: anywhere;
-  font-size: var(--pulso-type-title-size);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
   line-height: 1.2;
 }
 
@@ -770,7 +773,7 @@
   background: var(--pulso-info-bg);
   color: var(--pulso-primary);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   letter-spacing: 0.02em;
 }
 
@@ -814,13 +817,14 @@
 
 .mon-equipo-cifras b {
   font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-kpi-weight);
   line-height: 1.15;
 }
 
 .mon-equipo-cifras small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.3;
 }
 
@@ -852,6 +856,7 @@
 .mon-equipo-bloque-cabecera > span {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1116,7 +1121,7 @@
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-subtitle-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* La duración y las reglas miden 224 px fijos; el alto que sobra es del
@@ -1184,9 +1189,9 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .mon-respuestas-reglas li em.is-aviso {
@@ -1354,8 +1359,8 @@
   padding: 0 8px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -1671,9 +1676,9 @@
   padding: 0 8px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   vertical-align: 1px;
 }
 
@@ -1771,6 +1776,7 @@
   grid-column: 1 / -1;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-avisos-lista-casos li small:empty {
@@ -1791,6 +1797,7 @@
 .mon-avisos-ficha h3 {
   margin: 0;
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .mon-avisos-ficha-cifra {
