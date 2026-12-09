@@ -17,6 +17,7 @@ import type {
 import { NOMBRE_DE_PLATAFORMA } from "../correos/dialectos";
 import { enumerar } from "../../../lib/enumerar";
 import { criterioDeLote, nombreDeLote } from "../supervision/criterioDeLote";
+import { fechaCorta as fechaCortaApp } from "../../../lib/formatoFecha";
 
 /** La única campaña de aulas mientras `collection_state` sea singular (ADR 0111 §6). */
 export const ID_CAMPANA_AULAS = "aulas.principal";
@@ -271,12 +272,9 @@ export type ResumenDeTarjeta = {
   envios: { label: string; exportado: boolean; texto: string }[];
 };
 
-/** «20/10»: día y mes con dos cifras, sin depender del ICU del entorno. */
+/** "20 oct": el formato de fecha de la app (`lib/formatoFecha`); `null` si no se lee. */
 export function fechaCorta(iso: string): string | null {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(d.getUTCDate())}/${dos(d.getUTCMonth() + 1)}`;
+  return fechaCortaApp(iso) || null;
 }
 
 const formato = new Intl.NumberFormat("es-PE");

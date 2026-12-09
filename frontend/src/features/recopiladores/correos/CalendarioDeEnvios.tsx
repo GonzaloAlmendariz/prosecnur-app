@@ -23,6 +23,7 @@ import {
   type EnvioDelCalendario, type EstadoDelEnvio,
 } from "./modeloCalendarioDeEnvios";
 import "./calendarioDeEnvios.css";
+import { fechaConHora } from "../../../lib/formatoFecha";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
 
@@ -46,7 +47,7 @@ const TONO: Readonly<Record<EstadoDelEnvio, "success" | "warn" | "neutral">> = {
 function horaDeExportacion(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return `${fechaCorta(fechaLocal(d))}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return fechaConHora(d);
 }
 
 export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo }: Props) {

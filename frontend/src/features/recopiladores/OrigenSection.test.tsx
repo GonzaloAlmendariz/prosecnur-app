@@ -66,7 +66,7 @@ describe("Origen con la fuente cambiada", () => {
     expect(html).toContain("Qué entrega");
     expect(html).toContain("Huella y vigencia");
     expect(html).toContain("a3f2…19");
-    expect(html).toContain("sorteo del 1/8/2026");
+    expect(html).toContain("sorteo del 1 ago 2026");
     expect(html).toContain("Si la fuente cambia");
     expect(html).toContain("Y del otro lado");
   });

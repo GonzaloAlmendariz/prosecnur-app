@@ -19,6 +19,7 @@ import {
   type MailSendAudience,
   type MailTemplate,
 } from "../../../api/materialMail";
+import { fechaCorta as fechaCortaApp } from "../../../lib/formatoFecha";
 
 export const MAX_ENVIOS = 10;
 export const LARGO_ETIQUETA = 40;
@@ -114,8 +115,8 @@ export function asuntoDeRecordatorio(asunto: string | null | undefined): string 
 
 /** «exportado 20/10» de un envío, o vacío si nunca se exportó (F16). */
 export function marcaDeExportado(iso: string | null | undefined): string {
-  const m = (iso ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `exportado ${m[3]}/${m[2]}` : "";
+  const m = (iso ?? "").match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? `exportado ${fechaCortaApp(m[1])}` : "";
 }
 
 /** Quita un recordatorio (la invitación no se quita) y renumera los rótulos por defecto. */
@@ -157,10 +158,9 @@ export function cerrarApertura(envios: readonly MailSend[], sendId: string): Mai
 
 // ---- fechas -------------------------------------------------------------------
 
-/** «02/09», o vacío si no hay fecha (o no tiene la forma AAAA-MM-DD). */
+/** "2 set", o vacío si no hay fecha (o no tiene la forma AAAA-MM-DD). */
 export function fechaCorta(iso: string | undefined): string {
-  const m = (iso ?? "").match(/^\d{4}-(\d{2})-(\d{2})$/);
-  return m ? `${m[2]}/${m[1]}` : "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? fechaCortaApp(iso) : "";
 }
 
 /** «Invitación · 02/09», o sólo el rótulo si no tiene fecha. */

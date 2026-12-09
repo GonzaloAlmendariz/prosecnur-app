@@ -27,6 +27,7 @@ import { AlertTriangle, CheckCheck, Download, Eye, X } from "../../../vendor/luc
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { fechaCorta, fechaLocal } from "./modeloCalendarioDeEnvios";
 import "./aprobacionDelCliente.css";
+import { fechaConHora } from "../../../lib/formatoFecha";
 
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; aprobacion: AprobacionDelCorreo };
 
@@ -42,8 +43,7 @@ function ahoraLocal(): string {
 
 /** "lu 30.11, 18:05" a partir de AAAA-MM-DDTHH:MM. */
 export function fechaDelHito(fecha: string): string {
-  const [dia, hora] = fecha.split("T");
-  return hora ? `${fechaCorta(dia)}, ${hora}` : fechaCorta(dia);
+  return fecha.includes("T") ? fechaConHora(fecha) : fechaCorta(fecha);
 }
 
 function causaDe(e: unknown, porDefecto: string): string {

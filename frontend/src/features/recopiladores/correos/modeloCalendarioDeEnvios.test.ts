@@ -61,6 +61,6 @@ describe("calendarioDeLaCampana", () => {
     const cal = calendarioDeLaCampana(cronograma, "mail-a", { verOtras: false, hoy: "2026-12-04" });
     expect(diaInicial(cal, "2026-12-04")).toBe("2026-12-07");
     expect(diaInicial(cal, "2026-12-20")).toBe("2026-12-07");
-    expect(fechaCorta("2026-12-03")).toBe("ju 3.12");
+    expect(fechaCorta("2026-12-03")).toBe("jue 3 dic");
   });
 });

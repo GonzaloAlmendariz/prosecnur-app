@@ -92,7 +92,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     const html = lista(LLENO);
     const correo = html.slice(html.indexOf('data-campana="correo.egresados"'));
     expect(correo).toContain('aria-label="Envíos"');
-    expect(correo).toContain('class="rec-etapa is-cerrada" data-cierre="cerrada" data-qa-geometry-member="true" title="Invitación, exportado 02/09"');
+    expect(correo).toContain('class="rec-etapa is-cerrada" data-cierre="cerrada" data-qa-geometry-member="true" title="Invitación, exportado 2 set"');
     expect(correo).toContain('class="rec-etapa" data-cierre="abierta" data-qa-geometry-member="true" title="Recordatorio 1, pendiente"');
     expect(correo.match(/lucide-check/g)).toHaveLength(1);
   });

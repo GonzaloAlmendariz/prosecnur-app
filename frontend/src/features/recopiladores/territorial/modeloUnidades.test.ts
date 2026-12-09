@@ -42,7 +42,7 @@ describe("la lista de UMP de la campaña territorial", () => {
   it("resuelve el foco, la fecha y el rango", () => {
     expect(unidadDelFoco(UNIDADES, "RA1")?.label).toBe("R 1");
     expect(unidadDelFoco(UNIDADES, "no")).toBeNull();
-    expect(fechaDelEnvio("2026-10-29T15:00:00")).toBe("29/10/2026");
+    expect(fechaDelEnvio("2026-10-29T15:00:00")).toBe("29 oct 2026");
     expect(fechaDelEnvio("x")).toBeNull();
     expect(rangoDeLaUmp({ rango_inicio: 1, rango_fin: 5, viviendas: null })).toBe("encuestas 1–5");
   });

@@ -41,6 +41,7 @@ import {
   puedeAgregar,
 } from "./modeloEnvios";
 import "./correosEnvios.css";
+import { fechaLarga } from "../../../lib/formatoFecha";
 
 type Props = {
   envios: readonly MailSend[];
@@ -60,21 +61,13 @@ type Props = {
   exportados?: Readonly<Record<string, string>>;
 };
 
-const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] as const;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] as const;
 
 /**
  * «viernes 30 de octubre» (es-PE), con el año sólo si no es el de `hoy`. Sin
  * Intl: el locale de Node sin ICU completo daría otro texto.
  */
 export function fechaHumana(iso: string | undefined, hoy: Date = new Date()): string {
-  const m = (iso ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return "";
-  const [anio, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
-  if (fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return "";
-  const base = `${DIAS[fecha.getUTCDay()]} ${dia} de ${MESES[mes - 1]}`;
-  return anio === hoy.getFullYear() ? base : `${base} de ${anio}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? fechaLarga(iso, hoy) : "";
 }
 
 /** Qué sale si el asunto o la vista previa del envío quedan vacíos. */

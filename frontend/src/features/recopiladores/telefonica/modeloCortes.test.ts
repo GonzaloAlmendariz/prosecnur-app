@@ -37,8 +37,8 @@ describe("nombres de los cortes", () => {
     expect(nombrados.map((c) => [c.nombre, c.desde])).toEqual([
       ["Corte I", "2026-11-23"], ["Corte II", "2026-11-26"], ["Corte III", "2026-11-30"],
     ]);
-    expect(tituloDelCorte(nombrados[1])).toBe("Corte II, encuestas del 26-11 al 28-11");
-    expect(rangoCorto(nombrados[2])).toBe("30-11 al 02-12");
+    expect(tituloDelCorte(nombrados[1])).toBe("Corte II, encuestas del 26 al 28 nov");
+    expect(rangoCorto(nombrados[2])).toBe("30 nov al 2 dic");
     expect([1, 4, 9, 12, 14, 40].map(romano)).toEqual(["I", "IV", "IX", "XII", "XIV", "XL"]);
   });
 });
@@ -115,10 +115,10 @@ describe("estado de un corte con la fecha de hoy", () => {
 describe("cronograma", () => {
   it("un día por columna desde el primer corte hasta el último, con hoy y los fines de semana", () => {
     const dias = diasDelCronograma(CORTES, "2026-12-01");
-    expect(dias[0]).toEqual({ iso: "2026-11-23", rotulo: "lu 23-11", dia: "lu", fecha: "23-11", finDeSemana: false, hoy: false });
+    expect(dias[0]).toEqual({ iso: "2026-11-23", rotulo: "lun 23 nov", dia: "lun", fecha: "23 nov", finDeSemana: false, hoy: false });
     expect(dias.length).toBe(14);
-    expect(dias.filter((d) => d.finDeSemana).map((d) => d.rotulo)).toEqual(["sá 28-11", "do 29-11", "sá 05-12", "do 06-12"]);
-    expect(dias.find((d) => d.hoy)?.rotulo).toBe("ma 01-12");
+    expect(dias.filter((d) => d.finDeSemana).map((d) => d.rotulo)).toEqual(["sáb 28 nov", "dom 29 nov", "sáb 5 dic", "dom 6 dic"]);
+    expect(dias.find((d) => d.hoy)?.rotulo).toBe("mar 1 dic");
   });
 
   it("sin cortes, empieza hoy; con cortes largos, llega hasta el último día", () => {
