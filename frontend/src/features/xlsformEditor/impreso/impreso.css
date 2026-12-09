@@ -118,8 +118,8 @@
 
 .pulso-xf-imp-tarjeta-titulo {
   margin: 0;
-  font-size: 14px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
 }
 
 .pulso-xf-imp-tarjeta-ayuda {

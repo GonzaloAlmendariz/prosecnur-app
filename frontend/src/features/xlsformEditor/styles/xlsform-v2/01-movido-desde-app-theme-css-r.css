@@ -135,7 +135,8 @@
 .pulso-xlsform-frame .pulso-xlsform-toolbar-button {
   border-radius: 999px;
   padding: 4px 12px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-control-size, 12px);
+  font-weight: var(--pulso-type-control-weight, 500);
   transition:
     background var(--motion-dur-fast) ease,
     border-color var(--motion-dur-fast) ease,
