@@ -312,11 +312,15 @@ export function SheetsView({
             ref={contenedor}
           >
             {sheet.columns.length === 0 ? (
-              <EstadoVacio icono={<Plus size={14} />} titulo="Sin columnas" descripcion="Agrega una arriba." />
+              <EstadoVacio tamano="normal" icono={<Plus size={16} />} titulo="Sin columnas" descripcion="Agrega una arriba, en Columna nueva." />
             ) : sheet.rows.length === 0 ? (
+              // F17 de la auditoría (2026-12-09): la tabla entera está vacía, así que va el vacío centrado del kit, como en
+              // el Constructor y en Filtros, y no la fila compacta de un bloque.
               <EstadoVacio
-                icono={<Table2 size={14} />}
+                tamano="normal"
+                icono={<Table2 size={16} />}
                 titulo="Hoja vacía"
+                descripcion="Agrega la primera fila."
                 accion={(
                   <PulsoButton variant="secondary" size="sm" onClick={handleAddRow}>
                     <Plus size={13} aria-hidden="true" /> Agregar fila

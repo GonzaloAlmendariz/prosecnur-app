@@ -358,3 +358,10 @@
 
 /* Tipo y código de cada fila al rol nota (11.5 px) en lugar de 10.7 px (mejoras finas A9, 2026-12-09). */
 .pulso-xlsform-frame .xfe-arbol .pulso-outline-subtitle { font-size: var(--pulso-type-caption-size); }
+/* F15 de la auditoría (pasada 4, 2026-12-09): el ícono solo no alcanzaba para encontrar la pregunta con error al
+   recorrer la Estructura. La fila con error lleva además un fondo rojo suave (sin franja lateral); elegida o con el
+   puntero encima manda el estado de la fila. */
+.pulso-xlsform-frame .xfe-fila:has(.xfe-aviso.is-error):not(.is-active):not(:hover) {
+  background: color-mix(in srgb, var(--pulso-danger-bg) 70%, transparent);
+  border-radius: var(--pulso-radius);
+}
