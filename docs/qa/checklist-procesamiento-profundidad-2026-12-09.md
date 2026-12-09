@@ -72,3 +72,22 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 |---|---|---|---|
 | N1 | El paso siguiente entre secciones: Cierre llevaba a Codificación y Revisión a Validación, pero Codificación y Analítica no decían a dónde seguir | codificacion/AdaptarPane.tsx, analitica/entrega/PestanaEntrega.tsx | Hecho: con la codificación aplicada y al día, la cabecera de Aplicar suma "Ir a Analítica" (primario; "Volver a aplicar" ya es secundario). Entrega, última pestaña de Analítica, lleva "Ir a Gráficos" con borde (el primario es Generar). Prueba en AdaptarPane.estados.test.tsx; Entrega vista a 1440x900 |
 | N2 | Un valor que no está en la lista de respuestas (el "4" en Sexo de la práctica) salía en la vista previa de Frecuencias como una opción más, sin aviso | api/R/analitica_frecuencias_preview.R, analitica/tablas/GrupoDeFrecuencia.tsx | Hecho: cada fila lleva `fuera_de_lista` (rótulo que no es ninguna opción de la lista, sin contar códigos especiales ni numéricas) y la vista previa le pone el chip "Fuera de la lista" con la causa en el title. Prueba de R con el "7" del proyecto sintético y prueba de render. Comprobado en la nube: con el checkpoint de la práctica antes de Validación sale 1 fila marcada (sexo, 4); tras Validación, ninguna; en acnur_acg y en la referencia de auditoría, ninguna |
+
+## Auditoría con cuatro bases y 67 láminas (pasada 2, acrconta_mazo) y paneles de mejoras-finas.md
+
+| N.° | Qué | Dónde vive | Estado |
+|---|---|---|---|
+| R22 | "El plan de gráficos cambió al abrirlo": caja flotante de siete líneas con comillas angulares que tapa contenido | graficos/avisosPlan.ts, GraficosLibrariesHost.tsx | Hecho: el toast ya se cerraba solo a los 10 s; ahora no copia el primer aviso, dice cuántos son y lleva la acción "Ver en Avisos", que abre Láminas con el panel. Prueba en avisosPlan.test.ts |
+| R23 | Etiqueta en columna angosta partida en 10 a 13 líneas (Variables, Comparativos, Libro de códigos) | analitica/ | Pendiente |
+| R24 | Barra del informe con doce elementos; píldora de formato que deja leer "F"; "Cobertura" cambia de texto | graficos/laminas/BarraLaminas.tsx | Pendiente |
+| R25 | Índice de capítulos de Informe corta a 15 caracteres; filtros y datos con el mismo estilo | graficos/informe | Pendiente |
+| R26 | "Comparable" repetido cuatro veces por fila | analitica/comparativos | Pendiente |
+| R27 | "Reemplazar las 67 láminas" es un botón neutro | graficos/plantillas | Pendiente |
+| R28 | Dos selectores distintos en Reglas | graficos/estilo | Pendiente |
+| R29 | Dos vacíos en Cruces sin variables | analitica/cruces | Pendiente |
+| B1 | Cierre único del kit en agregar-base, atajos, paletas, nuevo-filtro, patron, excluidas, biblioteca-graficadores | paneles de Procesamiento | Pendiente |
+| B3, B4 | Una cabecera y un pie de diálogo | paneles de Procesamiento | Pendiente |
+| B5 | Tres anchos de panel lateral | paneles de Procesamiento | Pendiente |
+| B9 | "Lógica SurveyMonkey" pegado arriba y a todo el alto | carga/ | Pendiente |
+
+B6, B7, B8, B10 y B11 en Procesamiento los hizo el hilo de tipografía (PR 44).
