@@ -268,9 +268,12 @@ test_that("motor: un estrato que no puede llenar su cuota NO da falso positivo",
   estratificado <- frame$aula_frame
   estratificado$stratum <- prosecnurapp:::.cm_aulas_make_stratum(estratificado, list("faculty"))
   cuotas <- prosecnurapp:::.cm_aulas_quota_estratos(estratificado, 6L, cfg$selector)
-  # El regimen existe: a FAC1 le toca cuota 5 y solo tiene 1 aula.
-  expect_equal(as.integer(cuotas[["FAC1"]]), 5L)
+  # Por tamano a FAC1 le tocarian 5 aulas y solo tiene 1. Desde la decision de
+  # Gonzalo del 2026-12-09 la cuota se topa en N_h y el sobrante pasa a FAC2,
+  # asi que FAC1 queda saturado (pi = 1) y el n pedido se cumple.
   expect_equal(sum(estratificado$stratum == "FAC1"), 1L)
+  expect_equal(as.integer(cuotas[["FAC1"]]), 1L)
+  expect_equal(as.integer(sum(cuotas)), 6L)
 
   # Una sola corrida del motor, con el aviso REAL enchufado y sus entradas
   # capturadas: asi se mide sobre lo que el motor calcula, no sobre una copia.
@@ -287,12 +290,9 @@ test_that("motor: un estrato que no puede llenar su cuota NO da falso positivo",
     .package = "prosecnurapp"
   )
 
-  # El faltante es LEGITIMO y esta en las DOS magnitudes, no en su diferencia:
-  # el diseno capea la cuota a N_h y el sorteo no puede sacar aulas que no
-  # existen. Por eso la vara es pi_design y no el n_aulas pedido.
-  expect_equal(sum(visto$pi_design), 2)
-  expect_equal(sum(visto$pi_final), 2)
-  expect_lt(sum(visto$pi_design), 6)
+  # El estrato saturado tiene pi = 1 legitimo y el total de pi es el n pedido.
+  expect_equal(sum(visto$pi_design), 6)
+  expect_equal(sum(visto$pi_final), 6)
   for (st in unique(visto$stratum)) {
     i <- visto$stratum == st
     expect_equal(sum(visto$pi_final[i]), sum(visto$pi_design[i]))
