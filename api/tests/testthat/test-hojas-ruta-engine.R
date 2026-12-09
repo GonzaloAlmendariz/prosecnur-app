@@ -329,7 +329,10 @@ test_that("hojas_ruta_sample_size_preview calcula N por precision sin FPC", {
     )
   ))
   expect_true(out$ok)
-  expect_equal(out$n_recommended, 390L)
+  # 390 por la fórmula simple; con rutas de 6 el reparto entre los dos distritos redondeado deja el margen total
+  # en 5.03 %, así que el N sube una ruta hasta cumplir el 5 % (P1, decisión de Gonzalo del 09-12-2026).
+  expect_equal(out$n_recommended, 396L)
+  expect_lte(out$margin_total_estimated, 0.05)
   expect_equal(out$n_recommended %% out$route_size, 0L)
   expect_equal(out$n_used, out$n_recommended_route)
   expect_equal(out$config$n_objetivo, out$n_recommended_route)

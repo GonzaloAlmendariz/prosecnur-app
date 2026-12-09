@@ -8,7 +8,7 @@ import { CALC_MUESTRA_UNIVERSIDAD_PESTANAS } from "../../../../../lib/navegacion
 import type { GuideStatus } from "../../../sharedCore";
 import { PASOS_AULAS, pasosDeAulas } from "../pasosAulas";
 
-function tabs(seccion: "definicion" | "marco" | "calculo", estados: Record<string, GuideStatus> = {}) {
+function tabs(seccion: "definicion" | "marco" | "calculo" | "aulas" | "salidas", estados: Record<string, GuideStatus> = {}) {
   return CALC_MUESTRA_UNIVERSIDAD_PESTANAS[seccion].map((tab) => ({ ...tab, status: estados[tab.id] ?? "pending" }));
 }
 
@@ -24,11 +24,11 @@ describe("pasosDeAulas", () => {
     expect(PASOS_AULAS.marco.find((p) => p.id === "lecturas")?.pestanas).toEqual(["marco-poblacion", "marco-aulas", "marco-cobertura"]);
   });
 
-  it("Explorador e Histórico no llevan indicador, ni Selección ni Entrega", () => {
+  it("Explorador e Histórico no llevan indicador; Selección y Entrega sí (D17, diferencia 5 de la fidelidad final)", () => {
     expect(pasosDeAulas("definicion", "def-explorador", tabs("definicion"))).toEqual([]);
     expect(pasosDeAulas("definicion", "def-historico", tabs("definicion"))).toEqual([]);
-    expect(pasosDeAulas("aulas", "objetivo", [{ id: "objetivo", label: "Objetivo de muestra", status: "ready" }])).toEqual([]);
-    expect(pasosDeAulas("salidas", "salidas-coincidencia", [{ id: "salidas-coincidencia", label: "Coincidencia", status: "ready" }])).toEqual([]);
+    expect(pasosDeAulas("aulas", "objetivo", tabs("aulas")).map((p) => p.rotulo)).toEqual(["Objetivo", "Método", "Sorteo", "Revisión", "Reemplazos"]);
+    expect(pasosDeAulas("salidas", "salidas-coincidencia", tabs("salidas"))).toHaveLength(5);
   });
 
   it("Cálculo tiene una pestaña por paso, con el rótulo de la pestaña", () => {

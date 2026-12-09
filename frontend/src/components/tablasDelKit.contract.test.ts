@@ -148,7 +148,6 @@ const SNAPSHOT_TABLAS_ARIA: Record<string, number> = {
   "features/hojasRuta/mapa/cuotas/EditorDimension.tsx": 2,
   "features/hojasRuta/mapa/cuotas/EditorSedes.tsx": 2,
   "features/hojasRuta/mapa/poblacion/PoblacionPaneles.tsx": 1,
-  "features/hojasRuta/mapa/seleccion/PlanCampo.tsx": 1,
   "features/procesamiento/estado/PanelArchivos.tsx": 1,
   "features/procesamiento/estado/PanelBases.tsx": 1,
   // 2026-12-01: Traspaso a Monitoreo (ADR 0155 §3). PulsoTable deja una línea por celda y el prototipo aprobado pide
