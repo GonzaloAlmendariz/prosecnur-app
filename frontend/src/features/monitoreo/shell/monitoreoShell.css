@@ -1644,3 +1644,15 @@
 .mon-workbench {
   --pulso-button-accent: var(--module-accent, var(--pulso-module-monitoring));
 }
+
+/* Un color por estado en todo Monitoreo (N23; tabla de color de la auditoría
+   estética 2026-12-09): efectiva verde, reintentable ámbar, terminal gris,
+   rechazo granate. Telefónico, Multiactor y Territorial leen estas variables. */
+.mon-workbench {
+  --mon-estado-efectiva: var(--pulso-resultado-efectiva);
+  --mon-estado-parcial: color-mix(in srgb, var(--pulso-resultado-efectiva) 50%, var(--pulso-surface));
+  --mon-estado-reintentable: var(--pulso-warn-accent);
+  --mon-estado-terminal: var(--pulso-text-faint);
+  --mon-estado-rechazo: var(--pulso-resultado-rechazo);
+  --mon-estado-sin-llamar: var(--pulso-border-strong);
+}

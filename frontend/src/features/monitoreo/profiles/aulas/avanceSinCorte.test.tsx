@@ -11,6 +11,13 @@ describe("Avance de cursos-horario sin corte (N4)", () => {
     expect(esAvanceSinCorte({ seccion: "control", pestana: "agenda", corte: "", cargando: false })).toBe(false);
   });
 
+  it("Control sin plan importado ni corte también es un solo vacío, salvo Distribución", () => {
+    expect(esAvanceSinCorte({ seccion: "control", pestana: "agenda", corte: "", cargando: false, planImportado: false })).toBe(true);
+    expect(esAvanceSinCorte({ seccion: "control", pestana: "distribucion", corte: "", cargando: false, planImportado: false })).toBe(false);
+    expect(esAvanceSinCorte({ seccion: "control", pestana: "agenda", corte: "2026-11-16T18:10:00", cargando: false, planImportado: false })).toBe(false);
+    expect(esAvanceSinCorte({ seccion: "modelo", pestana: "metas", corte: "", cargando: false, planImportado: false })).toBe(false);
+  });
+
   it("el vacío se clasifica para el QA y lleva el rótulo de la pestaña", () => {
     const html = renderToStaticMarkup(<AvanceSinCorte titulo="Resumen" vacio={<p>Falta importar el plan</p>} />);
     expect(html).toContain('data-audit-ready="vacio:sin-corte"');

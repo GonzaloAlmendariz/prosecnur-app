@@ -75,6 +75,10 @@ Recorrido completo de los cuatro modos con `ui-quick-check` a 1440x900 (y aulas 
 | 60 | N19, Historial con vacío pequeño | `territorial/insumos/HistorialTab.tsx` | Hecho | Vacío del kit en tamaño normal con la causa |
 | 61 | N24, Reglas de cursos-horario como manual | `aulas/AulasComoMideElEstudio.tsx` | Hecho | Una línea de ayuda por control |
 | 62 | N25, Salidas de cursos-horario | `aulas/avance/SalidasAulas.tsx` | Hecho | Ya es lista con detalle; se quitaron las versalitas de "Hojas de la app" junto con otras 60 reglas del perfil |
+| 63 | N23, Barrido de Multiactor con otra composición y otros colores de estado | `core/TarjetaDeEmbudo.tsx` (nuevo, con `tarjetaDeEmbudo.css`), `acreditacion/control/contacto/Barrido.tsx`, `contacto.css`, `telefonico/control/Barrido.tsx` | Hecho | Las cuatro cifras con barra del telefónico en los dos perfiles; la matriz del cruce con celdas del kit, sin fondo crema. Visto con acrconta y la práctica telefónica a 1440 |
+| 64 | Un color por estado en todo Monitoreo | `shell/monitoreoShell.css` (`--mon-estado-*`), `controlTelefonico.css`, `contacto.css` | Hecho | Efectiva verde, reintentable ámbar, terminal gris, rechazo granate, en Telefónico y Multiactor. El rechazo del telefónico pasa del marrón al granate. Los colores de series y de avance contra meta (N6, N12) siguen con el hilo de identidad |
+| 65 | N4, Control de cursos-horario sin plan ni corte | `aulas/AvanceSinCorte.tsx` (`esAvanceSinCorte`), `AulasMonitoreoPage.tsx` | Hecho | Sin plan y sin corte, cada pestaña de Control (salvo Distribución, que depende de los aplicadores) es un vacío con "Ir a Fuentes". Con plan, Control sigue antes del primer corte. Visto con hsvg2026 |
+| 66 | Función nueva: copiar los envíos cortos de un responsable | `core/calidadDuracion/copiaDeCasos.ts`, `DuracionPorResponsable.tsx` | Hecho | "Copiar los casos" bajo la tabla de Calidad en los tres perfiles: una línea por caso con código, fecha, duración y motivo, para mandárselo al supervisor. Con test |
 
 ## Pendientes heredados (2026-10-28)
 

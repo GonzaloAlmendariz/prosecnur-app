@@ -74,7 +74,7 @@ const SNAPSHOT_LITERALES: Record<string, number> = {
   "features/monitoreo/profiles/aulas/avance/resumenAulas.css": 1,
   "features/monitoreo/profiles/telefonico/avance/cuotasFaltante.css": 2,
   "features/monitoreo/profiles/telefonico/avance/ritmoTelefonico.css": 1,
-  "features/monitoreo/profiles/telefonico/control/controlTelefonico.css": 3,
+  "features/monitoreo/profiles/telefonico/control/controlTelefonico.css": 2,
   "features/monitoreo/profiles/telefonico/control/noBarridos.css": 1,
   "features/monitoreo/profiles/telefonico/insumos/insumosTelefonico.css": 1,
   "features/monitoreo/profiles/telefonico/modelo/modeloTelefonico.css": 1,

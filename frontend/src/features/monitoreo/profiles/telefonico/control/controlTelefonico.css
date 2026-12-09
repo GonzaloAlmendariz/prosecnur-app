@@ -210,53 +210,6 @@
   border-bottom: 1px solid var(--pulso-border);
 }
 
-.mon-barrido-embudo {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--pulso-space-6);
-  padding: var(--pulso-space-4);
-}
-
-.mon-barrido-tarjeta {
-  display: grid;
-  grid-template-rows: auto auto 16px auto;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.mon-barrido .mon-barrido-tarjeta > strong {
-  font-size: 30px;
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  text-align: left;
-}
-
-.mon-barrido-tarjeta-barra {
-  display: flex;
-  height: 16px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--pulso-bg-deep);
-}
-
-.mon-barrido-tarjeta-barra i {
-  display: block;
-  height: 100%;
-}
-
-.mon-barrido-tarjeta-barra .is-llamados { background: var(--pulso-accent-steel); }
-.mon-barrido-tarjeta-barra .is-sin-llamar { background: var(--pulso-border-strong); }
-.mon-barrido-tarjeta-barra .is-asignados { background: color-mix(in srgb, var(--pulso-accent-steel) 55%, var(--pulso-surface)); }
-.mon-barrido-tarjeta-barra .is-efectiva { background: var(--pulso-resultado-efectiva); }
-
-.mon-barrido-tarjeta-nota {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
-}
-
 /* El listado por segmento mide lo que sus filas: con `flex-shrink` y
  * `min-height: 0`, a 1280×720 cedía todo su alto al gráfico de abajo y
  * mostraba UNA de cuatro filas detrás de una caja que había que desplazar. */
@@ -468,16 +421,16 @@
 }
 
 .mon-barrido-familia.is-efectiva,
-.mon-equipo .is-efectiva { --familia: var(--pulso-resultado-efectiva); }
+.mon-equipo .is-efectiva { --familia: var(--mon-estado-efectiva); }
 .mon-barrido-familia.is-parcial,
-.mon-equipo .is-parcial { --familia: color-mix(in srgb, var(--pulso-resultado-efectiva) 50%, var(--pulso-surface)); }
+.mon-equipo .is-parcial { --familia: var(--mon-estado-parcial); }
 .mon-barrido-familia.is-rechazo,
-.mon-equipo .is-rechazo { --familia: var(--pulso-warn-fg); }
+.mon-equipo .is-rechazo { --familia: var(--mon-estado-rechazo); }
 .mon-barrido-familia.is-reintentable,
-.mon-equipo .is-reintentable { --familia: var(--pulso-warn-accent); }
+.mon-equipo .is-reintentable { --familia: var(--mon-estado-reintentable); }
 .mon-barrido-familia.is-terminal,
-.mon-equipo .is-terminal { --familia: var(--pulso-text-faint); }
-.mon-equipo .is-sin-llamar { --familia: var(--pulso-border-strong); }
+.mon-equipo .is-terminal { --familia: var(--mon-estado-terminal); }
+.mon-equipo .is-sin-llamar { --familia: var(--mon-estado-sin-llamar); }
 
 .mon-barrido-status-pie {
   padding: var(--pulso-space-3) var(--pulso-space-4);
@@ -518,10 +471,6 @@
   .mon-barrido-status-lista {
     min-height: auto;
     overflow: visible;
-  }
-
-  .mon-barrido-embudo {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
