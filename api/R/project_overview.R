@@ -569,26 +569,10 @@
   )
 }
 
-# Dashboard: curacion (secciones, confirmada) + registros propios + publicacion.
+# Dashboard: lo que la tarjeta del Home cuenta es el tablero (ADR 0151). Las cifras del tablero anterior
+# (secciones, curación, último deploy) se fueron con su motor (ADR 0158).
 .overview_dashboard_facts <- function(s) {
-  cur <- tryCatch(.dashboard_curacion_saved(s), error = function(e) {
-    list(confirmed = FALSE, exclude_vars = list(), exclude_sections = list())
-  })
-  n_secs <- tryCatch(as.integer(.diseno_num(.dashboard_manifest(s)$estado$n_secciones, 0)),
-                     error = function(e) 0L)
-  src <- s$dashboard_source %||% list()
-  cfg <- s$dashboard_config %||% list()
-  deploy <- cfg$last_deploy %||% NULL
-  list(
-    sections_count = n_secs,
-    excluded_vars_count = length(cur$exclude_vars %||% list()),
-    confirmed = isTRUE(cur$confirmed),
-    published = !is.null(deploy) && .diseno_has_content(deploy),
-    published_at = .diseno_scalar((deploy %||% list())$published_at, ""),
-    rows_count = as.integer(.diseno_num(src$n_filas, 0)),
-    # El Dashboard de hoy es el tablero (ADR 0151): lo que la tarjeta del Home cuenta.
-    tablero = tryCatch(.overview_tablero_facts(s), error = function(e) .overview_tablero_vacio())
-  )
+  list(tablero = tryCatch(.overview_tablero_facts(s), error = function(e) .overview_tablero_vacio()))
 }
 
 .overview_tablero_vacio <- function() {

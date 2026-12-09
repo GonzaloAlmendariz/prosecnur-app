@@ -158,14 +158,7 @@ function makeOverview(): ProjectOverview {
         sections_count: 2,
         catalogs_count: 9,
       },
-      dashboard: {
-        sections_count: 2,
-        excluded_vars_count: 3,
-        confirmed: false,
-        published: false,
-        published_at: "",
-        rows_count: 0,
-      },
+      dashboard: {},
     },
     modules: [
       source("editor-xlsform", "/editor-xlsform"),
@@ -848,8 +841,7 @@ describe("tarjetas del Home en los demos", () => {
 describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
   const conTablero = (tablero: Record<string, unknown> | undefined) => {
     const crudo = makeOverview() as unknown as { facts: { dashboard: Record<string, unknown> } };
-    // El modelo viejo dice "confirmado y con registros": la tarjeta ya no lo lee.
-    crudo.facts.dashboard = { ...crudo.facts.dashboard, confirmed: true, rows_count: 500, tablero };
+    crudo.facts.dashboard = { ...crudo.facts.dashboard, tablero };
     return crudo as unknown as ReturnType<typeof makeOverview>;
   };
   const base = { revision: 0, paginas: 0, bloques: 0, recorridos: 0, filtros: 0, enlaces: 0, publicado_en: "", revision_publicada: 0 };
