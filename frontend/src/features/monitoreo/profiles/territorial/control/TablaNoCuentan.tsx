@@ -4,7 +4,7 @@ import type { CasoQueNoCuenta } from "./noCuentanModel";
 
 /** Control › Bandeja › No cuentan: los formularios que el motor deja fuera del avance, con su motivo. */
 export function TablaNoCuentan({ casos }: { casos: readonly CasoQueNoCuenta[] }) {
-  if (!casos.length) return <EstadoVacio tamano="normal" className="mon-ban-vacio" icono={<CheckCircle2 size={18} />} titulo="Todos cuentan" descripcion="Todos los formularios recibidos cuentan para el avance." />;
+  if (!casos.length) return <EstadoVacio tamano="normal" className="mon-ban-sin-filas" icono={<CheckCircle2 size={18} />} titulo="Todos cuentan" descripcion="Todos los formularios recibidos cuentan para el avance." />;
   return (
     <table className="mon-ban-tabla">
       <thead>

@@ -26,6 +26,7 @@ function ReportesTabImpl({
   validacion: MonitoreoTerritorialDashboard | null;
 }) {
   const modelo = useMemo(() => construirReportes(ocurrencias, validacion), [ocurrencias, validacion]);
+  const totalSinParte = modelo.sinParte.length;
   const [foco, escribirFoco] = useFocoMonitoreo();
   const todas = useMemo(() => modelo.distritos.flatMap((bloque) => bloque.baldosas), [modelo.distritos]);
   const elegida = todas.find((baldosa) => baldosa.ump === String(foco ?? "").replace(/^UMP\s*/i, "")) ?? null;
@@ -120,7 +121,7 @@ function ReportesTabImpl({
         ) : (
           <p className="mon-ocu-base" title="Su parte frente a lo recibido">Elige una UMP</p>
         )}
-        <SinParteLateral distritos={modelo.distritos} totalSinParte={modelo.sinParte.length} onElegir={(ump) => escribirFoco(ump)} />
+        <SinParteLateral distritos={modelo.distritos} totalSinParte={totalSinParte} onElegir={(ump) => escribirFoco(ump)} />
         {modelo.fueraDeRuta.length ? (
           <p className="mon-rep-aviso" title="Tiene parte de ocurrencias pero su UMP no está en la ruta de Hojas de ruta">
             <TriangleAlert size={14} aria-hidden="true" />
