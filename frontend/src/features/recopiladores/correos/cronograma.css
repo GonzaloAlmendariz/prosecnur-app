@@ -15,7 +15,7 @@
   background: var(--pulso-surface);
 }
 
-.rec-env-fila {
+.rec-cro-fila {
   display: grid;
   grid-template-columns: var(--rec-env-col-nombre) repeat(var(--rec-env-dias, 1), var(--rec-env-col-dia));
   width: max-content;
@@ -37,7 +37,7 @@
 .rec-env-semanas > span:first-child,
 .rec-env-dias > span:first-child { border-left: 0; }
 /* La esquina sobre los nombres no es una celda: sin fondo ni borde, como en Supervisión › Cortes. */
-.rec-env-fila > .rec-env-esquina { background: transparent; box-shadow: none; }
+.rec-cro-fila > .rec-env-esquina { background: transparent; box-shadow: none; }
 .rec-env-dias > span {
   display: flex;
   flex-direction: column;

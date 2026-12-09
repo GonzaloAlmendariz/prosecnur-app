@@ -126,11 +126,14 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
                           type="button"
                           role="gridcell"
                           aria-selected={d.fecha === dia}
-                          aria-label={`${fechaCorta(d.fecha)}${d.envios.length ? `, ${d.envios.map((e) => e.propio ? e.label : `${e.campana}: ${e.label}`).join(", ")}` : ", sin envíos"}`}
-                          className={["rec-calenv-dia", d.esHoy ? "is-hoy" : "", d.pasado ? "is-pasado" : "", d.finDeSemana ? "is-fin" : "", d.fecha === dia ? "is-elegido" : ""].filter(Boolean).join(" ")}
+                          aria-label={`${fechaCorta(d.fecha)}${d.eventos.length ? `, ${d.eventos.join(", ")}` : ""}${d.envios.length ? `, ${d.envios.map((e) => e.propio ? e.label : `${e.campana}: ${e.label}`).join(", ")}` : ", sin envíos"}`}
+                          className={["rec-calenv-dia", d.esHoy ? "is-hoy" : "", d.pasado ? "is-pasado" : "", d.finDeSemana ? "is-fin" : "", d.eventos.length ? "is-evento" : "", d.fecha === dia ? "is-elegido" : ""].filter(Boolean).join(" ")}
                           onClick={() => setElegido(d.fecha)}
                         >
                           <span className="rec-calenv-numero">{d.dia === 1 || d === cal.semanas[0][0] ? `${d.dia} ${MESES[d.mes - 1] ?? ""}` : d.dia}</span>
+                          {d.eventos.map((nombre) => (
+                            <span key={nombre} className="rec-calenv-evento" title={nombre}>{nombre}</span>
+                          ))}
                           {d.envios.map((e) => (
                             <span key={`${e.campana}/${e.sendId}`} className="rec-calenv-envio" data-estado={e.estado ?? "otra"} title={e.propio ? e.label : `${e.campana}: ${e.label}`}>
                               {e.propio ? e.label : `${e.campana}: ${e.label}`}
@@ -146,6 +149,7 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
                     <li key={k}><span className="rec-calenv-muestra" data-estado={k} aria-hidden />{ROTULO_DE_ESTADO[k]}</li>
                   ))}
                   {verOtras ? <li><span className="rec-calenv-muestra" data-estado="otra" aria-hidden />Otra campaña del estudio</li> : null}
+                  {cal.semanas.some((s) => s.some((d) => d.eventos.length)) ? <li><span className="rec-calenv-muestra is-evento" aria-hidden />Fecha del calendario académico</li> : null}
                 </ul>
               </>
             ) : (

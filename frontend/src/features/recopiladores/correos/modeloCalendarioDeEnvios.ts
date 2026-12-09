@@ -34,6 +34,8 @@ export type DiaDelCalendario = {
   esHoy: boolean;
   pasado: boolean;
   finDeSemana: boolean;
+  /** Fechas del calendario académico del estudio que cubren el día (feriado, exámenes), por nombre. */
+  eventos: string[];
   envios: EnvioDelCalendario[];
 };
 
@@ -126,6 +128,7 @@ export function calendarioDeLaCampana(
       sumarDias(lunesDe(cerca && hoy > hastaEnvios ? hoy : hastaEnvios), 6),
       sumarDias(desde, 7 * SEMANAS_MINIMAS - 1),
     );
+    const eventos = cronograma.calendario_academico.eventos.filter((e) => FECHA.test(e.desde));
     const porFecha = new Map<string, EnvioDelCalendario[]>();
     for (const e of todos) porFecha.set(e.fecha, [...(porFecha.get(e.fecha) ?? []), e]);
     let semana: DiaDelCalendario[] = [];
@@ -138,6 +141,7 @@ export function calendarioDeLaCampana(
         esHoy: f === hoy,
         pasado: f < hoy,
         finDeSemana: d.getDay() === 0 || d.getDay() === 6,
+        eventos: eventos.filter((e) => e.desde <= f && f <= (FECHA.test(e.hasta) ? e.hasta : e.desde)).map((e) => e.nombre || "Fecha del calendario académico"),
         // Los propios primero: son los que se preparan desde aquí.
         envios: (porFecha.get(f) ?? []).sort((a, b) => Number(b.propio) - Number(a.propio)),
       });
