@@ -66,7 +66,7 @@ describe("rótulo en las sub-vistas y en Insistencia", () => {
     const vacio = pintar(<Salvedades filas={[]} elegida={null} revisadas={424} onElegir={() => {}} detalle={null} />);
     expect(vacio).toContain("data-rotulo-de-pestana");
     expect(vacio).toContain("Sin efectivas con salvedad");
-    expect(vacio).toContain("Las 424 efectivas revisadas");
+    expect(vacio).toContain("Los 424 envíos únicos revisados");
   });
 
   it('Calendario encabeza el cronograma con el rótulo y lee la serie compartida, sin un segundo "30 junio" de 2020', () => {

@@ -59,7 +59,7 @@ const TIPOS: Record<string, string> = {
   territorial: "Territorial",
   aulas: "En aulas",
   telefonico: "Telefónico",
-  acreditacion: "Acreditación",
+  acreditacion: "Multiactor",
 };
 
 /** Piezas de la ficha, en el orden en que se leen. */

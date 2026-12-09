@@ -185,7 +185,7 @@ export function productionPdfTitleSeed(family: OutputFamily, defaultTitle: strin
     ? "monitoreo territorial"
     : family === "aulas"
       ? "monitoreo de cursos-horario"
-      : "monitoreo de acreditación";
+      : "monitoreo multiactor";
   return `Producción - ${base && !generic.test(base) ? base : fallback}`;
 }
 

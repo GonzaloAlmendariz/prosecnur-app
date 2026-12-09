@@ -169,7 +169,7 @@ export default function MonitoreoPublicReportPage({ artifact }: { artifact: Publ
   }
 
   const title = artifact.title || payload.accreditation?.title || "Reporte de avance";
-  const family = payload.profile.family === "territorial" ? "Territorial" : "Acreditación";
+  const family = payload.profile.family === "territorial" ? "Territorial" : "Multiactor";
 
   return (
     <section className="mon-public-page" data-public-artifact="monitoreo">
@@ -408,7 +408,7 @@ function PublicationModelLanding({ model }: { model: MonitoreoPublicationModel }
         <strong>{title}</strong>
         <p>{hint}</p>
         <dl>
-          <div><dt>Familia</dt><dd>{isAccreditation ? "Acreditación" : "Territorial"}</dd></div>
+          <div><dt>Familia</dt><dd>{isAccreditation ? "Multiactor" : "Territorial"}</dd></div>
           <div><dt>Audiencia</dt><dd>{isInternal ? "Interna" : "Cliente"}</dd></div>
           <div><dt>Actualización</dt><dd>{portadaValue(model, "Ultima actualizacion", model.synced_at || model.generated_at || "No registrado")}</dd></div>
         </dl>
@@ -526,7 +526,7 @@ function PublicationDailyProgress({ model, isAccreditation, isInternal }: { mode
           <span><CalendarRange size={14} /> Avance diario</span>
           <strong>Visualización diaria y acumulada</strong>
         </div>
-        <em>{isAccreditation ? "Acreditación" : "Territorial"}</em>
+        <em>{isAccreditation ? "Multiactor" : "Territorial"}</em>
       </header>
       <div className="mon-public-daily-progress-grid">
         <DailyStatusBars progress={progress} />

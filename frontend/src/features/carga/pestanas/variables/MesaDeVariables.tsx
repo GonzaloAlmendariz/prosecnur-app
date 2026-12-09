@@ -11,6 +11,7 @@ import { PulsoInput } from "../../../../components/PulsoInput";
 import { formatoConteo, formatoConteoDe } from "../../../../lib/formatoNumero";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { PANEL_ANEXAR_COLUMNAS } from "../../panelesCarga";
+import { SegmentosBoton, SegmentosPanel } from "../../segmentos/SegmentosPanel";
 import { AnexarColumnas } from "../../variablesBase/AnexarColumnas";
 import type { ControlVariablesBase } from "../../variablesBase/useVariablesBase";
 import {
@@ -155,6 +156,7 @@ export function MesaDeVariables({
                 <FileUp size={14} aria-hidden="true" />
                 Anexar columnas
               </PulsoButton>
+              <SegmentosBoton />
             </>
           ) : null}
         </>
@@ -242,8 +244,12 @@ export function MesaDeVariables({
     />
   );
 
+  // Segmentos de cruce (ADR 0107): con una sola base no hay pestaña Equivalencias y se abren desde aquí.
   const paneles = datos ? (
-    <AnexarColumnas key={aperturaAnexar} base={datos.base} onAnexadas={recargar} onCerrar={cerrarAnexar} />
+    <>
+      <AnexarColumnas key={aperturaAnexar} base={datos.base} onAnexadas={recargar} onCerrar={cerrarAnexar} />
+      <SegmentosPanel antetitulo="Carga › Variables" />
+    </>
   ) : null;
 
   return (

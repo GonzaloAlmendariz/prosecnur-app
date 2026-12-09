@@ -554,7 +554,7 @@ test_that("entregables canonicos generan paquetes con file_id, checksums y artef
   expect_true(any(grepl("Total telefónico", tel_cells, fixed = TRUE)))
   expect_true(any(grepl("No contesta", tel_cells, fixed = TRUE)))
   expect_true(any(grepl("Rechazo", tel_cells, fixed = TRUE)))
-  expect_false(any(grepl("Acreditación", tel_cells, fixed = TRUE)))
+  expect_false(any(grepl("Acreditación|Multiactor", tel_cells)))
   expect_false(any(grepl("Sin universo configurado", tel_cells, fixed = TRUE)))
   expect_false(any(grepl("CodPulso", tel_cells, fixed = TRUE)))
 
@@ -580,6 +580,6 @@ test_that("entregables canonicos generan paquetes con file_id, checksums y artef
   tel_internal_portada <- tel_internal_portada[!is.na(tel_internal_portada)]
   expect_true(any(grepl("Monitoreo telefónico", tel_internal_portada, fixed = TRUE)))
   expect_true(any(grepl("Casos telefónicos", tel_internal_portada, fixed = TRUE)))
-  expect_false(any(grepl("Acreditación", tel_internal_portada, fixed = TRUE)))
+  expect_false(any(grepl("Acreditación|Multiactor", tel_internal_portada)))
   expect_false(any(grepl("Actores monitoreados", tel_internal_portada, fixed = TRUE)))
 })

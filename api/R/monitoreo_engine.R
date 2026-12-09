@@ -1835,7 +1835,7 @@ monitoreo_normalize_acreditacion <- function(acreditacion = list()) {
     modo_trabajo = modo,
     estudio = list(
       id = .monitoreo_scalar(estudio_raw$id %||% acreditacion$estudio_id, ""),
-      titulo = .monitoreo_scalar(estudio_raw$titulo %||% acreditacion$titulo, "Estudio de acreditacion"),
+      titulo = .monitoreo_scalar(estudio_raw$titulo %||% acreditacion$titulo, "Estudio multiactor"),
       cliente = .monitoreo_scalar(estudio_raw$cliente %||% estudio_raw$contexto$cliente, ""),
       macro_familia = .monitoreo_scalar(estudio_raw$macro_familia, "acreditacion"),
       creado_desde_calc_muestra = .monitoreo_bool(estudio_raw$creado_desde_calc_muestra, FALSE)
@@ -1858,7 +1858,7 @@ monitoreo_acreditacion_from_calc <- function(estudio) {
     modo_trabajo = "seguimiento_campo",
     estudio = list(
       id = .monitoreo_scalar(estudio$id, ""),
-      titulo = .monitoreo_scalar(estudio$titulo, "Estudio de acreditacion"),
+      titulo = .monitoreo_scalar(estudio$titulo, "Estudio multiactor"),
       cliente = .monitoreo_scalar(estudio$contexto$cliente, ""),
       macro_familia = .monitoreo_scalar(estudio$macro_familia, "acreditacion"),
       creado_desde_calc_muestra = TRUE
@@ -25186,7 +25186,7 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
     .monitoreo_scalar(alert$message %||% alert$code %||% alert$severity, "")
   }, character(1)), collapse = " | ")
   assumptions <- c(
-    if (identical(.monitoreo_scalar((cfg$monitoreo_profile %||% list())$family, ""), "territorial")) "Perfil territorial activo" else "Perfil acreditación activo",
+    if (identical(.monitoreo_scalar((cfg$monitoreo_profile %||% list())$family, ""), "territorial")) "Perfil territorial activo" else "Perfil multiactor activo",
     if (length(reports$route_blocks %||% list())) "Cuotas/rutas disponibles" else "Cuotas/rutas no configuradas o no disponibles"
   )
   if (is.data.frame(data) && nrow(data) && ".source_label" %in% names(data)) {
@@ -25305,7 +25305,7 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
   rows <- list()
   add <- function(section, ui, source, publication, missing) {
     rows[[length(rows) + 1L]] <<- data.frame(
-      `Familia de monitoreo` = if (identical(family, "territorial")) "Territorial / campo" else if (identical(family, "acreditacion")) "Acreditación / actores" else "Genérico",
+      `Familia de monitoreo` = if (identical(family, "territorial")) "Territorial / campo" else if (identical(family, "acreditacion")) "Multiactor" else "Genérico",
       Audiencia = if (identical(audience, "internal")) "Interno" else "Cliente",
       `Sección UI / componente` = ui,
       `Dato o cálculo existente` = source,
@@ -25338,7 +25338,7 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
     add("Auditoría técnica", "Auditoría y trazabilidad", "response_audit; mapa de campos; source_coherence", "Trazabilidad técnica interna", "Campos detectados dependen de la configuración")
     add("Base técnica", "Snapshot operativo", "snapshot$data", "Datos completos del corte interno", "Columnas dependen de las fuentes conectadas")
   } else if (identical(audience, "client")) {
-    add("Resumen del avance", "Reporte cliente acreditación", "monitoreo_acreditacion_client_report_model()$summary", "Universo, efectivas, pendientes y avance", "Universo ausente queda Sin dato")
+    add("Resumen del avance", "Reporte cliente multiactor", "monitoreo_acreditacion_client_report_model()$summary", "Universo, efectivas, pendientes y avance", "Universo ausente queda Sin dato")
     add("Vista general", "Resumen por actores", "client_report$actors agregado", "Totales de avance contra universo", "Universo ausente queda Sin dato")
     add("Avance por actor", "Tarjetas y tablas por actor", "client_report$actors", "Actor, universo, efectivas, pendientes, cobertura y estado factual", "Actor ausente queda Sin actor")
     add("Ritmo diario", "Gráficos diarios", "client_report$daily_general; client_report$daily_actor", "Nuevas efectivas, acumulado y variación", "Sin fecha produce estado factual vacío")
@@ -25347,7 +25347,7 @@ detect_monitoreo_family <- function(session = NULL, config = list(), data = NULL
     add("Pendientes por cubrir", "Cobertura por actor/segmento", "client_report$actors; client_report$controls", "Pendientes contra universo y estado factual", "Sin universo queda Sin dato")
     add("Corte y fuentes", "Fuentes activas", "client_report$sources; columnas .source_* agregadas", "Fuente, canal y registros de avance", "Actualización ausente queda Sin registro")
   } else {
-    add("Resumen operativo", "Monitoreo acreditación", "monitoreo_acreditacion_reportes(); client_report", "Resumen factual de operación y avance", "Universo o mínimo ausente queda No disponible")
+    add("Resumen operativo", "Monitoreo multiactor", "monitoreo_acreditacion_reportes(); client_report", "Resumen factual de operación y avance", "Universo o mínimo ausente queda No disponible")
     add("Vista general", "Resumen interno", "reports$sheets$resumen; client_report$actors", "Totales de avance contra mínimo y universo", "Mínimo ausente queda Sin mínimo configurado")
     add("Avance por actor", "Actores", "client_report$actors", "Actor, universo, mínimo, efectivas, brecha y estado", "Actor ausente queda Sin actor")
     add("Ritmo diario", "Series diarias", "client_report$daily_general; client_report$daily_actor", "Nuevas efectivas, acumulado y variación", "Sin fecha produce estado factual vacío")
@@ -25479,7 +25479,7 @@ monitoreo_publication_extraction_map <- function(code_gs_path = "/mnt/data/Code.
     "Tabla maestra, Manzana, responsables, cuotas sexo/edad, ocurrencias, GPS, duración y auditoría"
   )
   add(
-    "Code.gs acreditación",
+    "Code.gs multiactor",
     "Actor universe, completed/effective, partial, rejections and pending",
     "Code.gs audit when available; client_report$actors; accreditation_progress",
     "accreditation_table_model.actors; accreditation_table_model.universe_by_actor; accreditation_table_model.response_status",
@@ -25487,7 +25487,7 @@ monitoreo_publication_extraction_map <- function(code_gs_path = "/mnt/data/Code.
     "Avance por actor, metas internas y pendientes"
   )
   add(
-    "Code.gs acreditación",
+    "Code.gs multiactor",
     "Daily matrices, channel/source/collector and operational follow-up",
     "Code.gs audit when available; client_report$daily_general; client_report$sources; reports$sheets",
     "accreditation_table_model.daily_matrix; accreditation_table_model.surveys_channels_collectors; accreditation_table_model.collector_progress",
@@ -25670,7 +25670,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
     )
     values <- c(
       .monitoreo_scalar(cfg$project_name %||% cfg$nombre %||% cfg$study_name, "Monitoreo"),
-      "Acreditación",
+      "Multiactor",
       if (identical(audience, "internal")) "Equipo interno" else "Cliente",
       synced_label,
       format_count(total_records, "registro"),
@@ -31423,7 +31423,7 @@ build_client_space_model <- function(publication_model, config = NULL, project_t
   }
   list(
     variant = if (identical(family, "acreditacion")) "accreditation_internal" else "generic_internal",
-    title = if (identical(family, "acreditacion")) "Monitoreo interno de acreditación" else "Monitoreo operativo interno",
+    title = if (identical(family, "acreditacion")) "Monitoreo interno multiactor" else "Monitoreo operativo interno",
     subtitle = if (identical(family, "acreditacion")) "Incluye metas internas por actor y seguimiento operativo" else "Incluye validaciones, ocurrencias y auditoría",
     tone = "internal",
     section_ids = c("portada", "resumen_operativo", "produccion_responsable", "avance_general", "avance_por_actor", "avance_diario", "avance_por_segmento", "metas_internas_actor", "pendientes_por_actor", "control_seguimiento", "casos_accionables", "fuentes_actualizacion", "auditoria_tecnica", "base_tecnica"),
@@ -32590,7 +32590,7 @@ render_space_table <- function(section) {
 }
 
 .monitoreo_space_family_label <- function(family) {
-  if (identical(.monitoreo_publication_family_key(family), "territorial")) "Territorial" else "Acreditación"
+  if (identical(.monitoreo_publication_family_key(family), "territorial")) "Territorial" else "Multiactor"
 }
 
 .monitoreo_space_primary_number <- function(model, config) {
