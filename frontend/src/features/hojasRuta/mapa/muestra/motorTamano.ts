@@ -37,6 +37,8 @@ export type EntradaTamano = {
   /** N por ubigeo cuando el modo es `external_district`. */
   nPorDistrito: Record<string, number>;
   porRuta: number;
+  /** Con estrato provincia (ADR 0131) rige la fórmula simple y el N calculado no sube por el margen. */
+  estratoVigente?: boolean;
 };
 
 export type FilaTamano = { ubigeo: string; distrito: string; poblacion: number; nMinimo: number; nUsado: number; margen: number | null; margenObjetivo: number; deff: number };
@@ -47,6 +49,8 @@ export type ResultadoTamano = {
   nTotalMinimo: number;
   sumaMinimos: number;
   nRecomendado: number;
+  /** El N recomendado subió por encima del mayor de los dos mínimos para que el margen total cumpla (P1). */
+  subidoPorMargen: boolean;
   nUsado: number;
   multiploDeRuta: boolean;
   margenTotal: number | null;
@@ -142,32 +146,21 @@ export function calcularTamano(e: EntradaTamano): ResultadoTamano {
   const nTotalMinimo = aRuta(nNecesario(poblacionTotal, P.margenTotal, deffDe()));
   const minimos = ds.map((d) => aRuta(nNecesario(d.poblacion, margenDe(d.ubigeo), deffDe(d.ubigeo))));
   const sumaMinimos = minimos.reduce((a, b) => a + b, 0);
-  const nRecomendado = P.piso ? Math.max(nTotalMinimo, sumaMinimos) : nTotalMinimo;
+  const nBase = P.piso ? Math.max(nTotalMinimo, sumaMinimos) : nTotalMinimo;
 
-  const externoPorDistrito = e.modo === "external_district";
-  const sumaExterna = ds.reduce((a, d) => a + (e.nPorDistrito[d.ubigeo] ?? 0), 0);
-  const nObjetivo = e.modo === "calculator" ? nRecomendado : e.nTotal;
-  const nUsado = Math.max(0, externoPorDistrito && sumaExterna > 0 ? sumaExterna : nObjetivo);
-  const multiploDeRuta = externoPorDistrito ? ds.every((d) => (e.nPorDistrito[d.ubigeo] ?? 0) % ruta === 0) : nUsado % ruta === 0;
-
-  let usados: number[];
-  if (externoPorDistrito) {
-    usados = ds.map((d) => e.nPorDistrito[d.ubigeo] ?? 0);
-  } else if (multiploDeRuta && nUsado > 0) {
-    const rutas = nUsado / ruta;
-    let pisos = P.piso && nUsado >= sumaMinimos ? minimos.map((m) => Math.floor(m / ruta)) : ds.map(() => 0);
+  // Reparto de un N múltiplo de la ruta, igual que el del N usado.
+  const repartoEnRutas = (n: number) => {
+    const rutas = n / ruta;
+    let pisos = P.piso && n >= sumaMinimos ? minimos.map((m) => Math.floor(m / ruta)) : ds.map(() => 0);
     if (pisos.reduce((a, b) => a + b, 0) > rutas) pisos = ds.map(() => 0);
-    usados = repartirPorModo(ds.map((d) => d.poblacion), rutas, P.asignacion, pisos).map((r) => r * ruta);
-  } else {
-    const pisos = P.piso && nUsado >= sumaMinimos ? minimos : ds.map(() => 0);
-    usados = repartirPorModo(ds.map((d) => d.poblacion), nUsado, P.asignacion, pisos);
-  }
+    return repartirPorModo(ds.map((d) => d.poblacion), rutas, P.asignacion, pisos).map((r) => r * ruta);
+  };
 
   // Margen total con el reparto real (Cochran 5.6), igual que `hojas_ruta_margen_total()` en R: con piso,
   // reparto igualitario o N por distrito la muestra no es autoponderada y la fórmula simple lo subestimaba.
   // e = √(Σ W_h² · e_h²), donde e_h es el margen del distrito. Un distrito con población y sin entrevistas deja
   // el total sin estimar.
-  function margenTotalEstratificado(): number | null {
+  function margenTotalEstratificado(usados: number[], nUsado: number): number | null {
     if (ds.length <= 1) return margenCon(poblacionTotal, nUsado, deffDe());
     if (poblacionTotal <= 0 || usados.reduce((a, b) => a + b, 0) <= 0) return null;
     let v = 0;
@@ -182,15 +175,43 @@ export function calcularTamano(e: EntradaTamano): ResultadoTamano {
     return Math.sqrt(v);
   }
 
+  // P1 (09-12-2026), igual que `hojas_ruta_n_cumple_margen()`: el N calculado sube de a una ruta hasta que el
+  // margen total con el reparto real cumple el objetivo.
+  let nRecomendado = nBase;
+  if (!e.estratoVigente && ds.length > 1 && nBase > 0 && ruta > 0) {
+    for (let i = 0; i < 5000; i += 1) {
+      const m = margenTotalEstratificado(repartoEnRutas(nRecomendado), nRecomendado);
+      if (m == null || m <= P.margenTotal + 1e-9 || nRecomendado + ruta > poblacionTotal) break;
+      nRecomendado += ruta;
+    }
+  }
+
+  const externoPorDistrito = e.modo === "external_district";
+  const sumaExterna = ds.reduce((a, d) => a + (e.nPorDistrito[d.ubigeo] ?? 0), 0);
+  const nObjetivo = e.modo === "calculator" ? nRecomendado : e.nTotal;
+  const nUsado = Math.max(0, externoPorDistrito && sumaExterna > 0 ? sumaExterna : nObjetivo);
+  const multiploDeRuta = externoPorDistrito ? ds.every((d) => (e.nPorDistrito[d.ubigeo] ?? 0) % ruta === 0) : nUsado % ruta === 0;
+
+  let usados: number[];
+  if (externoPorDistrito) {
+    usados = ds.map((d) => e.nPorDistrito[d.ubigeo] ?? 0);
+  } else if (multiploDeRuta && nUsado > 0) {
+    usados = repartoEnRutas(nUsado);
+  } else {
+    const pisos = P.piso && nUsado >= sumaMinimos ? minimos : ds.map(() => 0);
+    usados = repartirPorModo(ds.map((d) => d.poblacion), nUsado, P.asignacion, pisos);
+  }
+
   return {
     z,
     poblacionTotal,
     nTotalMinimo,
     sumaMinimos,
     nRecomendado,
+    subidoPorMargen: nRecomendado > nBase,
     nUsado,
     multiploDeRuta,
-    margenTotal: margenTotalEstratificado(),
+    margenTotal: margenTotalEstratificado(usados, nUsado),
     contactos: Math.ceil(nUsado / P.respuesta),
     filas: ds.map((d, i) => ({ ubigeo: d.ubigeo, distrito: d.distrito, poblacion: d.poblacion, nMinimo: minimos[i], nUsado: usados[i], margen: margenCon(d.poblacion, usados[i], deffDe(d.ubigeo)), margenObjetivo: margenDe(d.ubigeo), deff: deffDe(d.ubigeo) })),
   };

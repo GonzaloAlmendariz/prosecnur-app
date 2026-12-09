@@ -1,8 +1,9 @@
 /**
- * Botón secundario "Partir de los criterios de un estudio anterior (HST 2025)":
- * precarga el BORRADOR de la suite con la selección canónica de ese estudio. El
- * rótulo nombra la procedencia Y lo que es, porque quien recibe la app no tiene
- * por qué saber qué significa «HST 2025» ni «la reunión del diseño muestral». Antes
+ * Botón secundario "Partir de los criterios de un estudio anterior": precarga el
+ * BORRADOR de la suite con la selección canónica de ese estudio. Desde el
+ * 09-12-2026 (P4 de la evaluación, aprobada por Gonzalo) el rótulo no nombra un
+ * estudio concreto y el botón solo aparece cuando la base reconoce alguna de esas
+ * categorías: en una base que no las tiene precargar no filtraba nada. Antes
  * de aplicar muestra la mini-lista de lo que va a precargar y, si el borrador
  * tiene cambios sin confirmar, lo advierte y pide confirmación explícita.
  * Control explícito y explicado: nada se confirma ni se aplica al marco desde
@@ -32,6 +33,9 @@ export function PresetCanonicoButton({
   const restrictivos = plan.items.filter((item) => item.restringe);
   const sinCambios = plan.pendientes.length === 0;
 
+  // Sin categorías que reconozca, la precarga no filtra nada: el botón no se ofrece.
+  if (restrictivos.length === 0) return null;
+
   function aplicar() {
     onPrecargar(plan);
     setAbierto(false);
@@ -45,38 +49,31 @@ export function PresetCanonicoButton({
         aria-expanded={abierto}
         aria-controls={panelId}
         onClick={() => setAbierto((v) => !v)}
-        title="Precarga el borrador con los criterios de inclusión que se acordaron para el estudio HST 2025 de PULSO PUCP; confirmas cada variable después"
+        title="Precarga el borrador con los criterios de inclusión de un estudio anterior; confirmas cada variable después"
       >
         <Sparkles size={14} aria-hidden="true" />
-        Partir de los criterios de un estudio anterior (HST 2025)
+        Partir de los criterios de un estudio anterior
       </button>
       {abierto ? (
         // Un panel que se despliega EN LÍNEA (disclosure), no un diálogo: no atrapa
         // el foco ni flota. Antes se declaraba diálogo y le prometía al lector de
         // pantalla un modal que no existía (L1).
-        <div id={panelId} className="cmv2-crit-preset-panel" role="region" aria-label="Precargar los criterios del estudio anterior HST 2025">
+        <div id={panelId} className="cmv2-crit-preset-panel" role="region" aria-label="Precargar los criterios de un estudio anterior">
           <strong className="cmv2-crit-preset-title">Esto se precarga en el borrador</strong>
           <p className="cmv2-crit-preset-copy">
-            Los criterios de inclusión que se acordaron para el estudio HST 2025 de PULSO PUCP
+            Los criterios de inclusión que se acordaron en un estudio anterior con cursos-horario
             (excluir seminarios, tesis, asesorías, investigación, prácticas supervisadas y actividades
             artísticas). Son un punto de partida de otro estudio, no una regla de este: solo cambia el
             borrador, y confirmas cada variable y recalculas el marco cuando decidas.
           </p>
-          {restrictivos.length > 0 ? (
-            <ul className="cmv2-crit-preset-list">
-              {restrictivos.map((item) => (
-                <li key={item.variableId}>
-                  <strong>{item.label}</strong>, {item.detalle}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="cmv2-crit-preset-copy">
-              En esta base ninguna variable reconoce categorías canónicas: la precarga deja todo
-              incluido (no filtra).
-            </p>
-          )}
-          {restrictivos.length > 0 && restrictivos.length < plan.items.length ? (
+          <ul className="cmv2-crit-preset-list">
+            {restrictivos.map((item) => (
+              <li key={item.variableId}>
+                <strong>{item.label}</strong>, {item.detalle}
+              </li>
+            ))}
+          </ul>
+          {restrictivos.length < plan.items.length ? (
             <p className="cmv2-crit-preset-foot">
               Las demás variables quedan con todas sus categorías (no filtran).
             </p>

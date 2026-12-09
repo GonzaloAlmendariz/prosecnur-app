@@ -4328,11 +4328,8 @@ hojas_ruta_sample_size_preview <- function(config = list()) {
   n_district_min <- as.integer(ceiling(pmax(1L, n_district_min_raw) / route_size) * route_size)
   n_district_floor <- as.integer(sum(n_district_min))
   enforce_floor <- isTRUE(params$enforce_district_floor)
-  n_recommended <- if (enforce_floor) {
-    as.integer(max(n_total_min, n_district_floor))
-  } else {
-    as.integer(n_total_min)
-  }
+  n_recommended <- hojas_ruta_n_cumple_margen(if (enforce_floor) max(n_total_min, n_district_floor) else n_total_min,
+    cfg, district_pop, district_ubigeos, n_district_min, route_size, params) # P1, 09-12-2026
   n_recommended_route <- as.integer(n_recommended)
 
   alloc_mode <- params$allocation_mode %||% "proportional"

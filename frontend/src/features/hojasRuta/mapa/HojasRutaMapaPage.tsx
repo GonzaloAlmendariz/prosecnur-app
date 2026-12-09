@@ -558,8 +558,13 @@ export default function HojasRutaMapaPage() {
     reemplazos: salidas?.sample ? salidas.sample.replacement_blocks.length : null,
   });
 
-  const cajaLima = useMemo(() => atlas.find((c) => c.codigo === LIMA)?.caja ?? null, [atlas]);
-  const caja = useMemo(() => unirCajas(contornos.filter((c) => confirmados.includes(c.ubigeo)).map((c) => c.caja)) ?? cajaLima, [contornos, confirmados, cajaLima]);
+  // Sin distritos confirmados se encuadran las ciudades del estudio y, sin ellas, el Perú; antes era siempre Lima
+  // (P6 de la evaluación del 09-12-2026, aprobada por Gonzalo).
+  const cajaSinDistritos = useMemo(
+    () => unirCajas(atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.caja)) ?? limites.pais[0]?.caja ?? atlas.find((c) => c.codigo === LIMA)?.caja ?? null,
+    [atlas, enEstudio],
+  );
+  const caja = useMemo(() => unirCajas(contornos.filter((c) => confirmados.includes(c.ubigeo)).map((c) => c.caja)) ?? cajaSinDistritos, [contornos, confirmados, cajaSinDistritos]);
   // Los contornos llegan por región: el encuadre se rehace con cada una que llega (visto en vivo: un estudio de
   // seis ciudades quedaba encuadrado en la primera región que respondió, Jaén).
   const contornosConfirmados = useMemo(() => contornos.filter((c) => confirmados.includes(c.ubigeo)).length, [contornos, confirmados]);

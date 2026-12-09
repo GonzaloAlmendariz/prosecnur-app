@@ -31,6 +31,9 @@ export function IccPanel({ config, deshabilitado, onAplicar }: { config: HojasRu
   }, []);
   const aplicables = (entradas ?? []).filter((e) => e.aplicable.ok);
   const mayor = aplicables.reduce<Entrada | null>((a, e) => (!a || e.icc > a.icc ? e : a), null);
+  // Sin entradas el panel no se muestra: ningún flujo de la app guarda todavía el ICC medido al cerrar campo, así
+  // que una biblioteca vacía prometía algo que no ocurre (P3 de la evaluación del 09-12-2026, aprobada por Gonzalo).
+  if (entradas && !entradas.length && !error) return null;
   return (
     <div className="hr-icc">
       <div className="hr-icc-cab">
@@ -38,7 +41,6 @@ export function IccPanel({ config, deshabilitado, onAplicar }: { config: HojasRu
       </div>
       {error ? <p className="hr-mapa-aviso">{error}</p> : null}
       {entradas == null && !error ? <LoadingBlock variant="inline" label="Leyendo la biblioteca" /> : null}
-      {entradas && !entradas.length ? <p className="hr-mapa-nota">La biblioteca está vacía. Cuando un estudio cierre su campo, su ICC por ruta se puede guardar aquí.</p> : null}
       <ul className="hr-icc-lista">
         {(entradas ?? []).map((e) => (
           <li key={e.id} data-aplicable={e.aplicable.ok || undefined}>

@@ -66,7 +66,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
   const excedidos = estrato ? 0 : r.filas.filter((f) => (f.margen ?? 0) > f.margenObjetivo + 1e-9).length;
   const avisos = avisosServidor.filter((a) => !AVISOS_YA_DICHOS.test(a.code) && !(estrato && AVISOS_DEL_DISTRITO.test(a.code)));
   // Va tras una coma ("64 rutas de 6, fijado por el margen total"): en minúscula (loop de pulido, L10).
-  const razon = config.sample_size_mode === "calculator" ? (s.enforce_district_floor && r.sumaMinimos > r.nTotalMinimo ? "fijado por la suma de mínimos por distrito" : "fijado por el margen total") : config.sample_size_mode === "external_total" ? "N aprobado por el cliente" : "N aprobado por distrito";
+  const razon = config.sample_size_mode === "calculator" ? (r.subidoPorMargen ? "fijado por el margen total con el reparto por distrito" : s.enforce_district_floor && r.sumaMinimos > r.nTotalMinimo ? "fijado por la suma de mínimos por distrito" : "fijado por el margen total") : config.sample_size_mode === "external_total" ? "N aprobado por el cliente" : "N aprobado por distrito";
 
   return (
     <>
