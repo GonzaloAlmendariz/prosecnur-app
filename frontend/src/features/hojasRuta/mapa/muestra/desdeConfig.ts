@@ -40,11 +40,22 @@ export function reconciliarIcc(ss: HojasRutaSampleSizeConfig, k: number): HojasR
 /** Sumar o restar rutas enteras: el paso del − y + del N es una ruta. */
 export const pasoDeRutas = (n: number, porRuta: number, rutas: number) => Math.max(porRuta, Math.round(n / porRuta + rutas) * porRuta);
 
-export function entradaDesdeConfig(config: HojasRutaIntegratedConfig, territorios: readonly HojasRutaTerritory[]): EntradaTamano {
+/**
+ * Entrada del espejo. La población de cada distrito es la población objetivo que usa el servidor (decisión del
+ * 2026-12-09): la de los rangos de edad del estudio, la misma con que las cuotas pesan cada distrito. Se toma de
+ * la última vista previa del servidor (`filasServidor`); un distrito que aún no tiene fila usa la del marco.
+ */
+export function entradaDesdeConfig(
+  config: HojasRutaIntegratedConfig,
+  territorios: readonly HojasRutaTerritory[],
+  filasServidor?: readonly { ubigeo: string; poblacion: number }[] | null,
+): EntradaTamano {
   const s = config.sample_size;
   const confirmados = territorios.filter((t) => config.territorios.includes(t.ubigeo));
+  const base2025 = usaBase2025(s);
+  const objetivo = new Map((filasServidor ?? []).filter((f) => Number.isFinite(f.poblacion) && f.poblacion > 0).map((f) => [f.ubigeo, f.poblacion]));
   return {
-    distritos: confirmados.map((t) => ({ ubigeo: t.ubigeo, distrito: t.distrito, poblacion: poblacionDeReparto(t, usaBase2025(s)) })),
+    distritos: confirmados.map((t) => ({ ubigeo: t.ubigeo, distrito: t.distrito, poblacion: base2025 ? poblacionDeReparto(t, true) : (objetivo.get(t.ubigeo) ?? t.poblacion) })),
     modo: config.sample_size_mode,
     nTotal: config.n_objetivo,
     nPorDistrito: config.n_por_distrito ?? {},
@@ -78,3 +89,19 @@ export const poblacionDeReparto = (t: Pick<HojasRutaTerritory, "poblacion" | "p2
 
 /** DEFF ≈ 1 + (m − 1) · ICC, con m entrevistas por manzana. */
 export const deffPorIcc = (porRuta: number, icc: number) => Math.round((1 + (porRuta - 1) * icc) * 100) / 100;
+
+/**
+ * Qué población reparte el N entre distritos, dicha en palabras: la de los rangos de edad del estudio (o del
+ * filtro de edad de las cuotas), o la de adultos urbanos estimados con la base 2025.
+ */
+export function rotuloPoblacionReparto(config: Pick<HojasRutaIntegratedConfig, "sample_size" | "age_ranges" | "dimensiones_cuota">): string {
+  if (usaBase2025(config.sample_size)) return "adultos urbanos estimados 2025";
+  const rangos = config.age_ranges ?? [];
+  let min: number | null = rangos.length ? Math.min(...rangos.map((r) => r.min)) : null;
+  let max: number | null = rangos.length && rangos.every((r) => r.max != null) ? Math.max(...rangos.map((r) => r.max as number)) : null;
+  const filtro = config.dimensiones_cuota?.filtro_edad;
+  if (filtro?.min != null) min = min == null ? filtro.min : Math.max(min, filtro.min);
+  if (filtro?.max != null) max = max == null ? filtro.max : Math.min(max, filtro.max);
+  if (min == null) return "población total del marco";
+  return max == null ? `población de ${min} años a más` : `población de ${min} a ${max} años`;
+}

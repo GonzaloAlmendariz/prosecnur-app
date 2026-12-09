@@ -246,12 +246,15 @@ test_that("el filtro de edad acota la población censal con que se pesan las zon
   mayores <- n_de(con_filtro(60L, 99L))
   expect_identical(sum(jovenes), 600L)
   expect_false(identical(jovenes, mayores))
-  # El N de cada zona sigue a la población de 18 a 25 de la base censal (rutas enteras, mayor resto).
+  # El N de cada zona es el que muestra la vista previa del tamaño, calculada sobre la población de 18 a 25 de la
+  # base censal y con el piso por distrito (decisión de Gonzalo del 2026-12-09: vista previa y cuotas usan la
+  # misma población y el mismo piso).
   cfg <- hojas_ruta_config_para_reparto(con_filtro(18L, 25L))
   b <- hojas_ruta_dimensiones_base_censal(cfg, cfg$dimensiones_cuota)
   expect_true(all(b$cells$rango_id == "filtro_edad"))
-  pob <- tapply(b$cells$poblacion, as.character(b$cells$ubigeo), sum)[names(jovenes)]
-  size <- .hojas_ruta_route_size(cfg)
-  esperado <- .hojas_ruta_allocate_integer(as.numeric(pob), 600L / size) * size
-  expect_identical(unname(jovenes), as.integer(esperado))
+  tam <- hojas_ruta_sample_size_preview(hojas_ruta_integrada_normalize_config(con_filtro(18L, 25L)))
+  filas <- if (is.data.frame(tam$district_rows)) tam$district_rows else do.call(rbind, lapply(tam$district_rows, as.data.frame))
+  pob <- tapply(b$cells$poblacion, as.character(b$cells$ubigeo), sum)
+  expect_equal(as.numeric(filas$poblacion), as.numeric(round(pob[filas$ubigeo])))
+  expect_identical(unname(jovenes), as.integer(filas$n_used[match(names(jovenes), filas$ubigeo)]))
 })

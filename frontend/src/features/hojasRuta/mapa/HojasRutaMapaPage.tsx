@@ -302,7 +302,10 @@ export default function HojasRutaMapaPage() {
   const rangosVista = rangosBorrador ?? rangosConfig;
   const matriz = useMemo(() => resumirMatriz(salidas?.population, rangosVista), [salidas, rangosVista]);
   const configMuestra = useMemo(() => (estado ? aplicarBorrador(estado.integrated_config, muestraBorrador) : null), [estado, muestraBorrador]);
-  const entradaTamano = useMemo(() => (configMuestra && estado ? entradaDesdeConfig(configMuestra, estado.territories) : null), [configMuestra, estado]);
+  const entradaTamano = useMemo(
+    () => (configMuestra && estado ? entradaDesdeConfig(configMuestra, estado.territories, salidas?.sample_size_preview?.district_rows) : null),
+    [configMuestra, estado, salidas],
+  );
   // ADR 0131 §1: con estrato provincia el reparto por distrito lo da R (EstratoMuestral.tsx).
   const estratoServidor = useMemo(() => normalizeHojasRutaEstratoMuestral(salidas?.sample_size_preview?.estrato_muestral), [salidas]);
   const disenoAtlas = useMemo(() => disenoDelAtlas(estratoServidor, atlas, salidas?.sample_size_preview?.district_rows), [estratoServidor, atlas, salidas]);

@@ -8,7 +8,11 @@
 # «Calculado» DECLARADA: una config que no trae `sample_size_mode` se normaliza a "calculator" por defecto pero
 # conserva la semántica antigua de N escrito (`n_objetivo` o `n_mode = "por_distrito"`), y ese N no se pisa.
 .hojas_ruta_tamano_calculado <- function(cfg, declarado = TRUE) {
-  if (!isTRUE(declarado) || !identical(cfg$sample_size_mode, "calculator") || !length(unlist(cfg$territorios))) return(NULL)
+  # También con N total escrito (`external_total`, decisión de Gonzalo del 09-12-2026): el N es el del usuario,
+  # pero su reparto entre distritos (población objetivo, piso y asignación) es el que muestra Muestra y el que
+  # tienen que repartir las cuotas.
+  if (!isTRUE(declarado) || !cfg$sample_size_mode %in% c("calculator", "external_total") ||
+      !length(unlist(cfg$territorios))) return(NULL)
   # Igual que el endpoint de tamaño: un ICC aplicado recalcula el DEFF con el k vigente (ADR 0116 §2).
   calc <- cfg
   calc$sample_size <- hojas_ruta_icc_reconciliar(calc$sample_size, .hojas_ruta_route_size(calc))

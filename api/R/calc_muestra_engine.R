@@ -2051,8 +2051,8 @@ calc_muestra_calcular_componente <- function(comp) {
   diff <- as.integer(n_objetivo - sum(cuotas))
   if (diff != 0L) {
     pesos <- vapply(estratos, function(e) e$N, integer(1))
-    idx_max <- which.max(pesos)
-    cuotas[idx_max] <- as.integer(max(0L, cuotas[idx_max] + diff))
+    # Decisión de Gonzalo (09-12-2026): la meta sobre el n teórico se reparte por N_h (mayor resto).
+    cuotas <- as.integer(pmax(0L, cuotas + if (diff > 0L) distribuir_proporcional_pesos(diff, pesos) else replace(integer(length(cuotas)), which.max(pesos), diff)))
   }
 
   distribucion_sub <- vector("list", 0L)
