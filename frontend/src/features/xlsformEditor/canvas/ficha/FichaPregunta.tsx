@@ -14,6 +14,8 @@ import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
 import { OtrasColumnasFicha } from "./OtrasColumnasFicha";
 import { TipoExtraFicha } from "./TipoExtraFicha";
+import { EspecifiqueOtro } from "./EspecifiqueOtro";
+import { opcionOtro } from "./especifiqueOtro";
 import { preguntasDeListado } from "./OpcionesDeListado";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -21,7 +23,8 @@ import { VistaPregunta } from "./VistaPregunta";
 import { VersionesFicha } from "./VersionesFicha";
 import { leerVersiones } from "../../conjoint/leerVersiones";
 import { focoVersiones } from "../../pestanas/PestanaExperimentos";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { enfocarTexto, tomarFocoAlCrear } from "./focoAlCrear";
 import { AvisoOrdenArrastre } from "../../ordenTabla/AvisoOrdenArrastre";
 import { BloqueOrdenTabla } from "../../ordenTabla/BloqueOrdenTabla";
 import { VariablesOrden } from "../../ordenTabla/VariablesOrden";
@@ -39,11 +42,15 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
   const numero = numeroDePregunta(structure, node.rowIndex);
   const donde = dondeEsta(node, structure);
   const posicion = numero != null ? `Pregunta ${numero}, ${donde}` : donde;
+  const caja = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (tomarFocoAlCrear(node.name)) enfocarTexto(caja.current);
+  }, [node.name]);
   return (
     <>
-      <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
+      <section ref={caja} className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={posicion} conTipo />
-        <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base)} />
+        <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base, !versiones)} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
         {node.typeInfo.base === "rank" ? (
           <AvisoOrdenArrastre fila={node.rowIndex} structure={structure} survey={survey} catalogs={catalogs} onEditar={acciones.editarFormulario} onSeleccionar={acciones.seleccionarFila} />
         ) : null}
@@ -73,7 +80,8 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             structure={structure}
             onChoiceFilter={(v) => acciones.campo("choice_filter", v)}
           />
-          <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} />
+          <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} listaConOtro={!!opcionOtro(catalogs, node.typeInfo.listName)} />
+          <EspecifiqueOtro node={node} survey={survey} catalogs={catalogs} onEditar={acciones.editarFormulario} onSeleccionar={acciones.seleccionarFila} />
           {node.typeInfo.base === "range" ? (
             <EscalaFicha key={node.rowIndex} parameters={node.parameters} onCambio={(v) => acciones.campo("parameters", v)} />
           ) : null}

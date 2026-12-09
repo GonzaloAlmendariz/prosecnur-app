@@ -108,7 +108,7 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
 
   return (
     <PestanaReglas
-      titulo="Restricciones"
+      titulo="Preguntas"
       marca="regla"
       total={`${con.length} con regla, ${sugeridas.length} sugeridas`}
       grupos={grupos}

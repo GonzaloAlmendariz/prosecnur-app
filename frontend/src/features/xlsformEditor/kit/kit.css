@@ -89,7 +89,7 @@
   grid-auto-flow: column;
   gap: 2px;
   padding: 2px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--pulso-surface-3);
 }
 .xfk-seg__opt {
@@ -100,14 +100,14 @@
   justify-content: center;
   gap: 5px;
   padding: 0 10px;
-  border-radius: 5px;
+  border-radius: 8px;
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-soft);
   white-space: nowrap;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .xfk-seg--md .xfk-seg__opt { height: 24px; }
-.xfk-seg--sm .xfk-seg__opt { height: 22px; font-size: var(--pulso-type-body-size); padding: 0 8px; }
+.xfk-seg--sm .xfk-seg__opt { height: 24px; font-size: var(--pulso-type-body-size); padding: 0 8px; }
 .xfk-seg__opt.is-on { background: var(--pulso-surface); color: var(--pulso-text); box-shadow: var(--pulso-shadow-low); }
 /* El fondo de la opción activa lo pinta el indicador del kit, que se desliza; selector compuesto para no empatar con theme.css. */
 .xfk-seg.pulso-gliding-tab-list {
@@ -128,7 +128,7 @@
   max-width: 100%;
   height: 22px;
   padding: 0 7px 0 5px;
-  border-radius: 5px;
+  border-radius: 8px;
   background: var(--pulso-surface-3);
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text);
@@ -159,7 +159,7 @@
   color: var(--pulso-text-soft);
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 7px 9px;
   word-break: break-all;
 }

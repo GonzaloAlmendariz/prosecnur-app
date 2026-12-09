@@ -23,7 +23,7 @@ export function FichaCalculo({ datos }: { datos: DatosFicha }) {
   return (
     <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
       <CabeceraDesdeDatos datos={datos} posicion={`No lo ve el encuestado, ${dondeEsta(node, structure)}`} conTipo />
-      <AvisosFicha avisos={avisos} />
+      <AvisosFicha avisos={avisos} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
       <BloqueFicha titulo="Fórmula">
         {lectura ? (
           <>
