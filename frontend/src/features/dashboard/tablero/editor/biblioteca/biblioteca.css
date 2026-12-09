@@ -194,8 +194,8 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-regular);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -219,8 +219,8 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-regular);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -266,7 +266,8 @@
 
 .tablero-bib-pregunta-enun {
   overflow: hidden;
-  font-size: var(--pulso-type-eyebrow-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.3;
   color: var(--pulso-text-faint);
   text-overflow: ellipsis;
