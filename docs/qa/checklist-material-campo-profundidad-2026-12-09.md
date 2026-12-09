@@ -36,4 +36,13 @@ territorial por manzanas y aulas), una por pestaña, con los proyectos de la pr�
 | I4 | "Volver a sortear" en Telefónica › Entrega › Asignación y "Sortear" en el grupo de control del correo (hilo de identidad) | `telefonica/RepartoPorCuota.tsx`, `correos/ReglaGrupoDeControl.tsx` y avisos territoriales | ☑ "Nueva asignación aleatoria"; grupo de control: "Elegir al azar", "Elegir de nuevo", "Falta elegir el grupo"; avisos territoriales y de aulas con "selección aleatoria" |
 | I3 | Fichas del lote: miniaturas con el indicador de carga cuando la vista ya declara `data-audit-ready` (hilo de identidad) | `aulas/FichasDelLote.tsx` | ☑ es el contrato declarado en el archivo: la vista está lista con los marcos; cada miniatura lleva su `data-estado` y la rejilla `aria-busy`. Una captura de guía espera `aria-busy=false` |
 
+## Guía (capítulo 02 y Sesión 2)
+
+| # | Qué cambia en la guía | Láminas o páginas | Estado |
+|---|---|---|---|
+| G1 | Telefónica y territorial con el rail en todas las secciones: cambia el marco de cada captura | Sesión 2: 99, 101, 104, 106, 109, 112, 115, 118 a 130; capítulo 02: secciones de telefónica y territorial | ☐ se recaptura al cerrar la tanda 3, para no rehacer dos veces |
+| G2 | Fechas con el formato único ("jue 10 dic", "dom 6 dic, 16:53") | 68, 71, 78 y sus figuras del capítulo | ☐ igual |
+| G3 | Aprobación por pasos, Traspaso con enlaces, ficha elegida en grande | 78, 91, 138 y sus figuras | ☐ igual |
+| G4 | "Selección aleatoria" y "Elegir al azar" en vez de "sorteo" | 24 (captura y texto de specs7.py), 135; textos_libro_3.py | ☐ igual |
+
 Leyenda: ☐ pendiente, ◐ en curso, ☑ hecho y verificado con captura, ⛔ bloqueado por decisión.
