@@ -134,6 +134,25 @@ function filasQueCaben(fila: HTMLElement): number {
   return Math.max(1, Math.floor((cuerpo.clientHeight - otros + hueco) / (primera.offsetHeight + hueco)));
 }
 
+/**
+ * `filasQueCaben` medida con las cifras una debajo de otra y sin apretar. Medida en la fila tal como está, una fila
+ * apretada en tres columnas medía el alto de su cifra más alta y nunca volvía a apilarse aunque la celda le diera alto.
+ */
+function filasQueCabenApiladas(fila: HTMLElement): number {
+  const cols = fila.style.getPropertyValue("--tb-cols");
+  const compacta = fila.dataset.compacta;
+  const apretada = fila.dataset.apretada;
+  fila.style.setProperty("--tb-cols", "1");
+  delete fila.dataset.compacta;
+  delete fila.dataset.apretada;
+  const filas = filasQueCaben(fila);
+  if (cols) fila.style.setProperty("--tb-cols", cols);
+  else fila.style.removeProperty("--tb-cols");
+  if (compacta !== undefined) fila.dataset.compacta = compacta;
+  if (apretada !== undefined) fila.dataset.apretada = apretada;
+  return filas;
+}
+
 /** Las cifras de las filas que no se ven salen enteras y el cuerpo dice cuántas (`data-quedan`, nota de `bloques.css`). */
 function marcarFuera(fila: HTMLElement, fuera: number) {
   const cuerpo = fila.closest<HTMLElement>(".tb-bloque-cuerpo");
@@ -159,7 +178,7 @@ function useColumnasParejas(n: number) {
     if (!el) return undefined;
     const medir = () => {
       const w = el.clientWidth;
-      const filas = filasQueCaben(el);
+      const filas = filasQueCabenApiladas(el);
       const reparto = w > 0 ? columnasEnLaFila(n, w, filas) : null;
       setColumnas(reparto ? reparto.columnas : null);
       if (reparto?.compacta) el.dataset.compacta = "si";

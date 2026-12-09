@@ -42,9 +42,12 @@ export function textoDeLoQueFalta(faltan: readonly string[]): string | null {
 
 /** Pie: la ficha es del estudio completo; con filtros activos, dice cuáles no aplica. */
 export function pieDeLaFicha(contexto: ContextoDeBloque): string {
-  const nombres = contexto.filtro.map((f) => rotuloDeVariable(contexto, f.variable) ?? "otra pregunta");
-  if (!nombres.length) return "Estudio completo";
-  return `Estudio completo, sin ${nombres.length > 1 ? "los filtros" : "el filtro"} ${lista(nombres)}`;
+  if (!contexto.filtro.length) return "Estudio completo";
+  // El nombre que muestra la barra de filtros: en el tablero publicado la pregunta del filtro no suele tener rótulo
+  // propio y el pie decía "sin el filtro otra pregunta" (recorrido del lector, 2026-12-09).
+  const nombres = contexto.filtro.map((f) => rotuloDeVariable(contexto, f.variable) ?? contexto.rotulosDeFiltros?.[f.variable] ?? null);
+  if (nombres.some((n) => n === null)) return `Estudio completo, sin ${nombres.length > 1 ? "los filtros activos" : "el filtro activo"}`;
+  return `Estudio completo, sin ${nombres.length > 1 ? "los filtros" : "el filtro"} de ${lista(nombres as string[])}`;
 }
 
 /** Marca sobria del editor: el dato viaja sin declarar; el `title` dice de dónde sale. */
