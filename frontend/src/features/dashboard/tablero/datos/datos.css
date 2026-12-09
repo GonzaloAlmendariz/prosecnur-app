@@ -828,10 +828,12 @@ input.tablero-datos-rotulo.is-sugerido {
 /* --- Cifras y bases: categorías de base pequeña, por pregunta ---------------------------------------------------- */
 
 .tablero-datos-chicas {
-  /* Columnas de lectura y no rejilla (auditoría estética D1): cada tarjeta mide lo que su pregunta tiene y la siguiente
-     sube a ocupar el hueco, sin filas con media tarjeta vacía. */
-  columns: 3 300px;
-  column-gap: var(--pulso-space-3);
+  /* Rejilla de alto parejo (pasada fina de la auditoría estética, 09-12): cada tarjeta muestra hasta cinco filas y
+     despliega el resto, así las de una fila miden lo mismo y el enlace "Ver las N" cae a la misma altura. */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-items: stretch;
+  gap: var(--pulso-space-3);
   font-size: var(--pulso-type-body-size);
   margin: var(--pulso-space-3) 0 0;
   padding: 0;
@@ -839,8 +841,7 @@ input.tablero-datos-rotulo.is-sugerido {
 }
 
 .tablero-datos-chicas > li {
-  break-inside: avoid;
-  margin-bottom: var(--pulso-space-3);
+  min-width: 0;
 }
 
 .tablero-datos-chica-cuenta {
@@ -851,6 +852,7 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-chica-mas.pulso-button {
   align-self: flex-start;
+  margin-top: auto;
   padding-inline: 0;
 }
 
@@ -892,7 +894,7 @@ input.tablero-datos-rotulo.is-sugerido {
   text-wrap: pretty;
 }
 
-.tablero-datos-chica-categorias > li > span:not(.tablero-datos-chica-barra) {
+.tablero-datos-chica-categorias > li > .tablero-datos-categoria-casos {
   font-size: var(--pulso-type-caption-size);
 }
 
@@ -977,4 +979,25 @@ input.tablero-datos-rotulo.is-sugerido {
 /* El aviso de categorías chicas se separa de la lista de filtros que explica. */
 .tablero-datos-filtros .pulso-alert + .tablero-datos-declarados {
   margin-top: var(--pulso-space-3);
+}
+
+/* --- Pasada fina A8 (auditoría estética, 09-12) ------------------------------------------------------------------
+   La nota corta (cuentas, estado, marca de filtro, línea de apoyo) va en el rol nota, 11.5/500; el nombre de una
+   categoría en las listas de base pequeña se lee como cuerpo, 13/400. */
+.tablero-datos-tira-nota,
+.tablero-datos-candidato-cuenta,
+.tablero-datos-escala-cuenta,
+.tablero-datos-escala-opciones > li,
+.tablero-territorio-estado,
+.tablero-datos-chica-cuenta,
+.tablero-datos-filtro,
+.tablero-datos-filtro-nombre small,
+.tablero-datos-extremos-textos small,
+.tablero-datos-grupo small,
+.tablero-datos-opcion {
+  font-weight: var(--pulso-type-caption-weight);
+}
+
+.tablero-datos-chica-categorias > li > .tablero-datos-categoria-nombre {
+  font-size: var(--pulso-type-body-size);
 }

@@ -1,6 +1,7 @@
 /**
  * Tarjetas de Datos > Cifras y bases: una por pregunta con sus categorías de base pequeña y una por categoría repetida
- * en muchas preguntas (`basePequena.ts`). La de una categoría repetida muestra las primeras filas y despliega el resto.
+ * en muchas preguntas (`basePequena.ts`). Todas muestran las primeras filas y despliegan el resto, así las tarjetas de una
+ * fila miden lo mismo (pasada fina de la auditoría estética, 09-12).
  */
 
 import { useState } from "react";
@@ -10,8 +11,8 @@ import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { Filter } from "../../../../vendor/lucide-react";
 import type { FilaDeBasePequena, TarjetaDeBasePequena } from "./basePequena";
 
-/** Filas que la tarjeta de una categoría repetida muestra sin desplegar. */
-export const PRIMERAS_FILAS = 6;
+/** Filas que cada tarjeta muestra sin desplegar. */
+export const PRIMERAS_FILAS = 5;
 
 function EnLaBarra() {
   return (
@@ -42,8 +43,9 @@ function Tarjeta({ tarjeta, umbral }: { tarjeta: TarjetaDeBasePequena; umbral: n
   const [abierta, setAbierta] = useState(false);
   const deCategoria = tarjeta.tipo === "categoria";
   const filas: (FilaDeBasePequena & { enLaBarra?: boolean })[] = tarjeta.filas;
-  const visibles = deCategoria && !abierta ? filas.slice(0, PRIMERAS_FILAS) : filas;
+  const visibles = abierta ? filas : filas.slice(0, PRIMERAS_FILAS);
   const resto = tarjeta.filas.length - PRIMERAS_FILAS;
+  const unidad = deCategoria ? "pregunta" : "categoría";
   return (
     <Panel variant="subtle" noPadding className="tablero-datos-chica" aria-label={tarjeta.titulo} data-tipo={tarjeta.tipo}>
       <span className="tablero-datos-chica-pregunta">
@@ -56,9 +58,9 @@ function Tarjeta({ tarjeta, umbral }: { tarjeta: TarjetaDeBasePequena; umbral: n
           <Fila key={f.clave} fila={f} umbral={umbral} enLaBarra={f.enLaBarra === true} />
         ))}
       </ul>
-      {deCategoria && resto > 0 ? (
+      {resto > 0 ? (
         <PulsoButton variant="link" size="sm" className="tablero-datos-chica-mas" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
-          {abierta ? "Ver menos" : `Ver las ${formatoConteoDe(tarjeta.filas.length, "pregunta")}`}
+          {abierta ? "Ver menos" : `Ver las ${formatoConteoDe(tarjeta.filas.length, unidad)}`}
         </PulsoButton>
       ) : null}
     </Panel>
