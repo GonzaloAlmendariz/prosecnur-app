@@ -136,7 +136,7 @@ export function DisenoVersiones({ prefijoSugerido, listas, existente, onInsertar
             <p className="xfe-conjoint__vacio">La versión aparece cuando el diseño no tiene nada por corregir.</p>
           )}
           <button type="button" onClick={() => setSemilla(semillaNueva())} disabled={!muestra}>
-            <Shuffle size={13} /> Otro sorteo
+            <Shuffle size={13} /> Otro ejemplo
           </button>
         </section>
         <div className="xfe-conjoint-lateral__aplicar">
