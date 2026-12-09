@@ -12,7 +12,7 @@ Estados: hecho, bloqueado (decisión de Gonzalo), derivado (lo cierra el hilo du
 | H4 | La tarjeta de Monitoreo del Home decía "Sin tipo registrado" con la Ficha en telefónico. | `router_diseno_estudio.R`: `monitoring_family` cae a `.planner_modos(s)$monitoreo$familia` | hecho, test en `test-flujo-entre-modulos.R` |
 | H5 | La ayuda del tipo en la Ficha no nombraba Material de campo ni Monitoreo, que también abren en ese modo. | `FichaDelEstudio.tsx` | hecho |
 | H6 | Formularios pedía exportar el XLSForm y volver a cargarlo en Procesamiento, cuando Carga ya tiene "Usar el formulario del editor". | `formWorkflowView.ts` | hecho |
-| H7 | El XLSForm exportado por el editor se convertía en un formulario vacío con pyxform: openxlsx escribe `<dimension ref="A1"/>` y openpyxl en modo de solo lectura lee una celda. | `xlsx_dimension.R`, export del editor y materialización de revisiones | hecho, test en `test-xlsx-dimension.R`; comprobado con `xls2xform` |
+| H7 | El XLSForm exportado por el editor se convertía en un formulario vacío con pyxform: openxlsx escribe `<dimension ref="A1"/>` y openpyxl en modo de solo lectura lee una celda. | export del editor y materialización de revisiones | hecho en el PR 43 (`xlsx_corregir_dimension`), que llegó al mismo arreglo por otro camino; este PR no lo duplica. Comprobado con `xls2xform` |
 | H8 | El diálogo de campaña nueva enlazaba a Hojas de ruta en un estudio telefónico. | `DialogoNuevaCampana.tsx` | hecho |
 | H9 | La campaña telefónica mostraba "Casos de muestra 0, Respaldo 0" con una base del cliente de 200 y 40. | `CampanaTelefonicaShell.tsx` | derivado al hilo de Material de campo (PR 39 toca el archivo) |
 | H10 | Monitoreo telefónico pide el universo por Google Sheets aunque Material de campo ya tiene la base del cliente con la muestra. | Monitoreo telefónico, fuente de universo | bloqueado: decisión de Gonzalo (recomendado: Monitoreo toma el universo de Material de campo) |
@@ -25,7 +25,7 @@ Estados: hecho, bloqueado (decisión de Gonzalo), derivado (lo cierra el hilo du
 | H17 | En Gráficos, "Armar el resumen ejecutivo" con "Elegir todas" inserta una lámina "Aperturas por grupo" con error que bloquea la exportación. | Gráficos, resumen ejecutivo | derivado al hilo de Procesamiento |
 | H18 | La lámina de cobertura toma padrón y meta solo de Cálculo de muestra o de Monitoreo de acreditación; no usa la base del cliente de Material de campo. | Gráficos, cobertura | bloqueado: decisión metodológica |
 | H19 | El Dashboard abría como "Tablero sin título" con el nombre del estudio declarado en la Ficha. | `dashboard_tablero_modelo.R`: `.tablero_leer` | hecho, test en `test-flujo-entre-modulos.R` |
-| H20 | El formato de la base del cliente que descarga Material de campo no abría con openpyxl (relaciones de dibujo huérfanas). | `collection_telefonica_base_cliente.R` | hecho, test existente de la base del cliente sigue verde |
+| H20 | El formato de la base del cliente que descarga Material de campo no abría con openpyxl (relaciones de dibujo huérfanas). | `collection_telefonica_base_cliente.R` | hecho, test en `test-collection-telefonica-base-cliente.R` (rojo sin el arreglo). Su rango "A1" se corrige cuando entre el PR 43, sumando ahí la misma llamada |
 | H21 | El skill `dominio-prosecnur` listaba módulos retirados (Planner, Bitácora). | `.claude/skills/dominio-prosecnur/SKILL.md` | hecho, `sync-agentic-os --check` verde |
 
 Notas del recorrido:
