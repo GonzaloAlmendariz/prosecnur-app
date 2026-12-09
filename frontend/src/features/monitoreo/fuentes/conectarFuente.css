@@ -34,8 +34,9 @@
   --module-accent: var(--pulso-module-monitoring);
   --module-accent-soft: var(--pulso-module-monitoring-soft);
   display: grid;
-  grid-template-columns: minmax(238px, 0.34fr) minmax(0, 1fr);
-  width: min(840px, 100%);
+  /* B3: 272 px dejan "Hoja de supervisión" y el nombre del modo en una línea. */
+  grid-template-columns: minmax(272px, 0.36fr) minmax(0, 1fr);
+  width: min(880px, 100%);
   height: 100%;
   max-height: 100%;
   background: var(--pulso-surface);
@@ -63,40 +64,23 @@
   overflow-y: auto;
 }
 
+/* B3: la cabecera es antetítulo y título, como la de cada pestaña ("Insumos",
+ * "Fuentes"); sin el recuadro de ícono ni las versalitas. */
 .fuentes-conectar-guion > header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
   row-gap: 1px;
 }
 
-/* El distintivo del módulo: el mismo lenguaje que la franja de fuentes de la
-   vista de la que se abre. */
-.fuentes-conectar-guion > header i {
-  grid-row: span 2;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--module-accent) 32%, transparent);
-  background: color-mix(in srgb, var(--module-accent) 12%, #fff);
-  color: var(--module-accent);
-}
-
 .fuentes-conectar-guion > header span {
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--module-accent) 78%, var(--pulso-text-soft));
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+  color: var(--pulso-text-soft);
 }
 
 .fuentes-conectar-guion > header strong {
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-title-weight);
   line-height: 1.2;
   color: var(--pulso-text);
 }
