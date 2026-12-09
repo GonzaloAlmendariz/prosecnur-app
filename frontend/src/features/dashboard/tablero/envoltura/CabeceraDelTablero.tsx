@@ -29,6 +29,8 @@ export type CabeceraDelTableroProps = {
   campo?: string | null;
   logos?: readonly LogoDeLaCabecera[];
   acciones?: ReactNode;
+  /** Los filtros activos (`FichasDeFiltros`), bajo los casos. */
+  filtros?: ReactNode;
   /** Bajo la franja del título. */
   debajo?: ReactNode;
 };
@@ -87,7 +89,7 @@ function TituloDelTablero({ titulo, nivel }: { titulo: string; nivel: 1 | 2 }) {
   );
 }
 
-export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = null, campo = null, logos = [], acciones, debajo }: CabeceraDelTableroProps) {
+export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = null, campo = null, logos = [], acciones, filtros, debajo }: CabeceraDelTableroProps) {
   return (
     <header className="tb-env-cab">
       <div className="tb-env-cab-sup">
@@ -121,6 +123,7 @@ export function CabeceraDelTablero({ titulo, nivel, subtitulo = null, casos = nu
               ) : null}
             </p>
           ) : null}
+          {filtros}
         </div>
         {acciones ? <div className="tb-env-acciones">{acciones}</div> : null}
       </div>

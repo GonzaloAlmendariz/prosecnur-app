@@ -15,8 +15,13 @@ import "./states.css";
 // Estilos en states.css. Los min-height de LoadingBlock siguen inline
 // porque son prop (minHeight) con default por variante.
 
+/** La espera se escribe con un solo carácter "…": tres puntos sueltos ("...") se cuelan al tipear. */
+export function rotuloDeEspera(label: string): string {
+  return label.replace(/\.{3}\s*$/, "…");
+}
+
 export function LoadingBlock({
-  label = "Cargando…",
+  label: crudo = "Cargando…",
   minHeight,
   variant = "panel",
 }: {
@@ -27,6 +32,7 @@ export function LoadingBlock({
   //   que ya tiene otros elementos visibles.
   variant?: "panel" | "inline";
 }) {
+  const label = rotuloDeEspera(crudo);
   const effectiveMinHeight = minHeight ?? (variant === "inline" ? 60 : 260);
   return (
     <div

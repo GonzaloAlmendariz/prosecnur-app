@@ -17,6 +17,7 @@
  * Archivo puro: sin React, sin `src/lib`, `src/api` ni `src/components`.
  */
 
+import { conCompararDePartida } from "./compararDePartida";
 import { capasDe, conCapa } from "./bases";
 import { filtrosParaComparar } from "./filtrosParaComparar";
 import { altoMinimoDeForma, tamanoMinimo, tamanoMinimoDelBloque } from "./capacidadDeTipos";
@@ -333,7 +334,7 @@ export function bloqueNuevo(t: Pick<Tablero, "paginas">, tipo: TipoBloque, consu
     id: idNuevo("b", idsDelTablero(t), azar),
     tipo,
     posicion: { col: 0, fila: 0, ancho: c.ancho, alto: c.alto },
-    consulta: c.conConsulta ? consulta : null,
+    consulta: c.conConsulta ? conCompararDePartida(tipo, consulta) : null,
     aspecto: aspectoDePartida(tipo),
     interaccion: {},
     animacion: {},

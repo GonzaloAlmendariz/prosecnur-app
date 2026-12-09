@@ -163,7 +163,7 @@ export function Dispersion({ bloque, carga, contexto }: BloqueProps) {
     .filter(Boolean)
     .join(". ");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
       {segunCarga(
         carga,
         (res) => {
