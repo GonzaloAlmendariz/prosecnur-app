@@ -880,7 +880,8 @@
 @media (min-width: 1280px) {
   .pulso-f6-vg-cuerpo:not(.is-vacio) {
     display: grid;
-    grid-template-columns: 188px minmax(0, 1fr);
+    /* R25 (2026-12-09): el índice crece con la ventana y los nombres van en dos líneas. */
+    grid-template-columns: clamp(188px, 15vw, 248px) minmax(0, 1fr);
     align-items: start;
     column-gap: var(--pulso-space-4);
   }
@@ -945,12 +946,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* R25: el nombre del capítulo en dos líneas (antes cortaba a unos 15 caracteres); el completo va en el title. */
 .pulso-f6-vg-ol-t {
   flex: 1;
   min-width: 0;
+  display: -webkit-box;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pulso-f6-vg-ol {
+  padding-block: 5px;
 }
 
 .pulso-f6-vg-ol-c {
