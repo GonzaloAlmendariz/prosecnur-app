@@ -210,7 +210,7 @@
 .tb-bloque-cuerpo::after { order: 3; }
 .tb-bloque-cuerpo > .tb-leyenda-estados { order: 2; }
 .tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"], [data-tipo="ficha_tecnica"]) > .tb-bloque-cuerpo::before,
-.tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"], [data-tipo="ficha_tecnica"]) > .tb-bloque-cuerpo::after { content: none; }
+.tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"], [data-tipo="ficha_tecnica"]) > .tb-bloque-cuerpo:not([data-quedan])::after { content: none; }
 /* Celda demasiado chica para dibujar el gráfico de su tipo: el bloque lo dice en lugar de dibujarlo ilegible. */
 /* Celda demasiado angosta para dibujar el gráfico de su tipo: el bloque lo dice en lugar de dibujarlo ilegible. */
 .tb-bloque-cuerpo > .tb-bloque-chico { display: none; }
@@ -568,8 +568,14 @@
 .tb-agrupadas { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); gap: 12px 14px; }
 .tb-agrupada { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 4px; align-items: center; }
 .tb-agrupada-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* El cruce apilado deja el grupo al lado de su barra hasta 340 px: con el grupo encima, un cruce de 3 turnos en un bloque
+   de 4 columnas mostraba solo el primero (recorrido de la Sesión 5, ejercicio 12). Las agrupadas, con varias barras por
+   opción, pasan antes a una columna. */
 @container tbcuerpo (max-width: 420px) {
-  .tb-cruce, .tb-agrupadas { grid-template-columns: minmax(0, 1fr); }
+  .tb-agrupadas { grid-template-columns: minmax(0, 1fr); }
+}
+@container tbcuerpo (max-width: 340px) {
+  .tb-cruce { grid-template-columns: minmax(0, 1fr); }
   .tb-cruce-fila { row-gap: 4px; }
 }
 .tb-agrupada-barras { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -1282,7 +1288,9 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 /* El cruce se lee desde arriba, como una tabla: estirado por un vecino de fila más alto, su cuerpo quedaba centrado con
    150 px en blanco arriba y abajo (prueba con un estudio real, D11). El aire que sobra queda debajo. */
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo::before,
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo::after { content: none; }
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo:not([data-quedan])::after { content: none; }
+/* Con filas fuera, el ::after es la nota "y N más" (`BarrasEnLaCelda.ts`): sin el :not, el cruce, la tabla y la ficha
+   técnica escondían filas en el lienzo sin decirlo (recorrido de la Sesión 5, ejercicio 12: Noche no salía). */
 :where(.tb-celda, .tablero-celda-contenido) .tb-cruce .tb-tramo-cifra { font-size: clamp(var(--pulso-type-caption-size), calc(var(--tb-paso) * 0.2), var(--pulso-type-body-size)); }
 /* La pista del cruce y de la batería comparada no vive dentro de `.tb-escala` y no tiene `--tb-paso`: sin el respaldo la
    declaración quedaba inválida, pisaba el mínimo de 22 px y la pista medía 0 px (regresión del 2026-11-25). */
