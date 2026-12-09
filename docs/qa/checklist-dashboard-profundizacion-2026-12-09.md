@@ -26,6 +26,6 @@ Estudio de prueba: la práctica resuelta de la Sesión 5 (612 casos, cuatro pág
 
 | Ítem | Hallazgo | Dónde vive | Estado |
 |---|---|---|---|
-| S1 | Conexión con Procesamiento: el inspector no lleva a la pregunta en Analítica, y la ficha de un indicador dice "1 bloque del tablero" sin enlace | `editor/inspector/GrupoDatos.tsx`, `analitica/indicadores/FichaDeIndicador.tsx` | Pendiente |
+| S1 | Conexión con Procesamiento: el inspector no lleva a la pregunta en Analítica, y la ficha de un indicador dice "1 bloque del tablero" sin enlace | `editor/inspector/VerEnFrecuencias.tsx`, `editor/inspector/GrupoDatos.tsx`; la ficha de indicador en la rama de Procesamiento | Hecho: "Ver en Frecuencias" bajo la pregunta del bloque abre Analítica > Frecuencias con esa pregunta elegida (comprobado con Turno en que estudia). La ficha de indicador y "Ir al Dashboard" desde Estado del estudio los hace el frente de Procesamiento en su rama, para no tocar sus archivos |
 | S2 | "Comparar con el total" viene apagado en las cifras nuevas: con un filtro, la diferencia no se ve salvo que el analista lo pida | `modelo/` (fábrica de bloques) | Pendiente: cambia el comportamiento de partida, se consulta |
 | S3 | Mapa de resultado con pocas áreas publicables: dos clases, una de un solo valor | `bloques/mapaClases.ts` | Pendiente |
