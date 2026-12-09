@@ -28,6 +28,22 @@
   snapshot
 }
 
+#' Estado de generación que ve la barra del modo.
+#' Un proyecto recién abierto trae el corte sin `generation_status` (el
+#' `.pulso` no guarda lo derivable) y el tablero se arma con la configuración
+#' vigente. Antes eso se leía como "stale": la barra decía "Por recalcular"
+#' al abrir y Recalcular no lo limpiaba, porque no había nada pendiente. Sin
+#' estado guardado, un corte con fecha de generación está al día; uno sin
+#' fecha sigue pendiente.
+#' @noRd
+.monitoreo_estado_de_generacion <- function(snapshot, filas) {
+  guardado <- if (is.list(snapshot)) snapshot$generation_status else NULL
+  if (!is.null(guardado)) return(guardado)
+  if (!isTRUE(filas > 0L)) return("")
+  generado <- if (is.list(snapshot)) .monitoreo_scalar(snapshot$generated_at %||% snapshot$synced_at, "") else ""
+  if (nzchar(generado)) "complete" else "stale"
+}
+
 #' Recalcula el corte de la sesión con la configuración vigente.
 #' Devuelve list(recalculado, motivo) y deja el snapshot sin la marca cuando
 #' solo cambió la configuración.
