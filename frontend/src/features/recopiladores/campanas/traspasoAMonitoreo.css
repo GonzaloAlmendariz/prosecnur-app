@@ -119,6 +119,7 @@
 
 /* El lugar en Monitoreo es un enlace: lleva a la pestaña que lee el insumo. */
 .rec-traspaso-ir {
+  font-weight: var(--pulso-type-caption-weight);
   align-items: center;
   align-self: flex-start;
   display: inline-flex;

@@ -72,6 +72,7 @@
 }
 .rec-tab-distrito-cuenta {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text-soft);
   white-space: nowrap;

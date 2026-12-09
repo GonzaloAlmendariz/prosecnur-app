@@ -1,0 +1,29 @@
+# Checklist: campañas territoriales y de aulas, rediseño (2026-12-09)
+
+Pedido: las pestañas de las campañas de Material de campo se ven pobres; faltan una UI más elegante, funciones pensadas
+para cada tipo de campaña, editores de calidad e impresos profesionales. Este frente toma la campaña territorial (por
+cuotas y por manzanas) y la de aulas. Correo y telefónica van en otro frente.
+
+Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `territorial_manzanas_practica` y
+`aulas_muestra`, y los PDF reales de ficha por UMP, ruteo y consolidados.
+
+| # | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| T1 | Material de la territorial por manzanas muestra el impreso real (las páginas del PDF) en vez de la maqueta HTML: la ficha dibujaba un recuadro vacío en "C. Selección de hogares" y un mapa distinto del real | `territorial/VistaImpresa.tsx`, `api/R/collection_territorial_vista_impresa.R` | hecho: la pieza se pide a `POST /api/recopiladores/campaigns/territorial/vista-impresa` y se muestra la página rasterizada a 110 dpi; captura revisada en las dos caras |
+| T2 | Revisión › Material de una UMP con las páginas reales | `territorial/MaterialDeUnaUmp.tsx` | hecho: cara 1, cara 2, ruteo y consolidados de la UMP, con su rótulo |
+| T3 | Hoja de conteo por zona con el impreso real | `territorial/HojaDeConteoPorZona.tsx` | hecho: la hoja de conteo de la zona elegida; además la cabecera pasa a dos pisos (I3) |
+| T4 | Origen de la muestra: la columna Encuestador avisa que se está leyendo | `territorial/UnidadesTerritoriales.tsx` | hecho: celda "Leyendo" con esqueleto mientras llega la asignación, "Sin leer" si falla |
+| T5 | Códigos de resultado: fijos y propios separados, con lo que cuenta Monitoreo de cada fijo | `territorial/TablaDeCodigos.tsx` | hecho: columna "En Monitoreo" y resumen de fijos y propios |
+| T6 | Pesos de tipografía pendientes (conteo, cuenta de distrito, "ir" del traspaso, código "siempre") | CSS de territorial y campañas | hecho: pesos de la medición de tipografía aplicados en los cuatro rótulos |
+| I1 | Hoja de consolidados: el logo del pie sale grande y pisa la línea | `api/R/collection_territorial_papel.R` | hecho: logo de 22 mm en todo el papel territorial (`logo_npc` en `pulso_pdf_footer`); render revisado |
+| I2 | Hoja de ruteo: guía cada cinco filas para escribir a mano sin saltarse renglón | `api/R/collection_territorial_papel.R` | hecho: línea marcada cada 5 filas; render revisado |
+| I3 | Hoja de conteo: cabecera de dos pisos (nivel en una banda que abarca sus tres columnas) | `api/R/collection_territorial_papel_conteo.R` | hecho: render revisado |
+| A1 | Aulas › Tipos de ficha: dos de las tres miniaturas salen en blanco | `catalogo/` | verificado sin defecto: las tres miniaturas se dibujan; el blanco era la espera de la primera lectura (captura de Aulas › Material › Tipos) |
+| A2 | Aulas › Plantillas del equipo: tres tarjetas sueltas sobre una página vacía | `PlantillasDelEquipo.tsx` | pendiente |
+
+## Bloqueados
+
+- Las maquetas HTML que el impreso real reemplazó (`MaquetaFicha.tsx`, `MaquetaDeHoja.tsx`, `MaquetaDeConteo.tsx`,
+  `MiniaturaA4.tsx` y sus CSS) ya no se usan en la territorial. No se borran en este frente: los citan tres contratos
+  (`conteosConMiles.contract.test.ts`, `columnasDeRuteo.test.ts`, `panelesHermanosAlRas.contract.test.ts`) y el
+  borrado de archivos pide confirmación (gate 3 de CLAUDE.md). Comprobado con `grep -rn Maqueta frontend/src`.
