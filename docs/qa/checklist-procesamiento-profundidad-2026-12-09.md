@@ -177,8 +177,8 @@ Recetario sintético (`api/inst/recetario_catalogo`), 142 láminas en PPTX y 68 
 | # | Qué | Estado |
 |---|---|---|
 | C1 | Funciones nuevas recomendables de Procesamiento y Gráficos | Bloqueado: no se abrió la tanda; Gonzalo pidió cerrar lo que está en curso (13:59 UTC) |
-| C2 | Tipografía T26 y pesos (lista del hilo de tipografía, 60 líneas) | Bloqueado: depende del PR de tipografía; las hojas se tocan tras el merge del PR 41 para no chocar |
+| C2 | Tipografía T26 y pesos (lista del hilo de tipografía, 60 líneas) | Hecho tras el merge del PR 44: 25 reglas a antetítulo (tamaño y peso por rol), 22 con el peso de caption y 3 con el de micro, en 21 hojas. Seis selectores aparecen en las dos listas (`.libro-fila`, `.pulso-rl-regla-pie`, `.pulso-formato-datos`, `.pulso-f6-lectura-fila`, `.pulso-hz-avance-texto`, `.pulso-f6-vg-cabeza`): se les puso solo el peso de caption, porque el tamaño de antetítulo en el contenedor encogería también a los hijos que van en caption. Typecheck y gate-front verdes |
 | C3 | R34 (comillas angulares en "Avisos del informe") y R35 (rótulo de cuatro líneas en "Multiapilada divergente") | Bloqueado por el cierre: no se abrió la tanda |
-| C4 | Zonas de clic menores a 24 px (asas de lámina, enlaces de conteo, interruptores) y adopción de AsaDeArrastre | Bloqueado: AsaDeArrastre vive en el PR 51, sin merge a main |
+| C4 | Zonas de clic menores a 24 px (asas de lámina, enlaces de conteo, interruptores) y adopción de AsaDeArrastre | Hecho en parte tras el merge del PR 51: Categorías y Láminas usan AsaDeArrastre (en Estructura mide 24 x 52, en la tira 24 x 24; antes 20 px). Bloqueado: el asa de Codificación > Preguntas (12 x 73) ocupa el relleno izquierdo de la unidad, y pasarla a 24 exige ensanchar ese relleno, lo que mueve toda la lista; los enlaces de conteo y los interruptores quedan para la pasada de zonas de clic |
 | C5 | Quitar del panel su libro, frecuencias y cruces propios (D6.2) | Bloqueado: se deja hasta que Gonzalo vea la base derivada en uso |
 

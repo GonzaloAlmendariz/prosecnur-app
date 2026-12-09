@@ -116,6 +116,7 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.35;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .libro-grupo:last-child .libro-fila:last-child {
@@ -146,8 +147,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .libro-codigo {
