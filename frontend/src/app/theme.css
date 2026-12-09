@@ -2181,8 +2181,8 @@ a { color: var(--pulso-primary); }
   color: var(--pulso-text);
   text-decoration: none;
   border-radius: 9999px;
-  font-size: 12.5px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
