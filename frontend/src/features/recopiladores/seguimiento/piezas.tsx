@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 
 import { Alert } from "../../../components/Alert";
+import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Loader2, PlugZap } from "../../../vendor/lucide-react";
 import { useAbrirConfiguracion } from "../../home/useAbrirConfiguracion";
@@ -19,11 +20,15 @@ export function useConexiones(): { mailchimp: boolean; surveymonkey: boolean; le
   };
 }
 
+type Servicio = "mailchimp" | "surveymonkey";
+
 /**
  * Lo que falta conectar, con el botón que abre Configuración en Conexiones; nada si está todo.
- * Revamp 08-12: antes era una línea roja suelta, repetida en cada pestaña y sin acción.
+ * Revamp 08-12: antes era una línea roja suelta, repetida en cada pestaña y sin acción. Auditoría M13 (09-12): va
+ * en un solo sitio, bajo la cabecera de la pestaña (`CabeceraDeSeguimiento`), y en una pestaña que sin conexión no
+ * tiene nada que mostrar se pinta como su único vacío (`forma="vacio"`).
  */
-export function AvisoDeConexiones({ necesita }: { necesita: readonly ("mailchimp" | "surveymonkey")[] }) {
+export function AvisoDeConexiones({ necesita, forma = "aviso" }: { necesita: readonly Servicio[]; forma?: "aviso" | "vacio" }) {
   const opciones = useSeguimientoStore((s) => s.opciones);
   const error = useSeguimientoStore((s) => s.errorOpciones);
   const abrirConfiguracion = useAbrirConfiguracion();
@@ -39,21 +44,31 @@ export function AvisoDeConexiones({ necesita }: { necesita: readonly ("mailchimp
   }
   if (necesita.includes("surveymonkey") && !opciones.surveymonkey.connected) faltan.push("SurveyMonkey");
   if (!faltan.length && !claveMala) return null;
+  const consecuencia = `Sin ${faltan.length > 1 ? "esas conexiones" : "esa conexión"} no se leen las campañas ni las respuestas.`;
+  const boton = (
+    <PulsoButton variant="secondary" size="sm" onClick={() => abrirConfiguracion("connections")}>
+      <PlugZap size={14} aria-hidden /> Abrir Conexiones
+    </PulsoButton>
+  );
+  if (forma === "vacio") {
+    return (
+      <div className="rec-seg-vacio-conexion" data-qa-geometry-capacity="owned">
+        <EstadoVacio
+          tamano="normal"
+          icono={<PlugZap size={20} aria-hidden />}
+          titulo={claveMala ? "No se pudo leer Mailchimp con la clave guardada" : `Falta conectar ${faltan.join(" y ")}`}
+          descripcion={claveMala ? 'Revisa la clave con "Verificar" en Conexiones.' : consecuencia}
+          accion={boton}
+        />
+      </div>
+    );
+  }
   const texto = claveMala
     ? `No se pudo leer Mailchimp con la clave guardada: revísala con "Verificar".${faltan.length ? ` Falta conectar ${faltan.join(" y ")}.` : ""}`
-    : `Falta conectar ${faltan.join(" y ")}. Sin ${faltan.length > 1 ? "esas conexiones" : "esa conexión"} no se leen las campañas ni las respuestas.`;
+    : `Falta conectar ${faltan.join(" y ")}. ${consecuencia}`;
   return (
     <div className="rec-seg-aviso-conexion" role="status">
-      <Alert
-        kind="warn"
-        acciones={(
-          <PulsoButton variant="secondary" size="sm" onClick={() => abrirConfiguracion("connections")}>
-            <PlugZap size={14} aria-hidden /> Abrir Conexiones
-          </PulsoButton>
-        )}
-      >
-        {texto}
-      </Alert>
+      <Alert kind="warn" acciones={boton}>{texto}</Alert>
     </div>
   );
 }
@@ -71,7 +86,7 @@ export function Confirmar({ texto, accion, ocupado, onConfirmar, onCancelar }: {
       <p>{texto}</p>
       <span className="rec-seg-acciones">
         <PulsoButton variant="secondary" size="sm" onClick={onCancelar} disabled={ocupado}>Cancelar</PulsoButton>
-        <PulsoButton variant="danger" size="sm" onClick={onConfirmar} disabled={ocupado}>{accion}</PulsoButton>
+        <PulsoButton variant="danger" confirm size="sm" onClick={onConfirmar} disabled={ocupado}>{accion}</PulsoButton>
       </span>
     </div>
   );

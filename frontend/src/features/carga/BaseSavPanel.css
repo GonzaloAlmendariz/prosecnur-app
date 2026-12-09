@@ -29,7 +29,7 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-module-processing-soft);
   color: var(--pulso-module-processing);
 }

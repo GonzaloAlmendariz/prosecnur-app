@@ -59,7 +59,7 @@ body {
   z-index: 2;
   box-sizing: border-box;
   border: 1px dashed var(--pulso-danger-accent);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   pointer-events: none;
   opacity: 0.55;
 }

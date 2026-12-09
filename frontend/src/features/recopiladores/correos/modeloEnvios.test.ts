@@ -65,13 +65,13 @@ describe("modeloEnvios", () => {
     const aviso = avisosDeFechas([inv, { ...r1, date: "2026-09-02" }]);
     expect(aviso).toHaveLength(1);
     expect(aviso[0].sendId).toBe(r1.send_id);
-    expect(aviso[0].detalle).toContain("02/09");
+    expect(aviso[0].detalle).toContain("2 set");
   });
 
   it("rótulos y fechas cortas", () => {
-    expect(fechaCorta("2026-09-02")).toBe("02/09");
+    expect(fechaCorta("2026-09-02")).toBe("2 set");
     expect(fechaCorta("2/9")).toBe("");
-    expect(rotuloDeEnvio(INV)).toBe("Invitación (02/09)");
+    expect(rotuloDeEnvio(INV)).toBe("Invitación (2 set)");
     expect(rotuloDeEnvio({ label: "Recordatorio 1" })).toBe("Recordatorio 1");
   });
 

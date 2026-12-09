@@ -18,10 +18,12 @@ import type { CSSProperties } from "react";
 import {
   Check,
   ChevronDown,
+  CirclePlay,
   GitBranch,
   Pencil,
   QrCode,
   RotateCcw,
+  Wand2,
 } from "lucide-react";
 import type {
   BuilderNode,
@@ -30,7 +32,8 @@ import type {
   XlsformEditorWorkbook,
 } from "../types";
 import { buildCatalogs } from "../parsing/buildIndex";
-import { typeLabel } from "../parsing/parseType";
+import { slug, typeLabel } from "../parsing/parseType";
+import { EstadoVacio } from "../../../components/EstadoVacio";
 import { iconForType } from "../helpers/icons";
 import { paletteForType } from "../helpers/paletteForType";
 import { TechTerm } from "../helpers/TechTerm";
@@ -40,11 +43,13 @@ import { TablaDeLoMarcado } from "../ordenTabla/TablaDeLoMarcado";
 import "../styles/xf-simulator.css";
 import { AccesosPaneles, RecorridoPrueba, RespuestasPrueba, type PanelPrueba } from "./simulador/PanelesPrueba";
 import { numerosDePreguntas } from "../canvas/ficha/modeloFicha";
-import { respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorrido";
+import { calculosDados, respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorrido";
 import { avisoDeBloqueo, bloqueosDePagina, esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pendiente } from "./simulador/modeloFinalizar";
 import { PieDePrueba } from "./simulador/PieDePrueba";
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
 import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
+import { respuestasDePruebaCsv } from "./simulador/respuestasCsv";
+import { descargarLocal } from "../../../components/entregables/entregaArchivo";
 import { activasParaRuta, claveConteo, claveInstancia, contextoDePrueba, cuantasInstancias, exteriorActivo, instanciaActiva, repeticionDeSeccion, rutaActiva, rutasDe, tieneConteoFijo, vistaActiva, vistaDeRuta } from "./simulador/repeticionesPrueba";
 import { pasoDeVuelta, rotuloDeVuelta, seccionVisibleEn, sinRespuestasDeVuelta } from "./simulador/recorridoInstancias";
 import { opcionesEnOrden } from "./simulador/ordenAlAzar";
@@ -59,6 +64,10 @@ import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarResp
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
 import { stripMarkdown } from "../helpers/markdown";
+import { CabeceraDePestana } from "./CabeceraDePestana";
+import { useResponderSeccion } from "./simulador/useResponderSeccion";
+import { opcionesQueAbren } from "./simulador/respuestaDeEjemplo";
+import { IrAlConstructor } from "./IrAlConstructor";
 
 export type FormSimulatorProps = {
   workbook: XlsformEditorWorkbook;
@@ -67,6 +76,8 @@ export type FormSimulatorProps = {
   onEditRow?: (rowIndex: number) => void;
   /** Pregunta que se abre a la vista (el `foco` de la dirección, como lo pide «Abrir en Probar» de Filtros). */
   pregunta?: string | null;
+  /** Sin preguntas, el vacío lleva al Constructor (F17 de la auditoría). */
+  onIrAlConstructor?: () => void;
 };
 
 // -----------------------------------------------------------------------------
@@ -138,6 +149,7 @@ export function FormSimulator({
   structure,
   onEditRow,
   pregunta = null,
+  onIrAlConstructor,
 }: FormSimulatorProps) {
   const [answers, setAnswers] = useState<Record<string, SimValue>>({});
   // El sorteo de `once(random())` vale lo que dura la prueba; «Reiniciar» pide otra semilla.
@@ -321,6 +333,31 @@ export function FormSimulator({
       (respuestas) => calcularValores(structure?.outline ?? [], respuestas, semilla)));
   }, [filtros, workbook, structure, semilla, nodoDe, repDeSeccion, ctx, activas]);
 
+  // Al finalizar: las respuestas de la prueba en CSV, con los cálculos y una columna por vuelta de cada repetición.
+  const descargarRespuestas = useCallback(() => {
+    // Lo que la condición deja oculto sale en blanco, como en la exportación de la plataforma.
+    const valores = { ...(ctx.valores as Record<string, SimValue>) };
+    (structure?.outline ?? []).forEach((node) => {
+      if (node.name && nodeState.get(node.rowIndex)?.visible === false) delete valores[node.name];
+    });
+    const csv = respuestasDePruebaCsv(structure?.outline ?? [], valores);
+    descargarLocal(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${slug(formTitle, "formulario")}_respuestas_de_prueba.csv`);
+  }, [structure, ctx, formTitle, nodeState]);
+
+  // "Responder la sección": una respuesta de ejemplo para cada pregunta visible sin responder de la sección abierta.
+  const pendienteDeEjemplo = useCallback((node: BuilderNode) =>
+    node.kind === "question" && node.name !== "" && ANSWERABLE_BASES.has(node.typeInfo.base)
+    && (nodeState.get(node.rowIndex)?.visible ?? false) && !hasAnswer(contexto[node.name]) && !esSoloLectura(node, contexto),
+  [nodeState, contexto]);
+  const condicionesDelFormulario = useMemo(() => (structure?.outline ?? []).map((n) => n.relevant).filter(Boolean), [structure]);
+  const preferidasDeEjemplo = useCallback((node: BuilderNode) => opcionesQueAbren(node.name, condicionesDelFormulario), [condicionesDelFormulario]);
+  const opcionesDeEjemplo = useCallback((node: BuilderNode) => {
+    const visibles = opcionesFiltradas.get(node.rowIndex);
+    // Las de un listado (`select_one ${nombre}`) son las respuestas dadas en él, como las pinta la tarjeta.
+    return conOtro(opcionesPorLista.get(node.typeInfo.listName) ?? choicesByList.get(node.typeInfo.listName) ?? [], node.typeInfo.orOther)
+      .filter((o) => !visibles || visibles.has(o.name)).map((o) => o.name);
+  }, [opcionesFiltradas, opcionesPorLista, choicesByList]);
+
   const reset = useCallback(() => {
     setAnswers({});
     setAgregadas({});
@@ -451,6 +488,14 @@ export function FormSimulator({
     setAgregadas((prev) => ({ ...prev, [claveActual]: nActual - 1 }));
   };
   const esUltima = clampedIdx >= visiblePages.length - 1 && !haySiguienteInstancia;
+  const deEjemplo = useResponderSeccion({
+    preferidas: preferidasDeEjemplo,
+    nodos: currentPage?.nodes ?? [], pendiente: pendienteDeEjemplo, opciones: opcionesDeEjemplo,
+    respuestas: contexto, responder: setAnswer, clave: claveHoja,
+    puedeSeguir: !esUltima && bloqueos.length === 0, seguir: avanzar,
+    // Parado en una hoja que no deja seguir: se marca lo pendiente y se lleva a la primera, como con Siguiente.
+    alBloquear: () => { if (!esUltima && bloqueos.length) puedeSeguir(); },
+  });
   // Instancia de cada pendiente dentro de una repetición, para listarlas en orden.
   const ordenDeInstancia = new Map<Pendiente, string>();
   const pendientes = pendientesParaFinalizar(visiblePages, esRespondible, (node) => nodeState.get(node.rowIndex)?.visible ?? false, contexto, (node) => esObligatoria(node, contexto))
@@ -515,17 +560,10 @@ export function FormSimulator({
       role="region"
       aria-label="Probar formulario"
     >
-      <header className="pulso-graph-header">
-        <div className="pulso-graph-header-left">
-          <div className="pulso-graph-header-title">
-            <strong>Probar formulario</strong>
-            <span>
-              {answeredCount} de {visibleQuestions.length} respondida
-              {visibleQuestions.length === 1 ? "" : "s"}
-            </span>
-          </div>
-        </div>
-        <div className="pulso-graph-header-right">
+      <CabeceraDePestana
+        pestana="probar"
+        chips={[{ id: "respondidas", valor: answeredCount, base: visibleQuestions.length, label: "respondidas", rank: 1 }]}
+        control={<div className="pulso-graph-header-right">
           {currentPage ? (
             <AccesosPaneles abierto={panelAbierto} respondidas={respondidas.length}
               onAlternar={(panel) => {
@@ -534,11 +572,35 @@ export function FormSimulator({
                 hoja.current?.parentElement?.scrollTo({ top: 0 });
               }} />
           ) : null}
-          <button type="button" className="pulso-xfsim-pill" onClick={reset}>
-            <RotateCcw size={13} /> Reiniciar
-          </button>
-        </div>
-      </header>
+          {deEjemplo.sinEjemplo.length ? (
+            <span className="pulso-xfsim-sin-ejemplo" role="status" title={deEjemplo.sinEjemplo.join(", ")}>
+              {deEjemplo.sinEjemplo.length === 1 ? "1 pregunta" : `${deEjemplo.sinEjemplo.length} preguntas`} sin respuesta de ejemplo que cumpla su regla
+            </span>
+          ) : null}
+          {currentPage && !finalizada ? (
+            <>
+              <span className="pulso-xfsim-responder" role="group" aria-label="Responder con valores de ejemplo">
+                <span className="pulso-xfsim-responder__rotulo" aria-hidden="true" title="Responder con valores de ejemplo"><Wand2 size={13} /><span> Responder</span></span>
+                <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderSeccion} disabled={deEjemplo.activo}
+                  aria-label="Responder la sección"
+                  title="Responde con valores de ejemplo las preguntas visibles sin responder de esta sección">
+                  La sección
+                </button>
+                <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderTodo} disabled={deEjemplo.activo}
+                  aria-label="Responder todo"
+                  title="Responde con valores de ejemplo sección por sección hasta la última o hasta una que no deje seguir">
+                  Todo
+                </button>
+              </span>
+            </>
+          ) : null}
+          {currentPage ? (
+            <button type="button" className="pulso-xfsim-pill" onClick={() => { deEjemplo.limpiar(); reset(); }}>
+              <RotateCcw size={13} /> Reiniciar
+            </button>
+          ) : null}
+        </div>}
+      />
 
       <div className="pulso-xfsim-progress" aria-hidden="true">
         <i style={{ transform: `scaleX(${progressFraction})` }} />
@@ -549,7 +611,7 @@ export function FormSimulator({
         {currentPage ? (
           finalizada ? (
             <div className="pulso-xfsim-sheet">
-              <PruebaFinalizada respondidas={answeredCount} onVolver={() => setFinalizada(false)} onReiniciar={reset} />
+              <PruebaFinalizada respondidas={answeredCount} onVolver={() => setFinalizada(false)} onReiniciar={reset} onDescargar={descargarRespuestas} />
             </div>
           ) : (
           <div className="pulso-xfsim-sheet" key={`${currentPage.id}#${rutaActual}`} ref={hoja}>
@@ -631,12 +693,18 @@ export function FormSimulator({
           )
         ) : (
           <div className="pulso-xfsim-empty">
-            <strong>No hay preguntas para simular</strong>
-            <span>Agrega preguntas en el constructor y vuelve a abrir esta vista.</span>
+            <EstadoVacio
+              tamano="normal"
+              icono={<CirclePlay size={20} aria-hidden="true" />}
+              titulo="El formulario todavía no tiene preguntas"
+              descripcion="Se agregan en el Constructor y se prueban aquí."
+              accion={onIrAlConstructor ? <IrAlConstructor onClick={onIrAlConstructor} /> : undefined}
+            />
           </div>
         )}
         {currentPage ? (
           <RespuestasPrueba respuestas={respondidas.map((r) => ({ ...r, enunciado: textoPreguntaPlano(r.enunciado, lector) }))}
+            calculos={calculosDados(structure?.outline ?? [], contexto).map((c) => ({ ...c, enunciado: textoPreguntaPlano(c.enunciado, lector) }))}
             onIrPregunta={irAPreguntaEnPrueba} desplegado={panelAbierto === "respuestas"} />
         ) : null}
       </div>

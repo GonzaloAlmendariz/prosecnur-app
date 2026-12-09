@@ -90,7 +90,7 @@
 
 .rec-mail-barra-icono {
   background: var(--pulso-module-fieldkit);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-surface);
   display: grid;
   flex: none;
@@ -167,7 +167,7 @@
 
 .rec-mail-chip {
   background: var(--pulso-surface-3);
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   padding: 1px 6px;
@@ -181,7 +181,7 @@
 .rec-mail-aviso {
   align-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   display: flex;
   flex-wrap: wrap;
   font-size: var(--pulso-type-body-size);
@@ -279,7 +279,7 @@
   height: 100%;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   cursor: pointer;
   display: flex;
   gap: 10px;
@@ -346,7 +346,7 @@
 .rec-mail-confirmar {
   background: var(--pulso-warn-bg);
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-warn-fg);
   display: grid;
   font-size: var(--pulso-type-body-size);
@@ -375,7 +375,7 @@
 /* Bloques del correo */
 .rec-mail-icono-btn {
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: inline-grid;
@@ -398,7 +398,7 @@
 .rec-mail-agregar-tipo {
   align-items: center;
   border: 1px dashed var(--pulso-module-fieldkit-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: flex;
@@ -428,7 +428,7 @@
 
 .rec-mail-bloque {
   align-items: center;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   cursor: pointer;
   display: grid;
   gap: 10px;
@@ -451,7 +451,7 @@
 .rec-mail-bloque-icono {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   display: grid;
   height: 22px;
@@ -472,7 +472,7 @@
 
 .rec-mail-bloque-titulo {
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .rec-mail-bloque.is-active .rec-mail-bloque-titulo {
@@ -482,6 +482,7 @@
 .rec-mail-bloque-resumen {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -503,12 +504,13 @@
   align-items: center;
   background: var(--pulso-module-fieldkit-soft);
   border: 1px dashed var(--pulso-module-fieldkit-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-module-fieldkit);
   cursor: pointer;
   display: inline-flex;
   font-family: inherit;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   height: 24px;
   padding: 0 8px;
 }
@@ -549,7 +551,7 @@
   align-self: center;
   background: var(--pulso-warn-bg);
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-warn-fg);
   display: flex;
   font-size: var(--pulso-type-body-size);
@@ -602,7 +604,7 @@
   --pulso-gliding-active-color: var(--pulso-text);
   align-self: flex-start;
   background: var(--pulso-surface-3);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   display: inline-flex;
   flex: none;
   gap: 2px;
@@ -615,7 +617,7 @@
 .rec-mail-tab {
   align-items: center;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: inline-flex;
@@ -663,7 +665,7 @@
 
 .rec-mail-insp-cabeza h3 {
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
   margin: 0;
 }
 
@@ -716,6 +718,7 @@
 .rec-mail-contador {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -754,6 +757,7 @@ textarea.rec-mail-input {
 .rec-mail-ayuda {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
 }
 
@@ -835,7 +839,7 @@ textarea.rec-mail-input {
 .rec-mail-banner {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -860,7 +864,7 @@ textarea.rec-mail-input {
 .rec-mail-img {
   background: var(--pulso-surface-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-faint);
   display: grid;
   flex: none;
@@ -919,7 +923,7 @@ textarea.rec-mail-input {
 .rec-mail-logo {
   align-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   display: grid;
   gap: 6px 8px;
   grid-template-areas:
@@ -1049,7 +1053,7 @@ textarea.rec-mail-input {
   align-items: flex-start;
   background: var(--pulso-surface-2);
   border: 1px dashed var(--pulso-border-strong);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   color: var(--pulso-text-soft);
   display: flex;
   flex-direction: column;
@@ -1081,7 +1085,7 @@ textarea.rec-mail-input {
 
 .rec-mail-def-campo {
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   display: grid;
   gap: 6px;
   padding: 8px;

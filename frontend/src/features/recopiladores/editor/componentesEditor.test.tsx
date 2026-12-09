@@ -86,7 +86,7 @@ describe("PliegoReal: la página real con una zona por bloque", () => {
     expect(sinImagen).toContain("La página no se puede dibujar ahora.");
     expect(sinImagen).toContain("Reintentar");
     expect(sinImagen).not.toContain("rec-ed-zona");
-    expect(pliego({ vista: null })).toContain("Dibujando la página…");
+    expect(pliego({ vista: null })).toContain("Dibujando la página");
   });
 
   it("la ficha de campo muestra el dorso con su croquis", () => {

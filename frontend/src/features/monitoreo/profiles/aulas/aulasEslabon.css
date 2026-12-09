@@ -33,7 +33,7 @@
   min-width: 0;
   padding: 0 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font-size: var(--aulas-sec, 11px);

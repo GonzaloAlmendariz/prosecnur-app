@@ -242,7 +242,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  text-transform: uppercase;
 }
 
 .mon-stage--acr-model.is-accreditation-schedule .mon-field-schedule-observado strong {

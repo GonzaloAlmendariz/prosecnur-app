@@ -15,6 +15,7 @@ import { EditorRestriccionPiezas, MensajeRestriccion } from "./piezas/EditorPiez
 import { formularioDe, retomable, useBorradores } from "./piezas/borradores";
 import { contextoDesdeFormulario, type CatalogoOpciones } from "./piezas/contextoFormulario";
 import { modelo } from "./piezas/modelo";
+import { nombresDelFormulario } from "../kit/formulaAlEscribir";
 
 export type FormaRegla = "guiada" | "piezas" | "expresion";
 
@@ -62,6 +63,7 @@ export function EditorRestriccion({ node, structure, scope, catalogs, raiz, onCa
   }, [node.name, raw, formulario]);
   const [forma, setForma] = useState<FormaRegla>(() => formaInicialRegla(base, raw, legible, (() => { const b = useBorradores.getState().restricciones[node.name]; return !!b && retomable(b, raw, formulario); })()));
   const opciones = opcionesFormaRegla(base);
+  const nombres = useMemo(() => nombresDelFormulario(structure), [structure]);
   return (
     <div className="xfp-forma-editor">
       <div className="xfp-forma">
@@ -78,7 +80,7 @@ export function EditorRestriccion({ node, structure, scope, catalogs, raiz, onCa
           onAbrirCalculo={onAbrirCalculo} onCampo={onCampo} />
       ) : (
         <>
-          <CustomValidationPanel node={node} validation={null} onFieldChange={onCampo} onFieldsChange={onCampos} />
+          <CustomValidationPanel node={node} validation={null} onFieldChange={onCampo} onFieldsChange={onCampos} nombres={nombres} />
           <MensajeRestriccion valor={node.constraint_message ?? ""} onCambio={(v) => onCampo("constraint_message", v)} />
         </>
       )}

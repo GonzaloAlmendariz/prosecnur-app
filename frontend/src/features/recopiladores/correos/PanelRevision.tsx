@@ -299,7 +299,7 @@ export function PanelRevision({ revision, cargando, onIrAlBloque, template = nul
         <h3>Antes de exportar</h3>
         <p className={`rec-mail-revision-resumen${todoEnOrden ? " is-listo" : ""}`} aria-live="polite">
           {cargando ? <Loader2 size={13} className="pulso-spin" aria-hidden /> : todoEnOrden ? <CheckCircle2 size={14} aria-hidden /> : null}
-          {revision ? resumenDeRevision(revision.errors, revision.warnings) : cargando ? "Revisando…" : "Sin revisar todavía."}
+          {revision ? resumenDeRevision(revision.errors, revision.warnings) : cargando ? "Revisando" : "Sin revisar todavía."}
         </p>
         {todoEnOrden ? (
           <button type="button" className="rec-mail-link rec-mail-rev-exportar" onClick={() => abrirExportar(true)}>

@@ -39,7 +39,8 @@ export type CapacidadesDelEstudio = {
 };
 
 /**
- * ¿Existe la pestaña en este estudio? Correo solo con audiencia de Mailchimp;
+ * ¿Existe la pestaña en este estudio? Correo con audiencia de Mailchimp o con
+ * una campaña de correo en Material de campo;
  * Barrido, Reintentos y Equipo solo si algún público declara canal telefónico.
  * Mientras la capacidad no se conoce la pestaña se ofrece: esconderla y
  * mostrarla un segundo después movería el rail bajo el cursor.
@@ -51,6 +52,22 @@ export function disponibilidad(capacidades: CapacidadesDelEstudio): Disponible {
     if (PESTANAS_DE_CONTACTO.includes(pestana)) return capacidades.barrido !== false;
     return true;
   };
+}
+
+/** ¿Material de campo tiene una campaña de correo viva (no archivada)? */
+export function tieneCampanaDeCorreo(campanas: readonly { tipo: string; archived: boolean }[]): boolean {
+  return campanas.some((campana) => campana.tipo === "correo" && !campana.archived);
+}
+
+/**
+ * Las dos respuestas juntas: con una que diga que sí, hay correo; sin ninguna
+ * que lo diga, cualquiera sin respuesta (`null`) deja la capacidad sin saber,
+ * y la pestaña se sigue ofreciendo con su vista diciendo qué falta.
+ */
+export function correoDelEstudio(deMailchimp: boolean | null, deMaterial: boolean | null): boolean | null {
+  if (deMailchimp === true || deMaterial === true) return true;
+  if (deMailchimp == null || deMaterial == null) return null;
+  return false;
 }
 
 /**

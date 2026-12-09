@@ -145,9 +145,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--aulas-min);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
   line-height: 1.12;
-  text-transform: uppercase;
 }
 
 .mon-profile-page.is-aulas-flow .aulas-kpi strong {
@@ -442,8 +440,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--aulas-min);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-profile-page.is-aulas-flow .aulas-ops-grid article strong {
@@ -1536,8 +1532,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--aulas-min);
   font-weight: var(--pulso-weight-medium);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Los dos umbrales, en celdas. Un aula es efectiva cuando cumple LOS DOS, y
@@ -1821,8 +1815,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--aulas-min);
   font-weight: var(--pulso-weight-medium);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mon-profile-page.is-aulas-flow .aulas-fuente-servicio {
@@ -2327,8 +2319,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--aulas-sec);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-profile-page.is-aulas-flow .aulas-piramide-ejes > :first-child { text-align: right; }
@@ -2632,6 +2622,7 @@
 /* Un escalón real: 15/700 contra los 12 del cuerpo. */
 .mon-profile-page.is-aulas-flow .mon-profile-panel > .mon-profile-panel-head h3 {
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
   letter-spacing: -0.01em;
 }
 
@@ -2784,8 +2775,6 @@
   text-align: left;
   font-size: var(--aulas-min);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
   background: var(--pulso-surface-2);
   padding: 4px 8px;
@@ -4029,8 +4018,8 @@
 .mon-profile-page.is-aulas-flow .aulas-serie-zona {
   position: absolute; top: 2px; z-index: 2;
   padding: 1px 6px; border-radius: 999px;
-  font-size: var(--aulas-min); font-weight: 650; letter-spacing: 0.03em;
-  text-transform: uppercase; pointer-events: none; white-space: nowrap;
+  font-size: var(--aulas-min); font-weight: 650;
+  pointer-events: none; white-space: nowrap;
 }
 .mon-profile-page.is-aulas-flow .aulas-serie-zona.es-aplicado {
   margin-right: 6px; color: var(--pulso-text-faint);
@@ -4245,7 +4234,6 @@
 }
 .mon-profile-page.is-aulas-flow .aulas-serie-cuotas thead th {
   color: var(--pulso-text-faint); font-size: var(--aulas-min); font-weight: 600;
-  letter-spacing: 0.02em; text-transform: uppercase;
 }
 .mon-profile-page.is-aulas-flow .aulas-serie-cuotas tbody th { text-align: left; font-weight: 600; }
 .mon-profile-page.is-aulas-flow .aulas-serie-cuotas tbody td:last-child { font-weight: 600; }
@@ -4366,7 +4354,6 @@
 .mon-profile-page.is-aulas-flow .aulas-cola-lectura { margin: 0; color: var(--pulso-text-soft); font-size: var(--aulas-txt); }
 .mon-profile-page.is-aulas-flow .aulas-cola-subtitulo {
   margin: 4px 0 0; color: var(--pulso-text-faint); font-size: var(--aulas-min);
-  letter-spacing: 0.04em; text-transform: uppercase;
 }
 /* `aulas-cola-lista` se retiró el 2026-08-24: la cola pasó a `<table>` con
    cabeceras y chip de estado, y sus cuatro columnas sin encabezar dejaron de
@@ -4453,7 +4440,7 @@
 }
 .mon-profile-page.is-aulas-flow .aulas-efectiva label > span,
 .mon-profile-page.is-aulas-flow .aulas-efectiva-valores > span {
-  font-size: var(--aulas-min); letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: var(--aulas-min);
   color: var(--pulso-text-faint); font-weight: 600;
 }
 .mon-profile-page.is-aulas-flow .aulas-efectiva select,
@@ -5302,9 +5289,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -5398,8 +5383,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--aulas-min);
   font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* El estadístico dentro de la cabecera de su columna: mismo tamaño, sin peso,
@@ -5429,8 +5412,6 @@
   border-radius: 999px;
   font-size: var(--aulas-min);
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mon-profile-page.is-aulas-flow .aulas-observaciones-origen.es-agenda {

@@ -20,9 +20,10 @@ test_that("cada ronda guardada es un lote con la forma del anexo A3", {
   lotes <- monitoreo_supervision_lotes(rondas)
   expect_length(lotes, 2L)
   l1 <- lotes[[1]]
-  # Etapa 6 (ADR 0155 §2): el lote suma su corte; una ronda sin corte lo publica en NA.
+  # Etapa 6 (ADR 0155 §2): el lote suma su corte; una ronda sin corte publica corte_id en NA y las fechas de sus casos.
   expect_setequal(names(l1), c("lote_id", "creado_en", "campana_origen", "criterio", "corte_id", "desde", "hasta", "casos"))
-  expect_true(is.na(l1$corte_id) && is.na(l1$desde) && is.na(l1$hasta))
+  expect_true(is.na(l1$corte_id))
+  expect_identical(c(l1$desde, l1$hasta), c("2026-10-30", "2026-10-30"))
   expect_identical(l1$lote_id, "ronda-1")
   expect_identical(l1$campana_origen, "telefonica.principal")
   expect_length(l1$casos, 3L)
@@ -67,4 +68,14 @@ test_that("los motivos del lote cubren todos los motivos de selección y son los
   casos <- data.frame(Origen = "sorteo", motivo_seleccion = "aleatorio", motivos = "aleatorio", stringsAsFactors = FALSE)
   local_mocked_bindings(.monitoreo_supervision_motivo_de_caso = function(casos) "nuevo")
   expect_error(.monitoreo_supervision_lote_motivos(casos), "nuevo")
+})
+
+test_that("una ronda sin corte toma desde y hasta de sus casos; sin fechas legibles quedan en NA", {
+  r <- ronda_de(1, 10)
+  r$casos$`Fecha Kobo` <- c("2026-10-28 09:10:00", "30/10/2026", "2026-10-29")
+  l <- monitoreo_supervision_lotes(.monitoreo_supervision_rondas_normalizar(list(rondas = list(r))))[[1]]
+  expect_identical(c(l$desde, l$hasta), c("2026-10-28", "2026-10-30"))
+  r$casos$`Fecha Kobo` <- ""
+  l <- monitoreo_supervision_lotes(.monitoreo_supervision_rondas_normalizar(list(rondas = list(r))))[[1]]
+  expect_true(is.na(l$desde) && is.na(l$hasta))
 })

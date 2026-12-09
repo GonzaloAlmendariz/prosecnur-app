@@ -300,7 +300,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
     return <VacioSinPlanCard vacio={vacioSinPlan("paquetes")} icono={<Archive size={18} />} onIr={onIr} />;
   }
 
-  if (loading) return <LoadingBlock label="Leyendo la plantilla de la ficha…" />;
+  if (loading) return <LoadingBlock label="Leyendo la plantilla de la ficha" />;
 
   if (activeTab === "paquetes") {
     return (
@@ -334,7 +334,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
         <Panel
           className="rec-package-card"
           eyebrow="Fichas"
-          title={<><Archive size={18} aria-hidden /> La ficha de estos accesos</>}
+          title={<><Archive size={18} aria-hidden /> Ficha del lote</>}
         >
           <dl>
             {/* El nombre del catálogo, no el id interno («template-ficha-aplicacion-a4-v1»). */}
@@ -404,7 +404,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
                 ) : null}
                 <span className="pulso-entregable-crece" />
                 <PulsoButton variant="secondary" size="sm" className="pulso-entregable-texto" onClick={() => { void enviarAlDrive(); }} disabled={driveBusy}>
-                  <UploadCloud size={14} aria-hidden /> {driveBusy ? "Subiendo al Drive…" : "Enviar al Drive del operativo"}
+                  <UploadCloud size={14} aria-hidden /> {driveBusy ? "Subiendo al Drive" : "Enviar al Drive del operativo"}
                 </PulsoButton>
               </>
             ) : undefined}

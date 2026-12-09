@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MonitoreoReportBlock } from "../../../../api/monitoreo";
-import { construirCalidadDuracion, corteEnTexto, duracionDeCaso, seccionesDelCaso } from "./calidadDuracionModelo";
+import { construirCalidadDuracion, corteEnTexto, duracionDeCaso, fechaDelEnvio, seccionesDelCaso } from "./calidadDuracionModelo";
 
 const bloque = (id: string, rows: Array<Record<string, unknown>>, note = ""): MonitoreoReportBlock => ({
   id, title: id, columns: Object.keys(rows[0] ?? {}), rows: rows as MonitoreoReportBlock["rows"], note,
@@ -121,5 +121,14 @@ describe("textos de duración", () => {
     expect(corteEnTexto(300)).toBe("5 min");
     expect(corteEnTexto(7200)).toBe("2 h");
     expect(corteEnTexto(90)).toBe("1 min 30 s");
+  });
+});
+
+describe("fechaDelEnvio", () => {
+  it("escribe la fecha ISO como el resto de Monitoreo", () => {
+    expect(fechaDelEnvio("2026-11-09")).toBe("09/11");
+    expect(fechaDelEnvio("2026-11-09", true)).toBe("09/11/2026");
+    expect(fechaDelEnvio("2026-11-09 14:05:00")).toBe("09/11 14:05");
+    expect(fechaDelEnvio("ayer")).toBe("ayer");
   });
 });

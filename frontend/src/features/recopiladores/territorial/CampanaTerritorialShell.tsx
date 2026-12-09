@@ -11,6 +11,8 @@
 // Contrato de Superficie: el panel activo es `material-campo/territorial/<sección>/<pestaña>`
 // (intrinsic) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
 
+import type { ChipDeEntradaProps } from "../campanas/ChipDeEntrada";
+import type { ChromeStatusChip } from "../../../components/ModuleCommandBar";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -149,10 +151,38 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
 
   const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, envio)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
   const pestanas = pestanasDeLaSeccion(seccion, envio);
-  const conRail = pestanas.length > 1;
+  const conRail = pestanas.length > 0;
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
   const cargando = carga === "cargando";
+
+  // Origen y entrega de la campaña: van en la cabecera de la primera pestaña de cada sección (09-12).
+  const origenDeCampana: ChipDeEntradaProps | null = unidades ? {
+            origen: "hojas",
+            dato: enviadaEl ?? undefined,
+            aviso: unidades.stale,
+            detalle: unidades.stale
+              ? "Hojas de ruta rehízo la selección aleatoria: reenvía la muestra antes de imprimir o asignar"
+              : unidades.kind === "cuotas" && unidades.declarado
+                ? resumenDelEnvio(unidades)
+              : unidades.kind === "cuotas"
+                ? `${unidades.n_zonas.toLocaleString("es-PE")} zonas y ${unidades.n_entrevistas.toLocaleString("es-PE")} entrevistas`
+                : `${unidades.n_titulares.toLocaleString("es-PE")} titulares y ${unidades.n_reemplazos.toLocaleString("es-PE")} reemplazos`,
+          } : cargando
+            // Mientras se lee la muestra no se sabe si hay envío: un "sin envío" de aviso sería falso.
+            ? { origen: "hojas", detalle: "Leyendo la muestra enviada", dato: "leyendo" }
+            : { origen: "hojas", aviso: true, detalle: "Hojas de ruta todavía no envía la muestra", dato: "sin envío" };
+  const entregaDeCampana: ChromeStatusChip[] = unidades && recorrido.total && lecturaAsignacion === "fallo" ? [{
+            id: "territorial-entrega",
+            label: "Asignación sin leer",
+            tone: "warn",
+            detail: "No se pudo leer la asignación de encuestadores; Actualizar la vuelve a pedir",
+          }] : unidades && recorrido.total && lecturaAsignacion === "lista" ? [{
+            id: "territorial-entrega",
+            label: `${unidades.kind === "cuotas" ? (unidades.fichas.length ? "Fichas asignadas" : "Zonas cubiertas") : "Asignadas"} ${recorrido.asignadas.toLocaleString("es-PE")} de ${recorrido.total.toLocaleString("es-PE")}`,
+            tone: unidades.stale ? "danger" : recorrido.sinAsignar ? "warn" : "success",
+            detail: "Lo que Monitoreo lee de esta campaña: la asignación de encuestadores, en Control › Equipo",
+          }] : [];
 
   const panel = (
     <section
@@ -165,7 +195,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       data-qa-geometry-group={`material-campo/territorial/${seccion}/${pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
-      <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} />
+      <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} primera={pestana === primeraDe(seccion)} origen={origenDeCampana} entrega={entregaDeCampana} />
       {cargando && !hojas ? (
         <LoadingBlock label="Leyendo la muestra enviada" />
       ) : null}
@@ -249,21 +279,6 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       chrome={(
         <BarraDeCampana
           cabecera={cabecera}
-          origen={unidades ? {
-            origen: "hojas",
-            dato: enviadaEl ?? undefined,
-            aviso: unidades.stale,
-            detalle: unidades.stale
-              ? "Hojas de ruta volvió a sortear: reenvía la muestra antes de imprimir o asignar"
-              : unidades.kind === "cuotas" && unidades.declarado
-                ? resumenDelEnvio(unidades)
-              : unidades.kind === "cuotas"
-                ? `${unidades.n_zonas.toLocaleString("es-PE")} zonas y ${unidades.n_entrevistas.toLocaleString("es-PE")} entrevistas`
-                : `${unidades.n_titulares.toLocaleString("es-PE")} titulares y ${unidades.n_reemplazos.toLocaleString("es-PE")} reemplazos`,
-          } : cargando
-            // Mientras se lee la muestra no se sabe si hay envío: un "sin envío" de aviso sería falso.
-            ? { origen: "hojas", detalle: "Leyendo la muestra enviada", dato: "leyendo" }
-            : { origen: "hojas", aviso: true, detalle: "Hojas de ruta todavía no envía la muestra", dato: "sin envío" }}
           secciones={(
             <SectionPillbar
               modulo="material-campo"
@@ -281,17 +296,6 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           )}
           onActualizar={() => { void recargar(); }}
           actualizando={cargando}
-          estado={unidades && recorrido.total && lecturaAsignacion === "fallo" ? [{
-            id: "territorial-entrega",
-            label: "Asignación sin leer",
-            tone: "warn",
-            detail: "No se pudo leer la asignación de encuestadores; Actualizar la vuelve a pedir",
-          }] : unidades && recorrido.total && lecturaAsignacion === "lista" ? [{
-            id: "territorial-entrega",
-            label: `${unidades.kind === "cuotas" ? (unidades.fichas.length ? "Fichas asignadas" : "Zonas cubiertas") : "Asignadas"} ${recorrido.asignadas.toLocaleString("es-PE")} de ${recorrido.total.toLocaleString("es-PE")}`,
-            tone: unidades.stale ? "danger" : recorrido.sinAsignar ? "warn" : "success",
-            detail: "Lo que Monitoreo lee de esta campaña: la asignación de encuestadores, en Control › Equipo",
-          }] : []}
           ariaLabel="Controles de la campaña territorial"
         />
       )}

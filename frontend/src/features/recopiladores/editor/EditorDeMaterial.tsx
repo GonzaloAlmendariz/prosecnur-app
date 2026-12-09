@@ -166,7 +166,7 @@ export function EditorDeMaterial({ payload, onStateRefresh, onCargando, onIr }: 
   }
 
   if (!borrador || !cara) {
-    return <LoadingBlock label="Leyendo la receta…" />;
+    return <LoadingBlock label="Leyendo la receta" />;
   }
 
   const editarCara = (cambiar: (blocks: CollectionMaterialBlock[]) => CollectionMaterialBlock[]) => {

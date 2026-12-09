@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MonitoreoInternalQueries, MonitoreoInternalQueryCase } from "../../../../../../api/client";
-import { conteoDeFaceta, embudoDeRespuestas, filtrarRespuestas, respuestasDe, rotuloDeEncuesta } from "./respuestasModelo";
+import { conteoDeFaceta, embudoDeRespuestas, enlacesDeRespuestas, filtrarRespuestas, respuestasDe, rotuloDeEncuesta } from "./respuestasModelo";
 import { Respuestas } from "./Respuestas";
 
 function caso(id: string, estado: string, advancement: string, fecha: string, channel = "Correo"): MonitoreoInternalQueryCase {
@@ -55,5 +55,22 @@ describe("el rótulo de la encuesta no usa punto medio", () => {
     expect(rotuloDeEncuesta("SurveyMonkey · Estudiantes · Web")).toBe("SurveyMonkey, Estudiantes, Web");
     expect(respuestasDe(CASOS)[0]?.encuesta).toBe("SurveyMonkey, Egresados");
     expect(rotuloDeEncuesta(null)).toBe("");
+  });
+});
+
+describe("diagrama de Control › Cruce", () => {
+  it("cuenta las mismas respuestas que el embudo de Avance", () => {
+    const casos = [
+      ...CASOS,
+      { ...caso("4", "Completa", "excluded", "2026-06-13", "Ficha QR"), base_result: "Sin llave", decision: "Excluido del avance" },
+    ] as unknown as MonitoreoInternalQueryCase[];
+    const enlaces = enlacesDeRespuestas(casos);
+    const deOrigen = enlaces.filter((e) => e.source === "En base" || e.source === "Fuera de base");
+    const embudo = embudoDeRespuestas(respuestasDe(casos));
+    expect(deOrigen.reduce((suma, e) => suma + e.value, 0)).toBe(embudo.recibidas);
+    expect(deOrigen.filter((e) => e.source === "En base").reduce((suma, e) => suma + e.value, 0)).toBe(embudo.cruzan);
+    expect(enlaces).toContainEqual({ source: "Fuera de base", target: "Ficha QR", value: 1 });
+    const incluidas = enlaces.filter((e) => e.target === "Incluido en avance").reduce((suma, e) => suma + e.value, 0);
+    expect(incluidas).toBe(embudo.efectivas);
   });
 });

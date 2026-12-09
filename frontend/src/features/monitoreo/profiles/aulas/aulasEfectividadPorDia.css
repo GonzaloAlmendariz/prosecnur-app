@@ -27,8 +27,6 @@
 }
 .aulas-efdia-cab {
   font-size: var(--efd-meta);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
   padding-bottom: 4px;
   border-bottom: 1px solid var(--pulso-border);

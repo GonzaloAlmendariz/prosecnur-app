@@ -185,7 +185,7 @@ describe("Validación, controles del operativo sin aplicar entre pestañas", () 
     const SWITCH = 'button[role="switch"][aria-label="Declarar identidad del caso"]';
     await montar({ ...UNA_BASE, pestana: "reglas", rutas: rutas(true, true, rutasLimpieza(limpieza({ auditoria: true, cola: COLA_TRES_CLASES }))) });
     // Los roles viven en su panel, que se abre desde la familia "Del operativo" (D-F7b).
-    await pulsar(".pulso-rl-familias-accesos button", "Cómo se identifica un caso");
+    await pulsar(".pulso-rl-familias-accesos button", "Identificación del caso");
     expect(direccionActual()).toBe("/validacion?pestana=reglas&panel=roles");
     expect(control(SWITCH).getAttribute("aria-checked")).toBe("false");
     await pulsar(SWITCH);
@@ -207,7 +207,7 @@ describe("Validación, controles del operativo sin aplicar entre pestañas", () 
     expect(direccionActual()).toBe("/validacion?pestana=reglas&panel=operativo");
     expect(hay("button", "Aplicar")).toBe(true);
     await pulsar('button[aria-label="Cerrar los controles del operativo"]');
-    await pulsar(".pulso-rl-familias-accesos button", "Cómo se identifica un caso");
+    await pulsar(".pulso-rl-familias-accesos button", "Identificación del caso");
     expect(control(SWITCH).getAttribute("aria-checked")).toBe("true");
     fijar("instrumento_controles-sin-aplicar-entre-pestanas");
   });

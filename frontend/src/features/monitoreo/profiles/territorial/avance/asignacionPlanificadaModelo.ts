@@ -61,16 +61,16 @@ export function columnaPlanificada(asignacion: AsignacionPlanificada | null): Co
           estado: u.estadoDeclarado,
           fechas: [u.fechaSalida && `salió ${u.fechaSalida}`, u.fechaEntrega && `entregó ${u.fechaEntrega}`].filter(Boolean).join(", "),
           contraste: u.contraste === "finalizada_sin_respuestas"
-            ? "Campo la da por finalizada y no llegó ninguna respuesta a Kobo."
+            ? "Campo la da por finalizada y no llegó ninguna respuesta a la plataforma."
             : u.contraste === "pendiente_con_respuestas"
-              ? `Campo la tiene pendiente y ya llegaron ${u.respuestas} respuestas a Kobo.`
+              ? `Campo la tiene pendiente y ya llegaron ${u.respuestas} respuestas a la plataforma.`
               : null,
           conteo: u.efectivasDeclaradas == null
             ? null
-            : { texto: `Campo ${u.efectivasDeclaradas}, Kobo ${u.efectivasKobo}`, distinto: u.efectivasDeclaradas !== u.efectivasKobo },
+            : { texto: `Campo ${u.efectivasDeclaradas}, plataforma ${u.efectivasKobo}`, distinto: u.efectivasDeclaradas !== u.efectivasKobo },
           coordinacion: u.efectivasCoordinacion == null
             ? null
-            : { texto: `Coordinación ${u.efectivasCoordinacion}, Kobo ${u.efectivasKobo}`, distinto: (u.diferenciaCoordinacion ?? 0) !== 0 },
+            : { texto: `Coordinación ${u.efectivasCoordinacion}, plataforma ${u.efectivasKobo}`, distinto: (u.diferenciaCoordinacion ?? 0) !== 0 },
         }
         : null,
     });
@@ -81,13 +81,13 @@ export function columnaPlanificada(asignacion: AsignacionPlanificada | null): Co
   if (r.coincidenConOtros) partes.push(`${r.coincidenConOtros} con otros además`);
   if (r.sinPlanificar) partes.push(`${r.sinPlanificar} con respuestas sin asignar`);
   const declarado = r.conEstadoDeclarado
-    ? ` Estado declarado por campo en ${r.conEstadoDeclarado}${r.contrastes ? `; ${r.contrastes} no cuadra${r.contrastes === 1 ? "" : "n"} con Kobo` : ""}.`
+    ? ` Estado declarado por campo en ${r.conEstadoDeclarado}${r.contrastes ? `; ${r.contrastes} no cuadra${r.contrastes === 1 ? "" : "n"} con la plataforma` : ""}.`
     : "";
   const coordinacion = r.conRegistroCoordinacion
-    ? ` Coordinación declara ${r.conRegistroCoordinacion} UMP${r.coordinacionDistinta ? `; ${r.coordinacionDistinta} no cuadra${r.coordinacionDistinta === 1 ? "" : "n"} con Kobo` : ", iguales a Kobo"}.`
+    ? ` Coordinación declara ${r.conRegistroCoordinacion} UMP${r.coordinacionDistinta ? `; ${r.coordinacionDistinta} no cuadra${r.coordinacionDistinta === 1 ? "" : "n"} con la plataforma` : ", iguales a la plataforma"}.`
     : "";
   const conteos = r.conConteos
-    ? ` Efectivas del consolidado en ${r.conConteos}${r.conteosDistintos ? `; ${r.conteosDistintos} distinta${r.conteosDistintos === 1 ? "" : "s"} de Kobo` : ", iguales a Kobo"}.`
+    ? ` Efectivas del consolidado en ${r.conConteos}${r.conteosDistintos ? `; ${r.conteosDistintos} distinta${r.conteosDistintos === 1 ? "" : "s"} de la plataforma` : ", iguales a la plataforma"}.`
     : "";
   return {
     tipo: "columna",

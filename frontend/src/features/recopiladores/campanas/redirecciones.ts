@@ -96,6 +96,25 @@ function aLaLista(entrada: EntradaDeCampanas, panel?: string): ResolucionDeCampa
   return resolucion({ vista: "lista" }, deseada, entrada);
 }
 
+/** Las vistas del inspector del editor de correo: solo existen en Material › Editor. */
+const PANELES_DEL_EDITOR_DE_CORREO: readonly string[] = ["correo-identidad", "correo-destinatarios", "correo-revision", "correo-envios"];
+
+/**
+ * El panel que la campaña puede montar (auditoría estética, B17): uno del correo (`correo-*`, "Variables de los
+ * contactos") no se abre en una campaña de otro tipo, así que la dirección lo suelta en vez de mostrar un diálogo
+ * que no corresponde ("El proyecto no tiene otras campañas de correo").
+ */
+function panelDelTipo(panel: string | undefined, tipo: TipoDeCampana): string {
+  const p = limpio(panel);
+  if (tipo !== "correo" && (p.startsWith("correo-") || p === "contactos-variables")) return "";
+  return p;
+}
+
+function conPanelDelTipo(panel: string | undefined, tipo: TipoDeCampana): { panel?: string } {
+  const p = panelDelTipo(panel, tipo);
+  return p ? { panel: p } : {};
+}
+
 /** La campaña de aulas abierta, con la sección y la pestaña que traía la URL. */
 function aAulas(campana: CampanaMaterial, entrada: EntradaDeCampanas): ResolucionDeCampanas {
   const deseada: DireccionDeCampanas = {
@@ -103,7 +122,7 @@ function aAulas(campana: CampanaMaterial, entrada: EntradaDeCampanas): Resolucio
     campana: campana.id,
     ...(entrada.seccion ? { seccion: entrada.seccion } : {}),
     ...(entrada.pestana ? { pestana: entrada.pestana } : {}),
-    ...(entrada.panel ? { panel: entrada.panel } : {}),
+    ...conPanelDelTipo(entrada.panel, "aulas"),
     ...(entrada.foco ? { foco: entrada.foco } : {}),
   };
   return resolucion({ vista: "campana", campana, modo: "aulas" }, deseada, entrada);
@@ -120,7 +139,7 @@ function aTerritorial(campana: CampanaMaterial, entrada: EntradaDeCampanas): Res
     campana: campana.id,
     seccion,
     pestana,
-    ...(entrada.panel ? { panel: entrada.panel } : {}),
+    ...conPanelDelTipo(entrada.panel, "territorial"),
     ...(entrada.foco ? { foco: entrada.foco } : {}),
   };
   return resolucion({ vista: "campana", campana, modo: "territorial" }, deseada, entrada);
@@ -134,7 +153,7 @@ function aTelefonica(campana: CampanaMaterial, entrada: EntradaDeCampanas): Reso
     campana: campana.id,
     seccion,
     pestana,
-    ...(entrada.panel ? { panel: entrada.panel } : {}),
+    ...conPanelDelTipo(entrada.panel, "telefonica"),
   };
   return resolucion({ vista: "campana", campana, modo: "telefonica" }, deseada, entrada);
 }
@@ -147,7 +166,7 @@ function aSupervision(campana: CampanaMaterial, entrada: EntradaDeCampanas): Res
     campana: campana.id,
     seccion,
     pestana,
-    ...(entrada.panel ? { panel: entrada.panel } : {}),
+    ...conPanelDelTipo(entrada.panel, "supervision"),
   };
   return resolucion({ vista: "campana", campana, modo: "supervision" }, deseada, entrada);
 }
@@ -159,7 +178,10 @@ function aSupervision(campana: CampanaMaterial, entrada: EntradaDeCampanas): Res
  */
 function aCorreo(campana: CampanaMaterial, entrada: EntradaDeCampanas, bloque: string | null): ResolucionDeCampanas {
   const panel = limpio(entrada.panel);
-  const { seccion, pestana } = resolverSeccionCorreo(entrada.seccion, entrada.pestana);
+  // Un panel del inspector del editor pedido desde otra sección abre el editor con ese panel (B17).
+  const { seccion, pestana } = PANELES_DEL_EDITOR_DE_CORREO.includes(panel)
+    ? { seccion: "material", pestana: "editor" }
+    : resolverSeccionCorreo(entrada.seccion, entrada.pestana);
   const deseada: DireccionDeCampanas = {
     modo: "correo",
     campana: campana.id,
@@ -223,6 +245,8 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
 
   // «Gestionar campañas» del correo: hoy es la lista con «Nueva campaña».
   if (panel === PANEL_CAMPANAS_LEGADO) return aLaLista(entrada, PANEL_NUEVA_CAMPANA_ID);
+  // "Nueva campaña" vive en la lista: pedido dentro de una campaña, se abre sobre la lista (B17).
+  if (panel === PANEL_NUEVA_CAMPANA_ID) return aLaLista(entrada, PANEL_NUEVA_CAMPANA_ID);
 
   const modo = limpio(entrada.modo).toLowerCase();
   if (limpio(entrada.seccion).toLowerCase() === SECCION_SEGUIMIENTO && (!modo || modo === "correo")) {
@@ -266,6 +290,14 @@ export function resolverVistaDeCampanas(entrada: EntradaDeCampanas, registro: Re
   if (limpio(entrada.modo) === "telefonica") {
     const telefonica = laUnicaDe(registro, "telefonica");
     return telefonica ? aTelefonica(telefonica, entrada) : aLaLista(entrada, "");
+  }
+
+  // La supervisión vive dentro de una campaña (`campana=supervision.<lote>`): una dirección que llega solo con
+  // el modo (un enlace de la guía, el puente de navegación) abre la del estudio si hay una sola, igual que los
+  // demás tipos. Va antes de aulas: "columnas" y "entrega" se leerían como secciones de aulas.
+  if (limpio(entrada.modo) === "supervision") {
+    const supervision = laUnicaDe(registro, "supervision");
+    return supervision ? aSupervision(supervision, entrada) : aLaLista(entrada, "");
   }
 
   if (limpio(entrada.modo) === "aulas" || nombraAlgoDeAulas(entrada)) {

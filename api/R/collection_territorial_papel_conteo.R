@@ -239,7 +239,7 @@
 .mtp_conteo_pdf <- function(ctx, out_pdf) {
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
   margen <- geo$margin; ancho <- 1 - 2 * margen
-  pulso_pdf_abrir(out_pdf, geo)
+  pulso_pdf_abrir(out_pdf, geo, incrustar = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
   paginas <- 0L
   mapas <- new.env(parent = emptyenv())  # geometría de cada distrito, una vez por PDF

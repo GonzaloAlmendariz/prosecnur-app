@@ -92,8 +92,8 @@ describe("F16 · el recordatorio nace con su asunto y la fila dice cuándo se ex
     expect(agregarRecordatorio([mailSendInvitation()]).envios[1].subject).toBeUndefined();
   });
 
-  it('"exportado 20/10" desde la fecha del registro', () => {
-    expect(marcaDeExportado("2026-10-20T18:30:11Z")).toBe("exportado 20/10");
+  it('"exportado 20 oct" desde la fecha del registro', () => {
+    expect(marcaDeExportado("2026-10-20T18:30:11Z")).toBe("exportado 20 oct");
     expect(marcaDeExportado(undefined)).toBe("");
     expect(marcaDeExportado("ayer")).toBe("");
   });
