@@ -4,7 +4,7 @@
  * proyecto la pestaña quedaba vacía aunque los archivos estuvieran en la carpeta.
  *
  * El motor manda en el orden, la disponibilidad y si el tablero cambió después de armar el archivo; lo que solo
- * sabe la sesión (título con que se armó, enlace, peso del HTML) se conserva por identificador de archivo.
+ * sabe la sesión (enlace, peso del HTML) se conserva por identificador de archivo.
  */
 
 import type { ListaDePublicados, PaquetePublicado } from "../modelo/tipos";
@@ -19,7 +19,7 @@ function desdeElMotor(p: PaquetePublicado, previo: Publicado | undefined): Publi
   return {
     ...(previo ?? {}),
     id: p.file_id,
-    titulo: previo?.titulo ?? "",
+    titulo: previo?.titulo || p.titulo || "",
     archivo: {
       ...(previo?.archivo ?? {}),
       fileId: p.file_id,
