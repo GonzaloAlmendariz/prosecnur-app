@@ -254,14 +254,4 @@
 }
 /* T4 (09-12): la celda del encuestador mientras se lee la asignación, con la silueta del nombre. */
 .rec-terr-leyendo { display: inline-flex; align-items: center; height: 1em; }
-.rec-terr-leyendo > i {
-  display: block;
-  width: 110px;
-  height: 9px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--pulso-surface-2) 0%, var(--pulso-surface-3) 50%, var(--pulso-surface-2) 100%) 0 0 / 200% 100%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .rec-terr-leyendo > i { animation: rec-vi-brillo 1.4s linear infinite; }
-}
-@keyframes rec-vi-brillo { to { background-position: -200% 0; } }
+.rec-terr-leyendo > .pulso-skeleton { inline-size: 110px; block-size: 9px; border-radius: 3px; }

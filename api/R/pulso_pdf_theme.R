@@ -168,7 +168,17 @@ pulso_pdf_abrir <- function(path, geo = pulso_pdf_geo(), onefile = TRUE) {
 # PUCP observó el 2026-10-30 que el emblema de círculo relleno no es el
 # oficial. `hojas_ruta/assets/logo_pulso.png` sigue siendo el de círculo relleno
 # y queda sólo como respaldo, para los motores que todavía lo leen directo.
+# El camino del logo se busca una vez por proceso: `system.file()` bajo pkgload costaba
+# 1.3 s por hoja dibujada (perfil de la vista impresa territorial, 09-12).
+.pulso_pdf_logo_memo <- new.env(parent = emptyenv())
 .pulso_pdf_logo_path <- function() {
+  hit <- .pulso_pdf_logo_memo$path
+  if (!is.null(hit) && (is.na(hit) || file.exists(hit))) return(hit)
+  .pulso_pdf_logo_memo$path <- .pulso_pdf_logo_buscar()
+  .pulso_pdf_logo_memo$path
+}
+
+.pulso_pdf_logo_buscar <- function() {
   cands <- c(
     system.file("estandar/logos/logo_pulso.png", package = "prosecnurapp"),
     file.path(getwd(), "api", "inst", "estandar", "logos", "logo_pulso.png"),

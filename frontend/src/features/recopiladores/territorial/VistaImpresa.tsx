@@ -10,12 +10,13 @@
 // Contrato de Superficie: C1 `material-campo/territorial/vista-impresa` (intrinsic). C2: el papel guarda su
 // proporción mientras carga, con la silueta de la hoja; C3: el error vive dentro del papel con su reintento.
 
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import { apiVistaImpresa, type CaraImpresa, type PedidoDeCara, type PiezaImpresa } from "../../../api/vistaImpresa";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Loader2, Maximize2, Minimize2, RotateCcw } from "../../../vendor/lucide-react";
+import "../../../components/kit-skeleton.css";
 import "./vistaImpresa.css";
 
 const memoria = new Map<string, Promise<CaraImpresa>>();
@@ -44,6 +45,9 @@ const FORMA: Readonly<Record<PiezaImpresa, { caras: number; apaisada: readonly b
   ruteo: { caras: 2, apaisada: [false, false], nombres: ["Cara 1", "Cara 2"] },
   consolidados: { caras: 1, apaisada: [true], nombres: ["Hoja"] },
   conteo: { caras: 2, apaisada: [false, false], nombres: ["Conteo", "Mapa"] },
+  // Una hoja por cada ocho personas y una carta por persona: las caras pasan a ser "Hoja 2", "Carta 2".
+  credenciales: { caras: 1, apaisada: [false], nombres: ["Hoja 1"] },
+  carta: { caras: 1, apaisada: [false], nombres: ["Carta 1"] },
 };
 
 /** Lo que tarda cada cara, para decirlo mientras se dibuja. */
@@ -75,6 +79,13 @@ type Props = {
   caraFija?: number;
 };
 
+/**
+ * Mientras la campaña lee quién lleva cada unidad, lo impreso todavía va a cambiar (el encuestador sale en la
+ * cabecera): la vista espera con su silueta en vez de pedir una hoja que se descarta enseguida. El backend atiende un
+ * pedido a la vez, así que ese pedido de más retrasaba también la hoja buena. El shell la provee; sin proveedor no espera.
+ */
+export const EsperaDeImpresos = createContext(false);
+
 type Estado = { fase: "cargando" } | { fase: "lista"; cara: CaraImpresa } | { fase: "error"; mensaje: string };
 
 export function VistaImpresa({ campaignId, pieza, unidad, rotulo, version = "", dimColumnas, caras, miniatura = false, caraFija }: Props) {
@@ -87,9 +98,12 @@ export function VistaImpresa({ campaignId, pieza, unidad, rotulo, version = "", 
   const cara = Math.min(caraFija ?? caraElegida, totalCaras);
   const pedido = useMemo<PedidoDeCara>(() => ({ campaignId, pieza, unidad, cara, dimColumnas }), [campaignId, pieza, unidad, cara, dimColumnas]);
 
+  const esperar = useContext(EsperaDeImpresos);
+
   useEffect(() => {
     let vivo = true;
     setEstado({ fase: "cargando" });
+    if (esperar) return () => { vivo = false; };
     pedirCara(pedido, version)
       .then((c) => {
         if (!vivo) return;
@@ -97,14 +111,15 @@ export function VistaImpresa({ campaignId, pieza, unidad, rotulo, version = "", 
       })
       .catch((e: unknown) => { if (vivo) setEstado({ fase: "error", mensaje: mensaje(e) }); });
     return () => { vivo = false; };
-  }, [pedido, version, intento]);
+  }, [pedido, version, intento, esperar]);
 
   // Al cambiar de unidad se vuelve a la primera cara.
   useEffect(() => { setCaraElegida(1); }, [unidad]);
 
   const apaisada = estado.fase === "lista" ? estado.cara.anchoPt > estado.cara.altoPt : Boolean(forma.apaisada[cara - 1]);
-  const nombreCara = forma.nombres[cara - 1] ?? `Cara ${cara}`;
-  const opcionesCaras = Array.from({ length: totalCaras }, (_, i) => [i + 1, forma.nombres[i] ?? `Cara ${i + 1}`] as const);
+  const base = pieza === "credenciales" ? "Hoja" : pieza === "carta" ? "Carta" : "Cara";
+  const nombreCara = forma.nombres[cara - 1] ?? `${base} ${cara}`;
+  const opcionesCaras = Array.from({ length: totalCaras }, (_, i) => [i + 1, forma.nombres[i] ?? `${base} ${i + 1}`] as const);
 
   const papel = (
     <div
@@ -122,10 +137,10 @@ export function VistaImpresa({ campaignId, pieza, unidad, rotulo, version = "", 
         </div>
       ) : (
         <div className="rec-vi-silueta" role="status">
-          <span className="rec-vi-silueta-titulo" aria-hidden />
-          <span className="rec-vi-silueta-linea" aria-hidden />
-          <span className="rec-vi-silueta-bloque" aria-hidden />
-          <span className="rec-vi-silueta-bloque es-alto" aria-hidden />
+          <span className="pulso-skeleton rec-vi-silueta-titulo" aria-hidden />
+          <span className="pulso-skeleton rec-vi-silueta-linea" aria-hidden />
+          <span className="pulso-skeleton rec-vi-silueta-bloque" aria-hidden />
+          <span className="pulso-skeleton rec-vi-silueta-bloque es-alto" aria-hidden />
           {miniatura ? null : (
             <span className="rec-vi-espera"><Loader2 size={14} className="pulso-spin" aria-hidden /> {avisoDeEspera(pieza, cara)}</span>
           )}
