@@ -27,6 +27,8 @@ import { DetalleDeUmp, ubicacionDeUmp } from "./DetalleDeUmp";
 import { aplicadorCorto, hayAlgunSaldo, quienCubreCorto } from "./celdasDeCuotaUmp";
 import { AvancePorZona } from "./AvancePorZona";
 import { AvanceCuotasDeclaradas } from "./AvanceCuotasDeclaradas";
+import { MuestraRuralPorCentro } from "./MuestraRuralPorCentro";
+import { normalizarMuestraRuralMonitoreo } from "../../../../../api/monitoreoTerritorialMuestraRural";
 import { fichasConVariasPersonas } from "./fichasConVariasPersonas";
 import { avancePorZona } from "./porZonaModelo";
 import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
@@ -69,15 +71,27 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
   ), [asignacion]);
 
   // ADR 0147: con dimensiones declaradas, el avance por celda del catálogo, por ficha y por centro poblado.
+  // ADR 0158 §9: la muestra rural por centro poblado va al pie de cualquiera de las tres vistas.
+  const rural = normalizarMuestraRuralMonitoreo(reports?.muestra_rural);
+  const bloqueRural = rural ? <MuestraRuralPorCentro modelo={rural} /> : null;
   const declaradas = normalizarCuotasDeclaradas(reports?.cuotas);
-  if (declaradas) return <AvanceCuotasDeclaradas modelo={declaradas} variasPersonas={fichasConVariasPersonas(reports?.cuotas)} />;
+  if (declaradas) return <AvanceCuotasDeclaradas modelo={declaradas} variasPersonas={fichasConVariasPersonas(reports?.cuotas)} pie={bloqueRural} />;
   // ADR 0125 A1: con envío por cuotas no hay UMP; el avance va por zona y celda.
   const porZona = avancePorZona(reports?.cuotas);
   if (porZona) {
     const nombres = new Map((reports?.advance?.district_progress ?? []).map((d) => [String(d.ubigeo ?? ""), String(d.distrito ?? "")] as const));
-    return <AvancePorZona modelo={porZona} nombres={nombres} />;
+    return <AvancePorZona modelo={porZona} nombres={nombres} pie={bloqueRural} />;
   }
 
+  if (!modelo.configurado && bloqueRural) {
+    // ADR 0158 §9: un estudio con muestra rural y sin cuota por UMP muestra igual el avance de sus centros.
+    return (
+      <section className="mon-falt" aria-label="Faltante de la muestra rural" data-qa-geometry-group="territorial-faltante" data-qa-geometry-contract="intrinsic">
+        <RotuloDePestana />
+        {bloqueRural}
+      </section>
+    );
+  }
   if (!modelo.configurado) {
     return (
       <section className="mon-falt mon-falt--vacio" data-audit-ready="vacio:sin-cuota" aria-label="Faltante por UMP">
@@ -180,6 +194,7 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
         onFoco={(ump) => escribirFoco(ump)}
         coordinacionDe={coordinacionDe}
       />
+      {bloqueRural}
     </section>
   );
 }

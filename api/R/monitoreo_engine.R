@@ -14757,7 +14757,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     phase_source_message = .monitoreo_scalar(phase_status$message, ""),
     kpis = kpis,
     advance = monitoreo_territorial_filtro_edad_publicar(advance, audit, context), # fuera_del_filtro (ADR 0147 §10)
-    # Por cuotas el avance es por zona y celda, no por UMP (monitoreo_territorial_cuotas.R).
+    muestra_rural = monitoreo_territorial_muestra_rural_tablero(context, audit, data), # ADR 0158 §9; por cuotas el avance va por zona y celda (monitoreo_territorial_cuotas.R)
     cuotas = if (identical(context$envio_kind %||% "", "cuotas")) monitoreo_territorial_cuotas_tablero(context, audit, data, tcfg) else NULL,
     source_coherence = list(
       asset_uid = .monitoreo_scalar(kobo_schema$asset_uid %||% tcfg$asset_uid, ""),
