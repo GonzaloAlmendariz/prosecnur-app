@@ -307,4 +307,4 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 .rec-tab-estados ul { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
 .rec-tab-estados li { display: inline-flex; align-items: center; gap: 6px; }
 .rec-tab-estados b { color: var(--pulso-text); font-variant-numeric: tabular-nums; }
-.rec-tab-ump.es-muestra { display: inline-block; min-width: 0; padding: 0 5px; }
+.rec-tab-ump.es-muestra { display: inline-flex; min-width: 0; padding: 0 5px; }
