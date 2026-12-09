@@ -21,7 +21,7 @@
 //                            tipo de relación posible en este diseño).
 // =============================================================================
 
-import { accionRueda, encuadreInicial, zoomAnclado, type Camara } from "./camara";
+import { accionRueda, cajaConAristas, encuadreInicial, zoomAnclado, type Camara } from "./camara";
 import { conteoEnPalabras } from "./conteoEnPalabras";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -417,7 +417,7 @@ export function LogicCanvas({
           return { x: x0, y: y0, ancho: Math.max(...vis.map((n) => n.x + n.width)) - x0, alto: Math.max(...vis.map((n) => n.y + n.height)) - y0 };
         })()
       : { x: 0, y: 0, ancho: layout.width, alto: layout.height };
-    const cam = encuadreInicial(caja, { ancho: rect.width, alto: rect.height });
+    const cam = encuadreInicial(cajaConAristas(caja, layout.edges.map((e) => e.path)), { ancho: rect.width, alto: rect.height });
     setZoom(cam.zoom);
     setPan(cam.pan);
     // Solo cuando el layout existe por primera vez tras abrir; el resto de dependencias se lee a propósito del closure.
