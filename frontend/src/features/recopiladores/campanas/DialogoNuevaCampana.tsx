@@ -15,15 +15,15 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import type { RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
 import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { MAIL_PLATFORMS, type MailPlatform, type MailPreset } from "../../../api/materialMail";
 import { PistaDeCierre } from "../../../components/Dialog";
-import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
-import { ArrowLeft, FileCode2, FilePlus2, Loader2, Plus, X } from "../../../vendor/lucide-react";
+import { ArrowLeft, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, X } from "../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA, RESUMEN_DE_PLATAFORMA } from "../correos/dialectos";
 import { LARGO_ACTOR, LARGO_NOMBRE, ORIGEN_EN_BLANCO, problemaDelActor, problemaDelNombre } from "../correos/modeloCampanas";
 import { ContadorDeNombre } from "./ContadorDeNombre";
@@ -89,6 +89,7 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
   onElegir: (tipo: TipoDeCampana) => void;
 }) {
   const ids = useId();
+  const navegar = useNavigate();
   return (
     <>
     <ul
@@ -125,8 +126,16 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
     {/* Solo si el estudio ofrece el territorial: en uno telefónico o de correo, Hojas de ruta no viene al caso. */}
     {!elegido && registro && disponibilidadDe(registro, "territorial").del_estudio !== false
       && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "") ? (
+      // Un botón secundario con el ícono del módulo, no un enlace de color suelto (auditoría M10).
       <p className="rec-nueva-ir-hojas">
-        <Link to="/hojas-ruta?seccion=seleccion&panel=salidas">Enviar la muestra desde Hojas de ruta › Entrega</Link>
+        <PulsoButtonEnlace
+          variant="secondary"
+          size="sm"
+          href="/hojas-ruta?seccion=seleccion&panel=salidas"
+          onClick={(e) => { e.preventDefault(); navegar("/hojas-ruta?seccion=seleccion&panel=salidas"); }}
+        >
+          <MapaIcono size={14} aria-hidden /> Enviar la muestra desde Hojas de ruta
+        </PulsoButtonEnlace>
       </p>
     ) : null}
     </>
