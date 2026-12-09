@@ -1,4 +1,9 @@
-# Checklist: tipografía, tablas, bordes y diálogos (9 dic 2026)
+# Checklist: tipografía, tablas, bordes y diálogos (2026-12-09)
+
+Tipo: Checklist QA fechado
+Estado: Vigente
+Fecha: 2026-12-09
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
 
 Fuente: medidas finas de la auditoría estética del 9 dic 2026 (A1 a A18, B1 a B18). Medición: texto cuyo tamaño y peso
 coinciden con un rol de `app/tipografia.css`, y tarjetas con radio de token (10, 14, 16, 20), en 12 recorridos a
