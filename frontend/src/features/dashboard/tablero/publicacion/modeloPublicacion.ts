@@ -164,6 +164,12 @@ export function textoDelTiempo(segundos: number): string {
   return min <= 1 ? "Cerca de un minuto" : `Unos ${min} minutos`;
 }
 
+/** La nota corta de la tarjeta de peso: cabe en una línea de la tarjeta también a 1024 px. */
+export function textoDelArmado(segundos: number): string {
+  if (!Number.isFinite(segundos) || segundos < 60) return "Se arma en 1 min o menos";
+  return `Se arma en unos ${Math.round(segundos / 60)} min`;
+}
+
 /** "3 bloques", "1 bloque". */
 export function plural(n: number, singular: string, varios = `${singular}s`): string {
   return formatoConteoDe(n, singular, varios);

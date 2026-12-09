@@ -3006,6 +3006,9 @@ a { color: var(--pulso-primary); }
 .pulso-page-frame--scroll-panels .pulso-page-frame-body {
   overflow: hidden;
   padding-right: 0;
+  /* Desplazan los paneles, no el cuerpo: con barras clásicas (Windows) el canal
+     reservado corría 15 px el borde derecho respecto de la barra del módulo. */
+  scrollbar-gutter: auto;
 }
 
 .pulso-page-frame--scroll-panels .pulso-page-frame-body > :is(

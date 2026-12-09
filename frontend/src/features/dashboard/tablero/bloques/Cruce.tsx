@@ -260,7 +260,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {

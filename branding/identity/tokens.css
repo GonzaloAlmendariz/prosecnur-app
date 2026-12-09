@@ -38,7 +38,7 @@
   --prosecnur-brand-navy: #002457;
   --prosecnur-brand-navy-800: #013371;
   --prosecnur-signal-blue: #2457d6;
-  --prosecnur-module-editor: #7172c1;
+  --prosecnur-module-editor: #6c6dbf;
   --prosecnur-module-processing: #0f766e;
   --prosecnur-module-dashboard: #4a6eb6;
   --prosecnur-module-routes: #ac563b;
@@ -106,7 +106,7 @@
   /* --- Espectro modular · alias por slug de módulo
    * fuente: extensions.pe.pucp.pulso.prosecnur.module_spectrum
    * ------------------------------------------------------------ */
-  --prosecnur-mod-editor-xlsform: #7172c1; /* Editor de formularios — operativo: --pulso-module-editor */
+  --prosecnur-mod-editor-xlsform: #6c6dbf; /* Editor de formularios — operativo: --pulso-module-editor */
   --prosecnur-mod-procesamiento: #0f766e; /* Procesamiento — operativo: --pulso-module-processing */
   --prosecnur-mod-dashboard: #4a6eb6; /* Dashboard interactivo — operativo: --pulso-module-dashboard */
   --prosecnur-mod-hojas-ruta: #ac563b; /* Hojas de ruta para campo — operativo: --pulso-module-routes */

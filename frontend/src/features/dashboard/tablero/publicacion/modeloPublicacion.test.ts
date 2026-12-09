@@ -14,6 +14,7 @@ import {
   porcentajeDelArmado,
   siguienteAvance,
   textoDelPeso,
+  textoDelArmado,
   textoDelTiempo,
 } from "./modeloPublicacion";
 
@@ -68,6 +69,8 @@ describe("peso y tiempo", () => {
     expect(textoDelPeso(0)).toBe("0 KB");
     expect(textoDelTiempo(4.4)).toBe("Menos de un minuto");
     expect(textoDelTiempo(130)).toBe("Unos 2 minutos");
+    expect(textoDelArmado(4.4)).toBe("Se arma en 1 min o menos");
+    expect(textoDelArmado(130)).toBe("Se arma en unos 2 min");
   });
 });
 

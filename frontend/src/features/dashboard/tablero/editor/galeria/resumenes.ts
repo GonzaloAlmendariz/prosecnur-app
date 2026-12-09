@@ -164,7 +164,7 @@ export function ofertaDeResumenes(e: EntradaDeResumenes): OpcionDeResumen[] {
   const causaSalto = entreBases
     ? CAUSA_ENTRE_BASES
     : !deUna || !primera || !CATALOGO_DE_RESUMENES.salto.acepta.includes(primera.tipo)
-      ? "La pregunta filtro tiene que ser una sola, de una opción."
+      ? "Pide una sola pregunta filtro de una opción."
       : primera.opciones.length < 2
         ? "La pregunta filtro tiene una sola respuesta."
         : !subpreguntas(e).length
