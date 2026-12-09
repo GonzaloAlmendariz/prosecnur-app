@@ -1219,7 +1219,9 @@ mount_xlsform_editor <- function(pr) {
         ok = TRUE,
         forms = .xlsform_forms_list(s),
         active_form_id = s$xlsform_active_form_id %||% NULL,
-        instrumento_del_estudio = .xlsform_instrumento_del_estudio(s)
+        instrumento_del_estudio = .xlsform_instrumento_del_estudio(s),
+        # La llave del caso que declaró Material de campo: el editor avisa si el cuestionario no la pregunta.
+        llave_del_caso = estudio_llave_del_caso(s)
       )
     })) |>
     plumber::pr_post("/api/xlsform-editor/import-instrumento-estudio", wrap_endpoint(function(req, res, ...) {
