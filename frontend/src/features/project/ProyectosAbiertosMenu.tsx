@@ -8,7 +8,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, ChevronDown, Circle, Clock, FolderOpen, LayoutGrid, Loader2 } from "lucide-react";
-import { motivoGuardadoBloqueado, nombreVisibleDelProyecto } from "../../api/client";
+import { archivosFaltantes, motivoGuardadoBloqueado, nombreVisibleDelProyecto, textoArchivosFaltantes } from "../../api/client";
 import { toast } from "../../components/toasterStore";
 import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
 import { fondoDeProyecto } from "../../lib/coloresDeProyecto";
@@ -76,6 +76,9 @@ export function ProyectosAbiertosMenu({
   const { status } = project;
   const nombre = nombreVisibleDelProyecto(status) ?? lista.find((p) => p.id === actualId)?.nombre ?? "Proyecto";
   const bloqueo = motivoGuardadoBloqueado(status);
+  // Un .pulso incompleto: el proyecto declara archivos que no trae.
+  const faltantes = archivosFaltantes(status);
+  const avisoFaltantes = faltantes.length ? textoArchivosFaltantes(faltantes) : null;
   const refsPerdidas = project.refsPerdidas ?? [];
   // Como el indicador de un solo proyecto: el motivo de "sin guardar" va en el tooltip y en el nombre accesible.
   const textoSinGuardar = status.dirty ? textoChipSinGuardar(normalizarMotivosSinGuardar(status.dirty_reasons)) : undefined;
@@ -131,6 +134,12 @@ export function ProyectosAbiertosMenu({
               >
                 <AlertTriangle size={10} aria-hidden="true" />
                 {refsPerdidas.length === 1 ? "falta 1 recurso" : `faltan ${refsPerdidas.length} recursos`}
+              </span>
+            ) : null}
+            {avisoFaltantes ? (
+              <span className="proy-chip-estado is-dirty" title={avisoFaltantes.detalle} aria-label={avisoFaltantes.detalle}>
+                <AlertTriangle size={10} aria-hidden="true" />
+                {avisoFaltantes.chip}
               </span>
             ) : null}
             {bloqueo ? (

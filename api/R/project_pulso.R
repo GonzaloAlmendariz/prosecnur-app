@@ -2751,7 +2751,7 @@ load_pulso <- function(src_path) {
   dir.create(stage_dir, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(stage_dir, recursive = TRUE, force = TRUE), add = TRUE)
 
-  zip::unzip(src_path, exdir = stage_dir)
+  .pulso_descomprimir(src_path, stage_dir)   # dañado o vacío: 400 con la causa (project_pulso_apertura_segura.R)
 
   # 2) Leer manifest (tolerante — si no hay, asumimos format 1)
   manifest_path <- file.path(stage_dir, "manifest.json")
@@ -2763,13 +2763,12 @@ load_pulso <- function(src_path) {
   # 3) Validar state.rds presente
   state_path <- file.path(stage_dir, "state.rds")
   if (!file.exists(state_path)) {
-    stop_api(400, "E_PULSO_CORRUPT",
-             "El .pulso no contiene state.rds. ¿Archivo corrupto?")
+    stop_api(400, "E_PULSO_CORRUPT", paste0(
+      "El proyecto está incompleto: no trae su estado guardado. ",
+      "Si tienes una copia anterior del .pulso, ábrela."
+    ))
   }
-  s_saved <- tryCatch(readRDS(state_path), error = function(e) {
-    stop_api(400, "E_PULSO_READ_FAILED",
-             sprintf("No se pudo leer state.rds: %s", conditionMessage(e)))
-  })
+  s_saved <- .pulso_leer_estado(state_path)
 
   # 4) Crear sesión fresca (sid nuevo, tempdir propio)
   new_sid <- session_create()
@@ -2964,7 +2963,9 @@ project_status <- function(sid) {
     last_saved_at = s$project_last_saved_at %||% NA_character_,
     contactos_campanas = .cmail_contactos_count(s),
     base_cliente_rondas = .mtbc_count(s),
-    guardado = .pulso_version_para_status(sid)   # ADR 0122 §7: el candado, antes del 409
+    guardado = .pulso_version_para_status(sid),   # ADR 0122 §7: el candado, antes del 409
+    # Archivos que el proyecto declara y no están (un .pulso incompleto).
+    archivos_faltantes = if (has) as.list(.pulso_archivos_faltantes(s)) else list()
   )
 }
 
