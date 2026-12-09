@@ -385,9 +385,11 @@
   line-height: 1.4;
 }
 
+/* Auditoría estética F9 (2026-12-09): dos columnas a 300 px una de otra dejaban la segunda a mitad de página. Tantas
+   columnas compactas como entren. */
 .pulso-xf-cue-opciones.is-columnas {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--pulso-space-5);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  column-gap: var(--pulso-space-4);
 }
 
 .pulso-xf-cue-opciones li {

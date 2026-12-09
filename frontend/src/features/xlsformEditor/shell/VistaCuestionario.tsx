@@ -102,7 +102,8 @@ function Marca({ forma }: { forma: "una" | "varias" }) {
 }
 
 /** Más opciones que esto se recortan en la vista; se muestran las primeras `MUESTRA_OPCIONES_VISTA`. */
-const TOPE_OPCIONES_VISTA = 30;
+// F9: los 25 departamentos ocupaban media pantalla; pasadas 16 se ven las primeras 12 (tres filas de cuatro).
+const TOPE_OPCIONES_VISTA = 16;
 const MUESTRA_OPCIONES_VISTA = 12;
 
 function Opciones({ pregunta }: { pregunta: PreguntaDoc }) {

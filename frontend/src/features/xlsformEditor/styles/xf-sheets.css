@@ -183,9 +183,9 @@
 }
 .pulso-xlsform-frame .pulso-xfs-newcol-input {
   min-height: 30px;
-  /* El placeholder «Columna nueva (ej. label::English)» mide 235 px en
-     monoespaciada: con 230 de caja y 26 de relleno se cortaba. */
-  width: 268px;
+  /* El placeholder es "Columna nueva" (el ejemplo va en la ayuda); a 268 px el botón de columnas de papel bajaba a
+     otra línea (auditoría estética F8). */
+  width: 180px;
   max-width: 100%;
   padding: 4px 13px;
   border: 1px solid var(--xls-border);

@@ -317,7 +317,7 @@
   text-align: center;
   padding: 56px 24px;
   gap: 12px;
-  background: linear-gradient(180deg, rgba(15, 118, 110, 0.04) 0%, transparent 80%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pulso-module-editor) 4%, transparent) 0%, transparent 80%);
   border: 1px dashed var(--pulso-border);
   border-radius: 14px;
   min-height: 380px;
@@ -375,7 +375,7 @@
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-bold);
   color: white;
-  background: #0f766e;
+  background: var(--pulso-module-editor);
   border: none;
   border-radius: 8px;
   cursor: pointer;
