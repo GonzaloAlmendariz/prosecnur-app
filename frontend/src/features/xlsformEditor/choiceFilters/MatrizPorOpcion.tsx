@@ -23,14 +23,14 @@ type Props = {
   onAnunciar: (texto: string) => void;
 };
 
-/** «2–5» si las respuestas son números seguidos; si no, los códigos separados por espacio. */
+/** "2 a 5" si las respuestas son números seguidos; si no, los códigos separados por espacio. */
 export function rango(valores: readonly string[]): string {
   if (!valores.length) return "—";
   const nums = valores.map(Number);
   if (nums.every((n) => Number.isInteger(n))) {
     const s = [...nums].sort((x, y) => x - y);
     const seguidos = s.every((n, i) => i === 0 || n === s[i - 1]! + 1);
-    return seguidos && s.length > 1 ? `${s[0]}–${s[s.length - 1]}` : s.join(" ");
+    return seguidos && s.length > 1 ? `${s[0]} a ${s[s.length - 1]}` : s.join(" ");
   }
   return valores.join(" ");
 }
