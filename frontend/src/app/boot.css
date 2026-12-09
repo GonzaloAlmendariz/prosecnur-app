@@ -17,7 +17,7 @@
   /* Espejo de la escala de theme.css. Los dos tienen que moverse juntos:
      si divergen, la pantalla de arranque y la app se ven distintas. */
   --pulso-text-soft: #474f5b;
-  --pulso-text-faint: #657082;
+  --pulso-text-faint: #5f6a7b;
   --pulso-shadow-high: 0 24px 60px rgba(0, 36, 87, 0.14);
   --pulso-info-bg: rgba(0, 36, 87, 0.04);
   /* Derivados del primario, como en theme.css. Antes eran los mismos valores
@@ -102,6 +102,11 @@
      600 porque Segoe UI renderiza Medium más liviano que SF Pro. */
   --pulso-control-weight: 500;
   --pulso-heading-weight: 640;
+  /* Pesos que boot.css usa: sin este espejo de tokens.css el arranque los resolvía a 400 (el antetítulo
+     y los títulos de las tarjetas de acción salían sin su peso). */
+  --pulso-weight-regular: 400;
+  --pulso-weight-semibold: 600;
+  --pulso-weight-bold: 700;
   color: var(--pulso-text);
   background: var(--pulso-bg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
@@ -328,7 +333,7 @@ input {
   gap: 8px;
   color: var(--pulso-text-soft);
   font-size: 13px;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .boot-path-field input {
@@ -340,6 +345,7 @@ input {
   background: var(--pulso-surface);
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13px;
+  font-weight: var(--pulso-weight-regular);
   transition: border-color var(--motion-dur-fast) ease, box-shadow var(--motion-dur-fast) ease;
 }
 

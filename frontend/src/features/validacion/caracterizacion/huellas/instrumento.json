@@ -15,28 +15,28 @@
     ]
   },
   "instrumento_con-auditoria_despliega-sin-casos": {
-    "marcado": "0e0492a23fb0e18e33a653b746467878b39e37628372505aeb31af715b9ebcd1",
+    "marcado": "1ad2ec851940ee79cf4b8307d22cc0bc79e0360193b9635165fb12aa604cc70c",
     "pedidos": "7ad8a8916142e96ea66add81d7b3fcdaf39a9588c995ac374c374867f21d87c3",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_construir-plan": {
-    "marcado": "53aeac121f100b06852225ecb8b247205ceecee3ec1568bc445aca3eb47d04cc",
+    "marcado": "8e93f5ed22ccea812105462358a40ebb66fc49fdefe52747f01a3faa4870cfd5",
     "pedidos": "aaaf12cbfda8952fe08d5b79cea2aa095b51ac48812fff0652665e0c5aa868b7",
     "guardado": [
       "POST /api/validacion/v2/instrumento/plan [base=default]\n{\"operational_config\":{\"version\":2,\"field_period\":{\"enabled\":false,\"variable\":\"\",\"start_date\":\"\",\"end_date\":\"\",\"timezone\":\"America/Lima\"},\"duplicates\":{\"enabled\":false,\"variables\":[],\"matching_method\":\"response_similarity\",\"similarity_threshold\":0.9,\"minimum_coverage\":0.8},\"identity\":{\"enabled\":false,\"variables\":[],\"agent_variable\":\"\",\"survey_number_variable\":\"\",\"typist_variable\":\"\"},\"caso_valido\":{\"enabled\":false,\"condiciones\":[]},\"abiertas\":{\"enabled\":false,\"variables\":[]}}}"
     ]
   },
   "instrumento_controles-sin-aplicar-entre-pestanas": {
-    "marcado": "32730c2e95d1419b36a1833398b91a4ea8eed2260ef5004cc334207bd24b9025",
+    "marcado": "a5d0561d7511b716b32e3893894f8b9ef6a7e0b7a235d59ca10dbc9e764af7a3",
     "pedidos": "9dcef6fc83cb7cc3a1c79de9a677f580108af893cffaf4a9d67d1976c14cdcb4",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"RC_001\"}"
     ]
   },
   "instrumento_controles-sin-aplicar-por-base": {
-    "marcado": "d91188a09bf78f07aa0d51c3246fa6b178841c0ec1eb2ebbcff12032e38a0ae4",
+    "marcado": "85187f8211ce626e9036125b2cf5754b4f8d1dd5c7a4b003dd2368bdb61b59bc",
     "pedidos": "ddbbd87cd6fd28015789e805bae6b20389e4c1a6fbeab2b45695eac18fb8c17b"
   },
   "instrumento_dos-bases": {
@@ -54,11 +54,11 @@
     ]
   },
   "instrumento_error-de-estado": {
-    "marcado": "609e49a37c339bfda3340287b9ab458095557619dbaa3323a1d2d99b05da8189",
+    "marcado": "0942341c82a2b6a543cf8f8fa8c277ef177b9b7bed5b97fe122eea28bde11134",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_excluir-variable": {
-    "marcado": "7a3bf3e7972fc6a1d49f39eb61ac6917500d35125171c98ea0241ea7f0526b44",
+    "marcado": "e3037d98610e5d658c205743868e214373acd35ccf798416054f7b19de75a85f",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
@@ -72,7 +72,7 @@
     ]
   },
   "instrumento_panel-alias-cierra-en-hallazgos": {
-    "marcado": "4131948a87d0bb01b18533ad497f03ef57a581237129422faf90ce45f5e63daa",
+    "marcado": "12b09c3bcd73eb39320e0cfdc6869f4ee9e716c4bf5df7d1e0d8a88afaf7f7f3",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "instrumento_panel-por-clic": {
@@ -111,7 +111,7 @@
     "pedidos": "1812eea26243b7d621925a1c6d058c74f1a61e301f49761cde6d0e6b5b884912"
   },
   "instrumento_reponer-variable": {
-    "marcado": "7a3bf3e7972fc6a1d49f39eb61ac6917500d35125171c98ea0241ea7f0526b44",
+    "marcado": "e3037d98610e5d658c205743868e214373acd35ccf798416054f7b19de75a85f",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[]}"
@@ -122,36 +122,36 @@
     "pedidos": "e94eac00b50f09637c877475483097230c10775f57a8c2115f520092f51a1c19"
   },
   "instrumento_sin-plan": {
-    "marcado": "53aeac121f100b06852225ecb8b247205ceecee3ec1568bc445aca3eb47d04cc",
+    "marcado": "8e93f5ed22ccea812105462358a40ebb66fc49fdefe52747f01a3faa4870cfd5",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "reglas_audita": {
-    "marcado": "40e9b830fd6e8469cfb4f1a628924c1fa796cb137a4cca3697e5c209cb9ac000",
+    "marcado": "450b88ba21d7b3cf0773f4ea0453b0f19504f2408b9acd30f276461587a1bd4e",
     "pedidos": "3014ac17de0099870bbf0db9f46d1f1b60cabaa89c6ad9829a4369262725c59d",
     "guardado": [
       "POST /api/validacion/v2/auditoria [base=default]\n"
     ]
   },
   "reglas_desactiva-con-motivo": {
-    "marcado": "ac7bb9e37a6e7103f4289d7db151806654f73b5220fb136c2b730b52a60a654f",
+    "marcado": "1a5abd6537a8d282f54933013dd5aca24f8018655fb0168bc63cf60e80b4ded4",
     "pedidos": "6e4eb328f14877d5c15441f2e659c4ffdbdf1be26f7e042c8b21436fce09ea89",
     "guardado": [
       "PATCH /api/validacion/v2/instrumento/regla/R_REQ_EDAD/activa [base=default]\n{\"activa\":false,\"motivo\":\"Se revisa en el consolidado\"}"
     ]
   },
   "reglas_excluye-pregunta": {
-    "marcado": "7a3bf3e7972fc6a1d49f39eb61ac6917500d35125171c98ea0241ea7f0526b44",
+    "marcado": "e3037d98610e5d658c205743868e214373acd35ccf798416054f7b19de75a85f",
     "pedidos": "5d10eefeb282c1381ef201178e54ca2cdb2a27352beca39e374fa57045e26f88",
     "guardado": [
       "POST /api/validacion/v2/instrumento/variables-excluidas [base=default]\n{\"variables\":[\"obs_campo\",\"edad\"],\"motivos\":{\"edad\":\"La edad se valida en otra base\"}}"
     ]
   },
   "reglas_familia-saltos": {
-    "marcado": "a80af09b710b8830b06f3157b2f377dab09f1edfad36e7c1767e58b20c8e5b74",
+    "marcado": "a5c3924dfefe3597eccfe1429747c02fe6ccd213a906e44ee3d2efe15d1afb31",
     "pedidos": "63dbe095d5c0a35b1a02399a4e5d78eb5b2b9cdc14542e9257ad585027e0936f"
   },
   "reglas_sin-evaluar-convierte": {
-    "marcado": "7351e03682cc6ee27203b7dbed55b2a4161ea1207a59b477b0c4feeddb396075",
+    "marcado": "f355e22ba748bab652fd6629b760e5fa67d642e62f0553633f708cdefd995c31",
     "pedidos": "90e471b0d7cfcb4967b4ceb4233299f7a5b20c6ae2ad2bcc728eb9109f781b5a"
   }
 }

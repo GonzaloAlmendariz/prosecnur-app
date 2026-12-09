@@ -327,7 +327,7 @@
 }
 
 .pulso-xlsform-frame .pulso-more-views-menu {
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   border-color: var(--pulso-primary-border);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), color-mix(in srgb, var(--pulso-surface-2) 30%, #ffffff)),
@@ -340,7 +340,7 @@
 }
 
 .pulso-xlsform-frame .pulso-more-views-item {
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   transition: background var(--motion-dur-fast) ease, transform var(--motion-dur-press) var(--motion-ease-out);
 }
 

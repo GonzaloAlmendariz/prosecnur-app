@@ -10,7 +10,7 @@
   overflow-x: auto;
   margin: 4px 0;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 
