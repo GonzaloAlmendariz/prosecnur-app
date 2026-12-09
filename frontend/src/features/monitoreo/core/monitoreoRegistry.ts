@@ -95,14 +95,14 @@ export function modoIdDesdeFamily(family: MonitoreoModo): string {
 export const MONITOREO_MODOS: MonitoreoModoDefinicion[] = [
   {
     family: "acreditacion",
-    label: "Acreditación institucional",
-    shortLabel: "Acreditación",
+    label: "Monitoreo multiactor",
+    shortLabel: "Multiactor",
     status: "active",
     icon: ClipboardCheck,
     eyebrow: "Disponible en v1",
-    title: "Acreditación",
+    title: "Multiactor",
     summary: "Control operativo por actores, carreras, barrido telefónico, QR y respuestas de plataforma.",
-    details: ["Multi-actor", "Segmentada por carrera", "Mínimos y brechas", "Alertas de coherencia"],
+    details: ["Por actor", "Segmentada por carrera", "Mínimos y brechas", "Alertas de coherencia"],
     sourceRoles: [
       { label: "Universo", detail: "Actores, carreras, mínimos y llaves" },
       { label: "Barrido", detail: "Responsables, intentos y telefonía" },

@@ -466,48 +466,6 @@
   overflow: hidden;
 }
 
-.mon-llave-filtro > .mon-phone-effective-filter {
-  gap: var(--pulso-space-3);
-  margin: 0;
-  padding: var(--pulso-space-4);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-/* La cabecera del filtro con la gramática de las tarjetas vecinas (Llave de
- * cruce, Cruce, Entrevista corta): título en cuerpo y cifra suave a su lado,
- * al mismo margen de 16 px. Traía un antetítulo de 11 px con ícono y la cifra
- * en grande, a 12 px del borde: la única tarjeta de la columna que se leía al
- * revés. */
-.mon-llave-filtro > .mon-phone-effective-filter > header {
-  align-items: center;
-}
-
-.mon-llave-filtro > .mon-phone-effective-filter > header > div {
-  display: flex;
-  align-items: baseline;
-  gap: var(--pulso-space-2);
-}
-
-.is-telefonico-profile .mon-llave-filtro > .mon-phone-effective-filter > header span {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
-  line-height: 1.3;
-}
-
-.mon-llave-filtro > .mon-phone-effective-filter > header span > svg {
-  display: none;
-}
-
-.mon-llave-filtro > .mon-phone-effective-filter > header strong {
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-regular);
-}
-
 .mon-llave-fuera {
   display: flex;
   flex-direction: column;
@@ -532,6 +490,15 @@
 .mon-llave-fuera li > strong {
   color: var(--pulso-warn-fg);
   font-weight: var(--pulso-weight-bold);
+}
+
+/* Las dos columnas de Llave terminan a la misma altura: la fila de la
+ * retícula las estira y la última tarjeta de cada una (Envíos válidos a la
+ * izquierda, Por revisar a la derecha) toma lo que sobre. Sin esto, cuando la
+ * retícula no tiene alto definido la columna corta terminaba antes y dejaba
+ * ver el fondo de la página. */
+.mon-llave {
+  align-items: stretch;
 }
 
 .mon-llave .mon-insumos-lateral {
@@ -874,9 +841,28 @@
     align-self: stretch;
   }
 
+  /* Apilada, la tabla de envíos mide lo suyo: con 360 px fijos y `clip` las
+   * filas pasadas de la caja no se alcanzaban (C4). Va al final, después de
+   * la encuesta y de lo que hay por revisar, para que cientos de filas no
+   * las empujen al fondo; la tabla no tiene controles, así que el orden de
+   * foco sigue al visual. */
+  .mon-llave .mon-insumos-columna,
+  .mon-llave .mon-insumos-lateral {
+    display: contents;
+    overflow: visible;
+  }
+
+  /* La retícula apilada mide su contenido: como hija flexible del panel se
+   * encogía a su alto y las tarjetas le desbordaban por abajo. */
+  .mon-insumos.mon-llave {
+    flex: none;
+  }
+
   .mon-insumos-columna > .mon-llave-envios {
     flex: none;
-    height: 360px;
+    order: 1;
+    height: auto;
+    min-height: 0;
   }
 
   /* Apilada, la lista de lo que no cruzó mide lo suyo y la desplaza la

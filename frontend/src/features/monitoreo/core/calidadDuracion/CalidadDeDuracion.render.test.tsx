@@ -44,7 +44,7 @@ describe("CalidadDeDuracion", () => {
   it("pinta las cortas con su base, la ficha del primer caso, la distribución y las apartadas", () => {
     const html = pintar(modelo());
     expect(html).toContain("Entrevistas de menos de 5 min");
-    expect(html).toContain("Sobre 9 efectivas con duración, 1 sin duración");
+    expect(html).toContain("Sobre 9 envíos válidos con duración, 1 sin duración");
     expect(html).toContain("De ellas, menos de 2 min");
     expect(html).toContain("Ficha del caso TEL0825");
     expect(html).toContain("Le faltan para 5 min");
@@ -58,10 +58,10 @@ describe("CalidadDeDuracion", () => {
   it("pinta una fila de puntos por operador, resalta solo la cola baja y abre el tablero de quien tiene alertas", () => {
     const html = pintar(modelo());
     expect(html).toContain("Duración por operador");
-    expect(html).toContain("Se resaltan el 10 % más corto del equipo (menos de 2 min) y las de menos de 5 min");
-    expect(html).toContain("5 efectivas, 1 en el 10 % más corto<em>, 2 de menos de 5 min</em>");
-    expect(html).toContain("4 efectivas, 0 en el 10 % más corto");
-    expect(html).toContain("5 efectivas entre 1.3 y 13 min");
+    expect(html).toContain("Se resaltan el 10 % más corto del equipo (menos de 2 min) y los de menos de 5 min");
+    expect(html).toMatch(/5 envíos válidos, 1 en el 10 % más corto(<!-- -->)?, <em>2 de menos de 5 min<\/em>/);
+    expect(html).toContain("4 envíos válidos, 0 en el 10 % más corto");
+    expect(html).toContain("5 envíos válidos entre 1.3 y 13 min");
     // Bajo el umbral, alerta; el resto de los puntos sin color.
     expect((html.match(/class="is-alerta" style/g) ?? []).length).toBe(2);
     // C1: cada fila con puntos declara su grupo `equal`, con los puntos como miembros y la línea del P10 fuera.
@@ -92,7 +92,7 @@ describe("CalidadDeDuracion", () => {
     const html = pintar(modelo({ umbralSegundos: 60, muyCortaSegundos: 60, cortas: 0, muyCortas: 0, menosDelUmbral: 0, casosCortos: [] }));
     expect(html).toContain("Entrevistas de menos de 1 min");
     expect(html).not.toContain("De ellas, menos de");
-    expect(html).toContain("Ninguna efectiva dura menos de 1 min.");
+    expect(html).toContain("Ningún envío válido dura menos de 1 min.");
     expect(html).not.toContain("Caso por caso");
   });
 
@@ -126,7 +126,7 @@ describe("CalidadDeDuracion", () => {
         origen: "auditoria", inicioFinSegundos: 11520, pausasSegundos: 10435, pausas: 2,
       }],
     }));
-    expect(html).toContain("Sobre 9 efectivas con duración: 6 por auditoría y 3 por inicio y fin, 1 sin duración");
+    expect(html).toContain("Sobre 9 envíos válidos con duración: 6 por auditoría y 3 por inicio y fin, 1 sin duración");
     expect(html).toContain("<th scope=\"col\">Origen</th>");
     expect(html).toContain("Duración activa");
     expect(html).toContain("3 h 3 min");
@@ -137,22 +137,22 @@ describe("CalidadDeDuracion", () => {
     // 45 s frente a 1.2 min (72 s): bajo el 70 %, se marca.
     expect(html).toContain('class="mon-cdur-ficha-tiempo is-corto">45 s');
     expect(html).toContain("Envío 2026-11-09");
-    expect(html).toContain("Tiempo por sección frente al equipo, mediana sobre 2 efectivas con auditoría");
+    expect(html).toContain("Tiempo por sección frente al equipo, mediana sobre 2 envíos válidos con auditoría");
     // 0.8 frente a 1.2 min: 33 % más rápido, se marca en ámbar; sin porcentajes a la vista.
     expect(html).toContain('class="is-num is-rapido">0.8 min');
     expect(html).not.toContain(">-33 %");
     expect(html).toContain("Tiempo por sección");
-    expect(html).toContain("sobre 5 efectivas con auditoría y de hasta 2 h, sin las pausas");
+    expect(html).toContain("sobre 5 envíos válidos con auditoría y de hasta 2 h, sin las pausas");
     expect(html).toContain("0.9 a 1.6 min");
-    expect(html).toContain("1 registro de auditoría ilegible: esa efectiva se mide por inicio y fin");
+    expect(html).toContain("1 registro de auditoría ilegible: ese envío se mide por inicio y fin");
     expect(html).toContain("Recuperadas por auditoría");
-    expect(html).toContain("1 efectiva pasaba de 2 h por inicio y fin");
+    expect(html).toContain("1 envío válido pasaba de 2 h por inicio y fin");
     expect(html).toContain("2 (2 h 53 min)");
   });
 
   it("sin bloques del motor tiene su propio vacío", () => {
     const html = pintar(construirCalidadDuracion(undefined));
-    expect(html).toContain("Sin efectivas en el corte");
+    expect(html).toContain("Sin envíos válidos en el corte");
     expect(html).toContain('data-qa-geometry-empty="legitimo"');
   });
 });

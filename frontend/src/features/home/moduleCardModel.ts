@@ -155,7 +155,7 @@ const MONITOREO_FAMILY_LABEL: Record<string, string> = {
   // plan—. Dos nombres para la misma cosa obligan al lector a averiguar si son
   // dos cosas.
   aulas_universitarias: "Cursos-horario",
-  acreditacion: "Acreditación",
+  acreditacion: "Multiactor",
   digital_general: "Digital",
 };
 

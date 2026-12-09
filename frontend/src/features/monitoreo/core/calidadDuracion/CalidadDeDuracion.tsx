@@ -54,9 +54,9 @@ export function CalidadDeDuracion({
       <BloqueDeMonitoreo marco="kit" className="mon-cdur-panel" antetitulo={antetitulo} titulo={`Entrevistas de menos de ${umbral}`} data-qa-geometry-empty="legitimo">
         <EstadoVacio
           icono={<Clock size={15} />}
-          titulo={sinRespuestas ? "Sin efectivas en el corte" : "Ninguna efectiva trae duración"}
+          titulo={sinRespuestas ? "Sin envíos válidos en el corte" : "Ningún envío válido trae duración"}
           descripcion={sinRespuestas
-            ? "La duración aparece cuando la plataforma trae efectivas."
+            ? "La duración aparece cuando la plataforma trae envíos válidos."
             : "La base no tiene columna de duración ni columnas de inicio y fin legibles."}
         />
       </BloqueDeMonitoreo>
@@ -82,7 +82,7 @@ export function CalidadDeDuracion({
           <Cifra clave="apartada" rotulo={`Más de ${apartar}, apartadas`} valor={modelo.apartadas} base={modelo.conDuracion} />
         </ul>
         {modelo.menosDelUmbral ? null : (
-          <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva dura menos de ${umbral}.`}</p>
+          <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ningún envío válido dura menos de ${umbral}.`}</p>
         )}
       </BloqueDeMonitoreo>
       <DuracionPorResponsable modelo={modelo} rotulo={rotuloResponsable} onAbrirCaso={onAbrirCaso} accionDelCaso={accionDelCaso} />
@@ -97,12 +97,12 @@ export function CalidadDeDuracion({
 /** "Sobre 812 efectivas con duración: 640 por auditoría y 172 por inicio y fin, 3 sin duración". */
 function bajadaDeBase(modelo: ModeloCalidadDuracion): string {
   const sin = modelo.sinDuracion ? `, ${fmt(modelo.sinDuracion)} sin duración` : "";
-  if (!modelo.conAuditoria) return `Sobre ${fmt(modelo.conDuracion)} efectivas con duración${sin}`;
+  if (!modelo.conAuditoria) return `Sobre ${fmt(modelo.conDuracion)} envíos válidos con duración${sin}`;
   const porInicioFin = Math.max(0, modelo.conDuracion - modelo.conAuditoria);
   const origen = porInicioFin
     ? `${fmt(modelo.conAuditoria)} por auditoría y ${fmt(porInicioFin)} por inicio y fin`
     : `todas por auditoría`;
-  return `Sobre ${fmt(modelo.conDuracion)} efectivas con duración: ${origen}${sin}`;
+  return `Sobre ${fmt(modelo.conDuracion)} envíos válidos con duración: ${origen}${sin}`;
 }
 
 function Cifra({ clave, rotulo, valor, base }: { clave: string; rotulo: string; valor: number; base: number }) {
@@ -126,7 +126,7 @@ function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCal
       data-qa-geometry-member="distribucion"
       titulo="Distribución de la duración"
       tituloId="mon-cdur-distribucion"
-      bajada={`${fmt(enEscala)} efectivas de hasta ${apartar}, la mitad central entre ${minutos(modelo.p25Minutos)} y ${minutos(modelo.p75Minutos)}`}
+      bajada={`${fmt(enEscala)} envíos válidos de hasta ${apartar}, la mitad central entre ${minutos(modelo.p25Minutos)} y ${minutos(modelo.p75Minutos)}`}
       acciones={(
         <span className="mon-cdur-leyenda" aria-hidden="true">
           <span className="is-muy-corta">{`Menos de ${muyCorta}`}</span>
@@ -137,7 +137,7 @@ function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCal
     >
       {modelo.distribucion.length ? (
         <div className="mon-cdur-escala">
-        <ol className="mon-cdur-histograma" aria-label="Efectivas por tramo de duración">
+        <ol className="mon-cdur-histograma" aria-label="Envíos válidos por tramo de duración">
           {modelo.distribucion.map((barra) => (
             <li
               key={barra.desde}
@@ -154,7 +154,7 @@ function Distribucion({ modelo, umbral, muyCorta, apartar }: { modelo: ModeloCal
         {modelo.medianaMinutos != null ? <MarcaDeEscala minutos={modelo.medianaMinutos} tope={tope} clase="is-mediana" rotulo={`Mediana ${minutos(modelo.medianaMinutos)}`} lado="derecha" /> : null}
         </div>
       ) : (
-        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva dura ${apartar} o menos.`}</p>
+        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ningún envío válido dura ${apartar} o menos.`}</p>
       )}
       {modelo.distribucion.length ? (
         <p className="mon-cdur-eje" aria-hidden="true">
@@ -196,7 +196,7 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
       data-qa-geometry-member="apartadas"
       titulo={`Apartadas: más de ${apartar}`}
       tituloId="mon-cdur-apartadas"
-      bajada={`${fmt(modelo.apartadas)} ${modelo.apartadas === 1 ? "efectiva" : "efectivas"} ${modelo.conAuditoria ? `de más de ${apartar}` : "con el formulario abierto"}; no se revisan y no entran en la distribución ni en la mediana${modelo.notaApartados ? `. ${modelo.notaApartados}` : ""}`}
+      bajada={`${fmt(modelo.apartadas)} ${modelo.apartadas === 1 ? "envío válido" : "envíos válidos"} ${modelo.conAuditoria ? `de más de ${apartar}` : "con el formulario abierto"}; no se revisan y no entran en la distribución ni en la mediana${modelo.notaApartados ? `. ${modelo.notaApartados}` : ""}`}
     >
       {casos.length ? (
         <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
@@ -225,7 +225,7 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
           {boton}
         </div>
       ) : (
-        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva pasa de ${apartar}.`}</p>
+        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ningún envío válido pasa de ${apartar}.`}</p>
       )}
     </BloqueDeMonitoreo>
   );
@@ -240,7 +240,7 @@ export function TiempoPorSeccion({ modelo }: { modelo: ModeloCalidadDuracion }) 
   const maximo = Math.max(0, ...modelo.secciones.map((fila) => fila.medianaMinutos ?? 0));
   const base = modelo.conAuditoriaEnEscala;
   const ilegibles = modelo.auditoriaIlegible
-    ? `. ${fmt(modelo.auditoriaIlegible)} ${modelo.auditoriaIlegible === 1 ? "registro de auditoría ilegible: esa efectiva se mide" : "registros de auditoría ilegibles: esas efectivas se miden"} por inicio y fin`
+    ? `. ${fmt(modelo.auditoriaIlegible)} ${modelo.auditoriaIlegible === 1 ? "registro de auditoría ilegible: ese envío se mide" : "registros de auditoría ilegibles: esos envíos se miden"} por inicio y fin`
     : "";
   return (
     <BloqueDeMonitoreo
@@ -250,7 +250,7 @@ export function TiempoPorSeccion({ modelo }: { modelo: ModeloCalidadDuracion }) 
       data-qa-geometry-member="secciones"
       titulo="Tiempo por sección"
       tituloId="mon-cdur-secciones"
-      bajada={`Mediana de cada sección sobre ${fmt(base)} ${base === 1 ? "efectiva" : "efectivas"} con auditoría y de hasta ${corteEnTexto(modelo.apartarSegundos)}, sin las pausas${ilegibles}`}
+      bajada={`Mediana de cada sección sobre ${fmt(base)} ${base === 1 ? "envío válido" : "envíos válidos"} con auditoría y de hasta ${corteEnTexto(modelo.apartarSegundos)}, sin las pausas${ilegibles}`}
     >
       {modelo.secciones.length ? (
         <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
@@ -299,7 +299,7 @@ export function RecuperadasPorAuditoria({ modelo, rotuloResponsable }: { modelo:
       data-qa-geometry-member="recuperadas"
       titulo="Recuperadas por auditoría"
       tituloId="mon-cdur-recuperadas"
-      bajada={`${fmt(modelo.recuperadas)} ${modelo.recuperadas === 1 ? "efectiva pasaba" : "efectivas pasaban"} de ${apartar} por inicio y fin; sin las pausas ${modelo.recuperadas === 1 ? "entra" : "entran"} en la escala${modelo.notaRecuperados ? `. ${modelo.notaRecuperados}` : ""}`}
+      bajada={`${fmt(modelo.recuperadas)} ${modelo.recuperadas === 1 ? "envío válido pasaba" : "envíos válidos pasaban"} de ${apartar} por inicio y fin; sin las pausas ${modelo.recuperadas === 1 ? "entra" : "entran"} en la escala${modelo.notaRecuperados ? `. ${modelo.notaRecuperados}` : ""}`}
     >
       {casos.length ? (
         <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
@@ -330,7 +330,7 @@ export function RecuperadasPorAuditoria({ modelo, rotuloResponsable }: { modelo:
           {boton}
         </div>
       ) : (
-        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva con auditoría pasaba de ${apartar} por inicio y fin.`}</p>
+        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ningún envío válido con auditoría pasaba de ${apartar} por inicio y fin.`}</p>
       )}
     </BloqueDeMonitoreo>
   );

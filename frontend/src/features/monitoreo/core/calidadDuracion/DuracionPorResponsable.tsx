@@ -75,7 +75,7 @@ export function DuracionPorResponsable({ modelo, rotulo, onAbrirCaso, accionDelC
       data-qa-geometry-member="responsables"
       titulo={`Duración por ${rotulo.toLowerCase()}`}
       tituloId="mon-cdur-responsables"
-      bajada={`Cada punto es una efectiva de hasta ${corteEnTexto(modelo.apartarSegundos)}. Se resaltan el 10 % más corto del equipo${p10 != null ? ` (menos de ${minutos(p10)})` : ""} y las de menos de ${umbral}`}
+      bajada={`Cada punto es un envío válido de hasta ${corteEnTexto(modelo.apartarSegundos)}. Se resaltan el 10 % más corto del equipo${p10 != null ? ` (menos de ${minutos(p10)})` : ""} y los de menos de ${umbral}`}
       acciones={(
         <span className="mon-cdur-leyenda mon-cdur-leyenda--puntos" aria-hidden="true">
           <span className="is-alerta">{`Menos de ${umbral}`}</span>
@@ -111,8 +111,8 @@ export function DuracionPorResponsable({ modelo, rotulo, onAbrirCaso, accionDelC
                   <span className="mon-cdur-resp-nombre">
                     <b>{nombreDe(fila.responsable)}</b>
                     <span>
-                      {`${fmt(fila.conDuracion)} ${fila.conDuracion === 1 ? "efectiva" : "efectivas"}, ${fmt(fila.enColaBaja)} en el 10 % más corto`}
-                      {fila.menosDelUmbral ? <em>{`, ${fmt(fila.menosDelUmbral)} de menos de ${umbral}`}</em> : null}
+                      {`${fmt(fila.conDuracion)} ${fila.conDuracion === 1 ? "envío válido" : "envíos válidos"}, ${fmt(fila.enColaBaja)} en el 10 % más corto`}
+                      {fila.menosDelUmbral ? <>{", "}<em>{`${fmt(fila.menosDelUmbral)} de menos de ${umbral}`}</em></> : null}
                     </span>
                   </span>
                   <Puntos fila={fila} modelo={modelo} posicion={posicion} />
@@ -173,8 +173,8 @@ function Puntos({ fila, modelo, posicion }: { fila: ResponsableDeDuracion; model
       data-qa-geometry-contract={fila.minutos.length ? "equal" : undefined}
       role="img"
       aria-label={fila.minutos.length
-        ? `${fmt(fila.minutos.length)} efectivas entre ${formatoDecimal(fila.minutos[0], 1)} y ${formatoDecimal(fila.minutos[fila.minutos.length - 1], 1)} min`
-        : "Sin efectivas en escala"}
+        ? `${fmt(fila.minutos.length)} envíos válidos entre ${formatoDecimal(fila.minutos[0], 1)} y ${formatoDecimal(fila.minutos[fila.minutos.length - 1], 1)} min`
+        : "Sin envíos válidos en escala"}
     >
       {p10 != null ? <i className="mon-cdur-puntos-p10" style={{ left: posicion(p10) }} /> : null}
       {fila.minutos.map((valor, i) => (
@@ -218,7 +218,7 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
     <div className="mon-cdur-tablero" id={id} role="region" aria-label={`Desempeño de ${nombre}`}>
       <ul className="mon-cdur-tablero-cifras">
         <li>
-          <span>Efectivas con duración</span>
+          <span>Envíos válidos con duración</span>
           <b>{fmt(fila.conDuracion)}</b>
           <small>{masLargas}</small>
         </li>
@@ -254,7 +254,7 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
       {casos.length ? (
         <div className={`mon-cdur-casos${elegido ? " con-ficha" : ""}`}>
           <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
-            <table className="mon-cdur-tabla" aria-label={`Efectivas de ${nombre} en el 10 % más corto o de menos de ${umbral}`}>
+            <table className="mon-cdur-tabla" aria-label={`Envíos válidos de ${nombre} en el 10 % más corto o de menos de ${umbral}`}>
               <thead>
                 <tr>
                   <th scope="col">Caso</th>
@@ -296,7 +296,7 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
           {elegido ? <FichaDelCaso caso={elegido} modelo={modelo} umbral={umbral} accion={accionDelCaso?.(elegido)} /> : null}
         </div>
       ) : (
-        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ninguna efectiva de ${nombre} cae en el 10 % más corto del equipo ni baja de ${umbral}.`}</p>
+        <p className="mon-cdur-base" data-qa-geometry-empty="legitimo">{`Ningún envío válido de ${nombre} cae en el 10 % más corto del equipo ni baja de ${umbral}.`}</p>
       )}
       {modelo.notaParteBaja ? <p className="mon-cdur-pie">{modelo.notaParteBaja}</p> : null}
     </div>
@@ -323,7 +323,7 @@ function SeccionesFrenteAlEquipo({ secciones, modelo }: { secciones: SeccionDelR
   const base = Math.max(...secciones.map((s) => s.encuestas));
   return (
     <div className="mon-cdur-tablero-secciones">
-      <h5>{`Tiempo por sección frente al equipo, mediana sobre ${fmt(base)} ${base === 1 ? "efectiva" : "efectivas"} con auditoría`}</h5>
+      <h5>{`Tiempo por sección frente al equipo, mediana sobre ${fmt(base)} ${base === 1 ? "envío válido" : "envíos válidos"} con auditoría`}</h5>
       <div className="mon-cdur-tabla-marco" data-qa-geometry-capacity="owned">
         <table className="mon-cdur-tabla mon-cdur-frente">
           <thead>
