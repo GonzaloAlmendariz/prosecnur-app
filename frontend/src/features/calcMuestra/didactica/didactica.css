@@ -93,7 +93,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.02em;
   border: 1px solid color-mix(in srgb, var(--pulso-success-border, var(--cmv2-accent-border)) 78%, transparent);
   color: var(--pulso-success-fg, var(--cmv2-accent));
@@ -591,6 +591,7 @@
   max-width: 760px;
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-muted);
 }

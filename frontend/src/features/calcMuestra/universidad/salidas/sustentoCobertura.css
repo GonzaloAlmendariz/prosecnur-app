@@ -4,7 +4,7 @@
 /* Los once capítulos del sustento. Tres estados con significados distintos:
    listo, pendiente por trabajo, y externo —que no se resuelve trabajando acá y
    por eso no se pinta como si faltara poco. */
-.cmv2-sustento-resumen { max-width: 760px; margin: 0 0 var(--pulso-space-2); font-size: var(--pulso-type-caption-size); line-height: 1.5; }
+.cmv2-sustento-resumen { max-width: 760px; margin: 0 0 var(--pulso-space-2); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); line-height: 1.5; }
 .cmv2-sustento-lista { display: grid; grid-auto-rows: 1fr; gap: 2px; margin: 0 0 var(--pulso-space-2); padding: 0; list-style: none; }
 .cmv2-sustento-lista li {
   display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); align-items: center;

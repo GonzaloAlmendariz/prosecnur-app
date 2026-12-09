@@ -45,6 +45,7 @@
 
 .cmv2-calc-escenario .cmv2-uni-flujo-label {
   font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.06em;
 }
 
@@ -55,6 +56,7 @@
 
 .cmv2-calc-escenario .cmv2-uni-flujo-detalle {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Conectores más finos entre etapas: hairline suave, no barra. */
@@ -151,7 +153,8 @@
 
 .cmv2-calc-escenario-head h3 {
   margin: 2px 0 0;
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.35;
 }
 
@@ -381,6 +384,7 @@
 .cmv2-calc-supuesto-resumen {
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-muted);
 }
@@ -971,6 +975,7 @@
 .cmv2-calc-param-nota {
   flex: 1 1 220px;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
 }
 
@@ -1191,7 +1196,7 @@
 .cmv2-recorrido-paso + .cmv2-recorrido-paso { margin-top: 16px; }
 .cmv2-recorrido-kicker {
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold, 600);
+  font-weight: var(--pulso-type-micro-weight);
   color: var(--pulso-text-muted);
 }
 

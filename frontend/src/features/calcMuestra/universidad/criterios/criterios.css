@@ -1438,7 +1438,7 @@
   background: var(--pulso-surface);
   color: var(--cmv2-accent-fg);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -2016,6 +2016,7 @@
 .cmv2-salud-card > header span,
 .cmv2-salud-card > p {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
   color: var(--pulso-text-muted);
   margin: 0;
@@ -2040,14 +2041,15 @@
 }
 .cmv2-salud-crit-head strong { font-size: var(--pulso-type-body-size); }
 .cmv2-salud-crit-estado {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-warn-fg);
 }
 .cmv2-salud-crit-cifra,
 .cmv2-salud-crit-aviso,
 .cmv2-salud-crit-ausentes {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
   color: var(--pulso-text-muted);
 }
@@ -2106,6 +2108,7 @@
 .cmv2-generales-card > header span,
 .cmv2-ficha-card > header span {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
   color: var(--pulso-text-muted);
 }
@@ -2130,8 +2133,8 @@
 .cmv2-generales-tabla thead th,
 .cmv2-ficha-tabla thead th {
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 .cmv2-generales-tabla tbody th[scope="row"],
 .cmv2-ficha-tabla tbody th[scope="row"],

@@ -84,6 +84,7 @@
 
 .cmv2-medidor figcaption {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
   text-align: center;
 }
@@ -105,6 +106,7 @@
 
 .cmv2-consist-embudo small {
   font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   color: var(--pulso-text);
 }
 

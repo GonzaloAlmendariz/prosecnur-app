@@ -67,9 +67,9 @@
 /* Acceso contextual (AccesoAjustes.tsx): lo que queda en la sección cuando su configuración se muda. */
 .hr-acceso-ajustes { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; padding: 11px 12px; border: 0; border-radius: 10px; background: var(--pulso-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-press) var(--motion-ease-out); }
 .hr-acceso-ajustes-texto { display: flex; flex-direction: column; gap: 1px; flex: 1 1 0; min-width: 0; white-space: normal; }
-.hr-acceso-ajustes-texto small { font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
+.hr-acceso-ajustes-texto small { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); color: var(--pulso-text-soft); }
 .hr-acceso-ajustes-texto b { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
-.hr-acceso-ajustes-rotulo { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 4px 9px; border-radius: var(--pulso-control-radius); background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font-size: var(--pulso-type-caption-size); font-weight: 600; transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
+.hr-acceso-ajustes-rotulo { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 4px 9px; border-radius: var(--pulso-control-radius); background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
 .hr-acceso-ajustes:hover { background: color-mix(in srgb, var(--pulso-module-routes) 8%, var(--pulso-surface-2)); }
 .hr-acceso-ajustes:hover .hr-acceso-ajustes-rotulo { background: color-mix(in srgb, var(--pulso-module-routes) 16%, var(--pulso-surface)); }
 .hr-acceso-ajustes:active { transform: scale(var(--mov-press-tarjeta)); }

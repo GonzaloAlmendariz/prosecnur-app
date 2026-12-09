@@ -133,6 +133,7 @@
   max-width: calc(100% - 220px);
   flex-wrap: wrap;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 .hr-lienzo-leyenda > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
