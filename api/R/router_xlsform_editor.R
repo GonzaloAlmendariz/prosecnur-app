@@ -1652,6 +1652,8 @@ mount_xlsform_editor <- function(pr) {
       # Kobo (pyxform/openpyxl) rechaza el .xlsx si quedan relaciones a dibujos
       # que openxlsx no escribe. Ver xlsx_relaciones_huerfanas.R.
       xlsx_quitar_relaciones_huerfanas(tmp)
+      # pyxform lee solo el rango que declara cada hoja (xlsx_dimension.R).
+      xlsx_corregir_dimension(tmp)
       # ADR 0133 (fase 5): es un entregable, no un insumo de la sesión (lógica en xlsform_editor_export.R).
       meta <- .xlsform_editor_registrar_xlsx(sid, tmp, settings)
       if (length(source_meta %||% list())) {
