@@ -3,6 +3,7 @@
 // de lecturas en su columna. La muestra de campo es otro `Panel` con sus cuatro
 // cifras. Modelo puro en `conexionesTablero.ts`.
 
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import type { CSSProperties } from "react";
 import { ClipboardList, Database, FileSpreadsheet, MapPinned, RefreshCw, RotateCcw, Settings2 } from "lucide-react";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
@@ -184,7 +185,7 @@ export function MuestraDeCampo({
     >
       <CifrasEnTarjeta cifras={cifrasQueCuentan(cifras)} grupo="territorial-conexiones-cifras-muestra" />
       <AvisoDeMuestraEnviada muestra={muestraEnviada} onAbrirHojas={onReenviar} />
-      <PulsoButton variant="secondary" size="sm" nav className="mon-con-abrir" onClick={onAbrirHojas}>Abrir Hojas de ruta</PulsoButton>
+      <AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" vista="la muestra" className="mon-con-abrir" />
     </Panel>
   );
 }

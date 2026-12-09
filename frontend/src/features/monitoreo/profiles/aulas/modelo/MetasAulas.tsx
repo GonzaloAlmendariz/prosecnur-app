@@ -1,5 +1,5 @@
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import { memo, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { Info, Target } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 
@@ -34,7 +34,7 @@ function MetasAulasImpl({ dashboard, cargando, vacioSinTablero }: {
             tamano="normal"
             icono={<Target size={18} />}
             titulo={modelo.causa}
-            accion={<Link to={RUTA_DISENO}>Abrir el diseño</Link>}
+            accion={<AbrirEnModulo modulo="calc-muestra" ruta={RUTA_DISENO} vista="el diseño" variant="link" />}
           />
         </div>
       </section>
@@ -62,7 +62,7 @@ function MetasAulasImpl({ dashboard, cargando, vacioSinTablero }: {
       </dl>
       {modelo.desfasado ? (
         <p className="aulas-ins-chip aulas-mm-aviso" data-tono="aviso" role="status">
-          <Info size={13} aria-hidden="true" /> {modelo.desfasado} <Link to={RUTA_DISENO}>Abrir el diseño</Link>
+          <Info size={13} aria-hidden="true" /> {modelo.desfasado} <AbrirEnModulo modulo="calc-muestra" ruta={RUTA_DISENO} vista="el diseño" variant="link" />
         </p>
       ) : null}
       <div className="aulas-mm-cuerpo" data-qa-geometry-member="cuerpo" data-qa-geometry-group="aulas-modelo-metas-cuerpo" data-qa-geometry-contract="intrinsic">
@@ -124,7 +124,7 @@ function MetasAulasImpl({ dashboard, cargando, vacioSinTablero }: {
               </tfoot>
             </table>
           </div>
-          <p className="aulas-ins-pie">Solo lectura: las metas se fijan en Cálculo de muestra. <Link to={RUTA_DISENO}>Abrir el diseño</Link></p>
+          <p className="aulas-ins-pie">Solo lectura: las metas se fijan en Cálculo de muestra. <AbrirEnModulo modulo="calc-muestra" ruta={RUTA_DISENO} vista="el diseño" variant="link" /></p>
         </section>
         {modelo.cobertura ? (
           <section className="aulas-ins-panel aulas-mm-lateral" aria-labelledby="aulas-mm-cobertura" data-qa-geometry-member="cobertura">
