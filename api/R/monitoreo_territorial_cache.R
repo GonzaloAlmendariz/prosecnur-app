@@ -562,6 +562,7 @@
   asig <- s$material_territorial_asignacion
   .monitoreo_cache_digest(list(
     manzana_uso = s$monitoreo_territorial_manzana_uso %||% list(),
+    muestra_rural = s$hojas_ruta_muestra_rural %||% list(),  # ADR 0158: el avance rural lee la muestra guardada
     asignacion = if (is.list(asig)) asig[intersect(c("campaign_id", "fase", "revision", "asignacion", "estados", "sample_fingerprint"), names(asig))] else list()
   ))
 }
