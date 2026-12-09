@@ -72,6 +72,15 @@ p_cobertura <- function(bases = NULL,
   el
 }
 
+#' Rótulo de cada público en la cobertura: la base interna `default` se nombra por lo que cuenta
+#' @keywords internal
+.cobertura_rotulo_publico <- function(bases) {
+  out <- .radar_mb_capitalizar(bases)
+  es_default <- !is.na(bases) & tolower(trimws(bases)) == "default"
+  out[es_default] <- if (length(unique(bases)) > 1L) "Base principal" else "Casos"
+  out
+}
+
 #' Casos de cada base: sus filas tras los filtros de la lámina, sin ponderar
 #' @keywords internal
 .cobertura_casos <- function(bases, data_sources, filtros = list()) {
@@ -94,9 +103,11 @@ p_cobertura <- function(bases = NULL,
                                        if (length(hijas) == 1L) "cuenta" else "cuentan"), call. = FALSE)
   }
   bases <- el$bases %||% .cobertura_bases_publico(names(data_sources), inst_sources)
+  # La base interna `default` no sale por su identificador ("480 default"): la cifra se lee "480 casos" con una base y
+  # "480 base principal" con varias (barrida de Procesamiento, 9 dic 2026).
   faltan <- setdiff(bases, names(data_sources))
   if (length(faltan)) stop("cobertura: la base `", faltan[1], "` no está en el estudio.", call. = FALSE)
-  datos <- data.frame(publico = .radar_mb_capitalizar(bases), casos = .cobertura_casos(bases, data_sources, el$filtros),
+  datos <- data.frame(publico = .cobertura_rotulo_publico(bases), casos = .cobertura_casos(bases, data_sources, el$filtros),
                       stringsAsFactors = FALSE)
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("cobertura")
   args <- utils::modifyList(
