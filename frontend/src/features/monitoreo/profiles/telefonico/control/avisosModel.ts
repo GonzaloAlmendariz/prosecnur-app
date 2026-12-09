@@ -93,7 +93,8 @@ export function destinoDeAviso(tipo: string, senal: string): DestinoDeAviso {
   if (clave.includes("filtro columna") || clave.includes("cruce llave") || clave.includes("llave")) {
     return { etiqueta: "Llave y filtros, en Insumos", direccion: { seccion: "insumos", pestana: "llave" } };
   }
-  if (senal === "short_duration" || clave.includes("duracion")) return { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } };
+  // La duración se revisa en Calidad, que lista las cortas por operador y las marca para supervisar (Sesión 4).
+  if (senal === "short_duration" || clave.includes("duracion")) return { etiqueta: "Calidad, en Control", direccion: { seccion: "control", pestana: "calidad" } };
   if (senal === "platform_gap" || clave.includes("codpulso") || clave.includes("kobo")) {
     return { etiqueta: "Discrepancias, en Control", direccion: { seccion: "control", pestana: "discrepancias" } };
   }
@@ -323,7 +324,7 @@ export function avisosDeLosBloques(
       casos: cortas.length,
       unidad: "casos",
       codigo: "duracion_menor_5min",
-      destino: { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } },
+      destino: { etiqueta: "Calidad, en Control", direccion: { seccion: "control", pestana: "calidad" } },
       donde: "",
       fuente: "Duración de los envíos de la plataforma",
       desglose: [],
@@ -344,7 +345,7 @@ export function avisosDeLosBloques(
       codigo: "codpulso_repetido",
       destino: { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } },
       donde: "",
-      fuente: "Duración de los envíos de la plataforma",
+      fuente: "Envíos efectivos de la plataforma",
       desglose: [],
       afectados: respuestas.envios.filter((envio) => envio.marcas.includes("repetida")).map((envio) => ({
         codigo: envio.codigo, responsable: envio.responsable, fecha: envio.fecha ?? "", nota: duracionLegible(envio.segundos),

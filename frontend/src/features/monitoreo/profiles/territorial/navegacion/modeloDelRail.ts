@@ -81,13 +81,18 @@ function estadoDeAvance(
  * Acreditación (W16: "Control, calidad" unía dos datos con coma), y el rail
  * pone un divisor antes del primero de cada grupo.
  */
+/*
+ * N55: el grupo nunca se llama como una de sus pestañas (Señales se titula
+ * "Calidad"; Ocurrencias, igual que su grupo), para que todas las de Control lleven "Control › Grupo" sin eco.
+ * Como "Llamadas" en el telefónico, el grupo nombra la operación.
+ */
 const GRUPOS_DE_CONTROL: Record<string, string> = {
-  bandeja: "Calidad",
-  senales: "Calidad",
-  recorrido: "Calidad",
-  equipo: "Calidad",
-  ocurrencias: "Ocurrencias",
-  reportes: "Ocurrencias",
+  bandeja: "Entrevistas",
+  senales: "Entrevistas",
+  recorrido: "Entrevistas",
+  equipo: "Entrevistas",
+  ocurrencias: "Partes de campo",
+  reportes: "Partes de campo",
   subsanaciones: "Correcciones",
   anulaciones: "Correcciones",
   conciliacion: "Correcciones",
