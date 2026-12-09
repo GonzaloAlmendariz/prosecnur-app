@@ -23,7 +23,7 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { AlertTriangle, Check, CheckCheck, Download, Eye, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Check, Download, Eye, X } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { fechaCorta, fechaLocal } from "./modeloCalendarioDeEnvios";
 import "./aprobacionDelCliente.css";
@@ -118,7 +118,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
       <div className="rec-apr-columna">
       <Panel
         className="rec-apr-historial"
-        title={<><CheckCheck size={16} aria-hidden /> Aprobación del cliente</>}
+        aria-label="Aprobación del cliente"
         actions={<EstadoChip label={ROTULO_DE_ESTADO[a.estado]} tone={TONO_DE_ESTADO[a.estado]} />}
         data-qa-geometry-member
       >

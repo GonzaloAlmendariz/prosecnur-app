@@ -24,7 +24,7 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
-import { AlertTriangle, FlaskConical, Plus, Send, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Plus, Send, X } from "../../../vendor/lucide-react";
 import { fechaDelHito } from "./AprobacionDelCliente";
 import { leerEleccionMailchimp, leerRemitente } from "./mailchimpPorApiModel";
 import { leerEleccion } from "./sincronizacionModel";
@@ -133,7 +133,7 @@ export function ListaDePrueba({ campaignId, hrefEnvios, onListo }: Props) {
     <div className="rec-pru-mesa">
     <Panel
       className="rec-pru"
-      title={<><FlaskConical size={16} aria-hidden /> Lista de prueba</>}
+      aria-label="Lista de prueba"
       actions={<EstadoChip label={`${formatoConteo(l.incluidas)} de ${formatoConteoDe(l.personas.length, "persona")} en esta campaña`} tone="neutral" />}
       data-qa-geometry-group="material-campo/correo/revision/prueba"
       data-qa-geometry-contract="intrinsic"

@@ -17,7 +17,7 @@ import { Link, useInRouterContext } from "react-router-dom";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import type { MonitoreoModoId } from "../../../lib/navegacion/catalogos/monitoreo";
-import { Activity, ArrowUpRight, CheckCircle2, Database, RefreshCw, Search, Table2 } from "../../../vendor/lucide-react";
+import { ArrowUpRight, CheckCircle2, Database, RefreshCw, Search, Table2 } from "../../../vendor/lucide-react";
 import { destinoEnMonitoreo } from "./destinoEnMonitoreo";
 import { COMO_LLEGA, ESTADOS_DEL_TRASPASO, rotuloDelEstado, type ComoLlega, type FilaDelTraspaso } from "./filasDelTraspaso";
 import "./traspasoAMonitoreo.css";
@@ -50,7 +50,7 @@ export function TraspasoAMonitoreo({ filas, modo, propio, accion, accionDeFila, 
   return (
     <Panel
       className="rec-traspaso"
-      title={<><Activity size={16} aria-hidden /> Traspaso a Monitoreo</>}
+      aria-label="Traspaso a Monitoreo"
       hint="El avance, el control y las metas se ven en Monitoreo."
       actions={accion}
     >

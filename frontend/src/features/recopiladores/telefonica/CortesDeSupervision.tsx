@@ -93,7 +93,7 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
         className="rec-tel-tarjeta rec-sup-panel"
         data-entra="sube"
         data-qa-geometry-member
-        title={<><CalendarDays size={16} aria-hidden /> Cortes de supervisión</>}
+        aria-label="Cortes de supervisión"
         actions={abierto ? null : (
           <PulsoButton variant="secondary" size="sm" disabled={!datos || Boolean(sinBackend) || guardando} onClick={abrir}>
             <Plus size={14} aria-hidden /> Nuevo corte

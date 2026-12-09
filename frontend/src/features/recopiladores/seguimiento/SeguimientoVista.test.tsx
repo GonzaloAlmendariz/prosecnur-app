@@ -548,7 +548,7 @@ describe("cabecera con una asignación importada", () => {
     return { ...e, campanas: e.campanas.map((c) => ({ ...c, segundo_correo: { ...c.segundo_correo, personal: 0, control: 0, cargados: 0, rechazados: 0 } })) };
   };
   const cabecera = (pestana: "horarios" | "correo-personal") =>
-    texto(pintar(<CabeceraDeSeguimiento pestana={pestana} titulo="T" detalle="D" icono={Clock} />, sinAsignarEnApp()));
+    texto(pintar(<CabeceraDeSeguimiento pestana={pestana} titulo="T" icono={Clock} />, sinAsignarEnApp()));
 
   it("Prueba de horarios cuenta a quienes la asignación importada deja en la prueba", () => {
     conMedicion(medicion(3, { resumen: { ...importada, campanas_leidas: 3, completas: 784, referidas: 3, por_leer: 0 } }));

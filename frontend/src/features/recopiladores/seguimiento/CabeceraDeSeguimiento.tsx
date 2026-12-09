@@ -25,10 +25,9 @@ function Texto({ children }: { children: ReactNode }) {
   return <span className="rec-seg-cifra-texto">{children}</span>;
 }
 
-export function CabeceraDeSeguimiento({ pestana, titulo, detalle, icono }: {
+export function CabeceraDeSeguimiento({ pestana, titulo, icono }: {
   pestana: PestanaDeSeguimiento;
   titulo: string;
-  detalle: string;
   icono: LucideIcon;
 }) {
   const estado = useSeguimientoStore((s) => s.estado);
@@ -123,7 +122,7 @@ export function CabeceraDeSeguimiento({ pestana, titulo, detalle, icono }: {
 
   return (
     <>
-      <TabHeading eyebrow="Seguimiento" titulo={titulo} detalle={detalle} icono={icono} />
+      <TabHeading eyebrow="Seguimiento" titulo={titulo} icono={icono} />
       {cifras.length && !sinMailchimp ? <CifrasEnTarjeta cifras={cifras} grupo={`material-campo/correo/seguimiento/${pestana}/cifras`} /> : null}
       {/* El aviso de conexiones, una vez y en el mismo sitio en todas las pestañas; Flujo lo pinta como su vacío. */}
       {pestana === "flujo" ? null : <AvisoDeConexiones necesita={necesita} />}

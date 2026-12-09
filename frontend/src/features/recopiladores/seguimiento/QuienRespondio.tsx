@@ -202,7 +202,7 @@ function ActualizarTodas({ onGuardar, ocupadoGuardando }: Acciones) {
   return (
     <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-actualizar">
       <header className="rec-seg-cabeza">
-        <h3 id="rec-seg-actualizar" className="rec-seg-titulo"><CheckCheck size={16} aria-hidden /> Quién respondió</h3>
+        <h3 id="rec-seg-actualizar" className="rec-seg-titulo"><CheckCheck size={16} aria-hidden /> Lectura de respuestas</h3>
       </header>
       <PulsoSwitch
         label="Archivar en Mailchimp a quienes respondieron"
