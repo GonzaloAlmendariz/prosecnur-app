@@ -135,6 +135,8 @@ export type UnidadesTerritoriales = {
   avisos: AvisoDelEnvio[];
   /** Sólo en cuotas con áreas de centros poblados; vacío en los demás envíos. */
   centros_poblados: CentroPobladoDeCampana[];
+  /** La muestra rural guardada en Hojas de ruta, por distrito (ADR 0158); vacía si no hay. */
+  muestra_rural: DistritoRuralDeCampana[];
   n_zonas: number;
   n_entrevistas: number;
   fase: FaseTerritorial;
@@ -347,6 +349,51 @@ function normalizarUbicacionCensal(valor: unknown): UbicacionCensal | null {
 }
 
 /** Un centro poblado de la campaña; `null` si no trae código. */
+/** Un centro elegido de la muestra rural, como lo lee Material (ADR 0158 §8). */
+export type CentroRuralDeCampana = {
+  upm: string;
+  nombres: string[];
+  encuestas: number;
+  cierto: boolean;
+  reemplazo: string | null;
+  reemplazoNombres: string[];
+  /** Coordenadas con 6 decimales (la API redondea los números a 4). */
+  lat: number | null;
+  lon: number | null;
+};
+
+export type DistritoRuralDeCampana = { ubigeo: string; distrito: string; provincia: string; departamento: string; encuestas: number; k: number; centros: CentroRuralDeCampana[] };
+
+const numeroDeTexto6 = (v: unknown): number | null => {
+  const t = texto(v);
+  const n = t ? Number(t) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+export function normalizarDistritoRural(valor: unknown): DistritoRuralDeCampana | null {
+  if (!valor || typeof valor !== "object") return null;
+  const o = valor as Record<string, unknown>;
+  const ubigeo = texto(o.ubigeo);
+  if (!/^\d{6}$/.test(ubigeo)) return null;
+  const centros = lista(o.centros).flatMap((c): CentroRuralDeCampana[] => {
+    if (!c || typeof c !== "object") return [];
+    const x = c as Record<string, unknown>;
+    const upm = texto(x.upm);
+    if (!/^\d{10}$/.test(upm)) return [];
+    return [{
+      upm,
+      nombres: lista(x.nombres).map(texto).filter(Boolean),
+      encuestas: enteroONulo(x.encuestas) ?? 0,
+      cierto: logico(x.cierto),
+      reemplazo: textoONulo(x.reemplazo),
+      reemplazoNombres: lista(x.reemplazo_nombres).map(texto).filter(Boolean),
+      lat: numeroDeTexto6(x.lat_txt),
+      lon: numeroDeTexto6(x.lon_txt),
+    }];
+  });
+  return { ubigeo, distrito: texto(o.distrito), provincia: texto(o.provincia), departamento: texto(o.departamento), encuestas: enteroONulo(o.encuestas) ?? 0, k: enteroONulo(o.k) ?? 8, centros };
+}
+
 export function normalizarCentroPobladoDeCampana(valor: unknown): CentroPobladoDeCampana | null {
   if (!esRegistro(valor)) return null;
   const codigo = texto(valor.codigo);
@@ -412,6 +459,7 @@ export function normalizarUnidadesTerritoriales(valor: unknown): UnidadesTerrito
     filtro_edad: normalizarFiltroEdad(valor.filtro_edad),
     avisos: lista(valor.avisos).map(normalizarAvisoCuota).filter((a): a is NonNullable<typeof a> => a != null).map((a) => ({ codigo: a.codigo, mensaje: a.mensaje })),
     centros_poblados: kind === "cuotas" ? lista(valor.centros_poblados).map(normalizarCentroPobladoDeCampana).filter((c): c is CentroPobladoDeCampana => c != null) : [],
+    muestra_rural: lista(valor.muestra_rural).map(normalizarDistritoRural).filter((d): d is DistritoRuralDeCampana => d != null),
     n_zonas: enteroONulo(valor.n_zonas) ?? zonas.length,
     n_entrevistas: enteroONulo(valor.n_entrevistas) ?? zonas.reduce((acc, z) => acc + z.n, 0),
     fase: esFaseTerritorial(fase) ? fase : "field",
