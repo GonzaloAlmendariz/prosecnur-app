@@ -776,7 +776,8 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--pulso-brand-navy);
+  /* N54: el tono del módulo, como el pulgar de la barra; el azul marino era de otro módulo. */
+  background: var(--pulso-module-monitoring);
   color: var(--pulso-surface);
   cursor: pointer;
 }

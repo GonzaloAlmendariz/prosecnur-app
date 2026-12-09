@@ -34,6 +34,7 @@ import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
 import "./bandeja.css";
 import "../avance/manzanaEnUso.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 type Vista = "bandeja" | "umps" | "manzanas" | "no-cuentan" | "anulados";
 
@@ -76,6 +77,7 @@ function BandejaTabImpl({
   const enFoco = leerFocoDeBandeja(foco);
   const motivo = enFoco.motivo;
   const [distrito, setDistrito] = useState<string | null>(null);
+  const porCuotas = useEnvioPorCuotas();
   const [vista, setVista] = useState<Vista>("bandeja");
   const anular = usePanelDireccionable(PANEL_ANULAR);
   const panelManzana = usePanelDireccionable(PANEL_MANZANA);
@@ -166,9 +168,12 @@ function BandejaTabImpl({
             <button type="button" aria-pressed={vista === "bandeja"} className={vista === "bandeja" ? "is-active" : ""} onClick={() => setVista("bandeja")}>
               Casos en observación <b>{fmt(modelo.casosEnObservacion)}</b>
             </button>
-            <button type="button" aria-pressed={vista === "umps"} className={vista === "umps" ? "is-active" : ""} onClick={() => setVista("umps")}>
-              UMP iniciadas incompletas <b>{fmt(modelo.umpsIncompletas.length)}</b>
-            </button>
+            {/* N52: por cuotas no hay UMP; la cola de UMP iniciadas incompletas no se ofrece. */}
+            {porCuotas ? null : (
+              <button type="button" aria-pressed={vista === "umps"} className={vista === "umps" ? "is-active" : ""} onClick={() => setVista("umps")}>
+                UMP iniciadas incompletas <b>{fmt(modelo.umpsIncompletas.length)}</b>
+              </button>
+            )}
             {modelo.consultasDeManzana.length ? (
               <button type="button" aria-pressed={vista === "manzanas"} className={vista === "manzanas" ? "is-active" : ""} onClick={() => setVista("manzanas")}>
                 Manzana por decidir <b>{fmt(modelo.consultasDeManzana.length)}</b>

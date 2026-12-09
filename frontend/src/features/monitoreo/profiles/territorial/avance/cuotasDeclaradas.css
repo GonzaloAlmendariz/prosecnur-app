@@ -20,6 +20,14 @@
 
 .mon-cd-cuerpo { min-height: 420px; }
 
+/* N50: la matriz mide su contenido (filas de 44 px, como en Modelo > Cuotas), no estira cada fila al alto de la
+   tarjeta. Con muchas celdas toma el ancho entero y el lateral pasa debajo, en dos columnas. */
+.mon-cd .mon-pz-tabla.mon-cd-tabla { height: auto; }
+.mon-cd .mon-cd-tabla .mon-pz-celda { min-height: 44px; }
+.mon-cd .mon-pz-matriz { align-self: start; }
+.mon-cd-cuerpo.is-ancha { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.mon-cd-cuerpo.is-ancha .mon-cd-lateral { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+
 .mon-cd-lateral {
   display: flex;
   flex-direction: column;

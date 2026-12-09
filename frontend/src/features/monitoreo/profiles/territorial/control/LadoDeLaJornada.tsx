@@ -91,15 +91,16 @@ export function LadoDeLaJornada({
 
       <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo="Formularios del día" data-qa-geometry-capacity="owned">
         {grupos.map((grupo) => (
-          <section key={grupo.clave} className="mon-gpsj-grupo" aria-label={grupo.rotulo}>
-            <header className="mon-gpsj-grupo-cabecera">
+          <section key={grupo.clave} className="mon-gpsj-grupo" aria-label={porCuotas ? "Formularios" : grupo.rotulo}>
+            {/* N49: por cuotas no hay manzana que agrupe; el rótulo "Sin manzana" sobraba. */}
+            {porCuotas ? null : <header className="mon-gpsj-grupo-cabecera">
               <b>{grupo.rotulo}</b>
               {grupo.ump ? (
                 <button type="button" data-estilo-propio className="mon-rgps-enlace" onClick={() => onVerEnRecorrido(grupo.ump, (grupo.formularios.find((formulario) => formulario.id === elegido?.id) ?? grupo.formularios[0]).id)}>
                   Ver en Recorrido por GPS
                 </button>
               ) : null}
-            </header>
+            </header>}
             <ul className="mon-rgps-casos mon-gpsj-casos">
               {grupo.formularios.map((formulario) => (
                 <li key={formulario.id}>
@@ -107,7 +108,7 @@ export function LadoDeLaJornada({
                     type="button"
                     data-estilo-propio
                     aria-pressed={elegido?.id === formulario.id}
-                    aria-label={`Formulario ${formulario.orden}, ${formulario.hora || "sin hora"}, ${formulario.rotuloDeEstado}, ${formulario.lat == null ? "sin GPS" : `a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`}`}
+                    aria-label={`Formulario ${formulario.orden}, ${formulario.hora || "sin hora"}, ${formulario.rotuloDeEstado}, ${distanciaEnLista(formulario, porCuotas).toLowerCase()}`}
                     onClick={() => onElegir(formulario.id)}
                   >
                     <b className={`mon-rgps-num mon-gpsj-tramo-${formulario.tramo}`} aria-hidden="true">{formulario.orden}</b>
@@ -116,7 +117,7 @@ export function LadoDeLaJornada({
                       <span>{formulario.rotuloDeEstado}</span>
                       {marcas.get(formulario.id)?.noCalza ? <small>{marcas.get(formulario.id)?.motivo}</small> : null}
                     </span>
-                    <span className="mon-rgps-cifra mon-rgps-distancia">{formulario.lat == null ? "Sin GPS" : textoDeDistancia(formulario.distanciaM)}</span>
+                    <span className="mon-rgps-cifra mon-rgps-distancia">{distanciaEnLista(formulario, porCuotas)}</span>
                   </button>
                 </li>
               ))}
@@ -126,4 +127,11 @@ export function LadoDeLaJornada({
       </BloqueDeMonitoreo>
     </>
   );
+}
+
+/** Lo que dice la lista por formulario: la distancia a su manzana o, por cuotas, si trae GPS. */
+function distanciaEnLista(formulario: FormularioDelRecorrido, porCuotas: boolean): string {
+  if (formulario.lat == null) return "Sin GPS";
+  if (porCuotas) return "Con GPS";
+  return formulario.distanciaM == null ? "Sin medir" : textoDeDistancia(formulario.distanciaM);
 }

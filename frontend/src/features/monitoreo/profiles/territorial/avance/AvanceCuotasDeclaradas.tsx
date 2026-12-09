@@ -74,7 +74,8 @@ export function AvanceCuotasDeclaradas({
           </ul>
         </Alert>
       ) : null}
-      <div className="mon-pz-cuerpo mon-cd-cuerpo">
+      {/* N50: con más de seis celdas la matriz no entra junto al lateral; toma el ancho y el lateral va debajo. */}
+      <div className={`mon-pz-cuerpo mon-cd-cuerpo${columnasDeAvance(modelo).length > 6 ? " is-ancha" : ""}`}>
         <Matriz modelo={modelo} />
         <div className="mon-cd-lateral" data-qa-geometry-group="territorial-cuotas-lateral" data-qa-geometry-contract="intrinsic">
           <FaltanPorPerfil modelo={modelo} />
