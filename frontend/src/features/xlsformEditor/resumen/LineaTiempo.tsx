@@ -1,7 +1,7 @@
-// «Recorrido en el tiempo»: la duración estimada partida en un tramo por sección, proporcional a sus minutos, con
+// "Recorrido en el tiempo": la duración estimada partida en un tramo por sección, proporcional a sus minutos, con
 // marcas de minuto debajo. Las secciones pesadas resaltan; el resto alterna dos tonos para que los tramos vecinos se
 // distingan. Cada tramo dice su sección y sus minutos al pasar el puntero o al enfocarlo; el clic resalta su fila en
-// la tabla de secciones y la trae a la vista, sin salir de «Resumen» (ítem 50). Auditoría estética F7 (2026-12-09):
+// la tabla de secciones y la trae a la vista, sin salir de "Resumen" (ítem 50). Auditoría estética F7 (2026-12-09):
 // seis de diez tramos quedaban mudos. El que no puede llevar su nombre lleva su número, y una leyenda numerada
 // debajo dice la sección y sus minutos.
 

@@ -112,3 +112,10 @@
   min-height: calc(var(--pulso-nav-item-height) + 2 * var(--pulso-rail-bubble-offset));
   flex-shrink: 0;
 }
+
+/* Auditoría estética F4 (2026-12-09): en Filtros el interruptor encendido salía azul marino (primario de la app) y en
+   Versión impresa lila. Dentro del editor todos toman el tono del módulo, como Procesamiento hace con el suyo. */
+.pulso-xlsform-frame {
+  --pulso-switch-accent: var(--pulso-module-editor);
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-editor) 18%, transparent);
+}

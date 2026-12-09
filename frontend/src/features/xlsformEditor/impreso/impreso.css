@@ -79,10 +79,11 @@
   overflow-y: auto;
 }
 
-/* Detalle y previa lado a lado; cada uno su scroll. */
+/* Detalle y previa lado a lado; cada uno su scroll. Auditoría estética F6 (2026-12-09): la previa es la mitad o más
+   (antes 310 px a 1440, con la hoja A4 a 260 px, ilegible). */
 .pulso-xf-imp-contenido {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.95fr);
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 1.15fr);
   gap: var(--pulso-space-4);
   min-width: 0;
   min-height: 0;
@@ -370,11 +371,10 @@
 }
 
 .pulso-xf-imp-eyebrow {
-  color: var(--pulso-text-soft);
-  font-size: 11px;
+  color: var(--pulso-text);
+  font-family: inherit;
+  font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.06em;
 }
 
 .pulso-xf-imp-previa-marco {
@@ -586,7 +586,7 @@
   }
 
   .pulso-xf-imp-contenido {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.75fr);
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 1fr);
     gap: var(--pulso-space-3);
   }
 }
@@ -658,7 +658,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-@container (max-width: 400px) {
+/* 480: con la previa más ancha (F6), a 1280 el detalle mide ~430 y "Automáticas" se partía en dos. */
+@container (max-width: 480px) {
   .pulso-xf-imp .pulso-xf-pdf-cards--tres {
     grid-template-columns: minmax(0, 1fr);
   }

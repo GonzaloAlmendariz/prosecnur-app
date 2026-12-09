@@ -46,7 +46,7 @@
 }
 
 .pulso-xf-pdf-switch.is-on {
-  background: var(--pulso-primary);
+  background: var(--pulso-switch-accent, var(--pulso-primary));
 }
 
 .pulso-xf-pdf-switch-thumb {
