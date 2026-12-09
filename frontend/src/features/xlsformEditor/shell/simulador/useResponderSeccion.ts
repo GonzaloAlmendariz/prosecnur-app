@@ -20,6 +20,8 @@ export type EntradaResponderSeccion = {
   /** true si la hoja deja seguir y hay otra después. */
   puedeSeguir: boolean;
   seguir: () => void;
+  /** Al pararse "Responder todo" antes de la última hoja. */
+  alBloquear: () => void;
   /** Las opciones que abren algo: "Responder todo" las prefiere. */
   preferidas: (node: BuilderNode) => ReadonlySet<string>;
 };
@@ -40,7 +42,8 @@ export function useResponderSeccion(entrada: EntradaResponderSeccion) {
   // Si pasar a la hoja siguiente no cambia de hoja, se para.
   const seguidaDesde = useRef<string | null>(null);
   const seguir = useRef(entrada.seguir);
-  seguir.current = entrada.seguir;
+  const alBloquear = useRef(entrada.alBloquear);
+  useEffect(() => { seguir.current = entrada.seguir; alBloquear.current = entrada.alBloquear; });
 
   useEffect(() => {
     if (!modo) return;
@@ -53,6 +56,7 @@ export function useResponderSeccion(entrada: EntradaResponderSeccion) {
         return;
       }
       seguidaDesde.current = null;
+      if (modo === "todo") alBloquear.current();
       setModo(null);
       return;
     }
