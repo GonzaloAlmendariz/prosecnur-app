@@ -192,7 +192,23 @@ export function CurvaAcumulada({
   const indiceDeMeta = diaDeMeta ? serie.findIndex((dia) => dia.fecha === diaDeMeta) : -1;
   const listo = ancho > 0 && alto > 0 && n > 0;
   const finProyeccion = tramo ? n - 1 + tramo.visibles : null;
-  const metaAbajo = Math.abs(yAcum(final) - yAcum(meta)) < 22 && yAcum(meta) + 18 < arriba + h;
+  // Con el acumulado pegado a la meta, los tres rótulos (cifra final, meta y
+  // proyección) se pisaban: la meta va al extremo derecho bajo su línea, la
+  // cifra final bajo su punto y la proyección hacia donde haya lugar.
+  const cercaDeLaMeta = meta > 0 && Math.abs(yAcum(final) - yAcum(meta)) < 22;
+  const metaAbajo = cercaDeLaMeta && yAcum(meta) + 18 < arriba + h;
+  const finalAbajo = cercaDeLaMeta && yAcum(final) > yAcum(meta) + 2;
+  const textoProyeccion = tramo
+    ? tramo.alcanzaLaMeta
+      ? `≈ ${fechaCorta(sumarDias(serie[n - 1].fecha, tramo.dias))} al ritmo actual`
+      : `A este ritmo, ${fmt(Math.round(tramo.valor))} en ${fmt(tramo.visibles)} días`
+    : "";
+  const xFinProyeccion = tramo ? x(n - 1 + tramo.visibles) : 0;
+  // Ancho aproximado del rótulo (letra de leyenda en negrita, ~7 px por carácter).
+  const cabeALaIzquierda = xFinProyeccion - 8 - textoProyeccion.length * 7 >= izquierda;
+  // El rótulo de la proyección va sobre la línea de meta, cerca de su fin: si
+  // ese fin cae en la mitad izquierda, "Meta" se pasa al extremo derecho.
+  const metaALaDerecha = cercaDeLaMeta || (tramo != null && xFinProyeccion < izquierda + w / 2);
   return (
     <div ref={ref} className="acr-av-grafico" role="img" aria-label={`Efectivas acumuladas: ${fmt(final)}${meta > 0 ? ` de una meta de ${fmt(meta)}` : ""}${tramo?.alcanzaLaMeta ? `; al ritmo actual la meta llega en ${fmt(tramo.dias)} días` : ""}`}>
       {listo ? (
@@ -232,13 +248,13 @@ export function CurvaAcumulada({
               {tramo.alcanzaLaMeta ? (
                 <>
                   <circle className="acr-av-hito is-proyectado" cx={x(finProyeccion)} cy={yAcum(meta)} r={4} />
-                  <text className="acr-av-hito-texto" x={x(finProyeccion) - 8} y={yAcum(meta) - 8} textAnchor="end">
-                    {`≈ ${fechaCorta(sumarDias(serie[n - 1].fecha, tramo.dias))} al ritmo actual`}
+                  <text className="acr-av-hito-texto" x={cabeALaIzquierda ? x(finProyeccion) - 8 : x(finProyeccion) + 8} y={yAcum(meta) - 8} textAnchor={cabeALaIzquierda ? "end" : "start"}>
+                    {textoProyeccion}
                   </text>
                 </>
               ) : (
-                <text className="acr-av-hito-texto" x={x(finProyeccion)} y={yAcum(tramo.valor) - 8} textAnchor="end">
-                  {`A este ritmo, ${fmt(Math.round(tramo.valor))} en ${fmt(tramo.visibles)} días`}
+                <text className="acr-av-hito-texto" x={cabeALaIzquierda ? x(finProyeccion) : x(finProyeccion) + 8} y={yAcum(tramo.valor) - 8} textAnchor={cabeALaIzquierda ? "end" : "start"}>
+                  {textoProyeccion}
                 </text>
               )}
             </g>
@@ -246,7 +262,7 @@ export function CurvaAcumulada({
           {meta > 0 ? (
             <g>
               <line className="acr-av-meta" x1={izquierda} x2={izquierda + w} y1={yAcum(meta)} y2={yAcum(meta)} />
-              <text className="acr-av-meta-texto" x={izquierda + 6} y={metaAbajo ? yAcum(meta) + 15 : yAcum(meta) - 6}>{`Meta ${fmt(meta)}`}</text>
+              <text className="acr-av-meta-texto" x={metaALaDerecha ? izquierda + w - 4 : izquierda + 6} y={metaAbajo ? yAcum(meta) + 15 : yAcum(meta) - 6} textAnchor={metaALaDerecha ? "end" : "start"}>{`Meta ${fmt(meta)}`}</text>
             </g>
           ) : null}
           {indiceDeMeta >= 0 ? (
@@ -258,7 +274,7 @@ export function CurvaAcumulada({
             </g>
           ) : null}
           <circle className="acr-av-final" cx={x(n - 1)} cy={yAcum(final)} r={4} />
-          <text className="acr-av-final-texto" x={x(n - 1)} y={yAcum(final) - 10} textAnchor="middle">{fmt(final)}</text>
+          <text className="acr-av-final-texto" x={x(n - 1)} y={finalAbajo ? yAcum(final) + 20 : yAcum(final) - 10} textAnchor="middle">{fmt(final)}</text>
           <EjeDeFechas fechas={serie.map((dia) => dia.fecha)} paso={paso} x={x} alto={alto} />
         </svg>
       ) : null}
