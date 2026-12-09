@@ -116,13 +116,13 @@ function Contenido({ cronograma, hoy = hoyIso() }: { cronograma: Cronograma; hoy
       <div className="rec-env-grilla" style={estilo} role="group" aria-label="Cronograma de envíos">
         {/* Cabecera como la de Supervisión › Cortes (auditoría M12): la esquina vacía no se pinta, el mes va
             en el rótulo de la semana y hoy lleva su marca. */}
-        <div className="rec-env-fila rec-env-semanas" aria-hidden data-qa-geometry-exento="cabecera de semanas">
+        <div className="rec-cro-fila rec-env-semanas" aria-hidden data-qa-geometry-exento="cabecera de semanas">
           <span className="rec-env-esquina" />
           {semanas.map((s) => (
             <span key={s.rotulo} style={{ gridColumn: `${s.inicio + 2} / span ${s.largo}` }}>{s.rotulo}</span>
           ))}
         </div>
-        <div className="rec-env-fila rec-env-dias" aria-hidden data-qa-geometry-exento="cabecera de días">
+        <div className="rec-cro-fila rec-env-dias" aria-hidden data-qa-geometry-exento="cabecera de días">
           <span className="rec-env-esquina" />
           {cronograma.dias.map((d) => (
             <span key={d.fecha} className={claseDelDia(d, conEvento, hoy)} title={conEvento.has(d.fecha) ? `${d.fecha}, ${nombresEnFecha(d.fecha, eventos)}` : d.fecha}>
@@ -135,12 +135,12 @@ function Contenido({ cronograma, hoy = hoyIso() }: { cronograma: Cronograma; hoy
         <div className="rec-env-fases" data-qa-geometry-group="material-campo/correo/entrega/cronograma/fases" data-qa-geometry-contract="intrinsic">
         {cronograma.fases.map((fase) => (
           <div key={fase.numero} className="rec-env-fase" role="group" aria-label={fase.titulo} data-qa-geometry-member>
-            <div className="rec-env-fila rec-env-titulo"><b>{fase.titulo}</b></div>
+            <div className="rec-cro-fila rec-env-titulo"><b>{fase.titulo}</b></div>
             <div data-qa-geometry-group={`material-campo/correo/entrega/cronograma/${fase.numero}`} data-qa-geometry-contract="equal">
               {fase.actividades.map((a) => {
                 const columnas = columnasDeLaActividad(a, indice);
                 return (
-                  <div key={a.codigo} className="rec-env-fila rec-env-actividad" data-qa-geometry-member>
+                  <div key={a.codigo} className="rec-cro-fila rec-env-actividad" data-qa-geometry-member>
                     <span className="rec-env-nombre">
                       <b>{a.codigo} {a.label}</b>
                       <span>{a.destinatarios}</span>

@@ -51,6 +51,17 @@
 .rec-calenv-semana:first-of-type > .rec-calenv-dia { border-top: 0; }
 .rec-calenv-dia:hover { background: var(--pulso-surface-2); }
 .rec-calenv-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 55%, var(--pulso-surface)); }
+/* Una fecha del calendario académico (feriado, exámenes) lleva el tinte de aviso, como en el Cronograma. */
+.rec-calenv-dia.is-evento { background: color-mix(in srgb, var(--pulso-warn-bg) 80%, transparent); }
+.rec-calenv-muestra.is-evento { background: color-mix(in srgb, var(--pulso-warn-bg) 80%, transparent); border-color: transparent; border-radius: 2px; }
+.rec-calenv-evento {
+  display: block;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-micro-size);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .rec-calenv-dia.is-pasado .rec-calenv-numero { color: var(--pulso-text-faint); }
 .rec-calenv-dia.is-elegido { background: var(--pulso-module-fieldkit-soft); }
 /* Hoy: el número en un círculo del tono del módulo, sin marco en la celda (M17). */
