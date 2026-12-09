@@ -1,5 +1,12 @@
 # Checklist: Monitoreo, ítems 137 a 139 (2026-12-09)
 
+Tipo: Checklist de pedido con varias indicaciones
+Fecha: 2026-12-09
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
+Versión 1, 2026-12-09
+Estado: Vigente
+
 Continúa las filas 137 a 139 de `checklist-cierre-revamp-monitoreo-2026-12-06.md`, que quedaron bloqueadas por el
 cierre del 09-12 14:00 y se reabrieron a las 15:05. Al entrar el PR de la tarjeta de conexión, esas filas pasan a
 "Hecho" con referencia a este documento.
