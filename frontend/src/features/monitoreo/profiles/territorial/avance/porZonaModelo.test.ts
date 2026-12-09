@@ -37,7 +37,7 @@ describe("avance por zona", () => {
 });
 
 const zona = (id: string, celdas: Array<[string, string, number, number]>, extra: Partial<Zona> = {}): Zona => ({
-  idZona: id, nombre: id, meta: celdas.reduce((s, c) => s + c[2], 0), efectivas: celdas.reduce((s, c) => s + c[3], 0),
+  idZona: id, ubigeos: [id], nombre: id, meta: celdas.reduce((s, c) => s + c[2], 0), efectivas: celdas.reduce((s, c) => s + c[3], 0),
   enObservacion: 0, celdasCompletas: celdas.filter((c) => c[3] >= c[2]).length, personas: [], equipo: [], sinCodigo: 0,
   diario: [], duracionMedianaMin: null, marginales: [], composicion: [],
   unidades: celdas.length, unidadesCompletas: celdas.filter((c) => c[3] >= c[2]).length,
@@ -106,6 +106,19 @@ describe("casos del mapa por cuotas", () => {
     expect(d.sinGps).toEqual({ total: 1, observacion: 1, noCuenta: 0 });
     expect(d.porZona).toEqual([{ ubigeo: "150103", conGps: 2, enObservacion: 1, cuentan: 3 }]);
     expect(d.casos).toHaveLength(3);
+  });
+
+  it("una sede de varios distritos suma los casos de todos (Cusco salía con 0)", () => {
+    const d = construirCasosDelMapa([
+      fila({ ubigeo: "080101" }),
+      fila({ ubigeo: "080104" }),
+      fila({ ubigeo: "080108", lat: null, lon: null }),
+      fila({}),
+    ], [{ idZona: "cusco", ubigeos: ["080101", "080104", "080105", "080108"] }, { idZona: "150103", ubigeos: ["150103"] }]);
+    expect(d.porZona).toEqual([
+      { ubigeo: "cusco", conGps: 2, enObservacion: 0, cuentan: 3 },
+      { ubigeo: "150103", conGps: 1, enObservacion: 0, cuentan: 1 },
+    ]);
   });
 });
 

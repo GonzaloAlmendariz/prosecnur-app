@@ -32,6 +32,11 @@ export type MiembroDelEquipo = { codigo: string; nombre: string; efectivas: numb
 export type DiaDeZona = { fecha: string; efectivas: number };
 export type Zona = {
   idZona: string;
+  /**
+   * Distritos (ubigeo) que reúne la unidad. Una zona es uno; una sede (Cusco)
+   * reúne varios, y los casos traen el ubigeo de su distrito, no el de la sede.
+   */
+  ubigeos: string[];
   nombre: string;
   meta: number;
   efectivas: number;
@@ -77,6 +82,13 @@ const n = (v: unknown) => enteroONulo(v) ?? 0;
  * rótulo del catálogo en `sexo` y la falta se toma de las celdas exigidas con variable; una celda sin variable
  * se marca y se cuenta aparte, nunca como 0 que falta.
  */
+function ubigeosDe(z: Record<string, unknown>, id: string): string[] {
+  // R desempaqueta el vector de un solo distrito a un escalar.
+  const crudo: unknown[] = Array.isArray(z.zonas) ? z.zonas : z.zonas == null ? [] : [z.zonas];
+  const miembros = crudo.map((x) => texto(x)).filter(Boolean);
+  return miembros.length ? miembros : [id];
+}
+
 function desdeDeclaradas(m: CuotasDeclaradas, raw: Record<string, unknown>): AvancePorZona {
   const crudas = lista(raw.unidades).length ? lista(raw.unidades) : lista(raw.zonas);
   const zonas = m.unidades.map((u, i): Zona => {
@@ -84,6 +96,7 @@ function desdeDeclaradas(m: CuotasDeclaradas, raw: Record<string, unknown>): Ava
     const exigidasConVariable = u.exigidas.filter((c) => c.efectivas != null);
     return {
       idZona: u.id,
+      ubigeos: ubigeosDe(z, u.id),
       nombre: u.nombre,
       meta: u.meta,
       efectivas: u.efectivas,
@@ -137,6 +150,7 @@ export function avancePorZona(raw: unknown): AvancePorZona | null {
   const total = registro(r.total);
   const zonas = lista(r.zonas).map((z): Zona => ({
     idZona: texto(z.id_zona),
+    ubigeos: ubigeosDe(z, texto(z.id_zona)),
     nombre: texto(z.nombre) || texto(z.ubigeo),
     meta: n(z.meta),
     efectivas: n(z.efectivas),
