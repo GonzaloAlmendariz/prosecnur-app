@@ -536,3 +536,13 @@ span.tablero-insp-enlace-nombre {
 .tablero-insp-tramos > li[data-tono="bajo"] > i { background: var(--pulso-danger-accent); }
 .tablero-insp-tramos > li[data-tono="medio"] > i { background: var(--pulso-warn-accent); }
 .tablero-insp-tramos > li[data-tono="alto"] > i { background: var(--pulso-success-fg); }
+
+/* Pasada fina A8 (auditoría estética, 09-12): las notas del inspector van en el rol nota, 11.5/500. */
+.tablero-insp-nota,
+.tablero-insp-item > small,
+.tablero-insp-enlace > small,
+.tablero-insp-estudio small,
+.tablero-logo-textos > small,
+.tablero-logos-zona-textos > small {
+  font-weight: var(--pulso-type-caption-weight);
+}

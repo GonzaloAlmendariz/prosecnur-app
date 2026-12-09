@@ -76,8 +76,9 @@
   /* Los márgenes negativos achican lo que el botón aporta al ancho de su columna: sin sumarlos aquí, el título se
      cortaba unos píxeles antes de entrar entero ("Percepción del servicio educativo 2…" con la barra libre al lado). */
   max-width: calc(100% + 2 * var(--pulso-space-1));
-  margin: -2px calc(-1 * var(--pulso-space-1));
-  padding: 2px var(--pulso-space-1);
+  /* 4 px arriba y abajo: zona de clic de 24 px (pasada fina A16) sin mover el título. */
+  margin: -4px calc(-1 * var(--pulso-space-1));
+  padding: 4px var(--pulso-space-1);
   border-radius: var(--pulso-control-radius);
   background: none;
   white-space: nowrap;
