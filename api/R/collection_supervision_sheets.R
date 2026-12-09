@@ -22,7 +22,8 @@
 .mss_url <- function(id) sprintf("https://docs.google.com/spreadsheets/d/%s/edit", id)
 
 # Un pedido a Google: un error de la API sigue como es; cualquier otro, 502 con su causa.
-.mss_google <- function(expr) tryCatch(expr, api_error = function(e) stop(e), error = function(e) {
+.mss_google <- function(expr) tryCatch(expr, error = function(e) {
+  if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
   stop_api(502, "E_COLLECTION_BARRIDO_SHEETS_GOOGLE", sprintf("Google Sheets no respondió como se esperaba: %s", conditionMessage(e)))
 })
 

@@ -65,6 +65,7 @@ import { avisoDeReemplazoHecho, reemplazoEsElUltimoPaso } from "./deshacerReempl
 import { MenuPlantillas } from "./MenuPlantillas";
 import { SeccionPlantilla } from "./SeccionPlantilla";
 import { pedidoDeInformeAparte } from "./informeAparte";
+import { textoSinMotor } from "../../../api/motorDisponible";
 import "./marcasPlantilla.css";
 import "./plantillas.css";
 
@@ -80,7 +81,7 @@ const ICONO_PESTANA = PROCESAMIENTO_PESTANAS.graficos.find((p) => p.key === "pla
 
 const mensajeDeError = (e: unknown) => {
   const raw = (e as Error)?.message || "";
-  return /failed to fetch|networkerror|load failed|timeout|aborted/i.test(raw)
+  return textoSinMotor(raw) || /timeout|aborted/i.test(raw)
     ? "Se cortó la conexión con el servidor de la app. Se puede intentar de nuevo."
     : raw || "No se pudo leer el cuestionario.";
 };

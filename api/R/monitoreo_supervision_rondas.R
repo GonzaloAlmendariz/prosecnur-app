@@ -136,7 +136,7 @@
 #' avisos, leidas).
 #' @noRd
 .monitoreo_supervision_leer_pestanas <- function(spreadsheet_id, rondas, ahora = .monitoreo_now_iso()) {
-  google <- function(expr) tryCatch(expr, api_error = function(e) stop(e), error = .monitoreo_sheets_stop)
+  google <- function(expr) tryCatch(expr, error = .monitoreo_sheets_stop)
   base_url <- .monitoreo_sheets_api_base(spreadsheet_id)
   tabs <- names(.monitoreo_sheets_tab_map(google(.monitoreo_sheets_metadata(spreadsheet_id))))
   de_ronda <- tabs[grepl("^Ronda [0-9]+$", tabs)]
@@ -549,7 +549,7 @@
   pestana <- sprintf("Ronda %d", ronda$numero)
   rango_tab <- .monitoreo_sheets_quote_sheet(pestana)
   base_url <- .monitoreo_sheets_api_base(spreadsheet_id)
-  google <- function(expr) tryCatch(expr, api_error = function(e) stop(e), error = .monitoreo_sheets_stop)
+  google <- function(expr) tryCatch(expr, error = .monitoreo_sheets_stop)
   meta <- google(.monitoreo_sheets_metadata(spreadsheet_id))
   tabs <- .monitoreo_sheets_tab_map(meta)
   if (pestana %in% names(tabs)) {

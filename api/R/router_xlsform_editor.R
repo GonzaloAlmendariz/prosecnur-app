@@ -941,8 +941,8 @@ mount_xlsform_editor <- function(pr) {
 
       sm <- tryCatch(
         surveymonkey_leer(meta$path),
-        api_error = function(e) stop(e),
         error = function(e) {
+          if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
           stop_api(
             400, "E_SAV_READ_FAILED",
             sprintf(
@@ -954,8 +954,8 @@ mount_xlsform_editor <- function(pr) {
       )
       out <- tryCatch(
         surveymonkey_xlsform(sm, lang = lang),
-        api_error = function(e) stop(e),
         error = function(e) {
+          if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
           stop_api(
             500, "E_SM_TRANSLATE_FAILED",
             sprintf("La traducción a XLSForm falló: %s", conditionMessage(e))
