@@ -14,7 +14,8 @@
  * equivalente accesible del dibujo. No calcula nada.
  */
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { cifraDePartida, pieDeLaCifra } from "./cifraDePartida";
 import { useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
@@ -117,6 +118,10 @@ type Cuerpo = {
 
 function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
   const n = partes.length;
+  // Los valores que no caben junto al dibujo salen enteros, con "y N más" (`BarrasEnLaCelda.ts`): en el lienzo la lista
+  // no se desplaza y las preguntas de abajo quedaban bajo el borde del bloque sin aviso (tanda 10, 2026-12-09).
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   const celdas = partes.map((p) => celdaDelIndicador(p.resultado, que, null));
   const celdasTotal = conTotal ? partes.map((p) => (p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined)) : [];
@@ -220,7 +225,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
           })}
         </div>
         </div>
-        <ol className="tb-radar-valores" aria-label={nombre || "Valores"} data-tb-lista="">
+        <ol ref={lista} className="tb-radar-valores" aria-label={nombre || "Valores"} data-tb-lista="">
           {partes.map((p, i) => {
             const c = celdas[i];
             const t = conTotal && p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined;
@@ -260,6 +265,8 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
  */
 function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTotal" | "marca">) {
   const n = partes.length;
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   const grupos = columnasDelCalor(partes);
   const segmento = bloque.consulta?.cruce ?? null;
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
@@ -346,7 +353,7 @@ function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTota
             })}
           </div>
         </div>
-        <ol className="tb-radar-valores" aria-label={nombre || "Valores"} data-tb-lista="">
+        <ol ref={lista} className="tb-radar-valores" aria-label={nombre || "Valores"} data-tb-lista="">
           {partes.map((p, i) => (
             <li key={p.clave} data-n={i + 1}>
               <span title={nombres[i]}>{enLista?.get(p.clave) ?? nombres[i]}</span>

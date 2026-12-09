@@ -81,7 +81,7 @@
 :is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-escala, .tb-tabla-marco, .tb-calor)) { overflow: visible; min-height: auto; flex-shrink: 0; }
 /* El cruce (apilado y agrupado, también comparado) y la ficha técnica, igual (revisión de la guía, 2026-12-08): en su
    celda mínima el cuerpo se desplazaba y la última fila quedaba desvanecida a media altura. */
-:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, dl.tb-ficha-tecnica, table.tb-ficha-tecnica > tbody) > [data-fuera="si"] { display: none; }
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, dl.tb-ficha-tecnica, table.tb-ficha-tecnica > tbody, .tb-radar-valores) > [data-fuera="si"] { display: none; }
 :is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-bloque-cuerpo:has(> :is(.tb-cruce, .tb-agrupadas, .tb-brecha-op, .tb-ficha-tecnica)) { overflow: visible; min-height: auto; flex-shrink: 0; }
 /* Como en el lienzo, el cuerpo de unas barras no se desplaza ni se encoge: el marco del bloque recorta y la medida deja
    fuera las filas enteras que no entran, con la nota a la vista. Si la medida no corre, se ve hasta donde cabe. */
@@ -260,6 +260,10 @@
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra { align-self: stretch; align-items: flex-start; text-align: left; max-width: 100%; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea { justify-content: flex-start; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-rot { order: -1; margin-bottom: 2px; }
+/* En un bloque de 3 filas (`data-baja`, el de la cifra sin barrita) el enunciado va en una línea: con el título en dos
+   líneas, un enunciado de tres empujaba el número fuera de la vista (tanda 10, 2026-12-09). El texto entero queda en
+   el título emergente. Va con más peso que la regla de la página que deja partir los rótulos. */
+:is(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra[data-baja="si"] > .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
 /* La unidad ("%", "años") va al lado de la cifra, a menos de la mitad de su tamaño y en peso medio. */
 .tb-cifra-unidad { font-size: 0.44em; font-weight: var(--pulso-weight-medium); letter-spacing: 0; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.24), 26cqw), calc(var(--pulso-type-display-size) * 3.2)); }
@@ -370,6 +374,8 @@
    cada cifra; la primera de cada fila la pierde en el recorte. */
 .tb-cifras { flex: none; display: grid; grid-template-columns: repeat(var(--tb-cols, auto-fit), minmax(min(132px, 100%), 1fr)); align-items: stretch; gap: 16px 0; min-width: 0; margin-left: -16px; overflow: clip; }
 .tb-cifras > .tb-cifra { padding: 2px 16px; box-shadow: -1px 0 0 var(--tb-borde); }
+/* Las cifras de las filas que la celda no deja ver salen enteras, con "y N más" (`FilaCifras.tsx`, `marcarFuera`). */
+:is(.tb-celda:not(:fullscreen), .tablero-celda-contenido) .tb-cifras > .tb-cifra[data-fuera="si"] { display: none; }
 /* Fila apretada (`columnasEnLaFila`): hasta tres cifras en un teléfono o una celda angosta, en una fila, con el número
    en el tamaño de las cifras de tarjeta y menos aire a los lados. */
 .tb-cifras[data-compacta="si"] { grid-template-columns: repeat(var(--tb-cols, 3), minmax(0, 1fr)); }

@@ -219,7 +219,7 @@ input.tablero-datos-buscador {
 
 .tablero-datos-categoria.is-chica .tablero-datos-categoria-casos {
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-body-weight);
+  font-weight: var(--pulso-type-caption-weight);
   white-space: normal;
 }
 
@@ -914,6 +914,8 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-chica-categorias > li > .tablero-datos-categoria-casos {
   font-size: var(--pulso-type-caption-size);
+  /* Rol "caption" entero (11.5/500): con el semibold heredado quedaba en 11.5/600, fuera de rol (auditoría, D17). */
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-chica-pregunta > .tablero-datos-filtro {
@@ -1019,4 +1021,12 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-datos-chica-categorias > li > .tablero-datos-categoria-nombre {
   font-size: var(--pulso-type-body-size);
+}
+
+/* El interruptor de "En el tablero" no lleva etiqueta al lado: su zona de clic cubre la celda (96 por 38 px) sin cambiar
+   el tamaño que se ve. Antes solo se acertaba sobre la pista de 36 por 20 (auditoría, D18). */
+.tablero-datos-interruptor::before {
+  content: "";
+  position: absolute;
+  inset: -9px -30px;
 }

@@ -82,7 +82,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
   // La cifra cuenta hacia su valor nuevo y la base cambia en el cuadro en que llega (Q13).
   const cuenta = useCifraConSuBase(vista.tipo === "cifra" ? vista.valor : null, base, contexto.movimientoReducido, vista.tipo === "cifra" ? vista.numero : undefined);
   return (
-    <div className="tb-cifra" data-estado={vista.tipo} data-qa-geometry-member={enFila ? "" : undefined}>
+    <div className="tb-cifra" data-estado={vista.tipo} data-baja={sinMini && !enFila ? "si" : undefined} data-qa-geometry-member={enFila ? "" : undefined}>
       {vista.tipo === "cifra" ? (
         <span className="tb-cifra-linea">
           <b className="tb-cifra-num" data-tono={tono ?? undefined}>
