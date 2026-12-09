@@ -125,7 +125,8 @@ function useAltoDelDibujo() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const ro = new ResizeObserver(() => setAlto(Math.round(el.getBoundingClientRect().height)));
+    // Alto de maqueta (`offsetHeight`), no el del rectángulo: en el lienzo de Diseño la página va con `transform: scale`.
+    const ro = new ResizeObserver(() => setAlto(el.offsetHeight));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
