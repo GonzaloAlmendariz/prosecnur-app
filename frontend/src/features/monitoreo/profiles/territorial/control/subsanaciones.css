@@ -111,7 +111,14 @@
 }
 
 .mon-sub-lista li > .mon-ter-silueta {
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
+}
+
+/* Las celdas que faltan, en texto bajo el total (N16). */
+.mon-sub-celdas {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
 }
 
 .mon-sub-lista li > :not(.mon-ter-silueta) {

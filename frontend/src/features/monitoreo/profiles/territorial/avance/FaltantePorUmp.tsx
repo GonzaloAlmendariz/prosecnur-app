@@ -7,7 +7,7 @@ import { EstadoChip } from "../../../../../components/EstadoChip";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { Switch } from "../../../../../components/Switch";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
-import { fmt, fmtConSigno } from "../rotulos";
+import { detalleDeCeldas, fmt, fmtConSigno } from "../rotulos";
 import {
   construirFaltante,
   cubreComun,
@@ -261,10 +261,20 @@ function FaltaDeLaTarjeta({ fila }: { fila: FilaDeUmp }) {
   const sugerencia = fila.cubre?.tipo === "sugerencia"
     ? <EstadoChip label={`Sugerencia desde la ${textoDeQuienCubre(fila.cubre)}`} tone="info" />
     : null;
-  const celdas = fila.faltaPorCelda.map((item) => (
-    <EstadoChip key={item.texto} label={`Falta ${fmt(item.falta)}: ${item.texto}`} tone="warn" />
-  ));
-  if (!deLaUmp) return <div className="mon-falt-tarjeta-linea is-falta">{celdas}{sugerencia}</div>;
+  // Un solo chip ámbar con el total y el detalle en texto (N16, 09-12): entre
+  // seis y ocho chips por tarjeta volvían la lista un muro de ámbar.
+  const detalle = fila.faltaPorCelda.length ? (
+    <span className="mon-falt-celdas">{detalleDeCeldas(fila.faltaPorCelda)}</span>
+  ) : null;
+  if (!deLaUmp) {
+    return (
+      <div className="mon-falt-tarjeta-linea is-falta">
+        <EstadoChip label={`${fila.falta === 1 ? "Falta" : "Faltan"} ${fmt(fila.falta)}`} tone="warn" />
+        {detalle}
+        {sugerencia}
+      </div>
+    );
+  }
   return (
     <>
       <div className="mon-falt-tarjeta-linea is-falta">
@@ -274,7 +284,7 @@ function FaltaDeLaTarjeta({ fila }: { fila: FilaDeUmp }) {
       </div>
       <div className="mon-falt-tarjeta-linea is-detalle">
         <span>Falta en {manzanaEnUsoEnFrase(fila)}: {fmt(fila.falta)}</span>
-        {celdas}
+        {detalle}
       </div>
     </>
   );

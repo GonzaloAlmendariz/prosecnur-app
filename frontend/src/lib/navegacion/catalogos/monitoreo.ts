@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   BarChartBig,
@@ -8,7 +9,7 @@ import {
   CalendarClock,
   CalendarRange,
   ClipboardCheck,
-  ClipboardList,
+  FileText,
   Clock,
   Clock3,
   ContactRound,
@@ -171,7 +172,8 @@ export const MONITOREO_PESTANAS = {
       pestana("telefonico", "control", "respuestas", "Respuestas", "Qué envío es efectiva", ListChecks),
       pestana("telefonico", "control", "calidad", "Calidad", "Si hay entrevistas demasiado cortas", ShieldAlert),
       pestana("telefonico", "control", "supervision", "Supervisión", "Qué efectivas se vuelven a llamar", ClipboardCheck),
-      pestana("telefonico", "control", "avisos", "Avisos", "Qué hay que corregir", ShieldAlert),
+      // Triángulo y no escudo: Calidad ya lleva el escudo y el rail, sin rótulos, los confundía (N14).
+      pestana("telefonico", "control", "avisos", "Avisos", "Qué hay que corregir", AlertTriangle),
     ],
     avance: [
       pestana("telefonico", "avance", "cuotas", "Cuotas", "Cuánto falta", Target),
@@ -253,7 +255,8 @@ export const MONITOREO_PESTANAS = {
       pestana("aulas", "control", "contacto", "Contacto", "A qué docente hay que volver a llamar", PhoneCall),
       pestana("aulas", "control", "distribucion", "Distribución", "Quién va a cada cita", CalendarClock),
       pestana("aulas", "control", "registro", "Registro de campo", "Qué parte falta y qué caso es cada reserva", ClipboardCheck),
-      pestana("aulas", "control", "partes", "Partes", "Si cada parte cuadra con la plataforma", ClipboardList),
+      // Hoja y no portapapeles: Registro de campo ya lleva el portapapeles (N14).
+      pestana("aulas", "control", "partes", "Partes", "Si cada parte cuadra con la plataforma", FileText),
       pestana("aulas", "control", "calidad", "Calidad", "Si hay respuestas o aulas sospechosas", ShieldAlert),
       pestana("aulas", "control", "brechas", "Brechas", "Qué titular, aula o facultad necesita un relevo", AlertCircle),
       pestana("aulas", "control", "alumnos", "Alumnos", "Quién respondió, por su código", Users, "condicional"),

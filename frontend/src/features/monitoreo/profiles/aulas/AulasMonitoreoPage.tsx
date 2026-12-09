@@ -133,6 +133,7 @@ import { columnasSinConstantesInertes, columnasSinDuplicados } from "./columnasQ
 // esperar a un job y leer su progreso, idéntico para cualquier familia.
 import { useWaitForSourceSyncJob } from "../../sync/pollSourceSync";
 import { construirBarraDeAulas, insigniasDeAulas } from "./barraDeAulas";
+import { AvanceSinCorte, esAvanceSinCorte } from "./AvanceSinCorte";
 import type { GenerarPlantillaDeDisponibilidad } from "./entregasDeAulas";
 
 const AULAS_ROUTE = MONITOREO_MODOS.find((route) => route.family === "aulas_universitarias") ?? MONITOREO_MODOS[2];
@@ -2002,6 +2003,7 @@ export default function AulasMonitoreoPage() {
                 />
   );
   const propia = esPestanaPropia(direccion);
+  const sinCorte = esAvanceSinCorte({ seccion: seccionActiva, pestana: pestanaActiva, corte: state?.synced_at, cargando: loading });
   const resumenPropio = propia
     ? (
       <PestanaPropiaDeAulas
@@ -2237,7 +2239,7 @@ export default function AulasMonitoreoPage() {
         )}
       >
 
-          {propia ? null : <AulasKpiBand
+          {propia || sinCorte ? null : <AulasKpiBand
             dashboard={dashboard}
             seccion={seccionActiva}
             pestana={pestanaActiva}
@@ -2305,6 +2307,8 @@ export default function AulasMonitoreoPage() {
             ) : null}
             {loading ? (
               resumenPropio ?? <LoadingBlock label="Leyendo cache local del proyecto…" />
+            ) : sinCorte ? (
+              <AvanceSinCorte titulo={pestanaActivaLabel || activeDef.label} vacio={vacioSinTablero} />
             ) : resumenPropio ? resumenPropio : seccionActiva === "avance" && pestanaActiva === "salidas" ? (
               // Salidas se muestra aunque no haya dashboard: el workbench declara
               // por qué está bloqueada (sin corte, sin válidas) en vez de dejar la
