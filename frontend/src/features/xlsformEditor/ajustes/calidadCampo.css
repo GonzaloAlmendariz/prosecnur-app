@@ -7,7 +7,7 @@
 .xfcc__txt { display: grid; gap: 2px; min-width: 0; }
 .xfcc__txt strong { font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfcc__txt span { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
-.xfcc__txt code, .xfcc__nota code { justify-self: start; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); padding: 1px 6px; border-radius: 6px; background: var(--pulso-surface-2); color: var(--pulso-text-muted); overflow-wrap: anywhere; }
+.xfcc__txt code, .xfcc__nota code { justify-self: start; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); padding: 1px 6px; border-radius: 8px; background: var(--pulso-surface-2); color: var(--pulso-text-muted); overflow-wrap: anywhere; }
 .xfcc__niveles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-top: 10px; border-top: 1px solid var(--pulso-border); }
 .xfcc__nivel { display: grid; align-content: start; gap: 3px; text-align: left; padding: 8px 10px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
 .xfcc__nivel strong { font-size: var(--pulso-type-body-size); color: var(--pulso-text); }

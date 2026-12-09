@@ -26,7 +26,7 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
   text-align: left;
   white-space: nowrap;

@@ -64,7 +64,7 @@
 
 .pulso-xf-ficha-datos code {
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font-family: var(--pulso-font-mono, ui-monospace, monospace);

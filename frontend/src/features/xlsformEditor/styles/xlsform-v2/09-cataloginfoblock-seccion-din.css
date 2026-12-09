@@ -43,7 +43,7 @@
   padding: 8px 10px;
   background: rgba(247, 175, 0, 0.06);
   border: 1px solid rgba(247, 175, 0, 0.25);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .pulso-catalog-info-shared-head {
@@ -100,7 +100,7 @@
   padding: 6px 10px;
   border: 1px solid var(--pulso-border);
   background: white;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text);
   cursor: pointer;
@@ -179,7 +179,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
   flex-shrink: 0;
@@ -263,7 +263,7 @@
 .pulso-logic-tree-raw {
   padding: 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.02);
   font-size: var(--pulso-type-body-size);
 }
@@ -538,7 +538,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
 }

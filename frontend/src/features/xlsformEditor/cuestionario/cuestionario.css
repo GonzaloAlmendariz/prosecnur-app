@@ -425,7 +425,7 @@
   max-width: 50%;
   padding: 0 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 5px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   color: var(--xf-cue-acento);
   font-size: var(--pulso-type-caption-size);

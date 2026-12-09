@@ -278,7 +278,7 @@
 }
 .xfa-bloque__cabeza { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .xfa-bloque__icono {
-  display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px;
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px;
   background: var(--module-accent-soft, var(--pulso-primary-soft)); color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 .xfa-bloque__icono svg { width: 16px; height: 16px; }
@@ -304,7 +304,7 @@
 .xfa-opciones__texto { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
 .xfa-opciones li.is-on .xfa-opciones__texto { font-weight: var(--pulso-weight-semibold); }
 .xfa-opciones__codigo {
-  justify-self: end; padding: 1px 7px; border-radius: 6px; background: var(--pulso-surface-3);
+  justify-self: end; padding: 1px 7px; border-radius: 8px; background: var(--pulso-surface-3);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-micro-size); color: var(--pulso-text-muted);
 }
 .xfa-opciones__suele {
@@ -313,7 +313,7 @@
 }
 
 .xfa-bloque__resultado {
-  display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 9px;
+  display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 8px;
   background: var(--pulso-surface-2); font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); line-height: 1.45;
 }
 .xfa-bloque__resultado svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
@@ -327,7 +327,7 @@
   border-radius: 10px; background: var(--pulso-surface-2); border: 1px solid var(--pulso-border);
 }
 .xfa-cuantas__modo {
-  all: unset; box-sizing: border-box; padding: 5px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+  all: unset; box-sizing: border-box; padding: 5px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
   font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium, 500); color: var(--pulso-text-soft);
   transition: background var(--motion-dur-fast, 120ms) ease, color var(--motion-dur-fast, 120ms) ease;
 }

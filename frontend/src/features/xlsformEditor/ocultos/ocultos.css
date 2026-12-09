@@ -14,7 +14,7 @@
 .xfo-valores {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px;
   margin: 12px 0 0; padding: 10px 12px; list-style: none;
-  border: 1px solid var(--pulso-border); border-radius: 11px; background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border); border-radius: 10px; background: var(--pulso-surface);
 }
 .xfo-valores li { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: 10px; align-items: baseline; min-width: 0; font-size: var(--pulso-type-body-size); }
 .xfo-valores code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); color: var(--pulso-text); }

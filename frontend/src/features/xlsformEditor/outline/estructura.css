@@ -71,7 +71,7 @@
 }
 .xfe-barra__estado b { color: var(--pulso-text); font-weight: 700; }
 .pulso-xlsform-frame .xfe-barra__limpiar {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 0; height: 22px; padding: 0 8px; border: 0; border-radius: 6px;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 0; height: 22px; padding: 0 8px; border: 0; border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-text) 6%, transparent); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: 600; cursor: pointer;
 }
 .pulso-xlsform-frame .xfe-barra__limpiar:hover { color: var(--pulso-text); background: color-mix(in srgb, var(--pulso-text) 10%, transparent); }
@@ -120,7 +120,7 @@
   font-size: var(--pulso-type-caption-size); color: var(--pulso-repeat-fg);
 }
 .xfe-sec-cond {
-  display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px;
+  display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-marca-cond) 14%, transparent);
 }
 .xfe-sec-cond .xfk-marca { --xfk-occ: color-mix(in srgb, var(--pulso-marca-cond) 14%, var(--pulso-surface)); }
@@ -148,7 +148,7 @@
 /* Mover el cierre desde la sección elegida. */
 .xfe-seccion__limite { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 25px; padding: 2px 0 4px; }
 .pulso-xlsform-frame .xfe-seccion__limite button {
-  min-height: 0; height: 24px; padding: 0 9px; border: 1px solid var(--pulso-border); border-radius: 7px; background: var(--pulso-surface);
+  min-height: 0; height: 24px; padding: 0 9px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface);
   color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: 600; cursor: pointer;
 }
 .pulso-xlsform-frame .xfe-seccion__limite button:hover:not(:disabled) { color: var(--pulso-primary); border-color: var(--pulso-primary-border); }
@@ -165,7 +165,7 @@
   animation: pulso-mov-aparece var(--motion-dur-base) cubic-bezier(.22, 1, .36, 1);
 }
 .xfe-fantasma {
-  position: fixed; z-index: var(--pulso-z-flyout, 1000); pointer-events: none; box-sizing: border-box; border-radius: 9px;
+  position: fixed; z-index: var(--pulso-z-flyout, 1000); pointer-events: none; box-sizing: border-box; border-radius: 8px;
   background: var(--pulso-surface);
   transition: transform var(--motion-dur-fast) cubic-bezier(.22, 1, .36, 1), box-shadow var(--motion-dur-fast) cubic-bezier(.22, 1, .36, 1);
   box-shadow: 0 0 0 1px var(--pulso-border-strong);

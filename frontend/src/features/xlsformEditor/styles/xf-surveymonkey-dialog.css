@@ -5,7 +5,7 @@
   align-items: start;
   padding: 11px 12px;
   border: 1px solid var(--pulso-module-editor-border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--pulso-module-editor-soft);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
