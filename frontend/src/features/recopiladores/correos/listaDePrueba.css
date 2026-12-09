@@ -1,6 +1,6 @@
 /* Lista de prueba del correo: tabla del equipo, agregar persona y preparar la prueba (prototipo v42). */
 
-.rec-pru-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-pru-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 .rec-pru-falla { margin: 0; color: var(--pulso-danger-fg); font-size: var(--pulso-type-caption-size); }
 .rec-pru-listo { margin: 0; color: var(--pulso-success-fg); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
 
@@ -20,7 +20,7 @@
   border-top: 1px solid var(--pulso-surface-3);
 }
 .rec-pru-envio { display: inline-flex; align-items: center; gap: var(--pulso-space-2); min-width: 240px; }
-.rec-pru-rotulo { white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-pru-rotulo { white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 @media (max-width: 1100px) {
   .rec-pru-agregar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

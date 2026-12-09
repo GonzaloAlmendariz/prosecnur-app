@@ -53,7 +53,7 @@
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 .rec-tel-ronda > b { font-weight: var(--pulso-weight-semibold); }
-.rec-tel-ronda > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-tel-ronda > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 .rec-tel-ronda:hover { border-color: var(--pulso-module-fieldkit-border); }
 .rec-tel-ronda.is-on {
   border-color: var(--pulso-module-fieldkit);
@@ -123,7 +123,7 @@
   font-size: var(--pulso-type-body-size);
 }
 .rec-tel-paso-texto > b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.rec-tel-paso-texto > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); overflow-wrap: anywhere; }
+.rec-tel-paso-texto > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); overflow-wrap: anywhere; }
 
 .rec-tel-paso-estado {
   padding: 1px 8px;

@@ -212,6 +212,7 @@
 .rec-table-scroll td small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   margin-top: 3px;
 }
 

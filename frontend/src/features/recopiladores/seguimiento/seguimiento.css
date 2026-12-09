@@ -81,6 +81,7 @@
 .rec-seg-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
   margin: 0;
 }
@@ -93,8 +94,8 @@
 
 .rec-seg-dato dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .rec-seg-dato dd {

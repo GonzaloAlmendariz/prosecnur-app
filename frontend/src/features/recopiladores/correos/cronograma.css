@@ -1,7 +1,7 @@
 /* Cronograma de envíos del estudio: una columna por día, una fila por envío (copia la geometría de Supervisión). */
 
 .rec-env-estado { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.rec-env-resumen { margin: 0 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-env-resumen { margin: 0 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 .rec-env-grilla {
   --rec-env-col-nombre: 230px;
@@ -30,6 +30,7 @@
   background: var(--pulso-surface-2);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -89,7 +90,7 @@
   padding: var(--pulso-space-1) var(--pulso-space-3);
 }
 .rec-env-nombre > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
-.rec-env-nombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-env-nombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 .rec-env-celdas { display: contents; }
 .rec-env-dia { grid-row: 1; align-self: stretch; border-left: 1px solid var(--pulso-surface-3); }

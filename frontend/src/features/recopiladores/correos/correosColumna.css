@@ -121,7 +121,7 @@
 .rec-mail-plegable-resumen {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   grid-column: 1;
   grid-row: 2;
 }
