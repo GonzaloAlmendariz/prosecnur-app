@@ -247,8 +247,8 @@
     return(list(list(
       code = "instrument_actor_not_in_catalog",
       message = paste0(
-        "El público asignado ya no pertenece a las fuentes activas de ",
-        "acreditación en Monitoreo."
+        "El público asignado ya no pertenece a las fuentes activas del ",
+        "monitoreo multiactor."
       ),
       field = "actor_key"
     )))

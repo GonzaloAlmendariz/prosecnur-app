@@ -50,7 +50,7 @@ export function dondeDeclararPadron(modos: ModosDelEstudio, para: "publicos" | "
     destinos.push({
       clave: "monitoreo",
       texto: destinos[0]?.clave === "ficha" ? "o declarar en Monitoreo" : "o en Monitoreo",
-      nombre: "Declarar el padrón en Monitoreo de acreditación",
+      nombre: "Declarar el padrón en Monitoreo multiactor",
       href: serializarDireccion({ modulo: "monitoreo", modo: "acreditacion" }),
     });
   }
