@@ -76,7 +76,7 @@
   min-height: 32px;
   padding: 0 var(--pulso-space-2);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   /* Una fila de lista no es un botón con relieve: sin la sombra ni el salto del
    * botón global, que hacían de cada fila una caja dentro de la tarjeta (K4). */
