@@ -10,6 +10,7 @@
 // objeto suelto, escalar como vector de largo uno).
 
 import { apiFetch, handle, headers } from "./core";
+import { lecturaCompartida } from "./lecturaCompartida";
 import { enteroONulo, lista, numeroONulo, registro, texto } from "./normalizarR";
 
 export type EstadoDeAsignacionPlanificada = "comparable" | "otra_muestra" | "sin_asignacion" | "sin_envio" | "sin_campana";
@@ -178,7 +179,6 @@ export function normalizeAsignacionPlanificada(raw: unknown): AsignacionPlanific
 }
 
 export async function getMonitoreoTerritorialAsignacionPlanificada(): Promise<AsignacionPlanificada> {
-  return normalizeAsignacionPlanificada(
-    await handle<unknown>(await apiFetch("/api/monitoreo/territorial/asignacion-planificada", { headers: headers() })),
-  );
+  const ruta = "/api/monitoreo/territorial/asignacion-planificada";
+  return normalizeAsignacionPlanificada(await lecturaCompartida(ruta, async () => handle<unknown>(await apiFetch(ruta, { headers: headers() }))));
 }
