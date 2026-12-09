@@ -12,13 +12,13 @@
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { CATALOGO, nombreDelTipoDeBloque } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ListasDePreguntas, ModoDeVista } from "../modelo/contratoVista";
-import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
+import { corteDelBloque, notaDeFiltros, notaDelFiltroPropio, opcionDelFiltroPropio, type CorteDelBloque } from "../modelo/corteDeBloque";
 import { colorDelBloque, estiloDelBloque } from "../modelo/estiloDeBloque";
 import { leerFormato, ordenDePartida, type FormatoDeBloque } from "../modelo/formatoBloque";
 import { esEnunciado, rotuloCorto, tituloDeBateria, tituloDePregunta } from "../modelo/rotulos";
 import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } from "../modelo/tipos";
 import { avisosParaElModo, baseYAvisos } from "./causas";
-import { enunciadoGuardado } from "./partes";
+import { AVISO_SIN_SU_FILTRO, enunciadoGuardado } from "./partes";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { CuerpoDelBloque } from "./CuerpoDelBloque";
 import { cuentaDeFilas, useDesplazamiento } from "./desplazamiento";
@@ -285,6 +285,10 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
     (v) => rotuloCortoDe(bloque, contexto, v),
     (v, c) => etiquetaDeCategoria(contexto, v, c),
   );
+  // Un filtro sobre la propia pregunta no parte el bloque: muestra todas sus opciones y marca la filtrada, y el pie lo
+  // dice para que su base no parezca un error al lado de la del filtro. Una escala o una fila ya lo dicen por su aviso.
+  const marcada = contexto.modo === "lector" ? opcionDelFiltroPropio(bloque, contexto.filtro) : null;
+  const notaPropia = marcada && !(avisos ?? []).some((a) => a.codigo === AVISO_SIN_SU_FILTRO) ? notaDelFiltroPropio(etiquetaDeCategoria(contexto, marcada.variable, marcada.codigo)) : null;
   const [base, ...deAvisos] = baseYAvisos(pie, avisosParaElModo(avisos ?? [], contexto.modo), { variable: (v) => contexto.rotulosDeFiltros?.[v] ?? rotuloCortoDe(bloque, contexto, v), base: contexto.base?.rotulo });
   // Una lámina no se desplaza. En el lienzo el contenido es inerte: se ve que sigue, pero solo el lector lo recorre.
   const marco = useRef<HTMLElement | null>(null);
@@ -293,7 +297,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
   const { desplaza, filas } = useDesplazamiento(caja, contexto.modo !== "lamina", contexto.modo === "lector", titulo);
   // Cuando la lista se desplaza, el pie dice cuántas filas tiene: lo que no se ve no queda sin anunciar.
   const cuenta = desplaza && contexto.modo === "lector" ? cuentaDeFilas(bloque.tipo, filas) : null;
-  const textoPie = unirNotas(pie ? [base, cuenta, nota, ...deAvisos] : [nota, base, cuenta, ...deAvisos]);
+  const textoPie = unirNotas(pie ? [base, cuenta, notaPropia, nota, ...deAvisos] : [nota, notaPropia, base, cuenta, ...deAvisos]);
   const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
   const conAcciones = contexto.modo === "lector" && CATALOGO[bloque.tipo].conConsulta && !sinCabecera;
   return (
@@ -337,7 +341,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
           // Aditivo para la escena de un recorrido: si todos sus bloques comparten la base, el pie del bloque no la
           // repite y muestra solo las demás notas (`escenas/escenario.css`). En el tablero no cambia nada.
           data-base={pie && base ? unirNotas([base]) : undefined}
-          data-resto={pie && base ? unirNotas([cuenta, nota, ...deAvisos]) : undefined}
+          data-resto={pie && base ? unirNotas([cuenta, notaPropia, nota, ...deAvisos]) : undefined}
         >
           <span className="tb-bloque-base" title={textoPie}>{textoPie}</span>
         </footer>

@@ -24,7 +24,7 @@
  */
 
 import { CATALOGO } from "./catalogo";
-import type { FiltroActivo } from "./contratoVista";
+import type { FiltroActivo, Resaltado } from "./contratoVista";
 import type { Bloque, Filtro, Pagina, Territorio, TipoBloque } from "./tipos";
 
 /** Tope de variables de filtro por cifra (ADR 0151 §7). */
@@ -187,4 +187,21 @@ function listaDeFiltros(nombres: (string | null)[]): string {
   if (conNombre.length !== nombres.length) return nombres.length === 1 ? "a ese filtro" : "a esos filtros";
   if (conNombre.length === 1) return `al filtro ${conNombre[0]}`;
   return `a los filtros ${conNombre.slice(0, -1).join(", ")} y ${conNombre[conNombre.length - 1]}`;
+}
+
+/**
+ * La opción del filtro del lector que cae sobre la propia pregunta del bloque. Ese filtro no lo parte (`corteDelBloque`
+ * lo quita de su corte): el bloque muestra todas sus opciones y marca la elegida, como en las escenas de un recorrido
+ * (`escenas/BloqueDeEscena.tsx`). Solo con un bloque de una pregunta y una opción elegida en ella.
+ */
+export function opcionDelFiltroPropio(bloque: Bloque, filtro: FiltroActivo): Resaltado {
+  const preguntas = bloque.consulta?.variables ?? [];
+  if (preguntas.length !== 1) return null;
+  const propios = filtro.filter((f) => f.variable === preguntas[0]);
+  return propios.length === 1 ? { variable: propios[0].variable, codigo: propios[0].codigo } : null;
+}
+
+/** Nota al pie del bloque que marca la opción de un filtro sobre su propia pregunta: muestra todas, no solo la filtrada. */
+export function notaDelFiltroPropio(categoria: string | null): string {
+  return categoria ? `Todas las opciones, con ${categoria} marcada` : "Todas las opciones, con la del filtro marcada";
 }

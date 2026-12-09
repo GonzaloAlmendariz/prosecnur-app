@@ -82,7 +82,7 @@ export function useInteraccionesEnLaApp(o: {
     return filtrosDeLaPagina(pagina, filtro, fijado, tablero.cortes.variables, (b) => tituloDelBloque(b, rotulosDelBloque(tablero, pagina, b)), rotulo);
   }, [activo, pagina, tablero, filtro, fijado, rotulo]);
 
-  const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero) : {}), [pagina, fijado, puntero]);
+  const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero, filtro) : {}), [pagina, fijado, puntero, filtro]);
 
   const ficha = useMemo(() => {
     if (!activo || !fijado) return null;

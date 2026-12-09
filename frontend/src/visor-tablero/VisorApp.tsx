@@ -23,6 +23,7 @@ import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { PanelFiltros } from "../features/dashboard/tablero/vista/PanelFiltros";
+import { fichasDeFiltros, FichasDeFiltros } from "../features/dashboard/tablero/envoltura/FichasDeFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import {
@@ -332,7 +333,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     () => (pagina ? filtrosDeLaPagina(pagina, filtro, fijado, declarados, (b) => tituloDelBloque(b, rotulosDelBloque(tablero, pagina, b, bases.activa)), rotulo) : { porBloque: {}, notas: {} }),
     [pagina, filtro, fijado, declarados, tablero, bases.activa, rotulo],
   );
-  const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero) : {}), [pagina, fijado, puntero]);
+  const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero, filtro) : {}), [pagina, fijado, puntero, filtro]);
 
   // Los bloques que el clic filtra se piden con su propio filtro (todos llevan el mismo: el del lector más el clic).
   // `claveDelClic` resume el conjunto: con los mismos bloques no se vuelve a pedir.
@@ -417,6 +418,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         titulo={titulo || pagina.nombre}
         subtitulo={tablero.identidad.subtitulo || null}
         casos={textoDeCasos}
+        filtros={abierto ? null : <FichasDeFiltros fichas={fichasDeFiltros(barra, filtro)} alQuitar={(v) => setFiltro(filtro.filter((f) => f.variable !== v))} alQuitarTodos={() => setFiltro([])} />}
         campo={textoDelCampo(paquete.estudio)}
         logos={tablero.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}
         acciones={
