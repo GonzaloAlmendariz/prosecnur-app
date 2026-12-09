@@ -52,7 +52,7 @@ type Lectura =
 type Accion = { tipo: "quieta" } | { tipo: "subiendo" } | { tipo: "quitando" } | { tipo: "fallo"; causa: string };
 
 /** La base de la ronda que se mira, con subir y quitar. Una sola máquina de estados por cada eje. */
-export function useBaseDelCliente(campaignId: string, ronda: number) {
+export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: () => void) {
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
   const [accion, setAccion] = useState<Accion>({ tipo: "quieta" });
 
@@ -71,10 +71,12 @@ export function useBaseDelCliente(campaignId: string, ronda: number) {
     try {
       setLectura({ fase: "lista", estado: await apiMaterialTelefonicaSubirBaseCliente(campaignId, ronda, archivo) });
       setAccion({ tipo: "quieta" });
+      // Sin casos declarados, la base los declara en el backend: la configuración se vuelve a leer.
+      alSubir?.();
     } catch (e: unknown) {
       setAccion({ tipo: "fallo", causa: errorLegible(e).causa });
     }
-  }, [campaignId, ronda]);
+  }, [campaignId, ronda, alSubir]);
 
   const quitar = useCallback(async (): Promise<boolean> => {
     setAccion({ tipo: "quitando" });
@@ -97,10 +99,12 @@ type Props = {
   ronda: number;
   /** Lleva a la llave, los teléfonos y los estratos de la configuración. */
   onEditar: () => void;
+  /** Tras subir el Excel: sin casos declarados, la base los declara y la configuración cambia. */
+  alSubir?: () => void;
 };
 
-export function BaseDelCliente({ config, ronda, onEditar }: Props) {
-  const { lectura, accion, subir, quitar } = useBaseDelCliente(config.campaign_id, ronda);
+export function BaseDelCliente({ config, ronda, onEditar, alSubir }: Props) {
+  const { lectura, accion, subir, quitar } = useBaseDelCliente(config.campaign_id, ronda, alSubir);
   const formato = useGeneracion({ titulo: "Formato de la base del cliente", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "el" });
   const entrada = useRef<HTMLInputElement>(null);
   const [confirmando, setConfirmando] = useState(false);
