@@ -1255,7 +1255,7 @@ export default function XlsformEditorPage() {
   );
   // Lo que la cabecera anuncia, calculado una vez: Editor XLSForm, Cuestionario y Resumen leen el mismo estado.
   const publicacionActiva = activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null;
-  const revisionAlDia = usePublicacionAlDia(workbook, publicacionActiva);
+  const revisionAlDia = usePublicacionAlDia(workbook, publicacionActiva, !dirty);
   const estadoCabecera = useMemo(
     () => deriveEditorHeaderStatus(diagnostics, publicacionActiva, source, { vacio: suiteMetrics.fields === 0, revisionAlDia }),
     [diagnostics, publicacionActiva, source, suiteMetrics.fields, revisionAlDia],
