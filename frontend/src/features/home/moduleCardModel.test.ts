@@ -831,3 +831,37 @@ describe("tarjetas del Home en los demos", () => {
     expect(monitoreo.alert).toBe("58 por revisar");
   });
 });
+
+describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
+  const conTablero = (tablero: Record<string, unknown> | undefined) => {
+    const crudo = makeOverview() as unknown as { facts: { dashboard: Record<string, unknown> } };
+    // El modelo viejo dice "confirmado y con registros": la tarjeta ya no lo lee.
+    crudo.facts.dashboard = { ...crudo.facts.dashboard, confirmed: true, rows_count: 500, tablero };
+    return crudo as unknown as ReturnType<typeof makeOverview>;
+  };
+  const base = { revision: 0, paginas: 0, bloques: 0, recorridos: 0, filtros: 0, enlaces: 0, publicado_en: "", revision_publicada: 0 };
+
+  it("sin tablero guardado está por iniciar aunque el modelo viejo diga lo contrario", () => {
+    const card = view("dashboard", conTablero(undefined));
+    expect(card.viz).toMatchObject({ current: 0, display: "0/3" });
+    expect(card.sub).toBe("Elige las preguntas del tablero");
+    expect(card.facts.map((f) => `${f.value} ${f.label}`)).toEqual(["0 páginas", "0 bloques", "0 recorridos"]);
+  });
+
+  it("con bloques y sin enlace pide publicar y lleva a Publicación", () => {
+    const card = view("dashboard", conTablero({ ...base, revision: 12, paginas: 4, bloques: 19, recorridos: 1, filtros: 4 }));
+    expect(card.viz).toMatchObject({ current: 2, display: "2/3" });
+    expect(card.statusLabel).toBe("En diseño");
+    expect(card.sub).toBe("Falta publicar el tablero");
+    expect(card.facts.map((f) => `${f.value} ${f.label}`)).toEqual(["4 páginas", "19 bloques", "1 recorrido"]);
+    expect(card.action).toMatchObject({ label: "Publicar dashboard", route: "/tablero?seccion=publicacion" });
+  });
+
+  it("publicado con una revisión más nueva avisa los cambios sin publicar", () => {
+    const publicado = { ...base, revision: 9, paginas: 2, bloques: 6, enlaces: 1, publicado_en: "2026-12-01T15:00:00Z", revision_publicada: 9 };
+    expect(view("dashboard", conTablero(publicado))).toMatchObject({ state: "ready", statusLabel: "Publicado" });
+    const cambiado = view("dashboard", conTablero({ ...publicado, revision: 11 }));
+    expect(cambiado).toMatchObject({ state: "active", statusLabel: "Cambios sin publicar" });
+    expect(cambiado.sub).toMatch(/^Publicado el /);
+  });
+});

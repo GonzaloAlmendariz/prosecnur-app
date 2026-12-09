@@ -776,20 +776,22 @@ export function buildModuleCardView(
     }
 
     case "dashboard": {
-      const dashboard = facts.dashboard;
-      const current = dashboard.published
-        ? 3
-        : dashboard.confirmed
-          ? 2
-          : dashboard.rows_count > 0
-            ? 1
-            : 0;
+      // La tarjeta cuenta el tablero (ADR 0151): Datos se da por hecho con el primer
+      // guardado, Diseño con el primer bloque y Publicación con un enlace publicado.
+      // El paquete exportado a carpeta no deja registro en el proyecto.
+      const t = facts.dashboard.tablero ?? {
+        revision: 0, paginas: 0, bloques: 0, recorridos: 0, filtros: 0,
+        enlaces: 0, publicado_en: "", revision_publicada: 0,
+      };
+      const publicado = t.enlaces > 0;
+      const conCambios = publicado && t.revision > t.revision_publicada;
+      const current = publicado ? 3 : t.bloques > 0 ? 2 : t.revision > 0 ? 1 : 0;
       const state: ModuleStatusState =
         nodeState === "warning"
           ? "warning"
-          : dashboard.published
+          : publicado && !conCambios
             ? "ready"
-            : current > 0 || nodeState === "active" || dashboard.sections_count > 0
+            : current > 0 || nodeState === "active"
               ? "active"
               : "pending";
       return {
@@ -797,46 +799,43 @@ export function buildModuleCardView(
         statusLabel:
           state === "warning"
             ? "Requiere atención"
-            : dashboard.published
-            ? "Publicado"
-            : dashboard.confirmed
-              ? "Curación confirmada"
-              : state === "active"
-                ? "En preparación"
-                : "Por iniciar",
+            : publicado
+              ? conCambios ? "Cambios sin publicar" : "Publicado"
+              : t.bloques > 0
+                ? "En diseño"
+                : state === "active"
+                  ? "En preparación"
+                  : "Por iniciar",
         viz: {
           kind: "progress",
           current,
           total: 3,
           display: `${current}/3`,
           label: "etapas",
-          steps: progressSteps(["Datos", "Curación", "Publicación"], current),
+          steps: progressSteps(["Datos", "Diseño", "Publicación"], current),
         },
-        sub:
-          dashboard.published
-            ? "Dashboard disponible para tu cliente"
-            : dashboard.confirmed
-              ? "Falta publicar el entregable"
-              : dashboard.rows_count > 0
-                ? "Los datos están listos para curación"
-                : "Conecta los datos propios del dashboard",
+        sub: publicado
+          ? `Publicado el ${formatCutDate(t.publicado_en)}`
+          : t.bloques > 0
+            ? "Falta publicar el tablero"
+            : t.revision > 0
+              ? "Falta armar las páginas"
+              : "Elige las preguntas del tablero",
         facts: [
-          { label: "secciones", value: formatCount(dashboard.sections_count) },
-          { label: "registros", value: formatCount(dashboard.rows_count) },
-          { label: "excluidas", value: formatCount(dashboard.excluded_vars_count) },
+          { label: t.paginas === 1 ? "página" : "páginas", value: formatCount(t.paginas) },
+          { label: t.bloques === 1 ? "bloque" : "bloques", value: formatCount(t.bloques) },
+          { label: t.recorridos === 1 ? "recorrido" : "recorridos", value: formatCount(t.recorridos) },
         ],
-        action: moduleAction(
-          module,
+        action:
           state === "warning"
-            ? "Revisar dashboard"
-            : dashboard.published
-              ? "Abrir dashboard"
-              : dashboard.confirmed
-                ? "Publicar dashboard"
-                : dashboard.rows_count > 0
-                  ? "Curar dashboard"
-                  : "Preparar dashboard",
-        ),
+            ? moduleAction(module, "Revisar dashboard")
+            : publicado && !conCambios
+              ? moduleAction(module, "Abrir dashboard")
+              : t.bloques > 0
+                ? moduleAction(module, "Publicar dashboard", "/tablero?seccion=publicacion")
+                : t.revision > 0
+                  ? moduleAction(module, "Diseñar dashboard", "/tablero?seccion=diseno")
+                  : moduleAction(module, "Preparar dashboard"),
         alert: nodeAlert,
         summary,
       };
