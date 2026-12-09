@@ -62,6 +62,7 @@ import { useFormaLogica } from "./formaLogica";
 import { VistaListaLogica } from "./VistaListaLogica";
 import { listaLogica } from "./listaLogicaModel";
 import { lecturaPlana, type LectorReferencias } from "../helpers/markdownPregunta";
+import { CabeceraDePestana } from "../shell/CabeceraDePestana";
 
 /** Zoom mínimo. "Ajustar a la pantalla" debe poder mostrar el mapa entero aunque una sección desplegada lo alargue
  *  (el formulario de medios llega a 47 bloques en una columna, que al 30 % se salía por abajo). */
@@ -877,12 +878,113 @@ export function LogicCanvas({
     ? layout?.edges.find((e) => `${e.edge.source}->${e.edge.target}` === insignia.key) ?? null
     : null;
 
+  const fueraDelMapa = graph ? [
+    graph.calculosOmitidos > 0 ? `${graph.calculosOmitidos} ${graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}` : "",
+    graph.automaticosOmitidos > 0 ? `${graph.automaticosOmitidos} ${graph.automaticosOmitidos === 1 ? "dato automático" : "datos automáticos"}` : "",
+    graph.ocultosOmitidos > 0 ? `${graph.ocultosOmitidos} ${graph.ocultosOmitidos === 1 ? "campo oculto" : "campos ocultos"}` : "",
+  ].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1") : "";
+  // La cabecera de la pestaña (TabHeading del kit) lleva las cifras del mapa como detalle y los controles a la derecha.
+  const detalleMapa = `${forma === "lista" ? `${reglasLista} ${reglasLista === 1 ? "regla" : "reglas"} en el formulario` : `${stats.visible} ${stats.visible === 1 ? "tarjeta" : "tarjetas"}, ${stats.edges} ${stats.edges === 1 ? "relación" : "relaciones"}${fueraDelMapa ? `. Fuera del mapa: ${fueraDelMapa}` : ""}`}${readOnly ? " (solo lectura)" : ""}`;
+  const derechaMapa = (
+    <>
+        {acciones}
+        <button
+          type="button"
+          className="pulso-graph-allbutton"
+          onClick={expandAll}
+          title="Expandir todas las secciones (E)"
+          aria-label="Expandir todo"
+        >
+          <ChevronsDown size={13} /> <span className="pulso-graph-allbutton__txt">Expandir todo</span>
+        </button>
+        <button
+          type="button"
+          className="pulso-graph-allbutton"
+          onClick={collapseAll}
+          title="Colapsar todas las secciones (C)"
+          aria-label="Colapsar todo"
+        >
+          <ChevronsUp size={13} /> <span className="pulso-graph-allbutton__txt">Colapsar todo</span>
+        </button>
+        <div
+          className="pulso-graph-iconseg"
+          role="group"
+          aria-label="Zoom y vista"
+        >
+          <button
+            type="button"
+            className="pulso-icon"
+            onClick={() => {
+              triggerSmooth();
+              zoomEn((z) => z - 0.15);
+            }}
+            title="Alejar (-)"
+            aria-label="Alejar"
+          >
+            <ZoomOut size={14} />
+          </button>
+          <button
+            type="button"
+            className="pulso-icon"
+            onClick={() => {
+              triggerSmooth();
+              zoomEn((z) => z + 0.15);
+            }}
+            title="Acercar (+)"
+            aria-label="Acercar"
+          >
+            <ZoomIn size={14} />
+          </button>
+          <button
+            type="button"
+            className="pulso-icon"
+            onClick={() => {
+              triggerSmooth();
+              fitToScreen();
+            }}
+            title="Ajustar zoom para ver todos los bloques (F)"
+            aria-label="Ajustar a la pantalla"
+          >
+            <Maximize2 size={14} />
+          </button>
+          <button
+            type="button"
+            className={`pulso-icon ${legendOpen ? "is-on" : ""}`}
+            onClick={() => setLegendOpen((v) => !v)}
+            title="Leyenda del mapa (?)"
+            aria-expanded={legendOpen}
+            aria-label="Leyenda del mapa"
+          >
+            <Info size={14} />
+          </button>
+        </div>
+        {!embebido && onClose && (
+          <button
+            type="button"
+            className="pulso-icon pulso-icon-danger"
+            onClick={onClose}
+            title="Cerrar (Esc)"
+            aria-label="Cerrar"
+          >
+            <X size={14} />
+          </button>
+        )}
+    </>
+  );
+
   const overlay = (
     <div
       className={`pulso-graph-overlay${embebido ? " is-embebido" : ""}`}
       role={embebido ? "region" : "dialog"}
       aria-label="Mapa de lógica del formulario"
     >
+      {embebido ? (
+        <CabeceraDePestana
+          pestana="logica"
+          detalle={detalleMapa}
+          control={<div className="pulso-graph-header-right">{derechaMapa}</div>}
+        />
+      ) : (
       <header className="pulso-graph-header">
         <div className="pulso-graph-header-left">
           {!embebido && onClose && (
@@ -892,110 +994,12 @@ export function LogicCanvas({
           )}
           <div className="pulso-graph-header-title">
             <strong>{title}</strong>
-            <span>
-              {forma === "lista" ? (
-                <>{reglasLista} {reglasLista === 1 ? "regla" : "reglas"} en el formulario</>
-              ) : (
-                <>
-                  {stats.visible} {stats.visible === 1 ? "tarjeta" : "tarjetas"},{" "}
-                  {stats.edges} {stats.edges === 1 ? "relación" : "relaciones"}
-                  {graph && (graph.calculosOmitidos > 0 || graph.automaticosOmitidos > 0) ? (
-                    <span title="No condicionan ninguna pregunta: los cálculos se editan en Cálculos y los datos automáticos los llena el teléfono.">. Fuera del mapa: {[
-                      graph.calculosOmitidos > 0 ? `${graph.calculosOmitidos} ${graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}` : "",
-                      graph.automaticosOmitidos > 0 ? `${graph.automaticosOmitidos} ${graph.automaticosOmitidos === 1 ? "dato automático" : "datos automáticos"}` : "",
-                    ].filter(Boolean).join(" y ")}</span>
-                  ) : null}
-                </>
-              )}
-              {readOnly ? " (solo lectura)" : ""}
-            </span>
+            <span>{detalleMapa}</span>
           </div>
         </div>
-        <div className="pulso-graph-header-right">
-          {acciones}
-          <button
-            type="button"
-            className="pulso-graph-allbutton"
-            onClick={expandAll}
-            title="Expandir todas las secciones (E)"
-            aria-label="Expandir todo"
-          >
-            <ChevronsDown size={13} /> <span className="pulso-graph-allbutton__txt">Expandir todo</span>
-          </button>
-          <button
-            type="button"
-            className="pulso-graph-allbutton"
-            onClick={collapseAll}
-            title="Colapsar todas las secciones (C)"
-            aria-label="Colapsar todo"
-          >
-            <ChevronsUp size={13} /> <span className="pulso-graph-allbutton__txt">Colapsar todo</span>
-          </button>
-          <div
-            className="pulso-graph-iconseg"
-            role="group"
-            aria-label="Zoom y vista"
-          >
-            <button
-              type="button"
-              className="pulso-icon"
-              onClick={() => {
-                triggerSmooth();
-                zoomEn((z) => z - 0.15);
-              }}
-              title="Alejar (-)"
-              aria-label="Alejar"
-            >
-              <ZoomOut size={14} />
-            </button>
-            <button
-              type="button"
-              className="pulso-icon"
-              onClick={() => {
-                triggerSmooth();
-                zoomEn((z) => z + 0.15);
-              }}
-              title="Acercar (+)"
-              aria-label="Acercar"
-            >
-              <ZoomIn size={14} />
-            </button>
-            <button
-              type="button"
-              className="pulso-icon"
-              onClick={() => {
-                triggerSmooth();
-                fitToScreen();
-              }}
-              title="Ajustar zoom para ver todos los bloques (F)"
-              aria-label="Ajustar a la pantalla"
-            >
-              <Maximize2 size={14} />
-            </button>
-            <button
-              type="button"
-              className={`pulso-icon ${legendOpen ? "is-on" : ""}`}
-              onClick={() => setLegendOpen((v) => !v)}
-              title="Leyenda del mapa (?)"
-              aria-expanded={legendOpen}
-              aria-label="Leyenda del mapa"
-            >
-              <Info size={14} />
-            </button>
-          </div>
-          {!embebido && onClose && (
-            <button
-              type="button"
-              className="pulso-icon pulso-icon-danger"
-              onClick={onClose}
-              title="Cerrar (Esc)"
-              aria-label="Cerrar"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
+        <div className="pulso-graph-header-right">{derechaMapa}</div>
       </header>
+      )}
 
       <div className={`pulso-graph-body ${selectedEdgeIdx !== null ? "has-edge-panel" : ""}${forma === "lista" ? " is-lista" : ""}`}>
         {/* Toolbar flotante estilo Obsidian Canvas: auto-layout, filtro

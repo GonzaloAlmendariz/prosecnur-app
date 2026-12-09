@@ -59,6 +59,7 @@ import { filtrosDePrueba, filtrosSinAplicar, opcionesVisiblesEnPrueba, podarResp
 import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencias } from "../helpers/markdownPregunta";
 import { TextoPregunta } from "../helpers/markdownTexto";
 import { stripMarkdown } from "../helpers/markdown";
+import { CabeceraDePestana } from "./CabeceraDePestana";
 
 export type FormSimulatorProps = {
   workbook: XlsformEditorWorkbook;
@@ -515,17 +516,10 @@ export function FormSimulator({
       role="region"
       aria-label="Probar formulario"
     >
-      <header className="pulso-graph-header">
-        <div className="pulso-graph-header-left">
-          <div className="pulso-graph-header-title">
-            <strong>Probar formulario</strong>
-            <span>
-              {answeredCount} de {visibleQuestions.length} respondida
-              {visibleQuestions.length === 1 ? "" : "s"}
-            </span>
-          </div>
-        </div>
-        <div className="pulso-graph-header-right">
+      <CabeceraDePestana
+        pestana="probar"
+        detalle={`${answeredCount} de ${visibleQuestions.length} ${visibleQuestions.length === 1 ? "respondida" : "respondidas"}`}
+        control={<div className="pulso-graph-header-right">
           {currentPage ? (
             <AccesosPaneles abierto={panelAbierto} respondidas={respondidas.length}
               onAlternar={(panel) => {
@@ -537,8 +531,8 @@ export function FormSimulator({
           <button type="button" className="pulso-xfsim-pill" onClick={reset}>
             <RotateCcw size={13} /> Reiniciar
           </button>
-        </div>
-      </header>
+        </div>}
+      />
 
       <div className="pulso-xfsim-progress" aria-hidden="true">
         <i style={{ transform: `scaleX(${progressFraction})` }} />

@@ -103,3 +103,10 @@
     border-right: 0; border-bottom: 1px solid var(--pulso-border);
   }
 }
+
+/* La cabecera del kit (TabHeading) en las pestañas de página completa: el mismo alto que la burbuja del riel,
+   para que el ícono del riel y el de la cabecera queden en la misma línea. */
+.pulso-xf-pestana .is-embebido > .pulso-xf-cabecera-pestana {
+  min-height: calc(var(--pulso-nav-item-height) + 2 * var(--pulso-rail-bubble-offset));
+  flex-shrink: 0;
+}
