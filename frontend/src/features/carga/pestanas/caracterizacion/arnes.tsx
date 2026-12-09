@@ -391,6 +391,7 @@ export function variablesDeBase(nombre: string) {
     calculadas: [],
     retiradas: [],
     retiradas_pendientes: [],
+    resumenes: {},
   };
 }
 
