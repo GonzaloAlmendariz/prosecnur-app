@@ -47,7 +47,7 @@ test_that("sin uso declarado un formulario es la encuesta; el autosave no borra 
   listado <- .xlsform_forms_list(s)[[1]]
   expect_equal(listado$uso, "control")
   expect_match(listado$kobo$url, "#/forms/aBc123/landing$")
-  expect_error(xlsform_uso_declarar(sid, "form-control", "registro"), class = "api_error")
+  expect_error(xlsform_uso_declarar(sid, "form-control", "bitacora"), class = "api_error")
 })
 
 test_that("el contrato de control depende del tipo de estudio y se empareja por nombre, alias y tipo", {

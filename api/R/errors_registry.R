@@ -840,6 +840,8 @@ errores_registrados <- function() {
     "E_LABEL_OVERRIDES_FALTANTE",                            "router_label_overrides.R",          "400",
     "E_LABEL_OVERRIDES_INVALIDAS",                           "label_overrides.R",                 "400",
     "E_LABEL_OVERRIDES_SIN_CHOICES",                         "label_overrides.R",                 "500",
+    "E_LIBRO_CODIGOS_FORMATO",                               "xlsform_libro_codigos.R",           "400",
+    "E_LIBRO_CODIGOS_VACIO",                                 "xlsform_libro_codigos.R",           "400",
     "E_LIMPIEZA_ACTION",                                     "limpieza_decision_engine.R",        "400",
     "E_LIMPIEZA_BASE_VACIA",                                 "limpieza_cierre_base.R",            "409",
     "E_LIMPIEZA_CASCADA",                                    "limpieza_tablas_dependientes.R",      "500",
