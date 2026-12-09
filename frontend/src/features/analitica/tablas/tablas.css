@@ -577,7 +577,9 @@
 
 .pulso-analitica-frame .tablas-superficie .analitica-segmented button:hover:not(:disabled):not(.is-on),
 .pulso-analitica-frame .tablas-superficie .analitica-segmented button:focus-visible:not(.is-on) {
-  background: var(--pulso-surface);
+  /* Como el segmentado del kit: el pase del cursor solo oscurece el texto. Una ficha blanca sin filete tenía otra
+     geometría que la elegida. */
+  background: transparent;
   color: var(--pulso-text);
   box-shadow: none;
 }
@@ -585,7 +587,7 @@
 .pulso-analitica-frame .tablas-superficie .analitica-segmented button.is-on,
 .tablas-superficie .analitica-segmented button.is-on {
   background: var(--pulso-surface);
-  color: var(--pulso-text);
+  color: var(--module-accent, var(--pulso-primary));
   box-shadow: var(--pulso-shadow-low), inset 0 0 0 1px var(--pulso-border);
   font-weight: var(--pulso-weight-semibold);
 }

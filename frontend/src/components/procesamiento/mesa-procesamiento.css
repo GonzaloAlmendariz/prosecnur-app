@@ -697,6 +697,28 @@
   background: var(--pulso-text-faint) padding-box;
 }
 
+/* Los cuerpos que desplazan dentro de la mesa dibujan su barra siempre. En macOS la barra superpuesta no aparece
+   hasta que se desplaza, y un contenedor con más contenido que alto (los ajustes de Cruces miden unas cinco veces
+   su caja) se leía cortado, sin señal de que sigue. Una barra con estilo propio queda a la vista en todo equipo. */
+.pulso-main--processing :is(.pulso-panel-de-mesa-cuerpo, .pulso-mesa-pestana-pila, .tablas-panel-cuerpo)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.pulso-main--processing :is(.pulso-panel-de-mesa-cuerpo, .pulso-mesa-pestana-pila, .tablas-panel-cuerpo)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pulso-main--processing :is(.pulso-panel-de-mesa-cuerpo, .pulso-mesa-pestana-pila, .tablas-panel-cuerpo)::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-border-strong, var(--pulso-border)) padding-box;
+}
+
+.pulso-main--processing :is(.pulso-panel-de-mesa-cuerpo, .pulso-mesa-pestana-pila, .tablas-panel-cuerpo)::-webkit-scrollbar-thumb:hover {
+  background: var(--pulso-text-faint) padding-box;
+}
+
 /* Zona de clic (auditoría, pasada 8): la cifra enlazada ("4/54") mide 19 px de alto; su zona llega a 25. */
 .pulso-cifra-pestana dd a,
 .tablas-cifra-cabecera dd a {
