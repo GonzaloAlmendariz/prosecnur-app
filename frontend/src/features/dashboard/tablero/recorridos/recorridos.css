@@ -213,11 +213,10 @@
   z-index: 40;
   top: calc(100% + var(--pulso-space-2));
   right: 0;
-  width: 320px;
+  width: 360px;
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+  overflow: hidden;
   border-radius: var(--pulso-radius-card, 14px);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-popover);
@@ -225,17 +224,12 @@
   animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
 }
 
-.tablero-rec-patron-cab {
+/* La cabecera es la del kit (CabeceraPanel): título y X a 16 px del borde, con su filete. */
+.tablero-rec-patron-cuerpo {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--pulso-space-2);
-}
-
-.tablero-rec-patron-cab strong {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
 }
 
 .tablero-rec-patron-panel .is-ancho {
