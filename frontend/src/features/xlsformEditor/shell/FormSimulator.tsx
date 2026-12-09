@@ -22,6 +22,7 @@ import {
   Pencil,
   QrCode,
   RotateCcw,
+  Wand2,
 } from "lucide-react";
 import type {
   BuilderNode,
@@ -60,6 +61,7 @@ import { esNotaSinTexto, pistaLegible, textoPreguntaPlano, type LectorReferencia
 import { TextoPregunta } from "../helpers/markdownTexto";
 import { stripMarkdown } from "../helpers/markdown";
 import { CabeceraDePestana } from "./CabeceraDePestana";
+import { useResponderSeccion } from "./simulador/useResponderSeccion";
 
 export type FormSimulatorProps = {
   workbook: XlsformEditorWorkbook;
@@ -322,6 +324,21 @@ export function FormSimulator({
       (respuestas) => calcularValores(structure?.outline ?? [], respuestas, semilla)));
   }, [filtros, workbook, structure, semilla, nodoDe, repDeSeccion, ctx, activas]);
 
+  // "Responder la sección": una respuesta de ejemplo para cada pregunta visible sin responder de la sección abierta.
+  const pendienteDeEjemplo = useCallback((node: BuilderNode) =>
+    node.kind === "question" && node.name !== "" && ANSWERABLE_BASES.has(node.typeInfo.base)
+    && (nodeState.get(node.rowIndex)?.visible ?? false) && !hasAnswer(contexto[node.name]) && !esSoloLectura(node, contexto),
+  [nodeState, contexto]);
+  const opcionesDeEjemplo = useCallback((node: BuilderNode) => {
+    const visibles = opcionesFiltradas.get(node.rowIndex);
+    return conOtro(choicesByList.get(node.typeInfo.listName) ?? [], node.typeInfo.orOther)
+      .filter((o) => !visibles || visibles.has(o.name)).map((o) => o.name);
+  }, [opcionesFiltradas, choicesByList]);
+  const deEjemplo = useResponderSeccion({
+    nodos: currentPage?.nodes ?? [], pendiente: pendienteDeEjemplo, opciones: opcionesDeEjemplo,
+    respuestas: contexto, responder: setAnswer, clave: currentPage?.id ?? "",
+  });
+
   const reset = useCallback(() => {
     setAnswers({});
     setAgregadas({});
@@ -528,7 +545,18 @@ export function FormSimulator({
                 hoja.current?.parentElement?.scrollTo({ top: 0 });
               }} />
           ) : null}
-          <button type="button" className="pulso-xfsim-pill" onClick={reset}>
+          {deEjemplo.sinEjemplo.length ? (
+            <span className="pulso-xfsim-sin-ejemplo" role="status" title={deEjemplo.sinEjemplo.join(", ")}>
+              {deEjemplo.sinEjemplo.length === 1 ? "1 pregunta" : `${deEjemplo.sinEjemplo.length} preguntas`} sin respuesta de ejemplo que cumpla su regla
+            </span>
+          ) : null}
+          {currentPage && !finalizada ? (
+            <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.empezar} disabled={deEjemplo.activo}
+              title="Responde con valores de ejemplo las preguntas visibles sin responder de esta sección">
+              <Wand2 size={13} /> Responder la sección
+            </button>
+          ) : null}
+          <button type="button" className="pulso-xfsim-pill" onClick={() => { deEjemplo.limpiar(); reset(); }}>
             <RotateCcw size={13} /> Reiniciar
           </button>
         </div>}

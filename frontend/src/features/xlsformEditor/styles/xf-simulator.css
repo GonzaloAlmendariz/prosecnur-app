@@ -867,3 +867,13 @@ input[type="range"].pulso-xfsim-range-input:focus-visible::-moz-range-thumb {
 .pulso-xfsim-options.is-escala .pulso-xfsim-option {
   white-space: normal;
 }
+
+/* "Responder la sección": qué quedó sin respuesta de ejemplo (2026-12-09). */
+.pulso-xfsim-sin-ejemplo {
+  max-width: 260px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  color: var(--pulso-text-soft);
+  line-height: 1.3;
+}
+.pulso-xfsim-pill:disabled { cursor: default; opacity: 0.6; }
