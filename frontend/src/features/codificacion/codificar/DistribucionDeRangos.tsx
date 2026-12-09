@@ -1,10 +1,10 @@
 // Debajo de los rangos de una numérica: una barra por valor observado, pintada con el color de su rango.
 // Los rangos son ordinales y se pintan con la secuencia de datos (`--pulso-data-seq-*`); lo que queda sin
-// rango va en gris con trama. El modelo vive en `distribucionDeRangos.ts`.
+// rango va en gris con trama. El modelo vive en `distribucionDeRangosModelo.ts`.
 
 import type { Grupo, RespuestaUnica } from "../../../api/codificacion";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { distribucionDeRangos, escalonDeRango } from "./distribucionDeRangos";
+import { distribucionDeRangos, escalonDeRango } from "./distribucionDeRangosModelo";
 
 /** Con más barras que esto los valores del eje se pisan: solo se rotulan el primero y el último. */
 const TOPE_CON_ROTULO = 32;
