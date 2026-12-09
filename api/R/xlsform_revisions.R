@@ -502,6 +502,7 @@
     }
     openxlsx::saveWorkbook(wb, tmp, overwrite = TRUE)
     xlsx_quitar_relaciones_huerfanas(tmp)
+    xlsx_corregir_dimension(tmp)
   }, error = function(e) {
     stop_api(
       500,

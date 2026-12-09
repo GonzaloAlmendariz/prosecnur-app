@@ -133,6 +133,7 @@ carga_sav_sintetizar_xlsform <- function(df, titulo = "base_sav") {
     openxlsx::writeData(wb, hoja, sintesis[[hoja]])
   }
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  xlsx_corregir_dimension(path)
   readBin(path, "raw", n = file.info(path)$size)
 }
 
