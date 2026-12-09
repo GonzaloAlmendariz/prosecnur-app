@@ -346,6 +346,8 @@ test_that("el formato trae las columnas que pide el barrido, sin filas, y se reg
     sub(".*Target=\"\\.\\./([^\"]+)\".*", "xl/\\1", regmatches(xml, gregexpr("<Relationship\\b[^>]*/>", xml))[[1]])
   }))
   expect_true(all(destinos %in% entradas))
+  hoja1 <- paste(readLines(file.path(dir, "xl/worksheets/sheet1.xml"), warn = FALSE), collapse = "")
+  expect_false(grepl("<dimension ref=\"A1\"/>", hoja1, fixed = TRUE))
 })
 
 test_that("HTTP: las cinco rutas con el serializador de producción", {

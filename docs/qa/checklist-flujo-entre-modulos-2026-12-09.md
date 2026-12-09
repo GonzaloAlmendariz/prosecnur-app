@@ -25,7 +25,7 @@ Estados: hecho, bloqueado (decisión de Gonzalo), derivado (lo cierra el hilo du
 | H17 | En Gráficos, "Armar el resumen ejecutivo" con "Elegir todas" inserta una lámina "Aperturas por grupo" con error que bloquea la exportación. | Gráficos, resumen ejecutivo | derivado al hilo de Procesamiento |
 | H18 | La lámina de cobertura toma padrón y meta solo de Cálculo de muestra o de Monitoreo de acreditación; no usa la base del cliente de Material de campo. | Gráficos, cobertura | bloqueado: decisión metodológica |
 | H19 | El Dashboard abría como "Tablero sin título" con el nombre del estudio declarado en la Ficha. | `dashboard_tablero_modelo.R`: `.tablero_leer` | hecho, test en `test-flujo-entre-modulos.R` |
-| H20 | El formato de la base del cliente que descarga Material de campo no abría con openpyxl (relaciones de dibujo huérfanas). | `collection_telefonica_base_cliente.R` | hecho, test en `test-collection-telefonica-base-cliente.R` (rojo sin el arreglo). Su rango "A1" se corrige cuando entre el PR 43, sumando ahí la misma llamada |
+| H20 | El formato de la base del cliente que descarga Material de campo no abría con openpyxl (relaciones de dibujo huérfanas). | `collection_telefonica_base_cliente.R` | hecho, test en `test-collection-telefonica-base-cliente.R` (rojo sin el arreglo). También corrige su rango "A1" con `xlsx_corregir_dimension` (del PR 43, ya en main) |
 | H21 | El skill `dominio-prosecnur` listaba módulos retirados (Planner, Bitácora). | `.claude/skills/dominio-prosecnur/SKILL.md` | hecho, `sync-agentic-os --check` verde |
 
 ## Estudio territorial (Encuesta de opinión pública, Lima Metropolitana)
