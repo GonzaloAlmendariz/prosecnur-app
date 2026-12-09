@@ -49,6 +49,7 @@
 .rec-tel-asg-pool-titulo {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .rec-tel-asg-chips {
@@ -73,8 +74,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -145,13 +146,15 @@
 .rec-tel-asg-cuota-cabeza strong {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .rec-tel-asg-cuota-cifra {
   flex: none;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -179,6 +182,7 @@
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 

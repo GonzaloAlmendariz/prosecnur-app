@@ -472,7 +472,7 @@
 
 .rec-mail-bloque-titulo {
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .rec-mail-bloque.is-active .rec-mail-bloque-titulo {
@@ -482,6 +482,7 @@
 .rec-mail-bloque-resumen {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -509,6 +510,7 @@
   display: inline-flex;
   font-family: inherit;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   height: 24px;
   padding: 0 8px;
 }
@@ -663,7 +665,7 @@
 
 .rec-mail-insp-cabeza h3 {
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
   margin: 0;
 }
 
@@ -716,6 +718,7 @@
 .rec-mail-contador {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -754,6 +757,7 @@ textarea.rec-mail-input {
 .rec-mail-ayuda {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
 }
 

@@ -59,8 +59,8 @@
   background: transparent;
   color: var(--pulso-text-soft);
   font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
   cursor: pointer;
   box-shadow: none;

@@ -85,6 +85,7 @@
 .rec-traspaso-que > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .rec-traspaso-que > .rec-traspaso-accion {
@@ -136,7 +137,7 @@
   color: var(--pulso-text-faint);
   display: flex;
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   gap: 6px;
 }
 
@@ -158,7 +159,8 @@
 
 .rec-traspaso-causa {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 

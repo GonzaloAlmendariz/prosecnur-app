@@ -76,6 +76,7 @@
   background: var(--pulso-module-fieldkit);
   color: var(--pulso-surface);
   font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-micro-weight);
 }
 
 .rec-sup-crono-filas { display: flex; flex-direction: column; }
@@ -114,6 +115,7 @@
 .rec-sup-crono-nombre > span {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -135,8 +137,8 @@
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: 8px;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
