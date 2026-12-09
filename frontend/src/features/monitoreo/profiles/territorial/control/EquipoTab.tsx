@@ -1,3 +1,4 @@
+import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
 import { memo, useMemo } from "react";
 import { Ban, Users, X } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -46,6 +47,7 @@ function EquipoTabImpl({
   );
 
   // Estado solo dice la excepción (producción anulada): sin ninguna, la columna entera quedaba vacía.
+  useRetirarPanelSinElemento(anular, { listo: modelo.filas.length > 0, hayElemento: pedido != null });
   const conExcepcion = modelo.filas.some((fila) => estadoDeExcepcion(fila) != null);
 
   if (!modelo.filas.length) {

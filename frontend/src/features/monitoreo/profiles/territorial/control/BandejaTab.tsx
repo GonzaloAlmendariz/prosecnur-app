@@ -30,6 +30,7 @@ import { indiceDeManzanas, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzanaEnUso";
 import { focoDeAccion, fraseDeConsulta, leerFocoDeAccion } from "../avance/manzanaEnUsoModelo";
+import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
 import "./bandeja.css";
 import "../avance/manzanaEnUso.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
@@ -85,6 +86,9 @@ function BandejaTabImpl({
   const elegido = casoEnFoco(filas, enFoco.caso);
   // La ficha es el panel `caso` (`panel=caso&foco=55d44a44`): al salir de la pestaña se cierra con su foco.
   const ficha = useFichaDelCaso({ foco, hayCaso: elegido != null, otroPanelAbierto: anular.abierto || panelManzana.abierto, escribirFoco });
+  useRetirarPanelSinElemento(ficha, { listo: modelo.disponible, hayElemento: elegido != null });
+  useRetirarPanelSinElemento(anular, { listo: modelo.disponible, hayElemento: elegido != null });
+  useRetirarPanelSinElemento(panelManzana, { listo: modelo.disponible, hayElemento: consultaElegida != null });
   const elegir = (caso: CasoDeBandeja | null) => escribirFoco(focoDeBandeja(motivo, caso ? claveDeCaso(caso) : null), { panel: caso ? PANEL_CASO.id : null });
   // Otro filtro conserva la ficha si su caso sigue en la lista; si no, la cierra también en la dirección.
   const filtrar = (nuevoMotivo: MotivoDeBandeja | null, nuevoDistrito: string | null) => {

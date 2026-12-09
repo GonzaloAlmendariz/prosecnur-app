@@ -1641,6 +1641,20 @@
    Insumos, Subsanaciones, Anulaciones, Faltante) es el del botón Actualizar de
    la barra del modo: el tono del módulo. theme.css declara este token solo
    dentro de `.pulso-button`; aquí se abre al resto del área de trabajo. */
+/* Los diálogos y popovers que van en portal a body salen de `.mon-workbench`:
+   sus raíces se listan aquí para que el primario siga en el tono del módulo
+   (B12 de la auditoría: "Generar la Ronda 2" e "Ir a Fuentes" salían marinos).
+   Los portales de un perfil lo declaran en su hoja (Telefónico: supervision.css).
+   Contrato: shell/acentoEnPortales.contract.test.ts. */
+.fuentes-conectar-fondo,
+.mon-flotante-velo,
+.mon-cuotas-velo,
+.mon-filtro-preg-popover,
+.aulas-reemplazo-fondo,
+.aulas-refuerzo-fondo {
+  --pulso-button-accent: var(--pulso-module-monitoring);
+}
+
 .mon-workbench {
   --pulso-button-accent: var(--module-accent, var(--pulso-module-monitoring));
 }
