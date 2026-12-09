@@ -43,3 +43,7 @@
 
 .xfo-lo-escribe__enlace:hover { text-decoration: underline; }
 .xfo-lo-escribe__enlace:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: 3px; }
+
+/* El token con un código distinto de "t": cada campaña de correo debe usar ese nombre (2026-12-09). */
+.xfo-lo-escribe--nota { margin-top: 8px; font-size: var(--pulso-type-caption-size); }
+.xfo-lo-escribe--nota code { color: var(--pulso-text); }
