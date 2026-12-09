@@ -982,6 +982,8 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
     incremental_source_ids = incremental_source_ids,
     empty_source_ids = .monitoreo_sync_empty_source_ids(result$sync_summary %||% list())
   )
+  # El universo desde la base del cliente de Material, al día con esta lectura (monitoreo_universo_desde_material.R).
+  combined_data <- monitoreo_datos_con_universo_material(s_prev, combined_data)
   .monitoreo_sync_oncomplete_log("merge", t_fase, list(rows = nrow(combined_data)))
 
   # -- normalize: config del resultado sobre la config vigente ----------------
