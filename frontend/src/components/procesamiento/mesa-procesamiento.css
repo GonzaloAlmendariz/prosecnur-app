@@ -98,8 +98,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -227,7 +227,7 @@
 .pulso-cifra-pestana-base {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .pulso-cifra-pestana-punto {
@@ -418,8 +418,8 @@
   border-radius: var(--pulso-radius-chip);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 

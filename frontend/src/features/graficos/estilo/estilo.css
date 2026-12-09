@@ -141,8 +141,8 @@
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: 0.02em;
   white-space: nowrap;
 }

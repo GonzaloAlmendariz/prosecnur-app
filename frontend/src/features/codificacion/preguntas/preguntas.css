@@ -143,8 +143,8 @@
   padding: var(--pulso-space-3) var(--preg-riel) var(--pulso-space-1);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -459,6 +459,7 @@
 .pulso-preg-res-leyenda {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -508,7 +509,7 @@
 .pulso-preg-anillo > b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -528,6 +529,7 @@
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -591,8 +593,8 @@
 .pulso-preg-insp-titulo {
   margin: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
   line-height: 1.3;
 }
 
@@ -625,7 +627,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.3;
 }
 
@@ -641,6 +643,7 @@
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -1082,6 +1085,7 @@
   display: block;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Los bloques de la unidad llenan el alto de su fila (C3: el interior sin usar es el mismo en todos). Cuando

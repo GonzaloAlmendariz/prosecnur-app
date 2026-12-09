@@ -33,8 +33,8 @@
   margin: 0;
   /* La caja del título mide la fila de la barra: arranca a la altura del primer botón del rail en todas las pestañas. */
   line-height: var(--pulso-control-height-md);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
   color: var(--pulso-text);
 }
 
@@ -75,7 +75,7 @@
 .pulso-f6-informe-cabecera h3 {
   margin: 0;
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
   color: var(--pulso-text);
 }
 
@@ -403,12 +403,14 @@
 
 .pulso-f6-nivel-texto b {
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .pulso-f6-nivel-texto small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-f6-niveles-nota {
@@ -620,14 +622,14 @@
 
 .pulso-f6-lectura-lab {
   /* G6: rótulo en castellano normal, sin versalitas. */
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text-soft);
 }
 
 .pulso-f6-lectura-grande {
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   color: var(--pulso-text);
   overflow-wrap: anywhere;
 }
@@ -645,7 +647,7 @@
 
 .pulso-f6-lectura-lamina figcaption {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   color: var(--module-accent);
 }
 
@@ -668,7 +670,8 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text);

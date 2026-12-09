@@ -175,6 +175,7 @@
 .datos-codigo code {
   display: block;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: inherit;
   overflow-wrap: anywhere;
 }
@@ -249,6 +250,7 @@
 .datos-celda-opciones {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -268,6 +270,7 @@
 .datos-con-dato-texto {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* La fila de una sección: el nombre y lo que se decide sobre ella, a la vista. */
@@ -297,8 +300,8 @@
 
 .datos-seccion-nombre strong {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   overflow-wrap: anywhere;
 }
 
@@ -317,6 +320,7 @@
 .datos-seccion-conteo {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
