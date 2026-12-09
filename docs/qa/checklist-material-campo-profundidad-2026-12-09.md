@@ -94,6 +94,7 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | B14 | Campañas hermanas sin botón de cierre: lleva el de los demás diálogos del módulo | `correos/AplicarAHermanas.tsx` | ☑ captura |
 | B18 | Popover de variables de Contactos: interruptor del kit, "Cancelar" como botón secundario, "Guardando" sin puntos suspensivos | `correos/contactos/SelectorDeVariables.tsx` | ☑ captura |
 | F5 | Los diálogos del módulo (montados fuera de la página) tenían los interruptores en el azul de la app: llevan el verde del módulo, como en la página | `styles/recopiladores-shell.css` | ☑ medido en Campañas hermanas |
+| B13 | Borrar campaña: lo que se pierde en una caja neutra (era recuadro ámbar con franja lateral); el paso final con el botón rojo relleno del kit (`confirm`), el primero sigue con contorno; botón de cierre como los demás diálogos; "Borrando" sin puntos suspensivos. La confirmación común del kit para toda la app queda en el hilo transversal | `correos/ConfirmarBorrarCampana.tsx`, `correos/correosCampanas.css` | ☑ captura del primer paso y tests |
 
 ## Guía (capítulo 02 y Sesión 2)
 

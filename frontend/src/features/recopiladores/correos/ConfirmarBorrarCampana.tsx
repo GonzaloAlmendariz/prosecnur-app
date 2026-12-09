@@ -15,7 +15,7 @@ import { useEffect, useId, useReducer, useRef } from "react";
 import type { MailCampaignSummary } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
-import { Loader2, Trash2 } from "../../../vendor/lucide-react";
+import { Loader2, Trash2, X } from "../../../vendor/lucide-react";
 import { useFocoDeRetorno } from "../campanas/focoDeRetorno";
 import { BORRADO_INICIAL, nombreConfirmado, reducirBorrado, rotuloDeCampana } from "./modeloCampanas";
 import type { ResultadoDelBorrado } from "./useCampanas";
@@ -75,6 +75,9 @@ export function ConfirmarBorrarCampana({ panel, campana, onBorrar, onCancelar }:
             <Dialog.Title className="rec-camp-dialogo-titulo">
               {campana ? `Borrar "${campana.name}"` : "Borrar campaña"}
             </Dialog.Title>
+            <Dialog.Close asChild>
+              <PulsoButton variant="icon" size="sm" aria-label="Cerrar" disabled={borrando}><X size={16} aria-hidden /></PulsoButton>
+            </Dialog.Close>
           </header>
           <div className="rec-camp-dialogo-cuerpo rec-camp-borrar-cuerpo">
             {!campana ? (
@@ -139,12 +142,13 @@ export function ConfirmarBorrarCampana({ panel, campana, onBorrar, onCancelar }:
             {campana && fase.paso !== "aviso" ? (
               <PulsoButton
                 variant="danger"
+                confirm
                 size="sm"
                 disabled={borrando || !nombreConfirmado(fase, campana.name)}
                 onClick={() => { void confirmar(); }}
               >
                 {borrando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Trash2 size={14} aria-hidden />}
-                {borrando ? "Borrando…" : "Borrar campaña"}
+                {borrando ? "Borrando" : "Borrar campaña"}
               </PulsoButton>
             ) : null}
           </div>

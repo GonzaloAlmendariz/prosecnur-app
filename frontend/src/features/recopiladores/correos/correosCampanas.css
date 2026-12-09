@@ -586,10 +586,11 @@
   flex: none;
 }
 
+/* Lo que se pierde, en una caja neutra: sin recuadro ámbar ni franja lateral (pasada de diálogos, B13). El rojo
+   queda para el botón final. */
 .rec-camp-borrar-bloque {
-  background: var(--pulso-warn-bg);
-  border: 1px solid var(--pulso-warn-border);
-  border-left-width: 3px;
+  background: var(--pulso-surface-2);
+  border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius);
   color: var(--pulso-text);
   padding: var(--pulso-space-3);
