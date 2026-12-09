@@ -264,6 +264,7 @@ errores_registrados <- function() {
     # Campaña de supervisión del telefónico (ADR 0125 anexo A3).
     "E_COLLECTION_SUPERVISION_SIN_LOTE",                     "collection_campaigns_supervision.R", "409",
     "E_COLLECTION_SUPERVISION_UNICA",                        "collection_campaigns_supervision.R", "409",
+    "E_COLLECTION_SUPERVISION_RETIRADA",                     "collection_campaigns.R",            "409",
     "E_COLLECTION_SUPERVISION_COLUMNAS_STALE",               "collection_supervision_base.R",     "409",
     "E_COLLECTION_SUPERVISION_COLUMNAS_INVALIDAS",           "collection_supervision_base.R",     "422",
     "E_COLLECTION_SUPERVISION_SHEETS_SIN_BARRIDO",           "collection_supervision_sheets.R",   "409",
