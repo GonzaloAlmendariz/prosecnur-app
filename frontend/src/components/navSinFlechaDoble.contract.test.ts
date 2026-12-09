@@ -32,7 +32,11 @@ describe("botón de navegación sin flecha doble", () => {
   });
 
   it("ningún botón con nav agrega su propia flecha", () => {
-    const fallas = archivos(RAIZ).flatMap((f) => flechasDobles(readFileSync(f, "utf8")).map((h) => `${f.slice(RAIZ.length + 1)}: ${h}`));
+    const fuentes = archivos(RAIZ);
+    // Centinela: si el recorrido deja de encontrar archivos, el guard pasaría en verde sin mirar nada.
+    expect(fuentes.length).toBeGreaterThan(500);
+    expect(fuentes.filter((f) => /<PulsoButton(?:Enlace)?\b[^>]*\bnav\b/.test(readFileSync(f, "utf8"))).length).toBeGreaterThan(5);
+    const fallas = fuentes.flatMap((f) => flechasDobles(readFileSync(f, "utf8")).map((h) => `${f.slice(RAIZ.length + 1)}: ${h}`));
     expect(fallas).toEqual([]);
   });
 });
