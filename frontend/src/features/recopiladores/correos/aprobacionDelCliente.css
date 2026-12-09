@@ -78,3 +78,40 @@
 .rec-apr > .pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
 .rec-apr > .pulso-panel > .pulso-panel-header { margin-bottom: 0; }
 .rec-apr-hito-cabeza > b { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+
+/* Los tres pasos de la aprobación, de izquierda a derecha, sobre el historial. */
+.rec-apr-pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-3);
+  padding: 0 0 var(--pulso-space-3);
+  list-style: none;
+  border-bottom: 1px solid var(--pulso-border);
+}
+.rec-apr-paso { display: flex; align-items: flex-start; gap: var(--pulso-space-2); min-width: 0; }
+.rec-apr-paso-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pulso-border-strong, var(--pulso-border));
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+}
+.rec-apr-paso[data-estado="hecho"] .rec-apr-paso-num {
+  border-color: var(--pulso-module-fieldkit);
+  background: var(--pulso-module-fieldkit);
+  color: var(--pulso-surface);
+}
+.rec-apr-paso[data-estado="siguiente"] .rec-apr-paso-num {
+  border-color: var(--pulso-module-fieldkit);
+  color: var(--pulso-module-fieldkit);
+}
+.rec-apr-paso-texto { display: flex; flex-direction: column; min-width: 0; font-size: var(--pulso-type-caption-size); line-height: 1.35; }
+.rec-apr-paso-texto b { color: var(--pulso-text); font-weight: 600; }
+.rec-apr-paso-texto span { color: var(--pulso-text-soft); }
+.rec-apr-paso[data-estado="pendiente"] .rec-apr-paso-texto b { color: var(--pulso-text-soft); font-weight: 500; }

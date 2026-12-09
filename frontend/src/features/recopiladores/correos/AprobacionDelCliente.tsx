@@ -23,10 +23,11 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { AlertTriangle, CheckCheck, Download, Eye, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Check, CheckCheck, Download, Eye, X } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { fechaCorta, fechaLocal } from "./modeloCalendarioDeEnvios";
 import "./aprobacionDelCliente.css";
+import { pasosDeLaAprobacion, siguienteHito } from "./pasosDeLaAprobacion";
 import { fechaConHora } from "../../../lib/formatoFecha";
 
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; aprobacion: AprobacionDelCorreo };
@@ -61,7 +62,9 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
 
   const leer = useCallback(async () => {
     try {
-      setLectura({ fase: "lista", aprobacion: await apiAprobacionDelCorreo(campaignId) });
+      const leida = await apiAprobacionDelCorreo(campaignId);
+      setLectura({ fase: "lista", aprobacion: leida });
+      setTipo(siguienteHito(leida.eventos));
     } catch (e) {
       setLectura({ fase: "error", causa: causaDe(e, "No se pudo leer la aprobación.") });
     }
@@ -76,6 +79,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
     try {
       const a = await apiAnotarHitoDeAprobacion({ campaign_id: campaignId, tipo, fecha, detalle: detalle.trim() || undefined });
       setLectura({ fase: "lista", aprobacion: a });
+      setTipo(siguienteHito(a.eventos));
       setDetalle("");
       setFecha(ahoraLocal());
     } catch (e) {
@@ -88,7 +92,9 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   const quitar = async (id: string) => {
     setFalla(null);
     try {
-      setLectura({ fase: "lista", aprobacion: await apiQuitarHitoDeAprobacion(campaignId, id) });
+      const a = await apiQuitarHitoDeAprobacion(campaignId, id);
+      setLectura({ fase: "lista", aprobacion: a });
+      setTipo(siguienteHito(a.eventos));
     } catch (e) {
       setFalla(causaDe(e, "No se pudo quitar el hito."));
     }
@@ -116,6 +122,17 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         actions={<EstadoChip label={ROTULO_DE_ESTADO[a.estado]} tone={TONO_DE_ESTADO[a.estado]} />}
         data-qa-geometry-member
       >
+        <ol className="rec-apr-pasos" aria-label="Pasos de la aprobación">
+          {pasosDeLaAprobacion(a.eventos).map((p, i) => (
+            <li key={p.tipo} className="rec-apr-paso" data-estado={p.estado} aria-current={p.estado === "siguiente" ? "step" : undefined}>
+              <span className="rec-apr-paso-num" aria-hidden>{p.estado === "hecho" ? <Check size={12} /> : i + 1}</span>
+              <span className="rec-apr-paso-texto">
+                <b>{p.rotulo}</b>
+                <span>{p.fecha ? fechaDelHito(p.fecha) : p.estado === "siguiente" ? "Siguiente" : "Pendiente"}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
         {a.eventos.length ? (
           <ol className="rec-apr-linea" aria-label="Historial de la aprobación">
             {a.eventos.map((e) => (
