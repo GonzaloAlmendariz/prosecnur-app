@@ -51,6 +51,7 @@ Recorrido completo de los cuatro modos con `ui-quick-check` a 1440x900 (y aulas 
 | 36 | Al terminar Actualizar, el recibo decía qué se trajo de cada fuente pero no cuánto movió la meta | `shell/cambioDelAvance.ts` (en el chrome, los cuatro modos) | Hecho | Aviso "Avance: +12 con esta lectura" con las dos cifras si la píldora de Avance cambia en los 20 s siguientes; tests de la máquina de espera. No probado con una lectura real: en la nube las fuentes no traen datos nuevos |
 | 37 | Insistencia: la cola filtrada por responsable no tenía cómo llegar al operador | `core/ColaDeInsistencia.tsx`, `colaDeInsistenciaModel.ts` (`mensajeDeLaCola`) | Hecho | "Copiar la cola" en la cabecera, un caso por línea con intentos, resultado y fecha; captura a 1440 y 1024 en la práctica |
 | 38 | Telefónico, Insistencia a 1440: la cabecera tapaba 14 px de la primera fila al cargar | `telefonico/navegacion/chromeTelefonico.css` | Hecho | Medido: cabecera 41.5 px con encaje de 28 px; con 42 px la primera fila empieza a 42 px |
+| 39 | Telefónico, Avance > Cuotas sin categorías referenciales: el vacío del kit iba dentro de una tarjeta con borde casi del mismo tamaño (dos marcos) | `telefonico/avance/CuotasFaltante.tsx`, `cuotasFaltante.css` | Hecho | Sin referenciales la tarjeta no pinta marco: queda el rótulo y el vacío con su borde. Visto a 1440 con la práctica telefónica |
 
 ## Pendientes heredados (2026-10-28)
 

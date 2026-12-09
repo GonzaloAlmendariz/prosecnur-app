@@ -834,6 +834,15 @@
   color: var(--pulso-text-faint);
 }
 
+/* Sin categorías referenciales el bloque es su rótulo y el vacío: el marco lo
+ * pone el vacío del kit, no una tarjeta casi del mismo tamaño alrededor. */
+.mon-tel-cuotas-referenciales.is-vacio {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
 .mon-tel-cuotas-ref-cuerpo {
   padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-3);
 }
