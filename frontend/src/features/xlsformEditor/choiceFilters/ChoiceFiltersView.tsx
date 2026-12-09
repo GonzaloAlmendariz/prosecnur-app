@@ -25,7 +25,7 @@ import { BotonNuevoFiltro, NuevoFiltro } from "./NuevoFiltro";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { PANEL_NUEVO_FILTRO } from "./panelesFiltros";
 import { SugerenciasCascada } from "./SugerenciasCascada";
-import { aplicarSugerencia, sugerirCascadas } from "./sugerenciasCascada";
+import { aplicarSugerencia, sugerirCascadas } from "./sugerenciasCascadaModelo";
 import { CabeceraDePestana, chipConteo } from "../shell/CabeceraDePestana";
 import "../kit/riel.css";
 import "../styles/xf-choice-filters.css";

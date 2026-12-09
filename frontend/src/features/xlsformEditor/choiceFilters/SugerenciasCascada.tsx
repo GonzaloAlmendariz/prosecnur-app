@@ -1,9 +1,9 @@
 // Filtros sugeridos en la pestaña Filtros de opciones (2026-12-09): las cascadas que el formulario ya trae sin declarar
-// (sugerenciasCascada.ts). Cada una dice de dónde sale la propuesta y se arma con un botón; Deshacer la revierte.
+// (sugerenciasCascadaModelo.ts). Cada una dice de dónde sale la propuesta y se arma con un botón; Deshacer la revierte.
 
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteoDe } from "../../../lib/formatoNumero";
-import type { SugerenciaCascada } from "./sugerenciasCascada";
+import type { SugerenciaCascada } from "./sugerenciasCascadaModelo";
 
 type Props = {
   sugerencias: readonly SugerenciaCascada[];

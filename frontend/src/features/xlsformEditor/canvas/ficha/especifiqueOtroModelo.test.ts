@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { buildXlsformIndex } from "../../parsing/buildIndex";
 import type { XlsformEditorWorkbook } from "../../types";
-import { agregarEspecifique, opcionOtro, yaTieneEspecifique } from "./especifiqueOtro";
+import { agregarEspecifique, opcionOtro, yaTieneEspecifique } from "./especifiqueOtroModelo";
 
 const wb = (tipo = "select_one material"): XlsformEditorWorkbook => ({
   survey: {
