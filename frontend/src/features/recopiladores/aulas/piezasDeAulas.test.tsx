@@ -20,14 +20,15 @@ import { SheetsDelEstudio } from "./SheetsDelEstudio";
 import { filasDeVinculacion } from "./accesosDeVinculacion";
 import { CuerpoDeVinculacion } from "./TablaDeVinculacion";
 
-const pedidas = vi.hoisted(() => ({ ids: [] as string[], falla: false }));
+const pedidas = vi.hoisted(() => ({ ids: [] as string[], grandes: [] as string[], falla: false }));
 
 vi.mock("../../../api/materialPreview", async (original) => {
   const real = await original<typeof import("../../../api/materialPreview")>();
   return {
     ...real,
-    apiMaterialTemplatePreview: async (input: { unit_id?: string | null }) => {
-      pedidas.ids.push(String(input.unit_id));
+    apiMaterialTemplatePreview: async (input: { unit_id?: string | null; dpi?: number }) => {
+      // Las miniaturas van a 72 dpi; la ficha elegida en grande, a 150.
+      (input.dpi === 72 ? pedidas.ids : pedidas.grandes).push(String(input.unit_id));
       if (pedidas.falla) throw new real.MaterialPreviewError(real.PREVIEW_UNAVAILABLE, "sin png", 503, null);
       return { png_base64: "iVBORw0KGgo=", access: { source: "deployment" } };
     },
@@ -68,6 +69,7 @@ let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   pedidas.ids = [];
+  pedidas.grandes = [];
   pedidas.falla = false;
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -107,6 +109,19 @@ describe("FichasDelLote", () => {
     act(() => boton("Página anterior")!.click());
     await esperar();
     expect(pedidas.ids).toHaveLength(16);
+  });
+
+  it("la ficha elegida se ve en grande y siguiente pasa de página al llegar al borde", async () => {
+    act(() => root.render(<MemoryRouter><FichasDelLote payload={payload(plan(20))} /></MemoryRouter>));
+    await esperar();
+    expect(host.querySelector(".rec-aul-elegida img")).not.toBeNull();
+    expect(host.querySelector(".rec-aul-elegida")?.textContent).toContain("Ficha 1 de 20");
+    expect(pedidas.grandes).toEqual(["u1"]);
+    for (let i = 0; i < 8; i += 1) act(() => boton("Ficha siguiente")!.click());
+    await esperar();
+    expect(host.querySelector(".rec-aul-elegida")?.textContent).toContain("Ficha 9 de 20");
+    expect(host.textContent).toContain("Página 2 de 3");
+    expect(host.querySelector('.rec-aul-ficha[aria-pressed="true"]')?.getAttribute("aria-label")).toContain("Ficha");
   });
 
   it("el filtro Reemplazos muestra solo las reservas, con su rol", async () => {

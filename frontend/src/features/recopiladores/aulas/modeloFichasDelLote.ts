@@ -24,7 +24,13 @@ export type FichaDelLote = {
   codigo: string;
   curso: string;
   rol: "Titular" | "Reemplazo" | "Adicional" | "Otro";
+  facultad: string;
+  docente: string;
+  /** Código de la titular a la que reemplaza, si la unidad es un reemplazo de cadena. */
+  reemplazaA: string;
 };
+
+const texto = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 const clave = (rol: unknown) => String(rol ?? "").trim().toLowerCase().replace(/[ -]+/g, "_");
 
@@ -46,17 +52,27 @@ const PASA: Record<FiltroDeRol, (rol: FichaDelLote["rol"]) => boolean> = {
 };
 
 export function fichasDelLote(unidades: readonly CollectionUnit[], filtro: FiltroDeRol = "todas"): FichaDelLote[] {
+  // `replacement_for` llega con el id de la unidad o con la referencia del aula de origen, según de dónde vino el plan.
+  const porId = new Map<string, CollectionUnit>();
+  for (const u of unidades) {
+    for (const k of [u.unit_id, texto(u.dimensions?.legacy_ref), texto(u.dimensions?.classroom_id)]) if (k && !porId.has(k)) porId.set(k, u);
+  }
   return unidades
     .map((u, i) => ({ u, i, rol: rolDe(u) }))
     .filter((x) => PASA[filtro](x.rol))
     .sort((a, b) => RANGO[a.rol] - RANGO[b.rol] || a.i - b.i)
     .map(({ u, rol }) => {
-      const curso = u.dimensions?.course_name;
+      const origen = texto(u.dimensions?.replacement_for);
+      const reemplazada = porId.get(origen);
       return {
         unitId: u.unit_id,
         codigo: codigoOperativoDe(u) || u.label,
-        curso: typeof curso === "string" ? curso.trim() : "",
+        curso: texto(u.dimensions?.course_name),
         rol,
+        facultad: texto(u.dimensions?.faculty),
+        docente: texto(u.dimensions?.teacher),
+        // Solo un reemplazo reemplaza: la titular puede traer su propio código en `replacement_for`.
+        reemplazaA: rol !== "Reemplazo" || reemplazada?.unit_id === u.unit_id ? "" : reemplazada ? codigoOperativoDe(reemplazada) || reemplazada.label : origen,
       };
     });
 }

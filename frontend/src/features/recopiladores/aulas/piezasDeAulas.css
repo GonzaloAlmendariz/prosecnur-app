@@ -353,3 +353,43 @@
 .rec-aul-paquete > .rec-aul-arbol-carpetas { max-width: 560px; }
 .rec-aul-arbol summary strong { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
 .rec-aul-arbol-carpetas { grid-template-columns: minmax(0, 1fr); max-width: 530px; }
+
+/* La ficha elegida en grande bajo la fila de miniaturas: la hoja a la izquierda, sus datos a la derecha. */
+.rec-aul-elegida {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  gap: var(--pulso-space-5);
+  align-items: start;
+  padding-top: var(--pulso-space-4);
+  border-top: 1px solid var(--pulso-border);
+}
+@container (max-width: 760px) {
+  .rec-aul-elegida { grid-template-columns: minmax(0, 1fr); }
+}
+.rec-aul-elegida-hoja {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pulso-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-aul-elegida-hoja img { width: 100%; height: 100%; object-fit: contain; }
+.rec-aul-elegida-datos { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; }
+.rec-aul-elegida-titulo { display: flex; align-items: center; gap: var(--pulso-space-2); }
+.rec-aul-elegida-titulo strong { font-size: var(--pulso-type-title-size); font-variant-numeric: tabular-nums; }
+.rec-aul-elegida-dl { display: grid; gap: var(--pulso-space-2); margin: 0; }
+.rec-aul-elegida-dl > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+}
+.rec-aul-elegida-dl dt { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-aul-elegida-dl dd { margin: 0; font-size: var(--pulso-type-body-size); }
+.rec-aul-elegida-acciones { display: flex; align-items: center; gap: var(--pulso-space-1); }
+.rec-aul-elegida-acciones .rec-entrega-anclaje { margin-left: var(--pulso-space-2); }
