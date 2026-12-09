@@ -1,3 +1,4 @@
+import { CampoFecha } from "../../../../../components/CampoFecha";
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { apiMonitoreoConfig, type MonitoreoConfig, type MonitoreoReportWeekday, type MonitoreoState } from "../../../../../api/client";
@@ -122,11 +123,11 @@ export function PlanDeCampo({
         <div className="acr-plan-formulario" role="group" aria-label="Declarar el plan">
           <label>
             <span>Inicio del campo</span>
-            <input type="date" value={borrador.startDate} disabled={guardando} onChange={(evento) => cambiar({ startDate: evento.currentTarget.value })} />
+            <CampoFecha value={borrador.startDate} disabled={guardando} onChange={(valor) => cambiar({ startDate: valor })} />
           </label>
           <label>
             <span>Fin del campo</span>
-            <input type="date" min={borrador.startDate || undefined} value={borrador.endDate} disabled={guardando} onChange={(evento) => cambiar({ endDate: evento.currentTarget.value })} />
+            <CampoFecha min={borrador.startDate || undefined} value={borrador.endDate} disabled={guardando} onChange={(valor) => cambiar({ endDate: valor })} />
           </label>
           <label>
             <span>Semana de inicio</span>

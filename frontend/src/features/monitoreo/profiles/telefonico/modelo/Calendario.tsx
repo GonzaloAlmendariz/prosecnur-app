@@ -1,3 +1,4 @@
+import { CampoFecha } from "../../../../../components/CampoFecha";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Loader2, Save } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -125,17 +126,15 @@ export function Calendario({
                 </label>
                 <label className="mon-calendario-campo">
                   <span className="mon-ctl-antetitulo">Inicio del campo</span>
-                  <input type="date" value={draft.startDate} disabled={guardando} onChange={(event) => cambiar({ startDate: event.currentTarget.value })} />
+                  <CampoFecha value={draft.startDate} disabled={guardando} onChange={(valor) => cambiar({ startDate: valor })} />
                 </label>
                 <label className="mon-calendario-campo">
                   <span className="mon-ctl-antetitulo">Fin del campo</span>
-                  <input
-                    type="date"
+                  <CampoFecha
                     min={draft.startDate || undefined}
                     value={draft.endDate}
                     disabled={guardando}
-                    onChange={(event) => cambiar({ endDate: event.currentTarget.value })}
-                  />
+                    onChange={(valor) => cambiar({ endDate: valor })} />
                 </label>
                 <label className="mon-calendario-campo">
                   <span className="mon-ctl-antetitulo">Reporte de avance</span>

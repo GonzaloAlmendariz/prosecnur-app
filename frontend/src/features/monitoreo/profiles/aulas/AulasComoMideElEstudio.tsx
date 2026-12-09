@@ -1,3 +1,4 @@
+import { CampoFecha } from "../../../../components/CampoFecha";
 import { useState } from "react";
 
 import { fmt } from "./kpisDeAulas";
@@ -192,13 +193,11 @@ export function AulasComoMideElEstudio({
           Lo recogido antes de esta fecha cuenta como ensayo y sale por "Fuera del operativo".
         </p>
         <div className="aulas-como-mide-fecha">
-          <input
-            type="date"
+          <CampoFecha
             value={valores.inicioCampo}
             disabled={!onGuardar || guardando}
             aria-label="Día en que arrancó la recolección"
-            onChange={(e) => onGuardar?.({ inicioCampo: e.target.value })}
-          />
+            onChange={(valor) => onGuardar?.({ inicioCampo: valor })} />
           {valores.inicioCampo ? (
             <button type="button" className="pulso-button pulso-button--sm pulso-button--secondary" disabled={guardando}
               onClick={() => onGuardar?.({ inicioCampo: "" })}>
