@@ -12,7 +12,7 @@ import type { BaseDeLaColeccion, ColeccionDeBases } from "../pestanas/bases/base
 import type { EstudioPayload } from "../../../api/estudio";
 import { panelAbiertoEn } from "../../../lib/navegacion/paneles";
 import { PANEL_ACTUALIZAR_FUENTE } from "../panelesCarga";
-import { modoDeActualizacion } from "./actualizarFuenteModel";
+import { filaDelEnlace, modoDeActualizacion } from "./actualizarFuenteModel";
 import "./actualizarFuente.css";
 
 export function modoDeLaFila(fila: BaseDeLaColeccion) {
@@ -33,7 +33,7 @@ export function ActualizarFuente({ coleccion, ocupado, onCambio }: {
   const navigate = useNavigate();
   const abierto = panelAbiertoEn(search, PANEL_ACTUALIZAR_FUENTE);
   const foco = new URLSearchParams(search).get("foco") ?? "";
-  const fila = coleccion.bases.find((b) => b.nombre === foco) ?? null;
+  const fila = filaDelEnlace(coleccion.bases, foco);
   // La clave reinicia el recorrido cada vez que se abre o cambia de base.
   return (
     <ActualizarFuenteContenido
@@ -44,6 +44,7 @@ export function ActualizarFuente({ coleccion, ocupado, onCambio }: {
       onCambio={onCambio}
       alternativas={coleccion.bases.filter((b) => modoDeLaFila(b) !== null)}
       onElegirBase={(nombre) => navigate({ pathname, search: conNivel(search, "foco", nombre) })}
+      onIrAlDetalle={(nombre) => navigate({ pathname, search: conNivel(conNivel(search, "panel", null), "foco", nombre) })}
     />
   );
 }

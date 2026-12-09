@@ -23,6 +23,12 @@
   }
 }
 
+/* Alto por contenido (B7): un aviso sin recorrido no hereda la ventana entera ni un pie vacío. */
+.pulso-sideover.pulso-actualizar.pulso-sideover--contenido {
+  bottom: auto;
+  max-height: calc(100dvh - 2 * var(--pulso-space-3));
+}
+
 .pulso-actualizar .pulso-dialog__foot {
   flex-wrap: nowrap;
 }

@@ -4,6 +4,7 @@ import previa from "../../../api/cargaActualizar.fixture.json";
 import { ApiError } from "../../../api/core";
 import { PANELES_CARGA, PANEL_ACTUALIZAR_FUENTE } from "../panelesCarga";
 import {
+  filaDelEnlace,
   avisoSinActualizacion,
   cifrasDeCasos,
   errorDeActualizacion,
@@ -109,5 +110,17 @@ describe("avisoSinActualizacion", () => {
 
   it("sin base en el enlace lo dice", () => {
     expect(avisoSinActualizacion(null)).toBe("El enlace no nombra una base del estudio.");
+  });
+});
+
+describe("filaDelEnlace (B7)", () => {
+  it("toma la base que nombra el enlace", () => {
+    expect(filaDelEnlace([{ nombre: "a" }, { nombre: "b" }], "b")).toEqual({ nombre: "b" });
+  });
+  it("con una sola base, la toma aunque el enlace no la nombre", () => {
+    expect(filaDelEnlace([{ nombre: "unica" }], "")).toEqual({ nombre: "unica" });
+  });
+  it("con varias bases y un enlace sin base, no elige ninguna", () => {
+    expect(filaDelEnlace([{ nombre: "a" }, { nombre: "b" }], "")).toBeNull();
   });
 });
