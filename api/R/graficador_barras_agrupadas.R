@@ -552,6 +552,12 @@ graficar_barras_agrupadas <- function(
 
   `%||%` <- function(x, y) if (!is.null(x)) x else y
   prefijo_barra_extra <- prefijo_barra_extra %||% ""
+  # Sin título de columna ni prefijo, la cifra de casos quedaba sola a la derecha
+  # ("500") y no se sabía qué era: se rotula cada valor como "n = 500".
+  if (isTRUE(mostrar_barra_extra) && !nzchar(prefijo_barra_extra) &&
+      (is.null(titulo_barra_extra) || !nzchar(titulo_barra_extra))) {
+    prefijo_barra_extra <- "n = "
+  }
   hjust_from_pos <- function(x) switch(x, "izquierda" = 0, "centro" = 0.5, "derecha" = 1, 0.5)
 
   # deps minimas

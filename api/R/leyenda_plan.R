@@ -94,10 +94,18 @@
     p$aviso <- sprintf("La leyenda no cabe en una fila ni a %s pt: va en %d filas.", format(piso), length(p$filas))
     return(p)
   }
-  if (identical(modo, "dos_filas") && n >= 3L) return(filas_equilibradas(2L))
+  sin_caber <- function(p) {
+    # Robustez (2026-12-09): 40 respuestas con rótulo largo salían de la lámina por los dos lados sin ningún aviso.
+    if (!isTRUE(p$cabe) && is.null(p$aviso)) {
+      p$aviso <- sprintf("La leyenda de %d respuestas no cabe en el ancho ni en %d filas: conviene agrupar respuestas o acortar sus rótulos.",
+                         n, length(p$filas))
+    }
+    p
+  }
+  if (identical(modo, "dos_filas") && n >= 3L) return(sin_caber(filas_equilibradas(2L)))
   p <- probar(size_pt, 1L, gap_una_fila_min)
-  if (p$cabe || n == 1L) return(p)
-  filas_equilibradas(2L)
+  if (p$cabe || n == 1L) return(sin_caber(p))
+  sin_caber(filas_equilibradas(2L))
 }
 
 #' Avisa al job (`.pulso_aviso`, deduplicado) cuando «una fila» no se pudo cumplir; sin aviso no hace nada
