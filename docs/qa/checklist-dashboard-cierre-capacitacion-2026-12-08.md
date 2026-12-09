@@ -10,6 +10,8 @@ Continúa [checklist-dashboard-reforma-2026-11-20.md](checklist-dashboard-reform
 `claude/project-thread-beiplk`. Estudio de prueba: el instrumento de la Sesión 3 con 612 casos sintéticos, más turno y
 región de procedencia (códigos de departamento), y un tablero de 4 páginas con un recorrido de 8 escenas.
 
+Sigue en [checklist-dashboard-profundizacion-2026-12-09.md](checklist-dashboard-profundizacion-2026-12-09.md).
+
 ## Recorrido visual de la app (H)
 
 | Ítem | Hallazgo | Dónde vive | Estado |

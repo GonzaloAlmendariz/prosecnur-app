@@ -61,6 +61,7 @@ if (tiene_flag("help") || !length(args)) {
   cat("uso: pulso_anonimizar.R --origen <in.pulso> --destino <out.pulso> [--slug <slug>] [--aceptar-originales] [--agrupar-menores-de <N>]\n")
   cat("     pulso_anonimizar.R --verificar <fixture.pulso>\n")
   cat("     pulso_anonimizar.R --solo-encuestadores --origen <fixture.pulso> --destino <out.pulso>\n")
+  cat("     pulso_anonimizar.R --sanear-restos --origen <fixture.pulso> --destino <out.pulso> [--renombrar viejo=nuevo,...]\n")
   quit(status = 0)
 }
 
@@ -83,6 +84,28 @@ origen <- arg_valor("origen")
 destino <- arg_valor("destino")
 if (is.null(origen) || is.null(destino)) {
   stop("Faltan --origen y/o --destino.", call. = FALSE)
+}
+
+# --- modo saneamiento de restos ------------------------------------------------
+# Para un fixture YA publicado: bases .sav/.dta/.csv de files/, columnas de
+# nombre neutro con etiqueta personal, catálogos de Monitoreo y dominios de
+# correo (pulso_anonimizar_restos.R). --renombrar viejo=nuevo,viejo2=nuevo2
+# cambia nombres de archivo que citan a la institución.
+if (tiene_flag("sanear-restos")) {
+  .pulso_anon_exigir_destino_distinto(origen, destino)
+  pares <- strsplit(strsplit(arg_valor("renombrar", ""), ",", fixed = TRUE)[[1]], "=", fixed = TRUE)
+  pares <- Filter(function(p) length(p) == 2L, pares)
+  renombrar <- stats::setNames(vapply(pares, `[[`, "", 2L), vapply(pares, `[[`, "", 1L))
+  r <- pulso_sanear_restos(origen, destino, renombrar = renombrar)
+  cat(sprintf("[anonimizar] restos saneados: %d base(s) de files/\n", r$bases))
+  hallazgos <- pulso_detectar_pii(destino)
+  if (nrow(hallazgos)) {
+    print(.pulso_pii_hallazgos_para_consola(hallazgos))
+    unlink(destino)
+    quit(status = 1)
+  }
+  cat(sprintf("[anonimizar] OK: sin PII detectable en %s\n", basename(destino)))
+  quit(status = 0)
 }
 slug <- arg_valor("slug", tools::file_path_sans_ext(basename(destino)))
 # Antes de cualquier otra cosa: con el destino igual al origen, un fallo más

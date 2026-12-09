@@ -80,19 +80,24 @@ export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: Recor
         {listos.map((l) => (
           <TarjetaDeListo key={l.clave} listo={l} alElegir={() => alElegir(l)} />
         ))}
-      </ul>
-      <TarjetaAccionable as="div" className="tablero-rec-blanco">
-        <span className="tablero-rec-blanco-icono" aria-hidden="true">
-          <Plus size={22} />
-        </span>
-        <span className="tablero-rec-blanco-textos">
-          <span className="tablero-rec-listo-nombre">
-            <FilePlus2 size={16} aria-hidden="true" />
-            <AccionPrincipal onClick={alBlanco}>Recorrido en blanco</AccionPrincipal>
+        {/* Junto a los listos y del mismo tamaño (auditoría estética D11): una opción más, no una fila aparte. */}
+        <TarjetaAccionable as="li" className="tablero-rec-listo tablero-rec-blanco" data-qa-geometry-member>
+          <span className="tablero-rec-listo-vista tablero-rec-blanco-vista" aria-hidden="true">
+            <span className="tablero-rec-blanco-lamina">
+              <span className="tablero-rec-blanco-icono">
+                <Plus size={22} />
+              </span>
+            </span>
           </span>
-          <span className="tablero-rec-listo-cuenta">Empieza con una portada</span>
-        </span>
-      </TarjetaAccionable>
+          <span className="tablero-rec-listo-pie">
+            <span className="tablero-rec-listo-nombre">
+              <FilePlus2 size={16} aria-hidden="true" />
+              <AccionPrincipal onClick={alBlanco}>Recorrido en blanco</AccionPrincipal>
+            </span>
+            <span className="tablero-rec-listo-cuenta">Empieza con una portada</span>
+          </span>
+        </TarjetaAccionable>
+      </ul>
     </Panel>
   );
 }

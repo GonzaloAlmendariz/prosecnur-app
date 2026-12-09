@@ -189,3 +189,29 @@
   --pulso-tablero-texto-tenue: #9aa3b2;
   --pulso-tablero-sombra: none;
 }
+
+/* Color de datos y de estados en toda la app (decisión de Gonzalo, 9 dic 2026: "azul de datos en toda la app";
+ * auditoría estética T10, N6, N12, R16, D4, F5). El tono del módulo es para la interfaz, no para los datos.
+ * - Una serie: el azul de datos (el navy de la paleta Plotly, `pulso_plotly_palette()$primary`); el valor que se
+ *   destaca, el azul brillante.
+ * - Avance contra una meta: lo logrado en el azul de datos y lo que falta en `resto`.
+ * - Categorías sin orden: la rampa del azul en este orden fijo; la misma categoría lleva el mismo color en todas
+ *   las pestañas de un módulo.
+ * - Estados de un caso: efectiva o conforme en verde, pendiente o reintentable en ámbar, terminal en gris y
+ *   rechazo o error en granate.
+ * La tabla vive en el manual (branding/manual-identidad.html, capítulo "datos"); `tokensDatos.contract.test.ts`
+ * falla si un token sale de aquí sin salir de allá. */
+:root {
+  --pulso-data-serie: #002457;
+  --pulso-data-serie-destacada: #2457d6;
+  --pulso-data-resto: #d8e0ef;
+  --pulso-data-cat-1: var(--pulso-data-seq-5);
+  --pulso-data-cat-2: var(--pulso-data-seq-4);
+  --pulso-data-cat-3: var(--pulso-data-seq-3);
+  --pulso-data-cat-4: var(--pulso-data-seq-2);
+  --pulso-data-cat-5: var(--pulso-data-seq-1);
+  --pulso-data-estado-efectiva: #16a34a;
+  --pulso-data-estado-pendiente: #d97706;
+  --pulso-data-estado-terminal: #94a3b8;
+  --pulso-data-estado-rechazo: #9f1239;
+}

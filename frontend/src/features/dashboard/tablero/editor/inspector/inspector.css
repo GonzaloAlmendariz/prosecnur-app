@@ -53,8 +53,8 @@
   display: flex;
   align-items: baseline;
   gap: var(--pulso-space-2);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text-muted);
 }
 
@@ -66,8 +66,8 @@
 }
 
 .tablero-insp-cab-tit {
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.3;
   color: var(--pulso-text);
   display: -webkit-box;
@@ -97,6 +97,31 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-3);
+}
+
+/* Cuando el cuerpo sigue más abajo, un degradado de 16 px al pie lo dice (auditoría estética D13): sin él, un ajuste
+   cortado por el borde ("Combinar dos filtros") parecía el final. Se apaga al llegar al fondo, ligado al scroll y no al
+   tiempo; sin scroll o sin soporte de líneas de tiempo no se pinta. */
+@keyframes tablero-insp-pie-se-apaga {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .tablero-insp-cuerpo::after {
+    content: "";
+    position: sticky;
+    bottom: calc(-1 * var(--pulso-space-3));
+    display: block;
+    height: 16px;
+    margin: -16px calc(-1 * var(--pulso-space-4)) 0;
+    background: linear-gradient(transparent, var(--pulso-surface));
+    opacity: 0;
+    pointer-events: none;
+    animation: tablero-insp-pie-se-apaga linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: calc(100% - 24px) 100%;
+  }
 }
 
 .tablero-insp-grupo {
@@ -146,7 +171,7 @@
 
 .tablero-rol-nombre {
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   line-height: 1.3;
   color: var(--pulso-text-muted);
 }
@@ -154,7 +179,7 @@
 .tablero-rol-valor {
   overflow: hidden;
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-body-weight);
   line-height: 1.3;
   color: var(--pulso-text);
   text-overflow: ellipsis;
@@ -190,6 +215,12 @@
   gap: var(--pulso-space-2);
   min-width: 0;
   padding-block: var(--pulso-space-1);
+}
+
+/* El enlace a Frecuencias se alinea con el nombre de la pregunta, no al centro de la casilla. */
+.tablero-rol-extra .tablero-insp-frecuencias {
+  align-self: flex-start;
+  padding-inline: 0;
 }
 
 /* --- Secciones ----------------------------------------------------------------- */
@@ -408,12 +439,27 @@ span.tablero-insp-enlace-nombre {
 
 .tablero-insp-enlace > small {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
   white-space: nowrap;
 }
 
 .tablero-insp-enlace > .tablero-insp-enlace-flecha {
   grid-column: -2 / -1;
+}
+
+/* Inspector angosto (1024): el número de categorías baja bajo el nombre para que el nombre entre entero
+   ("Nivel curricular del estudiante"). Todas las filas siguen midiendo lo mismo. */
+.tablero-insp-enlaces { container: tbinspenl / inline-size; }
+
+@container tbinspenl (max-width: 300px) {
+  .tablero-insp-enlace.pulso-tarjeta-accionable {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .tablero-insp-enlace > svg:first-child { grid-row: 1 / span 2; }
+  .tablero-insp-enlace > small { grid-column: 2; grid-row: 2; }
+  .tablero-insp-enlace > .tablero-insp-enlace-flecha { grid-column: 3; grid-row: 1 / span 2; }
 }
 
 @media (hover: hover) {
@@ -458,6 +504,7 @@ span.tablero-insp-enlace-nombre {
 .tablero-insp-estudio small {
   margin-left: auto;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -505,3 +552,13 @@ span.tablero-insp-enlace-nombre {
 .tablero-insp-tramos > li[data-tono="bajo"] > i { background: var(--pulso-danger-accent); }
 .tablero-insp-tramos > li[data-tono="medio"] > i { background: var(--pulso-warn-accent); }
 .tablero-insp-tramos > li[data-tono="alto"] > i { background: var(--pulso-success-fg); }
+
+/* Pasada fina A8 (auditoría estética, 09-12): las notas del inspector van en el rol nota, 11.5/500. */
+.tablero-insp-nota,
+.tablero-insp-item > small,
+.tablero-insp-enlace > small,
+.tablero-insp-estudio small,
+.tablero-logo-textos > small,
+.tablero-logos-zona-textos > small {
+  font-weight: var(--pulso-type-caption-weight);
+}

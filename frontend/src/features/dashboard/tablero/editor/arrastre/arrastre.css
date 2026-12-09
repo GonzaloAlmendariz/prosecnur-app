@@ -41,7 +41,7 @@
   z-index: 3;
   min-width: 0;
   border: 2px dashed var(--module-accent, var(--pulso-primary));
-  border-radius: 12px;
+  border-radius: var(--tb-radio, var(--pulso-radius-card));
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, var(--pulso-surface));
   box-shadow: var(--pulso-shadow-low);
   pointer-events: none;
