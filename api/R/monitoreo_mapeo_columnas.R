@@ -85,8 +85,26 @@ monitoreo_aplicar_mapeo_columnas <- function(data, source, filas = NULL) {
     canon <- .MONITOREO_MAPEO_DATOS[[dato]]$canon
     if (!col %in% names(data) || identical(col, canon)) next
     if (!canon %in% names(data)) data[[canon]] <- if (nrow(data)) NA_character_ else character(0)
+    # Lo que decía la columna canónica antes del mapeo, para devolverlo si se
+    # quita (`monitoreo_quitar_mapeo_columna`). Con punto: no es columna de la hoja.
+    previo <- .monitoreo_mapeo_previo(canon)
+    if (!previo %in% names(data)) data[[previo]] <- as.character(data[[canon]])
     if (length(filas)) data[[canon]][filas] <- as.character(data[[col]][filas])
   }
+  data
+}
+
+.monitoreo_mapeo_previo <- function(canon) paste0(".mapeo_previo_", .monitoreo_safe_name(canon))
+
+#' Devuelve a la columna canónica de un dato lo que decía antes del mapeo, en
+#' las filas de la fuente. Sin respaldo (un corte de antes de este cambio) no
+#' toca nada: el dato vuelve a buscarse por nombre desde la próxima lectura.
+#' @noRd
+monitoreo_quitar_mapeo_columna <- function(data, dato, filas) {
+  canon <- .MONITOREO_MAPEO_DATOS[[dato]]$canon
+  previo <- .monitoreo_mapeo_previo(canon %||% "")
+  if (is.null(canon) || !is.data.frame(data) || !previo %in% names(data) || !length(filas)) return(data)
+  data[[canon]][filas] <- data[[previo]][filas]
   data
 }
 
@@ -188,9 +206,13 @@ mount_monitoreo_mapeo_columnas <- function(pr) {
       sources[[idx]] <- src
       session_set(sid, "monitoreo_sources", sources)
       snapshot <- s$monitoreo_snapshot %||% NULL
-      if (nzchar(columna) && is.list(snapshot) && is.data.frame(snapshot$data) && ".source_id" %in% names(snapshot$data)) {
+      if (is.list(snapshot) && is.data.frame(snapshot$data) && ".source_id" %in% names(snapshot$data)) {
         filas <- which(as.character(snapshot$data$.source_id) == source_id)
-        snapshot$data <- monitoreo_aplicar_mapeo_columnas(snapshot$data, list(column_map = setNames(list(columna), dato)), filas)
+        snapshot$data <- if (nzchar(columna)) {
+          monitoreo_aplicar_mapeo_columnas(snapshot$data, list(column_map = stats::setNames(list(columna), dato)), filas)
+        } else {
+          monitoreo_quitar_mapeo_columna(snapshot$data, dato, filas)
+        }
         session_set(sid, "monitoreo_snapshot", snapshot)
       }
       .monitoreo_invalidate_dashboard_caches(sid)

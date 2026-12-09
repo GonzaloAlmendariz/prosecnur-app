@@ -66,3 +66,16 @@ test_that("la lectura aplica el mapeo al agregar las columnas de la fuente", {
   out <- .monitoreo_add_source_columns(datos_barrido()[1:2, -1], src)
   expect_identical(out$Responsable, c("Ana", "Luis"))
 })
+
+test_that("quitar el mapeo devuelve lo que decía la columna canónica", {
+  datos <- datos_barrido()
+  datos$Status <- c("Antes 1", "Antes 2", "Otra")
+  src <- fuente_barrido(list(estado = "Resultado"))
+  con <- monitoreo_aplicar_mapeo_columnas(datos, src, filas = 1:2)
+  expect_identical(con$Status, c("Efectiva", "No contesta", "Otra"))
+  sin <- monitoreo_quitar_mapeo_columna(con, "estado", 1:2)
+  expect_identical(sin$Status, c("Antes 1", "Antes 2", "Otra"))
+  # Sin columna canónica previa, vuelve a quedar vacía.
+  con2 <- monitoreo_aplicar_mapeo_columnas(datos_barrido(), fuente_barrido(list(responsable = "Agente")), filas = 1:2)
+  expect_true(all(is.na(monitoreo_quitar_mapeo_columna(con2, "responsable", 1:2)$Responsable)))
+})
