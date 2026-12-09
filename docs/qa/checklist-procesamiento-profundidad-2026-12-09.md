@@ -24,3 +24,16 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | H18 | (Pedido del hilo de Formularios) Carga > plan de ingreso nombraba "Editor", "Editor de formularios" y "Editor XLSForm"; "Corregir en Editor" abría el módulo sin el formulario | `carga/ProcessingIntakePanel.tsx` | Hecho: "Formularios" en todos los enlaces y textos; "Corregir en Formularios" lleva `?form_id=` cuando la asignación conoce el formulario |
 | H19 | Gráficos: en un estudio de una base, las láminas de resumen decían "Base principal, todas las de escala" y la tira mostraba ese mismo texto en las tres láminas de resumen | `graficos/laminas/modeloMaqueta.ts` (`TODAS_LAS_DE_ESCALA`, `esRotuloDeSeleccion`), `laminas/miniaturas/ContenidoMiniatura.tsx` | Hecho: "Todas las preguntas de escala" con una base; la tira lee el título de la lámina cuando el subtítulo nombra una selección y no una pregunta |
 | H20 | (Revisión transversal de identidad) Analítica entraba con "Cargando la configuración de Analítica" como una línea chica arriba a la izquierda; Validación entra con el bloque centrado | `analitica/AnaliticaPage.tsx` | Hecho: las tres cargas de la sección (proyecto, preparación y configuración) usan el bloque centrado y conservan la marca de readiness en falso |
+
+## Auditoría estética del 09-12 (hilo de revisión, `auditoria-estetica/2026-12-09/procesamiento.md`)
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| R1 | Gráficos no usa la cabecera de pestaña del resto del módulo | `graficos/` | Pendiente |
+| R2 | Gráficos: tres franjas antes del contenido | `graficos/laminas/BarraLaminas.tsx` | Pendiente (va con R1) |
+| R3 | Hallazgos a 1024: la tercera cifra queda bajo el segmentado | `validacion/hallazgos/` | Pendiente |
+| R4 a R16, R21 | Pulido P2 y P3 | ver el informe | Pendiente |
+| R17 | Cuatro vacíos distintos para "falta cargar" | `procesamiento/ProcessingPrereqGate.tsx` (`VacioSinInsumos`), Validación, Codificación, Analítica y Gráficos | Hecho: un solo vacío del kit centrado en el panel, con la causa y "Ir a Carga" (en Gráficos con base cargada sin preparar, "Ir a Analítica") |
+| R18 | Gráficos vacío: Exportar sin rótulo y barra con "0 láminas" | `graficos/GraficosPage.tsx` | Hecho: sin datos preparados la barra del informe no se monta |
+| R19 | Banda ámbar que repite el vacío | las cuatro páginas | Hecho: la causa sale una vez, en el vacío |
+| R20 | "Fase 1", "1. Carga", "4. Analítica", "XLSForm", frases de presentación | textos del vacío | Hecho: "Carga", "Analítica", "formulario" y "respuestas" |

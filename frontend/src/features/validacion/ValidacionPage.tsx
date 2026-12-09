@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Compass, Database } from "../../vendor/lucide-react";
+import { Database } from "../../vendor/lucide-react";
 import { apiEstudioGet, EstudioPayload } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
 import { repeatContextFromBase } from "../../lib/rosterExplorer";
-import { Alert } from "../../components/Alert";
 import { PageFrame } from "../../components/PageFrame";
 import { ChromeSlotPortal } from "../../app/ModuleChromeSlots";
 import { ChromeBaseSelector } from "../../components/ChromeBaseSelector";
 import { AdaptiveSplitView } from "../../components/AdaptiveSplitView";
-import { EmptyState, ErrorBlock, LoadingBlock } from "../../components/States";
+import { ErrorBlock, LoadingBlock } from "../../components/States";
+import { VacioSinInsumos } from "../procesamiento/ProcessingPrereqGate";
 import { ContextTabRail } from "../../components/ContextTabRail";
 import { PROCESAMIENTO_PESTANAS } from "../../lib/navegacion/catalogos/procesamiento";
 import PestanaExplorar from "./pestanas/PestanaExplorar";
@@ -148,13 +147,6 @@ export default function ValidacionPage() {
       resetScrollKey={`${activeTab}:${baseNombre ?? ""}`}
       notices={
         <>
-          {!prereqsOk && (
-            <Alert kind="warn">
-              <strong>Faltan insumos.</strong>{" "}
-              Para revisar consistencias necesitas un formulario y respuestas cargadas en la Fase 1.
-            </Alert>
-          )}
-
           {loadError && <ErrorBlock label="No se pudo cargar el estudio" detail={loadError} />}
         </>
       }
@@ -196,12 +188,7 @@ export default function ValidacionPage() {
           data-audit-ready={!prereqsOk && estudio !== null && !loadError ? `validacion-${activeTab}` : undefined}
         >
           {!prereqsOk ? (
-            <EmptyState
-              icon={<Compass size={18} />}
-              title="Carga insumos para validar"
-              hint="La validación se habilita cuando la sesión tiene un formulario y respuestas cargadas."
-              cta={<Link className="pulso-empty-cta" to="/carga">Ir a Carga</Link>}
-            />
+            <VacioSinInsumos seccion="Validación" />
           ) : !baseResuelta ? (
             <LoadingBlock label="Cargando el estudio" />
           ) : (

@@ -3,11 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { PARAMS_DIRECCION } from "../../lib/navegacion/direccion";
 import { toast } from "../../components/toasterStore";
 import { pestanaPedidaNoDisponible } from "./pestanaNoDisponible";
-import {
-  BarChart2,
-  Database,
-  FileSpreadsheet,
-} from "lucide-react";
 import { apiAnaliticaPreparar } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
 import { Alert } from "../../components/Alert";
@@ -36,7 +31,7 @@ import { comparativosDisponibles } from "./panes/comparativosModel";
 import { PestanaEntrega } from "./entrega/PestanaEntrega";
 import { PestanaIndicadores } from "./indicadores/PestanaIndicadores";
 import { pestanaPedidaAnalitica, PESTANA_ANALITICA_POR_DEFECTO } from "./pestanaAnalitica";
-import { ProcessingPrereqGate } from "../procesamiento/ProcessingPrereqGate";
+import { VacioSinInsumos } from "../procesamiento/ProcessingPrereqGate";
 import { ProcessingReleasePanel } from "./ProcessingReleasePanel";
 import { PanelVariablesExcluidas } from "./PanelVariablesExcluidas";
 import { PanelUniverso } from "./PanelUniverso";
@@ -218,11 +213,6 @@ export default function AnaliticaPage() {
       // capturara la sección como lista mientras la pestaña todavía se resuelve.
       // Vive en el tabpanel, sobre la const `auditReady`, que además distingue
       // la pestaña activa y cede el turno a las que publican su propia marca.
-      notices={sesionLeida && !prereqOk ? (
-        <Alert kind="warn">
-          Necesitas cargar el XLSForm y la base de datos en <strong>1. Carga</strong> antes de analizar.
-        </Alert>
-      ) : undefined}
     >
       {/* Selector de base en la banda del shell. Todas las secciones de
           Procesamiento lo llevan menos Carga, que en su lugar tiene el control de
@@ -257,30 +247,7 @@ export default function AnaliticaPage() {
           {!sesionLeida ? (
             <div data-audit-ready="false"><LoadingBlock label="Leyendo el proyecto" /></div>
           ) : !prereqOk ? (
-            <ProcessingPrereqGate
-              eyebrow="Antes de analizar"
-              title="Carga los insumos del estudio"
-              copy="Analítica necesita el instrumento y la base para preparar tablas, frecuencias, cruces y libros de códigos."
-              ctaLabel="Ir a Carga"
-              note="La preparación se ejecuta automáticamente al entrar."
-              steps={[
-                {
-                  label: "Formulario",
-                  detail: "Estructura, etiquetas y tipos de pregunta.",
-                  Icon: FileSpreadsheet,
-                },
-                {
-                  label: "Base de datos",
-                  detail: "Respuestas listas para lectura y tabulación.",
-                  Icon: Database,
-                },
-                {
-                  label: "Reportes",
-                  detail: "Después se habilitan tablas, cruces y frecuencias.",
-                  Icon: BarChart2,
-                },
-              ]}
-            />
+            <VacioSinInsumos seccion="Analítica" />
           ) : (
             <>
               {/* Las pestañas que no dibujan la suya llevan la cabecera común del kit
