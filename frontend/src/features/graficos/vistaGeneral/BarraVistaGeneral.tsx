@@ -37,7 +37,6 @@ export function BarraVistaGeneral({ cobertura, conteos, filtro, onFiltro, tamano
     <header className="pulso-f6-vg-barra">
       <div className="pulso-f6-vg-cobertura" aria-label="Cobertura del informe"
         data-qa-geometry-group="graficos/f6-vg-cobertura" data-qa-geometry-contract="intrinsic">
-        <h2 className="pulso-f6-vg-titulo-vista">Informe</h2>
         {/* I11: maquetas de lámina o de página del Word (D2: el Word real, sólo en la pestaña Word). */}
         <RadioSegmentado etiqueta="Cómo ver el informe" valor={modo} onCambiar={onModo}
           opciones={[{ clave: "maquetas", rotulo: "Maquetas" }, { clave: "word", rotulo: "Word" }]} />

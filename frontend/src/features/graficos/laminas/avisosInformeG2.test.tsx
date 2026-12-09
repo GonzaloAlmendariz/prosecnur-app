@@ -18,7 +18,7 @@ describe("chip de avisos de la barra", () => {
 
   it("con láminas y sin avisos dice Sin avisos en tono quieto", () => {
     expect(chipAvisos({ nLaminas: 52, nAvisos: 0, nBloquean: 0 })).toEqual({
-      visible: true, texto: "Sin avisos", tono: "quieto", titulo: "Avisos del informe",
+      visible: true, n: 0, texto: "Sin avisos", tono: "quieto", titulo: "Avisos del informe",
     });
   });
 

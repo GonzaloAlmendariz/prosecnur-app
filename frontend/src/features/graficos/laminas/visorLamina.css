@@ -552,3 +552,11 @@
 /* H12 (checklist de usabilidad, 2026-11-05) y acabado W2-A (2026-11-08): «Previsualizar» es un interruptor y se pinta
    con el único lenguaje de pulsado de la superficie (tinte del acento, laminasWorkbench.css), como Estructura y
    Ajustes. El relleno del acento queda para el primario único, «+ Lámina». */
+
+/* R2 (2026-12-09): deshacer y rehacer, juntos y quietos, tras "+ Lámina". */
+.pulso-f6-visor-deshacer {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}

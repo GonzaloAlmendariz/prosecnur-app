@@ -316,6 +316,7 @@ export default function GraficosPage() {
               (`GraficosHeader`) ya no se monta. Con los datos sin preparar no hay informe que nombrar ni
               exportar ("0 láminas", "Cobertura 0/0"): la barra sale y queda el vacío de la sección (R18). */}
           {bodyState !== "prep-bloqueado" && <BarraLaminas
+            pestana={pestana}
             onExportPpt={() => onExport("ppt")}
             onExportWord={() => onExport("word")}
             generacion={exportacion}

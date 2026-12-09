@@ -29,8 +29,8 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 
 | # | Hallazgo | Dónde vive | Estado |
 |---|---|---|---|
-| R1 | Gráficos no usa la cabecera de pestaña del resto del módulo | `graficos/` | Pendiente |
-| R2 | Gráficos: tres franjas antes del contenido | `graficos/laminas/BarraLaminas.tsx` | Pendiente (va con R1) |
+| R1 | Gráficos usa la cabecera de pestaña del módulo (CabeceraDePestana): la barra del informe pasó a serlo, con la pestaña como título, "Aplicado" como estado, láminas, avisos y cobertura como cifras (avisos abre su panel, cobertura lleva a Plantillas) y el informe, su formato y Exportar como acciones. Las seis pestañas dejaron su título propio. Va a todo el ancho sobre el riel, donde estaba la barra (decisión menor: no cambia el encaje del riel). Contrato: `graficos/cabeceraUnica.contract.test.ts` | `graficos/laminas/BarraLaminas.tsx` y las seis pestañas | Hecho |
+| R2 | Gráficos: quedan dos franjas (cabecera y barra de la lámina). Deshacer y rehacer bajaron a la barra de la lámina (y siguen en el menú de la cabecera). A 1024 el nombre del informe se oculta y la cobertura pasa al menú de cifras | `graficos/laminas/DeshacerEnBarra.tsx`, `VisorLamina.tsx` | Hecho |
 | R3 | Hallazgos a 1024: la tercera cifra queda bajo el segmentado | `validacion/hallazgos/modeloHallazgos.ts`, `pestanas/cabeceraDeValidacion.ts` | Hecho: "casos con hallazgo" cabe entero a 1024 (captura de Hallazgos a 1024 revisada). El umbral de densidad del kit (`densidadPorAncho`, holgura de 220 px para el control) queda avisado al hilo de identidad |
 | R6 | Explorar: "52.0%" sin espacio junto a "100 %" | `validacion/tabs/explorar/explorarModelo.ts` (`fmtPct`), `CruceSerie.tsx`, `CruceEnfrentados.tsx`, `cifrasDeLaDivergente.ts` | Hecho: "52.0 %" en las cifras, marcas de eje y leyendas de Explorar |
 | R7 | Reglas: "leyendo" en negrita en el lugar de la cifra de "Por decidir" | `validacion/reglas/lista/modeloCatalogo.ts` (`destinoDeLaFranja`) | Hecho: mientras se lee la cola el destino dice "Hallazgos" y lleva a la pestaña, sin palabra en el lugar del número |

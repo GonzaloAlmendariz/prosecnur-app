@@ -689,25 +689,19 @@
   line-height: 1.4;
 }
 
-/* G6 (2026-11-14): cabecera del kit (TabHeading compacta) con el ámbito al lado del nombre, como Carga; el nombre no cede
-   ancho y el ámbito envuelve antes de cortarse. */
+/* R1 (2026-12-09): el nombre de la pestaña está en la cabecera del módulo; la franja queda con el ámbito, con la misma
+   altura y filete que la de Word. */
 .pulso-f6-reglas-cabecera {
   flex: none;
-}
-
-.pulso-f6-reglas-cabecera .pulso-tab-heading-copy {
-  flex: 0 0 auto;
-}
-
-.pulso-f6-reglas-cabecera .pulso-tab-heading-control {
-  flex: 1 1 auto;
-  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--pulso-control-height-md) + 2 * var(--pulso-rail-bubble-offset));
+  padding: var(--pulso-rail-bubble-offset) var(--pulso-space-4);
+  box-shadow: inset 0 -1px 0 var(--pulso-border);
 }
 
 .pulso-f6-reglas-ambito {
   margin: 0;
-  padding-inline-start: var(--pulso-space-3);
-  border-inline-start: 1px solid var(--pulso-border);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
   line-height: 1.35;
