@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { TraspasoAMonitoreo } from "./TraspasoAMonitoreo";
@@ -12,7 +13,7 @@ const FILAS: FilaDelTraspaso[] = [
 ];
 
 const pintar = (accionDeFila?: (f: FilaDelTraspaso) => string) =>
-  renderToStaticMarkup(<TraspasoAMonitoreo filas={FILAS} propio="Las respuestas de la plataforma." accion={<button type="button">Abrir Monitoreo</button>} accionDeFila={accionDeFila} />);
+  renderToStaticMarkup(<MemoryRouter><TraspasoAMonitoreo modo="aulas" filas={FILAS} propio="Las respuestas de la plataforma." accion={<button type="button">Abrir Monitoreo</button>} accionDeFila={accionDeFila} /></MemoryRouter>);
 
 describe("Traspaso a Monitoreo", () => {
   it("es una tabla con las cuatro columnas del prototipo y una celda por columna en cada fila", () => {
@@ -41,7 +42,7 @@ describe("Traspaso a Monitoreo", () => {
 
   it("una fila al día no pinta causa aunque la traiga", () => {
     const html = renderToStaticMarkup(
-      <TraspasoAMonitoreo filas={[{ ...FILAS[0], causa: "No debería verse." }]} propio="x" />,
+      <MemoryRouter><TraspasoAMonitoreo modo="aulas" filas={[{ ...FILAS[0], causa: "No debería verse." }]} propio="x" /></MemoryRouter>,
     );
     expect(html).not.toContain("No debería verse.");
     expect(html).not.toContain("rec-traspaso-causa");
@@ -69,5 +70,12 @@ describe("Traspaso a Monitoreo", () => {
     expect(css).toMatch(/\.rec-traspaso-fila \{[^}]*grid-template-columns: subgrid;/);
     expect(css.match(/grid-template-columns: minmax\(0, 1fr\) var/g)).toHaveLength(1);
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+
+  it("cada lugar de Monitoreo que existe en el modo es un enlace a esa pestaña", () => {
+    const html = pintar();
+    expect(html).toContain('href="/monitoreo?modo=aulas&amp;seccion=insumos&amp;pestana=fuentes"');
+    // "Control › Supervisión" no existe en Monitoreo de aulas: queda como texto, sin inventar un destino.
+    expect(html).toContain("<span>Control › Supervisión</span>");
   });
 });

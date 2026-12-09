@@ -71,6 +71,7 @@ export function EntregaTerritorial({ unidades, vista, hrefDeUmp }: Props) {
       {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y telefónica, en su propia pestaña. */}
       {vista === "traspaso" ? (
         <TraspasoAMonitoreo
+          modo="territorial"
           filas={filasDelTraspasoTerritorial(unidades, lectura, cobertura)}
           propio={PROPIO_TERRITORIAL}
           accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_TERRITORIAL)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
