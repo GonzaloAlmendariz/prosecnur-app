@@ -364,3 +364,24 @@ test_that("las cuotas por actor se leen de la config cuando el reporte no las tr
   expect_equal(con_goals$rezagado, "Estudiantes")
   expect_equal(con_goals$rezagado_pct, 1.6)
 })
+
+test_that("aulas: el espejo del Home lleva el avance y la meta de la cabecera de Monitoreo", {
+  dash <- list(aulas_universitarias_reports = list(
+    kpis = list(respuestas_total = 10L, respuestas_validas = 8L, brechas = 3L, aulas_aplicadas = 2L),
+    avance_cuota = list(total = list(cuota = 32, respuestas_validas = 8L, avance_pct = 25))
+  ))
+  facts <- monitoreo_aulas_overview_facts(dash)
+  expect_equal(facts$meta, 32)
+  expect_equal(facts$avance_pct, 25)
+  expect_equal(facts$aulas_aplicadas, 2L)
+})
+
+test_that("aulas: sin cuota no inventa meta ni avance", {
+  dash <- list(aulas_universitarias_reports = list(
+    kpis = list(respuestas_total = 0L, respuestas_validas = 0L),
+    avance_cuota = list(total = list(cuota = NA, avance_pct = NA))
+  ))
+  facts <- monitoreo_aulas_overview_facts(dash)
+  expect_null(facts$meta)
+  expect_null(facts$avance_pct)
+})
