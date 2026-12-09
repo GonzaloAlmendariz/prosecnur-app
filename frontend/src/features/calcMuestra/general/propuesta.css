@@ -75,13 +75,10 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: right;
+  text-align: center;
 }
 .cmg-campo-margen > input:focus {
   outline: none;
-}
-.cmg-campo-margen > span:last-child {
-  margin-inline-start: 0.25ch;
 }
 @media (hover: hover) {
   .cmg-campo-meta:hover,
