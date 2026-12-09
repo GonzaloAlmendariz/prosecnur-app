@@ -110,7 +110,18 @@ export function BaseDelCliente({ config, ronda, onEditar }: Props) {
   const ocupado = accion.tipo === "subiendo" || accion.tipo === "quitando";
   const leyendo = lectura.fase === "leyendo";
 
+  // El orden de la guía: primero se declaran los casos (la llave arma el formato y es la columna que se busca al
+  // subir), después el formato, el Excel y la subida.
+  const declarados = config.muestra > 0;
   const pasos = [
+    {
+      titulo: "Declarar los casos",
+      detalle: declarados
+        ? `${config.muestra.toLocaleString("es-PE")} de muestra y ${config.backup.toLocaleString("es-PE")} de respaldo, llave "${config.llave}"`
+        : "Muestra, respaldo y llave, en Casos del barrido",
+      hecho: declarados,
+      ir: declarados ? undefined : onEditar,
+    },
     { titulo: "Descargar el formato", detalle: detalleDelFormato(config), hecho: Boolean(base) },
     { titulo: "Llenarlo con la base del cliente", detalle: "Fuera de la app, una fila por caso; los de respaldo van marcados", hecho: Boolean(base) },
     { titulo: "Subir el Excel llenado", detalle: base ? resumenDeLectura(base) : "Sin base del cliente", hecho: Boolean(base) },
@@ -170,12 +181,21 @@ export function BaseDelCliente({ config, ronda, onEditar }: Props) {
                   <b>{p.titulo}</b>
                   <span>{p.detalle}</span>
                 </span>
-                <span className="rec-tel-paso-estado">{p.hecho ? "Hecho" : "Pendiente"}</span>
+                {"ir" in p && p.ir ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={p.ir}>Declarar</PulsoButton>
+                ) : (
+                  <span className="rec-tel-paso-estado">{p.hecho ? "Hecho" : "Pendiente"}</span>
+                )}
               </li>
             ))}
           </ol>
           <ContenedorEntregable estado={formato.estado} forma="bloque" onCerrar={formato.cerrar} />
-          {accion.tipo === "fallo" ? <p className="rec-terr-error" role="alert">{accion.causa}</p> : null}
+          {accion.tipo === "fallo" ? (
+            <p className="rec-terr-error" role="alert">
+              {accion.causa}{" "}
+              {/llave/i.test(accion.causa) ? <button type="button" className="rec-tel-ir-llave" onClick={onEditar}>Ir a la llave</button> : null}
+            </p>
+          ) : null}
           {base && editable ? (
             <div className="rec-tel-base-cliente-pie">
               <PulsoButton variant="danger" size="sm" disabled={ocupado} onClick={() => setConfirmando(true)}>

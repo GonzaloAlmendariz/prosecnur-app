@@ -213,3 +213,15 @@
 .rec-tel-problema-texto > b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
 .rec-tel-problema-texto > span { color: var(--pulso-text-soft); overflow-wrap: anywhere; }
 .rec-tel-problema-texto > .rec-tel-problema-filas { color: var(--pulso-text); font-variant-numeric: tabular-nums; }
+
+/* "Ir a la llave" dentro del aviso de la base del cliente: un enlace del mismo color del aviso. */
+.rec-tel-ir-llave {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--pulso-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
