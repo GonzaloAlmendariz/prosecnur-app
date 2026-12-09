@@ -174,7 +174,7 @@ import { PestanaImpreso } from "./impreso/PestanaImpreso";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { FOCO_NUEVO_PARES, FOCO_PARES, FOCO_VINETAS, focoLista, focoRespaldo, focoVersiones, PestanaExperimentos } from "./pestanas/PestanaExperimentos";
 import { paraPapel } from "./cuestionario/versionesEnPapel";
-import { pedirConfirmacion } from "../../components/ConfirmarAccion";
+import { CONFIRMAR_FORMULARIO_NUEVO, seguirSiConfirma } from "./shell/confirmacionesDelEditor";
 import { cabeceraDePestanaLista } from "./shell/cabeceraDePestanaLista";
 import { itemAltaConjoint } from "./conjoint/altaConjoint";
 import { leerConjoint } from "./conjoint/leerConjoint";
@@ -1977,12 +1977,7 @@ export default function XlsformEditorPage() {
   async function onNewWorkbook() {
     if (blockUntilRestoreDecision("empezar otro formulario")) return;
     if (blockIfAtFormLimit()) return;
-    if (dirty && !(await pedirConfirmacion({
-      titulo: "Empezar un formulario nuevo",
-      causa: "Los cambios de este formulario que no exportaste no quedan en el archivo .xlsx.",
-      accion: "Empezar uno nuevo",
-      tono: "aviso",
-    }))) return;
+    if (!(await seguirSiConfirma(dirty, CONFIRMAR_FORMULARIO_NUEVO))) return;
     resetMessages();
     loadWorkbook(
       createBlankWorkbook(),
