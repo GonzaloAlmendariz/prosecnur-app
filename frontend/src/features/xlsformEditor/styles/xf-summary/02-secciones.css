@@ -26,7 +26,7 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
   text-align: left;
   white-space: nowrap;
@@ -150,6 +150,7 @@
   display: none;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-xf-res-pesada {
@@ -188,11 +189,12 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--xf-res-acento) 62%, var(--pulso-surface));
+  /* Dato, no interfaz: el azul común de datos (tokens-datos.css, decisión de Gonzalo 09-12); el lila queda para la UI. */
+  background: var(--pulso-data-seq-2, color-mix(in srgb, var(--xf-res-acento) 62%, var(--pulso-surface)));
 }
 
 .pulso-xf-res-tabla tr.is-pesada .pulso-xf-res-peso i {
-  background: var(--xf-res-acento);
+  background: var(--pulso-data-serie-destacada, var(--xf-res-acento));
 }
 
 .pulso-xf-res-peso-pct {
@@ -200,6 +202,7 @@
   width: 38px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   text-align: right;
   vertical-align: middle;
@@ -266,7 +269,8 @@
   flex: 0 0 auto;
   padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-panel);
+  /* Mismo radio de tarjeta que las tarjetas del módulo (mejoras finas A12); el título usa el de los paneles vecinos. */
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
 }
 
@@ -276,12 +280,6 @@
   justify-content: space-between;
   gap: var(--pulso-space-3);
   margin-bottom: var(--pulso-space-2);
-}
-
-.pulso-xf-res-tiempo-cabeza h3 {
-  margin: 0;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-xf-res-tiempo-cabeza span {
@@ -306,7 +304,7 @@
 
 /* Un tramo angosto no escribe su nombre a medias: lo dice al pasar el puntero o al enfocarlo. */
 @container (max-width: 44px) {
-  .pulso-xf-res-tramo span {
+  .pulso-xf-res-tramo span:not(.is-numero) {
     display: none;
   }
   /* Sin nombre no hace falta el relleno lateral: un tramo de 4 px medía 12 por su padding. */
@@ -324,7 +322,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--xf-res-acento) 30%, var(--pulso-surface));
+  background: var(--pulso-data-seq-1, color-mix(in srgb, var(--xf-res-acento) 30%, var(--pulso-surface)));
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-caption-size);
@@ -334,11 +332,12 @@
 }
 
 .pulso-xf-res-tramo.is-par {
-  background: color-mix(in srgb, var(--xf-res-acento) 18%, var(--pulso-surface));
+  background: var(--pulso-data-seq-0, color-mix(in srgb, var(--xf-res-acento) 18%, var(--pulso-surface)));
 }
 
 .pulso-xf-res-tramo.is-pesada {
-  background: var(--xf-res-acento);
+  /* Más oscuro que el acento para que el texto blanco de 11.5 px llegue a 4.5 de contraste (el acento solo da 4.30). */
+  background: var(--pulso-data-serie, color-mix(in srgb, var(--xf-res-acento) 82%, var(--pulso-text)));
   color: var(--pulso-surface);
 }
 
@@ -346,6 +345,12 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.pulso-xf-res-tramo span.is-numero {
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .pulso-xf-res-tramo:hover:not(:disabled) {
@@ -383,6 +388,66 @@
   padding-right: 4px;
 }
 
+/* Auditoría estética F7: la sección de cada tramo que solo lleva número. */
+.pulso-xf-res-tiempo-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--pulso-space-3);
+  margin: var(--pulso-space-2) 0 0;
+  padding: var(--pulso-space-2) 0 0;
+  border-top: 1px solid var(--pulso-border);
+  list-style: none;
+}
+
+.pulso-xf-res-tiempo-leyenda li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pulso-xf-res-tiempo-leyenda button {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: var(--pulso-radius-chip);
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pulso-xf-res-tiempo-leyenda button:hover,
+.pulso-xf-res-tiempo-leyenda button.is-resaltado {
+  background: color-mix(in srgb, var(--xf-res-acento) 10%, var(--pulso-surface));
+}
+
+.pulso-xf-res-tiempo-leyenda button:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+.pulso-xf-res-tiempo-leyenda-n {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-xf-res-tiempo-leyenda-rotulo {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pulso-xf-res-tiempo-leyenda-min {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pulso-xf-res-tramo { transition: none; }
 }
@@ -390,10 +455,6 @@
 @media (max-width: 1180px), (max-height: 720px) {
   .pulso-xf-res {
     overflow-y: auto;
-  }
-
-  .pulso-xf-res-cifras {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .pulso-xf-res-cuerpo {

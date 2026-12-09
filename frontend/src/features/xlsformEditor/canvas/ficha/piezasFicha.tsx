@@ -28,6 +28,7 @@ export function CampoTexto({
   multilinea,
   placeholder,
   ayuda,
+  enterConfirma,
 }: {
   etiqueta: string;
   valor: string;
@@ -36,6 +37,8 @@ export function CampoTexto({
   multilinea?: boolean;
   placeholder?: string;
   ayuda?: ReactNode;
+  /** Un título de una línea que ajusta al ancho: Enter lo da por escrito en vez de meter un salto de línea. */
+  enterConfirma?: boolean;
 }) {
   const id = useId();
   const [borrador, enviar] = useReducer(borradorCampo, { texto: valor, enFoco: false });
@@ -52,7 +55,16 @@ export function CampoTexto({
     <div className="xfh-campo">
       <label htmlFor={id}>{etiqueta}</label>
       {multilinea ? (
-        <textarea {...comun} className={grande ? "xfh-texto is-grande" : "xfh-texto"} rows={1} />
+        <textarea
+          {...comun}
+          className={grande ? "xfh-texto is-grande" : "xfh-texto"}
+          rows={1}
+          onKeyDown={enterConfirma ? (e) => {
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.blur();
+          } : undefined}
+        />
       ) : (
         <input {...comun} className="xfh-texto" />
       )}

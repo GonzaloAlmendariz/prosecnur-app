@@ -17,7 +17,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListaPartes, type GrupoDePartes } from "../../../components/ListaPartes";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { FileText } from "../../../vendor/lucide-react";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import type { XlsformPaperExportOptions } from "../../../api/xlsformEditor";
 import type { MatrixCandidate } from "../parsing/detectMatrixCandidates";
@@ -36,7 +35,6 @@ import {
   filasSinPapel,
   candidatasSugeribles,
   conSugerenciasApagadas,
-  resumenCabecera,
   resumenDeParte,
   separarCandidatas,
   type ParteImpreso,
@@ -51,6 +49,7 @@ import { LogicaImpresa } from "./LogicaImpresa";
 import { EstilosImpreso } from "./EstilosImpreso";
 import { EntregaImpreso, type EntregaImpresoVista } from "../entregas/EntregaImpreso";
 import "./impreso.css";
+import { CabeceraDePestana, chipConteo } from "../shell/CabeceraDePestana";
 
 const ID_DETALLE = "xf-impreso-detalle";
 const PREFIJO = "xf-impreso-parte";
@@ -189,19 +188,24 @@ export function PestanaImpreso({
 
   return (
     <div className="pulso-xf-imp" data-audit-ready="xlsform-impreso" data-qa-surface="xlsform/impreso">
-      <header className="pulso-xf-imp-barra">
-        <span className="pulso-xf-imp-barra-icono" aria-hidden="true"><FileText size={16} /></span>
-        <h2 className="pulso-xf-imp-titulo">Versión impresa</h2>
-        <p className="pulso-xf-imp-resumen" role="note" title={resumenCabecera(cifras)}>{resumenCabecera(cifras)}</p>
-        <span className="pulso-xf-imp-acciones">
-          <PulsoButton variant="secondary" size="sm" onClick={() => onExportar("word", opciones)} disabled={ocupado}>
-            Exportar Word
-          </PulsoButton>
-          <PulsoButton variant="primary" size="sm" onClick={() => onExportar("pdf", opciones)} disabled={ocupado}>
-            Exportar PDF
-          </PulsoButton>
-        </span>
-      </header>
+      <CabeceraDePestana
+        pestana="impreso"
+        chips={[
+          { id: "papel", valor: "A4", label: "papel", rank: 1 },
+          ...(cifras?.paginas ? [chipConteo("paginas", cifras.paginas, "página", "páginas", { rank: 1 as const })] : []),
+          ...(cifras ? [chipConteo("preguntas", cifras.preguntas, "pregunta", "preguntas")] : []),
+        ]}
+        control={(
+          <span className="pulso-xf-imp-acciones">
+            <PulsoButton variant="secondary" size="sm" onClick={() => onExportar("word", opciones)} disabled={ocupado}>
+              Exportar Word
+            </PulsoButton>
+            <PulsoButton variant="primary" size="sm" onClick={() => onExportar("pdf", opciones)} disabled={ocupado}>
+              Exportar PDF
+            </PulsoButton>
+          </span>
+        )}
+      />
       <EntregaImpreso entrega={entrega} />
       <div className="pulso-xf-imp-cuerpo">
         <div className="pulso-xf-imp-partes">

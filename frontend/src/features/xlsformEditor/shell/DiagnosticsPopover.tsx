@@ -58,7 +58,7 @@ export function DiagnosticsBadge({
       align="end"
       maxWidth={420}
       className="pulso-diagnostics-panel"
-      ariaLabel="Sugerencias y advertencias del formulario"
+      ariaLabel="Revisión del formulario"
       cerrarAlCambiar={cierres}
       trigger={(
         <button
@@ -68,7 +68,7 @@ export function DiagnosticsBadge({
           aria-label={`Estado del formulario: ${status.label}`}
         >
           {tone === "neutral"
-            ? <IconConditionalLogic size={14} />
+            ? status.logicaExterna ? <IconConditionalLogic size={14} /> : <Info size={14} />
             : tone === "ok"
             ? <CheckCircle2 size={14} />
             : tone === "info"
@@ -141,25 +141,19 @@ function DiagnosticsContenido({
   // quede arriba. Lo que bloquea la publicación va primero siempre.
   const rank = (level: BuilderDiagnostic["level"]) =>
     level === "error" ? 0 : level === "warn" ? 1 : 2;
-  // Las correcciones que exige el backend se listan junto a los diagnósticos:
-  // si la cabecera las cuenta, el popover tiene que poder mostrarlas.
-  const remote: BuilderDiagnostic[] = status.publicationErrors.map((b) => ({
-    id: b.id,
-    level: "error",
-    title: b.title,
-    detail: b.detail,
-    rowIndex: b.rowIndex,
-  }));
+  // La revisión ya junta los diagnósticos y las correcciones de la publicación, cada problema una vez: el número de
+  // arriba es el mismo de la cabecera (F13 de la auditoría, 2026-12-09).
+  const revision = status.revision;
   // Las notas describen cómo se comporta una fila: se listan al final, aparte, y no cuentan como puntos por revisar.
-  const sorted = [...remote, ...diagnostics.filter((d) => !d.nota)].sort((a, b) => rank(a.level) - rank(b.level));
-  const notas = diagnostics.filter((d) => d.nota);
+  const sorted = revision.filter((d) => !d.nota).sort((a, b) => rank(a.level) - rank(b.level));
+  const notas = revision.filter((d) => d.nota);
   const blockingCount = sorted.filter((d) => d.level === "error").length;
 
   return (
     <>
       <header className="pulso-diagnostics-popover-header">
         <div>
-          <strong style={{ fontSize: 13 }}>Sugerencias y advertencias</strong>
+          <strong style={{ fontSize: 13 }}>Revisión del formulario</strong>
           <div style={{ fontSize: 11, color: "var(--pulso-text-soft)", marginTop: 2 }}>
             {sorted.length === 0 && notas.length > 0 && !status.logicStepPending
               ? `Nada por revisar. ${notas.length} ${notas.length === 1 ? "nota" : "notas"} sobre cómo se comportan las preguntas.`
@@ -170,7 +164,7 @@ function DiagnosticsContenido({
                   ? "La lógica y la limpieza se hicieron fuera de Prosecnur."
                   : "Todo en orden por ahora."
               : blockingCount > 0
-                ? `${blockingCount} ${blockingCount === 1 ? "impide" : "impiden"} publicar una revisión.`
+                ? `${blockingCount} ${blockingCount === 1 ? "error impide" : "errores impiden"} publicar.`
                 : `${sorted.length} ${sorted.length === 1 ? "punto" : "puntos"} por revisar antes de exportar.`}
           </div>
         </div>
@@ -178,7 +172,7 @@ function DiagnosticsContenido({
           type="button"
           onClick={onClose}
           className="pulso-icon"
-          aria-label="Cerrar avisos"
+          aria-label="Cerrar la revisión"
           title="Cerrar"
         >
           <X size={14} />

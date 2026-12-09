@@ -300,6 +300,8 @@ collection_mail_preview <- function(sid, mode = "preview", recipient_index = NUL
   rep <- .cmail_subject_repeat_check(campaign, send, tpl)
   if (!is.null(rep)) push(rep)
   push(.cmail_contraction_check(tpl))
+  # Enlaces que no dicen adónde llevan (collection_mail_enlaces.R).
+  push(.cmail_link_text_check(tpl))
   if (identical(send$kind, "recordatorio")) {
     n_valid <- NULL
     if (!identical(scope, "plantilla") && !is.null(campaign)) {
