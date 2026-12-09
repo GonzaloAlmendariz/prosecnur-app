@@ -83,6 +83,15 @@ function FaltantePorUmpImpl({ reports }: { reports: MonitoreoTerritorialDashboar
     return <AvancePorZona modelo={porZona} nombres={nombres} pie={bloqueRural} />;
   }
 
+  if (!modelo.configurado && bloqueRural) {
+    // ADR 0158 §9: un estudio con muestra rural y sin cuota por UMP muestra igual el avance de sus centros.
+    return (
+      <section className="mon-falt" aria-label="Faltante de la muestra rural" data-qa-geometry-group="territorial-faltante" data-qa-geometry-contract="intrinsic">
+        <RotuloDePestana />
+        {bloqueRural}
+      </section>
+    );
+  }
   if (!modelo.configurado) {
     return (
       <section className="mon-falt mon-falt--vacio" data-audit-ready="vacio:sin-cuota" aria-label="Faltante por UMP">
