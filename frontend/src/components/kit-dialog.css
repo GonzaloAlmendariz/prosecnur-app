@@ -293,8 +293,8 @@
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   font-family: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1;
 }
 

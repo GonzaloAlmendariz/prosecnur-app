@@ -60,7 +60,8 @@
 
 .boot-shell:not(.is-warmup) .boot-hero-tagline {
   max-width: 44ch;
-  font-size: 15px;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .boot-shell:not(.is-warmup) .boot-path-field,
