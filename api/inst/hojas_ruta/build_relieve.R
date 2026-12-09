@@ -14,6 +14,8 @@
 #   frontend/src/features/hojasRuta/relieveIndice.json   caja lon/lat de cada imagen.
 #
 # Uso: Rscript api/inst/hojas_ruta/build_relieve.R   (necesita red; unos minutos)
+#      Rscript api/inst/hojas_ruta/build_relieve.R --departamentos   (sólo los 25 departamentos;
+#      RELIEVE_DEPS=08,21 limita a esos códigos)
 
 options(stringsAsFactors = FALSE, warn = 1)
 for (pkg in c("terra", "sf", "jsonlite", "magick")) {
@@ -89,7 +91,7 @@ sombreado <- function(z, exagera) {
   terra::clamp(hs / llano, 0, 1)
 }
 
-escribir <- function(clave, caja, res, exagera) {
+escribir <- function(clave, caja, res, exagera, calidad = 78) {
   z <- elevacion(caja, res)
   hs <- sombreado(z, exagera)
   agua <- is.na(z) | z <= 0.5
@@ -101,7 +103,7 @@ escribir <- function(clave, caja, res, exagera) {
   pix <- matrix(grDevices::rgb(gris, gris, gris, alfa, maxColorValue = 255), nrow = terra::nrow(z), byrow = TRUE)
   img <- magick::image_read(grDevices::as.raster(pix))
   archivo <- file.path(out_dir, paste0(clave, ".webp"))
-  magick::image_write(img, archivo, format = "webp", quality = 78)
+  magick::image_write(img, archivo, format = "webp", quality = calidad)
   # La huella va en la URL: al regenerar, el navegador no sirve la imagen vieja de su caché.
   list(clave = clave, oeste = caja[1], este = caja[2], sur = caja[3], norte = caja[4],
        ancho = terra::ncol(z), alto = terra::nrow(z), huella = substr(unname(tools::md5sum(archivo)), 1, 10))
@@ -110,6 +112,57 @@ escribir <- function(clave, caja, res, exagera) {
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 sf::sf_use_s2(FALSE)
 terra::setGDALconfig(paste0(names(CFG), "=", CFG))
+
+# Con `--departamentos` sólo se (re)hacen los relieves de los departamentos y se conservan las demás
+# imágenes del índice: no hace falta volver a bajar el Perú ni las ciudades.
+solo_departamentos <- "--departamentos" %in% commandArgs(TRUE)
+# Departamentos a unos 200 m por píxel (la resolución de las ciudades más grandes), con tope de lado para Loreto,
+# Ucayali y Madre de Dios, que son llano amazónico y no pierden nada a menos detalle.
+RES_DEP <- 0.0018         # grados, unos 200 m
+LADO_DEP <- 2400
+
+# Departamentos: la caja de sus centros poblados (CPV 2017) con un margen, para la vista de un distrito
+# fuera de las ciudades del atlas, donde el relieve del Perú se ve borroso.
+cajas_departamentos <- function() {
+  dir_cp <- file.path(repo_root, "api", "inst", "hojas_ruta", "cartografia", "centros_poblados_cpv2017")
+  archivos <- list.files(dir_cp, pattern = "[.]geojson[.]gz$", full.names = TRUE)
+  dep <- substr(basename(archivos), 1, 2)
+  lapply(split(archivos, dep), function(fs) {
+    xy <- do.call(rbind, lapply(fs, function(f) {
+      j <- jsonlite::fromJSON(gzfile(f), simplifyVector = FALSE)
+      do.call(rbind, lapply(j$features, function(ft) unlist(ft$geometry$coordinates)))
+    }))
+    m <- 0.25
+    c(min(xy[, 1]) - m, max(xy[, 1]) + m, min(xy[, 2]) - m, max(xy[, 2]) + m)
+  })
+}
+
+escribir_departamentos <- function() {
+  out <- list()
+  cajas <- cajas_departamentos()
+  solo <- strsplit(Sys.getenv("RELIEVE_DEPS", ""), ",")[[1]]
+  if (length(solo)) cajas <- cajas[names(cajas) %in% solo]
+  for (d in names(cajas)) {
+    caja <- cajas[[d]]
+    res <- max(RES_DEP, max(caja[2] - caja[1], caja[4] - caja[3]) / LADO_DEP)
+    out[[length(out) + 1L]] <- escribir(paste0("dep-", d), caja, res, 2, calidad = 60)
+    cat("dep-", d, "\n", sep = "")
+  }
+  out
+}
+
+if (solo_departamentos) {
+  previo <- jsonlite::read_json(out_indice)$imagenes
+  nuevos <- escribir_departamentos()
+  claves <- vapply(nuevos, `[[`, "", "clave")
+  previo <- Filter(function(e) !(e$clave %in% claves), previo)
+  indice <- c(previo, nuevos)
+  indice <- indice[order(vapply(indice, function(e) startsWith(e$clave, "dep-"), TRUE), vapply(indice, `[[`, "", "clave") != "pe")]
+  writeLines(jsonlite::toJSON(list(fuente = FUENTE, imagenes = indice), auto_unbox = TRUE, digits = 6), out_indice, useBytes = TRUE)
+  pesos <- file.size(list.files(out_dir, pattern = "^dep-", full.names = TRUE))
+  cat(sprintf("%d departamentos (%.1f MB en total, máx %.0f KB)\n", length(pesos), sum(pesos) / 1e6, max(pesos) / 1024))
+  quit(save = "no")
+}
 
 # Perú: ~1,6 km por píxel, con el relieve exagerado (a esa escala los Andes se aplanan).
 # La caja excede al país por todos lados: el borde de la imagen se difumina en el lienzo y no debe comerse la costa.
@@ -129,6 +182,7 @@ for (c in ciudades) {
   indice[[length(indice) + 1L]] <- escribir(c$codigo, caja, res, 1.6)
   cat(c$codigo, "\n")
 }
+indice <- c(indice, escribir_departamentos())
 
 writeLines(jsonlite::toJSON(list(fuente = FUENTE, imagenes = indice), auto_unbox = TRUE, digits = 6), out_indice, useBytes = TRUE)
 pesos <- file.size(list.files(out_dir, full.names = TRUE))
