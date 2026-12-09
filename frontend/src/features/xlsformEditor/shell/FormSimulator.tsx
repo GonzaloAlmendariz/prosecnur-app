@@ -334,9 +334,10 @@ export function FormSimulator({
   const preferidasDeEjemplo = useCallback((node: BuilderNode) => opcionesQueAbren(node.name, condicionesDelFormulario), [condicionesDelFormulario]);
   const opcionesDeEjemplo = useCallback((node: BuilderNode) => {
     const visibles = opcionesFiltradas.get(node.rowIndex);
-    return conOtro(choicesByList.get(node.typeInfo.listName) ?? [], node.typeInfo.orOther)
+    // Las de un listado (`select_one ${nombre}`) son las respuestas dadas en él, como las pinta la tarjeta.
+    return conOtro(opcionesPorLista.get(node.typeInfo.listName) ?? choicesByList.get(node.typeInfo.listName) ?? [], node.typeInfo.orOther)
       .filter((o) => !visibles || visibles.has(o.name)).map((o) => o.name);
-  }, [opcionesFiltradas, choicesByList]);
+  }, [opcionesFiltradas, opcionesPorLista, choicesByList]);
 
   const reset = useCallback(() => {
     setAnswers({});
@@ -473,6 +474,8 @@ export function FormSimulator({
     nodos: currentPage?.nodes ?? [], pendiente: pendienteDeEjemplo, opciones: opcionesDeEjemplo,
     respuestas: contexto, responder: setAnswer, clave: claveHoja,
     puedeSeguir: !esUltima && bloqueos.length === 0, seguir: avanzar,
+    // Parado en una hoja que no deja seguir: se marca lo pendiente y se lleva a la primera, como con Siguiente.
+    alBloquear: () => { if (!esUltima && bloqueos.length) puedeSeguir(); },
   });
   // Instancia de cada pendiente dentro de una repetición, para listarlas en orden.
   const ordenDeInstancia = new Map<Pendiente, string>();
