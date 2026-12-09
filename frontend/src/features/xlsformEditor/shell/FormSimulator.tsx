@@ -639,7 +639,7 @@ export function FormSimulator({
 
             {focoOculto ? (
               <p className="pulso-xfsim-foco-oculto" role="status">
-                "{stripMarkdown(nodoDe.get(focoOculto)?.label || focoOculto)}" todavía no aparece porque depende de respuestas
+                "{textoPreguntaPlano(nodoDe.get(focoOculto)?.label || focoOculto, lector)}" todavía no aparece porque depende de respuestas
                 anteriores. Responde desde aquí para llegar a ella.
               </p>
             ) : null}

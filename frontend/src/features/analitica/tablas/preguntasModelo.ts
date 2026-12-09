@@ -31,7 +31,7 @@ export type GrupoDePreguntas = {
 };
 
 /** El grupo de las preguntas del catálogo cuya tabla el servicio todavía no devolvió. */
-export const GRUPO_DEL_FORMULARIO = "Más preguntas del formulario";
+export const GRUPO_DEL_FORMULARIO = "Más variables de la base";
 
 type TablaDeLaHoja = { variable: string; etiqueta: string; seccion: { nombre: string } };
 type VariableDelCatalogo = {

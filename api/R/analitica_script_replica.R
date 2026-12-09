@@ -293,6 +293,15 @@
                     "Sin llave no es posible replicar el universo exacto."))
   }
   raw_key_chr <- as.character(raw[[key_raw]])
+  # Una llave con vacíos no alinea: match() manda todos los NA a la primera fila
+  # vacía del crudo y el script repetiría esa fila. Pesa más con `id` o
+  # `respondent_id`, que se escriben a mano.
+  vacia <- function(x) is.na(x) | !nzchar(trimws(x))
+  n_vacias <- sum(vacia(raw_key_chr)) + sum(vacia(as.character(universo)))
+  if (n_vacias > 0L) {
+    stop_api(422, "E_SCRIPT_REPLICA_LLAVE_INCOMPLETA",
+             sprintf("El identificador de caso '%s' tiene %d valor(es) vacío(s); sin un código en cada caso no se puede alinear la base.", key_raw, n_vacias))
+  }
   if (any(duplicated(raw_key_chr[!is.na(raw_key_chr)]))) {
     stop_api(422, "E_SCRIPT_REPLICA_LLAVE_DUPLICADA",
              sprintf("El identificador de caso '%s' del crudo tiene valores duplicados; no permite alinear la base sin ambigüedad.", key_raw))

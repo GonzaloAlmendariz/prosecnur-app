@@ -37,7 +37,7 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
   /** La hoja no se pudo leer: no hay lista, y no es que el archivo no tenga preguntas. */
   sinLeer?: boolean;
   /** El vacío propio cuando el archivo no trae preguntas (Cruces sin variables de cruce); sin él, "Sin preguntas en el archivo". */
-  vacio?: { titulo: string; descripcion: string } | null;
+  vacio?: { titulo: string; descripcion: string; forma?: "nota" } | null;
   /** Cuántas preguntas tiene el archivo; con la lista cortada o filtrada, la píldora dice "50 de 171". */
   total?: number;
   /** La lista viene cortada: el botón que pide las siguientes, al final de la lista. */
@@ -102,7 +102,9 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
       </div>
       {leyendo ? <CargaDeBloque label="Leyendo las preguntas del archivo" /> : null}
       {sinLeer ? <EstadoVacio icono={<Search size={16} />} titulo="Sin lista de preguntas" descripcion="No se pudo leer la vista previa." /> : null}
-      {!leyendo && !sinLeer && visibles.length === 0 ? (
+      {!leyendo && !sinLeer && visibles.length === 0 && enLista === 0 && vacio?.forma === "nota" ? (
+        <p className="tablas-nota tablas-preguntas-nota">{vacio.descripcion}</p>
+      ) : !leyendo && !sinLeer && visibles.length === 0 ? (
         <EstadoVacio
           icono={<Search size={16} />}
           titulo={enLista === 0 ? (vacio?.titulo ?? "Sin preguntas en el archivo") : "Ninguna pregunta coincide"}

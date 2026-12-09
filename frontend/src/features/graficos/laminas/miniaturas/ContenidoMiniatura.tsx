@@ -14,6 +14,7 @@ import { graficosDeLamina } from "../selectores/cambioTipoLamina";
 import { varianteDe } from "../selectores/tiposLamina";
 import { disposicionDe } from "../disposicion/modeloDisposicion";
 import { dibujoDeMiniatura, type VistaMiniatura } from "./vistaMiniatura";
+import { esRotuloDeSeleccion } from "../modeloMaqueta";
 import { ImagenConFundido } from "../ImagenConFundido";
 
 function Composicion({ slide }: { slide: Slide }) {
@@ -28,7 +29,9 @@ function Composicion({ slide }: { slide: Slide }) {
  * ficha a propósito, no como una imagen repetida.
  */
 function Respaldo({ lamina }: { lamina: LaminaEnEstructura }) {
-  const texto = lamina.subtitulo?.texto || lamina.titulo;
+  // Un resumen no tiene pregunta: su subtítulo nombra la selección, igual en todas las de su clase; se lee el título.
+  const sub = lamina.subtitulo?.texto;
+  const texto = sub && !esRotuloDeSeleccion(sub) ? sub : lamina.titulo;
   return (
     <span className="pulso-f6-miniatura-respaldo" aria-hidden="true">
       <span className="pulso-f6-miniatura-respaldo-texto">{texto}</span>

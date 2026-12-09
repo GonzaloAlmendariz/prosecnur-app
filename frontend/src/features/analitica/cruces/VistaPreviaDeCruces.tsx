@@ -49,12 +49,14 @@ export function tablasPorServicio(
   return fuente.filter((t) => t.variable === tabla.variable && t.servicio);
 }
 
-export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etiquetaDe, etiquetaDeBase, onSoltarFoco, onAgregarCruce, selector }: {
+export function VistaPreviaDeCruces({ vista, elegida, cruzables, cruzablesLeidas = true, resumen, etiquetaDe, etiquetaDeBase, onSoltarFoco, onAgregarCruce, selector }: {
   vista: Vista;
   /** La pregunta que se ve: la de la dirección o, sin ella, la primera de la hoja. */
   elegida: string | null;
   /** Variables que se pueden agregar como variable de cruce desde el vacío. */
   cruzables: VariableInstrumento[];
+  /** Si la lista de variables ya se leyó: sin leer (o con error) no se afirma que el formulario no trae ninguna. */
+  cruzablesLeidas?: boolean;
   resumen: ResumenSecciones;
   /** La pregunta de una variable, por su nombre. */
   etiquetaDe: (variable: string) => string;
@@ -79,7 +81,7 @@ export function VistaPreviaDeCruces({ vista, elegida, cruzables, resumen, etique
   const fallo = hoja.fase === "error" ? hoja : null;
   const leyendo = !fallo && preview === null;
   const vacia = !fallo && preview !== null && preview.tablas.length === 0;
-  const vacio = vacia && preview ? causaDelVacio(preview, resumen) : null;
+  const vacio = vacia && preview ? causaDelVacio(preview, resumen, cruzablesLeidas ? cruzables.length : undefined) : null;
   // La pregunta pedida aparte que no tiene tabla: por qué. Un foco que la perdió por un ajuste se suelta sin aviso.
   const sinTabla = elegida && !tabla && aparteDatos && !vista.focoPerdido ? sinTablaDeLaElegida(aparteDatos, elegida, etiquetaDe) : null;
   const leyendoLaElegida = !fallo && !leyendo && !vacia && !tabla && !sinTabla && vista.elegida?.fase === "leyendo";

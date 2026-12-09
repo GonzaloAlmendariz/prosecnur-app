@@ -91,7 +91,7 @@
 # fuentes de rótulos del motor (`labels` del dato y la lista de respuestas del
 # instrumento) y solo cuando UN código lleva ese rótulo: si dos opciones
 # comparten rótulo, el archivo las suma en una fila y el código queda vacío.
-.frecuencias_preview_codigos <- function(etiquetas, var, data, orders_list) {
+.frecuencias_preview_rotulos <- function(var, data, orders_list) {
   codigos <- character(0)
   rotulos <- character(0)
   if (is.data.frame(data) && var %in% names(data)) {
@@ -106,13 +106,29 @@
     codigos <- c(codigos, as.character(entrada$names))
     rotulos <- c(rotulos, as.character(entrada$labels))
   }
+  list(codigos = codigos, rotulos = .freq_clean_other_label_es(rotulos))
+}
+
+.frecuencias_preview_codigos <- function(etiquetas, var, data, orders_list, fuentes = NULL) {
+  fuentes <- fuentes %||% .frecuencias_preview_rotulos(var, data, orders_list)
+  codigos <- fuentes$codigos
+  rotulos <- fuentes$rotulos
   if (!length(codigos)) return(rep(NA_character_, length(etiquetas)))
-  rotulos <- .freq_clean_other_label_es(rotulos)
   vapply(as.character(etiquetas), function(e) {
     cand <- unique(codigos[!is.na(rotulos) & rotulos == e])
     cand <- cand[!is.na(cand) & nzchar(cand)]
     if (length(cand) == 1L) cand else NA_character_
   }, character(1), USE.NAMES = FALSE)
+}
+
+# Una fila cuyo rótulo no es ninguno de la lista de respuestas: el archivo la
+# escribe con el valor crudo (un "4" en Sexo cuando la lista va de 1 a 3). Solo
+# se marca cuando la variable tiene lista; un código especial no cuenta, porque
+# tiene su propio tratamiento.
+.frecuencias_preview_fuera_de_lista <- function(etiqueta, codigo, especial, fuentes) {
+  rotulos <- fuentes$rotulos[!is.na(fuentes$rotulos)]
+  length(rotulos) > 0L && is.na(codigo) && !isTRUE(especial) &&
+    !(etiqueta %in% rotulos) && !(etiqueta %in% fuentes$codigos)
 }
 
 # Bloque de UNA variable tal como sale en el archivo.
@@ -193,18 +209,21 @@
   i_total <- if (any(es_total)) max(which(es_total)) else NA_integer_
   i_filas <- setdiff(seq_len(nrow(tab)), i_total)
   etiquetas <- as.character(tab$Opciones[i_filas])
-  codigos <- .frecuencias_preview_codigos(etiquetas, v, args$data, ctx$orders_list)
+  fuentes <- .frecuencias_preview_rotulos(v, args$data, ctx$orders_list)
+  codigos <- .frecuencias_preview_codigos(etiquetas, v, args$data, ctx$orders_list, fuentes)
   especiales <- as.character(args$codigos_solo_si_presentes %||% character(0))
   out$filas <- lapply(seq_along(i_filas), function(k) {
     i <- i_filas[[k]]
     codigo <- codigos[[k]]
+    # Sin código resuelto, la fila muestra el valor crudo: se compara ese.
+    especial <- (if (is.na(codigo)) etiquetas[[k]] else codigo) %in% especiales
     list(
       codigo = codigo,
       etiqueta = etiquetas[[k]],
       n = as.numeric(tab$n[[i]]),
       pct = pct[[i]],
-      # Sin código resuelto, la fila muestra el valor crudo: se compara ese.
-      especial = (if (is.na(codigo)) etiquetas[[k]] else codigo) %in% especiales
+      especial = especial,
+      fuera_de_lista = .frecuencias_preview_fuera_de_lista(etiquetas[[k]], codigo, especial, fuentes)
     )
   })
   if (!is.na(i_total)) {

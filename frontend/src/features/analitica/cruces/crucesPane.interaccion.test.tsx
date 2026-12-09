@@ -237,7 +237,7 @@ describe("Cruces: la lista y la tabla de la pregunta elegida", () => {
     api.preview.mockImplementation(async () => respuestaRecortada());
     await montar();
     expect(texto()).not.toContain("Se ven 2 de 26 tablas.");
-    expect(texto()).toContain("Más preguntas del formulario");
+    expect(texto()).toContain("Más variables de la base");
     expect(enLista("E2_sex")?.textContent).toContain("¿Cuál es su sexo?");
   });
 });
@@ -282,13 +282,13 @@ describe("Cruces: estados de la vista previa", () => {
     await montar();
     const vacio = host.querySelector(".tablas-vista .pulso-estado-vacio");
     expect(vacio?.textContent).toContain("Sin variables de cruce");
-    expect(vacio?.textContent).toContain("No hay tablas porque no hay variables de cruce configuradas.");
+    expect(vacio?.textContent).toContain("Las tablas salen al elegir una.");
     expect(vacio?.querySelector(".cruces-vacio-accion")).not.toBeNull();
     expect(texto()).toContain("Agrega al menos una variable a cruzar.");
     expect(boton("Generar Excel")?.disabled).toBe(true);
   });
 
-  it("sin variables de cruce, la lista de preguntas dice cuántas hay para cruzar y no que el archivo no tiene preguntas (H6)", async () => {
+  it("sin variables de cruce, un solo vacío dice cuántas hay para cruzar y la lista no repite el recuadro (H6, R29)", async () => {
     // 171 variables elegibles, como RMS, y ninguna configurada.
     const elegibles: VariableInstrumento[] = Array.from({ length: 171 }, (_, i) => ({
       name: `p${i + 1}`, label: `Pregunta ${i + 1}`, tipo: "select_one", list_name: "si_no", categorica: true, numerica: false,
@@ -299,9 +299,9 @@ describe("Cruces: estados de la vista previa", () => {
     api.preview.mockImplementation(async () => respuestaSinVariablesDeCruce());
     await montar();
     await esperar();
-    const vacio = host.querySelector(".tablas-panel--preguntas .pulso-estado-vacio");
-    expect(vacio?.textContent).toContain("Aún no hay variables de cruce");
-    expect(vacio?.textContent).toContain("171 variables disponibles para cruzar.");
+    expect(host.querySelector(".tablas-panel--preguntas .pulso-estado-vacio")).toBeNull();
+    expect(host.querySelector(".tablas-panel--preguntas .tablas-preguntas-nota")?.textContent).toBe("Las preguntas aparecen al elegir una variable de cruce.");
+    expect(texto()).toContain("171 variables disponibles para cruzar.");
     expect(texto()).not.toContain("Sin preguntas en el archivo");
   });
 

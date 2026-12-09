@@ -303,6 +303,8 @@ export type SessionState = {
   /** Encuestas del estudio, sin las tablas de sus grupos que se repiten (ADR 0157). */
   n_bases_principales?: number;
   bases_nombres: string[];
+  /** Registros de la base activa en la sesión, antes de la limpieza; null si no se leyó. */
+  active_data_rows?: number | null;
   /**
    * Enlace de la base activa con la revisión publicada del Editor. Está aquí
    * —y no solo en `/api/estudio`— porque Carga consulta el estudio únicamente

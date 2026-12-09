@@ -258,8 +258,8 @@ export function AulasReemplazosTab({
             </div>
             <aside className="cmv2-classroom-lab-side">
               <AvisoModulo tone="neutral" icon={Route}>
-                Calc-Muestra propone titulares y reemplazos; Monitoreo solo activa reemplazos, registra motivos
-                y recalcula brechas sin rediseñar silenciosamente el marco base.
+                Cálculo de muestra propone titulares y reemplazos. Monitoreo activa los reemplazos, registra el motivo
+                y recalcula las brechas sin cambiar el marco base.
               </AvisoModulo>
               <ClassroomOperationalHandoffPanel selection={selection} replacementSimulation={replacementSimulation} />
             </aside>

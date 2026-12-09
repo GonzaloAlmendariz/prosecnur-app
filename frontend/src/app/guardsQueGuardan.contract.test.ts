@@ -28,9 +28,10 @@ const SRC = path.resolve(__dirname, "..");
 /**
  * Medido el 2026-09-12: eran **26**. Con los seis puestos en el perfil de
  * cursos-horario —`cifrasConFormato` incluido, que valida TODAS las cifras
- * visibles— quedan **2**, ambos en cálculo de muestra — área de otra sesión, se dejan medidos. Baja conforme se pongan; NO se sube.
+ * visibles— quedan **2**, ambos en cálculo de muestra. El 2026-12-09 se les puso el centinela a los dos
+ * (`plegadoCriterios`, `cssHuerfano`): **0**. NO se sube.
  */
-const TOPE_SIN_CENTINELA = 2;
+const TOPE_SIN_CENTINELA = 0;
 
 function tests(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

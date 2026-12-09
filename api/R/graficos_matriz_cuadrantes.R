@@ -94,6 +94,16 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
   paste(partes[nzchar(partes)], collapse = ": ")
 }
 
+#' El público de cada eje cuando vienen de bases distintas ("estudiantes$x" y "docentes$x"); NULL si es la misma base
+#' @keywords internal
+.matriz_cuadrantes_publicos <- function(par) {
+  refs <- as.character(unlist(par, use.names = FALSE))
+  if (length(refs) < 2L || !all(grepl("\\$", refs[1:2]))) return(NULL)
+  b <- sub("\\$.*$", "", refs[1:2])
+  if (identical(b[1], b[2]) || any(!nzchar(b))) return(NULL)
+  as.list(paste0(toupper(substr(b, 1, 1)), substr(b, 2, nchar(b))))
+}
+
 #' @keywords internal
 .render_matriz_cuadrantes <- function(el, preset_args = list()) {
   data_sources <- dynGet("data_sources", ifnotfound = NULL)
@@ -102,6 +112,11 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
   sources <- list(data_sources = data_sources, inst_sources = inst_sources)
   d <- .matriz_cuadrantes_datos(el$temas, el$corte_x, el$corte_y, sources, filtros = el$filtros %||% list())
   primero <- el$temas[[1]]
+  # Sin nombre de medida y con cada eje de una base distinta, el eje se nombra por su público: si no, los dos ejes
+  # decían lo mismo ("De acuerdo + Totalmente de acuerdo") y no se sabía cuál era cada público (recetario, lámina 56).
+  pub <- .matriz_cuadrantes_publicos(primero)
+  if (is.null(el$eje_x) && !is.null(pub)) el$eje_x <- pub[[1]]
+  if (is.null(el$eje_y) && !is.null(pub)) el$eje_y <- pub[[2]]
   graficar_matriz_cuadrantes(
     d,
     eje_x = .matriz_cuadrantes_eje(el$eje_x, primero[1], el$corte_x, sources),
@@ -249,8 +264,12 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
     xr <- xl + wl + 0.55; wr <- W - mr - xr
     k <- which(espec$cuadrante == espec$destacado); k <- k[order(-espec$y[k])]
     .lam_txt(lz, espec$nombres[[espec$destacado]], xr, yt - 0.05, wr, 0.32, 14, coral, bold = TRUE, nombre = "cuadrantes:lista_titulo")
+    if (!length(k)) {   # C3: el cuadrante destacado sin temas dice que está vacío, no muestra cabeceras sin filas
+      .lam_txt(lz, "Ningún tema cae en este cuadrante.", xr, yt + 0.4, wr, 0.3, 11, tenue, nombre = "cuadrantes:lista_vacia")
+    } else {
     .lam_txt(lz, espec$col_y %||% "Vertical", xr + wr - 2.0, yt + 0.8, 1.0, 0.24, 9, tenue, align = "right", nombre = "cuadrantes:lista_col")
     .lam_txt(lz, espec$col_x %||% "Horizontal", xr + wr - 1.0, yt + 0.8, 1.0, 0.24, 9, tenue, align = "right", nombre = "cuadrantes:lista_col")
+    }
     for (j in seq_along(utils::head(k, 9L))) {
       i <- k[j]; y <- yt + 1.1 + (j - 1) * 0.56
       .lam_caja(lz, xr, y + 0.52, wr, 0.006, .std_color("filete"), nombre = "cuadrantes:lista_filete")

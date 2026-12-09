@@ -276,7 +276,7 @@ test_that("declaradas, calculadas y la marca viajan en el .pulso y reabrir da lo
   skip_if_not_installed("haven")
   sid <- .bv_estudio()
   .bv_declarar_p12(sid)
-  base_variables_guardar_calculada(sid, "2026", .bv_recurrio)
+  guardada <- base_variables_guardar_calculada(sid, "2026", .bv_recurrio)
   base_variables_marcar_codificada(sid, "2024", TRUE)
   tmp <- tempfile(fileext = ".pulso")
   on.exit({ unlink(tmp, force = TRUE); session_delete(sid) }, add = TRUE)
@@ -288,6 +288,9 @@ test_that("declaradas, calculadas y la marca viajan en el .pulso y reabrir da lo
   r <- base_variables_consultar(sid2, "2026")
   expect_true(isTRUE(r$extras[[which(vapply(r$extras, `[[`, "", "name") == "P12_R")]]$declarada))
   expect_identical(vapply(r$calculadas, `[[`, "", "nombre"), "recurrio")
+  # El resumen no viaja en el .pulso: se recalcula al leer y da la cuenta de cuando se guardó.
+  expect_identical(r$resumenes$recurrio, guardada$resumen)
+  expect_identical(sum(vapply(r$resumenes$recurrio$por_codigo, `[[`, 0L, "n")), 24L)
   expect_true(base_variables_consultar(sid2, "2024")$ya_codificada)
   # Las fuentes se re-derivan de los archivos más las declaraciones.
   s2 <- session_get(sid2)

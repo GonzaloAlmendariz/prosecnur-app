@@ -6,6 +6,8 @@ Tipo: Checklist de trabajo
 Estado: Vigente
 Fecha: 2026-12-08
 
+Continúa en [checklist-procesamiento-profundidad-2026-12-09.md](checklist-procesamiento-profundidad-2026-12-09.md) (pasada de profundidad del 2026-12-09).
+
 Recorrido con `/ver-ui` de cada sección, pestaña, panel y diálogo de Procesamiento, a 1440x900, sobre el proyecto de práctica de la Sesión 3 (una base, 172 casos).
 
 | # | Hallazgo | Dónde vive | Estado |

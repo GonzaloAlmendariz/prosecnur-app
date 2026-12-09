@@ -9,7 +9,7 @@
 #' Estilo por defecto del histograma por grupos
 #'
 #' Una barra por valor apilada por grupo; sobre cada barra, una línea por grupo con su frecuencia y su porcentaje dentro
-#' de la barra («H 24(45%)»); la composición del público en el subtítulo («Hombre 47% · Mujer 53%»); sin eje Y ni
+#' de la barra («H 24 (45%)»); la composición del público en el subtítulo («Hombre 47%, Mujer 53%»); sin eje Y ni
 #' grilla, porque las cifras ya están escritas; sin bins vacíos y con la leyenda abajo.
 #' @keywords internal
 .histograma_grupos_estilo <- function() {
@@ -21,7 +21,7 @@
     mostrar_frecuencia = TRUE,
     umbral_etiqueta = 0,
     size_etiqueta_cima = 3.7,
-    lineheight_etiqueta_cima = 0.82,
+    lineheight_etiqueta_cima = 0.95,
     mostrar_resumen_grupos_subtitulo = TRUE,
     mostrar_bins_vacios = FALSE,
     mostrar_eje_y = FALSE,

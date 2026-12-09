@@ -397,10 +397,12 @@
   }
 }
 
+/* B10 (auditoría estética, 2026-12-09): el panel recibe el foco al abrirse (para que el lector lo anuncie) y el anillo
+   del foco lo dibujaba como una caja de borde azul sobre el lienzo, el único panel así. El contenedor no muestra el
+   anillo; sus controles conservan el suyo. */
 .pulso-sig-porque:focus-visible {
   box-shadow: var(--pulso-shadow-popover);
-  outline: var(--mov-foco);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .pulso-sig-porque-cabeza {

@@ -140,6 +140,7 @@
 .pulso-ci-grupo-celda > span {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -153,6 +154,7 @@
 .pulso-ci-hallazgo > small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -206,7 +208,7 @@ button.pulso-ci-nombre:focus-visible {
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   white-space: nowrap;
 }
 
@@ -262,13 +264,14 @@ button.pulso-ci-nombre:focus-visible {
 .pulso-ci-sello b {
   display: block;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .pulso-ci-sello span:not(.pulso-ci-sello-icono) {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
 }
 
@@ -293,6 +296,12 @@ button.pulso-ci-nombre:focus-visible {
 
 .pulso-ci-sello[data-tono="peligro"] .pulso-ci-sello-icono {
   color: var(--pulso-danger-fg);
+}
+
+.pulso-ci-siguiente {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--pulso-space-5) var(--pulso-space-4);
 }
 
 .pulso-ci-puntos {
@@ -323,6 +332,7 @@ button.pulso-ci-nombre:focus-visible {
 .pulso-ci-puntos li span:not(.pulso-ci-punto) {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-ci-punto {
@@ -402,8 +412,8 @@ button.pulso-ci-nombre:focus-visible {
 
 .pulso-ci-archivo-cuerpo > b {
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -411,6 +421,7 @@ button.pulso-ci-nombre:focus-visible {
 .pulso-ci-archivo-cuerpo > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 

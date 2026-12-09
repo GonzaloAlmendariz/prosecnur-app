@@ -39,3 +39,16 @@ test_that("en la lámina exportada el gráfico empieza bajo la última línea de
   expect_gt(get("y_bloque", envir = globalenv()), fondo_titulo)
   rm("y_bloque", envir = globalenv())
 })
+
+test_that("un título de dos líneas con subtítulo baja la zona para que la cabecera del gráfico no pise el subtítulo", {
+  dos <- "Las autoridades reúnen el mayor acuerdo: 47 % de acuerdo y 32 % totalmente de acuerdo"
+  uno <- "Las autoridades reúnen el mayor acuerdo"
+  sub <- "¿Qué tan de acuerdo está con las siguientes afirmaciones sobre la gestión de la Unidad?"
+  expect_gt(.lam_cabecera_desplazo(dos, sub), 0.2)
+  expect_identical(.lam_cabecera_desplazo(uno, sub), 0)   # con una línea el subtítulo termina hacia 1.25 in: hay aire
+  expect_identical(.lam_cabecera_desplazo(dos, NULL), 0)
+  # La escala y la multilista no lo toman: planean sus partes con el alto que queda.
+  op <- options(prosecnur.lam_desplazo_cabecera = 0.4); on.exit(options(op), add = TRUE)
+  y0 <- .std_geom("zona_datos_y0")
+  expect_equal(.lam_con_titulo(uno, .std_geom("zona_datos_y0")), y0 - 0.4)
+})

@@ -735,10 +735,10 @@ test_that("reporte_ppt_plan renderiza histograma apilado por grupo usando variab
   bin_sums <- stats::aggregate(.valor ~ .bin_label, hist_data[hist_data$n_bin > 0, , drop = FALSE], sum)
   expect_equal(bin_sums$.valor, rep(1, nrow(bin_sums)), tolerance = 1e-8)
   top_labels <- attr(out$rendered[[1]], "pulso_histograma_top_labels")
-  expect_true(any(grepl("H 2\\(50%\\).*M 2\\(50%\\)", top_labels)))
+  expect_true(any(grepl("H 2 \\(50%\\).*M 2 \\(50%\\)", top_labels)))
   expect_equal(
     attr(out$rendered[[1]], "pulso_histograma_resumen_grupos"),
-    "Sexo: Hombres 50% · Mujeres 50%"
+    "Sexo: Hombres 50%, Mujeres 50%"
   )
 })
 

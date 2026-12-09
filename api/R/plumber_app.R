@@ -134,9 +134,8 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_hojas_ruta_marco_elegible(pr)
     pr <- mount_hojas_ruta_icc(pr)
     pr <- mount_hojas_ruta_semillas(pr)
-    pr <- mount_hojas_ruta_plan_campo(pr)
     pr <- mount_hojas_ruta_bitacora(pr)
-    pr <- mount_hojas_ruta_vista_previa(pr)   # U15: ficha de una UMP y hoja del día
+    pr <- mount_hojas_ruta_vista_previa(pr)   # U15: ficha de una UMP
     pr <- mount_hojas_ruta_cuotas(pr)         # cuotas por ficha sin re-sortear
     pr <- mount_hojas_ruta_envio(pr)          # ADR 0118: foto de la muestra para Material de campo
     pr <- mount_hojas_ruta_dimensiones(pr)    # ADR 0147: dimensiones de cuota y vista previa de zonas

@@ -1,0 +1,26 @@
+/* Vacío de sección de Procesamiento (R17): ocupa el panel entero y centra el vacío del kit. */
+.pulso-processing-vacio {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--pulso-space-6);
+}
+
+.pulso-processing-vacio .pulso-empty-state {
+  max-width: 440px;
+}
+
+/* En Validación el panel es una grilla de cabecera y cuerpo (`auto 1fr`): sin cabecera, el vacío ocupa las dos. */
+.pulso-validacion-content > .pulso-processing-vacio:only-child {
+  grid-row: 1 / span 2;
+}
+
+/* Gráficos no monta su mesa sin datos: el vacío lleva el marco de panel que en las demás secciones pone la mesa. */
+.pulso-graficos-frame .pulso-processing-vacio {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-panel);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-low);
+}

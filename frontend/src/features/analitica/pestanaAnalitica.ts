@@ -30,6 +30,15 @@ export const PESTANAS_ANALITICA_RENOMBRADAS = {
   dimensiones: "indicadores",
 } as const satisfies Readonly<Record<string, AnaliticaTabId>>;
 
+/**
+ * Pestaña retirada que pasó a ser una vista de otra (D6, ADR 0142): Tablas multibase y Base panel son vistas de
+ * Comparativos, dirigidas como el panel que ocupa la mesa. Solo se lee.
+ */
+export const PESTANAS_ANALITICA_COMO_VISTA = {
+  multibase: { pestana: "comparativos", panel: "tablas-multibase" },
+  panel: { pestana: "comparativos", panel: "base-panel" },
+} as const satisfies Readonly<Record<string, { pestana: AnaliticaTabId; panel: string }>>;
+
 export type PedidoDeAnalitica = {
   /** La clave pedida, ya traducida si era un alias; `null` si la dirección no pide pestaña. */
   pestana: string | null;
@@ -37,6 +46,8 @@ export type PedidoDeAnalitica = {
   foco: EntregableId | null;
   /** La dirección pedía la pestaña con su nombre viejo: se corrige a la canónica. */
   renombrada?: true;
+  /** La vista (panel de la mesa) que abre la clave retirada, si pasó a ser vista de otra pestaña. */
+  panel?: string;
 };
 
 /** Lee la pestaña que pide la dirección, con los alias resueltos. */
@@ -46,6 +57,10 @@ export function pestanaPedidaAnalitica(search: string): PedidoDeAnalitica {
   if (!cruda) return { pestana: null, foco: null };
   if (Object.hasOwn(ALIAS_PESTANAS_ANALITICA, cruda)) {
     return { pestana: "entrega", foco: ALIAS_PESTANAS_ANALITICA[cruda as keyof typeof ALIAS_PESTANAS_ANALITICA] };
+  }
+  if (Object.hasOwn(PESTANAS_ANALITICA_COMO_VISTA, cruda)) {
+    const destino = PESTANAS_ANALITICA_COMO_VISTA[cruda as keyof typeof PESTANAS_ANALITICA_COMO_VISTA];
+    return { pestana: destino.pestana, foco: null, renombrada: true, panel: destino.panel };
   }
   if (Object.hasOwn(PESTANAS_ANALITICA_RENOMBRADAS, cruda)) {
     return { pestana: PESTANAS_ANALITICA_RENOMBRADAS[cruda as keyof typeof PESTANAS_ANALITICA_RENOMBRADAS], foco: null, renombrada: true };

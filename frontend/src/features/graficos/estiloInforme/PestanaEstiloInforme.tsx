@@ -57,8 +57,6 @@ import { ARG_NOTA_MODO, ARG_NOTA_TEXTO, conModoNota, conTextoNota, leerNota } fr
 import { conCasosJunto, leerCasosJunto } from "./casosJunto";
 import { ARG_SUFIJO_POR_BASE, conSufijoDeBase, leerSufijosPorBase } from "./sufijoPorBase";
 import { useVariables } from "../useVariables";
-import { TabHeading } from "../../../components/TabHeading";
-import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 // Los sellos «Del recetario»/«Propio» y «Modificado» son los de «Estilo del cliente»: se reusa su hoja, no se copian.
 import "../estilo/estilo.css";
 import "./estiloInforme.css";
@@ -68,9 +66,6 @@ import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 // Casos). El `foco` de un enlace viejo (`calculos`, `casos`, `base`) lleva a su regla. La línea visual vive en Identidad (D3).
 const REGLA_DE_FOCO: Readonly<Record<string, string>> = { calculos: "redondeo", redondeo: "redondeo", casos: "casos", base: "base", otros: "otros" };
 
-// G6 (2026-11-14): la cabecera es la del kit (TabHeading compacta, como Carga y Analítica) con el nombre y el ícono de
-// la pestaña en el rail; el ámbito es la única línea que dice a qué salidas aplican las reglas.
-const PESTANA_REGLAS = PESTANAS_GRAFICOS.find((p) => p.key === "reglas") ?? PESTANAS_GRAFICOS[0];
 
 export default function PestanaEstiloInforme() {
   const { foco } = useSeccion("procesamiento");
@@ -165,14 +160,9 @@ export default function PestanaEstiloInforme() {
       data-qa-surface="graficos/f6-estilo-informe"
       data-scope={scope}
     >
+      {/* R1 (2026-12-09): el nombre de la pestaña va en la cabecera del módulo; aquí queda el ámbito de las reglas. */}
       <div className="pulso-f6-reglas-cabecera">
-        <TabHeading
-          variante="compacta"
-          eyebrow="Gráficos"
-          titulo={PESTANA_REGLAS.label}
-          icono={PESTANA_REGLAS.icon}
-          control={<p className="pulso-f6-reglas-ambito" role="note">{disponibilidad.ambito}</p>}
-        />
+        <p className="pulso-f6-reglas-ambito" role="note">{disponibilidad.ambito}</p>
       </div>
       <div ref={cuerpoRef} className="pulso-f6-informe-cuerpo" data-qa-scroll-owner="estilo-informe">
         <div

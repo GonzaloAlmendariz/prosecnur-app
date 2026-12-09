@@ -114,6 +114,7 @@
 .pulso-variables-ficha code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* El código es un identificador: va en una línea y no se parte (C4); si no cabe, se recorta con el entero en `title`. */
@@ -143,8 +144,8 @@
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -222,6 +223,7 @@
 .pulso-variables-sin-cuenta {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* ---------- Ficha de la elegida ---------- */
@@ -238,7 +240,7 @@
   margin: 0 0 var(--pulso-space-2);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: 0.02em;
 }
 
@@ -361,6 +363,7 @@
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-variables-dl {
@@ -379,6 +382,8 @@
 }
 
 .pulso-variables-dl dt {
+  /* Un rótulo largo ("Etiqueta en el informe") no se pega a su valor. */
+  padding-right: var(--pulso-space-3);
   color: var(--pulso-text-soft);
 }
 
@@ -506,6 +511,7 @@
 .pulso-variables-ajuste-texto span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-variables-retiradas {
@@ -547,4 +553,10 @@
   .pulso-variables .pulso-panel-de-mesa-cuerpo {
     overflow: visible;
   }
+}
+
+/* Auditoría R21: sin base no se monta la columna derecha y la tabla ocupa el ancho entero en vez de dejar un
+   tercio de la mesa vacío. */
+.pulso-variables .pulso-mesa-pestana > :only-child {
+  grid-column: 1 / -1;
 }

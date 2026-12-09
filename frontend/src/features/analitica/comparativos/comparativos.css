@@ -163,8 +163,14 @@
 }
 
 .comparativos-pregunta b {
+  /* R23 (2026-12-09): tres líneas como en Variables; la pregunta entera en el title. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
   font-weight: var(--pulso-weight-semibold);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .comparativos-pregunta:focus-visible {
@@ -463,4 +469,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---- Vistas Tablas multibase y Base panel (D6) -------------------------------
+   Llevan la cabecera común de Analítica dentro del cuerpo de la pestaña: el
+   cuerpo ya da el margen, así que la cabecera no suma el suyo. */
+.comparativos-vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.comparativos-vista > .pulso-analitica-panel-head.analitica-cabecera-comun {
+  padding: 0;
 }

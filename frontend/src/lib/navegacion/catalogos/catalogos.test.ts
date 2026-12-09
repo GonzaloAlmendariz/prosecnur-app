@@ -89,7 +89,7 @@ describe("catálogos canónicos de pestañas", () => {
   });
 
   it("fija las 29 pestañas de Procesamiento con su orden y copy", () => {
-    expect(TOTAL_PESTANAS_PROCESAMIENTO).toBe(29); // F6.4 «Estilo del cliente» 29 → 30; A10 W-E «Estilo del informe» 30 → 31; E4-E7 R4 «Comparativos» 31 → 32; Plantillas de Gráficos 32 → 33; ADR 0144 Analítica de 13 a 10 y Matrices fuera, 33 → 29.
+    expect(TOTAL_PESTANAS_PROCESAMIENTO).toBe(27); // D6 (2026-12-09): Tablas multibase y Base panel pasan a vistas de Comparativos, 29 → 27. F6.4 «Estilo del cliente» 29 → 30; A10 W-E «Estilo del informe» 30 → 31; E4-E7 R4 «Comparativos» 31 → 32; Plantillas de Gráficos 32 → 33; ADR 0144 Analítica de 13 a 10 y Matrices fuera, 33 → 29.
     // ADR 0142 (2026-11-11): Plan y Fuentes pasan a Bases, Estructura a Formulario y Datos a Respuestas; entra
     // Variables. Las claves viejas se leen como alias en `features/carga/pestanaCarga.ts`. Siguen siendo 6.
     expect(firma(PROCESAMIENTO_PESTANAS.carga)).toEqual([
@@ -129,16 +129,13 @@ describe("catálogos canónicos de pestañas", () => {
       "ponderacion:Ponderación",
       "frecuencias:Frecuencias",
       "cruces:Cruces",
-      // Contrato E4-E7, R4: condicional, sólo con dos o más bases.
+      // Contrato E4-E7, R4 y D6 (2026-12-09): condicional; Tablas multibase y Base panel son vistas suyas.
       "comparativos:Comparativos",
-      // Transitorias hasta que Comparativos absorba su función (D6).
-      "multibase:Tablas multibase",
-      "panel:Base panel",
       "entrega:Entrega",
     ]);
     // Tres grupos en el riel: el primero sin nombre, Tablas y Entrega.
     expect(PROCESAMIENTO_PESTANAS.analitica.map((tab) => ("grupo" in tab ? tab.grupo : "-"))).toEqual([
-      "-", "-", "-", "-", "tablas", "tablas", "tablas", "tablas", "tablas", "entrega",
+      "-", "-", "-", "-", "tablas", "tablas", "tablas", "entrega",
     ]);
     // F6: «Láminas» (por defecto), «Vista general», «Estilo del cliente», «Estilo del informe» y «Word» (PowerPoint pasó a la tarjeta del gráfico).
     // El Editor anterior se retiró (2026-10-11). Rediseño N1 (2026-10-14, D1): Láminas · Word · Informe · Identidad · Reglas.
@@ -209,50 +206,21 @@ describe("catálogos canónicos de pestañas", () => {
     ).toEqual([]);
   });
 
-  it("declara multibase como posibilidad estática y la filtra solo en runtime", () => {
+  it("Comparativos es la única condicional de Analítica y aparece con serie o con tablas multibase (D6)", () => {
     expect(
       PROCESAMIENTO_PESTANAS.analitica
         .filter((tab) => tab.disponibilidad === "condicional")
         .map((tab) => tab.id),
-    ).toEqual(["comparativos", "multibase", "panel"]);
-    expect(
-      pestanasAnaliticaDisponibles({
-        multibaseDisponible: true,
-        basesHermanasIndependientes: false,
-        comparativosDisponibles: true,
-      }),
-    ).toHaveLength(10);
-    // ADR 0144: Base panel pide dos o más mediciones, el mismo predicado que Comparativos.
-    expect(
-      pestanasAnaliticaDisponibles({
-        multibaseDisponible: false,
-        basesHermanasIndependientes: false,
-        comparativosDisponibles: false,
-      }).map((tab) => tab.id),
-    ).toEqual(["datos", "orden", "indicadores", "ponderacion", "frecuencias", "cruces", "entrega"]);
-    expect(
-      pestanasAnaliticaDisponibles({
-        multibaseDisponible: false,
-        basesHermanasIndependientes: false,
-        comparativosDisponibles: true,
-      }).some((tab) => tab.id === "multibase"),
-    ).toBe(false);
-    // Contrato E4-E7, R4: Comparativos tiene su propio predicado (dos o más
-    // bases) y no depende del de Tablas multibase, ni al revés.
-    expect(
-      pestanasAnaliticaDisponibles({
-        multibaseDisponible: true,
-        basesHermanasIndependientes: false,
-        comparativosDisponibles: false,
-      }).map((tab) => tab.id),
-    ).not.toContain("comparativos");
-    expect(
-      pestanasAnaliticaDisponibles({
-        multibaseDisponible: false,
-        basesHermanasIndependientes: true,
-        comparativosDisponibles: true,
-      }).map((tab) => tab.id),
-    ).toContain("comparativos");
+    ).toEqual(["comparativos"]);
+    const ids = (multibaseDisponible: boolean, basesHermanasIndependientes: boolean, comparativosDisponibles: boolean) =>
+      pestanasAnaliticaDisponibles({ multibaseDisponible, basesHermanasIndependientes, comparativosDisponibles }).map((tab) => tab.id);
+    expect(ids(true, false, true)).toHaveLength(8);
+    expect(ids(false, false, false)).toEqual(["datos", "orden", "indicadores", "ponderacion", "frecuencias", "cruces", "entrega"]);
+    // Con la base integrada y su llave de origen, Comparativos aparece por las tablas multibase aunque haya una base.
+    expect(ids(true, false, false)).toContain("comparativos");
+    // Bases hermanas independientes no ofrecen tablas multibase: sin serie no hay Comparativos.
+    expect(ids(true, true, false)).not.toContain("comparativos");
+    expect(ids(false, true, true)).toContain("comparativos");
 
     // ADR 0062: Equivalencias es la unica condicional de Carga y solo aparece
     // con bases que no comparten instrumento. Sin ese filtro, un estudio de una
@@ -267,13 +235,6 @@ describe("catálogos canónicos de pestañas", () => {
       pestanasCargaDisponibles({ basesSeparadas: false }).some(
         (tab) => tab.id === "equivalencias",
       ),
-    ).toBe(false);
-    expect(
-      pestanasAnaliticaDisponibles({
-        multibaseDisponible: true,
-        basesHermanasIndependientes: true,
-        comparativosDisponibles: false,
-      }).some((tab) => tab.id === "multibase"),
     ).toBe(false);
   });
 

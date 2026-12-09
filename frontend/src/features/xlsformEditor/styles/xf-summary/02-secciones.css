@@ -190,11 +190,11 @@
   height: 100%;
   border-radius: inherit;
   /* Dato, no interfaz: el azul común de datos (tokens-datos.css, decisión de Gonzalo 09-12); el lila queda para la UI. */
-  background: var(--pulso-data-seq-2, color-mix(in srgb, var(--xf-res-acento) 62%, var(--pulso-surface)));
+  background: var(--pulso-data-seq-2);
 }
 
 .pulso-xf-res-tabla tr.is-pesada .pulso-xf-res-peso i {
-  background: var(--pulso-data-serie-destacada, var(--xf-res-acento));
+  background: var(--pulso-data-serie-destacada);
 }
 
 .pulso-xf-res-peso-pct {
@@ -322,7 +322,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 4px;
-  background: var(--pulso-data-seq-1, color-mix(in srgb, var(--xf-res-acento) 30%, var(--pulso-surface)));
+  background: var(--pulso-data-seq-1);
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-caption-size);
@@ -332,12 +332,12 @@
 }
 
 .pulso-xf-res-tramo.is-par {
-  background: var(--pulso-data-seq-0, color-mix(in srgb, var(--xf-res-acento) 18%, var(--pulso-surface)));
+  background: var(--pulso-data-seq-0);
 }
 
 .pulso-xf-res-tramo.is-pesada {
   /* Más oscuro que el acento para que el texto blanco de 11.5 px llegue a 4.5 de contraste (el acento solo da 4.30). */
-  background: var(--pulso-data-serie, color-mix(in srgb, var(--xf-res-acento) 82%, var(--pulso-text)));
+  background: var(--pulso-data-serie);
   color: var(--pulso-surface);
 }
 
