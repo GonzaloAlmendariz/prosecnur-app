@@ -65,9 +65,10 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-border);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
+  /* N56: cifra de cápsula en 11/600, como el antetítulo; 11.5/700 no es rol. */
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -408,7 +409,7 @@
   .mon-commandbar.is-barra-comun .pulso-phase-pill-metric {
     margin-left: 0;
     padding: 1px 6px;
-    font-size: var(--pulso-type-caption-size);
+    font-size: var(--pulso-type-eyebrow-size);
   }
 
   .mon-commandbar.is-barra-comun .mon-section-rail .mon-section-pill.pulso-phase-pill.is-control {

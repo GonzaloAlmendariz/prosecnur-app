@@ -42,6 +42,7 @@
 
 .mon-trazado-marca {
   position: absolute;
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1;
   transform: translateY(50%);
   white-space: nowrap;

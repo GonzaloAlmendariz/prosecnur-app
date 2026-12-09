@@ -40,13 +40,13 @@
 /* Con rótulo (`antesDeLosFiltros`): rótulo y filtros son UNA tarjeta, la
  * primera de la pestaña (§2a-bis). Sin esto el rótulo de la pestaña flotaba
  * sobre el fondo, sin contenedor (QA final, Acreditación › Reintentos). */
+/* N45 de la auditoría: la cabecera lleva el rótulo y los filtros van en una
+ * fila propia debajo, separada por una línea, como en Bandeja y Avisos. */
 .mon-cola-barra {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--pulso-space-3);
-  min-height: 58px;
-  padding-left: var(--pulso-space-4);
+  flex-direction: column;
+  align-items: stretch;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
@@ -57,9 +57,13 @@
   flex: none;
 }
 
+.mon-cola-barra > :first-child:not(.mon-cola-filtros-marco) {
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-2);
+}
+
 .mon-cola-barra > .mon-cola-filtros-marco {
-  flex: 1 1 auto;
   min-width: 0;
+  border-top: 1px solid var(--pulso-border);
 }
 
 /* Dentro de la tarjeta común la barra no repite borde ni fondo. */
@@ -957,19 +961,6 @@
  * barra de filtros en dos o tres filas, el documento desplaza (dueño:
  * `.mon-workbench-content`) y la cola conserva una ventana de 15 filas. */
 @media (max-width: 1180px) {
-  /* Angosta: los filtros necesitan todo el ancho; el rótulo va arriba de
-   * ellos, en la misma tarjeta. */
-  .mon-cola-barra {
-    flex-wrap: wrap;
-    row-gap: 0;
-    padding-top: var(--pulso-space-2);
-  }
-
-  .mon-cola-barra > .mon-cola-filtros-marco {
-    flex-basis: 100%;
-    margin-left: calc(-1 * var(--pulso-space-4));
-  }
-
   .mon-cola {
     height: auto;
     min-height: 100%;
