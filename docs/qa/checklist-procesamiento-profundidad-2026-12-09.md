@@ -111,3 +111,10 @@ Pasada 3 de la auditoría (09-12 06:51 UTC, sobre main con los PR 38 a 44) reabr
 | B3 | Recuadro de ícono en "Armar el resumen ejecutivo" (y en "Nuevo indicador"); antetítulo en "Tipo de gráfico" y "Tipo de regla" | mazoResumen/MazoResumen.tsx, indicadores/GaleriaDeIndicadores.tsx | Hecho en los recuadros. El antetítulo se queda (decisión menor): nombra el objeto que se edita ("Lámina 17", "Regla propia de estudiantes"), y en el selector tiene versión corta probada en DialogoSelector.antetitulo.test.tsx |
 | B4 | "Nuevo indicador" sin pie | indicadores/GaleriaDeIndicadores.tsx | Hecho: pie común con "Esc cierra" y Cancelar; elegir una tarjeta sigue siendo la acción |
 
+Pasada 4 de la auditoría (09-12 07:28 UTC):
+
+| N.° | Qué se ve | Dónde vive | Estado |
+|---|---|---|---|
+| R30 | Cabecera de Gráficos: el nombre del estudio se cortaba con unos 250 px libres entre "Aplicado" y las cifras (efecto del tope de 150 px de R24) | `CabeceraDePestana` (ranura `centro`), BarraLaminas.tsx, barraLaminas.css | Hecho: el informe (nombre, alcance y formato) va en el hueco de la rejilla entre el título y las cifras; solo el nombre cede, con el completo en el title. Sin el tope de 150 px. En acrconta_mazo las tres cifras se ven hasta 1280 (antes caía la cobertura a 1366). Visto a 1710, 1440, 1366, 1280 y 1024 |
+| R31 | Interruptores chicos de Analítica con zona de clic menor de 24 px | analitica/analitica-v2.css | Hecho: el interruptor se ve chico (`pulso-switch--sm`, decisión de F5) y su zona de clic mide 25 por 40 px con un `::after` |
+

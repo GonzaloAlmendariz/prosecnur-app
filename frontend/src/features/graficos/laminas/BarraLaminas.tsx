@@ -153,19 +153,23 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
         estado={estado}
         cifras={cifras}
         ariaCifras="Cifras del informe"
+        // R30 (2026-12-09): el informe (nombre, alcance y formato) va en el hueco libre de la cabecera y no entre las
+        // acciones, donde se cortaba con espacio de sobra a su izquierda.
+        centro={(
+          <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Informe">
+            <TituloBarra titulo={titulo} />
+            {modo.visible && (
+              <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
+                <Layers3 size={13} aria-hidden="true" />
+                {modo.etiqueta}
+                <span className="pulso-sr-only">: {modo.explicacion}</span>
+              </span>
+            )}
+            <EstiloEnBarra />
+          </span>
+        )}
         acciones={(
           <div className="pulso-f6-barra" role="toolbar" aria-label="Informe">
-            <span className="pulso-f6-barra-id">
-              <TituloBarra titulo={titulo} />
-              {modo.visible && (
-                <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
-                  <Layers3 size={13} aria-hidden="true" />
-                  {modo.etiqueta}
-                  <span className="pulso-sr-only">: {modo.explicacion}</span>
-                </span>
-              )}
-              <EstiloEnBarra />
-            </span>
             {enConflicto ? (
               <span role="group" aria-label="Conflicto del informe compartido" className="pulso-f6-barra-grupo">
                 <SaveStatusIndicator state="error" />

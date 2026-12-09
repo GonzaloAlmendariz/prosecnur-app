@@ -32,8 +32,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, max-content) auto minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "tesela antetitulo antetitulo . cifras acciones"
-    "tesela titulo estado . cifras acciones";
+    "tesela antetitulo antetitulo centro cifras acciones"
+    "tesela titulo estado centro cifras acciones";
   column-gap: var(--pulso-space-3);
   row-gap: 2px;
   align-items: center;
@@ -126,6 +126,15 @@
 
 .pulso-cabecera-pestana .pulso-cifras-pestana-zona {
   grid-area: cifras;
+}
+
+/* R30: el hueco entre el título y las cifras, cuando la pestaña lo ocupa. */
+.pulso-cabecera-pestana-centro {
+  grid-area: centro;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-inline: var(--pulso-space-3);
 }
 
 /* Las acciones, separadas de las cifras por un divisor. */

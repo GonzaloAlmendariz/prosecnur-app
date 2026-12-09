@@ -48,6 +48,11 @@ export type CabeceraDePestanaProps = {
   cifrasPendientes?: string;
   /** Botones de la pestaña: la acción principal y, si hay, la secundaria. */
   acciones?: ReactNode;
+  /**
+   * Lo que identifica lo que se trabaja (el informe de Gráficos: su nombre, alcance y formato). Va en el hueco entre
+   * el título y las cifras, que cede primero: el nombre se corta antes que las cifras o las acciones (R30).
+   */
+  centro?: ReactNode;
   /** Solo para el QA o un anclaje de layout. */
   className?: string;
 };
@@ -101,6 +106,7 @@ export function CabeceraDePestana({
   ariaCifras,
   cifrasPendientes,
   acciones,
+  centro,
   className,
 }: CabeceraDePestanaProps) {
   const conAcciones = acciones !== undefined && acciones !== null && acciones !== false;
@@ -121,6 +127,7 @@ export function CabeceraDePestana({
                   {estado.texto}
                 </span>
               ) : null}
+              {centro ? <div className="pulso-cabecera-pestana-centro">{centro}</div> : null}
               <CifrasDePestana
                 cifras={cifras}
                 ariaLabel={ariaCifras ?? `Cifras de ${titulo}`}

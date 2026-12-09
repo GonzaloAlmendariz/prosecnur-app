@@ -2254,6 +2254,14 @@ label.analitica-control-card > input[type="checkbox"] ~ .analitica-control-icon 
   margin-top: 1px;
 }
 
+/* R31 (auditoría estética, pasada 4): el interruptor chico de las tablas se ve chico, pero su zona de clic llega a
+   24 px de alto y 40 de ancho, como pide el mínimo de la app. */
+.analitica-interruptor.pulso-switch--sm::after {
+  content: "";
+  position: absolute;
+  inset: -4px -5px;
+}
+
 .analitica-interruptor-opcion {
   align-items: flex-start;
 }
