@@ -32,7 +32,7 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 | Publicación | Paquete zip y HTML único | Final | |
 | Publicación | Enlace público (Cloudflare) | Bloqueado | Falta la prueba real con la cuenta y el token de Gonzalo; probado con respuestas simuladas |
 | Publicación | Publicados | Mejorada (E5) | |
-| Módulo | Tablero anterior (`DashboardPage`, `tabs/`) | Por decidir (D1) | |
+| Módulo | Tablero anterior (`DashboardPage`, `tabs/`) | Retirado en la app (D1) | El motor, en un paso propio |
 
 ## Mejoras aplicadas
 
@@ -49,5 +49,5 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 
 | # | Pregunta | Opciones | Estado |
 |---|---|---|---|
-| D1 | Retirar el tablero anterior | Borrar `DashboardPage`, `tabs/`, `customize/`, `publish/` y sus piezas (unos 750 KB) y la rama del Dashboard en el modo público, o mantenerlos. Hoy la ruta de admin ya no los monta: solo sirven a los tableros publicados antes en Hugging Face. El informe público de Monitoreo no cambia | Bloqueado: el borrado exige su confirmación (checklist de la reforma, D10) |
+| D1 | Retirar el tablero anterior | Decidido por Gonzalo el 2026-12-09: "Retirarlo" | Hecho en la app: 50 archivos de `features/dashboard/` fuera, cliente `api/dashboard.ts` de 1,436 a 482 líneas (queda Codificación), modo público sin rama del Dashboard, enmienda en ADR 0151. Pendiente: el motor (`router_dashboard.R` y `dashboard_*.R` sin `tablero`), que la precarga, el guardado del `.pulso`, la portada y la auditoría todavía llaman |
 | A1 | Aviso de bases distintas con un grupo de menos de 5 casos | La base de ese grupo se suma en el aviso y se puede despejar restando; o se suprime en el aviso como en el cruce | Bloqueado: viene del checklist de la reforma, sin decidir |

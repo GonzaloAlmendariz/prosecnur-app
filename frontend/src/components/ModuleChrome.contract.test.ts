@@ -308,8 +308,6 @@ const SUPRIME_HOVER_PENDIENTE = [
   "features/carga/carga-v2.css :: .pulso-integrated-origin-tabs button:hover:not(:disabled):not(.is-active)",
   "features/carga/carga-v2.css :: .pulso-integrated-source-tabs button:hover:not(.is-active):not(:disabled)",
   "features/carga/carga-v2.css :: .pulso-platform-provider-tabs button:hover:not(.is-active):not(:disabled)",
-  "features/dashboard/tabs/DimensionesTab/dimensiones.css :: .dashboard-scope .dash-dim-config-tab:hover:not(.is-active)",
-  "features/dashboard/theme/tokens.css :: .dashboard-scope .dash-tab:hover:not(:disabled):not(.is-active)",
   "features/monitoreo/monitoreo.css :: .mon-territorial-route-tabs button:not(.is-active):hover",
   "features/monitoreo/profiles/profilePage.css :: .mon-acr-query-tabs button:hover:not(.is-active)",
   "features/monitoreo/profiles/profilePage.css :: .mon-profile-local-tabs button:hover:not(.is-active)",

@@ -22,7 +22,6 @@ import {
   PROCESAMIENTO_PESTANAS,
   TOTAL_PESTANAS_PROCESAMIENTO,
 } from "./navegacion/catalogos/procesamiento";
-import { DASHBOARD_PESTANAS } from "./navegacion/catalogos/dashboard";
 
 const EXPECTED_PRIMARY_NAVIGATION: Record<
   Exclude<ProsecnurModuleSlug, "plan-trabajo" | "diseno-estudio">,
@@ -461,7 +460,6 @@ describe("manifiesto primario de navegación", () => {
       "aulas-rerandomizacion",
     ]);
     expect(TOTAL_PESTANAS_PROCESAMIENTO).toBe(29); // ADR 0144: Analítica de 13 a 10 y sale Matrices, 33 → 29 (2026-11-12). Gráficos «Plantillas» 32 → 33 (2026-11-11). F6.4 «Estilo del cliente» 29 → 30; A10 W-E «Estilo del informe» 30 → 31; «Word» 31 → 32; sale «PowerPoint» 32 → 31. E4-E7 R4 «Comparativos» 31 → 32.
-    expect(DASHBOARD_PESTANAS).toHaveLength(4);
 
     for (const [seccion, pestanas] of Object.entries(
       CALC_MUESTRA_UNIVERSIDAD_PESTANAS,

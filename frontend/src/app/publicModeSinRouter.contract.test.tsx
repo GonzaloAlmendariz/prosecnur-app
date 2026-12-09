@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 /**
  * La publicación (HF Spaces / Fly, `isPublicMode()`) monta `PublicArtifactApp` sin `BrowserRouter`: no hay
- * shell admin ni rutas. Todo lo que esa app alcanza —el tablero y el informe público de Monitoreo, con lo que
- * importan— tiene que vivir sin Router. Un hook de router ahí (`useLocation`, `usePanelDireccionable`,
+ * shell admin ni rutas. Todo lo que esa app alcanza —el informe público de Monitoreo, con lo que importa; el tablero
+ * anterior del Dashboard salió el 2026-12-09— tiene que vivir sin Router. Un hook de router ahí (`useLocation`, `usePanelDireccionable`,
  * `useFoco`, `useSearchParams`…) lanza al montarse y la publicación queda en blanco. Pasó el 4 nov 2026: el
  * editor de personalización del tablero se hizo direccionable dentro de `DashboardPage` (f46eff579) y lo
  * atrapó el verificador antes de publicarse (7453e06dc).
  *
  * Patrón: la ruta de la app admin lee la dirección y la pasa como prop; la página pública tiene respaldo local
- * (ver `DashboardRuta` → `DashboardPage`). Un componente compartido puede usar el router sólo si antes pregunta
+ * (así lo hacía `DashboardPage`, retirada). Un componente compartido puede usar el router sólo si antes pregunta
  * `useInRouterContext()` y tiene un camino sin él (`components/Dialog.tsx`): esos van en GUARDADOS.
  *
  * Dos pruebas: el cierre de imports de las páginas públicas, leído del árbol, no toca hooks de router fuera de
@@ -20,7 +20,6 @@ import { fileURLToPath } from "node:url";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import DashboardPage from "../features/dashboard/DashboardPage";
 import MonitoreoPublicReportPage from "../features/monitoreo/public/MonitoreoPublicReportPage";
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,7 +34,8 @@ const APP_PUBLICA = path.join(SRC, "app/PublicArtifactApp.tsx");
  * el cierre público tiene prohibido abajo.
  */
 const GUARDADOS: Record<string, string> = {
-  "components/Dialog.tsx": "OverlayBase pregunta useInRouterContext y sin Router resuelve el módulo por prop",
+  // components/Dialog.tsx salió del cierre con el tablero anterior (2026-12-09); su camino sin Router sigue y lo
+  // comprueba la prueba de abajo por si una página pública vuelve a usarlo.
   "lib/navegacion/paneles.ts": "sólo lo usa OverlayDePanel, al que se llega con la prop `panel`",
 };
 
@@ -107,9 +107,9 @@ describe("modo público sin Router: el cierre de imports", () => {
   const cierre = cierreDeImports([APP_PUBLICA]);
   const fuentes = [...cierre.keys()].filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f));
 
-  it("alcanza las dos páginas públicas (si no, el barrido está ciego)", () => {
+  it("alcanza la página pública (si no, el barrido está ciego)", () => {
     const rutas = fuentes.map(rel);
-    expect(rutas).toContain("features/dashboard/DashboardPage.tsx");
+    expect(rutas.some((r) => r.startsWith("features/dashboard/"))).toBe(false);
     expect(rutas).toContain("features/monitoreo/public/MonitoreoPublicReportPage.tsx");
   });
 
@@ -118,7 +118,7 @@ describe("modo público sin Router: el cierre de imports", () => {
       .filter((f) => !(rel(f) in GUARDADOS))
       .map((f) => ({ archivo: rel(f), hooks: hooksDeRouter(fs.readFileSync(f, "utf8")), desde: rel(cierre.get(f) ?? f) }))
       .filter((x) => x.hooks.length);
-    expect(fallas, "La ruta admin lee la dirección y la pasa como prop (DashboardRuta → DashboardPage).").toEqual([]);
+    expect(fallas, "La ruta admin lee la dirección y la pasa como prop (como DashboardRuta).").toEqual([]);
   });
 
   it("cada guardado sigue en el cierre y pregunta por el Router", () => {
@@ -169,7 +169,6 @@ describe("modo público sin Router: cada página se monta", () => {
     act(() => root.unmount());
   }
 
-  it("el tablero publicado", () => montar(<DashboardPage publicMode />));
   it("el informe público de Monitoreo", () =>
     montar(<MonitoreoPublicReportPage artifact={{ kind: "monitoreo", title: "Avance", module: "monitoreo", public_scope: "client" }} />));
 });
