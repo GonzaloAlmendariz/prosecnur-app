@@ -231,7 +231,7 @@ function BaseEnSheets({ campaignId, corte, libro }: { campaignId: string; corte:
           <PulsoInput
             size="sm"
             aria-label="Enlace del Sheets de supervisión"
-            placeholder="Vacío: el que ya está recordado"
+            placeholder="Vacío: el que ya está guardado"
             value={enlace}
             onChange={(e) => setEnlace(e.target.value)}
             disabled={ocupado}

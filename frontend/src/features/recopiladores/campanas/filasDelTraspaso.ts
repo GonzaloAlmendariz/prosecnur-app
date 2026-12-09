@@ -116,7 +116,7 @@ function filaDeTablas({ tablas }: DatosDelTraspasoAulas): FilaDelTraspaso {
   if (tablas === null) return { ...base, estado: "sin-dato", rotuloEstado: "Leyendo" };
   if (tablas === "error") return { ...base, estado: "sin-dato", causa: "No se pudo preguntar a Monitoreo por el Sheets del estudio." };
   const libro = tablas.libro;
-  if (!libro.destino) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "Todavía no hay un Sheets del estudio recordado." };
+  if (!libro.destino) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "Todavía no hay un Sheets del estudio enlazado." };
   if (libro.existe === null) return { ...base, estado: "sin-dato", causa: "No se pudo leer el Sheets ahora: no se sabe si las tablas están." };
   if (libro.faltan.length) {
     const ninguna = HOJAS_DEL_LIBRO.every((h) => libro.faltan.includes(h));

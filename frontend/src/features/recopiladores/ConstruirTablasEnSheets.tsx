@@ -79,7 +79,7 @@ export function ConstruirTablasEnSheets({ entregado, tabla = "libro", enElSheets
       setResultado(await construirTablasEnSheets({ entrega: apiMonitoreoAulasEntrega, traer: apiMonitoreoAulasTraerEntrega, publicar: t.publicar }, enlace));
     } catch (err: unknown) {
       const mensaje = err instanceof Error ? err.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudieron construir las tablas.";
-      setResultado({ ok: false, motivo: err instanceof ApiError && err.code === "E_SHEETS_SPREADSHEET" ? "Falta el enlace del Sheets del operativo: pégalo una vez y queda recordado." : mensaje });
+      setResultado({ ok: false, motivo: err instanceof ApiError && err.code === "E_SHEETS_SPREADSHEET" ? "Falta el enlace del Sheets del operativo: pégalo una vez y queda guardado." : mensaje });
     } finally {
       setOcupado(false);
       setConfirmando(false);
@@ -92,7 +92,7 @@ export function ConstruirTablasEnSheets({ entregado, tabla = "libro", enElSheets
       <div className="rec-tablas-sheets-cuerpo">
       <p className="rec-policy-note">{t.nota}</p>
       {estado ? <p className="rec-policy-note" data-tono={estado.tono} role="status">{estado.texto}</p> : null}
-      <PulsoField label={t.campo} hint="Vacío: se usa el que ya está recordado.">
+      <PulsoField label={t.campo} hint="Vacío: se usa el que ya está guardado.">
         <PulsoInput size="sm" value={enlace} placeholder="https://docs.google.com/spreadsheets/d/…" disabled={ocupado} onChange={(e) => setEnlace(e.currentTarget.value)} />
       </PulsoField>
       <div className="rec-tablas-sheets-acciones">
