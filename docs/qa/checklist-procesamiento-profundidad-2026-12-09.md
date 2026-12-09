@@ -129,3 +129,20 @@ Pasada 4 de la auditoría (09-12 07:28 UTC):
 | E2 | Ejercicio 12 decía "Entrega muestra los cuatro como generados"; la app marca 3 de 7 porque la base final no lleva estado (ADR 0144, E2) | generador de la Sesión 3 (contenido.py) y capítulo 03 | Hecho en el texto; la app no cambia |
 | E3 | Los otros 15 "Para comprobarlo" coinciden con la práctica resuelta (capturas S_ de la recaptura del 09-12) | generador | Comprobado |
 
+
+### Gráficos en render: el recetario completo en PPTX y Word (09-12)
+
+Recetario sintético (`api/inst/recetario_catalogo`), 142 láminas en PPTX y 68 páginas en Word, renderizadas en proceso con el mismo worker del export y leídas en PDF.
+
+| Ítem | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| G1 | Las 3 láminas de indicadores salían "Sin datos" ("Indicador retirado") en un proyecto con Dimensiones que nunca abrió su ficha de indicadores: la migración del ADR 0153 solo corría al abrir esa ficha | graficos_cifra_indicador.R (`.graficos_migrar_indicadores_pendientes`), router_graficos.R, graficos_consolidado.R | Hecho: si el informe cita un indicador, la migración corre antes de leer la data. Un informe sin indicadores no migra. 2 tests (el primero falla sin el arreglo) |
+| G2 | Histograma de años: "Mediana: 2,021" | graficos_espec_numericos.R (`.cifra_mediana`) | Hecho: separador de miles desde cinco cifras; test |
+| G3 | Resumen de grupos del histograma con "·" ("Hombre 46% · Mujer 51%") | graficador_barras_numericas.R, graficos_metadata.R | Hecho: separador por defecto ", " |
+| G4 | Con título de dos líneas y subtítulo, la cabecera del gráfico pisaba el subtítulo: "En desacuerdo"/"De acuerdo" de las divergentes, el título del eje de los cuadrantes y la leyenda de la dispersión (láminas 48, 49, 56 y 81) | lamina_titulo_alto.R (`.lam_cabecera_desplazo`), lamina_compositor.R, estandar_tokens.R | Hecho: la zona baja lo que falta para 0.35 in libres. La escala y la multilista no lo toman (les partía 6 láminas en dos). Detector de choques sobre el mazo: 0 láminas. Test |
+| G5 | Cuadrantes entre dos públicos: los dos ejes decían "De acuerdo + Totalmente de acuerdo" sin decir qué público era cada uno; el panel del cuadrante destacado sin temas mostraba cabeceras sin filas | graficos_matriz_cuadrantes.R | Hecho: sin nombre de medida, cada eje lleva su público ("Estudiantes: ..."); el panel vacío dice "Ningún tema cae en este cuadrante." Test |
+| G6 | Word: el histograma por grupos dibujaba dentro de la imagen el título de la lámina, más ancho que la página | reporte_plan_ppt.R (render de barras numéricas) | Hecho: en el Word no lleva título propio (lo da "Gráfico N°") |
+| G7 | Word: la tabla de indicadores encimaba las cabeceras ("Quinto cicloSexto ciclo") | graficos_tabla_indicadores.R | Hecho: la cabecera se parte al ancho de su columna; visto en PNG |
+| G8 | Escala por público con muchas filas: la última barra baja hasta la leyenda (láminas 53, 72 y 77) porque el piso de grosor no deja comprimir más y el motor evita partir en dos | lamina_escala.R (rama `tot > disp` con `.std_evitar_cont`) | Bloqueado: decisión de diseño entre partir la lámina, adelgazar las barras bajo el piso o mover la leyenda |
+| G9 | Etiquetas de cima del histograma por grupos ("H 24 (42%), M 29 (51%)...") se pisan entre barras vecinas | graficador_barras_numericas.R | Pendiente: densidad del rótulo; propuesta: dos líneas o solo el total |
+| G10 | Láminas de plantilla de cliente con gráfico en imagen (rvg) se ven estiradas en la nube | stub de rvg del contenedor | No es defecto: en la nube rvg es un stub que dibuja PNG de 1600x1000; CI y la máquina de Gonzalo usan rvg real |

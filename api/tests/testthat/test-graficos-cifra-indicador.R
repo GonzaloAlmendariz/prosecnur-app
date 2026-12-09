@@ -97,3 +97,27 @@ test_that("una cifra de un indicador de porcentaje no pide categoría (se cayó 
   expect_identical(el$var, "estudiantes$ind:porcentaje_1")
   expect_error(p_cifra("estudiantes$p5", modo = "porcentaje"), "categoria")
 })
+
+test_that("un informe que cita indicadores migra Dimensiones antes de armar las fuentes, sin pasar por la ficha", {
+  path <- file.path(catalogo_recetario_dir(), "recetario_catalogo.pulso")
+  skip_if_not(file.exists(path))
+  sid <- suppressMessages(load_pulso(path))$session_id
+  on.exit(try(session_delete(sid), silent = TRUE), add = TRUE)
+  expect_identical(.indicadores_leer(session_get(sid))$revision, 0L)
+  src <- suppressMessages(.graficos_processing_sources(sid))
+  expect_gte(.indicadores_leer(session_get(sid))$revision, 1L)
+  expect_true(all(c("ind_tec", "ind_comp") %in% names(src$data_sources$estudiantes)))
+  expect_false(is.null(src$inst_sources$estudiantes$indicadores_lamina$indicadores$tec))
+})
+
+test_that("un informe que no cita indicadores no migra al abrir Gráficos", {
+  path <- file.path(catalogo_recetario_dir(), "recetario_catalogo.pulso")
+  skip_if_not(file.exists(path))
+  sid <- suppressMessages(load_pulso(path))$session_id
+  on.exit(try(session_delete(sid), silent = TRUE), add = TRUE)
+  cfg <- session_get(sid)$graficos_config
+  cfg$plan$slides <- Filter(function(sl) !any(grepl("ind:", unlist(sl), fixed = TRUE)), cfg$plan$slides)
+  .graficos_config_set(sid, cfg)
+  suppressMessages(.graficos_processing_sources(sid))
+  expect_identical(.indicadores_leer(session_get(sid))$revision, 0L)
+})

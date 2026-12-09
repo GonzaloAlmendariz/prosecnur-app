@@ -22,7 +22,9 @@
 #' @keywords internal
 .lam_con_titulo <- function(titulos, expr) {
   dy <- max(0, vapply(titulos, .lam_titulo_desplazo, 0))
-  viejo <- options(prosecnur.lam_desplazo_titulo = dy); on.exit(options(viejo), add = TRUE)
+  # La escala y la multilista planean sus partes con el alto que queda: no toman el desplazo de cabecera, que les
+  # partía en dos láminas que cabían en una (recetario, 6 láminas). Su cabecera son las cifras chicas sobre la barra.
+  viejo <- options(prosecnur.lam_desplazo_titulo = dy, prosecnur.lam_desplazo_cabecera = 0); on.exit(options(viejo), add = TRUE)
   force(expr)
 }
 
@@ -41,3 +43,25 @@
   yt + 0.55 + (nt - 1L) * tp * 1.2 / 72 + 0.05 + ns * .std_pt("subtitulo") * 1.2 / 72
 }
 
+
+#' Cuánto bajar la zona de datos para que las cabeceras del gráfico no pisen el subtítulo (pulgadas, 0 si caben)
+#'
+#' Varias láminas nativas dibujan su cabecera hasta 0.35 in por encima de la zona de datos: los rótulos "En desacuerdo"
+#' y "De acuerdo" de las divergentes, el título del eje de los cuadrantes y la leyenda de la dispersión. Con un título de una línea el subtítulo termina hacia 1.25 in y hay
+#' sitio. Con un título de dos líneas el subtítulo termina en el borde de la zona (1.65 in) y esas cabeceras lo pisaban
+#' (recetario, láminas 48, 49, 56 y 81). Se baja solo lo que falta para dejar ese alto libre.
+#' @keywords internal
+.lam_cabecera_desplazo <- function(titulo, sub) {
+  s <- trimws(as.character(sub %||% "")[1])
+  if (is.na(s) || !nzchar(s)) return(0)
+  libre <- .std_valor("ppt", "geometria", "zona_datos_y0") - .lam_titulo_fondo(titulo, s)
+  falta <- 0.35 - libre
+  if (falta <= 0.02) 0 else round(falta, 3)
+}
+
+#' El texto de un título o subtítulo, venga como cadena o como elemento de texto del motor
+#' @keywords internal
+.lam_texto_plano <- function(x) {
+  if (inherits(x, "ppt_element_text")) x <- x$text
+  if (is.character(x) && length(x)) x[1] else NULL
+}

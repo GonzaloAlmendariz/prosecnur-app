@@ -156,14 +156,22 @@ p_tabla_indicadores <- function(vars, cruce = NULL, mostrar_significancia = TRUE
   celdas$x_txt <- ifelse(celdas$x == 1L, 0.1, (celdas$x0 + celdas$x1) / 2)
   celdas$hjust <- ifelse(celdas$x == 1L, 0, 0.5)
   celdas$negrita <- ifelse(celdas$cab | celdas$x == 1L, "bold", "plain")
+  # La cabecera de un grupo se parte en líneas del ancho de su columna: "Séptimo ciclo" pisaba a "Octavo ciclo" (Word del
+  # recetario, gráfico 140). La fila de cabecera crece lo que midan sus líneas.
+  cab_g <- celdas$cab & celdas$x > 1L
+  celdas$txt[cab_g] <- vapply(celdas$txt[cab_g], function(t) paste(strwrap(t, width = 9), collapse = "\n"), "")
+  lineas <- max(1L, vapply(strsplit(celdas$txt[celdas$cab], "\n", fixed = TRUE), length, 1L))
+  hcab <- max(1, 0.55 * lineas + 0.3)
+  celdas$y0 <- ifelse(celdas$cab, K + 0.5, celdas$y - 0.5); celdas$y1 <- ifelse(celdas$cab, K + 0.5 + hcab, celdas$y + 0.5)
+  celdas$y <- (celdas$y0 + celdas$y1) / 2
   g <- ggplot2::ggplot(celdas) +
-    ggplot2::geom_rect(ggplot2::aes(xmin = .data$x0, xmax = .data$x1, ymin = .data$y - 0.5, ymax = .data$y + 0.5, fill = .data$cab),
+    ggplot2::geom_rect(ggplot2::aes(xmin = .data$x0, xmax = .data$x1, ymin = .data$y0, ymax = .data$y1, fill = .data$cab),
                        colour = .std_color("filete"), linewidth = 0.3) +
     ggplot2::geom_text(ggplot2::aes(x = .data$x_txt, y = .data$y, label = .data$txt, hjust = .data$hjust, fontface = .data$negrita),
                        size = 9 / ggplot2::.pt, colour = azul) +
     ggplot2::scale_fill_manual(values = c(`TRUE` = .std_color("cebra"), `FALSE` = .std_color("fondo")), guide = "none") +
     ggplot2::scale_x_continuous(expand = c(0, 0)) + ggplot2::scale_y_continuous(expand = c(0, 0)) +
     ggplot2::theme_void()
-  attr(g, "alto_word") <- min(6, 0.35 * (K + 1) + 0.2)
+  attr(g, "alto_word") <- min(6, 0.35 * (K + hcab) + 0.2)
   g
 }
