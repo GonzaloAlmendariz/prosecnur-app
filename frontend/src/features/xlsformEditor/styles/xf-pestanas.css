@@ -4,6 +4,13 @@
    filtros, prueba, resumen, cuestionario) se montan aquí con `is-embebido`: sin `position: fixed`, sin velo, sin
    animación de entrada y con su cabecera alineada al primer botón del rail. */
 
+/* Con un formulario abierto el cuerpo de la página no se desplaza (cada pestaña tiene su scroll): sin canal
+   reservado, el contenido llega al mismo borde derecho que los otros módulos. La lista de formularios sí se
+   desplaza y conserva el canal. */
+.pulso-xlsform-frame > .pulso-page-frame-body--scroll:has(.pulso-xf-pestanas) {
+  scrollbar-gutter: auto;
+}
+
 .pulso-xlsform-frame .pulso-xf-pestanas {
   min-height: 0;
 }
@@ -14,6 +21,9 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  /* Sin scroll propio (cada pestaña es dueña del suyo): el canal "stable" del kit reservaba 15 px vacíos a la
+     derecha y el contenido no llegaba al borde común. */
+  scrollbar-gutter: auto;
 }
 
 .pulso-xf-pestana {
@@ -104,13 +114,31 @@
   }
 }
 
-/* La cabecera del kit (TabHeading) en las pestañas de página completa: el mismo alto que la burbuja del riel,
-   para que el ícono del riel y el de la cabecera queden en la misma línea. */
+/* La cabecera del kit (TabHeading) en las pestañas de página completa no se encoge. Su alto lo fija solo el kit,
+   igual en todos los módulos. */
 .pulso-xf-pestana .is-embebido > .pulso-xf-cabecera-pestana,
 .pulso-xf-pestana > .pulso-xf-cabecera-pestana,
 .pulso-xf-pestana .pulso-xf-imp > .pulso-xf-cabecera-pestana {
-  min-height: calc(var(--pulso-nav-item-height) + 2 * var(--pulso-rail-bubble-offset));
   flex-shrink: 0;
+  /* La cabecera es una tarjeta: va dentro del marco como las tarjetas de la pestaña, de 16 px a la izquierda al
+     borde derecho común. */
+  margin: 16px var(--xf-relleno-derecho) 0 16px;
+}
+
+/* Borde derecho común de la app: el contenido termina 24 px dentro del marco (23 px más su borde de 1 px). Cada
+   pestaña aplica el mismo relleno a su columna de la derecha, sea cual sea su estructura. */
+.pulso-xlsform-frame {
+  --xf-relleno-derecho: 23px;
+}
+.pulso-xlsform-frame .pulso-xf-pestana .xfh-cuerpo,
+.pulso-xlsform-frame .pulso-xf-pestana .xfp-reglas > :last-child,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xf-res,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xfsim-main,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xfs-view,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xf-imp-cuerpo,
+.pulso-xlsform-frame .pulso-xf-pestana .pulso-xf-cue-rejilla,
+.pulso-xlsform-frame .pulso-xf-pestana .xcf-sugerencias {
+  padding-right: var(--xf-relleno-derecho);
 }
 
 /* Auditoría estética F4 (2026-12-09): en Filtros el interruptor encendido salía azul marino (primario de la app) y en

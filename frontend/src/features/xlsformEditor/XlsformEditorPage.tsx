@@ -1,5 +1,6 @@
 import { esMetadato } from "./kit/tiposPregunta";
 import { useElegidaTrasDeshacer } from "./state/useElegidaTrasDeshacer";
+import { useFocoTrasDeshacer } from "./state/useFocoTrasDeshacer";
 import { pedirFocoAlCrear, pedirFocoEnEstructura } from "./canvas/ficha/focoAlCrear";
 import { ProveedorReglas } from "./kit";
 import { alcanceDeLectura } from "./kit/alcanceLectura";
@@ -173,6 +174,7 @@ import { PestanaImpreso } from "./impreso/PestanaImpreso";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { FOCO_NUEVO_PARES, FOCO_PARES, FOCO_VINETAS, focoLista, focoRespaldo, focoVersiones, PestanaExperimentos } from "./pestanas/PestanaExperimentos";
 import { paraPapel } from "./cuestionario/versionesEnPapel";
+import { CONFIRMAR_FORMULARIO_NUEVO, seguirSiConfirma } from "./shell/confirmacionesDelEditor";
 import { cabeceraDePestanaLista } from "./shell/cabeceraDePestanaLista";
 import { itemAltaConjoint } from "./conjoint/altaConjoint";
 import { leerConjoint } from "./conjoint/leerConjoint";
@@ -948,7 +950,9 @@ export default function XlsformEditorPage() {
     [workbook]
   );
   const structure = xlsformIndex?.structure ?? null;
-  recordarElegida.current = useElegidaTrasDeshacer(structure, selection, setSelection);
+  const recordarPiezaElegida = useElegidaTrasDeshacer(structure, selection, setSelection);
+  const recordarFoco = useFocoTrasDeshacer(structure, pestanaEditor.foco ?? null, fijarFocoEnSitio);
+  recordarElegida.current = () => { recordarPiezaElegida(); recordarFoco(); };
   // Experimento de elección por pares ya escrito (C5): Estructura pliega el sorteo de cada par y lo abre en el panel.
   const lecturaPares = useMemo(() => leerConjoint(workbook), [workbook]);
   const lecturaVinetas = useMemo(() => leerVinetas(workbook), [workbook]);
@@ -1972,10 +1976,10 @@ export default function XlsformEditorPage() {
     return true;
   }
 
-  function onNewWorkbook() {
+  async function onNewWorkbook() {
     if (blockUntilRestoreDecision("empezar otro formulario")) return;
     if (blockIfAtFormLimit()) return;
-    if (dirty && !window.confirm("Hay cambios sin exportar. ¿Abrimos un constructor nuevo igual?")) return;
+    if (!(await seguirSiConfirma(dirty, CONFIRMAR_FORMULARIO_NUEVO))) return;
     resetMessages();
     loadWorkbook(
       createBlankWorkbook(),
