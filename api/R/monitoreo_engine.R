@@ -3970,7 +3970,7 @@ monitoreo_demo_acreditacion <- function() {
     modo_trabajo = "seguimiento_campo",
     estudio = list(
       id = "demo-acreditacion",
-      titulo = "Acreditacion multi-corte demo",
+      titulo = "Multiactor con varios cortes (demo)",
       cliente = "PUCP",
       macro_familia = "acreditacion",
       creado_desde_calc_muestra = FALSE
