@@ -8,6 +8,7 @@
 // Este indicador pasa a llamarse «Sincronizado», que es lo que mide. «Corte» se
 // queda para el sello del tablero, donde esa palabra significa algo.
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { MonitoreoModuleChrome } from "./MonitoreoModuleChrome";
@@ -17,6 +18,8 @@ const ruta = MONITOREO_MODOS.find((m) => m.family === "aulas_universitarias")!;
 
 const render = (props: Record<string, unknown>) =>
   renderToStaticMarkup(
+    // Con la barra común, Corte abre las lecturas por dirección (`panel=lecturas`): necesita el router.
+    <MemoryRouter>
     <MonitoreoModuleChrome
       routes={[ruta]}
       route={ruta}
@@ -30,7 +33,8 @@ const render = (props: Record<string, unknown>) =>
       syncedAt=""
       onCambioSeccion={() => {}}
       {...props}
-    />,
+    />
+    </MemoryRouter>,
   );
 
 describe("el indicador dice qué mide y cuándo", () => {

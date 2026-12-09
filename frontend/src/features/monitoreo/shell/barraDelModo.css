@@ -13,7 +13,8 @@
 }
 
 .mon-commandbar.is-barra-comun .mon-path-context small,
-.mon-modo-stat small {
+.mon-modo-stat small,
+.mon-modo-corte-boton small {
   display: block;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
@@ -25,7 +26,8 @@
 }
 
 .mon-commandbar.is-barra-comun .mon-path-context strong,
-.mon-modo-stat b {
+.mon-modo-stat b,
+.mon-modo-corte-boton b {
   display: block;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
@@ -428,6 +430,7 @@
   }
 
   .mon-modo-stat,
+  .mon-modo-herramientas > .mon-modo-corte-boton,
   .mon-commandbar.is-barra-comun .mon-modo-selector {
     padding-inline: var(--pulso-space-2);
   }
@@ -454,4 +457,106 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Corte abre las lecturas del campo: el mismo dato que .mon-modo-stat, ahora como botón sin caja. */
+.mon-modo-herramientas > .mon-modo-corte-boton {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--pulso-space-3);
+  align-items: flex-start;
+  margin: 0;
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mon-modo-herramientas > .mon-modo-corte-boton:hover {
+  background: var(--pulso-bg);
+}
+
+.mon-modo-herramientas > .mon-modo-corte-boton:focus-visible {
+  outline: 2px solid var(--pulso-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Lecturas del campo (popover desde Corte). */
+.mon-lecturas {
+  display: grid;
+  gap: var(--pulso-space-2);
+  min-width: 340px;
+}
+
+.mon-lecturas-cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+}
+
+.mon-lecturas-cabecera b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+}
+
+.mon-lecturas-cabecera span,
+.mon-lecturas-meta {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+}
+
+.mon-lecturas-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-lecturas-tabla th,
+.mon-lecturas-tabla td {
+  padding: 6px var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mon-lecturas-tabla thead th {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+}
+
+.mon-lecturas-tabla tbody th {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-type-body-weight);
+}
+
+.mon-lecturas-tabla .is-num {
+  text-align: right;
+}
+
+.mon-lecturas-tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.mon-lecturas-cambio.is-sube {
+  color: var(--pulso-success-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-lecturas-cambio.is-baja {
+  color: var(--pulso-danger-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-lecturas-sin-filas {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
 }
