@@ -13,6 +13,7 @@
 // El estado efímero (plegadas, búsqueda) vive en storeEstructura; el workbook, en la página.
 // =============================================================================
 
+import { hayFocoEnEstructuraPedido, tomarFocoEnEstructura } from "../canvas/ficha/focoAlCrear";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   DndContext,
@@ -281,11 +282,22 @@ export function SurveyOutline({
       claveVista.current = null;
       return;
     }
-    if (claveVista.current === claveElegida && !focoTrasMover.current) return;
+    if (claveVista.current === claveElegida && !focoTrasMover.current && !hayFocoEnEstructuraPedido()) return;
     const raf = window.requestAnimationFrame(() => {
       claveVista.current = claveElegida;
       const fila = scrollRef.current?.querySelector<HTMLElement>(`[data-outline-row="${selectedRow}"]`);
       fila?.scrollIntoView({ block: "nearest" });
+      // Pedido de la ficha (duplicar, eliminar, mover): solo si el foco quedó perdido en el cuerpo de la página.
+      // También cuenta como perdido el foco en otra fila de la Estructura (deshacer elige la pieza donde quedó).
+      const activo = document.activeElement;
+      const enOtraFila = activo instanceof HTMLElement && !!scrollRef.current?.contains(activo) && activo.dataset.nav != null && activo.dataset.nav !== String(selectedRow);
+      const perdido = !activo || activo === document.body || enOtraFila;
+      // Se cumple solo con el foco perdido: con la selección aún vieja (deshacer la corrige en el render siguiente)
+      // el pedido sigue en pie para esa vuelta.
+      if (perdido && hayFocoEnEstructuraPedido()) {
+        tomarFocoEnEstructura();
+        focoTrasMover.current = true;
+      }
       if (focoTrasMover.current) {
         focoTrasMover.current = false;
         scrollRef.current?.querySelector<HTMLElement>(`[data-nav="${selectedRow}"]`)?.focus({ preventScroll: true });

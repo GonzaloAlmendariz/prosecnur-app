@@ -1,0 +1,147 @@
+/* CampoFecha: el disparador hereda el dibujo de .pulso-select-trigger (kit-inputs.css); aquí solo va el calendario. */
+
+.pulso-campo-fecha .pulso-campo-fecha-texto {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-campo-fecha-icono {
+  flex: none;
+  color: var(--pulso-text-soft);
+}
+
+.pulso-campo-fecha-panel {
+  /* El mismo acento que el botón primario (theme.css, --pulso-button-accent), que solo vive en .pulso-button. */
+  --pulso-campo-fecha-acento: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 82%, #001b33 18%);
+  padding: 10px;
+}
+
+.pulso-campo-fecha-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.pulso-campo-fecha-cabeza strong {
+  font-size: 13px;
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.pulso-campo-fecha-mes,
+.pulso-campo-fecha-atajo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pulso-campo-fecha-mes {
+  width: 28px;
+  height: 28px;
+}
+
+.pulso-campo-fecha-mes:hover,
+.pulso-campo-fecha-atajo:hover:not(:disabled) {
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+}
+
+.pulso-campo-fecha-rejilla {
+  display: grid;
+  gap: 2px;
+}
+
+.pulso-campo-fecha-semana {
+  display: grid;
+  grid-template-columns: repeat(7, 34px);
+  gap: 2px;
+}
+
+.pulso-campo-fecha-dia-semana {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  color: var(--pulso-text-faint);
+  font-size: 11px;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-campo-fecha-dia {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--pulso-control-radius);
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pulso-campo-fecha-dia[data-fuera] {
+  color: var(--pulso-text-faint);
+}
+
+.pulso-campo-fecha-dia[data-hoy] {
+  border-color: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 45%, var(--pulso-border));
+}
+
+.pulso-campo-fecha-dia:hover:not([aria-disabled="true"], [aria-selected="true"]) {
+  background: var(--pulso-surface-2);
+}
+
+.pulso-campo-fecha-dia[aria-selected="true"] {
+  background: var(--pulso-campo-fecha-acento);
+  border-color: var(--pulso-campo-fecha-acento);
+  color: #fff;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-campo-fecha-dia[aria-disabled="true"] {
+  color: var(--pulso-text-faint);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pulso-campo-fecha-dia:focus-visible,
+.pulso-campo-fecha-mes:focus-visible,
+.pulso-campo-fecha-atajo:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+.pulso-campo-fecha-pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-campo-fecha-atajo {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-campo-fecha-atajo:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

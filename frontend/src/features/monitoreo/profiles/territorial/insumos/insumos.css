@@ -75,14 +75,18 @@
 }
 
 .mon-ins-boton.is-primario {
-  border-color: var(--pulso-brand-navy);
-  background: var(--pulso-brand-navy);
+  border-color: var(--pulso-button-accent);
+  background: var(--pulso-button-accent);
   color: var(--pulso-surface);
 }
 
+/* N34: apagado como el del kit (fondo gris y texto tenue), no el primario a media opacidad que parecía un rosado. */
 .mon-ins-boton:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 1;
+  border-color: var(--pulso-border);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-faint);
 }
 
 .mon-ins-derecha {
@@ -152,7 +156,7 @@
   margin: 2px 0 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -284,8 +288,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: left;
   white-space: nowrap;
 }

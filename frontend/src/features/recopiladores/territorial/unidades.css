@@ -209,3 +209,46 @@
 
 /* Un enlace con forma de botón no lleva el subrayado de los enlaces de texto. */
 .rec-terr-inspector-pie a.pulso-button { text-decoration: none; }
+
+/* Origen de la muestra a escala (M33): una sola tabla. Los distritos son bandas de grupo pegadas arriba al
+   hacer scroll, la cabecera de columnas va una vez (en el primer distrito) y el marco es uno para todos. Las
+   columnas declaran su ancho, así que las de cada distrito quedan alineadas. */
+.rec-terr-unidades-lista:has(> .rec-terr-distrito) {
+  gap: 0;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  overflow: clip;
+}
+.rec-terr-unidades-lista > .rec-terr-distrito {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.rec-terr-unidades-lista > .rec-terr-distrito > h3 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-items: center;
+  min-height: 36px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  background: var(--pulso-surface-2);
+  border-bottom: 1px solid var(--pulso-border);
+}
+.rec-terr-unidades-lista > .rec-terr-distrito + .rec-terr-distrito > h3 {
+  border-top: 1px solid var(--pulso-border);
+}
+.rec-terr-unidades-lista > .rec-terr-distrito .pulso-table-scroll {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.rec-terr-unidades-lista > .rec-terr-distrito + .rec-terr-distrito .pulso-table thead {
+  display: none;
+}
+.rec-terr-unidades-lista > .rec-terr-distrito:last-child .pulso-table tbody tr:last-child td {
+  border-bottom: 0;
+}

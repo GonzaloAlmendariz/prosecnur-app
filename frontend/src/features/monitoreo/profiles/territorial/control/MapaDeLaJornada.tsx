@@ -35,14 +35,19 @@ import {
 import { aCajaDelLienzo, cajasDeSegmento, colocarRotulos, type CajaOcupada } from "./rotulosDeManzana";
 import { ROTULO_DE_TRAMO, type FormularioDelRecorrido, type MarcaDeGps, type TramoDeDistancia } from "./recorridoModel";
 import { claveDeManzana, type CartografiaDeManzanas } from "./useCartografiaDeManzanas";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
-const TRAMOS: readonly TramoDeDistancia[] = ["cerca", "revision", "lejos", "sin-gps"];
+const TRAMOS: readonly TramoDeDistancia[] = ["cerca", "revision", "lejos", "sin-medir", "sin-gps"];
 const LEYENDA_DE_TRAMO: Record<TramoDeDistancia, string> = {
   cerca: `${ROTULO_DE_TRAMO.cerca} de su manzana`,
   revision: ROTULO_DE_TRAMO.revision,
   lejos: ROTULO_DE_TRAMO.lejos,
+  "sin-medir": "Con GPS, sin medir",
   "sin-gps": ROTULO_DE_TRAMO["sin-gps"],
 };
+/** N49: por cuotas no hay manzana: la leyenda dice sólo si el formulario trae GPS. */
+const TRAMOS_POR_CUOTAS: readonly TramoDeDistancia[] = ["sin-medir", "sin-gps"];
+const LEYENDA_POR_CUOTAS: Partial<Record<TramoDeDistancia, string>> = { "sin-medir": "Con GPS", "sin-gps": ROTULO_DE_TRAMO["sin-gps"] };
 
 /**
  * El mapa de Control › GPS de la jornada sobre el lienzo de Monitoreo: las
@@ -84,6 +89,7 @@ export function MapaDeLaJornada({
   onIr: (formulario: FormularioDelRecorrido) => void;
   alPintar?: (util: UtilLienzo) => void;
 }) {
+  const porCuotas = useEnvioPorCuotas();
   const { manzanas, piezas } = cartografia;
   const puntos = useMemo(
     () => new Map(formularios.flatMap((formulario) => {
@@ -169,7 +175,9 @@ export function MapaDeLaJornada({
         y: punto[1],
         color: colorDe(formulario.tramo),
         forma: formaDeCaso({ sexo: formulario.sexo }),
-        rotulo: `${formulario.orden}. ${formulario.hora || "Sin hora"}, ${rotuloCortoDeManzana(formulario)}, a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`,
+        rotulo: porCuotas
+          ? `${formulario.orden}. ${formulario.hora || "Sin hora"}`
+          : `${formulario.orden}. ${formulario.hora || "Sin hora"}, ${rotuloCortoDeManzana(formulario)}, ${formulario.distanciaM == null ? "sin medir la distancia" : `a ${textoDeDistancia(formulario.distanciaM)} de la manzana de su UMP`}`,
         elegir: () => onElegir(formulario.id),
         ir: () => onIr(formulario),
         vecinos: vecinos.get(formulario.id),
@@ -207,12 +215,14 @@ export function MapaDeLaJornada({
       cifra: cifraSel,
       linea: lineaSel && sel ? { id: sel.id, cajas: lineaSel.linea.cajas } : null,
     });
-  }, [animacion, colorDe, elegido, formularios, llegados, manzanas, marcas, onElegir, onIr, puntos, trabajadas]);
+  }, [animacion, colorDe, elegido, formularios, llegados, manzanas, marcas, onElegir, onIr, porCuotas, puntos, trabajadas]);
 
   const conSexo = formularios.some((formulario) => rotuloDeSexo(formulario.sexo) !== "Sin dato");
   const leyenda: ReactNode = (
     <>
-      {TRAMOS.map((tramo) => <span key={tramo}><i className={`mon-gpsj-muestra is-${tramo}`} />{LEYENDA_DE_TRAMO[tramo]}</span>)}
+      {porCuotas
+        ? TRAMOS_POR_CUOTAS.map((tramo) => <span key={tramo}><i className={`mon-gpsj-muestra is-${tramo}`} />{LEYENDA_POR_CUOTAS[tramo]}</span>)
+        : TRAMOS.filter((tramo) => tramo !== "sin-medir" || formularios.some((f) => f.tramo === "sin-medir")).map((tramo) => <span key={tramo}><i className={`mon-gpsj-muestra is-${tramo}`} />{LEYENDA_DE_TRAMO[tramo]}</span>)}
       {conSexo ? (
         <>
           <span><i className="mon-rgps-muestra is-forma-cuadro" />Hombre</span>

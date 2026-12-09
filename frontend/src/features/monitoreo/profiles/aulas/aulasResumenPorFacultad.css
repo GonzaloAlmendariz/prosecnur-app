@@ -10,8 +10,6 @@
 }
 .aulas-rpf-cab {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
   padding-bottom: 5px;
   border-bottom: 1px solid var(--pulso-border);

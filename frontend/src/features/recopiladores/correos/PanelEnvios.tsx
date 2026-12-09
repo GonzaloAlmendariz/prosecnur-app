@@ -1,9 +1,9 @@
 // Envíos de la campaña (addendum E1k §5): `?panel=correo-envios`, clase
-// «inspector». La invitación y sus recordatorios comparten el cuerpo del correo;
+// "inspector". La invitación y sus recordatorios comparten el cuerpo del correo;
 // cada envío cambia su etiqueta, su fecha prevista, a quién va, su asunto, su
 // preheader y una apertura propia, que va justo después del saludo.
 //
-// Los envíos se guardan con «Guardar», junto con la plantilla. Exportar un
+// Los envíos se guardan con "Guardar", junto con la plantilla. Exportar un
 // envío exporta lo guardado: si hay cambios, se guardan antes.
 //
 // Contrato de Superficie:
@@ -41,6 +41,7 @@ import {
   puedeAgregar,
 } from "./modeloEnvios";
 import "./correosEnvios.css";
+import { fechaLarga } from "../../../lib/formatoFecha";
 
 type Props = {
   envios: readonly MailSend[];
@@ -49,7 +50,7 @@ type Props = {
   plataforma: MailPlatform;
   /** Hay cambios sin guardar (exportar los guarda antes). */
   porGuardar: boolean;
-  /** Algo en curso (guardar, exportar…): el botón sólo se deshabilita; la espera la dice el contenedor de «Exportar». */
+  /** Algo en curso (guardar, exportar…): el botón solo se deshabilita; la espera la dice el contenedor de "Exportar". */
   ocupado: boolean;
   onElegir: (sendId: string) => void;
   onAgregar: () => void;
@@ -60,21 +61,13 @@ type Props = {
   exportados?: Readonly<Record<string, string>>;
 };
 
-const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] as const;
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] as const;
 
 /**
- * «viernes 30 de octubre» (es-PE), con el año sólo si no es el de `hoy`. Sin
+ * "viernes 30 de octubre" (es-PE), con el año solo si no es el de `hoy`. Sin
  * Intl: el locale de Node sin ICU completo daría otro texto.
  */
 export function fechaHumana(iso: string | undefined, hoy: Date = new Date()): string {
-  const m = (iso ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return "";
-  const [anio, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
-  if (fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return "";
-  const base = `${DIAS[fecha.getUTCDay()]} ${dia} de ${MESES[mes - 1]}`;
-  return anio === hoy.getFullYear() ? base : `${base} de ${anio}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? fechaLarga(iso, hoy) : "";
 }
 
 /** Qué sale si el asunto o la vista previa del envío quedan vacíos. */
@@ -280,7 +273,7 @@ export function PanelEnvios({
             filas={3}
             normalizar={sinEspacioSuelto}
             problemas={aperturaLarga}
-            ayuda="Un párrafo que sólo lleva este envío, después del saludo. Puedes usar negrita, cursiva, campos y enlaces."
+            ayuda="Un párrafo que solo lleva este envío, después del saludo. Puedes usar negrita, cursiva, campos y enlaces."
             onCambio={(opening) => editar({ opening })}
           />
         </div>

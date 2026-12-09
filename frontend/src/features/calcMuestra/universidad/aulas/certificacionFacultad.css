@@ -4,7 +4,7 @@
 .cmv2-cert-card {
   margin: 0 0 14px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--cmv2-border);
   background: var(--pulso-surface);
   min-width: 0;
@@ -154,7 +154,7 @@
 .cmv2-cert-stepper button {
   padding: 1px 6px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font-size: var(--pulso-type-micro-size);

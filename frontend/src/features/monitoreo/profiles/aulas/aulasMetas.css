@@ -26,8 +26,6 @@
 .aulas-metas-cinta > div:last-child { border-right: 0; }
 .aulas-metas-cinta dt {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
   margin: 0 0 2px;
 }
@@ -49,8 +47,6 @@
 .aulas-metas-mando { display: flex; flex-direction: column; gap: 5px; }
 .aulas-metas-mando-rotulo {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 
@@ -67,8 +63,6 @@
 .aulas-metas-tabla .es-titulo-facultad .aulas-chip { white-space: normal; text-align: left; }
 .aulas-metas-tabla th {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
   font-weight: 400;
   text-align: right;

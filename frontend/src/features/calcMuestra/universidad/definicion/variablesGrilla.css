@@ -40,6 +40,7 @@
 .cmv2-defi-var-group-hint {
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
   color: var(--pulso-text-muted);
 }
@@ -105,7 +106,7 @@
   gap: 1px;
   margin: 0 0 6px;
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   line-height: 1.45;
   color: var(--pulso-text-muted);
 }

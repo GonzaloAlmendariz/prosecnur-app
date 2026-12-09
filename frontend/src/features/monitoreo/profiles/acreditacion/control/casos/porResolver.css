@@ -76,7 +76,7 @@
   min-height: 32px;
   padding: 0 var(--pulso-space-2);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   /* Una fila de lista no es un botón con relieve: sin la sombra ni el salto del
    * botón global, que hacían de cada fila una caja dentro de la tarjeta (K4). */
@@ -190,8 +190,8 @@
 
 .acr-pr-dato dt {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .acr-pr-dato dd {
@@ -234,7 +234,8 @@
 }
 
 .acr-pr-linea b {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .acr-pr-linea span {
@@ -362,13 +363,13 @@
 }
 
 .acr-av-boton.is-primario {
-  border-color: var(--pulso-brand-navy);
-  background: var(--pulso-brand-navy);
+  border-color: var(--pulso-button-accent);
+  background: var(--pulso-button-accent);
   color: var(--pulso-surface);
 }
 
 .acr-av-boton.is-primario:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pulso-brand-navy) 88%, var(--pulso-text));
+  background: color-mix(in srgb, var(--pulso-button-accent) 88%, var(--pulso-text));
 }
 
 .acr-av-boton:disabled {

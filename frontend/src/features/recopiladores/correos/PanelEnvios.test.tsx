@@ -171,7 +171,7 @@ describe("la fecha del envío se lee como se dice (es-PE)", () => {
 
   it('"viernes 30 de octubre", con el año sólo si es otro', () => {
     expect(fechaHumana("2026-10-30", HOY)).toBe("viernes 30 de octubre");
-    expect(fechaHumana("2026-09-02", HOY)).toBe("miércoles 2 de septiembre");
+    expect(fechaHumana("2026-09-02", HOY)).toBe("miércoles 2 de setiembre");
     expect(fechaHumana("2027-01-01", HOY)).toBe("viernes 1 de enero de 2027");
     expect(fechaHumana("2026-02-30", HOY)).toBe("");
     expect(fechaHumana(undefined, HOY)).toBe("");

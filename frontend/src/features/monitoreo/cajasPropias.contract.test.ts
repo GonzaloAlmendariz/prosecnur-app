@@ -44,9 +44,14 @@ function contar(perfil: string) {
   return { titulos, cabeceras };
 }
 
-/** Línea base: sólo baja. */
+/**
+ * Línea base: sólo baja. Excepción deliberada (09-12, auditoría estética N1):
+ * acreditación sube de 75 a 76 por el `h2` con el nombre de la pestaña en su
+ * rótulo, el mismo que ya tiene el de Telefónico; reemplaza la miga en
+ * versalitas sin título.
+ */
 const LINEA_BASE: Record<string, { titulos: number; cabeceras: number }> = {
-  acreditacion: { titulos: 75, cabeceras: 0 },
+  acreditacion: { titulos: 76, cabeceras: 0 },
   aulas: { titulos: 80, cabeceras: 12 },
   territorial: { titulos: 58, cabeceras: 0 },
   telefonico: { titulos: 18, cabeceras: 0 },

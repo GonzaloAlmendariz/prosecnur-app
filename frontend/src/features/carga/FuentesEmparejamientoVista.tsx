@@ -1,4 +1,4 @@
-// Cuerpo del panel «Cómo se emparejaron las preguntas» (ADR 0099, ítem 15).
+// Cuerpo del panel "Emparejado de preguntas" (ADR 0099, ítem 15).
 //
 // Sin router ni diálogo: recibe el estado de la carga y los callbacks, y pinta.
 // El anfitrión (`FuentesEmparejamientoPanel`) lo monta dentro del sideover.
@@ -220,13 +220,13 @@ export function FuentesEmparejamientoVista({
   const exclusion = fuente ? avisoExclusion(fuente) : null;
   const respuestas = fuente ? datoRespuestas(fuente) : null;
   const titulo = fuente
-    ? `Cómo se emparejaron las preguntas de ${nombreDeFuente(fuente)}`
-    : "Cómo se emparejaron las preguntas";
+    ? `Emparejado de preguntas de ${nombreDeFuente(fuente)}`
+    : "Emparejado de preguntas";
   const mostrarSelector = fuentes.length > 1 || (fuentes.length > 0 && !fuente);
 
   let cuerpo: ReactNode;
   if (carga.tipo === "cargando") {
-    cuerpo = <LoadingBlock label="Leyendo cómo se emparejaron las preguntas" />;
+    cuerpo = <LoadingBlock label="Leyendo el emparejado de preguntas" />;
   } else if (carga.tipo === "error") {
     cuerpo = <ErrorBlock label="No se pudo leer el emparejamiento de las preguntas" detail={carga.mensaje} />;
   } else if (carga.tipo === "fuera-del-estudio") {

@@ -67,8 +67,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .aulas-agendadas-totales dd {
@@ -93,9 +91,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.05em;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .aulas-agendadas-tabla th:first-child,

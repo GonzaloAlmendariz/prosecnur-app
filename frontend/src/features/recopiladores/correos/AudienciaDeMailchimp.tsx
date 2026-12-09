@@ -14,6 +14,7 @@ import { useEffect } from "react";
 
 import { apiGuardarConfigSeguimiento } from "../../../api/mailSeguimiento";
 import type { MailPlatform } from "../../../api/materialMail";
+import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField } from "../../../components/PulsoField";
@@ -118,16 +119,9 @@ export function AudienciaDeMailchimp({ campaignId, plataforma, onListo }: Props)
           </PulsoField>
         </div>
         {guardado.error ? <p className="rec-seg-error" role="alert">{guardado.error}</p> : null}
-        <dl className="rec-audiencia-datos">
-          <div>
-            <dt>Audiencia elegida</dt>
-            <dd>{elegida ? elegida.name : estado.config.list_id ? "Guardada, sin leer de Mailchimp" : "Sin elegir"}</dd>
-          </div>
-          <div>
-            <dt>Contactos en Mailchimp</dt>
-            <dd>{elegida?.member_count != null ? formatoConteo(elegida.member_count) : "Sin dato"}</dd>
-          </div>
-        </dl>
+        {estado.config.list_id && !elegida ? (
+          <p className="rec-audiencia-texto">Hay una audiencia guardada: su nombre se lee de Mailchimp al conectarlo.</p>
+        ) : null}
       </section>
 
       <section className="rec-seg-tarjeta" aria-labelledby="rec-audiencia-campana">
@@ -135,20 +129,24 @@ export function AudienciaDeMailchimp({ campaignId, plataforma, onListo }: Props)
           <h3 id="rec-audiencia-campana" className="rec-seg-titulo"><Users size={16} aria-hidden /> Esta campaña en la audiencia</h3>
         </header>
         {esta && esta.contactos ? (
-          <dl className="rec-audiencia-datos is-tres">
-            <div>
-              <dt>Público</dt>
-              <dd>{esta.publico || "Sin público"}</dd>
-            </div>
-            <div>
-              <dt>Personas en la lista</dt>
-              <dd>{formatoConteo(esta.personas)}</dd>
-            </div>
-            <div>
-              <dt>Con enlace personal</dt>
-              <dd>{formatoConteo(esta.con_enlace)} de {formatoConteo(esta.personas)}</dd>
-            </div>
-          </dl>
+          <CifrasEnTarjeta
+            grupo="material-campo/correo/entrega/audiencia/campana"
+            cifras={[
+              {
+                id: "personas",
+                rotulo: "Personas en la lista",
+                valor: formatoConteo(esta.personas),
+                nota: esta.publico ? `Público: ${esta.publico}` : "Sin público",
+              },
+              {
+                id: "enlace",
+                rotulo: "Con enlace personal",
+                valor: formatoConteo(esta.con_enlace),
+                de: esta.personas,
+                tono: esta.personas > 0 && esta.con_enlace >= esta.personas ? "listo" : undefined,
+              },
+            ]}
+          />
         ) : (
           <EstadoVacio
             icono={<Users size={18} />}

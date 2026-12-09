@@ -21,22 +21,23 @@
 
 .msupt_tipo <- function(sid) Filter(function(t) identical(t$tipo, "supervision"), collection_campaigns_get(sid)$tipos)[[1]]
 
-test_that("sin telefónica o sin lotes, la supervisión no está disponible y dice por qué", {
-  sid <- .msupt_sesion(telefonica = FALSE); on.exit(session_delete(sid), add = TRUE)
+test_that("la supervisión ya no se crea como campaña: el tipo no está disponible y la API lo dice", {
+  # ADR 0155 §1 y decisión de Gonzalo (2026-12-09): Monitoreo manda los cortes y se arman en la telefónica.
+  sid <- .msupt_sesion(); on.exit(session_delete(sid), add = TRUE)
   expect_false(.msupt_tipo(sid)$disponible)
-  expect_match(.msupt_tipo(sid)$motivo, "campaña telefónica")
-  expect_identical(.msupt_code(collection_campaign_create(sid, "supervision", "Sup", lote = "ronda-1")), "E_COLLECTION_SUPERVISION_SIN_LOTE")
-  sid2 <- .msupt_sesion(rondas = list()); on.exit(session_delete(sid2), add = TRUE)
-  expect_match(.msupt_tipo(sid2)$motivo, "lote de supervisión")
+  expect_match(.msupt_tipo(sid)$motivo, "sección Supervisión de la campaña telefónica")
+  expect_identical(.msupt_code(collection_campaign_create(sid, "supervision", "Sup", lote = "ronda-1")), "E_COLLECTION_SUPERVISION_RETIRADA")
+  expect_identical(.msupt_code(.mcamp_supervision_create(sid, "Sup", "ronda-1", list(), collection_campaigns_get(sid)$registry_revision)),
+                   NA_character_)
+  sid2 <- .msupt_sesion(telefonica = FALSE); on.exit(session_delete(sid2), add = TRUE)
+  expect_identical(.msupt_code(.mcamp_supervision_create(sid2, "Sup", "ronda-1", list(), collection_campaigns_get(sid2)$registry_revision)),
+                   "E_COLLECTION_SUPERVISION_SIN_LOTE")
 })
 
-test_that("una campaña por lote, relacionada con la telefónica, con los casos del lote", {
+test_that("una campaña por lote de antes, relacionada con la telefónica, con los casos del lote", {
   sid <- .msupt_sesion(); on.exit(session_delete(sid), add = TRUE)
-  t <- .msupt_tipo(sid)
-  expect_true(t$disponible)
-  expect_identical(vapply(t$lotes_libres, `[[`, "", "lote_id"), c("ronda-1", "ronda-2"))
   rev <- collection_campaigns_get(sid)$registry_revision
-  r <- collection_campaign_create(sid, "supervision", "Supervisión ronda 1", lote = "ronda-1", expected_registry_revision = rev)
+  r <- .mcamp_supervision_create(sid, "Supervisión ronda 1", "ronda-1", list(), rev)
   expect_identical(r$campaign$id, "supervision.ronda-1")
   expect_identical(r$campaign$relacion$viene_de, "telefonica.principal")
   expect_identical(r$campaign$ref$lote_id, "ronda-1")
@@ -45,10 +46,9 @@ test_that("una campaña por lote, relacionada con la telefónica, con los casos 
   # La relación se guarda en la entrada del registro, no sólo en la proyección.
   entry <- Find(function(e) identical(e$id, "supervision.ronda-1"), session_get(sid)$material_campaigns$campaigns)
   expect_identical(entry$relacion$viene_de, "telefonica.principal")
-  expect_identical(.msupt_code(collection_campaign_create(sid, "supervision", "Otra", lote = "ronda-1")), "E_COLLECTION_SUPERVISION_UNICA")
-  expect_identical(.msupt_code(collection_campaign_create(sid, "supervision", "Otra", lote = "ronda-9")), "E_COLLECTION_SUPERVISION_SIN_LOTE")
-  expect_identical(.msupt_code(collection_campaign_create(sid, "supervision", "Otra")), "E_COLLECTION_SUPERVISION_SIN_LOTE")
-  expect_identical(vapply(.msupt_tipo(sid)$lotes_libres, `[[`, "", "lote_id"), "ronda-2")
+  expect_identical(.msupt_code(.mcamp_supervision_create(sid, "Otra", "ronda-1", list(), collection_campaigns_get(sid)$registry_revision)), "E_COLLECTION_SUPERVISION_UNICA")
+  expect_identical(.msupt_code(.mcamp_supervision_create(sid, "Otra", "ronda-9", list(), collection_campaigns_get(sid)$registry_revision)), "E_COLLECTION_SUPERVISION_SIN_LOTE")
+  expect_identical(.msupt_code(.mcamp_supervision_create(sid, "Otra", "", list(), collection_campaigns_get(sid)$registry_revision)), "E_COLLECTION_SUPERVISION_SIN_LOTE")
   # Se renombra y archiva como las demás.
   m <- collection_campaign_meta_put(sid, "supervision.ronda-1", name = "Sup. R1", archived = TRUE)
   expect_identical(m$campaign$name, "Sup. R1")
@@ -57,7 +57,7 @@ test_that("una campaña por lote, relacionada con la telefónica, con los casos 
 
 test_that("si Monitoreo borra el lote, la campaña lo dice en vez de inventar casos", {
   sid <- .msupt_sesion(); on.exit(session_delete(sid), add = TRUE)
-  collection_campaign_create(sid, "supervision", "Sup", lote = "ronda-2")
+  .mcamp_supervision_create(sid, "Sup", "ronda-2", list(), collection_campaigns_get(sid)$registry_revision)
   s <- session_get(sid); s$monitoreo_supervision_rondas <- list(rondas = list(.msupt_ronda(1))); .session_env[[sid]] <- s
   c <- Find(function(x) identical(x$id, "supervision.ronda-2"), collection_campaigns_get(sid)$campaigns)
   expect_true(c$estado$sin_lote)
@@ -70,7 +70,7 @@ test_that("las columnas: del barrido sin llave ni sensibles, Responsable y Statu
   sid <- .msupt_sesion(); on.exit(session_delete(sid), add = TRUE)
   collection_telefonica_config_put(sid, llave = "Código", estratos = list("Región", "Estatus Legal"), sensibles = list("Estatus Legal"),
                                    expected_revision = 0L)
-  collection_campaign_create(sid, "supervision", "Sup", lote = "ronda-1")
+  .mcamp_supervision_create(sid, "Sup", "ronda-1", list(), collection_campaigns_get(sid)$registry_revision)
   g <- collection_supervision_columnas_get(sid, "supervision.ronda-1")
   disp <- unlist(g$disponibles$barrido)
   expect_true(all(c("Nombre", "Teléfono 1", "Región", "Responsable", "Status") %in% disp))
@@ -93,7 +93,7 @@ test_that("las columnas: del barrido sin llave ni sensibles, Responsable y Statu
 
 test_that("las variables de resultados salen del instrumento, sin notas, grupos ni metadatos", {
   sid <- .msupt_sesion(); on.exit(session_delete(sid), add = TRUE)
-  collection_campaign_create(sid, "supervision", "Sup", lote = "ronda-1")
+  .mcamp_supervision_create(sid, "Sup", "ronda-1", list(), collection_campaigns_get(sid)$registry_revision)
   xls <- tempfile(fileext = ".xlsx")
   wb <- openxlsx::createWorkbook(); openxlsx::addWorksheet(wb, "survey")
   openxlsx::writeData(wb, "survey", data.frame(
@@ -111,7 +111,7 @@ test_that("las variables de resultados salen del instrumento, sin notas, grupos 
 
 test_that("el Excel: una fila por caso del lote, con lo elegido vacío y el Veredicto con su catálogo", {
   sid <- .msupt_sesion(); on.exit(session_delete(sid), add = TRUE)
-  collection_campaign_create(sid, "supervision", "Sup", lote = "ronda-2")
+  .mcamp_supervision_create(sid, "Sup", "ronda-2", list(), collection_campaigns_get(sid)$registry_revision)
   collection_supervision_columnas_put(sid, "supervision.ronda-2", barrido = list("Nombre", "Status"))
   r <- collection_supervision_excel(sid, "supervision.ronda-2")
   expect_true(all(c("modulo", "rotulo", "guardado_en", "aviso_guardado", "size") %in% names(r)))  # ADR 0133, fase 5

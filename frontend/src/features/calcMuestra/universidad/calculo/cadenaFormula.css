@@ -49,7 +49,7 @@
   align-content: center;
   padding: 6px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   min-width: 0;
 }

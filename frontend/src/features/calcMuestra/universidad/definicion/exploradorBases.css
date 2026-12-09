@@ -59,7 +59,7 @@
   background: transparent;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   cursor: pointer;
   transition: background var(--motion-dur-fast) var(--motion-ease-out),
     color var(--motion-dur-fast) var(--motion-ease-out);
@@ -381,7 +381,8 @@
   flex: 1 1 auto;
   min-width: 0;
   text-align: right;
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.5;
   color: var(--pulso-text-muted);
 }
@@ -497,6 +498,7 @@
 }
 .cmv2-expb-indice-cnt {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   color: var(--pulso-text-muted);
 }
@@ -550,7 +552,8 @@
  * el hueco que ya existía y no dibuja una línea que nadie pidió.
  */
 .cmv2-expb-parcial {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   padding: 1px 5px;
   border-radius: 999px;
@@ -599,15 +602,16 @@
 }
 .cmv2-expb-card-title h3 {
   margin: 0;
-  font-size: var(--pulso-type-title-size);
+  font-size: var(--pulso-type-card-size);
   line-height: 1.25;
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-card-weight);
   color: var(--pulso-text);
   word-break: break-word;
 }
 .cmv2-expb-card-title p {
   margin: 3px 0 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
 }
 
@@ -624,7 +628,8 @@
   background: var(--pulso-surface-2);
 }
 .cmv2-expb-chips dt {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
 }
 .cmv2-expb-chips dd {
@@ -756,7 +761,7 @@
   align-items: center;
   gap: 12px;
   padding: 5px 8px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   transition: background var(--motion-dur-fast) var(--motion-ease-out);
 }
 .cmv2-expb-categorias li:hover { background: var(--pulso-surface-2); }
@@ -826,6 +831,7 @@
 .cmv2-expb-cat-n,
 .cmv2-expb-cat-pct {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

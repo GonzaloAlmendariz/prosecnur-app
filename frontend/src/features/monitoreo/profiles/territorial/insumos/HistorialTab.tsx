@@ -2,7 +2,7 @@ import { memo, useMemo, type CSSProperties } from "react";
 import { History } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../../api/client";
-import { fmt, fmtConSigno } from "../rotulos";
+import { fechaYHoraDeLima, fmt, fmtConSigno } from "../rotulos";
 import { construirHistorial } from "./historialModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
@@ -23,6 +23,12 @@ function HistorialTabImpl({
   fuenteActiva: string;
 }) {
   const modelo = useMemo(() => construirHistorial(state, reports, fuenteActiva), [fuenteActiva, reports, state]);
+  // N43: Conexiones muestra la última lectura de la fuente aunque no haya entradas anotadas (un proyecto que llegó
+  // con su corte pero sin el historial). El vacío lo dice en vez de negar que hubo lecturas.
+  const ultimaLectura = useMemo(() => {
+    const fechas = [...(state?.sources ?? []).map((fuente) => String(fuente.last_sync_at ?? "")), String(state?.synced_at ?? "")].filter(Boolean).sort();
+    return fechas.length ? fechaYHoraDeLima(fechas[fechas.length - 1]) : "";
+  }, [state]);
 
   return (
     <section
@@ -69,7 +75,14 @@ function HistorialTabImpl({
             </table>
           </div>
         ) : (
-          <EstadoVacio icono={<History size={18} />} titulo="Todavía no hay lecturas registradas." />
+          <EstadoVacio
+            tamano="normal"
+            icono={<History size={20} />}
+            titulo={ultimaLectura ? "Sin lecturas anotadas" : "Todavía no hay lecturas registradas"}
+            descripcion={ultimaLectura
+              ? `La última lectura de las fuentes es del ${ultimaLectura} y llegó con el proyecto, sin su historial. Cada lectura que traiga "Actualizar" desde aquí queda anotada en esta tabla.`
+              : "Cada vez que Conexiones trae respuestas de una fuente, la lectura queda anotada aquí."}
+          />
         )}
       </BloqueDeMonitoreo>
 

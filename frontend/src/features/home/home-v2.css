@@ -134,7 +134,7 @@
 .home-cinema .home-cinema-card.is-focused .home-cinema-card-icon {
   width: 66px;
   height: 66px;
-  border-radius: 19px;
+  border-radius: var(--pulso-radius-panel);
   flex-shrink: 0;
 }
 
@@ -146,7 +146,7 @@
 .home-cinema .home-cinema-card.is-focused .home-cinema-card-tagline {
   margin: 0;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.3;
   color: var(--home-mod-accent, var(--pulso-primary));
   text-wrap: balance;
@@ -175,7 +175,7 @@
 .home-cinema .home-cinema-card:not(.is-focused) .home-cinema-card-icon {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 .home-cinema .home-cinema-card:not(.is-focused) .home-cinema-card-icon svg {
@@ -305,7 +305,7 @@
 :root[data-pulso-layout-preset="compact"] .home-cinema {
   gap: 8px;
   padding: 12px 14px 10px;
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 :root[data-pulso-layout-preset="portable-compact"] .home-cinema-stage,
@@ -323,13 +323,13 @@
 :root[data-pulso-layout-preset="compact"] .home-cinema-card {
   padding: 15px;
   gap: 6px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 :root[data-pulso-layout-preset="short"] .home-cinema {
   gap: 6px;
   padding: 10px 12px 8px;
-  border-radius: 17px;
+  border-radius: var(--pulso-radius-panel);
   overflow: visible;
 }
 
@@ -353,13 +353,13 @@
   min-height: min(var(--home-card-min-height, 220px), 220px);
   padding: 13px;
   gap: 6px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 :root[data-pulso-layout-preset="short"] .home-cinema-card.is-focused .home-cinema-card-icon {
   width: 54px;
   height: 54px;
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 /* Banda de alto medio: no es "short", pero ya no cabe la ficha roomy completa.
@@ -385,7 +385,7 @@
   .home-cinema-card.is-focused .home-cinema-card-icon {
     width: 64px;
     height: 64px;
-    border-radius: 18px;
+    border-radius: var(--pulso-radius-panel);
   }
 
   .home-cinema-card.is-focused .home-cinema-card-icon svg {
@@ -424,7 +424,7 @@
   .home-cinema .home-cinema-card.is-focused .home-cinema-card-icon {
     width: 50px;
     height: 50px;
-    border-radius: 14px;
+    border-radius: var(--pulso-radius-card);
   }
 
   .home-cinema .home-cinema-card.is-focused .home-cinema-card-icon svg {
@@ -476,7 +476,7 @@
   grid-template-rows: auto auto minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, white);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-popover);
   z-index: 220;
@@ -486,7 +486,7 @@
 .home-settings-icon {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -545,7 +545,7 @@
   align-items: start;
   padding: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   background: var(--pulso-surface);
   text-align: left;
@@ -843,7 +843,7 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1px;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   overflow: hidden;
   background: var(--pulso-border);
   box-shadow: 0 1px 2px rgba(0, 36, 87, 0.04);
@@ -1047,7 +1047,7 @@
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--home-mod-accent, var(--pulso-primary));
   color: #fff;
 }
@@ -1081,7 +1081,7 @@
   white-space: normal;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.3;
 }
 
@@ -1108,7 +1108,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 0;
   background: transparent;
   color: var(--pulso-text-faint);
@@ -1123,7 +1123,7 @@
   z-index: 74;
   width: min(280px, calc(100vw - 24px));
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   padding: 6px;
   background: var(--pulso-surface);
   color: var(--pulso-text);
@@ -1177,7 +1177,7 @@
   width: 100%;
   min-height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 10px;
   background: transparent;
   color: inherit;
@@ -1324,7 +1324,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
+  /* Las filas crecen con la ventana (decisión del 5 nov): la cifra va al centro óptico del espacio libre y no
+     deja ~150 px vacíos debajo de ella (auditoría T13). */
+  justify-content: center;
   gap: 5px;
   flex: 1;
   width: 100%;
@@ -1393,7 +1395,7 @@
 /* Cuando la cifra no dice nada útil, la frase toma el rol primario sin
    cambiar la estructura del bloque. */
 /* M1: anclada arriba como las demás (en column-reverse, "arriba" es flex-end). */
-.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: flex-end; }
+.home-mc-viz.is-activity { flex-direction: column-reverse; justify-content: center; }
 .home-mc-viz.is-activity .home-mc-stat-sub {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -1437,13 +1439,14 @@
 .home-mc-progress-copy strong {
   color: var(--home-mod-accent, var(--pulso-primary));
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
   font-variant-numeric: tabular-nums;
 }
 
 .home-mc-progress-copy > span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .home-mc-progress-steps {
@@ -1471,7 +1474,7 @@
 .home-mc-phase {
   flex: 1;
   height: 9px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
 }
@@ -1554,8 +1557,8 @@
 .home-mc-fact strong {
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1598,7 +1601,7 @@
   flex-direction: column;
   gap: 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   padding: 20px;
   background: var(--pulso-surface);
   box-shadow: 0 30px 80px rgba(0, 20, 50, 0.32);
@@ -1778,9 +1781,8 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  /* L29, excepción declarada: título de presentación entre `title` (16) y `display` (28). */
-  font-size: 20px;
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-type-tab-size);
+  font-weight: var(--pulso-type-tab-weight);
   letter-spacing: -0.01em;
 }
 
@@ -1791,8 +1793,8 @@
   padding: 6px 12px;
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -1804,7 +1806,7 @@
   background: var(--pulso-primary);
   color: #fff;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   cursor: pointer;
 }
 
@@ -1858,7 +1860,7 @@
   max-height: none;
   grid-template-columns: 264px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
 }
 
 .home-settings-rail {
@@ -1897,7 +1899,7 @@
   align-items: center;
   gap: 10px;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: var(--pulso-radius);
   padding: 8px 10px;
   background: transparent;
   color: var(--pulso-text);
@@ -1940,7 +1942,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   transition: background var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
@@ -1960,13 +1962,14 @@
 
 .home-settings-nav-text strong {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.25;
 }
 
 .home-settings-nav-text > span {
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2225,7 +2228,7 @@
   display: block;
   margin-bottom: 2px;
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: 0.7px;
   text-transform: uppercase;
   color: var(--pulso-text-soft);
@@ -2274,7 +2277,7 @@
   min-width: 0;
   padding: 15px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, var(--pulso-border-strong) 14%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 253, 0.92)),
     var(--pulso-surface);
@@ -2299,7 +2302,7 @@
 .home-connection-icon {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2318,13 +2321,14 @@
   white-space: nowrap;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .home-connection-title p {
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.42;
 }
 
@@ -2338,7 +2342,7 @@
   min-height: 68px;
   align-content: center;
   padding: 10px 11px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
 }
 
@@ -2357,12 +2361,12 @@
   border-color: color-mix(in srgb, var(--pulso-primary-border) 72%, var(--pulso-border));
 }
 
+/* Sin clave no es un error: la mayoría de los equipos usa una o dos fuentes.
+   El vacío se lee neutro; el estado ya lo dice el chip de la tarjeta. */
 .home-connection-empty {
-  color: var(--pulso-text);
-  background:
-    linear-gradient(180deg, rgba(255, 244, 224, 0.58), rgba(255, 255, 255, 0.9)),
-    var(--pulso-surface);
-  border-color: color-mix(in srgb, var(--pulso-warn-border) 72%, var(--pulso-border));
+  color: var(--pulso-text-soft);
+  background: var(--pulso-surface-2);
+  border-color: var(--pulso-border);
 }
 
 .home-connection-current span,
@@ -2370,7 +2374,7 @@
   min-width: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: 0.05em;
   line-height: 1.2;
   text-transform: uppercase;
@@ -2381,7 +2385,7 @@
   min-width: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2397,14 +2401,8 @@
 }
 
 .home-connection-empty strong {
-  color: var(--pulso-warn-fg);
-}
-
-.home-connection-empty span {
-  color: var(--pulso-warn-fg);
-}
-
-.home-connection-empty strong {
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-medium);
   white-space: normal;
 }
 
@@ -2436,7 +2434,7 @@
   gap: 10px;
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, #fff 14%);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 72%, #fff 28%);
 }
 
@@ -2477,7 +2475,7 @@
   align-items: center;
   padding: 3px 7px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-primary);
   background: #fff;
   font-size: var(--pulso-type-micro-size);
@@ -2519,7 +2517,7 @@
 .home-connection-form label > small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   line-height: 1.34;
 }
 
@@ -2530,7 +2528,7 @@
   width: 100%;
   min-height: 32px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
   color: var(--pulso-text);
   background: var(--pulso-surface);
@@ -2572,7 +2570,7 @@
   min-width: 0;
   padding: 9px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, #fff 16%);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: linear-gradient(180deg, rgba(248, 250, 253, 0.9), rgba(255, 255, 255, 0.84));
 }
 
@@ -2616,7 +2614,7 @@
   min-width: 0;
   padding: 7px 8px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #fff;
 }
 
@@ -2662,7 +2660,7 @@
 .home-connection-profile-actions button {
   min-height: 24px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   padding: 3px 7px;
   color: var(--pulso-primary);
   background: #fff;
@@ -2687,7 +2685,7 @@
 .home-connection-actions button {
   min-height: 28px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 5px 8px;
   display: inline-flex;
   align-items: center;
@@ -2696,8 +2694,8 @@
   min-width: 0;
   color: var(--pulso-text);
   background: var(--pulso-surface);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
@@ -2750,7 +2748,7 @@
   align-items: flex-start;
   gap: 7px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
 }
@@ -2890,8 +2888,8 @@
   min-height: 18px;
   margin-top: var(--pulso-space-2);
   color: var(--home-mod-accent, var(--pulso-primary));
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 /* L31b: mientras corre un import de plataforma, el renglón de la siguiente
@@ -2943,7 +2941,7 @@
   gap: 10px;
   padding: 10px 14px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
@@ -2956,7 +2954,7 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary-soft);
   color: var(--pulso-primary);
 }

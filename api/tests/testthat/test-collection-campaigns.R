@@ -142,11 +142,15 @@ test_that("conteos de aulas: sin titulares la base son todas las unidades; sin d
     list(unit_id = "u3", role = NULL)
   ))
   dep <- list(bindings = list(
-    list(unit_id = "u1", status = "ready"),
-    list(unit_id = "u1", status = "ready"),
+    list(unit_id = "u1", status = "ready", access_ref = "https://kf.example.org/x"),
+    list(unit_id = "u1", status = "ready", access_ref = "https://kf.example.org/x"),
     list(unit_id = "u2", status = "blocked")
   ))
   expect_identical(.mcamp_aulas_conteos(plan, dep), list(unidades = 3L, titulares = 0L, con_enlace = 1L))
+  # Un acceso `ready` sin dirección no es un enlace (auditoría M43): ni aquí ni en la cobertura.
+  sin_ref <- list(bindings = list(list(unit_id = "u3", status = "ready"), list(unit_id = "u2", status = "ready", access_ref = "  ")))
+  expect_identical(.mcamp_aulas_conteos(plan, sin_ref)$con_enlace, 0L)
+  expect_identical(.collection_coverage(plan, sin_ref)$units_with_access, 0L)
   expect_identical(.mcamp_aulas_conteos(plan, NULL), list(unidades = 3L, titulares = 0L, con_enlace = 0L))
   expect_identical(.mcamp_aulas_conteos(NULL, dep), list(unidades = 0L, titulares = 0L, con_enlace = 0L))
 })

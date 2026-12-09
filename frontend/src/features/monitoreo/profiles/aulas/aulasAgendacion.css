@@ -113,8 +113,6 @@
   font-size: var(--aulas-min);
   line-height: 1;
   color: var(--pulso-text-faint);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 /* **Robusto a un rango largo.** Con más de tres semanas las columnas bajan de
@@ -176,8 +174,6 @@
 .mon-profile-page.is-aulas-flow .aulas-agd-mes {
   font-size: var(--aulas-min);
   color: var(--pulso-text-faint);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* La clave de color del pie, del tamaño de la letra que acompaña. */

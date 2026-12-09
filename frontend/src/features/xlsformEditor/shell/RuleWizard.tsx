@@ -1055,7 +1055,7 @@ function SurveyMonkeyLogicWindow({
               }}
             >
               <div>Opción</div>
-              <div>Entonces pasar a...</div>
+              <div>Entonces pasar a</div>
               <div>Estado</div>
             </div>
             {selectedChoices.map((choice) => {

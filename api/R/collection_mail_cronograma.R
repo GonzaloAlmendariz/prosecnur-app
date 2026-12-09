@@ -224,6 +224,19 @@
   if (!isTRUE(calendario_academico$disponible)) {
     avisos[[length(avisos) + 1L]] <- list(code = "sin_calendario_academico", detail = .CMAIL_CRONO_AVISO_CALENDARIO)
   }
+  # Un envío fechado en un día del calendario académico: el analista declaró ese día como uno que no conviene usar.
+  for (cp in por_campana) for (e in cp$envios) {
+    if (is.na(e$fecha)) next
+    choca <- Filter(function(ev) e$fecha >= ev$desde && e$fecha <= ev$hasta, eventos)
+    if (!length(choca)) next
+    nombre_evento <- choca[[1]]$label
+    avisos[[length(avisos) + 1L]] <- list(
+      code = "envio_en_calendario", campaign_id = cp$campaign_id, send_id = e$send_id,
+      detail = sprintf("%s de \"%s\" cae el %d %s, %s.", if (nzchar(e$label)) e$label else "Un envío", cp$name,
+                       as.integer(format(e$fecha, "%d")), .cmail_crono_mes(e$fecha),
+                       if (nzchar(nombre_evento)) sprintf("en \"%s\" del calendario académico", nombre_evento)
+                       else "en una fecha del calendario académico"))
+  }
 
   list(
     schema = "collection_mail_cronograma/v1",

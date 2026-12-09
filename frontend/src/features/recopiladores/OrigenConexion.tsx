@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import type { CollectionOrigen } from "../../api/recopiladores";
 import { PulsoButton } from "../../components/PulsoButton";
-import { ArrowRight } from "../../vendor/lucide-react";
+import { AlertTriangle, ArrowRight } from "../../vendor/lucide-react";
 import {
   accionActualizar,
   delOtroLado,
@@ -79,10 +79,14 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
             </p>
           </section>
         ) : null}
-        <div className="rec-origen-vigencia" data-tono={vigencia.tono} role="status">
-          <strong><span className="rec-origen-punto" aria-hidden /> {vigencia.titulo}</strong>
-          {vigencia.frases.map((frase) => <span key={frase}>{frase}</span>)}
-        </div>
+        {vigencia.tono === "cambio" && !vigencia.frases.length ? null : (
+          <div className="rec-origen-vigencia" data-tono={vigencia.tono} role="status">
+            {/* Con la fuente cambiada el título va en el pie, junto a la acción que lo resuelve (M44), y los conteos en el
+                filtro de la lista; aquí quedan las consecuencias (fichas desactualizadas, plan ya entregado). */}
+            {vigencia.tono === "cambio" ? null : <strong><span className="rec-origen-punto" aria-hidden /> {vigencia.titulo}</strong>}
+            {vigencia.frases.map((frase) => <span key={frase}>{frase}</span>)}
+          </div>
+        )}
         <section className="rec-origen-bloque" aria-labelledby="rec-origen-si-cambia">
           <h4 id="rec-origen-si-cambia" className="rec-origen-k">Si la fuente cambia</h4>
           <p>{SI_LA_FUENTE_CAMBIA}</p>
@@ -94,6 +98,11 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
       </div>
       {accion || seleccion ? (
         <footer className="rec-origen-conexion-pie">
+          {vigencia.tono === "cambio" ? (
+            <p className="rec-origen-aviso-pie" role="status">
+              <AlertTriangle size={14} aria-hidden /> La fuente cambió después de armar la lista.
+            </p>
+          ) : null}
           {accion?.motivo ? (
             <p id={ID_MOTIVO} className="rec-origen-motivo">
               {accion.motivo}

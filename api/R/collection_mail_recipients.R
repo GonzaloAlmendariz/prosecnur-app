@@ -511,6 +511,8 @@ collection_mail_recipients_import <- function(sid, file_raw = NULL, file_name = 
   # Reimportar conserva por correo los tokens, el enlace y quién respondió.
   previous <- .cmail_recipients_load(session, ct$campaign_id)
   store <- .cmail_enlace_carry(store, previous, template, explicit_mapping = explicit)
+  # Y "Siempre reciben" y el grupo de control (collection_mail_reglas_carry.R).
+  store <- .cmail_reglas_carry(store, previous)
   .cmail_recipients_save(session, ct$campaign_id, store)
   .cmail_contactos_touch(sid)
   .cmail_recipients_public(store, template, ct$campaign_id)

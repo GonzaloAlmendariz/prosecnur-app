@@ -1,5 +1,5 @@
 // Territorial › Paquetes en una muestra por cuotas (ADR 0125 §2, ADR 0147). El paquete por distrito, el Excel
-// operativo y los reemplazos puntuales se arman con UMP sorteadas: un envío por cuotas no las trae, así que
+// operativo y los reemplazos puntuales se arman con UMP de selección aleatoria: un envío por cuotas no las trae, así que
 // aquí no se pintan apagados ni se pide a Hojas de ruta "cuotas, manzanas" que no aplican. Lo que campo lleva en
 // cuotas es la hoja de conteo de cada sede o zona (el mismo endpoint que Zonas) y sus fichas.
 //
@@ -52,6 +52,8 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
   const fichas = unidades.fichas;
   const tamano = fichas.length && fichas.every((f) => f.n === fichas[0].n) ? fichas[0].n : null;
   const porUnidad = new Map(filas.map((u) => [`${u.tipo_unidad}-${u.id_zona}`, fichasDeUnidad(u, fichas).length]));
+  const cuentas = [...porUnidad.values()];
+  const repartoParejo = cuentas.length > 1 && cuentas.every((n) => n === cuentas[0]) ? cuentas[0] : null;
   const mayor = Math.max(1, ...porUnidad.values());
   const unidadRotulo = sedes && zonas ? "Sedes y zonas" : sedes ? "Sedes" : "Zonas";
   return (
@@ -63,7 +65,10 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
             id: "unidades",
             rotulo: unidadRotulo,
             valor: formatoConteo(filas.length),
-            nota: sedes && zonas ? `${plural(sedes, "sede", "sedes")} y ${plural(zonas, "zona", "zonas")}, una hoja de conteo cada una` : "una hoja de conteo cada una",
+            // Con fichas, la hoja de conteo es por ficha (Generar todas), no por unidad.
+            nota: sedes && zonas
+              ? `${plural(sedes, "sede", "sedes")} y ${plural(zonas, "zona", "zonas")}${fichas.length ? "" : ", una hoja de conteo cada una"}`
+              : fichas.length ? "donde se reparten las fichas" : "una hoja de conteo cada una",
           },
           ...(fichas.length ? [{
             id: "fichas",
@@ -79,7 +84,6 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
         <Panel
           data-qa-geometry-member
           title={<><Archive size={16} aria-hidden /> Para campo</>}
-          hint="El paquete por distrito, el Excel operativo y los reemplazos puntuales se arman con UMP sorteadas: en una muestra por cuotas no aplican."
         >
           <ul className="rec-terr-piezas-lista" data-qa-geometry-group="material-campo/territorial/paquetes-cuotas/piezas" data-qa-geometry-contract="intrinsic">
             <li className="rec-terr-pieza">
@@ -87,9 +91,12 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
               <span className="rec-terr-pieza-texto">
                 <strong>Hojas de conteo</strong>
                 <small>
-                  {filas.length
-                    ? `Una por ${sedes && zonas ? "sede o zona" : sedes ? "sede" : "zona"}, con su cuota por celda: ${filas.map(nombreDeUnidad).join(", ")}`
-                    : "El envío no trae unidades de cuota."}
+                  {!filas.length
+                    ? "El envío no trae unidades de cuota."
+                    : fichas.length
+                      // Lo que sale de verdad: una hoja por ficha, con su encuestador y su cuota, y al dorso el mapa.
+                      ? `Una por ficha, a dos caras (la cuota de la ficha y el mapa de su zona), con su encuestador: ${plural(fichas.length, "ficha", "fichas")} de ${filas.map(nombreDeUnidad).join(", ")}`
+                      : `Una por ${sedes && zonas ? "sede o zona" : sedes ? "sede" : "zona"}, con su cuota por celda: ${filas.map(nombreDeUnidad).join(", ")}`}
                 </small>
               </span>
               <span className="rec-terr-pieza-formato">PDF</span>
@@ -126,7 +133,11 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
               </div>
             </li>
           </ul>
-          {fichas.length ? (
+          {/* Auditoría M21: barras solo cuando las unidades difieren; si todas llevan lo mismo, una línea. */}
+          {fichas.length && repartoParejo !== null ? (
+            <p className="rec-terr-nota">{plural(filas.length, "unidad", "unidades")}, {plural(repartoParejo, "ficha", "fichas")} cada una.</p>
+          ) : null}
+          {fichas.length && repartoParejo === null ? (
             <ul className="rec-terr-cuota-reparto" aria-label="Fichas por unidad">
               {filas.map((u) => {
                 const n = porUnidad.get(`${u.tipo_unidad}-${u.id_zona}`) ?? 0;

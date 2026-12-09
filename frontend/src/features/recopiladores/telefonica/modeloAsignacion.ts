@@ -99,7 +99,7 @@ export function cambiarVariable(asignacion: AsignacionTelefonica, variable: stri
   return { ...asignacion, variable_cuota: variable, operadores_por_cuota: {} };
 }
 
-/** "Volver a sortear": la semilla siguiente. Cambian los casos de cada operador, no las cantidades. */
+/** "Nueva asignación aleatoria": la semilla siguiente. Cambian los casos de cada operador, no las cantidades. */
 export function otraSemilla(asignacion: AsignacionTelefonica): AsignacionTelefonica {
   const siguiente = asignacion.semilla >= SEMILLA_MAXIMA ? 1 : asignacion.semilla + 1;
   return { ...asignacion, semilla: siguiente };

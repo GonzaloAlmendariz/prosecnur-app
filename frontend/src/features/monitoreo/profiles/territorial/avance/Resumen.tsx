@@ -10,7 +10,7 @@ import { construirResumen, distritosAtrasadosPrimero, type DiaDelRitmo, type Mod
 import { avancePorZona, faltaDeZona, type AvancePorZona } from "./porZonaModelo";
 import { fueraDelFiltroDeEdad, type FueraDelFiltroDeEdad } from "./fueraDelFiltroDeEdad";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import { RitmoDelCampo } from "./RitmoDelCampo";
 import "./resumen.css";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -307,6 +307,19 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
   // Recorrido (atrasoDeAvance.ts).
   const conMeta = modelo.distritos.filter((fila) => fila.meta > 0);
   const umbral = umbralDeAtraso(conMeta.reduce((total, fila) => total + fila.cuentan, 0), conMeta.reduce((total, fila) => total + fila.meta, 0));
+  const conUmps = !cuotas && (modelo.total.umpsEnCurso > 0 || modelo.total.umpsSinIniciar > 0);
+  const desglose = conUmps || modelo.total.sinDistrito ? (
+    <>
+      {conUmps ? (
+        // R3: la clave de color de la tira; en curso se cierra, sin iniciar se abre.
+        <>
+          <span className="mon-res-clave is-pendiente">{fmt(modelo.total.umpsEnCurso)} UMP en curso</span>
+          <span className="mon-res-clave is-sin-iniciar">{fmt(modelo.total.umpsSinIniciar)} sin iniciar</span>
+        </>
+      ) : null}
+      {modelo.total.sinDistrito ? <span>De las {fmt(modelo.total.noCuentan)} que no cuentan, {fmt(modelo.total.sinDistrito)} {modelo.total.rotuloSinDistrito}</span> : null}
+    </>
+  ) : null;
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -315,7 +328,14 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
       data-qa-geometry-member="distritos"
       titulo="Distritos"
       tituloId="mon-res-distritos-titulo"
-      bajada={umbral ? <span className="mon-res-atraso-clave"><span>{textoDelUmbral(umbral)}</span></span> : undefined}
+      bajada={umbral || desglose ? (
+        // N38: el desglose del total (UMP en curso y sin iniciar, casos sin distrito) va en esta línea y no apilado en
+        // la fila Total.
+        <span className="mon-res-desglose">
+          {umbral ? <span className="mon-res-atraso-clave"><span>{textoDelUmbral(umbral)}</span></span> : null}
+          {desglose}
+        </span>
+      ) : undefined}
     >
       <div className="mon-res-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Distritos, con desplazamiento">
         <table className="mon-res-tabla">
@@ -335,10 +355,12 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
             </tr>
           </thead>
           <tbody>
-            {distritosAtrasadosPrimero(modelo.distritos).map((fila, indice) => {
-              const atrasado = estaAtrasado(fila.cuentan, fila.meta, umbral);
+            <ReservaDeSiluetas distritos={modelo.distritos.map((f) => f.distrito)}>{distritosAtrasadosPrimero(modelo.distritos).map((fila, indice) => {
+              // N38: un distrito que aún no empieza va en gris, aparte del atrasado en rojo.
+              const sinIniciar = fila.meta > 0 && fila.cuentan === 0;
+              const atrasado = !sinIniciar && estaAtrasado(fila.cuentan, fila.meta, umbral);
               return (
-              <tr key={fila.distrito} className={atrasado ? "is-atrasado" : undefined}>
+              <tr key={fila.distrito} className={atrasado ? "is-atrasado" : sinIniciar ? "is-sin-iniciar" : undefined}>
                 <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={34} />{fila.distrito}</span></th>
                 <td>
                   <span className="mon-res-avance">
@@ -348,7 +370,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                     {fmt(fila.cuentan)} / {fmt(fila.meta)}
                   </span>
                 </td>
-                <td className="is-num is-avance">{fila.avance}{atrasado ? <span className="pulso-sr-only">, atrasado</span> : null}</td>
+                <td className="is-num is-avance">{fila.avance}{atrasado ? <span className="pulso-sr-only">, atrasado</span> : sinIniciar ? <span className="pulso-sr-only">, sin iniciar</span> : null}</td>
                 <td className="is-num">{fmt(fila.observacion)}</td>
                 <td className="is-num">{fmt(fila.noCuentan)}<PorEdad n={filtroDeEdad?.porDistrito.get(fila.ubigeo) ?? 0} rango={filtroDeEdad?.rango ?? ""} /><SinEdad n={filtroDeEdad?.lineas?.sinEdadPorDistrito.get(fila.ubigeo) ?? 0} /></td>
                 {cuotas ? (
@@ -361,7 +383,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                 ) : <td><Tiras umps={fila.umps} /></td>}
               </tr>
               );
-            })}
+            })}</ReservaDeSiluetas>
           </tbody>
           <tfoot>
             <tr>
@@ -373,7 +395,6 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                 {fmt(modelo.total.noCuentan)}
                 <PorEdad n={filtroDeEdad?.n ?? 0} rango={filtroDeEdad?.rango ?? ""} />
                 <SinEdad n={filtroDeEdad?.lineas?.sinEdad.n ?? 0} />
-                {modelo.total.sinDistrito ? <small className="mon-res-pie-detalle">{fmt(modelo.total.sinDistrito)} {modelo.total.rotuloSinDistrito}</small> : null}
               </td>
               {cuotas ? (
                 <>
@@ -381,16 +402,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                   <td />
                 </>
               ) : (
-                <td>
-                  {fmt(modelo.total.umpsCompletas)} de {fmt(modelo.total.umps)} completas
-                  {modelo.total.umpsEnCurso || modelo.total.umpsSinIniciar ? (
-                    // R3: la clave de color de la tira; en curso se cierra, sin iniciar se abre.
-                    <small className="mon-res-pie-detalle">
-                      <span className="mon-res-clave is-pendiente">{fmt(modelo.total.umpsEnCurso)} en curso</span>
-                      <span className="mon-res-clave is-sin-iniciar">{fmt(modelo.total.umpsSinIniciar)} sin iniciar</span>
-                    </small>
-                  ) : null}
-                </td>
+                <td>{fmt(modelo.total.umpsCompletas)} de {fmt(modelo.total.umps)} completas</td>
               )}
             </tr>
           </tfoot>

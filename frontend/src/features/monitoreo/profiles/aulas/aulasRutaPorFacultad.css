@@ -51,15 +51,15 @@
    suma) · C = refuerzo (acero: capacidad operativa). */
 .mon-profile-page.is-aulas-flow .aulas-ruta-facultad li.es-caso-a {
   background: color-mix(in srgb, var(--pulso-warn-bg) 55%, var(--pulso-surface));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 .mon-profile-page.is-aulas-flow .aulas-ruta-facultad li.es-caso-b {
   background: color-mix(in srgb, var(--pulso-success-bg) 45%, var(--pulso-surface));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 .mon-profile-page.is-aulas-flow .aulas-ruta-facultad li.es-caso-c {
   background: color-mix(in srgb, var(--pulso-info-bg) 50%, var(--pulso-surface));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 .mon-profile-page.is-aulas-flow .aulas-ruta-reserva.es-reemplaza,
 .mon-profile-page.is-aulas-flow .aulas-ruta-reserva.es-complementa,

@@ -86,7 +86,7 @@
   min-height: 52px;
   padding: var(--pulso-space-2);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
@@ -244,7 +244,7 @@
   min-height: 40px;
   padding: 4px var(--pulso-space-2);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
@@ -331,7 +331,7 @@
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .mon-mzm-ficha-cifra {
@@ -388,7 +388,7 @@
   gap: 2px;
   padding: var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   font-size: var(--pulso-type-body-size);
   text-align: center;
 }
