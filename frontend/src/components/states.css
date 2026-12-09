@@ -81,7 +81,7 @@
   gap: 9px;
   padding: 10px 14px;
   border: 1px solid var(--pulso-danger-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)),
     var(--pulso-danger-bg);
@@ -277,7 +277,7 @@
   padding: 18px 14px;
   min-height: 140px;
   border: 1px dashed var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
 }
 
@@ -298,13 +298,13 @@
 .pulso-empty-state--en-superficie .pulso-empty-state-icon {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-empty-state--inline .pulso-empty-state-icon {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 
 .pulso-empty-state-title {
@@ -343,7 +343,7 @@
   justify-content: center;
   min-height: var(--pulso-control-height-md);
   padding: 5px 14px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-primary);
   border: 1px solid var(--pulso-primary);
   color: #fff;

@@ -91,13 +91,13 @@
 
 /* Contenedores: panel de recientes liso y tarjetas de superficie plana con borde fino y sombra en dos capas. */
 .boot-shell:not(.is-warmup) .boot-recents {
-  border-radius: 18px;
+  border-radius: var(--pulso-radius-panel);
   border-color: color-mix(in srgb, var(--pulso-border) 70%, transparent);
   background: color-mix(in srgb, var(--pulso-surface-2) 42%, var(--pulso-surface));
 }
 
 .boot-shell:not(.is-warmup) .boot-project-open {
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   border-color: color-mix(in srgb, var(--pulso-border) 75%, transparent);
   background: var(--pulso-surface);
   box-shadow:
@@ -153,7 +153,7 @@
 .boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) .boot-project-module {
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
 }
 
 /* Vacío: la silueta de las tarjetas que van a llegar, con el mensaje encima. */
@@ -188,7 +188,7 @@
   row-gap: 8px;
   padding: 14px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 
@@ -197,14 +197,14 @@
   grid-row: 1 / span 2;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-primary-soft);
 }
 
 .boot-empty-fantasma i {
   display: block;
   height: 10px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-surface-2) 70%, var(--pulso-border));
 }
 
@@ -234,7 +234,7 @@
   justify-items: center;
   gap: 6px;
   padding: 18px 22px;
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: color-mix(in srgb, var(--pulso-surface) 88%, transparent);
   backdrop-filter: blur(6px);
 }
