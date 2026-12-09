@@ -908,7 +908,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
       },
       {
         id: "aulas",
-        label: "Cursos-horario",
+        // Un nombre por tipo de estudio, el de la Ficha (decisión de Gonzalo, 2026-12-09).
+        label: "Aulas universitarias",
         sections: [
           // Esqueleto común de cuatro secciones (revamp, 2026-10-23). Las
           // direcciones anteriores (`fuentes`, `calidad`, `consultas` y las

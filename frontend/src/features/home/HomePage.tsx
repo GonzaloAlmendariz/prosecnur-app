@@ -12,6 +12,9 @@ import { PANEL_ESTUDIO } from "../estudio/panelEstudio";
 import { MissionControl, modulosDelHome, type ProcState } from "./MissionControl";
 import { useDisposicionRejilla } from "./useDisposicionRejilla";
 import { ModuleCarousel } from "./ModuleCarousel";
+import { modulosSugeridos } from "./modulosSugeridos";
+import { usePlannerModos } from "../estudio/usePlannerModos";
+import { PROSECNUR_PRIMARY_ACTIVE_MODULES } from "../../lib/modules";
 import { useNombreOficial } from "./useNombreOficial";
 import "./home-v2.css";
 
@@ -93,6 +96,9 @@ export default function HomePage() {
   const { overview, loading, addedSlugs, addModule, removeModule } = useProjectModules();
   // El nombre oficial de la Ficha: encabeza el Home y, si falta, el pie lo avisa junto a «Ficha del estudio».
   const nombreOficial = useNombreOficial();
+  // El armado del proyecto sugiere los módulos que usa el tipo de estudio de la Ficha (modulosSugeridos.ts).
+  const { modos } = usePlannerModos();
+  const sugeridos = useMemo(() => modulosSugeridos(PROSECNUR_PRIMARY_ACTIVE_MODULES, modos), [modos]);
 
   const hasModules = addedSlugs.length > 0;
   // El reparto en filas se mide sobre el contenedor de la rejilla. Las columnas se publican en `.home-wrap`
@@ -138,7 +144,7 @@ export default function HomePage() {
             Elige los módulos que vas a usar. Luego podrás administrarlos desde el inicio.
           </p>
         </header>
-        <ModuleCarousel picker={picker} />
+        <ModuleCarousel picker={picker} modules={sugeridos} />
       </div>
     );
   }

@@ -5,7 +5,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { Database, GitCompareArrows, Plus } from "../../../vendor/lucide-react";
 import { Panel } from "../../../components/Panel";
-import { InstrumentRevisionBindingNotice } from "../InstrumentRevisionBindingNotice";
+import { InstrumentRevisionBindingNotice, vigenciaDeRevision } from "../InstrumentRevisionBindingNotice";
 import { AbrirPanelFuentes } from "../fuentes/AbrirPanelFuentes";
 import { ArmonizacionBasePanel } from "../fuentes/ArmonizacionBasePanel";
 import { CompararFuentesPanel } from "../fuentes/CompararFuentesPanel";
@@ -64,6 +64,7 @@ export type PestanaBasesProps = {
   monitoreo: PanelMonitoreoCargaProps;
   unaBase: Omit<SubidaDeUnaBaseProps, "paso" | "registro"> & {
     enlaceConRevision: SessionState["instrument_revision_binding"];
+    vigenciaDeRevision?: SessionState["instrument_revision_vigencia"];
   };
   variasBases: {
     onEstudioCambiado: (payload: EstudioPayload) => Promise<void>;
@@ -256,7 +257,11 @@ export function PestanaBases({
             onCambiarFuente={varias ? null : () => ir(searchConAgregarBase(location.search, null))}
             onActualizar={() => ir(searchConActualizarFuente(location.search, objetivo.base.nombre))}
             avisoDelFormulario={varias ? null : (
-              <InstrumentRevisionBindingNotice binding={unaBase.enlaceConRevision} base={registrada ?? undefined} />
+              <InstrumentRevisionBindingNotice
+                binding={unaBase.enlaceConRevision}
+                base={registrada ?? undefined}
+                vigencia={vigenciaDeRevision(unaBase.vigenciaDeRevision)}
+              />
             )}
             descargable={varias || (unaBase.tieneRespuestas && !unaBase.mapeoPendiente)}
             errorDeLectura={varias ? undefined : baseUnica.error}
