@@ -117,8 +117,15 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const clave = actual?.node.rowIndex ?? -1;
   const [claveEditor, setClaveEditor] = useState(clave);
   // El borrador de la fórmula vive aquí: lo evalúa «Probar con respuestas» y el catálogo inserta en él.
-  const [borrador, setBorrador] = useState<{ fila: number; texto: string } | null>(null);
+  // `aplicado`: lo último que este editor guardó al escribir. Si la fórmula guardada cambia a otra cosa (Deshacer,
+  // otra pestaña), el borrador se suelta; si no, volvería a guardarse tras la pausa y desharía el Deshacer.
+  const [borrador, setBorrador] = useState<{ fila: number; texto: string; aplicado?: string } | null>(null);
   const guardada = actual?.node.calculation ?? "";
+  const [guardadaVista, setGuardadaVista] = useState(guardada);
+  if (guardadaVista !== guardada) {
+    setGuardadaVista(guardada);
+    if (borrador && guardada.trim() !== (borrador.aplicado ?? borrador.texto.trim())) setBorrador(null);
+  }
   // E17: una fórmula que el armador sabe reescribir idéntica se edita también con él.
   const intencionGuardada = useMemo(() => (guardada.trim() ? deFormula(guardada) : null), [guardada]);
   // Armado de la fórmula (flujos 2026-12-07): con bloques, guiado por intención o escrita. Abre con bloques salvo que
@@ -291,9 +298,11 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                       valor={guardada}
                       texto={texto}
                       campoRef={campoRef}
-                      onTexto={(t) => setBorrador({ fila: clave, texto: t })}
+                      // Escribir abre el editor para quedarse: un cálculo nuevo deja de estar vacío al guardarse y,
+                      // sin esto, el campo se cerraba en la primera pausa.
+                      onTexto={(t) => { setEditando(true); setBorrador((b) => ({ fila: clave, texto: t, aplicado: b?.fila === clave ? b.aplicado : undefined })); }}
                       nombres={nombres}
-                      onGuardar={(v) => onCampo(actual.node.rowIndex, "calculation", v)}
+                      onGuardar={(v) => { setEditando(true); setBorrador((b) => (b && b.fila === clave ? { ...b, aplicado: v } : b)); onCampo(actual.node.rowIndex, "calculation", v); }}
                     />
                   </>
                 )}
