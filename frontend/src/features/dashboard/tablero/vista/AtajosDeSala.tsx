@@ -21,7 +21,6 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["G"], "Escenas"],
   [["M"], "Mapa del tablero"],
   [["A"], "Reproducción automática"],
-  [["S"], "Narración"],
   [["L"], "Puntero láser y reflector"],
   [["N"], "Vista del expositor"],
   [["F"], "Pantalla completa"],

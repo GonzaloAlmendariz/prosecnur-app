@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Piezas de la sala de Presentar que acompañan a la escena: la línea de escenas, la narración, el puntero, el cierre del
+ * Piezas de la sala de Presentar que acompañan a la escena: la línea de escenas, el puntero, el cierre del
  * recorrido y los datos de la vista del expositor.
  */
 import { act } from "react";
@@ -10,8 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CierreDelRecorrido } from "./CierreDelRecorrido";
 import { Expositor } from "./Expositor";
 import { LineaDeEscenas, TRAMOS_CON_BOTON } from "./LineaDeEscenas";
-import { NarracionDeSala } from "./NarracionDeSala";
-import { CLAVE_DE_LA_NARRACION, narracionGuardada, punteroSiguiente } from "./preferenciasDeSala";
+import { punteroSiguiente } from "./preferenciasDeSala";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -68,23 +67,6 @@ describe("línea de escenas", () => {
     expect(host.querySelector(".tb-pres-progreso > i")).not.toBeNull();
     act(() => root.render(<LineaDeEscenas titulares={["Única"]} indice={0} fin={false} llenado={null} alElegir={() => undefined} />));
     expect(tramos()).toHaveLength(0);
-  });
-});
-
-describe("narración", () => {
-  it("muestra el párrafo de la escena y guarda su lugar cuando la escena no tiene", () => {
-    act(() => root.render(<NarracionDeSala texto="  Seis de cada diez conocen la misión.  " clave={2} />));
-    expect(host.querySelector(".tb-narra-texto")?.textContent).toBe("Seis de cada diez conocen la misión.");
-    act(() => root.render(<NarracionDeSala texto="   " clave={3} />));
-    expect(host.querySelector(".tb-narra")).not.toBeNull();
-    expect(host.querySelector(".tb-narra")?.hasAttribute("data-vacia")).toBe(true);
-    expect(host.querySelector(".tb-narra-texto")).toBeNull();
-  });
-
-  it("arranca apagada y solo se prende si quedó guardada", () => {
-    expect(narracionGuardada()).toBe(false);
-    window.localStorage.setItem(CLAVE_DE_LA_NARRACION, "si");
-    expect(narracionGuardada()).toBe(true);
   });
 });
 
@@ -150,12 +132,5 @@ describe("vista del expositor", () => {
     expect(dato("Tiempo")).toBe("01:10");
     expect(dato("En esta escena")).toBe("00:05");
     expect(dato("Escena")).toBe("2 de 3");
-  });
-
-  it("muestra la narración de la escena solo si tiene párrafo", () => {
-    act(() => root.render(<Expositor indice={0} total={2} nota="Abrir con la cifra." siguiente={null} unidad="escena" narracion="Seis de cada diez." />));
-    expect(host.querySelector(".tb-expo-narra p")?.textContent).toBe("Seis de cada diez.");
-    act(() => root.render(<Expositor indice={0} total={2} nota="Abrir con la cifra." siguiente={null} unidad="escena" />));
-    expect(host.querySelector(".tb-expo-narra")).toBeNull();
   });
 });

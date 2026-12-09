@@ -262,11 +262,6 @@ export type MandosDePresentar = {
   terminar: () => void;
   /** Milisegundos de la escena en la reproducción automática. */
   espera: () => number;
-  /** La narración bajo la escena (el párrafo de la lectura), prendida. Ausente donde no se ofrece. */
-  narracion?: boolean;
-  alternarNarracion?: () => void;
-  /** Ninguna escena del recorrido tiene párrafo de lectura: la narración se ofrece apagada, con su causa. */
-  sinNarracion?: boolean;
   /** El puntero de la sala: apagado, láser o reflector. */
   puntero?: "apagado" | "laser" | "reflector";
   ponerPuntero?: (p: "apagado" | "laser" | "reflector") => void;

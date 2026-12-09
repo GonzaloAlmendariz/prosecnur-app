@@ -97,7 +97,6 @@ export { default as Code2 } from "lucide-react/dist/esm/icons/code-xml.mjs";
 export { default as Columns2 } from "lucide-react/dist/esm/icons/columns-2.mjs";
 export { default as Columns3 } from "lucide-react/dist/esm/icons/columns-3.mjs";
 export { default as Combine } from "lucide-react/dist/esm/icons/combine.mjs";
-export { default as Captions } from "lucide-react/dist/esm/icons/captions.mjs";
 export { default as Compass } from "lucide-react/dist/esm/icons/compass.mjs";
 export { default as Contact } from "lucide-react/dist/esm/icons/contact.mjs";
 export { default as ContactRound } from "lucide-react/dist/esm/icons/contact-round.mjs";
