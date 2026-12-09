@@ -721,6 +721,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  /* 24 px de alto sin crecer la fila (C6, pasada 8): el margen negativo descuenta lo que pasa del alto natural
+   * (una línea, 2 px de relleno y 1 px de borde por lado). */
+  min-height: 24px;
+  margin-block: min(0px, calc((1lh + 6px - 24px) / 2));
   padding: 2px var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
