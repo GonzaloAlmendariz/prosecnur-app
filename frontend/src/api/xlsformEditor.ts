@@ -371,6 +371,17 @@ export function normalizarInstrumentoDelEstudio(value: unknown): InstrumentoDelE
   };
 }
 
+/** La llave del caso que declaró Material de campo (estudio_llave_del_caso.R): columna de la base y pregunta sugerida. */
+export type LlaveDelCaso = { nombre: string; campo: string };
+
+export function normalizarLlaveDelCaso(value: unknown): LlaveDelCaso | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const nombre = typeof r.nombre === "string" ? r.nombre.trim() : "";
+  if (!nombre) return null;
+  return { nombre, campo: typeof r.campo === "string" ? r.campo : "" };
+}
+
 /** Abre el instrumento del estudio con la misma forma que `/import`. */
 export async function apiXlsformEditorImportInstrumentoEstudio(): Promise<XlsformEditorPayload> {
   const raw = await handle<unknown>(
@@ -388,6 +399,7 @@ export async function apiXlsformFormsList(): Promise<{
   forms: FormLibraryEntry[];
   active_form_id: string | null;
   instrumento_del_estudio: InstrumentoDelEstudio | null;
+  llave_del_caso: LlaveDelCaso | null;
 }> {
   const raw = await handle<unknown>(
     await apiFetch("/api/xlsform-editor/forms", { method: "GET", headers: headers() }),
@@ -401,6 +413,7 @@ export async function apiXlsformFormsList(): Promise<{
     forms,
     active_form_id: typeof r.active_form_id === "string" ? r.active_form_id : null,
     instrumento_del_estudio: normalizarInstrumentoDelEstudio(r.instrumento_del_estudio),
+    llave_del_caso: normalizarLlaveDelCaso(r.llave_del_caso),
   };
 }
 

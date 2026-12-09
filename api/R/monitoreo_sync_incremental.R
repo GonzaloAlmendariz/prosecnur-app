@@ -991,6 +991,8 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
   s_current <- session_get(sid)
   current_cfg <- .monitoreo_request_config(NULL, s_current$monitoreo_config %||% list(), combined_data)
   result$config <- monitoreo_normalize_config(result$config, combined_data, previous_config = current_cfg)
+  # La llave del caso que declaró Material de campo va al frente de los campos de cruce (estudio_llave_del_caso.R).
+  result$config <- monitoreo_config_con_llave_del_caso(result$config, s_current)
   current_family <- current_cfg$monitoreo_profile$family %||% ""
   family <- result$config$monitoreo_profile$family %||% family
   if (identical(family, "territorial") && identical(current_family, "territorial")) {
@@ -1204,6 +1206,8 @@ monitoreo_sheets_sync_apply_result <- function(sid, result, report = NULL) {
   )
   current_cfg <- .monitoreo_request_config(NULL, s_current$monitoreo_config %||% list(), combined_data)
   result$config <- monitoreo_normalize_config(result$config, combined_data, previous_config = current_cfg)
+  # La llave del caso que declaró Material de campo va al frente de los campos de cruce (estudio_llave_del_caso.R).
+  result$config <- monitoreo_config_con_llave_del_caso(result$config, s_current)
   current_family <- current_cfg$monitoreo_profile$family %||% ""
   result_family <- result$config$monitoreo_profile$family %||% ""
   if (identical(result_family, "territorial") && identical(current_family, "territorial")) {
