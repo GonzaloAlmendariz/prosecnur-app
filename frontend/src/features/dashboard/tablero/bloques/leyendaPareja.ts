@@ -85,7 +85,9 @@ export function repartirLeyendas(raiz: HTMLElement): void {
       enFila: enFila[i],
       hueco: Number.parseFloat(estilo.columnGap) || 0,
       disponible,
-      anchos: [...l.children].map((li) => (li instanceof HTMLElement ? li.offsetWidth : 0)),
+      // Ancho con decimales: `offsetWidth` redondea, y una fila de 160.16 + 14 + 97.97 px medida como 272 no cabía en el
+      // tope de 272 px y saltaba a una tercera línea (leyenda de Líneas en el visor a 1024).
+      anchos: [...l.children].map((li) => (li instanceof HTMLElement ? li.getBoundingClientRect().width : 0)),
       bajoDona: l.classList.contains("tb-dona-ley"),
     };
   });

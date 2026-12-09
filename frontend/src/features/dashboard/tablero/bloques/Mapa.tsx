@@ -824,6 +824,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
             className="tb-mapa-numeros"
             aria-label={`Áreas de mayor a menor, ${cuentas.areas_dibujadas} en total`}
             data-tb-lista={abierta ? "" : undefined}
+            data-tb-filas={cuentas.areas_dibujadas}
             style={{ "--tb-mapa-filas": primeras.length, "--tb-mapa-filas-mitad": filasDebajo } as CSSProperties}
           >
             {primeras.map(filaDeLista)}
