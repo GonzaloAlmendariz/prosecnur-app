@@ -1,5 +1,6 @@
 import { esMetadato } from "./kit/tiposPregunta";
 import { useElegidaTrasDeshacer } from "./state/useElegidaTrasDeshacer";
+import { useFocoTrasDeshacer } from "./state/useFocoTrasDeshacer";
 import { pedirFocoAlCrear, pedirFocoEnEstructura } from "./canvas/ficha/focoAlCrear";
 import { ProveedorReglas } from "./kit";
 import { alcanceDeLectura } from "./kit/alcanceLectura";
@@ -943,7 +944,9 @@ export default function XlsformEditorPage() {
     [workbook]
   );
   const structure = xlsformIndex?.structure ?? null;
-  recordarElegida.current = useElegidaTrasDeshacer(structure, selection, setSelection);
+  const recordarPiezaElegida = useElegidaTrasDeshacer(structure, selection, setSelection);
+  const recordarFoco = useFocoTrasDeshacer(structure, pestanaEditor.foco ?? null, fijarFocoEnSitio);
+  recordarElegida.current = () => { recordarPiezaElegida(); recordarFoco(); };
   // Experimento de elección por pares ya escrito (C5): Estructura pliega el sorteo de cada par y lo abre en el panel.
   const lecturaPares = useMemo(() => leerConjoint(workbook), [workbook]);
   const lecturaVinetas = useMemo(() => leerVinetas(workbook), [workbook]);
