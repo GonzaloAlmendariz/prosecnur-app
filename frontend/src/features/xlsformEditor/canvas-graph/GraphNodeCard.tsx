@@ -132,7 +132,7 @@ export function GraphNodeCard({
           : isSection && expanded
             ? isRepeatSection
               ? "color-mix(in srgb, var(--pulso-repeat-accent) 6%, transparent)"
-              : "rgba(15, 118, 110, 0.04)"
+              : "color-mix(in srgb, var(--pulso-module-editor) 5%, transparent)"
             : baseFill;
   // Borde SIEMPRE del color del tipo de pregunta (paletteForType) — en
   // reposo con opacidad reducida para que el lienzo no grite; estados

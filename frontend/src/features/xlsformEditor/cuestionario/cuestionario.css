@@ -62,7 +62,8 @@
 
 .pulso-xf-cue-buscador:focus-within {
   border-color: var(--xf-cue-acento);
-  box-shadow: 0 0 0 3px var(--xf-cue-acento-suave);
+  outline: var(--mov-foco);
+  outline-offset: 1px;
 }
 
 .pulso-xf-cue-indice-cuerpo > * {
@@ -71,8 +72,8 @@
 
 /* El marco es el del buscador: el input no lleva el suyo (el estilo global de inputs le pone borde y sombra). */
 .pulso-xf-cue-buscador input,
-.pulso-xf-cue-buscador input:focus,
-.pulso-xf-cue-buscador input:focus-visible {
+.pulso-xlsform-frame .pulso-xf-cue-buscador input:focus,
+.pulso-xlsform-frame .pulso-xf-cue-buscador input:focus-visible {
   flex: 1 1 auto;
   min-width: 0;
   height: auto;
@@ -361,8 +362,8 @@
 
 .pulso-xf-cue-enunciado {
   margin: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-medium);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -385,9 +386,11 @@
   line-height: 1.4;
 }
 
+/* Auditoría estética F9 (2026-12-09): dos columnas a 300 px una de otra dejaban la segunda a mitad de página. Tantas
+   columnas compactas como entren. */
 .pulso-xf-cue-opciones.is-columnas {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--pulso-space-5);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  column-gap: var(--pulso-space-4);
 }
 
 .pulso-xf-cue-opciones li {
@@ -423,7 +426,7 @@
   max-width: 50%;
   padding: 0 6px;
   border: 1px solid var(--pulso-border);
-  border-radius: 5px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   color: var(--xf-cue-acento);
   font-size: var(--pulso-type-caption-size);
@@ -458,6 +461,34 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.08em;
 }
+
+/* Lista larga recortada y filtro de opciones (2026-12-09): una línea antes de la lista y el enlace para verla entera. */
+.pulso-xf-cue-filtro {
+  margin: var(--pulso-space-2) 0 0 32px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-xf-cue-filtro strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.pulso-xf-cue-mas {
+  margin: var(--pulso-space-2) 0 0 32px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  /* El lila del módulo da 4.30 sobre blanco; mezclado con el texto llega a 4.5. */
+  color: color-mix(in srgb, var(--pulso-primary) 82%, var(--pulso-text));
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+  cursor: pointer;
+}
+
+.pulso-xf-cue-mas:hover { text-decoration: underline; }
+.pulso-xf-cue-mas:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 
 .pulso-xf-cue-falta {
   margin: var(--pulso-space-2) 0 0 32px;

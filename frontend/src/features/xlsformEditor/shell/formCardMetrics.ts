@@ -39,9 +39,9 @@ export function computeFormMetrics(
  */
 export function formatRelativeSavedAt(ts: number, now: number = Date.now()): string {
   const diffMs = now - ts;
-  if (diffMs < 0) return "recién";
+  if (diffMs < 0) return "hace un momento";
   const sec = Math.floor(diffMs / 1000);
-  if (sec < 45) return "recién";
+  if (sec < 45) return "hace un momento";
   const min = Math.floor(sec / 60);
   if (min < 1) return "hace instantes";
   if (min < 60) return `hace ${min} min`;
