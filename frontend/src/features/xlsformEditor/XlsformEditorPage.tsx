@@ -168,6 +168,7 @@ import { PestanaImpreso } from "./impreso/PestanaImpreso";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { FOCO_NUEVO_PARES, FOCO_PARES, FOCO_VINETAS, focoLista, focoRespaldo, focoVersiones, PestanaExperimentos } from "./pestanas/PestanaExperimentos";
 import { conEjemploParaPapel } from "./cuestionario/ejemploSorteo";
+import { cabeceraDePestanaLista } from "./shell/cabeceraDePestanaLista";
 import { itemAltaConjoint } from "./conjoint/altaConjoint";
 import { leerConjoint } from "./conjoint/leerConjoint";
 import { leerVinetas } from "./conjoint/leerVinetas";
@@ -1228,6 +1229,12 @@ export default function XlsformEditorPage() {
     if (catalogosPanel.abierto || listasPanel.abierto) irPestana("opciones", { replace: true });
   }, [catalogosPanel.abierto, listasPanel.abierto, irPestana]);
   const escalasRepetidas = useMemo(() => contarEscalasRepetidas(workbook), [workbook]);
+  // Cabecera de las pestañas de lista y detalle (auditoría estética F1, 2026-12-09): las de página completa la dibujan
+  // ellas mismas porque llevan sus controles (Mapa, Probar, Vista, Resumen, Filtros, Versión impresa).
+  const cabeceraDePagina = useMemo(
+    () => cabeceraDePestanaLista(pestana, escalasRepetidas),
+    [pestana, escalasRepetidas],
+  );
   const suiteMetrics = useMemo(
     () => buildSuiteMetrics(structure, readyCatalogsCount, diagnostics),
     [structure, readyCatalogsCount, diagnostics],
@@ -2723,7 +2730,7 @@ export default function XlsformEditorPage() {
                   header → popover floating al click.
                 - Índice → CollapsibleSection abajo, no en columna lateral. */}
 
-          <EditorPestanas pestana={pestana} onCambiar={(destino) => irPestana(destino)} listasRepetidas={escalasRepetidas}>
+          <EditorPestanas pestana={pestana} onCambiar={(destino) => irPestana(destino)} listasRepetidas={escalasRepetidas} cabecera={cabeceraDePagina}>
             {(pestana === "constructor" || pestana === "hojas") && (
                 <EditorSmImportNotice
                   formId={activeFormId}

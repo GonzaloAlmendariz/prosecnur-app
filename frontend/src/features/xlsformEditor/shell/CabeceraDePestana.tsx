@@ -1,15 +1,12 @@
-// La cabecera de las pestañas de página completa del editor de formularios (2026-12-09, revisión transversal):
-// Mapa de lógica, Probar formulario, Vista del cuestionario, Resumen y Filtros de opciones. Es `TabHeading` del kit, la misma que
-// Material de campo y Monitoreo: antetítulo con el módulo, el nombre de la pestaña como `h2`, el ícono de su
-// pestaña en el riel y una línea con las cifras de la vista. El rótulo y el ícono salen del catálogo
-// (`lib/navegacion/catalogos/editorFormularios.ts`), nunca de una copia.
-//
-// Las pestañas de lista y detalle (Restricciones, Cálculos, Listas) no la llevan: su columna de lista ya
-// se titula con el nombre de la pestaña.
+// La cabecera de cada pestaña del editor de formularios (2026-12-09, auditoría estética F1 y transversal T1). Es
+// `TabHeading` del kit en su variante compacta, la de las vistas densas: el ícono de la pestaña en el riel, su nombre
+// como `h2` y las cifras como chips en la misma línea, con los controles de la pestaña a la derecha. Las doce pestañas
+// abren igual; el rótulo y el ícono salen del catálogo (`lib/navegacion/catalogos/editorFormularios.ts`), nunca de una
+// copia. Con ella la barra del módulo ya no lleva la pastilla de la pestaña activa (F3).
 
 import type { ReactNode } from "react";
 
-import { TabHeading } from "../../../components/TabHeading";
+import { TabHeading, type TabHeadingChip } from "../../../components/TabHeading";
 import {
   EDITOR_FORMULARIOS_PESTANAS,
   type EditorFormulariosPestanaId,
@@ -17,25 +14,31 @@ import {
 
 type Props = {
   pestana: EditorFormulariosPestanaId;
-  /** Las cifras de la vista ("31 preguntas, 10 secciones"). */
-  detalle?: string;
-  /** Los controles propios de la pestaña (Expandir todo, Reiniciar). */
+  /** Las cifras de la vista ("31 preguntas", "2 por revisar"). */
+  chips?: readonly TabHeadingChip[];
+  /** Los controles propios de la pestaña (Expandir todo, Reiniciar, Nuevo filtro). */
   control?: ReactNode;
 };
 
 export const EYEBROW_FORMULARIOS = "Formularios";
 
-export function CabeceraDePestana({ pestana, detalle, control }: Props) {
+export function CabeceraDePestana({ pestana, chips, control }: Props) {
   const def = EDITOR_FORMULARIOS_PESTANAS.find((p) => p.id === pestana);
   if (!def) return null;
   return (
     <TabHeading
       className="pulso-xf-cabecera-pestana"
+      compacta
       eyebrow={EYEBROW_FORMULARIOS}
       titulo={def.label}
       icono={def.icon}
-      detalle={detalle}
+      chips={chips}
       control={control}
     />
   );
+}
+
+/** Chip de conteo con su sustantivo en singular o plural. */
+export function chipConteo(id: string, n: number, singular: string, plural: string, extra: Partial<TabHeadingChip> = {}): TabHeadingChip {
+  return { id, valor: n, label: n === 1 ? singular : plural, ...extra };
 }

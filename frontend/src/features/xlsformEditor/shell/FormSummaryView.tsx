@@ -188,10 +188,8 @@ export function FormSummaryView({
       aria-label="Resumen del formulario"
       data-audit-ready="xlsform-resumen"
     >
-      <CabeceraDePestana
-        pestana="resumen"
-        detalle={`${nombre?.trim() || formTitle || "Formulario sin título"}${nombre?.trim() && formTitle && formTitle !== nombre.trim() ? ` (título en el formulario: ${formTitle})` : ""}`}
-      />
+      {/* El nombre del formulario ya va en la barra del módulo; las cifras, en las tarjetas de abajo. */}
+      <CabeceraDePestana pestana="resumen" />
 
       <div className="pulso-xf-res" data-qa-scroll-owner="resumen">
         {/* Las cifras del kit (2026-12-09, revisión transversal): las mismas tarjetas que Dashboard y Material. */}

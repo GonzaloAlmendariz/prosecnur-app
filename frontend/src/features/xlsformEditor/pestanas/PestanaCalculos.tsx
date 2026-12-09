@@ -171,7 +171,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
 
   return (
     <PestanaReglas
-      titulo="Cálculos"
+      titulo="Lista de cálculos"
       marca="calc"
       total={`${items.length} cálculo${items.length === 1 ? "" : "s"}${enPreguntas ? `, ${enPreguntas} en preguntas` : ""}`}
       aviso={focoPerdido}
