@@ -1540,6 +1540,10 @@
       list(name = "grosor_piso_cm", label = "Grosor mínimo de barra (cm)", tipo_input = "number", grupo = "valores",
            min = 0, max = 3, step = 0.01,
            descripcion = "Las barras de la escala no bajan de este grosor: si no caben, primero se acorta el aire entre ellas y sólo después la lámina se parte. Con alto de sobra, la barra engrosa por encima de este mínimo. Vacío hereda el del informe; 0 lo quita."),
+      # G8 (Gonzalo, 2026-12-09): la escala que llena la lámina conserva su grosor; la leyenda baja si roza la última barra.
+      list(name = "leyenda_bajar_in", label = "Bajar la leyenda (pulgadas)", tipo_input = "number", grupo = "valores",
+           min = 0, max = 0.4, step = 0.05,
+           descripcion = "Baja la leyenda de la lámina cuando la última barra la roza, sin pasar la línea de la base."),
       # v7.25, ítem 4 (Gonzalo: «la etiqueta arriba de la barra ¿es configurable?»): dónde va el enunciado de cada barra.
       list(name = "premisa_posicion", label = "Enunciado de cada barra", tipo_input = "choice", grupo = "valores", default = "auto",
            choices = list(
