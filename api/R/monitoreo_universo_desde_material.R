@@ -32,6 +32,8 @@
 }
 
 # La base del cliente de la primera campaña telefónica, en su ronda en curso, o NULL si no hay.
+# Los tryCatch devuelven NULL a propósito: una base que Material no puede leer ya la reporta Material con su causa
+# (E_COLLECTION_BARRIDO_BASE_CLIENTE_*), y Monitoreo no debe caerse por eso; sin base, se pide el universo a mano.
 .mum_base_cliente <- function(s) {
   hits <- tryCatch(.mcamp_telefonica_entries(.mcamp_registry(s)), error = function(e) list())
   if (!length(hits)) return(NULL)

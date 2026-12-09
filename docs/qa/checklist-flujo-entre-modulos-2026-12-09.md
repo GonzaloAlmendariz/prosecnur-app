@@ -1,5 +1,10 @@
 # Checklist: flujo entre módulos (2026-12-09)
 
+Tipo: Checklist QA fechado
+Estado: Vigente
+Fecha: 2026-12-09
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Recorrido de un estudio sintético de punta a punta en la app real: Ficha del estudio (telefónico, lista del cliente) → Formularios (armar, publicar revisión, exportar XLSForm y convertirlo con pyxform) → Material de campo (campaña telefónica con base del cliente) → Monitoreo telefónico → Procesamiento (carga con el formulario del editor, validación, analítica, Gráficos, Word y PPTX) → Dashboard. El objetivo es encontrar información que se pierde, se duplica o no se propaga entre módulos, enlaces rotos y nombres distintos para lo mismo.
 
 Estados: hecho, bloqueado (decisión de Gonzalo), derivado (lo cierra el hilo dueño del archivo), nota.
