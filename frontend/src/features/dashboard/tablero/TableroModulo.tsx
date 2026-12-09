@@ -49,7 +49,8 @@ import { casosDelEstudioEnLaFuente, casosDelFiltro, textoDeCasosEnLaCabecera } f
 import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
 import { useSalaDeLaVistaPrevia } from "./lector/SalaDeLaVistaPrevia";
-import { VistaPrevia } from "./lector/VistaPrevia";
+import { filtrosDeLaBarra, VistaPrevia } from "./lector/VistaPrevia";
+import { fichasDeFiltros, FichasDeFiltros } from "./envoltura/FichasDeFiltros";
 import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
@@ -483,6 +484,13 @@ export default function TableroModulo() {
             titulo={documento.identidad.titulo.trim() || pagina.nombre}
             subtitulo={documento.identidad.subtitulo || null}
             casos={casosDeLaCabecera}
+            filtros={(
+              <FichasDeFiltros
+                fichas={fichasDeFiltros(filtrosDeLaBarra(documento, fuente), filtro)}
+                alQuitar={(v) => alcance.ponerFiltro(filtro.filter((f) => f.variable !== v))}
+                alQuitarTodos={() => alcance.ponerFiltro([])}
+              />
+            )}
             logos={documento.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}
             acciones={(
               <AccionesEnLaApp

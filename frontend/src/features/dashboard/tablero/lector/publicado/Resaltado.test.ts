@@ -88,6 +88,15 @@ describe("resaltado cruzado", () => {
     expect(textoDelResaltado(null, "Ate")).toBe("Resaltado: Ate");
     expect(textoDelResaltado("Distrito", "Ate", "filtra")).toBe("Filtro por clic: Distrito, Ate");
   });
+
+  it("sin resaltado del lector, el bloque de la pregunta de un filtro marca la opción filtrada", () => {
+    const p = pagina(barras("a", "turno"), barras("b", "E2_sex"), texto);
+    const noche = { variable: "turno", codigo: "3" };
+    expect(resaltadosDeLaPagina(p, null, null, [noche, { variable: "E2_sex", codigo: "1" }])).toEqual({ a: noche, b: { variable: "E2_sex", codigo: "1" }, t: null });
+    expect(resaltadosDeLaPagina(p, null, null, [{ variable: "m5_district", codigo: "4" }])).toEqual({ a: null, b: null, t: null });
+    // Un resaltado del lector manda sobre la marca del filtro.
+    expect(resaltadosDeLaPagina(p, null, distrito, [noche]).a).toEqual(distrito);
+  });
 });
 
 describe("un clic que filtra pasa por el corte del bloque", () => {

@@ -20,6 +20,7 @@
 
 import type { FiltroActivo, Resaltado } from "../../modelo/contratoVista";
 import type { Bloque, Filtro, ObjetoLibre, Pagina } from "../../modelo/tipos";
+import { opcionDelFiltroPropio } from "../../modelo/corteDeBloque";
 
 export type ModoDeClic = "resalta" | "filtra" | "ignora";
 
@@ -128,9 +129,12 @@ export function resaltadoDelBloque(bloque: Bloque, pagina: Pagina, fijado: Fijad
   return modoDeClic(origen, bloque.id) === "ignora" ? null : fijado.categoria;
 }
 
-/** Resaltado de cada bloque de la página, para pasarlo bloque por bloque. */
-export function resaltadosDeLaPagina(pagina: Pagina, fijado: Fijado, puntero: Resaltado): Record<string, Resaltado> {
-  return Object.fromEntries(pagina.bloques.map((b) => [b.id, resaltadoDelBloque(b, pagina, fijado, puntero)]));
+/**
+ * Resaltado de cada bloque de la página, para pasarlo bloque por bloque. Sin un resaltado del lector, el bloque de la
+ * pregunta de un filtro activo marca la opción filtrada.
+ */
+export function resaltadosDeLaPagina(pagina: Pagina, fijado: Fijado, puntero: Resaltado, filtro: FiltroActivo = []): Record<string, Resaltado> {
+  return Object.fromEntries(pagina.bloques.map((b) => [b.id, resaltadoDelBloque(b, pagina, fijado, puntero) ?? opcionDelFiltroPropio(b, filtro)]));
 }
 
 export type FiltrosDeLaPagina = {
