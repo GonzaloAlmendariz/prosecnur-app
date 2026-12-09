@@ -10,7 +10,7 @@ import { construirResumen, distritosAtrasadosPrimero, type DiaDelRitmo, type Mod
 import { avancePorZona, faltaDeZona, type AvancePorZona } from "./porZonaModelo";
 import { fueraDelFiltroDeEdad, type FueraDelFiltroDeEdad } from "./fueraDelFiltroDeEdad";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import { RitmoDelCampo } from "./RitmoDelCampo";
 import "./resumen.css";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -335,7 +335,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
             </tr>
           </thead>
           <tbody>
-            {distritosAtrasadosPrimero(modelo.distritos).map((fila, indice) => {
+            <ReservaDeSiluetas distritos={modelo.distritos.map((f) => f.distrito)}>{distritosAtrasadosPrimero(modelo.distritos).map((fila, indice) => {
               const atrasado = estaAtrasado(fila.cuentan, fila.meta, umbral);
               return (
               <tr key={fila.distrito} className={atrasado ? "is-atrasado" : undefined}>
@@ -361,7 +361,7 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
                 ) : <td><Tiras umps={fila.umps} /></td>}
               </tr>
               );
-            })}
+            })}</ReservaDeSiluetas>
           </tbody>
           <tfoot>
             <tr>

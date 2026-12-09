@@ -10,7 +10,7 @@ import { MapaDeMovimientos, type MovimientoEnfocado } from "./MapaDeMovimientos"
 import { ajusteParaAplicar, construirSubsanaciones, lugarDelPaquete, type PaqueteSugerido } from "./subsanacionesModel";
 import { useRechazos } from "./useRechazos";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./subsanaciones.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
@@ -144,7 +144,7 @@ function SubsanacionesTabImpl({
       >
         {modelo.umps.length ? (
           <ul className="mon-sub-lista" data-entra="aparece" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-subsanaciones-deficit" data-qa-geometry-contract="intrinsic">
-            {modelo.umps.map((item) => (
+            <ReservaDeSiluetas distritos={modelo.umps.map((u) => u.distrito)}>{modelo.umps.map((item) => (
               <li key={`${item.ump}-${item.manzana}`} className={item.elegible ? "is-elegible" : "is-bloqueada"}>
                 <SiluetaDeDistrito distrito={item.distrito} tono="falta" lado={36} />
                 <div className="mon-sub-ump">
@@ -158,7 +158,7 @@ function SubsanacionesTabImpl({
                 </span>
                 <span className="mon-sub-celdas">{detalleDeCeldas(item.celdas)}</span>
               </li>
-            ))}
+            ))}</ReservaDeSiluetas>
           </ul>
         ) : (
           <p className="mon-sub-base">Ninguna celda con déficit.</p>

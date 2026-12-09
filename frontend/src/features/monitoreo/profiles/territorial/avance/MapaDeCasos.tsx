@@ -11,7 +11,7 @@ import { FondoDeCalles, RotulosDeCalles } from "../mapa/CapasDeCalles";
 import { useCapaDeCalles, useTamanoDeSvg } from "../mapa/useCallesDelMapa";
 import { construirCasosDelMapa, type EstadoDeCaso } from "./mapaDeCasosModelo";
 import { construirMapaDeZonas } from "./mapaDeZonasModelo";
-import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import type { AvancePorZona } from "./porZonaModelo";
 import "./mapa.css";
 import "./mapaDeCasos.css";
@@ -162,7 +162,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
           </div>
           <h3 className="mon-mapa-subtitulo">Casos por zona</h3>
           <ul className="mon-mc-zonas">
-            {datos.porZona.map((z) => {
+            <ReservaDeSiluetas distritos={datos.porZona.map((z) => avancePorZona.get(z.ubigeo)?.nombre ?? z.ubigeo)}>{datos.porZona.map((z) => {
               const zona = avancePorZona.get(z.ubigeo);
               return (
                 <li key={z.ubigeo}>
@@ -178,7 +178,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
                   <span className={z.enObservacion ? "is-obs" : ""} title="En observación con GPS">{fmt(z.enObservacion)}</span>
                 </li>
               );
-            })}
+            })}</ReservaDeSiluetas>
           </ul>
           <p className="mon-mapa-base">En un envío por cuotas no hay manzanas seleccionadas, por eso el mapa muestra casos y zonas en lugar de UMP.</p>
         </aside>

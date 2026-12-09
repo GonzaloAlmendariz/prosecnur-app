@@ -322,6 +322,16 @@
   white-space: nowrap;
 }
 
+/* Sexo y Edad con su nombre arriba y una línea entre ambos grupos (N37). */
+.mon-falt-calor-tabla thead tr.mon-falt-calor-grupos th {
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-falt-calor-tabla .is-grupo { border-left: 1px solid var(--pulso-border); padding-left: 4px; }
+
 .mon-falt-calor-tabla tbody th {
   padding-right: var(--pulso-space-2);
   color: var(--pulso-text);

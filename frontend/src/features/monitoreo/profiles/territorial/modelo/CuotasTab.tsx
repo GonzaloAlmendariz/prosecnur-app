@@ -8,7 +8,7 @@ import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import { construirCuotas } from "./cuotasModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./modelo.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
@@ -132,13 +132,13 @@ function CuotasTabImpl({
               </tr>
             </thead>
             <tbody>
-              {modelo.distritos.map((fila) => (
+              <ReservaDeSiluetas distritos={modelo.distritos.map((f) => f.distrito)}>{modelo.distritos.map((fila) => (
                 <tr key={fila.distrito}>
                   <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={30} />{fila.distrito}</span></th>
                   {fila.metas.map((meta, indice) => <td key={modelo.plantilla[indice]?.clave ?? indice} className="is-num">{fmt(meta)}</td>)}
                   <td className="is-num">{fmt(fila.total)}</td>
                 </tr>
-              ))}
+              ))}</ReservaDeSiluetas>
             </tbody>
             <tfoot>
               <tr>

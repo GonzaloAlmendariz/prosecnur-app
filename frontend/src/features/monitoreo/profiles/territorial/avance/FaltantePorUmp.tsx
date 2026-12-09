@@ -15,6 +15,7 @@ import {
   filtrarFilas,
   manzanaEnUsoEnFrase,
   saldoDeSubsanaciones,
+  gruposDeColumnas,
   textoDeQuienCubre,
   textoSinExcedente,
   type CeldaDeCuota,
@@ -31,7 +32,7 @@ import { avancePorZona } from "./porZonaModelo";
 import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
 import type { UmpPlanificada } from "../../../../../api/monitoreoAsignacionPlanificada";
 import { useAsignacionPlanificada } from "./useAsignacionPlanificada";
-import { SiluetaDeDistrito } from "./SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "./SiluetaDeDistrito";
 import { tonoDeCalor } from "./tonoDeCalor";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { useAltoDeFilasEnteras } from "./altoDeFilasEnteras";
@@ -212,7 +213,7 @@ function PanelDePendientes({
         : undefined}
     >
       <div ref={listaRef} className="mon-falt-tarjetas" data-qa-geometry-group="territorial-faltante-tarjetas" data-qa-geometry-contract="intrinsic">
-        {modelo.pendientes.map((fila) => (
+        <ReservaDeSiluetas distritos={modelo.pendientes.map((f) => f.distrito)}>{modelo.pendientes.map((fila) => (
           <article key={fila.ump} className={`mon-falt-tarjeta${fila.cubre?.tipo === "sugerencia" ? " is-con-sugerencia" : ""}`}>
             <SiluetaDeDistrito distrito={fila.distrito} tono="falta" />
             <div className="mon-falt-tarjeta-linea is-identidad">
@@ -235,7 +236,7 @@ function PanelDePendientes({
               )}
             </div>
           </article>
-        ))}
+        ))}</ReservaDeSiluetas>
       </div>
       <p className={`mon-falt-aviso${modelo.pendientes.length ? "" : " is-ok"}`}>
         <Info size={15} aria-hidden="true" />
@@ -292,6 +293,8 @@ function FaltaDeLaTarjeta({ fila }: { fila: FilaDeUmp }) {
 
 function MapaDeCalor({ modelo }: { modelo: ModeloFaltante }) {
   const columnas = modelo.columnasDeDistritos;
+  const grupos = gruposDeColumnas(columnas);
+  const inicioDeGrupo = new Set(grupos.slice(1).map((g) => g.desde));
   return (
     <BloqueDeMonitoreo
       marco="kit"
@@ -304,21 +307,28 @@ function MapaDeCalor({ modelo }: { modelo: ModeloFaltante }) {
     >
       <table className="mon-falt-calor-tabla">
         <thead>
+          {grupos.length ? (
+            <tr className="mon-falt-calor-grupos">
+              <td />
+              {grupos.map((g, i) => <th key={g.rotulo} scope="colgroup" colSpan={g.n} className={i ? "is-grupo" : undefined}>{g.rotulo}</th>)}
+            </tr>
+          ) : null}
           <tr>
             <th scope="col"><span className="pulso-sr-only">Distrito</span></th>
-            {columnas.map((celda) => <th key={celda.clave} scope="col">{celda.rotulo}</th>)}
+            {columnas.map((celda) => <th key={celda.clave} scope="col" className={inicioDeGrupo.has(celda.clave) ? "is-grupo" : undefined}>{celda.rotulo}</th>)}
           </tr>
         </thead>
         <tbody>
-          {modelo.distritos.map((fila) => (
+          <ReservaDeSiluetas distritos={modelo.distritos.map((f) => f.distrito)}>{modelo.distritos.map((fila) => (
             <tr key={fila.distrito}>
               <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={22} />{fila.distrito}</span></th>
               {columnas.map((columna) => {
                 const celda = fila.celdas.find((item) => item.clave === columna.clave);
-                if (!celda) return <td key={columna.clave} />;
+                const separa = inicioDeGrupo.has(columna.clave) ? "is-grupo" : undefined;
+                if (!celda) return <td key={columna.clave} className={separa} />;
                 const tono = tonoDeCalor(celda.logrado, celda.meta);
                 return (
-                  <td key={celda.clave}>
+                  <td key={celda.clave} className={separa}>
                     <span
                       className={`mon-falt-calor-celda is-${tono.tinta}`}
                       style={{ background: tono.fondo }}
@@ -330,7 +340,7 @@ function MapaDeCalor({ modelo }: { modelo: ModeloFaltante }) {
                 );
               })}
             </tr>
-          ))}
+          ))}</ReservaDeSiluetas>
         </tbody>
       </table>
     </BloqueDeMonitoreo>
