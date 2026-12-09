@@ -191,7 +191,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
           </nav>
         </>
       ) : (
-        <CargaDeBloque label="Leyendo la lista…" />
+        <CargaDeBloque label="Leyendo la lista" />
       )}
     </section>
   );

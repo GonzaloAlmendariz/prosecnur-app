@@ -47,7 +47,7 @@ export function BarridoEnSheets({ campaignId, sensibles, construido = false, onH
         />
         {/* El primario del libro es "Generar y subir a Drive"; pegar un Sheets propio es la otra vía. */}
         <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={construir}>
-          {ocupado ? "Construyendo…" : construido ? "Crear las pestañas que falten" : "Construir en el Sheets"}
+          {ocupado ? "Construyendo" : construido ? "Crear las pestañas que falten" : "Construir en el Sheets"}
         </PulsoButton>
       </div>
       {sensibles.length && !construido ? <p className="rec-terr-nota">Las columnas sensibles ({sensibles.join(", ")}) no se copian.</p> : null}

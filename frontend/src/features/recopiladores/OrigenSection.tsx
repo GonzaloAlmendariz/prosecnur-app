@@ -65,7 +65,7 @@ export function OrigenSection({ payload, onState, onCargando }: Props) {
         </div>
       );
     }
-    return <LoadingBlock label="Comparando la lista con su fuente…" />;
+    return <LoadingBlock label="Comparando la lista con su fuente" />;
   }
 
   return (

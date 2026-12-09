@@ -99,7 +99,7 @@ export function ConstruirTablasEnSheets({ entregado, tabla = "libro", enElSheets
         {confirmando ? (
           <>
             <PulsoButton variant="primary" size="sm" disabled={ocupado} onClick={() => { void construir(); }}>
-              {ocupado ? <Loader2 size={14} className="pulso-spin" /> : <FileSpreadsheet size={14} />} {ocupado ? "Escribiendo…" : "Sí, escribir en el Sheets"}
+              {ocupado ? <Loader2 size={14} className="pulso-spin" /> : <FileSpreadsheet size={14} />} {ocupado ? "Escribiendo" : "Sí, escribir en el Sheets"}
             </PulsoButton>
             <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={() => setConfirmando(false)}>Cancelar</PulsoButton>
           </>

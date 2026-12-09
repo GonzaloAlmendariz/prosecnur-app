@@ -320,7 +320,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                   />
                 </label>
                 {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
-                {envios.cargando ? <CargaDeBloque label="Leyendo qué muestra envió Hojas de ruta…" /> : null}
+                {envios.cargando ? <CargaDeBloque label="Leyendo qué muestra envió Hojas de ruta" /> : null}
                 {envios.error ? <p className="rec-nueva-pie-nota" role="alert">{envios.error}</p> : null}
                 {eleccion.tipo === "elegir" && envios.envios ? (
                   <fieldset className="rec-nueva-plataformas">
@@ -416,7 +416,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                     <li data-qa-geometry-member>
                       <button type="button" className="rec-nueva-origen" disabled={ocupado} onClick={() => onImportar(plataforma)}>
                         <span className="rec-nueva-mini" aria-hidden><FileCode2 size={24} /></span>
-                        <b>Desde un correo existente…</b>
+                        <b>Desde un correo existente</b>
                         <small>Un HTML de Mailchimp o SurveyMonkey, con su asunto</small>
                       </button>
                     </li>

@@ -81,7 +81,7 @@ export function TableroDePerfil(p: Props) {
           ))}
         </div>
       ) : (
-        <CargaDeBloque label="Leyendo el perfil…" />
+        <CargaDeBloque label="Leyendo el perfil" />
       )}
     </section>
   );
