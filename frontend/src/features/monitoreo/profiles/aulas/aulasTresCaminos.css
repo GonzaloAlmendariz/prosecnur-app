@@ -89,8 +89,6 @@
 .aulas-cam-cuando dt {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 .aulas-cam-cuando dd {

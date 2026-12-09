@@ -69,7 +69,12 @@ function HistorialTabImpl({
             </table>
           </div>
         ) : (
-          <EstadoVacio icono={<History size={18} />} titulo="Todavía no hay lecturas registradas." />
+          <EstadoVacio
+            tamano="normal"
+            icono={<History size={20} />}
+            titulo="Todavía no hay lecturas registradas"
+            descripcion="Cada vez que Conexiones trae respuestas de una fuente, la lectura queda anotada aquí."
+          />
         )}
       </BloqueDeMonitoreo>
 

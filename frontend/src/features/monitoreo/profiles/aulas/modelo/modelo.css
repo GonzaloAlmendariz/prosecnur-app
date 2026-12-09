@@ -45,8 +45,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .aulas-mm-franja dd {

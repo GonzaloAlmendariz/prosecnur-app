@@ -124,8 +124,6 @@
   border-top: 0;
   color: var(--pulso-text-faint);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .aulas-ins-tabla .is-num {
