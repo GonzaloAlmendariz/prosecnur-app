@@ -33,6 +33,7 @@
 .hr-atlas-cifras dd { margin: 0; font-size: var(--pulso-type-title-size); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
 .hr-atlas-nota { width: 100%; margin: 0; font-size: var(--pulso-type-body-size); line-height: 1.45; color: var(--pulso-text-soft); }
 .hr-atlas-nota[data-baja] { color: var(--pulso-warn-fg); }
+.hr-atlas-nota--aviso { color: var(--pulso-warn-fg); }
 .hr-atlas-acciones { display: flex; flex-direction: column; gap: 8px; }
 .hr-atlas-quitar { font-weight: 500; }
 .hr-atlas-quitar-acciones { display: flex; gap: 8px; }

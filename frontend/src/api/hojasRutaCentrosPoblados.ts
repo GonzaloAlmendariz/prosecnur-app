@@ -55,7 +55,20 @@ export async function apiHojasRutaCentrosPoblados(ubigeo: string): Promise<Centr
 }
 
 /** Un distrito del índice nacional (IGN vía OCHA): para abrir los que no están en las ciudades del atlas. */
-export type DistritoPeru = { ubigeo: string; distrito: string; provincia: string; departamento: string };
+export type DistritoPeru = {
+  ubigeo: string;
+  distrito: string;
+  provincia: string;
+  departamento: string;
+  /**
+   * El IGN lo publica junto con otro distrito en un solo contorno (Mazamari y Pangoa van en 120699): el ubigeo de ese
+   * contorno y su nombre. Ausente en los demás.
+   */
+  contorno?: string;
+  contornoNombre?: string;
+  /** En el contorno común: los distritos del censo que junta. */
+  contornoComun?: string[];
+};
 
 export function normalizarDistritosPeru(r: unknown): DistritoPeru[] {
   const o = r && typeof r === "object" ? (r as Record<string, unknown>) : {};
@@ -65,7 +78,16 @@ export function normalizarDistritosPeru(r: unknown): DistritoPeru[] {
     const x = f as Record<string, unknown>;
     const ubigeo = texto(x.ubigeo);
     if (!/^\d{6}$/.test(ubigeo)) return [];
-    return [{ ubigeo, distrito: texto(x.distrito), provincia: texto(x.provincia), departamento: texto(x.departamento) }];
+    const contorno = texto(x.contorno);
+    const comun = Array.isArray(x.contorno_comun) ? x.contorno_comun.map(texto).filter((u) => /^\d{6}$/.test(u)) : [];
+    return [{
+      ubigeo,
+      distrito: texto(x.distrito),
+      provincia: texto(x.provincia),
+      departamento: texto(x.departamento),
+      ...(/^\d{6}$/.test(contorno) ? { contorno, contornoNombre: texto(x.contorno_nombre) } : {}),
+      ...(comun.length ? { contornoComun: comun } : {}),
+    }];
   });
 }
 

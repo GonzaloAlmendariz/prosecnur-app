@@ -86,6 +86,39 @@ export type FichaDeCuotas = {
 
 export type AvisoDelEnvio = { codigo: string; mensaje: string };
 
+/** Dónde queda un centro poblado según el Censo 2017 (capa CPV2017_CENTROS_POBLADOS del INEI). */
+export type UbicacionCensal = {
+  ubigeo: string;
+  departamento: string;
+  provincia: string;
+  distrito: string;
+  /** Nombre en el censo (en mayúsculas); puede diferir del que escribió el estudio. */
+  nombre: string;
+  area: "urbana" | "rural" | "";
+  lat: number;
+  lon: number;
+};
+
+/**
+ * Un centro poblado del área de una sede (ADR 0147 §5): la lista cerrada que declara Hojas de ruta, con las fichas
+ * que lo llevan y su ubicación del censo cuando el código es el IDCCPP de 10 dígitos.
+ */
+export type CentroPobladoDeCampana = {
+  codigo: string;
+  nombre: string;
+  sede: string;
+  sede_nombre: string;
+  area_id: string;
+  area_nombre: string;
+  estrato_rotulo: string;
+  tope_por_punto: number | null;
+  fichas: string[];
+  encuestas_fichas: number;
+  censo: UbicacionCensal | null;
+  /** Sin ubicación: el código es propio del estudio o no figura en la capa del censo. */
+  sin_censo: "codigo_propio" | "no_figura" | null;
+};
+
 export type UnidadesTerritoriales = {
   campaign_id: string;
   kind: TipoDeEnvio;
@@ -100,6 +133,8 @@ export type UnidadesTerritoriales = {
   dimensiones: DimensionCuota[];
   filtro_edad: FiltroEdad | null;
   avisos: AvisoDelEnvio[];
+  /** Sólo en cuotas con áreas de centros poblados; vacío en los demás envíos. */
+  centros_poblados: CentroPobladoDeCampana[];
   n_zonas: number;
   n_entrevistas: number;
   fase: FaseTerritorial;
@@ -279,6 +314,61 @@ export function normalizarFichaDeCuotas(valor: unknown): FichaDeCuotas | null {
   };
 }
 
+function numeroONulo(valor: unknown): number | null {
+  const v = escalar(valor);
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+function numeroDeTexto(valor: unknown): number | null {
+  const t = texto(valor);
+  const n = t ? Number(t) : Number.NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizarUbicacionCensal(valor: unknown): UbicacionCensal | null {
+  if (!esRegistro(valor)) return null;
+  // El motor manda las coordenadas también como texto con 6 decimales: el número viaja redondeado a 4.
+  const lat = numeroDeTexto(valor.lat_txt) ?? numeroONulo(valor.lat);
+  const lon = numeroDeTexto(valor.lon_txt) ?? numeroONulo(valor.lon);
+  const ubigeo = texto(valor.ubigeo);
+  // Sin coordenadas no hay ubicación: no se dibuja nada en (0, 0).
+  if (lat == null || lon == null || !/^\d{6}$/.test(ubigeo)) return null;
+  const area = texto(valor.area);
+  return {
+    ubigeo,
+    departamento: texto(valor.departamento),
+    provincia: texto(valor.provincia),
+    distrito: texto(valor.distrito),
+    nombre: texto(valor.nombre),
+    area: area === "urbana" || area === "rural" ? area : "",
+    lat,
+    lon,
+  };
+}
+
+/** Un centro poblado de la campaña; `null` si no trae código. */
+export function normalizarCentroPobladoDeCampana(valor: unknown): CentroPobladoDeCampana | null {
+  if (!esRegistro(valor)) return null;
+  const codigo = texto(valor.codigo);
+  if (!codigo) return null;
+  const censo = normalizarUbicacionCensal(valor.censo);
+  const sin = texto(valor.sin_censo);
+  return {
+    codigo,
+    nombre: texto(valor.nombre) || codigo,
+    sede: texto(valor.sede),
+    sede_nombre: texto(valor.sede_nombre) || texto(valor.sede),
+    area_id: texto(valor.area_id),
+    area_nombre: texto(valor.area_nombre) || texto(valor.area_id),
+    estrato_rotulo: texto(valor.estrato_rotulo),
+    tope_por_punto: enteroONulo(valor.tope_por_punto),
+    fichas: lista(valor.fichas).map(texto).filter(Boolean),
+    encuestas_fichas: entero(valor.encuestas_fichas),
+    censo,
+    sin_censo: censo ? null : sin === "codigo_propio" ? "codigo_propio" : "no_figura",
+  };
+}
+
 export function normalizarUnidadesTerritoriales(valor: unknown): UnidadesTerritoriales {
   if (!esRegistro(valor)) throw new Error("El backend devolvió unidades territoriales inválidas.");
   const kind = tipoDeEnvio(valor.kind);
@@ -321,6 +411,7 @@ export function normalizarUnidadesTerritoriales(valor: unknown): UnidadesTerrito
     dimensiones: dimensiones.length ? dimensiones : [...new Map(zonas.flatMap((z) => z.dimensiones).map((d) => [d.clave, d])).values()],
     filtro_edad: normalizarFiltroEdad(valor.filtro_edad),
     avisos: lista(valor.avisos).map(normalizarAvisoCuota).filter((a): a is NonNullable<typeof a> => a != null).map((a) => ({ codigo: a.codigo, mensaje: a.mensaje })),
+    centros_poblados: kind === "cuotas" ? lista(valor.centros_poblados).map(normalizarCentroPobladoDeCampana).filter((c): c is CentroPobladoDeCampana => c != null) : [],
     n_zonas: enteroONulo(valor.n_zonas) ?? zonas.length,
     n_entrevistas: enteroONulo(valor.n_entrevistas) ?? zonas.reduce((acc, z) => acc + z.n, 0),
     fase: esFaseTerritorial(fase) ? fase : "field",
