@@ -159,7 +159,7 @@ describe("Telefónica › Asignación a operadores", () => {
 
   it("volver a sortear cambia la semilla y nada más", async () => {
     await pintar();
-    await act(async () => { boton("Volver a sortear")?.click(); });
+    await act(async () => { boton("Nueva asignación aleatoria")?.click(); });
     expect(puts).toHaveLength(1);
     expect(puts[0].asignacion).toEqual({ ...ASIGNACION, semilla: 20261202 });
   });
@@ -168,7 +168,7 @@ describe("Telefónica › Asignación a operadores", () => {
     await pintar();
     retener = true;
     await arrastrar("Rosa Quispe", "Norte");
-    await act(async () => { boton("Volver a sortear")?.click(); });
+    await act(async () => { boton("Nueva asignación aleatoria")?.click(); });
     await act(async () => { boton("Quitar a Luis Paz de Lima")?.click(); });
     expect(puts).toHaveLength(1);
     // Mientras viaja, la vista ya muestra lo pedido.

@@ -140,7 +140,7 @@ export function FichaPorUmp({ unidades, hojas, asignacion = null }: { unidades: 
             getOptionValue={(o) => o[0]}
             onValueChange={setPreferencia}
             className="rec-terr-opciones"
-            aria-label="Qué manzana sortear para la prueba"
+            aria-label="Manzana de la prueba"
             getOptionProps={(o) => ({ disabled: generandoPrueba, title: o[2] })}
           >
             {(o) => <span>{o[1]}</span>}

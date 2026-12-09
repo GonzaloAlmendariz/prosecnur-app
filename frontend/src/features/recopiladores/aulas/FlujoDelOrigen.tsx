@@ -74,7 +74,7 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
   const cambio = origen.estado === "cambio";
 
   const pieFuente = origen.sorteo_vigente?.desfasado
-    ? (resorteo ? `Se volvió a sortear el ${resorteo}` : "Se volvió a sortear")
+    ? (resorteo ? `Se rehízo la selección aleatoria el ${resorteo}` : "Se rehízo la selección aleatoria")
     : cambio ? "La fuente cambió después de armar la lista" : undefined;
 
   const estadoRecibo = !recibo

@@ -1,7 +1,7 @@
 // Telefónica › Entrega › Asignación › Reparto (vista `telefonica.entrega.asignacion` del prototipo): una
 // fila por operador con su carga, sus casos en cada cuota y el total, tal como los calcula el backend
 // (collection_barrido_reparto.R). Arriba, el aviso de las cuotas sin operadores, que se ve antes de
-// "Asignar"; en la cabecera, la semilla, "Volver a sortear" (otra semilla: cambian los casos de cada
+// "Asignar"; en la cabecera, la semilla, "Nueva asignación aleatoria" (otra semilla: cambian los casos de cada
 // operador, no las cantidades) y "Asignar", que arma la base de barrido con la columna Responsable llena.
 //
 // Contrato de Superficie: miembro de `material-campo/telefonica/entrega/asignacion/par` (intrinsic). La tabla
@@ -63,7 +63,7 @@ export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, gua
             ayuda="Cambian los casos de cada operador, no las cantidades"
             onClick={onSortear}
           >
-            <RefreshCw size={14} aria-hidden /> Volver a sortear
+            <RefreshCw size={14} aria-hidden /> Nueva asignación aleatoria
           </PulsoButton>
           <PulsoButton
             variant="primary"
