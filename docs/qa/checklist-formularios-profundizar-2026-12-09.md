@@ -26,3 +26,7 @@ práctica, y la decisión de Gonzalo sobre cómo se guardan las fórmulas (2026-
 | 11 | Resumen con tarjetas de cifras propias (28 px, sin sombra) distintas de Dashboard y Material (revisión transversal) | shell/FormSummaryView.tsx, styles/xf-summary | hecho: usa `CifrasEnTarjeta` del kit |
 | 12 | El chip de guardado decía "Sin cambios", "Cambios sin guardar" o "Guardado hace 4 min"; el proyecto y el Dashboard dicen "Guardado" y "Sin guardar" (revisión transversal) | shell/editorMetrics.ts, EditorCommandBar.tsx | hecho: el mismo par; la hora va en el tooltip |
 | 13 | Ninguna de las pestañas usa `TabHeading` (revisión transversal, derivado el 08-12) | pestañas del editor | pendiente |
+| 14 | Espacio de formularios: la etapa "Procesamiento" no llevaba a ningún lado y decía "Aún no disponible" | shell/formWorkflowView.ts, FormCard.tsx | hecho: "Sin publicar"; con una revisión publicada la etapa es un enlace a Carga, pestaña Bases |
+| 15 | Espacio de formularios: "Sin avisos (1 nota)" en ámbar y "recién" suelto al pie | FormCard.tsx, formCardMetrics.ts | hecho: solo notas va en gris; "Editado hace un momento" |
+| 16 | Selector de formularios: "1 de 6" sin decir qué cuenta | shell/FormSwitcher.tsx | hecho: "1 de 6 posibles", con el tope en el tooltip |
+| 17 | Carga de Procesamiento nombra el módulo "Editor" y "Editor XLSForm"; "Corregir en Editor" no lleva al formulario | features/carga/ProcessingIntakePanel.tsx | derivado al hilo de Procesamiento (archivo suyo) |
