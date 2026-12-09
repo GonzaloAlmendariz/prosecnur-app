@@ -8,6 +8,7 @@
 // C4, el formulario de anotar queda a la vista bajo el historial y el scroll vertical es del panel de la pestaña.
 
 import { useCallback, useEffect, useState } from "react";
+import { CampoFechaHora } from "../../../components/CampoFechaHora";
 
 import {
   apiAnotarHitoDeAprobacion, apiAprobacionDelCorreo, apiQuitarHitoDeAprobacion,
@@ -167,7 +168,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
             onValueChange={(v) => setTipo(v as TipoDeHito)}
             options={a.tipos.map((t) => ({ value: t.id, label: t.rotulo }))}
           />
-          <PulsoInput size="sm" type="datetime-local" aria-label="Fecha y hora" value={fecha} onChange={(ev) => setFecha(ev.target.value)} />
+          <CampoFechaHora aria-label="Fecha y hora" value={fecha} onChange={setFecha} />
           <PulsoInput size="sm" aria-label="Detalle" placeholder="Quién o qué (sin correos)" maxLength={200} value={detalle} onChange={(ev) => setDetalle(ev.target.value)} />
           <PulsoButton variant="primary" size="sm" disabled={guardando || !fecha} onClick={() => { void anotar(); }}>Anotar</PulsoButton>
         </div>
