@@ -200,7 +200,7 @@
   margin: 0 0 10px;
   padding: 9px 12px;
   border: 1px solid var(--module-accent-border, var(--pulso-primary-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 46%, var(--pulso-surface));
   font-size: var(--pulso-type-caption-size);
   line-height: 1.5;
@@ -219,7 +219,7 @@
   margin: 0 0 12px;
   padding: 10px 12px;
   border: 1px solid var(--pulso-border-soft, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2, var(--pulso-surface));
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);

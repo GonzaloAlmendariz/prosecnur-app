@@ -86,7 +86,7 @@
   width: 52px;
   height: 52px;
   border: 1px solid var(--pulso-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface-3);
 }
 

@@ -391,7 +391,7 @@
   max-width: min(36rem, var(--radix-select-content-available-width, 100vw));
   max-height: var(--radix-select-content-available-height);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-popover);
   /* La lista se abre desde su disparador. Sólo entra: Radix Select 2.2 desmonta

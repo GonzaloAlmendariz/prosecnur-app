@@ -153,7 +153,7 @@
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -1060,7 +1060,7 @@
 .vx-aviso {
   padding: 10px 12px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-body-size);
@@ -1182,7 +1182,7 @@
   gap: var(--pulso-space-1);
   padding: 14px 16px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
 }
 .vx-grupo h5 {
@@ -1213,7 +1213,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 10px var(--pulso-space-3);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-3);
 }
 .vx-enunciado > span:first-child {
@@ -1231,7 +1231,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
 }
 .vx-opciones > div {
   display: grid;
@@ -1499,7 +1499,7 @@
   gap: 4px var(--pulso-space-2);
   padding: var(--pulso-space-3);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
@@ -1756,7 +1756,7 @@
 .vx-impacto {
   margin: 0;
   padding: var(--pulso-space-3) var(--pulso-space-4);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);

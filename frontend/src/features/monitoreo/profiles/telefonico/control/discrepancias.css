@@ -79,7 +79,7 @@
   width: 100%;
   padding: 6px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
@@ -373,7 +373,7 @@
 .mon-dsc-opciones button {
   height: 32px;
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -396,7 +396,7 @@
 .mon-dsc-nota textarea {
   padding: var(--pulso-space-2);
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   font: inherit;
   resize: vertical;
 }

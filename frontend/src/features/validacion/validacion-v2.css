@@ -178,7 +178,7 @@
 /* ── Hovercard de variable (portal a body) ─────────────────────────────── */
 
 .pulso-vv2-hovercard {
-  border-radius: 16px !important;
+  border-radius: var(--pulso-radius-panel) !important;
   border-color: var(--pulso-primary-border) !important;
   box-shadow: var(--pulso-shadow-popover) !important;
   animation: pulso-vv2-pop-in var(--motion-dur-fast) var(--motion-ease-out);
@@ -277,7 +277,7 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   transition: background var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
@@ -450,7 +450,7 @@
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -515,7 +515,7 @@
   flex-direction: column;
   gap: 7px;
   padding: 12px 13px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-repeat-border);
   text-align: left;
@@ -587,7 +587,7 @@
   color: var(--pulso-repeat-fg);
   background: var(--pulso-repeat-bg);
   border: 1px solid var(--pulso-repeat-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   padding: 6px 8px;
 }
 
@@ -651,7 +651,7 @@
   overflow: hidden;
   padding: 14px 18px;
   border: 1px solid var(--pulso-primary);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: white;
   box-shadow: var(--pulso-shadow-med);
 }
@@ -680,7 +680,7 @@
   gap: 8px;
   padding: 5px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -745,7 +745,7 @@
   gap: 3px;
   padding: 10px 12px;
   border: 1px solid var(--pulso-info-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-info-bg);
   color: var(--pulso-info-fg);
 }
@@ -756,7 +756,7 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: white;
   box-shadow: var(--pulso-shadow-low);
 }
@@ -803,7 +803,7 @@
   min-height: 74px;
   padding: 9px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   text-align: left;
@@ -888,7 +888,7 @@
   gap: 2px;
   padding: 7px 9px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   text-align: left;
@@ -955,7 +955,7 @@
   gap: 6px;
   padding: 8px 10px;
   border: 1px solid var(--pulso-primary-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-primary-soft) 54%, white);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
@@ -984,7 +984,7 @@
   gap: 4px;
   padding: 2px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: white;
   scrollbar-gutter: stable;
 }
@@ -1139,7 +1139,7 @@
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--pulso-success-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
   font-size: var(--pulso-type-body-size);
@@ -1183,7 +1183,7 @@
   min-width: 0;
   flex: 0 0 auto;
   border: 1px solid color-mix(in srgb, var(--pulso-repeat-accent) 24%, var(--pulso-border));
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: #ffffff;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--pulso-repeat-accent) 6%, transparent);
   overflow: hidden;
@@ -1224,7 +1224,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-repeat-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: #ffffff;
   color: var(--pulso-repeat-accent);
 }
@@ -1498,7 +1498,7 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   transition: background var(--motion-dur-fast) ease, color var(--motion-dur-fast) ease;
@@ -1689,7 +1689,7 @@
 .pulso-cvm-editor {
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
 }

@@ -332,7 +332,7 @@
 .rec-forma > div {
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: grid;
   gap: 1px;
   padding: 8px 9px;

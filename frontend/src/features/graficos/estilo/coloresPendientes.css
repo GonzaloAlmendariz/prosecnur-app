@@ -7,7 +7,7 @@
   margin: 4px 0 8px;
   padding: 12px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-warn-bg);
 }
 
@@ -37,7 +37,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
 }
 

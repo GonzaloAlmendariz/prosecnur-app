@@ -12,7 +12,7 @@
   --pulso-gliding-active-color: var(--pulso-text);
   align-self: stretch;
   background: var(--pulso-surface-3);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   display: grid;
   gap: 2px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -25,7 +25,7 @@
 .rec-mail-col--inspector .rec-mail-tabs--secciones .rec-mail-tab {
   align-items: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   display: flex;
   flex-direction: column;
@@ -93,7 +93,7 @@
 /* La caja copia la de un input (theme.css): mismo filete, radio y relleno. */
 .rec-mail-input.rec-mail-input--campos {
   border: 1px solid color-mix(in srgb, var(--pulso-border) 84%, var(--pulso-border-strong));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   cursor: text;
   line-height: 1.5;

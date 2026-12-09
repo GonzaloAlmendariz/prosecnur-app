@@ -17,7 +17,7 @@
 .rec-ajuste-opciones {
   background: var(--pulso-surface-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   display: grid;
   gap: 2px;
   /* Iguales mientras quepan; ninguna baja de su rótulo: a 1024 «Original» salía «Origi…» en Proporción. */
@@ -29,7 +29,7 @@
   align-items: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: flex;

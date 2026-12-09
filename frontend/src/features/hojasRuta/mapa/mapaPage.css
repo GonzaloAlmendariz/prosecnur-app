@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: var(--hr-mapa-estructura) minmax(0, 1fr) var(--hr-mapa-inspector);
   border: 1px solid var(--pulso-border);
-  border-radius: 16px;
+  border-radius: var(--pulso-radius-panel);
   background: var(--pulso-surface);
   overflow: hidden;
 }

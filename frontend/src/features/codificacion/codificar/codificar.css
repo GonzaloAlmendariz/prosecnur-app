@@ -236,7 +236,7 @@
   max-width: none;
   padding: var(--pulso-space-3);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: none;
   box-shadow: none;
   color: var(--pulso-text);

@@ -3,7 +3,7 @@
    paneles del escritorio universitario. */
 .cmv2-uni-explica {
   border: 1px solid var(--cmv2-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 

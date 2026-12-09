@@ -104,7 +104,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-accent-amber);
   background: color-mix(in srgb, var(--pulso-accent-amber) 12%, var(--pulso-surface));
 }

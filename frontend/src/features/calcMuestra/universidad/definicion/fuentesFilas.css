@@ -64,7 +64,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-control-bg);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
