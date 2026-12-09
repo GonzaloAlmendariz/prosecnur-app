@@ -125,45 +125,7 @@
   border-inline-start: 1px solid var(--pulso-border);
 }
 
-.pulso-bases-cifras {
-  display: flex;
-  flex: none;
-  align-items: center;
-  margin: 0;
-}
-
-.pulso-bases-cifra-cabecera {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  padding-inline: var(--pulso-space-4);
-  white-space: nowrap;
-}
-
-.pulso-bases-cifra-cabecera + .pulso-bases-cifra-cabecera {
-  border-inline-start: 1px solid var(--pulso-border);
-}
-
-.pulso-bases-cifra-cabecera dt {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.2;
-}
-
-.pulso-bases-cifra-cabecera dd {
-  margin: 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-heavy);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
 @media (max-width: 1100px) {
-  .pulso-bases-cifra-cabecera {
-    padding-inline: var(--pulso-space-3);
-  }
-
   .pulso-bases-cabecera-control {
     gap: var(--pulso-space-3);
   }

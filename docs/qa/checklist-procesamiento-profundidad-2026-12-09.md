@@ -55,7 +55,7 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 
 | N.° | Qué | Dónde vive | Estado |
 |---|---|---|---|
-| F1 | La cabecera de pestaña empieza en y 165 en Analítica y en y 173 en Validación: salta 8 px al cambiar de sección | marco de cada sección | Pendiente |
+| F1 | La cabecera de pestaña empieza en y 165 en Analítica y en y 173 en Validación: salta 8 px al cambiar de sección | marco de cada sección | Hecho: Validación pasaba un fragmento vacío a `notices` y PageFrame dibujaba la franja de avisos (8 px de más); Bases usaba un TabHeading propio con título de 16 px y pasa a la cabecera común (CabeceraDeMesaDeCarga). Medido a 1440x900: la cabecera empieza en y 164 en Carga, Validación, Codificación y Analítica, con título 18/700. Gráficos queda en y 149 porque su cabecera es la barra del informe sobre el lienzo, a todo el ancho (R1) |
 | F2 | Cierre de Validación: la franja de cifras intermedia baja la primera tarjeta a y 360 (Analítica, y 254); si la franja existe, va dentro de la cabecera | validacion/cierre | Pendiente |
 | F3 | Gráficos: antetítulo 16/400 más grande que el título 14/800 | cabecera de Gráficos | Pendiente (medido antes de R1; verificar con la cabecera común) |
 | F4 | Título de tarjeta 16/600 en Gráficos y 16/700 en el resto del módulo | graficos/ | Pendiente |
