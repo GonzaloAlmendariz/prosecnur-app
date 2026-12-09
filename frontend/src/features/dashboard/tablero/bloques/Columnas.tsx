@@ -12,7 +12,7 @@
  * no se dibuja ninguna altura (sería una proporción) y la columna dice sus casos. No calcula ninguna cifra.
  */
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { BloqueProps } from "../modelo/contratoVista";
 import { formatoCasos, formatoConteoYPorcentaje } from "../modelo/formato";
 import type { Celda } from "../modelo/tipos";
@@ -27,6 +27,21 @@ import "./variantes.css";
 
 const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
 
+/** Desde cuántas columnas la fila es densa: en una celda angosta la cifra pierde el " %" para no pisar a la vecina. */
+const COLUMNAS_DENSAS = 8;
+
+/** "18.1 %" con el " %" (espacio normal o no separable) en su propio span (`tb-columna-unidad`), que la fila densa y angosta oculta. */
+function conUnidadAparte(texto: string): ReactNode {
+  const corte = /[\s\u00a0]%$/.exec(texto);
+  if (!corte) return texto;
+  return (
+    <>
+      {texto.slice(0, corte.index)}
+      <span className="tb-columna-unidad">{corte[0]}</span>
+    </>
+  );
+}
+
 export function Columnas({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const situacion = situacionDelResultado(r);
@@ -37,7 +52,7 @@ export function Columnas({ bloque, carga, contexto, resaltado, alResaltar }: Blo
   const noSustantivas = noSustantivasDe(contexto, variable);
   const histograma = bloque.tipo === "histograma";
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
@@ -51,7 +66,7 @@ export function Columnas({ bloque, carga, contexto, resaltado, alResaltar }: Blo
           return (
             <>
               <ol
-                className={`tb-columnas${histograma ? " is-histograma" : ""}${situacion === "conteos" ? " is-conteo" : ""}`}
+                className={`tb-columnas${histograma ? " is-histograma" : ""}${situacion === "conteos" ? " is-conteo" : ""}${filas.length > COLUMNAS_DENSAS ? " is-densa" : ""}`}
                 style={{ "--tb-columnas": filas.length } as CSSProperties}
                 aria-label={histograma ? "Tramos" : "Opciones"}
                 data-qa-geometry-group={`columnas-${bloque.id}`}
@@ -76,7 +91,7 @@ export function Columnas({ bloque, carga, contexto, resaltado, alResaltar }: Blo
                       <span className="tb-columna-pista">
                         {vacia ? null : <span className="tb-columna-relleno" aria-hidden="true" />}
                         <span className={`tb-columna-valor${conteo ? " is-conteo" : ""}`} aria-hidden="true">
-                          {vacia ? causaCortaDeFila(c, res, contexto.minimo) : textoDelValor(c, conteo, { ...formato, etiquetas: formato.etiquetas === "ambos" ? "porcentaje" : formato.etiquetas })}
+                          {vacia ? causaCortaDeFila(c, res, contexto.minimo) : conUnidadAparte(textoDelValor(c, conteo, { ...formato, etiquetas: formato.etiquetas === "ambos" ? "porcentaje" : formato.etiquetas }))}
                         </span>
                       </span>
                       <span className="tb-columna-rot" title={c.etiqueta || undefined}>

@@ -73,6 +73,10 @@
 @container tbcuerpo (max-width: 520px) {
   .tb-columnas { column-gap: 6px; }
   .tb-columnas .tb-columna-valor { font-size: var(--pulso-type-caption-size); }
+  /* Más de 8 columnas: el signo % queda solo en la primera columna, como unidad de la fila, y la cifra baja a micro. */
+  .tb-columnas.is-densa { column-gap: 3px; }
+  .tb-columnas.is-densa .tb-columna:not(:first-child) .tb-columna-unidad { display: none; }
+  .tb-columnas.is-densa .tb-columna-valor { font-size: var(--pulso-type-micro-size); letter-spacing: -0.01em; }
 }
 
 /* ------------------------------------------------------------------ lollipop */

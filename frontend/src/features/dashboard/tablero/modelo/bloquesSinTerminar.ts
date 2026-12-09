@@ -11,7 +11,8 @@
 import { CATALOGO, resumenDe } from "./catalogo";
 import type { Bloque, Pagina, Tablero, TipoBloque } from "./tipos";
 
-export type BloqueSinTerminar = { id: string; titulo: string; pagina: string; falta: string };
+/** `pagina` es el nombre que se lee en el aviso; `paginaId`, la página a la que lleva "Ver el primero". */
+export type BloqueSinTerminar = { id: string; titulo: string; pagina: string; paginaId: string; falta: string };
 
 /** Tipos que comparan por un segmento o un eje (`consulta.cruce`). */
 const CON_SEGMENTO: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["cruce", "mapa_calor", "dispersion", "lineas"]);
@@ -65,7 +66,7 @@ export function conBloquesSinCalcular(
 ): BloqueSinTerminar[] {
   const ya = new Set(lista.map((b) => b.id));
   const extra = tablero.paginas.flatMap((pagina) =>
-    pagina.bloques.flatMap((b) => (b.id in errores && !ya.has(b.id) ? [{ id: b.id, titulo: titulo(b, pagina), pagina: pagina.nombre, falta: FALTA_SIN_CALCULAR }] : [])),
+    pagina.bloques.flatMap((b) => (b.id in errores && !ya.has(b.id) ? [{ id: b.id, titulo: titulo(b, pagina), pagina: pagina.nombre, paginaId: pagina.id, falta: FALTA_SIN_CALCULAR }] : [])),
   );
   return extra.length ? [...lista, ...extra] : [...lista];
 }
@@ -88,7 +89,7 @@ export function bloquesSinTerminar(tablero: Tablero, titulo: (bloque: Bloque, pa
   return tablero.paginas.flatMap((pagina) =>
     pagina.bloques.flatMap((b) => {
       const falta = loQueFalta(b);
-      return falta ? [{ id: b.id, titulo: titulo(b, pagina), pagina: pagina.nombre, falta }] : [];
+      return falta ? [{ id: b.id, titulo: titulo(b, pagina), pagina: pagina.nombre, paginaId: pagina.id, falta }] : [];
     }),
   );
 }

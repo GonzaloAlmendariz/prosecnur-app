@@ -134,6 +134,13 @@ describe("tipos a la vista en el inspector", () => {
     expect(tipos(vista).slice(0, 3)).toEqual(["barras", "dona", "ranking"]);
   });
 
+  it("el mapa de la pregunta territorial, recomendado y elegido a la vez, aparece una sola vez", () => {
+    const g = galeria({ bloque: bloque("mapa_cobertura", 7, 10), perfil: perfil("unica", { esTerritorial: true }), opciones: 11 });
+    const vista = tipos(sugeridos(g));
+    expect(vista.filter((t) => t === "mapa_cobertura")).toHaveLength(1);
+    expect(new Set(vista).size).toBe(vista.length);
+  });
+
   it("no incluye los que hay que completar ni los apagados", () => {
     const g = galeria({ bloque: bloque("escala"), perfil: perfil("escala"), candidatas: 4 });
     expect(sugeridos(g).every((o) => o.estado === "elegida" || o.estado === "disponible")).toBe(true);
