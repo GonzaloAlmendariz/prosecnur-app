@@ -38,7 +38,9 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | R10 | Indicadores: sin indicador elegido, ficha vacía y catálogo con tres filas | `analitica/indicadores/PestanaIndicadores.tsx` | Hecho: con catálogo y sin indicador en la dirección, la pestaña abre el primero (una vez por montaje; si se cierra la ficha queda cerrada). Captura revisada |
 | R13 | Punto suelto tras la cifra de cabecera | kit (`CifrasDePestana`) | Hecho por el hilo de identidad en el PR 40: el tono colorea el número |
 | R16 | Azul de datos sin declarar en el manual | tokens y manual | Del hilo de identidad (hallazgo T10 del transversal) |
-| R4, R5, R9, R11, R12, R14, R15, R21 | Pulido P2 y P3 | ver el informe | Pendiente |
+| R12 | Formulario sin secciones: sin cifra de 0 secciones ni panel vacío, mesa de 2 columnas | carga/pestanas/formulario/MesaDeFormulario.tsx | Hecho |
+| R21 | Variables sin datos: la mesa ocupa el ancho completo y la cabecera no deja un divisor vacío | carga/pestanas/variables/ | Hecho |
+| R4, R5, R9, R11, R14, R15 | Pulido P2 y P3 | ver el informe | Pendiente |
 | R17 | Cuatro vacíos distintos para "falta cargar" | `procesamiento/ProcessingPrereqGate.tsx` (`VacioSinInsumos`), Validación, Codificación, Analítica y Gráficos | Hecho: un solo vacío del kit centrado en el panel, con la causa y "Ir a Carga" (en Gráficos con base cargada sin preparar, "Ir a Analítica") |
 | R18 | Gráficos vacío: Exportar sin rótulo y barra con "0 láminas" | `graficos/GraficosPage.tsx` | Hecho: sin datos preparados la barra del informe no se monta |
 | R19 | Banda ámbar que repite el vacío | las cuatro páginas | Hecho: la causa sale una vez, en el vacío |
