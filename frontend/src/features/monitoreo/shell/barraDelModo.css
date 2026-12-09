@@ -37,6 +37,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* El tope de 102 px de `.mon-command-token-copy strong` cortaba "Aulas universitarias" a 1440 con 290 px libres
+ * en la zona; a 1024 ya se veía entero. */
+.mon-commandbar.is-barra-comun .mon-path-context strong {
+  max-width: none;
+}
+
 .mon-modo-stat {
   display: inline-flex;
   flex-direction: column;

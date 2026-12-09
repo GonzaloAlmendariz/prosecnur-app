@@ -118,14 +118,15 @@ export function PanelCaso({
               <b>Cruce con el padrón</b>
               <span>{motivo?.etiqueta ?? fila.detalle}</span>
             </li>
-            <li className={manual ? "is-hecho" : "is-pendiente"}>
+            {/* Un caso resuelto por regla no espera decisión: la tabla dice "Por regla" y aquí decía "Sin decisión" en rojo. */}
+            <li className={manual || fila.grupo !== "espera" ? "is-hecho" : "is-pendiente"}>
               <b>Decisión</b>
               <span>
                 {manual
                   ? manual.action === "include_with_caveat"
                     ? `Asignada a ${[manual.assigned_person_label, manual.assigned_case_key].filter(Boolean).join(", ") || "una persona del padrón"}`
                     : "Descartada, fuera del avance"
-                  : "Sin decisión"}
+                  : fila.grupo !== "espera" ? "Resuelto por regla, no pide decisión" : "Sin decisión"}
               </span>
             </li>
           </ol>
