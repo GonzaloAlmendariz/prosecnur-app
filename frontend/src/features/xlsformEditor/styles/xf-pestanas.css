@@ -4,6 +4,13 @@
    filtros, prueba, resumen, cuestionario) se montan aquí con `is-embebido`: sin `position: fixed`, sin velo, sin
    animación de entrada y con su cabecera alineada al primer botón del rail. */
 
+/* Con un formulario abierto el cuerpo de la página no se desplaza (cada pestaña tiene su scroll): sin canal
+   reservado, el contenido llega al mismo borde derecho que los otros módulos. La lista de formularios sí se
+   desplaza y conserva el canal. */
+.pulso-xlsform-frame > .pulso-page-frame-body--scroll:has(.pulso-xf-pestanas) {
+  scrollbar-gutter: auto;
+}
+
 .pulso-xlsform-frame .pulso-xf-pestanas {
   min-height: 0;
 }
@@ -14,6 +21,9 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  /* Sin scroll propio (cada pestaña es dueña del suyo): el canal "stable" del kit reservaba 15 px vacíos a la
+     derecha y el contenido no llegaba al borde común. */
+  scrollbar-gutter: auto;
 }
 
 .pulso-xf-pestana {
