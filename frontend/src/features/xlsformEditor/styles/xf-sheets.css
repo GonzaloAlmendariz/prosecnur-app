@@ -65,8 +65,8 @@
   transform: scale(var(--mov-press, 0.97));
 }
 .pulso-xlsform-frame .pulso-xfs-tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .pulso-xlsform-frame .pulso-xfs-tab:hover:not(.is-active) {
@@ -146,8 +146,7 @@
   cursor: not-allowed;
 }
 .pulso-xlsform-frame .pulso-xfs-pill:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 @media (hover: hover) and (pointer: fine) {
   .pulso-xlsform-frame .pulso-xfs-pill:hover:not(:disabled) {
@@ -203,9 +202,8 @@
   color: var(--pulso-text-muted, #9aa4b2);
 }
 .pulso-xlsform-frame .pulso-xfs-newcol-input:focus {
-  outline: none;
   border-color: var(--pulso-primary);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 .pulso-xlsform-frame .pulso-xfs-meta {
@@ -402,8 +400,7 @@
   cursor: not-allowed;
 }
 .pulso-xlsform-frame .pulso-xfs-iconbtn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 @media (hover: hover) and (pointer: fine) {
   .pulso-xlsform-frame .pulso-xfs-iconbtn:hover:not(:disabled) {

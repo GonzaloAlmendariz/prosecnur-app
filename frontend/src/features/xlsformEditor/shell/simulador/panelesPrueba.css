@@ -51,10 +51,10 @@
 /* La hoja de prueba en el centro con las dos columnas a los lados; bajo 1180 px, solo la hoja como antes. */
 .pulso-xfsim-main.con-paneles { display: grid; grid-template-columns: 250px minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
 .pulso-xfsim-main.con-paneles > .pulso-xfsim-sheet { justify-self: center; width: 100%; max-width: 680px; }
-/* A9 (2026-11-07): sin preguntas no hay columnas laterales; el vacío ocupa todo el ancho y queda al centro. */
+/* A9 (2026-11-07): sin preguntas no hay columnas laterales. El vacío del kit va arriba a todo el ancho, como en
+ * Vista del cuestionario y Filtros de opciones. */
 .pulso-xfsim-main.con-paneles > .pulso-xfsim-empty {
-  grid-column: 1 / -1; justify-self: center; align-self: center; width: 100%; max-width: 420px;
-  min-height: 50vh; margin: 0; justify-content: center;
+  grid-column: 1 / -1; align-self: start; width: 100%; max-width: none; margin: 0; text-align: initial;
 }
 /* Bajo 1180 px los paneles no caben al lado: la cabecera muestra un botón por panel y el elegido se abre arriba de la
  * hoja, a todo el ancho de la columna y sin desplazamiento propio (el dueño del scroll sigue siendo la prueba). */

@@ -445,9 +445,8 @@
 }
 
 .pulso-xfsim-input:focus-visible {
-  outline: none;
   border-color: var(--pulso-primary);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* ── select_one con appearance minimal/dropdown: select nativo ─────────── */
@@ -820,9 +819,8 @@ input[type="range"].pulso-xfsim-range-input:focus-visible::-moz-range-thumb {
 .pulso-xfsim-pill:focus-visible,
 .pulso-xfsim-option:focus-visible,
 .pulso-xfsim-edit:focus-visible {
-  outline: none;
   opacity: 1;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* ── Reduced motion ────────────────────────────────────────────────────── */

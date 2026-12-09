@@ -221,15 +221,6 @@ const HALOS_SOLOS_HEREDADOS: Record<string, number> = {
   "features/recopiladores/styles/delivery.css": 1,
   "features/recopiladores/styles/origen.css": 1,
   "features/validacion/validacion-v2.css": 2,
-  "features/xlsformEditor/canvas/ficha/ficha.css": 1,
-  "features/xlsformEditor/canvas-graph/condicionPanel.css": 1,
-  "features/xlsformEditor/shell/simulador/grillaPrueba.css": 1,
-  "features/xlsformEditor/styles/xf-canvas.css": 5,
-  "features/xlsformEditor/styles/xf-graph/03-leyenda-minimap-indicador-de.css": 9,
-  "features/xlsformEditor/styles/xf-inspector.css": 7,
-  "features/xlsformEditor/styles/xf-sheets.css": 4,
-  "features/xlsformEditor/styles/xf-simulator.css": 4,
-  "features/xlsformEditor/styles/xf-text-rules.css": 7,
   "features/xlsformEditor/styles/xlsform-v2/05-choice-row-fila-ordenable-de.css": 1,
 };
 

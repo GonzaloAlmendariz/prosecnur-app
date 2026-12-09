@@ -238,8 +238,7 @@
 .pulso-xlsform-frame .pulso-canvas-addbetween-back:focus-visible,
 .pulso-xlsform-frame .pulso-canvas-section-toggle:focus-visible,
 .pulso-xlsform-frame .pulso-focus-mode-toggle button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {

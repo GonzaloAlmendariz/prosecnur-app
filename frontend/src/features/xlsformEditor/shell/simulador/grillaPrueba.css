@@ -52,8 +52,7 @@
 }
 
 .pulso-xfsim-grilla-celda:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 .pulso-xfsim-grilla-celda.is-selected {
