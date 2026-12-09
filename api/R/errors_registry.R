@@ -306,6 +306,9 @@ errores_registrados <- function() {
     "E_HOJAS_RUTA_DIMENSION_AMBITO",                         "hojas_ruta_dimensiones_cuota.R",    "422",
     "E_HOJAS_RUTA_DIMENSION_FASE",                           "hojas_ruta_dimensiones_cuota.R",    "409",
     # Contornos por región del lienzo (paquete por regiones, R2).
+    # ADR 0158: muestra rural por centros poblados.
+    "E_HOJAS_RUTA_RURAL_MARCO",                              "hojas_ruta_muestra_rural.R",        "422",
+    "E_HOJAS_RUTA_RURAL_PARAMETROS",                         "hojas_ruta_muestra_rural.R",        "422",
     "E_HOJAS_RUTA_REGION",                                   "router_hojas_ruta_contornos.R",     "400",
     "E_HOJAS_RUTA_REGION_SIN_CONTORNOS",                     "router_hojas_ruta_contornos.R",     "404",
     # Base de reparto 2025 por distrito (ADR 0131 §2).

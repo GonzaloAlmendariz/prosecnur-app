@@ -5,6 +5,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { MapPin } from "../../../../vendor/lucide-react";
 import { cajaDeCentro, nombreDelCentro, ordenarCentros, type EstadoCentros } from "./centrosPoblados";
 import { FilaFoco } from "./FilaFoco";
+import { MuestraRuralDistrito } from "./MuestraRuralDistrito";
 import "./panelCapa.css";
 
 const COLUMNAS = "44px minmax(0, 1fr) 64px 52px";
@@ -15,7 +16,7 @@ const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
  * Panel de la capa "Centros poblados" del distrito: cuántos hay, urbanos y rurales, sus habitantes, y la lista con su
  * código y su población del censo. Cada fila señala su punto en el mapa y el clic lo encuadra, como las zonas y las vías.
  */
-export function PanelCentrosPoblados({ estado }: { estado: EstadoCentros }) {
+export function PanelCentrosPoblados({ estado, ubigeo = null, soloRurales = false }: { estado: EstadoCentros; ubigeo?: string | null; soloRurales?: boolean }) {
   const [busqueda, setBusqueda] = useState("");
   const todos = useMemo(() => ordenarCentros(estado.centros ?? []), [estado.centros]);
   const filtro = sinTildes(busqueda.trim());
@@ -44,6 +45,7 @@ export function PanelCentrosPoblados({ estado }: { estado: EstadoCentros }) {
         <div><dd>{formatoConteo(rurales)}</dd><dt>{rurales === 1 ? "rural" : "rurales"}</dt></div>
         {conPoblacion.length ? <div><dd>{formatoConteo(habitantes)}</dd><dt>{habitantes === 1 ? "habitante" : "habitantes"}</dt></div> : null}
       </dl>
+      {ubigeo ? <MuestraRuralDistrito ubigeo={ubigeo} soloRurales={soloRurales} centros={todos} /> : null}
       <section className="hr-pcapa-bloque" data-crece="">
         <h3>Cada centro poblado<span>{filtro ? `${formatoConteo(filas.length)} de ${formatoConteo(todos.length)}` : "urbanos primero"}</span></h3>
         <input className="hr-mapa-buscar" type="search" aria-label="Buscar centro poblado" placeholder="Nombre o código" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />

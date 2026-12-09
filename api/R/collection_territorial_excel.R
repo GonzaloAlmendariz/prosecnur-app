@@ -197,6 +197,8 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
                            col_id = match("Código de manzana", .MTX_COLUMNAS), col_enc = col_enc,
                            col_ump = match("UMP", .MTX_COLUMNAS), variante = variante, declarado_de = declarado_de)
 
+  collection_territorial_muestra_rural_hoja(wb, collection_territorial_muestra_rural(session_get(sid)))  # ADR 0158 §8
+
   # Con qué foto se generó: al subirlo, una huella distinta se avisa.
   openxlsx::addWorksheet(wb, .MTX_HOJA_CONTROL, visible = FALSE)
   openxlsx::writeData(wb, .MTX_HOJA_CONTROL, data.frame(

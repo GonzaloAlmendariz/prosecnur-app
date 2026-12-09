@@ -197,4 +197,5 @@
 .rec-cpu-centro-codigo,
 .rec-cpu-centro-coord { font-variant-numeric: tabular-nums; user-select: all; }
 .rec-cpu-centro-falta { color: var(--pulso-warn-fg); font-weight: 600; }
+.rec-rural-cierto { margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: var(--pulso-type-micro-size); font-weight: 700; color: var(--pulso-text-soft); background: var(--pulso-surface-2); box-shadow: inset 0 0 0 1px var(--pulso-border); white-space: nowrap; }
 .rec-cpu-centros-pie { display: flex; flex-wrap: wrap; gap: 8px; }
