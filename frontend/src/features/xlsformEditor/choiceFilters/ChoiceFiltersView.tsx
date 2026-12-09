@@ -22,6 +22,9 @@ import { ListaFiltros } from "./ListaFiltros";
 import { analizarTodos } from "./modeloFiltros";
 import { preguntasElegibles } from "./candidatasFiltro";
 import { NuevoFiltro } from "./NuevoFiltro";
+import { SugerenciasCascada } from "./SugerenciasCascada";
+import { aplicarSugerencia, sugerirCascadas } from "./sugerenciasCascada";
+import { CabeceraDePestana } from "../shell/CabeceraDePestana";
 import "../kit/riel.css";
 import "../styles/xf-choice-filters.css";
 import "../styles/xf-filtros-zona.css";
@@ -70,7 +73,8 @@ export function ChoiceFiltersView({
     const choices = { columns: choicesColumns, rows: choicesRows };
     const filtros = analizarTodos({ structure, choices });
     const { porNombre, destinos, candidatasDe, numericasDe } = preguntasElegibles(structure, new Map(filtros.map((f) => [f.pregunta, f.tipo])));
-    return { filtros, frases: frasesDeFiltros(structure, choicesColumns, choicesRows), porNombre, destinos, candidatasDe, numericasDe };
+    const sugerencias = sugerirCascadas(structure, choices);
+    return { filtros, frases: frasesDeFiltros(structure, choicesColumns, choicesRows), porNombre, destinos, candidatasDe, numericasDe, sugerencias };
   }, [open, structure, choicesColumns, choicesRows]);
 
   if (!open) return null;
@@ -84,26 +88,26 @@ export function ChoiceFiltersView({
 
   return (
     <div className="pulso-xcf-overlay is-embebido xcf" role="region" aria-label="Filtros de opciones del formulario" data-audit-ready={ready ? "true" : "false"}>
-      <header className="pulso-xcf-header xcf-cab">
-        <div className="xcf-cab__titulo">
-          <strong>Filtros de opciones</strong>
-          <span>
-            {filtros.length === 1 ? "1 pregunta filtra sus opciones" : `${filtros.length} preguntas filtran sus opciones`}
-            {porRevisar ? `, ${porRevisar} por revisar` : ""}
-          </span>
-        </div>
-        {puedeEditar && model && workbook ? (
+      <CabeceraDePestana
+        pestana="filtros"
+        detalle={`${filtros.length === 1 ? "1 pregunta filtra sus opciones" : `${filtros.length} preguntas filtran sus opciones`}${porRevisar ? `, ${porRevisar} por revisar` : ""}`}
+        control={puedeEditar && model && workbook ? (
           <NuevoFiltro preguntas={model.destinos} candidatasDe={model.candidatasDe} numericasDe={model.numericasDe} workbook={workbook} onAbrir={(n) => { setEditando(null); onSeleccionar(n); }}
             onCrear={(wb, n) => { escribir(wb); setEditando(null); onSeleccionar(n); }} />
-        ) : null}
-      </header>
+        ) : undefined}
+      />
+
+      <SugerenciasCascada
+        sugerencias={model?.sugerencias ?? []}
+        onAplicar={puedeEditar && workbook ? (sug) => { escribir(aplicarSugerencia(workbook, sug)); setEditando(null); onSeleccionar(sug.hija); } : null}
+      />
 
       {!actual ? (
         <EstadoVacio
           tamano="normal"
           icono={<SlidersHorizontal size={20} />}
           titulo="Ninguna pregunta filtra sus opciones"
-          descripcion={puedeEditar ? 'Usa "Nuevo filtro" para crear el primero.' : undefined}
+          descripcion={puedeEditar && !model?.sugerencias.length ? 'Usa "Nuevo filtro" para crear el primero.' : undefined}
         />
       ) : (
         <div className="xcf-gestion" data-qa-geometry-group="xlsform/filtros-gestion" data-qa-geometry-contract="intrinsic">
