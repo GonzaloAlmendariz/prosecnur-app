@@ -5,7 +5,7 @@
  * corto, que es el nombre que ve el lector.
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -18,12 +18,13 @@ import { excluirPregunta, LARGO_ROTULO, rotularPregunta } from "../modelo/operac
 import type { FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { rotuloCorto } from "../modelo/rotulos";
-import { listasDeEscala, preguntasPorSeccion } from "./modeloDatos";
+import { listasDeEscala, PREGUNTAS_SIN_SECCION, preguntasPorSeccion } from "./modeloDatos";
 import { ListasDeEscala } from "./ListasDeEscala";
 import { TiraDeRespuestas } from "./TiraDeRespuestas";
 import { useFrecuencias } from "./useFrecuencias";
 import { useCapasVigentes } from "../estado/baseVigente";
-import { useBasesDelEstudio } from "../estado/useBases";
+import { useBasesDeLaVista, useBasesDelEstudio } from "../estado/useBases";
+import { colorDeOpcion } from "../bloques/colorDeOpcion";
 import { baseDelFiltro } from "../modelo/bases";
 
 /** Una fila es el encabezado de una sección (con su cuenta) o una pregunta. */
@@ -75,18 +76,25 @@ function CampoDeRotulo({ base, v, valor }: { base: string; v: VariableDeFuente; 
 export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
   const capas = useCapasVigentes(tablero);
   const { varias, predeterminada } = useBasesDelEstudio();
+  // El color de cada opción es el que tendrá en sus gráficos, el mismo de la biblioteca de Diseño (auditoría estética D4).
+  const listasDeLaBase = useBasesDeLaVista(tablero).listas?.[capas.base_datos];
+  const colorDe = useCallback(
+    (variable: string, codigo: string | null) => colorDeOpcion({ listas: listasDeLaBase, paletas: capas.paletas }, variable, codigo),
+    [listasDeLaBase, capas.paletas],
+  );
   const [busqueda, setBusqueda] = useState("");
   const grupos = useMemo(() => preguntasPorSeccion(fuente, capas, busqueda), [fuente, capas, busqueda]);
   const filas: Fila[] = useMemo(
     () =>
       grupos.flatMap((g): Fila[] => [
-        {
+        // Un estudio sin secciones no lleva la fila "Preguntas sin sección": no separa nada (auditoría estética D9).
+        ...(grupos.length === 1 && g.seccion === PREGUNTAS_SIN_SECCION ? [] : [{
           tipo: "seccion",
           id: g.id,
           seccion: g.seccion,
           incluidas: g.preguntas.filter((v) => !capas.excluidas.includes(v.variable)).length,
           total: g.preguntas.length,
-        },
+        } satisfies Fila]),
         ...g.preguntas.map((v): Fila => ({ tipo: "pregunta", v, seccion: g.seccion })),
       ]),
     [grupos, capas.excluidas],
@@ -152,6 +160,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
           estado={frecuencias.estado === "listo" ? "listo" : frecuencias.estado}
           resultado={frecuencias.estado === "listo" ? frecuencias.resultados[f.v.variable] ?? null : null}
           suprimir={tablero.minimo_casos.suprimir}
+          colorDe={(codigo) => colorDe(f.v.variable, codigo)}
         />
       ),
     },
