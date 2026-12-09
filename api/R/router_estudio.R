@@ -314,11 +314,11 @@
   warnings <- list()
   if (!accreditation_declared && length(survey_sources)) {
     warning <- if (identical(profile_family, "acreditacion")) {
-      "Hay fuentes de encuesta en Monitoreo, pero la ruta de acreditación no fue seleccionada explícitamente."
+      "Hay fuentes de encuesta en Monitoreo, pero la ruta multiactor no fue seleccionada explícitamente."
     } else if (source_suggests_accreditation) {
-      "Los nombres de fuentes mencionan acreditación, pero eso no declara el estudio; selecciona explícitamente la ruta en Monitoreo."
+      "Los nombres de fuentes mencionan acreditación, pero eso no declara el estudio multiactor; selecciona explícitamente la ruta en Monitoreo."
     } else {
-      "Hay fuentes de encuesta en Monitoreo, pero el estudio no fue declarado explícitamente como acreditación."
+      "Hay fuentes de encuesta en Monitoreo, pero el estudio no fue declarado explícitamente como multiactor."
     }
     warnings <- c(warnings, warning)
   }
@@ -390,9 +390,9 @@
     message = if (length(groups)) {
       sprintf("Detecté %d grupo%s de encuesta desde Monitoreo.", length(groups), if (length(groups) == 1L) "" else "s")
     } else if (accreditation_declared) {
-      "El estudio está declarado como acreditación, pero no encontré fuentes activas de encuesta para Procesamiento."
+      "El estudio está declarado como multiactor, pero no encontré fuentes activas de encuesta para Procesamiento."
     } else {
-      "No encontré un monitoreo de acreditación con fuentes de encuesta listas para sugerir."
+      "No encontré un monitoreo multiactor con fuentes de encuesta listas para sugerir."
     },
     summary = list(
       monitoring_sources_count = length(sources),

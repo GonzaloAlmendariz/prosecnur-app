@@ -13,7 +13,8 @@
  * por base para lo que es de cada base y una sola vez lo del estudio.
  */
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import type { FichaDelEstudio } from "../modelo/tipos";
@@ -85,6 +86,10 @@ function Valor({ celda, pieza, marcar }: { celda: CeldaDeFicha; pieza: PiezaDeFi
 /** Cuerpo de la ficha: dos columnas (dato y valor) o, con varias bases, una columna por base. */
 export function CuerpoDeFicha({ ficha, marcarDeducidos, clase = "tb-ficha-tecnica" }: { ficha: FichaDelEstudio; marcarDeducidos: boolean; clase?: string }) {
   const porBase = fichaPorBase(ficha);
+  // En una celda de filas fijas, los datos que no caben salen enteros y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  // Fuera de una celda (la lámina de metodología) la medida no actúa.
+  const lista = useRef<HTMLElement | null>(null);
+  useBarrasEnLaCelda(lista, true);
   if (porBase) {
     const n = porBase.bases.length;
     return (
@@ -99,7 +104,9 @@ export function CuerpoDeFicha({ ficha, marcarDeducidos, clase = "tb-ficha-tecnic
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={(el) => {
+          lista.current = el;
+        }}>
           {porBase.filas.map((fila) => (
             <tr key={fila.pieza}>
               <th scope="row">{fila.rotulo}</th>
@@ -121,7 +128,12 @@ export function CuerpoDeFicha({ ficha, marcarDeducidos, clase = "tb-ficha-tecnic
     );
   }
   return (
-    <dl className={clase}>
+    <dl
+      ref={(el) => {
+        lista.current = el;
+      }}
+      className={clase}
+    >
       {filasDetalladas(ficha).map((fila) => (
         <div key={fila.pieza}>
           <dt>{fila.rotulo}</dt>

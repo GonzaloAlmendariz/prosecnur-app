@@ -868,7 +868,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     modos: [
       {
         id: "acreditacion",
-        label: "Acreditación",
+        label: "Multiactor",
         sections: [
           // Esqueleto común de cuatro secciones (revamp, 2026-10-23). Las
           // direcciones anteriores (`fuentes`, `consultas`, `telefonico`) se

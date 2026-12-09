@@ -17,7 +17,8 @@
  */
 
 import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
@@ -90,8 +91,11 @@ export const categoriaDe = (i: Interaccion, codigo: string | null): Resaltado =>
 function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion }) {
   const opciones = opcionesDe(r);
   const k = opciones.length;
+  // En una celda de filas fijas, los grupos que no caben salen enteros y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
-    <ol className="tb-cruce" style={{ "--tb-filas": segmentosDe(r).length } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
+    <ol ref={lista} className="tb-cruce" style={{ "--tb-filas": segmentosDe(r).length } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
       {segmentosDe(r).map((s) => {
         const celdas = celdasDelSegmento(r, s.codigo);
         const sit = situacionDelSegmento(celdas);
@@ -138,8 +142,11 @@ function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBl
 }
 
 function Agrupadas({ r, contexto, i: ia, segmentos = segmentosDe(r) }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion; segmentos?: Segmento[] }) {
+  // Las opciones que no caben salen enteras, con "y N más", como las barras.
+  const lista = useRef<HTMLOListElement | null>(null);
+  useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
-    <ol className="tb-agrupadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
+    <ol ref={lista} className="tb-agrupadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
       {opcionesDe(r).map((o) => (
         <li key={`${o.codigo ?? "x"}-${o.etiqueta}`} className="tb-agrupada" data-ancla={o.codigo ?? undefined}>
           <span className="tb-agrupada-rot" title={o.etiqueta || undefined}>{o.etiqueta}</span>
@@ -253,7 +260,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {

@@ -81,12 +81,14 @@ const LATIDO_MS = 1000;
 
 /**
  * Llegada desde "Ver en la página": si el bloque es el pedido, se centra en el área del lienzo (sin mover el cuerpo del
- * módulo) cuando la escala ya se asentó, y late una vez. Se toma al montar: la llegada siempre abre Diseño de nuevo.
+ * módulo) cuando la escala ya se asentó, y late una vez. Se toma al montar (la llegada desde Armar abre Diseño de
+ * nuevo) o, con el bloque ya montado, cuando se pide para él ("N sin terminar" en la barra del lienzo).
  */
 function useLlegada(id: string, nodo: { current: HTMLDivElement | null }, movimientoReducido: boolean): boolean {
   const [latiendo, setLatiendo] = useState(false);
+  const pedida = useLlegadaAlBloque((s) => (s.llegada?.bloque === id ? s.llegada.vez : null));
   useEffect(() => {
-    if (useLlegadaAlBloque.getState().llegada?.bloque !== id) return undefined;
+    if (pedida === null) return undefined;
     let cuadro = 0;
     let fin = 0;
     // Dos cuadros: el lienzo mide su área y fija la escala antes de que se mida el bloque. Se toma recién ahí: el modo
@@ -110,7 +112,7 @@ function useLlegada(id: string, nodo: { current: HTMLDivElement | null }, movimi
       window.cancelAnimationFrame(cuadro);
       window.clearTimeout(fin);
     };
-  }, [id, nodo, movimientoReducido]);
+  }, [id, nodo, movimientoReducido, pedida]);
   return latiendo;
 }
 

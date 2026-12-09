@@ -47,6 +47,18 @@ test_that("la escala va en fila por defecto y vuelve a lista si se apaga o si la
 })
 
 test_that("la geometria de la escala es la misma celda a una y a dos columnas, y cede si la palabra no cabe", {
+  # Se mide dentro del dispositivo del formulario, como el motor. Fuera de el,
+  # grid mide con el dispositivo que otro test dejara abierto (un png cambia el
+  # corte y la escala angosta salia NULL segun el orden de los archivos en CI).
+  skip_if_not(isTRUE(capabilities("cairo")), "sin cairo")
+  pdf_tmp <- tempfile(fileext = ".pdf")
+  .form_fuente_dispositivo(pdf_tmp)
+  dev_form <- grDevices::dev.cur()
+  withr::defer({
+    grDevices::dev.off(dev_form)
+    .form_glifos_apagar()
+    unlink(pdf_tmp)
+  })
   ops <- lapply(c("Muy en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Muy de acuerdo"),
                 function(l) list(label = l, code = "1"))
   ancha <- .form_pdf_escala_geom(ops, 0.86)

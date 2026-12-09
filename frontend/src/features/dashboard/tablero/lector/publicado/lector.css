@@ -222,7 +222,8 @@
 }
 
 .tb-vistas-nueva input,
-.tb-vistas-aviso input {
+.tb-vistas-aviso input,
+.tb-buscar-campo {
   flex: 1 1 auto;
   min-width: 0;
   min-height: var(--pulso-control-height-accion);
@@ -236,7 +237,8 @@
 }
 
 .tb-vistas-nueva input:focus-visible,
-.tb-vistas-aviso input:focus-visible {
+.tb-vistas-aviso input:focus-visible,
+.tb-buscar-campo:focus-visible {
   outline: var(--mov-foco);
   outline-offset: 1px;
 }
@@ -398,4 +400,19 @@
   .tb-resaltado-ficha {
     animation: none;
   }
+}
+
+/* Buscar en el tablero (`envoltura/BuscarEnElTablero.tsx`): el mismo desplegable que Vistas. */
+.tb-buscar-vacio {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* El bloque al que se saltó se marca un momento con el anillo de foco, para que se vea dónde quedó. */
+.tb-celda.is-encontrado {
+  outline: 2px solid var(--pulso-primary);
+  outline-offset: 4px;
+  border-radius: var(--pulso-radius-card);
+  transition: outline-color var(--motion-dur-fast, 160ms) var(--motion-ease-out, ease-out);
 }

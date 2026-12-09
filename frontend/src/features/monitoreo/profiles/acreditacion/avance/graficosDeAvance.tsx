@@ -69,27 +69,15 @@ export function anchoPorDia(ancho: number, dias: number, { ranuras = 1, tope = I
 export { ALTO_DEL_EJE_DE_FECHAS, ANCHO_DEL_DIA, ejeDeFechas, rotulosDeFecha, type RotuloDeDia } from "../../../core/ejeDeFechas";
 
 /**
- * El eje de fechas de Avance: **todos los días llevan su fecha** (`letraQueCabe`).
- * Mientras el número del día cabe en horizontal, va con el mes debajo donde
- * empieza, como en el eje común; si no cabe ni al piso, cada fecha se gira
- * («29/10») y el mes va dentro de ella.
+ * El eje de fechas de Avance. Las barras son diarias; el eje rotula una fecha
+ * cada N días (2, 3, 7, según el ancho de cada día, como el eje común) y
+ * siempre la última. Nunca se gira: el día con el mes debajo donde empieza.
+ * Los días sin rótulo se leen al pasar el cursor por la barra.
  */
 export function EjeDeFechas({ fechas, paso, x, alto }: { fechas: readonly string[]; paso: number; x: (indice: number) => number; alto: number }) {
-  // Todos los índices: el eje común salta días cuando el paso no llega a ANCHO_DEL_DIA.
-  const rotulos = ejeDeFechasComun(fechas, Math.max(paso, ANCHO_DEL_DIA));
-  const letra = letraQueCabe(paso, rotulos.map((rotulo) => rotulo.dia), { maxima: 11 });
-  if (letra.girar) {
-    return (
-      <g>
-        {rotulos.map((rotulo) => (
-          <text key={`${fechas[rotulo.indice]}-${rotulo.indice}`} className="acr-av-eje" style={{ fontSize: letra.letra }}
-            transform={`translate(${x(rotulo.indice)} ${alto - ALTO_DEL_EJE_DE_FECHAS + 4}) rotate(-90)`} textAnchor="end" dominantBaseline="central">
-            {fechaGirada(fechas[rotulo.indice], rotulo.dia)}
-          </text>
-        ))}
-      </g>
-    );
-  }
+  const rotulos = ejeDeFechasComun(fechas, paso);
+  const cada = Math.max(1, Math.ceil(ANCHO_DEL_DIA / Math.max(paso, 0.0001)));
+  const letra = letraQueCabe(paso * cada, rotulos.map((rotulo) => rotulo.dia), { maxima: 11, girable: false });
   return (
     <g>
       {rotulos.map((rotulo) => (
@@ -100,12 +88,6 @@ export function EjeDeFechas({ fechas, paso, x, alto }: { fechas: readonly string
       ))}
     </g>
   );
-}
-
-/** «29/10» de una fecha ISO; lo que no es fecha va tal cual. */
-function fechaGirada(fecha: string, respaldo: string): string {
-  const [, mes, dia] = String(fecha ?? "").slice(0, 10).split("-").map(Number);
-  return mes && dia ? `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}` : respaldo;
 }
 
 /** La cifra sobre una barra, a la letra común del gráfico; girada, sube desde la barra. */

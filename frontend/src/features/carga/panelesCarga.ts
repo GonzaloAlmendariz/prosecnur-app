@@ -17,9 +17,10 @@ export const PANEL_EMPAREJAMIENTO_FUENTE: PanelDeclarado = {
 };
 
 /**
- * Carga › Equivalencias: segmentos de cruce del estudio (ADR 0107), la tabla
- * segmento × base. `?panel=segmentos`; con `foco=<clave>`, ese segmento. El
- * recorrido de la serie ya enlaza aquí; el panel lo monta su propio componente.
+ * Carga › Equivalencias y Carga › Variables: segmentos de cruce del estudio
+ * (ADR 0107), la tabla segmento × base. `?panel=segmentos`; con `foco=<clave>`,
+ * ese segmento. El recorrido de la serie ya enlaza aquí; el panel lo monta su
+ * propio componente. Con una sola base no hay Equivalencias: se entra por Variables.
  */
 export const PANEL_SEGMENTOS: PanelDeclarado = {
   id: "segmentos",

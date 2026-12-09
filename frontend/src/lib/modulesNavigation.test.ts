@@ -253,7 +253,7 @@ describe("manifiesto primario de navegación", () => {
     }))).toEqual([
       {
         id: "acreditacion",
-        label: "Acreditación",
+        label: "Multiactor",
         sections: [
           // Esqueleto común de cuatro secciones (revamp de acreditación, A1).
           { id: "insumos", label: "Insumos", to: "/monitoreo?seccion=insumos", layoutPolicy: "viewport" },

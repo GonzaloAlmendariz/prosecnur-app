@@ -402,7 +402,7 @@ export function universityFacultyConfidence(N: number) {
 // del motor R (AS241), verificada por el test de paridad TS↔R.
 
 export function defaultTitleFor(mode: ActiveDesk) {
-  if (mode === "acreditacion") return "Diseño muestral de acreditación";
+  if (mode === "acreditacion") return "Diseño muestral multiactor";
   if (mode === "opinion_universitaria") return "Muestra de cursos-horario";
   return "Diseño muestral desde marco disponible";
 }

@@ -83,7 +83,8 @@ const SNAPSHOT_TABLAS: Record<string, number> = {
   "features/carga/SavNormalizationReviewDialog.tsx": 1,
   "features/carga/fuentes/VariableComparadaTarjeta.tsx": 1,
   "features/carga/fuentes/VistaPreviaFormularioPublicado.tsx": 1,
-  "features/carga/segmentos/SegmentoEnBase.tsx": 1,
+  // R21: la tabla del mapa se movió a MapaDeCodigosSegmento, que la usan el origen y las adicionales.
+  "features/carga/segmentos/MapaDeCodigosSegmento.tsx": 1,
   "features/carga/segmentos/SegmentosPanel.tsx": 1,
   "features/codificacion/AgruparCategoriasCodificador.tsx": 3,
   "features/dashboard/tabs/BaseDatosTab/index.tsx": 2,

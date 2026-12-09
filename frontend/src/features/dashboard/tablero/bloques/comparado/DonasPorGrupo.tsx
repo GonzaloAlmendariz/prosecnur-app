@@ -44,7 +44,11 @@ const tonoDeRespuesta = (contexto: ContextoDeBloque, variable: string | null, co
 /** Radio y grosor del anillo de un grupo (de 0.6 a 1 del radio, como el prototipo) y del anillo fino del Total. */
 const ANILLO = { r: 40, grosor: 20 } as const;
 const FINO = { r: 27.6, grosor: 2.2 } as const;
-/** El anillo del Total suelto (columna de la izquierda): el mismo fino, en un dibujo del mismo tamaño. */
+/**
+ * El anillo del Total suelto (columna de la izquierda) va con el grosor de un grupo: con el fino solo, en un dibujo más
+ * chico que los demás, se leía como una dona vacía (revisión de la guía, 2026-12-08). El fino sigue dentro de cada
+ * grupo para compararlo con el Total.
+ */
 
 type Anillo = {
   celdas: readonly (Celda | null | undefined)[];
@@ -100,13 +104,13 @@ function Arcos({ celdas, filas, contexto, ia, r, grupo, trama, medida, clase }: 
   );
 }
 
-/** El dibujo de una dona: el anillo del grupo con el fino del Total dentro, o solo el fino (el Total suelto). */
+/** El dibujo de una dona: el anillo del grupo con el fino del Total dentro, o el Total suelto con el grosor de un grupo. */
 function Dibujo({ grupo, j, r, celdasGrupo, celdasTotal, filas, contexto, ia, trama }: { grupo: GrupoComparado | null; j: number | null; r: Resultado | null; celdasGrupo: readonly (Celda | null | undefined)[] | null; celdasTotal: readonly (Celda | null | undefined)[]; filas: readonly FilaComparada[]; contexto: ContextoDeBloque; ia: Interaccion; trama: string }) {
   return (
     <span className="tb-donas-marco">
       <svg className="tb-donas-anillo" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-cmp-anillo={j === null ? "total" : String(j)}>
         {celdasGrupo ? <Arcos celdas={celdasGrupo} filas={filas} contexto={contexto} ia={ia} r={r} grupo={grupo} trama={grupo?.chica ? trama : null} medida={ANILLO} clase="tb-donas-grupo" /> : null}
-        <Arcos celdas={celdasTotal} filas={filas} contexto={contexto} ia={ia} r={null} grupo={null} trama={null} medida={FINO} clase="tb-donas-total" />
+        <Arcos celdas={celdasTotal} filas={filas} contexto={contexto} ia={ia} r={null} grupo={null} trama={null} medida={celdasGrupo ? FINO : ANILLO} clase="tb-donas-total" />
       </svg>
     </span>
   );
