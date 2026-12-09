@@ -36,7 +36,7 @@ const LECTURA = {
 
 const CASOS = {
   nombre: "Corte II",
-  fechas: "del 26-11 al 28-11",
+  fechas: "del 26 al 28 nov",
   seleccionado: true,
   lote_id: "ronda-2",
   por_motivo: { sorteo: 1, sospecha: 1, marcado: 1 },
@@ -135,10 +135,10 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(filas.map((f) => f.querySelector("b")?.textContent)).toEqual(["Corte I", "Corte II", "Corte III"]);
     expect(filas.map((f) => f.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
     expect(filas[2].textContent).toContain("sin casos aún");
-    expect(contenedor.querySelector(".rec-sup-crono-cabeza .is-hoy")?.textContent).toBe("Hoyma01-12");
+    expect(contenedor.querySelector(".rec-sup-crono-cabeza .is-hoy")?.textContent).toBe("Hoymar1 dic");
 
     const texto = contenedor.textContent ?? "";
-    expect(texto).toContain("Corte II, encuestas del 26-11 al 28-11");
+    expect(texto).toContain("Corte II, encuestas del 26 al 28 nov");
     expect(texto).toContain("Lista para generar");
     expect(texto).toContain("Por selección aleatoria");
     expect(llamadas.some((l) => l.url.includes("/supervision/casos?id=telefonica.principal&corte=corte-2026-11-26"))).toBe(true);
@@ -200,7 +200,7 @@ describe("Supervisión › Cortes de supervisión", () => {
     await act(async () => { contenedor.querySelectorAll<HTMLButtonElement>(".rec-sup-crono-fila")[2].click(); });
     await esperar();
     const texto = contenedor.textContent ?? "";
-    expect(texto).toContain("Corte III, encuestas del 30-11 al 02-12");
+    expect(texto).toContain("Corte III, encuestas del 30 nov al 2 dic");
     expect(texto).toContain("Encuestas en curso");
     expect(texto).toContain("Monitoreo los elige al cerrar el corte");
     // Con el libro aparte, la base va a Drive; el Excel queda como descarga.

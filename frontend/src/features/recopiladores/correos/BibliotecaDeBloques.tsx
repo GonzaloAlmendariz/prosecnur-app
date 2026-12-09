@@ -12,6 +12,7 @@ import { useMisSecciones } from "./misSeccionesStore";
 import { useCabezaSinLugar } from "./topeDeLaBarra";
 import "./correosBiblioteca.css";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import { fechaCorta } from "../../../lib/formatoFecha";
 
 /** Tipo MIME del arrastre: lo lee la capa para saber qué bloque se suelta. */
 export const ARRASTRE_DE_BLOQUE = "application/x-pulso-bloque";
@@ -319,11 +320,6 @@ type Props = {
   onCerrar: () => void;
 };
 
-/** «24 oct» de una fecha ISO; vacío si no se lee. */
-function fechaCorta(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("es-PE", { day: "numeric", month: "short" }).replace(".", "");
-}
 
 /** Las secciones guardadas del estudio, primero en la biblioteca (lee el store). */
 function MisSecciones({ onElegir }: { onElegir: (seccion: MailSavedSection) => void }) {

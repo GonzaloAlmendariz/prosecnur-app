@@ -23,6 +23,7 @@ import "./styles/plantillas-equipo.css";
 import { CargaDeBloque } from "../../components/CargaDeBloque";
 import { FormatoDeSalida, FormatosDeSalida } from "./PaquetesAulasTablero";
 import { MODULO_MATERIAL } from "./entregas/modeloEntrega";
+import { fechaConAnio } from "../../lib/formatoFecha";
 
 const PIEZAS: readonly { pieza: PiezaDelEquipo; titulo: string; articulo: Articulo; llena: string; requiereEntrega: boolean }[] = [
   { pieza: "libro", titulo: "Libro del equipo", articulo: "el", llena: "Aulas Agendadas (fecha, hora y aplicador de cada aula) y Aulas Aplicadas (el parte)", requiereEntrega: true },
@@ -34,10 +35,7 @@ const PIEZAS: readonly { pieza: PiezaDelEquipo; titulo: string; articulo: Articu
 /** Donde Monitoreo rehace el reparto de cada día sobre la agenda (control, no material). */
 const A_MONITOREO_REPARTO = serializarDireccion({ modulo: "monitoreo", modo: "aulas", seccion: "modelo", pestana: "carga" });
 
-const fecha = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
-};
+const fecha = (iso: string) => fechaConAnio(iso) || iso;
 
 export function PlantillasDelEquipo() {
   const [entrega, setEntrega] = useState<EntregaDeAulas | null>(null);

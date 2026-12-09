@@ -153,7 +153,7 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     expect(r.cifras).toEqual([{ valor: 2, rotulo: "envíos" }, { valor: 7, rotulo: "bloques" }]);
     expect(r.avance).toEqual({ actual: 1, total: 2, rotulo: "envíos exportados" });
     expect(r.envios).toEqual([
-      { label: "Invitación", exportado: true, texto: "exportado 02/09" },
+      { label: "Invitación", exportado: true, texto: "exportado 2 set" },
       { label: "Recordatorio 1", exportado: false, texto: "pendiente" },
     ]);
   });

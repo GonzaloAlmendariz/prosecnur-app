@@ -22,6 +22,7 @@ import type {
 } from "../../../../api/mailContactos";
 import { filtrosComoJson } from "../../../../api/mailContactos";
 import { SIN_CIFRA, formatoConteo, formatoConteoDe } from "../../../../lib/formatoNumero";
+import { fechaConHora } from "../../../../lib/formatoFecha";
 
 // ---- Cifras -------------------------------------------------------------------
 
@@ -301,13 +302,9 @@ export function tarjetasDeResumen(r: ResumenDeContactos): TarjetaDeResumen[] {
   ];
 }
 
-/** «22/10/2026 14:30»; si no se puede leer, el texto tal cual. */
+/** "jue 22 oct, 14:30"; si no se puede leer, el texto tal cual. */
 export function fechaLegible(iso: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return iso;
-  return new Intl.DateTimeFormat("es-PE", {
-    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-  }).format(fecha);
+  return fechaConHora(iso) || iso;
 }
 
 // ---- Lista ------------------------------------------------------------------------

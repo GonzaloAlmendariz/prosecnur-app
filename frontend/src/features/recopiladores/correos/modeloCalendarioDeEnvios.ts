@@ -11,6 +11,7 @@
 // La app no sabe si un borrador se envió desde la plataforma: no hay estado "Enviado".
 
 import type { CronogramaDeEnvios } from "../../../api/materialCorreoCronograma";
+import { fechaDia } from "../../../lib/formatoFecha";
 
 export type EstadoDelEnvio = "exportado" | "vencido" | "planificado";
 
@@ -52,7 +53,7 @@ export const ROTULO_DE_ESTADO: Readonly<Record<EstadoDelEnvio, string>> = {
   planificado: "Planificado",
 };
 
-export const DIAS_DE_LA_SEMANA = ["lu", "ma", "mi", "ju", "vi", "sá", "do"] as const;
+export const DIAS_DE_LA_SEMANA = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"] as const;
 
 /** AAAA-MM-DD de una fecha local, sin pasar por UTC. */
 export function fechaLocal(d: Date): string {
@@ -79,10 +80,9 @@ function lunesDe(fecha: string): string {
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** "jue 3.12": el día de la semana y la fecha corta del oficio. */
+/** "jue 3 dic": el día de la semana y la fecha (`lib/formatoFecha`). */
 export function fechaCorta(fecha: string): string {
-  const d = aDate(fecha);
-  return `${DIAS_DE_LA_SEMANA[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}`;
+  return fechaDia(aDate(fecha));
 }
 
 export function calendarioDeLaCampana(
