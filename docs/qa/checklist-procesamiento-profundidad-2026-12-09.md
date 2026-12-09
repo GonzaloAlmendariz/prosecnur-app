@@ -64,3 +64,9 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | F7 | Etiquetas de la ficha de pregunta a 10.6 px y códigos a 10 px | components/procesamiento/FichaPregunta | Derivado al hilo de tipografía (pasada de roles A9 de mejoras-finas.md): es un componente del kit, fuera del PR 41 |
 | F9 | Silueta de carga de Bases con la cabecera vieja (verificador, 9.12): al hidratar la cabecera cambiaba de forma y bajaba 13 px | carga/CargaHidratando.tsx, carga-hidratacion.css | Hecho: la silueta usa CabeceraDePestana y su cuerpo no lleva el aire de arriba en Bases. Medido al recargar: silueta en y 177 antes del arreglo y la real en y 164; el aire de 12 px más el borde era la diferencia. bases.css pierde las reglas .pulso-bases-cabecera*, que ya nadie usaba |
 | F8 | Gris text-faint a 11.5 px con contraste 4.18 en la lista de láminas (posición y pregunta) | graficos/laminas | Hecho: posición y detalle en text-soft (estructuraInforme.css) |
+
+## Funciones nuevas de la tanda nocturna (9.12)
+
+| N.° | Qué | Dónde vive | Estado |
+|---|---|---|---|
+| N1 | El paso siguiente entre secciones: Cierre llevaba a Codificación y Revisión a Validación, pero Codificación y Analítica no decían a dónde seguir | codificacion/AdaptarPane.tsx, analitica/entrega/PestanaEntrega.tsx | Hecho: con la codificación aplicada y al día, la cabecera de Aplicar suma "Ir a Analítica" (primario; "Volver a aplicar" ya es secundario). Entrega, última pestaña de Analítica, lleva "Ir a Gráficos" con borde (el primario es Generar). Prueba en AdaptarPane.estados.test.tsx; Entrega vista a 1440x900 |

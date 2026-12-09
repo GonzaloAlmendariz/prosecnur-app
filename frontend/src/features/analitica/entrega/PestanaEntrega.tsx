@@ -15,11 +15,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { apiAnaliticaBasesInstrumento, apiAnaliticaBasesScriptR } from "../../../api/client";
 import { CabeceraDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import { MesaDePestana } from "../../../components/procesamiento/MesaDePestana";
+import { PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { Package } from "../../../vendor/lucide-react";
+import { ArrowRight, Package } from "../../../vendor/lucide-react";
 import { comparativosDisponibles } from "../panes/comparativosModel";
 import { EntregaDeBaseFinal } from "./EntregaDeBaseFinal";
 import { EntregaDeLaFicha } from "./EntregaDeLaFicha";
@@ -100,6 +101,13 @@ export function PestanaEntrega({ fuente }: { fuente: ReactNode }) {
                 titulo: "Base final, script, formulario y comparativo: la app no registra si ya se generaron ni si están al día",
               },
             ]}
+            // Entrega es la última pestaña de Analítica: el paso que sigue es el informe. Botón con borde, porque el
+            // primario de la vista es "Generar" del entregable elegido.
+            acciones={(
+              <PulsoButtonEnlace variant="secondary" size="sm" nav href="/graficos" data-testid="entrega-ir-a-graficos">
+                Ir a Gráficos <ArrowRight size={14} aria-hidden="true" />
+              </PulsoButtonEnlace>
+            )}
           />
         )}
       >

@@ -13,10 +13,10 @@ import { useId, useState, type ReactNode } from "react";
 import { Alert } from "../../components/Alert";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { FranjaRecorrido } from "../../components/procesamiento/FranjaRecorrido";
-import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoButton, PulsoButtonEnlace } from "../../components/PulsoButton";
 import { ErrorBlock } from "../../components/States";
 import { useSession } from "../../lib/SessionContext";
-import { Database, RefreshCw, Tags } from "../../vendor/lucide-react";
+import { ArrowRight, Database, RefreshCw, Tags } from "../../vendor/lucide-react";
 import { AdaptarAplicacion } from "./AdaptarAplicacion";
 import { AdaptarOmitidas } from "./AdaptarOmitidas";
 import { DetalleAplicar } from "./aplicar/DetalleAplicar";
@@ -94,6 +94,8 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
           : nPorAplicar > 0
             ? { tono: "parcial", texto: "Por aplicar" }
             : { tono: "neutro", texto: "Sin códigos" };
+  // Con la codificación aplicada y al día, el paso que sigue es Analítica, como Cierre lleva a Codificación.
+  const llevaAAnalitica = Boolean(estado && estado.tono === "listo" && estado.texto === "Aplicada");
   const cifras: CifraDePestana[] = nTotal > 0 && nListas !== null
     ? [{ clave: "listas", valor: formatoConteo(nListas), base: formatoConteo(nTotal), rotulo: nListas === 1 ? "pregunta lista" : "preguntas listas", tono: nListas > 0 ? "ok" : "neutral", rango: 1 }]
     : [];
@@ -110,6 +112,11 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
           <MenuDeArchivos base={base} />
           {plan ? (
             <BotonAplicar clave={clave} nPreguntas={nPorAplicar} yaCodificada={Boolean(yaCodificada)} aplicadaAntes={aplicadaAntes} onPulsado={() => setPedidoDeFoco((n) => n + 1)} />
+          ) : null}
+          {llevaAAnalitica ? (
+            <PulsoButtonEnlace variant="primary" size="sm" nav href="/analitica" data-testid="codificacion-ir-a-analitica">
+              Ir a Analítica <ArrowRight size={14} aria-hidden="true" />
+            </PulsoButtonEnlace>
           ) : null}
         </>
       )}
