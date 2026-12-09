@@ -172,3 +172,13 @@ Recetario sintético (`api/inst/recetario_catalogo`), 142 láminas en PPTX y 68 
 | I1 | Procesamiento, cabecera de pestaña (pedido de identidad) | La cabecera llevaba ícono de 40 a radio 12 y tarjeta de radio 16; el kit usa ícono de 36 a radio 10 y tarjeta de radio 14 | mesa-procesamiento.css | Hecho: tokens `--pulso-radius` y `--pulso-radius-card`. Visto en Analítica a 1440 |
 | I2 | Procesamiento, borde derecho del contenido (identidad, A4) | El contenido terminaba en 1392 a 1440 de ancho (marco en 1422, regla en 1398) y cambiaba según la barra de desplazamiento del sistema | mesa-procesamiento.css (barra propia de 9 px en `.pulso-main--processing .pulso-adaptive-main`) | Hecho: Carga, Validación, Codificación y Analítica terminan en 1398, medido. Gráficos ya va de marco a marco (18 a 1422) con su cabecera única |
 
+## Cierre del frente (9-12, pedido de cerrar con la cuota al 74 %)
+
+| # | Qué | Estado |
+|---|---|---|
+| C1 | Funciones nuevas recomendables de Procesamiento y Gráficos | Bloqueado: no se abrió la tanda; Gonzalo pidió cerrar lo que está en curso (13:59 UTC) |
+| C2 | Tipografía T26 y pesos (lista del hilo de tipografía, 60 líneas) | Bloqueado: depende del PR de tipografía; las hojas se tocan tras el merge del PR 41 para no chocar |
+| C3 | R34 (comillas angulares en "Avisos del informe") y R35 (rótulo de cuatro líneas en "Multiapilada divergente") | Bloqueado por el cierre: no se abrió la tanda |
+| C4 | Zonas de clic menores a 24 px (asas de lámina, enlaces de conteo, interruptores) y adopción de AsaDeArrastre | Bloqueado: AsaDeArrastre vive en el PR 51, sin merge a main |
+| C5 | Quitar del panel su libro, frecuencias y cruces propios (D6.2) | Bloqueado: se deja hasta que Gonzalo vea la base derivada en uso |
+
