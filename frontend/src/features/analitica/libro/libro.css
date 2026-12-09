@@ -40,13 +40,12 @@
   background: transparent;
   color: var(--pulso-text-soft);
   box-shadow: none;
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-body-weight);
 }
 
-.pulso-analitica-frame .libro-superficie .analitica-segmented button:hover:not(:disabled):not(.is-on),
-.pulso-analitica-frame .libro-superficie .analitica-segmented button:focus-visible:not(.is-on) {
-  background: var(--pulso-surface);
+.pulso-analitica-frame .libro-superficie .analitica-segmented button:hover:not(:disabled):not(.is-on) {
+  background: transparent;
   color: var(--pulso-text);
   box-shadow: none;
 }
@@ -54,7 +53,7 @@
 .pulso-analitica-frame .libro-superficie .analitica-segmented button.is-on,
 .libro-superficie .analitica-segmented button.is-on {
   background: var(--pulso-surface);
-  color: var(--pulso-text);
+  color: var(--module-accent, var(--pulso-module-processing));
   box-shadow: var(--pulso-shadow-low), inset 0 0 0 1px var(--pulso-border);
   font-weight: var(--pulso-weight-semibold);
 }
@@ -152,9 +151,12 @@
 }
 
 .libro-codigo {
-  display: inline-block;
-  max-inline-size: 100%;
+  /* Barrida 9 dic: un código partido en su "_" ("consulta_ / mision") dibujaba un bloque gris de dos líneas con el
+     ancho de la más larga; en línea, cada tramo lleva su propia ficha. */
+  display: inline;
   padding: 0 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
   font-size: var(--pulso-type-caption-size);

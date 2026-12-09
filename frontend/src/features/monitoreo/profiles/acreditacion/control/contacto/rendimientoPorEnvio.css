@@ -1,0 +1,245 @@
+/* Control › Correo: rendimiento de cada envío (RendimientoPorEnvio.tsx). Los datos van con la secuencia de datos
+ * común (tokens-datos.css): la invitación en el tono más oscuro y cada recordatorio un escalón más claro. */
+
+.acr-re {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+}
+
+.acr-re .is-envio-0 { --acr-re-tono: var(--pulso-data-seq-5); }
+.acr-re .is-envio-1 { --acr-re-tono: var(--pulso-data-seq-4); }
+.acr-re .is-envio-2 { --acr-re-tono: var(--pulso-data-seq-3); }
+.acr-re .is-envio-3 { --acr-re-tono: var(--pulso-data-seq-2); }
+.acr-re .is-envio-4 { --acr-re-tono: var(--pulso-data-seq-1); }
+.acr-re .is-sin-envio { --acr-re-tono: var(--pulso-data-seq-0); }
+.acr-re .is-sin-respuesta { --acr-re-tono: var(--pulso-data-resto); }
+
+.acr-re-barra > i,
+.acr-re-leyenda li > i {
+  background: var(--acr-re-tono);
+}
+
+/* Respondieron sin un envío atribuido: rayado, para no confundirse con "Sin respuesta". */
+.acr-re-barra > i.is-sin-envio,
+.acr-re-leyenda li > i.is-sin-envio {
+  background: repeating-linear-gradient(135deg, var(--pulso-data-seq-2) 0 2px, var(--pulso-data-seq-0) 2px 5px);
+}
+
+.acr-re-aporte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+}
+
+.acr-re-aporte figcaption {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.acr-re-aporte figcaption .acr-av-tenue {
+  font-weight: var(--pulso-weight-regular);
+}
+
+.acr-re-barra {
+  display: flex;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pulso-data-resto);
+}
+
+.acr-re-barra > i {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+/* Un hilo blanco entre tramos para que dos tonos vecinos no se fundan. */
+.acr-re-barra > i + i {
+  box-shadow: inset 2px 0 0 var(--pulso-surface);
+}
+
+.acr-re-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acr-re-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.acr-re-leyenda li > i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.acr-re-leyenda small,
+.acr-re-cifra small,
+.acr-re-envio small {
+  color: var(--pulso-text-soft);
+}
+
+.acr-re-tabla {
+  table-layout: fixed;
+}
+
+.acr-re-tabla th:first-child {
+  width: 30%;
+}
+
+.acr-re-tabla tbody th {
+  vertical-align: top;
+  font-weight: var(--pulso-weight-regular);
+}
+
+.acr-re-envio-celda {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+}
+
+/* Sobre del envío: cuerpo en el tono del envío, solapa y pliegues en el color de la superficie. */
+.acr-re-sobre {
+  width: 22px;
+  height: 16px;
+  margin-top: 1px;
+  flex: none;
+  overflow: visible;
+}
+
+.acr-re-sobre-cuerpo {
+  fill: var(--acr-re-tono);
+}
+
+.acr-re-sobre-pliegue,
+.acr-re-sobre-solapa {
+  fill: none;
+  stroke: var(--pulso-surface);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.acr-re-sobre-pliegue {
+  opacity: 0.55;
+}
+
+/* La solapa es del mismo tono que el cuerpo: cerrada se ve por su borde; abierta asoma sobre el sobre. */
+.acr-re-sobre-solapa {
+  fill: var(--acr-re-tono);
+}
+
+.acr-re-envio {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.acr-re-celda {
+  vertical-align: top;
+}
+
+.acr-re-cifra {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.acr-re-pista {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--pulso-surface-3);
+  overflow: hidden;
+}
+
+.acr-re-pista > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--pulso-data-serie);
+}
+
+/* Una tasa que no mide lo que su rótulo dice queda atenuada, no escondida. */
+.acr-re-celda.is-dudoso .acr-re-pista > i {
+  opacity: 0.35;
+}
+
+.acr-re-celda.is-dudoso b {
+  color: var(--pulso-text-soft);
+}
+
+/* Entrada, una sola vez al montar: cada sobre sale y llega a su fila, se abre, y luego crecen sus barras en el
+ * orden del embudo (recibieron, abrieron, clic, respondieron). La barra de aportes se descubre de izquierda a
+ * derecha al final. Sólo transform, opacity y clip-path, que no fuerzan layout. Unos 1.6 s en total con 3 envíos. */
+@media (prefers-reduced-motion: no-preference) {
+  .acr-re-fila {
+    --acr-re-t: calc(var(--acr-re-i, 0) * 160ms);
+  }
+
+  .acr-re-fila .acr-re-sobre {
+    animation: acr-re-llega 420ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--acr-re-t) both;
+  }
+
+  .acr-re-fila .acr-re-sobre-solapa {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: acr-re-abre 260ms ease-out calc(var(--acr-re-t) + 380ms) both;
+  }
+
+  .acr-re-fila .acr-re-pista > i {
+    transform-origin: left center;
+    animation: acr-re-crece 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--acr-re-t) + 480ms + var(--acr-re-paso, 0ms));
+  }
+
+  .acr-re-fila td:nth-of-type(2) { --acr-re-paso: 90ms; }
+  .acr-re-fila td:nth-of-type(3) { --acr-re-paso: 180ms; }
+  .acr-re-fila td:nth-of-type(4) { --acr-re-paso: 270ms; }
+
+  .acr-re-barra {
+    animation: acr-re-descubre 700ms cubic-bezier(0.3, 0.6, 0.2, 1) 900ms both;
+  }
+
+  @keyframes acr-re-llega {
+    from { opacity: 0; transform: translateX(-14px) rotate(-6deg); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* La solapa cerrada apunta hacia abajo; al abrirse se pliega hacia arriba y queda como un borde fino. */
+  @keyframes acr-re-abre {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(-0.35); }
+  }
+
+  @keyframes acr-re-crece {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes acr-re-descubre {
+    from { clip-path: inset(0 100% 0 0 round 6px); }
+    to { clip-path: inset(0 0 0 0 round 6px); }
+  }
+}
+
+/* Sin movimiento, el sobre ya está abierto. */
+@media (prefers-reduced-motion: reduce) {
+  .acr-re-sobre-solapa {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    transform: scaleY(-0.35);
+  }
+}

@@ -4,7 +4,7 @@
 
 import type { MonitoreoMailchimpCifrasEnvio, MonitoreoMailchimpEnvio } from "../../../../api/monitoreoMailchimp";
 import { fechaCorta } from "./avanceCorreoMatriz";
-import { rotuloDeTramo, tramosDelPublico } from "./avanceCorreoEmbudoModelo";
+import { posicionesDeTramos, rotuloDelEnvio, tramosDelPublico } from "./avanceCorreoEmbudoModelo";
 
 export type NodoDeEnvio = {
   clave: string;
@@ -68,6 +68,7 @@ export function cronologiaDeEnvios(envios: readonly MonitoreoMailchimpEnvio[]): 
   const carriles: Carril[] = crudos
     .map(({ publico, tramos }) => {
       let previo = Number.NEGATIVE_INFINITY;
+      const posiciones = posicionesDeTramos(tramos, publico);
       const nodos = tramos.map((t, i): NodoDeEnvio => {
         // Dos envíos del mismo día en un carril no se montan: el segundo se corre.
         const x = Math.min(100 - MARGEN / 2, Math.max(xDe(t.envio.enviado_at), previo + SEPARACION_MINIMA));
@@ -78,9 +79,9 @@ export function cronologiaDeEnvios(envios: readonly MonitoreoMailchimpEnvio[]): 
           envio: t.envio,
           cifras: t.cifras,
           parcial: t.parcial,
-          posicion: i + 1,
-          rotulo: rotuloDeTramo(i + 1),
-          tipo: i === 0 ? "invitacion" : "recordatorio",
+          posicion: posiciones[i],
+          rotulo: rotuloDelEnvio(t.envio, posiciones[i]),
+          tipo: t.envio.send_id ? t.envio.tipo : posiciones[i] === 1 ? "invitacion" : "recordatorio",
           x,
           tamano: tamanoDe(t.cifras.respuestas),
         };

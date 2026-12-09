@@ -92,7 +92,7 @@ export function CampoMargen({ margen, etiqueta, onMargen, onFocus }: {
           if (texto && Number.isFinite(valor) && valor > 0 && valor < 100) onMargen(valor / 100);
         }}
       />
-      <span aria-hidden="true">%</span>
+      <span aria-hidden="true">pp</span>
     </label>
   );
 }

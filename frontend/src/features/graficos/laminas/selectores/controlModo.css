@@ -12,8 +12,9 @@
 
 .pulso-f6-modo.pulso-gliding-tab-list {
   --pulso-gliding-indicator-bg: var(--pulso-surface);
-  --pulso-gliding-indicator-border: var(--pulso-text-faint);
-  --pulso-gliding-indicator-shadow: none;
+  /* Pulgar del segmentado del kit (barrida de Procesamiento, 9 dic 2026). */
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
   box-sizing: border-box;
   display: inline-grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -46,7 +47,7 @@
 }
 
 .pulso-f6-modo.pulso-gliding-tab-list > button[aria-checked="true"] {
-  color: var(--pulso-text);
+  color: var(--module-accent, var(--pulso-primary));
 }
 
 .pulso-f6-modo.pulso-gliding-tab-list > button:disabled {

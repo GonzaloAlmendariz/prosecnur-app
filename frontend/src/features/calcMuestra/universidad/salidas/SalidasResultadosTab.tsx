@@ -13,7 +13,7 @@ import type {
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { DistribucionFacultadSexo } from "../../didactica/DistribucionFacultadSexo";
 import { BadgeMotor } from "../../didactica/PasoDidactico";
-import { fmtInt, fmtPct } from "../../sharedCore";
+import { fmtInt, fmtPct, fmtPp } from "../../sharedCore";
 import { ESCENARIOS_OPINION } from "../shared/constants";
 import {
   hasUsefulResult,
@@ -118,7 +118,7 @@ export function SalidasResultadosTab({
                           <tr key={row.facultad}>
                             <td><strong>{row.facultad}</strong></td>
                             <td>{fmtInt(row.N)}</td>
-                            <td>{fmtPct(row.error)}</td>
+                            <td>{fmtPp(row.error)}</td>
                             <td>{fmtPct(row.p)}</td>
                             <td>{fmtInt(row.mujeres)}</td>
                             <td>{fmtInt(row.hombres)}</td>

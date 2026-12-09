@@ -176,8 +176,17 @@ describe("qué falta para publicar e imprimir", () => {
     const items = pendientesParaPublicar({ ...base, escalasRepetidas: 3, diagnosticos: { errores: 0, avisos: 0, correcciones: 12, primero: null } });
     const por = Object.fromEntries(items.map((i) => [i.clave, i]));
     expect(por.avisos).toMatchObject({ estado: "error", titulo: "12 correcciones pendientes" });
-    expect(tareasPendientes(items)).toBe(2);
+    // Las correcciones son una fila roja: cuentan aunque no traigan "Ir al primero".
+    expect(tareasPendientes(items)).toBe(3);
     expect(items.filter((i) => i.estado !== "listo" && i.accion)).toHaveLength(2);
+  });
+
+  test("un error sin destino también cuenta como tarea (formulario vacío)", () => {
+    const items = pendientesParaPublicar({ ...base, diagnosticos: { errores: 1, avisos: 1, correcciones: 0, primero: null } });
+    const por = Object.fromEntries(items.map((i) => [i.clave, i]));
+    expect(por.avisos).toMatchObject({ estado: "error", detalle: "El error impide publicar la revisión." });
+    expect(por.avisos.accion).toBeUndefined();
+    expect(tareasPendientes(items)).toBe(tareasPendientes(items.filter((i) => i.clave !== "avisos")) + 1);
   });
 
   test('E9: "Ir al primero" va al primer error con nombre, en el orden del formulario', () => {

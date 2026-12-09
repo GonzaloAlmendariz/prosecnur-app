@@ -72,6 +72,26 @@ p_cobertura <- function(bases = NULL,
   el
 }
 
+#' Rótulo de cada público en la cobertura: la base interna `default` se nombra por lo que cuenta
+#' @keywords internal
+.cobertura_rotulo_publico <- function(bases) {
+  out <- .radar_mb_capitalizar(bases)
+  es_default <- !is.na(bases) & tolower(trimws(bases)) == "default"
+  out[es_default] <- if (length(unique(bases)) > 1L) "Base principal" else "Casos"
+  out
+}
+
+#' Universos y metas guardados con la clave de la base (`Default`) pasan al rótulo público, para que el cruce
+#' por clave de graficar_cobertura los siga encontrando.
+#' @keywords internal
+.cobertura_renombrar_claves <- function(x, bases) {
+  if (is.null(x) || is.null(names(x))) return(x)
+  rot <- .cobertura_rotulo_publico(bases)
+  i <- match(.contraste_clave(names(x)), .contraste_clave(bases))
+  names(x)[!is.na(i)] <- rot[i[!is.na(i)]]
+  x
+}
+
 #' Casos de cada base: sus filas tras los filtros de la lámina, sin ponderar
 #' @keywords internal
 .cobertura_casos <- function(bases, data_sources, filtros = list()) {
@@ -94,13 +114,16 @@ p_cobertura <- function(bases = NULL,
                                        if (length(hijas) == 1L) "cuenta" else "cuentan"), call. = FALSE)
   }
   bases <- el$bases %||% .cobertura_bases_publico(names(data_sources), inst_sources)
+  # La base interna `default` no sale por su identificador ("480 default"): la cifra se lee "480 casos" con una base y
+  # "480 base principal" con varias (barrida de Procesamiento, 9 dic 2026).
   faltan <- setdiff(bases, names(data_sources))
   if (length(faltan)) stop("cobertura: la base `", faltan[1], "` no está en el estudio.", call. = FALSE)
-  datos <- data.frame(publico = .radar_mb_capitalizar(bases), casos = .cobertura_casos(bases, data_sources, el$filtros),
+  datos <- data.frame(publico = .cobertura_rotulo_publico(bases), casos = .cobertura_casos(bases, data_sources, el$filtros),
                       stringsAsFactors = FALSE)
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("cobertura")
   args <- utils::modifyList(
-    list(data = datos, universos = el$universos, metas = el$metas, extras = el$extras, titulo = el$title_slide %||% NULL),
+    list(data = datos, universos = .cobertura_renombrar_claves(el$universos, bases),
+         metas = .cobertura_renombrar_claves(el$metas, bases), extras = el$extras, titulo = el$title_slide %||% NULL),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )
   args <- .keep_formals(graficar_cobertura, args, contexto = "graficar_cobertura")

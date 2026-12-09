@@ -85,6 +85,42 @@ export function rotuloDelBorrador(s: EnvioDeLaRuta): string {
   return ROTULO_MC[s.borrador.mailchimp?.estado ?? "desconocido"];
 }
 
+/** Horas tras las que "Quién respondió" se da por viejo para un recordatorio. */
+export const HORAS_DE_RESPUESTAS_AL_DIA = 24;
+
+/**
+ * A quién llega el borrador de un envío y qué tan al día está "Quién respondió" para un recordatorio.
+ * Mailchimp evalúa el segmento al enviar: un recordatorio deja fuera a quien tenga la etiqueta de respondió en ese
+ * momento, así que hay que actualizarla justo antes de pulsar Send. `aviso` sale cuando nunca se leyó o
+ * la última lectura es de antes del último envío que ya salió o de hace más de un día.
+ */
+export function destinatariosDelEnvio(e: EstadoDeLaRuta, s: EnvioDeLaRuta, ahora: Date = new Date()): { texto: string; aviso: string | null } {
+  const etiqueta = e.seguimiento.tag || "Respondió";
+  if (s.kind !== "recordatorio") return { texto: `Va a todo el público "${e.etiqueta_publico}".`, aviso: null };
+  const texto = `Va a quien del público "${e.etiqueta_publico}" no tiene la etiqueta "${etiqueta}".`;
+  if (envioEnCamino(s)) return { texto, aviso: null };
+  if (e.contactos.respondieron == null || !e.contactos.leido_en) {
+    return {
+      texto,
+      aviso: `Antes de crear este recordatorio, marca en Mailchimp a quienes ya respondieron (paso "Quién respondió"): si no, les llega también a ellos.`,
+    };
+  }
+  const leido = Date.parse(e.contactos.leido_en);
+  const salidas = e.envios
+    .filter((x) => x.send_id !== s.send_id && x.borrador?.mailchimp?.estado === "sent")
+    .map((x) => Date.parse(x.borrador?.mailchimp?.send_time ?? ""))
+    .filter(Number.isFinite);
+  const ultimaSalida = salidas.length ? Math.max(...salidas) : null;
+  const viejo = Number.isFinite(leido)
+    && ((ultimaSalida != null && leido < ultimaSalida) || ahora.getTime() - leido > HORAS_DE_RESPUESTAS_AL_DIA * 3_600_000);
+  if (!viejo) return { texto, aviso: null };
+  return {
+    texto,
+    aviso: `Quién respondió se leyó por última vez ${ultimaSalida != null && leido < ultimaSalida ? "antes del último envío" : "hace más de un día"}. `
+      + `Actualízalo (paso "Quién respondió") justo antes de pulsar Send en Mailchimp: el recordatorio deja fuera sólo a quien tenga la etiqueta "${etiqueta}" en ese momento.`,
+  };
+}
+
 /** El envío ya salió o está por salir en Mailchimp: no hay que volver a crear su borrador. */
 export function envioEnCamino(s: EnvioDeLaRuta): boolean {
   const st = s.borrador?.mailchimp?.estado;

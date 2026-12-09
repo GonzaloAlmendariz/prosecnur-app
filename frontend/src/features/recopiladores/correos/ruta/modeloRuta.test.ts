@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { normalizarEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
-import { avance, bloqueosDeLaCarga, pasoAbierto, pasosDeLaRuta, rotuloDelBorrador, type IdDePaso } from "./modeloRuta";
+import { avance, bloqueosDeLaCarga, destinatariosDelEnvio, pasoAbierto, pasosDeLaRuta, rotuloDelBorrador, type IdDePaso } from "./modeloRuta";
 
 /** Una campaña recién creada: nada conectado ni importado. */
 function nueva(cambio: Record<string, unknown> = {}): EstadoDeLaRuta {
@@ -164,5 +164,45 @@ describe("respuestas del backend con nulos de R", () => {
     const s = Object.fromEntries(pasosDeLaRuta(e).map((p) => [p.id, p.estado]));
     expect(s.carga).toBe("espera");
     expect(s.envios).toBe("espera");
+  });
+});
+
+describe("destinatarios de cada envío", () => {
+  const ahora = new Date("2026-12-12T12:00:00Z");
+  const con = (contactos: Record<string, unknown>, envios?: unknown[]) => cargada({
+    contactos: { importados: 120, efectivos: 118, con_enlace: 118, ...contactos },
+    ...(envios ? { envios } : {}),
+  });
+
+  test("la invitación va a todo el público; el recordatorio, a quien no tiene la etiqueta de respondió", () => {
+    const e = con({ respondieron: 10, leido_en: "2026-12-12T09:00:00Z" });
+    expect(destinatariosDelEnvio(e, e.envios[0], ahora)).toEqual({ texto: 'Va a todo el público "Estudiantes".', aviso: null });
+    const r = destinatariosDelEnvio(e, e.envios[1], ahora);
+    expect(r.texto).toBe('Va a quien del público "Estudiantes" no tiene la etiqueta "Respondió".');
+    expect(r.aviso).toBeNull();
+  });
+
+  test("sin leer quién respondió, el recordatorio avisa que le llegaría a todos", () => {
+    const e = con({ respondieron: null });
+    expect(destinatariosDelEnvio(e, e.envios[1], ahora).aviso).toMatch(/marca en Mailchimp a quienes ya respondieron/);
+  });
+
+  test("una lectura de hace más de un día o de antes del último envío pide actualizar antes de pulsar Send", () => {
+    const vieja = con({ respondieron: 10, leido_en: "2026-12-10T09:00:00Z" });
+    expect(destinatariosDelEnvio(vieja, vieja.envios[1], ahora).aviso).toMatch(/hace más de un día/);
+    const base = cargada();
+    const envios = [
+      { ...base.envios[0], borrador: { mailchimp_campaign_id: "c1", web_id: "1", edit_url: "", list_id: "L1", subject: "", at: "", mailchimp: { estado: "sent", send_time: "2026-12-12T10:00:00Z" } } },
+      base.envios[1],
+    ];
+    const antes = con({ respondieron: 10, leido_en: "2026-12-12T09:00:00Z" }, envios);
+    expect(destinatariosDelEnvio(antes, antes.envios[1], ahora).aviso).toMatch(/antes del último envío/);
+  });
+
+  test("el envío que ya salió no repite avisos", () => {
+    const base = cargada();
+    const envios = [base.envios[0], { ...base.envios[1], borrador: { mailchimp_campaign_id: "c2", web_id: "2", edit_url: "", list_id: "L1", subject: "", at: "", mailchimp: { estado: "sent", send_time: "2026-12-11T10:00:00Z" } } }];
+    const e = con({ respondieron: null }, envios);
+    expect(destinatariosDelEnvio(e, e.envios[1], ahora).aviso).toBeNull();
   });
 });
