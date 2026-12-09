@@ -98,7 +98,7 @@ function TarjetaDeUnidad({ unidad, fichas, conAsignacion, quienDe, total, elegid
     <button type="button" className="rec-cpu-tarjeta" aria-pressed={elegida} onClick={onElegir}>
       <span className="rec-cpu-tarjeta-cabeza">
         <b>{nombreDeUnidad(unidad)}</b>
-        <small>{unidad.tipo_unidad === "sede" ? "Sede" : unidad.ubigeo || unidad.id_zona}</small>
+        <small>{unidad.tipo_unidad === "sede" ? "Sede" : "Zona"}</small>
       </span>
       <span className="rec-cpu-tarjeta-cifra">
         <b>{formatoConteo(unidad.n)}</b>
@@ -140,6 +140,7 @@ const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDe
         <span>
           <h3>{nombre}</h3>
           <p>
+            {unidad.tipo_unidad === "sede" ? "" : `Zona ${unidad.ubigeo || unidad.id_zona}, `}
             {plural(unidad.n, "entrevista", "entrevistas")}
             {fichas.length ? ` en ${plural(fichas.length, "ficha", "fichas")}` : ""}
             {unidad.tipo_unidad === "sede" ? ", la cuota rige en toda la sede" : ""}
