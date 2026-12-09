@@ -44,6 +44,10 @@
 # demás grupos saldría restando, con o sin este aviso. Las decisiones D7 y A del dueño (2026-12-08) lo cierran en
 # el estricto: si queda un solo grupo oculto con casos, se oculta además el visible de menor base, con todas sus
 # cifras y en todo el tablero (dashboard_tablero_grupo_vecino.R). Con dos ocultos, `base_grupos` solo da su suma.
+# Decisión de Gonzalo del 2026-12-09 (A1): en el estricto, si algún grupo tiene de 1 a `suprimir - 1` casos, el
+# aviso no escribe la suma de los grupos ni los números que con ella la despejan (casos que Cruces quita y valores
+# que no son ningún grupo): dice las causas sin número. Los casos sin respuesta siguen, porque su campo ya se
+# publica aparte. En modo aviso las bases de los grupos se publican siempre y el aviso no cambia.
 
 TABLERO_AVISO_GRUPOS_OTRA_BASE <- "grupos_sobre_otra_base"
 
@@ -60,15 +64,16 @@ TABLERO_AVISO_GRUPOS_OTRA_BASE <- "grupos_sobre_otra_base"
 #' @param tb Tabla de Cruces de la pregunta. @param segmento Pregunta de comparación.
 #' @param fc Fuente de Cruces (`.tablero_fuente_cruces`). @param g Grano de la tabla (`.cruces_grano_tabla`).
 #' @param tdata Base de la tabla.
-#' @return `list(base_cruce, base_grupos, fuera, sin_respuesta, multiple_segmento, grano_de_la_base)`.
+#' @return `list(base_cruce, base_grupos, bases_grupos, fuera, sin_respuesta, multiple_segmento, grano_de_la_base)`.
 #' @keywords internal
 .tablero_cruce_cuenta <- function(tb, segmento, fc, g, tdata) {
   e <- tb$estratos[[segmento]]
   base_cruce <- as.integer(tb$total$casos %||% 0L)
-  base_grupos <- if (is.null(e)) 0L else as.integer(round(sum(as.numeric(e$casos), na.rm = TRUE)))
+  bases <- if (is.null(e)) numeric(0) else as.numeric(e$casos)
+  base_grupos <- as.integer(round(sum(bases, na.rm = TRUE)))
   fuera <- if (is.null(e)) 0L else suppressWarnings(as.integer(e$valores_sin_columna))
   if (length(fuera) != 1L || is.na(fuera)) fuera <- 0L
-  list(base_cruce = base_cruce, base_grupos = base_grupos, fuera = fuera,
+  list(base_cruce = base_cruce, base_grupos = base_grupos, bases_grupos = bases, fuera = fuera,
        sin_respuesta = base_cruce - base_grupos - fuera,
        multiple_segmento = .tablero_cruce_segmento_multiple(segmento, fc$ctx$survey, tdata),
        # Una pregunta de la madre en una base hija se cuenta en la madre: otra unidad que la frecuencia.
@@ -99,17 +104,39 @@ TABLERO_AVISO_GRUPOS_OTRA_BASE <- "grupos_sobre_otra_base"
   if (base_total == cuenta$base_grupos + cuenta$sin_respuesta) return(list())
   # Una base que no se publica no se escribe; los casos que Cruces quita, con su regla (dashboard_tablero_casos_fuera.R).
   if (!.tablero_casos_de_cruces_se_publican(base_total, cuenta$base_cruce, corte, modo)) return(list())
+  chico <- .tablero_cruce_hay_grupo_chico(cuenta, modo)
   list(list(codigo = TABLERO_AVISO_GRUPOS_OTRA_BASE,
-            mensaje = .tablero_cruce_mensaje_otra_base(base_total, cuenta),
-            base_total = as.integer(base_total), base_grupos = as.integer(cuenta$base_grupos),
+            mensaje = .tablero_cruce_mensaje_otra_base(base_total, cuenta, con_numeros = !chico),
+            base_total = as.integer(base_total), base_grupos = if (chico) NULL else as.integer(cuenta$base_grupos),
             sin_respuesta = as.integer(campo$casos)))
+}
+
+#' ¿Algún grupo del cruce tiene de 1 a `suprimir - 1` casos, en modo estricto? (A1)
+#' @keywords internal
+.tablero_cruce_hay_grupo_chico <- function(cuenta, modo) {
+  if (!isTRUE(modo$estricta)) return(FALSE)
+  suprimir <- as.integer(modo$minimo$suprimir %||% 0L)
+  b <- suppressWarnings(as.numeric(cuenta$bases_grupos))
+  b <- b[!is.na(b)]
+  suprimir > 0L && any(b > 0 & b < suprimir)
 }
 
 # "Los grupos suman 1,038 casos y el total, 1,283: la base de Cruces tiene 245 casos menos, porque ...". Cada
 # causa con su número; los casos sin respuesta en la pregunta de comparación se nombran aparte.
-.tablero_cruce_mensaje_otra_base <- function(base_total, cuenta) {
+.tablero_cruce_mensaje_otra_base <- function(base_total, cuenta, con_numeros = TRUE) {
   casos <- .tablero_aviso_casos   # dashboard_tablero_avisos_texto.R
   quitados <- base_total - cuenta$base_cruce
+  if (!con_numeros) {
+    # A1: un grupo con menos casos que `suprimir`; sin la suma de los grupos ni lo que la despeja.
+    causas <- c(
+      if (quitados > 0L) "la base de Cruces tiene menos casos, porque sus exclusiones de categorías quitan casos de toda la base",
+      if (quitados < 0L) "la base de Cruces tiene más casos que la del total",
+      if (cuenta$fuera > 0L) "hay casos con un valor en la pregunta de los grupos que no es ninguno de ellos",
+      if (cuenta$sin_respuesta > 0L) sprintf("%s no %s la pregunta de los grupos", casos(cuenta$sin_respuesta),
+                                             if (cuenta$sin_respuesta == 1L) "respondió" else "respondieron"))
+    return(sprintf("Los grupos no suman el total, %s: %s. La suma de los grupos no se muestra porque un grupo tiene muy pocos casos.",
+                   casos(base_total), .sig_lista_y(causas)))
+  }
   causas <- c(
     if (quitados > 0L) sprintf("la base de Cruces tiene %s menos, porque sus exclusiones de categorías quitan casos de toda la base",
                                casos(quitados)),
