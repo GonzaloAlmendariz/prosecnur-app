@@ -216,13 +216,16 @@
   ), width, margin, spacer, width, height, .CMAIL_FONT, .cmail_esc(label))
 }
 
-.cmail_img_tag <- function(img, ctx, width, height, style_extra = "", class = "") {
+.cmail_img_tag <- function(img, ctx, width, height, style_extra = "", class = "", fluido = FALSE) {
   src <- .cmail_image_src(img, ctx)
   # Preview sin archivo ni URL: el hueco con el alt. No lleva `class`: cede por sí mismo.
   if (is.null(src)) return(.cmail_preview_hole(width, height, if (nzchar(img$alt)) img$alt else img$id))
+  # Fluido: cede sin media query (Gmail con una cuenta que no es de Gmail las
+  # borra). Outlook ignora max-width y se queda con los atributos width/height.
+  medida <- if (isTRUE(fluido)) sprintf("width:100%%;max-width:%dpx;height:auto;", width) else sprintf("width:%dpx;height:%dpx;", width, height)
   sprintf(
-    '<img%s src="%s" width="%d" height="%d" alt="%s" style="display:block;border:0;outline:none;text-decoration:none;width:%dpx;height:%dpx;%s">',
-    .cmail_class_attr(class), .cmail_esc(src), width, height, .cmail_esc(img$alt), width, height, style_extra
+    '<img%s src="%s" width="%d" height="%d" alt="%s" style="display:block;border:0;outline:none;text-decoration:none;%s%s">',
+    .cmail_class_attr(class), .cmail_esc(src), width, height, .cmail_esc(img$alt), medida, style_extra
   )
 }
 
@@ -289,7 +292,7 @@
     cell_class <- .cmail_class_attr(if (stack) .CMAIL_LOGO_CELL_CLASS else "", if (stack && i > 1L) .CMAIL_LOGO_NEXT_CLASS else "")
     l <- logos[[i]]
     cells <- c(cells, sprintf('<td%s valign="middle">%s</td>', cell_class,
-                              .cmail_img_tag(l$img, ctx, l$width, l$height, alt_style, class = .CMAIL_LOGO_CLASS)))
+                              .cmail_img_tag(l$img, ctx, l$width, l$height, alt_style, class = .CMAIL_LOGO_CLASS, fluido = TRUE)))
   }
   border <- if (dark) "" else sprintf("border-bottom:1px solid %s;", .CMAIL_BORDER)
   .cmail_mark_row(sprintf(

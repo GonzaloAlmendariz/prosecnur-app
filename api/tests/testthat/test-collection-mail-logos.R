@@ -2,7 +2,8 @@
 # Defecto medido (2026-10-21): a 390 px dos logos de 160 px y el divisor (357 px)
 # no cabían en la tarjeta y la página se desplazaba 33 px en horizontal. Pedido de
 # Gonzalo: «Ten cuidado que los elementos no se vean deformes». En ≤480 px los
-# logos se achican en proporción (max-width:100%, height:auto) o, si alguno
+# logos se achican en proporción (width:100% con su max-width en línea, height:auto: también
+# en Gmail con cuentas que no son de Gmail, que borra los <style>) o, si alguno
 # quedaría por debajo de 90 px, se apilan con el divisor oculto. En escritorio
 # (y en Outlook, que ignora las media queries) la fila es la de siempre.
 # La geometría en navegador (scrollWidth y proporción a 390 y 1280) se mide con
@@ -33,7 +34,8 @@
   num <- function(tag, re) as.integer(sub(re, "\\1", regmatches(tag, regexpr(re, tag))))
   lapply(tags, function(t) list(
     tag = t, aw = num(t, ' width="([0-9]+)"'), ah = num(t, ' height="([0-9]+)"'),
-    sw = num(t, "width:([0-9]+)px"), sh = num(t, "height:([0-9]+)px")
+    # Fluido: el tope en estilo es el ancho de escritorio y el alto sale de la proporción.
+    sw = num(t, "max-width:([0-9]+)px"), fluido = grepl("width:100%;max-width:[0-9]+px;height:auto;", t, fixed = FALSE)
   ))
 }
 .cml_head <- function(html) sub("</head>.*$", "", html)
@@ -47,7 +49,7 @@ test_that("1, 2 y 3 logos: clase en cada <img>, regla de teléfono en el head y 
       info <- paste(n, bg)
       expect_length(.cml_logos(html), n)
       head <- .cml_head(html)
-      expect_match(head, "@media only screen and (max-width:480px){.cmail-logo{max-width:100% !important;height:auto !important;}", fixed = TRUE, info = info)
+      expect_match(head, "@media only screen and (max-width:480px){.cmail-logo{height:auto !important;}", fixed = TRUE, info = info)
       stacked <- n == 3L
       expect_identical(grepl("cmail-logo-cell", .cml_body(html), fixed = TRUE), stacked, info = info)
       expect_identical(grepl(".cmail-logo-div{display:none !important;}", head, fixed = TRUE), stacked, info = info)
@@ -60,10 +62,10 @@ test_that("1, 2 y 3 logos: clase en cada <img>, regla de teléfono en el head y 
   }
 })
 
-test_that("la regla nunca fija ancho ni alto: solo tope relativo y altura automática (no deforma)", {
+test_that("la regla nunca fija ancho ni alto ni pisa el tope del logo (no deforma ni agranda)", {
   head <- .cml_head(.cml_render(c("a", "b", "c")))
   rule <- regmatches(head, regexpr("\\.cmail-logo\\{[^}]*\\}", head))
-  expect_identical(rule, ".cmail-logo{max-width:100% !important;height:auto !important;}")
+  expect_identical(rule, ".cmail-logo{height:auto !important;}")
   expect_false(grepl("\\.cmail-logo\\{[^}]*(^|[^-])width:", head))
 })
 
@@ -80,7 +82,8 @@ test_that("proporción de cada logo ±1 px en escritorio y achicado en teléfono
     for (i in seq_along(ids)) {
       l <- logos[[i]]; nat <- imgs[[ids[[i]]]]$size
       info <- paste(paste(ids, collapse = "+"), i)
-      expect_identical(c(l$aw, l$ah), c(l$sw, l$sh), info = info)
+      expect_identical(l$aw, l$sw, info = info)
+      expect_true(l$fluido, info = info)
       ratio <- nat$width / nat$height
       expect_lte(abs(l$ah - l$aw / ratio), 1, label = paste("escritorio", info))
       w390 <- l$aw * scale
@@ -151,7 +154,8 @@ test_that("apilado a 320 px cada logo vuelve a su ancho de escritorio sin pasar 
   # El 10:1 solo queda en 200 × 20: bajo 24 px, pero es el máximo que da su proporción
   # con el tope de 200 px de ancho; no se estira para ganar alto.
   diez <- .cml_logos(.cml_render("diez", images = imgs))[[1]]
-  expect_identical(c(diez$aw, diez$ah, diez$sw, diez$sh), c(200L, 20L, 200L, 20L))
+  expect_identical(c(diez$aw, diez$ah, diez$sw), c(200L, 20L, 200L))
+  expect_true(diez$fluido)
   expect_false(grepl("cmail-logo-cell", .cml_body(.cml_render("diez", images = imgs)), fixed = TRUE))
 })
 
@@ -169,6 +173,6 @@ test_that("escritorio: quitar la clase y la regla devuelve la fila de siempre (s
   plain <- sub(.cmail_logo_style(html), "", html, fixed = TRUE)
   plain <- gsub('<img class="cmail-logo" ', "<img ", plain, fixed = TRUE)
   expect_false(grepl("cmail-logo", plain, fixed = TRUE))
-  # Los logos conservan width/height fijos en atributo y estilo (Outlook).
+  # Los logos conservan width/height fijos en atributo (Outlook); el estilo es fluido.
   expect_match(plain, '<td valign="middle"><img src="a.png" width="160" height="46"', fixed = TRUE, all = FALSE)
 })
