@@ -261,6 +261,15 @@
   white-space: nowrap;
 }
 .rec-aul-vinculacion-enlace > .rec-aul-sin-enlace { font-family: inherit; color: var(--pulso-text-soft); white-space: normal; }
+/* La causa común de las filas sin enlace va una vez, sobre la tabla, con el tono de aviso de la vista previa. */
+.rec-aul-vinculacion-aviso {
+  caption-side: top;
+  padding: 0 0 var(--pulso-space-2);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  text-align: left;
+}
+
 
 /* ---- Paquete por facultad ----------------------------------------------------------------- */
 

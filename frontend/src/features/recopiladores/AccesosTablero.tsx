@@ -48,8 +48,8 @@ export function CifrasDeAccesos({ aulas, conAcceso, canal, estado }: {
 
 const CHEQUEOS = [
   { id: "plataforma", titulo: "La plataforma lo permite", detalle: "El formulario existe, acepta respuestas y admite el enlace por aula." },
-  { id: "pulso", titulo: "Pulso ya sabe hacerlo", detalle: "Hay una implementación para este canal en esta versión de la app." },
-  { id: "version", titulo: "Esta versión lo autoriza", detalle: "La política de la versión deja usar el canal para un operativo real." },
+  { id: "pulso", titulo: "La app arma los enlaces", detalle: "Esta versión de la app genera el enlace de cada aula para este canal." },
+  { id: "version", titulo: "Apto para un operativo real", detalle: "El canal se puede usar con encuestas reales, no solo de prueba." },
 ] as const;
 
 /** Antes de comprobar: lo que se va a mirar, con su estado y una sola acción. */
