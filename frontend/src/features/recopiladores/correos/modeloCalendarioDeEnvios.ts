@@ -161,3 +161,13 @@ export function diaInicial(cal: CalendarioDeLaCampana, hoy: string): string | nu
   const fechas = cal.propios.map((e) => e.fecha).sort();
   return fechas.find((f) => f >= hoy) ?? fechas[fechas.length - 1];
 }
+
+/** Cuánto falta para una fecha (o cuánto pasó), en días de calendario: "hoy", "mañana", "en 5 días", "hace 2 días". */
+export function cuantoFalta(fecha: string, hoy: string): string {
+  if (!FECHA.test(fecha) || !FECHA.test(hoy)) return "";
+  const dias = Math.round((aDate(fecha).getTime() - aDate(hoy).getTime()) / 86_400_000);
+  if (dias === 0) return "hoy";
+  if (dias === 1) return "mañana";
+  if (dias === -1) return "ayer";
+  return dias > 0 ? `en ${dias} días` : `hace ${-dias} días`;
+}
