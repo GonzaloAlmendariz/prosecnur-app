@@ -119,9 +119,9 @@ export function SeccionEstructura({
           >
             <span className="pulso-outline-typeicon xfe-sello">
               <TypeIcon baseType={node.typeInfo.base} size={14} />
-              {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
             </span>
             <strong className="pulso-outline-title xfe-sec-cab__titulo">{titulo}</strong>
+            {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
             {vueltas ? <small className="xfe-sec-vueltas" title={`Se repite ${vueltas}`}>{vueltas}</small> : null}
             {conCondicion ? (
               <span

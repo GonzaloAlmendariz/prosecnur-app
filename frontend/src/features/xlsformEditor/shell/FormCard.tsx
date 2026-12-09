@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Link } from "react-router-dom";
 import {
   Cloud,
   Copy,
@@ -25,6 +26,7 @@ import {
   Circle,
   Info,
   Lightbulb,
+  ArrowUpRight,
 } from "../../../vendor/lucide-react";
 import type { XlsformFormPublication, XlsformPublicationDiagnostic } from "../../../api/client";
 import { campanasDeFuente } from "../../../api/xlsformCampanas";
@@ -437,11 +439,20 @@ export function FormCard({
               ] as const).map(([title, stage]) => (
                 // La explicación larga va al tooltip: repetida en seis
                 // tarjetas era un muro. La guía del pie la da una sola vez.
-                <div key={title} className={`pulso-xf-home-card-stage is-${stage.tone}`} title={stage.detail}>
-                  <span className="pulso-xf-home-card-stage-title">{title}</span>
-                  <strong>{stage.label}</strong>
-                  <span className="pulso-sr-only">{stage.detail}</span>
-                </div>
+                // Con una revisión publicada, la etapa de Procesamiento lleva a Carga, donde la base se liga a ella.
+                "enlace" in stage && stage.enlace ? (
+                  <Link key={title} to={stage.enlace} className={`pulso-xf-home-card-stage is-${stage.tone} pulso-xf-home-card-etapa-enlace`} title={stage.detail}>
+                    <span className="pulso-xf-home-card-stage-title">{title} <ArrowUpRight size={11} aria-hidden="true" /></span>
+                    <strong>{stage.label}</strong>
+                    <span className="pulso-sr-only">{stage.detail}. Abre Carga en Procesamiento.</span>
+                  </Link>
+                ) : (
+                  <div key={title} className={`pulso-xf-home-card-stage is-${stage.tone}`} title={stage.detail}>
+                    <span className="pulso-xf-home-card-stage-title">{title}</span>
+                    <strong>{stage.label}</strong>
+                    <span className="pulso-sr-only">{stage.detail}</span>
+                  </div>
+                )
               ))}
             </div>
           ) : null}
@@ -486,7 +497,7 @@ export function FormCard({
             </div>
           ) : null}
           {warnings.length > 0 || notas.length > 0 ? (
-            <details className="pulso-xf-home-card-avisos">
+            <details className={`pulso-xf-home-card-avisos${warnings.length === 0 ? " is-solo-notas" : ""}`}>
               <summary>
                 <Info size={12} aria-hidden="true" />
                 {warnings.length > 0
@@ -531,7 +542,7 @@ export function FormCard({
             )}
             <div className="pulso-xf-home-card-foot">
               <span className="pulso-xf-home-card-saved">
-                <Clock size={12} /> {formatRelativeSavedAt(entry.savedAt)}
+                <Clock size={12} /> Editado {formatRelativeSavedAt(entry.savedAt)}
               </span>
               <button
                 type="button"

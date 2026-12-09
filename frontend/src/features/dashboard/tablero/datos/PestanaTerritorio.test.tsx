@@ -63,7 +63,9 @@ describe("Datos > Territorio", () => {
     });
     await pintar();
     expect(host.textContent).toContain("1 de 2 con área");
-    expect(host.textContent).toContain("Área: Ate");
+    // El área tiene el nombre de la opción: la fila no lo repite (auditoría estética D2).
+    expect(host.textContent).toContain("AteCon área");
+    expect(host.textContent).not.toContain("Área: Ate");
     expect(host.textContent).not.toContain("ATE");
     expect(host.querySelector("datalist option")?.textContent).toBe("San Juan de Lurigancho");
     expect(host.textContent).toContain("Falta el código de ubigeo de esta opción");
@@ -167,7 +169,7 @@ describe("Datos > Territorio", () => {
     expect(opcion).toBeDefined();
     await act(async () => opcion!.click());
     expect(useTableroStore.getState().documento?.territorio.default).toMatchObject({ variable: "region", nivel: "departamento" });
-    // Con el mapa leído, el área de Apurímac se nombra como en el instrumento, no "Apurimac".
+    // Con el mapa leído, el área de Apurímac se reconoce por el rótulo del instrumento y no se escribe "Apurimac".
     poner({ ...tableroVacio(), revision: 1, territorio: { default: { variable: "region", nivel: "departamento", ambitos: [{ codigo: "03", ubigeo: "03" }, { codigo: "12", ubigeo: "12" }] } } });
     geo.mockResolvedValue({
       nivel: "departamento", procedencia: null, vista: null, avisos: [],
@@ -176,8 +178,8 @@ describe("Datos > Territorio", () => {
     });
     await act(async () => root.render(<PestanaTerritorio tablero={useTableroStore.getState().documento!} fuente={conRegion} />));
     await act(async () => undefined);
-    expect(host.textContent).toContain("Área: Apurímac");
-    expect(host.textContent).toContain("Área: Junín");
+    expect(host.textContent).toContain("ApurímacCon área");
+    expect(host.textContent).toContain("JunínCon área");
     expect(host.textContent).not.toContain("Apurimac");
   });
 

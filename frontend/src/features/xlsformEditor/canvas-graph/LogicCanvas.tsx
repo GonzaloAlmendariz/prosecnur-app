@@ -21,7 +21,7 @@
 //                            tipo de relación posible en este diseño).
 // =============================================================================
 
-import { accionRueda, encuadreInicial, zoomAnclado, type Camara } from "./camara";
+import { accionRueda, cajaConAristas, encuadreInicial, zoomAnclado, type Camara } from "./camara";
 import { conteoEnPalabras } from "./conteoEnPalabras";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -33,6 +33,7 @@ import {
   CircleDot,
   Edit3,
   Folder,
+  GitBranch,
   Info,
   Maximize2,
   Pencil,
@@ -41,6 +42,8 @@ import {
   ZoomOut,
   X,
 } from "lucide-react";
+import { EstadoVacio } from "../../../components/EstadoVacio";
+import { IrAlConstructor } from "../shell/IrAlConstructor";
 import type { BuilderStructure, CatalogSummary } from "../types";
 import { buildLogicGraph } from "./buildGraph";
 import type { GraphNode } from "./buildGraph";
@@ -62,6 +65,7 @@ import { useFormaLogica } from "./formaLogica";
 import { VistaListaLogica } from "./VistaListaLogica";
 import { listaLogica } from "./listaLogicaModel";
 import { lecturaPlana, type LectorReferencias } from "../helpers/markdownPregunta";
+import { CabeceraDePestana, chipConteo } from "../shell/CabeceraDePestana";
 
 /** Zoom mínimo. "Ajustar a la pantalla" debe poder mostrar el mapa entero aunque una sección desplegada lo alargue
  *  (el formulario de medios llega a 47 bloques en una columna, que al 30 % se salía por abajo). */
@@ -87,6 +91,8 @@ export type LogicCanvasProps = {
   acciones?: ReactNode;
   /** Fila a enfocar desde fuera (la lista de lógica de la pestaña): selecciona su nodo y lo encuadra. */
   seleccionFila?: number | null;
+  /** Sin nada que mapear, el vacío lleva al Constructor, donde se agrega lo primero (F17 de la auditoría). */
+  onIrAlConstructor?: () => void;
 };
 
 export function LogicCanvas({
@@ -102,6 +108,7 @@ export function LogicCanvas({
   embebido = false,
   seleccionFila = null,
   acciones,
+  onIrAlConstructor,
 }: LogicCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   // Mapa o Lista (`?forma=lista`): solo embebido en la pestaña Lógica. El overlay de Carga es siempre mapa.
@@ -417,7 +424,7 @@ export function LogicCanvas({
           return { x: x0, y: y0, ancho: Math.max(...vis.map((n) => n.x + n.width)) - x0, alto: Math.max(...vis.map((n) => n.y + n.height)) - y0 };
         })()
       : { x: 0, y: 0, ancho: layout.width, alto: layout.height };
-    const cam = encuadreInicial(caja, { ancho: rect.width, alto: rect.height });
+    const cam = encuadreInicial(cajaConAristas(caja, layout.edges.map((e) => e.path)), { ancho: rect.width, alto: rect.height });
     setZoom(cam.zoom);
     setPan(cam.pan);
     // Solo cuando el layout existe por primera vez tras abrir; el resto de dependencias se lee a propósito del closure.
@@ -877,12 +884,121 @@ export function LogicCanvas({
     ? layout?.edges.find((e) => `${e.edge.source}->${e.edge.target}` === insignia.key) ?? null
     : null;
 
+  const fueraDelMapa = graph ? [
+    graph.calculosOmitidos > 0 ? `${graph.calculosOmitidos} ${graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}` : "",
+    graph.automaticosOmitidos > 0 ? `${graph.automaticosOmitidos} ${graph.automaticosOmitidos === 1 ? "dato automático" : "datos automáticos"}` : "",
+    graph.ocultosOmitidos > 0 ? `${graph.ocultosOmitidos} ${graph.ocultosOmitidos === 1 ? "campo oculto" : "campos ocultos"}` : "",
+  ].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1") : "";
+  // La cabecera de la pestaña (TabHeading del kit) lleva las cifras del mapa como detalle y los controles a la derecha.
+  const detalleMapa = `${forma === "lista" ? `${reglasLista} ${reglasLista === 1 ? "regla" : "reglas"} en el formulario` : `${stats.visible} ${stats.visible === 1 ? "tarjeta" : "tarjetas"}, ${stats.edges} ${stats.edges === 1 ? "relación" : "relaciones"}${fueraDelMapa ? `. Fuera del mapa: ${fueraDelMapa}` : ""}`}${readOnly ? " (solo lectura)" : ""}`;
+  const omitidos = graph ? graph.calculosOmitidos + graph.automaticosOmitidos + graph.ocultosOmitidos : 0;
+  const chipsMapa = forma === "lista"
+    ? [chipConteo("reglas", reglasLista, "regla", "reglas", { rank: 1 })]
+    : [
+        chipConteo("tarjetas", stats.visible, "tarjeta", "tarjetas", { rank: 1 }),
+        chipConteo("relaciones", stats.edges, "relación", "relaciones"),
+        ...(omitidos ? [chipConteo("fuera", omitidos, "fuera del mapa", "fuera del mapa", { rank: 3 as const })] : []),
+      ];
+  const derechaMapa = (
+    <>
+        {acciones}
+        <button
+          type="button"
+          className="pulso-graph-allbutton"
+          onClick={expandAll}
+          title="Expandir todas las secciones (E)"
+          aria-label="Expandir todo"
+        >
+          <ChevronsDown size={13} /> <span className="pulso-graph-allbutton__txt">Expandir todo</span>
+        </button>
+        <button
+          type="button"
+          className="pulso-graph-allbutton"
+          onClick={collapseAll}
+          title="Colapsar todas las secciones (C)"
+          aria-label="Colapsar todo"
+        >
+          <ChevronsUp size={13} /> <span className="pulso-graph-allbutton__txt">Colapsar todo</span>
+        </button>
+        <div
+          className="pulso-graph-iconseg"
+          role="group"
+          aria-label="Zoom y vista"
+        >
+          <button
+            type="button"
+            className="pulso-icon"
+            onClick={() => {
+              triggerSmooth();
+              zoomEn((z) => z - 0.15);
+            }}
+            title="Alejar (-)"
+            aria-label="Alejar"
+          >
+            <ZoomOut size={14} />
+          </button>
+          <button
+            type="button"
+            className="pulso-icon"
+            onClick={() => {
+              triggerSmooth();
+              zoomEn((z) => z + 0.15);
+            }}
+            title="Acercar (+)"
+            aria-label="Acercar"
+          >
+            <ZoomIn size={14} />
+          </button>
+          <button
+            type="button"
+            className="pulso-icon"
+            onClick={() => {
+              triggerSmooth();
+              fitToScreen();
+            }}
+            title="Ajustar zoom para ver todos los bloques (F)"
+            aria-label="Ajustar a la pantalla"
+          >
+            <Maximize2 size={14} />
+          </button>
+          <button
+            type="button"
+            className={`pulso-icon ${legendOpen ? "is-on" : ""}`}
+            onClick={() => setLegendOpen((v) => !v)}
+            title="Leyenda del mapa (?)"
+            aria-expanded={legendOpen}
+            aria-label="Leyenda del mapa"
+          >
+            <Info size={14} />
+          </button>
+        </div>
+        {!embebido && onClose && (
+          <button
+            type="button"
+            className="pulso-icon pulso-icon-danger"
+            onClick={onClose}
+            title="Cerrar (Esc)"
+            aria-label="Cerrar"
+          >
+            <X size={14} />
+          </button>
+        )}
+    </>
+  );
+
   const overlay = (
     <div
       className={`pulso-graph-overlay${embebido ? " is-embebido" : ""}`}
       role={embebido ? "region" : "dialog"}
       aria-label="Mapa de lógica del formulario"
     >
+      {embebido ? (
+        <CabeceraDePestana
+          pestana="logica"
+          chips={chipsMapa}
+          control={<div className="pulso-graph-header-right">{derechaMapa}</div>}
+        />
+      ) : (
       <header className="pulso-graph-header">
         <div className="pulso-graph-header-left">
           {!embebido && onClose && (
@@ -892,110 +1008,12 @@ export function LogicCanvas({
           )}
           <div className="pulso-graph-header-title">
             <strong>{title}</strong>
-            <span>
-              {forma === "lista" ? (
-                <>{reglasLista} {reglasLista === 1 ? "regla" : "reglas"} en el formulario</>
-              ) : (
-                <>
-                  {stats.visible} {stats.visible === 1 ? "tarjeta" : "tarjetas"},{" "}
-                  {stats.edges} {stats.edges === 1 ? "relación" : "relaciones"}
-                  {graph && (graph.calculosOmitidos > 0 || graph.automaticosOmitidos > 0) ? (
-                    <span title="No condicionan ninguna pregunta: los cálculos se editan en Cálculos y los datos automáticos los llena el teléfono.">. Fuera del mapa: {[
-                      graph.calculosOmitidos > 0 ? `${graph.calculosOmitidos} ${graph.calculosOmitidos === 1 ? "cálculo" : "cálculos"}` : "",
-                      graph.automaticosOmitidos > 0 ? `${graph.automaticosOmitidos} ${graph.automaticosOmitidos === 1 ? "dato automático" : "datos automáticos"}` : "",
-                    ].filter(Boolean).join(" y ")}</span>
-                  ) : null}
-                </>
-              )}
-              {readOnly ? " (solo lectura)" : ""}
-            </span>
+            <span>{detalleMapa}</span>
           </div>
         </div>
-        <div className="pulso-graph-header-right">
-          {acciones}
-          <button
-            type="button"
-            className="pulso-graph-allbutton"
-            onClick={expandAll}
-            title="Expandir todas las secciones (E)"
-            aria-label="Expandir todo"
-          >
-            <ChevronsDown size={13} /> <span className="pulso-graph-allbutton__txt">Expandir todo</span>
-          </button>
-          <button
-            type="button"
-            className="pulso-graph-allbutton"
-            onClick={collapseAll}
-            title="Colapsar todas las secciones (C)"
-            aria-label="Colapsar todo"
-          >
-            <ChevronsUp size={13} /> <span className="pulso-graph-allbutton__txt">Colapsar todo</span>
-          </button>
-          <div
-            className="pulso-graph-iconseg"
-            role="group"
-            aria-label="Zoom y vista"
-          >
-            <button
-              type="button"
-              className="pulso-icon"
-              onClick={() => {
-                triggerSmooth();
-                zoomEn((z) => z - 0.15);
-              }}
-              title="Alejar (-)"
-              aria-label="Alejar"
-            >
-              <ZoomOut size={14} />
-            </button>
-            <button
-              type="button"
-              className="pulso-icon"
-              onClick={() => {
-                triggerSmooth();
-                zoomEn((z) => z + 0.15);
-              }}
-              title="Acercar (+)"
-              aria-label="Acercar"
-            >
-              <ZoomIn size={14} />
-            </button>
-            <button
-              type="button"
-              className="pulso-icon"
-              onClick={() => {
-                triggerSmooth();
-                fitToScreen();
-              }}
-              title="Ajustar zoom para ver todos los bloques (F)"
-              aria-label="Ajustar a la pantalla"
-            >
-              <Maximize2 size={14} />
-            </button>
-            <button
-              type="button"
-              className={`pulso-icon ${legendOpen ? "is-on" : ""}`}
-              onClick={() => setLegendOpen((v) => !v)}
-              title="Leyenda del mapa (?)"
-              aria-expanded={legendOpen}
-              aria-label="Leyenda del mapa"
-            >
-              <Info size={14} />
-            </button>
-          </div>
-          {!embebido && onClose && (
-            <button
-              type="button"
-              className="pulso-icon pulso-icon-danger"
-              onClick={onClose}
-              title="Cerrar (Esc)"
-              aria-label="Cerrar"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
+        <div className="pulso-graph-header-right">{derechaMapa}</div>
       </header>
+      )}
 
       <div className={`pulso-graph-body ${selectedEdgeIdx !== null ? "has-edge-panel" : ""}${forma === "lista" ? " is-lista" : ""}`}>
         {/* Toolbar flotante estilo Obsidian Canvas: auto-layout, filtro
@@ -1353,44 +1371,17 @@ export function LogicCanvas({
           </div>
         )}
 
+        {/* El vacío del kit, como en las demás pestañas (F17 y F19 de la auditoría, 2026-12-09). Antes era una tarjeta
+            propia con dibujo, título con punto final y un párrafo de cinco líneas. */}
         {layout && layout.nodes.length === 0 && (
-          <div className="pulso-graph-empty">
-            <div className="pulso-graph-empty-icon" aria-hidden="true">
-              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                <circle
-                  cx="14"
-                  cy="14"
-                  r="6"
-                  fill="rgba(36, 87, 214, 0.15)"
-                  stroke="var(--pulso-primary)"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="42"
-                  cy="42"
-                  r="6"
-                  fill="rgba(15, 118, 110, 0.15)"
-                  stroke="#0f766e"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M 18 18 L 28 28 L 28 36 L 38 38"
-                  fill="none"
-                  stroke="var(--pulso-text-soft)"
-                  strokeWidth="1.6"
-                  strokeDasharray="4 3"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <strong>Todavía no hay nada que mapear.</strong>
-            <p>
-              Agrega preguntas o secciones y, cuando alguna use otra para
-              mostrarse, validar, calcular o filtrar opciones, la conexión
-              aparecerá aquí sola. También puedes
-              <strong> arrastrar el círculo</strong> a la derecha de una
-              pregunta hasta otra para crear una condición nueva.
-            </p>
+          <div className="pulso-graph-vacio">
+            <EstadoVacio
+              tamano="normal"
+              icono={<GitBranch size={20} aria-hidden="true" />}
+              titulo="Todavía no hay nada que mapear"
+              descripcion="Las conexiones aparecen cuando una pregunta usa otra para mostrarse, validar, calcular o filtrar opciones."
+              accion={onIrAlConstructor ? <IrAlConstructor onClick={onIrAlConstructor} /> : undefined}
+            />
           </div>
         )}
 
@@ -1522,7 +1513,7 @@ export function LogicCanvas({
                     width={Math.max(2, n.width * scale)}
                     height={Math.max(2, n.height * scale)}
                     rx={1.5}
-                    fill={isSec ? "rgba(15, 118, 110, 0.32)" : "rgba(36, 87, 214, 0.30)"}
+                    fill={isSec ? "color-mix(in srgb, var(--pulso-module-editor) 32%, transparent)" : "rgba(36, 87, 214, 0.30)"}
                   />
                 );
               })}
@@ -1650,8 +1641,8 @@ export function LogicCanvas({
                     <span
                       className="pulso-graph-legend-icon-box"
                       style={{
-                        background: "rgba(15, 118, 110, 0.10)",
-                        color: "#0f766e",
+                        background: "color-mix(in srgb, var(--pulso-module-editor) 10%, transparent)",
+                        color: "var(--pulso-module-editor)",
                       }}
                     >
                       <Folder size={14} strokeWidth={2.2} />
@@ -2144,6 +2135,7 @@ export function LogicCanvas({
                   window.setTimeout(() => {
                     nuevaPorFila.forEach((expr, row) => onSetRelevant(row, expr));
                     setDeletingUnitKey(null);
+                    pushToast(nuevaPorFila.size === 1 ? "Condición quitada" : `Condición quitada de ${nuevaPorFila.size} destinos`);
                   }, 220);
                 };
                 if (confirmingDelete) {

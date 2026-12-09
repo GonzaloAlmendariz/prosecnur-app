@@ -11,7 +11,7 @@
 
 import { create } from "zustand";
 
-import { apiTableroPaqueteResumen } from "../../../../api/dashboardTablero";
+import { apiTableroPaqueteResumen, apiTableroPublicados } from "../../../../api/dashboardTablero";
 import {
   apiCloudflareConexion,
   apiTableroEnlaceNombre,
@@ -28,6 +28,7 @@ import type { ArchivoEntregable } from "../../../../components/entregables/tipos
 import type { FormatoDelPaquete, PesoDelHtml, ResumenDelPaquete } from "../modelo/tipos";
 import type { DestinoDePublicacion } from "./modeloEnlace";
 import { htmlElegible } from "./modeloHtml";
+import { mezclarPublicados } from "./publicadosDelProyecto";
 import { siguienteAvance, type AvanceDelArmado } from "./modeloPublicacion";
 
 export type FaseDelDialogo = "cerrado" | "revision" | "armando" | "resultado" | "error" | "cancelado";
@@ -50,6 +51,10 @@ export type Publicado = {
   formato?: FormatoDelPaquete;
   /** Con el archivo HTML único: su peso real y si pasa el umbral del aviso. */
   html?: PesoDelHtml | null;
+  /** `false`: el motor ya no encuentra el archivo o no lee su índice. */
+  disponible?: boolean;
+  /** El tablero tiene una revisión posterior a la del archivo. */
+  desactualizado?: boolean;
 };
 
 export type FalloDelArmado = { codigo: string | null; causa: string };
@@ -76,6 +81,8 @@ type Estado = {
   fallo: FalloDelArmado | null;
   ultimo: Publicado | null;
   publicados: Publicado[];
+  /** `proyecto`: la lista incluye lo que sigue en Entregables/Dashboard; `sesion`: sin proyecto guardado. */
+  alcanceDePublicados: "sesion" | "proyecto";
   destino: DestinoDePublicacion;
   /** Destino de la publicación en curso o de la última: decide etapas, fallos y resultado. */
   destinoEnCurso: DestinoDePublicacion;
@@ -102,6 +109,8 @@ type Estado = {
   reemplazarEnlace: (nombre: string) => Promise<void>;
   empezarEnlace: (nombre: string, reemplazar: boolean) => void;
   cargarEnlaces: () => Promise<void>;
+  /** Pide al motor los paquetes de la sesión y los que siguen junto al proyecto (publicadosDelProyecto.ts). */
+  cargarPublicados: () => Promise<void>;
   retirarEnlace: (nombre: string) => Promise<{ ok: true } | { ok: false; causa: string }>;
   abrirRevision: () => void;
   cerrarDialogo: () => void;
@@ -123,6 +132,7 @@ const INICIAL = {
   fallo: null,
   ultimo: null,
   publicados: [] as Publicado[],
+  alcanceDePublicados: "sesion" as "sesion" | "proyecto",
   destino: "zip" as DestinoDePublicacion,
   destinoEnCurso: "zip" as DestinoDePublicacion,
   nombreEnCurso: null,
@@ -138,6 +148,7 @@ const INICIAL = {
 let pedido = 0;
 let pedidoDeNombre = 0;
 let pedidoDeEnlaces = 0;
+let pedidoDePublicados = 0;
 let esperaDeNombre: ReturnType<typeof setTimeout> | null = null;
 /** Pausa tras la última tecla antes de pedir la propuesta del nombre. */
 export const ESPERA_DEL_NOMBRE_MS = 250;
@@ -215,6 +226,16 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
     }
   },
   empezarEnlace: (nombre, reemplazar) => set({ dialogo: "armando", avance: null, fallo: null, destinoEnCurso: "enlace", nombreEnCurso: nombre, reemplazarEnCurso: reemplazar }),
+  cargarPublicados: async () => {
+    const mio = ++pedidoDePublicados;
+    try {
+      const lista = await apiTableroPublicados();
+      if (mio !== pedidoDePublicados) return;
+      set((s) => ({ publicados: mezclarPublicados(s.publicados, lista), alcanceDePublicados: lista.alcance === "proyecto" ? "proyecto" : "sesion" }));
+    } catch {
+      // Sin la lista del motor queda la de la sesión: la pestaña sigue mostrando lo armado aquí.
+    }
+  },
   cargarEnlaces: async () => {
     const mio = ++pedidoDeEnlaces;
     set({ cargaDeEnlaces: "cargando", errorDeEnlaces: null });
@@ -249,6 +270,7 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
     pedido += 1;
     pedidoDeNombre += 1;
     pedidoDeEnlaces += 1;
+    pedidoDePublicados += 1;
     if (esperaDeNombre) clearTimeout(esperaDeNombre);
     esperaDeNombre = null;
     set({ ...INICIAL, publicados: [] });

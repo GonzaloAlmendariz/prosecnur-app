@@ -257,7 +257,7 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
   // Sin cifra elegida el bloque parte de una (`cifraDePartida`): solo falta si, ya con sus cifras, no hay ninguna que proponer.
   const falta = enConsulta === "pregunta" ? null : enConsulta === "segmento" ? "segmento" : lectura?.estado === "partes" && !que ? "cifra" : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={falta ? null : pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={falta ? null : pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {falta ? (
         <EstadoVacio {...textoDeLoQueFalta(falta, contexto.modo)} />
       ) : (
