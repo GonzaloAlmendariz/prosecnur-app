@@ -14,7 +14,7 @@
 .rec-mail-chk.rec-mail-rev-falla {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   column-gap: var(--pulso-space-2);
   position: relative;
   font-size: var(--pulso-type-body-size);
@@ -105,7 +105,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: flex;

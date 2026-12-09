@@ -270,59 +270,10 @@
   font-weight: var(--pulso-weight-heavy);
   color: var(--pulso-text);
 }
-.fuentes-conectar-cabecera > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--pulso-control-height-md);
-  height: var(--pulso-control-height-md);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-surface);
-  color: var(--pulso-text-soft);
-  cursor: pointer;
-}
-/* Los tres pasos son estado, no navegación: no se puede saltar al 3 sin haber
- * leído, así que se pintan como indicador y nunca como botones. */
+/* Los pasos son estado, no navegación: no se puede saltar al 3 sin haber leído. Es el indicador del kit
+ * (PasosDeDialogo); aquí solo se acota su ancho dentro de la cabecera. */
 .fuentes-conectar-pasos {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.fuentes-conectar-pasos li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--pulso-type-caption-size);
-  color: var(--pulso-text-faint);
-}
-.fuentes-conectar-pasos i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--pulso-radius-chip);
-  border: 1px solid var(--pulso-border-strong);
-  font-style: normal;
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-.fuentes-conectar-pasos li.is-actual {
-  color: var(--pulso-text);
-}
-.fuentes-conectar-pasos li.is-actual i {
-  border-color: var(--module-accent, var(--pulso-primary));
-  background: var(--module-accent, var(--pulso-primary));
-  color: #fff;
-}
-.fuentes-conectar-pasos li.is-hecho i {
-  border-color: var(--pulso-success-border);
-  background: var(--pulso-success-bg);
-  color: var(--pulso-success-fg);
+  min-width: 260px;
 }
 /* El cuerpo es el único dueño de scroll del panel (C4). */
 .fuentes-conectar-cuerpo {
@@ -376,9 +327,10 @@
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text);
 }
+/* El anillo único del kit, separado del borde: pegado al campo se leía como un borde de error. */
 .fuentes-conectar-grupo input:focus-visible {
-  outline: 2px solid var(--module-accent, var(--pulso-primary));
-  outline-offset: -1px;
+  outline: var(--mov-foco);
+  outline-offset: 2px;
 }
 /* C2: las tarjetas de servicio son un grupo par. Su marco lo fija el grid, no
  * el largo de la descripción. */

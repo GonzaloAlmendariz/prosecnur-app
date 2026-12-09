@@ -10,7 +10,7 @@
    cualquier otra del escritorio. Medido contra tres componentes del módulo que
    ya usaban esa escala. */
 .cmv2-rr-veredicto > .cmv2-aviso { margin-bottom: var(--pulso-space-2); }
-.cmv2-rr-nota { display: block; max-width: 760px; color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); }
+.cmv2-rr-nota { display: block; max-width: 760px; color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-type-body-weight); }
 .cmv2-rr-criterio { max-width: 760px; margin: 0 0 var(--pulso-space-2); font-size: var(--pulso-type-caption-size); line-height: 1.5; }
 
 /* L27: switch del kit + tope numérico del kit en una PulsoFieldRow. La fila

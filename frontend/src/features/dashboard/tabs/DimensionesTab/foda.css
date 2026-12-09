@@ -443,7 +443,7 @@
 .dashboard-scope .dash-foda-hover-card {
   background: rgba(255, 255, 255, 0.98);
   border: 1px solid rgba(203, 213, 225, 0.92);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   box-shadow:
     0 16px 34px rgba(15, 23, 42, 0.18),
     0 1px 0 rgba(255, 255, 255, 0.8) inset;
@@ -555,7 +555,7 @@
   animation: dashFodaDetailPop 200ms cubic-bezier(0.23, 1, 0.32, 1);
   background: #ffffff;
   border: 1px solid rgba(203, 213, 225, 0.92);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   box-shadow: 0 28px 60px rgba(15, 23, 42, 0.28);
   color: var(--dash-texto);
   display: grid;
@@ -613,7 +613,7 @@
 }
 .dashboard-scope .dash-foda-detail-metric {
   background: var(--dash-superficie-2);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: grid;
   gap: 2px;
   padding: 8px 10px;
@@ -648,7 +648,7 @@
 .dashboard-scope .dash-foda-detail-chips li {
   align-items: center;
   background: var(--dash-superficie-2);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   display: flex;
   font-size: 12px;
   gap: 8px;
@@ -997,7 +997,7 @@
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--dash-superficie-2) 78%, var(--dash-primario) 22%) 0%, var(--dash-superficie) 60%);
   border: 1px solid color-mix(in srgb, var(--dash-borde) 60%, var(--dash-primario) 40%);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   box-shadow: var(--dash-shadow-sm);
   display: grid;
   grid-column: 2;
@@ -1049,7 +1049,7 @@
 }
 .dashboard-scope .dash-foda-lectura-quad-name {
   background: rgba(255, 255, 255, 0.7);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: color-mix(in srgb, var(--dash-texto) 75%, transparent 25%);
   padding: 3px 8px;
   transition:

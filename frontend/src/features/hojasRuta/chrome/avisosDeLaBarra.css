@@ -47,7 +47,7 @@
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
