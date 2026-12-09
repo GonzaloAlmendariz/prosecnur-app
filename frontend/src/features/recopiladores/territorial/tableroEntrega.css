@@ -28,8 +28,8 @@
 .rec-tab-equipo-scroll { display: flex; flex-direction: column; min-height: 0; }
 @media (min-width: 1101px) {
   .rec-tab-reparto .rec-tab-distritos { grid-template-columns: repeat(var(--rec-tab-columnas, 3), minmax(0, 1fr)); }
-  /* Su largo no cuenta para el alto de la fila: lo pone el reparto, con un mínimo para unas cinco personas. */
-  .rec-tab-equipo-panel { contain: size; contain-intrinsic-size: auto 420px; }
+  /* Su largo no cuenta para el alto de la fila: lo pone el reparto, con un mínimo para unas tres personas. */
+  .rec-tab-equipo-panel { contain: size; contain-intrinsic-size: auto 320px; }
   .rec-tab-equipo-scroll { flex: 1 1 0; overflow-y: auto; }
 }
 @media (max-width: 1100px) {
@@ -220,7 +220,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 @media (prefers-reduced-motion: reduce) { .rec-tab-sin-carga > summary, .rec-tab-sin-carga-icono { transition: none; } }
 
 /* Pie del reparto: lo que falta asignar, al fondo del panel. Cada distrito es un botón que lleva a su tarjeta. */
-.rec-tab-faltan { margin-top: auto; padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-border); display: flex; flex-direction: column; gap: 8px; }
+.rec-tab-faltan { padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-border); display: flex; flex-direction: column; gap: 8px; }
 .rec-tab-faltan h4 { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .rec-tab-faltan ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .rec-tab-faltan-item {

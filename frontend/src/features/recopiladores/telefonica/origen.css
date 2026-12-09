@@ -289,7 +289,8 @@
 
 .rec-tel-op-tarjetas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  /* Llenan la fila (auditoría M18), hasta cuatro por fila. */
+  grid-template-columns: repeat(auto-fit, minmax(max(230px, calc(25% - var(--pulso-space-2))), 1fr));
   grid-auto-rows: 1fr;
   gap: var(--pulso-space-2);
   margin: 0;

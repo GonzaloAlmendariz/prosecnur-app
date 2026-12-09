@@ -52,6 +52,8 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
   const fichas = unidades.fichas;
   const tamano = fichas.length && fichas.every((f) => f.n === fichas[0].n) ? fichas[0].n : null;
   const porUnidad = new Map(filas.map((u) => [`${u.tipo_unidad}-${u.id_zona}`, fichasDeUnidad(u, fichas).length]));
+  const cuentas = [...porUnidad.values()];
+  const repartoParejo = cuentas.length > 1 && cuentas.every((n) => n === cuentas[0]) ? cuentas[0] : null;
   const mayor = Math.max(1, ...porUnidad.values());
   const unidadRotulo = sedes && zonas ? "Sedes y zonas" : sedes ? "Sedes" : "Zonas";
   return (
@@ -126,7 +128,11 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
               </div>
             </li>
           </ul>
-          {fichas.length ? (
+          {/* Auditoría M21: barras solo cuando las unidades difieren; si todas llevan lo mismo, una línea. */}
+          {fichas.length && repartoParejo !== null ? (
+            <p className="rec-terr-nota">{plural(filas.length, "unidad", "unidades")}, {plural(repartoParejo, "ficha", "fichas")} cada una.</p>
+          ) : null}
+          {fichas.length && repartoParejo === null ? (
             <ul className="rec-terr-cuota-reparto" aria-label="Fichas por unidad">
               {filas.map((u) => {
                 const n = porUnidad.get(`${u.tipo_unidad}-${u.id_zona}`) ?? 0;

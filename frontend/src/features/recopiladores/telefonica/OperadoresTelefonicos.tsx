@@ -136,7 +136,8 @@ function RepartoDeLaTarjeta({ reparto, totalDeCasos }: { reparto: { total: numbe
       <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0); se cambia en Entrega › Asignación">
         {rotuloDeCarga(reparto.carga)}
       </span>
-      {cuotas.length > 1 ? (
+      {/* Auditoría M18: todas las tarjetas llevan sus cuotas, también la que atiende una sola. */}
+      {cuotas.length ? (
         <ul className="rec-tel-op-cuotas" aria-label="Casos por cuota">
           {cuotas.map(([cuota, n]) => <li key={cuota}>{cuota}: {fmt(n)}</li>)}
         </ul>
