@@ -364,7 +364,9 @@
 .rec-aul-arbol,
 .rec-aul-paquete > .rec-aul-arbol-carpetas { max-width: 560px; }
 .rec-aul-arbol summary strong { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
-.rec-aul-arbol-carpetas { grid-template-columns: minmax(0, 1fr); max-width: 530px; }
+/* Sin tope propio y con el mismo relleno derecho que la fila de la facultad: los conteos de carpetas y facultades
+   quedan en la misma columna. */
+.rec-aul-arbol-carpetas { grid-template-columns: minmax(0, 1fr); padding-right: var(--pulso-space-2); }
 
 /* La ficha elegida en grande bajo la fila de miniaturas: la hoja a la izquierda, sus datos a la derecha. */
 .rec-aul-elegida {
