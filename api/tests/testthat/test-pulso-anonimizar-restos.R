@@ -6,14 +6,16 @@
 .par_pulso <- function() {
   dir <- tempfile("par-"); dir.create(file.path(dir, "files"), recursive = TRUE)
   data <- data.frame(
-    email = c("carla.rojasf4f@pucp.edu.pe", "jose.vargas0a1@pucp.edu.pe"),
-    q0036 = c("Brenda Torres", "Sí"),
-    q0004 = c("20211105", "20180553"),
-    Nombre = c("Ana Rojas Vargas", "Luis Quispe Huaman"),
+    email = c("carla.rojasf4f@pucp.edu.pe", "jose.vargas0a1@pucp.edu.pe", ""),
+    q0036 = c("Brenda Torres", "Sí", "No"),
+    # Base apilada: en la fila de otra base la misma columna trae el sexo.
+    q0004 = c("20211105", "20180553", "Masculino"),
+    Nombre = c("Ana Rojas Vargas", "Luis Quispe Huaman", "Pedro Salas Ruiz"),
     stringsAsFactors = FALSE
   )
   attr(data, "variable_labels") <- list(q0036 = "Enumerador", q0004 = "Indique su código PUCP")
-  estado <- list(monitoreo_snapshot = list(
+  estado <- list(choices = data.frame(list_name = "sexo", name = "1", label = "Masculino"),
+    monitoreo_snapshot = list(
     data = data,
     variables = list(
       list(name = "email", values = list("mperez@pucp.edu.pe", "carla.rojasf4f@pucp.edu.pe")),
@@ -69,14 +71,19 @@ test_that("pulso_sanear_restos deja el gate en cero sin tocar lo que no es perso
   expect_false(d$q0036[[1]] == "Brenda Torres")
   expect_identical(d$q0036[[2]], "Sí")
   expect_identical(s$monitoreo_snapshot$variables[[3]]$values[[1]], d$q0036[[1]])
-  # Código por etiqueta.
-  expect_identical(unique(d$q0004), "[documento]")
+  # Código por etiqueta: sigue siendo un número de 9 dígitos y distinto por
+  # persona; lo que no tiene forma de código ("Masculino") no se toca, ni en la
+  # columna ni en las etiquetas de las listas.
+  expect_match(d$q0004[1:2], "^1[0-9]{8}$")
+  expect_false(d$q0004[[1]] == d$q0004[[2]])
+  expect_identical(d$q0004[[3]], "Masculino")
+  expect_identical(s$choices$label, "Masculino")
   # Catálogo personal rehecho desde la tabla.
   expect_true(all(unlist(s$monitoreo_snapshot$variables[[2]]$values) %in% d$Nombre))
 
   b <- haven::read_sav(file.path(dir, "files", "f1__base_estudiantes.sav"))
   expect_false(any(grepl("Torres Rojas|pucp", c(b$first_name, b$q0002), ignore.case = TRUE)))
-  expect_identical(unique(b$q0004), "[documento]")
+  expect_match(b$q0004, "^1[0-9]{8}$")
   expect_true(all(grepl("^198\\.51\\.100\\.", b$ip_address)))
   expect_identical(attr(b$q0004, "label"), "¿Cuál es su código PUCP?")
 })

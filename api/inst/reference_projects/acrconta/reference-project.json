@@ -8,7 +8,7 @@
   "description": "Acreditación multiactor con 13 fuentes y publicación a Sheets, más la base .sav del lado de procesamiento con sus mapas de códigos.",
   "anonimizado": true,
   "origen_basename": "acrconta_merged.pulso",
-  "project_sha256": "4b1c2b6c5017ef0aa3576c077e8797d2d01ce9b7c5d1608ed8919d6a20365c1b",
+  "project_sha256": "a7cdb90b9bfe9063b100ea73104630b2d876a582eeaff5b180bbe1edc98f5439",
   "cobertura": {
     "diseno_estudio": true,
     "calc_muestra": false,
