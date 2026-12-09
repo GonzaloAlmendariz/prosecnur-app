@@ -369,6 +369,10 @@ test_that("el formato trae las columnas que pide el barrido, sin filas, y se reg
                               sep.names = " ")
   expect_identical(names(hoja), unlist(f$columnas))
   expect_identical(nrow(hoja), 0L)
+  # El rango declarado cubre la cabecera (openxlsx escribía "A1" y un lector en solo lectura veía la hoja vacía).
+  dim <- regmatches(paste(readLines(unz(session_get(sid)$files[[f$file_id]]$path, "xl/worksheets/sheet1.xml"), warn = FALSE), collapse = ""),
+                    regexpr('<dimension ref="[^"]+"', paste(readLines(unz(session_get(sid)$files[[f$file_id]]$path, "xl/worksheets/sheet1.xml"), warn = FALSE), collapse = "")))
+  expect_identical(dim, '<dimension ref="A1:G1"')
   # openpyxl sigue cada relación interna: una que apunta a un dibujo que no existe deja el archivo sin abrir.
   ruta <- session_get(sid)$files[[f$file_id]]$path
   entradas <- zip::zip_list(ruta)$filename
