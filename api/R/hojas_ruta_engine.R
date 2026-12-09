@@ -4307,7 +4307,7 @@ hojas_ruta_sample_size_preview <- function(config = list()) {
   total_population <- sum(district_frame$poblacion, na.rm = TRUE)
   route_size <- .hojas_ruta_route_size(cfg)
 
-  district_pop <- as.numeric(district_frame$poblacion)
+  district_pop <- hojas_ruta_poblacion_objetivo(cfg, frame, district_frame) # la de las cuotas (09-12-2026)
   district_ubigeos <- as.character(district_frame$ubigeo)
   district_pop <- hojas_ruta_reparto_base_poblacion(district_ubigeos, district_pop, params) # ADR 0131 §2
   total_population <- sum(district_pop, na.rm = TRUE)

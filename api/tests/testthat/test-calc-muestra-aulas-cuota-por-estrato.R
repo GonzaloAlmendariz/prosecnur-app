@@ -23,11 +23,13 @@
 # Tres estratos de pesos muy distintos: A=20, B=5, C=3.
 .cuo_df <- .cuo_frame(c("A", "A", "B", "C", "C", "C"), c(10, 10, 5, 1, 1, 1))
 
-test_that("con plazas para todos reparte proporcional al tamano, con piso 1", {
+test_that("con plazas para todos reparte proporcional al tamano, con piso 1 y tope en sus aulas", {
   q <- .cm_aulas_quota_by_stratum(.cuo_df, 6L)
   # Proporcional daria 4,29 / 1,07 / 0,64. El piso 1 rescata a C de quedarse
-  # fuera y el sobrante se descuenta de quien mas se paso.
-  expect_identical(q, stats::setNames(c(4L, 1L, 1L), c("A", "B", "C")))
+  # fuera y el sobrante se descuenta de quien mas se paso: 4 / 1 / 1. Pero A
+  # tiene 2 aulas: desde la decision de Gonzalo del 2026-12-09 la cuota se topa
+  # en las aulas del estrato y las 2 que sobran pasan a C (B ya esta completo).
+  expect_identical(q, stats::setNames(c(2L, 1L, 3L), c("A", "B", "C")))
   # La suma es EXACTA: el reparto no pierde ni inventa aulas.
   expect_identical(sum(q), 6L)
   expect_type(q, "integer")
@@ -41,7 +43,9 @@ test_that("con plazas para todos reparte proporcional al tamano, con piso 1", {
   # invariante con holgura: la suma cuadra sea cual sea el n.
   grande <- .cuo_frame(rep(sprintf("E%02d", 1:84), each = 3), rep(seq_len(84), each = 3))
   for (n in c(84L, 100L, 162L, 235L, 400L)) {
-    expect_identical(sum(.cm_aulas_quota_by_stratum(grande, n)), n)
+    # Con tope, nunca mas que las 252 aulas del marco.
+    expect_identical(sum(.cm_aulas_quota_by_stratum(grande, n)), min(n, 252L))
+    expect_true(all(.cm_aulas_quota_by_stratum(grande, n) <= 3L))
     expect_true(all(.cm_aulas_quota_by_stratum(grande, n) >= 1L))
   }
 })
@@ -87,10 +91,10 @@ test_that("un estrato sin tamano no se lleva el reparto entero", {
   # estrato participa como el mas pequeno posible.
   raro <- .cuo_frame(c("A", "B", "C"), c(100, NA_real_, 0))
   q <- .cm_aulas_quota_by_stratum(raro, 6L)
-  expect_identical(sum(q), 6L)
+  # Cada estrato tiene una sola aula: con el tope, las tres entran y nada mas.
+  expect_identical(sum(q), 3L)
   expect_true(all(is.finite(q)))
-  expect_identical(unname(q[c("B", "C")]), c(1L, 1L))
-  expect_identical(unname(q[["A"]]), 4L)
+  expect_identical(unname(q[c("A", "B", "C")]), c(1L, 1L, 1L))
 
   # Y el caso que de verdad depende del piso: un marco entero sin tamanos. Si
   # el peso degenerado cayera a 0 en vez de a 1, la suma de pesos seria 0 y el
@@ -99,6 +103,7 @@ test_that("un estrato sin tamano no se lleva el reparto entero", {
   # dos ramas: hace falta que TODOS los estratos esten degenerados.)
   for (sin_tamano in list(rep(0, 6), rep(NA_real_, 6))) {
     q0 <- .cm_aulas_quota_by_stratum(.cuo_frame(c("A", "A", "B", "C", "C", "C"), sin_tamano), 6L)
-    expect_identical(q0, stats::setNames(c(2L, 2L, 2L), c("A", "B", "C")))
+    # Partes iguales (2 / 2 / 2), con B topado en su unica aula y su sobrante a C.
+    expect_identical(q0, stats::setNames(c(2L, 1L, 3L), c("A", "B", "C")))
   }
 })

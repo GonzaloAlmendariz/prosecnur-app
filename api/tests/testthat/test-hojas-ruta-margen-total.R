@@ -1,5 +1,5 @@
-# Evaluación funcional del 09-12-2026: el margen total de Hojas de ruta con el reparto real entre distritos y la
-# π de la cuota por zona sin condicionar.
+# Evaluación funcional del 09-12-2026: el margen total de Hojas de ruta con el reparto real entre distritos, la
+# vista previa y las cuotas con la misma población y el mismo piso, y la π de la cuota por zona sin condicionar.
 
 .params_margen <- function(...) {
   c(list(confidence_level = 0.95, expected_proportion = 0.5, design_effect = 1, apply_fpc = TRUE), list(...))
@@ -38,6 +38,29 @@ test_that("la vista previa publica el margen con el piso por distrito", {
   W <- filas$poblacion / sum(filas$poblacion)
   esperado <- sqrt(sum(W^2 * filas$margin_estimated^2))
   expect_equal(tam$margin_total_estimated, esperado, tolerance = 1e-4)
+})
+
+test_that("con N total escrito, las cuotas reparten por distrito lo mismo que la vista previa (decisión 09-12-2026)", {
+  # Antes, en estos cuatro distritos de Lima con N = 600, la vista previa daba 150, 126, 186 y 138 (población
+  # total y piso) y las cuotas 150, 78, 270 y 102 (población de los rangos de edad, sin piso).
+  cfg <- hojas_ruta_integrada_normalize_config(list(
+    territorios = list("150132", "150142", "150103", "150101"),
+    sample_size_mode = "external_total", n_objetivo = 600L, entrevistas_por_manzana = 6L,
+    sample_size = list(enforce_district_floor = TRUE)
+  ))
+  skip_if(!nrow(hojas_ruta_inei_frame(cfg$frame_source)), "Sin marco empaquetado")
+  skip_if(hojas_ruta_estrato_vigente(cfg), "Estrato provincia vigente")
+  tam <- hojas_ruta_sample_size_preview(cfg)
+  filas <- if (is.data.frame(tam$district_rows)) tam$district_rows else do.call(rbind, lapply(tam$district_rows, as.data.frame))
+  esperado <- setNames(as.integer(filas$n_used), as.character(filas$ubigeo))
+  cuotas <- hojas_ruta_quota_preview_integrado(hojas_ruta_config_para_reparto(cfg))
+  celdas <- if (is.data.frame(cuotas$cells)) cuotas$cells else do.call(rbind, lapply(cuotas$cells, as.data.frame))
+  expect_equal(as.integer(tapply(celdas$cuota, as.character(celdas$ubigeo), sum)[names(esperado)]), unname(esperado))
+  # La población de la vista previa es la de los rangos de edad, la misma con que las cuotas pesan cada distrito.
+  pob <- tapply(celdas$poblacion, as.character(celdas$ubigeo), sum)[names(esperado)]
+  expect_equal(as.numeric(filas$poblacion), as.numeric(round(pob)))
+  expect_true(all(esperado >= filas$n_min_district))
+  expect_equal(sum(esperado), 600L)
 })
 
 test_that("la π de la cuota por zona usa las rutas que la zona recibe en promedio", {

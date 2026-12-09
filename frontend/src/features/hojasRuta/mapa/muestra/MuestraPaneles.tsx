@@ -16,6 +16,7 @@ import type { ResultadoTamano } from "./motorTamano";
 import { AccesoAjustes } from "../ajustes/AccesoAjustes";
 import { resumenGrupo } from "../ajustes/gruposAjustes";
 import { estratoDe } from "./EstratoMuestral";
+import { rotuloPoblacionReparto } from "./desdeConfig";
 import { estratoVigente, repartoPorCiudad } from "./repartoPorCiudadModelo";
 import { RepartoPorCiudad } from "./RepartoPorCiudad";
 
@@ -182,7 +183,7 @@ export function MuestraEstructura({ config, resultado: r, bloqueado, estratoServ
           <small>
             {porCiudad
               ? `${textoDeCiudades(visitadas, provinciasVisitadas, true)}, ${fmt(porCiudad.distritosConRuta)} distrito${porCiudad.distritosConRuta === 1 ? "" : "s"} con ruta`
-              : `${fmt(r.filas.length)} distrito${r.filas.length === 1 ? "" : "s"}`}
+              : `${fmt(r.filas.length)} distrito${r.filas.length === 1 ? "" : "s"}, ${rotuloPoblacionReparto(config)}`}
           </small>
         </div>
         <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-reparto" data-qa-geometry-contract="equal">
