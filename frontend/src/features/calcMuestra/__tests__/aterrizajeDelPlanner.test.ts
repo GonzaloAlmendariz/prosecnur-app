@@ -20,6 +20,11 @@ describe("decidirAterrizaje", () => {
       .toEqual({ tipo: "del-cliente", perfiles: ["telefonico"] });
   });
 
+  it("territorial por cuotas: el tipo está declarado y la muestra va a Hojas de ruta, no al vacío del Planner", () => {
+    const cuotas = normalizarPlannerModos({ perfiles: ["territorial"], calc: {}, monitoreo: {}, material: {}, hojas_ruta: { aplica: true, modo: "cuotas" } });
+    expect(decidirAterrizaje(cuotas, "sin_definir", false)).toEqual({ tipo: "cuotas-en-hojas" });
+  });
+
   it("con un perfil y sin escenario: empezar en su modo, sin elegir", () => {
     expect(decidirAterrizaje(modos({ modo: "opinion-universitaria", perfil: "aulas" }), "sin_definir", false))
       .toMatchObject({ tipo: "empezar", desk: "opinion_universitaria" });
