@@ -250,6 +250,10 @@ mount_recopiladores <- function(pr) {
       body <- .collection_parse_body(req)
       collection_aulas_plantilla(session_header(req), pieza = body[["pieza"]], body = body)
     })) |>
+    # Vista previa de la plantilla: hojas, columnas y primeras filas (collection_aulas_plantilla_vista.R).
+    plumber::pr_get("/api/recopiladores/campaigns/aulas/plantilla/vista", wrap_endpoint(function(req, res, pieza = NULL, ...) {
+      collection_aulas_plantilla_vista(session_header(req), pieza = pieza %||% "libro")
+    })) |>
     plumber::pr_post("/api/recopiladores/barrido/plantilla", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_barrido_plantilla(session_header(req), estudio = body[["estudio"]], llave = body[["llave"]],
