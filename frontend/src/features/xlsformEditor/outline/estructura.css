@@ -113,7 +113,8 @@
   background: var(--xls-sidebar-selected, var(--pulso-primary-soft));
   border-color: var(--pulso-primary-border);
 }
-.xfe-sec-cab__cuerpo { gap: 7px; }
+/* Zona de clic de 24 px sin cambiar el alto de la fila: el relleno vertical se compensa con margen negativo. */
+.xfe-sec-cab__cuerpo { gap: 7px; padding-block: 3px; margin-block: -3px; }
 .pulso-xlsform-frame .xfe-sec-cab .xfe-sec-cab__titulo { flex: 1 1 auto; min-width: 0; font-size: var(--pulso-type-subtitle-size); font-weight: 700; color: var(--pulso-text); }
 .xfe-sec-cab__conteo {
   flex: none; min-width: 18px; text-align: right; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); font-variant-numeric: tabular-nums;
