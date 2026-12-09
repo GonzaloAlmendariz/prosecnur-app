@@ -61,8 +61,8 @@
   background: transparent;
   color: inherit;
   box-shadow: none;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-control-weight);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   line-height: 1.2;
 }
 

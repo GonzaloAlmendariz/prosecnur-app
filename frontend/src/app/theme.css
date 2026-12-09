@@ -16252,8 +16252,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease;
 }
@@ -19151,8 +19151,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--pulso-control-radius);
-  font-size: 11.5px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   color: var(--pulso-text-soft);
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
@@ -20806,8 +20806,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: var(--xls-toolbar-strong);
   border-color: var(--xls-border);
   box-shadow: var(--xls-shadow-hairline);
-  font-size: 12px;
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-control-size);
+  font-weight: var(--pulso-type-control-weight);
   white-space: nowrap;
 }
 
@@ -22004,7 +22004,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 253, 0.86)) !important;
   color: var(--pulso-text) !important;
-  font-weight: var(--pulso-weight-heavy) !important;
+  font-weight: var(--pulso-type-control-weight) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.82),
     0 5px 14px rgba(15, 23, 42, 0.035) !important;
@@ -22219,7 +22219,7 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-outline-grip:hover:no
   min-height: 28px !important;
   padding: 4px 8px !important;
   border-radius: 999px !important;
-  font-size: 10.6px !important;
+  font-size: var(--pulso-type-control-size) !important;
   box-shadow: none !important;
 }
 
