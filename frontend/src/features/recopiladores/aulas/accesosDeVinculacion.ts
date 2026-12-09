@@ -14,6 +14,8 @@ export type FilaDeVinculacion = {
   curso: string;
   /** El valor que viaja en el enlace y vuelve con cada respuesta. */
   codigo: string;
+  /** Los mismos valores, uno por campo del enlace, para mostrarlos como etiquetas sueltas. */
+  codigos?: Array<{ campo: string; valor: string }>;
   url: string | null;
   causa: string | null;
   estado: string;
@@ -35,6 +37,9 @@ export function filasDeVinculacion(
       cursoHorario: (u ? codigoOperativoDe(u) : "") || b.unit_id,
       curso: curso || u?.label || "",
       codigo: e.codigo || (typeof b.provider_collector_id === "string" ? b.provider_collector_id : ""),
+      codigos: Object.entries(b.prefill ?? {})
+        .map(([campo, v]) => ({ campo, valor: v === null || v === undefined ? "" : String(v).trim() }))
+        .filter((c) => c.valor),
       url: e.url,
       causa: e.causa,
       estado: estadoDelAcceso(b),

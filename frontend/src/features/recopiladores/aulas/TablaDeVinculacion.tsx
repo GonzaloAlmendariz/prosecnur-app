@@ -83,7 +83,15 @@ export function CuerpoDeVinculacion({ filas, rotuloDeEstado, onQr }: {
         {filas.map((f) => (
           <tr key={f.accessId}>
             <td title={f.accessId}><strong>{f.cursoHorario}</strong><small>{f.curso}</small></td>
-            <td><span className="rec-aul-etiqueta">{f.codigo || "Sin código"}</span></td>
+            <td>
+              {/* Una etiqueta por campo del enlace (el código del aula y, si el formulario lo pide, otro valor como el
+                  módulo): así ninguna se parte en dos renglones. */}
+              <span className="rec-aul-codigos">
+                {f.codigos?.length
+                  ? f.codigos.map((c) => <span key={c.campo} className="rec-aul-etiqueta" title={`Campo ${c.campo}`}>{c.valor}</span>)
+                  : <span className="rec-aul-etiqueta">{f.codigo || "Sin código"}</span>}
+              </span>
+            </td>
             <td className="rec-aul-vinculacion-enlace">
               {f.url ? <span title={f.url}>{f.url}</span> : <span className="rec-aul-sin-enlace" title={f.causa ?? undefined}>{comun ? "Sin enlace" : f.causa}</span>}
             </td>
