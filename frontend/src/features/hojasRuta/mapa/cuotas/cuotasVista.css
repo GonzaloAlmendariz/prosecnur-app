@@ -19,7 +19,7 @@
 .hr-cuv-fichas > summary small { font-weight: 500; color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-cuv-fichas > summary:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: 2px; border-radius: 4px; }
 .hr-cuv-fichas ol { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.hr-cuv-fichas li { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 5px 8px; border-radius: 7px; background: var(--pulso-surface-2); font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
+.hr-cuv-fichas li { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 5px 8px; border-radius: var(--pulso-control-radius); background: var(--pulso-surface-2); font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); font-variant-numeric: tabular-nums; }
 .hr-cuv-fichas li b { color: var(--pulso-text); }
 
 /* En el cajón de Muestra la tabla toma el alto que queda (el cajón es el dueño del alto; la tabla, del scroll). */

@@ -42,7 +42,6 @@ import {
   NotepadText,
   Search,
   Table2,
-  X,
 } from "../../../vendor/lucide-react";
 import type { LucideIcon } from "../../../vendor/lucide-react";
 import type {
@@ -72,6 +71,8 @@ import type { PapelDeFuente, PiezaConEstado } from "./guionDeConexion";
 import { actorQueContradiceElNombre, contar } from "./vocabulario";
 import { enumerar } from "../../../lib/enumerar";
 import { conflictoDeCardinalidad } from "./rosterDeActores";
+import { BotonCerrar } from "../../../components/BotonCerrar";
+import { PasosDeDialogo, estadosPorIndice } from "../../../components/PasosDeDialogo";
 import "./conectarFuente.css";
 
 const SM_API = "https://api.surveymonkey.com/v3";
@@ -582,15 +583,13 @@ export function ConectarFuente({
             <strong>{pieza?.titulo ?? "Fuente"}</strong>
             {pieza?.cubiertaCon ? <span>La cubre {pieza.cubiertaCon.toLocaleLowerCase("es")}</span> : null}
           </div>
-          <ol className="fuentes-conectar-pasos" aria-label="Pasos">
-            {pasos.map((item, index) => (
-              <li key={item} className={item === paso ? "is-actual" : index < indiceDelPaso ? "is-hecho" : ""}>
-                <i>{index + 1}</i>
-                <span>{ROTULO_DEL_PASO[item]}</span>
-              </li>
-            ))}
-          </ol>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar"><X size={16} /></button>
+          <PasosDeDialogo
+            className="fuentes-conectar-pasos"
+            pasos={pasos.map((item) => ({ id: item, rotulo: ROTULO_DEL_PASO[item] }))}
+            estados={estadosPorIndice(pasos.map((item) => ({ id: item })), paso)}
+            etiqueta="Pasos para conectar la fuente"
+          />
+          <BotonCerrar onClick={onCerrar} aria-label="Cerrar conectar fuente" atajo="Esc" />
         </header>
 
         <div className="fuentes-conectar-cuerpo">

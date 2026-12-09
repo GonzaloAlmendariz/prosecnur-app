@@ -38,6 +38,7 @@
   margin: calc(-1 * var(--pulso-space-1)) 0 0;
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-sal-acc-enlace {
@@ -113,7 +114,7 @@
 .mon-sal-acc-desplegar small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-sal-acc-campos-portada .pulso-field-row > .pulso-field {

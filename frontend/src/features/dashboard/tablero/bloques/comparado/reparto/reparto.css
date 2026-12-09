@@ -155,7 +155,7 @@
   height: min(44px, 100%);
   box-sizing: border-box;
   border: 1px solid var(--tb-borde-fuerte);
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   transform: translate(-50%, -50%);
   background: var(--tb-superficie);
   transition:

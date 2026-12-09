@@ -39,6 +39,7 @@
 }
 .pulso-cifra-tarjeta > span {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 .pulso-cifra-tarjeta .pulso-barra-avance { margin-top: var(--pulso-space-1); }
