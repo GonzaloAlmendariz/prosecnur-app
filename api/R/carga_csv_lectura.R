@@ -20,7 +20,9 @@
   bytes <- if (is.na(n) || n <= 0) raw(0) else readBin(path, "raw", n)
   # BOM de UTF-8 (lo pone Excel al guardar "CSV UTF-8").
   if (length(bytes) >= 3L && identical(bytes[1:3], as.raw(c(0xef, 0xbb, 0xbf)))) bytes <- bytes[-(1:3)]
-  bytes <- bytes[bytes != as.raw(0)]
+  # Bytes NUL (un CSV exportado como UTF-16 a medias): rawToChar no los admite.
+  nul <- bytes == as.raw(0)
+  if (any(nul)) bytes <- bytes[!nul]
   texto <- rawToChar(bytes)
   if (!validUTF8(texto)) {
     convertido <- iconv(texto, from = "CP1252", to = "UTF-8")
