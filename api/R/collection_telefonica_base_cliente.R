@@ -373,6 +373,8 @@ collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) 
                            type = "list", value = sprintf("\"%s\"", paste(.MTBC_ORIGEN_FORMATO, collapse = ",")))
   path <- tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  # openxlsx declara el rango como "A1": un lector que confía en él (openpyxl en solo lectura) ve la hoja vacía.
+  xlsx_corregir_dimension(path)
   meta <- entregable_registrar(sid, path, .MTBC_KIND_FORMATO)
   entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                             columnas = as.list(cols)), meta)
