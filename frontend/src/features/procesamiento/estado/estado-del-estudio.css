@@ -475,3 +475,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Sin pasos pendientes: volver a Gráficos y, si el proyecto lo usa, seguir al Dashboard. */
+.pulso-estado-sigue-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pulso-space-2);
+}
