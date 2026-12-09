@@ -177,7 +177,7 @@
 
 .tablero-arm-guion-mini {
   display: block;
-  border-radius: 6px;
+  border-radius: var(--pulso-radius);
   box-shadow: 0 0 0 1px var(--pulso-border-strong);
   transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -196,7 +196,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--pulso-radius);
 }
 
 /* La caja de la miniatura sostiene el esqueleto encima del escenario mientras llegan sus cifras. */
@@ -358,12 +358,12 @@
   margin-inline: auto;
   width: var(--arm-escenario);
   aspect-ratio: 16 / 9;
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius);
   box-shadow: 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-soft);
 }
 
 .tablero-arm-escenario-marco > .tb-esc-marco {
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius);
 }
 
 /* El pie va pegado al escenario y mide su ancho: su acción termina en el borde derecho de la escena. */

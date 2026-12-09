@@ -14,7 +14,7 @@
     ]
   },
   "explorar_nueva-regla-sobre-pregunta": {
-    "marcado": "46537b8e5699106b7301554d559efe15789f5ad00e5cb2a6b5cbbe485d955075",
+    "marcado": "fa204272811207b53a1af6e1b43d495f9b4801d7c55629ac0f099c0b60352a75",
     "pedidos": "6148b43d053d2793c08a3d33fa8aac57a47159dedf2c06c89b8cdfa11c6605a6",
     "guardado": [
       "POST /api/validacion/v2/explorar/univariado [base=default]\n{\"var\":\"edad\",\"filtros\":{},\"fuente\":\"raw\"}"
