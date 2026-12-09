@@ -26,7 +26,7 @@ export type EstadoEnsayo =
   | { kind: "listo"; ensayo: EnsayoPublicacion }
   | { kind: "error"; message: string }
   /** Falta algo que el ensayo no puede resolver (corte, destino, confirmación): sin reintento. */
-  | { kind: "bloqueado"; message: string };
+  | { kind: "bloqueado"; message: string; causa?: "destino" };
 
 type Props = {
   destino: string;
@@ -34,6 +34,8 @@ type Props = {
   aplicando: boolean;
   onAplicar: () => void;
   onReintentar: () => void;
+  /** Cierra la revisión y lleva al campo de la hoja de destino. */
+  onElegirDestino?: () => void;
 };
 
 const MAX_FILAS_VISIBLES = 8;
@@ -106,7 +108,10 @@ function FilaPestana({ p }: { p: EnsayoPestana }) {
   );
 }
 
-export function EnsayoPublicacionDialog({ destino, estado, aplicando, onAplicar, onReintentar }: Props) {
+/** El campo de la hoja de destino; el diálogo lo enfoca cuando falta. */
+export const ID_CAMPO_DESTINO = "mon-sheets-destino";
+
+export function EnsayoPublicacionDialog({ destino, estado, aplicando, onAplicar, onReintentar, onElegirDestino }: Props) {
   const ensayo = estado.kind === "listo" ? estado.ensayo : null;
   const accion = ensayo ? accionAplicar(ensayo) : null;
   const intactas = ensayo ? lineaIntactas(ensayo) : "";
@@ -115,7 +120,7 @@ export function EnsayoPublicacionDialog({ destino, estado, aplicando, onAplicar,
     <Dialog
       panel={PANEL_REVISAR_PUBLICACION}
       size="lg"
-      alto="fijo"
+      alto={estado.kind === "bloqueado" || estado.kind === "error" ? "contenido" : "fijo"}
       icon={<ListChecks size={18} />}
       tono={accion?.tono === "peligro" ? "peligro" : "modulo"}
       title={`Revisar la publicación ${destino}`}
@@ -128,7 +133,9 @@ export function EnsayoPublicacionDialog({ destino, estado, aplicando, onAplicar,
         </span>
       ) : null}
       footer={
-        estado.kind === "error" ? (
+        estado.kind === "bloqueado" && estado.causa === "destino" && onElegirDestino ? (
+          <PulsoButton variant="primary" onClick={onElegirDestino}>Elegir la hoja de destino</PulsoButton>
+        ) : estado.kind === "error" ? (
           <PulsoButton variant="secondary" onClick={onReintentar}>Volver a revisar</PulsoButton>
         ) : accion ? (
           accion.tono === "peligro" ? (

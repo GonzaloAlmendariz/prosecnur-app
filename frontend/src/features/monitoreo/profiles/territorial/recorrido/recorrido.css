@@ -404,6 +404,11 @@
   max-width: 280px;
 }
 
+/* La acción principal en una línea: "Sustituir por el reemplazo" partido en dos se leía como dos botones. */
+.mon-rgps-tabla .mon-umps-tabla td.is-coordinacion .mon-mzu-accion {
+  white-space: nowrap;
+}
+
 /* Encuestador hasta 200 px: el código y nombre en una línea con puntos suspensivos (el `title` lo dice entero),
  * "Llegaron: …" en dos. */
 .mon-rgps-tabla .mon-umps-tabla td.is-encuestador .mon-rgps-tabla-tope {
@@ -441,11 +446,11 @@
   }
 
   .mon-rgps-tabla .mon-umps-tabla .is-coordinacion {
-    width: 200px;
+    width: 224px;
   }
 
   .mon-rgps-tabla .mon-umps-tabla td.is-coordinacion .mon-mzu-celda {
-    max-width: 220px;
+    max-width: 236px;
   }
 
   .mon-rgps-tabla .mon-umps-tabla td.is-encuestador .mon-rgps-tabla-tope {

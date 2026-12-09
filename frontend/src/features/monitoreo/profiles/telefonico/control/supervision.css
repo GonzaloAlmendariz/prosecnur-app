@@ -436,6 +436,7 @@
 
 /* Diálogos de ronda (portal al body). */
 .mon-sup-dialogo-fondo {
+  --pulso-button-accent: var(--pulso-module-monitoring);
   position: fixed;
   inset: 0;
   z-index: 1000;

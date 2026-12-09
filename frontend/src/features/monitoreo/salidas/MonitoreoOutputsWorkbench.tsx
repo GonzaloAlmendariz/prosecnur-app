@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { MonitoreoConfig, MonitoreoLastSheetsPublication } from "../../../api/monitoreo";
 import { GlidingTabList } from "../../../components/GlidingTabList";
-import { EnsayoPublicacionDialog } from "./EnsayoPublicacionDialog";
+import { EnsayoPublicacionDialog, ID_CAMPO_DESTINO } from "./EnsayoPublicacionDialog";
 import { Switch } from "../../../components/Switch";
 import type { MonitoreoCorte } from "../corte/corteContract";
 import { MonitoreoOutputsReadiness } from "./MonitoreoOutputsReadiness";
@@ -141,7 +141,7 @@ export function MonitoreoOutputsWorkbench(props: MonitoreoOutputsWorkbenchProps)
     canGenerateEvidencePack, canUploadOperationalPackage, canUploadOperationalDrift, canReviewOperationalPackage,
     canGenerateProcessingPackage, reviewPreflight, generateEvidencePack, uploadOperationalPackage,
     uploadOperationalDrift, reviewOperationalPackage, generatePdf, generateProductionPdf, generateProcessingPackage,
-    ensayo, revisarSheets, abrirRevision, aplicarEnsayo, publishRunning, publishProgress, publishButtonLabel,
+    ensayo, revisarSheets, abrirRevision, elegirDestino, aplicarEnsayo, publishRunning, publishProgress, publishButtonLabel,
     estadoDelSheets,
   } = useMotorDeSalidas(props);
 
@@ -308,8 +308,9 @@ export function MonitoreoOutputsWorkbench(props: MonitoreoOutputsWorkbenchProps)
               </label>
             ) : null}
             <label className="mon-outputs-field">
-              <span>Spreadsheet destino</span>
+              <span>Hoja de cálculo de destino</span>
               <input
+                id={ID_CAMPO_DESTINO}
                 value={activeTarget}
                 onChange={(event) => cambiarDestino(event.target.value)}
                 disabled={otraOperacion}
@@ -442,6 +443,7 @@ export function MonitoreoOutputsWorkbench(props: MonitoreoOutputsWorkbenchProps)
               aplicando={publishing === activeAudience}
               onAplicar={() => { void aplicarEnsayo(); }}
               onReintentar={() => { void revisarSheets(); }}
+              onElegirDestino={elegirDestino}
             />
             <div className={`mon-outputs-status is-${activeStatus.kind}`} role="status" aria-live="polite">
               <span>{estadoDelSheets}</span>
