@@ -45,3 +45,45 @@ test_that("elegida la base panel, la sesión la recuerda y volver a las medicion
   .analitica_base_derivada_set(sid, "")
   expect_identical(.analitica_base_derivada(sid), "")
 })
+
+test_that("en mediciones independientes, la base panel elegida pasa el filtro de la base activa", {
+  sid <- session_create()
+  local_mocked_bindings(
+    estudio_is_independent_siblings = function(sid) TRUE,
+    estudio_active_base = function(sid) "med1"
+  )
+  ds <- list(panel = data.frame(id = 1:2))
+  is_ <- list(panel = list(survey = data.frame()))
+  # Sin elegir la base panel, el filtro deja solo la medición activa (y la panel no lo es).
+  expect_length(estudio_processing_filter_sources(sid, ds, is_)$data_sources, 0L)
+  local_mocked_bindings(.analitica_base_derivada = function(sid) "panel")
+  out <- estudio_processing_filter_sources(sid, ds, is_)
+  expect_identical(names(out$data_sources), "panel")
+  expect_identical(names(out$inst_sources), "panel")
+})
+
+test_that("el contrato de cada medición se aplica antes de ensanchar la base panel", {
+  sid <- session_create()
+  visto <- new.env()
+  fuentes <- list(
+    med1 = data.frame(id = 1:3, p12 = c(1, 99, 2)),
+    med2 = data.frame(id = 1:3, p12 = c(99, 1, 1))
+  )
+  local_mocked_bindings(
+    .analitica_base_derivada = function(sid) "panel",
+    .analitica_panel_load_sources = function(sid, cfg = NULL) {
+      list(fuente = "originales", data_sources = fuentes, inst_sources = list(med1 = list(), med2 = list()))
+    },
+    instrument_analysis_apply_sources = function(s, data_sources, inst_sources) {
+      data_sources <- lapply(data_sources, function(d) { d$p12[d$p12 == 99] <- NA; d })
+      list(data_sources = data_sources, inst_sources = inst_sources, audits = list(), warnings = character(0))
+    },
+    .panel_wide_build = function(data_sources, inst_sources, cfg) {
+      visto$datos <- data_sources
+      stop("alto")
+    }
+  )
+  expect_error(.analitica_panel_derivada(sid), "alto")
+  expect_false(any(visto$datos$med1$p12 %in% 99))
+  expect_false(any(visto$datos$med2$p12 %in% 99))
+})
