@@ -12,6 +12,7 @@ import {
 } from "./gpsJornadaModel";
 import type { FormularioDelRecorrido, MarcaDeGps } from "./recorridoModel";
 import { lineaDeUmpCorregida } from "./umpCorregida";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 /**
  * El lateral de GPS de la jornada: quién y cuándo con sus cifras del día, el
@@ -41,7 +42,10 @@ export function LadoDeLaJornada({
   /** Abre la UMP en Recorrido por GPS con ese formulario elegido (`foco=<UMP>:<response_id>`). */
   onVerEnRecorrido: (ump: string, id: string) => void;
 }) {
-  const aviso = elegido ? avisoDeDistancia(elegido, indice) : null;
+  // N30: en un envío por cuotas no hay UMP ni manzana; la jornada se lee por formularios y GPS.
+  const porCuotas = useEnvioPorCuotas();
+  const aviso = elegido && !porCuotas ? avisoDeDistancia(elegido, indice) : null;
+  const conGps = grupos.reduce((s, g) => s + g.formularios.filter((f) => f.lat != null).length, 0);
   const marca = elegido ? marcas.get(elegido.id) : undefined;
   const correccion = elegido ? lineaDeUmpCorregida(elegido) : null;
   return (
@@ -49,9 +53,18 @@ export function LadoDeLaJornada({
       <BloqueDeMonitoreo marco="kit" className="mon-rgps-bloque" titulo={aplicador} bajada={fraseDeLaJornada(dia, resumen)}>
         <dl className="mon-gpsj-kpis">
           <div><dt>Formularios</dt><dd>{fmt(resumen.formularios)}</dd></div>
-          <div><dt>UMP</dt><dd>{fmt(resumen.umps.length)}</dd></div>
-          <div className={resumen.lejos ? "is-alerta" : ""}><dt>A más de 150 m de la manzana de su UMP</dt><dd>{fmt(resumen.lejos)}</dd></div>
-          <div><dt>Distancia mediana</dt><dd>{resumen.medianaM == null ? "Sin GPS" : textoDeDistancia(resumen.medianaM)}</dd></div>
+          {porCuotas ? (
+            <>
+              <div><dt>Con GPS</dt><dd>{fmt(conGps)}</dd></div>
+              <div className={resumen.formularios - conGps ? "is-alerta" : ""}><dt>Sin GPS</dt><dd>{fmt(resumen.formularios - conGps)}</dd></div>
+            </>
+          ) : (
+            <>
+              <div><dt>UMP</dt><dd>{fmt(resumen.umps.length)}</dd></div>
+              <div className={resumen.lejos ? "is-alerta" : ""}><dt>A más de 150 m de la manzana de su UMP</dt><dd>{fmt(resumen.lejos)}</dd></div>
+              <div><dt>Distancia mediana</dt><dd>{resumen.medianaM == null ? "Sin GPS" : textoDeDistancia(resumen.medianaM)}</dd></div>
+            </>
+          )}
         </dl>
       </BloqueDeMonitoreo>
 
@@ -60,8 +73,14 @@ export function LadoDeLaJornada({
           <dl className="mon-rgps-datos">
             <div><dt>Hora de envío</dt><dd>{elegido.hora || "Sin hora"}</dd></div>
             <div><dt>Duración</dt><dd>{textoDeDuracion(elegido.duracionSegundos)}</dd></div>
-            <div><dt>UMP y manzana</dt><dd>{rotuloDeUmpYManzana(elegido)}</dd></div>
-            <div><dt>Distancia a la manzana de su UMP</dt><dd>{elegido.lat == null ? "Sin GPS" : textoDeDistancia(elegido.distanciaM)}</dd></div>
+            {porCuotas ? (
+              <div><dt>GPS</dt><dd>{elegido.lat == null ? "Sin GPS" : "Con GPS"}</dd></div>
+            ) : (
+              <>
+                <div><dt>UMP y manzana</dt><dd>{rotuloDeUmpYManzana(elegido)}</dd></div>
+                <div><dt>Distancia a la manzana de su UMP</dt><dd>{elegido.lat == null ? "Sin GPS" : textoDeDistancia(elegido.distanciaM)}</dd></div>
+              </>
+            )}
             <div><dt>Resultado</dt><dd>{elegido.rotuloDeEstado}</dd></div>
           </dl>
           {correccion ? <p className="mon-rgps-base">{correccion}</p> : null}
