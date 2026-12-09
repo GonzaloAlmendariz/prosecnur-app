@@ -67,6 +67,8 @@
   "material_consolidados|Hoja de consolidados|mc|0|1",
   "material_conteo|Hoja de conteo|mc|0|1",
   "material_leeme|LEEME de impresión|mc|0|1",
+  "material_credenciales|Credenciales del equipo|mc|0|1",
+  "material_carta|Carta de presentación|mc|0|1",
   "mail_revision|Correos para revisar|mc|0|1",
   "mail_textos|Textos de los correos|mc|0|1",
   "mail_cronograma|Cronograma de envíos|mc|0|1",
