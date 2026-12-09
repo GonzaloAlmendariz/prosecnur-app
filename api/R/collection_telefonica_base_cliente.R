@@ -32,7 +32,7 @@
 .MTBC_ORIGEN_FORMATO <- c("Muestra", "Respaldo")
 # Problemas de lectura, en el orden en que se listan (el contrato con la pantalla).
 .MTBC_PROBLEMAS <- c("llave_vacia", "llave_repetida", "origen_desconocido", "sin_telefono", "telefono_no_numerico",
-                     "estrato_faltante")
+                     "telefono_repetido", "estrato_faltante")
 # Los que impiden armar el libro: un caso sin llave, con la llave de otro o sin saber si es muestra o respaldo no
 # tiene lugar en el barrido ni en Monitoreo.
 .MTBC_PROBLEMAS_BLOQUEAN <- c("llave_vacia", "llave_repetida", "origen_desconocido")
@@ -228,6 +228,7 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   tel <- lapply(m$telefonos, function(k) .mtbc_telefono_limpio(df[[k]]))
   sin_tel <- Reduce(`&`, lapply(tel, function(v) is.na(v) | !nzchar(v)))
   no_num <- Reduce(`|`, lapply(tel, function(v) !is.na(v) & nzchar(v) & !grepl("^[0-9]+$", v)))
+  tel_rep <- .mtbc_telefono_repetido(tel)
   out <- list(
     if (any(vacia)) .mtbc_problema("llave_vacia", fila[vacia], sprintf("Sin valor en \"%s\", la llave del caso.", m$llave)),
     if (any(repetida)) .mtbc_problema("llave_repetida", fila[repetida],
@@ -236,12 +237,27 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
                                       "\"Origen\" no dice muestra ni respaldo."),
     if (any(sin_tel)) .mtbc_problema("sin_telefono", fila[sin_tel], "Ninguna columna de teléfono tiene un número."),
     if (any(no_num)) .mtbc_problema("telefono_no_numerico", fila[no_num],
-                                    "Un teléfono tiene caracteres que no son dígitos (sin contar espacios, guiones ni +51).")
+                                    "Un teléfono tiene caracteres que no son dígitos (sin contar espacios, guiones ni +51)."),
+    # No impide armar el libro (dos casos pueden compartir el teléfono de un hogar), pero el operador llamaría dos
+    # veces al mismo número o una encuesta quedaría a nombre del caso equivocado.
+    if (any(tel_rep)) .mtbc_problema("telefono_repetido", fila[tel_rep], "El mismo teléfono está en más de un caso.")
   )
   faltan <- names(m$estratos)[is.na(m$estratos)]
   c(Filter(Negate(is.null), out),
     lapply(faltan, function(e) .mtbc_problema("estrato_faltante", integer(0),
                                               sprintf("Falta la columna \"%s\", un estrato de la campaña.", e))))
+}
+
+# Filas con un teléfono que también está en otra fila (en cualquier columna de teléfono). Repetirlo dentro de la
+# misma fila no cuenta: es el mismo caso.
+.mtbc_telefono_repetido <- function(tel) {
+  n <- length(tel[[1]] %||% character(0))
+  if (!n) return(logical(0))
+  largo <- data.frame(fila = rep(seq_len(n), length(tel)), num = unlist(tel, use.names = FALSE), stringsAsFactors = FALSE)
+  largo <- unique(largo[!is.na(largo$num) & nzchar(largo$num), , drop = FALSE])
+  filas_por_num <- tapply(largo$fila, largo$num, length)
+  repetidos <- names(filas_por_num)[filas_por_num > 1L]
+  seq_len(n) %in% largo$fila[largo$num %in% repetidos]
 }
 
 # Las primeras filas con los nombres de columna del libro de barrido, tal como entran a él.
