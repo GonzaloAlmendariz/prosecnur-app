@@ -145,11 +145,9 @@ export default function ValidacionPage() {
       layout="workbench"
       scrollOwner="panels"
       resetScrollKey={`${activeTab}:${baseNombre ?? ""}`}
-      notices={
-        <>
-          {loadError && <ErrorBlock label="No se pudo cargar el estudio" detail={loadError} />}
-        </>
-      }
+      // F1 (2026-12-09): sin error no se pasa nada; un fragmento vacío dibujaba la franja de avisos y bajaba 8 px la
+      // cabecera de pestaña respecto de Analítica y Codificación.
+      notices={loadError ? <ErrorBlock label="No se pudo cargar el estudio" detail={loadError} /> : undefined}
     >
       {/* El contexto de la página sube a la banda del shell en vez de dibujar una
           segunda banda debajo. Antes eran dos: la del shell con el rail de
