@@ -164,7 +164,7 @@ input.tablero-datos-buscador {
 
 .tablero-datos-categorias {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   align-items: start;
   gap: var(--pulso-space-1) var(--pulso-space-4);
   margin-top: var(--pulso-space-2);

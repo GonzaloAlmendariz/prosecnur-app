@@ -448,6 +448,20 @@ span.tablero-insp-enlace-nombre {
   grid-column: -2 / -1;
 }
 
+/* Inspector angosto (1024): el número de categorías baja bajo el nombre para que el nombre entre entero
+   ("Nivel curricular del estudiante"). Todas las filas siguen midiendo lo mismo. */
+.tablero-insp-enlaces { container: tbinspenl / inline-size; }
+
+@container tbinspenl (max-width: 300px) {
+  .tablero-insp-enlace.pulso-tarjeta-accionable {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .tablero-insp-enlace > svg:first-child { grid-row: 1 / span 2; }
+  .tablero-insp-enlace > small { grid-column: 2; grid-row: 2; }
+  .tablero-insp-enlace > .tablero-insp-enlace-flecha { grid-column: 3; grid-row: 1 / span 2; }
+}
+
 @media (hover: hover) {
   .tablero-insp-enlace:has(.pulso-tarjeta-accionable__principal:hover) > .tablero-insp-enlace-flecha {
     color: var(--module-accent, var(--pulso-primary));
