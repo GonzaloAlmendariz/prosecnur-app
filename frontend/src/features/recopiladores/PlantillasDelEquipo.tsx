@@ -4,7 +4,7 @@
 // aplicadores. La lectura y el seguimiento siguen en Monitoreo, que consulta esta entrega
 // con su sello en vez de que Material le escriba el plan.
 //
-// Contrato de Superficie: dos tarjetas con título (C1); cada una contiene su vacío y su
+// Contrato de Superficie: una tarjeta a todo el ancho (C1); cada una contiene su vacío y su
 // error (C3); el scroll es del panel de la sección (C4).
 
 import { useEffect, useState } from "react";
@@ -18,12 +18,10 @@ import { useGeneracion } from "../../components/entregables/useGeneracion";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { serializarDireccion } from "../../lib/navegacion/direccion";
-import { CalendarDays, Download, FileSpreadsheet } from "../../vendor/lucide-react";
+import { Download, FileSpreadsheet } from "../../vendor/lucide-react";
 import "./styles/plantillas-equipo.css";
-import { CargaDeBloque } from "../../components/CargaDeBloque";
 import { FormatoDeSalida, FormatosDeSalida } from "./PaquetesAulasTablero";
 import { MODULO_MATERIAL } from "./entregas/modeloEntrega";
-import { fechaConAnio } from "../../lib/formatoFecha";
 
 const PIEZAS: readonly { pieza: PiezaDelEquipo; titulo: string; articulo: Articulo; llena: string; requiereEntrega: boolean }[] = [
   { pieza: "libro", titulo: "Libro del equipo", articulo: "el", llena: "Aulas Agendadas (fecha, hora y aplicador de cada aula) y Aulas Aplicadas (el parte)", requiereEntrega: true },
@@ -34,8 +32,6 @@ const PIEZAS: readonly { pieza: PiezaDelEquipo; titulo: string; articulo: Articu
 
 /** Donde Monitoreo rehace el reparto de cada día sobre la agenda (control, no material). */
 const A_MONITOREO_REPARTO = serializarDireccion({ modulo: "monitoreo", modo: "aulas", seccion: "modelo", pestana: "carga" });
-
-const fecha = (iso: string) => fechaConAnio(iso) || iso;
 
 export function PlantillasDelEquipo() {
   const [entrega, setEntrega] = useState<EntregaDeAulas | null>(null);
@@ -88,31 +84,14 @@ export function PlantillasDelEquipo() {
           La asignación inicial es con la que campo empieza. El reparto de cada día sobre la agenda lo rehace Monitoreo, en{" "}
           <Link to={A_MONITOREO_REPARTO}>Modelo › Carga</Link>.
         </p>
-        {error ? <p className="rec-equipo-error" role="alert">{error}</p> : null}
-      </Panel>
-
-      <Panel
-        data-qa-geometry-member
-        title={<><CalendarDays size={16} aria-hidden /> Traspaso a Monitoreo</>}
-        hint={entrega && entregada ? undefined : 'Al entregar, Monitoreo la trae desde Insumos › Fuentes con "Traer la entrega".'}
-      >
-        {entrega === null && !error ? <CargaDeBloque label="Leyendo la entrega…" /> : null}
-        {entrega && !entregada ? <p className="rec-equipo-estado">Todavía no hay entrega</p> : null}
-        {entrega && entregada ? (
-          <>
-            <p className="rec-equipo-nota">
-              Entrega del {fecha(entrega.entregadaEl)}, con {entrega.unidades.toLocaleString("es-PE")} aulas. Material ya no escribe el plan de
-              Monitoreo: Monitoreo consulta esta entrega y avisa si cambia.
-            </p>
-            <p className={entrega.vigente && !entrega.desactualizada ? "rec-equipo-nota" : "rec-equipo-error"}>
-              {entrega.desactualizada
-                ? "El plan cambió desde la entrega: prepara y entrega otra vez para que Monitoreo la traiga."
-                : entrega.vigente
-                  ? <span title={entrega.sello}>La entrega sigue vigente.</span>
-                  : "El despliegue cambió desde la entrega: vuelve a entregar."}
-            </p>
-          </>
+        {entrega?.entregada && (entrega.desactualizada || !entrega.vigente) ? (
+          <p className="rec-equipo-error" role="status">
+            {entrega.desactualizada
+              ? "El plan cambió desde la entrega: prepara y entrega otra vez para que Monitoreo la traiga."
+              : "El despliegue cambió desde la entrega: vuelve a entregar."}
+          </p>
         ) : null}
+        {error ? <p className="rec-equipo-error" role="alert">{error}</p> : null}
       </Panel>
     </div>
   );

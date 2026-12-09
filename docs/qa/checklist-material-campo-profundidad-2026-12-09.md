@@ -64,6 +64,17 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | T7 | A 1024 la barra del correo pasaba a dos filas: la cabecera desbordaba 3 px por la zona de toque del menú "···". La cabecera ahora cede ancho antes de partir la barra (subtítulo y luego nombre con elipsis) | `campanas/barraDeCampana.css` | ☑ una fila a 1024x768 en correo, telefónica, territorial y aulas |
 | M9 (parcial) | "Corte: martes 8 de diciembre, 9:13 p. m." pasa al formato único ("mar 8 dic, 21:13") | `seguimiento/modeloSeguimiento.ts` (`corteLegible`) en Flujo, Horarios y Correo personal | ☑; quedan los campos de fecha y hora nativos (M9, P2) |
 
+## Auditoría estética, P2
+
+| N.° | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| M27 | Plantillas del equipo (aulas): la tarjeta lateral "Traspaso a Monitoreo" repetía la pestaña siguiente y dejaba la lista en media columna. Queda un solo panel a todo el ancho; del lateral sobrevive solo el aviso de entrega desactualizada | `PlantillasDelEquipo.tsx`, `styles/plantillas-equipo.css` | ☑ tests de recopiladores |
+| M18 | Operadores (telefónica): las tarjetas llenan la fila (cuatro por fila a 1440, antes quedaba un hueco a la derecha) y todas muestran sus cuotas, también con una sola | `telefonica/origen.css`, `telefonica/OperadoresTelefonicos.tsx` | ☑ captura 1440 de la práctica resuelta |
+| M21 | Revisión › Hojas de conteo (territorial): con el reparto parejo, cuatro barras iguales se cambian por una línea ("4 unidades, 25 fichas cada una"); las barras quedan para repartos desiguales | `territorial/PaquetesDeCuotas.tsx` | ☑ captura 1440 |
+| M23 | Entrega › Encuestador por zona: "Faltan por asignar" iba empujado al pie de la tarjeta (unos 90 px de hueco). Ahora va pegado a la rejilla y el equipo, que se desplaza dentro, tiene un mínimo de tres personas en vez de cinco: las dos tarjetas cierran a la altura del reparto | `territorial/tableroEntrega.css` | ☑ captura 1440, sin hueco |
+| M3b | Secuela de M3: sin título, la tarjeta del Traspaso dejaba "Abrir Monitoreo" solo en una fila. La frase y el botón comparten la primera fila, alineados al borde de la tabla | `campanas/traspasoAMonitoreo.css` | ☑ medido: botón y tabla terminan en el mismo x, frase y botón en el mismo centro |
+| M24 | Columna de código en Códigos de resultado: se mantiene el código completo, porque es el valor que recibe la plataforma; acortarlo lo haría distinto del que se carga | sin cambio | ☑ decidido, sin cambio |
+
 ## Guía (capítulo 02 y Sesión 2)
 
 | # | Qué cambia en la guía | Láminas o páginas | Estado |

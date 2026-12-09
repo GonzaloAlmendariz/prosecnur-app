@@ -8,12 +8,17 @@
 .rec-terr-tarjetas > .rec-traspaso { grid-column: 1 / -1; }
 .rec-terr-tarjetas:has(> .rec-traspaso) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-.rec-traspaso {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
+.rec-terr .rec-terr-tarjetas > .pulso-panel.rec-traspaso,
+.pulso-panel.rec-traspaso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--pulso-space-3) var(--pulso-space-4);
   min-width: 0;
 }
+.rec-traspaso > * { grid-column: 1 / -1; }
+/* El panel no repite el título de la pestaña: la frase y "Abrir Monitoreo" comparten la primera fila. */
+.rec-traspaso > .pulso-panel-header { grid-column: 2; grid-row: 1; align-self: center; margin: 0; padding: 0; }
+.rec-traspaso > .pulso-panel-hint { grid-column: 1; grid-row: 1; align-self: center; }
 
 .rec-traspaso > .pulso-panel-header,
 .rec-traspaso > .pulso-panel-hint {
