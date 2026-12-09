@@ -1656,6 +1656,7 @@ export default function TerritorialMonitoreoPage() {
         nRows={state?.n_rows ?? 0}
         hasSnapshot={Boolean(state?.has_snapshot)}
         syncing={chromeSyncing}
+        leyendoCampo={sincronizando}
         viewMetrics={insigniasDelModo(lecturaAvance, enBandeja)}
         barraDelModo={{
           selector: (
