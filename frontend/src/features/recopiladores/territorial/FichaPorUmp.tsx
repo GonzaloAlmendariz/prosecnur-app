@@ -125,7 +125,7 @@ export function FichaPorUmp({ unidades, hojas, asignacion = null }: { unidades: 
             <Printer size={14} aria-hidden /> Generar el PDF
           </PulsoButton>
           <PulsoButton variant="secondary" disabled={!elegida || generandoPdf || cargandoVista || unidades.stale || Boolean(png)} onClick={verPng}>
-            {cargandoVista ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null} {cargandoVista ? "Generando la vista…" : "Ver la ficha real"}
+            {cargandoVista ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null} {cargandoVista ? "Generando la vista" : "Ver la ficha real"}
           </PulsoButton>
         </div>
         <ContenedorEntregable estado={pdf.estado} forma="bloque" onCerrar={pdf.cerrar} />

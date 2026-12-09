@@ -38,7 +38,7 @@ const OBSERVACIONES = ["Observación", "Observaciones"] as const;
 function Cargando({ datos, titulo }: { datos: Datos; titulo: string }) {
   return (
     <Panel data-qa-geometry-member title={titulo}>
-      {datos.error ? <p className="rec-terr-error" role="alert">{datos.error}</p> : <CargaDeBloque label="Leyendo la campaña…" />}
+      {datos.error ? <p className="rec-terr-error" role="alert">{datos.error}</p> : <CargaDeBloque label="Leyendo la campaña" />}
     </Panel>
   );
 }
@@ -119,13 +119,13 @@ function ConfiguracionDeCasos({ datos, idLlave }: { datos: Datos; idLlave: strin
             : !casosValidos ? <span className="rec-terr-nota">Los casos son enteros desde cero.</span>
             : <span className="rec-terr-nota">{sucio ? "Hay cambios sin guardar." : "Sin cambios."}</span>}
           <PulsoButton variant="primary" size="sm" disabled={!sucio || !casosValidos || guardando} onClick={() => void guardar(cambio)}>
-            {guardando ? "Guardando…" : "Guardar casos"}
+            {guardando ? "Guardando" : "Guardar casos"}
           </PulsoButton>
         </div>
       </Panel>
 
       <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><Table2 size={16} aria-hidden /> Contacto</>}>
-        <p className="rec-terr-nota">Cómo se llama a cada caso. Se guarda al elegir.</p>
+        <p className="rec-terr-nota">Se guarda al elegir.</p>
         <div className="rec-tel-ajustes" data-qa-geometry-group="material-campo/telefonica/contacto" data-qa-geometry-contract="intrinsic">
         <div className="rec-tel-ajuste">
         <span>Teléfonos por caso</span>
@@ -242,7 +242,7 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
           <div className="rec-tel-columnas" data-qa-geometry-group="material-campo/telefonica/columnas-que-lee" data-qa-geometry-contract="intrinsic">{lee.map((c) => <span key={c} className="rec-tel-col">{c}</span>)}</div>
         ) : config ? (
           <p className="rec-terr-nota">Esta campaña no declara columnas de lectura para Monitoreo.</p>
-        ) : <CargaDeBloque label="Leyendo la campaña…" />}
+        ) : <CargaDeBloque label="Leyendo la campaña" />}
       </Panel>
       {/* Par de "Lo que lee Monitoreo": comparten alto en la fila y el aire bajo la lista es suyo (C3). */}
       <Panel data-qa-geometry-member data-qa-geometry-capacity="owned" title={<><ShieldAlert size={16} aria-hidden /> Antes de abrir el Sheets al equipo</>}>

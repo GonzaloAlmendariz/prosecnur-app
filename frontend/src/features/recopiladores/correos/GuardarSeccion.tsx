@@ -56,7 +56,7 @@ export function GuardarSeccion({ block, onGuardar, onCerrar, error = null }: Pro
       {error ? <p className="rec-mail-problemas" role="alert">{error}</p> : null}
       <span className="rec-sec-agregar">
         <PulsoButton type="submit" variant="primary" size="sm" disabled={!valido || guardando}>
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? "Guardando" : "Guardar"}
         </PulsoButton>
         <PulsoButton type="button" variant="ghost" size="sm" onClick={onCerrar}>Cancelar</PulsoButton>
       </span>

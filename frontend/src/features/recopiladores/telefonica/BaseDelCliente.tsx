@@ -172,7 +172,6 @@ export function BaseDelCliente({ config, ronda, onEditar }: Props) {
       />
       <div className="rec-terr-tarjetas rec-tel-pares" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/base-cliente-pares" data-qa-geometry-contract="equal">
         <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><Phone size={16} aria-hidden /> Base del cliente</>} actions={acciones}>
-          <p className="rec-terr-nota">De aquí salen los casos que se van a llamar.</p>
           <ol className="rec-tel-pasos" data-qa-geometry-group="material-campo/telefonica/base-cliente-pasos" data-qa-geometry-contract="intrinsic">
             {pasos.map((p, i) => (
               <li key={p.titulo} className={`rec-tel-paso${p.hecho ? " is-hecho" : ""}`} data-qa-geometry-member>
@@ -213,13 +212,12 @@ export function BaseDelCliente({ config, ronda, onEditar }: Props) {
           title={<><List size={16} aria-hidden /> Casos leídos</>}
           actions={<PulsoButton variant="secondary" size="sm" title="Llave, teléfonos y estratos" onClick={onEditar}><Pencil size={14} aria-hidden /> Editar</PulsoButton>}
         >
-          <p className="rec-terr-nota">Cómo se leyó el Excel que se subió.</p>
           {lectura.fase === "leyendo" ? <CargaDeBloque label="Leyendo la base del cliente" /> : null}
           {lectura.fase === "error" ? <p className="rec-terr-error" role="alert">{lectura.causa}</p> : null}
           {lectura.fase === "lista" && !lectura.estado.disponible ? (
             <EstadoVacio icono={<List size={18} />} titulo="Sin base del cliente" descripcion={lectura.estado.causa} />
           ) : null}
-          {base ? <CasosLeidos base={base} /> : null}
+          {base ? <CasosLeidos base={base} declarados={{ muestra: config.muestra, respaldo: config.backup }} /> : null}
         </Panel>
       </div>
 
@@ -267,11 +265,17 @@ function Columnas({ nombres }: { nombres: readonly string[] }) {
   return <span className="rec-tel-columnas">{nombres.map((c) => <span key={c} className="rec-tel-col">{c}</span>)}</span>;
 }
 
-function CasosLeidos({ base }: { base: Base }) {
+/**
+ * Lo que se leyó del Excel. Muestra y respaldo ya están en la fila de cifras de la pestaña (lo declarado);
+ * aquí solo aparecen cuando el Excel trae otra cantidad, con lo declarado al lado.
+ */
+function CasosLeidos({ base, declarados }: { base: Base; declarados: { muestra: number; respaldo: number } }) {
+  const otraMuestra = declarados.muestra > 0 && base.muestra !== declarados.muestra;
+  const otroRespaldo = declarados.muestra > 0 && base.respaldo !== declarados.respaldo;
   return (
     <dl className="rec-tel-kv">
-      <dt>Casos de muestra</dt><dd className="is-cifra">{fmt(base.muestra)}</dd>
-      <dt>Respaldo</dt><dd className="is-cifra">{fmt(base.respaldo)}</dd>
+      {otraMuestra ? <><dt>Casos de muestra</dt><dd className="is-cifra">{`${fmt(base.muestra)} (se declararon ${fmt(declarados.muestra)})`}</dd></> : null}
+      {otroRespaldo ? <><dt>Respaldo</dt><dd className="is-cifra">{`${fmt(base.respaldo)} (se declararon ${fmt(declarados.respaldo)})`}</dd></> : null}
       <dt>Llave del caso</dt><dd>{base.llave || "Sin llave"}</dd>
       <dt>Teléfonos por caso</dt><dd>{textoDeTelefonos(base.telefonos)}</dd>
       <dt>Estratos</dt><dd><Columnas nombres={base.estratos} /></dd>

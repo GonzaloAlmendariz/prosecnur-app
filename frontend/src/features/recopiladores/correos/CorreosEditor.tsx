@@ -556,7 +556,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
   if (!template) {
     return (
       <>
-        <LoadingBlock label={st.campanasCarga === "lista" ? "Leyendo el correo…" : "Leyendo las campañas de correo…"} />
+        <LoadingBlock label={st.campanasCarga === "lista" ? "Leyendo el correo" : "Leyendo las campañas de correo"} />
         {dialogos}
       </>
     );

@@ -33,7 +33,7 @@ export function SupervisionEnSheets({ campaignId, loteId }: { campaignId: string
       </p>
       <div className="rec-terr-fila">
         <PulsoInput aria-label="Enlace del Sheets de supervisión" placeholder="Vacío: el que ya está recordado" value={enlace} onChange={(e) => setEnlace(e.target.value)} disabled={ocupado} />
-        <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={construir}>{ocupado ? "Construyendo…" : "Construir en el Sheets"}</PulsoButton>
+        <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={construir}>{ocupado ? "Construyendo" : "Construir en el Sheets"}</PulsoButton>
       </div>
       {hecho ? (
         <div className="rec-terr-nota" role="status">

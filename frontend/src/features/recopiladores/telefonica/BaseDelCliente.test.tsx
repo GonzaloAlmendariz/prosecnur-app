@@ -122,6 +122,15 @@ describe("Telefónica › Base del cliente", () => {
     expect(texto).toContain("Mostrando 2 de 1,401 filas del Excel, tal como entran al libro de barrido.");
   });
 
+  it("Casos leídos solo repite muestra y respaldo cuando el Excel trae otra cantidad que la declarada", async () => {
+    simularBackend(() => json(RESUMEN));
+    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 1000, backup: 400 }} ronda={2} onEditar={() => undefined} /></MemoryRouter>); });
+    await esperar();
+    const kv = contenedor.querySelector(".rec-tel-kv")?.textContent ?? "";
+    expect(kv).toContain("Casos de muestra1,001 (se declararon 1,000)");
+    expect(kv).not.toContain("Respaldo");
+  });
+
   it("sin casos declarados, el primer paso es declararlos y lleva a la llave", async () => {
     simularBackend(() => new Response(JSON.stringify({ error: "404 - Resource Not Found" }), { status: 404 }));
     const editar = vi.fn();
