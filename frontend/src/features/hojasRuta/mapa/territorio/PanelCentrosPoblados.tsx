@@ -3,7 +3,7 @@ import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { LoadingBlock } from "../../../../components/States";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { MapPin } from "../../../../vendor/lucide-react";
-import { cajaDeCentro, ordenarCentros, type EstadoCentros } from "./centrosPoblados";
+import { cajaDeCentro, nombreDelCentro, ordenarCentros, type EstadoCentros } from "./centrosPoblados";
 import { FilaFoco } from "./FilaFoco";
 import "./panelCapa.css";
 
@@ -48,9 +48,9 @@ export function PanelCentrosPoblados({ estado }: { estado: EstadoCentros }) {
         {filas.length ? (
           <ul className="hr-pcapa-filas" data-qa-geometry-group="hojas-ruta/centros-poblados" data-qa-geometry-contract="equal">
             {filas.map((c) => (
-              <FilaFoco key={c.idccpp} foco={{ tipo: "centro", id: c.idccpp, caja: cajaDeCentro(c) }} titulo={`${c.nombre || c.codccpp} (${c.idccpp}): encuadrar en el mapa`} columnas={COLUMNAS}>
+              <FilaFoco key={c.idccpp} foco={{ tipo: "centro", id: c.idccpp, caja: cajaDeCentro(c) }} titulo={`${nombreDelCentro(c)} (${c.idccpp}): encuadrar en el mapa`} columnas={COLUMNAS}>
                 <span className="hr-pcapa-num">{c.codccpp}</span>
-                <span>{c.nombre || "Sin nombre"}</span>
+                <span>{c.nombre ? nombreDelCentro(c) : "Sin nombre"}</span>
                 <span className="hr-pcapa-suave">{c.area === "urbana" ? "Urbana" : c.area === "rural" ? "Rural" : "Sin dato"}</span>
               </FilaFoco>
             ))}

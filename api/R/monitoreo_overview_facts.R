@@ -92,7 +92,7 @@ monitoreo_territorial_overview_facts <- function(dashboard) {
 .MONITOREO_OVERVIEW_EFECTIVIDAD_KEYS <- c(
   "efectivas", "universo", "parciales", "sin_respuesta", "meta",
   "avance_pct", "avance_universo_pct", "actores", "actores_cumplidos",
-  "rezagado", "rezagado_pct", "inconsistencias"
+  "rezagado", "rezagado_pct", "faltan", "inconsistencias"
 )
 
 # Suma una columna de un tabular que puede venir orientado por columna
@@ -161,6 +161,7 @@ monitoreo_efectividad_overview_facts <- function(dashboard, goals = NULL) {
     actores_cumplidos = as.integer(.monitoreo_overview_actors_done(actors, goals)),
     rezagado = .monitoreo_scalar(rezagado$actor, ""),
     rezagado_pct = if (is.finite(rezagado$pct)) round(100 * rezagado$pct, 1) else -1,
+    faltan = .monitoreo_overview_faltan(actors, goals),
     inconsistencias = as.integer(.monitoreo_num((dashboard$kpis %||% list())$inconsistencies, 0))
   )
 }
@@ -214,6 +215,23 @@ monitoreo_efectividad_overview_facts <- function(dashboard, goals = NULL) {
     }
   }
   worst
+}
+
+# Lo que falta para las metas por público, sumado sin compensar: el excedente de
+# un público no cubre a otro. Con Egresados en 157 de 108 y Estudiantes en 2 de
+# 126, meta menos efectivas decía 99 y faltaban 148. NULL si algún público no
+# tiene meta: sin ella no hay cifra que sumar y el Home dice solo la base.
+.monitoreo_overview_faltan <- function(actors, goals = NULL) {
+  rows <- Filter(is.list, .monitoreo_overview_actor_rows(actors))
+  if (!length(rows)) return(NULL)
+  faltas <- vapply(rows, function(row) {
+    meta <- .monitoreo_num(row$Meta, NA_real_)
+    if (!is.finite(meta) || meta <= 0) meta <- .monitoreo_overview_actor_goal(row$Actor, goals)
+    if (!is.finite(meta) || meta <= 0) return(NA_real_)
+    max(0, meta - .monitoreo_num(row$Efectivas, 0))
+  }, numeric(1))
+  if (anyNA(faltas)) return(NULL)
+  as.integer(sum(faltas))
 }
 
 .monitoreo_overview_actors_done <- function(actors, goals = NULL) {

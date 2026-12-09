@@ -16,6 +16,7 @@ import {
 } from "../../../api/materialCorreoAprobacion";
 import { apiMailRevision } from "../../../api/materialMail";
 import { PreviaDelCorreoGuardado } from "./PreviaDelCorreoGuardado";
+import { BandejaDeEntrada } from "./BandejaDeEntrada";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -24,7 +25,8 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { AlertTriangle, Check, Download, Eye, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Check, Download, Eye, Printer, X } from "../../../vendor/lucide-react";
+import { PruebaParaAprobacion } from "../impreso/PruebaParaAprobacion";
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { fechaCorta, fechaLocal } from "./modeloCalendarioDeEnvios";
 import "./aprobacionDelCliente.css";
@@ -60,6 +62,9 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   const [guardando, setGuardando] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
   const gen = useGeneracion({ titulo: "Correo para el cliente", modulo: MODULO_MATERIAL, formato: "html", articulo: "el" });
+  const [imprimiendo, setImprimiendo] = useState(false);
+  const terminarImpresion = useCallback(() => setImprimiendo(false), []);
+  const fallarImpresion = useCallback((causa: string) => { setImprimiendo(false); setFalla(causa); }, []);
 
   const leer = useCallback(async () => {
     try {
@@ -178,9 +183,15 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         className="rec-apr-version"
         title={<><Eye size={16} aria-hidden /> Cambios desde la aprobación</>}
         actions={(
-          <PulsoButton variant="secondary" size="sm" disabled={gen.estado.fase === "en_curso"} onClick={descargar}>
-            <Download size={14} aria-hidden /> Descargar HTML
-          </PulsoButton>
+          <span className="rec-apr-acciones">
+            <PulsoButton variant="secondary" size="sm" disabled={imprimiendo} onClick={() => { setFalla(null); setImprimiendo(true); }}
+              ayuda="Cada envío con su asunto y el correo, y un recuadro de aprobación con firma">
+              <Printer size={14} aria-hidden /> Imprimir prueba
+            </PulsoButton>
+            <PulsoButton variant="secondary" size="sm" disabled={gen.estado.fase === "en_curso"} onClick={descargar}>
+              <Download size={14} aria-hidden /> Descargar HTML
+            </PulsoButton>
+          </span>
         )}
         data-qa-geometry-member
       >
@@ -199,9 +210,13 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         </div>
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </Panel>
+      <BandejaDeEntrada campaignId={campaignId} />
       </div>
       {/* Revamp 2026-12-08: lo que el cliente aprueba, a la vista junto a su historial. */}
       <PreviaDelCorreoGuardado campaignId={campaignId} titulo="El correo que se aprueba" />
+      {imprimiendo ? (
+        <PruebaParaAprobacion campaignId={campaignId} nombre={nombre} aprobacion={a} alTerminar={terminarImpresion} alFallar={fallarImpresion} />
+      ) : null}
     </div>
   );
 }

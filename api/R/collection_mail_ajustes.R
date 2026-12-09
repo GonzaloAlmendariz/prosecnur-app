@@ -145,7 +145,9 @@
     ".%s{display:block !important;}.%s{padding-top:%dpx !important;}.%s{display:none !important;}",
     .CMAIL_LOGO_CELL_CLASS, .CMAIL_LOGO_NEXT_CLASS, .CMAIL_LOGO_STACK_GAP_PX, .CMAIL_LOGO_DIV_CLASS
   ) else ""
-  sprintf('<style type="text/css">@media only screen and (max-width:480px){.%s{max-width:100%% !important;height:auto !important;}%s}</style>',
+  # Sin `max-width:100%`: el logo ya es fluido en línea (width:100% con su
+  # max-width propio, collection_mail_render.R); aquí pisaría ese tope.
+  sprintf('<style type="text/css">@media only screen and (max-width:480px){.%s{height:auto !important;}%s}</style>',
           .CMAIL_LOGO_CLASS, stack)
 }
 

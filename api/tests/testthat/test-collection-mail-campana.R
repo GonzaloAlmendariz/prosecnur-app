@@ -213,8 +213,19 @@ test_that("revisión: contraste del texto, del botón y del pie, con targets a l
 
 # ---- justificado ---------------------------------------------------------------
 
+test_that("las plantillas de partida salen a la izquierda (decisión 2026-12-09)", {
+  for (f in .cmail_presets()) {
+    t <- .cmail_template_normalize(f())
+    expect_identical(t$theme$text_align, "left", info = t$preset_id)
+    expect_false(grepl("cmail-justify", collection_mail_render(t, "export")$html, fixed = TRUE), info = t$preset_id)
+  }
+})
+
 test_that("justificado por defecto en párrafos, recuadros y listas; a la izquierda en teléfono; nunca saludo, botón, firma ni pie", {
   t <- .cmail_template_normalize(.cmail_preset_recuperacion())
+  # Las plantillas de partida declaran "left" (decisión 2026-12-09); aquí se prueba
+  # el defecto del render, el de un tema sin text_align.
+  t$theme$text_align <- NULL
   t$blocks <- c(t$blocks, list(list(block_id = "lista", type = "list", items = list("Uno", "Dos"))))
   html <- collection_mail_render(t, "export")$html
   style <- '<style type="text/css">@media only screen and (max-width:480px){.cmail-justify{text-align:left !important;}}</style>'

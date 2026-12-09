@@ -17,6 +17,7 @@ import type { EstadoUnidad } from "./revisionUnidades";
 import { HREF_REENVIO } from "./rutasTerritoriales";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "./unidades.css";
+import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 
 type Props = {
   unidad: UnidadTerritorial;
@@ -87,7 +88,7 @@ export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encue
         ) : null}
         <span className="rec-terr-inspector-secundarias">
           <Link className="pulso-button pulso-button--secondary pulso-button--sm" to={hrefFicha}>Abrir la ficha</Link>
-          <Link className="pulso-button pulso-button--ghost pulso-button--sm" to={HREF_REENVIO}>Ver en Hojas de ruta</Link>
+          <AbrirEnModulo modulo="hojas-ruta" ruta={HREF_REENVIO} />
         </span>
       </footer>
     </aside>

@@ -416,6 +416,10 @@ collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) 
                            type = "list", value = sprintf("\"%s\"", paste(.MTBC_ORIGEN_FORMATO, collapse = ",")))
   path <- tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  # Que lo abra cualquier lector, no solo Excel: openxlsx deja relaciones a dibujos que no escribe (openpyxl no abre
+  # el archivo) y el rango "A1" en cada hoja (openpyxl en solo lectura ve una celda).
+  xlsx_quitar_relaciones_huerfanas(path)
+  xlsx_corregir_dimension(path)
   meta <- entregable_registrar(sid, path, .MTBC_KIND_FORMATO)
   entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                             columnas = as.list(cols)), meta)

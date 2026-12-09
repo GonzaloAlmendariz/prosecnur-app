@@ -1446,7 +1446,9 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   tk <- .form_pdf_tokens()
   .form_pdf_draw_logo(0.052, 0.962, width_npc = 0.115)
   if (!identical(model$show_header_title, FALSE)) {
-    .form_pdf_text(toupper(model$title), 0.190, 0.976, 0.480, chars = 62, fontsize = 8.4,
+    # Caben cuatro lineas sobre la regla (0.922); un titulo mas largo la
+    # cruzaba. La portada lo trae entero: aqui se corta con puntos suspensivos.
+    .form_pdf_text(toupper(model$title), 0.190, 0.976, 0.480, lines = .form_pdf_cabecera_lineas(model$title), fontsize = 8.4,
                    fontface = "bold", col = tk$navy, line_h = 0.012)
   }
   if (!identical(model$show_questionnaire_number, FALSE)) {
@@ -2640,6 +2642,11 @@ formulario_pdf_render <- function(model, output_file) {
 
   # Bloque solo en su tramo -> ancho completo (reporte_formulario_flujo_pdf.R).
   blocks <- .form_pdf_flujo_bloques(model$blocks)
+  # Una pregunta con mas opciones de las que caben en una pagina se reparte en
+  # tramos (reporte_formulario_partir_pdf.R); dibujada entera se salia de la hoja.
+  blocks <- .form_pdf_partir_bloques_altos(blocks, y_top - y_bottom - 0.002, function(b) {
+    .form_pdf_block_height(b, if (isTRUE(b$full_width)) full_w else col_w)
+  })
   # Reparto equilibrado de los tramos de dos columnas (L12): sin esto la columna
   # izquierda se llena hasta el fondo y la derecha queda vacia. Las alturas se
   # miden una vez, con el ancho de columna.

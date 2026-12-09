@@ -86,7 +86,6 @@ function ConexionesTabImpl({
       <MuestraDeCampo
         cifras={tablero.muestra}
         muestraEnviada={muestraEnviada}
-        onAbrirHojas={() => navigate("/hojas-ruta?seccion=muestra")}
         onReenviar={() => navigate("/hojas-ruta?seccion=seleccion&panel=salidas")}
       />
     </section>

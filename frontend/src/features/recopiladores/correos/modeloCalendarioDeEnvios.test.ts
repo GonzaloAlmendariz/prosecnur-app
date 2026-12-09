@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarCronogramaDeEnvios } from "../../../api/materialCorreoCronograma";
-import { calendarioDeLaCampana, diaInicial, fechaCorta } from "./modeloCalendarioDeEnvios";
+import { calendarioDeLaCampana, cuantoFalta, diaInicial, fechaCorta } from "./modeloCalendarioDeEnvios";
 
 const cronograma = normalizarCronogramaDeEnvios({
   fases: [
@@ -75,5 +75,16 @@ describe("calendarioDeLaCampana", () => {
     expect(diaInicial(cal, "2026-12-04")).toBe("2026-12-07");
     expect(diaInicial(cal, "2026-12-20")).toBe("2026-12-07");
     expect(fechaCorta("2026-12-03")).toBe("jue 3 dic");
+  });
+});
+
+describe("cuantoFalta", () => {
+  it("dice hoy, mañana, ayer o los días que faltan o pasaron", () => {
+    expect(cuantoFalta("2026-12-09", "2026-12-09")).toBe("hoy");
+    expect(cuantoFalta("2026-12-10", "2026-12-09")).toBe("mañana");
+    expect(cuantoFalta("2026-12-08", "2026-12-09")).toBe("ayer");
+    expect(cuantoFalta("2026-12-17", "2026-12-09")).toBe("en 8 días");
+    expect(cuantoFalta("2026-12-01", "2026-12-09")).toBe("hace 8 días");
+    expect(cuantoFalta("x", "2026-12-09")).toBe("");
   });
 });

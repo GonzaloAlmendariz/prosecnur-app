@@ -1,3 +1,6 @@
+// motorDisponible.ts no importa nada: no agranda lo que carga la pantalla de apertura.
+import { esFalloDeRed, notificarFallo, notificarRespuesta, SinRespuestaDelMotor } from "./motorDisponible";
+
 const SESSION_KEY = "pulso.sessionId";
 const APP_BASE = import.meta.env.BASE_URL || "/";
 
@@ -120,7 +123,16 @@ function headers(extra: Record<string, string> = {}): Record<string, string> {
 }
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(apiPath(path), init);
+  // Como el apiFetch de core.ts: un fallo de red dice la causa en llano y avisa
+  // que el motor no responde; antes la pantalla de apertura titulaba "Failed to fetch".
+  try {
+    const res = await fetch(apiPath(path), init);
+    notificarRespuesta(res);
+    return res;
+  } catch (e) {
+    notificarFallo(e);
+    throw esFalloDeRed(e) ? new SinRespuestaDelMotor(e) : e;
+  }
 }
 
 async function handle<T>(res: Response): Promise<T> {

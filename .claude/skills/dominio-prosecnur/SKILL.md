@@ -27,9 +27,12 @@ en este orden exacto:
 se cuelga de una de las cinco dimensiones y no duplica la navegación de una
 dimensión en otra.
 
-Los ocho módulos vigentes son Bitácora, Cálculo de muestra, Editor de
-formularios, Hojas de ruta, Recopiladores, Monitoreo, Procesamiento y
-Dashboard. Enciclopedia es una utilidad global, no un noveno módulo del
+Los siete módulos vigentes son Cálculo de muestra, Formularios
+(`editor-xlsform`), Hojas de ruta, Material de campo (`material-campo`, código
+`recopiladores`), Monitoreo, Procesamiento y Dashboard. La identidad del
+estudio (nombre, código, cliente y tipo) se declara una vez en la Ficha del
+estudio del Home (`/?panel=estudio`); el ADR 0124 retiró la Bitácora y el
+Planner como módulos. Enciclopedia es una utilidad global, no un módulo del
 proyecto. El catálogo ejecutable —slugs, rutas, modos, secciones, pestañas y
 tonos— vive en `frontend/src/lib/modules.ts`; no copies otro catálogo al código
 o a docs.
@@ -54,8 +57,10 @@ en contratos de navegación.
 
 ## 1. Pipeline canónico
 
-**Pre-campo**: Bitácora → Cálculo de muestra → Formularios → Hojas de ruta
-(territorial) / Recopiladores (despliegue y acceso) / Monitoreo.
+**Pre-campo**: Ficha del estudio → Cálculo de muestra → Formularios → Hojas de
+ruta (territorial) / Material de campo (campañas y traspaso) / Monitoreo. El
+tipo declarado en la Ficha fija el modo de Cálculo, Hojas de ruta, Material y
+Monitoreo (`api/R/planner_modos.R`).
 
 **Post-campo**: Procesamiento recorre Carga → Validación → Codificación →
 Analítica → Gráficos; Dashboard consume las salidas. La máquina de entrada se
