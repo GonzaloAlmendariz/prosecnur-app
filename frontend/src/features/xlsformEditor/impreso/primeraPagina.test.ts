@@ -93,6 +93,10 @@ describe("tablas markdown en el esquema (E8 editor-conjoint)", () => {
     expect(t).toBe("Elija: Tabla: Perfil A, Perfil B (2 filas)");
     expect(textoImpreso("**¿Edad?**")).toBe("¿Edad?");
   });
+
+  it("una referencia ${x} sale como línea para escribir, igual que en el PDF", () => {
+    expect(textoImpreso("¿Cuántos años tiene ${nombre_m}?")).toBe("¿Cuántos años tiene __________?");
+  });
 });
 
 describe("decisiones del motor que la miniatura copia", () => {

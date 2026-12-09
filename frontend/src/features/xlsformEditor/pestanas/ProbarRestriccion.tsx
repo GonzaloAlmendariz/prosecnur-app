@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { esMetadato, nombreAutomatico } from "../kit/tiposPregunta";
 import { stripMarkdown } from "../helpers/markdown";
 import { PanelCard } from "../kit";
 import type { BuilderNode, BuilderStructure } from "../types";
@@ -40,7 +41,7 @@ export function ProbarRestriccion({ node, opciones = [], etiquetaDe, structure =
     return {
       nombre,
       base: n?.typeInfo.base ?? "",
-      etiqueta: n?.label ? etiquetaPlana(n.label, etiquetaDe) : "",
+      etiqueta: n && esMetadato(n.typeInfo.base) && (!n.label || n.label === n.name) ? nombreAutomatico(n.typeInfo.base) : n?.label ? etiquetaPlana(n.label, etiquetaDe) : "",
       opciones: (n?.typeInfo.listName ? opcionesDe(n.typeInfo.listName) : []).map((o) => ({ name: o.name, label: etiquetaPlana(o.label, etiquetaDe) })),
     };
   };

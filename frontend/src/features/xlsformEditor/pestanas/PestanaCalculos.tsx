@@ -5,6 +5,7 @@ import { repeticionDirecta } from "../logic/repeticiones";
 import { DONDE_SE_USA, indiceDeUsos } from "../logic/usos";
 import { leerRegla } from "../reglas/leerRegla";
 import { EditorFormula } from "./EditorFormula";
+import { nombresDelFormulario } from "../kit/formulaAlEscribir";
 import { stripMarkdown } from "../helpers/markdown";
 import type { BuilderStructure, XlsformEditorSheet } from "../types";
 import { CampoCodigo } from "../canvas/ficha/CampoCodigo";
@@ -139,6 +140,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
   const texto = borrador && borrador.fila === clave ? borrador.texto : guardada;
   const formulaPrueba = editorAbierto ? texto : guardada;
   const usaPrueba = useMemo(() => lecturasDe(formulaPrueba).filter((v) => v !== actual?.node.name), [formulaPrueba, actual?.node.name]);
+  const nombres = useMemo(() => nombresDelFormulario(structure), [structure]);
   const campoRef = useRef<HTMLTextAreaElement | null>(null);
   const cursorPendiente = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -290,7 +292,8 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
                       texto={texto}
                       campoRef={campoRef}
                       onTexto={(t) => setBorrador({ fila: clave, texto: t })}
-                      onGuardar={(v) => { onCampo(actual.node.rowIndex, "calculation", v); setBorrador(null); setEditando(false); }}
+                      nombres={nombres}
+                      onGuardar={(v) => onCampo(actual.node.rowIndex, "calculation", v)}
                     />
                   </>
                 )}

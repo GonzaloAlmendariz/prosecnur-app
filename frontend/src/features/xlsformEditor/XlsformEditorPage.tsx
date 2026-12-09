@@ -2501,11 +2501,10 @@ export default function XlsformEditorPage() {
   const logicScope = useMemo<LogicScope>(() => {
     const variables: LogicVariable[] = (structure?.outline ?? [])
       .filter(
-        (entry) =>
-          entry.name &&
-          selectedNode?.rowIndex !== entry.rowIndex &&
-          entry.kind !== "section" &&
-          entry.kind !== "repeat",
+        // Todas las variables: este alcance lo usan las pestañas (Hojas, Mapa de lógica, Restricciones, Cálculos), no la
+        // ficha del Constructor. Antes quitaba la pregunta elegida en el Constructor y, con `start` elegida, Cálculos
+        // leía "los minutos entre start y Fin".
+        (entry) => entry.name && entry.kind !== "section" && entry.kind !== "repeat",
       )
       .map((entry) => ({
         rowIndex: entry.rowIndex,
@@ -2522,7 +2521,7 @@ export default function XlsformEditorPage() {
       });
     }
     return { variables: conVariablesDeOrden(variables, structure, catalogsByListName), catalogsByListName, allowCurrent: false };
-  }, [selectedNode?.rowIndex, structure, catalogs]);
+  }, [structure, catalogs]);
   const alcanceLectura = useMemo(() => alcanceDeLectura(structure, catalogs), [structure, catalogs]);
   // Helper local — construye el icono del menú "+" reusando el mismo
   // mapping (iconForType + paletteForType) que el outline. Así el usuario

@@ -385,7 +385,7 @@ export function pendientesParaPublicar(e: EntradaPendientes): Pendiente[] {
           detalle: estado === "vieja"
             ? "El formulario cambió después de generarla."
             : "El número de páginas sale con el PDF.",
-          accion: { rotulo: "Abrir Versión impresa", destino: { tipo: "impreso" } },
+          accion: { rotulo: "Abrir", destino: { tipo: "impreso" } },
         },
   );
 

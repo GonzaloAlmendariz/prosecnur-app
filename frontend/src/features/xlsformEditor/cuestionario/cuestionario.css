@@ -459,6 +459,33 @@
   letter-spacing: 0.08em;
 }
 
+/* Lista larga recortada y filtro de opciones (2026-12-09): una línea antes de la lista y el enlace para verla entera. */
+.pulso-xf-cue-filtro {
+  margin: var(--pulso-space-2) 0 0 32px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-xf-cue-filtro strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.pulso-xf-cue-mas {
+  margin: var(--pulso-space-2) 0 0 32px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--pulso-primary);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+  cursor: pointer;
+}
+
+.pulso-xf-cue-mas:hover { text-decoration: underline; }
+.pulso-xf-cue-mas:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+
 .pulso-xf-cue-falta {
   margin: var(--pulso-space-2) 0 0 32px;
   color: var(--pulso-danger-fg);
