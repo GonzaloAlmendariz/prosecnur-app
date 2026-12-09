@@ -34,6 +34,8 @@ import {
   Keyboard,
   LayoutGrid,
   ListChecks,
+  Crosshair,
+  Flashlight,
   Map as IconoMapa,
   Maximize2,
   Moon,
@@ -106,6 +108,12 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
     { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
     ...(m.alternarExpositor ? [{ clave: "expositor", texto: "Vista del expositor", Icono: Columns2, tecla: "N", causa: null, pulsada: m.expositor, hacer: m.alternarExpositor }] : []),
     { clave: "automatica", texto: m.enPausa ? "Automática, en pausa" : "Automática", Icono: Clock, tecla: "A", causa: guion ? null : SOLO_EN_EL_GUION, pulsada: m.automatica, hacer: m.alternarAutomatica },
+    ...(m.ponerPuntero
+      ? [
+          { clave: "laser", texto: "Puntero láser", Icono: Crosshair, tecla: "L", causa: null, pulsada: m.puntero === "laser", hacer: () => m.ponerPuntero?.(m.puntero === "laser" ? "apagado" : "laser") },
+          { clave: "reflector", texto: "Reflector", Icono: Flashlight, causa: null, pulsada: m.puntero === "reflector", hacer: () => m.ponerPuntero?.(m.puntero === "reflector" ? "apagado" : "reflector") },
+        ]
+      : []),
   ];
   const volver = !guion;
   if (controles === "esfera") return <EsferaDeEsquina mandos={m} alNegro={alNegro} vivo={vivo} sala={sala} mas={acciones} tema={tema} alTema={ponerTema} alBarra={() => ponerControles("barra")} />;

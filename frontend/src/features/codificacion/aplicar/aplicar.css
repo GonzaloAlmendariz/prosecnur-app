@@ -321,8 +321,8 @@
   border-block-end: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 

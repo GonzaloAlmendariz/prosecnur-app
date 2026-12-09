@@ -20,6 +20,15 @@ import { panelAbiertoEn } from "../../../lib/navegacion/paneles";
 import { PANEL_UNIVERSO } from "../panelesAnalitica";
 
 /** La clave cambia cuando cambia cualquiera de las tres entradas. */
+/**
+ * La base que lee Analítica para las claves de lectura: la activa o, con la base panel elegida (D6), la base panel.
+ * Al encender o apagar la base panel las pestañas vuelven a pedir sus datos.
+ */
+export function baseQueLeeAnalitica(state: { active_base?: string | null; analitica_base_derivada?: string } | null | undefined): string | null {
+  if (state?.analitica_base_derivada === "panel") return "__base_panel__";
+  return state?.active_base ?? null;
+}
+
 export function claveDeLaBase(
   baseActiva: string | null | undefined,
   fuente: string | null | undefined,
@@ -43,5 +52,5 @@ export function useBaseDelCalculo(): string {
   if (visto.abierto !== abierto) {
     setVisto({ abierto, version: siguienteVersion(visto.version, visto.abierto, abierto) });
   }
-  return claveDeLaBase(state?.active_base, state?.analitica_fuente, visto.version);
+  return claveDeLaBase(baseQueLeeAnalitica(state), state?.analitica_fuente, visto.version);
 }

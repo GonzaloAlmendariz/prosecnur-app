@@ -262,6 +262,9 @@ export type MandosDePresentar = {
   terminar: () => void;
   /** Milisegundos de la escena en la reproducción automática. */
   espera: () => number;
+  /** El puntero de la sala: apagado, láser o reflector. */
+  puntero?: "apagado" | "laser" | "reflector";
+  ponerPuntero?: (p: "apagado" | "laser" | "reflector") => void;
 };
 
 /** El estado en vivo de la escena que está en pantalla y lo que se puede hacer con él. */

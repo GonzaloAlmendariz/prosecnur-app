@@ -42,6 +42,7 @@ import {
   puedeAgregar,
 } from "./modeloEnvios";
 import "./correosEnvios.css";
+import { fechaLarga } from "../../../lib/formatoFecha";
 
 type Props = {
   envios: readonly MailSend[];
@@ -61,6 +62,14 @@ type Props = {
   exportados?: Readonly<Record<string, string>>;
 };
 
+
+/**
+ * "viernes 30 de octubre" (es-PE), con el año solo si no es el de `hoy`. Sin
+ * Intl: el locale de Node sin ICU completo daría otro texto.
+ */
+export function fechaHumana(iso: string | undefined, hoy: Date = new Date()): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? fechaLarga(iso, hoy) : "";
+}
 
 /** Qué sale si el asunto o la vista previa del envío quedan vacíos. */
 export function ayudaDeVacio(dePlantilla: string | undefined): string {
@@ -99,7 +108,6 @@ export function PanelEnvios({
   const aperturaLarga: MailProblem[] = apertura.length > LARGO_APERTURA
     ? [{ path: "opening", code: "too_long", detail: `La apertura pasa del largo que admite el envío (${LARGO_APERTURA} caracteres). Acórtala.` }]
     : [];
-
 
   return (
     <div {...CUERPO_DEL_INSPECTOR} className="rec-mail-insp-cuerpo rec-env">
@@ -184,8 +192,14 @@ export function PanelEnvios({
         />
         <span className="rec-env-par">
           <span className="rec-env-campo">
-            <span className="rec-mail-campo-rotulo"><span>Fecha prevista</span></span>
-            <CampoFecha value={activo.date ?? ""} onChange={(date) => editar({ date })} aria-label="Fecha prevista" />
+            <span className="rec-mail-campo-rotulo"><span id={`${ids}-fecha`}>Fecha prevista</span></span>
+            <CampoFecha
+              className="rec-env-fecha"
+              value={activo.date ?? ""}
+              onChange={(date) => editar({ date })}
+              aria-label="Fecha prevista"
+              quitable
+            />
           </span>
           <label className="rec-env-campo">
             <span className="rec-mail-campo-rotulo"><span>A quién</span></span>

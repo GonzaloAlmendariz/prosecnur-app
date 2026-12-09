@@ -173,6 +173,7 @@ arquitectura canónica.
 - [Checklist del estudio de láminas de síntesis](qa/checklist-estudio-laminas-sintesis-2026-11-07.md): selector por intención, reglas de preguntas, láminas de resumen y mazo del resumen ejecutivo, con su estado.
 - [Checklist del isotipo «Trenza»](qa/checklist-isotipo-trenza-2026-11-07.md): el paso del isotipo nuevo a vector y a la app (ADR 0132), con lo hecho y lo pendiente (manual de identidad, build empaquetado, QA con proyecto).
 - [Checklist de cierre del revamp de Monitoreo](qa/checklist-cierre-revamp-monitoreo-2026-12-06.md): hallazgos del recorrido de los cuatro modos y pendientes heredados, con su estado.
+- [Checklist de Monitoreo, ítems 137 a 139](qa/checklist-monitoreo-control-2026-12-09.md): zonas de clic en Control, aviso de base en Excel en Supervisión y avance por semana en el PDF.
 - [Checklist del revamp visual de Material de campo](qa/checklist-revamp-material-campo-2026-12-08.md): hallazgos del recorrido de las cinco formas de campaña, la segunda pasada y su estado.
 - [Checklist del flujo entre módulos](qa/checklist-flujo-entre-modulos-2026-12-09.md): recorrido de estudios telefónico, territorial, de aulas y multiactor de la Ficha al Dashboard, con lo arreglado, lo derivado y lo que decide Gonzalo.
 - [Checklist de Material de campo en profundidad](qa/checklist-material-campo-profundidad-2026-12-09.md): mejoras de funciones, estética e identidad del módulo y la validación de los flujos de la guía, con su estado.
@@ -211,6 +212,8 @@ arquitectura canónica.
   roles de texto, radios de token, contraste, zonas de clic y diálogos del kit, con la medición antes y después.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
+- [Checklist de la muestra rural, fase 2](qa/checklist-muestra-rural-fase2-2026-12-09.md):
+  la muestra rural por centros poblados del ADR 0158, la población del Censo 2017 y lo que falta.
 - [Checklist de la duración activa con el registro de auditoría](qa/checklist-duracion-activa-auditoria-2026-12-04.md):
   la duración sin pausas y el tiempo por sección para las encuestas de Kobo que llevan la fila `audit`.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):

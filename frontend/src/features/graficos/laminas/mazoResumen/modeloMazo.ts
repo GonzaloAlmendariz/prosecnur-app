@@ -399,6 +399,15 @@ export function ordenarPropuestas(propuestas: readonly PropuestaMazo[], orden: r
 }
 
 /** «4 de 10 elegidas», «1 de 10 elegida», «Ninguna de 10 elegida». */
+/**
+ * Lo que marca «Elegir todas»: las propuestas que se dibujan solas. Una que pide un dato (Aperturas internas, sin la
+ * pregunta que divide) entraba al informe con error y bloqueaba exportar (hallazgo del flujo entre módulos, 09-12):
+ * se elige a mano, sabiendo que después hay que completarla en Datos.
+ */
+export function idsParaElegirTodas(propuestas: readonly Pick<PropuestaMazo, "id" | "falta">[]): string[] {
+  return propuestas.filter((p) => !p.falta).map((p) => p.id);
+}
+
 export function textoElegidas(n: number, total: number): string {
   if (n === 0) return `Ninguna de ${formatoConteo(total)} elegida`;
   return `${formatoConteo(n)} de ${formatoConteo(total)} ${n === 1 ? "elegida" : "elegidas"}`;

@@ -581,7 +581,7 @@
 }
 
 # Dashboard: lo que la tarjeta del Home cuenta es el tablero (ADR 0151). Las cifras del tablero anterior
-# (secciones, curación, último deploy) se fueron con su motor (ADR 0158).
+# (secciones, curación, último deploy) se fueron con su motor (ADR 0159).
 .overview_dashboard_facts <- function(s) {
   list(tablero = tryCatch(.overview_tablero_facts(s), error = function(e) .overview_tablero_vacio()))
 }

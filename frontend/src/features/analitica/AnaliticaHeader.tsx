@@ -163,18 +163,24 @@ export function AnaliticaHeader({ prepBusy, prepError, variant = "bar" }: Analit
     ? `${activeAvailableCount} bases disponibles, instrumento y datos vinculados`
     : "Instrumento y datos vinculados";
   const sourceTitle = panelVariant
-    ? prepBusy
+    ? state?.analitica_base_derivada === "panel" && !prepBusy && !prepError
+      ? "Base panel"
+      : prepBusy
       ? "Preparando datos"
       : prepError
         ? "Revisar datos"
         : "Datos listos"
     : `Datos de trabajo: ${usandoAdaptados ? "codificados" : "originales"}`;
-  const guidance = analiticaFuenteGuidance({
-    prepBusy,
-    prepError,
-    codificadaDisponible,
-    usandoAdaptados,
-  });
+  // D6: con la base panel elegida, Analítica no lee las mediciones; la barra lo dice para que no se confunda con la base activa.
+  const conBasePanel = state?.analitica_base_derivada === "panel";
+  const guidance = conBasePanel
+    ? "Base panel: una fila por persona y una columna por medición."
+    : analiticaFuenteGuidance({
+      prepBusy,
+      prepError,
+      codificadaDisponible,
+      usandoAdaptados,
+    });
 
   return (
     <>

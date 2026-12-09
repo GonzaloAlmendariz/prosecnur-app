@@ -10,8 +10,9 @@
 .lam_titulo_desplazo <- function(titulo) {
   t <- trimws(as.character(titulo %||% "")[1])
   if (is.na(t) || !nzchar(t)) return(0)
-  n <- .lam_lineas_tinta(t, 10.4, .std_pt("titulo"), TRUE)
-  fondo <- .std_valor("ppt", "geometria", "titulo_y") + 0.06 + 0.05 + n * .std_pt("titulo") * 1.2 / 72
+  tp <- .lam_titulo_pt(t)
+  n <- .lam_lineas_tinta(t, 10.4, tp, TRUE)
+  fondo <- .std_valor("ppt", "geometria", "titulo_y") + 0.06 + 0.05 + n * tp * 1.2 / 72
   # Hasta tres líneas el título termina en el borde de la zona (1.67 contra 1.65 in) y ya convivía en el mazo aprobado:
   # se baja sólo lo que de verdad invade, más un respiro.
   invade <- fondo - .std_valor("ppt", "geometria", "zona_datos_y0")
@@ -34,8 +35,9 @@
 #' bajo el título fuera de la zona de datos (la pregunta del mapa), para no pisar el subtítulo.
 #' @keywords internal
 .lam_titulo_fondo <- function(titulo, sub = NULL) {
-  yt <- .std_valor("ppt", "geometria", "titulo_y"); tp <- .std_pt("titulo")
+  yt <- .std_valor("ppt", "geometria", "titulo_y")
   t <- trimws(as.character(titulo %||% "")[1]); if (is.na(t)) t <- ""
+  tp <- .lam_titulo_pt(t)
   nt <- max(1L, .lam_lineas_tinta(t, 10.4, tp, TRUE))
   s <- trimws(as.character(sub %||% "")[1])
   if (is.na(s) || !nzchar(s)) return(yt + 0.06 + 0.05 + nt * tp * 1.2 / 72)

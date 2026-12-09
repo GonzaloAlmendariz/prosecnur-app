@@ -293,6 +293,7 @@
   align-items: center;
   gap: var(--pulso-space-1) var(--pulso-space-4);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-rl-regla-tratamiento {

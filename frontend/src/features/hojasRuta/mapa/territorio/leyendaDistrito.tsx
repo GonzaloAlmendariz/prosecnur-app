@@ -15,7 +15,7 @@ const limiteZona = (
   <span key="zona"><i style={{ background: "transparent", border: "1.5px solid var(--pulso-text-soft)", opacity: 0.6 }} />Límite de zona censal</span>
 );
 
-export function leyendaDistrito(o: { capa: CapaDentro; capaLienzo: CapaLienzo; sinCalles: SinCalles | null; rangos: readonly (1 | 2 | 3)[] }): ReactNode {
+export function leyendaDistrito(o: { capa: CapaDentro; capaLienzo: CapaLienzo; sinCalles: SinCalles | null; rangos: readonly (1 | 2 | 3)[]; conMuestraRural?: boolean }): ReactNode {
   if (o.capa === "zonas") return leyendaZonasDistrito();
   if (o.capa === "calles") {
     if (o.sinCalles) return null;
@@ -32,6 +32,8 @@ export function leyendaDistrito(o: { capa: CapaDentro; capaLienzo: CapaLienzo; s
       <>
         <span key="urbano"><i style={{ background: "var(--pulso-module-routes)", borderRadius: 1 }} />Centro poblado urbano</span>
         <span key="rural"><i style={{ background: "var(--pulso-module-routes)", borderRadius: "50%", transform: "scale(0.8)" }} />Centro poblado rural</span>
+        {o.conMuestraRural ? <span key="elegido"><i style={{ background: "transparent", borderRadius: "50%", boxShadow: "inset 0 0 0 2px var(--pulso-text)" }} />Elegido en la muestra</span> : null}
+        {o.conMuestraRural ? <span key="reemplazo"><i style={{ background: "transparent", borderRadius: "50%", boxShadow: "inset 0 0 0 1px var(--pulso-text-soft)" }} />Reemplazo</span> : null}
       </>
     );
   }

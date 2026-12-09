@@ -302,6 +302,7 @@
   gap: var(--pulso-space-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-hz-resto b {
@@ -844,8 +845,8 @@
   border-top: 0;
   background: var(--pulso-surface-2);
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.3;
 }
 
@@ -1363,6 +1364,7 @@ button.pulso-hz-sentido:hover {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-hz-opcion {
@@ -1492,8 +1494,8 @@ button.pulso-hz-sentido:hover {
   flex-direction: column;
   gap: var(--pulso-space-1);
   margin-block-start: var(--pulso-space-2);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .pulso-hz-campos {
@@ -1632,6 +1634,7 @@ button.pulso-hz-sentido:hover {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-hz-aviso {
@@ -2288,6 +2291,7 @@ button.pulso-hz-sentido:hover {
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-hz-avance-texto b {
@@ -2725,4 +2729,15 @@ button.pulso-hz-sentido:hover {
   .pulso-panel-de-mesa--hallazgo .pulso-panel-de-mesa-conteo {
     display: none;
   }
+}
+
+/* Zona de clic (auditoría, pasada 8): la casilla se ve de 16 px y se pulsa en 24. */
+.pulso-hz-marca {
+  position: relative;
+}
+
+.pulso-hz-marca::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
 }

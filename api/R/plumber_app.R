@@ -75,7 +75,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     sid <- Sys.getenv("PULSO_BOOTSTRAP_SID", "")
     s <- if (nzchar(sid)) session_get(sid, required = FALSE) else NULL
     kind <- as.character(s$public_artifact$kind %||% "dashboard")[1]
-    # El modo público solo sirve artefactos de Monitoreo: el tablero anterior se retiró (ADR 0158) y el de hoy
+    # El modo público solo sirve artefactos de Monitoreo: el tablero anterior se retiró (ADR 0159) y el de hoy
     # se publica como paquete (ADR 0151), sin backend.
     if (identical(kind, "monitoreo")) {
       pr <- mount_monitoreo(pr)
@@ -119,6 +119,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_codificacion_textos_en_otro(pr)
     pr <- mount_texto_abierto(pr)   # TXT-6/7: diccionario del proyecto por pregunta abierta
     pr <- mount_analitica(pr)
+    pr <- mount_analitica_base_derivada(pr)   # D6: la base panel como base de Analítica
     pr <- mount_armonizada(pr)
     pr <- mount_ponderacion_bases(pr)
     pr <- mount_ponderacion_metas_cpv2025(pr)  # ADR 0131 paso 5: metas de calibración del CPV 2025
@@ -130,6 +131,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_hojas_ruta(pr)
     pr <- mount_hojas_ruta_geometria(pr)
     pr <- mount_hojas_ruta_centros_poblados(pr)
+    pr <- mount_hojas_ruta_muestra_rural(pr)  # ADR 0158
     pr <- mount_hojas_ruta_contornos(pr)
     pr <- mount_hojas_ruta_marco_elegible(pr)
     pr <- mount_hojas_ruta_icc(pr)

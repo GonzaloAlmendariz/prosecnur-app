@@ -145,7 +145,7 @@ test_that("modo publico permite solo descriptor y reporte agregado de monitoreo"
 
   expect_true(public_request_allowed("GET", "/api/public/artifact"))
   expect_true(public_request_allowed("GET", "/api/monitoreo/public-report"))
-  # El tablero anterior se retiró (ADR 0158): sus rutas ya no pasan.
+  # El tablero anterior se retiró (ADR 0159): sus rutas ya no pasan.
   expect_false(public_request_allowed("GET", "/api/dashboard/manifest"))
   expect_false(public_request_allowed("POST", "/api/dashboard/resumen/kpis"))
   expect_false(public_request_allowed("POST", "/api/monitoreo/sync"))

@@ -1216,6 +1216,13 @@
   if (formato %in% c("frequency", "frequencies", "freq", "frecuencia")) formato <- "frecuencias"
   if (formato %in% c("cross", "crosstabs", "tablas_cruzadas", "tabla_cruces")) formato <- "cruces"
   if (formato %in% c("audit", "auditorias")) formato <- "auditoria"
+  # Decisión de Gonzalo (9-12, C5 del checklist de profundidad de Procesamiento): el libro de códigos, las
+  # frecuencias y los cruces del panel salen de Analítica con la base panel como base derivada
+  # (analitica_base_derivada.R). Pedirlos aquí ya no cae en el paquete en silencio: se avisa dónde se generan.
+  if (formato %in% c("libro_codigos", "libro_codigos_pdf", "frecuencias", "cruces")) {
+    stop_api(410, "E_PANEL_SALIDA_RETIRADA",
+             "El libro de códigos, las frecuencias y los cruces de la base panel se generan en Analítica: enciende \"Analizar la base panel\" en Comparativos y usa Libro de códigos, Frecuencias o Cruces.")
+  }
   if (!formato %in% c("paquete", "xlsx", "csv", "sav", "libro_codigos", "frecuencias", "cruces", "auditoria")) formato <- "paquete"
   valores <- .panel_scalar(raw$valores, if (identical(formato, "csv")) "etiquetas" else "ambos")
   if (identical(formato, "csv") && !valores %in% c("codigos", "etiquetas")) valores <- "etiquetas"

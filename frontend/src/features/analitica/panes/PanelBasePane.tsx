@@ -66,10 +66,6 @@ export function PanelBasePane() {
   const cruces = useAnaliticaStore((s) => s.config.cruces);
   const setPanel = useAnaliticaStore((s) => s.setPanel);
   const setPanelWave = useAnaliticaStore((s) => s.setPanelWave);
-  const codebookRun = useReporteRun("Libro de códigos del panel", { articulo: "el", formato: "xlsx", porBase: false });
-  const codebookPdfRun = useReporteRun("Libro de códigos del panel en PDF", { articulo: "el", formato: "pdf", porBase: false });
-  const freqRun = useReporteRun("Frecuencias del panel", { articulo: "las", formato: "xlsx", porBase: false });
-  const crossesRun = useReporteRun("Cruces del panel", { articulo: "los", formato: "xlsx", porBase: false });
   const auditRun = useReporteRun("Revisión del panel", { articulo: "la", formato: "xlsx", porBase: false });
   const fichaRun = useReporteRun("Ficha técnica del panel", { articulo: "la", formato: "docx", porBase: false });
   const xlsxRun = useReporteRun("Panel en Excel", { articulo: "el", formato: "xlsx", porBase: false });
@@ -161,21 +157,9 @@ export function PanelBasePane() {
     await fichaRun.runSync(() => apiAnaliticaPanelFichaTecnica(activeConfig));
   }
 
-  async function onGenerateCodebook() {
-    await codebookRun.runAsync(() => apiAnaliticaPanelExport(activeConfig, { formato: "libro_codigos" }));
-  }
 
-  async function onGenerateCodebookPdf() {
-    await codebookPdfRun.runAsync(() => apiAnaliticaPanelExport(activeConfig, { formato: "libro_codigos_pdf" }));
-  }
 
-  async function onGenerateFrecuencias() {
-    await freqRun.runAsync(() => apiAnaliticaPanelExport(activeConfig, { formato: "frecuencias" }));
-  }
 
-  async function onGenerateCruces() {
-    await crossesRun.runAsync(() => apiAnaliticaPanelExport(activeConfig, { formato: "cruces" }));
-  }
 
   async function onGenerateAuditoria() {
     await auditRun.runAsync(() => apiAnaliticaPanelExport(activeConfig, { formato: "auditoria" }));
@@ -209,12 +193,8 @@ export function PanelBasePane() {
   const summary = preview?.summary ?? info?.summary;
   const candidateOptions = info?.candidates ?? [];
   const disabled = !info?.available || !activeConfig.key;
-  const activeOutputCount = [
-    panel.outputs.codebook,
-    panel.outputs.frecuencias,
-    panel.outputs.cruces,
-    panel.outputs.auditoria,
-  ].filter(Boolean).length;
+  // La base panel siempre se puede generar; la revisión, si está activa (libro, frecuencias y cruces salen de Analítica).
+  const activeOutputCount = [true, panel.outputs.auditoria].filter(Boolean).length;
   const crossVarsCount = cruces.cruces_vars.length;
   const crossConfigLabel = crossVarsCount > 0
     ? `${crossVarsCount} ${crossVarsCount === 1 ? "variable elegida" : "variables elegidas"}`
@@ -426,89 +406,18 @@ export function PanelBasePane() {
               <div className="analitica-panel-export-stack">
                 <ExportReadinessPanel
                   outputs={panel.outputs}
-                  crossConfigLabel={crossConfigLabel}
                   nseEnabled={panel.nse.enabled}
                   suffixPreview={measurementSummary}
                 />
 
-                <Section title="Lecturas de la base panel" subtitle="Genera cada lectura por separado con el formato estándar de Analítica.">
+                {/* C5 (decisión de Gonzalo, 9-12): libro, frecuencias y cruces del panel salen de Analítica con la base
+                    panel como base derivada; aquí queda la revisión propia del panel. */}
+                <p className="analitica-panel-export-nota">
+                  El libro de códigos, las frecuencias y los cruces de la base panel se generan en Analítica: enciende
+                  "Analizar la base panel" y usa Libro de códigos, Frecuencias o Cruces.
+                </p>
+                <Section title="Revisión de la base panel" subtitle="Personas repetidas, mediciones faltantes y cobertura de contexto.">
                   <div className="analitica-panel-format-grid">
-                    <PanelExportCard
-                      icon={<BookOpenCheck size={15} />}
-                      title="Libro de códigos"
-                      copy="Diccionario que muestra qué pregunta corresponde a cada medición."
-                    >
-                      <ToggleOutput
-                        label="Activar libro"
-                        checked={panel.outputs.codebook}
-                        onChange={(next) => setPanel({ outputs: { ...panel.outputs, codebook: next } })}
-                      />
-                      <GenerateFooter
-                        label="Generar libro"
-                        run={codebookRun}
-                        onGenerate={onGenerateCodebook}
-                        disabled={disabled || !panel.outputs.codebook}
-                        disabledHint={disabled ? (info?.reason || "Selecciona un identificador común válido para todas las mediciones.") : "Activa este entregable para generarlo."}
-                      />
-                    </PanelExportCard>
-
-                    <PanelExportCard
-                      icon={<FileText size={15} />}
-                      title="Libro de códigos (PDF)"
-                      copy="Versión imprimible y elegante del mismo diccionario, lista para compartir."
-                    >
-                      <ToggleOutput
-                        label="Activar libro"
-                        checked={panel.outputs.codebook}
-                        onChange={(next) => setPanel({ outputs: { ...panel.outputs, codebook: next } })}
-                      />
-                      <GenerateFooter
-                        label="Generar PDF"
-                        run={codebookPdfRun}
-                        onGenerate={onGenerateCodebookPdf}
-                        disabled={disabled || !panel.outputs.codebook}
-                        disabledHint={disabled ? (info?.reason || "Selecciona un identificador común válido para todas las mediciones.") : "Activa este entregable para generarlo."}
-                      />
-                    </PanelExportCard>
-
-                    <PanelExportCard
-                      icon={<Table2 size={15} />}
-                      title="Frecuencias"
-                      copy="Distribuciones por medición, respetando secciones y etiquetas."
-                    >
-                      <ToggleOutput
-                        label="Activar frecuencias"
-                        checked={panel.outputs.frecuencias}
-                        onChange={(next) => setPanel({ outputs: { ...panel.outputs, frecuencias: next } })}
-                      />
-                      <GenerateFooter
-                        label="Generar frecuencias"
-                        run={freqRun}
-                        onGenerate={onGenerateFrecuencias}
-                        disabled={disabled || !panel.outputs.frecuencias}
-                        disabledHint={disabled ? (info?.reason || "Selecciona un identificador común válido para todas las mediciones.") : "Activa este entregable para generarlo."}
-                      />
-                    </PanelExportCard>
-
-                    <PanelExportCard
-                      icon={<GitMerge size={15} />}
-                      title="Cruces"
-                      copy={`Comparaciones entre mediciones. ${crossConfigLabel}; respeta exclusiones configuradas.`}
-                    >
-                      <ToggleOutput
-                        label="Activar cruces"
-                        checked={panel.outputs.cruces}
-                        onChange={(next) => setPanel({ outputs: { ...panel.outputs, cruces: next } })}
-                      />
-                      <GenerateFooter
-                        label="Generar cruces"
-                        run={crossesRun}
-                        onGenerate={onGenerateCruces}
-                        disabled={disabled || !panel.outputs.cruces}
-                        disabledHint={disabled ? (info?.reason || "Selecciona un identificador común válido para todas las mediciones.") : "Activa este entregable para generarlo."}
-                      />
-                    </PanelExportCard>
-
                     <PanelExportCard
                       icon={<FileWarning size={15} />}
                       title="Revisión"
@@ -744,37 +653,14 @@ function PanelContractItem({
 
 function ExportReadinessPanel({
   outputs,
-  crossConfigLabel,
   nseEnabled,
   suffixPreview,
 }: {
   outputs: PanelConfig["outputs"];
-  crossConfigLabel: string;
   nseEnabled: boolean;
   suffixPreview: string;
 }) {
   const items = [
-    {
-      key: "codebook",
-      active: outputs.codebook,
-      icon: <BookOpenCheck size={14} />,
-      title: "Libro de códigos",
-      detail: "preguntas alineadas",
-    },
-    {
-      key: "frecuencias",
-      active: outputs.frecuencias,
-      icon: <Table2 size={14} />,
-      title: "Frecuencias",
-      detail: "resumen por medición",
-    },
-    {
-      key: "cruces",
-      active: outputs.cruces,
-      icon: <GitMerge size={14} />,
-      title: "Cruces",
-      detail: crossConfigLabel,
-    },
     {
       key: "auditoria",
       active: outputs.auditoria,

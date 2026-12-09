@@ -87,7 +87,11 @@
 }
 .rec-tab-ump {
   --chip-tono: var(--pulso-text-faint);
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  box-sizing: border-box;
   text-decoration: none;
   transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
   min-width: 34px;

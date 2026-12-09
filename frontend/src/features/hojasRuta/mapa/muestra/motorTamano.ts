@@ -161,7 +161,8 @@ export function calcularTamano(e: EntradaTamano): ResultadoTamano {
   // e = √(Σ W_h² · e_h²), donde e_h es el margen del distrito. Un distrito con población y sin entrevistas deja
   // el total sin estimar.
   function margenTotalEstratificado(usados: number[], nUsado: number): number | null {
-    if (ds.length <= 1) return margenCon(poblacionTotal, nUsado, deffDe());
+    // Con estrato provincia (ADR 0131) R conserva la fórmula simple: no todos los distritos entran.
+    if (ds.length <= 1 || e.estratoVigente) return margenCon(poblacionTotal, nUsado, deffDe());
     if (poblacionTotal <= 0 || usados.reduce((a, b) => a + b, 0) <= 0) return null;
     let v = 0;
     for (let i = 0; i < ds.length; i += 1) {

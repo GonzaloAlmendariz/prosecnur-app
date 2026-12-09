@@ -101,6 +101,7 @@ errores_registrados <- function() {
     "E_AULAS_SHEETS_SIN_ID",                                 "carga_aulas_desde_sheets.R",        "400",
     "E_AULAS_SHEETS_SIN_PESTANAS",                           "carga_aulas_libro.R",               "422",
     "E_AULAS_SIN_CUOTAS",                                    "monitoreo_aulas_report_pdf.R",      "409",
+    "E_BASE_DERIVADA_DESCONOCIDA",                           "analitica_base_derivada.R",         "400",
     "E_CALC_MUESTRA_CRITERIOS_REHIDRATAR_SIN_FUENTES",       "router_calc_muestra_criterios.R",   "409",
     "E_CALC_MUESTRA_CRITERIOS_REHIDRATAR_SIN_MARCO",         "router_calc_muestra_criterios.R",   "409",
     "E_CASO_NO_ENCONTRADO",                                  "validacion_caso_completo.R",        "404",
@@ -306,6 +307,9 @@ errores_registrados <- function() {
     "E_HOJAS_RUTA_DIMENSION_AMBITO",                         "hojas_ruta_dimensiones_cuota.R",    "422",
     "E_HOJAS_RUTA_DIMENSION_FASE",                           "hojas_ruta_dimensiones_cuota.R",    "409",
     # Contornos por región del lienzo (paquete por regiones, R2).
+    # ADR 0158: muestra rural por centros poblados.
+    "E_HOJAS_RUTA_RURAL_MARCO",                              "hojas_ruta_muestra_rural.R",        "422",
+    "E_HOJAS_RUTA_RURAL_PARAMETROS",                         "hojas_ruta_muestra_rural.R",        "422",
     "E_HOJAS_RUTA_REGION",                                   "router_hojas_ruta_contornos.R",     "400",
     "E_HOJAS_RUTA_REGION_SIN_CONTORNOS",                     "router_hojas_ruta_contornos.R",     "404",
     # Base de reparto 2025 por distrito (ADR 0131 §2).
@@ -1054,6 +1058,9 @@ errores_registrados <- function() {
     "E_OPERATIONAL_VERSION_UNSUPPORTED",                     "validacion_operational_controls.R", "400",
     "E_PANEL_KEY_MISSING",                                   "router_analitica.R",                "409",
     "E_PANEL_NEEDS_WAVES",                                   "router_analitica.R",                "409",
+    "E_PANEL_NO_DISPONIBLE",                                 "analitica_base_derivada.R",         "409",
+    "E_PANEL_SALIDA_RETIRADA",                               "analitica_panel.R",                 "410",
+    "E_PATH_OUTSIDE_PROJECT",                                "dashboard_source.R",                "400",
     "E_PDF_EXPORT_FAILED",                                   "router_xlsform_editor.R",           "500",
     "E_PERFIL_NO_TELEFONICO",                                "monitoreo_telefonico_report_pdf.R", "409",
     "E_PLANNER_DESACTUALIZADO",                              "planner_modelo.R",                  "409",

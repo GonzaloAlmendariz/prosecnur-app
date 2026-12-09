@@ -38,6 +38,7 @@
 PULSO_CAPACIDADES <- c(planner = "planner/v1",
                        estudios_anteriores = "calc_muestra_estudios_anteriores/v1",
                        hojas_ruta_cuotas_dimensiones = "hojas_ruta_cuotas_dimensiones/v1", # ADR 0147 §12
+                       hojas_ruta_muestra_rural = "hojas_ruta_muestra_rural/v1", # ADR 0158 §8
                        dashboard_tablero = "tablero/v1", # ADR 0151 §3
                        indicadores = "indicadores/v1") # ADR 0153 §1
 
@@ -59,6 +60,7 @@ PULSO_VERSION_PLANNER <- "0.9.7"
     requiere$estudios_anteriores <- unname(PULSO_CAPACIDADES[["estudios_anteriores"]])
   }
   if (hojas_ruta_runs_declaran_dimensiones(s)) requiere$hojas_ruta_cuotas_dimensiones <- unname(PULSO_CAPACIDADES[["hojas_ruta_cuotas_dimensiones"]])
+  if (.hojas_ruta_muestra_rural_exige_capacidad(s)) requiere$hojas_ruta_muestra_rural <- unname(PULSO_CAPACIDADES[["hojas_ruta_muestra_rural"]])
   if (.tablero_exige_capacidad(s)) requiere$dashboard_tablero <- unname(PULSO_CAPACIDADES[["dashboard_tablero"]])
   if (.indicadores_exige_capacidad(s)) requiere$indicadores <- unname(PULSO_CAPACIDADES[["indicadores"]])
   requiere

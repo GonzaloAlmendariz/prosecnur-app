@@ -512,6 +512,7 @@
   flex-direction: column;
   gap: 2px;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablas-preguntas-pie a {
@@ -837,6 +838,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.4;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablas-grupo-pie > span {
@@ -997,6 +999,7 @@
   padding-inline: 8px;
   font-size: inherit;
   white-space: nowrap;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-analitica-frame .tablas-superficie .tablas-seccion .analitica-segmented > button.is-on,
@@ -1345,4 +1348,15 @@
 /* R29: sin variables de cruce, la lista no repite el vacío del centro; queda una línea alineada con el buscador. */
 .tablas-preguntas-nota {
   margin-inline: var(--pulso-space-4);
+}
+
+/* Zona de clic (auditoría, pasada 8): los enlaces del pie de preguntas miden 14 px de alto; su zona llega a 24. */
+.tablas-preguntas-pie a {
+  position: relative;
+}
+
+.tablas-preguntas-pie a::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }

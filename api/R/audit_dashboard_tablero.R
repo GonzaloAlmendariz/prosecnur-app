@@ -1,7 +1,7 @@
 # El Dashboard de los proyectos sintéticos de auditoría (audit_reference.R, audit_projects.R).
 #
 # Antes se sembraba la configuración del tablero anterior (`dashboard_config`, `dashboard_curacion` y su
-# fuente). Ese motor se retiró (ADR 0158): ahora se siembra el tablero (ADR 0151) con la plantilla Panorama,
+# fuente). Ese motor se retiró (ADR 0159): ahora se siembra el tablero (ADR 0151) con la plantilla Panorama,
 # armada sobre la base predeterminada del proyecto, con el título y el subtítulo de la auditoría.
 
 #' Siembra el tablero de un proyecto de auditoría con la plantilla Panorama

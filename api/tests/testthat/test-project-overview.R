@@ -179,7 +179,7 @@ test_that("facts de campo/formulario/dashboard se extraen de sus claves de sesio
   expect_equal(facts$editor$sections_count, 1L)
   expect_equal(facts$editor$catalogs_count, 1L)
 
-  # El tablero anterior ya no se cuenta (ADR 0158): solo el tablero, que sin guardar está en cero.
+  # El tablero anterior ya no se cuenta (ADR 0159): solo el tablero, que sin guardar está en cero.
   expect_identical(names(facts$dashboard), "tablero")
   expect_equal(facts$dashboard$tablero$paginas, 0L)
   expect_equal(facts$dashboard$tablero$enlaces, 0L)

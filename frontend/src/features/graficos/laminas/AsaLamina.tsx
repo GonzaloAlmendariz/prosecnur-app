@@ -3,7 +3,7 @@
 // botón no puede contener otro, y Enter sobre la fila sigue abriendo la lámina.
 
 import { forwardRef, type ButtonHTMLAttributes } from "react";
-import { GripVertical } from "../../../vendor/lucide-react";
+import { AsaDeArrastre } from "../../../components/AsaDeArrastre";
 import "./ordenLaminas.css";
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "aria-label"> & {
@@ -13,16 +13,14 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "aria-label"
 };
 
 export const AsaLamina = forwardRef<HTMLButtonElement, Props>(function AsaLamina({ etiqueta, donde, className, ...rest }, ref) {
+  // El asa del kit (AsaDeArrastre, 24 px de ancho como mínimo); la clase propia solo la ubica en la fila o la tira.
   return (
-    <button
+    <AsaDeArrastre
       {...rest}
       ref={ref}
-      type="button"
       className={`pulso-f6-asa-lamina is-${donde}${className ? ` ${className}` : ""}`}
       aria-label={etiqueta}
       title="El orden se cambia arrastrando (o con espacio y flechas)"
-    >
-      <GripVertical size={donde === "tira" ? 12 : 14} aria-hidden="true" />
-    </button>
+    />
   );
 });

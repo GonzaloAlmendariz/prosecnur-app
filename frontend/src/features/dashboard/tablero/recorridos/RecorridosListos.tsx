@@ -1,25 +1,24 @@
 /**
- * Nuevo recorrido: los recorridos listos que el tablero permite armar, cada uno con su
- * portada en grande y la tira de sus láminas reales, y el recorrido en blanco (prototipo
- * aprobado, `recorridos.js`, `galeriaListos`; capturas `22-v14-rec-listos`,
- * `22-v16-rec-listos`). La tarjeta entera es el botón.
+ * Nuevo recorrido: la galería de los recorridos listos que el tablero permite armar y el recorrido en blanco. Cada
+ * tarjeta lleva su portada en grande, el nombre, cuántas escenas tiene y cuánto dura en la reproducción automática, y
+ * la tira de sus primeras láminas reales; cuando hay más de las que caben, la última casilla dice cuántas faltan.
+ * La tarjeta entera es el botón, y la flecha junto al nombre lo dice al pasar el puntero.
  */
 
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
-import { ChevronLeft, Layers, MapPin, Plus, Presentation, FilePlus2, type LucideIcon } from "../../../../vendor/lucide-react";
-import { formatoEntero } from "../modelo/formato";
+import { ArrowRight, ChevronLeft, Layers, MapPin, Plus, Presentation, FilePlus2, type LucideIcon } from "../../../../vendor/lucide-react";
 import { PATRON_DE_PARTIDA } from "../modelo/operacionesDeRecorridos";
 import type { Recorrido } from "../modelo/tipos";
 import type { ClaveDeListo, RecorridoListo } from "./laminasDePartida";
 import { LaminaConCifras } from "./LaminaConCifras";
+import { resumenDelRecorrido } from "./resumenDelRecorrido";
 
 const ICONOS: Record<ClaveDeListo, LucideIcon> = { resumen: Presentation, secciones: Layers, territorio: MapPin };
 
+/** Casillas de la tira: dos renglones de tres. */
 const MINIS = 6;
-
-const laminas = (n: number) => `${formatoEntero(n)} ${n === 1 ? "escena" : "escenas"}`;
 
 function comoRecorrido(listo: RecorridoListo): Recorrido {
   return { id: `listo-${listo.clave}`, nombre: listo.nombre, estilo: "editorial", patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: listo.pasos };
@@ -28,7 +27,10 @@ function comoRecorrido(listo: RecorridoListo): Recorrido {
 function TarjetaDeListo({ listo, alElegir }: { listo: RecorridoListo; alElegir: () => void }) {
   const r = comoRecorrido(listo);
   const Icono = ICONOS[listo.clave];
-  const resto = listo.pasos.length - MINIS;
+  // Con más escenas que casillas, la última casilla es la cuenta de las que no se ven.
+  const sobran = listo.pasos.length > MINIS;
+  const visibles = listo.pasos.slice(0, sobran ? MINIS - 1 : MINIS);
+  const resto = listo.pasos.length - visibles.length;
   return (
     <TarjetaAccionable as="li" className="tablero-rec-listo" data-qa-geometry-member>
       <span className="tablero-rec-listo-vista" aria-hidden="true">
@@ -38,14 +40,16 @@ function TarjetaDeListo({ listo, alElegir }: { listo: RecorridoListo; alElegir: 
         <span className="tablero-rec-listo-nombre">
           <Icono size={16} aria-hidden="true" />
           <AccionPrincipal onClick={alElegir}>{listo.nombre}</AccionPrincipal>
+          <ArrowRight className="tablero-rec-listo-flecha" size={16} aria-hidden="true" />
         </span>
-        <span className="tablero-rec-listo-cuenta">{laminas(listo.pasos.length)}</span>
+        <span className="tablero-rec-listo-cuenta">{resumenDelRecorrido(listo.pasos.map((p) => ({ movimiento: { segundos: p.duracion } })))}</span>
         <span className="tablero-rec-listo-tira" aria-hidden="true" data-qa-geometry-group={`tablero/recorridos/listo/${listo.clave}`} data-qa-geometry-contract="equal">
-          {listo.pasos.slice(0, MINIS).map((p, i) => (
+          {visibles.map((p, i) => (
             <LaminaConCifras key={p.id} recorrido={r} paso={p} indice={i} modo="mini" className="tablero-rec-listo-mini" />
           ))}
+          {sobran ? <span className="tablero-rec-listo-mas">{`+${resto}`}</span> : null}
         </span>
-        {resto > 0 ? <span className="tablero-rec-listo-mas">{`${resto} ${resto === 1 ? "escena más" : "escenas más"}`}</span> : null}
+        {sobran ? <span className="tablero-rec-oculto">{`${resto} ${resto === 1 ? "escena más" : "escenas más"}`}</span> : null}
       </span>
     </TarjetaAccionable>
   );
@@ -93,6 +97,7 @@ export function RecorridosListos({ listos, alElegir, alBlanco, alVolver }: Recor
             <span className="tablero-rec-listo-nombre">
               <FilePlus2 size={16} aria-hidden="true" />
               <AccionPrincipal onClick={alBlanco}>Recorrido en blanco</AccionPrincipal>
+              <ArrowRight className="tablero-rec-listo-flecha" size={16} aria-hidden="true" />
             </span>
             <span className="tablero-rec-listo-cuenta">Empieza con una portada</span>
           </span>

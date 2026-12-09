@@ -10,7 +10,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { GripVertical } from "../../../vendor/lucide-react";
+import { AsaDeArrastre } from "../../../components/AsaDeArrastre";
 
 export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total, especial, valorSinEtiqueta = false, onTeclado }: {
   code: string;
@@ -35,8 +35,7 @@ export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total
       data-codigo={code}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      <button
-        type="button"
+      <AsaDeArrastre
         {...attributes}
         {...listeners}
         // dnd-kit le pone role="button" y su descripción; el nombre dice qué se mueve y dónde está.
@@ -44,9 +43,7 @@ export function FilaDeCategoria({ code, etiqueta, casos, maximo, posicion, total
         aria-label={`${valorSinEtiqueta && !etiqueta ? code : `${code} ${etiqueta || "sin etiqueta"}`}, posición ${posicion} de ${total}. Alt con las flechas la mueve`}
         className="categorias-asa"
         onKeyDown={onTeclado}
-      >
-        <GripVertical size={14} aria-hidden="true" />
-      </button>
+      />
       {valorSinEtiqueta && !etiqueta ? (
         <b className="categorias-etiqueta categorias-valor">{code}</b>
       ) : (

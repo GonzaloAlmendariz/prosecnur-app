@@ -158,8 +158,7 @@
 .rec-env-filas {
   display: grid;
   gap: var(--pulso-space-1);
-  /* Filas de un mismo alto, el de la más alta: así una invitación sin papelera no queda más baja (C2). */
-  grid-auto-rows: 1fr;
+  grid-auto-rows: minmax(48px, auto);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -173,7 +172,6 @@
   display: grid;
   gap: var(--pulso-space-1);
   grid-template-columns: minmax(0, 1fr) 30px;
-  min-height: 48px;
   padding-right: var(--pulso-space-1);
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -274,6 +272,12 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+
+/* La fecha prevista usa el CampoFecha del kit: el calendario es el de la app, en español, y no el del sistema. */
+.rec-env-fecha {
+  min-width: 0;
+  width: 100%;
 }
 
 /* La apertura vacía muestra su ejemplo como el placeholder de un campo; el

@@ -22,7 +22,7 @@
 #   - s$codif_por_base[[*]]$data  — cache del dataframe crudo
 #   - s$estudio$bases[[*]]$validacion$explorador_cache — hashes de views
 #   - s$dashboard_rp_inst / s$dashboard_rp_data — caches del tablero anterior
-#       (ADR 0158 retiró su motor); un .pulso viejo puede traerlos
+#       (ADR 0159 retiró su motor); un .pulso viejo puede traerlos
 # Excepción deliberada:
 #   - s$monitoreo_territorial_map_cache — cache compacta de geometría de ruta
 #     y GPS clasificado por fase. Viaja en el .pulso para evitar recomputar
@@ -534,7 +534,7 @@
       }
     }
   }
-  # Caches del tablero anterior (ADR 0158 retiró su motor): un estado viejo puede traerlos y no se guardan.
+  # Caches del tablero anterior (ADR 0159 retiró su motor): un estado viejo puede traerlos y no se guardan.
   # `.session_state_clear` y no `s$x <- NULL`: borrar el nombre deja que un `$`
   # posterior caiga por partial matching en un hermano con el mismo prefijo.
   # Medido en acnur_pdm: sin el nombre, `s$monitoreo_dashboard_cache_token`
@@ -650,7 +650,7 @@
     # como `list()` justo debajo — `is.null()` sobre `list()` es FALSE.
     s <- .session_state_clear(s, c(
       "rp_inst", "rp_data", "data_xlsform_compatibility",
-      "analitica_rp_inst", "analitica_rp_data"
+      "analitica_rp_inst", "analitica_rp_data", "analitica_panel_derivada_memo"
     ))
     s$rp_inst_sources <- list()
     s$rp_data_sources <- list()
@@ -662,7 +662,7 @@
   # Hojas de ruta: los PDFs/ZIP son entregables regenerables desde
   # hojas_ruta_config + marco INEI local; no forman parte del .pulso.
   s$hojas_ruta_ok <- NULL
-  # Contexto del tablero anterior (ADR 0158 retiró su motor): traía closures que no
+  # Contexto del tablero anterior (ADR 0159 retiró su motor): traía closures que no
   # sobreviven en otro proceso. No se guarda.
   s$dashboard_dim_ctx <- NULL
   .pulso_sanitize_graficos_consolidado_state(s)
@@ -2830,7 +2830,7 @@ load_pulso <- function(src_path) {
   }
 
   # 7) La fuente del tablero anterior (`dashboard_source`, `dashboard_config`, `dashboard_curacion`) viaja
-  #    tal cual y no se lee: su motor se retiró (ADR 0158). El tablero de hoy hereda de ella el título y el
+  #    tal cual y no se lee: su motor se retiró (ADR 0159). El tablero de hoy hereda de ella el título y el
   #    logo (dashboard_tablero_heredar_anterior.R).
   # Migración multi-formulario del editor XLSForm: proyectos viejos traen solo
   # `xlsform_state` (mono-formulario). Sembramos la colección `xlsform_forms`

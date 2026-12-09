@@ -460,7 +460,8 @@
                             if (!conectada) "Sin hoja de supervisión conectada." else if (!length(controles_largo)) "La hoja no trae preguntas que existan en Kobo." else ""),
     .monitoreo_report_block("supervision_rondas", "Supervisión: rondas", .monitoreo_supervision_rondas_df(rondas),
                             if (length(guardadas)) "" else "Ronda 1 sin guardar: el sorteo de supervision_n sobre todas las efectivas."),
-    .monitoreo_report_block("supervision_avisos", "Supervisión: avisos de la hoja", .monitoreo_supervision_avisos_df(rondas)),
+    .monitoreo_report_block("supervision_avisos", "Supervisión: avisos de la hoja", .monitoreo_supervision_avisos_df(
+      rondas, ((cfg %||% list())$monitoreo_profile %||% list())$supervision_bases_excel)),
     .monitoreo_report_block("supervision_base", "Supervisión: efectivas de Kobo", base_df,
                             "Universo de las rondas: una fila por CodPulso efectivo. «Disponible» = nunca elegido en una ronda.")
   )

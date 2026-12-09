@@ -657,6 +657,7 @@
   gap: var(--pulso-space-2);
   align-items: center;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-f6-lectura-barra {

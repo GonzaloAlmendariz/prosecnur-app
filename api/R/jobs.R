@@ -233,8 +233,9 @@ job_unlink_inputs <- function(paths) {
   invisible(NULL)
 }
 
-# Corre el `on_cleanup` del job una sola vez (idempotente vía `cleaned`) y
-# devuelve el job actualizado; quien llama lo persiste en `.jobs`. Un fallo del
+# Corre el `on_cleanup` del job una sola vez (idempotente vía `cleaned`), suelta
+# los cierres `on_cleanup` y `on_complete` y devuelve el job actualizado; quien
+# llama lo persiste en `.jobs`. Un fallo del
 # cleanup se registra en stderr y no cambia el status del job.
 .job_run_cleanup <- function(j) {
   if (is.null(j) || isTRUE(j$cleaned)) return(j)
@@ -249,6 +250,16 @@ job_unlink_inputs <- function(paths) {
       }
     )
   }
+  # Ya corrieron: el registro guarda cada job para siempre y estos cierres
+  # arrastran el entorno donde se crearon. El `on_cleanup` de la lectura de
+  # Analítica cerraba sobre la sesión entera (~190 MB con acnur_acg): cada
+  # reapertura de un proyecto dejaba una copia viva aunque la sesión se borrara.
+  j$on_cleanup <- NULL
+  j$on_complete <- NULL
+  # El proceso de callr ya terminó y sus temporales se borraron: el objeto
+  # retenía unos 240 MB por job (medido con lobstr sobre el warm start de
+  # acnur_acg). Quien pregunta después por `rx` lo hace dentro de tryCatch.
+  j$rx <- NULL
   j
 }
 

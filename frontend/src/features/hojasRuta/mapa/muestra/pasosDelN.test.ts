@@ -29,3 +29,12 @@ describe("¿De dónde sale este N? (P7 de la paridad)", () => {
     if (r.subidoPorMargen) expect(pasos.at(-1)?.titulo).toBe("Margen total con el reparto");
   });
 });
+
+test("con estrato provincia el margen total es el de la fórmula simple, como en R", () => {
+  const base = { distritos, parametros: { ...P, asignacion: "uniform" as const }, modo: "external_total" as const, nTotal: 400, nPorDistrito: {}, porRuta: 8 };
+  const conEstrato = calcularTamano({ ...base, estratoVigente: true });
+  const sinEstrato = calcularTamano(base);
+  const unico = calcularTamano({ ...base, distritos: [{ ubigeo: "x", distrito: "x", poblacion: conEstrato.poblacionTotal }] });
+  expect(conEstrato.margenTotal).toBeCloseTo(unico.margenTotal ?? 0, 10);
+  expect(sinEstrato.margenTotal).not.toBeCloseTo(conEstrato.margenTotal ?? 0, 4);
+});

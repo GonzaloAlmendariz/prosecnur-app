@@ -1,6 +1,6 @@
 # Descriptor del artefacto público y marca de un .pulso preparado para publicar.
 #
-# Lo que queda del modo público del tablero anterior (ADR 0158, que retira su motor): el descriptor que sirve
+# Lo que queda del modo público del tablero anterior (ADR 0159, que retira su motor): el descriptor que sirve
 # /api/public/artifact (router_sistema.R) y la marca que el runtime público (launcher/launch_server.R) exige
 # antes de arrancar. Los Spaces de Monitoreo ya publicados siguen leyendo los dos.
 
