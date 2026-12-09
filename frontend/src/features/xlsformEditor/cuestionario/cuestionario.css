@@ -62,7 +62,8 @@
 
 .pulso-xf-cue-buscador:focus-within {
   border-color: var(--xf-cue-acento);
-  box-shadow: 0 0 0 3px var(--xf-cue-acento-suave);
+  outline: var(--mov-foco);
+  outline-offset: 1px;
 }
 
 .pulso-xf-cue-indice-cuerpo > * {
@@ -71,8 +72,8 @@
 
 /* El marco es el del buscador: el input no lleva el suyo (el estilo global de inputs le pone borde y sombra). */
 .pulso-xf-cue-buscador input,
-.pulso-xf-cue-buscador input:focus,
-.pulso-xf-cue-buscador input:focus-visible {
+.pulso-xlsform-frame .pulso-xf-cue-buscador input:focus,
+.pulso-xlsform-frame .pulso-xf-cue-buscador input:focus-visible {
   flex: 1 1 auto;
   min-width: 0;
   height: auto;

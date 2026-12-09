@@ -45,7 +45,10 @@
   border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); color: var(--pulso-text-faint);
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
-.xfe-buscar:focus-within { border-color: var(--pulso-primary-border); box-shadow: var(--xls-ring, 0 0 0 3px var(--pulso-primary-focus)); }
+/* El anillo es de la caja con la lupa, no del campo de adentro (se veían dos bordes anidados). */
+.xfe-buscar:focus-within { border-color: var(--pulso-primary-border); outline: var(--mov-foco); outline-offset: 1px; }
+.pulso-xlsform-frame .xfe-buscar input:focus,
+.pulso-xlsform-frame .xfe-buscar input:focus-visible { outline: none; box-shadow: none; }
 .pulso-xlsform-frame .xfe-buscar input {
   flex: 1 1 auto; min-width: 0; height: 28px; padding: 0; border: 0; outline: none; box-shadow: none; background: transparent;
   color: var(--pulso-text); font-size: var(--pulso-type-body-size);

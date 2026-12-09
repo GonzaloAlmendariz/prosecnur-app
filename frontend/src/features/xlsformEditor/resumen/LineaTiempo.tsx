@@ -49,7 +49,7 @@ export function LineaTiempo({ filas, segundos, resaltada, onResaltar }: {
   return (
     <section className="pulso-xf-res-tiempo" aria-labelledby="xf-res-tiempo-titulo" data-qa-geometry-member="">
       <header className="pulso-xf-res-tiempo-cabeza">
-        <h3 id="xf-res-tiempo-titulo">Duración por sección</h3>
+        <h3 id="xf-res-tiempo-titulo" className="pulso-panel-title">Duración por sección</h3>
       </header>
       <ol ref={barra} className="pulso-xf-res-tiempo-barra" data-qa-geometry-group="xlsform/resumen-recorrido" data-qa-geometry-contract="intrinsic">
         {tramos.map((f, i) => {

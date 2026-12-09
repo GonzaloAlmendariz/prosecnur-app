@@ -343,7 +343,10 @@
   color: var(--pulso-text-muted);
 }
 .xcf-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--pulso-text); }
-.xcf-busca:focus-within { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 0; }
+.xcf-busca:focus-within { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
+/* El anillo es de la caja con la lupa; el estilo global de campos no le pone un segundo borde al de adentro. */
+.pulso-xlsform-frame .xcf-busca input:focus,
+.pulso-xlsform-frame .xcf-busca input:focus-visible { border: 0; outline: 0; box-shadow: none; }
 .xcf-input {
   box-sizing: border-box;
   width: 100%;
