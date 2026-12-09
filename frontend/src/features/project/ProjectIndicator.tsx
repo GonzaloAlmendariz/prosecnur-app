@@ -38,11 +38,12 @@ export default function ProjectIndicator({ project, onOpenProjectViewer, onReque
   const [viewerOpen, setViewerOpen] = useState(false);
   const [proyectosApi] = useState(() => apiDeProyectos());
   const { status } = project;
-  const refsPerdidas = project.refsPerdidas ?? [];
   const bloqueo = motivoGuardadoBloqueado(status);
   // Un .pulso incompleto: el proyecto declara archivos que no trae.
   const faltantes = archivosFaltantes(status);
   const avisoFaltantes = faltantes.length ? textoArchivosFaltantes(faltantes) : null;
+  // Si al proyecto ya le faltan archivos, el aviso de "guardado sin" diría lo mismo dos veces.
+  const refsPerdidas = avisoFaltantes ? [] : (project.refsPerdidas ?? []);
   const projectPath = status.path ?? "";
   const textoSinGuardar = status.dirty ? textoChipSinGuardar(normalizarMotivosSinGuardar(status.dirty_reasons)) : undefined;
 

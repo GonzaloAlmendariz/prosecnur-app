@@ -79,7 +79,8 @@ export function ProyectosAbiertosMenu({
   // Un .pulso incompleto: el proyecto declara archivos que no trae.
   const faltantes = archivosFaltantes(status);
   const avisoFaltantes = faltantes.length ? textoArchivosFaltantes(faltantes) : null;
-  const refsPerdidas = project.refsPerdidas ?? [];
+  // Si al proyecto ya le faltan archivos, el aviso de "guardado sin" diría lo mismo dos veces.
+  const refsPerdidas = avisoFaltantes ? [] : (project.refsPerdidas ?? []);
   // Como el indicador de un solo proyecto: el motivo de "sin guardar" va en el tooltip y en el nombre accesible.
   const textoSinGuardar = status.dirty ? textoChipSinGuardar(normalizarMotivosSinGuardar(status.dirty_reasons)) : undefined;
   const otros = lista.filter((p) => p.id !== actualId);
