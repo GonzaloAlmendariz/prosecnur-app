@@ -74,6 +74,7 @@
   gap: var(--pulso-space-2);
 }
 .rec-maqueta-plano {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-content: center;
