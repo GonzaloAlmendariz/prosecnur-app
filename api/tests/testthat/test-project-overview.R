@@ -183,6 +183,36 @@ test_that("facts de campo/formulario/dashboard se extraen de sus claves de sesio
   expect_equal(facts$dashboard$excluded_vars_count, 2L)
   expect_true(facts$dashboard$published)
   expect_equal(facts$dashboard$rows_count, 500L)
+  # Sin tablero guardado, el resumen del tablero está en cero.
+  expect_equal(facts$dashboard$tablero$paginas, 0L)
+  expect_equal(facts$dashboard$tablero$enlaces, 0L)
+})
+
+test_that("facts del dashboard cuentan el tablero: páginas, bloques, recorridos y enlaces", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "dashboard_tablero", list(
+    schema = "tablero/v1", revision = 7L,
+    cortes = list(variables = list("sexo", "turno")),
+    paginas = list(
+      list(id = "p1", nombre = "Resumen", bloques = list(list(id = "b1"), list(id = "b2"), list(id = "b3"))),
+      list(id = "p2", nombre = "Gestión", bloques = list(list(id = "b4")))
+    ),
+    recorridos = list(list(id = "r1"))
+  ))
+  session_set(sid, "tablero_enlaces", list(
+    list(nombre = "viejo-abc123", publicado_en = "2026-11-02T10:00:00Z", revision_publicada = 4L),
+    list(nombre = "nuevo-def456", publicado_en = "2026-12-01T10:00:00Z", revision_publicada = 6L)
+  ))
+  t <- .overview_facts(session_get(sid))$dashboard$tablero
+  expect_equal(t$revision, 7L)
+  expect_equal(t$paginas, 2L)
+  expect_equal(t$bloques, 4L)
+  expect_equal(t$recorridos, 1L)
+  expect_equal(t$filtros, 2L)
+  expect_equal(t$enlaces, 2L)
+  expect_equal(t$publicado_en, "2026-12-01T10:00:00Z")
+  expect_equal(t$revision_publicada, 6L)
 })
 
 test_that("overview de proyecto reporta madurez 'in_progress' con trabajo real", {
