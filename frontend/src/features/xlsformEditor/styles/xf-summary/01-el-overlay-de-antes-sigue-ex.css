@@ -141,8 +141,8 @@
 
 .pulso-xf-res-pendiente-texto strong {
   overflow: hidden;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   white-space: nowrap;
   text-overflow: ellipsis;
 }

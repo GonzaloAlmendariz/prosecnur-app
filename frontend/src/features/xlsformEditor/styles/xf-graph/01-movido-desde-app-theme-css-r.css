@@ -296,8 +296,8 @@
   border: 1px solid var(--pulso-border);
   border-radius: 8px;
   padding: 5px 10px;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text);
   box-shadow: var(--pulso-shadow-soft);
   cursor: pointer;

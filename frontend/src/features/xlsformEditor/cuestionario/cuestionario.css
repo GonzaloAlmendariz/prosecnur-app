@@ -362,8 +362,8 @@
 
 .pulso-xf-cue-enunciado {
   margin: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-medium);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

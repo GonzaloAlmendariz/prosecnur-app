@@ -319,7 +319,7 @@
   overflow: hidden;
   color: #162135;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -329,6 +329,7 @@
   overflow: hidden;
   color: #667386;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;

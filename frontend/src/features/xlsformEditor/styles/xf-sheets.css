@@ -80,7 +80,8 @@
   box-shadow: 0 2px 8px rgba(0, 36, 87, 0.18);
 }
 .pulso-xlsform-frame .pulso-xfs-tab .pulso-xf-tech {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 .pulso-xlsform-frame .pulso-xfs-tab.is-active .pulso-xf-tech {
   color: rgba(255, 255, 255, 0.72);
@@ -97,7 +98,7 @@
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
   font-variant-numeric: tabular-nums;
 }
 .pulso-xlsform-frame .pulso-xfs-tab.is-active .pulso-xfs-tab-count {

@@ -22,7 +22,7 @@
 .xfl-sec__letra { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 8px; background: var(--pulso-surface-3); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text-soft); }
 .xfl-sec__nombre { font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-text); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .xfl-sec__titulo { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 6px 0; }
-.xfl-sec__repite { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xfl-sec__repite { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfl-sec__n { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-faint); white-space: nowrap; }
 .xfl-sec__nada { margin: 0; padding: 9px 12px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 
@@ -32,7 +32,7 @@
 .xfl-toda:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: -2px; }
 .xfl-toda__marca { font-size: var(--pulso-type-eyebrow-size); font-weight: 600; color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); }
 .xfl-toda__lee { font-size: var(--pulso-type-body-size); line-height: 1.45; color: var(--pulso-text); overflow-wrap: anywhere; }
-.xfl-toda__nota { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfl-toda__nota { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-muted); }
 
 .xfl-items.is-heredan { margin-left: 16px; border-left: 1px solid var(--pulso-border); }
 .xfl-item { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 10px; border-top: 1px solid var(--pulso-border); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
@@ -43,7 +43,7 @@
 .xfl-item__txt { display: flex; flex-direction: column; min-width: 0; }
 .xfl-item__titulo, .xfl-item__lee { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfl-item__titulo { font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
-.xfl-item__lee { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
+.xfl-item__lee { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-muted); }
 /* Regla que nombra una variable que no existe (F15 de la auditoría): el rótulo del problema en el color de error. */
 .xfl-item__rota { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-danger-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfl-item__tipos { display: inline-flex; gap: 3px; }

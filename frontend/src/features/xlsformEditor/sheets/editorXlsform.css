@@ -33,7 +33,7 @@
 .xfx-diag__fix:hover { background: var(--pulso-surface-2); }
 .xfx-diag__fix:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
 .pulso-xfs-colhead { flex-wrap: wrap; row-gap: 1px; }
-.xfx-colayuda { flex-basis: 100%; font-size: var(--pulso-type-micro-size); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--pulso-text-soft); white-space: nowrap; }
+.xfx-colayuda { flex-basis: 100%; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-caption-weight); letter-spacing: 0; text-transform: none; color: var(--pulso-text-soft); white-space: nowrap; }
 
 /* E10 (2026-10-20): hojas grandes, columnas fijas, eliminar en dos pasos y menos chrome en alturas bajas. */
 .pulso-xlsform-frame .pulso-xfs-view .xfx-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-shrink: 0; min-width: 0; }

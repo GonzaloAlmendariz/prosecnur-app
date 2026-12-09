@@ -37,5 +37,10 @@ export function useElegidaTrasDeshacer(
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- corre una vez por estructura nueva
   }, [structure]);
-  return useCallback(() => { pendiente.current = actual.current; }, []);
+  // Si no había nada que deshacer, la estructura no cambia y el efecto no corre: el pedido se descarta al terminar el
+  // evento, para que la edición siguiente no devuelva la selección a esa pieza.
+  return useCallback(() => {
+    pendiente.current = actual.current;
+    window.setTimeout(() => { pendiente.current = null; }, 0);
+  }, []);
 }

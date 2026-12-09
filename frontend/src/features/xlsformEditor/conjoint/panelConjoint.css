@@ -79,7 +79,8 @@
 }
 
 .xfe-conjoint__cabeza code {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
 }
 
@@ -238,6 +239,7 @@
 .xfe-conjoint-lateral__cifras {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 @media (max-width: 1180px) {
