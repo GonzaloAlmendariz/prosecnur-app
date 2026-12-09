@@ -776,7 +776,7 @@
 
 .tablas-fila .tablas-cifra.is-porcentaje {
   color: var(--pulso-text);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Los códigos especiales (no sabe, no responde) atenúan solo su rótulo: sus
@@ -828,7 +828,7 @@
 .tablas-total > .tablas-categoria,
 .tablas-total > .tablas-cifra {
   color: var(--pulso-text);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Bajo la tabla: la base y las notas al pie del archivo. */
