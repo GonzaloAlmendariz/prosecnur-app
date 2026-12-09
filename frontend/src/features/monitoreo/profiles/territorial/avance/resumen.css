@@ -678,10 +678,17 @@
     min-height: auto;
   }
 
+  /* Las dos tarjetas de la primera fila miden lo mismo: con `start`, la cifra
+   * terminaba 58 px antes que el embudo y dejaba un hueco debajo (hallazgo 28).
+   * La cifra se centra en el alto que gana. */
   .mon-res-izquierda {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    align-items: stretch;
+  }
+
+  .mon-res-cifra-panel > .mon-res-cifra {
+    flex: 1 1 auto;
   }
 
   .mon-res-izquierda > :last-child:nth-child(odd) {
