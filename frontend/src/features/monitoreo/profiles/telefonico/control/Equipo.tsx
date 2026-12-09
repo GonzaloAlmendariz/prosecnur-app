@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
@@ -371,10 +372,18 @@ export function Equipo({
           <b>{panel.abierto ? "Estados por operador" : "Carga por operador"}</b>
           {/* «operadores», como la columna, la ficha y el chip de la cabecera: la misma gente no cambia de nombre en la tarjeta. */}
           <span>{equipo.etiqueta.replace(/\bresponsables?\b/, equipo.personas === 1 ? "operador" : "operadores")}</span>
-          <div className="mon-tel-subvistas mon-equipo-vistas" role="group" aria-label="Vista del equipo">
-            <button type="button" className={`mon-tel-subvista${panel.abierto ? "" : " is-active"}`} aria-pressed={!panel.abierto} onClick={panel.cerrar}>Carga</button>
-            <button type="button" className={`mon-tel-subvista${panel.abierto ? " is-active" : ""}`} aria-pressed={panel.abierto} onClick={panel.abrir}>Estados por operador</button>
-          </div>
+          {/* Segmentado del kit, como el resto de los selectores dentro de una tarjeta. */}
+          <GlidingTabList
+            activeKey={panel.abierto ? "estados" : "carga"}
+            mode="tabs"
+            className="pulso-segmentado is-compacto mon-equipo-vistas"
+            role="radiogroup"
+            aria-label="Vista del equipo"
+            onRovingKeyChange={(key) => { if (key === "estados") panel.abrir(); else if (key === "carga") panel.cerrar(); }}
+          >
+            <button type="button" role="radio" data-gliding-key="carga" aria-checked={!panel.abierto} onClick={panel.cerrar}>Carga</button>
+            <button type="button" role="radio" data-gliding-key="estados" aria-checked={panel.abierto} onClick={panel.abrir}>Estados por operador</button>
+          </GlidingTabList>
         </header>
         {panel.abierto ? (
           <EquipoMatriz matriz={modelo.matriz} elegido={elegido?.nombre ?? null} onElegir={(nombre) => escribirFoco(nombre)} />
