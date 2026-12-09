@@ -33,7 +33,7 @@
   align-items: flex-start;
   padding: 8px;
   border: 1px solid color-mix(in srgb, var(--pulso-success-fg) 16%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.78);
   color: #253149;
   text-align: left;
@@ -177,7 +177,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -211,7 +211,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-danger-fg) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-danger-bg) 34%, #ffffff);
   color: color-mix(in srgb, var(--pulso-danger-fg) 78%, #23314a);
   cursor: pointer;
@@ -231,7 +231,7 @@
   gap: 5px;
   padding: 8px;
   border: 1px solid var(--xls-border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
 }
 
@@ -324,7 +324,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 8%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -342,7 +342,7 @@
   gap: 3px;
   padding: 8px 9px;
   border: 1px dashed color-mix(in srgb, var(--pulso-warn-fg) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.72);
 }
 
@@ -381,7 +381,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 7%, #ffffff);
   color: var(--pulso-primary);
 }
@@ -423,7 +423,7 @@
   align-items: start;
   padding: 9px;
   border: 1px solid var(--xls-border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
 }
 
@@ -500,7 +500,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--pulso-info-fg) 18%, var(--xls-border));
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-info-bg) 68%, #ffffff);
   color: var(--pulso-info-fg);
 }

@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import type { XlsformFormPublication } from "../../../api/client";
 import { FormCard } from "./FormCard";
@@ -28,6 +29,7 @@ function renderCard(
   } = {},
 ): string {
   return renderToStaticMarkup(
+    <MemoryRouter>
     <FormCard
       entry={{
         id: "form-docentes",
@@ -52,7 +54,8 @@ function renderCard(
       actorOptions={options.actorOptions ?? [{ actor_key: "docentes", actor: "Docentes" }]}
       actorCatalogStatus={options.actorCatalogStatus}
       onActorChange={vi.fn()}
-    />,
+    />
+    </MemoryRouter>,
   );
 }
 
@@ -77,6 +80,8 @@ describe("FormCard workflow", () => {
     expect(markup).toContain("Público");
     expect(markup).toContain("Procesamiento");
     expect(markup).toContain("Docentes");
+    // Con una revisión publicada, la etapa de Procesamiento lleva a Carga (2026-12-09).
+    expect(markup).toContain('href="/carga?pestana=bases"');
     expect(markup).not.toContain("Docentes · docentes");
     expect(markup).not.toContain("actor_key");
   });

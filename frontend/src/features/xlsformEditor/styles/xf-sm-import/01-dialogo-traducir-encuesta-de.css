@@ -233,7 +233,7 @@
 }
 
 .pulso-xf-smi-paso.is-hecho .pulso-xf-smi-paso-icono {
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-xf-smi-paso.is-error {

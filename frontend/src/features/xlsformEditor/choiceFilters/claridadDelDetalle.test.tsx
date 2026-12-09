@@ -64,3 +64,13 @@ test("el buscador de la lista queda arriba mientras la lista se desplaza", () =>
   expect(regla(".xcf-lista__cabeza")).toMatch(/position:\s*sticky/);
   expect(regla(".xcf-lista__cabeza")).toMatch(/top:\s*0/);
 });
+
+test("en una columna angosta la nota baja bajo el nombre de la opción y el nombre no se parte letra por letra", () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const css = fs.readFileSync(path.join(dir, "../styles/xf-filtros-zona.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  expect(css).toMatch(/\.xfz-ve\s*\{\s*container:\s*xfz-ve\s*\/\s*inline-size;?\s*\}/);
+  const bloque = css.match(/@container xfz-ve \(max-width: 480px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+  expect(bloque).toMatch(/\.xfz-ops\.is-cascada \.xfz-op__nota\s*\{\s*grid-column:\s*2;\s*grid-row:\s*2;\s*\}/);
+  // Solo la cascada cambia: los demás controles conservan su grilla.
+  for (const sel of bloque.match(/[^{}]+(?=\{)/g) ?? []) expect(sel).toContain("is-cascada");
+});

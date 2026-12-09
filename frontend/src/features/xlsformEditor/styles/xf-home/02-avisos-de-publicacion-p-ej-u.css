@@ -15,6 +15,11 @@
   list-style: none;
 }
 
+/* Solo notas, sin avisos: no es un aviso y no va en ámbar (2026-12-09). */
+.pulso-xf-home-card-avisos.is-solo-notas summary {
+  color: var(--pulso-text-soft);
+}
+
 .pulso-xf-home-card-avisos summary::-webkit-details-marker {
   display: none;
 }
@@ -43,7 +48,7 @@
   gap: 1px;
   padding: 5px 8px;
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--pulso-surface-2);
   line-height: 1.35;
 }
@@ -94,6 +99,30 @@
 
 .pulso-xf-home-card-stage.is-danger {
   border-color: var(--pulso-danger-border);
+}
+
+/* Etapa que lleva a otro módulo (Procesamiento con una revisión publicada, 2026-12-09). */
+.pulso-xf-home-card-etapa-enlace {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--motion-dur-press) var(--motion-ease-out), background-color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.pulso-xf-home-card-etapa-enlace:hover {
+  border-color: var(--pulso-primary);
+  background: var(--pulso-surface);
+}
+
+.pulso-xf-home-card-etapa-enlace:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+.pulso-xf-home-card-etapa-enlace .pulso-xf-home-card-stage-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 /* Borrador vacío: posee el espacio libre de la tarjeta (C3). Neutro. */
@@ -188,7 +217,7 @@
   align-items: center;
   gap: 9px;
   padding: 7px 9px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: none;
   background: transparent;
   color: var(--pulso-text);
@@ -248,7 +277,7 @@
 .pulso-xf-home-card-confirm-btn {
   flex: 1;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
@@ -310,10 +339,10 @@
 .pulso-xf-publication-action {
   min-height: 28px;
   padding: 4px 9px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1px solid var(--pulso-module-editor-border);
   background: var(--pulso-module-editor-soft);
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
   line-height: 1.2;
@@ -409,7 +438,7 @@
   border-radius: 14px;
   border: 1.5px dashed var(--pulso-module-editor-border);
   background: color-mix(in srgb, var(--pulso-module-editor-soft) 45%, var(--pulso-surface));
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   cursor: pointer;
   text-align: center;
   transition:
@@ -437,7 +466,7 @@
   border-radius: 12px;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-module-editor-border);
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-xf-home-add-label {
