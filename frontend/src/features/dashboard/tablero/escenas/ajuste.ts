@@ -163,6 +163,37 @@ function cabe(cuerpo: HTMLElement, filas: readonly HTMLElement[], conNota: boole
 }
 
 /**
+ * Cuántas filas de `orden` salen, de 1 a `tope`: las menos con las que `cabe` pasa, o `tope` si ni así. Deja marcadas
+ * (`data-fuera`) las primeras de `orden` en esa cuenta. Cada prueba fuerza un layout del cuerpo; dejarlas fuera de a una
+ * costaba una prueba por fila (más de un segundo por paso de escena con tablas largas). Con más filas fuera el resto
+ * cabe igual o mejor, así que se busca por mitades y la cuenta es la misma que recorriendo de a una.
+ */
+export function menosFilasFuera(orden: readonly HTMLElement[], tope: number, cabeAsi: () => boolean): number {
+  if (tope < 1) return 0;
+  const marcar = (k: number): void => {
+    orden.forEach((f, i) => {
+      if (i < k) f.dataset.fuera = "si";
+      else f.removeAttribute("data-fuera");
+    });
+  };
+  marcar(1);
+  if (cabeAsi()) return 1;
+  marcar(tope);
+  if (tope === 1 || !cabeAsi()) return tope;
+  // Cabe con `hasta` filas fuera y no con `desde`.
+  let desde = 1;
+  let hasta = tope;
+  while (hasta - desde > 1) {
+    const medio = (desde + hasta) >> 1;
+    marcar(medio);
+    if (cabeAsi()) hasta = medio;
+    else desde = medio;
+  }
+  marcar(hasta);
+  return hasta;
+}
+
+/**
  * Deja fuera, enteras, las filas que no caben (`data-fuera`), en el orden de `ordenDeSalida`, y dice cuántas
  * (`data-quedan`) y cuáles (`data-cuales`); lo que no es una fila y no cabe se desvanece (`data-recorta`). Si todo cabe no deja marca.
  */
@@ -173,13 +204,7 @@ export function dejarFueraLoQueNoCabe(cuerpo: HTMLElement, prioridad: readonly s
   const filas = filasDe(cuerpo);
   for (const f of filas) f.removeAttribute("data-fuera");
   if (cabe(cuerpo, filas, false)) return;
-  let fuera = 0;
-  for (const f of ordenDeSalida(filas, prioridad)) {
-    if (fuera >= filas.length - 1) break;
-    f.dataset.fuera = "si";
-    fuera += 1;
-    if (cabe(cuerpo, filas, true)) break;
-  }
+  const fuera = menosFilasFuera(ordenDeSalida(filas, prioridad), filas.length - 1, () => cabe(cuerpo, filas, true));
   if (fuera) {
     cuerpo.dataset.quedan = String(fuera);
     const nombres = filas.filter((f) => f.dataset.fuera === "si").map(nombreDeFila).filter(Boolean);
@@ -286,8 +311,11 @@ function dejarFueraLasMenos(slot: HTMLElement, cuerpo: HTMLElement): void {
     }
     return;
   }
-  slot.dataset.compacto = mejor.escalon;
-  salen();
+  // El último escalón probado ya dejó sus filas fuera: si es el mejor, no se vuelve a medir.
+  if (slot.dataset.compacto !== mejor.escalon) {
+    slot.dataset.compacto = mejor.escalon;
+    salen();
+  }
   const filas = filasDe(cuerpo);
   repartirElAire(slot, () => cabe(cuerpo, filas, true));
 }
