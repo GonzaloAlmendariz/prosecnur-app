@@ -555,6 +555,8 @@ export const MAIL_CHECK_CODES = [
   "logos_duplicados",
   // Enlaces, botones o imágenes enlazadas cuyo texto no dice adónde llevan (aviso).
   "link_text",
+  // Logo oscuro con fondo transparente sobre la franja oscura de la cabecera (aviso).
+  "logo_franja_oscura",
 ] as const;
 export type MailCheckCode = (typeof MAIL_CHECK_CODES)[number];
 

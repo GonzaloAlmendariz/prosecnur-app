@@ -887,6 +887,7 @@ export const ROTULO_DE_CHEQUEO: Record<string, string> = {
   icon_text_sm_icon: "Íconos en SurveyMonkey",
   // Un banner que ya trae los logos, con la franja de logos encima.
   logos_duplicados: "Logos repetidos",
+  logo_franja_oscura: "Logos que se ven sobre la franja",
 };
 
 /** Dónde se usa un campo (`uses` de `fields_empty`), en la voz de la vista. */
@@ -979,6 +980,8 @@ export function cifraDeChequeo(check: MailCheck): string {
       return check.status === "ok" ? "se lee bien" : "cuesta leerlo";
     case "logos_duplicados":
       return check.status === "ok" ? "una sola vez" : "podrían salir dos veces";
+    case "logo_franja_oscura":
+      return v === 1 ? "1 no se ve" : `${v.toLocaleString("es-PE")} no se ven`;
     case "greeting_trato":
     case "greeting_trato_word":
       // Su `value` es un conteo interno: el detalle ya dice a quién le cae el saludo.
