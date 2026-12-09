@@ -1,7 +1,7 @@
 # Checklist: campañas territoriales y de aulas, rediseño (2026-12-09)
 
 Tipo: Checklist vivo
-Estado: Cerrado por este frente (espera la revisión de Gonzalo)
+Estado: En curso
 Fecha: 2026-12-09
 Autoridad: pedido de Gonzalo del 2026-12-09; solo él da por terminado un ítem.
 
