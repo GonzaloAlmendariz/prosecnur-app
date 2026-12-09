@@ -1,0 +1,71 @@
+// "En la bandeja de entrada": cómo se ve el correo ANTES de abrirlo, en la lista de una bandeja de computadora y en
+// la de un celular: remitente, asunto y texto de vista previa, cortados por el ancho como los corta el cliente de
+// correo. Se usa en Revisión (Lista de prueba y Aprobación), con el correo GUARDADO y el envío elegido.
+//
+// El remitente es el del panel Envíos del editor (se guarda en este equipo); sin él, la fila lo dice.
+//
+// Contrato de Superficie: la tarjeta contiene su vacío y su error (C3); las dos bandejas tienen alto propio (C2).
+
+import { useEffect, useState } from "react";
+
+import { apiMailPreview } from "../../../api/materialMail";
+import { Panel } from "../../../components/Panel";
+import { Inbox } from "../../../vendor/lucide-react";
+import { leerRemitente } from "./mailchimpPorApiModel";
+import "./bandejaDeEntrada.css";
+
+type Lectura = { fase: "leyendo" } | { fase: "lista"; asunto: string; preheader: string } | { fase: "error"; causa: string };
+
+type Props = { campaignId: string; /** El envío a mostrar; sin él, la invitación. */ sendId?: string | null };
+
+export function BandejaDeEntrada({ campaignId, sendId = null }: Props) {
+  const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
+  const remitente = leerRemitente().from_name.trim();
+
+  useEffect(() => {
+    let vivo = true;
+    setLectura({ fase: "leyendo" });
+    apiMailPreview({ mode: "preview", campaign_id: campaignId, ejemplo: "femenino", envio: sendId ? { send_id: sendId } : null })
+      .then((p) => { if (vivo) setLectura({ fase: "lista", asunto: p.subject, preheader: p.preheader }); })
+      .catch((e: unknown) => { if (vivo) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo leer el correo." }); });
+    return () => { vivo = false; };
+  }, [campaignId, sendId]);
+
+  const nombre = remitente || "Remitente sin definir";
+  const inicial = (remitente || "?").slice(0, 1).toUpperCase();
+
+  return (
+    <Panel className="rec-bandeja" title={<><Inbox size={16} aria-hidden /> En la bandeja de entrada</>} data-qa-geometry-member>
+      {lectura.fase === "leyendo" ? <p className="rec-bandeja-nota" role="status">Leyendo el asunto</p> : null}
+      {lectura.fase === "error" ? <p className="rec-bandeja-nota is-error" role="alert">{lectura.causa}</p> : null}
+      {lectura.fase === "lista" ? (
+        <div className="rec-bandeja-cuerpo">
+          <div className="rec-bandeja-pc" aria-label="Bandeja de una computadora">
+            <span className="rec-bandeja-rotulo">Computadora</span>
+            <div className="rec-bandeja-fila is-vecina" aria-hidden><span className="rec-bandeja-barra is-corta" /><span className="rec-bandeja-barra" /><span className="rec-bandeja-hora">9:12</span></div>
+            <div className="rec-bandeja-fila is-nueva">
+              <span className={`rec-bandeja-de${remitente ? "" : " is-falta"}`}>{nombre}</span>
+              <span className="rec-bandeja-linea"><b>{lectura.asunto || "Sin asunto"}</b> {lectura.preheader}</span>
+              <span className="rec-bandeja-hora">10:00</span>
+            </div>
+            <div className="rec-bandeja-fila is-vecina" aria-hidden><span className="rec-bandeja-barra is-corta" /><span className="rec-bandeja-barra is-media" /><span className="rec-bandeja-hora">ayer</span></div>
+          </div>
+          <div className="rec-bandeja-movil" aria-label="Bandeja de un celular">
+            <span className="rec-bandeja-rotulo">Celular</span>
+            <div className="rec-bandeja-telefono">
+              <div className="rec-bandeja-item">
+                <span className="rec-bandeja-avatar" aria-hidden>{inicial}</span>
+                <div className="rec-bandeja-item-cuerpo">
+                  <div className="rec-bandeja-item-cabeza"><span className={`rec-bandeja-de${remitente ? "" : " is-falta"}`}>{nombre}</span><span className="rec-bandeja-hora">10:00</span></div>
+                  <span className="rec-bandeja-asunto">{lectura.asunto || "Sin asunto"}</span>
+                  <span className="rec-bandeja-pre">{lectura.preheader}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {!remitente ? <p className="rec-bandeja-nota">El nombre del remitente se escribe en el panel Envíos del editor.</p> : null}
+        </div>
+      ) : null}
+    </Panel>
+  );
+}

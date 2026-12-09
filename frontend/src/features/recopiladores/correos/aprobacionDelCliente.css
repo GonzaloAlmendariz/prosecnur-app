@@ -119,3 +119,9 @@
 /* Quitar un hito es secundario: gris, y rojo solo al pasar el cursor (igual que en Lista de prueba). */
 .rec-apr-quitar.pulso-button { color: var(--pulso-text-soft); }
 .rec-apr-quitar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }
+
+.rec-apr-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
