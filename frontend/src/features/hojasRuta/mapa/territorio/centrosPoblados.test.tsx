@@ -45,6 +45,12 @@ describe("centros poblados del distrito", () => {
     expect(cajaDelFoco(foco, [], [])).toEqual(caja);
   });
 
+  it("normaliza la población y las viviendas del directorio, y deja null si faltan", () => {
+    const r = normalizarCentrosPoblados({ ok: true, centros: [{ idccpp: "1403080001", nombre: "OLMOS", area: "urbana", lon: -79.7, lat: -5.98, poblacion: 14504, viviendas: 4167 }, { idccpp: "1403080002", nombre: "X", area: "rural", lon: -79.7, lat: -5.9 }] });
+    expect(r.centros[0]).toMatchObject({ poblacion: 14504, viviendas: 4167 });
+    expect(r.centros[1].poblacion).toBeNull();
+  });
+
   it("el panel lista los centros con su código y área, y el vacío dice la causa", () => {
     const html = renderToStaticMarkup(<PanelCentrosPoblados estado={{ centros: [c("0004", "LAS ANIMAS", "rural"), c("0001", "OLMOS", "urbana")], cargando: false, aviso: null }} />);
     expect(html).toContain("Centros poblados");
@@ -54,6 +60,15 @@ describe("centros poblados del distrito", () => {
     expect(html).not.toContain("LAS ANIMAS");
     expect(html).toContain("Urbana");
     expect(html).toContain("Rural");
+    // Sin población del directorio no hay cifra de habitantes ni un 0 inventado.
+    expect(html).not.toContain("habitantes");
+    expect(html).toContain("Sin dato");
+    const conPoblacion = renderToStaticMarkup(
+      <PanelCentrosPoblados estado={{ centros: [{ ...c("0001", "OLMOS", "urbana"), poblacion: 14504 }, { ...c("0004", "LAS ANIMAS", "rural"), poblacion: 230 }], cargando: false, aviso: null }} />,
+    );
+    expect(conPoblacion).toContain("14,734");
+    expect(conPoblacion).toContain("habitantes");
+    expect(conPoblacion).toContain("14,504");
     const vacio = renderToStaticMarkup(<PanelCentrosPoblados estado={{ centros: [], cargando: false, aviso: "El distrito no figura en la capa de centros poblados del Censo 2017." }} />);
     expect(vacio).toContain("Sin centros poblados");
     expect(vacio).toContain("no figura en la capa");
