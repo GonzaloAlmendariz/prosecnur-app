@@ -484,3 +484,10 @@
 .comparativos-vista > .pulso-analitica-panel-head.analitica-cabecera-comun {
   padding: 0;
 }
+
+/* D6: el interruptor que hace de la base panel la base de Analítica, sobre el armado del panel. */
+.comparativos-base-panel-interruptor {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}

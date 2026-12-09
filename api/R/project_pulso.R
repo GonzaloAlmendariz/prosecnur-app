@@ -653,7 +653,7 @@
     # como `list()` justo debajo — `is.null()` sobre `list()` es FALSE.
     s <- .session_state_clear(s, c(
       "rp_inst", "rp_data", "data_xlsform_compatibility",
-      "analitica_rp_inst", "analitica_rp_data"
+      "analitica_rp_inst", "analitica_rp_data", "analitica_panel_derivada_memo"
     ))
     s$rp_inst_sources <- list()
     s$rp_data_sources <- list()
