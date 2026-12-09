@@ -125,6 +125,7 @@
   list-style: none;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
 }
 

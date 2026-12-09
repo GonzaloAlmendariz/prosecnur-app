@@ -128,7 +128,7 @@
 }
 
 .mon-sal-elegir b {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* El cuerpo del panel: se funde en 160 ms al cambiar de salida (su `key`) y desplaza la acción y la vista previa

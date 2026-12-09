@@ -308,7 +308,7 @@
   gap: var(--pulso-space-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .acr-av-leyenda > span {
