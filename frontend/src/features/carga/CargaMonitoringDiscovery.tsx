@@ -109,9 +109,9 @@ export function CargaMonitoringDiscovery({
                 {result.profile === "multi_actor"
                   ? `${groups.length} ${groups.length === 1 ? "actor" : "actores"} con fuentes declaradas.`
                   : result.profile === "telefonico"
-                    ? "Corte telefónico PDM: las llamadas y todas sus fuentes quedan visibles antes de traer datos."
+                    ? "Corte telefónico: las llamadas y todas sus fuentes quedan visibles antes de traer datos."
                     : result.profile === "territorial"
-                      ? "Corte territorial ACG: entran las validadas y las que requieren revisión; las no defendibles quedan fuera."
+                      ? "Corte territorial: entran las que cuentan para la meta, también las que están en observación; las que no cuentan quedan fuera."
                       : "Fuentes locales disponibles para revisión."}
               </small>
             </div>
@@ -160,9 +160,9 @@ export function CargaMonitoringDiscovery({
 
           {result.profile === "territorial" && counts ? (
             <dl className="pulso-carga-monitoring-counts" aria-label="Conteos territoriales">
-              <div><dt>Validadas</dt><dd>{formatoConteo(counts.validada)}</dd></div>
-              <div><dt>En revisión</dt><dd>{formatoConteo(counts.revision)}</dd></div>
-              <div className="is-excluded"><dt>No defendibles excluidas</dt><dd>{formatoConteo(counts.no_defendible)}</dd></div>
+              <div><dt>Sin observación</dt><dd>{formatoConteo(counts.validada)}</dd></div>
+              <div><dt>En observación</dt><dd>{formatoConteo(counts.revision)}</dd></div>
+              <div className="is-excluded"><dt>No cuentan</dt><dd>{formatoConteo(counts.no_defendible)}</dd></div>
             </dl>
           ) : null}
         </div>
