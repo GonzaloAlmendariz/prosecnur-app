@@ -408,10 +408,10 @@ describe("CargaPage › Bases: interacción por dirección", () => {
 
   it("la cabecera dice las bases y las respuestas del estudio, y Agregar base abre el recorrido", async () => {
     await montar({ ...VARIAS_SEPARADAS, pestana: "bases" });
-    // Número sobre rótulo, como el prototipo y Frecuencias; sin palabra de estado junto al título.
-    const cifras = Array.from(document.querySelectorAll(".pulso-bases-cifra-cabecera")).map((c) => `${c.querySelector("dd")?.textContent} ${c.querySelector("dt")?.textContent}`);
-    expect(cifras[0]).toBe("2 bases");
-    expect(cifras[1]).toMatch(/^\d[\d,]* respuestas$/);
+    // La cabecera común de pestaña (F1): número sobre rótulo; sin palabra de estado junto al título.
+    const cabecera = document.querySelector(".pulso-cabecera-pestana");
+    expect(cabecera?.textContent).toMatch(/bases\s*2(?!\d)/); // el rótulo va antes en el DOM (dt, luego dd)
+    expect(cabecera?.textContent).toMatch(/respuestas\s*\d/);
     expect(document.querySelector("header.pulso-tab-heading .pulso-tab-heading-estado")).toBeNull();
     await pulsar('header.pulso-tab-heading button[data-plf-abrir="agregar-base"]');
     expect(direccionActual()).toBe("/carga?pestana=bases&panel=agregar-base");

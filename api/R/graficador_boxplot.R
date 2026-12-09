@@ -550,7 +550,7 @@ graficar_boxplot <- function(
     }
 
     if (.has_legend) {
-      leg <- cowplot::get_legend(
+      leg <- .pulso_leyenda_grob(
         p_core +
           ggplot2::theme(
             legend.position = "bottom",

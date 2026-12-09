@@ -187,3 +187,23 @@ describe("formulario recién creado (F18 de la auditoría)", () => {
     expect(deriveEditorHeaderStatus([sinId, otro], null, null, { vacio: true }).label).toBe("2 errores");
   });
 });
+
+describe("revisión del servidor anterior a la última edición (ítem 82)", () => {
+  const bloqueo = { id: "select-missing-list-6-estado", title: "Falta la lista", detail: "d", rowIndex: 6 } as XlsformFormPublication["blockers"][number];
+
+  test("al elegir una lista, la corrección que trae la revisión vieja no se anuncia", () => {
+    const status = deriveEditorHeaderStatus([], publication([bloqueo]), null, { revisionAlDia: false });
+    expect(status.publicationErrors).toEqual([]);
+    expect(status.label).not.toMatch(/corrección/);
+  });
+
+  test("si la revisión que llega después de guardar sigue con el error, sale", () => {
+    const status = deriveEditorHeaderStatus([], publication([bloqueo]), null, { revisionAlDia: true });
+    expect(status.label).toBe("1 corrección pendiente");
+  });
+
+  test("un error local se anuncia aunque la revisión esté por llegar", () => {
+    const local = [{ id: "catalog-empty-6", level: "error", rowIndex: 6, title: "lista vacía", detail: "" }] as BuilderDiagnostic[];
+    expect(deriveEditorHeaderStatus(local, publication([bloqueo]), null, { revisionAlDia: false }).label).toBe("1 error");
+  });
+});

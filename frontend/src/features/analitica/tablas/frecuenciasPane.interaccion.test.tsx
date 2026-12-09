@@ -261,7 +261,7 @@ describe("Frecuencias: la lista y la tabla de la pregunta elegida", () => {
     api.preview.mockImplementation(async (entrada) => (entrada?.variables ? respuestaDeUna("q99", "Ingresos del hogar") : respuestaRecortada(3, 120)));
     await montar();
     expect(texto()).not.toContain("Se ven 3 de 120 tablas.");
-    expect(texto()).toContain("Más preguntas del formulario");
+    expect(texto()).toContain("Más variables de la base");
     expect(enLista("q99")?.textContent).toContain("Ingresos del hogar");
     await elegirEnLista("q99");
     expect(api.preview).toHaveBeenCalledWith({ variables: ["q99"], limite: 50 });
@@ -302,8 +302,8 @@ describe("Frecuencias: la lista y la tabla de la pregunta elegida", () => {
     const control = {
       ...r.tablas[1], variable: "test_real", variable_origen: null, etiqueta: "¿Entrevista real o prueba?",
       filas: [
-        { codigo: "1", etiqueta: "Entrevista real", n: 413, pct: 1, especial: false },
-        { codigo: "2", etiqueta: "Prueba", n: 0, pct: 0, especial: false },
+        { codigo: "1", etiqueta: "Entrevista real", n: 413, pct: 1, especial: false, fuera_de_lista: false },
+        { codigo: "2", etiqueta: "Prueba", n: 0, pct: 0, especial: false, fuera_de_lista: false },
       ],
     };
     api.preview.mockImplementation(async () => ({ ...r, tablas: [control, ...r.tablas] }));

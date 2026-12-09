@@ -66,6 +66,8 @@ export type BaseVariables = {
   calculadas: VariableCalculada[];
   retiradas: string[];
   retiradas_pendientes: string[];
+  /** Cuántos casos caen en cada código de cada calculada, por nombre; el motor lo recalcula al leer. */
+  resumenes: Record<string, ResumenCalculada>;
   /** Sólo la declaración los trae. */
   avisos: AvisoBaseVariables[];
 };
@@ -214,6 +216,7 @@ export function normalizeBaseVariables(raw: unknown): BaseVariables {
     calculadas: normalizarCalculadas(root.calculadas),
     retiradas: textos(root.retiradas),
     retiradas_pendientes: textos(root.retiradas_pendientes),
+    resumenes: normalizarResumenes(root.resumenes),
     avisos: lista(root.avisos)
       .map(normalizarAviso)
       .filter((a): a is AvisoBaseVariables => a !== null),
@@ -232,6 +235,16 @@ export function normalizarResumenCalculada(raw: unknown): ResumenCalculada {
       ? null
       : { n_validos: entero(r.n_validos), minimo: numeroONulo(r.minimo), maximo: numeroONulo(r.maximo) },
   };
+}
+
+/** `{ nombre: resumen }`; R manda `[]` o nada cuando no hay calculadas. */
+function normalizarResumenes(raw: unknown): Record<string, ResumenCalculada> {
+  const out: Record<string, ResumenCalculada> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [nombre, r] of Object.entries(raw as Record<string, unknown>)) {
+    if (nombre) out[nombre] = normalizarResumenCalculada(r);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------

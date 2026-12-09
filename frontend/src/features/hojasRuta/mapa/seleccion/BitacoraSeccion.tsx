@@ -7,11 +7,10 @@ import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { LoadingBlock } from "../../../../components/States";
 import { Inbox } from "../../../../vendor/lucide-react";
 /**
- * Bitácora de decisiones (U17) dentro de las salidas de Selección. Va aquí y no en
- * un `?panel=bitacora` propio mientras la página clásica sea la de por defecto: el
- * QA recorre los paneles declarados sobre esa página, y uno que sólo existe en el
- * lienzo abriría nada (ADR 0114 §3, enmienda de U17). Se monta en las dos páginas
- * (el panel de salidas del lienzo y el de la mesa clásica), así que trae su CSS.
+ * Bitácora de decisiones (U17) dentro de las salidas de Selección (ADR 0114 §3,
+ * enmienda de U17). Nació aquí y no en un `?panel=bitacora` propio porque el QA
+ * recorría los paneles sobre la página clásica, hoy retirada (ADR 0114 §8). Trae su
+ * propio CSS.
  */
 
 const ACCION: Record<string, string> = {

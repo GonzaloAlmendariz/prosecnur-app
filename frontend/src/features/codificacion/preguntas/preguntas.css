@@ -143,8 +143,8 @@
   padding: var(--pulso-space-3) var(--preg-riel) var(--pulso-space-1);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -459,6 +459,7 @@
 .pulso-preg-res-leyenda {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.35;
 }
 
@@ -508,7 +509,7 @@
 .pulso-preg-anillo > b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -522,12 +523,17 @@
 }
 
 .pulso-preg-estado-nota {
+  /* Dos renglones antes de cortar: "6 respuestas sin código" se leía "6 respuestas sin ...". */
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: var(--pulso-type-caption-weight);
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .pulso-preg-estado-nota[data-tono="aviso"] {
@@ -587,8 +593,8 @@
 .pulso-preg-insp-titulo {
   margin: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
   line-height: 1.3;
 }
 
@@ -621,7 +627,7 @@
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.3;
 }
 
@@ -637,6 +643,7 @@
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -1078,6 +1085,7 @@
   display: block;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Los bloques de la unidad llenan el alto de su fila (C3: el interior sin usar es el mismo en todos). Cuando
@@ -1180,4 +1188,17 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Auditoría R8: en la lista de preguntas el tipo lo dice la etiqueta de color del bloque; el bloque va en
+   blanco para que la pantalla no quede en tres colores (lila, amarillo y el tono del módulo). El fondo
+   queda para la fila elegida. */
+.pulso-preg-fila .pulso-bloque-pregunta {
+  border-color: var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.pulso-preg-fila[data-seleccionada] .pulso-bloque-pregunta {
+  border-color: color-mix(in srgb, var(--preg-acento) 30%, var(--pulso-border));
+  background: color-mix(in srgb, var(--preg-acento) 3%, var(--pulso-surface));
 }

@@ -7,6 +7,7 @@ import {
   type CollectionStatePayload,
 } from "../../api/recopiladores";
 import { Panel } from "../../components/Panel";
+import { AbrirEnModulo } from "../../components/AbrirEnModulo";
 import { PulsoButton } from "../../components/PulsoButton";
 import { serializarDireccion } from "../../lib/navegacion/direccion";
 import { Archive, Download, FileCheck2, FileWarning, Loader2, Send } from "../../vendor/lucide-react";
@@ -184,7 +185,7 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
             {/* El traspaso enlaza al que recibe: Material entrega y no hace seguimiento. */}
             <p className="rec-receipt-siguiente">
               Monitoreo la trae en Insumos › Fuentes y la sigue contra las metas de Cálculo de muestra.{" "}
-              {onIr ? <PulsoButton variant="link" size="sm" onClick={() => onIr(A_MONITOREO_FUENTES)}>Abrir Monitoreo</PulsoButton> : null}
+              {onIr ? <AbrirEnModulo modulo="monitoreo" ruta={A_MONITOREO_FUENTES} variant="link" /> : null}
             </p>
           </article>
         ) : (

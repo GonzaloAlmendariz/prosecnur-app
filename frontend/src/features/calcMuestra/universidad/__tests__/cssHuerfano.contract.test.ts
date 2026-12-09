@@ -136,6 +136,8 @@ describe("Nada oculto en la superficie de criterios (ADR 0057)", () => {
   for (const [area, permitidos] of Object.entries(CUBIERTO)) {
     it(`${area} no pliega nada fuera de lo declarado`, () => {
       const dir = join(RAIZ, "universidad", area);
+      // Centinela: si la carpeta se mueve, el barrido sale vacío y el guard pasaría sin mirar.
+      expect(archivos(dir, ".tsx").length).toBeGreaterThan(0);
       const conDetails = archivos(dir, ".tsx")
         .filter((f) => !f.includes("__tests__"))
         // Sin comentarios: el primer intento marcó `CriterioFacultadRadiografia`,
@@ -170,6 +172,7 @@ describe("Nada oculto en la superficie de criterios (ADR 0057)", () => {
       .filter((n) => n !== "ClassroomRiskList");
 
     const cerrados: string[] = [];
+    expect(plegadores.length).toBeGreaterThan(0);
     for (const [area, permitidos] of Object.entries(CUBIERTO)) {
       for (const f of archivos(join(RAIZ, "universidad", area), ".tsx")) {
         if (f.includes("__tests__")) continue;

@@ -50,7 +50,9 @@ describe("Informe G8: barra del Informe", () => {
     })));
     expect(html).not.toContain("Clic para elegir");
     expect(html).not.toContain("pulso-f6-vg-seleccion");
-    expect(html).toContain("Informe");
+    // R1 (2026-12-09): el nombre de la pestaña va en la cabecera del módulo, no en la barra del Informe.
+    expect(html).not.toContain("<h2");
+    expect(html).toContain("Cómo ver el informe");
   });
 });
 

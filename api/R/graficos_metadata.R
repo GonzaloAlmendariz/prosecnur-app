@@ -1540,6 +1540,10 @@
       list(name = "grosor_piso_cm", label = "Grosor mínimo de barra (cm)", tipo_input = "number", grupo = "valores",
            min = 0, max = 3, step = 0.01,
            descripcion = "Las barras de la escala no bajan de este grosor: si no caben, primero se acorta el aire entre ellas y sólo después la lámina se parte. Con alto de sobra, la barra engrosa por encima de este mínimo. Vacío hereda el del informe; 0 lo quita."),
+      # G8 (Gonzalo, 2026-12-09): la escala que llena la lámina conserva su grosor; la leyenda baja si roza la última barra.
+      list(name = "leyenda_bajar_in", label = "Bajar la leyenda (pulgadas)", tipo_input = "number", grupo = "valores",
+           min = 0, max = 0.4, step = 0.05,
+           descripcion = "Baja la leyenda de la lámina cuando la última barra la roza, sin pasar la línea de la base."),
       # v7.25, ítem 4 (Gonzalo: «la etiqueta arriba de la barra ¿es configurable?»): dónde va el enunciado de cada barra.
       list(name = "premisa_posicion", label = "Enunciado de cada barra", tipo_input = "choice", grupo = "valores", default = "auto",
            choices = list(
@@ -1777,7 +1781,7 @@
            default = "",
            descripcion = "Texto opcional antes del resumen. Ejemplo: Sexo: "),
       list(name = "separador_resumen_grupos_subtitulo", label = "Separador del resumen de grupos", tipo_input = "string", grupo = "valores",
-           default = " · ",
+           default = ", ",
            descripcion = "Separador entre grupos dentro del subtítulo."),
       list(name = "pos_y_subtitulo", label = "Separación título-subtítulo", tipo_input = "number", grupo = "textos",
            default = 0.25, min = 0.05, max = 0.55, step = 0.01,
@@ -3767,7 +3771,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
            default = "",
            descripcion = "Texto opcional antes del resumen. Ejemplo: Sexo: "),
       list(name = "separador_resumen_grupos_subtitulo", label = "Separador del resumen de grupos", tipo_input = "string", grupo = "valores",
-           default = " · ",
+           default = ", ",
            descripcion = "Separador entre grupos dentro del subtítulo."),
       list(name = "pos_y_subtitulo", label = "Separación título-subtítulo", tipo_input = "number", grupo = "textos",
            default = 0.25, min = 0.05, max = 0.55, step = 0.01,
@@ -4709,7 +4713,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     mostrar_frecuencia       = FALSE,
     mostrar_resumen_grupos_subtitulo = FALSE,
     prefijo_resumen_grupos_subtitulo = "",
-    separador_resumen_grupos_subtitulo = " · ",
+    separador_resumen_grupos_subtitulo = ", ",
     pos_y_subtitulo       = 0.25,
     excluir_grupos           = NULL,
     orden_grupos             = NULL,

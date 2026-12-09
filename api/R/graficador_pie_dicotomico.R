@@ -668,7 +668,7 @@ graficar_pie <- function(
           )
       }
 
-      leg <- cowplot::get_legend(p_for_leg)
+      leg <- .pulso_leyenda_grob(p_for_leg)
     }
 
     panel_no_leg <- p_panel + ggplot2::theme(legend.position = "none")

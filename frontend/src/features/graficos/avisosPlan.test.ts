@@ -85,7 +85,9 @@ describe("avisos del plan al abrirlo", () => {
     expect(t.duracion).toBeGreaterThanOrEqual(6000);
     expect(t.duracion).toBeLessThanOrEqual(15000);
     expect(t.mensaje).toBe("El plan de gráficos cambió al abrirlo (2 avisos)");
-    expect(t.detalle).toContain("Láminas › Avisos");
+    expect(t.detalle).toBe("El detalle está en Láminas, panel Avisos.");
+    // R22: el toast no copia el texto de los avisos.
+    expect(t.detalle).not.toContain("migrada");
     a.publicarAvisosConfig("s1", ["Lámina 3 migrada"]);
     a.useAvisosPlan.getState().marcarVisto(); // lo que pasa cuando el toast se cierra por tiempo
     expect(a.useAvisosPlan.getState()).toMatchObject({ avisos: ["Lámina 3 migrada"], visto: true });

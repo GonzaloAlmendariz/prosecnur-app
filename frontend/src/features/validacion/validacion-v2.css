@@ -1681,10 +1681,10 @@
   position: relative;
   width: 120px; height: 4px;
   border-radius: 999px;
-  background: var(--pulso-border);
+  background: var(--pulso-data-resto);
   overflow: hidden;
 }
-.pulso-cvm-barra > span { position: absolute; inset: 0 auto 0 0; background: var(--pulso-primary); border-radius: inherit; }
+.pulso-cvm-barra > span { position: absolute; inset: 0 auto 0 0; background: var(--pulso-data-serie); border-radius: inherit; }
 .pulso-cvm-fuera { color: var(--pulso-text-soft); }
 .pulso-cvm-editor {
   display: flex; flex-direction: column; gap: 8px;

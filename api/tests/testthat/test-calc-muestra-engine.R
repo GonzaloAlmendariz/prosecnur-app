@@ -609,11 +609,12 @@ test_that("estratificado independiente calcula n por facultad y conserva sumas e
   expect_equal(sum(vapply(ajustado$distribucion_estratos, function(x) x$n, integer(1))), expected + 137L)
   expect_equal(sum(vapply(ajustado$distribucion_sub, function(x) x$n, integer(1))), expected + 137L)
 
-  largest <- which.max(vapply(comp$marco$estratos, function(e) e$N, numeric(1)))
-  expect_equal(
-    ajustado$distribucion_estratos[[largest]]$n,
-    res$distribucion_estratos[[largest]]$n + 137L
-  )
+  # Decisión de Gonzalo (09-12-2026): los 137 de la meta se reparten por N_h (mayor resto), no todos al mayor.
+  N_h <- vapply(comp$marco$estratos, function(e) e$N, numeric(1))
+  extra <- vapply(ajustado$distribucion_estratos, function(x) x$n, integer(1)) -
+    vapply(res$distribucion_estratos, function(x) x$n, integer(1))
+  expect_equal(extra, distribuir_proporcional_pesos(137L, N_h))
+  expect_true(all(extra > 0L))
 })
 
 test_that("estratificado independiente permite proporción de éxito por facultad", {

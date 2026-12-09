@@ -111,7 +111,7 @@ export function PanelDelLibro({
                     return (
                       <div key={v.name} role="row" className="libro-fila">
                         <span role="cell"><code className="libro-codigo"><CodigoConCortes nombre={v.name} /></code></span>
-                        <span role="cell" className="libro-pregunta">{etiquetaDe(v)}</span>
+                        <span role="cell" className="libro-pregunta" title={etiquetaDe(v)}>{etiquetaDe(v)}</span>
                         <span role="cell"><FichaDeTipo tono={tipo.tono} nombre={tipo.nombre} /></span>
                         <span role="cell" className="libro-codigos">{codigosEnTexto(v.opciones, (code) => etiquetaDeOpcion(v, code))}</span>
                         <span role="cell" className="libro-n">

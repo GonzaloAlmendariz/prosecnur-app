@@ -69,12 +69,15 @@ export function PanelDeListas({ total, listas, elegida, consulta, onBuscar, onEl
                 aria-current={e.listName === elegida ? "true" : undefined}
                 onClick={() => onElegir(e.listName)}
               >
-                <b>{e.listName}</b>
+                {/* Con una sola pregunta, la lista se nombra por ella; el nombre interno queda como código. */}
+                <b>{e.nVariables === 1 && e.primeraPregunta ? e.primeraPregunta : e.listName}</b>
                 <span className="categorias-lista-detalle">
                   <span className="categorias-marca" data-tono={e.ordinalEfectivo ? "ordinal" : undefined}>
                     {e.ordinalEfectivo ? "Ordinal" : "Sin orden"}
                   </span>
-                  {formatoConteoDe(e.nVariables, "pregunta", "preguntas")}
+                  {e.nVariables === 1 && e.primeraPregunta
+                    ? <code className="categorias-lista-codigo">{e.listName}</code>
+                    : formatoConteoDe(e.nVariables, "pregunta", "preguntas")}
                   {e.tieneOverride ? <span className="categorias-lista-propio">Orden propio</span> : null}
                 </span>
               </button>

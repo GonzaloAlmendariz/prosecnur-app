@@ -3600,6 +3600,8 @@
   ficha <- cfg_suggest$ficha_tecnica$estudio_ficha
   current_ft <- cfg_ctx$ficha_tecnica %||% list()
   suggest_ft <- cfg_suggest$ficha_tecnica %||% list()
+  # Nombre, casos y ponderación que el estudio ya declaró (ficha_tecnica_sugerencias_estudio.R).
+  suggest_ft <- .ficha_sugerencias_completar(suggest_ft, .ficha_sugerencias_del_estudio(session_get(sid), cfg_suggest))
   defs <- .analitica_ficha_field_defs()
   fields <- lapply(defs, function(def) {
     aliases <- def$aliases %||% character(0)

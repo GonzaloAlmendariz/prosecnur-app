@@ -48,6 +48,16 @@ export function avisoSinActualizacion(fila: { etiqueta: string; enEstudio: boole
   return `${fila.etiqueta} no recibe una versión nueva desde aquí.`;
 }
 
+/**
+ * La base que nombra el enlace (`foco`). Un estudio de una sola base no necesita
+ * que el enlace la nombre: es esa (B7), y el panel dice dónde se cambia. Un enlace que nombra una base
+ * que no existe no se resuelve a otra: el panel lo dice.
+ */
+export function filaDelEnlace<T extends { nombre: string }>(bases: T[], foco: string): T | null {
+  if (foco) return bases.find((b) => b.nombre === foco) ?? null;
+  return bases.length === 1 ? bases[0] : null;
+}
+
 /** Abre "Actualizar" para una base; al cerrar, su inspector queda abierto (`foco`). */
 export function searchConActualizarFuente(search: string, base: string): string {
   return conNivel(conNivel(search, "panel", PANEL_ACTUALIZAR_FUENTE.id), "foco", base);

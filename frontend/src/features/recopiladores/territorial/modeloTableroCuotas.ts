@@ -5,7 +5,7 @@
 import type { AsignacionTerritorial, FichaDeCuotas, UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { nombreDeUnidad } from "./modeloCuotas";
 import { fichasDeUnidad } from "./modeloMatrizDeCuota";
-import { inicialesDe, tonoDeCodigo, type TableroDeEntrega, type UmpDelTablero } from "./modeloTablero";
+import { estadoEnCampo, inicialesDe, tonoDeCodigo, type EstadoEnCampo, type TableroDeEntrega, type UmpDelTablero } from "./modeloTablero";
 
 const porNumero = new Intl.Collator("es-PE", { numeric: true, sensitivity: "base" });
 
@@ -18,6 +18,7 @@ export type UnidadDeFicha = Map<string, string>;
 export function armarTableroCuotas(
   unidades: UnidadesTerritoriales | null,
   asignacion: AsignacionTerritorial | null,
+  estadoDeCampo: ReadonlyMap<string, string> = new Map(),
 ): { tablero: TableroDeEntrega; unidadDeFicha: UnidadDeFicha } | null {
   if (!unidades || unidades.kind !== "cuotas" || !unidades.fichas.length) return null;
   const nombres = new Map((asignacion?.equipo ?? []).map((e) => [e.codigo, e.nombre]));
@@ -28,15 +29,19 @@ export function armarTableroCuotas(
   }
   const cuenta = new Map<string, number>();
   const unidadDeFicha: UnidadDeFicha = new Map();
+  const enCampo: Partial<Record<EstadoEnCampo, number>> = {};
   const pieza = (f: FichaDeCuotas): UmpDelTablero => {
     const codigo = codigoDe.get(f.unit_id) ?? null;
     if (codigo) cuenta.set(codigo, (cuenta.get(codigo) ?? 0) + 1);
+    const estado = estadoEnCampo(estadoDeCampo.get(f.unit_id));
+    if (estado) enCampo[estado] = (enCampo[estado] ?? 0) + 1;
     return {
       unitId: f.unit_id,
       label: f.label,
       tono: codigo ? tonoDeCodigo(codigo) : null,
       encuestador: codigo ? (nombres.get(codigo) || codigo) : null,
       codigo,
+      enCampo: estado,
     };
   };
   const grupo = (distrito: string, fichas: FichaDeCuotas[]) => {
@@ -63,5 +68,5 @@ export function armarTableroCuotas(
     .sort((a, b) => b.asignadas - a.asignadas || porNumero.compare(a.nombre, b.nombre));
   const total = distritos.reduce((n, d) => n + d.total, 0);
   const asignadas = distritos.reduce((n, d) => n + d.asignadas, 0);
-  return { tablero: { total, asignadas, distritos, equipo }, unidadDeFicha };
+  return { tablero: { total, asignadas, distritos, equipo, enCampo }, unidadDeFicha };
 }

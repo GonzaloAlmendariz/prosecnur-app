@@ -38,6 +38,16 @@ export const GrupoDeFrecuencia = memo(function GrupoDeFrecuencia({ tabla, cifras
             title={fila.codigo !== null && fila.codigo !== fila.etiqueta ? `Código ${fila.codigo}` : undefined}
           >
             {fila.etiqueta}
+            {/* Un valor que no es ninguna opción de la lista: el archivo lo escribe crudo. Se dice aquí, antes de
+                generar, y se resuelve en Validación (Fuera de la lista de opciones). */}
+            {fila.fuera_de_lista ? (
+              <span
+                className="tablas-fuera-de-lista"
+                title={`El valor ${fila.etiqueta} no está en la lista de respuestas del formulario. Se resuelve en Validación.`}
+              >
+                Fuera de la lista
+              </span>
+            ) : null}
           </span>
           <span className="tablas-barra-celda" role="cell" aria-hidden="true">
             {fila.n > 0 && fila.pct !== null ? (

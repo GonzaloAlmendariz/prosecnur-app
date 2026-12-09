@@ -1,4 +1,4 @@
-# Vista previa de la hoja de ruta (ficha de una UMP) y hoja del día (U15).
+# Vista previa de la hoja de ruta (ficha de una UMP, U15). La hoja del día se descarga desde Material de campo.
 # Router delgado: valida el cuerpo, toma la muestra GUARDADA del run activo, llama
 # al motor y registra el archivo para descargar (file_id). No guarda nada en el run.
 
@@ -37,30 +37,6 @@ mount_hojas_ruta_vista_previa <- function(pr) {
         id_manzana = id,
         tipo = found$tipo
       )
-    })) |>
-    plumber::pr_post("/api/hojas-ruta/hoja-dia", wrap_endpoint(function(req, res, ...) {
-      sid <- session_header(req)
-      parsed <- .hojas_ruta_parse_body(req)
-      jornada <- toupper(trimws(as.character(parsed$jornada %||% "")[1]))
-      if (is.na(jornada) || !nzchar(jornada)) stop_api(400, "E_BAD_REQUEST", "Falta la jornada (p. ej. \"J03\").")
-      guardada <- .hojas_ruta_vp_requiere_muestra(sid)
-      # Los supuestos del cuerpo mandan; si no vienen, los guardados del plan (U14).
-      supuestos <- parsed$supuestos %||% guardada$run$ui_state$plan_campo %||% list()
-      modelo <- hojas_ruta_hoja_dia_modelo(guardada$sample, jornada, supuestos)
-      if (is.null(modelo)) {
-        stop_api(404, "E_NOT_FOUND", sprintf("La jornada %s no existe en el plan de campo con estos supuestos.", jornada))
-      }
-      out <- tempfile(fileext = ".pdf")
-      hojas_ruta_hoja_dia_pdf(modelo, out)
-      meta <- .hojas_ruta_vp_registrar(sid, "hojas_ruta_hoja_dia", out, detalle = .hojas_ruta_hd_detalle(modelo))
-      entregable_respuesta(list(
-        ok = TRUE,
-        file_id = meta$file_id,
-        filename = meta$original_name,
-        size = meta$size,
-        jornada = modelo$jornada,
-        rutas = as.list(vapply(modelo$rutas, `[[`, character(1), "id_manzana"))
-      ), meta)
     }))
 }
 

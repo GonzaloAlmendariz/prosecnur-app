@@ -19,6 +19,8 @@ export type SupuestosN = {
   piso: boolean;
   margenDistrito: number;
   sumaMinimos: number;
+  /** N que da el motor; si supera los pasos anteriores es porque subió para cumplir el margen total con el reparto (P1). */
+  nRecomendado?: number;
 };
 
 const num = (x: number, d = 1) => formatoDecimal(x, d);
@@ -63,6 +65,16 @@ export function pasosDelN(s: SupuestosN): { pasos: Paso[]; n: number } {
       cuenta: `para ${formatoMargen(s.margenDistrito, Math.abs(s.margenDistrito * 100 - Math.round(s.margenDistrito * 100)) < 1e-9 ? 0 : 1)} en cada distrito hacen falta ${ent(s.sumaMinimos)}: manda la garantía`,
       manda: true,
     });
+  }
+  if (s.nRecomendado != null && s.nRecomendado > n) {
+    pasos.push({
+      titulo: "Margen total con el reparto",
+      formula: "e = √(Σ W² × e²) por distrito, hasta cumplir el objetivo",
+      cuenta: `con ${ent(n)} el reparto por distrito deja el margen total sobre ${formatoMargen(s.margenTotal, Math.abs(s.margenTotal * 100 - Math.round(s.margenTotal * 100)) < 1e-9 ? 0 : 1)}: sube a ${ent(s.nRecomendado)}`,
+      manda: true,
+    });
+    for (const p of pasos.slice(0, -1)) delete p.manda;
+    n = s.nRecomendado;
   }
   return { pasos, n };
 }

@@ -1,0 +1,102 @@
+/* Vista previa de una plantilla del equipo de aulas: pestañas de hoja y la hoja como en la
+   planilla (letras de columna, números de fila, cabecera gris). La grilla tiene su propio
+   scroll horizontal; el panel no se ensancha. */
+.rec-vp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.rec-vp-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* Las hojas del libro: el segmentado de Material (riel gris, la elegida en blanco), en una
+   sola línea con scroll propio cuando el libro trae muchas hojas. */
+.rec-vp-hojas.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  scrollbar-width: thin;
+}
+.rec-vp-hojas.pulso-gliding-tab-list > button {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rec-vp-hojas.pulso-gliding-tab-list > button:hover:not([aria-checked="true"]) { color: var(--pulso-text); }
+.rec-vp-hojas.pulso-gliding-tab-list > button[aria-checked="true"] {
+  color: var(--pulso-module-fieldkit);
+  font-weight: var(--pulso-weight-bold);
+}
+.rec-vp-hojas.pulso-gliding-tab-list > button:focus-visible {
+  outline: 2px solid var(--pulso-module-fieldkit-border);
+  outline-offset: -2px;
+}
+
+.rec-vp-hojas-silueta {
+  display: block;
+  width: 320px;
+  max-width: 100%;
+  height: 32px;
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+
+.rec-vp-archivo {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-vp-hoja { min-width: 0; }
+
+.rec-vp-hoja:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: 2px; }
+
+.rec-vp-aviso {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-vp-aviso--error { color: var(--pulso-danger-fg); }
+
+.rec-vp-num { color: var(--pulso-text-soft); }
+
+.rec-vp-alcance {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
+}

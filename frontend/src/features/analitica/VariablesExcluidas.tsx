@@ -111,7 +111,7 @@ export function VariablesExcluidas({
                 <Switch
                   checked={false}
                   ariaLabel={`Incluir ${fila.name} en los entregables`}
-                  className="analitica-interruptor"
+                  className="analitica-interruptor pulso-switch--sm"
                   onToggle={() => setExcluidas(sinVariable(excluidas, fila.name))}
                 />
                 <div className="pulso-excluidas-fila-texto">
@@ -166,7 +166,7 @@ export function VariablesExcluidas({
                 <Switch
                   checked
                   ariaLabel={`Incluir ${variable.name} en los entregables`}
-                  className="analitica-interruptor"
+                  className="analitica-interruptor pulso-switch--sm"
                   onToggle={() => setExcluidas(conVariable(excluidas, variable.name))}
                 />
                 <div className="pulso-excluidas-fila-texto">

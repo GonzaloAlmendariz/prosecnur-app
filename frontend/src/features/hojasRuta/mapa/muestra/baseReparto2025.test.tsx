@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { normalizeHojasRutaBaseReparto, type HojasRutaIntegratedConfig, type HojasRutaSampleSizeConfig, type HojasRutaTerritory } from "../../../../api/hojasRuta";
 import { BaseReparto2025, fuenteDelReparto, sinBase2025 } from "./BaseReparto2025";
-import { entradaDesdeConfig, poblacionDeReparto } from "./desdeConfig";
+import { entradaDesdeConfig, poblacionDeReparto, rotuloPoblacionReparto } from "./desdeConfig";
 
 const ss = (base?: HojasRutaSampleSizeConfig["base_reparto"]): HojasRutaSampleSizeConfig => ({
   confidence_level: 0.95, margin_total: 0.05, margin_district: 0.1, expected_proportion: 0.5, design_effect: 1,
@@ -64,5 +64,24 @@ describe("π publicada en la muestra (ADR 0131 §5)", () => {
     expect(piDeManzana({ pi: 0 })).toBeNull();
     expect(piDeManzana({ pi: 1.5 })).toBeNull();
     expect(piDeManzana({ pi: [0.4] as unknown as number })).toBe(0.4);
+  });
+});
+
+const configCon = (base2025: boolean) =>
+  ({ territorios: ["150110"], sample_size: ss(base2025 ? "cpv2025_adultos_urbanos" : undefined), sample_size_mode: "external_total", n_objetivo: 8, entrevistas_por_manzana: 8, age_ranges: [] }) as unknown as HojasRutaIntegratedConfig;
+
+describe("población objetivo del reparto (decisión 2026-12-09)", () => {
+  it("usa la población de la vista previa del servidor cuando existe", () => {
+    const config = configCon(false);
+    const e = entradaDesdeConfig(config, [t("150110", 500, 320.5)], [{ ubigeo: "150110", poblacion: 410 }]);
+    expect(e.distritos[0].poblacion).toBe(410);
+  });
+  it("sin fila del servidor usa la del marco", () => {
+    expect(entradaDesdeConfig(configCon(false), [t("150110", 500, 320.5)], []).distritos[0].poblacion).toBe(500);
+  });
+  it("dice qué población reparte", () => {
+    expect(rotuloPoblacionReparto({ ...configCon(false), age_ranges: [{ min: 18, max: 29 }, { min: 30, max: null }] } as never)).toBe("población de 18 años a más");
+    expect(rotuloPoblacionReparto({ ...configCon(false), age_ranges: [{ min: 18, max: 29 }], dimensiones_cuota: { filtro_edad: { min: 18, max: 25 } } } as never)).toBe("población de 18 a 25 años");
+    expect(rotuloPoblacionReparto(configCon(true))).toBe("adultos urbanos estimados 2025");
   });
 });

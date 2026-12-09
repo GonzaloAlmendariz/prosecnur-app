@@ -109,7 +109,7 @@ describe("ficha del oculto", () => {
     expect(html).toContain("El enlace no llega a este campo");
     expect(html).toContain("Sacar de la sección");
     expect(html).toContain("Abrir Material de campo");
-    expect(html).toContain('href="/material-campo"');
+    expect(html).toContain('data-modulo-destino="material-campo"');
   });
 
   it("un token con otro código avisa que cada campaña debe usar ese nombre en el enlace personal", () => {

@@ -16,7 +16,7 @@ import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { BarraDeAvance } from "../../../components/BarraDeAvance";
 import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { Panel } from "../../../components/Panel";
-import type { DistritoDelTablero, PersonaDelEquipo, TableroDeEntrega as Tablero } from "./modeloTablero";
+import { ESTADOS_EN_CAMPO, type DistritoDelTablero, type PersonaDelEquipo, type TableroDeEntrega as Tablero } from "./modeloTablero";
 import "./tableroEntrega.css";
 
 const miles = (n: number) => n.toLocaleString("es-PE");
@@ -34,6 +34,31 @@ export type VocabularioDelTablero = {
   /** Dónde abre el detalle de una pieza. */
   destino: string;
 };
+
+const ROTULO_ESTADO = new Map<string, string>(ESTADOS_EN_CAMPO.map((e) => [e.id, e.rotulo]));
+
+/**
+ * Leyenda del estado que campo declaró en el Excel de asignación: una marca por estado y cuántas piezas lo tienen.
+ * Sin estados declarados no se dibuja (el reparto solo dice quién lleva cada pieza).
+ */
+function EstadosEnCampo({ tablero, voc }: { tablero: Tablero; voc: VocabularioDelTablero }) {
+  const presentes = ESTADOS_EN_CAMPO.filter((e) => (tablero.enCampo[e.id] ?? 0) > 0);
+  if (!presentes.length) return null;
+  const declaradas = presentes.reduce((n, e) => n + (tablero.enCampo[e.id] ?? 0), 0);
+  return (
+    <div className="rec-tab-estados" role="group" aria-label="Estado declarado por campo">
+      <span className="rec-tab-estados-titulo">Estado declarado por campo, {miles(declaradas)} de {miles(tablero.total)} {voc.piezas}</span>
+      <ul>
+        {presentes.map((e) => (
+          <li key={e.id}>
+            <span className="rec-tab-ump es-muestra" data-en-campo={e.id} aria-hidden>12</span>
+            {e.rotulo} <b>{miles(tablero.enCampo[e.id] ?? 0)}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 const conMayuscula = (t: string) => `${t.charAt(0).toLocaleUpperCase("es-PE")}${t.slice(1)}`;
 
@@ -62,15 +87,16 @@ function Distrito({ d, elegido, hrefDeUmp, voc }: { d: DistritoDelTablero; elegi
       <ul className="rec-tab-umps">
         {d.umps.map((u) => {
           const rotulo = u.label.replace(voc.prefijo, "");
-          const titulo = u.encuestador ? `${u.label}: ${u.encuestador}` : `${u.label}: sin encuestador`;
+          const estado = u.enCampo ? ROTULO_ESTADO.get(u.enCampo) : null;
+          const titulo = `${u.label}: ${u.encuestador ?? "sin encuestador"}${estado ? `, ${estado.toLocaleLowerCase("es-PE")}` : ""}`;
           const clase = u.tono === null ? "rec-tab-ump" : `rec-tab-ump es-tono-${u.tono}`;
           const marca = elegido ? (u.codigo === elegido ? "si" : "no") : undefined;
           return (
             <li key={u.unitId}>
               {hrefDeUmp ? (
-                <Link className={clase} to={hrefDeUmp(u.unitId)} title={titulo} aria-label={titulo} data-elegida={marca}>{rotulo}</Link>
+                <Link className={clase} to={hrefDeUmp(u.unitId)} title={titulo} aria-label={titulo} data-elegida={marca} data-en-campo={u.enCampo ?? undefined}>{rotulo}</Link>
               ) : (
-                <span className={clase} title={titulo} data-elegida={marca}>{rotulo}</span>
+                <span className={clase} title={titulo} data-elegida={marca} data-en-campo={u.enCampo ?? undefined}>{rotulo}</span>
               )}
             </li>
           );
@@ -214,7 +240,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           className="rec-tab-reparto"
           data-qa-geometry-member
           title={<><MapPinned size={16} aria-hidden /> Reparto por {voc.grupo[0]}</>}
-          hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador; en gris, las que aún no tienen. ${voc.destino}`}
+          hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador; en gris, las que aún no tienen.${Object.keys(tablero.enCampo).length ? " La marca de la esquina es el estado que declaró campo." : ""} ${voc.destino}`}
         >
           {muchos ? (
             <label className="rec-terr-buscar rec-tab-buscar">
@@ -228,6 +254,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           {muchos && !mostrados.length ? <p className="rec-terr-nota" role="status">{`Ningún ${voc.grupo[0]} coincide con "${busqueda.trim()}".`}</p> : null}
           {/* El pie del reparto: lo que falta asignar por distrito, bajo las tarjetas. Cada uno lleva la cámara a su
               tarjeta. */}
+          <EstadosEnCampo tablero={tablero} voc={voc} />
           <FaltanPorAsignar distritos={tablero.distritos} voc={voc} irA={irADistrito} />
         </Panel>
         <Panel

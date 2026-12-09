@@ -48,7 +48,7 @@
   font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
-.rec-paq-formato-accion { display: flex; }
+.rec-paq-formato-accion { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }
 
 
 .rec-paq-bloqueo strong { color: var(--pulso-text); }

@@ -149,14 +149,13 @@ test_that("HTTP: montado, errores 400/409/404 y artefactos registrados", {
   skip_if_not_installed("pdftools")
   expect_true(grepl("mount_hojas_ruta_vista_previa(pr)", paste(deparse(body(build_plumber_app)), collapse = " "), fixed = TRUE))
   ficha <- vp_endpoint("/api/hojas-ruta/ficha-ump")
-  hoja <- vp_endpoint("/api/hojas-ruta/hoja-dia")
-  expect_false(is.null(ficha)); expect_false(is.null(hoja))
+  # La hoja del día sale desde Material de campo (P2, 09-12-2026).
+  expect_null(vp_endpoint("/api/hojas-ruta/hoja-dia"))
+  expect_false(is.null(ficha))
   sid <- session_create()
   on.exit(session_delete(sid), add = TRUE)
 
   r <- vp_llamar(ficha, sid, list(id_manzana = "x", formato = "png"))
-  expect_identical(r$status, 409); expect_identical(r$body$error$code, "E_NO_SAMPLE")
-  r <- vp_llamar(hoja, sid, list(jornada = "J01"))
   expect_identical(r$status, 409); expect_identical(r$body$error$code, "E_NO_SAMPLE")
   r <- vp_llamar(ficha, sid, list(formato = "png"))
   expect_identical(r$status, 400); expect_identical(r$body$error$code, "E_BAD_REQUEST")
@@ -171,8 +170,6 @@ test_that("HTTP: montado, errores 400/409/404 y artefactos registrados", {
   on.exit(rm(list = ubigeo, envir = .hojas_ruta_me_puntos_cache), add = TRUE)
 
   r <- vp_llamar(ficha, sid, list(id_manzana = "no-existe", formato = "pdf"))
-  expect_identical(r$status, 404); expect_identical(r$body$error$code, "E_NOT_FOUND")
-  r <- vp_llamar(hoja, sid, list(jornada = "J99"))
   expect_identical(r$status, 404); expect_identical(r$body$error$code, "E_NOT_FOUND")
 
   files <- function() session_get(sid)$files
@@ -202,14 +199,6 @@ test_that("HTTP: montado, errores 400/409/404 y artefactos registrados", {
   expect_identical(r$body$tipo, "titular")
   expect_artefacto(r$body, "pdf")
 
-  r <- vp_llamar(hoja, sid, list(jornada = "j01", supuestos = list(visitas_por_jornada = 40)))
-  expect_identical(r$body$jornada, "J01")
-  expect_true(length(r$body$rutas) >= 1L)
-  expect_true(all(unlist(r$body$rutas) %in% vapply(sm$blocks, `[[`, character(1), "id_manzana")))
-  expect_artefacto(r$body, "pdf")
-  # ADR 0133 (fase 5): `size` y los cuatro campos del registro único.
-  expect_setequal(names(r$body), c("ok", "file_id", "filename", "size", "jornada", "rutas",
-                                   "modulo", "rotulo", "guardado_en", "aviso_guardado"))
   # La vista previa no guarda nada en el run.
   expect_identical(length(.hojas_ruta_active_run(sid)$run$workspace_outputs$sample$blocks), length(sm$blocks))
 })

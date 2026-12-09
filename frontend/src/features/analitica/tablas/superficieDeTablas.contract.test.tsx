@@ -229,7 +229,7 @@ describe("tabla de frecuencias de la pregunta elegida", () => {
   it("una suma de pesos de 1.75 se lee 2 y una proporción de 0.17303 se lee 17.30", () => {
     const t: FrecuenciasPreviewTabla = {
       ...tablaReal("M5_district", false),
-      filas: [{ codigo: "smp", etiqueta: "SMP", n: 1.75, pct: 0.17303, especial: false }],
+      filas: [{ codigo: "smp", etiqueta: "SMP", n: 1.75, pct: 0.17303, especial: false, fuera_de_lista: false }],
     };
     expect(hoja(t)).toContain('<span class="tablas-cifra" role="cell">2</span><span class="tablas-cifra is-porcentaje" role="cell">17.30</span>');
   });
@@ -242,8 +242,8 @@ describe("tabla de frecuencias de la pregunta elegida", () => {
       ...tablaDe("D1_information"),
       variable: "x",
       filas: [
-        { codigo: "1", etiqueta: "Radio", n: 10, pct: 0.3125, especial: false },
-        { codigo: "2", etiqueta: "Televisión", n: 20, pct: 0.6875, especial: false },
+        { codigo: "1", etiqueta: "Radio", n: 10, pct: 0.3125, especial: false, fuera_de_lista: false },
+        { codigo: "2", etiqueta: "Televisión", n: 20, pct: 0.6875, especial: false, fuera_de_lista: false },
       ],
       total: { n: 32, pct: 1 },
       base: { n: 32, de: 64, denominador: "marcaron_alguna_opcion" },

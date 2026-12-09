@@ -407,3 +407,38 @@
   outline: var(--mov-foco);
   outline-offset: 2px;
 }
+
+/* R1 y R2 (2026-12-09): la barra del informe vive en las acciones de la cabecera de pestaña (CabeceraDePestana). Sin
+   marco propio: el marco es la tarjeta de la cabecera. El informe y su formato ceden antes que Exportar. */
+.pulso-f6-cabecera .pulso-f6-barra {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* R30: el informe ocupa el hueco de la cabecera y cede primero; el nombre se corta antes que el alcance y el formato. */
+.pulso-f6-cabecera .pulso-f6-barra-id {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+/* Solo el nombre cede: el alcance y el formato se leen enteros (R24, la píldora que dejaba ver solo "F"). */
+.pulso-f6-cabecera .pulso-f6-barra .pulso-f6-barra-estilo {
+  flex: none;
+  max-width: none;
+}
+
+.pulso-f6-cabecera .pulso-f6-barra-titulo {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 44ch;
+  font-size: var(--pulso-type-body-size);
+}
+
+@container pulso-f6-barra (max-width: 1180px) {
+  .pulso-f6-cabecera .pulso-f6-barra-titulo {
+    display: none;
+  }
+}

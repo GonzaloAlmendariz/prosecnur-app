@@ -1691,7 +1691,7 @@ calc_muestra_aulas_construir <- function(base_madre = NULL,
     add <- which.max(raw - q)
     q[add] <- q[add] + 1L
   }
-  stats::setNames(as.integer(q), strata)
+  stats::setNames(.cm_aulas_cuota_tope_aulas(q, raw, strata, df), strata)
 }
 
 .cm_aulas_make_stratum <- function(aula_frame, strata_cols) {
@@ -3617,11 +3617,8 @@ calc_muestra_aulas_representativity_objective <- function(frame_result, selectio
     )
   }
   quotas <- .cm_aulas_quota_estratos(aula_frame, selector$n_aulas, selector)
-  for (st in names(quotas)) {
-    available <- sum(aula_frame$stratum == st)
-    if (quotas[[st]] > available) {
-      add("quota_not_feasible", "alta", "Cuota no factible", sprintf("%s solicita %s aulas, pero solo existen %s elegibles.", st, quotas[[st]], available))
-    }
+  for (st in .cm_aulas_estratos_topados(aula_frame, selector$n_aulas, quotas)) {
+    add("quota_capped", "media", "Cuota topada en las aulas del estrato", sprintf("%s pedía más aulas de las %s que tiene: entran todas y el sobrante pasó a los demás estratos.", st, sum(aula_frame$stratum == st)))
   }
   if (is.finite(concentration$delta) && concentration$delta > 0.15) {
     add("high_schedule_concentration", "media", "Alta concentración horaria", sprintf("La categoría %s queda en %.1f %% de M1 frente a %.1f %% del marco.", concentration$category, 100 * concentration$selected_share, 100 * concentration$frame_share))

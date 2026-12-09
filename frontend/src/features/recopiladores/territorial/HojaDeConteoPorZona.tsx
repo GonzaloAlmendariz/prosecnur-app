@@ -1,5 +1,5 @@
 // Material › Hoja de conteo por zona (etapa 10, prototipo v42 `territorialc.material.conteo`): la hoja de la zona o
-// sede elegida en maqueta, con la dimensión de la cuota que va en columnas ("En columnas", las dimensiones reales de
+// sede elegida como sale impresa (vista impresa, 09-12; con fichas, la de su primera ficha), con la dimensión de la cuota que va en columnas ("En columnas", las dimensiones reales de
 // su cuota), "PDF de prueba" de esa zona y el PDF de todas, con `POST .../territorial/papel` (pieza conteo y
 // `dim_columnas`). Sigue el esquema de Ficha por UMP: la hoja a la izquierda y las acciones al lado.
 //
@@ -17,8 +17,8 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { Printer } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
-import { MaquetaDeConteo } from "./MaquetaDeConteo";
-import { encuestadoresPorUnidad, nombreDeUnidad } from "./modeloCuotas";
+import { VistaImpresa } from "./VistaImpresa";
+import { nombreDeUnidad } from "./modeloCuotas";
 import { dimensionesComunes, dimensionesDeConteo } from "./modeloMatrizDeCuota";
 import { PastillaDePaso } from "./PastillaDePaso";
 import "./ficha.css";
@@ -53,7 +53,6 @@ export function HojaDeConteoPorZona({ campaignId, unidades, asignacion }: Props)
   const prueba = useGeneracion({ titulo: "Hoja de conteo", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "la" });
   const todas = useGeneracion({ titulo: "Hojas de conteo", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
   const generando = prueba.estado.fase === "en_curso" || todas.estado.fase === "en_curso";
-  const quien = unidad && asignacion && !unidades.fichas.length ? encuestadoresPorUnidad(asignacion).get(unidad.id_zona)?.join(", ") ?? null : undefined;
 
   if (!unidad) {
     return <p className="rec-terr-nota">El envío no trae zonas ni sedes con cuota.</p>;
@@ -73,12 +72,14 @@ export function HojaDeConteoPorZona({ campaignId, unidades, asignacion }: Props)
 
   return (
     <div className="rec-terr-ficha" data-qa-geometry-member>
-      <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned">
-        <div key={`${unidad.id_zona}-${enColumnas?.clave ?? ""}`} className="rec-terr-ficha-lamina">
-          <MaquetaDeConteo unidad={unidad} dimColumnas={enColumnas?.clave ?? null} encuestador={quien} />
-        </div>
-        <figcaption>{`${nombre}, estructura de la hoja`}</figcaption>
-      </figure>
+      <VistaImpresa
+        campaignId={campaignId}
+        pieza="conteo"
+        unidad={unidad.id_zona}
+        rotulo={nombre}
+        dimColumnas={dimDePrueba}
+        version={`${asignacion?.revision ?? "sin-asignacion"}`}
+      />
       <aside className="rec-terr-ficha-panel" aria-labelledby="rec-terr-conteo-titulo" data-qa-geometry-group="material-campo/territorial/conteo/controles" data-qa-geometry-contract="intrinsic">
         <div>
           <h2 id="rec-terr-conteo-titulo">Impresión de la hoja</h2>

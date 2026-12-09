@@ -20,9 +20,8 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { Archive, Eye, FileText, Printer } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { fichasDeUnidad } from "./modeloMatrizDeCuota";
-import { encuestadoresPorUnidad, nombreDeUnidad } from "./modeloCuotas";
-import { MaquetaDeConteo } from "./MaquetaDeConteo";
-import { MiniaturaA4 } from "./MiniaturaA4";
+import { nombreDeUnidad } from "./modeloCuotas";
+import { VistaImpresa } from "./VistaImpresa";
 import "./revisionTerritorial.css";
 import { AvisoDesactualizada } from "./UnidadesTerritoriales";
 import "./paquetes.css";
@@ -45,7 +44,6 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
   const conteo = useGeneracion({ titulo: "Hojas de conteo de todas las unidades", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
   const leeme = useGeneracion({ titulo: "LEEME de impresión", modulo: MODULO_MATERIAL, formato: "md", articulo: "el" });
   const generando = conteo.estado.fase === "en_curso" || leeme.estado.fase === "en_curso";
-  const quien = asignacion && !unidades.fichas.length ? encuestadoresPorUnidad(asignacion) : null;
   const filas = unidades.unidades_cuota;
   const sedes = filas.filter((u) => u.tipo_unidad === "sede").length;
   const zonas = filas.length - sedes;
@@ -157,7 +155,7 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
         </Panel>
       </div>
       {/* Etapa 10 (prototipo `territorialc.revision.hojas`): una miniatura por zona, con la primera dimensión en columnas
-          como sale el PDF de todas. */}
+          como sale el PDF de todas. Desde el 09-12 es la cara 1 impresa (vista impresa; con fichas, la de su primera ficha). */}
       {filas.length ? (
         <Panel
           className="rec-terr-hojas-conteo"
@@ -174,9 +172,9 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
           >
             {filas.map((u) => (
               <li key={`${u.tipo_unidad}-${u.id_zona}`} className="rec-terr-miniatura-tarjeta">
-                <MiniaturaA4 lienzo={720}>
-                  <MaquetaDeConteo unidad={u} encuestador={quien ? quien.get(u.id_zona)?.join(", ") ?? null : undefined} />
-                </MiniaturaA4>
+                <div className="rec-terr-miniatura-marco">
+                  <VistaImpresa campaignId={campaignId} pieza="conteo" unidad={u.id_zona} rotulo={nombreDeUnidad(u)} version={`${asignacion?.revision ?? "sin-asignacion"}`} caraFija={1} miniatura />
+                </div>
                 <span className="rec-terr-miniatura-pie"><strong>{u.id_zona}</strong> {nombreDeUnidad(u)}</span>
               </li>
             ))}
