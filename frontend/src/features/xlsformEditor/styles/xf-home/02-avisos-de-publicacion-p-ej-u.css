@@ -15,6 +15,11 @@
   list-style: none;
 }
 
+/* Solo notas, sin avisos: no es un aviso y no va en ámbar (2026-12-09). */
+.pulso-xf-home-card-avisos.is-solo-notas summary {
+  color: var(--pulso-text-soft);
+}
+
 .pulso-xf-home-card-avisos summary::-webkit-details-marker {
   display: none;
 }
@@ -94,6 +99,30 @@
 
 .pulso-xf-home-card-stage.is-danger {
   border-color: var(--pulso-danger-border);
+}
+
+/* Etapa que lleva a otro módulo (Procesamiento con una revisión publicada, 2026-12-09). */
+.pulso-xf-home-card-etapa-enlace {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--motion-dur-press) var(--motion-ease-out), background-color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.pulso-xf-home-card-etapa-enlace:hover {
+  border-color: var(--pulso-primary);
+  background: var(--pulso-surface);
+}
+
+.pulso-xf-home-card-etapa-enlace:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+.pulso-xf-home-card-etapa-enlace .pulso-xf-home-card-stage-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 /* Borrador vacío: posee el espacio libre de la tarjeta (C3). Neutro. */
