@@ -802,8 +802,11 @@ input.tablero-datos-rotulo.is-sugerido {
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-caption-weight);
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* A 1024 un rótulo largo ("Totalmente en desacuerdo") pasa a dos líneas en vez de cortarse con puntos suspensivos. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .tablero-datos-escala-opciones > li:first-child { border-radius: var(--pulso-radius-chip) 0 0 var(--pulso-radius-chip); }
