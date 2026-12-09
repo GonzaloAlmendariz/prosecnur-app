@@ -1636,3 +1636,11 @@
 .mon-workbench > .mon-workbench-main > .mon-workbench-content {
   scrollbar-gutter: auto;
 }
+
+/* El acento de los primarios propios de Monitoreo (No barridos, Por resolver,
+   Insumos, Subsanaciones, Anulaciones, Faltante) es el del botón Actualizar de
+   la barra del modo: el tono del módulo. theme.css declara este token solo
+   dentro de `.pulso-button`; aquí se abre al resto del área de trabajo. */
+.mon-workbench {
+  --pulso-button-accent: var(--module-accent, var(--pulso-module-monitoring));
+}

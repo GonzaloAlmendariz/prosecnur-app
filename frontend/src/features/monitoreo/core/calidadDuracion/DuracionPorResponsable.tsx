@@ -15,7 +15,7 @@ import {
   type ResponsableDeDuracion,
   type SeccionDelResponsable,
 } from "./calidadDuracionModelo";
-import { claveDe, FichaDelCaso, fmt, minutos, ROTULO_DE_ORIGEN } from "./FichaDelCaso";
+import { claveDe, codigoALaVista, FichaDelCaso, fmt, minutos, ROTULO_DE_ORIGEN } from "./FichaDelCaso";
 import { FILAS_DE_LISTA, useFilasALaVista } from "./filasALaVista";
 
 /** Una columna más en la tabla de casos (territorial: distrito, UMP y GPS). */
@@ -275,11 +275,13 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
                         <button
                           type="button"
                           className="mon-cdur-caso"
+                          data-estilo-propio=""
                           aria-pressed={onAbrirCaso ? undefined : activo}
                           aria-label={onAbrirCaso ? `Abrir la ficha del caso ${caso.caso || caso.responseId}` : `Ver la ficha del caso ${caso.caso || caso.responseId}`}
+                          title={caso.caso || caso.responseId || undefined}
                           onClick={() => abrir(caso)}
                         >
-                          {caso.caso || caso.responseId || "Sin código"}
+                          {codigoALaVista(caso.caso || caso.responseId) || "Sin código"}
                         </button>
                       </th>
                       <td className="is-fecha">{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</td>

@@ -13,6 +13,9 @@ import {
 export const fmt = (n: number) => formatoDecimal(n, 0);
 export const minutos = (n: number | null) => (n == null ? "sin dato" : `${formatoDecimal(n, 1)} min`);
 export const claveDe = (caso: CasoDeDuracion) => caso.responseId || caso.caso;
+/** La llave de cruce sin el tipo que le antepone el motor ("email:", "telefono:", "codigo:"); el valor completo va al título. */
+export const codigoALaVista = (codigo: string | null | undefined) =>
+  (codigo ?? "").replace(/^(email|telefono|codigo|nombre|response_id):/, "");
 export const ROTULO_DE_ORIGEN = { auditoria: "Auditoría", inicio_fin: "Inicio y fin", "": "Sin dato" } as const;
 
 /** "1 (3 h)", "2 (2 h 54 min)": cuántas veces se cerró el formulario y cuánto tiempo sumaron. */
@@ -35,7 +38,7 @@ export function FichaDelCaso({ caso, modelo, umbral, accion }: {
     <aside className="mon-cdur-ficha" aria-label={`Ficha del caso ${caso.caso || caso.responseId}`}>
       <header>
         <div>
-          <h4>{caso.caso || caso.responseId || "Sin código"}</h4>
+          <h4 title={caso.caso || caso.responseId || undefined}>{codigoALaVista(caso.caso || caso.responseId) || "Sin código"}</h4>
           <p className="mon-cdur-ficha-sub">{caso.fecha ? `Envío ${fechaDelEnvio(caso.fecha, true)}` : "Sin fecha de envío"}</p>
         </div>
         {caso.clase === "corta" || caso.clase === "muy_corta"

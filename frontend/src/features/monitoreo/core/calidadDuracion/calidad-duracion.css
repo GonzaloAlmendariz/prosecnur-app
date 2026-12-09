@@ -200,18 +200,27 @@
   }
 
   .mon-cdur-caso:hover {
-    border-color: var(--pulso-brand-navy);
+    text-decoration: underline;
   }
 }
 
+/* La fila entera abre el caso: el código va como texto, sin caja propia, y una
+   llave larga (un correo) se corta con su valor completo en el título (N20). */
 .mon-cdur-caso {
-  padding: 2px 6px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface);
+  display: inline-block;
+  max-width: 24ch;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--pulso-brand-navy);
   font: inherit;
-  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
   cursor: pointer;
 }
 
