@@ -62,6 +62,7 @@ import { TextoPregunta } from "../helpers/markdownTexto";
 import { stripMarkdown } from "../helpers/markdown";
 import { CabeceraDePestana } from "./CabeceraDePestana";
 import { useResponderSeccion } from "./simulador/useResponderSeccion";
+import { opcionesQueAbren } from "./simulador/respuestaDeEjemplo";
 
 export type FormSimulatorProps = {
   workbook: XlsformEditorWorkbook;
@@ -329,15 +330,13 @@ export function FormSimulator({
     node.kind === "question" && node.name !== "" && ANSWERABLE_BASES.has(node.typeInfo.base)
     && (nodeState.get(node.rowIndex)?.visible ?? false) && !hasAnswer(contexto[node.name]) && !esSoloLectura(node, contexto),
   [nodeState, contexto]);
+  const condicionesDelFormulario = useMemo(() => (structure?.outline ?? []).map((n) => n.relevant).filter(Boolean), [structure]);
+  const preferidasDeEjemplo = useCallback((node: BuilderNode) => opcionesQueAbren(node.name, condicionesDelFormulario), [condicionesDelFormulario]);
   const opcionesDeEjemplo = useCallback((node: BuilderNode) => {
     const visibles = opcionesFiltradas.get(node.rowIndex);
     return conOtro(choicesByList.get(node.typeInfo.listName) ?? [], node.typeInfo.orOther)
       .filter((o) => !visibles || visibles.has(o.name)).map((o) => o.name);
   }, [opcionesFiltradas, choicesByList]);
-  const deEjemplo = useResponderSeccion({
-    nodos: currentPage?.nodes ?? [], pendiente: pendienteDeEjemplo, opciones: opcionesDeEjemplo,
-    respuestas: contexto, responder: setAnswer, clave: currentPage?.id ?? "",
-  });
 
   const reset = useCallback(() => {
     setAnswers({});
@@ -469,6 +468,12 @@ export function FormSimulator({
     setAgregadas((prev) => ({ ...prev, [claveActual]: nActual - 1 }));
   };
   const esUltima = clampedIdx >= visiblePages.length - 1 && !haySiguienteInstancia;
+  const deEjemplo = useResponderSeccion({
+    preferidas: preferidasDeEjemplo,
+    nodos: currentPage?.nodes ?? [], pendiente: pendienteDeEjemplo, opciones: opcionesDeEjemplo,
+    respuestas: contexto, responder: setAnswer, clave: claveHoja,
+    puedeSeguir: !esUltima && bloqueos.length === 0, seguir: avanzar,
+  });
   // Instancia de cada pendiente dentro de una repetición, para listarlas en orden.
   const ordenDeInstancia = new Map<Pendiente, string>();
   const pendientes = pendientesParaFinalizar(visiblePages, esRespondible, (node) => nodeState.get(node.rowIndex)?.visible ?? false, contexto, (node) => esObligatoria(node, contexto))
@@ -551,10 +556,16 @@ export function FormSimulator({
             </span>
           ) : null}
           {currentPage && !finalizada ? (
-            <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.empezar} disabled={deEjemplo.activo}
-              title="Responde con valores de ejemplo las preguntas visibles sin responder de esta sección">
-              <Wand2 size={13} /> Responder la sección
-            </button>
+            <>
+              <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderSeccion} disabled={deEjemplo.activo}
+                title="Responde con valores de ejemplo las preguntas visibles sin responder de esta sección">
+                <Wand2 size={13} /> Responder la sección
+              </button>
+              <button type="button" className="pulso-xfsim-pill" onClick={deEjemplo.responderTodo} disabled={deEjemplo.activo}
+                title="Responde con valores de ejemplo sección por sección hasta la última o hasta una que no deje seguir">
+                Responder todo
+              </button>
+            </>
           ) : null}
           <button type="button" className="pulso-xfsim-pill" onClick={() => { deEjemplo.limpiar(); reset(); }}>
             <RotateCcw size={13} /> Reiniciar
