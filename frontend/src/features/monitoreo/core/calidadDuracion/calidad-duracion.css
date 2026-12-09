@@ -605,6 +605,8 @@
 }
 
 .mon-cdur-resp-nombre em {
+  /* La alerta no se parte: si no cabe, baja entera a la línea siguiente. */
+  white-space: nowrap;
   color: var(--pulso-danger-fg);
   font-style: normal;
   font-weight: var(--pulso-weight-bold);

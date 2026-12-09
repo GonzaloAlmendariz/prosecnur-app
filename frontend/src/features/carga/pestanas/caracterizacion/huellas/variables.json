@@ -1,10 +1,10 @@
 {
   "madre-e-hija_variables_panel-viejo": {
-    "marcado": "2282135cf6cc1161ab4703ea9114c365ffaab9d40bf4f49ad09e7d09209e1b4f",
+    "marcado": "d1b7f0ab7030d17705f8cfa92dfc96fd67bc656a46290145eaee1071274228e9",
     "pedidos": "58d1f0814e0c3a865129f10411f94123a64a9773935967c6b3669edb8805e495"
   },
   "una-base_con-insumos_variables": {
-    "marcado": "7fb6966c5c732f41a5046eb082a62e9f9ca266e109ba9b0587b40a53ffe910a7",
+    "marcado": "7a2cb0301e45960ac9b9c0649cb7246f03e24ca859098f21e3860de6f72beb1a",
     "pedidos": "304de4cd18f5c295c5f5441ddfbfdc24b82cdcefba312ca587969d1bd363965f"
   },
   "una-base_sin-archivos_variables": {
@@ -12,19 +12,19 @@
     "pedidos": "d65ce24193d0313f4beb2688d9448844ad733a2f0cc4c5efa3ea96dde5d48bc6"
   },
   "una-base_variables_sin-catalogo": {
-    "marcado": "7fb6966c5c732f41a5046eb082a62e9f9ca266e109ba9b0587b40a53ffe910a7",
+    "marcado": "7a2cb0301e45960ac9b9c0649cb7246f03e24ca859098f21e3860de6f72beb1a",
     "pedidos": "304de4cd18f5c295c5f5441ddfbfdc24b82cdcefba312ca587969d1bd363965f"
   },
   "varias_integradas_variables": {
-    "marcado": "45d9260f2b21ce83ae5de5678063aa1677cfdf76802713bb14ee527cdfd583f3",
+    "marcado": "e075170b1991ab8a4b7ca4374ecfe083313afbea73792f6cfcadcc088bb921fc",
     "pedidos": "e7b148153b1b00d9b6565dd71dd291147f8e1f04040ef72034507760ebb4aad6"
   },
   "varias_separadas_variables": {
-    "marcado": "3bd6f6f81f0809273316e51ec411ecfa62c384076afdd47e5860acd71f2d112d",
+    "marcado": "d92e151a8f23b6cef9758eacd8996fa712e44ad8cfe4bb57bc100400653dffab",
     "pedidos": "bed741b08c43edf65a1b2c6d707f3ff2bee951dd88623ef607d22e3902e27e7e"
   },
   "varias_separadas_variables_foco": {
-    "marcado": "481bb338b4573e9c31bf1545cad3e90d8ac1de1ef1128c349937d41e5de302d6",
+    "marcado": "6c6fc3307c484dab3ee1e3a6aff1327ae96fd451c49228c5d581526385a0f8cc",
     "pedidos": "788782a9290896b9bac8c07c27bca0055b96b9b239041225602f6fb93c9b029b"
   },
   "varias_sin-bases_variables": {

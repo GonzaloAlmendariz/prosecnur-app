@@ -52,8 +52,26 @@ export function observadosListos(l: LecturaCodigosObservados): CodigosObservados
 export function useCodigosObservadosPorBase(
   origenes: Readonly<Record<string, string>>,
 ): Record<string, LecturaCodigosObservados> {
-  const pares = Object.entries(origenes).filter(([base, variable]) => base && variable);
-  const firma = pares.map(([base, variable]) => `${base}\u0000${variable}`).sort().join("\u0001");
+  const pares: Record<string, ParDeLectura> = {};
+  for (const [base, variable] of Object.entries(origenes)) pares[base] = { base, variable };
+  return useCodigosObservadosPorPar(pares);
+}
+
+export type ParDeLectura = { base: string; variable: string };
+
+/**
+ * Lo mismo con claves propias (`clave -> base y variable`): una base puede
+ * leer varias preguntas, su origen y sus adicionales (R21). Un mismo par se
+ * pide una sola vez aunque aparezca con dos claves.
+ */
+export function useCodigosObservadosPorPar(
+  pares: Readonly<Record<string, ParDeLectura>>,
+): Record<string, LecturaCodigosObservados> {
+  const firma = [...new Set(
+    Object.values(pares)
+      .filter(({ base, variable }) => base && variable)
+      .map(({ base, variable }) => `${base}\u0000${variable}`),
+  )].sort().join("\u0001");
   const [leidas, setLeidas] = useState<Readonly<Record<string, LecturaCodigosObservados>>>({});
   const pedidas = useRef(new Set<string>());
   const leidasRef = useRef(leidas);
@@ -81,8 +99,8 @@ export function useCodigosObservadosPorBase(
   }, [firma]);
 
   const out: Record<string, LecturaCodigosObservados> = {};
-  for (const [base, variable] of Object.entries(origenes)) {
-    out[base] = base && variable ? leidas[`${base}\u0000${variable}`] ?? { tipo: "cargando" } : INACTIVO;
+  for (const [clave, { base, variable }] of Object.entries(pares)) {
+    out[clave] = base && variable ? leidas[`${base}\u0000${variable}`] ?? { tipo: "cargando" } : INACTIVO;
   }
   return out;
 }

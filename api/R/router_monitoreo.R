@@ -5652,7 +5652,7 @@ mount_monitoreo <- function(pr) {
       cfg <- monitoreo_normalize_config(s$monitoreo_config %||% list(), data)
       if (!isTRUE(cfg$acreditacion$enabled)) {
         stop_api(409, "E_NO_ACREDITACION",
-                 "No hay seguimiento de acreditacion activo.")
+                 "No hay seguimiento multiactor activo.")
       }
       acr <- tryCatch(
         monitoreo_acreditacion_update_seguimiento(cfg$acreditacion, parsed$seguimiento %||% parsed),
@@ -5671,7 +5671,7 @@ mount_monitoreo <- function(pr) {
       cfg <- monitoreo_normalize_config(s$monitoreo_config %||% list(), data)
       if (!isTRUE(cfg$acreditacion$enabled)) {
         stop_api(409, "E_NO_ACREDITACION",
-                 "No hay seguimiento de acreditacion activo.")
+                 "No hay seguimiento multiactor activo.")
       }
       acr <- tryCatch(
         monitoreo_acreditacion_cerrar(
