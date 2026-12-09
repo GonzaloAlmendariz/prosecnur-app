@@ -200,6 +200,20 @@ export function columnasDeCuota(listas: ReadonlyArray<ReadonlyArray<Columna>>): 
   return [...otras, ...tramos];
 }
 
+/**
+ * Los dos grupos del encabezado de una tabla de cuotas marginales (N37): las celdas que no son tramo (sexo) y los
+ * tramos de edad, con su nombre arriba y una línea entre ambos. Con un solo tipo de celda no hay grupos.
+ */
+export function gruposDeColumnas(columnas: ReadonlyArray<Columna>): Array<{ rotulo: string; n: number; desde: string }> {
+  const otras = columnas.filter((c) => inicioDeTramo(c.clave) == null);
+  const tramos = columnas.filter((c) => inicioDeTramo(c.clave) != null);
+  if (!otras.length || !tramos.length) return [];
+  return [
+    { rotulo: "Sexo", n: otras.length, desde: otras[0].clave },
+    { rotulo: "Edad", n: tramos.length, desde: tramos[0].clave },
+  ];
+}
+
 const ORDEN: Record<EstadoDeUmp, number> = { pendiente: 0, subsanada: 1, completa: 2 };
 
 /**

@@ -105,7 +105,8 @@ export function construirEquipo(
       cuentan: responsable.advance_valid_responses == null ? null : Math.round(n(responsable.advance_valid_responses)),
       umps: Math.round(n(responsable.umps)),
       distritos: String(responsable.districts ?? "").split("\u00b7").map((item) => item.trim()).filter(Boolean).map(nombreDeDistrito),
-      gpsObservado: conAuditoria ? { casos: observado, base: conGps.length, texto: pctEntero(observado, conGps.length) } : null,
+      // N54: sin ningún GPS cruzable no hay proporción que dibujar (una barra vacía con "—").
+      gpsObservado: conAuditoria && conGps.length > 0 ? { casos: observado, base: conGps.length, texto: pctEntero(observado, conGps.length) } : null,
       cortas: conAuditoria ? cortas : null,
       porDia: conAuditoria ? porDia : null,
       ultimo: diaYMes(responsable.latest_activity),

@@ -7,8 +7,10 @@ import type { MonitoreoState, MonitoreoTerritorialDashboard } from "../../../../
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../rotulos";
 import { construirCuotas } from "./cuotasModel";
+import { normalizarCuotasDeclaradas } from "../../../../../api/monitoreoTerritorialCuotas";
+import { CuotasDeModeloDeclaradas } from "./ModeloCuotasDeclaradas";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./modelo.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 
@@ -38,7 +40,11 @@ function CuotasTabImpl({
   avance: MonitoreoTerritorialDashboard | null;
 }) {
   const modelo = useMemo(() => construirCuotas(reports, state, avance), [avance, reports, state]);
+  const declaradas = useMemo(() => normalizarCuotasDeclaradas(avance?.cuotas ?? reports?.cuotas), [avance, reports]);
   const [, escribirFoco] = useFocoMonitoreo();
+
+  // Envío por cuotas declaradas (N29): sin plantilla por UMP; las celdas y su meta salen del corte de avance.
+  if (!modelo.disponible && declaradas) return <CuotasDeModeloDeclaradas modelo={declaradas} />;
 
   if (!modelo.disponible) {
     return (
@@ -132,13 +138,13 @@ function CuotasTabImpl({
               </tr>
             </thead>
             <tbody>
-              {modelo.distritos.map((fila) => (
+              <ReservaDeSiluetas distritos={modelo.distritos.map((f) => f.distrito)}>{modelo.distritos.map((fila) => (
                 <tr key={fila.distrito}>
                   <th scope="row"><span className="mon-ter-con-silueta"><SiluetaDeDistrito distrito={fila.distrito} lado={30} />{fila.distrito}</span></th>
                   {fila.metas.map((meta, indice) => <td key={modelo.plantilla[indice]?.clave ?? indice} className="is-num">{fmt(meta)}</td>)}
                   <td className="is-num">{fmt(fila.total)}</td>
                 </tr>
-              ))}
+              ))}</ReservaDeSiluetas>
             </tbody>
             <tfoot>
               <tr>

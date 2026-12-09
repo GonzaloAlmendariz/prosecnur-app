@@ -84,7 +84,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-text-muted);
   cursor: pointer;
@@ -133,7 +133,7 @@
   align-items: stretch;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   box-shadow: none;
   color: inherit;
   cursor: pointer;
@@ -185,7 +185,7 @@
 
 .rec-bib-esquema {
   background: var(--pulso-surface-2);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   display: block;
   height: 64px;
   padding: 6px 0;
@@ -336,7 +336,7 @@
   align-items: center;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-soft);
   cursor: pointer;
   display: inline-flex;

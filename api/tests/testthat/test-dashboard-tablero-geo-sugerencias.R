@@ -44,6 +44,9 @@ test_that("por provincia y por distrito: un nombre único se propone; uno repeti
   # Miraflores existe en varios departamentos: entre distritos de Lima se propone el de Lima.
   d <- .tsug(list("Ate", "Chorrillos", "San Juan de Lurigancho", "Miraflores", "SJM"), "distrito")
   expect_identical(unname(d), c("150103", "150108", "150132", "150122", "150133"))
+  # "Cercado de Lima" es el nombre de uso común del distrito que el INEI publica como "Lima" (150101).
+  cercado <- .tsug(list("Comas", "Cercado de Lima", "Lima Cercado", "Santiago de Surco"), "distrito")
+  expect_identical(unname(cercado), c("150110", "150101", "150101", "150140"))
   # Sola, sin nada que la ubique, Miraflores queda sin propuesta.
   expect_length(.tsug(list("Miraflores"), "distrito"), 0L)
 })

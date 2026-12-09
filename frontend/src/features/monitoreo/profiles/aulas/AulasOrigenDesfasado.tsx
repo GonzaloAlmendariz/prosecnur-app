@@ -22,12 +22,12 @@ export function AulasOrigenDesfasado({ origen }: {
     <div className="aulas-origen-desfasado" role="status" data-qa-geometry-capacity="owned">
       <AlertTriangle size={15} aria-hidden="true" />
       <span>
-        Este plan viene de <strong>otra corrida del sorteo</strong>
+        Este plan viene de <strong>otra corrida de la selección</strong>
         {fechaDeCorrida(origen.plan_run_id) ? <> (del {fechaDeCorrida(origen.plan_run_id)})</> : null}
         {" "}y la selección vigente es otra
         {fechaDeCorrida(origen.selection_run_id)
           ? <> (del {fechaDeCorrida(origen.selection_run_id)})</> : null}
-        . El avance que ves es el de los cursos-horario del sorteo anterior:
+        . El avance que ves es el de los cursos-horario de la selección anterior:
         vuelve a importar el plan desde Cálculo de muestra para medir sobre el vigente.
       </span>
     </div>

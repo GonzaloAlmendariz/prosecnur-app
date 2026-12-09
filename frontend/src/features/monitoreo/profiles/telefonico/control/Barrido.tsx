@@ -3,6 +3,7 @@ import { EstadoChip } from "../../../../../components/EstadoChip";
 import { PhoneCall } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { NotaDelModo } from "../../../core/NotaDelModo";
+import { TarjetaDeEmbudo } from "../../../core/TarjetaDeEmbudo";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { FAMILIAS_DEL_CLIENTE, rotuloDeRegla } from "./familiasDelCliente";
 import { INTENTOS_OBJETIVO, type Barrido as Modelo, type FilaDeCategoria } from "./barridoModel";
@@ -20,30 +21,6 @@ function porcentaje(valor: number | null) {
 }
 
 const ETIQUETA = new Map(FAMILIAS_DEL_CLIENTE.map((item) => [item.id, item.etiqueta]));
-
-/** Tarjeta del embudo: misma estructura en las cuatro (estándar §2a, 5b). */
-function Tarjeta({ rotulo, valor, base, tramos, nota, notaTitulo }: {
-  rotulo: string;
-  valor: number;
-  base: number;
-  tramos: Array<{ clave: string; valor: number }>;
-  nota: string;
-  /** Lo que la nota no dice en la tarjeta: va en su tooltip. */
-  notaTitulo?: string;
-}) {
-  return (
-    <div className="mon-barrido-tarjeta">
-      <span className="mon-ctl-antetitulo">{rotulo}</span>
-      <strong className="is-num">{n(valor)}</strong>
-      <span className="mon-barrido-tarjeta-barra" aria-hidden="true">
-        {tramos.map((tramo) => (
-          <i key={tramo.clave} className={`is-${tramo.clave}`} style={{ width: `${base > 0 ? (tramo.valor / base) * 100 : 0}%` }} />
-        ))}
-      </span>
-      <span className="mon-barrido-tarjeta-nota" title={notaTitulo}>{nota}</span>
-    </div>
-  );
-}
 
 /**
  * Dónde insistir ya no da contacto: casos de la cola sin contacto con el
@@ -111,22 +88,22 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
         <section className="mon-ctl-panel mon-barrido-embudo-panel" aria-label="Embudo del barrido">
         {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
         {hayRotulo ? <header className="mon-ctl-panel-cabecera mon-barrido-embudo-cabecera"><RotuloDePestana /></header> : null}
-        <div className="mon-barrido-embudo">
-          <Tarjeta
+        <div className="mon-embudo">
+          <TarjetaDeEmbudo
             rotulo="Listado"
             valor={modelo.listado}
             base={modelo.listado}
             tramos={[{ clave: "llamados", valor: modelo.llamados }, { clave: "sin-llamar", valor: modelo.sinLlamar }]}
             nota={`${n(modelo.llamados)} llamados y ${n(modelo.sinLlamar)} sin llamar`}
           />
-          <Tarjeta
+          <TarjetaDeEmbudo
             rotulo="Llamados"
             valor={modelo.llamados}
             base={modelo.listado}
             tramos={[{ clave: "llamados", valor: modelo.llamados }]}
             nota={`${porcentaje(modelo.listado ? (modelo.llamados / modelo.listado) * 100 : null)} del listado`}
           />
-          <Tarjeta
+          <TarjetaDeEmbudo
             rotulo="Efectivas en la hoja"
             valor={modelo.efectivasHoja}
             base={modelo.llamados}
@@ -134,7 +111,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
             nota={`${porcentaje(modelo.llamados ? (modelo.efectivasHoja / modelo.llamados) * 100 : null)} de los llamados`}
             notaTitulo={`La plataforma registra ${n(modelo.efectivasKobo)}`}
           />
-          <Tarjeta
+          <TarjetaDeEmbudo
             rotulo="Sin llamar"
             valor={modelo.sinLlamar}
             base={modelo.listado}

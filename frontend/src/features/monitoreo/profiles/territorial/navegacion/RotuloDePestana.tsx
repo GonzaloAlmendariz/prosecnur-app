@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
+import { antetituloSinEco } from "./modeloDelRail";
 
 /**
  * El rótulo de la pestaña dentro de la propia pestaña (estándar §2a-bis,
@@ -88,7 +89,7 @@ export function RotuloEnLinea({ antetitulo, titulo, subvistas, panel, onSubvista
   return (
     <span className="mon-ter-rotulo" ref={ancla}>
       <span className="mon-ter-rotulo-copia">
-        <small>{antetitulo}</small>
+        <small>{antetituloSinEco(antetitulo, titulo)}</small>
         <h2>{titulo}</h2>
       </span>
       {subvistas.length > 1 ? (

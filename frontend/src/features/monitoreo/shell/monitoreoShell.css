@@ -1627,3 +1627,48 @@
   color: #fff;
   stroke: currentColor;
 }
+
+/* Margen derecho igual al izquierdo (T5 de identidad, 2026-12-09). El canal
+   reservado de `scrollbar-gutter: stable` sumaba 15 px a los 7 de relleno aunque
+   la pestaña no tuviera scroll, y las tarjetas no llegaban al borde de la barra
+   del modo. Sin canal reservado, la barra de scroll ocupa su sitio solo cuando
+   existe; en macOS es superpuesta y no ocupa nada. */
+.mon-workbench > .mon-workbench-main > .mon-workbench-content {
+  scrollbar-gutter: auto;
+}
+
+/* El acento de los primarios propios de Monitoreo (No barridos, Por resolver,
+   Insumos, Subsanaciones, Anulaciones, Faltante) es el del botón Actualizar de
+   la barra del modo: el tono del módulo. theme.css declara este token solo
+   dentro de `.pulso-button`; aquí se abre al resto del área de trabajo. */
+/* Los diálogos y popovers que van en portal a body salen de `.mon-workbench`:
+   sus raíces se listan aquí para que el primario siga en el tono del módulo
+   (B12 de la auditoría: "Generar la Ronda 2" e "Ir a Fuentes" salían marinos).
+   Los portales de un perfil lo declaran en su hoja (Telefónico: supervision.css).
+   Contrato: shell/acentoEnPortales.contract.test.ts. */
+.fuentes-conectar-fondo,
+.mon-flotante-velo,
+.mon-cuotas-velo,
+.mon-filtro-preg-popover,
+.aulas-reemplazo-fondo,
+.aulas-refuerzo-fondo {
+  --pulso-button-accent: var(--pulso-module-monitoring);
+}
+
+.mon-workbench {
+  --pulso-button-accent: var(--module-accent, var(--pulso-module-monitoring));
+}
+
+/* Un color por estado en todo Monitoreo (N23; tabla de color de la auditoría
+   estética 2026-12-09): efectiva verde, reintentable ámbar, terminal gris,
+   rechazo granate. Telefónico, Multiactor y Territorial leen estas variables. */
+.mon-workbench {
+  --mon-estado-efectiva: var(--pulso-resultado-efectiva);
+  --mon-estado-parcial: color-mix(in srgb, var(--pulso-resultado-efectiva) 50%, var(--pulso-surface));
+  --mon-estado-reintentable: var(--pulso-warn-accent);
+  --mon-estado-terminal: var(--pulso-text-faint);
+  --mon-estado-rechazo: var(--pulso-resultado-rechazo);
+  --mon-estado-sin-llamar: var(--pulso-border-strong);
+  /* N48: una serie de conteo, un solo azul de datos en todo el perfil. */
+  --mon-dato: var(--pulso-brand-navy);
+}

@@ -24,7 +24,7 @@
   min-height: 32px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;

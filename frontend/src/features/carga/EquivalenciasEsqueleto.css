@@ -26,7 +26,7 @@
 .pulso-equiv-esq-boton {
   width: 132px;
   height: var(--pulso-control-height-md);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
 /* La barra del orden de la serie: misma caja que `.pulso-armon-periodos`. */
@@ -78,7 +78,7 @@
 
 .pulso-equiv-esq-brillo.is-tema {
   height: 22px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .pulso-equiv-esq-brillo.is-corto {

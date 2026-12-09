@@ -58,6 +58,6 @@ export function fuenteDeEjeAulas() {
   return {
     family: "system-ui, -apple-system, sans-serif",
     size: 10,
-    color: token("--pulso-text-faint", "#657082"),
+    color: token("--pulso-text-faint", "#5f6a7b"),
   };
 }
