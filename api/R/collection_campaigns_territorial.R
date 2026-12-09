@@ -203,6 +203,7 @@ collection_territorial_unidades <- function(sid, campaign_id) {
                 unidades_cuota = lectura$unidades_cuota,
                 declarado = isTRUE(canon$declarado), dimensiones = canon$dimensiones, filtro_edad = canon$filtro_edad,
                 sedes = canon$sedes, n_fichas = length(lectura$fichas), avisos = canon$avisos,
+                centros_poblados = collection_territorial_centros_poblados(lectura),
                 n_titulares = 0L, n_reemplazos = 0L,
                 n_zonas = as.integer(envio$n_zonas), n_entrevistas = as.integer(envio$n_entrevistas),
                 enviado_at = envio$enviado_at, sample_fingerprint = envio$sample_fingerprint, stale = stale))

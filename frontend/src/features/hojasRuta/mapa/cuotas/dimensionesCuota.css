@@ -78,3 +78,24 @@
   .hr-dim-niveles[data-tipo="rango_edad"][data-pct] { grid-template-columns: minmax(96px, 1.4fr) minmax(70px, 1fr) 64px 64px 84px 32px; }
   .hr-dim-campo--codigo { flex-basis: 120px; }
 }
+
+/* Centros poblados del área elegidos desde el Censo 2017 (ítem 7 de distritos rurales). */
+.hr-dim-censo { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--pulso-border); border-radius: 9px; background: var(--pulso-surface); }
+.hr-dim-censo-distritos { display: flex; flex-direction: column; gap: 6px; }
+.hr-dim-censo-distritos > small { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); }
+.hr-dim-censo-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.hr-dim-censo-chips .hr-mapa-zona { width: auto; padding: 0 10px; }
+.hr-dim-censo-hallados { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.hr-dim-censo-hallado { width: 100%; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 1px; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--pulso-text); text-align: left; cursor: pointer; }
+.hr-dim-censo-hallado:hover, .hr-dim-censo-hallado:focus-visible { background: var(--pulso-surface-2); }
+.hr-dim-censo-hallado small, .hr-dim-censo-centro small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.hr-dim-censo-nota { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.hr-dim-censo-lista { margin: 0; padding: 0; list-style: none; max-height: 260px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 8px; }
+.hr-dim-censo-centro { width: 100%; display: flex; justify-content: flex-start; align-items: flex-start; gap: 8px; padding: 5px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--pulso-text); text-align: left; cursor: pointer; }
+.hr-dim-censo-centro[aria-pressed="true"]:not([data-ya]) { background: var(--pulso-button-accent-soft); }
+.hr-dim-censo-marca { flex: none; width: 16px; height: 16px; margin-top: 1px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--pulso-border-strong); border-radius: 4px; background: var(--pulso-surface); color: var(--pulso-button-accent); }
+.hr-dim-censo-centro[aria-pressed="true"] .hr-dim-censo-marca { border-color: var(--pulso-button-accent); }
+.hr-dim-censo-centro:hover { background: var(--pulso-surface-2); }
+.hr-dim-censo-centro > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hr-dim-censo-centro b { font-weight: 600; overflow-wrap: anywhere; }
+.hr-dim-censo-centro[data-ya] { cursor: default; opacity: 0.7; }
