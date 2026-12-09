@@ -17,7 +17,8 @@ import type { Escena, Tablero } from "../modelo/tipos";
 import { escenaNueva, quitarEscena } from "./accionesDeEscenas";
 import { ProveedorDeArmado } from "./armado";
 import { ProveedorDeRecorridos } from "./contextoDeRecorridos";
-import { EditorRecorrido } from "./EditorRecorrido";
+import { EditorRecorrido, type EditorRecorridoProps } from "./EditorRecorrido";
+import { detalleDeEscena } from "./resumenDelRecorrido";
 
 vi.mock("../../../../api/dashboardTablero", async (original) => ({
   ...(await original<typeof import("../../../../api/dashboardTablero")>()),
@@ -38,7 +39,7 @@ function escenaActual(id = foco): Escena {
   const t = documento();
   return escenasDelRecorrido(t, t.recorridos[0]).find((e) => e.id === id) as Escena;
 }
-function montar() {
+function montar(propias: Partial<EditorRecorridoProps> = {}) {
   const t = documento();
   const recorrido = t.recorridos[0];
   const paso = recorrido.pasos.find((p) => p.id === foco) ?? recorrido.pasos[0];
@@ -62,6 +63,7 @@ function montar() {
             alPresentar={() => undefined}
             alExplorar={() => undefined}
             sinHerramientas
+            {...propias}
           />
         </ProveedorDeRecorridos>
       </MemoryRouter>,
@@ -174,6 +176,97 @@ describe("vista de armado", () => {
     expect(documento().recorridos[0].pasos.length).toBe(n);
     useTableroStore.getState().deshacer();
     expect(documento().recorridos[0].pasos.some((p) => p.id === id)).toBe(true);
+  });
+
+  it("guion: cada tarjeta lleva el titular y, debajo, lo que la escena tiene", () => {
+    montar();
+    const escenas = escenasDelRecorrido(documento(), documento().recorridos[0]);
+    const tarjetas = [...host.querySelectorAll(".tablero-arm-guion-item")];
+    expect(tarjetas.map((x) => x.querySelector(".tablero-arm-guion-texto small")?.textContent)).toEqual(escenas.map(detalleDeEscena));
+    expect(tarjetas.every((x) => (x.querySelector(".tablero-arm-guion-texto b")?.textContent ?? "").length > 0)).toBe(true);
+  });
+
+  it("guion: las flechas eligen la escena vecina y Alt con una flecha mueve la elegida; en los extremos no hacen nada", () => {
+    const alElegir = vi.fn();
+    const alMover = vi.fn();
+    montar({ alElegir, alMover });
+    const ids = documento().recorridos[0].pasos.map((x) => x.id);
+    const i = ids.indexOf(foco);
+    const botones = [...host.querySelectorAll<HTMLButtonElement>(".tablero-arm-guion-boton")];
+    const teclear = (en: HTMLElement, key: string, altKey = false) => act(() => void en.dispatchEvent(new KeyboardEvent("keydown", { key, altKey, bubbles: true, cancelable: true })));
+    teclear(botones[i], "ArrowDown");
+    expect(alElegir).toHaveBeenLastCalledWith(ids[i + 1]);
+    teclear(botones[i], "ArrowUp", true);
+    expect(alMover).toHaveBeenLastCalledWith(ids[i], i - 1);
+    teclear(botones[i], "End");
+    expect(alElegir).toHaveBeenLastCalledWith(ids[ids.length - 1]);
+    alElegir.mockClear();
+    alMover.mockClear();
+    teclear(botones[0], "ArrowUp");
+    teclear(botones[0], "ArrowUp", true);
+    teclear(botones[ids.length - 1], "ArrowDown");
+    expect(alElegir).not.toHaveBeenCalled();
+    expect(alMover).not.toHaveBeenCalled();
+  });
+
+  it("guion: duplicar y borrar de una tarjeta actúan sobre esa escena, y los de la cabecera sobre la elegida", () => {
+    const alDuplicar = vi.fn();
+    const alBorrar = vi.fn();
+    montar({ alDuplicar, alBorrar });
+    const ids = documento().recorridos[0].pasos.map((x) => x.id);
+    const otra = ids.findIndex((id) => id !== foco);
+    act(() => boton(`Duplicar la escena ${otra + 1}`).click());
+    expect(alDuplicar).toHaveBeenLastCalledWith(ids[otra]);
+    act(() => boton(`Borrar la escena ${otra + 1}`).click());
+    expect(alBorrar).toHaveBeenLastCalledWith(ids[otra]);
+    act(() => boton("Duplicar la escena").click());
+    expect(alDuplicar).toHaveBeenLastCalledWith(foco);
+  });
+
+  it("Presentar parte de la escena elegida y su menú ofrece el inicio, esta escena y la vista del expositor", () => {
+    const alPresentar = vi.fn();
+    montar({ alPresentar });
+    act(() => boton("Presentar").click());
+    expect(alPresentar).toHaveBeenLastCalledWith("escena");
+    act(() => boton("Opciones para presentar").click());
+    const opciones = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')];
+    expect(opciones.map((x) => x.textContent)).toEqual(["Desde el inicio", "Desde esta escena", "Con vista del expositor"]);
+    act(() => opciones[2].click());
+    expect(alPresentar).toHaveBeenLastCalledWith("expositor");
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    act(() => boton("Opciones para presentar").click());
+    act(() => document.querySelector<HTMLButtonElement>('[role="menu"] [role="menuitem"]')?.click());
+    expect(alPresentar).toHaveBeenLastCalledWith("inicio");
+  });
+
+  it("pie del escenario: dice en qué escena se está y sus flechas pasan a la vecina; en la primera no hay anterior ni entrada que ver", () => {
+    const alElegir = vi.fn();
+    montar({ alElegir });
+    const ids = documento().recorridos[0].pasos.map((x) => x.id);
+    const i = ids.indexOf(foco);
+    expect(host.querySelector(".tablero-arm-pie-cuenta")?.textContent).toBe(`Escena ${i + 1} de ${ids.length}`);
+    act(() => boton("Escena siguiente").click());
+    expect(alElegir).toHaveBeenLastCalledWith(ids[i + 1]);
+    act(() => boton("Escena anterior").click());
+    expect(alElegir).toHaveBeenLastCalledWith(ids[i - 1]);
+    expect(boton("Ver la entrada").getAttribute("aria-disabled")).toBeNull();
+    foco = ids[0];
+    montar({ alElegir });
+    expect(boton("Escena anterior").disabled).toBe(true);
+    expect(boton("Ver la entrada").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("panel: un grupo plegado dice su resumen y el botón de la cabecera pliega y despliega todos", () => {
+    montar();
+    act(() => boton("Plegar los grupos").click());
+    expect(Object.values(useRecorridosStore.getState().gruposAbiertos).some(Boolean)).toBe(false);
+    const resumenes = Object.fromEntries([...host.querySelectorAll(".tablero-arm-grupo")].map((g) => [g.getAttribute("data-grupo"), g.querySelector(".tablero-insp-sec-res")?.textContent ?? null]));
+    expect(resumenes.composicion).toBe("Lado a lado");
+    expect(resumenes.texto).toBe(escenaActual().titular.trim() || "Sin titular");
+    expect(resumenes.nota).toBe(escenaActual().nota.trim() ? "Con nota" : "Sin nota");
+    expect(Object.values(resumenes).every((x) => typeof x === "string" && x.length > 0)).toBe(true);
+    act(() => boton("Desplegar los grupos").click());
+    expect(Object.values(useRecorridosStore.getState().gruposAbiertos).every(Boolean)).toBe(true);
   });
 
   it("sin documento, sin recorrido o con la escena ya borrada no revienta: espera sin dibujar", () => {

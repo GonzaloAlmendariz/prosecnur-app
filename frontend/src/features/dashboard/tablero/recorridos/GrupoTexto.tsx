@@ -23,7 +23,7 @@ export function GrupoTexto() {
   const largo = useRecorridosStore((s) => s.titularLargo === a.paso.id);
   const conPuntos = e.clase === "texto" || e.clase === "metodologia";
   return (
-    <GrupoDelPanel grupo="texto" titulo="Texto" icono={Type}>
+    <GrupoDelPanel grupo="texto" titulo="Texto" icono={Type} resumen={e.titular.trim() || "Sin titular"}>
       <CampoDeEscena key={`t-${e.id}`} paso={e.id} campo="titular" rotulo="Titular" valor={e.titular} largoMaximo={300} alGuardar={(titular) => a.editar((x) => ponerTexto(x, { titular }))} />
       {largo ? (
         <p className="tablero-arm-aviso is-linea" role="status">
