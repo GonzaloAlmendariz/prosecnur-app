@@ -49,7 +49,7 @@ function pasoDe(estado: Estado): PasoDeActualizacion {
   return "elegir";
 }
 
-export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alternativas = [], onElegirBase }: {
+export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alternativas = [], onElegirBase, onIrAlDetalle }: {
   fila: BaseDeLaColeccion | null;
   modo: ModoDeActualizacion | null;
   ocupado: boolean;
@@ -57,6 +57,8 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alter
   /** B7: las bases que reciben una versión nueva, para cuando el enlace no nombra ninguna. */
   alternativas?: readonly BaseDeLaColeccion[];
   onElegirBase?: (nombre: string) => void;
+  /** Cierra el panel con el detalle de la base abierto, donde está "Cambiar la fuente" (B7). */
+  onIrAlDetalle?: (nombre: string) => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ fase: "elegir" });
   const { cerrar } = usePanelDireccionable(PANEL_ACTUALIZAR_FUENTE);
@@ -153,7 +155,11 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alter
     cuerpo = (
       <Alert kind="warn">{avisoSinActualizacion(fila)}</Alert>
     );
-    pie = null;
+    pie = fila && !fila.enEstudio && onIrAlDetalle ? (
+      <PulsoButton variant="primary" size="lg" onClick={() => onIrAlDetalle(fila.nombre)}>
+        Ir a "Cambiar la fuente"
+      </PulsoButton>
+    ) : null;
   } else if (modo === "plataforma") {
     cuerpo = (
       <Alert kind="warn">
