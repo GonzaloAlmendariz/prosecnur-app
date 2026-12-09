@@ -177,9 +177,24 @@ export function ConfirmarResembrado({
                   {variante === "actualizar" && texto.diferencias ? (
                     <strong className="rec-resembrar-diferencias">{texto.diferencias}</strong>
                   ) : null}
-                  <strong>{texto.entra}</strong>
-                  {texto.sale ? <span>{texto.sale}</span> : null}
+                  {/* M54: dos frases casi iguales ("Entra el plan…", "Sale el plan actual…") costaban leer qué
+                      cambia; van en filas rotuladas, con la selección y las unidades en columnas. */}
+                  <span className="pulso-sr-only">{texto.entra} {texto.sale}</span>
                 </Dialog.Description>
+                <table className="rec-resembrar-planes" data-qa-geometry-member aria-label="Plan que entra y plan que sale">
+                  <thead>
+                    <tr><th scope="col" /><th scope="col">Selección aleatoria</th><th scope="col">Unidades</th></tr>
+                  </thead>
+                  <tbody>
+                    {texto.planes.map((fila) => (
+                      <tr key={fila.rotulo} data-rotulo={fila.rotulo}>
+                        <th scope="row">{fila.rotulo}</th>
+                        <td>{fila.seleccion || "Sin fecha"}</td>
+                        <td>{fila.unidades || "Sin dato"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
                 <section className="rec-resembrar-bloque is-descarta" data-qa-geometry-member aria-labelledby="rec-resembrar-descarta">
                   <h3 id="rec-resembrar-descarta">Se descarta</h3>
                   {texto.descarta.length ? (
