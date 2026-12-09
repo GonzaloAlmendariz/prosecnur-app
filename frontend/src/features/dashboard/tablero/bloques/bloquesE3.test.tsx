@@ -157,6 +157,22 @@ describe("Cifra con promedio, agrupación y comparación", () => {
     expect(texto()).toContain(`Total del estudio: 18.3${E}%`);
   });
 
+  it("un promedio dice su diferencia y su total con los decimales de la cifra", () => {
+    const r = resultado({
+      medida: "promedio",
+      escala: "media",
+      proporciones_suman_uno: null,
+      corte: [{ variable: "M3_edu", codigo: "3" }],
+      base: 125,
+      codigos: ["1", "5"],
+      celdas: [celda("promedio", "Promedio", 10.1, 125, "publicable", 125, { valor_total: 13.9, diferencia: -3.8 })],
+    });
+    pintar(Cifra, bloqueDePrueba("cifra", { medida: "promedio", variables: ["A7_trust"], comparar_total: true, base_datos: null }, { titulo: "Horas", decimales: 1 }), r);
+    expect(host.querySelector(".tb-cifra-dif")?.textContent).toBe("−3.8 frente al total");
+    expect(texto()).toContain("Total del estudio: 13.9");
+    expect(texto()).not.toContain("13.90");
+  });
+
   it("si R no trae la diferencia, no se escribe y se dice por qué", () => {
     pintar(Cifra, bloqueDePrueba("cifra", { variables: ["A7_trust"], comparar_total: true, base_datos: null }, { titulo: "Confía", codigo: "3" }), conTotal);
     expect(host.querySelector(".tb-cifra-dif")).toBeNull();

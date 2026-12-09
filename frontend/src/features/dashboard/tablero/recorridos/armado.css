@@ -92,7 +92,7 @@
 .tablero-arm-guion-cab b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .tablero-arm-guion-cab > span {
@@ -512,6 +512,7 @@
 .tablero-arm-panel-cab small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
@@ -521,7 +522,7 @@
   line-height: 1.25;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .tablero-arm-panel-cuerpo {
@@ -709,7 +710,7 @@
   margin: 0;
   padding: var(--pulso-space-2);
   border: 0;
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-soft);
@@ -740,7 +741,8 @@
 
 .tablero-arm-opcion[aria-pressed="true"] {
   background: var(--module-accent-soft, var(--pulso-primary-soft));
-  color: var(--module-accent, var(--pulso-primary));
+  /* El acento sobre su tono suave daba 4.23 a 10 px; un paso más oscuro pasa de 4.5 (pasada fina A17). */
+  color: color-mix(in oklab, var(--module-accent, var(--pulso-primary)), black 20%);
   box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary));
 }
 
