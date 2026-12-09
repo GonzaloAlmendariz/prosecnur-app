@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 
 import { Inbox } from "../vendor/lucide-react";
-import { EmptyState, emptyStateClasses } from "./States";
+import { EmptyState, emptyStateClasses, rotuloDeEspera } from "./States";
 
 describe("EmptyState — D4: el marco es de la superficie", () => {
   test("por defecto es `en-superficie` y emite el alias viejo de transición", () => {
@@ -28,5 +28,13 @@ describe("EmptyState — D4: el marco es de la superficie", () => {
     expect(html).toContain('<p class="pulso-empty-state-hint">Sube una base</p>');
     expect(html).toContain('<div class="pulso-empty-state-cta"><button>Subir</button></div>');
     expect(html).not.toContain("data-audit-ready");
+  });
+});
+
+describe("rótulo de espera", () => {
+  test("tres puntos sueltos al final pasan a un solo carácter de puntos suspensivos", () => {
+    expect(rotuloDeEspera("Cargando estructura y respuestas...")).toBe("Cargando estructura y respuestas…");
+    expect(rotuloDeEspera("Leyendo la lista…")).toBe("Leyendo la lista…");
+    expect(rotuloDeEspera("Cargando el estudio")).toBe("Cargando el estudio");
   });
 });

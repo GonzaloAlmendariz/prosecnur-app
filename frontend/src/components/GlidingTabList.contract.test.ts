@@ -177,3 +177,15 @@ describe("GlidingTabList navigation contract", () => {
     expect(offenders, "Tabs without data-gliding-key or a non-empty data-gliding-opt-out").toEqual([]);
   });
 });
+
+describe("segmentado del kit", () => {
+  test("GlidingTabList trae la hoja del segmentado y la hoja pinta la ficha blanca en el acento del módulo", () => {
+    const dir = path.join(srcDir, "components");
+    const fuente = fs.readFileSync(path.join(dir, "GlidingTabList.tsx"), "utf8");
+    expect(fuente).toContain('import "./kit-segmentado.css";');
+    const hoja = fs.readFileSync(path.join(dir, "kit-segmentado.css"), "utf8");
+    expect(hoja).toContain("--pulso-gliding-indicator-bg: var(--pulso-surface);");
+    expect(hoja).toMatch(/aria-checked="true"\][^{]*\{\s*color: var\(--module-accent, var\(--pulso-primary\)\);/);
+    expect(hoja).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});

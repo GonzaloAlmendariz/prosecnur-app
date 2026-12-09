@@ -188,7 +188,10 @@ export function sugeridos(galeria: Galeria, cuantos = 4): OpcionDeTipo[] {
   const elegibles = galeria.disponibles.filter((o) => o.estado !== "incompleta" && (!o.variante || o.estado === "elegida"));
   const primeros = elegibles.slice(0, cuantos);
   // Siempre a la vista: el tipo del bloque y, si no es el mismo, el que conviene a la pregunta. Entran por el final.
-  const fijos = [elegibles.find((o) => o.recomendado && o.porQue), elegibles.find((o) => o.estado === "elegida")].filter((o): o is OpcionDeTipo => !!o && !primeros.includes(o));
+  // Sin repetir: cuando la recomendada es la que el bloque ya tiene (el mapa de la pregunta territorial), va una vez.
+  const fijos = [elegibles.find((o) => o.recomendado && o.porQue), elegibles.find((o) => o.estado === "elegida")].filter(
+    (o, i, lista): o is OpcionDeTipo => !!o && !primeros.includes(o) && lista.indexOf(o) === i,
+  );
   let hueco = primeros.length - 1;
   for (const o of fijos) {
     while (hueco >= 0 && (primeros[hueco].estado === "elegida" || (primeros[hueco].recomendado && primeros[hueco].porQue))) hueco -= 1;

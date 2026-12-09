@@ -102,12 +102,14 @@ export function formatoPuntos(d: number | null | undefined): string {
  * unidad de su escala: puntos en una proporción ("+6.9 puntos"), la unidad de
  * la escala en un promedio ("+0.12") y casos en un conteo ("+12 casos").
  */
-export function formatoDiferencia(d: number | null | undefined, escala: "proporcion" | "media" | "conteo", decimales = 1): string {
+export function formatoDiferencia(d: number | null | undefined, escala: "proporcion" | "media" | "conteo", pedidos?: number): string {
   if (!finito(d)) return "";
+  const decimales = pedidos ?? 1;
   if (escala === "proporcion") {
     const texto = formatoDecimal(Math.abs(d) * 100, decimales);
     return `${signo(d)}${texto} ${texto === formatoDecimal(1, decimales) ? "punto" : "puntos"}`;
   }
-  if (escala === "media") return `${signo(d)}${formatoDecimal(Math.abs(d), 2)}`;
+  // Con los decimales de la cifra, si se dan: "10.1" y "-3.8 frente al total", no "-3.80". Sin ellos, dos.
+  if (escala === "media") return `${signo(d)}${formatoDecimal(Math.abs(d), pedidos ?? 2)}`;
   return `${signo(d)}${formatoCasos(Math.abs(d))}`;
 }

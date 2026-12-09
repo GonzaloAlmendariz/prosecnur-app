@@ -45,9 +45,11 @@ export type SeccionPublicacionProps = {
   pestana: PestanaPublicacion;
   onPestana: (id: PestanaPublicacion) => void;
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
+  /** Abre Diseño en la página del bloque, con el bloque elegido ("Ver el primero" de los bloques sin terminar). */
+  onVerBloque?: (paginaId: string, bloqueId: string) => void;
 };
 
-export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPestana, onIrA }: SeccionPublicacionProps) {
+export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPestana, onIrA, onVerBloque }: SeccionPublicacionProps) {
   const carga = usePublicacionStore((s) => s.cargaDelResumen);
   const resumen = usePublicacionStore((s) => s.resumen);
   const error = usePublicacionStore((s) => s.errorDelResumen);
@@ -129,6 +131,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         onIrA={onIrA}
         sinTerminar={sinTerminar}
         onAbrirConexiones={abrirConexiones}
+        onVerBloque={onVerBloque}
       />
     );
   }

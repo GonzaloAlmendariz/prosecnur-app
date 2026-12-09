@@ -23,7 +23,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Check, FileCode2, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
-import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDeLosRecorridos, textoDelPeso, textoDelTiempo, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
+import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDeLosRecorridos, textoDelArmado, textoDelPeso, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
 import { RecorridosAPublicar } from "./RecorridosAPublicar";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
@@ -43,6 +43,8 @@ export type PestanaPaqueteProps = {
   sinTerminar?: readonly BloqueSinTerminar[];
   /** Abre Configuración, Conexiones. */
   onAbrirConexiones?: () => void;
+  /** Abre Diseño en la página del bloque, con el bloque elegido y a la vista. */
+  onVerBloque?: (paginaId: string, bloqueId: string) => void;
 };
 
 /** Lo que viaja además de páginas y bloques. */
@@ -90,7 +92,9 @@ function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
         <strong>Archivo HTML único</strong>
         <small>{causa ?? (html && !cifrasSinBaseFijada(resumen) ? `Junto al proyecto, unos ${textoDelPeso(html.peso_estimado_bytes)}` : "Junto al proyecto")}</small>
       </span>
-      {causa || !html ? null : html.nivel === "aviso" ? (
+      {causa ? (
+        <EstadoChip label="No disponible" tone="neutral" detail={causa} />
+      ) : !html ? null : html.nivel === "aviso" ? (
         <EstadoChip label={textoDelUmbral(html.umbral_aviso_bytes)} tone="warn" />
       ) : (
         <EstadoChip label="Disponible" tone="success" />
@@ -99,7 +103,7 @@ function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
   );
 }
 
-export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], onAbrirConexiones }: PestanaPaqueteProps) {
+export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], onAbrirConexiones, onVerBloque }: PestanaPaqueteProps) {
   const previsto = falloPrevisto(resumen);
   const pendientes = avisoDeSinTerminar(sinTerminar);
   // Sin páginas o sin bloques no hay contenido que describir: la pestaña dice qué falta y dónde se arma.
@@ -135,7 +139,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
         ]),
     sinBase
       ? { id: "peso", rotulo: "Peso de los datos", valor: VALOR_SIN_BASE_FIJADA, nota: NOTA_SIN_BASE_FIJADA }
-      : { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: `Se arma en ${textoDelTiempo(resumen.segundos_estimados).toLowerCase()}` },
+      : { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: textoDelArmado(resumen.segundos_estimados) },
   ];
   // Un bloque se omite en varios archivos (uno por combinación): se cuentan bloques, no archivos.
   const omitidos = new Set(resumen.omitidos.map((o) => `${o.pagina}/${o.bloque}`)).size;
@@ -184,7 +188,14 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             <Alert kind="warn">{causaDelFallo(previsto, "", resumen).causa}</Alert>
           ) : null}
           {pendientes ? (
-            <Alert kind="warn">
+            <Alert
+              kind="warn"
+              acciones={onVerBloque && sinTerminar[0] ? (
+                <PulsoButton variant="link" size="sm" nav onClick={() => onVerBloque(sinTerminar[0].paginaId, sinTerminar[0].id)}>
+                  {sinTerminar.length === 1 ? "Verlo en Diseño" : "Ver el primero en Diseño"}
+                </PulsoButton>
+              ) : undefined}
+            >
               <strong>{pendientes.titulo}</strong>
               {`: ${pendientes.detalle}.`}
             </Alert>
