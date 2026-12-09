@@ -102,6 +102,13 @@
   gap: 0;
 }
 
+/* Antetítulo con el rol de la escala (11/600). .pulso-section-eyebrow, que
+   también lleva, es de 12 px: aquí manda el rol (auditoría fina A2). */
+.pulso-tab-heading .pulso-tab-heading-eyebrow {
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+}
+
 .pulso-tab-heading-eyebrow {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -122,9 +129,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.2px;
+  /* 18/700 en todas las variantes salvo la compacta (auditoría fina A1): la
+     pestaña se distingue de los títulos de tarjeta (14) y de diálogo (16/800).
+     El interlineado de 20 px conserva el marco de 62. */
+  font-size: 18px;
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: -0.01em;
   line-height: 20px;
   color: var(--pulso-text);
 }

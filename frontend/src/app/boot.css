@@ -41,9 +41,9 @@
   /* Acentos por módulo — copia literal de theme.css (que aún no cargó en el
      chunk de entrada) para que las luces de módulo del chooser resuelvan.
      Mantener sincronizado con theme.css / lib/modules.ts. */
-  --pulso-module-editor: #7172c1;
-  --pulso-module-editor-soft: rgba(113, 114, 193, 0.13);
-  --pulso-module-editor-border: rgba(113, 114, 193, 0.32);
+  --pulso-module-editor: #6c6dbf;
+  --pulso-module-editor-soft: rgba(108, 109, 191, 0.13);
+  --pulso-module-editor-border: rgba(108, 109, 191, 0.32);
   --pulso-module-processing: #0f766e;
   --pulso-module-processing-soft: rgba(15, 118, 110, 0.13);
   --pulso-module-processing-border: rgba(15, 118, 110, 0.3);
