@@ -68,7 +68,9 @@ export function criterioSalida(comp: CalcMuestraComponente): string {
     if (comp.tecnica === "prob_conglomerado_multietapico") {
       return `Sobremuestra ${fmtPct(comp.parametros.oversample_pct)}`;
     }
-    return `Cobertura ${fmtPct(comp.parametros.cobertura_objetivo)}`;
+    // La meta declarada (ADR 0143) reescribe la cobertura en el resultado: 300 de 1,800 son 16.7 %, y la
+    // columna Precisión ya la mostraba así mientras esta decía "Cobertura 60.0 %", el parámetro de antes.
+    return `Cobertura ${fmtPct(comp.resultado.cobertura_objetivo ?? comp.parametros.cobertura_objetivo)}`;
   }
   if ((comp.resultado.cuotas_matriz?.length ?? 0) > 0) {
     return "Cuotas por celda";

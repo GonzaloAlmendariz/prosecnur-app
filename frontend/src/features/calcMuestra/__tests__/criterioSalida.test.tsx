@@ -127,3 +127,15 @@ describe("campo editable de la meta de cuota", () => {
     expect(html).toContain('placeholder="20"');
   });
 });
+
+describe("cobertura de un barrido con meta declarada", () => {
+  it("dice la cobertura del resultado, la misma que la columna Precisión", () => {
+    const docentes = {
+      id: "cmp-2", actor: "Docentes", actor_id: "docentes", actor_categoria: "docentes", canal_recojo: "correo",
+      tecnica: "intencion_censal", marco: { estado: "validado", marco_validado: 1800, estratos: [] },
+      parametros: { cobertura_objetivo: 0.6 }, meta: { valor: 300 },
+      resultado: { n_objetivo: 300, cobertura_objetivo: 300 / 1800 },
+    } as unknown as CalcMuestraComponente;
+    expect(criterioSalida(docentes)).toBe("Cobertura 16.7 %");
+  });
+});
