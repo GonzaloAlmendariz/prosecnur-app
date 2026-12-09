@@ -5,6 +5,7 @@
  * Archivo puro: sin React.
  */
 
+import { comparaDePartida } from "../../modelo/compararDePartida";
 import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, preguntasQueSeSuman, type PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, Consulta, ItemDeCifra, ObjetoLibre, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
 import { tituloDeVariasPreguntas } from "../../modelo/rotulos";
@@ -34,7 +35,7 @@ export function perfilDelBloque(b: Bloque, fuente: ReadonlyMap<string, VariableD
 
 /** Consulta de partida de un bloque que todavía no tiene pregunta, con la primera que se elige. */
 export function consultaConPregunta(b: Bloque, v: VariableDeFuente): Consulta {
-  const base: Consulta = b.consulta ?? { medida: "frecuencia", variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null };
+  const base: Consulta = b.consulta ?? { medida: "frecuencia", variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: comparaDePartida(b.tipo), base_datos: null };
   return { ...base, medida: medidaPara(b.tipo, v.tipo), variables: [v.variable], cruce: null };
 }
 

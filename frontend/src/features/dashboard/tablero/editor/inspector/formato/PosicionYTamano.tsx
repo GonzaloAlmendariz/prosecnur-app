@@ -21,7 +21,7 @@ export function PosicionYTamano({ bloque }: { bloque: Bloque }) {
   // Un bloque guardado bajo el mínimo de su tipo lo dice con la frase de la tabla.
   const bajoElMinimo = p.ancho < minimo.ancho || p.alto < minimo.alto;
   const pedir = (pedido: Parameters<typeof posicionPedida>[2]) => {
-    const siguiente = posicionPedida(bloque.tipo, p, pedido, bloque.aspecto);
+    const siguiente = posicionPedida(bloque.tipo, p, pedido, bloque.aspecto, bloque.consulta);
     if (siguiente.col !== p.col || siguiente.fila !== p.fila || siguiente.ancho !== p.ancho || siguiente.alto !== p.alto) ponerPosicion(bloque, siguiente);
   };
   return (

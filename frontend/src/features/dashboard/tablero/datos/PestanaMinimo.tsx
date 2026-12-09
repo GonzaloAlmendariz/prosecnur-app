@@ -12,7 +12,6 @@
 import { useEffect } from "react";
 
 import { Alert } from "../../../../components/Alert";
-import { Panel } from "../../../../components/Panel";
 import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
@@ -26,6 +25,8 @@ import { useTableroStore } from "../estado/useTableroStore";
 import { editarDocumento } from "./editarDocumento";
 import { ejemploDeBasePequena, ejemplosDelMinimo, filtrosConBasePequena, type EjemploDelMinimo } from "./modeloDatos";
 import { useCapasVigentes } from "../estado/baseVigente";
+import { tarjetasDeBasePequena } from "./basePequena";
+import { TarjetasDeBasePequena } from "./TarjetasDeBasePequena";
 
 type Regla = { id: string; rango: string; publicado: string; ejemplo: EjemploDelMinimo | null; tono: "chica" | "media" | "grande" };
 
@@ -69,35 +70,7 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
           <p className="tablero-hoja-vacio">{`Ninguna categoría de las preguntas que pueden ser filtro tiene menos de ${umbral} casos.`}</p>
         )}
         {conBasePequena.length ? (
-          <ul className="tablero-datos-chicas" aria-label="Categorías con base pequeña" data-qa-geometry-group="tablero/datos/chicas" data-qa-geometry-contract="intrinsic">
-            {conBasePequena.map((x) => (
-              <li key={x.variable}>
-                <Panel variant="subtle" noPadding className="tablero-datos-chica" aria-label={x.pregunta}>
-                <span className="tablero-datos-chica-pregunta">
-                  <strong>{x.pregunta}</strong>
-                  {x.enLaBarra ? (
-                    <span className="tablero-datos-filtro">
-                      <Filter size={12} aria-hidden="true" />
-                      En la barra
-                    </span>
-                  ) : null}
-                </span>
-                <ul className="tablero-datos-chica-categorias">
-                  {x.categorias.map((c) => (
-                    <li key={c.codigo}>
-                      <span className="tablero-datos-categoria-nombre" title={c.etiqueta}>{c.etiqueta}</span>
-                      {/* La barra dibuja los casos de R contra el umbral: llena, la categoría dejaría de ser base pequeña. */}
-                      <span className="tablero-datos-chica-barra" aria-hidden="true">
-                        <i style={{ transform: `scaleX(${Math.min(1, c.n / umbral)})` }} />
-                      </span>
-                      <span className="tablero-datos-categoria-casos">{formatoConteoDe(c.n, "caso")}</span>
-                    </li>
-                  ))}
-                </ul>
-                </Panel>
-              </li>
-            ))}
-          </ul>
+          <TarjetasDeBasePequena tarjetas={tarjetasDeBasePequena(conBasePequena)} umbral={umbral} />
         ) : null}
       </SeccionDeHoja>
     </>

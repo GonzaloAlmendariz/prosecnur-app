@@ -437,3 +437,44 @@ reporte_enumeradores <- function(
 
   invisible(output_file)
 }
+
+#' Aviso para la persona cuando la columna del enumerador no existe en ninguna base
+#'
+#' La generación de enumeradores corre en un job. Sin esta comprobación previa,
+#' una columna configurada que ya no existe (se renombró en el XLSForm, se cargó
+#' otra base) lanzaba el proceso de fondo y fallaba recién adentro: con una base,
+#' con el mensaje del motor ("`col_enumerador` no existe en `data`"); con varias,
+#' después de copiar todas las bases al worker.
+#'
+#' Las bases que sí tienen la columna se procesan y las demás se omiten (el job
+#' lo informa en `bases`), así que solo se avisa cuando no queda ninguna.
+#'
+#' @param data_sources Lista nombrada de data.frames, una por base.
+#' @param col_enumerador Nombre de la columna configurada.
+#' @return `NULL` si al menos una base tiene la columna; si no, el mensaje.
+#' @keywords internal
+enumeradores_aviso_columna_ausente <- function(data_sources, col_enumerador) {
+  if (length(data_sources) == 0L) {
+    return(NULL)
+  }
+
+  tiene_columna <- vapply(
+    data_sources,
+    function(base) col_enumerador %in% names(base),
+    logical(1)
+  )
+  if (any(tiene_columna)) {
+    return(NULL)
+  }
+
+  donde <- if (length(data_sources) == 1L) {
+    "en la base"
+  } else {
+    sprintf("en ninguna de las %d bases", length(data_sources))
+  }
+  sprintf(
+    "La columna del enumerador \"%s\" no existe %s.",
+    col_enumerador,
+    donde
+  )
+}
