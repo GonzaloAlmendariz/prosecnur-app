@@ -130,51 +130,16 @@
   gap: var(--pulso-space-2) var(--pulso-space-3);
 }
 
-/* Las colas parten en dos filas cuando no caben (C4). Antes desplazaban en
- * horizontal sin barra visible, con el borde desvanecido: a 1024 "No cuentan"
- * salía cortado y "Anulados" quedaba fuera, sólo alcanzable con la rueda
- * horizontal o el tabulador. */
-.mon-ban-segmentado {
-  display: inline-flex;
+/* Las colas van en el segmentado del kit (`.pulso-segmentado`, kit-segmentado.css). Si a una ventana más
+ * angosta que la matriz no le caben, parten en dos filas antes que salirse (C4): nunca se desplazan en
+ * horizontal sin barra visible. */
+.mon-ban-segmentado.pulso-segmentado.pulso-gliding-tab-list {
   flex-wrap: wrap;
   max-width: 100%;
-  padding: 2px;
-  border: 1px solid var(--pulso-border);
-  border-radius: 10px;
-  background: var(--pulso-surface-3);
 }
 
-.mon-ban-segmentado button {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  white-space: nowrap;
-  gap: 6px;
-  height: 28px;
-  padding: 0 var(--pulso-space-3);
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-  cursor: pointer;
-  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.mon-ban-segmentado button:not(.is-active):hover {
-  color: var(--pulso-text);
-}
-
-.mon-ban-segmentado button:active {
-  transform: scale(var(--mov-press, 0.97));
-}
-
-.mon-ban-segmentado button.is-active {
-  background: var(--pulso-surface);
-  color: var(--pulso-text);
-  box-shadow: var(--pulso-shadow-low);
+.mon-ban-segmentado.pulso-segmentado.pulso-gliding-tab-list > button b {
+  font-variant-numeric: tabular-nums;
 }
 
 .mon-ban-base {
@@ -482,7 +447,6 @@
 }
 
 .mon-ban-lista-filtros button:focus-visible,
-.mon-ban-segmentado button:focus-visible,
 .mon-ban-tabla tbody th button:focus-visible,
 .mon-ban-tabla-marco:focus-visible,
 .mon-ban-cerrar:focus-visible,
