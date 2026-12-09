@@ -71,3 +71,10 @@ describe("vacío de la condición (recorrido 2026-12-08)", () => {
     expect(vacioDeCondicion(false, false)).toBe("Sin condición: aparece siempre.");
   });
 });
+
+test("sin texto: la ficha no repite el aviso si el campo de texto está a la vista", () => {
+  const avisos = [{ id: "label-12" }, { id: "duplicate-name-p1" }];
+  expect(avisosDeFicha(avisos, "text", true).map((a) => a.id)).toEqual(["duplicate-name-p1"]);
+  // Pregunta de experimento: el texto se edita en Experimentos y el aviso se queda.
+  expect(avisosDeFicha(avisos, "text", false).map((a) => a.id)).toEqual(["label-12", "duplicate-name-p1"]);
+});

@@ -1,4 +1,5 @@
 import { esMetadato } from "./kit/tiposPregunta";
+import { pedirFocoAlCrear } from "./canvas/ficha/focoAlCrear";
 import { ProveedorReglas } from "./kit";
 import { alcanceDeLectura } from "./kit/alcanceLectura";
 import {
@@ -2202,6 +2203,8 @@ export default function XlsformEditorPage() {
       });
     });
     if (isSelect) setCatalogFocus(listName);
+    // La ficha abre con el cursor en el texto, que nace vacío (un cálculo abre en su fórmula; un oculto no tiene texto).
+    if (nextBaseType !== "calculate" && nextBaseType !== "hidden" && !celdas?.label) pedirFocoAlCrear(nextName);
     setSelection({ kind: "survey", rowIndex: insertionIndex });
     return nextName;
   }
