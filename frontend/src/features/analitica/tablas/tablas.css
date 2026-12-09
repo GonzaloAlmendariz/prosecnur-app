@@ -1337,3 +1337,8 @@
     animation: none;
   }
 }
+
+/* R29: sin variables de cruce, la lista no repite el vacío del centro; queda una línea alineada con el buscador. */
+.tablas-preguntas-nota {
+  margin-inline: var(--pulso-space-4);
+}

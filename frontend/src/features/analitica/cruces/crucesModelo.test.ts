@@ -329,10 +329,17 @@ describe("nombre corto de una variable de cruce", () => {
 });
 
 describe("vacío de la lista de preguntas de Cruces (H6, segunda pasada)", () => {
-  it("sin variables de cruce no dice que el archivo no tiene preguntas: dice cuántas hay para cruzar", () => {
-    expect(vacioDePreguntasDeCruces(0, 171)).toEqual({ titulo: "Aún no hay variables de cruce", descripcion: "171 variables disponibles para cruzar." });
-    expect(vacioDePreguntasDeCruces(0, 1)?.descripcion).toBe("1 variable disponible para cruzar.");
-    expect(vacioDePreguntasDeCruces(0, 0)?.titulo).toBe("Sin variables para cruzar");
+  it("R29: sin variables de cruce la lista deja una línea, sin recuadro; el vacío con la cuenta va en el centro", () => {
+    expect(vacioDePreguntasDeCruces(0, 171)).toEqual({ titulo: "", descripcion: "Las preguntas aparecen al elegir una variable de cruce.", forma: "nota" });
+    expect(vacioDePreguntasDeCruces(0, 0)?.descripcion).toBe("Sin preguntas que cruzar.");
+    const sinVariables = respuestaSinVariablesDeCruce();
+    expect(causaDelVacio(sinVariables, { modo: "instrumento" }, 171)).toEqual({
+      titulo: "Sin variables de cruce",
+      descripcion: "Las tablas salen al elegir una. Hay 171 variables disponibles para cruzar.",
+      agregarVariable: true,
+    });
+    expect(causaDelVacio(sinVariables, { modo: "instrumento" }, 1).descripcion).toContain("1 variable disponible para cruzar.");
+    expect(causaDelVacio(sinVariables, { modo: "instrumento" }, 0)).toMatchObject({ titulo: "Sin variables para cruzar", agregarVariable: false });
   });
 
   it("con variables de cruce rige el vacío de la lista", () => {
