@@ -24,6 +24,7 @@ import {
   sePuedeEditar,
   validarCorteNuevo,
 } from "./modeloCortes";
+import type { CorteDeSupervision } from "../../../api/materialTelefonicaSupervision";
 import type { DatosDeLaSupervision } from "./SupervisionTelefonica";
 
 type Props = {
@@ -83,7 +84,9 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
     setAbierto(true);
   };
 
-  const fechasDe = (lista: readonly { desde: string; hasta: string }[]) => lista.map(({ desde: d, hasta: h }) => ({ desde: d, hasta: h }));
+  // El PUT lleva solo los cortes que planea Material: los que mandó Monitoreo no se guardan aquí.
+  const fechasDe = (lista: readonly CorteDeSupervision[]) =>
+    lista.filter((c) => c.origen !== "monitoreo").map(({ desde: d, hasta: h }) => ({ desde: d, hasta: h }));
 
   const crear = async (e: FormEvent) => {
     e.preventDefault();
