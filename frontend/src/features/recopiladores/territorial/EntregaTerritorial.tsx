@@ -11,8 +11,8 @@
 // muestra (C3) y el scroll del panel de la sección (C4).
 
 import { useMemo } from "react";
-import { Activity, Users } from "../../../vendor/lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Users } from "../../../vendor/lucide-react";
+import { Link } from "react-router-dom";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 
 import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
@@ -27,7 +27,7 @@ import { armarTablero } from "./modeloTablero";
 import { ZonasAsignadas, type AsignarZona } from "./ZonasAsignadas";
 import { SupervisoresDelPlan } from "./SupervisoresDelPlan";
 import { cuerpoConZona, motivoDeBloqueo } from "./modeloAsignacion";
-import { PulsoButton } from "../../../components/PulsoButton";
+import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
 import { A_MONITOREO_TERRITORIAL, PROPIO_TERRITORIAL, coberturaDeAsignacion, filasDelTraspasoTerritorial } from "../campanas/filasDelTraspaso";
 import "./paquetes.css";
@@ -52,7 +52,6 @@ export function EntregaTerritorial({ unidades, vista, hrefDeUmp }: Props) {
   const tablero = useMemo(() => armarTablero(unidades, asignacion.datos), [unidades, asignacion.datos]);
   // En cuotas con fichas, el mismo tablero con las fichas por sede o zona (sólo con la asignación ya leída).
   const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos) : null), [unidades, asignacion.datos]);
-  const navigate = useNavigate();
   if (!unidades) {
     return (
       <div className="rec-terr-seccion" data-qa-geometry-capacity="owned">
@@ -74,7 +73,7 @@ export function EntregaTerritorial({ unidades, vista, hrefDeUmp }: Props) {
           modo="territorial"
           filas={filasDelTraspasoTerritorial(unidades, lectura, cobertura)}
           propio={PROPIO_TERRITORIAL}
-          accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_TERRITORIAL)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
+          accion={<AbrirEnModulo modulo="monitoreo" ruta={A_MONITOREO_TERRITORIAL} variant="primary" />}
         />
       ) : null}
       {vista === "plan" ? <PlanDeLaEntrega unidades={unidades} asignacion={asignacion} tablero={tablero} deCuotas={deCuotas} conFoto={conFoto} enCuotas={enCuotas} hrefDeUmp={hrefDeUmp} /> : null}

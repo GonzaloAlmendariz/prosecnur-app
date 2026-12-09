@@ -30,5 +30,4 @@ Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `t
   `MiniaturaA4.tsx` y sus CSS) ya no se usan en la territorial. No se borran en este frente: los citan tres contratos
   (`conteosConMiles.contract.test.ts`, `columnasDeRuteo.test.ts`, `panelesHermanosAlRas.contract.test.ts`) y el
   borrado de archivos pide confirmación (gate 3 de CLAUDE.md). Comprobado con `grep -rn Maqueta frontend/src`.
-- El "Abrir Monitoreo" de Entrega › Traspaso territorial (`EntregaTerritorial.tsx`) pasa a `components/AbrirEnModulo.tsx`
-  cuando ese componente llegue a la base: vive en el PR 40 y esta rama no lo tiene (`ls frontend/src/components/AbrirEnModulo*`).
+- (Resuelto tras traer el PR 40) El "Abrir Monitoreo" de Entrega › Traspaso territorial y el de aulas (`DeliverySection.tsx`) usan `components/AbrirEnModulo.tsx`.
