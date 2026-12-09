@@ -14,6 +14,8 @@ import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
 import { OtrasColumnasFicha } from "./OtrasColumnasFicha";
 import { TipoExtraFicha } from "./TipoExtraFicha";
+import { EspecifiqueOtro } from "./EspecifiqueOtro";
+import { opcionOtro } from "./especifiqueOtro";
 import { preguntasDeListado } from "./OpcionesDeListado";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -73,7 +75,8 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             structure={structure}
             onChoiceFilter={(v) => acciones.campo("choice_filter", v)}
           />
-          <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} />
+          <TipoExtraFicha node={node} onTipo={(t) => acciones.campo("type", t)} listaConOtro={!!opcionOtro(catalogs, node.typeInfo.listName)} />
+          <EspecifiqueOtro node={node} survey={survey} catalogs={catalogs} onEditar={acciones.editarFormulario} onSeleccionar={acciones.seleccionarFila} />
           {node.typeInfo.base === "range" ? (
             <EscalaFicha key={node.rowIndex} parameters={node.parameters} onCambio={(v) => acciones.campo("parameters", v)} />
           ) : null}

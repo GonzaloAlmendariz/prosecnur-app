@@ -481,3 +481,23 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-oblig .pulso-estado-vacio--compacto { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
 .xfh-oblig .pulso-estado-vacio--compacto .pulso-estado-vacio-texto { align-self: center; }
 .xfh-oblig .pulso-estado-vacio--compacto .pulso-estado-vacio-accion { grid-column: 2; flex-wrap: wrap; }
+
+/* "Otro, especifique" en un paso (2026-12-09): la opción Otro de la lista sin su pregunta para escribirla. */
+.xfh-especifique {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  margin-top: var(--pulso-space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+.xfh-especifique p {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+  line-height: 1.4;
+}
+.xfh-especifique strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
