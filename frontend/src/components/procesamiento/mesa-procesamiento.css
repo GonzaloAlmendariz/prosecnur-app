@@ -696,3 +696,17 @@
 .pulso-main--processing .pulso-adaptive-main::-webkit-scrollbar-thumb:hover {
   background: var(--pulso-text-faint) padding-box;
 }
+
+/* Zona de clic (auditoría, pasada 8): la cifra enlazada ("4/54") mide 19 px de alto; su zona llega a 25. */
+.pulso-cifra-pestana dd a,
+.tablas-cifra-cabecera dd a {
+  position: relative;
+}
+
+/* Hacia los lados alcanza para una cifra de un dígito ("0", 10 px): el relleno de la cifra deja 16 px libres. */
+.pulso-cifra-pestana dd a::after,
+.tablas-cifra-cabecera dd a::after {
+  content: "";
+  position: absolute;
+  inset: -4px -8px;
+}

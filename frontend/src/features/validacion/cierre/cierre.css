@@ -513,3 +513,14 @@ button.pulso-ci-nombre:focus-visible {
     order: -1;
   }
 }
+
+/* Zona de clic (auditoría, pasada 8): el nombre de la regla mide 17 px de alto; su zona llega a 25. */
+button.pulso-ci-nombre {
+  position: relative;
+}
+
+button.pulso-ci-nombre::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
