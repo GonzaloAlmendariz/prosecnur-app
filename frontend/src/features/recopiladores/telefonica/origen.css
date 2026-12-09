@@ -24,8 +24,8 @@
   gap: var(--pulso-space-3);
 }
 
-/* Cinco columnas hasta unos 150 px por columna; un nombre largo pasa a dos líneas dentro de su tarjeta. */
-@container (max-width: 760px) { .rec-tel-status { --rec-tel-st-columnas: 3; } }
+/* Cinco columnas piden unos 190 px cada una: por debajo, los nombres se partían en tres renglones (1024). */
+@container (max-width: 960px) { .rec-tel-status { --rec-tel-st-columnas: 3; } }
 @container (max-width: 520px) { .rec-tel-status { --rec-tel-st-columnas: 2; } }
 @container (max-width: 380px) { .rec-tel-status { --rec-tel-st-columnas: 1; grid-auto-rows: auto; } }
 
