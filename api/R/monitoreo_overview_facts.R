@@ -247,15 +247,30 @@ monitoreo_efectividad_overview_facts <- function(dashboard, goals = NULL) {
 # `aulas_universitarias_reports`; el espejo solo garantiza frescura (mismas
 # llaves que ya consumia el home, sin cambiar su semantica).
 .MONITOREO_OVERVIEW_AULAS_KEYS <- c(
-  "respuestas_total", "respuestas_validas", "avance_pct", "quota_cells_pending", "brechas"
+  "respuestas_total", "respuestas_validas", "avance_pct", "quota_cells_pending", "brechas",
+  "meta", "aulas_aplicadas"
 )
 
 monitoreo_aulas_overview_facts <- function(dashboard) {
   if (!is.list(dashboard)) return(NULL)
-  kpis <- (dashboard$aulas_universitarias_reports %||% list())$kpis %||% NULL
+  reports <- dashboard$aulas_universitarias_reports %||% list()
+  kpis <- reports$kpis %||% NULL
   if (!is.list(kpis) || !length(kpis)) return(NULL)
   facts <- kpis[.MONITOREO_OVERVIEW_AULAS_KEYS]
   names(facts) <- .MONITOREO_OVERVIEW_AULAS_KEYS
+  # **El avance y la meta, los mismos que dice Monitoreo.** Los kpis del
+  # tablero no traen ni el uno ni la otra: el avance de la cabecera de
+  # Monitoreo es `avance_cuota$total` (válidas sobre la cuota del diseño o la
+  # meta del plan). Sin copiarlo, el Home decía "sin avance" con Monitoreo en
+  # 25 % (8 de 32).
+  total <- (reports$avance_cuota %||% list())$total %||% list()
+  cuota <- .monitoreo_num(total$cuota, NA_real_)
+  if (is.null(facts$meta) && is.finite(cuota) && cuota > 0) facts$meta <- cuota
+  pct <- .monitoreo_num(total$avance_pct, NA_real_)
+  if (is.null(facts$avance_pct) && is.finite(pct)) facts$avance_pct <- pct
+  if (is.null(facts$respuestas_validas) && !is.null(total$respuestas_validas)) {
+    facts$respuestas_validas <- total$respuestas_validas
+  }
   if (all(vapply(facts, is.null, logical(1)))) return(NULL)
   facts
 }

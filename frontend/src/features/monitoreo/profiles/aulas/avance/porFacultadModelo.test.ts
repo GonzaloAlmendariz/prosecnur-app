@@ -285,3 +285,11 @@ describe("claveDeGrupo", () => {
     expect(claveDeGrupo("  Ciencias   e Ingeniería ")).toBe("CIENCIAS E INGENIERIA");
   });
 });
+
+describe("artículo del eje", () => {
+  it("la facultad, la sede y la carrera; el nivel y el programa", async () => {
+    const { esFemenino } = await import("./porFacultadModelo");
+    expect(["Facultad", "Sede", "Carrera", "Escuela profesional"].every(esFemenino)).toBe(true);
+    expect(["Nivel", "Programa", "Ciclo", "Grado"].some(esFemenino)).toBe(false);
+  });
+});

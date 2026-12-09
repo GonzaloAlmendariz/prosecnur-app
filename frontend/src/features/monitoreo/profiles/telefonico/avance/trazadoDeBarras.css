@@ -160,7 +160,7 @@
 }
 
 .mon-trazado-cifra.is-final {
-  color: var(--pulso-module-monitoring);
+  color: var(--mon-dato);
 }
 
 .mon-trazado-linea {
@@ -174,7 +174,7 @@
 
 .mon-trazado-linea polyline {
   fill: none;
-  stroke: var(--pulso-module-monitoring);
+  stroke: var(--mon-dato);
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -183,7 +183,7 @@
   position: absolute;
   width: 8px;
   height: 8px;
-  border: 2px solid var(--pulso-module-monitoring);
+  border: 2px solid var(--mon-dato);
   border-radius: 50%;
   background: var(--pulso-surface);
   transform: translate(-50%, 50%);
