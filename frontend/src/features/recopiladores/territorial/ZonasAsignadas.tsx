@@ -72,7 +72,10 @@ const columnasDeFichas = (conEstrato: boolean, leyendo: boolean): PulsoTableColu
   { id: "ficha", encabezado: "Ficha", ancho: 84, celda: ({ ficha }) => <strong>{ficha.label}</strong> },
   { id: "destino", encabezado: "Zona o área", ancho: 170, celda: ({ ficha }) => destinoDeFicha(ficha) },
   { id: "rango", encabezado: "Encuestas", ancho: 100, tipo: "cifra", celda: ({ ficha }) => rangoDeFicha(ficha) || SIN_CIFRA },
-  ...(conEstrato ? [{ id: "estrato", encabezado: "Estrato", ancho: 150, celda: ({ ficha }: FilaDeFicha) => ficha.estrato_rotulo || SIN_CIFRA }] : []),
+  ...(conEstrato ? [{ id: "estrato", encabezado: "Estrato", ancho: 150, celda: ({ ficha }: FilaDeFicha) => ficha.estrato_rotulo
+    // La muestra puede estratificar solo algunas zonas (en la práctica, Cusco por lugar de nacimiento y Lima sin
+    // estrato): la ficha de una zona sin estrato lo dice en vez de quedar con una raya.
+    || <span className="rec-terr-sin-asignar" title="La muestra no estratifica esta zona o área">Sin estrato</span> }] : []),
   { id: "quien", encabezado: "Encuestador", ancho: 240, celda: ({ encuestadores }) => quien(encuestadores, leyendo) },
 ];
 
