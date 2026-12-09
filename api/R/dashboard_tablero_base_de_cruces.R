@@ -68,7 +68,8 @@ TABLERO_AVISO_BASE_DE_CRUCES <- "base_de_cruces_distinta"
                                                            orders_list = fuente$orders_list,
                                                            mostrar_todo = fuente$mostrar_todo,
                                                            codigos_solo_si_presentes = fuente$codigos_especiales),
-    media = .tablero_medida_media(fuente, data, var, sin_minimo)$base,
+    # La mediana cuenta los mismos casos válidos que la media.
+    media = , mediana = .tablero_medida_media(fuente, data, var, sin_minimo)$base,
     conteo = .tablero_medida_conteo(fuente, data, consulta, sin_minimo)$base,
     # Promedio: quienes dieron una respuesta que entra (`codigos`), sobre la tabla de su frecuencia.
     promedio = {
