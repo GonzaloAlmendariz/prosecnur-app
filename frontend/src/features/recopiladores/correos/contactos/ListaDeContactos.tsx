@@ -11,7 +11,7 @@
 
 import type { ColumnaDeContactos, FiltroDeEstado, FiltroDeRespuesta, PaginaDeContactos } from "../../../../api/mailContactos";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { Switch } from "../../../../components/Switch";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Users } from "../../../../vendor/lucide-react";
 import { TableScroll } from "../../TableScroll";
 import { ETIQUETA_DE_ESTADO, cifraDeLaLista, columnasDeLaLista, paginas, rangoDePagina, textoDeRespuesta } from "./modeloContactos";
@@ -93,15 +93,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
             {RESPUESTAS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
           {otrasColumnas || todas ? (
-            <span className="rec-contactos-interruptor">
-              <Switch
-                id="rec-contactos-todas-columnas"
-                checked={todas}
-                ariaLabel="Todas las columnas"
-                onToggle={() => st().setTodasLasColumnas(!todas)}
-              />
-              <label htmlFor="rec-contactos-todas-columnas">Todas las columnas</label>
-            </span>
+            <PulsoSwitch size="sm" label="Todas las columnas" ariaLabel="Todas las columnas" checked={todas} onCheckedChange={(v) => st().setTodasLasColumnas(v)} />
           ) : null}
         </div>
       </header>
@@ -141,7 +133,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
                   <th scope="col">Nombre</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Enlace</th>
-                  <th scope="col">Respondió</th>
+                  {respuestasLeidas ? <th scope="col">Respondió</th> : null}
                   {columnas.map((c) => <th key={c.key} scope="col">{c.label}</th>)}
                 </tr>
               </thead>
@@ -156,7 +148,9 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
                       </span>
                     </td>
                     <td>{fila.tiene_enlace ? "Sí" : <span className="rec-contactos-sin">—</span>}</td>
-                    <td className={fila.a_medias && !fila.respondio ? "rec-contactos-a-medias" : undefined}>{textoDeRespuesta(fila)}</td>
+                    {respuestasLeidas ? (
+                      <td className={fila.a_medias && !fila.respondio ? "rec-contactos-a-medias" : undefined}>{textoDeRespuesta(fila)}</td>
+                    ) : null}
                     {columnas.map((c) => (
                       <td key={c.key}>{fila.valores[c.key] ?? <span className="rec-contactos-sin">—</span>}</td>
                     ))}
@@ -197,7 +191,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
           </nav>
         </>
       ) : (
-        <CargaDeBloque label="Leyendo la lista…" />
+        <CargaDeBloque label="Leyendo la lista" />
       )}
     </section>
   );

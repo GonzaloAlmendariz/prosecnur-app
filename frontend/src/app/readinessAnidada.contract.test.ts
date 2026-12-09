@@ -145,6 +145,10 @@ const FALSE_TRANSITORIO: Record<string, string> = {
     "lectura de GET /api/planner/modos (ADR 0122 P2): con los modos decide el aterrizaje y con el error publica vacio:planner-ilegible",
   "features/hojasRuta/mapa/HojasRutaMapaPage.tsx":
     "lectura de /api/hojas-ruta/state del lienzo (ADR 0114): con el estado o con el error de lectura publica hojas-ruta",
+  "features/recopiladores/territorial/MaquetaFicha.tsx":
+    "cara 2 de la ficha por UMP (M20): sólo mientras lee la cartografía del distrito (useGeometriaDistrito); con el mapa pinta MapaManzana sin marca y sin él publica vacio:mapa-sin-cartografia",
+  "features/recopiladores/territorial/MapaDeZona.tsx":
+    "plano de la hoja de zona (M20): sólo mientras lee la cartografía del distrito; con el mapa pinta el SVG sin marca y sin él publica vacio:mapa-sin-cartografia",
   "features/recopiladores/ConfirmarResembrado.tsx":
     "previsualización dry_run del resembrado: en error y con la previsualización cargada publica true",
   "components/CargaDeBloque.tsx":

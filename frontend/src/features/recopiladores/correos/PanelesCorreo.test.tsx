@@ -51,7 +51,8 @@ describe("ColumnaDeBloques", () => {
     );
     expect(html).toContain("Asunto y vista previa");
     expect(html).toContain("Cabecera de logos");
-    expect(html).toContain("CCSS Perfil 2026");
+    expect(html).toContain("De un estudio de perfil del estudiante");
+    expect(html).not.toContain("CCSS Perfil");
     expect(html).toContain("1 por corregir");
     // Los campos se nombran como los dice el equipo; la llave {{…}} es del motor (H2).
     expect(html).toContain(">Carrera</button>");

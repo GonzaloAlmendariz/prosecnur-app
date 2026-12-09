@@ -79,20 +79,22 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).not.toContain("Sin nombre en la Ficha del estudio");
   });
 
-  it("las etapas de aulas son sus secciones, sin check: el registro no dice cuál está cerrada", () => {
+  it("las etapas de aulas son sus secciones; sin cierres en el registro marcan lo que el estado prueba (M11)", () => {
     const html = lista(LLENO);
     const aulas = html.slice(html.indexOf('data-campana="aulas.principal"'), html.indexOf('data-campana="correo.egresados"'));
     expect(aulas).toContain('aria-label="Secciones"');
     for (const seccion of ["Origen", "Accesos", "Material", "Revisión", "Entrega"]) expect(aulas).toContain(seccion);
-    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(5);
-    expect(aulas).not.toContain("is-cerrada");
+    // 2,468 unidades: Origen está; 120 de 175 titulares con enlace: Accesos no. Las demás, sin dato.
+    expect(aulas).toMatch(/class="rec-etapa is-cerrada" data-cierre="cerrada"[^>]*title="Origen"/);
+    expect(aulas).toMatch(/class="rec-etapa" data-cierre="abierta"[^>]*title="Accesos"/);
+    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(3);
   });
 
   it("en correo cada envío es una etapa; la exportada se cierra con check", () => {
     const html = lista(LLENO);
     const correo = html.slice(html.indexOf('data-campana="correo.egresados"'));
     expect(correo).toContain('aria-label="Envíos"');
-    expect(correo).toContain('class="rec-etapa is-cerrada" data-cierre="cerrada" data-qa-geometry-member="true" title="Invitación, exportado 02/09"');
+    expect(correo).toContain('class="rec-etapa is-cerrada" data-cierre="cerrada" data-qa-geometry-member="true" title="Invitación, exportado 2 set"');
     expect(correo).toContain('class="rec-etapa" data-cierre="abierta" data-qa-geometry-member="true" title="Recordatorio 1, pendiente"');
     expect(correo.match(/lucide-check/g)).toHaveLength(1);
   });
@@ -156,6 +158,12 @@ describe('"Nueva campaña"', () => {
     const enlace = "Enviar la muestra desde Hojas de ruta";
     expect(tipos(sinEnvio)).toContain(enlace);
     expect(tipos(sinEnvio, "telefonica")).not.toContain(enlace);
+    // En un estudio que no ofrece el territorial (telefónico, correo), el enlace tampoco aparece.
+    const sinTerritorial: RegistroDeCampanas = {
+      ...sinEnvio,
+      tipos: sinEnvio.tipos.map((t) => (t.tipo === "territorial" ? { ...t, del_estudio: false } : t)),
+    };
+    expect(tipos(sinTerritorial)).not.toContain(enlace);
   });
 
   it("aulas se deshabilita si el proyecto ya tiene la suya", () => {

@@ -229,7 +229,7 @@ collection_mail_reglas_put <- function(sid, campaign_id, siempre_activo = NULL, 
     }
     if (v != r$porcentaje && nzchar(r$sorteado_en)) {
       stop_api(409, "E_COLLECTION_MAIL_REGLAS_SORTEADO",
-               "El grupo de control ya se sorteó: para cambiar el porcentaje, vuelve a sortear.")
+               "El grupo de control ya se eligió: para cambiar el porcentaje, elígelo de nuevo.")
     }
     r$porcentaje <- v
   }
@@ -277,7 +277,7 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
   }
   if (nzchar(r$sorteado_en) && !isTRUE(rehacer)) {
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SORTEADO",
-             "El grupo de control ya se sorteó y cada persona conserva su grupo.")
+             "El grupo de control ya se eligió y cada persona conserva su grupo.")
   }
   store <- .cmail_recipients_load(session, id)
   if (is.null(store)) stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_LISTA", "Importa primero la lista de contactos de la campaña.")
@@ -286,7 +286,7 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
   personas <- .mreg_personas_sorteo(store)
   if (length(personas) < 2L) {
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_PERSONAS",
-             "La lista no tiene personas suficientes para sortear un grupo de control.")
+             "La lista no tiene personas suficientes para elegir un grupo de control.")
   }
   control <- .mreg_sortear_control(personas, r$porcentaje, semilla, id)
   store$grupo_control <- control

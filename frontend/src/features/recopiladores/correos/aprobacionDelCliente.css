@@ -2,7 +2,7 @@
 
 .rec-apr {
   display: grid;
-  grid-template-columns: minmax(340px, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--pulso-space-3);
   align-items: start;
 }
@@ -12,7 +12,7 @@
   .rec-apr { grid-template-columns: minmax(0, 1fr); }
 }
 
-.rec-apr-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-apr-nota { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 .rec-apr-linea { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .rec-apr-hito {
@@ -44,8 +44,8 @@
 .rec-apr-hito[data-tipo="observado"] .rec-apr-punto { background: var(--pulso-warn-accent); box-shadow: 0 0 0 3px var(--pulso-warn-bg); }
 .rec-apr-hito-cuerpo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rec-apr-hito-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--pulso-space-2); }
-.rec-apr-fecha { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; }
-.rec-apr-detalle { margin: 0; color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
+.rec-apr-fecha { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; }
+.rec-apr-detalle { margin: 0; color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 .rec-apr-aviso {
   display: flex;
@@ -78,3 +78,44 @@
 .rec-apr > .pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
 .rec-apr > .pulso-panel > .pulso-panel-header { margin-bottom: 0; }
 .rec-apr-hito-cabeza > b { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+
+/* Los tres pasos de la aprobación, de izquierda a derecha, sobre el historial. */
+.rec-apr-pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-3);
+  padding: 0 0 var(--pulso-space-3);
+  list-style: none;
+  border-bottom: 1px solid var(--pulso-border);
+}
+.rec-apr-paso { display: flex; align-items: flex-start; gap: var(--pulso-space-2); min-width: 0; }
+.rec-apr-paso-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pulso-border-strong, var(--pulso-border));
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+}
+.rec-apr-paso[data-estado="hecho"] .rec-apr-paso-num {
+  border-color: var(--pulso-module-fieldkit);
+  background: var(--pulso-module-fieldkit);
+  color: var(--pulso-surface);
+}
+.rec-apr-paso[data-estado="siguiente"] .rec-apr-paso-num {
+  border-color: var(--pulso-module-fieldkit);
+  color: var(--pulso-module-fieldkit);
+}
+.rec-apr-paso-texto { display: flex; flex-direction: column; min-width: 0; font-size: var(--pulso-type-caption-size); line-height: 1.35; }
+.rec-apr-paso-texto b { color: var(--pulso-text); font-weight: 600; }
+.rec-apr-paso-texto span { color: var(--pulso-text-soft); }
+.rec-apr-paso[data-estado="pendiente"] .rec-apr-paso-texto b { color: var(--pulso-text-soft); font-weight: 500; }
+
+/* Quitar un hito es secundario: gris, y rojo solo al pasar el cursor (igual que en Lista de prueba). */
+.rec-apr-quitar.pulso-button { color: var(--pulso-text-soft); }
+.rec-apr-quitar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }

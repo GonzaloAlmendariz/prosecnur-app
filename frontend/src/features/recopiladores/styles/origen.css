@@ -7,15 +7,14 @@
  * - C2: dos columnas fijas —lista y panel de 340 px—; 0 o 2.000 diferencias
  *   no mueven el marco.
  * - C3: el vacío de la lista vive dentro de su caja, con alto intrínseco.
- * - C4: en ancho y alto suficientes la caja de filas y el cuerpo del panel son
- *   dueños de su scroll y el panel de pestaña queda quieto; en compacto todo
- *   fluye y el panel de pestaña es el único dueño.
+ * - C4: el panel de pestaña es el único dueño del scroll: la cadena de entrega
+ *   va arriba y ocupa media pantalla, así que el panel de conexión crece con su
+ *   contenido. Solo la caja de filas tiene tope propio (hasta 200 filas por lista).
  */
 
 .rec-tab-panel:has(> .rec-origen-contenedor) {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  overflow: hidden;
+  display: block;
+  overflow-y: auto;
 }
 
 .rec-origen-contenedor {
@@ -27,10 +26,8 @@
 .rec-origen {
   display: grid;
   gap: 14px;
+  align-items: start;
   grid-template-columns: minmax(0, 1fr) 340px;
-  grid-template-rows: minmax(0, 1fr);
-  height: 100%;
-  min-height: 0;
 }
 
 .rec-origen > * {
@@ -145,8 +142,7 @@
 
 /* — Diferencias — */
 .rec-origen-lista {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 0 0 auto;
 }
 
 .rec-origen-lista > .xfk-card__body {
@@ -157,8 +153,7 @@
 }
 
 .rec-origen-filas {
-  flex: 1 1 auto;
-  min-height: 0;
+  max-height: min(60vh, 560px);
   overflow: auto;
   scrollbar-gutter: stable;
 }
@@ -283,8 +278,8 @@
   box-shadow: var(--pulso-shadow-low);
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+  /* clip y no hidden: hidden haría de la tarjeta un contenedor de scroll y el pie no podría pegarse abajo. */
+  overflow: clip;
 }
 
 .rec-origen-conexion-cabeza {
@@ -308,10 +303,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   gap: 14px;
-  min-height: 0;
-  overflow: auto;
   padding: 14px 18px;
-  scrollbar-gutter: stable;
 }
 
 .rec-origen-bloque {
@@ -416,11 +408,15 @@
 .rec-origen-conexion-pie {
   background: var(--pulso-surface-2);
   border-top: 1px solid var(--pulso-border);
+  /* La acción queda a la vista mientras el panel de pestaña baja por la tarjeta; -8 px compensa el
+     relleno inferior del panel de pestaña, que si no deja asomar el texto bajo el pie. */
+  bottom: -8px;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
   gap: 10px;
   padding: 14px 18px;
+  position: sticky;
 }
 
 /* El primario y «Abrir la selección» van en UNA fila (artboard Conexiones);
@@ -431,6 +427,17 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.rec-origen-aviso-pie {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.rec-origen-aviso-pie svg { flex: none; }
 
 .rec-origen-motivo {
   color: var(--pulso-warn-fg);
@@ -470,26 +477,4 @@
   }
 }
 
-/* Compacto (1024×600 de la matriz) o angosto: una sola columna de scroll —el
-   panel de pestaña— en vez de cajas de 300 px compitiendo por el alto. */
-@media (max-width: 900px), (max-height: 680px) {
-  .rec-tab-panel:has(> .rec-origen-contenedor) {
-    display: block;
-    overflow-y: auto;
-  }
 
-  .rec-origen {
-    align-items: start;
-    height: auto;
-    grid-template-rows: auto;
-  }
-
-  .rec-origen-lista {
-    flex: 0 0 auto;
-  }
-
-  .rec-origen-filas,
-  .rec-origen-conexion-cuerpo {
-    overflow: visible;
-  }
-}
