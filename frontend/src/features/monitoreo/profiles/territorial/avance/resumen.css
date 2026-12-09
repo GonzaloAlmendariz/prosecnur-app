@@ -838,6 +838,16 @@
 .mon-res-tabla tr.is-atrasado .mon-res-avance-barra i { background: var(--pulso-danger-fg); }
 .mon-res-tabla tr.is-atrasado td.is-avance { color: var(--pulso-danger-fg); font-weight: var(--pulso-weight-semibold); }
 
+.mon-res-tabla tr.is-sin-iniciar td.is-avance { color: var(--pulso-text-faint); }
+
+/* N38: la bajada de Distritos lleva la clave de atraso y el desglose del total en una línea. */
+.mon-res-desglose {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--pulso-space-4);
+}
+
 .mon-res-atraso-clave > span::before {
   content: "";
   display: inline-block;

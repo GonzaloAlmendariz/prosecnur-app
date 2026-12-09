@@ -5,7 +5,7 @@ import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Skeleton, etiquetaDeCarga } from "../../../../../components/Skeleton";
 import type { MonitoreoTerritorialDashboard, MonitoreoTerritorialOperationalAdjustment, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
-import { detalleDeCeldas, diaYMes, fmt } from "../rotulos";
+import { diaYMes, fmt } from "../rotulos";
 import { MapaDeMovimientos, type MovimientoEnfocado } from "./MapaDeMovimientos";
 import { ajusteParaAplicar, construirSubsanaciones, lugarDelPaquete, type PaqueteSugerido } from "./subsanacionesModel";
 import { useRechazos } from "./useRechazos";
@@ -153,10 +153,14 @@ function SubsanacionesTabImpl({
                 </div>
                 <span className="mon-sub-chips">
                   <EstadoChip label={item.elegible ? "Con excedente compatible" : "Bloqueada"} tone={item.elegible ? "info" : "warn"} />
-                  {/* El total en un chip y las celdas en texto (N16, 09-12): seis a ocho chips ámbar por fila eran un muro. */}
-                  <span className="mon-sub-chip">{item.falta === 1 ? "Falta" : "Faltan"} {fmt(item.falta)} en {fmt(item.celdas.length)} {item.celdas.length === 1 ? "celda" : "celdas"}</span>
+                  {/* N41: píldora sólo para el estado; la cifra en texto y las celdas en una lista corta. */}
+                  <span className="mon-sub-cifra">{item.falta === 1 ? "Falta" : "Faltan"} {fmt(item.falta)} en {fmt(item.celdas.length)} {item.celdas.length === 1 ? "celda" : "celdas"}</span>
                 </span>
-                <span className="mon-sub-celdas">{detalleDeCeldas(item.celdas)}</span>
+                <ul className="mon-sub-celdas" aria-label={`Celdas que faltan en la UMP ${item.ump}`}>
+                  {item.celdas.map((celda) => (
+                    <li key={celda.texto}><span>{mayusculaInicial(celda.texto)}</span><b>{fmt(celda.falta)}</b></li>
+                  ))}
+                </ul>
               </li>
             ))}</ReservaDeSiluetas>
           </ul>
@@ -364,4 +368,8 @@ export function EsqueletoDeSubsanaciones() {
       </BloqueDeMonitoreo>
     </section>
   );
+}
+
+function mayusculaInicial(texto: string): string {
+  return texto ? texto.charAt(0).toLocaleUpperCase("es") + texto.slice(1) : texto;
 }
