@@ -1715,6 +1715,12 @@ mount_xlsform_editor <- function(pr) {
       parsed <- .xlsform_editor_parse_body(req)
       workbook <- parsed$workbook %||% list()
       diagnostics <- .xlsform_editor_validate_workbook(workbook)
+      # Con el id del formulario, avisa también si el borrador perdió nombres ya publicados (xlsform_nombres_estables.R).
+      form_id <- as.character(parsed$form_id %||% "")[1]
+      s <- session_get(session_header(req) %||% "", required = FALSE)
+      if (!is.null(s) && !is.na(form_id) && nzchar(form_id)) {
+        diagnostics <- c(diagnostics, xlsform_nombres_estables_avisos(s, workbook, .xlsform_revision_latest(s, form_id)))
+      }
       list(
         ok = TRUE,
         diagnostics = diagnostics,
