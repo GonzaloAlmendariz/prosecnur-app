@@ -2090,3 +2090,18 @@
   align-items: center;
   min-height: 56px;
 }
+
+/* Copiar los casos del aviso para el chat del equipo (la app no escribe en la hoja). */
+.mon-avisos-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.mon-avisos-copia {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-avisos-copia.is-exito { color: var(--pulso-success-fg); }
+.mon-avisos-copia.is-error { color: var(--pulso-danger-fg); }
