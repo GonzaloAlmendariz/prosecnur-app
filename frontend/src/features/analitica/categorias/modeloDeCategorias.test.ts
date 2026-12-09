@@ -21,7 +21,7 @@ const revision = (name: string, opciones: [string, string, number][]): DataRevie
   n_non_missing: 0, n_missing: 0, opciones: opciones.map(([code, label, count]) => ({ code, label, count })),
 });
 const lista = (listName: string, ordinalEfectivo = false): ListaCatalogoEntry => ({
-  listName, nVariables: 1, nCategorias: 2, tieneOverride: false, ordinalAuto: ordinalEfectivo, ordinalEfectivo,
+  listName, nVariables: 1, nCategorias: 2, tieneOverride: false, ordinalAuto: ordinalEfectivo, ordinalEfectivo, primeraPregunta: listName,
 });
 
 describe("modelo de Orden de categorías", () => {

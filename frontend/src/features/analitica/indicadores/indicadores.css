@@ -655,7 +655,9 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
-} ocupa el cuerpo de la ficha (C3). */
+}
+
+/* Sin indicador elegido, el vacío ocupa el cuerpo de la ficha (C3). */
 .pulso-panel-de-mesa--indicadores-ficha .pulso-panel-de-mesa-cuerpo > .pulso-estado-vacio,
 .ind-vista-unica .pulso-panel-de-mesa-cuerpo > .pulso-estado-vacio {
   flex: 1 1 auto;
