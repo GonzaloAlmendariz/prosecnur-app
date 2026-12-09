@@ -66,12 +66,13 @@
 .aulas-ins-cabecera h3 {
   margin: 0;
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .aulas-ins-sub {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .aulas-ins-acciones {
@@ -124,8 +125,6 @@
   border-top: 0;
   color: var(--pulso-text-faint);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .aulas-ins-tabla .is-num {
@@ -180,6 +179,7 @@
   margin: 0;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* ---- Recibo y unión ---- */
@@ -360,8 +360,8 @@
 .aulas-ins-mas > summary {
   cursor: pointer;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .aulas-ins-mas[open] > summary {

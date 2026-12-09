@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import { getMonitoreoMailchimpEstado } from "../../../../../api/monitoreoMailchimp";
+import { apiMaterialCampanas } from "../../../../../api/materialCampanas";
 import type { MonitoreoWorkbenchRailTab } from "../../../components/MonitoreoWorkbenchRail";
 import { useRegistrarPestanasMonitoreo } from "../../../useRegistrarPestanas";
 import { indicadoresDeAcreditacion, insigniasDeAcreditacion } from "./barraAcreditacion";
@@ -11,23 +12,30 @@ import {
   type SeccionInterna,
   type VistaInterna,
 } from "./direccionAcreditacion";
-import { disponibilidad, pestanasDelRail } from "./modeloDelRail";
+import { correoDelEstudio, disponibilidad, pestanasDelRail, tieneCampanaDeCorreo } from "./modeloDelRail";
 import { useResumenDelCorte } from "./resumenDelCorte";
 
 /**
- * ¿El estudio tiene audiencia de Mailchimp? Es lo que decide si existe
- * Control › Correo. Se pregunta una vez al montar: la audiencia se declara en
- * la propia pestaña y no cambia mientras se navega.
+ * ¿El estudio envía por correo? Es lo que decide si existe Control › Correo:
+ * basta una audiencia de Mailchimp o una campaña de correo en Material de
+ * campo. Sin la segunda, un estudio que ya armó sus envíos en Material y aún
+ * no conecta la audiencia no tenía dónde conectarla: la pestaña desaparecía y
+ * el enlace del Traspaso caía en otra. Se pregunta una vez al montar.
  */
 function useAudienciaDeCorreo(): boolean | null {
   const [tiene, setTiene] = useState<boolean | null>(null);
   useEffect(() => {
     let vivo = true;
-    getMonitoreoMailchimpEstado()
-      .then((estado) => { if (vivo) setTiene(Boolean(estado.list_id)); })
-      // Sin respuesta no se sabe: la pestaña se sigue ofreciendo y su vista
-      // dice qué falta, como hoy.
-      .catch(() => undefined);
+    const audiencia = getMonitoreoMailchimpEstado()
+      .then((estado) => Boolean(estado.list_id))
+      .catch(() => null);
+    const campana = apiMaterialCampanas()
+      // `null`: un backend que todavía no publica el registro. No se sabe; no es "sin campaña".
+      .then((registro) => registro ? tieneCampanaDeCorreo(registro.campaigns) : null)
+      .catch(() => null);
+    void Promise.all([audiencia, campana]).then(([deMailchimp, deMaterial]) => {
+      if (vivo) setTiene(correoDelEstudio(deMailchimp, deMaterial));
+    });
     return () => { vivo = false; };
   }, []);
   return tiene;

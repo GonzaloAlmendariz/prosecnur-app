@@ -3,6 +3,7 @@
 // probar la lógica: en qué sección estoy, cuáles se saltaron y por qué apareció o desapareció una pregunta.
 
 import type { BuilderNode, ChoiceItem } from "../../types";
+import { aparienciaFecha } from "./columnasPrueba";
 
 export type SimValue = string | string[];
 export type EstadoSeccion = "actual" | "hecha" | "pendiente" | "omitida";
@@ -33,6 +34,15 @@ export function seccionesDelRecorrido(
   });
 }
 
+/** Una fecha con "Solo el año" se lee como el año y con "Mes y año" como mes/año: se guarda el primer día, pero eso
+ *  no es lo que se respondió (recorrido del ejercicio 5, 2026-12-09). */
+function fechaComoSePide(n: BuilderNode, v: string): string {
+  const a = aparienciaFecha(n);
+  if (a === "year") return v.slice(0, 4);
+  if (a === "month-year" && /^\d{4}-\d{2}/.test(v)) return `${v.slice(5, 7)}/${v.slice(0, 4)}`;
+  return v;
+}
+
 /** Lo respondido, en el orden del formulario, con las etiquetas de las opciones en vez de sus códigos. */
 export function respuestasDadas(
   paginas: readonly Pagina[],
@@ -47,8 +57,24 @@ export function respuestasDadas(
     if (!n.name || !tieneRespuesta(v)) continue;
     const ops = n.typeInfo.listName ? opcionesDe(n.typeInfo.listName) : [];
     const etiqueta = (c: string) => ops.find((o) => o.name === c)?.label || c;
-    const texto = Array.isArray(v) ? v.map(etiqueta).join(", ") : ops.length ? etiqueta(v) : v;
+    const texto = Array.isArray(v) ? v.map(etiqueta).join(", ") : ops.length ? etiqueta(v) : fechaComoSePide(n, v);
     out.push({ name: n.name, numero: numeroDe(n), enunciado: n.label || n.name, baseType: n.typeInfo.base, texto });
   }
   return out;
+}
+
+export type CalculoDado = { name: string; enunciado: string; texto: string };
+
+/** Ejercicio 12 de la Sesión 1 (2026-12-09): "En Probar, 3 servicios marcados dan 3". El valor de cada cálculo ya se
+ *  evalúa para las condiciones; el panel de Respuestas lo muestra con su texto (o su nombre, si no tiene). Solo los que
+ *  dan un valor: uno sin datos todavía, o que el simulador no sabe evaluar, no aparece. */
+export function calculosDados(nodos: readonly BuilderNode[], valores: Readonly<Record<string, SimValue>>): CalculoDado[] {
+  return nodos
+    .filter((n) => n.kind === "calculate" && n.name)
+    .sort((a, b) => a.rowIndex - b.rowIndex)
+    .flatMap((n) => {
+      const v = valores[n.name];
+      if (typeof v !== "string" || !v.trim() || v === "NaN" || v === "Infinity" || v === "-Infinity") return [];
+      return [{ name: n.name, enunciado: n.label || n.name, texto: v }];
+    });
 }

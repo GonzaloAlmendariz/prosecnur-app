@@ -88,7 +88,7 @@ export function PliegoReal({
           ) : (
             <span className="rec-ed-hoja-aviso">
               <Loader2 size={18} className="pulso-spin" aria-hidden />
-              <span>Dibujando la página…</span>
+              <span>Dibujando la página</span>
             </span>
           )}
         </div>

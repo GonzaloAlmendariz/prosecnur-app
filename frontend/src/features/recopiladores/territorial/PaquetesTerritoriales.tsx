@@ -272,7 +272,7 @@ export function PaquetesTerritoriales({ campaignId, unidades, hojas, onRecargar,
           data-qa-geometry-member
           aria-label="Reemplazos puntuales"
           title={<><Shuffle size={16} aria-hidden /> Reemplazos puntuales</>}
-          hint="Para las titulares que fallaron en campo: un PDF con reemplazos nuevos, sin tocar el sorteo."
+          hint="Para las titulares que fallaron en campo: un PDF con reemplazos nuevos, sin tocar la selección aleatoria."
         >
           {sugeridas.length ? (
             <div className="rec-terr-sugeridas">

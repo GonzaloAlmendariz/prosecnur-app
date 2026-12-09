@@ -98,6 +98,21 @@ test_that("sin calendario académico se dice que falta; con eventos se marca com
   expect_identical(e$code, "E_MAIL_CRONOGRAMA_CALENDARIO")
 })
 
+test_that("un envío en un día del calendario académico se avisa con su campaña y su fecha", {
+  # Rojo sin el aviso: el Recordatorio 1 del 3 de noviembre cae en el feriado, en las dos campañas.
+  cal <- list(list(label = "Feriado", desde = "2026-11-02", hasta = "2026-11-03"),
+              list(label = "", desde = "2026-11-18", hasta = "2026-11-18"))
+  m <- .cmail_crono_modelo(.crono_campanas(), calendario = cal)
+  choques <- Filter(function(a) identical(a$code, "envio_en_calendario"), m$avisos)
+  expect_length(choques, 3L)
+  expect_identical(vapply(choques, `[[`, "", "campaign_id"), c("pregrado", "pregrado", "docentes"))
+  expect_identical(choques[[1]]$detail, "Recordatorio 1 de \"Pregrado\" cae el 3 nov, en \"Feriado\" del calendario académico.")
+  expect_identical(choques[[2]]$detail, "Recordatorio 2 de \"Pregrado\" cae el 18 nov, en una fecha del calendario académico.")
+  # Sin choque (fechas fuera de los envíos) no hay aviso; el envío sin fecha nunca choca.
+  m2 <- .cmail_crono_modelo(.crono_campanas(), calendario = list(list(label = "Exámenes", desde = "2026-11-30", hasta = "2026-12-05")))
+  expect_false("envio_en_calendario" %in% vapply(m2$avisos, `[[`, "", "code"))
+})
+
 test_that("una audiencia guardada que el cronograma no conoce falla con su causa", {
   camp <- .crono_campanas()
   camp[[1]]$sends[[2]]$audience <- "respondieron"

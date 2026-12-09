@@ -165,8 +165,6 @@
   border-radius: 999px;
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 .aulas-refuerzo-origen.es-extra {
   background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, transparent);
@@ -240,8 +238,6 @@
 .aulas-refuerzo-cubre em {
   font-style: normal;
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 .aulas-refuerzo-cubre > b {

@@ -16,7 +16,7 @@
 
 .pulso-f6-w-detalle { max-width: none; }
 
-.pulso-f6-w-titulo { margin: 0; font-size: var(--pulso-type-title-size); }
+.pulso-f6-w-titulo { margin: 0; font-size: var(--pulso-type-card-size); font-weight: var(--pulso-type-card-weight); }
 
 .pulso-f6-w-prev {
   display: flex;
@@ -34,7 +34,7 @@
 /* Sin página: el contenedor punteado de Láminas ocupa el área de la vista previa y centra el texto en ambos ejes. */
 .pulso-f6-w-pagina-vacia { aspect-ratio: 210 / 297; width: 100%; text-align: center; }
 
-.pulso-f6-w-prev-titulo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+.pulso-f6-w-prev-titulo { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); }
 
 /* Las idas a Formato y Reglas desde la contraportada: botones del kit en fila, no texto con aspecto de enlace. */
 .pulso-f6-w-idas {
@@ -111,7 +111,7 @@
 /* O7a: Word, Gráficos reducido a lo que cambia el documento. */
 .pulso-f6-w-ajuste { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-4); }
 .pulso-f6-w-ajuste label { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: var(--pulso-type-body-size); cursor: pointer; }
-.pulso-f6-w-ajuste small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.pulso-f6-w-ajuste small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 .pulso-f6-w-ajuste-select { max-width: 180px; }
 .pulso-f6-w-numero { display: inline-flex; align-items: center; gap: var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
 .pulso-f6-w-numero input { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -156,7 +156,7 @@
 .pulso-f6-w-opcion-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .pulso-f6-w-opcion-texto b { font-weight: var(--pulso-weight-semibold); }
 .pulso-f6-w-opcion.is-activa .pulso-f6-w-opcion-texto b { color: var(--module-accent); }
-.pulso-f6-w-opcion-texto small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
+.pulso-f6-w-opcion-texto small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) {
   .pulso-f6-w-opcion, .pulso-f6-w-opcion-punto, .pulso-f6-pw-paginas.is-vieja { transition: none; }
 }

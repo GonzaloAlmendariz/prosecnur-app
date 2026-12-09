@@ -32,7 +32,7 @@ import {
   type MonitoreoSource,
   type MonitoreoState,
 } from "../../../../api/client";
-import { AulasOperationsPanel, aulasPlanImported } from "./AulasOperationsPanel";
+import { AulasOperationsPanel, aulasHayPlan, aulasPlanImported } from "./AulasOperationsPanel";
 import { VacioSinTablero } from "./VacioSinTablero";
 import { AULAS_SAMPLE_ROUTE, AulasApplicationFlow, type AulasFlowMetric } from "../../../aulasFlow/AulasApplicationFlow";
 import { RegistroDeCampo } from "./RegistroDeCampo";
@@ -133,6 +133,7 @@ import { columnasSinConstantesInertes, columnasSinDuplicados } from "./columnasQ
 // esperar a un job y leer su progreso, idéntico para cualquier familia.
 import { useWaitForSourceSyncJob } from "../../sync/pollSourceSync";
 import { construirBarraDeAulas, insigniasDeAulas } from "./barraDeAulas";
+import { AvanceSinCorte, esAvanceSinCorte } from "./AvanceSinCorte";
 import type { GenerarPlantillaDeDisponibilidad } from "./entregasDeAulas";
 
 const AULAS_ROUTE = MONITOREO_MODOS.find((route) => route.family === "aulas_universitarias") ?? MONITOREO_MODOS[2];
@@ -2002,6 +2003,7 @@ export default function AulasMonitoreoPage() {
                 />
   );
   const propia = esPestanaPropia(direccion);
+  const sinCorte = esAvanceSinCorte({ seccion: direccion.seccion, pestana: direccion.pestana, corte: state?.synced_at, cargando: loading, planImportado: aulasHayPlan(aulasConfig) });
   const resumenPropio = propia
     ? (
       <PestanaPropiaDeAulas
@@ -2231,20 +2233,13 @@ export default function AulasMonitoreoPage() {
           routeLabel="Cursos-horario"
           routeSectionLabel="Cursos-horario, sección"
           routeShortLabel="Cursos-horario"
-          statusAriaLabel="Última actualización del monitoreo"
-          statusItems={[{
-            label: "Última actualización",
-            // Mientras se lee el proyecto no se sabe si hubo actualización: «Sin
-            // actualización» en ese tramo afirmaba algo que nadie había leído.
-            value: state?.synced_at || (loading && !state ? "Leyendo el proyecto…" : "Sin actualización"),
-            ready: Boolean(state?.synced_at),
-          }]}
+          // Sin pie de corte: la barra del modo ya dice "Corte" (N7 y N26, 09-12).
           onCambioPestana={(key) => irAPestanaPublica(direccion.seccion, key)}
         />
         )}
       >
 
-          {propia ? null : <AulasKpiBand
+          {propia || sinCorte ? null : <AulasKpiBand
             dashboard={dashboard}
             seccion={seccionActiva}
             pestana={pestanaActiva}
@@ -2312,6 +2307,8 @@ export default function AulasMonitoreoPage() {
             ) : null}
             {loading ? (
               resumenPropio ?? <LoadingBlock label="Leyendo cache local del proyecto…" />
+            ) : sinCorte ? (
+              <AvanceSinCorte titulo={pestanaActivaLabel || activeDef.label} vacio={vacioSinTablero} />
             ) : resumenPropio ? resumenPropio : seccionActiva === "avance" && pestanaActiva === "salidas" ? (
               // Salidas se muestra aunque no haya dashboard: el workbench declara
               // por qué está bloqueada (sin corte, sin válidas) en vez de dejar la

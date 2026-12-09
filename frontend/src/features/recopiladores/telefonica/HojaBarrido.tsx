@@ -21,12 +21,8 @@ type Props = { config: ConfigTelefonica; guardar: GuardarLibro };
 
 type OpcionBooleana = Exclude<keyof OpcionesDelLibro, "ordenar_por">;
 
-const CONMUTADORES: ReadonlyArray<{ clave: OpcionBooleana; rotulo: string }> = [
-  { clave: "filtro", rotulo: "Filtro por Responsable" },
-  { clave: "proteger", rotulo: "Proteger columnas" },
-  { clave: "desplegable_status", rotulo: "Desplegable en Status" },
-  { clave: "desplegable_responsable", rotulo: "Desplegable en Responsable" },
-];
+// Las opciones del libro en tres grupos rotulados (auditoría M19): antes eran cinco interruptores sueltos en una fila.
+const SWITCH = (clave: OpcionBooleana, rotulo: string) => ({ clave, rotulo });
 
 // Ancho del relleno de una celda de la base del cliente: varía por fila y columna para que se lea como datos.
 const RELLENOS = [62, 78, 48, 70, 56, 84, 66];
@@ -43,25 +39,38 @@ export function HojaBarrido({ config, guardar }: Props) {
   return (
     <div className="rec-tel-libro-hoja-cuerpo">
       <div className="rec-tel-libro-opciones" data-qa-geometry-group="material-campo/telefonica/libro/opciones" data-qa-geometry-contract="intrinsic">
-        <span className="rec-tel-libro-orden">
-          <span aria-hidden>Ordenar por</span>
-          <PulsoSelect
+        <fieldset className="rec-tel-libro-grupo">
+          <legend>Orden y filtro</legend>
+          {/* El rótulo del grupo ya nombra el orden; el selector conserva "Ordenar por" como nombre accesible. */}
+          <span className="rec-tel-libro-orden">
+            <PulsoSelect
+              size="sm"
+              ariaLabel="Ordenar por"
+              value={opciones.ordenar_por}
+              options={ordenes}
+              onValueChange={(v) => { if (v !== opciones.ordenar_por) opcion({ ordenar_por: v }); }}
+            />
+          </span>
+          {[SWITCH("filtro", "Filtro por Responsable")].map(({ clave, rotulo }) => (
+            <PulsoSwitch key={clave} size="sm" label={rotulo} checked={opciones[clave]} onCheckedChange={(v) => opcion({ [clave]: v })} />
+          ))}
+        </fieldset>
+        <fieldset className="rec-tel-libro-grupo">
+          <legend>Columnas</legend>
+          <PulsoSwitch size="sm" label="Proteger columnas" checked={opciones.proteger} onCheckedChange={(v) => opcion({ proteger: v })} />
+          <PulsoSwitch
             size="sm"
-            ariaLabel="Ordenar por"
-            value={opciones.ordenar_por}
-            options={ordenes}
-            onValueChange={(v) => { if (v !== opciones.ordenar_por) opcion({ ordenar_por: v }); }}
+            label="Teléfono de la encuesta"
+            checked={config.telefono_encuesta}
+            onCheckedChange={(v) => guardar({ telefono_encuesta: v })}
           />
-        </span>
-        {CONMUTADORES.map(({ clave, rotulo }) => (
-          <PulsoSwitch key={clave} size="sm" label={rotulo} checked={opciones[clave]} onCheckedChange={(v) => opcion({ [clave]: v })} />
-        ))}
-        <PulsoSwitch
-          size="sm"
-          label="Teléfono de la encuesta"
-          checked={config.telefono_encuesta}
-          onCheckedChange={(v) => guardar({ telefono_encuesta: v })}
-        />
+        </fieldset>
+        <fieldset className="rec-tel-libro-grupo">
+          <legend>Desplegables</legend>
+          {[SWITCH("desplegable_status", "Status"), SWITCH("desplegable_responsable", "Responsable")].map(({ clave, rotulo }) => (
+            <PulsoSwitch key={clave} size="sm" label={rotulo} ariaLabel={`Desplegable en ${rotulo}`} checked={opciones[clave]} onCheckedChange={(v) => opcion({ [clave]: v })} />
+          ))}
+        </fieldset>
       </div>
 
       <figure className="rec-tel-libro-figura">

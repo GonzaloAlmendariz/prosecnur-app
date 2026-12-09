@@ -102,7 +102,7 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   titular <- .mcamp_campo_texto(units, "role") == "titular"
   base <- if (any(titular)) ids[titular] else ids
   bindings <- if (is.list(deployment)) deployment$bindings %||% list() else list()
-  ready <- .mcamp_campo_texto(bindings, "status") == "ready"
+  ready <- vapply(bindings, function(b) is.list(b) && .collection_binding_con_acceso(b), logical(1))
   con_acceso <- .mcamp_campo_texto(bindings, "unit_id")[ready]
   list(
     unidades = length(units),
@@ -346,9 +346,9 @@ collection_campaign_create <- function(sid, tipo, name, actor = NULL, platform =
   tipo <- .mcamp_tipo_arg(tipo)
   .mcamp_assert_del_estudio(session_get(sid), tipo)
   if (identical(tipo, "supervision")) {
-    return(.mcamp_supervision_create(sid, name, lote, list(actor = actor, platform = platform, preset_id = preset_id,
-                                                           template = template, import_id = import_id, fase = fase),
-                                     expected_registry_revision))
+    # ADR 0155 §1 y decisión de Gonzalo (2026-12-09): la supervisión ya no es una campaña. Monitoreo manda los cortes
+    # y Material los arma en la sección Supervisión de la campaña telefónica. Las de antes se siguen abriendo.
+    stop_api(409, "E_COLLECTION_SUPERVISION_RETIRADA", .MCAMP_SUPERVISION_RETIRADA)
   }
   if (identical(tipo, "territorial")) {
     if (!.mcamp_territorial_habilitada()) .mcamp_territorial_stop()

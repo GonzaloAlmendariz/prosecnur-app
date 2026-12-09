@@ -1,6 +1,6 @@
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import { metaDelProyecto } from "./metaDelProyecto";
-import { efectivasPorDia, fechaCorta, resumenDeRitmo } from "./ritmoModel";
+import { cuandoFueElPico, efectivasPorDia, fechaCorta, resumenDeRitmo } from "./ritmoModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 
 /**
@@ -15,7 +15,7 @@ export function chipsDeRitmo(reports: MonitoreoAcreditacionReports | null, state
   const resumen = resumenDeRitmo({ fechas: dias.map((dia) => dia.fecha), porFecha, total: dias.reduce((suma, dia) => suma + dia.casos, 0) }, meta);
   const fmt = (n: number) => formatoConteo(n);
   return [
-    ...(resumen.pico ? [`Pico de ${fmt(resumen.pico.casos)} el ${fechaCorta(resumen.pico.fecha)}`] : []),
+    ...(resumen.pico ? [`Pico de ${fmt(resumen.pico.casos)} ${cuandoFueElPico(porFecha, resumen.pico.casos)}`] : []),
     ...(meta ? [resumen.metaCruzada ? `Meta de ${fmt(meta)} cruzada el ${fechaCorta(resumen.metaCruzada)}` : `Meta de ${fmt(meta)} sin cruzar`] : []),
   ];
 }

@@ -1,7 +1,9 @@
+import { CampoFecha } from "../../../../../components/CampoFecha";
 import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { apiMonitoreoConfig, type MonitoreoConfig, type MonitoreoReportWeekday, type MonitoreoState } from "../../../../../api/client";
 import {
+  acreditacionPrimarySchedulePhase,
   acreditacionScheduleDraftFromPhases,
   positiveInteger,
   upsertAcreditacionFieldSchedulePhase,
@@ -77,7 +79,10 @@ export function PlanDeCampo({
 
   const semanasEjecutadas = ventana.diasDelCampo ? Math.ceil(ventana.diasDelCampo / 7) : 0;
   const hayEjecucion = Boolean(ventana.desde && ventana.hasta);
-  const fueraDelPlan = hayEjecucion && semanasEjecutadas > borrador.durationWeeks;
+  // Sin fase guardada el borrador trae "Semana 1, 1 semana" por omisión: comparar contra eso marcaba "Fuera del
+  // plan" a un estudio que nunca declaró plan.
+  const hayPlan = Boolean(acreditacionPrimarySchedulePhase(fases ?? []));
+  const fueraDelPlan = hayPlan && hayEjecucion && semanasEjecutadas > borrador.durationWeeks;
   const finSemana = borrador.startWeek + borrador.durationWeeks - 1;
 
   return (
@@ -93,19 +98,21 @@ export function PlanDeCampo({
         <dl className="acr-plan-comparacion" data-qa-geometry-group="acreditacion-plan-comparacion" data-qa-geometry-contract="equal">
           <div data-qa-geometry-member>
             <dt>Plan</dt>
-            <dd className="acr-av-num">{borrador.durationWeeks === 1 ? `Semana ${fmt(borrador.startWeek)}` : `Semanas ${fmt(borrador.startWeek)} a ${fmt(finSemana)}`}</dd>
-            <small>{`${rango(borrador.startDate, borrador.endDate)}, ${semanas(borrador.durationWeeks)}`}</small>
+            <dd className="acr-av-num">{!hayPlan ? "Sin declarar" : borrador.durationWeeks === 1 ? `Semana ${fmt(borrador.startWeek)}` : `Semanas ${fmt(borrador.startWeek)} a ${fmt(finSemana)}`}</dd>
+            <small>{hayPlan ? `${rango(borrador.startDate, borrador.endDate)}, ${semanas(borrador.durationWeeks)}` : "Se declara con los campos de abajo"}</small>
           </div>
           <div data-qa-geometry-member>
             <dt>Ejecutado</dt>
             <dd className="acr-av-num">{hayEjecucion ? rango(ventana.desde ?? "", ventana.hasta ?? "") : "Sin respuestas"}</dd>
             <small>{hayEjecucion ? `${semanas(semanasEjecutadas)}, ${fmt(ventana.diasConEfectivas)} ${ventana.diasConEfectivas === 1 ? "día" : "días"} con efectivas` : "Aparece con las primeras respuestas con fecha"}</small>
           </div>
-          <div data-qa-geometry-member className={fueraDelPlan ? "is-alerta" : hayEjecucion ? "is-ok" : undefined}>
+          <div data-qa-geometry-member className={fueraDelPlan ? "is-alerta" : hayPlan && hayEjecucion ? "is-ok" : undefined}>
             <dt>Lectura</dt>
-            <dd>{!hayEjecucion ? "Sin comparar" : fueraDelPlan ? "Fuera del plan" : "Dentro del plan"}</dd>
+            <dd>{!hayPlan || !hayEjecucion ? "Sin comparar" : fueraDelPlan ? "Fuera del plan" : "Dentro del plan"}</dd>
             <small>
-              {!hayEjecucion
+              {!hayPlan
+                ? "Falta declarar el plan"
+                : !hayEjecucion
                 ? "Falta el campo ejecutado"
                 : fueraDelPlan
                   ? `El campo lleva ${semanas(semanasEjecutadas)} y el plan declara ${semanas(borrador.durationWeeks)}`
@@ -116,11 +123,11 @@ export function PlanDeCampo({
         <div className="acr-plan-formulario" role="group" aria-label="Declarar el plan">
           <label>
             <span>Inicio del campo</span>
-            <input type="date" value={borrador.startDate} disabled={guardando} onChange={(evento) => cambiar({ startDate: evento.currentTarget.value })} />
+            <CampoFecha value={borrador.startDate} disabled={guardando} onChange={(valor) => cambiar({ startDate: valor })} />
           </label>
           <label>
             <span>Fin del campo</span>
-            <input type="date" min={borrador.startDate || undefined} value={borrador.endDate} disabled={guardando} onChange={(evento) => cambiar({ endDate: evento.currentTarget.value })} />
+            <CampoFecha min={borrador.startDate || undefined} value={borrador.endDate} disabled={guardando} onChange={(valor) => cambiar({ endDate: valor })} />
           </label>
           <label>
             <span>Semana de inicio</span>

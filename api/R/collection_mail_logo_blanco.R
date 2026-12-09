@@ -81,5 +81,8 @@
 #' @keywords internal
 .cmail_header_logo <- function(ctx, id, blancos) {
   img <- ctx$images[[id]]
-  if (isTRUE(blancos) && !is.null(img$white) && !is.null(ctx$images[[img$white]])) ctx$images[[img$white]] else img
+  if (isTRUE(blancos) && !is.null(img$white) && !is.null(ctx$images[[img$white]])) return(ctx$images[[img$white]])
+  # Franja clara: el logo aplanado sobre blanco, si se perdía en modo oscuro (collection_mail_logo_fondo.R).
+  if (!is.null(img$fondo) && !is.null(ctx$images[[img$fondo]])) return(ctx$images[[img$fondo]])
+  img
 }

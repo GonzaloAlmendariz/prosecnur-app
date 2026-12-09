@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowRight, Check, ListChecks, ListOrdered } from "../../../../vendor/lucide-react";
 import { stripMarkdown } from "../../helpers/markdown";
 import { PanelCard, TypeIcon } from "../../kit";
-import type { RespuestaDada, SeccionRecorrido } from "./modeloRecorrido";
+import type { CalculoDado, RespuestaDada, SeccionRecorrido } from "./modeloRecorrido";
 import "./panelesPrueba.css";
 
 const ROTULO: Record<SeccionRecorrido["estado"], string> = { actual: "Aquí", hecha: "Hecha", pendiente: "Pendiente", omitida: "No aparece" };
@@ -55,7 +55,7 @@ export function RecorridoPrueba({ secciones, onIr, desplegado = false }: { secci
   );
 }
 
-export function RespuestasPrueba({ respuestas, onIrPregunta, desplegado = false }: { respuestas: readonly RespuestaDada[]; onIrPregunta?: (name: string) => void; desplegado?: boolean }) {
+export function RespuestasPrueba({ respuestas, calculos = [], onIrPregunta, desplegado = false }: { respuestas: readonly RespuestaDada[]; calculos?: readonly CalculoDado[]; onIrPregunta?: (name: string) => void; desplegado?: boolean }) {
   return (
     <PanelCard title="Respuestas" meta={respuestas.length ? String(respuestas.length) : undefined} className={claseCol(desplegado)}>
       {respuestas.length ? (
@@ -76,6 +76,22 @@ export function RespuestasPrueba({ respuestas, onIrPregunta, desplegado = false 
       ) : (
         <p className="xfsp-nota">Lo que respondas aparece aquí, en orden. Sirve para ver por qué una pregunta aparece o se salta.</p>
       )}
+      {respuestas.length > 0 && calculos.length > 0 ? (
+        <section className="xfsp-calculos" aria-label="Cálculos">
+          <h4 className="xfsp-calculos__tit">Cálculos <span>{calculos.length}</span></h4>
+          <ul className="xfsp-respuestas">
+            {calculos.map((c) => (
+              <li key={c.name} className="xfsp-resp is-calculo">
+                <span className="xfsp-resp__preg" title={c.enunciado}>
+                  <TypeIcon baseType="calculate" size={12} />
+                  <span className="xfsp-resp__txt">{c.enunciado}</span>
+                </span>
+                <span className="xfsp-resp__valor"><ArrowRight size={12} aria-hidden="true" />{c.texto}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </PanelCard>
   );
 }

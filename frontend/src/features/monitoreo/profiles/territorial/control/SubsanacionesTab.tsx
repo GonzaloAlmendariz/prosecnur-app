@@ -10,10 +10,11 @@ import { MapaDeMovimientos, type MovimientoEnfocado } from "./MapaDeMovimientos"
 import { ajusteParaAplicar, construirSubsanaciones, lugarDelPaquete, type PaqueteSugerido } from "./subsanacionesModel";
 import { useRechazos } from "./useRechazos";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
-import { SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
+import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./subsanaciones.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 type Aviso = { tono: "ok" | "error"; texto: string } | null;
 
@@ -43,6 +44,7 @@ function SubsanacionesTabImpl({
   const { rechazos, rechazar } = useRechazos(phase);
   const modelo = useMemo(() => construirSubsanaciones(reports, rechazos), [rechazos, reports]);
   const [foco] = useFocoMonitoreo();
+  const porCuotas = useEnvioPorCuotas();
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [enCurso, setEnCurso] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
@@ -76,6 +78,23 @@ function SubsanacionesTabImpl({
             icono={<Scale size={18} />}
             titulo="Este corte no trae las subsanaciones"
             descripcion={<span title="El corte de Consultas es el que calcula las subsanaciones">"Actualizar" pide el corte de Consultas</span>}
+          />
+        </div>
+      </section>
+    );
+  }
+
+  // N52: por cuotas no hay UMP entre las que mover casos; sin nada que mostrar, la pestaña lo dice una vez.
+  if (porCuotas && !modelo.umps.length && !modelo.sugerencias.length && !modelo.historial.length) {
+    return (
+      <section className="mon-sub mon-sub--vacio" data-audit-ready="vacio:subsanaciones-sin-ump" aria-label="Subsanaciones">
+        <div className="mon-sub-panel">
+          <RotuloDePestana />
+          <EstadoVacio
+            tamano="normal"
+            icono={<Scale size={18} />}
+            titulo="Sin subsanaciones en un envío por cuotas"
+            descripcion="Una subsanación mueve casos de una UMP con excedente a otra vecina con déficit; el envío por cuotas no tiene UMP."
           />
         </div>
       </section>
@@ -144,7 +163,7 @@ function SubsanacionesTabImpl({
       >
         {modelo.umps.length ? (
           <ul className="mon-sub-lista" data-entra="aparece" data-qa-geometry-capacity="owned" data-qa-geometry-group="territorial-subsanaciones-deficit" data-qa-geometry-contract="intrinsic">
-            {modelo.umps.map((item) => (
+            <ReservaDeSiluetas distritos={modelo.umps.map((u) => u.distrito)}>{modelo.umps.map((item) => (
               <li key={`${item.ump}-${item.manzana}`} className={item.elegible ? "is-elegible" : "is-bloqueada"}>
                 <SiluetaDeDistrito distrito={item.distrito} tono="falta" lado={36} />
                 <div className="mon-sub-ump">
@@ -153,10 +172,16 @@ function SubsanacionesTabImpl({
                 </div>
                 <span className="mon-sub-chips">
                   <EstadoChip label={item.elegible ? "Con excedente compatible" : "Bloqueada"} tone={item.elegible ? "info" : "warn"} />
-                  {item.celdas.map((celda) => <span key={celda.texto} className="mon-sub-chip">Falta {fmt(celda.falta)}: {celda.texto}</span>)}
+                  {/* N41: píldora sólo para el estado; la cifra en texto y las celdas en una lista corta. */}
+                  <span className="mon-sub-cifra">{item.falta === 1 ? "Falta" : "Faltan"} {fmt(item.falta)} en {fmt(item.celdas.length)} {item.celdas.length === 1 ? "celda" : "celdas"}</span>
                 </span>
+                <ul className="mon-sub-celdas" aria-label={`Celdas que faltan en la UMP ${item.ump}`}>
+                  {item.celdas.map((celda) => (
+                    <li key={celda.texto}><span>{mayusculaInicial(celda.texto)}</span><b>{fmt(celda.falta)}</b></li>
+                  ))}
+                </ul>
               </li>
-            ))}
+            ))}</ReservaDeSiluetas>
           </ul>
         ) : (
           <p className="mon-sub-base">Ninguna celda con déficit.</p>
@@ -362,4 +387,8 @@ export function EsqueletoDeSubsanaciones() {
       </BloqueDeMonitoreo>
     </section>
   );
+}
+
+function mayusculaInicial(texto: string): string {
+  return texto ? texto.charAt(0).toLocaleUpperCase("es") + texto.slice(1) : texto;
 }

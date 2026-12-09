@@ -189,12 +189,13 @@ export function Supervision({
                     </span>
                     <button
                       type="button"
-                      className="mon-sup-enlace"
+                      className="mon-sup-quitar"
                       disabled={quitando}
                       aria-label={`Quitar ${marcado.codigo} de la supervisión`}
+                      title="Quitar de la supervisión"
                       onClick={() => { void marcados.quitar(marcado.codigo); }}
                     >
-                      {quitando ? <Loader2 size={12} className="pulso-spin" /> : <X size={12} />} Quitar
+                      {quitando ? <Loader2 size={14} className="pulso-spin" /> : <X size={14} />}
                     </button>
                   </li>
                 );
@@ -206,7 +207,7 @@ export function Supervision({
                 <EstadoVacio
                   icono={<ClipboardCheck size={15} />}
                   titulo="Sin casos marcados"
-                  descripcion="Se marcan desde la ficha del caso en Respuestas o en Discrepancias."
+                  descripcion="Se marcan desde la ficha del caso en Respuestas, Calidad o Discrepancias."
                 />
               ) : marcados.error ? null : <CargaDeBloque label="Leyendo los marcados" />}
             </div>
@@ -303,12 +304,15 @@ export function Supervision({
                 <th scope="col" className="is-num is-compacta">N</th>
                 <th scope="col" className="is-compacta">Código</th>
                 {conProgres ? <th scope="col" className="is-compacta">proGres</th> : null}
-                <th scope="col">Operador</th>
+                {/* Sin las columnas de la hoja, la última toma el ancho que sobra y las demás van juntas. */}
+                <th scope="col" className={modelo.hojaConectada ? undefined : "is-compacta"}>Operador</th>
                 <th scope="col" className="is-compacta">Motivo</th>
                 {conCategoria ? <th scope="col" className="is-compacta">Categoría</th> : null}
-                <th scope="col" className="is-compacta">Envío</th>
-                <th scope="col">Resultado de la rellamada</th>
-                <th scope="col" className="is-compacta">Controles</th>
+                <th scope="col" className={modelo.hojaConectada ? "is-compacta" : undefined}>Envío</th>
+                {/* Sin hoja de supervisión las dos columnas eran una raya por fila:
+                  * la nota de arriba ya dice que falta conectarla. */}
+                {modelo.hojaConectada ? <th scope="col">Resultado de la rellamada</th> : null}
+                {modelo.hojaConectada ? <th scope="col" className="is-compacta">Controles</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -317,7 +321,7 @@ export function Supervision({
                   <td className="is-num is-compacta">{n(caso.n)}</td>
                   <th scope="row" className="is-compacta">{caso.codigo}</th>
                   {conProgres ? <td className="is-compacta">{caso.progres || "—"}</td> : null}
-                  <td className="mon-sup-una-linea" title={caso.enumerador}>{operador(caso.enumerador)}</td>
+                  <td className={modelo.hojaConectada ? "mon-sup-una-linea" : "mon-sup-una-linea is-compacta"} title={caso.enumerador}>{operador(caso.enumerador)}</td>
                   <td
                     className={`mon-sup-motivo is-compacta is-${caso.motivo}`}
                     title={caso.motivos.length > 1 ? caso.motivos.map((motivo) => ROTULO_DE_MOTIVO[motivo]).join("; ") : undefined}
@@ -325,24 +329,24 @@ export function Supervision({
                     {ROTULO_DE_MOTIVO[caso.motivo]}
                   </td>
                   {conCategoria ? <td className="is-compacta">{caso.categoria || "—"}</td> : null}
-                  <td className="is-compacta" title={caso.fechaKobo || undefined}>{fechaDeEnvio(caso.fechaKobo)}</td>
+                  <td className={modelo.hojaConectada ? "is-compacta" : undefined} title={caso.fechaKobo || undefined}>{fechaDeEnvio(caso.fechaKobo)}</td>
+                  {modelo.hojaConectada ? (<>
                   <td>
-                    {modelo.hojaConectada ? (
-                      caso.resultado || caso.statusFinal ? (
-                        <span className={`mon-sup-resultado${caso.coincide === "No" ? " is-no" : caso.coincide === "Sí" ? " is-si" : ""}`} title={caso.observacion || undefined}>
-                          {/* Dato, no explicación: resultado, status y si coincide (P7). */}
-                          {[caso.resultado, caso.statusFinal].filter(Boolean).join(", ")}
-                          {caso.coincide ? ` (${caso.coincide === "Sí" ? "coincide" : "no coincide"})` : ""}
-                        </span>
-                      ) : <span className="mon-sup-pendiente">Sin rellamar</span>
-                    ) : <span className="mon-sup-pendiente">—</span>}
+                    {caso.resultado || caso.statusFinal ? (
+                      <span className={`mon-sup-resultado${caso.coincide === "No" ? " is-no" : caso.coincide === "Sí" ? " is-si" : ""}`} title={caso.observacion || undefined}>
+                        {/* Dato, no explicación: resultado, status y si coincide (P7). */}
+                        {[caso.resultado, caso.statusFinal].filter(Boolean).join(", ")}
+                        {caso.coincide ? ` (${caso.coincide === "Sí" ? "coincide" : "no coincide"})` : ""}
+                      </span>
+                    ) : <span className="mon-sup-pendiente">Sin rellamar</span>}
                   </td>
                   <td
                     className={caso.controlesQueNoCoinciden.length ? "mon-sup-controles is-compacta is-no" : "mon-sup-controles is-compacta"}
                     title={caso.controlesQueNoCoinciden.length ? `No coinciden: ${caso.controlesQueNoCoinciden.join("; ")}` : undefined}
                   >
-                    {modelo.hojaConectada ? caso.controles || "—" : "—"}
+                    {caso.controles || "—"}
                   </td>
+                  </>) : null}
                 </tr>
               ))}
             </tbody>

@@ -188,11 +188,11 @@ function ColumnasDeLaHoja({ pieza, f }: { pieza: PiezaPorUmp; f: Formatos }) {
 const PIEZAS: Record<PiezaPorUmp, { titulo: string; texto: string }> = {
   ruteo: {
     titulo: "Hoja de ruteo",
-    texto: "Una por UMP, para anotar cada vivienda visitada: dirección, número, el código de resultado, y nombre, edad y sexo de quien responde. La cabecera sale con el distrito, la zona, la manzana, el rango de encuestas y el encuestador asignado.",
+    texto: "Una por UMP, para anotar cada vivienda visitada.",
   },
   consolidados: {
     titulo: "Hoja de consolidados",
-    texto: "Una por UMP, para cerrar el recorrido: cuántas visitas tuvo cada código, las no aplicadas, las efectivas y el total de intentos, y el registro de encuestados ya numerado con los cuestionarios de la UMP.",
+    texto: "Una por UMP, para cerrar el recorrido.",
   },
 };
 

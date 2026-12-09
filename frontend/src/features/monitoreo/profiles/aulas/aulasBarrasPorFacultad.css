@@ -80,7 +80,7 @@
 
 .aulas-bpf-fila {
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   border: 1px solid transparent;
 }
 

@@ -1,6 +1,6 @@
 // Contraste del manual con el código (2026-12-01): E1, E2, E3 y la mejora 1 del Mapa de lógica.
 import { describe, expect, it } from "vitest";
-import { claseDeOrigen, combinarCondicion, expresionDeCondicion, operadoresDe, quitarRama, reemplazarRama } from "./condicionConexion";
+import { claseDeOrigen, combinarCondicion, expresionDeCondicion, operadoresDe, operadorInicial, quitarRama, reemplazarRama } from "./condicionConexion";
 
 describe("condición de una conexión", () => {
   it("E1: desde una selección múltiple escribe selected(), nunca ${x} = 'v'", () => {
@@ -52,5 +52,14 @@ describe("varias opciones en una conexión", () => {
   it("con una sola opción escribe lo de siempre", () => {
     expect(expresionDeCondicion("temas", "varias", "includes", ["2"])).toBe("selected(${temas}, '2')");
     expect(expresionDeCondicion("temas", "varias", "includes", "2")).toBe("selected(${temas}, '2')");
+  });
+});
+
+describe("operador al abrir el panel", () => {
+  it("desde una selección con lista abre en una respuesta, no en 'tiene un valor'", () => {
+    expect(operadorInicial("una", true)).toBe("equals");
+    expect(operadorInicial("varias", true)).toBe("includes");
+    expect(operadorInicial("una", false)).toBe("exists");
+    expect(operadorInicial("numero", false)).toBe("exists");
   });
 });

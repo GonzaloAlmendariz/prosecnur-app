@@ -25,7 +25,7 @@ describe("la tabla de tramos", () => {
   it("pinta cada tramo con su estado derivado y marca el que está en curso", () => {
     const html = pinta(TRAMOS);
     expect(html).toContain('value="Semana 1"');
-    expect(html).toContain('value="2026-09-14"');
+    expect(html).toContain("14 set 2026");
     expect(html).toContain(">96<");
     expect(html).toContain(">50<");
     // El que contiene hoy se señala: es el que manda en el reparto, y quien
