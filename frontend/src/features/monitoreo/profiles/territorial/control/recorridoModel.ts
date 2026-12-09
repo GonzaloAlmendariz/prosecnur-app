@@ -18,13 +18,15 @@ import { umpCorregidaDeLaFila } from "./umpCorregida";
  * formularios levantados: los intentos fallidos no tienen GPS aquí.
  */
 
-export type TramoDeDistancia = "cerca" | "revision" | "lejos" | "sin-gps";
+/** `sin-medir`: el formulario trae GPS pero no hay distancia a su manzana (envío por cuotas o corte que no la mide). */
+export type TramoDeDistancia = "cerca" | "revision" | "lejos" | "sin-medir" | "sin-gps";
 export type EstadoDelFormulario = "cuenta" | "observacion" | "no-cuenta";
 
 export const ROTULO_DE_TRAMO: Record<TramoDeDistancia, string> = {
   cerca: "Hasta 150 m",
   revision: "De 150 a 300 m",
   lejos: "Más de 300 m",
+  "sin-medir": "Sin medir",
   "sin-gps": "Sin GPS",
 };
 
@@ -121,7 +123,9 @@ function texto(valor: unknown): string {
 }
 
 export function tramoDeDistancia(metros: number | null, conGps: boolean): TramoDeDistancia {
-  if (!conGps || metros == null) return "sin-gps";
+  if (!conGps) return "sin-gps";
+  // N49: con GPS y sin distancia no es "Sin GPS": la lista, el mapa y la tarjeta decían lo contrario de los KPI.
+  if (metros == null) return "sin-medir";
   if (metros <= 150) return "cerca";
   if (metros <= 300) return "revision";
   return "lejos";
@@ -287,7 +291,8 @@ export function resumirJornada(jornada: JornadaDelAplicador): ResumenDeJornada {
 }
 
 export function textoDeDistanciaDeFormulario(formulario: Pick<FormularioDelRecorrido, "distanciaM" | "tramo">): string {
-  if (formulario.tramo === "sin-gps" || formulario.distanciaM == null) return "Sin GPS";
+  if (formulario.tramo === "sin-gps") return "Sin GPS";
+  if (formulario.distanciaM == null) return "Sin medir";
   const metros = formulario.distanciaM;
   return metros >= 1000
     ? `${formatoDecimal(metros / 1000, 1)} km de su manzana`

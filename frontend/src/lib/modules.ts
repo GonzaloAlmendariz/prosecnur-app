@@ -818,7 +818,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=correo&seccion=seguimiento",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "respondieron", label: "Quién respondió", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
+              { id: "respondieron", label: "Respuestas", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
               // Flujo de respuesta: por dónde y cuándo responden después de cada envío (medición de envíos, 20 nov 2026).
               { id: "flujo", label: "Flujo de respuesta", icon: TrendingUp, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo", layoutPolicy: "viewport" },
               { id: "horarios", label: "Prueba de horarios", icon: Clock, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=horarios", layoutPolicy: "viewport" },

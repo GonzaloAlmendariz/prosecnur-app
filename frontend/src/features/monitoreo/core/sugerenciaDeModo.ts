@@ -57,7 +57,7 @@ export function sugerirModoDeMonitoreo(
   if (hayAulas) {
     return {
       family: "aulas_universitarias",
-      motivo: `Tu cálculo de muestra ya tiene ${titulares} cursos-horario sorteados.`,
+      motivo: `Tu cálculo de muestra ya tiene ${titulares} cursos-horario seleccionados.`,
     };
   }
 

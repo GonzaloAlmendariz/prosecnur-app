@@ -33,9 +33,7 @@
 .aulas-refcod-campo > span {
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--pulso-text-soft);
-  text-transform: uppercase;
 }
 
 .aulas-refcod-campo > input {

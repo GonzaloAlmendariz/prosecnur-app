@@ -151,7 +151,7 @@ export function MailchimpPorApi({ campana, envio, plantilla, porGuardar = false 
       </header>
 
       {!opciones && !errorConexion ? (
-        <p className="rec-sync-estado"><Loader2 size={14} className="pulso-spin" aria-hidden /> Revisando la conexión…</p>
+        <p className="rec-sync-estado"><Loader2 size={14} className="pulso-spin" aria-hidden /> Revisando la conexión</p>
       ) : null}
       {errorConexion ? <p className="rec-mail-problema-linea" role="alert">{errorConexion}</p> : null}
       {mc && !conectado ? (
@@ -274,7 +274,7 @@ export function MailchimpPorApi({ campana, envio, plantilla, porGuardar = false 
                     Crear borrador en Mailchimp
                   </PulsoButton>
                 </span>
-                {creando ? <p className="rec-sync-estado" role="status"><Loader2 size={14} className="pulso-spin" aria-hidden /> Armando el borrador…</p> : null}
+                {creando ? <p className="rec-sync-estado" role="status"><Loader2 size={14} className="pulso-spin" aria-hidden /> Armando el borrador</p> : null}
                 {errorBorrador ? <p className="rec-mail-problema-linea" role="alert">{errorBorrador}</p> : null}
                 {resumenBorrador && borrador ? (
                   <div className="rec-sync-resultado" role="status">

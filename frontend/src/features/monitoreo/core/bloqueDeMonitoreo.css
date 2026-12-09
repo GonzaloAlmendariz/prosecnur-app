@@ -38,14 +38,15 @@
 
 .mon-bloque-bajada {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 /* Aulas: el escalón de título y la bajada a media tinta de su cabecera vigente (`aulasMonitoreo.css`,
  * «un solo material de panel y dos escalones de tipo»): la píldora del contador se retiró allí. */
 .mon-profile-page.is-aulas-flow .mon-bloque .pulso-panel-title {
-  font-size: var(--pulso-type-title-size);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
   letter-spacing: -0.01em;
 }
 
@@ -81,7 +82,7 @@
 
 .mon-bloque--kit .pulso-panel-title {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* El antetítulo es el rótulo de la pestaña (§2a-bis), que trae su propia tipografía: el `eyebrow` del

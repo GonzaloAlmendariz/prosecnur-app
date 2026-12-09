@@ -102,15 +102,25 @@
   to { opacity: 0; transform: scale(0.96); }
 }
 
-/* ---------- Sideover: 520 px a la derecha ---------- */
+/* ---------- Sideover: 360 / 480 / 720 px a la derecha ----------
+   Tres anchos y ninguno más (B5 de las mejoras finas, 9 dic 2026): antes había paneles de 240, 310, 430, 520 y
+   700 px. 480 es el de por defecto; 360 para un inspector angosto, 720 para un maestro-detalle. */
 
 .pulso-sideover {
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(520px, 92vw);
+  width: min(480px, 92vw);
   border-width: 0 0 0 1px;
   border-radius: 0;
+}
+
+.pulso-sideover.pulso-sideover--sm {
+  width: min(360px, 92vw);
+}
+
+.pulso-sideover.pulso-sideover--lg {
+  width: min(720px, 92vw);
 }
 
 /* Alto por contenido (`alto="contenido"`): el cajón mide lo que trae, hasta la ventana, y el cuerpo desplaza el
@@ -283,8 +293,8 @@
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   font-family: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1;
 }
 

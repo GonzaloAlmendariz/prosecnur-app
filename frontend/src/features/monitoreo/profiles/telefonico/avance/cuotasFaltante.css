@@ -63,10 +63,18 @@
   border-bottom: 1px solid var(--pulso-border);
 }
 
+/* Las notas bajo la cabecera de la tabla (envíos repetidos, metas de otra
+ * variable) van dentro del relleno de la tarjeta, no de borde a borde. */
+.mon-tel-cuotas-tabla-panel > .mon-nota {
+  flex: none;
+  margin: var(--pulso-space-3) var(--pulso-space-4) 0;
+}
+
 /* El criterio del chip "Atrasada", junto al título de la tabla. */
 .mon-tel-cuotas-criterio {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* R5 paso 2: qué variable de cuota ver, a la derecha del título (sólo con metas en más de una). */
@@ -161,7 +169,8 @@
 }
 
 .mon-tel-cuotas-categoria b {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* El estado de la cuota es `EstadoChip` (P6): queda a su ancho bajo el nombre. */
@@ -290,6 +299,7 @@
 
 .mon-tel-cuotas-total-barra .mon-tel-cuotas-rango {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Ritmo al cierre: lo que falta por día arriba, lo que se lleva debajo. */
@@ -308,6 +318,7 @@
 .mon-tel-cuotas-ritmo small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-tel-cuotas-ritmo.is-no-alcanza b {
@@ -477,7 +488,7 @@
 .mon-tel-cuotas-grande span {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
   letter-spacing: 0;
 }
 
@@ -503,11 +514,13 @@
 
 .mon-tel-cuotas-indicador b {
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .mon-tel-cuotas-indicador > span:last-child {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-tel-cuotas-reparto {
@@ -645,10 +658,12 @@
 .mon-tel-cuotas-cadena-paso > span > span {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-tel-cuotas-cadena-paso strong {
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
   text-align: right;
 }
 
@@ -832,6 +847,15 @@
 
 .mon-tel-cuotas-referenciales > .mon-ctl-panel-cabecera > span {
   color: var(--pulso-text-faint);
+}
+
+/* Sin categorías referenciales el bloque es su rótulo y el vacío: el marco lo
+ * pone el vacío del kit, no una tarjeta casi del mismo tamaño alrededor. */
+.mon-tel-cuotas-referenciales.is-vacio {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .mon-tel-cuotas-ref-cuerpo {

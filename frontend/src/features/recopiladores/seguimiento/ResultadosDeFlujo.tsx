@@ -16,7 +16,7 @@ import { BarChart3, Loader2, RefreshCw } from "../../../vendor/lucide-react";
 import { CurvasAcumuladas } from "./CurvasAcumuladas";
 import { HistogramaPorHora } from "./HistogramaPorHora";
 import { estiloDeSerie, formatoHoras, kDeN } from "./modeloMedicion";
-import { formatoPct, formatoPuntos } from "./modeloSeguimiento";
+import { formatoPct, formatoPuntos, corteLegible } from "./modeloSeguimiento";
 import { useMedicionStore } from "./storeMedicion";
 
 const plural = (n: number, a: string, b: string) => (n === 1 ? a : b);
@@ -34,7 +34,7 @@ export function ResultadosDeFlujo() {
       <header className="rec-seg-cabeza">
         <h3 id="rec-med-resultados" className="rec-seg-titulo"><BarChart3 size={16} aria-hidden /> Resultados</h3>
         <span className="rec-seg-acciones">
-          {r?.corte_txt ? <span className="rec-seg-nota">Corte: {r.corte_txt}</span> : null}
+          {corteLegible(r) ? <span className="rec-seg-nota">Corte: {corteLegible(r)}</span> : null}
           <PulsoButton variant="ghost" size="sm" disabled={leyendo} onClick={() => void useMedicionStore.getState().cargarResultados()}>
             {leyendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <RefreshCw size={14} aria-hidden />} Actualizar resultados
           </PulsoButton>

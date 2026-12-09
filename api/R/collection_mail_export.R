@@ -513,12 +513,18 @@ collection_mail_review <- function(sid, template = NULL, campaign_id = NULL, sco
 .CMAIL_AUDIENCE_LABELS <- c(todos = "todos los contactos", sin_respuesta = "quienes no respondieron",
                             parcial = "quienes dejaron la encuesta a medias", ambos = "quienes no respondieron o la dejaron a medias")
 
+# Fecha del LEEME en el formato de Perú (10/12/2026); lo que no se lee como fecha sale tal cual.
+.cmail_leeme_fecha <- function(fecha) {
+  d <- suppressWarnings(as.Date(as.character(fecha), format = "%Y-%m-%d"))
+  if (is.na(d)) as.character(fecha) else format(d, "%d/%m/%Y")
+}
+
 # Líneas del LEEME que describen el envío (asunto, fecha prevista, a quién).
 .cmail_leeme_send <- function(send, subject) {
   c(
     sprintf("Envío: %s.", send$label %||% "Invitación"),
     sprintf("Asunto: %s", subject %||% ""),
-    if (!is.null(send$date)) sprintf("Fecha prevista: %s (solo planificación: el envío se programa en la plataforma).", send$date),
+    if (!is.null(send$date)) sprintf("Fecha prevista: %s (solo planificación: el envío se programa en la plataforma).", .cmail_leeme_fecha(send$date)),
     sprintf("A quién: %s.", .CMAIL_AUDIENCE_LABELS[[send$audience %||% "todos"]] %||% send$audience),
     ""
   )
@@ -528,14 +534,14 @@ collection_mail_review <- function(sid, template = NULL, campaign_id = NULL, sco
   hosted <- Filter(function(i) !is.null(i$url), images)
   reminder <- identical(send$kind, "recordatorio")
   c(
-    "Correo para Mailchimp — cómo usar este paquete",
+    "Correo para Mailchimp: instrucciones de importación",
     "",
     if (!is.null(send)) .cmail_leeme_send(send, subject),
     if (!is.null(counts)) c(sprintf(paste0("Cifras: %d destinatarios en audiencia.csv de %d filas importadas ",
                    "(%d sin correo, %d con correo inválido, %d repetidos; %d filas vacías descartadas)."),
             counts$valid, counts$total, counts$without_email, counts$invalid_email, counts$duplicated,
             counts$rows_blank_dropped),
-      if (isTRUE(counts$control > 0L)) sprintf("Grupo de control: %d personas sorteadas quedan fuera de audiencia.csv y no reciben este envío.", as.integer(counts$control)),
+      if (isTRUE(counts$control > 0L)) sprintf("Grupo de control: %d personas elegidas al azar quedan fuera de audiencia.csv y no reciben este envío.", as.integer(counts$control)),
       ""),
     if (!is.null(counts)) c(
       "1. En Mailchimp, abre Audiencia > Importar contactos y sube audiencia.csv.",

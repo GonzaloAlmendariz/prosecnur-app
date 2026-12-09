@@ -586,13 +586,11 @@
   flex: none;
 }
 
+/* Lo que se pierde, en una caja neutra: sin recuadro ámbar ni franja lateral (pasada de diálogos, B13). El rojo
+   queda para el botón final. */
+/* B13: la confirmación destructiva del kit es una frase con la consecuencia y la lista, sin recuadro. */
 .rec-camp-borrar-bloque {
-  background: var(--pulso-warn-bg);
-  border: 1px solid var(--pulso-warn-border);
-  border-left-width: 3px;
-  border-radius: var(--pulso-radius);
   color: var(--pulso-text);
-  padding: var(--pulso-space-3);
 }
 
 .rec-camp-borrar-bloque ul {
@@ -604,6 +602,7 @@
 }
 
 .rec-camp-borrar-acciones {
+  align-items: center;
   border-top: 1px solid var(--pulso-border);
   display: flex;
   flex: none;

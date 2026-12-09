@@ -20,13 +20,14 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { MAIL_IMPORT_HTML_MAX_BYTES, type MailCampaignSummary, type MailImportHtml, type MailImportReportItem, type MailPlatform, type MailTemplate } from "../../../api/materialMail";
+import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
 import { AlertTriangle, Eye, FileCode2, FileUp, Loader2, Plus, RefreshCw, X } from "../../../vendor/lucide-react";
 import { Segmented } from "../../xlsformEditor/kit";
 import { AvisoDeNombreRepetido } from "../campanas/AvisoDeNombreRepetido";
 import { hrefDeCampana } from "../campanas/direccionDeCampanas";
-import { useFocoDeRetorno } from "../campanas/focoDeRetorno";
+import { enfocarPrimerControl, useFocoDeRetorno } from "../campanas/focoDeRetorno";
 import { idDeCorreo, tipoDelId } from "../campanas/modeloRegistro";
 import { campanaHomonima, type CampanaConNombre } from "../campanas/nombreUnico";
 import { NOMBRE_DE_PLATAFORMA } from "./dialectos";
@@ -241,6 +242,7 @@ export function PieDeImportacion({
         </p>
       ) : null}
       <span className="rec-imp-acciones">
+        {trabajando ? null : <PistaDeCierre />}
         <PulsoButton variant="ghost" size="sm" disabled={trabajando} onClick={onOtra}>
           <RefreshCw size={14} aria-hidden /> Leer otro
         </PulsoButton>
@@ -340,6 +342,7 @@ export function DialogoImportarHtml({ panel, activa, campanas, plataformaPorDefe
           data-audit-ready="true"
           aria-busy={trabajando}
           aria-describedby={`${ids}-desc`}
+          onOpenAutoFocus={enfocarPrimerControl}
           onCloseAutoFocus={alCerrar}
         >
           <header className="rec-imp-cabeza">
@@ -402,6 +405,7 @@ export function DialogoImportarHtml({ panel, activa, campanas, plataformaPorDefe
               </label>
               {estado.error ? <p className="rec-camp-mensaje is-error" role="alert">{estado.error}</p> : null}
               <span className="rec-imp-acciones">
+                {trabajando ? null : <PistaDeCierre />}
                 <PulsoButton variant="primary" size="sm" type="submit" disabled={trabajando || Boolean(problemaFuente)} title={problemaFuente ?? undefined}>
                   {estado.fase === "leyendo" ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <FileCode2 size={14} aria-hidden />}
                   Leer el correo

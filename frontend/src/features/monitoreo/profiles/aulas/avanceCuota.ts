@@ -251,12 +251,12 @@ function fila(
     return {
       ...base, cumplida: false,
       cifra: brecha > 0 ? fmt(brecha) : null,
-      lectura: "sin cursos-horario sorteados",
+      lectura: "sin cursos-horario seleccionados",
       titulo: [
-        "El sorteo no le asignó aulas: su cuota no puede salir del plan actual. Es un hueco del diseño de campo, no retraso del equipo.",
+        "La selección aleatoria no le asignó aulas: su cuota no puede salir del plan actual. Es un hueco del diseño de campo, no retraso del equipo.",
         ...notas,
       ].join(" "),
-      aria: `${facultad}: sin cursos-horario sorteados para su cuota`,
+      aria: `${facultad}: sin cursos-horario seleccionados para su cuota`,
     };
   }
 

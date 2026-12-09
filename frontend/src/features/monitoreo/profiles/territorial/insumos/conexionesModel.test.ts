@@ -81,4 +81,12 @@ describe("Insumos › Conexiones", () => {
   it("sin fuente de campo lo dice", () => {
     expect(construirConexiones(null, null, "field").conFuenteDeCampo).toBe(false);
   });
+
+  // N30: en un envío por cuotas la muestra no tiene UMP titulares ni reemplazos.
+  it("en un envío por cuotas la muestra no pinta UMP titulares ni reemplazos en cero", () => {
+    const ids = construirConexiones(STATE, REPORTS, "field", {}, true).muestra.map((c) => c.id);
+    expect(ids).not.toContain("ump-titulares");
+    expect(ids).not.toContain("reemplazos");
+    expect(construirConexiones(STATE, REPORTS, "field").muestra.map((c) => c.id)).toContain("ump-titulares");
+  });
 });

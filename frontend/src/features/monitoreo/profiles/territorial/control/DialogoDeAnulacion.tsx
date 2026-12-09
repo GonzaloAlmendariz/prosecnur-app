@@ -15,7 +15,7 @@ import "./dialogo.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 
 /** `panel=anular`: el diálogo es enlazable; el `foco` dice qué se anula. */
-export const PANEL_ANULAR: PanelDeclarado = { id: "anular", label: "Anular", clase: "dialogo" };
+export const PANEL_ANULAR: PanelDeclarado = { id: "anular", label: "Anular", clase: "dialogo", requiereElemento: true };
 
 type Paso =
   | { tipo: "calculando" }

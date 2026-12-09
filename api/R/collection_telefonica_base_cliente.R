@@ -190,9 +190,16 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
               if (is.na(origen)) "\"Origen\" (muestra o respaldo)",
               if (!length(telefonos)) "\"Teléfono 1\"")
   if (length(faltan)) {
-    .mtbc_ilegible(sprintf("Al Excel le falta %s %s.", if (length(faltan) == 1L) "la columna" else "las columnas",
-                           paste(faltan, collapse = ", ")),
-                   details = list(faltantes = as.list(faltan), columnas = as.list(nombres)))
+    mensaje <- sprintf("Al Excel le falta %s %s.", if (length(faltan) == 1L) "la columna" else "las columnas",
+                       paste(faltan, collapse = ", "))
+    # Si el Excel trae una columna con cara de llave ("Código de usuario", "ID"), lo más probable es que la llave
+    # declarada no sea la de esta base: se dice cuál y dónde se cambia.
+    candidata <- if (is.na(llave)) .mtbc_llave_candidata(nombres) else NA_character_
+    if (!is.na(candidata)) {
+      mensaje <- sprintf("%s Si la llave es \"%s\", se cambia en Casos del barrido antes de subir.", mensaje, candidata)
+    }
+    .mtbc_ilegible(mensaje, details = list(faltantes = as.list(faltan), columnas = as.list(nombres),
+                                           llave_sugerida = if (is.na(candidata)) NULL else candidata))
   }
   estratos <- .mbp_textos(cfg$estratos)
   estratos_col <- stats::setNames(vapply(estratos, function(e) .mbb_columna_marco(nombres, e), ""), estratos)
@@ -200,6 +207,13 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   usadas <- c(llave, origen, telefonos, nombre, estratos_col)
   list(llave = llave, origen = origen, telefonos = telefonos, nombre = nombre, estratos = estratos_col,
        otras = setdiff(nombres, usadas[!is.na(usadas)]))
+}
+
+# La primera columna del Excel que parece una llave: su nombre empieza con "codigo", "cod" o "id".
+.mtbc_llave_candidata <- function(nombres) {
+  clave <- .mbb_clave_col(nombres)
+  hay <- grepl("^(codigo|cod|id)", clave) & !grepl("^telefono", clave)
+  if (any(hay)) nombres[which(hay)[[1L]]] else NA_character_
 }
 
 .mtbc_problema <- function(tipo, filas, detalle) list(tipo = tipo, filas = as.list(as.integer(filas)), detalle = detalle)
@@ -306,7 +320,20 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
   saveRDS(store, path)
   rondas[[r$indice]]$base <- .mtbc_metadata(resumen)
   .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
-  c(list(ok = TRUE, disponible = TRUE), resumen)
+  declarados <- .mtbc_declarar_desde_base(sid, hit$entry$id, cfg, resumen)
+  c(list(ok = TRUE, disponible = TRUE, declarados_desde_base = declarados), resumen)
+}
+
+# Sin casos declarados, la base del cliente los declara: la campaña decía "Casos de muestra 0, Respaldo 0" con una
+# base de 200 y 40 (flujo entre módulos, 09-12). Lo que el analista ya declaró no se pisa: la diferencia se muestra.
+.mtbc_declarar_desde_base <- function(sid, campaign_id, cfg, resumen) {
+  muestra <- as.integer(resumen$muestra %||% 0L); respaldo <- as.integer(resumen$respaldo %||% 0L)
+  if ((cfg$muestra + cfg$backup) > 0L || (muestra + respaldo) == 0L) return(FALSE)
+  # Si la configuración no admite esos casos (otra regla de la plantilla), se queda como estaba: la base ya se guardó.
+  tryCatch({
+    collection_telefonica_config_put(sid, campaign_id, muestra = muestra, backup = respaldo)
+    TRUE
+  }, api_error = function(e) FALSE)
 }
 
 # Lo que va al estado: conteos, nombres de columna, archivo, huella y fecha. Nada de las filas.

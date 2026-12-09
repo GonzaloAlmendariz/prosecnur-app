@@ -98,7 +98,7 @@ describe("dirección pública del modo territorial", () => {
     expect(panelesSuperpuestos("avance", "recorrido")).toEqual(["tabla", "manzana", "ump"]);
     expect(esPestanaPropia({ seccion: "avance", pestana: "mapa", panel: null })).toBe(false);
     expect(esPestanaPropia({ seccion: "avance", pestana: "umps", panel: null })).toBe(false);
-    // Control › Calidad: Bandeja, Señales y Equipo propias. Señales › Duración también
+    // Control › Entrevistas: Bandeja, Señales y Equipo propias. Señales › Duración también
     // (W1, 16/11): pinta su rótulo y no lleva el bloque de calidad de campo del chrome;
     // las sub-vistas de la Bandeja (GPS, Duración) siguen montando la vista vieja.
     for (const pestana of ["bandeja", "senales", "equipo"]) {

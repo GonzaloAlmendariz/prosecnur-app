@@ -120,7 +120,7 @@
   gap: 10px;
   align-items: baseline;
   padding: 5px 9px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   font-size: var(--pulso-type-body-size);
 }

@@ -13,7 +13,7 @@ vi.mock("./SupervisionTelefonica", () => ({
 
 const { EntregaTelefonica } = await import("./SeccionesTelefonicas");
 
-// P5b: «Leyendo la campaña…» con la campaña ya leída era una carga que no terminaba
+// P5b: «Leyendo la campaña» con la campaña ya leída era una carga que no terminaba
 // nunca, y con la marca de readiness habría colgado el QA.
 describe("Telefónica › Entrega", () => {
   const pintar = (config: ReturnType<typeof normalizarConfigTelefonica> | null) =>
@@ -21,7 +21,7 @@ describe("Telefónica › Entrega", () => {
 
   it('mientras no llega la campaña, carga con su marca de "todavía no"', () => {
     const html = pintar(null);
-    expect(html).toContain("Leyendo la campaña…");
+    expect(html).toContain("Leyendo la campaña");
     expect(html).toContain('data-audit-ready="false"');
   });
 
@@ -30,7 +30,7 @@ describe("Telefónica › Entrega", () => {
     sup.cargando = false;
     const html = pintar(normalizarConfigTelefonica({ campaign_id: "telefonica.principal", llave: "Código", lee_monitoreo: [] }));
     expect(html).toContain("no declara columnas de lectura");
-    expect(html).not.toContain("Leyendo la campaña…");
+    expect(html).not.toContain("Leyendo la campaña");
     expect(html).not.toContain('data-audit-ready="false"');
   });
 
