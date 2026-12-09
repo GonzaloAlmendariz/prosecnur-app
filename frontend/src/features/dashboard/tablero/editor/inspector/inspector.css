@@ -99,6 +99,31 @@
   padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-3);
 }
 
+/* Cuando el cuerpo sigue más abajo, un degradado de 16 px al pie lo dice (auditoría estética D13): sin él, un ajuste
+   cortado por el borde ("Combinar dos filtros") parecía el final. Se apaga al llegar al fondo, ligado al scroll y no al
+   tiempo; sin scroll o sin soporte de líneas de tiempo no se pinta. */
+@keyframes tablero-insp-pie-se-apaga {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .tablero-insp-cuerpo::after {
+    content: "";
+    position: sticky;
+    bottom: calc(-1 * var(--pulso-space-3));
+    display: block;
+    height: 16px;
+    margin: -16px calc(-1 * var(--pulso-space-4)) 0;
+    background: linear-gradient(transparent, var(--pulso-surface));
+    opacity: 0;
+    pointer-events: none;
+    animation: tablero-insp-pie-se-apaga linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: calc(100% - 24px) 100%;
+  }
+}
+
 .tablero-insp-grupo {
   display: flex;
   flex-direction: column;
