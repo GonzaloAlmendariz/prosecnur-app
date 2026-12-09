@@ -92,9 +92,14 @@ export function DiarioYAcumulado({
           {acum.map((valor, indice) => (
             <circle key={`p${fechas[indice]}`} className="acr-av-final is-acumulado" cx={x(indice)} cy={yAcum(valor)} r={indice === acum.length - 1 ? 4 : 2.5} />
           ))}
-          <text className="acr-av-final-texto is-acumulado" x={x(acum.length - 1) + 8} y={yAcum(final) - 8}>{fmt(final)}</text>
+          {/* La cifra final va a la derecha del punto; si ahí pasa la línea del cierre (cierre en el último día con dato), encima. */}
+          {eje.indiceDelCierre === acum.length - 1 && cierre ? (
+            <text className="acr-av-final-texto is-acumulado" x={x(acum.length - 1)} y={yAcum(final) - 10} textAnchor="middle">{fmt(final)}</text>
+          ) : (
+            <text className="acr-av-final-texto is-acumulado" x={x(acum.length - 1) + 8} y={yAcum(final) - 8}>{fmt(final)}</text>
+          )}
           {eje.indiceDelCierre !== null && cierre ? (
-            <MarcaDeCierre x={x(eje.indiceDelCierre)} arriba={arriba} abajo={arriba + h} fecha={cierre} alLado={eje.indiceDelCierre > n / 2 ? "izquierda" : "derecha"} />
+            <MarcaDeCierre x={x(eje.indiceDelCierre) + paso / 2} arriba={arriba} abajo={arriba + h} fecha={cierre} alLado={eje.indiceDelCierre > n / 2 ? "izquierda" : "derecha"} />
           ) : null}
           <EjeDeFechas fechas={eje.fechas} paso={paso} x={x} alto={alto} />
         </svg>

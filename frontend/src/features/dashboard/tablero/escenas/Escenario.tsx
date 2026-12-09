@@ -47,6 +47,7 @@ import { ANCHO_DE_LA_TARJETA, CLAVE_DE_LA_TARJETA, ENTRADA_DEL_LATERAL, type Lat
 import { ESCALA_CHICA, ZONA_DE_FOCO } from "./disposicion";
 import { ANCHO_DE_ESCENA, ZONA, type Caja } from "./reparto";
 import { TarjetaDeDiferencias } from "./TarjetaDeDiferencias";
+import { vigiaDelDibujo, type VigiaDelDibujo } from "./cambiosDelDibujo";
 import { alcanzarLoNuevo, mismaCaja, DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_DEL_TEXTO_MS, DURACION_DE_SALIDA_MS, DURACION_DE_VUELO_MS, ladoDeEntrada, llegadaEntre, volar, type Llegada } from "./vuelo";
 import { apartarLoCruzado, firmaDelMarco, fundirLoQueCambia, piezasCruzadas, piezasIguales, piezasQueCambian, SIN_MARCO, type FirmaDelMarco, type PiezaDelMarco } from "./marcoQueCambia";
 import { letrasAnotadas } from "./letraAnotada";
@@ -361,14 +362,21 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const firma = useRef<FirmaDelMarco>(SIN_MARCO);
   /** Las transformaciones entre tipos en curso: un cambio de escena las termina. */
   const transformaciones = useRef<(() => void)[]>([]);
+  const [vigia] = useState<VigiaDelDibujo>(vigiaDelDibujo);
+  useEffect(() => () => vigia.soltar(), [vigia]);
   useLayoutEffect(() => {
     const previa = ultima.current;
     ultima.current = actual;
     const el = raiz.current;
     const cambio = previa !== null && previa.resuelta.escena.id !== escena.id;
     if (!cambio) {
-      if (el && !enVuelo(el)) cajas.current = volar({ raiz: el, antes: cajas.current, llegada: "corte", porPartes: false, entradaDe: () => [0, 0], antesDeAnimar: () => ajustarEscena(el) });
-      if (el && !enVuelo(el)) rastro.current = leerRastro(el);
+      // Sin cambio de escena, de sus datos ni de lo dibujado, la pintura no vuelve a ajustar (cambiosDelDibujo.ts).
+      const tocada = el !== null && (previa !== actual || vigia.cambio(el));
+      if (el && tocada && !enVuelo(el)) {
+        cajas.current = volar({ raiz: el, antes: cajas.current, llegada: "corte", porPartes: false, entradaDe: () => [0, 0], antesDeAnimar: () => ajustarEscena(el) });
+        vigia.limpiar();
+      }
+      if (el && tocada && !enVuelo(el)) rastro.current = leerRastro(el);
       if (el) firma.current = firmaDelMarco(el);
       return;
     }
@@ -416,6 +424,8 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       entradaDe: (clave) => (clave === claveLateral || (deFoco && actual.foco !== null) ? ENTRADA_DEL_LATERAL : ladoDeEntrada(lugarEnPagina(fuente, escena, clave), anteriores)),
       antesDeAnimar: () => {
         ajustarEscena(el);
+        vigia.cambio(el);
+        vigia.limpiar();
         rastro.current = leerRastro(el);
       },
       curva: deFoco ? CURVA_DE_FOCO : undefined,

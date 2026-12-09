@@ -47,4 +47,18 @@ describe("remates de Frecuencias y Cruces", () => {
     expect(lateral).not.toMatch(/grid-template-columns/);
     expect(tablas).not.toMatch(/minmax\(0,\s*300px\)/);
   });
+
+  // 9 dic 2026 (Gonzalo, captura de Cruces en macOS): los ajustes se leían cortados porque la barra superpuesta no se
+  // ve hasta desplazar, y el nombre del chip de variable de cruce quedaba pegado arriba de sus 28 px.
+  it("los cuerpos que desplazan dibujan su barra y el nombre del chip va centrado en su alto", () => {
+    const mesa = leer("../../../components/procesamiento/mesa-procesamiento.css");
+    expect(mesa).toMatch(/:is\([^)]*\.tablas-panel-cuerpo[^)]*\)::-webkit-scrollbar\s*\{[^}]*width\s*:\s*8px/);
+    expect(mesa).toMatch(/:is\([^)]*\.pulso-panel-de-mesa-cuerpo[^)]*\)::-webkit-scrollbar-thumb\s*\{/);
+    // Una propiedad estándar de barra anularía los pseudoelementos en Chromium.
+    expect(reglas(tablas, ".tablas-panel-cuerpo")).not.toMatch(/scrollbar-(width|color)/);
+    const nombre = reglas(cruces, ".cruces-chip-nombre");
+    expect(nombre).toMatch(/flex-wrap\s*:\s*wrap/);
+    expect(nombre).toMatch(/align-content\s*:\s*center/);
+    expect(nombre).toMatch(/box-shadow\s*:\s*none/);
+  });
 });
