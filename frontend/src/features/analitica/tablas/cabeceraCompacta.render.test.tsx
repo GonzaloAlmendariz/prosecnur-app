@@ -82,6 +82,8 @@ async function montar(pestana: string) {
   });
   // La pestaña montada publica su marca de readiness en #analitica-panel; sin config hidratada, la página lo dice.
   await esperarHasta(() => Boolean(host.querySelector("#analitica-panel")?.getAttribute("data-audit-ready"))
+    // Comparativos publica su propia marca (readinessPropia), dentro de la vista.
+    || Boolean(host.querySelector('[data-audit-ready="analitica-comparativos"]'))
     || Boolean(host.textContent?.includes("Cargando la configuración de Analítica")));
 }
 
@@ -144,8 +146,8 @@ describe("cabecera de las pestañas con vista previa", () => {
     expect(host.querySelector("#analitica-panel")?.hasAttribute("data-cabecera-propia")).toBe(true);
   });
 
-  it("las demás pestañas llevan la cabecera común del kit, con la banda de casos debajo y la fuente en las acciones", async () => {
-    // ADR 0144: con una base todas las pestañas dibujan la suya; la común queda en las transitorias (Base panel).
+  it("las vistas de Comparativos sin cabecera propia llevan la común del kit, con la banda de casos debajo y la fuente en las acciones", async () => {
+    // D6 (2026-12-09): Base panel es una vista de Comparativos; la dirección vieja `?pestana=panel` la abre.
     sesion.n_bases = 2;
     await montar("panel");
     sesion.n_bases = 1;
@@ -153,13 +155,13 @@ describe("cabecera de las pestañas con vista previa", () => {
     // Plan 4.7: la cabecera del kit (`CabeceraDePestana`), con el antetítulo "Analítica" y sin "pestaña n de m".
     expect(cabeceraDeLaPagina()?.querySelector(".pulso-cabecera-pestana")).not.toBeNull();
     expect(tabHeading?.querySelector(".pulso-tab-heading-eyebrow")?.textContent).toBe("Analítica");
-    expect(tabHeading?.querySelector("h2")?.textContent).toBe("Base panel");
+    expect(tabHeading?.querySelector("h2")?.textContent).toBe("Comparativos");
     expect(cabeceraDeLaPagina()?.textContent).not.toMatch(/[Pp]estaña \d+ de \d+/);
     expect(tabHeading?.querySelector(".pulso-cabecera-pestana-acciones .pulso-analitica-sourcebar")).not.toBeNull();
+    // El segmentado de vistas va en las acciones, con Base panel elegida.
+    expect(tabHeading?.querySelector('.ind-segmentado--vista [aria-checked="true"]')?.textContent).toContain("Base panel");
     expect(cabeceraDeLaPagina()?.querySelector(":scope > .pulso-analitica-universo-banda .pulso-universo")).not.toBeNull();
-    expect(tabHeading?.querySelector(".pulso-analitica-sourcebar")).not.toBeNull();
     expect(cabeceraPropia()).toBeNull();
-    expect(host.querySelector("#analitica-panel")?.hasAttribute("data-cabecera-propia")).toBe(false);
   });
 });
 

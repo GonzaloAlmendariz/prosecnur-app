@@ -157,3 +157,10 @@ Recetario sintético (`api/inst/recetario_catalogo`), 142 láminas en PPTX y 68 
 | EF3 | Analítica > Base panel | En acrconta_mazo quedó en "Buscando identificador y mediciones" | router_analitica.R | No es defecto: `/api/analitica/panel/info` responde en 0.7 s con 4 bases y clave `respondent_id`; la espera era Plumber ocupado con otro trabajo (un solo hilo) |
 | EF4 | Carga > Variables, "Nuevo indicador" | ¿Duplica el editor de Analítica? | MesaDeVariables.tsx | Final: es un enlace a la galería de indicadores de Analítica, no un segundo editor |
 
+
+## Comparativos absorbe Tablas multibase y Base panel (D6, ADR 0142)
+
+| # | Dónde | Qué | Archivos | Estado |
+|---|---|---|---|---|
+| D6.1 | Analítica > Comparativos | Las pestañas Tablas multibase y Base panel pasan a ser vistas de Comparativos (Serie, Tablas multibase, Base panel) con `?panel=tablas-multibase` y `?panel=base-panel`; `pestana=multibase` y `pestana=panel` se leen como alias y redirigen | procesamiento.ts, pestanaAnalitica.ts, PestanaComparativos.tsx, vistasDeComparativos.ts, ComparativosPane.tsx | Hecho: la barra de Analítica baja de 10 a 8 pestañas; captura con acrconta_mazo (Serie y Base panel, cabecera alineada) |
+| D6.2 | Motor | La base panel como base derivada que leen Frecuencias y Cruces, para quitar del panel los reportes que duplican libro de códigos, frecuencias, cruces y ficha | analitica_panel.R, contexto de analítica | En curso |

@@ -11,6 +11,7 @@
 // estados terminales (cargada, sin serie que comparar y error).
 
 import { useEffect, useMemo, useReducer, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import {
@@ -96,7 +97,8 @@ const COPY_VACIO: Record<MotivoVacio, { titulo: string; pista: string }> = {
   },
 };
 
-export function ComparativosPane() {
+/** `vistas`: el segmentado de vistas de Comparativos (D6); va en la cabecera en todos los estados. */
+export function ComparativosPane({ vistas }: { vistas?: ReactNode } = {}) {
   const [carga, setCarga] = useState<Carga>({ estado: "cargando" });
   const [intento, setIntento] = useState(0);
 
@@ -109,10 +111,12 @@ export function ComparativosPane() {
     return () => { cancelado = true; };
   }, [intento]);
 
-  if (carga.estado === "cargando") return <CargaDeBloque label="Leyendo la matriz de equivalencias" />;
+  const cabeceraSola = vistas ? <CabeceraDeComparativos cifras={[]} estado={null} acciones={vistas} /> : null;
+  if (carga.estado === "cargando") return <>{cabeceraSola}<CargaDeBloque label="Leyendo la matriz de equivalencias" /></>;
   if (carga.estado === "error") {
     return (
       <div data-audit-ready="analitica-comparativos" className="comparativos-superficie">
+        {cabeceraSola}
         <ErrorBlock
           label="No se pudo leer la matriz de equivalencias"
           detail={carga.mensaje}
@@ -127,6 +131,7 @@ export function ComparativosPane() {
   if (motivo) {
     return (
       <div data-audit-ready="analitica-comparativos" className="comparativos-superficie comparativos-superficie--vacia">
+        {cabeceraSola}
         <EstadoVacio
           tamano="normal"
           icono={<GitCompare size={18} />}
@@ -141,7 +146,7 @@ export function ComparativosPane() {
       </div>
     );
   }
-  return <ComparativosMesa equivalencias={carga.equivalencias} />;
+  return <ComparativosMesa equivalencias={carga.equivalencias} vistas={vistas} />;
 }
 
 /** El código del motor viene en `ApiError` o al final del mensaje del job (`errorDesde`): el contenedor lo muestra aparte. */
@@ -155,7 +160,7 @@ const TITULO_COMPARATIVO: Record<ComparativoTipo, string> = {
   cruces: "Comparativo de cruces",
 };
 
-function ComparativosMesa({ equivalencias }: { equivalencias: EquivalenciasEstado }) {
+function ComparativosMesa({ equivalencias, vistas }: { equivalencias: EquivalenciasEstado; vistas?: ReactNode }) {
   const filas = useMemo(() => filasArmonizadas(equivalencias), [equivalencias]);
   const periodos = useMemo(() => periodosDeSerie(equivalencias), [equivalencias]);
   const [ui, dispatch] = useReducer(comparativosReducer, undefined, () => estadoInicial(filas, periodos));
@@ -212,6 +217,8 @@ function ComparativosMesa({ equivalencias }: { equivalencias: EquivalenciasEstad
             cifras={cifrasDeLaCabecera(cifrasDeComparativos(equivalencias, filas, periodos))}
             estado={estadoDeComparativos(entrega.estado.fase, ui.resultado !== null)}
             acciones={(
+              <>
+              {vistas}
               <PulsoButton
                 variant="primary"
                 disabled={enCurso || bloqueo.frecuencias !== null}
@@ -221,6 +228,7 @@ function ComparativosMesa({ equivalencias }: { equivalencias: EquivalenciasEstad
               >
                 <FileSpreadsheet size={14} aria-hidden="true" /> Generar Excel
               </PulsoButton>
+              </>
             )}
           />
         )}
