@@ -1,5 +1,13 @@
 # Procesamiento y Gráficos: pasada de profundidad (2026-12-09)
 
+Autoridad: Pedido de Gonzalo (2026-12-09); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: En curso
+Fecha: 2026-12-09
+
+Continúa [checklist-revision-visual-procesamiento-2026-12-08.md](checklist-revision-visual-procesamiento-2026-12-08.md). Rama `claude/project-thread-6vsnmn`.
+
 Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la Sesión 3, scripts de captura del generador) y arreglos de lo que aparece. Un ítem por hallazgo; se marca cuando está hecho y verificado.
 
 | # | Hallazgo | Dónde vive | Estado |
