@@ -212,9 +212,9 @@
    *
    * Procesamiento (0.086), Fichas QR (0.092) y Bitácora (0.121) ya estaban en el
    * techo o por debajo y conservan su hex exacto. */
-  --pulso-module-editor: #7172c1;
-  --pulso-module-editor-soft: rgba(113, 114, 193, 0.13);
-  --pulso-module-editor-border: rgba(113, 114, 193, 0.32);
+  --pulso-module-editor: #6c6dbf;
+  --pulso-module-editor-soft: rgba(108, 109, 191, 0.13);
+  --pulso-module-editor-border: rgba(108, 109, 191, 0.32);
   --pulso-module-processing: #0f766e;
   --pulso-module-processing-soft: rgba(15, 118, 110, 0.13);
   --pulso-module-processing-border: rgba(15, 118, 110, 0.3);
