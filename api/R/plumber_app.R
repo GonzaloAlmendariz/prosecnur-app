@@ -119,6 +119,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_codificacion_textos_en_otro(pr)
     pr <- mount_texto_abierto(pr)   # TXT-6/7: diccionario del proyecto por pregunta abierta
     pr <- mount_analitica(pr)
+    pr <- mount_analitica_base_derivada(pr)   # D6: la base panel como base de Analítica
     pr <- mount_armonizada(pr)
     pr <- mount_ponderacion_bases(pr)
     pr <- mount_ponderacion_metas_cpv2025(pr)  # ADR 0131 paso 5: metas de calibración del CPV 2025

@@ -11,7 +11,7 @@ import { ChipSeleccion } from "../../../components/ChipSeleccion";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { useSession } from "../../../lib/SessionContext";
 import { RotateCw } from "../../../vendor/lucide-react";
-import { claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
+import { baseQueLeeAnalitica, claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
 import { useLecturaPorBase } from "../tablas/useLecturaPorBase";
 
 export function CategoriasDeCruce({ variable, etiqueta, excluidas, etiquetas, onCambio }: {
@@ -25,7 +25,7 @@ export function CategoriasDeCruce({ variable, etiqueta, excluidas, etiquetas, on
 }) {
   const sesion = useSession().state;
   const leer = useCallback(async () => (await apiAnaliticaColumnValues(variable)).values, [variable]);
-  const valores = useLecturaPorBase(leer, JSON.stringify([claveDeLaBase(sesion?.active_base, sesion?.analitica_fuente, 0), variable]));
+  const valores = useLecturaPorBase(leer, JSON.stringify([claveDeLaBase(baseQueLeeAnalitica(sesion), sesion?.analitica_fuente, 0), variable]));
   const alternar = (valor: string) => onCambio(excluidas.includes(valor) ? excluidas.filter((x) => x !== valor) : [...excluidas, valor]);
 
   if (valores.fase === "error") {

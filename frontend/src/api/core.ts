@@ -274,6 +274,8 @@ export type SessionState = {
   analitica_multibase_available: boolean;
   analitica_multibase_ok: boolean;
   analitica_panel_ok: boolean;
+  /** D6: la base que lee Analítica, "panel" o "" (las mediciones). */
+  analitica_base_derivada?: string;
   analitica_ficha_tecnica_ok: boolean;
   analitica_fuente: string | null;
   analitica_fuente_detalle?: AnaliticaFuenteDetalle | null;

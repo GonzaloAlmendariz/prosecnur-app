@@ -6,14 +6,14 @@ import { useCallback } from "react";
 
 import { apiEstudioGet } from "../../../api/estudio";
 import { useSession } from "../../../lib/SessionContext";
-import { claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
+import { baseQueLeeAnalitica, claveDeLaBase } from "../ponderacion/useBaseDelCalculo";
 import { useLecturaPorBase } from "./useLecturaPorBase";
 
 const leerEstudio = () => apiEstudioGet();
 
 export function useEtiquetaDeBase(nBases: number): (base: string) => string {
   const sesion = useSession().state;
-  const estudio = useLecturaPorBase(leerEstudio, nBases > 1 ? claveDeLaBase(sesion?.active_base, sesion?.analitica_fuente, 0) : null);
+  const estudio = useLecturaPorBase(leerEstudio, nBases > 1 ? claveDeLaBase(baseQueLeeAnalitica(sesion), sesion?.analitica_fuente, 0) : null);
   return useCallback((base: string) => {
     const b = estudio.datos?.bases?.[base];
     return b?.source_alias?.trim() || b?.source_title?.trim() || base;
