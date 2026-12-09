@@ -66,7 +66,7 @@ export function GrupoEstado() {
   const deLoGuardado = e.estado.comparar ? a.resuelta.entradas.flatMap((x) => avisosDeLoGuardado(x.entrada, a.ofertas[x.clave] ?? null, x.filtro.length > 0)) : [];
   const resumen = [filtro.length ? `${filtro.length} ${filtro.length === 1 ? "filtro" : "filtros"}` : null, comparar ? "comparado" : null, e.estado.diferencias ? "tarjeta" : null].filter(Boolean).join(" y ");
   return (
-    <GrupoDelPanel grupo="estado" titulo="Estado" icono={SlidersHorizontal} resumen={resumen || undefined}>
+    <GrupoDelPanel grupo="estado" titulo="Estado" icono={SlidersHorizontal} resumen={resumen || "Total del estudio"}>
       <PulsoField label="Filtro">
         <PulsoSelect
           size="sm"

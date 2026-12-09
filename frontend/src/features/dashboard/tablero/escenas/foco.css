@@ -342,7 +342,7 @@
   max-height: none;
 }
 
-/* --- Contorno y botón "Foco" ------------------------------------------------------------- */
+/* --- Contorno y botón de foco ------------------------------------------------------------- */
 
 .tb-esc-foco-caja {
   position: absolute;
@@ -375,10 +375,11 @@
   top: calc(-26 * var(--lam-u));
   display: inline-flex;
   align-items: center;
-  gap: calc(6 * var(--lam-u));
+  justify-content: center;
   min-height: 0;
-  height: calc(28 * var(--lam-u));
-  padding: 0 calc(11 * var(--lam-u)) 0 calc(9 * var(--lam-u));
+  width: calc(26 * var(--lam-u));
+  height: calc(26 * var(--lam-u));
+  padding: 0;
   border: 1px solid var(--lam-linea);
   border-radius: 999px;
   background: var(--lam-fondo);
@@ -400,9 +401,9 @@
   height: calc(15 * var(--lam-u));
 }
 
-.tb-esc-bloque[data-sobre] > .tb-esc-foco-caja > .tb-esc-foco,
-.tb-esc-foco:focus-visible,
-.tb-pres[data-tactil] .tb-esc-vivo .tb-esc-foco {
+/* El gráfico entero lleva al foco (clic, toque, Enter o Z): el contorno basta para el puntero. El botón queda para
+   quien recorre la sala con Tab y solo se ve cuando lo tiene. */
+.tb-esc-foco:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }

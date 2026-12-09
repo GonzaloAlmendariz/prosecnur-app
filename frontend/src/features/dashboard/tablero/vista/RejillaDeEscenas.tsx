@@ -24,9 +24,11 @@ export type RejillaDeEscenasProps = {
   actual: number;
   alElegir: (indice: number) => void;
   alCerrar: () => void;
+  /** El nombre del recorrido: la rejilla lo dice arriba, con la cuenta de escenas. Sin él, no lleva cabecera. */
+  nombre?: string;
 };
 
-export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar }: RejillaDeEscenasProps) {
+export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar, nombre }: RejillaDeEscenasProps) {
   const [cargadas, setCargadas] = useState(1);
   const raiz = useRef<HTMLDivElement | null>(null);
   const cerrar = useRef(alCerrar);
@@ -114,7 +116,13 @@ export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar }
   };
 
   return (
-    <div ref={raiz} className="tb-pres-rejilla" role="region" aria-label="Escenas">
+    <div ref={raiz} className="tb-pres-rejilla" role="region" aria-label="Escenas" data-pocas={escenas.length <= 8 ? "" : undefined}>
+      {nombre ? (
+        <header className="tb-pres-rejilla-cab">
+          <b>{nombre}</b>
+          <span>{`${escenas.length} ${escenas.length === 1 ? "escena" : "escenas"}`}</span>
+        </header>
+      ) : null}
       <ol className="tb-pres-rejilla-lista" onKeyDown={mover} data-qa-geometry-group="rejilla-de-escenas" data-qa-geometry-contract="equal">
         {escenas.map((e, i) => (
           <li key={e.id}>

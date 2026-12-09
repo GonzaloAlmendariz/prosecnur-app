@@ -114,7 +114,8 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-2);
+  scrollbar-gutter: stable;
+  padding: var(--pulso-space-2) 0 var(--pulso-space-2) var(--pulso-space-2);
 }
 
 .tablero-arm-guion-lista {
@@ -123,38 +124,127 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-2);
+  gap: var(--pulso-space-1);
 }
 
+/* Cada escena es una tarjeta: el número, la miniatura y, debajo, el titular y lo que la escena lleva. Todas miden lo
+   mismo (C2): las dos líneas de texto van siempre, cada una en un renglón con elipsis. */
 .tablero-arm-guion-item {
   position: relative;
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-areas:
+    "num mini"
+    ". texto";
   align-items: start;
-  gap: var(--pulso-space-2);
+  gap: 6px var(--pulso-space-2);
+  padding: var(--pulso-space-2);
   touch-action: none;
 }
 
+/* La escena que se lleva queda en su sitio, atenuada. */
 .tablero-arm-guion-item.is-arrastrando {
-  z-index: 2;
-  opacity: 0.85;
+  opacity: 0.45;
 }
 
-/* El botón cubre el renglón (número y miniatura); lo demás se pinta encima y deja pasar el puntero. */
+/* La ficha que sigue al puntero mientras se arrastra: el número y el titular de la escena. */
+.tablero-arm-guion-vuelo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Abajo y a la derecha del puntero, que está en el centro de la caja: no tapa la línea de inserción. */
+.tablero-arm-guion-ficha {
+  position: absolute;
+  top: calc(50% + 14px);
+  left: calc(50% + 14px);
+  display: flex;
+  border-radius: var(--pulso-control-radius);
+  box-shadow: var(--pulso-shadow-popover);
+}
+
+.tablero-arm-guion-ficha > span,
+.tablero-arm-guion-ficha > b {
+  display: block;
+  height: 32px;
+  line-height: 32px;
+  background: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+.tablero-arm-guion-ficha > b {
+  display: block;
+  height: 32px;
+  line-height: 32px;
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-popover);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+.tablero-arm-guion-ficha > b {
+  flex: none;
+  min-width: 32px;
+  border-radius: var(--pulso-control-radius) 0 0 var(--pulso-control-radius);
+  background: var(--module-accent, var(--pulso-primary));
+  color: var(--pulso-surface);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.tablero-arm-guion-ficha > span {
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  border-radius: 0 var(--pulso-control-radius) var(--pulso-control-radius) 0;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  text-overflow: ellipsis;
+}
+
+.tablero-arm-guion-ficha > span::before,
+.tablero-arm-guion-ficha > span::after {
+  content: "";
+  display: inline-block;
+  width: var(--pulso-space-3);
+}
+
+/* El botón es la tarjeta entera y pinta su fondo; lo demás va encima y deja pasar el puntero. */
 .tablero-arm-guion-boton {
   position: absolute;
-  inset: -2px;
+  inset: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--pulso-control-radius);
+  border-radius: var(--pulso-radius);
   background: transparent;
   cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-arm-guion-boton:active {
+  transform: none;
+}
+
+@media (hover: hover) {
+  .tablero-arm-guion-boton:hover {
+    background: var(--pulso-surface-3);
+  }
+}
+
+.tablero-arm-guion-item.is-activa .tablero-arm-guion-boton {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 28%, transparent);
 }
 
 .tablero-arm-guion-boton:focus-visible {
   outline: var(--mov-foco);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .tablero-arm-guion-boton ~ * {
@@ -163,12 +253,36 @@
   pointer-events: none;
 }
 
+/* Línea de inserción: dónde queda la escena que se arrastra si se suelta ahora. Va en el hueco entre dos tarjetas. */
+.tablero-arm-guion-item.is-destino-antes::before,
+.tablero-arm-guion-item.is-destino-despues::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: var(--pulso-space-1);
+  right: var(--pulso-space-1);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--module-accent, var(--pulso-primary));
+  pointer-events: none;
+}
+
+.tablero-arm-guion-item.is-destino-antes::before {
+  top: -4px;
+}
+
+.tablero-arm-guion-item.is-destino-despues::after {
+  bottom: -4px;
+}
+
 .tablero-arm-guion-num {
-  padding-top: var(--pulso-space-1);
+  grid-area: num;
+  padding-top: 2px;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .tablero-arm-guion-item.is-activa .tablero-arm-guion-num {
@@ -176,18 +290,86 @@
 }
 
 .tablero-arm-guion-mini {
+  grid-area: mini;
   display: block;
   border-radius: var(--pulso-radius);
-  box-shadow: 0 0 0 1px var(--pulso-border-strong);
+  box-shadow: 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-low);
   transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.tablero-arm-guion-boton:hover ~ .tablero-arm-guion-mini {
-  box-shadow: 0 0 0 1px var(--pulso-text-faint);
 }
 
 .tablero-arm-guion-item.is-activa .tablero-arm-guion-mini {
   box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary));
+}
+
+/* El titular y, debajo, la composición con sus segundos y su nota: un renglón cada uno. */
+.tablero-arm-guion-texto {
+  grid-area: texto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tablero-arm-guion-texto b,
+.tablero-arm-guion-texto small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-arm-guion-texto b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.35;
+}
+
+.tablero-arm-guion-texto small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-arm-guion-item.is-activa .tablero-arm-guion-texto small {
+  color: var(--pulso-text-soft);
+}
+
+/* Duplicar y borrar sobre la tarjeta, en la esquina de su miniatura: aparecen al pasar el puntero. */
+.tablero-arm-guion-boton ~ .tablero-arm-guion-acciones {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--pulso-space-2) + 6px);
+  right: calc(var(--pulso-space-2) + 6px);
+  display: inline-flex;
+  gap: var(--pulso-space-1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-dur-fast) linear;
+}
+
+.tablero-arm-guion-item:hover .tablero-arm-guion-acciones,
+.tablero-arm-guion-acciones:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Mientras se arrastra una escena, ninguna tarjeta ofrece sus acciones. */
+.tablero-arm-guion-lista:has(.is-arrastrando) .tablero-arm-guion-acciones {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Sobre la miniatura llevan su propio papel y un filete: sin ellos el ícono se pierde en el dibujo de la escena. */
+.tablero-arm-guion-acciones .pulso-button.pulso-button--icon {
+  background: var(--pulso-surface);
+  box-shadow: 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-low);
+}
+
+.tablero-arm-guion-acciones .pulso-button.pulso-button--icon[aria-disabled="true"] {
+  color: var(--pulso-text-faint);
 }
 
 .tablero-arm-mini,
@@ -240,8 +422,8 @@
 
 .tablero-arm-guion-agarre {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  left: 6px;
   display: flex;
   padding: 2px 0;
   border-radius: 4px;
@@ -273,30 +455,36 @@
 
 .tablero-arm-guion-pie {
   flex: none;
+  display: flex;
   padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
 }
 
+/* "Nueva escena": botón lleno a lo ancho del pie, con el filete y el color del acento (la base del módulo le quita
+   la piel global de `button`; aquí se viste entero). */
 .tablero-arm-guion-nueva {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--pulso-space-2);
-  width: 100%;
-  height: 36px;
-  border: 1px dashed var(--pulso-border-strong);
+  height: 32px;
   border-radius: var(--pulso-control-radius);
-  background: transparent;
-  color: var(--pulso-text-soft);
-  font: inherit;
-  font-size: var(--pulso-type-subtitle-size);
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 32%, var(--pulso-border));
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-arm-guion-nueva:hover {
-  border-color: var(--module-accent, var(--pulso-primary));
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-  color: var(--module-accent, var(--pulso-primary));
+@media (hover: hover) {
+  .tablero-arm-guion-nueva:hover {
+    background: var(--module-accent-soft, var(--pulso-primary-soft));
+    box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary));
+  }
 }
 
 .tablero-arm-guion-nueva:focus-visible {
@@ -304,14 +492,18 @@
   outline-offset: 2px;
 }
 
-/* --- Centro: cabecera y escenario ------------------------------------------------------------ */
+/* --- Centro: la mesa, con su cabecera y el escenario ---------------------------------------- */
 
+/* La mesa es la tercera tarjeta de la vista: su cabecera comparte el filete con la del guion y la del panel, y el
+   espacio que el escenario no ocupa es suyo (C3): la zona del escenario lleva un material más hondo que el papel. */
 .tablero-arm-centro {
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
 }
 
 .tablero-arm-cab {
@@ -320,9 +512,12 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: nowrap;
-  gap: var(--pulso-space-2) var(--pulso-space-4);
+  gap: var(--pulso-space-2) var(--pulso-space-3);
   min-height: var(--arm-cab);
   min-width: 0;
+  box-sizing: border-box;
+  padding: 0 var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
   /* El panel de Patrón se abre sobre el escenario. */
   position: relative;
   z-index: 4;
@@ -333,8 +528,28 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: var(--pulso-space-2);
+  gap: var(--pulso-space-1);
   margin-left: auto;
+}
+
+/* "Presentar" y la flecha de su menú: un solo botón partido, con un filete entre las dos mitades. */
+.tablero-arm-presentar {
+  display: inline-flex;
+  align-items: stretch;
+  margin-left: var(--pulso-space-1);
+}
+
+.tablero-arm-presentar .pulso-button.tablero-arm-presentar-boton {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.tablero-arm-presentar .pulso-button.tablero-arm-presentar-flecha {
+  min-width: 0;
+  padding-inline: 6px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--pulso-surface) 34%, transparent);
 }
 
 .tablero-arm-escenario {
@@ -342,19 +557,27 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-1);
+  border-radius: 0 0 calc(var(--pulso-radius-card) - 1px) calc(var(--pulso-radius-card) - 1px);
+  background: var(--pulso-surface-3);
 }
 
+/* La escena y su pie, juntos y al centro de la mesa. */
 .tablero-arm-escenario-caja {
-  --arm-pie: 36px;
+  --arm-pie: 40px;
   --arm-escenario: min(100cqw, calc((100cqh - var(--arm-pie)) * 16 / 9));
   flex: 1 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   container-type: size;
 }
 
-/* El escenario, 16:9 y tan grande como cabe con su pie: arriba y al centro, como el prototipo. */
+/* El escenario, 16:9 y tan grande como cabe con su pie. */
 .tablero-arm-escenario-marco {
   position: relative;
+  flex: none;
   margin-inline: auto;
   width: var(--arm-escenario);
   aspect-ratio: 16 / 9;
@@ -366,14 +589,51 @@
   border-radius: var(--pulso-radius);
 }
 
-/* El pie va pegado al escenario y mide su ancho: su acción termina en el borde derecho de la escena. */
+/* El pie va pegado al escenario y mide su ancho: a la izquierda, en qué escena se está y las flechas; a la derecha,
+   sus acciones. Cuando el escenario es angosto, las acciones quedan en su ícono (con su nombre accesible). */
 .tablero-arm-escenario-pie {
+  flex: none;
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
   width: var(--arm-escenario);
   height: var(--arm-pie);
   margin-inline: auto;
+  container: arm-pie / inline-size;
+}
+
+.tablero-arm-pie-pasos,
+.tablero-arm-pie-acciones {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tablero-arm-pie-cuenta {
+  min-width: 11ch;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Apagado con su causa: sin la caja que el hover pone. */
+.tablero-arm-pie-acciones .pulso-button[aria-disabled="true"],
+.tablero-arm-pie-acciones .pulso-button[aria-disabled="true"]:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--pulso-text-faint);
+  cursor: not-allowed;
+}
+
+@container arm-pie (max-width: 519px) {
+  .tablero-arm-pie-rotulo {
+    display: none;
+  }
 }
 
 /* --- Capa de edición sobre la escena --------------------------------------------------------- */
@@ -502,11 +762,15 @@
 /* --- Panel de la escena ------------------------------------------------------------------------ */
 
 .tablero-arm-panel-cab {
+  padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-1) var(--pulso-space-4);
+}
+
+.tablero-arm-panel-nombre {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
   flex-direction: column;
-  align-items: flex-start;
   justify-content: center;
-  gap: 0;
-  padding: var(--pulso-space-1) var(--pulso-space-4);
 }
 
 .tablero-arm-panel-cab small {
@@ -519,6 +783,9 @@
 
 .tablero-arm-panel-cab strong {
   max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   line-height: 1.25;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
@@ -722,11 +989,6 @@
   white-space: normal;
   cursor: pointer;
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.tablero-arm-clases .tablero-arm-opcion {
-  justify-content: center;
-  min-height: 44px;
 }
 
 .tablero-arm-opcion:hover {
@@ -973,6 +1235,16 @@
   .tablero-arm {
     grid-template-columns: 172px minmax(0, 1fr) 296px;
   }
+
+  /* En el guion angosto, duplicar y borrar taparían la miniatura: quedan los de la cabecera y sus atajos. */
+  .tablero-arm-guion-boton ~ .tablero-arm-guion-acciones {
+    display: none;
+  }
+
+  /* Con el panel angosto, el nombre más largo de una composición ("Comparación") cabe entero en su ficha. */
+  .tablero-arm-opcion.is-esquema {
+    padding-inline: 6px;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -987,8 +1259,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tablero-arm-guion-boton,
+  .tablero-arm-guion-nueva,
   .tablero-arm-guion-mini,
   .tablero-arm-guion-agarre,
+  .tablero-arm-guion-acciones,
   .tablero-arm-opcion,
   .tablero-arm-plano-bloque::before {
     transition: none;
