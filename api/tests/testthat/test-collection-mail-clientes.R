@@ -112,4 +112,14 @@ test_that("link_text avisa de un enlace que dice aquí o muestra la dirección, 
   # "Empezar aquí" dice qué hace el botón: no avisa.
   expect_false(.cmail_link_label_vacio("Empezar aquí"))
   expect_true(.cmail_link_label_vacio("Haga clic AQUÍ"))
+
+  # Las secciones con llamado (fecha límite, destacado) también: su botón es button_text.
+  d <- base
+  d$blocks <- append(d$blocks, list(list(block_id = "fecha", type = "deadline", eyebrow = "La encuesta cierra el",
+                                         title = "Viernes 7 de noviembre", button_text = "Aquí", url = "{{enlace}}")))
+  dh <- .cmail_link_text_check(d)
+  expect_identical(dh$status, "warning")
+  expect_identical(vapply(dh$targets, `[[`, "", "block_id"), "fecha")
+  d$blocks[[length(d$blocks)]]$button_text <- "Responder antes del cierre"
+  expect_identical(.cmail_link_text_check(d)$status, "ok")
 })
