@@ -72,8 +72,7 @@
 .pulso-graph-overlay .pulso-graph-detail-go:focus-visible,
 .pulso-graph-overlay .pulso-graph-edge-panel-btn:focus-visible,
 .pulso-graph-overlay .pulso-graph-legend-toggle:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* ── Área mínima usable del canvas (grammar "canvas") ──────────────────── */

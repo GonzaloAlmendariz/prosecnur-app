@@ -309,9 +309,8 @@ input.pulso-xfi-mono.is-invalid {
 .pulso-inspector.pulso-xfi input:focus-visible,
 .pulso-inspector.pulso-xfi textarea:focus-visible,
 .pulso-inspector.pulso-xfi select:focus-visible {
-  outline: none;
   border-color: var(--pulso-primary);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* ── Botones: press feedback + focus ring ──────────────────────────────── */
@@ -374,8 +373,7 @@ input.pulso-xfi-mono.is-invalid {
 }
 
 .pulso-inspector.pulso-xfi button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* CTAs primarios del builder → pill azul con sombra suave. */
@@ -413,9 +411,8 @@ input.pulso-xfi-mono.is-invalid {
 }
 
 .pulso-inspector.pulso-xfi .pulso-typepicker-trigger:focus-visible {
-  outline: none;
   border-color: var(--pulso-primary);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 .pulso-inspector.pulso-xfi .pulso-typepicker-trigger-label {
@@ -500,8 +497,7 @@ input.pulso-xfi-mono.is-invalid {
 
 .pulso-inspector.pulso-xfi .pulso-logic-varpicker-trigger:focus-visible,
 .pulso-inspector.pulso-xfi .pulso-logic-predicate-trigger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 .pulso-inspector.pulso-xfi .pulso-logic-varpicker-pop,

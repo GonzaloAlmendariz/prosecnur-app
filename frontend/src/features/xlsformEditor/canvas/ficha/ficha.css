@@ -113,7 +113,7 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 /* Campo de una línea a 36 px con radio 8, como los demás campos de la ficha (mejoras finas A14, 2026-12-09). */
 input.xfh-texto { height: 36px; padding-block: 0; border-radius: 8px; }
 .xfh-texto.is-grande { min-height: 44px; font-size: var(--pulso-type-title-size); font-weight: 500; }
-.xfh-texto:focus-visible { outline: none; border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfh-texto:focus-visible { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 .xfh-campo__ayuda { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 /* Código en la base: Aplicar y Descartar dentro del campo, cuadrados de 28 px, solo si el código cambió. */
 .xfh-codigo {
@@ -121,7 +121,7 @@ input.xfh-texto { height: 36px; padding-block: 0; border-radius: 8px; }
   border: 1px solid var(--pulso-border-strong); border-radius: 8px; background: var(--pulso-surface);
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
-.xfh-codigo:focus-within { border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfh-codigo:focus-within { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 .xfh-codigo.is-invalido { border-color: var(--pulso-warn-fg); background: var(--pulso-warn-bg); }
 .xfh-codigo__input {
   flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 11px; border: 0; border-radius: 8px; background: transparent;
@@ -232,7 +232,7 @@ input.xfh-texto { height: 36px; padding-block: 0; border-radius: 8px; }
 .xfh-elegir__buscar input { flex: 1; min-width: 0; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text); outline: none; }
 /* Un solo marco: el input global trae borde y anillo propios, que dentro de la caja se veían como un segundo marco. */
 .xfh .xfh-elegir__buscar input, .xfh .xfh-elegir__buscar input:focus, .xfh .xfh-elegir__buscar input:focus-visible { border: 0; box-shadow: none; outline: none; background: none; padding: 0; }
-.xfh-elegir__buscar:focus-within { border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfh-elegir__buscar:focus-within { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 .xfh-elegir__lista { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .xfh-elegir__lista button {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; padding: 7px 10px; text-align: left;

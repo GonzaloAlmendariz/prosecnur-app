@@ -86,7 +86,7 @@
 
 .pulso-xfpi-search:focus-within {
   border-color: var(--pulso-primary-border);
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* Área con scroll interno acotado + fade masks arriba/abajo. */
