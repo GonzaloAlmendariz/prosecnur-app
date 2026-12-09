@@ -25,7 +25,7 @@ import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { ChevronLeft, ChevronRight, FileText, Printer } from "../../../vendor/lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
-import { MaquetaFicha } from "./MaquetaFicha";
+import { VistaImpresa } from "./VistaImpresa";
 import { PANEL_HOJA_UMP } from "./panelesTerritorial";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
@@ -43,6 +43,7 @@ export function subtituloDeLaHoja(u: Pick<UnidadTerritorial, "distrito" | "zona"
 }
 
 type Props = {
+  campaignId: string;
   unidad: UnidadTerritorial | null;
   stale: boolean;
   /** M7: la hoja anterior y la siguiente en el orden de la lista (hrefs con el panel abierto). */
@@ -50,11 +51,9 @@ type Props = {
   hrefSiguiente?: string | null;
   /** M8: lo que la revisión dice de esta UMP («no alcanza»…); null si está bien. */
   motivo?: string | null;
-  /** El reemplazo de la titular o la titular del reemplazo, para la sección A de la ficha. */
-  pareja?: UnidadTerritorial | null;
 };
 
-export function DialogoHojaUmp({ unidad, stale, hrefAnterior = null, hrefSiguiente = null, motivo = null, pareja = null }: Props) {
+export function DialogoHojaUmp({ campaignId, unidad, stale, hrefAnterior = null, hrefSiguiente = null, motivo = null }: Props) {
   const { abierto } = usePanelDireccionable(PANEL_HOJA_UMP);
   const navigate = useNavigate();
   // Con el diálogo abierto, ← y → pasan a la hoja anterior o siguiente (revisar 150 hojas sin cerrar y abrir).
@@ -117,7 +116,7 @@ export function DialogoHojaUmp({ unidad, stale, hrefAnterior = null, hrefSiguien
       {unidad && stale ? (
         <p className="rec-terr-nota">La muestra cambió en Hojas de ruta desde el envío: la hoja se arma con la muestra vigente.</p>
       ) : null}
-      {unidad ? <MaquetaFicha unidad={unidad} pareja={pareja} /> : null}
+      {unidad ? <VistaImpresa campaignId={campaignId} pieza="ficha" unidad={unidad.unit_id} rotulo={unidad.label} /> : null}
       <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
     </Dialog>
   );

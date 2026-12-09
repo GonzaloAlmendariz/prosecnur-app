@@ -8,6 +8,7 @@ import { EntregaDeMaterial } from "./EntregaDeMaterial";
 import { TablasDeMaterial } from "./TablasDeMaterial";
 import { construirFuentes, readinessDeFuentes, type FilaDeFuente } from "./fuentesModelo";
 import { EstadoChip } from "../../../../../components/EstadoChip";
+import { TarjetaDeConexion } from "../../../fuentes/TarjetaDeConexion";
 import { tonoDeEstadoChip } from "../tonoDeEstadoChip";
 import "./insumos.css";
 
@@ -18,30 +19,30 @@ const ICONO: Record<string, typeof Database> = {
 };
 
 
+function mayuscula(texto: string) {
+  return texto ? texto[0].toLocaleUpperCase("es") + texto.slice(1) : texto;
+}
+
 function Fila({ f }: { f: FilaDeFuente }) {
-  const Icono = ICONO[f.clave] ?? Database;
   return (
-    <tr>
-      <th scope="row">
-        <span className="aulas-ins-fuente">
-          <Icono size={15} aria-hidden="true" />
-          <span>
-            <b>{f.fuente}</b>
-            {f.condicional ? <span className="aulas-ins-chip" data-tono="neutro">Condicional</span> : null}
-            {f.sub ? <small>{f.sub}</small> : null}
-          </span>
-        </span>
-      </th>
-      <td className="is-trae">{f.trae}</td>
-      <td className="is-num">{f.volumen}</td>
-      <td className="is-num">{f.lectura || "—"}</td>
-      <td><EstadoChip label={f.estado.texto} tone={tonoDeEstadoChip(f.estado.tono)} /></td>
-    </tr>
+    <TarjetaDeConexion
+      clave={f.clave}
+      icono={ICONO[f.clave] ?? Database}
+      papel={mayuscula(f.trae)}
+      marcas={f.condicional ? [{ texto: "Condicional" }] : []}
+      nombre={f.fuente}
+      detalle={f.sub || null}
+      estado={{ texto: f.estado.texto, tono: tonoDeEstadoChip(f.estado.tono) }}
+      datos={[
+        { rotulo: "Volumen", valor: f.volumen || "Sin dato", cifra: Boolean(f.volumen) },
+        { rotulo: "Última lectura", valor: f.lectura || "Sin leer" },
+      ]}
+    />
   );
 }
 
 /**
- * Insumos › Fuentes (ficha I1). Izquierda: «Fuentes del estudio» y el recibo de
+ * Insumos › Fuentes (ficha I1). Izquierda: "Fuentes del estudio" y el recibo de
  * la última lectura del libro. Derecha: el libro del operativo (qué hojas son
  * del equipo y cuáles escribe la app) y cómo se une cada respuesta a su
  * curso-horario. Ningún botón de esta pestaña escribe en un Sheets.
@@ -103,25 +104,12 @@ function FuentesAulasImpl({ dashboard, cargando, contexto }: {
               </span>
             </div>
           ) : null}
-          <div className="aulas-ins-tabla-marco" data-qa-geometry-capacity="owned">
-            <table className="aulas-ins-tabla" aria-labelledby="aulas-ins-fuentes-titulo">
-              <thead>
-                <tr>
-                  <th scope="col">Fuente</th>
-                  <th scope="col" className="is-trae">Qué trae</th>
-                  <th scope="col" className="is-num">Volumen</th>
-                  <th scope="col" className="is-num">Última lectura</th>
-                  <th scope="col">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {m.filas.map((f) => <Fila key={f.clave} f={f} />)}
-                {/* X8: la entrega de Material, que Monitoreo trae a su plan. */}
-                <EntregaDeMaterial ocupado={contexto.ocupado} onTraida={contexto.recargar} />
-                {/* ADR 0125: Monitoreo comprueba que existen las tablas que Material construyó. */}
-                <TablasDeMaterial />
-              </tbody>
-            </table>
+          <div className="mon-conexiones-lista aulas-ins-conexiones" data-qa-geometry-capacity="owned">
+            {m.filas.map((f) => <Fila key={f.clave} f={f} />)}
+            {/* X8: la entrega de Material, que Monitoreo trae a su plan. */}
+            <EntregaDeMaterial ocupado={contexto.ocupado} onTraida={contexto.recargar} />
+            {/* ADR 0125: Monitoreo comprueba que existen las tablas que Material construyó. */}
+            <TablasDeMaterial />
           </div>
           <p className="aulas-ins-pie">{m.pie}</p>
         </section>

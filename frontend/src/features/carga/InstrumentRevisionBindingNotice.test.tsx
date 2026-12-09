@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import type { EstudioBase } from "../../api/estudio";
-import { InstrumentRevisionBindingNotice } from "./InstrumentRevisionBindingNotice";
+import { InstrumentRevisionBindingNotice, vigenciaDeRevision } from "./InstrumentRevisionBindingNotice";
 
 function base(overrides: Partial<EstudioBase> = {}): EstudioBase {
   return {
@@ -72,7 +72,8 @@ describe("InstrumentRevisionBindingNotice", () => {
 
     expect(markup).toContain("is-warn");
     expect(markup).toMatch(/no coincide con ninguna revisión publicada/i);
-    expect(markup).toMatch(/exporta el instrumento desde el editor/i);
+    expect(markup).toMatch(/Usar el formulario del editor/);
+    expect(markup).toMatch(/exportar el instrumento desde el editor/i);
   });
 
   test("un XLSForm ilegible se distingue de uno que simplemente no calza", () => {
@@ -82,5 +83,31 @@ describe("InstrumentRevisionBindingNotice", () => {
 
     expect(markup).toContain("is-warn");
     expect(markup).toMatch(/no pudimos leer este archivo/i);
+  });
+
+  test("avisa cuando Formularios publicó una revisión más nueva que la de la base", () => {
+    // Recorrido entre módulos (2026-12-09): se publicó la revisión 2 y Carga seguía diciendo que la base
+    // correspondía "a una revisión publicada", en verde.
+    const markup = renderToStaticMarkup(
+      <InstrumentRevisionBindingNotice binding="matched" vigencia={{ revisionNo: 1, ultimaNo: 2 }} />,
+    );
+    expect(markup).toContain("is-warn");
+    expect(markup).toMatch(/revisión 1 del formulario/);
+    expect(markup).toMatch(/revisión 2/);
+    expect(markup).toMatch(/Usar el formulario del editor/);
+  });
+
+  test("al día, dice qué revisión usa", () => {
+    const markup = renderToStaticMarkup(
+      <InstrumentRevisionBindingNotice binding="matched" vigencia={{ revisionNo: 2, ultimaNo: 2 }} />,
+    );
+    expect(markup).toContain("is-ok");
+    expect(markup).toMatch(/la revisión 2, la última publicada/);
+  });
+
+  test("vigenciaDeRevision acepta null y el objeto vacío que manda el backend sin enlace", () => {
+    expect(vigenciaDeRevision(null)).toBeNull();
+    expect(vigenciaDeRevision({})).toBeNull();
+    expect(vigenciaDeRevision({ revision_no: 1, ultima_no: 3, al_dia: false })).toEqual({ revisionNo: 1, ultimaNo: 3 });
   });
 });

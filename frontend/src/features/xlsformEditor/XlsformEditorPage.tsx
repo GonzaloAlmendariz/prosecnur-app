@@ -45,6 +45,7 @@ import {
   apiXlsformFormsList,
   apiXlsformEditorImportInstrumentoEstudio,
   type InstrumentoDelEstudio,
+  type LlaveDelCaso,
   normalizeXlsformFormSource,
   type ChoiceCodeMap,
   type Hallazgo,
@@ -183,12 +184,14 @@ import { leerOrden } from "./conjoint/modeloOrden";
 import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
 import { EditorCommandBar } from "./shell/EditorCommandBar";
 import { EditorSmImportNotice } from "./shell/EditorSmImportNotice";
+import { usePublicacionAlDia } from "./shell/usePublicacionAlDia";
 import { useActivePublicationRefresh } from "./shell/useActivePublicationRefresh";
 import { contarEscalasRepetidas, useListasOpcionesPanel } from "./listas";
 import { buildSuiteMetrics } from "./shell/editorMetrics";
 import { RestoreOfferBanner } from "./shell/RestoreOfferBanner";
 import { OfertaInstrumentoDelEstudio } from "./shell/OfertaInstrumentoDelEstudio";
 import { ofrecerInstrumentoDelEstudio } from "./shell/instrumentoDelEstudio";
+import { avisoLlaveDelCaso } from "./shell/llaveDelCaso";
 import { workbookDuplicado } from "./shell/duplicarFormulario";
 import { LogicaExternaDialogo, LogicaExternaDisparador } from "./shell/LogicaExterna";
 import { useLogicaExterna } from "./shell/useLogicaExterna";
@@ -275,6 +278,7 @@ export default function XlsformEditorPage() {
   const [libraryReady, setLibraryReady] = useState(false);
   // Hallazgo 12: el instrumento vinculado al estudio, que la biblioteca puede no traer todavía.
   const [instrumentoDelEstudio, setInstrumentoDelEstudio] = useState<InstrumentoDelEstudio | null>(null);
+  const [llaveDelCaso, setLlaveDelCaso] = useState<LlaveDelCaso | null>(null);
   const [abriendoInstrumento, setAbriendoInstrumento] = useState(false);
   // El índice del proyecto no se pudo leer. Distinto de "no hay formularios":
   // afirmar el vacío sin saberlo es la misma mentira que producía el hero de
@@ -461,6 +465,7 @@ export default function XlsformEditorPage() {
     }
     setForms(listForms(projectScope));
     setInstrumentoDelEstudio(backend.instrumento_del_estudio);
+    setLlaveDelCaso(backend.llave_del_caso);
     setPublicationUi((prev) => ({
       ...prev,
       byFormId: Object.fromEntries(
@@ -1155,10 +1160,12 @@ export default function XlsformEditorPage() {
   // Diagnostics locales (cliente): integridad estructural calculada al vuelo
   // a partir del index. Se complementan con los diagnostics remotos (R) que
   // viajan via /api/xlsform-editor/validate.
-  const localDiagnostics = useMemo(
-    () => buildDiagnostics(workbook, xlsformIndex),
-    [workbook, xlsformIndex]
-  );
+  const localDiagnostics = useMemo(() => {
+    const propios = buildDiagnostics(workbook, xlsformIndex);
+    // La llave del caso de Material de campo, si el cuestionario no la pregunta (shell/llaveDelCaso.ts).
+    const llaveAusente = avisoLlaveDelCaso(workbook, llaveDelCaso);
+    return llaveAusente ? [...propios, llaveAusente] : propios;
+  }, [workbook, xlsformIndex, llaveDelCaso]);
 
   // Diagnostics remotos (servidor R): balance estricto de begin/end, regex
   // de names, refs de catálogos, slug de form_id. Se invocan debounced ~1s
@@ -1248,9 +1255,10 @@ export default function XlsformEditorPage() {
   );
   // Lo que la cabecera anuncia, calculado una vez: Editor XLSForm, Cuestionario y Resumen leen el mismo estado.
   const publicacionActiva = activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null;
+  const revisionAlDia = usePublicacionAlDia(workbook, publicacionActiva, !dirty);
   const estadoCabecera = useMemo(
-    () => deriveEditorHeaderStatus(diagnostics, publicacionActiva, source, { vacio: suiteMetrics.fields === 0 }),
-    [diagnostics, publicacionActiva, source, suiteMetrics.fields],
+    () => deriveEditorHeaderStatus(diagnostics, publicacionActiva, source, { vacio: suiteMetrics.fields === 0, revisionAlDia }),
+    [diagnostics, publicacionActiva, source, suiteMetrics.fields, revisionAlDia],
   );
   const movement = selection?.kind === "survey"
     ? getSiblingRows(structure, selection.rowIndex)
@@ -2635,6 +2643,7 @@ export default function XlsformEditorPage() {
           onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
           publication={activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null}
+          revisionAlDia={revisionAlDia}
           selection={selection}
           onSelectRow={irAFila}
           onFocusCatalog={(name) => {
@@ -2699,6 +2708,7 @@ export default function XlsformEditorPage() {
           onRename={onRenameForm}
           onDuplicate={(id) => { void onDuplicateForm(id); }}
           publications={publicationUi.byFormId}
+          llaveDelCaso={llaveDelCaso}
           publishingFormId={publicationUi.publishingFormId}
           confirmingLogicFormId={publicationUi.confirmingLogicFormId}
           publicationErrors={publicationUi.errorsByFormId}

@@ -8,7 +8,8 @@ import {
 } from "../../../../../api/monitoreoAulasEntrega";
 import { fmt } from "../kpisDeAulas";
 import { fechaCorta } from "./fuentesModelo";
-import { EstadoChip } from "../../../../../components/EstadoChip";
+import { PulsoButton } from "../../../../../components/PulsoButton";
+import { TarjetaDeConexion } from "../../../fuentes/TarjetaDeConexion";
 import { tonoDeEstadoChip, type TonoDeAulas } from "../tonoDeEstadoChip";
 
 const TEXTO: Record<Entrega["estado"], { estado: string; tono: TonoDeAulas; nota: string }> = {
@@ -19,7 +20,7 @@ const TEXTO: Record<Entrega["estado"], { estado: string; tono: TonoDeAulas; nota
 };
 
 /**
- * La fila «Entrega de Material» de Insumos › Fuentes (X8, ADR 0122 §11).
+ * La tarjeta "Entrega de Material" de Insumos › Fuentes (X8, ADR 0122 §11).
  * Material entrega; Monitoreo la trae a su plan con un clic. Al traerla se
  * conserva lo operativo de cada fila (estado, agenda, parte, refuerzos).
  */
@@ -50,28 +51,23 @@ export function EntregaDeMaterial({ ocupado, onTraida }: { ocupado: boolean; onT
   }
 
   return (
-    <tr>
-      <th scope="row">
-        <span className="aulas-ins-fuente">
-          <Inbox size={15} aria-hidden="true" />
-          <span>
-            <b>Entrega de Material</b>
-            <small>{mensaje || t.nota}</small>
-          </span>
-        </span>
-      </th>
-      <td className="is-trae">cursos-horario con su acceso</td>
-      <td className="is-num">{entrega.unidades ? `${fmt(entrega.unidades)} cursos-horario` : "—"}</td>
-      <td className="is-num">{fechaCorta(entrega.entregadaEn) || "—"}</td>
-      <td>
-        {entrega.estado === "por_traer" ? (
-          <button type="button" className="pulso-button is-primary pulso-button--sm" disabled={ocupado || trayendo} onClick={() => { void traer(); }}>
-            {trayendo ? "Trayendo…" : "Traer la entrega"}
-          </button>
-        ) : (
-          <EstadoChip label={t.estado} tone={tonoDeEstadoChip(t.tono)} />
-        )}
-      </td>
-    </tr>
+    <TarjetaDeConexion
+      clave="entrega"
+      icono={Inbox}
+      papel="Cursos-horario con su acceso"
+      marcas={[{ texto: "De Material de campo", tono: "material" }]}
+      nombre="Entrega de Material"
+      detalle={mensaje || t.nota}
+      estado={{ texto: t.estado, tono: tonoDeEstadoChip(t.tono) }}
+      datos={[
+        { rotulo: "Cursos-horario", valor: entrega.unidades ? fmt(entrega.unidades) : "Sin dato", cifra: Boolean(entrega.unidades) },
+        { rotulo: "Entregada", valor: fechaCorta(entrega.entregadaEn) || "Sin entrega" },
+      ]}
+      acciones={entrega.estado === "por_traer" ? (
+        <PulsoButton variant="primary" size="sm" disabled={ocupado || trayendo} onClick={() => { void traer(); }}>
+          {trayendo ? "Trayendo…" : "Traer la entrega"}
+        </PulsoButton>
+      ) : undefined}
+    />
   );
 }

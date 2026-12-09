@@ -17,7 +17,6 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const GRILLAS: [archivo: string, selector: string][] = [
   ["territorial.css", ".rec-terr-tarjetas"],
   ["paquetes.css", ".rec-terr-paquetes"],
-  ["maquetaFicha.css", ".rec-maqueta"],
   ["tableroEntrega.css", ".rec-tab-cuerpo"],
 ];
 

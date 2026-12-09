@@ -64,23 +64,34 @@ collection_aulas_entrega_get <- function(sid) {
 #' entrega) o `disponibilidad`.
 #' @keywords internal
 collection_aulas_plantilla <- function(sid, pieza = "libro", body = list()) {
+  s <- session_get(sid)
+  dir <- file.path(s$dir, "downloads")
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  r <- .mau_plantilla_escribir(sid, pieza, body, dir)
+  meta <- .register_output_file(sid, r$tipo, r$path, original_name = r$nombre)
+  entregable_respuesta(c(list(ok = TRUE, pieza = r$pieza, file_id = meta$file_id, filename = meta$original_name,
+                              size = meta$size), r$extra), meta)
+}
+
+# Escribe la plantilla en `dir` sin registrarla: la descarga la registra y la vista previa
+# (collection_aulas_plantilla_vista.R) la lee y la borra.
+.mau_plantilla_escribir <- function(sid, pieza, body, dir) {
   pieza <- .mtf_txt(pieza)
   if (!pieza %in% c("libro", "disponibilidad", "asignacion")) {
     stop_api(422, "E_COLLECTION_CAMPAIGN_INVALID", "pieza es «libro», «disponibilidad» o «asignacion».")
   }
-  s <- session_get(sid)
-  dir.create(file.path(s$dir, "downloads"), showWarnings = FALSE, recursive = TRUE)
+  ruta <- function(base) {
+    nombre <- .export_filename(sid, base, "xlsx")
+    list(nombre = nombre, path = file.path(dir, sprintf("%s_%s", uuid::UUIDgenerate(), nombre)))
+  }
   if (identical(pieza, "disponibilidad")) {
     args <- .monitoreo_aulas_plantilla_args(sid, body %||% list())
     aplicadores <- .mau_aplicadores(sid)
-    nombre <- .export_filename(sid, "disponibilidad_aplicadores_PLANTILLA", "xlsx")
-    path <- file.path(s$dir, "downloads", sprintf("%s_%s", uuid::UUIDgenerate(), nombre))
-    aulas_disponibilidad_plantilla(path, dias = args$dias, desde = args$desde, hasta = args$hasta,
+    f <- ruta("disponibilidad_aplicadores_PLANTILLA")
+    aulas_disponibilidad_plantilla(f$path, dias = args$dias, desde = args$desde, hasta = args$hasta,
                                    filas = length(aplicadores) + max(0L, args$filas - length(args$aplicadores)),
                                    aplicadores = aplicadores)
-    meta <- .register_output_file(sid, "aulas_disponibilidad_plantilla", path, original_name = nombre)
-    return(entregable_respuesta(list(ok = TRUE, pieza = pieza, file_id = meta$file_id, filename = meta$original_name,
-                                     size = meta$size, aplicadores = length(aplicadores)), meta))
+    return(c(f, list(pieza = pieza, tipo = "aulas_disponibilidad_plantilla", extra = list(aplicadores = length(aplicadores)))))
   }
   entrega <- collection_aulas_entrega_get(sid)
   if (!isTRUE(entrega$entregada) || !length(entrega$unidades)) {
@@ -89,19 +100,14 @@ collection_aulas_plantilla <- function(sid, pieza = "libro", body = list()) {
   }
   # R7: la planilla inicial de aplicadores, con las titulares de la entrega (sin agenda ni sorteo).
   if (identical(pieza, "asignacion")) {
-    nombre <- .export_filename(sid, "asignacion_aplicadores_PLANTILLA", "xlsx")
-    path <- file.path(s$dir, "downloads", sprintf("%s_%s", uuid::UUIDgenerate(), nombre))
-    r <- aulas_asignacion_plantilla(path, entrega$unidades, .mau_aplicadores(sid))
-    meta <- .register_output_file(sid, "aulas_asignacion_plantilla", path, original_name = nombre)
-    return(entregable_respuesta(list(ok = TRUE, pieza = pieza, file_id = meta$file_id, filename = meta$original_name,
-                                     size = meta$size, unidades = r$aulas, aplicadores = r$aplicadores,
-                                     deployment_fingerprint = entrega$deployment_fingerprint), meta))
+    f <- ruta("asignacion_aplicadores_PLANTILLA")
+    r <- aulas_asignacion_plantilla(f$path, entrega$unidades, .mau_aplicadores(sid))
+    return(c(f, list(pieza = pieza, tipo = "aulas_asignacion_plantilla",
+                     extra = list(unidades = r$aulas, aplicadores = r$aplicadores,
+                                  deployment_fingerprint = entrega$deployment_fingerprint))))
   }
-  nombre <- .export_filename(sid, "libro_aulas_PLANTILLA", "xlsx")
-  path <- file.path(s$dir, "downloads", sprintf("%s_%s", uuid::UUIDgenerate(), nombre))
-  aulas_libro_generar(entrega$unidades, path)
-  meta <- .register_output_file(sid, "aulas_libro_plantilla", path, original_name = nombre)
-  entregable_respuesta(list(ok = TRUE, pieza = pieza, file_id = meta$file_id, filename = meta$original_name,
-                            size = meta$size, unidades = length(entrega$unidades),
-                            deployment_fingerprint = entrega$deployment_fingerprint), meta)
+  f <- ruta("libro_aulas_PLANTILLA")
+  aulas_libro_generar(entrega$unidades, f$path)
+  c(f, list(pieza = pieza, tipo = "aulas_libro_plantilla",
+            extra = list(unidades = length(entrega$unidades), deployment_fingerprint = entrega$deployment_fingerprint)))
 }

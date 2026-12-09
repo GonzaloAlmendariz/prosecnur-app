@@ -2603,9 +2603,12 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
       }
       # Doble underscore como separador — improbable en nombres reales,
       # se splittea sin ambigüedad en load.
-      safe_name <- gsub("[/\\\\]", "_", as.character(meta$original_name %||% "file"))
-      dst <- file.path(files_dir, sprintf("%s__%s", fid, safe_name))
-      file.copy(meta$path, dst, overwrite = TRUE)
+      # Nombre acortado (project_pulso_guardado_seguro.R): uno muy largo hacía fallar la copia.
+      dst <- file.path(files_dir, .pulso_nombre_en_paquete(fid, meta$original_name))
+      # Una copia que falla no se calla: el archivo saldría del .pulso sin aviso.
+      if (!isTRUE(suppressWarnings(file.copy(meta$path, dst, overwrite = TRUE)))) {
+        refs_perdidas <- c(refs_perdidas, .pulso_nombre_de_ref(s, fid, meta))
+      }
     }
     # El state.rds persistido recorta files al subset que efectivamente
     # viaja, para que al reabrir no queden referencias colgantes a archivos
@@ -2674,14 +2677,10 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   tryCatch({
     entries <- list.files(".", recursive = TRUE, all.files = FALSE)
     zip::zip(tmp_out, files = entries)
-  }, error = function(e) {
-    unlink(tmp_out, force = TRUE)
-    stop_api(500, "E_PULSO_ZIP_FAILED",
-             sprintf("No se pudo crear el .pulso: %s", conditionMessage(e)))
-  })
+  }, error = function(e) .pulso_error_al_escribir(e, tmp_out))   # project_pulso_guardado_seguro.R
   setwd(old_wd)
-  # Rename atómico
-  file.rename(tmp_out, dest_path)
+  # Rename atómico; si falla (archivo bloqueado), 409 y la sesión sigue sin guardar.
+  .pulso_reemplazar_destino(tmp_out, dest_path)
 
   # Actualizar estado en la sesión
   now_iso <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
@@ -2727,7 +2726,7 @@ load_pulso <- function(src_path) {
   dir.create(stage_dir, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(stage_dir, recursive = TRUE, force = TRUE), add = TRUE)
 
-  zip::unzip(src_path, exdir = stage_dir)
+  .pulso_descomprimir(src_path, stage_dir)   # dañado o vacío: 400 con la causa (project_pulso_apertura_segura.R)
 
   # 2) Leer manifest (tolerante — si no hay, asumimos format 1)
   manifest_path <- file.path(stage_dir, "manifest.json")
@@ -2739,13 +2738,12 @@ load_pulso <- function(src_path) {
   # 3) Validar state.rds presente
   state_path <- file.path(stage_dir, "state.rds")
   if (!file.exists(state_path)) {
-    stop_api(400, "E_PULSO_CORRUPT",
-             "El .pulso no contiene state.rds. ¿Archivo corrupto?")
+    stop_api(400, "E_PULSO_CORRUPT", paste0(
+      "El proyecto está incompleto: no trae su estado guardado. ",
+      "Si tienes una copia anterior del .pulso, ábrela."
+    ))
   }
-  s_saved <- tryCatch(readRDS(state_path), error = function(e) {
-    stop_api(400, "E_PULSO_READ_FAILED",
-             sprintf("No se pudo leer state.rds: %s", conditionMessage(e)))
-  })
+  s_saved <- .pulso_leer_estado(state_path)
 
   # 4) Crear sesión fresca (sid nuevo, tempdir propio)
   new_sid <- session_create()
@@ -2927,7 +2925,9 @@ project_status <- function(sid) {
     last_saved_at = s$project_last_saved_at %||% NA_character_,
     contactos_campanas = .cmail_contactos_count(s),
     base_cliente_rondas = .mtbc_count(s),
-    guardado = .pulso_version_para_status(sid)   # ADR 0122 §7: el candado, antes del 409
+    guardado = .pulso_version_para_status(sid),   # ADR 0122 §7: el candado, antes del 409
+    # Archivos que el proyecto declara y no están (un .pulso incompleto).
+    archivos_faltantes = if (has) as.list(.pulso_archivos_faltantes(s)) else list()
   )
 }
 

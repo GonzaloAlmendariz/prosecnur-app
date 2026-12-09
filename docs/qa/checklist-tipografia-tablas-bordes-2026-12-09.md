@@ -31,7 +31,7 @@ coinciden con un rol de `app/tipografia.css`, y tarjetas con radio de token (10,
 | A18 | Relleno de tarjeta 16 y 12 | módulos | Pendiente tras merges: 16/18 está en Material (PR 39) y 12/14 en Formularios (PR 43) |
 | B1 | Un solo botón de cierre | `components/Dialog.tsx` | Hecho: la "X en círculo" era la X del kit con el anillo de foco, porque el foco caía en ella al abrir (B2) |
 | B2 | Foco inicial al primer campo, no a la X | `components/Dialog.tsx` | Hecho, con prueba (`Dialog.focoInicial.test.tsx`) |
-| B3 | Una cabecera de diálogo | `components/Dialog.tsx` | Hecho: recuadro de ícono solo con pasos o en tono aviso o peligro. Decisión consultada a Gonzalo |
+| B3 | Una cabecera de diálogo | `components/Dialog.tsx` | Hecho: recuadro de ícono solo con pasos o en tono aviso o peligro. Decisión de Gonzalo (09-12 13:06 UTC): "Solo en asistentes de pasos" |
 | B4 | Pie común | kit y módulos | El kit ya lo da (`footer` y `footerHint`). Los diálogos de Procesamiento los adopta su hilo; un diálogo que solo informa queda sin pie |
 | B5 | Paneles laterales de 360, 480 y 720 | `components/Sideover.tsx` | Kit hecho (480 por defecto, `size` sm y lg). Los paneles propios son de Procesamiento: los adopta su hilo |
 | B6 | Un indicador de pasos | `components/PasosDeDialogo.tsx` | Hecho en Anexar columnas, Nuevo filtro y Conectar fuente |
@@ -100,3 +100,36 @@ Cada hilo de módulo aplicó `codemod2.py` en su rama; la medición une esa rama
 | Formularios | 65 % | 85 % | 0e221ea5 (PR 43) |
 
 Dashboard (PR 38) tenía solo 5 reglas pendientes y se mide cuando su hilo las aplique. Choques de merge con PR 44 encontrados al unir y resueltos en las ramas de módulo: `senales.css` y `salidasDeMonitoreo.css` (PR 42), `ActualizarFuenteContenido.tsx` (PR 41, queda la versión de B7) y el snapshot de `letraPorRol.contract.test.ts` (PR 43: home-v2 1, impreso 15).
+
+### Cabecera única de pestaña (A3) y borde derecho (A4)
+
+Decisión tomada por criterio del coordinador el 09-12 a las 13:00 UTC, sobre la elección de Gonzalo de una cabecera estándar en las 12 pestañas de Formularios y su pedido de unificar entre módulos: una sola cabecera, la tarjeta de Procesamiento, para toda la app.
+
+| Ítem | Qué | Dónde vive | Estado |
+|---|---|---|---|
+| A3 | Tarjeta de 68 px (borde, radio de tarjeta, relleno 12 y 20), ícono de 36 y texto a 12 px del ícono en las tres variantes; compacta de 56 sin antetítulo; con detalle el relleno baja a 8 para seguir en 68; dentro de un `.pulso-panel` no repite borde | `components/kit-tab-heading.css` | Hecho. Medido: Dashboard 68, Material 68, Procesamiento 68, Gráficos 56 |
+| A3, módulos | Dashboard (marco de Datos sin relleno: la tarjeta toca el borde del marco), Monitoreo aulas (90 por su propia regla), Procesamiento Analítica (ícono de 40) | hojas de PR 38, 42 y 41 | Pasado a cada hilo |
+| A3, Monitoreo | Telefónico, territorial y Multiactor usan `features/monitoreo/core/cabeceraDePestana`, no el kit | PR 42 | Pasado al hilo de Monitoreo |
+| A4 | Borde derecho del contenido en 1422, el de la barra de comandos. Hoy: Formularios 1367 y 1375, Material correo 1383, Dashboard 1386, Procesamiento 1392, Material 1398, Monitoreo 1400 | hojas de cada módulo | Pasado a cada hilo con su desvío |
+### Medición final sobre main (09-12, 315f0701, con PR 39, 42, 43 y 44)
+
+| Recorrido | Texto en rol |
+|---|---|
+| Material, correo | 89 % |
+| Material, telefónica | 89 % |
+| Material, territorial | 86 % |
+| Material, manzanas | 83 % |
+| Material, aulas | 90 % |
+| Monitoreo, telefónico | 92 % |
+| Monitoreo, territorial | 98 % |
+| Monitoreo, Multiactor | 93 % |
+| Monitoreo, cursos-horario | 89 % |
+| Formularios | 89 % |
+| Dashboard | 71 % (sus arreglos están en el PR 54, sin merge) |
+| Procesamiento | 65 % (T26 y pesos en la rama del hilo de Procesamiento, sin merge) |
+
+Todos los módulos ya unidos a main pasan la meta del 80 %. Dashboard y Procesamiento la alcanzan con sus PR abiertos; medidos unidos a esas ramas dieron 80 % o más sin las láminas. La tanda posterior a los merges no tiene reglas pendientes en hojas ya unidas.
+
+## Cierre
+
+Cada ítem A1 a A18 y B1 a B18 está hecho o con su dueño anotado. La cabecera única entró con el PR 59. Lo que queda abierto vive en otros frentes: cabecera propia de Monitoreo telefónico, territorial y Multiactor pasada al kit (hilo de Monitoreo), y Dashboard y Procesamiento con sus ramas.

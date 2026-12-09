@@ -26,7 +26,9 @@ import { esDeLaSuperficiePublicada, puedeEscribirTabla } from "../features/dashb
  */
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FUERA_DE_ALCANCE = ["features/monitoreo/"];
+// Los impresos A4 de Material de campo (guion, fichas de operador, prueba del correo) son tablas de papel: sin
+// scroll, cabecera fija ni recorte; PulsoTable es de pantalla.
+const FUERA_DE_ALCANCE = ["features/monitoreo/", "features/recopiladores/impreso/"];
 const PRIMITIVA = "components/PulsoTable.tsx";
 
 const SNAPSHOT_TABLAS: Record<string, number> = {

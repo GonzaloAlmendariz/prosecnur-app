@@ -26,13 +26,15 @@ import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica,
 import { AsignacionDeLaCampana, CasosTelefonicos, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
 import { SupervisionTelefonica } from "./SupervisionTelefonica";
 import { useConfigTelefonica } from "./useConfigTelefonica";
+import { GuionDeLlamada } from "./guion/GuionDeLlamada";
+import { useNombreOficial } from "../../home/useNombreOficial";
 import "../styles/recopiladores-shell.css";
 import "../territorial/territorial.css";
 import "./telefonica.css";
 
 const COPIA: Record<SeccionTelefonica, { title: string; lead: string }> = {
   origen: { title: "Origen", lead: "Casos del cliente, catálogo de Status y operadores." },
-  material: { title: "Material", lead: "Libro de barrido de los operadores." },
+  material: { title: "Material", lead: "Libro de barrido y guion de llamada de los operadores." },
   entrega: { title: "Entrega", lead: "Asignación de casos a operadores y traspaso a Monitoreo." },
   supervision: { title: "Supervisión", lead: "Cortes de supervisión y base del supervisor." },
 };
@@ -64,7 +66,10 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
   // Supervisión lee lo suyo (cortes y columnas) y avisa cuando llegó.
   const [supervisionLista, setSupervisionLista] = useState(false);
   const esSupervision = seccion === "supervision";
-  const listo = (Boolean(config) || Boolean(datos.error)) && (!esSupervision || supervisionLista);
+  const esGuion = seccion === "material" && pestana === "guion";
+  const [guionListo, setGuionListo] = useState(false);
+  const listo = (Boolean(config) || Boolean(datos.error)) && (!esSupervision || supervisionLista) && (!esGuion || guionListo || Boolean(datos.error));
+  const estudio = useNombreOficial()?.trim() || campana.name;
 
   // Origen y entrega de la campaña: van en la cabecera de la primera pestaña de cada sección (09-12).
   const origenDeCampana: ChipDeEntradaProps | null = campana.relacion?.ronda ? {
@@ -113,7 +118,9 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {seccion === "origen" && pestana === "estados" ? <StatusTelefonico datos={datos} /> : null}
           {/* ADR 0155 §4: los operadores como tarjetas, en su propia pestaña. */}
           {seccion === "origen" && pestana === "operadores" ? <OperadoresDeLaCampana datos={datos} /> : null}
-          {seccion === "material" ? <LibroTelefonico datos={datos} campaignId={campana.id} hrefCasos={hrefDe("origen", "casos")} /> : null}
+          {seccion === "material" && pestana === "plantilla" ? <LibroTelefonico datos={datos} campaignId={campana.id} hrefCasos={hrefDe("origen", "casos")} /> : null}
+          {/* El guion de llamada: lo que dice el operador, con su vista previa e impreso. */}
+          {esGuion && config ? <GuionDeLlamada campaignId={campana.id} config={config} estudio={estudio} onListo={setGuionListo} /> : null}
           {seccion === "entrega" && pestana === "asignacion" ? <AsignacionDeLaCampana datos={datos} hrefOperadores={hrefDe("origen", "operadores")} /> : null}
           {seccion === "entrega" && pestana === "traspaso" ? <EntregaTelefonica config={config} /> : null}
           {/* ADR 0155 §2: cortes fechados y base del supervisor. */}

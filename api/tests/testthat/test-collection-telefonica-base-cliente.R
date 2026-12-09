@@ -108,6 +108,19 @@ test_that("cada problema de lectura se lista con su tipo y sus filas del Excel",
   expect_match(res$motivo, "fila 3", fixed = TRUE)
 })
 
+test_that("un teléfono en dos casos se avisa sin bloquear; repetido en la misma fila no cuenta", {
+  sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
+  df <- .tbc_base()
+  df[["Teléfono 2"]][2] <- df[["Teléfono 1"]][5]          # filas 3 y 6 del Excel comparten número, con otro formato
+  df[["Teléfono 2"]][7] <- gsub("[ -]", "", df[["Teléfono 1"]][7])   # mismo número dos veces en la fila 8
+  r <- .tbc_subir(sid, df)
+  p <- .tbc_problema(r, "telefono_repetido")
+  expect_identical(unlist(p$filas), c(3L, 6L))
+  expect_identical(p$detalle, "El mismo teléfono está en más de un caso.")
+  expect_false("telefono_repetido" %in% .MTBC_PROBLEMAS_BLOQUEAN)
+  expect_null(.tbc_problema(.tbc_subir(sid), "telefono_repetido"))
+})
+
 test_that("lo que no se puede leer es 422 con la causa: sin llave, sin Origen, sin teléfono, no Excel, demasiadas filas", {
   sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
   df <- .tbc_base(3L)
@@ -356,6 +369,17 @@ test_that("el formato trae las columnas que pide el barrido, sin filas, y se reg
                               sep.names = " ")
   expect_identical(names(hoja), unlist(f$columnas))
   expect_identical(nrow(hoja), 0L)
+  # openpyxl sigue cada relación interna: una que apunta a un dibujo que no existe deja el archivo sin abrir.
+  ruta <- session_get(sid)$files[[f$file_id]]$path
+  entradas <- zip::zip_list(ruta)$filename
+  dir <- tempfile("tbc_rels_"); zip::unzip(ruta, exdir = dir); on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  destinos <- unlist(lapply(entradas[grepl("^xl/worksheets/_rels/", entradas)], function(rel) {
+    xml <- paste(readLines(file.path(dir, rel), warn = FALSE), collapse = "")
+    sub(".*Target=\"\\.\\./([^\"]+)\".*", "xl/\\1", regmatches(xml, gregexpr("<Relationship\\b[^>]*/>", xml))[[1]])
+  }))
+  expect_true(all(destinos %in% entradas))
+  hoja1 <- paste(readLines(file.path(dir, "xl/worksheets/sheet1.xml"), warn = FALSE), collapse = "")
+  expect_false(grepl("<dimension ref=\"A1\"/>", hoja1, fixed = TRUE))
 })
 
 test_that("HTTP: las cinco rutas con el serializador de producción", {

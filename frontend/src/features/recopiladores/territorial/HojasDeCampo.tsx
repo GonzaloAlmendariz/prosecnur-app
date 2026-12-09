@@ -39,7 +39,7 @@ import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { FileText, Hash, ListOrdered, Printer } from "../../../vendor/lucide-react";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { conNivel } from "../../../lib/navegacion/direccion";
-import { MaquetaDeConsolidados, MaquetaDeRuteo } from "./MaquetaDeHoja";
+import { VistaImpresa } from "./VistaImpresa";
 import { encuestadoresPorUnidad } from "./modeloCuotas";
 import { PastillaDePaso } from "./PastillaDePaso";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
@@ -219,16 +219,16 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
   return (
     <>
     <div className="rec-terr-ficha" data-qa-geometry-member>
-      <figure className="rec-terr-ficha-escenario" data-qa-geometry-capacity="owned">
-        <div key={unidad?.unit_id ?? "vacia"} className="rec-terr-ficha-lamina">
-          {unidad ? (
-            pieza === "ruteo"
-              ? <MaquetaDeRuteo unidad={unidad} caras={formatos?.caras_ruteo ?? 2} encuestador={quien} extras={formatos?.extras_ruteo ?? []} criterio={formatos?.columna_criterio ?? ""} />
-              : <MaquetaDeConsolidados unidad={unidad} extras={formatos?.extras_consolidado ?? []} criterio={formatos?.columna_criterio ?? ""} codigos={formatos?.codigos} />
-          ) : null}
-        </div>
-        <figcaption>{unidad ? `${unidad.label}, estructura de la ${p.titulo.toLocaleLowerCase("es-PE")}` : ""}</figcaption>
-      </figure>
+      {unidad ? (
+        <VistaImpresa
+          campaignId={campaignId}
+          pieza={pieza}
+          unidad={unidad.unit_id}
+          rotulo={unidad.label}
+          version={`${formatos?.revision ?? "sin-formatos"}|${quien ?? ""}`}
+          caras={pieza === "ruteo" ? formatos?.caras_ruteo : undefined}
+        />
+      ) : null}
       <aside className="rec-terr-ficha-panel" aria-labelledby={`rec-terr-hoja-${pieza}`}>
         <div>
           <h2 id={`rec-terr-hoja-${pieza}`}>Impresión de la hoja</h2>

@@ -31,9 +31,11 @@
 # Quita SOLO lo que E1p agrega a todo correo: la clase cmail-pad y su regla, y la
 # clase cmail-logo de los logos de la cabecera con su regla (test-collection-mail-logos.R).
 .cma_strip_pad <- function(html) {
-  html <- .cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(sub(.cmail_pad_style(), "", html, fixed = TRUE)))
+  # La regla de teléfono se quita antes de normalizar: la normalización la
+  # devuelve a su forma vieja y ya no casaría con la de hoy.
   logo_rule <- .cmail_logo_style(html)
   if (nzchar(logo_rule)) html <- sub(logo_rule, "", html, fixed = TRUE)
+  html <- .cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(sub(.cmail_pad_style(), "", html, fixed = TRUE)))
   html <- gsub('<img class="cmail-logo" ', "<img ", html, fixed = TRUE)
   html <- gsub(' class="cmail-pad"', "", html, fixed = TRUE)
   gsub(' cmail-pad"', '"', html, fixed = TRUE)

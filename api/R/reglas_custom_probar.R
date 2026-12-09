@@ -172,7 +172,8 @@ reglas_custom_probar <- function(sid, base = NULL, regla) {
   rule <- tryCatch({
     .compilar_regla_custom(regla)
     bridge_regla_custom(regla)
-  }, api_error = function(e) stop(e), error = function(e) {
+  }, error = function(e) {
+    if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
     stop_api(422, "E_REGLA_NO_EVALUABLE",
              sprintf("La regla no se puede evaluar: %s", conditionMessage(e)),
              details = list(tipo = as.character(regla$tipo)))

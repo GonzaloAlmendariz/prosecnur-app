@@ -218,6 +218,10 @@
     collected <- as.integer(.diseno_num(k$respuestas_total, 0))
     valid <- as.integer(.diseno_num(k$respuestas_validas, 0))
     avance <- .overview_pct(k$avance_pct)
+    # La meta del diseño (o del plan) que publica el espejo: con ella la
+    # tarjeta dice "8 de 32", igual que la cabecera de Monitoreo.
+    target <- as.integer(round(.diseno_num(k$meta, 0)))
+    if (target > 0L) avance_label <- "avance de meta"
     # **Una brecha antes de salir a campo no es una alerta: es el trabajo.**
     #
     # `brechas` cuenta cursos-horario por debajo de su meta y
@@ -269,6 +273,12 @@
       actors_done <- as.integer(.diseno_num(k$actores_cumplidos, 0))
       lagging <- .diseno_scalar(k$rezagado, "")
       lagging_pct <- .overview_pct(k$rezagado_pct)
+      # Lo que falta sin compensar entre públicos. Un espejo de un corte anterior
+      # no lo trae: se calcula del tablero servido con las mismas metas.
+      faltan <- k$faltan %||% tryCatch(
+        monitoreo_efectividad_overview_facts(dash, (s$monitoreo_config %||% list())$goals)$faltan,
+        error = function(e) NULL
+      )
     } else {
       # Sin modelo de efectividad (aun no se sirvio el modulo) degradamos a un
       # conteo honesto: cuantas respuestas hay. NO se reporta avance ni
@@ -312,6 +322,7 @@
     lagging_pct = lagging_pct
   )
   if (!is.null(por_revisar)) out$por_revisar <- por_revisar
+  if (exists("faltan", inherits = FALSE) && length(faltan) == 1L && is.finite(faltan)) out$faltan <- as.integer(faltan)
   out
 }
 

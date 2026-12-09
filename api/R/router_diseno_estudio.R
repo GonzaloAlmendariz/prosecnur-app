@@ -365,7 +365,13 @@
     workplan_tasks_count = length(plan_tasks),
     workplan_milestones_count = length(plan_milestones),
     workplan_windows_count = length(plan_windows),
-    monitoring_family = .diseno_scalar(mon_profile$family %||% mon_cfg$family, ""),
+    # Sin perfil guardado en Monitoreo, la familia es la que fija el tipo declarado en la Ficha
+    # (`.planner_modos`): el Home decía "Sin tipo registrado" en un estudio telefónico declarado.
+    monitoring_family = .diseno_scalar(
+      mon_profile$family %||% mon_cfg$family %||%
+        tryCatch(.planner_modos(s)$monitoreo$familia, error = function(e) NULL),
+      ""
+    ),
     monitoring_sources_count = length(monitoreo_sources),
     project_file = .diseno_file_basename(s$project_path)
   )

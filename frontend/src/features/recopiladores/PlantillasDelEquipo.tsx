@@ -5,7 +5,8 @@
 // con su sello en vez de que Material le escriba el plan.
 //
 // Contrato de Superficie: una tarjeta a todo el ancho (C1); cada una contiene su vacío y su
-// error (C3); el scroll es del panel de la sección (C4).
+// error (C3); el scroll es del panel de la sección (C4). Debajo, la vista previa de la
+// plantilla elegida: sus hojas como se ven en la planilla, sin bajar el Excel.
 
 import { useEffect, useState } from "react";
 
@@ -18,7 +19,8 @@ import { useGeneracion } from "../../components/entregables/useGeneracion";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { serializarDireccion } from "../../lib/navegacion/direccion";
-import { Download, FileSpreadsheet } from "../../vendor/lucide-react";
+import { Download, Eye, FileSpreadsheet } from "../../vendor/lucide-react";
+import { VistaDePlantilla } from "./aulas/VistaDePlantilla";
 import "./styles/plantillas-equipo.css";
 import { FormatoDeSalida, FormatosDeSalida } from "./PaquetesAulasTablero";
 import { MODULO_MATERIAL } from "./entregas/modeloEntrega";
@@ -53,6 +55,10 @@ export function PlantillasDelEquipo() {
   };
 
   const entregada = Boolean(entrega?.entregada);
+  // La plantilla que se ve abajo. Sin elegir: la primera que ya puede salir.
+  const [vista, setVista] = useState<PiezaDelEquipo | null>(null);
+  const disponibles = PIEZAS.filter((p) => !(p.requiereEntrega && !entregada));
+  const enVista = entrega === null ? null : PIEZAS.find((p) => p.pieza === vista && disponibles.includes(p)) ?? disponibles[0] ?? null;
   return (
     // Pasada de diseño (2 nov 2026): cada planilla es una tarjeta de salida, como los formatos de Paquetes,
     // y las dos partes de la pestaña viven en un Panel con su línea.
@@ -68,10 +74,20 @@ export function PlantillasDelEquipo() {
             return (
               <FormatoDeSalida
                 key={p.pieza}
+                principal={enVista?.pieza === p.pieza}
                 icono={<FileSpreadsheet size={16} />}
                 titulo={p.titulo}
                 descripcion={bloqueada ? `${p.llena}. Sale después de entregar el material a Monitoreo.` : `${p.llena}.`}
               >
+                <PulsoButton
+                  size="sm"
+                  variant="ghost"
+                  disabled={bloqueada || entrega === null}
+                  aria-pressed={enVista?.pieza === p.pieza}
+                  onClick={() => setVista(p.pieza)}
+                >
+                  <Eye size={14} aria-hidden /> Vista previa
+                </PulsoButton>
                 <PulsoButton size="sm" variant="secondary" disabled={bloqueada || enCurso || entrega === null} onClick={() => generar(p)}>
                   <Download size={14} aria-hidden /> Excel
                 </PulsoButton>
@@ -93,6 +109,11 @@ export function PlantillasDelEquipo() {
         ) : null}
         {error ? <p className="rec-equipo-error" role="alert">{error}</p> : null}
       </Panel>
+      {enVista ? (
+        <Panel data-qa-geometry-member title={`Vista previa: ${enVista.titulo}`}>
+          <VistaDePlantilla pieza={enVista.pieza} version={entrega?.sello ?? ""} />
+        </Panel>
+      ) : null}
     </div>
   );
 }

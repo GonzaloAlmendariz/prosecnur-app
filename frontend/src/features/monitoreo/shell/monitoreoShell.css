@@ -1,3 +1,6 @@
+/* Los colores de datos (--pulso-data-*) viven en tokens-datos.css, que se importa donde se usa. */
+@import "../../../app/tokens-datos.css";
+
 .mon-page,
 .mon-module-chrome {
   --mon-shell-accent: var(--pulso-module-monitoring);
@@ -1663,12 +1666,12 @@
    estética 2026-12-09): efectiva verde, reintentable ámbar, terminal gris,
    rechazo granate. Telefónico, Multiactor y Territorial leen estas variables. */
 .mon-workbench {
-  --mon-estado-efectiva: var(--pulso-resultado-efectiva);
-  --mon-estado-parcial: color-mix(in srgb, var(--pulso-resultado-efectiva) 50%, var(--pulso-surface));
-  --mon-estado-reintentable: var(--pulso-warn-accent);
-  --mon-estado-terminal: var(--pulso-text-faint);
-  --mon-estado-rechazo: var(--pulso-resultado-rechazo);
+  --mon-estado-efectiva: var(--pulso-data-estado-efectiva);
+  --mon-estado-parcial: color-mix(in srgb, var(--pulso-data-estado-efectiva) 50%, var(--pulso-surface));
+  --mon-estado-reintentable: var(--pulso-data-estado-pendiente);
+  --mon-estado-terminal: var(--pulso-data-estado-terminal);
+  --mon-estado-rechazo: var(--pulso-data-estado-rechazo);
   --mon-estado-sin-llamar: var(--pulso-border-strong);
   /* N48: una serie de conteo, un solo azul de datos en todo el perfil. */
-  --mon-dato: var(--pulso-brand-navy);
+  --mon-dato: var(--pulso-data-serie);
 }

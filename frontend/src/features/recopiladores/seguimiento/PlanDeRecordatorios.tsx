@@ -8,6 +8,7 @@
 // backend y se muestran tal cual. La app no envía ni programa.
 
 import { useState } from "react";
+import { CampoFechaHora } from "../../../components/CampoFechaHora";
 import { CampoFecha } from "../../../components/CampoFecha";
 
 import {
@@ -96,9 +97,9 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
     setCeldas((c) => ({ ...c, ediciones: {} }));
   }, "No se pudo proponer el plan.");
 
-  const guardarHora = (ronda: number, id: string, grupo: Grupo) => {
+  const guardarHora = (ronda: number, id: string, grupo: Grupo, valor?: string) => {
     const k = clave(ronda, id, grupo);
-    const editada = celdas.ediciones[k];
+    const editada = valor ?? celdas.ediciones[k];
     if (editada === undefined) return;
     const programado = aProgramado(editada);
     const actual = h.plan.find((f) => f.ronda === ronda && f.campaign_id === id && f.grupo === grupo)?.programado ?? "";
@@ -137,14 +138,12 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
     return (
       <span className="rec-seg-celda">
         <span className={`rec-seg-marca is-${celda.grupo.toLowerCase()}`} aria-hidden />
-        <PulsoInput
-          size="sm"
-          type="datetime-local"
+        <CampoFechaHora
           aria-label={`Hora del grupo ${celda.grupo}, ${fila.publico}, recordatorio ${ronda}`}
           value={valor}
           disabled={guardado.corriendo}
-          onChange={(e) => setCeldas((c) => ({ ...c, ediciones: { ...c.ediciones, [k]: e.target.value } }))}
-          onBlur={() => guardarHora(ronda, fila.campaign_id, celda.grupo)}
+          onChange={(v) => setCeldas((c) => ({ ...c, ediciones: { ...c.ediciones, [k]: v } }))}
+          onConfirmar={(v) => guardarHora(ronda, fila.campaign_id, celda.grupo, v)}
         />
         <span className={`rec-seg-celda-estado is-${est.tono}`}>{est.texto}</span>
         {f?.mailchimp_id ? (

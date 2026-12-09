@@ -19,7 +19,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { AlertTriangle, CalendarDays, Send } from "../../../vendor/lucide-react";
 import {
-  calendarioDeLaCampana, DIAS_DE_LA_SEMANA, diaInicial, fechaCorta, fechaLocal, ROTULO_DE_ESTADO,
+  calendarioDeLaCampana, cuantoFalta, DIAS_DE_LA_SEMANA, diaInicial, fechaCorta, fechaLocal, ROTULO_DE_ESTADO,
   type EnvioDelCalendario, type EstadoDelEnvio,
 } from "./modeloCalendarioDeEnvios";
 import "./calendarioDeEnvios.css";
@@ -73,7 +73,8 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
     [lectura, campaignId, exportados, verOtras, hoy],
   );
   // El detalle se abre al elegir un día o un envío: la lista de la derecha ya dice cuándo sale cada uno (M17).
-  const dia = elegido;
+  // Sin un día elegido se muestra el del próximo envío (o el último si ya salieron todos): el detalle nunca queda vacío.
+  const dia = elegido ?? (cal ? diaInicial(cal, hoy) : null);
   const delDia = cal?.semanas.flat().find((d) => d.fecha === dia) ?? null;
   const propios = useMemo(
     () => (cal ? cal.semanas.flat().flatMap((d) => d.envios).filter((e) => e.propio) : []),
@@ -196,7 +197,10 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, onListo
               <li key={e.sendId}>
                 <button type="button" className={`rec-calenv-item${e.fecha === dia ? " is-elegido" : ""}`} onClick={() => setElegido(e.fecha)}>
                   <span className="rec-calenv-item-nombre" title={e.label}>{e.label}</span>
-                  <span className="rec-calenv-item-fecha">{fechaCorta(e.fecha)}</span>
+                  <span className="rec-calenv-item-fecha">
+                    {fechaCorta(e.fecha)}
+                    {e.estado !== "exportado" ? <span className="rec-calenv-item-falta">, {cuantoFalta(e.fecha, hoy)}</span> : null}
+                  </span>
                   {e.estado ? <EstadoChip label={ROTULO_DE_ESTADO[e.estado]} tone={TONO[e.estado]} /> : null}
                 </button>
               </li>

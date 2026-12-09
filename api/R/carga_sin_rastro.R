@@ -91,6 +91,8 @@
   } else {
     NULL
   }
-  aviso <- .carga_aviso_no_calza(compat, instrumento, columnas_base = columnas, hojas = hojas)
+  fila <- if (is.null(instrumento)) NA_integer_ else .carga_fila_de_encabezados(meta, instrumento)
+  aviso <- .carga_aviso_no_calza(compat, instrumento, columnas_base = columnas, hojas = hojas,
+                                 fila_encabezados = fila)
   stop_api(400, "E_DATA_XLSFORM_INCOMPATIBLE", aviso$message, details = aviso$details)
 }
