@@ -174,6 +174,7 @@ arquitectura canónica.
 - [Checklist del isotipo «Trenza»](qa/checklist-isotipo-trenza-2026-11-07.md): el paso del isotipo nuevo a vector y a la app (ADR 0132), con lo hecho y lo pendiente (manual de identidad, build empaquetado, QA con proyecto).
 - [Checklist de cierre del revamp de Monitoreo](qa/checklist-cierre-revamp-monitoreo-2026-12-06.md): hallazgos del recorrido de los cuatro modos y pendientes heredados, con su estado.
 - [Checklist del revamp visual de Material de campo](qa/checklist-revamp-material-campo-2026-12-08.md): hallazgos del recorrido de las cinco formas de campaña, la segunda pasada y su estado.
+- [Checklist de Material de campo en profundidad](qa/checklist-material-campo-profundidad-2026-12-09.md): mejoras de funciones, estética e identidad del módulo y la validación de los flujos de la guía, con su estado.
 - [Checklist de la revisión visual de Procesamiento](qa/checklist-revision-visual-procesamiento-2026-12-08.md): hallazgos del recorrido de Carga a Gráficos del 2026-12-08, con su estado.
 - [Checklist del revamp visual del módulo Formularios](qa/checklist-revamp-formularios-2026-10-16.md):
   revamp Linear/Airtable del editor (kit, pestañas Restricciones y Cálculos, lectura humana de reglas, Editor XLSForm),
