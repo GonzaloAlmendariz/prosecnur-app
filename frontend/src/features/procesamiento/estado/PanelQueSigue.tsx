@@ -16,6 +16,11 @@ export type PanelQueSigueProps = {
   yendo: string | null;
   onIr: (tarea: TareaPorHacer) => void;
   onAbrir: (to: string) => void;
+  /**
+   * Con Procesamiento al día, el módulo que sigue en el proyecto (el Dashboard, si el proyecto lo usa):
+   * el informe y los indicadores ya están para publicarse en el tablero.
+   */
+  siguienteModulo?: { to: string; accion: string; detalle: string } | null;
 };
 
 /**
@@ -23,7 +28,7 @@ export type PanelQueSigueProps = {
  * aprobación y las secciones que la banda marca como bloqueadas o incompletas,
  * numerados y cada uno con su "Ir".
  */
-export function PanelQueSigue({ tareas, paso, yendo, onIr, onAbrir }: PanelQueSigueProps) {
+export function PanelQueSigue({ tareas, paso, yendo, onIr, onAbrir, siguienteModulo = null }: PanelQueSigueProps) {
   return (
     <PanelDeMesa
       zona="estado-por-hacer"
@@ -44,11 +49,21 @@ export function PanelQueSigue({ tareas, paso, yendo, onIr, onAbrir }: PanelQueSi
             tamano="compacto"
             icono={<CheckCircle2 size={18} />}
             titulo="Sin pasos pendientes"
+            descripcion={siguienteModulo?.detalle}
             accion={
-              paso ? (
-                <PulsoButton variant="secondary" size="sm" nav onClick={() => onAbrir(paso.to)}>
-                  {paso.accion}
-                </PulsoButton>
+              paso || siguienteModulo ? (
+                <span className="pulso-estado-sigue-acciones">
+                  {paso ? (
+                    <PulsoButton variant="secondary" size="sm" nav onClick={() => onAbrir(paso.to)}>
+                      {paso.accion}
+                    </PulsoButton>
+                  ) : null}
+                  {siguienteModulo ? (
+                    <PulsoButton variant="primary" size="sm" nav onClick={() => onAbrir(siguienteModulo.to)}>
+                      {siguienteModulo.accion}
+                    </PulsoButton>
+                  ) : null}
+                </span>
               ) : undefined
             }
           />
