@@ -111,6 +111,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
   // Una lista sin confirmar se muestra como pregunta de una opción: la escala la decide el analista.
   const tipoMostrado = (v: VariableDeFuente): VariableDeFuente["tipo"] => (esEscala(v) ? "escala" : v.tipo === "escala" ? "unica" : v.tipo);
 
+  // Los anchos suman 780 px: a 1024 la tabla cabe en la hoja sin barra horizontal; más ancho, se reparten.
   const columnas: PulsoTableColumna<Fila>[] = [
     {
       id: "incluida",
@@ -128,7 +129,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     {
       id: "pregunta",
       encabezado: "Pregunta",
-      ancho: 300,
+      ancho: 264,
       celda: (f) => f.tipo === "seccion" ? (
         // Encabezado de sección, como en el prototipo: su nombre y cuántas de sus preguntas entran al tablero.
         <span className="tablero-datos-seccion">
@@ -153,7 +154,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     {
       id: "respuestas",
       encabezado: "Respuestas",
-      ancho: 220,
+      ancho: 200,
       celda: (f) => f.tipo === "seccion" ? null : (
         <TiraDeRespuestas
           pregunta={f.v}
@@ -167,7 +168,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     {
       id: "rotulo",
       encabezado: "Rótulo",
-      ancho: 240,
+      ancho: 220,
       celda: (f) => (f.tipo === "seccion" ? null : <CampoDeRotulo base={capas.base_datos} v={f.v} valor={capas.rotulos[f.v.variable] ?? ""} />),
     },
   ];

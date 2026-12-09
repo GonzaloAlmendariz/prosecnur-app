@@ -588,3 +588,10 @@
 .tablero-publicacion-paquete .pulso-cifras-tarjeta {
   grid-auto-rows: 1fr;
 }
+
+/* A 1024 la hoja apila sus dos columnas y Contenido ocupa todo el ancho: las cuatro cifras caben en una fila. */
+@media (min-width: 760px) and (max-width: 1100px) {
+  .tablero-publicacion-paquete .pulso-cifras-tarjeta {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

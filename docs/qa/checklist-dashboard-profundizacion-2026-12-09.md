@@ -57,3 +57,6 @@ La auditoría la hizo el frente de revisión estética de todos los módulos; su
 | Ítem | Qué | Dónde vive | Estado |
 |---|---|---|---|
 | P1 | En Destino, "Archivo HTML único" sin salida no mostraba estado, a diferencia de las otras filas | `publicacion/PestanaPaquete.tsx` (FilaDelHtml) | Hecho: chip neutro "No disponible" con la causa en el título |
+| P2 | A 1024, las cuatro cifras de Contenido caían en dos filas de tarjetas altas | `publicacion/publicacion.css` | Hecho: entre 760 y 1100 px van en una fila (medido a 1024 y 1366) |
+| P3 | A 1024, la tabla de Datos, Preguntas pedía barra horizontal (856 px de columnas en 813 px) y cortaba el Rótulo | `datos/PestanaPreguntas.tsx` | Hecho: columnas de 780 px; a 1024 `scrollWidth` = `clientWidth` = 813; a 1440 se reparten |
+| P4 | Presentar: el bloque queda centrado en alto y deja aire entre título y gráfico | motor de escenas | Se mantiene: el centrado es del patrón de escena aprobado; cambiarlo afecta todas las láminas |
