@@ -173,3 +173,13 @@ test_that("Material lee la muestra rural con nombres, reemplazo y ubicación, y 
   expect_true("Muestra rural" %in% names(wb))
   expect_equal(collection_territorial_muestra_rural_hoja(openxlsx::createWorkbook(), list()), 0L)
 })
+
+test_that("un centro chico no se junta con uno de otro estrato del mismo distrito", {
+  cp <- .mr_centros()[7:10, ]
+  cp$estrato <- c("B", "A", "B", "B")
+  r <- hojas_ruta_muestra_rural(cp, n = 16L, k = 8L, semilla = 1L)
+  grupo <- r$upm[vapply(r$upm$centros, function(x) "0101020002" %in% x, logical(1)), ]
+  expect_identical(grupo$estrato, "A")
+  expect_identical(unlist(grupo$centros), "0101020002")
+  expect_true(all(c("A", "B") %in% r$upm$estrato))
+})
