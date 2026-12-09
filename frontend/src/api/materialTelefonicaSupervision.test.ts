@@ -56,11 +56,11 @@ describe("normalización", () => {
       cortes: [
         {
           id: "corte-2026-11-26", nombre: "Corte II", desde: "2026-11-26", hasta: "2026-11-28", estado: "lista", estado_texto: "Lista para generar", casos: 31,
-          por_motivo: { sorteo: 25, sospecha: 4, marcado: 2 }, generada: null,
+          por_motivo: { sorteo: 25, sospecha: 4, marcado: 2 }, generada: null, origen: "material",
         },
         {
           id: "corte-2026-11-30", nombre: "Corte III", desde: "2026-11-30", hasta: "2026-12-02", estado: "esperando", estado_texto: "Esperando la selección de Monitoreo", casos: null,
-          por_motivo: null, generada: { archivo: "f-9", en: "2026-12-03", tipo: "", url: "" },
+          por_motivo: null, generada: { archivo: "f-9", en: "2026-12-03", tipo: "", url: "" }, origen: "material",
         },
       ],
       libro: "dentro", formulario: "https://f", encuesta: "", revision: 3, hoy: "2026-12-01",
@@ -81,7 +81,7 @@ describe("normalización", () => {
 
   it("un corte suelto (lista de uno) se lee como lista; sin casos ni motivos quedan nulos", () => {
     const r = normalizarSupervisionTelefonica({ cortes: { desde: "2026-12-03", hasta: "2026-12-05", casos: null } });
-    expect(r.cortes).toEqual([{ id: "corte-2026-12-03", nombre: "", desde: "2026-12-03", hasta: "2026-12-05", estado: null, estado_texto: "", casos: null, por_motivo: null, generada: null }]);
+    expect(r.cortes).toEqual([{ id: "corte-2026-12-03", nombre: "", desde: "2026-12-03", hasta: "2026-12-05", estado: null, estado_texto: "", casos: null, por_motivo: null, generada: null, origen: "material" }]);
     expect(r.libro).toBe("aparte");
   });
 
