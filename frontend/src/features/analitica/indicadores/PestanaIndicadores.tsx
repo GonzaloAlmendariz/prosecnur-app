@@ -156,6 +156,15 @@ export function PestanaIndicadores() {
     navigate({ pathname: location.pathname, search: searchConPanel(conNivel(location.search, "foco", id), PANEL_FICHA_INDICADOR) }, { replace: true });
     if (origen === "puntero") setPedidoDeFicha((n) => n + 1);
   };
+  // Auditoría R10: con catálogo y sin indicador en la dirección, la pestaña abre el primero en lugar de una
+  // ficha vacía. Una sola vez por montaje: si el usuario cierra la ficha, queda cerrada.
+  const abrioElPrimero = useRef(false);
+  useEffect(() => {
+    if (abrioElPrimero.current || !primeroVisible) return;
+    abrioElPrimero.current = true;
+    if (!foco && !panel.abierto) elegir(primeroVisible.id, "teclado");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [primeroVisible]);
   useEffect(() => {
     if (pedidoDeFicha === 0) return;
     const catalogo = mesa.current?.querySelector<HTMLElement>(".pulso-panel-de-mesa--indicadores-catalogo");

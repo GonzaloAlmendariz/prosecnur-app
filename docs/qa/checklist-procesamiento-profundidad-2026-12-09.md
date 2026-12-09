@@ -35,7 +35,10 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | R6 | Explorar: "52.0%" sin espacio junto a "100 %" | `validacion/tabs/explorar/explorarModelo.ts` (`fmtPct`), `CruceSerie.tsx`, `CruceEnfrentados.tsx`, `cifrasDeLaDivergente.ts` | Hecho: "52.0 %" en las cifras, marcas de eje y leyendas de Explorar |
 | R7 | Reglas: "leyendo" en negrita en el lugar de la cifra de "Por decidir" | `validacion/reglas/lista/modeloCatalogo.ts` (`destinoDeLaFranja`) | Hecho: mientras se lee la cola el destino dice "Hallazgos" y lleva a la pestaña, sin palabra en el lugar del número |
 | R8 | Codificación, Preguntas: bloques con fondo lila o amarillo según el tipo | `codificacion/preguntas/preguntas.css` | Hecho: bloque blanco con la etiqueta de tipo coloreada; la fila elegida conserva el tinte del módulo (captura revisada) |
-| R4, R5, R9 a R16, R21 | Pulido P2 y P3 | ver el informe | Pendiente |
+| R10 | Indicadores: sin indicador elegido, ficha vacía y catálogo con tres filas | `analitica/indicadores/PestanaIndicadores.tsx` | Hecho: con catálogo y sin indicador en la dirección, la pestaña abre el primero (una vez por montaje; si se cierra la ficha queda cerrada). Captura revisada |
+| R13 | Punto suelto tras la cifra de cabecera | kit (`CifrasDePestana`) | Hecho por el hilo de identidad en el PR 40: el tono colorea el número |
+| R16 | Azul de datos sin declarar en el manual | tokens y manual | Del hilo de identidad (hallazgo T10 del transversal) |
+| R4, R5, R9, R11, R12, R14, R15, R21 | Pulido P2 y P3 | ver el informe | Pendiente |
 | R17 | Cuatro vacíos distintos para "falta cargar" | `procesamiento/ProcessingPrereqGate.tsx` (`VacioSinInsumos`), Validación, Codificación, Analítica y Gráficos | Hecho: un solo vacío del kit centrado en el panel, con la causa y "Ir a Carga" (en Gráficos con base cargada sin preparar, "Ir a Analítica") |
 | R18 | Gráficos vacío: Exportar sin rótulo y barra con "0 láminas" | `graficos/GraficosPage.tsx` | Hecho: sin datos preparados la barra del informe no se monta |
 | R19 | Banda ámbar que repite el vacío | las cuatro páginas | Hecho: la causa sale una vez, en el vacío |
