@@ -6,17 +6,19 @@ import { useFocoMonitoreo } from "../../../../useMonitoreoDireccion";
 import { corteCorto } from "../../../../core/barraComun";
 import { AvanceCorreoVista } from "../../AvanceCorreoVista";
 import { fechaCorta } from "../../avanceCorreoMatriz";
-import { posicionesDeTramos, rotuloDelEnvio, tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
+import { tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
 import { cifra, faseCorreo, marcaReadiness, motivoInvalido, nombreAudiencia, porcentaje, RITMO, type AvanceDeLectura } from "../../avanceCorreoModelo";
 import { archivoCsv } from "../../../../../../components/entregables/archivoLocal";
 import { EntregaEnBloque } from "../../../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../../../entregas/useEntrega";
 import { pctConEspacio } from "../../../../core/formatoComun";
-import { aperturaAutomatica, campanas, csvDeInvalidos, papelesQueInforman, rotuloDeColumna, secuenciaDeEnvios, tasasPorPublico } from "./correoModelo";
+import { campanas, csvDeInvalidos, papelesQueInforman, rotuloDeColumna, secuenciaDeEnvios, tasasPorPublico } from "./correoModelo";
 import { useCorreoMailchimp } from "./useCorreoMailchimp";
+import { RendimientoPorEnvio } from "./RendimientoPorEnvio";
 import "../../avance/avance.css";
 import "../../paletaPublicos.css";
 import "./contacto.css";
+import "./rendimientoPorEnvio.css";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { AvisosDeTarjeta, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
@@ -37,18 +39,6 @@ type PropsDeVista = {
 /** El tono que pintaba `.acr-co-ritmo.is-*` (contacto.css); «Sin envíos» iba sin color. */
 const TONO_DE_RITMO = { ready: "success", warning: "warn", danger: "danger", neutral: "neutral" } as const;
 
-function Paso({ rotulo, valor, base, aviso }: { rotulo: string; valor: number | null; base: number | null; aviso?: string }) {
-  const ancho = valor != null && base ? Math.min(100, (valor / base) * 100) : 0;
-  return (
-    <li className={aviso ? "is-dudoso" : undefined}>
-      <span className="acr-co-paso">{rotulo}{aviso ? <span className="acr-co-chip is-warning" title={aviso} tabIndex={0} aria-label={`No mide lectura. ${aviso}`}>No mide lectura</span> : null}</span>
-      <span className="acr-av-pista is-gruesa"><i style={{ width: `${ancho}%` }} /></span>
-      <b className="acr-av-num">{valor == null ? "—" : cifra(valor)}</b>
-      <span className="acr-av-tenue acr-av-num">{valor != null && base ? porcentaje(valor / base) : ""}</span>
-    </li>
-  );
-}
-
 export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, onElegirPublico, onLeer, onCambiarAudiencia }: PropsDeVista) {
   const secuencia = useMemo(() => secuenciaDeEnvios(estado.publicos, estado.envios), [estado]);
   const listaDeCampanas = useMemo(() => campanas(estado.publicos, estado.envios), [estado]);
@@ -56,7 +46,6 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
   const maxTasa = Math.max(0.0001, ...tasas.map((item) => item.tasa ?? 0));
   const elegido = secuencia.filas.find((fila) => fila.publico.actor === foco)?.publico ?? secuencia.filas[0]?.publico ?? null;
   const tramos = elegido ? tramosDelPublico(estado.envios, elegido.actor) : [];
-  const posiciones = elegido ? posicionesDeTramos(tramos, elegido.actor) : [];
   const respuestasAtribuidas = estado.envios.reduce((suma, envio) => suma + (envio.respuestas ?? 0), 0);
   const titulos = new Map(estado.envios.map((envio) => [envio.campaign_id, envio.titulo || envio.campaign_id]));
   const invalidos = estado.invalidos.total ?? estado.invalidos.filas.length;
@@ -131,36 +120,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
               </span>
             </header>
             {tramos.length ? (
-              <div className="acr-co-embudos">
-                {tramos.map((tramo, indice) => {
-                  const c = tramo.cifras;
-                  const sinApple = c.aperturas_sin_proxy;
-                  return (
-                    <article key={tramo.envio.campaign_id} className="acr-co-embudo">
-                      <h4>{rotuloDelEnvio(tramo.envio, posiciones[indice] ?? indice + 1)} <span className="acr-av-tenue">{`${fechaCorta(tramo.envio.enviado_at)}, ${cifra(c.enviados)} enviados`}</span></h4>
-                      <ul>
-                        <Paso rotulo="Entregados" valor={c.entregados} base={c.entregados} />
-                        <Paso
-                          rotulo={sinApple == null ? "Aperturas" : "Aperturas sin Apple"}
-                          valor={sinApple ?? c.aperturas}
-                          base={c.entregados}
-                          aviso={aperturaAutomatica(sinApple ?? c.aperturas, c.entregados)
-                            ? "Casi todos los entregados figuran como abiertos: los filtros de seguridad del correo institucional abren cada mensaje al recibirlo. El clic es la primera señal de lectura."
-                            : undefined}
-                        />
-                        <Paso rotulo="Clic en la encuesta" valor={c.clics} base={c.entregados} />
-                        <Paso rotulo="Respondieron" valor={c.respuestas} base={c.entregados} />
-                      </ul>
-                      <span className="acr-co-chips">
-                        <span className="acr-co-chip">{`${cifra(c.rebotes_duros)} rebotes duros`}</span>
-                        <span className="acr-co-chip">{`${cifra(c.rebotes_blandos)} blandos`}</span>
-                        <span className="acr-co-chip">{`${cifra(c.bajas)} bajas`}</span>
-                        <span className="acr-co-chip">{`${cifra(c.quejas)} quejas`}</span>
-                      </span>
-                    </article>
-                  );
-                })}
-              </div>
+              <RendimientoPorEnvio tramos={tramos} publico={elegido} />
             ) : <VacioDeBloque icono={<Mail size={15} />} titulo="Este público todavía no recibe envíos." descripcion="La invitación aparece aquí cuando Mailchimp la registra." />}
           </section>
         ) : null}
@@ -191,7 +151,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
                           <ul className="acr-co-papeles">
                             {papeles.map((papel) => (
                               <li key={papel.publico}>
-                                {`${papel.publico}: ${papel.rotulo.toLowerCase()}`}
+                                {`${papel.publico}: ${papel.rotulo.charAt(0).toLowerCase()}${papel.rotulo.slice(1)}`}
                                 {papel.recordatorioDe ? ` de "${papel.recordatorioDe}"` : ""}
                               </li>
                             ))}
