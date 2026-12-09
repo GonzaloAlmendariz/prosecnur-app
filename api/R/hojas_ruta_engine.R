@@ -4947,7 +4947,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
   if (is.null(sample) || !is.list(sample)) {
     stop("Primero genera una seleccion de manzanas antes de pedir reemplazos puntuales.", call. = FALSE)
   }
-  report("preview", percent = 5, message = "Preparando titulares seleccionadas...")
+  report("preview", percent = 5, message = "Preparando las titulares elegidas")
   blocks <- .hojas_ruta_rows_df(sample$blocks %||% list())
   if (!nrow(blocks)) {
     stop("La muestra no contiene manzanas titulares.", call. = FALSE)
@@ -4966,7 +4966,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
   frame <- .hojas_ruta_filter_frame(cfg)
   manual_cfg <- cfg
   manual_cfg$replacements_per_titular <- count
-  report("replacement", percent = 25, message = "Seleccionando manzanas de reemplazo...")
+  report("replacement", percent = 25, message = "Eligiendo las manzanas de reemplazo")
   assignment <- .hojas_ruta_assign_replacements(selected, .hojas_ruta_sorteo_candidatos(frame, manual_cfg), manual_cfg, selected_ids)
   blocking <- Filter(function(x) identical(x$level, "error"), assignment$alerts %||% list())
   if (length(blocking)) {
@@ -4980,7 +4980,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
   }
   manual_sample <- sample
   manual_sample$config <- manual_cfg
-  report("export", percent = 70, message = "Armando PDF unificado de reemplazos...")
+  report("export", percent = 70, message = "Armando el PDF unificado de reemplazos")
   .hojas_ruta_write_manual_replacements_pdf(replacements, manual_sample, manual_cfg, result_path)
   report("done", percent = 100, message = "PDF unificado de reemplazos listo.")
   public <- replacements[, intersect(c(
@@ -9137,7 +9137,7 @@ hojas_ruta_generar_zip_integrado <- function(config = list(), result_path, progr
   } else {
     function(...) invisible(NULL)
   }
-  report("preview", percent = 2, message = "Preparando seleccion de manzanas...")
+  report("preview", percent = 2, message = "Preparando la selección de manzanas")
   sample <- .hojas_ruta_prepare_delivery_sample(config, sample_override)
   sample <- .hojas_ruta_require_delivery_sample(sample)
   stage <- tempfile("hojas_ruta_inei_stage_")
@@ -9310,7 +9310,7 @@ hojas_ruta_generar_zip_integrado <- function(config = list(), result_path, progr
       }
     }
   }
-  report("pdf-merge", percent = pdf_offset + pdf_budget, message = "Consolidando PDFs de titulares y reemplazos...")
+  report("pdf-merge", percent = pdf_offset + pdf_budget, message = "Uniendo los PDF de titulares y reemplazos")
   dir.create(file.path(stage, "PDF_unificados"), recursive = TRUE, showWarnings = FALSE)
   unified_files <- character(0)
   if (length(pdf_files)) {
@@ -9329,7 +9329,7 @@ hojas_ruta_generar_zip_integrado <- function(config = list(), result_path, progr
   }
   archive_files <- c(archive_files, unified_files)
 
-  report("workbook", percent = 94, message = "Generando Excel de reporte...")
+  report("workbook", percent = 94, message = "Generando el Excel operativo")
   reporte_rel <- "hojas_ruta_operativo.xlsx"
   reporte_path <- file.path(stage, reporte_rel)
   .hojas_ruta_write_integrated_workbook(
@@ -9340,7 +9340,7 @@ hojas_ruta_generar_zip_integrado <- function(config = list(), result_path, progr
   )
   archive_files <- c(archive_files, reporte_rel)
 
-  report("zip", percent = 96, message = "Empaquetando ZIP final...")
+  report("zip", percent = 96, message = "Armando el ZIP del paquete")
   old <- setwd(stage)
   on.exit(setwd(old), add = TRUE)
   zip::zip(result_path, files = archive_files)
