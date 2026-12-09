@@ -90,7 +90,8 @@ describe("base de los botones propios del tablero", () => {
   it("la regla global trae lo que la base anula", () => {
     const tema = readFileSync(path.resolve(TABLERO, "../../../app/theme.css"), "utf8");
     expect(tema).toMatch(/\nbutton\s*\{[^}]*linear-gradient[^}]*white-space:\s*nowrap[^}]*box-shadow/);
-    expect(tema).toMatch(/button:where\(:hover[^{]*\{\s*transform:\s*translateY\(-1px\)/);
+    // El hover global ya no eleva el botón (subirlo 1 px lo sacaba de debajo del puntero y parpadeaba).
+    expect(tema.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/button:where\(:hover[^{]*\{\s*transform:\s*translateY/);
   });
 
   it("la base anula fondo, borde, sombra, texto centrado, una sola línea y el salto, con la especificidad de la global", () => {

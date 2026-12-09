@@ -30,6 +30,8 @@
   margin: 0;
   padding: 0;
   background: none;
+  /* `button` global trae sombra con filo interior blanco: sobre un título se ve como un botón con relieve. */
+  box-shadow: none;
   color: inherit;
   font: inherit;
   text-align: inherit;
