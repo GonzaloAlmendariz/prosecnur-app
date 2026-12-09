@@ -28,6 +28,14 @@ export function haceCuanto(valor: string | null | undefined, ahora: number = Dat
   const dias = Math.round((inicioDelDia(new Date(ahora)) - inicioDelDia(fecha)) / 86400000);
   if (dias <= 1) return "ayer";
   if (dias < 7) return `hace ${dias} días`;
+  return fechaDelDia(valor, ahora);
+}
+
+/** "6 dic", con el año si no es el de ahora; "" si la fecha no se puede leer. */
+export function fechaDelDia(valor: string | null | undefined, ahora: number = Date.now()): string {
+  if (!valor) return "";
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return "";
   const base = `${fecha.getDate()} ${MESES[fecha.getMonth()]}`;
   return fecha.getFullYear() === new Date(ahora).getFullYear() ? base : `${base} ${fecha.getFullYear()}`;
 }

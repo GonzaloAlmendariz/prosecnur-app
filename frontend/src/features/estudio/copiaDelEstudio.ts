@@ -2,6 +2,7 @@
 // para el modo que ese tipo fija en los demás módulos (ADR 0124).
 
 import type { PlannerOrigen, PlannerPerfil, PlannerTipoPerfil } from "../../api/planner";
+import { fechaDelDia } from "../../lib/tiempoRelativo";
 
 export const ETIQUETA_PERFIL: Record<PlannerTipoPerfil, string> = {
   territorial: "Territorial presencial",
@@ -104,8 +105,6 @@ export function perfilDeOpcion(
 
 export function textoOrigen(origen: PlannerOrigen, declaradoEn?: string) {
   if (origen === "vacio") return "Sin declarar todavía";
-  const fecha = declaradoEn ? new Date(declaradoEn) : null;
-  return fecha && !Number.isNaN(fecha.getTime())
-    ? `Declarado el ${fecha.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" })}`
-    : "Declarado";
+  const dia = fechaDelDia(declaradoEn);
+  return dia ? `Declarado el ${dia}` : "Declarado";
 }
