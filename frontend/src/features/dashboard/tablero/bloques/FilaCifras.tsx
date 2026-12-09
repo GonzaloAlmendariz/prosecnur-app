@@ -148,7 +148,7 @@ export function FilaCifras({ bloque, carga, contexto }: BloqueProps) {
   const items = bloque.consulta?.items ?? [];
   const { fila, columnas } = useColumnasParejas(items.length);
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} avisos={avisosDePartes(carga)}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={carga.estado === "listo" ? carga.resultado : null} avisos={avisosDePartes(carga)}>
       {segunCarga(carga, (r) => {
         if (!items.length) return <EstadoPorCompletar titulo="Sin cifras" instruccion="Añade de dos a seis cifras desde el panel." modo={contexto.modo} />;
         if (!r) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene cifras elegidas." />;

@@ -896,7 +896,7 @@ function MapaPorAreas({ bloque, carga, contexto, resaltado, alResaltar }: Bloque
   // El título de partida nombra lo que el mapa muestra: los casos de cada área o su porcentaje de la muestra.
   const tituloDePartida = t && t.cifra?.tipo === "cobertura" ? (enCasos(vigente, t) ? "Casos" : "Distribución de la muestra") : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r?.avisos} flotante={detalle} tituloDePartida={tituloDePartida}>
       {segunCarga(
         carga,
         (res) => {

@@ -70,3 +70,10 @@ La auditoría la hizo el frente de revisión estética de todos los módulos; su
 | T7 | A 1024 el título del tablero se cortaba con sitio libre en la barra | `navegacion/barra.css`, `tablero.css` | Hecho: sin tope fijo de ancho; a 1024, 1180, 1280 y 1366 el título entra entero en Diseño, Recorridos y Publicación, sin solapes ni desborde de la barra |
 | T1/T4/T6 | Vacío de Datos, Filtros como texto suelto | `datos/PestanaFiltros.tsx` | La lista de filtros declarados ya usa EmptyState ("Ningún filtro declarado"). La línea "Sin filtros: el lector ve todo el estudio" es la vista previa de la barra del lector y reproduce cómo la ve el lector, por eso no lleva EmptyState |
 | T12 | "SIN INF" en mayúsculas | lista del cuestionario | Igual que D16: es el rótulo de la opción en el instrumento; el analista lo cambia desde Rótulo. Renombrarlo solo en el Dashboard haría que la misma opción se llame distinto en Procesamiento y en Gráficos |
+
+## Tanda 5: funciones nuevas
+
+| Ítem | Qué | Dónde vive | Estado |
+|---|---|---|---|
+| N1 | "Datos del bloque": en la Vista previa, cada bloque con cifras baja una hoja CSV con lo que dibuja (pregunta, grupo, opción, medida, valor; casos y base solo si el motor los publica; total y diferencia con "Comparar con el total"; estado de las celdas ocultas, sin número). Permiso nuevo en el grupo Lector del inspector, encendido de partida | `lector/publicado/datosDelBloque.ts`, `lector/publicado/BotonDatos.tsx`, `lector/publicado/permisosDelLector.ts`, `bloques/BloqueMarco.tsx` (prop `datos`) | Hecho, con test (8 casos). Probado en la app: la barra de Sexo bajó `sexo.csv` con título, filtros, base y las tres opciones. No va en mapas por zonas (dibujan zonas, no áreas) ni en un bloque que no cabe |
+| N2 | El tablero publicado no baja imagen ni datos de un bloque | `visor-tablero/VisorApp.tsx`, contrato `visorPublicadoAspecto.contract.test.ts` | Bloqueado: el contrato fija que el publicado no descarga; se le pregunta a Gonzalo si el lector externo debe poder bajar imagen y cifras |

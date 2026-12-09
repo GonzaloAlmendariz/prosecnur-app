@@ -392,7 +392,7 @@ export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
   );
   const pie = [pieDeLaCifra(nombre, que, partida), bases].filter(Boolean).join(". ");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
