@@ -145,16 +145,11 @@ describe("vigencia", () => {
     expect(accionActualizar(o)).toMatchObject({ primaria: false, deshabilitada: false });
   });
 
-  it("cambio: dice qué entra, qué cambia, qué se desactualiza", () => {
+  it("cambio: dice qué se desactualiza; los conteos van en el filtro de la lista", () => {
     const o = origenDe();
     const v = vigenciaDelOrigen(o);
     expect(v.tono).toBe("cambio");
-    expect(v.frases).toEqual([
-      "2 unidades entran a la lista.",
-      "2 datos cambiaron en la fuente.",
-      "1 unidad cambia de rol.",
-      "3 fichas generadas quedan desactualizadas.",
-    ]);
+    expect(v.frases).toEqual(["3 fichas generadas quedan desactualizadas."]);
     expect(accionActualizar(o)).toMatchObject({ primaria: true, deshabilitada: false });
   });
 

@@ -153,7 +153,8 @@ describe("Flujo, enlace, vinculación, paquete y Sheets", () => {
     expect(html.match(/class="rec-aul-nodo"/g)).toHaveLength(3);
     expect(html).toContain("Material de campo");
     expect(html).toContain("Insumos › Fuentes");
-    expect(html).toContain("Entran");
+    // Las cifras de la diferencia van una sola vez, en el filtro de la lista de abajo.
+    expect(html).not.toContain("Entran");
     // La causa la dice el panel Conexión (M44): la cadena sólo marca el desfase, sin repetir la frase.
     expect(html).not.toContain("La lista no está al día con la fuente");
     expect(html).not.toContain("La fuente cambió después de armar la lista");

@@ -46,7 +46,7 @@ describe("Origen con la fuente cambiada", () => {
 
   it("pinta las diferencias con su filtro y el recuadro ámbar", () => {
     expect(html).toContain('role="radiogroup"');
-    for (const rotulo of ["Todas", "Altas", "Bajas", "Cambios", "Roles"]) expect(html).toContain(rotulo);
+    for (const rotulo of ["Todas", "Entran", "Salen", "Cambian", "Rol"]) expect(html).toContain(rotulo);
     expect(html).toContain("CH 191");
     expect(html).toContain("H-105");
     expect(html).toContain("H-110");

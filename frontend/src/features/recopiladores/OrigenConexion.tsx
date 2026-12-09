@@ -79,11 +79,14 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
             </p>
           </section>
         ) : null}
-        <div className="rec-origen-vigencia" data-tono={vigencia.tono} role="status">
-          {/* Con la fuente cambiada el título va en el pie, junto a la acción que lo resuelve (M44); aquí quedan las cifras. */}
-          {vigencia.tono === "cambio" ? null : <strong><span className="rec-origen-punto" aria-hidden /> {vigencia.titulo}</strong>}
-          {vigencia.frases.map((frase) => <span key={frase}>{frase}</span>)}
-        </div>
+        {vigencia.tono === "cambio" && !vigencia.frases.length ? null : (
+          <div className="rec-origen-vigencia" data-tono={vigencia.tono} role="status">
+            {/* Con la fuente cambiada el título va en el pie, junto a la acción que lo resuelve (M44), y los conteos en el
+                filtro de la lista; aquí quedan las consecuencias (fichas desactualizadas, plan ya entregado). */}
+            {vigencia.tono === "cambio" ? null : <strong><span className="rec-origen-punto" aria-hidden /> {vigencia.titulo}</strong>}
+            {vigencia.frases.map((frase) => <span key={frase}>{frase}</span>)}
+          </div>
+        )}
         <section className="rec-origen-bloque" aria-labelledby="rec-origen-si-cambia">
           <h4 id="rec-origen-si-cambia" className="rec-origen-k">Si la fuente cambia</h4>
           <p>{SI_LA_FUENTE_CAMBIA}</p>

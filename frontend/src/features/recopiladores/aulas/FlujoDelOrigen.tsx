@@ -1,7 +1,7 @@
 // Origen › Origen de la lista: el flujo de tres nodos del prototipo v42 (`aulas.origen.fuente`). De dónde sale la
 // lista (la selección con su huella), qué guardó esta campaña y qué recibió Monitoreo. Todo sale del `GET /origen`
-// y del estado de la campaña; con la fuente cambiada, la franja Entran, Salen y Cambian resume la diferencia que
-// detalla la lista de abajo.
+// y del estado de la campaña. Cuántas unidades entran, salen o cambian lo dice una sola vez el filtro de la lista
+// de diferencias, abajo.
 //
 // Contrato de Superficie: los tres nodos son un grupo `equal` (mismo marco en la fila; las flechas no son miembros);
 // el panel es miembro de la pestaña.
@@ -9,7 +9,6 @@
 import type { ReactNode } from "react";
 
 import type { CollectionOrigen, CollectionStatePayload } from "../../../api/recopiladores";
-import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { Panel } from "../../../components/Panel";
 import { AlertTriangle, CheckCircle2, Database } from "../../../vendor/lucide-react";
 import { fechaDelSorteo, huellaCorta, nombreDelModulo, vigenciaDelOrigen } from "../origen";
@@ -142,16 +141,6 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
           ]}
         />
       </ol>
-      {cambio ? (
-        <CifrasEnTarjeta
-          grupo="material-campo/aulas/origen/fuente/diferencias"
-          cifras={[
-            { id: "entran", rotulo: "Entran", valor: miles(origen.resumen.altas) },
-            { id: "salen", rotulo: "Salen", valor: miles(origen.resumen.bajas) },
-            { id: "cambian", rotulo: "Cambian", valor: miles(origen.resumen.campos), nota: origen.resumen.roles ? `y ${miles(origen.resumen.roles)} de rol` : undefined },
-          ]}
-        />
-      ) : null}
     </Panel>
   );
 }

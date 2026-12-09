@@ -78,7 +78,7 @@ export function OrigenDiferencias({ origen, filtro, onFiltro }: Props) {
           <table className="rec-origen-tabla">
             <thead>
               <tr>
-                <th scope="col">Qué pasa</th>
+                <th scope="col">Diferencia</th>
                 <th scope="col">Unidad</th>
                 <th scope="col">Detalle</th>
                 <th scope="col">Antes</th>
