@@ -17,6 +17,7 @@ import type {
 import { NOMBRE_DE_PLATAFORMA } from "../correos/dialectos";
 import { enumerar } from "../../../lib/enumerar";
 import { criterioDeLote, nombreDeLote } from "../supervision/criterioDeLote";
+import { fechaCorta as fechaCortaApp } from "../../../lib/formatoFecha";
 
 /** La única campaña de aulas mientras `collection_state` sea singular (ADR 0111 §6). */
 export const ID_CAMPANA_AULAS = "aulas.principal";
@@ -271,12 +272,9 @@ export type ResumenDeTarjeta = {
   envios: { label: string; exportado: boolean; texto: string }[];
 };
 
-/** «20/10»: día y mes con dos cifras, sin depender del ICU del entorno. */
+/** "20 oct": el formato de fecha de la app (`lib/formatoFecha`); `null` si no se lee. */
 export function fechaCorta(iso: string): string | null {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(d.getUTCDate())}/${dos(d.getUTCMonth() + 1)}`;
+  return fechaCortaApp(iso) || null;
 }
 
 const formato = new Intl.NumberFormat("es-PE");
@@ -321,7 +319,7 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
       ? "aviso"
       : entregada ? "listo" : "activo";
     // Las unidades van como cifra; aquí sólo lo que la cifra no dice.
-    const hechos = estado.plan_desfasado ? ["El plan no es el del sorteo vigente"] : [];
+    const hechos = estado.plan_desfasado ? ["El plan no es el de la selección aleatoria vigente"] : [];
     // Titulares y con enlace sólo con titulares de verdad: un 0 por defecto
     // del motor no es una cifra (y «0 con enlace» sobre él sería falso).
     const cifras = [

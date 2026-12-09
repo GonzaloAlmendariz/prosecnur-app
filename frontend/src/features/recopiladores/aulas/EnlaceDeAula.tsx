@@ -38,6 +38,9 @@ export function EnlaceDeAula({ plan, deployment }: Props) {
   const qr = useQrDeEnlace(enlace?.url ?? null);
   const codigoOperativo = unidad ? codigoOperativoDe(unidad) || unidad.label : "";
   const aula = unidad?.dimensions?.venue;
+  const pares = Object.entries(binding?.prefill ?? {})
+    .map(([campo, v]) => [campo, v === null || v === undefined ? "" : String(v).trim()] as const)
+    .filter(([, valor]) => valor);
 
   return (
     <Panel
@@ -60,7 +63,7 @@ export function EnlaceDeAula({ plan, deployment }: Props) {
       ) : (
         <div className="rec-aul-enlace-cuerpo">
           {enlace.url ? (
-            <p className="rec-aul-enlace-url"><UrlConCodigo url={enlace.url} codigo={enlace.codigo} /></p>
+            <p className="rec-aul-enlace-url"><UrlConCodigo url={enlace.url} codigo={pares[0]?.[1] ?? ""} /></p>
           ) : (
             <p className="rec-aul-enlace-causa" role="status">{enlace.causa}</p>
           )}
@@ -70,8 +73,11 @@ export function EnlaceDeAula({ plan, deployment }: Props) {
             </div>
             <dl className="rec-aul-kv">
               <div><dt>Aula</dt><dd>{typeof aula === "string" && aula.trim() ? `${codigoOperativo}, ${aula.trim()}` : codigoOperativo}</dd></div>
-              <div><dt>Código</dt><dd><span className="rec-aul-etiqueta">{enlace.codigo || "Sin código"}</span></dd></div>
-              <div><dt>Campo</dt><dd>{enlace.campo || "Sin campo de personalización"}</dd></div>
+              {/* Un renglón por campo del enlace, con su valor: "unidad" lleva el código del aula y, si el formulario
+                  pide otro (como "ola"), va en su propio renglón en vez de juntarse con coma. */}
+              {pares.length ? pares.map(([campo, valor]) => (
+                <div key={campo}><dt>Campo {campo}</dt><dd><span className="rec-aul-etiqueta">{valor}</span></dd></div>
+              )) : <div><dt>Código</dt><dd>Sin campo de personalización</dd></div>}
             </dl>
           </div>
         </div>

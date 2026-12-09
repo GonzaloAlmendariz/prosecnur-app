@@ -18,16 +18,17 @@ import { FlujoDelOrigen } from "./FlujoDelOrigen";
 import { PaquetePorFacultad } from "./PaquetePorFacultad";
 import { SheetsDelEstudio } from "./SheetsDelEstudio";
 import { filasDeVinculacion } from "./accesosDeVinculacion";
-import { CuerpoDeVinculacion } from "./TablaDeVinculacion";
+import { CuerpoDeVinculacion, causaComun } from "./TablaDeVinculacion";
 
-const pedidas = vi.hoisted(() => ({ ids: [] as string[], falla: false }));
+const pedidas = vi.hoisted(() => ({ ids: [] as string[], grandes: [] as string[], falla: false }));
 
 vi.mock("../../../api/materialPreview", async (original) => {
   const real = await original<typeof import("../../../api/materialPreview")>();
   return {
     ...real,
-    apiMaterialTemplatePreview: async (input: { unit_id?: string | null }) => {
-      pedidas.ids.push(String(input.unit_id));
+    apiMaterialTemplatePreview: async (input: { unit_id?: string | null; dpi?: number }) => {
+      // Las miniaturas van a 72 dpi; la ficha elegida en grande, a 150.
+      (input.dpi === 72 ? pedidas.ids : pedidas.grandes).push(String(input.unit_id));
       if (pedidas.falla) throw new real.MaterialPreviewError(real.PREVIEW_UNAVAILABLE, "sin png", 503, null);
       return { png_base64: "iVBORw0KGgo=", access: { source: "deployment" } };
     },
@@ -68,6 +69,7 @@ let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   pedidas.ids = [];
+  pedidas.grandes = [];
   pedidas.falla = false;
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -109,6 +111,19 @@ describe("FichasDelLote", () => {
     expect(pedidas.ids).toHaveLength(16);
   });
 
+  it("la ficha elegida se ve en grande y siguiente pasa de página al llegar al borde", async () => {
+    act(() => root.render(<MemoryRouter><FichasDelLote payload={payload(plan(20))} /></MemoryRouter>));
+    await esperar();
+    expect(host.querySelector(".rec-aul-elegida img")).not.toBeNull();
+    expect(host.querySelector(".rec-aul-elegida")?.textContent).toContain("Ficha 1 de 20");
+    expect(pedidas.grandes).toEqual(["u1"]);
+    for (let i = 0; i < 8; i += 1) act(() => boton("Ficha siguiente")!.click());
+    await esperar();
+    expect(host.querySelector(".rec-aul-elegida")?.textContent).toContain("Ficha 9 de 20");
+    expect(host.textContent).toContain("Página 2 de 3");
+    expect(host.querySelector('.rec-aul-ficha[aria-pressed="true"]')?.getAttribute("aria-label")).toContain("Ficha");
+  });
+
   it("el filtro Reemplazos muestra solo las reservas, con su rol", async () => {
     act(() => root.render(<MemoryRouter><FichasDelLote payload={payload(plan(20))} /></MemoryRouter>));
     await esperar();
@@ -138,8 +153,12 @@ describe("Flujo, enlace, vinculación, paquete y Sheets", () => {
     expect(html.match(/class="rec-aul-nodo"/g)).toHaveLength(3);
     expect(html).toContain("Material de campo");
     expect(html).toContain("Insumos › Fuentes");
-    expect(html).toContain("Entran");
-    expect(html).toContain("La lista no está al día con la fuente");
+    // Las cifras de la diferencia van una sola vez, en el filtro de la lista de abajo.
+    expect(html).not.toContain("Entran");
+    // La causa la dice el panel Conexión (M44): la cadena sólo marca el desfase, sin repetir la frase.
+    expect(html).not.toContain("La lista no está al día con la fuente");
+    expect(html).not.toContain("La fuente cambió después de armar la lista");
+    expect(html).toContain("rec-aul-nodo-marca");
     const alDia = renderToStaticMarkup(<FlujoDelOrigen origen={origenAlDia()} payload={null} />);
     expect(alDia).not.toContain("Entran");
     expect(alDia).toContain("Al día con la fuente");
@@ -161,6 +180,18 @@ describe("Flujo, enlace, vinculación, paquete y Sheets", () => {
     const html = renderToStaticMarkup(<table><CuerpoDeVinculacion filas={filasDeVinculacion(p, despliegue(p))} rotuloDeEstado={(e) => e} onQr={() => undefined} /></table>);
     for (const col of ["Curso-horario", "Código", "Enlace", "QR"]) expect(html).toContain(`<th>${col}</th>`);
     expect(html).toContain("Descargar el QR de CH 1");
+  });
+
+  it("la causa que comparten todas las filas sin enlace va una vez, en el título de la tabla", () => {
+    const fila = (accessId: string, url: string | null, causa: string | null) =>
+      ({ accessId, url, causa, cursoHorario: accessId, curso: "", codigo: "", estado: "ready" }) as unknown as Parameters<typeof causaComun>[0][number];
+    const sin = [fila("a", null, "El acceso no trae la dirección del formulario."), fila("b", null, "El acceso no trae la dirección del formulario.")];
+    expect(causaComun(sin)).toBe("El acceso no trae la dirección del formulario.");
+    const html = renderToStaticMarkup(<table><CuerpoDeVinculacion filas={sin} rotuloDeEstado={(e) => e} onQr={() => undefined} /></table>);
+    expect(html).toContain("<caption");
+    expect(html.match(/>Sin enlace</g)).toHaveLength(2);
+    expect(causaComun([sin[0], fila("c", "https://x.org/f", null)])).toBeNull();
+    expect(causaComun([sin[0], fila("d", null, "Falta el código del aula en el enlace.")])).toBeNull();
   });
 
   it("el árbol del paquete separa por facultad y abre solo la primera", () => {

@@ -28,9 +28,17 @@
 .rec-tab-equipo-scroll { display: flex; flex-direction: column; min-height: 0; }
 @media (min-width: 1101px) {
   .rec-tab-reparto .rec-tab-distritos { grid-template-columns: repeat(var(--rec-tab-columnas, 3), minmax(0, 1fr)); }
-  /* Su largo no cuenta para el alto de la fila: lo pone el reparto, con un mínimo para unas cinco personas. */
-  .rec-tab-equipo-panel { contain: size; contain-intrinsic-size: auto 420px; }
-  .rec-tab-equipo-scroll { flex: 1 1 0; overflow-y: auto; }
+  /* Su largo no cuenta para el alto de la fila: lo pone el reparto, con un mínimo para unas tres personas. */
+  .rec-tab-equipo-panel { contain: size; contain-intrinsic-size: auto 320px; }
+  .rec-tab-equipo-scroll {
+    flex: 1 1 0;
+    overflow-y: auto;
+    /* Sombra al pie mientras quedan personas abajo (pasada M31: la lista se cortaba sin decir que seguía). La
+       capa "local" viaja con el contenido y tapa la sombra al llegar al final. */
+    background:
+      linear-gradient(to top, var(--pulso-surface) 45%, transparent) center bottom / 100% 28px no-repeat local,
+      radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--pulso-text) 16%, transparent), transparent) center bottom / 100% 12px no-repeat scroll;
+  }
 }
 @media (max-width: 1100px) {
   .rec-tab-cuerpo { grid-template-columns: minmax(0, 1fr); }
@@ -86,7 +94,8 @@
   border: 1px dashed var(--pulso-border-strong);
   border-radius: 6px;
   background: var(--pulso-surface);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--pulso-text-soft);
@@ -134,7 +143,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
   gap: var(--pulso-space-3);
   margin: 2px 0;
   padding: var(--pulso-space-2) var(--pulso-space-2);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -220,7 +229,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 @media (prefers-reduced-motion: reduce) { .rec-tab-sin-carga > summary, .rec-tab-sin-carga-icono { transition: none; } }
 
 /* Pie del reparto: lo que falta asignar, al fondo del panel. Cada distrito es un botón que lleva a su tarjeta. */
-.rec-tab-faltan { margin-top: auto; padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-border); display: flex; flex-direction: column; gap: 8px; }
+.rec-tab-faltan { padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-border); display: flex; flex-direction: column; gap: 8px; }
 .rec-tab-faltan h4 { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: 700; color: var(--pulso-text-soft); }
 .rec-tab-faltan ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .rec-tab-faltan-item {
@@ -230,7 +239,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
   align-items: baseline;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-warn-bg);
   box-shadow: inset 0 0 0 1px var(--pulso-warn-border);
   font-size: var(--pulso-type-caption-size);
@@ -245,3 +254,16 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 .rec-tab-faltan-item:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .rec-tab-distrito:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .rec-tab-faltan-item { transition: none; } }
+
+/* Muchos distritos (M34, 53 en un estudio nacional): búsqueda arriba y tarjetas de alto propio en columnas, como un
+   muro, para que una de tres UMP no quede medio vacía al lado de una de ocho. */
+.rec-tab-buscar { margin-bottom: var(--pulso-space-3); max-width: 360px; }
+.rec-tab-reparto .rec-tab-distritos[data-muchos] {
+  display: block;
+  columns: 4 220px;
+  column-gap: var(--pulso-space-3);
+}
+.rec-tab-reparto .rec-tab-distritos[data-muchos] > .rec-tab-distrito {
+  break-inside: avoid;
+  margin-bottom: var(--pulso-space-3);
+}

@@ -8,6 +8,15 @@
 }
 
 .rec-tel-libro { container-type: inline-size; }
+/* Sin título (repetía el de la pestaña): la frase y "Generar y subir a Drive" comparten la primera fila. */
+.rec-terr .rec-terr-tarjetas > .pulso-panel.rec-tel-libro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--pulso-space-3) var(--pulso-space-4);
+}
+.rec-tel-libro > * { grid-column: 1 / -1; min-width: 0; }
+.rec-terr .rec-terr-tarjetas > .rec-tel-libro > .pulso-panel-header { grid-column: 2; grid-row: 1; align-self: center; margin: 0; padding: 0; }
+.rec-tel-libro > .pulso-panel-header + .rec-terr-nota { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
 
 /* Tonos por grupo de columna: los de la hoja (gris la base, azul la asignación, ámbar el operador). */
 .rec-tel-libro,
@@ -50,8 +59,8 @@
   background: transparent;
   color: var(--pulso-text-soft);
   font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
   cursor: pointer;
   box-shadow: none;
@@ -77,11 +86,32 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--pulso-space-2) var(--pulso-space-5);
+  gap: var(--pulso-space-2) var(--pulso-space-4);
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface-2);
+}
+
+.rec-tel-libro-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  margin: 0;
+  padding: 0 var(--pulso-space-4) 0 0;
+  border: 0;
+  border-right: 1px solid var(--pulso-border);
+  min-width: 0;
+}
+.rec-tel-libro-grupo:last-child { border-right: 0; padding-right: 0; }
+.rec-tel-libro-grupo > legend {
+  float: left;
+  margin-right: var(--pulso-space-1);
+  padding: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .rec-tel-libro-orden {
@@ -93,7 +123,7 @@
   white-space: nowrap;
 }
 .rec-tel-libro-orden > span:first-child { flex: none; }
-.rec-tel-libro-orden .pulso-select-trigger { width: auto; min-width: 200px; }
+.rec-tel-libro-orden .pulso-select-trigger { width: auto; min-width: 150px; }
 
 /* ---- Vista previa de una hoja: grilla de celdas ------------------------------------------ */
 
@@ -133,7 +163,8 @@
 .rec-tel-libro-cabeza {
   min-height: 34px;
   background: var(--rec-tel-libro-tono, var(--pulso-surface-2));
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .rec-tel-libro-candado { flex: none; color: var(--pulso-text-soft); }
@@ -377,3 +408,4 @@
   padding-top: var(--pulso-space-3);
   border-top: 1px solid var(--pulso-border);
 }
+.rec-tel-libro > .pulso-panel-header > .pulso-panel-heading:empty { display: none; }

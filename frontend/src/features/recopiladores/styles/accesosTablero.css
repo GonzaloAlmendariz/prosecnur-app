@@ -8,11 +8,6 @@
 }
 .rec-access-pagina > .rec-access-layout { flex: 1 1 auto; min-height: 0; }
 
-.rec-acc-canal {
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-type-title-weight);
-}
-
 /* —— Los tres chequeos —— */
 .rec-acc-chequeos {
   display: flex;
@@ -61,6 +56,7 @@
 }
 .rec-acc-chequeo-texto small {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 .rec-acc-estado {
@@ -68,6 +64,7 @@
   border: 1px dashed var(--pulso-border-strong);
   border-radius: 999px;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
   white-space: nowrap;
 }

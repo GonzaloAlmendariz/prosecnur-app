@@ -15,21 +15,22 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import type { RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
 import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { MAIL_PLATFORMS, type MailPlatform, type MailPreset } from "../../../api/materialMail";
-import { PulsoButton } from "../../../components/PulsoButton";
+import { PistaDeCierre } from "../../../components/Dialog";
+import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
-import { ArrowLeft, FileCode2, FilePlus2, Loader2, Plus, X } from "../../../vendor/lucide-react";
+import { ArrowLeft, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, X } from "../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA, RESUMEN_DE_PLATAFORMA } from "../correos/dialectos";
 import { LARGO_ACTOR, LARGO_NOMBRE, ORIGEN_EN_BLANCO, problemaDelActor, problemaDelNombre } from "../correos/modeloCampanas";
 import { ContadorDeNombre } from "./ContadorDeNombre";
 import { origenDePreset } from "../correos/modeloCorreo";
 import { AvisoDeNombreRepetido } from "./AvisoDeNombreRepetido";
 import { hrefDeCampana } from "./direccionDeCampanas";
-import { useFocoDeRetorno } from "./focoDeRetorno";
+import { enfocarPrimerControl, useFocoDeRetorno } from "./focoDeRetorno";
 import { NOMBRE_CAMPANA_AULAS, NOMBRE_CAMPANA_TELEFONICA, NOMBRE_CAMPANA_TERRITORIAL, NOMBRE_DE_ACREDITACION, QUE_ES_EL_TIPO, ROTULO_DE_FASE, ROTULO_DEL_TIPO, disponibilidadDe, fechaCorta } from "./modeloRegistro";
 import { eleccionDeFase, faseParaCrear } from "../territorial/fasesDelEnvio";
 import { useEnviosTerritoriales } from "../territorial/useEnviosTerritoriales";
@@ -88,6 +89,7 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
   onElegir: (tipo: TipoDeCampana) => void;
 }) {
   const ids = useId();
+  const navegar = useNavigate();
   return (
     <>
     <ul
@@ -121,9 +123,19 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
     </ul>
     {/* Checklist F18: el territorial sin envío dice por qué y lleva a donde se envía (no cabe dentro del botón deshabilitado). */}
     {/* Revisión con ojo de usuario (1 nov 2026): elegido otro tipo, el enlace a Hojas de ruta ya no viene al caso. */}
-    {!elegido && registro && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "") ? (
+    {/* Solo si el estudio ofrece el territorial: en uno telefónico o de correo, Hojas de ruta no viene al caso. */}
+    {!elegido && registro && disponibilidadDe(registro, "territorial").del_estudio !== false
+      && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "") ? (
+      // Un botón secundario con el ícono del módulo, no un enlace de color suelto (auditoría M10).
       <p className="rec-nueva-ir-hojas">
-        <Link to="/hojas-ruta?seccion=seleccion&panel=salidas">Enviar la muestra desde Hojas de ruta › Entrega</Link>
+        <PulsoButtonEnlace
+          variant="secondary"
+          size="sm"
+          href="/hojas-ruta?seccion=seleccion&panel=salidas"
+          onClick={(e) => { e.preventDefault(); navegar("/hojas-ruta?seccion=seleccion&panel=salidas"); }}
+        >
+          <MapaIcono size={14} aria-hidden /> Enviar la muestra desde Hojas de ruta
+        </PulsoButtonEnlace>
       </p>
     ) : null}
     </>
@@ -144,6 +156,8 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   const rondasLibres = registro?.tipos.find((t) => t.tipo === "telefonica")?.rondas_libres ?? [];
   const ronda = rondasLibres.find((r) => r.id === rondaElegida) ?? null;
   const territorialDisponible = registro ? disponibilidadDe(registro, "territorial").disponible : false;
+  // Un estudio que ofrece un solo tipo no tiene "otro tipo" al que volver.
+  const tiposOfrecidos = TIPOS.filter((t) => !registro || disponibilidadDe(registro, t).del_estudio !== false).length;
   const envios = useEnviosTerritoriales(abierto && territorialDisponible);
   const eleccion = eleccionDeFase(envios.envios);
 
@@ -224,6 +238,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
           data-audit-ready="true"
           aria-busy={ocupado}
           aria-describedby={`${ids}-desc`}
+          onOpenAutoFocus={enfocarPrimerControl}
           onCloseAutoFocus={alCerrar}
         >
           <header className="rec-nueva-cabeza">
@@ -316,7 +331,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                   />
                 </label>
                 {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
-                {envios.cargando ? <CargaDeBloque label="Leyendo qué muestra envió Hojas de ruta…" /> : null}
+                {envios.cargando ? <CargaDeBloque label="Leyendo qué muestra envió Hojas de ruta" /> : null}
                 {envios.error ? <p className="rec-nueva-pie-nota" role="alert">{envios.error}</p> : null}
                 {eleccion.tipo === "elegir" && envios.envios ? (
                   <fieldset className="rec-nueva-plataformas">
@@ -398,7 +413,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                         <button type="button" className="rec-nueva-origen" aria-pressed={origen === p.preset_id} onClick={() => setOrigen(p.preset_id)}>
                           <Miniatura html={miniaturas[p.preset_id]} titulo={p.title} />
                           <b>{p.title}</b>
-                          {origenDePreset(p.preset_id) ? <small>Plantilla real de {origenDePreset(p.preset_id)}</small> : null}
+                          {origenDePreset(p.preset_id) ? <small>De {origenDePreset(p.preset_id)}</small> : null}
                         </button>
                       </li>
                     ))}
@@ -412,7 +427,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                     <li data-qa-geometry-member>
                       <button type="button" className="rec-nueva-origen" disabled={ocupado} onClick={() => onImportar(plataforma)}>
                         <span className="rec-nueva-mini" aria-hidden><FileCode2 size={24} /></span>
-                        <b>Desde un correo existente…</b>
+                        <b>Desde un correo existente</b>
                         <small>Un HTML de Mailchimp o SurveyMonkey, con su asunto</small>
                       </button>
                     </li>
@@ -423,10 +438,11 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
           </form>
 
           <footer className="rec-nueva-pie">
+            <PistaDeCierre />
             {problema ? <span className="rec-nueva-problema" role="alert">{problema}</span> : null}
             {error ? <span className="rec-nueva-problema" role="alert">{error}</span> : null}
             {motivo && !problema && !error ? <span className="rec-nueva-pie-motivo" id={`${ids}-motivo`}>{motivo}</span> : null}
-            {tipo ? (
+            {tipo && tiposOfrecidos > 1 ? (
               <PulsoButton variant="ghost" size="sm" type="button" disabled={ocupado} onClick={() => setTipo(null)}>
                 <ArrowLeft size={14} aria-hidden /> Otro tipo
               </PulsoButton>

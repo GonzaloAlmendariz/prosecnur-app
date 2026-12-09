@@ -13,7 +13,7 @@
 // | {{campo}}          | *|TAG|* (con respaldo: *|IF:TAG|*…)    | [<sm>]; sin `sm`, vacío  |
 // | respaldo           | *|IF:…|*…*|ELSE:|*…*|END:IF|*          | ninguno                  |
 // | pie                | *|LIST:ADDRESSLINE|* y *|UNSUB|*       | [PrivacyLink] y [OptOutLink] |
-// | imagen             | URL https o el archivo del ZIP         | sólo URL https           |
+// | imagen             | URL https o el archivo del ZIP         | solo URL https           |
 //
 // Es una explicación, no el export: el HTML real lo escribe siempre el render.
 
@@ -178,7 +178,7 @@ export function comoSaleEnLaPlataforma(block: MailBlock, template: Pick<MailTemp
     const src = url ?? (dialecto === "mailchimp" ? `${block.image_ref}.png` : "");
     lineas.push({ rotulo: "Imagen", app: block.image_ref, plataforma: `<img src="${src}" alt="${block.decorative ? "" : block.alt}">` });
     if (!url && dialecto === "mailchimp") notas.add("La imagen va dentro del archivo para Mailchimp: Mailchimp la sube sola.");
-    if (!url && dialecto === "surveymonkey") notas.add("SurveyMonkey sólo muestra imágenes con una URL https pública.");
+    if (!url && dialecto === "surveymonkey") notas.add("SurveyMonkey solo muestra imágenes con una URL https pública.");
     if (block.url) {
       lineas.push({ rotulo: "Enlace", app: block.url, plataforma: textoEnLaPlataforma(block.url, template, dialecto, { enUrl: true, notas }) });
     }
@@ -228,7 +228,7 @@ export function comoSaleEnLaPlataforma(block: MailBlock, template: Pick<MailTemp
   if (block.type === "icon_text") {
     notas.add(dialecto === "mailchimp"
       ? "El ícono es una imagen cuadrada que la app genera y va dentro del archivo para Mailchimp."
-      : "SurveyMonkey sólo muestra el ícono con una dirección web https; sin ella, el texto sale solo.");
+      : "SurveyMonkey solo muestra el ícono con una dirección web https; sin ella, el texto sale solo.");
   }
   if (block.type === "two_images") {
     notas.add("Lado a lado en el escritorio; en el teléfono una va bajo la otra. Ninguna se estira.");

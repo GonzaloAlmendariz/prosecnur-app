@@ -2,7 +2,7 @@
 // repetidas, avisos, preguntas sin lista, previa del impreso), con su estado y un enlace al lugar donde se resuelve.
 
 import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2, Info } from "../../../vendor/lucide-react";
-import { tareasPendientes, type AccionPendiente, type Pendiente } from "./modeloResumen";
+import { porUrgencia, tareasPendientes, type AccionPendiente, type Pendiente } from "./modeloResumen";
 
 import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
@@ -34,7 +34,7 @@ export function PendientesPublicar({ items, onAccion }: {
       }
     >
       <ul className="pulso-xf-res-pendientes-lista" data-qa-geometry-group="xlsform/resumen-pendientes" data-qa-geometry-contract="equal">
-        {items.map((item) => {
+        {porUrgencia(items).map((item) => {
           const Icono = ICONO[item.estado];
           return (
             <li key={item.clave} className={`pulso-xf-res-pendiente is-${item.estado}`} data-qa-geometry-member="">

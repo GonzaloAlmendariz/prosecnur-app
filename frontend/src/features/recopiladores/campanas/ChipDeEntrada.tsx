@@ -17,7 +17,7 @@ export type ChipDeEntradaProps = {
   origen: OrigenDeCampana;
   /** Lo que entró, corto: "02/11", "ronda 2", "lote 3". */
   dato?: string;
-  /** Rótulo propio cuando el del módulo no basta ("Sorteo del", "Ronda"). */
+  /** Rótulo propio cuando el del módulo no basta ("Selección del", "Ronda"). */
   rotulo?: string;
   /** La entrada cambió o ya no está: el chip pasa a aviso. */
   aviso?: boolean;

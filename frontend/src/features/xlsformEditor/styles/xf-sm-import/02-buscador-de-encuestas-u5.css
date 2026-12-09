@@ -90,7 +90,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
 }
@@ -189,7 +189,7 @@
 
 .pulso-xf-smi-seccion-preguntas > summary {
   width: fit-content;
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   cursor: pointer;
@@ -225,7 +225,7 @@
 
 .pulso-xf-smi-etiqueta {
   flex: 0 0 auto;
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-weight: var(--pulso-weight-semibold);
 }
 
@@ -329,7 +329,7 @@
 .pulso-xf-smi-sugerencia-icono {
   display: inline-flex;
   margin-top: 1px;
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-xf-smi-sugerencia.is-aplicada .pulso-xf-smi-sugerencia-icono {
@@ -473,7 +473,7 @@
 }
 
 .pulso-xf-smi-copiar:hover {
-  color: var(--pulso-module-editor);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 
 .pulso-xf-smi-acciones {

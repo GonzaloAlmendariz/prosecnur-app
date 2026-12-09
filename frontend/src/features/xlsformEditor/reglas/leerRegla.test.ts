@@ -342,3 +342,17 @@ describe("G2 · lecturas que pide el armador de patrones", () => {
     expect(g2("regex(., '^(A|A)[0-9]-[0-9]{2}$')")).toBe("Solo acepta el formato A9-99");
   });
 });
+
+describe("datos automáticos sin etiqueta", () => {
+  test("start y end se nombran por su tipo, no por su código", () => {
+    const conAuto: LogicScope = {
+      ...scope,
+      variables: [...scope.variables, { name: "start", label: "start", baseType: "start" }, { name: "end", label: "", baseType: "end" }],
+    };
+    const l = leerRegla("calculation", "round((decimal-date-time(${end}) - decimal-date-time(${start})) * 1440, 1)", nodo("dur", "calculate"), conAuto);
+    const frase = textoDePiezas(l.piezas);
+    expect(frase).toContain("Inicio");
+    expect(frase).toContain("Fin");
+    expect(frase).not.toMatch(/\bstart\b|\bend\b/);
+  });
+});

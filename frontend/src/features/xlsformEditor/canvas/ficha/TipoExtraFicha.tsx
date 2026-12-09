@@ -15,7 +15,12 @@ export function tipoDesdeArchivo(base: string, archivo: string): string {
   return a ? `${base} ${a}` : base;
 }
 
-export function TipoExtraFicha({ node, onTipo }: { node: BuilderNode; onTipo: (type: string) => void }) {
+export function TipoExtraFicha({ node, onTipo, listaConOtro = false }: {
+  node: BuilderNode;
+  onTipo: (type: string) => void;
+  /** La lista ya trae su opción "Otro…": `or_other` agregaría otra (se ofrece el especifique de EspecifiqueOtro). */
+  listaConOtro?: boolean;
+}) {
   const { base, listName, orOther } = node.typeInfo;
   if (esDesdeArchivo(base)) {
     return (
@@ -25,6 +30,7 @@ export function TipoExtraFicha({ node, onTipo }: { node: BuilderNode; onTipo: (t
     );
   }
   if (!esSeleccion(base) || !listName || listName.startsWith("${")) return null;
+  if (listaConOtro && !orOther) return null;
   return (
     <PulsoSwitch label="Opción Otro con especifique" checked={Boolean(orOther)}
       onCheckedChange={(si) => onTipo(buildType(base, listName, si))}

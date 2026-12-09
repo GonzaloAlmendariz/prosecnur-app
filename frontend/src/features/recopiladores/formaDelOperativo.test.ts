@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formaDelOperativo } from "./formaDelOperativo";
+import { formaDelOperativo, formaDesdeCadenas } from "./formaDelOperativo";
 import type { CollectionUnit } from "../../api/recopiladores";
 // La lectura del respaldo es una frase con reglas, y en esta casa eso se prueba.
 import { lecturaDelRespaldo } from "./PlanSection";
@@ -117,5 +117,25 @@ describe("lecturaDelRespaldo", () => {
   it("un plan sin aulas lo dice, en vez de afirmar que están cubiertas", () => {
     expect(lecturaDelRespaldo(forma({ titulares: 0, reservas: 0, minReservas: 0, maxReservas: 0 })))
       .toBe("Todavía no hay aulas en el plan.");
+  });
+});
+
+describe("formaDesdeCadenas", () => {
+  it("cuenta el respaldo sobre las mismas cadenas que la tabla (reservas reconocidas por código, sin secuencia)", () => {
+    const f = formaDesdeCadenas({
+      cadenas: [
+        { titular: "CH 1", reservas: ["R 1.1"] },
+        { titular: "CH 2", reservas: ["R 2.1"] },
+      ],
+      banco: ["EXTRA 1"],
+      huerfanas: [],
+    });
+    expect(f).toMatchObject({ titulares: 2, reservas: 2, banco: 1, minReservas: 1, maxReservas: 1, sinReserva: 0 });
+    expect(lecturaDelRespaldo(f)).toBe("Cada aula lleva 1 reserva detrás.");
+  });
+
+  it("una cadena sin reservas se cuenta como sin plan B", () => {
+    const f = formaDesdeCadenas({ cadenas: [{ titular: "CH 1", reservas: [] }, { titular: "CH 2", reservas: ["R 2.1"] }], banco: [], huerfanas: [] });
+    expect(f.sinReserva).toBe(1);
   });
 });

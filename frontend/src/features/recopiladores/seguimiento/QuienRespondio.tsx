@@ -27,9 +27,9 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { CalendarClock, CheckCheck, Loader2, Mail, RefreshCw, Users } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
-import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, necesitaSurveyMonkey, resumenDeActualizacion } from "./modeloSeguimiento";
+import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, resumenDeActualizacion } from "./modeloSeguimiento";
 import { IrA, hrefDeAudiencia, hrefDeContactos } from "./enlacesDeSeguimiento";
-import { AvisoDeConexiones, Resultado, useConexiones } from "./piezas";
+import { Resultado, useConexiones } from "./piezas";
 import { useSeguimientoStore } from "./store";
 import { useOperacion } from "./useOperacion";
 
@@ -74,7 +74,6 @@ export function QuienRespondio() {
         <header className="rec-seg-cabeza">
           <h3 id="rec-seg-campanas" className="rec-seg-titulo"><Users size={16} aria-hidden /> Campañas de Mailchimp</h3>
         </header>
-        <AvisoDeConexiones necesita={necesitaSurveyMonkey(estado.campanas) ? ["mailchimp", "surveymonkey"] : ["mailchimp"]} />
         {/* La audiencia se elige en Entrega > Audiencia (decisión de Gonzalo, 2026-12-08); aquí solo se lee. */}
         <p className="rec-seg-audiencia">
           <span>Audiencia de Mailchimp</span>
@@ -203,7 +202,7 @@ function ActualizarTodas({ onGuardar, ocupadoGuardando }: Acciones) {
   return (
     <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-actualizar">
       <header className="rec-seg-cabeza">
-        <h3 id="rec-seg-actualizar" className="rec-seg-titulo"><CheckCheck size={16} aria-hidden /> Quién respondió</h3>
+        <h3 id="rec-seg-actualizar" className="rec-seg-titulo"><CheckCheck size={16} aria-hidden /> Lectura de respuestas</h3>
       </header>
       <PulsoSwitch
         label="Archivar en Mailchimp a quienes respondieron"
