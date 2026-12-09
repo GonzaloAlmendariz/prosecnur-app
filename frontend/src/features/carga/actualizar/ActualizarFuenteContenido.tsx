@@ -49,11 +49,14 @@ function pasoDe(estado: Estado): PasoDeActualizacion {
   return "elegir";
 }
 
-export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
+export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alternativas = [], onElegirBase }: {
   fila: BaseDeLaColeccion | null;
   modo: ModoDeActualizacion | null;
   ocupado: boolean;
   onCambio: (payload: EstudioPayload) => Promise<void>;
+  /** B7: las bases que reciben una versión nueva, para cuando el enlace no nombra ninguna. */
+  alternativas?: readonly BaseDeLaColeccion[];
+  onElegirBase?: (nombre: string) => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ fase: "elegir" });
   const { cerrar } = usePanelDireccionable(PANEL_ACTUALIZAR_FUENTE);
@@ -128,7 +131,25 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
   let pie: ReactNode;
   let hint: ReactNode | undefined = null;
 
-  if (!fila || !modo) {
+  if (!fila && alternativas.length > 0 && onElegirBase) {
+    // B7 (auditoría estética, 2026-12-09): el enlace sin base abría un panel de alto completo con un solo aviso. Ahora
+    // ofrece las bases que pueden actualizarse y el panel mide su contenido.
+    cuerpo = (
+      <div className="pulso-actualizar-elegir-base">
+        <p>Elige la base que recibe la versión nueva.</p>
+        <ul role="list">
+          {alternativas.map((b) => (
+            <li key={b.nombre}>
+              <PulsoButton variant="secondary" onClick={() => onElegirBase(b.nombre)}>
+                <RefreshCw size={14} aria-hidden="true" />{b.etiqueta}
+              </PulsoButton>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+    pie = null;
+  } else if (!fila || !modo) {
     cuerpo = (
       <Alert kind="warn">{avisoSinActualizacion(fila)}</Alert>
     );
@@ -249,6 +270,7 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio }: {
       subtitle={subtitulo}
       icon={<RefreshCw size={16} aria-hidden="true" />}
       className="pulso-actualizar"
+      alto={fila && modo ? "ventana" : "contenido"}
       closeLabel="Cerrar la actualización de la fuente"
       dismissible={!trabajando}
       stepper={fila && modo === "archivo" ? <PasosDeActualizacion paso={pasoDe(estado)} /> : undefined}

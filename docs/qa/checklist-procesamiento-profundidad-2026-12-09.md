@@ -93,3 +93,13 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | B9 | "Lógica SurveyMonkey" pegado arriba y a todo el alto | xlsformEditor/shell/SurveyMonkeyLogicPopup.tsx | Derivado: el panel `logica-surveymonkey` es del editor de formularios (panelesEditor.ts), no de Carga. Avisado al hilo de Formularios (PR 43) el 09-12 |
 
 B6, B7, B8, B10 y B11 en Procesamiento los hizo el hilo de tipografía (PR 44).
+
+Pasada 3 de la auditoría (09-12 06:51 UTC, sobre main con los PR 38 a 44) reabrió cuatro paneles de Procesamiento:
+
+| N.° | Qué se ve | Dónde vive | Estado |
+|---|---|---|---|
+| B10 | "Diferencias de esta lámina" conserva una caja de borde azul | graficos/laminas/diferencias/diferencias.css | Hecho: era el anillo de foco del contenedor, que recibe el foco al abrirse; el contenedor ya no lo dibuja y sus controles conservan el suyo |
+| B7 | "Actualizar la fuente" abierto sin base es un panel de alto completo con un solo aviso | carga/actualizar/ActualizarFuente.tsx, ActualizarFuenteContenido.tsx | Hecho: ofrece las bases que reciben una versión nueva y el panel mide su contenido; elegir una pone `foco=<base>`. Visto en acrconta_mazo |
+| B3 | Recuadro de ícono en "Armar el resumen ejecutivo" (y en "Nuevo indicador"); antetítulo en "Tipo de gráfico" y "Tipo de regla" | mazoResumen/MazoResumen.tsx, indicadores/GaleriaDeIndicadores.tsx | Hecho en los recuadros. El antetítulo se queda (decisión menor): nombra el objeto que se edita ("Lámina 17", "Regla propia de estudiantes"), y en el selector tiene versión corta probada en DialogoSelector.antetitulo.test.tsx |
+| B4 | "Nuevo indicador" sin pie | indicadores/GaleriaDeIndicadores.tsx | Hecho: pie común con "Esc cierra" y Cancelar; elegir una tarjeta sigue siendo la acción |
+
