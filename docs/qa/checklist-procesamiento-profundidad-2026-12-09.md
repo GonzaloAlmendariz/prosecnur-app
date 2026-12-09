@@ -44,7 +44,8 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | R5 | Bases: "Agregar otra base desde" es una fila bajo la última base, sin recuadro punteado | carga/pestanas/bases/bases.css | Hecho |
 | R9 | Variables de Analítica: pie con el estado en texto a la izquierda y la versión de la base como segmentado. "Datos listos" queda junto al segmentado porque es parte de la barra de fuente (decisión menor) | analitica/datos/datos.css | Hecho |
 | R11 | Ponderación apagada: el vacío ocupa el cuerpo del panel y los pasos van en gris | analitica/ponderacion/ | Hecho |
-| R14, R15 | Pulido P3 de Gráficos | ver el informe | Pendiente |
+| R14 | Lámina dibujándose: nota corta "Dibujando la lámina" y el lienzo con `aria-busy` | graficos/laminas/maqueta/AvisoMaqueta.tsx, MaquetaLamina.tsx | Hecho |
+| R15 | Segmentado de Gráficos: el filete del pulgar se aclara al mínimo de contraste de R9-4 (3,2:1, antes 4,6:1), sin sombra (D4). No se copia el relieve con sombra de Validación porque R9-4 y D4 lo prohíben en Gráficos; unificar las tres pieles de segmentado del módulo queda para el hilo de identidad | graficos/subpestanas/radioSegmentado.css | Hecho |
 | R17 | Cuatro vacíos distintos para "falta cargar" | `procesamiento/ProcessingPrereqGate.tsx` (`VacioSinInsumos`), Validación, Codificación, Analítica y Gráficos | Hecho: un solo vacío del kit centrado en el panel, con la causa y "Ir a Carga" (en Gráficos con base cargada sin preparar, "Ir a Analítica") |
 | R18 | Gráficos vacío: Exportar sin rótulo y barra con "0 láminas" | `graficos/GraficosPage.tsx` | Hecho: sin datos preparados la barra del informe no se monta |
 | R19 | Banda ámbar que repite el vacío | las cuatro páginas | Hecho: la causa sale una vez, en el vacío |
