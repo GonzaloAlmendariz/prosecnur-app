@@ -714,6 +714,8 @@ polyline.tb-radar-serie { fill: none; }
 /* El nombre ocupa a lo más dos líneas; debajo, la base del grupo en una sola (con ellipsis, entera en el `title`). */
 .tb-lineas-x > span > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-weight: inherit; }
 .tb-lineas-x > span > small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+/* Columnas angostas (teléfono): la base se parte en dos líneas ("137" y "casos") en vez de cortarse con puntos. */
+@container tbcuerpo (max-width: 420px) { .tb-lineas-x > span > small { white-space: normal; text-overflow: clip; } }
 /* Con paso, cada nombre que se escribe ocupa las columnas hasta el siguiente y empieza en la marca de su punto (el
    centro de su columna): así ningún nombre sale del dibujo por la izquierda ni pierde su comienzo. */
 .tb-lineas-x[data-paso]:not([data-paso="1"]) { grid-auto-columns: 0; }
