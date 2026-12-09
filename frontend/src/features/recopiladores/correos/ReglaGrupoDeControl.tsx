@@ -100,7 +100,7 @@ export function ReglaGrupoDeControl({ reglas, ocupado, onGuardar, onSortear }: P
           ) : null}
           {c.desfasado ? (
             <p className="rec-reg-aviso" role="status">
-              La lista o "Siempre reciben" cambiaron después del sorteo: hay personas del grupo que ya no están o que siempre reciben.
+              La lista o "Siempre reciben" cambiaron después de elegir el grupo: hay personas del grupo que ya no están o que siempre reciben.
             </p>
           ) : null}
         </div>
