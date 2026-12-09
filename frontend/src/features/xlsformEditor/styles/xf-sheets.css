@@ -288,8 +288,8 @@
    en español vive en el title del th). */
 .pulso-xlsform-frame .pulso-xfs-colcode {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   letter-spacing: 0.01em;
   color: var(--pulso-text-soft);
 }
