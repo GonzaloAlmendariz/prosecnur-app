@@ -237,6 +237,14 @@ input.tablero-datos-buscador {
 .tablero-datos-extremos-textos {
   display: flex;
   flex-direction: column;
+  /* Cada extremo (nombre y lo que suma) es un par; entre pares, aire para que no se lea como una sola lista. */
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.tablero-datos-extremo {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
   min-width: 0;
 }

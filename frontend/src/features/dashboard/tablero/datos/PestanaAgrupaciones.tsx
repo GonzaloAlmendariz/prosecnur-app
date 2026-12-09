@@ -93,10 +93,14 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
     <li className="tablero-datos-extremos">
       <div className="tablero-datos-extremos-cab">
         <span className="tablero-datos-extremos-textos">
-          <strong>{favorable.etiqueta}</strong>
-          <small>{`Suma ${etiqueta(favorable.codigos)}, en ${formatoConteoDe(escala.preguntas.length, "pregunta")}`}</small>
-          <strong>{desfavorable.etiqueta}</strong>
-          <small>{`Suma ${etiqueta(desfavorable.codigos)}`}</small>
+          <span className="tablero-datos-extremo">
+            <strong>{favorable.etiqueta}</strong>
+            <small>{`Suma ${etiqueta(favorable.codigos)}, en ${formatoConteoDe(escala.preguntas.length, "pregunta")}`}</small>
+          </span>
+          <span className="tablero-datos-extremo">
+            <strong>{desfavorable.etiqueta}</strong>
+            <small>{`Suma ${etiqueta(desfavorable.codigos)}`}</small>
+          </span>
         </span>
         <PulsoSwitch
           size="sm"
