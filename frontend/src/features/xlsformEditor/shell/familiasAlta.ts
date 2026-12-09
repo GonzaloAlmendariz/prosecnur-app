@@ -9,10 +9,11 @@ import { bloque, esBloque, idDeBloque } from "../state/bloquesListos";
 export type FamiliaAlta = "bloques" | "texto" | "opciones" | "fecha" | "multimedia" | "estructura" | "calculo" | "oculto" | "automatico";
 
 export const FAMILIAS_ALTA: readonly { id: FamiliaAlta; nombre: string }[] = [
+  // Lo más usado primero (2026-12-09): las preguntas con opciones quedaban debajo del pliegue, detrás de los bloques.
+  { id: "opciones", nombre: "Opciones" },
+  { id: "texto", nombre: "Texto y números" },
   // Varias piezas armadas de una vez: la cascada de lugares, el listado de personas y sus preguntas (2026-12-07).
   { id: "bloques", nombre: "Bloques listos" },
-  { id: "texto", nombre: "Texto y números" },
-  { id: "opciones", nombre: "Opciones" },
   { id: "fecha", nombre: "Fecha y lugar" },
   { id: "multimedia", nombre: "Multimedia" },
   { id: "estructura", nombre: "Estructura" },

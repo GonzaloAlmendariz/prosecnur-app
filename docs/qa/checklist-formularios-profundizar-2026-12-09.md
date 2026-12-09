@@ -19,3 +19,6 @@ práctica, y la decisión de Gonzalo sobre cómo se guardan las fórmulas (2026-
 | 4 | Las pestañas de reglas perdían la pregunta elegida en el Constructor: con `start` elegida, su lectura salía con el código | XlsformEditorPage.tsx (alcance de las pestañas) | hecho: el alcance de las pestañas tiene todas las variables |
 | 5 | Resumen: "Versión impresa sin vista previa" cortado por el botón "Abrir Versión impresa" | resumen/modeloResumen.ts | hecho: el botón dice "Abrir" |
 | 6 | Vista del cuestionario: Provincia mostraba sus 196 opciones y no decía que dependen de Departamento | shell/VistaCuestionario.tsx, cuestionario/modeloCuestionario.ts | hecho: listas de más de 30 muestran 12 y "Ver las 196 opciones (184 más)"; con filtro, "Se muestran las que corresponden a la respuesta de Departamento" |
+| 7 | Menú "Añadir pieza": las preguntas con opciones quedaban debajo del pliegue, detrás de los bloques listos | shell/familiasAlta.ts | hecho: Opciones, Texto y números y luego Bloques listos |
+| 8 | Menú "Añadir pieza": ayudas de los campos ocultos cortadas con "..." | ocultos/modeloOcultos.ts (`resumen`) | hecho: una línea propia para el menú |
+| 9 | Estructura: los datos automáticos se titulaban con su código (`start`) y repetían "Inicio (automático)" | outline/OutlineRow.tsx | hecho: "Inicio", "Automático" y el código al lado, como cualquier pregunta |

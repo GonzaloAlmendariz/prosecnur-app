@@ -87,7 +87,7 @@ describe("menú de alta por familias", () => {
     expect(familiaDeAlta("hidden")).toBe("oculto");
     expect(familiaDeAlta("oculto:token")).toBe("oculto");
     const grupos = agruparAlta(itemsInsertar(() => undefined));
-    expect(grupos.map((g) => g.nombre)).toEqual(["Bloques listos", "Texto y números", "Opciones", "Fecha y lugar", "Multimedia", "Estructura", "Cálculo y nota", "Campos ocultos", "Campos de auditoría"]);
+    expect(grupos.map((g) => g.nombre)).toEqual(["Opciones", "Texto y números", "Bloques listos", "Fecha y lugar", "Multimedia", "Estructura", "Cálculo y nota", "Campos ocultos", "Campos de auditoría"]);
     expect(grupos.reduce((n, g) => n + g.items.length, 0)).toBe(itemsInsertar(() => undefined).length);
   });
 });
