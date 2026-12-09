@@ -98,12 +98,16 @@ export function CifraDeBarra({ x, y, texto, letra, className = "acr-av-eje is-ci
   return <text className={className} style={{ fontSize: letra.letra }} x={x} y={y} textAnchor="middle">{texto}</text>;
 }
 
-/** La línea del cierre previsto, de arriba abajo del área del gráfico, con su fecha al pie del lado que tenga sitio. */
+/**
+ * La línea del cierre previsto, de arriba abajo del área del gráfico. `x` es el FINAL del día del cierre (el borde
+ * derecho de su columna): la línea pasa entre barras y no cruza la del último día ni su cifra. La fecha va encima del
+ * área, sobre el arranque de la línea, del lado que tenga sitio: al pie se montaba sobre las barras (Gonzalo, 09-12).
+ */
 export function MarcaDeCierre({ x, arriba, abajo, fecha, alLado }: { x: number; arriba: number; abajo: number; fecha: string; alLado: "izquierda" | "derecha" }) {
   return (
     <g>
-      <line className="acr-av-cierre" x1={x} x2={x} y1={arriba} y2={abajo} />
-      <text className="acr-av-meta-texto" x={x + (alLado === "izquierda" ? -6 : 6)} y={abajo - 6} textAnchor={alLado === "izquierda" ? "end" : "start"}>{`Cierre previsto ${fechaCorta(fecha)}`}</text>
+      <line className="acr-av-cierre" x1={x} x2={x} y1={arriba - 12} y2={abajo} />
+      <text className="acr-av-meta-texto" x={x + (alLado === "izquierda" ? -5 : 5)} y={arriba - 3} textAnchor={alLado === "izquierda" ? "end" : "start"}>{`Cierre previsto ${fechaCorta(fecha)}`}</text>
     </g>
   );
 }
@@ -192,7 +196,23 @@ export function CurvaAcumulada({
   const indiceDeMeta = diaDeMeta ? serie.findIndex((dia) => dia.fecha === diaDeMeta) : -1;
   const listo = ancho > 0 && alto > 0 && n > 0;
   const finProyeccion = tramo ? n - 1 + tramo.visibles : null;
-  const metaAbajo = Math.abs(yAcum(final) - yAcum(meta)) < 22 && yAcum(meta) + 18 < arriba + h;
+  // Con el acumulado pegado a la meta, los tres rótulos (cifra final, meta y
+  // proyección) se pisaban: la meta va al extremo derecho bajo su línea, la
+  // cifra final bajo su punto y la proyección hacia donde haya lugar.
+  const cercaDeLaMeta = meta > 0 && Math.abs(yAcum(final) - yAcum(meta)) < 22;
+  const metaAbajo = cercaDeLaMeta && yAcum(meta) + 18 < arriba + h;
+  const finalAbajo = cercaDeLaMeta && yAcum(final) > yAcum(meta) + 2;
+  const textoProyeccion = tramo
+    ? tramo.alcanzaLaMeta
+      ? `≈ ${fechaCorta(sumarDias(serie[n - 1].fecha, tramo.dias))} al ritmo actual`
+      : `A este ritmo, ${fmt(Math.round(tramo.valor))} en ${fmt(tramo.visibles)} días`
+    : "";
+  const xFinProyeccion = tramo ? x(n - 1 + tramo.visibles) : 0;
+  // Ancho aproximado del rótulo (letra de leyenda en negrita, ~7 px por carácter).
+  const cabeALaIzquierda = xFinProyeccion - 8 - textoProyeccion.length * 7 >= izquierda;
+  // El rótulo de la proyección va sobre la línea de meta, cerca de su fin: si
+  // ese fin cae en la mitad izquierda, "Meta" se pasa al extremo derecho.
+  const metaALaDerecha = cercaDeLaMeta || (tramo != null && xFinProyeccion < izquierda + w / 2);
   return (
     <div ref={ref} className="acr-av-grafico" role="img" aria-label={`Efectivas acumuladas: ${fmt(final)}${meta > 0 ? ` de una meta de ${fmt(meta)}` : ""}${tramo?.alcanzaLaMeta ? `; al ritmo actual la meta llega en ${fmt(tramo.dias)} días` : ""}`}>
       {listo ? (
@@ -232,13 +252,13 @@ export function CurvaAcumulada({
               {tramo.alcanzaLaMeta ? (
                 <>
                   <circle className="acr-av-hito is-proyectado" cx={x(finProyeccion)} cy={yAcum(meta)} r={4} />
-                  <text className="acr-av-hito-texto" x={x(finProyeccion) - 8} y={yAcum(meta) - 8} textAnchor="end">
-                    {`≈ ${fechaCorta(sumarDias(serie[n - 1].fecha, tramo.dias))} al ritmo actual`}
+                  <text className="acr-av-hito-texto" x={cabeALaIzquierda ? x(finProyeccion) - 8 : x(finProyeccion) + 8} y={yAcum(meta) - 8} textAnchor={cabeALaIzquierda ? "end" : "start"}>
+                    {textoProyeccion}
                   </text>
                 </>
               ) : (
-                <text className="acr-av-hito-texto" x={x(finProyeccion)} y={yAcum(tramo.valor) - 8} textAnchor="end">
-                  {`A este ritmo, ${fmt(Math.round(tramo.valor))} en ${fmt(tramo.visibles)} días`}
+                <text className="acr-av-hito-texto" x={cabeALaIzquierda ? x(finProyeccion) : x(finProyeccion) + 8} y={yAcum(tramo.valor) - 8} textAnchor={cabeALaIzquierda ? "end" : "start"}>
+                  {textoProyeccion}
                 </text>
               )}
             </g>
@@ -246,7 +266,7 @@ export function CurvaAcumulada({
           {meta > 0 ? (
             <g>
               <line className="acr-av-meta" x1={izquierda} x2={izquierda + w} y1={yAcum(meta)} y2={yAcum(meta)} />
-              <text className="acr-av-meta-texto" x={izquierda + 6} y={metaAbajo ? yAcum(meta) + 15 : yAcum(meta) - 6}>{`Meta ${fmt(meta)}`}</text>
+              <text className="acr-av-meta-texto" x={metaALaDerecha ? izquierda + w - 4 : izquierda + 6} y={metaAbajo ? yAcum(meta) + 15 : yAcum(meta) - 6} textAnchor={metaALaDerecha ? "end" : "start"}>{`Meta ${fmt(meta)}`}</text>
             </g>
           ) : null}
           {indiceDeMeta >= 0 ? (
@@ -258,7 +278,7 @@ export function CurvaAcumulada({
             </g>
           ) : null}
           <circle className="acr-av-final" cx={x(n - 1)} cy={yAcum(final)} r={4} />
-          <text className="acr-av-final-texto" x={x(n - 1)} y={yAcum(final) - 10} textAnchor="middle">{fmt(final)}</text>
+          <text className="acr-av-final-texto" x={x(n - 1)} y={finalAbajo ? yAcum(final) + 20 : yAcum(final) - 10} textAnchor="middle">{fmt(final)}</text>
           <EjeDeFechas fechas={serie.map((dia) => dia.fecha)} paso={paso} x={x} alto={alto} />
         </svg>
       ) : null}
@@ -527,7 +547,7 @@ export function BarrasApiladas({
             );
           })}
           {eje.indiceDelCierre !== null && cierre ? (
-            <MarcaDeCierre x={izquierda + eje.indiceDelCierre * paso + paso / 2} arriba={arriba} abajo={y(0)} fecha={cierre} alLado={eje.indiceDelCierre > n / 2 ? "izquierda" : "derecha"} />
+            <MarcaDeCierre x={izquierda + (eje.indiceDelCierre + 1) * paso} arriba={arriba} abajo={y(0)} fecha={cierre} alLado={eje.indiceDelCierre > n / 2 ? "izquierda" : "derecha"} />
           ) : null}
           <EjeDeFechas fechas={eje.fechas} paso={paso} x={(indice) => izquierda + indice * paso + paso / 2} alto={alto} />
         </svg>
