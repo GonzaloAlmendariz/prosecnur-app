@@ -353,7 +353,8 @@ export function normalizeFormLibraryEntry(value: unknown): FormLibraryEntry | nu
  * El instrumento vinculado al estudio (el XLSForm de su base), que el editor puede abrir como un
  * formulario más (auditoría visual del 4 nov 2026, hallazgo 12).
  */
-export type InstrumentoDelEstudio = { file_id: string; nombre: string; base: string; n_questions: number };
+/** `form_id`: el formulario de la biblioteca del que sale, cuando la base está ligada a una de sus revisiones. */
+export type InstrumentoDelEstudio = { file_id: string; nombre: string; base: string; n_questions: number; form_id?: string | null };
 
 export function normalizarInstrumentoDelEstudio(value: unknown): InstrumentoDelEstudio | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -366,6 +367,7 @@ export function normalizarInstrumentoDelEstudio(value: unknown): InstrumentoDelE
     nombre: typeof r.nombre === "string" ? r.nombre : "",
     base: typeof r.base === "string" ? r.base : "",
     n_questions: Number.isFinite(n) && n > 0 ? Math.round(n) : 0,
+    form_id: typeof r.form_id === "string" && r.form_id ? r.form_id : null,
   };
 }
 

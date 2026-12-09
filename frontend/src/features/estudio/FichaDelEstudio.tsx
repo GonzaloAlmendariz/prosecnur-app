@@ -142,7 +142,7 @@ export default function FichaDelEstudio() {
         <fieldset className="estudio-ficha__grupo" disabled={!estado || guardando}>
           <legend className="estudio-ficha__titulo">Tipo de estudio</legend>
           <PulsoFieldRow className="estudio-ficha__campos" geometryGroup="estudio/tipo">
-            <PulsoField label="Tipo" hint={detalleTipo ?? "Fija el modo en que abren Cálculo de muestra y Monitoreo."}>
+            <PulsoField label="Tipo" hint={detalleTipo ?? "Fija el modo en que abren Cálculo de muestra, Hojas de ruta, Material de campo y Monitoreo."}>
               <PulsoSelect
                 value={opcion || undefined}
                 placeholder="Sin declarar"
