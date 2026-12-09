@@ -34,7 +34,6 @@ import {
   Keyboard,
   LayoutGrid,
   ListChecks,
-  Captions,
   Crosshair,
   Flashlight,
   Map as IconoMapa,
@@ -59,7 +58,6 @@ import { NOMBRE_DEL_TEMA, TEMAS_DE_SALA, useTemaDeSala, type TemaDeSala } from "
 
 export const SOLO_EN_EL_GUION = "Solo en el guion.";
 export const SOLO_CON_LA_ESCENA = "Solo con la escena completa.";
-export const SIN_PARRAFOS = "Ninguna escena tiene párrafo de lectura.";
 export const CONTROLES_DE_LA_PRESENTACION = "Controles de la presentación";
 export const CONTROLES_EN_ESFERA = "Controles en esfera";
 export const CONTROLES_EN_BARRA = "Controles en barra";
@@ -110,7 +108,6 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
     { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
     ...(m.alternarExpositor ? [{ clave: "expositor", texto: "Vista del expositor", Icono: Columns2, tecla: "N", causa: null, pulsada: m.expositor, hacer: m.alternarExpositor }] : []),
     { clave: "automatica", texto: m.enPausa ? "Automática, en pausa" : "Automática", Icono: Clock, tecla: "A", causa: guion ? null : SOLO_EN_EL_GUION, pulsada: m.automatica, hacer: m.alternarAutomatica },
-    ...(m.alternarNarracion ? [{ clave: "narracion", texto: "Narración", Icono: Captions, tecla: "S", causa: m.sinNarracion ? SIN_PARRAFOS : null, pulsada: m.narracion === true, hacer: m.alternarNarracion }] : []),
     ...(m.ponerPuntero
       ? [
           { clave: "laser", texto: "Puntero láser", Icono: Crosshair, tecla: "L", causa: null, pulsada: m.puntero === "laser", hacer: () => m.ponerPuntero?.(m.puntero === "laser" ? "apagado" : "laser") },

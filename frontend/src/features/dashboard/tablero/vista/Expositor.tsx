@@ -21,8 +21,6 @@ export type ExpositorProps = {
   siguiente: ReactNode;
   /** Cómo se llama cada paso: lámina (por defecto) o escena. */
   unidad?: "lámina" | "escena";
-  /** El párrafo de la lectura de la escena: lo que el público lee en la narración. Vacío, no se muestra. */
-  narracion?: string;
 };
 
 /** La hora del reloj de quien presenta, "10:42". */
@@ -31,7 +29,7 @@ function hora(ms: number): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-export function Expositor({ indice, total, nota, siguiente, unidad = "lámina", narracion = "" }: ExpositorProps) {
+export function Expositor({ indice, total, nota, siguiente, unidad = "lámina" }: ExpositorProps) {
   const Unidad = unidad === "escena" ? "Escena" : "Lámina";
   const inicio = useRef(Date.now());
   const [ahora, setAhora] = useState(inicio.current);
@@ -43,7 +41,6 @@ export function Expositor({ indice, total, nota, siguiente, unidad = "lámina", 
   const enEscena = useRef({ indice, desde: inicio.current });
   if (enEscena.current.indice !== indice) enEscena.current = { indice, desde: Date.now() };
   const texto = nota.trim();
-  const leido = narracion.trim();
   return (
     <aside className="tb-pres-expositor" aria-label="Vista del expositor">
       <div className="tb-expo-datos">
@@ -72,12 +69,6 @@ export function Expositor({ indice, total, nota, siguiente, unidad = "lámina", 
         <span>Nota del expositor</span>
         <p className={texto ? undefined : "is-vacia"}>{texto || `Sin nota para esta ${unidad}.`}</p>
       </div>
-      {leido ? (
-        <div className="tb-expo-narra">
-          <span>Narración</span>
-          <p>{leido}</p>
-        </div>
-      ) : null}
     </aside>
   );
 }

@@ -562,7 +562,6 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
         <span className="tb-esc-foco-caja">
           <button type="button" className="tb-esc-foco" aria-label={`Foco: ${nombre}`} title="Foco (Z)" onClick={alFoco}>
             <Maximize aria-hidden="true" />
-            Foco
           </button>
         </span>
       ) : null}
