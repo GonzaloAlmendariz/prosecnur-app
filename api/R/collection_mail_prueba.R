@@ -197,7 +197,7 @@ collection_mail_prueba_preparar <- function(sid, campaign_id, send_id = NULL, li
   tag_id <- .mc_tag_id(key, list_id, .CMAIL_PRUEBA_TAG, create = TRUE)
   .mc_tag_emails(key, list_id, tag_id, emails)
   borrador <- collection_mail_mailchimp_campaign_draft(sid, campaign$campaign_id, send_id, list_id, from_name, reply_to,
-                                                       tag = .CMAIL_PRUEBA_TAG, title_suffix = " (prueba)")
+                                                       tag = .CMAIL_PRUEBA_TAG, title_suffix = " (prueba)", uso = "prueba")
   pedido <- .mc_text_arg(send_id)
   envio <- .cmail_send_pick(campaign, .cmail_campaign_template_checked(campaign), if (nzchar(pedido)) pedido)$send
   alm <- .cmail_prueba_almacen(session_get(sid))
