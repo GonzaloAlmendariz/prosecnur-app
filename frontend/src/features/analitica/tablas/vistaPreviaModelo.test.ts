@@ -139,7 +139,7 @@ describe("rótulos de lo que el servicio entrega como valor interno", () => {
 describe("la pregunta con que abre Frecuencias", () => {
   const unica = (variable: string, filas: Array<[string, number]>, extra: Partial<FrecuenciasPreviewTabla> = {}): FrecuenciasPreviewTabla => ({
     ...respuestaReal().tablas[1], variable, variable_origen: null, tipo: "unica", sin_datos: false,
-    filas: filas.map(([etiqueta, n], i) => ({ codigo: String(i + 1), etiqueta, n, pct: null, especial: false })),
+    filas: filas.map(([etiqueta, n], i) => ({ codigo: String(i + 1), etiqueta, n, pct: null, especial: false, fuera_de_lista: false })),
     ...extra,
   });
 
