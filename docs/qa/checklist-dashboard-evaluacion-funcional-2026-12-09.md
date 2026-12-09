@@ -48,10 +48,22 @@ hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice 
 | L2 | En un teléfono el botón Filtros y su panel quedaban 16 px adentro del borde de las tarjetas | `vista/panelFiltros.css` | Hecho: salen del borde de las tarjetas y el panel toma su ancho |
 | L3 | Ficha técnica con un filtro activo: "Estudio completo, sin el filtro otra pregunta" (la pregunta del filtro no tenía rótulo propio en el paquete) | `bloques/FichaTecnica.tsx` | Hecho: usa el nombre de la barra ("sin el filtro de Sexo"); sin nombre, "sin el filtro activo". Test en `bloquesE4.test.tsx` |
 | L4 | Recorrido del lector en escritorio: filtros, comparar por Sexo, buscador, mapa, Resumen ejecutivo | Paquete de la práctica resuelta | Sin hallazgos nuevos. Las cajas encimadas que aparecen en una captura de página entera son del redimensionado de la captura, no de la página (medidas en el DOM tras 4 s) |
+| L5 | Publicados: un paquete leído de la carpeta se listaba solo con su nombre de archivo, y contaba 24 combinaciones donde Paquete dice 23 (el motor cuenta también la vista sin filtro) | `api/R/dashboard_tablero_publicados_revision.R`, `publicacion/publicadosDelProyecto.ts` | Hecho: el motor lee el título del `tablero.json` y la tabla cuenta combinaciones de filtros como Paquete. Tests en `test-dashboard-tablero-publicar-carpeta.R` y `publicadosDelProyecto.test.ts` |
+| L6 | "Ver en Frecuencias" del inspector era un enlace propio | `editor/inspector/VerEnFrecuencias.tsx` | Hecho: usa `AbrirEnModulo` del kit ("Abrir Frecuencias en Procesamiento") |
 
 ## Decisiones para Gonzalo
 
 | # | Pregunta | Opciones | Estado |
 |---|---|---|---|
-| D1 | Retirar el tablero anterior | Decidido por Gonzalo el 2026-12-09: "Retirarlo" | Hecho en la app: 50 archivos de `features/dashboard/` fuera, cliente `api/dashboard.ts` de 1,436 a 482 líneas (queda Codificación), modo público sin rama del Dashboard, enmienda en ADR 0151. Pendiente: el motor (`router_dashboard.R` y `dashboard_*.R` sin `tablero`), que la precarga, el guardado del `.pulso`, la portada y la auditoría todavía llaman |
+| D1 | Retirar el tablero anterior | Decidido por Gonzalo el 2026-12-09: "Retirarlo" | Hecho en la app: 50 archivos de `features/dashboard/` fuera, cliente `api/dashboard.ts` de 1,436 a 482 líneas (queda Codificación), modo público sin rama del Dashboard, enmienda en ADR 0151. Motor bloqueado: `router_dashboard.R` y los `dashboard_*.R` sin `tablero` los siguen llamando la precarga (`project_warmup.R`), el guardado del `.pulso` (`dashboard_rp_*` en `project_pulso.R`), la portada (`project_overview.R`), la auditoría (`audit_reference`) y el modo público (`router_sistema.R`); además `dashboard_publish.R` también publica artefactos de Monitoreo. Retirarlo pide un paso propio con su ADR, que se deja para después del cierre del 2026-12-09 |
 | A1 | Aviso de bases distintas con un grupo de menos de 5 casos | La base de ese grupo se suma en el aviso y se puede despejar restando; o se suprime en el aviso como en el cruce | Bloqueado: viene del checklist de la reforma, sin decidir |
+
+## Estado al cierre (2026-12-09, pedido de cierre de Gonzalo)
+
+| Ítem | Estado |
+|---|---|
+| E1-E6 | Hechos |
+| L1-L6 | Hechos |
+| D1 | Hecho en la app; el motor queda bloqueado (motivo en la tabla de decisiones) |
+| A1 | Bloqueado: decisión de Gonzalo sin tomar |
+| Cloudflare | Bloqueado: la prueba real de un enlace público necesita la cuenta y el token de Gonzalo |
