@@ -37,9 +37,11 @@ type Props = {
   incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string };
   /** Avisa la etiqueta vigente (el borrador la excluye). */
   onEtiqueta?: (tag: string) => void;
+  /** Avisa que la actualización terminó (Envío por Mailchimp vuelve a leer la campaña). */
+  onActualizado?: () => void;
 };
 
-export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props) {
+export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActualizado }: Props) {
   const ids = useId();
   const recordada = leerEleccion(campana);
   const [propias, setPropias] = useState<OpcionesDeSincronizacion | null>(null);
@@ -97,6 +99,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
       });
       const r = normalizeResultado(await esperarTrabajo(job_id, setAvance));
       setResultado(r);
+      onActualizado?.();
       guardarEleccion(campana, { survey_id: kobo ? encuesta : encuestaVigente, list_id: audiencia, tag: r.tag, archivar });
     } catch (e) {
       setError(mensajeDeError(e, "No se pudo actualizar."));

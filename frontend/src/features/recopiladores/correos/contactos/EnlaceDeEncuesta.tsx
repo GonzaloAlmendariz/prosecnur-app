@@ -24,6 +24,7 @@ import { opcionesDeFormularios } from "./modeloEnlaceKobo";
 import { textoDelResultado } from "./modeloContactos";
 import { useContactosStore } from "./store";
 import { useRevisionDelFormularioKobo } from "./useRevisionDelFormularioKobo";
+import { ConectarKobo } from "../ruta/ConectarKobo";
 
 type Props = {
   efectivos: number;
@@ -39,7 +40,7 @@ const PLATAFORMAS: readonly (readonly [PlataformaDelEnlace, string])[] = [
 type FormulariosDeKobo = { estado: "cargando" } | { estado: "error"; mensaje: string } | { estado: "listo"; perfiles: PerfilDeKobo[] };
 
 /** Los formularios publicados de Kobo, leídos solo cuando la encuesta está en Kobo. */
-function useFormulariosDeKobo(activo: boolean): FormulariosDeKobo | null {
+function useFormulariosDeKobo(activo: boolean, vuelta: number): FormulariosDeKobo | null {
   const [formularios, setFormularios] = useState<FormulariosDeKobo | null>(null);
   useEffect(() => {
     if (!activo) return;
@@ -51,7 +52,7 @@ function useFormulariosDeKobo(activo: boolean): FormulariosDeKobo | null {
         if (vigente) setFormularios({ estado: "error", mensaje: causa instanceof Error && causa.message ? causa.message : "No se pudieron leer los formularios de Kobo." });
       });
     return () => { vigente = false; };
-  }, [activo]);
+  }, [activo, vuelta]);
   return activo ? formularios : null;
 }
 
@@ -62,7 +63,10 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
   const setPlataforma = useContactosStore((s) => s.setPlataformaDelEnlace);
   const setFormulario = useContactosStore((s) => s.setFormularioDelEnlace);
   const kobo = enlace.plataforma === "kobo";
-  const formularios = useFormulariosDeKobo(kobo);
+  // Conectar Kobo aquí mismo (antes remitía a Configuración › Conexiones) vuelve a leer los formularios.
+  const [vuelta, setVuelta] = useState(0);
+  const formularios = useFormulariosDeKobo(kobo, vuelta);
+  const sinCuentaDeKobo = formularios?.estado === "listo" && !formularios.perfiles.some((p) => p.connected);
   const opciones = formularios?.estado === "listo" ? opcionesDeFormularios(formularios.perfiles, enlace.formulario) : null;
   const revision = useRevisionDelFormularioKobo(kobo, enlace.formulario, enlace.perfil, enlace.variable);
   const sinEfectivos = efectivos === 0;
@@ -171,9 +175,15 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
                 : 'La variable se llama igual que en la encuesta de SurveyMonkey ("t" si no se cambió).'}
           </p>
         )}
-        {kobo && opciones?.aviso ? <p className="rec-contactos-aviso" role="status">{opciones.aviso}</p> : null}
+        {kobo && opciones?.aviso && !sinCuentaDeKobo ? <p className="rec-contactos-aviso" role="status">{opciones.aviso}</p> : null}
         {kobo && formularios?.estado === "error" ? <p className="rec-contactos-error" role="alert">{formularios.mensaje}</p> : null}
       </form>
+      {kobo && sinCuentaDeKobo ? (
+        <div className="rec-contactos-conectar-kobo">
+          <p className="rec-contactos-aviso" role="status">Falta conectar la cuenta de Kobo donde está el formulario.</p>
+          <ConectarKobo onConectado={() => setVuelta((v) => v + 1)} />
+        </div>
+      ) : null}
       {enlace.error ? (
         <p id="rec-contactos-enlace-error" className="rec-contactos-error" role="alert">{enlace.error}</p>
       ) : enlace.resultado ? (

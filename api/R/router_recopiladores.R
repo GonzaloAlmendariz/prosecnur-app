@@ -390,7 +390,7 @@ mount_recopiladores <- function(pr) {
       collection_mail_mailchimp_campaign_draft(session_header(req), campaign_id = body$campaign_id,
                                                send_id = body$send_id, list_id = body$list_id,
                                                from_name = body$from_name, reply_to = body$reply_to,
-                                               tag = body$tag, exclude_tag = body$exclude_tag)
+                                               tag = body$tag, exclude_tag = body$exclude_tag, registrar = TRUE)
     })) |>
     plumber::pr_get("/api/recopiladores/mail-template", wrap_endpoint(function(req, res, ...) {
       collection_mail_template_get(session_header(req), campaign_id = .cmail_query_campaign(req))

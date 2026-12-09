@@ -1,0 +1,263 @@
+// Correo › Entrega › Envío por Mailchimp: el estado del recorrido de una campaña (qué está hecho y qué falta),
+// el remitente del proyecto, crear una audiencia y dejar que el formulario de Kobo acepte respuestas sin
+// iniciar sesión. Backend: api/R/collection_mail_mailchimp_ruta.R y router_mail_ruta.R. Sin correos de
+// participantes: solo conteos.
+
+import { apiFetch, handle, headers } from "./core";
+import { normalizarRevisionDeFormularioKobo, type RevisionDeFormularioKobo } from "./mailContactos";
+
+type Registro = Record<string, unknown>;
+const esRegistro = (v: unknown): v is Registro => typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+const numONulo = (v: unknown): number | null => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+const num = (v: unknown): number => numONulo(v) ?? 0;
+const boolONulo = (v: unknown): boolean | null => (v === true ? true : v === false ? false : null);
+const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+export type EstadoEnMailchimp = "save" | "paused" | "schedule" | "sending" | "sent" | "borrado" | "desconocido";
+
+export type BorradorRegistrado = {
+  mailchimp_campaign_id: string;
+  edit_url: string;
+  subject: string;
+  recipient_count: number | null;
+  at: string;
+  /** Leído de Mailchimp al abrir la pestaña; null si no hay conexión. */
+  mailchimp: { estado: EstadoEnMailchimp; send_time: string; emails_sent: number | null } | null;
+};
+
+export type RevisionDelEnvio = {
+  listo: boolean;
+  errores: number | null;
+  avisos: number | null;
+  /** Lo que impide subir la audiencia (lista, columnas, enlaces), con su detalle. */
+  bloquea_audiencia: { code: string; detalle: string }[];
+};
+
+export type EnvioDeLaRuta = {
+  send_id: string;
+  kind: string;
+  label: string;
+  date: string;
+  revision: RevisionDelEnvio | null;
+  borrador: BorradorRegistrado | null;
+};
+
+export type CargaRegistrada = {
+  list_id: string;
+  tag: string;
+  recipients: number;
+  created: number;
+  updated: number;
+  failed: number;
+  tagged: number;
+  control: number;
+  at: string;
+};
+
+export type Remitente = {
+  from_name: string;
+  reply_to: string;
+  empresa: string;
+  direccion: string;
+  ciudad: string;
+  pais: string;
+};
+
+export type AudienciaDeLaCuenta = { id: string; name: string; member_count: number | null };
+
+export type EstadoDeLaRuta = {
+  campaign_id: string;
+  nombre: string;
+  plataforma: string;
+  etiqueta_publico: string;
+  conexiones: {
+    mailchimp: { conectado: boolean; masked: string; error: boolean };
+    kobo: { conectado: boolean };
+  };
+  audiencia: {
+    list_id: string;
+    nombre: string | null;
+    contactos: number | null;
+    /** null si no se pudo saber (sin conexión o sin audiencia elegida). */
+    existe: boolean | null;
+    opciones: AudienciaDeLaCuenta[];
+  };
+  remitente: Remitente;
+  /** null si no se pudieron leer de Mailchimp. */
+  dominios: { dominio: string; verificado: boolean }[] | null;
+  remitente_verificado: boolean | null;
+  contactos: { importados: number; efectivos: number; con_enlace: number; respondieron: number | null; leido_en: string };
+  encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string };
+  reglas: {
+    control_activo: boolean;
+    control_personas: number;
+    control_etiqueta: string;
+    control_desfasado: boolean;
+    siempre_personas: number;
+    reciben_invitacion: number;
+  };
+  carga: CargaRegistrada | null;
+  carga_desfasada: boolean;
+  envios: EnvioDeLaRuta[];
+  aprobacion: { estado: string; aprobado_en: string } | null;
+  prueba: unknown;
+  seguimiento: { tag: string; ultima_at: string };
+};
+
+const ESTADOS_MC: readonly EstadoEnMailchimp[] = ["save", "paused", "schedule", "sending", "sent", "borrado", "desconocido"];
+
+function normalizarBorrador(v: unknown): BorradorRegistrado | null {
+  if (!esRegistro(v) || !str(v.mailchimp_campaign_id)) return null;
+  const mc = esRegistro(v.mailchimp) ? v.mailchimp : null;
+  const estado = mc ? str(mc.estado) : "";
+  const edit = str(v.edit_url).trim();
+  return {
+    mailchimp_campaign_id: str(v.mailchimp_campaign_id),
+    edit_url: /^https:\/\/[a-z0-9-]+\.admin\.mailchimp\.com\//i.test(edit) ? edit : "",
+    subject: str(v.subject),
+    recipient_count: numONulo(v.recipient_count),
+    at: str(v.at),
+    mailchimp: mc
+      ? {
+          estado: (ESTADOS_MC as readonly string[]).includes(estado) ? (estado as EstadoEnMailchimp) : "desconocido",
+          send_time: str(mc.send_time),
+          emails_sent: numONulo(mc.emails_sent),
+        }
+      : null,
+  };
+}
+
+function normalizarRevision(v: unknown): RevisionDelEnvio | null {
+  if (!esRegistro(v)) return null;
+  return {
+    listo: v.listo === true,
+    errores: numONulo(v.errores),
+    avisos: numONulo(v.avisos),
+    bloquea_audiencia: lista(v.bloquea_audiencia).filter(esRegistro).map((c) => ({ code: str(c.code), detalle: str(c.detalle) })),
+  };
+}
+
+export function normalizarRemitente(v: unknown): Remitente {
+  const r = esRegistro(v) ? v : {};
+  return {
+    from_name: str(r.from_name),
+    reply_to: str(r.reply_to),
+    empresa: str(r.empresa),
+    direccion: str(r.direccion),
+    ciudad: str(r.ciudad),
+    pais: str(r.pais) || "PE",
+  };
+}
+
+export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
+  const r = esRegistro(raw) ? raw : {};
+  const cx = esRegistro(r.conexiones) ? r.conexiones : {};
+  const mc = esRegistro(cx.mailchimp) ? cx.mailchimp : {};
+  const kb = esRegistro(cx.kobo) ? cx.kobo : {};
+  const au = esRegistro(r.audiencia) ? r.audiencia : {};
+  const co = esRegistro(r.contactos) ? r.contactos : {};
+  const en = esRegistro(r.encuesta) ? r.encuesta : {};
+  const re = esRegistro(r.reglas) ? r.reglas : {};
+  // Sin carga, el backend manda `{}` (NULL de R): solo cuenta una carga con su audiencia.
+  const ca = esRegistro(r.carga) && str(r.carga.list_id) ? r.carga : null;
+  const ap = esRegistro(r.aprobacion) ? r.aprobacion : null;
+  const se = esRegistro(r.seguimiento) ? r.seguimiento : {};
+  return {
+    campaign_id: str(r.campaign_id),
+    nombre: str(r.nombre),
+    plataforma: str(r.plataforma),
+    etiqueta_publico: str(r.etiqueta_publico),
+    conexiones: {
+      mailchimp: { conectado: mc.conectado === true, masked: str(mc.masked), error: mc.error === true },
+      kobo: { conectado: kb.conectado === true },
+    },
+    audiencia: {
+      list_id: str(au.list_id),
+      nombre: str(au.nombre) || null,
+      contactos: numONulo(au.contactos),
+      existe: boolONulo(au.existe),
+      opciones: lista(au.opciones).filter(esRegistro).map((a) => ({ id: str(a.id), name: str(a.name), member_count: numONulo(a.member_count) }))
+        .filter((a) => a.id),
+    },
+    remitente: normalizarRemitente(r.remitente),
+    dominios: Array.isArray(r.dominios)
+      ? r.dominios.filter(esRegistro).map((d) => ({ dominio: str(d.dominio), verificado: d.verificado === true }))
+      : null,
+    remitente_verificado: boolONulo(r.remitente_verificado),
+    contactos: {
+      importados: num(co.importados),
+      efectivos: num(co.efectivos),
+      con_enlace: num(co.con_enlace),
+      respondieron: numONulo(co.respondieron),
+      leido_en: str(co.leido_en),
+    },
+    encuesta: {
+      plataforma: str(en.plataforma),
+      formulario: str(en.formulario),
+      perfil: str(en.perfil),
+      nombre: str(en.nombre),
+      variable: str(en.variable),
+      url: str(en.url),
+    },
+    reglas: {
+      control_activo: re.control_activo === true,
+      control_personas: num(re.control_personas),
+      control_etiqueta: str(re.control_etiqueta),
+      control_desfasado: re.control_desfasado === true,
+      siempre_personas: num(re.siempre_personas),
+      reciben_invitacion: num(re.reciben_invitacion),
+    },
+    carga: ca
+      ? {
+          list_id: str(ca.list_id), tag: str(ca.tag), recipients: num(ca.recipients), created: num(ca.created),
+          updated: num(ca.updated), failed: num(ca.failed), tagged: num(ca.tagged), control: num(ca.control), at: str(ca.at),
+        }
+      : null,
+    carga_desfasada: r.carga_desfasada === true,
+    envios: lista(r.envios).filter(esRegistro).map((e) => ({
+      send_id: str(e.send_id),
+      kind: str(e.kind),
+      label: str(e.label),
+      date: str(e.date),
+      revision: normalizarRevision(e.revision),
+      borrador: normalizarBorrador(e.borrador),
+    })),
+    aprobacion: ap ? { estado: str(ap.estado), aprobado_en: str(ap.aprobado_en) } : null,
+    prueba: r.prueba ?? null,
+    seguimiento: { tag: str(se.tag) || "Respondió", ultima_at: str(se.ultima_at) },
+  };
+}
+
+const BASE = "/api/recopiladores/mail-sync";
+
+const conCuerpo = (method: "POST" | "PUT", url: string, body: unknown) => apiFetch(url, {
+  method,
+  headers: headers({ "Content-Type": "application/json" }),
+  body: JSON.stringify(body),
+});
+
+export async function apiEstadoDeLaRuta(campaignId: string, signal?: AbortSignal): Promise<EstadoDeLaRuta> {
+  const q = new URLSearchParams({ campaign_id: campaignId });
+  return normalizarEstadoDeLaRuta(await handle<unknown>(await apiFetch(`${BASE}/ruta?${q.toString()}`, { headers: headers(), signal })));
+}
+
+export async function apiGuardarRemitente(cambio: Partial<Remitente>): Promise<Remitente> {
+  const r = await handle<unknown>(await conCuerpo("PUT", `${BASE}/remitente`, cambio));
+  return normalizarRemitente(esRegistro(r) ? r.remitente : null);
+}
+
+export async function apiCrearAudiencia(input: { nombre: string } & Partial<Remitente>): Promise<AudienciaDeLaCuenta> {
+  const r = await handle<unknown>(await conCuerpo("POST", `${BASE}/audiences`, input));
+  const a = esRegistro(r) && esRegistro(r.audiencia) ? r.audiencia : {};
+  const id = str(a.id);
+  if (!id) throw new Error("Mailchimp no devolvió la audiencia creada. Revisa en Mailchimp si quedó y elígela.");
+  return { id, name: str(a.name), member_count: numONulo(a.member_count) };
+}
+
+export async function apiPermitirRespuestasSinSesion(input: { formulario: string; perfil: string; variable: string }): Promise<RevisionDeFormularioKobo> {
+  return normalizarRevisionDeFormularioKobo(await handle<unknown>(await conCuerpo("POST", "/api/recopiladores/mail-contacts/kobo-anonimo", input)));
+}

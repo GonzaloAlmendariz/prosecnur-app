@@ -146,7 +146,7 @@ describe("contrato con el manifiesto de módulos", () => {
       ["origen", ["contactos", "reglas"]],
       ["material", ["editor"]],
       ["revision", ["prueba", "aprobacion"]],
-      ["entrega", ["cronograma", "calendario", "audiencia", "traspaso"]],
+      ["entrega", ["cronograma", "calendario", "mailchimp", "traspaso"]],
       ["seguimiento", ["respondieron", "flujo", "horarios", "correo-personal"]],
     ]);
     // Los resolvedores aceptan exactamente las mismas pestañas.
