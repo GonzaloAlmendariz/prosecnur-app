@@ -14,7 +14,7 @@ import { formatoCasos, formatoEntero } from "../modelo/formato";
 import type { AreaDelResultado, CifraDelMapa, TerritorioDelResultado } from "../modelo/tipos";
 import { TEXTO_AREA_EXCLUIDA } from "./causas";
 import { clasesDelMapa, colorDeTono, enRangosDeCasos, esBasePequena, esClaseCero, ordenDeLaLista, textoDeClase, umbralDeBasePequena, type ClaseDelMapa } from "./mapaClases";
-import { enCasos, textoDelArea as textoDelAreaPublicada, valorDelArea, type MedidaDelMapa } from "./territorio";
+import { enCasos, notaDeBasePequena, textoDelArea as textoDelAreaPublicada, valorDelArea, type MedidaDelMapa } from "./territorio";
 
 /** La cifra del área en palabras; un área excluida de los cruces se nombra así, ni "Sin casos" ni sin dato (M4). */
 export const textoDelArea = (a: AreaDelResultado, medida: MedidaDelMapa, t: TerritorioDelResultado, minimo: ContextoDeBloque["minimo"]): string =>
@@ -88,6 +88,18 @@ export function cifraEnLaLista(chica: boolean, base: number | null, cifra: strin
  */
 export function textoDeBasesPequenas(chicas: number, total: number, umbral: number): string {
   return total > 0 && chicas * 2 > total ? `${formatoEntero(chicas)} de ${formatoEntero(total)} áreas con menos de ${formatoEntero(umbral)} casos` : `Base reducida (menos de ${formatoEntero(umbral)} casos)`;
+}
+
+/**
+ * Nota de base pequeña para el pie del mapa. Hasta tres áreas las nombra ("Base reducida en Junín y Pasco"); con más
+ * solo las contaría, y la leyenda ya dibuja esa cuenta junto a la trama ("7 de 11 áreas con menos de 30 casos"):
+ * entonces el pie no la repite. Sin trama en la leyenda (los casos de cada área), la nota queda.
+ */
+export function notaDeBasePequenaDelPie(t: TerritorioDelResultado, medida: MedidaDelMapa, base: number | null | undefined, insuficiente: number): string | null {
+  const areas = t.areas.filter((a) => a.base !== base);
+  const enLeyenda = t.areas.some((a) => esBasePequena(a, medida, t, insuficiente));
+  if (enLeyenda && areas.filter((a) => a.base_pequena).length > 3) return null;
+  return notaDeBasePequena(areas, umbralDeBasePequena(t, insuficiente));
 }
 
 /** Nombre del botón de la cifra en el conmutador del mapa: la medida, igual en cualquier ancho. */
