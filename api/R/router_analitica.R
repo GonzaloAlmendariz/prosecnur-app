@@ -5018,6 +5018,8 @@ mount_analitica <- function(pr) {
       # se omiten (con warning en la respuesta). Con 1 sola base:
       # result_path es un .pdf; con N: un .zip con N pdfs.
       data_sources <- .load_rp_sources(sid)$data_sources
+      aviso_columna <- enumeradores_aviso_columna_ausente(data_sources, col_en)
+      if (!is.null(aviso_columna)) stop_api(404, "E_COL_NOT_FOUND", aviso_columna)
       rp_data_path <- job_save_rds(sid, "rp_data_sources", data_sources)
       api_path <- .app_api_dir()
       multi <- length(data_sources) > 1L
