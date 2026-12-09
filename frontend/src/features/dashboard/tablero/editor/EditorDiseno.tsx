@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { atributosDeTema } from "../lector/publicado/temaDelTablero";
 import { ColoresPorLista } from "./colores/ColoresPorLista";
@@ -92,6 +92,10 @@ function useConsulta(consulta: string): boolean {
 
 export function EditorDiseno(props: EditorDisenoProps) {
   const { tablero, pagina, fuente, retirada, onPagina, vistaPrevia } = props;
+  // El lienzo va con `memo`: recibe una función estable que llama a la `onPagina` vigente.
+  const alPagina = useRef(onPagina);
+  alPagina.current = onPagina;
+  const abrirPagina = useCallback((id: string) => alPagina.current(id), []);
   const bibliotecaAbierta = useSeleccionStore((s) => s.bibliotecaAbierta);
   const compacto = useConsulta(CONSULTA_COMPACTA);
   // A poca altura la barra del lienzo se dibuja en la fila de pestañas (E19): una fila menos sobre el lienzo.
@@ -205,6 +209,7 @@ export function EditorDiseno(props: EditorDisenoProps) {
               listas={props.listas}
               bases={props.bases}
               movimientoReducido={props.movimientoReducido}
+              onPagina={abrirPagina}
             />
             </RanuraDeLaBarra.Provider>
           </ZonaDelLienzo>

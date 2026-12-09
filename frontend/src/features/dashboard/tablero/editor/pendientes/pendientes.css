@@ -1,0 +1,32 @@
+/* "N sin terminar" en la barra del lienzo: el tono de aviso solo en el ícono y el texto, sin caja propia. */
+.pulso-button.tablero-sin-terminar {
+  color: var(--pulso-warn-fg);
+}
+
+.pulso-button.tablero-sin-terminar svg {
+  color: var(--pulso-warn-accent);
+}
+
+/* A poco ancho, y con la barra fundida en la fila de pestañas, queda el ícono con la cifra; el nombre accesible
+   sigue diciendo qué cuenta. */
+.tablero-sin-terminar-cifra {
+  display: none;
+}
+
+.tablero-barra-lienzo.is-fundida .tablero-sin-terminar-texto {
+  display: none;
+}
+
+.tablero-barra-lienzo.is-fundida .tablero-sin-terminar-cifra {
+  display: inline;
+}
+
+@media (max-width: 1180px) {
+  .tablero-sin-terminar-texto {
+    display: none;
+  }
+
+  .tablero-sin-terminar-cifra {
+    display: inline;
+  }
+}

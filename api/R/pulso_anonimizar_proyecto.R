@@ -614,7 +614,18 @@ pulso_detectar_pii <- function(path, max_ejemplos = 3L, incluir_columnas_pii = F
     # Logos del cliente: sólo el PNG neutro del anonimizador puede viajar.
     logos <- .pulso_anon_logos_hallazgos(envuelto$datos, file.path(stage, "files"))
     if (nrow(logos)) hallazgos[[length(hallazgos) + 1L]] <- logos
+    # Correos en vectores sueltos dentro de listas (`values`, `examples`): el
+    # recorrido de data.frames no los ve (pulso_anonimizar_sueltos.R).
+    sueltos <- .pulso_anon_hallazgos_correos_sueltos(envuelto$datos, function(v) {
+      grepl(correo_sintetico, v) | grepl(correo_seudonimo_legacy, v)
+    }, max_ejemplos)
+    if (nrow(sueltos)) hallazgos[[length(hallazgos) + 1L]] <- sueltos
+    catalogos <- .pulso_anon_hallazgos_catalogos(envuelto$datos, max_ejemplos)
+    if (nrow(catalogos)) hallazgos[[length(hallazgos) + 1L]] <- catalogos[c("ruta", "columna", "tipo", "n", "ejemplo")]
   }
+  # Bases .sav, .dta y .csv de `files/`, que antes no se abrían.
+  ilegibles <- .pulso_anon_hallazgos_bases(file.path(stage, "files"), registrar)
+  if (nrow(ilegibles)) hallazgos[[length(hallazgos) + 1L]] <- ilegibles
   contactos <- .cmail_contactos_hallazgos(stage)
   if (!is.null(contactos)) hallazgos[[length(hallazgos) + 1L]] <- contactos
   base_cliente <- .mtbc_hallazgos(stage)
