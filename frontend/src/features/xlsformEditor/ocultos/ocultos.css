@@ -23,3 +23,23 @@
 .xfo-duracion { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
 .xfo-duracion p { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
 .xfo-duracion code { color: var(--pulso-text); }
+
+/* Quién llena el campo cuando lo escribe otro módulo (2026-12-09): una frase y el enlace al módulo. */
+.xfo-lo-escribe {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+}
+
+.xfo-lo-escribe__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--pulso-primary);
+  font-weight: var(--pulso-weight-medium);
+  text-decoration: none;
+}
+
+.xfo-lo-escribe__enlace:hover { text-decoration: underline; }
+.xfo-lo-escribe__enlace:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: 3px; }
