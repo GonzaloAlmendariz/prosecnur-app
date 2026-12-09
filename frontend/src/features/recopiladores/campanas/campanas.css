@@ -667,6 +667,8 @@
 }
 
 .rec-nueva-campo {
+  /* start: el campo Actor no lleva contador y, estirado al alto de la fila, bajaba y engordaba su input. */
+  align-content: start;
   display: grid;
   font-size: var(--pulso-type-body-size);
   gap: 4px;

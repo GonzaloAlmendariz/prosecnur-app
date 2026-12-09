@@ -413,7 +413,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                         <button type="button" className="rec-nueva-origen" aria-pressed={origen === p.preset_id} onClick={() => setOrigen(p.preset_id)}>
                           <Miniatura html={miniaturas[p.preset_id]} titulo={p.title} />
                           <b>{p.title}</b>
-                          {origenDePreset(p.preset_id) ? <small>Plantilla real de {origenDePreset(p.preset_id)}</small> : null}
+                          {origenDePreset(p.preset_id) ? <small>De {origenDePreset(p.preset_id)}</small> : null}
                         </button>
                       </li>
                     ))}
