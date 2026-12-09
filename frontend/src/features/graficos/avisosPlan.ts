@@ -110,14 +110,15 @@ export function toastAvisosPlan(avisos: readonly string[]): { mensaje: string; d
   };
 }
 
-/** Monta el toast recordatorio mientras Gráficos está abierto y los avisos no se vieron; se quita al salir. */
 /**
- * Los avisos ya anunciados (pasada 5 de la auditoría, R22): al cambiar de pestaña dentro de Gráficos el anfitrión se
- * vuelve a montar y el toast salía otra vez en Informe. Se anuncia una vez por lista de avisos; el panel Avisos los
- * sigue teniendo.
+ * El toast vivo (pasada 5 de la auditoría, R22): al cambiar de pestaña dentro de Gráficos el anfitrión se desmonta y se
+ * vuelve a montar en el mismo paso, y el toast se cerraba y salía otro igual. El cierre se aplaza un turno: si el
+ * anfitrión vuelve a montarse con la misma lista, recoge el toast que sigue abierto en vez de crear otro. StrictMode
+ * hace lo mismo en desarrollo. Al salir de Gráficos el cierre sí ocurre y los avisos siguen sin ver.
  */
-const anunciados = new WeakSet<object>();
+let vivo: { avisos: readonly string[]; id: string; cierre: ReturnType<typeof setTimeout> | null } | null = null;
 
+/** Monta el toast recordatorio mientras Gráficos está abierto y los avisos no se vieron; se quita al salir. */
 export function useAnuncioAvisosPlan(abrirAvisos?: () => void): void {
   const avisos = useAvisosPlanSesion();
   const visto = useAvisosPlan((s) => s.visto);
@@ -127,11 +128,24 @@ export function useAnuncioAvisosPlan(abrirAvisos?: () => void): void {
   abrir.current = abrirAvisos;
   const conAccion = Boolean(abrirAvisos);
   useEffect(() => {
-    if (!avisos.length || visto || anunciados.has(avisos)) return;
-    anunciados.add(avisos);
-    const { mensaje, detalle, duracion } = toastAvisosPlan(avisos);
-    const accion = conAccion ? { label: "Ver en Avisos", onSelect: () => abrir.current?.() } : undefined;
-    const id = toast.aviso(mensaje, { detalle, duracion, accion });
+    if (!avisos.length || visto) return;
+    const sigueAbierto = (id: string) => useToasterStore.getState().toasts.some((t) => t.id === id);
+    let actual: NonNullable<typeof vivo>;
+    if (vivo && vivo.avisos === avisos && sigueAbierto(vivo.id)) {
+      if (vivo.cierre) clearTimeout(vivo.cierre);
+      vivo.cierre = null;
+      actual = vivo;
+    } else {
+      if (vivo) {
+        if (vivo.cierre) clearTimeout(vivo.cierre);
+        toast.cerrar(vivo.id);
+      }
+      const { mensaje, detalle, duracion } = toastAvisosPlan(avisos);
+      const accion = conAccion ? { label: "Ver en Avisos", onSelect: () => abrir.current?.() } : undefined;
+      actual = { avisos, id: toast.aviso(mensaje, { detalle, duracion, accion }), cierre: null };
+      vivo = actual;
+    }
+    const id = actual.id;
     let propio = false;
     // Si el usuario lo cierra (o se cierra solo), queda visto; si lo quitamos al salir de Gráficos, no. Abrir Avisos lo
     // marca visto y este efecto, al re-correr, lo cierra.
@@ -141,7 +155,10 @@ export function useAnuncioAvisosPlan(abrirAvisos?: () => void): void {
     return () => {
       propio = true;
       soltar();
-      toast.cerrar(id);
+      actual.cierre = setTimeout(() => {
+        if (vivo === actual) vivo = null;
+        toast.cerrar(id);
+      }, 0);
     };
   }, [avisos, visto, marcarVisto, conAccion]);
 }

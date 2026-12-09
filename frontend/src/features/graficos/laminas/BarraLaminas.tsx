@@ -156,7 +156,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
         // R30 (2026-12-09): el informe (nombre, alcance y formato) va en el hueco libre de la cabecera y no entre las
         // acciones, donde se cortaba con espacio de sobra a su izquierda.
         centro={(
-          <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Informe">
+          <span className="pulso-f6-barra pulso-f6-barra-id" role="group" aria-label="Nombre y formato del informe">
             <TituloBarra titulo={titulo} />
             {modo.visible && (
               <span className={`pulso-chrome-status-chip pulso-f6-barra-chip pulso-f6-barra-alcance is-${modo.clave}`} title={modo.explicacion}>
@@ -169,7 +169,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, pestana, 
           </span>
         )}
         acciones={(
-          <div className="pulso-f6-barra" role="toolbar" aria-label="Informe">
+          <div className="pulso-f6-barra" role="toolbar" aria-label="Acciones del informe">
             {enConflicto ? (
               <span role="group" aria-label="Conflicto del informe compartido" className="pulso-f6-barra-grupo">
                 <SaveStatusIndicator state="error" />
