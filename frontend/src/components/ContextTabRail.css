@@ -115,8 +115,8 @@
  * ancho que hacía falta para respetar el piso sin recortar. */
 .pulso-context-tab-rail-meta .mon-rail-sync-date {
   display: block;
-  font-size: 10px;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-type-micro-weight);
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
@@ -124,7 +124,8 @@
 .pulso-context-tab-rail-meta .mon-rail-sync-time {
   display: block;
   color: var(--pulso-text-soft);
-  font-size: 10px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   letter-spacing: 0;
   white-space: nowrap;
 }

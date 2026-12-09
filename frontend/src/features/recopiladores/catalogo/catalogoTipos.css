@@ -220,6 +220,7 @@
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   /* Interlineado ajustado al glifo y el alto en el padding: la caja del chip
      mide su texto, sin interior sobrante (C3). */
   line-height: 1.05;
@@ -232,8 +233,8 @@
   border-radius: var(--pulso-radius-chip);
   color: var(--module-accent, var(--pulso-primary));
   flex: none;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 18px;
   padding: 0 6px;
   white-space: nowrap;
@@ -344,6 +345,7 @@
 .rec-cat-hoja--vacia {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   text-align: center;
 }
 

@@ -204,6 +204,8 @@ arquitectura canónica.
   la presentación por pestañas, con la encuesta que crece durante la sesión y el cierre en Probar formulario.
 - [Checklist de coherencia entre módulos](qa/checklist-coherencia-modulos-2026-12-08.md):
   margen único de la app, Home, un nombre por módulo y lo derivado a cada módulo, con cómo se midió.
+- [Checklist de tipografía, tablas, bordes y diálogos](qa/checklist-tipografia-tablas-bordes-2026-12-09.md):
+  roles de texto, radios de token, contraste, zonas de clic y diálogos del kit, con la medición antes y después.
 - [Checklist de los distritos rurales, fase 1](qa/checklist-distritos-rurales-fase1-2026-12-03.md):
   la cartografía de distritos fuera de las ciudades del atlas y lo que falta.
 - [Checklist de la duración activa con el registro de auditoría](qa/checklist-duracion-activa-auditoria-2026-12-04.md):

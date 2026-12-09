@@ -36,7 +36,7 @@
 .mon-public-stamp {
   min-width: 220px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
   padding: 12px;
@@ -76,7 +76,7 @@
 .mon-public-metric,
 .mon-public-panel {
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
 }
@@ -137,7 +137,7 @@
   align-content: space-between;
   gap: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
   padding: 14px;
@@ -208,7 +208,7 @@
   display: grid;
   gap: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
   padding: 14px;
@@ -287,7 +287,7 @@
   width: 100%;
   min-height: 52px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   box-shadow: var(--pulso-shadow-low);
@@ -336,7 +336,7 @@
 
 .mon-public-suite-tools {
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
   padding: 12px;
@@ -378,7 +378,7 @@
   max-width: 360px;
   height: 38px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -431,7 +431,7 @@
 .mon-public-insights article,
 .mon-public-mini-map {
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
   padding: 12px;
@@ -480,7 +480,7 @@
   height: 190px;
   margin-top: 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   overflow: hidden;
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--pulso-border) 55%, transparent) 1px, transparent 1px),
@@ -513,7 +513,7 @@
 
 .mon-public-private-note {
   border: 1px solid color-mix(in srgb, var(--pulso-danger-fg) 34%, var(--pulso-border));
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--pulso-danger-fg) 9%, var(--pulso-surface));
   color: var(--pulso-text);
   padding: 12px 14px;
@@ -668,7 +668,7 @@
   width: 100%;
   height: 190px;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background:
     linear-gradient(180deg, rgba(37, 99, 235, 0.08), rgba(255, 255, 255, 0)),
     var(--pulso-surface-2);
@@ -721,7 +721,7 @@
 
 .mon-public-progress-card {
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   padding: 12px;
   display: grid;
@@ -842,7 +842,7 @@
 .mon-public-table-wrap {
   overflow: auto;
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .mon-public-table-wrap.is-internal {

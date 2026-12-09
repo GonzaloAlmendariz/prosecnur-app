@@ -15,7 +15,7 @@
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
 }
 

@@ -39,7 +39,7 @@
   gap: 5px;
   padding: 4px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-raised);
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
@@ -73,7 +73,7 @@
 .mon-profile-page.is-aulas-flow .aulas-facultad-codigo {
   min-width: 26px;
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-raised);
   border: 1px solid var(--pulso-border);
   font-variant-numeric: tabular-nums;
@@ -86,7 +86,7 @@
   min-width: 0;
   padding: 2px 5px;
   border: 1px solid var(--pulso-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);

@@ -37,13 +37,14 @@
 .acr-plan-comparacion dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .acr-plan-comparacion dd {
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .acr-plan-comparacion > div.is-alerta dd {
@@ -80,7 +81,7 @@
   height: 32px;
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
