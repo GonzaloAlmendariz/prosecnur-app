@@ -11,8 +11,8 @@
 .tablero-publicacion-subtitulo {
   margin: var(--pulso-space-4) 0 var(--pulso-space-2);
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .tablero-hoja-cab + .tablero-publicacion-subtitulo {
@@ -47,6 +47,7 @@
 .tablero-publicacion-publicado small {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-publicacion-lista,
@@ -162,6 +163,7 @@
   min-width: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -580,6 +582,7 @@
   flex: none;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

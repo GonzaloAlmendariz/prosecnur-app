@@ -22,8 +22,8 @@
 
 .tablero-datos-cuenta {
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -152,6 +152,7 @@ input.tablero-datos-buscador {
 .tablero-datos-grupo small {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-filtro-acciones {
@@ -263,6 +264,7 @@ input.tablero-datos-buscador {
   background: var(--pulso-surface-2);
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-opcion[data-lado="favorable"] {
@@ -389,6 +391,7 @@ input.tablero-datos-buscador {
   flex: none;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -485,6 +488,7 @@ input.tablero-datos-buscador {
 .tablero-datos-tira-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 /* Encabezado de sección dentro de la tabla de preguntas. */
@@ -638,12 +642,13 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-territorio-opcion {
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .tablero-territorio-estado {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-territorio-estado[data-tono="bien"] {
@@ -795,6 +800,7 @@ input.tablero-datos-rotulo.is-sugerido {
   background: var(--pulso-surface-2);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -829,6 +835,7 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-escala-cuenta {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -909,6 +916,7 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-chica-pregunta > .tablero-datos-filtro {
   flex: 0 0 auto;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .tablero-datos-chica-categorias {

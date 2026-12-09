@@ -92,7 +92,7 @@
 .tablero-arm-guion-cab b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .tablero-arm-guion-cab > span {
@@ -512,6 +512,7 @@
 .tablero-arm-panel-cab small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
@@ -521,7 +522,7 @@
   line-height: 1.25;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .tablero-arm-panel-cuerpo {
