@@ -7,7 +7,7 @@
  * Superficie publicada: sin `src/api`, `src/lib` ni `src/components`.
  */
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Search } from "../../../../vendor/lucide-react";
 import type { Bloque, Pagina } from "../modelo/tipos";
 
@@ -70,6 +70,9 @@ export type BuscarEnElTableroProps = {
   abrirPagina: (paginaId: string) => void;
 };
 
+/** El atajo como se lee en cada sistema. El lector publicado no carga `src/lib` (superficie publicada sin la app). */
+const ATAJO = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl+K";
+
 export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnElTableroProps) {
   const id = useId();
   const [abierto, setAbierto] = useState(false);
@@ -81,6 +84,31 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
   useEffect(() => {
     if (abierto) campo.current?.focus();
   }, [abierto]);
+
+  // Ctrl+K (Cmd+K en Mac) abre el buscador desde cualquier punto del lector, como en los buscadores de las aplicaciones.
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      setAbierto(true);
+      campo.current?.focus();
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, []);
+
+  /** Flechas: del campo al primer resultado y entre resultados; arriba desde el primero vuelve al campo. */
+  const moverConFlechas = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const panel = e.currentTarget.closest(".tb-buscar");
+    const botones = panel ? [...panel.querySelectorAll<HTMLButtonElement>(".tb-vista-abrir")] : [];
+    if (!botones.length) return;
+    e.preventDefault();
+    const actual = botones.indexOf(document.activeElement as HTMLButtonElement);
+    const siguiente = e.key === "ArrowDown" ? Math.min(actual + 1, botones.length - 1) : actual - 1;
+    if (siguiente < 0) campo.current?.focus();
+    else botones[siguiente].focus();
+  };
 
   const cerrar = () => {
     setAbierto(false);
@@ -112,7 +140,7 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
         aria-expanded={abierto}
         aria-controls={`${id}-panel`}
         aria-label="Buscar en el tablero"
-        title="Buscar en el tablero"
+        title={`Buscar en el tablero (${ATAJO})`}
         onClick={() => (abierto ? cerrar() : setAbierto(true))}
       >
         <Search size={14} aria-hidden="true" />
@@ -132,7 +160,7 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
               if (e.key === "Enter" && resultados[0]) {
                 e.preventDefault();
                 elegir(resultados[0]);
-              }
+              } else moverConFlechas(e);
             }}
           />
           {consulta.trim() ? (
@@ -140,7 +168,7 @@ export function BuscarEnElTablero({ paginas, tituloDe, abrirPagina }: BuscarEnEl
               <ul className="tb-vistas-lista" aria-label="Resultados">
                 {resultados.map((r) => (
                   <li key={`${r.pagina.id}/${r.bloque?.id ?? ""}`} className="tb-vista">
-                    <button type="button" className="tb-vista-abrir" onClick={() => elegir(r)}>
+                    <button type="button" className="tb-vista-abrir" onClick={() => elegir(r)} onKeyDown={moverConFlechas}>
                       <strong>{r.titulo}</strong>
                       <small>{r.bloque ? r.pagina.nombre : "Página"}</small>
                     </button>
