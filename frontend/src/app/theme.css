@@ -221,11 +221,9 @@ button:where(:disabled) {
   opacity: 0.55;
   cursor: not-allowed;
 }
-@media (hover: hover) and (pointer: fine) {
-  button:where(:hover:not(:active):not(:disabled):not(.is-active):not(.is-on):not([aria-selected="true"]):not([aria-pressed="true"])) {
-    transform: translateY(-1px);
-  }
-}
+/* Sin elevación al pasar el mouse: subir el botón 1 px lo sacaba de debajo del puntero cuando este estaba en su
+   borde inferior, el hover se soltaba, el botón bajaba y volvía a subir (parpadeo continuo). El hover se marca con
+   fondo, borde y sombra, que no mueven la caja. */
 button > svg,
 button > img {
   flex: 0 0 auto;
