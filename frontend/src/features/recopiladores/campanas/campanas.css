@@ -869,7 +869,9 @@
 
 /* Checklist F18: debajo de los tipos, el camino a Hojas de ruta cuando el territorial espera el envío. */
 .rec-nueva-ir-hojas { margin: var(--pulso-space-2) 0 0; font-size: var(--pulso-type-body-size); }
-.rec-nueva-ir-hojas a { font-weight: 600; color: var(--pulso-module-routes); }
+/* Un enlace a otro módulo, no un error: sin subrayado hasta pasar el cursor. */
+.rec-nueva-ir-hojas a { font-weight: 600; color: var(--pulso-module-routes); text-decoration: none; }
+.rec-nueva-ir-hojas a:hover { text-decoration: underline; }
 
 /* Revamp v5: el registro por público y ronda (acreditación). */
 .rec-campanas-publico {
@@ -966,8 +968,10 @@
   padding-block-end: var(--pulso-space-5);
 }
 
+/* Auditoría estética M10: tarjetas de ancho de tarjeta (no de pantalla), centradas bajo el vacío. */
 .rec-campanas-vacio.is-con-tipos .rec-nueva-tipos {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 300px));
+  justify-content: center;
   padding-inline: var(--pulso-space-4);
 }
 
@@ -980,4 +984,5 @@
 .rec-campanas-vacio.is-con-tipos .rec-nueva-ir-hojas {
   margin: 0;
   padding-inline: var(--pulso-space-4);
+  text-align: center;
 }
