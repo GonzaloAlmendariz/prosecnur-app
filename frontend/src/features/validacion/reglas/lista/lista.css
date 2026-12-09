@@ -96,7 +96,7 @@
   align-items: center;
   gap: var(--pulso-space-2);
   color: var(--pulso-text);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-caption-weight);
   white-space: nowrap;
 }
 

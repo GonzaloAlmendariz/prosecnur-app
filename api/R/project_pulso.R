@@ -641,6 +641,8 @@
   # Catálogos externos cacheados durante la sesión. Son metadata regenerable
   # desde la integración y no deben viajar como contrato persistente del .pulso.
   s$surveymonkey_survey_catalog <- NULL
+  # Vistas previas recordadas de Frecuencias y Cruces (analitica_preview_memo.R): se recalculan al abrir.
+  s$analitica_preview_memo <- NULL
   if (!is.null(s$estudio) && is.list(s$estudio$bases) && length(s$estudio$bases)) {
     # En proyectos multi/base integrada, estos objetos son caches runtime
     # derivados de los file_id canónicos de cada base. Persistirlos puede
