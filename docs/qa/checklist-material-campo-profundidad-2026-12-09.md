@@ -97,6 +97,10 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | B18 | Popover de variables de Contactos: interruptor del kit, "Cancelar" como botón secundario, "Guardando" sin puntos suspensivos | `correos/contactos/SelectorDeVariables.tsx` | ☑ captura |
 | F5 | Los diálogos del módulo (montados fuera de la página) tenían los interruptores en el azul de la app: llevan el verde del módulo, como en la página | `styles/recopiladores-shell.css` | ☑ medido en Campañas hermanas |
 | B13 | Borrar campaña: lo que se pierde en una caja neutra (era recuadro ámbar con franja lateral); el paso final con el botón rojo relleno del kit (`confirm`), el primero sigue con contorno; botón de cierre como los demás diálogos; "Borrando" sin puntos suspensivos. La confirmación común del kit para toda la app queda en el hilo transversal | `correos/ConfirmarBorrarCampana.tsx`, `correos/correosCampanas.css` | ☑ captura del primer paso y tests |
+| M28 | Paquetes de cuotas: se quitó la línea que explicaba que el paquete por distrito no aplica (repetía lo que ya dice la tabla) | `territorial/PaquetesDeCuotas.tsx` | ☑ test y captura de Revisión |
+| M29 | Rótulos editables de los códigos fijos: cubierto por M22 ("Siempre" en lugar del interruptor apagado); el rótulo sigue editable a propósito, porque es el texto que ve el encuestador | sin cambio | ☑ decidido |
+| M31 | Lista del equipo en Encuestador por zona: sombra al pie cuando hay más nombres debajo, en vez de cortar sin aviso. Los colores de cada persona ya salen de tokens (acento y tonos de módulo), no se tocan | `territorial/tableroEntrega.css` | ☑ captura |
+| F6 | Tarjetas de operador con el radio de tarjeta del kit (tenían 12 px) | `telefonica/origen.css` | ☑ tests |
 
 ## Guía (capítulo 02 y Sesión 2)
 

@@ -21,9 +21,9 @@ describe("PaquetesDeCuotas", () => {
     expect(html).not.toContain("Falta en Hojas de ruta");
   });
 
-  it("dice que las piezas por UMP no aplican y lleva a Zonas para una sola hoja", () => {
+  it("no explica las piezas que no aplican (auditoría M28) y lleva a Zonas para una sola hoja", () => {
     const html = render();
-    expect(html).toContain("en una muestra por cuotas no aplican");
+    expect(html).not.toContain("no aplican");
     expect(html).toContain('href="/material-campo?seccion=unidades"');
   });
 

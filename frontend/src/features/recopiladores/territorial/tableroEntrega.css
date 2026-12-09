@@ -30,7 +30,15 @@
   .rec-tab-reparto .rec-tab-distritos { grid-template-columns: repeat(var(--rec-tab-columnas, 3), minmax(0, 1fr)); }
   /* Su largo no cuenta para el alto de la fila: lo pone el reparto, con un mínimo para unas tres personas. */
   .rec-tab-equipo-panel { contain: size; contain-intrinsic-size: auto 320px; }
-  .rec-tab-equipo-scroll { flex: 1 1 0; overflow-y: auto; }
+  .rec-tab-equipo-scroll {
+    flex: 1 1 0;
+    overflow-y: auto;
+    /* Sombra al pie mientras quedan personas abajo (pasada M31: la lista se cortaba sin decir que seguía). La
+       capa "local" viaja con el contenido y tapa la sombra al llegar al final. */
+    background:
+      linear-gradient(to top, var(--pulso-surface) 45%, transparent) center bottom / 100% 28px no-repeat local,
+      radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--pulso-text) 16%, transparent), transparent) center bottom / 100% 12px no-repeat scroll;
+  }
 }
 @media (max-width: 1100px) {
   .rec-tab-cuerpo { grid-template-columns: minmax(0, 1fr); }
