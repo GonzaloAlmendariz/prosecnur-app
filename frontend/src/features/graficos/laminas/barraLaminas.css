@@ -432,3 +432,19 @@
     display: none;
   }
 }
+
+/* R24 (2026-12-09): la barra en tres grupos. Las cifras (estado) ya van separadas por el divisor de la cabecera; aquí
+   se separa la identidad del informe (título, alcance y formato) de las acciones (plan sugerido, Exportar y ⋯). */
+.pulso-f6-cabecera .pulso-f6-barra-id {
+  align-self: stretch;
+  padding-inline-end: var(--pulso-space-3);
+  border-inline-end: 1px solid var(--pulso-border);
+}
+
+/* R24: entre 1180 y 1480 px el título del informe cede antes que la cifra de avisos (el nombre completo queda en el
+   title y en la portada). */
+@container pulso-f6-barra (max-width: 1480px) {
+  .pulso-f6-cabecera .pulso-f6-barra-titulo {
+    max-width: 150px;
+  }
+}
