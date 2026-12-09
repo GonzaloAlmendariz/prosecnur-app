@@ -90,6 +90,7 @@ import { ViasPrincipales } from "./territorio/ViasPrincipales";
 import { PanelDistritoCapa } from "./territorio/PanelDistritoCapa";
 import { PanelCentrosPoblados } from "./territorio/PanelCentrosPoblados";
 import { dibujarCentrosPoblados, useCentrosPoblados } from "./territorio/centrosPoblados";
+import { usePapelesRurales } from "./territorio/muestraRural";
 import { useTinteZona } from "./territorio/useTinteZona";
 import { capaDelLienzo } from "./territorio/capaDentro";
 import { leyendaDistrito } from "./territorio/leyendaDistrito";
@@ -577,6 +578,7 @@ export default function HojasRutaMapaPage() {
   const enZonas = vista.capa === "zonas";
   // Capa "Centros poblados" (CPV 2017): se piden solo con la capa abierta.
   const centrosAdentro = useCentrosPoblados(adentro && vista.capa === "centros" ? (vista.sinCiudad?.ubigeo ?? adentro) : null);
+  const papelesRurales = usePapelesRurales(adentro && vista.capa === "centros" ? (vista.sinCiudad?.ubigeo ?? adentro) : null);
   const tinteZona = useTinteZona(vista.tonosZona);
   const callesSeccion = useCallesDeSeccion(distritos);
   const focoZona = resaltadoDistrito ?? encuadreDistrito;
@@ -837,7 +839,7 @@ export default function HojasRutaMapaPage() {
       if (enTerritorio && adentro) {
         const vecinos = vista.sinCiudad ? vista.vecinosDepartamento.filter((c) => c.ubigeo !== adentro) : contornos.filter((c) => c.ubigeo !== adentro && ciudadDeUbigeo(c.ubigeo) === ciudadDeUbigeo(adentro));
         const hecho = dibujarPantallaDistrito(ctx, u, { capa: capaAdentro, vias: geoAdentro.piezas?.vias ?? [], longitudPorClave: vista.longitudPorClave, vecinos, fuenteCalles: geoAdentro.piezas?.fuenteCalles ?? null, fracciones: vista.fracciones, puntosZona: vista.puntosZona, zonaResaltada: zonaSenalada, tonosZona: vista.tonosZona, rotularZonas: enZonas });
-        if (vista.capa === "centros" && centrosAdentro.centros) dibujarCentrosPoblados(ctx, u, centrosAdentro.centros, focoZona?.tipo === "centro" ? focoZona.id : null, [], franjasDistrito());
+        if (vista.capa === "centros" && centrosAdentro.centros) dibujarCentrosPoblados(ctx, u, centrosAdentro.centros, focoZona?.tipo === "centro" ? focoZona.id : null, [], franjasDistrito(), papelesRurales);
         return hecho;
       }
       if (enAtlas) {
@@ -884,7 +886,7 @@ export default function HojasRutaMapaPage() {
       }
       if (enTerritorio) dibujarNombresFuera(ctx, u, contornosAbiertos.filter((c) => !visibles.includes(c)).map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), fichas);
     },
-    [vista.sinCiudad, vista.vecinosDepartamento, capaMapa, callesSeccion, nav.seccion, capaAdentro, vista.capa, centrosAdentro.centros, focoZona, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, disenoAtlas, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
+    [vista.sinCiudad, vista.vecinosDepartamento, capaMapa, callesSeccion, nav.seccion, capaAdentro, vista.capa, centrosAdentro.centros, papelesRurales, focoZona, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, disenoAtlas, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
   );
 
   // B1: la zona de acciones del documento (fase, avisos por revisar, bitácora, Material).
@@ -949,7 +951,7 @@ export default function HojasRutaMapaPage() {
   // El cuerpo del panel del distrito cambia con la capa (checklist-panel-distrito-por-capa-2026-11-15, ítem 2).
   const territorioAdentro = adentro ? estado?.territories.find((t) => t.ubigeo === adentro) : undefined;
   const capaDelPanel = vista.capa;
-  const viasDelDistrito = !adentro ? null : capaDelPanel === "centros" ? <PanelCentrosPoblados key={adentro} estado={centrosAdentro} /> : capaDelPanel === "calles" || !territorioAdentro ? (
+  const viasDelDistrito = !adentro ? null : capaDelPanel === "centros" ? <PanelCentrosPoblados key={adentro} estado={centrosAdentro} ubigeo={vista.sinCiudad?.ubigeo ?? adentro} soloRurales={!vista.sinCiudad} /> : capaDelPanel === "calles" || !territorioAdentro ? (
     <ViasPrincipales key={adentro} grupos={vista.grupos} sinCalles={vista.sinCalles} resaltada={viaResaltada} encuadrada={viaEncuadrada} onResaltar={setViaResaltada} onEncuadrar={(c) => setViaEncuadrada(c === viaEncuadrada ? null : c)} fuente={geoAdentro.piezas?.fuenteCalles ?? null} />
   ) : <PanelDistritoCapa key={adentro} capa={capaDelPanel} territorio={territorioAdentro} manzanas={geoAdentro.piezas?.manzanas ?? null} error={geoAdentro.error} />;
   const chrome = (
@@ -1031,7 +1033,7 @@ export default function HojasRutaMapaPage() {
           className="hr-mapa-lienzo"
           ariaLabel="Mapa del territorio del estudio"
           miga={enAtlas ? <MigaAtlas total={atlas.length} departamento={departamentoEnfocado} ciudad={atlas.find((c) => c.codigo === ciudadEnfocada) ?? null} distritos={contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada).length} cargando={regionesCargando.length > 0} fallo={regionesFallidas.length > 0} onReintentar={reintentarRegiones} distrito={distritoAtlas ? nombreDistrito(distritoAtlas.nombre) : null} adentro={Boolean(adentro)} cargandoManzanas={geoAdentro.cargando} onCiudad={() => setDistritoEnfocado(null)} enEstudio={Boolean(ciudadEnfocada && enEstudio.includes(ciudadEnfocada))} onPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} onDepartamento={(d) => { setCiudadEnfocada(null); setDepartamentoEnfocado(d); }} sinCiudad={vista.contorno ? vista.sinCiudad : null} /> : enTerritorio && ciudadAbierta && vista.contorno ? <><button type="button" className="hr-miga-nivel" onClick={() => setDistritoEnfocado(null)}>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</button> › <b>{nombreDistrito(vista.contorno.nombre)}</b>{geoAdentro.cargando ? <span className="hr-lienzo-miga-ayuda">(cargando sus calles)</span> : null}</> : enTerritorio && ciudadAbierta ? <><b>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</b>{regionesCargando.length ? "(cargando su mapa…)" : <span className="hr-lienzo-miga-ayuda">(clic en un distrito para abrirlo)</span>}</> : nacional.miga ? <>{nacional.miga}{regionesCargando.length && nacional.nivel?.nivel !== "nacional" ? <span className="hr-lienzo-miga-ayuda">(cargando sus distritos…)</span> : null}</> : migaLienzo(nav.seccion as SeccionLienzo, confirmados.length, titularEnfocada ? { distrito: nombreDistrito(titularEnfocada.distrito), ump: codigoDeUmp(titularEnfocada) } : null, atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre))}
-          leyenda={adentro ? leyendaDistrito({ capa: vista.capa, capaLienzo: capaAdentro, sinCalles: vista.sinCalles, rangos: (vista.grupos ?? []).filter((g) => g.vias.length).map((g) => g.rango) }) : escalaCiudad ? leyendaCapaDistritos(escalaCiudad) : enAtlas && ciudadEnfocada ? <><span className="hr-atlas-punto" data-forma="distrito" aria-hidden="true" /> Distrito <span className="hr-atlas-punto" data-forma="distrito" data-en-estudio aria-hidden="true" /> En el estudio</> : enAtlas ? <LeyendaAtlas diseno={disenoAtlas} /> : nacional.nivel?.nivel === "nacional" ? <><span className="hr-atlas-punto" data-en-estudio aria-hidden="true" /> Ciudad del estudio</> : leyendaLienzo(nav.seccion as SeccionLienzo, { zonasCortas: zonasCortas.size > 0, areas: (configSorteo?.marco_elegible?.areas_excluidas ?? []).length > 0, capa: capaMapa })}
+          leyenda={adentro ? leyendaDistrito({ conMuestraRural: papelesRurales.size > 0, capa: vista.capa, capaLienzo: capaAdentro, sinCalles: vista.sinCalles, rangos: (vista.grupos ?? []).filter((g) => g.vias.length).map((g) => g.rango) }) : escalaCiudad ? leyendaCapaDistritos(escalaCiudad) : enAtlas && ciudadEnfocada ? <><span className="hr-atlas-punto" data-forma="distrito" aria-hidden="true" /> Distrito <span className="hr-atlas-punto" data-forma="distrito" data-en-estudio aria-hidden="true" /> En el estudio</> : enAtlas ? <LeyendaAtlas diseno={disenoAtlas} /> : nacional.nivel?.nivel === "nacional" ? <><span className="hr-atlas-punto" data-en-estudio aria-hidden="true" /> Ciudad del estudio</> : leyendaLienzo(nav.seccion as SeccionLienzo, { zonasCortas: zonasCortas.size > 0, areas: (configSorteo?.marco_elegible?.areas_excluidas ?? []).length > 0, capa: capaMapa })}
           // Con una capa por distrito, las manzanas de los confirmados tapaban el color de su distrito.
           distritos={adentro ? (geoAdentro.piezas ? [geoAdentro.piezas] : []) : enPoblacion || enMuestra || escalaCiudad ? [] : distritos}
           capa={adentro ? capaAdentro : conSelectorDeCapa(nav.seccion as SeccionLienzo) ? capaMapa : "manzanas"}

@@ -130,6 +130,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_hojas_ruta(pr)
     pr <- mount_hojas_ruta_geometria(pr)
     pr <- mount_hojas_ruta_centros_poblados(pr)
+    pr <- mount_hojas_ruta_muestra_rural(pr)  # ADR 0158
     pr <- mount_hojas_ruta_contornos(pr)
     pr <- mount_hojas_ruta_marco_elegible(pr)
     pr <- mount_hojas_ruta_icc(pr)

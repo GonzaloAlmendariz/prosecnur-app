@@ -445,6 +445,7 @@ session_schema <- function() {
     # --- Hojas de ruta ---
     "hojas_ruta_config",           "literal", "persistible",    "router_hojas_ruta.R", "session_set", "",
     "hojas_ruta_runs",             "literal", "persistible",    "router_hojas_ruta.R", "session_set", "",
+    "hojas_ruta_muestra_rural",    "literal", "persistible",    "hojas_ruta_muestra_rural_servicio.R", "session_set", "ADR 0158 §8: muestra rural por centros poblados, por distrito (schema hojas_ruta_muestra_rural_v1): parámetros, centros elegidos y reemplazos, margen. Un .pulso viejo no la trae y se lee como vacía",
     "hojas_ruta_active_phase",     "literal", "persistible",    "router_hojas_ruta.R", "session_set", "",
     "hojas_ruta_ui_state",         "literal", "persistible",    "router_hojas_ruta.R", "session_set", "",
     "hojas_ruta_workspace_outputs", "literal", "persistible",   "router_hojas_ruta.R", "session_set", "",

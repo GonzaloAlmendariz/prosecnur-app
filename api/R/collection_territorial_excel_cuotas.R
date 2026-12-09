@@ -197,6 +197,7 @@
   # Ítem 7 de distritos rurales: los centros poblados de las áreas, con su ubicación del censo y quién los lleva.
   collection_territorial_centros_poblados_hoja(wb, collection_territorial_centros_poblados(collection_territorial_cuotas_lectura(ctx$envio)),
                                                .mtcp_encuestador_de(actual$asignacion, etiqueta_de))
+  collection_territorial_muestra_rural_hoja(wb, collection_territorial_muestra_rural(session_get(sid)))  # ADR 0158 §8
   openxlsx::addWorksheet(wb, .MTX_HOJA_CONTROL, visible = FALSE)
   openxlsx::writeData(wb, .MTX_HOJA_CONTROL, data.frame(
     clave = c("campaign_id", "fase", "sample_fingerprint", "generado", "kind"),

@@ -46,6 +46,7 @@ import "./territorial.css";
 import { LoadingBlock } from "../../../components/States";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Eye } from "../../../vendor/lucide-react";
+import { MuestraRuralDeCampana } from "./MuestraRuralDeCampana";
 
 const COPIA: Record<SeccionTerritorial, { title: string; lead: string }> = {
   origen: { title: "Origen", lead: "Las UMP titulares y sus reemplazos, tal como las envió Hojas de ruta." },
@@ -222,6 +223,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           estadoDeCampo={estadoDeCampo}
         />
       ) : null}
+      {!cargando && seccion === "origen" && unidades?.muestra_rural.length ? <MuestraRuralDeCampana distritos={unidades.muestra_rural} /> : null}
       {!cargando && seccion === "material" && PIEZA_DE_CATALOGO[pestana] ? (
         <CatalogoTerritorial pestana={PIEZA_DE_CATALOGO[pestana]} campaignId={campana.id} unidades={unidades} hojas={hojas} asignacion={asignacionLeida} />
       ) : null}
