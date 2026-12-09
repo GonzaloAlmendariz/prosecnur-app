@@ -120,7 +120,7 @@ export function representatividadEfectiva(
   if (!bloque || typeof bloque !== "object") {
     return {
       ...vacia,
-      vacio: "Este estudio todavía no publica su representatividad efectiva: hace falta el plan del sorteo con sus estratos.",
+      vacio: "Este estudio todavía no publica su representatividad efectiva: hace falta el plan de la selección con sus estratos.",
     };
   }
 
@@ -176,7 +176,7 @@ export function representatividadEfectiva(
       aviso,
       efectivo,
       sinMoverse,
-      vacio: `La muestra que se está aplicando conserva la composición del sorteo: ninguno de los ${sinMoverse} estratos se ha movido.`,
+      vacio: `La muestra que se está aplicando conserva la composición de la selección: ninguno de los ${sinMoverse} estratos se ha movido.`,
     };
   }
 

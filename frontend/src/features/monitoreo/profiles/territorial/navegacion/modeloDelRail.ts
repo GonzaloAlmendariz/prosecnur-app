@@ -81,13 +81,18 @@ function estadoDeAvance(
  * Acreditación (W16: "Control, calidad" unía dos datos con coma), y el rail
  * pone un divisor antes del primero de cada grupo.
  */
+/*
+ * N55: el grupo nunca se llama como una de sus pestañas (Señales se titula
+ * "Calidad"; Ocurrencias, igual que su grupo), para que todas las de Control lleven "Control › Grupo" sin eco.
+ * Como "Llamadas" en el telefónico, el grupo nombra la operación.
+ */
 const GRUPOS_DE_CONTROL: Record<string, string> = {
-  bandeja: "Calidad",
-  senales: "Calidad",
-  recorrido: "Calidad",
-  equipo: "Calidad",
-  ocurrencias: "Ocurrencias",
-  reportes: "Ocurrencias",
+  bandeja: "Entrevistas",
+  senales: "Entrevistas",
+  recorrido: "Entrevistas",
+  equipo: "Entrevistas",
+  ocurrencias: "Partes de campo",
+  reportes: "Partes de campo",
   subsanaciones: "Correcciones",
   anulaciones: "Correcciones",
   conciliacion: "Correcciones",
@@ -103,6 +108,20 @@ const NOMBRE_DE_SECCION: Record<SeccionTerritorial, string> = {
 export function antetituloDePestana(seccion: SeccionTerritorial, pestana: string): string {
   const grupo = seccion === "control" ? GRUPOS_DE_CONTROL[pestana] : undefined;
   return grupo ? `${NOMBRE_DE_SECCION[seccion]} › ${grupo}` : NOMBRE_DE_SECCION[seccion];
+}
+
+/**
+ * El antetítulo que se pinta sobre un título: si el grupo repite el título
+ * ("Control › Calidad" sobre "Calidad"), queda solo la sección. Lo mismo
+ * dicho dos veces a dos dedos no orienta (auditoría estética N15, 09-12).
+ */
+export function antetituloSinEco(antetitulo: string, titulo: string): string {
+  const partes = antetitulo.split(" › ");
+  const ultimo = partes[partes.length - 1] ?? "";
+  if (partes.length > 1 && ultimo.trim().toLocaleLowerCase("es") === titulo.trim().toLocaleLowerCase("es")) {
+    return partes.slice(0, -1).join(" › ");
+  }
+  return antetitulo;
 }
 
 /** ¿Hay pestañas cortadas arriba o abajo del rail? Con 1 px de tolerancia por el redondeo del zoom. */

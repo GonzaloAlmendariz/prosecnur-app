@@ -1,4 +1,4 @@
-// Campaña telefónica › Origen, Material y Entrega (P10, ADR 0155 §1). Material guarda sólo la
+// Campaña telefónica › Origen, Material y Entrega (P10, ADR 0155 §1). Material guarda solo la
 // configuración del barrido; nombres y teléfonos viven en el archivo del operativo,
 // que Monitoreo telefónico lee como hoy.
 //
@@ -32,13 +32,13 @@ import { CargaDeBloque } from "../../../components/CargaDeBloque";
 type Datos = ReturnType<typeof useConfigTelefonica>;
 
 const TELEFONOS = [[1, "Uno"], [2, "Dos"], [3, "Tres"], [4, "Cuatro"]] as const;
-// T13: RMS dice «Observaciones»; PDM, MDV y CBI, «Observación». Monitoreo no lee esa columna.
+// T13: RMS dice "Observaciones"; PDM, MDV y CBI, "Observación". Monitoreo no lee esa columna.
 const OBSERVACIONES = ["Observación", "Observaciones"] as const;
 
 function Cargando({ datos, titulo }: { datos: Datos; titulo: string }) {
   return (
     <Panel data-qa-geometry-member title={titulo}>
-      {datos.error ? <p className="rec-terr-error" role="alert">{datos.error}</p> : <CargaDeBloque label="Leyendo la campaña…" />}
+      {datos.error ? <p className="rec-terr-error" role="alert">{datos.error}</p> : <CargaDeBloque label="Leyendo la campaña" />}
     </Panel>
   );
 }
@@ -56,7 +56,7 @@ function CasosConBase({ datos, config }: { datos: Datos; config: ConfigTelefonic
   return (
     <div className="rec-tel-casos" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-bloques" data-qa-geometry-contract="intrinsic">
       <RondasTelefonicas config={config} vista={vista} onElegir={elegir} onNueva={() => { void datos.recargar(); }} />
-      <BaseDelCliente config={config} ronda={vista} onEditar={() => document.getElementById(idLlave)?.focus()} />
+      <BaseDelCliente config={config} ronda={vista} onEditar={() => document.getElementById(idLlave)?.focus()} alSubir={() => { void datos.recargar(); }} />
       <div className="rec-terr-tarjetas rec-tel-pares" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-config" data-qa-geometry-contract="equal">
         <ConfiguracionDeCasos datos={datos} idLlave={idLlave} />
       </div>
@@ -119,13 +119,13 @@ function ConfiguracionDeCasos({ datos, idLlave }: { datos: Datos; idLlave: strin
             : !casosValidos ? <span className="rec-terr-nota">Los casos son enteros desde cero.</span>
             : <span className="rec-terr-nota">{sucio ? "Hay cambios sin guardar." : "Sin cambios."}</span>}
           <PulsoButton variant="primary" size="sm" disabled={!sucio || !casosValidos || guardando} onClick={() => void guardar(cambio)}>
-            {guardando ? "Guardando…" : "Guardar casos"}
+            {guardando ? "Guardando" : "Guardar casos"}
           </PulsoButton>
         </div>
       </Panel>
 
       <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><Table2 size={16} aria-hidden /> Contacto</>}>
-        <p className="rec-terr-nota">Cómo se llama a cada caso. Se guarda al elegir.</p>
+        <p className="rec-terr-nota">Se guarda al elegir.</p>
         <div className="rec-tel-ajustes" data-qa-geometry-group="material-campo/telefonica/contacto" data-qa-geometry-contract="intrinsic">
         <div className="rec-tel-ajuste">
         <span>Teléfonos por caso</span>
@@ -166,7 +166,7 @@ function ConfiguracionDeCasos({ datos, idLlave }: { datos: Datos; idLlave: strin
         <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><ShieldAlert size={16} aria-hidden /> Columnas sensibles</>}>
           <p className="rec-terr-nota">
             Una columna sensible, como el estatus legal, el documento o el correo, va marcada en rojo y no va al Sheets de los
-            operadores, donde de los datos personales sólo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.
+            operadores, donde de los datos personales solo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.
           </p>
           <div className="rec-tel-ajustes" data-qa-geometry-group="material-campo/telefonica/sensibles" data-qa-geometry-contract="intrinsic">
           {config.estratos.map((e) => (
@@ -211,7 +211,7 @@ export function AsignacionDeLaCampana({ datos, hrefOperadores }: { datos: Datos;
 export function LibroTelefonico({ datos, campaignId, hrefCasos }: { datos: Datos; campaignId: string; hrefCasos: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Libro de barrido" />;
-  // Igual que la plantilla (collection_barrido_plantilla.R): «Cod pulso» primero; Origen y Tanda sólo con backup;
+  // Igual que la plantilla (collection_barrido_plantilla.R): "Cod pulso" primero; Origen y Tanda solo con backup;
   // la cola de campo contigua y el reemplazo al final (T12). Las columnas se arman en DocumentoDelBarrido.
   return (
     <DocumentoDelBarrido
@@ -242,7 +242,7 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
           <div className="rec-tel-columnas" data-qa-geometry-group="material-campo/telefonica/columnas-que-lee" data-qa-geometry-contract="intrinsic">{lee.map((c) => <span key={c} className="rec-tel-col">{c}</span>)}</div>
         ) : config ? (
           <p className="rec-terr-nota">Esta campaña no declara columnas de lectura para Monitoreo.</p>
-        ) : <CargaDeBloque label="Leyendo la campaña…" />}
+        ) : <CargaDeBloque label="Leyendo la campaña" />}
       </Panel>
       {/* Par de "Lo que lee Monitoreo": comparten alto en la fila y el aire bajo la lista es suyo (C3). */}
       <Panel data-qa-geometry-member data-qa-geometry-capacity="owned" title={<><ShieldAlert size={16} aria-hidden /> Antes de abrir el Sheets al equipo</>}>

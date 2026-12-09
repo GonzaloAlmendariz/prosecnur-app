@@ -7,6 +7,7 @@
 
 import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
 import type { CorteDeSupervision, EstadoDeCorte, MotivoDeSupervision } from "../../../api/materialTelefonicaSupervision";
+import { fechaCorta as fechaCortaApp, rangoDeFechas } from "../../../lib/formatoFecha";
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DIA_MS = 86_400_000;
@@ -39,14 +40,14 @@ export function sumarDias(iso: string, dias: number): string {
   return ms === null ? iso : deMs(ms + dias * DIA_MS);
 }
 
-/** "2026-11-26" pasa a "26-11". */
+/** "2026-11-26" pasa a "26 nov" (`lib/formatoFecha`). */
 export function fechaCorta(iso: string): string {
-  const m = ISO.exec(iso);
-  return m ? `${m[3]}-${m[2]}` : iso;
+  return ISO.test(iso) ? fechaCortaApp(iso) : iso;
 }
 
+/** "26 al 28 nov", "30 nov al 2 dic". */
 export function rangoCorto(corte: Pick<CorteDeSupervision, "desde" | "hasta">): string {
-  return `${fechaCorta(corte.desde)} al ${fechaCorta(corte.hasta)}`;
+  return rangoDeFechas(corte.desde, corte.hasta);
 }
 
 const ROMANOS: ReadonlyArray<[number, string]> = [
@@ -156,6 +157,14 @@ export function estadosDeLaLeyenda(presentes: readonly EstadoDeCorte[]): EstadoD
   return ORDEN_DE_ESTADOS.filter((e) => e !== "subida" || presentes.includes("subida"));
 }
 
+/**
+ * Las fechas de un corte se cambian, o el corte se quita, mientras Monitoreo no eligió sus casos ni se generó su base:
+ * es la misma regla que aplica el backend (E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO).
+ */
+export function sePuedeEditar(corte: Pick<CorteDeSupervision, "casos" | "generada">, estado: EstadoDeCorte): boolean {
+  return (estado === "proximo" || estado === "en_curso" || estado === "esperando") && corte.casos === null && !corte.generada;
+}
+
 /** Con casos elegidos, la base se puede generar. */
 export function sePuedeGenerar(corte: CorteDeSupervision, estado: EstadoDeCorte): boolean {
   return (estado === "lista" || estado === "generada" || estado === "subida") && (corte.casos ?? 0) > 0;
@@ -163,7 +172,7 @@ export function sePuedeGenerar(corte: CorteDeSupervision, estado: EstadoDeCorte)
 
 // ---- Cronograma -------------------------------------------------------------------------------------
 
-const DIAS_DE_LA_SEMANA = ["do", "lu", "ma", "mi", "ju", "vi", "sá"];
+const DIAS_DE_LA_SEMANA = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
 /** `rotulo` es "lu 23-11"; `dia` y `fecha` son sus dos partes, que la cabecera apila para caber en compacto. */
 export type DiaDelCronograma = { iso: string; rotulo: string; dia: string; fecha: string; finDeSemana: boolean; hoy: boolean };

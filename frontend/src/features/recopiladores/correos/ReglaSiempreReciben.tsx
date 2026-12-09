@@ -32,13 +32,16 @@ export function ReglaSiempreReciben({ reglas, ocupado, onGuardar }: Props) {
     <section className="rec-reg-regla" data-qa-geometry-member aria-labelledby={`${id}-t`}>
       <div className="rec-reg-cabeza">
         <h4 id={`${id}-t`}>Siempre reciben</h4>
-        <PulsoSwitch
+        <span className="rec-reg-acciones">
+          {s.activo ? <EstadoChip label={formatoConteoDe(s.personas, "persona")} tone={s.personas > 0 ? "success" : "neutral"} /> : null}
+          <PulsoSwitch
           size="sm"
           checked={s.activo}
           disabled={ocupado || sinLista}
           onCheckedChange={(v) => onGuardar({ siempre_activo: v })}
           ariaLabel="Aplicar Siempre reciben"
-        />
+          />
+        </span>
       </div>
       <p className="rec-reg-nota">
         {sinLista
@@ -52,7 +55,6 @@ export function ReglaSiempreReciben({ reglas, ocupado, onGuardar }: Props) {
             <PulsoTextarea id={`${id}-e`} size="sm" lineas={2} lineasMaximas={5} value={texto} disabled={ocupado} onChange={(e) => setTexto(e.target.value)} />
           </label>
           <div className="rec-reg-acciones">
-            <EstadoChip label={formatoConteoDe(s.personas, "persona")} tone={s.personas > 0 ? "success" : "neutral"} />
             <PulsoButton variant="secondary" size="sm" disabled={ocupado || !cambiado} onClick={() => onGuardar({ siempre: texto })}>
               Guardar la lista
             </PulsoButton>

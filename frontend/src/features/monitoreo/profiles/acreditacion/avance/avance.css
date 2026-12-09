@@ -43,12 +43,13 @@
   font-weight: var(--pulso-weight-medium);
 }
 
+/* Rótulo de bloque en frase, como en Telefónico y Territorial (auditoría
+ * estética N2, 09-12): las versalitas espaciadas hacían ver a Multiactor como
+ * otra app. */
 .acr-av-antetitulo {
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Paneles. */
@@ -80,11 +81,12 @@
   margin: 0;
   min-width: 0;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .acr-av-panel-cabecera h3 .acr-av-tenue {
   font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 .acr-av-chip {
@@ -96,8 +98,8 @@
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface-3);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -268,8 +270,8 @@
   padding: 0;
   overflow: hidden;
   color: var(--pulso-surface);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -306,7 +308,7 @@
   gap: var(--pulso-space-3);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .acr-av-leyenda > span {
@@ -343,8 +345,6 @@
 .acr-av-eje-titulo {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* La segunda línea del eje de fechas: el mes, sólo donde empieza. */
@@ -534,7 +534,7 @@
 .acr-res-kpi-meta {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .acr-res-kpi {
@@ -553,8 +553,8 @@
   display: inline-flex;
   align-items: center;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -564,7 +564,7 @@
 
 .acr-res-kpi b {
   font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-kpi-weight);
 }
 
 .acr-res-principal {
@@ -716,11 +716,13 @@
 }
 
 .acr-res[data-density="comoda"] .acr-res-publico-nombre {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .acr-res[data-density="comoda"] .acr-res-publico-cifra b {
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .acr-res[data-density="comoda"] .acr-res-publico .acr-av-pista {
@@ -763,6 +765,7 @@
 .acr-res-publico-pie {
   display: block;
   font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -923,10 +926,8 @@
   z-index: 1;
   background: var(--pulso-surface);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -964,7 +965,7 @@
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   text-align: left;
   cursor: pointer;
   box-shadow: none; /* sin la sombra del button global */
@@ -1030,6 +1031,7 @@
 .acr-pub-panel .acr-av-panel-cabecera h3 {
   align-items: center;
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .acr-pub-panel-cuerpo {
@@ -1896,7 +1898,7 @@ ul.acr-sa-puntos:not(.acr-sa-cuerpo) {
 .acr-ri-datos dd {
   margin: 0;
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   text-align: right;
 }
 
@@ -1920,8 +1922,8 @@ ul.acr-sa-puntos:not(.acr-sa-cuerpo) {
   justify-content: space-between;
   margin-bottom: 2px;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .acr-pub-casos-grupo dd {
@@ -2016,7 +2018,7 @@ ul.acr-sa-puntos:not(.acr-sa-cuerpo) {
   box-shadow: none;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   transform: none;
   white-space: nowrap;
 }
@@ -2056,8 +2058,6 @@ ul.acr-sa-puntos:not(.acr-sa-cuerpo) {
   color: var(--publico-texto);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .acr-vc-grupo-nombre strong {

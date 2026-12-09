@@ -205,7 +205,7 @@ describe("mapa del caso en la Bandeja", () => {
 
   it("sin la distancia propia dice Sin medir y nunca usa la más cercana; sin GPS no hay cifra", () => {
     const sinMedir = lecturaDelCaso(caso({ distanciaPropiaM: null }), "66", null);
-    expect(sinMedir).toMatchObject({ metros: null, texto: "Sin medir", tramo: "sin-gps" });
+    expect(sinMedir).toMatchObject({ metros: null, texto: "Sin medir", tramo: "sin-medir" });
     expect(sinMedir.aviso).toBe("El corte no trae la distancia a la manzana de su UMP.");
     expect(lecturaDelCaso(caso({ lat: null, lon: null }), "66")).toMatchObject({ metros: null, tramo: "sin-gps", aviso: null });
   });

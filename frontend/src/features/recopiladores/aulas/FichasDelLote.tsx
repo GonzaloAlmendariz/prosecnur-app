@@ -30,11 +30,13 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { ChevronLeft, ChevronRight, Eye, FlaskConical, Image, Loader2 } from "../../../vendor/lucide-react";
+import { ChevronLeft, ChevronRight, Eye, FlaskConical, Loader2 } from "../../../vendor/lucide-react";
 import { VacioSinPlanCard } from "../VacioSinPlanCard";
+import { FichaElegida } from "./FichaElegida";
 import { vacioSinPlan } from "../vacioSinPlan";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import {
+  FICHAS_POR_PAGINA,
   conteoPorFiltro,
   fichasDelLote,
   FILTROS_DE_ROL,
@@ -123,6 +125,15 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
     return m?.estado === "lista" ? [m.acceso] : [];
   }));
 
+  // Anterior y siguiente recorren la lista filtrada entera: al pasar el borde de la página, cambia de página.
+  const indiceElegida = fichaElegida ? todas.findIndex((f) => f.unitId === fichaElegida.unitId) : -1;
+  const irA = (i: number) => {
+    const f = todas[i];
+    if (!f) return;
+    setPagina(Math.floor(i / FICHAS_POR_PAGINA) + 1);
+    setElegida(f.unitId);
+  };
+
   // La elegida a 150 dpi, con la misma receta y la misma unidad que su miniatura; se entrega por el kit.
   const bajarImagen = (ficha: FichaDelLote) => {
     void imagen.ejecutar(async () => {
@@ -137,24 +148,12 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
     <Panel
       className="rec-aul-fichas"
       data-qa-geometry-member
-      title={<><Eye size={16} aria-hidden /> Fichas del lote</>}
+      aria-label="Fichas del lote"
       actions={(
         <>
           <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>
             <FlaskConical size={14} aria-hidden /> Ficha de prueba
           </PulsoButton>
-          <span className="rec-entrega-anclaje">
-            <PulsoButton
-              variant="secondary"
-              size="sm"
-              disabled={!fichaElegida || bajando}
-              onClick={() => { if (fichaElegida) bajarImagen(fichaElegida); }}
-              title={fichaElegida ? `Imagen de la ficha ${fichaElegida.codigo}` : undefined}
-            >
-              <Image size={14} aria-hidden /> Imagen de una ficha
-            </PulsoButton>
-            <ContenedorEntregable estado={imagen.estado} forma="anclada" onCerrar={imagen.cerrar} />
-          </span>
         </>
       )}
     >
@@ -238,6 +237,19 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
       ) : (
         <EstadoVacio icono={<Eye size={16} aria-hidden />} titulo="Sin fichas con este rol" />
       )}
+      {fichaElegida ? (
+        <FichaElegida
+          ficha={fichaElegida}
+          posicion={indiceElegida + 1}
+          total={actual.total}
+          revision={revision}
+          onAnterior={indiceElegida > 0 ? () => irA(indiceElegida - 1) : undefined}
+          onSiguiente={indiceElegida >= 0 && indiceElegida < todas.length - 1 ? () => irA(indiceElegida + 1) : undefined}
+          onBajarImagen={() => bajarImagen(fichaElegida)}
+          bajando={bajando}
+          anclaje={<ContenedorEntregable estado={imagen.estado} forma="anclada" onCerrar={imagen.cerrar} />}
+        />
+      ) : null}
     </Panel>
   );
 }

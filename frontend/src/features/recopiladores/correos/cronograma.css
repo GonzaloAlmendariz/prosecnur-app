@@ -1,7 +1,7 @@
 /* Cronograma de envíos del estudio: una columna por día, una fila por envío (copia la geometría de Supervisión). */
 
 .rec-env-estado { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.rec-env-resumen { margin: 0 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-env-resumen { margin: 0 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 .rec-env-grilla {
   --rec-env-col-nombre: 230px;
@@ -15,7 +15,7 @@
   background: var(--pulso-surface);
 }
 
-.rec-env-fila {
+.rec-cro-fila {
   display: grid;
   grid-template-columns: var(--rec-env-col-nombre) repeat(var(--rec-env-dias, 1), var(--rec-env-col-dia));
   width: max-content;
@@ -30,12 +30,15 @@
   background: var(--pulso-surface-2);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .rec-env-semanas > span { padding: var(--pulso-space-1) var(--pulso-space-2); font-weight: var(--pulso-weight-semibold); }
 .rec-env-semanas > span:first-child,
 .rec-env-dias > span:first-child { border-left: 0; }
+/* La esquina sobre los nombres no es una celda: sin fondo ni borde, como en Supervisión › Cortes. */
+.rec-cro-fila > .rec-env-esquina { background: transparent; box-shadow: none; }
 .rec-env-dias > span {
   display: flex;
   flex-direction: column;
@@ -45,11 +48,26 @@
   line-height: 1.2;
   box-shadow: inset 0 -1px 0 var(--pulso-border);
 }
+/* Alto fijo con sitio para la marca "Hoy": la cabecera no cambia de alto según el día (C2). */
+.rec-env-dias > span { justify-content: flex-end; align-self: stretch; min-height: 48px; }
 .rec-env-dias > span.is-fin { background: var(--pulso-surface-3); }
-.rec-env-dias > span > span:first-child { min-height: 1.2em; font-size: var(--pulso-type-micro-size); }
+.rec-env-dias > span.is-hoy {
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+  font-weight: var(--pulso-weight-bold);
+}
+.rec-env-dias b {
+  margin-bottom: 2px;
+  padding: 1px 7px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-module-fieldkit);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-micro-size);
+}
 
 .rec-env-titulo {
   padding: var(--pulso-space-2) var(--pulso-space-3);
+  font-size: var(--pulso-type-body-size);
   border-top: 1px solid var(--pulso-border);
   background: var(--pulso-module-fieldkit-soft);
   color: var(--pulso-module-fieldkit);
@@ -71,12 +89,13 @@
   min-width: 0;
   padding: var(--pulso-space-1) var(--pulso-space-3);
 }
-.rec-env-nombre > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--pulso-weight-semibold); }
-.rec-env-nombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-env-nombre > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.rec-env-nombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 .rec-env-celdas { display: contents; }
 .rec-env-dia { grid-row: 1; align-self: stretch; border-left: 1px solid var(--pulso-surface-3); }
 .rec-env-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 70%, transparent); }
+.rec-env-dia.is-hoy { background: color-mix(in srgb, var(--pulso-module-fieldkit) 7%, transparent); }
 
 .rec-env-marca {
   z-index: 1;
@@ -132,4 +151,9 @@
 .rec-cal-fila { display: grid; grid-template-columns: minmax(160px, 1fr) 150px 150px auto; align-items: center; gap: var(--pulso-space-2); }
 .rec-cal-problema, .rec-cal-falla { grid-column: 1 / -1; margin: 0; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
 .rec-cal-vacio { margin: 0; padding: var(--pulso-space-3); border: 1px dashed var(--pulso-border); border-radius: var(--pulso-radius-card); color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
-.rec-env-dias > span.is-evento, .rec-env-dia.is-evento { background: var(--pulso-surface-3); }
+/* Una fecha del calendario académico (feriado, exámenes) no es un fin de semana: lleva el tinte de aviso. */
+.rec-env-dias > span.is-evento, .rec-env-dia.is-evento, .rec-env-muestra-evento {
+  background: color-mix(in srgb, var(--pulso-warn-bg) 80%, transparent);
+}
+.rec-env-dias > span.is-evento { color: var(--pulso-warn-fg); }
+.rec-env-muestra-evento { border-color: var(--pulso-warn-border); }

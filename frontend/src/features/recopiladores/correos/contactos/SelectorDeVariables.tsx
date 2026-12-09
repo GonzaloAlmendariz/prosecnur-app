@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 
 import type { CandidataDeControl } from "../../../../api/mailContactos";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { Switch } from "../../../../components/Switch";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import type { ControlPanel } from "../../../../lib/navegacion/paneles";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { Loader2, SlidersHorizontal } from "../../../../vendor/lucide-react";
@@ -99,11 +99,12 @@ export function SelectorDeVariables({ panel, candidatas, control, guardando, err
                                 : formatoConteoDe(c.distintos, "categoría")}
                             </span>
                           </span>
-                          <Switch
+                          <PulsoSwitch
+                            size="sm"
                             checked={puesta}
                             disabled={bloqueada}
                             ariaLabel={c.label}
-                            onToggle={() => alternar(c.key)}
+                            onCheckedChange={() => alternar(c.key)}
                           />
                         </div>
                       </li>
@@ -119,11 +120,11 @@ export function SelectorDeVariables({ panel, candidatas, control, guardando, err
             </fieldset>
             {error ? <p className="rec-contactos-error" role="alert">{error}</p> : null}
             <div className="rec-contactos-variables-acciones">
-              <PulsoButton variant="ghost" size="sm" onClick={panel.cerrar}>Cancelar</PulsoButton>
+              <PulsoButton variant="secondary" size="sm" onClick={panel.cerrar}>Cancelar</PulsoButton>
               <PulsoButton type="submit" variant="primary" size="sm" disabled={guardando || sinCambios}>
                 {guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null}
                 {guardando
-                  ? "Guardando…"
+                  ? "Guardando"
                   : ordenado.length
                     ? `Usar ${formatoConteoDe(ordenado.length, "variable")}`
                     : control.length ? "Quitar las variables" : "Usar las variables"}

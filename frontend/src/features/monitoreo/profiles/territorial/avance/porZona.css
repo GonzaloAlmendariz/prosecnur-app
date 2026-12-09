@@ -30,7 +30,15 @@
   box-shadow: var(--pulso-shadow-low);
 }
 
-.mon-pz-tile.is-rotulo { justify-content: space-between; }
+/* El rótulo de la pestaña no es una cifra: va sobre el fondo, sin tarjeta, y las cifras quedan en tarjetas
+   iguales (N35). */
+.mon-pz-tile.is-rotulo {
+  justify-content: space-between;
+  padding-left: var(--pulso-space-1);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
 
 .mon-pz-tile small {
   color: var(--pulso-text-soft);

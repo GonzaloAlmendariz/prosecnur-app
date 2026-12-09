@@ -26,6 +26,17 @@ describe("Modelo › Cuotas del telefónico", () => {
     expect(textos.at(-1)).toEqual({ tono: "aviso", texto: "Chorrillos lleva 15 más y Pueblo Libre (PL) 18 menos que un reparto proporcional al universo." });
   });
 
+  it("nombra todas las categorías empatadas en el desvío mayor", () => {
+    const filas = [
+      { value: "Lima", universe: 438, meta: 143, desvio: 18 },
+      { value: "Norte", universe: 305, meta: 90, desvio: 3 },
+      { value: "Centro", universe: 205, meta: 50, desvio: -9 },
+      { value: "Oriente", universe: 205, meta: 50, desvio: -9 },
+    ] as unknown as Parameters<typeof validarMetas>[0]["filas"];
+    const textos = validarMetas({ filas, variable: "Región", objetivoTotal: 333 });
+    expect(textos.at(-1)?.texto).toBe("Lima lleva 18 más, y Centro y Oriente 9 menos cada una, que un reparto proporcional al universo.");
+  });
+
   it("avisa de categorías sin meta, metas sin base y una suma distinta del objetivo", () => {
     const textos = validarMetas({
       filas: metasConProporcion([
