@@ -118,26 +118,21 @@ input.tablero-datos-buscador {
 /* El nombre a la izquierda y la forma con las flechas siempre arriba a la derecha: un nombre largo parte en su
    columna y no empuja los controles a otra línea. */
 .tablero-datos-filtro-cab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-datos-filtro-titulo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--pulso-space-2) var(--pulso-space-3);
+  gap: var(--pulso-space-3);
 }
 
-/* Con la columna angosta, los controles van bajo el nombre en todos los filtros: lo decide el ancho de la lista y no
-   el de la ventana, porque el riel de pestañas y las dos columnas de la hoja le quitan ancho a cualquier tamaño. */
-.tablero-datos-declarados {
-  container-type: inline-size;
-}
-
-@container (max-width: 560px) {
-  .tablero-datos-filtro-cab {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tablero-datos-filtro-acciones {
-    justify-self: start;
-  }
+.tablero-datos-filtro-orden {
+  display: inline-flex;
+  gap: 2px;
 }
 
 .tablero-datos-filtro-nombre strong {
@@ -160,10 +155,10 @@ input.tablero-datos-buscador {
 }
 
 .tablero-datos-filtro-acciones {
-  display: inline-flex;
-  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2) var(--pulso-space-4);
 }
 
 .tablero-datos-categorias {
@@ -178,7 +173,8 @@ input.tablero-datos-buscador {
   display: grid;
   /* El nombre se lleva el ancho que sobra y va en una línea: todos los renglones miden lo mismo y los filetes
      quedan a la misma altura. Uno que no cabe se corta con puntos y va entero en `title`. */
-  grid-template-columns: minmax(0, 1fr) minmax(40px, 22%) auto;
+  /* Los casos van en una columna de ancho fijo: las barras de las dos columnas caen en la misma vertical (D7). */
+  grid-template-columns: minmax(0, 1fr) minmax(36px, 16%) 4.75rem;
   align-items: center;
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-1) 0;
@@ -211,6 +207,7 @@ input.tablero-datos-buscador {
 
 .tablero-datos-categoria-casos {
   flex: 0 0 auto;
+  text-align: right;
   font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
 }

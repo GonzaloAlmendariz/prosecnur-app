@@ -7,10 +7,10 @@
  * elegir.
  */
 
+import { AvisoDeChicas } from "./AvisoDeChicas";
 import { EmptyState } from "../../../../components/States";
 import { useState } from "react";
 
-import { Alert } from "../../../../components/Alert";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
@@ -41,18 +41,23 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
   const mayor = Math.max(0, ...v.categorias.filter(elegible).map((c) => c.n));
   return (
     <li className="tablero-datos-filtro-declarado">
+      {/* Dos filas (auditoría estética D7): el nombre entero con su orden, y debajo cómo se ofrece. */}
       <div className="tablero-datos-filtro-cab">
-        <span className="tablero-datos-filtro-nombre">
-          <strong>{nombre}</strong>
-          {nombre !== v.etiqueta ? <small>{v.etiqueta}</small> : null}
-        </span>
-        <span className="tablero-datos-filtro-acciones">
-          <PulsoSwitch
-            size="sm"
-            label="Ofrecer para comparar"
-            checked={filtrosParaComparar(tablero.cortes).includes(v.variable)}
-            onCheckedChange={(si) => editarDocumento((d) => ofrecerParaComparar(d, v.variable, si))}
-          />
+        <div className="tablero-datos-filtro-titulo">
+          <span className="tablero-datos-filtro-nombre">
+            <strong>{nombre}</strong>
+            {nombre !== v.etiqueta ? <small>{v.etiqueta}</small> : null}
+          </span>
+          <span className="tablero-datos-filtro-orden">
+            <PulsoButton variant="icon" size="sm" aria-label={`Subir ${nombre}`} ayuda="Subir" disabled={posicion === 0} onClick={() => editarDocumento((d) => moverFiltro(d, v.variable, -1))}>
+              <ArrowUp size={14} aria-hidden="true" />
+            </PulsoButton>
+            <PulsoButton variant="icon" size="sm" aria-label={`Bajar ${nombre}`} ayuda="Bajar" disabled={posicion === total - 1} onClick={() => editarDocumento((d) => moverFiltro(d, v.variable, 1))}>
+              <ArrowDown size={14} aria-hidden="true" />
+            </PulsoButton>
+          </span>
+        </div>
+        <div className="tablero-datos-filtro-acciones">
           <Segmentado
             compacto
             etiqueta={`Forma de ${nombre} en la barra`}
@@ -60,13 +65,13 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
             opciones={FORMAS_DE_CORTE.map((f) => [f, NOMBRE_FORMA[f]] as const)}
             alCambiar={(f) => editarDocumento((d) => formaDeFiltro(d, v.variable, f))}
           />
-          <PulsoButton variant="icon" size="sm" aria-label={`Subir ${nombre}`} ayuda="Subir" disabled={posicion === 0} onClick={() => editarDocumento((d) => moverFiltro(d, v.variable, -1))}>
-            <ArrowUp size={14} aria-hidden="true" />
-          </PulsoButton>
-          <PulsoButton variant="icon" size="sm" aria-label={`Bajar ${nombre}`} ayuda="Bajar" disabled={posicion === total - 1} onClick={() => editarDocumento((d) => moverFiltro(d, v.variable, 1))}>
-            <ArrowDown size={14} aria-hidden="true" />
-          </PulsoButton>
-        </span>
+          <PulsoSwitch
+            size="sm"
+            label="Ofrecer para comparar"
+            checked={filtrosParaComparar(tablero.cortes).includes(v.variable)}
+            onCheckedChange={(si) => editarDocumento((d) => ofrecerParaComparar(d, v.variable, si))}
+          />
+        </div>
       </div>
       <ul className="tablero-datos-categorias" data-qa-geometry-group={`tablero/datos/categorias/${v.variable}`} data-qa-geometry-contract="intrinsic">
         {v.categorias.map((c) => (
@@ -167,10 +172,7 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
           )}
         >
           {chicas.length ? (
-            <Alert kind={tablero.proteccion === "aviso" ? "info" : "warn"}>
-              <strong>{`${aviso.titulo}: ${aviso.detalle}.`}</strong>
-              {` ${chicas.join(", ")}.`}
-            </Alert>
+            <AvisoDeChicas kind={tablero.proteccion === "aviso" ? "info" : "warn"} titulo={`${aviso.titulo}: ${aviso.detalle}.`} chicas={chicas} />
           ) : null}
           {declarados.length ? (
             <ol className="tablero-datos-declarados" data-qa-geometry-group="tablero/datos/declarados" data-qa-geometry-contract="intrinsic">
