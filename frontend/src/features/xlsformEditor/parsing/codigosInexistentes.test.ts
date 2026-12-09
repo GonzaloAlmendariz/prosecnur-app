@@ -48,6 +48,7 @@ describe("aviso de código inexistente", () => {
     const a = avisos(wb);
     expect(a.map((d) => d.title)).toEqual(['"urbna" no es una opción de "Zona"']);
     expect(a[0]!.rowIndex).toBe(1);
+    expect(a[0]!.lista).toBe("zona");
     expect(a[0]!.detail).toBe('La condición de apertura usa zona = "urbna", que no se cumple nunca: "urbna" no está en la lista zona.');
   });
 
@@ -77,5 +78,17 @@ describe("aviso de código inexistente", () => {
     ));
     expect(a).toHaveLength(1);
     expect(a[0]!.title).toBe("2 comparaciones con códigos que no están en su lista");
+  });
+});
+
+describe("la ficha lleva a la lista del aviso", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { createElement } = await import("react");
+  const { AvisosFicha } = await import("../canvas/ficha/AvisosFicha");
+  const aviso = { id: "codigo-inexistente-1-relevant", level: "warn" as const, title: "t", detail: "d", lista: "zona" };
+
+  test("con lista y destino muestra el enlace; sin destino no", () => {
+    expect(renderToStaticMarkup(createElement(AvisosFicha, { avisos: [aviso], onIrALista: () => {} }))).toContain("Ver la lista <code>zona</code>");
+    expect(renderToStaticMarkup(createElement(AvisosFicha, { avisos: [aviso] }))).not.toContain("Ver la lista");
   });
 });

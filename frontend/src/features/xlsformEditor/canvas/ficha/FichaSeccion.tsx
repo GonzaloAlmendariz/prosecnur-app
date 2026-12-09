@@ -48,7 +48,7 @@ export function FichaSeccion({ datos }: { datos: DatosFicha }) {
     <>
       <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={posicion} conTipo={false} />
-        <AvisosFicha avisos={avisos} />
+        <AvisosFicha avisos={avisos} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
         <BloqueFicha titulo="Título">
           <CampoTexto
             etiqueta="Lo que ve el encuestado al entrar"

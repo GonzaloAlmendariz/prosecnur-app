@@ -188,6 +188,13 @@ input.xfh-texto { height: 36px; padding-block: 0; border-radius: 8px; }
 .xfh-aviso.is-error { background: var(--pulso-danger-bg); border: 1px solid var(--pulso-danger-border); color: var(--pulso-danger-fg); }
 .xfh-aviso svg { margin-top: 2px; }
 .xfh-aviso p { margin: 2px 0 0; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+.xfh-aviso__ir {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin-top: 4px; padding: 0;
+  border: 0; background: none; font: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); cursor: pointer;
+}
+.xfh-aviso__ir:hover { text-decoration: underline; }
+.xfh-aviso__ir:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: 4px; }
 .xfh-aviso-suave { margin: 0; padding: 12px 14px; border: 1px dashed var(--pulso-border-strong); border-radius: 10px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 
 /* — Lista de opciones — */

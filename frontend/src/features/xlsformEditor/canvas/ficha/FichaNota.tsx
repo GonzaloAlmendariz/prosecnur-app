@@ -32,7 +32,7 @@ export function FichaNota({ datos }: { datos: DatosFicha }) {
     <>
       <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={`Sin respuesta, ${donde}`} conTipo />
-        <AvisosFicha avisos={avisos} />
+        <AvisosFicha avisos={avisos} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
         {delExperimento ? (
           <NotaExperimentoFicha node={node} structure={structure} titulo={delExperimento.titulo} onEditarDiseno={() => acciones.irPestana("experimentos", delExperimento.foco)} />
         ) : null}
