@@ -30,9 +30,11 @@ import { indiceDeManzanas, type IndiceDeManzanas } from "./gpsJornadaModel";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { DialogoDeManzanaEnUso, PANEL_MANZANA } from "../avance/DialogoDeManzanaEnUso";
 import { focoDeAccion, fraseDeConsulta, leerFocoDeAccion } from "../avance/manzanaEnUsoModelo";
+import { useRetirarPanelSinElemento } from "../../../core/panelSinElemento";
 import "./bandeja.css";
 import "../avance/manzanaEnUso.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 type Vista = "bandeja" | "umps" | "manzanas" | "no-cuentan" | "anulados";
 
@@ -75,6 +77,7 @@ function BandejaTabImpl({
   const enFoco = leerFocoDeBandeja(foco);
   const motivo = enFoco.motivo;
   const [distrito, setDistrito] = useState<string | null>(null);
+  const porCuotas = useEnvioPorCuotas();
   const [vista, setVista] = useState<Vista>("bandeja");
   const anular = usePanelDireccionable(PANEL_ANULAR);
   const panelManzana = usePanelDireccionable(PANEL_MANZANA);
@@ -85,6 +88,9 @@ function BandejaTabImpl({
   const elegido = casoEnFoco(filas, enFoco.caso);
   // La ficha es el panel `caso` (`panel=caso&foco=55d44a44`): al salir de la pestaña se cierra con su foco.
   const ficha = useFichaDelCaso({ foco, hayCaso: elegido != null, otroPanelAbierto: anular.abierto || panelManzana.abierto, escribirFoco });
+  useRetirarPanelSinElemento(ficha, { listo: modelo.disponible, hayElemento: elegido != null });
+  useRetirarPanelSinElemento(anular, { listo: modelo.disponible, hayElemento: elegido != null });
+  useRetirarPanelSinElemento(panelManzana, { listo: modelo.disponible, hayElemento: consultaElegida != null });
   const elegir = (caso: CasoDeBandeja | null) => escribirFoco(focoDeBandeja(motivo, caso ? claveDeCaso(caso) : null), { panel: caso ? PANEL_CASO.id : null });
   // Otro filtro conserva la ficha si su caso sigue en la lista; si no, la cierra también en la dirección.
   const filtrar = (nuevoMotivo: MotivoDeBandeja | null, nuevoDistrito: string | null) => {
@@ -162,9 +168,12 @@ function BandejaTabImpl({
             <button type="button" aria-pressed={vista === "bandeja"} className={vista === "bandeja" ? "is-active" : ""} onClick={() => setVista("bandeja")}>
               Casos en observación <b>{fmt(modelo.casosEnObservacion)}</b>
             </button>
-            <button type="button" aria-pressed={vista === "umps"} className={vista === "umps" ? "is-active" : ""} onClick={() => setVista("umps")}>
-              UMP iniciadas incompletas <b>{fmt(modelo.umpsIncompletas.length)}</b>
-            </button>
+            {/* N52: por cuotas no hay UMP; la cola de UMP iniciadas incompletas no se ofrece. */}
+            {porCuotas ? null : (
+              <button type="button" aria-pressed={vista === "umps"} className={vista === "umps" ? "is-active" : ""} onClick={() => setVista("umps")}>
+                UMP iniciadas incompletas <b>{fmt(modelo.umpsIncompletas.length)}</b>
+              </button>
+            )}
             {modelo.consultasDeManzana.length ? (
               <button type="button" aria-pressed={vista === "manzanas"} className={vista === "manzanas" ? "is-active" : ""} onClick={() => setVista("manzanas")}>
                 Manzana por decidir <b>{fmt(modelo.consultasDeManzana.length)}</b>
@@ -234,7 +243,15 @@ function BandejaTabImpl({
               </tbody>
             </table>
           ) : (
-            <p className="mon-ban-sin-casos">Sin casos en esta cola.</p>
+            // N33/N53: el vacío del kit, centrado en el panel, como Anulaciones e Historial.
+            <EstadoVacio
+              tamano="normal"
+              className="mon-ban-sin-filas"
+              icono={<Inbox size={18} />}
+              titulo={motivo || distrito ? "Sin casos con este filtro" : "Sin casos en observación"}
+              descripcion={motivo || distrito ? "Ningún caso en observación tiene ese motivo o distrito." : "Ninguna encuesta del corte quedó en observación por GPS, duración ni registro."}
+              accion={motivo || distrito ? <PulsoButton variant="secondary" size="sm" onClick={() => filtrar(null, null)}>Quitar el filtro</PulsoButton> : undefined}
+            />
           )}
         </div>
       </section>
@@ -372,7 +389,7 @@ function TablaDeConsultasDeManzana({
 
 /** Las UMP que empezaron y siguen bajo su meta: no son casos, van aparte. */
 function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
-  if (!umps.length) return <p className="mon-ban-sin-casos">Ninguna UMP iniciada quedó incompleta.</p>;
+  if (!umps.length) return <EstadoVacio tamano="normal" className="mon-ban-sin-filas" icono={<Inbox size={18} />} titulo="Sin UMP incompletas" descripcion="Ninguna UMP iniciada quedó incompleta en el corte." />;
   return (
     <table className="mon-ban-tabla">
       <thead>

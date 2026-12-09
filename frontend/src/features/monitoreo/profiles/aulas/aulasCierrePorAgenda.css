@@ -115,8 +115,6 @@
    sería ruido, y quitarlo del todo dejaría un eje de números sin unidad. */
 .mon-profile-page.is-aulas-flow .aulas-cpa-eje b {
   font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--pulso-text-faint);
 }
 

@@ -68,8 +68,6 @@
 
 .acr-sa .mon-outputs-audience-tabs button span {
   font-size: var(--pulso-type-micro-size);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .acr-sa .mon-outputs-audience-tabs button strong {

@@ -59,19 +59,17 @@ function useRailALaVista(seccion: SeccionTerritorial, pestana: string, cuantas: 
 
 /**
  * Rail de pestañas del territorial: a toda altura, sólo íconos, con divisores
- * entre los grupos de Control y el corte al pie.
+ * entre los grupos de Control. El corte lo dice la barra del modo (N7).
  */
 export function RailTerritorial({
   seccion,
   pestana,
   pestanas,
-  corte,
   onCambioPestana,
 }: {
   seccion: SeccionTerritorial;
   pestana: string;
   pestanas: readonly MonitoreoWorkbenchRailTab[];
-  corte: string;
   onCambioPestana: (pestana: string) => void;
 }) {
   const definicion = definicionDe(seccion);
@@ -87,8 +85,6 @@ export function RailTerritorial({
       localTabs={pestanas}
       routeSectionLabel={definicion.label}
       routeShortLabel={definicion.label}
-      statusAriaLabel="Corte del monitoreo"
-      statusItems={[{ label: "Corte", value: corte || "Sin actualización", ready: Boolean(corte) }]}
       onCambioPestana={(key) => onCambioPestana(key)}
     />
   );

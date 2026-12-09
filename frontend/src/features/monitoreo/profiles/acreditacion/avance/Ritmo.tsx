@@ -152,7 +152,7 @@ export function RitmoVista({ actores, diarioGeneral, diarioPorPublico, fuentes, 
                         className={`is-num acr-ri-celda${valor ? "" : " is-cero"}`}
                         style={valor ? { background: `color-mix(in srgb, var(--acr-efectiva) ${Math.round(8 + 62 * (valor / Math.max(1, mapa.maximo)))}%, var(--pulso-surface))`, color: valor / Math.max(1, mapa.maximo) > 0.55 ? "var(--pulso-surface)" : undefined } : undefined}
                       >
-                        {valor ? fmt(valor) : "·"}
+                        {fmt(valor)}
                       </td>
                     ))}
                   </tr>

@@ -27,7 +27,7 @@
 .aulas-ficha-codigo { font-size: 1.05rem; font-weight: 700; }
 .aulas-ficha-estado {
   border-radius: 999px; padding: 1px 8px; font-size: var(--aulas-min);
-  font-weight: 650; text-transform: uppercase; letter-spacing: 0.03em;
+  font-weight: 650;
   background: color-mix(in srgb, var(--aulas-ficha-tono) 14%, transparent);
   color: var(--aulas-ficha-tono);
 }
@@ -45,8 +45,8 @@
  * forma. Gonzalo, viéndolo: «el formato está roto». */
 .aulas-ficha-grupo { margin: 12px 0 0; }
 .aulas-ficha-grupo-titulo {
-  font-size: var(--aulas-min); font-weight: 650; text-transform: uppercase;
-  letter-spacing: 0.04em; color: var(--pulso-text-soft);
+  font-size: var(--aulas-min); font-weight: 650;
+  color: var(--pulso-text-soft);
   margin: 0 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--pulso-border);
 }
 .aulas-ficha-pares {
@@ -125,8 +125,6 @@
   margin-bottom: 3px;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-soft);
 }
 

@@ -348,8 +348,6 @@
 .aulas-reemplazo-duelo-lados .vara {
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 .aulas-reemplazo-duelo-lados .es-parecido .vara { color: var(--pulso-primary); }
 .aulas-reemplazo-duelo-lados .es-ayuda .vara { color: var(--module-accent, var(--pulso-primary)); }
@@ -430,8 +428,6 @@
   color: var(--module-accent, var(--pulso-primary));
   font-size: var(--pulso-type-micro-size);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .aulas-reemplazo-curso {

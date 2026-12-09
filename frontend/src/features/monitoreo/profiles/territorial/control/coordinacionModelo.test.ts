@@ -33,7 +33,7 @@ describe("controlDeCoordinacion", () => {
     // Sin registro: rayas, no ceros.
     expect(c.porCodigo.get("P101")).toMatchObject({ declaradas: "—", rendimiento: "—", supervision: "—" });
     expect(c.hayAlerta).toBe(true);
-    expect(c.resumen).toContain("1 no cuadran con Kobo");
+    expect(c.resumen).toContain("1 no cuadran con la plataforma");
     expect(c.resumen).toContain("lo declarado no se suma");
   });
 
@@ -45,9 +45,9 @@ describe("controlDeCoordinacion", () => {
   it("en UMP la diferencia por manzana se marca cuando no cuadra", () => {
     const col = columnaPlanificada(normalizeAsignacionPlanificada(crudo));
     if (col.tipo !== "columna") throw new Error("esperaba columna");
-    expect(col.porManzana.get("M2")?.declarado?.coordinacion).toEqual({ texto: "Coordinación 3, Kobo 1", distinto: true });
+    expect(col.porManzana.get("M2")?.declarado?.coordinacion).toEqual({ texto: "Coordinación 3, plataforma 1", distinto: true });
     expect(col.porManzana.get("M1")?.declarado?.coordinacion?.distinto).toBe(false);
-    expect(col.resumen).toContain("Coordinación declara 2 UMP; 1 no cuadra con Kobo.");
+    expect(col.resumen).toContain("Coordinación declara 2 UMP; 1 no cuadra con la plataforma.");
   });
 });
 

@@ -48,11 +48,11 @@ describe("C7: estado declarado por campo", () => {
     expect(c.porManzana.get("M4")?.declarado).toEqual({
       estado: "Finalizada",
       fechas: "salió 2026-10-01, entregó 2026-10-02",
-      contraste: "Campo la da por finalizada y no llegó ninguna respuesta a Kobo.",
+      contraste: "Campo la da por finalizada y no llegó ninguna respuesta a la plataforma.",
       conteo: null,
       coordinacion: null,
     });
-    expect(c.resumen).toContain("Estado declarado por campo en 1; 1 no cuadra con Kobo.");
+    expect(c.resumen).toContain("Estado declarado por campo en 1; 1 no cuadra con la plataforma.");
   });
 });
 
@@ -66,7 +66,7 @@ describe("P2: efectivas del consolidado contra Kobo", () => {
     });
     const c = columnaPlanificada(a);
     if (c.tipo !== "columna") throw new Error("sin columna");
-    expect(c.porManzana.get("M2")?.declarado?.conteo).toEqual({ texto: "Campo 5, Kobo 1", distinto: true });
-    expect(c.resumen).toContain("Efectivas del consolidado en 1; 1 distinta de Kobo.");
+    expect(c.porManzana.get("M2")?.declarado?.conteo).toEqual({ texto: "Campo 5, plataforma 1", distinto: true });
+    expect(c.resumen).toContain("Efectivas del consolidado en 1; 1 distinta de la plataforma.");
   });
 });

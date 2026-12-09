@@ -16,6 +16,7 @@ import type {
   MonitoreoTerritorialOperationalAdjustmentsPayload,
 } from "../../../../api/client";
 import { formatInternalQueryDateAxisLabel } from "../../internalQueries";
+import { pedirConfirmacion } from "../../../../components/ConfirmarAccion";
 
 type AppliedStatusFilter = "all" | "active" | "reverted";
 
@@ -253,7 +254,13 @@ export function TerritorialOperationalAdjustmentsWorkspace({
   const revertItem = async (item: MonitoreoTerritorialOperationalAdjustment) => {
     const id = stringOrEmpty(item.id).trim();
     if (!id || !onRevert || saving || busyId) return;
-    const confirmed = window.confirm("¿Revertir esta subsanación operativa? El registro quedará en el historial del proyecto.");
+    const confirmed = await pedirConfirmacion({
+      titulo: "Revertir la subsanación",
+      causa: "La subsanación deja de aplicarse; su registro queda en el historial del proyecto.",
+      accion: "Revertir",
+      icono: "descartar",
+      tono: "aviso",
+    });
     if (!confirmed) return;
     setBusyId(id);
     setMessage("");
@@ -270,7 +277,12 @@ export function TerritorialOperationalAdjustmentsWorkspace({
 
   const resetAll = async () => {
     if (!onReset || saving || busyId) return;
-    const confirmed = window.confirm("¿Reiniciar las subsanaciones operativas de esta fase? Se limpiará la capa local y se recalcularán paquetes completos desde cero. Kobo no se modifica.");
+    const confirmed = await pedirConfirmacion({
+      titulo: "Reiniciar las subsanaciones de la fase",
+      causa: "Se quitan todas las subsanaciones de esta fase y los paquetes se recalculan desde cero. Las respuestas de la plataforma no cambian.",
+      accion: "Reiniciar",
+      icono: "descartar",
+    });
     if (!confirmed) return;
     setBusyId("__reset__");
     setMessage("");

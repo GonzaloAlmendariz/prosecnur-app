@@ -9,6 +9,7 @@ import { construirPadron, estadoDeExcepcion, ROTULO_DE_ESTADO } from "./padronMo
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import "./insumos.css";
+import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
 
 /**
  * Insumos › Padrón (territorial.md §3.3): quién está en el padrón y cuánto
@@ -25,6 +26,7 @@ function PadronTabImpl({
   state: MonitoreoState | null;
   onReemplazar: () => void;
 }) {
+  const porCuotas = useEnvioPorCuotas();
   const modelo = useMemo(() => construirPadron(state, reports), [reports, state]);
   const [, escribirFoco] = useFocoMonitoreo();
   // Estado solo dice la excepción (sin casos, fuera de la base): si ningún código la tiene, la columna entera quedaba vacía.
@@ -61,7 +63,7 @@ function PadronTabImpl({
                   <th scope="col">Código</th>
                   <th scope="col">Nombre</th>
                   <th scope="col" className="is-num">Casos</th>
-                  <th scope="col" className="is-num">UMP con casos</th>
+                  {porCuotas ? null : <th scope="col" className="is-num">UMP con casos</th>}
                   <th scope="col">Último</th>
                   {conExcepcion ? <th scope="col">Estado</th> : null}
                 </tr>
@@ -72,7 +74,7 @@ function PadronTabImpl({
                     <th scope="row">{fila.codigo}</th>
                     <td>{fila.nombre}</td>
                     <td className="is-num">{modelo.conCasos ? fmt(fila.casos) : "—"}</td>
-                    <td className="is-num">{modelo.conCasos ? fmt(fila.umps) : "—"}</td>
+                    {porCuotas ? null : <td className="is-num">{modelo.conCasos ? fmt(fila.umps) : "—"}</td>}
                     <td>{fila.ultimo || "—"}</td>
                     {conExcepcion ? <td><EstadoDelCodigo estado={estadoDeExcepcion(fila.estado)} /></td> : null}
                   </tr>

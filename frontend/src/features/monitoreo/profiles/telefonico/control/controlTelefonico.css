@@ -55,7 +55,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   white-space: nowrap;
 }
 
@@ -136,8 +136,8 @@
   border-top: 0;
   background: var(--pulso-header-row);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -169,7 +169,7 @@
 
 .mon-ctl-tabla tbody th,
 .mon-ctl-tabla tfoot th {
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .mon-ctl-tabla tr.is-total th {
@@ -208,53 +208,6 @@
 
 .mon-barrido-embudo-cabecera {
   border-bottom: 1px solid var(--pulso-border);
-}
-
-.mon-barrido-embudo {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--pulso-space-6);
-  padding: var(--pulso-space-4);
-}
-
-.mon-barrido-tarjeta {
-  display: grid;
-  grid-template-rows: auto auto 16px auto;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.mon-barrido .mon-barrido-tarjeta > strong {
-  font-size: 30px;
-  font-weight: var(--pulso-weight-heavy);
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  text-align: left;
-}
-
-.mon-barrido-tarjeta-barra {
-  display: flex;
-  height: 16px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--pulso-bg-deep);
-}
-
-.mon-barrido-tarjeta-barra i {
-  display: block;
-  height: 100%;
-}
-
-.mon-barrido-tarjeta-barra .is-llamados { background: var(--pulso-accent-steel); }
-.mon-barrido-tarjeta-barra .is-sin-llamar { background: var(--pulso-border-strong); }
-.mon-barrido-tarjeta-barra .is-asignados { background: color-mix(in srgb, var(--pulso-accent-steel) 55%, var(--pulso-surface)); }
-.mon-barrido-tarjeta-barra .is-efectiva { background: var(--pulso-resultado-efectiva); }
-
-.mon-barrido-tarjeta-nota {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
 }
 
 /* El listado por segmento mide lo que sus filas: con `flex-shrink` y
@@ -351,7 +304,8 @@
 }
 
 .mon-barrido-columnas b {
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-barrido-columnas i {
@@ -360,7 +314,7 @@
   height: calc(var(--alto) * 0.78);
   min-height: 3px;
   border-radius: 4px 4px 0 0;
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 .mon-barrido-columnas .is-otra i {
@@ -370,6 +324,7 @@
 .mon-barrido-columnas em {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-style: normal;
   white-space: nowrap;
 }
@@ -414,7 +369,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 /* Alto natural: la lista mide lo que pide y, si no cabe, desplaza dentro. */
@@ -468,16 +423,16 @@
 }
 
 .mon-barrido-familia.is-efectiva,
-.mon-equipo .is-efectiva { --familia: var(--pulso-resultado-efectiva); }
+.mon-equipo .is-efectiva { --familia: var(--mon-estado-efectiva); }
 .mon-barrido-familia.is-parcial,
-.mon-equipo .is-parcial { --familia: color-mix(in srgb, var(--pulso-resultado-efectiva) 50%, var(--pulso-surface)); }
+.mon-equipo .is-parcial { --familia: var(--mon-estado-parcial); }
 .mon-barrido-familia.is-rechazo,
-.mon-equipo .is-rechazo { --familia: var(--pulso-warn-fg); }
+.mon-equipo .is-rechazo { --familia: var(--mon-estado-rechazo); }
 .mon-barrido-familia.is-reintentable,
-.mon-equipo .is-reintentable { --familia: var(--pulso-warn-accent); }
+.mon-equipo .is-reintentable { --familia: var(--mon-estado-reintentable); }
 .mon-barrido-familia.is-terminal,
-.mon-equipo .is-terminal { --familia: var(--pulso-text-faint); }
-.mon-equipo .is-sin-llamar { --familia: var(--pulso-border-strong); }
+.mon-equipo .is-terminal { --familia: var(--mon-estado-terminal); }
+.mon-equipo .is-sin-llamar { --familia: var(--mon-estado-sin-llamar); }
 
 .mon-barrido-status-pie {
   padding: var(--pulso-space-3) var(--pulso-space-4);
@@ -518,10 +473,6 @@
   .mon-barrido-status-lista {
     min-height: auto;
     overflow: visible;
-  }
-
-  .mon-barrido-embudo {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -583,7 +534,7 @@
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   text-align: left;
   cursor: pointer;
 }
@@ -806,7 +757,8 @@
 
 .mon-equipo-ficha-titulo b {
   overflow-wrap: anywhere;
-  font-size: var(--pulso-type-title-size);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
   line-height: 1.2;
 }
 
@@ -821,7 +773,7 @@
   background: var(--pulso-info-bg);
   color: var(--pulso-primary);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-subtitle-weight);
   letter-spacing: 0.02em;
 }
 
@@ -865,13 +817,14 @@
 
 .mon-equipo-cifras b {
   font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-kpi-weight);
   line-height: 1.15;
 }
 
 .mon-equipo-cifras small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.3;
 }
 
@@ -903,6 +856,7 @@
 .mon-equipo-bloque-cabecera > span {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1167,7 +1121,7 @@
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-subtitle-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 /* La duración y las reglas miden 224 px fijos; el alto que sobra es del
@@ -1197,7 +1151,7 @@
 }
 
 .mon-respuestas-histograma i {
-  background: var(--pulso-brand-navy);
+  background: var(--mon-dato);
 }
 
 /* Lo que se revisa son las cortas: el tramo «< 5 min» en ámbar. Una larga no
@@ -1235,9 +1189,9 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .mon-respuestas-reglas li em.is-aviso {
@@ -1375,7 +1329,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--pulso-accent-steel);
+  background: var(--mon-dato);
 }
 
 .mon-respuestas-barra i b.is-corta {
@@ -1405,8 +1359,8 @@
   padding: 0 8px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -1722,9 +1676,9 @@
   padding: 0 8px;
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   vertical-align: 1px;
 }
 
@@ -1822,6 +1776,7 @@
   grid-column: 1 / -1;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-avisos-lista-casos li small:empty {
@@ -1842,6 +1797,7 @@
 .mon-avisos-ficha h3 {
   margin: 0;
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
 }
 
 .mon-avisos-ficha-cifra {
@@ -2090,3 +2046,18 @@
   align-items: center;
   min-height: 56px;
 }
+
+/* Copiar los casos del aviso para el chat del equipo (la app no escribe en la hoja). */
+.mon-avisos-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.mon-avisos-copia {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-avisos-copia.is-exito { color: var(--pulso-success-fg); }
+.mon-avisos-copia.is-error { color: var(--pulso-danger-fg); }

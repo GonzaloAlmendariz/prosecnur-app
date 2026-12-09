@@ -32,6 +32,12 @@ export type PanelDeclarado = {
   /** Tipo de superficie; el QA visual lo usa para saber qué esperar. */
   clase: "dialogo" | "sideover" | "popover" | "inspector";
   alias?: readonly AliasPanelLegacy[];
+  /**
+   * El panel se abre sobre un elemento elegido (`foco`: un caso, una manzana, una variable). Sin él, o con uno que ya
+   * no está en los datos, se retira de la dirección (`useRetirarPanelSinElemento`). El QA que abre paneles por
+   * dirección debe pasarle un `foco` real (B17 de la auditoría estética 2026-12-09).
+   */
+  requiereElemento?: true;
 };
 
 // ---------------------------------------------------------------------------
