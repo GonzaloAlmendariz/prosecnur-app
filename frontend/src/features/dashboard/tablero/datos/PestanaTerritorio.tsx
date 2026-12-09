@@ -40,6 +40,7 @@ import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
 import { NIVELES_TERRITORIO, type FuenteDelTablero, type NivelTerritorio, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { SeccionZonas } from "./SeccionZonas";
+import { VistaDelTerritorio } from "./VistaDelTerritorio";
 import "../bloques/mapaZonas.css";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { capasDe } from "../modelo/bases";
@@ -93,7 +94,10 @@ function textoDeEstado(
   const par = t?.emparejadas.find((e) => e.codigo === codigo);
   if (par && par.ubigeo === guardado) {
     const area = carga.geo.areas.find((a) => a.ubigeo === par.ubigeo);
-    const nombre = area ? `Área: ${nombreDelArea(area.nombre, etiqueta)}` : "Con área";
+    // El área solo se nombra cuando no es la misma opción con otro rótulo: "Área: Arequipa" junto a Arequipa repetía
+    // el nombre de la fila (auditoría estética D2).
+    const deArea = area ? nombreDelArea(area.nombre, etiqueta) : null;
+    const nombre = deArea && deArea !== etiqueta ? `Área: ${deArea}` : "Con área";
     // Varias opciones con el mismo código: el motor suma sus casos en esa área.
     const juntas = t?.emparejadas.filter((e) => e.ubigeo === par.ubigeo).length ?? 1;
     return { texto: juntas > 1 ? `${nombre}. ${textoDeAreaCompartida(juntas)}` : nombre, tono: "bien" };
@@ -111,6 +115,8 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
   const pregunta = terr ? fuente.variables.find((v) => v.variable === terr.variable) ?? null : null;
   const [borradores, setBorradores] = useState<Record<string, string>>({});
   const [leida, setLeida] = useState<{ clave: string | null; carga: CargaDelMapa }>({ clave: null, carga: { estado: "sin" } });
+  // El área de la fila bajo el puntero o con el foco, marcada en la vista previa.
+  const [marcada, setMarcada] = useState<string | null>(null);
 
   // El mapa se pide al motor con lo guardado: cuando cambia el territorio guardado, se vuelve a pedir.
   const base = capas.base_datos;
@@ -228,13 +234,14 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             <Alert kind="info">{avisosAparte(carga.geo).map((a) => <span key={a.codigo} className="tablero-aviso-plantilla">{a.mensaje}</span>)}</Alert>
           ) : null}
           {carga.estado === "cargando" && !Object.keys(borradores).length ? <LoadingBlock label="Leyendo la cartografía" variant="inline" /> : null}
+          <div className="tablero-territorio-cuerpo" data-con-vista={carga.estado === "listo" ? "si" : undefined}>
           <ul className="tablero-territorio-areas" data-qa-geometry-group="tablero/datos/areas" data-qa-geometry-contract="equal">
             {pregunta.opciones.map((o) => {
               const ubigeo = terr.ambitos.find((a) => a.codigo === o.codigo)?.ubigeo ?? null;
               const valor = borradores[o.codigo] ?? ubigeo ?? "";
               const estado = textoDeEstado(o.codigo, o.etiqueta || null, borradores[o.codigo], nivel, ubigeo, carga, sugeridaDe.get(o.codigo));
               return (
-                <li key={o.codigo} className="tablero-territorio-area">
+                <li key={o.codigo} className="tablero-territorio-area" onMouseEnter={() => setMarcada(o.codigo)} onMouseLeave={() => setMarcada(null)} onFocus={() => setMarcada(o.codigo)} onBlur={() => setMarcada(null)}>
                   <span className="tablero-territorio-opcion">{o.etiqueta || o.codigo}</span>
                   <PulsoInput
                     size="sm"
@@ -252,6 +259,10 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
               );
             })}
           </ul>
+          {carga.estado === "listo" ? (
+            <VistaDelTerritorio geo={carga.geo} rotulos={Object.fromEntries(pregunta.opciones.map((o) => [o.codigo, o.etiqueta || o.codigo]))} marcada={marcada} />
+          ) : null}
+          </div>
           {sugerencias.length ? (
             <datalist id="tablero-territorio-sugerencias">
               {sugerencias.map((a) => <option key={a.ubigeo} value={a.ubigeo}>{nombreDeLugar(a.nombre)}</option>)}

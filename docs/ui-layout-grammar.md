@@ -309,6 +309,27 @@ un panel local.
 - En workbenches, los rails usan `pulso-adaptive-rail` y las áreas principales `pulso-adaptive-main`.
 - Dashboard mantiene su gramática `dash-*` hasta una migración dedicada.
 
+## Piezas únicas del kit
+
+Cada una de estas cosas se dibuja de una sola manera en toda la app (identidad transversal, 9 dic 2026). Una vista
+nueva o un revamp usa la pieza del kit; una piel propia del módulo encima de ella es deuda.
+
+| Qué | Pieza | Tamaños o variantes |
+|---|---|---|
+| Cabecera de pestaña | `components/TabHeading.tsx` | estándar (ícono, título y una línea opcional) para vistas de documento y mesas; compacta o sección (título y cifras en línea) para vistas densas de operación. Sin frase cuando el título ya dice qué es. Nada de migas en mayúsculas en lugar del título |
+| Vacío | `components/EstadoVacio.tsx` | normal (pestaña entera, centrado) y compacto (bloque dentro de una sección). Dice la causa y ofrece la acción que lo resuelve. Nunca texto suelto, recuadro punteado propio ni una línea con ícono de información |
+| Cifra | `components/CifrasEnTarjeta.tsx` (tarjetas) y `components/procesamiento/CifrasDePestana.tsx` (cabecera) | Rótulo en frase, valor, nota y barra opcionales; el tono pinta el número |
+| Botón primario | `PulsoButton variant="primary"` | Uno por vista, en el tono del módulo (`--pulso-button-accent`). El marino o cualquier otro color de relleno no es primario de un módulo |
+| Una opción entre pocas | `.pulso-segmentado` sobre `GlidingTabList` | normal y `is-compacto` |
+| Ir a otro módulo | `components/AbrirEnModulo.tsx` | "Abrir X" o "Abrir vista en X", con el ícono y el tono del destino |
+| Espera | `LoadingBlock` / `CargaDeBloque` | Rótulo con un solo carácter "…" |
+| Aviso efímero | `toast` de `components/toasterStore.ts` | Una acción como máximo ("Deshacer") |
+| Campo de fecha | `components/CampoFecha.tsx` | Nunca `<input type="date">`: el nativo cambia con el idioma del sistema |
+| Hace cuánto | `haceCuanto` y `fechaDelDia` de `lib/tiempoRelativo.ts` | "hace 9 h", "ayer", "6 dic"; nunca "06/12/2026" ni "6 dic." |
+
+Márgenes: el contenido de toda vista comparte los bordes de la barra del módulo (`--pulso-shell-gutter-*`). La reserva
+del canal de scroll (`scrollbar-gutter`) no desplaza el contenido respecto de la barra.
+
 ## QA rápido de layout
 
 Para comprobar layout sin pelear con servidores o navegación manual, usar `scripts/ui-quick-check.mjs`.

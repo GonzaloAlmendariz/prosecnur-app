@@ -35,6 +35,11 @@ const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/movimie
 const EXTERNOS_PERMITIDOS = ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "html-to-image", "lucide-react"];
 const PROHIBIDAS = ["api/", "lib/", "components/", "features/dashboard/tablero/estado/"] as const;
 /**
+ * Única pieza de lib/ que viaja: `lib/teclado.ts` no importa nada y es donde vive el «⌘» de cada sistema
+ * (contrato `lib/teclado.contract.test.ts`). El lector la usa para rotular sus atajos igual que la app.
+ */
+const LIB_PUBLICABLE = ["lib/teclado.ts"];
+/**
  * Deuda declarada (K15): `bloques/Cifra.tsx` aún importa `lector/nombreDeLaBase.ts`, un reexport de
  * `lector/publicado/nombreDeLaBase.ts`. Es el único archivo fuera de lo publicable que se tolera; el último test lo
  * obliga a borrarse cuando `Cifra.tsx` apunte a la ruta nueva.
@@ -60,7 +65,7 @@ export function importaciones(fuente: string): Importacion[] {
 
 /** Motivo por el que un archivo alcanzado no puede viajar en el visor, o `null`. */
 export function motivoDeArchivo(rutaRelativa: string): string | null {
-  if (HOJAS_PERMITIDAS.includes(rutaRelativa)) return null;
+  if (HOJAS_PERMITIDAS.includes(rutaRelativa) || LIB_PUBLICABLE.includes(rutaRelativa)) return null;
   if (PROHIBIDAS.some((p) => rutaRelativa.startsWith(p)) || /(?:^|\/)(?:\w*Store|store)\.tsx?$/.test(rutaRelativa)) {
     return "es de la app";
   }
@@ -136,6 +141,7 @@ describe("el visor alcanza solo lo publicable", () => {
   it("los detectores reconocen lo que prohíben (no es un guard que no guarda)", () => {
     expect(motivoDeArchivo("api/core.ts")).toBe("es de la app");
     expect(motivoDeArchivo("lib/formatoNumero.ts")).toBe("es de la app");
+    expect(motivoDeArchivo("lib/teclado.ts")).toBeNull();
     expect(motivoDeArchivo("components/Panel.tsx")).toBe("es de la app");
     expect(motivoDeArchivo("features/dashboard/tablero/estado/useCargasEnVivo.ts")).toBe("es de la app");
     expect(motivoDeArchivo("features/dashboard/tablero/bloques/tableroStore.ts")).toBe("es de la app");

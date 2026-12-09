@@ -172,7 +172,7 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
         ? textoDeBase(lectura.partes[0].resultado) || null
         : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
       {segunCarga(carga, (res) => {
         if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
         if (lectura.estado === "sin_partes") {

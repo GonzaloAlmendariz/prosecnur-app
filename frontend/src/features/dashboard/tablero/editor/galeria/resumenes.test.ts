@@ -37,7 +37,7 @@ describe("oferta de gráficos de resumen", () => {
   it("lo que falta apaga la entrada con su causa", () => {
     const numerica = por(entrada(bloqueDePrueba("cifra", { variables: ["edad"], medida: "media" })));
     expect(numerica.brecha).toMatchObject({ estado: "apagada", causa: "Pide una pregunta de una opción o de escala." });
-    expect(numerica.salto.causa).toBe("La pregunta filtro tiene que ser una sola, de una opción.");
+    expect(numerica.salto.causa).toBe("Pide una sola pregunta filtro de una opción.");
     // Sin una pregunta de 2 a 4 grupos no hay brecha: los de 7 grupos no cuentan.
     const sinGrupos = { bloque: bloqueDePrueba("barras", { variables: ["ayuda"] }), variables: [v("ayuda", "unica"), v("distrito", "unica", 7), v("sub", "unica")], filtroDePagina: null };
     expect(por(sinGrupos).brecha.causa).toBe("El estudio no tiene una pregunta de 2 a 4 grupos.");

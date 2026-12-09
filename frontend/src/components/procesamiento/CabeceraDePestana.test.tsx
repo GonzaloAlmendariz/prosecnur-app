@@ -54,9 +54,8 @@ describe("CabeceraDePestana", () => {
     expect(primera?.querySelector("dt")?.textContent).toBe("casos con algún hallazgo");
     expect(primera?.querySelector("dd")?.textContent).toBe("18/178");
     expect(primera?.getAttribute("data-tono")).toBe("alerta");
-    expect(primera?.querySelector(".pulso-cifra-pestana-punto")).not.toBeNull();
-    // Sin tono no hay punto.
-    expect(dl?.querySelectorAll(".pulso-cifra-pestana")[1].querySelector(".pulso-cifra-pestana-punto")).toBeNull();
+    // El tono lo lleva el número (data-tono pinta .pulso-cifra-pestana-numero); no hay punto suelto (R13).
+    expect(contenedor.querySelector(".pulso-cifra-pestana-punto")).toBeNull();
   });
 
   test("C1: la cabecera, la tira de cifras y la tesela declaran su geometría", () => {

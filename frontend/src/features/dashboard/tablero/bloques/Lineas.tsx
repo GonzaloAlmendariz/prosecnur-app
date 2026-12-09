@@ -297,7 +297,7 @@ export function Lineas({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   );
   const pie = [pieDeLaCifra(nombre, que, partida), bases ? `${bases}; cada punto, con la de su categoría` : ""].filter(Boolean).join(". ");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {
