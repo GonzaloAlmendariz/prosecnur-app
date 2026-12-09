@@ -12,12 +12,13 @@
 import { useEffect, useRef } from "react";
 
 import { Segmentado } from "../editor/controles/Segmentado";
+import { CabeceraPanel } from "../../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PANEL_PATRON_RECORRIDO } from "../../../../lib/navegacion/catalogos/dashboard";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
-import { Settings2, X } from "../../../../vendor/lucide-react";
+import { Settings2 } from "../../../../vendor/lucide-react";
 import type { PatronDeLamina as Patron, Recorrido } from "../modelo/tipos";
 import { patronRecorrido } from "./accionesDeRecorridos";
 
@@ -68,23 +69,27 @@ export function PatronDeLamina({ recorrido }: { recorrido: Recorrido }) {
       </PulsoButton>
       {abierto ? (
         <div ref={caja} id="tablero-rec-patron-panel" className="tablero-rec-patron-panel" role="group" aria-labelledby="tablero-rec-patron-tit" data-qa-geometry-group="tablero/recorridos/patron" data-qa-geometry-contract="intrinsic">
-          <header className="tablero-rec-patron-cab">
-            <strong id="tablero-rec-patron-tit">Patrón de escena</strong>
-            <PulsoButton variant="icon" size="sm" aria-label="Cerrar el patrón" onClick={() => { cerrar(); boton.current?.focus(); }}>
-              <X size={15} aria-hidden="true" />
-            </PulsoButton>
-          </header>
-          <PulsoField label="Logo" group>
-            <Segmentado valor={pt.logo} opciones={LOGO} alCambiar={(logo) => cambiar({ logo })} etiqueta="Lugar del logo" />
-          </PulsoField>
-          <div className="tablero-rec-patron-switches" data-qa-geometry-group="tablero/recorridos/patron-interruptores" data-qa-geometry-contract="intrinsic">
-            <PulsoSwitch size="sm" label="Nombre del estudio en el pie" checked={pt.estudio} onCheckedChange={(estudio) => cambiar({ estudio })} />
-            <PulsoSwitch size="sm" label="Fecha en el pie" checked={pt.fecha} onCheckedChange={(fecha) => cambiar({ fecha })} />
-            <PulsoSwitch size="sm" label="Numeración" checked={pt.numero} onCheckedChange={(numero) => cambiar({ numero })} />
+          <CabeceraPanel
+            como="header"
+            nivel={3}
+            titulo="Patrón de escena"
+            tituloId="tablero-rec-patron-tit"
+            etiquetaCerrar="Cerrar el patrón"
+            onCerrar={() => { cerrar(); boton.current?.focus(); }}
+          />
+          <div className="tablero-rec-patron-cuerpo">
+            <PulsoField label="Logo" group>
+              <Segmentado valor={pt.logo} opciones={LOGO} alCambiar={(logo) => cambiar({ logo })} etiqueta="Lugar del logo" />
+            </PulsoField>
+            <div className="tablero-rec-patron-switches" data-qa-geometry-group="tablero/recorridos/patron-interruptores" data-qa-geometry-contract="intrinsic">
+              <PulsoSwitch size="sm" label="Nombre del estudio en el pie" checked={pt.estudio} onCheckedChange={(estudio) => cambiar({ estudio })} />
+              <PulsoSwitch size="sm" label="Fecha en el pie" checked={pt.fecha} onCheckedChange={(fecha) => cambiar({ fecha })} />
+              <PulsoSwitch size="sm" label="Numeración" checked={pt.numero} onCheckedChange={(numero) => cambiar({ numero })} />
+            </div>
+            <PulsoField label="Márgenes" group>
+              <Segmentado valor={pt.margen} opciones={MARGEN} alCambiar={(margen) => cambiar({ margen })} etiqueta="Márgenes de la escena" />
+            </PulsoField>
           </div>
-          <PulsoField label="Márgenes" group>
-            <Segmentado valor={pt.margen} opciones={MARGEN} alCambiar={(margen) => cambiar({ margen })} etiqueta="Márgenes de la escena" />
-          </PulsoField>
         </div>
       ) : null}
     </span>

@@ -9,7 +9,7 @@
  */
 
 import { CATALOGO } from "../../../modelo/catalogo";
-import { tamanoMinimo } from "../../../modelo/capacidadDeTipos";
+import { altoMinimoDeForma, tamanoMinimo, type BloqueConForma } from "../../../modelo/capacidadDeTipos";
 import { esTituloDeSeccion, TAMANO_DE_SECCION } from "../../../modelo/estiloDeBloque";
 import { conFormato, FORMATO_DE_PARTIDA, type OrdenDeFilas } from "../../../modelo/formatoBloque";
 import { TABLERO_COLUMNAS, type ObjetoLibre, type Posicion, type TipoBloque, type ValorJson } from "../../../modelo/tipos";
@@ -100,11 +100,14 @@ export function posicionPedida(
   actual: Posicion,
   pedido: Partial<{ columna: number; fila: number; ancho: number; alto: number }>,
   aspecto?: ObjetoLibre,
+  consulta?: BloqueConForma["consulta"],
 ): Posicion {
   const minimo = tamanoMinimo(tipo);
   const minAncho = Math.max(minimo.ancho, CATALOGO[tipo].minAncho);
   const seccion = aspecto !== undefined && esTituloDeSeccion({ tipo, aspecto });
-  const minAlto = seccion ? TAMANO_DE_SECCION.alto : Math.max(minimo.alto, CATALOGO[tipo].minAlto);
+  // La forma (columnas, agrupadas, comparar bases) pide más alto que el tipo: el mismo piso que al arrastrar.
+  const deForma = aspecto !== undefined ? altoMinimoDeForma({ tipo, aspecto, consulta }) ?? 0 : 0;
+  const minAlto = seccion ? TAMANO_DE_SECCION.alto : Math.max(minimo.alto, CATALOGO[tipo].minAlto, deForma);
   const entero = (v: number | undefined, otro: number) => (v === undefined || !Number.isFinite(v) ? otro : Math.round(v));
   const ancho = Math.max(minAncho, Math.min(TABLERO_COLUMNAS, entero(pedido.ancho, actual.ancho)));
   const alto = Math.max(minAlto, entero(pedido.alto, actual.alto));

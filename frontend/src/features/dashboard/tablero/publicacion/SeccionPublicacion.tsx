@@ -45,9 +45,11 @@ export type SeccionPublicacionProps = {
   pestana: PestanaPublicacion;
   onPestana: (id: PestanaPublicacion) => void;
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
+  /** Abre Diseño en la página del bloque, con el bloque elegido ("Ver el primero" de los bloques sin terminar). */
+  onVerBloque?: (paginaId: string, bloqueId: string) => void;
 };
 
-export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPestana, onIrA }: SeccionPublicacionProps) {
+export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPestana, onIrA, onVerBloque }: SeccionPublicacionProps) {
   const carga = usePublicacionStore((s) => s.cargaDelResumen);
   const resumen = usePublicacionStore((s) => s.resumen);
   const error = usePublicacionStore((s) => s.errorDelResumen);
@@ -78,6 +80,8 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
 
   useEffect(() => {
     if (pestana === "publicados") void usePublicacionStore.getState().cargarEnlaces();
+    // La cuenta de la pestaña y la tabla incluyen lo que sigue en Entregables/Dashboard (publicadosDelProyecto.ts).
+    void usePublicacionStore.getState().cargarPublicados();
   }, [pestana]);
 
   useEffect(() => {
@@ -85,7 +89,11 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   }, [revision]);
 
   useEffect(() => {
-    const alCambiar = () => usePublicacionStore.getState().reiniciar();
+    // Otra sesión u otro proyecto: se vacía lo de la sesión anterior y se vuelve a leer la carpeta del nuevo.
+    const alCambiar = () => {
+      usePublicacionStore.getState().reiniciar();
+      void usePublicacionStore.getState().cargarPublicados();
+    };
     window.addEventListener("pulso:session-changed", alCambiar);
     return () => window.removeEventListener("pulso:session-changed", alCambiar);
   }, []);
@@ -129,6 +137,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         onIrA={onIrA}
         sinTerminar={sinTerminar}
         onAbrirConexiones={abrirConexiones}
+        onVerBloque={onVerBloque}
       />
     );
   }

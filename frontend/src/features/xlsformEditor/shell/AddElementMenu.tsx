@@ -38,6 +38,9 @@ export function AddElementMenu({
       ...(item.searchTerms ?? []),
     ].join(" ")).includes(normalizedQuery);
   });
+  // Lo que añade Enter sin una opción enfocada: la pieza cuyo nombre calza mejor con lo escrito, no la primera
+  // del orden por familias ("Sección" añadía un bloque listo que solo la nombra en su descripción).
+  const claveEnter = normalizedQuery ? mejorCoincidenciaAlta(agruparAlta(visibleItems).flatMap((g) => g.items), normalizedQuery) : null;
 
   useLayoutEffect(() => {
     menuRef.current?.querySelector<HTMLInputElement>(".pulso-add-element-menu-search")?.focus();
@@ -59,7 +62,8 @@ export function AddElementMenu({
       if (event.key === "Enter" && activeIndex < 0) {
         if (!normalizedQuery) return;
         event.preventDefault();
-        buttons[0]?.click();
+        const sugerida = buttons.find((button) => button.dataset.clave === claveEnter);
+        (sugerida ?? buttons[0])?.click();
         return;
       }
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -85,7 +89,7 @@ export function AddElementMenu({
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onPointerDown);
     };
-  }, [anchorElement, normalizedQuery, onClose]);
+  }, [anchorElement, claveEnter, normalizedQuery, onClose]);
 
   const viewportWidth = typeof window === "undefined" ? 1280 : window.innerWidth;
   const viewportHeight = typeof window === "undefined" ? 800 : window.innerHeight;
@@ -171,6 +175,8 @@ export function AddElementMenu({
                     onClose();
                   }}
                   className="pulso-add-element-menu-item xfe-alta__item"
+                  data-clave={item.key}
+                  data-enter={item.key === claveEnter ? "" : undefined}
                 >
                   <Sello baseType={baseDeClave(item.key)} size={24} />
                   <span className="xfe-alta__texto">
@@ -200,6 +206,24 @@ export function AddElementMenu({
     </div>
     </>
   ), document.body);
+}
+
+/** Pieza que añade Enter: nombre igual a lo escrito, luego nombre que empieza así, luego nombre que lo contiene;
+ * si ninguna lo tiene en el nombre, la primera de la lista. */
+export function mejorCoincidenciaAlta(items: readonly AddMenuItem[], normalizedQuery: string): string | null {
+  if (!items.length) return null;
+  const nombre = (item: AddMenuItem) => normalizeAddMenuSearch(item.label);
+  const pruebas: ((n: string) => boolean)[] = [
+    (n) => n === normalizedQuery,
+    (n) => n.startsWith(normalizedQuery),
+    (n) => n.split(/\s+/).some((palabra) => palabra.startsWith(normalizedQuery)),
+    (n) => n.includes(normalizedQuery),
+  ];
+  for (const prueba of pruebas) {
+    const hallada = items.find((item) => prueba(nombre(item)));
+    if (hallada) return hallada.key;
+  }
+  return items[0]?.key ?? null;
 }
 
 export function normalizeAddMenuSearch(value: string): string {

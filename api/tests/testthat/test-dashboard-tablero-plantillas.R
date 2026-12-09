@@ -166,7 +166,8 @@ test_that("Panorama lleva el nombre del estudio y titula cada bloque con el enun
   sv <- as.data.frame(.tablero_fuente(sid)$survey)
   bloques <- doc$paginas[[1]]$bloques
   expect_identical(bloques[[1]]$aspecto$titulo, "Casos")
-  for (b in bloques[-1]) {
+  # Las barras con el enunciado de su pregunta; la Escala de la batería lleva el nombre de su sección.
+  for (b in Filter(function(b) identical(b$tipo, "barras"), bloques)) {
     v <- b$consulta$variables[[1]]
     expect_identical(b$aspecto$titulo, as.character(sv$label[match(v, sv$name)]), info = v)   # tal cual, sin recortar
   }

@@ -243,6 +243,19 @@ describe("lista del mapa y pie", () => {
     expect(pie()).not.toContain("código");
   });
 
+  it("con más de tres áreas de base pequeña el pie no repite la cuenta que la leyenda dibuja con su trama", () => {
+    const chicas = mapa([
+      ...Array.from({ length: 4 }, (_, i): A => [`g${i}`, `Grande ${i + 1}`, `8${i}`, 0.3 + i * 0.1, 200, "publicable"]),
+      ...Array.from({ length: 5 }, (_, i): A => [`c${i}`, `Chica ${i + 1}`, `9${i}`, 0.5, 12, "publicable", true]),
+    ]);
+    pintar(Mapa, bMapa, chicas);
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("5 de 9 áreas con menos de 30 casos");
+    expect(pie()).not.toContain("Base reducida");
+    // Con hasta tres, el pie las nombra: eso la leyenda no lo dice.
+    pintar(Mapa, bMapa, resultado);
+    expect(pie()).toContain("Base reducida en San Martín de Porres");
+  });
+
   it("con un filtro puesto, el área sin casos lo dice", () => {
     pintar(Mapa, bMapa, resultado, ctx({ filtro: [{ variable: "M3_edu", codigo: "1" }] }));
     expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Sin casos con este filtro");

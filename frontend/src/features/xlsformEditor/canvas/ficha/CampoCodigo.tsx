@@ -21,7 +21,16 @@ export function CampoCodigo({ valor, survey, onCambio }: { valor: string; survey
   return (
     <div className="xfh-campo xfh-campo--codigo">
       <label htmlFor={id}>Código en la base</label>
-      <div className={`xfh-codigo${cambio ? " is-cambio" : ""}${problema ? " is-invalido" : ""}`}>
+      {/* Salir del campo con un código válido lo aplica (Deshacer lo revierte): con Tab o con un clic en "Crear lista
+          nueva" el borrador quedaba sin aplicar y la lista nacía con el código viejo (Sesión 1, ejercicio 2). Pasar a
+          sus botones Aplicar y Descartar no cuenta como salir; Tab no se detiene en ellos (con el teclado son Enter y Esc). */}
+      <div
+        className={`xfh-codigo${cambio ? " is-cambio" : ""}${problema ? " is-invalido" : ""}`}
+        onBlur={(e) => {
+          if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+          aplicar();
+        }}
+      >
         <input
           id={id}
           className="xfh-codigo__input"
@@ -40,10 +49,10 @@ export function CampoCodigo({ valor, survey, onCambio }: { valor: string; survey
         />
         {cambio ? (
           <span className="xfh-codigo__acc">
-            <button type="button" className="xfh-codigo__btn is-aplicar" onClick={aplicar} disabled={!puedeAplicar} title="Aplicar el código (Enter)" aria-label="Aplicar el código">
+            <button type="button" className="xfh-codigo__btn is-aplicar" onClick={aplicar} disabled={!puedeAplicar} tabIndex={-1} title="Aplicar el código (Enter)" aria-label="Aplicar el código">
               <Check size={15} strokeWidth={2.4} aria-hidden="true" />
             </button>
-            <button type="button" className="xfh-codigo__btn" onClick={descartar} title="Descartar el cambio (Esc)" aria-label="Descartar el cambio de código">
+            <button type="button" className="xfh-codigo__btn" onClick={descartar} tabIndex={-1} title="Descartar el cambio (Esc)" aria-label="Descartar el cambio de código">
               <Undo2 size={14} aria-hidden="true" />
             </button>
           </span>

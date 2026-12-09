@@ -17,7 +17,7 @@
 .pulso-graph-minimap svg {
   display: block;
   cursor: crosshair;
-  border-radius: 5px;
+  border-radius: 8px;
 }
 
 .pulso-graph-minimap svg rect {
@@ -95,12 +95,13 @@
 /* Título + subtítulo compactos. */
 .pulso-graph-overlay .pulso-graph-header-title strong {
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
 .pulso-graph-overlay .pulso-graph-header-title span {
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-graph-overlay .pulso-graph-header-right {

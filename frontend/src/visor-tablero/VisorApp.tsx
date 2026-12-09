@@ -20,9 +20,10 @@ import type { ColumnasDeRejilla, FiltroActivo, Resaltado } from "../features/das
 import type { OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { baseDePagina, basePredeterminada, basesDeLosMapas, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
-import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
+import type { Bloque, Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { PanelFiltros } from "../features/dashboard/tablero/vista/PanelFiltros";
+import { fichasDeFiltros, FichasDeFiltros } from "../features/dashboard/tablero/envoltura/FichasDeFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import {
@@ -42,6 +43,7 @@ import {
   type PaqueteAbierto,
 } from "./origenPaquete";
 import { AccionesDelTablero } from "../features/dashboard/tablero/envoltura/AccionesDelTablero";
+import { BuscarEnElTablero, conBuscar } from "../features/dashboard/tablero/envoltura/BuscarEnElTablero";
 import { CabeceraDelTablero } from "../features/dashboard/tablero/envoltura/CabeceraDelTablero";
 import { EntradaDeRecorridos } from "../features/dashboard/tablero/envoltura/EntradaDeRecorridos";
 import { PestanasDelTablero } from "../features/dashboard/tablero/envoltura/PestanasDelTablero";
@@ -296,6 +298,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   }, [modoDelTema]);
 
   // Otra página: lo resaltado y lo señalado eran de los bloques de la anterior.
+  const tituloDeBusqueda = useCallback((p: Pagina, b: Bloque) => tituloDelBloque(b, rotulosDelBloque(tablero, p, b, bases.activa)), [tablero, bases.activa]);
   const elegirPagina = useCallback((id: string) => {
     setPaginaId(id);
     setFijado(null);
@@ -332,7 +335,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     () => (pagina ? filtrosDeLaPagina(pagina, filtro, fijado, declarados, (b) => tituloDelBloque(b, rotulosDelBloque(tablero, pagina, b, bases.activa)), rotulo) : { porBloque: {}, notas: {} }),
     [pagina, filtro, fijado, declarados, tablero, bases.activa, rotulo],
   );
-  const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero) : {}), [pagina, fijado, puntero]);
+  const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero, filtro) : {}), [pagina, fijado, puntero, filtro]);
 
   // Los bloques que el clic filtra se piden con su propio filtro (todos llevan el mismo: el del lector más el clic).
   // `claveDelClic` resume el conjunto: con los mismos bloques no se vuelve a pedir.
@@ -417,11 +420,13 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         titulo={titulo || pagina.nombre}
         subtitulo={tablero.identidad.subtitulo || null}
         casos={textoDeCasos}
+        filtros={abierto ? null : <FichasDeFiltros fichas={fichasDeFiltros(barra, filtro)} alQuitar={(v) => setFiltro(filtro.filter((f) => f.variable !== v))} alQuitarTodos={() => setFiltro([])} />}
         campo={textoDelCampo(paquete.estudio)}
         logos={tablero.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}
         acciones={
           abierto ? null : (
             <AccionesDelTablero
+              buscar={conBuscar(tablero.paginas) ? <BuscarEnElTablero paginas={tablero.paginas} tituloDe={tituloDeBusqueda} abrirPagina={elegirPagina} /> : undefined}
               pantalla={<BotonPantallaCompleta objetivo={contenedor} conRotulo />}
             />
           )
