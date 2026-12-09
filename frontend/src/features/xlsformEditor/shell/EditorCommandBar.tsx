@@ -51,6 +51,8 @@ export type EditorCommandBarProps = {
   /** H7: escalas repetidas y apertura del diálogo «Listas de opciones». */
   diagnostics: BuilderDiagnostic[];
   publication: XlsformFormPublication | null;
+  /** La publicación describe el libro abierto (ver usePublicacionAlDia). */
+  revisionAlDia?: boolean;
   selection: BuilderSelection | null;
   onSelectRow: (rowIndex: number) => void;
   onFocusCatalog: (name: string) => void;
@@ -75,7 +77,7 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
   const {
     metrics, source, dirty, lastSavedAt, canUndo, canRedo, busy,
   } = props;
-  const status = deriveEditorHeaderStatus(props.diagnostics, props.publication, source, { vacio: metrics.fields === 0 });
+  const status = deriveEditorHeaderStatus(props.diagnostics, props.publication, source, { vacio: metrics.fields === 0, revisionAlDia: props.revisionAlDia });
   const saveLabel = formatSaveStatus(dirty, lastSavedAt);
   const saveTone = dirty ? "warn" : lastSavedAt != null ? "info" : "success";
   // Se cuentan las listas definidas en choices, igual que el Resumen; las referidas sin opciones van aparte (S14).
