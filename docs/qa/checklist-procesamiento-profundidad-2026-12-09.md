@@ -50,3 +50,16 @@ Recorrido del capítulo 03 de la guía de uso sobre la app real (práctica de la
 | R18 | Gráficos vacío: Exportar sin rótulo y barra con "0 láminas" | `graficos/GraficosPage.tsx` | Hecho: sin datos preparados la barra del informe no se monta |
 | R19 | Banda ámbar que repite el vacío | las cuatro páginas | Hecho: la causa sale una vez, en el vacío |
 | R20 | "Fase 1", "1. Carga", "4. Analítica", "XLSForm", frases de presentación | textos del vacío | Hecho: "Carga", "Analítica", "formulario" y "respuestas" |
+
+## Pasada fina de la auditoría (9.12, medidas del navegador)
+
+| N.° | Qué | Dónde vive | Estado |
+|---|---|---|---|
+| F1 | La cabecera de pestaña empieza en y 165 en Analítica y en y 173 en Validación: salta 8 px al cambiar de sección | marco de cada sección | Pendiente |
+| F2 | Cierre de Validación: la franja de cifras intermedia baja la primera tarjeta a y 360 (Analítica, y 254); si la franja existe, va dentro de la cabecera | validacion/cierre | Pendiente |
+| F3 | Gráficos: antetítulo 16/400 más grande que el título 14/800 | cabecera de Gráficos | Pendiente (medido antes de R1; verificar con la cabecera común) |
+| F4 | Título de tarjeta 16/600 en Gráficos y 16/700 en el resto del módulo | graficos/ | Pendiente |
+| F5 | Interruptor propio de Analítica (34 por 20) junto al del kit (30 por 17) | analitica/ | Pendiente |
+| F6 | 26 textos cortados con puntos suspensivos (Variables, Categorías, lista de láminas) | anchos de columna | Pendiente |
+| F7 | Etiquetas de la ficha de pregunta a 10.6 px y códigos a 10 px | components/procesamiento/FichaPregunta | Pendiente (componente del kit: coordinar con identidad) |
+| F8 | Gris text-faint a 11.5 px con contraste 4.18 en la lista de láminas (posición y pregunta) | graficos/laminas | Pendiente |
