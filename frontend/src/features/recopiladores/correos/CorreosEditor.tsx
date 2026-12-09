@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { toast } from "../../../components/toasterStore";
 import { nombreDeAtajo } from "./atajosDelEditor";
 import { tieneFoto, type MailBlock, type MailGreetingBlock, type MailPlatform, type MailPreset, type MailTemplate } from "../../../api/materialMail";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -29,7 +30,6 @@ import {
   rotuloDeBloque,
   textoDe,
 } from "./modeloCorreo";
-import { AvisoDeshacer, type Deshacible } from "./AvisoDeshacer";
 import { CapaDeEdicion } from "./CapaDeEdicion";
 import { rotuloDeClave } from "./camposDeclarados";
 import { GuiaDelEditor } from "./GuiaDelEditor";
@@ -123,14 +123,12 @@ const PARECE_CORREO = /[^\s@]+@[^\s@]+/;
  */
 export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecera = null, exportados = {} }: Props) {
   const onEscrito = useCallback(() => { void onStateRefresh?.(); }, [onStateRefresh]);
-  const cerrarDeshacible = useCallback(() => setDeshacible(null), []);
   const acciones = useCorreos({ onEscrito });
   // Lo que sale de «Exportar ▾» (paquete, vista para revisión, Word) se espera y se entrega en un solo
   // contenedor anclado a ese botón (ADR 0133, forma anclada): una generación a la vez.
   const exportacion = useGeneracion({ titulo: "Paquete del envío", modulo: MODULO_MATERIAL, formato: "zip", articulo: "el", describirError: causaDeExportacion });
   const st = useCorreosStore();
   const { ir } = useCampanaDelFoco();
-  const [deshacible, setDeshacible] = useState<Deshacible | null>(null);
   const identidad = usePanelDireccionable(PANEL_CORREO_IDENTIDAD);
   const destinatariosPanel = usePanelDireccionable(PANEL_CORREO_DESTINATARIOS);
   const revisionPanel = usePanelDireccionable(PANEL_CORREO_REVISION);
@@ -416,8 +414,10 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
     seleccionar(out.block_id);
   };
 
+  // El aviso con "Deshacer" es el toast del kit (acuerdo con el hilo de identidad, ítem 20): misma pieza y mismo
+  // sitio que el resto de la app; se va solo a los 6 s y Ctrl/Cmd+Z sigue deshaciendo después.
   const avisarDeshacer = useCallback((texto: string, deshacer: () => void) => {
-    setDeshacible((previo) => ({ texto, deshacer, clave: (previo?.clave ?? 0) + 1 }));
+    toast.info(texto, { accion: { label: "Deshacer", onSelect: deshacer }, duracion: 6000 });
   }, []);
 
   /** Quitar un bloque, desde el correo o el inspector: se anuncia con su «Deshacer». */
@@ -655,7 +655,6 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
   return (
     <>
     {dialogos}
-    <AvisoDeshacer key={deshacible?.clave} aviso={deshacible} onCerrar={cerrarDeshacible} />
     <div className="rec-mail-contenedor" ref={refDelContenedor}>
       <div
         className={`rec-mail${conCajon ? " is-cajon" : ""}`}
