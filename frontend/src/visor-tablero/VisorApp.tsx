@@ -20,7 +20,7 @@ import type { ColumnasDeRejilla, FiltroActivo, Resaltado } from "../features/das
 import type { OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { baseDePagina, basePredeterminada, basesDeLosMapas, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
-import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
+import type { Bloque, Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { PanelFiltros } from "../features/dashboard/tablero/vista/PanelFiltros";
 import { fichasDeFiltros, FichasDeFiltros } from "../features/dashboard/tablero/envoltura/FichasDeFiltros";
@@ -43,6 +43,7 @@ import {
   type PaqueteAbierto,
 } from "./origenPaquete";
 import { AccionesDelTablero } from "../features/dashboard/tablero/envoltura/AccionesDelTablero";
+import { BuscarEnElTablero, conBuscar } from "../features/dashboard/tablero/envoltura/BuscarEnElTablero";
 import { CabeceraDelTablero } from "../features/dashboard/tablero/envoltura/CabeceraDelTablero";
 import { EntradaDeRecorridos } from "../features/dashboard/tablero/envoltura/EntradaDeRecorridos";
 import { PestanasDelTablero } from "../features/dashboard/tablero/envoltura/PestanasDelTablero";
@@ -297,6 +298,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   }, [modoDelTema]);
 
   // Otra página: lo resaltado y lo señalado eran de los bloques de la anterior.
+  const tituloDeBusqueda = useCallback((p: Pagina, b: Bloque) => tituloDelBloque(b, rotulosDelBloque(tablero, p, b, bases.activa)), [tablero, bases.activa]);
   const elegirPagina = useCallback((id: string) => {
     setPaginaId(id);
     setFijado(null);
@@ -424,6 +426,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         acciones={
           abierto ? null : (
             <AccionesDelTablero
+              buscar={conBuscar(tablero.paginas) ? <BuscarEnElTablero paginas={tablero.paginas} tituloDe={tituloDeBusqueda} abrirPagina={elegirPagina} /> : undefined}
               pantalla={<BotonPantallaCompleta objetivo={contenedor} conRotulo />}
             />
           )
