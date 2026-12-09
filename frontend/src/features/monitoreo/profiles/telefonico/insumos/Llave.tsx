@@ -95,9 +95,9 @@ export function LlaveYFiltros({
   return (
     <div className={`mon-insumos mon-llave${conRevision ? "" : " is-sin-revision"}`} data-qa-geometry-group="telefonico-insumos-llave" data-qa-geometry-contract="intrinsic">
       <div className="mon-insumos-columna">
-        {conRevision ? null : <div className="mon-llave-kobo">{kobo(hayRotulo ? <RotuloDePestana /> : null)}</div>}
+        {conRevision ? null : <div className="mon-llave-kobo" data-qa-geometry-member>{kobo(hayRotulo ? <RotuloDePestana /> : null)}</div>}
         {conRevision ? null : codigos}
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Llave de cruce">
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Llave de cruce" data-qa-geometry-member>
           {conRevision && hayRotulo ? <header className="mon-tel-rotulo-de-tarjeta"><RotuloDePestana /></header> : null}
           <div className="mon-insumos-fila">
             <strong>Llave de cruce</strong>
@@ -121,7 +121,7 @@ export function LlaveYFiltros({
           <NotaDelModo tono="neutro">Las columnas de la llave no se editan desde la app.</NotaDelModo>
         </section>
 
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Cruce con la base">
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Cruce con la base" data-qa-geometry-member>
           <strong>Cruce de los envíos válidos con la base</strong>
           {cruce.total ? (
             <div className="mon-llave-cruce">
@@ -151,7 +151,7 @@ export function LlaveYFiltros({
           ) : null}
         </section>
 
-        <section className="mon-ctl-panel mon-llave-filtro" aria-label="Filtro de efectiva">
+        <div className="mon-ctl-panel mon-llave-filtro" data-qa-geometry-member>
           {filtro}
           <ul className="mon-llave-fuera">
             {prueba ? <li>{prueba}</li> : null}
@@ -164,14 +164,14 @@ export function LlaveYFiltros({
               ) : null}
             </li>
           </ul>
-        </section>
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Entrevista corta">
+        </div>
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Entrevista corta" data-qa-geometry-member>
           <div className="mon-insumos-fila"><strong>Entrevista corta</strong></div>
           <UmbralDeDuracion config={state?.config} ambito="estudio" onStateChange={onStateChange} />
         </section>
         <EquivalenciasDeNombres reports={reports} state={state} onStateChange={onStateChange} />
         <OrigenDeLaMuestra reports={reports} state={state} onStateChange={onStateChange} />
-        <section className="mon-ctl-panel mon-llave-envios" aria-label="Envíos válidos y su cruce" data-qa-geometry-capacity="owned">
+        <section className="mon-ctl-panel mon-llave-envios" aria-label="Envíos válidos y su cruce" data-qa-geometry-member data-qa-geometry-capacity="owned">
           <header className="mon-insumos-cabecera">
             <strong>Envíos válidos y su cruce</strong>
             <span>{envios.length ? enviosValidos(envios.length, n) : ""}</span>
@@ -209,9 +209,9 @@ export function LlaveYFiltros({
 
       {conRevision ? (
         <div className="mon-insumos-lateral">
-          <div className="mon-llave-kobo">{kobo(null)}</div>
+          <div className="mon-llave-kobo" data-qa-geometry-member>{kobo(null)}</div>
           {codigos}
-          <section className="mon-ctl-panel mon-llave-revisar" aria-label="Por revisar en la llave" data-qa-geometry-capacity="owned">
+          <section className="mon-ctl-panel mon-llave-revisar" aria-label="Por revisar en la llave" data-qa-geometry-member data-qa-geometry-capacity="owned">
             <header className="mon-insumos-cabecera">
               <strong>Por revisar en la llave</strong>
               <span>{porRevisar.length ? n(porRevisar.length) : ""}</span>

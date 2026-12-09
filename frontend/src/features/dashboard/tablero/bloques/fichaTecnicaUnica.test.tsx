@@ -154,7 +154,7 @@ describe("ficha técnica única del estudio", () => {
     const cuerpo = [...(tabla?.querySelectorAll("tbody tr") ?? [])].map((tr) => [...tr.children].map((c) => c.textContent));
     expect(cuerpo).toEqual([
       ["Casos", "172 casos", "52 casos"],
-      ["Tipo de estudio", "Acreditación"],
+      ["Tipo de estudio", "Multiactor"],
       ["Ponderación", "Sin ponderar", "Sin ponderar"],
     ]);
     expect(tabla?.querySelector("tbody tr:nth-child(2) td")?.getAttribute("colspan")).toBe("2");
