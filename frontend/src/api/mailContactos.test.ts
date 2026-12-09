@@ -292,15 +292,17 @@ describe("llamadas", () => {
   });
 
   it("revisión del formulario de Kobo: pide uid, perfil y campo; sin dato no se da por listo", async () => {
-    responder({ ok: true, listo: false, mensaje: "El formulario pide usuario y contraseña de Kobo.", formulario: "aBBf", nombre: "Egresados" });
+    responder({ ok: true, listo: false, causa: "anonimo", mensaje: "El formulario pide usuario y contraseña de Kobo.", formulario: "aBBf", nombre: "Egresados" });
     const r = await apiMailContactosRevisarFormularioKobo("aBBf", "pulsoeu", "t");
     const url = (fetchMock.mock.calls.at(-1) as [string])[0];
     expect(url).toContain("/api/recopiladores/mail-contacts/kobo-form-check?");
     expect(new URLSearchParams(url.split("?")[1]).get("perfil")).toBe("pulsoeu");
     expect(new URLSearchParams(url.split("?")[1]).get("variable")).toBe("t");
-    expect(r).toEqual({ listo: false, mensaje: "El formulario pide usuario y contraseña de Kobo.", formulario: "aBBf", nombre: "Egresados" });
+    expect(r).toEqual({ listo: false, causa: "anonimo", mensaje: "El formulario pide usuario y contraseña de Kobo.", formulario: "aBBf", nombre: "Egresados" });
     responder({ ok: true, mensaje: "sin listo" });
-    expect((await apiMailContactosRevisarFormularioKobo("aBBf", "", "t")).listo).toBe(false);
+    const sinDato = await apiMailContactosRevisarFormularioKobo("aBBf", "", "t");
+    expect(sinDato.listo).toBe(false);
+    expect(sinDato.causa).toBe("");
     expect((fetchMock.mock.calls.at(-1) as [string])[0]).not.toContain("perfil=");
   });
 });

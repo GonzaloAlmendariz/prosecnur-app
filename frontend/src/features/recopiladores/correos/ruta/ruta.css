@@ -1,0 +1,422 @@
+/* Correo › Entrega › Envío por Mailchimp. A la izquierda los pasos con su estado; a la derecha el paso abierto.
+   Sólo tokens. */
+
+.rec-ruta {
+  align-items: start;
+  display: grid;
+  gap: var(--pulso-space-4);
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .rec-ruta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rec-ruta-pasos {
+    position: static;
+  }
+}
+
+.rec-ruta-vacio {
+  display: grid;
+  min-height: 240px;
+  place-items: center;
+}
+
+/* ---------- Pasos ---------- */
+
+.rec-ruta-pasos {
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3);
+  position: sticky;
+  top: var(--pulso-space-3);
+}
+
+.rec-ruta-pasos ol {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rec-ruta-avance {
+  color: var(--pulso-text-muted);
+  display: grid;
+  font-size: var(--pulso-type-caption-size);
+  gap: 6px;
+  padding: 0 var(--pulso-space-1) var(--pulso-space-1);
+}
+
+.rec-ruta-barra {
+  background: var(--pulso-surface-2);
+  border-radius: 999px;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+}
+
+.rec-ruta-barra-relleno {
+  background: var(--module-accent);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  transition: transform 240ms ease;
+}
+
+.rec-ruta-paso {
+  align-items: flex-start;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--pulso-control-radius);
+  color: var(--pulso-text);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: var(--pulso-space-2);
+  justify-content: flex-start;
+  padding: 8px var(--pulso-space-2);
+  text-align: left;
+  width: 100%;
+}
+
+.rec-ruta-pasos li {
+  display: block;
+}
+
+.rec-ruta-paso:hover {
+  background: var(--pulso-surface-2);
+}
+
+.rec-ruta-paso:focus-visible {
+  outline: 2px solid var(--module-accent);
+  outline-offset: 1px;
+}
+
+.rec-ruta-paso.is-abierto {
+  background: var(--module-accent-soft);
+  border-color: var(--module-accent-border);
+}
+
+.rec-ruta-paso-icono {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+}
+
+.rec-ruta-paso.is-hecho .rec-ruta-paso-icono { color: var(--pulso-success-fg); }
+.rec-ruta-paso.is-falta .rec-ruta-paso-icono { color: var(--module-accent); }
+.rec-ruta-paso.is-aviso .rec-ruta-paso-icono { color: var(--pulso-warn-fg); }
+.rec-ruta-paso.is-espera .rec-ruta-paso-icono { color: var(--pulso-text-faint); }
+
+.rec-ruta-paso-texto {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rec-ruta-paso-titulo {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-ruta-paso.is-espera .rec-ruta-paso-titulo {
+  color: var(--pulso-text-muted);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.rec-ruta-paso-resumen {
+  color: var(--pulso-text-muted);
+  display: -webkit-box;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.rec-ruta-sr {
+  clip: rect(0 0 0 0);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* ---------- Paso abierto ---------- */
+
+.rec-ruta-detalle {
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  padding: var(--pulso-space-4);
+}
+
+.rec-ruta-detalle-cabeza {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-2);
+}
+
+.rec-ruta-detalle-num {
+  color: var(--pulso-text-muted);
+  flex-basis: 100%;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+}
+
+.rec-ruta-detalle-titulo {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
+  margin: 0;
+}
+
+.rec-ruta-releer {
+  margin-left: auto;
+}
+
+.rec-ruta-detalle-resumen {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.rec-ruta-detalle-resumen.is-aviso { color: var(--pulso-warn-fg); }
+
+.rec-ruta-detalle-cuerpo {
+  border-top: 1px solid var(--pulso-border);
+  padding-top: var(--pulso-space-3);
+}
+
+.rec-ruta-detalle-pie {
+  border-top: 1px solid var(--pulso-border);
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--pulso-space-3);
+}
+
+.rec-ruta-chip {
+  border: 1px solid var(--pulso-border);
+  border-radius: 999px;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.rec-ruta-chip.is-hecho {
+  background: var(--pulso-success-bg);
+  border-color: var(--pulso-success-border);
+  color: var(--pulso-success-fg);
+}
+
+.rec-ruta-chip.is-falta {
+  background: var(--module-accent-soft);
+  border-color: var(--module-accent-border);
+  color: var(--pulso-text);
+}
+
+.rec-ruta-chip.is-aviso {
+  background: var(--pulso-warn-bg);
+  border-color: var(--pulso-warn-border);
+  color: var(--pulso-warn-fg);
+}
+
+.rec-ruta-chip.is-espera {
+  background: var(--pulso-surface-2);
+}
+
+/* ---------- Contenido de los pasos ---------- */
+
+.rec-ruta-bloque {
+  display: grid;
+  gap: var(--pulso-space-3);
+  max-width: 760px;
+}
+
+.rec-ruta-texto {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.rec-ruta-texto.is-listo { color: var(--pulso-success-fg); }
+
+.rec-ruta-nota {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.rec-ruta-error {
+  color: var(--pulso-danger-fg);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.rec-ruta-form {
+  display: grid;
+  gap: var(--pulso-space-3);
+}
+
+.rec-ruta-rejilla {
+  display: grid;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.rec-ruta-acciones {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.rec-ruta-instrucciones {
+  color: var(--pulso-text-muted);
+  display: grid;
+  font-size: var(--pulso-type-caption-size);
+  gap: 4px;
+  line-height: 1.45;
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.rec-ruta-modo {
+  justify-self: start;
+}
+
+.rec-ruta-datos {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  margin: 0;
+  overflow: hidden;
+}
+
+.rec-ruta-dato {
+  display: grid;
+  gap: var(--pulso-space-2);
+  grid-template-columns: minmax(160px, 38%) minmax(0, 1fr);
+  padding: 8px var(--pulso-space-3);
+}
+
+.rec-ruta-dato + .rec-ruta-dato {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.rec-ruta-dato dt {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-ruta-dato dd {
+  align-items: center;
+  color: var(--pulso-text);
+  display: flex;
+  font-size: var(--pulso-type-body-size);
+  gap: 6px;
+  margin: 0;
+}
+
+.rec-ruta-dato.is-listo dd { color: var(--pulso-success-fg); }
+
+.rec-ruta-revision {
+  display: grid;
+  gap: var(--pulso-space-2);
+}
+
+.rec-ruta-subtitulo {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  margin: 0;
+}
+
+.rec-ruta-estado {
+  align-items: center;
+  color: var(--pulso-text-muted);
+  display: flex;
+  font-size: var(--pulso-type-body-size);
+  gap: 6px;
+  margin: 0;
+}
+
+.rec-ruta-xlsform {
+  display: block;
+  margin-top: 6px;
+}
+
+.rec-ruta-resultado {
+  background: var(--pulso-success-bg);
+  border: 1px solid var(--pulso-success-border);
+  border-radius: var(--pulso-radius-card);
+  color: var(--pulso-success-fg);
+  display: grid;
+  font-size: var(--pulso-type-body-size);
+  gap: 2px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+/* Borradores: una fila por envío. */
+.rec-ruta-envios {
+  display: grid;
+  gap: var(--pulso-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rec-ruta-envio {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3);
+}
+
+.rec-ruta-envio-cabeza {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.rec-ruta-envio-nombre {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-ruta-envio-fecha {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-ruta-envio-cabeza .rec-ruta-chip {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-ruta-barra-relleno { transition: none; }
+}

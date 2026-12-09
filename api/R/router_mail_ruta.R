@@ -1,0 +1,34 @@
+# router_mail_ruta.R — Material de campo › Correo › Entrega › Envío por Mailchimp: el recorrido de una campaña de
+# Mailchimp en un solo lugar. La lógica vive en collection_mail_mailchimp_ruta.R y, para Kobo, en
+# collection_mail_kobo.R.
+#
+#   GET  /api/recopiladores/mail-sync/ruta?campaign_id=     qué está hecho y qué falta (sin correos)
+#   PUT  /api/recopiladores/mail-sync/remitente              remitente y datos del pie, en el proyecto
+#   POST /api/recopiladores/mail-sync/audiences              crear una audiencia nueva en Mailchimp
+#   POST /api/recopiladores/mail-contacts/kobo-anonimo       el formulario de Kobo acepta respuestas sin iniciar sesión
+#
+# Fuera del modo público: plumber_app.R lo monta solo en la app local.
+
+mount_mail_ruta <- function(pr) {
+  pr |>
+    plumber::pr_get("/api/recopiladores/mail-sync/ruta", wrap_endpoint(function(req, res, campaign_id = NULL, ...) {
+      collection_mail_ruta_estado(session_header(req), campaign_id = campaign_id)
+    })) |>
+    plumber::pr_handle("PUT", "/api/recopiladores/mail-sync/remitente", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_ruta_remitente_put(session_header(req), from_name = body$from_name, reply_to = body$reply_to,
+                                         empresa = body$empresa, direccion = body$direccion, ciudad = body$ciudad,
+                                         pais = body$pais)
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-sync/audiences", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_ruta_audiencia_crear(session_header(req), nombre = body$nombre, from_name = body$from_name,
+                                           reply_to = body$reply_to, empresa = body$empresa,
+                                           direccion = body$direccion, ciudad = body$ciudad, pais = body$pais)
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-contacts/kobo-anonimo", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_kobo_permitir_anonimo(session_header(req), formulario = body$formulario, perfil = body$perfil,
+                                            variable = body$variable)
+    }))
+}

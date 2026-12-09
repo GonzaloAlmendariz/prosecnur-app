@@ -15,7 +15,7 @@ export const PESTANAS_DEL_CORREO_POR_SECCION: Readonly<Record<SeccionCorreo, rea
   origen: ["contactos", "reglas"],
   material: ["editor"],
   revision: ["prueba", "aprobacion"],
-  entrega: ["cronograma", "calendario", "audiencia", "traspaso"],
+  entrega: ["cronograma", "calendario", "mailchimp", "traspaso"],
 };
 
 /** Todas las pestañas de la campaña, en orden. */
@@ -30,6 +30,8 @@ type Destino = { seccion: SeccionCorreo; pestana: string };
 const ALIAS_DE_PESTANA: Readonly<Record<string, Destino>> = {
   editor: { seccion: "material", pestana: "editor" },
   contactos: { seccion: "origen", pestana: "contactos" },
+  // Entrega › Audiencia de Mailchimp (2026-12-08) pasó a ser el paso 2 de Entrega › Envío por Mailchimp.
+  audiencia: { seccion: "entrega", pestana: "mailchimp" },
 };
 
 export const DESTINO_INICIAL_DEL_CORREO: Destino = { seccion: "material", pestana: "editor" };
@@ -44,7 +46,7 @@ export function resolverSeccionCorreo(seccion: string | null | undefined, pestan
   const p = (pestana ?? "").trim().toLowerCase();
   if (esSeccion(s) && PESTANAS_DEL_CORREO_POR_SECCION[s].includes(p)) return { seccion: s, pestana: p };
   const vieja = Object.prototype.hasOwnProperty.call(ALIAS_DE_PESTANA, p) ? ALIAS_DE_PESTANA[p] : null;
-  if (vieja && (!s || s === "correo" || !esSeccion(s))) return vieja;
+  if (vieja && (!s || s === "correo" || !esSeccion(s) || s === vieja.seccion)) return vieja;
   if (esSeccion(s)) return { seccion: s, pestana: PESTANAS_DEL_CORREO_POR_SECCION[s][0] };
   return DESTINO_INICIAL_DEL_CORREO;
 }

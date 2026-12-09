@@ -79,7 +79,11 @@
   .MC_BACKOFF[[min(attempt, length(.MC_BACKOFF))]]
 }
 
-.mc_call <- function(method, path, key, body = NULL, query = list()) {
+# `raw_errors = TRUE` devuelve `list(status, body)`, también la de un 4xx,
+# para que quien llama diga el error con su arreglo (crear una audiencia:
+# collection_mail_mailchimp_ruta.R). Los errores de red y los 5xx agotados
+# siguen como error.
+.mc_call <- function(method, path, key, body = NULL, query = list(), raw_errors = FALSE) {
   url <- sprintf("https://%s.api.mailchimp.com/3.0%s", .mc_dc(key), path)
   if (length(query)) {
     url <- paste0(url, "?", paste(names(query), vapply(query, function(v) utils::URLencode(as.character(v), reserved = TRUE), ""),
@@ -103,6 +107,7 @@
     }
     break
   }
+  if (isTRUE(raw_errors) && res$status < 500L) return(list(status = as.integer(res$status), body = res$body))
   if (res$status %in% c(401L, 403L)) {
     stop_api(400, "E_MAILCHIMP_TOKEN", "Mailchimp rechazó la clave: revisa que esté vigente y completa.")
   }

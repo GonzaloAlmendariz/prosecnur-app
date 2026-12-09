@@ -79,7 +79,7 @@
 #' @keywords internal
 collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, send_id = NULL, list_id,
                                                      from_name, reply_to, tag = NULL, exclude_tag = NULL,
-                                                     group_tag = NULL, title_suffix = NULL) {
+                                                     group_tag = NULL, title_suffix = NULL, registrar = FALSE) {
   session <- session_get(sid)
   list_id <- .mc_text_arg(list_id)
   from_name <- .mc_text_arg(from_name)
@@ -151,7 +151,7 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
   .mc_call("PUT", sprintf("/campaigns/%s/content", mc_id), key, body = list(html = hosted$html))
   info <- .mc_call("GET", sprintf("/campaigns/%s", mc_id), key, query = list(fields = "recipients.recipient_count,web_id"))
   if (!nzchar(web_id)) web_id <- as.character(info$web_id %||% "")[1]
-  list(
+  out <- list(
     ok = TRUE,
     mailchimp_campaign_id = mc_id,
     web_id = web_id,
@@ -161,4 +161,8 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
     title = title,
     images_uploaded = hosted$uploaded
   )
+  # El borrador de un envío (no el de una lista de prueba ni el de un grupo de horario) queda en el proyecto
+  # para el recorrido de Envío por Mailchimp (collection_mail_mailchimp_ruta.R).
+  if (isTRUE(registrar)) .mruta_registrar_borrador(sid, campaign$campaign_id, send$send_id, out, list_id)
+  out
 }
