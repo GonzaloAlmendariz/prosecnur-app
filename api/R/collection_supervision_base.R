@@ -79,7 +79,7 @@ MATERIAL_SUPERVISION_CONFIG_SCHEMA <- "material_supervision_config/v1"
   if (!is.list(x) || !identical(.mtf_txt(x$schema), MATERIAL_SUPERVISION_CONFIG_SCHEMA)) return(NULL)
   c <- (x$por_campana %||% list())[[campaign_id]]
   # Una entrada con solo el documento o la marca del Excel no es una elección de columnas: rigen las por defecto.
-  if (!is.list(c)) return(NULL)
+  if (!is.list(c) || !any(c("barrido", "resultados") %in% names(c))) return(NULL)
   list(barrido = .mbp_textos(c$barrido), resultados = .mbp_textos(c$resultados),
        revision = max(0L, suppressWarnings(as.integer(.mtf_txt(c$revision))), na.rm = TRUE))
 }
