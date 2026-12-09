@@ -441,7 +441,7 @@ test_that("contrato HTTP de /api/carga/segmentos: montado, payload del GET/POST 
   seg <- p$segmentos[[1]]
   expect_identical(names(seg), c("clave", "nombre", "etiqueta", "nota", "escala", "por_base", "fila_ref"))
   expect_identical(names(seg$por_base[["2026"]]),
-                   c("origen", "mapa", "estado", "n_sin_mapa", "codigos_sin_mapa"))
+                   c("origen", "mapa", "estado", "n_sin_mapa", "codigos_sin_mapa", "adicionales"))
   json <- jsonlite::toJSON(p, auto_unbox = TRUE, null = "null")
   back <- jsonlite::fromJSON(json, simplifyVector = FALSE)
   expect_identical(back$segmentos[[1]]$por_base[["2024"]]$mapa, setNames(list(), character(0)))
@@ -460,13 +460,23 @@ test_that("contrato HTTP de /api/carga/segmentos: montado, payload del GET/POST 
   expect_identical(d2$error$code %||% d2$code, "E_SEGMENTO_NO_ENCONTRADO")
 })
 
-test_that("un estudio sin bases separadas no declara segmentos", {
+test_that("un estudio sin bases cargadas no declara segmentos", {
   sid <- session_create()
   on.exit(session_delete(sid), add = TRUE)
   g <- segmentos_consultar(sid)
   expect_false(isTRUE(g$disponible))
+  expect_false(isTRUE(g$matriz))
   expect_length(g$segmentos, 0L)
-  expect_identical(.sg_code(segmentos_guardar(sid, .sg_sexo)), "E_EQUIV_NO_APLICA")
+  expect_identical(.sg_code(segmentos_guardar(sid, .sg_sexo)), "E_SEGMENTO_SIN_BASES")
+})
+
+test_that("con varias bases separadas el GET declara la matriz", {
+  skip_if_not_installed("haven")
+  sid <- .sg_estudio()
+  on.exit(session_delete(sid), add = TRUE)
+  g <- segmentos_consultar(sid)
+  expect_true(isTRUE(g$disponible))
+  expect_true(isTRUE(g$matriz))
 })
 
 test_that("un segmento sale de una variable calculada por fórmula, agrupada en rangos", {

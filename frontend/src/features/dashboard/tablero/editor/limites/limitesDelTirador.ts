@@ -17,7 +17,7 @@
  * Archivo puro: sin React ni stores.
  */
 
-import { alAchicar, altoMinimoDeResumen, altoMinimoDeTipo, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo, tamanoMinimoDelBloque, veredictoDeResumen, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
+import { alAchicar, altoMinimoDeForma, altoMinimoDeResumen, altoMinimoDeTipo, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo, tamanoMinimoDelBloque, veredictoDeResumen, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
 import { esTituloDeSeccion } from "../../modelo/estiloDeBloque";
 import { CATALOGO, resumenDe, type Resumen } from "../../modelo/catalogo";
 import type { Asa } from "../../modelo/operaciones";
@@ -76,11 +76,12 @@ export function cantidadesDelResumen(consulta: Bloque["consulta"], cantidades: C
 /**
  * El mínimo de un tipo en el tirador: el de la tabla y, en una escala, el alto que piden sus preguntas
  * (`altoMinimoDeTipo`) en el ancho que tiene el bloque. Sin eso una escala de varias preguntas se achicaba hasta
- * quedar más baja que lo que dibuja y crecía por encima de su celda.
+ * quedar más baja que lo que dibuja y crecía por encima de su celda. Una forma que pide más alto que su tipo (columnas,
+ * barras agrupadas) lo suma (`altoMinimoDeForma`).
  */
-function minimoDelTipo(tipo: TipoBloque, ancho: number, cantidades: Cantidades): Celda {
+function minimoDelTipo(tipo: TipoBloque, ancho: number, cantidades: Cantidades, forma: number | null): Celda {
   const m = tamanoMinimo(tipo);
-  return { ancho: m.ancho, alto: altoMinimoDeTipo(tipo, ancho, cantidades) };
+  return { ancho: m.ancho, alto: Math.max(altoMinimoDeTipo(tipo, ancho, cantidades), forma ?? 0) };
 }
 
 /**
@@ -120,7 +121,8 @@ export function tiradorConLimites(
   const ejes = ejesDe(asa);
   // El ancho del mínimo de alto es el que pedirá el gesto en el eje horizontal, o el que ya tiene.
   const anchoPedido = tamanoPedido(p, asa, dc, df).ancho;
-  const minimo = minimoDelTipo(bloque.tipo, ejes.ancho ? anchoPedido : p.ancho, cantidadesDelResumen(bloque.consulta ?? null, cantidades));
+  const forma = bloque.aspecto ? altoMinimoDeForma({ tipo: bloque.tipo, aspecto: bloque.aspecto, consulta: bloque.consulta }) : null;
+  const minimo = minimoDelTipo(bloque.tipo, ejes.ancho ? anchoPedido : p.ancho, cantidadesDelResumen(bloque.consulta ?? null, cantidades), forma);
   const pedido = tamanoPedido(p, asa, dc, df);
   // El piso de cada lado: el mínimo del tipo, o el tamaño que ya tiene si se guardó por debajo.
   const piso: Celda = { ancho: Math.min(minimo.ancho, p.ancho), alto: Math.min(minimo.alto, p.alto) };
@@ -131,11 +133,12 @@ export function tiradorConLimites(
   const enLosEjes = (c: Celda): Celda => ({ ancho: ejes.ancho ? c.ancho : Math.max(p.ancho, minimo.ancho), alto: ejes.alto ? c.alto : Math.max(p.alto, minimo.alto) });
   const respuesta = alAchicar(bloque.tipo, enLosEjes(pedido), cantidades);
   // Las preguntas de una escala piden más alto que la tabla: el bloque se detiene en el que piden.
+  const porForma = forma !== null && minimo.alto === forma && forma > CAPACIDAD[bloque.tipo].minAlto;
   const porPreguntas = ejes.alto && pedido.alto < piso.alto && minimo.alto > CAPACIDAD[bloque.tipo].minAlto && !(ejes.ancho && pedido.ancho < piso.ancho);
   if (respuesta.permitido) {
     if (!porPreguntas) return { dc, df, alternativa: null, pista: null };
     const celda = { ancho: Math.max(pedido.ancho, piso.ancho), alto: piso.alto };
-    return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista: CAUSA_ALTO_DE_PREGUNTAS };
+    return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista: porForma ? CAPACIDAD[bloque.tipo].causaDeTamano : CAUSA_ALTO_DE_PREGUNTAS };
   }
 
   // Con alternativa, el bloque se achica hasta el mínimo de ella.

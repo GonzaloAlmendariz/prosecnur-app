@@ -212,6 +212,9 @@ export function decimalesDeLaCifra(bloque: Bloque, r: Resultado | null, medida?:
   return !declarado && deEscala ? 2 : propio.decimales;
 }
 
+/** Filas de la celda hasta las que la cifra va sin su barrita (`CifraSuelta`, `sinMini`): su mínimo, 3. */
+export const ALTO_SIN_MINI = 3;
+
 export function Cifra({ bloque, carga, contexto }: BloqueProps) {
   const formato = leerFormato(bloque.aspecto);
   const r = carga.estado === "listo" ? carga.resultado : null;
@@ -238,6 +241,7 @@ export function Cifra({ bloque, carga, contexto }: BloqueProps) {
               formato={formato}
               causaSinOpcion={opcion.tipo === "sin_opcion" ? opcion.causa : null}
               unidad={textoDelAspecto(bloque.aspecto, "unidad")}
+              sinMini={contexto.modo !== "lamina" && bloque.posicion.alto <= ALTO_SIN_MINI}
             />
           );
         },

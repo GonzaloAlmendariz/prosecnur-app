@@ -30,6 +30,7 @@ import { TablaComparada } from "../bloques/comparado/TablaComparada";
 import { COMPONENTES, componenteDe } from "../bloques/registro";
 import type { ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import type { Bloque, Resultado, TipoBloque } from "../modelo/tipos";
+import { conVariante, type Variante } from "../modelo/varianteDeBloque";
 import { contextoDelArnes, piezaDelArnes, TIPOS_DEL_ARNES, type TipoDelArnes } from "./datosDelArnes";
 import { baseDeGrupo, bateriaDe, bloqueDe, conEspeciales, cruceDe, grupoDe, normal, tituloDe, type Contenido } from "./datosDelBarrido";
 import { mapaReal } from "./mapasReales";
@@ -184,7 +185,7 @@ function filaDe(c: Contenido) {
  * medir dónde deja de leerse). `crudo`: se dibuja el tipo tal cual, sin la puerta de capacidad (`capacidadDelBloque`),
  * que es lo que se mide para fijar sus límites.
  */
-export type PedidoDeForma = { forma: FormaDelBarrido; contenido: Contenido; modo: ModoDeVista; ancho: number; alto: number; reparto: Reparto | null; celda?: { ancho: number; alto: number }; cantidad?: number | null; series?: number | null; crudo?: boolean };
+export type PedidoDeForma = { forma: FormaDelBarrido; contenido: Contenido; modo: ModoDeVista; ancho: number; alto: number; reparto: Reparto | null; celda?: { ancho: number; alto: number }; cantidad?: number | null; series?: number | null; crudo?: boolean; variante?: string | null };
 
 /**
  * El dibujo de un caso y si la regla de formas (`escenas/formaComparada.ts`) lo admite en su lugar: `si`, `no` o, en un
@@ -206,9 +207,12 @@ function casoSimple(tipo: TipoDelArnes, c: Contenido) {
   return { tipo, categorias, largo: c.largo ? ("largo" as const) : ("corto" as const), series: Math.min(6, Math.max(2, series)), ...(tipo === "mapa_resultado" || tipo === "mapa_cobertura" ? { geo: c.clave === "alto" ? ("metropoli" as const) : ("peru" as const) } : {}) };
 }
 
-/** ¿La regla dibuja esta forma en este lugar? Solo en una escena (`modo` lámina): fuera de ella no hay regla. */
-function admitida(modo: ModoDeVista, pedida: FormaDibujada, decidir: () => { dibujo: FormaDibujada | null; enLaApp: boolean; motivo: string | null; forma: string | null } | null, reparto: Reparto | null, nombres: readonly string[] = []): Pick<DibujoDelCaso, "regla" | "motivo"> {
-  if (modo !== "lamina") return { regla: null, motivo: null };
+/**
+ * ¿La regla dibuja esta forma en este lugar? En una escena (`modo` lámina) y en una celda de la página, que elige su forma
+ * con la caja de la celda (`vista/CeldaQueCompara.tsx`). En una celda de medida fija no hay regla que consultar.
+ */
+function admitida(consultar: boolean, pedida: FormaDibujada, decidir: () => { dibujo: FormaDibujada | null; enLaApp: boolean; motivo: string | null; forma: string | null } | null, reparto: Reparto | null, nombres: readonly string[] = []): Pick<DibujoDelCaso, "regla" | "motivo"> {
+  if (!consultar) return { regla: null, motivo: null };
   const f = decidir();
   if (!f || !f.enLaApp || f.dibujo !== pedida) return { regla: "no", motivo: f?.motivo ?? `La regla dibuja ${f?.dibujo ?? "otra forma"}.` };
   const sinReparto = reparto && reparto !== "grafico" ? motivoSinReparto(pedida, null, nombres) : null;
@@ -219,6 +223,7 @@ function admitida(modo: ModoDeVista, pedida: FormaDibujada, decidir: () => { dib
 export function dibujoDe(pedido: PedidoDeForma): DibujoDelCaso {
   const { forma, contenido: c, modo, ancho, alto, reparto } = pedido;
   const lugar = { w: ancho, h: alto };
+  const consultar = modo === "lamina" || pedido.celda !== undefined;
   if (!esComparada(forma)) return { nodo: nodoDe(pedido), regla: null, motivo: null };
   const pedida = FORMA_DE_LA_REGLA[forma];
   if (forma === "cmp_bateria" || forma === "cmp_radar_superpuesto" || forma === "cmp_radar_paneles") {
@@ -226,19 +231,19 @@ export function dibujoDe(pedido: PedidoDeForma): DibujoDelCaso {
     const original = bloqueDe("bat", forma === "cmp_bateria" ? "escala" : "radar", { variables: b.variables, cruce: "SEG" }, { titulo: tituloDe(c), codigo: "4", enunciados: b.enunciados });
     const bateria = armarBateria(b.r, b.total, original, MINIMO, b.rotulos);
     const tipo = tipoDeComparar(original);
-    return { nodo: nodoDe(pedido), ...admitida(modo, pedida, () => (bateria && tipo ? formaEnLaApp(contextoDeComparado(tipo, bateria.datos, lugar, false, opcionesDeLaBateria(bateria.partes).length), pedida) : null), reparto) };
+    return { nodo: nodoDe(pedido), ...admitida(consultar, pedida, () => (bateria && tipo ? formaEnLaApp(contextoDeComparado(tipo, bateria.datos, lugar, false, opcionesDeLaBateria(bateria.partes).length), pedida) : null), reparto) };
   }
   const porPartesDe = PARTES.get(forma);
   if (porPartesDe) {
     const x = porPartesDe(c);
-    return { nodo: nodoDe(pedido), ...admitida(modo, pedida, () => (x ? formaPorPartes(x.original, x.listo, lugar, pedida) : null), reparto) };
+    return { nodo: nodoDe(pedido), ...admitida(consultar, pedida, () => (x ? formaPorPartes(x.original, x.listo, lugar, pedida) : null), reparto) };
   }
   const { r, total } = cruceDe(c);
   const tipoB: Bloque["tipo"] = forma === "cmp_donas" ? "dona" : forma === "cmp_lista" || forma === "cmp_cifras" ? "cifra" : forma === "cmp_tabla" ? "tabla" : "barras";
   const original = bloqueDe(forma, tipoB, { cruce: "SEG" }, {});
   const datos = armarComparado(r, total, original, MINIMO);
   const tipo = tipoDeComparar(original);
-  return { nodo: nodoDe(pedido), ...admitida(modo, pedida, () => (tipo ? formaEnLaApp(contextoDeComparado(tipo, datos, lugar, false), pedida) : null), reparto, datos.grupos.map((g) => g.etiqueta)) };
+  return { nodo: nodoDe(pedido), ...admitida(consultar, pedida, () => (tipo ? formaEnLaApp(contextoDeComparado(tipo, datos, lugar, false), pedida) : null), reparto, datos.grupos.map((g) => g.etiqueta)) };
 }
 
 /** Lo pedido por partes de las formas que lo usan, para preguntarle a la regla (`formaPorPartes`). */
@@ -252,47 +257,51 @@ const PARTES = new Map<FormaComparadaDelBarrido, (c: Contenido) => { original: B
   ["cmp_fila", (c) => filaDe(c)],
 ]);
 
-function nodoDe({ forma, contenido: c, modo, ancho, alto, reparto, celda, cantidad, series, crudo }: PedidoDeForma): ReactNode {
+function nodoDe({ forma, contenido: c, modo, ancho, alto, reparto, celda, cantidad, series, crudo, variante }: PedidoDeForma): ReactNode {
   const base = contextoDelArnes(modo, {});
+  // Una forma comparada lleva la posición de su celda, como en la página (`vista/CeldaQueCompara.tsx`): el marco lee de
+  // ella su alto (`--tb-alto-px`) y el tope de su cuerpo. Sin ella, cada forma se medía con el alto de su bloque de partida.
+  const enCelda = (b: Bloque): Bloque => (celda ? { ...b, posicion: { col: 0, fila: 0, ...celda } } : b);
   if (!esComparada(forma)) {
     const caso = casoSimple(forma, c);
     const pieza = piezaDelArnes({ ...caso, ...(cantidad ? { categorias: cantidad } : {}), ...(series ? { series } : {}) });
     const Componente = (crudo ? COMPONENTES[pieza.bloque.tipo] : undefined) ?? componenteDe(pieza.bloque.tipo);
-    const bloque = celda ? { ...pieza.bloque, posicion: { col: 0, fila: 0, ...celda } } : pieza.bloque;
+    const conSuVariante = variante ? { ...pieza.bloque, aspecto: conVariante(pieza.bloque.aspecto, pieza.bloque.tipo, variante as Variante) } : pieza.bloque;
+    const bloque = celda ? { ...conSuVariante, posicion: { col: 0, fila: 0, ...celda } } : conSuVariante;
     const resultado = c.especial && pieza.resultado ? conEspeciales(pieza.resultado) : pieza.resultado;
     return <Componente bloque={bloque} carga={{ estado: "listo", resultado }} contexto={contextoDelArnes(modo, pieza.contexto)} resaltado={null} />;
   }
   if (forma === "cmp_mapas") {
     const m = mapasDe(c);
-    return <MapasPorGrupo bloque={m.original} carga={{ estado: "listo", resultado: m.total }} contexto={{ ...base, ...m.contexto }} resaltado={null} listo={m.listo} ancho={ancho} alto={alto} />;
+    return <MapasPorGrupo bloque={enCelda(m.original)} carga={{ estado: "listo", resultado: m.total }} contexto={{ ...base, ...m.contexto }} resaltado={null} listo={m.listo} ancho={ancho} alto={alto} />;
   }
   if (forma === "cmp_bateria" || forma === "cmp_radar_superpuesto" || forma === "cmp_radar_paneles") {
     const b = bateriaDe(c);
     const original = bloqueDe("bat", forma === "cmp_bateria" ? "escala" : "radar", { variables: b.variables, cruce: "SEG" }, { titulo: tituloDe(c), codigo: "4", enunciados: b.enunciados });
     const bateria = armarBateria(b.r, b.total, original, MINIMO, b.rotulos);
     if (!bateria) return null;
-    const props = { bloque: original, carga: { estado: "listo" as const, resultado: b.r }, contexto: { ...base, rotulos: { ...b.rotulos, SEG: "Zona" } }, resaltado: null, bateria };
+    const props = { bloque: enCelda(original), carga: { estado: "listo" as const, resultado: b.r }, contexto: { ...base, rotulos: { ...b.rotulos, SEG: "Zona" } }, resaltado: null, bateria };
     if (forma === "cmp_bateria") return <BateriaApilada {...props} />;
     return forma === "cmp_radar_superpuesto" ? <RadarSuperpuesto {...props} /> : <RadarPaneles {...props} ancho={ancho} />;
   }
   if (forma === "cmp_lineas" || forma === "cmp_lineas_paneles" || forma === "cmp_dispersion" || forma === "cmp_dispersion_paneles" || forma === "cmp_cruce_paneles") {
     const x = partesDe(forma, c);
     if (!x) return null;
-    const props = { bloque: x.original, carga: { estado: "listo" as const, resultado: x.total }, contexto: contextoDelArnes(modo, x.contexto), resaltado: null, listo: x.listo, ancho };
+    const props = { bloque: enCelda(x.original), carga: { estado: "listo" as const, resultado: x.total }, contexto: contextoDelArnes(modo, x.contexto), resaltado: null, listo: x.listo, ancho };
     if (x.tipo === "lineas") return <LineasPorGrupo {...props} forma={forma === "cmp_lineas" ? "superpuestas" : "paneles"} />;
     if (x.tipo === "dispersion") return <DispersionPorGrupo {...props} forma={forma === "cmp_dispersion" ? "emparejados" : "paneles"} />;
     return <BloquesEnPaneles {...props} />;
   }
   if (forma === "cmp_fila") {
     const f = filaDe(c);
-    return <FilaComparada bloque={f.original} carga={{ estado: "listo", resultado: f.junta }} contexto={{ ...base, rotulos: { SEG: "Zona" } }} resaltado={null} listo={f.listo} />;
+    return <FilaComparada bloque={enCelda(f.original)} carga={{ estado: "listo", resultado: f.junta }} contexto={{ ...base, rotulos: { SEG: "Zona" } }} resaltado={null} listo={f.listo} />;
   }
   // Las formas que leen un cruce de una pregunta por grupos.
   const { r, total } = cruceDe(c);
   const tipo: Bloque["tipo"] = forma === "cmp_donas" ? "dona" : forma === "cmp_lista" || forma === "cmp_cifras" ? "cifra" : forma === "cmp_tabla" ? "tabla" : "barras";
   const original = bloqueDe(forma, tipo, { cruce: "SEG" }, { titulo: tituloDe(c), ...(tipo === "cifra" ? { codigo: "1" } : {}) });
   const datos = { ...armarComparado(r, total, original, MINIMO), resultadoTotal: total };
-  const props = { bloque: original, carga: { estado: "listo" as const, resultado: r }, contexto: { ...base, rotulos: { SEG: "Zona", P1: "Confianza" } }, resaltado: null, datos };
+  const props = { bloque: enCelda(original), carga: { estado: "listo" as const, resultado: r }, contexto: { ...base, rotulos: { SEG: "Zona", P1: "Confianza" } }, resaltado: null, datos };
   const delReparto = reparto ? { reparto } : {};
   if (forma === "cmp_puntos") return <PuntosPorGrupo {...props} {...delReparto} />;
   if (forma === "cmp_tabla") return <TablaComparada {...props} />;

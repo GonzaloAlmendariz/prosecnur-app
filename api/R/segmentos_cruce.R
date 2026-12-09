@@ -3,7 +3,11 @@
 #
 # El estudio declara una vez sus segmentos de cruce (clave, nombre estándar
 # `cruce_<clave>`, etiqueta y escala estándar) y cada base dice de dónde sale
-# cada uno: una variable de origen y el mapa de sus códigos a la escala.
+# cada uno: una variable de origen y el mapa de sus códigos a la escala. Una
+# base puede sumar preguntas adicionales con su propio mapa a la misma escala
+# (territorio repartido en dos preguntas; segmentos_cruce_adicionales.R): por
+# caso vale el primer valor recodificado no NA en el orden declarado, y si dos
+# preguntas traen valor gana la primera.
 #
 # DÓNDE VIVE. `s$estudio$segmentos_cruce`, una lista nombrada por clave. No en
 # la declaración de equivalencias: `.equiv_guardar_declaracion` reconstruye esa
@@ -26,6 +30,11 @@
 # ESTADO por base: `definido` (origen y todo código observado del origen con
 # destino o sin dato explícito), `incompleto` (códigos observados sin declarar;
 # `n_sin_mapa` son sus casos, sin ponderar) y `sin_origen`.
+#
+# SIN MATRIZ. En un estudio de una base (o, en general, sin matriz de
+# equivalencias: `.equiv_disponible` falso) el segmento se declara igual y sólo
+# materializa la calculada; no se escribe fila porque no hay matriz donde
+# escribirla (enmienda 2026-12-08 al ADR 0107). El GET lo dice con `matriz`.
 #
 # Este archivo es servicio de sesión; el router (`router_segmentos.R`) sólo lo
 # llama.
@@ -57,6 +66,15 @@ segmentos_normalizar_clave <- function(x) {
 }
 
 .segmentos_bases <- function(s) names(((s %||% list())$estudio %||% list())$bases %||% list())
+
+# Los segmentos se declaran en cuanto el estudio tiene una base cargada; la
+# matriz de equivalencias es opcional (sólo con varias bases separadas).
+.segmentos_requiere_bases <- function(sid) {
+  if (!length(.segmentos_bases(session_get(sid)))) {
+    stop_api(409, "E_SEGMENTO_SIN_BASES",
+             "Carga una base antes de declarar segmentos de cruce.")
+  }
+}
 
 # --- Validación ----------------------------------------------------------------
 
@@ -92,13 +110,16 @@ segmentos_normalizar_clave <- function(x) {
 
 # Mapa de una base: claves normalizadas como código, destino de la escala o ""
 # (sin dato explícito). Vacío = identidad sobre la escala.
-.segmentos_validar_mapa <- function(mapa, codigos_escala, base, clave) {
+.segmentos_validar_mapa <- function(mapa, codigos_escala, base, clave, pregunta = NULL) {
+  # Una pregunta adicional se nombra en el mensaje; la de origen, como siempre.
+  lugar <- if (is.null(pregunta)) sprintf("la base \"%s\"", base) else
+    sprintf("la base \"%s\", pregunta \"%s\",", base, pregunta)
   if (is.null(mapa) || !length(mapa)) {
     return(as.list(stats::setNames(codigos_escala, codigos_escala)))
   }
   if (!is.list(mapa) || is.null(names(mapa))) {
     stop_api(422, "E_SEGMENTO_MAPA_INVALIDO", sprintf(
-      "El mapa de «%s» en la base «%s» debe ser { código de origen: código de la escala }.", clave, base),
+      "El mapa de \"%s\" en %s debe ser { código de origen: código de la escala }.", clave, lugar),
       list(base = base))
   }
   out <- list()
@@ -106,25 +127,25 @@ segmentos_normalizar_clave <- function(x) {
     origen <- .codif_agrupar_codigo_chr(trimws(k))
     if (is.na(origen) || !nzchar(origen)) {
       stop_api(422, "E_SEGMENTO_MAPA_INVALIDO", sprintf(
-        "El mapa de «%s» en la base «%s» trae un código de origen vacío.", clave, base), list(base = base))
+        "El mapa de \"%s\" en %s trae un código de origen vacío.", clave, lugar), list(base = base))
     }
     destino <- .segmentos_chr(mapa[[k]])
     if (nzchar(destino)) destino <- .codif_agrupar_codigo_chr(destino)
     if (nzchar(destino) && !(destino %in% codigos_escala)) {
       stop_api(422, "E_SEGMENTO_MAPA_FUERA_DE_ESCALA", sprintf(
-        "El mapa de «%s» en la base «%s» lleva el código %s a «%s», que no está en la escala.",
-        clave, base, origen, destino), list(base = base, origen = origen, destino = destino))
+        "El mapa de \"%s\" en %s lleva el código %s a \"%s\", que no está en la escala.",
+        clave, lugar, origen, destino), list(base = base, origen = origen, destino = destino))
     }
     if (!is.null(out[[origen]]) && !identical(out[[origen]], destino)) {
       stop_api(422, "E_SEGMENTO_MAPA_INVALIDO", sprintf(
-        "El mapa de «%s» en la base «%s» lleva el código %s a dos destinos.", clave, base, origen),
+        "El mapa de \"%s\" en %s lleva el código %s a dos destinos.", clave, lugar, origen),
         list(base = base, origen = origen))
     }
     out[[origen]] <- destino
   }
   if (!any(nzchar(unlist(out)))) {
     stop_api(422, "E_SEGMENTO_MAPA_INVALIDO", sprintf(
-      "El mapa de «%s» en la base «%s» no lleva ningún código a la escala.", clave, base),
+      "El mapa de \"%s\" en %s no lleva ningún código a la escala.", clave, lugar),
       list(base = base))
   }
   out
@@ -195,13 +216,17 @@ segmentos_validar <- function(sid, cuerpo) {
     }
     e <- pb_in[[b]] %||% list()
     origen <- .segmentos_chr(if (is.list(e)) e$origen else NULL)
-    if (!nzchar(origen)) next
-    if (!(origen %in% names(pares[[b]]$data))) {
+    adic_in <- if (is.list(e)) e$adicionales else NULL
+    if (!nzchar(origen) && !length(adic_in)) next
+    if (nzchar(origen) && !(origen %in% names(pares[[b]]$data))) {
       stop_api(422, "E_SEGMENTO_ORIGEN_INEXISTENTE", sprintf(
         "La base «%s» no trae una variable «%s» de la que sacar el segmento.", b, origen),
         list(base = b, origen = origen))
     }
+    # segmentos_cruce_adicionales.R; sin adicionales la entrada no lleva el campo.
+    adicionales <- .segmentos_validar_adicionales(adic_in, origen, pares[[b]]$data, codigos, b, clave)
     por_base[[b]] <- list(origen = origen, mapa = .segmentos_validar_mapa(e$mapa, codigos, b, clave))
+    if (length(adicionales)) por_base[[b]]$adicionales <- adicionales
   }
   list(
     segmento = list(clave = clave, nombre = nombre,
@@ -216,9 +241,13 @@ segmentos_validar <- function(sid, cuerpo) {
 
 # Calculada del ADR 0106 que sale de una entrada por base del segmento.
 .segmentos_calculada <- function(seg, entrada) {
-  mapa <- entrada$mapa %||% list()
-  list(nombre = seg$nombre, etiqueta = seg$etiqueta, regla = "recodificar",
-       variables = list(entrada$origen), mapa = mapa[nzchar(unlist(mapa))], escala = seg$escala)
+  con_dato <- function(m) { m <- m %||% list(); m[nzchar(unlist(m))] }
+  cv <- list(nombre = seg$nombre, etiqueta = seg$etiqueta, regla = "recodificar",
+             variables = as.list(.segmentos_origenes(entrada)), mapa = con_dato(entrada$mapa),
+             escala = seg$escala)
+  adic <- entrada$adicionales %||% list()
+  if (length(adic)) cv$mapas_adicionales <- lapply(adic, function(a) con_dato(a$mapa))
+  cv
 }
 
 .segmentos_calculada_propia <- function(meta, seg) {
@@ -274,7 +303,7 @@ segmentos_validar <- function(sid, cuerpo) {
 #' @return el mismo payload que `segmentos_consultar()`.
 #' @keywords internal
 segmentos_guardar <- function(sid, cuerpo) {
-  .equiv_requiere_disponible(sid)
+  .segmentos_requiere_bases(sid)
   v <- segmentos_validar(sid, cuerpo)
   seg <- v$segmento
   for (b in names(v$pares)) {
@@ -287,14 +316,14 @@ segmentos_guardar <- function(sid, cuerpo) {
     }
   }
   .segmentos_escribir_estudio(sid, seg$clave, seg)
-  .segmentos_escribir_fila(sid, seg$clave, .segmentos_fila(seg))
+  # Sin matriz (estudio de una base) el segmento sólo materializa la calculada.
+  if (.equiv_disponible(sid)) .segmentos_escribir_fila(sid, seg$clave, .segmentos_fila(seg))
   segmentos_consultar(sid)
 }
 
-#' Quita un segmento, sus variables calculadas y su fila de la matriz.
+#' Quita un segmento, sus variables calculadas y su fila de la matriz (si la hay).
 #' @keywords internal
 segmentos_quitar <- function(sid, clave) {
-  .equiv_requiere_disponible(sid)
   s <- session_get(sid)
   k <- segmentos_normalizar_clave(clave)
   seg <- .segmentos_lista(s)[[k]]
@@ -313,7 +342,7 @@ segmentos_quitar <- function(sid, clave) {
   s$estudio$segmentos_cruce <- segs
   s <- .mark_project_dirty(s)
   .session_env[[sid]] <- s
-  .segmentos_escribir_fila(sid, k, NULL)
+  if (.equiv_disponible(sid)) .segmentos_escribir_fila(sid, k, NULL)
   segmentos_consultar(sid)
 }
 
@@ -340,7 +369,7 @@ segmentos_quitar <- function(sid, clave) {
 # runtime si la trae y, si no (base hermana no cargada), el par original.
 .segmentos_data_base <- function(sid, s, base, origen) {
   df <- (s$rp_data_sources %||% list())[[base]]
-  if (is.data.frame(df) && origen %in% names(df)) return(df)
+  if (is.data.frame(df) && all(origen %in% names(df))) return(df)
   tryCatch(.segmentos_par_con_calculadas(s, base, "")$data, api_error = function(e) {
     # Una base sin par legible no tumba el estado de todo el estudio: su
     # segmento se informa sin origen (`origen_ausente`) y el motivo va a stderr.
@@ -349,23 +378,29 @@ segmentos_quitar <- function(sid, clave) {
   })
 }
 
+# Las preguntas adicionales (segmentos_cruce_adicionales.R) suman sus casos sin
+# mapa a `n_sin_mapa` y, con un código sin declarar o sin su columna en la base,
+# dejan la base `incompleto`.
 .segmentos_estado_base <- function(entrada, df) {
   vacio <- list(origen = "", mapa = .equiv_armon_mapa_vacio(), estado = "sin_origen",
-                n_sin_mapa = 0L, codigos_sin_mapa = list())
+                n_sin_mapa = 0L, codigos_sin_mapa = list(), adicionales = list())
   if (is.null(entrada) || !nzchar(.segmentos_chr(entrada$origen))) return(vacio)
   mapa <- entrada$mapa %||% list()
   out <- list(origen = entrada$origen,
               mapa = if (length(mapa)) mapa else .equiv_armon_mapa_vacio())
-  if (!is.data.frame(df) || !(entrada$origen %in% names(df))) {
+  adic <- .segmentos_estado_adicionales(entrada, df)
+  f <- .segmentos_faltantes(df, entrada$origen, mapa)
+  if (isTRUE(f$ausente)) {
     return(c(out, list(estado = "sin_origen", n_sin_mapa = 0L, codigos_sin_mapa = list(),
-                       origen_ausente = TRUE)))
+                       adicionales = adic, origen_ausente = TRUE)))
   }
-  obs <- .codif_agrupar_codigo_chr(df[[entrada$origen]])
-  faltan <- setdiff(unique(obs[!is.na(obs)]), names(mapa))
-  faltan <- .equiv_armon_orden_codigos(faltan)
-  c(out, list(estado = if (length(faltan)) "incompleto" else "definido",
-              n_sin_mapa = as.integer(sum(!is.na(obs) & obs %in% faltan)),
-              codigos_sin_mapa = as.list(faltan)))
+  adic_incompleta <- any(vapply(adic, function(a) length(a$codigos_sin_mapa) > 0L || isTRUE(a$origen_ausente),
+                                logical(1)))
+  n_adic <- sum(vapply(adic, function(a) as.integer(a$n_sin_mapa), integer(1)))
+  c(out, list(estado = if (length(f$codigos) || adic_incompleta) "incompleto" else "definido",
+              n_sin_mapa = as.integer(f$n + n_adic),
+              codigos_sin_mapa = as.list(f$codigos),
+              adicionales = adic))
 }
 
 #' Segmentos del estudio con su estado por base (contrato GET del ADR 0107).
@@ -378,7 +413,7 @@ segmentos_consultar <- function(sid) {
   segs <- lapply(unname(.segmentos_lista(s)), function(seg) {
     por_base <- stats::setNames(lapply(bases, function(b) {
       entrada <- (seg$por_base %||% list())[[b]]
-      df <- if (is.null(entrada)) NULL else .segmentos_data_base(sid, s, b, entrada$origen)
+      df <- if (is.null(entrada)) NULL else .segmentos_data_base(sid, s, b, .segmentos_origenes(entrada))
       .segmentos_estado_base(entrada, df)
     }), bases)
     fila_id <- .segmentos_fila_id(seg$clave)
@@ -387,7 +422,8 @@ segmentos_consultar <- function(sid) {
          por_base = if (length(por_base)) por_base else .equiv_armon_mapa_vacio(),
          fila_ref = if (fila_id %in% ids) fila_id else "")
   })
-  list(disponible = .equiv_disponible(sid), bases = as.list(bases), segmentos = segs)
+  list(disponible = length(bases) > 0L, matriz = .equiv_disponible(sid),
+       bases = as.list(bases), segmentos = segs)
 }
 
 # --- Consumidores ------------------------------------------------------------------
