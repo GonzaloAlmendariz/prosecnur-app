@@ -320,6 +320,29 @@ export function ponerZoom(slot: HTMLElement, lugar: HTMLElement, z: number): voi
   slot.style.setProperty("--esc-letra", String(Math.round(z * LETRA_DEL_BLOQUE * 10) / 10));
 }
 
+/**
+ * La mayor escala de la escalera `max`, `max - PASO`, ... hasta `piso` con la que `prueba` pasa, o `null` si ni la menor
+ * pasa. Cada prueba fuerza un layout de la escena; recorrer la escalera de a un escalón costaba hasta treinta por bloque y
+ * hacía lento cada paso de escena. Si una escala entra, también entra cualquier menor, así que se busca por mitades: primero la
+ * mayor (el caso común), después la menor y entre las dos. Deja puesta la escala de la última prueba.
+ */
+export function mayorEscalaQueEntra(max: number, piso: number, prueba: (z: number) => boolean): number | null {
+  const escalon = (k: number): number => Math.round((max - k * PASO) * 100) / 100;
+  let ultimo = 0;
+  while (escalon(ultimo + 1) >= piso - 1e-6) ultimo += 1;
+  if (prueba(escalon(0))) return escalon(0);
+  if (ultimo === 0 || !prueba(escalon(ultimo))) return null;
+  // Entra en `hasta` y no en `desde`.
+  let desde = 0;
+  let hasta = ultimo;
+  while (hasta - desde > 1) {
+    const medio = (desde + hasta) >> 1;
+    if (prueba(escalon(medio))) hasta = medio;
+    else desde = medio;
+  }
+  return escalon(hasta);
+}
+
 /** Ajusta un bloque de la escena a su lugar. Devuelve la escala elegida y si tuvo que dejar filas fuera. */
 export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   return sinRepetirMovimientos(slot, () => ajustarA(slot));
@@ -357,20 +380,24 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
     slot.dataset.lineas = String(lineas);
     // En dos líneas la letra cede por escalones hasta una parte de la mayor; más abajo rinde más una línea más.
     const piso = lineas === LINEAS_DE_ROTULO[0] ? Math.max(min, Math.round(max * CEDE_LA_LETRA * 100) / 100) : min;
-    for (let z = max; z >= piso - 1e-6; z = Math.round((z - PASO) * 100) / 100) {
+    const z = mayorEscalaQueEntra(max, piso, (x) => {
+      ponerZoom(slot, lugar, x);
+      return entra(lugar, articulo, cuerpo) && !rotulosCortados(articulo);
+    });
+    if (z !== null) {
       ponerZoom(slot, lugar, z);
-      if (entra(lugar, articulo, cuerpo) && !rotulosCortados(articulo)) {
-        crecerEnSuLugar(slot, lugar, articulo, cuerpo);
-        return { zoom: z, lleno: false };
-      }
-    }
-  }
-  for (let z = max; z >= min - 1e-6; z = Math.round((z - PASO) * 100) / 100) {
-    ponerZoom(slot, lugar, z);
-    if (entra(lugar, articulo, cuerpo)) {
       crecerEnSuLugar(slot, lugar, articulo, cuerpo);
       return { zoom: z, lleno: false };
     }
+  }
+  const z = mayorEscalaQueEntra(max, min, (x) => {
+    ponerZoom(slot, lugar, x);
+    return entra(lugar, articulo, cuerpo);
+  });
+  if (z !== null) {
+    ponerZoom(slot, lugar, z);
+    crecerEnSuLugar(slot, lugar, articulo, cuerpo);
+    return { zoom: z, lleno: false };
   }
   ponerZoom(slot, lugar, min);
   // Antes de dejar filas fuera, se aprieta por escalones el aire entre filas y su alto (la letra sigue en la menor legible).
