@@ -68,6 +68,7 @@ import { buscarEnLaBiblioteca } from "./biblioteca/accionesBiblioteca";
 import { abrirPestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { BarraLienzo } from "./BarraLienzo";
 import { BotonSinTerminar } from "./pendientes/BotonSinTerminar";
+import { AtajosDelLienzo } from "./atajos-ayuda/AtajosDelLienzo";
 import { BloqueEditable } from "./BloqueEditable";
 import { altoDeRejilla, escalarPasos, pasosDeRejilla, rectDe, type Pasos, type Rect } from "./geometriaLienzo";
 import { MarcoSeleccion, useMarcoSeleccion } from "./MarcoSeleccion";
@@ -470,6 +471,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
             <BotonAcomodar pagina={pagina} />
             <span className="tablero-barra-lienzo-sep" aria-hidden="true" />
             <ControlDeZoom medidas={medidas} />
+            <AtajosDelLienzo />
           </>
         )}
       />
