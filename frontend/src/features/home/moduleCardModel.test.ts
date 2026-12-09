@@ -863,7 +863,10 @@ describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
     expect(view("dashboard", conTablero(publicado))).toMatchObject({ state: "ready", statusLabel: "Publicado" });
     const cambiado = view("dashboard", conTablero({ ...publicado, revision: 11 }));
     expect(cambiado).toMatchObject({ state: "active", statusLabel: "Cambios sin publicar" });
-    expect(cambiado.sub).toMatch(/^Publicado el /);
+    // Publicación vuelve a pendiente: el enlace muestra una revisión anterior.
+    expect(cambiado.viz).toMatchObject({ current: 2, display: "2/3" });
+    expect(cambiado.sub).toMatch(/^Cambios sin publicar desde el /);
+    expect(cambiado.action).toMatchObject({ label: "Publicar dashboard", route: "/tablero?seccion=publicacion" });
   });
 });
 
