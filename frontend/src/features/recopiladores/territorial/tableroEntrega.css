@@ -253,3 +253,16 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 .rec-tab-faltan-item:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .rec-tab-distrito:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .rec-tab-faltan-item { transition: none; } }
+
+/* Muchos distritos (M34, 53 en un estudio nacional): búsqueda arriba y tarjetas de alto propio en columnas, como un
+   muro, para que una de tres UMP no quede medio vacía al lado de una de ocho. */
+.rec-tab-buscar { margin-bottom: var(--pulso-space-3); max-width: 360px; }
+.rec-tab-reparto .rec-tab-distritos[data-muchos] {
+  display: block;
+  columns: 4 220px;
+  column-gap: var(--pulso-space-3);
+}
+.rec-tab-reparto .rec-tab-distritos[data-muchos] > .rec-tab-distrito {
+  break-inside: avoid;
+  margin-bottom: var(--pulso-space-3);
+}

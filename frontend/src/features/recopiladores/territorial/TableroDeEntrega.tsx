@@ -10,7 +10,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
-import { ChevronRight, MapPinned, UsersRound } from "../../../vendor/lucide-react";
+import { ChevronRight, MapPinned, Search, UsersRound } from "../../../vendor/lucide-react";
+import { PulsoInput } from "../../../components/PulsoInput";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { BarraDeAvance } from "../../../components/BarraDeAvance";
 import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
@@ -47,7 +48,7 @@ export const VOCABULARIO_FICHAS: VocabularioDelTablero = {
 function Distrito({ d, elegido, hrefDeUmp, voc }: { d: DistritoDelTablero; elegido: string | null; hrefDeUmp?: (id: string) => string; voc: VocabularioDelTablero }) {
   // Los distritos del motor llegan en mayúsculas ("SAN JUAN DE LURIGANCHO"); un nombre ya escrito (una sede, "Sin sede
   // o zona declarada") se respeta tal cual.
-  const nombre = d.distrito === d.distrito.toLocaleUpperCase("es-PE") ? nombreDistrito(d.distrito) : d.distrito;
+  const nombre = nombreDeGrupo(d);
   const deElegido = elegido ? d.umps.filter((u) => u.codigo === elegido).length : 0;
   return (
     <article className="rec-tab-distrito" tabIndex={-1} data-distrito={d.distrito} data-atenuado={elegido && !deElegido ? "" : undefined}>
@@ -104,6 +105,22 @@ type Props = {
   vocabulario?: VocabularioDelTablero;
 };
 
+/** Desde cuántos grupos el reparto lleva búsqueda y tarjetas de alto propio (en columnas, como un muro). */
+export const MUCHOS_GRUPOS = 12;
+
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-PE");
+
+/** El nombre que se lee: los distritos del motor llegan en mayúsculas; un nombre ya escrito se respeta. */
+function nombreDeGrupo(d: Pick<DistritoDelTablero, "distrito">): string {
+  return d.distrito === d.distrito.toLocaleUpperCase("es-PE") ? nombreDistrito(d.distrito) : d.distrito;
+}
+
+/** Los grupos cuyo nombre contiene lo buscado, sin distinguir tildes ni mayúsculas. */
+export function filtrarGrupos<T extends Pick<DistritoDelTablero, "distrito">>(grupos: readonly T[], busqueda: string): T[] {
+  const q = sinTildes(busqueda.trim());
+  return q ? grupos.filter((d) => sinTildes(nombreDeGrupo(d)).includes(q)) : [...grupos];
+}
+
 /** Columnas para que las filas queden parejas, hasta 4 por fila: 6 → 3 + 3, 5 → 3 + 2, 4 → 4, 8 → 4 + 4. */
 export function columnasParejas(n: number): number {
   if (n <= 0) return 1;
@@ -122,7 +139,7 @@ function FaltanPorAsignar({ distritos, voc, irA }: { distritos: readonly Distrit
       {pendientes.length ? (
         <ul>
           {pendientes.map(({ d, faltan }) => {
-            const nombre = d.distrito === d.distrito.toLocaleUpperCase("es-PE") ? nombreDistrito(d.distrito) : d.distrito;
+            const nombre = nombreDeGrupo(d);
             return (
               <li key={d.distrito}>
                 <button type="button" className="rec-tab-faltan-item" onClick={() => irA(d.distrito)}>
@@ -141,8 +158,20 @@ function FaltanPorAsignar({ distritos, voc, irA }: { distritos: readonly Distrit
 export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABULARIO_UMP }: Props) {
   // Elegir a una persona resalta sus UMP en el reparto; volver a elegirla lo quita.
   const [elegido, setElegido] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState("");
+  const muchos = tablero.distritos.length > MUCHOS_GRUPOS;
+  const mostrados = muchos ? filtrarGrupos(tablero.distritos, busqueda) : tablero.distritos;
   const reparto = useRef<HTMLDivElement>(null);
   const irADistrito = (distrito: string) => {
+    // Si la búsqueda lo esconde, se limpia primero y se va a la tarjeta en el cuadro siguiente.
+    if (busqueda && !mostrados.some((d) => d.distrito === distrito)) {
+      setBusqueda("");
+      requestAnimationFrame(() => irALaTarjeta(distrito));
+      return;
+    }
+    irALaTarjeta(distrito);
+  };
+  const irALaTarjeta = (distrito: string) => {
     const tarjeta = [...(reparto.current?.querySelectorAll<HTMLElement>("[data-distrito]") ?? [])].find((el) => el.dataset.distrito === distrito);
     const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     tarjeta?.scrollIntoView({ block: "nearest", behavior: reducido ? "auto" : "smooth" });
@@ -187,9 +216,16 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           title={<><MapPinned size={16} aria-hidden /> Reparto por {voc.grupo[0]}</>}
           hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador; en gris, las que aún no tienen. ${voc.destino}`}
         >
-          <div className="rec-tab-distritos" ref={reparto} data-qa-geometry-group="material-campo/territorial/entrega/distritos" data-qa-geometry-contract="intrinsic" style={{ "--rec-tab-columnas": String(columnasParejas(tablero.distritos.length)) } as CSSProperties}>
-            {tablero.distritos.map((d) => <Distrito key={d.distrito} d={d} elegido={elegido} hrefDeUmp={hrefDeUmp} voc={voc} />)}
+          {muchos ? (
+            <label className="rec-terr-buscar rec-tab-buscar">
+              <Search size={14} aria-hidden />
+              <PulsoInput type="search" aria-label={`Buscar ${voc.grupo[0]}`} placeholder={`Buscar ${voc.grupo[0]}`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            </label>
+          ) : null}
+          <div className="rec-tab-distritos" ref={reparto} data-muchos={muchos ? "" : undefined} data-qa-geometry-group="material-campo/territorial/entrega/distritos" data-qa-geometry-contract="intrinsic" style={{ "--rec-tab-columnas": String(columnasParejas(tablero.distritos.length)) } as CSSProperties}>
+            {mostrados.map((d) => <Distrito key={d.distrito} d={d} elegido={elegido} hrefDeUmp={hrefDeUmp} voc={voc} />)}
           </div>
+          {muchos && !mostrados.length ? <p className="rec-terr-nota" role="status">{`Ningún ${voc.grupo[0]} coincide con "${busqueda.trim()}".`}</p> : null}
           {/* El pie del reparto: lo que falta asignar por distrito, bajo las tarjetas. Cada uno lleva la cámara a su
               tarjeta. */}
           <FaltanPorAsignar distritos={tablero.distritos} voc={voc} irA={irADistrito} />
