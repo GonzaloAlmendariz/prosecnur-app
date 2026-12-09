@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Grupo, RespuestaUnica } from "../../../api/codificacion";
-import { distribucionDeRangos, escalonDeRango } from "./distribucionDeRangos";
+import { distribucionDeRangos, escalonDeRango } from "./distribucionDeRangosModelo";
 
 const resp = (texto: string, frecuencia: number): RespuestaUnica => ({ texto_normalizado: texto, texto, variantes: 1, frecuencia, uuids: [] });
 const rango = (id: string, min: number, max: number): Grupo =>
