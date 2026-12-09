@@ -374,14 +374,14 @@
   margin-inline-start: auto;
 }
 
+/* R32 (auditoría estética, pasada 4): el título de la tarjeta usa el del kit (`.pulso-panel-title`, el rol de
+   tarjeta), no el de pestaña: 16/700 competía con el título de la cabecera. */
 .pulso-panel-de-mesa .pulso-panel-title {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--pulso-space-2);
   min-width: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
   line-height: 1.25;
 }
 
