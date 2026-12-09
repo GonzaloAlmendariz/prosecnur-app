@@ -14,10 +14,14 @@ import { dibujarRotulosZonas, dibujarZonasDistrito, type ModoZonas } from "./zon
  */
 
 /** Los distritos de la ciudad bajo el de la vista: el abierto en el color del fondo, los vecinos en gris tenue. */
-export function dibujarFondoDistrito(ctx: CanvasRenderingContext2D, u: UtilLienzo, contornos: readonly ContornoDistrito[], adentro: string) {
+/**
+ * Fondo de la vista de distrito. Con `relieveAdentro` (distrito fuera de las ciudades del atlas, sin manzanas que
+ * pintar) el distrito no se rellena: el relieve de su departamento se lee entero adentro y los vecinos quedan velados.
+ */
+export function dibujarFondoDistrito(ctx: CanvasRenderingContext2D, u: UtilLienzo, contornos: readonly ContornoDistrito[], adentro: string, relieveAdentro = false) {
   dibujarContornos(ctx, u, contornos, (c) =>
     c.ubigeo === adentro
-      ? { relleno: u.colores.fondo, borde: u.colores.distritoBorde, grosor: 1 }
+      ? { relleno: relieveAdentro ? "transparent" : u.colores.fondo, borde: relieveAdentro ? u.colores.texto : u.colores.distritoBorde, grosor: relieveAdentro ? 1.5 : 1 }
       : { relleno: mezclar(u.colores.fondo, u.colores.distrito, 0.5), borde: mezclar(u.colores.fondo, u.colores.distritoBorde, 0.7), grosor: 0.8 },
   );
 }
@@ -64,11 +68,13 @@ export function dibujarPantallaDistrito(
     tonosZona: ReadonlyMap<string, number>;
     /** Capa Zonas: todos los códigos de zona en el mapa; en las demás, sólo el de la zona señalada. */
     rotularZonas: boolean;
+    /** Otras fuentes que se ven en el mapa (relieve, centros poblados del censo), tras la de los límites. */
+    fuentesExtra?: readonly string[];
   },
 ) {
   const reserva = ventanaEstrecha() ? RESERVA_ESTRECHA : RESERVA;
   const calles = o.capa === "calles" && o.vias.length ? dibujarRotulosCalles(ctx, u, o.vias, o.longitudPorClave, reserva, o.fracciones) : [];
   const ocupadas = [...calles, ...dibujarRotulosZonas(ctx, u, o.puntosZona, o.zonaResaltada, calles, reserva, o.tonosZona, o.rotularZonas)];
   dibujarNombresFuera(ctx, u, o.vecinos.map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), ocupadas);
-  dibujarAtribucion(ctx, u, [o.capa === "calles" && o.vias.length ? atribucionCalles(o.fuenteCalles) : "", "Límites: IGN vía OCHA, CC BY 3.0 IGO"].filter(Boolean).join(". "));
+  dibujarAtribucion(ctx, u, [o.capa === "calles" && o.vias.length ? atribucionCalles(o.fuenteCalles) : "", "Límites: IGN vía OCHA, CC BY 3.0 IGO", ...(o.fuentesExtra ?? [])].filter(Boolean).join(". "));
 }

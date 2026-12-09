@@ -9,6 +9,7 @@
 // - C4: la lista crece hasta un alto fijo y hace scroll propio; el botón queda a la vista debajo.
 
 import { useEffect, useMemo, useState } from "react";
+import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { apiHojasRutaCentrosPoblados, type CentroPoblado, type DistritoPeru } from "../../../../api/hojasRutaCentrosPoblados";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -110,7 +111,7 @@ export function CentrosDelCenso({ zonasSede, yaEnArea, onAgregar, onCerrar }: Pr
                       <i className="hr-dim-censo-marca" aria-hidden>{ya || marcados.has(c.idccpp) ? <Check size={12} /> : null}</i>
                       <span>
                         <b>{nombreDeCentro(c)}</b>
-                        <small>{c.idccpp}, {c.area === "urbana" ? "urbano" : c.area === "rural" ? "rural" : "sin dato"}{ya ? ", ya está en el área" : ""}</small>
+                        <small>{c.idccpp}, {c.area === "urbana" ? "urbano" : c.area === "rural" ? "rural" : "sin dato"}{c.poblacion !== null ? `, ${formatoConteoDe(c.poblacion, "habitante")}` : ""}{ya ? ", ya está en el área" : ""}</small>
                       </span>
                     </button>
                   </li>

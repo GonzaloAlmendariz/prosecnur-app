@@ -50,7 +50,7 @@
 .hr-pcapa-ley { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
 .hr-pcapa-ley li { display: flex; align-items: center; gap: 8px; }
 .hr-pcapa-ley li i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
-.hr-pcapa-ley li b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
+.hr-pcapa-ley li b { margin-left: auto; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
 .hr-pcapa-ley li em { width: 56px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Calles: resumen de la red y longitud de cada vía. */
@@ -91,3 +91,12 @@
   .hr-pcapa-barra > i,
   .hr-vias-red > i { transform-origin: left center; animation: hr-crece-x var(--motion-dur-slow) var(--motion-ease-out) backwards; }
 }
+
+/* Centros poblados: la muestra de tamaños de la leyenda del mapa, en el tono de la capa. */
+.hr-ccpp-tamanos { flex: none; }
+.hr-ccpp-tamanos circle { fill: color-mix(in srgb, var(--pulso-module-routes) 45%, var(--pulso-mapa-fondo)); stroke: var(--pulso-module-routes); stroke-width: 1; }
+/* Fila de una tabla que no encuadra nada (Por región natural): la geometría de .hr-pcapa-fila, sin acción. */
+.hr-pcapa-dato { display: grid; align-items: center; gap: 10px; min-height: 28px; padding: 4px 8px; font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
+.hr-pcapa-dato > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-pcapa-dato b { font-weight: 650; font-variant-numeric: tabular-nums; }
+@container (max-width: 340px) { .hr-pcapa-dato { gap: 6px; } }

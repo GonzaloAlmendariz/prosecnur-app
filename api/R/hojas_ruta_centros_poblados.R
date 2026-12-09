@@ -17,8 +17,52 @@ hojas_ruta_centros_poblados_manifest_path <- function() {
 .hojas_ruta_centros_poblados_vacio <- function() {
   data.frame(
     idccpp = character(0), codccpp = character(0), nombre = character(0),
-    area = character(0), lon = numeric(0), lat = numeric(0)
+    area = character(0), lon = numeric(0), lat = numeric(0),
+    poblacion = integer(0), viviendas = integer(0), altitud = integer(0),
+    region_natural = character(0)
   )
+}
+
+# Poblacion y viviendas de cada centro poblado: Directorio Nacional de Centros
+# Poblados del CPV 2017 (INEI, Lib1541), extraido por
+# `inst/hojas_ruta/build_cpv2017_directorio_poblacion.py`. Se lee una vez por
+# proceso; si el archivo falta, los centros salen con NA en esas columnas.
+hojas_ruta_centros_poblados_directorio_path <- function() {
+  .hojas_ruta_inst_path("hojas_ruta", "fuentes", "cpv2017_directorio_centros_poblados.csv.gz")
+}
+
+.hojas_ruta_ccpp_cache <- new.env(parent = emptyenv())
+
+.hojas_ruta_centros_poblados_directorio <- function() {
+  if (!is.null(.hojas_ruta_ccpp_cache$dir)) return(.hojas_ruta_ccpp_cache$dir)
+  path <- hojas_ruta_centros_poblados_directorio_path()
+  d <- if (nzchar(path) && file.exists(path)) {
+    x <- utils::read.csv(
+      gzfile(path, encoding = "UTF-8"), colClasses = "character", encoding = "UTF-8"
+    )
+    data.frame(
+      idccpp = x$idccpp,
+      poblacion = as.integer(x$poblacion_total),
+      viviendas = as.integer(x$viviendas_particulares),
+      altitud = as.integer(x$altitud_msnm),
+      region_natural = x$region_natural
+    )
+  } else {
+    data.frame(idccpp = character(0), poblacion = integer(0), viviendas = integer(0),
+               altitud = integer(0), region_natural = character(0))
+  }
+  .hojas_ruta_ccpp_cache$dir <- d
+  d
+}
+
+.hojas_ruta_centros_con_directorio <- function(centros) {
+  d <- .hojas_ruta_centros_poblados_directorio()
+  i <- match(centros$idccpp, d$idccpp)
+  centros$poblacion <- d$poblacion[i]
+  centros$viviendas <- d$viviendas[i]
+  centros$altitud <- d$altitud[i]
+  centros$region_natural <- d$region_natural[i]
+  centros
 }
 
 #' Centros poblados de un distrito (CPV 2017)
@@ -26,7 +70,8 @@ hojas_ruta_centros_poblados_manifest_path <- function() {
 #' @param ubigeo ubigeo del distrito (6 digitos; se completa con ceros).
 #' @param area filtro opcional: "urbana", "rural" o NULL para todos.
 #' @return list(ok, ubigeo, departamento, provincia, distrito, count,
-#'   centros = data.frame(idccpp, codccpp, nombre, area, lon, lat), source,
+#'   centros = data.frame(idccpp, codccpp, nombre, area, lon, lat, poblacion,
+#'   viviendas, altitud, region_natural), source,
 #'   alerts). `ok = FALSE` con `centros` vacio si el distrito no esta en la capa.
 #' @keywords internal
 hojas_ruta_centros_poblados <- function(ubigeo, area = NULL) {
@@ -35,7 +80,8 @@ hojas_ruta_centros_poblados <- function(ubigeo, area = NULL) {
   source <- list(
     id = "cpv2017-centros-poblados",
     source = "INEI, Censos Nacionales 2017",
-    source_layer = "CPV2017_CENTROS_POBLADOS"
+    source_layer = "CPV2017_CENTROS_POBLADOS",
+    source_population = "Directorio Nacional de Centros Poblados (INEI, 2018)"
   )
   # Contorno comun del IGN (120699 "MAZAMARI - PANGOA"): sus centros son los de los distritos que junta.
   juntos <- .HOJAS_RUTA_CONTORNO_COMUN[[ubigeo]]
@@ -55,14 +101,14 @@ hojas_ruta_centros_poblados <- function(ubigeo, area = NULL) {
   j <- .hojas_ruta_read_json_any(path)
   feats <- j$features %||% list()
   centros <- if (length(feats)) {
-    data.frame(
+    .hojas_ruta_centros_con_directorio(data.frame(
       idccpp = vapply(feats, function(f) as.character(f$properties$idccpp %||% ""), character(1)),
       codccpp = vapply(feats, function(f) as.character(f$properties$codccpp %||% ""), character(1)),
       nombre = vapply(feats, function(f) as.character(f$properties$nombre %||% ""), character(1)),
       area = vapply(feats, function(f) as.character(f$properties$area %||% ""), character(1)),
       lon = vapply(feats, function(f) as.numeric(f$geometry$coordinates[[1]]), numeric(1)),
       lat = vapply(feats, function(f) as.numeric(f$geometry$coordinates[[2]]), numeric(1))
-    )
+    ))
   } else {
     .hojas_ruta_centros_poblados_vacio()
   }

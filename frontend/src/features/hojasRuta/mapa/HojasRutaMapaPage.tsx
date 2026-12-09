@@ -605,16 +605,17 @@ export default function HojasRutaMapaPage() {
   // distrito queda en gris neutro.
   // A escala país no hay manzanas que colorear: la capa (y su selector) sólo existen bajo la vista nacional.
   const capaContraste = conSelectorDeCapa(nav.seccion as SeccionLienzo) && nacional.nivel?.nivel !== "nacional" && capaMapa !== "manzanas" && capaMapa !== "calles";
-  // Relieve (H10): el del Perú siempre de fondo y, encima, el de la ciudad que se está viendo.
+  // Relieve (H10): el del Perú siempre de fondo y, encima, el de la ciudad que se está viendo. Un distrito fuera de las
+  // ciudades del atlas lleva el de su departamento: el del Perú, estirado a esa escala, no se dibuja.
   const ciudadVista = enTerritorio ? (ciudadAbierta ?? ciudadEnfocada) : nacional.nivel ? (nacional.nivel.nivel === "nacional" ? null : nacional.nivel.ciudad) : (enEstudio[0] ?? null);
-  const relieves = useRelieves(["pe", ciudadVista]);
+  const relieves = useRelieves(["pe", ciudadVista, vista.sinCiudad ? `dep-${vista.sinCiudad.ubigeo.slice(0, 2)}` : null]);
   const fondoSeccion = useCallback(
     (ctx: CanvasRenderingContext2D, u: UtilLienzo) => {
       const l = limitesALaEscala(niveles, u.camara.s);
       dibujarLimites(ctx, u, l);
       nacional.dibujarFondo(ctx, u);
       // Vista de distrito (Z3): base limpia, con el distrito en blanco y los vecinos atenuados en gris.
-      if (enTerritorio && adentro) return dibujarFondoDistrito(ctx, u, vista.sinCiudad ? vista.vecinosDepartamento : contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadDeUbigeo(adentro)), adentro);
+      if (enTerritorio && adentro) return dibujarFondoDistrito(ctx, u, vista.sinCiudad ? vista.vecinosDepartamento : contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadDeUbigeo(adentro)), adentro, Boolean(vista.sinCiudad));
       if (enAtlas) {
         // El departamento enfocado se distingue de las provincias con el acento del módulo.
         const dep = departamentoEnfocado ? l.departamentos.find((d) => d.nombre === departamentoEnfocado) : null;
@@ -836,7 +837,7 @@ export default function HojasRutaMapaPage() {
       const sinDistritos = (codigo: string | null) => Boolean(codigo) && !contornos.some((c) => ciudadDeUbigeo(c.ubigeo) === codigo);
       if (enTerritorio && adentro) {
         const vecinos = vista.sinCiudad ? vista.vecinosDepartamento.filter((c) => c.ubigeo !== adentro) : contornos.filter((c) => c.ubigeo !== adentro && ciudadDeUbigeo(c.ubigeo) === ciudadDeUbigeo(adentro));
-        const hecho = dibujarPantallaDistrito(ctx, u, { capa: capaAdentro, vias: geoAdentro.piezas?.vias ?? [], longitudPorClave: vista.longitudPorClave, vecinos, fuenteCalles: geoAdentro.piezas?.fuenteCalles ?? null, fracciones: vista.fracciones, puntosZona: vista.puntosZona, zonaResaltada: zonaSenalada, tonosZona: vista.tonosZona, rotularZonas: enZonas });
+        const hecho = dibujarPantallaDistrito(ctx, u, { capa: capaAdentro, vias: geoAdentro.piezas?.vias ?? [], longitudPorClave: vista.longitudPorClave, vecinos, fuenteCalles: geoAdentro.piezas?.fuenteCalles ?? null, fracciones: vista.fracciones, puntosZona: vista.puntosZona, zonaResaltada: zonaSenalada, tonosZona: vista.tonosZona, rotularZonas: enZonas, fuentesExtra: [relieves.length ? FUENTE_RELIEVE : ""] });
         if (vista.capa === "centros" && centrosAdentro.centros) dibujarCentrosPoblados(ctx, u, centrosAdentro.centros, focoZona?.tipo === "centro" ? focoZona.id : null, [], franjasDistrito());
         return hecho;
       }

@@ -139,7 +139,13 @@ export function dibujarAtribucion(ctx: CanvasRenderingContext2D, u: UtilLienzo, 
   ctx.lineWidth = 3;
   ctx.lineJoin = "round";
   ctx.strokeStyle = u.colores.fondo;
-  ctx.strokeText(texto, u.tamano.w - 12, u.tamano.h - 66);
-  ctx.fillText(texto, u.tamano.w - 12, u.tamano.h - 66);
+  // En un mapa angosto las fuentes van una por línea, de abajo hacia arriba, en vez de salirse por la izquierda.
+  const lineas = ctx.measureText(texto).width > u.tamano.w - 24 ? texto.split(/(?<=\.) /) : [texto];
+  lineas.forEach((linea, i) => {
+    // Sobre la leyenda cuando ésta crece a dos líneas (ventanas medianas): la cita no queda debajo de ella.
+    const y = Math.min(u.tamano.h - 66, (u.libreAbajo ?? Infinity) - 10) - (lineas.length - 1 - i) * 12;
+    ctx.strokeText(linea, u.tamano.w - 12, y);
+    ctx.fillText(linea, u.tamano.w - 12, y);
+  });
   ctx.restore();
 }

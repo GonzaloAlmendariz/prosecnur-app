@@ -7,7 +7,7 @@ import { avisoDeContorno } from "../territorio/BuscadorDistritosPeru";
 import { buscarDistritosPeru } from "../territorio/distritosSinCiudad";
 import { agregarCentros, filtrarCentrosDelCenso, nombreDeCentro } from "./modeloCentrosDelCenso";
 
-const cp = (idccpp: string, nombre: string, area: CentroPoblado["area"]): CentroPoblado => ({ idccpp, codccpp: idccpp.slice(6), nombre, area, lon: -71.8, lat: -13.5 });
+const cp = (idccpp: string, nombre: string, area: CentroPoblado["area"]): CentroPoblado => ({ idccpp, codccpp: idccpp.slice(6), nombre, area, lon: -71.8, lat: -13.5, poblacion: null, viviendas: null, altitud: null, regionNatural: "" });
 const CENTROS = [cp("0801040001", "SAN JERONIMO", "urbana"), cp("0801040003", "HUACCOTO", "rural"), cp("0801040002", "SANTA ROSA DE HUAYLLA", "rural")];
 
 describe("centros del censo para el área", () => {
