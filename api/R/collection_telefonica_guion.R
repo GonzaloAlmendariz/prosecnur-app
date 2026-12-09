@@ -1,0 +1,178 @@
+# collection_telefonica_guion.R — Material de campo › Telefónica › Material › Guion de llamada.
+#
+# El guion es lo que el operador dice en cada llamada, en pasos (presentación, confirmación, objetivo,
+# consentimiento, encuesta y cierre), y las respuestas preparadas a las objeciones frecuentes. Se guarda por
+# campaña en `material_telefonica_guion` (state.rds), aparte de la configuración del barrido: el PUT de la
+# configuración reescribe su registro entero y no debe arrastrar el guion. No lleva datos personales: los campos
+# ({{Nombre}}, {{Operador}}, {{Estudio}}) se reemplazan en la vista previa y en el impreso, nunca en el estado.
+#
+# Sin guion guardado, la campaña lee el guion de partida (`propio = FALSE`), que el analista ajusta y guarda.
+
+.MTG_CAMPOS <- c("Nombre", "Operador", "Estudio")
+.MTG_PASOS_MAX <- 20L
+.MTG_OBJECIONES_MAX <- 20L
+.MTG_TITULO_MAX <- 80L
+.MTG_TEXTO_MAX <- 1200L
+.MTG_OBJECION_MAX <- 200L
+
+.mtg_paso <- function(id, titulo, texto) list(id = id, titulo = titulo, texto = texto)
+.mtg_objecion <- function(id, objecion, respuesta) list(id = id, objecion = objecion, respuesta = respuesta)
+
+# El guion de partida: la estructura habitual de una llamada de encuesta, con frases neutras que el estudio
+# reemplaza por las suyas (institución, duración, tema).
+.mtg_guion_defecto <- function() {
+  list(
+    pasos = list(
+      .mtg_paso("presentacion", "Presentación",
+                "Buenos días (buenas tardes). ¿Hablo con {{Nombre}}? Mi nombre es {{Operador}} y le llamo por {{Estudio}}."),
+      .mtg_paso("confirmacion", "Confirmación de la persona",
+                "Antes de seguir, ¿me confirma que usted es {{Nombre}}? La encuesta es para esa persona."),
+      .mtg_paso("objetivo", "Objetivo y duración",
+                "Estamos conversando con algunas personas para conocer su opinión. La encuesta toma unos 10 minutos."),
+      .mtg_paso("consentimiento", "Consentimiento",
+                "Su participación es voluntaria y sus respuestas son confidenciales: solo se usan de forma agregada. ¿Podemos empezar?"),
+      .mtg_paso("encuesta", "Encuesta",
+                "Abra la encuesta con el enlace de la hoja Información del libro y anote el código del caso antes de la primera pregunta."),
+      .mtg_paso("cierre", "Cierre",
+                "Esas fueron todas las preguntas. Muchas gracias por su tiempo, {{Nombre}}. Que tenga un buen día.")
+    ),
+    objeciones = list(
+      .mtg_objecion("tiempo", "No tengo tiempo ahora",
+                    "Entiendo. ¿Le parece si le llamo en otro momento? ¿Qué día y a qué hora le acomoda? (Status \"Contactar después\" y la hora en Observación)."),
+      .mtg_objecion("numero", "¿Cómo consiguieron mi número?",
+                    "Su número forma parte de la base que nos entregó la institución que encarga el estudio, solo para esta encuesta."),
+      .mtg_objecion("obligatoria", "¿Es obligatorio responder?",
+                    "No, es voluntario. Su opinión nos ayuda mucho y puede dejar cualquier pregunta sin responder."),
+      .mtg_objecion("interes", "No me interesa",
+                    "Lo entiendo. Son pocas preguntas y su opinión cuenta igual que la de los demás. ¿Me permite intentarlo? (Si insiste, agradezca y registre Rechazo).")
+    )
+  )
+}
+
+# Lo guardado de una campaña; NULL si no hay.
+.mtg_guardado <- function(s, campaign_id) {
+  todos <- s[["material_telefonica_guion"]]
+  if (!is.list(todos)) return(NULL)
+  g <- todos[[campaign_id]]
+  if (is.list(g)) g else NULL
+}
+
+.mtg_entero <- function(v, defecto = 0L) {
+  n <- suppressWarnings(as.integer(.mtf_txt(v)))
+  if (length(n) != 1L || is.na(n) || n < 0L) defecto else n
+}
+
+# Los campos {{X}} de un texto.
+.mtg_campos_de <- function(texto) {
+  m <- regmatches(texto, gregexpr("\\{\\{\\s*([^{}]*?)\\s*\\}\\}", texto, perl = TRUE))[[1]]
+  trimws(gsub("^\\{\\{|\\}\\}$", "", m))
+}
+
+.mtg_problema <- function(donde, indice, campo, mensaje) list(donde = donde, indice = indice, campo = campo, mensaje = mensaje)
+
+.mtg_validar_texto <- function(valor, max, donde, indice, campo, nombre, obligatorio = TRUE) {
+  t <- .mtf_txt(valor)
+  if (obligatorio && !nzchar(trimws(t))) return(list(valor = t, problema = .mtg_problema(donde, indice, campo, sprintf("Falta %s.", nombre))))
+  if (nchar(t) > max) {
+    return(list(valor = t, problema = .mtg_problema(donde, indice, campo, sprintf("%s admite hasta %d caracteres.", .mtg_mayuscula(nombre), max))))
+  }
+  ajenos <- setdiff(.mtg_campos_de(t), .MTG_CAMPOS)
+  if (length(ajenos)) {
+    return(list(valor = t, problema = .mtg_problema(donde, indice, campo, sprintf(
+      "El campo {{%s}} no existe: los campos son %s.", ajenos[[1]], paste0("{{", .MTG_CAMPOS, "}}", collapse = ", ")))))
+  }
+  list(valor = trimws(t), problema = NULL)
+}
+
+.mtg_mayuscula <- function(x) paste0(toupper(substr(x, 1L, 1L)), substr(x, 2L, nchar(x)))
+
+# Normaliza y valida lo pedido; devuelve la lista limpia o problemas.
+.mtg_validar <- function(pasos, objeciones) {
+  problemas <- list()
+  lista <- function(x) if (is.data.frame(x)) lapply(seq_len(nrow(x)), function(i) as.list(x[i, , drop = FALSE])) else if (is.list(x)) x else list()
+  pasos <- lista(pasos)
+  objeciones <- lista(objeciones)
+  if (!length(pasos)) problemas[[1L]] <- .mtg_problema("pasos", 0L, "pasos", "El guion necesita al menos un paso.")
+  if (length(pasos) > .MTG_PASOS_MAX) problemas[[length(problemas) + 1L]] <- .mtg_problema("pasos", 0L, "pasos", sprintf("El guion admite hasta %d pasos.", .MTG_PASOS_MAX))
+  if (length(objeciones) > .MTG_OBJECIONES_MAX) {
+    problemas[[length(problemas) + 1L]] <- .mtg_problema("objeciones", 0L, "objeciones", sprintf("El guion admite hasta %d objeciones.", .MTG_OBJECIONES_MAX))
+  }
+  if (length(problemas)) return(list(problemas = problemas))
+  ids <- character()
+  id_de <- function(x, prefijo, i) {
+    id <- gsub("[^a-z0-9_-]", "", tolower(.mtf_txt(x$id)))
+    if (!nzchar(id) || id %in% ids) id <- sprintf("%s-%d", prefijo, i)
+    while (id %in% ids) id <- paste0(id, "x")
+    ids <<- c(ids, id)
+    id
+  }
+  limpios_p <- lapply(seq_along(pasos), function(i) {
+    p <- pasos[[i]]
+    t <- .mtg_validar_texto(p$titulo, .MTG_TITULO_MAX, "pasos", i, "titulo", "el título del paso")
+    x <- .mtg_validar_texto(p$texto, .MTG_TEXTO_MAX, "pasos", i, "texto", "el texto del paso")
+    problemas <<- c(problemas, Filter(Negate(is.null), list(t$problema, x$problema)))
+    .mtg_paso(id_de(p, "paso", i), t$valor, x$valor)
+  })
+  limpias_o <- lapply(seq_along(objeciones), function(i) {
+    o <- objeciones[[i]]
+    t <- .mtg_validar_texto(o$objecion, .MTG_OBJECION_MAX, "objeciones", i, "objecion", "la objeción")
+    x <- .mtg_validar_texto(o$respuesta, .MTG_TEXTO_MAX, "objeciones", i, "respuesta", "la respuesta")
+    problemas <<- c(problemas, Filter(Negate(is.null), list(t$problema, x$problema)))
+    .mtg_objecion(id_de(o, "objecion", i), t$valor, x$valor)
+  })
+  list(pasos = limpios_p, objeciones = limpias_o, problemas = problemas)
+}
+
+.mtg_publico <- function(s, hit) {
+  g <- .mtg_guardado(s, hit$entry$id)
+  base <- if (is.null(g)) .mtg_guion_defecto() else g
+  list(
+    campaign_id = hit$entry$id,
+    campana = .mtf_txt(hit$entry$name),
+    propio = !is.null(g),
+    revision = .mtg_entero(g$revision, 0L),
+    actualizado_en = if (is.null(g)) NULL else .mtf_txt(g$actualizado_en),
+    campos = as.list(.MTG_CAMPOS),
+    pasos = base$pasos %||% list(),
+    objeciones = base$objeciones %||% list()
+  )
+}
+
+#' El guion de llamada de la campaña telefónica (el de partida si no hay uno guardado).
+#' @keywords internal
+collection_telefonica_guion_get <- function(sid, campaign_id = NULL) {
+  s <- session_get(sid)
+  .mtg_publico(s, .mtel_campana(s, campaign_id))
+}
+
+#' Guarda el guion de llamada; `restaurar = TRUE` vuelve al guion de partida.
+#' @keywords internal
+collection_telefonica_guion_put <- function(sid, campaign_id = NULL, expected_revision = NULL, pasos = NULL,
+                                            objeciones = NULL, restaurar = FALSE) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  id <- hit$entry$id
+  actual <- .mtg_guardado(s, id)
+  revision <- .mtg_entero(actual$revision, 0L)
+  esperada <- suppressWarnings(as.integer(.mtf_txt(expected_revision)))
+  if (length(esperada) != 1L || is.na(esperada) || !identical(esperada, revision)) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_GUION_STALE", "El guion cambió desde que se abrió la pantalla.",
+             details = list(expected = if (length(esperada) == 1L && !is.na(esperada)) esperada else NULL, current = revision))
+  }
+  todos <- s[["material_telefonica_guion"]]
+  if (!is.list(todos)) todos <- list()
+  if (isTRUE(as.logical(.mtf_txt(restaurar)))) {
+    todos[[id]] <- NULL
+    session_set(sid, "material_telefonica_guion", if (length(todos)) todos else list())
+    return(.mtg_publico(session_get(sid), hit))
+  }
+  base <- if (is.null(actual)) .mtg_guion_defecto() else actual
+  v <- .mtg_validar(if (is.null(pasos)) base$pasos else pasos, if (is.null(objeciones)) base$objeciones else objeciones)
+  if (length(v$problemas)) {
+    stop_api(422, "E_COLLECTION_TELEFONICA_GUION_INVALIDO", v$problemas[[1L]]$mensaje, details = list(problemas = v$problemas))
+  }
+  todos[[id]] <- list(pasos = v$pasos, objeciones = v$objeciones, revision = revision + 1L,
+                      actualizado_en = .collection_now_iso())
+  session_set(sid, "material_telefonica_guion", todos)
+  .mtg_publico(session_get(sid), hit)
+}
