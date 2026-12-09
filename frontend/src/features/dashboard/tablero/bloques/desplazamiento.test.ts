@@ -1,5 +1,6 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { cuentaDeFilas } from "./desplazamiento";
+import { contarFilas, cuentaDeFilas } from "./desplazamiento";
 
 describe("cuántas filas tiene un bloque que se desplaza", () => {
   it("lo dice en llano, con el nombre de las filas de su tipo y en singular o plural", () => {
@@ -18,5 +19,11 @@ describe("cuántas filas tiene un bloque que se desplaza", () => {
     expect(cuentaDeFilas("texto", 3)).toBeNull();
     expect(cuentaDeFilas("cifra", 1)).toBeNull();
     expect(cuentaDeFilas("barras", 0)).toBeNull();
+  });
+
+  it("una lista que muestra solo sus primeras filas cuenta su total, no las que se ven", () => {
+    const cuerpo = document.createElement("div");
+    cuerpo.innerHTML = '<ol class="tb-mapa-numeros" data-tb-filas="11"><li></li><li></li></ol><table class="tb-tabla"><tbody><tr></tr></tbody></table>';
+    expect(contarFilas(cuerpo)).toBe(12);
   });
 });

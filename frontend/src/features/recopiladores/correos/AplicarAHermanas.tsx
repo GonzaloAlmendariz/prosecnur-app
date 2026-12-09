@@ -131,12 +131,13 @@ export function AplicarAHermanas({ panel, origen, campanas, sinGuardar, onAplica
                 ) : (
                   <p className="rec-camp-mensaje is-info">El proyecto no tiene otras campañas de correo. Duplica esta para cada público.</p>
                 )}
-                <div className="rec-hermanas-partes">
+                {/* Sin hermanas no hay a qué aplicar: las partes no se muestran (no ofrecer un control que no lleva a nada). */}
+                {hermanas.length ? <div className="rec-hermanas-partes">
                   <PulsoSwitch size="sm" checked={cuerpo} disabled={ocupado} onCheckedChange={setCuerpo}
                     label="El correo" description="Asunto, vista previa, estilo, cabecera, imágenes y bloques; el saludo queda de cada campaña" />
                   <PulsoSwitch size="sm" checked={envios} disabled={ocupado} onCheckedChange={setEnvios}
                     label="Los envíos" description="Rótulo, a quién va, asunto, vista previa y apertura; la fecha queda de cada campaña" />
-                </div>
+                </div> : null}
                 {fase.paso === "elegir" && fase.error ? <p className="rec-camp-mensaje is-error" role="alert">{fase.error}</p> : null}
               </>
             ) : (

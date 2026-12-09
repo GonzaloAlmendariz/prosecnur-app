@@ -34,6 +34,12 @@ export type MonitoreoModuleChromeProps<K extends MonitoreoSeccion = MonitoreoSec
   nRows: number;
   hasSnapshot: boolean;
   syncing?: boolean;
+  /**
+   * Una lectura de las fuentes en curso (Actualizar). `syncing` también se enciende cuando la página solo vuelve a
+   * pedir el estado al cambiar de sección; eso no es una lectura del campo y no se anota en el historial ni deja el
+   * proyecto "sin guardar". Sin este dato se toma `syncing`, como antes.
+   */
+  leyendoCampo?: boolean;
   syncProgress?: MonitoreoModuleSyncProgress | null;
   /**
    * Insignia de cada píldora. Un avance va con su base (`{ valor, base, lectura }`,
@@ -163,6 +169,7 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
   nRows,
   hasSnapshot,
   syncing = false,
+  leyendoCampo,
   syncProgress = null,
   viewMetrics,
   syncDisabled = false,
@@ -177,12 +184,13 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
   barraDelModo,
   cargando = false,
 }: MonitoreoModuleChromeProps<K>) {
-  useCambioDelAvance(syncing, viewMetrics?.avance);
+  const lectura = leyendoCampo ?? syncing;
+  useCambioDelAvance(lectura, viewMetrics?.avance);
   const modoDeLaBarra = route?.family ?? "";
   const lecturas = useHistorialDeLecturas({
     modo: barraDelModo ? modoDeLaBarra : "",
     corte: barraDelModo?.corte ?? "",
-    syncing,
+    syncing: lectura,
     avance: viewMetrics?.avance,
     control: viewMetrics?.control,
     cargando,

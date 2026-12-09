@@ -27,12 +27,24 @@ const coordenada = (...valores: Array<number | null | undefined>) => {
   return null;
 };
 
-export function construirCasosDelMapa(filas: readonly TerritorialResponseAuditRow[] | null | undefined, ubigeos: readonly string[]): CasosDelMapa {
+/**
+ * `zonas`: cada unidad del envío con los distritos que reúne. Una sede de
+ * varios distritos (Cusco) suma los casos de todos; antes se buscaba el ubigeo
+ * del caso entre los id de las unidades y la sede quedaba en 0 con 165 efectivas.
+ * Se aceptan ubigeos sueltos (una zona = un distrito).
+ */
+export function construirCasosDelMapa(
+  filas: readonly TerritorialResponseAuditRow[] | null | undefined,
+  zonas: readonly (string | { idZona: string; ubigeos: readonly string[] })[],
+): CasosDelMapa {
+  const unidades = zonas.map((z) => (typeof z === "string" ? { idZona: z, ubigeos: [z] } : z));
+  const unidadDe = new Map<string, string>();
+  for (const u of unidades) for (const ubigeo of u.ubigeos.length ? u.ubigeos : [u.idZona]) unidadDe.set(ubigeo, u.idZona);
   const casos: CasoEnMapa[] = [];
   const total = { cuentan: 0, observacion: 0, noCuentan: 0 };
   const conGps = { cuenta: 0, observacion: 0, "no-cuenta": 0 };
   const sinGps = { total: 0, observacion: 0, noCuenta: 0 };
-  const porZona = new Map(ubigeos.map((u) => [u, { ubigeo: u, conGps: 0, enObservacion: 0, cuentan: 0 }]));
+  const porZona = new Map(unidades.map((u) => [u.idZona, { ubigeo: u.idZona, conGps: 0, enObservacion: 0, cuentan: 0 }]));
   for (const fila of filas ?? []) {
     const estado = estadoDe(fila);
     if (estado === "no-cuenta") total.noCuentan += 1;
@@ -41,7 +53,7 @@ export function construirCasosDelMapa(filas: readonly TerritorialResponseAuditRo
       if (estado === "observacion") total.observacion += 1;
     }
     const ubigeo = String(fila.ubigeo ?? "").trim();
-    const zona = porZona.get(ubigeo);
+    const zona = porZona.get(unidadDe.get(ubigeo) ?? ubigeo);
     if (zona && estado !== "no-cuenta") zona.cuentan += 1;
     const lat = coordenada(fila.gps_effective_lat, fila.lat);
     const lon = coordenada(fila.gps_effective_lon, fila.lon);

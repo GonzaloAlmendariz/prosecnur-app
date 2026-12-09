@@ -263,7 +263,8 @@
   flex: 1 1 auto;
   align-content: start;
   gap: 2px;
-  grid-auto-rows: 44px;
+  /* Alto mínimo común; una fila cuyo rótulo se parte crece en vez de pisar a la siguiente. */
+  grid-auto-rows: minmax(44px, auto);
   list-style: none;
   margin: 0;
   min-height: 0;
@@ -272,8 +273,10 @@
   scrollbar-gutter: stable;
 }
 
+/* Grid y no flex: con flex el botón (width: 100%) se medía más ancho de lo que queda, el rótulo partido no
+   entraba en el alto de la fila y la nota pisaba a la fila de abajo (1024). */
 .rec-ed-filas > li {
-  display: flex;
+  display: grid;
   min-width: 0;
 }
 
@@ -438,12 +441,12 @@
   min-width: 0;
 }
 
+/* El rótulo se parte en renglones antes que cortarse con "…": a 1024 la columna de bloques mide ~115 px y
+   "Registro de aplicación" quedaba ilegible. La nota sigue en un renglón (su texto completo está en el inspector). */
 .rec-ed-fila-rotulo {
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-type-body-weight);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rec-ed-fila.is-elegida .rec-ed-fila-rotulo {
@@ -723,7 +726,8 @@ textarea.rec-ed-control {
 .rec-ed-props {
   display: grid;
   gap: 0;
-  grid-auto-rows: 44px;
+  /* Con un valor de tres renglones la fila crece en vez de pisar a la siguiente. */
+  grid-auto-rows: minmax(44px, auto);
 }
 
 .rec-ed-props > .xfk-prow {

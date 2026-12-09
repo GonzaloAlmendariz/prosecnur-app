@@ -318,6 +318,7 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     if (is.list(b) && conectado && isTRUE(red)) b$mailchimp <- .mruta_estado_borrador(key, b)
     list(
       send_id = sid_envio, kind = .mruta_txt(s$kind), label = .mruta_txt(s$label), date = .mruta_txt(s$date),
+      audience = .mruta_txt(s$audience),
       revision = if (is.null(tpl)) NULL else .mruta_resumen_revision(session, campaign, tpl, s, store),
       borrador = if (is.list(b)) b else NULL
     )

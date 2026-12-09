@@ -26,14 +26,14 @@ describe("RadioSegmentado", () => {
     expect(html).toMatch(/disabled=""[^>]*data-gliding-key="c"/);
   });
 
-  it("pulgar blanco sobre riel surface-3 con filete de 3:1, 28 px, radio de control y sin sombra (R9-4)", () => {
+  it("pulgar del segmentado del kit sobre riel surface-3: filete claro con sombra baja, 28 px y radio de control", () => {
     const css = fs.readFileSync(path.join(dir, "radioSegmentado.css"), "utf8");
     const raiz = css.slice(css.indexOf(".pulso-f6-segmento.pulso-gliding-tab-list {"), css.indexOf("}", css.indexOf(".pulso-f6-segmento.pulso-gliding-tab-list {")));
     expect(raiz).toContain("--pulso-gliding-indicator-bg: var(--pulso-surface)");
-    expect(raiz).toContain("--pulso-gliding-indicator-shadow: none");
+    expect(raiz).toContain("--pulso-gliding-indicator-shadow: var(--pulso-shadow-low)");
     expect(raiz).toContain("background: var(--pulso-surface-3)");
-    // R15 (2026-12-09): el filete más claro que cumple 3:1 (75 % de text-faint con border-strong da 3,2:1).
-    expect(raiz).toContain("--pulso-gliding-indicator-border: color-mix(in srgb, var(--pulso-text-faint) 75%, var(--pulso-border-strong))");
+    // Barrida de Procesamiento (9 dic 2026): el mismo pulgar que components/kit-segmentado.css.
+    expect(raiz).toContain("--pulso-gliding-indicator-border: var(--pulso-border)");
     expect(raiz).toContain("height: var(--pulso-control-height-sm)");
     expect(raiz).toContain("border-radius: var(--pulso-control-radius)");
   });

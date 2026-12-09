@@ -269,6 +269,7 @@
   min-height: 26px;
   padding: 0 10px;
   border: 0;
+  box-shadow: none; /* sin la sombra del hover global bajo una opción sin fondo */
   border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
