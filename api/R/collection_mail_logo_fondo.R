@@ -25,10 +25,10 @@
 # Parte de la tinta que tiene que perderse para aplanar el logo.
 .CMAIL_LOGO_DARK_SHARE <- 0.25
 
-#' ¿Este logo (píxeles 0..1) se pierde sobre el fondo oscuro de los clientes?
+#' ¿Este logo (píxeles 0..1) se pierde sobre el fondo oscuro de los clientes, o sobre `fondo`?
 #' Sólo si tiene transparencia y al menos un cuarto de su tinta queda por debajo de 3:1.
 #' @keywords internal
-.cmail_logo_se_pierde <- function(px) {
+.cmail_logo_se_pierde <- function(px, fondo_hex = .CMAIL_DARK_CLIENT_BG) {
   if (is.null(px) || !.cmail_has_transparency(px)) return(FALSE)
   nc <- dim(px)[3]
   alpha <- px[, , nc]
@@ -37,7 +37,7 @@
   lum_canal <- function(v) ifelse(v <= 0.03928, v / 12.92, ((v + 0.055) / 1.055)^2.4)
   lum <- if (nc == 2L) lum_canal(px[, , 1]) else
     0.2126 * lum_canal(px[, , 1]) + 0.7152 * lum_canal(px[, , 2]) + 0.0722 * lum_canal(px[, , 3])
-  fondo <- .cmail_rel_lum(.CMAIL_DARK_CLIENT_BG)
+  fondo <- .cmail_rel_lum(fondo_hex)
   contraste <- (pmax(lum[tinta], fondo) + 0.05) / (pmin(lum[tinta], fondo) + 0.05)
   mean(contraste < .CMAIL_LOGO_DARK_MIN) >= .CMAIL_LOGO_DARK_SHARE
 }

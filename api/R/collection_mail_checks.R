@@ -80,6 +80,9 @@
   # Banner que ya trae los logos bajo la franja de logos (collection_mail_trae_logos.R).
   dup <- .cmail_logos_duplicados_check(tpl)
   if (!is.null(dup)) push(dup)
+  # Logo oscuro sobre la franja oscura (collection_mail_logo_franja.R).
+  franja <- .cmail_logo_franja_check(tpl, images)
+  if (!is.null(franja)) push(franja)
   # Párrafos en tono acento (collection_mail_styles.R): solo si hay alguno.
   push <- .cmail_paragraph_tone_checks(tpl, push)
   if (identical(dialect, "surveymonkey")) return(.cmail_image_checks_sm(tpl, images, push))
