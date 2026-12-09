@@ -13,6 +13,7 @@ import { MonitoreoPathContext } from "./MonitoreoPathContext";
 import { PARAMS_DIRECCION } from "../../../lib/navegacion/direccion";
 import { HerramientasDelModo, IndicadoresDelModo, type BarraDelModo } from "./BarraDelModo";
 import { nombreDeLaPildora, normalizarMetrica, tituloDeLaPildora, type MetricaDeSeccion } from "./metricaDeSeccion";
+import { useCambioDelAvance } from "./cambioDelAvance";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { CifraQueCuenta } from "../../../components/CifraQueCuenta";
 
@@ -175,6 +176,7 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
   barraDelModo,
   cargando = false,
 }: MonitoreoModuleChromeProps<K>) {
+  useCambioDelAvance(syncing, viewMetrics?.avance);
   const activeRoutes = routes.filter((item) => item.status === "active").length;
   const views = route ? seccionesPublicasDelModo(route) : [];
   const statusLabel = route
