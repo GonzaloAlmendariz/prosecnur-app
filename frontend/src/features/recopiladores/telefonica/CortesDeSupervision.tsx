@@ -8,11 +8,11 @@
 // shell); el vacío del cronograma vive dentro de su caja (C3).
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { CampoFecha } from "../../../components/CampoFecha";
 
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { PulsoInput } from "../../../components/PulsoInput";
 import { CalendarDays, Plus } from "../../../vendor/lucide-react";
 import { CronogramaDeCortes } from "./CronogramaDeCortes";
 import { DetalleDelCorte } from "./DetalleDelCorte";
@@ -141,28 +141,21 @@ export function CortesDeSupervision({ campaignId, sup, hoy }: Props) {
             <b id={`${ids}-nuevo`}>{editando ? `Fechas del ${cortes.find((c) => c.id === editando)?.nombre ?? "corte"}` : "Nuevo corte"}</b>
             <label className="rec-sup-fecha">
               <span>Encuestas del</span>
-              <PulsoInput
-                size="sm"
-                type="date"
+              <CampoFecha
                 value={desde}
                 aria-label="Fecha inicial del corte"
-                aria-invalid={aviso ? true : undefined}
                 aria-describedby={aviso ? `${ids}-aviso` : undefined}
-                onChange={(e) => setDesde(e.target.value)}
+                onChange={setDesde}
                 disabled={guardando}
-                autoFocus
               />
             </label>
             <label className="rec-sup-fecha">
               <span>al</span>
-              <PulsoInput
-                size="sm"
-                type="date"
+              <CampoFecha
                 value={hasta}
                 aria-label="Fecha final del corte"
-                aria-invalid={aviso ? true : undefined}
                 aria-describedby={aviso ? `${ids}-aviso` : undefined}
-                onChange={(e) => setHasta(e.target.value)}
+                onChange={setHasta}
                 disabled={guardando}
               />
             </label>
