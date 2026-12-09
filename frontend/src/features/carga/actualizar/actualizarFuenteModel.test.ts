@@ -120,6 +120,9 @@ describe("filaDelEnlace (B7)", () => {
   it("con una sola base, la toma aunque el enlace no la nombre", () => {
     expect(filaDelEnlace([{ nombre: "unica" }], "")).toEqual({ nombre: "unica" });
   });
+  it("un enlace que nombra una base inexistente no cae en la única", () => {
+    expect(filaDelEnlace([{ nombre: "unica" }], "vieja")).toBeNull();
+  });
   it("con varias bases y un enlace sin base, no elige ninguna", () => {
     expect(filaDelEnlace([{ nombre: "a" }, { nombre: "b" }], "")).toBeNull();
   });
