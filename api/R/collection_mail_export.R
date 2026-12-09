@@ -533,7 +533,7 @@ collection_mail_review <- function(sid, template = NULL, campaign_id = NULL, sco
                    "(%d sin correo, %d con correo inválido, %d repetidos; %d filas vacías descartadas)."),
             counts$valid, counts$total, counts$without_email, counts$invalid_email, counts$duplicated,
             counts$rows_blank_dropped),
-      if (isTRUE(counts$control > 0L)) sprintf("Grupo de control: %d personas sorteadas quedan fuera de audiencia.csv y no reciben este envío.", as.integer(counts$control)),
+      if (isTRUE(counts$control > 0L)) sprintf("Grupo de control: %d personas elegidas al azar quedan fuera de audiencia.csv y no reciben este envío.", as.integer(counts$control)),
       ""),
     if (!is.null(counts)) c(
       "1. En Mailchimp, abre Audiencia > Importar contactos y sube audiencia.csv.",
