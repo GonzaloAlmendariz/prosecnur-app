@@ -946,9 +946,9 @@ export default function XlsformEditorPage() {
   // Cálculos del sorteo de cada experimento: se pliegan en Estructura con su rótulo (C5, C10, C12, C14).
   const sorteoUnico = useMemo(() => {
     const m = new Map<number, string>();
-    lecturasVersiones.forEach((l) => l.calculos.forEach((f) => m.set(f, "Sorteo de la versión")));
-    lecturasLista.forEach((l) => l.filas.slice(0, 2).forEach((f) => m.set(f, "Sorteo del grupo")));
-    lecturasRespaldo.forEach((l) => l.sorteo.forEach((f) => m.set(f, "Sorteo del respaldo")));
+    lecturasVersiones.forEach((l) => l.calculos.forEach((f) => m.set(f, "Asignación de la versión")));
+    lecturasLista.forEach((l) => l.filas.slice(0, 2).forEach((f) => m.set(f, "Asignación del grupo")));
+    lecturasRespaldo.forEach((l) => l.sorteo.forEach((f) => m.set(f, "Asignación del respaldo")));
     return m;
   }, [lecturasVersiones, lecturasLista, lecturasRespaldo]);
   const tareaDeSorteo = useMemo(
@@ -958,7 +958,7 @@ export default function XlsformEditorPage() {
     [lecturaPares, lecturaVinetas, sorteoUnico],
   );
   const rotuloSorteo = useCallback(
-    (fila: number, n: number) => sorteoUnico.get(fila) ?? (lecturaVinetas?.sorteo.has(fila) ? `Sorteo de la viñeta ${n}` : `Sorteo del par ${n}`),
+    (fila: number, n: number) => sorteoUnico.get(fila) ?? (lecturaVinetas?.sorteo.has(fila) ? `Asignación de la viñeta ${n}` : `Asignación del par ${n}`),
     [lecturaVinetas, sorteoUnico],
   );
   // La tabla de un par y el escenario de una viñeta se nombran por lo que son, no por su texto con referencias (C11).

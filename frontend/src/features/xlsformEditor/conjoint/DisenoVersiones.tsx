@@ -87,7 +87,7 @@ export function DisenoVersiones({ prefijoSugerido, listas, existente, onInsertar
 
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-vs-versiones">
           <h3 id="xfe-vs-versiones">2. Versiones</h3>
-          <p className="xfe-conjoint__explica">Sin pesos, todas salen con la misma probabilidad; con pesos, el sorteo los respeta.</p>
+          <p className="xfe-conjoint__explica">Sin pesos, todas salen con la misma probabilidad; con pesos, la asignación los respeta.</p>
           <ol className="xfe-conjoint__versiones">
             {d.versiones.map((v, i) => (
               <li key={i}>

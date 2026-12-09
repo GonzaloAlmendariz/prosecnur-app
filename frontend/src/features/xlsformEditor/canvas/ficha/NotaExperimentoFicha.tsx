@@ -34,7 +34,7 @@ export function NotaExperimentoFicha({ node, structure, titulo, onEditarDiseno }
     >
       <div className="xfh-tabla-par" dangerouslySetInnerHTML={{ __html: html }} />
       <div className="xfh-tabla-par__pie">
-        <span>Un sorteo de ejemplo; cada entrevista sortea el suyo.</span>
+        <span>Una asignación de ejemplo; cada entrevista hace la suya al azar.</span>
         <button type="button" className="xfh-boton" onClick={() => setSemilla(semillaNueva())}>
           <Shuffle size={13} aria-hidden="true" /> Otro sorteo
         </button>

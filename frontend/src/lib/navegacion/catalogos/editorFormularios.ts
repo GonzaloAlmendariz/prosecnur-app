@@ -77,7 +77,7 @@ export const EDITOR_FORMULARIOS_PESTANAS: readonly PestanaEditorFormularios[] = 
   pestana("filtros", "Filtros de opciones", "Opciones según respuestas previas", SlidersHorizontal),
   // 2026-11-07 (elección por pares C8): los experimentos de encuesta tienen su pestaña; el de elección por pares deja
   // de ser panel lateral.
-  pestana("experimentos", "Experimentos", "Experimentos de encuesta: diseño, sorteo y un ejemplo", FlaskConical),
+  pestana("experimentos", "Experimentos", "Experimentos de encuesta: diseño, asignación aleatoria y un ejemplo", FlaskConical),
   pestana("probar", "Probar formulario", "Llénalo como encuestado y sigue los saltos", CirclePlay),
   pestana("resumen", "Resumen", "Tipos de pregunta, secciones y salud", Gauge),
   pestana("impreso", "Versión impresa", "El cuestionario en PDF y Word", FileText),
