@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { tonoDeCruce, tonoDeLectura, tonoDeRespuesta } from "../../core/tonosDeCaso";
 import type { CSSProperties, ReactNode } from "react";
-import { AlertCircle, BarChart3, CalendarRange, CheckCircle2, ChevronDown, ClipboardCheck, Clock3, ContactRound, Eye, FileCheck2, Filter, KeyRound, Layers3, Link2, Loader2, Mail, PhoneCall, PlugZap, Plus, ListChecks, QrCode, RefreshCw, Route, Save, Search, ShieldAlert, SlidersHorizontal, Table2, Target, X, XCircle } from "lucide-react";
+import { AlertCircle, BarChart3, CalendarRange, CheckCircle2, ChevronDown, ClipboardCheck, Clock3, ContactRound, Eye, FileCheck2, Filter, KeyRound, Layers3, Link2, Loader2, Mail, PhoneCall, PlugZap, Plus, ListChecks, QrCode, RefreshCw, Route, Save, Search, ShieldAlert, SlidersHorizontal, Table2, Target, XCircle } from "lucide-react";
 import { PageFrame } from "../../../../components/PageFrame";
 import { LoadingBlock } from "../../../../components/States";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -227,7 +227,6 @@ import {
 import { PanelConectarFuente } from "../../fuentes/PanelConectarFuente";
 import { useAbrirConectarFuente } from "../../fuentes/abrirConectarFuente";
 import { DefinidorDeEstados } from "../../estados/DefinidorDeEstados";
-import { criteriosDesdeFiltro, filtroDesdeCriterios, resumenDeCriterios } from "../../filtroEfectiva/criterios";
 import { contarSegmentos, pluralDelSegmento, variableDeCuotas } from "./segmentoDeCuotas";
 import { TelefonicoEffectiveConsultedFilters } from "./TelefonicoEffectiveConsultedFilters";
 import { GraficoDeEstadosPorDia } from "../../estados/GraficoDeEstadosPorDia";
@@ -297,15 +296,13 @@ import type {
 import { compactSelectLabel, calendarWeekWindowLabel, calendarDateWindowLabel, parseCalendarIsoDate, calendarDateDiffDays, calendarDurationLabel, prettyModelLabel, phonePercentLabel, phoneLooksLikeTechnicalSourceLabel, phoneOpsPercent, phoneAttemptCountLabel, sourceProviderLabel, sourceActorLabel, mostRecentSyncLabel, dimensionLabel, collectorNumber, caseResponseDateTimeLabel, caseResponseTimeDetailLabel, explicitBoolean, caseCountsInAdvance, caseCountsLabel, cleanCaseKeyText, advancementLabel, formatPercentLabel, formatSignedPp, normalizeReportMatch, reportNumberValue, reportPercentValue, normalizeAcreditacionDailyDateLabel, isTechnicalAcreditacionCollectorLabel, compactMechanismLabel, shortColumnLabel, formatReportCell } from "../../core/rotulosComunes";
 import { calendarAddDaysIso, calendarReportExceptions, calendarWeekRange, calendarReportDateForWeek, reportsFromState, normalizeAcreditacionReports, rowValue, rowsFromSheets, rowsForSheetBlock, phoneDisplayRowsWithBaseColumn, acreditacionPhoneControlSampleRows, caseDisplayName, caseWithoutCrossing, responseCounts, groupedCaseRows, caseDimensionRows, reportBlockForSheet, reportBlockColumns, reportStateTone, acreditacionReportRowValue, acreditacionReportColumn, acreditacionReportBlockDateColumns, reportPanelSheetTitle, reportBlockTone, reportBlockMetric } from "../../core/tablasComunes";
 import { caseIdentity, countCaseOptions, caseChannelValue, caseSourceValue, caseCollectorValue, caseToneClass, assistedReviewCandidateCountForCase, caseNeedsReconciliationReview, acreditacionSurveyStateTone, caseDailyTone } from "../../core/casosComunes";
-import { preferredPhoneEffectiveValue, splitListInput, calendarPhaseDurationDays, calendarPhaseWeekDurationDays, calendarPhaseOverlapCount, calendarBasePhase, distributeCalendarDatesByWeek, inferCalendarModality, calendarGoalActor, calendarGoalForActor, calendarTargetRule, splitCalendarTokens, phoneQuotaGoalValue, statusValueOptions, phoneIsUnassignedResponsible, phoneQuotaStatusTone, phoneDailyBlockForPanel, uniqueDisplayValues, isPlatformResponseSource, isSurveyMonkeyResponseSource, isKoboResponseSource, shortenMiddle, sourceFlatField, presetSourceStatus, cleanSourceDimensions, sourceDimensionEntries, collectorDisplayName, countFromRecord, inferAcreditacionSurveyChannel, surveyMonkeyDisplayTitle, platformToneValue, crossingToneValue, acreditacionQueryDonutBackground, uniqueNormalizedKeys, addAcreditacionDailyValue, dailySeriesTotals, collectorDisplayLookupKey, sourceRoleForActor, surveySourceForAcreditacionId, surveySourceForAcreditacionTitle, sheetTitleIcon } from "../../core/helpersComunesTelAcr";
+import { splitListInput, calendarPhaseDurationDays, calendarPhaseWeekDurationDays, calendarPhaseOverlapCount, calendarBasePhase, distributeCalendarDatesByWeek, inferCalendarModality, calendarGoalActor, calendarGoalForActor, calendarTargetRule, splitCalendarTokens, phoneQuotaGoalValue, statusValueOptions, phoneIsUnassignedResponsible, phoneQuotaStatusTone, phoneDailyBlockForPanel, uniqueDisplayValues, isPlatformResponseSource, isSurveyMonkeyResponseSource, isKoboResponseSource, shortenMiddle, sourceFlatField, presetSourceStatus, cleanSourceDimensions, sourceDimensionEntries, collectorDisplayName, countFromRecord, inferAcreditacionSurveyChannel, surveyMonkeyDisplayTitle, platformToneValue, crossingToneValue, acreditacionQueryDonutBackground, uniqueNormalizedKeys, addAcreditacionDailyValue, dailySeriesTotals, collectorDisplayLookupKey, sourceRoleForActor, surveySourceForAcreditacionId, surveySourceForAcreditacionTitle, sheetTitleIcon } from "../../core/helpersComunesTelAcr";
 import { BaseDeBarridoDeSupervision } from "../../core/BaseDeBarridoDeSupervision";
 import { caracterDeCuotas, phoneQuotaGoalHasActor, phoneQuotaGoalTotal, phoneQuotaRemoveGoal, phoneQuotaGoalVariables, phoneQuotaUpsertGoal } from "../../core/cuotasTelefonicasComunes";
 import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptValue, phoneDurationAlertThreshold, phoneDurationAlertDisplayDetail, phoneAlertCaseCount, phoneContractReadyCount, acreditacionPhoneAlertSignalRows } from "../../core/alertasTelefonicasComunes";
 import { useSubvistaEnFoco } from "../../core/subvistaEnFoco";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
-import { SelectorDePreguntaFiltro } from "./insumos/SelectorDePreguntaFiltro";
-import { useConteoDeEfectiva } from "./insumos/useConteoDeEfectiva";
-import { CeldaConteoDeCriterio, ResumenConteoDeEfectiva } from "./insumos/ConteoDeEfectiva";
+import { FiltroDeEfectiva } from "./insumos/FiltroDeEfectiva";
 const VISTAS_DE_SUPERVISION = ["tiempo", "muestra", "prioridad"] as const;
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 export { TELEFONICO_VISIBLE_PHONE_TABS, TELEFONICO_VISIBLE_ADVANCE_TABS } from "./telefonicoBase";
@@ -468,14 +465,6 @@ type PhoneEffectiveFilterConfig = {
   source_kind: string;
 };
 
-type PhoneEffectiveFilterQuestionOption = {
-  value: string;
-  label: string;
-  choices: string[];
-  support: number;
-  type: string;
-};
-
 function newPlatformRejectionDraft(): PlatformRejectionRuleDraft {
   return { id: `rechazo-plataforma-${Date.now()}-${Math.random().toString(36).slice(2)}`, question: "", answers: "No" };
 }
@@ -494,94 +483,6 @@ function normalizePhoneEffectiveFilter(value: unknown): PhoneEffectiveFilterConf
     value_label: String(raw.value_label ?? raw.etiqueta_valor ?? "").trim(),
     source_kind: String(raw.source_kind ?? raw.provider ?? "kobo").trim(),
   };
-}
-
-function phoneEffectiveFilterLabel(option: PhoneEffectiveFilterQuestionOption) {
-  return option.label && option.label !== option.value ? `${option.label} (${option.value})` : option.value;
-}
-
-function phoneEffectiveFilterQuestionScore(option: PhoneEffectiveFilterQuestionOption) {
-  const haystack = normalizeSourceMatch(`${option.value} ${option.label} ${option.type}`);
-  if (haystack.includes("consent")) return 0;
-  if (haystack.includes("elegib") || haystack.includes("apto")) return 1;
-  if (haystack.includes("filtro") || haystack.includes("screen")) return 2;
-  if (haystack.includes("select_one")) return 5;
-  return 10;
-}
-
-function phoneEffectiveFilterQuestionOptions(
-  variables: MonitoreoVariable[],
-  sourceMetadata: MonitoreoState["source_metadata"] | null | undefined,
-  platformSources: MonitoreoSource[],
-) {
-  const platformSourceIds = new Set(platformSources.map((source) => source.id).filter(Boolean));
-  const options = new Map<string, PhoneEffectiveFilterQuestionOption>();
-  const addOption = (input: {
-    value: string;
-    label?: string;
-    choices?: unknown[];
-    support?: number;
-    type?: string;
-  }) => {
-    const value = String(input.value ?? "").trim();
-    if (!value) return;
-    const key = normalizeSourceMatch(value);
-    if (!key || value.startsWith(".") || key.startsWith(".") || key.includes("snapshot") || key.includes("prosecnur")) return;
-    if (value.startsWith("_") || key.startsWith("dim_") || key.includes("attachment") || key.includes("version") || key.includes("uuid") || key.includes("submission") || key.includes("integration")) return;
-    const choices = uniqueDisplayValues(unknownArray<unknown>(input.choices)).slice(0, 40);
-    if (!choices.length) return;
-    const existing = options.get(key);
-    const nextChoices = uniqueDisplayValues([...(existing?.choices ?? []), ...choices]);
-    options.set(key, {
-      value: existing?.value ?? value,
-      label: String(input.label ?? existing?.label ?? value).trim() || value,
-      choices: nextChoices,
-      support: Math.max(existing?.support ?? 0, Number(input.support) || nextChoices.length),
-      type: String(input.type ?? existing?.type ?? "").trim(),
-    });
-  };
-
-  // Sólo preguntas de la plataforma: el filtro corre sobre sus respuestas y las columnas de las hojas (Origen, Status, Fecha) no existen ahí.
-  const dePlataforma = new Set(Object.entries(sourceMetadata?.variables_by_source ?? {}).filter(([id]) => !platformSourceIds.size || platformSourceIds.has(id)).flatMap(([, stats]) => unknownArray<Record<string, unknown>>(stats).map((stat) => normalizeSourceMatch(String(stat.name ?? "")))));
-  variables.filter((variable) => !dePlataforma.size || dePlataforma.has(normalizeSourceMatch(variable.name))).forEach((variable) => {
-    addOption({
-      value: variable.name,
-      label: variable.label || variable.name,
-      choices: variable.values ?? [],
-      support: variable.n_unique,
-      type: variable.tipo,
-    });
-  });
-
-  Object.entries(sourceMetadata?.variables_by_source ?? {}).forEach(([sourceId, stats]) => {
-    if (platformSourceIds.size && !platformSourceIds.has(sourceId)) return;
-    unknownArray<Record<string, unknown>>(stats).forEach((stat) => {
-      addOption({
-        value: String(stat.name ?? "").trim(),
-        label: String(stat.label ?? stat.name ?? "").trim(),
-        choices: unknownArray<unknown>(stat.examples),
-        support: Number(stat.non_empty ?? stat.total ?? 0),
-        type: String(stat.kind ?? ""),
-      });
-    });
-  });
-
-  return Array.from(options.values())
-    .slice(0, 160); // En el orden de las columnas, que es el del formulario; el selector agrupa por sección.
-}
-
-function phoneEffectiveFilterAnswerOptions(
-  options: PhoneEffectiveFilterQuestionOption[],
-  variable: string,
-  currentValue: string,
-) {
-  const key = normalizeSourceMatch(variable);
-  const option = options.find((item) => normalizeSourceMatch(item.value) === key);
-  const choices = option?.choices ?? [];
-  if (currentValue && !choices.some((choice) => normalizeSourceMatch(choice) === normalizeSourceMatch(currentValue))) {
-    return [currentValue, ...choices];
-  }
-  return choices;
 }
 
 function platformRejectionDrafts(rules: Array<Record<string, unknown>>): PlatformRejectionRuleDraft[] {
@@ -975,7 +876,7 @@ function AcreditacionCanonicalModelWorkbench({
           overflowY: isPhoneModel && activeVisibleTab === "estrategias" ? "visible" : "auto",
           scrollbarGutter: "stable",
         } as CSSProperties}
-        aria-label="Modelo operativo canónico de acreditación"
+        aria-label="Modelo operativo multiactor"
       >
         <header className="pulso-panel-header">
           <div className="pulso-panel-heading">
@@ -988,7 +889,7 @@ function AcreditacionCanonicalModelWorkbench({
           </div>
         </header>
         {goalStatus ? <span className={`mon-acr-model-action-status is-${goalStatus.tone}`}>{goalStatus.message}</span> : null}
-        <div className="mon-acr-model-map" aria-label="Mapa operativo de acreditación">
+        <div className="mon-acr-model-map" aria-label="Mapa operativo multiactor">
           {isPhoneModel ? (
             <>
               <AcreditacionActorDashboardTile label="Variable rectora" value={phoneQuotaVariable ? phoneQuotaVariableLabel(phoneQuotaVariable) : "Pendiente"} hint={`${fmt(phoneQuotaEditorRows.length)} categorías`} tone={phoneQuotaVariable ? "ready" : "warning"} />
@@ -1543,11 +1444,11 @@ function AcreditacionModelWorkbench({
 
   return (
     <div className="mon-acr-model">
-      <section className="mon-acr-model-summary" aria-label="Resumen del modelo de acreditación">
+      <section className="mon-acr-model-summary" aria-label="Resumen del modelo multiactor">
         <div>
           <span>{acreditacion.modo_trabajo === "cierre_campo" ? "Cierre de campo" : "Seguimiento de campo"}</span>
           <strong>{acreditacion.estudio.titulo}</strong>
-          <p>{acreditacion.estudio.cliente || "Modelo operativo por actores, metas, intentos y brechas de acreditación."}</p>
+          <p>{acreditacion.estudio.cliente || "Modelo operativo por actores, metas, intentos y brechas."}</p>
         </div>
         <div className="mon-acr-model-summary__stats">
           <StatTile label="Actores" value={fmt(componentes.length)} tone={componentes.length ? "good" : "neutral"} />
@@ -1568,7 +1469,7 @@ function AcreditacionModelWorkbench({
       ) : null}
 
       <div className="mon-acr-model-grid">
-        <aside className="mon-acr-model-list" aria-label="Actores de acreditación">
+        <aside className="mon-acr-model-list" aria-label="Actores del estudio">
           <header>
             <span>Actores y meta</span>
             <strong>{fmt(cards.length)} tarjetas</strong>
@@ -1653,7 +1554,7 @@ function AcreditacionModelWorkbench({
                 {actionStatus ? <span className={`is-${actionStatus.tone}`}>{actionStatus.message}</span> : null}
               </div>
 
-              <section className="mon-acr-model-close" aria-label="Cierre de acreditación">
+              <section className="mon-acr-model-close" aria-label="Cierre del estudio">
                 <div>
                   <span>Cierre metodológico</span>
                   <input
@@ -6700,10 +6601,10 @@ function AcreditacionSourceStatusStrip({
     },
   ];
   return (
-    <section className={`mon-acr-source-status-strip${phoneContract ? " is-phone" : ""}`} aria-label="Estado de fuentes de acreditación">
+    <section className={`mon-acr-source-status-strip${phoneContract ? " is-phone" : ""}`} aria-label="Estado de fuentes multiactor">
       <header>
         <span>Fuentes</span>
-        <strong>{phoneContract ? "Paquete telefónico" : "Paquete de acreditación"}</strong>
+        <strong>{phoneContract ? "Paquete telefónico" : "Paquete multiactor"}</strong>
         <p>{fmt(packageTotalCount)} operativas, {fmt(packageActiveCount)} listas, corte {formatDate(reports.generated_at)}</p>
       </header>
       {/* En telefónico esta franja no lleva métricas.
@@ -6770,7 +6671,7 @@ function AcreditacionSourceBlueprint({
     <div className="mon-acr-fixed-source-head">
       <div className="mon-acr-fixed-source-title">
         <span><PlugZap size={13} /> Configuración fija</span>
-        <strong>Arquitectura de fuentes de acreditación</strong>
+        <strong>Arquitectura de fuentes multiactor</strong>
         <em>Sheets define universo y barrido; Kobo/SurveyMonkey aportan respuestas exactas por actor y canal.</em>
       </div>
       <div className="mon-acr-fixed-source-summary" aria-label="Resumen de paquete">
@@ -6784,7 +6685,7 @@ function AcreditacionSourceBlueprint({
           );
         })}
       </div>
-      <div className="mon-acr-source-blueprint" aria-label="Flujo de fuentes de acreditación">
+      <div className="mon-acr-source-blueprint" aria-label="Flujo de fuentes multiactor">
         {ACREDITACION_SOURCE_PRESETS.map((preset, index) => {
           const Icon = preset.icon;
           const presetSources = sourcesForPreset(sources, preset);
@@ -7419,7 +7320,7 @@ function AcreditacionSurveySourcePicker({
           <Search size={15} />
           <div>
             <strong>Busca respuestas SurveyMonkey</strong>
-            <span>Los resultados aparecerán aquí antes de agregarlos al paquete de acreditación.</span>
+            <span>Los resultados aparecerán aquí antes de agregarlos al paquete multiactor.</span>
           </div>
         </div>
       )}
@@ -8796,7 +8697,7 @@ function AcreditacionActiveSourcesView({
             titulo="Cobertura fija"
             bajada={<>{fmt(packageRows.length)} piezas</>}
           >
-            <DataTable rows={packageRows} empty="No hay cobertura de fuentes para acreditacion." preferredColumns={["Pieza", "Servicio", "Configuradas", "Activas", "Estado", "Ultimo sync"]} />
+            <DataTable rows={packageRows} empty="No hay cobertura de fuentes multiactor." preferredColumns={["Pieza", "Servicio", "Configuradas", "Activas", "Estado", "Ultimo sync"]} />
           </BloqueDeMonitoreo>
           <BloqueDeMonitoreo
             titulo="Fuentes configuradas"
@@ -8943,180 +8844,6 @@ function AcreditacionConfiguredSourcesList({
   );
 }
 
-function AcreditacionPhoneEffectiveFilterEditor({
-  state,
-  variables,
-  platformSources,
-  onStateChange,
-}: {
-  state?: MonitoreoState | null;
-  variables: MonitoreoVariable[];
-  platformSources: MonitoreoSource[];
-  onStateChange?: (state: MonitoreoState) => void;
-}) {
-  const filtroGuardado = state?.config?.monitoreo_profile?.platform_effective_filter;
-  const criteriosGuardados = useMemo(() => criteriosDesdeFiltro(filtroGuardado), [filtroGuardado]);
-  const filterKey = JSON.stringify(criteriosGuardados);
-  const options = phoneEffectiveFilterQuestionOptions(variables, state?.source_metadata, platformSources);
-  // Un criterio en edición es una variable y UN valor: los estudios declaran
-  // «Consent = Yes», no un conjunto. La lista de valores del contrato sigue
-  // existiendo para leer proyectos que sí traigan varios.
-  const [borrador, setBorrador] = useState<Array<{ variable: string; value: string }>>(
-    () => criteriosGuardados.map((criterio) => ({ variable: criterio.variable, value: criterio.values[0] ?? "" })),
-  );
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState<AcreditacionActionStatus>(null);
-  const opcionDe = (variable: string) => (
-    options.find((option) => normalizeSourceMatch(option.value) === normalizeSourceMatch(variable)) ?? null
-  );
-  const likelyFilterOptions = options.filter((option) => phoneEffectiveFilterQuestionScore(option) <= 2).sort((a, b) => phoneEffectiveFilterQuestionScore(a) - phoneEffectiveFilterQuestionScore(b));
-  // Las candidatas solo tienen sentido mientras no hay nada declarado: con un
-  // criterio puesto, proponer «la pregunta que probablemente sea» compite con lo
-  // que el usuario ya decidió.
-  const suggestedOptions = (borrador.length ? [] : uniqueDisplayValues(
-    likelyFilterOptions.map((option) => option.value),
-  ).map((value) => options.find((option) => option.value === value)).filter(Boolean).slice(0, 3)) as PhoneEffectiveFilterQuestionOption[];
-  const criterios = borrador
-    .filter((item) => item.variable.trim() && item.value.trim())
-    .map((item) => ({
-      variable: item.variable.trim(),
-      values: [item.value.trim()],
-      label: (() => { const option = opcionDe(item.variable); return option ? phoneEffectiveFilterLabel(option) : item.variable.trim(); })(),
-      value_label: item.value.trim(),
-    }));
-  const configured = criterios.length > 0;
-  const conteo = useConteoDeEfectiva(criterios.map(({ variable, values }) => ({ variable, values })), platformSources.length > 0, String(state?.synced_at ?? ""));
-
-  useEffect(() => {
-    setBorrador(criteriosGuardados.map((criterio) => ({ variable: criterio.variable, value: criterio.values[0] ?? "" })));
-  }, [filterKey]);
-
-  const agregarCriterio = () => setBorrador((actual) => [...actual, { variable: "", value: "" }]);
-  const quitarCriterio = (indice: number) => setBorrador((actual) => actual.filter((_, i) => i !== indice));
-  const cambiarCriterio = (indice: number, cambio: { variable?: string; value?: string }) => {
-    setBorrador((actual) => actual.map((item, i) => (i === indice ? { ...item, ...cambio } : item)));
-  };
-
-  const saveFilter = async () => {
-    if (!state?.config) return;
-    setSaving(true);
-    setStatus({ tone: "info", message: "Guardando filtro Kobo..." });
-    try {
-      const result = await apiMonitoreoConfig({
-        ...state.config,
-        monitoreo_profile: {
-          ...state.config.monitoreo_profile,
-          platform_effective_filter: filtroDesdeCriterios(criterios),
-        },
-      });
-      onStateChange?.(result.state);
-      setStatus({ tone: "success", message: "Filtro Kobo actualizado." });
-    } catch (error) {
-      setStatus({ tone: "error", message: (error as Error).message });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <section className={`mon-platform-rejection-rule mon-phone-effective-filter${configured ? " is-configured" : " is-empty"}`} aria-label="Filtro de efectiva">
-      {/* El título decía «Intro/Consent = Yes» y las celdas de abajo lo componen
-        * otra vez, campo a campo, a 40 px. Aquí va lo que la superficie hace; el
-        * valor vive en las filas, que es donde se cambia.
-        *
-        * También sale el párrafo que describía los propios controles: «Pregunta
-        * de selección única» y «Valor que cuenta» ya se rotulan solos. */}
-      <header>
-        <div>
-          <span><Filter size={12} /> Filtro de efectiva</span>
-          <strong>{resumenDeCriterios(criterios)}</strong>
-        </div>
-        <button type="button" onClick={() => void saveFilter()} disabled={saving || !state?.config}>
-          {saving ? <Loader2 size={13} className="pulso-spin" /> : <Save size={13} />}
-          Guardar filtro
-        </button>
-      </header>
-      {suggestedOptions.length ? (
-        <div className="mon-phone-filter-suggestions" aria-label="Sugerencias de filtro de efectiva">
-          <span>Preguntas candidatas</span>
-          {suggestedOptions.map((option) => {
-            const value = preferredPhoneEffectiveValue(option.choices);
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setBorrador([{ variable: option.value, value }])}
-                disabled={saving}
-              >
-                <strong>{phoneEffectiveFilterLabel(option)}</strong>
-                <em>{value ? `Cuenta: ${value}` : `${fmt(option.choices.length)} valores`}</em>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
-      {/* Los criterios se exigen todos a la vez. El «y» entre filas no es
-        * decorativo: es la única operación posible, y decirlo evita que alguien
-        * lea la lista como alternativas. */}
-      <div className="mon-platform-rule-list mon-phone-filter-criterios">
-        {borrador.map((item, indice) => {
-          const option = opcionDe(item.variable);
-          const valueOptions = phoneEffectiveFilterAnswerOptions(options, item.variable, item.value);
-          return (
-            <article key={indice} className="mon-platform-rule-row mon-platform-rule-row--filter has-conteo">
-              <i className="mon-phone-filter-conjuncion" aria-hidden="true">{indice === 0 ? "Cuenta si" : "y"}</i>
-              <label>
-                <span>Pregunta de selección única</span>
-                <SelectorDePreguntaFiltro opciones={options} valor={item.variable} disabled={saving} ariaLabel={`Pregunta de la condición ${indice + 1}`} onElegir={(variable) => {
-                  const elegida = options.find((candidata) => candidata.value === variable);
-                  const value = elegida?.choices.some((choice) => normalizeSourceMatch(choice) === normalizeSourceMatch(item.value)) ? item.value : preferredPhoneEffectiveValue(elegida?.choices ?? []);
-                  cambiarCriterio(indice, { variable, value });
-                }} />
-              </label>
-              <label>
-                <span>Valor que cuenta</span>
-                <select
-                  value={item.value}
-                  onChange={(event) => cambiarCriterio(indice, { value: event.target.value })}
-                  disabled={saving || !item.variable}
-                >
-                  {valueOptions.length ? valueOptions.map((value) => (
-                    <option key={value} value={value}>{value}</option>
-                  )) : <option value={item.value}>{item.value || "Sin valores"}</option>}
-                </select>
-              </label>
-              <CeldaConteoDeCriterio estado={conteo} indice={borrador.slice(0, indice).filter((b) => b.variable.trim() && b.value.trim()).length} completo={Boolean(item.variable.trim() && item.value.trim())} />
-              <button
-                type="button"
-                className="mon-phone-filter-quitar"
-                onClick={() => quitarCriterio(indice)}
-                disabled={saving}
-                aria-label={`Quitar criterio ${option ? phoneEffectiveFilterLabel(option) : indice + 1}`}
-              >
-                <X size={13} />
-              </button>
-            </article>
-          );
-        })}
-        <button
-          type="button"
-          className="mon-phone-filter-agregar"
-          onClick={agregarCriterio}
-          disabled={saving}
-        >
-          <Plus size={13} />
-          <span>{borrador.length ? "Agregar otra condición" : "Definir la primera condición"}</span>
-        </button>
-      </div>
-      <footer>
-        <ResumenConteoDeEfectiva estado={conteo} respaldo={`${fmt(options.length)} preguntas con valores`} />
-        <span>{platformSources.length ? `${fmt(platformSources.length)} fuente${platformSources.length === 1 ? "" : "s"} de la plataforma` : "Sin plataforma"}</span>
-      </footer>
-      {status ? <span className={`mon-acr-model-action-status is-${status.tone}`}>{status.message}</span> : null}
-    </section>
-  );
-}
-
 function AcreditacionPhoneSourcesContractPanel({
   state,
   sources,
@@ -9234,12 +8961,14 @@ function AcreditacionPhoneSourcesContractPanel({
         * sus cuatro pasos hablaba de las hojas, que se deciden en otra pestaña.
         * El formulario lo declara su tarjeta, con enlace; el filtro, el editor. */}
       {reparto.decisionKobo ? (
-        <AcreditacionPhoneEffectiveFilterEditor
-          state={state}
-          variables={state?.variables ?? []}
-          platformSources={platformSources}
-          onStateChange={onStateChange}
-        />
+        <div className="mon-ctl-panel">
+          <FiltroDeEfectiva
+            state={state}
+            variables={state?.variables ?? []}
+            platformSources={platformSources}
+            onStateChange={onStateChange}
+          />
+        </div>
       ) : null}
       {/* Sin editores de conexión: la dirección de la hoja, su pestaña, el rango
         * y el servidor de Kobo se declaran al conectar la fuente, y esta sección
@@ -9328,7 +9057,7 @@ function AcreditacionSourcesWorkbench({
         state={state}
         onIrA={(seccion, pestana) => onIrAVista?.(seccion, pestana)}
         onStateChange={onStateChange}
-        filtro={<AcreditacionPhoneEffectiveFilterEditor state={state} variables={state?.variables ?? []} platformSources={plataforma.sources} onStateChange={onStateChange} />}
+        filtro={<FiltroDeEfectiva state={state} variables={state?.variables ?? []} platformSources={plataforma.sources} onStateChange={onStateChange} />}
         tarjetaKobo={(encabezado) => (
           <AcreditacionPhoneSourceSlotCard
             encabezado={encabezado}
@@ -14098,7 +13827,7 @@ function AcreditacionAdvanceStorage({
     `${segment.label}: ${fmt(segment.value)} casos, ${pct(segment.pct)} ${segment.hint}.${segment.detail ? ` ${segment.detail}` : ""}`
   );
   const actorUniverse = [...cards].filter((card) => card.universe > 0).sort((a, b) => b.universe - a.universe).slice(0, 4);
-  const storageAriaLabel = isPhoneScope ? "Base telefónica y estados de llamada" : "Universo y avance de acreditación";
+  const storageAriaLabel = isPhoneScope ? "Base telefónica y estados de llamada" : "Universo y avance multiactor";
   const storageHeading = isPhoneScope ? "Base telefónica" : "Universo de avance";
   const storageProgress = isPhoneScope ? `${pctFrom(phoneSwept, phoneUniverse)} barrido` : `${pctFrom(totals.effective, universe)} efectivas`;
   return (
@@ -16003,7 +15732,7 @@ function AcreditacionGsReportsPanel({ reports }: { reports: MonitoreoAcreditacio
           ))}
         </div>
       </div>
-      <GlidingTabList activeKey={activeSheet.id} className="mon-gs-report-tabs" role="tablist" aria-label="Pestañas de reporte de acreditación">
+      <GlidingTabList activeKey={activeSheet.id} className="mon-gs-report-tabs" role="tablist" aria-label="Pestañas de reporte multiactor">
         {sheets.map((sheet) => (
           <button
             key={sheet.id} id={`mon-gs-report-tab-${sheet.id}`}
@@ -16395,7 +16124,7 @@ function renderAcreditacionView(
     const isPhoneOutputs = isTelefonicoMonitoreoState(outputState);
     const motor = {
       family: isPhoneOutputs ? "telefonico" as const : "acreditacion" as const,
-      routeLabel: isPhoneOutputs ? "Monitoreo telefónico" : options.routeLabel ?? "Acreditación",
+      routeLabel: isPhoneOutputs ? "Monitoreo telefónico" : options.routeLabel ?? "Multiactor",
       defaultTitle: isPhoneOutputs ? "" : outputState?.config?.acreditacion?.estudio?.titulo || "reporte-monitoreo",
       config: outputState?.config,
       clientSheets: outputState?.publication?.client_last_sheets ?? null,
@@ -17040,7 +16769,7 @@ export function localTabsForTelefonicoView(
 export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: AcreditacionProfileMode }) {
   const isPhone = mode === "telefonico";
   const route = isPhone ? TELEFONICO_ROUTE : ACREDITACION_ROUTE;
-  const profileLabel = isPhone ? "Monitoreo telefónico" : "Acreditación";
+  const profileLabel = isPhone ? "Monitoreo telefónico" : "Multiactor";
   const [state, setState] = useState<MonitoreoState | null>(null);
   // La dirección pública (Insumos, Modelo, Control, Avance) se traduce a la
   // vista interna que se monta; sin dirección se aterriza en Avance › Cuotas.
@@ -17239,7 +16968,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
       const result = await apiMonitoreoCierre({ plan_refuerzo: planRefuerzo, aprobar_brechas: aprobarBrechas });
       clearScopeStateCache();
       setState(result.state);
-      setActionStatus({ tone: "success", message: "Cierre de acreditación actualizado." });
+      setActionStatus({ tone: "success", message: "Cierre del estudio actualizado." });
     } catch (e) {
       const message = (e as Error).message;
       setError(message);
@@ -17486,7 +17215,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
 
         <MonitoreoWorkbenchChrome
           seccionActiva={seccionActiva}
-          ariaLabel={`Mesa de trabajo de ${isPhone ? "monitoreo telefónico" : "acreditación"}: ${activeDef.label}`}
+          ariaLabel={`Mesa de trabajo ${isPhone ? "de monitoreo telefónico" : "multiactor"}: ${activeDef.label}`}
           className="is-acreditacion"
           contentRole="tabpanel"
           contentId={`monitoreo-${publica.seccion}-panel`}

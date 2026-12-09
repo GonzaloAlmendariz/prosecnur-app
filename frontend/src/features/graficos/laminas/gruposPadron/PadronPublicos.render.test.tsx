@@ -77,12 +77,12 @@ describe("PadronPublicos", () => {
     expect(html).toContain("Declarar en Cálculo de muestra");
     expect(html).toContain('href="/calc-muestra"');
     expect(html).not.toContain("o en Monitoreo");
-    // Con el estudio de acreditación, Monitoreo también aporta el padrón (el universo del reporte de avance).
+    // Con el estudio multiactor, Monitoreo también aporta el padrón (el universo del reporte de avance).
     modos.valor = { calc: { modo: "acreditacion" }, monitoreo: { modos: ["acreditacion"] } };
     const conMonitoreo = pintar("p_dumbbell", args);
     expect(conMonitoreo).toContain('href="/calc-muestra?modo=acreditacion"');
     expect(conMonitoreo).toContain('href="/monitoreo?modo=acreditacion"');
-    expect(conMonitoreo).toContain('aria-label="Declarar el padrón en Monitoreo de acreditación"');
+    expect(conMonitoreo).toContain('aria-label="Declarar el padrón en Monitoreo multiactor"');
     // Con el padrón ya escrito en la lámina, no hay nada que declarar.
     expect(pintar("p_dumbbell", { ...args, universos: "Estudiantes: 300" })).not.toContain("Declarar en");
     modos.valor = null;

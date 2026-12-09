@@ -73,7 +73,7 @@ export function upsertAcreditacionFieldSchedulePhase(
   const durationWeeks = positiveInteger(draft.durationWeeks, 1);
   const nextPhase: MonitoreoStrategyPhase = {
     id: existing?.id || ACREDITACION_FIELD_PHASE_ID,
-    stratum: existing?.stratum || "Acreditación",
+    stratum: existing?.stratum || "Multiactor",
     modality: existing?.modality || "mixto",
     start_week: startWeek,
     end_week: startWeek + durationWeeks - 1,

@@ -112,7 +112,7 @@ test_that("processing suggestions stay empty outside accreditation monitoring", 
   expect_false(payload$has_suggestions)
   expect_equal(length(payload$groups), 0L)
   expect_equal(payload$summary$survey_sources_count, 1L)
-  expect_match(payload$warnings[[1]], "acreditación")
+  expect_match(payload$warnings[[1]], "multiactor")
 })
 
 test_that("default accreditation family is not an explicit declaration", {
@@ -178,5 +178,5 @@ test_that("declared accreditation without sources has no actionable suggestions"
   expect_equal(payload$project_kind, "acreditacion")
   expect_false(payload$has_suggestions)
   expect_equal(payload$groups, list())
-  expect_match(payload$message, "declarado como acreditación")
+  expect_match(payload$message, "declarado como multiactor")
 })
