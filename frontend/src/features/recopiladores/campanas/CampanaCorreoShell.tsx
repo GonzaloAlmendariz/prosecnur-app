@@ -5,7 +5,7 @@
 //
 // Revamp 2026-12-08 (decisiones de Gonzalo): la barra es `BarraDeCampana`, la misma de las otras campañas, con la
 // miga de la campaña a la izquierda en todas las secciones (antes bajaba a una segunda banda dentro de cada
-// pestaña). Entrega > Audiencia elige la audiencia de Mailchimp del estudio; "Cruce con otros estudios" salió del
+// pestaña). Entrega > Envío por Mailchimp guía la campaña de Mailchimp de la conexión al borrador de cada envío; "Cruce con otros estudios" salió del
 // riel hasta que exista. Cada pestaña abre con su cabecera (`CabeceraDeMaterial`), salvo el editor, que es lienzo.
 //
 // El editor sigue montado —oculto— mientras se miran otras pestañas: su borrador sin guardar vive en él y volver
@@ -23,7 +23,6 @@ import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import type { MailPlatform } from "../../../api/materialMail";
 import { AprobacionDelCliente } from "../correos/AprobacionDelCliente";
-import { AudienciaDeMailchimp } from "../correos/AudienciaDeMailchimp";
 import { ReglasDeDestinatarios } from "../correos/ReglasDeDestinatarios";
 import { ListaDePrueba } from "../correos/ListaDePrueba";
 import { CalendarioDeEnvios } from "../correos/CalendarioDeEnvios";
@@ -33,6 +32,7 @@ import { CronogramaDeEnvios } from "../correos/CronogramaDeEnvios";
 import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
 import { PANEL_CORREO_DESTINATARIOS, PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
 import { TraspasoCorreo } from "../correos/TraspasoCorreo";
+import { EnvioPorMailchimp } from "../correos/ruta/EnvioPorMailchimp";
 import type { AccionesDeCampanas } from "../correos/useCampanas";
 import { searchDeCampanas } from "./direccionDeCampanas";
 import { refDeCorreo } from "./modeloRegistro";
@@ -67,7 +67,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   const [aprobacionLista, setAprobacionLista] = useState(false);
   const [pruebaLista, setPruebaLista] = useState(false);
   const [reglasListas, setReglasListas] = useState(false);
-  const [audienciaLista, setAudienciaLista] = useState(false);
+  const [mailchimpListo, setMailchimpListo] = useState(false);
   // "Actualizar" de la barra vuelve a montar la pestaña a la vista: cada una relee lo suyo al montarse.
   // El editor no se vuelve a montar: su borrador sin guardar vive en él.
   const [vuelta, setVuelta] = useState(0);
@@ -86,7 +86,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
             : clave === "revision/aprobacion" ? aprobacionLista
               : clave === "revision/prueba" ? pruebaLista
                 : clave === "origen/reglas" ? reglasListas
-                  : clave === "entrega/audiencia" ? audienciaLista
+                  : clave === "entrega/mailchimp" ? mailchimpListo
                     : true;
 
   const hrefA = useCallback((sec: SeccionCorreo, pes: string, panel?: string) => `${location.pathname}${searchDeCampanas(location.search, {
@@ -225,8 +225,8 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                       />
                     ) : null}
                     {clave === "entrega/traspaso" ? <TraspasoCorreo onListo={setTraspasoListo} /> : null}
-                    {clave === "entrega/audiencia" ? (
-                      <AudienciaDeMailchimp campaignId={refDeCorreo(campana) ?? campana} plataforma={plataforma} onListo={setAudienciaLista} />
+                    {clave === "entrega/mailchimp" ? (
+                      <EnvioPorMailchimp campaignId={refDeCorreo(campana) ?? campana} plataforma={plataforma} irA={irA} onListo={setMailchimpListo} />
                     ) : null}
                   </>
                 )}

@@ -5,7 +5,7 @@
 // que usa el correo (*|FNAME|*) y el valor de la primera persona, y las etiquetas que se ponen. Sale de la misma
 // función que la carga (`collection_mail_audiencia_columnas.R`), así que lo que se ve es lo que se sube.
 //
-// Contrato de Superficie: C1 `material-campo/correo/entrega/audiencia/campos` (intrinsic); C3: sin contactos o con
+// Contrato de Superficie: C1 `material-campo/correo/entrega/mailchimp/campos` (intrinsic); C3: sin contactos o con
 // la revisión frenando la carga, el motivo va dentro de la tarjeta.
 
 import { useEffect, useState } from "react";
@@ -43,7 +43,7 @@ export function CamposDeLaAudiencia({ campaignId }: { campaignId: string }) {
   }, [campaignId]);
 
   return (
-    <section className="rec-seg-tarjeta" aria-labelledby="rec-audiencia-campos" data-qa-geometry-group="material-campo/correo/entrega/audiencia/campos" data-qa-geometry-contract="intrinsic">
+    <section className="rec-seg-tarjeta" aria-labelledby="rec-audiencia-campos" data-qa-geometry-group="material-campo/correo/entrega/mailchimp/campos" data-qa-geometry-contract="intrinsic">
       <header className="rec-seg-cabeza">
         <h3 id="rec-audiencia-campos" className="rec-seg-titulo"><Tags size={16} aria-hidden /> Campos y etiquetas de esta campaña</h3>
       </header>

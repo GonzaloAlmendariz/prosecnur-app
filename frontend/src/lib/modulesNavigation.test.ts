@@ -349,7 +349,7 @@ describe("manifiesto primario de navegación", () => {
           { id: "origen", to: "/material-campo?modo=correo&seccion=origen", tabs: ["/material-campo?modo=correo&seccion=origen&pestana=contactos", "/material-campo?modo=correo&seccion=origen&pestana=reglas"] },
           { id: "material", to: "/material-campo?modo=correo&seccion=material", tabs: ["/material-campo?modo=correo&seccion=material&pestana=editor"] },
           { id: "revision", to: "/material-campo?modo=correo&seccion=revision", tabs: ["/material-campo?modo=correo&seccion=revision&pestana=prueba", "/material-campo?modo=correo&seccion=revision&pestana=aprobacion"] },
-          { id: "entrega", to: "/material-campo?modo=correo&seccion=entrega", tabs: ["/material-campo?modo=correo&seccion=entrega&pestana=cronograma", "/material-campo?modo=correo&seccion=entrega&pestana=calendario", "/material-campo?modo=correo&seccion=entrega&pestana=audiencia", "/material-campo?modo=correo&seccion=entrega&pestana=traspaso"] },
+          { id: "entrega", to: "/material-campo?modo=correo&seccion=entrega", tabs: ["/material-campo?modo=correo&seccion=entrega&pestana=cronograma", "/material-campo?modo=correo&seccion=entrega&pestana=calendario", "/material-campo?modo=correo&seccion=entrega&pestana=mailchimp", "/material-campo?modo=correo&seccion=entrega&pestana=traspaso"] },
           // Seguimiento de todas las campañas de Mailchimp del estudio (checklist correos A/B, 11 nov 2026).
           {
             id: "seguimiento",

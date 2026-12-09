@@ -24,6 +24,7 @@ import {
 } from "../../../api/mailchimpSync";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { useAbrirConfiguracion } from "../../home/useAbrirConfiguracion";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "./MailchimpAvance";
 import { mensajeDeError } from "./mailchimpPorApiModel";
@@ -37,10 +38,13 @@ type Props = {
   incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string };
   /** Avisa la etiqueta vigente (el borrador la excluye). */
   onEtiqueta?: (tag: string) => void;
+  /** Avisa que la actualización terminó (Envío por Mailchimp vuelve a leer la campaña). */
+  onActualizado?: () => void;
 };
 
-export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props) {
+export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActualizado }: Props) {
   const ids = useId();
+  const abrirConfiguracion = useAbrirConfiguracion();
   const recordada = leerEleccion(campana);
   const [propias, setPropias] = useState<OpcionesDeSincronizacion | null>(null);
   const [cargando, setCargando] = useState(!incrustado);
@@ -97,6 +101,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
       });
       const r = normalizeResultado(await esperarTrabajo(job_id, setAvance));
       setResultado(r);
+      onActualizado?.();
       guardarEleccion(campana, { survey_id: kobo ? encuesta : encuestaVigente, list_id: audiencia, tag: r.tag, archivar });
     } catch (e) {
       setError(mensajeDeError(e, "No se pudo actualizar."));
@@ -141,7 +146,10 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta }: Props
       ) : null}
 
       {!cargando && !kobo && sm && !sm.connected ? (
-        <p className="rec-mail-problema-linea" role="status">Falta la conexión con SurveyMonkey: agrégala en Configuración › Conexiones.</p>
+        <p className="rec-mail-problema-linea" role="status">
+          Falta la conexión con SurveyMonkey: sin ella no se sabe quién respondió.{" "}
+          <PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>Conectar SurveyMonkey</PulsoButton>
+        </p>
       ) : null}
 
       {!incrustado && !cargando && mc && !mcListo ? (
