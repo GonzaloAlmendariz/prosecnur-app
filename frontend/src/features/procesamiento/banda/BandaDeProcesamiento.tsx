@@ -13,7 +13,7 @@ import { CifraQueCuenta } from "../../../components/CifraQueCuenta";
 import { EVENTO_CAMBIO_DEL_ESTUDIO } from "../../../lib/avisoDeCambioDelEstudio";
 import { useSession } from "../../../lib/SessionContext";
 import { LayoutGrid } from "../../../vendor/lucide-react";
-import { casosQueCuentan, type CasosQueCuentan } from "./casosQueCuentanModel";
+import { casosQueCuentan, casosRecibidos, type CasosQueCuentan } from "./casosQueCuentanModel";
 import "./banda.css";
 
 type Lectura = { fase: "cargando" } | { fase: "lista"; casos: CasosQueCuentan | null };
@@ -71,7 +71,21 @@ function useCasosQueCuentan(habilitado: boolean): Lectura {
 
 export function CasosQueCuentanEnBanda({ visible }: { visible: boolean }) {
   const lectura = useCasosQueCuentan(visible);
-  if (!visible || lectura.fase !== "lista" || !lectura.casos) return null;
+  const { state } = useSession();
+  if (!visible || lectura.fase !== "lista") return null;
+  if (!lectura.casos) {
+    // Antes de la auditoría no hay cadena de casos: la banda nombra lo recibido, para que se vea sobre qué base se trabaja.
+    const recibidos = casosRecibidos(state?.active_data_rows ?? null);
+    if (!recibidos || !state?.data) return null;
+    return (
+      <span className="pulso-banda-casos" role="status" title={recibidos.detalle} aria-label={recibidos.detalle} data-banda-casos="recibidos">
+        <b aria-hidden="true">{recibidos.cifra}</b>
+        {/* En la banda apretada "casos" se recoge y queda "172 recibidos". */}
+        <span className="pulso-banda-casos-resto" aria-hidden="true">{recibidos.sustantivo}</span>
+        <span className="pulso-banda-casos-recibidos" aria-hidden="true">{recibidos.participio}</span>
+      </span>
+    );
+  }
   const { deRecibidos, cola, detalle } = lectura.casos;
   return (
     <span className="pulso-banda-casos" role="status" title={detalle} aria-label={detalle} data-banda-casos="lista">

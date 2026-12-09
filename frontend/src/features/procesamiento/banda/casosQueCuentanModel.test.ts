@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CadenaDeCasos } from "../../../api/validacionCierre";
-import { casosQueCuentan } from "./casosQueCuentanModel";
+import { casosQueCuentan, casosRecibidos } from "./casosQueCuentanModel";
 
 function cadena(parcial: Partial<CadenaDeCasos>): CadenaDeCasos {
   return {
@@ -62,5 +62,17 @@ describe("casosQueCuentan", () => {
     expect(casosQueCuentan(cadena({ momento: "prevista" }))?.resto).toBe("de 115 casos quedarían en la base limpia");
     expect(casosQueCuentan(cadena({ momento: null }))?.resto).toBe("de 115 casos quedarían en la base limpia");
     expect(casosQueCuentan(cadena({ momento: "al_cerrar" }))?.resto).toBe("de 115 casos en la base limpia");
+  });
+});
+
+describe("casosRecibidos", () => {
+  it("nombra los registros de la base activa con concordancia", () => {
+    expect(casosRecibidos(172)).toMatchObject({ cifra: "172", cola: "casos recibidos" });
+    expect(casosRecibidos(1)?.cola).toBe("caso recibido");
+  });
+  it("sin cifra o con cero no afirma nada", () => {
+    expect(casosRecibidos(null)).toBeNull();
+    expect(casosRecibidos(undefined)).toBeNull();
+    expect(casosRecibidos(0)).toBeNull();
   });
 });

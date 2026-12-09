@@ -49,3 +49,18 @@ export function casosQueCuentan(cadena: CadenaDeCasos | null | undefined): Casos
   const detalle = `${cuentanTexto} de ${recibidosTexto} casos recibidos en la base activa quedan para el análisis después de la limpieza.${momento}${cuadra}`;
   return { cuentan, recibidos, cuentanTexto, resto, deRecibidos, cola, detalle };
 }
+
+/**
+ * "172 casos recibidos": lo que la banda dice antes de que la auditoría abra la
+ * cadena de casos. Grano: registro de la base activa tal como se cargó.
+ */
+export function casosRecibidos(
+  n: number | null | undefined,
+): { cifra: string; sustantivo: string; participio: string; cola: string; detalle: string } | null {
+  if (typeof n !== "number" || !Number.isFinite(n) || n <= 0) return null;
+  const cifra = formatoConteo(n);
+  const sustantivo = n === 1 ? "caso" : "casos";
+  const participio = n === 1 ? "recibido" : "recibidos";
+  const cola = `${sustantivo} ${participio}`;
+  return { cifra, sustantivo, participio, cola, detalle: `${cifra} ${cola} en la base activa. La base limpia se cuenta después de la auditoría de Validación.` };
+}
