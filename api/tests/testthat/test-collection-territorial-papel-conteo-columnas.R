@@ -51,12 +51,15 @@ test_that("el PDF de conteo con dim_columnas pone la otra dimensión en columnas
   # Por defecto el sexo va en columnas y la condición en filas; con dim_columnas, al revés.
   t0 <- gsub("\\s+", " ", texto(collection_territorial_papel(sid, pieza = "conteo")))
   t1 <- gsub("\\s+", " ", texto(collection_territorial_papel(sid, pieza = "conteo", dim_columnas = "condicion")))
-  expect_match(t0, "Hombre: conteo", fixed = TRUE)
+  # Cabecera de dos pisos (09-12, I3): la banda lleva el nivel de la dimensión en columnas y debajo va lo mismo
+  # para cada uno ("Cuota", "Conteo: una raya por entrevista", "Logradas"), sin repetir el nivel en cada columna.
+  expect_match(t0, "Hombre Mujer", fixed = TRUE)
+  expect_identical(lengths(regmatches(t0, gregexpr("Conteo: una raya por entrevista", t0, fixed = TRUE))), 2L)
+  expect_false(grepl("Hombre: conteo", t0, fixed = TRUE))
   expect_match(t0, "Cursa 2 2 4 No cursa 2 2 4 Total 4 4 8", fixed = TRUE)
-  expect_false(grepl("Cursa: conteo", t0, fixed = TRUE))
-  expect_match(t1, "Cursa: conteo", fixed = TRUE)
+  expect_false(grepl("Hombre Mujer", t1, fixed = TRUE))
+  expect_match(t1, "Cursa No cursa", fixed = TRUE)
   expect_match(t1, "Hombre 2 2 4 Mujer 2 2 4 Total 4 4 8", fixed = TRUE)
-  expect_false(grepl("Hombre: conteo", t1, fixed = TRUE))
 
   code <- function(expr) tryCatch({ force(expr); NA_character_ }, api_error = function(e) e$code)
   expect_identical(code(collection_territorial_papel(sid, pieza = "conteo", dim_columnas = "edad")), "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS")

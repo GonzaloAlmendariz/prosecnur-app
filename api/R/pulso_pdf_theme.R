@@ -255,7 +255,7 @@ pulso_pdf_header <- function(titulo, subtitulo = "", tokens = pulso_pdf_tokens()
 # El logo YA identifica a Pulso; el centro NO repite "Fuente: Pulso".
 pulso_pdf_footer <- function(page_no, periodo = "", tokens = pulso_pdf_tokens(),
                              ty = pulso_pdf_type(), geo = pulso_pdf_geo(),
-                             pagina = TRUE) {
+                             pagina = TRUE, logo_npc = 0.135) {
   m <- geo$margin; right <- 1 - m
   # 0,066 y no 0,062: la insignia de contorno es más alta que la de círculo
   # relleno a igual texto y tocaba la regla.
@@ -263,7 +263,7 @@ pulso_pdf_footer <- function(page_no, periodo = "", tokens = pulso_pdf_tokens(),
                    gp = grid::gpar(col = tokens$line, lwd = 0.7))
   # 0,040 y no 0,036: con la insignia de contorno el logo quedaba a 4,4 mm del borde
   # inferior en vertical, donde muchas impresoras ya no imprimen (test-collection-ficha-campo).
-  .pulso_pdf_draw_logo(m, 0.040, width_npc = 0.135, geo = geo, tokens = tokens)
+  .pulso_pdf_draw_logo(m, 0.040, width_npc = logo_npc, geo = geo, tokens = tokens)
   if (nzchar(periodo)) {
     grid::grid.text(periodo, x = grid::unit(0.5, "npc"), y = grid::unit(0.038, "npc"),
                     gp = grid::gpar(fontsize = ty$footer, col = tokens$soft))

@@ -236,6 +236,21 @@
   list(mapa = mapa, paginas = rep(if (any(mapa)) 2L else 1L, length(cabeceras)))
 }
 
+# La banda de arriba de la cabecera: el nombre de cada sexo sobre sus tres columnas (cuota, conteo y logradas), en
+# navy; sobre la primera y la última columna, la banda sigue en el gris de la cabecera para que se lean de dos pisos.
+.mtp_conteo_banda <- function(sexos, xs, y, banda_h, tk) {
+  .mtp_caja(xs[[1]], y + banda_h, xs[[2]] - xs[[1]], banda_h, fill = tk$tbl_header, col = NA)
+  n <- length(xs)
+  .mtp_caja(xs[[n - 1L]], y + banda_h, xs[[n]] - xs[[n - 1L]], banda_h, fill = tk$tbl_header, col = NA)
+  for (j in seq_along(sexos)) {
+    x0 <- xs[[3L * j - 1L]]; x1 <- xs[[3L * j + 2L]]
+    .mtp_caja(x0, y + banda_h, x1 - x0, banda_h, fill = tk$navy, col = NA)
+    .hojas_ruta_hd_txt_at(sexos[[j]], (x0 + x1) / 2, y + banda_h / 2, 8, tk$sobre_navy, "bold", just = c("center", "center"))
+    if (j > 1L) grid::grid.lines(x = rep(x0, 2), y = c(y, y + banda_h), gp = grid::gpar(col = "white", lwd = 1.2))
+  }
+  invisible(NULL)
+}
+
 .mtp_conteo_pdf <- function(ctx, out_pdf) {
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
   margen <- geo$margin; ancho <- 1 - 2 * margen
@@ -258,7 +273,9 @@
     tx <- .mtp_conteo_textos(cab$caracter, if (length(cab$dimensiones)) .mtp_conteo_reordenar(cab$dimensiones, ctx$dim_columnas) else cab$dimensiones)
     cabeza_filas <- paste(attr(m, "filas"), collapse = " y ")
     if (!nzchar(cabeza_filas)) cabeza_filas <- "Perfil"
-    cols <- c(cabeza_filas, unlist(lapply(sexos, function(s) c(sprintf("%s: %s", s, tx$celda), sprintf("%s: conteo (una raya por entrevista)", s), sprintf("%s: logradas", s)))),
+    # Cabecera de dos niveles (09-12, I3): cada sexo arriba, en una banda que abarca sus tres columnas, y debajo
+    # sólo lo que cambia. Antes cada columna repetía el sexo ("Hombre: conteo (una raya por entrevista)").
+    cols <- c(cabeza_filas, rep(c(.mtp_mayuscula_inicial(tx$celda), "Conteo: una raya por entrevista", "Logradas"), length(sexos)),
               tx$ultima)
     filas <- c(rownames(m), tx$total)
     # La primera columna crece con el rótulo más largo (hasta 0.20) y lo que aún no cabe parte en líneas: "No cursa
@@ -268,15 +285,17 @@
     filas_rot <- vapply(filas, function(f) paste(.mtp_partir(f, primera_w - 0.012, 9), collapse = "\n"), "")
     fijo <- c(primera_w, rep(c(0.065, NA, 0.070), length(sexos)), 0.080)
     fijo[is.na(fijo)] <- (ancho - sum(fijo, na.rm = TRUE)) / length(sexos)
-    y <- 0.830
+    banda_h <- 0.024
+    y <- 0.830 - banda_h
     fila_h <- max(0.040, min(0.060, (y - 0.300) / (length(filas) + 1L)))
-    cab_h <- 0.034
+    cab_h <- 0.030
     logradas <- 1L + 3L * seq_along(sexos)
     yb <- .mtp_tabla(cols, fijo, margen, y, fila_h, length(filas), tk, primera = filas_rot, sombra = logradas,
                      cuerpo = 9, chars_npc = 150, cab_h = cab_h)
     # La cuota impresa en su celda; la fila Total suma por sexo y la última columna, por rango.
     # ADR 0126: lo que se exige va en negrita azul; lo que es referencia, en gris y sin negrita.
     xs <- margen + c(0, cumsum(fijo))
+    .mtp_conteo_banda(sexos, xs, y, banda_h, tk)
     totales <- rbind(m, Total = colSums(m, na.rm = TRUE))
     for (i in seq_along(filas)) {
       yi <- y - cab_h - (i - 1) * fila_h - fila_h / 2
