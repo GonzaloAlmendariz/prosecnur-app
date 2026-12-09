@@ -1,4 +1,4 @@
-import { haceCuanto } from "../../lib/tiempoRelativo";
+import { fechaDelDia, haceCuanto } from "../../lib/tiempoRelativo";
 import type { DisenoEstudioSourceState, ProjectOverview } from "../../api/client";
 import type { ProsecnurModuleMeta } from "../../lib/modules";
 import { resumenDelInicio } from "../recopiladores/campanas/resumenDelInicio";
@@ -47,6 +47,8 @@ export type ModuleCardView = {
   alert?: string | null;
   /** Lectura del backend sobre el estado del módulo (overview.modules[].summary). */
   summary?: string;
+  /** Descripción según el tipo de estudio; sin ella va la del manifiesto (`module.tagline`). */
+  tagline?: string;
 };
 
 export type ProcState = {
@@ -66,8 +68,6 @@ const PROCESSING_STEPS = [
   { label: "Analítica", route: "/analitica" },
   { label: "Gráficos", route: "/graficos" },
 ] as const;
-
-const LIMA_TIME_ZONE = "America/Lima";
 
 type CalendarDate = { year: number; month: number; day: number };
 
@@ -94,16 +94,13 @@ function formatCutDate(iso: string): string {
   if (!iso) return "Sin corte";
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
   const calendar = dateOnly ? calendarDateFromIso(iso) : null;
+  // Fecha del calendario (sin hora) en hora local, para que "2026-11-16" no caiga el 15 al pasar por UTC.
   const date = calendar
-    ? new Date(Date.UTC(calendar.year, calendar.month - 1, calendar.day))
+    ? new Date(calendar.year, calendar.month - 1, calendar.day)
     : new Date(iso);
   if (Number.isNaN(date.getTime())) return "Fecha registrada";
-  return date.toLocaleDateString("es-PE", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: calendar ? "UTC" : LIMA_TIME_ZONE,
-  });
+  // Misma forma que el resto de la app: "16 nov", con el año solo si no es el actual (antes "16 nov. 2026").
+  return fechaDelDia(date.toISOString());
 }
 
 function formatCount(value: number): string {
@@ -151,6 +148,22 @@ const MONITOREO_FAMILY_LABEL: Record<string, string> = {
   acreditacion: "Multiactor",
   digital_general: "Digital",
 };
+
+/**
+ * Material de campo cambia de contenido con el tipo de estudio (auditoría T14): "Fichas, accesos y paquetes" es
+ * Material de un estudio en aulas; en uno telefónico no hay ninguna de las tres.
+ */
+const MATERIAL_TAGLINE_POR_FAMILIA: Record<string, string> = {
+  aulas_universitarias: "Fichas con QR, accesos y paquetes",
+  telefonico: "Listado de contactos y guion de llamada",
+  territorial: "Plan de entrega y hojas de conteo por zona",
+  acreditacion: "Lista de envío, correo y recordatorios",
+  digital_general: "Lista de envío, correo y recordatorios",
+};
+
+export function taglineDeMaterial(familia: string | null | undefined): string | undefined {
+  return familia ? MATERIAL_TAGLINE_POR_FAMILIA[familia] : undefined;
+}
 
 /**
  * Lo que dice la tarjeta debajo de la cifra de preguntas. Si la cifra sale del
@@ -608,7 +621,8 @@ export function buildModuleCardView(
             ? subDelCuestionario(editor)
             : "Empieza o importa un formulario",
         facts: [
-          { label: "secciones", value: formatCount(editor.sections_count) },
+          // Un instrumento sin grupos no tiene secciones: "0 secciones" junto a "32 preguntas" se leía como falta.
+          ...(editor.sections_count > 0 ? [{ label: "secciones", value: formatCount(editor.sections_count) }] : []),
           { label: "catálogos", value: formatCount(editor.catalogs_count) },
           { label: "origen", value: origin },
         ],
@@ -675,6 +689,7 @@ export function buildModuleCardView(
       // Un backend viejo publicaba este bloque como `recopiladores`;
       // `normalizeProjectOverview` ya lo movió a su clave vigente.
       const collectors = facts["material-campo"];
+      const tagline = taglineDeMaterial(facts.monitoreo?.family);
       // ADR 0111 §9: con campañas, la tarjeta resume cada una con su avance.
       const porCampana = resumenDelInicio(collectors.campaigns);
       if (porCampana) {
@@ -688,6 +703,7 @@ export function buildModuleCardView(
           action: moduleAction(module, estado === "warning" ? "Revisar material de campo" : "Abrir material de campo"),
           alert: nodeAlert,
           summary,
+          tagline,
         };
       }
       const total = Math.max(0, collectors.titulares);
@@ -765,6 +781,7 @@ export function buildModuleCardView(
         ),
         alert: nodeAlert,
         summary,
+        tagline,
       };
     }
 
