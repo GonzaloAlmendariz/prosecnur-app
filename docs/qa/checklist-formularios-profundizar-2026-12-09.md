@@ -22,3 +22,4 @@ práctica, y la decisión de Gonzalo sobre cómo se guardan las fórmulas (2026-
 | 7 | Menú "Añadir pieza": las preguntas con opciones quedaban debajo del pliegue, detrás de los bloques listos | shell/familiasAlta.ts | hecho: Opciones, Texto y números y luego Bloques listos |
 | 8 | Menú "Añadir pieza": ayudas de los campos ocultos cortadas con "..." | ocultos/modeloOcultos.ts (`resumen`) | hecho: una línea propia para el menú |
 | 9 | Estructura: los datos automáticos se titulaban con su código (`start`) y repetían "Inicio (automático)" | outline/OutlineRow.tsx | hecho: "Inicio", "Automático" y el código al lado, como cualquier pregunta |
+| 10 | Mapa de lógica: al abrir, las aristas que pasan por encima de la fila quedaban bajo la barra Mapa/Lista y cortadas | canvas-graph/camara.ts (`cajaConAristas`), LogicCanvas.tsx | hecho: el encuadre inicial cuenta el alto de las aristas |

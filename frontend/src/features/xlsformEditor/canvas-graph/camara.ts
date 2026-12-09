@@ -62,3 +62,26 @@ export function encuadreInicial(caja: CajaMapa, vista: { ancho: number; alto: nu
   const y = margenSuperior - caja.y * zoom;
   return { zoom, pan: { x, y } };
 }
+
+/** Alto mínimo y máximo (en coordenadas del mapa) que recorre un trazo SVG con M, L, Q, C y A absolutos. */
+export function altoDeTrazo(d: string): { y0: number; y1: number } | null {
+  let y0 = Infinity, y1 = -Infinity;
+  const comandos = d.match(/[MLQCA][^MLQCA]*/g) ?? [];
+  for (const c of comandos) {
+    const n = (c.slice(1).match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number);
+    const ys = c[0] === "A" ? [n[6]] : n.filter((_, i) => i % 2 === 1);
+    for (const y of ys) if (y !== undefined && Number.isFinite(y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  }
+  return Number.isFinite(y0) ? { y0, y1 } : null;
+}
+
+/** La caja de las tarjetas, estirada en alto para que entren las aristas que pasan por encima o por debajo de la fila
+ *  (2026-12-09: los carriles de arriba quedaban bajo la barra Mapa/Lista y se cortaban en el borde). */
+export function cajaConAristas(caja: CajaMapa, trazos: readonly string[]): CajaMapa {
+  let y0 = caja.y, y1 = caja.y + caja.alto;
+  for (const d of trazos) {
+    const a = altoDeTrazo(d);
+    if (a) { y0 = Math.min(y0, a.y0); y1 = Math.max(y1, a.y1); }
+  }
+  return { x: caja.x, y: y0, ancho: caja.ancho, alto: y1 - y0 };
+}
