@@ -678,6 +678,7 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.45;
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-preg-ejemplos > li {
