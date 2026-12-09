@@ -62,7 +62,7 @@ import {
   filtrarGrupos,
   gruposDelCatalogo,
   nivelDelEstudio,
-  usosQueCuentan,
+  usosConDestino,
   type VistaDeIndicadores,
 } from "./modeloDeIndicadores";
 import { hayCambios, useIndicadoresStore, type CifraLeida } from "./store";
@@ -136,7 +136,7 @@ export function PestanaIndicadores() {
     const out = new Map<string, string[] | null>();
     for (const ind of inds) {
       const u = usosLeidos[ind.id];
-      out.set(ind.id, u ? usosQueCuentan(u, inds) : null);
+      out.set(ind.id, u ? usosConDestino(u, inds) : null);
     }
     return out;
   }, [inds, usosLeidos]);

@@ -116,6 +116,15 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+.categorias-lista-codigo {
+  overflow: hidden;
+  color: var(--pulso-text-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--pulso-type-micro-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .categorias-marca {
   display: inline-flex;
   align-items: center;
