@@ -105,7 +105,7 @@ const GUIONES: Record<FamiliaDeMonitoreo, GuionDeConexion> = {
       },
       {
         papel: "respuestas",
-        titulo: "Encuesta en Kobo",
+        titulo: "Encuesta en la plataforma",
         aporta: "Qué respuesta cuenta como efectiva",
         servicios: KOBO,
         porActor: false,

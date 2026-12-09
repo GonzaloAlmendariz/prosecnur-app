@@ -7,6 +7,7 @@ import {
   marcasDeMinutos,
   ordenarSecciones,
   pendientesParaPublicar,
+  porUrgencia,
   primerDiagnostico,
   tareasPendientes,
   porcentaje,
@@ -14,6 +15,7 @@ import {
   rotuloMinutos,
   siguienteOrden,
   type EntradaPendientes,
+  type Pendiente,
   cifraCondicionales,
   ROTULO_CONDICION_PROPIA,
 } from "./modeloResumen";
@@ -232,7 +234,8 @@ describe("S14: cifras que cuadran y eje legible", () => {
 
 describe("duración como rango (S14)", () => {
   test("del piso al máximo, y un solo valor si coinciden", () => {
-    expect(rangoMinutos(600, 1080)).toBe("10–18 min");
+    expect(rangoMinutos(600, 1080)).toBe("10 a 18 min");
+    expect(rangoMinutos(20, 240)).toBe("hasta 4 min");
     expect(rangoMinutos(600, 600)).toBe("≈ 10 min");
   });
 });
@@ -267,4 +270,10 @@ describe("hallazgo 4: una palabra por número en las condiciones", () => {
     expect(cifraCondicionales({ condicionales: 3, conCondiciones: 3, condicionHeredada: 0 }).causa).toBe("3 con condición propia");
     expect(cifraCondicionales({ condicionales: 0, conCondiciones: 0, condicionHeredada: 0 }).causa).toBeNull();
   });
+});
+
+test("lo que falta va antes que lo que está en orden, sin desordenar los iguales (F23)", () => {
+  const p = (clave: Pendiente["clave"], estado: Pendiente["estado"]): Pendiente => ({ clave, estado, titulo: clave, detalle: "" });
+  const orden = porUrgencia([p("logica", "listo"), p("escalas", "neutro"), p("avisos", "listo"), p("sin-lista", "aviso"), p("impreso", "error"), p("logica", "aviso")]);
+  expect(orden.map((i) => `${i.clave}:${i.estado}`)).toEqual(["impreso:error", "sin-lista:aviso", "logica:aviso", "escalas:neutro", "logica:listo", "avisos:listo"]);
 });

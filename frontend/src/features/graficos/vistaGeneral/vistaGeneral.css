@@ -59,8 +59,8 @@
   margin: 0;
   /* La caja del título mide la fila de la barra: arranca a la altura del primer botón del rail en todas las pestañas. */
   line-height: var(--pulso-control-height-md);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-card-size);
+  font-weight: var(--pulso-type-card-weight);
   color: var(--pulso-text);
 }
 
@@ -238,6 +238,7 @@
 .pulso-f6-vg-fila-conteo {
   flex: none;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-faint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -364,7 +365,8 @@
 .pulso-f6-vg-pos {
   flex: none;
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -512,7 +514,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   color: var(--pulso-text);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -899,8 +901,8 @@
 .pulso-f6-vg-estructura-lab {
   padding: 0 var(--pulso-space-2) var(--pulso-space-1);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .pulso-f6-vg-ol {
@@ -957,6 +959,7 @@
   flex: none;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 

@@ -48,6 +48,11 @@
 .CMAIL_FOOTER_TEXT <- "#666c78"
 .CMAIL_PAD_X <- 48L
 .CMAIL_FIELD_TINT <- "#eef3e8"
+.CMAIL_MSO_HEAD <- paste0(
+  "<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch>",
+  "</o:OfficeDocumentSettings></xml></noscript>",
+  '<style type="text/css">table,td,p,a,span,li,h2,h3{font-family:Arial,Helvetica,sans-serif !important;}</style><![endif]-->'
+)
 
 # ` data-pulso-prop="…"` en preview; nada en export.
 .cmail_prop <- function(ctx, prop) {
@@ -416,11 +421,15 @@ collection_mail_render <- function(template, mode = c("preview", "export", "mail
   page_bg <- pal$page_bg
   footer_rows <- .cmail_footer_html(template, ctx)
   html <- paste0(
-    '<!DOCTYPE html>\n<html lang="es" xmlns="http://www.w3.org/1999/xhtml"><head>',
+    '<!DOCTYPE html>\n<html lang="es" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>',
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="x-apple-disable-message-reformatting">',
     '<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">',
     sprintf("<title>%s</title>", htmltools::htmlEscape(subject)),
+    # Outlook de escritorio (Word): 96 ppp para que las imágenes no se agranden en
+    # pantallas a 120 ppp, y Arial explícita porque sin la primera fuente de la
+    # lista cae a Times New Roman.
+    .CMAIL_MSO_HEAD,
     .cmail_justify_style(paste0(card, footer_rows), template$theme),
     # two_images se apila en teléfono (E1o, collection_mail_piezas.R).
     .cmail_stack_style(card),
@@ -436,13 +445,17 @@ collection_mail_render <- function(template, mode = c("preview", "export", "mail
     .cmail_logo_style(card),
     "</head>\n",
     sprintf('<body style="margin:0;padding:0;background-color:%s;">', page_bg),
+    # Gmail y otros webmails quitan `<html lang>`: el idioma y el rol del correo
+    # van en un contenedor que sí llega, y el lector de pantalla lo anuncia por su asunto.
+    sprintf('<div role="article" aria-roledescription="email" aria-label="%s" lang="es" dir="ltr" style="margin:0;padding:0;background-color:%s;">',
+            .cmail_esc(subject), page_bg),
     .cmail_preheader_html(preheader),
     sprintf('<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" bgcolor="%s" style="background-color:%s;"><tr><td align="center" style="padding:32px 12px 8px 12px;">',
             page_bg, page_bg),
     card,
     sprintf('<table role="presentation" width="%d" cellpadding="0" cellspacing="0" border="0" style="width:100%%;max-width:%dpx;">%s</table>',
             ctx$width, ctx$width, footer_rows),
-    "</td></tr>", .cmail_onda_html(ctx), "</table></body></html>\n"
+    "</td></tr>", .cmail_onda_html(ctx), "</table></div></body></html>\n"
   )
   html <- enc2utf8(html)
   list(

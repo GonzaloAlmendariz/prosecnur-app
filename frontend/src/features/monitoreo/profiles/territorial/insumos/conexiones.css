@@ -1,6 +1,5 @@
-/* Insumos › Conexiones (ConexionesTab.tsx + FuenteDeConexion.tsx), pasada de
- * diseño de Material (3 nov 2026). Las fuentes en una columna de `Panel` y la
- * muestra de campo al costado. La vista mide lo que trae: desplaza con el
+/* Insumos › Conexiones (ConexionesTab.tsx + FuenteDeConexion.tsx). Las fuentes
+ * en una tabla (N13, 09-12) y la muestra de campo al costado. La vista mide lo que trae: desplaza con el
  * área de trabajo (No Scroll Jail) y no estira tarjetas hasta el pie. */
 
 .mon-cnx {
@@ -16,26 +15,9 @@
   margin: 0;
 }
 
-.mon-con-fuentes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-  min-width: 0;
-}
-
-/* —— Cabecera de la fuente —— */
-.mon-con-fuente.es-activa {
-  border-color: var(--pulso-module-monitoring-border);
-}
-
-.mon-con-fuente .pulso-panel-header {
-  align-items: flex-end;
-}
-
-/* El rótulo de la pestaña encabeza la primera tarjeta (estándar §2a-bis): el
- * antetítulo del kit no lo pasa a versalitas. */
-.mon-con-fuente .pulso-section-eyebrow {
-  margin-bottom: var(--pulso-space-3);
+/* —— Fuentes del proyecto: tabla (N13, 09-12) —— */
+.mon-cnx-fuentes .pulso-section-eyebrow {
+  margin-bottom: var(--pulso-space-2);
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-regular);
@@ -43,99 +25,177 @@
   text-transform: none;
 }
 
-.mon-con-fuente .pulso-panel-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--pulso-space-1) var(--pulso-space-3);
-  margin-bottom: var(--pulso-space-3);
+.mon-cnx-marco {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.mon-cnx-tabla {
+  width: 100%;
+  border-collapse: collapse;
   font-size: var(--pulso-type-body-size);
+}
+
+.mon-cnx-tabla th,
+.mon-cnx-tabla td {
+  padding: var(--pulso-space-3) var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.mon-cnx-tabla thead th {
+  padding-top: var(--pulso-space-2);
+  padding-bottom: var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.mon-cnx-tabla :is(th, td):first-child {
+  padding-left: 0;
+}
+
+/* 2 px a la derecha: el halo del botón de ícono sobresale de su caja y, sin
+ * ese aire, el marco mostraba barra de desplazamiento. */
+.mon-cnx-tabla :is(th, td):last-child {
+  padding-right: 2px;
+}
+
+.mon-cnx-tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.mon-cnx-tabla .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-cnx-tabla tbody th {
+  min-width: 220px;
+  font-weight: var(--pulso-weight-regular);
+}
+
+/* Las columnas de dato miden lo suyo; el ancho que sobra va a la fuente. */
+.mon-cnx-estado {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.mon-cnx-fuente {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.mon-cnx-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+
+.mon-cnx-nombre {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mon-cnx-nombre > b {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-cnx-nombre > .mon-con-formulario {
+  font-weight: var(--pulso-weight-regular);
+}
+
+.mon-cnx-nombre > small,
+.mon-cnx-nota {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-cnx-cifra {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--pulso-space-1);
+  white-space: nowrap;
+}
+
+.mon-cnx-cifra > b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.mon-cnx-cifra > small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cnx-nota {
+  display: block;
+}
+
+.mon-cnx-fecha {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-cnx-sin {
+  color: var(--pulso-text-faint);
+}
+
+.mon-cnx-accion {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* La fase que no corre: la fila más apagada, sin teñir. */
+.mon-cnx-tabla tr.es-discreta .mon-cnx-nombre > b,
+.mon-cnx-tabla tr.es-discreta .mon-cnx-cifra > b {
+  color: var(--pulso-text-soft);
 }
 
 .mon-con-formulario {
   color: var(--pulso-text);
-  font-weight: var(--pulso-weight-semibold);
 }
 
 /* Un nombre de formulario en mayúsculas no se reescribe: se le baja el peso. */
 .mon-con-formulario.es-versal {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular);
   letter-spacing: 0.04em;
 }
 
-.mon-con-metadatos {
-  color: var(--pulso-text-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-/* —— Cuerpo: cifras y tira de lecturas —— */
-.mon-con-cuerpo {
-  display: grid;
-  gap: var(--pulso-space-3);
-  min-width: 0;
-}
-
-/* Columnas fijas entre fuentes: las cifras de Campo y de ocurrencias quedan
- * alineadas aunque una traiga cuatro y la otra tres. A 200 px la fecha de la
- * última lectura ("16/11 18:10") cabe en una línea; con 160 px partía en dos a
- * 1024 y a 1440 las tres tarjetas dejaban dos columnas vacías a la derecha. */
-.mon-con-fuente .pulso-cifras-tarjeta {
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-}
-
-.mon-con-fuente.es-discreta .pulso-cifra-tarjeta {
-  padding: var(--pulso-space-3);
-  background: transparent;
-  box-shadow: none;
-}
-
-.mon-con-fuente.es-discreta .pulso-cifra-tarjeta dd {
-  font-size: var(--pulso-type-title-size);
-}
-
+/* Cada lectura es una barra de 6 px como máximo: la tira mide lo que trae. */
 .mon-con-tira {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: var(--pulso-space-4);
-  margin: 0;
-  padding: var(--pulso-space-2) var(--pulso-space-3);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-panel);
-  background: var(--pulso-surface-2);
+  display: inline-flex;
+  align-items: flex-end;
 }
 
-.mon-con-tira figcaption {
-  display: grid;
-  gap: 2px;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.mon-con-tira-rotulo {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-eyebrow-size);
-  font-weight: var(--pulso-type-eyebrow-weight);
-}
-
-/* Cada lectura es una barra de 10 px como máximo: la tira mide lo que trae y
- * sólo se estrecha si hay más lecturas de las que caben. */
 .mon-con-tira-barras {
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  width: min(100%, calc(var(--mon-con-lecturas, 1) * 12px));
-  height: 28px;
+  width: min(120px, calc(var(--mon-con-lecturas, 1) * 8px));
+  height: 22px;
 }
 
 .mon-con-tira-barras > i {
   flex: 1 1 0;
   min-width: 1px;
-  max-width: 10px;
+  max-width: 6px;
   height: max(2px, calc(var(--mon-con-altura, 0) * 100%));
   border-radius: 2px 2px 0 0;
   background: color-mix(in srgb, var(--pulso-module-monitoring) 32%, var(--pulso-surface));
@@ -145,8 +205,7 @@
   background: var(--pulso-module-monitoring);
 }
 
-.mon-con-fuente.es-discreta .mon-con-tira-barras > i,
-.mon-con-fuente.es-discreta .mon-con-tira-barras > i:last-child {
+.mon-cnx-tabla tr.es-discreta .mon-con-tira-barras > i {
   background: color-mix(in srgb, var(--pulso-text-soft) 40%, var(--pulso-surface));
 }
 

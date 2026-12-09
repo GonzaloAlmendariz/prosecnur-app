@@ -1,0 +1,34 @@
+/* Lógica SurveyMonkey sobre el diálogo del kit (B9 de mejoras-finas): mismo margen arriba y abajo que los demás
+   diálogos y alto fijo del kit. Aquí solo viven el cuerpo y el aviso del paquete importado. */
+.pulso-xf-sm-logica__cuerpo {
+  display: grid;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-xf-sm-logica__io {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-xf-sm-logica__avisos {
+  padding: 10px 12px;
+  border: 1px solid var(--pulso-warn-border);
+  border-radius: 8px;
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+}
+
+.pulso-xf-sm-logica__avisos ul {
+  margin: 6px 0 0 16px;
+  padding: 0;
+}
+
+.pulso-xf-sm-logica__mas {
+  margin-top: 6px;
+  font-weight: var(--pulso-weight-semibold, 600);
+}

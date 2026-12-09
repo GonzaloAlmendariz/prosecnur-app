@@ -273,7 +273,7 @@ function planKpi(dashboard: MonitoreoAulasDashboard | null): AulasKpi {
     // El rotulo dice ahora cual de las dos cuenta.
     pista: [
       reservas ? `+${fmt(reservas)} reservas` : "titulares y sus reservas encadenadas",
-      corrida ? `sorteo del ${corrida}` : "",
+      corrida ? `selección del ${corrida}` : "",
     ].filter(Boolean).join(", "),
     tone: total ? "neutral" : "warn",
   };
@@ -929,7 +929,7 @@ export function aulasKpis(
       icono: CalendarRange,
       value: metas.planificados ? fmt(metas.planificados) : "S/D",
       pista: metas.planificados ? "titulares del plan" : "el plan no declara cursos-horario",
-      detalle: "Los cursos-horario titulares del sorteo, que son el denominador de lo aplicado. El banco de reemplazos no entra.",
+      detalle: "Los cursos-horario titulares de la selección, que son el denominador de lo aplicado. El banco de reemplazos no entra.",
     },
   ];
 }

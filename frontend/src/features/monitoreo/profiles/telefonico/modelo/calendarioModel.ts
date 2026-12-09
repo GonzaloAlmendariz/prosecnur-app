@@ -18,7 +18,7 @@ import type {
   MonitoreoStrategyPhase,
 } from "../../../../../api/client";
 import { normalizeCalendarReportWeekday } from "../avance/ritmoDiario";
-import { fechaCorta, resumenDeRitmo, serieDiariaDelCorte, serieHoja } from "../avance/ritmoModel";
+import { cuandoFueElPico, fechaCorta, resumenDeRitmo, serieDiariaDelCorte, serieHoja } from "../avance/ritmoModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 
 export type AcreditacionFieldScheduleDraft = {
@@ -144,7 +144,7 @@ export function diasDeCampo(
     total: serie.total,
     sinFecha,
     promedio: resumen.promedio,
-    pico: resumen.pico ? { etiqueta: fechaCorta(resumen.pico.fecha), casos: resumen.pico.casos } : null,
+    pico: resumen.pico ? { etiqueta: cuandoFueElPico(serie.porFecha, resumen.pico.casos), casos: resumen.pico.casos } : null,
     desde: conEfectivas[0]?.etiqueta ?? null,
     hasta: conEfectivas.at(-1)?.etiqueta ?? null,
     diasConEfectivas: conEfectivas.length,

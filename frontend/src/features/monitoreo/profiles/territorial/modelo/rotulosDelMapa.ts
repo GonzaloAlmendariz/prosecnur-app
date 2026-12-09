@@ -33,9 +33,18 @@ function seCruzan(a: Caja, b: Caja): boolean {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
-export function ubicarRotulos(rotulos: readonly RotuloAUbicar[], puntos: readonly Punto[]): RotuloUbicado[] {
+/**
+ * Con `callarSiChoca`, el rótulo que no encuentra un candidato sin pisar otro
+ * nombre ya puesto no se dibuja: los primeros de la lista tienen prioridad
+ * (N39: "Los Olivos" sobre "Independencia" a escala de ciudad).
+ */
+export function ubicarRotulos(
+  rotulos: readonly RotuloAUbicar[],
+  puntos: readonly Punto[],
+  { callarSiChoca = false }: { callarSiChoca?: boolean } = {},
+): RotuloUbicado[] {
   const puestas: Caja[] = [];
-  return rotulos.map((rotulo) => {
+  return rotulos.flatMap((rotulo) => {
     let mejor: { punto: Punto; costo: number } | null = null;
     for (const candidato of rotulo.candidatos) {
       const caja = cajaDe(rotulo.texto, candidato);
@@ -45,9 +54,10 @@ export function ubicarRotulos(rotulos: readonly RotuloAUbicar[], puntos: readonl
       if (!mejor || costo < mejor.costo) mejor = { punto: candidato, costo };
       if (costo === 0) break;
     }
+    if (callarSiChoca && mejor && mejor.costo >= 100) return [];
     const elegido = mejor?.punto ?? rotulo.candidatos[0] ?? { x: 0, y: 0 };
     puestas.push(cajaDe(rotulo.texto, elegido));
-    return { clave: rotulo.clave, texto: rotulo.texto, x: elegido.x, y: elegido.y };
+    return [{ clave: rotulo.clave, texto: rotulo.texto, x: elegido.x, y: elegido.y }];
   });
 }
 

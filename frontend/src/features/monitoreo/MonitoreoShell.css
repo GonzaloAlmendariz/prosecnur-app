@@ -16,7 +16,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-module-monitoring-border);
-  border-radius: 14px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-module-monitoring-soft);
   color: var(--pulso-module-monitoring);
   box-shadow: var(--pulso-shadow-low);
@@ -123,7 +123,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--pulso-module-monitoring-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-module-monitoring-soft);
   color: var(--pulso-module-monitoring);
 }

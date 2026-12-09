@@ -148,7 +148,7 @@ export function Discrepancias({
             ))}
           </ul>
           <footer className="mon-dsc-acciones">
-            <button type="button" className="mon-insumos-boton is-primario" onClick={() => { void copiar(); }} disabled={!visibles.length}>
+            <button type="button" className="mon-insumos-boton" onClick={() => { void copiar(); }} disabled={!visibles.length}>
               <Clipboard size={14} /> Copiar para el equipo
             </button>
             <button

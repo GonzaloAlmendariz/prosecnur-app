@@ -93,7 +93,8 @@ export function destinoDeAviso(tipo: string, senal: string): DestinoDeAviso {
   if (clave.includes("filtro columna") || clave.includes("cruce llave") || clave.includes("llave")) {
     return { etiqueta: "Llave y filtros, en Insumos", direccion: { seccion: "insumos", pestana: "llave" } };
   }
-  if (senal === "short_duration" || clave.includes("duracion")) return { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } };
+  // La duración se revisa en Calidad, que lista las cortas por operador y las marca para supervisar (Sesión 4).
+  if (senal === "short_duration" || clave.includes("duracion")) return { etiqueta: "Calidad, en Control", direccion: { seccion: "control", pestana: "calidad" } };
   if (senal === "platform_gap" || clave.includes("codpulso") || clave.includes("kobo")) {
     return { etiqueta: "Discrepancias, en Control", direccion: { seccion: "control", pestana: "discrepancias" } };
   }
@@ -323,7 +324,7 @@ export function avisosDeLosBloques(
       casos: cortas.length,
       unidad: "casos",
       codigo: "duracion_menor_5min",
-      destino: { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } },
+      destino: { etiqueta: "Calidad, en Control", direccion: { seccion: "control", pestana: "calidad" } },
       donde: "",
       fuente: "Duración de los envíos de la plataforma",
       desglose: [],
@@ -344,7 +345,7 @@ export function avisosDeLosBloques(
       codigo: "codpulso_repetido",
       destino: { etiqueta: "Respuestas, en Control", direccion: { seccion: "control", pestana: "respuestas" } },
       donde: "",
-      fuente: "Duración de los envíos de la plataforma",
+      fuente: "Envíos efectivos de la plataforma",
       desglose: [],
       afectados: respuestas.envios.filter((envio) => envio.marcas.includes("repetida")).map((envio) => ({
         codigo: envio.codigo, responsable: envio.responsable, fecha: envio.fecha ?? "", nota: duracionLegible(envio.segundos),
@@ -510,3 +511,40 @@ export function casosPorRevisar(avisos: readonly Aviso[]): CasoPorRevisar[] {
     destino: aviso.destino.etiqueta,
   })));
 }
+
+/**
+ * Mensaje para el chat del equipo con los casos de un aviso: un bloque por
+ * responsable y un caso por línea, con su fecha y su nota. Mismo formato que
+ * "Copiar para el equipo" de Discrepancias y No barridos. Es lo que se manda
+ * cuando el aviso se corrige en la hoja del equipo, que la app no escribe.
+ */
+export function mensajeDelAviso(aviso: Pick<Aviso, "titulo" | "afectados">, corte = ""): string {
+  const grupos = new Map<string, CasoAfectado[]>();
+  for (const caso of aviso.afectados) {
+    const quien = caso.responsable || "Sin asignar";
+    grupos.set(quien, [...(grupos.get(quien) ?? []), caso]);
+  }
+  const alCorte = corte ? ` (corte del ${corte})` : "";
+  const bloques = [...grupos.entries()]
+    .sort(([a], [b]) => (a === "Sin asignar" ? 1 : b === "Sin asignar" ? -1 : a.localeCompare(b, "es")))
+    .map(([quien, casos]) => [
+      `${quien} (${formatoConteo(casos.length)})`,
+      ...casos.map((caso) => {
+        const fecha = fechaDiaMes(caso.fecha);
+        const detalle = [fecha, caso.nota].filter(Boolean).join(", ");
+        return `- ${caso.codigo}${detalle ? `: ${detalle}` : ""}`;
+      }),
+    ].join("\n"));
+  return [`${aviso.titulo}${alCorte}`, ...bloques].join("\n\n");
+}
+
+/** "23/10", venga la fecha como 2026-10-23 o como 23/10/2026. */
+export function fechaDiaMes(fecha: string): string {
+  if (!fecha) return "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha);
+  if (iso) return `${iso[3]}/${iso[2]}`;
+  const dma = /^(\d{1,2})\/(\d{1,2})\/\d{2,4}/.exec(fecha);
+  if (dma) return `${dma[1].padStart(2, "0")}/${dma[2].padStart(2, "0")}`;
+  return fecha;
+}
+

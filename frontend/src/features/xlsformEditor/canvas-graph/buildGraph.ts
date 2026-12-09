@@ -28,6 +28,7 @@
 // =============================================================================
 
 import { esMetadato } from "../kit/tiposPregunta";
+import { definicionRol } from "../ocultos/modeloOcultos";
 import type { BuilderStructure, CatalogSummary, ChoiceItem } from "../types";
 import { resumenDeVueltas } from "../canvas/ficha/resumenVueltas";
 import { collectRefs, parseExpression } from "../logic";
@@ -187,6 +188,8 @@ export type LogicGraph = {
   calculosOmitidos: number;
   /** Datos automáticos (start, end, deviceid…) que no condicionan nada: no ocupan el mapa (recorrido 2026-12-08). */
   automaticosOmitidos: number;
+  /** Campos ocultos que no condicionan nada: los llena el enlace, no quien responde. */
+  ocultosOmitidos: number;
 };
 
 /**
@@ -217,6 +220,7 @@ export function buildLogicGraph(
   }
   let calculosOmitidos = 0;
   let automaticosOmitidos = 0;
+  let ocultosOmitidos = 0;
   // Un ranking escrito fila por fila es una sola tarjeta: su grilla y sus puestos no se dibujan, y lo que los cita
   // apunta a la tarjeta del ranking (ordenTabla/rankingExpandido).
   const rankingDeFila = new Map<number, number>();
@@ -237,13 +241,17 @@ export function buildLogicGraph(
       automaticosOmitidos += 1;
       continue;
     }
+    if (node.kind === "question" && node.typeInfo.base === "hidden" && !node.relevant.trim() && !citadosEnCondiciones.has(node.name)) {
+      ocultosOmitidos += 1;
+      continue;
+    }
     const isSection = node.kind === "section" || node.kind === "repeat";
     const id = `q:${node.rowIndex}`;
     const graphNode: GraphNode = {
       id,
       kind: isSection ? "section" : "question",
       name: node.name,
-      title: textoPreguntaPlano(node.label || node.name, lector) || node.name,
+      title: ((!node.label || node.label === node.name) && node.rolOculto ? definicionRol(node.rolOculto).nombre : textoPreguntaPlano(node.label || node.name, lector)) || node.name,
       subtitle: node.name,
       baseType: node.rankingExpandido ? "rank" : node.typeInfo.base,
       rowIndex: node.rowIndex,
@@ -408,7 +416,7 @@ export function buildLogicGraph(
   };
   for (const root of rootNodes) inheritFrom([], root);
 
-  return { rootNodes, edges, byId, calculosOmitidos, automaticosOmitidos };
+  return { rootNodes, edges, byId, calculosOmitidos, automaticosOmitidos, ocultosOmitidos };
 }
 
 /** Desde cuántas preguntas de un mismo grupo una pregunta las condiciona con una sola arista hacia el grupo. */

@@ -47,7 +47,7 @@ describe("aviso de Material de campo en Cálculo de muestra", () => {
     const aviso = avisoMaterialCampo(leer());
     expect(aviso?.tono).toBe("warn");
     expect(aviso?.texto).toBe(
-      `Material de campo tiene un plan del sorteo del 1/8 (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21/8.`,
+      `Material de campo tiene un plan del sorteo del 1 ago (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21 ago.`,
     );
     expect(aviso?.enlace).toEqual({ label: "Revisar diferencias", to: "/material-campo?modo=aulas&seccion=origen&pestana=fuente" });
   });
@@ -83,7 +83,7 @@ describe("aviso de Material de campo en Cálculo de muestra", () => {
     expect(avisoMaterialCampo(leer(), false)?.tono).toBe("warn");
     const sinFuente = leer({ estado: "sin_fuente", stale: false, veredicto: null, fingerprint_actual: null, fuente: { ...RESUMEN.fuente, disponible: false, unidades: 0 } });
     expect(avisoMaterialCampo(sinFuente, false)?.texto).toBe(
-      `Material de campo tiene un plan del sorteo del 1/8 (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21/8.`,
+      `Material de campo tiene un plan del sorteo del 1 ago (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21 ago.`,
     );
     expect(avisoMaterialCampo(leer(alDia), false)).toBeNull();
   });

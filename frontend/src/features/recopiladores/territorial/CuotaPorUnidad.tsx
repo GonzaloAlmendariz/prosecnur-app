@@ -41,10 +41,15 @@ export function CuotaPorUnidad({ campaignId, unidades, foco, onFoco, asignacion 
   const filas = unidades.unidades_cuota;
   const elegida = filas.find((u) => claveDe(u) === foco) ?? filas[0] ?? null;
   const detalle = useRef<HTMLElement>(null);
-  const primera = useRef(true);
+  // La cámara va al detalle sólo cuando el usuario elige otra zona, no al montar. Se compara con la zona
+  // anterior y no con una bandera de "primera vez": en desarrollo el efecto corre dos veces al montar y la
+  // bandera dejaba pasar la segunda, que bajaba el panel 160 px y escondía la cabecera de la pestaña.
+  const zonaAnterior = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    // La cámara va al detalle sólo cuando el usuario elige, no al montar.
-    if (primera.current) { primera.current = false; return; }
+    const zona = elegida?.id_zona ?? null;
+    const antes = zonaAnterior.current;
+    zonaAnterior.current = zona;
+    if (antes === undefined || antes === null || antes === zona) return;
     detalle.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [elegida?.id_zona]);
   if (!elegida) return null;
@@ -93,7 +98,7 @@ function TarjetaDeUnidad({ unidad, fichas, conAsignacion, quienDe, total, elegid
     <button type="button" className="rec-cpu-tarjeta" aria-pressed={elegida} onClick={onElegir}>
       <span className="rec-cpu-tarjeta-cabeza">
         <b>{nombreDeUnidad(unidad)}</b>
-        <small>{unidad.tipo_unidad === "sede" ? "Sede" : unidad.ubigeo || unidad.id_zona}</small>
+        <small>{unidad.tipo_unidad === "sede" ? "Sede" : "Zona"}</small>
       </span>
       <span className="rec-cpu-tarjeta-cifra">
         <b>{formatoConteo(unidad.n)}</b>
@@ -135,6 +140,7 @@ const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDe
         <span>
           <h3>{nombre}</h3>
           <p>
+            {unidad.tipo_unidad === "sede" ? "" : `Zona ${unidad.ubigeo || unidad.id_zona}, `}
             {plural(unidad.n, "entrevista", "entrevistas")}
             {fichas.length ? ` en ${plural(fichas.length, "ficha", "fichas")}` : ""}
             {unidad.tipo_unidad === "sede" ? ", la cuota rige en toda la sede" : ""}

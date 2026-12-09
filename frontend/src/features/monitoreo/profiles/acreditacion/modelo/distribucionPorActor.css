@@ -77,8 +77,6 @@
 .mon-dist-campo > span {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 

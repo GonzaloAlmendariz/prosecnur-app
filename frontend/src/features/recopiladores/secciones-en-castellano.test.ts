@@ -90,8 +90,8 @@ describe("Accesos se explica sin jerga", () => {
     // (AccesosTablero.tsx), uno por fila, en vez de una frase dentro de un vacío.
     const conTablero = `${visible} ${tablero}`.toLowerCase();
     expect(conTablero).toContain("la plataforma lo permite");
-    expect(conTablero).toContain("pulso ya sabe hacerlo");
-    expect(conTablero).toContain("esta versión lo autoriza");
+    expect(conTablero).toContain("la app arma los enlaces");
+    expect(conTablero).toContain("apto para un operativo real");
   });
 
   it("la garantía de sólo lectura sigue dicha", () => {

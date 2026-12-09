@@ -838,10 +838,20 @@ collection_deployment_put <- function(sid, deployment, expected_revision) {
   .collection_con_vigencia(.collection_payload(next_state), sid)
 }
 
+# Un acceso cuenta cuando esta `ready` Y trae `access_ref`: es la regla del adapter
+# (`status = "ready"` solo con `access_ref`), y la misma que lee la fila de
+# Vinculacion en el front (coberturaDeAccesos.ts). Un binding `ready` sin
+# direccion salia "Listo" y sumaba a la cobertura (auditoria M43, 09-12).
+.collection_binding_con_acceso <- function(x) {
+  ref <- x$access_ref
+  is.list(x) && identical(x$status, "ready") &&
+    is.character(ref) && length(ref) == 1L && !is.na(ref) && nzchar(trimws(ref))
+}
+
 .collection_coverage <- function(plan, deployment) {
   unit_ids <- vapply(plan$units %||% list(), function(x) x$unit_id, character(1))
   ready <- unique(vapply(
-    Filter(function(x) is.list(x) && identical(x$status, "ready") && x$unit_id %in% unit_ids,
+    Filter(function(x) is.list(x) && .collection_binding_con_acceso(x) && x$unit_id %in% unit_ids,
            deployment$bindings %||% list()),
     function(x) x$unit_id, character(1)
   ))

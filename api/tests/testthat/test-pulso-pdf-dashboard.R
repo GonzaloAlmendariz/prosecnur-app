@@ -66,6 +66,31 @@ test_that("pulso_pdf_abrir usa la geometria del kit y no el defecto de 7x7", {
   expect_error(pulso_pdf_abrir(tempfile(fileext = ".pdf"), geo = geo_rota), "page_w")
 })
 
+test_that("pulso_pdf_abrir(incrustar = TRUE) incrusta las fuentes y respeta la hoja", {
+  # Una imprenta rechaza un PDF que solo nombra Helvetica: cada equipo pone la suya.
+  skip_if_not(isTRUE(capabilities("cairo")))
+  skip_if_not_installed("pdftools")
+  destino <- withr::local_tempfile(fileext = ".pdf")
+  pulso_pdf_abrir(destino, geo = pulso_pdf_geo("portrait"), incrustar = TRUE)
+  grid::grid.newpage()
+  grid::grid.text("Hoja de ruteo", gp = grid::gpar(fontface = "bold"))
+  grid::grid.text("Jóvenes de 18 a 25 años", y = 0.4)
+  grDevices::dev.off()
+  fuentes <- pdftools::pdf_fonts(destino)
+  expect_gt(nrow(fuentes), 0L)
+  expect_true(all(fuentes$embedded))
+  caja <- pdftools::pdf_pagesize(destino)
+  expect_equal(round(caja$width), 595)
+  expect_equal(round(caja$height), 842, tolerance = 1)
+  expect_match(pdftools::pdf_text(destino), "Jóvenes de 18 a 25 años")
+
+  # Sin pedirlo, el device sigue siendo pdf(): los demás módulos no cambian.
+  base <- withr::local_tempfile(fileext = ".pdf")
+  pulso_pdf_abrir(base, geo = pulso_pdf_geo("portrait"))
+  grid::grid.newpage(); grid::grid.text("x"); grDevices::dev.off()
+  expect_false(any(pdftools::pdf_fonts(base)$embedded))
+})
+
 test_that("los colores de sexo del PDF son los mismos que los de la pantalla", {
   # Si divergen, el documento contradice a la herramienta con la que se hizo.
   tok <- pulso_pdf_tokens()

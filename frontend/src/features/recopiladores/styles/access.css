@@ -39,7 +39,7 @@
   color: var(--pulso-text-soft);
   display: grid;
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
+  font-weight: var(--pulso-type-body-weight);
   gap: 5px;
 }
 
@@ -57,14 +57,16 @@
 .rec-inspector-fields input,
 .rec-inspector-fields select,
 .rec-inspector-fields textarea {
-  background: var(--pulso-bg);
+  /* Con la forma del campo del kit (PulsoInput): fondo de superficie y radio de control, no la píldora gris
+     (auditoría, pasada 7, M52). */
+  background: var(--pulso-surface);
   border: 1px solid var(--pulso-border-strong);
-  border-radius: var(--pulso-radius-chip);
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-body-size);
   min-height: var(--pulso-control-height-md);
-  padding: 6px 8px;
+  padding: 6px 11px;
   transition:
     border-color var(--motion-dur-fast) ease,
     box-shadow var(--motion-dur-fast) ease;
@@ -93,7 +95,7 @@
   border-top: 1px solid var(--pulso-border);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   margin-top: 5px;
   padding-top: 13px;
 }
@@ -209,12 +211,20 @@
   border-radius: var(--pulso-radius-chip);
   display: inline-flex;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   padding: 3px 7px;
 }
 
 .rec-state.is-ready {
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
+}
+
+/* Sin enlace (o bloqueado): ámbar, como el aviso de la tabla; nunca el verde de "Listo" (M43). */
+.rec-state.is-missing,
+.rec-state.is-blocked {
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
 }
 
 @media (max-width: 900px) {
@@ -267,7 +277,7 @@
   align-items: center;
   background: var(--pulso-bg);
   border: 1px solid var(--pulso-border);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -312,7 +322,7 @@
   align-items: center;
   background: none;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text-muted);
   cursor: pointer;
   display: inline-flex;

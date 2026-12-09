@@ -1,3 +1,4 @@
+import { servicioDeFuente } from "../../fuentes/enlacesDeFuente";
 import type { MonitoreoLinkCollector, MonitoreoSource, MonitoreoSourceCollector, MonitoreoSourceMetadata } from "../../../../api/client";
 import { acreditacionActorOptions, acreditacionCollectorAlias, acreditacionCollectorPlatformName, acreditacionKoboResponseSources, acreditacionPlatformResponseSources, acreditacionSourceActor, acreditacionSourceChannel, acreditacionSourceWithOperationalMetadata, acreditacionSurveySourceName, acreditacionSweepSources, acreditacionTelephoneUniverseSources, collectorCountValue, collectorIdOf, compactLabel, isAcreditacionTelephoneValue, metadataCollectorsForSource, metadataSourceForSource, metadataSurveyForSource, normalizeKey, positiveCount, sourceCollectorText, sourceHasEmailEvidence, sourceHasExplicitNonEmailChannel, sourceMatchesOperationalMetadata, sourceUsesInstitutionalEmailByDefault, uniqueLabels } from "../../core/fuentesComunes";
 
@@ -94,6 +95,12 @@ function canalDelRecopilador({
 
   // 4. Como último recurso, el campo blando del recopilador.
   return compactLabel(platform?.channel) || "Sin clasificar";
+}
+
+/** "Encuesta en Kobo" o "Encuesta en SurveyMonkey" si todas sus fuentes son de ese servicio; si no, "Encuesta en la plataforma". */
+export function encuestaEnLaPlataforma(fuentes: readonly MonitoreoSource[]): string {
+  const servicios = new Set(fuentes.map((fuente) => servicioDeFuente(fuente)));
+  return servicios.size === 1 ? `Encuesta en ${[...servicios][0]}` : "Encuesta en la plataforma";
 }
 
 export function acreditacionCollectorsForSource(
@@ -308,10 +315,10 @@ export function buildAcreditacionPhoneSourceContract(
   };
   const platform: AcreditacionPhoneSourceSlot = {
     key: "plataforma",
-    // «Kobo» a secas nombraba el servicio; esto nombra el objeto y conserva
-    // dónde vive, que en telefónico el usuario sí necesita distinguir de la hoja.
-    label: "Encuesta en Kobo",
-    purpose: "Efectivas Kobo filtradas para comparar avance por CodPulso.",
+    // Nombra el objeto y dónde vive con el servicio real de sus fuentes; si
+    // no hay fuente o vienen de varios servicios, "la plataforma".
+    label: encuestaEnLaPlataforma(platformSources),
+    purpose: "Efectivas de la plataforma filtradas para comparar avance por CodPulso.",
     expected: ["CodPulso", "consentimiento", "fecha", "respuesta"],
     sources: platformSources,
     ready: platformStatus === "ready",

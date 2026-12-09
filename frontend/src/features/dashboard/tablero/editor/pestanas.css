@@ -1,4 +1,5 @@
-/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. En el marco de tres columnas la fila de
+/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. Se ven como el segmentado del kit (pastilla
+   blanca sobre carril gris, regla A11 y hallazgo D3 de la auditoría del 9 dic): era el único subrayado de la app. En el marco de tres columnas la fila de
    pestañas no desplaza (el que desplaza es el área del lienzo), así que no se pega ni pinta franja propia. */
 .tablero-diseno {
   --tablero-alto-pestanas: 44px;
@@ -6,7 +7,7 @@
 
 .tablero-paginas {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--pulso-space-2);
   min-width: 0;
   /* Alto fijo (`--tablero-alto-pestanas`): a poca altura la barra del lienzo se funde en esta fila. */
@@ -17,9 +18,14 @@
 
 .tablero-pestanas {
   display: flex;
-  gap: var(--pulso-space-1);
+  gap: 2px;
   min-width: 0;
   overflow-x: auto;
+  padding: 2px;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-3);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  scrollbar-width: none;
 }
 
 .tablero-pestana,
@@ -29,7 +35,8 @@
   align-items: center;
   gap: var(--pulso-space-2);
   margin: 0;
-  padding: var(--pulso-space-2) var(--pulso-space-3);
+  padding: 0 var(--pulso-space-3);
+  min-height: var(--pulso-control-height-sm);
   background: none;
   color: var(--pulso-text-muted);
   font: inherit;
@@ -58,14 +65,14 @@
   max-width: none;
 }
 
-/* Las pestañas se leen por su filete, recto de lado a lado: sin esquinas redondeadas. */
-.tablero-pestana {
-  border-radius: 0;
+/* La pestaña copia el radio del indicador para que el foco y el paso del puntero calcen con la pastilla. */
+button.tablero-pestana {
+  border-radius: calc(var(--pulso-control-radius) - 2px);
   cursor: pointer;
 }
 
 .tablero-pestana:focus-visible {
-  border-radius: var(--pulso-control-radius);
+  border-radius: calc(var(--pulso-control-radius) - 2px);
   outline: var(--mov-foco);
   outline-offset: -2px;
 }
@@ -73,30 +80,28 @@
 @media (hover: hover) {
   .tablero-pestana:not(.is-activa):hover {
     color: var(--pulso-text);
-    box-shadow: inset 0 -2px 0 var(--pulso-border-strong);
+    background: color-mix(in srgb, var(--pulso-surface) 55%, transparent);
   }
 }
 
-/* Con el indicador deslizante del kit (Datos, Publicación, Recorridos) la pestaña activa se dice igual que en
-   Diseño: texto pleno y filete del módulo debajo. El indicador no pinta ficha. */
+/* El indicador deslizante del kit pinta la pastilla blanca, con los mismos valores que `.pulso-segmentado`
+   (components/kit-segmentado.css). Páginas y recorridos comparten esta hoja. */
 .tablero-pestanas.pulso-gliding-tab-list {
-  --pulso-gliding-indicator-bg: transparent;
-  --pulso-gliding-indicator-border: transparent;
-  --pulso-gliding-indicator-shadow: none;
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
+  --pulso-gliding-indicator-radius: calc(var(--pulso-control-radius) - 2px);
   --pulso-gliding-active-color: var(--pulso-text);
   flex-wrap: nowrap;
 }
 
-.tablero-pestanas.pulso-gliding-tab-list > .pulso-gliding-tab-indicator {
-  border-width: 0 0 2px;
-  border-color: var(--module-accent, var(--pulso-primary));
-  border-radius: 0;
+.tablero-pestanas::-webkit-scrollbar {
+  display: none;
 }
 
 .tablero-pestana.is-activa,
 .tablero-pagina-sola {
   color: var(--pulso-text);
-  box-shadow: inset 0 -2px 0 var(--module-accent, var(--pulso-primary));
 }
 
 .tablero-pestana-cuenta {

@@ -6,7 +6,7 @@ import { usePanelDireccionable, type ControlPanel, type PanelDeclarado } from ".
  * pestaña con la barra, el panel y su `foco` se limpian como los demás paneles (`PANELES_SUPERPUESTOS` en
  * `direccionTerritorial.ts`); antes el caso viajaba solo en `foco` y se arrastraba a Insumos, Modelo y Avance (N7c).
  */
-export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Ficha del caso", clase: "inspector" };
+export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Ficha del caso", clase: "inspector", requiereElemento: true };
 
 /**
  * ¿La dirección hay que pasarla a la forma nueva? Sí cuando `foco` nombra un caso de la lista y no hay ningún panel

@@ -200,7 +200,7 @@
   align-items: center;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: var(--pulso-shadow-popover);
   display: flex;
   gap: 2px;
@@ -241,7 +241,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -447,7 +447,7 @@
 .rec-capa-editor-aviso {
   background: var(--pulso-warn-bg);
   border: 1px solid var(--pulso-warn-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-warn-fg);
   font-size: var(--pulso-type-caption-size);
   left: 0;
@@ -464,7 +464,7 @@
   align-items: center;
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   bottom: calc(100% + 12px);
   box-shadow: var(--pulso-shadow-popover);
   color: var(--pulso-text);
@@ -489,7 +489,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-text-soft);
   cursor: pointer;
@@ -589,7 +589,7 @@
 .rec-capa-pop-campo input {
   background: var(--pulso-surface);
   border: 1px solid var(--pulso-border-strong);
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   color: var(--pulso-text);
   font: inherit;
   height: 30px;
@@ -660,7 +660,7 @@
 
 .rec-capa-campo {
   align-items: baseline;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   cursor: pointer;
   display: grid;
   gap: 1px 8px;
@@ -737,7 +737,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: none;
   color: var(--pulso-text-faint);
   cursor: grab;
@@ -768,7 +768,7 @@
 
 .rec-capa-lista-fila.is-arrastrando {
   box-shadow: var(--pulso-shadow-med);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   z-index: 2;
 }
 
@@ -785,7 +785,7 @@
 .rec-capa-chequeo {
   align-items: flex-start;
   border: 1px solid;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   display: flex;
   font-size: var(--pulso-type-body-size);
   gap: 8px;

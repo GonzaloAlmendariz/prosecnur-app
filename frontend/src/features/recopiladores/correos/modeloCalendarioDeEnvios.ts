@@ -11,6 +11,7 @@
 // La app no sabe si un borrador se envió desde la plataforma: no hay estado "Enviado".
 
 import type { CronogramaDeEnvios } from "../../../api/materialCorreoCronograma";
+import { fechaDia } from "../../../lib/formatoFecha";
 
 export type EstadoDelEnvio = "exportado" | "vencido" | "planificado";
 
@@ -33,6 +34,8 @@ export type DiaDelCalendario = {
   esHoy: boolean;
   pasado: boolean;
   finDeSemana: boolean;
+  /** Fechas del calendario académico del estudio que cubren el día (feriado, exámenes), por nombre. */
+  eventos: string[];
   envios: EnvioDelCalendario[];
 };
 
@@ -52,7 +55,7 @@ export const ROTULO_DE_ESTADO: Readonly<Record<EstadoDelEnvio, string>> = {
   planificado: "Planificado",
 };
 
-export const DIAS_DE_LA_SEMANA = ["lu", "ma", "mi", "ju", "vi", "sá", "do"] as const;
+export const DIAS_DE_LA_SEMANA = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"] as const;
 
 /** AAAA-MM-DD de una fecha local, sin pasar por UTC. */
 export function fechaLocal(d: Date): string {
@@ -79,10 +82,9 @@ function lunesDe(fecha: string): string {
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** "jue 3.12": el día de la semana y la fecha corta del oficio. */
+/** "jue 3 dic": el día de la semana y la fecha (`lib/formatoFecha`). */
 export function fechaCorta(fecha: string): string {
-  const d = aDate(fecha);
-  return `${DIAS_DE_LA_SEMANA[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}`;
+  return fechaDia(aDate(fecha));
 }
 
 export function calendarioDeLaCampana(
@@ -119,8 +121,14 @@ export function calendarioDeLaCampana(
     const desdeEnvios = fechas[0];
     const hastaEnvios = fechas[fechas.length - 1];
     const cerca = hoy >= sumarDias(desdeEnvios, -28) && hoy <= sumarDias(hastaEnvios, 28);
+    // Al menos cinco semanas, lo que ocupa un mes (auditoría M17): con dos semanas de envíos la grilla dejaba media
+    // pantalla vacía. Se alarga hacia adelante, donde están los envíos que faltan.
     const desde = lunesDe(cerca && hoy < desdeEnvios ? hoy : desdeEnvios);
-    const hasta = sumarDias(lunesDe(cerca && hoy > hastaEnvios ? hoy : hastaEnvios), 6);
+    const hasta = maxFecha(
+      sumarDias(lunesDe(cerca && hoy > hastaEnvios ? hoy : hastaEnvios), 6),
+      sumarDias(desde, 7 * SEMANAS_MINIMAS - 1),
+    );
+    const eventos = cronograma.calendario_academico.eventos.filter((e) => FECHA.test(e.desde));
     const porFecha = new Map<string, EnvioDelCalendario[]>();
     for (const e of todos) porFecha.set(e.fecha, [...(porFecha.get(e.fecha) ?? []), e]);
     let semana: DiaDelCalendario[] = [];
@@ -133,6 +141,7 @@ export function calendarioDeLaCampana(
         esHoy: f === hoy,
         pasado: f < hoy,
         finDeSemana: d.getDay() === 0 || d.getDay() === 6,
+        eventos: eventos.filter((e) => e.desde <= f && f <= (FECHA.test(e.hasta) ? e.hasta : e.desde)).map((e) => e.nombre || "Fecha del calendario académico"),
         // Los propios primero: son los que se preparan desde aquí.
         envios: (porFecha.get(f) ?? []).sort((a, b) => Number(b.propio) - Number(a.propio)),
       });
@@ -143,6 +152,10 @@ export function calendarioDeLaCampana(
 }
 
 /** El día que se abre al entrar: hoy si tiene un envío propio; si no, el próximo envío propio; si no, el último. */
+const SEMANAS_MINIMAS = 5;
+
+const maxFecha = (a: string, b: string) => (a > b ? a : b);
+
 export function diaInicial(cal: CalendarioDeLaCampana, hoy: string): string | null {
   if (!cal.propios.length) return null;
   const fechas = cal.propios.map((e) => e.fecha).sort();

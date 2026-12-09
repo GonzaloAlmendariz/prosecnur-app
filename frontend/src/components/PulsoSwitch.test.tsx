@@ -82,12 +82,12 @@ describe("PulsoSwitch (K1)", () => {
     );
   });
 
-  it("la geometría de la chica cuadra: perilla 13 px dentro de 30×17 con borde de 1 px", () => {
+  it("la geometría de la chica cuadra: perilla 16 px dentro de 36×20 con borde de 1 px (A15)", () => {
     const css = fs.readFileSync(path.join(__dirname, "kit-inputs.css"), "utf8");
-    expect(css).toMatch(/\.pulso-switch\.pulso-switch--sm \{[^}]*width: 30px;[^}]*height: 17px;/);
-    // Apoya en `left: 1px` y encendida se desliza 13 px (L37: con transform): queda en 14, a 1 px del borde.
+    expect(css).toMatch(/\.pulso-switch\.pulso-switch--sm \{[^}]*width: 36px;[^}]*height: 20px;/);
+    // Apoya en `left: 1px` y encendida se desliza 16 px (L37: con transform): queda en 17, a 1 px del borde.
     expect(css).toMatch(/\.pulso-switch\.pulso-switch--sm \.pulso-switch-thumb \{[^}]*left: 1px;/);
-    expect(css).toMatch(/\.pulso-switch\.pulso-switch--sm\[aria-checked="true"\] \.pulso-switch-thumb \{\s*transform: translateX\(13px\);/);
+    expect(css).toMatch(/\.pulso-switch\.pulso-switch--sm\[aria-checked="true"\] \.pulso-switch-thumb \{\s*transform: translateX\(16px\);/);
     expect(css).toMatch(/\.pulso-switch:focus-visible \{\s*outline: var\(--mov-foco/);
   });
 

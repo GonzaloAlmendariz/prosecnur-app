@@ -25,7 +25,7 @@
 .xfv-fila__sello { display: inline-grid; place-items: center; color: var(--pulso-text-muted); }
 .xfv-fila__preg, .xfv-fila__lee, .xfv-fila__dep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xfv-fila__preg code { margin-left: 6px; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text-faint); }
-.xfv-fila.is-seccion .xfv-fila__preg { font-weight: var(--pulso-weight-semibold); color: var(--module-accent, var(--pulso-primary)); }
+.xfv-fila.is-seccion .xfv-fila__preg { font-weight: var(--pulso-weight-semibold); color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); }
 .xfv-fila__lee { color: var(--pulso-text-soft); }
 .xfv-fila__lee .is-tecnica { font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text-muted); }
 .xfv-fila__dep { color: var(--pulso-text-muted); }

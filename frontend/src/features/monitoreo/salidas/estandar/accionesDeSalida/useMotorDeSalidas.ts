@@ -26,7 +26,9 @@ import { apiMonitoreoPublicationSheetsRevisar } from "../../../../../api/monitor
 import { apiUpload } from "../../../../../api/estudio";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { PANEL_REVISAR_PUBLICACION } from "../../../../../lib/navegacion/manifiesto";
-import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
+import { ID_CAMPO_DESTINO } from "../../EnsayoPublicacionDialog";
+import { searchSinPanel, usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
+import { useLocation, useNavigate } from "react-router-dom";
 import { readinessDeSalidas, type MonitoreoCorte } from "../../../corte/corteContract";
 import { useEntrega } from "../../../entregas/useEntrega";
 import type { EstadoEnsayo } from "../../EnsayoPublicacionDialog";
@@ -376,8 +378,11 @@ export function useMotorDeSalidas(entrada: EntradaDelMotor, opciones: { audienci
   // El mismo orden que `canPublishSheets`: se nombra la PRIMERA condición que falta.
   const motivoSinPublicar = () => {
     if (!hasSnapshot) return "Sincroniza un corte antes de publicar.";
-    if (sheetsClienteBloqueado) return "La salida a cliente todavía no está habilitada: revisa la preparación de Salidas.";
-    if (!activeTarget.trim()) return "Configura el spreadsheet destino.";
+    if (sheetsClienteBloqueado) {
+      const causa = readiness.bloqueos[0]?.mensaje;
+      return causa ? `La salida a cliente todavía no está habilitada. ${causa}` : "La salida a cliente todavía no está habilitada: revisa la preparación de Salidas.";
+    }
+    if (!activeTarget.trim()) return "Falta elegir la hoja de cálculo de destino.";
     if (activeAudience === "internal" && !internalConfirmed) return "Confirma la salida interna para habilitar la publicación.";
     return "Hay otra operación de Salidas en curso; espera a que termine y vuelve a revisar.";
   };
@@ -399,11 +404,32 @@ export function useMotorDeSalidas(entrada: EntradaDelMotor, opciones: { audienci
     // Abierto por dirección sin poder publicar: dice por qué, no gira para siempre.
     if (revisarPanel.abierto && ensayo === null) {
       if (canPublishSheets) void revisarSheets();
-      else setEnsayo({ kind: "bloqueado", message: motivoSinPublicar() });
+      else setEnsayo({
+        kind: "bloqueado",
+        message: motivoSinPublicar(),
+        causa: hasSnapshot && sheetsClienteBloqueado ? "salida" : hasSnapshot && !activeTarget.trim() ? "destino" : undefined,
+        direccion: hasSnapshot && sheetsClienteBloqueado ? readiness.bloqueos[0]?.direccion : undefined,
+      });
     }
     if (!revisarPanel.abierto && ensayo !== null) setEnsayo(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revisarPanel.abierto, ensayo, canPublishSheets]);
+
+  /** Sin destino, el diálogo lleva al campo donde se elige: cierra la revisión y pone el foco en él. */
+  const elegirDestino = () => {
+    revisarPanel.cerrar();
+    window.setTimeout(() => document.getElementById(ID_CAMPO_DESTINO)?.focus(), 0);
+  };
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  /** Con la salida a cliente bloqueada, la revisión lleva a la causa: cierra el diálogo y abre su vista. */
+  const irALaCausa = (direccion: string) => {
+    const params = new URLSearchParams(searchSinPanel(location.search, PANEL_REVISAR_PUBLICACION));
+    for (const [clave, valor] of new URLSearchParams(direccion)) params.set(clave, valor);
+    const query = params.toString();
+    navigate({ pathname: location.pathname, search: query ? `?${query}` : "" });
+  };
 
   const abrirRevision = () => {
     setEnsayo(null);
@@ -501,7 +527,7 @@ export function useMotorDeSalidas(entrada: EntradaDelMotor, opciones: { audienci
   const estadoDelSheets = activeStatus.message || (!hasSnapshot
     ? "Sincroniza un corte antes de publicar."
     : !activeTarget.trim()
-      ? "Configura el spreadsheet destino."
+      ? "Falta elegir la hoja de cálculo de destino."
       : activeAudience === "internal" && !internalConfirmed
         ? "Confirma la salida interna para habilitar la publicación."
         : activeReady ? "Publicación previa lista para actualizar." : "Lista para publicar.");
@@ -583,6 +609,8 @@ export function useMotorDeSalidas(entrada: EntradaDelMotor, opciones: { audienci
     ensayo,
     revisarSheets,
     abrirRevision,
+    elegirDestino,
+    irALaCausa,
     aplicarEnsayo,
     publishRunning,
     publishProgress,

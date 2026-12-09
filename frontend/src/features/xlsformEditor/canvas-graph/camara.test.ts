@@ -71,3 +71,12 @@ describe("encuadre al abrir (hallazgo 5)", () => {
     expect(cam.zoom).toBe(ZOOM_LEGIBLE);
   });
 });
+
+describe("encuadre con las aristas", () => {
+  test("el alto de un trazo cuenta los codos y los arcos", async () => {
+    const { altoDeTrazo, cajaConAristas } = await import("./camara");
+    expect(altoDeTrazo("M 10 80 L 10 20 A 6 6 0 0 1 16 14 L 200 14 L 200 80")).toEqual({ y0: 14, y1: 80 });
+    expect(cajaConAristas({ x: 0, y: 40, ancho: 300, alto: 90 }, ["M 10 80 L 10 14 L 200 14"])).toEqual({ x: 0, y: 14, ancho: 300, alto: 116 });
+    expect(cajaConAristas({ x: 0, y: 40, ancho: 300, alto: 90 }, [])).toEqual({ x: 0, y: 40, ancho: 300, alto: 90 });
+  });
+});

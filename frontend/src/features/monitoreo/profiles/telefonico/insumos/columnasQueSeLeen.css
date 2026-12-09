@@ -1,0 +1,23 @@
+/* Insumos › Fuentes › Columnas que se leen: selector por dato y su estado en la última lectura. */
+
+.mon-columnas-tabla th:nth-child(3) { width: 260px; }
+.mon-columnas-tabla th:nth-child(4) { width: 180px; }
+
+.mon-columnas-tabla td .mon-columnas-selector {
+  width: 100%;
+  max-width: 240px;
+}
+
+.mon-columnas-estado {
+  font-weight: var(--pulso-type-subtitle-weight);
+  color: var(--pulso-text-muted);
+}
+
+.mon-columnas-estado.is-encontrada,
+.mon-columnas-estado.is-elegida {
+  color: var(--pulso-success-fg);
+}
+
+.mon-columnas-estado.is-falta {
+  color: var(--pulso-danger-fg);
+}
