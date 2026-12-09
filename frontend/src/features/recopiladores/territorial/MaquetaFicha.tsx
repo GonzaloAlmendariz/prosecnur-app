@@ -141,7 +141,9 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
           {manzana && piezas ? (
             <MapaManzana manzana={manzana} vecinas={piezas.manzanas} vias={piezas.vias} />
           ) : (
-            <span className="rec-maqueta-trama" aria-hidden aria-busy={cargando}><i /></span>
+            <span className="rec-maqueta-trama" aria-busy={cargando} role={cargando ? "status" : undefined}>
+              {cargando ? <span className="rec-maqueta-trama-nota">Cargando el mapa</span> : <i aria-hidden />}
+            </span>
           )}
         </section>
       </div>

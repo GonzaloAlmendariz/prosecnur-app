@@ -53,11 +53,12 @@ export function encuadreDeZona(
 }
 
 export function MapaDeZona({ ubigeo, zona, titulares, reemplazos }: { ubigeo: string; zona: string; titulares: readonly UnidadTerritorial[]; reemplazos: readonly UnidadTerritorial[] }) {
-  const { piezas } = useGeometriaDistrito(ubigeo || null);
+  const { piezas, cargando } = useGeometriaDistrito(ubigeo || null);
   const vista = useMemo(() => (piezas ? encuadreDeZona(piezas.manzanas, titulares, reemplazos, zona) : null), [piezas, titulares, reemplazos, zona]);
   if (!vista) {
     return (
-      <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona">
+      <section className="rec-maqueta-bloque rec-maqueta-plano" aria-label="Mapa de la zona" aria-busy={cargando}>
+        {cargando ? <span className="rec-maqueta-trama-nota" role="status">Cargando el mapa</span> : null}
         {titulares.map((u) => <span key={u.unit_id} className="rec-maqueta-pin">{insigniaTitular(u.label)}</span>)}
         {reemplazos.map((u) => <span key={u.unit_id} className="rec-maqueta-pin is-reemplazo">{insigniaReemplazo(u.label)}</span>)}
       </section>

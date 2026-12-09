@@ -104,6 +104,18 @@
     linear-gradient(90deg, var(--pulso-border) 1px, transparent 1px);
   background-size: 48px 40px;
 }
+/* Mientras se lee la cartografía: la trama en esqueleto con su rótulo, no un recuadro vacío (auditoría M20). */
+.rec-maqueta-trama-nota {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  padding: 2px 10px;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
 .rec-maqueta-trama > i {
   position: absolute;
   inset: 38% 34%;
