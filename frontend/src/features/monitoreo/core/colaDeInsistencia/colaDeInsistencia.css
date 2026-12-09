@@ -202,6 +202,24 @@
   box-shadow: var(--pulso-shadow-popover);
 }
 
+/* El menú toma el ancho de su contenido: con 240 px fijos y el rótulo sin cortes, el interruptor quedaba encima
+ * de "Ocultar las efectivas en la plataforma" (Sesión 4, lámina 66). Dentro del menú el rótulo puede partirse y
+ * el interruptor queda a la derecha. */
+.mon-cola-mas-lista {
+  width: max-content;
+  max-width: min(340px, calc(100vw - 32px));
+}
+
+.mon-cola-mas-lista > .mon-cola-interruptor {
+  justify-content: space-between;
+  white-space: normal;
+}
+
+.mon-cola-mas-lista > .mon-cola-interruptor > span[aria-hidden] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* En la barra ancha, las copias del menú no se pintan. */
 .mon-cola-mas-lista > [data-prioridad] {
   display: none;
