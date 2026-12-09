@@ -276,7 +276,7 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alter
       subtitle={subtitulo}
       icon={<RefreshCw size={16} aria-hidden="true" />}
       className="pulso-actualizar"
-      alto={fila && modo ? "ventana" : "contenido"}
+      alto={!fila || !modo || modo === "plataforma" ? "contenido" : "ventana"}
       closeLabel="Cerrar la actualización de la fuente"
       dismissible={!trabajando}
       stepper={fila && modo === "archivo" ? <PasosDeActualizacion paso={pasoDe(estado)} /> : undefined}
