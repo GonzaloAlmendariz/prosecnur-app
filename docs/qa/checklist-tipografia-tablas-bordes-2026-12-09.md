@@ -81,3 +81,22 @@ La meta (80 % y 95 %) no se alcanza solo con este PR: 355 reglas fuera de rol vi
 | Cálculo de muestra | 37 % | 85 % | 47c1ba78 |
 
 Reglas base (T25 y pasada 7 de la auditoría): `b`, `strong`, `th`, `h3` y `h4` sin clase van a 600 y `small` sin clase a 500, con especificidad cero (8fffd19e, 6fc36a49). La fila de la tarjeta accionable del kit pasa al radio 10 (T27, 6fc36a49). La pantalla de arranque define sus propios pesos y la vigila `arranqueTokens.contract.test.ts` (eaa8f83e).
+
+### Ramas de módulo con el codemod de roles (09-12, medido unido a PR 44)
+
+Cada hilo de módulo aplicó `codemod2.py` en su rama; la medición une esa rama con PR 44 en local. Mismo método que la tabla de arriba (`fuentes.cjs`), así que las cifras de "solo PR 44" pueden diferir un punto de las del medidor fino.
+
+| Recorrido | Solo PR 44 | Rama de módulo + PR 44 | Commit del módulo |
+|---|---|---|---|
+| Material, correo | 72 % | 89 % | 5f0c62db (PR 39) |
+| Material, telefónica | 61 % | 89 % | 5f0c62db |
+| Material, territorial | 46 % | 86 % | 5f0c62db |
+| Material, manzanas | 68 % | 83 % | 5f0c62db |
+| Material, aulas | 70 % | 90 % | 5f0c62db |
+| Monitoreo, telefónico | 63 % | 90 % | ede8c0b8 (PR 42) |
+| Monitoreo, Multiactor | 62 % | 90 % | ede8c0b8 |
+| Monitoreo, territorial | 82 % | 95 % | ede8c0b8 |
+| Procesamiento | 63 % | 76 % | 9a1c30ee (PR 41) |
+| Formularios | 65 % | 85 % | 0e221ea5 (PR 43) |
+
+Dashboard (PR 38) tenía solo 5 reglas pendientes y se mide cuando su hilo las aplique. Choques de merge con PR 44 encontrados al unir y resueltos en las ramas de módulo: `senales.css` y `salidasDeMonitoreo.css` (PR 42), `ActualizarFuenteContenido.tsx` (PR 41, queda la versión de B7) y el snapshot de `letraPorRol.contract.test.ts` (PR 43: home-v2 1, impreso 15).
