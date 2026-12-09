@@ -746,6 +746,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--pulso-space-2);
+  /* La ficha de Calidad no fija tamaño y heredaba 16 px; la de Discrepancias, el cuerpo. Igual en las dos. */
+  font-size: var(--pulso-type-body-size);
 }
 
 .mon-sup-marcar-campo {

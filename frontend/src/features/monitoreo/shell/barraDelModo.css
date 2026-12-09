@@ -154,7 +154,13 @@
 
 .mon-commandbar.is-barra-comun .mon-modo-actualizar button:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: 1;
+}
+
+/* Apagado: el botón partido conserva fondo y borde en sus dos mitades; sólo el texto y el ícono bajan. Con opacity
+   sobre el botón entero la mitad apagada quedaba de otro color que la vecina. */
+.mon-commandbar.is-barra-comun .mon-modo-actualizar button:disabled > * {
+  opacity: 0.55;
 }
 
 .mon-commandbar.is-barra-comun .mon-modo-actualizar button:focus-visible {

@@ -298,7 +298,7 @@ export function HerramientasDelModo({
               aria-haspopup="menu"
               aria-expanded={abierto}
               aria-controls={abierto ? menuId : undefined}
-              disabled={ocupado}
+              disabled={ocupado || otras.every((accion) => accion.disabled)}
               onClick={() => setAbierto((valor) => !valor)}
             >
               <ChevronDown size={14} aria-hidden="true" />
