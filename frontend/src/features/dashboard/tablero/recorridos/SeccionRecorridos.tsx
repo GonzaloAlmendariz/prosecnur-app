@@ -116,6 +116,11 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const { recorrido, retirado } = documento ? recorridoElegido(documento, enNuevo ? null : pestana) : { recorrido: null, retirado: false };
   const paso = laminaElegida(recorrido, foco, recorrido ? ultimaLamina[recorrido.id] : null);
   const indice = recorrido && paso ? recorrido.pasos.indexOf(paso) : -1;
+  // Mientras se presenta, el armado (tapado por la sala) se queda en la escena de la que se partió: seguir cada paso
+  // debajo de la sala lo volvía a ajustar y hacía lento el avance. Al salir, la dirección lo lleva a la última escena.
+  const deLaQueSePartio = useRef<string | null>(null);
+  if (!presentando || deLaQueSePartio.current === null) deLaQueSePartio.current = paso?.id ?? null;
+  const pasoDelArmado = (presentando && recorrido?.pasos.find((p) => p.id === deLaQueSePartio.current)) || paso;
 
   useEffect(() => {
     if (recorrido && paso) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
@@ -305,7 +310,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
         {escenas ? (
           <EditorRecorrido
             recorrido={recorrido}
-            paso={paso}
+            paso={pasoDelArmado ?? paso}
             fuente={escenas}
             conPestanas={documento.recorridos.length > 1}
             fila={pestanas}
