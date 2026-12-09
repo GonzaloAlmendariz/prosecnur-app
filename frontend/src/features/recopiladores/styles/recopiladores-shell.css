@@ -225,10 +225,15 @@
    El editor sigue montado —oculto— mientras se miran los contactos, así que
    las dos pestañas comparten un contenedor de una sola fila: la visible toma el
    alto entero y es la dueña de su scroll. */
-.rec-correo-pestanas {
+.pulso-adaptive-main.rec-correo-pestanas,
+.pulso-page-frame--scroll-panels .pulso-adaptive-main.pulso-adaptive-main.rec-correo-pestanas {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
+  /* El scroll es de la pestaña de adentro: sin esto el correo reservaba dos canales de barra y su contenido
+     terminaba 15 px antes que el de las demás campañas (1383 contra 1398 a 1440). */
+  overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 .rec-correo-pestanas > .rec-tab-panel {
@@ -249,8 +254,11 @@
 
 /* La cabecera de cada pestaña de campaña (`CabeceraDeMaterial`, revamp 2026-12-08): separada de lo que encabeza. */
 .rec-cabecera-pestana {
-  margin-bottom: var(--pulso-space-3);
+  margin-bottom: var(--pulso-space-4);
 }
+/* Donde el contenedor ya separa a sus hijos con `gap`, la cabecera no suma margen: la primera tarjeta queda a 16 px
+   en todas las campañas (antes 12 en correo y 28 en las demás). */
+.rec-terr-seccion > .rec-cabecera-pestana { margin-bottom: 0; }
 
 /* Las mesas de alto fijo (origen, correo, editor, catálogo) declaran una sola fila `minmax(0, 1fr)` en su panel de
    pestaña. Con la cabecera delante, esa fila se la llevaba la cabecera y la mesa caía en una fila implícita que se
