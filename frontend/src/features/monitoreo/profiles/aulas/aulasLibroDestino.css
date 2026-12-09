@@ -13,8 +13,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--aulas-min);
   font-weight: var(--pulso-weight-black);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

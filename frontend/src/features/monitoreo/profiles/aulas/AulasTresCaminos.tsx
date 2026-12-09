@@ -117,7 +117,8 @@ function Camino({ c, abierto, onAbrir }: {
         </span>
         {hayDetalle ? (
           <button type="button" className="aulas-cam-ver" aria-expanded={abierto} onClick={onAbrir}>
-            {abierto ? "Ocultar" : `Ver ${c.aplicados.length === 1 ? "el" : "los"} ${fmt(c.aplicados.length)}`}
+            {/* "Ver los 22" bajo "24 en curso" parecía un error: la lista trae solo los ya aplicados. */}
+            {abierto ? "Ocultar" : c.aplicados.length === 1 ? "Ver el aplicado" : `Ver los ${fmt(c.aplicados.length)} aplicados`}
           </button>
         ) : null}
       </div>

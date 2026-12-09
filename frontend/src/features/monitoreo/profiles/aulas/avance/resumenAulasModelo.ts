@@ -445,7 +445,7 @@ function gruposDe(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResumen)
       valor: f.facultad,
       nombre,
       avanceTexto,
-      lectura: f.estado === "sin_aulas_en_plan" ? `${lectura}; sin cursos-horario sorteados` : lectura,
+      lectura: f.estado === "sin_aulas_en_plan" ? `${lectura}; sin cursos-horario seleccionados` : lectura,
       relleno: f.relleno,
       tono: f.cumplida ? "ok" : "aviso",
       sinCuota: false,

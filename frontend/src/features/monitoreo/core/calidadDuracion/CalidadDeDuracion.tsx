@@ -5,6 +5,7 @@ import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { BloqueDeMonitoreo } from "../BloqueDeMonitoreo";
 import {
+  fechaDelEnvio,
   corteEnTexto,
   duracionDeCaso,
   type CasoDeDuracion,
@@ -215,7 +216,7 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
                 <tr key={claveDe(caso)}>
                   <th scope="row">{caso.caso || caso.responseId || "Sin código"}</th>
                   <td>{caso.responsable}</td>
-                  <td className="is-fecha">{caso.fecha || "Sin fecha"}</td>
+                  <td className="is-fecha">{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</td>
                   <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
                   {modelo.conAuditoria ? <td>{ROTULO_DE_ORIGEN[caso.origen ?? ""]}</td> : null}
                 </tr>
@@ -319,7 +320,7 @@ export function RecuperadasPorAuditoria({ modelo, rotuloResponsable }: { modelo:
                 <tr key={claveDe(caso)}>
                   <th scope="row">{caso.caso || caso.responseId || "Sin código"}</th>
                   <td>{caso.responsable}</td>
-                  <td className="is-fecha">{caso.fecha || "Sin fecha"}</td>
+                  <td className="is-fecha">{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</td>
                   <td className="is-num">{caso.inicioFinSegundos == null ? "sin dato" : duracionDeCaso(caso.inicioFinSegundos)}</td>
                   <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
                   <td className="is-num">{pausasEnTexto(caso)}</td>

@@ -76,8 +76,8 @@ export function AulasPestanaEstratos({
             <BloqueDeMonitoreo
               data-qa-geometry-group="monitoring-aulas-avance"
               data-qa-geometry-contract="intrinsic"
-              titulo="Cómo se repartió el sorteo"
-              bajada={<>{fmt(estratoRows.length)} cortes del sorteo, lo que falta se mide contra la meta por curso-horario, no contra la cuota</>}
+              titulo="Selección por estrato"
+              bajada={<>{fmt(estratoRows.length)} cortes de la selección, lo que falta se mide contra la meta por curso-horario, no contra la cuota</>}
             >
               {/* **El título dice el grano, porque ES el grano de la pestaña.**
                   Hasta el 2026-09-08 este panel se llamaba «Avance por facultad
@@ -125,7 +125,7 @@ export function AulasPestanaEstratos({
               data-qa-geometry-group="monitoring-aulas-avance"
               data-qa-geometry-contract="intrinsic"
               titulo="Cuánto se ha movido la composición"
-              bajada={<>lo que se está aplicando contra lo que sorteó el diseño, estrato por estrato
+              bajada={<>lo que se está aplicando contra lo que seleccionó el diseño, estrato por estrato
                 {facultadEnFoco ? ", del estudio completo: el motor no lo reparte por facultad" : ""}</>}
             >
               {/* **La otra mitad de la pestaña, y no existía.** La tabla de

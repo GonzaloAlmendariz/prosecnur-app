@@ -493,7 +493,7 @@
   # El 99 se anota por manzana en la hoja de consolidados, no por visita: el recuadro no lo lleva.
   codigos <- Filter(function(k) !identical(k$grupo, "manzana"), f$codigos)
   fila_h <- .mtp_py(12.4, geo)  # unas 47 a 49 filas en la cara 1 y 57 a 58 en la 2, según la cabecera; la hoja real llega a 105
-  pulso_pdf_abrir(out_pdf, geo)
+  pulso_pdf_abrir(out_pdf, geo, incrustar = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
   paginas <- 0L
   for (cab in ctx$cabeceras) {
@@ -544,7 +544,7 @@
   no_apl <- f$codigos[grupo == "no_aplicada"]
   efectiva <- f$codigos[grupo == "efectiva"]
   manzana <- f$codigos[grupo == "manzana"]
-  pulso_pdf_abrir(out_pdf, geo)
+  pulso_pdf_abrir(out_pdf, geo, incrustar = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
   paginas <- 0L
   for (cab in ctx$cabeceras) {

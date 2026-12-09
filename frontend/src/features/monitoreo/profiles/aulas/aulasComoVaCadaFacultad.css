@@ -282,8 +282,6 @@
   margin: 0;
   font-size: var(--aulas-min);
   font-weight: var(--pulso-weight-semibold);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--pulso-text-faint);
 }
 .mon-profile-page.is-aulas-flow .aulas-cvf-columna p { margin: 0; }

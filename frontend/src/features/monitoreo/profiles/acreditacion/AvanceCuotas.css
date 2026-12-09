@@ -35,9 +35,7 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.06em;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .mon-cuotas-tenue {
@@ -245,8 +243,6 @@
   color: var(--publico-texto);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mon-cuotas-indicador-titulo > span {
@@ -761,8 +757,6 @@
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-heavy);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .mon-cuotas-editor-tabla tbody th {

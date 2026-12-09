@@ -12,7 +12,9 @@ import { ChromeIndicator, ChromeIndicatorGroup } from "../../../components/Chrom
 import { MonitoreoPathContext } from "./MonitoreoPathContext";
 import { PARAMS_DIRECCION } from "../../../lib/navegacion/direccion";
 import { HerramientasDelModo, IndicadoresDelModo, type BarraDelModo } from "./BarraDelModo";
+import { useHistorialDeLecturas } from "./historialDeLecturas";
 import { nombreDeLaPildora, normalizarMetrica, tituloDeLaPildora, type MetricaDeSeccion } from "./metricaDeSeccion";
+import { useCambioDelAvance } from "./cambioDelAvance";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { CifraQueCuenta } from "../../../components/CifraQueCuenta";
 
@@ -175,6 +177,17 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
   barraDelModo,
   cargando = false,
 }: MonitoreoModuleChromeProps<K>) {
+  useCambioDelAvance(syncing, viewMetrics?.avance);
+  const modoDeLaBarra = route?.family ?? "";
+  const lecturas = useHistorialDeLecturas({
+    modo: barraDelModo ? modoDeLaBarra : "",
+    corte: barraDelModo?.corte ?? "",
+    syncing,
+    avance: viewMetrics?.avance,
+    control: viewMetrics?.control,
+    cargando,
+    fallo: barraDelModo?.estado.clave === "fallo",
+  });
   const activeRoutes = routes.filter((item) => item.status === "active").length;
   const views = route ? seccionesPublicasDelModo(route) : [];
   const statusLabel = route
@@ -368,7 +381,7 @@ export function MonitoreoModuleChrome<K extends MonitoreoSeccion = MonitoreoSecc
             </>
           }
           secciones={sectionRail}
-          herramientas={<HerramientasDelModo barra={barraDelModo} ocupado={saving || syncing} progreso={syncing ? syncProgress : null} cargando={cargando} />}
+          herramientas={<HerramientasDelModo barra={barraDelModo} ocupado={saving || syncing} progreso={syncing ? syncProgress : null} cargando={cargando} lecturas={modoDeLaBarra ? { lista: lecturas, modo: modoDeLaBarra } : undefined} />}
         />
       ) : (
       <ModuleCommandBar
