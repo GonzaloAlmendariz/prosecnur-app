@@ -39,6 +39,18 @@ Proyecto sintético de la práctica de Material de campo (manzanas de demostraci
 | T3 | La primera apertura del proyecto tarda unos 6 minutos en la nube (el precalentamiento de mapas corre 220 s). | apertura del proyecto | nota: medir en el Mac antes de tocarlo |
 | T4 | En Material de campo, cuando una titular está "Reemplazada", la fila de su reemplazo no muestra encuestador ni estado, aunque Monitoreo ya le hereda el encuestador de la titular (ADR 0149, regla 5). | tabla de Origen de la campaña territorial | derivado al hilo de campañas territoriales |
 
+## Estudio de aulas (proyecto canónico de auditoría)
+
+Las bases de Procesamiento de este proyecto son las de la auditoría canónica y no salen de su Monitoreo, así que sus cifras no se comparan con las del campo. Lo que sí se comparó: Cálculo de muestra (4 aulas titulares, 32 estudiantes, 3 facultades), Material de campo (4 de 4 titulares con enlace) y Monitoreo (meta 32, 8 que cuentan de 12) cuadran.
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| A1 | La tarjeta de Monitoreo del Home decía "8 casos válidas" (concordancia). | `moduleCardModel.ts` | hecho: "8 encuestas válidas" |
+| A2 | La tarjeta de Monitoreo del Home no muestra avance ni meta en aulas ("8 válidas de 12"), mientras Monitoreo dice 25 % (8 de 32): los indicadores que Monitoreo guarda para el Home no traen la meta del plan. | espejo de indicadores de aulas (`monitoreo_overview_facts.R`) y armado del Home | derivado al hilo de Monitoreo |
+| A3 | Cuota por facultad: "2 efectivas de 8, faltan 8" y "6 de 16, faltan 16"; la brecha sale de las celdas facultad por sexo y no descuenta las efectivas sin sexo que la columna sí cuenta. | `monitoreo_aulas_avance_celdas.R` / `monitoreo_aulas_avance_cuota.R` | derivado al hilo de Monitoreo |
+| A4 | "El facultad sale del plan de cursos-horario" (artículo fijo en masculino). | `porFacultadModelo.ts` | derivado al hilo de Monitoreo |
+| A5 | Los hechos del proyecto que lee el Home siguen trayendo la Bitácora (retirada por el ADR 0124), y Material publica `with_link 0` junto a una campaña con 4 de 4 con enlace. | `project_overview.R` | nota: no se ve en pantalla |
+
 Notas del recorrido:
 
 - Carga dice "Formulario cargado (XLSForm)" también cuando el formulario vino del editor. Menor; queda como nota.
