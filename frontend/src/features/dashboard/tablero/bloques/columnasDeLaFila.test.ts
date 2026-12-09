@@ -1,6 +1,6 @@
 /** Fila de cifras pareja: nunca tres arriba y una sola abajo (pendiente de los recorridos). */
 import { describe, expect, it } from "vitest";
-import { cifrasQueCaben, columnasDeLaFila } from "./columnasDeLaFila";
+import { cifrasFuera, cifrasQueCaben, columnasDeLaFila, columnasEnLaFila } from "./columnasDeLaFila";
 
 const filas = (n: number, cabe: number) => {
   const c = columnasDeLaFila(n, cabe);
@@ -35,5 +35,30 @@ describe("columnasDeLaFila", () => {
     expect(cifrasQueCaben(527)).toBe(3);
     expect(cifrasQueCaben(528)).toBe(4);
     expect(cifrasQueCaben(40)).toBe(1);
+  });
+});
+
+describe("fila apretada", () => {
+  it("tres cifras en un teléfono van en una fila apretada, no una por fila", () => {
+    expect(columnasEnLaFila(3, 342)).toEqual({ columnas: 3, compacta: true });
+    expect(columnasEnLaFila(2, 220)).toEqual({ columnas: 2, compacta: true });
+  });
+  it("con ancho de sobra no se aprieta, y donde no entran a 100 px sigue una por fila", () => {
+    expect(columnasEnLaFila(3, 600)).toEqual({ columnas: 3, compacta: false });
+    expect(columnasEnLaFila(3, 250)).toEqual({ columnas: 1, compacta: false });
+    expect(columnasEnLaFila(4, 342)).toEqual({ columnas: 2, compacta: false });
+  });
+});
+
+describe("fila que la celda recorta", () => {
+  it("seis cifras en un bloque de una sola fila visible van todas en una fila apretada", () => {
+    expect(columnasEnLaFila(6, 640, 1)).toEqual({ columnas: 6, compacta: true });
+    expect(columnasEnLaFila(6, 640)).toEqual({ columnas: 3, compacta: false });
+  });
+  it("si ni apretadas entran, las de abajo salen enteras y se cuentan", () => {
+    expect(columnasEnLaFila(6, 400, 1)).toEqual({ columnas: 3, compacta: false });
+    expect(cifrasFuera(6, 3, 1)).toBe(3);
+    expect(cifrasFuera(6, 3, 2)).toBe(0);
+    expect(cifrasFuera(6, 6, Infinity)).toBe(0);
   });
 });

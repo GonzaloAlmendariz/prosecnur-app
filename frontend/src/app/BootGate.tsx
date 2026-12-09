@@ -71,6 +71,7 @@ import {
   type GatePhase,
   type WarmupDisplayStep,
 } from "./lobby/interpretarWarmup";
+import { ErrorDeApertura } from "./ErrorDeApertura";
 
 // Sólo desarrollo: `?qaLobby=<escenario>` simula `prosecnurApi.projects` para mirar el lobby sin Electron.
 if (import.meta.env.DEV && typeof window !== "undefined") instalarLobbyDeQa();
@@ -975,12 +976,16 @@ function ChooserView({
             <h1>¿Qué proyecto quieres avanzar hoy?</h1>
           </div>
         </div>
-        <p className="boot-hero-tagline">
-          Tu suite de proyectos de investigación. Cada proyecto vive en un
-          archivo <code>.pulso</code> con su instrumento, sus datos y su avance.
-        </p>
-
-        {error && <div className="boot-error">{error}</div>}
+        {/* Con un error a la vista, el aviso toma el lugar de la presentación: a 1024x768 los dos juntos
+            empujaban "Crear proyecto" sobre el pie. */}
+        {error ? (
+          <ErrorDeApertura error={error} />
+        ) : (
+          <p className="boot-hero-tagline">
+            Cada proyecto vive en un archivo <code>.pulso</code> con su
+            instrumento, sus datos y su avance.
+          </p>
+        )}
 
         {!hasElectron && (
           <label className="boot-path-field">

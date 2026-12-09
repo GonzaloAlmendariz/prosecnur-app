@@ -145,7 +145,8 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
 
   return (
     <div className="tablero-publicacion-enlaces">
-      {sinCredencial ? (
+      {/* Sin cuenta y sin enlaces, el vacío dice la causa y lleva la acción: una sola superficie (auditoría estética D10). */}
+      {sinCredencial && lista.enlaces.length ? (
         <Alert
           kind="warn"
           acciones={(
@@ -155,9 +156,7 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
             </PulsoButton>
           )}
         >
-          {lista.enlaces.length
-            ? "Falta conectar Cloudflare en Configuración, Conexiones: la lista sale del registro del proyecto y no se puede reemplazar ni retirar."
-            : "Falta conectar Cloudflare en Configuración, Conexiones."}
+          Falta conectar Cloudflare en Configuración, Conexiones: la lista sale del registro del proyecto y no se puede reemplazar ni retirar.
         </Alert>
       ) : null}
       {noDisponible ? (
@@ -179,7 +178,19 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
         <EmptyState
           icon={<Globe2 size={22} aria-hidden="true" />}
           title="Ningún enlace público"
-          hint={conCuenta ? "Se crea al publicar con el destino Enlace público." : "Este proyecto no registra enlaces publicados."}
+          hint={
+            sinCredencial
+              ? "Para publicar un enlace falta conectar Cloudflare en Configuración, Conexiones."
+              : conCuenta
+                ? "Se crea al publicar con el destino Enlace público."
+                : "Este proyecto no registra enlaces publicados."
+          }
+          cta={sinCredencial ? (
+            <PulsoButton variant="secondary" size="sm" onClick={onAbrirConexiones}>
+              <KeyRound size={14} aria-hidden="true" />
+              Abrir Conexiones
+            </PulsoButton>
+          ) : undefined}
           variant="en-superficie"
         />
       )}

@@ -18,7 +18,6 @@ import { useInRouterContext } from "react-router-dom";
 
 import { Sideover } from "../../../../../components/Sideover";
 import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
-import { ChartColumn } from "../../../../../vendor/lucide-react";
 import type { PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
 import { escribeTexto } from "../atajos";
@@ -106,7 +105,6 @@ function cromo({ titulo, bloque }: GaleriaFlotanteProps) {
   return {
     title: "Tipo de gráfico",
     subtitle: titulo || undefined,
-    icon: <ChartColumn size={16} aria-hidden="true" />,
     closeLabel: "Cerrar tipos de gráfico" as const,
     className: "tablero-gal-panel",
     bodyClassName: "tablero-gal-cuerpo",

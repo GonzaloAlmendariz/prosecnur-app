@@ -4,19 +4,19 @@
     "pedidos": "dcfff690f09f91dffe5bedf03c93e611c3b798e113158cf5de308c45663e0b41"
   },
   "una-base_revision_columnas-incorporar": {
-    "marcado": "c1ae217b3a0c2c556bd811e2aed6eb68066bcf9c1779608061b72d6b6f4e7101",
+    "marcado": "35e1b6a5ce28749586339e1a6657769ac98b2d41128db65d2db09148ee4a9911",
     "pedidos": "dc48b5c55b72d535af8182b8f487cf39deef1277997e202b70be446fc03058a6"
   },
   "una-base_revision_con-pendientes": {
-    "marcado": "eb4365101041678acec9cf743c71952b501930e2b26635d9d34fcf4b1b2f3c73",
+    "marcado": "b879cd6d79c2987cd491b5e7b60903a3a7f785b3a6b5ef86f3b9c60f8e2853a9",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_revision_dialogo-de-mapeo": {
-    "marcado": "6bbfbb22fa3f97a3b1ed2a7ce82550bc3dd73fb996a6fc7b53a0521a98fd2f42",
+    "marcado": "087facc934f54d66ff2c448019c25a4e3d7888ef341e1e159bae0e9849acb47c",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_revision_lista": {
-    "marcado": "a4a920189d382928a7d05f69eee70802051a53916f70969521af25814677fb3f",
+    "marcado": "9fc994473065088eb41fb3f231685b2654141ed60d9ec3ff8f5e4ca558abfdf6",
     "pedidos": "73dd6d7f320bc152aa19e93db597e7fea0adb3f444985b8369e4636775120b63"
   },
   "una-base_sin-archivos_revision": {
@@ -32,11 +32,11 @@
     "pedidos": "67350f9f68c9932bd9c60583b3e0c5a085e224e92a71573c2d343ff16040f1c6"
   },
   "varias_separadas_revision_con-pendientes": {
-    "marcado": "6ea944825227efd826d2bf4ce026b4f79c8489c8000f18f0108009ee16cafa94",
+    "marcado": "1d9eba4f33271dd359f9baf1b5987e6ec8dd9fc1b6a6cf178c617b1b0fcf05fc",
     "pedidos": "05ad91e942aef82943673eb3cd21119ce169c9eebdfafd03e739ae9cad630652"
   },
   "varias_separadas_revision_lista": {
-    "marcado": "e985d53eb0276b1b2126c8b755e455cb30801f0fcffd6a94c11b4598307fdd55",
+    "marcado": "340a68de20a55cee4fc6e69027bd26d9f778bee748b77d01ed82c62b16b64f7b",
     "pedidos": "05ad91e942aef82943673eb3cd21119ce169c9eebdfafd03e739ae9cad630652"
   },
   "varias_sin-bases_revision": {

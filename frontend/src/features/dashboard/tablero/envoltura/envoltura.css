@@ -95,6 +95,102 @@
   color: var(--pulso-text-muted);
 }
 
+/* Filtros activos bajo los casos (`FichasDeFiltros.tsx`): una ficha por pregunta, con el tono de acento del tablero. */
+.tb-env-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: var(--pulso-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tb-env-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 0 4px 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--tb-acento-borde, var(--pulso-border));
+  border-radius: 999px;
+  background: var(--tb-acento-suave, var(--pulso-surface-2));
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  animation: tb-env-ficha-entra 160ms ease-out;
+}
+
+.tb-env-ficha-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-env-ficha-pregunta {
+  color: var(--pulso-text-soft);
+}
+
+.tb-env-ficha strong {
+  color: var(--tb-acento, var(--pulso-text));
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tb-env-ficha-quitar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tb-env-ficha-quitar:hover,
+.tb-env-ficha-quitar:focus-visible {
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+}
+
+.tb-env-fichas-todos {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  white-space: nowrap;
+  color: var(--tb-acento, var(--pulso-text-soft));
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  cursor: pointer;
+}
+
+.tb-env-fichas-todos:hover {
+  text-decoration: underline;
+}
+
+@keyframes tb-env-ficha-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-env-ficha {
+    animation: none;
+  }
+}
+
 .tb-env-acciones {
   display: flex;
   flex: none;
@@ -448,6 +544,46 @@
 @container tbenvcab (max-width: 720px) {
   .tb-env-titulo {
     font-size: var(--pulso-type-kpi-size);
+  }
+}
+
+/* La cabecera mide su propio ancho, no el de la ventana: en la Vista previa de tableta y teléfono (768 y 390 px dentro
+   de la app) la ventana es de escritorio y las reglas por @media no se enteran. Hasta 900 px las acciones quedan en su
+   ícono, con el nombre para el lector de pantalla, y el título conserva el ancho. */
+@container tbenvcab (max-width: 900px) {
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
+    min-width: var(--pulso-control-height-accion);
+    padding: 0 var(--pulso-space-2);
+  }
+
+  .tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > .tb-lector-boton-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* En un teléfono el título va solo en su fila, a todo el ancho; los logos y las acciones arriba, en la misma línea. */
+@container tbenvcab (max-width: 560px) {
+  .tb-env-cab-sup {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .tb-env-acciones {
+    order: -1;
+    margin-left: auto;
+    padding-top: 0;
+  }
+
+  .tb-env-logos {
+    order: -2;
+  }
+
+  .tb-env-textos {
+    flex: 1 1 100%;
   }
 }
 

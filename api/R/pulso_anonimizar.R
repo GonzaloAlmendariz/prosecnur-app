@@ -194,28 +194,41 @@ pulso_pii_inventario <- function(df) {
   .PULSO_PII_APELLIDOS[.pulso_pii_indice(hash, length(.PULSO_PII_APELLIDOS))]
 }
 
-# Correo con el mismo dominio si es institucional conocido (pucp.edu.pe deja de
-# ser identificante una vez que el usuario es sintético, y conservarlo mantiene
-# vivas las reglas que segmentan por dominio).
+# Dominio del seudónimo de correo (decisión de Gonzalo, 9 dic 2026). Antes el
+# dominio original sobrevivía como prefijo (`x@pucp.edu.pe.example.test`) y en
+# un repo público eso decía de qué institución eran las personas aunque el
+# usuario fuera sintético. Ahora un dominio institucional pasa a una etiqueta
+# neutra y estable (`dominio-1a2b.example.test`): el mismo dominio da siempre la
+# misma etiqueta, así que las reglas que segmentan por dominio se siguen
+# ejercitando, pero la etiqueta no dice cuál era. Los proveedores de correo
+# personal no identifican a nadie y conservan su nombre, para que la distinción
+# personal o institucional siga viva.
+.PULSO_PII_CORREO_PERSONAL <- c(
+  "gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "yahoo.es",
+  "live.com", "icloud.com", "hotmail.es", "outlook.es"
+)
+
+.pulso_pii_dominio_neutro <- function(dominio) {
+  dominio <- tolower(trimws(as.character(dominio)))
+  dominio <- sub("\\.example\\.test$", "", dominio)
+  vacio <- is.na(dominio) | !nzchar(dominio)
+  personal <- !vacio & dominio %in% .PULSO_PII_CORREO_PERSONAL
+  etiqueta <- vapply(dominio, function(d) {
+    substr(digest::digest(paste0("dominio|", d), algo = "md5", serialize = FALSE), 1, 4)
+  }, character(1), USE.NAMES = FALSE)
+  ifelse(vacio, "example.test",
+         ifelse(personal, paste0(dominio, ".example.test"),
+                paste0("dominio-", etiqueta, ".example.test")))
+}
+
 .pulso_pii_fake_correo <- function(hash, originales) {
-  # El dominio del original se CONSERVA como prefijo pero se cierra siempre bajo
-  # `example.test`, que es un TLD reservado y no resuelve.
-  #
-  # Antes se preservaba el dominio tal cual, y eso tenía dos costos. El primero
-  # es de privacidad: un seudónimo como `lucia.guzman@pucp.edu.pe` puede
-  # coincidir con la dirección de una persona real ajena al estudio, y el
-  # fixture se versiona. El segundo es que obligaba al detector de PII a
-  # saltarse las columnas de correo enteras para no marcar sus propias
-  # sustituciones — y ese salto dejaba pasar un correo auténtico que hubiera
-  # sobrevivido. Con el sufijo sintético las dos cosas se cierran a la vez:
-  # el seudónimo sigue diciendo de qué dominio venía y ya no puede confundirse
-  # con una dirección real.
+  # Siempre bajo `example.test`, un TLD reservado que no resuelve: un seudónimo
+  # no puede coincidir con la dirección de una persona real, y el detector de
+  # PII lo reconoce por el TLD sin saltarse columnas enteras.
   dominio <- sub(".*@", "", as.character(originales))
   sin_dominio <- is.na(dominio) | !nzchar(dominio) | dominio == as.character(originales)
   dominio[sin_dominio] <- ""
-  dominio <- ifelse(nzchar(dominio),
-                    paste0(dominio, ".example.test"),
-                    "example.test")
+  dominio <- .pulso_pii_dominio_neutro(dominio)
   usuario <- tolower(paste0(
     .PULSO_PII_NOMBRES[.pulso_pii_indice(hash, length(.PULSO_PII_NOMBRES))],
     ".",
