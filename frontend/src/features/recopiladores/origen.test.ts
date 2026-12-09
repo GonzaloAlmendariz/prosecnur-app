@@ -160,7 +160,7 @@ describe("vigencia", () => {
       cambios: { altas: [], bajas: [], campos: [], roles: [] },
     });
     expect(vigenciaDelOrigen(o).frases).toEqual(["Hay una selección aleatoria más reciente con las mismas unidades."]);
-    expect(vacioDeLaLista(o, "todas")).toContain("sólo cambió la corrida");
+    expect(vacioDeLaLista(o, "todas")).toContain("solo cambió la corrida");
   });
 
   it("entregado: lo dice aparte", () => {

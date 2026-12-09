@@ -27,7 +27,7 @@ export function SupervisionEnSheets({ campaignId, loteId }: { campaignId: string
     <section className="rec-sup-salida" data-qa-geometry-member aria-labelledby="rec-sup-salida-sheets">
       <h4 id="rec-sup-salida-sheets"><FileSpreadsheet size={14} aria-hidden /> En su propio Sheets</h4>
       <ol className="rec-sup-pasos">
-        <li>Un Sheets aparte del barrido, que ven sólo los supervisores.</li>
+        <li>Un Sheets aparte del barrido, que ven solo los supervisores.</li>
         <li>{`"Construir" crea la pestaña "Supervisión ${loteId}"; si ya existe, no se toca.`}</li>
         <li>La primera vez, en la pestaña "Acceso al barrido", pulsa "Permitir acceso": nombre y teléfono llegan por fórmula.</li>
       </ol>

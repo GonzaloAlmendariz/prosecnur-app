@@ -96,7 +96,7 @@ export function ExcelDeAsignacion({ campaignId, deshabilitado, aplicar }: Props)
           </ul>
           {lectura.otra_muestra ? (
             <p className="rec-asig-aviso" role="status">
-              <AlertTriangle size={14} aria-hidden /> Este Excel se generó con otra muestra enviada: sólo se leen las UMP que siguen en la actual.
+              <AlertTriangle size={14} aria-hidden /> Este Excel se generó con otra muestra enviada: solo se leen las UMP que siguen en la actual.
             </p>
           ) : null}
           {lectura.problemas.length ? (

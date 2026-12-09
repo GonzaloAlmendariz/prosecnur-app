@@ -39,7 +39,7 @@ export function BarridoEnSheets({ campaignId, sensibles, construido = false, onH
       <div className="rec-terr-fila">
         <PulsoInput
           aria-label="Enlace del Sheets del barrido"
-          placeholder={construido ? "El mismo documento del barrido" : "Enlace de un Sheets nuevo, sólo para el barrido"}
+          placeholder={construido ? "El mismo documento del barrido" : "Enlace de un Sheets nuevo, solo para el barrido"}
           value={enlace}
           onChange={(e) => setEnlace(e.target.value)}
           disabled={ocupado}
