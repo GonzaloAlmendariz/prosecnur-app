@@ -306,7 +306,7 @@
   min-height: 52px;
   padding: 8px 8px 8px 10px;
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
 }
 

@@ -81,7 +81,6 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
         <Panel
           data-qa-geometry-member
           title={<><Archive size={16} aria-hidden /> Para campo</>}
-          hint="El paquete por distrito, el Excel operativo y los reemplazos puntuales se arman con UMP de selección aleatoria: en una muestra por cuotas no aplican."
         >
           <ul className="rec-terr-piezas-lista" data-qa-geometry-group="material-campo/territorial/paquetes-cuotas/piezas" data-qa-geometry-contract="intrinsic">
             <li className="rec-terr-pieza">
