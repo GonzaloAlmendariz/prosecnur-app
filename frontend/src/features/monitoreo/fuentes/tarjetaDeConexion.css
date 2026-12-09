@@ -344,6 +344,23 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+/* Un estado largo ("Fase no activa, sin formulario conectado") parte en dos
+ * líneas dentro de su columna en vez de salirse de la tarjeta. */
+.mon-conexion-lado > .pulso-estado-chip {
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+  text-align: right;
+}
+
+.mon-conexion-lado > .pulso-estado-chip .pulso-estado-chip-rotulo {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .mon-conexion-acciones {
