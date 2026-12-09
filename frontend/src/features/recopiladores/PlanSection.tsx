@@ -13,7 +13,7 @@ import { VacioSinPlanCard } from "./VacioSinPlanCard";
 import { vacioSinPlan, type DestinoDelVacio } from "./vacioSinPlan";
 import { capitalizarDelMarco } from "./textoDelMarco";
 import { codigoOperativoDe } from "./codigoOperativo";
-import { formaDelOperativo, type FormaDelOperativo } from "./formaDelOperativo";
+import { formaDesdeCadenas, type FormaDelOperativo } from "./formaDelOperativo";
 import { nombreCortoDeFacultad } from "./nombreDeFacultad";
 import { fechaDeCorrida } from "./fechaDeCorrida";
 import { avisoDeLaLista, nombreDelModulo, planVigente } from "./origen";
@@ -242,7 +242,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
     })),
     [unidades],
   );
-  const forma = useMemo(() => formaDelOperativo(unidades), [unidades]);
+  const forma = useMemo(() => formaDesdeCadenas(operativo), [operativo]);
   const conDocente = useMemo(() => planTraeDocente(unidades), [unidades]);
   // Qué cadenas están desplegadas. Colapsadas por defecto: la reserva importa
   // el día que su titular se cae, no antes.
