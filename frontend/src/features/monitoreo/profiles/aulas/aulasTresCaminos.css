@@ -66,7 +66,7 @@
 .aulas-cam-alto h4 {
   margin: 0;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: 700;
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .aulas-cam-cuantos {
@@ -81,14 +81,14 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.aulas-cam-cuantos span { font-size: var(--pulso-type-micro-size); color: var(--pulso-text-faint); }
+.aulas-cam-cuantos span { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); color: var(--pulso-text-faint); }
 
 /* «Circunstancia» y no «cuándo usarlo»: lo que define el camino es un hecho
    que ya pasó, no una instrucción. */
 .aulas-cam-cuando { margin: 0; display: grid; gap: 2px; }
 .aulas-cam-cuando dt {
   font-size: var(--pulso-type-micro-size);
-  font-weight: 600;
+  font-weight: var(--pulso-type-micro-weight);
   color: var(--pulso-text-faint);
 }
 .aulas-cam-cuando dd {
@@ -145,7 +145,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: var(--pulso-type-micro-size);
-  font-weight: 600;
+  font-weight: var(--pulso-type-micro-weight);
 }
 .aulas-cam-donde.es-sheets {
   background: var(--pulso-surface-3);

@@ -56,8 +56,8 @@
   align-items: center;
   gap: var(--pulso-space-2);
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-cdur-cifra-rotulo i,
@@ -97,7 +97,7 @@
 .mon-cdur-cifra-valor b {
   color: var(--pulso-text);
   font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-kpi-weight);
   line-height: 1.1;
 }
 
@@ -148,8 +148,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: left;
   white-space: nowrap;
 }
@@ -252,8 +252,8 @@
 .mon-cdur-ficha h4 {
   margin: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   overflow-wrap: anywhere;
 }
 
@@ -283,6 +283,7 @@
 .mon-cdur-ficha dt {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cdur-ficha dd {
@@ -463,6 +464,7 @@
   margin: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cdur-umbral-estado.is-error {
@@ -599,8 +601,8 @@
 
 .mon-cdur-resp-nombre b {
   overflow: hidden;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -610,6 +612,7 @@
 .mon-cdur-resp-nombre span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   white-space: normal;
 }
 
@@ -739,6 +742,7 @@ li.is-abierta .mon-cdur-resp-chevron {
 .mon-cdur-tablero-cifras small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cdur-tablero-cifras b {
@@ -840,6 +844,7 @@ li.is-abierta .mon-cdur-resp-chevron {
   margin: 2px 0 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cdur-ficha-cifra {
@@ -853,6 +858,7 @@ li.is-abierta .mon-cdur-resp-chevron {
 .mon-cdur-ficha-cifra span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .mon-cdur-ficha-cifra b {
@@ -933,6 +939,7 @@ li.is-abierta .mon-cdur-resp-chevron {
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

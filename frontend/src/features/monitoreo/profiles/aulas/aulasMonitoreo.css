@@ -2622,6 +2622,7 @@
 /* Un escalón real: 15/700 contra los 12 del cuerpo. */
 .mon-profile-page.is-aulas-flow .mon-profile-panel > .mon-profile-panel-head h3 {
   font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-type-title-weight);
   letter-spacing: -0.01em;
 }
 

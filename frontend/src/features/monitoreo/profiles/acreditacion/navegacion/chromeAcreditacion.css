@@ -76,7 +76,7 @@
   display: block;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   /* En caja normal: en versalitas, a 10 px (el piso) «CORTE» no cabía en los
      40 px de la cápsula y se partía «Cort/e» (P1 de la pasada de formato). */
   white-space: nowrap;

@@ -124,7 +124,7 @@
   align-items: center;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
 }
@@ -177,8 +177,8 @@
 }
 
 .mon-falt-tarjeta-linea > strong {
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-card-size, 14px);
+  font-weight: var(--pulso-type-card-weight, 700);
   font-variant-numeric: tabular-nums;
 }
 
@@ -316,8 +316,8 @@
 .mon-falt-calor-tabla thead th {
   padding: 0 0 var(--pulso-space-1);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: center;
   white-space: nowrap;
 }
@@ -366,6 +366,7 @@
 
 .mon-falt-calor-celda small {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   opacity: 0.82;
 }
 
@@ -410,7 +411,7 @@
   color: var(--pulso-text-soft);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-subtitle-weight);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -495,8 +496,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: left;
   white-space: nowrap;
 }
@@ -875,6 +876,7 @@
   margin-inline-end: 6px;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -977,6 +979,7 @@
   }
 
   .mon-falt-calor-celda b {
-    font-size: var(--pulso-type-body-size);
+    font-size: var(--pulso-type-subtitle-size);
+    font-weight: var(--pulso-type-subtitle-weight);
   }
 }

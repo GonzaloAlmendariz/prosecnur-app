@@ -64,7 +64,7 @@
   overflow: hidden;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-type-micro-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -81,6 +81,7 @@
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -150,7 +151,7 @@
 .aulas-ag-titulo {
   margin: 0;
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .aulas-ag-cuenta {

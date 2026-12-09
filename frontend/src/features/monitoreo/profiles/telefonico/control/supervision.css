@@ -278,7 +278,8 @@
 .mon-sup-rondas-titulo > b {
   flex: none;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .mon-sup-rondas-cabecera:has(> .mon-tel-rotulo) > .mon-sup-rondas-titulo {
@@ -394,9 +395,9 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-chip);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
   font-style: normal;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
 }
 
@@ -694,6 +695,7 @@
   overflow: hidden;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
