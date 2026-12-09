@@ -579,7 +579,6 @@ input.tablero-datos-rotulo.is-sugerido {
   gap: var(--pulso-space-2);
   margin: 0;
   padding: var(--pulso-space-3);
-  border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface-2);
 }

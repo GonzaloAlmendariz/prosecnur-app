@@ -60,3 +60,13 @@ La auditoría la hizo el frente de revisión estética de todos los módulos; su
 | P2 | A 1024, las cuatro cifras de Contenido caían en dos filas de tarjetas altas | `publicacion/publicacion.css` | Hecho: entre 760 y 1100 px van en una fila (medido a 1024 y 1366) |
 | P3 | A 1024, la tabla de Datos, Preguntas pedía barra horizontal (856 px de columnas en 813 px) y cortaba el Rótulo | `datos/PestanaPreguntas.tsx` | Hecho: columnas de 780 px; a 1024 `scrollWidth` = `clientWidth` = 813; a 1440 se reparten |
 | P4 | Presentar: el bloque queda centrado en alto y deja aire entre título y gráfico | motor de escenas | Se mantiene: el centrado es del patrón de escena aprobado; cambiarlo afecta todas las láminas |
+| P5 | Posición y tamaño dejaba bajar el alto de barras en columnas, cruce agrupado y barras que comparan bases por debajo del piso de su forma (hallazgo de revisión automática en el PR) | `editor/inspector/formato/modeloFormato.ts` (`posicionPedida` usa `altoMinimoDeForma`) | Hecho, con test: columnas 4 filas, agrupadas y comparar bases 5 |
+| P6 | La vista previa de Territorio sumaba una caja propia a `datos.css` (contrato `cajasPropias`) | `datos/datos.css` | Hecho: fondo y radio, sin borde |
+
+## Auditoría transversal del 2026-12-09 (hallazgos que caen en el Dashboard)
+
+| Ítem | Qué | Dónde vive | Estado |
+|---|---|---|---|
+| T7 | A 1024 el título del tablero se cortaba con sitio libre en la barra | `navegacion/barra.css`, `tablero.css` | Hecho: sin tope fijo de ancho; a 1024, 1180, 1280 y 1366 el título entra entero en Diseño, Recorridos y Publicación, sin solapes ni desborde de la barra |
+| T1/T4/T6 | Vacío de Datos, Filtros como texto suelto | `datos/PestanaFiltros.tsx` | La lista de filtros declarados ya usa EmptyState ("Ningún filtro declarado"). La línea "Sin filtros: el lector ve todo el estudio" es la vista previa de la barra del lector y reproduce cómo la ve el lector, por eso no lleva EmptyState |
+| T12 | "SIN INF" en mayúsculas | lista del cuestionario | Igual que D16: es el rótulo de la opción en el instrumento; el analista lo cambia desde Rótulo. Renombrarlo solo en el Dashboard haría que la misma opción se llame distinto en Procesamiento y en Gráficos |
