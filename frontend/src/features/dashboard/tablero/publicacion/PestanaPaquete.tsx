@@ -239,7 +239,6 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
           <ul className="tablero-publicacion-lista tablero-publicacion-marcas">
             <li data-si="no"><Minus size={14} aria-hidden="true" /><span>La base de datos, ni respuestas por persona ni identificadores</span></li>
             {tablero.mostrar_casos ? null : <li data-si="no"><Minus size={14} aria-hidden="true" /><span>El número de casos de cada opción</span></li>}
-            <li data-si="no"><Minus size={14} aria-hidden="true" /><span>El número de casos de cada categoría de filtro</span></li>
             <li data-si="no"><Minus size={14} aria-hidden="true" /><span>Las notas del expositor de los recorridos</span></li>
           </ul>
         </SeccionDeHoja>

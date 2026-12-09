@@ -62,6 +62,18 @@ export function repartoDeLeyenda(anchos: readonly number[], disponible: number, 
   return null;
 }
 
+/**
+ * Escala con la que se ve una caja: la del lienzo de Diseño (`transform: scale`) o 1. Se mide en la lista entera, donde el
+ * redondeo de `offsetWidth` pesa poco; una razón a menos de 1 % de 1 es ese redondeo y no una escala.
+ */
+export function escalaVista(el: HTMLElement): number {
+  const maqueta = el.offsetWidth;
+  const visto = el.getBoundingClientRect().width;
+  if (!maqueta || !visto) return 1;
+  const escala = visto / maqueta;
+  return Math.abs(escala - 1) < 0.01 ? 1 : escala;
+}
+
 /** Leyendas que se reparten: las de la escala (y de los tipos que la usan) y la de la dona cuando va debajo. */
 const LEYENDAS = ".tb-escala-ley, .tb-dona-ley";
 
@@ -78,6 +90,7 @@ export function repartirLeyendas(raiz: HTMLElement): void {
   // Lectura de todo.
   const medidas = leyendas.map((l, i) => {
     const estilo = getComputedStyle(l);
+    const escala = escalaVista(l);
     const padre = l.parentElement;
     const ep = padre ? getComputedStyle(padre) : null;
     const disponible = padre && ep ? padre.clientWidth - (Number.parseFloat(ep.paddingLeft) || 0) - (Number.parseFloat(ep.paddingRight) || 0) : 0;
@@ -85,7 +98,10 @@ export function repartirLeyendas(raiz: HTMLElement): void {
       enFila: enFila[i],
       hueco: Number.parseFloat(estilo.columnGap) || 0,
       disponible,
-      anchos: [...l.children].map((li) => (li instanceof HTMLElement ? li.offsetWidth : 0)),
+      // Ancho con decimales: `offsetWidth` redondea, y una fila de 160.16 + 14 + 97.97 px medida como 272 no cabía en el
+      // tope de 272 px y saltaba a una tercera línea (leyenda de Líneas en el visor a 1024). El rectángulo viene a la
+      // escala del lienzo (`transform: scale`): se pasa a píxeles de maqueta, los del hueco, el disponible y el tope.
+      anchos: [...l.children].map((li) => (li instanceof HTMLElement ? li.getBoundingClientRect().width / escala : 0)),
       bajoDona: l.classList.contains("tb-dona-ley"),
     };
   });

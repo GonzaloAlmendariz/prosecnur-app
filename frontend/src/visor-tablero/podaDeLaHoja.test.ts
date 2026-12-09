@@ -1,0 +1,44 @@
+/**
+ * La poda de la hoja del visor publicado (`vite.visor.purga.ts`) no puede dejar selectores inválidos. Partía el selector
+ * por toda coma: `:is(.tb-segmentado, .tb-mapa-medida) > button.is-activo`, con `.tb-segmentado` fuera del visor,
+ * quedaba en `.tb-mapa-medida) > button.is-activo`, que el navegador descarta entero. El segmentado "Casos, Porcentaje"
+ * del mapa publicado no marcaba la opción elegida.
+ */
+
+import { describe, expect, it } from "vitest";
+
+import { partesDelSelector, podarSelector } from "../../vite.visor.purga";
+
+const viva = (muertas: string[]) => (c: string) => !muertas.includes(c);
+
+describe("poda de la hoja del visor", () => {
+  it("parte solo por las comas de primer nivel", () => {
+    expect(partesDelSelector(":is(.a, .b) > button, .c")).toEqual([":is(.a, .b) > button", " .c"]);
+    expect(partesDelSelector('.a[data-x="1,2"], .b:not(.c, .d)')).toEqual(['.a[data-x="1,2"]', " .b:not(.c, .d)"]);
+  });
+
+  it("una alternativa muerta de :is() no rompe ni mata la regla", () => {
+    const sel = ":is(.tb-segmentado, .tb-mapa-medida) > button.is-activo";
+    expect(podarSelector(sel, viva(["tb-segmentado"]))).toBe(sel);
+  });
+
+  it("quita la parte de primer nivel que exige una clase muerta y conserva las vivas", () => {
+    expect(podarSelector(".tb-a > b, .tb-muerta > b, .tb-c", viva(["tb-muerta"]))).toBe(".tb-a > b, .tb-c");
+    expect(podarSelector(".tb-muerta, .tb-muerta2 i", viva(["tb-muerta", "tb-muerta2"]))).toBeNull();
+  });
+
+  it("nunca deja paréntesis sin pareja", () => {
+    const casos = [
+      ":is(.x, .y) .z, .w:not(.x, .q)",
+      ":where(.tb-a, .tb-b):hover, .tb-c",
+      ".tb-a:has(> .tb-b, > .tb-c), :is(.tb-d,.tb-e)",
+    ];
+    for (const sel of casos) {
+      for (const muerta of ["x", "y", "z", "w", "q", "tb-a", "tb-b", "tb-c", "tb-d", "tb-e"]) {
+        const r = podarSelector(sel, viva([muerta]));
+        if (r === null) continue;
+        expect([...r].filter((c) => c === "(").length).toBe([...r].filter((c) => c === ")").length);
+      }
+    }
+  });
+});
