@@ -18,7 +18,7 @@ import { FlujoDelOrigen } from "./FlujoDelOrigen";
 import { PaquetePorFacultad } from "./PaquetePorFacultad";
 import { SheetsDelEstudio } from "./SheetsDelEstudio";
 import { filasDeVinculacion } from "./accesosDeVinculacion";
-import { CuerpoDeVinculacion } from "./TablaDeVinculacion";
+import { CuerpoDeVinculacion, causaComun } from "./TablaDeVinculacion";
 
 const pedidas = vi.hoisted(() => ({ ids: [] as string[], grandes: [] as string[], falla: false }));
 
@@ -176,6 +176,18 @@ describe("Flujo, enlace, vinculación, paquete y Sheets", () => {
     const html = renderToStaticMarkup(<table><CuerpoDeVinculacion filas={filasDeVinculacion(p, despliegue(p))} rotuloDeEstado={(e) => e} onQr={() => undefined} /></table>);
     for (const col of ["Curso-horario", "Código", "Enlace", "QR"]) expect(html).toContain(`<th>${col}</th>`);
     expect(html).toContain("Descargar el QR de CH 1");
+  });
+
+  it("la causa que comparten todas las filas sin enlace va una vez, en el título de la tabla", () => {
+    const fila = (accessId: string, url: string | null, causa: string | null) =>
+      ({ accessId, url, causa, cursoHorario: accessId, curso: "", codigo: "", estado: "ready" }) as unknown as Parameters<typeof causaComun>[0][number];
+    const sin = [fila("a", null, "El acceso no trae la dirección del formulario."), fila("b", null, "El acceso no trae la dirección del formulario.")];
+    expect(causaComun(sin)).toBe("El acceso no trae la dirección del formulario.");
+    const html = renderToStaticMarkup(<table><CuerpoDeVinculacion filas={sin} rotuloDeEstado={(e) => e} onQr={() => undefined} /></table>);
+    expect(html).toContain("<caption");
+    expect(html.match(/>Sin enlace</g)).toHaveLength(2);
+    expect(causaComun([sin[0], fila("c", "https://x.org/f", null)])).toBeNull();
+    expect(causaComun([sin[0], fila("d", null, "Falta el código del aula en el enlace.")])).toBeNull();
   });
 
   it("el árbol del paquete separa por facultad y abre solo la primera", () => {

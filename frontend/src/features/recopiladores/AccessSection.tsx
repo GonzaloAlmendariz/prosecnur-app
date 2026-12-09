@@ -5,9 +5,6 @@ import {
   apiRecopiladoresDeploymentPreview,
   apiRecopiladoresDeploymentPut,
   apiRecopiladoresProviderPreflight,
-  type CapabilityImplementation,
-  type CapabilityPolicy,
-  type CapabilitySupport,
   type CollectionAdapterId,
   type CollectionCapabilityPreflight,
   type CollectionDeployment,
@@ -36,6 +33,7 @@ import { VacioSinPlanCard } from "./VacioSinPlanCard";
 import { vacioSinPlan } from "./vacioSinPlan";
 import { mapaDeCodigosDelPlan, titularesDelPlan } from "./codigoOperativo";
 import "./styles/access.css";
+import { laAppLoHace, nombreDeCapacidad, plataformaAdmite } from "./capacidadDelCanal";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { AulasSinAcceso, ChequeosDelOrigen, CifrasDeAccesos } from "./AccesosTablero";
 import { EnlaceDeAula } from "./aulas/EnlaceDeAula";
@@ -162,43 +160,7 @@ function capabilityTone(capability: { implementation?: string; policy?: string }
   return "is-pending";
 }
 
-// El preflight (`collection_capability_preflight/v1`, api/R/collection_adapters.R)
-// habla en claves y enums en inglés a propósito -es un contrato interno-, pero
-// eso no debería llegar tal cual a la pantalla del analista. Estas tablas son
-// la traducción; si el backend agrega una capability o un valor de enum
-// nuevo, el fallback deja ver el crudo en vez de romper, pero conviene
-// sumarlo acá (mismo patrón que BINDING_LABELS en MaterialsSection.tsx).
-const CAPABILITY_LABELS: Record<string, string> = {
-  local_generation: "Generación local del enlace/QR",
-  remote_read: "Lectura desde el proveedor",
-  remote_write: "Escritura hacia el proveedor",
-  native_link_reuse: "Reutilización de enlace nativo",
-};
-
-const SUPPORT_LABELS: Record<CapabilitySupport, string> = {
-  supported: "Soportado",
-  unsupported: "No soportado",
-  unknown: "Sin observar",
-};
-
-const IMPLEMENTATION_LABELS: Record<CapabilityImplementation, string> = {
-  available: "Disponible",
-  partial: "Parcial",
-  planned: "Planeada",
-  unavailable: "No disponible",
-};
-
-const POLICY_LABELS: Record<CapabilityPolicy, string> = {
-  allowed_v1: "Habilitada en esta versión",
-  allowed_explicit: "Requiere autorización explícita",
-  disabled_v1: "Deshabilitada en esta versión",
-  future: "Prevista para una versión futura",
-};
-
-function policyLabel(value: string | undefined): string | null {
-  if (!value) return null;
-  return POLICY_LABELS[value as CapabilityPolicy] ?? value;
-}
+// La traducción del preflight a palabras del analista vive en capacidadDelCanal.ts.
 
 export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculacion }: Props) {
   const plan = payload?.state.plan ?? null;
@@ -481,17 +443,9 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
               <div className="rec-capability-grid" data-qa-geometry-group="recopiladores/capabilities" data-qa-geometry-contract="equal">
                 {Object.entries(preflight.capabilities).map(([name, capability]) => (
                   <article key={name} className={capabilityTone(capability)}>
-                    <strong>{CAPABILITY_LABELS[name] ?? name.replaceAll("_", " ")}</strong>
-                    <span>
-                      {capability.provider_support
-                        ? SUPPORT_LABELS[capability.provider_support]
-                        : capability.observed === false ? "No observado" : "Sin observar"}
-                    </span>
-                    <small>
-                      {(capability.implementation ? IMPLEMENTATION_LABELS[capability.implementation] : null)
-                        ?? policyLabel(capability.source)
-                        ?? "Sin implementación"}, {policyLabel(capability.policy) ?? "Sin política"}
-                    </small>
+                    <strong>{nombreDeCapacidad(name)}</strong>
+                    <span>{laAppLoHace(capability)}</span>
+                    <small>{plataformaAdmite(capability)}</small>
                   </article>
                 ))}
               </div>

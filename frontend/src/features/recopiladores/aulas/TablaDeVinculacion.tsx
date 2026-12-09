@@ -62,13 +62,22 @@ export function useQrDeVinculacion(): { descargar: (fila: FilaDeVinculacion) => 
   return { descargar, contenedor: <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} /> };
 }
 
+/** La causa que comparten todas las filas sin enlace, si todas la comparten: se dice una vez y no en cada fila. */
+export function causaComun(filas: readonly FilaDeVinculacion[]): string | null {
+  if (!filas.length || filas.some((f) => f.url)) return null;
+  const causas = new Set(filas.map((f) => f.causa ?? ""));
+  return causas.size === 1 ? [...causas][0] || null : null;
+}
+
 export function CuerpoDeVinculacion({ filas, rotuloDeEstado, onQr }: {
   filas: readonly FilaDeVinculacion[];
   rotuloDeEstado: (estado: string) => string;
   onQr: (fila: FilaDeVinculacion) => void;
 }) {
+  const comun = causaComun(filas);
   return (
     <>
+      {comun ? <caption className="rec-aul-vinculacion-aviso">{comun} Ningún aula tiene enlace todavía.</caption> : null}
       <thead><tr><th>Curso-horario</th><th>Código</th><th>Enlace</th><th>QR</th><th>Estado</th></tr></thead>
       <tbody>
         {filas.map((f) => (
@@ -76,7 +85,7 @@ export function CuerpoDeVinculacion({ filas, rotuloDeEstado, onQr }: {
             <td title={f.accessId}><strong>{f.cursoHorario}</strong><small>{f.curso}</small></td>
             <td><span className="rec-aul-etiqueta">{f.codigo || "Sin código"}</span></td>
             <td className="rec-aul-vinculacion-enlace">
-              {f.url ? <span title={f.url}>{f.url}</span> : <span className="rec-aul-sin-enlace">{f.causa}</span>}
+              {f.url ? <span title={f.url}>{f.url}</span> : <span className="rec-aul-sin-enlace" title={f.causa ?? undefined}>{comun ? "Sin enlace" : f.causa}</span>}
             </td>
             <td>
               <PulsoButton
