@@ -82,6 +82,14 @@ Decisión de Gonzalo del 09-12: "Barra mínima y cifras una vez".
 | M19 | Libro de barrido: las cinco opciones sueltas pasan a tres grupos rotulados en una fila ("Orden y filtro", "Columnas", "Desplegables"); la frase del libro y "Generar y subir a Drive" comparten la primera fila (secuela de M3, como el Traspaso) | `telefonica/HojaBarrido.tsx`, `telefonica/libro.css`, `campanas/traspasoAMonitoreo.css` | ☑ captura 1440; medido: los tres grupos en una fila y el botón termina en el borde de la tabla |
 | M24 | Columna de código en Códigos de resultado: se mantiene el código completo, porque es el valor que recibe la plataforma; acortarlo lo haría distinto del que se carga | sin cambio | ☑ decidido, sin cambio |
 
+## Pasada fina medida (mejoras-finas.md, sección Material de campo)
+
+| N.° | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| F1 (M6) | El correo terminaba en x 1383 y las demás campañas en 1398: el contenedor de las pestañas del correo reservaba un segundo canal de barra. Ahora la pestaña de adentro es la única dueña del scroll | `styles/recopiladores-shell.css` (`.rec-correo-pestanas`) | ☑ medido: cabecera y tarjeta terminan en 1398 en Reglas |
+| F2 | La primera tarjeta quedaba a 12 px de la cabecera en correo y aulas y a 28 px en telefónica y territorial. Ahora a 16 px en todas | `styles/recopiladores-shell.css` (`.rec-cabecera-pestana`) | ☑ medido en correo, telefónica y aulas: 16 px |
+| F3 | Contactos: cabecera de tabla como la del kit (antes 13/600, las demás 11/600); títulos de tarjeta como `.pulso-panel-title`; "Todas las columnas" con el interruptor pequeño del resto | `correos/contactos/contactos.css`, `ListaDeContactos.tsx` | ☑ tests |
+
 ## Guía (capítulo 02 y Sesión 2)
 
 | # | Qué cambia en la guía | Láminas o páginas | Estado |
