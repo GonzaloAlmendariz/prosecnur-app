@@ -102,6 +102,11 @@
      600 porque Segoe UI renderiza Medium más liviano que SF Pro. */
   --pulso-control-weight: 500;
   --pulso-heading-weight: 640;
+  /* Pesos que boot.css usa: sin este espejo de tokens.css el arranque los resolvía a 400 (el antetítulo
+     y los títulos de las tarjetas de acción salían sin su peso). */
+  --pulso-weight-regular: 400;
+  --pulso-weight-semibold: 600;
+  --pulso-weight-bold: 700;
   color: var(--pulso-text);
   background: var(--pulso-bg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
@@ -299,7 +304,7 @@ input {
   gap: 8px;
   color: var(--pulso-text-soft);
   font-size: 13px;
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .boot-path-field input {
@@ -311,6 +316,7 @@ input {
   background: var(--pulso-surface);
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13px;
+  font-weight: var(--pulso-weight-regular);
   transition: border-color var(--motion-dur-fast) ease, box-shadow var(--motion-dur-fast) ease;
 }
 
@@ -766,14 +772,13 @@ input {
 
 .boot-empty strong {
   color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-type-body-weight);
+  font-size: 13.5px;
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .boot-empty span {
   max-width: 30ch;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-type-body-weight);
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
@@ -1004,8 +1009,8 @@ input {
 }
 
 .boot-action-card-hint {
-  font-size: var(--pulso-type-control-size);
-  font-weight: var(--pulso-type-control-weight);
+  font-size: 12.5px;
+  font-weight: var(--pulso-weight-regular);
   color: var(--pulso-text-soft);
   line-height: 1.4;
 }
