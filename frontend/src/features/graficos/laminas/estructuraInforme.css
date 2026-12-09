@@ -267,7 +267,8 @@
 }
 
 .pulso-f6-lamina-pos {
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   /* F8 (2026-12-09): texto de 11.5 px con text-faint daba 4.18:1; va en text-soft. */
   color: var(--pulso-text-soft);
@@ -376,8 +377,8 @@
 .pulso-f6-acciones-rotulo {
   flex: 1;
   min-width: 0;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   color: var(--pulso-text-faint);
   white-space: nowrap;
 }

@@ -122,6 +122,7 @@
 .pulso-cn-palabra {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
 }
 
 .pulso-cn-numero.pulso-input {
@@ -138,6 +139,7 @@
   gap: var(--pulso-space-1);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
