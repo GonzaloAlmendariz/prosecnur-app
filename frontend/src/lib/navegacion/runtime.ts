@@ -32,7 +32,7 @@ import { panelesMontados } from "./paneles";
 export type EstadoListo = {
   listo: boolean;
   /** Motivo del "todavía no", para que el runner reporte en vez de adivinar. */
-  motivo?: "warm-start" | "sin-proyecto-abierto" | "sin-marca-de-readiness" | "marca-en-false";
+  motivo?: "warm-start" | "sin-proyecto-abierto" | "sin-marca-de-readiness" | "marca-en-false" | "navegando";
   marca?: string;
   /** Con `marca-en-false`: QUÉ superficie sigue sin cumplir, para no buscarla a ojo. */
   pendiente?: string;
@@ -148,6 +148,43 @@ export function estadoListo(): EstadoListo {
     return { listo: false, motivo: "sin-proyecto-abierto" };
   }
   return evaluarMarcas(leerMarcas());
+}
+
+// ---------------------------------------------------------------------------
+// Tránsito tras `ir()`
+// ---------------------------------------------------------------------------
+//
+// Entre `ir()` y el primer render de la vista pedida, las marcas del DOM siguen
+// siendo las de la vista anterior, que ya estaba lista: `listo()` respondía
+// verde con la marca vieja durante ~0.7 s (medido el 2026-12-09 de Control ›
+// Avisos a Avance › Cuotas del telefónico) y el runner capturaba "Cargando".
+// Mientras las marcas no cambien, la respuesta es `navegando`; un tope evita
+// colgar al runner cuando el destino conserva la misma marca.
+
+export const TOPE_DE_TRANSITO_MS = 3000;
+
+export type Transito = { firma: string; desde: number };
+
+export function firmaDeMarcas(marcas: readonly MarcaLeida[]): string {
+  return marcas.map((marca) => `${marca.valor}:${marca.inactiva ? 1 : 0}`).join("|");
+}
+
+/** ¿Sigue la vista anterior en pantalla? `false` también cuando venció el tope. */
+export function sigueEnTransito(transito: Transito | null, firmaActual: string, ahora: number): boolean {
+  if (!transito) return false;
+  return firmaActual === transito.firma && ahora - transito.desde < TOPE_DE_TRANSITO_MS;
+}
+
+let transitoActual: Transito | null = null;
+
+function listoTrasNavegar(): EstadoListo {
+  if (transitoActual && typeof document !== "undefined") {
+    if (sigueEnTransito(transitoActual, firmaDeMarcas(leerMarcas()), Date.now())) {
+      return { listo: false, motivo: "navegando" };
+    }
+    transitoActual = null;
+  }
+  return estadoListo();
 }
 
 // ---------------------------------------------------------------------------
@@ -308,7 +345,7 @@ export function instalarPuenteNavegacion(navegar: NavegadorRuntime): () => void 
       ),
       montados: panelesMontados(),
     }),
-    listo: estadoListo,
+    listo: listoTrasNavegar,
     ir: (destino) => {
       const clave = typeof destino === "string"
         ? destino
@@ -330,6 +367,9 @@ export function instalarPuenteNavegacion(navegar: NavegadorRuntime): () => void 
       // Conserva el proyecto abierto: el `?pulso=` de dev no debe perderse al
       // saltar entre vistas durante un recorrido.
       const actual = direccionActual();
+      if (typeof document !== "undefined") {
+        transitoActual = { firma: firmaDeMarcas(leerMarcas()), desde: Date.now() };
+      }
       navegar(
         serializarDireccion({
           ...direccion,
