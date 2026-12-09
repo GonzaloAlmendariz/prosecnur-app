@@ -326,3 +326,22 @@ export function fraseDelReparto(reparto: { porLlamarAsignados: number; repartido
   const porLlamar = `${n(reparto.porLlamarAsignados)} por llamar, ya ${reparto.porLlamarAsignados === 1 ? "asignado" : "asignados"}`;
   return `${quien}; ${porLlamar}.${repartidos ? ` ${repartidos}.` : ""}`;
 }
+
+/**
+ * Mensaje para el chat del equipo con la cola a la vista: un caso por línea,
+ * con sus intentos, el último resultado y su fecha, en el orden de la tabla.
+ * Con la cola filtrada por un responsable es su lista de rellamadas; la app no
+ * reparte casos (se asignan en la hoja), así que esto es lo que se le manda.
+ */
+export function mensajeDeLaCola(titulo: string, casos: readonly CasoDeCola[], corte = ""): string {
+  const alCorte = corte ? ` al ${corte}` : "";
+  const cuantos = `${formatoConteo(casos.length)} ${casos.length === 1 ? "caso" : "casos"}`;
+  const lineas = casos.map((caso) => {
+    const intentos = caso.intentos == null ? "" : `${formatoConteo(caso.intentos)} ${caso.intentos === 1 ? "intento" : "intentos"}`;
+    const detalle = [intentos, caso.status, fechaDeCola(caso.fecha)].filter(Boolean).join(", ");
+    const quien = caso.sinAsignar ? " (sin asignar)" : "";
+    return `- ${caso.codigo}${quien}${detalle ? `: ${detalle}` : ""}`;
+  });
+  return [`${titulo}${alCorte} (${cuantos})`, ...lineas].join("\n");
+}
+

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fraseDelReparto } from "./colaDeInsistenciaModel";
+import { fraseDelReparto, mensajeDeLaCola, type CasoDeCola } from "./colaDeInsistenciaModel";
 
 describe("fraseDelReparto", () => {
   it('sin nadie en cola no dice "0 responsables" ni "0 por llamar"', () => {
@@ -16,5 +16,26 @@ describe("fraseDelReparto", () => {
     expect(fraseDelReparto({ equipo: 1, repartidos: 1, porLlamarAsignados: 1 })).toBe(
       "1 responsable con casos en cola; 1 por llamar, ya asignado. La hoja reparte 1 caso.",
     );
+  });
+});
+
+describe("mensajeDeLaCola", () => {
+  const caso = (extra: Partial<CasoDeCola>): CasoDeCola => ({
+    codigo: "TEL0001", responsable: "Carla Mendoza", sinAsignar: false, status: "No contesta", intentos: 1, fecha: "2026-11-09",
+    observacion: "", variableCuota: "", cuota: "", efectivaKobo: false, diasSinRegistro: null, criterio: "",
+    ordenTelefono: null, numTelefonos: null, telefonosIntentados: null, origen: null, ...extra,
+  });
+
+  it("un caso por línea con intentos, resultado y fecha, en el orden de la tabla", () => {
+    expect(mensajeDeLaCola("Cola de Carla Mendoza", [
+      caso({}),
+      caso({ codigo: "TEL0002", intentos: 3, status: "Apagado", fecha: "2026-11-12" }),
+      caso({ codigo: "TEL0003", intentos: null, status: "", fecha: null, sinAsignar: true }),
+    ], "16/11")).toBe([
+      "Cola de Carla Mendoza al 16/11 (3 casos)",
+      "- TEL0001: 1 intento, No contesta, 09/11",
+      "- TEL0002: 3 intentos, Apagado, 12/11",
+      "- TEL0003 (sin asignar)",
+    ].join("\n"));
   });
 });
