@@ -1,0 +1,119 @@
+/* La prueba del correo para aprobación (A4): bandeja, correo a su ancho y recuadro de firma. La mecánica de impresión
+   y las piezas comunes (cabecera, tablas, pie) son de impreso/impreso.css. */
+
+.rec-imp-nowrap {
+  white-space: nowrap;
+}
+
+.rec-imp-estado {
+  margin: 0 0 2mm;
+  color: var(--pulso-brand-navy);
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+.rec-imp-bandeja {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+  padding: 3mm 4mm;
+  border: 0.75pt solid var(--pulso-border);
+  border-radius: 2mm;
+}
+
+.rec-imp-bandeja > div {
+  display: grid;
+  grid-template-columns: 38mm 1fr;
+  gap: 3mm;
+}
+
+.rec-imp-bandeja dt {
+  color: var(--pulso-text-soft);
+  font-size: 9pt;
+  font-weight: 700;
+}
+
+.rec-imp-bandeja dd {
+  margin: 0;
+  font-size: 10.5pt;
+}
+
+.rec-imp-correo-marco {
+  display: flex;
+  justify-content: center;
+  padding: 4mm 0;
+  border-top: 0.5pt solid var(--pulso-border);
+  border-bottom: 0.5pt solid var(--pulso-border);
+}
+
+.rec-imp-correo {
+  width: 640px;
+  max-width: 100%;
+}
+
+.rec-imp-pie-nota,
+.rec-imp-texto {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: 9.5pt;
+}
+
+.rec-imp-texto {
+  color: var(--pulso-text);
+  font-size: 11pt;
+  line-height: 1.5;
+}
+
+.rec-imp-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2mm 6mm;
+  font-size: 10.5pt;
+}
+
+.rec-imp-casilla {
+  display: inline-block;
+  width: 4mm;
+  height: 4mm;
+  margin-right: -4mm;
+  border: 1pt solid var(--pulso-brand-navy);
+  border-radius: 0.6mm;
+  vertical-align: middle;
+}
+
+.rec-imp-opciones .rec-imp-casilla {
+  margin-right: 0;
+}
+
+.rec-imp-observaciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8mm;
+}
+
+.rec-imp-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: 9pt;
+  font-weight: 700;
+}
+
+.rec-imp-linea {
+  display: block;
+  border-bottom: 0.75pt solid var(--pulso-border-strong);
+}
+
+.rec-imp-firmas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12mm 10mm;
+  margin-top: 6mm;
+}
+
+.rec-imp-firma-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5mm;
+  padding-top: 8mm;
+}
