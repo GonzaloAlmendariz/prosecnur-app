@@ -64,7 +64,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-control-bg);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
@@ -109,7 +109,7 @@
 .cmv2-fuente-fila-elegir:focus-visible {
   outline: var(--mov-foco);
   outline-offset: 4px;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
 }
 
 .cmv2-fuente-chips {
@@ -130,6 +130,7 @@
   border-radius: 999px;
   background: var(--pulso-surface-2);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-muted);
   overflow-wrap: anywhere;
 }

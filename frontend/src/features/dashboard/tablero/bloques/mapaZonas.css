@@ -34,7 +34,7 @@
    su extremo. */
 .tb-zonas-filas { display: grid; grid-template-columns: fit-content(44%) minmax(0, 1fr); align-content: center; gap: clamp(6px, 2.2cqh, 16px) 14px; margin: 0; padding: 0; min-width: 0; max-width: 640px; max-height: 100%; list-style: none; color: var(--tb-texto); }
 /* Las filas comparten las columnas de la lista: los nombres toman el ancho del más largo y las barras empiezan juntas. */
-.tb-zonas-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-width: 0; min-height: 26px; border-radius: 6px; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-zonas-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-width: 0; min-height: 26px; border-radius: var(--pulso-control-radius); transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-zonas-filas[data-activa] > .tb-zonas-fila:not(.is-activa) { opacity: 0.45; }
 .tb-zonas-fila:focus-visible { outline: var(--mov-foco); outline-offset: 4px; }
 .tb-zonas-nombre { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; overflow-wrap: anywhere; }

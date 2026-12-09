@@ -57,8 +57,8 @@
 .mon-ocu-subtitulo {
   margin: 0 0 var(--pulso-space-1);
   color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .mon-ocu-cabecera {
@@ -190,8 +190,8 @@
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-bold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   text-align: left;
 }
 
@@ -359,7 +359,7 @@
   width: 46px;
   height: 40px;
   border: 1.5px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
@@ -630,8 +630,8 @@
 
 .mon-ocu-motivo {
   display: block;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   line-height: 1.25;
   text-align: right;
 }
@@ -677,8 +677,8 @@
 .mon-ocu-eje-titulo {
   align-self: center;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   white-space: nowrap;
   writing-mode: vertical-rl;
   transform: rotate(180deg);

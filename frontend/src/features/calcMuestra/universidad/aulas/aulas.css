@@ -65,7 +65,7 @@
   gap: 8px;
   padding: 11px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -75,7 +75,7 @@
   gap: 6px;
   padding: 10px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface-tint);
 }
 
@@ -140,7 +140,7 @@
   gap: 8px;
   padding: 11px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -211,7 +211,7 @@
   gap: 8px;
   padding: 11px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -346,7 +346,7 @@
   gap: 6px;
   padding: 11px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
 }
 
@@ -416,7 +416,7 @@
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-control-bg);
 }
 
@@ -424,7 +424,7 @@
   min-height: 30px;
   padding: 4px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-subtitle-size);
@@ -788,7 +788,7 @@
   height: 26px;
   padding: 0;
   border: 1px solid var(--cmv2-border);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--cmv2-surface);
   color: var(--pulso-text-muted);
   cursor: pointer;
@@ -867,7 +867,7 @@
   gap: 2px;
   padding: 8px 10px;
   border: 1px solid var(--cmv2-accent-border);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 56%, #fff);
 }
 
@@ -921,7 +921,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--cmv2-border);
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-surface);
   text-align: left;
   cursor: pointer;
@@ -951,7 +951,7 @@
   align-self: center;
   padding: 2px 6px;
   border: 1px solid var(--cmv2-accent-border);
-  border-radius: 6px;
+  border-radius: var(--pulso-control-radius);
   background: color-mix(in srgb, var(--cmv2-accent-soft) 70%, #fff);
   color: var(--cmv2-accent-fg);
   font-variant-numeric: tabular-nums;
@@ -1456,7 +1456,7 @@
 .cmv2-aulas-repro .cmv2-uni-cifra[data-monospace="true"] .cmv2-uni-cifra-valor {
   font-variant-numeric: tabular-nums;
   font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-type-title-weight);
   letter-spacing: 0;
 }
 
@@ -1578,13 +1578,13 @@
 .cmv2-aulas-stage-copy small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-weight: var(--pulso-type-micro-weight);
 }
 
 .cmv2-aulas-stage-copy strong {
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-black);
+  font-weight: var(--pulso-type-subtitle-weight);
   line-height: 1.25;
 }
 
@@ -1593,6 +1593,7 @@
   margin: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.45;
 }
 
@@ -1680,7 +1681,7 @@
 .cmv2-sexo-card {
   margin: 0 0 14px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   border: 1px solid var(--cmv2-border);
   background: var(--pulso-surface);
   min-width: 0;
@@ -1949,6 +1950,7 @@
 .cmv2-classroom-risk-resumen p {
   margin: 0;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   line-height: 1.5;
   color: var(--pulso-text-soft);
 }

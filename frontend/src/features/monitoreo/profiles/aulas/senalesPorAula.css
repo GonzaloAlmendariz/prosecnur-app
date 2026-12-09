@@ -287,7 +287,7 @@
   align-items: center;
   gap: 6px;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 86%, #fff);
-  border-radius: 10px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   padding: 5px 7px;
@@ -323,7 +323,7 @@
   display: inline-grid;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--pulso-border) 82%, #fff);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   cursor: pointer;

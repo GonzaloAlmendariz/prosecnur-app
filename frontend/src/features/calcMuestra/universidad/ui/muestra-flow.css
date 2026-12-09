@@ -111,7 +111,7 @@
   width: max-content;
   max-width: none;
   padding: 2px 8px;
-  border-radius: 9px;
+  border-radius: var(--pulso-radius);
   background: var(--cmv2-accent);
   color: var(--cmv2-surface, var(--pulso-surface));
   font-size: var(--pulso-type-micro-size);
