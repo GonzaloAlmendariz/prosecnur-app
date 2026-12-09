@@ -53,7 +53,7 @@ export type CabeceraDePestanaProps = {
 };
 
 /** El ancho de la cabecera manda cuántas cifras quedan sueltas. Sin medida (servidor, prueba) es `normal`. */
-function useDensidad(conAcciones: boolean): [(nodo: HTMLDivElement | null) => void, TabHeadingDensidad] {
+function useDensidad(conAcciones: boolean, firmaCifras: string): [(nodo: HTMLDivElement | null) => void, TabHeadingDensidad] {
   const [nodo, setNodo] = useState<HTMLDivElement | null>(null);
   const [densidad, setDensidad] = useState<TabHeadingDensidad>("normal");
   useLayoutEffect(() => {
@@ -67,7 +67,21 @@ function useDensidad(conAcciones: boolean): [(nodo: HTMLDivElement | null) => vo
     observador.observe(nodo);
     return () => observador.disconnect();
   }, [nodo, conAcciones]);
+  // R24 (2026-12-09): los umbrales suponen acciones de un par de botones. Con acciones anchas (la barra del informe de
+  // Gráficos) la tira de cifras quedaba más angosta que su texto y la última cifra se montaba sobre las acciones. Si
+  // la tira no cabe, la densidad baja un paso y la cifra de menor rango pasa al menú; al cambiar el ancho se vuelve a
+  // partir del umbral.
+  useLayoutEffect(() => {
+    if (!nodo || densidad === "tight") return;
+    const tira = nodo.querySelector<HTMLElement>(".pulso-cifras-pestana");
+    if (tira && tiraDesborda(tira)) setDensidad(densidad === "normal" ? "compact" : "tight");
+  }, [nodo, densidad, firmaCifras]);
   return [setNodo, densidad];
+}
+
+/** La tira de cifras pide más ancho del que la rejilla le da (cada cifra va en una línea, sin cortes). */
+export function tiraDesborda(tira: Pick<HTMLElement, "scrollWidth" | "clientWidth">): boolean {
+  return tira.scrollWidth > tira.clientWidth + 1;
 }
 
 export function CabeceraDePestana({
@@ -82,7 +96,7 @@ export function CabeceraDePestana({
   className,
 }: CabeceraDePestanaProps) {
   const conAcciones = acciones !== undefined && acciones !== null && acciones !== false;
-  const [medir, densidad] = useDensidad(conAcciones);
+  const [medir, densidad] = useDensidad(conAcciones, cifras.map((c) => `${c.clave}:${c.valor}:${c.base ?? ""}`).join("|"));
 
   return (
     <div ref={medir} className={["pulso-cabecera-pestana", className].filter(Boolean).join(" ")}>

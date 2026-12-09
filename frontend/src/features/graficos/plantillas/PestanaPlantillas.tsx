@@ -61,6 +61,7 @@ import { formatoDePlantilla, textosDelAdelanto } from "./modeloAdelantoVisual";
 import { useFormatoVigente } from "../formato/useFormatos";
 import { avisoDeReemplazoHecho, reemplazoEsElUltimoPaso } from "./deshacerReemplazo";
 import { MenuPlantillas } from "./MenuPlantillas";
+import { BotonReemplazar } from "./ConfirmarReemplazo";
 import { SeccionPlantilla } from "./SeccionPlantilla";
 import { pedidoDeInformeAparte } from "./informeAparte";
 import "./marcasPlantilla.css";
@@ -380,15 +381,16 @@ export default function PestanaPlantillas() {
                       {generandoAparte && <Loader2 size={14} className="pulso-spin" aria-hidden="true" />}
                       Crear informe aparte
                     </PulsoButton>
-                    <PulsoButton variant="secondary" onClick={() => void crearLaminas()} disabled={!puedeCrear} title={motivoNoCrear || undefined}>
-                      {creando && <Loader2 size={14} className="pulso-spin" aria-hidden="true" />}
-                      {`Reemplazar las ${formatoConteo(planActual.slides.length)} láminas`}
-                    </PulsoButton>
+                    <BotonReemplazar laminas={planActual.slides.length} plantilla={plantilla.nombre} creando={creando}
+                      disabled={!puedeCrear} title={motivoNoCrear || undefined} onConfirmar={crearLaminas} />
                   </div>
+                ) : hayLaminas ? (
+                  <BotonReemplazar laminas={planActual.slides.length} plantilla={plantilla.nombre} creando={creando}
+                    disabled={!puedeCrear} title={motivoNoCrear || undefined} onConfirmar={crearLaminas} />
                 ) : (
                   <PulsoButton variant="primary" onClick={() => void crearLaminas()} disabled={!puedeCrear} title={motivoNoCrear || undefined}>
                     {creando && <Loader2 size={14} className="pulso-spin" aria-hidden="true" />}
-                    {hayLaminas ? `Reemplazar las ${formatoConteo(planActual.slides.length)} láminas` : "Crear láminas"}
+                    Crear láminas
                   </PulsoButton>
                 )}
               </div>
