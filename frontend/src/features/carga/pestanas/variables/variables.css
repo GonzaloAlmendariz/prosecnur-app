@@ -550,3 +550,9 @@
     overflow: visible;
   }
 }
+
+/* Auditoría R21: sin base no se monta la columna derecha y la tabla ocupa el ancho entero en vez de dejar un
+   tercio de la mesa vacío. */
+.pulso-variables .pulso-mesa-pestana > :only-child {
+  grid-column: 1 / -1;
+}
