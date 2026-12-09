@@ -144,5 +144,16 @@ Recetario sintético (`api/inst/recetario_catalogo`), 142 láminas en PPTX y 68 
 | G6 | Word: el histograma por grupos dibujaba dentro de la imagen el título de la lámina, más ancho que la página | reporte_plan_ppt.R (render de barras numéricas) | Hecho: en el Word no lleva título propio (lo da "Gráfico N°") |
 | G7 | Word: la tabla de indicadores encimaba las cabeceras ("Quinto cicloSexto ciclo") | graficos_tabla_indicadores.R | Hecho: la cabecera se parte al ancho de su columna; visto en PNG |
 | G8 | Escala por público con muchas filas: la última barra baja hasta la leyenda (láminas 53, 72 y 77) porque el piso de grosor no deja comprimir más y el motor evita partir en dos | lamina_escala.R (rama `tot > disp` con `.std_evitar_cont`) | Bloqueado: decisión de diseño entre partir la lámina, adelgazar las barras bajo el piso o mover la leyenda |
-| G9 | Etiquetas de cima del histograma por grupos ("H 24 (42%), M 29 (51%)...") se pisan entre barras vecinas | graficador_barras_numericas.R | Pendiente: densidad del rótulo; propuesta: dos líneas o solo el total |
+| G9 | Histograma por grupos: sin leyenda (nada decía qué color era cada grupo), rótulos "24(42%)" sin espacio y líneas pegadas. El "se pisan" de la primera lectura era del PNG chico: a 110 ppp no se tocan | graficador_barras_numericas.R, graficos_histograma_grupos.R | Hecho: leyenda abajo, "H 24 (42%)", interlineado 0.95. Visto en render de la lámina de meses hasta el primer empleo |
+| G11 | `cowplot::get_legend()` (1.1.3 con ggplot2 4) devuelve la caja vacía de la derecha: el histograma, las apiladas, el boxplot, la torta, el radar y media y rango podían quedar sin leyenda abajo | los seis graficadores | Hecho: todos piden la leyenda por `.pulso_leyenda_grob()` (ya existía para las agrupadas). Contrato test-leyenda-grob-graficadores.R |
 | G10 | Láminas de plantilla de cliente con gráfico en imagen (rvg) se ven estiradas en la nube | stub de rvg del contenedor | No es defecto: en la nube rvg es un stub que dibuja PNG de 1600x1000; CI y la máquina de Gonzalo usan rvg real |
+
+## Evaluación funcional de Procesamiento (09-12, pedido de Gonzalo 11:11)
+
+| Ítem | Función | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|---|
+| EF1 | Analítica > Cruces | En la primera visita de un estudio de cuatro bases decía "El formulario no trae preguntas" mientras la API devolvía 85 variables: el aviso no esperaba a que la lista se leyera | CrucesPane.tsx, VistaPreviaDeCruces.tsx, crucesModelo.ts | Hecho: mientras no se lee la lista dice "Las preguntas aparecen al elegir una variable de cruce."; tests de crucesModelo |
+| EF2 | Analítica > Ficha técnica | 19 campos vacíos aunque el proyecto ya sabe el nombre del estudio, los casos de la base y si hay ponderación | ficha_tecnica_sugerencias_estudio.R, router_analitica.R | Hecho: sugiere estudio, tamaño de la muestra y ponderación sin pisar lo declarado; 3 tests |
+| EF3 | Analítica > Base panel | En acrconta_mazo quedó en "Buscando identificador y mediciones" | router_analitica.R | No es defecto: `/api/analitica/panel/info` responde en 0.7 s con 4 bases y clave `respondent_id`; la espera era Plumber ocupado con otro trabajo (un solo hilo) |
+| EF4 | Carga > Variables, "Nuevo indicador" | ¿Duplica el editor de Analítica? | MesaDeVariables.tsx | Final: es un enlace a la galería de indicadores de Analítica, no un segundo editor |
+
