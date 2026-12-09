@@ -37,7 +37,7 @@ export function Columnas({ bloque, carga, contexto, resaltado, alResaltar }: Blo
   const noSustantivas = noSustantivasDe(contexto, variable);
   const histograma = bloque.tipo === "histograma";
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} datos={r} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
         (res) => {

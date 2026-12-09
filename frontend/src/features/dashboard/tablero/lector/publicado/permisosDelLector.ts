@@ -1,7 +1,7 @@
 /**
  * Qué puede hacer el lector con un bloque (plan, etapa E5; grupo "Lector" del
  * inspector, prototipo `22-v15-maq-lienzo-inspector-interaccion`): resaltar con un
- * clic, bajar su imagen y verlo a pantalla completa. Vive en
+ * clic, bajar su imagen o sus cifras y verlo a pantalla completa. Vive en
  * `bloque.interaccion.lector`; todo vale `true` de partida y solo se escribe lo
  * que el analista apaga. Responder a los filtros es la consulta (`consulta.cortes`).
  *
@@ -13,13 +13,14 @@ import type { ObjetoLibre } from "../../modelo/tipos";
 export const PERMISOS_DEL_LECTOR = [
   ["resaltar", "Resaltar con un clic", "Un clic en una opción la resalta en los bloques de la misma pregunta"],
   ["imagen", "Imagen del bloque", "El lector baja el bloque como imagen"],
+  ["datos", "Datos del bloque", "Baja las cifras del bloque en una hoja CSV; las celdas ocultas van sin número"],
   ["pantalla", "Pantalla completa", "El lector abre el bloque a pantalla completa"],
 ] as const;
 
 export type PermisoDelLector = (typeof PERMISOS_DEL_LECTOR)[number][0];
 export type PermisosDelLector = Record<PermisoDelLector, boolean>;
 
-const DE_PARTIDA: PermisosDelLector = { resaltar: true, imagen: true, pantalla: true };
+const DE_PARTIDA: PermisosDelLector = { resaltar: true, imagen: true, datos: true, pantalla: true };
 
 export function leerPermisos(interaccion: ObjetoLibre): PermisosDelLector {
   const l = interaccion.lector;

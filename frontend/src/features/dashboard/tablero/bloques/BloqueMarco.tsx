@@ -24,6 +24,8 @@ import { CuerpoDelBloque } from "./CuerpoDelBloque";
 import { cuentaDeFilas, useDesplazamiento } from "./desplazamiento";
 import { useCortePorPalabra } from "./cortePorPalabra";
 import { BotonImagen } from "../lector/publicado/BotonImagen";
+import { BotonDatos } from "../lector/publicado/BotonDatos";
+import { tieneDatos } from "../lector/publicado/datosDelBloque";
 import { pieDeLaImagen } from "../lector/publicado/ExportarImagen";
 import { BotonPantallaCompleta } from "../lector/publicado/PantallaCompleta";
 import { leerPermisos } from "../lector/publicado/permisosDelLector";
@@ -179,6 +181,8 @@ export function corteDesdeContexto(bloque: Bloque, contexto: ContextoDeBloque): 
 export type BloqueMarcoProps = {
   bloque: Bloque;
   contexto: ContextoDeBloque;
+  /** El resultado que dibuja el bloque: lo que baja "Datos del bloque" en el lector. */
+  datos?: Resultado | null;
   /** Aviso junto al título (base insuficiente). */
   aviso?: string | null;
   /** Base y notas del pie, ya escritas. */
@@ -249,10 +253,15 @@ function filtrosEnPalabras(bloque: Bloque, contexto: ContextoDeBloque, corte: Co
  * Imagen y pantalla completa del bloque, solo en el lector y en bloques con cifras, y solo las que el analista
  * deja al lector (grupo Lector del inspector, `permisosDelLector.ts`). Fuera de la imagen exportada.
  */
-function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: Bloque; contexto: ContextoDeBloque; corte: CorteDelBloque; titulo: string; pie: string }) {
+function AccionesDelBloque({ bloque, contexto, corte, titulo, pie, datos }: { bloque: Bloque; contexto: ContextoDeBloque; corte: CorteDelBloque; titulo: string; pie: string; datos?: Resultado | null }) {
   const permisos = leerPermisos(bloque.interaccion);
   const entregar = permisos.imagen ? contexto.entregarImagen : undefined;
-  if (!entregar && !permisos.pantalla) return null;
+  const conDatos = permisos.datos && contexto.entregarImagen && tieneDatos(datos) ? datos : null;
+  if (!entregar && !conDatos && !permisos.pantalla) return null;
+  const pieConFiltros = () => {
+    const f = filtrosEnPalabras(bloque, contexto, corte);
+    return pieDeLaImagen({ filtros: f.filtros, filtroFijo: f.fijo, base: pie || null });
+  };
   return (
     <div className="tb-bloque-acciones" data-exportar="no">
       {entregar ? (
@@ -260,18 +269,16 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: B
           rotulo="Imagen del bloque"
           objetivo={celdaDelBloque}
           entregar={entregar}
-          encabezado={() => {
-            const f = filtrosEnPalabras(bloque, contexto, corte);
-            return { titulo, pie: pieDeLaImagen({ filtros: f.filtros, filtroFijo: f.fijo, base: pie || null }) };
-          }}
+          encabezado={() => ({ titulo, pie: pieConFiltros() })}
         />
       ) : null}
+      {conDatos && contexto.entregarImagen ? <BotonDatos resultado={conDatos} entregar={contexto.entregarImagen} encabezado={() => ({ titulo, pie: pieConFiltros() })} /> : null}
       {permisos.pantalla ? <BotonPantallaCompleta objetivo={celdaDelBloque} /> : null}
     </div>
   );
 }
 
-export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
+export function BloqueMarco({ bloque, contexto, datos, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos, contexto.listas);
   const sinNombrePropio = !tituloPropioDelBloque(bloque) && (bloque.consulta?.variables ?? []).length !== 1;
@@ -323,7 +330,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
           </h3>
           {subtitulo ? <p className="tb-bloque-sub">{subtitulo}</p> : null}
         </div>
-        {conAcciones ? <AccionesDelBloque bloque={bloque} contexto={contexto} corte={corte} titulo={titulo} pie={textoPie} /> : null}
+        {conAcciones ? <AccionesDelBloque bloque={bloque} contexto={contexto} corte={corte} titulo={titulo} pie={textoPie} datos={datos} /> : null}
         {ficha || aviso ? (
           <div className="tb-bloque-fichas">
             {ficha ? <span className="tb-bloque-corte">{ficha}</span> : null}
