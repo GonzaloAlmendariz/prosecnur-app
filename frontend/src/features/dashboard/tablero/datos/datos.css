@@ -552,13 +552,76 @@ input.tablero-datos-rotulo.is-sugerido {
 }
 
 /* La procedencia de la cartografía va separada de la última área, no pegada a su línea. */
-.tablero-territorio-areas ~ .tablero-datos-nota {
+.tablero-territorio-areas ~ .tablero-datos-nota,
+.tablero-territorio-cuerpo ~ .tablero-datos-nota {
   margin-top: var(--pulso-space-3);
+}
+
+/* La lista y la vista previa del mapa, lado a lado (D2): la lista no pasa de 640 px y el mapa toma el resto. */
+.tablero-territorio-cuerpo[data-con-vista="si"] {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(240px, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-6);
+}
+
+@media (max-width: 1100px) {
+  .tablero-territorio-cuerpo[data-con-vista="si"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tablero-territorio-vista {
+  position: sticky;
+  top: var(--pulso-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+
+.tablero-territorio-vista > svg {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+}
+
+.tablero-territorio-vista > figcaption {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-territorio-vista-area {
+  stroke: var(--pulso-surface);
+  stroke-width: 0.8;
+  transition: fill var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-territorio-vista-area[data-estado="contexto"] {
+  fill: var(--pulso-surface-3);
+}
+
+.tablero-territorio-vista-area[data-estado="estudio"] {
+  fill: var(--pulso-tablero-seq-2);
+}
+
+.tablero-territorio-vista-area[data-marcada="si"] {
+  fill: var(--pulso-tablero-seq-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-territorio-vista-area {
+    transition: none;
+  }
 }
 
 .tablero-territorio-area {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) 120px minmax(200px, 1.4fr);
+  grid-template-columns: minmax(160px, 1fr) 120px minmax(160px, 1fr);
   align-items: center;
   gap: var(--pulso-space-3);
   min-height: 44px;
