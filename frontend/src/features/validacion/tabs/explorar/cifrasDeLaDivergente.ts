@@ -20,7 +20,7 @@ export function cifraDelResumen(lado: Pick<LadoResumido, "n" | "pct">, valor: Va
 
 /** La cifra de un tramo de la barra: el conteo con casos, el porcentaje redondeado si no. */
 export function cifraDelTramo(fila: Pick<ExploradorDistFila, "n" | "pct">, valor: Valor): string {
-  return valor === "casos" ? fmtN(fila.n) : `${Math.round(fila.pct)}%`;
+  return valor === "casos" ? fmtN(fila.n) : `${Math.round(fila.pct)} %`;
 }
 
 /**
