@@ -43,15 +43,19 @@ type Props = {
   vista: "plan" | "traspaso";
   /** Lleva a una UMP en Origen de la muestra, con su inspector abierto. */
   hrefDeUmp?: (id: string) => string;
+  /** Lo que campo declaró en el Excel de asignación, por UMP o ficha (vacío si no lo subió). */
+  estadoDeCampo?: ReadonlyMap<string, string>;
 };
 
-export function EntregaTerritorial({ unidades, vista, hrefDeUmp }: Props) {
+const SIN_ESTADOS: ReadonlyMap<string, string> = new Map();
+
+export function EntregaTerritorial({ unidades, vista, hrefDeUmp, estadoDeCampo = SIN_ESTADOS }: Props) {
   // Decisión I3: quién hace cada columna, elegido de la lista de encuestadores de Monitoreo.
   // `cabeza` (el selector por columna del calendario) era del Plan de campo: aquí no se usa.
   const { cabeza: _cabeza, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
-  const tablero = useMemo(() => armarTablero(unidades, asignacion.datos), [unidades, asignacion.datos]);
+  const tablero = useMemo(() => armarTablero(unidades, asignacion.datos, estadoDeCampo), [unidades, asignacion.datos, estadoDeCampo]);
   // En cuotas con fichas, el mismo tablero con las fichas por sede o zona (sólo con la asignación ya leída).
-  const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos) : null), [unidades, asignacion.datos]);
+  const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos, estadoDeCampo) : null), [unidades, asignacion.datos, estadoDeCampo]);
   if (!unidades) {
     return (
       <div className="rec-terr-seccion" data-qa-geometry-capacity="owned">

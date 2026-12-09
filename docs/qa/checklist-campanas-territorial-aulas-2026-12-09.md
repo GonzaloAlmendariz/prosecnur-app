@@ -1,7 +1,7 @@
 # Checklist: campañas territoriales y de aulas, rediseño (2026-12-09)
 
 Tipo: Checklist vivo
-Estado: En curso
+Estado: Cerrado por este frente (espera la revisión de Gonzalo)
 Fecha: 2026-12-09
 Autoridad: pedido de Gonzalo del 2026-12-09; solo él da por terminado un ítem.
 
@@ -32,8 +32,8 @@ Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `t
 | B2 | Rendimiento de la vista impresa (Gonzalo: "que no demore demasiado") | `VistaImpresa.tsx` (`EsperaDeImpresos`), `pulso_pdf_theme.R` (logo memoizado) | hecho: sin pedidos descartados mientras llega la asignación; ruteo de 2.2 s a 0.6 s; repetición en caché en 0.1 s. El primer mapa de la sesión sigue en unos 8 s (arma la caché de Hojas de ruta) |
 | B3 | Pestañas de hojas de la vista previa de plantillas partidas en dos filas (comentario de Gonzalo) | `aulas/VistaDePlantilla.tsx`, `vistaDePlantilla.css` | hecho: una sola fila con desplazamiento propio y la hoja activa a la vista; captura revisada |
 | B4 | Tablas de la vista previa y del diálogo de actualización con `PulsoTable` | `VistaDePlantilla.tsx`, `ConfirmarResembrado.tsx` | hecho: contrato `tablasDelKit` en verde |
-| B5 | Reemplazo de una titular "Reemplazada" sin encuestador ni estado (ADR 0149, regla 5: hereda el encuestador) | Origen › Unidades y Entrega › Plan territorial | en curso |
-| B6 | Reparto y Plan de campo con más jerarquía y estados | `EntregaTerritorial.tsx`, `tableroEntrega.css` | pendiente |
+| B5 | Reemplazo de una titular "Reemplazada" sin encuestador ni estado (ADR 0149, regla 5: hereda el encuestador) | `territorial/reemplazoHeredado.ts`, `UnidadesTerritoriales.tsx`, `InspectorUmp.tsx` | hecho: el reemplazo sin asignación propia muestra al encuestador de su titular en tono secundario ("de la titular" en el inspector); con la titular "Reemplazada" y sin estado propio, la celda dice "Reemplaza a <titular>". Entrega › Plan cuenta solo titulares, así que ahí no aplica. Test `reemplazoHeredado.test.ts`; captura de Origen revisada |
+| B6 | Reparto y Plan de campo con más jerarquía y estados | `modeloTablero.ts`, `modeloTableroCuotas.ts`, `TableroDeEntrega.tsx`, `tableroEntrega.css` | hecho: cada UMP del reparto lleva el estado que declaró campo (anillo en campo, punto finalizada, tachada reemplazada o anulada) y el pie del reparto lo cuenta (práctica por manzanas: 71 de 100, 19 en campo, 48 finalizadas, 4 reemplazadas); captura revisada. El plan de cuotas (`CuotaPorUnidad.tsx`) es del frente de centros poblados y no se tocó |
 
 ## Bloqueados
 
@@ -41,4 +41,4 @@ Recorrido de base: las 24 pestañas en las prácticas `territorial_practica`, `t
   `MiniaturaA4.tsx` y sus CSS) ya no se usan en la territorial. No se borran en este frente: los citan tres contratos
   (`conteosConMiles.contract.test.ts`, `columnasDeRuteo.test.ts`, `panelesHermanosAlRas.contract.test.ts`) y el
   borrado de archivos pide confirmación (gate 3 de CLAUDE.md). Comprobado con `grep -rn Maqueta frontend/src`.
-- (Resuelto tras traer el PR 40) El "Abrir Monitoreo" de Entrega › Traspaso territorial y el de aulas (`DeliverySection.tsx`) usan `components/AbrirEnModulo.tsx`.
+- (Resuelto tras traer el PR 40) El "Abrir Monitoreo" de Entrega › Traspaso territorial y el de aulas (`DeliverySection.tsx`), y el "Ir a Hojas de ruta" del vacío de Origen, usan `components/AbrirEnModulo.tsx`. El enlace dentro de la frase del aviso de muestra desactualizada queda como enlace.

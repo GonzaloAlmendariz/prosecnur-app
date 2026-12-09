@@ -255,3 +255,7 @@
 /* T4 (09-12): la celda del encuestador mientras se lee la asignación, con la silueta del nombre. */
 .rec-terr-leyendo { display: inline-flex; align-items: center; height: 1em; }
 .rec-terr-leyendo > .pulso-skeleton { inline-size: 110px; block-size: 9px; border-radius: 3px; }
+
+/* ADR 0149, regla 5: lo que el reemplazo toma de su titular va en el tono secundario. */
+.rec-terr-encuestador[data-heredado],
+.rec-terr-estado-campo[data-heredado] { color: var(--pulso-text-muted); }

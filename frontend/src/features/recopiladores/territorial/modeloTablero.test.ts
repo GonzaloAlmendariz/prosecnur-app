@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AsignacionTerritorial, UnidadesTerritoriales, UnidadTerritorial } from "../../../api/materialTerritorial";
-import { armarTablero, inicialesDe, tonoDeCodigo } from "./modeloTablero";
+import { armarTablero, estadoEnCampo, inicialesDe, tonoDeCodigo } from "./modeloTablero";
 
 const ump = (unit_id: string, label: string, distrito: string, role: UnidadTerritorial["role"] = "titular"): UnidadTerritorial => ({
   unit_id, label, role, titular_id: role === "titular" ? null : "x", distrito, ubigeo: "", zona: "", manzana: "", rango_inicio: null, rango_fin: null, viviendas: null,
@@ -54,5 +54,19 @@ describe("tablero de la entrega territorial", () => {
   it("sin asignación ni equipo, el tablero no inventa nada", () => {
     const t = armarTablero(unidades(units), null);
     expect(t).toMatchObject({ total: 3, asignadas: 0, equipo: [] });
+  });
+
+  it("lleva el estado que campo declaró a cada UMP titular y lo cuenta", () => {
+    const estados = new Map([["u2", "Finalizada"], ["u10", "en campo"], ["r2", "Finalizada"], ["u5", "Otro"]]);
+    const t = armarTablero(unidades(units), null, estados);
+    expect(t.distritos[0].umps.map((u) => [u.label, u.enCampo])).toEqual([["UMP 2", "finalizada"], ["UMP 10", "en-campo"]]);
+    expect(t.distritos[1].umps[0].enCampo).toBeNull();
+    expect(t.enCampo).toEqual({ finalizada: 1, "en-campo": 1 });
+  });
+
+  it("sin Excel de estados no hay cuentas", () => {
+    expect(armarTablero(unidades(units), null).enCampo).toEqual({});
+    expect(estadoEnCampo(undefined)).toBeNull();
+    expect(estadoEnCampo(" Reemplazada ")).toBe("reemplazada");
   });
 });
