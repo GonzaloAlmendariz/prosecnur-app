@@ -79,68 +79,7 @@
   margin-bottom: 0;
 }
 
-/* ---------- Cabecera: título, cifras y "Agregar base" ----------
-   Misma geometría que la cabecera de Frecuencias y Cruces
-   (analitica/tablas/tablas.css, "Cabecera de la pestaña"): panel propio, cifras
-   como número sobre rótulo separadas por filetes y la acción tras otro filete. */
-
-.pulso-bases .pulso-panel.pulso-bases-cabecera {
-  flex: none;
-  overflow: visible;
-}
-
-.pulso-bases-cabecera .pulso-tab-heading {
-  min-block-size: 66px;
-  padding: var(--pulso-space-3) var(--pulso-space-5);
-  border-bottom: 0;
-  border-radius: inherit;
-  background: transparent;
-}
-
-/* El título no cede ancho: lo que aprieta es la tira de cifras. */
-.pulso-bases-cabecera .pulso-tab-heading-copy {
-  flex: 0 0 auto;
-}
-
-.pulso-bases-cabecera .pulso-tab-heading-control {
-  flex: 1 1 auto;
-  justify-content: flex-end;
-  min-inline-size: 0;
-}
-
-.pulso-bases-cabecera-control {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--pulso-space-5);
-  min-width: 0;
-}
-
-.pulso-bases-cabecera-accion {
-  display: flex;
-  flex: none;
-  align-items: center;
-  padding-inline-start: var(--pulso-space-5);
-  border-inline-start: 1px solid var(--pulso-border);
-}
-
-@media (max-width: 1100px) {
-  .pulso-bases-cabecera-control {
-    gap: var(--pulso-space-3);
-  }
-
-  .pulso-bases-cabecera-accion {
-    padding-inline-start: var(--pulso-space-3);
-  }
-}
-
-@media (max-height: 820px) {
-  .pulso-bases-cabecera .pulso-tab-heading {
-    min-block-size: 56px;
-    padding-block: var(--pulso-space-2);
-  }
-}
+/* La cabecera es la común de Carga (CabeceraDeMesaDeCarga, F1 del 2026-12-09): sin reglas propias aquí. */
 
 /* ---------- Línea de la relación ---------- */
 
