@@ -29,6 +29,8 @@ import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { CatalogoTerritorial, type PestanaDeCatalogo } from "./CatalogoTerritorial";
 import { EntregaTerritorial } from "./EntregaTerritorial";
 import { CodigosDeLaCampana } from "./TablaDeCodigos";
+import { CredencialesYCarta } from "./CredencialesYCarta";
+import { EsperaDeImpresos } from "./VistaImpresa";
 import { HojaDeConteoPorZona } from "./HojaDeConteoPorZona";
 import { MaterialDeUnaUmp } from "./MaterialDeUnaUmp";
 import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
@@ -196,6 +198,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       data-qa-geometry-contract="intrinsic"
     >
       <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} primera={pestana === primeraDe(seccion)} origen={origenDeCampana} entrega={entregaDeCampana} />
+      <EsperaDeImpresos.Provider value={lecturaAsignacion === "leyendo"}>
       {cargando && !hojas ? (
         <LoadingBlock label="Leyendo la muestra enviada" />
       ) : null}
@@ -242,6 +245,12 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           <CodigosDeLaCampana campaignId={campana.id} />
         </div>
       ) : null}
+      {/* Tanda 2 (09-12): las credenciales del equipo y la carta de presentación, como salen impresas. */}
+      {!cargando && seccion === "material" && pestana === "credenciales" ? (
+        <div className="rec-terr-seccion">
+          <CredencialesYCarta campaignId={campana.id} asignacion={asignacionLeida} />
+        </div>
+      ) : null}
       {!cargando && seccion === "revision" && !unidades ? (
         <div className="rec-terr-seccion" data-qa-geometry-capacity="owned"><VacioSinFuente mensaje={null} /></div>
       ) : null}
@@ -264,6 +273,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       {!cargando && seccion === "entrega" && (pestana === "plan" || pestana === "traspaso") ? (
         <EntregaTerritorial unidades={unidades} vista={pestana} hrefDeUmp={(foco) => hrefDe("origen", envio === "cuotas" ? "zonas" : "manzanas", { foco })} />
       ) : null}
+      </EsperaDeImpresos.Provider>
     </section>
   );
 

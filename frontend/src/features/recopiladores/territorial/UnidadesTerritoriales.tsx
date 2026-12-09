@@ -28,6 +28,7 @@ import { agruparUnidades, contarVistas, rotuloDeTitulares, fechaDelEnvio, filtra
 import { revisarUnidades, type EstadoUnidad } from "./revisionUnidades";
 import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
+import "../../../components/kit-skeleton.css";
 import "./unidades.css";
 import { useAnchoDe } from "./useAnchoDe";
 
@@ -117,7 +118,7 @@ function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolea
       : asignacionLeida ? (encuestador ?? <span className="rec-terr-sin-asignar">Sin asignar</span>)
       // T4 (09-12): mientras se lee la asignación la celda lo dice; en blanco parecía que nadie la llevaba.
       : lectura === "fallo" ? <span className="rec-terr-sin-asignar">Sin leer</span>
-      : <span className="rec-terr-leyendo" aria-label="Leyendo la asignación"><i aria-hidden /></span>) },
+      : <span className="rec-terr-leyendo" aria-label="Leyendo la asignación"><i className="pulso-skeleton" aria-hidden /></span>) },
     // C7: lo que declaró campo en el Excel (no es avance; el avance lo mide Monitoreo).
     { id: "campo", encabezado: "Estado en campo", ancho: 130, celda: ({ enCampo }) => (enCampo ? <span className="rec-terr-estado-campo">{enCampo}</span> : null) },
     { id: "observacion", encabezado: "Observación", ancho: 140, celda: ({ estado }) => {

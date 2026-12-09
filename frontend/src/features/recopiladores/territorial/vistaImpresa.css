@@ -100,19 +100,11 @@
   gap: 4%;
   padding: 7% 7%;
 }
-.rec-vi-silueta > span[aria-hidden] {
-  display: block;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--pulso-surface-2) 0%, var(--pulso-surface-3) 50%, var(--pulso-surface-2) 100%) 0 0 / 200% 100%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .rec-vi-silueta > span[aria-hidden] { animation: rec-vi-brillo 1.4s linear infinite; }
-}
-@keyframes rec-vi-brillo { to { background-position: -200% 0; } }
-.rec-vi-silueta-titulo { width: 46%; height: 5%; }
-.rec-vi-silueta-linea { width: 30%; height: 2.4%; }
-.rec-vi-silueta-bloque { width: 100%; height: 16%; }
-.rec-vi-silueta-bloque.es-alto { height: 34%; }
+/* Las piezas son el skeleton del kit (`.pulso-skeleton`, el único brillo permitido): aquí solo su tamaño. */
+.rec-vi-silueta > .rec-vi-silueta-titulo { inline-size: 46%; block-size: 5%; border-radius: 3px; }
+.rec-vi-silueta > .rec-vi-silueta-linea { inline-size: 30%; block-size: 2.4%; border-radius: 3px; }
+.rec-vi-silueta > .rec-vi-silueta-bloque { inline-size: 100%; block-size: 16%; border-radius: 3px; }
+.rec-vi-silueta > .rec-vi-silueta-bloque.es-alto { block-size: 34%; }
 .rec-vi-espera {
   position: absolute;
   left: 50%;
