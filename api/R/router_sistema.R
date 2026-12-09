@@ -699,6 +699,11 @@ mount_sistema <- function(pr) {
           activa <- if (is.null(s$estudio)) "" else as.character(estudio_active_base(sid) %||% "")
           meta <- if (nzchar(activa)) bases[[activa]] else NULL
           as.character((meta %||% list())$instrument_revision_binding %||% NA_character_)
+        }),
+        # Qué revisión usa la base activa y cuál es la última de su formulario: Carga avisa si quedó atrás.
+        instrument_revision_vigencia = local({
+          activa <- if (is.null(s$estudio)) "" else as.character(estudio_active_base(sid) %||% "")
+          if (nzchar(activa)) .instrument_revision_vigencia(s, bases[[activa]]) else NULL
         })
       )
     })) |>

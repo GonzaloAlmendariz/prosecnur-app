@@ -140,11 +140,10 @@ function routePhaseLabel(phase: string): string {
 const MONITOREO_FAMILY_LABEL: Record<string, string> = {
   territorial: "Territorial",
   telefonico: "Telefónico",
-  // «Cursos-horario» y no «Aulas»: es como lo llama el resto de la app —el modo
-  // en la barra de Monitoreo, el selector de propósito, las tarjetas del
-  // plan—. Dos nombres para la misma cosa obligan al lector a averiguar si son
-  // dos cosas.
-  aulas_universitarias: "Cursos-horario",
+  // El nombre del tipo es el de la Ficha del estudio, también en el modo de
+  // Monitoreo (decisión de Gonzalo, 2026-12-09). "Cursos-horario" nombra la
+  // unidad que se sigue, no el tipo de estudio.
+  aulas_universitarias: "Aulas universitarias",
   acreditacion: "Multiactor",
   digital_general: "Digital",
 };
@@ -417,7 +416,8 @@ export function buildModuleCardView(
       // territorial el avance es "válidas sobre meta"; en acreditación y
       // telefónico es "efectivas sobre universo contactado". Rotular ambas
       // igual haría que la tarjeta mienta aunque las cifras sean correctas.
-      const validLabel = monitoring.valid_label || "válidos";
+      // Los rótulos del backend son femeninos ("válidas", "efectivas"): el sustantivo es "encuestas".
+      const validLabel = monitoring.valid_label || "válidas";
       const collectedLabel = monitoring.collected_label || "recolectados";
       const avanceLabel = monitoring.avance_label || "avance de campo";
       const viz: ModuleCardViz =
@@ -430,7 +430,7 @@ export function buildModuleCardView(
           // Monitoreo (`pctEntero`): «107 %» en los dos lados, no «106.9%» (L20).
           ? { kind: "stat", value: `${avance} %`, label: avanceLabel }
           : monitoring.valid > 0
-            ? { kind: "stat", value: formatCount(monitoring.valid), label: `casos ${validLabel}` }
+            ? { kind: "stat", value: formatCount(monitoring.valid), label: `encuestas ${validLabel}` }
             : monitoring.collected > 0
               ? { kind: "stat", value: formatCount(monitoring.collected), label: "casos recolectados" }
               : protocol.monitoring_sources_count > 0

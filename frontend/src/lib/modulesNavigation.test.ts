@@ -286,7 +286,7 @@ describe("manifiesto primario de navegación", () => {
       },
       {
         id: "aulas",
-        label: "Cursos-horario",
+        label: "Aulas universitarias",
         sections: [
           // Esqueleto común desde el revamp (`docs/qa/revamp-monitoreo/aulas.md` §1).
           { id: "insumos", label: "Insumos", to: "/monitoreo?seccion=insumos", layoutPolicy: "viewport" },
