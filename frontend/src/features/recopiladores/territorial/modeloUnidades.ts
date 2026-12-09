@@ -4,6 +4,7 @@
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
 import type { EstadoUnidad } from "./revisionUnidades";
+import { fechaConAnio } from "../../../lib/formatoFecha";
 
 export type TitularConReemplazos = {
   titular: UnidadTerritorial;
@@ -132,13 +133,9 @@ export function unidadDelFoco(units: readonly UnidadTerritorial[], foco: string 
   return units.find((u) => u.unit_id === foco) ?? null;
 }
 
-/** «29/10/2026»: día, mes y año con dos y cuatro cifras, sin depender del ICU del entorno. */
+/** "29 oct 2026": la fecha de un envío, siempre con el año (`lib/formatoFecha`). */
 export function fechaDelEnvio(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return fechaConAnio(iso) || null;
 }
 
 /**

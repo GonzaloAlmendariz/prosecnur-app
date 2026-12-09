@@ -36,9 +36,10 @@
 .xfh-cab__tipo-wrap { position: relative; justify-self: start; }
 .xfh-cab__tipo {
   display: inline-flex; align-items: center; gap: 4px;
-  margin: 0 0 0 -6px; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent;
-  font: inherit; font-size: var(--pulso-type-eyebrow-size); font-weight: 700;
-  color: var(--xfh-c, var(--pulso-text-soft)); cursor: pointer;
+  margin: 0 0 0 -6px; padding: 2px 6px; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight);
+  /* El color del tipo, oscurecido para que el rótulo de 11 px llegue a 4.5 de contraste (el gris de los automáticos quedaba en 3.06), también sobre el tinte del hover. */
+  color: color-mix(in srgb, var(--xfh-c, var(--pulso-text-soft)) 65%, var(--pulso-text)); cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .xfh-cab__tipo:hover { background: color-mix(in srgb, var(--xfh-c, var(--pulso-text)) 9%, transparent); }
@@ -49,13 +50,13 @@
 .xfh-cab__code {
   max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint);
-  padding: 3px 8px; border-radius: 6px; background: var(--pulso-surface-3);
+  padding: 3px 8px; border-radius: 8px; background: var(--pulso-surface-3);
 }
-.xfh-cab__acc { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--pulso-border); border-radius: 9px; }
+.xfh-cab__acc { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--pulso-border); border-radius: 8px; }
 .xfh-cab__mover { position: relative; display: inline-flex; }
 .xfh-icono {
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
-  border: 0; border-radius: 7px; background: transparent; color: var(--pulso-text-soft); cursor: pointer;
+  border: 0; border-radius: 8px; background: transparent; color: var(--pulso-text-soft); cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .xfh-icono:hover:not(:disabled) { background: var(--pulso-surface-3); color: var(--pulso-text); }
@@ -104,25 +105,27 @@
 .xfh-campo { display: grid; gap: 5px; min-width: 0; align-content: start; }
 .xfh-campo > label { font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-text-soft); }
 .xfh-texto {
-  width: 100%; min-width: 0; padding: 8px 11px; border-radius: 9px; border: 1px solid var(--pulso-border-strong);
+  width: 100%; min-width: 0; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--pulso-border-strong);
   background: var(--pulso-surface); color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); line-height: 1.45;
   resize: none; field-sizing: content;
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 textarea.xfh-texto { min-height: 38px; overflow: hidden; }
+/* Campo de una línea a 36 px con radio 8, como los demás campos de la ficha (mejoras finas A14, 2026-12-09). */
+input.xfh-texto { height: 36px; padding-block: 0; border-radius: 8px; }
 .xfh-texto.is-grande { min-height: 44px; font-size: var(--pulso-type-title-size); font-weight: 500; }
-.xfh-texto:focus-visible { outline: none; border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfh-texto:focus-visible { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 .xfh-campo__ayuda { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 /* Código en la base: Aplicar y Descartar dentro del campo, cuadrados de 28 px, solo si el código cambió. */
 .xfh-codigo {
   display: flex; align-items: center; gap: 2px; min-width: 0; height: 38px; padding: 0 5px 0 0;
-  border: 1px solid var(--pulso-border-strong); border-radius: 9px; background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border-strong); border-radius: 8px; background: var(--pulso-surface);
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
-.xfh-codigo:focus-within { border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfh-codigo:focus-within { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 .xfh-codigo.is-invalido { border-color: var(--pulso-warn-fg); background: var(--pulso-warn-bg); }
 .xfh-codigo__input {
-  flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 11px; border: 0; border-radius: 9px; background: transparent;
+  flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 11px; border: 0; border-radius: 8px; background: transparent;
   color: var(--pulso-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); outline: none;
 }
 /* `input:focus` global (theme.css) pinta un contorno oscuro con más especificidad que la clase sola: el único marco
@@ -132,7 +135,7 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-codigo .xfh-codigo__input:focus-visible { outline: none; border: 0; box-shadow: none; background: transparent; }
 .xfh-codigo__acc { display: inline-flex; gap: 6px; flex: none; }
 .xfh-codigo__btn {
-  display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid var(--pulso-border-strong); border-radius: 7px;
+  display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid var(--pulso-border-strong); border-radius: 8px;
   background: var(--pulso-surface); box-shadow: none; color: var(--pulso-text-soft); cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -149,7 +152,7 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 @container ficha (max-width: 620px) { .xfh-dos-campos { grid-template-columns: minmax(0, 1fr); } }
 .xfh-tres-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .xfh-escala { display: flex; flex-direction: column; gap: 10px; }
-.xfh-escala__deslizador { display: flex; align-items: center; gap: 12px; max-width: 420px; padding: 10px 12px; border: 1px solid var(--pulso-border); border-radius: 9px; background: var(--pulso-surface); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-muted); }
+.xfh-escala__deslizador { display: flex; align-items: center; gap: 12px; max-width: 420px; padding: 10px 12px; border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; color: var(--pulso-text-muted); }
 .xfh-escala__riel { position: relative; flex: 1; height: 4px; border-radius: 999px; background: var(--pulso-border-strong); }
 .xfh-escala__riel i { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-surface); transform: translate(-50%, -50%); }
 
@@ -186,10 +189,17 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-aviso.is-error { background: var(--pulso-danger-bg); border: 1px solid var(--pulso-danger-border); color: var(--pulso-danger-fg); }
 .xfh-aviso svg { margin-top: 2px; }
 .xfh-aviso p { margin: 2px 0 0; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+.xfh-aviso__ir {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin-top: 4px; padding: 0;
+  border: 0; background: none; font: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold);
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor))); cursor: pointer;
+}
+.xfh-aviso__ir:hover { text-decoration: underline; }
+.xfh-aviso__ir:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: 4px; }
 .xfh-aviso-suave { margin: 0; padding: 12px 14px; border: 1px dashed var(--pulso-border-strong); border-radius: 10px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
 
 /* — Lista de opciones — */
-.xfh-lista { border: 1px solid var(--pulso-border); border-radius: 11px; overflow: hidden; }
+.xfh-lista { border: 1px solid var(--pulso-border); border-radius: 10px; overflow: hidden; }
 .xfh-lista__cab {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center;
   padding: 10px 12px; background: var(--pulso-surface-2); border-bottom: 1px solid var(--pulso-border);
@@ -208,7 +218,7 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-lista__mas:hover { background: var(--pulso-surface-2); }
 .xfh-lista__acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--pulso-border); }
 .xfh-primera {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: 11px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: 10px;
   background: color-mix(in srgb, var(--pulso-tipo-opciones) 6%, var(--pulso-surface));
   border: 1px solid color-mix(in srgb, var(--pulso-tipo-opciones) 22%, transparent);
 }
@@ -223,11 +233,11 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-elegir__buscar input { flex: 1; min-width: 0; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text); outline: none; }
 /* Un solo marco: el input global trae borde y anillo propios, que dentro de la caja se veían como un segundo marco. */
 .xfh .xfh-elegir__buscar input, .xfh .xfh-elegir__buscar input:focus, .xfh .xfh-elegir__buscar input:focus-visible { border: 0; box-shadow: none; outline: none; background: none; padding: 0; }
-.xfh-elegir__buscar:focus-within { border-color: var(--pulso-primary); box-shadow: 0 0 0 3px var(--pulso-primary-focus); }
+.xfh-elegir__buscar:focus-within { border-color: var(--pulso-primary); outline: var(--mov-foco); outline-offset: 1px; }
 .xfh-elegir__lista { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .xfh-elegir__lista button {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; padding: 7px 10px; text-align: left;
-  border: 1px solid var(--pulso-border); border-radius: 9px; background: var(--pulso-surface); font: inherit; cursor: pointer;
+  border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); font: inherit; cursor: pointer;
 }
 .xfh-elegir__lista button:hover, .xfh-elegir__lista button:focus-visible { border-color: var(--pulso-primary); outline: none; }
 .xfh-elegir__txt { display: grid; gap: 1px; min-width: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
@@ -238,7 +248,7 @@ textarea.xfh-texto { min-height: 38px; overflow: hidden; }
 .xfh-respuesta-campo { display: grid; gap: 8px; }
 .xfh-respuesta-campo small { font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 /* Vista previa no editable (E11b): sin borde de input, menos contraste, para que no se confunda con un campo. */
-.xfh-muestra { display: block; max-width: 260px; padding: 8px 11px; border-radius: 9px; background: var(--pulso-surface-2); color: var(--pulso-text-faint); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.xfh-muestra { display: block; max-width: 260px; padding: 8px 11px; border-radius: 8px; background: var(--pulso-surface-2); color: var(--pulso-text-faint); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
 .xfh-respuesta-auto { margin: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 
 /* — Reglas — */
@@ -256,7 +266,7 @@ div.xfh-regla__fila { cursor: default; }
 button.xfh-regla__fila:hover:not(:disabled) { background: var(--pulso-surface-2); }
 button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: -2px; }
 .xfh-regla__fila:disabled { cursor: default; }
-.xfh-regla__ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: color-mix(in srgb, var(--xfh-c) 11%, transparent); }
+.xfh-regla__ico { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: color-mix(in srgb, var(--xfh-c) 11%, transparent); }
 .xfh-regla.is-off .xfh-regla__ico, .xfh-regla.is-na .xfh-regla__ico { background: var(--pulso-surface-3); filter: grayscale(0.5); opacity: 0.7; }
 .xfh-regla__nom { font-size: var(--pulso-type-subtitle-size); font-weight: 600; }
 .xfh-regla.is-off .xfh-regla__nom, .xfh-regla.is-na .xfh-regla__nom { color: var(--pulso-text-soft); font-weight: 500; }
@@ -264,7 +274,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-regla.is-off .xfh-regla__lee, .xfh-regla.is-na .xfh-regla__lee { color: var(--pulso-text-faint); }
 .xfh-regla.is-on.is-abierta .xfh-regla__lee { opacity: 0; }
 .xfh-regla__acc { display: flex; align-items: center; color: var(--pulso-text-faint); }
-.xfh-regla__agregar { padding: 3px 9px; border-radius: 7px; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-primary); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
+.xfh-regla__agregar { padding: 3px 9px; border-radius: 8px; font-size: var(--pulso-type-subtitle-size); font-weight: 600; color: var(--pulso-primary); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
 .xfh-regla__fila:hover .xfh-regla__agregar, .xfh-regla.is-abierta .xfh-regla__agregar { background: var(--pulso-primary-soft); }
 .xfh-regla__det {
   display: grid; gap: 10px; padding: 2px 14px 16px 164px; min-width: 0;
@@ -288,7 +298,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-codigo-xls { display: grid; gap: 4px; min-width: 0; flex-basis: 100%; }
 .xfh-codigo-xls__rot { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); }
 .xfh-codigo-xls code {
-  display: block; margin-top: 0; padding: 7px 9px; border-radius: 7px; background: var(--pulso-surface-3);
+  display: block; margin-top: 0; padding: 7px 9px; border-radius: 8px; background: var(--pulso-surface-3);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); overflow-wrap: anywhere;
 }
 .xfh-switch { display: grid; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 999px; }
@@ -317,7 +327,7 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-apa[aria-checked="true"] { border-color: var(--pulso-primary-border); box-shadow: 0 0 0 3px var(--pulso-primary-ring); }
 .xfh-apa:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; }
 .xfh-apa__lienzo {
-  position: relative; display: grid; place-items: center; height: 68px; margin-bottom: 6px; border-radius: 7px;
+  position: relative; display: grid; place-items: center; height: 68px; margin-bottom: 6px; border-radius: 8px;
   background: var(--pulso-surface-2); color: color-mix(in srgb, var(--pulso-tipo-opciones) 70%, var(--pulso-text-soft));
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -358,10 +368,10 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-vista__marca.is-orden { height: 7px; border-width: 1.5px 0; border-radius: 0; }
 .xfh-hoja.is-imp .xfh-vista__marca { width: 13px; height: 13px; border-color: var(--pulso-text); border-radius: 2px; }
 .xfh-hoja.is-imp .xfh-vista__ops code { width: 22px; font-family: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
-.xfh-vista__desplegable { display: flex; justify-content: space-between; max-width: 320px; margin-left: 32px; padding: 9px 12px; border: 1px solid var(--pulso-border-strong); border-radius: 9px; color: var(--pulso-text-faint); }
+.xfh-vista__desplegable { display: flex; justify-content: space-between; max-width: 320px; margin-left: 32px; padding: 9px 12px; border: 1px solid var(--pulso-border-strong); border-radius: 8px; color: var(--pulso-text-faint); }
 .xfh-vista__fila { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 32px; }
 .xfh-vista__fila span { padding: 6px 12px; border: 1px solid var(--pulso-border-strong); border-radius: 999px; font-size: var(--pulso-type-body-size); }
-.xfh-vista__input { height: 36px; max-width: 320px; margin-left: 32px; border-radius: 9px; border: 1px solid var(--pulso-border-strong); background: var(--pulso-surface-2); }
+.xfh-vista__input { height: 36px; max-width: 320px; margin-left: 32px; border-radius: 8px; border: 1px solid var(--pulso-border-strong); background: var(--pulso-surface-2); }
 .xfh-vista__linea { height: 24px; max-width: 360px; margin-left: 32px; border-bottom: 1px solid var(--pulso-text); }
 .xfh-vista__vacio, .xfh-vista__resto { margin: 0 0 0 32px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); }
 
@@ -400,7 +410,8 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-regla__mas { all: unset; display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); cursor: pointer; }
 .xfh-regla__mas:hover { color: var(--pulso-text); }
 .xfh-regla__mas:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 2px; border-radius: 4px; }
-.xfh-regla.is-abierta .xfh-regla__mas { color: var(--xfh-c); font-weight: var(--pulso-weight-semibold); }
+/* Abierto se marca con peso, no con el tono de la regla: en Obligatoria el tono es rojo y "Condición y mensaje" parecía un error. */
+.xfh-regla.is-abierta .xfh-regla__mas { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
 
 /* El armador de condiciones dentro de la ficha (Obligatoria solo si…) mide ~500 px: pregunta en la primera línea y
    criterio + valor en la segunda, como en el Mapa de lógica. En una sola línea el criterio se partía sílaba a sílaba
@@ -481,3 +492,23 @@ button.xfh-regla__fila:focus-visible { outline: var(--mov-foco, 2px solid var(--
 .xfh-oblig .pulso-estado-vacio--compacto { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
 .xfh-oblig .pulso-estado-vacio--compacto .pulso-estado-vacio-texto { align-self: center; }
 .xfh-oblig .pulso-estado-vacio--compacto .pulso-estado-vacio-accion { grid-column: 2; flex-wrap: wrap; }
+
+/* "Otro, especifique" en un paso (2026-12-09): la opción Otro de la lista sin su pregunta para escribirla. */
+.xfh-especifique {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  margin-top: var(--pulso-space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+.xfh-especifique p {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+  line-height: 1.4;
+}
+.xfh-especifique strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }

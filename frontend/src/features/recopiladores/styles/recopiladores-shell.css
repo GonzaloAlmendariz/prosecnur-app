@@ -1,9 +1,13 @@
 .rec-page {
   --rec-accent: var(--pulso-primary);
-  /* Los interruptores encendidos llevan el verde del módulo, no el azul de la app. */
+  color: var(--pulso-text);
+}
+/* Los interruptores encendidos llevan el verde del módulo, no el azul de la app; también en los diálogos del
+   módulo, que se montan fuera de la página (portal) y quedaban con el azul. */
+.rec-page,
+:where([role="dialog"][class*="rec-"]) {
   --pulso-switch-accent: var(--pulso-module-fieldkit);
   --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-fieldkit) 18%, transparent);
-  color: var(--pulso-text);
 }
 
 /* `.rec-section-selector` ya sólo aporta el `min-width: 0` que necesita dentro
@@ -92,14 +96,6 @@
   gap: var(--pulso-space-2);
   margin: var(--pulso-space-5) auto 0;
   width: min(100%, 520px);
-}
-
-/* Los destinos de una pestaña sin vista propia (VacioDePestana): uno junto al otro, y debajo si no caben. */
-.rec-vacio-destinos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pulso-space-2);
-  justify-content: center;
 }
 
 /* Vara V3: el motor dijo que la mutación no cambió nada. Es un aviso, no un
@@ -208,6 +204,7 @@
 .rec-table-scroll td small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   margin-top: 3px;
 }
 
@@ -225,10 +222,15 @@
    El editor sigue montado —oculto— mientras se miran los contactos, así que
    las dos pestañas comparten un contenedor de una sola fila: la visible toma el
    alto entero y es la dueña de su scroll. */
-.rec-correo-pestanas {
+.pulso-adaptive-main.rec-correo-pestanas,
+.pulso-page-frame--scroll-panels .pulso-adaptive-main.pulso-adaptive-main.rec-correo-pestanas {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
+  /* El scroll es de la pestaña de adentro: sin esto el correo reservaba dos canales de barra y su contenido
+     terminaba 15 px antes que el de las demás campañas (1383 contra 1398 a 1440). */
+  overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 .rec-correo-pestanas > .rec-tab-panel {
@@ -240,12 +242,6 @@
   display: none;
 }
 
-/* Banda de cifras (CifrasEnTarjeta) dentro del módulo. Un valor en palabras ("Sin construir") no compite con las
-   cifras: lleva el tamaño de título con peso semibold y conserva el color de su tono. */
-.rec-page .pulso-cifra-tarjeta .rec-cifra-estado {
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-semibold);
-}
 /* Entre 900 y 1100 px las cuatro tarjetas van en una sola fila, compactas; por debajo de 900 se admite 2 por 2. */
 @media (min-width: 900px) and (max-width: 1100px) {
   .rec-page .pulso-cifras-tarjeta { grid-template-columns: repeat(var(--pulso-cifras-columnas, 4), minmax(0, 1fr)); }
@@ -255,8 +251,11 @@
 
 /* La cabecera de cada pestaña de campaña (`CabeceraDeMaterial`, revamp 2026-12-08): separada de lo que encabeza. */
 .rec-cabecera-pestana {
-  margin-bottom: var(--pulso-space-3);
+  margin-bottom: var(--pulso-space-4);
 }
+/* Donde el contenedor ya separa a sus hijos con `gap`, la cabecera no suma margen: la primera tarjeta queda a 16 px
+   en todas las campañas (antes 12 en correo y 28 en las demás). */
+.rec-terr-seccion > .rec-cabecera-pestana { margin-bottom: 0; }
 
 /* Las mesas de alto fijo (origen, correo, editor, catálogo) declaran una sola fila `minmax(0, 1fr)` en su panel de
    pestaña. Con la cabecera delante, esa fila se la llevaba la cabecera y la mesa caía en una fila implícita que se

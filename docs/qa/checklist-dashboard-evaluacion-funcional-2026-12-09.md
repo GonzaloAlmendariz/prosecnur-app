@@ -1,0 +1,53 @@
+# Dashboard: evaluación funcional (2026-12-09)
+
+Autoridad: Pedido de Gonzalo (2026-12-09); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-09
+
+Pedido de Gonzalo (09-12, 11:11 UTC): con la parte estética aprobada, revisar cada función del módulo, decir si está
+en su versión final o si se puede mejorar o dejar mejor establecida, aplicar las mejoras claras y traer como decisión
+las que cambian el concepto.
+
+Cómo se evaluó: las cuatro plantillas se armaron y se empaquetaron sobre tres estudios de referencia
+(`acnur_acg`, `acnur_pdm`, `acrconta`), con un script que abre el `.pulso`, guarda cada plantilla y arma el zip. Las
+cuatro terminaron sin error en los tres estudios, con 1.5 a 2.3 MB y de 1 a 13 combinaciones de filtros por paquete. Los
+recorridos y la Vista previa se probaron en las tandas 1 a 10 del checklist de profundización (ejercicios de la Sesión 5
+hechos como participante). `hsvg2026` no tiene base analítica y la app lo dice al pedir la plantilla.
+
+## Estado por función
+
+| Sección | Función | Estado | Nota |
+|---|---|---|---|
+| Datos | Preguntas: en el tablero, rótulo propio, escala | Final | |
+| Datos | Agrupaciones de opciones | Final | |
+| Datos | Filtros del lector, uno o dos cruzados | Final | Cortes declarados por diseño (ADR 0151 §7) |
+| Datos | Cifras y bases: mínimo de 5 y 30, supresión | Final | Queda A1 por decidir (abajo) |
+| Datos | Territorio y zonas | Final | |
+| Diseño | Plantillas | Mejorada (E1 a E4) | |
+| Diseño | Biblioteca, galería de tipos, lienzo, inspector | Final | Tandas 1 a 10 |
+| Diseño | Vista previa: dispositivos, buscar, vistas, imagen, datos del bloque | Final | |
+| Recorridos | Escenas, patrón, presentar, revisión contra la base | Final | |
+| Publicación | Paquete zip y HTML único | Final | |
+| Publicación | Enlace público (Cloudflare) | Bloqueado | Falta la prueba real con la cuenta y el token de Gonzalo; probado con respuestas simuladas |
+| Publicación | Publicados | Mejorada (E5) | |
+| Módulo | Tablero anterior (`DashboardPage`, `tabs/`) | Por decidir (D1) | |
+
+## Mejoras aplicadas
+
+| # | Hallazgo | Dónde vive | Estado |
+|---|---|---|---|
+| E1 | Plantillas: una pregunta recodificada salía dos veces, la original y la `_recod`, con el mismo enunciado (`D1_information` en `acnur_acg`) | `api/R/dashboard_tablero_plantillas_seleccion.R` | Hecho: entra la recodificada, con la misma convención que Analítica. Test en `test-dashboard-tablero-plantillas-e4.R` |
+| E2 | Preguntas: el consentimiento y otras preguntas con una sola respuesta en toda la base daban una barra de 100 % (`consent` en `acnur_acg`, `p1` en `acrconta`) | `dashboard_tablero_plantillas_seleccion.R`, `dashboard_tablero_plantillas.R` | Hecho: no entran y la plantilla lo avisa (`preguntas_una_respuesta`) |
+| E3 | Panorama ponía las preguntas de una batería como barras sueltas (`A1_leg`, `A2_leg_inv`, `A3_int` en `acnur_acg`; `p11_1`, `p11_2` en `acrconta`) | `dashboard_tablero_plantillas.R` | Hecho: las barras saltan las baterías y la primera batería va junta en un bloque Escala debajo |
+| E4 | Preguntas no traía filtros: el lector no podía filtrar ninguna de sus páginas | `dashboard_tablero_plantillas.R` | Hecho: los mismos filtros de partida que Panorama |
+| E5 | Publicados no leía los paquetes guardados junto al proyecto: al volver a abrir quedaba vacía aunque el motor ya los listaba (`apiTableroPublicados` no tenía quien la llamara) | `publicacion/publicadosDelProyecto.ts`, `usePublicacionStore.ts`, `PestanaPublicados.tsx` | Hecho: la tabla une lo de la sesión con lo de Entregables/Dashboard, se titula "Paquetes del proyecto" y lleva "Ya no está en la carpeta" cuando falta el archivo. Visto en la app con la práctica resuelta |
+| E6 | Un zip o un HTML único no decía si el tablero cambió después de armarse (los enlaces sí) | `api/R/dashboard_tablero_publicados_revision.R`, `dashboard_tablero_publicar.R` | Hecho: cada publicado trae `revision` y `desactualizado`; la fila dice "El tablero cambió después de armarse". Tests en `test-dashboard-tablero-publicar-carpeta.R` |
+
+## Decisiones para Gonzalo
+
+| # | Pregunta | Opciones | Estado |
+|---|---|---|---|
+| D1 | Retirar el tablero anterior | Borrar `DashboardPage`, `tabs/`, `customize/`, `publish/` y sus piezas (unos 750 KB) y la rama del Dashboard en el modo público, o mantenerlos. Hoy la ruta de admin ya no los monta: solo sirven a los tableros publicados antes en Hugging Face. El informe público de Monitoreo no cambia | Bloqueado: el borrado exige su confirmación (checklist de la reforma, D10) |
+| A1 | Aviso de bases distintas con un grupo de menos de 5 casos | La base de ese grupo se suma en el aviso y se puede despejar restando; o se suprime en el aviso como en el cruce | Bloqueado: viene del checklist de la reforma, sin decidir |

@@ -1,0 +1,114 @@
+/* Campaña de supervisión: Columnas (M39) y Entrega › Base del lote (M38, M40). La usa también la Base del
+   supervisor de la telefónica, que monta las mismas tarjetas de columnas. */
+
+/* ---- Columnas: "Del barrido" a la izquierda en dos subcolumnas; resultados y supervisión apilados a la derecha. */
+.rec-terr-tarjetas > .rec-sup-columnas { grid-column: 1 / -1; }
+
+.rec-sup-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .rec-sup-columnas { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+.rec-sup-columnas-lado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.rec-sup-interruptores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+}
+
+/* ---- Entrega: una tarjeta a todo el ancho ------------------------------------------------------------- */
+.rec-terr-tarjetas > .rec-sup-lote { grid-column: 1 / -1; }
+
+.rec-sup-lote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+/* Las píldoras llevan el tono de su grupo, igual que la hoja dibujada de la telefónica. */
+.rec-sup-lote [data-grupo-col="lote"] { --rec-sup-tono: color-mix(in srgb, var(--pulso-text) 7%, var(--pulso-surface)); }
+.rec-sup-lote [data-grupo-col="barrido"] { --rec-sup-tono: color-mix(in srgb, var(--pulso-info-fg) 12%, var(--pulso-surface)); }
+.rec-sup-lote [data-grupo-col="resultados"] { --rec-sup-tono: var(--pulso-module-fieldkit-soft); }
+.rec-sup-lote [data-grupo-col="supervisor"] { --rec-sup-tono: var(--pulso-warn-bg); }
+.rec-sup-lote .rec-tel-col[data-grupo-col] { background: var(--rec-sup-tono); }
+.rec-sup-lote .rec-tel-col[data-grupo-col="supervisor"] { border-color: var(--pulso-warn-border); }
+
+.rec-sup-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+.rec-sup-leyenda li { display: inline-flex; align-items: center; gap: var(--pulso-space-1); }
+.rec-sup-leyenda-muestra {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 3px;
+  background: var(--rec-sup-tono);
+}
+
+.rec-sup-salidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: var(--pulso-space-3);
+}
+
+.rec-sup-salida {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+}
+.rec-sup-salida > h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: 600;
+}
+
+.rec-sup-pasos {
+  display: grid;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+}
+.rec-sup-pasos li::marker { color: var(--pulso-text); font-weight: 600; }
+
+.rec-sup-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+
+.rec-sup-lote-pie { margin: 0; }

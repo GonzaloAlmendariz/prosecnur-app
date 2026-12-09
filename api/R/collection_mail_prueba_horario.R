@@ -120,7 +120,7 @@ collection_mail_prueba_horario_config <- function(sid, campanas = NULL, oficina 
     v <- pick_ids(campanas)
     if (nzchar(h$sorteado_en) && !setequal(v, h$campanas)) {
       stop_api(409, "E_COLLECTION_MAIL_PRUEBA_SORTEADA",
-               "Los grupos ya se sortearon: para cambiar los públicos de la prueba, vuelve a sortear.")
+               "Los grupos ya se asignaron al azar: para cambiar los públicos de la prueba, asígnalos de nuevo.")
     }
     h$campanas <- v
   }
@@ -162,7 +162,7 @@ collection_mail_prueba_horario_sortear <- function(sid, semilla = NULL, rehacer 
   }
   if (nzchar(h$sorteado_en) && !isTRUE(rehacer)) {
     stop_api(409, "E_COLLECTION_MAIL_PRUEBA_SORTEADA",
-             "Los grupos ya se sortearon y cada persona conserva el suyo durante la prueba.")
+             "Los grupos ya se asignaron al azar y cada persona conserva el suyo durante la prueba.")
   }
   semilla <- suppressWarnings(as.integer(unlist(semilla %||% format(Sys.Date(), "%Y%m%d"))[1]))
   if (is.na(semilla) || semilla < 1L) stop_api(422, "E_COLLECTION_MAIL_PRUEBA_INPUT", "La semilla es un número entero positivo.")

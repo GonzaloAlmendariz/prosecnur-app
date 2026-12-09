@@ -9,6 +9,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
 import { MAIL_PLATFORMS, type MailPlatform } from "../../../api/materialMail";
+import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
 import { X } from "../../../vendor/lucide-react";
@@ -120,6 +121,7 @@ export function DialogoRenombrarCampana({ panel, campana, campanas, ocupado, onG
             ) : null}
           </form>
           <footer className="rec-nueva-pie">
+            <PistaDeCierre />
             {problema ? <span className="rec-nueva-problema" role="alert">{problema}</span> : null}
             {error ? <span className="rec-nueva-problema" role="alert">{error}</span> : null}
             <PulsoButton variant="secondary" size="sm" type="button" disabled={ocupado} onClick={onCerrar}>Cancelar</PulsoButton>

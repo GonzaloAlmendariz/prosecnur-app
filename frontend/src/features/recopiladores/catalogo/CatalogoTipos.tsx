@@ -101,7 +101,7 @@ export function CatalogoTipos({ payload, onStateRefresh, onCargando, onIr }: Pro
     );
   }
 
-  if (!catalogo) return <LoadingBlock label="Leyendo el catálogo…" />;
+  if (!catalogo) return <LoadingBlock label="Leyendo el catálogo" />;
 
   if (!presets.length) {
     return (

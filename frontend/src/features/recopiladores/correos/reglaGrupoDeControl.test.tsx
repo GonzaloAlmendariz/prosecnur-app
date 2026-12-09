@@ -14,9 +14,9 @@ const base = (control: Record<string, unknown>, siempre: Record<string, unknown>
 describe("Grupo de control", () => {
   it("dice lo que falta, en orden: sortear, volver a sortear, cargar la audiencia", () => {
     expect(estadoDelGrupo(base({ activo: false }).control).label).toBe("No se aplica");
-    expect(estadoDelGrupo(base({}).control).label).toBe("Falta sortear");
+    expect(estadoDelGrupo(base({}).control).label).toBe("Falta elegir el grupo");
     const sorteado = { sorteado_en: "2026-12-06T13:00:00Z", personas: 40, semilla: 7 };
-    expect(estadoDelGrupo(base({ ...sorteado, desfasado: true }).control).label).toBe("Volver a sortear");
+    expect(estadoDelGrupo(base({ ...sorteado, desfasado: true }).control).label).toBe("Elegir el grupo de nuevo");
     expect(estadoDelGrupo(base(sorteado).control).label).toBe("Falta cargar la audiencia");
     expect(estadoDelGrupo(base({ ...sorteado, etiquetado_en: "2026-12-06T12:00:00Z" }).control).label).toBe("Falta cargar la audiencia");
     expect(estadoDelGrupo(base({ ...sorteado, etiquetado_en: "2026-12-06T14:00:00Z" }).control).label).toBe("Marcado en Mailchimp");
@@ -25,12 +25,12 @@ describe("Grupo de control", () => {
   it("antes del sorteo muestra las personas previstas y el botón Sortear; después, la semilla", () => {
     const antes = renderToStaticMarkup(<ReglaGrupoDeControl reglas={base({})} ocupado={false} onGuardar={() => {}} onSortear={() => {}} />);
     expect(antes).toContain("40 personas de 200");
-    expect(antes).toContain("Sortear");
+    expect(antes).toContain("Elegir al azar");
     const despues = renderToStaticMarkup(
       <ReglaGrupoDeControl reglas={base({ sorteado_en: "2026-12-06T13:00:00Z", personas: 40, semilla: 20261110 })} ocupado={false} onGuardar={() => {}} onSortear={() => {}} />,
     );
-    expect(despues).toContain("Volver a sortear");
-    expect(despues).toContain("Semilla 20261110, sorteo del");
+    expect(despues).toContain("Elegir de nuevo");
+    expect(despues).toContain("Semilla 20261110, elegido el");
     expect(despues).toContain("Grupo de control, Pregrado");
   });
 
