@@ -52,6 +52,9 @@ export const REGLAS = [
   { id: 'tal-como-ira', patron: /\btal como (?:ir[aá]n?|quedar[aá]n?|se ver[aá]n?|saldr[aá]n?)\b/iu, soloCadenas: true, mensaje: 'Relleno "tal como irá …": decir el dato y nada más.' },
   { id: 'cliche', patron: /\bno es (?:solo |sólo )?(?:un|una|el|la) [^.,;]{3,40}[,;:] (?:es|sino)\b/iu, mensaje: 'Fórmula "no es X, es Y".' },
   { id: 'plataforma-supuesta', patron: /\b(?:reportad[oa]s?|registrad[oa]s?) en Kobo\b/iu, soloCadenas: true, mensaje: 'No suponer la plataforma: "plataforma" o "reportado en campo".' },
+  // CLAUDE.md (Redacción) y auditoría estética del 2026-12-09 (T20): el término del oficio es "selección
+  // aleatoria", no "sorteo". Tercera vez que vuelve en la Ficha y en Monitoreo: pasa a regla.
+  { id: 'sorteo', patron: /["'`>][^"'`<>]*?(?<![\p{L}$.])sorte(?:o|os|a|an|ar|ad[oa]s?)(?!\p{L})/iu, soloCadenas: true, mensaje: 'Jerga "sorteo": el término del oficio es "selección aleatoria" (o "seleccionados").' },
   { id: 'concordancia', patron: /["'`>]\s*1 (?:aulas|encuestas|respuestas|casos|filas|bases|preguntas|secciones|unidades)\b/iu, mensaje: 'Concordancia de número con 1.' },
 ]
 
