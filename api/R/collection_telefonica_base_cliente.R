@@ -190,9 +190,16 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
               if (is.na(origen)) "\"Origen\" (muestra o respaldo)",
               if (!length(telefonos)) "\"Teléfono 1\"")
   if (length(faltan)) {
-    .mtbc_ilegible(sprintf("Al Excel le falta %s %s.", if (length(faltan) == 1L) "la columna" else "las columnas",
-                           paste(faltan, collapse = ", ")),
-                   details = list(faltantes = as.list(faltan), columnas = as.list(nombres)))
+    mensaje <- sprintf("Al Excel le falta %s %s.", if (length(faltan) == 1L) "la columna" else "las columnas",
+                       paste(faltan, collapse = ", "))
+    # Si el Excel trae una columna con cara de llave ("Código de usuario", "ID"), lo más probable es que la llave
+    # declarada no sea la de esta base: se dice cuál y dónde se cambia.
+    candidata <- if (is.na(llave)) .mtbc_llave_candidata(nombres) else NA_character_
+    if (!is.na(candidata)) {
+      mensaje <- sprintf("%s Si la llave es \"%s\", se cambia en Casos del barrido antes de subir.", mensaje, candidata)
+    }
+    .mtbc_ilegible(mensaje, details = list(faltantes = as.list(faltan), columnas = as.list(nombres),
+                                           llave_sugerida = if (is.na(candidata)) NULL else candidata))
   }
   estratos <- .mbp_textos(cfg$estratos)
   estratos_col <- stats::setNames(vapply(estratos, function(e) .mbb_columna_marco(nombres, e), ""), estratos)
@@ -200,6 +207,13 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   usadas <- c(llave, origen, telefonos, nombre, estratos_col)
   list(llave = llave, origen = origen, telefonos = telefonos, nombre = nombre, estratos = estratos_col,
        otras = setdiff(nombres, usadas[!is.na(usadas)]))
+}
+
+# La primera columna del Excel que parece una llave: su nombre empieza con "codigo", "cod" o "id".
+.mtbc_llave_candidata <- function(nombres) {
+  clave <- .mbb_clave_col(nombres)
+  hay <- grepl("^(codigo|cod|id)", clave) & !grepl("^telefono", clave)
+  if (any(hay)) nombres[which(hay)[[1L]]] else NA_character_
 }
 
 .mtbc_problema <- function(tipo, filas, detalle) list(tipo = tipo, filas = as.list(as.integer(filas)), detalle = detalle)

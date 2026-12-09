@@ -156,6 +156,12 @@ describe('"Nueva campaña"', () => {
     const enlace = "Enviar la muestra desde Hojas de ruta";
     expect(tipos(sinEnvio)).toContain(enlace);
     expect(tipos(sinEnvio, "telefonica")).not.toContain(enlace);
+    // En un estudio que no ofrece el territorial (telefónico, correo), el enlace tampoco aparece.
+    const sinTerritorial: RegistroDeCampanas = {
+      ...sinEnvio,
+      tipos: sinEnvio.tipos.map((t) => (t.tipo === "territorial" ? { ...t, del_estudio: false } : t)),
+    };
+    expect(tipos(sinTerritorial)).not.toContain(enlace);
   });
 
   it("aulas se deshabilita si el proyecto ya tiene la suya", () => {

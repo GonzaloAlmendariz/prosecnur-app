@@ -202,12 +202,8 @@
 
 .rec-sup-avisos { display: flex; flex-direction: column; gap: var(--pulso-space-1); margin: 0; padding: 0; list-style: none; }
 
-/* El vacío del cronograma vive en una caja con su borde (C3). */
-.rec-sup-vacio {
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface-2);
-}
+/* El vacío del cronograma: EstadoVacio ya dibuja su marco; el contenedor solo ocupa el lugar (C3, sin doble borde). */
+.rec-sup-vacio { min-width: 0; }
 
 /* ---- Detalle del corte ------------------------------------------------------------------------ */
 

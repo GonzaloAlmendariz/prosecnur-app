@@ -101,6 +101,10 @@ test_that("lo que no se puede leer es 422 con la causa: sin llave, sin Origen, s
     expect_identical(e$code, "E_COLLECTION_TELEFONICA_BASE_CLIENTE_ILEGIBLE")
     expect_match(conditionMessage(e), quitar, fixed = TRUE)
   }
+  # Con la llave declarada distinta de la columna del Excel, el aviso nombra la columna que parece llave.
+  e <- tryCatch(.tbc_subir(sid, stats::setNames(df, sub("^Código de usuario$", "ID cliente", names(df)))), api_error = function(e) e)
+  expect_match(conditionMessage(e), "Si la llave es \"ID cliente\", se cambia en Casos del barrido", fixed = TRUE)
+  expect_identical(.mtbc_llave_candidata(c("Origen", "Nombre")), NA_character_)
   e <- tryCatch(.tbc_subir(sid, df[, setdiff(names(df), c("Teléfono 1", "Teléfono 2"))]), api_error = function(e) e)
   expect_match(conditionMessage(e), "Teléfono 1", fixed = TRUE)
   csv <- save_upload(sid, "telefonica_base_cliente", "base.csv", charToRaw("a,b\n1,2\n"))$file_id

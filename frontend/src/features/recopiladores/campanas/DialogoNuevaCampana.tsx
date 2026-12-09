@@ -121,7 +121,9 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
     </ul>
     {/* Checklist F18: el territorial sin envío dice por qué y lleva a donde se envía (no cabe dentro del botón deshabilitado). */}
     {/* Revisión con ojo de usuario (1 nov 2026): elegido otro tipo, el enlace a Hojas de ruta ya no viene al caso. */}
-    {!elegido && registro && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "") ? (
+    {/* Solo si el estudio ofrece el territorial: en uno telefónico o de correo, Hojas de ruta no viene al caso. */}
+    {!elegido && registro && disponibilidadDe(registro, "territorial").del_estudio !== false
+      && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "") ? (
       <p className="rec-nueva-ir-hojas">
         <Link to="/hojas-ruta?seccion=seleccion&panel=salidas">Enviar la muestra desde Hojas de ruta › Entrega</Link>
       </p>
@@ -144,6 +146,8 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   const rondasLibres = registro?.tipos.find((t) => t.tipo === "telefonica")?.rondas_libres ?? [];
   const ronda = rondasLibres.find((r) => r.id === rondaElegida) ?? null;
   const territorialDisponible = registro ? disponibilidadDe(registro, "territorial").disponible : false;
+  // Un estudio que ofrece un solo tipo no tiene "otro tipo" al que volver.
+  const tiposOfrecidos = TIPOS.filter((t) => !registro || disponibilidadDe(registro, t).del_estudio !== false).length;
   const envios = useEnviosTerritoriales(abierto && territorialDisponible);
   const eleccion = eleccionDeFase(envios.envios);
 
@@ -426,7 +430,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
             {problema ? <span className="rec-nueva-problema" role="alert">{problema}</span> : null}
             {error ? <span className="rec-nueva-problema" role="alert">{error}</span> : null}
             {motivo && !problema && !error ? <span className="rec-nueva-pie-motivo" id={`${ids}-motivo`}>{motivo}</span> : null}
-            {tipo ? (
+            {tipo && tiposOfrecidos > 1 ? (
               <PulsoButton variant="ghost" size="sm" type="button" disabled={ocupado} onClick={() => setTipo(null)}>
                 <ArrowLeft size={14} aria-hidden /> Otro tipo
               </PulsoButton>
