@@ -190,6 +190,8 @@
 .rec-terr-ump-hoja {
   display: inline-flex;
   align-items: center;
+  min-height: 24px;
+  box-sizing: border-box;
   gap: 4px;
   padding: var(--pulso-space-1) var(--pulso-space-2);
   color: var(--pulso-text-soft);
