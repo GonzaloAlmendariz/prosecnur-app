@@ -68,3 +68,16 @@ Main 59fa3845 contra la rama del PR 44 (commit 7684a2e7), mismos proyectos de pr
 | Formularios | 47 % | 63 % | 74 % | 74 % |
 
 La meta (80 % y 95 %) no se alcanza solo con este PR: 355 reglas fuera de rol viven en hojas de los PR 38, 39, 41, 42 y 43, y se aplican tras sus merges con la misma herramienta. Las tarjetas que quedan fuera de token son las maquetas impresas de Material, el tema del Dashboard publicado y filas de lista sin borde que la medición cuenta como tarjeta.
+
+### Pantallas comunes y módulos sin PR abierto
+
+| Superficie | Texto en rol, antes | Después | Commit |
+|---|---|---|---|
+| Home | 14 de 45 | 28 de 45 | 27db080c |
+| Panel Módulos | 7 de 24 | 18 de 24 | 27db080c |
+| Panel Configuración | 18 de 69 | 48 de 69 | 27db080c |
+| Paleta de comandos | 13 de 19 | 18 de 19 | 27db080c |
+| Hojas de ruta | 36 % | 94 % | 47c1ba78 |
+| Cálculo de muestra | 37 % | 85 % | 47c1ba78 |
+
+Reglas base (T25 y pasada 7 de la auditoría): `b`, `strong`, `th`, `h3` y `h4` sin clase van a 600 y `small` sin clase a 500, con especificidad cero (8fffd19e, 6fc36a49). La fila de la tarjeta accionable del kit pasa al radio 10 (T27, 6fc36a49). La pantalla de arranque define sus propios pesos y la vigila `arranqueTokens.contract.test.ts` (eaa8f83e).
