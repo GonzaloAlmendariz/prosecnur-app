@@ -676,7 +676,7 @@ split_sm_tokens <- function(x) {
 # ============================
 
 #' @noRd
-.resumen_numerico_w <- function(x, w, probs = c(.25, .5, .75), digits = 1) {
+.resumen_numerico_w <- function(x, w, probs = c(.25, .5, .75), digits = 1, ponderado = NULL) {
   x <- suppressWarnings(as.numeric(x))
   w <- suppressWarnings(as.numeric(w))
   labs <- c(
@@ -690,6 +690,8 @@ split_sm_tokens <- function(x) {
     "Máximo"
   )
 
+  # Se decide sobre la base entera, antes de quedarse con los casos válidos (`.resumen_mediana`).
+  ponderado <- ponderado %||% .resumen_base_ponderada(w)
   idx <- is.finite(x) & !is.na(x) & is.finite(w) & !is.na(w) & w > 0
   if (!any(idx)) {
     return(tibble::tibble(
@@ -716,7 +718,7 @@ split_sm_tokens <- function(x) {
     if (is.na(j)) NA_real_ else x2[j]
   }
 
-  q25 <- wq(probs[1]); q50 <- wq(probs[2]); q75 <- wq(probs[3])
+  q25 <- wq(probs[1]); q50 <- .resumen_mediana(x2, ponderado, wq); q75 <- wq(probs[3])
 
   tibble::tibble(
     estadistico = labs,
@@ -770,7 +772,7 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
 
   # Tabla numérica ponderada (usa tu .peso_vec)
   w <- .peso_vec(data)
-  tabn <- .resumen_numerico_w(data[[var]], w)
+  tabn <- .resumen_numerico_w(data[[var]], w, ponderado = "peso" %in% names(data) && .resumen_base_ponderada(data$peso))
 
   openxlsx::writeData(wb, sheet, tabn, startRow = fila, startCol = start_col, colNames = FALSE)
 
@@ -1373,7 +1375,7 @@ mk_styles_spss <- function() {
 #' @noRd
 .freq_resumen_archivo <- function(data, var) {
   w <- .peso_vec(data)
-  .resumen_numerico_w(data[[var]], w)
+  .resumen_numerico_w(data[[var]], w, ponderado = "peso" %in% names(data) && .resumen_base_ponderada(data$peso))
 }
 
 #' Líneas al pie de una tabla: "Fuente: ..." si el estudio la declaró y, si la

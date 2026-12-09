@@ -11,7 +11,8 @@ describe("alto mínimo por tipo", () => {
     // tipo, columnas, preguntas, filas mínimas
     ["mapa_resultado", 5, 0, 10],
     ["mapa_cobertura", 5, 0, 9],
-    ["escala", 4, 1, 4],
+    // Revisión de la guía (2026-12-08): con el Top Two Box y la leyenda en tres líneas, una pregunta en 4 columnas pide 5.
+    ["escala", 4, 1, 5],
     ["escala", 4, 5, 7],
     ["escala", 4, 12, 12],
     ["escala", 6, 1, 4],

@@ -378,8 +378,12 @@
 
 .tablero-bib-tipo-vista {
   display: grid;
+  /* Una fila del alto de la caja sin su relleno: sin ella el 100 % de la maqueta se medía contra 58 px y el dibujo
+     bajaba 6 px por debajo de la caja, con la última barra partida (revisión de la guía, 2026-12-08). */
+  grid-template-rows: minmax(0, 1fr);
   flex: none;
   place-items: center;
+  box-sizing: border-box;
   height: 60px;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border-radius: var(--pulso-control-radius);
