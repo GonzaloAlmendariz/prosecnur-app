@@ -5,7 +5,9 @@
  * y Nota del expositor. Desplaza por dentro cuando no cabe.
  */
 
-import { TriangleAlert } from "../../../../vendor/lucide-react";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { ChevronsDownUp, ChevronsUpDown, TriangleAlert } from "../../../../vendor/lucide-react";
+import { GRUPOS_DEL_PANEL, useRecorridosStore } from "../estado/useRecorridosStore";
 import { rotulosDelBloque } from "../modelo/bases";
 import { nombreDeEscena } from "../modelo/operacionesDeEscenas";
 import { avisosDelPaso, textoDelAviso } from "../modelo/revisionDeRecorridos";
@@ -33,11 +35,23 @@ export function PanelDeEscena() {
     }
     return "Bloque que ya no está";
   };
+  // Con algún grupo abierto, el botón de la cabecera los pliega todos (quedan sus resúmenes); con todos plegados, los abre.
+  const algunoAbierto = useRecorridosStore((s) => GRUPOS_DEL_PANEL.some((g) => s.gruposAbiertos[g]));
+  const plegar = () => {
+    const { alternarGrupo } = useRecorridosStore.getState();
+    for (const g of GRUPOS_DEL_PANEL) alternarGrupo(g, !algunoAbierto);
+  };
+  const Plegar = algunoAbierto ? ChevronsDownUp : ChevronsUpDown;
   return (
     <aside className="tablero-arm-panel" aria-label={`Escena ${a.indice + 1}`}>
       <header className="tablero-arm-panel-cab">
-        <small>{`Escena ${a.indice + 1} de ${r.pasos.length}`}</small>
-        <strong>{nombreDeEscena(a.escena)}</strong>
+        <span className="tablero-arm-panel-nombre">
+          <small>{`Escena ${a.indice + 1}`}</small>
+          <strong>{nombreDeEscena(a.escena)}</strong>
+        </span>
+        <PulsoButton variant="icon" size="sm" aria-label={algunoAbierto ? "Plegar los grupos" : "Desplegar los grupos"} ayuda={algunoAbierto ? "Plegar los grupos" : "Desplegar los grupos"} onClick={plegar}>
+          <Plegar size={15} aria-hidden="true" />
+        </PulsoButton>
       </header>
       <div className="tablero-arm-panel-cuerpo" data-qa-geometry-group="tablero/armado-panel" data-qa-geometry-contract="intrinsic">
         {avisos.length ? (

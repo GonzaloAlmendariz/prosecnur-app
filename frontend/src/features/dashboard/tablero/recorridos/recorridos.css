@@ -14,6 +14,22 @@
   min-width: 0;
 }
 
+/* Resumen del recorrido abierto, al final de la fila de su nombre: cuántas escenas y cuánto dura en automática. */
+.tablero-rec-pestanas > .tablero-rec-resumen {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  padding: 0 var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-3);
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Estilo: cada opción con la portada del recorrido en ese estilo. */
 .tablero-rec-estilos {
   display: inline-flex;
@@ -86,13 +102,14 @@
 
 /* --- Recorridos listos ------------------------------------------------------------------ */
 
+/* Galería: cuatro tarjetas caben en una fila desde 1280 px; todas miden lo mismo (C2). */
 .tablero-rec-listos-lista {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  /* Cuando las tarjetas parten en dos renglones, todas conservan el mismo alto (C2). */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+  /* Cuando las tarjetas parten en dos renglones, todas conservan el mismo alto. */
   grid-auto-rows: 1fr;
   gap: var(--pulso-space-4);
 }
@@ -104,16 +121,23 @@
   overflow: hidden;
 }
 
+/* La portada, sobre una mesa más honda que el papel de la tarjeta. */
 .tablero-rec-listo-vista {
   display: grid;
   place-items: center;
-  padding: var(--pulso-space-6) var(--pulso-space-3);
+  padding: var(--pulso-space-5) var(--pulso-space-4);
   border-bottom: 1px solid var(--pulso-border);
   background: var(--pulso-surface-3);
 }
 
 .tablero-rec-listo-portada {
+  border-radius: 6px;
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-soft);
+  transition: transform var(--motion-dur-base) var(--motion-ease-out), box-shadow var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tablero-rec-listo-portada .tb-lam-marco {
+  border-radius: 6px;
 }
 
 .tablero-rec-listo-pie {
@@ -125,9 +149,10 @@
 }
 
 .tablero-rec-listo-nombre {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
+  min-width: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-title-size);
   font-weight: var(--pulso-weight-bold);
@@ -138,9 +163,33 @@
   color: var(--module-accent, var(--pulso-primary));
 }
 
+/* La flecha del nombre aparece con el puntero o el foco: la tarjeta entera abre el recorrido. */
+.tablero-rec-listo-nombre > .tablero-rec-listo-flecha {
+  margin-left: auto;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-listo:has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-rec-listo-flecha {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tablero-rec-listo:has(.pulso-tarjeta-accionable__principal:hover) .tablero-rec-listo-flecha {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tablero-rec-listo:has(.pulso-tarjeta-accionable__principal:hover) .tablero-rec-listo-portada {
+    transform: scale(1.02);
+  }
+}
+
 .tablero-rec-listo-cuenta {
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
+  font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;
 }
 
@@ -156,10 +205,28 @@
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low);
 }
 
+/* La última casilla de la tira, cuando el recorrido tiene más escenas de las que caben: cuántas faltan. */
 .tablero-rec-listo-mas {
-  margin-top: var(--pulso-space-3);
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  background: var(--pulso-surface-3);
+  box-shadow: 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Texto solo para el lector de pantalla. */
+.tablero-rec-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .tablero-rec-blanco {
@@ -176,7 +243,7 @@
   place-items: center;
   aspect-ratio: 16 / 9;
   border: 1px dashed var(--pulso-border-strong, var(--pulso-border));
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--pulso-surface);
 }
 
@@ -186,9 +253,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--pulso-surface);
-  box-shadow: 0 0 0 1px var(--pulso-border);
-  color: var(--pulso-text-soft);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
 }
 
 /* --- Segunda oleada: patrón, impresión, anotaciones, Grabar paso y exploración ----------- */
@@ -312,5 +378,10 @@
   .tablero-rec-patron-panel,
   .tablero-rec-explorando {
     animation: none;
+  }
+
+  .tablero-rec-listo-portada,
+  .tablero-rec-listo-nombre > .tablero-rec-listo-flecha {
+    transition: none;
   }
 }

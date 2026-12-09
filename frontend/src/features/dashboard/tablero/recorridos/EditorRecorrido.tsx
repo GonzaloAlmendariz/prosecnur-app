@@ -1,8 +1,9 @@
 /**
  * Vista de armado de un recorrido (diseño de recorridos por escenas, "Cómo se arma"; prototipo aprobado,
  * `tmp/revamp-recorridos/js/armar.js` y `css/3-vistas.css`, capturas `armar-*`): el guion a la izquierda, la escena
- * elegida editable al centro y el panel de la escena a la derecha. Arriba del escenario, el estilo del recorrido, el
- * patrón de lámina, la impresión y "Presentar desde aquí".
+ * elegida editable al centro y el panel de la escena a la derecha. El centro es una mesa con su cabecera: el estilo del
+ * recorrido a la izquierda y, a la derecha, el patrón de lámina, la impresión y "Presentar", la acción principal
+ * (`PresentarElRecorrido`).
  *
  * El editor edita la ESCENA (`modelo/operacionesDeEscenas.ts`): nada de lo que guarda una escena se pierde al
  * editarla. Ocupa el alto de la ventana desde donde empieza; el guion y el panel desplazan por dentro y el escenario
@@ -15,8 +16,6 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { PulsoButton } from "../../../../components/PulsoButton";
-import { Play } from "../../../../vendor/lucide-react";
 import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Paso, Recorrido } from "../modelo/tipos";
 import { estiloRecorrido } from "./accionesDeRecorridos";
@@ -27,6 +26,7 @@ import { EscenarioDeArmado } from "./EscenarioDeArmado";
 import { GuionDeEscenas } from "./GuionDeEscenas";
 import { PanelDeEscena } from "./PanelDeEscena";
 import { PatronDeLamina } from "./PatronDeLamina";
+import { PresentarElRecorrido, type ComoPresentar } from "./PresentarElRecorrido";
 import { ID_PANEL_RECORRIDO, idDePestanaDeRecorrido } from "./PestanasDeRecorridos";
 import { SelectorDeEstilo } from "./SelectorDeEstilo";
 import "./recorridos.css";
@@ -41,10 +41,12 @@ export type EditorRecorridoProps = {
   conPestanas: boolean;
   alElegir: (id: string) => void;
   alMover: (id: string, hacia: number) => void;
-  alDuplicar: () => void;
-  alBorrar: () => void;
+  /** Duplica la escena `id` (la elegida desde la cabecera del guion, o la de la tarjeta). */
+  alDuplicar: (id: string) => void;
+  alBorrar: (id: string) => void;
   alNueva: () => void;
-  alPresentar: () => void;
+  /** Presenta desde el inicio, desde la escena elegida o con la vista del expositor. */
+  alPresentar: (como: ComoPresentar) => void;
   /** "Explorar el tablero" desde la escena elegida. */
   alExplorar: () => void;
   /** Sin la impresión ni el patrón (el arnés de desarrollo, que no tiene enrutador de la app). */
@@ -87,13 +89,10 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
               <span className="tablero-arm-cab-acciones">
                 {p.sinHerramientas ? null : <PatronDeLamina recorrido={recorrido} />}
                 {p.sinHerramientas ? null : <BotonImprimir recorrido={recorrido} />}
-                <PulsoButton variant="secondary" size="sm" onClick={p.alPresentar}>
-                  <Play size={14} aria-hidden="true" />
-                  Presentar desde aquí
-                </PulsoButton>
+                <PresentarElRecorrido numero={recorrido.pasos.indexOf(paso) + 1} alPresentar={p.alPresentar} />
               </span>
             </header>
-            <EscenarioDeArmado alExplorar={p.alExplorar} />
+            <EscenarioDeArmado alExplorar={p.alExplorar} alElegir={p.alElegir} />
           </div>
           <PanelDeEscena />
         </div>

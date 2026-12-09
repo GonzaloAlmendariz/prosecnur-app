@@ -1,17 +1,20 @@
 /**
- * Guion del recorrido, a la izquierda del escenario (prototipo aprobado, `armar.js`, `pintarGuion`; capturas
- * `armar-*`): una miniatura por escena con su número, duplicar y borrar la elegida arriba, "Nueva escena" al pie.
+ * Guion del recorrido, a la izquierda del escenario: una tarjeta por escena con su número, su miniatura, el titular en
+ * una línea y, debajo, lo que la escena lleva (`resumenDelRecorrido.ts`, `detalleDeEscena`). Duplicar y borrar la
+ * elegida arriba y, al pasar el puntero, sobre cada tarjeta; "Nueva escena" al pie.
  *
- * Se reordena arrastrando (puntero, 4 px de umbral) o con el teclado (Espacio para tomar, flechas para mover,
- * Espacio para soltar) con `@dnd-kit`, midiendo sin los transforms en curso. Con el foco en el guion, Cmd D o
- * Ctrl D duplica la escena elegida y Supr la borra (con deshacer). Una escena con avisos lo marca en su miniatura y
- * lo dice en su nombre accesible.
+ * Se reordena arrastrando (puntero, 4 px de umbral) con `@dnd-kit`: ninguna tarjeta se mueve, una ficha con el número
+ * y el titular sigue al puntero y una línea marca dónde queda la escena al soltar. Con el teclado: las flechas pasan de una escena a otra, Inicio y Fin
+ * van a los extremos y Alt con una flecha mueve la escena elegida; Espacio la toma para moverla con las flechas, como
+ * antes. Con el foco en el guion, Cmd D o Ctrl D duplica la escena elegida y Supr la borra (con deshacer). Una escena
+ * con avisos lo marca en su miniatura y lo dice en su nombre accesible.
  */
 
-import { useMemo, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   closestCenter,
   DndContext,
+  DragOverlay,
   getClientRect,
   KeyboardSensor,
   MeasuringStrategy,
@@ -19,9 +22,11 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragOverEvent,
+  type Modifier,
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { getEventCoordinates } from "@dnd-kit/utilities";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { conModificador, nombreDeAtajo } from "../../../../lib/teclado";
@@ -34,12 +39,15 @@ import type { Escena } from "../modelo/tipos";
 import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { MiniaturaDeEscena } from "./MiniaturaDeEscena";
+import { detalleDeEscena, vecinaEnElGuion } from "./resumenDelRecorrido";
 
 export type GuionDeEscenasProps = {
   alElegir: (id: string) => void;
   alMover: (id: string, hacia: number) => void;
-  alDuplicar: () => void;
-  alBorrar: () => void;
+  /** Duplica la escena `id`. */
+  alDuplicar: (id: string) => void;
+  /** Borra la escena `id`. */
+  alBorrar: (id: string) => void;
   alNueva: () => void;
 };
 
@@ -49,21 +57,55 @@ const MEDICION = {
   draggable: { measure: sinTransform },
 };
 
-function ItemDelGuion({ escena, indice, activa, pedir, alElegir }: { escena: Escena; indice: number; activa: boolean; pedir: boolean; alElegir: () => void }) {
+/**
+ * La ficha que sigue al puntero va centrada en él (con el teclado, en el lugar de la tarjeta). Así la colisión se mide
+ * desde el puntero y la línea de inserción queda a la vista, sin la tarjeta entera encima.
+ */
+const centradaEnElPuntero: Modifier = ({ activatorEvent, draggingNodeRect, transform }) => {
+  const punto = activatorEvent ? getEventCoordinates(activatorEvent) : null;
+  if (!draggingNodeRect || !punto) return transform;
+  return {
+    ...transform,
+    x: transform.x + punto.x - draggingNodeRect.left - draggingNodeRect.width / 2,
+    y: transform.y + punto.y - draggingNodeRect.top - draggingNodeRect.height / 2,
+  };
+};
+const MODIFICADORES = [centradaEnElPuntero];
+
+/** Teclas del teclado que toman y sueltan una escena: Intro queda para elegirla. */
+const TECLAS_DE_ARRASTRE = { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] };
+
+type ItemDelGuionProps = {
+  escena: Escena;
+  indice: number;
+  activa: boolean;
+  pedir: boolean;
+  /** Dónde queda la escena que se arrastra si se suelta ahora: antes o después de esta. */
+  destino: "antes" | "despues" | null;
+  unaSola: boolean;
+  alElegir: () => void;
+  alDuplicar: () => void;
+  alBorrar: () => void;
+};
+
+function ItemDelGuion({ escena, indice, activa, pedir, destino, unaSola, alElegir, alDuplicar, alBorrar }: ItemDelGuionProps) {
   const a = useArmado();
   const c = useContextoDeRecorridos();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: escena.id });
+  const { attributes, listeners, setNodeRef, isDragging } = useSortable({ id: escena.id });
   const avisos = avisosDelPaso(c.revision, a.recorrido.id, escena.id);
   const motivo = avisos.map((x) => textoDelAviso(x, c.rotulo)).join(" ");
   const titular = escena.titular.trim() || nombreDeEscena(escena);
-  const estilo: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
+  const detalle = detalleDeEscena(escena);
+  // Ninguna tarjeta se mueve al arrastrar: la que se lleva se atenúa en su sitio, una ficha sigue al puntero
+  // (`DragOverlay`) y la línea dice dónde cae.
+  const clases = ["tablero-arm-guion-item", activa ? "is-activa" : "", isDragging ? "is-arrastrando" : "", destino ? `is-destino-${destino}` : ""].filter(Boolean).join(" ");
   return (
-    <li ref={setNodeRef} style={estilo} className={`tablero-arm-guion-item${activa ? " is-activa" : ""}${isDragging ? " is-arrastrando" : ""}`} data-qa-geometry-member>
+    <li ref={setNodeRef} className={clases} data-escena={escena.id} data-qa-geometry-member>
       <button
         type="button"
         className="tablero-arm-guion-boton"
         aria-current={activa ? "true" : undefined}
-        aria-label={`Escena ${indice + 1}: ${titular}${motivo ? `. ${motivo}` : ""}`}
+        aria-label={`Escena ${indice + 1}: ${titular}. ${detalle}.${motivo ? ` ${motivo}` : ""}`}
         title={motivo || undefined}
         onClick={alElegir}
         {...attributes}
@@ -83,6 +125,27 @@ function ItemDelGuion({ escena, indice, activa, pedir, alElegir }: { escena: Esc
           <GripVertical size={14} />
         </span>
       </span>
+      <span className="tablero-arm-guion-texto" aria-hidden="true">
+        <b title={titular}>{titular}</b>
+        <small title={detalle}>{detalle}</small>
+      </span>
+      {/* Fuera del recorrido del tabulador: con el teclado, la escena elegida se duplica y se borra desde la cabecera. */}
+      <span className="tablero-arm-guion-acciones">
+        <PulsoButton variant="icon" size="sm" tabIndex={-1} aria-label={`Duplicar la escena ${indice + 1}`} ayuda="Duplicar" onClick={alDuplicar}>
+          <Copy size={14} aria-hidden="true" />
+        </PulsoButton>
+        <PulsoButton
+          variant="icon"
+          size="sm"
+          tabIndex={-1}
+          aria-label={`Borrar la escena ${indice + 1}`}
+          ayuda={unaSola ? "Es la única escena del recorrido" : "Borrar"}
+          aria-disabled={unaSola || undefined}
+          onClick={() => !unaSola && alBorrar()}
+        >
+          <Trash2 size={14} aria-hidden="true" />
+        </PulsoButton>
+      </span>
     </li>
   );
 }
@@ -90,24 +153,63 @@ function ItemDelGuion({ escena, indice, activa, pedir, alElegir }: { escena: Esc
 export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNueva }: GuionDeEscenasProps) {
   const a = useArmado();
   const calculando = useRecorridosStore((s) => s.calculando);
-  const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sensores = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: TECLAS_DE_ARRASTRE }),
+  );
   // Las miniaturas dibujan las escenas guardadas (no el texto que se escribe).
   const escenas = useMemo(() => escenasDelRecorrido(a.tablero, a.recorrido), [a.tablero, a.recorrido]);
   const ids = useMemo(() => escenas.map((e) => e.id), [escenas]);
+  const lista = useRef<HTMLOListElement | null>(null);
+  // La escena en el aire y sobre cuál está: de ahí sale la línea de inserción.
+  const [arrastre, setArrastre] = useState<{ activa: string; sobre: string | null } | null>(null);
+  const alPasar = (e: DragOverEvent) => setArrastre({ activa: String(e.active.id), sobre: e.over ? String(e.over.id) : null });
   const alSoltar = (e: DragEndEvent) => {
+    setArrastre(null);
     const destino = e.over ? ids.indexOf(String(e.over.id)) : -1;
     if (destino >= 0 && e.active.id !== e.over?.id) alMover(String(e.active.id), destino);
   };
+  const destinoDe = (id: string): "antes" | "despues" | null => {
+    if (!arrastre || arrastre.sobre !== id || arrastre.activa === id) return null;
+    return ids.indexOf(id) < ids.indexOf(arrastre.activa) ? "antes" : "despues";
+  };
+  const enElAire = arrastre ? escenas.find((e) => e.id === arrastre.activa) ?? null : null;
+  // La escena elegida queda a la vista del guion (al elegirla con las flechas, al duplicar o al llegar por un enlace).
+  const elegida = a.paso.id;
+  useEffect(() => {
+    const item = [...(lista.current?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.escena === elegida);
+    if (item instanceof HTMLElement) item.scrollIntoView?.({ block: "nearest" });
+  }, [elegida, ids]);
   const unaSola = escenas.length < 2;
+  const enfocar = (id: string) => {
+    const item = [...(lista.current?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.escena === id);
+    item?.querySelector<HTMLButtonElement>(".tablero-arm-guion-boton")?.focus({ preventScroll: true });
+  };
   const alTeclear = (e: KeyboardEvent<HTMLElement>) => {
     const t = e.target instanceof HTMLElement ? e.target : null;
     if (t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
     if ((e.key === "d" || e.key === "D") && conModificador(e) && !e.shiftKey && !e.altKey) {
       e.preventDefault();
-      alDuplicar();
+      alDuplicar(elegida);
     } else if ((e.key === "Delete" || e.key === "Backspace") && !conModificador(e) && !unaSola) {
       e.preventDefault();
-      alBorrar();
+      alBorrar(elegida);
+    } else if (!arrastre && !conModificador(e) && !e.shiftKey && t?.classList.contains("tablero-arm-guion-boton")) {
+      // Con una escena tomada (Espacio), las flechas son del arrastre con teclado.
+      const desde = ids.indexOf(t.closest<HTMLElement>("[data-escena]")?.dataset.escena ?? "");
+      if (desde < 0) return;
+      const paso = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : null;
+      const extremo = e.key === "Home" ? 0 : e.key === "End" ? ids.length - 1 : null;
+      const hacia = paso !== null ? vecinaEnElGuion(ids.length, desde, paso) : e.altKey ? null : extremo;
+      if (paso === null && extremo === null) return;
+      e.preventDefault();
+      if (hacia === null || hacia === desde) return;
+      if (e.altKey) {
+        alMover(ids[desde], hacia);
+      } else {
+        alElegir(ids[hacia]);
+        enfocar(ids[hacia]);
+      }
     }
   };
   return (
@@ -115,23 +217,44 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
       <div className="tablero-arm-guion-cab">
         <b>Guion</b>
         <span>
-          <PulsoButton variant="icon" size="sm" aria-label="Duplicar la escena" ayuda="Duplicar la escena" atajo={nombreDeAtajo("D")} onClick={alDuplicar}>
+          <PulsoButton variant="icon" size="sm" aria-label="Duplicar la escena" ayuda="Duplicar la escena" atajo={nombreDeAtajo("D")} onClick={() => alDuplicar(elegida)}>
             <Copy size={15} aria-hidden="true" />
           </PulsoButton>
-          <PulsoButton variant="icon" size="sm" aria-label="Borrar la escena" ayuda={unaSola ? "Es la única escena del recorrido" : "Borrar la escena"} atajo={unaSola ? undefined : "Supr"} aria-disabled={unaSola || undefined} onClick={() => !unaSola && alBorrar()}>
+          <PulsoButton variant="icon" size="sm" aria-label="Borrar la escena" ayuda={unaSola ? "Es la única escena del recorrido" : "Borrar la escena"} atajo={unaSola ? undefined : "Supr"} aria-disabled={unaSola || undefined} onClick={() => !unaSola && alBorrar(elegida)}>
             <Trash2 size={15} aria-hidden="true" />
           </PulsoButton>
         </span>
       </div>
       <div className="tablero-arm-guion-scroll" data-guion-scroll>
-        <DndContext sensors={sensores} collisionDetection={closestCenter} measuring={MEDICION} onDragEnd={alSoltar}>
+        <DndContext sensors={sensores} collisionDetection={closestCenter} measuring={MEDICION} onDragStart={(e) => setArrastre({ activa: String(e.active.id), sobre: null })} onDragOver={alPasar} onDragEnd={alSoltar} onDragCancel={() => setArrastre(null)}>
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <ol className="tablero-arm-guion-lista" data-qa-geometry-group="tablero/armado-guion" data-qa-geometry-contract="equal">
+            <ol ref={lista} className="tablero-arm-guion-lista" data-qa-geometry-group="tablero/armado-guion" data-qa-geometry-contract="equal">
               {escenas.map((e, i) => (
-                <ItemDelGuion key={e.id} escena={e} indice={i} activa={e.id === a.paso.id} pedir={!calculando} alElegir={() => alElegir(e.id)} />
+                <ItemDelGuion
+                  key={e.id}
+                  escena={e}
+                  indice={i}
+                  activa={e.id === elegida}
+                  pedir={!calculando}
+                  destino={destinoDe(e.id)}
+                  unaSola={unaSola}
+                  alElegir={() => alElegir(e.id)}
+                  alDuplicar={() => alDuplicar(e.id)}
+                  alBorrar={() => alBorrar(e.id)}
+                />
               ))}
             </ol>
           </SortableContext>
+          <DragOverlay dropAnimation={null} modifiers={MODIFICADORES}>
+            {enElAire ? (
+              <span className="tablero-arm-guion-vuelo">
+                <span className="tablero-arm-guion-ficha">
+                  <b>{ids.indexOf(enElAire.id) + 1}</b>
+                  <span>{enElAire.titular.trim() || nombreDeEscena(enElAire)}</span>
+                </span>
+              </span>
+            ) : null}
+          </DragOverlay>
         </DndContext>
       </div>
       <div className="tablero-arm-guion-pie">
