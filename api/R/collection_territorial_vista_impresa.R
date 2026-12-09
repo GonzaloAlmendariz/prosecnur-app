@@ -82,11 +82,17 @@
   NA_integer_
 }
 
-# Lo que cambia lo impreso además de la unidad: los formatos guardados y quién lleva cada unidad.
+# Lo que cambia lo impreso además de la unidad: el envío de la muestra (un reenvío puede conservar el id de una
+# UMP con otros datos), los formatos guardados y quién lleva cada unidad.
 .mtvi_huella <- function(sid, campaign_id) {
   f <- tryCatch(collection_territorial_formatos_get(sid, campaign_id), error = function(e) list())
   a <- tryCatch(collection_territorial_asignacion_get(sid, campaign_id), error = function(e) list())
-  digest::digest(list(f$revision %||% f, a$asignacion %||% list(), a$equipo %||% list(), a$supervisores %||% list()), algo = "xxhash64")
+  s <- tryCatch(session_get(sid), error = function(e) list())
+  envios <- lapply(.mcamp_territorial_fases_con_envio(s), function(fase) {
+    e <- .mcamp_territorial_envio(s, fase)
+    list(fase, e$enviado_at, e$sample_fingerprint)
+  })
+  digest::digest(list(envios, f$revision %||% f, a$asignacion %||% list(), a$equipo %||% list(), a$supervisores %||% list()), algo = "xxhash64")
 }
 
 #' Una cara de una pieza territorial impresa, en PNG, con el total de caras de la pieza.

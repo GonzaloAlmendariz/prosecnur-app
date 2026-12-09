@@ -25,6 +25,17 @@ function claveDe(p: PedidoDeCara, version: string): string {
   return JSON.stringify([p.campaignId, p.pieza, p.unidad, p.cara, p.dimColumnas ?? "", version]);
 }
 
+/**
+ * Olvida las caras guardadas cuando cambia el envío de la muestra: un reenvío puede conservar el id de una UMP con
+ * otros datos, y la clave no lo distinguiría. Lo llama la campaña al leer un `enviado_at` distinto.
+ */
+let envioVigente: string | null = null;
+export function olvidarSiCambiaElEnvio(envio: string | null | undefined): void {
+  const actual = envio ?? "";
+  if (envioVigente !== null && envioVigente !== actual) memoria.clear();
+  envioVigente = actual;
+}
+
 /** Pide una cara una sola vez por clave; un fallo se olvida para poder reintentar. */
 export function pedirCara(p: PedidoDeCara, version: string): Promise<CaraImpresa> {
   const clave = claveDe(p, version);
