@@ -94,7 +94,8 @@
   border: 1px dashed var(--pulso-border-strong);
   border-radius: 6px;
   background: var(--pulso-surface);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--pulso-text-soft);

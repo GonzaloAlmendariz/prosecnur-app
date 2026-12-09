@@ -63,8 +63,8 @@
   background: var(--pulso-surface-2);
   border-top: 0;
   color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   min-height: 0;
   padding-bottom: var(--pulso-space-2);
   padding-top: var(--pulso-space-2);
@@ -96,8 +96,8 @@
   align-items: center;
   color: var(--pulso-module-fieldkit);
   display: flex;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
   gap: 6px;
 }
 
