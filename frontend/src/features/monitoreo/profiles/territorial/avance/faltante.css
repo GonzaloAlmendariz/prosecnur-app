@@ -124,7 +124,7 @@
   align-items: center;
   padding: var(--pulso-space-3) var(--pulso-space-4);
   border: 1px solid var(--pulso-border);
-  border-radius: 12px;
+  border-radius: var(--pulso-radius);
   background: var(--pulso-surface);
   box-shadow: var(--pulso-shadow-low);
 }
