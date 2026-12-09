@@ -72,8 +72,7 @@
 .pulso-graph-overlay .pulso-graph-detail-go:focus-visible,
 .pulso-graph-overlay .pulso-graph-edge-panel-btn:focus-visible,
 .pulso-graph-overlay .pulso-graph-legend-toggle:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pulso-primary-focus);
+  outline: var(--mov-foco); outline-offset: 1px;
 }
 
 /* ── Área mínima usable del canvas (grammar "canvas") ──────────────────── */
@@ -191,7 +190,7 @@
 }
 .pulso-graph-detail.is-section .pulso-graph-detail-avatar {
   background: var(--module-accent-soft, var(--pulso-primary-soft));
-  color: var(--module-accent, var(--pulso-primary));
+  color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
 }
 .pulso-graph-detail-expr {
   font-family: var(--pulso-font-mono, ui-monospace, monospace);
@@ -276,3 +275,10 @@
 .pulso-graph-overlay .pulso-graph-legend.is-open .pulso-graph-legend-head {
   padding-right: 28px;
 }
+
+/* Vacío del mapa con el componente del kit (F17): centrado en el lienzo, sin tapar el clic de nada. */
+.pulso-graph-body .pulso-graph-vacio {
+  position: absolute; inset: 0; margin: auto; width: min(440px, calc(100% - 48px)); height: fit-content;
+  pointer-events: none; z-index: 2;
+}
+.pulso-graph-vacio .pulso-estado-vacio { background: var(--pulso-surface); pointer-events: auto; }

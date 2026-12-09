@@ -18,9 +18,11 @@ type Props = {
   workbook: XlsformEditorWorkbook;
   onCrear: (wb: XlsformEditorWorkbook, pregunta: string) => void;
   onAbrir: (pregunta: string) => void;
+  /** Sin filtros, el botón va dentro del vacío (F17 de la auditoría); aquí queda solo el diálogo. */
+  sinBoton?: boolean;
 };
 
-export function NuevoFiltro({ preguntas, candidatasDe, numericasDe, workbook, onCrear, onAbrir }: Props) {
+export function NuevoFiltro({ preguntas, candidatasDe, numericasDe, workbook, onCrear, onAbrir, sinBoton = false }: Props) {
   const panel = usePanelDireccionable(PANEL_NUEVO_FILTRO);
   // Desde Listas de opciones llega con `foco=<pregunta>`: el diálogo abre con esa pregunta y la cascada elegidas.
   const preguntaInicial = new URLSearchParams(useLocation().search).get("foco");
@@ -35,9 +37,7 @@ export function NuevoFiltro({ preguntas, candidatasDe, numericasDe, workbook, on
   }, [cerrarDespues, cerrar]);
   return (
     <>
-      <PulsoButton variant="primary" size="md" aria-haspopup="dialog" onClick={panel.abrir}>
-        <Plus size={14} aria-hidden="true" /> Nuevo filtro
-      </PulsoButton>
+      {sinBoton ? null : <BotonNuevoFiltro onClick={panel.abrir} />}
       {panel.abierto && !cerrarDespues && typeof document !== "undefined"
         ? createPortal(
             <div {...panel.props}>
@@ -56,5 +56,13 @@ export function NuevoFiltro({ preguntas, candidatasDe, numericasDe, workbook, on
           )
         : null}
     </>
+  );
+}
+
+export function BotonNuevoFiltro({ onClick }: { onClick: () => void }) {
+  return (
+    <PulsoButton variant="primary" size="md" aria-haspopup="dialog" onClick={onClick}>
+      <Plus size={14} aria-hidden="true" /> Nuevo filtro
+    </PulsoButton>
   );
 }

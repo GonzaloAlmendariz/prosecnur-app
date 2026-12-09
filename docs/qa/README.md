@@ -460,3 +460,4 @@ una reparación esté implementada.
 - [Checklist: Procesamiento para la capacitación](checklist-procesamiento-capacitacion-2026-12-06.md): pendientes del módulo antes de la sesión del 15/12, con su estado.
 - [Checklist: flujos del editor de formularios](checklist-flujos-formularios-2026-12-07.md): cada tarea de todos los días con sus pasos antes y después de hacerla desde la ficha.
 - [Checklist: editor de formularios, versión final](checklist-editor-formularios-final-2026-12-08.md): hallazgos de la guía de ejemplos, escala Likert y recorrido visual, con su estado.
+- [Checklist: editor de formularios en profundidad](checklist-formularios-profundizar-2026-12-09.md): flujos de la guía probados en la app, mejoras que salieron de ellos y auditoría estética del editor, con su estado.
