@@ -1,5 +1,11 @@
 # Dashboard: evaluación funcional (2026-12-09)
 
+Autoridad: Pedido de Gonzalo (2026-12-09); sólo él da por terminado un ítem
+
+Tipo: Checklist de trabajo
+Estado: Vigente
+Fecha: 2026-12-09
+
 Pedido de Gonzalo (09-12, 11:11 UTC): con la parte estética aprobada, revisar cada función del módulo, decir si está
 en su versión final o si se puede mejorar o dejar mejor establecida, aplicar las mejoras claras y traer como decisión
 las que cambian el concepto.
