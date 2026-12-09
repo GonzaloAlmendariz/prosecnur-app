@@ -14576,7 +14576,6 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
               seccion={nav.publica.seccion}
               pestana={nav.publica.pestana}
               pestanas={nav.pestanas}
-              corte={state?.synced_at ?? ""}
               onCambioPestana={(pestana) => {
                 const vista = vistaPrincipal(nav.publica.seccion, pestana);
                 if (vista) navigateLocalTab(vista.seccion as MonitoreoSeccion, vista.pestana as AcreditacionLocalTabKey);

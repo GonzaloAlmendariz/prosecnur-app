@@ -178,7 +178,7 @@ export function RondasDeSupervision({
       {rondas.length ? (
         <ul className="mon-sup-lista-rondas">
           {rondas.map((ronda) => (
-            <li key={ronda.numero} className={ronda.numero === actual ? "is-activa" : undefined}>
+            <li key={ronda.numero} className={rondas.length > 1 && ronda.numero === actual ? "is-activa" : undefined}>
               <button type="button" className="mon-sup-ronda" aria-pressed={ronda.numero === actual} onClick={() => onElegir(ronda.numero)}>
                 <strong>Ronda {n(ronda.numero)}{ronda.guardada ? "" : " sin guardar"}</strong>
                 {/* Cada dato en su pieza: la línea se parte ENTRE datos y no se

@@ -5,22 +5,21 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
 import { construirConexiones } from "./conexionesModel";
 import { construirTableroDeConexiones } from "./conexionesTablero";
-import { FuenteDeConexion, MuestraDeCampo } from "./FuenteDeConexion";
+import { MuestraDeCampo, TablaDeConexiones } from "./FuenteDeConexion";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { useMuestraEnviada } from "./useMuestraEnviada";
 import "./insumos.css";
 import "./conexiones.css";
 
 /**
- * Insumos › Conexiones (territorial.md §3.1): un `Panel` por fuente con su
+ * Insumos › Conexiones (territorial.md §3.1): una tabla de fuentes con su
  * estado, lo que trajo y sus lecturas, y al costado la muestra que llega de
  * Hojas de ruta. «Traer nuevas» y «Traer todo de nuevo» son las del modo;
  * releer la ficha, cambiar o conectar un formulario siguen en «Administrar
  * fuentes» (`panel=consola`). Presentación en `conexionesTablero.ts`.
  *
  * Contrato de Superficie: C1 `territorial-insumos-conexiones` (intrínseco: la
- * vista mide lo que trae y desplaza con el área de trabajo); las fuentes son
- * una colección intrínseca porque cada una trae cifras y lecturas distintas.
+ * vista mide lo que trae y desplaza con el área de trabajo).
  */
 function ConexionesTabImpl({
   reports,
@@ -75,24 +74,13 @@ function ConexionesTabImpl({
       data-qa-geometry-group="territorial-insumos-conexiones"
       data-qa-geometry-contract="intrinsic"
     >
-      <div
-        className="mon-con-fuentes"
-        data-qa-geometry-member="fuentes"
-        data-qa-geometry-group="territorial-insumos-conexiones-fuentes"
-        data-qa-geometry-contract="intrinsic"
-      >
-        {tablero.fuentes.map((fuente, indice) => (
-          <FuenteDeConexion
-            key={fuente.clave}
-            fuente={fuente}
-            conRotulo={indice === 0}
-            ocupado={ocupado}
-            onTraerNuevas={fuente.traer ? onTraerNuevas : undefined}
-            onTraerTodo={fuente.traer ? onTraerTodo : undefined}
-            onAdministrar={fuente.administrar ? onAdministrar : undefined}
-          />
-        ))}
-      </div>
+      <TablaDeConexiones
+        fuentes={tablero.fuentes}
+        ocupado={ocupado}
+        onTraerNuevas={onTraerNuevas}
+        onTraerTodo={onTraerTodo}
+        onAdministrar={onAdministrar}
+      />
       <MuestraDeCampo
         cifras={tablero.muestra}
         muestraEnviada={muestraEnviada}

@@ -105,6 +105,20 @@ export function antetituloDePestana(seccion: SeccionTerritorial, pestana: string
   return grupo ? `${NOMBRE_DE_SECCION[seccion]} › ${grupo}` : NOMBRE_DE_SECCION[seccion];
 }
 
+/**
+ * El antetítulo que se pinta sobre un título: si el grupo repite el título
+ * ("Control › Calidad" sobre "Calidad"), queda solo la sección. Lo mismo
+ * dicho dos veces a dos dedos no orienta (auditoría estética N15, 09-12).
+ */
+export function antetituloSinEco(antetitulo: string, titulo: string): string {
+  const partes = antetitulo.split(" › ");
+  const ultimo = partes[partes.length - 1] ?? "";
+  if (partes.length > 1 && ultimo.trim().toLocaleLowerCase("es") === titulo.trim().toLocaleLowerCase("es")) {
+    return partes.slice(0, -1).join(" › ");
+  }
+  return antetitulo;
+}
+
 /** ¿Hay pestañas cortadas arriba o abajo del rail? Con 1 px de tolerancia por el redondeo del zoom. */
 export function bordesConMas(lista: { scrollTop: number; scrollHeight: number; clientHeight: number }): { arriba: boolean; abajo: boolean } {
   return {

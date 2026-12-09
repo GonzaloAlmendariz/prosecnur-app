@@ -1693,7 +1693,6 @@ export default function TerritorialMonitoreoPage() {
             seccion={direccion.seccion}
             pestana={direccion.pestana}
             pestanas={pestanasRail}
-            corte={state?.synced_at ?? ""}
             onCambioPestana={(pestana) => irA({ seccion: direccion.seccion, pestana, panel: null })}
           />
         )}
