@@ -271,7 +271,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />
       ) : null}
       {!cargando && seccion === "entrega" && (pestana === "plan" || pestana === "traspaso") ? (
-        <EntregaTerritorial unidades={unidades} vista={pestana} hrefDeUmp={(foco) => hrefDe("origen", envio === "cuotas" ? "zonas" : "manzanas", { foco })} />
+        <EntregaTerritorial unidades={unidades} vista={pestana} estadoDeCampo={estadoDeCampo} hrefDeUmp={(foco) => hrefDe("origen", envio === "cuotas" ? "zonas" : "manzanas", { foco })} />
       ) : null}
       </EsperaDeImpresos.Provider>
     </section>

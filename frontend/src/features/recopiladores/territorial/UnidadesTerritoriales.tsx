@@ -33,6 +33,8 @@ import "./unidades.css";
 import { useAnchoDe } from "./useAnchoDe";
 
 import { HREF_REENVIO } from "./rutasTerritoriales";
+import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
+import { encuestadorDeFila, estadoEnCampoDeFila, type EncuestadorDeFila } from "./reemplazoHeredado";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 
 export { HREF_REENVIO };
@@ -91,7 +93,7 @@ export function VacioSinFuente({ mensaje }: { mensaje: string | null }) {
       icono={<MapPinned size={22} />}
       titulo="No hay muestra enviada"
       descripcion={mensaje ?? "Envía la muestra desde Hojas de ruta › Selección › Entrega para ver sus UMP aquí."}
-      accion={<Link className="rec-terr-enlace" to={HREF_REENVIO}>Ir a Hojas de ruta</Link>}
+      accion={<AbrirEnModulo modulo="hojas-ruta" ruta={HREF_REENVIO} variant="primary" />}
     />
   );
 }
@@ -100,7 +102,7 @@ const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("es-PE"
 
 export type LecturaDeAsignacion = "leyendo" | "lista" | "fallo";
 
-type FilaTabla = { u: UnidadTerritorial; estado: EstadoUnidad | undefined; encuestador: string | null; enCampo: string | null };
+type FilaTabla = { u: UnidadTerritorial; estado: EstadoUnidad | undefined; encuestador: EncuestadorDeFila; enCampo: { texto: string; heredado: boolean } | null };
 
 /** Ancho que piden las columnas completas: bajo esto (1024 px con el inspector abierto) va el juego compacto. */
 const ANCHO_COLUMNAS_COMPLETAS = 920;
@@ -114,13 +116,16 @@ function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolea
     { id: "manzana", encabezado: "Manzana", ancho: 100, celda: ({ u }) => u.manzana || "—" },
     { id: "encuestas", encabezado: "Encuestas", ancho: 110, tipo: "cifra", celda: ({ u }) => (u.rango_inicio !== null && u.rango_fin !== null ? `${u.rango_inicio} a ${u.rango_fin}` : "—") },
     { id: "viviendas", encabezado: "Viviendas", ancho: 100, tipo: "cifra", celda: ({ u }) => fmt(u.viviendas) },
-    { id: "encuestador", encabezado: "Encuestador", ancho: 170, celda: ({ u, encuestador }) => (u.role !== "titular" ? null
-      : asignacionLeida ? (encuestador ?? <span className="rec-terr-sin-asignar">Sin asignar</span>)
+    { id: "encuestador", encabezado: "Encuestador", ancho: 170, celda: ({ u, encuestador }) => (asignacionLeida
+      // ADR 0149, regla 5: el reemplazo sin asignación propia lleva al encuestador de su titular.
+      ? (encuestador ? <span className="rec-terr-encuestador" data-heredado={encuestador.heredado || undefined} title={encuestador.heredado ? "Heredado de la titular" : undefined}>{encuestador.texto}</span>
+        : u.role === "titular" ? <span className="rec-terr-sin-asignar">Sin asignar</span> : null)
+      : u.role !== "titular" ? null
       // T4 (09-12): mientras se lee la asignación la celda lo dice; en blanco parecía que nadie la llevaba.
       : lectura === "fallo" ? <span className="rec-terr-sin-asignar">Sin leer</span>
       : <span className="rec-terr-leyendo" aria-label="Leyendo la asignación"><i className="pulso-skeleton" aria-hidden /></span>) },
     // C7: lo que declaró campo en el Excel (no es avance; el avance lo mide Monitoreo).
-    { id: "campo", encabezado: "Estado en campo", ancho: 130, celda: ({ enCampo }) => (enCampo ? <span className="rec-terr-estado-campo">{enCampo}</span> : null) },
+    { id: "campo", encabezado: "Estado en campo", ancho: 130, celda: ({ enCampo }) => (enCampo ? <span className="rec-terr-estado-campo" data-heredado={enCampo.heredado || undefined}>{enCampo.texto}</span> : null) },
     { id: "observacion", encabezado: "Observación", ancho: 140, celda: ({ estado }) => {
       const obs = observacionDe(estado);
       return obs ? <span className="rec-terr-estado" data-estado={obs.tono}>{obs.motivo}</span> : null;
@@ -171,6 +176,7 @@ export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, h
   const cuando = fechaDelEnvio(unidades.enviado_at);
   const filtroDistrito = distrito === TODOS_LOS_DISTRITOS ? null : distrito;
   const mostrados = filtrarUnidades(grupos, vista, filtroDistrito, revision.rutasPorRevisar, encuestadorDe);
+  const rotuloDe = useMemo(() => { const m = new Map(units.map((u) => [u.unit_id, u.label])); return (id: string) => m.get(id); }, [units]);
   const reemplazosDe = enfocada?.role === "titular" ? units.filter((u) => u.titular_id === enfocada.unit_id) : [];
   const vacioDeVista = vista === "por-revisar"
     ? { titulo: "Ninguna ruta por revisar", descripcion: "Todas las titulares alcanzan con sus viviendas." }
@@ -232,7 +238,7 @@ export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, h
             {!filtroDistrito ? <h3>{g.distrito ? nombreDistrito(g.distrito) : g.clave}<small>{rotuloDeTitulares(g.titulares.length, titularesPorDistrito.get(g.clave))}</small></h3> : null}
             <PulsoTable
               columnas={columnas}
-              filas={[...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => ({ u, estado: revision.porUnidad.get(u.unit_id), encuestador: encuestadorDe.get(u.unit_id) ?? null, enCampo: estadoDeCampo.get(u.unit_id) ?? null }))}
+              filas={[...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => ({ u, estado: revision.porUnidad.get(u.unit_id), encuestador: encuestadorDeFila(u, encuestadorDe), enCampo: estadoEnCampoDeFila(u, estadoDeCampo, rotuloDe) }))}
               idDeFila={(f) => f.u.unit_id}
               ariaLabel={`UMP de ${g.distrito || g.clave}`}
               densidad="compacta"
@@ -256,7 +262,7 @@ export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, h
           reemplazos={reemplazosDe}
           titular={enfocada.role === "reemplazo" && enfocada.titular_id ? units.find((u) => u.unit_id === enfocada.titular_id) ?? null : null}
           estado={revision.porUnidad.get(enfocada.unit_id)}
-          encuestador={encuestadorDe.get(enfocada.unit_id) ?? null}
+          encuestador={encuestadorDeFila(enfocada, encuestadorDe)}
           hrefCerrar={hrefSinFoco}
           hrefFicha={hrefDeHoja(enfocada.unit_id)}
           hrefReemplazo={hrefDeReemplazo(enfocada.titular_id ?? enfocada.unit_id)}

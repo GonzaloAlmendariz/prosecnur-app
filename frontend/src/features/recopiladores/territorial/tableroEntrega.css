@@ -268,3 +268,39 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
   break-inside: avoid;
   margin-bottom: var(--pulso-space-3);
 }
+
+/* Estado que campo declaró en el Excel de asignación, sobre el color del encuestador: una marca en la esquina
+   (en campo, finalizada) o el código tachado (reemplazada, anulada). */
+.rec-tab-ump[data-en-campo] { position: relative; }
+.rec-tab-ump[data-en-campo="en-campo"]::after,
+.rec-tab-ump[data-en-campo="finalizada"]::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pulso-surface);
+}
+.rec-tab-ump[data-en-campo="en-campo"]::after { background: var(--pulso-surface); border: 2px solid var(--pulso-success-fg); }
+.rec-tab-ump[data-en-campo="finalizada"]::after { background: var(--pulso-success-fg); }
+.rec-tab-ump[data-en-campo="pendiente"] { border-style: dotted; }
+.rec-tab-ump[data-en-campo="reemplazada"],
+.rec-tab-ump[data-en-campo="anulada"] { text-decoration: line-through; opacity: 0.6; }
+.rec-tab-estados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+.rec-tab-estados-titulo { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.rec-tab-estados ul { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
+.rec-tab-estados li { display: inline-flex; align-items: center; gap: 6px; }
+.rec-tab-estados b { color: var(--pulso-text); font-variant-numeric: tabular-nums; }
+.rec-tab-ump.es-muestra { display: inline-block; min-width: 0; padding: 0 5px; }
