@@ -163,7 +163,8 @@
 .rec-tel-libro-cabeza {
   min-height: 34px;
   background: var(--rec-tel-libro-tono, var(--pulso-surface-2));
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
 }
 
 .rec-tel-libro-candado { flex: none; color: var(--pulso-text-soft); }

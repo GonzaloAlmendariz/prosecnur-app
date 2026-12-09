@@ -59,6 +59,7 @@
   box-shadow: inset 0 -1px 0 var(--pulso-border);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
