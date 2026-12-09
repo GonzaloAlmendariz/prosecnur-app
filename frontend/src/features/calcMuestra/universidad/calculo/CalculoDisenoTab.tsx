@@ -19,7 +19,7 @@ import type {
   CalcMuestraParametros,
   CalcMuestraReferenciaAsistencia,
 } from "../../../../api/client";
-import { fmtInt, fmtPct, safeNumber } from "../../sharedCore";
+import { fmtInt, fmtPct, fmtPp, safeNumber } from "../../sharedCore";
 import { hasUsefulResult } from "../shared/study";
 import { FormulaLatex } from "../ui";
 import { CampoNumero, SwapValor, ltxInt, ltxNum } from "./calculoUi";
@@ -182,7 +182,7 @@ export function CalculoDisenoTab({
               { symbol: "N", termino: "marco muestral", value: N > 0 ? fmtInt(N) : "—" },
               { symbol: "z", termino: "nivel de confianza", value: fmtDecimal(zT, 2) },
               { symbol: "p", termino: "p (proporción", value: fmtDecimal(pT, 2) },
-              { symbol: "e", termino: "margen de error", value: `±${fmtDecimal(eT * 100, 1)} %` },
+              { symbol: "e", termino: "margen de error", value: `±${fmtDecimal(eT * 100, 1)} pp` },
               { symbol: "deff", termino: "deff", value: fmtDecimal(deffT, 2) },
             ]}
           />
@@ -213,8 +213,8 @@ export function CalculoDisenoTab({
                 <strong>Precisión</strong>
                 <p>Baja el error solo si necesitas más precisión y aceptas un N mayor.</p>
                 <p>
-                  El error global vive aquí ({fmtPct(eT)}); las facultades{" "}
-                  {porFacultadIndep ? "definen su margen por fila en el marco" : `usan ${fmtPct(faculty.e)}`}.
+                  El error global vive aquí ({fmtPp(eT)}); las facultades{" "}
+                  {porFacultadIndep ? "definen su margen por fila en el marco" : `usan ${fmtPp(faculty.e)}`}.
                 </p>
               </>
             }

@@ -1501,7 +1501,7 @@ export function HistoricoEstudioPanel({
               <span className="cmv2-hist-escalera-como">
                 {[
                   diseno.nivel_confianza !== null ? `${pct(diseno.nivel_confianza, 0)} de confianza` : null,
-                  diseno.margen_error !== null ? `±${pct(diseno.margen_error, 2)}` : null,
+                  diseno.margen_error !== null ? `±${(diseno.margen_error * 100).toFixed(2)} pp` : null,
                   diseno.proporcion_esperada !== null ? `p = ${diseno.proporcion_esperada}` : null,
                   diseno.deff !== null ? `efecto de diseño ${diseno.deff}` : null,
                 ].filter(Boolean).join(", ")}
