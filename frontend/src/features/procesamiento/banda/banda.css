@@ -28,7 +28,10 @@
   margin-left: var(--pulso-space-2);
 }
 
-.pulso-banda-casos-resto,
+.pulso-banda-casos-resto {
+  margin-left: var(--pulso-space-1);
+}
+
 .pulso-banda-casos-recibidos {
   margin-left: var(--pulso-space-1);
 }

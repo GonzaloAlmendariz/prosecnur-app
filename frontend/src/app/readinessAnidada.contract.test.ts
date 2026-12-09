@@ -127,6 +127,8 @@ describe("el puente y el runner aplican el mismo contrato", () => {
  * archivo aquí exige comprobar que el `false` es una carga, no un vacío.
  */
 const FALSE_TRANSITORIO: Record<string, string> = {
+  "features/analitica/AnaliticaPage.tsx":
+    "cargas de la sección (leer el proyecto, preparar los datos, hidratar la configuración): cada una termina con la sesión leída, la preparación hecha o la configuración hidratada, y entonces la pestaña publica analitica-<pestaña>",
   "features/validacion/hallazgos/vistas/MatrizPorCaso.tsx":
     "Hallazgos por caso: sólo mientras lee GET /hallazgos/por-caso; con la lectura publica validacion-hallazgos-por-caso o vacio:sin-casos-con-hallazgos, y con su error vacio:por-caso-ilegible",
   "features/validacion/components/RolesDeclarados.tsx":

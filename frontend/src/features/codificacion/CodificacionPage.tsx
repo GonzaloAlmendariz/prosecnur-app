@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PARAMS_DIRECCION } from "../../lib/navegacion/direccion";
-import { AlertCircle, ChevronDown, Database, FileSpreadsheet, Tags } from "lucide-react";
+import { AlertCircle, ChevronDown, Database } from "lucide-react";
 import { useSession } from "../../lib/SessionContext";
-import { Alert } from "../../components/Alert";
 import { PageFrame } from "../../components/PageFrame";
 import { ChromeSlotPortal } from "../../app/ModuleChromeSlots";
 import { ChromeBaseSelector } from "../../components/ChromeBaseSelector";
@@ -19,7 +18,7 @@ import { CodificarWizard } from "./CodificarWizard";
 import { AdaptarPane } from "./AdaptarPane";
 import { useCodifSource } from "./useCodifSource";
 import { useAvances } from "./avanceStore";
-import { ProcessingPrereqGate } from "../procesamiento/ProcessingPrereqGate";
+import { VacioSinInsumos } from "../procesamiento/ProcessingPrereqGate";
 import "./codificacion-v2.css";
 
 type Step = CodificacionTabId;
@@ -87,11 +86,6 @@ export default function CodificacionPage() {
           ? "Agrupa respuestas similares y asigna códigos pregunta por pregunta."
           : "Revisa las preguntas y sus códigos antes de aplicarlos a la base."
       }
-      notices={
-        !prereqOk ? (
-          <Alert kind="warn">Necesitas cargar el formulario y las respuestas en <strong>1. Carga</strong> antes de codificar.</Alert>
-        ) : null
-      }
     >
       {/* El contexto sube a la banda del shell; antes esta página dibujaba una
           segunda banda debajo del rail de secciones. */}
@@ -129,30 +123,7 @@ export default function CodificacionPage() {
           }
         >
           {!prereqOk ? (
-            <ProcessingPrereqGate
-              eyebrow="Antes de codificar"
-              title="Carga formulario y respuestas"
-              copy="Con esos insumos Prosecnur puede ubicar preguntas abiertas, leer respuestas y preparar la mesa de codificación."
-              ctaLabel="Ir a Carga"
-              note="No cambia tu base; solo habilita el trabajo de codificación."
-              steps={[
-                {
-                  label: "Formulario",
-                  detail: "Preguntas, tipos y etiquetas del instrumento.",
-                  Icon: FileSpreadsheet,
-                },
-                {
-                  label: "Respuestas",
-                  detail: "Base cargada para revisar textos abiertos.",
-                  Icon: Database,
-                },
-                {
-                  label: "Codificación",
-                  detail: "Luego podrás decidir qué se codifica, codificar y aplicar los códigos a la base.",
-                  Icon: Tags,
-                },
-              ]}
-            />
+            <VacioSinInsumos seccion="Codificación" />
           ) : (
             <>
               {/* La cabecera de cada pestaña la monta la pestaña con su estado, sus cifras y su acción

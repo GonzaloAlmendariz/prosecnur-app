@@ -1,6 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, BarChart2, CheckCircle2, Database, FileSpreadsheet } from "lucide-react";
 import {
   apiGraficosPpt,
   apiGraficosPptConsolidado,
@@ -17,6 +16,7 @@ import { PANEL_ATAJOS_GRAFICOS, PANEL_AVISOS_INFORME } from "./panelesGraficos";
 import { useAvisosExportacion } from "./avisosExportacion/avisosExportacionStore";
 import { rotuloIrALamina } from "./avisosExportacion/avisosExportacionModel";
 import { LoadingBlock } from "../../components/States";
+import { ProcessingPrereqGate, VacioSinInsumos } from "../procesamiento/ProcessingPrereqGate";
 import { graficosBodyLoadingLabel, graficosBodyState } from "./graficosBodyState";
 import { fijarAvisosSiembraCompartido } from "./useDeclaracionAplicada";
 import { PulsoButton } from "../../components/PulsoButton";
@@ -271,12 +271,6 @@ export default function GraficosPage() {
       resetScrollKey={`${state?.active_base ?? ""}:${reportScope}`}
       toolbar={
         <>
-          {!isSharedReport && !prepOk && (
-            <Alert kind="warn">
-              Primero prepara los datos en <strong>4. Analítica</strong>. La exportación se activa cuando la base queda lista para generar reportes.
-            </Alert>
-          )}
-
           {isSharedReport && sharedPreflightStatus === "loading" && (
             <Alert kind="info">Comprobando las aprobaciones de todas las bases…</Alert>
           )}
@@ -318,9 +312,10 @@ export default function GraficosPage() {
             </Alert>
           )}
 
-          {/* Una sola barra, la de Láminas, también mientras carga o con los datos bloqueados: la barra del
-              Editor anterior (`GraficosHeader`) ya no se monta. La barra lee `hydrated` y se adapta. */}
-          <BarraLaminas
+          {/* Una sola barra, la de Láminas, también mientras carga: la barra del Editor anterior
+              (`GraficosHeader`) ya no se monta. Con los datos sin preparar no hay informe que nombrar ni
+              exportar ("0 láminas", "Cobertura 0/0"): la barra sale y queda el vacío de la sección (R18). */}
+          {bodyState !== "prep-bloqueado" && <BarraLaminas
             onExportPpt={() => onExport("ppt")}
             onExportWord={() => onExport("word")}
             generacion={exportacion}
@@ -328,7 +323,7 @@ export default function GraficosPage() {
             canExport={canExport && bodyState === "editor"}
             isSharedReport={isSharedReport}
             prepBlocked={!isSharedReport && !prepOk}
-          />
+          />}
 
           <ResumenAvisosExportacion motor={avisosDelMotor.length} previos={warns.length} onVer={() => panelAvisos.abrir()} />
         </>
@@ -387,7 +382,15 @@ export default function GraficosPage() {
           </AdaptiveSplitView>
         </GraficosLibrariesHost>
       ) : (
-        <GraficosPrepBlocked />
+        state?.xlsform && state?.data ? (
+          <ProcessingPrereqGate
+            titulo="Falta preparar la base en Analítica"
+            detalle="Gráficos lee las etiquetas, recodificaciones y cortes de la base que prepara Analítica."
+            destino="analitica"
+          />
+        ) : (
+          <VacioSinInsumos seccion="Gráficos" />
+        )
       )}
     </PageFrame>
 
@@ -397,62 +400,3 @@ export default function GraficosPage() {
   );
 }
 
-function GraficosPrepBlocked() {
-  const prepSteps = [
-    {
-      Icon: Database,
-      label: "Preparar base",
-      detail: "Consolida etiquetas, variables recodificadas y cortes.",
-    },
-    {
-      Icon: BarChart2,
-      label: "Construir gráficos",
-      detail: "Aquí se eligen modelos, variables y estilos.",
-    },
-    {
-      Icon: FileSpreadsheet,
-      label: "Exportar reporte",
-      detail: "Habilita PPT editable y Word narrativo.",
-    },
-  ];
-
-  return (
-    <div className="pulso-graficos-blocked">
-      <section className="pulso-graficos-prep-card" aria-label="Gráficos pendientes de Analítica">
-        <div className="pulso-graficos-prep-copy">
-          <span className="pulso-graficos-prep-eyebrow">Requisito de datos</span>
-          <h2>Prepara la base para graficar</h2>
-          <p>
-            El generador usa la base preparada para leer etiquetas, recodificaciones y cortes sin modificar tus respuestas originales.
-          </p>
-
-          <div className="pulso-graficos-prep-actions">
-            <Link className="pulso-graficos-prep-cta" to="/analitica">
-              Preparar en Analítica
-              <ArrowRight size={15} />
-            </Link>
-            <span>
-              <CheckCircle2 size={13} />
-              Proceso local y reversible
-            </span>
-          </div>
-        </div>
-
-        <div className="pulso-graficos-prep-panel" aria-label="Flujo para habilitar gráficos">
-          {prepSteps.map(({ Icon, label, detail }, index) => (
-            <div className="pulso-graficos-prep-step" key={label}>
-              <span className="pulso-graficos-prep-step-index">{String(index + 1).padStart(2, "0")}</span>
-              <span className="pulso-graficos-prep-step-icon" aria-hidden="true">
-                <Icon size={16} />
-              </span>
-              <span className="pulso-graficos-prep-step-copy">
-                <strong>{label}</strong>
-                <small>{detail}</small>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
