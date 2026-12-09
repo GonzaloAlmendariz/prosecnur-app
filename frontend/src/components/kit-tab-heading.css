@@ -73,13 +73,15 @@
   line-height: 1.2;
 }
 
-/* 1 · Tile: el mismo ícono que la pestaña activa del rail, con el acento. */
+/* 1 · Tile: el mismo ícono que la pestaña activa del rail, con el acento.
+   36 px como la variante de sección y la cabecera de Monitoreo (auditoría fina
+   A3: un ícono y una sangría, el texto a 12 px del ícono por el gap). */
 .pulso-tab-heading-icon {
   flex: none;
   display: grid;
   place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 36px;
+  block-size: 36px;
   box-sizing: border-box;
   border-radius: var(--pulso-radius);
   border: 1px solid var(--pulso-tab-heading-accent-border);
@@ -102,6 +104,13 @@
   gap: 0;
 }
 
+/* Antetítulo con el rol de la escala (11/600). .pulso-section-eyebrow, que
+   también lleva, es de 12 px: aquí manda el rol (auditoría fina A2). */
+.pulso-tab-heading .pulso-tab-heading-eyebrow {
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+}
+
 .pulso-tab-heading-eyebrow {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -122,9 +131,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.2px;
+  /* 18/700 en todas las variantes salvo la compacta (auditoría fina A1): la
+     pestaña se distingue de los títulos de tarjeta (14) y de diálogo (16/800).
+     El interlineado de 20 px conserva el marco de 62. */
+  font-size: 18px;
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: -0.01em;
   line-height: 20px;
   color: var(--pulso-text);
 }
@@ -210,19 +222,20 @@
   border: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
-  font-size: 11.5px;
-  font-weight: 600;
+  /* Rol nota (11.5/500); la cifra en negrita. Auditoría pasada 7, T28. */
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-caption-weight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .pulso-tab-heading-chip-valor {
   color: var(--pulso-text);
-  font-weight: 800;
+  font-weight: var(--pulso-weight-bold);
 }
 
 .pulso-tab-heading-chip-base {
-  font-weight: 600;
+  font-weight: var(--pulso-type-caption-weight);
   color: var(--pulso-text-soft);
 }
 

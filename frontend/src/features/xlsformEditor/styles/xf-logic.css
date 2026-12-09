@@ -506,7 +506,7 @@
   font-family: ui-monospace, monospace;
   font-size: var(--pulso-type-caption-size);
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--pulso-primary) 8%, var(--pulso-surface));
   border: 1px solid color-mix(in srgb, var(--pulso-primary) 16%, var(--pulso-border));
   color: var(--pulso-primary);
@@ -599,8 +599,8 @@
 .pulso-xlsform-frame .pulso-logic-valueinput-fecha { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .pulso-xlsform-frame .pulso-logic-valueinput-fecha > input { flex: 1; min-width: 0; }
 .pulso-xlsform-frame .pulso-logic-valueinput-hoy {
-  flex: 1; min-width: 0; padding: 5px 9px; border-radius: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: var(--module-accent-soft, var(--pulso-primary-soft)); color: var(--module-accent, var(--pulso-primary));
+  flex: 1; min-width: 0; padding: 5px 9px; border-radius: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--module-accent-soft, var(--pulso-primary-soft)); color: var(--xf-acento-texto, var(--module-accent, var(--pulso-module-editor)));
   font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold);
 }
 .pulso-xlsform-frame .pulso-logic-valueinput-hoy-boton {

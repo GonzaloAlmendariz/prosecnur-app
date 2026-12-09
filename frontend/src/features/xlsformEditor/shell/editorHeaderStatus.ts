@@ -27,6 +27,7 @@ import { CONSECUENCIA_LOGICA_EXTERNA, rotuloLogicaExterna } from "./logicaExtern
 import type { BuilderDiagnostic } from "../types";
 import { getFormPublicationView } from "./formPublicationView";
 import { cuentaComoAviso } from "./avisosDelFormulario";
+import { fusionarDiagnosticos } from "../parsing/diagnostics";
 
 export type EditorHeaderTone = "ok" | "neutral" | "info" | "warn" | "error";
 
@@ -46,6 +47,12 @@ export type EditorHeaderStatus = {
   logicaExterna: LogicaExterna | null;
   /** Correcciones que el backend exige y que no son diagnósticos locales. */
   publicationErrors: Array<{ id: string; title: string; detail: string; rowIndex?: number }>;
+  /**
+   * La revisión completa del formulario: los diagnósticos y las correcciones de la publicación, cada problema una
+   * sola vez (F13/F14 de la auditoría, 2026-12-09). La lista del aviso de la cabecera y la de Editor XLSForm salen
+   * de aquí, así las tres superficies cuentan lo mismo.
+   */
+  revision: BuilderDiagnostic[];
 };
 
 /**
@@ -65,34 +72,54 @@ export function deriveEditorHeaderStatus(
   diagnostics: BuilderDiagnostic[],
   publication: XlsformFormPublication | null | undefined,
   source?: XlsformFormSource | null,
+  /** Sin preguntas todavía: lo que falta de los ajustes no se anuncia en rojo (F18 de la auditoría, 2026-12-09). */
+  opciones: { vacio?: boolean } = {},
 ): EditorHeaderStatus {
-  const errorCount = diagnostics.filter((d) => d.level === "error").length;
-  const avisos = diagnostics.filter(cuentaComoAviso);
-  const warnCount = avisos.filter((d) => d.level === "warn").length;
-  const infoCount = avisos.filter((d) => d.level === "info").length;
-  const total = avisos.length;
-  const notaCount = diagnostics.filter((d) => d.nota).length;
-
   const view = publication ? getFormPublicationView(publication) : null;
   const blockers = view?.blockers ?? [];
   const logicaExterna = leerLogicaExterna(source);
   const logicStepPending = !logicaExterna
     && (blockers.some((b) => b.kind === "step") || sourceLogicPending(source));
-  // Un blocker remoto que ya está como diagnóstico local no se cuenta dos veces.
-  const localIds = new Set(diagnostics.map((d) => d.id));
-  const publicationErrors = blockers
-    .filter((b) => b.kind === "error" && !localIds.has(b.id))
-    .map((b) => ({ id: b.id, title: b.title, detail: b.detail, rowIndex: b.rowIndex }));
+  // Las correcciones de la publicación son los mismos diagnósticos del servidor que la validación en vivo, con sus
+  // ids ("name-duplicate-x", "select-missing-list-3-y"): pasan por la misma fusión que el editor ya usa con esa
+  // validación, así "Nombre duplicado" y "El nombre interno está repetido" no se listan dos veces.
+  const remotos: BuilderDiagnostic[] = blockers
+    .filter((b) => b.kind === "error")
+    .map((b) => ({ id: b.id, level: "error", title: b.title, detail: b.detail, rowIndex: b.rowIndex }));
+  const revision = fusionarDiagnosticos(diagnostics, remotos, undefined, { bloqueos: true });
+  const soloRemotos = revision.slice(diagnostics.length);
+  const propios = revision.slice(0, diagnostics.length);
+  const publicationErrors = soloRemotos.map((b) => ({ id: b.id, title: b.title, detail: b.detail, rowIndex: b.rowIndex }));
 
-  const base = { logicStepPending, logicaExterna, publicationErrors, errorCount, avisoCount: warnCount, notaCount };
+  const errorCount = propios.filter((d) => d.level === "error").length;
+  const avisos = propios.filter(cuentaComoAviso);
+  const warnCount = avisos.filter((d) => d.level === "warn").length;
+  const infoCount = avisos.filter((d) => d.level === "info").length;
+  const total = avisos.length;
+  const notaCount = propios.filter((d) => d.nota).length;
 
+  const base = { logicStepPending, logicaExterna, publicationErrors, errorCount, avisoCount: warnCount, notaCount, revision };
+  // Un solo número de lo que impide publicar: el de la cabecera, el del aviso y el de Editor XLSForm.
+  const impiden = errorCount + publicationErrors.length;
+
+  // Un formulario recién creado abría con "1 error" en rojo (falta el ID) antes de que nadie escribiera nada. Mientras no
+  // tenga preguntas y lo único pendiente sean los ajustes, la cabecera queda neutra; la lista sigue diciendo qué falta.
+  const soloAjustes = revision.every((d) => d.level !== "error" || d.id.startsWith("settings-") || d.id === "no_substantive_questions");
+  if (opciones.vacio && soloAjustes && !logicStepPending) {
+    return {
+      ...base,
+      tone: "neutral",
+      label: "Formulario vacío",
+      title: "Todavía no tiene preguntas. El título y el ID se revisan cuando tenga contenido.",
+    };
+  }
   if (errorCount > 0) {
     return {
       ...base,
       tone: "error",
       // «error» y no «sin resolver»: el Resumen cuenta tareas «pendientes» y las dos cifras no se confundan (S14).
-      label: `${errorCount} ${errorCount === 1 ? "error" : "errores"}`,
-      title: `${errorCount} ${errorCount === 1 ? "problema impide" : "problemas impiden"} publicar`,
+      label: `${impiden} ${impiden === 1 ? "error" : "errores"}`,
+      title: `${impiden} ${impiden === 1 ? "problema impide" : "problemas impiden"} publicar`,
     };
   }
   if (publicationErrors.length > 0) {

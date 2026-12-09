@@ -36,51 +36,7 @@
 /* ── Banda de cifras ───────────────────────────────────────────────────── */
 
 .pulso-xf-res-cifras {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--pulso-space-3);
   flex: 0 0 auto;
-}
-
-.pulso-xf-res-cifra {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
-}
-
-.pulso-xf-res-cifra-rotulo {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.pulso-xf-res-cifra-rotulo {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-xf-res-cifra-valor {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-display-size);
-  font-weight: var(--pulso-weight-bold);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-}
-
-.pulso-xf-res-cifra-detalle {
-  overflow: hidden;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.35;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* ── Cuerpo: lateral + secciones ───────────────────────────────────────── */
@@ -185,8 +141,8 @@
 
 .pulso-xf-res-pendiente-texto strong {
   overflow: hidden;
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -323,11 +279,3 @@
 .pulso-xf-res .is-tono-6 { background: var(--pulso-border-strong); }
 
 
-/* Sin recortes con «…» (M15, 2026-10-17): el detalle de cada cifra baja a una segunda línea en vez de esconder
-   justo el dato. El título de un pendiente sigue en una línea (alto fijo, C2): sus textos se escriben cortos. */
-.pulso-xf-res-cifra-detalle {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
-}

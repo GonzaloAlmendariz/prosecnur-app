@@ -114,7 +114,7 @@ export function RamaEstructura({
               <FilaAgrupada
                 id={h.id}
                 variante="sorteo"
-                titulo={c.rotuloSorteo?.(fila, h.tarea) ?? `Sorteo del par ${h.tarea}`}
+                titulo={c.rotuloSorteo?.(fila, h.tarea) ?? `Asignación del par ${h.tarea}`}
                 conteo={n}
                 conteoLargo={`${n} cálculos que sortean los dos perfiles`}
                 abierta={abierto}

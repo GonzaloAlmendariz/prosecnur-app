@@ -21,6 +21,7 @@ import { COLUMNAS_EXPRESION, idComillas, tieneComillasTipograficas } from "./com
 import type {
   BuilderDiagnostic,
   BuilderNode,
+  DependencyKind,
   XlsformEditorWorkbook,
   XlsformIndex,
 } from "../types";
@@ -28,6 +29,9 @@ import { rowToRecord } from "./sheetUtils";
 import { LECTURA_FILA_ROTA, esFilaRota } from "../reglas/motor/filaRota";
 import { parseExpressionLectura } from "../logic/parse";
 import { absolutizarRutas } from "../reglas/motor/rutas";
+import { diagnosticosCodigosInexistentes } from "./codigosInexistentes";
+import { esMetadato } from "../kit/tiposPregunta";
+import { diagnosticosExpresionIncompleta } from "./expresionIncompleta";
 
 /** Mismo patrón que el validador del servidor (`.xlsform_editor_name_is_valid`): el aviso sale igual con o sin él. */
 const NOMBRE_VALIDO = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -92,7 +96,7 @@ export function buildDiagnostics(
       id: "settings-id",
       level: "warn",
       title: "Falta el ID interno del formulario",
-      detail: "El XLSForm debería tener un form_id claro para publicarlo luego en ODK o KoBo.",
+      detail: "Se define en Ajustes del formulario y es el que identifica el formulario al publicarlo en la plataforma.",
     });
   }
 
@@ -115,14 +119,15 @@ export function buildDiagnostics(
 
   // Survey rows
   structure.outline.forEach((node) => {
-    if (!(node.label ?? "").trim()) {
+    // `node.label` cae en el nombre interno cuando la celda está vacía: se mira la fila. El conversor rechaza una pregunta
+    // o nota que se muestra sin texto, ayuda ni imagen (F16 de la auditoría, 2026-12-09; probado con pyxform).
+    if (seMuestraEnPantalla(node, rowToRecord(workbook.survey, node.rowIndex)) && !tieneTextoVisible(workbook.survey, node.rowIndex)) {
       diagnostics.push({
         id: `label-${node.rowIndex}`,
-        level: "warn",
+        level: "error",
         rowIndex: node.rowIndex,
-        title: "Hay una pieza sin texto visible",
-        detail:
-          "Añade una etiqueta legible para que el formulario no quede opaco al momento de usarlo.",
+        title: "La pregunta no tiene texto",
+        detail: "Sin texto, ayuda ni imagen no se puede mostrar, y el formulario no se convierte.",
       });
     }
     if (!(node.name ?? "").trim()) {
@@ -143,7 +148,7 @@ export function buildDiagnostics(
         level: "error",
         rowIndex: node.rowIndex,
         title: `El nombre interno "${node.name}" está repetido`,
-        detail: `Aparece ${nameCounts.get(node.name)} veces. Conviene que cada pregunta o pieza tenga un nombre interno único.`,
+        detail: `Aparece ${nameCounts.get(node.name)} veces. Cada pregunta necesita un nombre interno propio.`,
       });
     }
     // La lista se lee como en el resto del editor: `node.typeInfo.listName` ya entiende la lista en `type` y en una
@@ -176,8 +181,8 @@ export function buildDiagnostics(
         level: "error",
         rowIndex: node.rowIndex,
         catalogName: node.typeInfo.listName,
-        title: "La lista asignada todavía no tiene opciones",
-        detail: `La pregunta apunta a la lista "${node.typeInfo.listName}", pero esa lista aún no tiene opciones definidas.`,
+        title: `La lista "${node.typeInfo.listName}" no tiene opciones`,
+        detail: "La pregunta usa esa lista y no hay opciones con ese nombre de lista. Se agregan en Listas de opciones.",
       });
     }
     for (const columna of COLUMNAS_EXPRESION) {
@@ -192,6 +197,7 @@ export function buildDiagnostics(
         });
       }
     }
+    diagnostics.push(...diagnosticosExpresionIncompleta(node));
     if (node.kind === "calculate" && !node.calculation) {
       diagnostics.push({
         id: `calculate-${node.rowIndex}`,
@@ -336,14 +342,18 @@ export function buildDiagnostics(
     });
   });
 
+  // Condiciones que comparan con un código que no está en la lista de la pregunta.
+  diagnostics.push(...diagnosticosCodigosInexistentes(index));
+
   // Referencias rotas
   index.missingReferences.forEach((dependency) => {
     diagnostics.push({
       id: `missing-ref-${dependency.fromRowIndex}-${dependency.kind}-${dependency.toName}`,
-      level: "warn",
+      // El conversor no arma el formulario con una ${variable} que no existe (pyxform, F16 de la auditoría): es error.
+      level: "error",
       rowIndex: dependency.fromRowIndex,
       title: `La lógica usa "${dependency.toName}", pero esa variable no existe`,
-      detail: `Revisa la expresión de ${dependency.kind}. El índice no encontró una pregunta con ese nombre interno.`,
+      detail: `${NOMBRE_DEPENDENCIA[dependency.kind]} de esta fila la nombra, y ninguna pregunta tiene ese nombre interno.`,
     });
   });
 
@@ -413,6 +423,35 @@ export function buildDiagnostics(
 // Fusión con el validador del servidor
 // -----------------------------------------------------------------------------
 
+/** Tipos que no dibujan un control en pantalla: el conversor no les pide texto. */
+const SIN_CONTROL = new Set(["hidden", "background-audio", "background-geopoint", "xml-external", "csv-external", "email", "audit"]);
+
+/**
+ * Lo que el conversor exige que tenga texto: preguntas y notas a la vista. No los cálculos, ocultos, automáticos ni
+ * fuentes de datos, y tampoco una pregunta con `calculation` o `trigger` (pyxform no le genera control sin texto).
+ */
+function seMuestraEnPantalla(node: BuilderNode, record: Record<string, string>): boolean {
+  if (node.kind !== "question" && node.kind !== "note") return false;
+  const base = node.typeInfo.base;
+  if (SIN_CONTROL.has(base) || esMetadato(base)) return false;
+  return !(record.calculation ?? "").trim() && !(record.trigger ?? "").trim();
+}
+
+/** Texto, ayuda o imagen en cualquier idioma: con uno basta para mostrarla. */
+function tieneTextoVisible(survey: XlsformEditorWorkbook["survey"], rowIndex: number): boolean {
+  const fila = survey.rows[rowIndex] ?? [];
+  return survey.columns.some((columna, i) =>
+    /^(label|hint|image|big-image|audio|video|media::)/.test(columna) && (fila[i] ?? "").trim() !== "");
+}
+
+/** Cómo llama el editor a cada columna de lógica en un aviso (F14 de la auditoría): no "relevant" ni "choice_filter". */
+const NOMBRE_DEPENDENCIA: Record<DependencyKind, string> = {
+  relevant: "La condición",
+  constraint: "La validación",
+  calculation: "El cálculo",
+  choice_filter: "El filtro de opciones",
+};
+
 /**
  * Junta los diagnósticos locales con los del servidor (`/api/xlsform-editor/validate`) en UNA lista: la que pintan
  * el punto de la Estructura, el filtro «Con aviso» y el contador de la cabecera (I1, 2026-10-17).
@@ -427,11 +466,19 @@ export function buildDiagnostics(
  *  - «No se pudo interpretar» (`ast-unparseable-*`) no es un defecto del formulario: la expresión es válida para ODK,
  *    solo el editor visual no la descompone. Pasa a informativo.
  */
+/** Ids locales que dicen lo mismo que un bloqueo de lista del servidor en esa fila. */
+const PARES_DE_LISTA = ["catalog-missing-", "catalog-empty-", "orden-tabla-"];
+
 export function fusionarDiagnosticos(
   locales: readonly BuilderDiagnostic[],
   remotos: readonly BuilderDiagnostic[],
   /** `columna:fila` de las expresiones que el editor sí lee (`expresionesLeidas`). */
   leidasPorElEditor: ReadonlySet<string> = new Set(),
+  /**
+   * Los remotos son bloqueos de la publicación, no la validación en vivo: un bloqueo nunca se descarta sin un par local
+   * en la misma fila, y si el par es un aviso sube a error (el servidor no deja publicar).
+   */
+  opciones: { bloqueos?: boolean } = {},
 ): BuilderDiagnostic[] {
   const ids = new Set(locales.map((d) => d.id));
   const filasCon = (prefijo: string) =>
@@ -455,9 +502,22 @@ export function fusionarDiagnosticos(
   const enFila = (prefijo: string, fila: number | null | undefined) => (l: BuilderDiagnostic) =>
     l.id.startsWith(prefijo) && l.rowIndex === fila;
   for (const d of remotos) {
-    if (ids.has(d.id)) continue;
+    if (ids.has(d.id)) {
+      if (opciones.bloqueos) subir((l) => l.id === d.id, d);
+      continue;
+    }
     const id = d.id;
-    if (id.startsWith("select-no-list-") || id.startsWith("select-missing-list-")) continue;
+    if (id.startsWith("select-no-list-") || id.startsWith("select-missing-list-")) {
+      if (!opciones.bloqueos) continue;
+      const parLocal = (l: BuilderDiagnostic) =>
+        l.rowIndex === d.rowIndex && PARES_DE_LISTA.some((p) => l.id.startsWith(p));
+      if (d.rowIndex != null && out.some(parLocal)) {
+        subir(parLocal, d);
+        continue;
+      }
+      out.push(d);
+      continue;
+    }
     if (id.startsWith("name-empty-") && d.rowIndex != null && sinNombre.has(d.rowIndex)) {
       subir(enFila("name-", d.rowIndex), d);
       continue;
@@ -484,6 +544,13 @@ export function fusionarDiagnosticos(
     // de `. != ${x}`): si el editor lee esa misma expresión, el aviso no dice nada del formulario.
     // La fila es `rowIndex`, que el servidor ya ubica en el editor; la del id es la del survey expandido y se corre
     // cuando antes hay un ranking compacto (xlsform_orden_tabla_validar).
+    // La expresión que no cierra ya la marca el editor como error, con el motivo: el "no se pudo interpretar" y el
+    // "Fórmula incompleta" del servidor dirían lo mismo otra vez.
+    const fila = d.rowIndex;
+    const incompleta = (col: string) => fila != null && ids.has(`expresion-incompleta-${col}-${fila}`);
+    if (id.startsWith("calc-desbalance-") && incompleta("calculation")) continue;
+    const ilegibleCol = id.match(/^ast-unparseable-([a-z_]+)-\d+$/);
+    if (ilegibleCol && incompleta(ilegibleCol[1]!)) continue;
     const ilegible = id.match(/^ast-unparseable-([a-z_]+)-(\d+)$/);
     if (ilegible && leidasPorElEditor.has(`${ilegible[1]}:${d.rowIndex ?? ilegible[2]}`)) continue;
     out.push(id.startsWith("ast-unparseable-") ? { ...d, level: "info" } : d);

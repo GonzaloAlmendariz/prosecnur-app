@@ -2,7 +2,8 @@
 // nota la arma un experimento (la tabla de un par, C9; el escenario de una viñeta, C11), se ve como la ve el
 // encuestado y se edita en Experimentos.
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { enfocarTexto, tomarFocoAlCrear } from "./focoAlCrear";
 import { leerConjoint } from "../../conjoint/leerConjoint";
 import { leerVinetas } from "../../conjoint/leerVinetas";
 import { NotaExperimentoFicha } from "./NotaExperimentoFicha";
@@ -15,7 +16,7 @@ import { contextoDeCitas } from "../../helpers/citasTexto";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
 import { VistaPregunta } from "./VistaPregunta";
-import { etiquetaEscrita } from "./modeloFicha";
+import { avisosDeFicha, etiquetaEscrita } from "./modeloFicha";
 
 export function FichaNota({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, scope, requiredRaw, avisos, acciones } = datos;
@@ -28,11 +29,15 @@ export function FichaNota({ datos }: { datos: DatosFicha }) {
   const delExperimento = par
     ? { titulo: `Tabla del par ${par.tarea}`, foco: "pares" }
     : vineta ? { titulo: `Escenario de la viñeta ${vineta.vineta}`, foco: "vinetas" } : null;
+  const caja = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (tomarFocoAlCrear(node.name)) enfocarTexto(caja.current);
+  }, [node.name]);
   return (
     <>
-      <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
+      <section ref={caja} className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={`Sin respuesta, ${donde}`} conTipo />
-        <AvisosFicha avisos={avisos} />
+        <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base, !delExperimento)} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
         {delExperimento ? (
           <NotaExperimentoFicha node={node} structure={structure} titulo={delExperimento.titulo} onEditarDiseno={() => acciones.irPestana("experimentos", delExperimento.foco)} />
         ) : null}
